@@ -1,7 +1,8 @@
 extends SceneTree
 ## What a street full of people costs: 70 alive, about 25 on screen, levels
 ## and distances as the game sets them (game/main.gd).
-##   tools/godot.sh --script res://tests/people_cost.gd [-- OUT.png]
+##   tools/godot.sh --script res://tests/people_cost.gd [-- 4x] [OUT.png]
+## Anti-aliasing is 2x, as the game has it on medium and high; 4x is for ultra.
 const Person := preload("res://people/person.gd")
 const Daylight := preload("res://world/daylight.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
@@ -15,10 +16,13 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	root.msaa_3d = Viewport.MSAA_4X
+	var args := OS.get_cmdline_user_args()
+	var best := args.has("4x")
+	root.msaa_3d = Viewport.MSAA_4X if best else Viewport.MSAA_2X
 	root.add_child(sky)
 	sky.setup()
 	target = Capture.attach(root)
+	target.msaa_3d = root.msaa_3d
 	target.add_child(camera)
 	target.size = Vector2i(1920, 1200)
 	camera.current = true
@@ -50,7 +54,10 @@ func run() -> void:
 	for i in 40: await frame()
 	var got := []
 	# The engine has no GPU clock on Metal. A frame of nothing but this is
-	# bound by the slower side, so a tiny picture shows what is not pixels.
+	# bound by the slower side, so full size with people less without is the
+	# best figure to be had. The tiny picture was meant to show what is not
+	# pixels, but it swings by more than a millisecond either way (even below
+	# nought) as the GPU changes speed: do not quote it.
 	for turn in 8:
 		var shown := turn % 2 == 0
 		target.size = Vector2i(1920, 1200) if turn < 4 else Vector2i(192, 120)
@@ -64,13 +71,12 @@ func run() -> void:
 		print("%s  scripts and motion %.2f ms  whole draw %.2f ms  render cpu %.2f ms  gpu %.2f ms  objects %d  draws %d  triangles %d" % (["people " if shown else "nobody "] + sum + [
 			info(RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME), info(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]))
 	var more := func(i: int, k: int) -> float: return (got[i][k] + got[i + 2][k] - got[i + 1][k] - got[i + 3][k]) / 2
-	print("people cost: scripts and motion %.2f ms, whole draw %.2f ms at 1920x1200 and %.2f ms at 192x120, of it submitting %.2f ms" % [more.call(0, 0), more.call(0, 1), more.call(4, 1), more.call(0, 2)])
+	print("people cost at %s: scripts and motion %.2f ms, whole draw %.2f ms at 1920x1200 and %.2f ms at 192x120, of it submitting %.2f ms" % ["4x" if best else "2x", more.call(0, 0), more.call(0, 1), more.call(4, 1), more.call(0, 2)])
 	target.size = Vector2i(1920, 1200)
-	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
+	if args.size() > 0 and args[-1].ends_with(".png"):
 		for p in crowd: p.visible = true
 		for i in 4: await frame()
-		target.get_texture().get_image().save_png(args[0])
+		target.get_texture().get_image().save_png(args[-1])
 	quit()
 
 func info(what: int) -> int:

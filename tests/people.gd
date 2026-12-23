@@ -83,8 +83,30 @@ func run() -> void:
 	one.free()
 	slide()
 	arms()
+	hold()
 	print("people: ", "ok" if bad == 0 else "%d failures" % bad)
 	quit(mini(bad, 100))
+
+# Someone taken from behind is held against the other, not inside them.
+func hold() -> void:
+	for victim in ["guard", "townsman", "townswoman", "imperial"]:
+		for seed in [1, 4]:
+			var a := Person.create("player", 1)
+			var b := Person.create(victim, seed)
+			for p in [a, b]: root.add_child(p); p.set_process(false)
+			b.position = -a.global_basis.z * 0.42
+			for p in [a, b]: go(p, 0.5)
+			a.act("grab"); b.act("grabbed")
+			var least := INF
+			var reach := INF
+			for i in 128:
+				for p in [a, b]: p._process(1.0 / 60)
+				least = minf(least, a.head().distance_to(b.head()))
+				reach = minf(reach, bone(a, "R Hand").distance_to(bone(b, "Neck")))
+			check(least > 0.19, "heads %.2f m apart when a %s is taken" % [least, victim])
+			check(reach < 0.24, "the arm stays %.2f m from the neck of a %s" % [reach, victim])
+			a.free(); b.free()
+
 
 # Walks each gait and measures how a foot moves while it bears the weight.
 func slide() -> void:

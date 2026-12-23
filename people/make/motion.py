@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial.transform import Rotation as Q
 
 from mocap import *
@@ -433,7 +434,6 @@ class Book:
         weight it goes back exactly as fast as the ground, with the lowest
         part of the sole on it; in between the correction fades across."""
         st, n = self.st, a.n
-        from scipy.ndimage import gaussian_filter1d
         step_ = np.array([0, 0, speed / a.fps])
         kept = {s: a.turn[:, AT[s + " Toe0"]].copy() for s in "LR"}
         p = a.at()
@@ -974,18 +974,19 @@ class Book:
         L, R = "L", "R"
         own = lambda s: self.st.hand[s]["own"].T
         gap = np.array([0, 0, 0.42])
+        ASIDE = 1.0  # the heads part: his to one side, the other to the other
         n = int(ACTS["grabbed"] * 30) + 1
         a = Actor(self.st, *[q[:n] for q in self.still(4).m]).ground(); t = a.t / a.t[-1]
         sink = keys(t, (0, 0), (0.12, 0.0), (0.45, -0.14), (0.62, -0.30), (0.82, -0.62), (1, -0.80))
-        back = keys(t, (0, 0), (0.12, 0.02), (0.30, -0.13), (0.62, -0.16), (0.85, -0.10), (1, -0.05))
+        back = keys(t, (0, 0), (0.12, 0.02), (0.30, -0.07), (0.62, -0.10), (0.85, -0.06), (1, -0.02))
         a.hip[:, 1] += sink; a.hip[:, 2] += back
-        arch = keys(t, (0, 0), (0.10, -0.06), (0.25, -0.30), (0.55, -0.16), (0.75, 0.05), (1, 0.12))
-        a.swing("Pelvis", rot(np.array([1.0, 0, 0]) * keys(t, (0, 0), (0.25, -0.22), (0.60, -0.30), (0.85, -0.42), (1, -0.55))[:, None]))
+        arch = keys(t, (0, 0), (0.10, -0.05), (0.25, -0.20), (0.55, -0.12), (0.75, 0.05), (1, 0.12))
+        a.swing("Pelvis", rot(np.array([1.0, 0, 0]) * keys(t, (0, 0), (0.25, -0.13), (0.60, -0.24), (0.85, -0.42), (1, -0.55))[:, None]))
         kick = np.sin(t * 34) * ramp(t, 0.15, 0.25) * (1 - ramp(t, 0.45, 0.62))
         a.plant(np.stack([0.10 + 0.03 * kick, 0.02 + 0.30 * ramp(t, 0.4, 0.95) + 0.06 * kick, 0.04 * np.abs(kick)], 1), np.stack([-0.10 + 0.02 * kick, 0.0 + 0.38 * ramp(t, 0.45, 0.95) - 0.07 * kick, 0.03 * np.abs(kick)], 1), pitch=(-0.25 * ramp(t, 0.5, 0.9), -0.3 * ramp(t, 0.5, 0.9)))
         a.lean(pitch=arch, yaw=0.10 * kick)
         limp = ramp(t, 0.52, 0.72)
-        a.nod(pitch=keys(t, (0, 0), (0.14, -0.35), (0.5, -0.30), (0.68, 0.25), (1, 0.55)), roll=0.35 * limp, yaw=0.12 * kick)
+        a.nod(pitch=keys(t, (0, 0), (0.14, -0.24), (0.5, -0.20), (0.68, 0.25), (1, 0.55)), roll=ASIDE * 0.22 * ramp(t, 0.06, 0.2) + ASIDE * 0.10 * limp, yaw=0.12 * kick)
         neck = a.at()[:, AT["Neck"]]
         for s, x in (("L", 1), ("R", -1)):
             w = ramp(t, 0.10, 0.24) * (1 - limp)
@@ -997,10 +998,19 @@ class Book:
         v = a
         a = Actor(self.st, *[q[:n] for q in self.still(4).m]).ground()
         a.hip[:, 1] += sink * 0.62; a.hip[:, 2] += keys(t, (0, 0.05), (0.12, 0.08), (0.35, 0.0), (0.65, -0.05), (1, -0.05))
-        a.plant(np.stack([0.13 + 0 * t, 0.16 * (1 - ramp(t, 0.3, 0.55)) + 0.20 * ramp(t, 0.6, 0.8), 0.04 * np.sin(np.pi * np.clip((t - 0.3) / 0.25, 0, 1))], 1), np.stack([-0.13 + 0 * t, -0.16 - 0.16 * ramp(t, 0.55, 0.85), 0 * t], 1), pitch=(0, 0.75 * ramp(t, 0.55, 0.9)))
-        a.lean(pitch=keys(t, (0, 0), (0.15, 0.10), (0.35, -0.10), (0.65, 0.10), (1, 0.50)))
-        a.nod(pitch=0.10, yaw=0.30 * ramp(t, 0.1, 0.25) * (1 - ramp(t, 0.7, 0.95)))
+        a.lean(pitch=keys(t, (0, 0), (0.15, 0.10), (0.35, -0.10), (0.65, 0.10), (1, 0.40)), roll=-ASIDE * 0.10 * ramp(t, 0.06, 0.2))
+        a.nod(pitch=0.10, yaw=0.15 * ramp(t, 0.1, 0.25) * (1 - ramp(t, 0.7, 0.95)), roll=-ASIDE * 0.16 * ramp(t, 0.06, 0.2))
         vp = v.at() + gap
+        # Two bodies are not in one place: the one behind gives way.
+        skull = lambda q, at: at[:, AT["Head"]] + (q.turn[:, AT["Head"]] @ np.array([0, 0.085, 0.02])[:, None])[..., 0]
+        ap = a.at(); need = np.zeros(n)
+        for mine, his, far in ((skull(a, ap), skull(v, vp), 0.25), (ap[:, AT["Neck"]], skull(v, vp), 0.25), (ap[:, AT["Spine2"]], skull(v, vp), 0.27), (ap[:, AT["Spine2"]], vp[:, AT["Spine2"]], 0.29), (ap[:, AT["Spine1"]], vp[:, AT["Spine1"]], 0.28), (ap[:, AT["Spine2"]], vp[:, AT["Neck"]], 0.27), (ap[:, AT["Spine1"]], vp[:, AT["Spine2"]], 0.28)):
+            d = his - mine
+            need = np.maximum(need, np.sqrt(np.maximum(far ** 2 - d[:, 0] ** 2 - d[:, 1] ** 2, 0)) - d[:, 2])
+        need = gaussian_filter1d(maximum_filter1d(need, 7, mode="nearest"), 2.5, mode="nearest")
+        a.hip[:, 2] -= need
+        early, late = need[int(n * 0.35)], need[int(n * 0.75)]
+        a.plant(np.stack([0.13 + 0 * t, -late * ramp(t, 0.3, 0.55) + 0.16 * (1 - ramp(t, 0.3, 0.55)) + 0.20 * ramp(t, 0.6, 0.8), 0.04 * np.sin(np.pi * np.clip((t - 0.3) / 0.25, 0, 1))], 1), np.stack([-0.13 + 0 * t, -0.16 - early * ramp(t, 0.08, 0.28) - (0.16 + late - early) * ramp(t, 0.55, 0.85), 0.05 * np.sin(np.pi * np.clip((t - 0.08) / 0.2, 0, 1))], 1), pitch=(0, 0.75 * ramp(t, 0.55, 0.9)))
         throat = vp[:, AT["Neck"]] + (v.turn[:, AT["Neck"]] @ np.array([0.115, 0.012, 0.085])[:, None])[..., 0]
         hold = ramp(t, 0.02, 0.13) * (1 - ramp(t, 0.90, 1.0))
         a.arm(R, throat, [-0.75, -0.65, 0.35], frame([-0.1, 0.95, 0.2], [0.95, 0.05, -0.30]) @ own(R), hold)

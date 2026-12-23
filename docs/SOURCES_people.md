@@ -1,8 +1,8 @@
 # Sources: people
 
-Nothing here is a scan of a living person whose likeness needs clearing: the
-heads come from Rocketbox, an avatar library its owner released, and most are
-blends of two of them.
+No face was scanned for this game. The heads come from Rocketbox, an avatar
+library its owner released under MIT, and most are blends of two of them.
+Whether its authors worked from photographs of real people was not looked into.
 
 | What | From | Licence |
 | --- | --- | --- |

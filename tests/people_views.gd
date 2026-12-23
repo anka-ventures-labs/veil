@@ -178,7 +178,8 @@ func take(shot: String, out: String, number: int) -> void:
 				p.detail(0 if at.z > -8 else (1 if at.z > -18 else 2))
 			look(Vector3(0.4, 1.62, 5.2), Vector3(-0.2, 1.25, -6), 45)
 	light(s[2])
-	for i in (36 if s[2] != last else 6):
+	# A dropped spear takes half a second of real time to come to rest.
+	for i in (90 if s[0] == "pair" else (36 if s[2] != last else 6)):
 		light(s[2])
 		await Capture.draw(self)
 	last = s[2]
