@@ -121,6 +121,7 @@ func act(name_: String) -> float:
 	var length: float = ACTS[name_]
 	_act = name_
 	_act_left = length
+	if name_ == "grabbed": _drop_prop()
 	if _pace() > 0.3 and not name_ in ["mantle", "grab", "grabbed", "sit_down", "stand_up"]:
 		# On the move the legs go on walking and only the body acts.
 		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
@@ -174,6 +175,8 @@ func limp(on := true) -> void:
 
 func detail(level: int) -> void:
 	level = clampi(level, 0, 2)
+	# Through a scope the farthest are as large as people across a street.
+	if level == 2 and is_inside_tree() and get_viewport().get_camera_3d() and get_viewport().get_camera_3d().fov < 30.0: level = 1
 	if level == _level and (_far != null or level == 0): return
 	_level = level
 	_show_level()
@@ -330,7 +333,7 @@ func _thing(prop: String) -> MeshInstance3D:
 
 # The thing that belongs in the hands now: what is held, or what a pose needs.
 func _wanted() -> String:
-	if dead: return ""
+	if dead or _act == "grabbed": return ""
 	var note: Dictionary = Stock.facts.motion.get(_clip, {})
 	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
 	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut"] or _over.get("clip", "") in ["draw", "cut"] else ""
@@ -348,17 +351,26 @@ func _show_prop() -> void:
 	_rig.add_child(_prop_node)
 
 
-# Falls from the hand and lies where the person fell.
+# Falls from the hand and lies on the ground there, out of the person's reach.
 func _drop_prop() -> void:
-	if _prop_node:
-		var drop := _prop_node
-		var from := drop.transform
-		_prop_node = null
-		_prop_name = ""
-		if not is_inside_tree() or _limp: drop.queue_free(); return
-		var to := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(from.origin.x, 0.03 / _scale, from.origin.z + 0.2))
-		var t := drop.create_tween()
-		t.tween_property(drop, "transform", to, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if _prop_node == null: return
+	var drop := _prop_node
+	_prop_node = null
+	_prop_name = ""
+	if not is_inside_tree() or _limp: drop.queue_free(); return
+	var from := drop.global_transform
+	_rig.remove_child(drop)
+	var home := get_tree().current_scene if get_tree().current_scene else get_tree().root as Node
+	home.add_child(drop)
+	drop.global_transform = from
+	tree_exiting.connect(drop.queue_free)
+	# Long things come to lie along the way they were held.
+	var along := from.basis.y if _prop in ["spear", "broom", "pole", "lantern"] else from.basis.z
+	along = Vector3(along.x, 0.0, along.z).normalized() if Vector2(along.x, along.z).length() > 0.05 else global_basis.x.normalized()
+	var flat := Basis(Vector3.UP.cross(along), along, Vector3.UP) if _prop in ["spear", "broom", "pole", "lantern"] else Basis(Vector3.UP, along, Vector3.UP.cross(along))
+	var to := Transform3D(flat.orthonormalized().scaled(from.basis.get_scale()), Vector3(from.origin.x, global_position.y + 0.03, from.origin.z))
+	var t := drop.create_tween()
+	t.tween_property(drop, "global_transform", to, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 func _hand(side: String) -> Transform3D:

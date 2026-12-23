@@ -60,7 +60,7 @@ void fragment() {
 		float jaw = smoothstep(0.30, 0.20, b.x) * smoothstep(0.60, 0.66, b.y + b.x * 0.10) * smoothstep(0.735, 0.70, b.y + b.x * 0.05) * 0.55;
 		beard = max(max(lip, chin), jaw) * skin * smoothstep(0.0, 0.35, person_noise(UV * 60.0) + looks.y * 0.6);
 		float root = smoothstep(0.35, 0.8, person_hash(floor(UV * vec2(620.0, 420.0))));
-		c = mix(c, mix(vec3(dot(c, vec3(0.33))) * vec3(0.44, 0.45, 0.47), dye_hair.rgb * 1.4, root * 0.7), beard * min(looks.y, 1.0) * 0.5);
+		c = mix(c, mix(vec3(dot(c, vec3(0.33))) * vec3(0.44, 0.45, 0.47), dye_hair.rgb * 1.4, root * 0.7), beard * min(looks.y, 1.0) * mix(0.5, 0.85, smoothstep(0.7, 1.0, looks.y)));
 	}
 	c = mix(c, mix(dye_hair.rgb, vec3(0.42, 0.41, 0.39), dye_hair.a * smoothstep(0.25, 0.75, dot(base.rgb, vec3(0.33)) * 9.0 + 0.3 * dye_hair.a)), hair * 0.85);
 	if (eye > 0.5) {

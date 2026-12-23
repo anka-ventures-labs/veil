@@ -307,6 +307,50 @@ def bleed(rgb, solid):
     return rgb[i, j]
 
 
+def throat(rgb, *more):
+    """Some recorded people wore camouflage to the throat. Where the cloth
+    begins, the skin above it is mirrored down. rgb 0 to 255."""
+    from scipy.ndimage import gaussian_filter
+    size = rgb.shape[0]
+    smooth = gaussian_filter(rgb.astype(float), (3, 3, 0))
+    y0, y1 = int(0.725 * size), int(0.90 * size)
+    x = np.arange(size)
+    grey = smooth[..., 0] < smooth[..., 2] * 1.32
+    cloth = grey | (smooth.sum(-1) < 150)
+    first = np.full(size, y1)
+    # The mouth and the eyes have the lower left corner; they are red.
+    corner = x < 0.375 * size
+    for i in x:
+        bad = np.flatnonzero((grey if corner[i] else cloth)[y0:y1, i])
+        if len(bad):
+            first[i] = y0 + max(bad[0] - 14, 0)
+    if (first < y1).sum() < 0.2 * size:
+        return [rgb] + list(more)
+    wide = np.array([first[max(i - 40, 0):i + 41].min() for i in x])
+    wide = gaussian_filter(wide.astype(float), 12).astype(int)
+    out = [rgb.copy()] + [m.copy() for m in more]
+    for m, o in zip((rgb,) + more, out):
+        k = m.shape[0] / size
+        # Plain neck skin, from the side of the throat, as a small tile.
+        q = m[int(0.665 * size * k):int(0.715 * size * k), int(0.80 * size * k):int(0.93 * size * k)]
+        base = np.median(q, axis=(0, 1))
+        fine = q - gaussian_filter(q.astype(float), (10 * k, 10 * k, 0))
+        for i in range(m.shape[1]):
+            j = min(int(i / k), size - 1)
+            rows = np.arange(int(wide[j] * k), int(y1 * k))
+            if corner[j]:
+                full = np.minimum((rows / k).astype(int), size - 1)
+                rows = rows[(full < 0.80 * size) & (grey[full, j] | (full < wide[j] + 14))]
+            if len(rows) == 0:
+                continue
+            t = np.clip((rows - int(wide[j] * k)) / (34 * k), 0, 1)[:, None]
+            edge = m[max(int(wide[j] * k) - 2, 0), i]
+            e, f = np.arange(len(rows)) % (2 * len(q) - 2), i % (2 * q.shape[1] - 2)
+            e, f = np.where(e < len(q), e, 2 * len(q) - 2 - e), f if f < q.shape[1] else 2 * q.shape[1] - 2 - f
+            o[rows, i] = edge * (1 - t) + base * t + fine[e, f]
+    return out
+
+
 def main():
     global EYES
     work, art = Path(sys.argv[1]), Path(sys.argv[2])
@@ -331,8 +375,9 @@ def main():
         c = to_srgb(np.maximum(resample(color, SIZE), 0))
         c = bleed(c, solid)
         a = resample(share[..., None], SIZE)
-        Image.fromarray(np.clip(np.concatenate([c, a * 255], -1), 0, 255).round().astype(np.uint8), "RGBA").save(art / "heads" / f"{name}_color.webp", quality=88, method=6, exact=True, alpha_quality=80)
         nm = resample(np.concatenate([normal[..., :2] * 0.5 + 0.5, gloss[..., None]], -1), SIZE // 2)
+        c, nm = throat(c, nm)
+        Image.fromarray(np.clip(np.concatenate([c, a * 255], -1), 0, 255).round().astype(np.uint8), "RGBA").save(art / "heads" / f"{name}_color.webp", quality=88, method=6, exact=True, alpha_quality=80)
         Image.fromarray(np.clip(nm * 255, 0, 255).round().astype(np.uint8)).save(art / "heads" / f"{name}_relief.webp", quality=92, method=6)
         n = normals(at, base["index"])
         eye = base["kind"] == 2

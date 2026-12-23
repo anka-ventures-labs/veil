@@ -109,11 +109,11 @@ func _part(model: Node3D, name_: String, at: Vector3) -> Vector3:
 
 
 # A wrist whose fist closes round `at`. bar: toward the thumb. out: the way
-# the fingers would point. deep 1: in the palm, 0: at the finger tips.
+# the fingers would point. deep 1: in the palm, 0: between thumb and first finger.
 func _on(at: Vector3, bar: Vector3, out: Vector3, side: String, deep: float) -> Transform3D:
 	var h: Dictionary = Stock.facts.hands[side]
 	var b := _frame(bar, out) * (h.own as Basis).transposed()
-	var hold: Vector3 = h.palm if deep > 0.5 else h.f * 0.125 + h.side * 0.042
+	var hold: Vector3 = h.palm if deep > 0.5 else h.f * 0.092 + h.thumb * 0.034 + h.side * 0.050
 	return Transform3D(b, at - b * hold)
 
 

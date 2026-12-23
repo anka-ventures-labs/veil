@@ -260,7 +260,7 @@ def beard(h, face, long_, wide, moustache=True, layers=3, seed=1, curl=0.0, full
     out = []
     rng = np.random.default_rng(seed)
     front = lambda x, y: face(x, y)
-    chin_y = h.eye[1] - 0.112
+    chin_y = h.eye[1] - 0.100
     for k in range(layers):
         u = np.linspace(-1, 1, 13)
         v = np.linspace(0, 1, 9)

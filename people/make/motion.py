@@ -756,12 +756,12 @@ class Book:
             g = a.carry([-0.125, 1.115, 0.235])
             muzzle = a.way([0.52, -0.42, 0.80])
             upv = a.way([0.25, 0.85, 0.35])
-        muzzle = np.broadcast_to(muzzle, (a.n, 3))
+        muzzle = np.broadcast_to(unit(muzzle), (a.n, 3))
         upv = unit(upv - (upv * muzzle).sum(-1, keepdims=True) * muzzle) if np.ndim(upv) > 1 else unit(upv - (muzzle @ upv)[:, None] * muzzle)
         grip = g - upv * 0.045 - muzzle * 0.028
         a.grip("R", grip, upv, muzzle, pole=[-0.85, -0.45, -0.1] if up > 0.5 else [-0.8, -0.5, -0.5], fingers="trigger")
         x = np.cross(upv, muzzle)
-        fore = g + muzzle * 0.245 + upv * 0.015
+        fore = g + muzzle * 0.245 + upv * 0.004
         # The left palm lies under the stock.
         h = self.st.hand["L"]
         own = np.stack([h["f"], -h["side"], np.cross(h["f"], -h["side"])], -1)

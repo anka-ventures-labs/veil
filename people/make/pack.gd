@@ -144,7 +144,7 @@ func thin(a: Array, index: PackedInt32Array, target: int) -> Array:
 			var less := st.generate_lod(1.0, target * 3)
 			if less.size() > 0 and less.size() < best.size(): best = less
 		index = best
-		if index.size() / 3 > target * 1.2: index = fewer(a[Mesh.ARRAY_VERTEX], index, target)
+		if index.size() / 3 > target * 1.2: index = fewer(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_TEX_UV2], index, target)
 	var to := {}
 	var order := PackedInt32Array()
 	var fresh := PackedInt32Array()
@@ -168,7 +168,7 @@ func thin(a: Array, index: PackedInt32Array, target: int) -> Array:
 	return out
 
 ## Leaves out the smallest pieces (studs, straps, ties) until few enough stay.
-func fewer(p: PackedVector3Array, index: PackedInt32Array, target: int) -> PackedInt32Array:
+func fewer(p: PackedVector3Array, code: PackedVector2Array, index: PackedInt32Array, target: int) -> PackedInt32Array:
 	var first := {}
 	var head := []
 	for i in p.size():
@@ -186,14 +186,14 @@ func fewer(p: PackedVector3Array, index: PackedInt32Array, target: int) -> Packe
 	var pieces := {}
 	for i in range(0, index.size(), 3):
 		var k: int = find.call(index[i])
-		if not pieces.has(k): pieces[k] = {"area": 0.0, "list": PackedInt32Array()}
+		if not pieces.has(k): pieces[k] = {"area": 0.0, "list": PackedInt32Array(), "shoe": int(code[index[i]].x) % 16 == 5}
 		pieces[k].area += (p[index[i + 1]] - p[index[i]]).cross(p[index[i + 2]] - p[index[i]]).length() * 0.5
 		pieces[k].list.append_array([index[i], index[i + 1], index[i + 2]])
 	var order := pieces.values()
 	order.sort_custom(func(u: Dictionary, v: Dictionary) -> bool: return u.area > v.area)
 	var out := PackedInt32Array()
 	for piece: Dictionary in order:
-		if not out.is_empty() and (out.size() + piece.list.size()) / 3 > target * 1.2 and piece.area < 0.03: continue
+		if not out.is_empty() and (out.size() + piece.list.size()) / 3 > target * 1.2 and piece.area < (0.012 if piece.shoe else 0.03): continue
 		out.append_array(piece.list)
 	return out
 

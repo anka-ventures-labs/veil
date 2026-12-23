@@ -110,7 +110,10 @@ def main():
             u = np.clip((a["uv"] * s).astype(int), 2, s - 3)
             lum = np.mean([lin[u[:, 1] + dy, u[:, 0] + dx] for dx in (-2, 0, 2) for dy in (-2, 0, 2)], 0) / base
             hair = np.mean([i[u[:, 1] + dy, u[:, 0] + dx, 3] for dx in (-2, 0, 2) for dy in (-2, 0, 2)], 0)
-            b["far"] = np.stack([hair, np.clip(lum, 0.1, 1.6)], 1)
+            # A hairy spot is darkened by its hair, not by its skin; and one
+            # point stands for much of a face, so eyes and nostrils are lifted.
+            lum = np.where(hair > 0.12, np.maximum(lum, 0.62), np.clip(lum, 0.42, 1.5)) * (1.0 if kind == "head" else 1.2)
+            b["far"] = np.stack([hair, lum], 1)
         write(work / "pack" / p.stem, info, at=at, normal=unit(normal), joint=joint, weight=weight, **b)
     for p in sorted((work / "out").glob("prop_*.json")):
         r = Raw(p.with_suffix(""))

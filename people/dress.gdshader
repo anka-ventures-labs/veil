@@ -120,7 +120,7 @@ void fragment() {
 	} else if (is_hair) {
 		hair = 1.0;
 		float g = dye_hair.a;
-		c = slot == 0 ? mix(dye_hair.rgb * (0.55 + 1.3 * pattern), vec3(0.50, 0.48, 0.45), g * smoothstep(0.75 - g * 0.6, 1.0 - g * 0.4, pattern)) : dye.rgb * (0.45 + 0.9 * pattern);
+		c = slot == 0 ? mix(mix(dye_hair.rgb, vec3(0.13, 0.125, 0.12), g) * (0.55 + 1.3 * pattern), vec3(0.46, 0.44, 0.41), g * smoothstep(0.55 - g * 0.6, 1.05 - g * 0.2, pattern)) : dye.rgb * (0.45 + 0.9 * pattern);
 		// Strands thin out toward their ends.
 		if (COLOR.g < 0.98 && pattern + 0.10 < 1.0 - COLOR.g * 1.25) discard;
 	} else if (is_skin) {
@@ -157,7 +157,7 @@ void fragment() {
 		rough = mix(rough, 0.92, dirt * 0.8);
 		if (!FRONT_FACING) c *= 0.8;
 	}
-	c *= mix(1.0, w.b, habit.w) * (pliant ? 0.88 + 0.24 * crease : 1.0);
+	if (!is_skin) c *= mix(1.0, w.b, habit.w) * (pliant ? 0.88 + 0.24 * crease : 1.0);
 	float reach = veil_wet * clamp(0.5 + (INV_VIEW_MATRIX * vec4(n0, 0.0)).y, 0.0, 1.0);
 	c *= mix(1.0, 0.6, reach * (1.0 - metal));
 	rough = mix(rough, min(rough, 0.42), reach);
@@ -170,7 +170,7 @@ void fragment() {
 	strand = normalize(b + 1e-5);
 	part = vec4(skin, hair, 0.0, clamp(1.0 - skin - hair, 0.0, 1.0));
 	misc = vec4(COLOR.r, (pattern - 0.5) * 2.0, fuzz, table.w);
-	wrap = vec3(0.30, 0.12, 0.06);
+	wrap = vec3(0.24, 0.12, 0.07);
 	LIGHT_VERTEX = VERTEX + n0 * 0.008;
 
 	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -178,6 +178,6 @@ void fragment() {
 	vec2 cover = anka_field_occlusion(env.x, env.y);
 	AnkaBounce near = anka_bounce_at(place, out_normal);
 	IRRADIANCE = vec4(anka_bounce_light(near, out_normal), near.weight);
-	AO = mix(cover.x, 1.0, near.weight) * mix(0.16, 1.0, COLOR.r) * mix(1.0, w.b, 0.6);
+	AO = mix(cover.x, 1.0, near.weight) * (is_skin ? mix(0.22, 1.0, smoothstep(0.0, 0.75, COLOR.r)) : mix(0.16, 1.0, COLOR.r) * mix(1.0, w.b, 0.6));
 	AO_LIGHT_AFFECT = 0.30;
 }

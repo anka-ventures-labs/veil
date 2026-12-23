@@ -10,6 +10,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 
@@ -478,7 +479,11 @@ def collar(cut, slot=TRIM, stuff=SILK, wide=0.058, inner=UNDER, close=0.20, drop
         grid[1:-1] = grid[1:-1] * 0.5 + (grid[:-2] + grid[2:]) * 0.25
     nor = unit(nor)
     grid = grid + nor * (puff[None, :, None] + lift[:, None, None] + 0.0015)
-    low = fig.out_of_body(grid.reshape(-1, 3), 0.012).reshape(grid.shape)
+    low = grid
+    for _ in range(3):
+        low = fig.out_of_body(low.reshape(-1, 3), 0.012).reshape(grid.shape)
+        high = pts[:, 1] > top - vee * 0.5
+        low = np.where(high[:, None, None], gaussian_filter1d(low, 1.6, axis=0, mode="nearest"), low)
     # The free edge stands on the neckline: roll it under.
     lip = low[:, :1] - nor[:, :1] * 0.006
     low = np.concatenate([lip, low], 1)
@@ -495,11 +500,16 @@ def collar(cut, slot=TRIM, stuff=SILK, wide=0.058, inner=UNDER, close=0.20, drop
         cross = np.cross(along, n0)
         to = centre - edge; to[:, 1] = 0
         cross *= np.sign((cross * (to + [0, 0.4, 0])).sum(1, keepdims=True))
+        # Round the corner at the shoulder it must not break.
+        cross = unit(gaussian_filter1d(cross, 3.0, axis=0, mode="nearest"))
+        n0 = unit(gaussian_filter1d(n0, 2.0, axis=0, mode="nearest"))
         inn = []
         for t, h in ((-0.35, 0.0), (0.0, 0.003), (0.35, 0.004), (0.75, 0.004), (1.0, 0.001), (1.0, -0.004)):
             inn.append(edge + cross * (0.021 * t) + n0 * (h - 0.004))
         inn = np.stack(inn, 1)
-        inn = fig.out_of_body(inn.reshape(-1, 3), 0.004).reshape(inn.shape)
+        for _ in range(2):
+            inn = fig.out_of_body(inn.reshape(-1, 3), 0.004).reshape(inn.shape)
+            inn = gaussian_filter1d(inn, 1.6, axis=0, mode="nearest")
         keep = pts[:, 1] > top - vee * 1.0
         inn = inn[keep]
         for _ in range(2):
@@ -822,6 +832,44 @@ def beneath(piece, outer, deep=0.010, margin=0.045, cut=True, follow=(0.005, 0.0
     return piece
 
 
+def armless(robe, vest):
+    """The robe's own flanks are hidden under the vest: without them nothing
+    of them is dragged out when an arm is raised."""
+    arm = sum(robe.w[:, i] for i, n in enumerate(STAND_BONES) if any(k in n for k in ("UpperArm", "Forearm", "Sleeve", "Cuff")))
+    y, a = robe.at[robe.index][:, :, 1], arm[robe.index]
+    top = vest.at[:, 1].max()
+    robe.index = robe.index[~((y.max(1) < top - 0.31) & (y.min(1) > top - 0.70) & (a.max(1) > 0.02) & (a.min(1) < 0.80))]
+    return robe
+
+
+def strapped(robe):
+    """Sleeves bound at the wrist do not swing below the arm."""
+    n = {k: i for i, k in enumerate(STAND_BONES)}
+    for s in "LR":
+        for k in ("Sleeve ", "Cuff "):
+            robe.w[:, n[s + " Forearm"]] += robe.w[:, n[k + s]]
+            robe.w[:, n[k + s]] = 0
+    return robe
+
+
+def tied(cut, slot=TRIM, stuff=COTTON):
+    """The two tapes that tie a jacket at the wearer's right side."""
+    i, fig = cut.info, cut.fig
+    drop = (i["top"] - i["belt_y"]) * 0.86
+    x, y = -i["neck"] / i["vee"] * (drop - i["vee"]) - 0.004, i["top"] - drop + 0.012
+    hold = lambda p: fig.skirt(p, fig.trunk(p))
+    out = []
+    for k, (lean, long_) in enumerate(((0.10, 0.19), (-0.13, 0.16), (1.2, 0.055), (-1.3, 0.050))):
+        t = np.linspace(0, 1, 12)
+        a = np.stack([x + np.sin(lean) * long_ * t + 0.004 * np.sin(t * 5 + k), y - np.cos(lean) * long_ * t - (0.02 * np.sin(t * np.pi) if k > 1 else 0)], 1)
+        rows = []
+        for q in (-1, -0.4, 0.4, 1):
+            p, n = cut.place(a + np.array([np.cos(lean), np.sin(lean)]) * q * 0.0065, 1)
+            rows.append(p + n * (0.0085 + 0.0015 * (1 - q * q) + 0.004 * np.sin(t * np.pi)[:, None]))
+        out.append(facing(ribbon(np.stack(rows, 1), slot, stuff, hold), np.array([0, y, -0.02])))
+    return out
+
+
 def front_edges(cut, slot, stuff=SILK, wide=0.034, low=None, gap=0.0):
     """Facing bands down an open front."""
     i, fig = cut.info, cut.fig
@@ -1110,7 +1158,7 @@ def build(work, want):
         c = tcut(m, "padded robe", span=0.80, arm=0.25, mid=0.24, cuff=0.19, hem=0.36, hem_half=0.46, waist=0.33, bend=9e-4)
         v = tcut(m, "padded vest", sleeveless=True, arm=0.27, chest=0.315, waist=0.32, hem_half=0.37, hem=0.62, vee=0.36, neck=0.08, gap=0.024, belt=0, bend=3e-4, open_front=True, slit=0.80)
         vest = shell(v, EXTRA, QUILT)
-        robe = beneath(shell(c, MAIN, COTTON), vest, margin=0.13)
+        robe = armless(beneath(shell(c, MAIN, COTTON), vest, margin=0.13), vest)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.55)]
         stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))] + shoes(m))
@@ -1128,7 +1176,7 @@ def build(work, want):
         v = tcut(m, "brigandine", sleeveless=True, arm=0.27, chest=0.32, waist=0.315, hem_half=0.41, hem=0.52, vee=0.10, neck=0.082, gap=0.022, belt=0.012, bend=2e-4, slit=0.88, step_=0.0175)
         def suit(stuff, trim):
             vest = shell(v, EXTRA, stuff)
-            return [beneath(shell(r, MAIN, COTTON), vest, margin=0.13), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
+            return [strapped(armless(beneath(shell(r, MAIN, COTTON), vest, margin=0.13), vest)), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
         t, legs = trousers(m, bound=False, width=0.145)
         boot_in(legs[0], 0.335)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
@@ -1159,7 +1207,7 @@ def build(work, want):
                 c = tcut(f, "jacket", span=0.76, arm=0.25, mid=mid, cuff=cuff, hem=0.72, hem_half=0.36, waist=0.31, belt=0, bend=1.1e-3, slit=0.86)
                 k, sk = pleated(f)
                 j = shell(c, MAIN, stuff)
-                stow(work, name, f, [j, beneath(sk, j, deep=0.022, margin=0.05)] + collar(c, stuff=stuff2, wide=0.045) + shoes(f))
+                stow(work, name, f, [j, beneath(sk, j, deep=0.022, margin=0.05)] + collar(c, stuff=stuff2, wide=0.045) + tied(c) + shoes(f))
         if do("abbess"):
             c = tcut(f, "abbess", span=0.85, arm=0.27, mid=0.32, cuff=0.34, hem=0.225, hem_half=0.52, waist=0.31, bend=1.6e-3, belt=0.02)
             stow(work, "abbess", f, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON, wide=0.06) + beads(f, c) + shoes(f))
