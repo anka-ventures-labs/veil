@@ -9,7 +9,14 @@ streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mo
 scanned materials, recorded sound and measured light. The city is one continuous place.
 Play in any order. Nobody has to die, and there is no final mission.
 
-![The market street at dusk](docs/pictures/market.jpg)
+![The market street in the afternoon](docs/pictures/market.jpg)
+
+| | |
+| --- | --- |
+| ![The rifle over the market](docs/pictures/lookout.jpg) | ![The market after dark](docs/pictures/night_market.jpg) |
+| ![The grand canal](docs/pictures/canal.jpg) | ![Rain on the fourth day](docs/pictures/rain.jpg) |
+
+It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 
 ## Run it
 

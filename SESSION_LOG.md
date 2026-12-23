@@ -87,3 +87,7 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
 - A guard with a drawn rifle in front of him no longer turns away at a scream.
   One who cannot reach the last place he saw you gives up after 20 seconds.
 - Conversations have their own camera (`view.gd`, `_converse`).
+- Exported for macOS as a pack (no templates are installed on this Mac) and run
+  from an empty folder: it plays. 895 MB, 720 MB zipped, over the 600 MB goal.
+  Nearly all is textures; the shared surfaces are 224 MB and the rifle about 50.
+  `build/` and `docs/` no longer slip into exports.
