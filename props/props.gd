@@ -1,0 +1,164 @@
+extends RefCounted
+## Every loose thing in the town: furniture, vessels, carts, lanterns.
+##
+##   Props.make("stool")        a Node3D, base centre at its origin
+##   Props.mesh("stool")        its Mesh with materials set, for a MultiMesh
+##   Props.solid("stool")       a Shape3D, or null for what nobody bumps into
+##   Props.names("lantern")     what the catalogue holds, by kind or all
+##
+## art/props/props.json is the catalogue: size [w, h, d] in metres, kind,
+## triangles, source, and for lamps where the light comes from.
+
+const Materials := preload("res://world/materials.gd")
+const FOLDER := "res://art/props/"
+
+static var _table: Dictionary
+static var _meshes := {}
+static var _materials := {}
+static var _binders: Array[Callable] = []
+
+static func table() -> Dictionary:
+	if _table.is_empty():
+		_table = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "props.json"))
+	return _table
+
+static func has(name: String) -> bool:
+	return table().has(name)
+
+static func names(kind := "") -> PackedStringArray:
+	var out := PackedStringArray()
+	for name: String in table():
+		if kind == "" or table()[name].kind == kind: out.append(name)
+	return out
+
+static func size(name: String) -> Vector3:
+	var s: Array = table()[name].size
+	return Vector3(s[0], s[1], s[2])
+
+static func make(name: String) -> Node3D:
+	var row: Dictionary = table().get(name, {})
+	if row.is_empty():
+		push_error("No prop called " + name)
+		return Node3D.new()
+	var out := MeshInstance3D.new()
+	out.name = name
+	out.mesh = mesh(name)
+	if row.has("light"):
+		var at: Array = row.light
+		var spot := Marker3D.new()
+		spot.name = "light"
+		spot.position = Vector3(at[0], at[1], at[2])
+		out.add_child(spot)
+	return out
+
+static func mesh(name: String) -> Mesh:
+	if _meshes.has(name): return _meshes[name]
+	var row: Dictionary = table().get(name, {})
+	if row.is_empty():
+		push_error("No prop called " + name)
+		return null
+	# A prop may be another's mesh in other colours or unlit.
+	var file: String = row.get("mesh", name)
+	var made: Mesh = load(FOLDER + file + ".res")
+	if row.has("mesh"): made = made.duplicate()
+	for s in made.get_surface_count():
+		made.surface_set_material(s, _material(name, file, made.surface_get_name(s), row))
+	_meshes[name] = made
+	return made
+
+## Boxes and cylinders, built once a call so a caller may own them.
+static func solid(name: String) -> Shape3D:
+	var row: Dictionary = table().get(name, {})
+	var s := size(name)
+	match row.get("solid", "none"):
+		"box":
+			var box := BoxShape3D.new()
+			box.size = s
+			return box
+		"cylinder":
+			var round_ := CylinderShape3D.new()
+			round_.radius = maxf(s.x, s.z) * 0.5
+			round_.height = s.y
+			return round_
+		"hull":
+			return mesh(name).create_convex_shape(true, true)
+	return null
+
+## Solid shapes are centred: this is where their middle stands over the base.
+static func solid_offset(name: String) -> Vector3:
+	return Vector3.ZERO if table()[name].get("solid", "") == "hull" else Vector3(0, size(name).y * 0.5, 0)
+
+## Calls back with every material a prop uses, now and as more are loaded, so
+## that the world can bind its environment field or room light to them.
+static func bind(binder: Callable) -> void:
+	_binders.append(binder)
+	for key in _materials: binder.call(_materials[key])
+
+## How brightly the lit lanterns and braziers burn, 0 to 1.
+static func burn(level: float) -> void:
+	for key: String in _materials:
+		if key.begins_with("lit:"):
+			var full: float = _materials[key].get_meta("full")
+			_materials[key].set_shader_parameter("lit", full * level)
+
+static func _keep(key: String, material: ShaderMaterial) -> ShaderMaterial:
+	_materials[key] = material
+	for binder in _binders: binder.call(material)
+	return material
+
+static func _material(name: String, file: String, part: String, row: Dictionary) -> ShaderMaterial:
+	match part:
+		"surface":
+			if not _materials.has("surface"):
+				var plain := Materials.dress(preload("res://props/made.gdshader"))
+				# Mud splashed up a wall does not belong on every teacup.
+				plain.set_shader_parameter("wear", 0.2)
+				_keep("surface", plain)
+			return _materials.surface
+		"glass":
+			var on: float = row.get("lit", 0.0)
+			var key := ("lit:" if on > 0.0 else "out:") + name + ":pane"
+			if _materials.has(key): return _materials[key]
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://props/glass.gdshader")
+			m.set_meta("full", on)
+			m.set_shader_parameter("lit", on)
+			m.set_shader_parameter("wick", Vector3(row.light[0], row.light[1], row.light[2]))
+			m.set_shader_parameter("girth", row.get("girth", 0.1))
+			return _keep(key, m)
+		"lantern":
+			var on: float = row.get("lit", 0.0)
+			var key := "%s:%s" % ["lit" if on > 0.0 else "out", name]
+			if _materials.has(key): return _materials[key]
+			var m := Materials.dress(preload("res://props/lantern.gdshader"))
+			m.set_meta("full", on)
+			m.set_shader_parameter("lit", on)
+			for k in ["wick", "hook", "girth", "swing", "glow"]:
+				if row.has(k): m.set_shader_parameter(k, row[k])
+			return _keep(key, m)
+		"ember":
+			if _materials.has("lit:ember"): return _materials["lit:ember"]
+			var m := Materials.dress(preload("res://props/ember.gdshader"))
+			m.set_meta("full", 1.0)
+			return _keep("lit:ember", m)
+		"print":
+			if _materials.has("print"): return _materials["print"]
+			var m := Materials.dress(preload("res://props/print.gdshader"))
+			m.set_shader_parameter("prints", load(FOLDER + "prints_albedo.webp"))
+			return _keep("print", m)
+	var on: float = row.get("lit", 0.0)
+	var key := ("lit:" if on > 0.0 else "") + name
+	if _materials.has(key): return _materials[key]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://props/prop.gdshader")
+	var maps: String = row.get("maps", file)
+	m.set_shader_parameter("albedo_map", load(FOLDER + maps + "_albedo.webp"))
+	m.set_shader_parameter("relief_map", load(FOLDER + maps + "_relief.webp"))
+	if row.has("tint"): m.set_shader_parameter("tint", Color(row.tint[0], row.tint[1], row.tint[2]))
+	if row.has("gloss"): m.set_shader_parameter("gloss", row.gloss)
+	m.set_shader_parameter("lit", on)
+	m.set_shader_parameter("paper", 1.0 if row.kind == "lantern" else 0.0)
+	if row.has("light"): m.set_shader_parameter("wick", Vector3(row.light[0], row.light[1], row.light[2]))
+	if row.has("girth"): m.set_shader_parameter("girth", row.girth)
+	m.set_meta("full", on)
+	return _keep(key, m)

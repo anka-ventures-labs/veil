@@ -1,0 +1,17 @@
+# Sources: props, trees, hills, rifle
+
+Every file named here was fetched by `props/make/sources.py`, which keeps a
+SHA-256 digest of each in `props/make/pins.json`. The downloads are deleted
+once baked.
+
+## Props
+
+| What | From | Licence |
+| --- | --- | --- |
+| 54 scanned models | [Poly Haven](https://polyhaven.com/models), page `https://polyhaven.com/a/<name>`: `WoodenTable_01`, `antique_ceramic_vase_01`, `boulder_01`, `brass_pot_01`, `brass_pot_02`, `brass_vase_01`, `brass_vase_03`, `carved_wooden_plate`, `ceramic_pot`, `ceramic_vase_01`, `ceramic_vase_02`, `ceramic_vase_03`, `ceramic_vase_04`, `chinese_armchair`, `chinese_cabinet`, `chinese_chandelier`, `chinese_commode`, `chinese_console_table`, `chinese_screen_panels`, `chinese_sofa`, `chinese_stool`, `chinese_tea_table`, `dead_tree_trunk`, `dry_branches_medium_01`, `folding_wooden_stool`, `food_ginger_01`, `food_lychee_01`, `food_pears_asian_01`, `food_pomegranate_01`, `planter_pot_clay`, `rock_moss_set_01`, `rusted_spade_01`, `spinning_wheel_01`, `stone_fire_pit`, `sweet_potato`, `treasure_chest`, `tree_stump_01`, `wicker_basket_01`, `wicker_basket_02`, `wine_barrel_01`, `wooden_axe`, `wooden_barrels_01`, `wooden_bowl_01`, `wooden_bowl_02`, `wooden_bucket_01`, `wooden_bucket_02`, `wooden_candlestick`, `wooden_crate_01`, `wooden_cutting_board`, `wooden_ladder`, `wooden_lantern_01`, `wooden_spoon`, `wooden_stool_02`, `yellow_onion` | CC0 |
+| Hanging scroll paintings, screen and calligraphy in `art/props/prints_albedo.webp` | The Metropolitan Museum of Art, Open Access, objects [41185](https://www.metmuseum.org/art/collection/search/41185), [39547](https://www.metmuseum.org/art/collection/search/39547), [44590](https://www.metmuseum.org/art/collection/search/44590), [40424](https://www.metmuseum.org/art/collection/search/40424), [41191](https://www.metmuseum.org/art/collection/search/41191), [36105](https://www.metmuseum.org/art/collection/search/36105), [40056](https://www.metmuseum.org/art/collection/search/40056), [40105](https://www.metmuseum.org/art/collection/search/40105), [39918](https://www.metmuseum.org/art/collection/search/39918) | CC0 |
+| Lettering on shop cloths, notices and ledgers, drawn into the same picture | [LXGW WenKai TC](https://github.com/lxgw/LxgwWenKaiTC), LXGW | SIL OFL 1.1 |
+| Everything else in `art/props/props.json` | Modelled for the game in `props/make/make.py`, over the surfaces of `art/materials` | ours |
+
+Looked at and turned down: a photogrammetry pair of guardian lions on
+Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
