@@ -1,0 +1,6743 @@
+{
+ "name": "town",
+ "sources": {
+  "h261226": {
+   "title": "winter wind in trees.wav",
+   "by": "lwdickens",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/261226/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00603-of-01352.parquet",
+    "bytes": [
+     19147521,
+     11519854
+    ],
+    "cut": [
+     5008,
+     11469763
+    ]
+   },
+   "digest": "6ca6286f7a287cfdc49a59a09bb27a8b7a91c27d9b3aaafe909c716d5e61cc22",
+   "keep": [
+    2,
+    56
+   ]
+  },
+  "f17140": {
+   "title": "lg wind2.wav",
+   "by": "lgarrett",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/17140/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/17140.wav"
+   },
+   "digest": "52ce4d7f6223373cd862ddf7be708f1f16077692e54703fcb56d03286c956f39"
+  },
+  "f17144": {
+   "title": "lg wind3.wav",
+   "by": "lgarrett",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/17144/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/17144.wav"
+   },
+   "digest": "695fb635d181a856e59d7893d7db0f75aeb670d7735c99ceb5914c2f0d215813"
+  },
+  "h463562": {
+   "title": "wind pine trees 03 190307_1313.wav",
+   "by": "klankbeeld",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/463562/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00144-of-01352.parquet",
+    "bytes": [
+     33853283,
+     6991730
+    ],
+    "cut": [
+     32971,
+     6934242
+    ]
+   },
+   "digest": "1fa2b33a0c5e9e1ad43b08747d767a1a90f4767b08b54ad666785c9f0c88b47b",
+   "keep": [
+    4,
+    58
+   ]
+  },
+  "h69760": {
+   "title": "Wind In Bamboo.wav",
+   "by": "Benboncan",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/69760/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00043-of-00123.parquet",
+    "bytes": [
+     258509948,
+     5550352
+    ],
+    "cut": [
+     22700,
+     5536167
+    ]
+   },
+   "digest": "3d97ddb06a1aaea2c86cabbac6c3cff21e71a5bc310f16e657e365a59b6362d2",
+   "keep": [
+    20,
+    64
+   ]
+  },
+  "h401906": {
+   "title": "Chinese speaking crowd",
+   "by": "Lenguaverde",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/401906/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00967-of-01352.parquet",
+    "bytes": [
+     10974034,
+     6149922
+    ],
+    "cut": [
+     40934,
+     6104687
+    ]
+   },
+   "digest": "7f56c060e04fba1330c912fc695ede26fb527ddfeeb75b12185d34e19f9587a3",
+   "keep": [
+    0,
+    50
+   ]
+  },
+  "h479579": {
+   "title": "R29-36-Chinese Voices Mongol Market.wav",
+   "by": "craigsmith",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/479579/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00019-of-00123.parquet",
+    "bytes": [
+     423426024,
+     4767313
+    ],
+    "cut": [
+     43345,
+     4735863
+    ]
+   },
+   "digest": "55180fb0db3cc026df78175158a646894f6ea384ca4a14d28c7369657afe5a5e",
+   "keep": [
+    4,
+    54
+   ]
+  },
+  "h452408": {
+   "title": "restaurant busy full walla mandarin active Beijing, China.flac",
+   "by": "kyles",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/452408/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01248-of-01352.parquet",
+    "bytes": [
+     211790340,
+     4246866
+    ],
+    "cut": [
+     50287,
+     4157703
+    ]
+   },
+   "digest": "69bcc637f6c5486173726a0a4a52446532fd0f8131cfcb2cf3ed670f380a83ca",
+   "keep": [
+    0,
+    41
+   ]
+  },
+  "h399279": {
+   "title": "Rain on stone floor",
+   "by": "Mjeno",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/399279/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00053-of-01352.parquet",
+    "bytes": [
+     183558016,
+     6858947
+    ],
+    "cut": [
+     54998,
+     6760912
+    ]
+   },
+   "digest": "2c774ff92a698445ae5deb4fe4dd877eef1bf0f2facc0b88255d34d991703087",
+   "keep": [
+    0,
+    46
+   ]
+  },
+  "h338109": {
+   "title": "Heavy rain, splatty on stone.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/338109/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01134-of-01352.parquet",
+    "bytes": [
+     52663740,
+     4837834
+    ],
+    "cut": [
+     52458,
+     4755418
+    ]
+   },
+   "digest": "b0e42dfacfc9fa72892d28952a483818db9a363f6261823f49f75ec5fd3a849d",
+   "keep": [
+    0,
+    46
+   ]
+  },
+  "h612817": {
+   "title": "Clean rain in a courtyard",
+   "by": "xkeril",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/612817/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00355-of-01352.parquet",
+    "bytes": [
+     170623099,
+     16766202
+    ],
+    "cut": [
+     57617,
+     16681187
+    ]
+   },
+   "digest": "2e4a7a635c78cf6931fe4de6d6de67c7b8c34690b531d6235a6cda5bd5e12f6b",
+   "keep": [
+    60,
+    108
+   ]
+  },
+  "f180949": {
+   "title": "water dripping from gutter to gutter.aiff",
+   "by": "jc144940",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/180949/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/180949.wav"
+   },
+   "digest": "acb826a095b64903ad39726e38938f82aa1893d44a26fb98bca63f6ece40dedb"
+  },
+  "h574869": {
+   "title": "Water lapping gurgling under dock 05.mp3",
+   "by": "TRP",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/574869/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00074-of-00123.parquet",
+    "bytes": [
+     79237712,
+     3723419
+    ],
+    "cut": [
+     36998,
+     3680899
+    ]
+   },
+   "digest": "125257154fd28739eaaaede121f9a7408ec60e5fd853829b1730e1e6e20b2832"
+  },
+  "h403140": {
+   "title": "hearth fire / soft",
+   "by": "jarokoco",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/403140/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00172-of-01352.parquet",
+    "bytes": [
+     107121992,
+     4247706
+    ],
+    "cut": [
+     48,
+     4252708
+    ]
+   },
+   "digest": "7924d3d1e145ecc6db005464c117c6ad3e88959fd389d4bc1a0c664268dede7d",
+   "keep": [
+    0,
+    42
+   ]
+  },
+  "h149093": {
+   "title": "Tibetan buddhist chant",
+   "by": "lepolainyann",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/149093/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00080-of-00123.parquet",
+    "bytes": [
+     462105820,
+     10473325
+    ],
+    "cut": [
+     48211,
+     10384330
+    ]
+   },
+   "digest": "7a2652d0d15c40da43c382d418308c0761c5bfc6b38e689004f66ecd53db98f1",
+   "keep": [
+    4,
+    46
+   ]
+  },
+  "f378697": {
+   "title": "saws cutting wood",
+   "by": "13FPanská_Tolar_David",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/378697/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/378697.wav"
+   },
+   "digest": "4fd3f2b7d496f682d03325cbf5f0d783f5399affad8373874e0a076ccb48e2a3"
+  },
+  "f394891": {
+   "title": "hammer pounding on wood.wav",
+   "by": "Ryujin95",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/394891/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/394891.wav"
+   },
+   "digest": "2b1d7723adfd3aad12def66ed522ead90bef5055b432d9a9ed95fe571221c57f"
+  },
+  "h582994": {
+   "title": "Wooden hand Loom .mp3",
+   "by": "snapcam",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/582994/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01060-of-01352.parquet",
+    "bytes": [
+     84772644,
+     2210830
+    ],
+    "cut": [
+     56331,
+     2123229
+    ]
+   },
+   "digest": "274892327e2e94c7c1ae70c33a7094743ac17e4857ec456f0367663c151ab848"
+  },
+  "h201182": {
+   "title": "Avoncroft Blacksmith (2).wav",
+   "by": "phonoflora",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/201182/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01272-of-01352.parquet",
+    "bytes": [
+     135528235,
+     1165823
+    ],
+    "cut": [
+     25764,
+     1097593
+    ]
+   },
+   "digest": "4c89823b1274d14fdbadb611f0f61cf5a9759d510456a93a7d9f4c599bbda525",
+   "keep": [
+    1,
+    24
+   ]
+  },
+  "h480028": {
+   "title": "R21-60-Wooden Wagon Driver Perspective.wav",
+   "by": "craigsmith",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/480028/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01116-of-01352.parquet",
+    "bytes": [
+     359443020,
+     3069829
+    ],
+    "cut": [
+     47775,
+     3027400
+    ]
+   },
+   "digest": "c13da47adfd75e2bce3bbab4e50f9adebcce79b8c8213d40d01e7de084fbfba1",
+   "keep": [
+    2,
+    20
+   ]
+  },
+  "h118975": {
+   "title": "Straw Broom Sweeping Gentle.wav",
+   "by": "esperri",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/118975/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00007-of-00123.parquet",
+    "bytes": [
+     48260621,
+     312838
+    ],
+    "cut": [
+     10536,
+     258045
+    ]
+   },
+   "digest": "2e7003a2e3a635daf63623af83abe35dca9d9dde72d5582aa597578462542d5c"
+  },
+  "h561227": {
+   "title": "small chicken coop in the village sound effect background atmo",
+   "by": "Garuda1982",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/561227/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00836-of-01352.parquet",
+    "bytes": [
+     183603011,
+     6408846
+    ],
+    "cut": [
+     39119,
+     6322499
+    ]
+   },
+   "digest": "9aff4bd6318c26a0459e2d09b722b82322b2d02cf7009ec3bfc94c2ad6a90652",
+   "keep": [
+    0,
+    35
+   ]
+  },
+  "h456803": {
+   "title": "Chicken clucking",
+   "by": "Breviceps",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/456803/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01098-of-01352.parquet",
+    "bytes": [
+     222913029,
+     382346
+    ],
+    "cut": [
+     46214,
+     326633
+    ]
+   },
+   "digest": "51e85b16c05f6fd32cf4ebd4f1317e2553794c7cc09a7fdd6d0648f05336a2d2"
+  },
+  "f233095": {
+   "title": "Chicken - Buck 4 - 96kHz.wav",
+   "by": "JarredGibb",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/233095/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/233095.wav"
+   },
+   "digest": "b56392c62261d183c7b2fc4d8abd7c7b17533d4095e7da4563bea4f1fb2d52de"
+  },
+  "f268018": {
+   "title": "Rooster - single cry.wav",
+   "by": "luckylittleraven",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/268018/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/268018.wav"
+   },
+   "digest": "361cccbfee8d5b7711aa208f5f871dae104fd6957c790b0edfdb4948b29f35a1"
+  },
+  "h157763": {
+   "title": "A donkey is braying in his enclosure, in south of France.",
+   "by": "felix.blume",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/157763/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00704-of-01352.parquet",
+    "bytes": [
+     17722112,
+     1748293
+    ],
+    "cut": [
+     28836,
+     1681266
+    ]
+   },
+   "digest": "67d390bffca29b30b7f2aebed2e4033f63f33dec9985de670eada7a6939fb842",
+   "keep": [
+    0,
+    12
+   ]
+  },
+  "h170483": {
+   "title": "Donkey braying in the early morning in South of France",
+   "by": "felix.blume",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170483/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00834-of-01352.parquet",
+    "bytes": [
+     103756147,
+     3067285
+    ],
+    "cut": [
+     27766,
+     3037287
+    ]
+   },
+   "digest": "ae9994db0a8360e8d5bd77066abd8a4b880faad998813e3271322cd01a88787c",
+   "keep": [
+    0,
+    34
+   ]
+  },
+  "h19499": {
+   "title": "20060524.azure-winged.magpie.close.flac",
+   "by": "dobroide",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/19499/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00126-of-01352.parquet",
+    "bytes": [
+     246405899,
+     2085340
+    ],
+    "cut": [
+     33641,
+     2042708
+    ]
+   },
+   "digest": "85bc907b258db7145e492ac363643b00df4914c75684ee49a1bc4a7f765d6d26"
+  },
+  "h19500": {
+   "title": "20060524.azure-winged.magpies.distant.flac",
+   "by": "dobroide",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/19500/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00109-of-01352.parquet",
+    "bytes": [
+     126196531,
+     2009694
+    ],
+    "cut": [
+     37857,
+     1946761
+    ]
+   },
+   "digest": "9f1f2a855e99f9d2c5341ec85a25b4326cb9bce13eb9e545c78bae71504f01a5"
+  },
+  "f389609": {
+   "title": "Crows-Clean_mixdown.wav",
+   "by": "16coreyn",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/389609/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/389609.wav"
+   },
+   "digest": "04fb6ecfb4fcdfa1c73e9d8de251c5e562f04542c0ac64300b1f029d3dd572a3"
+  },
+  "f121142": {
+   "title": "A Murder of Crows in the Daytime.wav",
+   "by": "kactus23",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/121142/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/121142.wav"
+   },
+   "digest": "5303a8e8c2e742150acf06321186d921671199c47ee1c72968bd040e55b79570"
+  },
+  "h30338": {
+   "title": "sparrows.wav",
+   "by": "ERH",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/30338/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00019-of-01352.parquet",
+    "bytes": [
+     65473052,
+     971560
+    ],
+    "cut": [
+     40909,
+     921944
+    ]
+   },
+   "digest": "bce9f01c007531f3a990b74900bc9acf80463bbb2acf77dfdb498b052529eaf1"
+  },
+  "f398734": {
+   "title": "owl.wav",
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/398734/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/398734.wav"
+   },
+   "digest": "929df6e81f0ef61695e8d65817926ab9744ba2d2f472a2dcf01cb34f77bd9502"
+  },
+  "h166421": {
+   "title": "Some dogs barking a village in Anatolia (Turkey)",
+   "by": "felix.blume",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/166421/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00118-of-00123.parquet",
+    "bytes": [
+     17703376,
+     6541611
+    ],
+    "cut": [
+     50582,
+     6445861
+    ]
+   },
+   "digest": "27d1ce8c80bdb350b9b0e4527d531cf2b210faadbebdf5f2714696606366edf4",
+   "keep": [
+    0,
+    26
+   ]
+  },
+  "h360616": {
+   "title": "Dogs night village 01 160823_00.wav",
+   "by": "klankbeeld",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/360616/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00030-of-01352.parquet",
+    "bytes": [
+     291478900,
+     4904246
+    ],
+    "cut": [
+     38530,
+     4865480
+    ]
+   },
+   "digest": "8bfcaf02521e2182f6b095bdd2ce970c2461d61f21ad29717188d89af4a86b09",
+   "keep": [
+    0,
+    20
+   ]
+  },
+  "h462757": {
+   "title": "20180528 - Raigo-in temple bell.wav",
+   "by": "LG",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/462757/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01220-of-01352.parquet",
+    "bytes": [
+     246893168,
+     6411434
+    ],
+    "cut": [
+     49782,
+     6358584
+    ]
+   },
+   "digest": "93ee948b9ef062483b4e07ba6b1db54dd334daf7607d34aa6fed0b5c0c155828",
+   "keep": [
+    0,
+    73
+   ]
+  },
+  "h232333": {
+   "title": "Temple Bell, Valley of the Temples",
+   "by": "Mista Bumpy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/232333/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00919-of-01352.parquet",
+    "bytes": [
+     34628779,
+     7849941
+    ],
+    "cut": [
+     6752,
+     7815937
+    ]
+   },
+   "digest": "3d5a9f45cdca2b1e57f9dbd6a05bfc6e39820bdb0189471362f670716e09a8d6",
+   "keep": [
+    30,
+    86
+   ]
+  },
+  "h203344": {
+   "title": "123-Taiko-Open.wav",
+   "by": "klemmy",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/203344/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01025-of-01352.parquet",
+    "bytes": [
+     423604249,
+     42428
+    ],
+    "cut": [
+     14900,
+     35129
+    ]
+   },
+   "digest": "a939b1a6dc3901f2a7ba5370f40805e562e3a0e21834aadab00b51bb5b87dc36"
+  },
+  "h432568": {
+   "title": "Gong Tibetan Buddhist temple Ulaanbaatar Mongolia",
+   "by": "Vortichez",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/432568/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00344-of-01352.parquet",
+    "bytes": [
+     209385562,
+     2413151
+    ],
+    "cut": [
+     40518,
+     2342130
+    ]
+   },
+   "digest": "8c31b861a4cb5ffa570cc08bce53e88f3b9723600707f101d42acbae1254128a"
+  },
+  "h365035": {
+   "title": "Gong Mongolian temple",
+   "by": "Vortichez",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/365035/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00993-of-01352.parquet",
+    "bytes": [
+     130546799,
+     381184
+    ],
+    "cut": [
+     20898,
+     358908
+    ]
+   },
+   "digest": "c903fdc09f852904ca191631e5c9a8418b79bb843ef16fadd8aca1e1e9c02886"
+  },
+  "f190025": {
+   "title": "Hit on wood - 5",
+   "by": "Aiwha",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/190025/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/190025.wav"
+   },
+   "digest": "79458390367df41eaeb528408f97307dc711cfbad84bff6ca53a365f7d9d279c"
+  },
+  "f190024": {
+   "title": "Hit on wood - 6",
+   "by": "Aiwha",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/190024/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/190024.wav"
+   },
+   "digest": "a171145708e2f8a7d80ef6e4a7df951c64e35d7fb7a1f8853fb1509fb367810a"
+  },
+  "f190020": {
+   "title": "Hit on wood - 2",
+   "by": "Aiwha",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/190020/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/190020.wav"
+   },
+   "digest": "2df1d1465c6546edb870f7dff3b50b5a78f06606f13a7a941ce4ddf3eef604ef"
+  },
+  "h587030": {
+   "title": "Wind Bells",
+   "by": "AntoineRomo",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/587030/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00469-of-01352.parquet",
+    "bytes": [
+     166533650,
+     709639
+    ],
+    "cut": [
+     40798,
+     649414
+    ]
+   },
+   "digest": "493ea1d4c398f865b03c054091f5b6da6b0783ff8f2cec3a11d4dd9a8441744b"
+  },
+  "h501168": {
+   "title": "Furin japanese wind chime.wav",
+   "by": "ayustat2001",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/501168/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00586-of-01352.parquet",
+    "bytes": [
+     320426121,
+     247558
+    ],
+    "cut": [
+     17221,
+     183648
+    ]
+   },
+   "digest": "f2b9b8ab43e2c7d53ba99493ca60703841473bc73e52a6c97f50b4781a5ff372"
+  },
+  "f170501": {
+   "title": "Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170501/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/170501.wav"
+   },
+   "digest": "97f4fc9aaadbaf2654431e4dbfc3c683490569f47c287a5df10e5f8bfa28f54f"
+  },
+  "f170505": {
+   "title": "Footsteps, Tile, Male Sneakers, Fast Pace.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170505/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/170505.wav"
+   },
+   "digest": "dd48a784d556fcef05b7e18efae523872c97ba79a4aa6205a9003ca5d1cf3485"
+  },
+  "f260118": {
+   "title": "01-22 Footsteps, Tile, Slippers, Running.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/260118/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/260118.wav"
+   },
+   "digest": "01ef6562c502c879b2b40987af1df58821e3fe6e8e1d971d16f0be30a587fd32"
+  },
+  "f369834": {
+   "title": "01-35 Footsteps, Wood, Socks, Running 2.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/369834/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/369834.wav"
+   },
+   "digest": "aa8e3a2d50ca7f43f72b153c0a3abf879baf13c9e076689d588b3218ba490025"
+  },
+  "f119914": {
+   "title": "Footsteps on Wooden Floor.aif",
+   "by": "ftpalad",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/119914/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/119914.wav"
+   },
+   "digest": "634172e63c15c01219621deaed06538cda51d533bfba8bc8f1317e07bd524c7a"
+  },
+  "f319225": {
+   "title": "Running Dirt Tennis Shoes.wav",
+   "by": "worthahep88",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/319225/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/319225.wav"
+   },
+   "digest": "18cbc8c0feea082084d04cdbf5b4b7070665c8cb5f9585b94d7c9c1cd71e5472"
+  },
+  "f353799": {
+   "title": "Footsteps_6_Dirt_shoe.wav",
+   "by": "monte32",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/353799/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/353799.wav"
+   },
+   "digest": "b55fe1014d72754e66b61e6c392f1a4d607b8748490cdf340a4442146cd37e1c"
+  },
+  "f426315": {
+   "title": "Grass.wav",
+   "by": "MTJohnson",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/426315/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/426315.wav"
+   },
+   "digest": "0676c4c82883c687226a1ce3985eba0a2947a1e276609ea91e13711d93351703"
+  },
+  "f328168": {
+   "title": "Footsteps, Puddles, A.wav",
+   "by": "InspectorJ",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/328168/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/328168.wav"
+   },
+   "digest": "06639b08bce10fa9608f898bffbfcbeb2616b8d8b0e576a99d935457ccfc16a9"
+  },
+  "f204013": {
+   "title": "Footsteps_Water_Light_002.wav",
+   "by": "duckduckpony",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/204013/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/204013.wav"
+   },
+   "digest": "c68440131f2493a03d3b66c97108a2fd4c1be1d1230f6a3fa1ac89720d158cd7"
+  },
+  "h243516": {
+   "title": "clay tiles.mp3",
+   "by": "rightpurdy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/243516/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00328-of-01352.parquet",
+    "bytes": [
+     227424692,
+     2148713
+    ],
+    "cut": [
+     752,
+     2152724
+    ]
+   },
+   "digest": "67acc8a8cac9fa1420ac269eead733081f1be26f3ba0f9881208b864cd69e9bb",
+   "keep": [
+    0,
+    30
+   ]
+  },
+  "f205040": {
+   "title": "clashing ceramic lids high 1-3.wav",
+   "by": "Thalamus_Lab",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/205040/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/205040.wav"
+   },
+   "digest": "04ae76bce40661d218b57ad28e3c9db114e6124e1fe755df973dd8fdd9904bf1"
+  },
+  "f51161": {
+   "title": "Plate.wav",
+   "by": "RutgerMuller",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/51161/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/51161.wav"
+   },
+   "digest": "ff532ed3d401c84d8c0b51d659682e864bf4fd20ca89c565c3875669ca3e63d5"
+  },
+  "f422756": {
+   "title": "Footsteps_Stone_2.wav",
+   "by": "KieranKeegan",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/422756/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/422756.wav"
+   },
+   "digest": "f253fd37387b545737daa13e42ac1b532c6dea83cfb8b09af3237692b6e14513"
+  },
+  "f392483": {
+   "title": "Footsteps boots.wav",
+   "by": "gpag1",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/392483/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/392483.wav"
+   },
+   "digest": "3403708c8bdb1dc48b69bbeacd498b2907d576c92a0d55ec887560b0a29c299c"
+  },
+  "f405112": {
+   "title": "WoodType_1_Footstep_LeatherBoot.wav",
+   "by": "monte32",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/405112/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/405112.wav"
+   },
+   "digest": "fb34aed99069c23dd38c715dead801844e0fd27bd5150434d1036c5879965e38"
+  },
+  "f243794": {
+   "title": "Footsteps of soldier on ground.wav",
+   "by": "Iberian_Runa",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/243794/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/243794.wav"
+   },
+   "digest": "6499f963ec3acbb31690ecb553075022df2aa045d6c66497c9623ea3c33f5cb3"
+  },
+  "f278931": {
+   "title": "soil_18c_trekkingboots_run.wav",
+   "by": "sturmankin",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/278931/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/278931.wav"
+   },
+   "digest": "33550dd704fa4d04d3b296d056cfb5f210dfc34405e39d22441a8054258df94f"
+  },
+  "f398778": {
+   "title": "footsteps - gravel 01.wav",
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/398778/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/398778.wav"
+   },
+   "digest": "f708424b755cb0dd07d2702c71db1d40ffb0be723059bfa09c1a9adbe0251b5a"
+  },
+  "f346692": {
+   "title": "Body fall_04.wav",
+   "by": "Adam_N",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/346692/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/346692.wav"
+   },
+   "digest": "4e6040edb174ec5a199902a037ed78d7da0aef41e2b3024bee90265dd51f7f05"
+  },
+  "f346695": {
+   "title": "Body fall_01.wav",
+   "by": "Adam_N",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/346695/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/346695.wav"
+   },
+   "digest": "6e543a2ca01a4b4794cb8dffa05984cb15ad73d0ba171e7a26609939af02e996"
+  },
+  "h188159": {
+   "title": "fabric movement bathrobe.wav",
+   "by": "Yuval",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/188159/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00496-of-01352.parquet",
+    "bytes": [
+     397222803,
+     6670727
+    ],
+    "cut": [
+     1096,
+     6642156
+    ]
+   },
+   "digest": "6ccff69272830ce1695f145b2abda652eec3923b6794b3f7e441f9b92afce100",
+   "keep": [
+    0,
+    40
+   ]
+  },
+  "f381656": {
+   "title": "oblékání a svlékání bundy - dressing and undressing jackets.wav",
+   "by": "13FPanska_Prochazkova_Lucie",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/381656/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/381656.wav"
+   },
+   "digest": "5b63a18e1d217e4c3899014082a4fc8825da1e9480ae563d5b1a71f96acdd60b"
+  },
+  "h430599": {
+   "title": "Hands on a wall",
+   "by": "Juandamb",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/430599/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00223-of-01352.parquet",
+    "bytes": [
+     157312245,
+     250505
+    ],
+    "cut": [
+     19321,
+     227988
+    ]
+   },
+   "digest": "04ff047030c16fa98f2b8dc78f2524f726e1e0213df3a4f61ab5a5cad83ca5b1"
+  },
+  "h444834": {
+   "title": "Climbing wooden ladder",
+   "by": "CUeckermann",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/444834/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00146-of-01352.parquet",
+    "bytes": [
+     12675725,
+     1491472
+    ],
+    "cut": [
+     1689,
+     1487662
+    ]
+   },
+   "digest": "340a7e21085011ff77d2ff05a97c8fe09a28d52b89bfaa38ad0227fb3e5fd724"
+  },
+  "f391969": {
+   "title": "splashes on pool",
+   "by": "ssierra1202",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/391969/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/391969.wav"
+   },
+   "digest": "16777ab239d5f01d521f5a0d61b2fcfb956072a6d93919ed3796b3f2656af5e3"
+  },
+  "f346694": {
+   "title": "Body fall_02.wav",
+   "by": "Adam_N",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/346694/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/346694.wav"
+   },
+   "digest": "c7773a1a6a7984c2bd53c630aef5ba2547d85a5a3b57d74c80959eaeba935d2c"
+  },
+  "f346693": {
+   "title": "Body fall_03.wav",
+   "by": "Adam_N",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/346693/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/346693.wav"
+   },
+   "digest": "905d639af0d85d2ef82f3ef907f80a9b7f1817502454ea89c2b28c6bc0615151"
+  },
+  "h372224": {
+   "title": "Bodyfall (Mixed)",
+   "by": "EFlexMusic",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/372224/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00678-of-01352.parquet",
+    "bytes": [
+     36231759,
+     50233
+    ],
+    "cut": [
+     2509,
+     42718
+    ]
+   },
+   "digest": "91e92898cdb47ed7d346c39e220acafbec18b8231b3a929933140f7dfac40496"
+  },
+  "h372225": {
+   "title": "Bodyfall 2 (Mixed)",
+   "by": "EFlexMusic",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/372225/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00368-of-01352.parquet",
+    "bytes": [
+     25382686,
+     118921
+    ],
+    "cut": [
+     47628,
+     34725
+    ]
+   },
+   "digest": "d54f9b669b8cf453d5181e65fb25e90a031477ab40a4c06567afc4046287eaa7"
+  },
+  "f232358": {
+   "title": "Heavy Impacts",
+   "by": "RICHERlandTV",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/232358/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/232358.wav"
+   },
+   "digest": "be8f57d97e85a0e4ceaafd138939ed521082a240b91cd765cd91bd152c11133e"
+  },
+  "f221650": {
+   "title": "Footstep Drag Indoors .wav",
+   "by": "abbahoot",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/221650/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/221650.wav"
+   },
+   "digest": "418a2ea7de955ea1da2e087e8ade9a779f9433a1944ea6814b4309193e034d63"
+  },
+  "f273979": {
+   "title": "inhale/exhale.wav",
+   "by": "superEGsonic",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/273979/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/273979.wav"
+   },
+   "digest": "f98dcde5b314fe7da2b7ba72d18a584afc4534ba5c14896d67ca071a4acdb0c7"
+  },
+  "f202271": {
+   "title": "breathing",
+   "by": "dragdark",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/202271/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/202271.wav"
+   },
+   "digest": "d95f677d242a47b718361c7413179b3ce0e2d43c02979e8a2508eea151c1d3c7"
+  },
+  "h62912": {
+   "title": "Heartbeat Mono.wav",
+   "by": "Benboncan",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/62912/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00099-of-01352.parquet",
+    "bytes": [
+     54842811,
+     1296587
+    ],
+    "cut": [
+     26139,
+     1233031
+    ]
+   },
+   "digest": "a51859987b7ca1a0858c19e68a8e8d7e2c22f19eacc7b6bc563c05507a646f1f",
+   "keep": [
+    0,
+    20
+   ]
+  },
+  "f344407": {
+   "title": "Male Gasp 1.wav",
+   "by": "jawbutch",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/344407/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/344407.wav"
+   },
+   "digest": "122b2bee8d4201245bc8c9b599cdcb26a06b9c6a9b6da1bf7c84f7ac0d27fd7e"
+  },
+  "f427972": {
+   "title": "male grunt.wav",
+   "by": "lipalearning",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/427972/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/427972.wav"
+   },
+   "digest": "29448abc187bbeca3141e926e37d8cec5542422df681fa55f086bfb65a74dc57"
+  },
+  "f218894": {
+   "title": "human grunts 2",
+   "by": "Halgrimm",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/218894/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/218894.wav"
+   },
+   "digest": "1c96170256bc02788048f599123639cc9d2974e2e37d885c1e5b44382e7ca89b"
+  },
+  "f353296": {
+   "title": "Woman Scream 1",
+   "by": "J.Zazvurek",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/353296/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/353296.wav"
+   },
+   "digest": "788211329a795c4cde6fe314b1dbe238a95bbb7f34120b2bc51738336f1c2cad"
+  },
+  "f353295": {
+   "title": "Woman Scream 3",
+   "by": "J.Zazvurek",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/353295/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/353295.wav"
+   },
+   "digest": "490f49f7ceb9393dca756eabea39e287154f2ba47151b2423885b4990b184653"
+  },
+  "f353294": {
+   "title": "Woman Scream Monique 2.wav",
+   "by": "J.Zazvurek",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/353294/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/353294.wav"
+   },
+   "digest": "56becffebf61f28c4b199f0b835fbb0b9ec9604a8e86a66fed0a22452ec01291"
+  },
+  "f249791": {
+   "title": "Scream.wav",
+   "by": "FngerSounds",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/249791/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/249791.wav"
+   },
+   "digest": "7be205155ed33fe83d2486ddad92a695820e5c2d5cc1965cd1477834aadcd655"
+  },
+  "f399626": {
+   "title": "Male grunt.MP3",
+   "by": "SoundsForHim",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/399626/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/399626.wav"
+   },
+   "digest": "f64b56296d2f10a84ee632ad5b3210ce9ad15d96630d14e5ca7f0455055b0eea"
+  },
+  "f414213": {
+   "title": "gasp.wav",
+   "by": "iokera",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/414213/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/414213.wav"
+   },
+   "digest": "7dfe7a38c3bb5a68f705864f67e86ba5dcf728105d9e94088f7b66fc3c21901b"
+  },
+  "h479581": {
+   "title": "R29-38-Chinese Soldiers Shout and Run From Mic.wav",
+   "by": "craigsmith",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/479581/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00040-of-01352.parquet",
+    "bytes": [
+     132509608,
+     1954503
+    ],
+    "cut": [
+     34716,
+     1903217
+    ]
+   },
+   "digest": "433cafb49008fb026b37cd969b8fa049e66f060d15e05f4863753542c34ba6ff",
+   "keep": [
+    4,
+    22
+   ]
+  },
+  "f411170": {
+   "title": "Eating.aif",
+   "by": "SilverIllusionist",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/411170/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/411170.wav"
+   },
+   "digest": "3010aa691fa0b8525bd81fcbe3625a2eb12e406177b11ff35381c4727d755bb9"
+  },
+  "f268238": {
+   "title": "Puuovi narisee / A wooden door creaks and squeaks, a short creak.",
+   "by": "YleArkisto",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/268238/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/268238.wav"
+   },
+   "digest": "f2da0dbb88ae8e779febbe53a08200b228c04b89d63f19bfeb4ec663ae7aacc6"
+  },
+  "f367052": {
+   "title": "Wooden door creaking",
+   "by": "TheBuilder15",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/367052/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/367052.wav"
+   },
+   "digest": "abc02885f0caf8c8dc16c33956e2a7e334a3e6ba6dcedb760adea62f9099646b"
+  },
+  "h187444": {
+   "title": "Old wooden door creaking",
+   "by": "VlatkoBlazek",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/187444/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00693-of-01352.parquet",
+    "bytes": [
+     99234486,
+     512685
+    ],
+    "cut": [
+     15665,
+     500725
+    ]
+   },
+   "digest": "07ba554580f53aee35250f2aaaca6dbb24115a167664762b6abe9c0abd1856d5"
+  },
+  "f153558": {
+   "title": "Light Hollow Wooden Door Open Close.wav",
+   "by": "SpliceSound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/153558/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/153558.wav"
+   },
+   "digest": "c226d1b6d18a69ae43c9905596339ca2411b8d5144f5faeb0f1c1e7111c30312"
+  },
+  "f402465": {
+   "title": "Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre",
+   "by": "LampEight",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/402465/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/402465.wav"
+   },
+   "digest": "91d53058d103a85cbd68363296ce7b292f572bf8bd307ae3766453300edfc343"
+  },
+  "h607414": {
+   "title": "Old Wooden Door Closed",
+   "by": "EminYILDIRIM",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/607414/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01234-of-01352.parquet",
+    "bytes": [
+     7565961,
+     574873
+    ],
+    "cut": [
+     10276,
+     520457
+    ]
+   },
+   "digest": "9ab9cee21062019ca70ed1d6f57f6c401d9d2e63594e4835fba37a14416cfb35"
+  },
+  "h452601": {
+   "title": "door wood metal latch grab unlock single and release.wav",
+   "by": "kyles",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/452601/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00052-of-01352.parquet",
+    "bytes": [
+     14080154,
+     1233432
+    ],
+    "cut": [
+     49710,
+     1159783
+    ]
+   },
+   "digest": "4cb7c5eacd4e2ed12f2a7de3e5ef8bfb3c923300ba7a206f3ed713d699778da6"
+  },
+  "h452602": {
+   "title": "door wood metal latch grab unlock single.wav",
+   "by": "kyles",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/452602/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00170-of-01352.parquet",
+    "bytes": [
+     180811918,
+     184368
+    ],
+    "cut": [
+     47719,
+     111363
+    ]
+   },
+   "digest": "0016d4578eb5900bc6f09bc5a5166b35f55f518dca4abde055f2a87426dd2e85"
+  },
+  "f369988": {
+   "title": "Lid of chest hitting_northern87",
+   "by": "northern87",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/369988/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/369988.wav"
+   },
+   "digest": "5d30327e6b158d1ed97d38ccc14160f6ba8046f6b2fc605e057e8649c1f63ced"
+  },
+  "h187144": {
+   "title": "coins from hand to table.wav",
+   "by": "jankisjes",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/187144/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01163-of-01352.parquet",
+    "bytes": [
+     481345257,
+     642300
+    ],
+    "cut": [
+     7908,
+     623985
+    ]
+   },
+   "digest": "487bc5debe8b3138ecfab2a38674476dc7b6c281c5acaaaf6422dd04443ee499"
+  },
+  "f400113": {
+   "title": "Natural Metal Coin Sound 3.wav",
+   "by": "shnur_",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/400113/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/400113.wav"
+   },
+   "digest": "304d454ce117ecb803e5fe0b554e8d43ea5e5eb310f7f06a1102b41dbc3a968e"
+  },
+  "h187147": {
+   "title": "coins, wooden box, spread on table.wav",
+   "by": "jankisjes",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/187147/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00545-of-01352.parquet",
+    "bytes": [
+     458824390,
+     961538
+    ],
+    "cut": [
+     58947,
+     902115
+    ]
+   },
+   "digest": "715136aec314b8af52ecf109aac5b4e476a87a78eaa04636b7bbac4f4dfd2e4d"
+  },
+  "h202107": {
+   "title": "Unrolling Scroll.wav",
+   "by": "spookymodem",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/202107/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00293-of-01352.parquet",
+    "bytes": [
+     137143396,
+     176281
+    ],
+    "cut": [
+     37013,
+     137548
+    ]
+   },
+   "digest": "3f181d64f1c3b92a636dc7e32049454d18b0ceb988511f2561be2fa7558e3047"
+  },
+  "f398897": {
+   "title": "paper - crumple 02.wav",
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/398897/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/398897.wav"
+   },
+   "digest": "6a3718a4796549813253f995044e6848b23d12695683424f72a2026e46c19098"
+  },
+  "f335519": {
+   "title": "writing-short-9",
+   "by": "newagesoup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/335519/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/335519.wav"
+   },
+   "digest": "1f941d6446db872b27cca8c0c4f8d02bc014dd39dc2c15f737a684f49a736423"
+  },
+  "h362623": {
+   "title": "Stamp",
+   "by": "kermite607",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/362623/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00092-of-01352.parquet",
+    "bytes": [
+     18320564,
+     50801
+    ],
+    "cut": [
+     8946,
+     29095
+    ]
+   },
+   "digest": "a0f334810bcf684ec9cd0e19db4c6bc71b4bf3c235fbe1008f7943b963624c28"
+  },
+  "h362622": {
+   "title": "Stamp",
+   "by": "kermite607",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/362622/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01316-of-01352.parquet",
+    "bytes": [
+     176610142,
+     50669
+    ],
+    "cut": [
+     9525,
+     32055
+    ]
+   },
+   "digest": "de8bc8ae439d001ffda27e829fcb0c6a464ff4fb19f4d7a8e000f7a00d24473d"
+  },
+  "h367128": {
+   "title": "Keisu temple bell",
+   "by": "milivolt",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/367128/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01037-of-01352.parquet",
+    "bytes": [
+     190604256,
+     2670426
+    ],
+    "cut": [
+     15300,
+     2641848
+    ]
+   },
+   "digest": "e7131ee4f7718905f7886085ad0df9da68c9fa6e9d61cd17ddc058e69baf89cd",
+   "keep": [
+    20,
+    40
+   ]
+  },
+  "h207234": {
+   "title": "Double-Muyu-Fischtrommel-2-Solfeggios-285-528Hz.mp3",
+   "by": "the_very_Real_Horst",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/207234/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00642-of-01352.parquet",
+    "bytes": [
+     352442612,
+     6737737
+    ],
+    "cut": [
+     23273,
+     6689594
+    ]
+   },
+   "digest": "87b2704e390c8e82844c875eeba1452407e124395dd0626abe51199f535e565f",
+   "keep": [
+    8,
+    40
+   ]
+  },
+  "f431831": {
+   "title": "Sauer 404 close shot 3.wav",
+   "by": "moosegravy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/431831/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/431831.wav"
+   },
+   "digest": "c4b6453b8a00274f142a27007a719791f8e7a8b40e4fd11cce5841a9aaf877a6"
+  },
+  "f431822": {
+   "title": "Distant shotgun 1.wav",
+   "by": "moosegravy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/431822/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/431822.wav"
+   },
+   "digest": "79a9ee76ca74e143cab3a75caceb808132ae38cfc677bf387f9a7f52014c7b8a"
+  },
+  "f431825": {
+   "title": "Medium distance shotgun 1.wav",
+   "by": "moosegravy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/431825/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/431825.wav"
+   },
+   "digest": "1c90cbd98aaa4a5c696d1e2cf5de24cb1ab42b93b8c93faaa3535ce8dc0173fc"
+  },
+  "f182051": {
+   "title": "Sniper Rifle Shot [FpR3Ni1LSBg].flac",
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/182051/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/182051.wav"
+   },
+   "digest": "10a7279690f5ee310d153c5a13a831805ed3c394f9bd2d7741d1bc1cd9f60978"
+  },
+  "f399065": {
+   "title": "Tikka M65_2.wav",
+   "by": "fastson",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/399065/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/399065.wav"
+   },
+   "digest": "e5cb98f9b84d3e7f646eaabf83a1fe41d7e9f2110816b56c6e43e76fbeb2d932"
+  },
+  "f337233": {
+   "title": "bullet shells - single - consolidated.wav",
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/337233/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/337233.wav"
+   },
+   "digest": "3453f1f25af8befbf2268a87b04ddde9f91bdefa1414cf969c15372574b9a93c"
+  },
+  "f158993": {
+   "title": "Shell_.30-06_Winchester_01.wav",
+   "by": "CGEffex",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/158993/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/158993.wav"
+   },
+   "digest": "ef5bcb3c997bcbc893abe195a8a8705b0be02f237c7442e02ac894f8ab870768"
+  },
+  "f158997": {
+   "title": "Shell_.30-06_Winchester_03.wav",
+   "by": "CGEffex",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/158997/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/158997.wav"
+   },
+   "digest": "3efe93461847ae5b6895482b04b9b694921c3e9fbabd5a96da3cec1a8644c8cb"
+  },
+  "f108641": {
+   "title": "Nearby explosion with debris.wav",
+   "by": "juskiddink",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/108641/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/108641.wav"
+   },
+   "digest": "587afbbe7f782ae6735e0e890eadfcff772f387cb91bae163f48b653339a120f"
+  },
+  "f187767": {
+   "title": "Cannon Shot",
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/187767/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/187767.wav"
+   },
+   "digest": "4c2367dbe4ad88f681ff266bfa2b7b2d915955ffe3e4e5dca5944c218210daed"
+  },
+  "h251401": {
+   "title": "Dynamite explosion in the mountain",
+   "by": "felix.blume",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/251401/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00124-of-01352.parquet",
+    "bytes": [
+     222219972,
+     2280077
+    ],
+    "cut": [
+     22156,
+     2225790
+    ]
+   },
+   "digest": "8475e3027443fca4dc3536c5acb14b83fdd517c1e1df86308b63c0b6a951dc14",
+   "keep": [
+    0,
+    14
+   ]
+  },
+  "f140712": {
+   "title": "cracker.wav",
+   "by": "j1987",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/140712/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/140712.wav"
+   },
+   "digest": "d270243afabfd6100f5729599e5c9679174537b5baeaa103e5a81124e3b54c0b"
+  },
+  "h380157": {
+   "title": "Chinese Firecrackers",
+   "by": "Lenguaverde",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/380157/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00788-of-01352.parquet",
+    "bytes": [
+     185154697,
+     3655549
+    ],
+    "cut": [
+     17503,
+     3604422
+    ]
+   },
+   "digest": "8d18e40bf0f6883a5e4907d56db27a0c17ac29a38b482d84d9998b53796f54d9",
+   "keep": [
+    0,
+    10
+   ]
+  },
+  "h271089": {
+   "title": "crossbow.wav",
+   "by": "mschaefgen",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/271089/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00234-of-01352.parquet",
+    "bytes": [
+     246407351,
+     2992314
+    ],
+    "cut": [
+     30282,
+     2924738
+    ]
+   },
+   "digest": "0284bada3b907e7ff90a156d752266c56c98e4fe4635193a89cf2ae6b6ee84fd",
+   "keep": [
+    7,
+    26
+   ]
+  },
+  "f327921": {
+   "title": "Squeaking Leather Boot",
+   "by": "RuonVNiekerk",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/327921/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/327921.wav"
+   },
+   "digest": "4e60c85d848a0a200892651940cc51c9410235b43b64f4330a74bb72f3773b64"
+  },
+  "h384911": {
+   "title": "Arrow Impact 4",
+   "by": "Ali_6868",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/384911/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00520-of-01352.parquet",
+    "bytes": [
+     162522991,
+     56780
+    ],
+    "cut": [
+     26080,
+     37004
+    ]
+   },
+   "digest": "c2c6999ba01bd1a39c08ac3d9419eb9c1bed4f9f898c3a1e5ea7f64d3fee7d94"
+  },
+  "h384912": {
+   "title": "Arrow Impact 3",
+   "by": "Ali_6868",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/384912/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00937-of-01352.parquet",
+    "bytes": [
+     165066571,
+     118342
+    ],
+    "cut": [
+     49079,
+     23262
+    ]
+   },
+   "digest": "a6fc6010f28b22b0d35b5adf578a8d4104d3088dd319ea89a2a72b73c057e4ec"
+  },
+  "f60013": {
+   "title": "Clean Whoosh Sound",
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60013/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60013.wav"
+   },
+   "digest": "9863750189e6e3594142569a8586854604ebd112cccda76f3897fdccdac860a7"
+  },
+  "f60007": {
+   "title": "Swipe Whoosh",
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60007/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60007.wav"
+   },
+   "digest": "0e61a027d5d0c2a9c5353ce81305ceb2829f3296631501125619feb694553e16"
+  },
+  "f59992": {
+   "title": "Swosh Sword Swing",
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/59992/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/59992.wav"
+   },
+   "digest": "5fe41800c33fa57fbffcf228bc21d922d28cb26bb5097076ce8861cf7858d01a"
+  },
+  "h170712": {
+   "title": "Union Sword Sheath 1.wav",
+   "by": "mooseranger",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170712/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00895-of-01352.parquet",
+    "bytes": [
+     156203265,
+     248050
+    ],
+    "cut": [
+     4451,
+     225573
+    ]
+   },
+   "digest": "e084c48ad9be515e9628a65d6fd59f2f62c66a0fdf4d5ddb29d173e35d499f83"
+  },
+  "h170708": {
+   "title": "Union Sword Sheath 2.wav",
+   "by": "mooseranger",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170708/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00767-of-01352.parquet",
+    "bytes": [
+     209645680,
+     241338
+    ],
+    "cut": [
+     52789,
+     163580
+    ]
+   },
+   "digest": "d45e097a315ebf9f080871f2d2e8e67130d513322ef2d8069b501dfc27a0b3ea"
+  },
+  "h319599": {
+   "title": "sword-clash-01.wav",
+   "by": "Vehicle",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/319599/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00572-of-01352.parquet",
+    "bytes": [
+     315494617,
+     119722
+    ],
+    "cut": [
+     59019,
+     48002
+    ]
+   },
+   "digest": "abae8105f8dbc9fe262c6e70ea2f83f481919c660ea3139a86bae6c1e80f1b9a"
+  },
+  "h319601": {
+   "title": "sword-clash-04.wav",
+   "by": "Vehicle",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/319601/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01181-of-01352.parquet",
+    "bytes": [
+     178468165,
+     107787
+    ],
+    "cut": [
+     43479,
+     46931
+    ]
+   },
+   "digest": "e71606d4288c3a3082b638e4b6bc939590700cd58764d4859097aea47e1f42f2"
+  },
+  "h170700": {
+   "title": "Union Sword Clash 1.wav",
+   "by": "mooseranger",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170700/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00079-of-01352.parquet",
+    "bytes": [
+     369933,
+     116768
+    ],
+    "cut": [
+     1177,
+     106785
+    ]
+   },
+   "digest": "52834993894dd200a81fcf85f57087ce9c5c7ac619ff996f4c688ed0906eab9a"
+  },
+  "h170703": {
+   "title": "Union Sword Clash 4.wav",
+   "by": "mooseranger",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/170703/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00281-of-01352.parquet",
+    "bytes": [
+     71954918,
+     182382
+    ],
+    "cut": [
+     17503,
+     136132
+    ]
+   },
+   "digest": "d118eeaeaecb438979d08537141dd07a3581ac689e95fa9a94eeac60446f6d86"
+  },
+  "h422494": {
+   "title": "Swinging staff whoosh (low) 04.wav",
+   "by": "Nightflame",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/422494/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00039-of-00123.parquet",
+    "bytes": [
+     328497434,
+     52785
+    ],
+    "cut": [
+     24662,
+     34150
+    ]
+   },
+   "digest": "fc51b1076e3ab1bd1d17bf160aceb9cac9bc8527d2f197d854064b199890656e"
+  },
+  "h422496": {
+   "title": "Swinging staff whoosh (low) 02.wav",
+   "by": "Nightflame",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/422496/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01239-of-01352.parquet",
+    "bytes": [
+     391476103,
+     117007
+    ],
+    "cut": [
+     63840,
+     35473
+    ]
+   },
+   "digest": "a91080690a96c90cc0ecf803d3398aeead9d57f2bc0d927c3bb42ad36ba92494"
+  },
+  "h478155": {
+   "title": "BPS-BOXING-PUNCHES-Realistic-Various Body Hits.wav",
+   "by": "bspiller5",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/478155/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01314-of-01352.parquet",
+    "bytes": [
+     374059044,
+     838081
+    ],
+    "cut": [
+     49707,
+     760479
+    ]
+   },
+   "digest": "7ec3ec1daca559e5b6cb88ca2fd6ddc2cdf8fedb28976f8bf4e2830471adad5f"
+  },
+  "f411743": {
+   "title": "Knife Stab.wav",
+   "by": "neilsher",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/411743/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/411743.wav"
+   },
+   "digest": "513e091da2bb120a3e579cfc808a44f22404e9ce255a5bc3762a4b8012f25fe2"
+  },
+  "h365572": {
+   "title": "Melon Stabs (Clean)",
+   "by": "TheFilmLook",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/365572/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01331-of-01352.parquet",
+    "bytes": [
+     17493234,
+     3328568
+    ],
+    "cut": [
+     65215,
+     3258868
+    ]
+   },
+   "digest": "723ef1b930bb1a44387147fe10321a6350311206cfe5a26ac565d284e282c9da"
+  },
+  "h145693": {
+   "title": "Brick-Drop-Concrete-02.wav",
+   "by": "DWOBoyle",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/145693/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01246-of-01352.parquet",
+    "bytes": [
+     115080104,
+     51361
+    ],
+    "cut": [
+     24494,
+     23423
+    ]
+   },
+   "digest": "f8758795fa294c6e78fc6fb454c8818ff97ba1e6da5c8bbf6a273f6e31d04436"
+  },
+  "f108617": {
+   "title": "Thud-dry.wav",
+   "by": "juskiddink",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/108617/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/108617.wav"
+   },
+   "digest": "7c8c3d65b866313aa49b8f5d15b80cae4ea0069d9f0a88f5b4849b651b86abd0"
+  },
+  "f412125": {
+   "title": "Grassy thud",
+   "by": "Coolshows101sound",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/412125/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/412125.wav"
+   },
+   "digest": "19d11f60e3dacd8d7821155825528ee0c0701f254d334c73fcc80b101677d6f9"
+  },
+  "f354095": {
+   "title": "Seven branches are breaking (short), close up, H6.wav",
+   "by": "Bini_trns",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/354095/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/354095.wav"
+   },
+   "digest": "514e001c36ca1a89dcf5bd27d0c229c7fa895c2be243320c713096ec41581976"
+  },
+  "f351422": {
+   "title": "Wood crack",
+   "by": "Diramus",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/351422/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/351422.wav"
+   },
+   "digest": "542f19d37f843c3fd3e03b54f5185932ec73a338aebe43c451511f5cfd2e14f0"
+  },
+  "h569499": {
+   "title": "Stone Impact Rubble Debris 3",
+   "by": "Sheyvan",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/569499/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00724-of-01352.parquet",
+    "bytes": [
+     393120455,
+     188713
+    ],
+    "cut": [
+     226,
+     194457
+    ]
+   },
+   "digest": "7f54b4c8f6d2b43f92b76c7ae7a9dfcb37d74b0f3c7c44510bb033a9e14d534a"
+  },
+  "h74393": {
+   "title": "Ricochet 1.wav",
+   "by": "Benboncan",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/74393/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-01327-of-01352.parquet",
+    "bytes": [
+     235331813,
+     110760
+    ],
+    "cut": [
+     43859,
+     39406
+    ]
+   },
+   "digest": "aefc0cd6e47c4a7e96ca33931b526f3d85d2142e7709618b73d55e5fa990639d"
+  },
+  "h522371": {
+   "title": "Bullets - Crack (9)",
+   "by": "FilmmakersManual",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/522371/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00386-of-01352.parquet",
+    "bytes": [
+     423041855,
+     119612
+    ],
+    "cut": [
+     51039,
+     67864
+    ]
+   },
+   "digest": "ac8d37d32b6092590d87115dede513814855725117b00d2ca5b271d2186358f1"
+  },
+  "h522372": {
+   "title": "Bullets - Crack (8)",
+   "by": "FilmmakersManual",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/522372/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00927-of-01352.parquet",
+    "bytes": [
+     447660098,
+     117295
+    ],
+    "cut": [
+     27792,
+     55244
+    ]
+   },
+   "digest": "689a36ac4605e1480559346106be7eebc18619f5bd9e61f6864dbec64101253c"
+  },
+  "h145695": {
+   "title": "Brick-Drop-Concrete-06.wav",
+   "by": "DWOBoyle",
+   "license": "CC-BY-3.0",
+   "page": "https://freesound.org/s/145695/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00183-of-01352.parquet",
+    "bytes": [
+     230154716,
+     56410
+    ],
+    "cut": [
+     38206,
+     22947
+    ]
+   },
+   "digest": "36e080e0f975071eee533ce5364b7f5bf26148c69982f193d3f83ab986a27f28"
+  },
+  "h508747": {
+   "title": "Bolt Action Rifle Reload",
+   "by": "AugustSandberg",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/508747/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00415-of-01352.parquet",
+    "bytes": [
+     326005874,
+     1763386
+    ],
+    "cut": [
+     40161,
+     1725657
+    ]
+   },
+   "digest": "ee911cdfe2123b6d46ced7a4abad15a0e05eb7eb7e97b92722846394b24d70e1",
+   "keep": [
+    1,
+    21
+   ]
+  },
+  "h179006": {
+   "title": "Bullet Casing On Concrete 1.wav",
+   "by": "SmartWentCody",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/179006/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00075-of-01352.parquet",
+    "bytes": [
+     424406401,
+     109304
+    ],
+    "cut": [
+     22523,
+     54714
+    ]
+   },
+   "digest": "9e5138a3bd3bbe55574cfdf759aba71f8f7ba415d08a373a3e2e438704ada22e"
+  },
+  "h179005": {
+   "title": "Bullet Casing On Concrete 2.wav",
+   "by": "SmartWentCody",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/179005/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/test-00119-of-00123.parquet",
+    "bytes": [
+     270403018,
+     117413
+    ],
+    "cut": [
+     25759,
+     56070
+    ]
+   },
+   "digest": "5698adaa57637845947f6d25da9a9221872ba379d8fedc5edbbbde7b32495100"
+  },
+  "h393732": {
+   "title": "AR15 M4 Gun Hardware Magazine Movement Sounds",
+   "by": "jackthemurray",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/393732/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00102-of-01352.parquet",
+    "bytes": [
+     163805853,
+     575499
+    ],
+    "cut": [
+     26067,
+     502375
+    ]
+   },
+   "digest": "15f1e9ce9a28bcbb7adfcf0d46dd33c50bc2d8b7b5bea17168479f7d2aa597ed"
+  },
+  "h171209": {
+   "title": "Magazine Insert",
+   "by": "brianhanson2nd",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/171209/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00994-of-01352.parquet",
+    "bytes": [
+     145865962,
+     244750
+    ],
+    "cut": [
+     30251,
+     211558
+    ]
+   },
+   "digest": "93bc2fdddc5588ddb91968ce00a8e328bfdbe5eaeadf4caf0b8c10b0f81ac124"
+  },
+  "h161911": {
+   "title": "xiao-2.wav",
+   "by": "xserra",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/161911/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00533-of-01352.parquet",
+    "bytes": [
+     387837717,
+     2730773
+    ],
+    "cut": [
+     39366,
+     2662055
+    ]
+   },
+   "digest": "59ff354d6254aa0f5da2160c8535e9e2a7950cbaed088a00f35fe52c1e8a695f",
+   "keep": [
+    0,
+    40
+   ]
+  },
+  "h161912": {
+   "title": "xiao-1.wav",
+   "by": "xserra",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/161912/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00427-of-01352.parquet",
+    "bytes": [
+     305796448,
+     1231516
+    ],
+    "cut": [
+     3678,
+     1210826
+    ]
+   },
+   "digest": "9c00d55fa9edcdad3a8edefb0c00493d8416b04b3fbfcbd0fc29eb183fa378dd",
+   "keep": [
+    0,
+    36
+   ]
+  },
+  "h161905": {
+   "title": "Guqin-4.wav",
+   "by": "xserra",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/161905/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00430-of-01352.parquet",
+    "bytes": [
+     70497626,
+     2019442
+    ],
+    "cut": [
+     49319,
+     1937871
+    ]
+   },
+   "digest": "525e972f771a831423e53ed730d504c545a7d2108c20da844b700d13cc8c4c40",
+   "keep": [
+    0,
+    32
+   ]
+  },
+  "h234922": {
+   "title": "Drums of Xian, China",
+   "by": "RTB45",
+   "license": "CC-BY-4.0",
+   "page": "https://freesound.org/s/234922/",
+   "origin": {
+    "url": "https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k/resolve/main/data/train-00003-of-01352.parquet",
+    "bytes": [
+     174842025,
+     7195639
+    ],
+    "cut": [
+     64225,
+     7098242
+    ]
+   },
+   "digest": "efbf903c31ab307c80fe0e017d5de3216addd6e64ce242baa972133e789f0480",
+   "keep": [
+    60,
+    110
+   ]
+  },
+  "tw-v47163": {
+   "title": "什麼人來了？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 47163
+   },
+   "digest": "dea3f5c1c762e2d3263c21e751fdcef9c371911cb31b26a1db97013cc1788cd7"
+  },
+  "tw-v30082": {
+   "title": "誰在說話",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 30082
+   },
+   "digest": "032f1a814e544b94ff28d869cce2a8c853e3c0aca4b5bcf82fa65103f879d8c8"
+  },
+  "tw-v17303": {
+   "title": "覺得奇怪",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 17303
+   },
+   "digest": "588f554b5a69959c76f70bdfe95dafb4a3a8f915aa2a575906ba6d4d0800afb7"
+  },
+  "tw-v49076": {
+   "title": "不太對啊！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 49076
+   },
+   "digest": "a2c62afaf4fad375cadef6e735d278adcc8c0e5da33d96b809f66dc0e8e20112"
+  },
+  "tw-v23453": {
+   "title": "不太對啊！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 23453
+   },
+   "digest": "1d4d3fe8316a99df62294ca5b229c4bc69d39b7dc93852c2841acf24427b5f85"
+  },
+  "tw-v13715": {
+   "title": "怎麼了？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 13715
+   },
+   "digest": "97c7309b3ac3fc3474db1ab0e4c43a4300dea5aeaab472c96b189a12ee2b5374"
+  },
+  "tw-v11974": {
+   "title": "怎麼了？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 11974
+   },
+   "digest": "b6cbf142c38ea96ce59a316952ae9153354bc462e4d49f2054934c342eac76a3"
+  },
+  "tw-v47020": {
+   "title": "怎麼了？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 47020
+   },
+   "digest": "e8c556a861b69049e306ae408df7009b92c5ec052387521978ebba9cf453954f"
+  },
+  "tw-t2739": {
+   "title": "站住",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "test",
+    "row": 2739
+   },
+   "digest": "9697b9e0036ea4fd9540f87590bd25b5683392d863484fdf8c92ed1734467df1"
+  },
+  "tw-v2412": {
+   "title": "你是什麼人呢？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 2412
+   },
+   "digest": "aa75deb119d41e8a1485b0fd052a679135a5258598a8d84cb2d201b7d8231985"
+  },
+  "cn-d6328": {
+   "title": "你是什么人呢？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 6328
+   },
+   "digest": "4dd09ceebf12cdec4b629e5cbf64a1c1e2cb74541299ece07b059299fc37c299"
+  },
+  "cn-t23604": {
+   "title": "走到哪儿去。",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 23604
+   },
+   "digest": "c2d62cd686b74beb19bab42dfff0d53aa380f8806affa7df7abb385dc443e7f6"
+  },
+  "cn-t15996": {
+   "title": "没有人可以经过这里！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 15996
+   },
+   "digest": "ba59973d0d63b69540cda8fe06cfcd06e37a58d181b1967eceeeb1d031b78f66"
+  },
+  "tw-v4813": {
+   "title": "不要待在這裡",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 4813
+   },
+   "digest": "195887436b095eb533813678247abe93d5beb106db8765ea8457dd4a9396c8c8"
+  },
+  "tw-v5350": {
+   "title": "不要待在這裡",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 5350
+   },
+   "digest": "d92c50e4ba273cd15a60fbaaad7eaa02e651f1e3c80307fa543ebb6e9877aae4"
+  },
+  "cn-t10618": {
+   "title": "为什么来这里？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 10618
+   },
+   "digest": "82c8f00ffd153a889a57632ff419863a1a46b608229500f90a809d61c7f6af33"
+  },
+  "cn-d8147": {
+   "title": "你走吧！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 8147
+   },
+   "digest": "5ae638964b772126965d4e976cf754c5a87615f4b46b2e7935bb2bfe0c1e5f78"
+  },
+  "cn-t5389": {
+   "title": "早点回去",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 5389
+   },
+   "digest": "b890aee967be86265582f4a39190205bf1dccf235720018da36de53a95dbdbda"
+  },
+  "cn-d6448": {
+   "title": "之后你们自己要小心",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 6448
+   },
+   "digest": "538d36f88c87eb99d0ea2a3bf7782cdefefece553f31a59608f2c9b2400a95ed"
+  },
+  "cn-t25495": {
+   "title": "我出来找找",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 25495
+   },
+   "digest": "3035d8fdae3dba8bc048ca989b6e5fab92f10db1b4d00d30a99b4bb9bb72fdee"
+  },
+  "cn-t7625": {
+   "title": "跟我走这边",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 7625
+   },
+   "digest": "b700159bc29e3b5df21bad6eac2a35ed12c072bcfaae86b489d63f14f74487e3"
+  },
+  "tw-v2760": {
+   "title": "快去快去",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 2760
+   },
+   "digest": "c8823126360607a150a74828cf9a772b29224be79ecd44ce1bbe3e2710781e4e"
+  },
+  "tw-v38852": {
+   "title": "你先不要慌張",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 38852
+   },
+   "digest": "1fc778932335fc482e9aae9b7c5e29e10287ff503172edc53081b8d5001e1a53"
+  },
+  "tw-v46946": {
+   "title": "抓住他們！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 46946
+   },
+   "digest": "db3f315e3c104a7557b7a55fb9d22c846d684eb7d3702039cd7cb116fd40a2ca"
+  },
+  "cn-d8685": {
+   "title": "他们来了！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 8685
+   },
+   "digest": "6688db95a09ad505c2266c1e8a96a488c6aaaf22ddfa4140052cdb20fb17fa95"
+  },
+  "cn-t2579": {
+   "title": "把他们关起来",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 2579
+   },
+   "digest": "f9bdb43d2b2fc2d42f55794639d5590770516b6e114790de4f5ec18f3feb9cda"
+  },
+  "tw-v46645": {
+   "title": "快跑！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 46645
+   },
+   "digest": "146254055b9ebc91031663ba900e66a1e6b17c5bb678215414af3081c6f1f9ce"
+  },
+  "tw-v44393": {
+   "title": "快跑！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 44393
+   },
+   "digest": "b2d68a9cf8295f46aa503e7a620c7ab45a7c5549efa158b200f80fc75accfd6f"
+  },
+  "tw-v14477": {
+   "title": "快跑！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 14477
+   },
+   "digest": "d740f8939dcc8c495cbec9940815578ca4baed02aa8377d461ee3cc9e991ee5b"
+  },
+  "tw-v9934": {
+   "title": "沒有人",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 9934
+   },
+   "digest": "da85a468ced91b3a820ee46a40dbba9e9fbc4aadecb2c6681eb088789b166155"
+  },
+  "tw-v3033": {
+   "title": "沒聲音了",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 3033
+   },
+   "digest": "6de2821c3f7ab10ab2395ac2cacfa6e57818f1a6d62f4bbb4c5b723d88136fb7"
+  },
+  "cn-t18798": {
+   "title": "没什么大不了的",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 18798
+   },
+   "digest": "b6c4526204310a9f562248a54e7cf924377583e6fb2921266b6cefa54ac914a8"
+  },
+  "cn-t8095": {
+   "title": "完全没事。",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 8095
+   },
+   "digest": "56eb3dfa3a44ced1bb6e15d773cff34486ec8f0283f35262d2b0bff8df991c87"
+  },
+  "tw-v45299": {
+   "title": "妳去哪裡？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 45299
+   },
+   "digest": "69f564662253cb2124298fef1e9c44c13da4cac367ceb2445f1a27002b8fab41"
+  },
+  "cn-d3444": {
+   "title": "站起来！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 3444
+   },
+   "digest": "c83fc5f87a828a3796b11547e61d6b1e9a500d432dd2676c87c747054302c890"
+  },
+  "cn-d1439": {
+   "title": "你怎么样了",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 1439
+   },
+   "digest": "2e63b2bd4cb0c0c2f4030ca195ca474b519cafdccc3cacf09c7012f62be0d4e4"
+  },
+  "cn-t119": {
+   "title": "救救我啊！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 119
+   },
+   "digest": "77c1b304ebfe66f053b649c08920c7466923cb28a62cfd9da24a216853c8e942"
+  },
+  "cn-d2633": {
+   "title": "全身越来越痛",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 2633
+   },
+   "digest": "de79e9ebed4ee7385f22c46ae0e0f9ab7a31f39f6d5319326f7763bdebe7f133"
+  },
+  "tw-v3411": {
+   "title": "他死掉了啦",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 3411
+   },
+   "digest": "2524d998c8f47fe447d1869e050245f9d0dcb124d5dbe0a2421d84e528bf96f1"
+  },
+  "tw-v3742": {
+   "title": "怎麼不開燈啊",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 3742
+   },
+   "digest": "8f751c06b62d5c425525e231eb5547e026ad633f1f73287cdd5716f236145a04"
+  },
+  "cn-d6076": {
+   "title": "他们进来了！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 6076
+   },
+   "digest": "565f73378bfc746acc927129f0cf7bcdcc074d84d3da481b1ce765fb8b584dd8"
+  },
+  "tw-v19091": {
+   "title": "聽到尖叫",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 19091
+   },
+   "digest": "7a2be4233ec35d534bc8f3898bffd66868a33ddf00469ffcd0911b9952ecb6c4"
+  },
+  "cn-t5742": {
+   "title": "喊着不要杀我",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 5742
+   },
+   "digest": "ea3c3e5e8ab0ef9565d6b6cd81da39f3b174a2bc9968cf00617e3875bd18c9c9"
+  },
+  "cn-t22412": {
+   "title": "你真的吓到我了",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 22412
+   },
+   "digest": "57f7314972d5b37babd63e5ebd7480409fcfefde9bf081c768e30d7bac2571be"
+  },
+  "tw-v15846": {
+   "title": "真叫我們害怕",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 15846
+   },
+   "digest": "ad2a1223401496af6c0642cd035fea640dab35579566c05426d7bddb7016018a"
+  },
+  "cn-d2714": {
+   "title": "怎么办？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 2714
+   },
+   "digest": "ce48230feeeda6d05d1cf3d2d424ae1ecd62efb79f6867da2bbf4d073e1b6285"
+  },
+  "cn-t6186": {
+   "title": "不要打了！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 6186
+   },
+   "digest": "edf35545d322c0bb32269ee2fdd7e05e82d564d9efd284dab9e45db0e410c55e"
+  },
+  "cn-t23126": {
+   "title": "你来了啊",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 23126
+   },
+   "digest": "2714d310d464f606a5e60dc925d770e354ca62caa74869b5c94a6449d1643f21"
+  },
+  "cn-t1930": {
+   "title": "好久不见。",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 1930
+   },
+   "digest": "bedd5e3f09f3b35ef02ecab9dc79d799750c6271439be812ac99cb00b1b70d8a"
+  },
+  "cn-t4430": {
+   "title": "很久没来了啊！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 4430
+   },
+   "digest": "55091f5a441af47e968d8bda3b07b1be4cb88202a8157693881e0cbdbad2b491"
+  },
+  "cn-d5203": {
+   "title": "最近过的好吗",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 5203
+   },
+   "digest": "75954cad322bac1ef08b150e7e04c2a1b295777944ec6ebd7adef20e53c6d739"
+  },
+  "cn-t24712": {
+   "title": "有吃饱吗？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 24712
+   },
+   "digest": "5d704ecc62c83ae02e355ef0a30a3c963a1377b317cf671971df5cec0cd510b9"
+  },
+  "tw-v46486": {
+   "title": "謝謝哦",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 46486
+   },
+   "digest": "8139cc497ea8ec81790da6d7c52230831911fd887d41d826a7608ddaf7351204"
+  },
+  "tw-v31730": {
+   "title": "謝謝哦",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 31730
+   },
+   "digest": "d101fd5c92837b324b0258e26bba865eb0651633b35099be2c833c4796f520cf"
+  },
+  "cn-t15042": {
+   "title": "谢谢哦",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 15042
+   },
+   "digest": "f6336e9ee11cb7d666888ec3b6a26bac94f9cf806405b8a59c61b720486ade17"
+  },
+  "cn-t17319": {
+   "title": "很好吃不贵",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 17319
+   },
+   "digest": "19f8701635f78227a36c51ca0f670d66a73ffc62b3f65b5c8ca309d4c94f2380"
+  },
+  "tw-v14514": {
+   "title": "我算你便宜一些",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 14514
+   },
+   "digest": "7512924ecd0342d4fdcbe6e1b6b866e0b5833c882d0edf753bdc4fc9da61e3cf"
+  },
+  "tw-v47235": {
+   "title": "我算你便宜一些",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 47235
+   },
+   "digest": "88b117781f24dd11afb420e7d11d24cdb45aef12e05a5cd64946b5acf7bb111e"
+  },
+  "tw-v13920": {
+   "title": "蘋果甜又便宜",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 13920
+   },
+   "digest": "ad296b8258d132dc352e2a170a4f650aa51161b4739cdafc6e4ccdf4f5a40514"
+  },
+  "tw-v19845": {
+   "title": "蘋果甜又便宜",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 19845
+   },
+   "digest": "9b05df4cace9ac7b8f4d7d807b2d823b7b4f7a6bd92852703e66e8ec0901a2f7"
+  },
+  "cn-t11537": {
+   "title": "我拿十块就好",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 11537
+   },
+   "digest": "8fd9b168334a57aaaca694198b43e4e049ea8934f224350c9c01a3464e5942d1"
+  },
+  "cn-t24566": {
+   "title": "这次好贵",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 24566
+   },
+   "digest": "d5eec9c4cc38ad9772f31ab19342f069217a5bb5f48b3ebd70fbae52404039b0"
+  },
+  "cn-t27462": {
+   "title": "钱不是问题",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 27462
+   },
+   "digest": "ee3241c0af5f43522e50fd1d53e2324b5b68900ced709391d6b26b96ec722ff0"
+  },
+  "tw-v14217": {
+   "title": "你又買了啥？",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 14217
+   },
+   "digest": "c18c293a88ed5e29a33fe2673016a58b330f7c50f1691935b0ec9a7923032868"
+  },
+  "cn-t2067": {
+   "title": "可以省一笔钱",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 2067
+   },
+   "digest": "401fac0770a11314b0a49e26cce216a43d9e4a83491452f28dee20a3ed81d841"
+  },
+  "tw-v4703": {
+   "title": "天氣好冷",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 4703
+   },
+   "digest": "eb62758d5372466b139694c03fe848922690c899ef4896bd4055b73506ebbac2"
+  },
+  "tw-v28255": {
+   "title": "天氣好冷",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 28255
+   },
+   "digest": "3533084a247b76e0e6a5ef15e0cb542951e1956f51a6c7ace12a3892928fa7fb"
+  },
+  "tw-v49000": {
+   "title": "天氣好冷",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 49000
+   },
+   "digest": "8c6bff3689f4e26328c071c80d7e9b602912fe8de66f829dfc247e069499e411"
+  },
+  "tw-v15789": {
+   "title": "肚子好餓",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 15789
+   },
+   "digest": "c75d1dd19b810c0910a6f8b4b59808e2cae3a27d6b481d809e2f32f7cc9564ee"
+  },
+  "tw-v48202": {
+   "title": "肚子好餓",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 48202
+   },
+   "digest": "fbabe9e79cdf1be68f538c883781c2c6b9c422af39e374390f40c6c62daa46c1"
+  },
+  "tw-v29270": {
+   "title": "昨天工作好累",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 29270
+   },
+   "digest": "af304a16a166b49277fe6cdb17eda44e72d880388704ac988e96c2023255246d"
+  },
+  "tw-v48134": {
+   "title": "昨天工作好累",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 48134
+   },
+   "digest": "c88f36de9c5553a70db5d2f3797991a4b824dc4151b8b1aba6cbdf69e81b04cf"
+  },
+  "cn-t1487": {
+   "title": "从来没有人见过他的模样。",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 1487
+   },
+   "digest": "f0bed4ba5c67218f6014af1286e9afe8bdd9b6fb83e091417740d776be884841"
+  },
+  "cn-d3931": {
+   "title": "晚上听到有人大力的撞门",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "dev",
+    "row": 3931
+   },
+   "digest": "fbb2ada4c2de61c1a67ee6423357f9ca68ca30eb88f453cdb242d45e4617d19f"
+  },
+  "cn-t6504": {
+   "title": "赢了不少啊",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 6504
+   },
+   "digest": "3b439f6fa9ce8ca091dd5471ed73b158ca88ecbfad58244c0121c7e31f9f0392"
+  },
+  "cn-t28092": {
+   "title": "他每天早出晚归",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 28092
+   },
+   "digest": "46cf3aa580678bad78c314988223ee283564e49b4e736f5d6b360823a6d9cf00"
+  },
+  "cn-t9596": {
+   "title": "他外出买东西",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 9596
+   },
+   "digest": "0b1e480258fa6e12dd14ffd387bb058a8c02589b34d36cb5c76eb11a2910948d"
+  },
+  "cn-t2813": {
+   "title": "今天晚上有宴会",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 2813
+   },
+   "digest": "9841d53fb59f12f43676b3cf3baa5470cc6b3678ddf2c9a07e23edcf64adb2c5"
+  },
+  "cn-t12031": {
+   "title": "我也是这么想的",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 12031
+   },
+   "digest": "070cf03815571ca02471d4b76970aa223926bc5aa4ee966b02866bfc173bd687"
+  },
+  "tw-v49069": {
+   "title": "我好像聽說",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 49069
+   },
+   "digest": "55de1e51281ab6bcd8e5601106b101fa5a8f9e4b65b9be49b6245d1755900fb7"
+  },
+  "tw-v14089": {
+   "title": "真的嗎",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 14089
+   },
+   "digest": "01ff0547fa6d20ec3451040f813225686e025da6371af3997639350dd82d0d0d"
+  },
+  "cn-t759": {
+   "title": "山上开始下雪",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "test",
+    "row": 759
+   },
+   "digest": "4fbeb691fd22edd5a253bc9a1c9ae7b50ca63ea35f1eed4b9a0becccbe11cbae"
+  },
+  "tw-v30225": {
+   "title": "雨聲好恐怖啊！",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 30225
+   },
+   "digest": "1dda55e7d450dcbf51b4a742957934774c13c4aa8e5f3fa1e91fb9c7d1f92e9d"
+  },
+  "cn-t9201": {
+   "title": "从房里跑了出来",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 9201
+   },
+   "digest": "b44938953732bb467b7ad803f863ab9597caac19955dddfd6545e533a5537a07"
+  },
+  "cn-t27983": {
+   "title": "不可能是他们",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+   "origin": {
+    "dataset": "keeve101/common-voice-21.0-2025-03-14-zh-CN-split",
+    "split": "train",
+    "row": 27983
+   },
+   "digest": "2f263e9198036dbe35c9d8190d09ad808fa531b8eff4885948a31ff9ac547d9e"
+  },
+  "tw-v2357": {
+   "title": "鬼鬼祟祟的",
+   "by": "Common Voice contributor",
+   "license": "CC0-1.0",
+   "page": "https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW",
+   "origin": {
+    "dataset": "JacobLinCool/common_voice_19_0_zh-TW",
+    "split": "validated_without_test",
+    "row": 2357
+   },
+   "digest": "6bd275b71baf2b25a4adf3164adfc987a97dbd2725821d2ec2bfa02be56a8e3f"
+  }
+ },
+ "clips": {
+  "wind": {
+   "from": "h261226",
+   "at": [
+    1,
+    53
+   ],
+   "loop": 5,
+   "wide": true,
+   "low": 70
+  },
+  "wind_wall": {
+   "from": "f17140",
+   "at": [
+    1,
+    27
+   ],
+   "loop": 4,
+   "wide": true,
+   "low": 60
+  },
+  "bare": {
+   "from": "f17144",
+   "at": [
+    0.5,
+    18
+   ],
+   "loop": 3,
+   "low": 90
+  },
+  "pine": {
+   "from": "h463562",
+   "at": [
+    2,
+    54
+   ],
+   "loop": 5,
+   "low": 80
+  },
+  "bamboo": {
+   "from": "h69760",
+   "at": [
+    1,
+    43
+   ],
+   "loop": 5,
+   "low": 120
+  },
+  "town": {
+   "from": "h401906",
+   "at": [
+    2,
+    49
+   ],
+   "loop": 5,
+   "wide": true,
+   "low": 140,
+   "high": 2200
+  },
+  "crowd_near": {
+   "from": "h479579",
+   "at": [
+    2,
+    48
+   ],
+   "loop": 4,
+   "low": 110
+  },
+  "tavern": {
+   "from": "h452408",
+   "at": [
+    2,
+    40
+   ],
+   "loop": 4,
+   "low": 130,
+   "high": 5000
+  },
+  "rain_light": {
+   "from": "h399279",
+   "at": [
+    1,
+    45
+   ],
+   "loop": 4,
+   "wide": true,
+   "low": 80
+  },
+  "rain_heavy": {
+   "from": "h338109",
+   "at": [
+    1,
+    45
+   ],
+   "loop": 4,
+   "wide": true,
+   "low": 80
+  },
+  "rain_roof": {
+   "from": "h612817",
+   "at": [
+    1,
+    46
+   ],
+   "loop": 4,
+   "wide": true,
+   "low": 80,
+   "high": 3200
+  },
+  "drips": {
+   "from": "f180949",
+   "at": [
+    0.5,
+    17
+   ],
+   "loop": 2,
+   "wide": true,
+   "low": 250
+  },
+  "water": {
+   "from": "h574869",
+   "at": [
+    2,
+    40
+   ],
+   "loop": 4,
+   "low": 70
+  },
+  "fire": {
+   "from": "h403140",
+   "at": [
+    4,
+    36
+   ],
+   "loop": 3,
+   "low": 400,
+   "rate": 32000
+  },
+  "hearth": {
+   "from": "h403140",
+   "at": [
+    2,
+    40
+   ],
+   "loop": 3,
+   "low": 70
+  },
+  "monks": {
+   "from": "h149093",
+   "at": [
+    1,
+    41
+   ],
+   "loop": 4,
+   "low": 90,
+   "high": 5000
+  },
+  "saw": [
+   {
+    "from": "f378697",
+    "at": [
+     1.38,
+     8.7
+    ],
+    "low": 120,
+    "fade": [
+     0.05,
+     0.2
+    ]
+   },
+   {
+    "from": "f378697",
+    "at": [
+     8.7,
+     16
+    ],
+    "low": 120,
+    "fade": [
+     0.05,
+     0.2
+    ]
+   }
+  ],
+  "hammer": [
+   {
+    "from": "f394891",
+    "at": [
+     0.6,
+     3.3
+    ],
+    "low": 100
+   },
+   {
+    "from": "f394891",
+    "at": [
+     2.6,
+     5.4
+    ],
+    "low": 100
+   }
+  ],
+  "loom": {
+   "from": "h582994",
+   "at": [
+    1.6,
+    20.4
+   ],
+   "loop": 1.2,
+   "low": 70
+  },
+  "smith": [
+   {
+    "from": "h201182",
+    "at": [
+     0.6,
+     10.7
+    ],
+    "low": 90,
+    "fade": [
+     0.02,
+     0.4
+    ]
+   },
+   {
+    "from": "h201182",
+    "at": [
+     13.6,
+     22.4
+    ],
+    "low": 90,
+    "fade": [
+     0.02,
+     0.4
+    ]
+   }
+  ],
+  "cart": {
+   "from": "h480028",
+   "at": [
+    0,
+    17
+   ],
+   "low": 60,
+   "high": 7000,
+   "fade": [
+    3,
+    5
+   ]
+  },
+  "broom": [
+   {
+    "from": "h118975",
+    "at": [
+     0.1,
+     2.8
+    ],
+    "low": 180,
+    "clean": 8,
+    "fade": [
+     0.03,
+     0.2
+    ]
+   },
+   {
+    "from": "h118975",
+    "at": [
+     0.9,
+     4.4
+    ],
+    "low": 180,
+    "clean": 8,
+    "fade": [
+     0.03,
+     0.2
+    ]
+   }
+  ],
+  "chickens": [
+   {
+    "from": "h561227",
+    "at": [
+     4,
+     14
+    ],
+    "low": 250,
+    "clean": 10,
+    "fade": [
+     0.1,
+     0.6
+    ]
+   },
+   {
+    "from": "h561227",
+    "at": [
+     24,
+     34
+    ],
+    "low": 250,
+    "clean": 10,
+    "fade": [
+     0.1,
+     0.6
+    ]
+   },
+   {
+    "from": "h456803",
+    "at": [
+     0.3,
+     3.3
+    ],
+    "low": 250,
+    "clean": 10,
+    "fade": [
+     0.05,
+     0.4
+    ]
+   },
+   {
+    "from": "f233095",
+    "at": [
+     0,
+     1.6
+    ],
+    "low": 250
+   }
+  ],
+  "rooster": {
+   "from": "f268018",
+   "at": [
+    0.6,
+    2.9
+   ],
+   "low": 250,
+   "clean": 12,
+   "fade": [
+    0.02,
+    0.3
+   ]
+  },
+  "donkey": [
+   {
+    "from": "h157763",
+    "at": [
+     0,
+     11
+    ],
+    "low": 150,
+    "fade": [
+     0.1,
+     0.8
+    ]
+   },
+   {
+    "from": "h170483",
+    "at": [
+     5,
+     18.5
+    ],
+    "low": 150,
+    "fade": [
+     0.1,
+     0.6
+    ]
+   }
+  ],
+  "magpie": [
+   {
+    "from": "h19499",
+    "at": [
+     9.6,
+     13.7
+    ],
+    "low": 1200,
+    "clean": 14,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   },
+   {
+    "from": "h19499",
+    "at": [
+     2.4,
+     6.8
+    ],
+    "low": 1200,
+    "clean": 14,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   },
+   {
+    "from": "h19500",
+    "at": [
+     14,
+     18.6
+    ],
+    "low": 1200,
+    "clean": 14,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   },
+   {
+    "from": "h19500",
+    "at": [
+     4.5,
+     9.5
+    ],
+    "low": 1200,
+    "clean": 14,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   }
+  ],
+  "crow": [
+   {
+    "from": "f389609",
+    "at": [
+     0.2,
+     1.35
+    ],
+    "low": 350,
+    "fade": [
+     0.03,
+     0.2
+    ]
+   },
+   {
+    "from": "f389609",
+    "at": [
+     1.25,
+     2.95
+    ],
+    "low": 350,
+    "fade": [
+     0.03,
+     0.2
+    ]
+   },
+   {
+    "from": "f389609",
+    "at": [
+     3.1,
+     5.5
+    ],
+    "low": 350,
+    "fade": [
+     0.03,
+     0.2
+    ]
+   }
+  ],
+  "crows": {
+   "from": "f121142",
+   "at": [
+    4,
+    20
+   ],
+   "low": 500,
+   "high": 6000,
+   "clean": 8,
+   "fade": [
+    0.8,
+    2
+   ]
+  },
+  "sparrows": [
+   {
+    "from": "h30338",
+    "at": [
+     3.4,
+     8
+    ],
+    "low": 1800,
+    "clean": 12,
+    "fade": [
+     0.1,
+     0.4
+    ]
+   },
+   {
+    "from": "h30338",
+    "at": [
+     9.2,
+     15.5
+    ],
+    "low": 1800,
+    "clean": 12,
+    "fade": [
+     0.1,
+     0.4
+    ]
+   }
+  ],
+  "owl": {
+   "from": "f398734",
+   "at": [
+    0.9,
+    3.7
+   ],
+   "low": 250,
+   "high": 2500,
+   "clean": 14,
+   "fade": [
+    0.05,
+    0.3
+   ]
+  },
+  "dogs": [
+   {
+    "from": "h166421",
+    "at": [
+     0.2,
+     5.6
+    ],
+    "low": 250,
+    "high": 4500,
+    "fade": [
+     0.02,
+     0.5
+    ]
+   },
+   {
+    "from": "h166421",
+    "at": [
+     16.5,
+     25.5
+    ],
+    "low": 250,
+    "high": 4500,
+    "fade": [
+     0.05,
+     0.5
+    ]
+   },
+   {
+    "from": "h360616",
+    "at": [
+     9,
+     17
+    ],
+    "low": 380,
+    "high": 4500,
+    "clean": 14,
+    "fade": [
+     0.1,
+     0.6
+    ]
+   }
+  ],
+  "bell": [
+   {
+    "from": "h462757",
+    "at": [
+     0.56,
+     36
+    ],
+    "low": 50,
+    "clean": 8,
+    "fade": [
+     0.004,
+     12
+    ]
+   },
+   {
+    "from": "h232333",
+    "at": [
+     26.74,
+     37.5
+    ],
+    "low": 45,
+    "fade": [
+     0.004,
+     3
+    ]
+   },
+   {
+    "from": "h232333",
+    "at": [
+     37.31,
+     55
+    ],
+    "low": 45,
+    "fade": [
+     0.004,
+     6
+    ]
+   }
+  ],
+  "drum": {
+   "from": "h203344",
+   "at": [
+    0,
+    0.79
+   ],
+   "low": 30,
+   "fade": [
+    0.002,
+    0.3
+   ]
+  },
+  "gong": [
+   {
+    "from": "h432568",
+    "at": [
+     13.61,
+     26
+    ],
+    "low": 60,
+    "clean": 8,
+    "fade": [
+     0.003,
+     4
+    ]
+   },
+   {
+    "from": "h365035",
+    "at": [
+     1.6,
+     11.5
+    ],
+    "low": 60,
+    "clean": 8,
+    "fade": [
+     0.003,
+     3
+    ]
+   }
+  ],
+  "clapper": [
+   {
+    "from": "f190025",
+    "at": [
+     0,
+     0.8
+    ],
+    "low": 250,
+    "fade": [
+     0.002,
+     0.3
+    ]
+   },
+   {
+    "from": "f190024",
+    "at": [
+     0,
+     0.43
+    ],
+    "low": 250,
+    "fade": [
+     0.002,
+     0.15
+    ]
+   },
+   {
+    "from": "f190020",
+    "at": [
+     0,
+     0.44
+    ],
+    "low": 250,
+    "fade": [
+     0.002,
+     0.15
+    ]
+   }
+  ],
+  "chime": [
+   {
+    "from": "h587030",
+    "at": [
+     1,
+     7
+    ],
+    "low": 600,
+    "clean": 16,
+    "fade": [
+     0.05,
+     1.5
+    ]
+   },
+   {
+    "from": "h587030",
+    "at": [
+     2.4,
+     7.1
+    ],
+    "low": 600,
+    "clean": 16,
+    "fade": [
+     0.05,
+     1.5
+    ]
+   },
+   {
+    "from": "h501168",
+    "at": [
+     0.35,
+     3.8
+    ],
+    "low": 1500,
+    "clean": 12,
+    "fade": [
+     0.003,
+     1
+    ]
+   }
+  ],
+  "step_stone": [
+   {
+    "from": "f170501",
+    "hits": 8,
+    "gap": 0.3,
+    "length": 0.24,
+    "low": 80,
+    "high": 6500
+   },
+   {
+    "from": "f170505",
+    "hits": 5,
+    "gap": 0.3,
+    "length": 0.24,
+    "low": 80,
+    "high": 6500
+   }
+  ],
+  "step_soft": {
+   "from": "f260118",
+   "hits": 10,
+   "gap": 0.3,
+   "length": 0.22,
+   "low": 90,
+   "high": 5000,
+   "clean": 8
+  },
+  "step_wood": [
+   {
+    "from": "f369834",
+    "hits": 9,
+    "gap": 0.25,
+    "length": 0.3,
+    "low": 60,
+    "high": 4500,
+    "clean": 8
+   },
+   {
+    "from": "f119914",
+    "hits": 4,
+    "gap": 0.4,
+    "length": 0.3,
+    "low": 60,
+    "high": 4500,
+    "clean": 10
+   }
+  ],
+  "step_earth": [
+   {
+    "from": "f319225",
+    "hits": 9,
+    "gap": 0.35,
+    "length": 0.3,
+    "low": 80,
+    "high": 7000,
+    "clean": 8
+   },
+   {
+    "from": "f353799",
+    "hits": 2,
+    "gap": 0.4,
+    "length": 0.35,
+    "low": 80,
+    "high": 7000
+   }
+  ],
+  "step_leaves": {
+   "from": "f426315",
+   "hits": 9,
+   "gap": 0.35,
+   "length": 0.25,
+   "low": 120,
+   "clean": 8
+  },
+  "step_water": [
+   {
+    "from": "f328168",
+    "hits": 8,
+    "gap": 0.45,
+    "length": 0.45,
+    "low": 120,
+    "clean": 8
+   },
+   {
+    "from": "f204013",
+    "at": [
+     0,
+     0.75
+    ],
+    "low": 120
+   }
+  ],
+  "step_tile": [
+   {
+    "from": "h243516",
+    "at": [
+     5.5,
+     14
+    ],
+    "hits": 5,
+    "gap": 0.6,
+    "length": 0.35,
+    "low": 150,
+    "clean": 8
+   },
+   {
+    "from": "h243516",
+    "at": [
+     22.6,
+     28
+    ],
+    "hits": 2,
+    "gap": 0.6,
+    "length": 0.3,
+    "low": 150,
+    "clean": 8
+   }
+  ],
+  "tile_slip": [
+   {
+    "from": "f205040",
+    "at": [
+     0,
+     0.33
+    ],
+    "low": 200
+   },
+   {
+    "from": "f51161",
+    "at": [
+     0.1,
+     0.9
+    ],
+    "low": 200
+   }
+  ],
+  "boot_stone": [
+   {
+    "from": "f422756",
+    "at": [
+     0.0,
+     0.3
+    ],
+    "low": 70
+   },
+   {
+    "from": "f170505",
+    "hits": 6,
+    "gap": 0.3,
+    "length": 0.3,
+    "low": 50
+   }
+  ],
+  "boot_wood": [
+   {
+    "from": "f392483",
+    "hits": 6,
+    "gap": 0.3,
+    "length": 0.24,
+    "low": 50
+   },
+   {
+    "from": "f405112",
+    "hits": 5,
+    "gap": 0.5,
+    "length": 0.4,
+    "low": 50
+   }
+  ],
+  "boot_earth": [
+   {
+    "from": "f243794",
+    "hits": 10,
+    "gap": 0.4,
+    "length": 0.32,
+    "low": 60
+   },
+   {
+    "from": "f278931",
+    "hits": 6,
+    "gap": 0.3,
+    "length": 0.26,
+    "low": 60,
+    "clean": 6
+   }
+  ],
+  "boot_gravel": {
+   "from": "f398778",
+   "hits": 7,
+   "gap": 0.5,
+   "length": 0.4,
+   "low": 120,
+   "clean": 8
+  },
+  "land": [
+   {
+    "from": "f346692",
+    "at": [
+     0.46,
+     1.2
+    ],
+    "low": 45
+   },
+   {
+    "from": "f346695",
+    "at": [
+     0.61,
+     1.3
+    ],
+    "low": 45
+   }
+  ],
+  "cloth": {
+   "from": "h188159",
+   "hits": 12,
+   "gap": 0.9,
+   "length": 0.6,
+   "low": 150,
+   "fade": [
+    0.04,
+    0.25
+   ]
+  },
+  "dress": [
+   {
+    "from": "f381656",
+    "at": [
+     1.65,
+     5
+    ],
+    "low": 100,
+    "fade": [
+     0.05,
+     0.4
+    ]
+   },
+   {
+    "from": "f381656",
+    "at": [
+     17.4,
+     20.5
+    ],
+    "low": 100,
+    "fade": [
+     0.05,
+     0.4
+    ]
+   }
+  ],
+  "climb": [
+   {
+    "from": "h430599",
+    "hits": 8,
+    "gap": 0.4,
+    "length": 0.35,
+    "low": 130,
+    "clean": 10
+   },
+   {
+    "from": "f381656",
+    "at": [
+     7.8,
+     9
+    ],
+    "low": 130,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   }
+  ],
+  "ladder": {
+   "from": "h444834",
+   "hits": 7,
+   "gap": 0.8,
+   "length": 0.45,
+   "low": 130,
+   "clean": 12
+  },
+  "splash": [
+   {
+    "from": "f391969",
+    "at": [
+     0.2,
+     2
+    ],
+    "low": 80
+   },
+   {
+    "from": "f391969",
+    "at": [
+     2.2,
+     3.3
+    ],
+    "low": 80
+   },
+   {
+    "from": "f391969",
+    "at": [
+     5.68,
+     7
+    ],
+    "low": 80
+   }
+  ],
+  "body_fall": [
+   {
+    "from": "f346694",
+    "at": [
+     0.46,
+     1.6
+    ],
+    "low": 40
+   },
+   {
+    "from": "f346693",
+    "at": [
+     0.77,
+     1.8
+    ],
+    "low": 40
+   },
+   {
+    "from": "f346695",
+    "at": [
+     0.61,
+     1.5
+    ],
+    "low": 40
+   },
+   {
+    "from": "h372224",
+    "at": [
+     0,
+     0.95
+    ],
+    "low": 40
+   },
+   {
+    "from": "h372225",
+    "at": [
+     0.13,
+     0.7
+    ],
+    "low": 40
+   }
+  ],
+  "sack": {
+   "from": "f232358",
+   "hits": 7,
+   "gap": 0.6,
+   "length": 0.5,
+   "low": 45
+  },
+  "drag": {
+   "from": "f221650",
+   "at": [
+    0.9,
+    9
+   ],
+   "loop": 0.5,
+   "low": 320
+  },
+  "hay": [
+   {
+    "from": "f426315",
+    "at": [
+     1,
+     2.6
+    ],
+    "low": 200,
+    "fade": [
+     0.1,
+     0.4
+    ],
+    "clean": 6
+   },
+   {
+    "from": "f426315",
+    "at": [
+     5,
+     6.6
+    ],
+    "low": 200,
+    "fade": [
+     0.1,
+     0.4
+    ],
+    "clean": 6
+   }
+  ],
+  "breath_in": {
+   "from": "f273979",
+   "at": [
+    1.2,
+    2.7
+   ],
+   "low": 200,
+   "clean": 8,
+   "fade": [
+    0.05,
+    0.2
+   ]
+  },
+  "breath_out": {
+   "from": "f273979",
+   "at": [
+    3.1,
+    4.6
+   ],
+   "low": 200,
+   "clean": 8,
+   "fade": [
+    0.02,
+    0.4
+   ]
+  },
+  "breath_hard": {
+   "from": "f202271",
+   "at": [
+    0.4,
+    9.3
+   ],
+   "loop": 0.6,
+   "low": 300,
+   "clean": 10
+  },
+  "heart": {
+   "from": "h62912",
+   "at": [
+    1,
+    19
+   ],
+   "loop": 1,
+   "low": 30,
+   "high": 900
+  },
+  "choke": {
+   "from": "f344407",
+   "at": [
+    0.05,
+    0.6
+   ],
+   "low": 120
+  },
+  "pain": [
+   {
+    "from": "f427972",
+    "hits": 9,
+    "gap": 0.7,
+    "length": 0.55,
+    "low": 110
+   },
+   {
+    "from": "f218894",
+    "hits": 4,
+    "gap": 0.8,
+    "length": 0.6,
+    "low": 110
+   }
+  ],
+  "scream": [
+   {
+    "from": "f353296",
+    "at": [
+     0.16,
+     2.4
+    ],
+    "low": 250
+   },
+   {
+    "from": "f353295",
+    "at": [
+     0.12,
+     1.04
+    ],
+    "low": 250
+   },
+   {
+    "from": "f353294",
+    "at": [
+     0.12,
+     1.14
+    ],
+    "low": 250
+   },
+   {
+    "from": "f249791",
+    "at": [
+     0.35,
+     1.6
+    ],
+    "low": 150
+   }
+  ],
+  "yell": [
+   {
+    "from": "f399626",
+    "at": [
+     0.56,
+     1
+    ],
+    "low": 110
+   },
+   {
+    "from": "f414213",
+    "at": [
+     0.52,
+     0.95
+    ],
+    "low": 120
+   }
+  ],
+  "roar": {
+   "from": "h479581",
+   "at": [
+    0.7,
+    16
+   ],
+   "low": 150,
+   "fade": [
+    0.4,
+    3
+   ]
+  },
+  "eat": {
+   "from": "f411170",
+   "at": [
+    0,
+    1.3
+   ],
+   "low": 150
+  },
+  "door": [
+   {
+    "from": "f268238",
+    "at": [
+     0.4,
+     5.2
+    ],
+    "low": 70,
+    "fade": [
+     0.03,
+     0.3
+    ]
+   },
+   {
+    "from": "f367052",
+    "at": [
+     0.8,
+     3.2
+    ],
+    "low": 120,
+    "clean": 8,
+    "fade": [
+     0.05,
+     0.3
+    ]
+   },
+   {
+    "from": "h187444",
+    "at": [
+     5.22,
+     9.3
+    ],
+    "low": 90,
+    "clean": 10,
+    "fade": [
+     0.1,
+     0.4
+    ]
+   }
+  ],
+  "door_shut": [
+   {
+    "from": "f153558",
+    "at": [
+     2.24,
+     3.1
+    ],
+    "low": 60
+   },
+   {
+    "from": "f402465",
+    "at": [
+     3.04,
+     3.9
+    ],
+    "low": 60
+   },
+   {
+    "from": "h607414",
+    "at": [
+     0.17,
+     1.1
+    ],
+    "low": 50
+   }
+  ],
+  "latch": [
+   {
+    "from": "h452601",
+    "hits": 6,
+    "gap": 0.8,
+    "length": 0.4,
+    "low": 90
+   },
+   {
+    "from": "h452602",
+    "at": [
+     0.66,
+     1.3
+    ],
+    "low": 90
+   }
+  ],
+  "chest": [
+   {
+    "from": "f369988",
+    "at": [
+     1.02,
+     1.9
+    ],
+    "low": 45
+   },
+   {
+    "from": "f369988",
+    "at": [
+     2.6,
+     3.6
+    ],
+    "low": 45
+   }
+  ],
+  "coin": [
+   {
+    "from": "h187144",
+    "at": [
+     3.45,
+     4.6
+    ],
+    "low": 200
+   },
+   {
+    "from": "f400113",
+    "at": [
+     0.09,
+     0.7
+    ],
+    "low": 200
+   },
+   {
+    "from": "h187147",
+    "at": [
+     0.68,
+     1.6
+    ],
+    "low": 200
+   }
+  ],
+  "paper": [
+   {
+    "from": "h202107",
+    "at": [
+     0.88,
+     2.2
+    ],
+    "low": 200
+   },
+   {
+    "from": "f398897",
+    "at": [
+     0.1,
+     1.3
+    ],
+    "low": 200
+   }
+  ],
+  "brush": {
+   "from": "f335519",
+   "at": [
+    0.08,
+    1.6
+   ],
+   "low": 400,
+   "high": 6000
+  },
+  "stamp": [
+   {
+    "from": "h362623",
+    "at": [
+     0,
+     0.5
+    ],
+    "low": 60
+   },
+   {
+    "from": "h362622",
+    "at": [
+     0,
+     0.6
+    ],
+    "low": 60
+   }
+  ],
+  "clack": {
+   "from": "f190024",
+   "at": [
+    0,
+    0.43
+   ],
+   "low": 200,
+   "high": 7000,
+   "fade": [
+    0.002,
+    0.2
+   ]
+  },
+  "keisu": {
+   "from": "h367128",
+   "at": [
+    3.41,
+    19
+   ],
+   "low": 80,
+   "fade": [
+    0.003,
+    6
+   ]
+  },
+  "fish": {
+   "from": "h207234",
+   "hits": 8,
+   "gap": 0.35,
+   "length": 0.4,
+   "low": 150
+  },
+  "shot": {
+   "from": "f431831",
+   "at": [
+    1.24,
+    3.3
+   ],
+   "low": 35,
+   "high": 9000,
+   "fade": [
+    0.001,
+    0.6
+   ]
+  },
+  "shot_far": [
+   {
+    "from": "f431822",
+    "at": [
+     0.25,
+     2.2
+    ],
+    "low": 50,
+    "high": 2600,
+    "fade": [
+     0.003,
+     0.7
+    ]
+   },
+   {
+    "from": "f431825",
+    "at": [
+     0.5,
+     1.45
+    ],
+    "low": 50,
+    "high": 2600,
+    "fade": [
+     0.003,
+     0.4
+    ]
+   }
+  ],
+  "shot_tail": {
+   "from": "f182051",
+   "at": [
+    0.05,
+    1.95
+   ],
+   "low": 90,
+   "high": 6000,
+   "fade": [
+    0.02,
+    0.8
+   ]
+  },
+  "bolt_open": {
+   "from": "f399065",
+   "at": [
+    1.86,
+    2.4
+   ],
+   "low": 300,
+   "clean": 10,
+   "fade": [
+    0.01,
+    0.1
+   ]
+  },
+  "bolt_shut": {
+   "from": "f399065",
+   "at": [
+    3.1,
+    3.68
+   ],
+   "low": 300,
+   "clean": 10,
+   "fade": [
+    0.01,
+    0.1
+   ]
+  },
+  "bolt_lift": {
+   "from": "f399065",
+   "at": [
+    1.48,
+    1.68
+   ],
+   "low": 300,
+   "clean": 10,
+   "fade": [
+    0.01,
+    0.05
+   ]
+  },
+  "casing_stone": {
+   "from": "f337233",
+   "hits": 9,
+   "gap": 0.9,
+   "length": 0.8,
+   "low": 400,
+   "clean": 10,
+   "fade": [
+    0.002,
+    0.3
+   ]
+  },
+  "casing_wood": [
+   {
+    "from": "f158993",
+    "at": [
+     0.09,
+     1.2
+    ],
+    "low": 300
+   },
+   {
+    "from": "f158997",
+    "at": [
+     0.09,
+     1.2
+    ],
+    "low": 300
+   }
+  ],
+  "boom": [
+   {
+    "from": "f108641",
+    "at": [
+     0.08,
+     4
+    ],
+    "low": 30,
+    "fade": [
+     0.002,
+     1.2
+    ]
+   },
+   {
+    "from": "f187767",
+    "at": [
+     0.15,
+     5
+    ],
+    "low": 30,
+    "fade": [
+     0.002,
+     1.5
+    ]
+   }
+  ],
+  "boom_far": [
+   {
+    "from": "h251401",
+    "at": [
+     0,
+     9
+    ],
+    "low": 30,
+    "high": 1800,
+    "fade": [
+     0.005,
+     3
+    ]
+   },
+   {
+    "from": "f187767",
+    "at": [
+     6.2,
+     11
+    ],
+    "low": 30,
+    "high": 900,
+    "fade": [
+     0.01,
+     2
+    ]
+   }
+  ],
+  "cracker": [
+   {
+    "from": "f140712",
+    "at": [
+     9,
+     13
+    ],
+    "low": 60,
+    "fade": [
+     0.01,
+     0.4
+    ]
+   },
+   {
+    "from": "h380157",
+    "at": [
+     2.4,
+     8
+    ],
+    "low": 60,
+    "fade": [
+     0.02,
+     0.6
+    ]
+   }
+  ],
+  "twang": [
+   {
+    "from": "h271089",
+    "at": [
+     10.18,
+     10.75
+    ],
+    "low": 60
+   },
+   {
+    "from": "h271089",
+    "at": [
+     18.55,
+     18.99
+    ],
+    "low": 60
+   },
+   {
+    "from": "h271089",
+    "at": [
+     0.72,
+     1.25
+    ],
+    "low": 60
+   }
+  ],
+  "bow_draw": [
+   {
+    "from": "h271089",
+    "at": [
+     4.32,
+     4.95
+    ],
+    "low": 120,
+    "clean": 8
+   },
+   {
+    "from": "f327921",
+    "at": [
+     0.95,
+     1.55
+    ],
+    "low": 150,
+    "fade": [
+     0.05,
+     0.1
+    ]
+   },
+   {
+    "from": "f327921",
+    "at": [
+     1.75,
+     2.15
+    ],
+    "low": 150,
+    "fade": [
+     0.05,
+     0.1
+    ]
+   }
+  ],
+  "arrow_hit": [
+   {
+    "from": "h384911",
+    "at": [
+     0.45,
+     0.95
+    ],
+    "low": 70
+   },
+   {
+    "from": "h384912",
+    "at": [
+     0.07,
+     0.5
+    ],
+    "low": 70
+   }
+  ],
+  "swing": [
+   {
+    "from": "f60013",
+    "at": [
+     0,
+     0.42
+    ],
+    "low": 100
+   },
+   {
+    "from": "f60007",
+    "at": [
+     0,
+     0.44
+    ],
+    "low": 100
+   },
+   {
+    "from": "f59992",
+    "at": [
+     0,
+     0.42
+    ],
+    "low": 100
+   }
+  ],
+  "blade_draw": [
+   {
+    "from": "h170712",
+    "at": [
+     4.12,
+     4.62
+    ],
+    "low": 300
+   },
+   {
+    "from": "h170708",
+    "at": [
+     2.72,
+     3.15
+    ],
+    "low": 300
+   }
+  ],
+  "clash": [
+   {
+    "from": "h319599",
+    "at": [
+     0,
+     1
+    ],
+    "low": 300
+   },
+   {
+    "from": "h319601",
+    "at": [
+     0,
+     1.3
+    ],
+    "low": 300
+   },
+   {
+    "from": "h170700",
+    "at": [
+     1.5,
+     2.3
+    ],
+    "low": 300
+   },
+   {
+    "from": "h170703",
+    "at": [
+     1.43,
+     2.2
+    ],
+    "low": 300
+   }
+  ],
+  "spear": [
+   {
+    "from": "h422494",
+    "at": [
+     0,
+     0.3
+    ],
+    "low": 100
+   },
+   {
+    "from": "h422496",
+    "at": [
+     0,
+     0.3
+    ],
+    "low": 100
+   }
+  ],
+  "punch": {
+   "from": "h478155",
+   "hits": 8,
+   "gap": 0.8,
+   "length": 0.45,
+   "low": 45
+  },
+  "knife": {
+   "from": "f411743",
+   "hits": 5,
+   "gap": 0.18,
+   "length": 0.2,
+   "low": 80
+  },
+  "hit_body": [
+   {
+    "from": "h365572",
+    "at": [
+     24.28,
+     24.75
+    ],
+    "low": 60
+   },
+   {
+    "from": "h365572",
+    "at": [
+     27.96,
+     28.45
+    ],
+    "low": 60
+   },
+   {
+    "from": "h365572",
+    "at": [
+     32.51,
+     33
+    ],
+    "low": 60
+   },
+   {
+    "from": "h365572",
+    "at": [
+     33.51,
+     34
+    ],
+    "low": 60
+   }
+  ],
+  "hit_stone": {
+   "from": "h145693",
+   "at": [
+    0,
+    0.33
+   ],
+   "low": 80
+  },
+  "hit_wood": {
+   "from": "f190020",
+   "at": [
+    0,
+    0.44
+   ],
+   "low": 60
+  },
+  "hit_earth": [
+   {
+    "from": "f108617",
+    "at": [
+     0,
+     0.32
+    ],
+    "low": 40
+   },
+   {
+    "from": "f412125",
+    "at": [
+     0.07,
+     0.55
+    ],
+    "low": 40
+   }
+  ],
+  "splinter": [
+   {
+    "from": "f354095",
+    "at": [
+     0,
+     1
+    ],
+    "low": 100
+   },
+   {
+    "from": "f351422",
+    "at": [
+     0.21,
+     0.55
+    ],
+    "low": 80
+   }
+  ],
+  "debris": {
+   "from": "h569499",
+   "at": [
+    0.03,
+    2
+   ],
+   "low": 70,
+   "fade": [
+    0.002,
+    0.4
+   ]
+  },
+  "ricochet": {
+   "from": "h74393",
+   "at": [
+    0,
+    1.15
+   ],
+   "low": 200
+  },
+  "whip": [
+   {
+    "from": "h522371",
+    "at": [
+     0,
+     0.5
+    ],
+    "low": 200,
+    "fade": [
+     0.001,
+     0.3
+    ]
+   },
+   {
+    "from": "h522372",
+    "at": [
+     0.1,
+     0.6
+    ],
+    "low": 200,
+    "fade": [
+     0.001,
+     0.3
+    ]
+   }
+  ],
+  "stone": {
+   "from": "h145695",
+   "at": [
+    0,
+    0.44
+   ],
+   "low": 120
+  },
+  "click": {
+   "from": "h508747",
+   "at": [
+    0.3,
+    0.75
+   ],
+   "low": 60,
+   "clean": 8
+  },
+  "casing_earth": [
+   {
+    "from": "h179006",
+    "at": [
+     0.02,
+     0.3
+    ],
+    "low": 200,
+    "high": 2600,
+    "fade": [
+     0.002,
+     0.2
+    ]
+   },
+   {
+    "from": "h179005",
+    "at": [
+     0.04,
+     0.34
+    ],
+    "low": 200,
+    "high": 2600,
+    "fade": [
+     0.002,
+     0.2
+    ]
+   }
+  ],
+  "pick": {
+   "from": "f381656",
+   "at": [
+    12.4,
+    13.3
+   ],
+   "low": 150,
+   "fade": [
+    0.04,
+    0.2
+   ]
+  },
+  "mag_out": [
+   {
+    "from": "h393732",
+    "at": [
+     4.5,
+     5.35
+    ],
+    "low": 80
+   },
+   {
+    "from": "h393732",
+    "at": [
+     13.35,
+     14.4
+    ],
+    "low": 80
+   }
+  ],
+  "mag_in": [
+   {
+    "from": "h393732",
+    "at": [
+     16.05,
+     17.1
+    ],
+    "low": 80
+   },
+   {
+    "from": "h171209",
+    "at": [
+     1.02,
+     1.7
+    ],
+    "low": 60,
+    "clean": 8
+   }
+  ],
+  "xiao": {
+   "from": "h161911",
+   "at": [
+    0,
+    33.5
+   ],
+   "low": 200,
+   "fade": [
+    0.6,
+    2.5
+   ]
+  },
+  "xiao_low": {
+   "from": "h161912",
+   "at": [
+    22.5,
+    35.6
+   ],
+   "low": 200,
+   "fade": [
+    0.3,
+    2
+   ]
+  },
+  "guqin": {
+   "from": "h161905",
+   "at": [
+    0,
+    30
+   ],
+   "low": 60,
+   "clean": 10,
+   "fade": [
+    0.5,
+    4
+   ]
+  },
+  "drums": {
+   "from": "h234922",
+   "at": [
+    2.5,
+    30
+   ],
+   "low": 35,
+   "fade": [
+    0.5,
+    3
+   ]
+  },
+  "v_who_came": {
+   "from": "tw-v47163",
+   "at": [
+    0.53,
+    1.45
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_who_talks": {
+   "from": "tw-v30082",
+   "at": [
+    0.65,
+    1.89
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_odd": {
+   "from": "tw-v17303",
+   "at": [
+    0.7,
+    1.79
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_not_right": {
+   "from": "tw-v49076",
+   "at": [
+    0.45,
+    1.27
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_not_right_2": {
+   "from": "tw-v23453",
+   "at": [
+    1.34,
+    2.65
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_what": {
+   "from": "tw-v13715",
+   "at": [
+    0.36,
+    1.3
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_what_2": {
+   "from": "tw-v11974",
+   "at": [
+    0.93,
+    1.53
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_what_3": {
+   "from": "tw-v47020",
+   "at": [
+    0.75,
+    1.29
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_halt": {
+   "from": "tw-t2739",
+   "at": [
+    0.76,
+    1.25
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_who_are_you": {
+   "from": "tw-v2412",
+   "at": [
+    0.46,
+    1.58
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_who_are_you_2": {
+   "from": "cn-d6328",
+   "at": [
+    0.6,
+    1.77
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_where_to": {
+   "from": "cn-t23604",
+   "at": [
+    0.88,
+    1.95
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_no_one_passes": {
+   "from": "cn-t15996",
+   "at": [
+    0.56,
+    2.36
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_not_here": {
+   "from": "tw-v4813",
+   "at": [
+    0.58,
+    1.86
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_not_here_2": {
+   "from": "tw-v5350",
+   "at": [
+    0.59,
+    1.51
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_why_here": {
+   "from": "cn-t10618",
+   "at": [
+    1.22,
+    2.52
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_off_you_go": {
+   "from": "cn-d8147",
+   "at": [
+    0.38,
+    1.12
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_get_home": {
+   "from": "cn-t5389",
+   "at": [
+    1.7,
+    2.68
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_mind_yourselves": {
+   "from": "cn-d6448",
+   "at": [
+    0.8,
+    3.0
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_will_look": {
+   "from": "cn-t25495",
+   "at": [
+    0.6,
+    1.62
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_with_me": {
+   "from": "cn-t7625",
+   "at": [
+    0.55,
+    1.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_go_go": {
+   "from": "tw-v2760",
+   "at": [
+    0.8,
+    1.7
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_no_panic": {
+   "from": "tw-v38852",
+   "at": [
+    1.48,
+    3.02
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_seize": {
+   "from": "tw-v46946",
+   "at": [
+    0.7,
+    1.41
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_they_come": {
+   "from": "cn-d8685",
+   "at": [
+    0.68,
+    1.53
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_lock_up": {
+   "from": "cn-t2579",
+   "at": [
+    0.5,
+    1.85
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_run": {
+   "from": "tw-v46645",
+   "at": [
+    0.61,
+    1.18
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_run_2": {
+   "from": "tw-v44393",
+   "at": [
+    0.56,
+    1.34
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_run_w": {
+   "from": "tw-v14477",
+   "at": [
+    0.61,
+    1.21
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_nobody": {
+   "from": "tw-v9934",
+   "at": [
+    0.7,
+    1.6
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_quiet_now": {
+   "from": "tw-v3033",
+   "at": [
+    0.38,
+    1.94
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_nothing_much": {
+   "from": "cn-t18798",
+   "at": [
+    1.8,
+    3.3
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_all_well": {
+   "from": "cn-t8095",
+   "at": [
+    0.95,
+    2.05
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_where_gone": {
+   "from": "tw-v45299",
+   "at": [
+    0.54,
+    1.55
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_get_up": {
+   "from": "cn-d3444",
+   "at": [
+    0.54,
+    1.16
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_how_are_you": {
+   "from": "cn-d1439",
+   "at": [
+    0.79,
+    1.76
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_help": {
+   "from": "cn-t119",
+   "at": [
+    0.56,
+    1.49
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_hurts": {
+   "from": "cn-d2633",
+   "at": [
+    1.25,
+    2.6
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_dead": {
+   "from": "tw-v3411",
+   "at": [
+    0.63,
+    1.67
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_no_light": {
+   "from": "tw-v3742",
+   "at": [
+    0.65,
+    1.94
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_got_in": {
+   "from": "cn-d6076",
+   "at": [
+    0.76,
+    1.85
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_heard_scream": {
+   "from": "tw-v19091",
+   "at": [
+    1.0,
+    2.33
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_dont_kill": {
+   "from": "cn-t5742",
+   "at": [
+    1.06,
+    1.88
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_scared_me": {
+   "from": "cn-t22412",
+   "at": [
+    0.42,
+    1.74
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_afraid": {
+   "from": "tw-v15846",
+   "at": [
+    0.71,
+    2.2
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_what_do": {
+   "from": "cn-d2714",
+   "at": [
+    0.51,
+    1.46
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_stop_it": {
+   "from": "cn-t6186",
+   "at": [
+    1.13,
+    1.86
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_you_came": {
+   "from": "cn-t23126",
+   "at": [
+    0.86,
+    1.9
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_long_time": {
+   "from": "cn-t1930",
+   "at": [
+    0.8,
+    1.79
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_long_time_2": {
+   "from": "cn-t4430",
+   "at": [
+    0.58,
+    1.66
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_keeping_well": {
+   "from": "cn-d5203",
+   "at": [
+    0.37,
+    1.96
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_eaten": {
+   "from": "cn-t24712",
+   "at": [
+    1.08,
+    2.25
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_thanks": {
+   "from": "tw-v46486",
+   "at": [
+    0.8,
+    1.52
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_thanks_2": {
+   "from": "tw-v31730",
+   "at": [
+    0.67,
+    1.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_thanks_w": {
+   "from": "cn-t15042",
+   "at": [
+    0.9,
+    1.85
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_good_cheap": {
+   "from": "cn-t17319",
+   "at": [
+    1.06,
+    2.77
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_cheaper": {
+   "from": "tw-v14514",
+   "at": [
+    0.45,
+    1.99
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_cheaper_2": {
+   "from": "tw-v47235",
+   "at": [
+    0.85,
+    2.2
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_apples": {
+   "from": "tw-v13920",
+   "at": [
+    0.92,
+    2.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_apples_w": {
+   "from": "tw-v19845",
+   "at": [
+    0.52,
+    2.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_ten": {
+   "from": "cn-t11537",
+   "at": [
+    0.9,
+    2.2
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_dear": {
+   "from": "cn-t24566",
+   "at": [
+    0.72,
+    1.8
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_no_object": {
+   "from": "cn-t27462",
+   "at": [
+    0.33,
+    1.59
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_bought": {
+   "from": "tw-v14217",
+   "at": [
+    1.27,
+    2.45
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_save": {
+   "from": "cn-t2067",
+   "at": [
+    1,
+    2.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_cold_w": {
+   "from": "tw-v4703",
+   "at": [
+    0.43,
+    1.99
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_cold": {
+   "from": "tw-v28255",
+   "at": [
+    0.42,
+    1.36
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_cold_2": {
+   "from": "tw-v49000",
+   "at": [
+    0.55,
+    1.67
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_hungry_w": {
+   "from": "tw-v15789",
+   "at": [
+    0.88,
+    1.99
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_hungry": {
+   "from": "tw-v48202",
+   "at": [
+    0.45,
+    1.6
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_tired_w": {
+   "from": "tw-v29270",
+   "at": [
+    0.49,
+    1.77
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_tired": {
+   "from": "tw-v48134",
+   "at": [
+    0.04,
+    1.41
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_no_one_saw": {
+   "from": "cn-t1487",
+   "at": [
+    0.7,
+    2.68
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_night_knocking": {
+   "from": "cn-d3931",
+   "at": [
+    1.9,
+    4.6
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_won": {
+   "from": "cn-t6504",
+   "at": [
+    2.5,
+    4.2
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_early_late": {
+   "from": "cn-t28092",
+   "at": [
+    0.3,
+    1.7
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_gone_shopping": {
+   "from": "cn-t9596",
+   "at": [
+    0.47,
+    1.39
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_banquet": {
+   "from": "cn-t2813",
+   "at": [
+    0.81,
+    2.53
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_think_so_w": {
+   "from": "cn-t12031",
+   "at": [
+    0.68,
+    1.8
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_heard_say": {
+   "from": "tw-v49069",
+   "at": [
+    0.3,
+    1.59
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_really": {
+   "from": "tw-v14089",
+   "at": [
+    0.94,
+    2.12
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_snow_hills": {
+   "from": "cn-t759",
+   "at": [
+    1.2,
+    3.15
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_rain_awful": {
+   "from": "tw-v30225",
+   "at": [
+    0.76,
+    2.17
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_ran_out": {
+   "from": "cn-t9201",
+   "at": [
+    0.77,
+    2.5
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_won_t_be": {
+   "from": "cn-t27983",
+   "at": [
+    0.25,
+    1.4
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  },
+  "v_sneaking": {
+   "from": "tw-v2357",
+   "at": [
+    0.65,
+    2.14
+   ],
+   "low": 110,
+   "clean": 12,
+   "rate": 32000,
+   "fade": [
+    0.02,
+    0.06
+   ]
+  }
+ }
+}

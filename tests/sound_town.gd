@@ -1,0 +1,66 @@
+extends "res://tests/sound.gd"
+## tools/godot.sh --headless --script res://tests/sound_town.gd [-- FOLDER]
+## The same ears in the real town: does the sound find its walls, roofs, lamps
+## and places in the world the game is played in?
+
+const World := preload("res://world/world.gd")
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args: folder = args[0]
+	world = World.new()
+	root.add_child(world)
+	camera = Camera3D.new()
+	root.add_child(camera)
+	camera.make_current()
+	sound = Sound.new()
+	root.add_child(sound)
+	for i in 4: await physics_frame
+	capture.buffer_length = 12.0
+	AudioServer.add_bus_effect(0, capture)
+	sound.setup(world)
+	var town: Node = sound.town
+	print("%d places with a sound, %d callers, %d trees" % [town._sources.size(), town._calls.size(), town._trees.size()])
+	for c: Dictionary in town._calls: check(c.has("roams") or c.get("trees", false) or not c.spots.is_empty(), "nowhere for " + c.cue)
+	for clip: String in ["hearth", "tavern", "monks", "loom", "water", "pine", "bamboo", "bare"]:
+		check(town._sources.any(func(s: Dictionary) -> bool: return s.row.clip == clip), "nowhere for " + clip)
+	await _stand("market_11h", 11.0, Vector3(30, 1.6, 0))
+	check(sound.town._crowd.level > 0.05, "no crowd in the market")
+	await _stand("quay_11h", 11.0, Vector3(10, 1.6, 82))
+	check(_heard("water"), "no water at the quay")
+	await _stand("teahouse_11h", 11.0, _v(world.place("teahouse").at) + Vector3(0, 1.8, 0))
+	check(sound.inside, "the teahouse has no roof")
+	check(_heard("tavern"), "nobody talks in the teahouse")
+	print("  indoors: ", sound._room, " ", sound._around)
+	await _stand("temple_17h", 17.2, _v(world.place("temple_hall").at) + Vector3(0, 1.8, 16))
+	check(_heard("monks"), "no monks at the temple")
+	await _stand("street_1h", 1.0, Vector3(0, 1.6, -30))
+	print("  street: ", sound._room, " ", snappedf(sound.walled, 0.01), " ", sound._around)
+	var lit: Array = world.lamps.filter(func(l: Dictionary) -> bool: return world.lanterns.burning(l, 20.0) > 0.5 and l.at.y < 4.0)
+	check(not lit.is_empty(), "no lamp burns at eight")
+	if lit:
+		await _stand("lamp_20h", 20.0, lit[0].at + Vector3(1.0, 0, 0))
+		check(_heard("fire"), "a flame is not heard from a metre away")
+	for id: String in ["bell", "drum"]:
+		sound.stop()
+		var made: Dictionary = sound.play("bell" if id == "bell" else "dawn_drum")
+		check(made.get("seconds", 0.0) > 1.0, id + " is silent from the middle of town")
+		await listen(id + "_from_middle", 2.0, Vector3(0, 1.6, 0))
+	print("%d passed, %d failed" % [passed, failed])
+	sound.stop()
+	quit(1 if failed else 0)
+
+
+func _v(a: Variant) -> Vector3:
+	return a if a is Vector3 else Vector3(a[0], a[1], a[2])
+
+
+func _stand(name: String, hour: float, at: Vector3) -> void:
+	world.hour = hour
+	await listen("", 1.5, at)
+	await listen(name, 3.0, at)
+
+
+func _heard(clip: String) -> bool:
+	return sound.town._sources.any(func(s: Dictionary) -> bool: return s.row.clip == clip and s.bed != null and s.bed.level > 0.01)
