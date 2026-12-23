@@ -38,6 +38,8 @@ static var facts: Dictionary
 static var motions: AnimationLibrary
 static var cloth: ShaderMaterial
 static var _heads := {}
+static var _dots: ImageTexture
+static var _listeners: Array[Callable] = []
 static var _joined := {}
 static var _meshes := {}
 static var _upper := {}
@@ -49,12 +51,35 @@ static func open() -> void:
 	motions = load(ART + "motion.res")
 	cloth = ShaderMaterial.new()
 	cloth.shader = load("res://people/dress.gdshader")
+	# The shaders' noise: chance on a grid, smooth enough to take slopes of.
+	var chance := Image.create_empty(256, 256, false, Image.FORMAT_RH)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	for y in 256: for x in 256: chance.set_pixel(x, y, Color(rng.randf(), 0, 0))
+	_dots = ImageTexture.create_from_image(chance)
+	_tell(cloth)
 	cloth.set_shader_parameter("weave", load(ART + "cloth/weave.webp"))
 	cloth.set_shader_parameter("badges", load(ART + "cloth/badges.webp"))
 	cloth.set_shader_parameter("stuffs", PackedVector4Array(STUFFS))
 	cloth.set_shader_parameter("habits", PackedVector4Array(HABITS))
 	for clip in facts.motion:
 		if facts.motion[clip].speed > 0.0 and not facts.motion[clip].has("phase"): facts.motion[clip].phase = _lead(clip)
+
+
+## Calls back with every material people wear, now and as they are made, so
+## that the world can hand them its light field.
+static func bind(tell: Callable) -> void:
+	open()
+	_listeners = _listeners.filter(func(c: Callable) -> bool: return c.is_valid())
+	_listeners.append(tell)
+	tell.call(cloth)
+	for m: ShaderMaterial in _heads.values(): tell.call(m)
+
+
+static func _tell(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("dots", _dots)
+	for c in _listeners:
+		if c.is_valid(): c.call(m)
 
 
 static func mesh(item: String) -> Mesh:
@@ -72,6 +97,7 @@ static func skin(of: String) -> ShaderMaterial:
 		m.set_shader_parameter("relief", load(ART + ("skin/%s_relief.webp" if hands else "heads/%s_relief.webp") % of))
 		m.set_shader_parameter("weave", load(ART + "cloth/weave.webp"))
 		m.set_shader_parameter("is_ratio", hands)
+		_tell(m)
 		_heads[of] = m
 	return _heads[of]
 

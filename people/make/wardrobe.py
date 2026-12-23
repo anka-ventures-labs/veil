@@ -832,13 +832,16 @@ def beneath(piece, outer, deep=0.010, margin=0.045, cut=True, follow=(0.005, 0.0
     return piece
 
 
-def armless(robe, vest):
-    """The robe's own flanks are hidden under the vest: without them nothing
-    of them is dragged out when an arm is raised."""
-    arm = sum(robe.w[:, i] for i, n in enumerate(STAND_BONES) if any(k in n for k in ("UpperArm", "Forearm", "Sleeve", "Cuff")))
-    y, a = robe.at[robe.index][:, :, 1], arm[robe.index]
-    top = vest.at[:, 1].max()
-    robe.index = robe.index[~((y.max(1) < top - 0.31) & (y.min(1) > top - 0.70) & (a.max(1) > 0.02) & (a.min(1) < 0.80))]
+def armless(robe, vest, low, centre=0.0):
+    """The robe's body is hidden under a closed vest, from `low` up to the
+    armholes. Without it nothing can be dragged out by a raised arm. Taken
+    away by the pattern, so that the sleeve ends in a clean line."""
+    u, v = np.abs(robe.uv[robe.index][:, :, 0]), robe.uv[robe.index][:, :, 1]
+    top = robe.uv[:, 1].max()
+    front = (u.max(1) < 0.245) & (u.min(1) >= centre) & (v.max(1) < top - 0.16) & (v.min(1) > low)
+    # The sides below the sleeve would stretch from the arm to the belt.
+    side = (u.max(1) < 0.42) & (u.min(1) >= 0.20) & (v.max(1) < top - 0.255) & (v.min(1) > max(low, 0.92))
+    robe.index = robe.index[~(front | side)]
     return robe
 
 
@@ -1158,7 +1161,7 @@ def build(work, want):
         c = tcut(m, "padded robe", span=0.80, arm=0.25, mid=0.24, cuff=0.19, hem=0.36, hem_half=0.46, waist=0.33, bend=9e-4)
         v = tcut(m, "padded vest", sleeveless=True, arm=0.27, chest=0.315, waist=0.32, hem_half=0.37, hem=0.62, vee=0.36, neck=0.08, gap=0.024, belt=0, bend=3e-4, open_front=True, slit=0.80)
         vest = shell(v, EXTRA, QUILT)
-        robe = armless(beneath(shell(c, MAIN, COTTON), vest, margin=0.13), vest)
+        robe = armless(beneath(shell(c, MAIN, COTTON), vest, margin=0.13), vest, 0.80, centre=0.10)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.55)]
         stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))] + shoes(m))
@@ -1176,7 +1179,7 @@ def build(work, want):
         v = tcut(m, "brigandine", sleeveless=True, arm=0.27, chest=0.32, waist=0.315, hem_half=0.41, hem=0.52, vee=0.10, neck=0.082, gap=0.022, belt=0.012, bend=2e-4, slit=0.88, step_=0.0175)
         def suit(stuff, trim):
             vest = shell(v, EXTRA, stuff)
-            return [strapped(armless(beneath(shell(r, MAIN, COTTON), vest, margin=0.13), vest)), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
+            return [strapped(armless(beneath(shell(r, MAIN, COTTON), vest, margin=0.13), vest, 0.72)), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
         t, legs = trousers(m, bound=False, width=0.145)
         boot_in(legs[0], 0.335)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]

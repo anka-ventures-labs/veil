@@ -49,7 +49,11 @@ func run() -> void:
 	sky.show_time(14.6 / 24.0, 40.0, 1.0, 1.0)
 	for i in 40: await frame()
 	var got := []
-	for shown in [true, false, true, false]:
+	# The engine has no GPU clock on Metal. A frame of nothing but this is
+	# bound by the slower side, so a tiny picture shows what is not pixels.
+	for turn in 8:
+		var shown := turn % 2 == 0
+		target.size = Vector2i(1920, 1200) if turn < 4 else Vector2i(192, 120)
 		for p in crowd: p.visible = shown
 		for i in 10: await frame()
 		var sum := [0.0, 0.0, 0.0, 0.0]
@@ -57,9 +61,11 @@ func run() -> void:
 			var f: Array = await frame()
 			for k in 4: sum[k] += f[k] / 90.0
 		got.append(sum)
-		print("%s  scripts and motion %.2f ms  draw call side %.2f ms  render cpu %.2f ms  gpu %.2f ms  objects %d  draws %d  triangles %d" % (["people " if shown else "nobody "] + sum + [
+		print("%s  scripts and motion %.2f ms  whole draw %.2f ms  render cpu %.2f ms  gpu %.2f ms  objects %d  draws %d  triangles %d" % (["people " if shown else "nobody "] + sum + [
 			info(RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME), info(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), info(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]))
-	print("people cost: scripts %.2f ms, drawing on the processor %.2f ms, gpu %.2f ms" % [(got[0][0] + got[2][0]) / 2, (got[0][1] + got[2][1] - got[1][1] - got[3][1]) / 2, (got[0][3] + got[2][3] - got[1][3] - got[3][3]) / 2])
+	var more := func(i: int, k: int) -> float: return (got[i][k] + got[i + 2][k] - got[i + 1][k] - got[i + 3][k]) / 2
+	print("people cost: scripts and motion %.2f ms, whole draw %.2f ms at 1920x1200 and %.2f ms at 192x120, of it submitting %.2f ms" % [more.call(0, 0), more.call(0, 1), more.call(4, 1), more.call(0, 2)])
+	target.size = Vector2i(1920, 1200)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		for p in crowd: p.visible = true

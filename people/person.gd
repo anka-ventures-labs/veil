@@ -252,6 +252,7 @@ func _dress() -> void:
 	for g: String in _look_.gear: _near.append(_part(g, Stock.cloth))
 	_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
 	if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
+	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_level()
 
 
@@ -290,14 +291,13 @@ func _tone() -> Color:
 
 func _show_level() -> void:
 	for m in _near: m.visible = _level == 0
-	if _level == 0:
-		if _far: _far.visible = false
-		return
 	var items: Array = ["dress_" + _look_.dress] + _look_.gear + ["head_" + _look_.head]
 	if _look_.hands: items.append("hands_" + _me.sex)
 	if _far == null: _far = _put(null, Stock.cloth)
-	_far.mesh = Stock.joined(items, _level)
-	_far.visible = true
+	# Near by, the joined mesh throws the shadow: one draw instead of six in
+	# every cascade.
+	_far.mesh = Stock.joined(items, maxi(_level, 1))
+	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 # ------------------------------------------------------------------------- props

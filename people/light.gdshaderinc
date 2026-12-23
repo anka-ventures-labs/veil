@@ -44,11 +44,12 @@ float person_hash(vec2 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
+// Chance values on a grid of 256 (Stock.open): one look-up for four hashes.
+uniform sampler2D dots : filter_linear, repeat_enable;
+
 float person_noise(vec2 p) {
-	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(person_hash(i), person_hash(i + vec2(1.0, 0.0)), f.x), mix(person_hash(i + vec2(0.0, 1.0)), person_hash(i + 1.0), f.x), f.y);
+	return textureLod(dots, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0, 0.0).r;
 }
 
 void light() {
