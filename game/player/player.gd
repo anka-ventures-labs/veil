@@ -386,7 +386,7 @@ func _show(dt: float) -> void:
 
 func pack() -> Dictionary:
 	return {"at": global_position if doing != "hide" else hiding_at, "yaw": yaw, "pitch": pitch, "crouched": crouched, "armed": armed, "hiding": doing == "hide",
-		"stamina": stamina, "carrying": carrying.id if carrying else -1}
+		"stamina": stamina, "carrying": carrying.id if carrying else -1, "ladder": _ladder if doing == "ladder" else {}}
 
 
 func unpack(data: Dictionary) -> void:
@@ -399,3 +399,7 @@ func unpack(data: Dictionary) -> void:
 	crouched = false
 	crouch(data.crouched)
 	if data.hiding: hide_in(data.at)
+	if data.get("ladder", {}):
+		_ladder = data.ladder
+		doing = "ladder"
+		person.pose("ladder")

@@ -129,9 +129,11 @@ func _open_slots(what: String) -> void:
 
 func _slots(out: Array[Dictionary]) -> void:
 	for slot: String in Saves.SLOTS:
-		if slot == "auto" and _slots_for == "save": continue
+		if slot in ["auto", "prototype"] and _slots_for == "save": continue
 		var h := Saves.headline(slot)
+		if slot == "prototype" and h.is_empty(): continue
 		var row := {"label": "Kept by the game" if slot == "auto" else "Slot " + slot, "slot": slot, "note": _when(slot) if not h.is_empty() else "empty"}
+		if slot == "prototype": row.label = "Prototype campaign"
 		if _slots_for == "load":
 			row.off = h.is_empty()
 			row.act = func() -> void:

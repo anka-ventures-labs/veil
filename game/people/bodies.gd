@@ -42,8 +42,12 @@ func hide(r: Dictionary) -> void:
 
 func tick() -> void:
 	for r in rows.duplicate():
-		if r.who.life != r.who.Life.OUT or r.hidden or r.who == game.player.carrying: continue
-		if game.state.elapsed > r.wakes: rouse(r)
+		if r.who.life != r.who.Life.OUT or r.who == game.player.carrying or game.state.elapsed <= r.wakes: continue
+		if r.hidden:
+			if not r.who.is_in_group("figures") or r.who.gone_away: continue
+			if r.who.row.id == "jin" and game.state.know("captive.jin") and game.state.office_held("jin"): continue
+		rouse(r)
+		if r.hidden: r.who.keep_hours(true)
 
 
 ## Comes round, by himself or shaken by a friend, and remembers.
@@ -54,11 +58,26 @@ func rouse(r: Dictionary) -> void:
 
 
 func pack() -> Array:
-	return rows.map(func(r: Dictionary) -> Dictionary: return {"id": r.who.id, "hidden": r.hidden, "found": r.found, "wakes": r.wakes, "stripped": r.stripped})
+	var out := []
+	for r in rows:
+		var d := {"id": r.who.id, "hidden": r.hidden, "found": r.found, "wakes": r.wakes, "stripped": r.stripped}
+		if r.who.is_in_group("townsfolk"):
+			d.citizen = r.who.pack()
+			d.kind = r.who.kind
+		out.append(d)
+	return out
 
 
 func unpack(data: Array, by_id: Dictionary) -> void:
 	for d: Dictionary in data:
+		if d.has("citizen"):
+			var p: Node3D = game.crowd.add(d.kind, d.citizen.at)
+			p.add_to_group("townsfolk")
+			p.title = p.NAMES.get(p.kind, "a townsman")
+			p.home = game.crowd._homes[0]
+			p.mood = p.Mood.HOME
+			p.unpack(d.citizen)
+			by_id[d.id] = p
 		if not by_id.has(d.id): continue
 		var r := row_of(by_id[d.id])
 		if r.is_empty(): continue

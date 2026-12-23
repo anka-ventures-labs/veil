@@ -78,8 +78,8 @@ func _two_near(at: Vector3) -> Array:
 
 
 func _play(s: Dictionary, dt: float) -> void:
-	var a: Node3D = s.who[0]
-	var b: Node3D = s.who[1]
+	var a: Variant = s.who[0]
+	var b: Variant = s.who[1]
 	if not is_instance_valid(a) or not is_instance_valid(b) or not a.up() or not b.up() or _upset(a) or _upset(b):
 		_end(s)
 		return
@@ -118,7 +118,7 @@ static func _upset(p: Node3D) -> bool:
 
 func _end(s: Dictionary) -> void:
 	_scenes.erase(s)
-	for p: Node3D in s.who:
+	for p: Variant in s.who:
 		if not is_instance_valid(p) or not p.up(): continue
 		p.pose("idle")
 		p.face(null)

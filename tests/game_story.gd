@@ -124,6 +124,18 @@ func _ransom() -> void:
 	await seconds(1.2)
 	game.reach.put_down()
 	check(game.state.know("captive.jin"), "carried to the hideout, he is a captive")
+	var lin: Node3D = game.court.who("lin")
+	game.knocked(lin, Vector3.UP)
+	game.bodies.hide(game.bodies.row_of(lin))
+	game.wait_until(16.5, false)
+	check(lin.visible and lin.up() and not jin.up(), "a hidden mark wakes for the next appointment unless held for ransom")
+	await fresh()
+	var wu: Node3D = game.court.who("wu")
+	game.knocked(wu, Vector3.FORWARD)
+	game.reach.lift(wu)
+	await seconds(1.1)
+	game.reach.stash({"at": Vector3(0, -1.8, 60), "drown": true})
+	check(game.state.fates.get("wu") == "dead" and game.state.tally.killed == 1, "drowning a mark changes the office and counts once")
 
 
 func _every_ending() -> void:

@@ -130,6 +130,7 @@ func begin(data: Dictionary) -> void:
 	add_child(stage)
 	state = State.new()
 	if not data.is_empty(): state.unpack(data.state)
+	saved_at = state.elapsed
 	story = Story.new()
 	story.state = state
 	story.noted.connect(note)
@@ -167,7 +168,14 @@ func begin(data: Dictionary) -> void:
 	view.add_child(HeldRifle.new(self))
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
-	if not data.is_empty(): _restore(data)
+	if data.get("prototype", false):
+		for f: Node3D in court.six:
+			if state.office_held(f.row.id): continue
+			story.apply(f.row.fates.dead.get("then", []))
+			f.go_down(true, Vector3.ZERO)
+			bodies.hide(bodies.row_of(f))
+		if state.know("martial"): watch.martial()
+	elif not data.is_empty(): _restore(data)
 	_sort_near()
 	_weigh()
 
@@ -183,7 +191,7 @@ func save(slot: String) -> bool:
 		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described,
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
 	var well := Saves.write(slot, data)
-	saved_at = state.elapsed
+	if well: saved_at = state.elapsed
 	if not well: note("The campaign could not be saved. Is the disk full?")
 	return well
 
@@ -208,8 +216,7 @@ func _restore(data: Dictionary) -> void:
 	bodies.unpack(data.bodies, people)
 	crowd.fill()
 	player.unpack(data.player)
-	if people.has(data.player.carrying): reach.lift(people[data.player.carrying])
-	saved_at = state.elapsed
+	if people.has(data.player.carrying): reach.carry(people[data.player.carrying])
 
 
 func autosave() -> void:
@@ -476,6 +483,7 @@ func knocked(who: Node3D, push: Vector3) -> void:
 ## A great one laid down at the hideout is a captive.
 func captive(who: Node3D) -> void:
 	if not court.six.has(who) or who.life != who.Life.OUT or not at_home(): return
+	if not who.row.fates.has("ransomed") or not state.office_held(who.row.id): return
 	bodies.hide(bodies.row_of(who))
 	state.facts["captive." + who.row.id] = true
 	note("%s is yours to bargain with." % who.title)

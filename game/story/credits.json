@@ -3,10 +3,10 @@
   "head": "The rifle",
   "rows": [
    {
-    "what": "Sniper Rifle",
+    "what": "Sniper Rifle (modified)",
     "by": "awakov_dawid",
     "licence": "CC BY 4.0",
-    "page": "https://creativecommons.org/licenses/by/4.0/"
+    "page": "https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a"
    }
   ]
  },
@@ -318,6 +318,23 @@
     "by": "YleArkisto",
     "licence": "CC BY 3.0",
     "page": "https://freesound.org/s/268238/"
+   }
+  ]
+ },
+ {
+  "head": "Attribution licences",
+  "rows": [
+   {
+    "what": "Creative Commons Attribution 4.0",
+    "by": "Creative Commons",
+    "licence": "CC BY 4.0",
+    "page": "https://creativecommons.org/licenses/by/4.0/"
+   },
+   {
+    "what": "Creative Commons Attribution 3.0",
+    "by": "Creative Commons",
+    "licence": "CC BY 3.0",
+    "page": "https://creativecommons.org/licenses/by/3.0/"
    }
   ]
  },

@@ -15,6 +15,8 @@ var _shut := false
 func setup(of: Node3D) -> void:
 	game = of
 	for d: Dictionary in game.world.doors:
+		# The same hinges outlive every campaign.
+		if not d.has("rest"): d.rest = d.leaves.map(func(l: Node3D) -> Basis: return l.basis)
 		var row := d.duplicate()
 		var block := StaticBody3D.new()
 		block.collision_layer = LAYER
@@ -28,8 +30,7 @@ func setup(of: Node3D) -> void:
 		block.add_child(shape)
 		block.transform = Transform3D(Basis(Vector3.UP, d.yaw), d.at)
 		add_child(block)
-		row.merge({"open": 1.0, "want": 1.0, "block": block, "mine": false, "wait": 0.0, "shape": shape,
-			"rest": d.leaves.map(func(l: Node3D) -> Basis: return l.basis)})
+		row.merge({"open": 1.0, "want": 1.0, "block": block, "mine": false, "wait": 0.0, "shape": shape})
 		rows.append(row)
 	_shut = _night()
 	for row in rows:

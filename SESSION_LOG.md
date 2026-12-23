@@ -95,3 +95,24 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
 - The talk camera moves to whichever side has nobody standing in front of the
   face (`view.gd`, `_clear`).
 - GitHub's Linux checks pass on this branch in 13 minutes, without a cache.
+
+### 24 December, checkpoint review
+
+- Load offers the prototype campaign read-only. Its lookout, streets, chests
+  and watch no longer exist. Start on the new lookout on day one, keeping
+  the hour, kit, health, shelter by index, tracked mark and six vacancies.
+  Old favour becomes a penalty from neutral in each ward. Timers, position,
+  camera and alerts start fresh. Only the six deaths were recorded.
+- A bad slot no longer replaces its good backup. Each campaign starts its own
+  autosave clock. Loads restore ladder holds, fallen townspeople, Jin after a
+  ransom and guard identities even when reserves came before martial law.
+  Gate hinges now keep their original angle across campaigns.
+- Drowning goes through the death rules. Hidden story characters wake unless
+  held for ransom. Dismissals during a grab or conversation, a missing key
+  binding and cutting the last drum could raise script errors. A guard now
+  leaves a search when time runs out even on a long route.
+- Added Microsoft's Rocketbox notice, included licence files in each preset
+  and credited rifle changes and attribution terms in the game. Checked all
+  51 named recordings against the recipe. Rebuilt the plan and paving in a
+  temporary folder, both byte-identical. Reproduced gameplay failures in the
+  isolated suites, then checked fixes with Godot 4.7.2 and synthetic saves.

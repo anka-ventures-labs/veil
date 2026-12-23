@@ -193,6 +193,10 @@ func _keys() -> void:
 	check(c.hint("reload") != before and InputMap.event_is_action(e, "reload"), "a key can be changed", [before, c.hint("reload")])
 	c.restore()
 	check(c.hint("reload") == before, "and put back")
+	e.physical_keycode = KEY_E
+	c.rebind("reload", e)
+	check(not c.hint("use").is_empty(), "taking the use key leaves a readable hint")
+	c.restore()
 	for action: String in c.ACTIONS:
 		if c.words(action, 0).is_empty(): check(false, action + " has no key")
 	check(c.ACTIONS.size() > 20, "every action has a key", c.ACTIONS.size())

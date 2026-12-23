@@ -98,4 +98,4 @@ func unpack(data: Dictionary) -> void:
 	if gone_away:
 		visible = false
 		body.collision_layer = 0
-	if data.life != Life.UP and not game.state.fates.get(row.id, "dead") == "ransomed": go_down(data.life == Life.DEAD, forward())
+	if data.life != Life.UP: go_down(data.life == Life.DEAD, forward())

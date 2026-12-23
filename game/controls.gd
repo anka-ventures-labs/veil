@@ -101,7 +101,7 @@ static func name_of(word: String) -> String:
 static func hint(action: String) -> String:
 	var list := words(action, 1 if pad else 0)
 	if list.is_empty(): list = words(action, 0)
-	return name_of(list[0])
+	return name_of(list[0]) if not list.is_empty() else "Unbound"
 
 
 ## Binds one key or button. Whoever had it on that device loses it, except the

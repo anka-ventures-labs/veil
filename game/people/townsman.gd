@@ -45,7 +45,7 @@ func _somewhere() -> Vector3:
 
 
 func think(dt: float) -> void:
-	if not up(): return
+	if not up() or busy > 0.0: return
 	_calm = maxf(0.0, _calm - dt)
 	match mood:
 		Mood.OUT:

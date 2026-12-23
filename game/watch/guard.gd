@@ -323,6 +323,9 @@ func _challenge(dt: float) -> void:
 
 func _search(dt: float) -> void:
 	_left -= dt
+	if _left <= 0.0:
+		turn_to(Mind.RETURN)
+		return
 	if walking(): return
 	if busy > 0.0: return
 	if not _spot.is_empty():
@@ -334,9 +337,6 @@ func _search(dt: float) -> void:
 				game.player.dragged_out()
 				spot()
 			return
-	if _left <= 0.0:
-		turn_to(Mind.RETURN)
-		return
 	# Two by two: the second man keeps by the first and faces out.
 	if mate and mate.up() and mate.mind == Mind.SEARCH and mate.id < id and mate.global_position.distance_to(global_position) < 40.0:
 		var by: Vector3 = mate.bound_for() + Vector3(1.6, 0, 1.2)

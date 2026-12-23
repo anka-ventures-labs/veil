@@ -58,3 +58,72 @@ func play() -> void:
 	check(not game.load_save("3"), "an empty slot is refused")
 	check(game.load_save("2") and game.state.bag.coin == 17, "a broken file falls back to the one before", game.state.bag.coin)
 	check(Saves.newest() != "", "the newest is found", Saves.newest())
+	game.save("2")
+	check(Saves.read_file(path + ".old").get("state", {}).get("bag", {}).get("coin") == 17, "saving after recovery keeps a readable backup")
+	game.state.elapsed = 7200.0
+	game.save("2")
+	game.new_campaign("marksman")
+	game.state.elapsed = 76.0
+	game._second()
+	check(Saves.read("auto").get("state", {}).get("elapsed") == 76.0, "the next campaign gets its first autosave")
+	var hinge: Basis = game.doors.rows[0].leaves[0].basis
+	game.new_campaign("marksman")
+	check(hinge.is_equal_approx(game.doors.rows[0].leaves[0].basis), "starting again keeps open gates aligned with their hinges")
+	var ladder: Dictionary = game.marks.of("ladder")[0]
+	game.player.take_ladder(ladder)
+	game.player.global_position = ladder.at + Vector3.UP * (ladder.height - 1.0)
+	game.state.health = 5.0
+	game.save("2")
+	game.load_save("2")
+	await seconds(1.6)
+	check(game.player.doing == "ladder" and not game.player.gone, "loading halfway down a ladder does not drop the player")
+	await _bodies()
+	_prototype()
+
+
+func _bodies() -> void:
+	part("Who came back")
+	await fresh()
+	var escort: Node3D = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "escort")[0]
+	var id: int = escort.id
+	game.killed(escort, Vector3.UP, "knife")
+	game.watch._turn_out(2, game.player.global_position)
+	var reserve: int = game.watch.guards[-1].id
+	game.killed(game.court.who("zhao"), Vector3.UP, "shot")
+	var last: int = game.watch.guards[-1].id
+	var citizen: Node3D = game.crowd.people[0]
+	game.knocked(citizen, Vector3.UP)
+	game.reach.lift(citizen)
+	await seconds(1.0)
+	game.save("2")
+	game.load_save("2")
+	check(game.watch.by_id(id).duty.kind == "escort" and not game.watch.by_id(id).up(), "martial law preserves the fallen escort")
+	check(game.watch.by_id(reserve).duty.kind == "reserve" and game.watch.by_id(last) != null, "reserves and extra patrols keep distinct identities")
+	check(game.player.carrying != null and game.player.carrying.is_in_group("townsfolk"), "a carried townsman stays on the shoulder")
+	var older := Saves.read("2")
+	older.watch.erase("martial_at")
+	game.begin(older)
+	check(game.watch.by_id(reserve).duty.kind == "reserve" and game.watch.by_id(last).duty.kind == "beat", "an earlier city save with reserves before martial law")
+	game.story.apply(["fate jin ransomed"])
+	game.knocked(game.court.who("jin"), Vector3.UP)
+	game.save("2")
+	game.load_save("2")
+	check(not game.court.who("jin").up(), "a later knockout survives Jin's earlier ransom")
+
+
+func _prototype() -> void:
+	var path := "user://test_mandate_1.save"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_var({"vacant": [true, false, false, false, false, true], "coins": 19, "health": 73.0, "timber": 3, "scrap": 4,
+		"rounds": 2, "reserve": 11, "charges": 3, "tier": 2, "camp_index": 1, "favor": 2, "tracking": 3, "time": 210.0,
+		"pos": Vector3(0, 8, 55), "yaw": 0.0, "pitch": 0.0, "alert": 0, "last_seen": Vector3.ZERO, "trade_timer": 0.0, "crates": []})
+	f.close()
+	var before := FileAccess.get_sha256(path)
+	game.ui.page.pages._open_slots("load")
+	var old: Array = game.ui.page.rows.filter(func(r: Dictionary) -> bool: return r.slot == "prototype")
+	check(not old.is_empty(), "the old campaign appears alongside current saves")
+	if old.is_empty(): return
+	old[0].act.call()
+	check(game.page == "" and game.state.bag.coin == 19 and game.state.base == 1 and game.state.tier == 2 and game.rifle.gun.count() == 2 and game.state.tracked == "wu", "the old kit, shelter and mark come through")
+	check(game.state.fates.get("shen") == "dead" and game.state.know("martial") and not game.court.who("zhao").up(), "old vacancies change the city")
+	check(game.save("2") and game.load_save("2") and game.state.bag.rounds == 11 and FileAccess.get_sha256(path) == before, "the imported campaign saves separately")

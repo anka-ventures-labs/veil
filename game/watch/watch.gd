@@ -30,6 +30,7 @@ var _spots: Array = []
 var _offered := {}
 var _ward_middle := {}
 var _next_id := 1000
+var _martial_at := -1
 var _rng := RandomNumberGenerator.new()
 var _heard: Array = []
 var _spoke := {}
@@ -57,7 +58,6 @@ func setup(of: Node3D) -> void:
 			_offered[m.in] = _offered.get(m.in, -1) + 1
 			if one_in == 0 or _offered[m.in] % one_in != 0: continue
 		_enlist({"kind": "post", "at": m.at, "yaw": m.yaw}, m.at, guards.size() % 3 == 0, false)
-	if game.state.fates.get("zhao", "") == "dead": martial()
 
 
 func _beat(r: Dictionary) -> void:
@@ -93,6 +93,7 @@ func escort(lord: Node3D, men: int) -> void:
 
 ## Another man on every round, once there is no emperor.
 func martial() -> void:
+	_martial_at = _next_id
 	for r: Dictionary in game.world.plan.routes:
 		if r.tag == "wall": continue
 		var extra: Dictionary = r.duplicate()
@@ -103,6 +104,11 @@ func martial() -> void:
 ## A slit drum says nothing.
 func silence(drum: Dictionary) -> void:
 	_drums.erase(drum)
+	if _drums.is_empty():
+		for g in guards:
+			if g.runner:
+				g.runner = false
+				g.search_at(g.known, 30.0)
 
 
 ## Everyone back on his beat, for a new hour.
@@ -418,19 +424,27 @@ func put_right(o: Dictionary) -> void:
 
 
 func pack() -> Dictionary:
-	return {"guards": guards.map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city}
+	return {"guards": guards.map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city, "martial_at": _martial_at}
 
 
 func unpack(data: Dictionary) -> void:
 	wards = data.wards.duplicate()
 	city = data.city
-	var seen_ids := {}
+	# Escorts are enlisted first. Extra patrols may follow any number of reserves.
+	if game.state.fates.get("zhao", "") == "dead":
+		if data.has("martial_at"): _next_id = maxi(_next_id, data.martial_at)
+		else:
+			for d: Dictionary in data.guards:
+				if d.id >= _next_id and not d.reserve:
+					_next_id = d.id
+					break
+		martial()
 	for d: Dictionary in data.guards:
 		var g := by_id(d.id)
-		if g == null and d.reserve:
+		if g == null:
+			# A guard brought in for an overheard conversation can go home too.
 			g = _enlist({"kind": "reserve"}, d.at, d.ranged, d.captain)
 			g.id = d.id
 			_next_id = maxi(_next_id, d.id + 1)
-		if g:
-			g.unpack(d)
-			seen_ids[d.id] = true
+		g.unpack(d)
+		if _drums.is_empty(): g.runner = false

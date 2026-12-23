@@ -109,9 +109,10 @@ func let_go() -> void:
 
 ## A tap is quick and heard next door. A long press is slow and hardly heard.
 func _take(quietly: bool) -> void:
-	var who: Node3D = _press.who
+	var who: Variant = _press.who
 	var kill: bool = _press.kill
 	_press = {}
+	if not is_instance_valid(who): return
 	if not who.up() or not can_take(who) or who.global_position.distance_to(game.player.global_position) > 2.6: return
 	var p: Node3D = game.player
 	p.armed = false
@@ -136,9 +137,9 @@ func _take(quietly: bool) -> void:
 	p.begin("take", length, _finish.bind(who, kill, quietly))
 
 
-func _finish(who: Node3D, kill: bool, quietly: bool) -> void:
+func _finish(who: Variant, kill: bool, quietly: bool) -> void:
 	game.player.taking = false
-	if not who.up(): return
+	if not is_instance_valid(who) or not who.up(): return
 	var push: Vector3 = game.player.forward() * 0.5
 	if kill:
 		game.cues.play("knife", who.global_position)
@@ -167,10 +168,14 @@ func lift(who: Node3D) -> void:
 	p.scoped = false
 	p.crouch(false)
 	game.cues.play("body_lift", who.global_position)
-	p.begin("lift", 0.9, func() -> void:
-		p.carrying = who
-		who.person.limp(true)
-		p.person.pose("carry_body"))
+	p.begin("lift", 0.9, carry.bind(who))
+
+
+func carry(who: Node3D) -> void:
+	if not is_instance_valid(who) or who.up(): return
+	game.player.carrying = who
+	who.person.limp(true)
+	game.player.person.pose("carry_body")
 
 
 func put_down() -> void:
@@ -203,9 +208,7 @@ func stash(spot: Dictionary) -> void:
 	who.global_position = spot.at
 	if spot.has("drown"):
 		game.cues.play("splash", spot.at)
-		if who.life == who.Life.OUT:
-			who.life = who.Life.DEAD
-			game.state.tally.killed += 1
+		if who.life == who.Life.OUT: game.killed(who, Vector3.DOWN, "drowned")
 	else: game.cues.play("hay", spot.at)
 	game.bodies.hide(game.bodies.row_of(who))
 	look()

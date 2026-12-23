@@ -1,7 +1,7 @@
 # Sources: people
 
 No face was scanned for this game. The heads come from Rocketbox, an avatar
-library its owner released under MIT, and most are blends of two of them,
+library its owner released under [MIT](../ROCKETBOX-LICENSE.txt), and most are blends of two of them,
 reshaped to published measurements.
 Whether its authors worked from photographs of real people was not looked into.
 
