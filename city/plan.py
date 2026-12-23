@@ -167,6 +167,7 @@ def fortify():
             if abs(along) > 160: continue
             put("city_wall", sign * x, along, E if sign > 0 else W, tag="wall")
         put("water_gate", sign * x, CANAL, E if sign > 0 else W, tag="wall")
+        for side in (-12.5, 12.5): put("city_wall", sign * x, CANAL + side, E if sign > 0 else W, tag="wall", stretch=.5)
         for k in (-100, -50, 50, 100): put("city_bastion", k, sign * (z + 6), S if sign > 0 else N, tag="wall")
         for k in (-120, -70, -20, 45, 130):
             put("city_bastion", sign * (x + 6), k, E if sign > 0 else W, tag="wall")
@@ -390,6 +391,36 @@ def canal():
     areas.append(dict(kind="water", box=[-153, CANAL - 6, 153, CANAL + 6], tag="canal"))
 
 
+def goods():
+    """What stands about: stock before the shops, fuel and lumber by the walls."""
+    stock = ["jar_large", "jar_small", "sacks", "sack", "wooden_barrel", "wicker_basket_01", "barrel_wine", "wine_jars", "steamers", "vat_lidded", "basket_flat", "bench", "stool_rough", "silk", "tub", "chest_plain"]
+    yard = ["firewood", "wooden_barrel", "barrel_old", "wooden_bucket_01", "jar_large", "vat_water", "broom", "ladder", "barrel_broken", "log", "cart_hand", "trough"]
+    for it in list(items):
+        kind = it["type"].rsplit("_", 1)[0] if it["type"][-1].isdigit() else it["type"]
+        x, _, z = it["at"]
+        c, s = math.cos(it["yaw"]), math.sin(it["yaw"])
+        def beside(a, b, name, turn=0.0): thing(name, x + a * c + b * s, z - a * s + b * c, it["yaw"] + turn)
+        if kind.startswith("shop_") and it["tag"] in ("market", "avenue"):
+            w, d = SIZE[kind]
+            for side in (-1, 1):
+                if rng.random() < .72:
+                    at = side * (w / 2 - rng.uniform(.8, 1.5))
+                    for k in range(rng.randint(1, 3)): beside(at - side * k * .95, d / 2 + rng.uniform(.55, .85), rng.choice(stock), rng.uniform(-.5, .5))
+        elif kind.startswith("house_") and kind != "house_gate" and rng.random() < .55:
+            w, d = SIZE[kind]
+            beside(rng.choice((-1, 1)) * (w / 2 - 1.3), d / 2 + .6, rng.choice(yard[:9]), rng.uniform(-.3, .3))
+        elif kind == "warehouse":
+            for a in (-7, -5.4, 5.2, 6.9): beside(a, SIZE[kind][1] / 2 + .9, rng.choice(["sacks", "wooden_barrel", "barrel_wine", "sack", "chest_plain"]), rng.uniform(-.4, .4))
+    # A thing dropped on a route, a mark or another thing is taken away again.
+    keep = []
+    for p in props:
+        x, _, z = p["at"]
+        near = any(math.hypot(x - q["at"][0], z - q["at"][2]) < .8 for q in keep if "to" not in q and q["at"][1] == p["at"][1])
+        near = near or any(m["kind"] in ("chest", "post", "trader") and math.hypot(x - m["at"][0], z - m["at"][2]) < .9 for m in marks)
+        if not near or p["name"] in ("war_drum", "bronze_bell", "hay_cart", "lantern_string", "sampan"): keep.append(p)
+    props[:] = keep
+
+
 def lookouts():
     """Fire-watch towers: the Yingzao Fashi of 1103 specifies such a wang huo lou."""
     for i, (x, z) in enumerate(((76, 0), (0, 118), (-70, -52), (70, -52), (-70, 104.5), (124, 104.5))):
@@ -590,7 +621,7 @@ def picture(path):
 
 
 def main():
-    for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd): step()
+    for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd, goods): step()
     bad = check()
     plan = dict(name="Lingzhou", latitude=37.2, declination=-21.8, bounds=[-150, -170, 150, 170], buildings=items, trees=trees, props=props,
                 marks=marks, routes=routes, areas=areas,

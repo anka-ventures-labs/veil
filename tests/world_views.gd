@@ -34,7 +34,7 @@ func _run() -> void:
 	root.add_child(world)
 	world.set_process(false)
 	world.set_quality("High")
-	print("built in %d ms, missing %s" % [Time.get_ticks_msec() - began, world.city.missing])
+	print("built in %d ms, missing %s" % [Time.get_ticks_msec() - began, [world.city.missing, world.dressing.missing]])
 	var target := Capture.attach(root)
 	var camera := Camera3D.new()
 	camera.near = 0.08
@@ -57,6 +57,8 @@ func _run() -> void:
 			print("%s: mean %.1f ms, p95 %.1f, %d draws, %.2f M triangles, %d MB video" % [a, pace.mean, pace.p95,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
+	world.free()
+	for i in 3: await process_frame
 	quit()
 
 

@@ -5,6 +5,8 @@ extends Node3D
 const Kit := preload("res://world/kit.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const CELL := 48.0
+# How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
+const DETAIL := 0.45
 # Runs of one module, drawn many at a time.
 const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_bastion", "quay", "quay_steps"]
 # Open underneath, so the ground below them keeps some of its sky.
@@ -69,8 +71,7 @@ func _show(mesh: Mesh, at: Transform3D) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.transform = at
-	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(node)
+	_stand(node)
 
 
 func _run(mesh: Mesh, all: Array) -> void:
@@ -81,8 +82,20 @@ func _run(mesh: Mesh, all: Array) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
+	_stand(node)
+
+
+## The sun draws everything again for each of its four shadow maps, where a
+## roof tile is less than a texel. A coarser copy casts the shadow.
+func _stand(node: GeometryInstance3D) -> void:
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	node.lod_bias = DETAIL
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	var shade := node.duplicate() as GeometryInstance3D
+	shade.lod_bias = DETAIL * 0.2
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(shade)
 
 
 func _touch(faces: PackedVector3Array, stuff: String) -> void:

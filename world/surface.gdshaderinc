@@ -4,6 +4,7 @@
 
 uniform sampler2DArray surface_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray surface_relief : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D surface_stain : hint_default_white, repeat_enable, filter_linear_mipmap;
 // x metres a tile, y metallic
 uniform vec4 surface_table[24];
 // How strongly dirt climbs from the ground and age shows, one value a place.
@@ -24,22 +25,14 @@ struct Surface {
 	float open;
 };
 
-float surface_hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float surface_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(surface_hash(i), surface_hash(i + vec2(1.0, 0.0)), f.x),
-			mix(surface_hash(i + vec2(0.0, 1.0)), surface_hash(i + 1.0), f.x), f.y);
-}
-
+// Stains and wear, 0 to 1, a feature or so a unit. Baked by tools/cloud.py.
 float surface_cloud(vec2 p) {
-	return surface_noise(p) * 0.55 + surface_noise(p * 2.7 + 11.3) * 0.3 + surface_noise(p * 7.1 + 4.7) * 0.15;
+	return texture(surface_stain, p / 32.0).r;
+}
+
+// The same at its finest, for pits and specks.
+float surface_noise(vec2 p) {
+	return clamp((texture(surface_stain, p / 227.0).r - 0.5) * 1.7 + 0.5, 0.0, 1.0);
 }
 
 // Varyings may only be written in vertex() itself, so a shader that uses this

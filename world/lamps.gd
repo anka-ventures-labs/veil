@@ -46,7 +46,7 @@ func reset(count: int, with_shadow: int) -> void:
 		var light := OmniLight3D.new()
 		light.light_color = FLAME
 		light.light_energy = 0.0
-		light.omni_attenuation = 1.6
+		light.omni_attenuation = 1.25
 		light.light_specular = 0.5
 		light.light_size = 0.12
 		light.shadow_enabled = i < shadowed
@@ -73,7 +73,7 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 			want = burning(lamp, hour) * smoothstep(0.02, 0.3, night) * (1.0 - smoothstep(62.0, 78.0, far))
 			# A flame in a paper lantern breathes; it does not flicker.
 			want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
-			want *= float(lamp.get("power", 1.0)) * (1.5 if lamp.get("kind", "") == "lamps" else 1.0)
+			want *= 1.5 * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
 		light.light_energy = move_toward(light.light_energy, want, delta * 3.0)
 		light.visible = light.light_energy > 0.004
 		if k < 0 and not light.visible: continue

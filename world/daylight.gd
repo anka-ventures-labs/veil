@@ -9,7 +9,7 @@ const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 # its cooking smoke is the haze layer below.
 const AIR := {
 	"atmosphere": {"aerosol_depth": 0.2, "mie_anisotropy": 0.7, "stratosphere_depth": 0.02},
-	"adaptation": 0.56,
+	"adaptation": 0.46,
 	"glow_meter": 1.0,
 	"twilight": 2,
 	"night_meter": 2.0e-5,
@@ -38,6 +38,8 @@ var moon := DirectionalLight3D.new()
 var environment: Environment
 ## Results, all 0 to 1.
 var night := 0.0
+## Lamps are lit from sunset and put out at sunrise.
+var lamplight := 0.0
 var cover := 0.0
 var rain := 0.0
 var haze := 0.0
@@ -134,7 +136,8 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	moon.light_energy = 0.3 * moonlit
 	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain
 	environment.glow_intensity = lerpf(0.35, 0.7, night)
-	RenderingServer.global_shader_parameter_set("veil_night", smoothstep(0.35, 0.95, night))
+	lamplight = 1.0 - smoothstep(-0.05, 0.05, rig.sun_direction.y)
+	RenderingServer.global_shader_parameter_set("veil_night", lamplight)
 	RenderingServer.global_shader_parameter_set("veil_wet", wet)
 	_sky_clock += delta
 	if _sky_clock > 0.5 or absf(hour - _drawn_hour) > 0.05:

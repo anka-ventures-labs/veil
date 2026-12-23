@@ -28,6 +28,7 @@ static func dress(shader: Shader) -> ShaderMaterial:
 	material.shader = shader
 	material.set_shader_parameter("surface_albedo", load("res://art/materials/albedo.webp"))
 	material.set_shader_parameter("surface_relief", load("res://art/materials/relief.webp"))
+	material.set_shader_parameter("surface_stain", load("res://art/materials/cloud.png"))
 	var rows := PackedVector4Array()
 	for row in table(): rows.append(Vector4(row.metres, row.metallic, 0, 0))
 	rows.resize(24)

@@ -1,0 +1,140 @@
+extends Node3D
+## The loose things the plan sets down, drawn many at a time, with contact and
+## the lights some of them carry.
+
+const Props := preload("res://props/props.gd")
+const Float := preload("res://addons/anka_world/water/float.gd")
+const Materials := preload("res://world/materials.gd")
+const CELL := 48.0
+const WATER := -1.1
+# What the plan calls a thing, where the catalogue has another word.
+const ALSO := {"stone_lion_l": "lion_female", "stone_lion_r": "lion_male", "bronze_vat": "vat_bronze", "stone_lantern": "lantern_stone",
+	"bronze_bell": "bell", "war_drum": "drum", "garden_rock": "rock_b", "jar_large": "vat", "hand_cart": "cart_hand", "wooden_barrel": "barrel",
+	"wooden_bucket_01": "bucket", "wicker_basket_01": "basket_lidded", "jar_small": "wine_jar_one", "hay_cart": "cart_hay"}
+const HARD := {"rock_a": "stone", "rock_b": "stone", "rock_c": "stone", "boulder": "stone", "lantern_stone": "stone", "lion_male": "stone", "lion_female": "stone",
+	"vat": "brick", "vat_lidded": "brick", "vat_water": "brick", "vat_bronze": "stone", "bell": "stone", "incense_burner": "stone", "sack": "cloth", "sacks": "cloth", "silk": "cloth"}
+
+var lamps: Array[Dictionary] = []
+var missing := {}
+var _boats: Array[Dictionary] = []
+
+
+func build(list: Array) -> void:
+	var runs := {}
+	var bodies := {}
+	for p: Dictionary in list:
+		var name: String = ALSO.get(p.name, p.name)
+		var at := Transform3D(Basis(Vector3.UP, p.yaw), Vector3(p.at[0], p.at[1], p.at[2]))
+		if name == "lantern_string":
+			_string(at.origin, Vector3(p.to[0], p.to[1], p.to[2]), runs)
+			continue
+		if not Props.has(name):
+			missing[name] = missing.get(name, 0) + 1
+			continue
+		if p.get("float", false):
+			_launch(name, at)
+			continue
+		_put(name, at, runs)
+		var shape := Props.solid(name)
+		if shape == null: continue
+		var where := [_cell(at.origin), HARD.get(name, "wood")]
+		if not bodies.has(where):
+			var body := StaticBody3D.new()
+			body.collision_mask = 0
+			body.set_meta("stuff", where[1])
+			add_child(body)
+			bodies[where] = body
+		var holder := CollisionShape3D.new()
+		holder.shape = shape
+		holder.transform = at.translated_local(Props.solid_offset(name))
+		bodies[where].add_child(holder)
+	for key: Array in runs: _run(key[1], runs[key])
+
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+
+
+func _put(name: String, at: Transform3D, runs: Dictionary) -> void:
+	var key := [_cell(at.origin), name]
+	if not runs.has(key): runs[key] = []
+	runs[key].append(at)
+	var row: Dictionary = Props.table()[name]
+	if row.has("light") and float(row.get("lit", 0.0)) > 0.0:
+		lamps.append({"at": at * Vector3(row.light[0], row.light[1], row.light[2]), "lit": true, "reach": 9.0 if at.origin.y < 4.0 else 11.0, "kind": "lanterns", "tag": "street", "place": ""})
+
+
+func _run(name: String, all: Array) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = Props.mesh(name)
+	many.instance_count = all.size()
+	for i in all.size(): many.set_instance_transform(i, all[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	node.lod_bias = 0.5
+	# A bucket is a few pixels at 90 m, a drum at 250.
+	var size := Props.size(name)
+	var span := clampf(maxf(size.x, maxf(size.y, size.z)) * 130.0, 60.0, 420.0)
+	node.visibility_range_end = span + CELL
+	node.visibility_range_end_margin = 12.0
+	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	add_child(node)
+
+
+## A cord across the street, sagging as a chain does, with a lantern a pace.
+func _string(from: Vector3, to: Vector3, runs: Dictionary) -> void:
+	var span := from.distance_to(to)
+	var sag := span * 0.045
+	var on := func(t: float) -> Vector3: return from.lerp(to, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cloth := float(Materials.slice("cloth"))
+	for i in 24:
+		var a: Vector3 = on.call(i / 24.0)
+		var b: Vector3 = on.call((i + 1) / 24.0)
+		var side := (b - a).normalized().cross(Vector3.UP).normalized() * 0.009
+		var up := side.cross(b - a).normalized() * 0.009
+		var ring := [side, up, -side, -up]
+		for k in 4:
+			var p: Vector3 = ring[k]
+			var q: Vector3 = ring[(k + 1) % 4]
+			for v: Array in [[a + p, p], [b + p, p], [b + q, q], [a + p, p], [b + q, q], [a + q, q]]:
+				tool.set_normal((v[1] as Vector3).normalized())
+				tool.set_uv(Vector2((v[0] as Vector3).distance_to(from) * 2.0, k * 0.02))
+				tool.set_uv2(Vector2(cloth, 0))
+				tool.set_color(Color(0.16, 0.12, 0.08, 1))
+				tool.set_tangent(Plane((b - a).normalized(), 1.0))
+				tool.add_vertex(v[0])
+	var cord := MeshInstance3D.new()
+	cord.mesh = tool.commit()
+	cord.material_override = Materials.surface()
+	cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cord.visibility_range_end = 70.0
+	add_child(cord)
+	var hung := maxi(3, roundi(span / 2.6))
+	for i in hung:
+		var t := (i + 0.5) / hung
+		var name := "lantern_medium" if i % 2 == 0 else "lantern_small"
+		var at: Vector3 = on.call(t) - Vector3(0, float(Props.table()[name].hang), 0)
+		_put(name, Transform3D(Basis(Vector3.UP, hash(at) % 628 * 0.01), at), runs)
+
+
+func _launch(name: String, at: Transform3D) -> void:
+	var node := Props.make(name)
+	node.transform = at
+	add_child(node)
+	var hull := Float.new()
+	hull.length = 6.2
+	hull.beam = 1.4
+	_boats.append({"node": node, "hull": hull, "at": Vector2(at.origin.x, at.origin.z), "yaw": at.basis.get_euler().y})
+
+
+## Moored boats, which answer ripples a hand high at most.
+func update(eye: Vector3, seconds: float, delta: float) -> void:
+	for b in _boats:
+		if eye.distance_to((b.node as Node3D).global_position) > 90.0: continue
+		var surface := func(x: float, z: float, t: float) -> float:
+			return 0.012 * sin(x * 0.9 + t * 1.1) + 0.009 * sin(z * 1.4 - t * 1.7) + 0.006 * sin((x + z) * 2.1 + t * 2.3)
+		(b.node as Node3D).transform = (b.hull as Float).ride(surface, b.at, b.yaw, 0.0, WATER - 0.22, seconds, delta)

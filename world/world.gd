@@ -6,6 +6,8 @@ const Daylight := preload("res://world/daylight.gd")
 const Ground := preload("res://world/ground.gd")
 const City := preload("res://world/city.gd")
 const Lamps := preload("res://world/lamps.gd")
+const Dressing := preload("res://world/dressing.gd")
+const Props := preload("res://props/props.gd")
 const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
@@ -26,6 +28,7 @@ var daylight := Daylight.new()
 var ground := Ground.new()
 var city := City.new()
 var lanterns := Lamps.new()
+var dressing := Dressing.new()
 var weather := Weather.new()
 var field := Field.new()
 
@@ -59,8 +62,11 @@ func build() -> void:
 		made.at = _v(m.at)
 		_mark(made)
 	for m in city.marks: _mark(m)
+	add_child(dressing)
+	dressing.build(plan.props)
+	Props.bind(field.bind)
 	add_child(lanterns)
-	for l in city.lamps: lanterns.add(l)
+	for l in city.lamps + dressing.lamps: lanterns.add(l)
 	lamps = lanterns.records
 	lanterns.reset(40, 8)
 	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
@@ -90,8 +96,10 @@ func show_now(delta: float) -> void:
 	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
 	night = daylight.night
 	rain = daylight.rain
-	lanterns.night = smoothstep(0.35, 0.95, night)
+	lanterns.night = daylight.lamplight
 	lanterns.update(eye, ahead, hour, delta)
+	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
+	dressing.update(eye, _seconds, delta)
 	weather.update(eye, rain, daylight.stoves)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
