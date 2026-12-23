@@ -1,0 +1,40 @@
+extends "res://tests/game_lab.gd"
+## What a physics frame of the game costs with the streets full and the ward
+## up in arms. The budget is 4 ms on an M2; the limit here leaves room for a
+## slow shared machine.
+
+const LIMIT := 12.0
+
+
+func play() -> void:
+	part("Cost")
+	await fresh(12.0)
+	await put(game.ways.nearest(Vector3(20, 0, 0)))
+	await _measure("noon, calm")
+	var ward: String = game.world.district(game.player.global_position)
+	game.watch.raise(ward, game.player.global_position)
+	for g: Node3D in game.watch.guards:
+		if g.visible and g.global_position.y < 3.0 and g.away < 120.0: g.search_at(game.player.global_position, 60.0)
+	await seconds(1.0)
+	await _measure("the ward searching")
+	game.draw_rifle(true)
+	game.player.gone = false
+	await seconds(3.0)
+	game.state.health = 100.0
+	await _measure("and hunting")
+
+
+func _measure(what: String) -> void:
+	var spent: Array[float] = []
+	game.set_physics_process(false)
+	for i in 300:
+		await physics_frame
+		game.state.health = 100.0
+		var t := Time.get_ticks_usec()
+		game._physics_process(1.0 / 60.0)
+		spent.append((Time.get_ticks_usec() - t) / 1000.0)
+	game.set_physics_process(true)
+	spent.sort()
+	var mean: float = spent.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / spent.size()
+	var men: int = game.watch.guards.filter(func(g: Node3D) -> bool: return g.visible).size()
+	check(mean < LIMIT, "%s: %d of the watch, %d in the streets" % [what, men, game.crowd.people.size()], "mean %.2f ms, 95th %.2f ms, worst %.2f ms" % [mean, spent[int(spent.size() * 0.95)], spent[-1]])

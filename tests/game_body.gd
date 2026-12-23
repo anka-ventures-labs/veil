@@ -1,0 +1,198 @@
+extends "res://tests/game_lab.gd"
+## The player's own body: walking, running, climbing, falling, leaning, the
+## rifle and what is thrown.
+
+const OPEN := Vector3(0, 0, 40) # the avenue, clear of everything
+
+
+func play() -> void:
+	await fresh()
+	await empty_streets()
+	await _walks()
+	await _climbs()
+	await _shoots()
+	await _throws()
+	await _keys()
+
+
+func _walks() -> void:
+	part("Walking")
+	var p: Node3D = game.player
+	await put(OPEN)
+	p.wish = Vector2(0, -1)
+	await seconds(0.12)
+	var early: float = p.speed()
+	await seconds(1.2)
+	check(early < 2.2 and absf(p.speed() - 3.0) < 0.2, "gathers speed rather than starting at it", [early, p.speed()])
+	p.want_run = true
+	await seconds(1.5)
+	check(p.speed() > 5.5 and p.running and p.stamina < 0.95, "runs, and it costs breath", [p.speed(), p.stamina])
+	p.stamina = 0.01
+	await seconds(0.5)
+	check(not p.running or p.stamina < 0.1, "cannot run on nothing")
+	p.want_run = false
+	p.wish = Vector2.ZERO
+	await seconds(0.6)
+	check(p.speed() < 0.1, "stops")
+	p.crouch(true)
+	p.wish = Vector2(0, -1)
+	await seconds(1.0)
+	check(p.speed() < 2.0 and p.eye().y - p.global_position.y < 1.2, "creeps low and slow", p.speed())
+	p.wish = Vector2.ZERO
+	p.crouch(false)
+	check(not p.crouched, "stands again")
+
+
+func _climbs() -> void:
+	part("Climbing and falling")
+	var p: Node3D = game.player
+	var l: Dictionary = game.marks.of("ladder").filter(func(m: Dictionary) -> bool: return m.at.distance_to(Vector3(74, 0, 0)) < 12.0)[0]
+	var out := Vector3(sin(l.yaw), 0, cos(l.yaw))
+	await put(l.at + out * 0.7)
+	check(use_named("Climb the ladder"), "the ladder can be taken")
+	p.wish = Vector2(0, -1)
+	var up: bool = await until(func() -> bool: return p.doing != "ladder", 12.0)
+	p.wish = Vector2.ZERO
+	await seconds(0.5)
+	check(up and p.global_position.y > l.height - 0.5 and p.is_on_floor(), "climbs to the platform and stands on it", p.global_position)
+	check(p.on_lookout(), "and is on the lookout")
+	check(use_named("Climb down"), "the way down is offered")
+	p.wish = Vector2(0, 1)
+	await until(func() -> bool: return p.doing != "ladder", 12.0)
+	p.wish = Vector2.ZERO
+	check(p.global_position.y < 0.3, "and comes down again", p.global_position.y)
+	# A box to climb, beside nothing else.
+	for rise: float in [1.1, 2.2, 2.7]:
+		var box := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var form := BoxShape3D.new()
+		form.size = Vector3(4, rise, 4)
+		shape.shape = form
+		box.add_child(shape)
+		game.add_child(box)
+		box.global_position = OPEN + Vector3(0, rise * 0.5, -3)
+		await put(OPEN + Vector3(0, 0, -0.4))
+		var got: bool = p.try_mantle()
+		await seconds(1.6)
+		check(got == (rise < 2.3), "%.1f m is %s" % [rise, "climbed" if rise < 2.3 else "too high"])
+		if got: check(p.global_position.y > rise - 0.1, "and stood upon", p.global_position.y)
+		box.free()
+		await seconds(0.8)
+	for drop: Array in [[2.4, 0.0], [6.0, 5.0], [14.0, 60.0]]:
+		game.state.health = 100.0
+		await put(OPEN + Vector3(0, drop[0], 0))
+		await seconds(2.5)
+		var lost: float = 100.0 - game.state.health
+		check(lost == 0.0 if drop[1] == 0.0 else lost > drop[1], "a drop of %.1f m costs %d" % [drop[0], int(lost)])
+		p.gone = false
+		game._taken = -1.0
+	game.state.health = 100.0
+
+
+func _shoots() -> void:
+	part("The rifle")
+	var p: Node3D = game.player
+	await put(OPEN)
+	var g := one_guard(OPEN + Vector3(0, 0, -90), PI * 0.5)
+	await seconds(0.3)
+	game.draw_rifle(true)
+	press("aim")
+	p.crouch(true)
+	await seconds(0.4)
+	check(p.armed and p.scoped and game.view.fov < 20.0, "aiming looks through the scope", game.view.fov)
+	var loaded: int = game.rifle.gun.count()
+	p.want_run = true
+	aim_at(g.global_position + Vector3(0, 1.1, 0))
+	await seconds(0.2)
+	check(p.holding_breath and p.breath < 1.0, "holds a breath")
+	var target: Vector3 = g.global_position + Vector3(0, 1.1, 0)
+	aim_at(target)
+	p.pitch -= game.view.sway.y
+	p.yaw -= game.view.sway.x
+	game.view.tick(0.0)
+	game.rifle.fire()
+	var at_once: bool = g.up()
+	await seconds(0.6)
+	check(at_once and not g.up(), "the bullet takes its time and arrives")
+	check(game.rifle.gun.count() == loaded - 1 and game.state.tally.shots == 1, "and one round is gone", game.rifle.gun.count())
+	p.want_run = false
+	p.want_lean = 1.0
+	await seconds(0.5)
+	check(p.lean > 0.9 and p.eye().distance_to(p.global_position + Vector3(0, 1.02, 0)) > 0.3, "leans out")
+	p.want_lean = 0.0
+	press("aim", false)
+	for kind: Array in [["paper", true], ["wood", true], ["brick", false], ["stone", false]]:
+		var wall := StaticBody3D.new()
+		wall.set_meta("stuff", kind[0])
+		var shape := CollisionShape3D.new()
+		var form := BoxShape3D.new()
+		form.size = Vector3(4, 4, 0.05)
+		shape.shape = form
+		wall.add_child(shape)
+		game.add_child(wall)
+		wall.global_position = OPEN + Vector3(0, 2, -20)
+		var man := one_guard(OPEN + Vector3(0, 0, -24), PI * 0.5)
+		man.staggered = 99.0
+		await put(OPEN)
+		p.crouch(true)
+		if game.rifle.gun.count() < 2: game.rifle.load_gun(5)
+		await until(func() -> bool: return game.rifle.gun.doing == "", 4.0)
+		game.draw_rifle(true)
+		p.scoped = true
+		await seconds(0.3)
+		aim_at(man.global_position + Vector3(0, 1.1, 0))
+		p.pitch -= game.view.sway.y
+		p.yaw -= game.view.sway.x
+		game.view.tick(0.0)
+		game.rifle.fire()
+		await seconds(0.5)
+		check(man.up() != kind[1], "a bullet %s %s" % ["goes through" if kind[1] else "stops at", kind[0]])
+		p.scoped = false
+		wall.free()
+		game.watch.guards.erase(man)
+		man.free()
+		game.bodies.rows.clear()
+		await seconds(1.4)
+	var dial: String = game.rifle.zero_text()
+	game.rifle.turn_dial(2)
+	check(game.rifle.zero_text() != dial and game.rifle.elevation() > 0.0, "the dial turns", game.rifle.zero_text())
+	game.rifle.turn_dial(-2)
+	game.state.bag.rounds = 7
+	game.rifle.load_gun(1)
+	game.rifle.reload()
+	await seconds(4.0)
+	check(game.rifle.gun.count() >= 5 and game.state.bag.rounds < 7, "reloads from the bag", [game.rifle.gun.count(), game.state.bag.rounds])
+	p.crouch(false)
+	game.draw_rifle(false)
+
+
+func _throws() -> void:
+	part("Throwing")
+	var p: Node3D = game.player
+	await put(OPEN)
+	game.state.bag.stone = 2
+	game.throwing.choose(0)
+	press("throw")
+	check(game.throwing.aiming, "the arm goes back")
+	press("throw", false)
+	await seconds(2.5)
+	check(game.state.bag.stone == 1 and not game.throwing.aiming, "a stone is thrown and gone")
+	var g := one_guard(OPEN + Vector3(3, 0, -20), PI)
+	await seconds(0.2)
+	game.throwing.blast(g.global_position + Vector3(1, 0.2, 0))
+	check(not g.up(), "a thunder charge kills beside it")
+
+
+func _keys() -> void:
+	part("Keys")
+	var c := preload("res://game/controls.gd")
+	var before: String = c.hint("reload")
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_P
+	c.rebind("reload", e)
+	check(c.hint("reload") != before and InputMap.event_is_action(e, "reload"), "a key can be changed", [before, c.hint("reload")])
+	c.restore()
+	check(c.hint("reload") == before, "and put back")
+	for action: String in c.ACTIONS:
+		if c.words(action, 0).is_empty(): check(false, action + " has no key")
+	check(c.ACTIONS.size() > 20, "every action has a key", c.ACTIONS.size())

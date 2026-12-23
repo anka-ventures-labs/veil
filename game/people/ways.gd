@@ -37,6 +37,10 @@ func forget(walker: Node3D) -> void:
 	_queue = _queue.filter(func(row: Array) -> bool: return row[0] != walker)
 
 
+func forget_all() -> void:
+	_queue.clear()
+
+
 func tick() -> void:
 	for i in mini(EACH_FRAME, _queue.size()):
 		var row: Array = _queue.pop_front()

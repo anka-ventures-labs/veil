@@ -11,7 +11,7 @@ var _air: Array[Dictionary] = []
 func loose(by: Node3D, from: Vector3, at: Vector3, moving: Vector3) -> void:
 	var time := from.distance_to(at) / SPEED
 	var aim := at + moving * time * 0.55 + Vector3(0, 4.9 * time * time, 0)
-	aim += Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * from.distance_to(at) * 0.011 / game.level().sight
+	aim += Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * from.distance_to(at) * 0.008 / game.level().sight
 	var node := MeshInstance3D.new()
 	var shaft := BoxMesh.new()
 	shaft.size = Vector3(0.018, 0.018, 0.42)

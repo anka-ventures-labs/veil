@@ -28,7 +28,9 @@ static func write(slot: String, data: Dictionary) -> bool:
 static func read_file(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() < 8: return {}
+	# The first four bytes say how long the rest should be.
+	if f == null or f.get_length() < 8 or f.get_length() != f.get_32() + 4: return {}
+	f.seek(0)
 	var data: Variant = f.get_var()
 	return data if data is Dictionary and data.has("version") else {}
 
@@ -41,7 +43,7 @@ static func read(slot: String) -> Dictionary:
 
 ## Brings an older save up to today's shape, one version at a time.
 static func bring_up(data: Dictionary, today: int) -> Dictionary:
-	return data if data.version <= today else {}
+	return data if data.get("version", today + 1) <= today else {}
 
 
 static func headline(slot: String) -> Dictionary:

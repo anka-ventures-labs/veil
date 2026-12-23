@@ -1,5 +1,26 @@
 #!/bin/sh
-set -eu
+# Plays the game's tests, each in its own process and away from real saves.
+#   sh tests/check.sh            all of them
+#   sh tests/check.sh watch      only tests/game_watch.gd
+# Works on macOS and Linux. Uses tools/godot.sh, or `godot` where that cannot.
+set -u
 cd "$(dirname "$0")/.."
-test_root="$(mktemp -d "$PWD/.godot/veil-test.XXXXXX")"
-XDG_DATA_HOME="$test_root" godot --headless --script res://tests/play.gd
+mkdir -p .godot
+home="$(mktemp -d "${TMPDIR:-/tmp}/veil-test.XXXXXX")"
+trap 'rm -r "$home"' EXIT INT TERM
+mkdir -p "$home/Library/Application Support" "$home/.config" "$home/.local/share"
+suites="${*:-place body watch social story saves craft slice budget}"
+bad=0
+for suite in $suites; do
+	echo "== $suite"
+	log="$home/$suite.log"
+	HOME="$home" XDG_DATA_HOME="$home/.local/share" XDG_CONFIG_HOME="$home/.config" \
+		bash tools/godot.sh --headless --fixed-fps 60 --script "res://tests/game_$suite.gd" >"$log" 2>&1
+	code=$?
+	grep -v -e '^Godot Engine' -e '^$' "$log" | head -200
+	if [ $code -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then
+		echo "== $suite did not pass"
+		bad=1
+	fi
+done
+exit $bad

@@ -12,7 +12,8 @@ const WIDE := 0.12 # and of 83, the corner of the eye
 static func sight(eye: Vector3, forward: Vector3, target: Vector3, light: float, crouched: bool, speed: float, alert: float) -> float:
 	var to := target - eye
 	var far := to.length()
-	if far < 1.3: return 1.0
+	# Beside him he cannot miss anyone. Close behind him he can.
+	if far < 1.3: return 1.0 if to.dot(forward) > -0.15 * far else 0.0
 	var reach := RANGE * lerpf(0.14, 1.0, clampf(light, 0.0, 1.0)) * (0.62 if crouched else 1.0) * (1.0 + 0.25 * alert)
 	reach *= 0.8 if speed < 0.3 else (1.25 if speed > 4.0 else 1.0)
 	if far >= reach: return 0.0

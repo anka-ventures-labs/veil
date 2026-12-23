@@ -119,6 +119,9 @@ func begin(data: Dictionary) -> void:
 	if stage:
 		remove_child(stage)
 		stage.queue_free()
+	ways.forget_all()
+	for i in world.lamps.size():
+		if not world.lamps[i].lit: set_lamp(i, true)
 	stage = Node3D.new()
 	add_child(stage)
 	state = State.new()

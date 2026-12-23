@@ -1,5 +1,5 @@
 [
-{"id":"look","text":"The radio is dead. {aim} to look through the scope at the market below.","keys":["aim"],"done":["did.scoped"]},
+{"id":"look","text":"The radio is dead. Go up to the rail, then {aim} to look through the scope at the market.","keys":["aim"],"done":["did.scoped"]},
 {"id":"name","text":"Hold the scope on a face. You will learn who people are by looking at them.","keys":[],"done":["did.named"]},
 {"id":"coat","text":"Those clothes will get you killed. There is a chest on this platform. {use} to search it.","keys":["use"],"done":["did.coat"]},
 {"id":"wear","text":"{dress} to change into the winter coat.","keys":["dress"],"done":["did.changed"]},

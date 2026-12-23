@@ -77,8 +77,8 @@ func _find_grip() -> void:
 		var spot := _stash(at)
 		if not spot.is_empty(): grip = {"label": spot.label, "act": stash.bind(spot)}
 		return
-	for who: Node3D in game.around(at, 1.75):
-		if not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
+	for who: Node3D in game.around(at, 2.4):
+		if who.global_position.distance_to(at) > (2.4 if who.get("staggered") else 1.75) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
 		if can_take(who):
 			grip = {"label": "Knock out", "who": who}
 			return
@@ -112,7 +112,7 @@ func _take(quietly: bool) -> void:
 	var who: Node3D = _press.who
 	var kill: bool = _press.kill
 	_press = {}
-	if not who.up() or not can_take(who) or who.global_position.distance_to(game.player.global_position) > 2.2: return
+	if not who.up() or not can_take(who) or who.global_position.distance_to(game.player.global_position) > 2.6: return
 	var p: Node3D = game.player
 	p.armed = false
 	p.scoped = false

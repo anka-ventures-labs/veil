@@ -268,7 +268,9 @@ func send_runner(ward: String, near: Vector3) -> void:
 		if not g.up() or not g.visible or g.duty.kind == "escort" or g.global_position.y > 5.0: continue
 		var d: float = g.global_position.distance_to(near)
 		if d > 60.0: continue
-		var s: float = g.global_position.distance_to(drum.at) + (60.0 if g.seen and g.away < 12.0 else 0.0)
+		# Nobody turns his back on a blade.
+		if g.mind == g.Mind.HUNT and g.away < 16.0: continue
+		var s: float = g.global_position.distance_to(drum.at) + (60.0 if g.ranged else 0.0)
 		if s < score:
 			score = s
 			best = g

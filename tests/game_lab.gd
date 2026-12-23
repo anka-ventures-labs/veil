@@ -1,0 +1,158 @@
+extends SceneTree
+## The bench the game's tests stand on: the real main scene in the greybox,
+## a player that scripts can walk about, and a count of what held.
+## A suite extends this and writes play().
+
+var game: Node3D
+var passed := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	call_deferred("_begin")
+
+
+func _begin() -> void:
+	if not OS.get_user_data_dir().contains("veil-test"):
+		printerr("Run tests/check.sh, which keeps test saves apart from yours.")
+		quit(1)
+		return
+	seed(821)
+	var scene: PackedScene = load("res://main.tscn")
+	game = scene.instantiate()
+	if not game.has_method("begin"):
+		printerr("game/main.gd does not load")
+		quit(1)
+		return
+	game.greybox = not OS.get_cmdline_user_args().has("world")
+	game.testing = true
+	root.add_child(game)
+	await seconds(0.1)
+	await play()
+	print("%d held, %d did not" % [passed, failed])
+	quit(1 if failed or passed == 0 else 0)
+
+
+func play() -> void:
+	pass
+
+
+func check(ok: bool, what: String, seen: Variant = null) -> void:
+	if ok: passed += 1
+	else: failed += 1
+	print("  ok    " if ok else "  FAIL  ", what, "" if seen == null else "  (%s)" % str(seen))
+
+
+func part(name_: String) -> void:
+	print(name_)
+
+
+func seconds(much: float) -> void:
+	for i in maxi(1, roundi(much * 60.0)): await physics_frame
+
+
+## Waits until something holds, and says whether it did in time.
+func until(what: Callable, most: float) -> bool:
+	for i in roundi(most * 6.0):
+		if what.call(): return true
+		await seconds(0.1)
+	return what.call()
+
+
+## A new campaign at an hour, with a player that only does as told.
+func fresh(hour := 10.0, clothes := "townsman") -> void:
+	game.new_campaign("marksman")
+	game.state.hour = hour
+	game.state.facts["taught"] = true
+	if clothes != "field": game.state.clothes.append(clothes)
+	game.state.worn = clothes
+	game.player.dress(clothes)
+	game._set_clock()
+	game.watch.settle()
+	game.court.settle()
+	game.crowd.fill()
+	game.player.puppet = true
+	await seconds(0.1)
+
+
+## Everybody of the watch well out of the way, but for those named.
+func empty_streets(but: Array = []) -> void:
+	for g: Node3D in game.watch.guards.duplicate():
+		if not g in but:
+			game.watch.guards.erase(g)
+			game.ways.forget(g)
+			g.free()
+	for p: Node3D in game.crowd.people.duplicate():
+		if not p in but: game.crowd.dismiss(p)
+	game._near.clear()
+	await seconds(0.1)
+	for p: Node3D in game.crowd.people.duplicate():
+		if not p in but: game.crowd.dismiss(p)
+
+
+## A single guard on open ground, on a post, looking along `yaw` (0 is north).
+func one_guard(at: Vector3, yaw := 0.0, bow := false) -> Node3D:
+	var g: Node3D = game.watch._enlist({"kind": "post", "at": at, "yaw": yaw + PI}, at, bow, false)
+	g.rotation.y = yaw
+	return g
+
+
+func put(at: Vector3, yaw := 0.0) -> void:
+	var p: Node3D = game.player
+	p.doing = ""
+	p.hidden = false
+	p.wish = Vector2.ZERO
+	p.velocity = Vector3.ZERO
+	p.global_position = at + Vector3(0, 0.05, 0)
+	p.yaw = yaw
+	p._fall = 0.0
+	await seconds(0.15)
+
+
+func aim_at(target: Vector3) -> void:
+	var d: Vector3 = (target - game.player.eye()).normalized()
+	game.player.pitch = asin(d.y)
+	game.player.yaw = atan2(-d.x, -d.z)
+
+
+## Walks a found way with the legs, as a hand on the keys would.
+func walk_to(goal: Vector3, run := false, near := 0.8, most := 90.0) -> bool:
+	var p: Node3D = game.player
+	var way: PackedVector3Array = game.ways.find(p.global_position, goal)
+	p.want_run = run
+	var left := most
+	for i in range(1, way.size()):
+		while Vector2(way[i].x - p.global_position.x, way[i].z - p.global_position.z).length() > (near if i == way.size() - 1 else 0.45):
+			var d := way[i] - p.global_position
+			p.yaw = atan2(-d.x, -d.z)
+			p.wish = Vector2(0, -1)
+			await physics_frame
+			left -= 1.0 / 60.0
+			if left < 0.0 or p.gone:
+				p.wish = Vector2.ZERO
+				return false
+	p.wish = Vector2.ZERO
+	p.want_run = false
+	await seconds(0.3)
+	return Vector2(goal.x - p.global_position.x, goal.z - p.global_position.z).length() < near + 0.8
+
+
+func press(action: String, down := true) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	game._unhandled_input(e)
+
+
+func use() -> void:
+	game.reach.look()
+	if game.reach.use.has("act"): game.reach.use.act.call()
+
+
+## Uses the thing here whose words begin so, whatever else is nearer.
+func use_named(words: String) -> bool:
+	for o: Dictionary in game.reach._offers():
+		if o.label.begins_with(words):
+			o.act.call()
+			return true
+	return false

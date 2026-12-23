@@ -5,7 +5,7 @@ extends RefCounted
 const NAMES := ["Street", "Private ground", "Restricted", "Forbidden"]
 const RANK := {"residential": 1, "south": 1, "gardens": 1, "yamen": 2, "exchange": 2, "archive": 2, "temple": 2, "barracks": 3, "palace": 3}
 ## Ground that is open to anybody for part of the day: [tag, from, to, box or null].
-const OPEN := [["temple", 5.0, 19.0, [-104, -36, -66, 24]], ["yamen", 14.0, 17.0, null], ["gardens", 5.0, 19.0, null]]
+const OPEN := [["temple", 5.0, 19.0, [-114, -36, -66, 24]], ["yamen", 14.0, 17.0, null], ["gardens", 5.0, 19.0, null]]
 
 var world: Node3D
 var _areas: Array = []
