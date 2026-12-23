@@ -311,8 +311,8 @@ def streets():
         row(a, b, STREET, 1, N, "market", lanes)
     # The avenue south of the crossing and north of it.
     for a, b in ((21, 47.5), (56, 77), (111, 154)):
-        row(a, b, -AVENUE, -1, E, "avenue")
-        row(a, b, AVENUE, 1, W, "avenue")
+        row(a, b, -AVENUE, -1, E, "avenue", [(129.5, 135.5)])
+        row(a, b, AVENUE, 1, W, "avenue", [(129.5, 135.5)])
     row(-46, -21, -AVENUE, -1, E, "avenue")
     row(-46, -21, AVENUE, 1, W, "avenue")
     put("market_tower", 0, 0, S, tag="market", id="market_tower")
@@ -401,7 +401,7 @@ def lookouts():
         mark("hideout", x, z, 0, id=i)
         thing("green_flag", x + 2.6, z + 3)
         thing("sacks", x - 2, z + 2)
-    for x, z in ((40.5, -30), (-31, 53), (-70, 60), (70, 60), (12, 82), (-13, 99), (68, 130), (-68, 138), (64, -20), (98.5, -16.8), (54, 53),
+    for x, z in ((40.5, -30), (-31, 53), (-70, 60), (70, 60), (12, 82), (-13, 99), (68, 130), (-68, 138), (64, -20), (98.4, -19.4), (54, 53),
                  (-64, 82), (86, 99), (-90, 99), (20.5, 134), (-64, -30), (30, 82), (125, 60), (142, 62), (-10.5, 52)):
         mark("chest", x, z, rng.uniform(0, 6.28))
     for x, z, y in ((-20, 53.5, .3), (62, 54, 1.8), (-66.5, 14, 0), (66.5, -34, 1.6), (12, 96.8, .2), (-12, 82.5, 2.9), (82, 54.5, .1), (74, 100, 0),
@@ -425,11 +425,11 @@ def watch():
     beat("ring_west", [(-70, 0, -52), (-63.5, 0, -46), (-63.5, 0, 50), (-70, 0, 54), (-70, 0, 80), (-70, 0, 54), (-63.5, 0, 50), (-63.5, 0, -46)])
     beat("palace_front", [(-54, 0, -54), (54, 0, -54)], 3, loop=False)
     beat("palace_court", [(-24, 0, -72), (24, 0, -72), (32, 0, -92), (-32, 0, -92)], 3, tag="palace")
-    beat("palace_rear", [(-50, 0, -132), (50, 0, -132), (50, 0, -156), (-50, 0, -156)], 2, tag="palace")
-    beat("quay_north", [(-60, 0, 81.5), (60, 0, 81.5)], 2, loop=False)
-    beat("quay_south", [(-60, 0, 98.5), (60, 0, 98.5)], 1, loop=False)
+    beat("palace_rear", [(-50, 0, -137.5), (50, 0, -137.5), (50, 0, -156.5), (-50, 0, -156.5)], 2, tag="palace")
+    beat("quay_north", [(-60, 0, 80), (60, 0, 80)], 2, loop=False)
+    beat("quay_south", [(-60, 0, 97.4), (60, 0, 97.4)], 1, loop=False)
     beat("south_lane", [(-140, 0, 132.5), (140, 0, 132.5)], 2, (19, 30), loop=False)
-    beat("salt", [(84, 0, 80), (138, 0, 80), (138, 0, 62), (84, 0, 62)], 2, tag="exchange")
+    beat("salt", [(79, 0, 80), (142.8, 0, 80), (142.8, 0, 62), (79, 0, 62)], 2, tag="exchange")
     beat("drill", [(94, 0, -76), (118, 0, -76), (118, 0, -126), (98, 0, -126)], 4, tag="barracks")
     beat("archive", [(-84, 0, -78), (-98, 0, -98), (-126, 0, -98), (-126, 0, -124), (-92, 0, -124), (-86, 0, -98)], 2, tag="archive")
     beat("wall_east", [(150, 10, 20), (150, 10, 78)], 2, loop=False, tag="wall")
@@ -498,6 +498,21 @@ def check():
                 if overlap([(x - .4, z - .4), (x + .4, z - .4), (x + .4, z + .4), (x - .4, z + .4)], q):
                     bad += 1
                     print("inside", m["kind"], m["at"], it["id"])
+    # A beat must not walk through a wall, except by a gate, an arch or a bridge.
+    passable = {"lookout", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat", "house_gate", "palace_gate", "city_gate", "stall_a", "stall_b", "stall_c", "quay", "quay_steps"}
+    stands = [(it, corners(it, .35)) for it in items if it["type"] not in passable]
+    for r in routes:
+        if r["points"][0][1] > 5: continue
+        legs = list(zip(r["points"], r["points"][1:] + (r["points"][:1] if r["loop"] else [])))
+        for a, b in legs:
+            n = max(1, int(math.dist(a, b)))
+            for k in range(n + 1):
+                x, z = (a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n)
+                hit = [it["id"] for it, q in stands if overlap([(x - .1, z - .1), (x + .1, z - .1), (x + .1, z + .1), (x - .1, z + .1)], q)]
+                if hit:
+                    bad += 1
+                    print("beat", r["id"], "meets", hit[0], "at", round(x, 1), round(z, 1))
+                    break
     return bad
 
 
