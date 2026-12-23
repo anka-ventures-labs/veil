@@ -1,0 +1,591 @@
+#!/usr/bin/env python3
+"""Lays out Lingzhou and writes city/plan.json, art/ground/cover.png and, with
+--picture PATH, a map to look at.
+
+The plan is a northern walled county town, after Pingyao: a market street and
+an avenue that cross under a tower, a yamen on the west of the avenue, walls
+with a ramp by each gate. The temple faces east with its pagoda in front of
+the hall, as Liao foundations at Datong and Yingxian do. The palace is the
+part that is not Pingyao. Everything else in the game reads the plan.
+
+x east, z south, metres. A front faces local +Z, so yaw 0 looks south.
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+S, N, E, W = 0.0, math.pi, math.pi / 2, -math.pi / 2
+# Footprints, frontage by depth, as in docs/ARCHITECTURE.md.
+SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), house_main=(11, 7.5), house_wing=(9, 5),
+            house_gate=(4, 4), house_poor=(8, 5), hall_yamen=(20, 12), hall_temple=(22, 15), bell_pavilion=(8, 8), pagoda=(16, 16),
+            hall_throne=(56, 40), palace_side=(24, 10), palace_gate=(26, 12), library=(19, 11), barracks=(26, 8), mansion=(19, 11),
+            warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
+            stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
+            water_gate=(20, 6), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
+            yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6))
+LINEAR = {"yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_bastion", "city_ramp"}
+STREET = 8.0      # half width of the market street
+AVENUE = 9.0
+LANE = 3.5
+CANAL = 90.0
+rng = random.Random(1820)
+items, trees, props, marks, routes, areas = [], [], [], [], [], []
+count = {}
+
+
+def put(kind, x, z, yaw=0.0, y=0.0, tag="", stretch=1.0, id=None):
+    count[kind] = count.get(kind, 0) + 1
+    items.append(dict(id=id or f"{kind}_{count[kind]:03d}", type=kind, at=[round(x, 3), round(y, 3), round(z, 3)],
+                      yaw=round(yaw, 5), stretch=round(stretch, 4), tag=tag, seed=rng.randrange(1 << 16)))
+    return items[-1]
+
+
+def front(kind, face, line, along, side, tag=""):
+    """A building whose front stands on a street line."""
+    w, d = SIZE[kind.rsplit("_", 1)[0] if kind[-1].isdigit() else kind]
+    k = line + (d / 2 if side > 0 else -d / 2)
+    return put(kind, along, k, face, tag=tag) if face in (S, N) else put(kind, k, along, face, tag=tag)
+
+
+def shop():
+    return rng.choice(["shop_a", "shop_a_2", "shop_a_3", "shop_b", "shop_b", "shop_b_2", "shop_b_3"])
+
+
+def house():
+    return rng.choice(["house_main", "house_main_2", "house_main_3"])
+
+
+def row(a, b, line, side, face, tag, skip=(), pick=shop):
+    """Fills a frontage from a to b, leaving a passage now and then."""
+    at, since = a, 0
+    while at < b - 5:
+        kind = pick()
+        w = SIZE[kind.rsplit("_", 1)[0] if kind[-1].isdigit() else kind][0]
+        if at + w > b:
+            if at + 5 <= b: kind, w = "shop_d", 5
+            else: break
+        mid = at + w / 2
+        if any(p - w / 2 - 1.5 < mid < q + w / 2 + 1.5 for p, q in skip):
+            at += .5
+            continue
+        front(kind, face, line, mid, side, tag)
+        since += 1
+        at += w + (2.6 if since % 3 == 0 else .15)
+
+
+def wall(x0, z0, x1, z1, kind="yard_wall", tag="", gaps=()):
+    """A run of modules between two points, each stretched a little to fit."""
+    unit = SIZE[kind][0]
+    length = math.hypot(x1 - x0, z1 - z0)
+    dx, dz = (x1 - x0) / length, (z1 - z0) / length
+    yaw = math.atan2(-dz, dx)
+    cuts, at = [], 0.0
+    for a, b in sorted(gaps):
+        if a > at: cuts.append((at, a))
+        at = b
+    if at < length: cuts.append((at, length))
+    for a, b in cuts:
+        n = max(1, round((b - a) / unit))
+        for i in range(n):
+            m = a + (b - a) * (i + .5) / n
+            put(kind, x0 + dx * m, z0 + dz * m, yaw, tag=tag, stretch=(b - a) / n / unit)
+
+
+def compound(x0, z0, x1, z1, gate, tag, kind="yard_wall", gate_kind="house_gate", gate_yaw=None):
+    """Walls round a rectangle with one gate, given as a side and a place on it."""
+    side, at = gate
+    half = SIZE[gate_kind][0] / 2
+    runs = dict(s=(x0, z1, x1, z1), n=(x0, z0, x1, z0), w=(x0, z0, x0, z1), e=(x1, z0, x1, z1))
+    face = dict(s=S, n=N, w=W, e=E)[side]
+    for key, (a, b, c, d) in runs.items():
+        gaps = []
+        if key == side:
+            m = at - (a if key in "ns" else b)
+            gaps = [(m - half, m + half)]
+        wall(a, b, c, d, kind, tag, gaps)
+    corner = "palace_corner" if kind == "palace_wall" else "yard_corner"
+    for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)): put(corner, x, z, tag=tag)
+    x, z = (at, z1 if side == "s" else z0) if side in "ns" else (x0 if side == "w" else x1, at)
+    put(gate_kind, x, z, face if gate_yaw is None else gate_yaw, tag=tag, id=tag + "_gate")
+
+
+def courtyard(x, z, tag, poor=False):
+    """A siheyuan 17 by 21 m, main hall north, gate at the south-east."""
+    x0, x1, z0, z1 = x - 8.5, x + 8.5, z - 10.5, z + 10.5
+    put("house_poor" if poor else house(), x, z0 + 4, S, tag=tag)
+    if poor:
+        if rng.random() < .6: put("house_poor", x0 + 2.8, z + 3.4, E, tag=tag)
+    else:
+        put("house_wing", x0 + 2.8, z + 2.6, E, tag=tag)
+        if rng.random() < .75: put("house_wing", x1 - 2.8, z + 2.6, W, tag=tag)
+    gate = x1 - 2.6
+    wall(x0, z1, x1, z1, tag=tag, gaps=[(gate - x0 - 2, gate - x0 + 2)])
+    put("house_gate", gate, z1 - 1.2, S, tag=tag)
+    for a in (x0, x1): wall(a, z0, a, z1, tag=tag)
+    wall(x0, z0, x1, z0, tag=tag)
+    if rng.random() < .6: tree(rng.choice(["persimmon", "scholar", "plum", "elm"]), x + rng.uniform(-1.5, 1.5), z + 2.5, .8)
+    for _ in range(rng.randint(2, 4)):
+        thing(rng.choice(["jar_large", "firewood", "wicker_basket_01", "wooden_bucket_01", "clothes_line", "jar_small", "wooden_barrel"]),
+              x + rng.uniform(-3, 3), z + rng.uniform(5.5, 8), rng.uniform(0, 6.28))
+    areas.append(dict(kind="yard", box=[x0, z0, x1, z1], tag=tag))
+    if rng.random() < .34: mark("chest", x + rng.uniform(-2, 2), z - .9, rng.uniform(0, 6.28))
+
+
+def tree(species, x, z, size=1.0):
+    trees.append(dict(species=species, at=[round(x, 2), 0, round(z, 2)], yaw=round(rng.uniform(0, 6.283), 3),
+                      size=round(size * rng.uniform(.88, 1.14), 3), variant=rng.randrange(3)))
+
+
+def thing(name, x, z, yaw=0.0, y=0.0):
+    props.append(dict(name=name, at=[round(x, 3), round(y, 3), round(z, 3)], yaw=round(yaw, 4)))
+
+
+def mark(kind, x, z, yaw=0.0, y=0.0, **more):
+    marks.append(dict(kind=kind, at=[round(x, 3), round(y, 3), round(z, 3)], yaw=round(yaw, 4), **more))
+
+
+# ---------------------------------------------------------------- city wall
+def fortify():
+    x, z = 150.0, 170.0
+    gates = {"s": 0.0, "e": 0.0}
+    for sign in (-1, 1):
+        for k in range(-14, 15):
+            along = k * 10.0
+            if sign > 0 and abs(along) < 15.1: continue
+            if abs(along) > 140: continue
+            put("city_wall", along, sign * z, S if sign > 0 else N, tag="wall")
+        for k in range(-16, 17):
+            along = k * 10.0
+            if sign > 0 and abs(along) < 15.1: continue
+            if abs(along - CANAL) < 10.1: continue
+            if abs(along) > 160: continue
+            put("city_wall", sign * x, along, E if sign > 0 else W, tag="wall")
+        put("water_gate", sign * x, CANAL, E if sign > 0 else W, tag="wall")
+        for k in (-100, -50, 50, 100): put("city_bastion", k, sign * (z + 6), S if sign > 0 else N, tag="wall")
+        for k in (-120, -70, -20, 45, 130):
+            put("city_bastion", sign * (x + 6), k, E if sign > 0 else W, tag="wall")
+        for other in (-1, 1): put("city_corner", sign * x, other * z, S, tag="wall")
+    put("city_gate", 0, z, S, tag="wall", id="south_gate")
+    put("city_gate", x, 0, E, tag="wall", id="east_gate")
+    put("city_ramp", 30, z - 5, N, tag="wall")
+    put("city_ramp", x - 5, 32, W, tag="wall")
+    put("city_ramp", -x + 5, -40, E, tag="wall")
+    put("city_ramp", -30, -z + 5, S, tag="wall")
+
+
+# ------------------------------------------------------------------ palace
+def palace():
+    t = "palace"
+    x, north, south = 58.0, -160.0, -62.0
+    compound(-x, north, x, south, ("s", 0.0), t, "palace_wall", "palace_gate")
+    put("hall_throne", 0, -114, S, tag=t, id="throne")
+    for s in (-1, 1):
+        put("palace_side", s * 44, -86, -s * E, tag=t)
+        tree("pine", s * 20, -78, 1.05)
+        tree("pine", s * 50, -108, .95)
+        tree("ginkgo", s * 38, -146, 1.0)
+        thing("stone_lion_l" if s < 0 else "stone_lion_r", s * 9, -50.5)
+        thing("bronze_vat", s * 15, -88)
+        thing("incense_burner", s * 6, -86)
+        for k in range(3): thing("stone_lantern", s * 11, -72 - 7 * k)
+    put("hall_yamen", 0, -147, S, tag=t, id="residence")
+    put("house_wing", -26, -146, E, tag=t)
+    put("house_wing", 26, -146, W, tag=t)
+    mark("chest", 51, -152)
+    mark("chest", -51, -100)
+    areas.append(dict(kind="court", box=[-x, north, x, south], tag=t))
+
+
+# ------------------------------------------------------------------ temple
+def temple():
+    t = "temple"
+    compound(-142, -36, -66, 40, ("e", 0.0), t)
+    put("pagoda", -94, 0, E, tag=t, id="pagoda")
+    put("hall_temple", -126, 0, E, tag=t, id="temple_hall")
+    put("bell_pavilion", -78, -20, E, tag=t, id="bell")
+    put("bell_pavilion", -78, 20, E, tag=t, id="drum")
+    for i, x in enumerate((-124, -110, -96)): put(house(), x, 33.5, N, tag=t, id=f"hospice_{i + 1}")
+    for x in (-128, -114): put(house(), x, -30, S, tag=t)
+    for x, z in ((-108, -12), (-108, 12), (-84, -10), (-84, 10), (-136, -20), (-136, 20)): tree("juniper", x, z)
+    tree("ginkgo", -92, -26, 1.25)
+    tree("pine", -100, 21, 1.0)
+    thing("incense_burner", -111, 0, E)
+    thing("bronze_bell", -78, -20, 0, .5)
+    thing("war_drum", -78, 20, 0, .5)
+    for z in (-6, 6): put("stele", -72.5, z, E, tag=t)
+    mark("chest", -138, -31)
+    mark("chest", -86, 34)
+    areas.append(dict(kind="court", box=[-142, -36, -66, 40], tag=t))
+
+
+# ----------------------------------------------------------------- archive
+def archive():
+    t = "archive"
+    compound(-142, -154, -76, -48, ("e", -78.0), t)
+    put("library", -110, -112, S, tag=t, id="library")
+    put(house(), -110, -146, S, tag=t, id="censor_house")
+    put("house_wing", -128, -138, E, tag=t)
+    put("house_wing", -92, -138, W, tag=t)
+    put(house(), -132, -100, E, tag=t)
+    put("bell_pavilion", -124, -74, E, tag=t, id="pond_pavilion")
+    for x, z in ((-98, -58), (-90, -96), (-136, -58), (-134, -120)): tree("pine", x, z, rng.uniform(.75, 1))
+    for x, z in ((-140, -84), (-139, -88), (-139, -92), (-82, -142), (-84, -146), (-82, -150)): tree("bamboo", x, z)
+    tree("plum", -100, -92)
+    tree("willow", -112, -62, .9)
+    for x, z in ((-106, -68), (-116, -82), (-102, -80)): thing("garden_rock", x, z, rng.uniform(0, 6))
+    areas.append(dict(kind="pond", box=[-120, -80, -104, -66], tag=t))
+    areas.append(dict(kind="garden", box=[-142, -154, -76, -48], tag=t))
+    mark("chest", -138, -150)
+    mark("chest", -82, -54)
+
+
+# ---------------------------------------------------------------- barracks
+def barracks():
+    t = "barracks"
+    compound(76, -154, 142, -48, ("w", -96.0), t)
+    put("barracks", 110, -146, S, tag=t)
+    put("barracks", 134, -118, W, tag=t)
+    put("hall_yamen", 130, -84, W, tag=t, id="command_hall")
+    put("barracks", 110, -56, N, tag=t)
+    put("warehouse", 87, -132, E, tag=t, id="armoury")
+    for k in range(5): thing("weapon_rack", 92 + 6 * k, -66.5, N)
+    for k in range(3): thing("target_butt", 100 + 5 * k, -136, 0)
+    thing("war_drum", 116, -96, W)
+    for k in range(4): thing("banner", 84, -108 + 8 * k, E)
+    tree("elm", 84, -60, 1.1)
+    tree("scholar", 118, -128, .95)
+    mark("chest", 138, -150)
+    mark("chest", 80, -146)
+    areas.append(dict(kind="drill", box=[76, -154, 142, -48], tag=t))
+
+
+# ------------------------------------------------------------------- yamen
+def yamen():
+    t = "yamen"
+    compound(-62, 20, -22, 47, ("s", -42.0), t)
+    put("hall_yamen", -42, 28, S, tag=t, id="yamen_hall")
+    put("house_wing", -58, 39, E, tag=t)
+    put("house_wing", -26, 39, W, tag=t)
+    thing("war_drum", -37, 45, S)
+    thing("stone_lion_l", -46, 49.2)
+    thing("stone_lion_r", -38, 49.2)
+    thing("notice_board", -30, 49, S)
+    tree("scholar", -51, 40, .9)
+    mark("chest", -59, 24)
+    areas.append(dict(kind="court", box=[-62, 20, -22, 47], tag=t))
+
+
+# -------------------------------------------------------- the salt merchant
+def exchange():
+    t = "exchange"
+    compound(78, 19, 141, 47, ("s", 108.0), t)
+    put("mansion", 108, 26.5, S, tag=t, id="mansion")
+    put("house_wing", 90, 36, E, tag=t)
+    put("house_wing", 126, 36, W, tag=t)
+    put(house(), 134, 25, S, tag=t)
+    tree("plum", 99, 40)
+    tree("persimmon", 118, 41, .9)
+    for k in range(4): thing("jar_large", 86 + 1.3 * k, 23)
+    mark("chest", 138, 43)
+    mark("chest", 82, 30)
+    areas.append(dict(kind="court", box=[78, 19, 141, 47], tag=t))
+    for x in (90, 111, 132): put("warehouse", x, 73, S, tag=t, id=f"salt_store_{x}")
+    for x in (80, 101, 122):
+        thing("sacks", x, 79.5)
+        thing("hand_cart", x + 2.8, 80.5, .5)
+    mark("chest", 121.5, 66)
+
+
+# ---------------------------------------------------------------- streets
+def streets():
+    # Market street, both sides, broken at the crossing and the cross lanes.
+    lanes = [(-70 - LANE, -70 + LANE), (70 - LANE, 70 + LANE)]
+    for a, b in ((-60, -14), (14, 66), (75, 132)):
+        row(a, b, -STREET, -1, S, "market", lanes)
+        row(a, b, STREET, 1, N, "market", lanes)
+    # The avenue south of the crossing and north of it.
+    for a, b in ((21, 47.5), (56, 77), (111, 154)):
+        row(a, b, -AVENUE, -1, E, "avenue")
+        row(a, b, AVENUE, 1, W, "avenue")
+    row(-46, -21, -AVENUE, -1, E, "avenue")
+    row(-46, -21, AVENUE, 1, W, "avenue")
+    put("market_tower", 0, 0, S, tag="market", id="market_tower")
+    put("arch_wood", -59, 0, E, tag="market")
+    put("arch_wood", 0, 60, S, tag="avenue")
+    put("arch_stone", 0, -40, S, tag="avenue", id="palace_arch")
+    # Stalls stand out from the shop fronts, goods to the middle.
+    for k, x in enumerate(range(-50, 66, 9)):
+        if abs(x) < 14: continue
+        for s in (-1, 1):
+            if rng.random() < .82: put(rng.choice(["stall_a", "stall_b", "stall_c"]), x + rng.uniform(-1.5, 1.5), s * 5.3, N if s > 0 else S, tag="market")
+    for k in range(-56, 66, 12):
+        if abs(k) < 12: continue
+        props.append(dict(name="lantern_string", at=[k, 5.6, -STREET + .4], to=[k + rng.uniform(-1.5, 1.5), 5.6, STREET - .4], yaw=0))
+    for z in range(-44, 160, 13):
+        if abs(z) < 14 or 76 < z < 106: continue
+        for s in (-1, 1): thing("lantern_post", s * (AVENUE - 1.4), z, -s * E)
+    for x in range(80, 134, 13):
+        for s in (-1, 1): thing("lantern_post", x, s * (STREET - 1.4), N if s > 0 else S)
+    for x, z in ((-46, 6.9), (24, -6.9), (49, 6.9), (-28, -6.9), (90, 5.6), (112, -5.8)): tree("scholar", x, z, .85)
+    for z in (28, 44, 70, 116, 142):
+        for s in (-1, 1):
+            if rng.random() < .7: tree(rng.choice(["scholar", "elm"]), s * 6.6, z + rng.uniform(-2, 2), .9)
+
+
+def blocks():
+    # North of the market, between it and the palace street.
+    for s in (-1, 1):
+        for x in (31, 50): courtyard(s * x, -31.5, "residential")
+    for x in (88, 109, 130): courtyard(x, -31.5, "residential")
+    # South of the market, east of the avenue.
+    for x in (31, 50): courtyard(x, 32, "residential")
+    # Between the lane and the canal.
+    for s in (-1, 1):
+        for x in (31, 50): courtyard(s * x, 66.5, "residential")
+    # South ward.
+    for z in (120.7, 146.2):
+        for x in (31, 50): courtyard(x, z, "south", rng.random() < .35)
+        for x in (-31, -50): courtyard(x, z, "south", rng.random() < .35)
+    for x in (87, 133): courtyard(x, 120.7, "south", True)
+    for x in (87, 110, 133): courtyard(x, 146.2, "south", True)
+    for x in (-87, -133): courtyard(x, 120.7, "south", True)
+    for x in (-87, -110, -133): courtyard(x, 146.2, "south", True)
+    put("shop_c", 19.5, 105, N, tag="quay", id="teahouse")
+    put("shop_c", -19.5, 105, N, tag="quay", id="inn")
+
+
+def garden():
+    t = "gardens"
+    put("bell_pavilion", -108, 62, S, tag=t, id="garden_pavilion")
+    put(house(), -86, 62, S, tag=t, id="gardener")
+    for x, z in ((-120, 56), (-98, 74), (-122, 74), (-136, 62)): tree("ginkgo", x, z, 1.1)
+    for x, z in ((-114, 50), (-78, 74), (-138, 76)): tree("pine", x, z, .85)
+    for x, z in ((-130, 48), (-100, 52)): tree("plum", x, z)
+    for x, z in ((-116, 66), (-96, 60), (-128, 68)): thing("garden_rock", x, z, rng.uniform(0, 6))
+    areas.append(dict(kind="garden", box=[-144, 44, -76, 80], tag=t))
+    mark("chest", -140, 48)
+
+
+def canal():
+    put("bridge_arch", 0, CANAL, S, tag="canal", id="great_bridge")
+    for s in (-1, 1): put("bridge_flat", s * 70, CANAL, S, tag="canal")
+    steps = {-44, 44, -108, 108}
+    for s in (-1, 1):
+        face = S if s < 0 else N
+        for k in range(-17, 18):
+            x = k * 8 + 4 * 0
+            if abs(x) > 140: continue
+            put("quay_steps" if x in steps or -x in steps else "quay", x, CANAL + s * 6, face, tag="canal")
+        for x in range(-138, 140, 15):
+            if abs(x) < 14 or abs(abs(x) - 70) < 7: continue
+            if rng.random() < .78: tree("willow", x + rng.uniform(-2, 2), CANAL + s * 9.3, 1.0)
+    for x, yaw in ((-40, .05), (28, -.04), (52, .03), (104, 3.1), (-100, .08), (-20, 3.2)):
+        props.append(dict(name="sampan", at=[x, -1.1, CANAL + (3.6 if x % 8 else -3.6)], yaw=round(yaw + E, 3), float=True))
+    areas.append(dict(kind="water", box=[-153, CANAL - 6, 153, CANAL + 6], tag="canal"))
+
+
+def lookouts():
+    """Fire-watch towers: the Yingzao Fashi of 1103 specifies such a wang huo lou."""
+    for i, (x, z) in enumerate(((76, 0), (0, 118), (-70, -52), (70, -52), (-70, 104.5), (124, 104.5))):
+        put("lookout", x, z, {0: E, 1: S}.get(i, S), tag="lookout", id=f"lookout_{i + 1}")
+        thing("jar_large", x + 1.8, z - 1.6)
+    mark("start", 76, 0, E, 8.05)
+    mark("chest", 78, 1.6, W, 8.0)
+    for i, (x, z) in enumerate(((-110, 120.7), (110, 120.7), (-122, 86 - 14))):
+        mark("hideout", x, z, 0, id=i)
+        thing("green_flag", x + 2.6, z + 3)
+        thing("sacks", x - 2, z + 2)
+    for x, z in ((40.5, -30), (-31, 53), (-70, 60), (70, 60), (12, 82), (-13, 99), (68, 130), (-68, 138), (64, -20), (98.5, -16.8), (54, 53),
+                 (-64, 82), (86, 99), (-90, 99), (20.5, 134), (-64, -30), (30, 82), (125, 60), (142, 62), (-10.5, 52)):
+        mark("chest", x, z, rng.uniform(0, 6.28))
+    for x, z, y in ((-20, 53.5, .3), (62, 54, 1.8), (-66.5, 14, 0), (66.5, -34, 1.6), (12, 96.8, .2), (-12, 82.5, 2.9), (82, 54.5, .1), (74, 100, 0),
+                    (-74, 120, 1.5), (-36, 98.5, .3), (72.5, -100, 1.57), (-73, -110, 1.57)):
+        thing("hay_cart", x, z, y)
+        mark("hide", x, z, y, what="hay_cart")
+    for x, z in ((-34, 53.2), (40, 82.6), (-52, 82), (52, 99.5), (11.6, 12.4), (-11.6, -12.4)): put("well", x, z, tag="street")
+    mark("trader", 60, 2.5, W)
+    thing("hand_cart", 62.5, 4.2, 2.2)
+
+
+def watch():
+    """Beats. A loop comes back to its first point. `when` is the hours it is walked."""
+    def beat(id, points, men=2, when=(0, 24), loop=True, tag="city"):
+        routes.append(dict(id=id, points=[[x, y, z] for x, y, z in points], men=men, when=list(when), loop=loop, tag=tag))
+    beat("market_west", [(-54, 0, 1.5), (-9.5, 0, 2), (-9.5, 0, -2), (-54, 0, -1.5)])
+    beat("market_east", [(66, 0, -2.4), (10, 0, -2.2), (10, 0, 2.2), (66, 0, 2.4)])
+    beat("avenue_north", [(4, 0, -12), (4, 0, -52), (-4, 0, -52), (-4, 0, -12)])
+    beat("avenue_south", [(4, 0, 12), (4, 0, 76), (-4, 0, 76), (-4, 0, 12)])
+    beat("ring_east", [(70, 0, -48), (70, 0, 52), (70, 0, 80), (70, 0, 52)])
+    beat("ring_west", [(-70, 0, -52), (-63.5, 0, -46), (-63.5, 0, 50), (-70, 0, 54), (-70, 0, 80), (-70, 0, 54), (-63.5, 0, 50), (-63.5, 0, -46)])
+    beat("palace_front", [(-54, 0, -54), (54, 0, -54)], 3, loop=False)
+    beat("palace_court", [(-24, 0, -72), (24, 0, -72), (32, 0, -92), (-32, 0, -92)], 3, tag="palace")
+    beat("palace_rear", [(-50, 0, -132), (50, 0, -132), (50, 0, -156), (-50, 0, -156)], 2, tag="palace")
+    beat("quay_north", [(-60, 0, 81.5), (60, 0, 81.5)], 2, loop=False)
+    beat("quay_south", [(-60, 0, 98.5), (60, 0, 98.5)], 1, loop=False)
+    beat("south_lane", [(-140, 0, 132.5), (140, 0, 132.5)], 2, (19, 30), loop=False)
+    beat("salt", [(84, 0, 80), (138, 0, 80), (138, 0, 62), (84, 0, 62)], 2, tag="exchange")
+    beat("drill", [(94, 0, -76), (118, 0, -76), (118, 0, -126), (98, 0, -126)], 4, tag="barracks")
+    beat("archive", [(-84, 0, -78), (-98, 0, -98), (-126, 0, -98), (-126, 0, -124), (-92, 0, -124), (-86, 0, -98)], 2, tag="archive")
+    beat("wall_east", [(150, 10, 20), (150, 10, 78)], 2, loop=False, tag="wall")
+    beat("wall_south", [(-130, 10, 170), (-20, 10, 170)], 2, loop=False, tag="wall")
+    for x, z, yaw, tag in ((-5.5, -53.5, S, "palace"), (5.5, -53.5, S, "palace"), (-8, -88, S, "palace"), (8, -88, S, "palace"), (-4, 158, N, "wall"), (4, 158, N, "wall"),
+                           (138, -4, W, "wall"), (138, 4, W, "wall"), (73, -99, W, "barracks"), (73, -93, W, "barracks"), (-45, 50, S, "yamen"), (-39, 50, S, "yamen"),
+                           (105, 50, S, "exchange"), (111, 50, S, "exchange"), (-73, -81, E, "archive"), (-73, -75, E, "archive")):
+        mark("post", x, z, yaw, tag=tag)
+
+
+def crowd():
+    """Where people gather, how many at the fullest hour."""
+    def field(id, box, most, what): areas.append(dict(kind="crowd", id=id, box=box, most=most, what=what))
+    field("market_w", [-54, -4, -10, 4], 14, "market")
+    field("market_e", [10, -4, 66, 4], 18, "market")
+    field("avenue_s", [-6, 14, 6, 76], 8, "walk")
+    field("avenue_n", [-6, -46, 6, -14], 4, "walk")
+    field("quay", [-60, 79, 60, 83], 6, "work")
+    field("quay_s", [-60, 97, 60, 101], 6, "work")
+    field("south", [-60, 130, 60, 135], 6, "walk")
+    field("temple", [-88, -14, -70, 14], 6, "pray")
+    field("east", [80, -5, 130, 5], 6, "walk")
+
+
+# ------------------------------------------------------------------ checks
+def corners(it, grow=0.0):
+    kind = it["type"].rsplit("_", 1)[0] if it["type"][-1].isdigit() and it["type"].rsplit("_", 1)[0] in SIZE else it["type"]
+    w, d = SIZE[kind]
+    w = w * it["stretch"] / 2 + grow
+    d = d / 2 + grow
+    c, s = math.cos(it["yaw"]), math.sin(it["yaw"])
+    x, _, z = it["at"]
+    return [(x + a * c + b * s, z - a * s + b * c) for a, b in ((-w, -d), (w, -d), (w, d), (-w, d))]
+
+
+def overlap(p, q):
+    for poly in (p, q):
+        for i in range(4):
+            ax, az = poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]
+            n = math.hypot(ax, az)
+            nx, nz = -az / n, ax / n
+            a = [nx * x + nz * z for x, z in p]
+            b = [nx * x + nz * z for x, z in q]
+            if max(a) <= min(b) + .02 or max(b) <= min(a) + .02: return False
+    return True
+
+
+def check():
+    solid = [(it, corners(it, -.12)) for it in items if it["type"] not in LINEAR]
+    bad = 0
+    for i, (a, p) in enumerate(solid):
+        for b, q in solid[i + 1:]:
+            if {a["type"], b["type"]} & {"lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat"}: continue
+            if overlap(p, q):
+                bad += 1
+                print("overlap", a["id"], b["id"], a["at"], b["at"])
+    boxes = [(it, corners(it)) for it in items if it["type"] not in LINEAR and it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower", "bridge_arch", "bridge_flat")]
+    for t in list(trees):
+        x, _, z = t["at"]
+        r = 1.1
+        if any(overlap([(x - r, z - r), (x + r, z - r), (x + r, z + r), (x - r, z + r)], q) for _, q in boxes): trees.remove(t)
+    for m in marks:
+        if m["kind"] in ("chest", "hide", "hideout", "post", "trader") and m["at"][1] < 1:
+            x, _, z = m["at"]
+            for it, q in boxes:
+                if overlap([(x - .4, z - .4), (x + .4, z - .4), (x + .4, z + .4), (x - .4, z + .4)], q):
+                    bad += 1
+                    print("inside", m["kind"], m["at"], it["id"])
+    return bad
+
+
+def cover(path):
+    """Weights of the ground's surfaces, 4 px a metre over 400 m: r stone,
+    g courtyard brick, b alley brick, a leaf litter. The rest is earth."""
+    px, side = 4, 400
+    big = side * px
+    at = lambda v: (v + side / 2) * px
+    def layer(shapes, blur):
+        im = Image.new("L", (big, big))
+        d = ImageDraw.Draw(im)
+        for (x0, z0, x1, z1), v in shapes: d.rectangle([at(x0), at(z0), at(x1), at(z1)], fill=v)
+        return np.asarray(im.filter(ImageFilter.GaussianBlur(blur)), np.float32) / 255
+    stone = layer([((-66, -8, 150, 8), 255), ((-9, -62, 9, 178), 255), ((-58, -62, 58, -46), 255), ((-12, -100, 12, -62), 255), ((-140, 79, 140, 84), 255), ((-140, 96, 140, 101), 255),
+                   ((140, -9, 158, 9), 255), ((-66, -3, -78, 3) if False else (-78, -3, -66, 3), 255)], .7)
+    court = layer([(a["box"], 255) for a in areas if a["kind"] in ("court", "yard")], .7)
+    alley = layer([((-150, 48.5, 150, 55.5), 255), ((-73.5, -160, -66.5, 160), 255), ((66.5, -160, 73.5, 160), 255), ((-150, 130, 150, 135.5), 230),
+                   ((-41.5, 104, -39.5, 158), 220), ((39.5, 104, 41.5, 158), 220)], .8)
+    rs = np.random.default_rng(7)
+    noise = np.zeros((big, big), np.float32)
+    for k, amp in ((40, .5), (160, .3), (640, .2)):
+        im = Image.fromarray((rs.random((k, k)) * 255).astype(np.uint8)).resize((big, big), Image.BICUBIC)
+        noise += np.asarray(im, np.float32) / 255 * amp
+    leaf = np.zeros((big, big), np.float32)
+    gz, gx = np.mgrid[0:big, 0:big] / px - side / 2
+    for t in trees:
+        x, _, z = t["at"]
+        much = dict(ginkgo=1.5, willow=.7, scholar=.7, elm=.6, persimmon=.7, plum=.5).get(t["species"], .2)
+        r = 5.5 * t["size"]
+        x0, x1 = int(at(x - 3 * r)), int(at(x + 3 * r))
+        z0, z1 = int(at(z - 3 * r)), int(at(z + 3 * r))
+        cut = np.s_[max(z0, 0):z1, max(x0, 0):x1]
+        leaf[cut] += much * np.exp(-((gx[cut] - x) ** 2 + (gz[cut] - z) ** 2) / (r * r))
+    # Wind packs leaves along walls and kerbs, feet clear the middle of a street.
+    solid = Image.new("L", (big, big))
+    d = ImageDraw.Draw(solid)
+    for it in items:
+        if it["type"] not in ("lookout", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat"):
+            d.polygon([(at(x), at(z)) for x, z in corners(it)], fill=255)
+    near = np.asarray(solid.filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
+    leaf = np.clip(leaf * (.45 + near * 1.3) + near * .22, 0, 1)
+    leaf = np.clip((leaf + noise - .92) * 2.6, 0, 1) * (1 - .55 * stone)
+    # Wear breaks the edge of every paving into the earth beside it.
+    def worn(a): return np.clip((a + (noise - .5) * .5 - .32) * 3, 0, 1) * (a > .02)
+    out = np.dstack([worn(stone), worn(court) * (1 - worn(stone)), worn(alley) * (1 - worn(stone)), leaf])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray((out * 255 + .5).astype(np.uint8), "RGBA").save(path)
+
+
+def picture(path):
+    k = 4
+    im = Image.new("RGB", (340 * k, 380 * k), "#cbbf9f")
+    d = ImageDraw.Draw(im)
+    at = lambda x, z: ((x + 170) * k, (z + 190) * k)
+    for a in areas:
+        c = dict(water="#7fa3b5", pond="#7fa3b5", garden="#b5c08f", court="#d8d2c4", yard="#d4c7a8", drill="#c9ad84", crowd=None)[a["kind"]]
+        if c: d.rectangle([at(a["box"][0], a["box"][1]), at(a["box"][2], a["box"][3])], fill=c)
+    hue = dict(shop="#8c4a32", house="#6d6f73", hall="#a8321f", palac="#c98a1c", city="#4b4b4b", yard="#8f8f8f", marke="#a8321f", stall="#c77", looko="#222", pagod="#a8321f")
+    for it in items:
+        d.polygon([at(x, z) for x, z in corners(it)], fill=hue.get(it["type"].split("_")[0][:5], "#777"), outline="#222")
+        if it["type"] not in LINEAR:
+            x, _, z = it["at"]
+            w, dd = 0, 3
+            d.line([at(x, z), at(x + math.sin(it["yaw"]) * 3, z + math.cos(it["yaw"]) * 3)], fill="white", width=2)
+    for t in trees:
+        x, z = at(t["at"][0], t["at"][2])
+        r = 7
+        d.ellipse([x - r, z - r, x + r, z + r], outline="#2c6e2c", width=3)
+    for m in marks:
+        x, z = at(m["at"][0], m["at"][2])
+        d.ellipse([x - 4, z - 4, x + 4, z + 4], fill=dict(chest="gold", hide="#0a0", post="red", hideout="cyan", start="magenta", trader="blue").get(m["kind"], "white"))
+    for r in routes: d.line([at(p[0], p[2]) for p in r["points"]] + ([at(r["points"][0][0], r["points"][0][2])] if r["loop"] else []), fill="red", width=2)
+    im.save(path)
+
+
+def main():
+    for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd): step()
+    bad = check()
+    plan = dict(name="Lingzhou", latitude=37.2, declination=-21.8, bounds=[-150, -170, 150, 170], buildings=items, trees=trees, props=props,
+                marks=marks, routes=routes, areas=areas,
+                districts=[dict(name=n, box=b) for n, b in (("Jade Palace", [-60, -165, 60, -58]), ("Archive Ward", [-150, -165, -73, -44]), ("Red Barracks", [73, -165, 150, -44]),
+                           ("Bell Temple", [-150, -44, -63, 44]), ("West Gardens", [-150, 44, -73, 82]), ("The Yamen", [-64, 18, -20, 50]), ("East Exchange", [74, 14, 150, 84]),
+                           ("Grand Canal", [-150, 82, 150, 101]), ("Silk Market", [-63, -18, 150, 18]), ("South Ward", [-150, 101, 150, 175]), ("Old Quarter", [-150, -165, 150, 175]))])
+    (ROOT / "city/plan.json").write_text(json.dumps(plan, separators=(",", ":")).replace('},{"id"', '},\n{"id"') + "\n")
+    cover(ROOT / "art/ground/cover.png")
+    if "--picture" in sys.argv: picture(sys.argv[sys.argv.index("--picture") + 1])
+    print(len(items), "buildings and pieces,", len(trees), "trees,", len(props), "props,", len(marks), "marks,", bad, "faults")
+
+
+main()
