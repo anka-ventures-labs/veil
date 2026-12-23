@@ -125,3 +125,14 @@ Merged as pull request 2. `tools/mac_app.sh` packs the game into Godot's own
 Mac player and installs it in `~/Applications`, 956 MB. Godot's own export
 refuses Apple silicon without a second, ASTC copy of every texture; these Macs
 read BPTC. Signed for this Mac only. Seen starting and playing from the app.
+
+First hour on the laptop:
+
+- The first hint says to stand at the rail and look through the scope, and whoever
+  did was seen from below in 24 seconds and hunted. While the hints last nobody
+  looks up at the first platform, unless a shot is fired (`opening.sheltered()`).
+  `tests/game_slice.gd` now lingers there for a minute.
+- Laptops start on Low. In the installed app on the M2, first view, 1280x720 on a
+  dense screen: Low 18 to 20 ms, Medium 27 to 31, and little to tell them apart.
+- In the installed app: a campaign starts, saves by itself after 75 seconds and
+  saves when asked.

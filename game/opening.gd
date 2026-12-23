@@ -17,6 +17,12 @@ func step() -> Dictionary:
 	return {}
 
 
+## Whoever does as the hints say, up on the first platform, is left in peace:
+## nobody looks up there until a shot is fired.
+func sheltered() -> bool:
+	return not step().is_empty() and game.state.tally.shots == 0 and game.player.global_position.y > 4.0 and game.player.on_lookout()
+
+
 func tick(dt: float) -> void:
 	var s := step()
 	if s.is_empty(): return

@@ -78,7 +78,7 @@ fade out.
 ## What each part of the picture costs
 
 Measured on a fanless M2 with `tests/game_pace.gd`, which walks six views in each
-quality tier. Medium is the first choice on graphics that share memory.
+quality tier. Low is the first choice on graphics that share memory.
 
 - **Lamps** (`world/lamps.gd`): 0.3 ms for each light in view at night. Lanterns
   on one string or house front share a light; the nearest 20 (Medium) burn.

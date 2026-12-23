@@ -85,7 +85,7 @@ func _look_for_player(dt: float) -> void:
 	var p: Node3D = game.player
 	var quality := 0.0
 	seen = false
-	if away < 70.0 and not p.hidden and not p.gone:
+	if away < 70.0 and not p.hidden and not p.gone and not game.opening.sheltered():
 		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.0
 		if game.state.fates.get("lin", "") == "dead": alert += 0.7
 		quality = Senses.sight(eye(), forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert)

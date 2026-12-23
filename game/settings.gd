@@ -30,8 +30,9 @@ func change(key: String, value: Variant) -> void:
 func read(controls: GDScript) -> void:
 	var file := ConfigFile.new()
 	if file.load(FILE) != OK:
-		# Graphics that share a laptop's memory start a step lower.
-		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
+		# Graphics that share a laptop's memory start at the bottom: on an M2 that
+		# is 20 ms a frame in place of Medium's 30, and looks nearly the same.
+		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Low"
 		return
 	for key: String in values: values[key] = file.get_value("settings", key, values[key])
 	controls.take(file.get_value("settings", "keys", {}))

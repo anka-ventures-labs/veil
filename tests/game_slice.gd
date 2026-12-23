@@ -9,6 +9,13 @@ func play() -> void:
 	game.new_campaign("traveller")
 	var p: Node3D = game.player
 	p.puppet = true
+	await _step_to(p.global_position + Vector3(-3.0, 0, 0))
+	press("aim")
+	check(not await until(func() -> bool: return game.watch.guards.any(func(g: Node3D) -> bool: return g.seen or g.mind in [g.Mind.HUNT, g.Mind.CHALLENGE]), 60.0), "a minute at the rail with the scope up draws nobody")
+	press("aim", false)
+	game.new_campaign("traveller")
+	p = game.player
+	p.puppet = true
 	var step := func() -> String: return game.opening.step().get("id", "done")
 	await seconds(0.5)
 	check(p.on_lookout() and step.call() == "look", "begins on the lookout", step.call())

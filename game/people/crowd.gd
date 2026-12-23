@@ -166,7 +166,7 @@ func tick(dt: float) -> void:
 ## What the player does in plain view, and bodies left lying.
 func _notice() -> void:
 	var p: Node3D = game.player
-	var open: bool = (p.armed or p.carrying or p.taking) and not p.gone
+	var open: bool = (p.armed or p.carrying or p.taking) and not p.gone and not game.opening.sheltered()
 	for who: Node3D in game.around(p.global_position, 16.0):
 		if not open: break
 		if who.up() and who.is_in_group("townsfolk") and who.forward().dot((p.global_position - who.global_position).normalized()) > 0.0 and game.clear(who.eye(), p.chest()):
