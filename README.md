@@ -1,61 +1,73 @@
 # Veil of the Mandate
 
-A single-player stealth sandbox for desktop. A Delta Force marksman wakes up above Lingzhou’s silk market. The radio is silent. Below him, an empire collects its winter taxes.
+A single-player stealth game for desktop. A Delta Force marksman wakes above
+Lingzhou's silk market in the first week of December. The radio is silent. Below, an
+empire collects its winter taxes, and six people hold the city up.
 
-Lingzhou and the Jade Dynasty are fictional. This playable prototype takes place in one continuous walled city inspired by ancient China. Play in any order. There is no compulsory kill list or final mission.
+Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
+streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
+scanned materials, recorded sound and measured light. The city is one continuous place.
+Play in any order. Nobody has to die, and there is no final mission.
 
-## Start
+![The market street at dusk](docs/pictures/market.jpg)
 
-Extract the whole archive. On Windows, run **Veil.exe**. On Linux x86-64, run **Veil.x86_64**. Keep **Veil.pck** beside the executable. On macOS, open the included app. The builds are independently packaged and have no commercial signing certificate or Apple notarization. If your platform blocks the build, you can run the project in the official Godot editor.
+## Run it
 
-For the source project, import **project.godot** into [Godot 4.7.2 Standard](https://godotengine.org/) and press **F5**. The level, models and audio are generated at startup. The editor scene starts with a single root node. Allow a few seconds for construction.
+1. Install [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/). Other versions are not tested.
+2. Import `project.godot`. The first import takes about ten minutes, most of it compressing textures.
+3. Press F5.
 
-## Your first evening
+It needs a graphics card that runs Godot's Forward+ renderer (Vulkan, Metal or Direct3D 12).
+It is tuned on an Apple M2 laptop. **Settings, Quality** trades shadows, reflections and lamps
+for speed.
 
-1. Press **Tab** to read about the six people at the center of the city. Select a name to track that person. The gold diamond on the compass points toward them. The map also tracks a trader and the nearest unclaimed hideout.
-2. Walk to the chest on your lookout and press **E**. Return to the middle and press **E** to descend. Six lookouts have ladders. You can leave a platform by jumping, too.
-3. Follow the gold dots on the map for supplies. Chests refill after 105 seconds of play. Trade near the striped market awnings or press **B** to craft rounds, fictional thunder charges and medical supplies.
-4. Find a green flag. Spend 7 timber and 4 salvage on a shelter. Choose carefully, since you can claim just one of three sites. The bunker upgrade costs another 12 timber and 8 salvage. Holster your rifle there to conceal yourself and craft ammunition at half cost. Rest or wait for moonrise when the watch has lost you.
-5. Draw the rifle to switch to first person. Holding the scope over a person reveals their identity. A shot can bring the watch even if you miss. The five diamonds show your wanted level. Red arcs warn of incoming attacks.
-6. Break line of sight, holster the rifle and walk among civilians. A trusted stranger can blend into a crowd. The search runs down faster while concealed. Darkness reduces the watch's sight range. You can listen to residents and offer aid to restore lost trust.
+From a terminal use `tools/godot.sh`, which picks the right version and keeps two runs from
+getting in each other's way.
 
-## Controls
+## Play
 
-| Action | Keyboard or mouse |
+Walk among people in clothes that fit the place, and nobody looks twice. Carry a rifle
+through a gate and everyone does. The opening teaches the rest in a few minutes.
+
+| Action | Keys | Action | Keys |
+| --- | --- | --- | --- |
+| Walk, look, run | WASD, mouse, Shift | Draw or put away the rifle | F |
+| Crouch, jump | C, Space | Scope, magnification | Right mouse, wheel |
+| Use, climb, talk, take | E | Fire, reload | Left mouse, R |
+| Map, people, papers | Tab | Field kit | B |
+
+Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
+save slots and one the game keeps itself.
+
+## For developers
+
+Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), which says which folder does what and what
+each promises the others. Then:
+
+| Document | About |
 | --- | --- |
-| Walk, look, run | WASD, mouse, hold Shift |
-| Crouch, jump | C or Ctrl, Space |
-| Draw rifle or holster | F |
-| Scope, magnification | Hold right mouse, wheel for 4× or 8× |
-| Fire, reload | Left mouse, R |
-| Thunder charge | G while armed and aiming within 30 m |
-| Interact, climb, gather, trade, talk | E |
-| Field kit | B |
-| Map and court dossier | Tab or M |
-| Navigate and choose | Mouse or arrows and Enter, number keys |
-| Pause or close a menu | Esc |
-| Save, fullscreen | F5, F11 |
+| [docs/DESIGN.md](docs/DESIGN.md) | What the game is for, the city and its people |
+| [docs/GAME.md](docs/GAME.md) | Rules, watch, story data, tests |
+| [docs/KIT.md](docs/KIT.md) | How buildings are made and placed |
+| [docs/NATURE.md](docs/NATURE.md) | Trees, hills, props, the rifle |
+| [docs/PEOPLE.md](docs/PEOPLE.md) | Bodies, dress, faces, motion |
+| [docs/SOUND.md](docs/SOUND.md) | Recordings, levels, what plays when |
+| [docs/SOURCES.md](docs/SOURCES.md) | Where everything from outside came from |
+| [SESSION_LOG.md](SESSION_LOG.md) | Decisions, traps and what is left |
 
-One local campaign slot persists your inventory, home, political outcomes, wanted level, location, time and depleted chests. Save manually with **F5** or use **Save & quit** in the pause menu. Automatic saves occur in quiet periods and after trade or construction. Individual patrol routes, guard casualties and civilian placement reset on load. Getting caught costs up to five coins and sends you to your hideout or initial tower.
+After changing `city/plan.py`:
 
-## Scope of this build
+    python3 city/plan.py                                        # checks and writes the plan
+    tools/godot.sh --headless --import                          # the ground's paving is a picture
+    tools/godot.sh --headless --script res://tools/navigate.gd  # where people can walk
 
-This is a stylized low-poly prototype. Most buildings are exterior scenery. The economy and court respond through six authored events. For example, removing a commander slows pursuit, while the emperor's death brings additional patrols. The sandbox continues after all six offices fall vacant. Construction uses preselected sites and two building stages. Rifle bullets and guard bolts have travel time. A bullet takes a quarter of a second to 200 m and falls 9 cm there with the scope zeroed at 100 m, so lead a walking target by about 34 cm. Crafting is an abstract resource exchange.
-
-## Project guide
-
-- **game.gd** handles camera modes, movement, actions, resources, sound and saves.
-- **city.gd** builds the street grid, landmarks, cover, shelters and the dusk-to-night cycle.
-- **population.gd** holds court data, movement, detection, searches and reinforcements.
-- **addons/anka_world/weapons** is the rifle: flight, action and recoil. Copied unchanged from anka-ventures-labs/atum-world at a5b38708638b2f8db6bf264ac2486d16f4371b44. Change it there. Its data sheet holds the numbers, and `rifle_sheet()` in game.gd holds Veil's own.
-- **geometry.gd** and **figures.gd** build original meshes and animated character rigs.
-- **interface.gd** draws the HUD, scope, map and menus.
-- **export_presets.cfg** contains the desktop presets. Install matching Godot export templates before exporting.
-
-After importing, run **tests/check.sh** from Linux with Godot on PATH. It isolates test saves under the project’s ignored .godot directory. The checks cover camera changes, firing, escalation, escape, construction, trading, court events, saves, public trust and projectiles.
-
-Godot Engine is distributed under the MIT license. See **GODOT-LICENSE.txt** and [third-party notices](https://godotengine.org/license/). Noto fonts are distributed under the SIL Open Font License. See **fonts/LICENSE.txt** in the source or **FONT-LICENSE.txt** beside the application.
+Test with `sh tests/check.sh`. Pull requests run it on Linux.
 
 ## Licence
 
-Copyright 2026 Anka Ventures. All rights reserved. The repository is public to be read, not to be reused: see [LICENSE](LICENSE).
+Copyright 2026 Anka Ventures. All rights reserved. The repository is public to be read, not to be
+reused: see [LICENSE](LICENSE).
+
+Works by others keep their own licences and are listed in [docs/SOURCES.md](docs/SOURCES.md) and on
+the game's credits page. Godot Engine is under the MIT licence, see [GODOT-LICENSE.txt](GODOT-LICENSE.txt).
+The Noto fonts are under the SIL Open Font License, see [fonts/LICENSE.txt](fonts/LICENSE.txt).

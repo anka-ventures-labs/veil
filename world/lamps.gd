@@ -4,6 +4,8 @@ extends Node3D
 
 # Tallow and rapeseed flames burn near 1900 K.
 const FLAME := Color(1.0, 0.56, 0.22)
+# Sky and sunlit street through window paper.
+const WINDOW := Color(1.0, 0.95, 0.86)
 const CELL := 12.0
 
 var records: Array[Dictionary] = []
@@ -30,6 +32,7 @@ func add(record: Dictionary) -> void:
 ## How many lamps burn at this hour, 0 to 1: indoor lamps before sunset,
 ## street lanterns at dusk, and most of them out after the third watch.
 func burning(lamp: Dictionary, hour: float) -> float:
+	if lamp.get("kind", "") == "window": return 1.0 - smoothstep(0.0, 0.8, night)
 	if not lamp.lit: return 0.0
 	var late := hour > 23.2 or hour < 5.2
 	if late and not lamp.get("tag", "") in ["palace", "wall", "barracks", "yamen"] and hash(lamp.at) % 10 < 5: return 0.0
@@ -70,9 +73,10 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 		if k >= 0:
 			var lamp := records[k]
 			var far := eye.distance_to(lamp.at)
-			want = burning(lamp, hour) * smoothstep(0.02, 0.3, night) * (1.0 - smoothstep(62.0, 78.0, far))
+			var window: bool = lamp.get("kind", "") == "window"
+			want = burning(lamp, hour) * (1.0 if window else smoothstep(0.02, 0.3, night)) * (1.0 - smoothstep(62.0, 78.0, far))
 			# A flame in a paper lantern breathes; it does not flicker.
-			want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
+			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
 			want *= 1.5 * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
 		light.light_energy = move_toward(light.light_energy, want, delta * 3.0)
 		light.visible = light.light_energy > 0.004
@@ -82,17 +86,18 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 	var near: Array[Vector2] = []
 	var cell := Vector2i(floori(eye.x / CELL), floori(eye.z / CELL))
-	if night > 0.02:
-		for dx in range(-6, 7):
-			for dz in range(-6, 7):
-				for k: int in _grid.get(cell + Vector2i(dx, dz), []):
-					var lamp := records[k]
-					if burning(lamp, hour) <= 0.0: continue
-					var to: Vector3 = lamp.at - eye
-					var far := to.length()
-					# Behind the eye only what still lights the ground in view.
-					if to.dot(ahead) < -float(lamp.reach): far += 60.0
-					near.append(Vector2(far, k))
+	# By day only the windows of the rooms at hand.
+	var span := 6 if night > 0.02 else 2
+	for dx in range(-span, span + 1):
+		for dz in range(-span, span + 1):
+			for k: int in _grid.get(cell + Vector2i(dx, dz), []):
+				var lamp := records[k]
+				if burning(lamp, hour) <= 0.0 or night <= 0.02 and lamp.get("kind", "") != "window": continue
+				var to: Vector3 = lamp.at - eye
+				var far := to.length()
+				# Behind the eye only what still lights the ground in view.
+				if to.dot(ahead) < -float(lamp.reach): far += 60.0
+				near.append(Vector2(far, k))
 	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	near.resize(mini(near.size(), most))
 	var wanted := {}
@@ -109,6 +114,7 @@ func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 		var i: int = free.pop_front()
 		_holds[i] = k
 		_pool[i].position = records[k].at
+		_pool[i].light_color = WINDOW if records[k].get("kind", "") == "window" else FLAME
 		_pool[i].omni_range = records[k].reach
 
 
@@ -121,6 +127,7 @@ func at_point(p: Vector3, hour: float, space: PhysicsDirectSpaceState3D) -> floa
 		for dz in 3:
 			for k: int in _grid.get(cell + Vector2i(dx - 1, dz - 1), []):
 				var lamp := records[k]
+				if lamp.get("kind", "") == "window": continue
 				var share := 1.0 - p.distance_to(lamp.at) / float(lamp.reach)
 				if share <= best or burning(lamp, hour) <= 0.0: continue
 				if space:

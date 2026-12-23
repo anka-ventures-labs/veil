@@ -8,6 +8,8 @@ const City := preload("res://world/city.gd")
 const Lamps := preload("res://world/lamps.gd")
 const Dressing := preload("res://world/dressing.gd")
 const Props := preload("res://props/props.gd")
+const Planting := preload("res://world/planting.gd")
+const Hills := preload("res://nature/hills.gd")
 const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
@@ -20,6 +22,8 @@ var day := 0
 var night := 0.0
 var rain := 0.0
 var plan: Dictionary
+## Whose eyes the town is lit and kept for. Without one, the viewport's camera.
+var camera: Camera3D
 var navigation_map: RID
 var doors: Array[Dictionary] = []
 var lamps: Array[Dictionary]
@@ -29,6 +33,8 @@ var ground := Ground.new()
 var city := City.new()
 var lanterns := Lamps.new()
 var dressing := Dressing.new()
+var planting := Planting.new()
+var hills: Node3D
 var weather := Weather.new()
 var field := Field.new()
 
@@ -63,8 +69,14 @@ func build() -> void:
 		_mark(made)
 	for m in city.marks: _mark(m)
 	add_child(dressing)
-	dressing.build(plan.props)
+	var chests: Array = plan.marks.filter(func(m: Dictionary) -> bool: return m.kind == "chest").map(func(m: Dictionary) -> Dictionary: return {"kind": "chest", "at": _v(m.at), "yaw": m.yaw})
+	dressing.build(plan.props + Dressing.furniture(chests + city.marks))
 	Props.bind(field.bind)
+	add_child(planting)
+	planting.build(plan, field)
+	hills = Hills.build()
+	add_child(hills)
+	hills.bind(daylight.rig)
 	add_child(lanterns)
 	for l in city.lamps + dressing.lamps: lanterns.add(l)
 	lamps = lanterns.records
@@ -88,9 +100,9 @@ func _process(delta: float) -> void:
 ## Bring sun, sky, lamps and air to `day` and `hour`.
 func show_now(delta: float) -> void:
 	_seconds += delta
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var eye := camera.global_position if camera else Vector3(0, 2, 0)
-	var ahead := -camera.global_basis.z if camera else Vector3.FORWARD
+	var from := camera if camera else (get_viewport().get_camera_3d() if is_inside_tree() else null)
+	var eye := from.global_position if from else Vector3(0, 2, 0)
+	var ahead := -from.global_basis.z if from else Vector3.FORWARD
 	var inside := 0.3 if city.room_at(eye) else 1.0
 	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
 	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
@@ -100,6 +112,7 @@ func show_now(delta: float) -> void:
 	lanterns.update(eye, ahead, hour, delta)
 	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
 	dressing.update(eye, _seconds, delta)
+	planting.update(eye)
 	weather.update(eye, rain, daylight.stoves)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
@@ -183,8 +196,11 @@ func _navigate() -> void:
 	navigation_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
 	NavigationServer3D.map_set_cell_height(navigation_map, 0.2)
+	# Whole from the first frame, or people start the day with nowhere to walk.
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	NavigationServer3D.map_set_active(navigation_map, true)
 	_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(_region, false)
 	NavigationServer3D.region_set_map(_region, navigation_map)
 	NavigationServer3D.region_set_navigation_mesh(_region, load(NAVIGATION))
 

@@ -14,6 +14,11 @@ const ALSO := {"stone_lion_l": "lion_female", "stone_lion_r": "lion_male", "bron
 const HARD := {"rock_a": "stone", "rock_b": "stone", "rock_c": "stone", "boulder": "stone", "lantern_stone": "stone", "lion_male": "stone", "lion_female": "stone",
 	"vat": "brick", "vat_lidded": "brick", "vat_water": "brick", "vat_bronze": "stone", "bell": "stone", "incense_burner": "stone", "sack": "cloth", "sacks": "cloth", "silk": "cloth"}
 
+# What stands at a mark of the kit, and where only some buildings want it.
+const AT := {"desk": "desk", "chair": "armchair", "table": "tea_table", "weapon_rack": "weapon_rack", "cabinet": "cabinet", "chest": "chest_iron",
+	"incense": "incense_burner", "drum": "drum", "bed/mansion": "daybed", "seat/mansion": "armchair", "seat/barracks": "stool", "seat/library": "armchair",
+	"seat/hall_temple": "stool", "seat/house_main": "bench"}
+
 var lamps: Array[Dictionary] = []
 var missing := {}
 var _boats: Array[Dictionary] = []
@@ -49,6 +54,15 @@ func build(list: Array) -> void:
 		holder.transform = at.translated_local(Props.solid_offset(name))
 		bodies[where].add_child(holder)
 	for key: Array in runs: _run(key[1], runs[key])
+
+
+## Furniture for the marks: rows like the plan's own props.
+static func furniture(marks: Array) -> Array:
+	var out := []
+	for m: Dictionary in marks:
+		var name: String = AT.get("%s/%s" % [m.kind, m.get("in", "")], AT.get(m.kind, ""))
+		if name: out.append({"name": name, "at": [m.at.x, m.at.y, m.at.z], "yaw": m.yaw})
+	return out
 
 
 func _cell(p: Vector3) -> Vector2i:

@@ -17,6 +17,16 @@ const VIEWS := {
 	"wall": [Vector3(148.5, 11.7, 60), Vector3(80, 0, -20), 65.0],
 	"above": [Vector3(110, 85, 150), Vector3(-5, 0, 0), 55.0],
 	"smoke": [Vector3(40, 3, 50), Vector3(40, 7, 30), 65.0],
+	"archive": [Vector3(-96, 1.65, -74), Vector3(-116, 2.5, -90), 68.0],
+	"barracks": [Vector3(82, 1.65, -92), Vector3(112, 2.5, -112), 68.0],
+	"garden": [Vector3(-90, 1.65, 71), Vector3(-116, 2.0, 62), 65.0],
+	"moat": [Vector3(26, 11.7, 171), Vector3(90, 0, 215), 70.0],
+	"yamen_in": [Vector3(-42, 2.5, 31), Vector3(-42, 2.0, 24), 75.0],
+	"mansion_in": [Vector3(108, 2.2, 28.5), Vector3(107, 1.6, 22), 78.0],
+	"teahouse_in": [Vector3(14, 2.1, 103.5), Vector3(24, 1.5, 106), 75.0],
+	"throne_in": [Vector3(4, 6.4, -109.6), Vector3(0, 7.4, -118), 72.0],
+	"gate": [Vector3(6, 1.65, 120), Vector3(0, 7, 170), 62.0],
+	"shelter": [Vector3(-104, 1.65, 128), Vector3(-110, 1.2, 120), 65.0],
 	"ground": [Vector3(8, 1.65, 22), Vector3(2, 0, 16), 65.0],
 }
 
@@ -41,19 +51,20 @@ func _run() -> void:
 	camera.far = 16000.0
 	target.add_child(camera)
 	camera.make_current()
+	world.camera = camera
 	for a in args.slice(1):
 		if a.begins_with("--"): continue
 		var view: Array = VIEWS[a.get_slice("@", 0)]
 		world.hour = a.get_slice("@", 1).to_float() if "@" in a else 16.4
 		camera.fov = view[2]
 		camera.look_at_from_position(view[0], view[1])
-		for i in 40 if a == args[1] else 26:
-			_step(world, camera)
+		for i in 70:
+			_step(world)
 			await Capture.draw(self)
 		var image := target.get_texture().get_image()
 		image.save_png("%s/%s_%s.png" % [out, a.get_slice("@", 0), a.get_slice("@", 1) if "@" in a else "x"])
 		if "--pace" in args:
-			var pace := await Pace.measure(self, _step.bind(world, camera), 50)
+			var pace := await Pace.measure(self, _step.bind(world), 50)
 			print("%s: mean %.1f ms, p95 %.1f, %d draws, %.2f M triangles, %d MB video" % [a, pace.mean, pace.p95,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
@@ -62,10 +73,4 @@ func _run() -> void:
 	quit()
 
 
-func _step(world: Node3D, camera: Camera3D) -> void:
-	# The world asks its own viewport for a camera; here the eye is elsewhere.
-	var eye := camera.global_position
-	world.show_now(1.0 / 60.0)
-	world.weather.update(eye, world.rain, world.daylight.stoves)
-	world.lanterns.update(eye, -camera.global_basis.z, world.hour, 1.0 / 60.0)
-	world.field.update(eye, world.daylight.rig.sun_direction)
+func _step(world: Node3D) -> void: world.show_now(1.0 / 60.0)

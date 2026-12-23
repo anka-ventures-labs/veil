@@ -37,7 +37,12 @@ func setup(of: Node3D) -> void:
 	if _homes.is_empty():
 		for m: Dictionary in game.marks.of("chest"):
 			if m.at.y < 1.0: _homes.append(m.at)
-	_stalls = game.marks.of("stall")
+	# Behind the counter, or at the door of a shop, where the town has them.
+	for m: Dictionary in game.marks.of("trader") + game.marks.of("post"):
+		var of_: String = m.get("in", "")
+		if of_.begins_with("stall") or of_.begins_with("shop"): _stalls.append({"at": m.at, "yaw": m.yaw + PI})
+	if _stalls.is_empty(): _stalls = game.marks.of("stall")
+	_stalls.shuffle()
 	fill()
 
 

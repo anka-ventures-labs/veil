@@ -76,8 +76,12 @@ func play() -> void:
 	game.watch.forget_all()
 	part("A takedown and a shot")
 	game.state.health = 100.0
+	# The save was made with the rifle out, and others would see it.
+	game.draw_rifle(false)
 	g = _lonely()
+	await empty_streets([g])
 	g.halt()
+	g.turn_to(g.Mind.CALM)
 	g.duty = {"kind": "post", "at": g.global_position, "yaw": g.rotation.y + PI}
 	await put(game.ways.nearest(g.global_position - g.forward() * 1.0))
 	aim_at(g.eye())

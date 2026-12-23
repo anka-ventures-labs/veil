@@ -64,10 +64,10 @@ is told.
 
     sh tests/check.sh              # all, about two minutes on an M2
     sh tests/check.sh watch story  # some
+    PLACE=world sh tests/check.sh  # in the real city instead of the greybox
 
 Each suite is its own process with its own home directory, so real saves are
-never touched. `tests/game_lab.gd` is the bench they share. Add `-- world` to a
-direct run to use the real city instead of the greybox. To look at every page
+never touched. `tests/game_lab.gd` is the bench they share.  To look at every page
 at 1280 by 720, without a window:
 
     tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/game_views.gd -- OUT [big] [world] [page ...]

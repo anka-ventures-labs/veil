@@ -32,3 +32,23 @@ merged (reviewed at 1595395), with its commit in `engine.lock.json`. Shots
 then hit a solid they start inside. `game/player/rifle.gd` sends a pierced
 shot on from 2 cm past the far face, which is outside, so it should hold: check
 paper, cloth and wood after the update. `props/rifle_moves.gd` then goes.
+
+### Assembled, 24 December
+
+Every building, prop, tree and hill stands, and the game runs in it. All nine
+suites pass in the greybox and in the real city (`PLACE=world sh tests/check.sh`).
+
+- Rooms are furnished from the kit's marks (`world/dressing.gd`, table `AT`). By
+  day the lamp pool lights them from their windows, by night from their lamps.
+- The kit offers a post at every wall module and shop. `POSTS` in
+  `game/watch/watch.gd` says which are manned: 88 guards, not 323. Shop posts and
+  the places behind stalls belong to sellers.
+- Navigation synchronises at load. Left to threads, the first seconds had no map.
+  Its surface lies up to 0.4 m over the floor; put people down with a ray.
+- Courtyard gates moved out 0.8 m, since a side wing blocked four of them.
+- Three papers lay in houses that are sealed. `game.spot()` now falls back to the
+  porch bench, then the door.
+- The mansion's board read 大和, which is Japan. It is 太和 now, and the
+  pavilion's 和風 is 風和.
+- Guards speak the recorded line and the subtitle is that line's meaning.
+- Credits page from `tools/credits.py`. Run it after changing `sound/recipe.json`.

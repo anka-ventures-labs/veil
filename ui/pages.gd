@@ -19,7 +19,7 @@ func _init(of: Node3D) -> void:
 
 
 func came_from(was: String) -> void:
-	if was not in ["settings", "sound", "keys", "slots", "level", "read"]: _from = was
+	if was not in ["settings", "sound", "keys", "slots", "level", "read", "credits"]: _from = was
 
 
 func title(kind: String) -> String:
@@ -28,6 +28,7 @@ func title(kind: String) -> String:
 		"settings": return "Settings"
 		"sound": return "Sound and words"
 		"keys": return "Keys and buttons"
+		"credits": return "Who made what"
 		"slots": return "Continue a campaign" if _slots_for == "load" else "Save the campaign"
 		"level": return "A new campaign"
 		"trade": return "Ma Kuan's caravan"
@@ -41,7 +42,7 @@ func title(kind: String) -> String:
 
 
 func corner(kind: String) -> String:
-	if kind in ["settings", "sound", "keys", "level"]: return ""
+	if kind in ["settings", "sound", "keys", "level", "credits"]: return ""
 	if kind == "slots": return ""
 	return "Day %d    %s    %d coin" % [game.state.day, Ink.clock(game.state.hour), game.state.bag.coin]
 
@@ -57,6 +58,7 @@ func rows(kind: String) -> Array[Dictionary]:
 		"settings": _settings(out)
 		"sound": _sound(out)
 		"keys": _keys(out)
+		"credits": _credits(out)
 		"trade": _trade(out)
 		"craft": _craft(out)
 		"hideout": _hideout(out)
@@ -81,7 +83,7 @@ func rows(kind: String) -> Array[Dictionary]:
 func back(kind: String) -> void:
 	match kind:
 		"title": return
-		"settings", "slots": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
+		"settings", "slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
 		"sound", "keys":
 			game.settings.write(Controls)
 			game.open("settings")
@@ -99,6 +101,7 @@ func _title(out: Array[Dictionary]) -> void:
 	out.append({"label": "New campaign", "act": game.open.bind("level")})
 	if last != "": out.append({"label": "Load", "act": _open_slots.bind("load")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
+	out.append({"label": "Credits", "act": game.open.bind("credits")})
 	out.append({"label": "Quit", "act": game.close})
 
 
@@ -195,6 +198,15 @@ func _keys(out: Array[Dictionary]) -> void:
 	out.append({"label": "Put everything back", "act": func() -> void:
 		Controls.restore()
 		game.settings.write(Controls)})
+
+
+func _credits(out: Array[Dictionary]) -> void:
+	for part: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://game/story/credits.json")):
+		out.append({"label": part.head, "head": true})
+		for row: Dictionary in part.rows:
+			var words: String = row.what if (row.what as String).length() < 44 else (row.what as String).left(42) + "…"
+			out.append({"label": words, "note": row.by, "help": "\n".join([row.what, row.by, row.licence, row.page].filter(func(w: String) -> bool: return w != "")),
+				"act": OS.shell_open.bind(row.page) if row.page else func() -> void: pass})
 
 
 func _takes(from: Dictionary) -> String:
@@ -304,6 +316,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 				out.append({"big": game.story.goods.clothes[row.id].name})
 				out.append({"text": game.story.goods.clothes[row.id].line})
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
+		"credits": out.append({"text": row.get("help", ""), "size": 16})
 		"wait": out.append({"text": "The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them."})
 		"leave": out.append({"text": "Once you are through the gate you will not come back. What you did here stays done, and what you left alone stays as it was." if not state.know("boat.leaving") else "The boat goes before light. It does not come back."})
 		_: _bag(out, row)

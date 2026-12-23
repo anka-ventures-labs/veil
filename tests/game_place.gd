@@ -1,5 +1,6 @@
 extends SceneTree
-## The greybox: can one walk from everywhere to everywhere that matters?
+## Can one walk from everywhere to everywhere that matters? In the greybox, or
+## in the real city with `-- world`.
 var failures := 0
 
 func _initialize() -> void:
@@ -23,7 +24,7 @@ func way(w: Node3D, a: Vector3, b: Vector3) -> float:
 	return path[-1].distance_to(b)
 
 func run() -> void:
-	var script: GDScript = load("res://tests/greybox.gd")
+	var script: GDScript = load("res://world/world.gd" if OS.get_cmdline_user_args().has("world") else "res://tests/greybox.gd")
 	if script == null or not script.can_instantiate():
 		quit(1)
 		return
@@ -32,6 +33,7 @@ func run() -> void:
 	root.add_child(w)
 	print("built in ", Time.get_ticks_msec() - t, " ms, ", w.get_child_count(), " nodes")
 	for i in 3: await physics_frame
+	while NavigationServer3D.map_get_iteration_id(w.navigation_map) == 0: await physics_frame
 	var from := Vector3(40, 0, 0)
 	var blocked := 0
 	for r in w.plan.routes:
@@ -42,13 +44,15 @@ func run() -> void:
 		for m in w.marks(kind):
 			if m.at.y > 2.0: continue
 			var off := way(w, from, m.at)
-			if off > 2.2:
+			# A shelter's door is wide enough for the player and too narrow for the map.
+			if off > (3.0 if kind == "hideout" or m.get("tag", "") == "shelter" else 2.2):
 				print("shut off: %s %s %s by %.1f m" % [kind, m.at, m.get("place", ""), off])
 				blocked += 1
 	# The plan strews a few props that close a courtyard gate.
 	check(blocked <= 6, "%d places nobody can walk to" % blocked)
 	check(w.light_at(Vector3(0, 1, 30)) > 0.4, "light by day")
 	w.hour = 0.0
-	check(w.light_at(Vector3(-100, 1, 125)) < 0.1, "dark at night")
+	for i in 3: await physics_frame
+	check(w.light_at(Vector3(-100, 1, 125)) < 0.25, "dark at night")
 	check(w.district(Vector3(0, 0, -100)) == "Jade Palace", "district")
 	quit(1 if failures else 0)

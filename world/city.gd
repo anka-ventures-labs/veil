@@ -8,10 +8,10 @@ const CELL := 48.0
 # How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
 const DETAIL := 0.45
 # Runs of one module, drawn many at a time.
-const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_bastion", "quay", "quay_steps"]
+const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps"]
 # Open underneath, so the ground below them keeps some of its sky.
 const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well"]
-const STONE := ["city_wall", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well"]
+const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well"]
 const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse"]
 
 var places := {}
@@ -138,8 +138,10 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 	var size := Vector3(info.size[0], info.size[1], info.size[2])
 	places[b.id] = {"id": b.id, "kind": _base(b.type), "tag": b.tag, "at": origin, "yaw": b.yaw, "size": size}
 	for m: Dictionary in info.get("marks", []):
+		# Which shelter is which is the plan's to say.
+		if m.kind == "hideout": continue
 		var made := m.duplicate()
-		made.merge({"at": at * Vector3(m.at[0], m.at[1], m.at[2]), "yaw": b.yaw + float(m.get("yaw", 0.0)), "place": b.id, "tag": b.tag}, true)
+		made.merge({"at": at * Vector3(m.at[0], m.at[1], m.at[2]), "yaw": b.yaw + float(m.get("yaw", 0.0)), "place": b.id, "tag": b.tag, "in": _base(b.type)}, true)
 		marks.append(made)
 	for kind: String in ["lanterns", "lamps"]:
 		for l: Array in info.get(kind, []):
@@ -147,6 +149,11 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 	for r: Dictionary in info.get("rooms", []):
 		var c := Vector3(r.at[0], r.at[1], r.at[2])
 		var s := Vector3(r.size[0], r.size[1], r.size[2])
+		# Daylight from the front, where the paper is.
+		var panes := maxi(1, roundi(s.x / 5.0))
+		for i in panes:
+			var x := c.x + s.x * ((i + 0.5) / panes - 0.5)
+			lamps.append({"at": at * Vector3(x, c.y - s.y * 0.5 + minf(1.9, s.y * 0.6), c.z + s.z * 0.5 - 1.1), "lit": false, "reach": s.z + 3.0, "kind": "window", "tag": b.tag, "place": b.id})
 		var cell := Vector2i(floori(origin.x / CELL), floori(origin.z / CELL))
 		var row := [AABB(c - s * 0.5, s), at.affine_inverse(), b.id]
 		for dx in 3:

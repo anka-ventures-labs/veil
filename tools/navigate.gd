@@ -18,6 +18,9 @@ func _run() -> void:
 	mesh.agent_height = 1.8
 	mesh.agent_max_climb = 0.4
 	mesh.agent_max_slope = 40.0
+	# Recast may otherwise leave the surface a metre off the floor.
+	mesh.detail_sample_distance = 6.0
+	mesh.detail_sample_max_error = 0.4
 	mesh.region_min_size = 24.0
 	mesh.filter_baking_aabb = AABB(Vector3(-160, -1.0, -180), Vector3(320, 14.0, 360))
 	var source := NavigationMeshSourceGeometryData3D.new()

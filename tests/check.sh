@@ -2,6 +2,7 @@
 # Plays the game's tests, each in its own process and away from real saves.
 #   sh tests/check.sh            all of them
 #   sh tests/check.sh watch      only tests/game_watch.gd
+#   PLACE=world sh tests/check.sh   in the real city instead of the greybox
 # Works on macOS and Linux. Uses tools/godot.sh, or `godot` where that cannot.
 set -u
 cd "$(dirname "$0")/.."
@@ -15,7 +16,7 @@ for suite in $suites; do
 	echo "== $suite"
 	log="$home/$suite.log"
 	HOME="$home" XDG_DATA_HOME="$home/.local/share" XDG_CONFIG_HOME="$home/.config" \
-		bash tools/godot.sh --headless --fixed-fps 60 --script "res://tests/game_$suite.gd" >"$log" 2>&1
+		bash tools/godot.sh --headless --fixed-fps 60 --script "res://tests/game_$suite.gd" -- ${PLACE:-} >"$log" 2>&1
 	code=$?
 	grep -v -e '^Godot Engine' -e '^$' "$log" | head -200
 	if [ $code -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then

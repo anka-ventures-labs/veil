@@ -8,7 +8,7 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"hall_throne": [56, 40], "palace_side": [24, 10], "palace_gate": [26, 12], "library": [19, 11], "barracks": [26, 8], "mansion": [19, 11],
 	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
 	"stele": [1.6, 1], "city_wall": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
-	"water_gate": [20, 6], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
+	"water_gate": [30, 6], "city_wall_open": [10, 6], "shelter_1": [5.2, 4.2], "shelter_2": [9.9, 7.5], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
@@ -218,7 +218,7 @@ func _building(b: Dictionary) -> void:
 				put.call(Vector3(0, 6, 0), Vector3(6, 4, d), "stone")
 				_door(b, 6.0, 5.8)
 				for s in [-1, 1]: _lamp(at + Basis(Vector3.UP, b.yaw) * Vector3(s * 4, 3.4, -8), 9.0)
-			"city_wall", "city_bastion", "city_corner":
+			"city_wall", "city_wall_open", "city_bastion", "city_corner":
 				tall = 10.0
 				put.call(Vector3.ZERO, Vector3(w, tall, d), "stone")
 				if kind == "city_wall": put.call(Vector3(0, tall, d * 0.5 - 0.3), Vector3(w, 1.4, 0.5), "stone")

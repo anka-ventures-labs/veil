@@ -103,7 +103,10 @@ func put(at: Vector3, yaw := 0.0) -> void:
 	p.hidden = false
 	p.wish = Vector2.ZERO
 	p.velocity = Vector3.ZERO
-	p.global_position = at + Vector3(0, 0.05, 0)
+	# A point of the map of ways floats a hand or two over the floor, and a
+	# guard hears one drop from it.
+	var under: Dictionary = game.ray(at + Vector3(0, 0.6, 0), at - Vector3(0, 0.9, 0), 1)
+	p.global_position = (under.position if under else at) + Vector3(0, 0.05, 0)
 	p.yaw = yaw
 	p._fall = 0.0
 	await seconds(0.15)

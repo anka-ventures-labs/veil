@@ -78,6 +78,13 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	player.play()
 
 
+## Says a line of a kind from sound/cues.json in Mandarin. Returns what it
+## means, or "" where nobody recorded one or it is too far to be heard.
+func speak(kind: String, at: Vector3, who := -1) -> String:
+	if sound == null or not sound.has_method("say"): return ""
+	return sound.say(kind, at, who).get("english", "")
+
+
 func ambience(hour: float, night: float, rain: float, district: String) -> void:
 	if sound and sound.has_method("ambience"): sound.ambience(hour, night, rain, district)
 

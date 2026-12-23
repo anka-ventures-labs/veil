@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Writes game/story/credits.json, what the credits page shows: every work whose
+licence asks for its maker's name, then who else is owed thanks."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXED = [
+    ("The rifle", [("Sniper Rifle", "awakov_dawid", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")]),
+    ("People", [("Rocketbox avatars and motion", "Microsoft", "MIT", "https://github.com/microsoft/Microsoft-Rocketbox")]),
+    ("Surfaces, furniture and skies", [("Scans", "Poly Haven", "CC0", "https://polyhaven.com")]),
+    ("Paintings and arms", [("Open Access collection", "The Metropolitan Museum of Art", "CC0", "https://www.metmuseum.org/art/collection")]),
+    ("Engines", [("Atum World", "Anka Ventures", "", ""), ("Godot Engine", "Its contributors", "MIT", "https://godotengine.org/license/")]),
+    ("Letters", [("Noto fonts", "The Noto project", "OFL 1.1", "https://openfontlicense.org")]),
+]
+
+sounds = json.loads((ROOT / "sound/recipe.json").read_text())["sources"].values()
+named = sorted({(s["title"].rsplit(".", 1)[0] if s["title"][-4:].lower() in (".wav", ".mp3", ".ogg", "flac") else s["title"], s["by"], s["license"].replace("CC-BY-", "CC BY "), s["page"])
+                for s in sounds if s["license"].startswith("CC-BY")}, key=lambda s: (s[1].lower(), s[0]))
+free = sorted({s["by"] for s in sounds if s["license"].startswith("CC0")}, key=str.lower)
+out = [dict(head=h, rows=[dict(zip(("what", "by", "licence", "page"), r)) for r in rows]) for h, rows in FIXED]
+out.insert(1, dict(head="Recordings, cut and mixed for the game", rows=[dict(zip(("what", "by", "licence", "page"), r)) for r in named]))
+out.append(dict(head="Recordings given to everyone (CC0)", rows=[dict(what=", ".join(free[i:i + 3]), by="", licence="CC0", page="https://freesound.org") for i in range(0, len(free), 3)]))
+(ROOT / "game/story/credits.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+print(len(named), "to name,", len(free), "to thank")

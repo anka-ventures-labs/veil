@@ -3,6 +3,7 @@ extends Node3D
 ## Set `latitude` and `declination`, then call show_time() every frame.
 
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Hills := preload("res://nature/hills.gd")
 
 # Loess plateau in early December. AERONET's Beijing and Xianghe winters have a
 # clear-day optical depth of 0.1 to 0.2 at 500 nm; the evening inversion with
@@ -127,14 +128,20 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	rig.haze = haze
 	rig.time = seconds
 	rig.local_level = local
-	# Real ridges stand about 1.5 degrees over the plain in the west.
-	rig.sun_access = smoothstep(0.012, 0.04, rig.sun_direction.y)
+	# The town loses the sun when the real ridges take it, not at the horizon.
+	var ridge := Hills.skyline(rig.sun_direction)
+	rig.sun_access = smoothstep(ridge - 0.004, ridge + 0.012, asin(clampf(rig.sun_direction.y, -1.0, 1.0)))
 	rig.update_light()
 	night = 1.0 - rig.day
 	var moonlit := smoothstep(0.55, 1.0, night) * (1.0 - cover * 0.85)
 	moon.visible = moonlit > 0.01 and rig.sun_energy < 0.01
 	moon.light_energy = 0.3 * moonlit
 	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain
+	# Orange sun and lamps on blue sky light make violet paving on film. An eye
+	# that has stood in it sees less of that.
+	var dusk := exp(-pow((rad_to_deg(asin(rig.sun_direction.y)) - 1.0) / 4.0, 2.0))
+	environment.adjustment_enabled = dusk > 0.01
+	environment.adjustment_saturation = 1.0 - 0.3 * dusk
 	environment.glow_intensity = lerpf(0.35, 0.7, night)
 	lamplight = 1.0 - smoothstep(-0.05, 0.05, rig.sun_direction.y)
 	RenderingServer.global_shader_parameter_set("veil_night", lamplight)

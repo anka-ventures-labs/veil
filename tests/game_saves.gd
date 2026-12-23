@@ -37,7 +37,7 @@ func play() -> void:
 	check(game.load_save("2"), "it can be loaded")
 	p = game.player
 	var g := func(i: int) -> Node3D: return game.watch.by_id(ids[i])
-	check(p.global_position.distance_to(at) < 0.6 and game.state.bag.coin == 17 and game.state.difficulty == "marksman", "the same place, the same bag")
+	check(p.global_position.distance_to(at) < 0.6 and game.state.bag.coin == 17 and game.state.difficulty == "marksman", "the same place, the same bag", [p.global_position, at, game.state.bag.coin, game.state.difficulty])
 	check("second_ledger" in game.state.papers and game.state.fates.get("qiao") == "dead", "the same papers and fates")
 	check(not game.world.lamps[3].lit, "the lamp is still out")
 	check(g.call(0).life == 2 and g.call(1).life == 1 and g.call(2).life == 2, "the dead are dead and the sleeping sleep")

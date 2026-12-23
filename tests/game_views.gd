@@ -3,7 +3,7 @@ extends "res://tests/game_lab.gd"
 ## view, the scope, and every page.
 ##   tools/godot.sh --fixed-fps 60 --script res://tests/game_views.gd -- OUT [world] [name ...]
 
-const PAGES := ["title", "level", "pause", "slots", "settings", "sound", "keys", "trade", "craft", "hideout", "wait", "clothes", "talk", "read", "leave", "city", "six", "papers", "epilogue"]
+const PAGES := ["title", "level", "pause", "slots", "settings", "sound", "keys", "credits", "trade", "craft", "hideout", "wait", "clothes", "talk", "read", "leave", "city", "six", "papers", "epilogue"]
 var _screen := SubViewport.new()
 var _out := ""
 var _only: Array = []

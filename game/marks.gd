@@ -27,6 +27,9 @@ func _add(kind: String, from: Dictionary) -> void:
 
 func of(kind: String) -> Array:
 	if not _all.has(kind):
+		# A well's or a stall's own mark is better than one guessed from where it
+		# stands, but a drum on the drill ground is a drum besides those in towers.
 		var given: Array = _all[""].marks(kind)
-		_all[kind] = given if not given.is_empty() else _made.get(kind, [])
+		if given.is_empty() or kind in FROM_PROPS.values(): given = given + _made.get(kind, [])
+		_all[kind] = given
 	return _all[kind]

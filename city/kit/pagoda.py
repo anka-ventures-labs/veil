@@ -112,7 +112,7 @@ def pagoda(k):
     r = Roof("poly", ag + o + over, ag + o + over, f, st0, m, n=8, depth=dep); r.tiles(); r.eave(); r.hips(beasts=2)
     eight(k, lambda i: r.ridge(np.array([(x, float(f(dep)) - .03, aw + .08) for x in np.linspace(-aw * T - .08, aw * T + .08, 7)]), .2, .3))
     hull8(k, ag + o + over, float(f(0)) - .08, aw, float(f(dep)) + .05)
-    sign(k, 0, yt + .45, ag + o + .2, 1.7, .62, "寶天" if False else "天寶", INK, GOLD, tilt=.22)
+    sign(k, 0, yt + .45, ag + o + .2, 1.7, .62, "天寶", INK, GOLD, tilt=.22)
     for x in (-hg + .5, hg - .5): lantern(k, x, yt - .3, ag + .5, .19, .46, "palace", drop=.3)
     # Room: ceiling, figure on a lotus, offerings.
     ai = aw - t; yc = 5.2

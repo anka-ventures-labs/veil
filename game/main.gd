@@ -406,7 +406,11 @@ func spot(place: String, off: Variant, snap := true) -> Vector3:
 	var at: Vector3
 	if off is String:
 		for m: Dictionary in marks.of(off):
-			if m.get("place", "") == place: at = m.at
+			if m.get("place", "") == place and at == Vector3.ZERO: at = m.at
+		# A house that nobody can enter has a bench on its porch, or a door.
+		for other: String in ["seat", "door"]:
+			if at == Vector3.ZERO: for m: Dictionary in world.marks(other):
+				if m.get("place", "") == place and at == Vector3.ZERO: at = m.at
 		if at == Vector3.ZERO: at = world.place(place).at
 	elif place == "": at = Vector3(off[0], off[1], off[2])
 	else:

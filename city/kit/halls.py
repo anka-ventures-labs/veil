@@ -341,7 +341,7 @@ def mansion(k):
         for i in range(n):
             with k.at(a + lw * i, y0, zs - .03): leaf(k, lw - .005, 2.55, "lantern", OXBLOOD.tinted(.7))
         rail(k, a, b, y0 + 2.55, zs, .14, .12, BLACK); k.solid((a, y0, zs - .06), (b, y0 + 2.6, zs + .06))
-        sign(k, 0, y0 + 2.92, zs + .10, 1.7, .42, "天地人" if False else "福寿" if False else "大和", INK, GOLD, tilt=.12)
+        sign(k, 0, y0 + 2.92, zs + .10, 1.7, .42, "太和", INK, GOLD, tilt=.12)
     k.mark("table", 0, y0, zs + .55, 0)
     for s in (-1, 1): k.mark("chair", s * 1.15, y0, zs + .75, 0); k.mark("seat", s * 2.6, y0, .2, -s * np.pi / 2); k.mark("cabinet", s * (e - .45), y0, .3, -s * np.pi / 2)
     k.mark("bed", 7.2, y1, -2.2, 0); k.mark("chest", 8.2, y1, .8, -np.pi / 2); k.mark("table", 0, y1, .3, 0); k.mark("seat", -.9, y1, .3, np.pi / 2); k.mark("post", 3.4, y1, 3.9, 0); k.mark("desk", -6.9, y0, .9, 0)

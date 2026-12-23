@@ -9,6 +9,10 @@ const WARD_ALARM := 100.0
 const CITY_ALARM := 260.0
 const RESERVES := 10
 
+## Of the places to stand that a kind of building offers, one in how many is
+## manned. What is not named here is not.
+const POSTS := {"hall_throne": 1, "hall_yamen": 2, "palace_side": 2, "pagoda": 1, "lookout": 2, "city_bastion": 5, "city_corner": 4}
+
 var game: Node3D
 var guards: Array[Node3D] = []
 ## Seconds of alarm left in each ward, and in the whole city.
@@ -23,6 +27,7 @@ var watchers: Array[Node3D] = []
 
 var _drums: Array = []
 var _spots: Array = []
+var _offered := {}
 var _ward_middle := {}
 var _next_id := 1000
 var _rng := RandomNumberGenerator.new()
@@ -42,7 +47,15 @@ func setup(of: Node3D) -> void:
 			if m.at.y < 2.0: _spots.append({"at": m.at, "kind": kind, "looked": -999.0})
 	for d: Dictionary in game.world.plan.districts: _ward_middle[d.name] = Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5)
 	for r: Dictionary in game.world.plan.routes: _beat(r)
+	var begin: Vector3 = game.marks.of("start")[0].at
 	for m: Dictionary in game.marks.of("post"):
+		# Nobody keeps watch on the platform the stranger wakes up on.
+		if begin.distance_to(m.at) < 6.0: continue
+		# The plan's own posts are all kept. The buildings offer hundreds more.
+		if m.has("in"):
+			var one_in: int = POSTS.get(m.in, 0)
+			_offered[m.in] = _offered.get(m.in, -1) + 1
+			if one_in == 0 or _offered[m.in] % one_in != 0: continue
 		_enlist({"kind": "post", "at": m.at, "yaw": m.yaw}, m.at, guards.size() % 3 == 0, false)
 	if game.state.fates.get("zhao", "") == "dead": martial()
 
@@ -208,8 +221,12 @@ func call_out(g: Node3D, what: String) -> void:
 	var lines: Array = calls.get(what, [])
 	if lines.is_empty(): return
 	var loud := what in ["hunt", "body", "challenge", "unreachable", "woke"]
-	game.say(g, lines[_rng.randi() % lines.size()], 45.0 if loud else 18.0)
-	game.cues.play("shout" if loud else "mutter", g.eye())
+	# What is read is what was said, where there is a recording of it.
+	var said: String = game.cues.speak(what, g.eye(), hash(g.id))
+	if said == "":
+		said = lines[_rng.randi() % lines.size()]
+		game.cues.play("shout" if loud else "mutter", g.eye())
+	game.say(g, said, 45.0 if loud else 18.0)
 
 
 # ------------------------------------------------------------------- alarms

@@ -618,6 +618,6 @@ def bell_pavilion(k):
                 d1 = b - abs(x) - .05
                 dd = np.linspace(over, max(d1, over + .1), 3); yy = f(dd) - roof_drop(st) + st.dia * .1
                 for i in range(2): m.tube((x, yy[i], b - dd[i]), (x, yy[i + 1], b - dd[i + 1]), .042, .042, bm, n=4, seg=1, caps=(0, 0), arc=(.45, 1.05))
-    sign(k, 0, yt + .30, a + o + .12, 1.35, .48, "和風", INK, GOLD, tilt=.2)
+    sign(k, 0, yt + .30, a + o + .12, 1.35, .48, "風和", INK, GOLD, tilt=.2)
     for s in (-1, 1): lantern(k, s * 1.15, yt - .02, a + .5, .17, .40, drop=.35)
     k.mark("bell", 0, y0, 0)

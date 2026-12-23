@@ -27,9 +27,11 @@ SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), 
             hall_throne=(56, 40), palace_side=(24, 10), palace_gate=(26, 12), library=(19, 11), barracks=(26, 8), mansion=(19, 11),
             warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
             stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
-            water_gate=(20, 6), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
+            water_gate=(30, 6), city_wall_open=(10, 6), shelter_1=(5.2, 4.2), shelter_2=(9.9, 7.5), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
             yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6))
-LINEAR = {"yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_bastion", "city_ramp"}
+LINEAR = {"yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
+# How many trees of a species were grown, art/nature/trees.json.
+FORMS = dict(pine=3, scholar=3, elm=2, willow=3, ginkgo=2, persimmon=2, juniper=2, bamboo=3, plum=2)
 STREET = 8.0      # half width of the market street
 AVENUE = 9.0
 LANE = 3.5
@@ -122,11 +124,11 @@ def courtyard(x, z, tag, poor=False):
     if poor:
         if rng.random() < .6: put("house_poor", x0 + 2.8, z + 3.4, E, tag=tag)
     else:
-        put("house_wing", x0 + 2.8, z + 2.6, E, tag=tag)
-        if rng.random() < .75: put("house_wing", x1 - 2.8, z + 2.6, W, tag=tag)
+        put("house_wing", x0 + 2.8, z + 1.9, E, tag=tag)
+        if rng.random() < .75: put("house_wing", x1 - 2.8, z + 1.9, W, tag=tag)
     gate = x1 - 2.6
     wall(x0, z1, x1, z1, tag=tag, gaps=[(gate - x0 - 2, gate - x0 + 2)])
-    put("house_gate", gate, z1 - 1.2, S, tag=tag)
+    put("house_gate", gate, z1 - .4, S, tag=tag)   # leaves 1.7 m between it and the wing
     for a in (x0, x1): wall(a, z0, a, z1, tag=tag)
     wall(x0, z0, x1, z0, tag=tag)
     if rng.random() < .6: tree(rng.choice(["persimmon", "scholar", "plum", "elm"]), x + rng.uniform(-1.5, 1.5), z + 2.5, .8)
@@ -139,7 +141,7 @@ def courtyard(x, z, tag, poor=False):
 
 def tree(species, x, z, size=1.0):
     trees.append(dict(species=species, at=[round(x, 2), 0, round(z, 2)], yaw=round(rng.uniform(0, 6.283), 3),
-                      size=round(size * rng.uniform(.88, 1.14), 3), variant=rng.randrange(3)))
+                      size=round(size * rng.uniform(.88, 1.14), 3), variant=1 + rng.randrange(3) % FORMS[species]))
 
 
 def thing(name, x, z, yaw=0.0, y=0.0):
@@ -153,25 +155,24 @@ def mark(kind, x, z, yaw=0.0, y=0.0, **more):
 # ---------------------------------------------------------------- city wall
 def fortify():
     x, z = 150.0, 170.0
-    gates = {"s": 0.0, "e": 0.0}
+    ends, sides = (-100, -50, 50, 100), (-120, -70, -20, 50, 130)   # bastions
     for sign in (-1, 1):
         for k in range(-14, 15):
             along = k * 10.0
             if sign > 0 and abs(along) < 15.1: continue
             if abs(along) > 140: continue
-            put("city_wall", along, sign * z, S if sign > 0 else N, tag="wall")
+            put("city_wall_open" if along in ends else "city_wall", along, sign * z, S if sign > 0 else N, tag="wall")
         for k in range(-16, 17):
             along = k * 10.0
             if sign > 0 and abs(along) < 15.1: continue
             if abs(along - CANAL) < 10.1: continue
             if abs(along) > 160: continue
-            put("city_wall", sign * x, along, E if sign > 0 else W, tag="wall")
+            put("city_wall_open" if along in sides else "city_wall", sign * x, along, E if sign > 0 else W, tag="wall")
         put("water_gate", sign * x, CANAL, E if sign > 0 else W, tag="wall")
-        for side in (-12.5, 12.5): put("city_wall", sign * x, CANAL + side, E if sign > 0 else W, tag="wall", stretch=.5)
-        for k in (-100, -50, 50, 100): put("city_bastion", k, sign * (z + 6), S if sign > 0 else N, tag="wall")
-        for k in (-120, -70, -20, 45, 130):
+        for k in ends: put("city_bastion", k, sign * (z + 6), S if sign > 0 else N, tag="wall")
+        for k in sides:
             put("city_bastion", sign * (x + 6), k, E if sign > 0 else W, tag="wall")
-        for other in (-1, 1): put("city_corner", sign * x, other * z, S, tag="wall")
+    for a, b, yaw in ((1, 1, S), (1, -1, E), (-1, -1, N), (-1, 1, W)): put("city_corner", a * x, b * z, yaw, tag="wall")
     put("city_gate", 0, z, S, tag="wall", id="south_gate")
     put("city_gate", x, 0, E, tag="wall", id="east_gate")
     put("city_ramp", 30, z - 5, N, tag="wall")
@@ -238,6 +239,8 @@ def archive():
     for x, z in ((-98, -58), (-90, -96), (-136, -58), (-134, -120)): tree("pine", x, z, rng.uniform(.75, 1))
     for x, z in ((-140, -84), (-139, -88), (-139, -92), (-82, -142), (-84, -146), (-82, -150)): tree("bamboo", x, z)
     tree("plum", -100, -92)
+    for x, z in ((-88, -64), (-118, -58), (-94, -120), (-138, -130), (-86, -108)): tree(rng.choice(("plum", "scholar", "ginkgo")), x, z, .85)
+    for x, z in ((-130, -56), (-131, -53), (-128, -53), (-100, -54), (-97.5, -52)): tree("bamboo", x, z)
     tree("willow", -112, -62, .9)
     for x, z in ((-106, -68), (-116, -82), (-102, -80)): thing("garden_rock", x, z, rng.uniform(0, 6))
     areas.append(dict(kind="pond", box=[-120, -80, -104, -66], tag=t))
@@ -259,7 +262,15 @@ def barracks():
     for k in range(3): thing("target_butt", 100 + 5 * k, -136, 0)
     thing("war_drum", 116, -96, W)
     for k in range(4): thing("banner", 84, -108 + 8 * k, E)
+    for k in range(4): thing("banner", 122, -124 + 14 * k, W)
+    for x, z in ((80, -101), (80, -91), (96, -70), (120, -70), (97, -140.5), (123, -140.5)): thing("brazier_watch", x, z)
+    for k in range(3): thing("weapon_rack", 121.5, -92 + 8 * k, W)
+    for x, z, y in ((82, -118, .3), (84, -75, 1.9), (104, -64, .2)): thing("cart_hand", x, z, y)
+    for x, z in ((79, -124), (79, -122.8), (79.2, -121), (88, -63), (89.2, -62.6), (127, -141), (128.2, -141.2)): thing("sacks" if x < 79.1 else "barrel", x, z, rng.uniform(0, 6))
+    thing("trough", 80, -70, E)
+    thing("vat_water", 96, -62)
     tree("elm", 84, -60, 1.1)
+    tree("elm", 80, -138, .9)
     tree("scholar", 118, -128, .95)
     mark("chest", 138, -150)
     mark("chest", 80, -146)
@@ -424,14 +435,15 @@ def goods():
 def lookouts():
     """Fire-watch towers: the Yingzao Fashi of 1103 specifies such a wang huo lou."""
     for i, (x, z) in enumerate(((76, 0), (0, 118), (-70, -52), (70, -52), (-70, 104.5), (124, 104.5))):
-        put("lookout", x, z, {0: E, 1: S}.get(i, S), tag="lookout", id=f"lookout_{i + 1}")
+        put("lookout", x, z, {0: N}.get(i, S), tag="lookout", id=f"lookout_{i + 1}")
         thing("jar_large", x + 1.8, z - 1.6)
     mark("start", 76, 0, E, 8.05)
-    mark("chest", 78, 1.6, W, 8.0)
+    mark("chest", 78.3, -.4, W, 8.0)
     for i, (x, z) in enumerate(((-110, 120.7), (110, 120.7), (-122, 86 - 14))):
         mark("hideout", x, z, 0, id=i)
-        thing("green_flag", x + 2.6, z + 3)
-        thing("sacks", x - 2, z + 2)
+        put("shelter_1" if i == 2 else "shelter_2", x, z, S, tag="shelter", id=f"shelter_{i + 1}")
+        thing("green_flag", x + 3.6, z + 3)
+        thing("sacks", x - 2.4, z + 2.8)
     for x, z in ((40.5, -30), (-31, 53), (-70, 60), (70, 60), (12, 82), (-13, 99), (68, 130), (-68, 138), (64, -20), (98.4, -19.4), (54, 53),
                  (-64, 82), (86, 99), (-90, 99), (20.5, 134), (-64, -30), (30, 82), (125, 60), (142, 62), (-10.5, 52)):
         mark("chest", x, z, rng.uniform(0, 6.28))
@@ -523,7 +535,7 @@ def check():
         r = 1.1
         if any(overlap([(x - r, z - r), (x + r, z - r), (x + r, z + r), (x - r, z + r)], q) for _, q in boxes): trees.remove(t)
     for m in marks:
-        if m["kind"] in ("chest", "hide", "hideout", "post", "trader") and m["at"][1] < 1:
+        if m["kind"] in ("chest", "hide", "post", "trader") and m["at"][1] < 1:
             x, _, z = m["at"]
             for it, q in boxes:
                 if overlap([(x - .4, z - .4), (x + .4, z - .4), (x + .4, z + .4), (x - .4, z + .4)], q):
@@ -547,6 +559,91 @@ def check():
     return bad
 
 
+def grow():
+    """Low plants: [x, y, z, yaw, scale] by kind. Weeds keep to the foot of walls
+    and to gardens, reeds to water, leaves to the trees that dropped them."""
+    out = {k: [] for k in ("grass", "grass_low", "weed", "rosette", "reed", "creeper", "creeper_red", "carpet_ginkgo", "carpet_brown", "carpet_thin")}
+    dice = random.Random(7)
+    px, off = 4, 200
+    built = Image.new("L", (400 * px, 420 * px))
+    d = ImageDraw.Draw(built)
+    for it in items:
+        if it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower"):
+            d.polygon([((x + off) * px, (z + 210) * px) for x, z in corners(it, .12)], fill=255)
+    for a in areas:
+        if a["kind"] in ("water", "pond"): d.rectangle([(a["box"][0] + off) * px, (a["box"][1] + 210) * px, (a["box"][2] + off) * px, (a["box"][3] + 210) * px], fill=255)
+    built = built.load()
+    paved = Image.open(ROOT / "art/ground/cover.png").convert("RGB")
+    paved = paved.load()
+    def put_(kind, x, z, scale=1.0, y=0.0, yaw=None):
+        out[kind].append([round(x, 2), round(y, 2), round(z, 2), round(dice.uniform(0, 6.283) if yaw is None else yaw, 2), round(scale * dice.uniform(.75, 1.25), 2)])
+    def free(x, z): return abs(x) < 199 and abs(z) < 209 and not built[int((x + off) * px), int((z + 210) * px)]
+    def bare(x, z):
+        """0 where feet or stone keep the ground clear, 1 on open earth."""
+        if abs(x) > 199 or abs(z) > 199: return 1.0
+        r, g, b = paved[int((x + 200) * 4), int((z + 200) * 4)]
+        return 1 - max(r, g * .6, b * .75) / 255
+    low = lambda: dice.choices(("grass", "grass_low", "weed", "rosette"), (4, 5, 1.5, 2))[0]
+    for it in items:
+        w, dd = SIZE[it["type"]] if it["type"] in SIZE else SIZE[it["type"].rsplit("_", 1)[0]]
+        c, s = math.cos(it["yaw"]), math.sin(it["yaw"])
+        x, _, z = it["at"]
+        w = w * it["stretch"]
+        if it["type"] in ("yard_wall", "palace_wall", "city_wall", "city_wall_open", "city_ramp"):
+            for side in (-1, 1):
+                for _ in range(round(w / 1.3)):
+                    a, b = dice.uniform(-w / 2, w / 2), side * (dd / 2 + dice.uniform(.16, .5) + (.4 if it["tag"] == "wall" else 0))
+                    u, v = x + a * c + b * s, z - a * s + b * c
+                    if free(u, v) and dice.random() < .15 + .75 * bare(u, v): put_(low(), u, v, .8)
+            if it["type"] == "yard_wall" and it["tag"] != "yamen" and dice.random() < .035:
+                side = dice.choice((-1, 1))
+                b = side * dd / 2
+                kind = dice.choice(("creeper", "creeper", "creeper_red"))
+                for k in range(dice.randint(3, 6)): put_(kind, x + (a := dice.uniform(-w / 2 + .3, w / 2 - .3)) * c + b * s, z - a * s + b * c, 1.0, dice.uniform(.5, 1.9), it["yaw"] + (0 if side > 0 else math.pi))
+        elif it["type"].startswith(("house_", "warehouse", "barracks", "library")):
+            for _ in range(5):
+                a, b = dice.uniform(-w / 2, w / 2), -dd / 2 - dice.uniform(.2, .6)
+                u, v = x + a * c + b * s, z - a * s + b * c
+                if free(u, v) and dice.random() < .3 + .6 * bare(u, v): put_(low(), u, v, .8)
+    for a in areas:
+        if a["kind"] == "garden":
+            x0, z0, x1, z1 = a["box"]
+            for _ in range(int((x1 - x0) * (z1 - z0) * .42)):
+                # Tufts stand in company, not evenly.
+                u, v = dice.uniform(x0, x1), dice.uniform(z0, z1)
+                if math.sin(u * .45 + 1.7) + math.sin(v * .52) + math.sin((u + v) * .21) < dice.uniform(-1.2, 1.6): continue
+                for _ in range(3):
+                    p, q = u + dice.gauss(0, .5), v + dice.gauss(0, .5)
+                    if free(p, q) and bare(p, q) > .4: put_(low(), p, q)
+        if a["kind"] == "pond":
+            x0, z0, x1, z1 = a["box"]
+            for _ in range(70):
+                t = dice.random()
+                side = dice.randrange(4)
+                u, v = ((x0 + t * (x1 - x0), z0 + .7) if side == 0 else (x0 + t * (x1 - x0), z1 - .7) if side == 1 else (x0 + .7, z0 + t * (z1 - z0)) if side == 2 else (x1 - .7, z0 + t * (z1 - z0)))
+                if math.sin(u * .9) + math.sin(v * .8 + 1) > -.3: put_("reed", u, v, 1.0, -1.15)
+    # The strip under the wall outside, and the banks of the moat.
+    for _ in range(1500):
+        t, side = dice.uniform(-200, 200), dice.choice(("e", "w", "s", "n"))
+        far = dice.uniform(155, 169.5)
+        u, v = dict(e=(far, t), w=(-far, t), s=(t, far + 20), n=(t, -far - 20))[side]
+        if free(u, v) and abs(u if side in "ns" else v) > 5: put_(low(), u, v, 1.1)
+    for _ in range(700):
+        t, side = dice.uniform(-185, 185), dice.choice(("e", "w", "s", "n"))
+        near = dice.choice((171.8, 172.4, 181.6))
+        u, v = dict(e=(near, t), w=(-near, t), s=(t, near + 19), n=(t, -near - 19))[side]
+        if side in "ew" and abs(v - CANAL) < 8 or abs(u if side in "ns" else v) < 7: continue
+        if math.sin(t * .23) + math.sin(t * .11 + 2) > -.2: put_("reed", u, v, 1.0, -1.15)
+    for t in trees:
+        x, _, z = t["at"]
+        kind = dict(ginkgo="carpet_ginkgo", pine=None, juniper=None, bamboo="carpet_thin").get(t["species"], "carpet_brown")
+        if not kind: continue
+        for _ in range(16 if t["species"] == "ginkgo" else 5):
+            u, v = x + dice.gauss(0, 2.3), z + dice.gauss(0, 2.3)
+            if free(u, v) and all(free(u + p, v + q) for p in (-.6, .6) for q in (-.6, .6)): put_(kind if dice.random() < .8 else "carpet_thin", u, v, 1.0)
+    return out
+
+
 def cover(path):
     """Weights of the ground's surfaces, 4 px a metre over 400 m: r stone,
     g courtyard brick, b alley brick, a leaf litter. The rest is earth."""
@@ -562,7 +659,10 @@ def cover(path):
                    ((140, -9, 158, 9), 255), ((-66, -3, -78, 3) if False else (-78, -3, -66, 3), 255)], .7)
     court = layer([(a["box"], 255) for a in areas if a["kind"] in ("court", "yard")], .7)
     alley = layer([((-150, 48.5, 150, 55.5), 255), ((-73.5, -160, -66.5, 160), 255), ((66.5, -160, 73.5, 160), 255), ((-150, 130, 150, 135.5), 230),
-                   ((-41.5, 104, -39.5, 158), 220), ((39.5, 104, 41.5, 158), 220)], .8)
+                   ((-41.5, 104, -39.5, 158), 220), ((39.5, 104, 41.5, 158), 220),
+                   # Garden walks: from the archive's gate past the pond to the library, and to the pavilion in the west.
+                   ((-101.5, -79.2, -76, -76.8), 235), ((-101.5, -141, -99.1, -76.8), 235), ((-112, -103.6, -99.1, -101.2), 235), ((-124, -140.2, -96, -138.2), 235),
+                   ((-109.2, 67, -73, 69.2), 235), ((-99, 48, -97, 69.2), 220)], .8)
     rs = np.random.default_rng(7)
     noise = np.zeros((big, big), np.float32)
     for k, amp in ((40, .5), (160, .3), (640, .2)):
@@ -578,6 +678,11 @@ def cover(path):
         z0, z1 = int(at(z - 3 * r)), int(at(z + 3 * r))
         cut = np.s_[max(z0, 0):z1, max(x0, 0):x1]
         leaf[cut] += much * np.exp(-((gx[cut] - x) ** 2 + (gz[cut] - z) ** 2) / (r * r))
+    # Nobody sweeps under garden trees: last year's leaves are the soil.
+    for a in areas:
+        if a["kind"] == "garden":
+            x0, z0, x1, z1 = (int(at(v)) for v in a["box"])
+            leaf[z0:z1, x0:x1] += .5
     # Wind packs leaves along walls and kerbs, feet clear the middle of a street.
     solid = Image.new("L", (big, big))
     d = ImageDraw.Draw(solid)
@@ -623,15 +728,16 @@ def picture(path):
 def main():
     for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd, goods): step()
     bad = check()
-    plan = dict(name="Lingzhou", latitude=37.2, declination=-21.8, bounds=[-150, -170, 150, 170], buildings=items, trees=trees, props=props,
+    cover(ROOT / "art/ground/cover.png")
+    plants = grow()
+    plan = dict(name="Lingzhou", latitude=37.2, declination=-21.8, bounds=[-150, -170, 150, 170], buildings=items, trees=trees, props=props, plants=plants,
                 marks=marks, routes=routes, areas=areas,
                 districts=[dict(name=n, box=b) for n, b in (("Jade Palace", [-60, -165, 60, -58]), ("Archive Ward", [-150, -165, -73, -44]), ("Red Barracks", [73, -165, 150, -44]),
                            ("Bell Temple", [-150, -44, -63, 44]), ("West Gardens", [-150, 44, -73, 82]), ("The Yamen", [-64, 18, -20, 50]), ("East Exchange", [74, 14, 150, 84]),
                            ("Grand Canal", [-150, 82, 150, 101]), ("Silk Market", [-63, -18, 150, 18]), ("South Ward", [-150, 101, 150, 175]), ("Old Quarter", [-150, -165, 150, 175]))])
     (ROOT / "city/plan.json").write_text(json.dumps(plan, separators=(",", ":")).replace('},{"id"', '},\n{"id"') + "\n")
-    cover(ROOT / "art/ground/cover.png")
     if "--picture" in sys.argv: picture(sys.argv[sys.argv.index("--picture") + 1])
-    print(len(items), "buildings and pieces,", len(trees), "trees,", len(props), "props,", len(marks), "marks,", bad, "faults")
+    print(len(items), "buildings and pieces,", len(trees), "trees,", len(props), "props,", sum(map(len, plants.values())), "plants,", len(marks), "marks,", bad, "faults")
 
 
 main()
