@@ -15,6 +15,7 @@ Play in any order. Nobody has to die, and there is no final mission.
 | --- | --- |
 | ![The rifle over the market](docs/pictures/lookout.jpg) | ![The market after dark](docs/pictures/night_market.jpg) |
 | ![The grand canal](docs/pictures/canal.jpg) | ![Rain on the fourth day](docs/pictures/rain.jpg) |
+| ![Talking to a dealer in the market](docs/pictures/talk.jpg) | |
 
 It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 

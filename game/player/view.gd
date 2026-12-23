@@ -18,6 +18,8 @@ var _probe := PhysicsShapeQueryParameters3D.new()
 var _fov := 64.0
 var _shake := 0.0
 var _third := true
+## How far to the side of the player's head the talk is seen from.
+var _beside := 0.56
 
 
 func setup(of: Node3D) -> void:
@@ -106,9 +108,12 @@ func _converse(p: Node3D, who: Node3D, dt: float) -> void:
 	var ahead := to.normalized() if to.length() > 0.1 else -global_basis.z
 	var side := ahead.cross(Vector3.UP)
 	p.yaw = atan2(-ahead.x, -ahead.z)
+	if not _clear(p.eye() + side * _beside - ahead * 0.95, who):
+		for s: float in [0.56, 0.95, -0.56, -0.95]:
+			if _clear(p.eye() + side * s - ahead * 0.95, who): _beside = s; break
 	var from: Vector3 = p.eye()
 	for back in [0.95, 0.6, 0.2]:
-		from = p.eye() + side * 0.56 - ahead * back
+		from = p.eye() + side * _beside - ahead * back
 		if _fits(from): break
 	var mark: Vector3 = who.eye() - Vector3(0, 0.2, 0)
 	var ease_ := 1.0 - exp(-7.0 * dt)
@@ -118,6 +123,17 @@ func _converse(p: Node3D, who: Node3D, dt: float) -> void:
 	fov = _fov
 	p.person.visible = true
 	_boom.reset()
+
+
+## Nobody passing by stands between here and the face.
+func _clear(from: Vector3, who: Node3D) -> bool:
+	var face: Vector3 = who.eye()
+	for list: Array in [game.watch.guards, game.crowd.people, game.court.six, game.court.folk]:
+		for w in list:
+			if not is_instance_valid(w) or w == who or w.global_position.distance_squared_to(face) > 64.0: continue
+			var head: Vector3 = w.eye()
+			if Geometry3D.get_closest_point_to_segment(head, from, face).distance_to(head) < 0.3: return false
+	return true
 
 
 ## Standing, a marksman's cross-hairs wander about a milliradian. Crouched, half

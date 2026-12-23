@@ -250,6 +250,8 @@ func _build() -> void:
 
 func _dress() -> void:
 	_look_ = Stock.look(outfit, seed, _me)
+	# The camera spends the game behind this robe: a mid indigo shows its folds.
+	if role == "player" and outfit == "townsman": _look_.main = Color("6d8796")
 	_put_on()
 
 

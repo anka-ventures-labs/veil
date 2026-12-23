@@ -89,3 +89,9 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
   from an empty folder: it plays. 895 MB, 720 MB zipped, over the 600 MB goal.
   Nearly all is textures; the shared surfaces are 224 MB and the rifle about 50.
   `build/` and `docs/` no longer slip into exports.
+- Faces were rebuilt from Chinese head measurements, with hair in strands
+  (docs/PEOPLE.md). The player's town robe is a mid indigo (`people/person.gd`):
+  the drawn dye was nearly black and hid its folds, seen from behind all game.
+- The talk camera moves to whichever side has nobody standing in front of the
+  face (`view.gd`, `_clear`).
+- GitHub's Linux checks pass on this branch in 13 minutes, without a cache.
