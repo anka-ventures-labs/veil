@@ -118,6 +118,12 @@ func _takedowns() -> void:
 	game.player.wish = Vector2(0, -1)
 	await seconds(1.0)
 	check(game.player.speed() < 1.6 and game.disguise.offence > 0.9, "carried slowly, and seen for what it is")
+	check(g.global_position.distance_to(game.player.global_position + Vector3(0, 1.15, 0)) < 0.4, "the body on the shoulder goes along", g.global_position - game.player.global_position)
+	game.reach.put_down()
+	await seconds(0.3)
+	check(g.global_position.distance_to(game.player.global_position) < 1.2, "and lies where it is put down", g.global_position - game.player.global_position)
+	game.reach.lift(g)
+	await seconds(1.1)
 	game.player.wish = Vector2.ZERO
 	var hay: Dictionary = game.marks.of("hide")[0]
 	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.8)))

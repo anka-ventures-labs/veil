@@ -43,4 +43,4 @@ func build(plan: Dictionary, field: Field) -> void:
 ## Leaves blow about the eye, on the ground under it.
 func update(eye: Vector3) -> void:
 	leaves.visible = eye.y < 9.0
-	leaves.position = Vector3(eye.x, 0.0, eye.z)
+	Trees.gather(leaves, Vector3(eye.x, 0.0, eye.z))

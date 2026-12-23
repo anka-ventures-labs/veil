@@ -6,8 +6,12 @@ extends RefCounted
 const SLOTS := ["1", "2", "3", "auto"]
 
 
+## Before the names of saves made by tests, so that they never touch real ones.
+static var apart := ""
+
+
 static func file(slot: String) -> String:
-	return "user://veil_%s.save" % slot
+	return "user://%sveil_%s.save" % [apart, slot]
 
 
 static func write(slot: String, data: Dictionary) -> bool:

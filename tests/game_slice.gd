@@ -54,6 +54,10 @@ func play() -> void:
 	var g := _nearest_guard()
 	await walk_to(g.global_position, false, 7.0, 60.0)
 	p.yaw = 0.0
+	# In plain sight, wherever his beat was taking him.
+	g.halt()
+	g.turn_to(g.Mind.CALM)
+	g.rotation.y = atan2(g.global_position.x - p.global_position.x, g.global_position.z - p.global_position.z)
 	game.draw_rifle(true)
 	check(await until(func() -> bool: return game.watch.hunted(), 12.0), "a drawn rifle brings the watch", g.Mind.keys()[g.mind])
 	game.save("1")

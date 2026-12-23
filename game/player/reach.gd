@@ -125,6 +125,12 @@ func _take(quietly: bool) -> void:
 	if who.get("staggered") != null: who.staggered = length + 0.2
 	p.person.act("grab")
 	p.yaw = atan2(-(who.global_position - p.global_position).x, -(who.global_position - p.global_position).z)
+	# The two motions are one hold: 0.42 m apart, both facing the same way.
+	var ahead: Vector3 = p.forward()
+	who.rotation.y = p.yaw
+	var behind: Vector3 = who.global_position - ahead * 0.42
+	behind.y = p.global_position.y
+	p.create_tween().tween_property(p, "global_position", behind, 0.16)
 	game.cues.play("choke" if quietly else "takedown", who.global_position)
 	game.watch.noise(who.global_position, 2.2 if quietly else 10.0, "struggle", who)
 	p.begin("take", length, _finish.bind(who, kill, quietly))

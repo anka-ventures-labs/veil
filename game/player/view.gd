@@ -56,6 +56,9 @@ func tick(dt: float) -> void:
 		_overlook()
 		return
 	var p: Node3D = game.player
+	if game.page == "talk" and game.talking.get("who") and is_instance_valid(game.talking.who):
+		_converse(p, game.talking.who, dt)
+		return
 	var kick: RefCounted = game.rifle.kick
 	if p.puppet == false:
 		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
@@ -81,6 +84,7 @@ func tick(dt: float) -> void:
 		rotation = Vector3(p.pitch + rattle.y, p.yaw + rattle.x, 0)
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
 	fov = clampf(_fov, 1.0, 110.0)
+	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
@@ -92,6 +96,28 @@ func _overlook() -> void:
 	rotation = Vector3(-0.07 + sin(_time * 0.21) * 0.004, PI * 0.5 + 0.02 + sin(_time * 0.13) * 0.012, 0)
 	fov = 46.0
 	game.player.person.visible = false
+
+
+## Past the player's shoulder at who is speaking, face in the upper third,
+## clear of the words.
+func _converse(p: Node3D, who: Node3D, dt: float) -> void:
+	var to: Vector3 = who.eye() - p.eye()
+	to.y = 0.0
+	var ahead := to.normalized() if to.length() > 0.1 else -global_basis.z
+	var side := ahead.cross(Vector3.UP)
+	p.yaw = atan2(-ahead.x, -ahead.z)
+	var from: Vector3 = p.eye()
+	for back in [0.95, 0.6, 0.2]:
+		from = p.eye() + side * 0.56 - ahead * back
+		if _fits(from): break
+	var mark: Vector3 = who.eye() - Vector3(0, 0.2, 0)
+	var ease_ := 1.0 - exp(-7.0 * dt)
+	global_position = global_position.lerp(from, ease_)
+	global_basis = global_basis.orthonormalized().slerp(Basis.looking_at(mark - from), ease_)
+	_fov = lerpf(_fov, 34.0, ease_)
+	fov = _fov
+	p.person.visible = true
+	_boom.reset()
 
 
 ## Standing, a marksman's cross-hairs wander about a milliradian. Crouched, half

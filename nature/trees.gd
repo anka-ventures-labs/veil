@@ -41,6 +41,7 @@ static var _meshes := {}
 static var _binders: Array[Callable] = []
 static var _zoom := 1.0
 static var _samples := 2
+static var _part := 0.0
 ## Nodes with a range, so that a scope can widen it: WeakRef -> metres.
 static var _ranged: Array = []
 
@@ -96,6 +97,12 @@ static func zoom(factor: float) -> void:
 		var node: GeometryInstance3D = _ranged[i][0].get_ref()
 		if node == null: _ranged.remove_at(i)
 		else: _range(node, _ranged[i][1])
+
+## Trunks this near the eye give way, for a camera over the shoulder.
+static func part(metres: float) -> void:
+	if metres == _part: return
+	_part = metres
+	bark("near").set_shader_parameter("part", metres)
 
 ## Samples a pixel, from the view's msaa_3d: 1, 2, 4 or 8. Bare twigs are
 ## drawn by the sample, and by noise where there is only one.
@@ -347,8 +354,8 @@ static func scatter(parent: Node3D, records: Array) -> Node3D:
 	parent.add_child(holder)
 	return holder
 
-## Dead leaves about the eye: most lie, the gusts carry some along. Move the
-## node with the camera and set its height to the ground's.
+## Dead leaves about the eye: most lie, the gusts carry some along. The node
+## stays at the origin; gather() keeps the leaves about the camera.
 static func drift(count := 260, reach := 22.0) -> MultiMeshInstance3D:
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(0.085, 0.085)
@@ -367,6 +374,10 @@ static func drift(count := 260, reach := 22.0) -> MultiMeshInstance3D:
 		places.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.15)), Vector3(rng.randf_range(-reach, reach), 0, rng.randf_range(-reach, reach))))
 		custom.append(Color(rng.randi_range(0, 15), rng.randf(), rng.randf(), rng.randf()))
 	var node := _many(quad, places, custom)
-	node.custom_aabb = AABB(Vector3(-reach, -0.5, -reach), Vector3(reach * 2, 3, reach * 2))
+	node.custom_aabb = AABB(Vector3(-1000, -50, -1000), Vector3(2000, 100, 2000))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+## Where the eye is, at the height of the ground under it.
+static func gather(node: MultiMeshInstance3D, home: Vector3) -> void:
+	(node.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("home", home)

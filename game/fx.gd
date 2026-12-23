@@ -2,7 +2,10 @@ extends Node3D
 ## Small things that show what happened: dust, sparks, brass, and the streak a
 ## bullet leaves in cold air. Without a screen it does nothing.
 
+const Rifle := preload("res://props/rifle.gd")
+
 var quiet := false
+var _cases: Array[Dictionary] = []
 var _streaks: Array[Dictionary] = []
 var _ink := StandardMaterial3D.new()
 var _pool: Array[CPUParticles3D] = []
@@ -84,11 +87,39 @@ func spark(at: Vector3, much: float) -> void:
 
 
 func muzzle(at: Vector3, way: Vector3) -> void:
-	_burst(at, way, 7, 0.16, 0.6, 3.0, Color(0.7, 0.7, 0.7, 0.22), -0.4, 12.0)
+	# What a silencer lets out: a little grey, gone at once.
+	_burst(at, way, 5, 0.09, 0.35, 5.0, Color(0.62, 0.63, 0.65, 0.09), -0.3, 9.0)
 
 
-func brass(from: Transform3D, _live: bool) -> void:
-	_burst(from * Vector3(0.2, -0.16, -0.45), from.basis.x + Vector3.UP * 0.5, 1, 0.03, 0.6, 2.4, Color(0.75, 0.55, 0.25), 9.8, 8.0)
+## A case out of the port, over the right arm, turning as it goes. It lies
+## where it lands for as long as anyone would look.
+func brass(from: Transform3D, live: bool) -> void:
+	if quiet: return
+	var node: Node3D = Rifle.spent()
+	add_child(node)
+	node.global_transform = Transform3D(from.basis * Basis(Vector3.RIGHT, -PI * 0.5), from * Vector3(0.19, -0.13, -0.38))
+	var fly := (from.basis.x * 2.2 + from.basis.y * 1.3 + from.basis.z * 0.4) * (0.5 if live else 1.0)
+	_cases.append({"node": node, "fly": fly, "spin": Vector3(randf_range(9, 16), randf_range(-6, 6), randf_range(4, 9)), "age": 0.0, "lies": false})
+
+
+func _fall(dt: float) -> void:
+	for c in _cases.duplicate():
+		c.age += dt
+		if c.age > 20.0:
+			_cases.erase(c)
+			c.node.queue_free()
+		elif not c.lies:
+			var was: Vector3 = c.node.global_position
+			c.fly.y -= 9.8 * dt
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(was, was + c.fly * dt + Vector3.DOWN * 0.01, 1))
+			c.node.global_position = hit.position if hit else was + c.fly * dt
+			c.node.rotate_object_local(Vector3.RIGHT, c.spin.x * dt)
+			c.node.rotate_y(c.spin.y * dt)
+			if hit: c.fly = c.fly.bounce(hit.normal) * 0.35
+			if hit and c.fly.length() < 0.5:
+				c.lies = true
+				c.node.global_basis = Basis(Vector3.UP, c.spin.z)
+				c.node.global_position += hit.normal * 0.006
 
 
 func blast(at: Vector3) -> void:
@@ -117,6 +148,7 @@ func trace_begin(shot: Dictionary) -> void:
 
 
 func tick(dt: float, eye: Vector3) -> void:
+	_fall(dt)
 	for s in _streaks.duplicate():
 		s.age += dt
 		if s.age > 0.45:

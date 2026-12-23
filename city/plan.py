@@ -437,7 +437,7 @@ def lookouts():
     for i, (x, z) in enumerate(((76, 0), (0, 118), (-70, -52), (70, -52), (-70, 104.5), (124, 104.5))):
         put("lookout", x, z, {0: N}.get(i, S), tag="lookout", id=f"lookout_{i + 1}")
         thing("jar_large", x + 1.8, z - 1.6)
-    mark("start", 76, 0, E, 8.05)
+    mark("start", 74.9, 0, E, 8.05)
     mark("chest", 78.3, -.4, W, 8.0)
     for i, (x, z) in enumerate(((-110, 120.7), (110, 120.7), (-122, 86 - 14))):
         mark("hideout", x, z, 0, id=i)

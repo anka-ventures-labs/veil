@@ -11,13 +11,15 @@ render_mode cull_disabled;
 uniform sampler2D sprig_albedo : source_color, repeat_disable, filter_linear_mipmap;
 uniform vec4 cell;
 uniform float room = 22.0;
+// The eye over the ground: x, height of the ground, z.
+uniform vec3 home;
 
 varying vec3 at;
 varying vec2 page;
 
 void vertex() {
 	vec4 own = INSTANCE_CUSTOM;
-	vec3 seat = MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD;
+	vec3 seat = MODEL_MATRIX[3].xyz;
 	// How far this one has been blown: a steady creep with surges in it.
 	float pace = 6.2831853 / max(veil_wind.w * 4.0, 1.0);
 	float phase = own.y * 1.4;
@@ -28,8 +30,7 @@ void vertex() {
 	vec2 to = veil_wind.xy + vec2(-veil_wind.y, veil_wind.x) * 0.35 * sin(gone * 0.7 + own.w * 6.3);
 	vec2 spot = seat.xz + veil_wind.xy * gone + to * 0.2;
 	// Fixed to the ground, wrapped about the eye.
-	vec2 home = NODE_POSITION_WORLD.xz;
-	spot = mod(spot - home + room, 2.0 * room) - room;
+	spot = mod(spot - home.xz + room, 2.0 * room) - room;
 	float hop = abs(sin(gone * 2.6 + own.w * 6.3)) * min(speed, 0.8) * (0.10 + 0.5 * own.w * own.w);
 	float roll = gone * (3.0 + 5.0 * own.w) * step(0.02, speed);
 	float tilt = (0.12 + own.y * 0.5) * (1.0 - min(speed * 3.0, 1.0)) + roll;
@@ -41,7 +42,7 @@ void vertex() {
 		vec3(-axis.z * s, c, axis.x * s),
 		vec3(axis.x * axis.z * (1.0 - c), -axis.x * s, axis.z * axis.z * (1.0 - c) + c));
 	v = spin * v;
-	at = vec3(home.x + spot.x, NODE_POSITION_WORLD.y + 0.012 + 0.03 * abs(s) + hop, home.y + spot.y) + v;
+	at = vec3(home.x + spot.x, home.y + 0.012 + 0.03 * abs(s) + hop, home.z + spot.y) + v;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 	NORMAL = normalize((vec4(spin * vec3(0.0, 1.0, 0.0), 0.0) * MODEL_MATRIX).xyz);
 	vec2 which = vec2(mod(own.x, 4.0), floor(own.x / 4.0));

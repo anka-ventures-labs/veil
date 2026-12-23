@@ -7,11 +7,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FIXED = [
     ("The rifle", [("Sniper Rifle", "awakov_dawid", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")]),
-    ("People", [("Rocketbox avatars and motion", "Microsoft", "MIT", "https://github.com/microsoft/Microsoft-Rocketbox")]),
+    ("People", [("Rocketbox avatars and motion", "Microsoft", "MIT", "https://github.com/microsoft/Microsoft-Rocketbox"),
+                ("Five motions from the Graphics Lab Motion Capture Database", "Carnegie Mellon University", "", "http://mocap.cs.cmu.edu")]),
     ("Surfaces, furniture and skies", [("Scans", "Poly Haven", "CC0", "https://polyhaven.com")]),
     ("Paintings and arms", [("Open Access collection", "The Metropolitan Museum of Art", "CC0", "https://www.metmuseum.org/art/collection")]),
     ("Engines", [("Atum World", "Anka Ventures", "", ""), ("Godot Engine", "Its contributors", "MIT", "https://godotengine.org/license/")]),
-    ("Letters", [("Noto fonts", "The Noto project", "OFL 1.1", "https://openfontlicense.org")]),
+    ("Letters", [("LXGW WenKai TC", "LXGW", "OFL 1.1", "https://openfontlicense.org"), ("Noto fonts", "The Noto project", "OFL 1.1", "https://openfontlicense.org")]),
 ]
 
 sounds = json.loads((ROOT / "sound/recipe.json").read_text())["sources"].values()

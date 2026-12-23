@@ -18,6 +18,8 @@ vec3 veil_air(vec3 eye, vec3 at, out vec4 fog) {
 	float layer = abs(b - a) < 0.01 ? exp(-a) : (exp(-min(a, b)) - exp(-max(a, b))) / abs(b - a);
 	vec3 through = exp(-(anka_rayleigh + anka_mie) * path - lying_haze.x * path * layer);
 	vec3 air = anka_atmosphere(normalize(vec3(dir.x, max(dir.y, 0.012), dir.z)));
+	// Under a closed deck the air glows with the deck's light, not the sky's.
+	air = mix(air, anka_overcast_light * 0.86, anka_overcast);
 	float mean = dot(through, vec3(0.2126, 0.7152, 0.0722));
 	fog = vec4(air * (1.0 - through) / max(1.0 - mean, 1e-4), 1.0 - mean);
 	return through / max(mean, 1e-3);

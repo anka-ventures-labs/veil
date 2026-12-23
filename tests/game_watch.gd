@@ -133,6 +133,16 @@ func _drum() -> void:
 	game.killed(g, Vector3.FORWARD, "shot")
 	await seconds(12.0)
 	check(not game.watch.alarmed_anywhere(), "a runner stopped is a drum unheard")
+	drum = game.watch.drum_of("Silk Market")
+	if drum.at.y < 2.0: return
+	await _alone(10.0, "townsman")
+	var ladder: Dictionary = game.watch.ladder_to(drum.at)
+	g = one_guard(game.ways.nearest(ladder.at + Vector3(-9, 0, -3)), 0.0)
+	g.ward = "Silk Market"
+	await put(game.ways.nearest(ladder.at + Vector3(-60, 0, 0)))
+	game.watch.send_runner(g.ward, g.global_position)
+	check(await until(func() -> bool: return game.watch.alarmed("Silk Market"), 30.0), "a drum in a tower is climbed to", g.global_position)
+	check(await until(func() -> bool: return not g.runner and g.global_position.y < 0.6, 20.0), "and he comes down again", g.global_position)
 
 
 func _fight() -> void:

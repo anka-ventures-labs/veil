@@ -21,6 +21,7 @@ const AT := {"desk": "desk", "chair": "armchair", "table": "tea_table", "weapon_
 
 var lamps: Array[Dictionary] = []
 var missing := {}
+var _spans := {}
 var _boats: Array[Dictionary] = []
 
 
@@ -91,6 +92,7 @@ func _run(name: String, all: Array) -> void:
 	# A bucket is a few pixels at 90 m, a drum at 250.
 	var size := Props.size(name)
 	var span := clampf(maxf(size.x, maxf(size.y, size.z)) * 130.0, 60.0, 420.0)
+	_spans[node] = span + CELL
 	node.visibility_range_end = span + CELL
 	node.visibility_range_end_margin = 12.0
 	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -143,6 +145,11 @@ func _launch(name: String, at: Transform3D) -> void:
 	hull.length = 6.2
 	hull.beam = 1.4
 	_boats.append({"node": node, "hull": hull, "at": Vector2(at.origin.x, at.origin.z), "yaw": at.basis.get_euler().y})
+
+
+## A scope brings small things near enough to be seen from farther off.
+func zoom(factor: float) -> void:
+	for node: GeometryInstance3D in _spans: node.visibility_range_end = _spans[node] * factor
 
 
 ## Moored boats, which answer ripples a hand high at most.

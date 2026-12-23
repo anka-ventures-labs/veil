@@ -21,6 +21,33 @@ var _clock := 0.0
 var _time := 0.0
 
 
+## Lanterns this near one another on one string or house front share a light.
+const TOGETHER := 4.0
+
+
+## All of them, once. Neighbours are joined first: a street of lanterns lights
+## the same from half as many places, and each light costs a third of a
+## millisecond on a laptop.
+func hang(lamps: Array) -> void:
+	var joined: Array[Dictionary] = []
+	var last := {}
+	for lamp: Dictionary in lamps:
+		var id := [lamp.get("kind", ""), lamp.get("tag", ""), lamp.get("place", ""), lamp.lit]
+		var k: int = last.get(id, -1)
+		if k >= 0 and lamp.get("kind", "") != "window" and (joined[k].at as Vector3).distance_to(lamp.at) < TOGETHER and joined[k].many < 3:
+			var to := joined[k]
+			to.at = ((to.at as Vector3) * to.many + lamp.at) / (to.many + 1)
+			to.power = float(to.power) + float(lamp.get("power", 1.0))
+			to.many += 1
+			if to.many == 2: to.reach = float(to.reach) * 1.15
+			continue
+		var fresh := lamp.duplicate()
+		fresh.merge({"power": 1.0, "many": 1})
+		last[id] = joined.size()
+		joined.append(fresh)
+	for lamp in joined: add(lamp)
+
+
 func add(record: Dictionary) -> void:
 	var at: Vector3 = record.at
 	var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
@@ -39,7 +66,8 @@ func burning(lamp: Dictionary, hour: float) -> float:
 	return 1.0
 
 
-func reset(count: int, with_shadow: int) -> void:
+## soft: shadows widen with distance, as a lantern's do, for 3 ms on a laptop.
+func reset(count: int, with_shadow: int, soft := true) -> void:
 	most = count
 	shadowed = with_shadow
 	for light in _pool: light.queue_free()
@@ -51,7 +79,7 @@ func reset(count: int, with_shadow: int) -> void:
 		light.light_energy = 0.0
 		light.omni_attenuation = 1.25
 		light.light_specular = 0.5
-		light.light_size = 0.12
+		light.light_size = 0.12 if soft else 0.0
 		light.shadow_enabled = i < shadowed
 		light.shadow_bias = 0.06
 		light.visible = false
@@ -96,7 +124,7 @@ func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 				var to: Vector3 = lamp.at - eye
 				var far := to.length()
 				# Behind the eye only what still lights the ground in view.
-				if to.dot(ahead) < -float(lamp.reach): far += 60.0
+				if to.dot(ahead) < far * 0.35 - float(lamp.reach): far += 60.0
 				near.append(Vector2(far, k))
 	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	near.resize(mini(near.size(), most))

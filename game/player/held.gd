@@ -50,8 +50,8 @@ func _physics_process(dt: float) -> void:
 	var bolt := sin(gun.phase() * PI) if gun.doing == "bolt" else 0.0
 	var walk: float = p.speed()
 	var t := Time.get_ticks_msec() * 0.001
-	position = REST + Vector3(sin(t * 4.6) * 0.004 * walk, absf(cos(t * 4.6)) * 0.004 * walk, kick.back) + Vector3(0.0, -0.09, 0.05) * tip
-	rotation = Vector3(kick.rise * 2.0 + tip * 0.35 + _sway.y - bolt * 0.02, _sway.x, tip * 0.5 + bolt * 0.09)
+	position = REST + Vector3(sin(t * 4.6) * 0.004 * walk, absf(cos(t * 4.6)) * 0.004 * walk, kick.back) + Vector3(-0.07, 0.12, -0.02) * tip
+	rotation = Vector3(kick.rise * 2.0 + tip * 0.22 + _sway.y - bolt * 0.02, _sway.x, tip * -0.55 + bolt * 0.09)
 	if model.has_method("cycle"): model.cycle(gun.phase() if gun.doing == "bolt" else 0.0)
 	if model.has_method("reload"): model.reload(gun.phase() if gun.doing == "reload" else 0.0)
 	if arms and arms.has_method("follow"): arms.follow(model, gun.doing, gun.phase())

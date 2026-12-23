@@ -11,6 +11,9 @@ uniform sampler2DArray bark_albedo : source_color, repeat_enable, filter_linear_
 uniform sampler2DArray bark_relief : repeat_enable, filter_linear_mipmap_anisotropic;
 // Metres the surface is drawn in, for the mesh that only throws shadow.
 uniform float shrink = 0.0;
+// Metres from the eye within which bark gives way, so that a trunk beside a
+// camera over the shoulder does not fill the picture. 0: solid.
+uniform float part = 0.0;
 global uniform float veil_wet;
 
 varying vec3 at;
@@ -18,6 +21,8 @@ varying flat float layer;
 varying float tone;
 varying flat vec3 root;
 varying flat vec3 eye;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void vertex() {
 	layer = UV2.x;
@@ -29,10 +34,9 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
 void fragment() {
 	if (span_hides(FRAGCOORD.xy, root, eye)) { discard; }
+	if (part > 0.0 && hash(floor(FRAGCOORD.xy)) > smoothstep(part * 0.6, part, distance(at, eye))) { discard; }
 	float kind = floor(layer + 0.5);
 	vec3 colour;
 	float rough;

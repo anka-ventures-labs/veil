@@ -329,6 +329,12 @@
     "by": "Microsoft",
     "licence": "MIT",
     "page": "https://github.com/microsoft/Microsoft-Rocketbox"
+   },
+   {
+    "what": "Five motions from the Graphics Lab Motion Capture Database",
+    "by": "Carnegie Mellon University",
+    "licence": "",
+    "page": "http://mocap.cs.cmu.edu"
    }
   ]
  },
@@ -374,6 +380,12 @@
  {
   "head": "Letters",
   "rows": [
+   {
+    "what": "LXGW WenKai TC",
+    "by": "LXGW",
+    "licence": "OFL 1.1",
+    "page": "https://openfontlicense.org"
+   },
    {
     "what": "Noto fonts",
     "by": "The Noto project",

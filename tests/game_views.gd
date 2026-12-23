@@ -57,7 +57,7 @@ func _play_views() -> void:
 		await shoot("street", 20)
 	if _wants("scope"):
 		await fresh(10.0)
-		await put(game.marks.of("start")[0].at + Vector3(-2.6, 0, 0), PI * 0.5)
+		await put(game.marks.of("start")[0].at + Vector3(-1.5, 0, 0), PI * 0.5)
 		game.draw_rifle(true)
 		await seconds(1.0)
 		await shoot("rifle", 10)
@@ -81,6 +81,54 @@ func _play_views() -> void:
 		await seconds(0.7)
 		await shoot("hunt")
 		game.player.gone = false
+	if _wants("reload"):
+		await fresh(10.0, "field")
+		await put(game.marks.of("start")[0].at + Vector3(-1.5, 0, 0), PI * 0.5)
+		game.draw_rifle(true)
+		await seconds(0.8)
+		game.rifle.gun.magazine = 1
+		game.rifle.reload()
+		for k in 3:
+			await until(func() -> bool: return game.rifle.gun.phase() > 0.25 + 0.25 * k, 4.0)
+			await shoot("reload_%d" % k, 2)
+		await seconds(3.0)
+		game.rifle.fire()
+		await until(func() -> bool: return game.rifle.gun.doing == "bolt" and game.rifle.gun.phase() > 0.4, 2.0)
+		await shoot("bolt", 2)
+	if _wants("take"):
+		await fresh(10.0, "field")
+		await put(Vector3(1, 0, 40), 0.0)
+		await empty_streets()
+		var g := one_guard(Vector3(1, 0, 38.8))
+		await seconds(0.4)
+		game.player.pitch = -0.1
+		game.reach.look()
+		game.reach.press(false)
+		await seconds(0.6)
+		for k in 3:
+			await seconds(0.55)
+			await shoot("take_%d" % k, 2)
+		game.reach.let_go()
+		await seconds(2.5)
+		await shoot("down", 2)
+		game.reach.lift(g)
+		await seconds(1.6)
+		await shoot("carry", 2)
+	if _wants("rain"):
+		await fresh(15.0)
+		await put(Vector3(-30, 0, 98), -PI * 0.4)
+		# The first hour of the campaign that is wet through.
+		for h in range(24, 24 * 30):
+			if h % 24 < 9 or h % 24 > 15 or game.world.daylight.forecast(h / 24.0).y < 0.8: continue
+			game.state.day = h / 24
+			game.state.hour = h % 24
+			break
+		game._set_clock()
+		await seconds(4.0)
+		await shoot("rain", 20)
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		await seconds(2.0)
+		await shoot("rain_market", 20)
 
 
 func _pages() -> void:
@@ -115,6 +163,7 @@ func _pages() -> void:
 			aim_at(ma.eye())
 			await seconds(1.0)
 			game.talk(ma)
+			await seconds(1.5)
 		elif page in ["city", "six", "papers"]:
 			game.open("map")
 			game.ui.book.leaf = ["city", "six", "papers"].find(page)

@@ -158,6 +158,10 @@ func _makes_out(p: Vector3, reach: float) -> bool:
 ## A noise reached him.
 func hear(at: Vector3, how: float, loud: String) -> void:
 	if not up() or runner or mind == Mind.HUNT: return
+	# A cry while the cause of it stands before him: he does not turn his back.
+	if loud in ["scream", "shout"] and _plain_before(game.player):
+		spot()
+		return
 	_know(at)
 	if loud in ["shot", "boom", "cracker", "shout", "scream"]:
 		search_at(at, 45.0)
@@ -166,6 +170,11 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 		turn_to(Mind.CURIOUS)
 	elif mind == Mind.CURIOUS and how > 0.25:
 		search_at(at, 22.0)
+
+
+func _plain_before(p: Node3D) -> bool:
+	if not (p.armed or p.taking) or p.hidden or p.gone or away > 18.0 or game.light_on_player < 0.15: return false
+	return forward().dot((p.global_position - global_position).normalized()) > 0.5 and game.clear(eye(), p.chest())
 
 
 func search_at(at: Vector3, seconds: float) -> void:
@@ -346,7 +355,8 @@ func _search(dt: float) -> void:
 func _hunt(dt: float) -> void:
 	var p: Node3D = game.player
 	var gap: float = game.state.elapsed - known_at
-	if not seen and gap > 2.5 and not walking():
+	# After twenty seconds he has lost them, even if there is no way to the place.
+	if not seen and gap > 2.5 and (not walking() or gap > 20.0):
 		if global_position.distance_to(known) < 4.0 or gap > 14.0:
 			game.watch.lost(self)
 			search_at(known + _lead * 1.5, 50.0)
@@ -417,8 +427,14 @@ func parried() -> void:
 
 func _run_to_drum(dt: float) -> void:
 	var drum: Dictionary = game.watch.drum_of(ward)
+	if climbing: return
 	if global_position.distance_to(drum.at) > 2.6:
-		if not walking(): go(drum.at, 4.3, true)
+		# Most drums hang on a lookout: to its ladder, and up.
+		var ladder: Dictionary = game.watch.ladder_to(drum.at)
+		if ladder.is_empty():
+			if not walking(): go(drum.at, 4.3, true)
+		elif global_position.distance_to(ladder.at) < 1.3: climb(ladder, true, func() -> void: jump_to(global_position.move_toward(Vector3(drum.at.x, global_position.y, drum.at.z), maxf(0.0, global_position.distance_to(drum.at) - 1.0))))
+		elif not walking(): go(ladder.at, 4.3, true)
 		return
 	halt()
 	face(drum.at)
@@ -427,9 +443,13 @@ func _run_to_drum(dt: float) -> void:
 	if int(_drumming * 2.0) != int((_drumming - dt) * 2.0): game.cues.play("drum", drum.at)
 	if _drumming > 3.0:
 		_drumming = 0.0
-		runner = false
 		game.watch.raise(ward, known)
-		search_at(known, 30.0)
+		var ladder: Dictionary = game.watch.ladder_to(drum.at)
+		var join := func() -> void:
+			runner = false
+			search_at(known, 30.0)
+		if ladder.is_empty(): join.call()
+		else: climb(ladder, false, join)
 
 
 func go_down(dead: bool, push: Vector3) -> void:

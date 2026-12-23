@@ -70,3 +70,22 @@ servant, farmer, townsman, townswoman, elder, noble_0 to noble_5.
 
 `hour` 0 to 24, `night` 0 to 1, `rain` 0 to 1, `light_at(p)` 0 dark to 1 lit,
 `marks(kind)`, `place(id)`, `places(tag)`, `district(p)`, `surface_at(p)`.
+
+`camera` overrides which camera the world is drawn about, for tests with several
+views. `part_trunks(metres)` lets tree trunks beside a camera over the shoulder
+fade out.
+
+## What each part of the picture costs
+
+Measured on a fanless M2 with `tests/game_pace.gd`, which walks six views in each
+quality tier. Medium is the first choice on graphics that share memory.
+
+- **Lamps** (`world/lamps.gd`): 0.3 ms for each light in view at night. Lanterns
+  on one string or house front share a light; the nearest 20 (Medium) burn.
+  By day the same pool stands in for light from the windows of rooms at hand.
+- **Bare twigs** (`nature/twig.gdshader`): drawn by the sample from High up, 7 ms
+  on an avenue. Below that, by noise.
+- **Sun shadow**: two splits below High.
+- **Multisampling** 5 ms, **ambient occlusion** 3 ms, both off on Low.
+- On a dense screen the world is drawn at one pixel a point and rebuilt to the
+  panel's own by MetalFX (`game/settings.gd`).

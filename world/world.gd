@@ -9,6 +9,7 @@ const Lamps := preload("res://world/lamps.gd")
 const Dressing := preload("res://world/dressing.gd")
 const Props := preload("res://props/props.gd")
 const Planting := preload("res://world/planting.gd")
+const Trees := preload("res://nature/trees.gd")
 const Hills := preload("res://nature/hills.gd")
 const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
@@ -42,6 +43,7 @@ var _marks := {}
 var _region: RID
 var _seconds := 0.0
 var _indoors := 1.0
+var _zoom := 1.0
 
 
 func _ready() -> void:
@@ -72,13 +74,14 @@ func build() -> void:
 	var chests: Array = plan.marks.filter(func(m: Dictionary) -> bool: return m.kind == "chest").map(func(m: Dictionary) -> Dictionary: return {"kind": "chest", "at": _v(m.at), "yaw": m.yaw})
 	dressing.build(plan.props + Dressing.furniture(chests + city.marks))
 	Props.bind(field.bind)
+	load("res://people/stock.gd").bind(field.bind)
 	add_child(planting)
 	planting.build(plan, field)
 	hills = Hills.build()
 	add_child(hills)
 	hills.bind(daylight.rig)
 	add_child(lanterns)
-	for l in city.lamps + dressing.lamps: lanterns.add(l)
+	lanterns.hang(city.lamps + dressing.lamps)
 	lamps = lanterns.records
 	lanterns.reset(40, 8)
 	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
@@ -103,6 +106,7 @@ func show_now(delta: float) -> void:
 	var from := camera if camera else (get_viewport().get_camera_3d() if is_inside_tree() else null)
 	var eye := from.global_position if from else Vector3(0, 2, 0)
 	var ahead := -from.global_basis.z if from else Vector3.FORWARD
+	_look_through(from.fov if from else 65.0)
 	var inside := 0.3 if city.room_at(eye) else 1.0
 	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
 	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
@@ -117,7 +121,19 @@ func show_now(delta: float) -> void:
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
 
+## Ranges and levels of detail follow a scope, in whole doublings.
+func _look_through(fov: float) -> void:
+	var factor := pow(2.0, roundf(log(maxf(1.0, tan(deg_to_rad(32.0)) / tan(deg_to_rad(fov * 0.5)))) / log(2.0)))
+	if factor == _zoom: return
+	_zoom = factor
+	Trees.zoom(factor)
+	dressing.zoom(factor)
+
+
 # ------------------------------------------------------- what others may ask
+
+## Trunks nearer the eye than this give way to it. 0: they stay solid.
+func part_trunks(metres: float) -> void: Trees.part(metres)
 
 ## 0 dark, 1 plainly lit, at a point a little above the ground.
 func light_at(p: Vector3) -> float:
@@ -174,9 +190,13 @@ func set_quality(tier: String) -> void:
 	env.ssao_enabled = level > 0
 	env.ssr_enabled = level > 1
 	env.ssr_max_steps = 32 if level < 3 else 64
-	lanterns.reset([16, 28, 40, 64][level], [2, 4, 8, 14][level])
+	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
+	# on, as many samples as settings.gd gives the view.
+	Trees.samples([1, 1, 2, 4][level])
+	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
 	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
-	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	daylight.rig.sun.directional_shadow_split_1 = 0.2 if level < 2 else 0.06
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][level], true)
 
 

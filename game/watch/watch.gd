@@ -208,7 +208,7 @@ func _hear(dt: float) -> void:
 		row[0] -= dt
 		if row[0] > 0.0: continue
 		_heard.erase(row)
-		if row[1].up():
+		if is_instance_valid(row[1]) and row[1].up():
 			row[1].hear(game.ways.nearest(row[2]), row[3], row[4])
 
 
@@ -270,6 +270,14 @@ func drum_of(ward: String) -> Dictionary:
 	for d: Dictionary in _drums:
 		if d.at.distance_to(at) < best.at.distance_to(at): best = d
 	return best
+
+
+## The way up to something that is not on the ground, or nothing.
+func ladder_to(at: Vector3) -> Dictionary:
+	if at.y < 2.0: return {}
+	for l: Dictionary in game.marks.of("ladder"):
+		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < 8.0: return l
+	return {}
 
 
 ## One man leaves the fight for the drum. Stop him and it stays quiet for a

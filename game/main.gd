@@ -90,7 +90,8 @@ var _hour_shown := -1
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	Settings.make_buses()
-	if not testing: settings.read(Controls)
+	if testing: Saves.apart = "test_"
+	else: settings.read(Controls)
 	Controls.install()
 	# Until the city's walkable map has been baked there is only the greybox.
 	var script := WORLD if ResourceLoader.exists(WALKABLE) and not greybox else GREYBOX
@@ -108,6 +109,7 @@ func _ready() -> void:
 	ui = Interface.new()
 	ui.game = self
 	canvas.add_child(ui)
+	if not testing: Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	begin({})
 	player.gone = true
@@ -217,6 +219,7 @@ func autosave() -> void:
 # -------------------------------------------------------------------- frame
 
 func _physics_process(dt: float) -> void:
+	if page == "talk" and not _closing: view.tick(dt)
 	if _closing or (page != "" and page != "title"): return
 	_frame += 1
 	state.elapsed += dt

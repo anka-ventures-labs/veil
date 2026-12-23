@@ -25,6 +25,9 @@ const AIR := {
 	"sun_disc": 26.0,
 	"moon_sky": 0.075,
 	"moon_direction": Vector3(-0.42, 0.66, 0.62),
+	# A dull noon in winter has a tenth of the sun's light. A camera opens up to
+	# it by a stop and more, and so does an eye.
+	"overcast_gain": 2.5,
 	"overcast_tint": Color(0.86, 0.92, 1.0),
 	# Light off loess and grey brick.
 	"bounce_day": Color("e6cda6"),
@@ -105,8 +108,10 @@ func forecast(days: float) -> Vector3:
 	var hours := days * 24.0
 	var wave := _noise.get_noise_1d(hours) * 0.5 + 0.5
 	wave *= smoothstep(20.0, 34.0, hours)
-	var clouds := smoothstep(0.5, 0.74, wave)
-	var fall := smoothstep(0.70, 0.84, wave)
+	# The noise keeps within 0.3 and 0.7. An overcast hour in five, rain in one
+	# of ten: the North China plain is drier, but this is a game about roofs.
+	var clouds := smoothstep(0.5, 0.63, wave)
+	var fall := smoothstep(0.645, 0.695, wave)
 	var h := fposmod(hours, 24.0)
 	# Smoke of the morning and evening fires lies under the inversion.
 	var smoke := exp(-pow((h - 7.4) / 1.5, 2.0)) * 0.8 + exp(-pow((h - 17.8) / 1.7, 2.0)) * 0.55 + 0.14

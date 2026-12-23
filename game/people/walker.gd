@@ -14,6 +14,8 @@ var title := "Townsman"
 var person: Node3D
 var body := StaticBody3D.new()
 var life := Life.UP
+## Set while on a ladder.
+var climbing: Tween
 var pace := 1.3
 var velocity := Vector3.ZERO
 var crouched := false
@@ -131,6 +133,8 @@ func face(p: Variant) -> void:
 
 ## Moves along the way. Far off, several frames are taken in one.
 func stride(dt: float) -> void:
+	# The fallen lie where they are, or where they are carried.
+	if life != Life.UP or climbing: return
 	busy = maxf(0.0, busy - dt)
 	_owed += dt
 	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
@@ -202,9 +206,32 @@ func _floor(at: Vector3) -> float:
 # --------------------------------------------------------------------- harm
 
 ## Struck down for good or for a while. The body stays where it fell.
+## Up a ladder, or down it, and then what follows.
+func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
+	halt()
+	face(null)
+	var out := Vector3(sin(ladder.yaw), 0, cos(ladder.yaw))
+	var top: Vector3 = ladder.at + Vector3(0, ladder.height, 0)
+	rotation.y = ladder.yaw
+	pose("ladder")
+	climbing = create_tween()
+	if not up: climbing.tween_property(self, "global_position", top, 0.4)
+	climbing.tween_property(self, "global_position", top if up else ladder.at, absf(ladder.height) / 1.6)
+	if up: climbing.tween_property(self, "global_position", top - out * 1.45, 0.7)
+	climbing.tween_callback(func() -> void:
+		climbing = null
+		jump_to(global_position)
+		after.call())
+
+
 func go_down(dead: bool, push: Vector3) -> void:
 	if life == Life.DEAD or (life == Life.OUT and not dead): return
 	life = Life.DEAD if dead else Life.OUT
+	if climbing:
+		climbing.kill()
+		climbing = null
+		var foot: Dictionary = game.ray(global_position, global_position - Vector3(0, 12, 0), 1)
+		if foot: create_tween().tween_property(self, "global_position", foot.position, sqrt(2.0 * global_position.distance_to(foot.position) / 9.8)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	halt()
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
@@ -215,6 +242,7 @@ func go_down(dead: bool, push: Vector3) -> void:
 
 func wake() -> void:
 	life = Life.UP
+	jump_to(global_position)
 	body.collision_layer = LAYER
 	var fresh: Node3D = game.make_person(kind, person.seed)
 	person.queue_free()

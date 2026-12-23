@@ -52,3 +52,38 @@ suites pass in the greybox and in the real city (`PLACE=world sh tests/check.sh`
   pavilion's 和風 is 風和.
 - Guards speak the recorded line and the subtitle is that line's meaning.
 - Credits page from `tools/credits.py`. Run it after changing `sound/recipe.json`.
+
+### Frame times by tier
+
+`tests/game_pace.gd` measures six views. With the build Mac busy indexing:
+Low 11 to 18 ms, Medium 15 to 31, High 20 to 55. High is not for a fanless
+laptop, so first runs there start on Medium. Measure again on a quiet Mac.
+
+- Bare twigs by noise below High, saving 7 ms on the avenue. Soft lamp shadows
+  from High up, saving 3 ms at night. Lanterns on one string share a light: 837
+  lamps became 634, and 20 lights fill the night market that wanted 28.
+- Blown leaves lay in a straight row: the shader took the eye from the node's
+  matrix, which a MultiMesh does not give. It is a uniform now (`Trees.gather`).
+- A willow's trunk beside the camera filled half the picture. Bark within 1.1 m
+  of a camera over the shoulder fades out; with the rifle up it stays solid.
+
+### Seen in play, and put right
+
+- A body never left the place where it fell: `stride()` put it back every
+  frame, so carrying and hiding only looked right to the old test. The fallen are
+  not walked any more; `tests/game_social.gd` follows one on the shoulder.
+- It never rained. The noise behind the weather keeps between 0.3 and 0.7 and
+  the thresholds lay above. Now an hour in ten is wet, never the first evening.
+  Overcast noon is exposed as a camera would, and hills take the deck's grey.
+- A takedown lines the two people up (0.42 m, facing one way). Reloading shows
+  the magazine and both hands. The spent case is the real one, and falls.
+- People take the world's light field (`people/stock.gd`, `bind`).
+- Tests save as `test_veil_*.save`, apart from anyone's campaign.
+- Licences: five motions are CMU's, free in a sold game, not for resale as data.
+  Lettering on props is drawn with LXGW WenKai TC (OFL covers the font, not
+  pictures made with it). Both are on the credits page.
+- War drums hang in the lookouts, and a runner had no way up: he stood at the
+  foot for ever and the hunt with him. `walker.climb()` takes him up and down.
+- A guard with a drawn rifle in front of him no longer turns away at a scream.
+  One who cannot reach the last place he saw you gives up after 20 seconds.
+- Conversations have their own camera (`view.gd`, `_converse`).
