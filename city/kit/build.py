@@ -56,6 +56,7 @@ def make(job):
     t = time.time()
     if fast: bake.DIRS = 64
     k = Kit(zlib.crc32(name.encode()) & 0xffff)
+    k.shut = name.startswith(("house_main", "house_wing", "house_poor"))
     try: registry()[name](k)
     except Exception:
         import traceback
@@ -73,7 +74,7 @@ def make(job):
     v = k.m.gather()[0]; lo, hi = v.min(0), v.max(0)
     f.save(Path(out) / f"{name}.glb")
     r = lambda q: [round(float(x), 3) for x in q]
-    doc = dict(size=r(hi - lo), low=r(lo), high=r(hi), boxes=k.boxes, rooms=k.rooms, lanterns=k.lanterns, lamps=k.lamps, doors=k.doors, marks=k.marks, triangles=count, solid=len(tri))
+    doc = dict(size=r(hi - lo), low=r(lo), high=r(hi), boxes=k.boxes, rooms=k.rooms, lanterns=k.lanterns, lamps=k.lamps, doors=k.doors, marks=k.marks, stairs=k.stairs, triangles=count, solid=len(tri))
     (Path(out) / f"{name}.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n")
     return name, count, len(tri), (Path(out) / f"{name}.glb").stat().st_size, time.time() - t
 

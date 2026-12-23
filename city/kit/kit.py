@@ -19,6 +19,8 @@ class Kit:
         self.solids = []                 # (points, triangles), each closed
         self.doors, self.leaves = [], []
         self.boxes, self.rooms, self.lanterns, self.lamps, self.marks = [], [], [], [], []
+        self.shut = False                # houses nobody enters: leaves are part of the wall
+        self.stairs = []                 # foot and head of each flight, for the test
         self.ground = 0.
         self.far = False                 # high up: brackets drawn plainer
         self.open = False                # rooms one can stand in: draw both sides
@@ -103,6 +105,12 @@ class Kit:
         """A doorway facing yaw, with one or two leaves. draw(kit, w, h, side)
         makes a leaf from x 0 (hinge) to w, or 0 to -w for the right one, z 0 its back."""
         n = len(self.doors)
+        if self.shut:
+            w = width / 2 if pair else width
+            for s in (1, -1) if pair else (1,):
+                with self.at(x, y, z, yaw):
+                    with self.at(-s * width / 2, 0, 0): draw(self, w - .004, height, s)
+            return
         with self.at(x, y, z, yaw):
             self.doors.append(dict(at=self.spot((0, 0, 0)), yaw=round(self.heading(), 4), width=round(width, 3), height=round(height, 3)))
             w = width / 2 if pair else width

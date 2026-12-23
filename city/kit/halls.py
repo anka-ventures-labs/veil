@@ -88,6 +88,7 @@ def stair(k, x0, x1, z, y0, y1, w, look=DARK, rail_side=1):
         if abs(x - x0) > abs(L): break
         big = i == 0
         post(k, x, y, y + h - (0 if not big else -.10), q, .09 if big else .035, look)
+    k.stairs.append(dict(at=k.spot((x0 - s * .55, y0, z)), to=k.spot((x1 + s * .45, y1, z))))
     # Smooth to walk on, treads' noses on the line.
     lo, hi = min(x0, x1), max(x0, x1)
     A = np.array([(x0 - run, z - w / 2), (x0 - run, z + w / 2), (x1, z + w / 2), (x1, z - w / 2)])
