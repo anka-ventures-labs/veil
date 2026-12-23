@@ -22,14 +22,15 @@ def drum(k, x, y, z, r, h=.22, look=DRUM):
     if h > .16:
         prof = [(r * 1.12, .05), (r * 1.2, .06), (r * 1.22, .075), (r * 1.36, h * .42), (r * 1.4, h * .58), (r * 1.34, h * .76), (r * 1.2, h * .9), (r * 1.18, h * .97), (r * 1.05, h), (r * .8, h)]
     else: prof = [(r * 1.4, .05), (r * 1.36, .07), (r * 1.18, h * .8), (r * 1.1, h), (r * .8, h)]
-    m.lathe((x, y, z), prof, look, n=18, crease=28)
+    if k.far: prof = [prof[i] for i in ((0, 3, 4, 6, 8, 9) if h > .16 else (0, 2, 3, 4))]
+    m.lathe((x, y, z), prof, look, n=18 if not k.far else 12, crease=28 if not k.far else 50)
     return y + h
 
 
 def column(k, x, y0, y1, z, D, look, base=.22, n=14, stone=DRUM, wear=True, solid=True):
     """Eave column, 1/100 taper (GZ). The foot is drawn rubbed and paler."""
     y = drum(k, x, y0, z, D / 2, base, stone) if base else y0
-    ys = np.concatenate([[y, y + .05, y + .22, y + .6], np.linspace(y + 1.1, y1, max(2, int((y1 - y - 1) / .7) + 1))])
+    ys = np.concatenate([[y, y + .05, y + .22, y + .6], np.linspace(y + 1.1, y1, max(2, int((y1 - y - 1) / (.7 if not k.far else 1.9)) + 1))])
     r0 = D / 2; r1 = r0 - (y1 - y) * .005
     r = np.interp(ys, [y, y + .02, y1], [r0, r0, r1])
     t = np.interp(ys, [y, y + .3, y + 1.4], [1.5, 1.25, 1.]) if wear else np.ones(len(ys))
@@ -136,8 +137,8 @@ def wall(k, a, b, y0, top, t, out, inn=None, holes=(), cell=.7, ends=(0, 0), cap
         arch = len(h) > 4
         r = (s1 - s0) / 2; spring = yb - r if arch else yb
         def q(s, y, w): return A3 + D3 * s + N3 * w + np.array([0, y, 0])
-        m.panel(q(s0, ya, -t / 2), N3 * 0 + (q(0, 0, t / 2) - q(0, 0, -t / 2)), (0, spring - ya, 0), jb, cell, uv0=(0, ya))
-        m.panel(q(s1, ya, t / 2), q(0, 0, -t / 2) - q(0, 0, t / 2), (0, spring - ya, 0), jb, cell, uv0=(0, ya))
+        m.panel(q(s0, ya, t / 2), -N3 * t, (0, spring - ya, 0), jb, cell, uv0=(0, ya))
+        m.panel(q(s1, ya, -t / 2), N3 * t, (0, spring - ya, 0), jb, cell, uv0=(0, ya))
         if ya > y0 + .01 and sill: m.panel(q(s0, ya, t / 2), D3 * (s1 - s0), -N3 * t, jb, cell)
         if not arch: m.panel(q(s0, yb, -t / 2), D3 * (s1 - s0), N3 * t, jb, cell)
         else:
@@ -177,6 +178,12 @@ def wall(k, a, b, y0, top, t, out, inn=None, holes=(), cell=.7, ends=(0, 0), cap
                 m.panel(o, D3 * (q_ - p) * sg, (0, h - y0 - .06, 0), look, cell, uv0=((p + u0) * sg, y0))
                 c0, c1 = (A3 + D3 * s + N3 * sg * (t / 2 + pr / 2 - .03) + [0, h - .03, 0] for s in (p, q_))
                 m.beam(c0, c1, .06 + pr + .02, .06, SLAB, bevel=.012, skip="d")
+    if solid and callable(top) and not holes:          # a gable: one five-sided slab
+        i = int(np.argmax(T))
+        q = [(0, y0), (L, y0), (L, float(T[-1])), (ss[i], float(T[i])), (0, float(T[0]))]
+        if 0 < i < len(ss) - 1:
+            k.hull(*[np.array([[*(a + d * s + n * w)[:1], y, (a + d * s + n * w)[1]] for s, y in q]) for w in (-t / 2, t / 2)])
+            solid = False
     if solid:
         cuts = sorted({0., L} | {v for h in holes for v in h[:2]})
         for p, q_ in zip(cuts[:-1], cuts[1:]):
@@ -261,7 +268,9 @@ def lattice(kind, x0, y0, x1, y1, rng=None):
     out = []
     def H(y, a=x0, b=x1): out.append((a, y, b, y))
     def V(x, a=y0, b=y1): out.append((x, a, x, b))
-    if kind == "bars":                                # close uprights tied by three groups of rails
+    if kind == "plain":
+        for i in range(1, max(2, int(round(w / .16)))): V(x0 + w * i / max(2, int(round(w / .16))))
+    elif kind == "bars":                                # close uprights tied by three groups of rails
         n = max(3, int(round(w / .062)))
         for i in range(1, n): V(x0 + w * i / n)
         for c in (.12, .5, .88):
@@ -313,7 +322,7 @@ def lattice(kind, x0, y0, x1, y1, rng=None):
             for i in range(nx):
                 if (i * 2 + j) % 3 != 1: H(gy[j], gx[i], gx[i + 1])
     elif kind == "diamond":
-        s = .125
+        s = .125 if w * h < 1.1 else .16
         n = int((w + h) / s) + 1
         for sg in (1, -1):
             for i in range(n + 1):
@@ -369,7 +378,7 @@ def leaf(k, w, h, kind, look, skirt=.42, thick=.055, both=None, bar=None, trim=N
                 P = np.array([[(*A, z), (*D, z + sg * q)], [(*B, z), (*C, z + sg * q)]])
                 m.grid(P, trim, P[..., :2], n=unit(np.array([(D[0] + C[0]) / 2 - (A[0] + B[0]) / 2, (D[1] + C[1]) / 2 - (A[1] + B[1]) / 2, 0]) * -.6 + [0, 0, sg * c]))
             o = np.array([hi[0][0] if sg > 0 else hi[1][0], hi[0][1], z + sg * q])
-            m.panel(o, ((hi[1][0] - hi[0][0]) * sg, 0, 0), (0, hi[3][1] - hi[0][1], 0), trim, turn=trim.slice == 5)
+            m.panel(o, ((hi[1][0] - hi[0][0]) * sg, 0, 0), (0, hi[3][1] - hi[0][1], 0), look, turn=look.slice == 5)
     y0 = s
     if skirt:
         raised(s, h * skirt * .78 - s / 2); raised(h * skirt * .78 + s / 2, h * skirt - s / 2)
@@ -388,7 +397,7 @@ def plank_leaf(k, w, h, side, look=DOOR, thick=.055, studs=0, ring=True, metal=I
         m.box((s * (a + .0015), .012, 0), (s * (b - .0015), h, thick + k.rng.uniform(-.002, .002)), look, bevel=.004, ease=False, axis=1, tint=np.full(3, np.exp(k.rng.normal(0, .12))))
     for y in (.16, .5, .84): m.box((s * .03, h * y - .04, -.03), (s * (w - .03), h * y + .04, .001), look, bevel=.004, skip="Z")
     if studs:
-        shape = shape_of(lambda q: q.lathe((0, 0, 0), [(.034, 0), (.032, .010), (.022, .022), (0, .028)], look, n=8, crease=60))
+        shape = shape_of(lambda q: q.lathe((0, 0, 0), [(.036, 0), (.026, .020), (0, .028)], look, n=6, crease=80))
         turn = np.array([[1, 0, 0], [0, 0, -1.], [0, 1, 0]])
         M = []
         rows = max(3, int(h / (w / studs) * .82))
@@ -416,12 +425,12 @@ def boarding(k, x0, x1, y0, y1, z, look=DOOR, wide=.27, gone=(), thick=.035):
 
 def post(k, x, y0, y1, z, w, look, d=None, solid=False, **more):
     d = d or w
-    k.m.box((x - w / 2, y0, z - d / 2), (x + w / 2, y1, z + d / 2), look, bevel=.008, skip="yY", ease=False, axis=1, **more)
+    k.m.box((x - w / 2, y0, z - d / 2), (x + w / 2, y1, z + d / 2), look, bevel=.008 if not k.far else 0, skip="yY", ease=False, axis=1, **more)
     if solid: k.solid((x - w / 2, y0, z - d / 2), (x + w / 2, y1, z + d / 2))
 
 
 def rail(k, x0, x1, y, z, h, d, look, bevel=.008, **more):
-    k.m.box((x0, y, z - d / 2), (x1, y + h, z + d / 2), look, bevel=bevel, skip="xX", ease=False, axis=0, **more)
+    k.m.box((x0, y, z - d / 2), (x1, y + h, z + d / 2), look, bevel=bevel if not k.far else 0, skip="xX", ease=False, axis=0, **more)
 
 
 def apron(k, x0, x1, y1, z, look, drop=.30, depth=.03, kind=None, wide=.02):
@@ -534,7 +543,7 @@ def baluster_rail(k, x0, x1, y, z, h, look, kind="step", post_w=.10, posts=(1, 1
     for s, x in zip(posts, (x0, x1)):
         if s:
             post(k, x, y, y + h + .12, z, post_w, look)
-            k.m.lathe((x, y + h + .12, z), [(post_w * .5, 0), (post_w * .56, .012), (post_w * .30, .03), (post_w * .46, .07), (post_w * .34, .11), (0, .13)], trim or look, n=8)
+            if not k.far: k.m.lathe((x, y + h + .12, z), [(post_w * .5, 0), (post_w * .56, .012), (post_w * .30, .03), (post_w * .46, .07), (post_w * .34, .11), (0, .13)], trim or look, n=8)
     k.m.tube((x0, y + h, z), (x1, y + h, z), .034, .034, look, n=8, caps=(0, 0))
     a, b = x0 + post_w / 2, x1 - post_w / 2
     rail(k, a, b, y + h * .68, z, .05, .05, look); rail(k, a, b, y + .08, z, .05, .055, look)
@@ -543,11 +552,11 @@ def baluster_rail(k, x0, x1, y, z, h, look, kind="step", post_w=.10, posts=(1, 1
     for p, q in zip(e[:-1], e[1:]):
         bars(k, lattice(kind, p + .02, y + .13, q - .02, y + h * .68), bar or look, wide=.024, deep=.026, z=z - .013, back=True)
         c = (p + q) / 2
-        k.m.lathe((c, y + h * .68 + .05, z), [(.020, 0), (.040, .03), (.048, h * .32 - .12), (.02, h * .32 - .08)], trim or look, n=8, crease=60)
+        if not k.far: k.m.lathe((c, y + h * .68 + .05, z), [(.020, 0), (.040, .03), (.048, h * .32 - .12), (.02, h * .32 - .08)], trim or look, n=8, crease=60)
     if solid: k.solid((x0, y, z - .05), (x1, y + h, z + .05))
 
 
-def stone_rail(k, a, b, y, look=MARBLE, h=.95, step=1.55, ends=(1, 1), drop=None, solid=True):
+def stone_rail(k, a, b, y, look=MARBLE, h=.95, step=1.55, ends=(1, 1), drop=None, solid=True, plain=False):
     """White stone balustrade (GZ, LDK): square posts with cloud heads, a slab
     pierced under a vase. a, b in x z. drop: height lost from a to b."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -559,7 +568,8 @@ def stone_rail(k, a, b, y, look=MARBLE, h=.95, step=1.55, ends=(1, 1), drop=None
         if (i == 0 and not ends[0]) or (i == n and not ends[1]): continue
         p = a + (b - a) * i / n; yy = y - drop * i / n
         with k.at(p[0], yy, p[1], yaw):
-            m.box((-pw / 2, 0, -pw / 2), (pw / 2, h, pw / 2), look, bevel=.012, skip="y", ease=False, seg=2)
+            m.box((-pw / 2, 0, -pw / 2), (pw / 2, h, pw / 2), look, bevel=.012 if not plain else 0, skip="y", ease=False, seg=2 if not plain else 1)
+            if plain: m.lathe((0, h, 0), [(.075, 0), (.05, .035), (.092, .07), (.090, .24), (.05, .31), (0, .325)], look, n=7, crease=60); continue
             m.lathe((0, h, 0), [(.07, 0), (.075, .02), (.055, .035), (.088, .06), (.092, .20), (.085, .26), (.05, .31), (0, .325)], look, n=10, crease=50)
             for r in (.12, .17, .22):
                 m.lathe((0, h, 0), [(.0915, r - .008), (.099, r), (.0915, r + .008)], look, n=10, crease=80)
@@ -573,16 +583,16 @@ def stone_rail(k, a, b, y, look=MARBLE, h=.95, step=1.55, ends=(1, 1), drop=None
         sh[:3, :3] = np.array([[cs, 0, sn], [0, 1, 0], [-sn, 0, cs]]) @ np.array([[1, 0, 0], [sl, 1, 0], [0, 0, 1.]])
         sh[:3, 3] = (c[0], (ya + yb) / 2, c[1])
         with m.at(m=sh):
-            m.box((-W / 2, .0, -.055), (W / 2, .10, .055), look, bevel=.01, skip="xXy", ease=False)
+            m.box((-W / 2, .0, -.055), (W / 2, .10, .055), look, bevel=.01 if not plain else 0, skip="xXy", ease=False, seg=None if not plain else 1)
             m.box((-W / 2, .10, -.035), (W / 2, h * .56, .035), look, skip="xXyY", seg=2)
-            for s in (1, -1):                         # sunk panel edge
+            for s in (1, -1) if not plain else ():    # sunk panel edge
                 x0, x1, y0, y1 = -W / 2 + .07, W / 2 - .07, .16, h * .50
                 for (g, u), (v, w) in (((x0, y0), (x1, y0 + .02)), ((x0, y1 - .02), (x1, y1)), ((x0, y0), (x0 + .02, y1)), ((x1 - .02, y0), (x1, y1))):
                     m.box((g, u, s * .034), (v, w, s * .044), look, skip="z" if s > 0 else "Z", seg=1)
-            m.box((-W / 2, h * .56, -.05), (W / 2, h * .62, .05), look, bevel=.012, skip="xX", ease=False)
-            for x in ((-.25, 0, .25) if W > 1.2 else (0,)):
-                m.lathe((x * W, h * .62, 0), [(.03, 0), (.05, .03), (.062, .08), (.045, h * .20 - .03), (.06, h * .20)], look, n=8, crease=60)
-            m.tube((-W / 2, h * .87, 0), (W / 2, h * .87, 0), .055, .055, look, n=8, seg=1, caps=(0, 0))
+            m.box((-W / 2, h * .56, -.05), (W / 2, h * .62, .05), look, bevel=.012 if not plain else 0, skip="xX", ease=False, seg=None if not plain else 1)
+            for x in ((-.25, .25) if plain else (-.25, 0, .25) if W > 1.2 else (0,)):
+                m.lathe((x * W, h * .62, 0), [(.03, 0), (.05, .03), (.062, .08), (.045, h * .20 - .03), (.06, h * .20)], look, n=8 if not plain else 6, crease=60)
+            m.tube((-W / 2, h * .87, 0), (W / 2, h * .87, 0), .055, .055, look, n=8 if not plain else 6, seg=1, caps=(0, 0))
     if solid:
         d = unit(b - a); w = np.array([-d[1], d[0]]) * .08
         lo = np.array([(*(p + s * w),) for p, s in ((a, 1), (b, 1), (b, -1), (a, -1))])
@@ -670,8 +680,8 @@ def painted(k, x0, x1, y, z, h, face=1, scheme=0, big=False):
         strip(*f(e + .02, L * .30), 0, h, A, .001)
         # rosette: rings of petals
         c0 = f(e + .02, L * .30); cx = x0 + sum(c0) / 2; r = min(h * .44, (c0[1] - c0[0]) * .42)
-        n = 10; t = np.linspace(0, 2 * np.pi, 21)[:-1]
-        for rr, look, lift in ((1, CREAM, .002), (.93, B, .003), (.62, CREAM, .004), (.55, A, .005), (.24, GOLD, .006)):
+        n = 10 if not k.far else 5; t = np.linspace(0, 2 * np.pi, 2 * n + 1)[:-1]
+        for rr, look, lift in ((1, CREAM, .002), (.93, B, .003), (.62, CREAM, .004), (.55, A, .005), (.24, GOLD, .006))[::1 if not k.far else 2]:
             wob = 1 + (.09 * np.cos(t * n) if rr > .5 else 0)
             m.plate(np.stack([np.cos(t) * r * rr * wob, np.sin(t) * r * rr * wob], 1), .001, look, o=(cx, y + h / 2, z + s * lift), x=(s, 0, 0), back=False, rim=False)
     a, b, p = L * .30, L * .70, h * .45
@@ -680,10 +690,11 @@ def painted(k, x0, x1, y, z, h, face=1, scheme=0, big=False):
         q = np.array(q) - [L / 2, 0]
         if s < 0: q = q * [-1, 1]; q = q[::-1]
         m.plate(q, .001, look, o=((x0 + x1) / 2, y, z + s * lift), x=(s, 0, 0), back=False, rim=False)
-    n = max(1, int((b - a) / .42))
+    n = max(1, int((b - a) / (.42 if not k.far else .42 * max(1, h / .3))))
+    nt = 16 if not k.far else 11
     for i in range(n):                                 # scrolling gold in the field
         c = x0 + a + (b - a) * (i + .5) / n
-        t = np.linspace(0, 3.3 * np.pi, 16); rr = np.linspace(.30, .06, 16) * h
+        t = np.linspace(0, 3.3 * np.pi, nt); rr = np.linspace(.30, .06, nt) * h
         P = np.stack([c + s * np.cos(t) * rr * 1.5, y + h / 2 + np.sin(t) * rr * (1 if i % 2 else -1), 0 * t + z + s * .0052], 1)
         d = np.gradient(P, axis=0); w = unit(np.stack([-d[:, 1], d[:, 0], 0 * t], 1)) * .009
         G = np.stack([P - w, P + w], 1)

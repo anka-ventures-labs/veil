@@ -23,7 +23,7 @@ from glb import File
 from kit import Kit
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ["houses", "halls", "towers", "walls"]
+MODULES = ["houses", "halls", "palace", "pagoda", "towers", "walls"]
 
 
 def registry():
@@ -38,7 +38,9 @@ def registry():
 def surfaces(f, mesh, scene, at, ground):
     p, n, uv, sl, fin, col, tri = mesh.gather()
     q = p + np.asarray(at, np.float32)
-    sky, scene = bake.sky_share(q, n, tri, scene, ground)
+    sky, scene = bake.sky_share(q, n, tri, scene, ground, (sl[tri[:, 0]] < 0) & (col[tri[:, 0], 1] < .5))
+    w = (sl < 0) & (col[:, 1] < .5)
+    if w.any(): sky[w] = np.maximum(sky[w], .85 * scene.see(q[w].astype(float), -n[w].astype(float))[0])   # daylight comes through paper
     col = np.concatenate([col, sky[:, None]], 1)
     out = []
     for kind in (0, 1):

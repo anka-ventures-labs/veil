@@ -53,6 +53,7 @@ class Style:
     rear: float = 1.6           # courses drawn this much longer on the back slope of a gable roof
     round: int = 10             # sides of an eave tile
     fine: bool = True           # eave tiles seen from near
+    plainest: bool = False      # and these never from less than ten metres
     tile: Look = looks.GREY_TILE
     end: Look = looks.GREY_TILE_END
     ridge: Look = looks.RIDGE
@@ -142,6 +143,15 @@ class Roof:
         z = side.apo - d
         return np.stack([c * x + s * z + self.cx, y, -s * x + c * z + self.cz], -1)
 
+    def _across(self, side, step=.5):
+        """Stations along an eave, closer where the corner sweeps up."""
+        W = self.tip(side)
+        xs = np.linspace(-W, W, max(3, int(2 * W / step)) + 1)
+        if side.k:
+            c = np.linspace(W - min(self.R * side.k + self.out, W), W, 13 if not self.s.plainest else 5)
+            xs = np.unique(np.concatenate([-c, c, xs[np.abs(xs) < c[0] - .1]]))
+        return xs
+
     def tip(self, side): return side.half + side.k * self.out
 
     # -------------------------------------------------------------- pieces
@@ -163,10 +173,16 @@ class Roof:
         # The thickness of the tile above shows in the hollow and dies out under the covers.
         rim = np.array([(-w / 2, lift + .014, 1), (0, .014, 1), (w / 2, lift + .014, 1), (0, -.012, .97)])
         lip = (rim, np.broadcast_to([0, .15, .99], rim.shape), rim[:, :2], np.array([(0, 3, 1), (1, 3, 2)]))
-        pan = join(tread, lip)
-        disc = shape_of(lambda k: self._disc(k, r * 1.1, st.round if st.fine else 8, st.fine))
-        drip = shape_of(lambda k: self._drip(k, w, lift))
+        pan = join(tread, lip) if st.fine else tread
+        disc = shape_of(lambda k: self._disc(k, r * 1.1, st.round if st.fine else 8, st.fine) if not st.plainest else k.lathe_disc(r * 1.1))
+        drip = shape_of(lambda k: self._drip(k, w, lift) if not st.plainest else k.plate([(-w / 2, .035), (0, -.085), (w / 2, .035)], .01, Look(0), o=(0, 0, .01), back=False, rim=False))
         for side in self.sides:
+            # A sheet facing the sun under the tiles, or light finds the joints.
+            xs = self._across(side, 1.); e = self.edge(side, xs)
+            top = np.maximum(self.limit(side, xs), e + .02)
+            f = np.linspace(0, 1, max(5, int(side.top / .55)))
+            g = np.stack([self.pt(side, xs, e + .03 + (top - e - .03) * q, .030) for q in f], 1)
+            m.grid(g, st.board, np.stack(np.broadcast_arrays(xs[:, None], f[None] * side.top), -1), n=-self._down(g))
             W = self.tip(side)
             count = int(np.floor(2 * W / p))
             if not side.k:                          # verge courses sit just inside the gable edge
@@ -240,21 +256,18 @@ class Roof:
         rng = m.rng
         for side in sides or self.sides:
             W = self.tip(side)
-            xs = np.linspace(-W, W, max(3, int(2 * W / .5)) + 1)
-            if side.k:                              # closer where the corner sweeps up
-                c = np.linspace(W - min(self.R * side.k + self.out, W), W, 13)
-                xs = np.unique(np.concatenate([-c, c, xs[np.abs(xs) < c[0] - .1]]))
+            xs = self._across(side)
             e = self.edge(side, xs)
             # Eave boards: the big one under the tiles, the small one at the round rafters' ends.
             m.sweep(self.pt(side, xs, e + .035, bed - .012), [(-.022, -.055), (.022, -.055), (.022, .012), (-.022, .012)], st.edge)
             m.sweep(self.pt(side, xs, e + over / 3 + .02, bed + fh + .022), [(-.02, -.012), (.02, -.012), (.02, .045), (-.02, .045)], st.edge)
             inner = over + .02
-            f = np.linspace(0, 1, 6)
+            f = np.linspace(0, 1, 6 if not st.plainest else 3)
             grid = np.stack([self.pt(side, xs, np.minimum(e + .05 + (inner - e - .05) * q, np.maximum(self.limit(side, xs), e + .051)), bed + .012) for q in f], 1)
             uv = np.stack(np.broadcast_arrays(xs[:, None], f[None] * over), -1)
             m.grid(grid, st.board, uv, flip=False, n=self._down(grid))
             # Sheet under the tiles on up to the top, and blocking over the purlin between rafters.
-            f2 = np.linspace(0, 1, 5)
+            f2 = np.linspace(0, 1, 9 if not st.plainest else 4)
             top = np.maximum(self.limit(side, xs), inner)
             up = np.stack([self.pt(side, xs, inner + (top - inner) * q, bed + .012) for q in f2], 1)
             m.grid(up, st.board, np.stack(np.broadcast_arrays(xs[:, None], f2[None] * side.top), -1), n=self._down(up))
@@ -299,7 +312,7 @@ class Roof:
             self.m.add(P, np.broadcast_to(t, P.shape), q, np.stack([0 * i, i, i + 1], 1), look)
             return
         rgb = np.array(look.tint)
-        for k, (size, tone) in enumerate(((1, (.55, .42, .16)), (.78, rgb), (.32, (.75, .72, .6)))):
+        for k, (size, tone) in enumerate(((1, (.55, .42, .16)), (.78, rgb), (.32, (.75, .72, .6)))[0 if self.s.fine else 1:]):
             if rnd or k == 2:
                 a_ = np.linspace(0, 2 * np.pi, 9)[:-1]; q = np.stack([np.cos(a_), np.sin(a_)], 1) * [w / 2, h / 2] * size
             else: q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * [w / 2, h / 2] * size
@@ -318,9 +331,9 @@ class Roof:
         def hip(q, drop): return self.pt(side, side.half - side.k * q, q, drop)
         tip = -self.out
         low = self.rafter_drop + d * .6
-        m.beam(hip(tip + self.over * .36, low + d * .2), hip(self.reach, low + d * .4), d * 1.7, d * 2.3, st.wood, bevel=.012, seg=3)
+        m.beam(hip(tip + self.over * .36, low + d * .2), hip(self.reach, low + d * .4), d * 1.7, d * 2.3, st.wood, bevel=.012 if not st.plainest else 0, seg=3)
         a, b = hip(tip + .03, .09 + d * .9), hip(tip + self.over * .85, .10 + d * .9)
-        m.beam(a, b, d * 1.6, d * 1.9, st.wood, bevel=.012, seg=2)
+        m.beam(a, b, d * 1.6, d * 1.9, st.wood, bevel=.012 if not st.plainest else 0, seg=2)
         # Tile beast's head over the beam end.
         t = unit((a - b) * [1, .6, 1])
         for k, (r, s) in enumerate(((.105, 0), (.095, .07), (.07, .13), (.045, .17))):
@@ -336,6 +349,7 @@ class Roof:
     def ridge_profile(self, w, h):
         """Bedding courses, a sunk band, two thin tiles, then the round cover."""
         a = w / 2
+        if self.s.plainest: return np.array([(a * 1.25, -.12), (a * 1.1, h * .10), (a * .8, h * .55), (a, h * .72), (a * .5, h), (-a * .5, h), (-a, h * .72), (-a * .8, h * .55), (-a * 1.1, h * .10), (-a * 1.25, -.12)])
         half = [(a * 1.25, -.12), (a * 1.25, .03), (a * 1.05, .035), (a * 1.05, .065), (a * .78, .07), (a * .72, h * .62), (a * 1.0, h * .66),
                 (a * 1.0, h * .74), (a * .82, h * .75), (a * .82, h * .80), (a * .62, h * .82), (a * .56, h * .92), (a * .32, h * .985)]
         return np.array(half + [(0, h)] + [(-x, y) for x, y in half[::-1]])
@@ -347,7 +361,7 @@ class Roof:
         prof = self.ridge_profile(w, h)
         # Broken into laid lengths so joints and tints differ along it.
         L = np.linalg.norm(np.diff(P, axis=0), axis=1); s = np.concatenate([[0], np.cumsum(L)])
-        step = .42
+        step = .42 if not self.s.plainest else .8
         cut = np.linspace(0, s[-1], max(2, int(round(s[-1] / step)) + 1))
         Q = np.stack([np.interp(cut, s, P[:, k]) for k in range(3)], 1)
         Q[:, 1] += self.m.rng.normal(0, .003, len(Q))

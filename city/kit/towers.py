@@ -14,7 +14,7 @@ from parts import *
 from roof import Roof, Section, Style
 from houses import transom
 
-TYPES = ["lookout", "market_tower", "bell_pavilion", "pagoda"]
+TYPES = ["lookout", "market_tower"]
 
 
 def lookout(k):
@@ -122,14 +122,14 @@ def rails_round(k, half, y, h, look, kind="step", bays=3, trim=None):
     ring(one, k)
 
 
-def bracket_row(k, half, z, y, u, n, look, arm, edge, steps_=2, reach=1., corner=True, beam=.12, wall_look=None):
+def bracket_row(k, half, z, y, u, n, look, arm, edge, steps_=2, reach=1., corner=True, beam=.12, wall_look=None, xs=None):
     """Brackets along one side: at the corners, and n between. Plate beam below, eave beam above."""
     m = k.m
     m.box((-half - .28, y - beam, z - .16), (half + .28, y, z + .16), look, bevel=.012, skip="", ease=True, axis=0)
-    xs = np.linspace(-half, half, n + 2)
+    xs = np.linspace(-half, half, n + 2) if xs is None else xs    # both corners counted
     rise = out = 0
     for i, x in enumerate(xs):
-        if i in (0, n + 1): continue
+        if i in (0, len(xs) - 1): continue
         rise, out = bracket(k, x, y, z, u, look, arm, 0, steps_, edge, reach=reach)
     if corner:                                         # corner set, drawn once a side at its right end
         with k.at(half, 0, z):
@@ -240,7 +240,7 @@ def market_tower(k):
         for a, b in zip(g[:-1], g[1:]): apron(k, a + .1, b - .1, yd + h3 - .24, zc, OXBLOOD, .22)
         H["3"] = bracket_row(k, zc, zc, yd + h3 + .10, .074, 5, TW, GREEN.tinted(.62), CREAM.tinted(.55), 1, wall_look=RED_BEAM.tinted(.35), beam=.10)
     ring(b3, k)
-    sign(k, 0, yd + h3 - .62, zc + .20, 1.7, .66, "平太", INK, GOLD, tilt=.16)
+    sign(k, 0, yd + h3 - .62, zc + .20, 1.7, .66, "市樓", INK, GOLD, tilt=.16)
     k.far = True
     # Second roof, short upper wall with deep brackets, third roof.
     y4 = yd + h3 + .10 + H["3"][0]
@@ -268,5 +268,3 @@ def market_tower(k):
     k.mark("post", 4.4, 0, 6.3); k.mark("post", -4.4, 0, -6.3, np.pi)
 
 
-def bell_pavilion(k): pass
-def pagoda(k): pass

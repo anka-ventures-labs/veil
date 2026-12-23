@@ -3,11 +3,11 @@ extends SceneTree
 ##   tools/godot.sh --script res://tests/kit_views.gd -- OUT_DIR shot [shot ...]
 ## A shot is type:view:light[:arg]. Views: eye, near, three, back, close=x,y,z,tx,ty,tz
 ## Lights: sun, blue. With from=DIR the GLB is read from there, without an import.
-const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Daylight := preload("res://world/daylight.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const Mat := preload("res://world/materials.gd")
 
-var rig: Rig
+var sky := Daylight.new()
 var target: SubViewport
 var camera := Camera3D.new()
 var folder := ""
@@ -39,21 +39,8 @@ func run():
 	quit()
 
 func setup_light():
-	rig = Rig.new()
-	world.add_child(rig)
-	rig.setup({"atmosphere": {"aerosol_depth": 0.12}, "twilight": 2, "glow_meter": 1.0, "gain_range": Vector2(0.85, 7.0)})
-	var env := WorldEnvironment.new()
-	env.environment = rig.environment
-	world.add_child(env)
-	var e := rig.environment
-	e.ssao_enabled = true; e.ssao_radius = 0.6; e.ssao_intensity = 1.4
-	e.ssil_enabled = true
-	e.ssr_enabled = false
-	e.glow_enabled = true; e.glow_intensity = 0.35; e.glow_bloom = 0.0; e.glow_hdr_threshold = 1.1
-	rig.sun.shadow_enabled = true
-	rig.sun.directional_shadow_max_distance = 90.0
-	rig.sun.shadow_bias = 0.03; rig.sun.shadow_normal_bias = 1.0
-	rig.sun.shadow_blur = 1.2
+	world.add_child(sky)
+	sky.setup()
 
 func setup_ground():
 	var ground := MeshInstance3D.new()
@@ -92,9 +79,9 @@ func put(type: String, at: Vector3, yaw: float) -> Dictionary:
 		for p in info[list]:
 			var light := OmniLight3D.new()
 			light.position = Vector3(p[0], p[1], p[2])
-			light.light_color = Color(1.0, 0.52, 0.22) if list == "lamps" else Color(1.0, 0.36, 0.14)
-			light.light_energy = 1.0 if list == "lamps" else 0.55
-			light.omni_range = 7.0 if list == "lamps" else 5.0
+			light.light_color = Color(1.0, 0.56, 0.22)
+			light.light_energy = 1.5 if list == "lamps" else 1.0
+			light.omni_range = 7.0 if list == "lamps" else 9.0
 			light.omni_attenuation = 1.6
 			light.shadow_enabled = info[list].size() < 4
 			light.add_to_group("lamps")
@@ -119,31 +106,30 @@ func take(shot: String, out: String):
 				info = put(kind, Vector3(x + wide / 2, 0, s * 12.0), 0.0 if s < 0 else PI)
 				x += wide + 0.02
 	else: info = put(type, Vector3.ZERO, 0.0)
-	light(hour)
 	aim(view, info, type)
-	for i in (24 if hour != last else 5): await Capture.draw(self)
+	light(hour, info)
+	for i in (40 if hour != last else 6):
+		light(hour, info)
+		await Capture.draw(self)
 	last = hour
 	var image := target.get_texture().get_image()
 	var path := out.path_join("%s_%s_%s.png" % [type, view.get_slice("=", 0) + (str(absi(hash(view)) % 1000) if "=" in view else ""), hour])
 	image.save_png(path)
 	print(path, "  ", RenderingServer.viewport_get_render_info(target.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 
-func light(name: String):
-	var night := 0.0
+func light(name: String, info: Dictionary):
 	var hour := 14.6
-	if name == "blue": hour = 17.32; night = 1.0
+	if name == "blue": hour = 17.42
 	if name == "late": hour = 16.2
-	var d := Rig.Atmosphere.sun_direction(37.2, hour, -21.8)
+	if name == "night": hour = 20.0
+	# The eye opens up indoors, as world.gd has it.
+	var local := 1.0
+	for r in info.get("rooms", []):
+		if AABB(Vector3(r.at[0], r.at[1], r.at[2]) - Vector3(r.size[0], r.size[1], r.size[2]) * 0.5, Vector3(r.size[0], r.size[1], r.size[2])).has_point(camera.position): local = 0.3
 	# Fronts look south in the plan; here they look +Z, which is south as well.
-	rig.sun_direction = d
-	rig.haze = 0.35
-	rig.time = 40.0
-	rig.update_light(); rig.update_sky()
-	RenderingServer.global_shader_parameter_set("veil_night", night)
-	for l in get_nodes_in_group("lamps"): l.visible = night > 0.0
-	rig.environment.fog_enabled = true
-	rig.environment.fog_density = 0.0012
-	rig.environment.fog_light_energy = 0.4
+	sky.show_time(hour / 24.0, 40.0, 1.0, local)
+	var lit := smoothstep(0.02, 0.3, sky.night)
+	for l in get_nodes_in_group("lamps"): l.visible = lit > 0.0
 
 func aim(view: String, info: Dictionary, type: String):
 	var lo := Vector3(info.low[0], info.low[1], info.low[2]); var hi := Vector3(info.high[0], info.high[1], info.high[2])

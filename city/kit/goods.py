@@ -26,10 +26,10 @@ def jar(k, x, y, z, r, h, look=BROWN_GLAZE, lid="red", n=14):
     else: k.m.lathe((x, y + h * .93, z), [(r * .5, 0), (0, .001)], Look(TILE, (.03, .03, .03)), n=10)
 
 
-def bowls(k, x, y, z, r, n, look):
+def bowls(k, x, y, z, r, n, look, n_=12):
     for i in range(n):
         q = i * r * .22
-        k.m.lathe((x + k.rng.normal(0, r * .03), y + q, z + k.rng.normal(0, r * .03)), [(r * .42, 0), (r * .45, r * .10), (r * .85, r * .38), (r, r * .62), (r * .96, r * .62)] + ([(r * .4, r * .16), (0, r * .14)] if i == n - 1 else []), look, n=12, crease=50)
+        k.m.lathe((x + k.rng.normal(0, r * .03), y + q, z + k.rng.normal(0, r * .03)), [(r * .42, 0), (r * .45, r * .10), (r * .85, r * .38), (r, r * .62), (r * .96, r * .62)][0 if n_ > 9 else 2:] + ([(r * .4, r * .16), (0, r * .14)] if i == n - 1 else []), look, n=n_, crease=50)
 
 
 def sack(k, x, y, z, r, h, look, open_=None):
@@ -115,14 +115,14 @@ def books(k, x, y, z, n, yaw=0.):
         for i in range(n):
             h = k.rng.uniform(.018, .045); e = k.rng.uniform(-.015, .015, 2)
             blue = cloth(.10, .14, .22) if k.rng.random() < .7 else cloth(.5, .4, .24)
-            k.m.box((-.075 + e[0], q, -.12 + e[1]), (.075 + e[0], q + h, .12 + e[1]), blue, skip="", seg=1)
-            k.m.box((-.074 + e[0], q + .004, -.118 + e[1]), (.079 + e[0], q + h - .004, .124 + e[1]), Look(PLASTER, (.9, .82, .62)), seg=1)
+            k.m.box((-.075 + e[0], q, -.12 + e[1]), (.075 + e[0], q + h, .12 + e[1]), blue, skip="yz" if i == n - 1 else "yzY", seg=1)
+            k.m.panel((-.070 + e[0], q + .004, .1206 + e[1]), (.140, 0, 0), (0, h - .008, 0), Look(PLASTER, (.9, .82, .62)))
             q += h + .001
 
 
-def pot(k, x, y, z, r, look=BROWN_GLAZE):
+def pot(k, x, y, z, r, look=BROWN_GLAZE, n=12):
     """Teapot: body, spout, handle, lid."""
-    k.m.lathe((x, y, z), [(r * .6, 0), (r * .95, r * .4), (r, r * .75), (r * .7, r * 1.15), (r * .4, r * 1.2), (r * .42, r * 1.28), (r * .12, r * 1.34), (r * .14, r * 1.45), (0, r * 1.5)], look, n=12, crease=60)
+    k.m.lathe((x, y, z), [(r * .6, 0), (r * .95, r * .4), (r, r * .75), (r * .7, r * 1.15), (r * .4, r * 1.2), (r * .42, r * 1.28), (r * .12, r * 1.34), (r * .14, r * 1.45), (0, r * 1.5)][::1 if n > 9 else 2], look, n=n, crease=60)
     o = np.array([x, y, z]); c = [(np.cos(a), np.sin(a)) for a in np.linspace(0, 2 * np.pi, 7)[:-1]]
     k.m.sweep(o + np.array([(r * .85, r * .5, 0), (r * 1.3, r * .7, 0), (r * 1.5, r * 1.15, 0)]), np.array(c) * r * .13, look, smooth=True, up=(0, 0, 1), scale=[1.3, 1, .8])
     k.m.sweep(o + np.array([(-r * .8, r * 1.0, 0), (-r * 1.4, r * 1.0, 0), (-r * 1.5, r * .6, 0), (-r * .9, r * .4, 0)]), np.array(c) * r * .09, look, smooth=True, up=(0, 0, 1))
@@ -176,7 +176,7 @@ def shelves(k, x, y, z, w, h, d=.34, rows=4, look=DARK, fill="mixed", yaw=0.):
                     if kind == "jars":
                         r = min(rng.uniform(.085, .14), room * .42, (b - q) / 2)
                         jar(k, q + r, lo, d * .52, r, min(room * .88, r * rng.uniform(1.9, 2.6)), [BROWN_GLAZE, BLACK_GLAZE, CELADON, BLUE_GLAZE][rng.integers(4)], ["red", "wood", None][rng.integers(3)], n=8); q += 2 * r + rng.uniform(.03, .10)
-                    elif kind == "bowls": r = min(.085, (b - q) / 2); bowls(k, q + r, lo, d * .5, r, int(rng.integers(3, 8)), [WHITE_GLAZE, CELADON, BLUE_GLAZE][rng.integers(3)]); q += 2 * r + .035
+                    elif kind == "bowls": r = min(.085, (b - q) / 2); bowls(k, q + r, lo, d * .5, r, int(rng.integers(3, 8)), [WHITE_GLAZE, CELADON, BLUE_GLAZE][rng.integers(3)], n_=8); q += 2 * r + .035
                     elif kind == "cloth":
                         s = min(.36, b - q)
                         if s < .2: break
@@ -187,7 +187,7 @@ def shelves(k, x, y, z, w, h, d=.34, rows=4, look=DARK, fill="mixed", yaw=0.):
                         if room > s * 1.5 and rng.random() < .6: parcel(k, q + s / 2, lo + s * .7, d * .5, s * .95)
                         q += s + .02
                     elif kind == "books": books(k, q + .08, lo, d * .45, int(rng.integers(3, 9)), rng.normal(0, .05)); q += .19
-                    else: r = .075; pot(k, q + r * 1.5, lo, d * .5, r, [BROWN_GLAZE, CELADON, BLACK_GLAZE][rng.integers(3)]); q += r * 3.3
+                    else: r = .075; pot(k, q + r * 1.5, lo, d * .5, r, [BROWN_GLAZE, CELADON, BLACK_GLAZE][rng.integers(3)], n=8); q += r * 3.3
         k.solid((-w / 2, 0, 0), (w / 2, h, d))
 
 

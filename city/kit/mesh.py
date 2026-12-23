@@ -344,6 +344,12 @@ class Mesh:
         y = np.linspace(-np.pi / 2, np.pi / 2, m + 1)
         self.lathe(np.asarray(at, float), np.stack([np.maximum(np.cos(y) * r, 0), np.sin(y) * r * squash], 1), look, n, crease=80, tint=tint)
 
+    def lathe_disc(self, r):
+        """Plain round end facing +z, for eave tiles far off."""
+        a = np.linspace(0, 2 * np.pi, 8)[:-1]
+        c = np.stack([np.cos(a), np.sin(a), 0 * a], 1); o = np.array([0, r * .12, .012])
+        self.add(np.concatenate([[o + [0, 0, .006]], c * r + o]), np.concatenate([[[0, 0, 1.]], unit(c * .5 + [0, 0, 1])]), np.concatenate([[[0, 0]], c[:, :2] * r]), [(0, 1 + i, 1 + (i + 1) % 7) for i in range(7)], Look(0))
+
     def merge(self, other):
         """Take another mesh in, placed where this one is now."""
         for p, n, uv, s, f, c, tri in other.parts:

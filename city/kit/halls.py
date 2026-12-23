@@ -122,7 +122,7 @@ def gable_pair(k, r, w, zp, t, brick, foot=1.0, y0=0., tails=True, inner=OLD_LIM
 
 
 def big(k, w, d, xs, fills, y0=.6, H=3.4, D=.30, out=1.05, raises=(.5, .66, .84), H2=None, fills2=None, porch=True, wood=DARK, cols=None, leaves=None, lat="step", lat2="lantern",
-        head=2.35, t=.5, brick=GREY_BRICK, inner=OLD_LIME, paint=False, u=None, text=None, sign_w=2.0, ink=GOLD, floor=PAVING, back_door=None, back_holes=(), stair_at=None, rail_kind="step", rail_look=None,
+        head=2.35, t=.5, brick=GREY_BRICK, inner=LIME.tinted(.92, .95, 1.), paint=False, u=None, text=None, sign_w=2.0, ink=GOLD, floor=PAVING, back_door=None, back_holes=(), stair_at=None, rail_kind="step", rail_look=None,
         style=None, tails=True, arch=.30, lights=(), lamps_=3, stylemore=None, rows=1, art=False, rear=True, fine=True):
     """A hall between two brick gables. Returns what the furnishing needs."""
     m, rng = k.m, k.rng
@@ -241,8 +241,8 @@ def big(k, w, d, xs, fills, y0=.6, H=3.4, D=.30, out=1.05, raises=(.5, .66, .84)
         k.solid((-e, y1, lip - .14), (e, y1 + .92, lip - .04))
         for i, f in enumerate(fills2 or fills): bay(k, ed[2 * i], ed[2 * i + 1], y1, zd, 2.14, P[1][1] - rp - .62, f, wood, rows=1, lat=lat2, art=False, door_look=leaves)
         k.solid((-e, y1 + 2.2, zd - .06), (e, ytop + .3, zd + .06))
-        k.room((-e, y1, -zf), (e, yr - .6, zd))
-    k.room((-e, y0, -zf + .15), (e, y0 + H if two else yr - .8, zd))
+        k.room((-e, y1, -zf + .15), (e, ytop, zd))
+    k.room((-e, y0, -zf + .15), (e, y0 + H, zd))
     steps(k, 0, d / 2, y0, min(3.6, w * .22))
     for x in (np.linspace(-e, e, lamps_ + 2)[1:-1] if lamps_ else ()): inside_lantern(k, x, y0 + H - (.1 if two else .3), zi * .35, drop=.35)
     if two: inside_lantern(k, 0, P[1][1] - .7, 0, drop=.3)
@@ -408,7 +408,7 @@ def warehouse(k):
             ye = float(r.f(.05)) - .06; reach = r.B - (zf + .25) - .05
             for i in range(7): m.block((-w / 2 + .01, ye - .075 * (7 - i), zf + .2), (w / 2 - .01, ye - .075 * (6 - i) - .005, zf + .25 + reach * (i + 1) / 7), CUT_BRICK.tinted(.88 + .1 * rng.random()), skip="zY", cell=1.2)
     plinth(k, -w / 2 - .05, w / 2 + .05, -d / 2 + .1, d / 2 - .1, y0, kerbs="", floor=Look(COURT, (.8, .77, .72)))
-    ye = float(r.f(.05)) - .07
+    ye = float(r.f(r.B - zf)) - .12
     hi = [(x, .9, y0 + 2.75, .55) for x in (-7.2, -3.8, 3.8, 7.2)]
     holes = [(x + e - a / 2, x + e + a / 2, b, b + h) for x, a, b, h in hi] + [(e - 1.5, e + 1.5, y0, y0 + 3.15, "arch")]
     wall(k, (-e, zf), (e, zf), 0, ye, .50, GREY_BRICK, GREY_BRICK.tinted(.8), holes=holes, foot=(1.2, .02, DADO), arch_look=CUT_BRICK, jamb=CUT_BRICK)
@@ -451,7 +451,7 @@ def warehouse(k):
     k.solid((6.1, y0, 1.0), (8.2, y0 + .62, 2.8))
     for x in (-1.2, -.5, .3, 1.0): goods.jar(k, x, y0, -zf + .7, .30, .82, goods.BROWN_GLAZE, "wood")
     k.solid((-1.55, y0, -zf + .3), (1.35, y0 + .8, -zf + 1.05))
-    k.room((-e, y0, -zf + .25), (e, P[-1][1] - .8, zf - .25)); k.lamp(-3.8, y0 + 3.2, 0); k.lamp(3.8, y0 + 3.2, 0)
+    k.room((-e, y0, -zf + .25), (e, y0 + H, zf - .25)); k.lamp(-3.8, y0 + 3.2, 0); k.lamp(3.8, y0 + 3.2, 0)
     lantern(k, 1.95, y0 + 3.9, zf + .62, .18, .42, drop=.25); m.beam((1.95, y0 + 3.9, zf + .2), (1.95, y0 + 3.95, zf + .75), .05, .06, RAW)
     k.box((-w / 2, 0, -zf - .25), (w / 2, ye - .3, -zf + .25)); k.box((-w / 2, 0, -zf), (-e, ye - .3, zf)); k.box((e, 0, -zf), (w / 2, ye - .3, zf)); k.box((-e, 0, zf - .25), (-1.6, ye - .3, zf + .25)); k.box((1.6, 0, zf - .25), (e, ye - .3, zf + .25))
     k.mark("chest", -4.4, y0, 2.6, np.pi); k.mark("post", 2.6, y0, 1.0); k.mark("door", 0, y0, zf + .6)
@@ -570,14 +570,15 @@ def house_poor(k):
         x = s * (e + .0)
         a, b, T = ((x, zf + t / 2), (x, -zf - t / 2), lambda q: top(zf + t / 2 - q)) if s > 0 else ((x, -zf - t / 2), (x, zf + t / 2), lambda q: top(-zf - t / 2 + q))
         wall(k, a, b, y0 - .1, T, t, MUD, MUD.tinted(.8), ends=(1, 1), cell=.5)
-    # Stones showing at the foot, where rain splashes.
-    for yaw, L, zz in ((0, w - .5, zf + t / 2), (np.pi, w - .5, zf + t / 2), (np.pi / 2, d - .6, e + t / 2), (-np.pi / 2, d - .6, e + t / 2)):
+    # Field stones at the foot, where rain splashes, their top edge uneven.
+    for yaw, L, zz in ((0, w - .48, zf + t / 2), (np.pi, w - .48, zf + t / 2), (np.pi / 2, d - .68, e + t / 2), (-np.pi / 2, d - .68, e + t / 2)):
         with k.at(0, 0, 0, yaw):
-            x = -L / 2
-            while x < L / 2 - .2:
-                q = rng.uniform(.22, .46); h = rng.uniform(.16, .30)
-                if not (yaw == 0 and -.95 < x + q / 2 + .0 < .35): m.box((x, y0 - .15, zz - .10), (min(x + q, L / 2), y0 + h, zz + rng.uniform(.04, .09)), RUBBLE, bevel=.05, skip="yz", ease=True, seg=1)
-                x += q + .02
+            for x0, x1 in (((-L / 2, -.92), (.32, L / 2)) if yaw == 0 else ((-L / 2, L / 2),)):
+                x = np.linspace(x0, x1, max(3, int((x1 - x0) / .16)))
+                h = .30 + .07 * np.sin(x * 5.1 + yaw) + rng.normal(0, .035, len(x))
+                G = np.stack([np.stack([x, np.full(len(x), y0 - .16), np.full(len(x), zz + .07)], 1), np.stack([x, y0 + h * .55, zz + .06 + rng.normal(0, .012, len(x))], 1),
+                              np.stack([x, y0 + h * .9, zz + .035 + rng.normal(0, .01, len(x))], 1), np.stack([x, y0 + h, np.full(len(x), zz - .02)], 1)], 1)
+                m.grid(G, RUBBLE, np.stack([G[..., 0], G[..., 1]], -1))
     m.box((-.99, y0 + 1.93, zf - .26), (.39, y0 + 2.07, zf + .26), RAW, bevel=.02); m.box((1.15, y0 + 1.75, zf - .25), (2.45, y0 + 1.86, zf + .25), RAW, bevel=.02)
     for q in (-.81, .21): post(k, q, y0, y0 + 1.95, zf, .10, RAW, .16)
     def draw(k_, lw, h, s): plank_leaf(k_, lw, h - .03, s, DOOR.tinted(1., .97, .93), .045, ring=False, boards=5)

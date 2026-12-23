@@ -11,6 +11,7 @@ from embreex.mesh_construction import TriangleMesh
 DIRS = 176
 BOUNCE = .09        # light off grey brick and dark timber in shade
 FAR = 60.
+PAPER = .34         # what window paper hands on of the sky it faces
 
 
 def sphere(n):
@@ -22,7 +23,8 @@ def sphere(n):
 
 
 class Sky:
-    def __init__(self, p, tri, ground=0.):
+    def __init__(self, p, tri, ground=0., paper=None):
+        self.paper = np.zeros(len(tri), bool) if paper is None else paper
         self.tri = p[tri].astype(np.float32)
         g = np.cross(self.tri[:, 1] - self.tri[:, 0], self.tri[:, 2] - self.tri[:, 0])
         self.normal = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
@@ -65,6 +67,7 @@ class Sky:
                 value = np.where(reach > FAR, .85, self.lit(land))
                 hit &= t < np.maximum(reach, 0) + .01
             value = np.where(hit, BOUNCE * np.clip(t / 1.2, .25, 1), value)
+            value[hit] = np.where(self.paper[r["primID"][hit]], PAPER, value[hit])
             back = np.zeros(len(k), bool)
             back[hit] = (self.normal[r["primID"][hit]] @ d > .02) & (t[hit] < .5)
             total[k] += w * value; weight[k] += w; inner[k] += w * back
@@ -72,8 +75,8 @@ class Sky:
         return total / weight, inner / weight
 
 
-def sky_share(p, n, tri, scene=None, ground=0.):
-    scene = scene or Sky(p, tri, ground)
+def sky_share(p, n, tri, scene=None, ground=0., paper=None):
+    scene = scene or Sky(p, tri, ground, paper)
     # Vertices that share a place and a direction are asked once.
     key = np.concatenate([np.round(p * 200).astype(np.int64), np.round(n * 8).astype(np.int64)], 1)
     _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
