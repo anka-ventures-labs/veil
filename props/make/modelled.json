@@ -1,0 +1,382 @@
+{
+ "banner": {
+  "kind": "sign",
+  "source": "Modelled from Qing military flags in photographs",
+  "solid": "none"
+ },
+ "bell": {
+  "kind": "temple",
+  "source": "Modelled from Ming temple bells (Great Bell Temple, Beijing; photographs looked at)",
+  "solid": "box"
+ },
+ "bowls": {
+  "kind": "table",
+  "source": "Plain market ware",
+  "solid": "none"
+ },
+ "brazier_kettle": {
+  "kind": "yard",
+  "source": "Iron kettle on a clay brazier, as in northern kitchens",
+  "solid": "cylinder",
+  "lit": 1.0,
+  "smokes": true,
+  "light": [
+   0,
+   0.3,
+   0
+  ]
+ },
+ "brazier_watch": {
+  "kind": "yard",
+  "source": "Iron fire basket on legs for guard posts",
+  "solid": "cylinder",
+  "lit": 1.0,
+  "smokes": true,
+  "light": [
+   0,
+   0.95,
+   0
+  ]
+ },
+ "broom": {
+  "kind": "carry",
+  "source": "Modelled from sorghum brooms in northern markets",
+  "solid": "none"
+ },
+ "cart_hand": {
+  "kind": "cart",
+  "source": "Modelled from the wheelbarrow and hand carts of R. P. Hommel, China at Work, 1937 (looked at, not used)",
+  "solid": "box"
+ },
+ "cart_hay": {
+  "kind": "cart",
+  "source": "Modelled from period photographs of Shanxi farm carts (Sidney Gamble, 1917-1932; looked at, not used)",
+  "solid": "box",
+  "hides": true
+ },
+ "case_300": {
+  "kind": "rifle",
+  "source": "Modelled from the SAAMI drawing of the .300 Winchester Magnum",
+  "solid": "none"
+ },
+ "clothes_line": {
+  "kind": "yard",
+  "source": "Washing on a line between bamboo poles",
+  "solid": "none"
+ },
+ "desk": {
+  "kind": "furniture",
+  "source": "Modelled from a Ming recessed-leg table, Met 1984; tools after scholars' desks in woodcuts",
+  "solid": "box",
+  "light": [
+   -0.66,
+   1.01,
+   -0.22
+  ]
+ },
+ "drum": {
+  "kind": "watch",
+  "source": "Modelled from watch-tower drums (Drum Tower, Xi'an; photographs looked at)",
+  "solid": "box"
+ },
+ "firewood": {
+  "kind": "yard",
+  "source": "Split logs and faggots",
+  "solid": "box"
+ },
+ "green_flag": {
+  "kind": "sign",
+  "source": "A strip of faded green cloth on a bamboo pole",
+  "solid": "none"
+ },
+ "incense_burner": {
+  "kind": "temple",
+  "source": "Modelled from Ming bronze tripod burners in the Met (looked at)",
+  "solid": "cylinder",
+  "smokes": true
+ },
+ "ladder": {
+  "kind": "carry",
+  "source": "Modelled from the ladders in the Along the River scroll and still in use",
+  "solid": "none"
+ },
+ "lantern_large": {
+  "kind": "lantern",
+  "source": "Modelled from photographs of courtyard lanterns, Shanxi",
+  "solid": "none",
+  "wick": 0.7344,
+  "hook": 1.4278,
+  "girth": 0.37,
+  "swing": 1.0,
+  "light": [
+   0,
+   0.7344,
+   0
+  ],
+  "hang": 1.4278
+ },
+ "lantern_medium": {
+  "kind": "lantern",
+  "source": "Modelled from photographs of courtyard lanterns, Shanxi",
+  "solid": "none",
+  "wick": 0.502,
+  "hook": 0.933,
+  "girth": 0.23,
+  "swing": 1.0,
+  "light": [
+   0,
+   0.502,
+   0
+  ],
+  "hang": 0.933
+ },
+ "lantern_post": {
+  "kind": "lantern",
+  "source": "Modelled from photographs of street lantern posts, Pingyao; the lantern is lantern_medium",
+  "solid": "post",
+  "stem": 0.21,
+  "wick": 2.2778,
+  "hook": 2.7088,
+  "girth": 0.23,
+  "swing": 1.0,
+  "light": [
+   0,
+   2.2778,
+   0.56
+  ],
+  "out": 0.56
+ },
+ "lantern_small": {
+  "kind": "lantern",
+  "source": "Modelled from photographs of courtyard lanterns, Shanxi",
+  "solid": "none",
+  "wick": 0.3426,
+  "hook": 0.6237,
+  "girth": 0.15,
+  "swing": 1.0,
+  "light": [
+   0,
+   0.3426,
+   0
+  ],
+  "hang": 0.6237
+ },
+ "lantern_stone": {
+  "kind": "lantern",
+  "source": "Modelled from the Tang stone lantern of Shideng Temple, Shanxi type, simplified",
+  "solid": "cylinder",
+  "wick": 1.32,
+  "hook": 2.2,
+  "girth": 0.2,
+  "swing": 0.0,
+  "light": [
+   0,
+   1.35,
+   0
+  ]
+ },
+ "lantern_watch": {
+  "kind": "lantern",
+  "source": "Modelled from Qing export watercolours of night watchmen: ringed paper cylinder on a wooden foot",
+  "solid": "none",
+  "wick": 0.0976,
+  "hook": 0.452,
+  "girth": 0.095,
+  "swing": 1.4,
+  "light": [
+   0,
+   0.0976,
+   0
+  ],
+  "hang": 0.452
+ },
+ "lion_female": {
+  "kind": "temple",
+  "source": "Sculpted after Qing gate lions of Shanxi courtyards: the female with her cub",
+  "solid": "box"
+ },
+ "lion_male": {
+  "kind": "temple",
+  "source": "Sculpted after Qing gate lions of Shanxi courtyards: the male with a ball",
+  "solid": "box"
+ },
+ "notice_board": {
+  "kind": "street",
+  "source": "Official notice board: posts, boards and a little tiled roof",
+  "solid": "box"
+ },
+ "papers": {
+  "kind": "table",
+  "source": "Loose sheets and rolls; calligraphy by Huang Tingjian, about 1095, Met 39918, CC0",
+  "solid": "none"
+ },
+ "sack": {
+  "kind": "goods",
+  "source": "Modelled from grain sacks in Gamble's Peking market photographs",
+  "solid": "box"
+ },
+ "sacks": {
+  "kind": "goods",
+  "source": "As sack",
+  "solid": "box"
+ },
+ "sampan": {
+  "kind": "boat",
+  "source": "Modelled from sampans in G. R. G. Worcester's surveys (looked at, not used)",
+  "solid": "box",
+  "hides": true,
+  "waterline": 0.24
+ },
+ "screen_hills": {
+  "kind": "furniture",
+  "source": "Unidentified, Retreats in the Spring Hills, 12th century, Met 40056, CC0, in a folding screen after Ming pieces",
+  "solid": "box"
+ },
+ "scroll_bamboo": {
+  "kind": "picture",
+  "source": "Xia Chang, Windblown Bamboo, about 1460, Met 44590, CC0",
+  "solid": "none",
+  "picture": "bamboo"
+ },
+ "scroll_cranes": {
+  "kind": "picture",
+  "source": "Shen Quan, Cranes, Peach Tree, and China Rose, Met 36105, CC0",
+  "solid": "none",
+  "picture": "cranes"
+ },
+ "scroll_landscape": {
+  "kind": "picture",
+  "source": "Zhang Yu, Spring Clouds at the Pine Studio, 1366, Met 41185, CC0",
+  "solid": "none",
+  "picture": "landscape"
+ },
+ "scroll_old_tree": {
+  "kind": "picture",
+  "source": "Wu Zhen, Bamboo, Old Tree, and Rock, 1338, Met 39547, CC0",
+  "solid": "none",
+  "picture": "old_tree"
+ },
+ "scroll_peonies": {
+  "kind": "picture",
+  "source": "Unidentified, Birds and Flowers, Met 40424, CC0",
+  "solid": "none",
+  "picture": "peonies"
+ },
+ "scroll_plum": {
+  "kind": "picture",
+  "source": "Ni Jing, Wintry Plum, 14th century, Met 41191, CC0",
+  "solid": "none",
+  "picture": "plum"
+ },
+ "sign_cloth": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "sign_medicine": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "sign_pawn": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "sign_rice": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "sign_tea": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "sign_wine": {
+  "kind": "sign",
+  "source": "Shop cloths after the street scenes in Along the River; characters set in LXGW WenKai TC (OFL)",
+  "solid": "none",
+  "note": "wall is at -x"
+ },
+ "silk": {
+  "kind": "goods",
+  "source": "Modelled from silk shops in Qing export albums",
+  "solid": "box"
+ },
+ "silk_bolt": {
+  "kind": "goods",
+  "source": "As silk",
+  "solid": "none"
+ },
+ "stall": {
+  "kind": "street",
+  "source": "Market stall: trestle table under a patched awning on poles, after the Along the River scroll",
+  "solid": "box"
+ },
+ "steamers": {
+  "kind": "goods",
+  "source": "Modelled from bamboo steamers in use",
+  "solid": "cylinder"
+ },
+ "target_butt": {
+  "kind": "watch",
+  "source": "Modelled from photographs of straw archery butts, Qing and later",
+  "solid": "none"
+ },
+ "tea_set": {
+  "kind": "table",
+  "source": "Modelled from Yixing teapots in the Met (looked at) and plain white cups",
+  "solid": "none"
+ },
+ "trough": {
+  "kind": "street",
+  "source": "Hitching rail and stone trough",
+  "solid": "box"
+ },
+ "vat": {
+  "kind": "goods",
+  "source": "Modelled from brown-glazed Shanxi storage vats (gang)",
+  "solid": "cylinder"
+ },
+ "vat_bronze": {
+  "kind": "palace",
+  "source": "Modelled from the gilt bronze water vats of the Forbidden City (photographs looked at)",
+  "solid": "cylinder"
+ },
+ "vat_lidded": {
+  "kind": "goods",
+  "source": "As vat, with a plank lid",
+  "solid": "cylinder"
+ },
+ "vat_water": {
+  "kind": "goods",
+  "source": "As vat: a yard's water jar, full",
+  "solid": "cylinder"
+ },
+ "weapon_rack": {
+  "kind": "watch",
+  "source": "Modelled from Qing arms in the Met (36.25.1777 and others; looked at)",
+  "solid": "box"
+ },
+ "wine_jar_one": {
+  "kind": "goods",
+  "source": "Modelled from sealed wine jars with cloth stoppers",
+  "solid": "cylinder"
+ },
+ "wine_jars": {
+  "kind": "goods",
+  "source": "As wine_jar_one",
+  "solid": "box"
+ },
+ "yoke": {
+  "kind": "carry",
+  "source": "Modelled from water carriers' yokes, Hommel 1937",
+  "solid": "none"
+ }
+}

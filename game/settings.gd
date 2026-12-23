@@ -1,0 +1,80 @@
+extends RefCounted
+## What the player set for this machine. Kept apart from campaigns.
+
+const Dense := preload("res://addons/anka_world/display/panel.gd")
+const FILE := "user://settings.cfg"
+const TIERS := ["Low", "Medium", "High", "Ultra"]
+const BUSES := ["World", "Voices", "Interface"]
+const LEVELS := {
+	## How fast a watcher is sure of you, what a hit takes, and how long they look.
+	"traveller": {"name": "Traveller", "sight": 0.65, "harm": 0.6, "patience": 0.7},
+	"marksman": {"name": "Marksman", "sight": 1.0, "harm": 1.0, "patience": 1.0},
+	"ghost": {"name": "Ghost", "sight": 1.4, "harm": 1.5, "patience": 1.4},
+}
+
+var values := {
+	"quality": "High", "scale": 1.0, "fov": 64.0, "sensitivity": 1.0, "scope_sensitivity": 1.0, "invert": false, "fullscreen": false,
+	"Master": 0.9, "World": 1.0, "Voices": 1.0, "Interface": 0.8, "subtitles": true, "text": 1.0,
+	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
+}
+
+
+func of(key: String) -> Variant:
+	return values[key]
+
+
+func change(key: String, value: Variant) -> void:
+	values[key] = value
+
+
+func read(controls: GDScript) -> void:
+	var file := ConfigFile.new()
+	if file.load(FILE) != OK:
+		# Graphics that share a laptop's memory start a step lower.
+		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
+		return
+	for key: String in values: values[key] = file.get_value("settings", key, values[key])
+	controls.take(file.get_value("settings", "keys", {}))
+
+
+func write(controls: GDScript) -> void:
+	var file := ConfigFile.new()
+	for key: String in values: file.set_value("settings", key, values[key])
+	file.set_value("settings", "keys", controls.changed)
+	file.save(FILE)
+
+
+static func make_buses() -> void:
+	for bus: String in BUSES:
+		if AudioServer.get_bus_index(bus) >= 0: continue
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+
+
+func apply(view: Viewport, world: Node) -> void:
+	for bus: String in ["Master"] + BUSES:
+		var i := AudioServer.get_bus_index(bus)
+		if i < 0: continue
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(values[bus], 0.0001)))
+		AudioServer.set_bus_mute(i, values[bus] <= 0.0)
+	if world and world.has_method("set_quality"): world.set_quality(values.quality)
+	if DisplayServer.get_name() == "headless": return
+	var tier := TIERS.find(values.quality)
+	# One drawn pixel a point on a dense screen, rebuilt to the panel's own.
+	var device := RenderingServer.get_rendering_device()
+	var metal := device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
+	var fine: float = Dense.plan(Dense._density(view), true, metal).scale if view is Window else 1.0
+	view.scaling_3d_scale = clampf(values.scale * fine, 0.5, 1.0)
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
+	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][tier]
+	view.screen_space_aa = [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
+	view.positional_shadow_atlas_size = [1024, 2048, 2048, 4096][tier]
+	view.mesh_lod_threshold = [6.0, 4.0, 2.0, 1.0][tier]
+	view.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tier]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][tier], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][tier])
+	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][tier],
+		tier < 3, 0.5, 2, 50.0, 300.0)
+	var want := Window.MODE_FULLSCREEN if values.fullscreen else Window.MODE_WINDOWED
+	if view is Window and view.mode != want: view.mode = want

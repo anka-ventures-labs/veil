@@ -1,0 +1,132 @@
+extends "res://game/people/walker.gd"
+## Somebody of Lingzhou with errands. Comes out of a gate, does what brought
+## them, goes home, and minds what is done in front of them.
+
+enum Mood { OUT, BUSY, HOME, FLEE, TELL, CHAT }
+
+const NAMES := {"merchant": "a stallholder", "farmer": "a porter", "servant": "a servant", "elder": "an old neighbour", "monk": "a monk",
+	"townswoman": "a townswoman", "townsman": "a townsman"}
+
+var mood := Mood.OUT
+var field: Dictionary
+var home := Vector3.ZERO
+var errands := 3
+## A stallholder stays put.
+var stall: Dictionary = {}
+var saw_at := Vector3.ZERO
+var partner: Node3D
+
+var _rest := 0.0
+var _left := 0.0
+var _calm := 0.0
+
+
+func begin(into: Dictionary, from: Vector3, place_now: bool) -> void:
+	field = into
+	home = from
+	title = NAMES.get(kind, "a townsman")
+	add_to_group("townsfolk")
+	if not stall.is_empty():
+		var behind: Vector3 = stall.at
+		if place_now: jump_to(behind)
+		else: go(behind, 1.2)
+		errands = 99
+	elif place_now: jump_to(_somewhere())
+	else: go(_somewhere(), randf_range(1.05, 1.45))
+
+
+func talk_id() -> String:
+	return "street" if mood in [Mood.OUT, Mood.BUSY, Mood.HOME] else ""
+
+
+func _somewhere() -> Vector3:
+	var b: Array = field.box
+	return game.ways.nearest(Vector3(randf_range(b[0], b[2]), 0, randf_range(b[1], b[3])))
+
+
+func think(dt: float) -> void:
+	if not up() or busy > 0.0: return
+	_calm = maxf(0.0, _calm - dt)
+	match mood:
+		Mood.OUT:
+			if walking(): return
+			mood = Mood.BUSY
+			_rest = randf_range(5.0, 16.0)
+			if not stall.is_empty():
+				_rest = 8.0
+				face(global_position + Vector3(sin(stall.yaw + PI), 0, cos(stall.yaw + PI)))
+				pose("work" if randf() < 0.4 else "idle")
+			elif field.what == "pray" and randf() < 0.6: pose("kneel")
+			elif field.what == "work": pose("sweep" if kind == "servant" else "work")
+			else:
+				pose("idle")
+				_turn_to_company()
+		Mood.BUSY:
+			_rest -= dt
+			if _rest > 0.0: return
+			if not stall.is_empty():
+				mood = Mood.OUT
+				return
+			errands -= 1
+			mood = Mood.OUT
+			pose("carry_pole" if kind == "farmer" else "idle")
+			face(null)
+			if errands <= 0: leave()
+			else: go(_somewhere(), randf_range(0.95, 1.4))
+		Mood.HOME, Mood.FLEE:
+			if walking(): return
+			if mood == Mood.FLEE and away < 20.0 and _calm > 0.0:
+				pose("kneel")
+				return
+			game.crowd.dismiss(self)
+		Mood.TELL:
+			_left -= dt
+			var g: Node3D = game.crowd.nearest_guard(global_position)
+			if g == null or _left < 0.0:
+				leave()
+				return
+			if g.global_position.distance_to(global_position) < 4.0:
+				act("point")
+				game.watch.call_out(self, "report")
+				g.search_at(saw_at, 40.0)
+				g._know(saw_at)
+				game.disguise.describe(game.state.worn, game.state.elapsed)
+				leave()
+			elif not walking(): go(g.global_position, 3.0, true)
+
+
+func _turn_to_company() -> void:
+	for other: Node3D in game.around(global_position, 2.6):
+		if other != self and other.up():
+			face(other.global_position)
+			if randf() < 0.5: pose("talk")
+			return
+
+
+func leave() -> void:
+	mood = Mood.HOME
+	stall = {}
+	pose("idle")
+	face(null)
+	go(home, 1.3)
+
+
+## Something terrible. Those who saw who did it may tell, unless the ward is
+## with the stranger.
+func fright(at: Vector3, saw_player: bool) -> void:
+	if not up() or mood in [Mood.FLEE, Mood.TELL] or mood == Mood.CHAT and at.distance_to(global_position) > 30.0: return
+	pose("idle")
+	face(null)
+	stall = {}
+	_calm = 14.0
+	act("startle")
+	busy = 0.3
+	saw_at = game.player.global_position if saw_player else at
+	var loyal: bool = game.state.trust.get(game.world.district(global_position), 0) >= 2
+	if saw_player and not loyal and randf() < (0.15 if game.state.know("lists.burnt") else 0.45) and game.crowd.nearest_guard(global_position) != null:
+		mood = Mood.TELL
+		_left = 40.0
+		return
+	mood = Mood.FLEE
+	var out: Vector3 = home if home.distance_to(at) > 25.0 else global_position + (global_position - at).normalized() * 30.0
+	go(out, randf_range(3.4, 4.6), true)

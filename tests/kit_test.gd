@@ -1,0 +1,155 @@
+extends SceneTree
+## Checks every building file against the contract in docs/ARCHITECTURE.md, then
+## walks a player-sized capsule through every door and up every stair.
+##   tools/godot.sh --headless --script res://tests/kit_test.gd [-- type ...]
+const DIR := "res://art/city"
+const SIZE := {  # footprints the plan counts on, frontage by depth
+	"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
+	"house_gate": [4, 4], "house_poor": [8, 5], "hall_yamen": [20, 12], "hall_temple": [22, 15], "bell_pavilion": [8, 8], "pagoda": [16, 16],
+	"hall_throne": [56, 40], "palace_side": [24, 10], "palace_gate": [26, 12], "library": [19, 11], "barracks": [26, 8], "mansion": [19, 11],
+	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
+	"stele": [1.6, 1], "city_wall": [10, 6], "city_wall_open": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
+	"water_gate": [30, 7], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
+	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
+	"shelter_1": [5, 4], "shelter_2": [9, 8]}
+const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2"]
+## Ways a player must be able to walk, as points on the plan; height follows the ground.
+const WALKS := {
+	"hall_throne": [[Vector3(4.5, 0, 24), Vector3(4.5, 0, 10.5), Vector3(0, 0, 10.5), Vector3(0, 0, 4)]],
+	"hall_temple": [[Vector3(0, 0, 11), Vector3(0, 0, 3.6)]],
+	"hall_yamen": [[Vector3(0, 0, 9), Vector3(0, 0, 0)]],
+	"pagoda": [[Vector3(0, 0, 11), Vector3(0, 0, 2.6)]],
+	"bridge_arch": [[Vector3(0, 0, -13), Vector3(0, 0, 13)], [Vector3(5.5, 0, 13), Vector3(5.5, 0, -13)]],
+	"bridge_flat": [[Vector3(0, 0, -9), Vector3(0, 0, 9)]],
+	"market_tower": [[Vector3(0, 0, -9), Vector3(0, 0, 9)], [Vector3(-9, 0, 0), Vector3(9, 0, 0)]],
+	"palace_gate": [[Vector3(0, 0, 9), Vector3(0, 0, -9)], [Vector3(7.6, 0, 9), Vector3(7.6, 0, -9)], [Vector3(-7.6, 0, 9), Vector3(-7.6, 0, -9)]],
+	"city_gate": [[Vector3(0, 0, 10), Vector3(0, 0, -10)]],
+	"house_gate": [[Vector3(0, 0, 4), Vector3(0, 0, -4)]],
+	"arch_wood": [[Vector3(0, 0, 4), Vector3(0, 0, -4)], [Vector3(6.1, 0, 4), Vector3(6.1, 0, -4)]],
+	"arch_stone": [[Vector3(0, 0, 4), Vector3(0, 0, -4)]],
+	"quay_steps": [[Vector3(3.6, 0, 0.8), Vector3(0, 0, 0.8), Vector3(-3.6, 0, 0.8)]],
+	"bell_pavilion": [[Vector3(0, 0, 7), Vector3(0, 0, 2.4)]],
+}
+## Where the last step should end, in height.
+const TOPS := {"hall_throne": 4.5}
+
+var bad := 0
+var bytes := 0
+var body: StaticBody3D
+var capsule := CapsuleShape3D.new()
+
+func _initialize(): run.call_deferred()
+
+func say(type: String, what: String):
+	bad += 1
+	print("  FAIL ", type, ": ", what)
+
+func run():
+	capsule.radius = 0.32; capsule.height = 1.86
+	var asked := OS.get_cmdline_user_args()
+	var all: Array[String] = []
+	for f in DirAccess.get_files_at(DIR):
+		if f.ends_with(".json"): all.append(f.get_basename())
+		if f.ends_with(".glb") or f.ends_with(".json"): bytes += FileAccess.get_file_as_bytes(DIR.path_join(f)).size() if asked.is_empty() else 0
+	for t in SIZE:
+		if not all.has(t): say(t, "is missing")
+	for t in all:
+		if asked.is_empty() or t in asked: await check(t)
+	if asked.is_empty():
+		print("%d types, %.1f MB" % [all.size(), bytes / 1e6])
+		if bytes > 188743680: say("all", "over 180 MB")
+	print("KIT ", "OK" if bad == 0 else "%d FAILED" % bad)
+	quit(1 if bad else 0)
+
+func check(type: String):
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(type + ".json")))
+	var doc := GLTFDocument.new(); var state := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(DIR.path_join(type + ".glb")), state, 8) != OK: say(type, "does not load"); return
+	var node := doc.generate_scene(state)
+	var mesh := node.find_child("mesh", true, false) as MeshInstance3D; var solid := node.find_child("solid", true, false) as MeshInstance3D
+	if not mesh or not solid: say(type, "no mesh or no solid"); node.free(); return
+	if mesh.mesh.surface_get_material(0).resource_name != "surface": say(type, "surface 0 is not surface")
+	if mesh.mesh.get_surface_count() > 1 and mesh.mesh.surface_get_material(1).resource_name != "paper": say(type, "surface 1 is not paper")
+	var a := mesh.mesh.surface_get_arrays(0)
+	for k in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+		if a[k] == null or a[k].is_empty(): say(type, "surface lacks array %d" % k)
+	for i in range(0, a[Mesh.ARRAY_NORMAL].size(), 997):
+		if absf(a[Mesh.ARRAY_NORMAL][i].length() - 1.0) > 0.05: say(type, "normals are off"); break
+	for key in ["size", "boxes", "rooms", "lanterns", "lamps", "doors", "marks"]:
+		if not info.has(key): say(type, "json lacks " + key)
+	for m in info.marks:
+		if not (m.has("kind") and m.has("at") and m.has("yaw")): say(type, "a mark is incomplete")
+		if m.kind == "ladder" and not m.has("height"): say(type, "ladder without height")
+	# Size, against the plan, eaves and steps allowed.
+	var base := type if SIZE.has(type) else type.left(type.rfind("_"))
+	var want: Array = SIZE[base]
+	for i in 2:
+		var is_: float = info.size[0 if i == 0 else 2]
+		if is_ < want[i] * 0.8 - 0.2 or is_ > want[i] + maxf(4.6, want[i] * 0.35): say(type, "%s is %.1f m, plan has %.1f" % ["front" if i == 0 else "depth", is_, want[i]])
+	if type in ROOMS and info.rooms.is_empty(): say(type, "has no rooms")
+	# Leaves hang where the json says.
+	for i in info.doors.size():
+		var l := node.find_child("door_%d_l" % i, true, false) as Node3D
+		if not l: say(type, "door %d has no left leaf" % i); continue
+		var d: Dictionary = info.doors[i]
+		var hinge: Vector3 = Vector3(d.at[0], d.at[1], d.at[2]) - Vector3(cos(d.yaw), 0, -sin(d.yaw)) * (d.width * 0.5)
+		if l.position.distance_to(hinge) > 0.02: say(type, "door %d hinge is off by %.2f" % [i, l.position.distance_to(hinge)])
+		if d.width < 0.9 or d.height < 1.95: say(type, "door %d is %.2f by %.2f" % [i, d.width, d.height])
+	# Solid: every edge used once each way.
+	var faces := solid.mesh.get_faces()
+	var edges := {}
+	for i in range(0, faces.size(), 3):
+		for j in 3:
+			var e := [faces[i + j].snappedf(0.001), faces[i + (j + 1) % 3].snappedf(0.001)]
+			edges[e] = edges.get(e, 0) + 1
+	var open := 0
+	for e in edges:
+		if edges.get([e[1], e[0]], 0) != edges[e]: open += 1
+	if open: say(type, "solid has %d open edges" % open)
+	# A body to walk on, with ground beneath.
+	body = StaticBody3D.new()
+	var hold := CollisionShape3D.new(); var shape := ConcavePolygonShape3D.new(); shape.set_faces(faces); shape.backface_collision = true; hold.shape = shape
+	body.add_child(hold)
+	var floor_ := CollisionShape3D.new(); var slab := BoxShape3D.new(); slab.size = Vector3(200, 1, 200); floor_.shape = slab; floor_.position.y = -0.5
+	if not (type.begins_with("quay") or type.begins_with("bridge") or type == "water_gate"): body.add_child(floor_)
+	else:
+		for s in [-1, 1]:                             # banks either side of the water
+			if type.begins_with("quay") and s > 0: continue
+			var land := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(200, 1, 40); land.shape = b; land.position = Vector3(0, -0.5, s * (20 + (0 if type.begins_with("quay") else 6))); body.add_child(land)
+	root.add_child(body)
+	await physics_frame
+	await physics_frame
+	for i in info.doors.size():
+		var d: Dictionary = info.doors[i]
+		var at := Vector3(d.at[0], d.at[1], d.at[2]); var out := Vector3(sin(d.yaw), 0, cos(d.yaw))
+		walk(type, "door %d" % i, [at + out * 0.9, at - out * 0.75], at.y + 0.3)
+	for w in WALKS.get(type, []): walk(type, "way", w, 0.6, TOPS.get(type, -99.0))
+	if type == "city_ramp":
+		walk(type, "stair", [Vector3(-13, 0, -0.3), Vector3(10.2, 0, -0.3), Vector3(10.2, 0, -2.6)], 0.4, 10.3)
+	for s in info.get("stairs", []): walk(type, "stair", [Vector3(s.at[0], 0, s.at[2]), Vector3(s.to[0], 0, s.to[2])], s.at[1] + 0.3, s.to[1])
+	body.free(); node.free()
+
+func blocked(p: Vector3) -> String:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule; q.transform.origin = p + Vector3.UP * (0.93 + 0.02); q.margin = 0.0
+	return "" if root.world_3d.direct_space_state.intersect_shape(q, 1).is_empty() else "blocked"
+
+func fall(p: Vector3, down := 1.2) -> float:
+	## How low the capsule sinks from p, stopping on what holds it.
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule; q.transform.origin = p + Vector3.UP * 0.95; q.motion = Vector3.DOWN * down; q.margin = 0.0
+	return p.y - down * root.world_3d.direct_space_state.cast_motion(q)[0]
+
+func walk(type: String, name: String, points: Array, y: float, top := -99.0):
+	## Steps of six centimetres, up to 0.4 m of climb each, as the player moves.
+	var p: Vector3 = points[0]; p.y = fall(Vector3(p.x, y, p.z), 3.0)
+	for i in range(1, points.size()):
+		var to: Vector3 = points[i]
+		var n := int(ceilf(Vector2(to.x - p.x, to.z - p.z).length() / 0.06)); var from := p
+		for k in n:
+			var next := Vector3(lerpf(from.x, to.x, (k + 1.0) / n), p.y, lerpf(from.z, to.z, (k + 1.0) / n))
+			var lift := 0.0
+			while lift <= 0.4 and blocked(next + Vector3.UP * lift) != "": lift += 0.05
+			if lift > 0.4: say(type, "%s: stuck at (%.2f, %.2f, %.2f)" % [name, next.x, next.y, next.z]); return
+			next.y = fall(next + Vector3.UP * lift, lift + 0.45); p = next
+	if top > -90 and absf(p.y - top) > 0.35: say(type, "%s ends at height %.2f, not %.2f" % [name, p.y, top])

@@ -1,0 +1,804 @@
+extends Node3D
+## Veil of the Mandate. Puts the city, its people and the player together,
+## runs them in order each physics frame, and holds what they all ask for:
+## rays, light, who is near, and what happens when somebody dies.
+
+const State := preload("res://game/state.gd")
+const Story := preload("res://game/story.gd")
+const Settings := preload("res://game/settings.gd")
+const Controls := preload("res://game/controls.gd")
+const Economy := preload("res://game/economy.gd")
+const Saves := preload("res://game/saves.gd")
+const Cues := preload("res://game/cues.gd")
+const Ways := preload("res://game/people/ways.gd")
+const Marks := preload("res://game/marks.gd")
+const Zones := preload("res://game/zones.gd")
+const Disguise := preload("res://game/disguise.gd")
+const Bodies := preload("res://game/people/bodies.gd")
+const Doors := preload("res://game/doors.gd")
+const Player := preload("res://game/player/player.gd")
+const View := preload("res://game/player/view.gd")
+const Rifle := preload("res://game/player/rifle.gd")
+const Throwing := preload("res://game/player/throwing.gd")
+const Reach := preload("res://game/player/reach.gd")
+const HeldRifle := preload("res://game/player/held.gd")
+const Watch := preload("res://game/watch/watch.gd")
+const Bolts := preload("res://game/watch/bolts.gd")
+const Crowd := preload("res://game/people/crowd.gd")
+const Court := preload("res://game/people/court.gd")
+const Gossip := preload("res://game/people/gossip.gd")
+const Opening := preload("res://game/opening.gd")
+const Fx := preload("res://game/fx.gd")
+const Interface := preload("res://ui/interface.gd")
+const Person := preload("res://people/person.gd")
+
+const WORLD := "res://world/world.gd"
+const WALKABLE := "res://city/navigation.res"
+const GREYBOX := "res://tests/greybox.gd"
+const CELL := 4.0
+
+## Tests set these before the scene enters the tree.
+var greybox := false
+var testing := false
+
+var world: Node3D
+var settings := Settings.new()
+var cues := Cues.new()
+var ui: Control
+var state: RefCounted
+var story: RefCounted
+var economy: RefCounted
+var ways: RefCounted
+var zones: RefCounted
+var marks: RefCounted
+var disguise: RefCounted
+var bodies: RefCounted
+var opening: RefCounted
+var stage: Node3D
+var player: CharacterBody3D
+var view: Camera3D
+var rifle: Node3D
+var throwing: Node3D
+var reach: Node
+var doors: Node3D
+var watch: Node3D
+var bolts: Node3D
+var crowd: Node3D
+var court: Node3D
+var gossip: Node3D
+var fx: Node3D
+
+## The page over the game, or "" while playing.
+var page := "title"
+var ward := ""
+var light_on_player := 1.0
+## Who is being spoken to, and where the talk stands.
+var talking := {}
+var reading := ""
+## Words over people's heads: {who, text, left}.
+var spoken: Array[Dictionary] = []
+var notices: Array[Dictionary] = []
+var saved_at := 0.0
+
+var _near := {}
+var _frame := 0
+var _taken := -1.0
+var _closing := false
+var _hour_shown := -1
+
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	Settings.make_buses()
+	if testing: Saves.apart = "test_"
+	else: settings.read(Controls)
+	Controls.install()
+	# Until the city's walkable map has been baked there is only the greybox.
+	var script := WORLD if ResourceLoader.exists(WALKABLE) and not greybox else GREYBOX
+	world = load(script).new()
+	add_child(world)
+	zones = Zones.new(world)
+	marks = Marks.new(world)
+	# People are placed at once, so the first answer cannot wait for a frame.
+	NavigationServer3D.map_set_use_async_iterations(world.navigation_map, false)
+	NavigationServer3D.map_force_update(world.navigation_map)
+	ways = Ways.new(world.navigation_map)
+	add_child(cues)
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+	ui = Interface.new()
+	ui.game = self
+	canvas.add_child(ui)
+	if not testing: Settings.Dense.fit(get_window(), Vector2i(1280, 720))
+	settings.apply(get_viewport(), world)
+	begin({})
+	player.gone = true
+	open("title")
+
+
+# ---------------------------------------------------------------- campaigns
+
+## Sets the stage for a new campaign, or for the one in a save.
+func begin(data: Dictionary) -> void:
+	if stage:
+		remove_child(stage)
+		stage.queue_free()
+	ways.forget_all()
+	for i in world.lamps.size():
+		if not world.lamps[i].lit: set_lamp(i, true)
+	stage = Node3D.new()
+	add_child(stage)
+	state = State.new()
+	if not data.is_empty(): state.unpack(data.state)
+	saved_at = state.elapsed
+	story = Story.new()
+	story.state = state
+	story.noted.connect(note)
+	story.fated.connect(_fated)
+	story.deed.connect(_deed)
+	economy = Economy.new(story)
+	disguise = Disguise.new()
+	bodies = Bodies.new(self)
+	opening = Opening.new(self)
+	spoken.clear()
+	notices.clear()
+	_near.clear()
+	_taken = -1.0
+	_set_clock()
+	fx = _stage(Fx.new())
+	player = Player.new()
+	doors = Doors.new()
+	watch = Watch.new()
+	bolts = Bolts.new()
+	crowd = Crowd.new()
+	court = Court.new()
+	gossip = Gossip.new()
+	view = View.new()
+	rifle = Rifle.new()
+	throwing = Throwing.new()
+	reach = Reach.new()
+	bolts.game = self
+	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts]: stage.add_child(part)
+	player.setup(self)
+	var start: Dictionary = marks.of("start")[0]
+	player.global_position = start.at
+	player.yaw = start.yaw
+	player.pitch = -0.16
+	for part: Node in [doors, watch, court, crowd, gossip, view, rifle, throwing, reach]: part.setup(self)
+	view.add_child(HeldRifle.new(self))
+	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
+	player.fell.connect(_captured)
+	if data.get("prototype", false):
+		for f: Node3D in court.six:
+			if state.office_held(f.row.id): continue
+			story.apply(f.row.fates.dead.get("then", []))
+			f.go_down(true, Vector3.ZERO)
+			bodies.hide(bodies.row_of(f))
+		if state.know("martial"): watch.martial()
+	elif not data.is_empty(): _restore(data)
+	_sort_near()
+	_weigh()
+
+
+func _stage(node: Node3D) -> Node3D:
+	stage.add_child(node)
+	return node
+
+
+func save(slot: String) -> bool:
+	state.loaded = rifle.gun.count()
+	var data := {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
+		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described,
+		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
+	var well := Saves.write(slot, data)
+	if well: saved_at = state.elapsed
+	if not well: note("The campaign could not be saved. Is the disk full?")
+	return well
+
+
+func load_save(slot: String) -> bool:
+	var data := Saves.bring_up(Saves.read(slot), State.VERSION)
+	if data.is_empty(): return false
+	begin(data)
+	open("")
+	return true
+
+
+func _restore(data: Dictionary) -> void:
+	for i in world.lamps.size(): set_lamp(i, not i in data.lamps)
+	watch.unpack(data.watch)
+	court.unpack(data.court)
+	disguise.described = data.described
+	doors.unpack(data.doors)
+	var people := {}
+	for who: Node3D in watch.guards + court.six + court.folk: people[who.id] = who
+	# Court bodies are known by their stage number, not their name.
+	bodies.unpack(data.bodies, people)
+	crowd.fill()
+	player.unpack(data.player)
+	if people.has(data.player.carrying): reach.carry(people[data.player.carrying])
+
+
+func autosave() -> void:
+	if not player.gone and watch.calm(): save("auto")
+
+
+# -------------------------------------------------------------------- frame
+
+func _physics_process(dt: float) -> void:
+	if page == "talk" and not _closing: view.tick(dt)
+	if _closing or (page != "" and page != "title"): return
+	_frame += 1
+	state.elapsed += dt
+	state.pass_time(dt / 60.0)
+	if _frame % 10 == 0: _set_clock()
+	ways.tick()
+	if _frame % 3 == 0: _sort_near()
+	player.tick(dt)
+	if _frame % 6 == 0: _weigh()
+	story.calm = watch.calm()
+	watch.tick(dt)
+	crowd.tick(dt)
+	court.tick(dt)
+	gossip.tick(dt)
+	doors.tick(dt)
+	bolts.tick(dt)
+	rifle.tick(dt)
+	throwing.tick(dt)
+	view.tick(dt)
+	reach.tick(dt)
+	fx.tick(dt, view.global_position)
+	if page == "" and _frame % 6 == 0:
+		_teach()
+		opening.tick(dt * 6.0)
+	if _frame % 60 == 0: _second()
+	if _taken > 0.0:
+		_taken -= dt
+		if _taken <= 0.0: _wake_up()
+
+
+func _process(dt: float) -> void:
+	for s in spoken.duplicate():
+		s.left -= dt
+		if s.left <= 0.0 or not is_instance_valid(s.who): spoken.erase(s)
+	if not notices.is_empty() and page != "title":
+		notices[0].left -= dt
+		if notices[0].left <= 0.0: notices.pop_front()
+
+
+func _second() -> void:
+	bodies.tick()
+	court.tidy()
+	watch.lanterns(world.night)
+	cues.ambience(state.hour, world.night, world.rain, ward)
+	cues.mood("done" if page == "title" else ("hunted" if watch.hunted() else ("calm" if watch.calm() else "watched")))
+	cues.strain(1.0 - player.stamina)
+	var shown := int(state.hour)
+	if shown != _hour_shown:
+		if _hour_shown >= 0: _strike_hour(shown)
+		_hour_shown = shown
+	_learn_places()
+	if state.elapsed - saved_at > 75.0 and page == "": autosave()
+
+
+func _set_clock() -> void:
+	world.hour = state.hour
+	if world.get("day") != null: world.day = state.day
+
+
+func _strike_hour(h: int) -> void:
+	match h:
+		5:
+			cues.play("dawn_drum")
+			note("The dawn drum. The gates open.")
+			state.facts.erase("lantern_pass")
+		19:
+			cues.play("dawn_drum")
+			note("The evening drum." + (" No one may be out without a pass." if curfew() else ""))
+		22, 0, 2: cues.play("watch_beat")
+
+
+func _sort_near() -> void:
+	_near.clear()
+	var at := player.global_position
+	for list: Array in [watch.guards, crowd.people, court.six, court.folk]:
+		for who: Node3D in list:
+			who.away = who.global_position.distance_to(at)
+			if not who.visible: continue
+			var cell := Vector2i(floori(who.global_position.x / CELL), floori(who.global_position.z / CELL))
+			if _near.has(cell): _near[cell].append(who)
+			else: _near[cell] = [who]
+			if (_frame / 3 + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or (player.scoped and who.away < 130.0) else (1 if who.away < 70.0 else 2))
+
+
+func _weigh() -> void:
+	ward = world.district(player.global_position)
+	light_on_player = light_at(player.chest())
+	disguise.weigh(self)
+
+
+## What the opening waits for, written down as it happens.
+func _teach() -> void:
+	var did := func(what: String) -> void: state.facts["did." + what] = true
+	if player.scoped:
+		did.call("scoped")
+		var who: Node3D = view.who_in_sight()
+		if who and who.up():
+			did.call("named")
+			if who.is_in_group("figures"): state.facts["seen." + who.row.id] = true
+	if "townsman" in state.clothes: did.call("coat")
+	if state.worn != "field":
+		if not player.armed: did.call("stowed")
+		if disguise.blended: did.call("blended")
+		if disguise.offence < 0.1:
+			for g: Node3D in around(player.global_position, 7.0):
+				if g.is_in_group("watch") and g.up() and clear(g.eye(), player.chest()): did.call("passed")
+	if player.global_position.y < 2.0: did.call("down")
+	if not state.heard.is_empty(): did.call("listened")
+
+
+func _learn_places() -> void:
+	if player.gone: return
+	if not state.found.has(ward):
+		state.found[ward] = true
+		ui.enter_ward(ward)
+	var at := player.global_position
+	for kind: String in ["chest", "hide", "hideout", "drum", "ladder", "notice", "pray", "trader"]:
+		var list: Array = marks.of(kind)
+		for i in list.size():
+			if list[i].at.distance_to(at) < 22.0: state.found["%s %d" % [kind, i]] = true
+
+
+# ----------------------------------------------------------- asked for by all
+
+func ray(a: Vector3, b: Vector3, mask: int) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, mask))
+
+
+func clear(a: Vector3, b: Vector3) -> bool:
+	return ray(a, b, 1).is_empty()
+
+
+## Share of the player that can be seen from a point.
+func exposure(from: Vector3) -> float:
+	var at := player.global_position
+	var much := 0.0
+	if clear(from, player.eye()): much += 0.4
+	if clear(from, player.chest()): much += 0.4
+	if clear(from, at + Vector3(0, 0.3, 0)): much += 0.2
+	return much
+
+
+func light_at(p: Vector3) -> float:
+	var light: float = world.light_at(p)
+	if world.night < 0.4: return light
+	for g: Node3D in around(p, 7.0):
+		if g.is_in_group("watch") and g.lantern and g.lantern.visible: light = maxf(light, 0.9 - g.global_position.distance_to(p) / 8.0)
+	return light
+
+
+func around(at: Vector3, reach_: float) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var n := ceili(reach_ / CELL)
+	var c := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+	for x in range(-n, n + 1):
+		for z in range(-n, n + 1):
+			for who: Variant in _near.get(c + Vector2i(x, z), []):
+				if is_instance_valid(who) and who.global_position.distance_to(at) <= reach_: out.append(who)
+	return out
+
+
+## What something solid is made of.
+func stuff_of(hit: Dictionary) -> String:
+	if world.has_method("stuff_at"): return world.stuff_at(hit)
+	return hit.collider.get_meta("stuff", "brick")
+
+
+func make_person(role: String, seed_: int) -> Node3D:
+	return Person.create(role, seed_)
+
+
+func set_lamp(i: int, lit: bool) -> void:
+	world.lamps[i].lit = lit
+	if world.has_method("set_lamp"): world.set_lamp(i, lit)
+
+
+func level() -> Dictionary:
+	return Settings.LEVELS[state.difficulty]
+
+
+func curfew() -> bool:
+	return not State.between(state.hour, 5.0, 19.0) and not story.holds(["fate zhao persuaded"])
+
+
+## Where a place in the story data is. With no name, `off` is a point of the city.
+func spot(place: String, off: Variant, snap := true) -> Vector3:
+	var at: Vector3
+	if off is String:
+		for m: Dictionary in marks.of(off):
+			if m.get("place", "") == place and at == Vector3.ZERO: at = m.at
+		# A house that nobody can enter has a bench on its porch, or a door.
+		for other: String in ["seat", "door"]:
+			if at == Vector3.ZERO: for m: Dictionary in world.marks(other):
+				if m.get("place", "") == place and at == Vector3.ZERO: at = m.at
+		if at == Vector3.ZERO: at = world.place(place).at
+	elif place == "": at = Vector3(off[0], off[1], off[2])
+	else:
+		var p: Dictionary = world.place(place)
+		assert(not p.is_empty(), "No place called " + place)
+		at = p.at + Basis(Vector3.UP, p.yaw) * Vector3(off[0], off[1], off[2])
+	if snap: return ways.nearest(at)
+	# Something lying there rests on whatever is under it.
+	var under := ray(at + Vector3(0, 1.7, 0), at - Vector3(0, 0.6, 0), 1)
+	return under.position + Vector3(0, 0.02, 0) if under else at
+
+
+func home_at() -> Vector3:
+	return marks.of("hideout")[state.base].at if state.base >= 0 else Vector3.INF
+
+
+func at_home() -> bool:
+	return state.base >= 0 and player.global_position.distance_to(home_at()) < 7.0
+
+
+func note(text: String) -> void:
+	if notices.any(func(n: Dictionary) -> bool: return n.text == text): return
+	notices.append({"text": text, "left": 2.4 + text.length() * 0.035})
+	if notices.size() > 4: notices.pop_front()
+
+
+func say(who: Node3D, text: String, carries: float) -> void:
+	if player.gone or who.global_position.distance_to(player.global_position) > carries: return
+	spoken = spoken.filter(func(s: Dictionary) -> bool: return s.who != who)
+	spoken.append({"who": who, "text": text, "left": 1.4 + text.length() * 0.055})
+	if spoken.size() > 3: spoken.pop_front()
+
+
+# ---------------------------------------------------------------- what is done
+
+func killed(who: Node3D, push: Vector3, how: String) -> void:
+	var running: bool = who.is_in_group("watch") and who.runner
+	who.go_down(true, push)
+	state.tally.killed += 1
+	var where: String = world.district(who.global_position)
+	if who.is_in_group("watch"):
+		state.tally.guards += 1
+		if running: note("The runner is down. The drum stays quiet.")
+	elif who.is_in_group("figures"):
+		if court.six.has(who): story.apply(["fate %s dead" % who.row.id])
+		story.apply(who.row.get("death", []))
+	else: state.shift_trust(where, -2)
+	if how == "shot": state.facts["cracked"] = true
+	if how == "shot": court.alarm(who.global_position, 45.0)
+	crowd.fright(who.global_position, 14.0, false)
+
+
+func knocked(who: Node3D, push: Vector3) -> void:
+	var running: bool = who.is_in_group("watch") and who.runner
+	who.go_down(false, push)
+	state.tally.knocked += 1
+	if running: note("The runner is down. The drum stays quiet.")
+
+
+## A great one laid down at the hideout is a captive.
+func captive(who: Node3D) -> void:
+	if not court.six.has(who) or who.life != who.Life.OUT or not at_home(): return
+	if not who.row.fates.has("ransomed") or not state.office_held(who.row.id): return
+	bodies.hide(bodies.row_of(who))
+	state.facts["captive." + who.row.id] = true
+	note("%s is yours to bargain with." % who.title)
+
+
+func _fated(id: String, how: String) -> void:
+	var row: Dictionary = story.noble(id)
+	note(row.fates[how].note)
+	story.apply(row.fates[how].get("then", []))
+	if state.tracked == id: state.tracked = ""
+	if how == "dead" and id in ["zhao", "wu"]: watch.raise_city()
+	if how == "dead" and id == "zhao": watch.martial()
+	cues.play("learnt")
+	call_deferred("autosave")
+
+
+func _deed(line: String) -> void:
+	match line:
+		"do trade": open("trade")
+		"do pass":
+			state.facts["lantern_pass"] = true
+			note("A lantern pass, good until the dawn drum.")
+		"do boat":
+			state.facts["boat.leaving"] = true
+			call_deferred("leave")
+		"do home": open("hideout")
+		"do aid":
+			state.shift_trust(ward, 1)
+			state.tally.helped += 1
+		_:
+			if line.begins_with("cue "): cues.play(line.substr(4))
+			else: push_error("Unknown deed: " + line)
+
+
+func read_paper(id: String) -> void:
+	story.learn(id)
+	cues.play("paper")
+	reading = id
+	open("read")
+
+
+func cut_drum(m: Dictionary) -> void:
+	player.begin("take", 3.0, func() -> void:
+		state.facts["cut." + str(m.at)] = true
+		watch.silence(m)
+		note("The skin is slit. That drum will not carry."))
+
+
+func bribe(g: Node3D) -> void:
+	state.give("coin", -3)
+	cues.play("coin")
+	g.turn_to(g.Mind.RETURN)
+	note("He looks the other way.")
+
+
+func talk(who: Node3D) -> void:
+	who.halt()
+	who.face(player.global_position)
+	who.watch_point(player.eye())
+	talk_about(who.talk_id(), who)
+
+
+func read_board() -> void:
+	talk_about("board", null)
+
+
+func talk_about(id: String, who: Node3D) -> void:
+	var t: Dictionary = story.talks[id]
+	var fit: Array = t.open.filter(func(node: String) -> bool: return story.holds(t.nodes[node].get("when", [])))
+	if fit.is_empty(): return
+	if id == "street": state.facts["did.listened"] = true
+	talking = {"id": id, "who": who, "name": who.title.capitalize() if who and id == "street" else t.name}
+	speak(fit.pick_random() if t.get("any", false) else fit[0])
+
+
+## Goes to a line of the talk. An empty name ends it.
+func speak(node: String) -> void:
+	if node == "":
+		if talking.get("who") and is_instance_valid(talking.who):
+			talking.who.watch_point(null)
+			talking.who.face(null)
+		talking = {}
+		if page == "talk": open("")
+		return
+	talking.node = node
+	var n: Dictionary = story.talks[talking.id].nodes[node]
+	talking.say = n.say[randi() % n.say.size()] if n.say is Array else n.say
+	open("talk")
+	story.apply(n.get("do", []))
+
+
+func choices() -> Array:
+	return story.talks[talking.id].nodes[talking.node].get("choices", []).filter(func(c: Dictionary) -> bool: return story.holds(c.get("when", [])))
+
+
+func choose(c: Dictionary) -> void:
+	story.apply(c.get("do", []))
+	if page == "talk": speak(c.get("to", ""))
+
+
+func open_hideout(i: int) -> void:
+	if state.base >= 0 and state.base != i:
+		note("You have a place already.")
+		return
+	if watch.hunted():
+		note("Not while they are after you.")
+		return
+	talking = {"site": i}
+	open("hideout")
+
+
+func build() -> bool:
+	if state.tier >= 3: return false
+	var need: Dictionary = story.goods.hideout[state.tier].takes
+	for item: String in need:
+		if not state.has(item, int(need[item])): return false
+	for item: String in need: state.give(item, -int(need[item]))
+	state.base = talking.site
+	state.tier += 1
+	cues.play("build")
+	autosave()
+	return true
+
+
+## Sleeps or waits. Everyone is then where the new hour has them.
+func wait_until(hour: float, asleep: bool) -> void:
+	var hours: float = state.until(hour)
+	if hours < 0.05: hours = 24.0
+	if asleep:
+		state.health = minf(100.0, state.health + hours * 9.0)
+		state.tally.nights += 1
+	state.elapsed += hours * 60.0
+	state.pass_time(hours)
+	_set_clock()
+	_hour_shown = int(state.hour)
+	watch.forget_all()
+	bodies.tick()
+	court.settle()
+	crowd.fill()
+	doors.unpack(doors.rows.map(func(r: Dictionary) -> Array: return [(0.0 if doors._night() else 1.0) if doors._keeps_hours(r) else r.want, false]))
+	watch.settle()
+	open("")
+	autosave()
+
+
+func _captured() -> void:
+	player.gone = true
+	player.scoped = false
+	player.armed = false
+	if player.carrying: reach.put_down()
+	_taken = 3.4
+	state.tally.taken += 1
+	ui.fall()
+
+
+func _wake_up() -> void:
+	var lost := mini(5, state.bag.coin)
+	state.give("coin", -lost)
+	state.health = 70.0
+	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else marks.of("start")[0].at
+	player.doing = ""
+	player.hidden = false
+	player.velocity = Vector3.ZERO
+	player.global_position = ways.nearest(at) + Vector3(0, 0.05, 0) if state.base >= 0 else at
+	player.gone = false
+	bolts.clear()
+	wait_until(fposmod(state.hour + 5.0, 24.0), false)
+	note("They took %d coin and threw you out for dead. Someone carried you here." % lost)
+
+
+func leave() -> void:
+	open("leave")
+
+
+## The end, by choice. What is said of the city comes from what was done to it.
+func finish() -> Array[String]:
+	state.facts["tally.clean"] = state.tally.killed == 0
+	state.facts["tally.many"] = state.tally.killed >= 10
+	var out: Array[String] = []
+	var told := {}
+	for row: Dictionary in story.epilogue:
+		if told.has(row.group) or not story.holds(row.when): continue
+		told[row.group] = true
+		out.append(row.text)
+	return out
+
+
+# ------------------------------------------------------------- pages and keys
+
+func open(to: String) -> void:
+	var was := page
+	page = to
+	if to != "":
+		player.scoped = false
+		throwing.cancel()
+	if DisplayServer.get_name() != "headless" and not testing:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if to == "" else Input.MOUSE_MODE_VISIBLE
+	ui.show_page(to, was)
+
+
+func new_campaign(difficulty: String) -> void:
+	begin({})
+	state.difficulty = difficulty
+	open("")
+	ui.enter_ward("Lingzhou")
+
+
+func to_title() -> void:
+	begin({})
+	player.gone = true
+	open("title")
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _closing: return
+	Controls.notice(e)
+	if e.is_action_pressed("fullscreen"):
+		settings.change("fullscreen", not settings.of("fullscreen"))
+		settings.apply(get_viewport(), null)
+		return
+	if page != "":
+		ui.input(e)
+		return
+	if e is InputEventMouseMotion:
+		view.turn(e.relative * 0.0021)
+		return
+	if player.gone: return
+	if e.is_action_pressed("pause"): open("pause")
+	elif e.is_action_pressed("map"): open("map")
+	elif e.is_action_pressed("craft"): open("craft")
+	elif e.is_action_pressed("wait"): open("wait")
+	elif e.is_action_pressed("save"):
+		if save("1"): note("Saved in the first slot.")
+	else: _play_key(e)
+
+
+func _play_key(e: InputEvent) -> void:
+	var p := player
+	if e.is_action_pressed("aim"):
+		if settings.of("hold_aim") or not p.scoped: _raise_rifle()
+		else: p.scoped = false
+	elif e.is_action_released("aim") and settings.of("hold_aim"): p.scoped = false
+	if e.is_action_pressed("fire"):
+		if p.armed: rifle.fire()
+		elif throwing.aiming: throwing.release()
+		else: draw_rifle(true)
+	elif e.is_action_pressed("draw"): draw_rifle(not p.armed)
+	elif e.is_action_pressed("reload"):
+		if p.armed: rifle.reload()
+	elif e.is_action_pressed("jump"): p.jump()
+	elif e.is_action_pressed("crouch") and not settings.of("hold_crouch"): p.crouch(not p.crouched)
+	elif e.is_action_pressed("takedown"): reach.press(false)
+	elif e.is_action_pressed("kill"): reach.press(true)
+	elif e.is_action_released("takedown") or e.is_action_released("kill"): reach.let_go()
+	elif e.is_action_pressed("dress"): open("clothes")
+	elif e.is_action_pressed("thunder"): throwing.choose(2)
+	elif e.is_action_pressed("slot1"): throwing.choose(0)
+	elif e.is_action_pressed("slot2"): throwing.choose(1)
+	elif e.is_action_pressed("slot3"): throwing.choose(2)
+	elif e.is_action_pressed("zero_up"): rifle.turn_dial(1)
+	elif e.is_action_pressed("zero_down"): rifle.turn_dial(-1)
+	elif p.scoped and e.is_action_pressed("zoom_in"): view.zoom = mini(view.zoom + 1, view.ZOOMS.size() - 1)
+	elif p.scoped and e.is_action_pressed("zoom_out"): view.zoom = maxi(view.zoom - 1, 0)
+	elif e.is_action_pressed("throw") and not p.scoped: throwing.begin()
+	elif e.is_action_released("throw"): throwing.release()
+	elif e.is_action_pressed("use") and not p.scoped:
+		if not reach.use.is_empty():
+			var act: Callable = reach.use.act
+			act.call()
+			reach.look()
+
+
+func draw_rifle(on: bool) -> void:
+	if on and (player.doing != "" or player.carrying): return
+	player.armed = on
+	player.scoped = false
+	throwing.cancel()
+	cues.play("draw_rifle", player.eye())
+	watch.noise(player.global_position, 2.5, "draw")
+
+
+func _raise_rifle() -> void:
+	if rifle.gun.doing == "reload" or player.doing != "" or player.carrying: return
+	if not player.armed: draw_rifle(true)
+	player.scoped = player.armed
+
+
+func change_clothes(to: String) -> void:
+	open("")
+	if to == state.worn or player.doing != "" or player.carrying: return
+	player.armed = false
+	cues.play("cloth", player.global_position)
+	player.begin("dress", 2.6, func() -> void:
+		var was: String = state.worn
+		state.worn = to
+		player.dress(to)
+		# Changing where a watcher can see is no change at all.
+		for g: Node3D in watch.watchers:
+			if g.up() and g.away < 40.0 and clear(g.eye(), player.chest()):
+				disguise.describe(to, state.elapsed)
+				note("Somebody watched you change.")
+				break
+		state.facts["did.changed"] = true
+		if was == "field": state.facts["passed"] = true)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready(): close()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and page == "" and not testing: open("pause")
+
+
+func close() -> void:
+	if _closing: return
+	_closing = true
+	if page != "title" and not player.gone: autosave()
+	cues.stop()
+	await get_tree().create_timer(0.12).timeout
+	get_tree().quit()

@@ -1,0 +1,96 @@
+extends RefCounted
+## Campaigns on disk: three slots and one the game keeps by itself. A save is
+## written beside the old one and only then put in its place, and the one
+## before is kept, so a crash or a full disk costs nothing.
+
+const SLOTS := ["1", "2", "3", "auto", "prototype"]
+const State := preload("res://game/state.gd")
+
+
+## Before the names of saves made by tests, so that they never touch real ones.
+static var apart := ""
+
+
+static func file(slot: String) -> String:
+	if slot == "prototype": return "user://%smandate_1.save" % apart
+	return "user://%sveil_%s.save" % [apart, slot]
+
+
+static func write(slot: String, data: Dictionary) -> bool:
+	if slot == "prototype": return false
+	var path := file(slot)
+	var out := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if out == null: return false
+	out.store_var(data)
+	out.flush()
+	var well := out.get_error() == OK
+	out.close()
+	if not well or read_file(path + ".new").is_empty(): return false
+	if not read_file(path).is_empty():
+		if FileAccess.file_exists(path + ".old"): DirAccess.remove_absolute(path + ".old")
+		if DirAccess.rename_absolute(path, path + ".old") != OK: return false
+	return DirAccess.rename_absolute(path + ".new", path) == OK
+
+
+static func read_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	# The first four bytes say how long the rest should be.
+	if f == null or f.get_length() < 8 or f.get_length() != f.get_32() + 4: return {}
+	f.seek(0)
+	var data: Variant = f.get_var()
+	if not data is Dictionary: return {}
+	if path == file("prototype"): return _prototype(data)
+	return data if data.has("version") else {}
+
+
+## The prototype used different streets, but the same offices and three camps.
+## Start at the new lookout. Never write back into the old slot.
+static func _prototype(old: Dictionary) -> Dictionary:
+	if not old.has_all(["vacant", "health", "coins", "timber", "scrap", "rounds", "reserve", "charges", "tier", "camp_index", "tracking", "favor"]): return {}
+	if not old.vacant is Array or old.vacant.size() != 6: return {}
+	for key in ["health", "coins", "timber", "scrap", "rounds", "reserve", "charges", "tier", "camp_index", "tracking", "favor", "time"]:
+		if typeof(old.get(key, 0)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(old.get(key, 0)): return {}
+	var s := State.new()
+	s.health = clampf(old.health, 1, 100)
+	s.loaded = clampi(old.rounds, 0, 5)
+	s.bag.merge({"coin": old.coins, "timber": old.timber, "salvage": old.scrap, "rounds": old.reserve, "thunder": old.charges}, true)
+	s.hour = fposmod(12.0 + fposmod(old.get("time", 0.0), 420.0) * 24.0 / 420.0, 24.0)
+	if old.tier > 0 and old.camp_index in [0, 1, 2]:
+		s.base = old.camp_index
+		s.tier = clampi(old.tier, 1, 2)
+	for ward in s.trust: s.trust[ward] = clampi(old.favor - 3, -3, 0)
+	var names := ["shen", "qiao", "jin", "wu", "lin", "zhao", "trader", "hideout"]
+	for i in 6:
+		if old.vacant[i]: s.fates[names[i]] = "dead"
+	s.tally.killed = s.fates.size()
+	if old.tracking >= 0 and old.tracking < names.size() and not s.fates.has(names[int(old.tracking)]): s.tracked = names[int(old.tracking)]
+	return {"version": State.VERSION, "prototype": true, "state": s.pack(),
+		"headline": {"day": s.day, "hour": s.hour, "ward": "Lingzhou", "elapsed": 0.0, "vacant": s.fates.size(), "written": 0.0}}
+
+
+## The save, or the one before it if this one is damaged.
+static func read(slot: String) -> Dictionary:
+	var data := read_file(file(slot))
+	return data if not data.is_empty() else read_file(file(slot) + ".old")
+
+
+## Brings an older save up to today's shape, one version at a time.
+static func bring_up(data: Dictionary, today: int) -> Dictionary:
+	return data if data.get("version", today + 1) <= today else {}
+
+
+static func headline(slot: String) -> Dictionary:
+	var data := read(slot)
+	return data.get("headline", {})
+
+
+static func newest() -> String:
+	var best := ""
+	var when := -1.0
+	for slot: String in SLOTS:
+		var h := headline(slot)
+		if h.get("written", -1.0) > when:
+			when = h.written
+			best = slot
+	return best

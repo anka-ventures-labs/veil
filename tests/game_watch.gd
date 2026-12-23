@@ -1,0 +1,204 @@
+extends "res://tests/game_lab.gd"
+## What the watch sees, hears, says and does about it.
+
+const OPEN := Vector3(0, 0, 40)
+const Senses := preload("res://game/watch/senses.gd")
+
+
+func play() -> void:
+	await _eyes()
+	await _ears()
+	await _bodies()
+	await _drum()
+	await _fight()
+	await _hiding()
+
+
+func _alone(hour := 10.0, clothes := "field") -> void:
+	await fresh(hour, clothes)
+	await empty_streets()
+
+
+func _eyes() -> void:
+	part("Seeing")
+	var f := Vector3.FORWARD
+	var see := func(d: float, light: float, low: bool, v: float) -> float: return Senses.sight(Vector3.ZERO, f, f * d, light, low, v, 0.0)
+	check(see.call(20.0, 1.0, false, 1.0) > see.call(20.0, 0.2, false, 1.0), "less in the dark")
+	check(see.call(20.0, 1.0, false, 1.0) > see.call(20.0, 1.0, true, 1.0), "less of someone low")
+	check(see.call(20.0, 1.0, false, 6.0) > see.call(20.0, 1.0, false, 0.0), "more of someone running")
+	check(Senses.sight(Vector3.ZERO, f, -f * 5.0, 1.0, false, 1.0, 0.0) == 0.0, "nothing behind")
+	check(Senses.sight(Vector3.ZERO, f, -f * 0.9, 1.0, false, 1.0, 0.0) == 0.0 and Senses.sight(Vector3.ZERO, f, Vector3.RIGHT * 0.9, 1.0, false, 1.0, 0.0) == 1.0, "not even at his shoulder, though beside him he does")
+	check(see.call(48.0, 0.2, true, 0.0) == 0.0, "nothing far off at night")
+	await _alone()
+	var g := one_guard(OPEN + Vector3(0, 0, -14), PI)
+	await put(OPEN)
+	game.draw_rifle(true)
+	var t: float = game.state.elapsed
+	var hunt: bool = await until(func() -> bool: return g.mind == g.Mind.HUNT, 6.0)
+	check(hunt, "a rifle in the open is met with steel", "%.1f s" % (game.state.elapsed - t))
+	check(game.disguise.described.is_empty(), "field clothes are strange, not described")
+	await _alone(10.0, "townsman")
+	g = one_guard(OPEN + Vector3(0, 0, -14), PI)
+	await put(OPEN)
+	await seconds(6.0)
+	check(g.mind == g.Mind.CALM and g.meter < 0.1, "a townsman standing in the street is nobody", g.meter)
+	game.player.crouch(true)
+	var asked: bool = await until(func() -> bool: return g.mind in [g.Mind.CURIOUS, g.Mind.CHALLENGE], 25.0)
+	check(asked, "a townsman creeping about is looked into")
+	game.player.crouch(false)
+	check(await until(func() -> bool: return g.mind == g.Mind.CALM, 45.0), "and forgotten when he stands up", g.Mind.keys()[g.mind])
+
+
+func _ears() -> void:
+	part("Hearing")
+	check(Senses.step("stone", 6.0, false) > Senses.step("earth", 6.0, false) and Senses.step("stone", 6.0, false) > 3.0 * Senses.step("stone", 1.7, true), "stone rings, earth does not, and creeping is quiet")
+	await _alone(10.0, "townsman")
+	var g := one_guard(OPEN + Vector3(0, 0, -9), 0.0)
+	await put(OPEN + Vector3(0, 0, 40))
+	await seconds(0.3)
+	game.watch.noise(OPEN, 17.0, "stone")
+	check(await until(func() -> bool: return g.mind == g.Mind.CURIOUS, 2.0), "a stone turns a head")
+	await seconds(6.0)
+	check(g.global_position.distance_to(OPEN) < 6.0, "and he walks to where it fell", g.global_position.distance_to(OPEN))
+	check(await until(func() -> bool: return g.mind == g.Mind.CALM and g.global_position.distance_to(g.duty.at) < 1.5, 60.0), "and goes back to his post")
+	await _alone(10.0, "townsman")
+	var near := one_guard(OPEN + Vector3(0, 0, -30), 0.0)
+	var under := one_guard(OPEN + Vector3(8, 0, -160), 0.0)
+	await put(OPEN)
+	await seconds(0.2)
+	game.watch.shot(OPEN + Vector3(0, 1.6, 0), OPEN + Vector3(0, 1.6, -200))
+	await seconds(1.5)
+	check(near.mind == near.Mind.SEARCH and under.mind == under.Mind.SEARCH, "a shot is heard at the rifle and along its way")
+	check(near.known.distance_to(OPEN) < 12.0 and under.known.distance_to(OPEN) > 25.0, "but from under the bullet its place is misjudged", [near.known.distance_to(OPEN), under.known.distance_to(OPEN)])
+
+
+func _bodies() -> void:
+	part("Bodies, gates and lamps")
+	await _alone(10.0, "townsman")
+	var dead := one_guard(OPEN + Vector3(0, 0, -10), 0.0)
+	var g := one_guard(OPEN + Vector3(0, 0, 4), 0.0)
+	await put(OPEN + Vector3(0, 0, 60))
+	game.killed(dead, Vector3.FORWARD, "knife")
+	check(await until(func() -> bool: return g.mind == g.Mind.SEARCH, 5.0), "a body in the road is found")
+	check(game.bodies.rows[0].found, "and only once")
+	await _alone(10.0, "townsman")
+	dead = one_guard(OPEN + Vector3(0, 0, -10), 0.0)
+	game.killed(dead, Vector3.FORWARD, "knife")
+	game.bodies.hide(game.bodies.row_of(dead))
+	g = one_guard(OPEN + Vector3(0, 0, 4), 0.0)
+	await put(OPEN + Vector3(0, 0, 60))
+	await seconds(5.0)
+	check(g.mind == g.Mind.CALM, "one put away is not")
+	await _alone(22.0, "townsman")
+	var i: int = 0
+	for k in game.world.lamps.size():
+		if game.world.lamps[k].at.distance_to(OPEN) < game.world.lamps[i].at.distance_to(OPEN): i = k
+	var lamp: Vector3 = game.world.lamps[i].at
+	var bright: float = game.light_at(lamp - Vector3(0, 1.5, 0))
+	game.reach.douse(i)
+	check(game.light_at(lamp - Vector3(0, 1.5, 0)) < bright, "a doused lamp leaves dark", [bright, game.light_at(lamp - Vector3(0, 1.5, 0))])
+	var on: Vector3 = game.ways.nearest(Vector3(lamp.x, 0, lamp.z) + Vector3(0, 0, 4))
+	g = one_guard(on, 0.0)
+	await put(OPEN + Vector3(0, 0, 90))
+	check(await until(func() -> bool: return game.world.lamps[i].lit, 40.0), "and is lit again by whoever notices")
+
+
+func _drum() -> void:
+	part("The drum")
+	await _alone(10.0, "townsman")
+	var drum: Dictionary = game.watch.drum_of("Lantern Market")
+	var at: Vector3 = game.ways.nearest(drum.at + Vector3(18, 0, 4))
+	var g := one_guard(at, 0.0)
+	g.ward = "Lantern Market"
+	await put(game.ways.nearest(at + Vector3(30, 0, 40)))
+	game.watch.send_runner(g.ward, at)
+	check(g.runner, "somebody runs for it")
+	check(await until(func() -> bool: return game.watch.alarmed("Lantern Market"), 40.0), "and beats it")
+	check(not game.watch.alarmed("South Ward") and game.watch.city == 0.0, "for one ward, not for the city")
+	var out: Array = game.watch.guards.filter(func(o: Node3D) -> bool: return o.duty.kind == "reserve")
+	check(out.size() >= 4, "men form up in the barracks", out.size())
+	if out.size() > 0:
+		var from: Vector3 = out[0].global_position
+		await seconds(12.0)
+		check(out[0].global_position.distance_to(from) > 15.0, "and march out of its gate", out[0].global_position.distance_to(from))
+	game.watch.wards["Lantern Market"] = 0.5
+	for o: Node3D in game.watch.guards: o._left = 0.0
+	check(await until(func() -> bool: return not game.watch.alarmed("Lantern Market"), 5.0), "it dies down")
+	await _alone(10.0, "townsman")
+	g = one_guard(at, 0.0)
+	g.ward = "Lantern Market"
+	await put(game.ways.nearest(at + Vector3(30, 0, 40)))
+	game.watch.send_runner(g.ward, at)
+	await seconds(1.0)
+	game.killed(g, Vector3.FORWARD, "shot")
+	await seconds(12.0)
+	check(not game.watch.alarmed_anywhere(), "a runner stopped is a drum unheard")
+	await _alone(10.0, "townsman")
+	g = one_guard(at, 0.0)
+	game.watch.send_runner(g.ward, at)
+	check(g.runner, "a runner sets off before the last cut")
+	for d: Dictionary in game.watch._drums.duplicate(): game.watch.silence(d)
+	g.think(0.2)
+	check(not g.runner, "cutting the last drum calls off the runner")
+	await _alone(10.0, "townsman")
+	drum = game.watch.drum_of("Silk Market")
+	if drum.at.y < 2.0: return
+	await _alone(10.0, "townsman")
+	var ladder: Dictionary = game.watch.ladder_to(drum.at)
+	g = one_guard(game.ways.nearest(ladder.at + Vector3(-9, 0, -3)), 0.0)
+	g.ward = "Silk Market"
+	await put(game.ways.nearest(ladder.at + Vector3(-60, 0, 0)))
+	game.watch.send_runner(g.ward, g.global_position)
+	check(await until(func() -> bool: return game.watch.alarmed("Silk Market"), 30.0), "a drum in a tower is climbed to", g.global_position)
+	check(await until(func() -> bool: return not g.runner and g.global_position.y < 0.6, 20.0), "and he comes down again", g.global_position)
+
+
+func _fight() -> void:
+	part("Fighting")
+	await _alone()
+	var g := one_guard(OPEN + Vector3(0, 0, -8), PI)
+	await put(OPEN)
+	g.spot()
+	check(await until(func() -> bool: return game.state.health < 100.0, 9.0), "a spear hurts", game.state.health)
+	check(await until(func() -> bool: return g.striking >= 0.0 and g.striking < g.PARRY - 0.05, 5.0) or g.striking >= 0.0, "a blow can be seen coming")
+	var health: float = game.state.health
+	await until(func() -> bool: return g.striking >= 0.0 and g.striking <= g.PARRY, 5.0)
+	press("takedown")
+	check(g.staggered > 0.0 and game.state.health == health, "and turned aside")
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.grip.get("who") == g, "and then he can be taken from the front")
+	press("takedown")
+	press("takedown", false)
+	await seconds(1.2)
+	check(g.life == g.Life.OUT, "and put down")
+	await _alone()
+	g = one_guard(OPEN + Vector3(0, 0, -30), PI, true)
+	game.watch._runner_wait[g.ward] = 99.0
+	await put(OPEN)
+	g.spot()
+	check(await until(func() -> bool: return game.bolts._air.size() > 0, 5.0), "a crossbow is loosed from range")
+	check(await until(func() -> bool: return game.state.health < 100.0, 20.0), "and hits a man who stands still", game.state.health)
+	# Away round corners and out of sight.
+	await _alone(22.0, "townsman")
+	g = one_guard(OPEN + Vector3(0, 0, -12), PI)
+	await put(OPEN)
+	g.spot()
+	await seconds(0.5)
+	await put(Vector3(-60, 0, 20))
+	check(await until(func() -> bool: return g.mind == g.Mind.SEARCH, 25.0), "losing sight becomes a search")
+	check(await until(func() -> bool: return g.mind in [g.Mind.RETURN, g.Mind.CALM], 100.0), "and a search ends", g.Mind.keys()[g.mind])
+
+
+func _hiding() -> void:
+	part("Hiding")
+	await _alone()
+	var hay: Dictionary = game.marks.of("hide")[0]
+	var g := one_guard(game.ways.nearest(hay.at + Vector3(7, 0, 0)), PI * 0.5)
+	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.6)))
+	game.player.hide_in(hay.at)
+	await seconds(5.0)
+	check(game.player.hidden and not game.player.person.visible and g.mind == g.Mind.CALM, "nobody looks twice at a hay cart")
+	g.search_at(hay.at, 60.0)
+	check(await until(func() -> bool: return not game.player.hidden, 60.0), "until somebody searches it")
+	check(g.mind == g.Mind.HUNT, "and then it is a bad place to be")

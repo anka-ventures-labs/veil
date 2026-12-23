@@ -1,0 +1,315 @@
+extends "res://ui/ink.gd"
+## Any page that is a list of choices with something to read beside it. What
+## the choices are is in pages.gd; here they are laid out, moved through,
+## slid, and scrolled when there are more than fit.
+
+const Pages := preload("res://ui/pages.gd")
+const Controls := preload("res://game/controls.gd")
+
+var kind := ""
+var pages: RefCounted
+var rows: Array[Dictionary] = []
+var at := 0
+var top := 0
+## The action whose new key is awaited.
+var catching := ""
+
+var _boxes: Array[Rect2] = []
+var _fits := 9
+var _age := 0.0
+var _side_high := 0.0
+var _left := {}
+
+
+func open(what: String, was: String) -> void:
+	if pages == null: pages = Pages.new(game)
+	if kind != "": _left[kind] = at
+	kind = what
+	pages.came_from(was)
+	at = 0
+	top = 0
+	_age = 0.0
+	refresh()
+	if what in ["pause", "settings", "title"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
+	_step_to_live(1)
+
+
+func refresh() -> void:
+	rows = pages.rows(kind)
+	at = clampi(at, 0, maxi(0, rows.size() - 1))
+	queue_redraw()
+
+
+func _process(dt: float) -> void:
+	if visible:
+		_age += dt
+		queue_redraw()
+
+
+func live(i: int) -> bool:
+	return i >= 0 and i < rows.size() and not rows[i].get("head", false)
+
+
+func _step_to_live(way: int) -> void:
+	for i in rows.size():
+		if live(at): return
+		at = posmod(at + way, rows.size())
+
+
+func move(way: Vector2i) -> void:
+	if rows.is_empty(): return
+	if way.y != 0:
+		at = posmod(at + way.y, rows.size())
+		_step_to_live(way.y)
+		game.cues.play("focus")
+	elif way.x != 0 and rows[at].has("slide"):
+		rows[at].slide.call(way.x)
+		game.cues.play("focus")
+		refresh()
+
+
+func choose() -> void:
+	if not live(at): return
+	var row := rows[at]
+	if row.get("off", false):
+		game.cues.play("refuse")
+		return
+	game.cues.play("choose")
+	if row.has("act"): row.act.call()
+	elif row.has("slide"): row.slide.call(1)
+	if visible: refresh()
+
+
+func number(i: int) -> void:
+	var n := -1
+	for k in rows.size():
+		if live(k): n += 1
+		if n == i and live(k):
+			at = k
+			choose()
+			return
+
+
+func back() -> void:
+	pages.back(kind)
+
+
+func turn_leaf(_way: int) -> void:
+	pass
+
+
+func let_go() -> void:
+	pass
+
+
+func wheel(way: int) -> void:
+	top = clampi(top + way, 0, maxi(0, rows.size() - _fits))
+
+
+func _hit(p: Vector2) -> int:
+	for i in _boxes.size():
+		if _boxes[i].has_point(p): return i + top
+	return -1
+
+
+func point(p: Vector2, _by: Vector2, held: bool) -> void:
+	var i := _hit(p)
+	if live(i) and i != at:
+		at = i
+		game.cues.play("focus")
+	if held and live(i) and rows[i].has("level"): _slide_to(i, p)
+
+
+func click(p: Vector2) -> void:
+	var i := _hit(p)
+	if not live(i): return
+	at = i
+	if rows[i].has("level"): _slide_to(i, p)
+	else: choose()
+
+
+func _slide_to(i: int, p: Vector2) -> void:
+	var box := _boxes[i - top]
+	rows[i].set_level.call(clampf(inverse_lerp(box.end.x - 190, box.end.x - 24, p.x), 0.0, 1.0))
+	refresh()
+
+
+func catch(e: InputEvent) -> void:
+	if e is InputEventMouseMotion or not e.is_pressed() and not (e is InputEventJoypadMotion and absf(e.axis_value) > 0.6): return
+	var stop: bool = e is InputEventKey and (e.physical_keycode == KEY_ESCAPE)
+	if not stop: Controls.rebind(catching, e)
+	catching = ""
+	game.settings.write(Controls)
+	refresh()
+
+
+# ------------------------------------------------------------------- drawing
+
+func _draw() -> void:
+	if kind == "title": _title()
+	elif kind in ["epilogue", "read"]: _sheet()
+	elif kind == "talk": _talk()
+	else: _panel()
+
+
+func _list(x: float, y: float, wide: float, high: float, dark := false) -> void:
+	_boxes.clear()
+	var row_h := pt(17) + 22.0
+	var gap := 5.0
+	_fits = maxi(1, int(high / (row_h + gap)))
+	if at < top: top = at
+	if at >= top + _fits: top = at - _fits + 1
+	top = clampi(top, 0, maxi(0, rows.size() - _fits))
+	for k in mini(_fits, rows.size() - top):
+		var row := rows[k + top]
+		var box := Rect2(x, y + k * (row_h + gap), wide, row_h)
+		_boxes.append(box)
+		var base := box.position.y + row_h * 0.5 + pt(17) * 0.36
+		if row.get("head", false):
+			txt(Vector2(x + 2, base + 4), row.label, 14, GOLD, BOLD)
+			rule(Vector2(x, box.end.y), Vector2(x + wide, box.end.y))
+			continue
+		var on := k + top == at
+		var off: bool = row.get("off", false)
+		if on:
+			draw_rect(box, Color("ecc47f") if not off else Color("5a564b"))
+			draw_rect(Rect2(x - 6, box.position.y, 3, row_h), Color("da553a"))
+		elif not dark: draw_rect(box, Color(1, 1, 1, 0.045))
+		var ink := INK if on and not off else (Color(PAPER, 0.4) if off else PAPER)
+		txt(Vector2(x + 20, base), row.label, 17, ink, BOLD)
+		if row.has("level"):
+			var a := Vector2(box.end.x - 190, box.position.y + row_h * 0.5)
+			var b := Vector2(box.end.x - 24, a.y)
+			draw_line(a, b, Color(ink, 0.35), 3.0)
+			draw_line(a, a.lerp(b, row.level), ink, 3.0)
+			draw_circle(a.lerp(b, row.level), 6, ink)
+		elif row.get("note", "") != "":
+			var note: String = row.note
+			if on and row.has("slide"): note = "‹  " + note + "  ›"
+			txt(Vector2(box.end.x - 18, base), note, 14, ink if on else (Color(GOLD, 0.45) if off else GOLD), BOLD, 2)
+	if rows.size() > _fits:
+		var full := _fits * (row_h + gap) - gap
+		var part := full * _fits / rows.size()
+		draw_rect(Rect2(x + wide + 8, y, 2, full), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(x + wide + 8, y + full * top / rows.size(), 2, part), GOLD)
+
+
+func _title() -> void:
+	fade(Rect2(0, 0, size.x * 0.72, size.y), Color(INK, 0.95), Color(INK, 0.0))
+	fade(Rect2(0, size.y - 170, size.x, 170), Color(INK, 0.0), Color(INK, 0.8), false)
+	var x := size.x * 0.073
+	draw_texture_rect(SEAL, Rect2(x, 104, 38, 38), false)
+	txt(Vector2(x + 54, 129), "A stranger above Lingzhou, the first week of December", 15, GOLD, BOLD)
+	txt(Vector2(x - 6, 262), "Veil", 138, PAPER, SERIF)
+	txt(Vector2(x, 326), "of the Mandate", 46, PAPER, SERIF)
+	draw_line(Vector2(x, 356), Vector2(x + 170, 356), GOLD)
+	diamond(Vector2(x + 184, 356), 6, GOLD, true)
+	draw_line(Vector2(x + 198, 356), Vector2(x + 368, 356), GOLD)
+	txt(Vector2(x, 398), "Six people hold this city up. You have one rifle,", 18)
+	txt(Vector2(x, 398 + pt(18) + 8), "eleven rounds, and nobody waiting for you.", 18)
+	_list(x, 458, 390, size.y - 458 - 74, true)
+	_foot(Vector2(x, size.y - 34))
+
+
+func _panel() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
+	var wide := minf(1130.0, size.x - 80)
+	# As tall as what is on it. The side is measured as it is drawn.
+	var need := maxf(rows.size() * (pt(17) + 27.0), _side_high)
+	var high := clampf(need + 216.0, 400.0, minf(690.0, size.y - 60))
+	var o := ((size - Vector2(wide, high)) * 0.5).round()
+	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	draw_texture_rect(SEAL, Rect2(o + Vector2(44, 40), Vector2(36, 36)), false)
+	txt(o + Vector2(98, 73), pages.title(kind), 38, PAPER, SERIF)
+	txt(o + Vector2(wide - 44, 68), pages.corner(kind), 14, GOLD, BOLD, 2)
+	rule(o + Vector2(44, 100), o + Vector2(wide - 44, 100))
+	var side := wide * 0.36
+	var body := Rect2(o + Vector2(44, 126), Vector2(wide - side - 128, high - 126 - 74))
+	if catching != "":
+		txt(o + Vector2(44, 160), "Press a key or button for", 17, MUTE)
+		txt(o + Vector2(44, 205), Controls.ACTIONS[catching][0], 30, PAPER, SERIF)
+		txt(o + Vector2(44, 245), "Escape keeps what it was.", 15, MUTE)
+	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
+	var x := o.x + wide - side - 44
+	rule(Vector2(x - 22, o.y + 126), Vector2(x - 22, o.y + high - 70))
+	_side_high = _side(Vector2(x, o.y + 126), side)
+	rule(o + Vector2(44, high - 58), o + Vector2(wide - 44, high - 58))
+	_foot(o + Vector2(44, high - 26))
+
+
+## Returns how far down it went.
+func _side(p: Vector2, wide: float) -> float:
+	var from := p.y
+	for part: Dictionary in pages.side(kind, rows[at] if at < rows.size() else {}):
+		if part.has("head"):
+			txt(p + Vector2(0, pt(14)), part.head, 14, GOLD, BOLD)
+			p.y += pt(14) + 16
+		elif part.has("big"):
+			p.y += passage(p, part.big, wide, 24, PAPER, SERIF) + 12
+		elif part.has("text"):
+			p.y += passage(p, part.text, wide, part.get("size", 17), part.get("ink", PAPER)) + 14
+		elif part.has("pair"):
+			txt(p + Vector2(0, pt(15)), part.pair[0], 15, MUTE)
+			txt(p + Vector2(wide, pt(15)), part.pair[1], 15, PAPER, BOLD, 2)
+			p.y += pt(15) + 12
+	return p.y - from
+
+
+## Talk keeps to the lower part, so that the face stays in view.
+func _talk() -> void:
+	var said: String = game.talking.get("say", "")
+	var wide := minf(1130.0, size.x - 80)
+	var half := wide * 0.5 - 66
+	var need := maxf(passage_high(said, half, 21), rows.size() * (pt(17) + 27.0))
+	var high := clampf(need + 128.0, 230.0, 400.0)
+	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
+	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
+	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	txt(o + Vector2(40, 52), pages.title(kind), 29, PAPER, SERIF)
+	passage(o + Vector2(40, 74), said, half, 21, PAPER)
+	_list(o.x + wide * 0.5 + 26, o.y + 34, half, high - 84)
+	_foot(o + Vector2(40, high - 20))
+
+
+func _foot(p: Vector2) -> void:
+	var words := "Up and down to move     A to choose     B to go back" if Controls.pad else "Arrows or mouse to move     Enter to choose     Escape to go back"
+	if kind in ["settings", "sound"]: words = words.replace("move  ", "move     Left and right to change  ")
+	txt(p, words, 13, MUTE, BOLD)
+
+
+## A sheet of paper: a document, or the last page of all.
+func _sheet() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.035, 0.05, 0.98 if kind == "epilogue" else 0.72))
+	_boxes.clear()
+	if kind == "epilogue":
+		var words: Array = pages.closing
+		var k := clampi(pages.leaf, 0, words.size() - 1)
+		var wide := minf(720.0, size.x - 120)
+		var a := clampf(_age / 1.2, 0.0, 1.0)
+		var high := passage_high(words[k], wide, 27, SERIF)
+		passage(Vector2((size.x - wide) * 0.5, (size.y - high) * 0.45), words[k], wide, 27, Color(PAPER, a), SERIF)
+		txt(Vector2(size.x * 0.5, size.y - 60), "%d of %d" % [k + 1, words.size()], 13, MUTE, BOLD, 1)
+		_foot_middle("Go on")
+		return
+	var doc: Dictionary = game.story.papers[game.reading]
+	var wide := 600.0
+	var inner := wide - 112
+	var high := maxf(380.0, passage_high(doc.text, inner, 19) + 190)
+	var o := ((size - Vector2(wide, high)) * 0.5).round()
+	draw_rect(Rect2(o + Vector2(7, 9), Vector2(wide, high)), Color(0, 0, 0, 0.4))
+	draw_rect(Rect2(o, Vector2(wide, high)), Color("e9dcbd"))
+	draw_rect(Rect2(o + Vector2(20, 20), Vector2(wide - 40, high - 40)), Color("b9a57c"), false, 1.0)
+	var ink := Color("2a211b")
+	passage(o + Vector2(56, 46), doc.title, inner, 29, ink, SERIF)
+	draw_line(o + Vector2(56, 104), o + Vector2(wide - 56, 104), Color("a83a24"), 1.5)
+	passage(o + Vector2(56, 124), doc.text, inner, 19, ink)
+	draw_texture_rect(SEAL, Rect2(o + Vector2(wide - 92, high - 88), Vector2(38, 38)), false, Color(1, 1, 1, 0.85))
+	_foot_middle("Put it away")
+
+
+func _foot_middle(words: String) -> void:
+	var w := keycap_wide("A" if Controls.pad else "Enter", words)
+	keycap(Vector2((size.x - w) * 0.5, size.y - 46), "A" if Controls.pad else "Enter", words)
+	_boxes.append(Rect2(Vector2.ZERO, size))

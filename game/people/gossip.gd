@@ -1,0 +1,127 @@
+extends Node3D
+## Talk that is not meant for the player. An exchange belongs to a place and
+## some hours, or to any two people in the street. It is set up out of sight,
+## begins when somebody could hear it, and counts once it is heard to the end.
+
+const EARSHOT := 9.0
+const SET_UP := 48.0
+
+var game: Node3D
+var _scenes: Array[Dictionary] = []
+var _clock := 2.0
+var _street := 12.0
+
+
+func setup(of: Node3D) -> void:
+	game = of
+
+
+func tick(dt: float) -> void:
+	_clock -= dt
+	_street -= dt
+	if _clock <= 0.0:
+		_clock = 1.0
+		_seek()
+	for s in _scenes.duplicate(): _play(s, dt)
+
+
+func _seek() -> void:
+	if _scenes.size() >= 2 or not game.watch.calm(): return
+	var at: Vector3 = game.player.global_position
+	for x: Dictionary in game.story.gossip:
+		if x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		if x.has("place"):
+			var spot: Vector3 = game.spot(x.place, x.get("off", [0, 0, 0]))
+			var d := spot.distance_to(at)
+			if d > SET_UP or d < 13.0 or not game.story.holds(x.when): continue
+			if d < 30.0 and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
+			_stage(x, spot)
+			return
+	if _street > 0.0: return
+	var pair := _two_near(at)
+	if pair.is_empty(): return
+	for x: Dictionary in game.story.gossip:
+		if x.has("place") or x.id in game.state.heard or not game.story.holds(x.when): continue
+		_street = 40.0
+		_scenes.append({"x": x, "who": pair, "line": -1, "left": 0.0, "lost": 0.0, "own": false})
+		for p: Node3D in pair:
+			p.halt()
+			p.mood = p.Mood.CHAT
+		return
+
+
+func _stage(x: Dictionary, spot: Vector3) -> void:
+	var who: Array[Node3D] = []
+	for i in 2:
+		var role: String = x.who[i]
+		var at: Vector3 = game.ways.nearest(spot + Vector3(0.65 if i else -0.65, 0, 0))
+		var p: Node3D
+		if role in ["guard", "guard_captain", "imperial"]:
+			p = game.watch._enlist({"kind": "post", "at": at, "yaw": 0.0}, at, false, role == "guard_captain")
+		else:
+			p = game.crowd.add(role, at)
+			p.field = {"id": "", "what": "walk", "box": [at.x - 6, at.z - 6, at.x + 6, at.z + 6]}
+			p.home = game.crowd._home_near(p.field)
+			p.title = p.NAMES.get(role, "a townsman")
+			p.add_to_group("townsfolk")
+			p.mood = p.Mood.CHAT
+		who.append(p)
+	_scenes.append({"x": x, "who": who, "line": -1, "left": 0.0, "lost": 0.0, "own": true})
+
+
+func _two_near(at: Vector3) -> Array:
+	var near: Array = game.around(at, 11.0).filter(func(p: Node3D) -> bool: return p.up() and p.is_in_group("townsfolk") and p.stall.is_empty() and p.mood == p.Mood.BUSY)
+	for a: Node3D in near:
+		for b: Node3D in near:
+			if a != b and a.global_position.distance_to(b.global_position) < 3.5: return [a, b]
+	return []
+
+
+func _play(s: Dictionary, dt: float) -> void:
+	var a: Variant = s.who[0]
+	var b: Variant = s.who[1]
+	if not is_instance_valid(a) or not is_instance_valid(b) or not a.up() or not b.up() or _upset(a) or _upset(b):
+		_end(s)
+		return
+	a.face(b.global_position)
+	b.face(a.global_position)
+	var d: float = a.global_position.distance_to(game.player.global_position)
+	if d > 75.0:
+		_end(s)
+		return
+	if d > EARSHOT or game.player.gone:
+		s.lost += dt
+		if s.line >= 0 and s.lost > 20.0: _end(s)
+		return
+	s.lost = 0.0
+	s.left -= dt
+	if s.left > 0.0: return
+	s.line += 1
+	if s.line >= s.x.lines.size():
+		game.state.heard.append(s.x.id)
+		game.story.apply(s.x.get("gives", []))
+		_end(s)
+		return
+	var line: Array = s.x.lines[s.line]
+	var who: Node3D = s.who[int(line[0])]
+	who.pose("talk")
+	s.who[1 - int(line[0])].pose("listen")
+	game.say(who, line[1], EARSHOT + 3.0)
+	game.cues.play("murmur", who.eye())
+	s.left = 1.3 + line[1].length() * 0.052
+
+
+static func _upset(p: Node3D) -> bool:
+	if p.is_in_group("watch"): return p.active()
+	return p.mood in [p.Mood.FLEE, p.Mood.TELL]
+
+
+func _end(s: Dictionary) -> void:
+	_scenes.erase(s)
+	for p: Variant in s.who:
+		if not is_instance_valid(p) or not p.up(): continue
+		p.pose("idle")
+		p.face(null)
+		if p.is_in_group("watch"):
+			if s.own and not p.active(): p.duty = {"kind": "reserve"}
+		elif not _upset(p): p.leave()

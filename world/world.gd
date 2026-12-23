@@ -1,0 +1,232 @@
+extends Node3D
+## Lingzhou, put together from city/plan.json. The rest of the game sees the
+## town only through this file; docs/ARCHITECTURE.md lists what it promises.
+
+const Daylight := preload("res://world/daylight.gd")
+const Ground := preload("res://world/ground.gd")
+const City := preload("res://world/city.gd")
+const Lamps := preload("res://world/lamps.gd")
+const Dressing := preload("res://world/dressing.gd")
+const Props := preload("res://props/props.gd")
+const Planting := preload("res://world/planting.gd")
+const Trees := preload("res://nature/trees.gd")
+const Hills := preload("res://nature/hills.gd")
+const Weather := preload("res://world/weather.gd")
+const Kit := preload("res://world/kit.gd")
+const Materials := preload("res://world/materials.gd")
+const Field := preload("res://addons/anka_world/environment/field.gd")
+const NAVIGATION := "res://city/navigation.res"
+
+## Hours since midnight, and whole days since the story began.
+var hour := 16.4
+var day := 0
+var night := 0.0
+var rain := 0.0
+var plan: Dictionary
+## Whose eyes the town is lit and kept for. Without one, the viewport's camera.
+var camera: Camera3D
+var navigation_map: RID
+var doors: Array[Dictionary] = []
+var lamps: Array[Dictionary]
+
+var daylight := Daylight.new()
+var ground := Ground.new()
+var city := City.new()
+var lanterns := Lamps.new()
+var dressing := Dressing.new()
+var planting := Planting.new()
+var hills: Node3D
+var weather := Weather.new()
+var field := Field.new()
+
+var _marks := {}
+var _region: RID
+var _seconds := 0.0
+var _indoors := 1.0
+var _zoom := 1.0
+
+
+func _ready() -> void:
+	build()
+
+
+func build() -> void:
+	if plan: return
+	plan = JSON.parse_string(FileAccess.get_file_as_string("res://city/plan.json"))
+	add_child(field)
+	field.setup({"floor": -32.0})
+	daylight.latitude = plan.latitude
+	daylight.declination = plan.declination
+	add_child(daylight)
+	daylight.setup()
+	add_child(ground)
+	ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
+	field.add_ground(ground.mesh, Transform3D.IDENTITY)
+	add_child(city)
+	city.build(plan.buildings, field)
+	doors = city.doors
+	for m: Dictionary in plan.marks:
+		var made := m.duplicate()
+		made.at = _v(m.at)
+		_mark(made)
+	for m in city.marks: _mark(m)
+	add_child(dressing)
+	var chests: Array = plan.marks.filter(func(m: Dictionary) -> bool: return m.kind == "chest").map(func(m: Dictionary) -> Dictionary: return {"kind": "chest", "at": _v(m.at), "yaw": m.yaw})
+	dressing.build(plan.props + Dressing.furniture(chests + city.marks))
+	Props.bind(field.bind)
+	load("res://people/stock.gd").bind(field.bind)
+	add_child(planting)
+	planting.build(plan, field)
+	hills = Hills.build()
+	add_child(hills)
+	hills.bind(daylight.rig)
+	add_child(lanterns)
+	lanterns.hang(city.lamps + dressing.lamps)
+	lamps = lanterns.records
+	lanterns.reset(40, 8)
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
+		if material: field.bind(material)
+	add_child(weather)
+	weather.setup()
+	for b: Dictionary in plan.buildings:
+		# Stoves burn in the houses and in every other shop.
+		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
+			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
+	_navigate()
+	show_now(0.0)
+
+
+func _process(delta: float) -> void:
+	show_now(delta)
+
+
+## Bring sun, sky, lamps and air to `day` and `hour`.
+func show_now(delta: float) -> void:
+	_seconds += delta
+	var from := camera if camera else (get_viewport().get_camera_3d() if is_inside_tree() else null)
+	var eye := from.global_position if from else Vector3(0, 2, 0)
+	var ahead := -from.global_basis.z if from else Vector3.FORWARD
+	_look_through(from.fov if from else 65.0)
+	var inside := 0.3 if city.room_at(eye) else 1.0
+	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
+	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
+	night = daylight.night
+	rain = daylight.rain
+	lanterns.night = daylight.lamplight
+	lanterns.update(eye, ahead, hour, delta)
+	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
+	dressing.update(eye, _seconds, delta)
+	planting.update(eye)
+	weather.update(eye, rain, daylight.stoves)
+	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
+
+
+## Ranges and levels of detail follow a scope, in whole doublings.
+func _look_through(fov: float) -> void:
+	var factor := pow(2.0, roundf(log(maxf(1.0, tan(deg_to_rad(32.0)) / tan(deg_to_rad(fov * 0.5)))) / log(2.0)))
+	if factor == _zoom: return
+	_zoom = factor
+	Trees.zoom(factor)
+	dressing.zoom(factor)
+
+
+# ------------------------------------------------------- what others may ask
+
+## Trunks nearer the eye than this give way to it. 0: they stay solid.
+func part_trunks(metres: float) -> void: Trees.part(metres)
+
+## 0 dark, 1 plainly lit, at a point a little above the ground.
+func light_at(p: Vector3) -> float:
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	var sky := lerpf(0.75, 0.05, night)
+	var direct := 0.0
+	if space:
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.UP * 14.0, 1))
+		if up: sky *= 0.4
+		var toward: Vector3 = daylight.rig.sun_direction if daylight.rig.sun_energy > 0.01 else (Daylight.AIR.moon_direction as Vector3).normalized()
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + toward * 60.0, 1)):
+			direct = 0.4 * (1.0 - night) if daylight.rig.sun_energy > 0.01 else 0.13 * (1.0 - daylight.cover)
+	return clampf(sky + direct + lanterns.at_point(p, hour, space) * 0.9, 0.0, 1.0)
+
+
+func marks(kind: String) -> Array:
+	return _marks.get(kind, [])
+
+
+func place(id: String) -> Dictionary:
+	return city.places.get(id, {})
+
+
+func places(tag: String) -> Array:
+	return city.places.values().filter(func(p: Dictionary) -> bool: return p.tag == tag or p.kind == tag)
+
+
+func areas(kind: String) -> Array:
+	return plan.areas.filter(func(a: Dictionary) -> bool: return a.kind == kind)
+
+
+func district(p: Vector3) -> String:
+	for d: Dictionary in plan.districts:
+		if p.x >= d.box[0] and p.z >= d.box[1] and p.x <= d.box[2] and p.z <= d.box[3]: return d.name
+	return "Outside the walls"
+
+
+func indoors(p: Vector3) -> bool:
+	return city.room_at(p) != ""
+
+
+func surface_at(p: Vector3) -> String:
+	if p.y < -0.6 and ground.over_water(p): return "water"
+	if city.room_at(p): return "wood"
+	if p.y > 9.5: return "stone"
+	if p.y > 2.4: return "tile"
+	if absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0: return "stone"
+	return "earth"
+
+
+func set_quality(tier: String) -> void:
+	var level: int = {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}.get(tier, 2)
+	var env := daylight.environment
+	env.ssao_enabled = level > 0
+	env.ssr_enabled = level > 1
+	env.ssr_max_steps = 32 if level < 3 else 64
+	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
+	# on, as many samples as settings.gd gives the view.
+	Trees.samples([1, 1, 2, 4][level])
+	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
+	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
+	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	daylight.rig.sun.directional_shadow_split_1 = 0.2 if level < 2 else 0.06
+	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][level], true)
+
+
+# ----------------------------------------------------------------- building
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func _mark(m: Dictionary) -> void:
+	if not _marks.has(m.kind): _marks[m.kind] = []
+	_marks[m.kind].append(m)
+
+
+func _navigate() -> void:
+	if not ResourceLoader.exists(NAVIGATION): return
+	navigation_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
+	NavigationServer3D.map_set_cell_height(navigation_map, 0.2)
+	# Whole from the first frame, or people start the day with nowhere to walk.
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
+	NavigationServer3D.map_set_active(navigation_map, true)
+	_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(_region, false)
+	NavigationServer3D.region_set_map(_region, navigation_map)
+	NavigationServer3D.region_set_navigation_mesh(_region, load(NAVIGATION))
+
+
+func _exit_tree() -> void:
+	if navigation_map.is_valid():
+		NavigationServer3D.free_rid(_region)
+		NavigationServer3D.free_rid(navigation_map)
+		navigation_map = RID()

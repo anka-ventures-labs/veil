@@ -1,0 +1,210 @@
+{
+ "avatars": [
+  {
+   "avatar": "Professions/Sports_Male_01",
+   "prefix": "m021",
+   "maps": [
+    "body_color",
+    "body_normal",
+    "body_specular",
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Sports_Female_01",
+   "prefix": "f021",
+   "maps": [
+    "body_color",
+    "body_normal",
+    "body_specular",
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Business_Male_02",
+   "prefix": "m008",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_09",
+   "prefix": "m017",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_10",
+   "prefix": "m024",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Professions/Business_Male_07",
+   "prefix": "m018",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Business_Male_04",
+   "prefix": "m015",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Police_Male_05",
+   "prefix": "m169",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Military_Male_02",
+   "prefix": "sm024",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ],
+   "suffix": {
+    "head_color": "_acu"
+   }
+  },
+  {
+   "avatar": "Professions/Military_Male_03",
+   "prefix": "sm004",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_14",
+   "prefix": "m012",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_05",
+   "prefix": "m009",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_03",
+   "prefix": "f003",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_11",
+   "prefix": "f011",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Professions/Sports_Female_02",
+   "prefix": "f013",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Professions/Medical_Female_01",
+   "prefix": "f152",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_06",
+   "prefix": "f202",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  }
+ ],
+ "clips": [
+  "all_animations_max_motextr_static/m_idle_neutral_01.max.fbx",
+  "all_animations_max_motextr_static/m_idle_breathe_02.max.fbx",
+  "all_animations_max_motextr_static/f_idle_neutral_01.max.fbx",
+  "all_animations_max_motextr_static/f_idle_breathe_01.max.fbx",
+  "all_animations_max_motextr_static/m_idle_look_around_03.max.fbx",
+  "all_animations_max_motextr_static/m_crouch_idle.max.fbx",
+  "all_animations_max_motextr_static/m_gestic_talk_neutral_02.max.fbx",
+  "all_animations_max_motextr_static/m_gestic_talk_relaxed_02.max.fbx",
+  "all_animations_max_motextr_static/f_gestic_talk_neutral_01.max.fbx",
+  "all_animations_max_motextr_static/m_gestic_listen_neutral_02.max.fbx",
+  "all_animations_max_motextr_static/m_sit_chair_idle_neutral_01.max.fbx",
+  "all_animations_max_motextr_static/f_sit_chair_idle_neutral_01.max.fbx",
+  "all_animations_max_motextr_static/m_work_mid.max.fbx",
+  "all_animations_max_motextr_static/m_try_door_inwards.max.fbx",
+  "all_animations_max_motextr_xy/m_walk_neutral.max.fbx",
+  "all_animations_max_motextr_xy/m_walk_slow_01.max.fbx",
+  "all_animations_max_motextr_xy/m_walk_stroll_01.max.fbx",
+  "all_animations_max_motextr_xy/m_walk_fast_01.max.fbx",
+  "all_animations_max_motextr_xy/f_walk_neutral.max.fbx",
+  "all_animations_max_motextr_xy/f_walk_slow_01.max.fbx",
+  "all_animations_max_motextr_xy/m_run_neutral.max.fbx",
+  "all_animations_max_motextr_xy/m_run_fast_01.max.fbx",
+  "all_animations_max_motextr_xy/f_run_neutral.max.fbx",
+  "all_animations_max_motextr_xyz/m_gestic_talk_angry_01.max.fbx",
+  "all_animations_max_motextr_xyz/m_sit_down_chair_01.max.fbx",
+  "all_animations_max_motextr_xyz/m_sit_stand_up_chair_01.max.fbx"
+ ],
+ "cmu": [
+  "13_23",
+  "90_18",
+  "115_06",
+  "136_09",
+  "143_28"
+ ]
+}

@@ -1,0 +1,30 @@
+extends "res://tests/game_views.gd"
+## What a frame of the real game costs, crowd and all, at 1280 by 720.
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/game_pace.gd -- OUT world [Low Medium High Ultra]
+
+const Pace := preload("res://addons/anka_world/lab/pace.gd")
+const PLACES := {"market": [Vector3(38, 0, 1), 0.5, 16.0], "market at night": [Vector3(38, 0, 1), 0.5, 18.6], "avenue": [Vector3(0, 0, 44), 0.0, 10.0],
+	"roofs": [Vector3(74.5, 8, 0), 0.5, 15.0], "palace": [Vector3(-14, 0, -74), -0.1, 13.0], "canal": [Vector3(-30, 0, 98), -0.4, 16.0]}
+
+
+func _play_views() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var tiers: Array = _only.filter(func(t: String) -> bool: return t in game.settings.TIERS)
+	for tier: String in tiers if tiers else ["Medium"]:
+		game.settings.change("quality", tier)
+		game.settings.apply(_screen, game.world)
+		print("--- ", tier)
+		for name_: String in PLACES:
+			var at: Array = PLACES[name_]
+			await fresh(at[2])
+			await put(at[0], at[1] * PI)
+			game.player.pitch = -0.08
+			await seconds(2.0)
+			await shoot("pace_%s_%s" % [tier, name_.replace(" ", "_")], 25)
+			var pace := await Pace.measure(self, Callable(), 40)
+			print("%-16s mean %5.1f ms  p95 %5.1f  %.2f M triangles  %d draws  %d MB" % [name_, pace.mean, pace.p95,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
+
+
+func _pages() -> void: pass

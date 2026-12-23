@@ -1,0 +1,179 @@
+extends Node3D
+## Puts up everything the plan lists under `buildings`: drawn meshes, contact,
+## what hides what, doors, and the places inside that mean something.
+
+const Kit := preload("res://world/kit.gd")
+const Field := preload("res://addons/anka_world/environment/field.gd")
+const CELL := 48.0
+# How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
+const DETAIL := 0.45
+# Runs of one module, drawn many at a time.
+const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps"]
+# Open underneath, so the ground below them keeps some of its sky.
+const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well"]
+const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well"]
+const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse"]
+
+var places := {}
+var marks: Array[Dictionary] = []
+var doors: Array[Dictionary] = []
+var lamps: Array[Dictionary] = []
+## Drawn faces of every solid, for navigation. stuff -> PackedVector3Array
+var solids := {}
+var missing := {}
+var _rooms := {}
+
+
+func build(buildings: Array, field: Field) -> void:
+	var runs := {}
+	var contact := {}
+	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
+	for b: Dictionary in buildings:
+		if not Kit.has(b.type):
+			missing[b.type] = missing.get(b.type, 0) + 1
+			continue
+		var p := Kit.piece(b.type)
+		var turn := Basis(Vector3.UP, b.yaw)
+		var origin := Vector3(b.at[0], b.at[1], b.at[2])
+		var at := Transform3D(turn * Basis.from_scale(Vector3(b.stretch, 1, 1)), origin)
+		var base := _base(b.type)
+		var cell := Vector2i(floori(origin.x / CELL), floori(origin.z / CELL))
+		if base in RUNS:
+			var key := [cell, b.type]
+			if not runs.has(key): runs[key] = []
+			runs[key].append(at)
+		else:
+			_show(p.mesh, at)
+		var stuff := "stone" if base in STONE else ("brick" if base in BRICK else "wood")
+		var where := [cell, stuff]
+		if not contact.has(where): contact[where] = PackedVector3Array()
+		contact[where].append_array(at * p.faces)
+		field.add_occluder(p.solid, at, Field.OPEN if base in OPEN else Field.SOLID)
+		_occlude(p.info.get("boxes", []), at, hidden)
+		_furnish(b, p, turn, origin)
+	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key])
+	for key: Array in contact: _touch(contact[key], key[1])
+	_hide(hidden)
+
+
+## The building whose rooms hold a point, or nothing.
+func room_at(p: Vector3) -> String:
+	for r: Array in _rooms.get(Vector2i(floori(p.x / CELL), floori(p.z / CELL)), []):
+		if (r[0] as AABB).has_point((r[1] as Transform3D) * p): return r[2]
+	return ""
+
+
+static func _base(kind: String) -> String:
+	return kind.left(kind.rfind("_")) if kind.right(1).is_valid_int() else kind
+
+
+func _show(mesh: Mesh, at: Transform3D) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.transform = at
+	_stand(node)
+
+
+func _run(mesh: Mesh, all: Array) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = all.size()
+	for i in all.size(): many.set_instance_transform(i, all[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	_stand(node)
+
+
+## The sun draws everything again for each of its four shadow maps, where a
+## roof tile is less than a texel. A coarser copy casts the shadow.
+func _stand(node: GeometryInstance3D) -> void:
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	node.lod_bias = DETAIL
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	var shade := node.duplicate() as GeometryInstance3D
+	shade.lod_bias = DETAIL * 0.2
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(shade)
+
+
+func _touch(faces: PackedVector3Array, stuff: String) -> void:
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	shape.backface_collision = true
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.set_meta("stuff", stuff)
+	body.add_child(holder)
+	add_child(body)
+	if not solids.has(stuff): solids[stuff] = PackedVector3Array()
+	solids[stuff].append_array(faces)
+
+
+func _occlude(boxes: Array, at: Transform3D, into: Dictionary) -> void:
+	for box: Dictionary in boxes:
+		var c := Vector3(box.at[0], box.at[1], box.at[2])
+		var h := Vector3(box.size[0], box.size[1], box.size[2]) * 0.5
+		var first: int = into.points.size()
+		for k in 8: into.points.append(at * (c + h * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1)))
+		for k in [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]:
+			into.indices.append(first + k)
+
+
+func _hide(what: Dictionary) -> void:
+	if what.points.is_empty(): return
+	var shape := ArrayOccluder3D.new()
+	shape.set_arrays(what.points, what.indices)
+	var node := OccluderInstance3D.new()
+	node.occluder = shape
+	add_child(node)
+
+
+func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void:
+	var info := p.info
+	var at := Transform3D(turn, origin)
+	var size := Vector3(info.size[0], info.size[1], info.size[2])
+	places[b.id] = {"id": b.id, "kind": _base(b.type), "tag": b.tag, "at": origin, "yaw": b.yaw, "size": size}
+	for m: Dictionary in info.get("marks", []):
+		# Which shelter is which is the plan's to say.
+		if m.kind == "hideout": continue
+		var made := m.duplicate()
+		made.merge({"at": at * Vector3(m.at[0], m.at[1], m.at[2]), "yaw": b.yaw + float(m.get("yaw", 0.0)), "place": b.id, "tag": b.tag, "in": _base(b.type)}, true)
+		marks.append(made)
+	for kind: String in ["lanterns", "lamps"]:
+		for l: Array in info.get(kind, []):
+			lamps.append({"at": at * Vector3(l[0], l[1], l[2]), "lit": true, "reach": 9.0 if kind == "lanterns" else 7.0, "kind": kind, "tag": b.tag, "place": b.id})
+	for r: Dictionary in info.get("rooms", []):
+		var c := Vector3(r.at[0], r.at[1], r.at[2])
+		var s := Vector3(r.size[0], r.size[1], r.size[2])
+		# Daylight from the front, where the paper is.
+		var panes := maxi(1, roundi(s.x / 5.0))
+		for i in panes:
+			var x := c.x + s.x * ((i + 0.5) / panes - 0.5)
+			lamps.append({"at": at * Vector3(x, c.y - s.y * 0.5 + minf(1.9, s.y * 0.6), c.z + s.z * 0.5 - 1.1), "lit": false, "reach": s.z + 3.0, "kind": "window", "tag": b.tag, "place": b.id})
+		var cell := Vector2i(floori(origin.x / CELL), floori(origin.z / CELL))
+		var row := [AABB(c - s * 0.5, s), at.affine_inverse(), b.id]
+		for dx in 3:
+			for dz in 3:
+				var k := cell + Vector2i(dx - 1, dz - 1)
+				if not _rooms.has(k): _rooms[k] = []
+				_rooms[k].append(row)
+	var made := {}
+	for leaf in p.leaves:
+		var node := MeshInstance3D.new()
+		node.mesh = leaf.mesh
+		node.transform = at * (leaf.at as Transform3D)
+		add_child(node)
+		if not made.has(leaf.door): made[leaf.door] = []
+		made[leaf.door].append(node)
+	var listed: Array = info.get("doors", [])
+	for i in listed.size():
+		if not made.has(i): continue
+		var d: Dictionary = listed[i]
+		var leaves: Array[Node3D] = []
+		leaves.assign(made[i])
+		doors.append({"id": b.id if i == 0 else "%s_%d" % [b.id, i], "place": b.id, "tag": b.tag, "at": at * Vector3(d.at[0], d.at[1], d.at[2]),
+			"yaw": b.yaw + float(d.yaw), "width": float(d.width), "height": float(d.height), "leaves": leaves})

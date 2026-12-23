@@ -1,0 +1,117 @@
+extends Control
+## Decides what is on the screen: the view of play, a page of choices, the map
+## or the closing words. Mouse, keys and gamepad all come through input().
+
+const Hud := preload("res://ui/hud.gd")
+const Page := preload("res://ui/page.gd")
+const Book := preload("res://ui/book.gd")
+const Controls := preload("res://game/controls.gd")
+
+var game: Node3D
+var hud: Control = Hud.new()
+var page: Control = Page.new()
+var book: Control = Book.new()
+
+var _stick := Vector2i.ZERO
+var _again := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	for part: Control in [hud, book, page]:
+		part.game = game
+		part.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(part)
+		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		part.visible = false
+
+
+func show_page(to: String, was: String) -> void:
+	hud.visible = to == ""
+	book.visible = to == "map"
+	page.visible = to not in ["", "map"]
+	if to == "map":
+		game.state.facts["did.map"] = true
+		book.open()
+	elif to != "": page.open(to, was)
+
+
+func struck(from: Vector3) -> void:
+	hud.struck(from)
+
+
+func fall() -> void:
+	hud.fall()
+
+
+func enter_ward(ward: String) -> void:
+	hud.enter(ward)
+
+
+func current() -> Control:
+	return book if book.visible else page
+
+
+func input(e: InputEvent) -> void:
+	var on := current()
+	if page.visible and page.catching != "":
+		page.catch(e)
+		return
+	if e is InputEventMouseMotion: on.point(e.position, e.relative, bool(e.button_mask & MOUSE_BUTTON_MASK_LEFT))
+	elif e is InputEventMouseButton:
+		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT: on.click(e.position)
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: on.wheel(-1)
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: on.wheel(1)
+		elif not e.pressed: on.let_go()
+	elif e is InputEventJoypadMotion: _lean(e)
+	elif e is InputEventKey and e.pressed: _key(e, on)
+	elif e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: on.choose()
+			JOY_BUTTON_B, JOY_BUTTON_START: on.back()
+			JOY_BUTTON_BACK: on.back()
+			JOY_BUTTON_DPAD_UP: on.move(Vector2i(0, -1))
+			JOY_BUTTON_DPAD_DOWN: on.move(Vector2i(0, 1))
+			JOY_BUTTON_DPAD_LEFT: on.move(Vector2i(-1, 0))
+			JOY_BUTTON_DPAD_RIGHT: on.move(Vector2i(1, 0))
+			JOY_BUTTON_LEFT_SHOULDER: on.turn_leaf(-1)
+			JOY_BUTTON_RIGHT_SHOULDER: on.turn_leaf(1)
+
+
+func _key(e: InputEventKey, on: Control) -> void:
+	var key := e.physical_keycode if e.physical_keycode else e.keycode
+	match key:
+		KEY_UP, KEY_W: on.move(Vector2i(0, -1))
+		KEY_DOWN, KEY_S: on.move(Vector2i(0, 1))
+		KEY_LEFT, KEY_A: on.move(Vector2i(-1, 0))
+		KEY_RIGHT, KEY_D: on.move(Vector2i(1, 0))
+		KEY_Q: on.turn_leaf(-1)
+		KEY_E:
+			if not e.echo: on.turn_leaf(1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if not e.echo: on.choose()
+		KEY_ESCAPE:
+			if not e.echo: on.back()
+		_:
+			if e.echo: return
+			if key >= KEY_1 and key <= KEY_9: on.number(key - KEY_1)
+			elif (e.is_action_pressed("map") and book.visible) or (e.is_action_pressed("craft") and game.page == "craft"): on.back()
+
+
+## A stick moves the choice once, and again while it is held over.
+func _lean(e: InputEventJoypadMotion) -> void:
+	if e.axis > JOY_AXIS_LEFT_Y: return
+	var way := Vector2i(roundi(Input.get_joy_axis(e.device, JOY_AXIS_LEFT_X) * 0.8), roundi(Input.get_joy_axis(e.device, JOY_AXIS_LEFT_Y) * 0.8))
+	if way == _stick: return
+	_stick = way
+	_again = 0.38
+	if way != Vector2i.ZERO: current().move(way)
+
+
+func _process(dt: float) -> void:
+	if _stick == Vector2i.ZERO or game.page == "": return
+	_again -= dt
+	if _again <= 0.0:
+		_again = 0.13
+		current().move(_stick)

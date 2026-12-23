@@ -1,0 +1,121 @@
+{
+"street":{"name":"Townsfolk","any":true,"open":["curfew","levy","salt","watch","tower","wu_gone","shen_gone","shen_read","jin_gone","qiao_gone","qiao_left","lin_gone","lin_left","zhao_gone","zhao_open","distrust"],"nodes":{
+ "curfew":{"when":["hour 14-19"],"say":["When the drum goes, go. They ask for a pass once. The second time they ask with the spear.","My cousin was out after the drum, for a midwife. They held him until morning and the child came without either of them."],"choices":[{"say":"Give 2 coin for the winter","when":["has coin 2"],"do":["take coin 2","do aid"],"to":"thanks"},{"say":"Go on","to":""}]},
+ "levy":{"when":["!fate shen any"],"say":["A third of it went to the yamen. The scales there are heavy, everyone says so, but who brings his own scales to a magistrate?","My brother drives on the south road. He says it is the one road that is safe. Nobody can tell him why."],"choices":[{"say":"Give 2 coin for the winter","when":["has coin 2"],"do":["take coin 2","do aid"],"to":"thanks"},{"say":"Go on","to":""}]},
+ "salt":{"when":["!fate jin any"],"say":["Salt was four last winter and nine now. It burns, too. My mother says it is my cooking.","Do you see the queue at the exchange? They are not buying. They are asking for time."],"choices":[{"say":"Give 2 coin for the winter","when":["has coin 2"],"do":["take coin 2","do aid"],"to":"thanks"},{"say":"Go on","to":""}]},
+ "watch":{"when":["calm"],"say":["The watch? They are boys with cold feet. It is the drum you want to be afraid of.","Two went past, then nobody, then two. You could set your oven by them."],"choices":[{"say":"Give 2 coin for the winter","when":["has coin 2"],"do":["take coin 2","do aid"],"to":"thanks"},{"say":"Go on","to":""}]},
+ "tower":{"when":["!day 3"],"say":["Somebody saw a light on the fire lookout last night, and there was no fire.","You talk like the coast. Are you from the coast?"],"choices":[{"say":"Go on","to":""}]},
+ "wu_gone":{"when":["fate wu dead"],"say":["No general, so no orders. Yesterday two of them asked me which way their own barracks was."],"choices":[{"say":"Go on","to":""}]},
+ "shen_gone":{"when":["fate shen dead"],"say":["No levy this month. I bought a goose. Then the carter told me about the south road and I put the goose back to laying."],"choices":[{"say":"Go on","to":""}]},
+ "shen_read":{"when":["fate shen living"],"say":["They gave us back eleven bushels. My wife counted it four times. She thought it was a trick."],"choices":[{"say":"Go on","to":""}]},
+ "jin_gone":{"when":["fate jin any"],"say":["Three prices for salt on one street this morning, and all of them under six. I walked up and down just to hear them."],"choices":[{"say":"Go on","to":""}]},
+ "qiao_gone":{"when":["fate qiao dead"],"say":["The hospice door is nailed. People still go and stand there at noon with their bowls."],"choices":[{"say":"Go on","to":""}]},
+ "qiao_left":{"when":["fate qiao warned"],"say":["The novice burned the gruel twice. Nobody said anything. We all ate it."],"choices":[{"say":"Go on","to":""}]},
+ "lin_gone":{"when":["fate lin dead"],"say":["Not here. Not now. Ask me about the weather."],"choices":[{"say":"Go on","to":""}]},
+ "lin_left":{"when":["fate lin warned"],"say":["My neighbour told a joke about the palace yesterday, out loud, and then we both waited. Nothing happened."],"choices":[{"say":"Go on","to":""}]},
+ "zhao_gone":{"when":["fate zhao dead"],"say":["Four clans, four heirs. They came to our door to ask which one we were for. My father said, the one who is asking."],"choices":[{"say":"Go on","to":""}]},
+ "zhao_open":{"when":["fate zhao persuaded"],"say":["I saw him. At the gate, in an ordinary coat. He looked at the bread as if he had been told there wasn't any."],"choices":[{"say":"Go on","to":""}]},
+ "distrust":{"when":["trust Silk Market -2","!trust Silk Market -1"],"say":["I have nothing to say to you. My children are inside."],"choices":[{"say":"Go on","to":""}]},
+ "thanks":{"say":["Two coins. That is a week of millet. I did not see you.","You did not have to do that. If anybody asks, you were never on this street."],"choices":[{"say":"Go on","to":""}]}
+}},
+"trader":{"name":"Ma Kuan","open":["distrusts","first","captive","bill","second"],"nodes":{
+ "first":{"when":["!ma.met"],"say":"You came down that ladder like a man who has not decided which way is out. Sit. I sell timber, scrap and powder paper to anyone, and I ask nothing until the third visit.","do":["fact ma.met"],"choices":[{"say":"What do you have?","do":["do trade"]},{"say":"Who runs this city?","to":"six"},{"say":"Later","to":""}]},
+ "second":{"say":["Back again, with both hands. Good.","Slow day. The guards buy nothing and handle everything."],"choices":[{"say":"Trade","do":["do trade"]},{"say":"Who runs this city?","when":["!ma.six"],"to":"six"},{"say":"Is something wrong?","when":["!ma.asked","!ma.bill"],"to":"asked"},{"say":"I need to be out after the drum. 6 coin","when":["has coin 6","!lantern_pass"],"do":["take coin 6","do pass"],"to":""},{"say":"Can you get me out of the city?","when":["ma.paid"],"to":"boat"},{"say":"Later","to":""}]},
+ "six":{"do":["fact ma.six"],"say":"Six people. Shen weighs the grain. Jin owns the salt, and I think he owns Shen. The abbess feeds whoever those two finish with. Wu has the soldiers and Lin has everybody's name on a list. And at the top of the avenue there is a man on a chair. Take one away and see how the other five lean.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Later","to":""}]},
+ "asked":{"do":["fact ma.asked","note Ma Kuan's load was seized. The bill should be in one of the salt stores."],"say":"Six camels. My whole autumn. They seized it for want of a stamp, and the office that wanted the stamp would not sell me one. There will be a bill. There is always a bill, and it will be lying in one of Jin's stores because he does not think anybody can read. Bring it and I will be your friend, which is cheaper than being your trader.","choices":[{"say":"I'll look for it","to":""}]},
+ "bill":{"when":["ma.bill","!ma.paid"],"do":["fact ma.paid","trust Silk Market 1","give timber 6","give salvage 4"],"say":"Received by J. He signed it. Look at that, he actually signed it. I can take this to the guild in the next town and they will have to laugh and then pay. Here, take these. My prices come down for you, and when you want to leave there is room under the hides.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Good luck with it","to":""}]},
+ "captive":{"when":["captive.jin","!fate jin any"],"say":"You have who? Where? No. Do not tell me where. The guild's rules say they pay and they do not call the yamen. I can carry a letter. I have carried worse things for less.","choices":[{"say":"Tell them the price is twenty-four, and he pays his porters","do":["fate jin ransomed"],"to":"sent"},{"say":"Not yet","to":""}]},
+ "sent":{"say":"They had the money ready. That is the part I will think about. Somebody in that house has been waiting for this letter for years.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Later","to":""}]},
+ "boat":{"say":"North gate, no. East, no. The canal, before light, under the hides. It would be tonight and it would be for good. I do not come back for hats.","choices":[{"say":"Take me out","do":["do boat"]},{"say":"I'm not finished here","to":""}]},
+ "distrusts":{"when":["trust Silk Market -2","!trust Silk Market -1"],"say":"I have a rule about not asking, and you are making it hard. Buy what you need. Then stand somewhere else.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Leave","to":""}]}
+}},
+"novice":{"name":"Novice An","open":["alone","contract","needs","first","after"],"nodes":{
+ "first":{"when":["!an.met"],"do":["fact an.met"],"say":"If you are ill, the queue is there. If you are hungry it is the same queue. If you are neither, please hold this bucket.","choices":[{"say":"Hold the bucket","to":"bucket"},{"say":"Go","to":""}]},
+ "bucket":{"do":["trust Bell Temple 1"],"say":"Thank you. Most people ask me what it is for first. We are short of everything that is not water. Two packets of medicine would get the back room through the week.","choices":[{"say":"I'll see what I can find","to":""}]},
+ "needs":{"when":["an.met","!novice.trusts"],"say":"The man in bed four asks for you. He thinks you are his brother. I have not corrected him.","choices":[{"say":"Give two packets of medicine","when":["has medicine 2"],"do":["take medicine 2","fact novice.trusts","clothes monk","trust Bell Temple 1"],"to":"robe"},{"say":"What is wrong in this city?","to":"wrong"},{"say":"Go","to":""}]},
+ "robe":{"say":"Both? Then bed six gets some too. Take this robe, it was Brother Hui's, he has no use for it now. Keep your head down and your sleeves over your hands, and nobody looks at a monk's face. They look at the bowl.","choices":[{"say":"Tell me about the abbess","to":"abbess"},{"say":"Go","to":""}]},
+ "abbess":{"do":["paper abbess_letter"],"say":"She does not sleep. She wrote to her sister and then hid the letter in the bandage box, where I would find it, because I do the bandages. I think she wanted somebody to know. I would like it to be somebody who can do something.","choices":[{"say":"I'll think about it","to":""}]},
+ "wrong":{"say":"People come in with sore mouths. All of them from the south ward, all winter. I asked what they had been eating and they said, nothing, only salt.","choices":[{"say":"Go","to":""}]},
+ "contract":{"when":["an.contract","an.fish","!an.free"],"say":"That is her thumb? No, her father's. Give it to me. No. You do it. There is the brazier.","choices":[{"say":"Burn it","do":["fact an.free","trust Bell Temple 1","trust South Ward 1","give coin 4","note Little Fish carries water at the hospice now, and complains about it."],"to":"burnt"}]},
+ "burnt":{"say":"She will be the best fed person in the ward and she will still say she is hungry. Thank you. I will light one for you. I do not know what name to say, so I will describe you.","choices":[{"say":"Go","to":""}]},
+ "alone":{"when":["fate qiao living","!an.alone","!fate qiao persuaded"],"do":["fact an.alone"],"say":"She left me the keys, and a list of who pretends to be worse than they are. I have burned the gruel twice. Nobody has left.","choices":[{"say":"You'll do well","to":""}]},
+ "after":{"say":["There was a girl here, Little Fish. Jin Luo's cook took her for a sack of salt. There will be a paper. Those people write everything down.","We have enough until Thursday. We always have enough until Thursday."],"do":["fact an.fish"],"choices":[{"say":"What happened to the hospice?","when":["fate qiao dead"],"to":"shut"},{"say":"Go","to":""}]},
+ "shut":{"say":"I tried to keep it open. They came with nails. I hold the queue in the lane now, but there is nothing at the end of it.","choices":[{"say":"Go","to":""}]}
+}},
+"geng":{"name":"Old Geng","open":["son","night","first","after"],"nodes":{
+ "first":{"when":["!geng.met"],"do":["fact geng.met"],"say":"Forty years I beat the hours for this city. Now I do it for nothing, because the new man falls asleep at the third watch and then nobody knows what time it is. You walk quietly. That is not a compliment.","choices":[{"say":"Where does the watch walk at night?","to":"walks"},{"say":"You sound worried","to":"worried"},{"say":"Go","to":""}]},
+ "walks":{"do":["fact geng.walks"],"say":"Two by two on the avenue, two on each ring road, two on the south lane. Nobody takes the lane behind the market shops, because it smells. The man on the east wall looks at the river, not the street.","choices":[{"say":"You sound worried","when":["!geng.asked"],"to":"worried"},{"say":"Go","to":""}]},
+ "worried":{"do":["fact geng.asked","note Geng's son was on the muster roll. It is kept in the command hall."],"say":"My boy was third spear. He went before the last muster and I have not asked where. I would like to know if they are still looking. It will be in the general's hall, on the desk, with everything else he does not want to sign.","choices":[{"say":"I'll find out","to":""}]},
+ "son":{"when":["geng.son","geng.asked","!geng.told"],"do":["fact geng.told","fact lantern_pass","fact key.yamen","trust Grand Canal 1"],"say":"Dead of fever, no pursuit. In the general's own hand? He knows my boy. He taught him to ride. So. So he is not dead, and somebody was kind about it. I still have my old pass and a key the yamen forgot to ask for. Take them. I will tell people the time.","choices":[{"say":"Look after yourself","to":""}]},
+ "night":{"when":["geng.told","!lantern_pass"],"do":["do pass"],"say":"Out late again. Take the pass. If they ask, you are my nephew and you are slow.","choices":[{"say":"Thank you, uncle","to":""}]},
+ "after":{"say":["Cold comes up out of the canal an hour before light. That is when they all look at their feet.","Third watch and nothing burning. Good."],"choices":[{"say":"Where does the watch walk at night?","to":"walks"},{"say":"You sound worried","when":["!geng.asked"],"to":"worried"},{"say":"Go","to":""}]}
+}},
+"board":{"name":"The notice board","open":["board"],"nodes":{
+ "board":{"say":["Lost, a brown goat. Wanted, two men to carry stone. The magistrate reminds the wards that the evening drum is a law and not a suggestion.","By order, no gathering of more than five. Beneath it somebody has drawn six geese."],"choices":[
+  {"say":"Nail up Shen Wei's second ledger","when":["paper second_ledger","!fate shen any"],"do":["fate shen exposed"],"to":"nailed"},
+  {"say":"Nail up the porters' tally with the bag of lime","when":["paper salt_sample","paper porter_tally","!fate jin any"],"do":["fate jin exposed"],"to":"nailed"},
+  {"say":"Step away","to":""}]},
+ "nailed":{"say":"One man stops to read. Then he reads it again, out loud. Then there are nine of them.","choices":[{"say":"Walk away without hurrying","to":""}]}
+}},
+"shen":{"name":"Shen Wei","open":["settled","shen"],"nodes":{
+ "shen":{"say":"Petitions are at the desk, hats off. If it is about the levy, I have heard it. Tell me something I have not heard.","choices":[
+  {"say":"Four hundred strings, and a wheel in the margin","when":["shen.ledger","shen.debt"],"to":"caught"},
+  {"say":"Who pays the south road?","when":["shen.road"],"to":"road"},{"say":"Nothing, sir","to":""}]},
+ "road":{"say":"Close the door. Eight men, forty bushels. The court stopped paying them two years ago and told me to say the road was safe. So I made it safe. I do not recommend my method.","choices":[{"say":"And Jin Luo?","when":["shen.debt","shen.ledger"],"to":"caught"},{"say":"Leave him","to":""}]},
+ "caught":{"say":"You have both. Then you know that I steal for the road, and that I also steal for myself, and that some months I cannot tell you which it was. What do you want? I have no money. That is rather the point.","choices":[
+  {"say":"Halve the levy. Let the wards pay the road, in the open","do":["fate shen persuaded"],"to":"agreed"},{"say":"I haven't decided","to":""}]},
+ "agreed":{"say":"In the open. They will see what it costs. I suppose nobody has tried that. Leave the ledger. No, keep it. I behave better when I know where it is.","choices":[{"say":"Go","to":""}]},
+ "settled":{"when":["fate shen persuaded"],"say":"Eight men, forty bushels, and this month eleven people came to ask if they could see the receipts. It is unbearable. It works.","choices":[{"say":"Go","to":""}]}
+}},
+"qiao":{"name":"Abbess Qiao","open":["stayed","qiao"],"nodes":{
+ "qiao":{"say":"You are not ill, and you have been standing there for some time. Either help me lift this or say it.","choices":[
+  {"say":"Your name is on the list for the first of the month","when":["qiao.listed"],"to":"listed"},
+  {"say":"Beds twelve to twenty-two are resting","when":["qiao.deserters","!qiao.listed"],"to":"beds"},
+  {"say":"You give the censor names","when":["qiao.informs","qiao.deserters","paper silver_receipt"],"to":"names"},
+  {"say":"Lift it","to":"lift"}]},
+ "lift":{"say":"Thank you. That was a real thing and it is done. Come back with another.","choices":[{"say":"Go","to":""}]},
+ "beds":{"say":"They are tired. So would you be. If you can count to eleven, so can someone worse. Find out if someone worse has.","choices":[{"say":"Go","to":""}]},
+ "listed":{"say":"The sixth name. They put me between a horse thief and a poet. How long? Never mind, it does not matter how long. Eleven can walk and nine have to be carried, and the novice cannot cook.","choices":[
+  {"say":"There is a boat at the quay before light","do":["fate qiao warned"],"to":"leaves"},{"say":"I'll come back","to":""}]},
+ "leaves":{"say":"Then I will say it once. I have done harm here and good here, and I counted both, and I never got the same number twice. Tell An the millet goes in after the water boils. After.","choices":[{"say":"Go well","to":""}]},
+ "names":{"say":"One or two a month. A thief, a brute, somebody nobody would miss. That is what I told myself, that nobody would. You have brought my own receipts to me. So people already know we are poor. What else do they already know?","choices":[
+  {"say":"That you need help. Ask the wards, and stop paying with names","do":["fate qiao persuaded"],"to":"asks"},{"say":"Think about it","to":""}]},
+ "asks":{"say":"Ask. I have been given a great deal of trust and it never came to me to spend any. Very well. If they come for me you may say that it was your idea.","choices":[{"say":"Go","to":""}]},
+ "stayed":{"when":["fate qiao persuaded"],"say":"Fourteen people brought medicine this morning. One of them was the thief. I had his name ready last month.","choices":[{"say":"Go","to":""}]}
+}},
+"jin":{"name":"Jin Luo","open":["paid","sold","jin"],"nodes":{
+ "jin":{"say":"You are not on my list of people for today, and I am careful with that list. Stand where I can see your hands and say what you are selling.","choices":[
+  {"say":"One part in five","when":["jin.lime"],"to":"lime"},{"say":"Nothing","to":""}]},
+ "lime":{"say":"Then you know my price, and I think I know yours. No? Everyone who has stood there had one. My father sold clean salt and died owing for his coffin. Do what you like with your little bag. They will buy from me the next day, because I am the only door there is.","choices":[{"say":"We'll see","to":""}]},
+ "paid":{"when":["fate jin ransomed"],"say":"Twenty-four. I have thought about it a great deal. I would have asked for sixty.","choices":[{"say":"Go","to":""}]},
+ "sold":{"when":["fate jin exposed"],"say":"Clean. Taste it. Everybody tastes it. I have had more fingers in this bowl today than in ten years of business.","choices":[{"say":"Go","to":""}]}
+}},
+"wu":{"name":"General Wu","open":["signed","wu"],"nodes":{
+ "wu":{"say":"No escort, no summons, and you walked past thirty of my men to get here. I am more interested in that than angry about it. Speak.","choices":[
+  {"say":"Your captains wrote to you. None of them dares to say so","when":["wu.unpaid","wu.captains"],"to":"petition"},
+  {"say":"Geng Shan did not die of fever","when":["geng.son"],"to":"geng"},{"say":"Say nothing","to":""}]},
+ "geng":{"say":"No. He did not. He was no good with a spear and very good with horses. If you repeat that I will have to do something about it, and I do not want to.","choices":[{"say":"Go","to":""}]},
+ "petition":{"say":"Eleven names. That is all of them. I wrote nine letters asking permission for this and never thought to ask my own captains. How long have they had it? No, I can see how long. Look at the folds.","choices":[
+  {"say":"Take the men back to the walls","do":["fate wu persuaded"],"to":"signs"},{"say":"It's yours to think about","to":""}]},
+ "signs":{"say":"The palace will send somebody to replace me. It will take them until spring to find a man who will do it without pay. Go out by the front. You have earned the gate.","choices":[{"say":"Go","to":""}]},
+ "signed":{"when":["fate wu persuaded"],"say":"They look outward again. You would be surprised how much better a man stands when he knows which way to face.","choices":[{"say":"Go","to":""}]}
+}},
+"lin":{"name":"Lin Yue","open":["lin"],"nodes":{
+ "lin":{"say":"There are four reports about you on this table. In one of them you are nine feet tall. Sit down, if you like. I was about to burn them.","choices":[
+  {"say":"There is an order for your arrest. It only wants a date","when":["lin.order"],"to":"order"},
+  {"say":"Why do you burn them?","when":["lin.burns"],"to":"why"},{"say":"Leave","to":""}]},
+ "why":{"say":"Because they are about cooks. Someone laughed, someone has an uncle. I was appointed to find the enemies of the throne, and in eleven years I have found four, and every week they bring me forty. So I read them, so that somebody has, and then I am cold and I light the brazier.","choices":[{"say":"Leave","to":""}]},
+ "order":{"say":"May I? Yes, that is the seal. At night, when she is alone. They have even noticed the lamp. I trained the clerk who wrote this. The spacing is very good.","choices":[
+  {"say":"There is a boat. Burn the rest and go","do":["fate lin warned"],"to":"goes"},{"say":"I thought you should know","to":""}]},
+ "goes":{"say":"All of it, then. It will take an hour and I shall be warm for once. If they ask you what was in the archive, tell them cooks.","choices":[{"say":"Go well","to":""}]}
+}},
+"zhao":{"name":"Emperor Zhao","open":["opened","zhao"],"nodes":{
+ "zhao":{"say":"Did the gates hold?","choices":[
+  {"say":"Your granary is full","when":["zhao.granary","zhao.clans"],"to":"granary"},{"say":"They held","to":"held"},{"say":"Back away","to":""}]},
+ "held":{"say":"They always say so. You say it differently. Were you outside them?","choices":[{"say":"Your granary is full","when":["zhao.granary","zhao.clans"],"to":"granary"},{"say":"Back away","to":""}]},
+ "granary":{"say":"It is empty. I am told so every month. This is the steward's hand. And these are the clans, all on one kind of paper. I had noticed the paper. I thought I was being unwell. How many would it feed?","choices":[
+  {"say":"All of them, until May. Open it, and end the drum","do":["fate zhao persuaded"],"to":"opens"},{"say":"Think about it","to":""}]},
+ "opens":{"say":"All of them. Then I should go and see them, I suppose. I have forgotten how one does it. Is there a hat?","choices":[{"say":"It's cold. Take a coat","to":""}]},
+ "opened":{"when":["fate zhao persuaded"],"say":"I slept six hours. The physician was so alarmed that he woke me.","choices":[{"say":"Go","to":""}]}
+}}
+}

@@ -1,0 +1,261 @@
+extends Node3D
+## Anybody but the player: a drawn person, something to hit, a way to follow
+## and other people to step around. Knows nothing of what they want.
+
+enum Life { UP, OUT, DEAD }
+
+const LAYER := 2
+const FAR := 90.0
+
+var game: Node3D
+var id := 0
+var kind := "townsman"
+var title := "Townsman"
+var person: Node3D
+var body := StaticBody3D.new()
+var life := Life.UP
+## Set while on a ladder.
+var climbing: Tween
+var pace := 1.3
+var velocity := Vector3.ZERO
+var crouched := false
+## Metres to the player, kept by the tick.
+var away := 999.0
+var held := "idle"
+## Seconds in which nothing else can be done, during an act.
+var busy := 0.0
+
+var _path := PackedVector3Array()
+var _leg := 0
+var _track := Vector3.ZERO
+var _aside := Vector3.ZERO
+var _waiting := false
+var _speed := 0.0
+var _drop := 0.0
+var _blocked := 0.0
+var _owed := 0.0
+var _look: Variant = null
+var _face: Variant = null
+
+
+func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> void:
+	game = of
+	id = number
+	kind = role
+	name = "%s_%d" % [role, number]
+	position = at
+	_track = at
+	person = game.make_person(role, seed_)
+	add_child(person)
+	body.collision_layer = LAYER
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.74
+	shape.shape = capsule
+	shape.position.y = 0.87
+	body.add_child(shape)
+	body.set_meta("who", self)
+	add_child(body)
+
+
+func eye() -> Vector3:
+	return global_position + Vector3(0, 1.0 if crouched else 1.55, 0)
+
+
+func forward() -> Vector3:
+	return -global_basis.z
+
+
+func up() -> bool:
+	return life == Life.UP
+
+
+# ------------------------------------------------------------------ walking
+
+func go(to: Vector3, at_pace := 1.3, urgent := false) -> void:
+	pace = at_pace
+	_waiting = true
+	game.ways.ask(self, to, urgent)
+
+
+func take_way(path: PackedVector3Array) -> void:
+	_waiting = false
+	_path = path
+	_leg = 1
+	_track = global_position
+	_aside = Vector3.ZERO
+
+
+func halt() -> void:
+	if _waiting: game.ways.forget(self)
+	_waiting = false
+	_path.clear()
+
+
+func walking() -> bool:
+	return _waiting or _leg < _path.size()
+
+
+## Where the way ends, which may be short of what was asked.
+func bound_for() -> Vector3:
+	return _path[-1] if not _path.is_empty() else global_position
+
+
+func jump_to(at: Vector3) -> void:
+	halt()
+	global_position = at
+	_track = at
+	_aside = Vector3.ZERO
+
+
+func pose(to: String) -> void:
+	if held == to: return
+	held = to
+	person.pose(to)
+
+
+func act(what: String) -> float:
+	busy = maxf(person.act(what), 0.2)
+	return busy
+
+
+func watch_point(p: Variant) -> void:
+	if p == null and _look == null: return
+	_look = p
+	person.look_at_point(p)
+
+
+func face(p: Variant) -> void:
+	_face = p
+
+
+## Moves along the way. Far off, several frames are taken in one.
+func stride(dt: float) -> void:
+	# The fallen lie where they are, or where they are carried.
+	if life != Life.UP or climbing: return
+	busy = maxf(0.0, busy - dt)
+	_owed += dt
+	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
+	dt = _owed
+	_owed = 0.0
+	var want := pace if _leg < _path.size() and busy <= 0.0 else 0.0
+	if want > 0.0 and away < 40.0: want *= _room(dt)
+	_speed = move_toward(_speed, want, dt * 5.0)
+	var before := global_position
+	var left := _speed * dt
+	while left > 0.0 and _leg < _path.size():
+		var to := _path[_leg]
+		var gap := _track.distance_to(to)
+		if gap > left:
+			_track = _track.move_toward(to, left)
+			break
+		_track = to
+		left -= gap
+		_leg += 1
+	if _leg >= _path.size(): _path.clear()
+	var at := _track + _aside
+	at.y = _track.y - _drop
+	if _speed > 0.01 or away < 40.0: at.y = _floor(at)
+	global_position = at
+	velocity = (at - before) / dt
+	var heading := velocity
+	heading.y = 0.0
+	if _face != null and _speed < 0.4: heading = (_face as Vector3) - global_position
+	if Vector2(heading.x, heading.z).length() > 0.25:
+		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z), 1.0 - exp(-8.0 * dt))
+	person.move(velocity, crouched)
+
+
+# How much of the pace there is room for, and which way to give.
+func _room(dt: float) -> float:
+	var dir := (_path[_leg] - global_position)
+	dir.y = 0.0
+	dir = dir.normalized()
+	var right := Vector3(-dir.z, 0, dir.x)
+	var want := Vector3.ZERO
+	var slow := 1.0
+	for other: Node3D in game.around(global_position, 1.7):
+		if other == self: continue
+		var gap := other.global_position - global_position
+		gap.y = 0.0
+		var ahead := gap.dot(dir)
+		if ahead < -0.2: continue
+		var side := gap.dot(right)
+		want += right * (-0.55 if side > 0.05 else 0.55)
+		if ahead < 0.8 and absf(side) < 0.45: slow = minf(slow, 0.35)
+	var me: Vector3 = game.player.global_position - global_position
+	if absf(me.y) < 1.5 and me.length() < 1.5 and me.dot(dir) > 0.0:
+		want += right * (-0.6 if me.dot(right) > 0.0 else 0.6)
+		if me.length() < 0.9: slow = 0.0
+	_blocked = _blocked + dt if slow < 0.4 else 0.0
+	if _blocked > 1.5: slow = 0.6
+	_aside = _aside.move_toward(want.limit_length(0.6), dt * 1.1)
+	return slow
+
+
+func _floor(at: Vector3) -> float:
+	if away > 45.0: return at.y
+	if (Engine.get_physics_frames() + id) % 3 == 0 or _drop == 0.0:
+		var hit: Dictionary = game.ray(Vector3(at.x, _track.y + 0.7, at.z), Vector3(at.x, _track.y - 1.4, at.z), 1)
+		if hit: _drop = clampf(_track.y - hit.position.y, -0.5, 1.2)
+	return _track.y - _drop
+
+
+# --------------------------------------------------------------------- harm
+
+## Struck down for good or for a while. The body stays where it fell.
+## Up a ladder, or down it, and then what follows.
+func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
+	halt()
+	face(null)
+	var out := Vector3(sin(ladder.yaw), 0, cos(ladder.yaw))
+	var top: Vector3 = ladder.at + Vector3(0, ladder.height, 0)
+	rotation.y = ladder.yaw
+	pose("ladder")
+	climbing = create_tween()
+	if not up: climbing.tween_property(self, "global_position", top, 0.4)
+	climbing.tween_property(self, "global_position", top if up else ladder.at, absf(ladder.height) / 1.6)
+	if up: climbing.tween_property(self, "global_position", top - out * 1.45, 0.7)
+	climbing.tween_callback(func() -> void:
+		climbing = null
+		jump_to(global_position)
+		after.call())
+
+
+func go_down(dead: bool, push: Vector3) -> void:
+	if life == Life.DEAD or (life == Life.OUT and not dead): return
+	life = Life.DEAD if dead else Life.OUT
+	if climbing:
+		climbing.kill()
+		climbing = null
+		var foot: Dictionary = game.ray(global_position, global_position - Vector3(0, 12, 0), 1)
+		if foot: create_tween().tween_property(self, "global_position", foot.position, sqrt(2.0 * global_position.distance_to(foot.position) / 9.8)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	halt()
+	velocity = Vector3.ZERO
+	body.collision_layer = 0
+	watch_point(null)
+	person.fall(push)
+	game.bodies.add(self)
+
+
+func wake() -> void:
+	life = Life.UP
+	jump_to(global_position)
+	body.collision_layer = LAYER
+	var fresh: Node3D = game.make_person(kind, person.seed)
+	person.queue_free()
+	person = fresh
+	add_child(person)
+	held = "idle"
+
+
+func pack() -> Dictionary:
+	return {"id": id, "at": global_position, "turn": rotation.y, "life": life}
+
+
+func unpack(data: Dictionary) -> void:
+	jump_to(data.at)
+	rotation.y = data.turn
+	if data.life != Life.UP: go_down(data.life == Life.DEAD, forward())

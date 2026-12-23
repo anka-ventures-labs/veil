@@ -1,0 +1,11 @@
+[
+{"id":"ma","name":"Ma Kuan","role":"trader","talk":"trader",
+ "day":[{"from":0,"place":"inn","off":[4,0,-1],"pose":"sit"},{"from":7.4,"place":"","off":[60.5,0,2.5],"pose":"idle"},{"from":18.7,"place":"inn","off":[4,0,-1],"pose":"sit"}],
+ "refuge":{"place":"inn","off":[4,0,-1],"pose":"sit"},"death":["trust Silk Market -3","fact ma.dead","note Ma Kuan is dead. Nobody else in this market will trade with a stranger."]},
+{"id":"an","name":"Novice An","role":"monk","talk":"novice",
+ "day":[{"from":0,"place":"hospice_3","off":[3,0,0],"pose":"sit"},{"from":5,"place":"temple_hall","off":[4,0,9],"pose":"sweep"},{"from":9,"place":"hospice_2","off":[2,0,6],"pose":"work"},{"from":17,"place":"temple_gate","off":[2.5,0,5],"pose":"sweep"},{"from":19.2,"place":"hospice_3","off":[3,0,0],"pose":"sit"}],
+ "refuge":{"place":"hospice_3","off":[3,0,0],"pose":"sit"},"death":["trust Bell Temple -3","trust South Ward -1","fact an.dead","note The novice An is dead."]},
+{"id":"geng","name":"Old Geng","role":"elder","talk":"geng",
+ "day":[{"from":0,"place":"market_tower","off":[-9,0,-3],"pose":"look_around"},{"from":1.5,"place":"great_bridge","off":[0,0,-13],"pose":"look_around"},{"from":3.5,"place":"","off":[45,0,53],"pose":"look_around"},{"from":5.5,"place":"teahouse","off":[-5,0,0],"pose":"sit"},{"from":17,"place":"","off":[13,0,82],"pose":"sit"},{"from":19.5,"place":"great_bridge","off":[0,0,-13],"pose":"look_around"},{"from":21.5,"place":"","off":[45,0,53],"pose":"look_around"}],
+ "refuge":{"place":"teahouse","off":[-5,0,0],"pose":"sit"},"death":["trust Grand Canal -2","fact geng.dead","note Old Geng is dead. Nobody beats the night hours."]}
+]

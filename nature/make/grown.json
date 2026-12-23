@@ -1,0 +1,322 @@
+{
+ "bamboo_1": {
+  "height": 5.82,
+  "spread": 5.03,
+  "girth": 0.75,
+  "near": [
+   24714,
+   2580
+  ],
+  "mid": [
+   1092,
+   1268
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "bamboo_2": {
+  "height": 4.69,
+  "spread": 3.79,
+  "girth": 0.5,
+  "near": [
+   15192,
+   1584
+  ],
+  "mid": [
+   672,
+   850
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "bamboo_3": {
+  "height": 7.14,
+  "spread": 6.77,
+  "girth": 1.2,
+  "near": [
+   38034,
+   3972
+  ],
+  "mid": [
+   1680,
+   1932
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "elm_1": {
+  "height": 16.4,
+  "spread": 10.67,
+  "girth": 0.391,
+  "near": [
+   41874,
+   5512
+  ],
+  "mid": [
+   3608,
+   2530
+  ],
+  "through": 0.9
+ },
+ "elm_2": {
+  "height": 12.85,
+  "spread": 8.85,
+  "girth": 0.2875,
+  "near": [
+   25488,
+   3406
+  ],
+  "mid": [
+   2102,
+   1540
+  ],
+  "through": 0.9
+ },
+ "ginkgo_1": {
+  "height": 16.96,
+  "spread": 10.8,
+  "girth": 0.34,
+  "near": [
+   18062,
+   3076,
+   546
+  ],
+  "mid": [
+   1950,
+   1584,
+   286
+  ],
+  "through": 0.7
+ },
+ "ginkgo_2": {
+  "height": 13.19,
+  "spread": 6.05,
+  "girth": 0.25,
+  "near": [
+   11450,
+   1946,
+   294
+  ],
+  "mid": [
+   1230,
+   908,
+   178
+  ],
+  "through": 0.7
+ },
+ "juniper_1": {
+  "height": 11.12,
+  "spread": 5.2,
+  "girth": 0.315,
+  "near": [
+   10118,
+   2784
+  ],
+  "mid": [
+   720,
+   1216
+  ],
+  "through": 0.35,
+  "evergreen": true
+ },
+ "juniper_2": {
+  "height": 8.14,
+  "spread": 4.95,
+  "girth": 0.22799999999999998,
+  "near": [
+   6554,
+   1882
+  ],
+  "mid": [
+   540,
+   794
+  ],
+  "through": 0.35,
+  "evergreen": true
+ },
+ "persimmon_1": {
+  "height": 8.13,
+  "spread": 6.98,
+  "girth": 0.17825,
+  "near": [
+   21500,
+   1642
+  ],
+  "mid": [
+   3560,
+   720
+  ],
+  "through": 0.9
+ },
+ "persimmon_2": {
+  "height": 6.86,
+  "spread": 5.93,
+  "girth": 0.13799999999999998,
+  "near": [
+   14332,
+   1146
+  ],
+  "mid": [
+   2374,
+   556
+  ],
+  "through": 0.9
+ },
+ "pine_1": {
+  "height": 9.32,
+  "spread": 10.78,
+  "girth": 0.228,
+  "near": [
+   27042,
+   8110
+  ],
+  "mid": [
+   2278,
+   3300
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "pine_2": {
+  "height": 6.94,
+  "spread": 12.31,
+  "girth": 0.1776,
+  "near": [
+   15626,
+   4528
+  ],
+  "mid": [
+   1308,
+   1790
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "pine_3": {
+  "height": 11.13,
+  "spread": 14.39,
+  "girth": 0.28800000000000003,
+  "near": [
+   49150,
+   15080
+  ],
+  "mid": [
+   4044,
+   6192
+  ],
+  "through": 0.55,
+  "evergreen": true
+ },
+ "plum_1": {
+  "height": 5.3,
+  "spread": 5.17,
+  "girth": 0.11499999999999999,
+  "near": [
+   7564,
+   1088
+  ],
+  "mid": [
+   534,
+   520
+  ],
+  "through": 0.9
+ },
+ "plum_2": {
+  "height": 4.62,
+  "spread": 5.15,
+  "girth": 0.09775,
+  "near": [
+   6020,
+   816
+  ],
+  "mid": [
+   558,
+   328
+  ],
+  "through": 0.9
+ },
+ "scholar_1": {
+  "height": 13.97,
+  "spread": 11.4,
+  "girth": 0.45999999999999996,
+  "near": [
+   42276,
+   5290
+  ],
+  "mid": [
+   3306,
+   2410
+  ],
+  "through": 0.9
+ },
+ "scholar_2": {
+  "height": 11.13,
+  "spread": 10.27,
+  "girth": 0.345,
+  "near": [
+   27042,
+   3562
+  ],
+  "mid": [
+   2106,
+   1558
+  ],
+  "through": 0.9
+ },
+ "scholar_3": {
+  "height": 15.98,
+  "spread": 13.22,
+  "girth": 0.598,
+  "near": [
+   56996,
+   7816
+  ],
+  "mid": [
+   4514,
+   3566
+  ],
+  "through": 0.9
+ },
+ "willow_1": {
+  "height": 10.54,
+  "spread": 11.94,
+  "girth": 0.35700000000000004,
+  "near": [
+   20758,
+   11440
+  ],
+  "mid": [
+   1800,
+   2026
+  ],
+  "through": 0.85
+ },
+ "willow_2": {
+  "height": 8.46,
+  "spread": 10.1,
+  "girth": 0.2924,
+  "near": [
+   14390,
+   6728
+  ],
+  "mid": [
+   1226,
+   1302
+  ],
+  "through": 0.85
+ },
+ "willow_3": {
+  "height": 11.47,
+  "spread": 14.24,
+  "girth": 0.40120000000000006,
+  "near": [
+   26608,
+   15982
+  ],
+  "mid": [
+   2492,
+   3018
+  ],
+  "through": 0.85
+ }
+}

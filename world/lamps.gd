@@ -1,0 +1,165 @@
+extends Node3D
+## Many lanterns, few lights. Every lantern is a record; the ones that matter
+## to the eye borrow a light from a small pool and give it back unseen.
+
+# Tallow and rapeseed flames burn near 1900 K.
+const FLAME := Color(1.0, 0.56, 0.22)
+# Sky and sunlit street through window paper.
+const WINDOW := Color(1.0, 0.95, 0.86)
+const CELL := 12.0
+
+var records: Array[Dictionary] = []
+## Lights in use, and how many of those throw shadows.
+var most := 40
+var shadowed := 8
+var night := 0.0
+
+var _grid := {}
+var _pool: Array[OmniLight3D] = []
+var _holds: Array[int] = []
+var _clock := 0.0
+var _time := 0.0
+
+
+## Lanterns this near one another on one string or house front share a light.
+const TOGETHER := 4.0
+
+
+## All of them, once. Neighbours are joined first: a street of lanterns lights
+## the same from half as many places, and each light costs a third of a
+## millisecond on a laptop.
+func hang(lamps: Array) -> void:
+	var joined: Array[Dictionary] = []
+	var last := {}
+	for lamp: Dictionary in lamps:
+		var id := [lamp.get("kind", ""), lamp.get("tag", ""), lamp.get("place", ""), lamp.lit]
+		var k: int = last.get(id, -1)
+		if k >= 0 and lamp.get("kind", "") != "window" and (joined[k].at as Vector3).distance_to(lamp.at) < TOGETHER and joined[k].many < 3:
+			var to := joined[k]
+			to.at = ((to.at as Vector3) * to.many + lamp.at) / (to.many + 1)
+			to.power = float(to.power) + float(lamp.get("power", 1.0))
+			to.many += 1
+			if to.many == 2: to.reach = float(to.reach) * 1.15
+			continue
+		var fresh := lamp.duplicate()
+		fresh.merge({"power": 1.0, "many": 1})
+		last[id] = joined.size()
+		joined.append(fresh)
+	for lamp in joined: add(lamp)
+
+
+func add(record: Dictionary) -> void:
+	var at: Vector3 = record.at
+	var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+	if not _grid.has(cell): _grid[cell] = []
+	_grid[cell].append(records.size())
+	records.append(record)
+
+
+## How many lamps burn at this hour, 0 to 1: indoor lamps before sunset,
+## street lanterns at dusk, and most of them out after the third watch.
+func burning(lamp: Dictionary, hour: float) -> float:
+	if lamp.get("kind", "") == "window": return 1.0 - smoothstep(0.0, 0.8, night)
+	if not lamp.lit: return 0.0
+	var late := hour > 23.2 or hour < 5.2
+	if late and not lamp.get("tag", "") in ["palace", "wall", "barracks", "yamen"] and hash(lamp.at) % 10 < 5: return 0.0
+	return 1.0
+
+
+## soft: shadows widen with distance, as a lantern's do, for 3 ms on a laptop.
+func reset(count: int, with_shadow: int, soft := true) -> void:
+	most = count
+	shadowed = with_shadow
+	for light in _pool: light.queue_free()
+	_pool.clear()
+	_holds.clear()
+	for i in most:
+		var light := OmniLight3D.new()
+		light.light_color = FLAME
+		light.light_energy = 0.0
+		light.omni_attenuation = 1.25
+		light.light_specular = 0.5
+		light.light_size = 0.12 if soft else 0.0
+		light.shadow_enabled = i < shadowed
+		light.shadow_bias = 0.06
+		light.visible = false
+		add_child(light)
+		_pool.append(light)
+		_holds.append(-1)
+
+
+func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
+	_time += delta
+	_clock -= delta
+	if _clock <= 0.0:
+		_clock = 0.2
+		_deal(eye, ahead, hour)
+	for i in _pool.size():
+		var light := _pool[i]
+		var k := _holds[i]
+		var want := 0.0
+		if k >= 0:
+			var lamp := records[k]
+			var far := eye.distance_to(lamp.at)
+			var window: bool = lamp.get("kind", "") == "window"
+			want = burning(lamp, hour) * (1.0 if window else smoothstep(0.02, 0.3, night)) * (1.0 - smoothstep(62.0, 78.0, far))
+			# A flame in a paper lantern breathes; it does not flicker.
+			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
+			want *= 1.5 * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
+		light.light_energy = move_toward(light.light_energy, want, delta * 3.0)
+		light.visible = light.light_energy > 0.004
+		if k < 0 and not light.visible: continue
+
+
+func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
+	var near: Array[Vector2] = []
+	var cell := Vector2i(floori(eye.x / CELL), floori(eye.z / CELL))
+	# By day only the windows of the rooms at hand.
+	var span := 6 if night > 0.02 else 2
+	for dx in range(-span, span + 1):
+		for dz in range(-span, span + 1):
+			for k: int in _grid.get(cell + Vector2i(dx, dz), []):
+				var lamp := records[k]
+				if burning(lamp, hour) <= 0.0 or night <= 0.02 and lamp.get("kind", "") != "window": continue
+				var to: Vector3 = lamp.at - eye
+				var far := to.length()
+				# Behind the eye only what still lights the ground in view.
+				if to.dot(ahead) < far * 0.35 - float(lamp.reach): far += 60.0
+				near.append(Vector2(far, k))
+	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	near.resize(mini(near.size(), most))
+	var wanted := {}
+	for v in near: wanted[int(v.y)] = true
+	for i in _holds.size():
+		if _holds[i] >= 0 and wanted.has(_holds[i]): wanted.erase(_holds[i])
+		else: _holds[i] = -1
+	# The nearest newcomers take the lights that throw shadows.
+	var free: Array[int] = []
+	for i in _holds.size(): if _holds[i] < 0 and _pool[i].light_energy < 0.02: free.append(i)
+	for v in near:
+		var k := int(v.y)
+		if not wanted.has(k) or free.is_empty(): continue
+		var i: int = free.pop_front()
+		_holds[i] = k
+		_pool[i].position = records[k].at
+		_pool[i].light_color = WINDOW if records[k].get("kind", "") == "window" else FLAME
+		_pool[i].omni_range = records[k].reach
+
+
+## Light from lamps at a point, 0 to 1. space: to ask what stands between.
+func at_point(p: Vector3, hour: float, space: PhysicsDirectSpaceState3D) -> float:
+	if night < 0.02: return 0.0
+	var best := 0.0
+	var cell := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+	for dx in 3:
+		for dz in 3:
+			for k: int in _grid.get(cell + Vector2i(dx - 1, dz - 1), []):
+				var lamp := records[k]
+				if lamp.get("kind", "") == "window": continue
+				var share := 1.0 - p.distance_to(lamp.at) / float(lamp.reach)
+				if share <= best or burning(lamp, hour) <= 0.0: continue
+				if space:
+					var ray := PhysicsRayQueryParameters3D.create(p, (lamp.at as Vector3).move_toward(p, 0.5), 1)
+					if space.intersect_ray(ray): share *= 0.25
+				best = maxf(best, share)
+	return best * smoothstep(0.02, 0.3, night)

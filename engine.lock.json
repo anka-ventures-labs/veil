@@ -1,0 +1,16 @@
+{
+ "source": "https://github.com/anka-ventures-labs/atum-world",
+ "commit": "a5b38708638b2f8db6bf264ac2486d16f4371b44",
+ "path": "addons/anka_world",
+ "note": "main plus the weapons module as it then was. Copied whole, never edited here.",
+ "extra": [{
+   "commit": "a98bc78134ebe61b00a7385290bc6d912c9e2571",
+   "path": "addons/anka_world/audio",
+   "note": "feat/real-sources, not yet merged"
+  },
+  {
+   "commit": "8b6cd9be108cb152b5c520399fbfa5b6c85b55a4",
+   "path": "addons/anka_world/weapons",
+   "note": "main"
+  }]
+}

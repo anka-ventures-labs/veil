@@ -1,0 +1,16 @@
+{
+"curious":["Who's there?","Did you hear that?","Hm. Something moved.","Hello?","That's not the wind."],
+"challenge":["You there. Stop.","Halt. What are you doing here?","This is no place for you. Out.","Stand still and let me see you."],
+"dismiss":["Go on, then. Get home.","Move along.","Don't let me see you here again.","All right. Off with you."],
+"search":["Look behind the carts.","He was here. Spread out.","Check the doorways.","You take the left."],
+"hunt":["There he is!","Stop him!","Here! Over here!","He's armed! Here!"],
+"lost":["Nothing. Back to it.","Must have been a cat.","Whoever it was, he's gone.","I'll say it was a dog."],
+"missing":["Where's he got to?","He should be behind me.","Hey. Where are you?"],
+"woke":["My head. Somebody hit me.","Help! Here! I was hit from behind!"],
+"unreachable":["He's up there! On the roof!","I can't get to him! Bows!","Come down from there!"],
+"body":["Man down! Here!","He's not moving. Get someone!","Murder! Here!"],
+"gate":["Who left this open?","That gate was shut."],
+"lamp":["That lamp was lit.","Somebody's put the light out."],
+"runner":["I'll get to the drum!","Hold him! I'm going for the drum!"],
+"report":["There! A man with a weapon!","I saw him! That way!","Please, over there, he has a weapon!"]
+}
