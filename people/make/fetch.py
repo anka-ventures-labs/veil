@@ -1,6 +1,6 @@
 """Fetches single files of Microsoft Rocketbox (MIT) and shrinks the
 textures as they arrive, because the repository is 4 GB.
-  python3 -P people/make/fetch.py WORK avatars|clips|cmu
+  python3 people/make/fetch.py WORK avatars|clips|cmu
 WORK/fbx gets FBX files, WORK/tex gets 2048 px lossless-looking WebP."""
 import io
 import json
