@@ -26,3 +26,9 @@ Published the same evening at the owner's word: public, all rights reserved,
 `anka-ventures-labs/veil`, so that checks run on free GitHub runners. Push
 branches by name. Never `git push --all` or `--mirror`: T3 keeps snapshots of
 unfinished work under `refs/t3`.
+
+To do at assembly: take the weapons module from Atum World once its PR 20 is
+merged (reviewed at 1595395), with its commit in `engine.lock.json`. Shots
+then hit a solid they start inside. `game/player/rifle.gd` sends a pierced
+shot on from 2 cm past the far face, which is outside, so it should hold: check
+paper, cloth and wood after the update. `props/rifle_moves.gd` then goes.
