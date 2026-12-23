@@ -33,6 +33,7 @@ const Interface := preload("res://ui/interface.gd")
 const Person := preload("res://people/person.gd")
 
 const WORLD := "res://world/world.gd"
+const WALKABLE := "res://city/navigation.res"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
 
@@ -91,7 +92,8 @@ func _ready() -> void:
 	Settings.make_buses()
 	if not testing: settings.read(Controls)
 	Controls.install()
-	var script := WORLD if ResourceLoader.exists(WORLD) and not greybox else GREYBOX
+	# Until the city's walkable map has been baked there is only the greybox.
+	var script := WORLD if ResourceLoader.exists(WALKABLE) and not greybox else GREYBOX
 	world = load(script).new()
 	add_child(world)
 	zones = Zones.new(world)
@@ -259,6 +261,8 @@ func _second() -> void:
 	court.tidy()
 	watch.lanterns(world.night)
 	cues.ambience(state.hour, world.night, world.rain, ward)
+	cues.mood("done" if page == "title" else ("hunted" if watch.hunted() else ("calm" if watch.calm() else "watched")))
+	cues.strain(1.0 - player.stamina)
 	var shown := int(state.hour)
 	if shown != _hour_shown:
 		if _hour_shown >= 0: _strike_hour(shown)

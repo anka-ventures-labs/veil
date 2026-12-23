@@ -1,8 +1,89 @@
 # The game systems
 
 How `game/` and `ui/` fit together, for whoever takes them over. What the game
-is for is in [DESIGN.md](DESIGN.md); the interfaces to the city and the people
+is for is in [DESIGN.md](DESIGN.md). The interfaces to the city and the people
 are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Status: being built. `main.tscn` runs `game/main.gd`. The old root scripts are
-kept until the tests of the new code pass.
+`main.tscn` runs `game/main.gd`. It uses `world/world.gd` once
+`city/navigation.res` has been baked, and `tests/greybox.gd`, the same city in
+plain boxes, until then.
+
+## Where things are
+
+| File | Job |
+|---|---|
+| `game/main.gd` | Puts it together: campaign, frame order, pages, talk, and what follows from a death |
+| `game/state.gd` | Everything a campaign remembers |
+| `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose |
+| `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
+| `game/controls.gd`, `settings.gd` | Actions, keys, gamepad, rebinding. Picture, sound, difficulty |
+| `game/cues.gd` | Every sound by name. Plays `sound/sound.gd` when its recordings exist, rough synthetic ones until then |
+| `game/marks.gd`, `zones.gd` | Places to use, and what ground is open to whom at what hour |
+| `game/disguise.gd` | How wrong the player looks, 0 to 1, and why |
+| `game/economy.gd` | Prices and recipes from `goods.json` |
+| `game/player/` | Body, camera, rifle, throwing, hands, first-person view |
+| `game/people/` | Walkers and their paths, townspeople, the six and three friends, overheard talk, bodies |
+| `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts |
+| `ui/interface.gd` | Which page is up, and input to it |
+| `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
+
+## How it runs
+
+Everything that decides or moves runs in `_physics_process` of `main.gd`, in
+one order. Guards near the player think eight times a second, far ones once.
+Two paths are found each frame. People further than 90 m move in steps of six
+frames.
+
+- **Being seen.** `Senses.sight` (distance, light, posture, speed, angle) times
+  how much of the body shows, times `disguise.offence`, fills each guard's
+  meter. At 0.35 the guard is curious. Full, they challenge, or attack if the
+  offence is 0.68 or more. An offence near 0 never fills it, so clothes matter
+  more than cover.
+- **Noise.** `watch.noise(at, metres, kind)` for everything but shots.
+  `watch.shot(from, to)` is separate: guards near the rifle hear where it stood,
+  guards under the bullet hear the crack and look in the wrong place.
+- **Alarm.** One guard runs for the ward's drum. Beaten, it brings others from
+  the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
+  the barracks makes it the whole city, 260 s. Nobody hunting the player within
+  16 m turns away to run.
+- **Hours.** One second is one minute. Curfew 19 to 5. Yamen yard open 14 to 17,
+  the temple's east court and the gardens 5 to 19.
+
+## Story data
+
+The words for conditions and results are listed at the top of `game/story.gd`.
+A fact is any string. Code itself sets `did.*` (the opening), `seen.<who>`,
+`captive.<who>`, `cut.<drum>`, `key.<ground>`, `tally.clean`, `tally.many`,
+`cracked`, `boat.leaving` and `lantern_pass`.
+
+In a talk the first of `open` whose `when` holds is used, so a line without a
+condition belongs last. In `epilogue.json` the first that holds in each group
+is told.
+
+## Tests
+
+    sh tests/check.sh              # all, about two minutes on an M2
+    sh tests/check.sh watch story  # some
+
+Each suite is its own process with its own home directory, so real saves are
+never touched. `tests/game_lab.gd` is the bench they share. Add `-- world` to a
+direct run to use the real city instead of the greybox. To look at every page
+at 1280 by 720, without a window:
+
+    tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/game_views.gd -- OUT [big] [world] [page ...]
+
+`big` is the worst case for room: largest text, everything known, gamepad.
+
+Measured in the greybox, headless, on a busy M2: 1.4 to 1.6 ms a frame on
+average with 61 to 66 of the watch and 58 townspeople, against a budget of
+4 ms. The worst single frames took 8 to 22 ms. Why has not been traced.
+
+## Known gaps
+
+- Not yet run on the real city: its models and walkable map did not exist.
+- Nobody has played it by hand with a mouse or gamepad. Balance is a first guess.
+- `sound/sound.gd` has not been heard from the game: its recordings were not
+  there. Tests run without sound.
+- The rifle in the hands is a box until `props/rifle.gd` and `people/arms.gd` exist.
+- Bodies are hidden in hay, chests and the canal. "Behind a door" only works as
+  any wall does: out of sight.

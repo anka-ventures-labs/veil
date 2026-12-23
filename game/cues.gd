@@ -2,10 +2,11 @@ extends Node
 ## Every sound the game asks for, by name, with how loud it is at one metre in
 ## dB(A), its bus, and which rough synthetic stand-in to use until recordings
 ## exist. If res://sound/sound.gd is there it plays instead, through
-## `play(name: String, at, level: float)`, where `at` is a Vector3 or null, and
-## `ambience(hour, night, rain, district)` once a second.
+## `play(name: String, at, level: float)`, where `at` is a Vector3 or null, with
+## `ambience`, `mood` and `strain` once a second.
 
 const BANK := "res://sound/sound.gd"
+const RECORDINGS := "res://sound/town.bin"
 ## name: [level, bus, stand-in, pitch]
 const CUES := {
 	"step_stone": [50, "World", "step", 1.0], "step_earth": [46, "World", "step", 0.8], "step_wood": [54, "World", "step", 1.3],
@@ -40,10 +41,12 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	quiet = quiet or DisplayServer.get_name() == "headless"
 	if quiet: return
-	if ResourceLoader.exists(BANK):
-		sound = load(BANK).new()
-		add_child(sound)
-		return
+	if ResourceLoader.exists(BANK) and FileAccess.file_exists(RECORDINGS):
+		var script: GDScript = load(BANK)
+		if script and script.can_instantiate():
+			sound = script.new()
+			add_child(sound)
+			return
 	for i in 6:
 		_flat.append(AudioStreamPlayer.new())
 		add_child(_flat[i])
@@ -79,7 +82,18 @@ func ambience(hour: float, night: float, rain: float, district: String) -> void:
 	if sound and sound.has_method("ambience"): sound.ambience(hour, night, rain, district)
 
 
+## calm, watched, hunted, or done.
+func mood(name_: String) -> void:
+	if sound and sound.has_method("mood"): sound.mood(name_)
+
+
+## 0 rested, 1 out of breath.
+func strain(amount: float) -> void:
+	if sound and sound.has_method("strain"): sound.strain(amount)
+
+
 func stop() -> void:
+	if sound: sound.stop()
 	for p: Node in _flat + _placed:
 		p.stop()
 		p.stream = null

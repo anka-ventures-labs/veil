@@ -14,7 +14,7 @@ func _begin() -> void:
 	var args := OS.get_cmdline_user_args()
 	_out = args[0]
 	DirAccess.make_dir_recursive_absolute(_out)
-	_only = Array(args.slice(1)).filter(func(a: String) -> bool: return a != "world")
+	_only = Array(args.slice(1)).filter(func(a: String) -> bool: return a not in ["world", "big"])
 	RenderingServer.render_loop_enabled = false
 	_screen.size = Vector2i(1280, 720)
 	_screen.size_2d_override = Vector2i(1440, 810)
@@ -92,6 +92,15 @@ func _pages() -> void:
 	for w: String in ["Silk Market", "Old Quarter", "South Ward", "Grand Canal", "The Yamen"]: state.found[w] = true
 	for id: String in ["shen", "jin", "wu"]: state.facts["seen." + id] = true
 	state.tracked = "shen"
+	# The worst case for room: the largest text, everything known, a gamepad.
+	if "big" in OS.get_cmdline_user_args():
+		game.settings.change("text", 1.35)
+		preload("res://game/controls.gd").pad = true
+		for id: String in game.story.papers: game.story.learn(id)
+		for x: Dictionary in game.story.gossip:
+			state.heard.append(x.id)
+			game.story.apply(x.get("gives", []))
+		game.notices.clear()
 	state.clothes = ["field", "townsman", "servant", "monk"]
 	state.bag.merge({"coin": 21, "timber": 9, "salvage": 6, "rounds": 11, "medicine": 1, "stone": 3, "cracker": 1, "thunder": 1}, true)
 	game.notices.clear()
@@ -109,6 +118,7 @@ func _pages() -> void:
 		elif page in ["city", "six", "papers"]:
 			game.open("map")
 			game.ui.book.leaf = ["city", "six", "papers"].find(page)
+			if page == "six" and game.settings.of("text") > 1.0: game.ui.book.at = 5
 		elif page == "epilogue":
 			game.open("leave")
 			game.ui.page.pages.closing = game.finish()

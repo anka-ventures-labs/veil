@@ -18,6 +18,7 @@ var _places: Array[Dictionary] = []
 var _boxes: Array[Rect2] = []
 var _tabs: Array[Rect2] = []
 var _papers: Array = []
+var _pen := Vector2.ZERO
 
 
 func open() -> void:
@@ -276,20 +277,32 @@ func _six(f: Rect2) -> void:
 	txt(Vector2(x, y + 30), n.name, 37, PAPER, SERIF)
 	txt(Vector2(x, y + 56), "%s,  %s" % [n.office, n.ward], 15, GOLD, BOLD)
 	y += 78
+	# All of it on one page: with much known and large text, a size smaller.
+	var small := 1.0
+	while small > 0.6 and y + _dossier(n, Vector2(x, y), wide, small, false) > f.end.y - 52: small -= 0.04
+	_dossier(n, Vector2(x, y), wide, small, true)
+
+
+## Writes what is known of someone, or only measures it.
+func _dossier(n: Dictionary, p: Vector2, wide: float, small: float, ink: bool) -> float:
+	_pen = p
+	var put := func(text: String, size_: float, hue: Color, gap: float, font: Font = SANS) -> void:
+		if ink: passage(_pen, text, wide, size_ * small, hue, font)
+		_pen.y += passage_high(text, wide, size_ * small, font) + gap * small
 	var fate: String = game.state.fates.get(n.id, "")
-	if fate != "": y += passage(Vector2(x, y), n.fates[fate].city, wide, 18, JADE) + 16
-	for l: Dictionary in game.story.known(n.id): y += passage(Vector2(x, y), l.text, wide, 16, PAPER) + 7
+	if fate != "": put.call(n.fates[fate].city, 18, JADE, 16)
+	for l: Dictionary in game.story.known(n.id): put.call(l.text, 16, PAPER, 7)
+	if fate != "": return _pen.y - p.y
+	_pen.y += 10
+	if ink: rule(_pen, _pen + Vector2(wide, 0))
+	_pen.y += 14
 	var ways: Array = game.story.ways(n.id)
-	if fate == "":
-		y += 10
-		rule(Vector2(x, y), Vector2(x + wide, y))
-		y += 14
-		for w: Dictionary in ways:
-			txt(Vector2(x, y + pt(15)), w.title, 15, GOLD, BOLD)
-			y += pt(15) + 7
-			y += passage(Vector2(x, y), w.text, wide, 15, MUTE) + 9
-		var left: int = n.ways.size() - ways.size()
-		if left > 0: txt(Vector2(x, y + pt(14)), "There %s." % ("is something you have not found out yet" if left == 1 else "are %d things you have not found out yet" % left), 14, Color(MUTE, 0.7), SANS)
+	for w: Dictionary in ways:
+		put.call(w.title, 15, GOLD, 1, BOLD)
+		put.call(w.text, 15, MUTE, 9)
+	var left: int = n.ways.size() - ways.size()
+	if left > 0: put.call("There %s." % ("is something you have not found out yet" if left == 1 else "are %d things you have not found out yet" % left), 14, Color(MUTE, 0.7), 0)
+	return _pen.y - p.y
 
 
 func _paper_list(f: Rect2) -> void:

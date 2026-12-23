@@ -24,7 +24,8 @@ func scale_text() -> float:
 
 
 func pt(size_: float) -> int:
-	return maxi(12, roundi(size_ * scale_text()))
+	# Headings are large enough already and have less room to grow.
+	return maxi(12, roundi(size_ * lerpf(scale_text(), 1.0, clampf((size_ - 24.0) / 16.0, 0.0, 1.0))))
 
 
 func width(s: String, size_: float, font: Font = SANS) -> float:
