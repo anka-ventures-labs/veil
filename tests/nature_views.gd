@@ -167,6 +167,7 @@ func _scene(what: String, o: Dictionary) -> void:
 	elif what.begins_with("plants:"): _plants(what.trim_prefix("plants:").split(","), o)
 	elif what == "far": _swap(o)
 	elif what == "hills": _hills(o)
+	elif what == "rifle": _rifle(o)
 
 ## The country from the wall walk, looking along a bearing.
 func _hills(o: Dictionary) -> void:
@@ -243,6 +244,7 @@ func _plants(names: PackedStringArray, o: Dictionary) -> void:
 		var x := (i - (names.size() - 1) * 0.5) * step
 		if names[i].begins_with("creeper"):
 			wall = true
+			if not o.has("yaw"): o.yaw = 20.0
 			records.append({"kind": names[i], "at": Vector3(x, 1.0, 0), "up": Vector3.BACK})
 		elif names[i] == "drift":
 			var d := Trees.drift()
@@ -256,9 +258,26 @@ func _plants(names: PackedStringArray, o: Dictionary) -> void:
 		var node := MeshInstance3D.new()
 		node.mesh = brick
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.3, 0.29, 0.28)
+		m.albedo_color = Color(0.55, 0.53, 0.5)
 		node.material_override = m
 		node.position = Vector3(0, 1.5, -0.15)
 		stage.add_child(node)
 	Trees.scatter(stage, records)
 	_camera(o, Vector3(0, o.get("at", 0.3), 0), o.get("dist", 3.0))
+
+## The rifle level at one metre; low=1 for the light one, bolt= and reload=
+## for its moves, bipod=1.
+func _rifle(o: Dictionary) -> void:
+	const Rifle := preload("res://props/rifle.gd")
+	_ground("court", 20.0)
+	var it: Node3D = Rifle.low() if o.get("low", 0.0) > 0.0 else Rifle.create()
+	it.position.y = 1.0
+	stage.add_child(it)
+	if it.has_method("cycle"):
+		it.cycle(o.get("bolt", 0.0))
+		it.reload(o.get("reload", 0.0))
+		it.bipod(o.get("bipod", 0.0) > 0.0)
+	var case_ := Rifle.spent()
+	case_.position = Vector3(0.12, 1.0, 0.0)
+	stage.add_child(case_)
+	_camera(o, Vector3(0, 1.0 + float(o.get("up", 0.0)), o.get("z", -0.32)), o.get("dist", 1.7))

@@ -19,6 +19,7 @@ func _run() -> void:
 	_props()
 	_trees()
 	_hills()
+	_rifle()
 	print("nature: %d checks, %d failed" % [seen, bad])
 	quit(1 if bad else 0)
 
@@ -92,3 +93,33 @@ func _hills() -> void:
 	var sunset := Vector3(sin(deg_to_rad(241.0)), 0, -cos(deg_to_rad(241.0)))
 	_check(Hills.skyline(sunset) < deg_to_rad(3.0), "the sun has its gap")
 	hills.free()
+
+func _rifle() -> void:
+	const Rifle := preload("res://props/rifle.gd")
+	var r: Node3D = Rifle.create()
+	var muzzle: Vector3 = r.point("muzzle").position
+	_check(muzzle.z < -0.8 and muzzle.z > -1.2, "muzzle at %s" % muzzle)
+	for name: String in Rifle.POINTS: _check(r.point(name) != null, "rifle has no " + name)
+	var bolt: Node3D = r.model.find_child("Bolt", true, false)
+	var magazine: Node3D = r.model.find_child("Magazine", true, false)
+	var rest := bolt.position
+	r.cycle(0.45)
+	_check(bolt.position.z - rest.z > 0.09, "the bolt draws %.3f m" % (bolt.position.z - rest.z))
+	r.cycle(1.0)
+	_check(bolt.position.distance_to(rest) < 0.001, "the bolt goes home")
+	r.cycle(0.0)
+	var seat := magazine.position
+	r.reload(0.5)
+	_check(seat.y - magazine.position.y > 0.15, "the magazine comes out")
+	r.reload(0.0)
+	_check(magazine.position.distance_to(seat) < 0.001, "the magazine goes in")
+	_check(not r.model.find_child("Bipod", true, false).visible, "the bipod is put away")
+	r.free()
+	var low: MeshInstance3D = Rifle.low()
+	var count: int = low.mesh.surface_get_array_index_len(0) / 3
+	_check(count > 3000 and count < 5000, "the light rifle has %d triangles" % count)
+	_check(absf(low.mesh.get_aabb().size.z - 1.35) < 0.05, "the light rifle is %.2f m" % low.mesh.get_aabb().size.z)
+	low.free()
+	var spent: MeshInstance3D = Rifle.spent()
+	_check(absf(spent.mesh.get_aabb().size.y - 0.0665) < 0.001, "a .300 case is 66.5 mm")
+	spent.free()

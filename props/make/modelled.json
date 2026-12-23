@@ -54,6 +54,11 @@
   "solid": "box",
   "hides": true
  },
+ "case_300": {
+  "kind": "rifle",
+  "source": "Modelled from the SAAMI drawing of the .300 Winchester Magnum",
+  "solid": "none"
+ },
  "clothes_line": {
   "kind": "yard",
   "source": "Washing on a line between bamboo poles",
@@ -78,6 +83,11 @@
   "kind": "yard",
   "source": "Split logs and faggots",
   "solid": "box"
+ },
+ "green_flag": {
+  "kind": "sign",
+  "source": "A strip of faded green cloth on a bamboo pole",
+  "solid": "none"
  },
  "incense_burner": {
   "kind": "temple",
@@ -119,6 +129,22 @@
    0
   ],
   "hang": 0.933
+ },
+ "lantern_post": {
+  "kind": "lantern",
+  "source": "Modelled from photographs of street lantern posts, Pingyao; the lantern is lantern_medium",
+  "solid": "post",
+  "stem": 0.21,
+  "wick": 2.2778,
+  "hook": 2.7088,
+  "girth": 0.23,
+  "swing": 1.0,
+  "light": [
+   0,
+   2.2778,
+   0.56
+  ],
+  "out": 0.56
  },
  "lantern_small": {
   "kind": "lantern",
@@ -298,6 +324,11 @@
   "source": "Modelled from bamboo steamers in use",
   "solid": "cylinder"
  },
+ "target_butt": {
+  "kind": "watch",
+  "source": "Modelled from photographs of straw archery butts, Qing and later",
+  "solid": "none"
+ },
  "tea_set": {
   "kind": "table",
   "source": "Modelled from Yixing teapots in the Met (looked at) and plain white cups",
@@ -311,6 +342,11 @@
  "vat": {
   "kind": "goods",
   "source": "Modelled from brown-glazed Shanxi storage vats (gang)",
+  "solid": "cylinder"
+ },
+ "vat_bronze": {
+  "kind": "palace",
+  "source": "Modelled from the gilt bronze water vats of the Forbidden City (photographs looked at)",
   "solid": "cylinder"
  },
  "vat_lidded": {

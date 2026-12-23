@@ -29,6 +29,11 @@ kind, solid and source:
 | `hang` | height of the hook over the origin: place the node that far below a beam |
 | `hides` | a body fits inside (hay cart, iron chest) |
 | `smokes` | where smoke or steam rises |
+| `stem` | the solid is a post this thick at the origin, not the whole width (`lantern_post`, whose lantern hangs 0.56 m toward +Z) |
+
+`green_flag` hangs and streams by `veil_wind`; its cloth is placed by the
+shader, so turning the node does not turn it out of the wind. Draw it through
+a node with `extra_cull_margin` of 1.
 
 A lit lantern's paper is worked out from the flame inside it and does not
 need a light. A lamp placed at `light` lights the street; the paper ignores
@@ -63,7 +68,7 @@ Trees.zoom(6.0)                        # through a scope; 1 again after
 Trees.scatter(parent, [                # a townful, once
     {"kind": "pine", "variant": 1, "at": Vector3(4, 0, 9), "yaw": 1.2, "scale": 1.0},
     {"kind": "carpet_ginkgo", "at": Vector3(8, 0, 9)},
-    {"kind": "creeper", "at": Vector3(8, 1, 9), "up": Vector3.BACK},   # up: the wall's face
+    {"kind": "creeper", "at": Vector3(8, 0.5, 9), "up": Vector3.BACK},   # up: the wall's face; `at` is the middle, roots 0.5 below
 ])
 Trees.make("willow", 2)                # one alone
 Trees.solid("elm", 1)                  # its stem, 2.4 m, middle at 1.2 m
@@ -123,3 +128,28 @@ takes its density from the environment's fog. It leaves a hole for
 ```
 v/bin/python nature/make/hills.py <folder for tiles>  # then bake.gd, then --import
 ```
+
+## The rifle
+
+```gdscript
+const Rifle := preload("res://props/rifle.gd")
+var r := Rifle.create()                # muzzle to -Z, origin on the bore over the trigger
+r.cycle(t); r.reload(t)                # 0 to 1; 0 is at rest
+r.point("muzzle")                      # Marker3D: grip, support, muzzle, eye, shell_port, shoulder
+r.shift("Bolt")                        # how far a part has moved, for the hand on it
+r.bipod(true)                          # hidden until asked for: 21,000 of 45,000 triangles
+Rifle.low()                            # 4,200 triangles and one picture pair, same origin
+Rifle.spent()                          # an empty case; also the prop case_300
+```
+
+The model is `awakov_dawid`'s, dressed by Atum World; **the game must show the
+credit in docs/SOURCES_nature.md**. `props/rifle_moves.gd` is the engine's
+`weapons/moves.gd` until the engine here is updated. Made again by
+
+```
+v/bin/python props/make/rifle.py ~/.local/share/atum-world/weapons/chassis_rifle   # then bake.gd, --import
+```
+
+which packs the pictures as WebP (12.6 to 5.1 MB), marks them for compression
+with mipmaps, and cuts the light rifle: simplified, unwrapped, its pictures
+baked by looking back at the full one. Tools: xatlas, fast-simplification (MIT).

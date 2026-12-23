@@ -375,13 +375,15 @@ def _():
 def creeper(seed, leaves):
     """Boston ivy in December: bare runners pressed to the wall."""
     b = Bunch(seed); rng = b.rng
-    tips = [((rng.uniform(-.42, .42), 0, .01), (rng.normal(0, .3), 1, 0), 1.05, 3) for _ in range(10)]
+    tips = [((np.clip(rng.normal(0, .15), -.3, .3), 0, .01), (rng.normal(0, .55), 1, 0), 1.05, 3) for _ in range(11)]
     while tips:
         at, d, L, depth = tips.pop()
         n = max(4, int(L * 22))
         p = path(rng, at, d, L, n, .13, (0, .25, 0), .10, A([0, 0, 1.]))
-        if np.abs(p[:, 0]).max() > .47 or p[:, 1].max() > .985:
-            keep = np.argmax((np.abs(p[:, 0]) > .47) | (p[:, 1] > .985)); p = p[:keep]
+        # Each runner gives up at its own height, lower at the sides: a plant's outline, not the card's.
+        out = (np.abs(p[:, 0]) > .475) | (p[:, 1] > rng.uniform(.62, .98) * (1 - 1.5 * p[:, 0] ** 2))
+        if out.any():
+            keep = np.argmax(out); p = p[:keep]
             if keep < 3: continue
         p[:, 2] = .004 + .003 * depth + .002 * np.sin(np.arange(len(p)))
         b.stem(p, np.linspace(.0010 + .0013 * depth, .0009, len(p)), (.098, .080, .066), 5)

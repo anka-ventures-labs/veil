@@ -19,6 +19,8 @@ uniform float wick = 0.18;
 uniform float hook = 0.6;
 uniform float girth = 0.2;
 uniform float swing = 1.0;
+// How far in front of the origin it hangs, on a post.
+uniform float out_ = 0.0;
 global uniform vec4 veil_wind;
 global uniform float veil_night;
 
@@ -43,8 +45,8 @@ void vertex() {
 	float fly = 1.0 + 1.6 * extra.x;
 	vec3 v = VERTEX;
 	v.xz -= blow.xz * drop * fly;
-	inside = VERTEX;
-	eye_inside = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX[3]).xyz;
+	inside = VERTEX - vec3(0.0, 0.0, out_);
+	eye_inside = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX[3]).xyz - vec3(0.0, 0.0, out_);
 	VERTEX = v;
 	beat = 0.86 + 0.09 * sin(TIME * 7.3 + seed * 50.0) * sin(TIME * 2.9 + seed * 9.0) + 0.07 * sin(TIME * 1.1 + seed * 31.0);
 	SURFACE_VERTEX

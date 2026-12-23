@@ -106,18 +106,20 @@ def tassel(p, top, length, thick, look, glow_at=None):
                [thick * .15, thick * .15, thick * .12, thick * .05], tone, 4, caps=False, group="lantern")
 
 
-def lantern_out(p, wick_share, body_low, body_high, hook, girth, swing=1.0, light=None):
-    """Writes the single surface with sway and glow weights."""
+def lantern_out(p, wick_share, body_low, body_high, hook, girth, swing=1.0, out=0.0):
+    """Writes the single surface with sway and glow weights. out: how far in
+    front of the origin it hangs, when a post carries it; the post is then a
+    second surface."""
     lo, hi = p.bounds()
     base = lo[1]
     for q in p.parts: q["v"] = q["v"] - [0, base, 0]
     body_low, body_high, hook = body_low - base, body_high - base, hook - base
     p.shade(far=girth * 1.5, floor=False)
-    rows = p.parts
+    rows = [q for q in p.parts if q["group"] == "lantern"] if out else p.parts
     off = np.cumsum([0] + [len(q["v"]) for q in rows])
     v = np.vstack([q["v"] for q in rows])
     uv2 = np.vstack([q["paper"] if "paper" in q else np.tile([q["s"], q["finish"]], (len(q["v"]), 1)) for q in rows])
-    late = np.clip((body_low - v[:, 1]) / max(body_low, 1e-3), 0, 1) ** 1.4
+    late = np.clip((body_low - v[:, 1]) / max(body_low - v[:, 1].min(), 1e-3), 0, 1) ** 1.4
     glow = np.where(uv2[:, 0] > 50, 0, np.exp(-np.clip(body_low - v[:, 1], 0, None) / (girth * .22)) * .7 * (v[:, 1] < body_low + girth * .02))
     glow = np.maximum(glow, np.where((uv2[:, 0] < 50) & (v[:, 1] > body_high - girth * .02), np.exp(-np.abs(v[:, 1] - body_high) / (girth * .1)) * .22, 0))
     wick = body_low + (body_high - body_low) * wick_share
@@ -125,12 +127,13 @@ def lantern_out(p, wick_share, body_low, body_high, hook, girth, swing=1.0, ligh
         name="lantern", vertex=v, normal=np.vstack([q["n"] for q in rows]), uv=np.vstack([q["uv"] for q in rows]), uv2=uv2,
         color=np.vstack([np.c_[tint(q), np.maximum(q["sky"], .45 if "paper" in q else 0)] for q in rows]),
         custom0=np.c_[late, glow, np.zeros((len(v), 2))],
-        index=np.vstack([q["f"][:, ::-1] + o for q, o in zip(rows, off)]).ravel())])
-    INFO[p.name].update(wick=round(float(wick), 4), hook=round(float(hook), 4), girth=girth, swing=swing, light=[0, round(float(wick), 4), 0], hang=round(float(hook), 4))
+        index=np.vstack([q["f"][:, ::-1] + o for q, o in zip(rows, off)]).ravel())] + [q for q in p.surfaces() if out and q["name"] != "lantern"])
+    INFO[p.name].update(wick=round(float(wick), 4), hook=round(float(hook), 4), girth=girth, swing=swing, light=[0, round(float(wick), 4), out])
+    INFO[p.name].update(dict(out=out) if out else dict(hang=round(float(hook), 4)))
     print(f"{p.name:22s}", sum(len(q["f"]) for q in rows), "tris", (p.bounds()[1] - p.bounds()[0]).round(2))
 
 
-def round_lantern(name, across, bays, tail):
+def round_lantern(name, across, bays, tail, post=None):
     """Northern courtyard lantern: silk on split-bamboo ribs between turned
     collars. Proportions from the lanterns of the Qiao family compound, Qi
     county (photographs on Wikimedia Commons, looked at, not used): body 0.8
@@ -175,7 +178,12 @@ def round_lantern(name, across, bays, tail):
     p.tube([(0, top + across * .245, 0), (0, hook, 0)], across * .006, ("cloth", 0, srgb(80, 20, 14), 0), 5, group="lantern")
     silk = ("cloth", .25, srgb(188, 30, 20), .12)
     tassel(p, (0, -H / 2 - t * 1.6, 0), across * tail, across * .05, silk)
-    lantern_out(p, .30, -H / 2, H / 2, hook, R)
+    up = out = 0.0
+    if post:
+        at, out = post(p); up = at - hook
+        for q in p.parts:
+            if q["group"] == "lantern": q["v"] = q["v"] + [0, up, out]
+    lantern_out(p, .30, up - H / 2, up + H / 2, up + hook, R, out=out)
 
 
 LANTERN = "Modelled from photographs of courtyard lanterns, Shanxi"
@@ -191,6 +199,40 @@ def lantern_medium(): round_lantern("lantern_medium", .46, 24, .8)
 
 @prop("lantern", LANTERN)
 def lantern_large(): round_lantern("lantern_large", .74, 28, .7)
+
+
+@prop("lantern", "Modelled from photographs of street lantern posts, Pingyao; the lantern is lantern_medium", "post", stem=.21)
+def lantern_post():
+    def post(p):
+        slab = ("plaster", -.4, srgb(160, 156, 145), .05)
+        red = ("timber", .25, (1.5, .30, .20), .08)
+        # Foot: a rough block, a dressed one, wedges round the tenon.
+        p.box((.46, .16, .46), (0, .08, 0), slab, bevel=.02)
+        p.box((.36, .26, .36), (0, .27, 0), slab, bevel=.03)
+        p.lathe([(.10, .40), (.125, .41), (.115, .45), (.09, .46)], IRON, 4, start=45, sharp=20)
+        p.box((.12, 2.62, .12), (0, 1.68, 0), red, bevel=.014)
+        for y in (.62, 2.30): p.box((.132, .035, .132), (0, y, 0), IRON, bevel=.004)
+        # Cap boards against the rain, and a turned knob.
+        p.box((.24, .03, .24), (0, 3.0, 0), DARK, bevel=.008); p.box((.17, .035, .17), (0, 3.03, 0), DARK, bevel=.012)
+        p.lathe([(.03, 3.045), (.045, 3.07), (.05, 3.10), (.03, 3.135), (.012, 3.15), (.001, 3.155)], red, 16)
+        # The arm: bent out of the post, its end curled like a cloud.
+        out = .56; t = np.linspace(0, 1, 15)
+        z = -.10 + t * (out + .16); y = 2.66 + .20 * np.sin(t * np.pi * .62) - .02 * t
+        p.tube(np.stack([z * 0, y, z], 1), .034 - .010 * t, red, 10, flat=1.35)
+        e = np.linspace(0, 1, 12); a = 1.9 - e * 4.6; r = .055 * (1 - .62 * e)
+        c = A([0, y[-1] + .052, z[-1] - .012])
+        p.tube(c + np.stack([e * 0, -np.sin(a) * r * 1.0, np.cos(a) * r], 1), .022 - .010 * e, red, 8)
+        # A brace cut from a crooked branch.
+        b = np.linspace(0, 1, 9)
+        p.tube(np.stack([b * 0, 2.30 + .47 * np.sin(b * np.pi / 2), .05 + .33 * b ** 1.4], 1), .022, red, 8, flat=1.3)
+        # Hook under the arm.
+        i = int(np.argmin(abs(z - out))); h = y[i]
+        p.lathe([(.040, -.012), (.043, 0), (.040, .012)], IRON, 14, (0, h, out), turn((1, 0, 0), 90))
+        k = np.linspace(-.4, np.pi * 1.25, 11)
+        ring = h - .105
+        p.tube(np.vstack([[0, h - .03, out], [0, h - .065, out], np.stack([k * 0, ring + .026 * np.sin(np.pi / 2 + k), out + .026 * np.sin(k)], 1)]), .0055, IRON, 6)
+        return ring - .022, out
+    round_lantern("lantern_post", .46, 24, .8, post)
 
 
 @prop("lantern", "Modelled from Qing export watercolours of night watchmen: ringed paper cylinder on a wooden foot")
@@ -1217,6 +1259,156 @@ def lantern_stone():
     INFO["lantern_stone"].update(wick=1.32, hook=2.2, girth=.2, swing=0.0, light=[0, 1.35, 0])
     mesh.write("lantern_stone", "props", out)
     print("lantern_stone", sum(len(q["f"]) for q in p.parts))
+
+
+@prop("watch", "Modelled from photographs of straw archery butts, Qing and later", "none")
+def target_butt():
+    """Straw rope coiled on itself and stitched, on a three-legged easel."""
+    p = Prop("target_butt", 40)
+    R, w, lean = .64, .055, turn((1, 0, 0), -9)
+    mid = A([0, 1.02, 0])
+    turns = (R - .02) / w
+    # Points evenly along the rope, five centimetres apart.
+    a = np.sqrt(np.linspace(.6 ** 2, (turns * 2 * np.pi) ** 2, int(np.pi * R * R / w / .05)))
+    r = a / (2 * np.pi) * w
+    for z, sub in ((.075, 1), (-.045, 2)):
+        path = np.stack([np.cos(a) * r, np.sin(a) * r, z + .006 * np.sin(a * 5.3) + .010 * (r / R) ** 3 * np.sin(a * 2)], 1)[::sub]
+        p.tube(path @ lean.T + mid, .034, STRAW, 8 if sub == 1 else 5)
+        q = p.parts[-1]
+        # Whitewash on the middle, a red spot on that, both shot to rags.
+        local = (q["v"] - mid) @ lean
+        far = np.hypot(local[:, 0], local[:, 1]) + .018 * np.sin(local[:, 0] * 61) + .014 * np.sin(local[:, 1] * 83 + 1)
+        ang = p.rng.random(len(far)) * .06
+        if sub == 1:
+            white, red = np.clip((.36 + ang - far) / .03, 0, 1)[:, None], np.clip((.13 + ang * .5 - far) / .02, 0, 1)[:, None]
+            q["tint"] = q["tint"] * (1 - white) + A([4.6, 4.3, 3.7]) * white
+            q["tint"] = q["tint"] * (1 - red) + A([3.6, .62, .40]) * red
+    p.lathe([(R - .01, -.05), (R + .012, .0), (R - .01, .07)], STRAW, 44, mid, lean @ turn((1, 0, 0), 90))
+    for k in range(16):      # stitches of twine across the coils
+        t = 2 * np.pi * (k + .3) / 16
+        d = A([np.cos(t), np.sin(t), 0])
+        for f in (.42, .70, .97):
+            p.tube([(d * R * (f - .05) + [0, 0, .100]) @ lean.T + mid, (d * R * f + [0, 0, .114]) @ lean.T + mid, (d * R * (f + .035) + [0, 0, .096]) @ lean.T + mid], .004, ROPE, 4)
+    # Easel of peeled poles.
+    top = A([0, 1.86, -.20])
+    for s in (-1, 1):
+        foot = A([s * .62, .0, .24])
+        p.tube([foot, foot * .5 + top * .5 + [s * .012, 0, 0], top + [s * .05, .12, -.04]], [.034, .031, .026], OLD, 9)
+    p.tube([(.05, 0, -.98), (.02, .95, -.62), top + [0, .10, .04]], [.034, .031, .026], OLD, 9)
+    for y, z in ((.42, .115), (1.46, -.085)): p.tube([(-.60 + (y - .42) * .30, y, z - .02), (.60 - (y - .42) * .30, y + .015, z - .02)], .024, OLD, 8)
+    for k in range(5): p.lathe([(.052, -.006), (.058, 0), (.052, .006)], ROPE, 10, top + [0, .02 + k * .012, 0], turn((1, 0, 0), 12))
+    # Three arrows left in it.
+    for x, y, tx, ty in ((-.10, .16, 3, -5), (.21, -.09, -4, 2), (.05, -.30, 2, 6)):
+        o = A([x, y, .06]) @ lean.T + mid; d = lean @ turn((0, 1, 0), tx) @ turn((1, 0, 0), ty) @ A([0, 0, 1.])
+        tip = o + d * .74
+        p.tube([o, tip], .0045, PALE, 6)
+        fr = between(o, tip)
+        for j in range(3):
+            e = fr @ turn((0, 1, 0), j * 120)
+            f0 = lambda u, h: tip - d * (.03 + .16 * u) + e @ A([h, 0, 0])
+            p.sheet(A([[f0(u, .004) for u in np.linspace(0, 1, 5)], [f0(u, .004 + .016 * np.sin(np.pi * min(1, .25 + u * .75)) ** .6) for u in np.linspace(0, 1, 5)]]), ("cloth", 0, srgb(150, 138, 118), .2), .0006)
+    p.write()
+
+
+@prop("sign", "A strip of faded green cloth on a bamboo pole", "none")
+def green_flag():
+    p = Prop("green_flag", 41)
+    H = 2.4
+    y = np.linspace(0, H, 15); bow = .035 * (y / H) ** 2
+    p.tube(np.stack([bow, y, y * 0], 1), .0135 - .005 * y / H, BAMBOO, 9)
+    for k in range(1, 9):
+        t = k / 9; p.lathe([(.0132 - .005 * t, -.005), (.0162 - .005 * t, 0), (.0132 - .005 * t, .005)], BAMBOO, 9, (.035 * t * t, H * t, 0))
+    for y_ in (H - .05, H - .40, H - .78):
+        for k in range(3): p.lathe([(.011, -.003), (.014, 0), (.011, .003)], ROPE, 8, (.035 * (y_ / H) ** 2, y_ + k * .006, 0))
+    # The cloth lies flat here; props/flag.gdshader hangs it and blows it.
+    # UV2: metres from the pole, metres under its top edge.
+    n, m, L, D = 27, 19, .62, .78
+    u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m))
+    torn = 1 - .10 * np.abs(np.sin(v * 9 + 1)) - .06 * np.sin(v * 31)
+    x = u * L * torn; d = v * D * (1 - .05 * u * np.sin(u * 12))
+    g = np.stack([x + .042, H - .04 - d, x * 0], 2)
+    p.sheet(g[::-1], ("cloth", 0, srgb(106, 116, 98), 0), both=False, group="flag")
+    q = p.parts[-1]
+    fade = np.clip(.75 + .5 * (x / L) + .15 * np.sin(d * 21 + x * 13), .6, 1.4)[::-1].reshape(-1, 1)
+    q["tint"] = np.clip(q["tint"] * fade, 0, 1); q["cloth"] = np.stack([x, d], 2)[::-1].reshape(-1, 2)
+    p.settle(centre=False); p.shade(floor=False)
+    out = p.surfaces()
+    for s in out:
+        if s["name"] == "flag": s["custom0"] = np.c_[q["cloth"], np.zeros((len(q["v"]), 2))]
+    mesh.write("green_flag", "props", out)
+    print("green_flag", sum(len(q["f"]) for q in p.parts), "tris")
+
+
+@prop("palace", "Modelled from the gilt bronze water vats of the Forbidden City (photographs looked at)", "cylinder")
+def vat_bronze():
+    """Seven parts in ten of the gold has been scraped or worn from it."""
+    import sculpt as S
+    p = Prop("vat_bronze", 42)
+    gold = ("plaster", 2.46, (.50, .315, .135), 0)
+    slab = ("plaster", -.4, srgb(168, 164, 152), 0)
+    foot = .34                       # the plinth it stands on
+    prof = [(.001, .0), (.40, .0), (.46, .012), (.50, .05), (.60, .17), (.70, .34), (.765, .52), (.79, .68), (.785, .80), (.765, .90), (.752, .945),
+            (.758, .965), (.800, .975), (.812, .995), (.812, 1.03), (.800, 1.05), (.770, 1.055), (.745, 1.05), (.735, 1.03), (.725, .97), (.742, .86), (.742, .70), (.72, .60), (.001, .60)]
+    fine = [prof[0]]
+    for a, b in zip(prof[:-1], prof[1:]):
+        k = max(1, int(np.hypot(b[0] - a[0], b[1] - a[1]) / .045)) if a[0] > .1 and b[0] > .1 else 1
+        fine += [tuple(A(a) + (A(b) - A(a)) * (t + 1) / k) for t in range(k)]
+    p.lathe([(r, y + foot + .05) for r, y in fine], gold, 128, sharp=40)
+    # Down to brown bronze where hands and scrapers have been, in runs.
+    q = p.parts[-1]; t = np.arctan2(q["v"][:, 2], q["v"][:, 0]); y = q["v"][:, 1]
+    bare = .5 + .22 * np.sin(t * 5 + 1.3 * np.sin(y * 4)) + .09 * np.sin(t * 17 + 2 * np.sin(y * 3 + 1)) + .13 * np.sin(t * 41 + y * 2 + 3 * np.sin(t * 7)) + .20 * np.sin(y * 9 + 2 * np.sin(t * 3))
+    bare = np.clip((bare - .30) / .42, 0, 1)[:, None] * np.clip((1.36 - y) / .1, .35, 1)[:, None]
+    q["tint"] = q["tint"] * (1 - bare) + A([.165, .098, .050]) * bare
+    for y, r in ((.925, .762), (.185, .612)): p.lathe([(r - .008, y + foot + .05 - .012), (r + .010, y + foot + .05), (r - .008, y + foot + .05 + .012)], gold, 72)
+    p.lathe([(.735, foot + 1.0), (.001, foot + 1.0)], ("plaster", 1.0, (.02, .025, .024), 0), 40)
+    # Three squat feet between bronze and stone.
+    for k in range(3):
+        a = 2 * np.pi * k / 3 + .5
+        p.lathe([(.075, 0), (.085, .015), (.07, .05), (.06, .08)], gold, 14, (np.cos(a) * .36, foot, np.sin(a) * .36))
+    # Beast mask with a ring in its mouth, cast as one with the wall.
+    def mask(q):
+        x = q.copy(); x[:, 0] = np.abs(x[:, 0])
+        d = S.ball(q, (0, 0, 0), (.125, .135, .055))
+        d = S.blend(d, S.ball(x, (.060, -.055, .040), (.052, .040, .036)), .02)          # cheeks
+        d = S.blend(d, S.ball(q, (0, -.012, .062), (.030, .036, .036)), .014)            # nose
+        d = S.blend(d, S.ball(x, (.020, -.024, .078), (.016, .012, .014)), .006)
+        d = S.carve(d, S.ball(x, (.055, .035, .056), (.030, .022, .022)), .008)          # eyes
+        d = np.minimum(d, S.ball(x, (.055, .034, .046), .020))
+        d = S.blend(d, S.limb(x, (.020, .058, .058), (.095, .080, .034), .012, .018), .010)   # brows
+        d = S.carve(d, S.ball(q, (0, -.082, .062), (.070, .016, .040)), .008)            # mouth
+        d = np.minimum(d, S.ball(x, (.044, -.082, .066), (.008, .020, .009)))
+        for e in (-1, 1):
+            d = S.blend(d, S.limb(q, (e * .085, .10, .016), (e * .135, .160, .010), .024, .008), .014)     # ears
+        for k in range(11):                                                              # curls of the mane
+            t = np.radians(-30 + k * 24); c = A([np.cos(t) * .132, np.sin(t) * .140, .008])
+            b = S.ball(q, c, (.032, .032, .024)); w = q - c
+            d = S.blend(d, b + .004 * np.sin(np.arctan2(w[:, 1], w[:, 0]) + np.hypot(w[:, 0], w[:, 1]) * 220), .006)
+        h = q - A([0, -.175, .074])                                                      # ring
+        d = np.minimum(d, np.sqrt((np.hypot(h[:, 0], h[:, 1] * .96) - .092) ** 2 + (h[:, 2] + h[:, 1] * .12) ** 2) - .0125)
+        return d
+    v, n, f = S.mesh(mask, (-.19, -.31, -.05), (.19, .19, .11), .0062)
+    V, N, uv, F = S.sided(v, n, f)
+    for a in (0, np.pi):
+        rot = turn((0, 1, 0), np.degrees(a)) @ turn((1, 0, 0), -3)
+        p.add(V, N, uv, F, gold, A([np.sin(a) * .775, foot + .05 + .70, np.cos(a) * .775]), rot)
+    # Drum plinth with a lotus edge, on a square slab.
+    p.box((1.36, .12, 1.36), (0, .06, 0), slab, bevel=.018)
+    p.lathe([(.60, .12), (.62, .14), (.60, .17), (.54, .19), (.54, .25), (.60, .27), (.625, .30), (.615, .335), (.60, .34), (.001, .34)], slab, 48)
+    p.write(target=15000, far=.8)
+
+
+@prop("rifle", "Modelled from the SAAMI drawing of the .300 Winchester Magnum", "none")
+def case_300():
+    p = Prop("case_300", 43)
+    brass = ("plaster", 2.72, (.78, .56, .27), 0)
+    mm = lambda rows: [(r / 2000, y / 1000) for r, y in rows]
+    p.lathe(mm([(1, 0), (5.3, 0), (5.4, .25), (11.9, .25), (13.0, .3), (13.5, .9), (13.5, 1.3), (12.1, 1.8), (12.1, 3.0), (12.9, 3.6), (13.5, 5.0), (13.5, 5.6), (13.03, 6.0),
+                (12.95, 12), (12.42, 55.8), (12.1, 56.6), (8.9, 59.9), (8.62, 60.4), (8.61, 66.4), (8.5, 66.5), (7.9, 66.5), (7.85, 60), (1, 58)]), brass, 24)
+    p.lathe(mm([(1, .02), (2.0, .02), (2.2, .12), (5.2, .12)]), ("plaster", 2.6, (.60, .52, .40), 0), 14)
+    # Heat has blued the neck; powder has blacked its mouth.
+    q = p.parts[0]; y = q["v"][:, 1:2]
+    q["tint"] = q["tint"] * (1 - .30 * np.clip((y - .050) / .008, 0, 1)) * A([1, 1, 1.0]) + A([.02, .015, .05]) * np.clip((y - .050) / .008, 0, 1)
+    p.write(far=.02, lods=False)
 
 
 # -- yards, water, street ---------------------------------------------------------------------

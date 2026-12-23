@@ -80,6 +80,11 @@ static func solid(name: String) -> Shape3D:
 			round_.radius = maxf(s.x, s.z) * 0.5
 			round_.height = s.y
 			return round_
+		"post":
+			var stem := CylinderShape3D.new()
+			stem.radius = row.stem
+			stem.height = s.y
+			return stem
 		"hull":
 			return mesh(name).create_convex_shape(true, true)
 	return null
@@ -105,6 +110,16 @@ static func _keep(key: String, material: ShaderMaterial) -> ShaderMaterial:
 	_materials[key] = material
 	for binder in _binders: binder.call(material)
 	return material
+
+## The material of a scan by the path its two pictures share.
+static func scanned(path: String) -> ShaderMaterial:
+	if _materials.has(path): return _materials[path]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://props/prop.gdshader")
+	m.set_shader_parameter("albedo_map", load(path + "_albedo.webp"))
+	m.set_shader_parameter("relief_map", load(path + "_relief.webp"))
+	m.set_meta("full", 0.0)
+	return _keep(path, m)
 
 static func _material(name: String, file: String, part: String, row: Dictionary) -> ShaderMaterial:
 	match part:
@@ -135,7 +150,11 @@ static func _material(name: String, file: String, part: String, row: Dictionary)
 			m.set_shader_parameter("lit", on)
 			for k in ["wick", "hook", "girth", "swing", "glow"]:
 				if row.has(k): m.set_shader_parameter(k, row[k])
+			m.set_shader_parameter("out_", row.get("out", 0.0))
 			return _keep(key, m)
+		"flag":
+			if _materials.has("flag"): return _materials["flag"]
+			return _keep("flag", Materials.dress(preload("res://props/flag.gdshader")))
 		"ember":
 			if _materials.has("lit:ember"): return _materials["lit:ember"]
 			var m := Materials.dress(preload("res://props/ember.gdshader"))
