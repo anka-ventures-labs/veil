@@ -54,3 +54,7 @@ This is a stylized low-poly prototype. Most buildings are exterior scenery. The 
 After importing, run **tests/check.sh** from Linux with Godot on PATH. It isolates test saves under the project’s ignored .godot directory. The checks cover camera changes, firing, escalation, escape, construction, trading, court events, saves, public trust and projectiles.
 
 Godot Engine is distributed under the MIT license. See **GODOT-LICENSE.txt** and [third-party notices](https://godotengine.org/license/). Noto fonts are distributed under the SIL Open Font License. See **fonts/LICENSE.txt** in the source or **FONT-LICENSE.txt** beside the application.
+
+## Licence
+
+Copyright 2026 Anka Ventures. All rights reserved. The repository is public to be read, not to be reused: see [LICENSE](LICENSE).
