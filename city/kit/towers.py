@@ -240,7 +240,7 @@ def market_tower(k):
         for a, b in zip(g[:-1], g[1:]): apron(k, a + .1, b - .1, yd + h3 - .24, zc, OXBLOOD, .22)
         H["3"] = bracket_row(k, zc, zc, yd + h3 + .10, .074, 5, TW, GREEN.tinted(.62), CREAM.tinted(.55), 1, wall_look=RED_BEAM.tinted(.35), beam=.10)
     ring(b3, k)
-    sign(k, 0, yd + h3 - .62, zc + .20, 1.7, .66, "市樓", INK, GOLD, tilt=.16)
+    sign(k, 0, yd + h3 - .62, zc + .20, 1.7, .66, "太平", INK, GOLD, tilt=.16)
     k.far = True
     # Second roof, short upper wall with deep brackets, third roof.
     y4 = yd + h3 + .10 + H["3"][0]
