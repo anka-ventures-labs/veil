@@ -6,20 +6,29 @@ extends "res://tests/sound.gd"
 const World := preload("res://world/world.gd")
 
 
+class Game extends Node:
+	var world: Node3D
+
+
 func _run() -> void:
+	create_timer(180.0).timeout.connect(quit.bind(1)) # a script error must not hold the lock
 	var args := OS.get_cmdline_user_args()
 	if args: folder = args[0]
 	world = World.new()
-	root.add_child(world)
+	var game := Game.new()
+	game.world = world
+	root.add_child(game)
+	game.add_child(world)
 	camera = Camera3D.new()
 	root.add_child(camera)
 	camera.make_current()
 	sound = Sound.new()
-	root.add_child(sound)
-	for i in 4: await physics_frame
+	game.add_child(sound)
+	for i in 6: await process_frame
+	await physics_frame
+	check(sound.world == world, "it does not find the world by itself")
 	capture.buffer_length = 12.0
 	AudioServer.add_bus_effect(0, capture)
-	sound.setup(world)
 	var town: Node = sound.town
 	print("%d places with a sound, %d callers, %d trees" % [town._sources.size(), town._calls.size(), town._trees.size()])
 	for c: Dictionary in town._calls: check(c.has("roams") or c.get("trees", false) or not c.spots.is_empty(), "nowhere for " + c.cue)

@@ -44,6 +44,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	create_timer(180.0).timeout.connect(quit.bind(1)) # a script error must not hold the lock
 	var args := OS.get_cmdline_user_args()
 	if args: folder = args[0]
 	world = Yard.new()

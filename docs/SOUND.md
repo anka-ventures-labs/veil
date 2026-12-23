@@ -120,7 +120,7 @@ An exported game needs `sound/*.json, sound/*.bin` in `include_filter` of
 ## Log
 
 **2026-12-23.** First full version. Checked: every clip measured with
-`check.py`, the recordings and most clips looked at as spectrograms, 869 checks in `tests/sound.gd`, 32 in the
+`check.py`, the recordings and most clips looked at as spectrograms, 869 checks in `tests/sound.gd`, 33 in the
 real town, five minutes of `sound_storm.gd` at 0.12 to 0.4 ms a frame. Turned
 down: recordings with engines, aircraft or music behind them, two with
 swearing, and all under share-alike, non-commercial or Sampling+ terms. Next:

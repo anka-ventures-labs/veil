@@ -218,7 +218,7 @@ Common Voice asks everybody not to try to find out who they are.
 | `v_cold_w` | 天氣好冷 | It's so cold. | [common_voice_19_0_zh-TW](https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW) validated_without_test 4703 |
 | `v_dead` | 他死掉了啦 | He's dead! | [common_voice_19_0_zh-TW](https://huggingface.co/datasets/JacobLinCool/common_voice_19_0_zh-TW) validated_without_test 3411 |
 | `v_dear` | 这次好贵 | That's dear, this time. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 24566 |
-| `v_dont_kill` | 喊着不要杀我 | Don't kill me! | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 5742 |
+| `v_dont_kill` | 不要杀我 | Don't kill me! | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 5742 |
 | `v_early_late` | 他每天早出晚归 | Out early and home late, every day. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 28092 |
 | `v_eaten` | 有吃饱吗？ | Eaten your fill? | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 24712 |
 | `v_get_home` | 早点回去 | Get home early. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) test 5389 |

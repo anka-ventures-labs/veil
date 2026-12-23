@@ -222,7 +222,7 @@
   "v_no_light": {"chinese": "怎麼不開燈啊", "english": "Why is there no light?"},
   "v_got_in": {"chinese": "他们进来了！", "english": "They've got in!", "woman": true},
   "v_heard_scream": {"chinese": "聽到尖叫", "english": "I heard a scream."},
-  "v_dont_kill": {"chinese": "喊着不要杀我", "english": "Don't kill me!", "woman": true},
+  "v_dont_kill": {"chinese": "不要杀我", "english": "Don't kill me!", "woman": true},
   "v_scared_me": {"chinese": "你真的吓到我了", "english": "You frightened me!"},
   "v_afraid": {"chinese": "真叫我們害怕", "english": "It frightens us.", "woman": true},
   "v_what_do": {"chinese": "怎么办？", "english": "What do we do?", "woman": true},
