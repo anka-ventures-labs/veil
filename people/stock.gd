@@ -30,13 +30,15 @@ const DYES := {
 	"brown": ["846648", "6e543d", "5b4737", "8f7355", "9c825f"], "grey": ["8d8a83", "77746e", "63615d", "4e4c4a"],
 	"red": ["9c4a39", "873c31", "a85444", "72332d"], "yellow": ["b0904a", "9c8149"], "green": ["6b7c5a", "556b5b", "7f885f", "45594e"],
 	"black": ["343132", "2c2a2d", "3c3838"], "plum": ["65454f", "704d53", "553d4b"]}
-const HAIR := ["2a2320", "302722", "25201e"]
+const HAIR := ["342b26", "3a2f28", "2d2624"]
 const IRON := "8a8782"
 const BRASS := "b08d4f"
 
 static var facts: Dictionary
 static var motions: AnimationLibrary
 static var cloth: ShaderMaterial
+static var hair: ShaderMaterial
+static var hair_far: ShaderMaterial
 static var _heads := {}
 static var _dots: ImageTexture
 static var _listeners: Array[Callable] = []
@@ -57,6 +59,13 @@ static func open() -> void:
 	rng.seed = 41
 	for y in 256: for x in 256: chance.set_pixel(x, y, Color(rng.randf(), 0, 0))
 	_dots = ImageTexture.create_from_image(chance)
+	hair = ShaderMaterial.new()
+	hair.shader = load("res://people/hair.gdshader")
+	hair_far = ShaderMaterial.new()
+	hair_far.shader = load("res://people/hair_far.gdshader")
+	for m: ShaderMaterial in [hair, hair_far]:
+		m.set_shader_parameter("strands", load(ART + "hair/strands.webp"))
+		_tell(m)
 	_tell(cloth)
 	cloth.set_shader_parameter("weave", load(ART + "cloth/weave.webp"))
 	cloth.set_shader_parameter("badges", load(ART + "cloth/badges.webp"))
@@ -73,6 +82,8 @@ static func bind(tell: Callable) -> void:
 	_listeners = _listeners.filter(func(c: Callable) -> bool: return c.is_valid())
 	_listeners.append(tell)
 	tell.call(cloth)
+	tell.call(hair)
+	tell.call(hair_far)
 	for m: ShaderMaterial in _heads.values(): tell.call(m)
 
 
@@ -102,21 +113,41 @@ static func skin(of: String) -> ShaderMaterial:
 	return _heads[of]
 
 
-## Several things as one mesh, for seeing from afar with one draw.
+## A beard in strands, grown on that very face: gear_beard_mid on m3.
+static func beard(gear: String, face: String) -> String:
+	return "hair_%s_%s" % [gear.trim_prefix("gear_beard_") if gear != "gear_moustache" else "lip", face]
+
+
+## Lashes, hairline, and the loose hairs of what is worn on the head with the
+## beard, in one draw.
+static func strands(face: String, gear: Array) -> Mesh:
+	var items := ["hair_own_" + face]
+	for g: String in gear:
+		if is_beard(g): items.append(beard(g, face))
+		elif ResourceLoader.exists(ART + "meshes/%s.res" % g.replace("gear_", "hair_")): items.append(g.replace("gear_", "hair_"))
+	return joined(items, 0)
+
+
+static func is_beard(item: String) -> bool:
+	return item == "gear_moustache" or item.begins_with("gear_beard")
+
+
+## Several things as one mesh, to show them with one draw. Level 0 takes the
+## near meshes, tangents and all.
 static func joined(items: Array, level: int) -> Mesh:
 	var key := "%d %s" % [level, " ".join(items)]
 	if _joined.has(key): return _joined[key]
 	var all := []
 	all.resize(Mesh.ARRAY_MAX)
 	for item: String in items:
-		var a := mesh("%s_%d" % [item, level]).surface_get_arrays(0)
+		var a := mesh("%s_%d" % [item, level] if level > 0 else item).surface_get_arrays(0)
 		var before: int = 0 if all[Mesh.ARRAY_VERTEX] == null else all[Mesh.ARRAY_VERTEX].size()
 		if before > 0:
 			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for i in index.size(): index[i] += before
 			a[Mesh.ARRAY_INDEX] = index
 		for k in Mesh.ARRAY_MAX:
-			if a[k] == null or k == Mesh.ARRAY_TANGENT: continue
+			if a[k] == null or k == Mesh.ARRAY_TANGENT and level > 0: continue
 			if all[k] == null: all[k] = a[k]
 			else: all[k].append_array(a[k])
 	var m := ArrayMesh.new()
@@ -213,6 +244,9 @@ static func body(role: String, seed: int) -> Dictionary:
 	b.grey = float(facts["head_" + b.head].grey)
 	if b.sex == "m": b.stubble = rng.randf_range(0.0, 0.6) if b.beard == "" else 1.0
 	b.hair = Color(one(rng, HAIR))
+	# Heads were measured against the body; the recorded bodies carry smaller
+	# ones, hers most of all (people/make/shape.py, SHOWN).
+	b.skull = clampf(rng.randfn(1.03 if b.sex == "m" else 1.09, 0.012), 1.0, 1.12)
 	return b
 
 

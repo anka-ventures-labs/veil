@@ -44,6 +44,10 @@ const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "mo
 ## Frames between two updates by level, and when nobody can see them.
 const EVERY := [1, 2, 5]
 const UNSEEN := 12
+## Metres from the middle of the body within which strands of hair are blended
+## (lashes, loose hairs, beards), and beards are strands at all.
+const STRANDS := 2.4
+const BEARDS := 9.0
 
 signal act_done(name: String)
 
@@ -229,6 +233,7 @@ func _build() -> void:
 	_rig.add_child(_bones)
 	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand"]:
 		_id[b] = _bones.find_bone(b)
+	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE * _me.skull)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.add_animation_library("", Stock.motions)
 	_rig.add_child(_player)
@@ -245,11 +250,23 @@ func _build() -> void:
 
 func _dress() -> void:
 	_look_ = Stock.look(outfit, seed, _me)
+	_put_on()
+
+
+func _put_on() -> void:
 	for m in _near: m.queue_free()
 	_near.clear()
 	if _far: _far.queue_free(); _far = null
 	_near.append(_part("dress_" + _look_.dress, Stock.cloth))
-	for g: String in _look_.gear: _near.append(_part(g, Stock.cloth))
+	for g: String in _look_.gear:
+		_near.append(_part(g, Stock.cloth))
+		if Stock.is_beard(g):
+			_near[-1].visibility_range_begin = BEARDS
+			_near.append(_put(Stock.mesh(Stock.beard(g, _look_.head)), Stock.hair_far))
+			_near[-1].visibility_range_begin = STRANDS
+			_near[-1].visibility_range_end = BEARDS
+	_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
+	_near[-1].visibility_range_end = STRANDS
 	_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
 	if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
 	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -268,7 +285,8 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	_bones.add_child(m)
 	m.skeleton = NodePath("..")
 	m.skin = load("res://art/people/meshes/skin_%s.res" % _me.sex)
-	_colour(m, material != Stock.cloth)
+	if material in [Stock.hair, Stock.hair_far]: m.set_instance_shader_parameter("dye_hair", Stock.linear(_me.hair, _me.grey))
+	else: _colour(m, material != Stock.cloth)
 	return m
 
 
@@ -616,7 +634,7 @@ func _live(dt: float) -> void:
 func _lids(shut: float, squeeze: float) -> void:
 	for s in ["R", "L"]:
 		var ball := _bones.get_bone_rest(_id[s + "Eye"]).origin
-		for row in [["Top", 0.52 * shut], ["Bottom", -0.10 * maxf(shut, 0.0) - 0.04 * squeeze]]:
+		for row in [["Top", 0.66 * shut], ["Bottom", -0.10 * maxf(shut, 0.0) - 0.04 * squeeze]]:
 			var b: int = _id[s + "EyeBlink" + row[0]]
 			var turn := Quaternion(Vector3.RIGHT, row[1])
 			_bones.set_bone_pose_rotation(b, turn)

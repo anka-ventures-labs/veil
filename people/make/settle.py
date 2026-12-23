@@ -76,7 +76,7 @@ def main():
         print(sex, len(names), "bones", names)
     for p in sorted((work / "out").glob("*.json")):
         kind = p.stem.split("_")[0]
-        if kind not in ("head", "gear", "hands", "dress"):
+        if kind not in ("head", "gear", "hands", "dress", "hair"):
             continue
         r = Raw(p.with_suffix(""))
         a, info = r.a, {k: v for k, v in r.info.items() if k != "arrays"}
@@ -88,7 +88,7 @@ def main():
         joint, weight = fold(a["joint"], a["weight"].astype(float), to)
         info.pop("bones", None)
         b = {k: a[k] for k in ("uv", "index", "color")}
-        if kind in ("dress", "gear"):
+        if kind in ("dress", "gear", "hair"):
             b["uv2"] = a["uv2"]
         else:
             # What the far meshes carry in place of a picture: how much is

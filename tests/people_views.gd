@@ -7,7 +7,10 @@ extends SceneTree
 ##   pose:guard.2:sun:guard,thrust@0.5      one after another, pose or act@second
 ##   walk:townsman.2:sun:1.3[:side]         one walk in six moments
 ##   crowd:40:late                          a street full, walking
-## Lights: sun, late, blue, night.
+##   close:elder.3:shade[:yaw]              45 cm away
+##   heads:m1,f3+gear_beard_mid:sun[:yaw]   chosen heads side by side
+## Lights: sun, shade, late, blue, night. size=1920x1080 and quality=medium
+## (medium, high or ultra) before the shots set how they are drawn.
 const Person := preload("res://people/person.gd")
 const Daylight := preload("res://world/daylight.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
@@ -19,6 +22,7 @@ var camera := Camera3D.new()
 var stage: Node3D
 var last := ""
 var lamp := OmniLight3D.new()
+var wall := MeshInstance3D.new()        # stands before the sun for "shade"
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -26,10 +30,19 @@ func _initialize() -> void:
 func run() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
-	root.msaa_3d = Viewport.MSAA_4X
+	var size := Vector2i(1280, 720)
+	var tier := 3
+	while args[0].contains("="):
+		var w: PackedStringArray = args.pop_front().split("=")
+		if w[0] == "size": size = Vector2i(int(w[1].split("x")[0]), int(w[1].split("x")[1]))
+		else: tier = ["low", "medium", "high", "ultra"].find(w[1])
+	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][tier]
+	root.screen_space_aa = [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_DISABLED][tier]
 	root.add_child(sky)
 	sky.setup()
 	target = Capture.attach(root)
+	target.size = size
+	target.mesh_lod_threshold = [6.0, 4.0, 2.0, 1.0][tier]
 	target.add_child(camera)
 	camera.current = true
 	camera.near = 0.05; camera.far = 600
@@ -38,6 +51,9 @@ func run() -> void:
 	lamp.light_color = Color(1.0, 0.60, 0.28)
 	lamp.light_energy = 1.6; lamp.omni_range = 9.0; lamp.omni_attenuation = 1.5; lamp.shadow_enabled = true; lamp.light_size = 0.12
 	root.add_child(lamp)
+	var board := BoxMesh.new(); board.size = Vector3(14, 14, 0.2)
+	wall.mesh = board; root.add_child(wall)
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for i in args.size(): await take(args[i], out, i)
 	quit()
 
@@ -99,6 +115,32 @@ func take(shot: String, out: String, number: int) -> void:
 			var h: Vector3 = p.head()
 			look(h + Vector3(0, 0.0, 1.0), h + Vector3(0, -0.03, 0), 27)
 			lamp.position = h + Vector3(-1.1, 0.5, 0.9)
+		"close":
+			var p := someone(s[1], Vector3.ZERO, PI + (deg_to_rad(float(more)) if more != "" else 0.35))
+			p.look_at_point(Vector3(0.05, 1.6, 1.4))
+			settle(p, 1.7)
+			var h: Vector3 = p.head()
+			look(h + Vector3(0, 0.0, 0.45), h + Vector3(0, -0.012, 0), 34)
+			lamp.position = h + Vector3(-1.1, 0.5, 0.9)
+		"heads":
+			var list := s[1].split(",")
+			for i in list.size():
+				var w := list[i].split("+")
+				var her := w[0][0] == "f"
+				var p := someone(("townswoman.%d" if her else "townsman.%d") % (i + 1), Vector3((i - (list.size() - 1) * 0.5) * 0.36, 0, 0), PI + (deg_to_rad(float(more)) if more != "" else 0.0))
+				p._me.head = w[0]
+				p._me.grey = float(load("res://people/stock.gd").facts["head_" + w[0]].grey)
+				p._me.stubble = 1.0 if w.size() > 1 and not her else 0.3
+				p._rig.scale *= (1.56 if her else 1.675) / p.height
+				p._scale *= (1.56 if her else 1.675) / p.height
+				p._look_.head = w[0]
+				p._look_.gear = ["gear_f_mid" if her else "gear_topknot"]
+				if w.size() > 1: p._look_.gear = p._look_.gear.slice(0, 0 if her else 1) + [w[1]]
+				p._put_on()
+				settle(p, 0.6)
+			var wide := maxf(list.size() * 0.36, 0.64)
+			look(Vector3(0, 1.53, wide * 9 / 16 / 2 / tan(deg_to_rad(12))), Vector3(0, 1.50, 0), 24)
+			lamp.position = Vector3(-1.1, 2.0, 1.4)
 		"eyes":
 			var way := [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.25, 0.0], [0.0, -0.3, 0.0], [0.0, 0.0, 0.34]]
 			for i in 6:
@@ -188,5 +230,8 @@ func take(shot: String, out: String, number: int) -> void:
 	print(path, "  ", shot, "  ", RenderingServer.viewport_get_render_info(target.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 
 func light(name: String) -> void:
-	sky.show_time({"sun": 14.6, "late": 16.2, "blue": 17.42, "night": 20.0}[name] / 24.0, 40.0, 1.0, 1.0)
+	sky.show_time({"sun": 14.6, "shade": 14.6, "late": 16.2, "blue": 17.42, "night": 20.0}[name] / 24.0, 40.0, 1.0, 1.0)
 	lamp.visible = sky.night > 0.3
+	wall.visible = name == "shade"
+	wall.global_basis = sky.rig.sun.global_basis
+	wall.global_position = Vector3(0, 1.0, 0) + wall.global_basis.z * 9.0

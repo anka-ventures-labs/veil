@@ -85,9 +85,11 @@ void light() {
 		float half_phi = sqrt(clamp(0.5 + 0.5 * cos_phi, 0.0, 1.0));
 		float vl = dot(VIEW, LIGHT);
 		vec3 pigment = clamp(ALBEDO, vec3(0.004), vec3(0.95));
+		// The first lobe has nearly twice one hair's strength: in a mass of hair the
+		// neighbours send on what one lets by.
 		float b = 0.11;
 		float tilt = 0.16 * misc.y;
-		float first = anka_gauss(b, sl + sv + 0.07 + tilt) * 0.13 * half_phi * anka_schlick(0.046, sqrt(clamp(0.5 + 0.5 * vl, 0.0, 1.0)));
+		float first = anka_gauss(b, sl + sv + 0.07 + tilt) * 0.22 * half_phi * anka_schlick(0.046, sqrt(clamp(0.5 + 0.5 * vl, 0.0, 1.0)));
 		float f = anka_schlick(0.046, cd * 0.5);
 		vec3 second = anka_gauss(b * 2.0, sl + sv - 0.14 + tilt) * exp(17.0 * cos_phi - 16.78) * (1.0 - f) * (1.0 - f) * f * pow(pigment, vec3(0.8 / cd));
 		vec3 through = anka_gauss(b * 0.5 + 0.06, sl + sv - 0.035) * exp(-3.65 * cos_phi - 3.98) * (1.0 - f) * (1.0 - f) * pow(pigment, vec3(0.5 / cd));

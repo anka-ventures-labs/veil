@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
+import hair as strand
 from out import open_sky, write
 from raw import Raw
 from rig import turn, unit
@@ -28,8 +29,7 @@ class Skull:
         names = [p.stem for p in sorted((Path(work) / "out").glob(f"head_{sex}*.bin"))]
         if sex == "m":
             names += [p.stem for p in sorted((Path(work) / "out").glob("head_s*.bin"))]
-        eye = None
-        r = np.zeros((len(EL), len(AZ)))
+        eye, each = None, []
         for n in names:
             raw = Raw(Path(work) / "out" / n)
             a = raw.a
@@ -46,13 +46,17 @@ class Skull:
             i = np.clip(np.round((el - EL[0]) / (EL[1] - EL[0])).astype(int), 0, len(EL) - 1)
             j = np.round((az + np.pi) / (AZ[1] - AZ[0])).astype(int)
             ears = (np.abs(p[:, 0]) > 0.080) & (p[:, 1] < 0.012)
+            r = np.zeros((len(EL), len(AZ)))
             np.maximum.at(r, (i[~ears], j[~ears]), d[~ears])
-        r[:, 0] = r[:, -1] = np.maximum(r[:, 0], r[:, -1])
-        for i in range(len(EL)):  # fill the thin cells near the crown
-            ok = r[i] > 0.03
-            r[i] = np.interp(AZ, AZ[ok], r[i][ok]) if ok.any() else r[i - 1]
-        r = gaussian_filter1d(r, 0.8, 0)
-        self.r = r
+            r[:, 0] = r[:, -1] = np.maximum(r[:, 0], r[:, -1])
+            for i in range(len(EL)):  # fill the thin cells near the crown
+                ok = r[i] > 0.03
+                r[i] = np.interp(AZ, AZ[ok], r[i][ok]) if ok.any() else r[i - 1]
+            each.append(gaussian_filter1d(r, 0.8, 0))
+        # The outermost of all, for hats; and the middle one, for hair: a skull
+        # that comes through the hair is hair too.
+        self.r = r = np.max(each, 0)
+        self.lean = np.mean(each, 0)
         self.sex = sex
         self.brow = 0.030          # heights over the skull centre
         self.line = 0.052          # hairline in front
@@ -60,13 +64,14 @@ class Skull:
         self.nape = -0.060
         self.crown = float(r[-1].mean())
 
-    def out(self, az, el):
+    def out(self, az, el, lean=False):
+        r = self.lean if lean else self.r
         az = (np.asarray(az, float) + np.pi) % (2 * np.pi) - np.pi
         i = np.clip((np.asarray(el, float) - EL[0]) / (EL[1] - EL[0]), 0, len(EL) - 1.001)
         j = np.clip((az + np.pi) / (AZ[1] - AZ[0]), 0, len(AZ) - 1.001)
         a, b = i.astype(int), j.astype(int)
         u, v = i - a, j - b
-        return (self.r[a, b] * (1 - u) + self.r[a + 1, b] * u) * (1 - v) + (self.r[a, b + 1] * (1 - u) + self.r[a + 1, b + 1] * u) * v
+        return (r[a, b] * (1 - u) + r[a + 1, b] * u) * (1 - v) + (r[a, b + 1] * (1 - u) + r[a + 1, b + 1] * u) * v
 
     def way(self, az, el):
         return np.stack([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)], -1)
@@ -210,13 +215,20 @@ def noise(seed, n, wide):
     return r / r.std()
 
 
+def height(h, a, e, t, puff):
+    """How far out combed hair lies: out of the scalp where it begins, a
+    little behind the painted hairline, and full above."""
+    k = step(t, 0.0, 0.45)
+    return h.out(a, e, True) * (1 - k) + h.out(a, e) * k - 0.0025 * (1 - step(t, 0.0, 0.10)) + puff * step(t, 0.06, 0.55)
+
+
 def combed(h, goal, puff=0.008, low=None, n=120, rows=13, part=0.0, seed=3, slot=MAIN):
     """Hair drawn back over the skull to a knot. goal: (az, el)."""
     az = np.linspace(-np.pi, np.pi, n, endpoint=False)
     front, side, back = low or (h.line, h.ear + 0.012, h.nape)
     y = h.edge(az, front, side, back)
     # The temples step back from the brow.
-    y = y + 0.010 * np.exp(-((np.abs(az) - 0.75) / 0.25) ** 2)
+    y = y + 0.007 + 0.010 * np.exp(-((np.abs(az) - 0.75) / 0.25) ** 2)
     e0 = h.level(az, y)
     d0, d1 = h.way(az, e0), h.way(np.array(goal[0]), np.array(goal[1]))
     ang = np.arccos(np.clip(d0 @ d1, -1, 1))
@@ -225,14 +237,57 @@ def combed(h, goal, puff=0.008, low=None, n=120, rows=13, part=0.0, seed=3, slot
     for t in np.linspace(0, 0.93, rows):
         d = (np.sin((1 - t) * ang)[:, None] * d0 + np.sin(t * ang)[:, None] * d1) / np.sin(ang)[:, None]
         a, e = np.arctan2(d[:, 0], d[:, 2]), np.arcsin(np.clip(d[:, 1], -1, 1))
-        lift = 0.0015 + puff * step(t, 0.06, 0.50) + ridge * step(t, 0, 0.3)
-        out.append(h.c + d * (h.out(a, e) + lift)[:, None])
+        out.append(h.c + d * (height(h, a, e, t, puff) + ridge * step(t, 0, 0.3))[:, None])
     p = ringed(out, slot, HAIR, h.c)
     run = np.repeat(np.linspace(0, 1, rows)[None], n + 1, 0)
     p.uv = np.stack([np.repeat(np.linspace(0, 0.55, n + 1), rows), (run * 0.2).ravel()], 1)
-    p.edge = (np.minimum(run * 5.0, 1) * 0.08).ravel()
-    p.edge[run.ravel() == 0] = 0
+    # It begins under the scalp; strands of their own cover the place (loose).
+    p.edge = np.full(p.edge.shape, 0.08)
     return p
+
+
+def loose(work, name, h, goal, puff, low, knot, size, seed=1, locks=84, fly=60):
+    """Strands over the combed shell of hair: locks that hide where it begins,
+    single hairs standing off it, and hairs that slipped from the knot."""
+    c = strand.Cards(seed)
+    r = c.rng
+    front, side, back = low or (h.line, h.ear + 0.012, h.nape)
+    d1 = h.way(np.array(goal[0]), np.array(goal[1]))
+    root = (np.array([h.bones.index("Head"), 0, 0, 0]), np.array([1.0, 0, 0, 0]))
+
+    def line(az, t, lift):
+        y = h.edge(np.array(az), front, side, back) + 0.007 + 0.010 * np.exp(-((abs(az) - 0.75) / 0.25) ** 2)
+        d0 = h.way(np.array(az), h.level(np.array(az), y))
+        ang = np.arccos(np.clip(d0 @ d1, -1, 1))
+        d = (np.sin((1 - t) * ang)[:, None] * d0 + np.sin(t * ang)[:, None] * d1) / np.sin(ang)
+        a, e = np.arctan2(d[:, 0], d[:, 2]), np.arcsin(np.clip(d[:, 1], -1, 1))
+        return h.c + d * (height(h, a, e, t, puff) + 0.0015 * step(t, 0, 0.1) + 0.0025 * (1 - step(t, 0, 0.1)) + lift)[:, None], d
+
+    def lay(p, d, wide, kind, sky, thin, key):
+        c.add(p, np.cross(np.gradient(p, axis=0), d), d, wide, kind, root, sky=sky, thin=thin, key=key)
+
+    for i in range(locks):
+        az = -np.pi + 2 * np.pi * (i + r.random()) / locks
+        # On the forehead they begin at the hairline, elsewhere among the short
+        # hair below it, one lower than the next.
+        t = np.linspace(r.uniform(-0.03, 0.05) if abs(az) < 0.95 else r.uniform(-0.24, 0.02), r.uniform(0.28, 0.5), 5)
+        p, d = line(az, t, 0.0006 + 0.0012 * np.sin(np.pi * np.linspace(0, 1, 5)) + r.uniform(0, 0.0006))
+        lay(p, d, r.uniform(0.010, 0.017), strand.LOCK, 0.9, r.uniform(0.5, 0.95), 0)
+    for i in range(fly):
+        a0, t0 = r.uniform(-np.pi, np.pi), r.uniform(-0.03, 0.70)
+        t = t0 + np.linspace(0, r.uniform(0.10, 0.28), 5)
+        s = np.linspace(0, 1, 5)
+        p, d = line(a0, t, 0.001 + r.uniform(0.001, 0.0065) * s ** 1.5)
+        p = p + np.cross(d, [0, 1.0, 0]) * (r.normal(0, 0.006) * s ** 2)[:, None]
+        lay(p, d, r.uniform(0.005, 0.010), strand.WISP, 1.0, r.uniform(0.4, 0.8), 1)
+    if knot is not None:
+        for i in range(34):
+            w = unit(r.normal(size=3)); u = unit(np.cross(w, r.normal(size=3)))
+            a = np.linspace(0, r.uniform(0.9, 1.8), 5)
+            d = u * np.cos(a)[:, None] + w * np.sin(a)[:, None]
+            grow_ = size * r.uniform(0.95, 1.10) + 0.010 * r.random() * np.linspace(0, 1, 5) ** 2
+            lay(knot + d * grow_[:, None], d, 0.007, strand.WISP, 1.0, 0.6, 2)
+    write(Path(work) / "out" / f"hair_{name}", {"kind": "hair", "rig": h.sex, "bones": h.bones}, **c.done())
 
 
 def bun(at, axis, size, slot=MAIN, turns=2.0, seed=5, tall=1.0, n=40):
@@ -950,7 +1005,17 @@ def main():
     for n, make in gear.items():
         if do(n):
             h, p = make()
-            grown(work, n, h, p)
+            grown(work, n, h, p, 2600 if n in ("topknot", "crownlet") else 3600 if n.startswith("helmet") else 4000)
+    # Hair that shows, with the goals and lifts given above.
+    kf = lambda az, el, lift: f.on(np.array(az), np.array(el), lift)
+    if do("topknot"):
+        loose(work, "topknot", m, top, 0.007, None, k + [0, 0.018, -0.004], 0.028, 1)
+    if do("f_high"):
+        loose(work, "f_high", f, (np.pi, 1.25), 0.016, None, kf(np.pi, 1.25, 0.034), 0.046, 2)
+    if do("f_low"):
+        loose(work, "f_low", f, (np.pi, 0.10), 0.013, None, kf(np.pi, 0.10, 0.026), 0.044, 3)
+    if do("f_mid"):
+        loose(work, "f_mid", f, (np.pi, 0.75), 0.012, None, kf(np.pi, 0.75, 0.030), 0.042, 4)
     props = {"spear": spear, "crossbow": crossbow, "sword": sword, "scabbard": scabbard, "broom": broom, "basket": basket, "pole": shoulder_pole, "fan": fan, "rifle": rifle}
     for n, make in props.items():
         if do(n):

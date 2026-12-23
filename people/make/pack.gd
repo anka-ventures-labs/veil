@@ -29,12 +29,16 @@ func _initialize() -> void:
 		var item := file.get_basename()
 		if not args.is_empty() and item not in args: continue
 		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from.path_join(file)))
+		if info.kind == "hair":
+			total += strands(item, info, FileAccess.get_file_as_bytes(from.path_join(item + ".bin")))
+			continue
 		var made := pack(item, info, FileAccess.get_file_as_bytes(from.path_join(item + ".bin")))
 		info.erase("arrays"); info.erase("bones")
 		facts[item] = info
 		total += made[0]
 		print("%s %d %d %d" % [item, made[0], made[1], made[2]])
-	motions(out.get_base_dir().path_join("motion"), facts)
+	# Without fresh motions the ones already packed stay.
+	if FileAccess.file_exists(out.get_base_dir().path_join("motion/hands.json")): motions(out.get_base_dir().path_join("motion"), facts)
 	var keep := Resource.new()
 	keep.set_meta("facts", facts)
 	ResourceSaver.save(keep, ART + "facts.res", ResourceSaver.FLAG_COMPRESS)
@@ -111,6 +115,28 @@ func pack(item: String, info: Dictionary, blob: PackedByteArray) -> Array:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, [mid, far][k])
 		save(m, item + "_%d" % (k + 1))
 	return [near[Mesh.ARRAY_INDEX].size() / 3, mid[Mesh.ARRAY_INDEX].size() / 3, far[Mesh.ARRAY_INDEX].size() / 3]
+
+## Cards of hair keep their order, which is the order they are blended in, and
+## have no far levels: person.gd shows them only near.
+func strands(item: String, info: Dictionary, blob: PackedByteArray) -> int:
+	var at := floats(info, blob, "at"); var normal := floats(info, blob, "normal"); var uv := floats(info, blob, "uv"); var second := floats(info, blob, "uv2"); var color := floats(info, blob, "color")
+	var index := ints(info, blob, "index")
+	var n := at.size() / 3
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var p3 := PackedVector3Array(); var n3 := PackedVector3Array(); var t2 := PackedVector2Array(); var s2 := PackedVector2Array(); var c4 := PackedColorArray()
+	for i in n:
+		p3.append(Vector3(at[i * 3], at[i * 3 + 1], at[i * 3 + 2])); n3.append(Vector3(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]))
+		t2.append(Vector2(uv[i * 2], uv[i * 2 + 1])); s2.append(Vector2(second[i * 2], second[i * 2 + 1]))
+		c4.append(Color(color[i * 4], color[i * 4 + 1], color[i * 4 + 2], color[i * 4 + 3]))
+	a[Mesh.ARRAY_VERTEX] = p3; a[Mesh.ARRAY_NORMAL] = n3; a[Mesh.ARRAY_TEX_UV] = t2; a[Mesh.ARRAY_TEX_UV2] = s2; a[Mesh.ARRAY_COLOR] = c4
+	a[Mesh.ARRAY_BONES] = ints(info, blob, "joint"); a[Mesh.ARRAY_WEIGHTS] = floats(info, blob, "weight")
+	a[Mesh.ARRAY_TANGENT] = tangents(p3, n3, t2, index)
+	a[Mesh.ARRAY_INDEX] = index
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	save(m, item)
+	return index.size() / 3
 
 func save(mesh: ArrayMesh, item: String) -> void:
 	ResourceSaver.save(mesh, ART + "meshes/%s.res" % item, ResourceSaver.FLAG_COMPRESS)

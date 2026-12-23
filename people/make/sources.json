@@ -152,6 +152,16 @@
    ]
   },
   {
+   "avatar": "Professions/Medical_Female_01",
+   "prefix": "f152",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular",
+    "opacity_color"
+   ]
+  },
+  {
    "avatar": "Adults/Female_Adult_06",
    "prefix": "f202",
    "maps": [

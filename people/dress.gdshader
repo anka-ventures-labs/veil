@@ -163,8 +163,8 @@ void fragment() {
 	rough = mix(rough, min(rough, 0.42), reach);
 	ALBEDO = max(c, 0.0);
 	METALLIC = metal;
-	ROUGHNESS = clamp(rough, 0.12, 1.0);
-	SPECULAR = is_hair ? 0.2 : 0.38;
+	ROUGHNESS = is_hair ? 0.5 : clamp(rough, 0.12, 1.0);
+	SPECULAR = is_hair ? 0.3 : 0.38;
 
 	flat_n = n0;
 	strand = normalize(b + 1e-5);
