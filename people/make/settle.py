@@ -38,6 +38,15 @@ def slim(fig):
     inv = np.linalg.inv(world)
     kept = [i for i in range(len(names)) if keep[i]]
     par = [to[parents[i]] if parents[i] >= 0 else -1 for i in kept]
+    # The recorded rig hangs the shoulders on the neck and the thighs on the
+    # spine. The motions are written for the chest and the pelvis, and neither
+    # a turning head nor a bending back may take the limbs along.
+    named = [names[i] for i in kept]
+    for i, n in enumerate(named):
+        if n.endswith("Clavicle"):
+            par[i] = named.index("Spine2")
+        elif n.endswith("Thigh"):
+            par[i] = named.index("Pelvis")
     loc = [np.linalg.inv(world[kept[p]]) @ world[i] if p >= 0 else world[i] for i, p in zip(kept, par)]
     return np.array(to), [names[i] for i in kept], par, np.array(loc), np.array([inv[i] for i in kept])
 

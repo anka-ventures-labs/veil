@@ -21,7 +21,7 @@ for _b, _p in UP.items():
     if _p:
         KIDS[_p].append(_b)
 FINGERS = [f"{s} Finger{f}{j}" for s in "LR" for f in range(5) for j in ("", "1", "2")]
-CLOTH = ["Skirt LF", "Hem LF", "Skirt LB", "Hem LB", "Skirt RF", "Hem RF", "Skirt RB", "Hem RB", "Sleeve L", "Sleeve R", "Cloak 1", "Cloak 2"]
+CLOTH = ["Skirt LF", "Hem LF", "Skirt LB", "Hem LB", "Skirt RF", "Hem RF", "Skirt RB", "Hem RB", "Sleeve L", "Sleeve R", "Cuff L", "Cuff R", "Cloak 1", "Cloak 2"]
 
 
 def under(b):
@@ -386,6 +386,11 @@ def cloth(a, looped, speed=0.0):
             y += v * dt
             ys[i] = y
         out[f"Sleeve {s}"] = axis * ys[:, None]
+        # Past the hand the cloth falls straight from the wrist.
+        full = (np.swapaxes(fore, -1, -2) @ np.array([0, -1.0, 0])[:, None])[..., 0]
+        drop = np.arccos(np.clip(full @ axis, -1, 1))
+        about = unit(np.cross(axis, full) + 1e-9)
+        out[f"Cuff {s}"] = Q.from_matrix(rot(about * (np.clip(drop, 0, 1.75) * (1 - 0.75 * lying))[:, None]) @ rot(axis * ys[:, None])).as_rotvec()
     back = turn[:, I("Spine2")]
     g = (np.swapaxes(back, -1, -2) @ np.array([0, -1.0, 0])[:, None])[..., 0]
     hang2 = pitch_of(g)
@@ -423,7 +428,74 @@ class Book:
     def cap(self, take, a, b):
         return Actor(self.st, *face(cmu(self.work, self.st, take, a, b)))
 
+    def feet(self, a, speed):
+        """Pin the feet of a closed gait. While a ball of the foot bears the
+        weight it goes back exactly as fast as the ground, with the lowest
+        part of the sole on it; in between the correction fades across."""
+        st, n = self.st, a.n
+        from scipy.ndimage import gaussian_filter1d
+        step_ = np.array([0, 0, speed / a.fps])
+        kept = {s: a.turn[:, AT[s + " Toe0"]].copy() for s in "LR"}
+        p = a.at()
+        low = a.soles().reshape(2, 4, n).min(1)
+        plan = {}
+        for k, s in enumerate("LR"):
+            ball = p[:, AT[s + " Toe0"]]
+            v = (np.roll(ball, -1, 0) - np.roll(ball, 1, 0)) / 2 + step_
+            fast = np.linalg.norm(v[:, [0, 2]], axis=1) * a.fps
+            still = gaussian_filter1d(fast, 0.7, mode="wrap") < max(0.42 * speed, 0.5)
+            # The longest closed run of stillness is the time on this foot.
+            best = (0, 0)
+            for i in range(n):
+                if still[i] and not still[i - 1]:
+                    j = 0
+                    while j < n and still[(i + j) % n]:
+                        j += 1
+                    best = max(best, (j, i))
+            many, i = best
+            if many < 3 or many >= n:
+                return a
+            run = (i + np.arange(many)) % n
+            far = np.arange(many)[:, None] * step_
+            spot = np.median(ball[run] + far, axis=0)
+            fix = np.zeros((n, 3))
+            fix[run] = spot - far - ball[run]
+            fix[run, 1] = -low[k][run]
+            rest = n - many
+            t = ((np.arange(1, rest + 1)) / (rest + 1))[:, None]
+            t = t * t * (3 - 2 * t)
+            air = (i + many + np.arange(rest)) % n
+            fix[air] = fix[run[-1]] * (1 - t) + fix[run[0]] * t
+            fix[air, 1] = np.maximum(fix[air, 1], 0.004 - low[k][air])
+            fix = gaussian_filter1d(fix, 0.6, axis=0, mode="wrap")
+            bears = np.zeros(n); bears[run] = 1
+            plan[s] = (fix, bears)
+        # The hips take up what both feet ask for together.
+        w = sum(b for _, b in plan.values())
+        lift = sum(f[:, 1] * b for f, b in plan.values()) / np.maximum(w, 1)
+        lift = gaussian_filter1d(lift, 1.5, mode="wrap") - 0.004
+        ankles = {s: p[:, AT[s + " Foot"]] + plan[s][0] for s in "LR"}
+        # And never stand higher than a leg can reach.
+        a.hip[:, 1] += lift
+        full = (np.linalg.norm(st.offset[AT["L Calf"]]) + np.linalg.norm(st.offset[AT["L Foot"]])) * 0.993
+        q = a.at()
+        over = np.zeros(n)
+        for s in "LR":
+            hip = q[:, AT[s + " Thigh"]]
+            flat = np.linalg.norm((ankles[s] - hip)[:, [0, 2]], axis=1)
+            reach = np.sqrt(np.maximum(full ** 2 - flat ** 2, 0))
+            over = np.maximum(over, hip[:, 1] - ankles[s][:, 1] - reach)
+        a.hip[:, 1] -= gaussian_filter1d(over, 1.0, mode="wrap")
+        q = a.at()
+        for s in "LR":
+            knee = q[:, AT[s + " Calf"]] - (q[:, AT[s + " Thigh"]] + ankles[s]) / 2
+            a.leg(s, ankles[s], unit(unit(knee) * 0.7 + a.way([0, 0, 1.0], "Pelvis") * 0.6))
+            a.turn[:, AT[s + " Toe0"]] = kept[s]
+        return a
+
     def put(self, name, a, loop_=False, speed=0.0, climb=0.0, **info):
+        if speed > 0 and loop_:
+            a = self.feet(a, speed)
         self.clips[name] = dict(actor=a, loop=loop_, speed=speed, climb=climb, **info)
 
     def still(self, seconds, base="m_idle_neutral_01"):
@@ -687,7 +759,7 @@ class Book:
         muzzle = np.broadcast_to(muzzle, (a.n, 3))
         upv = unit(upv - (upv * muzzle).sum(-1, keepdims=True) * muzzle) if np.ndim(upv) > 1 else unit(upv - (muzzle @ upv)[:, None] * muzzle)
         grip = g - upv * 0.045 - muzzle * 0.028
-        a.grip("R", grip, unit(upv + muzzle * 0.35), muzzle, pole=[-0.85, -0.45, -0.1] if up > 0.5 else [-0.8, -0.5, -0.5], fingers="trigger")
+        a.grip("R", grip, upv, muzzle, pole=[-0.85, -0.45, -0.1] if up > 0.5 else [-0.8, -0.5, -0.5], fingers="trigger")
         x = np.cross(upv, muzzle)
         fore = g + muzzle * 0.245 + upv * 0.015
         # The left palm lies under the stock.

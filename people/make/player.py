@@ -168,8 +168,8 @@ def box_on(centre, size, out_, slot, stuff, hold, up=(0, 1.0, 0)):
 
 
 def player(work, fig):
-    c = tcut(fig, "jacket_player", span=0.76, arm=0.225, mid=0.165, cuff=0.105, hem=0.86, hem_half=0.295, waist=0.29, neck=0.085, vee=0.05, belt=0, bend=7e-4, gap=0.010, round_=True, step_=0.0155)
-    t, legs = trousers(fig, bound=False, width=0.155, stuff=NYLON)
+    c = tcut(fig, "jacket_player", span=0.76, arm=0.225, mid=0.165, cuff=0.105, hem=0.86, hem_half=0.295, waist=0.29, neck=0.085, vee=0.05, belt=0, bend=7e-4, gap=0.010, round_=True, step_=0.0155, crisp=0.0085)
+    t, legs = trousers(fig, bound=False, width=0.155, stuff=NYLON, crisp=0.0085)
     boot_in(legs[0], 0.175)
     hold = fig.trunk
     sh = Shell(fig, [c.trunk], 0.90, 1.44)
@@ -255,8 +255,8 @@ def player(work, fig):
         out.append(q)
     # Its end over the front of the vest, stirred by the wind.
     t = np.linspace(0, 1, 18)
-    y = 1.455 - 0.33 * t
-    a = 0.30 + 0.05 * np.sin(t * 4)
+    y = 1.490 - 0.365 * t
+    a = 0.13 + 0.17 * t + 0.05 * np.sin(t * 4)
     mid = sh.at(np.clip(a, -1, 1), np.minimum(y, 1.42), 0.046 + 0.012 * np.exp(-t * 6))
     mid[:, 1] = y
     mid[:3, 2] -= np.array([0.030, 0.014, 0.004])
@@ -269,7 +269,7 @@ def player(work, fig):
     out.append(tail)
     p = stow(work, "player", fig, out)
     # First person arms: sleeves from above the elbow, and the gloves.
-    arm = [i for i, n in enumerate(fig.names) if any(k in n for k in ("Forearm", "Hand", "Finger", "Sleeve"))]
+    arm = [i for i, n in enumerate(fig.names) if any(k in n for k in ("Forearm", "Hand", "Finger", "Sleeve", "Cuff"))]
     up = [i for i, n in enumerate(fig.names) if "UpperArm" in n]
     share = p.w[:, arm].sum(1)
     on = share > 0.03

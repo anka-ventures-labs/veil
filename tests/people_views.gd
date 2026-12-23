@@ -99,6 +99,19 @@ func take(shot: String, out: String, number: int) -> void:
 			var h: Vector3 = p.head()
 			look(h + Vector3(0, 0.0, 1.0), h + Vector3(0, -0.03, 0), 27)
 			lamp.position = h + Vector3(-1.1, 0.5, 0.9)
+		"eyes":
+			var way := [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.25, 0.0], [0.0, -0.3, 0.0], [0.0, 0.0, 0.34]]
+			for i in 6:
+				var p := someone(s[1], Vector3((i % 3 - 1) * 0.36, (1 - i / 3) * 0.34, 0), PI)
+				settle(p, 0.3)
+				p._lids(way[i][0], way[i][0])
+				for b in ["REye", "LEye"]: p._bones.set_bone_pose_rotation(p._id[b], Quaternion(Vector3.RIGHT, -way[i][1]))
+				p._bones.set_bone_pose_rotation(p._id.MJaw, Quaternion(Vector3.RIGHT, way[i][2]))
+			look(Vector3(0, 1.75, 1.7), Vector3(0, 1.75, 0), 24)
+		"near":
+			var p := someone(s[1], Vector3.ZERO, PI + (float(more) if more != "" else 0.4))
+			settle(p, 1.0)
+			look(Vector3(0, 1.45, 2.3), Vector3(0, 1.12, 0), 34)
 		"pose":
 			var list := more.split(",")
 			for i in list.size():
@@ -118,6 +131,41 @@ func take(shot: String, out: String, number: int) -> void:
 				p.move(-p.global_basis.z * float(more))
 				settle(p, 2.0 + i * 0.1833)
 			look(Vector3(0, 1.3, 7.6), Vector3(0, 0.92, 0), 28)
+		"pair":
+			# Taken from behind, side by side in time; or one carrying another.
+			var list := more.split(",")
+			for i in list.size():
+				var at := Vector3((i - (list.size() - 1) * 0.5) * 1.5, 0, 0)
+				var a := someone("player.1", at, PI + 0.9)
+				var b := someone(s[1], at - a.global_basis.z * 0.42, PI + 0.9)
+				if list[i] == "haul":
+					b.fall(Vector3.BACK); settle(b, 2.0)
+					b.limp(true); a.pose("carry_body"); settle(a, 1.0)
+					b.global_transform = a.global_transform * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
+					settle(b, 0.5)
+				else:
+					settle(a, 0.5); settle(b, 0.5)
+					a.act("grab"); b.act("grabbed")
+					settle(a, float(list[i])); settle(b, float(list[i]))
+			var wide := maxf(list.size() * 1.5, 3.2)
+			look(Vector3(0, 1.4, wide * 9 / 16 / 2 / tan(deg_to_rad(15))), Vector3(0, 0.9, 0), 30)
+		"arms":
+			var w := s[1].split("@")
+			var held := Node3D.new(); stage.add_child(held)
+			held.position = Vector3(0.17, 1.65 - 0.19, -0.42)
+			var gun: Node3D = load("res://props/rifle.gd").create()
+			held.add_child(gun)
+			var arms: Node3D = load("res://people/arms.gd").create()
+			held.add_child(arms)
+			var t := float(w[1]) if w.size() > 1 else 0.0
+			if w[0] == "bolt": gun.cycle(t)
+			if w[0] == "reload": gun.reload(t)
+			if w[0] == "reload": held.position += Vector3(0.0, -0.09, 0.05) * sin(t * PI); held.rotation = Vector3(0.35, 0, 0.5) * sin(t * PI)
+			arms.follow(gun, w[0], t)
+			match more:
+				"": look(Vector3(0, 1.65, 0), Vector3(0, 1.65, -3), 64)
+				"left": look(Vector3(-0.75, 1.75, -0.95), Vector3(0.1, 1.42, -0.45), 40)
+				"right": look(Vector3(0.95, 1.65, -0.75), Vector3(0.15, 1.42, -0.35), 40)
 		"crowd":
 			var rng := RandomNumberGenerator.new(); rng.seed = 5
 			var roles := ["townsman", "townswoman", "trader", "farmer", "servant", "elder", "merchant", "townsman", "townswoman", "guard", "monk"]

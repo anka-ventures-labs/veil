@@ -81,7 +81,7 @@ void fragment() {
 		float h0 = person_noise(q) + 0.45 * person_noise(q * 2.3 + 7.0);
 		float hx = person_noise(q + vec2(0.12, 0.0)) + 0.45 * person_noise((q + vec2(0.12, 0.0)) * 2.3 + 7.0);
 		float hy = person_noise(q + vec2(0.0, 0.12)) + 0.45 * person_noise((q + vec2(0.0, 0.12)) * 2.3 + 7.0);
-		float much = (stuff == 4 ? 0.10 : stuff == 14 ? 0.16 : 0.15) * smoothstep(0.25, 0.75, person_noise(UV * vec2(2.7, 2.1) + 3.0 + worn.w));
+		float much = (stuff == 4 ? 0.10 : stuff == 14 ? 0.60 : stuff == 3 ? 0.30 : 0.45) * smoothstep(0.25, 0.75, person_noise(UV * vec2(2.7, 2.1) + 3.0 + worn.w));
 		NORMAL = normalize(NORMAL - (t * (hx - h0) * f.x / f.x + b * (hy - h0) * f.y / f.x) / 0.12 * much);
 		crease = h0 / 1.45;
 	}
@@ -97,8 +97,8 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.0, 0.10, COLOR.g + (broad - 0.5) * 0.03);
 	c *= 1.0 + (pattern - 0.5) * habit.z;
 	if (stuff == 3) {        // damask: the pattern lies in the same colour, turned to the light
-		c = mix(c * 0.92, c * 1.22 + 0.006, pattern);
-		rough = mix(0.68, 0.50, pattern);
+		c = mix(c * 0.95, c * 1.12 + 0.003, pattern);
+		rough = mix(0.76, 0.58, pattern);
 	} else if (stuff == 4) { // quilting
 		c *= mix(0.55, 1.0, pattern);
 	} else if (stuff == 5) { // studs through cloth
@@ -152,7 +152,7 @@ void fragment() {
 		c = mix(c, mix(vec3(grey), c, 0.72) * 1.28 + 0.008, clamp(worn.x * (0.35 * broad + 0.45 * up + 0.30 * edge), 0.0, 1.0) * cloth);
 		// Hems drag through the street.
 		float low = 1.0 - smoothstep(0.02, 0.42, rest_at.y + (broad - 0.5) * 0.35);
-		float dirt = clamp(worn.y * (low * 0.95 + edge * 0.35 + smoothstep(0.62, 0.9, broad) * 0.25), 0.0, 0.85);
+		float dirt = clamp(worn.y * (low * 0.95 + (slot == 1 || slot == 5 ? 1.4 * smoothstep(0.09, 0.0, rest_at.y) : 0.0) + edge * 0.35 + smoothstep(0.62, 0.9, broad) * 0.25), 0.0, 0.85);
 		c = mix(c, vec3(0.150, 0.118, 0.082) * (0.7 + 0.6 * broad), dirt * 0.8 * mix(1.0, 0.5, metal));
 		rough = mix(rough, 0.92, dirt * 0.8);
 		if (!FRONT_FACING) c *= 0.8;

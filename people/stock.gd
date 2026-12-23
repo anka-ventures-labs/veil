@@ -11,10 +11,10 @@ const WOMEN := ["f1", "f2", "f3", "f4", "f5", "f6", "f8"]
 
 ## By stuff, in the order of people/make/weave.py:
 ## metres a tile, roughness, fuzz, light let through
-const STUFFS: Array[Vector4] = [Vector4(.045, .92, .45, .10), Vector4(.045, .90, .50, .08), Vector4(.05, .52, .12, .06), Vector4(.26, .52, .12, .05),
+const STUFFS: Array[Vector4] = [Vector4(.045, .92, .45, .10), Vector4(.045, .90, .50, .08), Vector4(.05, .62, .20, .06), Vector4(.26, .66, .22, .05),
 	Vector4(.21, .88, .50, 0), Vector4(.20, .86, .35, 0), Vector4(.24, .5, 0, 0), Vector4(.14, .60, 0, 0), Vector4(.09, .95, .9, 0),
 	Vector4(.16, .74, .1, .10), Vector4(.04, .66, .2, .2), Vector4(.16, .85, 1.0, 0), Vector4(.22, .58, 0, 0), Vector4(.16, .36, 0, 0),
-	Vector4(.03, .70, .12, .02), Vector4(.11, .32, 0, 0), Vector4(.08, .6, 0, 0), Vector4(.05, .55, 0, 0), Vector4(.24, .82, .35, .06), Vector4(.10, .6, .2, 0)]
+	Vector4(.03, .80, .15, .02), Vector4(.11, .32, 0, 0), Vector4(.08, .6, 0, 0), Vector4(.05, .55, 0, 0), Vector4(.24, .82, .35, .06), Vector4(.10, .6, .2, 0)]
 ## strength of relief, metal, tint of the pattern, darkening in gaps
 const HABITS: Array[Vector4] = [Vector4(1.0, 0, .5, .5), Vector4(.8, 0, .35, .4), Vector4(.5, 0, .2, .2), Vector4(.6, 0, 0, .2),
 	Vector4(1, 0, 0, .5), Vector4(1, 0, 0, .5), Vector4(1, 0, 0, .8), Vector4(.8, 0, .2, .5), Vector4(1, 0, .2, .3),
@@ -122,7 +122,7 @@ static func upper(clip: String, s: Skeleton3D) -> Array:
 		for t in a.get_track_count():
 			if a.track_get_type(t) != Animation.TYPE_ROTATION_3D: continue
 			var bone: String = a.track_get_path(t).get_concatenated_subnames()
-			for start in ["Spine1", "Spine2", "Neck", "Head", "L Cl", "L Up", "L Fo", "L Ha", "L Fi", "R Cl", "R Up", "R Fo", "R Ha", "R Fi", "Sleeve"]:
+			for start in ["Spine1", "Spine2", "Neck", "Head", "L Cl", "L Up", "L Fo", "L Ha", "L Fi", "R Cl", "R Up", "R Fo", "R Ha", "R Fi", "Sleeve", "Cuff"]:
 				if bone.begins_with(start) and bone != "L Foot" and bone != "R Foot":
 					list.append([s.find_bone(bone), t]); break
 		_upper[clip] = list
@@ -206,8 +206,8 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		hats = ["f_high", "f_low", "f_mid", "f_scarf"] if not b.old else ["f_low", "f_scarf"]
 	match outfit:
 		"player":
-			w.merge({"dress": "player", "main": Color("646252"), "under": Color("3a3a35"), "trim": Color("4d4a3c"), "sash": Color("a3201a"), "legs": Color("746d54"),
-				"shoe": Color("2b2721"), "metal": Color("3a3b3c"), "extra": Color("625c46"), "hat": Color("646252"), "band": Color("26251f"), "worn": 0.25, "dirt": 0.35, "hands": false}, true)
+			w.merge({"dress": "player", "main": Color("7c7965"), "under": Color("3a3a35"), "trim": Color("4d4a3c"), "sash": Color("a3201a"), "legs": Color("857d62"),
+				"shoe": Color("2b2721"), "metal": Color("3a3b3c"), "extra": Color("6f684f"), "hat": Color("7c7965"), "band": Color("26251f"), "worn": 0.25, "dirt": 0.35, "hands": false}, true)
 			hats = ["hood"]
 		"townsman":
 			if not her:
@@ -234,21 +234,21 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		"monk":
 			w.merge({"dress": "monk", "main": one(rng, [Color("77716a"), Color("6f6252"), Color("857a63")]), "extra": one(rng, [Color("7d4a22"), Color("8a5a2a"), Color("6e3826")]), "sash": Color("3a2417"), "trim": Color("5a5148"), "head": b.head if b.head in SHAVED else "s4", "beard": ""}, true)
 		"guard":
-			w.merge({"dress": "guard", "main": Color("8a3a2f").lerp(Color("6a352d"), rng.randf()), "extra": one(rng, [Color("3a4c62"), Color("344458"), Color("43505c")]), "under": Color("b9ad95"), "legs": Color("4a4038"),
+			w.merge({"dress": "guard", "main": Color("8a3a2f").lerp(Color("6a352d"), rng.randf()), "extra": one(rng, [Color("56708c"), Color("4c6480"), Color("5f6e7a")]), "under": Color("b9ad95"), "legs": Color("4a4038"),
 				"trim": Color("2a211b"), "sash": Color("33261c"), "shoe": Color("201c1a"), "band": Color("2a211b"), "badge": 0, "dirt": rng.randf_range(0.3, 0.6)}, true)
 			hats = ["helmet"]
 		"guard_captain":
 			w.merge({"dress": "captain", "main": Color("5b1f1c"), "extra": Color("58201c"), "trim": Color("2a1c16"), "sash": Color("8f2a20"), "legs": Color("3a3230"), "shoe": Color("1d1a19"), "band": Color("2a1c16"), "worn": 0.3, "dirt": 0.3}, true)
 			hats = ["helmet_captain"]
 		"imperial":
-			w.merge({"dress": "imperial", "main": Color("8a6a2c"), "extra": Color("3a2a22"), "trim": Color("6e1f1a"), "sash": Color("7d221c"), "metal": Color("a68a56"), "legs": Color("32291f"), "shoe": Color("1a1817"), "band": Color("6e1f1a"), "worn": 0.1, "dirt": 0.08}, true)
+			w.merge({"dress": "imperial", "main": Color("7d2a22"), "extra": Color("3a2a22"), "trim": Color("6e1f1a"), "sash": Color("7d221c"), "metal": Color("a3946c"), "legs": Color("32291f"), "shoe": Color("1a1817"), "band": Color("6e1f1a"), "worn": 0.1, "dirt": 0.08}, true)
 			hats = ["helmet_captain"]
 		"noble_0": w.merge({"dress": "official", "main": Color("7a201c"), "trim": Color("7a201c"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 3, "worn": 0.05, "dirt": 0.05}, true); hats = ["winged"]
 		"noble_1": w.merge({"dress": "abbess", "main": Color("6c6760"), "trim": Color("55504a"), "sash": Color("35221a"), "hat": Color("5b5650"), "worn": 0.35, "dirt": 0.1}, true); hats = ["f_cap"]
 		"noble_2": w.merge({"dress": "coat", "main": Color("5a4a22"), "extra": Color("2d2430"), "trim": Color("4a3626"), "hat": Color("1c1a1e"), "band": Color("4a3020"), "metal": Color(BRASS), "worn": 0.05, "dirt": 0.05}, true); hats = ["furhat"]
-		"noble_3": w.merge({"dress": "general", "main": Color("2b2f3a"), "extra": Color("6d1d18"), "trim": Color("7a1f1a"), "sash": Color("8a241c"), "metal": Color("a08a62"), "legs": Color("2a2624"), "band": Color("7a1f1a"), "worn": 0.15, "dirt": 0.2}, true); hats = ["helmet_general"]
+		"noble_3": w.merge({"dress": "general", "main": Color("2b2f3a"), "extra": Color("6d1d18"), "trim": Color("7a1f1a"), "sash": Color("8a241c"), "metal": Color("a3926c"), "legs": Color("2a2624"), "band": Color("7a1f1a"), "worn": 0.15, "dirt": 0.2}, true); hats = ["helmet_general"]
 		"noble_4": w.merge({"dress": "censor", "main": Color("24405a"), "trim": Color("24405a"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 1, "worn": 0.05, "dirt": 0.05}, true); hats = ["f_winged"]
-		"noble_5": w.merge({"dress": "emperor", "main": Color("b98a2e"), "trim": Color("b98a2e"), "sash": Color("5a1a14"), "metal": Color("c79a4a"), "hat": Color("171517"), "badge": 2, "worn": 0.0, "dirt": 0.0}, true); hats = ["crown"]
+		"noble_5": w.merge({"dress": "emperor", "main": Color("c9a336"), "trim": Color("c9a336"), "sash": Color("5a1a14"), "metal": Color("c4a86e"), "hat": Color("171517"), "badge": 2, "worn": 0.0, "dirt": 0.0}, true); hats = ["crown"]
 	if not hats.is_empty(): w.gear.append("gear_" + one(rng, hats))
 	if w.gear.has("gear_straw"): w.hat = Color("b59a62"); w.band = Color("4a3a28")
 	if w.gear.has("gear_furhat"): w.band = Color(one(rng, ["4a3424", "2c241f", "6a5238"]))

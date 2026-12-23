@@ -279,7 +279,7 @@ def beard(h, face, long_, wide, moustache=True, layers=3, seed=1, curl=0.0, full
         p = ribbon(np.swapaxes(g, 0, 1), MAIN, HAIR, none)
         uu, vv = np.meshgrid(u, v, indexing="xy")
         p.uv = np.stack([(uu * wide + 0.37 * k).ravel(), (vv * long_).ravel()], 1)
-        p.edge = (0.08 * np.minimum(np.minimum((1 - np.abs(uu)) * 1.4, 1 - vv ** 1.1), 0.35 + vv * 4) * 0.82).ravel()
+        p.edge = (0.08 * np.minimum(np.minimum((1 - np.abs(uu)) * 1.4, 1 - vv ** 1.1), 0.30 + vv * 3) * 0.66).ravel()
         p.normal = unit(p.normal * np.sign((p.normal @ [0, 0.1, 1.0]).mean()) * 0.6 + np.array([0, 0.2, 0.8]))
         out.append(p)
     if moustache:
@@ -291,7 +291,7 @@ def beard(h, face, long_, wide, moustache=True, layers=3, seed=1, curl=0.0, full
                 rows = []
                 for q, dy in ((0, 0.0045), (0.5, 0.0), (1, -0.007)):
                     y = cy + dy * (1 - 0.35 * v)
-                    rows.append(np.stack([cx, y, np.array([front(a, b) for a, b in zip(cx, y)]) + 0.0015 + 0.0035 * (1 - abs(q - 0.4)) + 0.001 * k], 1))
+                    rows.append(np.stack([cx, y, np.array([front(a, b) for a, b in zip(cx, y)]) + 0.0010 + 0.0018 * (1 - abs(q - 0.4)) + 0.0008 * k], 1))
                 p = ribbon(np.stack(rows, 1), MAIN, HAIR, none)
                 p.uv = p.uv[:, ::1]
                 vv = np.repeat(v, 3)
@@ -602,9 +602,11 @@ def hood(h, face):
         q = h.on(az, e, lift)
         q[:, 2] += 0.020 * step(k, 0.2, 0.9) * (1 - t) ** 2
         g.append(q)
-    rim = np.concatenate([g[0], g[0][:1]])
+    rim = g[0][np.abs(az) < 1.02]
     low = step(np.abs(az), 0.86, 1.02)[:, None]
-    throat = h.c + np.stack([np.sin(az) * 0.094, np.full(len(az), -0.200), np.cos(az) * 0.094 - 0.012], 1)
+    back = step(np.abs(az), 1.1, 2.0)
+    wide = 0.094 + 0.034 * back
+    throat = h.c + np.stack([np.sin(az) * wide, -0.200 - 0.012 * back, np.cos(az) * wide - 0.012], 1)
     down = []
     for t in (1.0, 0.75, 0.5, 0.25):
         q = g[0] + (throat - g[0]) * (t * low)
@@ -778,10 +780,10 @@ def lantern(pole=True):
         tip = line[-1]
         out.append(rod(np.array([tip, tip + [0, 0.02, 0.02], tip + [0, 0.008, 0.042], tip + [0, -0.018, 0.034]]), 0.003, METAL, IRON, 6))
         c = tip + [0, -0.30, 0.034]
-        out.append(rod(np.array([c + [0, 0.17, 0], tip + [0, -0.018, 0.034]]), 0.0016, TRIM, HEMP, 5))
+        out.append(rod(np.array([c + [0, 0.17, 0], tip + [0, -0.018, 0.034]]), 0.0030, TRIM, HEMP, 5))
     else:
         c = np.array([0, -0.24, 0.0])
-        out.append(rod(np.array([c + [0, 0.17, 0], [0, 0.0, 0]]), 0.0018, TRIM, HEMP, 5))
+        out.append(rod(np.array([c + [0, 0.17, 0], [0, 0.0, 0]]), 0.0030, TRIM, HEMP, 5))
     a = np.linspace(0, np.pi, 25)[1:-1]
     prof = [(0.045 + 0.075 * np.sin(q) ** 0.8 + 0.0022 * np.cos(i * np.pi), 0.128 * np.cos(q)) for i, q in enumerate(a)]
     paper = lathe(prof, UNDER, SILK, 24, c)

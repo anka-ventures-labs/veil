@@ -76,6 +76,8 @@ var _turned := 0.0
 var _backward := false
 var _owed := 0.0
 var _count := 0
+var _step := 0.0
+var _settling := 0.0
 
 var _look = null
 var _gaze := Vector2.ZERO
@@ -201,7 +203,9 @@ func hold(prop: String) -> void:
 	if _sheath: _sheath.queue_free(); _sheath = null
 	if prop == "sword":
 		_sheath = _thing("scabbard")
-		_sheath.add_child(_thing("sword"))
+		var blade := _thing("sword")
+		_sheath.add_child(blade)
+		blade.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(0, 0.07, 0))
 		_rig.add_child(_sheath)
 	_show_prop()
 
@@ -373,10 +377,10 @@ func _place() -> void:
 	for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
 		var hip := _bones.get_bone_global_pose(_id.Pelvis)
-		var tip := Vector3(0.10, -0.60, -0.79).normalized()
-		var side := Vector3(1, 0, 0)
-		var up := tip.cross(side).normalized()
-		_sheath.transform = hip * Transform3D(Basis(tip.cross(up), tip, up).orthonormalized(), Vector3(0.20, 0.05, 0.13))
+		var hilt := Vector3(-0.06, 0.55, 0.83).normalized()
+		var out_ := Vector3(1, 0, 0)
+		var edge := out_.cross(hilt).normalized()
+		_sheath.transform = hip * Transform3D(Basis(hilt.cross(edge), hilt, edge), Vector3(0.205, 0.10, 0.10))
 		_sheath.get_child(0).visible = _prop_name != "sword"
 	if _prop_node == null: return
 	var note: Dictionary = Stock.facts.motion.get(_over.get("clip", _clip), {})
@@ -390,6 +394,10 @@ func _place() -> void:
 		_prop_node.transform = Transform3D(Basis.IDENTITY, top * (Vector3(0.165, 1.47, 0.0) - rest))
 	else:
 		_prop_node.transform = _hand(by) * Transform3D(Basis.IDENTITY, Vector3(0, -float(note.get("slide", 0.0)), 0))
+		if _prop_name == "basket":
+			# It hangs level from the fist, whatever the wrist does.
+			var x := _prop_node.basis.y
+			_prop_node.basis = Basis(Vector3.UP, atan2(-x.z, x.x))
 
 
 # ------------------------------------------------------------------------ motion
@@ -440,7 +448,10 @@ func _choose() -> void:
 	if dead or _act_left > 0.0 and _over.is_empty(): return
 	if _held == "ladder":
 		var note: Dictionary = Stock.facts.motion.ladder
-		_play("ladder", 0.25, _velocity.y / (note.climb * _scale))
+		var rate: float = _velocity.y / (note.climb * _scale)
+		_settling = 0.3 if _clip != "ladder" else maxf(0.0, _settling - _step)
+		# Hanging still would also hold up the blend from the step before.
+		_play("ladder", 0.25, rate if _settling <= 0.0 or absf(rate) > 0.5 else 0.6)
 		return
 	var pace := _pace()
 	var going := pace > (0.12 if Stock.facts.motion.get(_clip, {}).get("speed", 0.0) > 0.0 else 0.22)
@@ -490,6 +501,7 @@ func _process(delta: float) -> void:
 
 func _advance(dt: float) -> void:
 	_time += dt
+	_step = dt
 	_face_way(dt)
 	_choose()
 	_player.advance(dt)

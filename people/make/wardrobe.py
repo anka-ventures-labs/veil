@@ -10,6 +10,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 
 from cloth import Body, Sheets, dense, hang, inside
@@ -25,6 +26,9 @@ MAIN, UNDER, TRIM, SASH, LEGS, SHOE, METAL, EXTRA = range(8)
 def step(x, a, b):
     t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+STAND_BONES = []
 
 
 class Figure:
@@ -50,10 +54,13 @@ class Figure:
                 self.bone(f"Hem {s}{f}", f"Skirt {s}{f}", self.pos[s + " Calf"], eye)
         for s in "LR":
             self.bone(f"Sleeve {s}", s + " Forearm", self.pos[s + " Hand"], eye)
+        for s in "LR":
+            self.bone(f"Cuff {s}", s + " Forearm", self.pos[s + " Hand"], eye)
         neck = self.pos["Neck"]
         self.bone("Cloak 1", "Spine2", np.array([0, neck[1] - 0.04, neck[2] - 0.07]), eye)
         self.bone("Cloak 2", "Cloak 1", np.array([0, neck[1] - 0.62, neck[2] - 0.12]), eye)
         self.names = rig.names + [e[0] for e in self.extra]
+        STAND_BONES[:] = self.names
         self.index = {n: i for i, n in enumerate(self.names)}
         self.shoulder = self.pos["L UpperArm"]
         self.top = {"m": 1.53, "f": 1.472}[sex]
@@ -114,7 +121,7 @@ class Figure:
                 w[:, self.index[f"Hem {a}{b}"]] += s * k * x * z
         return w
 
-    def sleeve(self, at, w, share, hang_from=0.055):
+    def sleeve(self, at, w, share, hang_from=0.055, long_=False):
         """share: how much each point belongs to an arm. Cloth well below the
         arm hangs from the sleeve bone."""
         for s, x in (("L", 1), ("R", -1)):
@@ -126,12 +133,15 @@ class Figure:
             da = np.linalg.norm(at - (a + np.clip(ta, 0, la)[:, None] * (b - a) / la), axis=1)
             db = np.linalg.norm(at - (b + np.clip(tb, 0, None)[:, None] * (c - b) / lb), axis=1)
             loose = step(np.minimum(da, db), hang_from, hang_from + 0.10) * step(tb, -0.02, 0.12)
+            # A robe's sleeve runs on past the hand and drops from the wrist.
+            end = step(tb, lb * 0.86, lb * 1.14) if long_ else 0 * tb
             root = step(ta, 0.10, -0.03) * 0.5
             w *= (1 - on)[:, None]
             w[:, self.index[s + " Clavicle"]] += on * root
             w[:, self.index[s + " UpperArm"]] += on * (1 - root) * (1 - past)
-            w[:, self.index[s + " Forearm"]] += on * (1 - root) * past * (1 - loose)
-            w[:, self.index["Sleeve " + s]] += on * (1 - root) * past * loose
+            w[:, self.index[s + " Forearm"]] += on * (1 - root) * past * (1 - loose) * (1 - end)
+            w[:, self.index["Sleeve " + s]] += on * (1 - root) * past * loose * (1 - end)
+            w[:, self.index["Cuff " + s]] += on * (1 - root) * past * end
         return w
 
     def legs(self, at):
@@ -196,6 +206,7 @@ class Piece:
         self.sway = np.zeros(n) if sway is None else sway
         self.normal = normals(self.at, self.index) if normal is None else normal
         self.badge = np.zeros(n) if code2 is None else code2
+        self.neckline = None
 
     def moved(self, r=np.eye(3), t=(0, 0, 0)):
         self.at = self.at @ np.asarray(r).T + t
@@ -216,6 +227,44 @@ def join(pieces):
 
 
 # ---- flat cuts ------------------------------------------------------------
+def patchy(x, y, seed=0):
+    """Smooth noise, about -1 to 1, one lump a unit."""
+    grid = np.random.default_rng(900 + seed).normal(size=(64, 64))
+    return map_coordinates(grid, [np.mod(x, 64), np.mod(y, 64)], order=3, mode="grid-wrap") * 0.8
+
+
+def crumple(sheets, at, deep, elbow=None, belt=None, knee=None, keep=()):
+    """Folds too small for the hung cloth to find, pressed into it: across a
+    sleeve at the elbow and wrist, across a trouser leg at knee and ankle,
+    down from a belt, and slantwise from the armpits. Outward only."""
+    x, y = np.abs(sheets.cut[:, 0]), sheets.cut[:, 1]
+    e = sheets.cut[:, 0] + 3.0
+    ridge = lambda q: (0.5 + 0.5 * np.sin(2 * np.pi * q)) ** 1.5
+    h = np.zeros(len(at))
+    if elbow:
+        inner, mid, end = elbow
+        on = step(x, inner, inner + 0.06)
+        many = 0.35 + 0.9 * np.exp(-((x - mid) / 0.075) ** 2) + 0.7 * step(x, end - 0.17, end - 0.05)
+        q = x / 0.047 + 0.9 * patchy(e * 11, y * 9, 1) + 1.6 * np.abs(y - y[x > inner].mean() if (x > inner).any() else 0) / 0.1
+        h += on * many * ridge(q) * step(patchy(e * 13, y * 11, 2), -0.9, 0.7)
+        slant = (x * 0.75 + y * 0.66) / 0.066 + 0.8 * patchy(e * 7, y * 7, 3)
+        h += (1 - on) * 0.7 * ridge(slant) * step(x, 0.05, 0.18) * step(patchy(e * 6, y * 6, 4), -0.4, 0.9)
+    if belt:
+        q = (x + 0.10 * (y - belt) * patchy(e * 5, y * 3, 5)) / 0.044 + 0.7 * patchy(e * 8, y * 4, 6)
+        near = np.exp(-np.abs(y - belt - 0.03) / 0.10) * step(np.abs(y - belt), 0.02, 0.05)
+        h += near * 1.1 * ridge(q) * (1 if elbow is None else step(elbow[0] + 0.02 - x, 0, 0.05))
+    if knee:
+        low, bend_ = knee
+        many = 0.25 + 0.8 * np.exp(-((y - bend_) / 0.08) ** 2) + 1.1 * step(-y, -(low + 0.20), -(low + 0.02))
+        q = y / 0.050 + 0.9 * patchy(e * 10, y * 10, 7) + x * 5
+        h += many * ridge(q) * step(patchy(e * 12, y * 12, 8), -0.8, 0.8)
+    for line, reach in keep:
+        d, _ = cKDTree(line).query(sheets.cut)
+        h *= step(d, reach, reach + 0.05)
+    n = normals(at, sheets.index, weld=False)
+    return at + n * (h * deep)[:, None]
+
+
 class Cut:
     """A T-cut garment after hanging, that trims can be laid on."""
 
@@ -254,7 +303,7 @@ class Cut:
 
 
 def tcut(fig, name, step_=0.0165, span=0.86, arm=0.25, mid=0.25, cuff=0.17, chest=0.30, waist=0.30, hem_half=0.5, hem=0.2,
-         neck=0.076, vee=0.125, round_=False, slit=None, belt=0.011, gap=0.008, bend=2e-3, frames=(34, 70, 130), belt_y=None, belt_h=0.022, open_front=False, sleeveless=False):
+         neck=0.076, vee=0.125, round_=False, slit=None, belt=0.011, gap=0.008, bend=2e-3, frames=(34, 70, 130), belt_y=None, belt_h=0.022, open_front=False, sleeveless=False, crisp=0.0045):
     top = fig.top
     k = fig.shoulder[0] / 0.21
     chest, waist = chest * k, waist * k
@@ -311,8 +360,11 @@ def tcut(fig, name, step_=0.0165, span=0.86, arm=0.25, mid=0.25, cuff=0.17, ches
         tie = (np.abs(y - belt_y) < belt_h) & (np.abs(x) < waist * 1.2)
     print(name, fig.sex, flush=True)
     at = hang(s, fig.body, start, gap, cinch=tie, pinned=pin, bend=bend, frames=frames, tie=belt or 0.0)
+    crisp = crisp if not sleeveless else 0.0018
+    rim = [(dense(line, 0.01), 0.05), (dense(nape, 0.01), 0.05), (np.stack([np.linspace(-0.3, 0.3, 40), np.full(40, hem)], 1), 0.0)]
+    at = crumple(s, at, crisp, elbow=None if sleeveless else (fig.shoulder[0] * 1.15, fig.shoulder[0] + 0.27, span), belt=belt_y if belt else None, keep=rim)
     cut = Cut(fig, s, at)
-    cut.info = dict(top=top, neck=neck, vee=vee, hem=hem, belt_y=belt_y, waist=waist, chest=chest, span=span, line=line, nape=nape, sleeveless=sleeveless, hem_half=hem_half, slit=slit, round=round_)
+    cut.info = dict(cuff=cuff, top=top, neck=neck, vee=vee, hem=hem, belt_y=belt_y, waist=waist, chest=chest, span=span, line=line, nape=nape, sleeveless=sleeveless, hem_half=hem_half, slit=slit, round=round_)
     cut.trunk = at[np.abs(x) < max(chest, waist) * 1.02]
     return cut
 
@@ -331,9 +383,10 @@ def shell(cut, slot, stuff, hem=True, skirt=True, hidden=None, uvscale=1.0, slee
         share = step(x, sh * (0.62 + 0.45 * low), sh * (1.25 + 0.45 * low))
         # The sides of a wide skirt are as far out as a sleeve, but lower.
         share *= np.maximum(step(y, i["belt_y"] - 0.06, i["belt_y"] + 0.02), step(x, i["hem_half"] + 0.02, i["hem_half"] + 0.06))
-        w = fig.sleeve(at, w, share)
+        w = fig.sleeve(at, w, share, long_=i["cuff"] > 0.28)
     elif i["sleeveless"]:
-        w = 0.7 * w + 0.3 * fig.like_body(at)
+        near = 0.3 * step(at[:, 1], fig.waist - 0.12, fig.waist + 0.06)[:, None]
+        w = (1 - near) * w + near * fig.like_body(at)
     w = spread_weights(w, s.index, 5)
     # Distance to a cut edge: hem and cuffs.
     edge = y - i["hem"]
@@ -341,6 +394,11 @@ def shell(cut, slot, stuff, hem=True, skirt=True, hidden=None, uvscale=1.0, slee
         edge = np.minimum(edge, np.where(x > i["span"] * 0.7, i["span"] - x, 9))
     if i["slit"]:
         edge = np.minimum(edge, np.where(y < i["slit"], s.from_seam if False else np.abs(x - np.interp(y, [i["hem"], i["belt_y"]], [i["hem_half"], i["waist"]])), 9))
+    if i["sleeveless"]:
+        # The armholes and the neck are edges too.
+        e = np.sort(np.concatenate([s.index[:, [0, 1]], s.index[:, [1, 2]], s.index[:, [2, 0]]]), 1)
+        e, many = np.unique(e, axis=0, return_counts=True)
+        edge = np.minimum(edge, cKDTree(at[e[many == 1]].mean(1)).query(at)[0])
     sway = np.clip((i["belt_y"] - at[:, 1]) / 0.9, 0, 1) if skirt else np.zeros(len(at))
     if not i["sleeveless"]:
         sway = np.maximum(sway, step(x, 0.55, 0.9) * 0.5)
@@ -427,6 +485,8 @@ def collar(cut, slot=TRIM, stuff=SILK, wide=0.058, inner=UNDER, close=0.20, drop
     trunk = lambda p: 0.75 * fig.trunk(p) + 0.25 * fig.like_body(p)
     band = facing(ribbon(low, slot, stuff, trunk), np.array([0, top - 0.1, -0.02]))
     pieces.append(band)
+    high = pts[:, 1] > top - vee * 0.85
+    band.neckline = (low[high, 1], unit(low[high, 4] - low[high, 1]))
     if inner is not None:
         # The white collar of the shirt, a finger's breadth inside.
         edge, n0 = low[:, 1], nor[:, 0]
@@ -643,7 +703,7 @@ def foot_weights(fig, side, p, ahead, heel, long_):
     return w
 
 
-def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON, top=None, wraps=HEMP):
+def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON, top=None, wraps=HEMP, crisp=0.0050):
     """Straight wide legs, gathered into cloth bindings below the knee."""
     k = fig.pos["L Thigh"][1] / 0.895
     top = top or fig.waist
@@ -676,6 +736,7 @@ def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON,
     print("trousers", fig.sex, flush=True)
     legs = lambda rig, arm: standing(rig, 0.0)
     at = hang(s, fig.body, start, 0.006, cinch=tie, pinned=pin, bend=1.5e-3, frames=(30, 0, 110), tie=0.004, stand=legs)
+    at = crumple(s, at, crisp, knee=(ankle, fig.pos["L Calf"][1]))
     cut = Cut(fig, s, at)
     cut.info = dict(top=top, hem=ankle)
     shin = y < 0.415
@@ -709,6 +770,16 @@ def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON,
 
 def stow(work, name, fig, pieces, kind="dress", sky_with=(), near=16000):
     """Write one outfit mesh."""
+    for band in [q for q in pieces if q.neckline]:
+        edge, into = band.neckline
+        lip = cKDTree(edge)
+        for q in pieces:
+            if q.slot[0] != MAIN or q is band or q.neckline:
+                continue
+            # Nothing of the robe itself shows inside its collar band.
+            d, k = lip.query(q.at)
+            bare = (d < 0.05) & (((q.at - edge[k]) * into[k]).sum(1) < 0.003)
+            q.index = q.index[~bare[q.index].any(1)]
     p = join(pieces)
     solids = [(p.at, p.index)] + [(a, i) for a, i in sky_with]
     sky = open_sky(p.at, p.normal, solids, reach=0.30, cell=0.008, bias=0.014)
@@ -727,18 +798,27 @@ def boot_in(piece, high):
     return piece
 
 
-def beneath(piece, outer, deep=0.03, margin=0.045, cut=True):
-    """Take away cloth hidden by an outer garment, and tuck the rest in."""
+def beneath(piece, outer, deep=0.010, margin=0.045, cut=True, follow=(0.005, 0.07)):
+    """Take away cloth hidden by an outer garment, and tuck the rest in.
+    follow: from how near to how far from the outer hem the cloth beneath is
+    handed over to the outer garment's bones."""
     tree = cKDTree(outer.at)
     d, k = tree.query(piece.at)
     into = ((piece.at - outer.at[k]) * outer.normal[k]).sum(1)
     aside = np.sqrt(np.maximum(d * d - into * into, 0))
+    # An arm hanging at the side is beside the garment, not under it.
+    col = lambda b: sum(piece.w[:, STAND_BONES.index(f"{q} {b}" if b not in ("Sleeve", "Cuff") else f"{b} {q}")] for q in "LR")
+    arm = step(sum(col(b) for b in ("UpperArm", "Forearm", "Sleeve", "Cuff")), 0.35, 0.7) * step(col("Clavicle"), 0.16, 0.03)
+    d = np.where(arm > 0.5, 1.0, d)
     gone = (d < 0.09) & (outer.edge[k] > margin) & (into < 0.012) & (aside < 0.016)
     if not cut:
         gone[:] = False
-    tuck = np.maximum(into + 0.010, 0) * step(0.075 - d, 0, 0.02) * step(outer.edge[k], 0.0, 0.008) * step(0.05 - aside, 0, 0.02)
+    tuck = np.maximum(into + deep, 0) * step(0.075 - d, 0, 0.02) * step(outer.edge[k], -0.001, 0.0005) * step(0.05 - aside, 0, 0.02)
     piece.at = piece.at - outer.normal[k] * tuck[:, None]
     piece.index = piece.index[~gone[piece.index].all(1)]
+    # What lies under the outer cloth moves with it, or it would show through.
+    with_ = (step(outer.edge[k], *follow) * step(0.055 - aside, 0, 0.03) * step(0.10 - d, 0, 0.03) * step(-into, -0.008, 0.002))[:, None]
+    piece.w = piece.w * (1 - with_) + outer.w[k] * with_
     return piece
 
 
@@ -1020,20 +1100,20 @@ def build(work, want):
         c = tcut(m, "towns", span=0.80, arm=0.25, mid=0.23, cuff=0.18, hem=0.42, hem_half=0.46, waist=0.34, bend=1.4e-3)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
-        stow(work, "towns", m, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False)] + sash(m, [c.trunk], m.waist, tall=0.055, wraps=3, tails=0.34, tail_wide=0.05, stuff=COTTON) + shoes(m))
+        stow(work, "towns", m, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))] + sash(m, [c.trunk], m.waist, tall=0.055, wraps=3, tails=0.34, tail_wide=0.05, stuff=COTTON) + shoes(m))
     if do("labour"):
         c = tcut(m, "labour", span=0.76, arm=0.24, mid=0.21, cuff=0.165, hem=0.80, hem_half=0.33, waist=0.33, bend=1.2e-3)
         t, legs = trousers(m, bound=True, width=0.175, stuff=HEMP)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.90)]
-        stow(work, "labour", m, [shell(c, MAIN, HEMP)] + collar(c, stuff=HEMP, wide=0.048) + [beneath(legs[0], shell(c, MAIN, HEMP), cut=False)] + legs[1:] + sash(m, [c.trunk], m.waist, tall=0.05, wraps=3, tails=0.22, tail_wide=0.05, stuff=HEMP) + shoes(m, stuff=STRAW if False else COTTON))
+        stow(work, "labour", m, [shell(c, MAIN, HEMP)] + collar(c, stuff=HEMP, wide=0.048) + [beneath(legs[0], shell(c, MAIN, HEMP), cut=False, deep=0.024, follow=(0.03, 0.34))] + legs[1:] + sash(m, [c.trunk], m.waist, tall=0.05, wraps=3, tails=0.22, tail_wide=0.05, stuff=HEMP) + shoes(m, stuff=STRAW if False else COTTON))
     if do("padded"):
         c = tcut(m, "padded robe", span=0.80, arm=0.25, mid=0.24, cuff=0.19, hem=0.36, hem_half=0.46, waist=0.33, bend=9e-4)
         v = tcut(m, "padded vest", sleeveless=True, arm=0.27, chest=0.315, waist=0.32, hem_half=0.37, hem=0.62, vee=0.36, neck=0.08, gap=0.024, belt=0, bend=3e-4, open_front=True, slit=0.80)
         vest = shell(v, EXTRA, QUILT)
-        robe = beneath(shell(c, MAIN, COTTON), vest, margin=0.10)
+        robe = beneath(shell(c, MAIN, COTTON), vest, margin=0.13)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.55)]
-        stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False)] + shoes(m))
+        stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))] + shoes(m))
     if do("official"):
         c = tcut(m, "official", span=0.98, arm=0.29, mid=0.42, cuff=0.40, hem=0.225, hem_half=0.60, waist=0.36, round_=True, belt=0.045, bend=2.2e-3)
         base = [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(m, [c.trunk], m.waist + 0.015) + boots(m)
@@ -1048,11 +1128,11 @@ def build(work, want):
         v = tcut(m, "brigandine", sleeveless=True, arm=0.27, chest=0.32, waist=0.315, hem_half=0.41, hem=0.52, vee=0.10, neck=0.082, gap=0.022, belt=0.012, bend=2e-4, slit=0.88, step_=0.0175)
         def suit(stuff, trim):
             vest = shell(v, EXTRA, stuff)
-            return [beneath(shell(r, MAIN, COTTON), vest, margin=0.10), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
+            return [beneath(shell(r, MAIN, COTTON), vest, margin=0.13), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
         t, legs = trousers(m, bound=False, width=0.145)
         boot_in(legs[0], 0.335)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
-        legs[0] = beneath(legs[0], shell(r, MAIN, COTTON), cut=False)
+        legs[0] = beneath(legs[0], shell(r, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))
         belt = lambda **k: sash(m, [v.trunk], m.waist, tall=0.05, slot=SASH, stuff=LEATHER, wraps=1, tails=0, **k)
         silk = sash(m, [v.trunk], m.waist, tall=0.075, slot=SASH, stuff=SILK, wraps=2, tails=0.40, tail_wide=0.06)
         guards = [vambrace(m, s, SHOE, LEATHER) for s in "LR"]
@@ -1079,7 +1159,7 @@ def build(work, want):
                 c = tcut(f, "jacket", span=0.76, arm=0.25, mid=mid, cuff=cuff, hem=0.72, hem_half=0.36, waist=0.31, belt=0, bend=1.1e-3, slit=0.86)
                 k, sk = pleated(f)
                 j = shell(c, MAIN, stuff)
-                stow(work, name, f, [j, beneath(sk, j, margin=0.05)] + collar(c, stuff=stuff2, wide=0.045) + shoes(f))
+                stow(work, name, f, [j, beneath(sk, j, deep=0.022, margin=0.05)] + collar(c, stuff=stuff2, wide=0.045) + shoes(f))
         if do("abbess"):
             c = tcut(f, "abbess", span=0.85, arm=0.27, mid=0.32, cuff=0.34, hem=0.225, hem_half=0.52, waist=0.31, bend=1.6e-3, belt=0.02)
             stow(work, "abbess", f, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON, wide=0.06) + beads(f, c) + shoes(f))

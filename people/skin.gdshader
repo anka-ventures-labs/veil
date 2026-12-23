@@ -30,7 +30,8 @@ void fragment() {
 		q = mix(q * 12.92, 1.055 * pow(q, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, q));
 		q = q * q * 4.0;
 		// The reds of the photographed palms are stronger than a face's.
-		base.rgb = dye_skin.rgb * 0.92 * mix(vec3(dot(q, vec3(0.3, 0.5, 0.2))), q, 0.45);
+		base.rgb = dye_skin.rgb * 1.28 * mix(vec3(dot(q, vec3(0.3, 0.5, 0.2))), q, 0.2);
+		base.rgb = mix(base.rgb, dot(base.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.08, 1.0, 0.86), 0.22);
 	}
 	vec3 n = vec3(r.rg * 2.0 - 1.0, 0.0);
 	n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
@@ -49,7 +50,7 @@ void fragment() {
 	c *= mix(vec3(1.0), vec3(0.72, 0.66, 0.6), clamp(grime * 1.6, 0.0, 1.0) * looks.z * skin);
 	// Pores and fine lines, for the closest looks.
 	vec4 pore = texture(weave, vec3(UV * 9.0, 17.0));
-	NORMAL = normalize(NORMAL + (TANGENT * (pore.r - 0.5) + BINORMAL * (pore.g - 0.5)) * 0.35 * skin);
+	NORMAL = normalize(NORMAL + (TANGENT * (pore.r - 0.5) + BINORMAL * (pore.g - 0.5)) * 0.55 * skin);
 	// Beard: dark roots under the skin, thicker where a beard grows out.
 	float beard = 0.0;
 	if (!is_ratio && looks.y > 0.0) {
@@ -59,7 +60,7 @@ void fragment() {
 		float jaw = smoothstep(0.30, 0.20, b.x) * smoothstep(0.60, 0.66, b.y + b.x * 0.10) * smoothstep(0.735, 0.70, b.y + b.x * 0.05) * 0.55;
 		beard = max(max(lip, chin), jaw) * skin * smoothstep(0.0, 0.35, person_noise(UV * 60.0) + looks.y * 0.6);
 		float root = smoothstep(0.35, 0.8, person_hash(floor(UV * vec2(620.0, 420.0))));
-		c = mix(c, mix(vec3(dot(c, vec3(0.33))) * vec3(0.62, 0.66, 0.70), dye_hair.rgb * 1.6, root * 0.65), beard * min(looks.y, 1.0) * 0.55);
+		c = mix(c, mix(vec3(dot(c, vec3(0.33))) * vec3(0.44, 0.45, 0.47), dye_hair.rgb * 1.4, root * 0.7), beard * min(looks.y, 1.0) * 0.5);
 	}
 	c = mix(c, mix(dye_hair.rgb, vec3(0.42, 0.41, 0.39), dye_hair.a * smoothstep(0.25, 0.75, dot(base.rgb, vec3(0.33)) * 9.0 + 0.3 * dye_hair.a)), hair * 0.85);
 	if (eye > 0.5) {
@@ -77,7 +78,7 @@ void fragment() {
 	strand = normalize(BINORMAL + TANGENT * (UV.x - 0.5) * 1.4);
 	part = vec4(skin, hair, eye, 0.0);
 	misc = vec4(COLOR.r, (texture(weave, vec3(UV * 5.0, 16.0)).a - 0.5) * 2.0, 0.0, 0.0);
-	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0, 14.0), vec3(0.0), vec3(0.55));
+	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0, 14.0), vec3(0.0), vec3(is_ratio ? 0.16 : 0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
 	METALLIC = 0.0;
 	SPECULAR = 0.418 * skin + 0.2 * hair + 0.395 * eye;
