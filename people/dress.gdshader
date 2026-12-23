@@ -13,16 +13,18 @@ uniform vec4 stuffs[20];
 // By stuff: strength of relief, metal, tint of the pattern, darkening in gaps
 uniform vec4 habits[20];
 global uniform vec4 veil_wind;
-instance uniform vec4 dye_main : source_color = vec4(0.12, 0.16, 0.24, 1.0);
-instance uniform vec4 dye_under : source_color = vec4(0.72, 0.68, 0.58, 1.0);
-instance uniform vec4 dye_trim : source_color = vec4(0.05, 0.05, 0.08, 1.0);
-instance uniform vec4 dye_sash : source_color = vec4(0.30, 0.07, 0.05, 1.0);
-instance uniform vec4 dye_legs : source_color = vec4(0.25, 0.22, 0.17, 1.0);
-instance uniform vec4 dye_shoe : source_color = vec4(0.02, 0.02, 0.022, 1.0);
-instance uniform vec4 dye_metal : source_color = vec4(0.50, 0.49, 0.47, 1.0);
-instance uniform vec4 dye_extra : source_color = vec4(0.20, 0.10, 0.05, 1.0);
-instance uniform vec4 dye_skin : source_color = vec4(0.62, 0.44, 0.33, 1.0);
-instance uniform vec4 dye_hair : source_color = vec4(0.028, 0.022, 0.02, 0.0);
+instance uniform vec4 dye_main = vec4(0.12, 0.16, 0.24, 1.0);
+instance uniform vec4 dye_under = vec4(0.72, 0.68, 0.58, 1.0);
+instance uniform vec4 dye_trim = vec4(0.05, 0.05, 0.08, 1.0);
+instance uniform vec4 dye_sash = vec4(0.30, 0.07, 0.05, 1.0);
+instance uniform vec4 dye_legs = vec4(0.25, 0.22, 0.17, 1.0);
+instance uniform vec4 dye_shoe = vec4(0.02, 0.02, 0.022, 1.0);
+instance uniform vec4 dye_metal = vec4(0.50, 0.49, 0.47, 1.0);
+instance uniform vec4 dye_extra = vec4(0.20, 0.10, 0.05, 1.0);
+instance uniform vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
+instance uniform vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
+instance uniform vec4 dye_hat = vec4(0.02, 0.02, 0.022, 1.0);
+instance uniform vec4 dye_band = vec4(0.02, 0.02, 0.022, 1.0);
 // x fading and wear, y dirt at the hem, z which badge, w seed
 instance uniform vec4 worn = vec4(0.3, 0.3, 0.0, 0.0);
 instance uniform float lit_paper = 0.0;
@@ -47,7 +49,7 @@ void fragment() {
 	int slot = int(code + 0.5) - stuff * 16;
 	vec4 table = stuffs[stuff];
 	vec4 habit = habits[stuff];
-	vec4 dye = slot == 0 ? dye_main : slot == 1 ? dye_under : slot == 2 ? dye_trim : slot == 3 ? dye_sash : slot == 4 ? dye_legs : slot == 5 ? dye_shoe : slot == 6 ? dye_metal : dye_extra;
+	vec4 dye = slot == 0 ? dye_main : slot == 1 ? dye_under : slot == 2 ? dye_trim : slot == 3 ? dye_sash : slot == 4 ? dye_legs : slot == 5 ? dye_shoe : slot == 6 ? dye_metal : slot == 7 ? dye_extra : slot == 8 ? dye_hat : dye_band;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	vec3 n0 = NORMAL;
 	bool is_hair = stuff == 16;
@@ -69,6 +71,20 @@ void fragment() {
 	vec3 n = vec3(w.rg * 2.0 - 1.0, 0.0) * habit.x;
 	NORMAL = normalize(n0 + t * n.x + b * n.y);
 	float pattern = w.a;
+	// Creases finer than the hung cloth can hold, along the fall of it.
+	float crease = 0.5;
+	bool pliant = stuff <= 4 || stuff == 14;
+	if (pliant && fwidth(UV.x) < 0.012) {
+		vec2 f = stuff == 14 ? vec2(15.0, 11.0) : vec2(13.0, 2.6);
+		vec2 q = UV * f + vec2(worn.w * 3.0, 0.0);
+		q.x += 1.6 * person_noise(UV * vec2(3.0, 2.2) + worn.w);
+		float h0 = person_noise(q) + 0.45 * person_noise(q * 2.3 + 7.0);
+		float hx = person_noise(q + vec2(0.12, 0.0)) + 0.45 * person_noise((q + vec2(0.12, 0.0)) * 2.3 + 7.0);
+		float hy = person_noise(q + vec2(0.0, 0.12)) + 0.45 * person_noise((q + vec2(0.0, 0.12)) * 2.3 + 7.0);
+		float much = (stuff == 4 ? 0.10 : stuff == 14 ? 0.16 : 0.15) * smoothstep(0.25, 0.75, person_noise(UV * vec2(2.7, 2.1) + 3.0 + worn.w));
+		NORMAL = normalize(NORMAL - (t * (hx - h0) * f.x / f.x + b * (hy - h0) * f.y / f.x) / 0.12 * much);
+		crease = h0 / 1.45;
+	}
 	vec3 c = dye.rgb;
 	float metal = habit.y;
 	float rough = table.y;
@@ -82,7 +98,7 @@ void fragment() {
 	c *= 1.0 + (pattern - 0.5) * habit.z;
 	if (stuff == 3) {        // damask: the pattern lies in the same colour, turned to the light
 		c = mix(c * 0.92, c * 1.22 + 0.006, pattern);
-		rough = mix(0.62, 0.40, pattern);
+		rough = mix(0.68, 0.50, pattern);
 	} else if (stuff == 4) { // quilting
 		c *= mix(0.55, 1.0, pattern);
 	} else if (stuff == 5) { // studs through cloth
@@ -104,7 +120,7 @@ void fragment() {
 	} else if (is_hair) {
 		hair = 1.0;
 		float g = dye_hair.a;
-		c = slot == 0 ? mix(dye_hair.rgb, vec3(0.50, 0.48, 0.45), g * smoothstep(0.75 - g * 0.6, 1.0 - g * 0.4, pattern)) : dye.rgb * (0.45 + 0.9 * pattern);
+		c = slot == 0 ? mix(dye_hair.rgb * (0.55 + 1.3 * pattern), vec3(0.50, 0.48, 0.45), g * smoothstep(0.75 - g * 0.6, 1.0 - g * 0.4, pattern)) : dye.rgb * (0.45 + 0.9 * pattern);
 		// Strands thin out toward their ends.
 		if (COLOR.g < 0.98 && pattern + 0.10 < 1.0 - COLOR.g * 1.25) discard;
 	} else if (is_skin) {
@@ -137,11 +153,11 @@ void fragment() {
 		// Hems drag through the street.
 		float low = 1.0 - smoothstep(0.02, 0.42, rest_at.y + (broad - 0.5) * 0.35);
 		float dirt = clamp(worn.y * (low * 0.95 + edge * 0.35 + smoothstep(0.62, 0.9, broad) * 0.25), 0.0, 0.85);
-		c = mix(c, vec3(0.115, 0.088, 0.060) * (0.7 + 0.6 * broad), dirt * mix(1.0, 0.5, metal));
+		c = mix(c, vec3(0.150, 0.118, 0.082) * (0.7 + 0.6 * broad), dirt * 0.8 * mix(1.0, 0.5, metal));
 		rough = mix(rough, 0.92, dirt * 0.8);
 		if (!FRONT_FACING) c *= 0.8;
 	}
-	c *= mix(1.0, w.b, habit.w);
+	c *= mix(1.0, w.b, habit.w) * (pliant ? 0.88 + 0.24 * crease : 1.0);
 	float reach = veil_wet * clamp(0.5 + (INV_VIEW_MATRIX * vec4(n0, 0.0)).y, 0.0, 1.0);
 	c *= mix(1.0, 0.6, reach * (1.0 - metal));
 	rough = mix(rough, min(rough, 0.42), reach);

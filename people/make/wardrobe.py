@@ -329,6 +329,8 @@ def shell(cut, slot, stuff, hem=True, skirt=True, hidden=None, uvscale=1.0, slee
         sh = fig.shoulder[0]
         low = np.clip((i["top"] - y) / 0.28, 0, 1)
         share = step(x, sh * (0.62 + 0.45 * low), sh * (1.25 + 0.45 * low))
+        # The sides of a wide skirt are as far out as a sleeve, but lower.
+        share *= np.maximum(step(y, i["belt_y"] - 0.06, i["belt_y"] + 0.02), step(x, i["hem_half"] + 0.02, i["hem_half"] + 0.06))
         w = fig.sleeve(at, w, share)
     elif i["sleeveless"]:
         w = 0.7 * w + 0.3 * fig.like_body(at)
@@ -734,7 +736,7 @@ def beneath(piece, outer, deep=0.03, margin=0.045, cut=True):
     gone = (d < 0.09) & (outer.edge[k] > margin) & (into < 0.012) & (aside < 0.016)
     if not cut:
         gone[:] = False
-    tuck = np.maximum(into + 0.007, 0) * step(0.075 - d, 0, 0.02) * step(outer.edge[k], 0.0, 0.008) * step(0.05 - aside, 0, 0.02)
+    tuck = np.maximum(into + 0.010, 0) * step(0.075 - d, 0, 0.02) * step(outer.edge[k], 0.0, 0.008) * step(0.05 - aside, 0, 0.02)
     piece.at = piece.at - outer.normal[k] * tuck[:, None]
     piece.index = piece.index[~gone[piece.index].all(1)]
     return piece
@@ -917,8 +919,9 @@ def cloak(fig, slot=EXTRA, stuff=COTTON, length=1.18, wide=0.62):
     neck = fig.pos["Neck"]
 
     def start(cut, side):
-        t = x / half * 1.75
-        r = 0.115 + 0.30 * f ** 0.7
+        t = x / half * (1.75 - 0.55 * f ** 0.5)
+        # More cloth than room for it, so it falls in folds.
+        r = 0.115 + 0.13 * f ** 0.7 + 0.022 * np.sin(x / half * 21) * f ** 0.5
         return np.stack([np.sin(t) * r, top + 0.015 - f * length * 0.92 - 0.02 * np.cos(t), neck[2] + 0.02 - np.cos(t) * r * (0.9)], 1)
 
     print("cloak", flush=True)
@@ -1027,7 +1030,7 @@ def build(work, want):
         c = tcut(m, "padded robe", span=0.80, arm=0.25, mid=0.24, cuff=0.19, hem=0.36, hem_half=0.46, waist=0.33, bend=9e-4)
         v = tcut(m, "padded vest", sleeveless=True, arm=0.27, chest=0.315, waist=0.32, hem_half=0.37, hem=0.62, vee=0.36, neck=0.08, gap=0.024, belt=0, bend=3e-4, open_front=True, slit=0.80)
         vest = shell(v, EXTRA, QUILT)
-        robe = beneath(shell(c, MAIN, COTTON), vest)
+        robe = beneath(shell(c, MAIN, COTTON), vest, margin=0.10)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.55)]
         stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False)] + shoes(m))
@@ -1045,7 +1048,7 @@ def build(work, want):
         v = tcut(m, "brigandine", sleeveless=True, arm=0.27, chest=0.32, waist=0.315, hem_half=0.41, hem=0.52, vee=0.10, neck=0.082, gap=0.022, belt=0.012, bend=2e-4, slit=0.88, step_=0.0175)
         def suit(stuff, trim):
             vest = shell(v, EXTRA, stuff)
-            return [beneath(shell(r, MAIN, COTTON), vest), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
+            return [beneath(shell(r, MAIN, COTTON), vest, margin=0.10), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
         t, legs = trousers(m, bound=False, width=0.145)
         boot_in(legs[0], 0.335)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
@@ -1068,7 +1071,7 @@ def build(work, want):
         v = tcut(m, "fur coat", span=0.74, arm=0.29, mid=0.33, cuff=0.34, chest=0.33, waist=0.34, hem_half=0.50, hem=0.42, vee=0.42, neck=0.085, gap=0.026, belt=0, bend=5e-4, open_front=True)
         coat = shell(v, EXTRA, DAMASK)
         fur = front_edges(v, TRIM, FUR, wide=0.075)
-        stow(work, "coat", m, [beneath(shell(c, MAIN, SILK), coat), coat] + collar(c, drop=0.34) + fur + [lapel(v)] + shoes(m))
+        stow(work, "coat", m, [beneath(shell(c, MAIN, SILK), coat, margin=0.10), coat] + collar(c, drop=0.34) + fur + [lapel(v)] + shoes(m))
     if do("jacket_f") or do("abbess") or do("lady"):
         f = fig("f")
         if do("jacket_f"):

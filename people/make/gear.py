@@ -210,7 +210,7 @@ def noise(seed, n, wide):
     return r / r.std()
 
 
-def combed(h, goal, puff=0.008, low=None, n=120, rows=9, part=0.0, seed=3, slot=MAIN):
+def combed(h, goal, puff=0.008, low=None, n=120, rows=13, part=0.0, seed=3, slot=MAIN):
     """Hair drawn back over the skull to a knot. goal: (az, el)."""
     az = np.linspace(-np.pi, np.pi, n, endpoint=False)
     front, side, back = low or (h.line, h.ear + 0.012, h.nape)
@@ -225,12 +225,12 @@ def combed(h, goal, puff=0.008, low=None, n=120, rows=9, part=0.0, seed=3, slot=
     for t in np.linspace(0, 0.93, rows):
         d = (np.sin((1 - t) * ang)[:, None] * d0 + np.sin(t * ang)[:, None] * d1) / np.sin(ang)[:, None]
         a, e = np.arctan2(d[:, 0], d[:, 2]), np.arcsin(np.clip(d[:, 1], -1, 1))
-        lift = 0.0015 + puff * step(t, 0.0, 0.40) + ridge * step(t, 0, 0.3)
+        lift = 0.0015 + puff * step(t, 0.06, 0.50) + ridge * step(t, 0, 0.3)
         out.append(h.c + d * (h.out(a, e) + lift)[:, None])
     p = ringed(out, slot, HAIR, h.c)
     run = np.repeat(np.linspace(0, 1, rows)[None], n + 1, 0)
     p.uv = np.stack([np.repeat(np.linspace(0, 0.55, n + 1), rows), (run * 0.2).ravel()], 1)
-    p.edge = (run * 0.08).ravel() * 1.0
+    p.edge = (np.minimum(run * 5.0, 1) * 0.08).ravel()
     p.edge[run.ravel() == 0] = 0
     return p
 
@@ -279,7 +279,7 @@ def beard(h, face, long_, wide, moustache=True, layers=3, seed=1, curl=0.0, full
         p = ribbon(np.swapaxes(g, 0, 1), MAIN, HAIR, none)
         uu, vv = np.meshgrid(u, v, indexing="xy")
         p.uv = np.stack([(uu * wide + 0.37 * k).ravel(), (vv * long_).ravel()], 1)
-        p.edge = (0.08 * np.minimum((1 - np.abs(uu)) * 2.0, 1 - vv ** 1.4) * 0.9).ravel()
+        p.edge = (0.08 * np.minimum(np.minimum((1 - np.abs(uu)) * 1.4, 1 - vv ** 1.1), 0.35 + vv * 4) * 0.82).ravel()
         p.normal = unit(p.normal * np.sign((p.normal @ [0, 0.1, 1.0]).mean()) * 0.6 + np.array([0, 0.2, 0.8]))
         out.append(p)
     if moustache:
@@ -295,7 +295,7 @@ def beard(h, face, long_, wide, moustache=True, layers=3, seed=1, curl=0.0, full
                 p = ribbon(np.stack(rows, 1), MAIN, HAIR, none)
                 p.uv = p.uv[:, ::1]
                 vv = np.repeat(v, 3)
-                p.edge = 0.08 * np.minimum(0.75, (1 - vv) * 2.0) * np.tile([0.55, 1, 0.45], 8)
+                p.edge = 0.08 * np.minimum(0.62, np.minimum((1 - vv) * 1.3, 0.25 + vv * 3)) * np.tile([0.45, 1, 0.25], 8)
                 p.normal = unit(p.normal * np.sign((p.normal @ [0, 0, 1.0]).mean()) + np.array([0, 0.1, 0.6]))
                 out.append(p)
     return out
@@ -591,20 +591,27 @@ def hood(h, face):
     fold = lambda az, t: 0.0045 * np.sin(np.abs(az) * 5 + t * 7) * step(t, 0, 0.2) * step(1.05 - t, 0, 0.3) + 0.0015 * f[np.round((az + np.pi) / (2 * np.pi) * 72).astype(int) % 72]
     az = np.linspace(-np.pi, np.pi, 72, endpoint=False)
     k = np.cos(az)
-    # Lower edge: over the brow, down past the cheeks, closed at the nape.
-    y = np.interp(np.abs(az), [0, 0.45, 0.85, 1.15, 1.6, np.pi], [h.line + 0.012, h.line + 0.002, -0.02, -0.105, -0.135, -0.140])
-    a = np.arcsin(np.clip(y / 0.150, -0.95, 0.95))
-    a = np.maximum(a, -0.88)
+    # The opening: over the brow, down past the cheeks, and in to the throat.
+    # Behind that the cloth runs on down round the neck, under the scarf.
+    y = np.interp(np.abs(az), [0, 0.45, 0.80, 0.98, 1.15, np.pi], [h.line + 0.010, h.line - 0.002, -0.020, -0.075, -0.095, -0.095])
+    a = np.maximum(np.arcsin(np.clip(y / 0.150, -0.95, 0.95)), -0.88)
     g = []
     for t in np.linspace(0, 0.985, 13):
         e = a + (np.pi / 2 - a) * t
-        lift = 0.024 + 0.016 * step(t, 0, 0.5) + 0.018 * step(-k, 0.0, 1.0) * step(t, 0.1, 0.6) + fold(az, t)
+        lift = 0.017 + 0.014 * step(t, 0, 0.5) + 0.020 * step(-k, 0.0, 1.0) * step(t, 0.1, 0.6) + fold(az, t)
         q = h.on(az, e, lift)
-        q[:, 2] += 0.012 * step(k, 0.2, 0.9) * (1 - t)
+        q[:, 2] += 0.020 * step(k, 0.2, 0.9) * (1 - t) ** 2
         g.append(q)
-    g.insert(0, g[0] + (h.c - g[0]) * 0.05)
+    rim = np.concatenate([g[0], g[0][:1]])
+    low = step(np.abs(az), 0.86, 1.02)[:, None]
+    throat = h.c + np.stack([np.sin(az) * 0.094, np.full(len(az), -0.200), np.cos(az) * 0.094 - 0.012], 1)
+    down = []
+    for t in (1.0, 0.75, 0.5, 0.25):
+        q = g[0] + (throat - g[0]) * (t * low)
+        out_ = unit((q - h.c) * [1, 0, 1])
+        down.append(q + out_ * (0.010 * np.sin(np.pi * t) + 0.005 * np.sin(az * 9 + t * 4)[:]*np.sin(np.pi * t))[:, None] * low)
+    g = down + g
     shell = ringed(g, MAIN, NYLON, h.c)
-    rim = np.concatenate([g[1], g[1][:1]])
     return [shell, rod(rim, 0.0045, MAIN, NYLON, 6, tip=False), crown_cap(h, (h.line - 0.020, h.ear + 0.002, h.nape + 0.01), 0.004, SHOE, COTTON, n=48, rows=8)]
 
 

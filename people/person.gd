@@ -13,10 +13,13 @@ extends Node3D
 ##   p.head() -> Vector3             middle of the head, world space
 ##
 ## Extras: p.wear("monk") changes clothes, p.hold("spear") puts a prop in the
-## hands, p.grip("R") is a node that follows a hand.
+## hands ("" for none), p.grip("R") is a node that follows a hand.
 ##
-## ROUGH VERSION: jointed blocks. The interface is final, the inside is not.
+## A person is a skeleton with a few meshes on it, moved by the engine's own
+## AnimationPlayer. What this file adds: which motion fits what is asked, feet
+## that keep pace with the ground, and heads, eyes and lids that live.
 
+const Stock := preload("res://people/stock.gd")
 const ROLES := ["player", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5"]
@@ -26,6 +29,21 @@ const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "car
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
 	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6}
+## What each thing in the hands does to standing, going and being ready.
+const ARMED := {
+	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
+	"crossbow": {"guard": "ready", "ready": "ready", "aim": "aim", "idle": "ready", "gaits": ["walk_ready", "run_ready"]},
+	"sword": {"ready": "sword", "aim": "sword"},
+	"lantern": {"idle": "lantern", "guard": "lantern", "gaits": ["walk_lantern", "run"]},
+	"basket": {"idle": "basket", "gaits": ["walk_basket", "run"]},
+	"pole": {"idle": "pole", "gaits": ["walk_pole"]},
+}
+const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
+	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen"}
+const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk"]
+## Frames between two updates by level, and when nobody can see them.
+const EVERY := [1, 2, 5]
+const UNSEEN := 12
 
 signal act_done(name: String)
 
@@ -35,23 +53,53 @@ var outfit := "townsman"
 var dead := false
 var height := 1.7
 
-var _body := Node3D.new()
-var _bones := {}
-var _held := "idle"
-var _act := ""
-var _act_t := 0.0
-var _speed := 0.0
-var _crouch := 0.0
-var _phase := 0.0
-var _time := 0.0
-var _look = null
-var _fall := -1.0
-var _push := Vector3.ZERO
-var _limp := false
+var _me: Dictionary
+var _look_: Dictionary
+var _rig := Node3D.new()
+var _bones: Skeleton3D
+var _player := AnimationPlayer.new()
+var _seen := VisibleOnScreenNotifier3D.new()
+var _near: Array[MeshInstance3D] = []
+var _far: MeshInstance3D
 var _level := 0
+var _scale := 1.0
+
+var _rng := RandomNumberGenerator.new()
+var _held := "idle"
+var _clip := ""
+var _act := ""
+var _act_left := 0.0
+var _over := {}
+var _velocity := Vector3.ZERO
+var _crouched := false
+var _turned := 0.0
+var _backward := false
+var _owed := 0.0
+var _count := 0
+
+var _look = null
+var _gaze := Vector2.ZERO
+var _aim_eye := Vector2.ZERO
+var _dart := 0.0
+var _glance := Vector2.ZERO
+var _notice := 0.0
+var _blink := 0.0
+var _next_blink := 1.0
+var _jaw := 0.0
+var _time := 0.0
+
+var _prop := ""
+var _prop_node: Node3D
+var _prop_name := ""
+var _sheath: MeshInstance3D
+var _grips := {}
+var _limp := false
+var _still := false
+var _id := {}
 
 
 static func create(role_: String, seed_: int) -> Node3D:
+	Stock.open()
 	var p := new()
 	p.role = role_ if role_ in ROLES else "townsman"
 	p.outfit = p.role
@@ -61,165 +109,495 @@ static func create(role_: String, seed_: int) -> Node3D:
 
 
 func move(velocity: Vector3, crouched := false) -> void:
-	var flat := Vector3(velocity.x, 0, velocity.z)
-	_speed = flat.length()
-	_crouch = move_toward(_crouch, 1.0 if crouched else 0.0, 0.08)
+	_velocity = velocity
+	_crouched = crouched
 
 
 func act(name_: String) -> float:
 	if dead or not ACTS.has(name_): return 0.0
+	var clip := name_
+	var length: float = ACTS[name_]
 	_act = name_
-	_act_t = 0.0
-	return ACTS[name_]
+	_act_left = length
+	if _pace() > 0.3 and not name_ in ["mantle", "grab", "grabbed", "sit_down", "stand_up"]:
+		# On the move the legs go on walking and only the body acts.
+		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
+		return length
+	_over = {}
+	_play(clip, 0.14, Stock.motions.get_animation(clip).length / length)
+	_player.seek(0.0)
+	return length
 
 
 func pose(name_: String) -> void:
-	if name_ in POSES: _held = name_
+	if not name_ in POSES: return
+	_held = name_
+	if name_ != "carried" and _limp: limp(false)
 
 
 func look_at_point(point) -> void:
 	_look = point
 
 
+## `push` points the way the blow goes, world space.
 func fall(push: Vector3) -> void:
 	if dead: return
 	dead = true
-	_push = push
-	_fall = 0.0
+	_act = ""
+	_over = {}
+	_look = null
+	var way := (global_basis.inverse() if is_inside_tree() else Basis.IDENTITY) * push
+	var clip := "fall_back" if way.z >= 0.0 else "fall_front"
+	if absf(way.x) > absf(way.z) * 1.4: clip = "fall_right" if way.x > 0.0 else "fall_left"
+	elif seed % 2 == 1: clip += "_b"
+	_play(clip, 0.10, 1.0)
+	_drop_prop()
+	_still = false
 
 
+## On: over the shoulder of whoever stands at the point the game carries them
+## from. Off: laid down where the person's origin is.
 func limp(on := true) -> void:
 	dead = true
 	_limp = on
-	_fall = 1.0 if not on else -1.0
+	_still = false
+	_act = ""
+	_drop_prop()
+	if on: _play("carried", 0.0, 1.0)
+	else:
+		_play("fall_back" if seed % 2 == 0 else "fall_front", 0.0, 1.0)
+		_player.seek(_player.current_animation_length - 0.02)
+	_place()
 
 
 func detail(level: int) -> void:
-	_level = clampi(level, 0, 2)
+	level = clampi(level, 0, 2)
+	if level == _level and (_far != null or level == 0): return
+	_level = level
+	_show_level()
 
 
 func head() -> Vector3:
-	return _bones.head.global_position + _bones.head.global_basis.y * 0.12
+	return _world() * (_bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.085, 0.02))
 
 
 func grip(side: String) -> Node3D:
-	return _bones["hand_" + side]
+	if not _grips.has(side):
+		var n := Node3D.new()
+		_rig.add_child(n)
+		_grips[side] = n
+		n.transform = _hand(side)
+	return _grips[side]
 
 
 func wear(outfit_: String) -> void:
 	outfit = outfit_
-	for c in _body.get_children(): c.free()
-	_bones.clear()
-	_shape()
+	_dress()
 
 
-func hold(_prop: String) -> void:
-	pass
+## "", spear, crossbow, sword, lantern, basket, pole, broom, fan, rifle
+func hold(prop: String) -> void:
+	_prop = prop
+	if _sheath: _sheath.queue_free(); _sheath = null
+	if prop == "sword":
+		_sheath = _thing("scabbard")
+		_sheath.add_child(_thing("sword"))
+		_rig.add_child(_sheath)
+	_show_prop()
 
+
+# ---------------------------------------------------------------- putting together
 
 func _build() -> void:
 	name = "%s_%d" % [role, seed]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([role, seed])
-	height = rng.randf_range(1.58, 1.74)
-	add_child(_body)
-	_shape()
+	_rng.seed = hash([role, seed, "life"])
+	_me = Stock.body(role, seed)
+	height = _me.height
+	# The recorded bodies stand 1.81 and 1.74 m tall.
+	_scale = height / (1.81 if _me.sex == "m" else 1.74)
+	_rig.rotation.y = PI
+	_rig.scale = Vector3(_scale * _me.wide, _scale, _scale * _me.wide)
+	add_child(_rig)
+	_bones = Stock.skeleton(_me.sex)
+	_rig.add_child(_bones)
+	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand"]:
+		_id[b] = _bones.find_bone(b)
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_player.add_animation_library("", Stock.motions)
+	_rig.add_child(_player)
+	_seen.aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.6, 2.4))
+	add_child(_seen)
+	_next_blink = _rng.randf_range(0.3, 4.0)
+	_time = _rng.randf() * 50.0
+	_count = _rng.randi() % 60
+	_dress()
+	_choose()
+	_player.seek(_rng.randf() * _player.current_animation_length)
+	_advance(0.001)
 
 
-func _shape() -> void:
-	var k := height / 1.7
-	var tint := Color.from_hsv(fposmod(hash([seed, outfit]) * 0.137, 1.0), 0.25, 0.35)
-	var skin := Color("b98a68")
-	var hips := _bone("hips", _body, Vector3(0, 0.92 * k, 0))
-	_part(hips, Vector3(0, -0.12, 0), 0.19, 0.62, tint)
-	var chest := _bone("chest", hips, Vector3(0, 0.16, 0))
-	_part(chest, Vector3(0, 0.16, 0), 0.18, 0.5, tint)
-	var neck := _bone("head", chest, Vector3(0, 0.46 * k, 0))
-	_part(neck, Vector3(0, 0.12, 0), 0.095, 0.25, skin)
-	_part(neck, Vector3(0, 0.21, 0.01), 0.1, 0.2, Color("1a1613"))
-	for s in [["L", -1.0], ["R", 1.0]]:
-		var arm := _bone("arm_" + s[0], chest, Vector3(0.2 * s[1], 0.33 * k, 0))
-		_part(arm, Vector3(0, -0.14, 0), 0.06, 0.34, tint)
-		var fore := _bone("fore_" + s[0], arm, Vector3(0, -0.28 * k, 0))
-		_part(fore, Vector3(0, -0.12, 0), 0.055, 0.3, tint)
-		var hand := _bone("hand_" + s[0], fore, Vector3(0, -0.27 * k, 0))
-		_part(hand, Vector3(0, -0.06, 0), 0.035, 0.17, skin)
-		var thigh := _bone("thigh_" + s[0], hips, Vector3(0.1 * s[1], -0.04, 0))
-		_part(thigh, Vector3(0, -0.2, 0), 0.08, 0.5, tint)
-		var shin := _bone("shin_" + s[0], thigh, Vector3(0, -0.42 * k, 0))
-		_part(shin, Vector3(0, -0.2, 0), 0.06, 0.48, tint.darkened(0.4))
-		var foot := _bone("foot_" + s[0], shin, Vector3(0, -0.41 * k, 0))
-		_part(foot, Vector3(0, -0.01, -0.06), 0.045, 0.24, Color("1b1917"), true)
+func _dress() -> void:
+	_look_ = Stock.look(outfit, seed, _me)
+	for m in _near: m.queue_free()
+	_near.clear()
+	if _far: _far.queue_free(); _far = null
+	_near.append(_part("dress_" + _look_.dress, Stock.cloth))
+	for g: String in _look_.gear: _near.append(_part(g, Stock.cloth))
+	_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
+	if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
+	_show_level()
 
 
-func _bone(id: String, parent: Node3D, at: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.position = at
-	parent.add_child(n)
-	_bones[id] = n
-	return n
+func _part(item: String, material: Material) -> MeshInstance3D:
+	return _put(Stock.mesh(item), material)
 
 
-func _part(parent: Node3D, at: Vector3, radius: float, tall: float, color: Color, flat := false) -> void:
+func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	var c := CapsuleMesh.new()
-	c.radius = radius
-	c.height = maxf(tall, radius * 2.0)
-	c.radial_segments = 12
-	c.rings = 4
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.9
-	c.material = mat
-	m.mesh = c
-	m.position = at
-	if flat: m.rotation.x = PI * 0.5
-	parent.add_child(m)
+	m.mesh = mesh
+	m.material_override = material
+	m.custom_aabb = AABB(Vector3(-1.3, -0.4, -1.3), Vector3(2.6, 2.7, 2.6))
+	_bones.add_child(m)
+	m.skeleton = NodePath("..")
+	m.skin = load("res://art/people/meshes/skin_%s.res" % _me.sex)
+	_colour(m, material != Stock.cloth)
+	return m
+
+
+func _colour(m: MeshInstance3D, bare: bool) -> void:
+	var tone := Color(_tone())
+	m.set_instance_shader_parameter("dye_skin", Stock.linear(tone))
+	m.set_instance_shader_parameter("dye_hair", Stock.linear(_me.hair, _me.grey))
+	if bare:
+		m.set_instance_shader_parameter("looks", Vector4(_me.red, _me.stubble, _look_.dirt * 0.6, seed % 97))
+		return
+	for k in ["main", "under", "trim", "sash", "legs", "shoe", "metal", "extra", "hat", "band"]:
+		m.set_instance_shader_parameter("dye_" + k, Stock.linear(_look_[k]))
+	m.set_instance_shader_parameter("worn", Vector4(_look_.worn, _look_.dirt, _look_.badge, seed % 97 / 9.7))
+
+
+func _tone() -> Color:
+	var t: Array = Stock.facts["head_" + _look_.head].tone
+	return Color(t[0], t[1], t[2])
+
+
+func _show_level() -> void:
+	for m in _near: m.visible = _level == 0
+	if _level == 0:
+		if _far: _far.visible = false
+		return
+	var items: Array = ["dress_" + _look_.dress] + _look_.gear + ["head_" + _look_.head]
+	if _look_.hands: items.append("hands_" + _me.sex)
+	if _far == null: _far = _put(null, Stock.cloth)
+	_far.mesh = Stock.joined(items, _level)
+	_far.visible = true
+
+
+# ------------------------------------------------------------------------- props
+
+func _thing(prop: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = Stock.mesh("prop_" + prop)
+	m.material_override = Stock.cloth
+	var wood := {"spear": "5a2a1c", "crossbow": "4a2f1e", "sword": "3a2418", "scabbard": "2a1a14", "broom": "8a7350", "basket": "a08a58", "pole": "8f7a50", "fan": "d8ccb0", "rifle": "4b4a40", "lantern": "5a4028", "lantern_hand": "5a4028"}
+	for k in ["main", "extra"]: m.set_instance_shader_parameter("dye_" + k, Stock.linear(Color(wood.get(prop, "6b5139"))))
+	if prop in ["broom"]: m.set_instance_shader_parameter("dye_extra", Stock.linear(Color("8a7040")))
+	if prop in ["basket"]: m.set_instance_shader_parameter("dye_extra", Stock.linear(Color("5a6a38")))
+	if prop in ["fan"]: m.set_instance_shader_parameter("dye_under", Stock.linear(Color("d8ccb0")))
+	m.set_instance_shader_parameter("dye_trim", Stock.linear(Color("4a3a28")))
+	m.set_instance_shader_parameter("dye_sash", Stock.linear(Color("8a1f18")))
+	m.set_instance_shader_parameter("dye_metal", Stock.linear(Color(Stock.IRON if not prop in ["scabbard"] else Stock.BRASS)))
+	m.set_instance_shader_parameter("dye_shoe", Stock.linear(Color("242321")))
+	m.set_instance_shader_parameter("worn", Vector4(0.4, 0.1, 0, seed % 97 / 9.7))
+	if prop.begins_with("lantern"):
+		m.set_instance_shader_parameter("dye_under", Stock.linear(Color("c9a870")))
+		m.set_instance_shader_parameter("lit_paper", 3.0)
+		var lamp := OmniLight3D.new()
+		var at: Array = Stock.facts["prop_" + prop].light
+		lamp.position = Vector3(at[0], at[1], at[2])
+		lamp.light_color = Color(1.0, 0.62, 0.30)
+		lamp.light_energy = 1.2
+		lamp.omni_range = 6.0
+		lamp.omni_attenuation = 1.4
+		lamp.light_size = 0.09
+		m.add_child(lamp)
+	return m
+
+
+# The thing that belongs in the hands now: what is held, or what a pose needs.
+func _wanted() -> String:
+	if dead: return ""
+	var note: Dictionary = Stock.facts.motion.get(_clip, {})
+	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
+	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut"] or _over.get("clip", "") in ["draw", "cut"] else ""
+	if _clip in ["sweep"]: return "broom"
+	return _prop
+
+
+func _show_prop() -> void:
+	var want := _wanted()
+	if want == _prop_name: return
+	if _prop_node: _prop_node.queue_free(); _prop_node = null
+	_prop_name = want
+	if want == "": return
+	_prop_node = _thing(want)
+	_rig.add_child(_prop_node)
+
+
+# Falls from the hand and lies where the person fell.
+func _drop_prop() -> void:
+	if _prop_node:
+		var drop := _prop_node
+		var from := drop.transform
+		_prop_node = null
+		_prop_name = ""
+		if not is_inside_tree() or _limp: drop.queue_free(); return
+		var to := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(from.origin.x, 0.03 / _scale, from.origin.z + 0.2))
+		var t := drop.create_tween()
+		t.tween_property(drop, "transform", to, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func _hand(side: String) -> Transform3D:
+	var h: Dictionary = Stock.facts.hands[side]
+	return _bones.get_bone_global_pose(_id[side + " Hand"]) * Transform3D(h.own, h.palm)
+
+
+func _place() -> void:
+	# Whoever carries stands at the origin of the "carried" motion. The game
+	# puts the carried one at (0.18, 1.15, 0.12) in the carrier's frame, turned
+	# a quarter; undo that here (game/player/player.gd, _haul).
+	if _limp:
+		var held := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
+		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
+	else: _rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
+	for side: String in _grips: _grips[side].transform = _hand(side)
+	if _sheath:
+		var hip := _bones.get_bone_global_pose(_id.Pelvis)
+		var tip := Vector3(0.10, -0.60, -0.79).normalized()
+		var side := Vector3(1, 0, 0)
+		var up := tip.cross(side).normalized()
+		_sheath.transform = hip * Transform3D(Basis(tip.cross(up), tip, up).orthonormalized(), Vector3(0.20, 0.05, 0.13))
+		_sheath.get_child(0).visible = _prop_name != "sword"
+	if _prop_node == null: return
+	var note: Dictionary = Stock.facts.motion.get(_over.get("clip", _clip), {})
+	if not note.has("hand"): note = Stock.facts.motion.get(_clip, {})
+	var by: String = note.get("hand", "R")
+	if by == "shoulder":
+		var top := _bones.get_bone_global_pose(_id.Spine2)
+		var rest := Vector3.ZERO
+		var b: int = _id.Spine2
+		while b >= 0: rest += _bones.get_bone_rest(b).origin; b = _bones.get_bone_parent(b)
+		_prop_node.transform = Transform3D(Basis.IDENTITY, top * (Vector3(0.165, 1.47, 0.0) - rest))
+	else:
+		_prop_node.transform = _hand(by) * Transform3D(Basis.IDENTITY, Vector3(0, -float(note.get("slide", 0.0)), 0))
+
+
+# ------------------------------------------------------------------------ motion
+
+func _play(clip: String, blend: float, speed := 1.0) -> void:
+	_player.speed_scale = speed
+	if clip == _clip and _player.is_playing(): return
+	_clip = clip
+	_player.play(clip, blend)
+
+
+func _pace() -> float:
+	return Vector2(_velocity.x, _velocity.z).length()
+
+
+func _hers(clip: String) -> String:
+	return clip + "_f" if _me.sex == "f" and Stock.facts.motion.has(clip + "_f") else clip
+
+
+# Which way of going suits this pace: the one that is stretched least.
+func _gaits() -> Array:
+	if _crouched: return ["crouch_walk"]
+	if _held == "carry_body": return ["walk_haul"]
+	if _held == "carry_pole": return ARMED.pole.gaits
+	if _held == "carry_basket": return [_hers("walk_basket")]
+	if _prop == "" and _held in ["aim", "ready"]: return ["walk_ready", "run_ready"]
+	if ARMED.has(_prop) and ARMED[_prop].has("gaits"): return ARMED[_prop].gaits
+	if _me.sex == "f": return ["walk_slow_f", "walk_f", "run_f"]
+	if _me.old: return ["walk_elder", "walk", "run"]
+	return ["walk_slow", "walk", "walk_fast", "run", "run_fast"]
+
+
+func _stand() -> String:
+	if _crouched and _held in ["idle", "guard", "ready"]: return "crouch"
+	var arms: Dictionary = ARMED.get(_prop, {})
+	if arms.has(_held): return arms[_held]
+	if _held == "sword": return "sword"
+	if _held == "talk": return "talk_f" if _me.sex == "f" else ("talk" if seed % 2 == 0 else "talk_b")
+	if PLAIN.has(_held): return _hers(PLAIN[_held])
+	if _me.sex == "f": return "idle_sleeves_f" if _look_.dress in LONG and seed % 2 == 0 else ["idle_f", "idle_f2"][seed % 2]
+	if _me.old: return "idle_elder"
+	if _look_.dress in LONG and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
+	return "idle" if seed % 2 == 0 else "idle_b"
+
+
+# Picks the motion for this moment and how fast it runs.
+func _choose() -> void:
+	if dead or _act_left > 0.0 and _over.is_empty(): return
+	if _held == "ladder":
+		var note: Dictionary = Stock.facts.motion.ladder
+		_play("ladder", 0.25, _velocity.y / (note.climb * _scale))
+		return
+	var pace := _pace()
+	var going := pace > (0.12 if Stock.facts.motion.get(_clip, {}).get("speed", 0.0) > 0.0 else 0.22)
+	if _held in ["sit", "kneel", "sweep", "work", "search", "carried"] and pace < 0.5: going = false
+	if not going:
+		var clip := _stand()
+		_play(clip, 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
+		return
+	var best := ""
+	var least := INF
+	var full := pace / _scale
+	for g: String in _gaits():
+		var stretch: float = absf(log(full / Stock.facts.motion[g].speed))
+		if g == _clip: stretch *= 0.75
+		if stretch < least: least = stretch; best = g
+	var note: Dictionary = Stock.facts.motion[best]
+	var rate: float = full / note.speed * (-1.0 if _backward else 1.0)
+	if best != _clip:
+		var was: Dictionary = Stock.facts.motion.get(_clip, {})
+		var part := -1.0
+		if was.has("phase"): part = _player.current_animation_position / maxf(_player.current_animation_length, 0.01) - was.phase
+		_play(best, 0.25, rate)
+		# The same foot stays in front from one gait to the next.
+		_player.seek(fposmod((part if part != -1.0 else 0.0) + note.phase, 1.0) * note.length)
+	else: _player.speed_scale = rate
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	if _act != "":
-		_act_t += delta
-		if _act_t >= ACTS[_act]:
+	_owed += delta
+	_count += 1
+	if _act_left > 0.0:
+		_act_left -= delta
+		if _act_left <= 0.0:
 			var done := _act
 			_act = ""
+			_over = {}
+			if done == "sit_down": _held = "sit"
+			elif done == "stand_up" and _held == "sit": _held = "idle"
 			act_done.emit(done)
-	_animate(delta)
+	if _still or not visible: _owed = 0.0; return
+	var step: int = EVERY[_level]
+	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN
+	if _count % step != 0: return
+	_advance(minf(_owed, 0.5))
+	_owed = 0.0
 
 
-func _animate(delta: float) -> void:
-	var gait := clampf(_speed / 1.4, 0.0, 1.0)
-	_phase = fmod(_phase + delta * _speed / maxf(lerpf(1.3, 2.4, clampf((_speed - 1.5) / 3.0, 0, 1)), 0.1), 1.0)
-	var swing := sin(_phase * TAU) * gait * lerpf(0.45, 0.8, clampf((_speed - 1.5) / 3.0, 0, 1))
-	var drop := _crouch * 0.3
-	var bend := _crouch * 0.9
-	var sit: bool = _held == "sit" and _act == ""
-	if _held == "kneel" or _held == "sit":
-		drop = 0.42
-	_body.position.y = -drop if _fall < 0.0 else 0.0
-	for s in [["L", 1.0], ["R", -1.0]]:
-		var th: Node3D = _bones["thigh_" + s[0]]
-		var sh: Node3D = _bones["shin_" + s[0]]
-		th.rotation.x = swing * s[1] + bend + (1.5 if sit else 0.0)
-		sh.rotation.x = -maxf(0.0, -cos(_phase * TAU) * s[1]) * gait * 0.9 - bend * 1.7 - (1.5 if sit else 0.0)
-		if _held == "kneel": sh.rotation.x = -1.6
-		_bones["arm_" + s[0]].rotation = Vector3(-swing * s[1] * 0.7, 0, -s[1] * 0.08)
-		_bones["fore_" + s[0]].rotation.x = 0.15 + gait * 0.2
-	_bones.chest.rotation.x = -_crouch * 0.45 + sin(_time * 1.7 + seed) * 0.01
-	if _held == "aim" or _held == "ready" or _held == "guard" or _held == "talk":
-		var up := {"aim": 1.45, "ready": 0.7, "guard": 0.5, "talk": 0.4 + 0.3 * sin(_time * 2.1)}[_held] as float
-		_bones.arm_R.rotation.x = up
-		if _held != "guard": _bones.arm_L.rotation.x = up
-	if _act != "": _bones.arm_R.rotation.x = sin(_act_t / ACTS[_act] * PI) * 1.6
-	if _look != null and not dead and is_inside_tree():
-		var to: Vector3 = _bones.chest.global_transform.affine_inverse() * (_look as Vector3) - _bones.head.position
-		_bones.head.rotation = Vector3(clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.6, 0.6), clampf(atan2(-to.x, -to.z), -1.2, 1.2), 0)
-	if _fall >= 0.0:
-		_fall = minf(_fall + delta / 0.8, 1.0)
-		var away := global_basis.inverse() * _push if is_inside_tree() else _push
-		var back := away.z > 0.0
-		_body.rotation.x = (1.0 if back else -1.0) * PI * 0.5 * _fall * _fall
-		_body.position.y = 0.15 * _fall
-	elif _limp:
-		_body.rotation.x = -PI * 0.5
+func _advance(dt: float) -> void:
+	_time += dt
+	_face_way(dt)
+	_choose()
+	_player.advance(dt)
+	if not _over.is_empty(): _overlay(dt)
+	if dead:
+		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
+	if _level < 2 or dead: _live(dt)
+	_show_prop()
+	_place()
+
+
+# Going sideways or back: the hips turn toward the way, the chest stays.
+func _face_way(dt: float) -> void:
+	var want := 0.0
+	_backward = false
+	if not dead and _pace() > 0.3 and is_inside_tree() and _held != "ladder":
+		var way := global_basis.inverse() * _velocity
+		var a := atan2(-way.x, -way.z)
+		if absf(a) > 1.95:
+			_backward = true
+			a -= signf(a) * PI
+		if absf(a) > 0.25: want = clampf(a, -1.35, 1.35)
+	_turned = lerpf(_turned, want, 1.0 - exp(-9.0 * dt))
+
+
+func _overlay(dt: float) -> void:
+	_over.time += dt * _over.speed
+	var a := Stock.motions.get_animation(_over.clip)
+	var t: float = minf(_over.time, a.length)
+	var w := smoothstep(0.0, 0.18, t) * smoothstep(0.0, 0.2, a.length - t)
+	for row: Array in Stock.upper(_over.clip, _bones):
+		_bones.set_bone_pose_rotation(row[0], _bones.get_bone_pose_rotation(row[0]).slerp(a.rotation_track_interpolate(row[1], t), w))
+
+
+# Head, eyes, lids and mouth, on top of the recorded motion.
+func _live(dt: float) -> void:
+	if absf(_turned) > 0.02 and not dead:
+		var back := Quaternion(Vector3.UP, -_turned / 3.0)
+		for b in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[b], back * _bones.get_bone_pose_rotation(_id[b]))
+	if dead:
+		_lids(0.62 if not _limp else 0.95, 0.0)
+		_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, 0.10))
+		return
+	var chest := _bones.get_bone_global_pose(_id.Spine2)
+	var neck := _bones.get_bone_pose_rotation(_id.Neck)
+	var top := _bones.get_bone_pose_rotation(_id.Head)
+	var both := neck * top
+	var eye_goal := Vector2.ZERO
+	var free: bool = _act in ["", "point", "shout"] or not _over.is_empty()
+	var want := 1.0 if _look != null and free and is_inside_tree() else 0.0
+	_notice = move_toward(_notice, want, dt * 2.6)
+	if want > 0.0:
+		var eyes := _bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.095, 0.05)
+		var to: Vector3 = chest.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - eyes)
+		var goal := Vector2(clampf(atan2(to.x, to.z), -1.25, 1.25), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.6))
+		_gaze = _gaze.lerp(goal, 1.0 - exp(-5.5 * dt))
+	if _notice > 0.001:
+		var w := smoothstep(0.0, 1.0, _notice) * 0.88
+		var turn := Quaternion(Vector3.UP, _gaze.x) * Quaternion(Vector3.RIGHT, -_gaze.y)
+		var aim := both.slerp(turn, w)
+		neck = neck.slerp(turn * top.inverse(), w * 0.42)
+		_bones.set_bone_pose_rotation(_id.Neck, neck)
+		_bones.set_bone_pose_rotation(_id.Head, neck.inverse() * aim)
+	else: _gaze = Vector2.ZERO
+	if _level > 0: return
+	# Eyes run ahead of the head, and never quite rest.
+	_dart -= dt
+	if _dart <= 0.0:
+		_dart = _rng.randf_range(0.35, 2.4)
+		_glance = Vector2(_rng.randfn(0.0, 0.05), _rng.randfn(0.0, 0.03)) if want > 0.0 else Vector2(_rng.randfn(0.0, 0.17), _rng.randfn(-0.05, 0.06))
+		if _glance.length() > 0.22 and _rng.randf() < 0.6: _next_blink = 0.0
+	if want > 0.0:
+		var head_ := _bones.get_bone_global_pose(_id.Head)
+		var to: Vector3 = head_.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - head_ * Vector3(0, 0.095, 0.05))
+		eye_goal = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	eye_goal += _glance
+	eye_goal = Vector2(clampf(eye_goal.x, -0.55, 0.55), clampf(eye_goal.y, -0.35, 0.28))
+	_aim_eye = _aim_eye.lerp(eye_goal, 1.0 - exp(-32.0 * dt))
+	var q := Quaternion(Vector3.UP, _aim_eye.x) * Quaternion(Vector3.RIGHT, -_aim_eye.y)
+	_bones.set_bone_pose_rotation(_id.REye, q)
+	_bones.set_bone_pose_rotation(_id.LEye, q)
+	_next_blink -= dt
+	if _next_blink <= 0.0:
+		_blink = 1.0
+		_next_blink = _rng.randf_range(1.6, 6.5)
+	_blink = maxf(0.0, _blink - dt / 0.19)
+	# Lids shut in a third of a blink and open in the rest.
+	var shut := smoothstep(1.0, 0.68, _blink) * smoothstep(0.0, 0.6, _blink)
+	_lids(maxf(shut, clampf(-_aim_eye.y * 0.7, -0.15, 0.4) + (0.10 if _me.old else 0.0)), shut)
+	var open := 0.0
+	if _clip == "shout" or _over.get("clip", "") == "shout": open = 0.34 * smoothstep(0.0, 0.2, _act_left) * smoothstep(1.6, 1.3, _act_left)
+	elif _held == "talk" and _act == "":
+		open = 0.11 * maxf(0.0, sin(_time * 9.1) * sin(_time * 5.3 + 1.0) + 0.25) * smoothstep(-0.25, 0.25, sin(_time * 0.9 + seed))
+	elif _clip in ["hit", "startle", "grabbed"]: open = 0.12
+	_jaw = lerpf(_jaw, open, 1.0 - exp(-22.0 * dt))
+	_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, _jaw))
+
+
+# 0 open, 1 shut. The lids slide over the ball of the eye.
+func _lids(shut: float, squeeze: float) -> void:
+	for s in ["R", "L"]:
+		var ball := _bones.get_bone_rest(_id[s + "Eye"]).origin
+		for row in [["Top", 0.52 * shut], ["Bottom", -0.10 * maxf(shut, 0.0) - 0.04 * squeeze]]:
+			var b: int = _id[s + "EyeBlink" + row[0]]
+			var turn := Quaternion(Vector3.RIGHT, row[1])
+			_bones.set_bone_pose_rotation(b, turn)
+			_bones.set_bone_pose_position(b, ball + turn * (_bones.get_bone_rest(b).origin - ball))
+
+
+func _world() -> Transform3D:
+	return (global_transform if is_inside_tree() else transform) * _rig.transform

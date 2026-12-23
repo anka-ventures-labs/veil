@@ -74,6 +74,11 @@ func pack(item: String, info: Dictionary, blob: PackedByteArray) -> Array:
 		n3[i] = Vector3(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2])
 		t2[i] = Vector2(uv[i * 2], uv[i * 2 + 1])
 		s2[i] = Vector2(second[i * 2], second[i * 2 + 1])
+		# Hats have dyes of their own: slot 8 for the hat, 9 for its band.
+		if kind == "gear":
+			var code := int(s2[i].x + 0.5)
+			if code % 16 == 0 and code / 16 != 16: s2[i].x = code + 8
+			elif code % 16 == 2: s2[i].x = code + 7
 		c4[i] = Color(color[i * 4], color[i * 4 + 1], color[i * 4 + 2], color[i * 4 + 3])
 	a[Mesh.ARRAY_VERTEX] = p3; a[Mesh.ARRAY_NORMAL] = n3; a[Mesh.ARRAY_TEX_UV] = t2; a[Mesh.ARRAY_TEX_UV2] = s2; a[Mesh.ARRAY_COLOR] = c4
 	if info.arrays.has("joint"):
@@ -139,6 +144,7 @@ func thin(a: Array, index: PackedInt32Array, target: int) -> Array:
 			var less := st.generate_lod(1.0, target * 3)
 			if less.size() > 0 and less.size() < best.size(): best = less
 		index = best
+		if index.size() / 3 > target * 1.2: index = fewer(a[Mesh.ARRAY_VERTEX], index, target)
 	var to := {}
 	var order := PackedInt32Array()
 	var fresh := PackedInt32Array()
@@ -159,6 +165,36 @@ func thin(a: Array, index: PackedInt32Array, target: int) -> Array:
 			for j in wide: column[i * wide + j] = a[k][order[i] * wide + j]
 		out[k] = column
 	out[Mesh.ARRAY_INDEX] = fresh
+	return out
+
+## Leaves out the smallest pieces (studs, straps, ties) until few enough stay.
+func fewer(p: PackedVector3Array, index: PackedInt32Array, target: int) -> PackedInt32Array:
+	var first := {}
+	var head := []
+	for i in p.size():
+		var k := Vector3i((p[i] * 5000.0).round())
+		if not first.has(k): first[k] = i
+		head.append(first[k])
+	var find := func(i: int) -> int:
+		while head[i] != i: i = head[i]
+		return i
+	for i in range(0, index.size(), 3):
+		var x: int = find.call(index[i])
+		for j in [1, 2]:
+			var y: int = find.call(index[i + j])
+			if x != y: head[y] = x
+	var pieces := {}
+	for i in range(0, index.size(), 3):
+		var k: int = find.call(index[i])
+		if not pieces.has(k): pieces[k] = {"area": 0.0, "list": PackedInt32Array()}
+		pieces[k].area += (p[index[i + 1]] - p[index[i]]).cross(p[index[i + 2]] - p[index[i]]).length() * 0.5
+		pieces[k].list.append_array([index[i], index[i + 1], index[i + 2]])
+	var order := pieces.values()
+	order.sort_custom(func(u: Dictionary, v: Dictionary) -> bool: return u.area > v.area)
+	var out := PackedInt32Array()
+	for piece: Dictionary in order:
+		if not out.is_empty() and (out.size() + piece.list.size()) / 3 > target * 1.2 and piece.area < 0.03: continue
+		out.append_array(piece.list)
 	return out
 
 func tangents(p: PackedVector3Array, n: PackedVector3Array, t: PackedVector2Array, index: PackedInt32Array) -> PackedFloat32Array:
