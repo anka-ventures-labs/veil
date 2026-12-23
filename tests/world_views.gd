@@ -16,6 +16,7 @@ const VIEWS := {
 	"yard": [Vector3(31, 1.65, -24), Vector3(30, 2.2, -36), 72.0],
 	"wall": [Vector3(148.5, 11.7, 60), Vector3(80, 0, -20), 65.0],
 	"above": [Vector3(110, 85, 150), Vector3(-5, 0, 0), 55.0],
+	"smoke": [Vector3(40, 3, 50), Vector3(40, 7, 30), 65.0],
 	"ground": [Vector3(8, 1.65, 22), Vector3(2, 0, 16), 65.0],
 }
 
@@ -63,5 +64,6 @@ func _step(world: Node3D, camera: Camera3D) -> void:
 	# The world asks its own viewport for a camera; here the eye is elsewhere.
 	var eye := camera.global_position
 	world.show_now(1.0 / 60.0)
+	world.weather.update(eye, world.rain, world.daylight.stoves)
 	world.lanterns.update(eye, -camera.global_basis.z, world.hour, 1.0 / 60.0)
 	world.field.update(eye, world.daylight.rig.sun_direction)

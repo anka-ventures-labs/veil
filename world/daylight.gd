@@ -42,6 +42,8 @@ var cover := 0.0
 var rain := 0.0
 var haze := 0.0
 var wet := 0.0
+## How many stoves are lit: the morning meal and the evening one.
+var stoves := 0.0
 
 var _noise := FastNoiseLite.new()
 var _sky_clock := 9.0
@@ -115,6 +117,7 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	cover = sky.x
 	rain = sky.y
 	haze = sky.z
+	stoves = maxf(exp(-pow((hour - 6.9) / 1.0, 2.0)), exp(-pow((hour - 17.3) / 1.5, 2.0)))
 	# Paving dries over an hour or two.
 	wet = maxf(rain, move_toward(wet, rain, delta * 0.012))
 	rig.sun_direction = Rig.Atmosphere.sun_direction(latitude, hour, declination)

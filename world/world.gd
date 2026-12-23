@@ -6,6 +6,7 @@ const Daylight := preload("res://world/daylight.gd")
 const Ground := preload("res://world/ground.gd")
 const City := preload("res://world/city.gd")
 const Lamps := preload("res://world/lamps.gd")
+const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
@@ -25,6 +26,7 @@ var daylight := Daylight.new()
 var ground := Ground.new()
 var city := City.new()
 var lanterns := Lamps.new()
+var weather := Weather.new()
 var field := Field.new()
 
 var _marks := {}
@@ -63,6 +65,12 @@ func build() -> void:
 	lanterns.reset(40, 8)
 	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
 		if material: field.bind(material)
+	add_child(weather)
+	weather.setup()
+	for b: Dictionary in plan.buildings:
+		# Stoves burn in the houses and in every other shop.
+		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
+			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
 	_navigate()
 	show_now(0.0)
 
@@ -84,6 +92,7 @@ func show_now(delta: float) -> void:
 	rain = daylight.rain
 	lanterns.night = smoothstep(0.35, 0.95, night)
 	lanterns.update(eye, ahead, hour, delta)
+	weather.update(eye, rain, daylight.stoves)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
 
