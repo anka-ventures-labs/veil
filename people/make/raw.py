@@ -25,7 +25,7 @@ class Raw:
             self.a[k] = np.frombuffer(blob, "<" + v["kind"], n, v["at"]).reshape(v["shape"]).copy()
         self.bones = self.info.get("bones", [])
         self.parents = self.info.get("parents", [])
-        if self.bones:
+        if "rest" in self.a and "rig" in self.info:
             self.rest = square(self.a["rest"])
             self.rig = square(self.info["rig"])[0]
             self.world = chain(self.rest, self.parents, self.rig)

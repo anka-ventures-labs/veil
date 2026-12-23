@@ -659,7 +659,13 @@ def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON,
     def start(cut, side):
         deep = np.interp(y, [0.1, 0.5, 0.8, 1.0], [0.075, 0.08, 0.14, 0.14])
         z = side * deep * np.tanh(s.from_seam * 0.9 / deep)
-        return np.stack([x, y, z - 0.01], 1)
+        flat = np.stack([x, y, z - 0.01], 1)
+        # The waistband already goes round the body.
+        t = np.clip(x / seat, -1, 1) * (np.pi / 2)
+        t = np.where(side >= 0, t, np.pi - t)
+        ring = np.stack([np.sin(t) * 0.175, y, np.cos(t) * 0.135 - 0.01], 1)
+        f = step(y, top - 0.16, top - 0.02)[:, None]
+        return flat * (1 - f) + ring * f
 
     pin = y > top - 0.004
     tie = (y > top - 0.03)
@@ -667,7 +673,7 @@ def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON,
         tie = tie | (y < 0.42)
     print("trousers", fig.sex, flush=True)
     legs = lambda rig, arm: standing(rig, 0.0)
-    at = hang(s, fig.body, start, 0.006, cinch=tie, bend=1.5e-3, frames=(30, 0, 110), tie=0.004, stand=legs)
+    at = hang(s, fig.body, start, 0.006, cinch=tie, pinned=pin, bend=1.5e-3, frames=(30, 0, 110), tie=0.004, stand=legs)
     cut = Cut(fig, s, at)
     cut.info = dict(top=top, hem=ankle)
     shin = y < 0.415
@@ -713,13 +719,22 @@ def stow(work, name, fig, pieces, kind="dress", sky_with=(), near=16000):
 
 
 # ---- the outfits -----------------------------------------------------------
-def beneath(piece, outer, deep=0.03, margin=0.045):
+def boot_in(piece, high):
+    """Trouser legs end inside the boots."""
+    piece.index = piece.index[piece.at[piece.index][:, :, 1].max(1) > high]
+    return piece
+
+
+def beneath(piece, outer, deep=0.03, margin=0.045, cut=True):
     """Take away cloth hidden by an outer garment, and tuck the rest in."""
     tree = cKDTree(outer.at)
     d, k = tree.query(piece.at)
     into = ((piece.at - outer.at[k]) * outer.normal[k]).sum(1)
-    gone = (d < 0.09) & (outer.edge[k] > margin) & (into < 0.05)
-    tuck = np.maximum(into + 0.006, 0) * (d < 0.07) * (outer.edge[k] > 0.004)
+    aside = np.sqrt(np.maximum(d * d - into * into, 0))
+    gone = (d < 0.09) & (outer.edge[k] > margin) & (into < 0.012) & (aside < 0.016)
+    if not cut:
+        gone[:] = False
+    tuck = np.maximum(into + 0.007, 0) * step(0.075 - d, 0, 0.02) * step(outer.edge[k], 0.0, 0.008) * step(0.05 - aside, 0, 0.02)
     piece.at = piece.at - outer.normal[k] * tuck[:, None]
     piece.index = piece.index[~gone[piece.index].all(1)]
     return piece
@@ -743,16 +758,10 @@ def front_edges(cut, slot, stuff=SILK, wide=0.034, low=None, gap=0.0):
     return out
 
 
-def hem_band(cut, slot, stuff, wide=0.05, up=0.0, cuffs=True):
-    """A border sewn along the hem and cuffs."""
-    s, i = cut.sheets, cut.info
-    return None
-
-
-def badge(cut, size=0.30, y=None):
+def badge(cut, size=0.27, y=None):
     """The rank square of an official, on chest and back."""
     i, fig = cut.info, cut.fig
-    y = y or i["top"] - 0.27
+    y = y or i["top"] - 0.10 - size / 2
     out = []
     for side in (1, -1):
         t = np.linspace(-0.5, 0.5, 15)
@@ -761,6 +770,8 @@ def badge(cut, size=0.30, y=None):
         g = (p + n * 0.004).reshape(15, 15, 3)
         for _ in range(2):
             g[1:-1, 1:-1] = 0.5 * g[1:-1, 1:-1] + 0.125 * (g[:-2, 1:-1] + g[2:, 1:-1] + g[1:-1, :-2] + g[1:-1, 2:])
+        base, nn = p.reshape(15, 15, 3), n.reshape(15, 15, 3)
+        g = g + nn * np.maximum(0.005 - ((g - base) * nn).sum(-1), 0)[..., None]
         q = ribbon(g, TRIM, BADGE, lambda p: 0.7 * fig.trunk(p) + 0.3 * fig.like_body(p))
         q.uv = np.stack([(b.ravel() * side + 0.5), (a.ravel() + 0.5)], 1)
         out.append(facing(q, np.array([0, y, -0.02])))
@@ -924,6 +935,8 @@ def cloak(fig, slot=EXTRA, stuff=COTTON, length=1.18, wide=0.62):
     # The gathered collar and its tie.
     ring = at[y > length - 0.003]
     ring = ring[np.argsort(x[y > length - 0.003])]
+    for _ in range(10):
+        ring[1:-1] = 0.5 * ring[1:-1] + 0.25 * (ring[:-2] + ring[2:])
     c = np.array([0, top, neck[2] + 0.02])
     dirn = unit((ring - c) * [1, 0, 1])
     rows = np.stack([ring + dirn * h + np.array([0, v, 0]) for h, v in ((0.004, -0.03), (0.012, -0.012), (0.012, 0.02), (0.002, 0.034), (-0.006, 0.02))], 1)
@@ -960,12 +973,7 @@ def vambrace(fig, side, slot, stuff, gap=0.016):
     return tube(fig, rings, slot, stuff, lambda p: fig.all_on(p, side + " Forearm"), centre=(a + b) / 2)
 
 
-def cuffs(cut, slot, stuff=COTTON):
-    """Turned-back white cuffs of the shirt at narrow sleeves."""
-    return []
-
-
-def pleated(fig, length_low=0.085, slot=LEGS, stuff=PLEAT, hem_half=0.68, waist_half=0.36):
+def pleated(fig, length_low=0.135, slot=LEGS, stuff=PLEAT, hem_half=0.68, waist_half=0.36):
     """A skirt gathered to a waistband, long enough to brush the shoes."""
     top = fig.waist + 0.05
     s = Sheets([(-hem_half, length_low), (hem_half, length_low), (waist_half, top), (-waist_half, top)], lambda p: ~(p[:, 1] < length_low + 1e-6) & ~(p[:, 1] > top - 1e-6), None, None, 0.0165)
@@ -980,7 +988,7 @@ def pleated(fig, length_low=0.085, slot=LEGS, stuff=PLEAT, hem_half=0.68, waist_
         return np.stack([np.sin(t) * (r + wave), y, np.cos(t) * (r + wave) * 0.85 - 0.02], 1)
 
     print("skirt", flush=True)
-    at = hang(s, fig.body, start, 0.012, cinch=y > top - 0.03, pinned=None, frames=(26, 0, 140), bend=1.2e-3, tie=0.006, stand=lambda rig, arm: standing(rig, 0.0))
+    at = hang(s, fig.body, start, 0.012, cinch=y > top - 0.03, pinned=y > top - 0.002, frames=(26, 0, 140), bend=1.2e-3, tie=0.006, stand=lambda rig, arm: standing(rig, 0.0))
     # Held up by its band: put back what slid down.
     cut = Cut(fig, s, at)
     cut.info = dict(top=top, hem=length_low, sleeveless=True)
@@ -1009,12 +1017,12 @@ def build(work, want):
         c = tcut(m, "towns", span=0.80, arm=0.25, mid=0.23, cuff=0.18, hem=0.42, hem_half=0.46, waist=0.34, bend=1.4e-3)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
-        stow(work, "towns", m, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON) + legs + sash(m, [c.trunk], m.waist, tall=0.055, wraps=3, tails=0.34, tail_wide=0.05, stuff=COTTON) + shoes(m))
+        stow(work, "towns", m, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False)] + sash(m, [c.trunk], m.waist, tall=0.055, wraps=3, tails=0.34, tail_wide=0.05, stuff=COTTON) + shoes(m))
     if do("labour"):
         c = tcut(m, "labour", span=0.76, arm=0.24, mid=0.21, cuff=0.165, hem=0.80, hem_half=0.33, waist=0.33, bend=1.2e-3)
         t, legs = trousers(m, bound=True, width=0.175, stuff=HEMP)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.90)]
-        stow(work, "labour", m, [shell(c, MAIN, HEMP)] + collar(c, stuff=HEMP, wide=0.048) + legs + sash(m, [c.trunk], m.waist, tall=0.05, wraps=3, tails=0.22, tail_wide=0.05, stuff=HEMP) + shoes(m, stuff=STRAW if False else COTTON))
+        stow(work, "labour", m, [shell(c, MAIN, HEMP)] + collar(c, stuff=HEMP, wide=0.048) + [beneath(legs[0], shell(c, MAIN, HEMP), cut=False)] + legs[1:] + sash(m, [c.trunk], m.waist, tall=0.05, wraps=3, tails=0.22, tail_wide=0.05, stuff=HEMP) + shoes(m, stuff=STRAW if False else COTTON))
     if do("padded"):
         c = tcut(m, "padded robe", span=0.80, arm=0.25, mid=0.24, cuff=0.19, hem=0.36, hem_half=0.46, waist=0.33, bend=9e-4)
         v = tcut(m, "padded vest", sleeveless=True, arm=0.27, chest=0.315, waist=0.32, hem_half=0.37, hem=0.62, vee=0.36, neck=0.08, gap=0.024, belt=0, bend=3e-4, open_front=True, slit=0.80)
@@ -1022,7 +1030,7 @@ def build(work, want):
         robe = beneath(shell(c, MAIN, COTTON), vest)
         t, legs = trousers(m, bound=False, width=0.15)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.55)]
-        stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + legs + shoes(m))
+        stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False)] + shoes(m))
     if do("official"):
         c = tcut(m, "official", span=0.98, arm=0.29, mid=0.42, cuff=0.40, hem=0.225, hem_half=0.60, waist=0.36, round_=True, belt=0.045, bend=2.2e-3)
         base = [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(m, [c.trunk], m.waist + 0.015) + boots(m)
@@ -1039,7 +1047,9 @@ def build(work, want):
             vest = shell(v, EXTRA, stuff)
             return [beneath(shell(r, MAIN, COTTON), vest), vest] + front_edges(v, TRIM, trim, wide=0.026) + collar(r, slot=UNDER, stuff=COTTON, wide=0.04, drop=0.20, inner=None)
         t, legs = trousers(m, bound=False, width=0.145)
+        boot_in(legs[0], 0.335)
         legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.62)]
+        legs[0] = beneath(legs[0], shell(r, MAIN, COTTON), cut=False)
         belt = lambda **k: sash(m, [v.trunk], m.waist, tall=0.05, slot=SASH, stuff=LEATHER, wraps=1, tails=0, **k)
         silk = sash(m, [v.trunk], m.waist, tall=0.075, slot=SASH, stuff=SILK, wraps=2, tails=0.40, tail_wide=0.06)
         guards = [vambrace(m, s, SHOE, LEATHER) for s in "LR"]
@@ -1072,7 +1082,7 @@ def build(work, want):
             stow(work, "abbess", f, [shell(c, MAIN, COTTON)] + collar(c, stuff=COTTON, wide=0.06) + beads(f, c) + shoes(f))
         if do("lady"):
             c = tcut(f, "lady", span=0.95, arm=0.29, mid=0.42, cuff=0.40, hem=0.215, hem_half=0.56, waist=0.34, round_=True, belt=0.045, bend=2.0e-3)
-            stow(work, "censor", f, [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(f, [c.trunk], f.waist + 0.015) + badge(c, size=0.27) + shoes(f))
+            stow(work, "censor", f, [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(f, [c.trunk], f.waist + 0.015) + badge(c, size=0.235) + shoes(f))
 
 
 def lapel(cut):

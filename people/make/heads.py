@@ -162,7 +162,8 @@ def base_mesh(source):
     p, keep = source.part, source.kind >= 0
     index = p["index"][keep[p["index"]].all(1)]
     new = np.cumsum(keep) - 1
-    return {"at": p["at"][keep], "uv": p["uv"][keep], "kind": source.kind[keep], "index": new[index], "bones": p["bones"][keep], "weights": p["weights"][keep]}
+    # Godot winds its faces clockwise; everything here is counterclockwise.
+    return {"at": p["at"][keep], "uv": p["uv"][keep], "kind": source.kind[keep], "index": new[index][:, ::-1], "bones": p["bones"][keep], "weights": p["weights"][keep]}
 
 
 def fit(base, source):
