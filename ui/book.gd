@@ -184,7 +184,7 @@ func _city(f: Rect2) -> void:
 		else: draw_polyline(pts, Color(hue, 0.28), 1.0)
 	_marks(c)
 	for d: Dictionary in game.world.plan.districts:
-		var at_ := _to(Vector2((d.box[0] + d.box[2]) * 0.5, (d.box[1] + d.box[3]) * 0.5), c)
+		var at_ := _to(Vector2((d.box[0] + d.box[2]) * 0.5, d.box[1] + 9.0), c)
 		if d.name != "Old Quarter" and c.grow(-30).has_point(at_): txt(at_, d.name, 13, Color(PAPER, 0.95 if state.found.has(d.name) else 0.5), SERIF, 1, true)
 	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
 	_choices(Vector2(c.end.x + 34, c.position.y), f.end.x - c.end.x - 70)

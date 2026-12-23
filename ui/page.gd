@@ -17,6 +17,7 @@ var catching := ""
 var _boxes: Array[Rect2] = []
 var _fits := 9
 var _age := 0.0
+var _side_high := 0.0
 var _left := {}
 
 
@@ -147,6 +148,7 @@ func catch(e: InputEvent) -> void:
 func _draw() -> void:
 	if kind == "title": _title()
 	elif kind in ["epilogue", "read"]: _sheet()
+	elif kind == "talk": _talk()
 	else: _panel()
 
 
@@ -212,7 +214,9 @@ func _title() -> void:
 func _panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
 	var wide := minf(1130.0, size.x - 80)
-	var high := minf(690.0, size.y - 60)
+	# As tall as what is on it. The side is measured as it is drawn.
+	var need := maxf(rows.size() * (pt(17) + 27.0), _side_high)
+	var high := clampf(need + 216.0, 400.0, minf(690.0, size.y - 60))
 	var o := ((size - Vector2(wide, high)) * 0.5).round()
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
@@ -229,12 +233,14 @@ func _panel() -> void:
 	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
 	var x := o.x + wide - side - 44
 	rule(Vector2(x - 22, o.y + 126), Vector2(x - 22, o.y + high - 70))
-	_side(Vector2(x, o.y + 126), side)
+	_side_high = _side(Vector2(x, o.y + 126), side)
 	rule(o + Vector2(44, high - 58), o + Vector2(wide - 44, high - 58))
 	_foot(o + Vector2(44, high - 26))
 
 
-func _side(p: Vector2, wide: float) -> void:
+## Returns how far down it went.
+func _side(p: Vector2, wide: float) -> float:
+	var from := p.y
 	for part: Dictionary in pages.side(kind, rows[at] if at < rows.size() else {}):
 		if part.has("head"):
 			txt(p + Vector2(0, pt(14)), part.head, 14, GOLD, BOLD)
@@ -247,11 +253,29 @@ func _side(p: Vector2, wide: float) -> void:
 			txt(p + Vector2(0, pt(15)), part.pair[0], 15, MUTE)
 			txt(p + Vector2(wide, pt(15)), part.pair[1], 15, PAPER, BOLD, 2)
 			p.y += pt(15) + 12
+	return p.y - from
+
+
+## Talk keeps to the lower part, so that the face stays in view.
+func _talk() -> void:
+	var said: String = game.talking.get("say", "")
+	var wide := minf(1130.0, size.x - 80)
+	var half := wide * 0.5 - 66
+	var need := maxf(passage_high(said, half, 21), rows.size() * (pt(17) + 27.0))
+	var high := clampf(need + 128.0, 230.0, 400.0)
+	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
+	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
+	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	txt(o + Vector2(40, 52), pages.title(kind), 29, PAPER, SERIF)
+	passage(o + Vector2(40, 74), said, half, 21, PAPER)
+	_list(o.x + wide * 0.5 + 26, o.y + 34, half, high - 84)
+	_foot(o + Vector2(40, high - 20))
 
 
 func _foot(p: Vector2) -> void:
 	var words := "Up and down to move     A to choose     B to go back" if Controls.pad else "Arrows or mouse to move     Enter to choose     Escape to go back"
-	if kind in ["settings", "sound", "keys"]: words = words.replace("move  ", "move     Left and right to change  ")
+	if kind in ["settings", "sound"]: words = words.replace("move  ", "move     Left and right to change  ")
 	txt(p, words, 13, MUTE, BOLD)
 
 

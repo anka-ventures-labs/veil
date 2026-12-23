@@ -205,7 +205,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 
 func _things(state: RefCounted, p: Node3D) -> void:
 	var right := size.x - 46
-	var a := 1.0 if p.armed else _show("rounds", 3.0)
+	var a := 1.0 if p.armed else 0.0
 	if a > 0.0:
 		var gun: RefCounted = game.rifle.gun
 		var n: int = gun.count()

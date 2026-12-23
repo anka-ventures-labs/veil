@@ -76,7 +76,7 @@ func tick(dt: float) -> void:
 		_third = true
 		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else 1.52, 0)
 		var most := 2.6 if p.low() else 3.1
-		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.55, dt)
+		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
 		global_position = eye + Vector3(0, 0.12, 0)
 		rotation = Vector3(p.pitch + rattle.y, p.yaw + rattle.x, 0)
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))

@@ -248,7 +248,7 @@ func _hideout(out: Array[Dictionary]) -> void:
 
 func _wait(out: Array[Dictionary], sleep: bool) -> void:
 	var off: bool = not game.watch.calm() and not (sleep and game.state.tier >= 3)
-	for h: Array in [[5.0, "the dawn drum"], [8.0, "the market opening"], [12.0, "noon"], [16.5, "lamps lit"], [19.0, "the evening drum"], [22.0, "the first night watch"], [2.0, "the dead of night"]]:
+	for h: Array in [[5.0, "the dawn drum"], [8.0, "the market opening"], [12.0, "noon"], [16.5, "lamp lighting"], [19.0, "the evening drum"], [22.0, "the first night watch"], [2.0, "the dead of night"]]:
 		out.append({"label": ("Sleep until " if sleep else "Until ") + h[1], "note": Ink.clock(h[0]), "off": off, "act": game.wait_until.bind(h[0], sleep)})
 	if not sleep: out.append({"label": "Don't wait", "act": game.open.bind("")})
 
