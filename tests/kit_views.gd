@@ -97,7 +97,7 @@ func take(shot: String, out: String):
 	var info: Dictionary
 	if type == "street":
 		# Two facing rows of shops, eight metres either side, as on the market street.
-		var kinds := parts[3].split(",") if parts.size() > 3 else PackedStringArray(["shop_a", "shop_b", "shop_a_2", "shop_a_3"])
+		var kinds := parts[3].split(",") if parts.size() > 3 and parts[3] != "" else PackedStringArray(["shop_a", "shop_b", "shop_a_2", "shop_a_3"])
 		for s in [-1, 1]:
 			var x := -22.0
 			for i in 5:

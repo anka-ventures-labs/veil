@@ -14,6 +14,10 @@ FAR = 60.
 PAPER = .34         # what window paper hands on of the sky it faces
 
 
+def unit(a):
+    return a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9)
+
+
 def sphere(n):
     k = np.arange(n) + .5
     y = 1 - 2 * k / n
@@ -69,7 +73,8 @@ class Sky:
             value = np.where(hit, BOUNCE * np.clip(t / 1.2, .25, 1), value)
             value[hit] = np.where(self.paper[r["primID"][hit]], PAPER, value[hit])
             back = np.zeros(len(k), bool)
-            back[hit] = (self.normal[r["primID"][hit]] @ d > .02) & (t[hit] < .5)
+            # Seen from behind, or touching: a cap or moulding laid over the point.
+            back[hit] = ((self.normal[r["primID"][hit]] @ d > .02) & (t[hit] < .5)) | (t[hit] < .003)
             total[k] += w * value; weight[k] += w; inner[k] += w * back
         weight = np.maximum(weight, 1e-6)
         return total / weight, inner / weight
@@ -92,6 +97,16 @@ def sky_share(p, n, tri, scene=None, ground=0., paper=None):
         s = np.bincount(e[use, 0], v[e[use, 1]], len(v)); c = np.bincount(e[use, 0], minlength=len(v))
         got = c > 0
         v[got] = s[got] / c[got] * .85
+        bad[got] = False
+    # A panel whose every corner is under a moulding: ask at the middle of its faces.
+    lost = np.nonzero(bad[tri].any(1))[0]
+    if len(lost):
+        t = tri[lost]
+        m, inner = scene.see(p[t].mean(1).astype(float), unit(n[t].mean(1).astype(float)))
+        area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1) * (inner <= .4) + 1e-12
+        s = np.bincount(t.ravel(), np.repeat(m * area, 3), len(v)); c = np.bincount(t.ravel(), np.repeat(area, 3), len(v))
+        got = bad & (c > 1e-7)
+        v[got] = s[got] / c[got]
         bad[got] = False
     v[bad] = BOUNCE
     return np.clip(v, 0, 1), scene

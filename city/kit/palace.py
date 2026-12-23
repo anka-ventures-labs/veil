@@ -106,7 +106,7 @@ def coffers(k, x0, x1, z0, z1, y, cell=.95, frame_look=GREEN, field=BLUE):
         m.stamp(shape, M, look)
 
 
-def sumeru(k, x0, x1, z0, z1, y0, h, look=MARBLE, skip="", drops=0):
+def sumeru(k, x0, x1, z0, z1, y0, h, look=MARBLE, skip="", drops=0, stair=0.):
     """Waisted stone base (LDK: xu mi zuo): foot, lower lotus, waist, upper lotus, lip."""
     m = k.m
     prof = [(0, 0), (0, .16), (.05, .18), (.13, .30), (.15, .33), (.15, .62), (.13, .65), (.05, .77), (0, .80), (0, 1.0)]
@@ -140,6 +140,7 @@ def sumeru(k, x0, x1, z0, z1, y0, h, look=MARBLE, skip="", drops=0):
             def spout(i, hx, z):
                 if "ZXzx"[i] in skip: return
                 for x in np.linspace(-hx + .2, hx - .2, max(2, int(hx * 2 / drops) + 1)):
+                    if i % 2 == 0 and abs(x) < stair: continue      # none under a stair
                     m.beam((x, h * .90, z - .1), (x, h * .92, z + .38), .17, .17, look, bevel=.03, seg=1, end=.72)
                     m.box((x - .085, h * .92 + .02, z + .20), (x + .085, h * .92 + .13, z + .32), look, skip="y", seg=1)
             four(k, A, B, spout)
@@ -296,7 +297,7 @@ def hall_throne(k):
     # Tiers: base, paving, balustrades broken at the stairs.
     for i in range(3):
         a, b, y = TA[i], TB[i], th * i
-        sumeru(k, -a, a, -b, b, y, th - .12, MARBLE, drops=3.6)
+        sumeru(k, -a, a, -b, b, y, th - .12, MARBLE, drops=3.6, stair=WS + .25)
         for j, yaw in enumerate((0, np.pi / 2, np.pi, -np.pi / 2)):
             with k.at(0, 0, 0, yaw):
                 h, z = (a, b) if j % 2 == 0 else (b, a)
@@ -319,7 +320,7 @@ def hall_throne(k):
             for s in (-1, 1):
                 for i in range(n):
                     yy = y0 - rise * i; z = TB[2] + tread * i
-                    if i == 0: continue
+                    if i == 0: yy -= .010                  # butts under the lip of the edge stone
                     m.box((s * 1.45, yy - rise - .02, z - .03), (s * 5.0, yy, z + tread), MARBLE, bevel=.012, skip="yxX", ease=False, seg=3, axis=0)
             top, foot = np.array([0, y0, TB[2]]), np.array([0, 0, 20.0])
             d = foot - top; L = np.linalg.norm(d); t = d / L; nrm = np.array([0, -t[2], t[1]]); nrm = nrm if nrm[1] > 0 else -nrm
