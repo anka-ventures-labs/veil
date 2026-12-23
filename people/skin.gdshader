@@ -85,8 +85,7 @@ void fragment() {
 	float wet = 0.0;
 	if (eye > 0.5) {
 		// The eye is drawn, not pictured. On the ball 1 unit of the sheet is
-		// about 0.30 m; an iris here is 11.3 mm across (Chinese adults, visible
-		// width 11.26 mm, PMC6085209 and others: see docs/SOURCES_people.md).
+		// about 0.30 m; an iris here is 11.3 mm across.
 		vec2 e = UV - vec2(0.2796, 0.9150);
 		float r_ = length(e) * 1000.0;               // iris 19, pupil 6
 		float turn = atan(e.y, e.x);

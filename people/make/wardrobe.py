@@ -208,6 +208,7 @@ class Piece:
         self.normal = normals(self.at, self.index) if normal is None else normal
         self.badge = np.zeros(n) if code2 is None else code2
         self.neckline = None
+        self.lies = None
 
     def moved(self, r=np.eye(3), t=(0, 0, 0)):
         self.at = self.at @ np.asarray(r).T + t
@@ -484,12 +485,42 @@ def collar(cut, slot=TRIM, stuff=SILK, wide=0.058, inner=UNDER, close=0.20, drop
         low = fig.out_of_body(low.reshape(-1, 3), 0.012).reshape(grid.shape)
         high = pts[:, 1] > top - vee * 0.5
         low = np.where(high[:, None, None], gaussian_filter1d(low, 1.6, axis=0, mode="nearest"), low)
+    # Round the nape hung cloth bunches up, and a band sewn on it would follow
+    # every fold. It is laid along the neck and the shoulders instead.
+    def lay_on(row, gap):
+        for _ in range(3):
+            d, k = fig.tree.query(row)
+            n = unit(gaussian_filter1d(fig.normal[k], 2.0, axis=0, mode="nearest"))
+            row = row + n * (gap - ((row - fig.at[k]) * n).sum(1))[:, None]
+        return row, n
+    back = np.zeros(len(pts)); back[la - 3:la + lb + 3] = 1
+    back = gaussian_filter1d(back, 2.0)[:, None]
+    axis = np.array([0, 0, fig.pos["Neck"][2] + 0.01])
+    row = low[:, 0]
+    laid = []
+    for j in range(7):
+        row, n = lay_on(row, 0.0125 + puff[j])
+        row = gaussian_filter1d(row, 1.2, axis=0, mode="nearest")
+        laid.append(row)
+        away = unit((row - axis) * [1, 0, 1]) - [0, 1.2, 0]
+        row = row + unit(away - n * (away * n).sum(1, keepdims=True)) * wide / 6
+    low = low * (1 - back[:, :, None]) + np.stack(laid, 1) * back[:, :, None]
     # The free edge stands on the neckline: roll it under.
     lip = low[:, :1] - nor[:, :1] * 0.006
-    low = np.concatenate([lip, low], 1)
+    # The other edge is sewn down: it ends inside the cloth of the robe, also
+    # at the nape, where the neck holds the band away from it.
+    foot = np.zeros((len(pts), 1, 3))
+    for sd in (1, -1):
+        m = side == sd
+        q, n = cut.place((pts + way * (wide + 0.006))[m], sd)
+        foot[m, 0] = q - n * 0.005
+    foot = foot * (1 - back[:, :, None]) + lay_on(row, -0.004)[0][:, None] * back[:, :, None]
+    foot = gaussian_filter1d(foot, 1.6, axis=0, mode="nearest")
+    low = np.concatenate([lip, low, foot], 1)
     trunk = lambda p: 0.75 * fig.trunk(p) + 0.25 * fig.like_body(p)
     band = facing(ribbon(low, slot, stuff, trunk), np.array([0, top - 0.1, -0.02]))
     pieces.append(band)
+    band.lies = (low[:, 1:-1], band.normal.reshape(low.shape)[:, 1:-1])
     high = pts[:, 1] > top - vee * 0.85
     band.neckline = (low[high, 1], unit(low[high, 4] - low[high, 1]))
     if inner is not None:
@@ -508,8 +539,11 @@ def collar(cut, slot=TRIM, stuff=SILK, wide=0.058, inner=UNDER, close=0.20, drop
             inn.append(edge + cross * (0.021 * t) + n0 * (h - 0.004))
         inn = np.stack(inn, 1)
         for _ in range(2):
-            inn = fig.out_of_body(inn.reshape(-1, 3), 0.004).reshape(inn.shape)
+            inn = fig.out_of_body(inn.reshape(-1, 3), 0.0095).reshape(inn.shape)
             inn = gaussian_filter1d(inn, 1.6, axis=0, mode="nearest")
+        # Round the nape it stands along the neck.
+        up = np.stack([lay_on(inn[:, j], g)[0] for j, g in enumerate((0.008, 0.0095, 0.0105, 0.0105, 0.0085, 0.004))], 1)
+        inn = inn * (1 - back[:, :, None]) + up * back[:, :, None]
         keep = pts[:, 1] > top - vee * 1.0
         inn = inn[keep]
         for _ in range(2):
@@ -778,17 +812,43 @@ def trousers(fig, step_=0.0165, bound=True, width=0.17, slot=LEGS, stuff=COTTON,
     return cut, pieces
 
 
+def press(piece, grid, normal, under=0.004):
+    """Lay cloth flat beneath a band sewn on it, so that no fold of it comes
+    through."""
+    fine = lambda g: np.concatenate([g[:-1] * (1 - t) + g[1:] * t for t in (0, 1 / 3, 2 / 3)])
+    both = lambda g: fine(np.swapaxes(fine(g), 0, 1)).reshape(-1, 3)
+    at, n = both(grid), unit(both(normal))
+    d, k = cKDTree(at).query(piece.at)
+    high = ((piece.at - at[k]) * n[k]).sum(1)
+    aside = np.sqrt(np.maximum(d * d - high * high, 0))
+    piece.at = piece.at - n[k] * (np.maximum(high + under, 0) * step(-aside, -0.018, -0.006) * (d < 0.04))[:, None]
+
+
 def stow(work, name, fig, pieces, kind="dress", sky_with=(), near=16000):
     """Write one outfit mesh."""
     for band in [q for q in pieces if q.neckline]:
         edge, into = band.neckline
+        for q in pieces:
+            if q.slot[0] == MAIN and q is not band and not q.neckline:
+                was = q.at
+                press(q, *band.lies)
+                # But not into the neck: those of the heads differ by 1 cm.
+                moved = np.linalg.norm(q.at - was, axis=1) > 1e-5
+                moved &= q.at[:, 2] < fig.pos["Neck"][2] + 0.03
+                q.at[moved] = fig.out_of_body(q.at[moved], 0.0095)
         lip = cKDTree(edge)
+        rows = band.lies[0]
+        whole = cKDTree(rows.reshape(-1, 3))
         for q in pieces:
             if q.slot[0] != MAIN or q is band or q.neckline:
                 continue
             # Nothing of the robe itself shows inside its collar band.
             d, k = lip.query(q.at)
             bare = (d < 0.05) & (((q.at - edge[k]) * into[k]).sum(1) < 0.003)
+            bare &= whole.query(q.at)[1] % rows.shape[1] == 0
+            # Behind, only what is nearer to the neck than the band.
+            out_ = lambda p: np.hypot(p[:, 0], p[:, 2] - fig.pos["Neck"][2])
+            bare &= (q.at[:, 2] > fig.pos["Neck"][2] + 0.03) | (out_(q.at) < out_(edge[k]) + 0.004)
             q.index = q.index[~bare[q.index].any(1)]
     p = join(pieces)
     solids = [(p.at, p.index)] + [(a, i) for a, i in sky_with]
@@ -1142,7 +1202,7 @@ def build(work, want):
     white = lambda f: None
     m = fig("m")
     shoes = lambda f, **k: shoe(f, "L", **k) + shoe(f, "R", **k)
-    boots = lambda f, **k: shoe(f, "L", shaft=0.36, sole_tall=0.022, tall=0.082, **k) + shoe(f, "R", shaft=0.36, sole_tall=0.022, tall=0.082, **k)
+    boots = lambda f, high=0.36, **k: shoe(f, "L", shaft=high, sole_tall=0.022, tall=0.082, **k) + shoe(f, "R", shaft=high, sole_tall=0.022, tall=0.082, **k)
 
     if do("scholar"):
         c = tcut(m, "scholar", span=0.92, arm=0.27, mid=0.36, cuff=0.44, hem=0.235, hem_half=0.58, waist=0.34)
@@ -1167,7 +1227,7 @@ def build(work, want):
         stow(work, "padded", m, [robe, vest] + collar(c, stuff=COTTON, drop=0.30) + front_edges(v, TRIM, COTTON) + [beneath(legs[0], shell(c, MAIN, COTTON), cut=False, deep=0.024, follow=(0.03, 0.34))] + shoes(m))
     if do("official"):
         c = tcut(m, "official", span=0.98, arm=0.29, mid=0.42, cuff=0.40, hem=0.225, hem_half=0.60, waist=0.36, round_=True, belt=0.045, bend=2.2e-3)
-        base = [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(m, [c.trunk], m.waist + 0.015) + boots(m)
+        base = [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(m, [c.trunk], m.waist + 0.015) + boots(m, high=0.25, slack=-0.006)
         stow(work, "official", m, base + badge(c))
         spots = [(0, m.top - 0.25, 1), (0, m.top - 0.25, -1), (0.36, m.top - 0.14, 1), (-0.36, m.top - 0.14, 1), (0, 0.62, 1), (0, 0.62, -1)]
         stow(work, "emperor", m, base + roundels(c, spots, 0.26))

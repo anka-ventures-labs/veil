@@ -460,6 +460,7 @@ def main():
         socket = lambda m: ahead(m) & (np.hypot((np.abs(m[:, 0]) - 0.033) / 0.024, (m[:, 1] - c0[1] - 0.003) / 0.0135) < 1)
         mesh = shape.finer(mesh, 0.0020, socket)
         mesh = shape.lids(mesh, sex, want, who.get("old", 0))
+        mesh = shape.longer(mesh, src[mix[0][0]].rig.names)
         at = mesh["at"]
         eyelids(mesh, src[mix[0][0]].rig.names)
         if not bare:

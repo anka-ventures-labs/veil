@@ -20,6 +20,7 @@ stand before the eyeball."""
 import numpy as np
 from scipy.sparse import coo_matrix, diags, identity
 from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
 
 from out import normals
 
@@ -332,3 +333,73 @@ def lids(mesh, sex, want, old):
     q = (out["at"] - c0) * k
     even = np.exp(-((np.abs(q[:, 0]) - 32) / 13) ** 2 - ((q[:, 1] + 11) / 4.5) ** 2) * face
     return relax(out, even, 4)
+
+
+def longer(mesh, names, by=0.024):
+    """The avatars' necks end where their shirts began, which is above the
+    collars worn here. Carry the open edge on down in the direction it runs.
+    The new skin mirrors a little of the picture above the edge, less than
+    would reach the hair of the nape. The foot of the neck turns
+    less with the head, or it would twist out through the clothes."""
+    at, index = mesh["at"], mesh["index"]
+    _, weld = np.unique(np.round(at * 1e5).astype(np.int64), axis=0, return_inverse=True)
+    weld = weld.ravel()
+    e = np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]])
+    w = weld[e]
+    key = np.sort(w, 1)
+    _, inv, many = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    skin = mesh["kind"][e].max(1) == 0
+    v = mesh["uv"][e][:, :, 1]
+    low = (v.min(1) > 0.50) & (v.max(1) < 0.80)      # not the lips, nor the parting
+    e = e[(many[inv.ravel()] == 1) & skin & low]
+    rim = np.unique(e)
+    on = np.zeros(len(at), bool)
+    on[np.isin(weld, weld[rim])] = True
+    # Inward neighbours of each point of the edge, in its own piece of the sheet.
+    s = np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]])
+    s = np.concatenate([s, s[:, ::-1]])
+    s = s[on[s[:, 0]] & ~on[s[:, 1]]]
+    n = np.bincount(s[:, 0], minlength=len(at)).astype(float)
+    mean = lambda q: np.stack([np.bincount(s[:, 0], q[s[:, 1], c], len(at)) for c in range(q.shape[1])], 1) / np.maximum(n, 1)[:, None]
+    has = n > 0
+    inner = np.where(has[:, None], mean(mesh["uv"]), mesh["uv"])
+    run = np.where(has[:, None], at - mean(at), 0)
+    # One direction for each place, evened out along the edge.
+    k = weld.max() + 1
+    d = np.stack([np.bincount(weld[rim], run[rim, c], k) for c in range(3)], 1)
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    a, b = weld[e].T
+    for _ in range(30):
+        m = d.copy()
+        np.add.at(m, a, d[b])
+        np.add.at(m, b, d[a])
+        d = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+    # Steeper than it was, so that it stays inside the clothes.
+    d = d[weld] * [0.6, 1, 0.6] + [0, -1.0, 0]
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    out = dict(mesh)
+    far = cKDTree(at[rim]).query(at)[0]
+    near = np.where((mesh["kind"] == 0) & (mesh["uv"][:, 1] > 0.45), step(-far, -0.036, -0.006), 0)
+    # It also narrows a little, to stay inside the collar.
+    axis = at[rim].mean(0)
+    out_ = (at - axis) * [1, 0, 1]
+    at = out["at"] = at - out_ / np.maximum(np.linalg.norm(out_, axis=1, keepdims=True), 1e-6) * 0.006 * near[:, None]
+    # Half of what followed the head there follows the neck.
+    share = mesh["weights"] * near[:, None] * 0.5 * (mesh["bones"] == names.index("Head"))
+    out["weights"] = np.concatenate([mesh["weights"] - share, share.sum(1, keepdims=True)], 1)
+    out["bones"] = np.concatenate([mesh["bones"], np.full((len(at), 1), names.index("Neck"))], 1)
+    mesh = dict(out)
+    base, r = len(at), len(rim)
+    new = np.full(len(at), -1)
+    new[rim] = np.arange(r)
+    for key_, v in mesh.items():
+        if isinstance(v, np.ndarray) and len(v) == base and key_ != "index":
+            out[key_] = np.concatenate([v, v[rim], v[rim]])
+    out["at"][base:] = np.concatenate([at[rim] + d[rim] * by / 2, at[rim] + (d[rim] * [0.4, 1, 0.4]) * by])
+    out["uv"][base:base + r] = mesh["uv"][rim] * 0.75 + inner[rim] * 0.25
+    p, q = new[e].T
+    quads = []
+    for up_p, up_q, dn_p, dn_q in ((e[:, 0], e[:, 1], base + p, base + q), (base + p, base + q, base + r + p, base + r + q)):
+        quads += [np.stack([up_q, up_p, dn_p], 1), np.stack([up_q, dn_p, dn_q], 1)]
+    out["index"] = np.concatenate([index] + quads)
+    return out
