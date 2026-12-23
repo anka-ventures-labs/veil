@@ -59,12 +59,20 @@ func run():
 	game.view(0)
 	check(game.actor_at_crosshair()==target,"sightline from lookout")
 	game.fire(false)
-	check(game.rounds==4 and game.vacant[0] and not target.alive,"shot and vacancy")
+	check(game.rounds==4 and target.alive and game.crowd.alert==1,"bullet still on its way")
+	var way=0.
+	while game.flight.shots.size()>0 and way<1.:
+		game.flight.tick(1./60.,game.get_world_3d().direct_space_state)
+		way+=1./60.
+	check(game.vacant[0] and not target.alive,"shot and vacancy")
 	check(game.crowd.alert==2 and game.crowd.wave==2,"alarm and reinforcements")
+	game.fire(false)
+	check(game.rounds==4,"no second shot before the bolt is closed")
+	for i in 70: game._physics_process(.0167)
 	key(KEY_R)
 	check(game.reload_time>0 and not game.scoped,"reload lowers scope")
 	for i in 115: game._physics_process(.0167)
-	check(game.rounds==5 and game.reserve==11,"reload transfers ammo")
+	check(game.rounds==6 and game.reserve==10,"reload fills the magazine and keeps the chambered round")
 	key(KEY_F)
 	game.player.position=Vector3(96,0,96)
 	for i in 300: game._physics_process(.1)
@@ -100,7 +108,7 @@ func run():
 	game.open("craft")
 	var scrap=game.scrap
 	game.choose(0)
-	check(game.reserve==16 and game.scrap==scrap-1,"bunker ammo bonus")
+	check(game.reserve==15 and game.scrap==scrap-1,"bunker ammo bonus")
 	game.choose(1)
 	check(game.charges==2,"charges")
 	game.open("")

@@ -40,13 +40,14 @@ One local campaign slot persists your inventory, home, political outcomes, wante
 
 ## Scope of this build
 
-This is a stylized low-poly prototype. Most buildings are exterior scenery. The economy and court respond through six authored events. For example, removing a commander slows pursuit, while the emperor's death brings additional patrols. The sandbox continues after all six offices fall vacant. Construction uses preselected sites and two building stages. Shooting uses instant ray hits and guard bolts have travel time. Crafting is an abstract resource exchange.
+This is a stylized low-poly prototype. Most buildings are exterior scenery. The economy and court respond through six authored events. For example, removing a commander slows pursuit, while the emperor's death brings additional patrols. The sandbox continues after all six offices fall vacant. Construction uses preselected sites and two building stages. Rifle bullets and guard bolts have travel time. A bullet takes a quarter of a second to 200 m and falls 9 cm there with the scope zeroed at 100 m, so lead a walking target by about 34 cm. Crafting is an abstract resource exchange.
 
 ## Project guide
 
 - **game.gd** handles camera modes, movement, actions, resources, sound and saves.
 - **city.gd** builds the street grid, landmarks, cover, shelters and the dusk-to-night cycle.
 - **population.gd** holds court data, movement, detection, searches and reinforcements.
+- **addons/anka_world/weapons** is the rifle: flight, action and recoil. Copied unchanged from anka-ventures-labs/atum-world at a5b38708638b2f8db6bf264ac2486d16f4371b44. Change it there. Its data sheet holds the numbers, and `rifle_sheet()` in game.gd holds Veil's own.
 - **geometry.gd** and **figures.gd** build original meshes and animated character rigs.
 - **interface.gd** draws the HUD, scope, map and menus.
 - **export_presets.cfg** contains the desktop presets. Install matching Godot export templates before exporting.

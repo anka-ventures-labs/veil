@@ -3,7 +3,16 @@ const Figures=preload("res://figures.gd")
 const City=preload("res://city.gd")
 const Population=preload("res://population.gd")
 const Interface=preload("res://interface.gd")
+const Flight=preload("res://addons/anka_world/weapons/flight.gd")
+const Action=preload("res://addons/anka_world/weapons/action.gd")
+const Recoil=preload("res://addons/anka_world/weapons/recoil.gd")
 const SAVE="user://mandate_1.save"
+var sheet=rifle_sheet()
+var gun=Action.new(sheet)
+var kick=Recoil.new(sheet.hold)
+var flight=Flight.new()
+var chance=RandomNumberGenerator.new()
+var elevation=flight.zero(sheet.load,sheet.body.zero,sheet.body.sight)
 var city=City.new()
 var crowd=Population.new()
 var player=CharacterBody3D.new()
@@ -20,7 +29,9 @@ var running=false
 var crouched=false
 var blended=false
 var health=100
-var rounds=5
+var rounds:
+	get: return gun.count()
+	set(n): gun=Action.new(sheet,n)
 var reserve=12
 var charges=1
 var coins=8
@@ -36,9 +47,9 @@ var selected=0
 var notice=""
 var notice_time=0.
 var cooldown=0.
-var reload_time=0.
+var reload_time:
+	get: return sheet.feed.reload_time*(1.-gun.phase()) if gun.doing=="reload" else 0.
 var damage_flash=0.
-var recoil=0.
 var clock=0.
 var trade_timer=0.
 var near_item={}
@@ -61,6 +72,11 @@ func _ready():
 	get_tree().auto_accept_quit=false
 	add_child(city)
 	city.generate()
+	# A winter evening.
+	flight.air=Flight.air_at(2.)
+	flight.reach=600.
+	elevation=flight.zero(sheet.load,sheet.body.zero,sheet.body.sight)
+	flight.struck.connect(bullet_hit)
 	player.name="Operator"
 	player.collision_layer=4
 	player.collision_mask=1
@@ -90,6 +106,14 @@ func _ready():
 	setup_audio()
 	view(0.)
 
+func rifle_sheet():
+	var data=JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/bolt_300wm.json"))
+	# Veil's own pace, and a standing marksman, who is moved more than one lying down.
+	data.feed.bolt_time=1.04
+	data.feed.reload_time=1.65
+	data.hold={"shoulder":18.,"aim":8.,"lever":.07}
+	return data
+
 func trace(a:Vector3,b:Vector3,mask:=3):
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,mask))
 
@@ -103,13 +127,13 @@ func view(dt:float):
 		camera.rotation=Vector3(-.128,-.08,0)
 		camera.fov=53
 		return
-	camera.rotation=Vector3(pitch+recoil*.027,yaw,0)
+	camera.rotation=Vector3(pitch+kick.rise,yaw-kick.turn,0)
 	if armed:
 		camera.position=eye
 		camera.fov=rad_to_deg(2*atan(tan(deg_to_rad(32.))/zoom)) if scoped else 64.
 		var tilt=sin(reload_time*PI/1.65)
-		hands.position=Vector3(.267,-.366,-.752+recoil*.079)+Vector3(.015,-.12,.056)*tilt
-		hands.rotation=Vector3(.098+recoil*.11+tilt*.4,.149,.6*tilt)
+		hands.position=Vector3(.267,-.366,-.752+kick.back)+Vector3(.015,-.12,.056)*tilt
+		hands.rotation=Vector3(.098+kick.rise*3.+tilt*.4,.149,.6*tilt)
 		if player.velocity.length()>1: hands.position.y+=sin(clock*10)*.009
 	else:
 		camera.fov=62.
@@ -125,7 +149,7 @@ func view(dt:float):
 	else:
 		for n in crowd.people: n.node.visible=n.alive
 	aim=trace(camera.position,camera.position-camera.basis.z*230)
-	if dt>0: recoil=move_toward(recoil,0.,dt*4)
+	if dt>0: kick.tick(dt)
 
 func open(menu:String):
 	page=menu
@@ -220,11 +244,11 @@ func _notification(what):
 		open("pause")
 
 func reload_weapon():
-	if reload_time>0 or rounds==5: return
+	if gun.doing!="" or gun.magazine==sheet.feed.rounds: return
 	if reserve<=0:
 		event("No reserve rounds. Open the field kit with B.")
 		return
-	reload_time=1.65
+	reserve=gun.reload(reserve)
 	armed=true
 	scoped=false
 	play_sound("bolt")
@@ -234,7 +258,7 @@ func actor_at_crosshair():
 	return null
 
 func fire(explosive:bool):
-	if cooldown>0 or reload_time>0: return
+	if cooldown>0 or gun.doing!="": return
 	if explosive and charges==0:
 		event("No thunder charges. Craft more with B.")
 		return
@@ -248,7 +272,6 @@ func fire(explosive:bool):
 		return
 	view(0)
 	var pos=player.position
-	var victim=actor_at_crosshair()
 	var impact=aim.position if aim else camera.position-camera.basis.z*142.
 	if explosive:
 		if pos.distance_to(impact)>30.:
@@ -262,14 +285,28 @@ func fire(explosive:bool):
 			if n.alive and center.distance_to(impact)<5.7 and trace(impact+aim.normal*.09,center,1).is_empty(): crowd.remove(n)
 		if pos.distance_to(impact)<4.5: hurt(54,impact)
 	else:
-		rounds-=1
-		recoil=1.
+		gun.trigger()
+		gun.work()
+		kick.kick(sheet.load,sheet.body.mass,sheet.body.length,chance.randf_range(-.4,.4))
 		play_sound("shot")
-		if aim: sparks(impact,false)
-		if victim: crowd.remove(victim)
-	cooldown=1.04
-	crowd.raise_alarm(3 if explosive else (2 if victim else 1),pos)
-	if victim and victim.index==5: crowd.alert=5
+		# The barrel lies under the scope and points up a little, to meet its line at the zero.
+		var sight=camera.global_basis
+		var bore=(-sight.z).rotated(sight.x,elevation)
+		flight.fire(camera.global_position-sight.y*sheet.body.sight,Flight.scatter(bore,sheet.body.group,chance),sheet.load,3)
+	cooldown=sheet.feed.bolt_time
+	crowd.raise_alarm(3 if explosive else 1,pos)
+	save_after_action()
+
+func bullet_hit(_shot,hit):
+	sparks(hit.position,false)
+	if not hit.collider.has_meta("actor"): return
+	var victim=crowd.people[hit.collider.get_meta("actor")]
+	if not victim.alive: return
+	crowd.remove(victim)
+	# The shot has already called the watch. A body only makes them surer.
+	crowd.alert=mini(5,crowd.alert+1)
+	crowd.alarm_time=10.+crowd.alert*5.
+	if victim.index==5: crowd.alert=5
 	save_after_action()
 
 func sparks(at:Vector3,large:bool):
@@ -546,13 +583,10 @@ func _physics_process(dt):
 	if trade_timer>0:
 		trade_timer-=dt
 		if trade_timer<=0: crowd.spawn("trader",Vector3(8,0,35),Color("168277"))
-	if reload_time>0:
-		reload_time-=dt
-		if reload_time<=0:
-			var take=mini(5-rounds,reserve)
-			rounds+=take
-			reserve-=take
-			play_sound("bolt")
+	var was=gun.doing
+	gun.tick(dt)
+	if was=="reload" and gun.doing!="reload": play_sound("bolt")
+	flight.tick(dt,get_world_3d().direct_space_state)
 	for fx in burst.duplicate():
 		fx[1]+=dt
 		fx[0].scale=Vector3.ONE*(fx[1]*(15 if fx[2] else 4)+.06)
