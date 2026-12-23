@@ -1,0 +1,127 @@
+extends Node
+## Every sound the game asks for, by name, with how loud it is at one metre in
+## dB(A), its bus, and which rough synthetic stand-in to use until recordings
+## exist. If res://sound/sound.gd is there it plays instead, through
+## `play(name: String, at, level: float)`, where `at` is a Vector3 or null, and
+## `ambience(hour, night, rain, district)` once a second.
+
+const BANK := "res://sound/sound.gd"
+## name: [level, bus, stand-in, pitch]
+const CUES := {
+	"step_stone": [50, "World", "step", 1.0], "step_earth": [46, "World", "step", 0.8], "step_wood": [54, "World", "step", 1.3],
+	"step_tile": [56, "World", "step", 1.6], "step_water": [55, "World", "splash", 1.2], "land": [62, "World", "thud", 1.0],
+	"splash": [70, "World", "splash", 0.7], "climb": [48, "World", "cloth", 0.9], "ladder": [52, "World", "step", 1.4], "cloth": [44, "World", "cloth", 1.0],
+	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "reload": [64, "World", "bolt", 0.8],
+	"click": [48, "World", "tick", 1.0], "zero": [42, "Interface", "tick", 1.4], "impact": [80, "World", "thud", 1.7], "impact_body": [72, "World", "thud", 0.8],
+	"draw_rifle": [52, "World", "cloth", 0.8], "breath_in": [40, "Interface", "breath", 1.1], "breath_out": [42, "Interface", "breath", 0.8],
+	"boom": [125, "World", "boom", 1.0], "cracker": [100, "World", "crackers", 1.0], "stone": [68, "World", "tick", 0.6], "throw": [46, "World", "cloth", 1.3],
+	"twang": [84, "World", "twang", 1.0], "bolt_hit": [74, "World", "thud", 1.5], "swing": [58, "World", "cloth", 1.6], "parry": [88, "World", "clang", 1.0],
+	"hit": [70, "Interface", "thud", 1.1], "takedown": [60, "World", "cloth", 0.7], "choke": [42, "World", "cloth", 0.5], "knife": [48, "World", "cloth", 1.4],
+	"body_fall": [64, "World", "thud", 0.7], "body_lift": [50, "World", "cloth", 0.6], "hay": [52, "World", "cloth", 0.8],
+	"door": [60, "World", "creak", 1.0], "gate": [70, "World", "creak", 0.6], "lamp_out": [44, "World", "breath", 1.5],
+	"drum": [105, "World", "drum", 1.0], "dawn_drum": [80, "World", "drum", 0.8], "bell": [90, "World", "bell", 1.0], "watch_beat": [78, "World", "tick", 0.4],
+	"shout": [84, "Voices", "voice", 1.0], "call": [76, "Voices", "voice", 0.9], "mutter": [58, "Voices", "voice", 0.7], "scream": [90, "Voices", "voice", 1.6],
+	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
+	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
+	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
+}
+const RATE := 22050
+
+var sound: Node
+var quiet := false
+var played := {}
+var _made := {}
+var _flat: Array[AudioStreamPlayer] = []
+var _placed: Array[AudioStreamPlayer3D] = []
+var _next := 0
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	quiet = quiet or DisplayServer.get_name() == "headless"
+	if quiet: return
+	if ResourceLoader.exists(BANK):
+		sound = load(BANK).new()
+		add_child(sound)
+		return
+	for i in 6:
+		_flat.append(AudioStreamPlayer.new())
+		add_child(_flat[i])
+	for i in 20:
+		var p := AudioStreamPlayer3D.new()
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.unit_size = 4.0
+		p.max_distance = 260.0
+		_placed.append(p)
+		add_child(p)
+
+
+## `at` is a Vector3, or null for something heard without a place.
+func play(cue: String, at: Variant = null, softer := 0.0) -> void:
+	played[cue] = played.get(cue, 0) + 1
+	if quiet: return
+	assert(CUES.has(cue), "No cue called " + cue)
+	var row: Array = CUES[cue]
+	if sound:
+		sound.play(cue, at, row[0] - softer)
+		return
+	_next += 1
+	var player: Node = _flat[_next % _flat.size()] if at == null else _placed[_next % _placed.size()]
+	player.stream = _stand_in(row[2])
+	player.bus = row[1]
+	player.volume_db = clampf((row[0] - softer - 80.0) * 0.55, -36.0, 6.0)
+	player.pitch_scale = row[3] * randf_range(0.93, 1.07)
+	if at != null: player.global_position = at
+	player.play()
+
+
+func ambience(hour: float, night: float, rain: float, district: String) -> void:
+	if sound and sound.has_method("ambience"): sound.ambience(hour, night, rain, district)
+
+
+func stop() -> void:
+	for p: Node in _flat + _placed:
+		p.stop()
+		p.stream = null
+
+
+func _stand_in(kind: String) -> AudioStreamWAV:
+	if _made.has(kind): return _made[kind]
+	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6}.get(kind, 0.35)
+	var data := PackedByteArray()
+	var count := int(length * RATE)
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	var low := 0.0
+	for i in count:
+		var t := float(i) / RATE
+		var hiss := rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, hiss, 0.055)
+		var s := 0.0
+		match kind:
+			"shot": s = (hiss * 0.84 + sin(539 * t) * 0.4) * exp(-40 * t) + (low * 2.64 + sin(306 * t) * 0.26) * exp(-5.3 * t)
+			"crack": s = hiss * exp(-90 * t) + low * 1.4 * exp(-12 * t)
+			"boom": s = (low * 3.0 + sin(207 * t) * 0.5 + hiss * 0.22) * exp(-3.4 * t)
+			"crackers": s = hiss * exp(-60 * fmod(t, 0.07 + 0.03 * sin(t * 31))) * 0.7 * exp(-0.8 * t)
+			"coin": s = (sin(t * 4660) + 0.25 * sin(t * 8792)) * exp(-12 * t) * 0.113
+			"bolt": s = hiss * (exp(-45 * t) + exp(-absf(t - 0.21) * 55)) * 0.34
+			"thud": s = (low * 2.0 + sin(300 * t) * 0.5) * exp(-22 * t)
+			"step": s = (low + hiss * 0.09 + sin(405 * t) * 0.15) * exp(-29 * t)
+			"splash": s = (hiss * 0.3 + low) * exp(-7 * t) * (0.6 + 0.4 * sin(t * 60))
+			"twang": s = (sin(t * (2560.0 - 1820.0 * t)) * 0.23 + hiss * 0.24) * exp(-12 * t)
+			"cloth": s = hiss * 0.12 * sin(PI * t / length)
+			"tick": s = (hiss * 0.3 + sin(3300 * t) * 0.3) * exp(-90 * t)
+			"clang": s = (sin(5200 * t) + sin(7410 * t) * 0.6 + sin(9730 * t) * 0.3) * exp(-9 * t) * 0.3
+			"creak": s = low * 0.8 * sin(t * (500 + 260 * sin(t * 9))) * sin(PI * t / length)
+			"drum": s = (sin(TAU * 72 * t - 3 * exp(-20 * t)) * 0.9 + low * 0.7 * exp(-20 * t)) * exp(-3.6 * t)
+			"bell": s = (sin(TAU * 220 * t) + 0.6 * sin(TAU * 583 * t) + 0.3 * sin(TAU * 1170 * t)) * exp(-2.1 * t) * 0.3
+			"voice": s = (sin(TAU * 150 * t + 2.4 * sin(TAU * 5 * t)) + 0.5 * sin(TAU * 460 * t) + low * 0.5) * sin(PI * t / length) * 0.2
+			"breath": s = hiss * 0.09 * sin(PI * t / length)
+		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32000))
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = RATE
+	wave.data = data
+	_made[kind] = wave
+	return wave

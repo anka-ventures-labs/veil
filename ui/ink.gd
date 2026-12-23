@@ -1,0 +1,86 @@
+extends Control
+## Pen and paper for everything on the screen: gold and paper on ink, a serif
+## for names and a plain face for the rest. Sizes are for a page 810 high and
+## grow with the text size the player chose.
+
+const SERIF := preload("res://fonts/NotoSerifDisplay-Regular.ttf")
+const SANS := preload("res://fonts/NotoSans-Regular.ttf")
+const BOLD := preload("res://fonts/NotoSans-Bold.ttf")
+const SEAL := preload("res://seal.svg")
+
+const PAPER := Color("fff1d2")
+const GOLD := Color("f4c676")
+const JADE := Color("84dfbe")
+const RED := Color("ff7861")
+const INK := Color("0e161c")
+const MUTE := Color("b4bfc0")
+const RULE := Color("48504e")
+
+var game: Node3D
+
+
+func scale_text() -> float:
+	return game.settings.of("text")
+
+
+func pt(size_: float) -> int:
+	return maxi(12, roundi(size_ * scale_text()))
+
+
+func width(s: String, size_: float, font: Font = SANS) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, pt(size_)).x
+
+
+## `align` 0 left, 1 middle, 2 right.
+func txt(at: Vector2, s: String, size_ := 16.0, c := PAPER, font: Font = SANS, align := 0, shade := false) -> void:
+	var p := at - Vector2(width(s, size_, font) * align * 0.5, 0)
+	if shade: draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, pt(size_), 5, Color(0.02, 0.03, 0.04, 0.6 * c.a))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, pt(size_), c)
+
+
+## Text that breaks into lines. Returns how high it came out.
+func passage(at: Vector2, s: String, wide: float, size_ := 17.0, c := PAPER, font: Font = SANS) -> float:
+	draw_multiline_string(font, at + Vector2(0, font.get_ascent(pt(size_))), s, HORIZONTAL_ALIGNMENT_LEFT, wide, pt(size_), -1, c)
+	return passage_high(s, wide, size_, font)
+
+
+func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> float:
+	return font.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, wide, pt(size_)).y
+
+
+func diamond(at: Vector2, r: float, c: Color, fill := false) -> void:
+	var p := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
+	if fill: draw_colored_polygon(p, c)
+	else:
+		p.append(p[0])
+		draw_polyline(p, c, 1.6, true)
+
+
+func rule(a: Vector2, b: Vector2, c := RULE) -> void:
+	draw_line(a, b, c, 1.0)
+
+
+## Ink that thins out from one side to the other.
+func fade(area: Rect2, from: Color, to: Color, across := true) -> void:
+	var a := area.position
+	var b := area.end
+	var corners := PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+	draw_polygon(corners, PackedColorArray([from, to, to, from] if across else [from, from, to, to]))
+
+
+## A key and what it does, one after another. Returns the width drawn.
+func keycap(at: Vector2, key: String, label: String, alpha := 1.0) -> float:
+	var w := maxf(26.0, width(key, 14, BOLD) + 14.0)
+	var h := pt(14) + 12.0
+	draw_rect(Rect2(at, Vector2(w, h)), Color(GOLD, alpha))
+	txt(at + Vector2(w * 0.5, h * 0.5 + pt(14) * 0.36), key, 14, Color(INK, alpha), BOLD, 1)
+	txt(at + Vector2(w + 12, h * 0.5 + pt(16) * 0.36), label, 16, Color(PAPER, alpha), BOLD, 0, true)
+	return w + 12 + width(label, 16, BOLD)
+
+
+func keycap_wide(key: String, label: String) -> float:
+	return maxf(26.0, width(key, 14, BOLD) + 14.0) + 12 + width(label, 16, BOLD)
+
+
+static func clock(hour: float) -> String:
+	return "%02d:%02d" % [int(hour), int(fposmod(hour, 1.0) * 60.0)]

@@ -1,0 +1,44 @@
+{
+"items":{
+ "coin":{"name":"Coin","worth":1,"lot":1},
+ "timber":{"name":"Timber","worth":4,"lot":3,"line":"Straight poles and roof boards. For building."},
+ "salvage":{"name":"Salvage","worth":4,"lot":2,"line":"Nails, hinges, a broken lock. Brass, if you are lucky."},
+ "rounds":{"name":"Rounds","worth":7,"lot":3,"line":"Recast in a borrowed mould. They fly straight enough."},
+ "medicine":{"name":"Medicine","worth":5,"lot":1,"line":"Willow bark and clean cloth. Forty points of health."},
+ "stone":{"name":"Stone","worth":1,"lot":3,"line":"It lands somewhere else. That is what it is for."},
+ "cracker":{"name":"Firecrackers","worth":3,"lot":1,"line":"Five seconds of noise. Everyone comes to look."},
+ "thunder":{"name":"Thunder charge","worth":12,"lot":1,"line":"Powder in an iron pot. Keep eight metres away."}},
+"clothes":{
+ "field":{"name":"Field dress","wear":"player","line":"What you arrived in. Nobody here has seen anything like it, and everybody looks.","goes":[]},
+ "townsman":{"name":"Winter coat","wear":"townsman","line":"Any street, any market, by day. Yards and compounds are still closed to you.","goes":[]},
+ "servant":{"name":"Servant's grey","wear":"servant","price":6,"line":"Through the gates of the exchange, the yamen and the archive until the evening drum. The palace kitchens, if you have heard about the tea.","goes":[
+   {"tag":"exchange","when":["hour 5-19"]},{"tag":"yamen","when":["hour 5-19"]},{"tag":"archive","when":["hour 5-19"]},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"palace","when":["zhao.ill"]}]},
+ "monk":{"name":"Monk's robe","wear":"monk","line":"Anywhere in the Bell Temple, day or night. Any yard that gives alms.","goes":[
+   {"tag":"temple"},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"gardens"}]},
+ "watchman":{"name":"Watchman's coat","wear":"guard","line":"The streets at any hour, the walls, and most gates. Not close to men who know each other.","goes":[
+   {"tag":"yamen"},{"tag":"exchange"},{"tag":"archive"},{"tag":"wall"},{"tag":"barracks"},{"tag":"residential"},{"tag":"south"},{"tag":"gardens"},{"tag":"temple"}]}},
+"prices":[
+ {"item":"*","when":["fate jin dead"],"times":0.75},
+ {"item":"*","when":["fate jin exposed"],"times":0.75},
+ {"item":"*","when":["fate jin ransomed"],"times":0.85},
+ {"item":"*","when":["ma.paid"],"times":0.8},
+ {"item":"timber","when":["fate shen dead"],"times":1.5},
+ {"item":"*","when":["fate shen dead","day 3"],"times":1.15},
+ {"item":"medicine","when":["fate qiao dead"],"times":1.6},
+ {"item":"medicine","when":["fate qiao persuaded"],"times":0.6},
+ {"item":"rounds","when":["fate wu dead"],"times":0.8},
+ {"item":"*","when":["fate zhao dead"],"times":1.4},
+ {"item":"medicine","when":["fate zhao persuaded"],"times":0.8}],
+"trade":["timber","salvage","rounds","medicine","cracker","stone","thunder"],
+"recipes":[
+ {"name":"Cast three rounds","takes":{"salvage":2,"coin":1},"gives":{"rounds":3}},
+ {"name":"Dress wounds","takes":{"medicine":1},"gives":{"health":40}},
+ {"name":"Tie firecrackers","takes":{"salvage":1,"timber":1},"gives":{"cracker":2}},
+ {"name":"Pack a thunder charge","takes":{"salvage":3,"timber":1,"cracker":1},"gives":{"thunder":1}},
+ {"name":"Cast five rounds at the bench","takes":{"salvage":2},"gives":{"rounds":5},"tier":2},
+ {"name":"Boil willow bark","takes":{"timber":1,"coin":1},"gives":{"medicine":1},"tier":2}],
+"hideout":[
+ {"name":"Make it a shelter","takes":{"timber":4,"salvage":2},"line":"A door that shuts and a dry floor. Somewhere to sleep, and somewhere to be carried back to."},
+ {"name":"Put in a bench and a stove","takes":{"timber":8,"salvage":5},"line":"Better rounds for less. Medicine from bark."},
+ {"name":"Dig the cellar","takes":{"timber":12,"salvage":8},"line":"Nobody who searches the house will find it. Wait here and the search ends sooner."}]
+}

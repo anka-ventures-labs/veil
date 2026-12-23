@@ -118,6 +118,11 @@ func surface_at(p: Vector3) -> String:
 	return "earth"
 
 
+func set_lamp(i: int, lit: bool) -> void:
+	lamps[i].lit = lit
+	if lamps[i].has("node"): lamps[i].node.visible = lit
+
+
 func set_quality(_tier: String) -> void:
 	pass
 
@@ -184,7 +189,7 @@ func _building(b: Dictionary) -> void:
 				if not _room_grid.has(c): _room_grid[c] = []
 				_room_grid[c].append(b.id)
 		var turn := Basis(Vector3.UP, b.yaw)
-		_mark("desk", at + turn * Vector3(w * 0.22, 0, -d * 0.2), b.yaw, {"place": b.id})
+		_mark("desk", at + turn * Vector3(w * 0.22, 0, -d * 0.2 - 0.7), b.yaw, {"place": b.id})
 		put.call(Vector3(w * 0.22, 0, -d * 0.2 - 0.7), Vector3(1.6, 0.8, 0.7), "wood")
 		_mark("seat", at + turn * Vector3(-w * 0.22, 0, -d * 0.2), b.yaw, {"place": b.id})
 		if kind.begins_with("hall") or kind in ["mansion", "library", "barracks"]: _lamp(at + Vector3(0, 2.4, 0), 7.0)
@@ -246,7 +251,9 @@ func _building(b: Dictionary) -> void:
 				put.call(Vector3(0, 0, 0.3), Vector3(w * 0.9, 0.85, 0.9), "wood")
 				put.call(Vector3(0, tall, 0), Vector3(w, 0.06, d), "cloth")
 				_mark("stall", at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 1.7), b.yaw + PI)
-			"well": put.call(Vector3.ZERO, Vector3(1.4, 0.7, 1.4), "stone")
+			"well":
+				_mark("well", at, b.yaw)
+				put.call(Vector3.ZERO, Vector3(1.4, 0.7, 1.4), "stone")
 			"stele": put.call(Vector3.ZERO, Vector3(1.4, 2.6, 0.5), "stone")
 			"arch_wood", "arch_stone":
 				tall = 6.0
