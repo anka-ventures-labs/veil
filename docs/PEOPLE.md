@@ -92,6 +92,20 @@ every material people wear, now and later. **Not yet called from
   upper spine and the pelvis. Undo that and the feet slide.
 - **Feet.** `Book.feet()` in `motion.py` pins the standing foot of every gait to
   the ground at the clip's own speed.
+- **Faces.** `shape.py` brings every head to the mean measures of Chinese men or
+  women and then lets this one person differ, in standard deviations: the last
+  column of `PEOPLE` in `heads.py`. A new face is a new line there. Only avatars
+  that look East Asian are mixed.
+- **Eyes** are drawn by `skin.gdshader`, not pictured: iris, vessels, the shade
+  of the lid, the wet line. The colours on the eyeball's points say how far each
+  lid is.
+- **Hair.** Combed hair is a shell in `gear_*`, with a highlight along the strands
+  (`light.gdshaderinc`). Beards, lashes and loose hairs are narrow cards that
+  wear `hair/strands.webp`, all made by `hair.py`: `hair_own_*` and
+  `hair_lip_*`, `_short_`, `_mid_`, `_long_`, `_full_` for each face,
+  `hair_topknot` and so on for each way to dress the head. Within 2.4 m they are
+  blended, from there to 9 m cut out, beyond that a beard is a plain mesh
+  (`STRANDS` and `BEARDS` in `person.gd`). Grey comes hair by hair.
 - **Hands.** +Y runs toward the thumb, +Z along the fingers. Props stand with the
   grip at the origin, long axis +Y, working side +Z.
 - **Dress mesh.** UV is metres on the flat pattern. UV2 is
@@ -107,7 +121,8 @@ empty folder; about 250 MB.
 ```bash
 python3 people/make/fetch.py WORK avatars     # also: clips, cmu
 tools/godot.sh --headless --script res://people/make/extract.gd -- WORK/fbx WORK/raw
-python3 people/make/heads.py WORK art/people
+python3 people/make/hair.py art/people        # the picture of strands
+python3 people/make/heads.py WORK art/people  # m1,f3 for those only; then bare for no new pictures
 python3 people/make/weave.py WORK art/people
 python3 people/make/wardrobe.py WORK          # names of garments to do only those
 python3 people/make/gear.py WORK
@@ -134,7 +149,8 @@ tools/godot.sh --script res://tests/people_cost.gd [-- 4x] [OUT.png]
 
 The first tries every role, pose, act, level and prop, checks that nobody is
 inside whoever takes them from behind, and measures how far a planted foot slides: 1 to 6 % of ground speed, 14 % for the guard's walk. The
-second draws pictures; the shots are listed at its head.
+second draws pictures; the shots, among them faces at 45 cm and chosen heads side
+by side, are listed at its head, with how to set size and quality.
 
 ## Cost
 
@@ -149,15 +165,27 @@ Three runs at 2x, two at 4x. The engine has no GPU clock on Metal, so the drawin
 figure is the time of a frame with the people less one without. The goal was
 3 ms for the CPU and 5 ms for the GPU: met at 2x, missed by about 0.6 ms at 4x.
 They draw in 210 calls and 1.06 million triangles, shadows included. Making 70
-people takes 0.4 to 2.8 s, so make them while loading. `art/people` is 25 MB.
+people takes 0.4 to 2.8 s, so make them while loading. `art/people` is 35 MB.
+
+The new faces were measured against the old ones in turns, five runs each at 2x:
+4.21 ms and 4.25 ms, so no difference in a street. In that street nobody stands
+within 2.4 m of the camera. One to five people that near add 0.6 to 1.0 ms for
+the blended hair. The heaviest person has 34 300 triangles at level 0.
+
+Skin scatters light by a cheap rule in `light.gdshaderinc`. Godot's own
+`sss_mode_skin` was tried on top and cost 2.7 ms (7.6 against 4.9 ms).
 
 ## Not good yet
 
 - Level 2 looks torn from near, and has about 2 000 triangles, not 1 200.
-- Women's dressed hair is a solid black shape; short beards look drawn on from 1 m.
-- Several heads look more European than they should.
-- The emperor's boots come through the hem in some stands; the edge of the
-  inner collar shows small torn notches from 1 m.
+- Shut lids show small notches at the corners of the eye from half a metre.
+- All faces keep one look; only lids, eyes and jaw move. At half a metre the skin
+  is smoother than a photograph's, with little shine on nose and brow.
+- The locks at women's temples stand off a little; long grey beards are thin.
+- Seen through the scope (level 1), beards are the plain mesh.
+- The outer edge of a collar band waves a little where the robe meets it. The
+  captain's and general's cloaks stand up raggedly behind the neck.
+- An official's boots can still show at the hem in a long stride.
 - In the reload, `game/player/held.gd` rolls the gun so that its magazine side is
   hidden and the hands leave the picture. Rolling the other way would show them.
 - Falls are recordings. Bodies do not bend to steps or walls.
