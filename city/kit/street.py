@@ -342,8 +342,8 @@ GRAINS_ = goods.GRAINS
 def stall_b(k):
     """Cloth."""
     g = goods; rng = k.rng
-    stall(k, (.14, .19, .27), (2.4, 2.2, 1.7))
-    trestle(k, -1.75, 1.75, -.15, .80, .78, skirt_=(.36, .09, .06))
+    stall(k, (.16, .22, .31), (2.6, 2.1, 1.55))
+    trestle(k, -1.75, 1.75, -.15, .80, .78, skirt_=(.17, .045, .035))
     order = [DYES_[q] for q in (1, 0, 3, 2, 4, 5, 6, 0, 1)]
     for i in range(9): g.bolt(k, -1.45 + .36 * i, .78, .50 + rng.uniform(-.02, .02), .62, .072, order[i], np.pi / 2 + rng.normal(0, .03))
     for i in range(4): g.bolt(k, -1.27 + .36 * i, .90, .50, .60, .068, order[(i + 4) % 9], np.pi / 2 + rng.normal(0, .05))
@@ -363,7 +363,7 @@ DYES_ = goods.DYES
 def stall_c(k):
     """Hot food: a clay stove, steamers, bowls, a bench for whoever eats."""
     g = goods; m, rng = k.m, k.rng
-    stall(k, (.50, .40, .24), (.62, .30, .24))
+    stall(k, (.50, .42, .29), (.40, .22, .16))
     trestle(k, -.55, 1.78, -.1, .74, .76)
     # Stove with a wide pan, fire in its mouth.
     clay = Look(RAMMED_, (.72, .52, .42), 0, .05)
@@ -371,7 +371,7 @@ def stall_c(k):
     m.lathe((-1.22, .72, .22), [(0, -.12), (.20, -.09), (.34, .03), (.38, .06), (.385, .05)], IRON, n=20, crease=60)
     m.lathe((-1.22, .70, .22), [(0, .0), (.30, .0)], Look(PLASTER, (.52, .30, .12), .5), n=16)
     m.box((-1.40, .06, .60), (-1.04, .36, .70), Look(TILE, (.02, .018, .016)), seg=1); m.box((-1.44, .02, .58), (-1.0, .06, .78), clay, bevel=.01, seg=1)
-    m.add(np.array([(-1.36, .08, .705), (-1.08, .08, .705), (-1.12, .24, .705), (-1.22, .30, .705), (-1.32, .22, .705)]), np.broadcast_to([0, 0, 1.], (5, 3)), np.zeros((5, 2)), [(0, 1, 2), (0, 2, 3), (0, 3, 4)], Look(-1, (.4, 0., 1.), 0, 0))
+    m.add(np.array([(-1.36, .08, .705), (-1.08, .08, .705), (-1.12, .24, .705), (-1.22, .30, .705), (-1.32, .22, .705)]), np.broadcast_to([0, 0, 1.], (5, 3)), np.zeros((5, 2)), [(0, 1, 2), (0, 2, 3), (0, 3, 4)], Look(PLASTER, (.80, .17, .02), .3))
     k.lamp(-1.22, .35, .95); k.solid((-1.66, 0, -.22), (-.78, .76, .68))
     # Steamers.
     for x, n, r in ((-.22, 4, .23), (.30, 3, .23), (.72, 2, .17)):
@@ -417,7 +417,7 @@ def shelter_1(k):
         X, Y = np.meshgrid(np.linspace(x0, x1, 19), np.linspace(0, 1, 9), indexing="ij"); top = h0 + (h1 - h0) * (X - x0) / (x1 - x0)
         keep = noise(X[:-1, :-1] * 2, Y[:-1, :-1] * 3, 9, 1., 11) < .42
         P = np.stack([X, Y * top, .045 + .02 * np.sin(X * 5 + Y * 4)], -1); Q = P * [1, 1, -1]
-        m.grid(P, MUD, P[..., :2], keep=keep, flip=True); m.grid(Q, MUD, P[..., :2], keep=keep)
+        m.grid(P, MUD, P[..., :2], keep=keep); m.grid(Q, MUD, P[..., :2], keep=keep, flip=True)
         for x in np.arange(x0 + .1, x1, .26): h = np.interp(x, [x0, x1], [h0, h1]); m.tube((x, 0, 0), (x, h, 0), .020, .016, old, n=5, seg=1)
         for y in np.arange(.12, min(h0, h1), .11): t = np.linspace(x0, x1, 15); m.sweep(np.stack([t, 0 * t + y, .02 * np.cos((t - x0) / .26 * np.pi + (int(y / .11) % 2) * np.pi)], 1), [(-.009, -.012), (.009, -.012), (.009, .012), (-.009, .012)], old, caps=(0, 0))
         k.solid((x0, 0, -.05), (x1, min(h0, h1), .05))
@@ -456,26 +456,27 @@ def shelter_2(k):
     Y = np.interp(V, [0, .1, .45, .8, 1], [-.12, .25, 1.75, 2.72, 2.86]) + .10 * noise(X * 3 + 20, Zz * 3, 30, 1., 4) * (V > 0)
     Z = Zz - .35; front = Z1 + .28
     Z = np.minimum(Z, front - .02 * V)                  # cut off by the front wall
-    P = np.stack([X, Y, Z], -1)
+    P = np.stack([X, Y, Z], -1); cut = Z > front - .03; cut = ~(cut[:-1, :-1] & cut[1:, :-1] & cut[:-1, 1:] & cut[1:, 1:])
     g = np.clip(.5 + .8 * noise(X * 4 + 40, Z * 4, 50, 1., 8) + .3 * V, 0, 1)
-    m.grid(P, SOIL, np.stack([X, Z + Y], -1), flip=False, tint=(np.array([.72, .70, .62]) * (1 - .35 * g[..., None]) + np.array([0, .06, 0]) * g[..., None]))
+    m.grid(P, SOIL, np.stack([X, Z + Y], -1), flip=False, keep=cut, tint=(np.array([.72, .70, .62]) * (1 - .35 * g[..., None]) + np.array([0, .06, 0]) * g[..., None]))
     shape = shape_of(lambda q: [q.panel((-.5, 0, 0), (1, 0, 0), (0, 1, .25), Look(THATCH)), q.panel((.5, 0, 0), (-1, 0, 0), (0, 1, .25), Look(THATCH))])
-    M = []; i = rng.integers(0, n, 700); j = rng.integers(1, c, 700)
+    shape = (shape[0], np.where(shape[1][:, 2:] > 0, 1, 1) * np.array([0, 1., 0]), *shape[2:])
+    M = []; i = rng.integers(0, n, 1100); j = rng.integers(1, c, 1100)
     for a, b in zip(i, j):
         if P[a, b, 2] > front - .1 and Y[a, b] < 2.2: continue
         for _ in range(2):
-            u = rng.uniform(0, 6.28); w = rng.uniform(.010, .02); h = rng.uniform(.14, .34); o = P[a, b] + [rng.uniform(-.15, .15), -.05, rng.uniform(-.15, .15)]
+            u = rng.uniform(0, 6.28); w = rng.uniform(.006, .013); h = rng.uniform(.08, .24); o = P[a, b] + [rng.uniform(-.15, .15), -.05, rng.uniform(-.15, .15)]
             M.append(np.stack([np.array([np.cos(u), 0, -np.sin(u)]) * w, [rng.uniform(-.1, .1), h, rng.uniform(-.1, .1)], np.array([np.sin(u), 0, np.cos(u)]) * h, o], -1))
     m.stamp(shape, np.array(M), Look(THATCH, (.72, .74, .46), 0, .2), np.exp(rng.normal(-.1, .25, (len(M), 1))) * np.ones(3))
     # Log front with a doorway 1.1 m wide.
     dw = .56; head = 2.0
-    for i in range(11):
-        y = .12 + i * .235; w = np.interp(y, [0, 1.7, 2.6], [3.3, 2.7, 1.5]); r = .118 + rng.uniform(-.008, .008)
+    for i in range(12):
+        y = .12 + i * .235; w = np.interp(y, [0, .25, 1.75, 2.72], [4.7, 4.5, 3.45, 2.6]); r = .118 + rng.uniform(-.008, .008)
         parts = ((-w, w),) if y > head + .1 else ((-w, -dw - .1), (dw + .1, w))
         for a, b in parts: m.tube((a + rng.uniform(-.08, .08), y, Z1 + .16), (b + rng.uniform(-.08, .08), y, Z1 + .16), r, r, old, n=10, seg=max(2, int((b - a) / .8)), caps=(1, 1))
     for s in (-1, 1):
         post(k, s * (dw + .08), 0, head + .1, Z1 + .15, .17, old, .34); m.tube((s * 2.1, -.1, Z1 + .42), (s * 2.0, 1.95, Z1 + .32), .09, .08, old, n=9)
-        k.solid((s * (dw + .02), 0, Z1), (s * 2.6, 2.4, Z1 + .3))
+        k.solid((s * (dw + .02), 0, Z1), (s * 3.4, 2.4, Z1 + .3))
     m.box((-dw - .25, head, Z1 - .02), (dw + .25, head + .20, Z1 + .34), old, bevel=.015); k.solid((-dw - .1, head + .02, Z1), (dw + .1, 2.6, Z1 + .3))
     k.door(0, .02, Z1 + .02, 1.1, head - .03, lambda k_, lw, h, s: plank_leaf(k_, lw, h, s, DOOR.tinted(.8), .05, ring=True), pair=False, ajar=.0)
     # Inside: log walls, props, beams, boards overhead, trodden floor.
@@ -491,6 +492,7 @@ def shelter_2(k):
     k.hull(np.array([(-3.4, -.1, .9), (3.4, -.1, .9), (3.4, -.1, -3.6), (-3.4, -.1, -3.6)])[[0, 3, 2, 1]] * [0, 1, 0] + np.array([(A + .6, 0, Z1), (4.2, 0, Z1), (4.2, 0, -3.4), (A + .6, 0, -4.2)]), np.array([(A + .6, 2.5, Z1), (A + .7, 2.5, Z1), (A + .7, 2.5, -2.4), (A + .6, 2.5, -2.4)]))
     k.hull(np.array([(-A - .6, -.1, Z1), (-A - .6, -.1, -4.2), (-4.2, -.1, -3.4), (-4.2, -.1, Z1)]), np.array([(-A - .6, 2.5, Z1), (-A - .6, 2.5, -2.4), (-A - .7, 2.5, -2.4), (-A - .7, 2.5, Z1)]))
     k.hull(np.array([(-A - .6, -.1, Z0 - .6), (A + .6, -.1, Z0 - .6), (A + .6, -.1, -4.9), (-A - .6, -.1, -4.9)]), np.array([(-A - .6, 2.5, Z0 - .6), (A + .6, 2.5, Z0 - .6), (A + .6, 2.5, Z0 - .7), (-A - .6, 2.5, Z0 - .7)]))
+    for o, u, w in (((-A - .10, 0, Z1 + .05), (0, 0, Z0 - Z1 - .1), (0, H + .3, 0)), ((A + .10, 0, Z0 - .05), (0, 0, Z1 - Z0 + .1), (0, H + .3, 0)), ((-A - .1, 0, Z0 - .10), (2 * A + .2, 0, 0), (0, H + .3, 0)), ((-A - .1, H + .18, Z0 - .1), (2 * A + .2, 0, 0), (0, 0, Z1 - Z0 + .3))): m.panel(o, u, w, SOIL.tinted(.7), cell=.6)
     m.panel((-A, .015, Z1 + .3), (2 * A, 0, 0), (0, 0, Z0 - Z1 - .3), SOIL, cell=.5)
     # A shelf cut in, a bunk, a lamp.
     m.box((-A + .02, .38, Z0 + .05), (-A + .85, .44, Z0 + 2.0), BOARDS, bevel=.008, seg=3)
@@ -546,7 +548,7 @@ def stele(k):
     # Turtle: shell, head, feet, tail. It looks +Z.
     a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 29), np.linspace(0, 1, 8), indexing="ij")
     r = np.sqrt(np.clip(1 - b ** 2.2, 0, 1)); seam = .012 * (np.abs(np.sin(a * 6)) < .25) + .014 * (np.abs(np.sin(b * 9)) < .25)
-    P = np.stack([.62 * r * np.sin(a), .20 + (.36 - seam) * b, .46 * r * np.cos(a)], -1); m.grid(P, S_, np.stack([a * .5, b * .5], -1), flip=True)
+    P = np.stack([.62 * r * np.sin(a), .20 + (.36 - seam) * b, .46 * r * np.cos(a)], -1); m.grid(P, S_, np.stack([a * .5, b * .5], -1))
     m.lathe((0, .15, 0), [(.60, 0), (.62, .03), (.60, .07)], S_, n=26) if False else None
     m.sweep([(0, .26, .36), (0, .33, .50), (0, .42, .58), (0, .46, .70), (0, .43, .80)], np.stack([np.cos(np.linspace(0, 6.283, 11)[:-1]) * .12, np.sin(np.linspace(0, 6.283, 11)[:-1]) * .11], 1), S_, smooth=True, scale=[1.1, 1., 1.05, 1.1, .55], up=(0, 1, 0))
     for s in (-1, 1):

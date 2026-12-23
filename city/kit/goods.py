@@ -244,11 +244,14 @@ def awning(k, x0, x1, z0, z1, y0, y1, col, sag=.10, valance=.16, stripes=None, n
     P = np.stack([x0 + (x1 - x0) * i, y, z0 + (z1 - z0) * j], -1)
     uv = np.stack([P[..., 0], P[..., 2]], -1)
     t = np.ones(P.shape)
-    if stripes is not None: t = np.where((np.arange(n[0]) // 2 % 2 == 0)[:, None, None], 1., np.asarray(stripes)) * np.ones(P.shape)
+    band = np.arange(n[0] - 1) // 2 % 2 == 0           # woven stripes: cells of either colour, a sharp edge between
+    sets = [(np.ones(n[0] - 1, bool), 1.)] if stripes is None else [(band, 1.), (~band, np.asarray(stripes))]
     fade = (1 - .25 * np.sin(i * 7 + ph) ** 2 * j)[..., None]
-    for f in (False, True): k.m.grid(P - (0, .004 * f, 0), cloth(*col), uv, flip=f, tint=t * fade * (1 if not f else .8))
+    for f in (False, True):
+        for mine, dye in sets: k.m.grid(P - (0, .004 * f, 0), cloth(*col), uv, flip=f, tint=t * dye * fade * (1 if not f else .8), keep=np.broadcast_to(mine[:, None], (n[0] - 1, n[1] - 1)))
     for e in (-1,):
         a = P[:, e]
         s = np.linspace(0, 1, 5)
         V = np.stack([a + np.stack([0 * a[:, 0], -valance * q * (1 + .12 * np.sin(np.arange(len(a)) * 1.9 + ph)), .02 * q + .015 * q * np.sin(np.arange(len(a)) * 1.3 + ph)], 1) for q in s], 1)
-        for f in (False, True): k.m.grid(V, cloth(*col), np.stack([V[..., 0], V[..., 1]], -1), flip=f, tint=(t[:, :5] if stripes is not None else 1.) * np.ones(V.shape))
+        for f in (False, True):
+            for mine, dye in sets: k.m.grid(V, cloth(*col), np.stack([V[..., 0], V[..., 1]], -1), flip=f, tint=dye * np.ones(V.shape), keep=np.broadcast_to(mine[:, None], (n[0] - 1, 4)))

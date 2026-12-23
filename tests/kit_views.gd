@@ -53,6 +53,7 @@ func setup_ground():
 	a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = kind; a[Mesh.ARRAY_COLOR] = tint
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	ground.name = "ground"
 	ground.mesh = mesh; ground.material_override = Mat.surface(); ground.position.y = -0.005
 	world.add_child(ground)
 
@@ -105,7 +106,11 @@ func take(shot: String, out: String):
 				var wide := roundf((box.high[0] - box.low[0]) * 2) / 2
 				info = put(kind, Vector3(x + wide / 2, 0, s * 12.0), 0.0 if s < 0 else PI)
 				x += wide + 0.02
+		if parts.size() > 4:
+			var stalls := ["stall_a", "stall_b", "stall_c"]
+			for i in 6: put(stalls[i % 3], Vector3(-14 + i * 5.2, 0, -5.3 if i % 2 == 0 else 5.3), 0.0 if i % 2 == 0 else PI)
 	else: info = put(type, Vector3.ZERO, 0.0)
+	world.get_node("ground").position.y = -1.1 if type.begins_with("bridge") or type.begins_with("quay") or type == "water_gate" else -0.005
 	aim(view, info, type)
 	light(hour, info)
 	for i in (40 if hour != last else 6):
