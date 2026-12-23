@@ -29,6 +29,9 @@ It needs a graphics card that runs Godot's Forward+ renderer (Vulkan, Metal or D
 It is tuned on an Apple M2 laptop. **Settings, Quality** trades shadows, reflections and lamps
 for speed.
 
+`tools/mac_app.sh` builds the game as an app for the Apple silicon Mac it runs on and puts it in
+`~/Applications`. It needs Godot's export templates. The app is not notarized, so it is not for giving out.
+
 From a terminal use `tools/godot.sh`, which picks the right version and keeps two runs from
 getting in each other's way.
 

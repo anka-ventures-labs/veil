@@ -118,3 +118,10 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
   isolated suites, then checked fixes with Godot 4.7.2 and synthetic saves.
 
 The checkout action in `checks.yml` is pinned to its commit, as the review asked.
+
+### On the laptop, 24 December
+
+Merged as pull request 2. `tools/mac_app.sh` packs the game into Godot's own
+Mac player and installs it in `~/Applications`, 956 MB. Godot's own export
+refuses Apple silicon without a second, ASTC copy of every texture; these Macs
+read BPTC. Signed for this Mac only. Seen starting and playing from the app.
