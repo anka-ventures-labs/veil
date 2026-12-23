@@ -145,6 +145,7 @@ def big(k, w, d, xs, fills, y0=.6, H=3.4, D=.30, out=1.05, raises=(.5, .66, .84)
     plinth(k, -w / 2 - .05, w / 2 + .05, -d / 2 + .05, d / 2, y0, kerbs="Zz", floor=floor)
     zd = zf - step if porch else zf
     inn = 1 if porch else 0
+    m.panel((-e, y0 + .002, zd - .03), (2 * e, 0, 0), (0, 0, -(zd + zf - .18)), floor, cell=.6)      # its own light, not the porch's
     P = axes(r, rp)
     # Eave columns, architraves and purlins, front and back.
     ytop = y1 + htop
