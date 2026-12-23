@@ -21,3 +21,8 @@ Kit, people, trees and props, gameplay and sound are being built in parallel.
 
 Traps: the first import of `art/materials` takes about six minutes. Godot on
 PATH may be 4.8; use `tools/godot.sh`. Disk on the build Mac is nearly full.
+
+Published the same evening at the owner's word: public, all rights reserved,
+`anka-ventures-labs/veil`, so that checks run on free GitHub runners. Push
+branches by name. Never `git push --all` or `--mirror`: T3 keeps snapshots of
+unfinished work under `refs/t3`.
