@@ -134,7 +134,7 @@ def big(k, w, d, xs, fills, y0=.6, H=3.4, D=.30, out=1.05, raises=(.5, .66, .84)
     htop = H2 if two else H
     br = 0.
     if u: br = .12 + 2 * u * 2 + 1.2 * u + .13       # beam, two layers of a one-jump set, eave beam
-    st = style or style_of("shop" if not paint else "house", wood=wood, rafter=wood, fly=GREENBLACK if wood is BLACK else wood, dia=.085 + .02 * (D > .33), **{**dict(ridge_h=.46 if w > 17 else .38, ridge_w=.24), **(stylemore or {})})
+    st = style or style_of("shop" if not paint else "house", wood=wood, rafter=wood, fly=GREENBLACK if wood is BLACK else wood, dia=.085 + .02 * (D > .33), **{**dict(length=.52, pan=.60, rear=2.1, pitch=.265, barrel=.071, round=8, ridge_h=.46 if w > 17 else .38, ridge_w=.24), **(stylemore or {})})
     eave_y = y1 + htop + br + .13 + rp
     r = gable_roof(k, w, zf, out, -(zf + out), eave_y, st, raises=raises, rp=rp)
     r.clear = e
@@ -398,7 +398,7 @@ def warehouse(k):
     w, d, y0, t, H, D = 18, 10, .30, .50, 4.0, .30
     zf = d / 2 - .55; e = w / 2 - t; rp = .13; out = .62
     xs = [-5.7, -1.9, 1.9, 5.7]
-    st = style_of("plain", wood=RAW, rafter=RAW, dia=.095, ridge_h=.36, ridge_w=.24)
+    st = style_of("plain", wood=RAW, rafter=RAW, round=8, pitch=.255, barrel=.069, length=.45, pan=.52, dia=.095, ridge_h=.36, ridge_w=.24)
     eave = y0 + H + .13 + rp
     r = gable_roof(k, w, zf, out, -(zf + out), eave, st, raises=(.5, .62, .78), rp=rp)
     r.clear = e

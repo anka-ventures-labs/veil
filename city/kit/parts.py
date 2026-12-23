@@ -48,7 +48,7 @@ def kerb(k, x0, x1, z, y, w=.34, h=.15, look=SLAB, step=1.15, face=1):
     cut = np.linspace(x0, x1, n + 1); cut[1:-1] += k.rng.uniform(-.12, .12, n - 1)
     for a, b in zip(cut[:-1], cut[1:]):
         o, q = k.rng.uniform(-.004, .004), k.rng.uniform(-.004, .003)
-        k.m.box((a + .003, y - h, z - (w if face > 0 else 0) + o), (b - .003, y + q, z + (0 if face > 0 else w) + o), look, bevel=.014, skip="y", ease=True, seg=max(1, int((b - a) / .6)))
+        k.m.box((a + .003, y - h, z - (w if face > 0 else 0) + o), (b - .003, y + q, z + (0 if face > 0 else w) + o), look, bevel=.014, skip="y", ease=not k.far, seg=max(1, int((b - a) / .6)) if not k.far else 1)
 
 
 def steps(k, x, z, y, w, n=None, look=SLAB, sides=True, tread=.31, y0=0.):
@@ -333,7 +333,7 @@ def lattice(kind, x0, y0, x1, y1, rng=None):
                 if sg > 0: out.append((x0 + xa, y0 + ya, x0 + xb, y0 + yb))
                 else: out.append((x1 - xa, y0 + ya, x1 - xb, y0 + yb))
     elif kind == "turtle":                            # squares cut across the corners
-        n, r = max(2, int(round(w / .21))), max(2, int(round(h / .21)))
+        n, r = max(2, int(round(w / .26))), max(2, int(round(h / .26)))
         sx, sy = w / n, h / r
         for i in range(n + 1):
             for j in range(r + 1):
@@ -355,7 +355,7 @@ def pane(k, x0, y0, x1, y1, z, back=True, tone=0.):
 def leaf(k, w, h, kind, look, skirt=.42, thick=.055, both=None, bar=None, trim=None, glow=True):
     """A screen leaf: stiles and rails, lattice before paper above, raised
     panels below. 0..w across, back at z 0. Upper part 6 of 10 (GZ)."""
-    m = k.m; s = min(.062, w * .13); b = .005
+    m = k.m; s = min(.062, w * .13); b = .005 if not k.far else 0
     both = k.open if both is None else both           # seen from inside as well
     bar = bar or look; trim = trim or look
     m.box((0, 0, 0), (s, h, thick), look, bevel=b, skip="yY" if both else "yYz", ease=False)
@@ -369,7 +369,7 @@ def leaf(k, w, h, kind, look, skirt=.42, thick=.055, both=None, bar=None, trim=N
             z = thick * .5 + sg * thick * .12
             m.panel((s if sg > 0 else w - s, y0, z), ((w - 2 * s) * sg, 0, 0), (0, y1 - y0, 0), look, turn=look.slice == 5)
             a, q = min(.045, (y1 - y0) * .2), thick * .16
-            if y1 - y0 < .07: continue
+            if y1 - y0 < .07 or k.far: continue
             lo = [(s + a, y0 + a), (w - s - a, y0 + a), (w - s - a, y1 - a), (s + a, y1 - a)]
             c = min(.03, (y1 - y0) * .12)
             hi = [(s + a + c, y0 + a + c), (w - s - a - c, y0 + a + c), (w - s - a - c, y1 - a - c), (s + a + c, y1 - a - c)]
@@ -383,7 +383,7 @@ def leaf(k, w, h, kind, look, skirt=.42, thick=.055, both=None, bar=None, trim=N
     if skirt:
         raised(s, h * skirt * .78 - s / 2); raised(h * skirt * .78 + s / 2, h * skirt - s / 2)
         y0 = h * skirt + s / 2
-    bars(k, lattice(kind, s, y0, w - s, h - s), bar, z=thick * .42, back=both)
+    bars(k, lattice(kind, s, y0, w - s, h - s), bar, z=thick * .42)
     if glow: pane(k, s, y0, w - s, h - s, thick * .40, both)
     else: pass
 
@@ -613,7 +613,7 @@ def dou(k, x, y, z, w, h, look, yaw=0.):
             P = np.array([[r[i], r[j]] for r in R])
             nn = np.array([[unit(n + [0, -.6, 0])] * 2, [unit(n + [0, -.2, 0])] * 2, [n] * 2][-len(R):])
             m.grid(P, look, np.stack([P[..., 1], P[..., 0] + P[..., 2]], -1), n=nn)
-        m.add(R[0], np.broadcast_to([0, -1., 0], (4, 3)), R[0][:, [0, 2]], [(0, 1, 2), (0, 2, 3)], look)
+        if not k.far: m.add(R[0], np.broadcast_to([0, -1., 0], (4, 3)), R[0][:, [0, 2]], [(0, 1, 2), (0, 2, 3)], look)
 
 
 def gong(k, x, y, z, half, h, t, look, yaw=0., edge=None, back=True):
@@ -622,6 +622,11 @@ def gong(k, x, y, z, half, h, t, look, yaw=0., edge=None, back=True):
     prof = [(-half, h), (-half, h - c * .55), (-half + c * .35, c * .28), (-half + c * .9, 0), (half - c * .9, 0), (half - c * .35, c * .28), (half, h - c * .55), (half, h)]
     if k.far: prof = [prof[i] for i in (0, 1, 3, 4, 6, 7)]
     with k.m.at(x, y, z, yaw):
+        if k.far:                                      # a face or two and the underside
+            k.m.plate(prof, t, look, o=(0, 0, t / 2), back=yaw != 0, rim=False)
+            q = np.array(prof); P = np.stack([np.column_stack([q, np.full(6, w)]) for w in (t / 2, -t / 2)], 1)
+            k.m.grid(P, look, np.stack([P[..., 0], P[..., 2]], -1), n=np.stack([np.stack([np.sign(q[:, 0]) * (np.abs(q[:, 0]) > half * .8), -1. * (q[:, 1] < h * .7) - .2, 0 * q[:, 0]], 1)] * 2, 1))
+            return
         k.m.plate(prof, t, look, o=(0, 0, t / 2), crease=50, back=back)
         if edge and not k.far:                         # pale line that follows the arm (photo)
             q = np.array(prof); q2 = np.array([(-half + .02, h), (-half + .02, h - c * .5), (-half + c * .42, c * .28 + .02), (-half + c * .95, .02), (half - c * .95, .02), (half - c * .42, c * .28 + .02), (half - .02, h - c * .5), (half - .02, h)])
@@ -658,7 +663,7 @@ def bracket(k, x, y, z, unit_, look, arm, yaw=0., steps_=2, edge=None, beak=True
                 half = (3.1 + 2.3 * min(last, 1)) * u * (1.0 if not corner else .9)
                 if last > 2 and j: continue
                 gong(k, 0, yy, zz, half, 1.4 * u, u, arm if last % 2 == 0 else look, 0, edge, back=j > 0)
-                for sx in (-1, 0, 1) if last == 0 else (-1, 1): dou(k, sx * (half - .7 * u), yy + 1.35 * u, zz, 1.5 * u, .95 * u, look if last % 2 == 0 else arm)
+                for sx in (-1, 0, 1) if last == 0 else (-1, 1) if not k.far else (): dou(k, sx * (half - .7 * u), yy + 1.35 * u, zz, 1.5 * u, .95 * u, look if last % 2 == 0 else arm)
             yy += lay
     return yy, st * steps_
 

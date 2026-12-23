@@ -92,12 +92,12 @@ def bolt(k, x, y, z, L, r, dye, yaw=0.):
             k.m.grid(np.stack([c, q], 1), cloth(*[min(1, v * .8) for v in dye]), np.stack([c, q], 1)[..., 1:], n=np.array([float(s), 0, 0]))
 
 
-def folded(k, x, y, z, w, d, n, dyes, yaw=0.):
+def folded(k, x, y, z, w, d, n, dyes, yaw=0., plain=False):
     with k.at(x, y, z, yaw):
         q = 0.
         for i in range(n):
             h = k.rng.uniform(.045, .07); e = k.rng.uniform(-.012, .012, 2)
-            k.m.box((-w / 2 + e[0], q, -d / 2 + e[1]), (w / 2 + e[0], q + h - .003, d / 2 + e[1]), cloth(*dyes[i % len(dyes)]), bevel=.018, ease=True, seg=1)
+            k.m.box((-w / 2 + e[0], q, -d / 2 + e[1]), (w / 2 + e[0], q + h - .003, d / 2 + e[1]), cloth(*dyes[i % len(dyes)]), bevel=.018, ease=not plain, seg=1, skip="yz" if plain else "", axis=0)
             q += h
 
 
@@ -113,7 +113,7 @@ def books(k, x, y, z, n, yaw=0.):
     with k.at(x, y, z, yaw):
         q = 0.
         for i in range(n):
-            h = k.rng.uniform(.018, .045); e = k.rng.uniform(-.015, .015, 2)
+            h = k.rng.uniform(.03, .06); e = k.rng.uniform(-.015, .015, 2)
             blue = cloth(.10, .14, .22) if k.rng.random() < .7 else cloth(.5, .4, .24)
             k.m.box((-.075 + e[0], q, -.12 + e[1]), (.075 + e[0], q + h, .12 + e[1]), blue, skip="yz" if i == n - 1 else "yzY", seg=1)
             k.m.panel((-.070 + e[0], q + .004, .1206 + e[1]), (.140, 0, 0), (0, h - .008, 0), Look(PLASTER, (.9, .82, .62)))
@@ -180,13 +180,13 @@ def shelves(k, x, y, z, w, h, d=.34, rows=4, look=DARK, fill="mixed", yaw=0.):
                     elif kind == "cloth":
                         s = min(.36, b - q)
                         if s < .2: break
-                        folded(k, q + s / 2, lo, d * .5, s, d * .8, max(1, int(room / .075)), [DYES[v] for v in rng.permutation(len(DYES))]); q += s + .03
+                        folded(k, q + s / 2, lo, d * .5, s, d * .8, max(1, int(room / .075)), [DYES[v] for v in rng.permutation(len(DYES))], plain=True); q += s + .03
                     elif kind == "parcels":
                         s = min(.16, b - q, room)
                         parcel(k, q + s / 2, lo, d * .5, s)
                         if room > s * 1.5 and rng.random() < .6: parcel(k, q + s / 2, lo + s * .7, d * .5, s * .95)
                         q += s + .02
-                    elif kind == "books": books(k, q + .08, lo, d * .45, int(rng.integers(3, 9)), rng.normal(0, .05)); q += .19
+                    elif kind == "books": books(k, q + .08, lo, d * .45, int(rng.integers(2, 5)), rng.normal(0, .05)); q += .19
                     else: r = .075; pot(k, q + r * 1.5, lo, d * .5, r, [BROWN_GLAZE, CELADON, BLACK_GLAZE][rng.integers(3)], n=8); q += r * 3.3
         k.solid((-w / 2, 0, 0), (w / 2, h, d))
 

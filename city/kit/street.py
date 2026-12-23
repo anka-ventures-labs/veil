@@ -195,7 +195,7 @@ def arch_wood(k):
             m.box((x - .24, -.05, s * 1.40 - .22), (x + .24, .34, s * 1.40 + .22), ASHLAR, bevel=.03, skip="y")
             k.hull(*[np.array([(x + u * .1, y, z + v * .1) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for y, z in ((0, s * 1.38), (h * .8, s * .16))])
         k.solid((x - a, -.1, -.52), (x + a, 1.45, .52)); k.solid((x - D / 2, 1.4, -D / 2), (x + D / 2, h2, D / 2))
-    st = dict(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.075, gap=2.5, fine=False, length=.36, pan=.40, end=GREEN_END, ridge=GREEN_RIDGE, ridge_h=.30, ridge_w=.20)
+    st = dict(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.08, gap=2.9, fine=False, length=.36, pan=.40, end=GREEN_END, ridge=GREEN_RIDGE, ridge_h=.30, ridge_w=.20)
     for i, (a, b) in enumerate(zip(xs[:-1], xs[1:])):
         h = high if i == 1 else low; e = D / 2; mid = (a + b) / 2; w = b - a - D
         for y0, y1, t in ((h - 1.05, h - .68, .26), (h - .10, h + .34, .30)):

@@ -76,7 +76,7 @@ def pagoda(k):
     ag, aw, t = 5.75, 4.65, 1.05
     H = 3.45; yt = y0 + H
     hg = ag * T
-    st0 = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.105, pitch=.265, barrel=.073, length=.42, pan=.46, ridge_h=.34, ridge_w=.22, fly_end=GREEN.tinted(.8), rafter_end=BLUE.tinted(.8))
+    st0 = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.105, pitch=.28, barrel=.077, length=.50, pan=.56, round=8, ridge_h=.34, ridge_w=.22, fly_end=GREEN.tinted(.8), rafter_end=BLUE.tinted(.8))
     res = {}
     def ground(i):
         for x in (-hg,): column(k, x, y0, yt, ag, .40, col, base=.24)
@@ -132,7 +132,7 @@ def pagoda(k):
     k.room((-ai * .92, y0, -ai * .92), (ai * .92, yc, ai * .92))
     # Own eave of the first storey, then six more.
     k.far = True
-    st = replace(st0, fine=False, plainest=True, pitch=.30, barrel=.083, length=.85, pan=1.0, dia=.11, gap=3.2, ridge_h=.30, fly_end=None, rafter_end=None)
+    st = replace(st0, fine=False, plainest=True, pitch=.34, barrel=.094, length=.9, pan=1.1, dia=.125, gap=4.3, ridge_h=.30, fly_end=None, rafter_end=None)
     pitch = [4.95, 4.8, 4.65, 4.5, 4.35, 4.2]
     a = aw - .15; y = 7.0
     base = float(f(dep)) - .2
@@ -182,7 +182,7 @@ def pagoda(k):
                 c = 4; lw = (x1 - x0) / c; hh = top - .32 - yd - .10
                 rail(k, x0, x1, yd, a - .03, .10, .10, col); rail(k, x0, x1, yd + .10 + hh * .80, a - .03, .08, .10, col)
                 for j in range(c):
-                    with k.at(x0 + lw * j + .003, yd + .10, a - .06): leaf(k, lw - .006, hh * .80, "diamond" if s < 2 else "grid", col, both=False)
+                    with k.at(x0 + lw * j + .003, yd + .10, a - .06): leaf(k, lw - .006, hh * .80, "diamond" if s < 2 else "plain", col, both=False)
                 with k.at(x0, yd + .18 + hh * .80, a - .06): leaf(k, x1 - x0, hh * .20 - .08, "grid", col, skirt=0, both=False)
             else:                                      # plaster with a lattice window
                 m.panel((x0, yd, a - .02), (x1 - x0, 0, 0), (0, top - .32 - yd, 0), RED_WALL.tinted(.9))

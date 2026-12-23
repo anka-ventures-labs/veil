@@ -26,7 +26,7 @@ def coping(k, L, y, t, style, over=.17, raise_=.62, ends=(0, 0), end_look=None):
     return r, top
 
 
-COPING = dict(pitch=.20, barrel=.055, length=.22, pan=.20, ridge_h=.20, ridge_w=.16)
+COPING = dict(pitch=.20, barrel=.055, length=.26, pan=.30, ridge_h=.20, ridge_w=.16)
 
 
 def yard_wall(k, L=4., h=2.6, t=.37, look=GREY_BRICK, ends=(0, 0)):
@@ -76,7 +76,7 @@ def yard_corner(k): pier(k)
 
 
 # ----------------------------------------------------------------- palace
-PALACE_COPING = dict(pitch=.27, barrel=.075, length=.36, pan=.36, ridge_h=.30, ridge_w=.24, dia=.05, tile=YELLOW_TILE, end=YELLOW_END, ridge=YELLOW_RIDGE, spread=.10)
+PALACE_COPING = dict(pitch=.27, barrel=.075, length=.40, pan=.40, round=8, ridge_h=.30, ridge_w=.24, dia=.05, tile=YELLOW_TILE, end=YELLOW_END, ridge=YELLOW_RIDGE, spread=.10)
 
 
 def palace_wall(k, L=8., h=6., t=.92):

@@ -47,10 +47,10 @@ class Section:
 class Style:
     pitch: float = .235         # course to course
     barrel: float = .064        # half width of a barrel tile
-    length: float = .32         # what shows of one barrel tile
-    pan: float = .34            # what shows of one drawn pan course
+    length: float = .36         # what shows of one barrel tile
+    pan: float = .42            # what shows of one drawn pan course
     arcs: int = 3
-    rear: float = 1.6           # courses drawn this much longer on the back slope of a gable roof
+    rear: float = 2.1           # courses drawn this much longer on the back slope of a gable roof
     round: int = 10             # sides of an eave tile
     fine: bool = True           # eave tiles seen from near
     plainest: bool = False      # and these never from less than ten metres
@@ -159,7 +159,7 @@ class Roof:
         m, st = self.m, self.s
         r, p = st.barrel, st.pitch
         lift = .032                                  # pan edge over pan bed
-        th = np.linspace(-.02, 1.02, st.arcs + 1) * np.pi
+        th = np.linspace(-.02, 1.02, (st.arcs if st.fine else min(st.arcs, 2)) + 1) * np.pi
         ring = np.stack([-np.cos(th), np.sin(th)], 1)
         n = np.stack([ring[:, 0], ring[:, 1], np.full(len(ring), .02)], 1)
         s = np.array([0., 1.])
@@ -174,7 +174,8 @@ class Roof:
         rim = np.array([(-w / 2, lift + .014, 1), (0, .014, 1), (w / 2, lift + .014, 1), (0, -.012, .97)])
         lip = (rim, np.broadcast_to([0, .15, .99], rim.shape), rim[:, :2], np.array([(0, 3, 1), (1, 3, 2)]))
         pan = join(tread, lip) if st.fine else tread
-        disc = shape_of(lambda k: self._disc(k, r * 1.1, st.round if st.fine else 8, st.fine) if not st.plainest else k.lathe_disc(r * 1.1))
+        disc = shape_of(lambda k: self._disc(k, r * 1.1, st.round if st.fine else 7, st.fine and st.round > 8) if not st.plainest else k.lathe_disc(r * 1.1))
+        plain = shape_of(lambda k: self._disc(k, r * 1.1, 8, False)) if st.fine else disc     # on the back slope
         drip = shape_of(lambda k: self._drip(k, w, lift) if not st.plainest else k.plate([(-w / 2, .035), (0, -.085), (w / 2, .035)], .01, Look(0), o=(0, 0, .01), back=False, rim=False))
         for side in self.sides:
             # A sheet facing the sun under the tiles, or light finds the joints.
@@ -221,14 +222,14 @@ class Roof:
                     E.append((np.stack([X, unit(N[0] * .3 + np.array([0, 1, 0]) * .7), np.cross(X, unit(N[0] * .3 + np.array([0, 1, 0]) * .7)), down[0] + unit(t[0]) * .004], -1), T[-1][0]))
                 if not M: continue
                 m.stamp(shape, np.concatenate(M), st.tile, np.concatenate(T))
-                m.stamp(disc if kind == "b" else drip, np.array([e[0] for e in E]), st.end, np.array([e[1] for e in E]) * 1.05)
+                m.stamp((disc if far == 1 else plain) if kind == "b" else drip, np.array([e[0] for e in E]), st.end, np.array([e[1] for e in E]) * 1.05)
 
     def _disc(self, k, r, n=12, fine=True):
         """Round eave tile: rim, sunk field, boss."""
         a = np.linspace(0, 2 * np.pi, n + 1)
         cs = np.stack([np.cos(a), np.sin(a), 0 * a], 1)
         o = np.array([0, r * .12, 0])
-        rings = [(1, .012, .0), (.80, .012, .0), (.72, .003, .8), (.40, .004, -.1), (0, .017, -.35)] if fine else [(1, .012, .15), (.62, .005, .6), (0, .014, -.3)]
+        rings = [(1, .012, .0), (.80, .012, .0), (.72, .003, .8), (.40, .004, -.1), (0, .017, -.35)] if fine else [(1, .012, .15), (.62, .005, .6), (0, .014, -.3)] if self.s.fine else [(1, .012, .5), (0, .004, -.2)]
         k.grid(np.stack([cs * r + o - [0, 0, .03], cs * r + o + [0, 0, .012]]), Look(0), np.stack(np.broadcast_arrays(a[None] * r, np.array([0, .04])[:, None]), -1), n=np.broadcast_to(cs, (2, n + 1, 3)))
         P = np.stack([cs * r * q + o + [0, 0, z] for q, z, _ in rings])
         N = np.stack([unit(-cs * t + [0, 0, 1]) for _, _, t in rings])
@@ -236,13 +237,14 @@ class Roof:
 
     def _drip(self, k, w, lift):
         """Drip tile: a tongue with a scalloped point under each pan."""
-        x = np.linspace(-1, 1, 8 if self.s.fine else 6) * w / 2
+        x = np.linspace(-1, 1, 8 if self.s.fine else 5) * w / 2
         top = lift * (x / (w / 2)) ** 2 + .014
         f = np.abs(x) / (w / 2)
         low = top - .028 - .055 * np.array([max(0, np.cos(q * 1.45)) + .10 * np.cos(q * 9) for q in f])
         z = np.array([.004, .010])
         front = np.stack([np.stack([x, top, 0 * x + z[0]], 1), np.stack([x, low, 0 * x + z[1]], 1)])
         k.grid(front, Look(0), front[..., :2], n=unit(np.array([0, -.08, 1])))
+        if not self.s.fine: return
         rim = np.stack([front[1], front[1] - [0, 0, .014]])
         k.grid(rim, Look(0), rim[..., [0, 2]], n=np.array([0, -1., 0]))
 
@@ -388,7 +390,7 @@ class Roof:
                     a, b = .19, h * .19
                     poly = [(-a, 0), (-a * .8, -b * .8), (-a * .3, -b), (a * .3, -b), (a * .8, -b * .8), (a, 0), (a * .8, b * .8), (a * .3, b), (-a * .3, b), (-a * .8, b * .8)]
                     m.plate(poly, .016, st.ridge.tinted(1.12), o=(x0 + self.cx, yy + h * .355, self.cz + z * (st.ridge_w * .375 + .012)), x=(z, 0, 0), back=False)
-                    m.plate(np.array(poly) * [.45, .5], .012, st.ridge.tinted(1.2), o=(x0 + self.cx, yy + h * .355, self.cz + z * (st.ridge_w * .375 + .022)), x=(z, 0, 0), back=False)
+                    if st.fine: m.plate(np.array(poly) * [.45, .5], .012, st.ridge.tinted(1.2), o=(x0 + self.cx, yy + h * .355, self.cz + z * (st.ridge_w * .375 + .022)), x=(z, 0, 0), back=False)
         for s in (-1, 1):
             p = P[0 if s < 0 else -1]
             self.beast(p + [0, -.02, 0], s, st.ridge_h * (1.9 if ends == "small" else 3.2), ends)
@@ -462,12 +464,12 @@ class Roof:
             if self.kind == "hip": top = min(side.top, side.half / side.k)
             elif self.kind == "hipgable": top = self.A - self.cap
             else: top = side.top
-            d = np.linspace(-self.out + .10, top, 30)
+            d = np.linspace(-self.out + .10, top, 30 if st.fine else 17)
             P = self.pt(side, side.half - side.k * d, d, -.05)
             e = (d + self.out) / (self.over + self.out)
             P[:, 1] += .10 * np.clip(1 - e * 1.6, 0, 1) ** 2          # the last tiles kick up
             self.ridge(P, st.ridge_w * .78, st.ridge_h * .55)
-            t = P[0] - P[3]; yaw = np.arctan2(t[0], t[2])
+            t = P[0] - P[3 if st.fine else 2]; yaw = np.arctan2(t[0], t[2])
             self.finial(P[0] + (P[1] - P[0]) * .3, yaw, .9)
             if n:
                 k0 = np.interp(self.over * .30, d + self.out, np.arange(len(d)))

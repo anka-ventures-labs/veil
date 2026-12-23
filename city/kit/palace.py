@@ -235,7 +235,7 @@ def hall_temple(k):
     four(k, A, B, frame_)
     rise, o = out[0]
     yp = yt + .14 + rise
-    st = Style(wood=OXBLOOD, fly=GREEN.tinted(.6), rafter=RED_BEAM.tinted(.6), edge=VERMILION.tinted(.6), fly_end=GREEN, rafter_end=BLUE, dia=.115, ridge_h=.58, ridge_w=.30, pitch=.28, barrel=.077, length=.60, pan=.66, end=GREEN_END, ridge=GREEN_RIDGE, beasts=4)
+    st = Style(wood=OXBLOOD, fly=GREEN.tinted(.6), rafter=RED_BEAM.tinted(.6), edge=VERMILION.tinted(.6), fly_end=GREEN, rafter_end=BLUE, dia=.115, ridge_h=.58, ridge_w=.30, pitch=.29, barrel=.08, length=1.0, pan=1.2, round=8, end=GREEN_END, ridge=GREEN_RIDGE, beasts=4)
     over = 1.30
     cap = A + o + over - 2.55
     r = hip_roof(k, A + o, B + o, yp, over, (.52, .68, .92), st, "hipgable", cap, beasts=4)
@@ -299,11 +299,11 @@ def hall_throne(k):
         for j, yaw in enumerate((0, np.pi / 2, np.pi, -np.pi / 2)):
             with k.at(0, 0, 0, yaw):
                 h, z = (a, b) if j % 2 == 0 else (b, a)
-                kerb(k, -h, h - .5, z + .03, y + th, .5, .13, MARBLE, 3.2)
+                kerb(k, -h, h - .5, z + .03, y + th, .5, .13, MARBLE, 4.)
                 if j % 2 == 0:
                     for s in (-1, 1):
-                        p, q = sorted((s * (WS + .1), s * (h - .15))); stone_rail(k, (p, z - .16), (q, z - .16), y + th, MARBLE, step=2.35, ends=(1, 1), plain=True)
-                else: stone_rail(k, (-h + .15, z - .16), (h - .15, z - .16), y + th, MARBLE, step=2.35, ends=(0, 0), plain=True)
+                        p, q = sorted((s * (WS + .1), s * (h - .15))); stone_rail(k, (p, z - .16), (q, z - .16), y + th, MARBLE, step=2.7, ends=(1, 1), plain=True)
+                else: stone_rail(k, (-h + .15, z - .16), (h - .15, z - .16), y + th, MARBLE, step=2.7, ends=(0, 0), plain=True)
         ia, ib = (TA[i + 1], TB[i + 1]) if i < 2 else (0, 0)
         if i < 2:
             for s in (-1, 1):
@@ -361,7 +361,7 @@ def hall_throne(k):
         res["a"] = bracket_row(k, h, z, yt + .15, .10, 0, BLUE.tinted(.85), GREEN.tinted(.85), CREAM.tinted(.7), 2, xs=stations(c, 1.8), wall_look=RED_BEAM, beam=.15)
     four(k, X[-1], ZO, lower)
     rise, o = res["a"]
-    st = Style(wood=beam_, fly=GREEN.tinted(.7), rafter=GREEN.tinted(.55), edge=VERMILION, fly_end=GREEN, rafter_end=BLUE, dia=.16, gap=2.9, ridge_h=.55, ridge_w=.34, pitch=.38, barrel=.104, length=1.4, pan=1.6, fine=False, board=RED_BEAM.tinted(.7), spread=.10, **YELLOW)
+    st = Style(wood=beam_, fly=GREEN.tinted(.7), rafter=GREEN.tinted(.55), edge=VERMILION, fly_end=GREEN, rafter_end=BLUE, dia=.16, gap=2.9, ridge_h=.55, ridge_w=.34, pitch=.38, barrel=.104, length=2.1, pan=2.4, fine=False, board=RED_BEAM.tinted(.7), spread=.10, **YELLOW)
     depth = ZO + o + 1.55 - (ZI[-1] + .30)
     hip_roof(k, X[-1] + o, ZO + o, yt + .15 + rise, 1.55, (.56,), st, depth=depth, beasts=4)
     def upper(i, h, z):
@@ -448,7 +448,7 @@ def palace_side(k):
         res[0] = bracket_row(k, h, z, yt + .12, u, 0, BLUE.tinted(.8), GREEN.tinted(.8), CREAM.tinted(.65), 1, xs=stations(c, 1.2), wall_look=RED_BEAM.tinted(.8), beam=.12)
     four(k, A, B, fr)
     rise, o = res[0]
-    st = Style(wood=RED_BEAM.tinted(.6), fly=GREEN.tinted(.65), rafter=GREEN.tinted(.5), edge=VERMILION.tinted(.8), fly_end=GREEN, rafter_end=BLUE, dia=.11, ridge_h=.50, ridge_w=.28, pitch=.28, barrel=.077, length=.55, pan=.60, spread=.10, board=RED_BEAM.tinted(.7), **YELLOW)
+    st = Style(wood=RED_BEAM.tinted(.6), fly=GREEN.tinted(.65), rafter=GREEN.tinted(.5), edge=VERMILION.tinted(.8), fly_end=GREEN, rafter_end=BLUE, dia=.11, ridge_h=.50, ridge_w=.28, pitch=.29, barrel=.08, length=.75, pan=.85, round=8, spread=.10, board=RED_BEAM.tinted(.7), **YELLOW)
     r = hip_roof(k, A + o, B + o, yt + .12 + rise, 1.15, (.54, .80), st, "hipgable", A + o + 1.15 - 1.9, beasts=3)
     for s in (-1, 1): r.gable_end(s, RED_BEAM.tinted(.8), RED_BEAM); r.verge(s, tails=True)
     for a, b in (((A, B), (A, -B)), ((A, -B), (-A, -B)), ((-A, -B), (-A, B))): wall(k, a, b, y0, yt - .4, .5, RED_WALL, RED_WALL, foot=(y0 + .95, .03, GREY_BRICK), cell=.9)
@@ -514,7 +514,7 @@ def palace_gate(k):
         for j, (o, y, q) in enumerate(((.06, -.42, .12), (.14, -.30, .12), (.24, -.18, .18))): m.box((-a - o, h + y, z - .4), (a + o, h + y + q, z + o), MARBLE if j == 2 else arch, bevel=.012, skip="z", axis=0)
         m.block((-a, h, z - .42), (a, h + .75, z), RED_WALL, skip="y", cell=1.1)
         k.solid((-a, h - .3, z - .42), (a, h + .95, z))
-        st_ = Style(fine=False, pitch=.27, barrel=.070, length=.42, pan=.42, ridge_h=.17, ridge_w=.16, spread=.1, age=.5, **YELLOW)
+        st_ = Style(fine=False, pitch=.32, barrel=.080, length=.5, pan=.6, ridge_h=.17, ridge_w=.16, spread=.1, age=.5, **YELLOW)
         f = Section(.12, [.30], [.6], h + .80)
         r = Roof("gable", a + .02, .42, f, st_, m, at=(0, z - .21), rise=0); r.tiles(); r.ridge(np.array([(x, float(f(.42)) - .03, z - .21) for x in np.linspace(-a, a, 12)]), .16, .17)
     four(k, W, B, cor)
@@ -590,7 +590,7 @@ def bell_pavilion(k):
             k.mark("seat", (p + q) / 2, y0, z - .05, np.pi)
     four(k, a, a, fr)
     rise, o = res[0]; yp = yt + .10 + rise
-    st = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.09, ridge_h=.36, ridge_w=.22, length=.36, pan=.40)
+    st = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.09, ridge_h=.36, ridge_w=.22, length=.42, pan=.48, round=8)
     over = .92; b = a + o + over
     f = Section(over, [(b - over) / 3] * 3, (.60, .85, 1.25), yp + roof_drop(st))
     r = Roof("poly", b, b, f, st, m, n=4)

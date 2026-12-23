@@ -155,7 +155,7 @@ def screens(k, half, z, y, h, look, bays=3, lat="step", col=.20, leaves=None, to
         transom(k, a, b, y + h - top, y + h - .10, z, look, 1, "grid", .8)
 
 
-GREEN_ROOF = dict(fine=False, length=.38, pan=.42, tile=GREY_TILE, end=GREEN_END, ridge=GREEN_RIDGE)
+GREEN_ROOF = dict(fine=False, pitch=.26, barrel=.071, length=.46, pan=.52, tile=GREY_TILE, end=GREEN_END, ridge=GREEN_RIDGE)
 
 
 def market_tower(k):
@@ -199,7 +199,7 @@ def market_tower(k):
     def b1(i): H["1"] = bracket_row(k, half, half, yc + .12, u, 7, TW, GREEN.tinted(.62), CREAM.tinted(.55), 1, wall_look=RED_BEAM.tinted(.35))
     ring(b1, k)
     rise, out = H["1"]
-    st = Style(wood=BM, fly=GREENBLACK, rafter=BM, edge=OXBLOOD, dia=.095, ridge_h=.30, ridge_w=.20, **GREEN_ROOF)
+    st = Style(wood=BM, fly=GREENBLACK, rafter=BM, edge=OXBLOOD, dia=.10, gap=2.8, ridge_h=.30, ridge_w=.20, **GREEN_ROOF)
     drop = .035 + .02 + st.dia * .95 + .02 + st.dia
     def skirt(z, yp, over, depth, raise_, s=st):
         f = Section(over, [depth - over], [raise_], yp + drop)
