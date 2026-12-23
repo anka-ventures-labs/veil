@@ -116,3 +116,5 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
   51 named recordings against the recipe. Rebuilt the plan and paving in a
   temporary folder, both byte-identical. Reproduced gameplay failures in the
   isolated suites, then checked fixes with Godot 4.7.2 and synthetic saves.
+
+The checkout action in `checks.yml` is pinned to its commit, as the review asked.
