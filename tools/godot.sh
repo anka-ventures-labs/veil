@@ -11,7 +11,8 @@ lock=.godot/run.lock
 mkdir -p .godot
 until mkdir "$lock" 2>/dev/null; do
 	owner=$(cat "$lock/pid" 2>/dev/null || echo "")
-	if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null; continue; fi
+	# After a restart the number may belong to something else entirely.
+	if [ -n "$owner" ] && ! ps -p "$owner" -o command= 2>/dev/null | grep -q "godot.sh"; then rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null; continue; fi
 	sleep 0.5
 done
 echo $$ > "$lock/pid"

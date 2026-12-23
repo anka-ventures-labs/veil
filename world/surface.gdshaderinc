@@ -42,10 +42,9 @@ float surface_cloud(vec2 p) {
 	return surface_noise(p) * 0.55 + surface_noise(p * 2.7 + 11.3) * 0.3 + surface_noise(p * 7.1 + 4.7) * 0.15;
 }
 
-void surface_vertex(mat4 model, vec3 vertex, vec3 normal) {
-	at = (model * vec4(vertex, 1.0)).xyz;
-	facing = normalize(mat3(model) * normal);
-}
+// Varyings may only be written in vertex() itself, so a shader that uses this
+// file starts its vertex() with SURFACE_VERTEX.
+#define SURFACE_VERTEX at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; facing = normalize(MODEL_NORMAL_MATRIX * NORMAL); slice = UV2.x; finish = UV2.y;
 
 vec3 surface_unpack(vec4 relief) {
 	return vec3(relief.xy, 1.0);
@@ -76,7 +75,7 @@ Surface surface_read(vec2 uv, vec2 uv2, vec4 tint, bool front) {
 
 	// Splash and dust at the foot of a wall, runs under its top.
 	float ground = at.y;
-	vec4 env = anka_field_surface(at, n);
+	vec2 env = anka_field_surface(at, n);
 	float upright = 1.0 - smoothstep(0.3, 0.7, abs(n.y));
 	float foot = upright * (1.0 - smoothstep(0.0, 0.9 + 0.8 * broad, ground)) * wear * step(-0.5, ground);
 	s.albedo = mix(s.albedo, s.albedo * vec3(0.55, 0.49, 0.42) + vec3(0.018, 0.014, 0.009), foot * 0.75);

@@ -9,7 +9,7 @@ shader_type spatial;
 #include "res://world/surface.gdshaderinc"
 
 void vertex() {
-	surface_vertex(MODEL_MATRIX, VERTEX, NORMAL);
+	SURFACE_VERTEX
 }
 
 void fragment() {

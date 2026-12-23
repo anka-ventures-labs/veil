@@ -1,0 +1,179 @@
+extends Node3D
+## Lingzhou, put together from city/plan.json. The rest of the game sees the
+## town only through this file; docs/ARCHITECTURE.md lists what it promises.
+
+const Daylight := preload("res://world/daylight.gd")
+const Ground := preload("res://world/ground.gd")
+const City := preload("res://world/city.gd")
+const Lamps := preload("res://world/lamps.gd")
+const Kit := preload("res://world/kit.gd")
+const Materials := preload("res://world/materials.gd")
+const Field := preload("res://addons/anka_world/environment/field.gd")
+const NAVIGATION := "res://city/navigation.res"
+
+## Hours since midnight, and whole days since the story began.
+var hour := 16.4
+var day := 0
+var night := 0.0
+var rain := 0.0
+var plan: Dictionary
+var navigation_map: RID
+var doors: Array[Dictionary] = []
+var lamps: Array[Dictionary]
+
+var daylight := Daylight.new()
+var ground := Ground.new()
+var city := City.new()
+var lanterns := Lamps.new()
+var field := Field.new()
+
+var _marks := {}
+var _region: RID
+var _seconds := 0.0
+var _indoors := 1.0
+
+
+func _ready() -> void:
+	build()
+
+
+func build() -> void:
+	if plan: return
+	plan = JSON.parse_string(FileAccess.get_file_as_string("res://city/plan.json"))
+	add_child(field)
+	field.setup({"floor": -32.0})
+	daylight.latitude = plan.latitude
+	daylight.declination = plan.declination
+	add_child(daylight)
+	daylight.setup()
+	add_child(ground)
+	ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
+	field.add_ground(ground.mesh, Transform3D.IDENTITY)
+	add_child(city)
+	city.build(plan.buildings, field)
+	doors = city.doors
+	for m: Dictionary in plan.marks:
+		var made := m.duplicate()
+		made.at = _v(m.at)
+		_mark(made)
+	for m in city.marks: _mark(m)
+	add_child(lanterns)
+	for l in city.lamps: lanterns.add(l)
+	lamps = lanterns.records
+	lanterns.reset(40, 8)
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
+		if material: field.bind(material)
+	_navigate()
+	show_now(0.0)
+
+
+func _process(delta: float) -> void:
+	show_now(delta)
+
+
+## Bring sun, sky, lamps and air to `day` and `hour`.
+func show_now(delta: float) -> void:
+	_seconds += delta
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var eye := camera.global_position if camera else Vector3(0, 2, 0)
+	var ahead := -camera.global_basis.z if camera else Vector3.FORWARD
+	var inside := 0.3 if city.room_at(eye) else 1.0
+	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
+	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
+	night = daylight.night
+	rain = daylight.rain
+	lanterns.night = smoothstep(0.35, 0.95, night)
+	lanterns.update(eye, ahead, hour, delta)
+	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
+
+
+# ------------------------------------------------------- what others may ask
+
+## 0 dark, 1 plainly lit, at a point a little above the ground.
+func light_at(p: Vector3) -> float:
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	var sky := lerpf(0.75, 0.05, night)
+	var direct := 0.0
+	if space:
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.UP * 14.0, 1))
+		if up: sky *= 0.4
+		var toward: Vector3 = daylight.rig.sun_direction if daylight.rig.sun_energy > 0.01 else (Daylight.AIR.moon_direction as Vector3).normalized()
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + toward * 60.0, 1)):
+			direct = 0.4 * (1.0 - night) if daylight.rig.sun_energy > 0.01 else 0.13 * (1.0 - daylight.cover)
+	return clampf(sky + direct + lanterns.at_point(p, hour, space) * 0.9, 0.0, 1.0)
+
+
+func marks(kind: String) -> Array:
+	return _marks.get(kind, [])
+
+
+func place(id: String) -> Dictionary:
+	return city.places.get(id, {})
+
+
+func places(tag: String) -> Array:
+	return city.places.values().filter(func(p: Dictionary) -> bool: return p.tag == tag or p.kind == tag)
+
+
+func areas(kind: String) -> Array:
+	return plan.areas.filter(func(a: Dictionary) -> bool: return a.kind == kind)
+
+
+func district(p: Vector3) -> String:
+	for d: Dictionary in plan.districts:
+		if p.x >= d.box[0] and p.z >= d.box[1] and p.x <= d.box[2] and p.z <= d.box[3]: return d.name
+	return "Outside the walls"
+
+
+func indoors(p: Vector3) -> bool:
+	return city.room_at(p) != ""
+
+
+func surface_at(p: Vector3) -> String:
+	if p.y < -0.6 and ground.over_water(p): return "water"
+	if city.room_at(p): return "wood"
+	if p.y > 9.5: return "stone"
+	if p.y > 2.4: return "tile"
+	if absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0: return "stone"
+	return "earth"
+
+
+func set_quality(tier: String) -> void:
+	var level: int = {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}.get(tier, 2)
+	var env := daylight.environment
+	env.ssao_enabled = level > 0
+	env.ssr_enabled = level > 1
+	env.ssr_max_steps = 32 if level < 3 else 64
+	lanterns.reset([16, 28, 40, 64][level], [2, 4, 8, 14][level])
+	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
+	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][level], true)
+
+
+# ----------------------------------------------------------------- building
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func _mark(m: Dictionary) -> void:
+	if not _marks.has(m.kind): _marks[m.kind] = []
+	_marks[m.kind].append(m)
+
+
+func _navigate() -> void:
+	if not ResourceLoader.exists(NAVIGATION): return
+	navigation_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
+	NavigationServer3D.map_set_cell_height(navigation_map, 0.2)
+	NavigationServer3D.map_set_active(navigation_map, true)
+	_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(_region, navigation_map)
+	NavigationServer3D.region_set_navigation_mesh(_region, load(NAVIGATION))
+
+
+func _exit_tree() -> void:
+	if navigation_map.is_valid():
+		NavigationServer3D.free_rid(_region)
+		NavigationServer3D.free_rid(navigation_map)
+		navigation_map = RID()

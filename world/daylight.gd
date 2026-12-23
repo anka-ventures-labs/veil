@@ -1,0 +1,143 @@
+extends Node3D
+## Sun, moon, sky, air and weather over a town, on Atum World's light rig.
+## Set `latitude` and `declination`, then call show_time() every frame.
+
+const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+
+# Loess plateau in early December. AERONET's Beijing and Xianghe winters have a
+# clear-day optical depth of 0.1 to 0.2 at 500 nm; the evening inversion with
+# its cooking smoke is the haze layer below.
+const AIR := {
+	"atmosphere": {"aerosol_depth": 0.2, "mie_anisotropy": 0.7, "stratosphere_depth": 0.02},
+	"adaptation": 0.56,
+	"glow_meter": 1.0,
+	"twilight": 2,
+	"night_meter": 2.0e-5,
+	"cloud_amount": 0.55,
+	"cloud_height": 2100.0,
+	# An hour passes in a minute here. Cloud at sixty times its pace would
+	# streak; this sits between the two clocks.
+	"cloud_wind": Vector2(30.0, 12.0),
+	"high_wind": Vector2(70.0, 26.0),
+	"haze_extinction": 0.16,
+	"haze_height": 0.3,
+	"sun_disc": 26.0,
+	"moon_sky": 0.075,
+	"moon_direction": Vector3(-0.42, 0.66, 0.62),
+	"overcast_tint": Color(0.86, 0.92, 1.0),
+	# Light off loess and grey brick.
+	"bounce_day": Color("e6cda6"),
+	"bounce_night": Color("93a8d6"),
+}
+const MOON := Color(0.62, 0.74, 1.0)
+
+var latitude := 37.2
+var declination := -21.8
+var rig := Rig.new()
+var moon := DirectionalLight3D.new()
+var environment: Environment
+## Results, all 0 to 1.
+var night := 0.0
+var cover := 0.0
+var rain := 0.0
+var haze := 0.0
+var wet := 0.0
+
+var _noise := FastNoiseLite.new()
+var _sky_clock := 9.0
+var _drawn_hour := -99.0
+
+
+func setup() -> void:
+	add_child(rig)
+	rig.setup(AIR)
+	rig.set_clouds(load("res://art/sky/low.webp"), load("res://art/sky/high.webp"))
+	rig.set_overcast(load("res://art/sky/overcast.webp"), Vector3(0.5, 0.01538, 0.6268))
+	environment = rig.environment
+	var holder := WorldEnvironment.new()
+	holder.environment = environment
+	add_child(holder)
+	var sun := rig.sun
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_max_distance = 160.0
+	sun.directional_shadow_split_1 = 0.06
+	sun.directional_shadow_split_2 = 0.17
+	sun.directional_shadow_split_3 = 0.42
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_bias = 0.05
+	sun.shadow_blur = 1.2
+	moon.light_color = MOON
+	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 110.0
+	moon.shadow_normal_bias = 1.2
+	moon.shadow_blur = 1.6
+	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	moon.light_specular = 0.6
+	add_child(moon)
+	moon.look_at_from_position(Vector3.ZERO, -(AIR.moon_direction as Vector3))
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	environment.fog_sun_scatter = 0.12
+	environment.glow_enabled = true
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	environment.glow_hdr_threshold = 1.2
+	environment.glow_bloom = 0.02
+	environment.ssao_radius = 1.1
+	environment.ssao_intensity = 1.7
+	environment.ssao_power = 1.4
+	environment.ssao_light_affect = 0.0
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_noise.frequency = 0.045
+	_noise.seed = 11
+
+
+## Cloud, rain and haze follow from the date alone, so a save needs no more
+## than the hour. The first evening is always fair.
+func forecast(days: float) -> Vector3:
+	var hours := days * 24.0
+	var wave := _noise.get_noise_1d(hours) * 0.5 + 0.5
+	wave *= smoothstep(20.0, 34.0, hours)
+	var clouds := smoothstep(0.5, 0.74, wave)
+	var fall := smoothstep(0.70, 0.84, wave)
+	var h := fposmod(hours, 24.0)
+	# Smoke of the morning and evening fires lies under the inversion.
+	var smoke := exp(-pow((h - 7.4) / 1.5, 2.0)) * 0.8 + exp(-pow((h - 17.8) / 1.7, 2.0)) * 0.55 + 0.14
+	return Vector3(clouds, fall, clampf(smoke * (1.0 - fall), 0.0, 1.0))
+
+
+## days: whole days and the part of one, from the midnight before the story.
+func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
+	var hour := fposmod(days, 1.0) * 24.0
+	var sky := forecast(days)
+	cover = sky.x
+	rain = sky.y
+	haze = sky.z
+	# Paving dries over an hour or two.
+	wet = maxf(rain, move_toward(wet, rain, delta * 0.012))
+	rig.sun_direction = Rig.Atmosphere.sun_direction(latitude, hour, declination)
+	rig.cover = cover
+	rig.haze = haze
+	rig.time = seconds
+	rig.local_level = local
+	# Real ridges stand about 1.5 degrees over the plain in the west.
+	rig.sun_access = smoothstep(0.012, 0.04, rig.sun_direction.y)
+	rig.update_light()
+	night = 1.0 - rig.day
+	var moonlit := smoothstep(0.55, 1.0, night) * (1.0 - cover * 0.85)
+	moon.visible = moonlit > 0.01 and rig.sun_energy < 0.01
+	moon.light_energy = 0.3 * moonlit
+	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain
+	environment.glow_intensity = lerpf(0.35, 0.7, night)
+	RenderingServer.global_shader_parameter_set("veil_night", smoothstep(0.35, 0.95, night))
+	RenderingServer.global_shader_parameter_set("veil_wet", wet)
+	_sky_clock += delta
+	if _sky_clock > 0.5 or absf(hour - _drawn_hour) > 0.05:
+		_sky_clock = 0.0
+		_drawn_hour = hour
+		rig.update_sky()
+		# What lies past the last hill: bare loess in the same light.
+		var land := (rig.sun_light() * maxf(rig.sun_direction.y, 0.0) + rig.sky_light()) * Vector3(0.21, 0.17, 0.125)
+		rig.sky_material.set_shader_parameter("anka_ground_radiance", land)

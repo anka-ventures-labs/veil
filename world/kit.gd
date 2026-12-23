@@ -1,0 +1,56 @@
+extends RefCounted
+## The building files of art/city, loaded once each.
+
+const Materials := preload("res://world/materials.gd")
+const Dir := "res://art/city/"
+
+class Piece:
+	var name: String
+	var mesh: Mesh
+	var solid: Mesh
+	var faces: PackedVector3Array
+	## {mesh, at: Transform3D, door: int, side: 1 or -1}
+	var leaves: Array[Dictionary] = []
+	var info: Dictionary
+
+static var _pieces := {}
+static var _paper: ShaderMaterial
+
+
+static func has(kind: String) -> bool:
+	return ResourceLoader.exists(Dir + kind + ".glb")
+
+
+static func piece(kind: String) -> Piece:
+	if _pieces.has(kind): return _pieces[kind]
+	var p := Piece.new()
+	p.name = kind
+	p.info = JSON.parse_string(FileAccess.get_file_as_string(Dir + kind + ".json"))
+	var root: Node = (load(Dir + kind + ".glb") as PackedScene).instantiate()
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false) + ([root] if root is MeshInstance3D else []):
+		var it := node as MeshInstance3D
+		var tag := String(it.name)
+		if tag == "solid":
+			p.solid = it.mesh
+			p.faces = it.mesh.get_faces()
+			continue
+		_dress(it.mesh)
+		if tag.begins_with("door_"):
+			p.leaves.append({"mesh": it.mesh, "at": it.transform, "door": tag.get_slice("_", 1).to_int(), "side": -1 if tag.ends_with("_l") else 1})
+		elif tag == "mesh": p.mesh = it.mesh
+	root.free()
+	if not p.mesh or not p.solid: push_error("%s.glb lacks mesh or solid" % kind)
+	_pieces[kind] = p
+	return p
+
+
+static func paper() -> ShaderMaterial:
+	if _paper == null:
+		_paper = Materials.dress(load("res://world/paper.gdshader"))
+	return _paper
+
+
+static func _dress(mesh: Mesh) -> void:
+	for i in mesh.get_surface_count():
+		var was := mesh.surface_get_material(i)
+		mesh.surface_set_material(i, paper() if was and was.resource_name.begins_with("paper") else Materials.surface())
