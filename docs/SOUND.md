@@ -43,10 +43,8 @@ greeting, haggle, idle, rain.
 
 Cues the game does not call yet: `boot_stone` and the other `boot_*`, `step`
 and `boot` (surface looked up from the world), `step_brick`, `step_leaves`,
-`land_low`, `land_mid`, `land_high`, `mantle`, `tile_slip`, `bolt_lift`,
-`bolt_open`, `bolt_shut`, `mag_out`, `mag_in`, `casing`, `dress`, `eat`,
-`bow_draw`, `sword_draw`, `spear`, `punch`, `door_shut`, `latch`, `brush`,
-`stamp`, `gong`, `pain`, `roar`. `shot` already brings its own tail, bolt lift,
+`mantle`, `bolt_lift`, `bolt_open`, `bolt_shut`, `mag_out`, `mag_in`, `casing`,
+`dress`, `eat`, `punch`, `latch`, `brush`, `stamp`, `gong`, `pain`, `roar`. `shot` already brings its own tail, bolt lift,
 bolt back and falling case, timed to `rifle.gd`, and `bolt` is the bolt closing.
 
 ## How loud

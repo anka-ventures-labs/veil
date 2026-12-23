@@ -143,8 +143,8 @@ Rifle.spent()                          # an empty case; also the prop case_300
 ```
 
 The model is `awakov_dawid`'s, dressed by Atum World; **the game must show the
-credit in docs/SOURCES_nature.md**. `props/rifle_moves.gd` is the engine's
-`weapons/moves.gd` until the engine here is updated. Made again by
+credit in docs/SOURCES_nature.md**. Its bolt,
+magazine and trigger move by the engine's `weapons/moves.gd`. Made again by
 
 ```
 v/bin/python props/make/rifle.py ~/.local/share/atum-world/weapons/chassis_rifle   # then bake.gd, --import

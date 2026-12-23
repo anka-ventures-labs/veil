@@ -11,6 +11,8 @@ const RECORDINGS := "res://sound/town.bin"
 const CUES := {
 	"step_stone": [50, "World", "step", 1.0], "step_earth": [46, "World", "step", 0.8], "step_wood": [54, "World", "step", 1.3],
 	"step_tile": [56, "World", "step", 1.6], "step_water": [55, "World", "splash", 1.2], "land": [62, "World", "thud", 1.0],
+	"land_low": [56, "World", "step", 0.8], "land_mid": [62, "World", "thud", 1.0], "land_high": [70, "World", "thud", 0.8], "tile_slip": [62, "World", "tick", 0.7],
+	"door_shut": [64, "World", "thud", 1.2], "bow_draw": [50, "World", "creak", 1.8], "sword_draw": [66, "World", "clang", 1.6], "spear": [60, "World", "cloth", 1.5],
 	"splash": [70, "World", "splash", 0.7], "climb": [48, "World", "cloth", 0.9], "ladder": [52, "World", "step", 1.4], "cloth": [44, "World", "cloth", 1.0],
 	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "reload": [64, "World", "bolt", 0.8],
 	"click": [48, "World", "tick", 1.0], "zero": [42, "Interface", "tick", 1.4], "impact": [80, "World", "thud", 1.7], "impact_body": [72, "World", "thud", 0.8],
@@ -62,8 +64,8 @@ func _ready() -> void:
 ## `at` is a Vector3, or null for something heard without a place.
 func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	played[cue] = played.get(cue, 0) + 1
-	if quiet: return
 	assert(CUES.has(cue), "No cue called " + cue)
+	if quiet: return
 	var row: Array = CUES[cue]
 	if sound:
 		sound.play(cue, at, row[0] - softer)

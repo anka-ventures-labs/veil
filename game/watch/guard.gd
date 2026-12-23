@@ -214,6 +214,7 @@ func turn_to(to: Mind) -> void:
 		Mind.HUNT:
 			pose("ready")
 			_reload = maxf(_reload, 0.6)
+			if captain: game.cues.play("sword_draw", global_position)
 			say("hunt")
 		Mind.RETURN:
 			pose("idle")
@@ -386,7 +387,9 @@ func _shoot(dt: float) -> void:
 		return
 	halt()
 	pose("aim")
-	if striking < 0.0: striking = 1.15
+	if striking < 0.0:
+		striking = 1.15
+		game.cues.play("bow_draw", global_position)
 	striking -= dt
 	if striking <= 0.0:
 		striking = -1.0
@@ -409,7 +412,7 @@ func _strike(dt: float) -> void:
 	if striking < 0.0:
 		striking = WINDUP
 		act("cut" if captain else "thrust")
-		game.cues.play("swing", global_position)
+		game.cues.play("swing" if captain else "spear", global_position)
 	striking -= dt
 	if striking <= 0.0:
 		striking = -1.0

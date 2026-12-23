@@ -67,7 +67,9 @@ func tick(dt: float) -> void:
 				if row.wait <= 0.0: row.want = 0.0
 		if row.open != row.want:
 			if row.open < 0.02 and game.player.global_position.distance_to(row.at) < 40.0: game.cues.play("gate", row.at)
+			var was: float = row.open
 			row.open = move_toward(row.open, row.want, dt * 0.8)
+			if was > 0.0 and row.open == 0.0 and game.player.global_position.distance_to(row.at) < 40.0: game.cues.play("door_shut", row.at)
 			_place(row)
 
 

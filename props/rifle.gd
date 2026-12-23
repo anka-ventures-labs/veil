@@ -7,7 +7,7 @@ extends Node3D
 ##   Rifle.low()                   4,200 triangles, for the back and far off
 ##   Rifle.spent()                 an empty .300 case, standing on its base
 
-const Moves := preload("res://props/rifle_moves.gd")
+const Moves := preload("res://addons/anka_world/weapons/moves.gd")
 const Props := preload("res://props/props.gd")
 const FOLDER := "res://art/rifle/"
 const POINTS := {"grip": "Grip", "support": "Fore", "muzzle": "SuppressedMuzzle", "eye": "Eye", "shell_port": "Ejection", "shoulder": "Shoulder"}

@@ -229,6 +229,7 @@ func _step() -> void:
 	var surface := "water" if in_water() else str(game.world.surface_at(global_position))
 	game.watch.noise(global_position, Senses.step(surface, speed(), crouched), "step")
 	var cue := "step_" + (surface if surface in ["stone", "earth", "wood", "tile", "water"] else "stone")
+	if surface == "tile" and running and randf() < 0.08: game.cues.play("tile_slip", global_position)
 	game.cues.play(cue, global_position, 14.0 if crouched else (0.0 if running else 6.0))
 
 
@@ -239,7 +240,7 @@ func _land() -> void:
 	if in_water():
 		game.cues.play("splash", global_position)
 		return
-	game.cues.play("land", global_position)
+	game.cues.play("land_low" if hard < 4.5 else ("land_mid" if hard < HARD else "land_high"), global_position)
 	if game.fx: game.fx.dust(global_position, Vector3.UP, 0.5)
 	for m: Dictionary in game.marks.of("hide"):
 		if m.at.distance_to(global_position) < 2.0: return

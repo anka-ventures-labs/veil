@@ -1,4 +1,3 @@
-# From Atum World, addons/anka_world/weapons/moves.gd at 0b5f86b0ae8b8f1e0037bcaca621c968fd000a7f.
 extends RefCounted
 # Moves the working parts of a gun model to match its action. The model names them `Bolt`,
 # `Magazine` and `Trigger`, with their origins where they turn, muzzle to -Z. A part the model

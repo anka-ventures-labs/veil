@@ -8,6 +8,7 @@ models, sounds, keys or damage. The game says what a hit does. No weapon is name
 | `flight.gd` | Bullets in the air, traced along the way they really take. Also zeroes a sight, spreads a group and says when the crack is heard |
 | `action.gd` | Chamber, magazine, bolt or self-loading, reload |
 | `recoil.gd` | How far the gun comes back and the muzzle rises, from momentum |
+| `moves.gd` | Bolt, magazine and trigger of a model, moved to match the action |
 | `sheets/bolt_300wm.json` | A suppressed bolt-action sniper rifle in .300 Winchester Magnum, with the source of every number |
 
 ```gdscript
@@ -30,8 +31,19 @@ func _on_trigger():
 	kick.kick(sheet.load, sheet.body.mass, sheet.body.length)
 	var eye := camera.global_basis
 	var bore := (-eye.z).rotated(eye.x, elevation)
-	flight.fire(camera.global_position - eye.y * sheet.body.sight, Flight.scatter(bore, sheet.body.group, rng), sheet.load, mask)
+	flight.fire(camera.global_position - eye.y * sheet.body.sight, Flight.scatter(bore, sheet.body.group, rng),
+		sheet.load, mask, [shooter.get_rid()])
 ```
+
+A model with nodes named `Bolt`, `Magazine` and `Trigger` follows the action:
+
+```gdscript
+var moves := Moves.new(model, {"lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})   # degrees and metres
+moves.pose(gun.doing, gun.phase())                    # every frame
+left_hand.position = rest + moves.shift("Magazine")   # a hand that goes with it
+```
+
+`tools/weapons/` in the source repository makes such a model from an openly licensed one.
 
 Metres, seconds, kilograms and radians, +Y up. `bc` is the ballistic coefficient as printed on the box, in lb/in2.
 
@@ -58,6 +70,8 @@ About 6 µs per bullet and frame on an M2, and 2 ms to zero a sight at 800 m, so
 - No spin drift (about a hand's width at 1,000 m) and no turning of the earth. Wind and air are the same everywhere.
 - Colliders stand still within a frame. Something crossing at 10 m/s moves 17 cm in one.
 - Start the bullet at the eye, less the height of the sight, unless the host makes sure no wall stands between eye and muzzle.
+- Exclude the shooter's own bodies. A shot inside a solid shape hits it at once, with a zero normal.
+- The last ray ends at `reach` metres or `life` seconds, whichever comes first.
 - `hold`, bolt and reload times are estimates and marked so. How a stance moves the shooter is for the game to say.
 - The sight does not sway or breathe yet.
 

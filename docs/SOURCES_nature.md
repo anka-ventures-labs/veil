@@ -40,7 +40,6 @@ Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
 | What | From | Licence |
 | --- | --- | --- |
 | `art/rifle` | "Sniper Rifle" by [awakov_dawid](https://sketchfab.com/awakov_dawid), <https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a>. Changed: scaled, levelled, regrouped, brands removed, repainted, suppressor added; here also packed as WebP, and a light version cut from it | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `props/rifle_moves.gd` | Atum World, `addons/anka_world/weapons/moves.gd` | ours |
 
 **The game must show this credit:** "Sniper Rifle" by awakov_dawid, licensed
 under CC BY 4.0, changed.
