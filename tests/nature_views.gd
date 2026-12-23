@@ -124,5 +124,141 @@ func _props(names: PackedStringArray, o: Dictionary) -> void:
 	camera.position = middle + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * (far + 0.3)
 	camera.look_at(middle)
 
-func _scene(_what: String, _o: Dictionary) -> void:
-	pass
+func _camera(o: Dictionary, middle: Vector3, far: float) -> void:
+	camera.fov = o.get("fov", 40.0)
+	var yaw := deg_to_rad(o.get("yaw", 200.0))
+	var pitch := deg_to_rad(o.get("pitch", 3.0))
+	camera.position = middle + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * far
+	camera.position.y = maxf(camera.position.y, 0.3)
+	camera.look_at(middle)
+
+## trees:<species_n,...>  in a row; level=1 shows only the middle meshes.
+func _trees(names: PackedStringArray, o: Dictionary) -> void:
+	const Trees := preload("res://nature/trees.gd")
+	_ground("earth", 120.0)
+	Trees.samples(4)
+	if o.has("gain"): Trees.leaf("all", true).set_shader_parameter("gain", o.gain)
+	var x := 0.0
+	var tall := 0.0
+	var row := Node3D.new()
+	stage.add_child(row)
+	for n in names:
+		var kind := n.get_slice("_", 0)
+		var which := int(n.get_slice("_", 1))
+		var r := Trees.row(kind, which)
+		var node := MeshInstance3D.new()
+		node.mesh = Trees.mesh(kind, which, "mid" if o.get("level", 0.0) > 0.0 else "near", "all")
+		var wide: float = r.spread * float(o.get("gap", 0.9))
+		node.position.x = x + wide * 0.5
+		node.rotation.y = deg_to_rad(o.get("turn", 0.0))
+		row.add_child(node)
+		x += wide
+		tall = maxf(tall, r.height)
+	var yaw := deg_to_rad(o.get("yaw", 200.0))
+	row.rotation.y = yaw
+	row.position = Basis(Vector3.UP, yaw) * Vector3(-x * 0.5, 0, 0)
+	var fov: float = o.get("fov", 40.0)
+	var need := maxf(x * 0.5, tall * 0.56 * 16.0 / 9.0) / (tan(deg_to_rad(fov) * 0.5) * 16.0 / 9.0)
+	_camera(o, Vector3(0, tall * float(o.get("at", 0.5)), 0), o.get("dist", need))
+
+func _scene(what: String, o: Dictionary) -> void:
+	if what.begins_with("trees:"): _trees(what.trim_prefix("trees:").split(","), o)
+	elif what.begins_with("wood"): _wood(o)
+	elif what.begins_with("plants:"): _plants(what.trim_prefix("plants:").split(","), o)
+	elif what == "far": _swap(o)
+	elif what == "hills": _hills(o)
+
+## The country from the wall walk, looking along a bearing.
+func _hills(o: Dictionary) -> void:
+	const Hills := preload("res://nature/hills.gd")
+	var ground: Node3D = load("res://world/ground.gd").new()
+	stage.add_child(ground)
+	ground.build([])
+	var hills := Hills.build()
+	stage.add_child(hills)
+	hills.bind(day.rig)
+	camera.fov = o.get("fov", 55.0)
+	camera.far = 20000.0
+	camera.position = Vector3(o.get("x", 0.0), o.get("up", 9.0), o.get("z", 0.0))
+	camera.rotation = Vector3(deg_to_rad(o.get("pitch", 3.0)), -deg_to_rad(o.get("bearing", 241.0)), 0)
+
+## One species near, middle and photographed, side by side at one distance.
+func _swap(o: Dictionary) -> void:
+	const Trees := preload("res://nature/trees.gd")
+	_ground("earth", 200.0)
+	Trees.samples(4)
+	var kind: String = Trees.species()[int(o.get("kind", 0))]
+	var which := int(o.get("which", 1))
+	var r := Trees.row(kind, which)
+	var step: float = r.spread * 1.15
+	var turn := deg_to_rad(o.get("turn", 0.0))
+	for i in 2:
+		var node := MeshInstance3D.new()
+		node.mesh = Trees.mesh(kind, which, ["near", "mid"][i], "all")
+		node.position.x = (i - 1) * step
+		node.rotation.y = turn
+		stage.add_child(node)
+	Trees.far().set_shader_parameter("level_span", Vector4(-2, -1, 1e6, 1e6))
+	var card := Trees._many(Trees._card(), [Transform3D(Basis(Vector3.UP, turn), Vector3(step, 0, 0))], [Color(r.layer, r.frame * 0.5, 0.5, Trees.TONE.get(kind, 0.75))])
+	card.custom_aabb = AABB(Vector3(-20, 0, -20), Vector3(40, 30, 40))
+	stage.add_child(card)
+	_camera(o, Vector3(0, r.height * 0.5, 0), o.get("dist", 60.0))
+
+## A mixed wood out to 300 m, as the town would plant it.
+func _wood(o: Dictionary) -> void:
+	const Trees := preload("res://nature/trees.gd")
+	_ground("earth", 400.0)
+	Trees.samples(4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var records := []
+	var kinds := Trees.species()
+	for i in int(o.get("count", 260)):
+		var a := rng.randf() * TAU
+		var far := sqrt(rng.randf()) * float(o.get("reach", 260.0))
+		var kind := kinds[rng.randi() % kinds.size()]
+		var at := Vector3(cos(a) * far, 0, sin(a) * far)
+		if at.length() < 8.0: continue
+		records.append({"kind": kind, "variant": rng.randi_range(1, 3), "at": at, "yaw": rng.randf() * TAU, "scale": rng.randf_range(0.85, 1.1)})
+	for i in int(o.get("low", 500)):
+		var kind: String = ["grass", "grass_low", "weed", "rosette", "carpet_thin"][rng.randi() % 5]
+		records.append({"kind": kind, "at": Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), "yaw": rng.randf() * TAU, "scale": rng.randf_range(0.7, 1.2)})
+	var began := Time.get_ticks_usec()
+	Trees.scatter(stage, records)
+	print("scattered ", records.size(), " in ", (Time.get_ticks_usec() - began) / 1000, " ms")
+	Trees.zoom(o.get("zoom", 1.0))
+	_camera(o, Vector3(0, o.get("up", 1.7), 0), 0.01)
+	camera.position = Vector3(0, o.get("up", 1.7), 0)
+	camera.rotation = Vector3(deg_to_rad(-float(o.get("pitch", 0.0))), deg_to_rad(o.get("yaw", 200.0)), 0)
+
+## Low plants in a row, two of each; creepers against a wall.
+func _plants(names: PackedStringArray, o: Dictionary) -> void:
+	const Trees := preload("res://nature/trees.gd")
+	_ground("earth", 40.0)
+	Trees.samples(4)
+	var records := []
+	var step: float = o.get("step", 0.8)
+	var wall := false
+	for i in names.size():
+		var x := (i - (names.size() - 1) * 0.5) * step
+		if names[i].begins_with("creeper"):
+			wall = true
+			records.append({"kind": names[i], "at": Vector3(x, 1.0, 0), "up": Vector3.BACK})
+		elif names[i] == "drift":
+			var d := Trees.drift()
+			stage.add_child(d)
+		else:
+			for k in int(o.get("many", 1)):
+				records.append({"kind": names[i], "at": Vector3(x, 0, 0) + Vector3(sin(k * 9.1), 0, cos(k * 5.3)) * 0.35 * step * signf(k), "yaw": k * 2.1, "scale": 1.0 - 0.07 * k})
+	if wall:
+		var brick := BoxMesh.new()
+		brick.size = Vector3(names.size() * step + 1.0, 3, 0.3)
+		var node := MeshInstance3D.new()
+		node.mesh = brick
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.3, 0.29, 0.28)
+		node.material_override = m
+		node.position = Vector3(0, 1.5, -0.15)
+		stage.add_child(node)
+	Trees.scatter(stage, records)
+	_camera(o, Vector3(0, o.get("at", 0.3), 0), o.get("dist", 3.0))

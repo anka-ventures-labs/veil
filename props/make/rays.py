@@ -51,3 +51,14 @@ class Scene:
         out = np.zeros(len(points), np.float32)
         _c.nearest(self.bvh, _f(points), _f(directions), len(points), far, out)
         return out
+
+
+_c.look.argtypes = [V, F, F, ctypes.c_int, ctypes.c_float, I, F]
+
+
+def look(scene, origins, directions, far=1e3):
+    """First triangle along each ray (or -1), and (distance, u, v)."""
+    n = len(origins)
+    tri, at = np.zeros(n, np.int32), np.zeros((n, 3), np.float32)
+    _c.look(scene.bvh, _f(origins), _f(directions), n, far, tri, at)
+    return tri, at

@@ -15,3 +15,16 @@ once baked.
 
 Looked at and turned down: a photogrammetry pair of guardian lions on
 Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
+
+## Trees and plants
+
+| What | From | Licence |
+| --- | --- | --- |
+| Six barks in `art/nature/bark_*.webp` | [Poly Haven](https://polyhaven.com/textures), page `https://polyhaven.com/a/<name>`: `pine_bark`, `bark_willow_02`, `tree_bark_03`, `bark_brown_01`, `metasequoia_bark`, `sakura_bark` | CC0 |
+| Everything else in `art/nature`: trees, sprigs, leaves, grasses, far cards | Grown, modelled and photographed for the game by `nature/make` | ours |
+
+## Hills
+
+| What | From | Licence |
+| --- | --- | --- |
+| Ground heights behind `art/hills`, zoom 12 round 36.549 N 113.663 E | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, made by Tilezen (Mapzen); here they carry NASA SRTM, courtesy of the U.S. Geological Survey. [Attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | public domain |

@@ -52,3 +52,74 @@ python3 props/make/catalogue.py                # art/props/props.json
 ```
 
 `rays.py` bakes the share of sky each vertex sees; it needs a C compiler.
+
+## Trees and low plants
+
+```gdscript
+const Trees := preload("res://nature/trees.gd")
+Trees.bind(func(m): field.bind(m))     # every plant material, now and later
+Trees.samples(4)                       # when msaa_3d changes: 1, 2, 4 or 8
+Trees.zoom(6.0)                        # through a scope; 1 again after
+Trees.scatter(parent, [                # a townful, once
+    {"kind": "pine", "variant": 1, "at": Vector3(4, 0, 9), "yaw": 1.2, "scale": 1.0},
+    {"kind": "carpet_ginkgo", "at": Vector3(8, 0, 9)},
+    {"kind": "creeper", "at": Vector3(8, 1, 9), "up": Vector3.BACK},   # up: the wall's face
+])
+Trees.make("willow", 2)                # one alone
+Trees.solid("elm", 1)                  # its stem, 2.4 m, middle at 1.2 m
+add_child(Trees.drift())               # blown leaves; keep it under the camera
+```
+
+Species: pine 3, scholar 3, elm 2, willow 3, ginkgo 2, persimmon 2, juniper
+2, bamboo 3, plum 2; `art/nature/trees.json` has their heights and spreads.
+Low plants are the keys of `Trees.PLANTS`: grass, grass_low, weed, rosette,
+reed, creeper, creeper_red, carpet_ginkgo, carpet_brown, carpet_thin.
+
+How it works. `make/growth.py` grows each tree toward points in a crown of
+its own habit (space colonisation), thickens limbs by the pipe model, and
+`make/trees.py` dresses it: bark tubes with scanned bark, and cards cut from
+one atlas. `make/sprigs.py` models the sprigs of that atlas leaf by leaf and
+photographs them. Three levels fade into one another by dither: the near mesh
+to 32 m, a middle one of about a tenth the triangles to 115 m, then a card
+showing one of eight photographs taken round the tree. The middle mesh also
+throws the shadow at every distance to 120 m, since a material with
+alpha_to_coverage cannot. Bare twigs need multisampling to look right; with
+`samples(1)` they fall back to noise.
+
+```
+v/bin/python nature/make/bark.py                      # six barks into an array
+v/bin/python nature/make/sprigs.py [name ...]         # the atlas; then --headless --import
+v/bin/python nature/make/trees.py [name ...]          # raw meshes
+tools/godot.sh --headless --script res://props/make/bake.gd
+python3 nature/make/catalogue.py                      # art/nature/trees.json
+tools/godot.sh --script res://nature/make/photograph.gd -- <dir> [species ...]
+v/bin/python nature/make/far.py <dir>                 # the far cards; then --import
+```
+
+## Hills
+
+```gdscript
+const Hills := preload("res://nature/hills.gd")
+var hills := Hills.build(); add_child(hills); hills.bind(daylight.rig)
+Hills.skyline(rig.sun_direction)       # radians the hills stand over the plain that way
+```
+
+Real ground: a basin of the Taihang in She County, Hebei, turned 98 degrees
+so that the winter sun goes down in the gap between its two highest
+mountains (2 degrees over the plain at bearing 241; 10 to its left, 7 to its
+right). `rig.sun_access` should follow `skyline()` in place of its fixed 1.5
+degrees. The camera needs `far` of 16 km or more.
+
+`make/hills.py` adds what thirty metre data lacks (ledges, gullies), cuts a
+mesh of 225,000 triangles by how much each split shows from the town, and
+bakes normals, sky, cover and the skyline toward the low sun into pictures in
+polar form. The shader draws strips of ploughland, terraces, scrub, beds of
+rock and a little snow by the metre. Far hills are beyond any shadow map, so
+`dusk.gdshaderinc` shades one with another from the baked skyline. Air is the
+rig's own, with the evening haze lying on the plain (`air.gdshaderinc`); it
+takes its density from the environment's fog. It leaves a hole for
+`world/ground.gd` and has no collision.
+
+```
+v/bin/python nature/make/hills.py <folder for tiles>  # then bake.gd, then --import
+```

@@ -198,3 +198,20 @@ void rounded(void *b, const float *facenormals, const float *p, const float *n, 
 void nearest(void *b, const float *o, const float *d, int count, float far, float *out) {
 	for (int i = 0; i < count; i++) { float f = far, x, y; int h = hit(b, &o[i * 3], &d[i * 3], 1e-5f, &f, &x, &y, 0); out[i] = h < 0 ? -1 : f; }
 }
+
+/* first triangle along each ray: tri or -1, and (distance, u, v) */
+typedef struct { const Bvh *b; const float *o, *d; int from, to; float far; int32_t *tri; float *at; } Look;
+static void *looking(void *arg) {
+	Look *j = arg;
+	for (int i = j->from; i < j->to; i++) {
+		float far = j->far, u = 0, v = 0;
+		j->tri[i] = hit(j->b, &j->o[i * 3], &j->d[i * 3], 1e-6f, &far, &u, &v, 0);
+		j->at[i * 3] = far; j->at[i * 3 + 1] = u; j->at[i * 3 + 2] = v;
+	}
+	return 0;
+}
+void look(void *b, const float *o, const float *d, int count, float far, int32_t *tri, float *at) {
+	enum { T = 8 }; pthread_t id[T]; Look job[T];
+	for (int t = 0; t < T; t++) { job[t] = (Look){b, o, d, (int64_t)count * t / T, (int64_t)count * (t + 1) / T, far, tri, at}; pthread_create(&id[t], 0, looking, &job[t]); }
+	for (int t = 0; t < T; t++) pthread_join(id[t], 0);
+}

@@ -1,5 +1,12 @@
 {
- "textures": {},
+ "textures": {
+  "bark_brown_01": "1k",
+  "bark_willow_02": "1k",
+  "metasequoia_bark": "1k",
+  "pine_bark": "1k",
+  "sakura_bark": "1k",
+  "tree_bark_03": "1k"
+ },
  "models": {
   "WoodenTable_01": "1k",
   "antique_ceramic_vase_01": "1k",
@@ -363,6 +370,24 @@
   "models/yellow_onion/textures/yellow_onion_diff_1k.jpg": "ad28b9926c9190398f1006fcf0b89c44255eb41aee5d52391a41ad5fc0f13e80",
   "models/yellow_onion/textures/yellow_onion_nor_gl_1k.jpg": "f471dbeb82baaf3d743f28a254ed94587f83bd6131f03e656655c6d48717f137",
   "models/yellow_onion/yellow_onion.bin": "586c1e459e31e0647d090df4497e88c4e905e598607e9632590fb74cce7ef5f5",
-  "models/yellow_onion/yellow_onion.gltf": "0d4aaa4046c5b471ea7f9197c453f3d48699bc85e06fd13606c8ea09a1dce699"
+  "models/yellow_onion/yellow_onion.gltf": "0d4aaa4046c5b471ea7f9197c453f3d48699bc85e06fd13606c8ea09a1dce699",
+  "textures/bark_brown_01_arm.jpg": "950282c0297c38161b4db28e1156692054ec1dc4a45a018d9ce90995e21510a0",
+  "textures/bark_brown_01_diff.jpg": "4213441aebcb72b9911f5a860e9ce74a61a8f6ce3b9c23d1f204173e7e7f6066",
+  "textures/bark_brown_01_nor.jpg": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+  "textures/bark_willow_02_arm.jpg": "bd11e0f6c91a8e39062f187a17441e1fc7c44997f1d34f3f5323d9e00ea152b5",
+  "textures/bark_willow_02_diff.jpg": "95e1380566834aab220bd8ea9a5287f3bfff46910c18017fcb46ebbbe832024f",
+  "textures/bark_willow_02_nor.jpg": "7d6f905fe7225d96741d191f6ee61c0681603570d28f14e7678df6a3019bc48d",
+  "textures/metasequoia_bark_arm.jpg": "4fbc4aad045702408b2e3060875d7b666ccb8fc0a00b9a3994bec8c549a18404",
+  "textures/metasequoia_bark_diff.jpg": "38821f7d363a5df6ed29a36c6fa331be22290f01ebfd9ce1619edaf165739a77",
+  "textures/metasequoia_bark_nor.jpg": "4f5d765c31965b37ec2aa3b803a3e0e29c6c8edb8df2e7040a2907df65cb062f",
+  "textures/pine_bark_arm.jpg": "1ba20ec25c9f43327d6aa0ea809917854cff553ad7f21fb548e853a5b5ec701a",
+  "textures/pine_bark_diff.jpg": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab",
+  "textures/pine_bark_nor.jpg": "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db",
+  "textures/sakura_bark_arm.jpg": "6818b30aced4603a5b581da2e2bac850179123baef670df55a8c8b22fd40fc4b",
+  "textures/sakura_bark_diff.jpg": "07005839dad2b6f729fbcd1b7cf7260819e92b7b4e95bb241452b559dddb6e09",
+  "textures/sakura_bark_nor.jpg": "01c142d8547ff40219a4abca599842a990aceb4495984bc65aa744f677dd9cc1",
+  "textures/tree_bark_03_arm.jpg": "1f8ee91fdd8b57b2f2d6cec3b630daefb354b2d2cc0d2d520c71f6f890d3b9fd",
+  "textures/tree_bark_03_diff.jpg": "2b48c669a1787d708b1c10b3c726fddf9007099d5eb8873e316d388a8079a12b",
+  "textures/tree_bark_03_nor.jpg": "36d355a7cb1d5158aa4ae8d36792ec1a4e47434063d7d13d0c56dfeb805c237f"
  }
 }
