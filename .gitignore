@@ -1,3 +1,6 @@
 .godot/
 build/
 .DS_Store
+art/.src/
+__pycache__/
+*.pyc

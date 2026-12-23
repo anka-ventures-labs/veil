@@ -1,0 +1,167 @@
+{
+ "side": 2048,
+ "columns": 4,
+ "rows": 5,
+ "layers": [
+  {
+   "name": "brick",
+   "slice": 0,
+   "metres": 2.01,
+   "metallic": 0,
+   "scan": "brick_wall_09",
+   "note": "grey fired brick, thin lime joints"
+  },
+  {
+   "name": "plaster",
+   "slice": 1,
+   "metres": 1.6,
+   "metallic": 0,
+   "scan": "grey_plaster_02",
+   "note": "aged lime plaster"
+  },
+  {
+   "name": "red_plaster",
+   "slice": 2,
+   "metres": 2.0,
+   "metallic": 0,
+   "scan": "red_plaster_weathered",
+   "note": "red ochre limewash of palace walls"
+  },
+  {
+   "name": "lacquer",
+   "slice": 3,
+   "metres": 0.762,
+   "metallic": 0,
+   "scan": "wood_peeling_paint_weathered",
+   "note": "paint over timber: the paint takes the tint, bare wood does not"
+  },
+  {
+   "name": "timber",
+   "slice": 4,
+   "metres": 0.5,
+   "metallic": 0,
+   "scan": "rough_wood",
+   "note": "weathered structural timber, grain along v"
+  },
+  {
+   "name": "planks",
+   "slice": 5,
+   "metres": 2.0,
+   "metallic": 0,
+   "scan": "weathered_planks",
+   "note": "boards along v"
+  },
+  {
+   "name": "tile",
+   "slice": 6,
+   "metres": 3.0,
+   "metallic": 0,
+   "scan": "concrete_floor_worn_001",
+   "note": "fired clay roof tile body"
+  },
+  {
+   "name": "stone",
+   "slice": 7,
+   "metres": 1.96,
+   "metallic": 0,
+   "scan": "rock_tile_floor",
+   "note": "dressed granite in courses"
+  },
+  {
+   "name": "court",
+   "slice": 8,
+   "metres": 3.0,
+   "metallic": 0,
+   "scan": "large_floor_tiles_02",
+   "note": "square grey courtyard brick"
+  },
+  {
+   "name": "alley",
+   "slice": 9,
+   "metres": 2.0,
+   "metallic": 0,
+   "scan": "brick_floor_003",
+   "note": "brick on edge"
+  },
+  {
+   "name": "earth",
+   "slice": 10,
+   "metres": 4.0,
+   "metallic": 0,
+   "scan": "dry_ground_01",
+   "note": "trodden loess"
+  },
+  {
+   "name": "leaves",
+   "slice": 11,
+   "metres": 1.26,
+   "metallic": 0,
+   "scan": "leaves_forest_ground",
+   "note": "leaf litter"
+  },
+  {
+   "name": "rammed",
+   "slice": 12,
+   "metres": 2.0,
+   "metallic": 0,
+   "scan": "clay_plaster",
+   "note": "rammed earth and mud render"
+  },
+  {
+   "name": "bamboo",
+   "slice": 13,
+   "metres": 2.0,
+   "metallic": 0,
+   "scan": "bamboo_wall",
+   "note": "split bamboo"
+  },
+  {
+   "name": "thatch",
+   "slice": 14,
+   "metres": 0.54,
+   "metallic": 0,
+   "scan": "thatch_roof_angled",
+   "note": "reed thatch"
+  },
+  {
+   "name": "cloth",
+   "slice": 15,
+   "metres": 0.271,
+   "metallic": 0,
+   "scan": "rough_linen",
+   "note": "plain weave, takes the tint"
+  },
+  {
+   "name": "metal",
+   "slice": 16,
+   "metres": 2.0,
+   "metallic": 1,
+   "scan": "rusty_metal_04",
+   "note": "old iron and bronze"
+  },
+  {
+   "name": "path",
+   "slice": 17,
+   "metres": 1.8,
+   "metallic": 0,
+   "scan": "grey_stone_path",
+   "note": "garden stones"
+  },
+  {
+   "name": "floor",
+   "slice": 18,
+   "metres": 3.0,
+   "metallic": 0,
+   "scan": "old_wood_floor",
+   "note": "worn indoor boards"
+  },
+  {
+   "name": "rock",
+   "slice": 19,
+   "metres": 2.7,
+   "metallic": 0,
+   "scan": "rock_face_03",
+   "note": "bedrock"
+  }
+ ]
+}
