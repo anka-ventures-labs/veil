@@ -42,7 +42,7 @@ func shot(from: Vector3, to: Vector3, heard: Array, near: Variant) -> void:
 	for g: Node3D in heard:
 		if not line.is_empty() and not g in line.heard: line.heard.append(g)
 	var all: Array = heard if line.is_empty() else line.heard
-	line = {"to": to, "back": back, "shots": shots, "origin": from, "left": 330.0 * game.level().patience, "wait": 1.6, "heard": all, "sectors": []}
+	line = {"to": to, "back": back, "shots": shots, "origin": from, "left": 420.0 * game.level().patience, "wait": 1.6, "heard": all, "sectors": []}
 	if near != null: line.sectors.append(_sector(near))
 	var begin := on_ground(to)
 	for k in range(1, int(FAR / STRETCH) + 1): line.sectors.append(_sector(on_ground(begin + back * STRETCH * k)))
@@ -173,7 +173,7 @@ func _lead(p: Dictionary) -> void:
 	if p.going:
 		p.lost += 0.5
 		var there: bool = p.men.any(func(g: Node3D) -> bool: return g.global_position.distance_to(p.at) < 7.0)
-		if there or p.lost > 150.0:
+		if there or p.lost > 220.0:
 			p.going = false
 			p.look = 24.0 if p.sector.high != null else 10.0
 	else:
