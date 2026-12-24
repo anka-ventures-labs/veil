@@ -15,6 +15,11 @@ const MIDDLE := Vector2(90.0, 115.0)
 const SHADE := 120.0
 const LOW := Vector2(46.0, 62.0)
 const CELL := 28.0
+## In a wood one tree hides the next, so each gives way sooner. Levels of
+## detail for it have names of their own, "near_wood" and so on.
+const WOOD_NEAR := Vector2(13.0, 18.0)
+const WOOD_MIDDLE := Vector2(52.0, 68.0)
+const WOOD_SHADE := 75.0
 ## How bright a photograph is drawn: it has no shadows of its own, so darker
 ## than the leaves were, but thin leaves still glow.
 const TONE := {"ginkgo": 1.15, "willow": 1.0, "pine": 0.85, "juniper": 0.85, "bamboo": 0.85}
@@ -102,7 +107,7 @@ static func zoom(factor: float) -> void:
 static func part(metres: float) -> void:
 	if metres == _part: return
 	_part = metres
-	bark("near").set_shader_parameter("part", metres)
+	for level: String in ["near", "near_wood"]: bark(level).set_shader_parameter("part", metres)
 
 ## Samples a pixel, from the view's msaa_3d: 1, 2, 4 or 8. Bare twigs are
 ## drawn by the sample, and by noise where there is only one.
@@ -112,7 +117,7 @@ static func samples(count: int) -> void:
 		if k.begins_with("twig:"):
 			_materials[k].shader = _twigs()
 			_materials[k].set_shader_parameter("grain", 1.2 / _samples)
-	if _materials.has("far"): _materials["far"].shader = _distant()
+	for each: String in ["far", "far_wood"]: if _materials.has(each): _materials[each].shader = _distant()
 	if _materials.has("far_out"): _materials["far_out"].shader = _country()
 
 static func _country() -> Shader:
@@ -137,7 +142,7 @@ static func bark(level := "near") -> ShaderMaterial:
 	m.shader = preload("res://nature/bark.gdshader")
 	m.set_shader_parameter("bark_albedo", load(FOLDER + "bark_albedo.webp"))
 	m.set_shader_parameter("bark_relief", load(FOLDER + "bark_relief.webp"))
-	if level == "shade": m.set_shader_parameter("shrink", 0.03)
+	if level.begins_with("shade"): m.set_shader_parameter("shrink", 0.03)
 	return _keep("bark:" + level, m, _span(level))
 
 static func leaf(level := "near", twig := false) -> ShaderMaterial:
@@ -150,13 +155,15 @@ static func leaf(level := "near", twig := false) -> ShaderMaterial:
 	m.set_shader_parameter("sprig_relief", load(FOLDER + "sprigs_relief.webp"))
 	return _keep(id, m, _span(level))
 
-static func far() -> ShaderMaterial:
-	if _materials.has("far"): return _materials["far"]
+static func far(wood := false) -> ShaderMaterial:
+	var id := "far_wood" if wood else "far"
+	if _materials.has(id): return _materials[id]
 	var m := ShaderMaterial.new()
 	m.shader = _distant()
 	m.set_shader_parameter("far_albedo", load(FOLDER + "far_albedo.webp"))
 	m.set_shader_parameter("far_relief", load(FOLDER + "far_relief.webp"))
-	return _keep("far", m, Vector4(MIDDLE.x, MIDDLE.y, 1e6, 1e6))
+	var from := WOOD_MIDDLE if wood else MIDDLE
+	return _keep(id, m, Vector4(from.x, from.y, 1e6, 1e6))
 
 ## The same trees out in the country, in the country's air. hills.gd binds
 ## this one to the light rig itself.
@@ -172,6 +179,8 @@ static func _span(level: String) -> Vector4:
 	match level:
 		"near": return Vector4(-2, -1, NEAR.x, NEAR.y)
 		"mid": return Vector4(NEAR.x, NEAR.y, MIDDLE.x, MIDDLE.y)
+		"near_wood": return Vector4(-2, -1, WOOD_NEAR.x, WOOD_NEAR.y)
+		"mid_wood": return Vector4(WOOD_NEAR.x, WOOD_NEAR.y, WOOD_MIDDLE.x, WOOD_MIDDLE.y)
 		"low": return Vector4(-2, -1, LOW.x, LOW.y)
 		"tall": return Vector4(-2, -1, LOW.x * 2.6, LOW.y * 2.6)
 	return Vector4(-2, -1, 1e6, 1e6)
@@ -190,17 +199,17 @@ static func mesh(kind: String, variant := 1, level := "near", shown := "") -> Me
 	if shown != level: made = made.duplicate()
 	for s in made.get_surface_count():
 		var part: String = made.surface_get_name(s)
-		made.surface_set_material(s, bark(shown) if part == "bark" else leaf(shown, part == "twig" and shown != "shade"))
+		made.surface_set_material(s, bark(shown) if part == "bark" else leaf(shown, part == "twig" and not shown.begins_with("shade")))
 	_meshes[id] = made
 	return made
 
 ## A unit card for the photographs: they turn to the eye in the shader.
-static func _card(out := false) -> Mesh:
-	var id := "card_out" if out else "card"
+static func _card(out := false, wood := false) -> Mesh:
+	var id := "card_out" if out else ("card_wood" if wood else "card")
 	if _meshes.has(id): return _meshes[id]
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
-	quad.material = far_out() if out else far()
+	quad.material = far_out() if out else far(wood)
 	_meshes[id] = quad
 	return quad
 
@@ -306,7 +315,7 @@ static func distant(parent: Node3D, records: Array) -> void:
 		parent.add_child(node)
 
 ## Returns the node that holds them all.
-static func scatter(parent: Node3D, records: Array) -> Node3D:
+static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "planting"
 	var groups := {}
@@ -336,16 +345,16 @@ static func scatter(parent: Node3D, records: Array) -> Node3D:
 			holder.add_child(node)
 			continue
 		for level: String in ["near", "mid", "shade"]:
-			var node := _many(mesh(id[0], id[1], "near" if level == "near" else "mid", level), places)
+			var node := _many(mesh(id[0], id[1], "near" if level == "near" else "mid", level + ("_wood" if wood else "")), places)
 			node.name = "%s_%d_%s_%d_%d" % [id[0], id[1], level, id[2].x, id[2].y]
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level == "shade" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Twigs give way in the wind: leave room round the still shape.
 			node.extra_cull_margin = 1.5
-			_ranged_node(node, {"near": NEAR.y, "mid": MIDDLE.y, "shade": SHADE}[level] + CELL * 0.7)
-			if level == "mid": node.visibility_range_begin = maxf(NEAR.x - CELL * 0.75, 0.0)
+			_ranged_node(node, ({"near": WOOD_NEAR.y, "mid": WOOD_MIDDLE.y, "shade": WOOD_SHADE} if wood else {"near": NEAR.y, "mid": MIDDLE.y, "shade": SHADE})[level] + CELL * 0.7)
+			if level == "mid": node.visibility_range_begin = maxf((WOOD_NEAR.x if wood else NEAR.x) - CELL * 0.75, 0.0)
 			holder.add_child(node)
 	for wide: Vector2i in photos:
-		var node := _many(_card(), photos[wide][0], photos[wide][1])
+		var node := _many(_card(false, wood), photos[wide][0], photos[wide][1])
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The cards are unit squares that the shader widens.
 		var box := node.multimesh.get_aabb()

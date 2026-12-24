@@ -224,7 +224,7 @@ static func ways() -> Dictionary:
 
 
 ## The farmhouse is a room too small for the map, behind a door too narrow for
-## it: its free floor, and a step over the sill that people may take.
+## it: this is its free floor.
 static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
 	var out: Array[RID] = []
 	for b: Dictionary in plan.buildings:
@@ -233,18 +233,16 @@ static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
 		var floor_ := NavigationMesh.new()
 		floor_.cell_size = 0.2
 		floor_.cell_height = 0.2
-		floor_.vertices = PackedVector3Array([Vector3(-1.9, 0, -1.0), Vector3(1.7, 0, -1.0), Vector3(1.7, 0, 1.2), Vector3(-1.9, 0, 1.2)])
-		floor_.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+		# A neck in the doorway comes within reach of the yard's map; the rest does not.
+		floor_.vertices = PackedVector3Array([Vector3(-1.9, 0, -1.0), Vector3(1.7, 0, -1.0), Vector3(1.7, 0, 1.6), Vector3(0.5, 0, 1.6), Vector3(-0.2, 0, 1.6), Vector3(-1.9, 0, 1.6), Vector3(0.5, 0, 2.2), Vector3(-0.2, 0, 2.2)])
+		floor_.add_polygon(PackedInt32Array([0, 1, 2, 3, 4, 5]))
+		floor_.add_polygon(PackedInt32Array([4, 3, 6, 7]))
 		var region := NavigationServer3D.region_create()
 		NavigationServer3D.region_set_use_async_iterations(region, false)
 		NavigationServer3D.region_set_map(region, map)
 		NavigationServer3D.region_set_transform(region, at)
 		NavigationServer3D.region_set_navigation_mesh(region, floor_)
-		var link := NavigationServer3D.link_create()
-		NavigationServer3D.link_set_map(link, map)
-		NavigationServer3D.link_set_start_position(link, at * Vector3(0.15, 0, 3.9))
-		NavigationServer3D.link_set_end_position(link, at * Vector3(0.15, 0, 1.1))
-		out.append_array([region, link])
+		out.append(region)
 	return out
 
 
