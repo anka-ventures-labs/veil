@@ -424,7 +424,8 @@ func put_right(o: Dictionary) -> void:
 
 
 func pack() -> Dictionary:
-	return {"guards": guards.map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city, "martial_at": _martial_at}
+	# Men on a stage are put there again by their mission.
+	return {"guards": guards.filter(func(g: Node3D) -> bool: return not g.has_meta("stage")).map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city, "martial_at": _martial_at}
 
 
 func unpack(data: Dictionary) -> void:

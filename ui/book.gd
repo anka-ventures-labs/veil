@@ -1,9 +1,10 @@
 extends "res://ui/ink.gd"
-## The map and the notes: the city as far as it has been walked, the six as far
-## as they are known, and every paper that has been read.
+## The map and the notes: the land as far as it has been walked, the missions
+## under way and done, people, the six as far as they are known, and every paper
+## that has been read.
 
 const Controls := preload("res://game/controls.gd")
-const LEAVES := ["The city", "The six", "Papers"]
+const LEAVES := ["The land", "Journal", "People", "The six", "Papers"]
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
 const HUE := {"water": Color("2f5663"), "pond": Color("2f5663"), "garden": Color("2b3d33"), "court": Color("33403f"), "yard": Color("2c393b"), "drill": Color("3c3a30")}
@@ -24,8 +25,11 @@ var _pen := Vector2.ZERO
 func open() -> void:
 	at = 0
 	top = 0
-	zoom = 1.0
-	middle = Vector2.ZERO
+	# The town, or all the land where the player is out in it.
+	var me: Vector3 = game.player.global_position
+	var out := absf(me.x) > 175.0 or absf(me.z) > 195.0
+	zoom = 0.36 if out else 1.0
+	middle = Vector2(110, -40) if out else Vector2.ZERO
 	if _places.is_empty():
 		for b: Dictionary in game.world.plan.buildings:
 			var p: Dictionary = game.world.place(b.id)
@@ -45,7 +49,7 @@ func _process(_dt: float) -> void:
 
 
 func _count() -> int:
-	return [8, 6, maxi(1, game.state.papers.size())][leaf]
+	return [8, maxi(1, _journal().size()), maxi(1, _friends().size()), 6, maxi(1, game.state.papers.size())][leaf]
 
 
 func move(way: Vector2i) -> void:
@@ -63,7 +67,15 @@ func turn_leaf(way: int) -> void:
 
 
 func choose() -> void:
-	if leaf == 2:
+	if leaf == 1:
+		var rows := _journal()
+		if at < rows.size() and game.missions.doing(rows[at].id):
+			game.missions.follow(rows[at].id)
+			game.state.tracked = ""
+			game.cues.play("choose")
+		return
+	if leaf == 2: return
+	if leaf == 4:
 		if not game.state.papers.is_empty():
 			game.reading = _papers[at]
 			game.open("read")
@@ -82,7 +94,7 @@ func back() -> void:
 
 
 func wheel(way: int) -> void:
-	if leaf == 0: zoom = clampf(zoom * (1.2 if way < 0 else 1.0 / 1.2), 1.0, 5.0)
+	if leaf == 0: zoom = clampf(zoom * (1.2 if way < 0 else 1.0 / 1.2), 0.34, 5.0)
 	else: at = clampi(at + way, 0, _count() - 1)
 	_pan(Vector2.ZERO)
 
@@ -110,8 +122,7 @@ func click(p: Vector2) -> void:
 
 func _pan(by: Vector2) -> void:
 	middle -= by / _scale()
-	var room := 180.0 * (1.0 - 1.0 / zoom)
-	middle = middle.clamp(Vector2(-room, -room), Vector2(room, room))
+	middle = middle.clamp(Vector2(-300, -380), Vector2(520, 300))
 
 
 func _ids() -> Array:
@@ -153,8 +164,10 @@ func _draw() -> void:
 	_boxes.clear()
 	match leaf:
 		0: _city(f)
-		1: _six(f)
-		2: _paper_list(f)
+		1: _journal_leaf(f)
+		2: _people(f)
+		3: _six(f)
+		4: _paper_list(f)
 	var words := "LB, RB to turn the page     A to choose     B to close" if Controls.pad else "Q, E to turn the page     Enter to track     Wheel and drag to look closer     Escape to close"
 	txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
 
@@ -206,8 +219,9 @@ func _marks(c: Rect2) -> void:
 				elif kind[0] == "ladder": draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
 				elif kind[0] == "hide": draw_line(q - Vector2(4, 0), q + Vector2(4, 0), kind[1], 3.0)
 				else: draw_circle(q, 2.4, kind[1]))
-	for m: Dictionary in game.marks.of("hideout"):
-		if state.base == int(m.id) or (state.base < 0 and state.found.has("hideout %d" % int(m.id))): dot.call(m.at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
+	var shelters: Array = game.marks.of("hideout")
+	for i in shelters.size():
+		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)): dot.call(shelters[i].at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
 	var ids := _ids()
 	for i in 7:
 		var p: Vector3
@@ -220,6 +234,18 @@ func _marks(c: Rect2) -> void:
 			draw_circle(q, 10, Color("ab3927") if i < 6 else Color("27735b"))
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
 			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1))
+	for m: Dictionary in game.marks.of("perch"):
+		if state.found.has("perch " + str(m.id)): dot.call(m.at, func(q: Vector2) -> void:
+			draw_polyline(PackedVector2Array([q + Vector2(-6, 5), q + Vector2(0, -6), q + Vector2(6, 5)]), GOLD, 2.0, true)
+			txt(q + Vector2(9, 5), m.name, 12, PAPER, SANS, 0, true))
+	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
+		var p: Dictionary = game.world.place(id)
+		if not p.is_empty() and state.found.has("place " + id): dot.call(p.at, func(q: Vector2) -> void:
+			draw_circle(q, 3, JADE)
+			txt(q + Vector2(8, 5), {"farm_house": "The Tians", "hermitage": "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id], 12, PAPER, SANS, 0, true))
+	var step: Dictionary = game.missions.step_of(game.missions.followed().get("id", ""))
+	var goal: Variant = game.find(step.get("mark", {})) if not step.is_empty() else null
+	if goal != null and state.tracked == "": dot.call(goal, func(q: Vector2) -> void: diamond(q, 8, GOLD, true))
 	var me: Vector3 = game.player.global_position
 	var q := _to(Vector2(me.x, me.z), c)
 	if c.has_point(q):
@@ -260,6 +286,87 @@ func _choices(p: Vector2, wide: float) -> void:
 		draw_circle(Vector2(p.x + 6, key), 4, row[1])
 		txt(Vector2(p.x + 20, key + 5), row[0], 13, MUTE, BOLD)
 		key += 21
+
+
+## Under way first, then what is done, the latest first.
+func _journal() -> Array:
+	var past: Array = game.state.missions.done.duplicate()
+	past.reverse()
+	return game.missions.under_way() + past.map(func(id: String) -> Dictionary: return game.missions.row(id))
+
+
+func _journal_leaf(f: Rect2) -> void:
+	var o := f.position + Vector2(36, 98)
+	var rows := _journal()
+	if rows.is_empty():
+		passage(o, "Nothing is asked of you.", 520, 18, MUTE)
+		return
+	var h := pt(16) + 18.0
+	var fits := int((f.size.y - 170) / (h + 4))
+	at = clampi(at, 0, rows.size() - 1)
+	top = clampi(top, maxi(0, at - fits + 1), at)
+	var first: String = game.missions.followed().get("id", "")
+	for i in mini(fits, rows.size() - top):
+		var r: Dictionary = rows[i + top]
+		var done: bool = game.missions.done(r.id)
+		_row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), r.title, "done" if done else ("followed" if r.id == first else ("aside" if r.get("side", false) else "")), done)
+	var row: Dictionary = rows[at]
+	var x := o.x + 432
+	var wide := f.end.x - x - 40
+	txt(Vector2(x, o.y + 28), row.title, 32, PAPER, SERIF)
+	txt(Vector2(x, o.y + 54), "%s" % game.missions.acts[int(row.act) - 1].title, 14, GOLD, BOLD)
+	var y := o.y + 74
+	y += passage(Vector2(x, y), row.why, wide, 17, PAPER) + 20
+	var now := int(game.state.missions.at.get(row.id, 999))
+	for i in row.steps.size():
+		if i > now: break
+		var s: Dictionary = row.steps[i]
+		var past: bool = i < now
+		diamond(Vector2(x + 6, y + 11), 4, JADE if past else GOLD, past)
+		y += passage(Vector2(x + 22, y), s.text, wide - 22, 16, MUTE if past else PAPER) + 6
+		if not past and s.has("help"): y += passage(Vector2(x + 22, y), preload("res://ui/hud.gd").said(s.help), wide - 22, 14, JADE) + 6
+
+
+## Everybody with a name whom the player has met, and how things are between them.
+func _friends() -> Array:
+	return game.story.folk.filter(func(p: Dictionary) -> bool: return game.state.know(p.id + ".met") or game.state.bonds.has(p.id))
+
+
+func _people(f: Rect2) -> void:
+	var o := f.position + Vector2(36, 98)
+	var rows := _friends()
+	txt(Vector2(o.x, o.y + 24), game.legend.title(), 28, GOLD, SERIF)
+	var words := ["Nobody here has a word for you.", "Something happened at Stone Ford that nobody can explain.", "They lower their voices for it, and then they smile.", "Nobody in office sleeps well under that mountain."]
+	passage(Vector2(o.x, o.y + 36), words[game.legend.stage()], 390, 15, MUTE)
+	for i in 2:
+		var y := o.y + 96 + i * 26
+		txt(Vector2(o.x, y), ["Feared", "Known"][i], 14, MUTE, BOLD)
+		draw_rect(Rect2(o.x + 90, y - 9, 300, 6), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(o.x + 90, y - 9, 300 * [game.legend.fear, game.legend.known][i], 6), [JADE, RED][i])
+	var h := pt(16) + 18.0
+	for i in rows.size():
+		var p: Dictionary = rows[i]
+		_row(i, Rect2(o.x, o.y + 150 + i * (h + 4), 390, h), p.name, _between(p.id), game.state.know(p.id + ".dead"))
+	var x := o.x + 432
+	var wide := f.end.x - x - 40
+	txt(Vector2(x, o.y + 28), "How the wards think of you", 26, PAPER, SERIF)
+	var y := o.y + 54
+	for ward: String in game.state.trust:
+		var t := int(game.state.trust[ward])
+		txt(Vector2(x, y + 14), ward, 15, PAPER if state_known(ward) else Color(PAPER, 0.4), BOLD)
+		for k in 7: diamond(Vector2(x + wide - 150 + k * 20, y + 9), 5, JADE if t > 0 else (RED if t < 0 else MUTE), k == t + 3)
+		y += 28
+
+
+func state_known(ward: String) -> bool:
+	return game.state.found.has(ward)
+
+
+func _between(id: String) -> String:
+	if game.state.know(id + ".dead"): return "dead"
+	if game.state.know("love." + id): return "together"
+	var n := int(game.state.bonds.get(id, 0))
+	return "" if n == 0 else ["knows you", "likes you", "trusts you", "close"][clampi(int((n - 1) / 2.0), 0, 3)]
 
 
 func _six(f: Rect2) -> void:

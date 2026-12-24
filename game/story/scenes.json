@@ -1,0 +1,30 @@
+{
+"jars":{"things":[
+ {"tag":"one","prop":"wine_jar_one","place":"hermitage","off":[24,0.0,-6]},
+ {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[25.5,0.0,-6.3]},
+ {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[27,0.0,-6.1]}]},
+"levy":{"actors":[
+ {"tag":"captain","is":"watch","role":"guard_captain","captain":true,"title":"Levy Sergeant Kou","place":"farm_yard","off":[1.2,0,0.6],"yaw":90},
+ {"tag":"one","is":"watch","role":"guard","title":"a levy man","place":"farm_yard","off":[-1.4,0,2.6],"yaw":60},
+ {"tag":"two","is":"watch","role":"guard","title":"a levy man","place":"farm_store","off":[0,0,2.4],"yaw":0}],
+ "breaks":"captain","exit":["levy_post",[0,0,0]],"stays":210,"cry":"Thunder! Thunder, and not a cloud!",
+ "says":[[2,"captain","A third. And a third of what you are hiding."],[9,"tian","That is the seed. Take that and there is no spring."],[16,"captain","Then there will be no spring. Hold his arms."],[24,"zhou","He is sixty-one! He is sixty-one years old!"],[34,"captain","What about the girl? The girl can carry."],[44,"one","Sergeant. It's only millet."],[52,"captain","It is never only millet."],[80,"captain","Load it. All of it."],[120,"captain","Next year have it ready."]]},
+"porter":{"actors":[
+ {"tag":"porter","is":"folk","role":"farmer","title":"a porter with a bandaged arm","talk":"porter","place":"","off":[30,0,81],"pose":"sit"}]},
+"ku":{"actors":[
+ {"tag":"ku","is":"watch","role":"guard_captain","captain":true,"title":"Sergeant Ku, who sells the passes","place":"great_bridge","off":[2,0,0],"yaw":90},
+ {"tag":"clerk","is":"watch","role":"guard","title":"Ku's man","place":"great_bridge","off":[-2,0,3],"yaw":0}],
+ "breaks":"ku","exit":["barracks_gate",[0,0,4]]},
+"scale":{"things":[{"tag":"weight","prop":"ginger","place":"salt_store_111","off":[2.4,0.0,7.2]}]},
+"gang":{"actors":[
+ {"tag":"chief","is":"watch","role":"guard_captain","captain":true,"title":"a recruiting sergeant","place":"hamlet","off":[0,0,2],"yaw":0},
+ {"tag":"one","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[-6,0,5],"yaw":-40},
+ {"tag":"two","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[7,0,4],"yaw":40,"bow":true},
+ {"tag":"three","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[2,0,9],"yaw":180}],
+ "breaks":"chief","exit":["levy_post",[0,0,0]],"stays":300,"cry":"It's him! It's the Ghost! Leave the rope!"},
+"landing":{"actors":[
+ {"tag":"one","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[4,0,4],"yaw":0},
+ {"tag":"two","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[-4,0,4],"yaw":0,"bow":true},
+ {"tag":"three","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[7,0,9],"yaw":70},
+ {"tag":"four","is":"watch","role":"guard_captain","captain":true,"title":"the steward's captain","place":"ferry","off":[-1.6,0,2.4],"yaw":0}]}
+}

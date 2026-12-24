@@ -37,6 +37,8 @@ var carrying: Node3D
 var doing := ""
 var stamina := 1.0
 var breath := 1.0
+## Whose words they are, below the picture.
+var title := "You"
 var holding_breath := false
 var lean := 0.0
 ## Where the legs are told to go, -1 to 1 right and back. Scripts may drive.

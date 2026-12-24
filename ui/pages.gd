@@ -76,6 +76,8 @@ func rows(kind: String) -> Array[Dictionary]:
 				game.open("")})
 			out.append({"label": "Leave, and let the city go on", "act": _finish})
 		"epilogue": out.append({"label": "Go on", "act": _next_leaf})
+		"tale": out.append({"label": "Go on", "act": game.turn_tale})
+		"scene": out.append({"label": "Go on", "act": game.cinema.hurry})
 		"read": out.append({"label": "Put it away", "act": func() -> void: game.open("")})
 	return out
 
@@ -89,6 +91,8 @@ func back(kind: String) -> void:
 			game.open("settings")
 		"level": game.open("title")
 		"epilogue": _next_leaf()
+		"tale": game.turn_tale()
+		"scene": game.cinema.finish()
 		"talk": game.speak("")
 		_: game.open("")
 
@@ -293,6 +297,8 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			if game.talking.get("id", "") == "street": out.append({"text": _trust_words(), "size": 15, "ink": Ink.MUTE})
 		"pause":
 			out.append({"head": "How it stands"})
+			out.append({"big": game.legend.title()})
+			out.append({"pair": ["Act", game.missions.acts[maxi(1, game.missions.act()) - 1].title]})
 			out.append({"pair": ["Offices changed", "%d of 6" % state.fates.size()]})
 			out.append({"pair": ["Papers read", "%d of %d" % [state.papers.size(), game.story.papers.size()]]})
 			out.append({"pair": ["Talk overheard", str(state.heard.size())]})
@@ -300,7 +306,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"pair": ["Drums raised", str(state.tally.raised)]})
 			out.append({"text": _trust_words(), "size": 16, "ink": Ink.MUTE})
 		"level":
-			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "The city as it was meant.",
+			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "The story as it was meant.",
 				"ghost": "They notice quickly and look for a long time. The scope gives no distances."}.get(row.get("id", ""), "")})
 		"slots":
 			var h := Saves.headline(row.get("slot", ""))
@@ -320,7 +326,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
 		"wait": out.append({"text": "The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them."})
-		"leave": out.append({"text": "Once you are through the gate you will not come back. What you did here stays done, and what you left alone stays as it was." if not state.know("boat.leaving") else "The boat goes before light. It does not come back."})
+		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
 	return out
 
@@ -331,7 +337,8 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	elif row.get("item", "") == "servant": out.append({"text": game.story.goods.clothes.servant.line})
 	elif row.has("help"): out.append({"text": row.help})
 	out.append({"head": "In your bag"})
-	for item: String in ["coin", "timber", "salvage", "rounds", "medicine", "stone", "cracker", "thunder"]:
+	for item: String in ["coin", "timber", "salvage", "rounds", "medicine", "stone", "cracker", "thunder", "haws", "strings", "ribbon"]:
+		if int(state.bag.get(item, 0)) == 0 and item in ["haws", "strings", "ribbon"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
 	out.append({"pair": ["Health", "%d of 100" % int(state.health)]})
 

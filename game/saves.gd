@@ -77,7 +77,20 @@ static func read(slot: String) -> Dictionary:
 
 ## Brings an older save up to today's shape, one version at a time.
 static func bring_up(data: Dictionary, today: int) -> Dictionary:
-	return data if data.get("version", today + 1) <= today else {}
+	if data.get("version", today + 1) > today: return {}
+	if data.version < 2: _to_campaign(data)
+	return data
+
+
+## Before the campaign there was a city and no story. Whoever played in it has
+## the rifle and knows the streets: they join at the second ledger.
+static func _to_campaign(data: Dictionary) -> void:
+	data.version = 2
+	var s: Dictionary = data.state
+	s.trust["Stone Ford"] = 0
+	for fact in ["has.rifle", "levy.over", "levy.left", "tian.after", "zhou.met", "zhou.fed", "water.given", "tian.met", "lan.met", "lan.shrine", "su.met", "su.deal", "slept"]: s.facts[fact] = true
+	s.missions = {"at": {"second_column": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse"], "act": 2, "told": 2, "followed": "second_column"}
+	if "townsman" not in s.clothes: s.clothes.append("townsman")
 
 
 static func headline(slot: String) -> Dictionary:

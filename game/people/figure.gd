@@ -7,6 +7,8 @@ var stop := {}
 ## Hour count (day * 24 + hour) until which the book is shut.
 var wary_until := -1.0
 var gone_away := false
+## Walking with the player, or showing the way: scenes.gd moves them.
+var with_me := false
 
 var _there := false
 
@@ -57,7 +59,7 @@ func place() -> Vector3:
 
 
 func think(_dt: float) -> void:
-	if not up() or gone_away: return
+	if not up() or gone_away or with_me: return
 	keep_hours(false)
 	if walking() or _there: return
 	if global_position.distance_to(place()) > 3.0 and not _there:
