@@ -11,7 +11,8 @@ const Report := preload("res://addons/anka_world/weapons/report.gd")
 const Shots := preload("res://addons/anka_world/audio/bank.gd")
 const GUNS := "res://sound/guns/sounds"
 ## dB. Report takes 31 off for a suppressor and has no crack in one's own shot.
-## Set so that the rifle is above a shout and below a powder charge. ESTIMATE.
+## With 6 back the rifle measured -19 dB over its loudest eighth of a second, a
+## powder charge at 12 m -18, the pistol -27 and a shout at 6 m the same.
 const GUNS_UP := 6.0
 ## name: [level, bus, stand-in, pitch]
 const CUES := {

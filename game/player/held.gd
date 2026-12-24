@@ -10,8 +10,8 @@ const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 ## Bare hands in a plain rolled sleeve. The gloves without finger tips that also
 ## come with the engine belong to no robe, and he wears one most of the time.
 const ARMS := "res://art/hands/field"
-## What the sleeve's picture is on average, linear, measured on its cloth.
-const CLOTH := Color(0.0427, 0.0464, 0.0259)
+## How bright the grey cloth is on average, linear: props/make/sleeve.py.
+const CLOTH := 0.18
 
 var game: Node3D
 ## id: {model, moves, muzzle, port, scope, nearer}
@@ -103,4 +103,4 @@ func follow(dt: float, head: Transform3D) -> void:
 func _sleeves() -> void:
 	_worn = game.state.worn
 	var dye: Color = (game.player.person._look_.main as Color).srgb_to_linear()
-	hands.look.set_shader_parameter("sleeve", Color(dye.r / CLOTH.r, dye.g / CLOTH.g, dye.b / CLOTH.b).linear_to_srgb())
+	hands.look.set_shader_parameter("sleeve", Color(dye.r / CLOTH, dye.g / CLOTH, dye.b / CLOTH).linear_to_srgb())

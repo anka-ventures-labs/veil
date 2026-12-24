@@ -384,7 +384,7 @@ func _the_rest() -> void:
 func _friends() -> void:
 	part("Friends, and more than that")
 	await campaign()
-	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"], "act": 3, "told": 5, "followed": ""}
+	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "short_iron"], "act": 3, "told": 5, "followed": ""}
 	game.story.apply(["fact has.rifle", "fact zhou.met", "fact tian.met", "fact lan.met", "fact lan.shrine", "fact levy.over", "fact tian.after", "bond lan 3", "fear 40"])
 	game.state.papers.append("owens_tag")
 	await seconds(0.5)
