@@ -27,7 +27,7 @@
 "city":{"place":"east_gate","cast":{"me":{"me":true},"tian":{"who":"tian"},"g":{"role":"guard","seed":41,"hold":"spear","name":"A guard"},"h":{"role":"guard","seed":44,"hold":"spear","name":"A guard"}},"shots":[
  {"fade":"in","time":6,"put":[["me",[1.0,34],180,"idle"],["tian",[-0.4,33],180,"idle"],["g",[-4.4,9.4],0,"guard"],["h",[4.4,9.4],0,"guard"]],"go":[["me",[1.0,22],1.3],["tian",[-0.4,21],1.3]],"cam":{"from":[3.8,1.2,38],"to":[2.6,2.4,36],"look":[0,9,0],"then":[0,5,8],"fov":54},"says":[["tian","Lingzhou. Eleven hundred years, and they have mended it twice."]]},
  {"cam":{"from":[-3.4,1.6,13],"look":"me","fov":30},"go":[["me",[1.0,14],1.2],["tian",[-0.4,13],1.2]],"says":[["tian","Look at your feet. Not like that. Like they hurt."],["g","What's he?"],["tian","My wife's nephew. He is simple."]]},
- {"fade":"out","cam":{"from":[2.6,1.6,10.8],"look":"g","fov":32},"says":[["g","He's big, for simple."],["tian","It all went to the outside."]]}]},
+ {"fade":"out","cam":{"from":[-2.6,1.6,12.4],"look":"g","fov":30},"says":[["g","He's big, for simple."],["tian","It all went to the outside."]]}]},
 
 "teahouse":{"place":"teahouse","cast":{"me":{"me":true},"su":{"who":"su"},"a":{"role":"merchant","seed":7,"name":"A silk dealer"},"b":{"role":"elder","seed":9,"name":"An old man"}},"shots":[
  {"fade":"in","time":5,"put":[["me",[0.6,6.6],180,"idle"],["su",[-1.4,5.4],60,"idle"],["a",[2.6,6.0],250,"sit"],["b",[3.6,6.6],240,"sit"]],"cam":{"from":[5.6,2.5,9.6],"to":[4.6,2.2,8.8],"look":[1.2,1.1,5.8],"fov":42},"says":[["a","Not a cloud. I had it from a man who had it from the sergeant's boots."],["b","What did the boots say?"],["a","They said, run."]]},
@@ -75,9 +75,9 @@
  {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":26},"says":[["cao","Then it is thunder after all. Shut the gates. All of them but the water."]]}]},
 
 "boat":{"place":"ferry","cast":{"cao":{"who":"cao"},"p":{"role":"servant","seed":91,"name":"A boatman"},"g":{"role":"imperial","seed":92,"hold":"spear","name":"The steward's captain"}},"shots":[
- {"fade":"in","time":5,"put":[["cao",[0,3.4],180,"idle"],["p",[2.0,2.0],250,"work"],["g",[-2.2,4.6],140,"guard"]],"cam":{"from":[6.6,1.0,9.4],"to":[5.6,1.4,8.2],"look":[0,1.2,3],"fov":38},"says":[["cao","Six. Count them again."],["p","Six, Excellency. She sits low."]]},
- {"cam":{"from":[0.8,1.6,5.6],"look":"cao","fov":26},"says":[["g","Why do we wait for light?"],["cao","Because I have read every report that was ever written about him. He has never been seen to miss. I should like to see him first."]]},
- {"fade":"out","time":3.6,"cam":{"from":[-1.0,1.7,2.4],"look":"cao","then":[60,60,-60],"fov":36}}]},
+ {"fade":"in","time":5,"put":[["cao",[0,3.6],95,"idle"],["p",[2.2,3.4],270,"work"],["g",[-2.6,1.6],170,"guard"]],"cam":{"from":[-3.6,1.7,-1.6],"to":[-2.6,1.6,-0.4],"look":[0.6,1.3,3.6],"fov":40},"says":[["cao","Six. Count them again."],["p","Six, Excellency. She sits low."]]},
+ {"put":[["cao",[0,3.6],205,"idle"]],"cam":{"from":[-1.0,1.6,1.6],"look":"cao","fov":28},"says":[["g","Why do we wait for light?"],["cao","Because I have read every report that was ever written about him. He has never been seen to miss. I should like to see him first."]]},
+ {"fade":"out","time":3.6,"cam":{"from":[1.3,1.75,5.0],"look":"cao","then":[-88,46,-92],"fov":44}}]},
 
 "cao_walks":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"w":{"role":"townswoman","seed":82,"name":"A woman with a bowl"},"x":{"role":"elder","seed":83,"name":"An old man"},"p":{"role":"farmer","seed":81,"name":"A porter"}},"shots":[
  {"fade":"in","time":6,"put":[["cao",[0,26],180,"idle"],["w",[2.8,12],250,"listen"],["x",[-2.8,13],110,"listen"],["p",[-3.2,10.6],100,"listen"]],"go":[["cao",[0,12],0.9]],"cam":{"from":[1.6,1.3,7.4],"to":[1.2,1.5,8.2],"look":"cao","fov":34},"says":[["cao","Millet, nine thousand one hundred bushels. Reported, none."],["cao","Wheat, three thousand and forty. Reported, none."]]},
@@ -85,7 +85,7 @@
 
 "ledge":{"place":"farm_ledge","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
  {"fade":"in","time":4.5,"put":[["me",[0.45,0],0,"sit"],["lan",[-0.45,0.05],0,"sit"]],"cam":{"from":[2.6,1.5,-2.8],"to":[1.8,1.4,-2.4],"look":[0,0.9,0.6],"fov":42}},
- {"cam":{"from":[0.9,1.1,1.7],"look":[-0.4,0.95,0],"fov":30},"says":[["lan","You can see mother's washing."]],"time":3.5}]},
+ {"cam":{"from":[0.7,1.45,1.9],"look":[-0.3,1.25,0],"fov":38},"says":[["lan","You can see mother's washing."]],"time":3.5}]},
 
 "lan_yes":{"place":"farm_gate","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
  {"time":3.4,"put":[["me",[0.32,2.4],180,"idle"],["lan",[0,1.5],0,"idle"]],"go":[["me",[0.12,2.0],0.4]],"cam":{"from":[1.7,1.5,2.6],"to":[1.5,1.5,2.4],"look":[0.1,1.45,1.8],"fov":30}},

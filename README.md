@@ -1,13 +1,15 @@
 # Veil of the Mandate
 
-A single-player stealth game for desktop. A Delta Force marksman wakes above
-Lingzhou's silk market in the first week of December. The radio is silent. Below, an
-empire collects its winter taxes, and six people hold the city up.
+A single-player open-world stealth game for desktop. A Delta Force sniper drives into a
+sandstorm and wakes in a farmhouse under a mountain, an hour's walk and eleven centuries
+from anybody he knows. By day he is a farmer's simple nephew with a barrow. By night, and
+from the woods above the walls, he is what the city has begun to call the Lightning Ghost.
 
 Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
 streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
-scanned materials, recorded sound and measured light. The city is one continuous place.
-Play in any order. Nobody has to die, and there is no final mission.
+scanned materials, recorded sound and measured light. City and country are one
+continuous place. The campaign has five acts, each of its great men can be dealt with
+alive, and the city remembers how it was done.
 
 ![The market street in the afternoon](docs/pictures/market.jpg)
 
@@ -15,7 +17,10 @@ Play in any order. Nobody has to die, and there is no final mission.
 | --- | --- |
 | ![The rifle over the market](docs/pictures/lookout.jpg) | ![The market after dark](docs/pictures/night_market.jpg) |
 | ![The grand canal](docs/pictures/canal.jpg) | ![Rain on the fourth day](docs/pictures/rain.jpg) |
-| ![Talking to a dealer in the market](docs/pictures/talk.jpg) | |
+| ![Talking to a dealer in the market](docs/pictures/talk.jpg) | ![The city from Kiln Knoll](docs/pictures/knoll.jpg) |
+| ![The farm under Cloud Mountain](docs/pictures/farm.jpg) | ![A scene on the ledge at dusk](docs/pictures/ledge.jpg) |
+
+The last three were drawn in software at the lowest quality.
 
 It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 
@@ -35,14 +40,15 @@ getting in each other's way.
 ## Play
 
 Walk among people in clothes that fit the place, and nobody looks twice. Carry a rifle
-through a gate and everyone does. The opening teaches the rest in a few minutes.
+through a gate and everyone does. The first act teaches the rest.
 
 | Action | Keys | Action | Keys |
 | --- | --- | --- | --- |
-| Walk, look, run | WASD, mouse, Shift | Draw or put away the gun, other gun | F, Q |
-| Crouch, jump | C, Space | Scope, magnification | Right mouse, wheel |
+| Walk, look, run | WASD, mouse, Shift | Draw or put away, other gun | F, Q |
+| Crouch, jump | C, Space | Aim, magnification | Right mouse, wheel |
 | Use, climb, talk, take | E | Fire, reload | Left mouse, R |
-| Map, people, papers | Tab | Field kit | B |
+| Take hold from behind, knife | V, K | Whistle | H |
+| Map, journal, people, papers | Tab | Field kit | B |
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.
@@ -54,6 +60,7 @@ each promises the others. Then:
 
 | Document | About |
 | --- | --- |
+| [docs/STORY.md](docs/STORY.md) | The campaign and every way it is told |
 | [docs/DESIGN.md](docs/DESIGN.md) | What the game is for, the city and its people |
 | [docs/GAME.md](docs/GAME.md) | Rules, watch, story data, tests |
 | [docs/KIT.md](docs/KIT.md) | How buildings are made and placed |

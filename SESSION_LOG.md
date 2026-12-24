@@ -118,3 +118,32 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
   isolated suites, then checked fixes with Godot 4.7.2 and synthetic saves.
 
 The checkout action in `checks.yml` is pinned to its commit, as the review asked.
+
+## 24 December 2026, branch `claude/gifted-johnson-78beq0`: the Lightning Ghost
+
+The owner asked for a proper game: story, missions, progression, better guns, "GTA 6 and
+Splinter Cell in ancient China", told with cutscenes and overheard talk. This replaces
+"no compulsory list and no final mission". [docs/STORY.md](docs/STORY.md) is the plan and the rules.
+
+- Everything told is data in `game/story/`. `tests/game_campaign.gd` checks that every
+  fact asked for can come true, that every line can be reached, and plays all main missions.
+- Weapons are Atum World's d5d070a, **not merged there yet** (`engine.lock.json`). Move the pin when it is.
+- The private repository `atum-world-assets` holds scans of real people. Nothing of it may
+  come here: this repository is public.
+- Old saves join at the second ledger with act 1 behind them (`saves.gd`, `_to_campaign`).
+
+Traps found on the way:
+
+- Heights over the street are not heights over the ground. Outside the walls everybody was
+  "on a roof". Use `game.over(p)`.
+- A test that strikes a target by a call does not know that it lies 18 m inside a mountain.
+  Ask first whether it can be seen from where the mission sends you.
+- The greybox and the real city differ in what stands about. The checks play the campaign in both.
+- Suites shared one home, so saves of one were found by the next.
+- Touching a freed person crashes the release engine and is no script error.
+- Drawing the whole world in software takes 7 GB. One at a time.
+
+Left: somebody has to play it and listen to it. Nothing was timed on a graphics card since
+the country and the new guns came in. New people have no recorded voices. The campaign test
+takes short cuts through acts 2 to 4. The ground outside is plain up close, the broken
+shrine bare. The watch does not leave paths by more than some 20 m in the woods.

@@ -23,8 +23,8 @@
  {"tag":"three","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[2,0,9],"yaw":180}],
  "breaks":"chief","exit":["levy_post",[0,0,0]],"stays":300,"cry":"It's him! It's the Ghost! Leave the rope!"},
 "landing":{"actors":[
- {"tag":"one","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[4,0,4],"yaw":0},
- {"tag":"two","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[-4,0,4],"yaw":0,"bow":true},
- {"tag":"three","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[7,0,9],"yaw":70},
- {"tag":"four","is":"watch","role":"guard_captain","captain":true,"title":"the steward's captain","place":"ferry","off":[-1.6,0,2.4],"yaw":0}]}
+ {"tag":"one","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[4,0,-1],"yaw":180},
+ {"tag":"two","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[-4,0,-1],"yaw":180,"bow":true},
+ {"tag":"three","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[8,0,2],"yaw":110},
+ {"tag":"four","is":"watch","role":"guard_captain","captain":true,"title":"the steward's captain","place":"ferry","off":[-1.6,0,2.0],"yaw":190}]}
 }
