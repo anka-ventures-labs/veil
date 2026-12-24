@@ -49,7 +49,7 @@ func setup(of: Node3D) -> void:
 	_camera.far = 6000.0
 	_camera.add_child(_lamp)
 	_lamp.position = Vector3(-0.7, 0.5, 0.2)
-	_lamp.light_color = Color("ffdcb4")
+	_lamp.light_color = Color("fff1e2")
 	_lamp.light_specular = 0.2
 	_lamp.visible = false
 

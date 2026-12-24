@@ -121,7 +121,7 @@
 {"id":"ledge","side":true,"act":2,"title":"What You Can See from There","needs":["mission haws","legend 1"],"why":"Lan has worked out where the thunder stood. She has not told anybody. She wants to be shown.","steps":[
  {"id":"ask","text":"Lan wants a word.","mark":{"who":"lan"},"done":["lan.asked"]},
  {"id":"walk","text":"Take her up to the ledge while there is light.","on":["with lan"],"mark":{"perch":"farm_ledge"},"done":["near farm_ledge 8","near lan 9"]},
- {"id":"talk","text":"Sit with her.","mark":{"who":"lan"},"done":["lan.ledge"]}],"then":["home lan","bond lan 2"]},
+ {"id":"talk","on":["tell ledge"],"text":"Sit with her.","mark":{"who":"lan"},"done":["lan.ledge"]}],"then":["home lan","bond lan 2"]},
 {"id":"new_year","side":true,"act":3,"title":"The Warm End of the Kang","needs":["mission ledge","bond lan 6","act 3","!love.su"],"why":"Auntie Zhou has begun to set out one bowl more than there are people, and looks at the roof while she does it.","steps":[
  {"id":"say","text":"Say it to Lan, or decide not to.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
 {"id":"strings","side":true,"act":2,"title":"Four Strings","needs":["mission second_column"],"why":"Su Yin's pipa has not been played in two years. It has three strings and she has reasons.","steps":[
