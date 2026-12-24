@@ -38,5 +38,6 @@
 "stay":{"look":"black","lines":[
  {"text":"You sit on the wall of the broken shrine and watch it go by. It is very beautiful from the side."},
  {"text":"Click, says the radio. Click click. You key the handset, twice, for whoever is driving."},
- {"text":"Then it is an ordinary morning. Somebody's barrow has a bad wheel. There is a paper under a stone at the roadside, with a name on it."}]}
-}
+ {"text":"Then it is an ordinary morning. Somebody's barrow has a bad wheel. There is a paper under a stone at the roadside, with a name on it."}]},
+"kit":{"look":"black","lines":[
+ {"text":"Your equipment is all here: sniper rifle, silenced pistol, knife, binoculars, night vision goggles, body armor, flashbangs, smoke grenades, two med kits and food."}]}}

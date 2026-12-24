@@ -38,7 +38,7 @@ static func draw(hud: Control, game: Node3D) -> void:
 	var a := clampf(1.6 - age, 0.0, 1.0)
 	if a > 0.0:
 		var loud: float = game.watch.step_loud
-		var row := at + Vector2(256, 0)
+		var row := at + Vector2(356, 0)
 		var c: Color = hud.JADE if loud < 3.0 else (hud.GOLD if loud < 7.0 else hud.RED)
 		hud.draw_rect(Rect2(row, Vector2(120, 4)), Color(hud.INK, 0.7 * a))
 		hud.draw_rect(Rect2(row, Vector2(minf(loud, 20.0) * 6.0, 4)), Color(c, a))

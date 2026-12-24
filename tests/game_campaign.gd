@@ -6,7 +6,7 @@ extends "res://tests/game_lab.gd"
 ## Facts that code writes. The rest must be written by some line of the data.
 const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass"]
 const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down"]
-const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame"]
+const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor"]
 
 
 func play() -> void:

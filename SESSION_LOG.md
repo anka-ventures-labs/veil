@@ -198,3 +198,14 @@ any shooter. All of it was right. What there is now, and where:
 
 A suite can hold every check while the interface does not even compile. Look for SCRIPT ERROR as
 `tests/check.sh` does.
+
+### Hands, kit and healing
+
+- `game/player/fight.gd`: a string of blows, a kick, a guard held up, a step aside. `guard.gd` has `grit` for it,
+  takes turns (`AT_ONCE`) and reels. The motions are set by hand in `people/fight.gd` and solved at the start.
+- `main.friendly()`: nobody of the story but Cao can be struck, taken hold of, or offered for it.
+- The case at the shrine holds the whole kit. Saves from before get it too (`saves.gd`, `_to_kit`, version 3).
+- `game/healing.gd` has every way to get well, and `ui/bag.gd` lists them under Health.
+- Kept from before: a takedown from behind, holding somebody, the knife from behind.
+
+Not there: fists against townspeople, picking up a guard's spear, and wounds that show.

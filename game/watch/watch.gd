@@ -16,7 +16,7 @@ const WARY := {"drum": 14.0, "body": 10.0, "shot": 6.0}
 const MOST_WARY := 60.0
 ## What the watch does to a man it has beaten to the ground.
 const KNOWN_DAYS := 3.0
-const CONFISCATED := ["rounds", "pistol", "thunder", "cracker"]
+const CONFISCATED := ["rounds", "pistol", "thunder", "cracker", "flash", "smoke"]
 ## A gun in the chest, beside `pistol`, which is its rounds.
 const GUN_IN_CHEST := {"rifle": "rifle", "pistol": "sidearm"}
 

@@ -9,7 +9,14 @@ const BOW_REACH := 45.0
 const BLADE_REACH := 2.2
 const WINDUP := 0.8
 ## The part of a blow in which it can be turned aside.
-const PARRY := 0.38
+const PARRY := 0.5
+## Blows he stands before he goes down, as harm, and a captain's.
+const GRIT := 100.0
+const TOUGH := 170.0
+## How often he turns a plain blow that he sees coming.
+const TURNS := 0.22
+## How many come at one man at the same time. The rest wait their turn.
+const AT_ONCE := 2
 
 var mind := Mind.CALM
 ## How sure he is, 0 to 1.
@@ -30,6 +37,9 @@ var alert := 0.0
 ## Seconds to the blow or the shot. Below zero, none is coming.
 var striking := -1.0
 var staggered := 0.0
+## What is left in him for a fight with the hands. See struck_by_hand.
+var grit := GRIT
+var hurt_at := -99.0
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
 var party := {}
@@ -58,6 +68,7 @@ var _lead := Vector3.ZERO
 func arm(bow: bool, chief: bool) -> void:
 	ranged = bow
 	captain = chief
+	grit = TOUGH if chief else GRIT
 	title = "Captain of the watch" if chief else ("Crossbowman" if bow else "Watchman")
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
 
@@ -72,6 +83,8 @@ func think(dt: float) -> void:
 	if not up(): return
 	_clock += dt
 	staggered = maxf(0.0, staggered - dt)
+	# Left alone he gets his breath back.
+	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
 	if staggered > 0.0 or held_by: return
 	_look_for_player(dt)
@@ -102,6 +115,7 @@ func _look_for_player(dt: float) -> void:
 		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
 		if game.state.fates.get("lin", "") == "dead": alert += 0.7
 		quality = Senses.sight(eye(), forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert)
+		if quality > 0.0 and game.throwing.veiled(eye(), p.chest()): quality = 0.0
 		if quality > 0.0: quality *= game.exposure(eye())
 	var wrong: float = game.disguise.offence_at(away)
 	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
@@ -585,6 +599,52 @@ func _shoot(dt: float) -> void:
 		game.bolts.loose(self, eye() + forward() * 0.6, game.player.chest(), game.player.velocity)
 
 
+## Hit with a fist, a foot, a gun's butt or a blade. Returns "hit", "blocked"
+## or "down"; the player's fight.gd sees to the rest.
+func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> String:
+	var facing: bool = (game.player.global_position - global_position).normalized().dot(forward()) > 0.3
+	var ready: bool = mind == Mind.HUNT and facing and staggered <= 0.0 and busy <= 0.0 and striking < 0.0
+	hurt_at = game.state.elapsed
+	_know(game.player.global_position)
+	if ready and not heavy and randf() < TURNS * (2.0 if captain else 1.0):
+		_shove = push * 0.6
+		return "blocked"
+	# Whoever had no idea takes it worse.
+	grit -= harm * (1.0 if active() else 1.8)
+	if grit <= 0.0: return "down"
+	_shove = push * (2.6 if heavy else 1.1)
+	# A plain blow stops his own if it comes early, a heavy one always.
+	if heavy or striking < 0.0 or striking > 0.3 or randf() < (0.25 if captain else 0.5):
+		striking = -1.0
+		act("hit")
+		_reload = maxf(_reload, 0.45 if not heavy else 0.8)
+	if heavy and grit < full_grit() * 0.55: staggered = maxf(staggered, 1.5)
+	if mind != Mind.HUNT: spot()
+	return "hit"
+
+
+func full_grit() -> float:
+	return TOUGH if captain else GRIT
+
+
+## Blinded and deaf for a while.
+func stun(seconds: float) -> void:
+	if not up(): return
+	halt()
+	striking = -1.0
+	meter = 0.0
+	staggered = maxf(staggered, seconds)
+	act("hit")
+
+
+## Is there room for one more at him? Two at a time, or it is no fight.
+func _my_turn() -> bool:
+	var n := 0
+	for g: Node3D in game.around(game.player.global_position, 4.5):
+		if g != self and g.is_in_group("watch") and g.up() and g.striking >= 0.0: n += 1
+	return n < AT_ONCE
+
+
 func _strike(dt: float) -> void:
 	if away > BLADE_REACH:
 		striking = -1.0
@@ -595,6 +655,9 @@ func _strike(dt: float) -> void:
 		return
 	halt()
 	if _reload > 0.0: return
+	if striking < 0.0 and not _my_turn():
+		pose("ready")
+		return
 	if striking < 0.0:
 		# A blow at a ghost comes late.
 		if _nerve < 1.5 * game.watch.legend("fear"):
@@ -608,13 +671,14 @@ func _strike(dt: float) -> void:
 	if striking <= 0.0:
 		striking = -1.0
 		_reload = randf_range(0.9, 1.6)
-		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.hurt(26.0, global_position)
+		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(26.0, global_position)
 
 
 ## The player turned the blow.
 func parried() -> void:
 	striking = -1.0
-	staggered = 1.7
+	staggered = 2.2
+	_shove = -forward() * 1.4
 	_reload = 1.0
 	act("hit")
 

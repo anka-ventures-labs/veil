@@ -159,6 +159,8 @@ func take(shot: String, out: String, number: int) -> void:
 			for i in list.size():
 				var p := someone(s[1], Vector3((i - (list.size() - 1) * 0.5) * 1.25, 0, 0), PI + (float(s[4]) if s.size() > 4 else 0.6))
 				var w := list[i].split("@")
+				if w[0] in ["slash", "stab", "knife"]: p.knife(true)
+				if w[0] in ["fists", "block", "knife"]: p.raise("block" if w[0] == "block" else "fists")
 				if w[0].begins_with("="): p._held = "x"; p.set_process(false); p._play(w[0].substr(1), 0.0); p._act_left = 1e6
 				elif w[0] == "fall": p.fall(p.global_basis.z * (1.0 if i % 2 == 0 else -1.0))
 				elif w[0] in Person.ACTS: settle(p, 0.6); p.act(w[0])

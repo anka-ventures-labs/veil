@@ -7,7 +7,7 @@ const NEAR := 2.4
 const DEADLY := 5.0
 ## Seconds after which a held key means: take hold of him.
 const HOLD := 0.28
-const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0, 2], ["rounds", 0, 2], ["cracker", 0, 1], ["medicine", 0, 1]]
+const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0, 2], ["rounds", 0, 2], ["cracker", 0, 1], ["medicine", 0, 1], ["bun", 0, 2]]
 const REFILL := 720.0
 
 var game: Node3D
@@ -115,12 +115,13 @@ func _find_grip() -> void:
 
 
 func _can_be_had(who: Node3D) -> bool:
-	return who.up() and who.visible and not who.climbing and not who.held_by and not (who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.seen)
+	return not game.friendly(who) and who.up() and who.visible and not who.climbing and not who.held_by and not (who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.seen)
 
 
 ## From behind, while he reels from a parried blow, or as he comes round a
 ## corner and has not taken in who stands there.
 func can_take(who: Node3D) -> bool:
+	if game.friendly(who): return false
 	if who.climbing or who.held_by: return false
 	if who.get("staggered") != null and who.staggered > 0.0: return true
 	if who.is_in_group("watch") and who.meter < 0.35 and who.velocity.length() > 0.3 and game.state.elapsed - who.get_meta("cornered", -9.0) < 0.8 and game.player.speed() < 0.5: return true
@@ -261,6 +262,13 @@ func _stones_at_lamps() -> void:
 		if game.watch._break_lamp(t.at, t.at + t.v / 60.0, 0.4): t.v *= 0.2
 
 
+## Is a blow on its way that could be turned now?
+func coming() -> bool:
+	for g: Node3D in game.around(game.player.global_position, 3.0):
+		if g.get("striking") != null and not g.ranged and g.striking >= 0.0 and g.striking <= g.PARRY: return true
+	return false
+
+
 func _parry() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 3.0):
 		if g.get("striking") == null or g.ranged: continue
@@ -373,6 +381,8 @@ func _offers() -> Array[Dictionary]:
 		if not line.is_empty(): out.append({"label": "Throw the hook" if line.up else "Let yourself down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
 	if game.world.night > 0.4: _lamps(out, at)
 	out.append_array(game.errands(at))
+	var bed: Variant = game.healing.bed(at)
+	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8)
 	if not down.is_empty() and not down.stripped: out.append({"label": "Search the body", "act": strip.bind(down), "at": down.who.global_position + low, "weight": 0.8})

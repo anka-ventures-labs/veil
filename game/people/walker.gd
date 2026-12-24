@@ -36,6 +36,8 @@ var _track := Vector3.ZERO
 var _aside := Vector3.ZERO
 var _waiting := false
 var _speed := 0.0
+## Knocked back, metres a second, and soon over.
+var _shove := Vector3.ZERO
 var _drop := 0.0
 var _blocked := 0.0
 var _owed := 0.0
@@ -157,6 +159,11 @@ func stride(dt: float) -> void:
 	if want > 0.0 and away < 40.0: want *= _room(dt)
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before := global_position
+	if _shove.length() > 0.05:
+		# Not through a wall, and not off a roof.
+		var to := _track + _shove * dt
+		if game.clear(global_position + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.9, 0) + _shove.normalized() * 0.45) and not game.ray(to + Vector3(0, 0.6, 0), to - Vector3(0, 0.9, 0), 1).is_empty(): _track = to
+		_shove = _shove.move_toward(Vector3.ZERO, dt * 7.0)
 	var left := _speed * dt
 	while left > 0.0 and _leg < _path.size():
 		var to := _path[_leg]

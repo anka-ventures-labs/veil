@@ -41,11 +41,13 @@ func weigh(game: Node3D) -> void:
 	why = ""
 	var reasons: Array = []
 	_shown = 0.0
+	# A knife in the open hand is seen from a few steps off.
+	if p.knife: _shown = maxf(_shown, 9.0)
 	if p.armed: _shown = game.rifle.shows() if game.rifle.has_method("shows") else INF
 	if p.carrying: reasons.append([1.0, "Carrying a body"])
 	if p.taking: reasons.append([1.0, "Seen with your hands on someone"])
 	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank]])
-	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after the drum"])
+	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after curfew"])
 	if game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof"])
 	if state.worn == "field": reasons.append([0.34, "Strange clothes"])
 	if p.crouched and not p.hidden: reasons.append([0.24, "Creeping"])

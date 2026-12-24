@@ -27,12 +27,13 @@ func _trade() -> void:
 	game.state.tier = 2
 	game.state.base = 0
 	game.state.health = 40.0
+	game.state.facts["has.vest"] = true
 	for r: Dictionary in game.story.goods.recipes:
 		var before: Dictionary = game.state.bag.duplicate()
 		for item: String in r.takes: game.state.bag[item] = maxi(game.state.bag.get(item, 0), int(r.takes[item]))
 		check(game.economy.make(r), "%s can be made" % r.name)
 		if before.is_empty(): return
-	check(game.state.health > 40.0, "and a wound dressed", game.state.health)
+	check(game.state.armor == 60.0, "and the armor is mended", game.state.armor)
 	var ma: Node3D = game.court.who("ma")
 	await put(game.ways.nearest(ma.global_position + Vector3(0.8, 0, 1.0)))
 	check(use_named("Speak to Ma"), "the trader talks", ma.stop)

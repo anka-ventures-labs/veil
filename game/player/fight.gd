@@ -1,0 +1,268 @@
+extends Node
+## Hand to hand: punches, kicks and the knife, a guard held up, a step aside,
+## and a blow turned. Whoever is fought is picked by where the player looks or
+## goes, and he steps in by himself, so that nobody has to measure metres.
+##
+##   left button   a blow. One after another they make a string: 1, 2, 3, 4
+##   F             turns a blow that is coming, or else a kick, which opens a guard
+##   right button  keeps eyes on one man, with the hands up: blows cost a third
+##   Space         a quick step aside or back, during which nothing hits
+##
+## Friends are never picked, whatever is pressed.
+
+## act, seconds until it lands, seconds until the next, harm, metres it reaches
+const FISTS := [["jab", 0.15, 0.30, 15.0, 1.45], ["cross", 0.20, 0.38, 22.0, 1.45], ["jab", 0.15, 0.30, 15.0, 1.45], ["hook", 0.25, 0.52, 32.0, 1.40]]
+const KNIFE := [["slash", 0.24, 0.40, 40.0, 1.50], ["stab", 0.20, 0.42, 55.0, 1.55]]
+const KICK := ["kick", 0.30, 0.66, 18.0, 1.65]
+## With a gun in the hands, its butt.
+const BUTT := ["", 0.12, 0.60, 40.0, 1.55]
+## How far he steps in for a blow, and how far off a man still counts.
+const LUNGE := 1.5
+const LOCK := 9.0
+## Seconds of a step aside, the part of it in which he cannot be hit, its speed and its breath.
+const DODGE := 0.42
+const SAFE := 0.34
+const DASH := 5.6
+const WIND := 0.12
+## Seconds after which a string of blows begins again.
+const STRING := 0.9
+
+var game: Node3D
+## Who the eyes are kept on, and whether the hands are up before him.
+var foe: Node3D
+var locked := false
+var _wait := 0.0
+var _next := false
+var _at := 0
+var _since := 9.0
+var _blow: Array = []
+var _lands := 0.0
+var _whom: Node3D
+var _safe := 0.0
+var _step := Vector3.ZERO
+var _step_left := 0.0
+## For the screen: how long ago something was hit, and the last one hit.
+var hit_at := -9.0
+var last: Node3D
+
+
+func setup(of: Node3D) -> void:
+	game = of
+
+
+## Is there anybody to fight here at all?
+static func hostile(who: Node3D) -> bool:
+	return who != null and is_instance_valid(who) and who.up() and who.visible and who.is_in_group("watch")
+
+
+## In a fight: somebody near is after him, or he has just hit somebody.
+func on() -> bool:
+	if locked and hostile(foe): return true
+	if game.state.elapsed - hit_at < 4.0 and hostile(last) and last.global_position.distance_to(game.player.global_position) < 6.0: return true
+	for g: Node3D in game.around(game.player.global_position, 5.0):
+		if hostile(g) and g.mind == g.Mind.HUNT and not g.ranged: return true
+	return false
+
+
+func safe() -> bool:
+	return _safe > 0.0
+
+
+func blocking() -> bool:
+	return locked and _blow.is_empty() and _step_left <= 0.0 and game.player.stamina > 0.03 and not game.player.armed
+
+
+func busy() -> bool:
+	return not _blow.is_empty() or _step_left > 0.0
+
+
+## The hands are free for it.
+func able() -> bool:
+	var p: Node3D = game.player
+	return not p.gone and p.doing == "" and not p.carrying and not p.holding and p.is_on_floor() and not p.scoped
+
+
+# -------------------------------------------------------------------- whom
+
+## The man he means: the one he is locked on, or the nearest along his look or
+## the way he goes.
+func pick(reach := 3.4) -> Node3D:
+	if locked and hostile(foe) and foe.global_position.distance_to(game.player.global_position) < reach + 1.0: return foe
+	var p: Node3D = game.player
+	var way: Vector3 = p.forward()
+	if p.wish.length() > 0.3: way = Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y).normalized()
+	var best: Node3D
+	var least := INF
+	for g: Node3D in game.around(p.global_position, reach):
+		if not hostile(g) or absf(g.global_position.y - p.global_position.y) > 1.3: continue
+		var to: Vector3 = g.global_position - p.global_position
+		to.y = 0.0
+		var off := maxf(way.angle_to(to), 0.0)
+		if off > 1.9 and to.length() > 1.4: continue
+		if not game.clear(p.chest(), g.global_position + Vector3(0, 1.2, 0)): continue
+		var score := to.length() + off * 1.1
+		if score < least:
+			least = score
+			best = g
+	return best
+
+
+func lock(on_: bool) -> void:
+	locked = false
+	if not on_: return
+	var near := pick(LOCK)
+	if near == null: return
+	foe = near
+	locked = true
+	game.player.crouch(false)
+
+
+# ------------------------------------------------------------------- blows
+
+func strike() -> void:
+	if not able(): return
+	if not _blow.is_empty() or _wait > 0.0:
+		# Pressed a little early: it follows by itself.
+		_next = true
+		return
+	var set_: Array = KNIFE if game.player.knife else FISTS
+	if _since > STRING: _at = 0
+	_swing(set_[_at % set_.size()])
+	_at += 1
+
+
+## Turns a blow, or kicks. Returns whether there was anybody to do it to.
+func kick() -> bool:
+	if not able() or not _blow.is_empty(): return false
+	if pick(2.6) == null: return false
+	_swing(BUTT if game.player.armed else KICK)
+	return true
+
+
+func _swing(blow: Array) -> void:
+	var p: Node3D = game.player
+	_blow = blow
+	_lands = blow[1]
+	_wait = blow[2]
+	_since = 0.0
+	_whom = pick(blow[4] + LUNGE)
+	p.crouch(false)
+	if p.hidden: p.stop_doing()
+	p.stamina = maxf(0.0, p.stamina - 0.025)
+	if blow[0] != "": p.person.act(blow[0])
+	else: game.view.jolt(0.35)
+	game.cues.play("swing", p.global_position)
+	game.watch.noise(p.global_position, 5.0, "struggle")
+
+
+func _land() -> void:
+	var p: Node3D = game.player
+	var blow := _blow
+	if not hostile(_whom): _whom = pick(blow[4] + 0.4)
+	if _whom == null: return
+	var to: Vector3 = _whom.global_position - p.global_position
+	if Vector2(to.x, to.z).length() > float(blow[4]) + 0.35 or absf(to.y) > 1.2: return
+	last = _whom
+	hit_at = game.state.elapsed
+	var sharp: bool = p.knife and blow[0] in ["slash", "stab"]
+	var heavy: bool = blow[0] in ["kick", "hook", ""]
+	var how: String = _whom.struck_by_hand(float(blow[3]), heavy, sharp, to.normalized())
+	match how:
+		"blocked":
+			game.cues.play("parry", _whom.eye())
+			game.fx.spark(_whom.eye() - to.normalized() * 0.3 - Vector3(0, 0.2, 0), 0.25)
+			game.view.jolt(0.12)
+		"down":
+			game.cues.play("knife" if sharp else "hit", _whom.eye())
+			game.cues.play("body_fall", _whom.global_position)
+			game.view.jolt(0.4)
+			var push: Vector3 = to.normalized() * (1.6 if heavy else 0.8)
+			if sharp: game.killed(_whom, push, "knife")
+			else: game.knocked(_whom, push)
+			if foe == _whom and locked: lock(true)
+		_:
+			game.cues.play("knife" if sharp else "takedown", _whom.eye())
+			game.view.jolt(0.28 if heavy else 0.16)
+	game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+
+
+# --------------------------------------------------------------- step aside
+
+## Whether Space means a step aside here rather than a jump.
+func dodge() -> bool:
+	var p: Node3D = game.player
+	if not able() or p.armed or not (locked or _threat()): return false
+	if _step_left > 0.0 or p.stamina < WIND: return true
+	var way := Vector3(p.wish.x, 0, p.wish.y)
+	# With no way given, back.
+	if way.length() < 0.3: way = Vector3(0, 0, 1)
+	_step = Basis(Vector3.UP, p.yaw) * way.normalized()
+	_step_left = DODGE
+	_safe = SAFE
+	_blow = []
+	_next = false
+	p.stamina -= WIND
+	p.crouch(false)
+	p.person.act("dodge")
+	game.cues.play("cloth", p.global_position)
+	return true
+
+
+func _threat() -> bool:
+	for g: Node3D in game.around(game.player.global_position, 4.0):
+		if hostile(g) and g.mind == g.Mind.HUNT and not g.ranged: return true
+	return false
+
+
+# -------------------------------------------------------------------- frame
+
+## Before the player moves. What it leaves in `push` he goes by.
+func tick(dt: float) -> void:
+	var p: Node3D = game.player
+	_since += dt
+	_wait = maxf(0.0, _wait - dt)
+	_safe = maxf(0.0, _safe - dt)
+	_step_left = maxf(0.0, _step_left - dt)
+	p.push = Vector3.ZERO
+	if locked and (not hostile(foe) or foe.global_position.distance_to(p.global_position) > LOCK + 3.0 or p.armed or not p.doing in ["", "take"]): lock(p.doing == "" and not p.armed)
+	if locked:
+		var to: Vector3 = foe.eye() - Vector3(0, 0.35, 0) - p.eye()
+		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
+		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, Vector2(to.x, to.z).length() + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
+	p.person.raise("" if p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if on() else "")))
+	p.person.look_at_point(foe.eye() if locked else null)
+	if _step_left > 0.0:
+		p.push = _step * DASH * smoothstep(0.0, 0.25, _step_left)
+		return
+	if not _blow.is_empty():
+		_lands -= dt
+		if hostile(_whom):
+			# In, until the arm reaches, facing him.
+			var to: Vector3 = _whom.global_position - p.global_position
+			to.y = 0.0
+			p.facing = atan2(-to.x, -to.z)
+			var gap := to.length() - (float(_blow[4]) - 0.35)
+			if gap > 0.05 and _lands > 0.0: p.push = to.normalized() * minf(gap / maxf(_lands, 0.04), 7.5)
+			elif to.length() < 0.75: p.push = -to.normalized() * 1.5
+		if _lands <= 0.0:
+			_land()
+			_blow = []
+	elif _next and _wait <= 0.0:
+		_next = false
+		strike()
+
+
+## A blow at the player. How much of it gets through, 0 to 1.
+func takes(from: Vector3) -> float:
+	if _safe > 0.0:
+		game.cues.play("swing", from)
+		return 0.0
+	if not blocking(): return 1.0
+	var p: Node3D = game.player
+	var to := from - p.global_position
+	to.y = 0.0
+	if to.normalized().dot(p.forward()) < 0.2: return 1.0
+	p.stamina = maxf(0.0, p.stamina - 0.12)
+	game.cues.play("parry", p.eye())
+	game.fx.spark(p.eye() + p.forward() * 0.4 - Vector3(0, 0.2, 0), 0.3)
+	return 0.3

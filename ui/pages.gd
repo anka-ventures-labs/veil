@@ -35,7 +35,8 @@ func title(kind: String) -> String:
 		"trade": return "Ma Kuan's caravan"
 		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
-		"wait": return "Wait"
+		"wait": return "Let time pass"
+		"sleep": return "Sleep"
 		"clothes": return "What to wear"
 		"talk": return game.talking.get("name", "")
 		"leave": return "The way out"
@@ -67,6 +68,9 @@ func rows(kind: String) -> Array[Dictionary]:
 		"craft": _craft(out)
 		"hideout": _hideout(out)
 		"wait": _wait(out, false)
+		"sleep":
+			_wait(out, true)
+			out.append({"label": "Get up", "act": game.open.bind("")})
 		"clothes":
 			for id: String in game.state.clothes:
 				var c: Dictionary = game.story.goods.clothes[id]
@@ -248,7 +252,7 @@ func _trade(out: Array[Dictionary]) -> void:
 			game.state.clothes.append("servant")
 			game.cues.play("coin")})
 	out.append({"label": "Sell", "head": true})
-	for item: String in ["timber", "salvage", "medicine", "rounds"]:
+	for item: String in ["timber", "salvage", "medicine", "rounds", "pistol"]:
 		var row: Dictionary = game.story.goods.items[item]
 		out.append({"label": _lot(row), "note": "%d coin" % game.economy.price(item, false), "item": item, "off": not game.state.has(item, int(row.lot)), "act": func() -> void:
 			if game.economy.sell(item): game.cues.play("coin")})
@@ -347,7 +351,8 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 				out.append({"text": game.story.goods.clothes[row.id].line})
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
-		"wait": out.append({"text": "The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them."})
+		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of 100 now." % int(state.health)})
+		"wait": out.append({"text": "Waiting restores 12 health an hour. " + ("The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
 		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
 	return out
@@ -359,8 +364,8 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	elif row.get("item", "") == "servant": out.append({"text": game.story.goods.clothes.servant.line})
 	elif row.has("help"): out.append({"text": row.help})
 	out.append({"head": "In your bag"})
-	for item: String in ["coin", "timber", "salvage", "rounds", "medicine", "stone", "cracker", "thunder", "hook", "haws", "strings", "ribbon"]:
-		if int(state.bag.get(item, 0)) == 0 and item in ["hook", "haws", "strings", "ribbon"]: continue
+	for item: String in ["coin", "timber", "salvage", "rounds", "pistol", "medicine", "medkit", "ration", "bun", "stone", "cracker", "flash", "smoke", "thunder", "hook", "haws", "strings", "ribbon"]:
+		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
 	out.append({"pair": ["Health", "%d of 100" % int(state.health)]})
 

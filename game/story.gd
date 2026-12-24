@@ -131,6 +131,7 @@ func apply(list: Array) -> void:
 			"note": noted.emit(rest)
 			"hours": state.pass_time(w[1].to_float())
 			"health": state.health = clampf(w[1].to_float(), 1.0, 100.0)
+			"armor": state.armor = clampf(state.armor + w[1].to_float(), 0.0, 100.0)
 			"begin": missions.begin(w[1])
 			"bond":
 				state.bonds[w[1]] = clampi(int(state.bonds.get(w[1], 0)) + w[2].to_int(), 0, 10)

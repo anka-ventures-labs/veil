@@ -4,7 +4,7 @@ extends "res://ui/ink.gd"
 
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
-const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting"]
+const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health"]
 const TILE := 104.0
 const GAP := 10.0
 const ACROSS := 5
@@ -35,14 +35,23 @@ func things() -> Array[Dictionary]:
 	var state: RefCounted = game.state
 	var items: Dictionary = game.story.goods.items
 	if leaf in [0, 1]:
-		for id: String in ["rifle", "pistol"]:
-			if game.rifle.have(id): out.append({"icon": id, "name": game.rifle.GUNS[id].name, "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id),
+		for id: String in ["rifle", "pistol", "knife"]:
+			if id == "knife":
+				if game.has_hand(id): out.append({"icon": id, "name": "Tactical knife", "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id), "line": "Fast and quiet. Kills in two or three blows, or in one from behind."})
+			elif game.rifle.have(id): out.append({"icon": id, "name": game.rifle.GUNS[id].name, "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id),
 				"line": {"rifle": "A bolt-action sniper rifle with a scope. Very accurate and very loud: people hear it all over the city.", "pistol": "A quiet pistol for short distances. Only people within about 18 metres hear it."}[id],
 				"facts": [["Loaded", str(game.rifle.arms[id].gun.count())], ["Spare rounds", str(state.bag.get(game.rifle.GUNS[id].bag, 0))]]})
-		for id: String in ["stone", "cracker", "thunder"]:
+		for id: String in ["flash", "smoke", "stone", "cracker", "thunder"]:
 			if state.has(id): out.append(_item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id))
 	if leaf in [0, 2]:
-		if state.has("medicine"): out.append(_item("medicine", items.medicine, "Use", game.heal, false, state.health >= 100.0))
+		if state.know("has.vest"): out.append({"icon": "armor", "name": "Body armor", "count": int(state.armor), "line": "Takes most of the damage for you until it is used up. Repair it under Crafting.", "does": ""})
+		if state.know("has.glass"): out.append({"icon": "glass", "name": "Binoculars", "count": -1, "line": "Look at a guard for a moment to mark him. He then shows on your map and through walls.", "does": "Use", "act": game._raise_glass})
+		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "on": false, "line": "Lets you see in the dark.", "does": "Take off" if game.goggles.on else "Put on", "act": func() -> void: game.goggles.on = not game.goggles.on})
+	if leaf in [0, 2, 5]:
+		for id: String in ["medkit", "medicine", "ration", "bun"]:
+			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= 100.0))
+	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= 100.0))
+	if leaf in [0, 2]:
 		for id: String in ["rounds", "pistol", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon"]:
 			if state.has(id): out.append(_item(id, items[id]))
 	if leaf in [0, 3]:
@@ -55,9 +64,9 @@ func things() -> Array[Dictionary]:
 		for r: Dictionary in game.story.goods.recipes:
 			var shop: bool = int(r.get("tier", 0)) > 0 and not (game.at_home() and state.tier >= int(r.tier))
 			var gives: String = r.gives.keys()[0]
-			out.append({"icon": "medicine" if gives == "health" else gives, "name": r.name, "count": -1, "does": "Make", "off": shop or not game.economy.can_make(r) or (gives == "health" and state.health >= 100.0), "act": func() -> void:
+			out.append({"icon": "small" if gives == "pistol" else gives, "name": r.name, "count": -1, "does": "Make", "off": shop or not game.economy.can_make(r) or false, "act": func() -> void:
 				if game.economy.make(r): game.cues.play("build"),
-				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 40 health." if gives == "health" else items[gives].line), "needs": r.takes})
+				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": r.takes})
 	return out
 
 
@@ -146,6 +155,7 @@ func _draw() -> void:
 	var all := things()
 	at = clampi(at, 0, maxi(0, all.size() - 1))
 	_tiles(o + Vector2(316, 112), high - 190, all)
+	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
 	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
 	rule(o + Vector2(36, high - 56), o + Vector2(wide - 36, high - 56))
@@ -157,13 +167,28 @@ func _self(p: Vector2, wide: float) -> void:
 	var state: RefCounted = game.state
 	_bar(p, wide, "heart", "Health", state.health / 100.0, "%d / 100" % int(state.health), RED if state.health < 35 else Color("8fc98a"))
 	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / 100" % roundi(game.player.stamina * 100), Color("7fb4d8"))
-	var y := p.y + 134
+	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
+	var y := p.y + 196
 	var hand: String = game.in_hand()
-	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", "Nothing" if hand == "" else (game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES[hand])],
-		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]], ["Place", game.ward]]:
+	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", {"": "Nothing", "knife": "Knife"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
+		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]]]:
 		txt(Vector2(p.x, y), row[0], 13, MUTE, BOLD)
 		txt(Vector2(p.x, y + 22), row[1], 17, PAPER, BOLD)
 		y += 52
+
+
+## Everything that makes him well again, and whether he can have it now.
+func _ways(p: Vector2, wide: float) -> void:
+	txt(p + Vector2(0, 14), "Other ways to heal", 17, GOLD, BOLD)
+	var y := p.y + 34
+	var known := func(fact: String) -> bool: return game.state.know(fact)
+	for row: Array in [["Wait", "Half of your health returns once you are safe.", true], ["Sit down", "On any bench: about 3 health a second.", true],
+		["Sleep", "Farmhouse or hideout. Four hours heal everything.", known.call("zhou.fed")], ["Ask Lan", "She bandages your wounds. Full health.", known.call("lan.met")],
+		["Ask Auntie Zhou", "A hot meal. 50 health.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
+		if not row[2]: continue
+		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
+		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))
+		y += 25
 
 
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:

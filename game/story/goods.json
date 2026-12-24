@@ -3,25 +3,27 @@
  "coin":{"name":"Coin","worth":1,"lot":1},
  "timber":{"name":"Timber","worth":4,"lot":3,"line":"Used for building your hideout and for crafting."},
  "salvage":{"name":"Salvage","worth":4,"lot":2,"line":"Scrap metal. Used for building and for making ammunition."},
- "rounds":{"name":"Rifle rounds","worth":7,"lot":3,"line":"Ammunition for the rifle."},
- "pistol":{"name":"Pistol rounds","worth":12,"lot":5,"line":"Ammunition for the pistol. It cannot be made here, so use it carefully."},
+ "rounds":{"name":"Rifle rounds","worth":10,"lot":5,"line":"Ammunition for the rifle."},
+ "pistol":{"name":"Pistol rounds","worth":5,"lot":10,"line":"Ammunition for the pistol. Cheap, and easy to make."},
  "medicine":{"name":"Medicine","worth":5,"lot":1,"line":"Restores 40 health."},
+ "medkit":{"name":"Med kit","worth":16,"lot":1,"line":"Restores all of your health."},
+ "ration":{"name":"Field rations","worth":3,"lot":1,"line":"Army food. Restores 35 health."},
+ "bun":{"name":"Steamed buns","worth":1,"lot":1,"line":"Eat one for 20 health."},
  "stone":{"name":"Stone","worth":1,"lot":3,"line":"Throw it to make a noise. Guards walk towards the sound."},
  "cracker":{"name":"Firecrackers","worth":3,"lot":1,"line":"Five seconds of loud noise. Draws every guard nearby."},
+ "flash":{"name":"Flashbangs","worth":7,"lot":1,"line":"Blinds everybody within 9 metres for about 5 seconds. Look away yourself."},
+ "smoke":{"name":"Smoke grenades","worth":6,"lot":1,"line":"A thick cloud for 15 seconds. Guards cannot see through it."},
  "hook":{"name":"Rope and hook","worth":20,"lot":1,"line":"Climb any wall up to 12 metres. Stand at the wall or edge and press the use key."},
- "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"A sweet snack from the market. Makes a good present."},
+ "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"A sweet snack. Eat it for 10 health, or give it as a present."},
  "strings":{"name":"Silk strings","worth":6,"lot":1,"line":"Strings for a lute. Makes a good present."},
  "ribbon":{"name":"Silk ribbon","worth":4,"lot":1,"line":"A red ribbon. Makes a good present."},
  "thunder":{"name":"Thunder charge","worth":12,"lot":1,"line":"A bomb. Stay at least 8 metres away."}},
 "clothes":{
  "field":{"name":"Army uniform","wear":"player","line":"Your army uniform. Everybody notices it. Good for the woods, bad for the city.","goes":[]},
  "townsman":{"name":"Farmer's coat","wear":"townsman","line":"Lets you walk the streets and markets by day. Not allowed inside compounds.","goes":[]},
- "servant":{"name":"Servant's clothes","wear":"servant","price":6,"line":"Lets you into the salt exchange, the magistrate's hall and the archive from 5:00 to 19:00. Lets you into the palace once you know about the Emperor's tea.","goes":[
-   {"tag":"exchange","when":["hour 5-19"]},{"tag":"yamen","when":["hour 5-19"]},{"tag":"archive","when":["hour 5-19"]},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"palace","when":["zhao.ill"]}]},
- "monk":{"name":"Monk's robe","wear":"monk","line":"Lets you go anywhere in the temple, day or night, and into most house yards by day.","goes":[
-   {"tag":"temple"},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"gardens"}]},
- "watchman":{"name":"Guard's uniform","wear":"guard","line":"Lets you walk the streets at night and pass most gates. Guards who get close will see through it.","goes":[
-   {"tag":"yamen"},{"tag":"exchange"},{"tag":"archive"},{"tag":"wall"},{"tag":"barracks"},{"tag":"residential"},{"tag":"south"},{"tag":"gardens"},{"tag":"temple"}]}},
+ "servant":{"name":"Servant's clothes","wear":"servant","price":6,"line":"Lets you into the salt exchange, the magistrate's hall and the archive from 5:00 to 19:00. Lets you into the palace once you know about the Emperor's tea.","goes":[{"tag":"exchange","when":["hour 5-19"]},{"tag":"yamen","when":["hour 5-19"]},{"tag":"archive","when":["hour 5-19"]},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"palace","when":["zhao.ill"]}]},
+ "monk":{"name":"Monk's robe","wear":"monk","line":"Lets you go anywhere in the temple, day or night, and into most house yards by day.","goes":[{"tag":"temple"},{"tag":"residential","when":["hour 5-19"]},{"tag":"south","when":["hour 5-19"]},{"tag":"gardens"}]},
+ "watchman":{"name":"Guard's uniform","wear":"guard","line":"Lets you walk the streets at night and pass most gates. Guards who get close will see through it.","goes":[{"tag":"yamen"},{"tag":"exchange"},{"tag":"archive"},{"tag":"wall"},{"tag":"barracks"},{"tag":"residential"},{"tag":"south"},{"tag":"gardens"},{"tag":"temple"}]}},
 "prices":[
  {"item":"*","when":["fate jin dead"],"times":0.75},
  {"item":"*","when":["fate jin exposed"],"times":0.75},
@@ -34,16 +36,18 @@
  {"item":"rounds","when":["fate wu dead"],"times":0.8},
  {"item":"*","when":["fate zhao dead"],"times":1.4},
  {"item":"medicine","when":["fate zhao persuaded"],"times":0.8}],
-"trade":["timber","salvage","rounds","medicine","cracker","stone","thunder","haws","strings","ribbon"],
+"trade":["bun","medicine","medkit","pistol","rounds","stone","cracker","flash","smoke","thunder","timber","salvage","haws","strings","ribbon"],
 "recipes":[
- {"name":"Make 3 rifle rounds","takes":{"salvage":2,"coin":1},"gives":{"rounds":3}},
- {"name":"Heal with medicine","takes":{"medicine":1},"gives":{"health":40}},
+ {"name":"Make 5 rifle rounds","takes":{"salvage":2},"gives":{"rounds":5}},
+ {"name":"Make 15 pistol rounds","takes":{"salvage":1},"gives":{"pistol":15}},
+ {"name":"Repair body armor","takes":{"salvage":3},"gives":{"armor":60}},
  {"name":"Make 2 firecrackers","takes":{"salvage":1,"timber":1},"gives":{"cracker":2}},
+ {"name":"Make a flashbang","takes":{"salvage":1,"cracker":1},"gives":{"flash":1}},
+ {"name":"Make a smoke grenade","takes":{"salvage":1,"timber":1},"gives":{"smoke":1}},
  {"name":"Make a thunder charge","takes":{"salvage":3,"timber":1,"cracker":1},"gives":{"thunder":1}},
- {"name":"Make 5 rifle rounds (workshop)","takes":{"salvage":2},"gives":{"rounds":5},"tier":2},
- {"name":"Make medicine (workshop)","takes":{"timber":1,"coin":1},"gives":{"medicine":1},"tier":2}],
+ {"name":"Make medicine (workshop)","takes":{"timber":1,"coin":1},"gives":{"medicine":1},"tier":2},
+ {"name":"Make 12 rifle rounds (workshop)","takes":{"salvage":3},"gives":{"rounds":12},"tier":2}],
 "hideout":[
  {"name":"Make it a shelter","takes":{"timber":4,"salvage":2},"line":"A door that shuts and a dry floor. Somewhere to sleep, and somewhere to be carried back to."},
  {"name":"Put in a bench and a stove","takes":{"timber":8,"salvage":5},"line":"Better rounds for less. Medicine from bark."},
- {"name":"Dig the cellar","takes":{"timber":12,"salvage":8},"line":"Nobody who searches the house will find it. Wait here and the search ends sooner."}]
-}
+ {"name":"Dig the cellar","takes":{"timber":12,"salvage":8},"line":"Nobody who searches the house will find it. Wait here and the search ends sooner."}]}

@@ -1,0 +1,167 @@
+extends RefCounted
+## How somebody fights: motions set by hand, a few poses each, and worked out
+## from where the fists and feet are to be. Made once, when people are first
+## needed, and laid into the same library as the recorded motions.
+##
+## Space: metres of the male figure, +Y up, +Z the way he faces, +X his left.
+## A pose: hip (metres from standing), turn (hips, radians to the left), lean
+## (forward), twist (chest over hips, to the left), L and R (wrists), le and re
+## (which way the elbows point), lf and rf (ankles), fist 0 to 1.
+
+const RATE := 30.0
+const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist": 0.10, "L": Vector3(0.10, 1.40, 0.36), "R": Vector3(-0.12, 1.36, 0.22), "le": Vector3(0.5, -1, -0.1), "re": Vector3(-0.6, -1, -0.2),
+	"lf": Vector3(0.07, 0.10, 0.22), "rf": Vector3(-0.17, 0.10, -0.24), "fist": 1.0}
+## name: [seconds, loops, [time, what differs from STAND] ...]
+const MOVES := {
+	"fists": [1.6, true, [0.0, {}], [0.8, {"hip": Vector3(0.01, -0.09, 0.01), "L": Vector3(0.10, 1.385, 0.37), "R": Vector3(-0.12, 1.345, 0.23)}], [1.6, {}]],
+	"block": [1.2, true, [0.0, {"L": Vector3(0.10, 1.56, 0.25), "R": Vector3(-0.11, 1.55, 0.21), "lean": 0.20, "hip": Vector3(0, -0.12, -0.03)}], [0.6, {"L": Vector3(0.10, 1.55, 0.26), "R": Vector3(-0.11, 1.54, 0.22), "lean": 0.21, "hip": Vector3(0, -0.13, -0.03)}],
+		[1.2, {"L": Vector3(0.10, 1.56, 0.25), "R": Vector3(-0.11, 1.55, 0.21), "lean": 0.20, "hip": Vector3(0, -0.12, -0.03)}]],
+	"jab": [0.42, false, [0.0, {}], [0.06, {"L": Vector3(0.13, 1.37, 0.30)}], [0.15, {"L": Vector3(-0.01, 1.47, 0.80), "turn": -0.75, "twist": -0.10, "hip": Vector3(0, -0.08, 0.10), "lean": 0.14, "le": Vector3(1, -0.5, 0)}], [0.21, {"L": Vector3(-0.01, 1.47, 0.78), "turn": -0.75, "hip": Vector3(0, -0.08, 0.10), "lean": 0.14, "le": Vector3(1, -0.5, 0)}], [0.42, {}]],
+	"cross": [0.52, false, [0.0, {}], [0.08, {"R": Vector3(-0.20, 1.34, 0.12), "twist": -0.15}], [0.20, {"R": Vector3(0.03, 1.47, 0.86), "L": Vector3(0.12, 1.42, 0.24), "turn": 0.10, "twist": 0.62, "hip": Vector3(0.02, -0.10, 0.14), "lean": 0.18, "re": Vector3(-1, -0.4, 0)}],
+		[0.27, {"R": Vector3(0.03, 1.47, 0.84), "L": Vector3(0.12, 1.42, 0.24), "turn": 0.10, "twist": 0.60, "hip": Vector3(0.02, -0.10, 0.14), "lean": 0.18, "re": Vector3(-1, -0.4, 0)}], [0.52, {}]],
+	"hook": [0.62, false, [0.0, {}], [0.12, {"L": Vector3(0.44, 1.38, 0.20), "turn": -0.20, "twist": 0.45, "le": Vector3(1, -0.2, -0.4)}], [0.25, {"L": Vector3(-0.06, 1.50, 0.62), "turn": -1.05, "twist": -0.45, "hip": Vector3(0, -0.10, 0.10), "le": Vector3(1, 0.15, 0.1)}],
+		[0.33, {"L": Vector3(-0.20, 1.46, 0.50), "turn": -1.10, "twist": -0.50, "hip": Vector3(0, -0.10, 0.10), "le": Vector3(1, 0.1, 0.2)}], [0.62, {}]],
+	"kick": [0.78, false, [0.0, {}], [0.16, {"rf": Vector3(-0.10, 0.62, 0.30), "hip": Vector3(0.05, -0.03, 0.04), "lean": -0.04, "turn": -0.25}], [0.30, {"rf": Vector3(-0.03, 0.98, 0.86), "hip": Vector3(0.06, -0.02, 0.12), "lean": -0.30, "turn": 0.10}],
+		[0.38, {"rf": Vector3(-0.03, 0.96, 0.84), "hip": Vector3(0.06, -0.02, 0.12), "lean": -0.28, "turn": 0.10}], [0.54, {"rf": Vector3(-0.10, 0.45, 0.25), "lean": 0.0}], [0.78, {}]],
+	"dodge": [0.44, false, [0.0, {}], [0.12, {"hip": Vector3(0, -0.26, -0.08), "lean": 0.42, "L": Vector3(0.12, 1.20, 0.30), "R": Vector3(-0.13, 1.18, 0.24)}], [0.26, {"hip": Vector3(0, -0.22, -0.05), "lean": 0.36, "L": Vector3(0.12, 1.24, 0.32), "R": Vector3(-0.13, 1.20, 0.24)}], [0.44, {}]],
+	"slash": [0.56, false, [0.0, {}], [0.14, {"R": Vector3(-0.50, 1.52, 0.16), "twist": -0.50, "re": Vector3(-1, -0.2, -0.5)}], [0.27, {"R": Vector3(0.24, 1.26, 0.66), "turn": 0.05, "twist": 0.55, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.2)}],
+		[0.36, {"R": Vector3(0.38, 1.10, 0.42), "turn": 0.10, "twist": 0.65, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.4)}], [0.56, {}]],
+	"stab": [0.50, false, [0.0, {}], [0.10, {"R": Vector3(-0.24, 1.08, -0.02), "twist": -0.30, "re": Vector3(-0.4, -0.4, -1)}], [0.21, {"R": Vector3(0.02, 1.22, 0.84), "turn": 0.10, "twist": 0.55, "hip": Vector3(0.02, -0.13, 0.17), "lean": 0.20, "re": Vector3(-1, -0.6, 0)}],
+		[0.29, {"R": Vector3(0.02, 1.22, 0.82), "turn": 0.10, "twist": 0.52, "hip": Vector3(0.02, -0.13, 0.17), "lean": 0.20, "re": Vector3(-1, -0.6, 0)}], [0.50, {}]],
+	"eat": [1.6, false, [0.0, {"turn": 0.0, "twist": 0.0, "lean": 0.0, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.27, 0.92, 0.08), "fist": 0.6}],
+		[0.45, {"turn": 0.0, "twist": 0.0, "lean": 0.03, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.07, 1.52, 0.23), "fist": 0.6}],
+		[1.15, {"turn": 0.0, "twist": 0.0, "lean": 0.05, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.05, 1.55, 0.20), "fist": 0.6}],
+		[1.6, {"turn": 0.0, "twist": 0.0, "lean": 0.0, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.27, 0.92, 0.08), "fist": 0.6}]],
+}
+
+
+static var palms := {}
+
+
+## Adds every move to the library, on this skeleton.
+static func teach(to: AnimationLibrary, bones: Skeleton3D, hands: Dictionary) -> void:
+	for s: String in ["L", "R"]: palms[s] = hands[s].palm
+	for name_: String in MOVES:
+		if to.has_animation(name_): continue
+		to.add_animation(name_, _make(MOVES[name_], bones))
+
+
+static func _make(move: Array, bones: Skeleton3D) -> Animation:
+	var a := Animation.new()
+	a.length = move[0]
+	a.loop_mode = Animation.LOOP_LINEAR if move[1] else Animation.LOOP_NONE
+	var hips := a.add_track(Animation.TYPE_POSITION_3D)
+	a.track_set_path(hips, "Skeleton3D:Pelvis")
+	var turns := {}
+	for i in bones.get_bone_count():
+		var n := bones.get_bone_name(i)
+		if n == "Bip01" or "Eye" in n or n == "MJaw": continue
+		turns[n] = a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(turns[n], "Skeleton3D:" + n)
+	var rest := {}
+	for i in bones.get_bone_count(): rest[bones.get_bone_name(i)] = bones.get_bone_rest(i).origin
+	var frames := roundi(float(move[0]) * RATE)
+	for f in frames + 1:
+		var t := minf(f / RATE, move[0])
+		var p := _between(move, t)
+		var out := _solve(p, rest)
+		a.position_track_insert_key(hips, t, rest.Pelvis + p.hip)
+		for n: String in turns: a.rotation_track_insert_key(turns[n], t, out.get(n, Quaternion.IDENTITY))
+	return a
+
+
+static func _between(move: Array, t: float) -> Dictionary:
+	var a: Array = move[2]
+	var b: Array = move[2]
+	for k in range(2, move.size()):
+		if move[k][0] <= t: a = move[k]
+		if move[k][0] >= t:
+			b = move[k]
+			break
+	var w := 0.0 if b[0] <= a[0] else smoothstep(0.0, 1.0, (t - a[0]) / (b[0] - a[0]))
+	var out := {}
+	for key: String in STAND: out[key] = lerp(a[1].get(key, STAND[key]), b[1].get(key, STAND[key]), w)
+	return out
+
+
+## A frame with y along the limb and the joint's bend towards `pole`.
+static func _frame(along: Vector3, pole: Vector3) -> Basis:
+	var y := along.normalized()
+	var x := y.cross(pole).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## Two bones from `from` to `to`, bent towards the pole: the turns of both.
+static func _limb(from: Vector3, to: Vector3, one: Vector3, two: Vector3, pole: Vector3, rest_pole: Vector3) -> Array:
+	var a := one.length()
+	var b := two.length()
+	var d := to - from
+	var far := clampf(d.length(), absf(a - b) + 0.01, a + b - 0.004)
+	var dir := d.normalized()
+	var side := (pole - dir * pole.dot(dir)).normalized()
+	var along := (a * a - b * b + far * far) / (2.0 * far)
+	var knee := from + dir * along + side * sqrt(maxf(a * a - along * along, 0.0))
+	var end := from + dir * far
+	return [_frame(knee - from, side) * _frame(one, rest_pole).transposed(), _frame(end - knee, side) * _frame(two, rest_pole).transposed()]
+
+
+static func _solve(p: Dictionary, rest: Dictionary) -> Dictionary:
+	var out := {}
+	var world := {}
+	var pelvis := Basis(Vector3.UP, p.turn) * Basis(Vector3.RIGHT, p.lean * 0.35)
+	var hip: Vector3 = rest.Pelvis + p.hip
+	out.Pelvis = pelvis.get_rotation_quaternion()
+	# The chest turns and bends a third at each joint. The lean is forward whichever way the hips look.
+	var ahead := (pelvis.inverse() * Vector3.RIGHT).normalized()
+	var bend := Basis(Vector3.UP, p.twist / 3.0) * Basis(ahead, p.lean * 0.65 / 3.0)
+	var at := hip
+	var b := pelvis
+	for n: String in ["Spine", "Spine1", "Spine2"]:
+		at += b * (rest[n] as Vector3)
+		b = b * bend
+		out[n] = bend.get_rotation_quaternion()
+	var chest := b
+	world.Spine2 = at
+	# The face stays on whoever is fought.
+	var look := Basis(Vector3.RIGHT, p.lean * 0.25)
+	var neck := Basis(chest.get_rotation_quaternion().slerp(look.get_rotation_quaternion(), 0.5))
+	out.Neck = (chest.inverse() * neck).get_rotation_quaternion()
+	out.Head = (neck.inverse() * look).get_rotation_quaternion()
+	for s: String in ["L", "R"]:
+		var mine := 1.0 if s == "L" else -1.0
+		var clav: Vector3 = at + chest * (rest[s + " Clavicle"] as Vector3)
+		var shoulder: Vector3 = clav + chest * (rest[s + " UpperArm"] as Vector3)
+		var arm := _limb(shoulder, p[s], rest[s + " Forearm"], rest[s + " Hand"], p[s.to_lower() + "e"], Vector3(0, 0, -1))
+		out[s + " UpperArm"] = (chest.inverse() * (arm[0] as Basis)).get_rotation_quaternion()
+		out[s + " Forearm"] = ((arm[0] as Basis).inverse() * (arm[1] as Basis)).get_rotation_quaternion()
+		# A straight wrist behind the knuckles, and sleeves that hang as cloth does.
+		out[s + " Hand"] = Quaternion(Vector3.BACK, mine * 0.16 * p.fist) * Quaternion(Vector3.RIGHT, 0.10 * p.fist)
+		var hang := Quaternion.IDENTITY.slerp((arm[1] as Basis).get_rotation_quaternion().inverse(), 0.75)
+		out["Sleeve " + s] = hang
+		out["Cuff " + s] = Quaternion.IDENTITY.slerp(hang, 0.5)
+		# Fingers bend towards the palm, wherever this hand has it.
+		var along := (rest[s + " Finger2"] as Vector3).normalized()
+		var into: Vector3 = palms[s] - along * (palms[s] as Vector3).dot(along)
+		var fold := along.cross(into).normalized()
+		for f in range(1, 5):
+			for j in 3: out["%s Finger%d%s" % [s, f, ["", "1", "2"][j]]] = Quaternion(fold, [1.18, 1.36, 0.73][j] * p.fist)
+		out[s + " Finger0"] = Quaternion(fold, 0.35 * p.fist)
+		out[s + " Finger01"] = Quaternion(fold, 0.55 * p.fist)
+		out[s + " Finger02"] = Quaternion(fold, 0.65 * p.fist)
+		var thigh: Vector3 = hip + pelvis * (rest[s + " Thigh"] as Vector3)
+		var knee := Vector3(0.18 * mine, 0, 1) if s == "L" else Vector3(-0.45, 0, 1)
+		var leg := _limb(thigh, p[s.to_lower() + "f"], rest[s + " Calf"], rest[s + " Foot"], knee, Vector3(0, 0, 1))
+		var up := (pelvis.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
+		var low := ((leg[0] as Basis).inverse() * (leg[1] as Basis)).get_rotation_quaternion()
+		out[s + " Thigh"] = up
+		out[s + " Calf"] = low
+		var toe := Basis(Vector3.UP, 0.10 if s == "L" else -0.75)
+		# In the air the foot goes with the shin.
+		var high := smoothstep(0.14, 0.4, (p[s.to_lower() + "f"] as Vector3).y)
+		var flat := toe.get_rotation_quaternion().slerp(((leg[1] as Basis) * Basis(Vector3.RIGHT, -0.5)).get_rotation_quaternion(), high)
+		out[s + " Foot"] = (leg[1] as Basis).get_rotation_quaternion().inverse() * flat
+		# Cloth over the legs goes most of the way with them.
+		for row: Array in [["F", 0.92], ["B", 0.45]]:
+			out["Skirt " + s + row[0]] = Quaternion.IDENTITY.slerp(up, row[1])
+			out["Hem " + s + row[0]] = Quaternion.IDENTITY.slerp(low, float(row[1]) * 0.8)
+	return out

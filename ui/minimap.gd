@@ -56,6 +56,7 @@ func _process(dt: float) -> void:
 func _see_guards(me: Vector3) -> void:
 	for g: Node3D in game.around(me, 60.0):
 		if g.is_in_group("watch") and g.up() and game.clear(game.player.eye(), g.global_position + Vector3(0, 1.4, 0)): _guards[g] = _time
+	for g: Variant in game.marked: _guards[g] = _time
 	for g: Variant in _guards.keys():
 		if not is_instance_valid(g) or _time - float(_guards[g]) > 5.0: _guards.erase(g)
 

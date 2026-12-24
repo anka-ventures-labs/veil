@@ -50,6 +50,11 @@ var breath := 1.0
 ## Whose words they are, below the picture.
 var title := "You"
 var holding_breath := false
+## The knife is in the hand.
+var knife := false: set = _take_knife
+## Set by fight.gd: a step in or aside, and which way the body looks for it.
+var push := Vector3.ZERO
+var facing := INF
 var lean := 0.0
 ## Where the legs are told to go, -1 to 1 right and back. Scripts may drive.
 var wish := Vector2.ZERO
@@ -83,6 +88,19 @@ func setup(of: Node3D) -> void:
 	add_child(_shape)
 	_size(STAND)
 	dress(game.state.worn)
+
+
+func _take_knife(on: bool) -> void:
+	knife = on
+	if person: person.knife(on)
+
+
+## A blow or a bolt from somebody, which may be blocked or stepped out of.
+func struck_at(amount: float, from: Vector3) -> bool:
+	var much: float = game.fight.takes(from)
+	if much <= 0.0: return false
+	hurt(amount * much, from)
+	return true
 
 
 func dress(clothes: String) -> void:
@@ -156,6 +174,7 @@ func jump() -> void:
 		game.reach.grab.let_go()
 		return
 	if doing != "" or carrying: return
+	if game.fight.dodge(): return
 	if try_mantle(): return
 	if is_on_floor() and stamina > 0.05:
 		crouch(false)
@@ -207,8 +226,9 @@ func tick(dt: float) -> void:
 
 
 func _on_foot(dt: float, wading: bool) -> void:
-	var push := wish.limit_length(1.0)
-	running = want_run and push.length() > 0.6 and not crouched and not scoped and not carrying and not holding and stamina > 0.0 and push.y < 0.35 and not wading
+	var go := wish.limit_length(1.0)
+	if game.fight.busy(): go = Vector2.ZERO
+	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and stamina > 0.0 and go.y < 0.35 and not wading and not game.fight.locked
 	stamina = clampf(stamina + (-dt / 12.0 if running else dt / 8.0), 0.0, 1.0)
 	var pace: float = PACE.walk
 	if running: pace = PACE.run
@@ -219,17 +239,19 @@ func _on_foot(dt: float, wading: bool) -> void:
 	# Among people who go the same way he keeps step with them.
 	elif game.disguise.company > 0.5: pace = clampf(game.disguise.company * 1.1, 1.0, pace)
 	if wading: pace = minf(pace, PACE.wade)
-	var goal := Basis(Vector3.UP, yaw) * Vector3(push.x, 0, push.y) * pace
+	var goal := Basis(Vector3.UP, yaw) * Vector3(go.x, 0, go.y) * pace
+	if push != Vector3.ZERO: goal = push
 	var floor_ := is_on_floor()
 	# A body gathers speed slower than it stops, and hardly steers in the air.
 	var grip := 1.6 if not floor_ else (9.0 if goal.length() > speed() else 14.0)
+	if push != Vector3.ZERO: grip = 90.0
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(goal, grip * dt * maxf(1.0, pace * 0.45))
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if not floor_:
 		velocity.y -= GRAVITY * dt
 		_fall = minf(_fall, velocity.y)
-		if push.y < -0.3 and not puppet and Input.is_action_pressed("jump"): try_mantle()
+		if go.y < -0.3 and not puppet and Input.is_action_pressed("jump"): try_mantle()
 		if doing != "": return
 	if floor_ and goal.length() > 0.3: _step_up(goal.normalized())
 	_behind = move_toward(_behind, 0.0, dt * maxf(1.6, _behind * 9.0))
@@ -433,7 +455,14 @@ func dragged_out() -> void:
 
 func hurt(amount: float, from: Vector3) -> void:
 	if gone: return
-	game.state.health = maxf(0.0, game.state.health - amount * game.level().harm)
+	amount *= game.level().harm
+	# The plates take most of it for as long as they last.
+	if game.state.armor > 0.0:
+		var kept := minf(amount * 0.75, game.state.armor)
+		game.state.armor -= kept
+		amount -= kept
+	game.state.health = maxf(0.0, game.state.health - amount)
+	if amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
 	game.cues.play("hit")
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
@@ -450,7 +479,9 @@ func _haul() -> void:
 func _show(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var turn := yaw
-	if not armed and not holding and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
+	if facing != INF: turn = facing
+	elif not armed and not holding and not game.fight.locked and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
+	facing = INF
 	person.position.y = -_behind
 	person.rotation.y = lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
 	person.move(velocity, crouched)

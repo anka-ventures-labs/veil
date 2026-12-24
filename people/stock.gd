@@ -34,6 +34,7 @@ const HAIR := ["342b26", "3a2f28", "2d2624"]
 const IRON := "8a8782"
 const BRASS := "b08d4f"
 
+const Fight := preload("res://people/fight.gd")
 static var facts: Dictionary
 static var motions: AnimationLibrary
 static var cloth: ShaderMaterial
@@ -51,6 +52,7 @@ static func open() -> void:
 	if cloth: return
 	facts = load(ART + "facts.res").get_meta("facts")
 	motions = load(ART + "motion.res")
+	Fight.teach(motions, skeleton("m"), facts.hands)
 	cloth = ShaderMaterial.new()
 	cloth.shader = load("res://people/dress.gdshader")
 	# The shaders' noise: chance on a grid, smooth enough to take slopes of.

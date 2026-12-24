@@ -243,7 +243,7 @@ func _kept() -> void:
 	old.loaded = 4
 	var s := State.new()
 	s.unpack(Saves.bring_up({"version": 1, "state": old}, State.VERSION).state)
-	check(s.know("has.rifle") and not s.know("has.pistol") and s.loaded == 4 and s.sidearm == 15, "an older campaign keeps its rifle and has no pistol")
+	check(s.know("has.rifle") and s.know("has.pistol") and s.bag.pistol >= 60 and s.loaded == 4 and s.sidearm == 15, "an older campaign keeps its rifle and gets the pistol and the rest")
 	game.begin({})
 	check(not game.rifle.have("rifle") and not game.rifle.have("pistol") and not game.state.has("pistol"), "a new one begins with neither")
 

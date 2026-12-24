@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 mkdir -p .godot
 home="$(mktemp -d "${TMPDIR:-/tmp}/veil-test.XXXXXX")"
 trap 'rm -r "$home"' EXIT INT TERM
-suites="${*:-place country body arms watch ghost social story campaign guide breakin saves craft slice budget}"
+suites="${*:-place country body arms watch ghost social story campaign guide fight breakin saves craft slice budget}"
 bad=0
 for suite in $suites; do
 	echo "== $suite"

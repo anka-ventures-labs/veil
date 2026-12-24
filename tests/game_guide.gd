@@ -213,7 +213,7 @@ func _hands() -> void:
 	await seconds(0.1)
 	check(game.wheel_up, "Tab opens it")
 	var move := InputEventMouseMotion.new()
-	move.relative = Vector2(60, -34)
+	move.relative = Vector2(50, -60)
 	Input.parse_input_event(move)
 	Input.flush_buffered_events()
 	await seconds(0.05)
@@ -221,7 +221,7 @@ func _hands() -> void:
 	key("wheel", false)
 	await seconds(1.0)
 	check(not game.wheel_up and game.in_hand() == "rifle", "and letting go takes it", game.in_hand())
-	await tap("slot4")
+	await tap("slot7")
 	await seconds(0.3)
 	var had: int = game.state.bag.stone
 	key("fire")
@@ -256,7 +256,7 @@ func _bag() -> void:
 	bag.at = 0
 	var had: int = game.state.bag.rounds
 	bag.choose()
-	check(game.state.bag.rounds == had + 3 and game.page == "craft", "and things are made there")
+	check(game.state.bag.rounds == had + 5 and game.page == "craft", "and things are made there")
 	await tap("bag")
 	check(game.page == "", "and closed again")
 

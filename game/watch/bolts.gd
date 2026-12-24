@@ -34,7 +34,7 @@ func tick(dt: float) -> void:
 				game.cues.play("impact_body", hit.position)
 				game.reach.grab.lost()
 				game.killed(shield, b.v.normalized(), "bolt")
-			elif hit.collider == game.player: game.player.hurt(30.0, b.at)
+			elif hit.collider == game.player: _at_player(b.at)
 			else: game.cues.play("bolt_hit", hit.position)
 		if hit or b.left <= 0.0:
 			_air.erase(b)
@@ -48,3 +48,9 @@ func tick(dt: float) -> void:
 func clear() -> void:
 	for b in _air: b.node.queue_free()
 	_air.clear()
+
+
+## A step aside at the right moment is enough. Bare hands stop no bolt.
+func _at_player(from: Vector3) -> void:
+	if game.fight.safe(): game.cues.play("swing", from)
+	else: game.player.hurt(30.0, from)

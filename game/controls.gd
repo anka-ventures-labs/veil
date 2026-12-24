@@ -12,15 +12,15 @@ const ACTIONS := {
 	"left": ["Step left", ["key:65"], ["axis:0-"]],
 	"right": ["Step right", ["key:68"], ["axis:0+"]],
 	"run": ["Run; hold breath in the scope", ["key:4194325"], ["pad:7"]],
-	"jump": ["Jump, climb", ["key:32"], ["pad:0"]],
+	"jump": ["Jump, climb; dodge in a fight", ["key:32"], ["pad:0"]],
 	"crouch": ["Crouch", ["key:67"], ["pad:1"]],
 	"use": ["Talk, open, take, use", ["key:69"], ["pad:2"]],
-	"takedown": ["Knock out; hold to grab; parry", ["key:70"], ["pad:8"]],
+	"takedown": ["Kick, counter a blow; from behind: knock out", ["key:70"], ["pad:8"]],
 	"kill": ["Kill with the knife", ["key:81"], ["pad:14"]],
 	"whistle": ["Whistle", ["key:72"], ["pad:11"]],
-	"heal": ["Use medicine", ["key:84"], []],
-	"aim": ["Aim: hold, or tap to stay", ["mouse:2"], ["axis:4+"]],
-	"fire": ["Fire, throw, strike", ["mouse:1"], ["axis:5+"]],
+	"heal": ["Eat or use medicine", ["key:84"], []],
+	"aim": ["Aim; without a gun: lock on and block", ["mouse:2"], ["axis:4+"]],
+	"fire": ["Fire, throw, punch", ["mouse:1"], ["axis:5+"]],
 	"scope": ["Scope: zoom in, then out", ["key:4194309", "key:4194310"], []],
 	"zoom_in": ["Zoom in; previous weapon", ["mouse:4"], []],
 	"zoom_out": ["Zoom out; next weapon", ["mouse:5"], []],
@@ -29,11 +29,16 @@ const ACTIONS := {
 	"slot1": ["Empty hands", ["key:49"], []],
 	"slot2": ["Rifle", ["key:50"], []],
 	"slot3": ["Pistol", ["key:51"], []],
-	"slot4": ["Stones", ["key:52"], []],
-	"slot5": ["Firecrackers", ["key:53"], []],
-	"slot6": ["Thunder charge", ["key:54"], []],
+	"slot4": ["Knife", ["key:52"], []],
+	"slot5": ["Flashbangs", ["key:53"], []],
+	"slot6": ["Smoke grenades", ["key:54"], []],
+	"slot7": ["Stones", ["key:55"], []],
+	"slot8": ["Firecrackers", ["key:56"], []],
+	"slot9": ["Thunder charge", ["key:57"], []],
+	"glass": ["Binoculars: closer, then away", ["key:86"], []],
+	"goggles": ["Night vision", ["key:78"], []],
 	"draw": ["Take out or put away the gun", ["key:88"], ["pad:3"]],
-	"swap": ["Rifle or pistol", ["key:86"], []],
+	"swap": ["Rifle or pistol", ["key:96"], []],
 	"throw": ["Quick throw: hold to aim", ["key:71"], ["pad:10"]],
 	"lean_left": ["Lean left in the scope", ["key:81"], ["pad:9"]],
 	"lean_right": ["Lean right in the scope", ["key:69"], ["pad:10"]],
@@ -52,10 +57,10 @@ const ACTIONS := {
 }
 ## The same, as the page of all controls shows them.
 const GROUPS := [
-	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "whistle", "takedown", "kill"]],
-	["Aim and shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down"]],
-	["Weapons and health", ["wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "draw", "swap", "throw", "heal"]],
-	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "help", "pause", "save", "fullscreen"]]]
+	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "whistle", "glass", "goggles", "heal"]],
+	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
+	["Fight and weapons", ["fire", "takedown", "aim", "jump", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8", "slot9"]],
+	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}
 

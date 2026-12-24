@@ -86,6 +86,60 @@ func _begin() -> void:
 		game.wheel_at = Vector2(60, 34)
 		await shot("wheel")
 		game._wheel(false)
+	if _on("fight"):
+		await fresh(10.0)
+		await empty_streets()
+		game.state.facts.merge({"has.knife": true, "has.glass": true, "has.goggles": true, "has.vest": true}, true)
+		game.state.armor = 70.0
+		game.state.health = 62.0
+		game.state.bag.merge({"flash": 3, "smoke": 3, "medkit": 2, "ration": 3, "bun": 2, "pistol": 60, "rounds": 40}, true)
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		var men: Array = []
+		for i in 3:
+			var g := one_guard(Vector3(36.2 - i * 0.5, 0, 1.0 + [0.0, -2.2, 2.0][i]), -PI * 0.5)
+			g.meter = 1.0
+			g._know(game.player.global_position)
+			g.turn_to(g.Mind.HUNT)
+			men.append(g)
+		await seconds(0.5)
+		game.fight.lock(true)
+		await seconds(0.3)
+		game.fight.strike()
+		await seconds(0.55)
+		game.fight.strike()
+		await seconds(0.24)
+		await shot("fight_punch")
+		await seconds(0.5)
+		game.fight.kick()
+		await seconds(0.32)
+		await shot("fight_kick")
+		game.fight.lock(false)
+		game.open("bag")
+		game.ui.bag.leaf = 5
+		await shot("health")
+		game.ui.bag.leaf = 0
+		await shot("bag_all")
+		game.open("")
+		for g: Node3D in men: if g.up(): game.knocked(g, Vector3.ZERO)
+		var far := one_guard(Vector3(-20, 0, 1), -PI * 0.5)
+		game._raise_glass()
+		aim_at(far.global_position + Vector3(0, 1.2, 0))
+		await seconds(0.4)
+		await shot("binoculars")
+		game._lower_glass()
+		game.throwing._smoke(Vector3(27, 0, 1))
+		await seconds(3.0)
+		game.player.pitch = -0.05
+		await shot("smoke")
+	if _on("night"):
+		await fresh(22.5)
+		game.state.facts["has.goggles"] = true
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		await seconds(1.0)
+		await shot("night_bare")
+		game.goggles.on = true
+		await seconds(0.2)
+		await shot("night_goggles")
 	quit()
 
 

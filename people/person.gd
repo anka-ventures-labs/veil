@@ -20,6 +20,7 @@ extends Node3D
 ## that keep pace with the ground, and heads, eyes and lids that live.
 
 const Stock := preload("res://people/stock.gd")
+const Knife := preload("res://people/knife.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
@@ -29,7 +30,8 @@ const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "car
 ## Seconds each one-shot lasts.
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
-	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6}
+	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6,
+	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6}
 ## What each thing in the hands does to standing, going and being ready.
 const ARMED := {
 	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
@@ -71,6 +73,10 @@ var _scale := 1.0
 
 var _rng := RandomNumberGenerator.new()
 var _held := "idle"
+var _raised := ""
+var _up_as := "fists"
+var _up := 0.0
+var _blade: Node3D
 var _clip := ""
 var _act := ""
 var _act_left := 0.0
@@ -141,6 +147,22 @@ func pose(name_: String) -> void:
 	if not name_ in POSES: return
 	_held = name_
 	if name_ != "carried" and _limp: limp(false)
+
+
+## Hands up to fight, over whatever the legs do: "", "fists" or "block".
+func raise(how: String) -> void:
+	_raised = how
+
+
+## A knife in the right hand, or none.
+func knife(on: bool) -> void:
+	if on == (_blade != null): return
+	if not on:
+		_blade.queue_free()
+		_blade = null
+		return
+	_blade = Knife.make()
+	_rig.add_child(_blade)
 
 
 func look_at_point(point) -> void:
@@ -407,6 +429,7 @@ func _place() -> void:
 		var held := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
 		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
 	else: _rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
+	if _blade: _blade.transform = _hand("R") * Knife.GRIP
 	for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
 		var hip := _bones.get_bone_global_pose(_id.Pelvis)
@@ -539,6 +562,7 @@ func _advance(dt: float) -> void:
 	_choose()
 	_player.advance(dt)
 	if not _over.is_empty(): _overlay(dt)
+	_hands_up(dt)
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
 	if _level < 2 or dead: _live(dt)
@@ -558,6 +582,15 @@ func _face_way(dt: float) -> void:
 			a -= signf(a) * PI
 		if absf(a) > 0.25: want = clampf(a, -1.35, 1.35)
 	_turned = lerpf(_turned, want, 1.0 - exp(-9.0 * dt))
+
+
+func _hands_up(dt: float) -> void:
+	_up = move_toward(_up, 1.0 if _raised != "" and not dead and _act == "" and _held != "ladder" else 0.0, dt * 7.0)
+	if _raised != "": _up_as = _raised
+	if _up <= 0.0: return
+	var a := Stock.motions.get_animation(_up_as)
+	var t := fposmod(_time, a.length)
+	for row: Array in Stock.upper(_up_as, _bones): _bones.set_bone_pose_rotation(row[0], _bones.get_bone_pose_rotation(row[0]).slerp(a.rotation_track_interpolate(row[1], t), _up))
 
 
 func _overlay(dt: float) -> void:

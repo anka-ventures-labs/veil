@@ -56,7 +56,9 @@ func _now(word: String) -> bool:
 		"hunted": return game.watch.hunted()
 		"behind": return game.reach.grip.has("who")
 		"offer": return not game.reach.use.is_empty()
-		"hurt": return game.state.health < 60.0 and game.state.has("medicine")
+		"hurt": return game.state.health < 60.0 and game.healing.best() != ""
+		"melee": return game.fight.on() and not p.armed
+		"coming": return game.reach.coming() and not p.armed
 		"night": return game.world.night > 0.6
 		"curfew": return game.curfew()
 		"holding": return p.holding != null

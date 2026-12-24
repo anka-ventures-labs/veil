@@ -2,18 +2,20 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
-const VERSION := 2
+const VERSION := 3
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor"]
 
 var day := 1
 var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
 var health := 100.0
-var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0}
+## What is left in the plates of the vest, 0 to 100.
+var armor := 0.0
+var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0, "bun": 0, "ration": 0, "medkit": 0, "flash": 0, "smoke": 0}
 ## Rounds in the rifle.
 var loaded := 5
 ## And in the pistol. Neither gun is there before its fact, `has.rifle` or `has.pistol`.

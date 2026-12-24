@@ -19,6 +19,8 @@ var _hits: Array[Dictionary] = []
 var _fallen := 0.0
 var _meter := 0.0
 var _chart := Minimap.new()
+## How white the flash has left everything.
+var _white := 0.0
 
 
 func _ready() -> void:
@@ -45,6 +47,10 @@ func objective() -> void:
 	_until.objective = _time
 
 
+func dazzle(much: float) -> void:
+	_white = maxf(_white, much * 1.6)
+
+
 func struck(from: Vector3) -> void:
 	_hits.append({"from": from, "at": _time})
 
@@ -62,6 +68,7 @@ func reset() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
+	_white = maxf(0.0, _white - dt * 0.38)
 	_chart.visible = _with_map()
 	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
 	_chart.size = CHART.size
@@ -69,7 +76,7 @@ func _process(dt: float) -> void:
 
 
 func _with_map() -> bool:
-	return visible and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5
+	return visible and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
 
 
 func _draw() -> void:
@@ -83,11 +90,15 @@ func _draw() -> void:
 	_touch("clothes", state.worn)
 	var glass: bool = game.rifle.glass() > 0.5
 	if glass: _scope(mid)
+	elif game.glass_up > 0:
+		_binoculars(mid)
+		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
 		fade(Rect2(0, 0, size.x, 110), Color(INK, 0.5), Color(INK, 0.0), false)
 		_compass(Vector2(mid.x, 44))
 		_tracked()
+		_foes()
 		if p.armed: _cross(mid)
 		elif not game.throwing.aiming: draw_circle(mid, 1.8, Color(1, 1, 1, 0.55))
 	_arcs(mid)
@@ -103,6 +114,7 @@ func _draw() -> void:
 	_lines(mid)
 	_harm(mid)
 	if game.wheel_up: _wheel(mid)
+	if _white > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
@@ -179,6 +191,8 @@ func _arcs(mid: Vector2) -> void:
 		if not is_instance_valid(g) or not g.up(): continue
 		var hunting: bool = g.mind == g.Mind.HUNT
 		if g.meter < 0.06 and not hunting: continue
+		# In a fight only those behind him need pointing out.
+		if game.fight.on() and not game.view.is_position_behind(g.eye()): continue
 		var d: Vector3 = g.global_position - at
 		var angle: float = atan2(d.z, d.x) + game.player.yaw
 		var c := RED if hunting else (GOLD if g.meter > 0.35 else PAPER)
@@ -227,13 +241,22 @@ func _status(state: RefCounted, p: Node3D) -> void:
 	Icons.draw(self, "bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
 	var health := 1.0
 	if health > 0.0:
-		var bar := Rect2(left, foot + 7, CHART.size.x, 10)
+		var bar := Rect2(left, foot + 7, CHART.size.x * (0.63 if state.know("has.vest") else 1.0), 10)
 		draw_rect(bar, Color(INK, 0.7 * health))
 		bar.size.x *= state.health / 100.0
 		draw_rect(bar, Color(RED if state.health < 35 else Color("8fc98a"), health))
+	# The plates, as a second bar on the end of the first, as in any such game.
+	if state.know("has.vest"):
+		var plates := Rect2(left + CHART.size.x * 0.64, foot + 7, CHART.size.x * 0.36, 10)
+		draw_rect(plates, Color(INK, 0.8))
+		plates.position.x += 2
+		plates.size.x = (plates.size.x - 2) * state.armor / 100.0
+		draw_rect(plates, Color("8aa0c8"))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8"))
-	if state.health < 60 and state.has("medicine") and not p.gone: rich(Vector2(left + CHART.size.x + 14, foot - 4), "{heal} Use medicine", 260, 16, PAPER)
+	if state.health < 70 and not p.gone and p.doing == "":
+		var with: String = game.healing.best()
+		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], 100.0 - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
 	if goods > 0.0:
 		var s := "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
@@ -275,6 +298,8 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		else: rows.append([Controls.hint("takedown"), reach.grip.label])
 		if p.holding: rows.append_array([[Controls.hint("kill"), "Kill"], [Controls.hint("jump"), "Let go"]])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
+	if game.fight.on() and not p.armed and reach.grip.is_empty():
+		rows = [[Controls.hint("takedown"), "Counter!"]] if reach.coming() else []
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
 	for row: Array in rows:
@@ -394,6 +419,66 @@ func _strip(mid: Vector2, p: Node3D) -> void:
 		x += width(r[1], 14, BOLD) + 22
 
 
+## Over whoever is fought: what is left in him, and whether the eyes are on
+## him. And over whoever was marked with the binoculars, through any wall.
+func _foes() -> void:
+	var view: Camera3D = game.view
+	for g: Variant in game.marked:
+		if not is_instance_valid(g) or not g.up(): continue
+		var at: Vector3 = g.global_position + Vector3(0, 2.15, 0)
+		if view.is_position_behind(at): continue
+		var q := view.unproject_position(at)
+		var hue := RED if g.mind == g.Mind.HUNT else GOLD
+		draw_colored_polygon(PackedVector2Array([q + Vector2(-7, -10), q + Vector2(7, -10), q]), Color(INK, 0.8))
+		draw_colored_polygon(PackedVector2Array([q + Vector2(-5, -9), q + Vector2(5, -9), q + Vector2(0, -2)]), hue)
+		txt(q + Vector2(0, -14), "%d m" % int(g.away), 12, PAPER, BOLD, 1, true)
+	var f: Node = game.fight
+	var shown: Array = []
+	if f.locked: shown.append(f.foe)
+	if game.state.elapsed - f.hit_at < 4.0 and not f.last in shown: shown.append(f.last)
+	for g: Variant in shown:
+		if g == null or not is_instance_valid(g) or not g.up(): continue
+		var at: Vector3 = g.eye() + Vector3(0, 0.42, 0)
+		if view.is_position_behind(at): continue
+		var q := view.unproject_position(at)
+		draw_rect(Rect2(q.x - 42, q.y - 5, 84, 9), Color(INK, 0.85))
+		draw_rect(Rect2(q.x - 40, q.y - 3, 80.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 5), RED if g.staggered <= 0.0 else GOLD)
+		if g.staggered > 0.0: txt(q - Vector2(0, 12), "STUNNED", 13, GOLD, BOLD, 1, true)
+		if f.locked and g == f.foe:
+			var m := view.unproject_position(g.global_position + Vector3(0, 1.15, 0))
+			draw_arc(m, 15, 0, TAU, 28, Color(PAPER, 0.75), 1.6, true)
+			draw_circle(m, 2.2, PAPER)
+
+
+## Two round fields that run together, a scale, and how far it is.
+func _binoculars(mid: Vector2) -> void:
+	var r := size.y * 0.47
+	var apart := r * 0.62
+	# Black everywhere but in the two circles, in slices.
+	var step := 4.0
+	var y := 0.0
+	while y < size.y:
+		var h := absf(y + step * 0.5 - mid.y)
+		var half := sqrt(maxf(r * r - h * h, 0.0)) + (apart if h < r else 0.0)
+		draw_rect(Rect2(0, y, mid.x - half, step + 0.5), Color(0.01, 0.012, 0.015))
+		draw_rect(Rect2(mid.x + half, y, size.x - mid.x - half, step + 0.5), Color(0.01, 0.012, 0.015))
+		y += step
+	for s: float in [-1.0, 1.0]: draw_arc(mid + Vector2(s * apart, 0), r - 2, -PI * 0.5 if s > 0 else PI * 0.5, PI * 0.5 if s > 0 else PI * 1.5, 80, Color(0, 0, 0, 0.7), 12, true)
+	var thin := Color(0.05, 0.06, 0.06, 0.85)
+	draw_line(mid - Vector2(70, 0), mid + Vector2(70, 0), thin, 1.6, true)
+	draw_line(mid - Vector2(0, 40), mid + Vector2(0, 40), thin, 1.6, true)
+	for i in range(-3, 4): draw_line(mid + Vector2(i * 20, -5), mid + Vector2(i * 20, 5), thin, 1.4, true)
+	var hit: Dictionary = game.view.aim
+	var far := "---" if hit.is_empty() else "%d m" % roundi(game.view.global_position.distance_to(hit.position))
+	txt(mid + Vector2(0, r * 0.62), far, 25, GOLD, BOLD, 1, true)
+	txt(mid + Vector2(0, r * 0.62 + 26), "%d x" % roundi(tan(deg_to_rad(32.0)) / tan(deg_to_rad(game.GLASS[game.glass_up - 1] * 0.5))), 14, PAPER, BOLD, 1, true)
+	if game._marked_who:
+		draw_arc(mid, 26, -PI * 0.5, -PI * 0.5 + TAU * game._marking / game.MARKING, 32, GOLD, 4.0, true)
+		txt(mid + Vector2(0, -42), "Marking", 14, GOLD, BOLD, 1, true)
+	_foes()
+	_strip(mid, game.player)
+
+
 ## The weapon wheel: what the hands can take up, and what is pointed at.
 func _wheel(mid: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.55))
@@ -415,10 +500,10 @@ func _wheel(mid: Vector2) -> void:
 		Icons.draw(self, id, at - Vector2(0, 6), 27, hue)
 		var n := ""
 		if id in ["rifle", "pistol"]: n = "%d / %d" % [game.rifle.arms[id].gun.count(), game.state.bag.get(game.rifle.GUNS[id].bag, 0)] if mine else ""
-		elif id != "": n = "x%d" % game.state.bag.get(id, 0)
+		elif id not in ["", "knife"]: n = "x%d" % game.state.bag.get(id, 0)
 		txt(at + Vector2(0, 44), n, 15, hue, BOLD, 1)
 	var id: String = all[pointed]
-	var names := {"": "Empty hands", "rifle": "Rifle", "pistol": "Pistol", "stone": "Stones", "cracker": "Firecrackers", "thunder": "Thunder charge"}
+	var names := {"": "Empty hands", "rifle": "Rifle", "pistol": "Pistol", "knife": "Knife", "flash": "Flashbangs", "smoke": "Smoke grenades", "stone": "Stones", "cracker": "Firecrackers", "thunder": "Thunder charge"}
 	txt(mid + Vector2(0, 2), names[id], 21, PAPER, BOLD, 1, true)
 	txt(mid + Vector2(0, 26), "" if game.has_hand(id) else "you have none", 14, MUTE, BOLD, 1, true)
 
@@ -429,6 +514,8 @@ func _keys_now(p: Node3D) -> Array:
 	var out: Array
 	if p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
+	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
+	elif game.fight.on(): out = [[["fire"], "Stab" if p.knife else "Punch"], [["takedown"], "Kick, counter"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
 	elif p.holding: out = [[["takedown"], "Knock out"], [["kill"], "Kill"], [["jump"], "Let go"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]

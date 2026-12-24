@@ -42,7 +42,7 @@ func _zones() -> void:
 	check(game.disguise.offence == 0.0, "a townsman in the street by day is fine")
 	game.state.hour = 23.0
 	await seconds(0.4)
-	check(game.disguise.offence > 0.4 and game.disguise.why == "Out after the drum", "but not after the drum", game.disguise.why)
+	check(game.disguise.offence > 0.4 and game.disguise.why == "Out after curfew", "but not after the drum", game.disguise.why)
 	game.state.facts["lantern_pass"] = true
 	await seconds(0.2)
 	check(game.disguise.offence == 0.0, "unless he has a lantern pass")

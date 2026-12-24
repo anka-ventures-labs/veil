@@ -61,7 +61,8 @@ func turn(by: Vector2) -> void:
 	var p: Node3D = game.player
 	var ease_ := 1.0
 	# As fast on the picture whatever the power.
-	if p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
+	if game.glass_up > 0: ease_ = tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
+	elif p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
 	by *= ease_ * float(game.settings.of("sensitivity"))
 	if game.settings.of("invert"): by.y = -by.y
 	p.yaw = wrapf(p.yaw - by.x, -PI, PI)
@@ -112,11 +113,16 @@ func tick(dt: float) -> void:
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
+		if game.glass_up > 0:
+			# From the eye itself, with the shake of two hands in it.
+			_fov = game.GLASS[game.glass_up - 1]
+			var shake := Vector3(sin(_time * 1.1) + sin(_time * 2.7 + 1.0) * 0.5, sin(_time * 0.8 + 2.0) + sin(_time * 3.1) * 0.4, 0) * 0.0011
+			global_transform = Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, 0) + shake), p.eye())
 		fov = clampf(_fov, 1.0, 110.0)
 	if body.busy(): global_transform = global_transform * body.view()
 	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
-	p.person.visible = _third and _boom.length > 0.7 and not p.hidden
+	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
 

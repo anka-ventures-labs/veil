@@ -80,6 +80,7 @@ static func read(slot: String) -> Dictionary:
 static func bring_up(data: Dictionary, today: int) -> Dictionary:
 	if data.get("version", today + 1) > today: return {}
 	if data.version < 2: _to_campaign(data)
+	if data.version < 3: _to_kit(data)
 	return data
 
 
@@ -94,6 +95,18 @@ static func _to_campaign(data: Dictionary) -> void:
 	s.missions = {"at": {"second_column": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse"], "act": 2, "told": 2, "followed": "second_column"}
 	if "townsman" not in s.clothes: s.clothes.append("townsman")
 	s.bag["hook"] = 1
+
+
+## The case at the shrine came to hold more than a rifle. Whoever had opened it
+## already finds the rest in his bag.
+static func _to_kit(data: Dictionary) -> void:
+	data.version = 3
+	var s: Dictionary = data.state
+	if not s.facts.get("has.rifle", false): return
+	for fact in ["has.pistol", "has.knife", "has.glass", "has.goggles", "has.vest"]: s.facts[fact] = true
+	if "short_iron" in s.missions.get("done", []): s.facts["owens.pack"] = true
+	s.armor = 100.0
+	for row: Array in [["rounds", 30], ["pistol", 60], ["flash", 3], ["smoke", 3], ["medkit", 2], ["ration", 3]]: s.bag[row[0]] = s.bag.get(row[0], 0) + row[1]
 
 
 static func headline(slot: String) -> Dictionary:
