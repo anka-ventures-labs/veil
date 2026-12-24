@@ -10,10 +10,14 @@ var game: Node3D
 var _scenes: Array[Dictionary] = []
 var _clock := 2.0
 var _street := 12.0
+## Where each exchange belongs. Found once: asking the map costs a millisecond.
+var _places := {}
 
 
 func setup(of: Node3D) -> void:
 	game = of
+	for x: Dictionary in game.story.gossip:
+		if x.has("place"): _places[x.id] = game.spot(x.place, x.get("off", [0, 0, 0]))
 
 
 func tick(dt: float) -> void:
@@ -32,7 +36,7 @@ func _seek() -> void:
 	for x: Dictionary in game.story.gossip.filter(func(y: Dictionary) -> bool: return y.has("must")) + game.story.gossip:
 		if x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
 		if x.has("place"):
-			var spot: Vector3 = game.spot(x.place, x.get("off", [0, 0, 0]))
+			var spot: Vector3 = _places[x.id]
 			var d := spot.distance_to(at)
 			if d > SET_UP or d < 13.0 or not game.story.holds(x.when): continue
 			if d < 30.0 and not x.has("must") and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
