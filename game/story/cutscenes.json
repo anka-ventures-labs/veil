@@ -30,7 +30,7 @@
  {"fade":"out","cam":{"from":[2.6,1.6,10.8],"look":"g","fov":32},"says":[["g","He's big, for simple."],["tian","It all went to the outside."]]}]},
 
 "teahouse":{"place":"teahouse","cast":{"me":{"me":true},"su":{"who":"su"},"a":{"role":"merchant","seed":7,"name":"A silk dealer"},"b":{"role":"elder","seed":9,"name":"An old man"}},"shots":[
- {"fade":"in","time":5,"put":[["me",[0.6,6.6],180,"idle"],["su",[-1.4,5.4],60,"idle"],["a",[2.6,6.0],250,"sit"],["b",[3.6,6.6],240,"sit"]],"cam":{"from":[5.6,1.8,9.6],"to":[4.4,1.6,8.8],"look":[1.2,1.0,5.8],"fov":42},"says":[["a","Not a cloud. I had it from a man who had it from the sergeant's boots."],["b","What did the boots say?"],["a","They said, run."]]},
+ {"fade":"in","time":5,"put":[["me",[0.6,6.6],180,"idle"],["su",[-1.4,5.4],60,"idle"],["a",[2.6,6.0],250,"sit"],["b",[3.6,6.6],240,"sit"]],"cam":{"from":[5.6,2.5,9.6],"to":[4.6,2.2,8.8],"look":[1.2,1.1,5.8],"fov":42},"says":[["a","Not a cloud. I had it from a man who had it from the sergeant's boots."],["b","What did the boots say?"],["a","They said, run."]]},
  {"fade":"out","cam":{"from":[0.0,1.55,7.2],"to":[-0.3,1.55,6.9],"look":"su","fov":28},"says":[["su","Those two have been telling it since the shutters opened. It gets taller every pot."],["su","And you. You looked for the second door before you looked for the stove."]]}]},
 
 "steward":{"place":"palace_side_002","cast":{"cao":{"who":"cao"},"pike":{"who":"pike"},"g":{"role":"imperial","seed":51,"hold":"spear","name":"A palace guard"}},"shots":[
