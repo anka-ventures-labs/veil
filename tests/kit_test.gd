@@ -13,7 +13,7 @@ const SIZE := {  # footprints the plan counts on, frontage by depth
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
 	"shelter_1": [5, 4], "shelter_2": [9, 8],
 	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
-	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8]}
+	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7]}
 const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2", "farmhouse"]
 ## Ways a player must be able to walk, as points on the plan; height follows the ground.
 const WALKS := {

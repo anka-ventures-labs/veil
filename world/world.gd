@@ -106,6 +106,7 @@ func build() -> void:
 		# Stoves burn in the houses and in every other shop.
 		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
 			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
+		elif b.type == "farmhouse": weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(-2.1, 4.2, -1.9), b.seed)
 	_navigate()
 	show_now(0.0)
 

@@ -51,16 +51,35 @@ float sunlit(vec3 to) {
 
 float grey(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
 
-// A scan on a steep face, from its two sides. slope: its hollows and normals
-// on the world's axes in xyz, height of the relief in w.
+// A scan on ground of any slope, from three sides. slope: its hollows on the
+// world's axes in xyz, height of the relief in w.
 vec3 cliff(float which, vec3 q, vec3 n, float size, out vec4 slope) {
-	vec2 w = pow(abs(n.xz), vec2(3.0));
-	w /= w.x + w.y;
-	vec2 a = q.zy * size, b = q.xy * size;
-	Lay s = lay_read(which, a, dFdx(a), dFdy(a)), t = lay_read(which, b, dFdx(b), dFdy(b));
-	vec2 u = s.relief.xy * 2.0 - 1.0, v = t.relief.xy * 2.0 - 1.0;
-	slope = vec4(v.x * w.y, u.y * w.x + v.y * w.y, u.x * w.x, s.relief.a * w.x + t.relief.a * w.y);
-	return s.albedo * w.x + t.albedo * w.y;
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	vec3 colour = vec3(0.0);
+	slope = vec4(0.0);
+	// All three are asked for, since gradients may not be taken in a branch.
+	vec2 a = q.zy * size, b = q.xy * size, c = q.xz * size;
+	vec2 ax = dFdx(a), ay = dFdy(a), bx = dFdx(b), by = dFdy(b), cx = dFdx(c), cy = dFdy(c);
+	if (w.x > 0.03) {
+		Lay l = lay_read(which, a, ax, ay);
+		vec2 u = l.relief.xy * 2.0 - 1.0;
+		colour += l.albedo * w.x;
+		slope += vec4(0.0, u.y, u.x, l.relief.a) * w.x;
+	}
+	if (w.z > 0.03) {
+		Lay l = lay_read(which, b, bx, by);
+		vec2 u = l.relief.xy * 2.0 - 1.0;
+		colour += l.albedo * w.z;
+		slope += vec4(u.x, u.y, 0.0, l.relief.a) * w.z;
+	}
+	if (w.y > 0.03) {
+		Lay l = lay_read(which, c, cx, cy);
+		vec2 u = l.relief.xy * 2.0 - 1.0;
+		colour += l.albedo * w.y;
+		slope += vec4(u.x, 0.0, -u.y, l.relief.a) * w.y;
+	}
+	return colour;
 }
 
 void fragment() {
@@ -73,6 +92,12 @@ void fragment() {
 	vec3 n = vec3(a.r * 2.0 - 1.0, 0.0, a.g * 2.0 - 1.0);
 	n.y = sqrt(max(1.0 - dot(n, n), 0.02));
 	float steep = length(n.xz) / n.y;
+	// The pictures are a metre a dot, and a cliff may rise ten between two of
+	// them: how steep it is, and whether it is rock, the drawn face knows better.
+	vec3 side = cross(dFdx(at), dFdy(at));
+	float upright = length(side.xz) / max(abs(side.y), 1e-5 + 0.05 * length(side));
+	float range = smoothstep(12.0, 18.0, at.y) * (1.0 - smoothstep(30.0, 50.0, at.z));
+	a.a = max(a.a, smoothstep(0.95, 1.5, upright) * range);
 	vec2 down = n.xz / max(length(n.xz), 1e-3);
 	float broad = surface_cloud(p * 0.11 + 5.0);
 	float mid = surface_cloud(p * 0.13 + 11.0);
@@ -137,44 +162,53 @@ void fragment() {
 	vec3 brush = mix(vec3(0.100, 0.083, 0.056), vec3(0.135, 0.082, 0.042), smoothstep(0.45, 0.7, wide)) * mix(0.75, 1.2, specks);
 	albedo = mix(albedo, brush, clump * mix(0.35, 0.8, smoothstep(25.0, 90.0, distance(at, eye))));
 
+	// Scree and the gravel of gully beds: chips of the same rock, a hand across and less.
 	if (c.a > 0.03) {
-		Lay l = lay_read(lay[4], p * 1.6, dx * 1.6, dy * 1.6);
-		float w = smoothstep(0.35, 0.65, c.a + (l.relief.a - 0.6) * 0.7 + (fine - 0.5) * 0.6);
-		vec3 stones = grey(l.albedo) * vec3(1.12, 1.0, 0.84) * mix(0.8, 1.25, specks);
-		albedo = mix(albedo, stones, w);
-		bump = mix(bump, vec3(l.relief.x * 2.0 - 1.0, 0.0, 1.0 - l.relief.y * 2.0) * 1.3, w);
-		hollow = mix(hollow, l.relief.a, w);
+		vec4 k, m;
+		vec3 chips = cliff(lay[4], at, n, 4.3, k);
+		vec3 rubble = cliff(lay[3], at + 7.0, n, 2.1, m);
+		float w = smoothstep(0.35, 0.65, c.a + (k.w - 0.6) * 0.7 + (fine - 0.5) * 0.7);
+		vec3 stones = vec3(grey(chips) * 0.55 + grey(rubble) * 0.45) * vec3(1.06, 1.0, 0.88) * mix(0.62, 1.2, specks);
+		albedo = mix(albedo, mix(stones, albedo, 0.25), w);
+		bump = mix(bump, k.xyz * 1.2 + m.xyz * 0.7, w);
+		hollow = mix(hollow, k.w * m.w, w);
 	}
 
 	// Beds of grey Ordovician limestone, stained by the loess above them.
 	float rock = smoothstep(0.30, 0.70, a.a + (mid - 0.5) * 0.45 + (fine - 0.5) * 0.3 + (hollow - 0.6) * 0.2);
 	if (rock > 0.01) {
 		vec4 s, t;
-		vec3 one = cliff(lay[3], at, n, 0.55, s);
-		vec3 two = cliff(lay[3], at.yxz * vec3(1.0, 1.0, 1.0) + 13.0, n.yxz + vec3(0.001), 0.13, t);
-		two = cliff(lay[3], at + 13.0, n, 0.13, t);
+		vec3 one = cliff(lay[3], at, n, 1.0, s);
+		vec3 two = cliff(lay[3], at + 13.0, n, 0.21, t);
+		float hand = 1.0 - smoothstep(3.0, 16.0, distance(at, eye));
+		if (hand > 0.0) {
+			vec4 u;
+			vec3 three = cliff(lay[3], at + 5.0, n, 3.7, u);
+			one *= mix(1.0, clamp(grey(three) / 0.19, 0.5, 1.6), hand * 0.7);
+			s = mix(s, vec4(s.xyz + u.xyz, s.w * u.w), hand * 0.7);
+		}
 		float along = dot(p, vec2(-down.y, down.x));
 		float bed = at.y + (surface_cloud(p * 0.03) - 0.5) * 9.0;
 		float beds = surface_cloud(vec2(bed * 0.62, along * 0.018));
 		float thin = surface_cloud(vec2(bed * 2.9 + 60.0, along * 0.06));
-		float crack = surface_cloud(vec2(along * 0.7, at.y * 0.11) + 12.0);
-		vec3 stone = vec3(grey(one)) * mix(0.55, 1.45, grey(two) / 0.2 * 0.5) * vec3(1.10, 1.0, 0.86);
-		stone *= mix(0.70, 1.30, beds) * mix(0.84, 1.16, thin) * mix(0.66, 1.14, crack);
+		float crack = surface_cloud(vec2(along * 0.7, at.y * 0.11) + 12.0) * mix(1.0, surface_cloud(vec2(along * 2.6, at.y * 0.5) + 31.0) * 2.0, 0.35);
+		vec3 stone = vec3(grey(one)) * mix(0.45, 1.45, clamp(grey(two) / 0.2 * 0.5, 0.0, 1.0)) * vec3(1.03, 0.97, 0.86);
+		stone *= mix(0.70, 1.30, beds) * mix(0.84, 1.16, thin) * mix(mix(0.66, 0.90, hand), 1.10, crack);
 		// Water leaves black runs and rust on a face, and lichen on what faces north.
 		float runs = smoothstep(0.55, 0.78, surface_cloud(vec2(along * 0.55 + 40.0, at.y * 0.045)));
-		stone *= mix(vec3(1.0), vec3(0.42, 0.41, 0.42), runs * 0.7);
+		stone *= mix(vec3(1.0), vec3(0.42, 0.41, 0.42), runs * mix(0.7, 0.35, hand));
 		stone = mix(stone, stone * vec3(1.35, 0.98, 0.66), smoothstep(0.5, 0.72, surface_cloud(vec2(along * 0.21, bed * 0.3) + 80.0)) * 0.6);
 		// Earth and grass hold on the ledges.
 		float ledge = smoothstep(0.75, 0.93, n.y + (fine - 0.5) * 0.25);
 		stone = mix(stone, straw * 0.85, ledge * 0.55);
 		albedo = mix(albedo, stone, rock);
-		bump = mix(bump, s.xyz * 1.2 + t.xyz * 1.1 + vec3(down.x, 0.0, down.y) * (beds - 0.5) * 0.9 + vec3(-down.y, 0.0, down.x) * (crack - 0.5) * 0.8, rock);
+		bump = mix(bump, s.xyz * 1.2 + t.xyz * 1.1 + vec3(down.x, 0.0, down.y) * (beds - 0.5) * mix(0.9, 0.4, hand) + vec3(-down.y, 0.0, down.x) * (crack - 0.5) * mix(0.8, 0.2, hand), rock);
 		hollow = mix(hollow, min(s.w, mix(1.0, t.w, 0.7)), rock);
 		roughness = mix(roughness, 0.9, rock);
 	}
 
 	// Feet and wheels: pale dust, hard and bare.
-	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.45 + (mid - 0.5) * 0.2);
+	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.45 + (mid - 0.5) * 0.2) * (1.0 - smoothstep(0.6, 1.1, upright));
 	vec3 dust = town * mix(1.0, 1.16, c.b);
 	albedo = mix(albedo, dust, trod * (1.0 - rock * 0.6));
 	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod * (1.0 - rock));

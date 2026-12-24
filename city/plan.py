@@ -31,7 +31,7 @@ SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), 
             stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
             water_gate=(30, 6), city_wall_open=(10, 6), shelter_1=(5.2, 4.2), shelter_2=(9.9, 7.5), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
             yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6),
-            farmhouse=(10.2, 6.2), mud_wall=(4, .5), mud_corner=(.7, .7), farm_gate=(4, 1.2), field_shrine=(1.9, 1.6), levy_bar=(6, 1), haystack=(3, 3), corn_rack=(3.6, .8), grave=(3.1, 3.6), grave_posts=(4, .3), ruin=(8.2, 6.2), cave=(10.5, 8))
+            farmhouse=(10.2, 6.2), mud_wall=(4, .5), mud_corner=(.7, .7), farm_gate=(4, 1.2), field_shrine=(1.9, 1.6), levy_bar=(6, 1), haystack=(3, 3), corn_rack=(3.6, .8), grave=(3.1, 3.6), grave_posts=(4, .3), ruin=(8.2, 6.2), kiln=(8, 5), landing=(3, 7), cave=(10.5, 8))
 LINEAR = {"grave_posts", "mud_wall", "mud_corner", "levy_bar", "yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
 # How many trees of a species were grown, art/nature/trees.json.
 FORMS = dict(pine=3, scholar=3, elm=2, willow=3, ginkgo=2, persimmon=2, juniper=2, bamboo=3, plum=2)
@@ -557,8 +557,9 @@ def outside():
     x, z = country.PADS["shrine"][:2]
     put("field_shrine", x, z, S, y(x, z), "country", id="roadside_shrine")
     spot("south_road", -3, 250, S, "country", (6, 3, 40))
+    put("landing", 183.6, 90, W, 0, "country", id="ferry_landing"); x, z = country.PADS["kiln"][:2]; put("kiln", x, z, E, y(x, z), "country", id="kiln")
     spot("ferry", 188, 90, W, "country", (6, 2, 12))
-    props.append(dict(name="sampan", at=[180.4, -1.1, 88.5], yaw=.06, float=True)); props.append(dict(name="sampan", at=[180.2, -1.1, 96.5], yaw=3.0, float=True))
+    props.append(dict(name="sampan", at=[178.6, -1.1, 87.4], yaw=.06, float=True)); props.append(dict(name="sampan", at=[179.4, -1.1, 97.5], yaw=3.0, float=True))
     spot("storm_field", 544, 141, 2.2, "country", (9, 5, 30))
     x, z = country.PADS["hermitage"][:2]
     spot("hermitage", x, z + 4, E, "mountain", (16, 4, 9))
@@ -694,7 +695,7 @@ def wild():
             u, v = x + rx * s * o + fx * b, z + rz * s * o + fz * b
             if float(at(near, u, v)) > l * .5 + .7: stone(u, v, l, None, .62)      # but the path stays open
     h = by["hermitage_cave"]["at"]
-    for dx, dz, l in ((3.6, -4.6, 2.4), (3.2, 4.9, 2.8), (4.6, -6.0, 1.5), (4.4, 6.3, 1.7), (1.2, -5.2, 3.0), (1.0, 5.6, 2.6)): stone(h[0] + dx, h[2] + dz, l)
+    for dx, dz, l in ((4.3, -3.7, 1.9), (4.1, 3.9, 2.2), (5.6, -4.3, 1.1), (5.4, 4.0, .9)): stone(h[0] + dx, h[2] + dz, l)
     print("outside:", n, "trees in the wood,", len(trees) - TOWN_TREES, "in the fields,", low, "low plants,", len(stones), "stones")
     return wood, stones
 

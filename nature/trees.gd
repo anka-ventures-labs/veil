@@ -20,6 +20,9 @@ const CELL := 28.0
 const WOOD_NEAR := Vector2(13.0, 18.0)
 const WOOD_MIDDLE := Vector2(52.0, 68.0)
 const WOOD_SHADE := 75.0
+const WOOD_DULL := Vector3(0.62, 0.60, 0.66)
+## And their photographs, which come out darker than the trees.
+const WOOD_TONE := 1.25
 ## How bright a photograph is drawn: it has no shadows of its own, so darker
 ## than the leaves were, but thin leaves still glow.
 const TONE := {"ginkgo": 1.15, "willow": 1.0, "pine": 0.85, "juniper": 0.85, "bamboo": 0.85}
@@ -153,6 +156,7 @@ static func leaf(level := "near", twig := false) -> ShaderMaterial:
 	m.set_shader_parameter("grain", 1.2 / _samples)
 	m.set_shader_parameter("sprig_albedo", load(FOLDER + "sprigs_albedo.webp"))
 	m.set_shader_parameter("sprig_relief", load(FOLDER + "sprigs_relief.webp"))
+	if level.ends_with("_wood"): m.set_shader_parameter("dull", WOOD_DULL)
 	return _keep(id, m, _span(level))
 
 static func far(wood := false) -> ShaderMaterial:
@@ -335,7 +339,9 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 		var wide := Vector2i(cell.x >> 2, cell.y >> 2)
 		if not photos.has(wide): photos[wide] = [[], []]
 		photos[wide][0].append(place)
-		photos[wide][1].append(_photo(r))
+		var photo := _photo(r)
+		if wood: photo.a = WOOD_TONE
+		photos[wide][1].append(photo)
 	for id: Array in groups:
 		var places: Array = groups[id]
 		if PLANTS.has(id[0]):

@@ -6,7 +6,7 @@ const Country := preload("res://world/country.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const PACK := "res://art/stones"
 # Ordovician limestone of the southern Taihang, weathered: greys that lean to buff.
-const TONES := [Color("8d8a83"), Color("a39d92"), Color("77746d"), Color("968c7c")]
+const TONES := [Color("76736c"), Color("88827a"), Color("625f59"), Color("7d7466")]
 const CELL := 64.0
 
 

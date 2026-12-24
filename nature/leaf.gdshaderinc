@@ -8,6 +8,8 @@
 uniform sampler2D sprig_albedo : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D sprig_relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform float gain = 1.0;
+// Needles in a dry winter wood are duller than those that somebody waters.
+uniform vec3 dull = vec3(1.0);
 // About one over the samples a pixel has.
 uniform float grain = 0.3;
 global uniform float veil_wet;
@@ -44,7 +46,7 @@ void fragment() {
 	NORMAL = normalize(NORMAL + VIEW * max(0.25 - dot(NORMAL, VIEW), 0.0));
 	NORMAL_MAP = vec3(r.rg, 1.0);
 	NORMAL_MAP_DEPTH = 0.8;
-	vec3 colour = a.rgb * mix(vec3(0.88, 0.96, 1.0), vec3(1.14, 1.03, 0.86), COLOR.g);
+	vec3 colour = a.rgb * mix(vec3(0.88, 0.96, 1.0), vec3(1.14, 1.03, 0.86), COLOR.g) * dull;
 #ifdef TWIGS
 	// Twigs too fine for the sun's shadow lie in one another's shade.
 	colour *= mix(0.62, 1.0, smoothstep(0.02, 0.2, r.b));
