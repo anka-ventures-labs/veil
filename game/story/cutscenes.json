@@ -1,0 +1,105 @@
+{
+"wake":{"place":"farm_house","cast":{"me":{"me":true},"zhou":{"who":"zhou"},"lan":{"who":"lan"},"tian":{"who":"tian"}},"shots":[
+ {"fade":"in","time":3.5,"put":[["me",[0,-0.6],0,"sit"],["zhou",[1.6,0.4],200,"work"],["lan",[-0.6,1.4],150,"idle"],["tian",[-1.8,1.2],120,"sit"]],"cam":{"from":[0.4,1.9,-1.3],"to":[0.2,1.6,-1.1],"look":"zhou","fov":58}},
+ {"cam":{"from":[-0.4,1.5,0.6],"look":"me","fov":38},"says":[["lan","He moved."],["zhou","He has been moving for two days. He moves like a sack."],["lan","He opened his eyes, mother."]]},
+ {"cam":{"from":[0.2,1.45,-0.4],"to":[0.3,1.5,-0.2],"look":"tian","fov":40},"says":[["tian","If they come and ask, he is your sister's boy."],["zhou","My sister's boy is dead."],["tian","Then he is looking well."]]},
+ {"fade":"out","time":2.5,"cam":{"from":[0,1.2,-0.4],"look":"lan","fov":44},"says":[["lan","Shh. He can hear you."]]}]},
+
+"grave":{"place":"graves","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
+ {"fade":"in","time":4,"put":[["me",[-1.0,2.2],180,"idle"],["lan",[1.0,2.6],190,"idle"]],"cam":{"from":[4.5,2.4,6.5],"to":[3.4,1.9,5.4],"look":[0,0.8,0.5],"fov":46}},
+ {"cam":{"from":[-1.6,1.55,0.6],"look":"lan","fov":32},"says":[["lan","He was sitting up. As if he was driving something."],["lan","I closed his eyes. I could not close his hand."]]},
+ {"cam":{"from":[1.5,1.5,0.7],"to":[1.2,1.5,0.8],"look":"me","fov":30},"says":[["me","Owens. He had a kid. She's four."]],"time":4},
+ {"fade":"out","cam":{"from":[0.2,0.6,-1.4],"look":[0,1.2,2.4],"fov":48},"says":[["lan","Then we will keep the grass short. Until she is old enough to come."]],"act":[[1.0,"me","bow"]]}]},
+
+"levy_comes":{"place":"farm_yard","cast":{"kou":{"role":"guard_captain","seed":31,"hold":"sword","name":"Levy Sergeant Kou"},"a":{"role":"guard","seed":32,"hold":"spear","name":"A levy man"},"b":{"role":"guard","seed":33,"hold":"spear","name":"A levy man"},"tian":{"who":"tian"},"zhou":{"who":"zhou"},"lan":{"who":"lan"}},"shots":[
+ {"time":3.2,"put":[["kou",[1,9],180],["a",[-0.6,10],180],["b",[2.4,10.4],180],["tian",[0,1],0,"idle"],["zhou",[-3,-0.5],20,"idle"],["lan",[-3.8,0.6],30,"idle"]],"go":[["kou",[0.8,2.9],1.6],["a",[-1.2,4.2],1.6],["b",[2.4,4.4],1.6]],"cam":{"from":[-4.6,1.1,-1.4],"to":[-4.0,1.3,-0.9],"look":"kou","fov":44}},
+ {"cam":{"from":[2.2,1.6,0.2],"look":"kou","fov":32},"says":[["kou","A third. And a third of what you are hiding."],["tian","The month is not out."],["kou","The month is out when I am standing in your yard."]]},
+ {"cam":{"from":[-1.1,1.55,3.1],"look":"tian","fov":30},"says":[["tian","That is the seed. Take that, and there is no spring."],["kou","Then there will be no spring. Hold his arms."]]},
+ {"time":2.6,"act":[[0.4,"tian","grabbed"],[0.4,"a","grab"]],"go":[["a",[-0.4,1.1],3.0]],"cam":{"from":[-4.4,1.5,1.4],"look":[0,1.1,1.4],"fov":46},"says":[["zhou","He is sixty-one! He is sixty-one years old!"]]},
+ {"fade":"out","cam":{"from":[0.2,1.9,4.6],"to":[0.0,2.1,5.0],"look":"lan","fov":28},"says":[["kou","What about the girl? The girl can carry."]],"cue":[[2.2,"scream"]]}]},
+
+"after_shot":{"place":"farm_yard","cast":{"tian":{"who":"tian"},"lan":{"who":"lan"},"b":{"role":"guard","seed":33,"name":"A levy man"}},"shots":[
+ {"time":3.0,"put":[["tian",[0,1],0,"idle"],["lan",[-2,0.4],20,"idle"],["b",[2.4,4.4],180,"idle"]],"cue":[[0.1,"crack"]],"act":[[0.2,"tian","startle"],[0.2,"b","startle"]],"cam":{"from":[-2.4,1.3,3.8],"look":"tian","fov":34}},
+ {"cam":{"from":[0.8,1.5,2.0],"look":"b","fov":34},"says":[["b","There's no cloud. There's not one cloud."]],"go":[]},
+ {"time":2.4,"go":[["b",[3,16],5.2]],"cam":{"from":[-1.0,1.0,1.0],"look":"b","fov":50},"says":[["b","Thunder! THUNDER!"]]},
+ {"fade":"out","time":4.2,"cam":{"from":[0.7,1.5,2.4],"to":[0.5,1.4,2.2],"look":"tian","fov":30},"says":[["lan","Father. Don't look up there."],["tian","I am looking at the weather."]]}]},
+
+"city":{"place":"east_gate","cast":{"me":{"me":true},"tian":{"who":"tian"},"g":{"role":"guard","seed":41,"hold":"spear","name":"A guard"},"h":{"role":"guard","seed":44,"hold":"spear","name":"A guard"}},"shots":[
+ {"fade":"in","time":6,"put":[["me",[1.0,34],180,"idle"],["tian",[-0.4,33],180,"idle"],["g",[-4.4,9.4],0,"guard"],["h",[4.4,9.4],0,"guard"]],"go":[["me",[1.0,22],1.3],["tian",[-0.4,21],1.3]],"cam":{"from":[3.8,1.2,38],"to":[2.6,2.4,36],"look":[0,9,0],"then":[0,5,8],"fov":54},"says":[["tian","Lingzhou. Eleven hundred years, and they have mended it twice."]]},
+ {"cam":{"from":[-3.4,1.6,13],"look":"me","fov":30},"go":[["me",[1.0,14],1.2],["tian",[-0.4,13],1.2]],"says":[["tian","Look at your feet. Not like that. Like they hurt."],["g","What's he?"],["tian","My wife's nephew. He is simple."]]},
+ {"fade":"out","cam":{"from":[2.6,1.6,10.8],"look":"g","fov":32},"says":[["g","He's big, for simple."],["tian","It all went to the outside."]]}]},
+
+"teahouse":{"place":"teahouse","cast":{"me":{"me":true},"su":{"who":"su"},"a":{"role":"merchant","seed":7,"name":"A silk dealer"},"b":{"role":"elder","seed":9,"name":"An old man"}},"shots":[
+ {"fade":"in","time":5,"put":[["me",[0.6,6.6],180,"idle"],["su",[-1.4,5.4],60,"idle"],["a",[2.6,6.0],250,"sit"],["b",[3.6,6.6],240,"sit"]],"cam":{"from":[5.6,2.5,9.6],"to":[4.6,2.2,8.8],"look":[1.2,1.1,5.8],"fov":42},"says":[["a","Not a cloud. I had it from a man who had it from the sergeant's boots."],["b","What did the boots say?"],["a","They said, run."]]},
+ {"fade":"out","cam":{"from":[0.0,1.55,7.2],"to":[-0.3,1.55,6.9],"look":"su","fov":28},"says":[["su","Those two have been telling it since the shutters opened. It gets taller every pot."],["su","And you. You looked for the second door before you looked for the stove."]]}]},
+
+"steward":{"place":"palace_side_002","cast":{"cao":{"who":"cao"},"pike":{"who":"pike"},"g":{"role":"imperial","seed":51,"hold":"spear","name":"A palace guard"}},"shots":[
+ {"fade":"in","time":4.5,"put":[["cao",[0,7],180,"idle"],["g",[-2.6,8.2],150,"guard"],["pike",[1.4,9.6],180,"idle"]],"cam":{"from":[-3.6,2.6,13],"to":[-2.8,2.2,12],"look":[0.2,1.2,7.6],"fov":38},"says":[["cao","Two. In one winter. One reads his own ledger aloud, and the other gives away salt."]]},
+ {"put":[["cao",[0,7],15,"idle"]],"cam":{"from":[0.8,1.6,8.7],"look":"cao","fov":26},"says":[["cao","The market says that it is a ghost. A ghost does not leave a hole. What leaves a hole like that, Thunder Master?"]]},
+ {"cam":{"from":[0.4,1.55,7.8],"to":[0.6,1.55,8.2],"look":"pike","fov":24},"says":[["pike","Somebody good."],["cao","Could you make me one?"],["pike","I'd need. No. I don't know. Maybe."]],"time":5},
+ {"fade":"out","cam":{"from":[-0.9,1.6,8.4],"look":"cao","fov":24},"says":[["cao","Then we shall make lists until he comes to complain about one."]]}]},
+
+"measure":{"place":"market_tower","cast":{"qing":{"who":"qing"},"g":{"role":"guard","seed":61,"hold":"spear","name":"A guard"}},"shots":[
+ {"fade":"in","time":4,"put":[["qing",[9,-3],90,"look_around"],["g",[11,-2.2],250,"idle"]],"cam":{"from":[13.4,0.7,-6.2],"to":[12.6,0.9,-5.4],"look":"qing","fov":36},"says":[["qing","Here. He was standing here, and he fell that way. So it came from there."]]},
+ {"cam":{"from":[10.2,1.55,-1.6],"look":"qing","fov":28},"says":[["g","From the sky, miss."],["qing","The sky has got an address. Hold the string."]]},
+ {"fade":"out","time":3.6,"cam":{"from":[8.6,1.4,-4.4],"look":[40,14,-30],"then":[80,30,-60],"fov":42},"says":[["qing","Up. It goes up. Over the wall."]]}]},
+
+"reunion":{"place":"hospice_3","cast":{"me":{"me":true},"vega":{"who":"vega"}},"shots":[
+ {"put":[["me",[0.4,6.4],180,"idle"],["vega",[0,4.8],0,"idle"]],"time":2.5,"cam":{"from":[2.6,1.6,5.0],"look":[0.2,1.45,5.6],"fov":38}},
+ {"cam":{"from":[1.35,1.6,6.1],"look":"vega","fov":30},"says":[["vega","Forty-one days. I counted. I came down in a pear orchard with a morphine kit and no Chinese."],["vega","And that woman in there pointed at a man with a broken leg. And then at me."]]},
+ {"cam":{"from":[-0.4,1.6,4.4],"look":"me","fov":26},"says":[["vega","Owens?"],["me","He was still at the wheel. They buried him. They did it right."]]},
+ {"cam":{"from":[1.2,1.6,5.9],"to":[1.05,1.6,5.8],"look":"vega","fov":27},"says":[["vega","Then it's three of us. I've seen Pike's work. There's a boy in bed nine, burned by black powder that somebody mixed who went to school for it."],["vega","They've got him in the palace, Tang. They call him the Thunder Master."]]},
+ {"fade":"out","time":4,"go":[["vega",[0.25,5.8],1.0]],"cam":{"from":[4.8,2.2,8.4],"to":[5.4,2.6,9.2],"look":[0.2,1.3,6.0],"fov":36}}]},
+
+"beds":{"place":"hospice_2","cast":{"c":{"role":"imperial","seed":71,"hold":"lantern","name":"A palace man"},"d":{"role":"servant","seed":72,"name":"A clerk"}},"shots":[
+ {"fade":"in","time":4,"put":[["c",[-6,7],90,"idle"],["d",[-7.2,7.4],90,"idle"]],"go":[["c",[1.4,5.2],1.0],["d",[0.2,5.6],1.0]],"cam":{"from":[5.0,1.3,7.6],"to":[4.4,1.4,7.0],"look":"c","fov":38},"says":[["d","Nineteen. Twenty. Twenty-one."]]},
+ {"fade":"out","cam":{"from":[2.6,1.5,6.6],"look":"d","fov":30},"says":[["c","And sick men?"],["d","Eleven that are not. And one who is not a man, nor from here."],["c","Write it down. He likes to put the day in himself."]]}]},
+
+"qiao_taken":{"place":"temple_gate","cast":{"qiao":{"who":"qiao"},"an":{"who":"an"},"c":{"role":"imperial","seed":71,"hold":"spear","name":"A palace man"},"e":{"role":"imperial","seed":73,"hold":"spear","name":"A palace man"}},"shots":[
+ {"fade":"in","time":5,"put":[["qiao",[0,-4],0,"idle"],["c",[-1.2,-4.6],0,"idle"],["e",[1.2,-4.6],0,"idle"],["an",[1.8,2.4],180,"idle"]],"go":[["qiao",[0,4.4],0.9],["c",[-1.2,3.8],0.9],["e",[1.2,3.8],0.9]],"cam":{"from":[4.6,1.2,9.4],"to":[3.8,1.4,8.6],"look":"qiao","fov":36}},
+ {"cam":{"from":[0.6,1.5,6.0],"look":"qiao","fov":28},"says":[["an","They haven't got a lamp. They could at least have brought a lamp."],["qiao","The beds are made. The millet goes in after the water boils. An. After."]]},
+ {"fade":"out","time":4.5,"go":[["qiao",[-3,18],1.0],["c",[-4.2,17.4],1.0],["e",[-1.8,17.4],1.0]],"cam":{"from":[2.6,1.6,1.4],"look":"an","then":"qiao","fov":40},"says":[["an","After."]]}]},
+
+"pike_found":{"place":"palace_side_001","cast":{"me":{"me":true},"pike":{"who":"pike"}},"shots":[
+ {"fade":"in","time":4,"put":[["pike",[0,6.8],180,"work"],["me",[2.4,10.6],200,"idle"]],"go":[["me",[1.2,8.6],0.8]],"cam":{"from":[-2.6,1.4,9.6],"to":[-2.2,1.4,9.0],"look":"pike","fov":34}},
+ {"cam":{"from":[0.9,1.65,8.4],"look":"pike","fov":28},"says":[["pike","Put it on the bench. And mind the."]],"time":3.5},
+ {"cam":{"from":[0.3,1.6,7.2],"look":"me","fov":26},"says":[["me","Hey, Pike."]],"time":2.8}]},
+
+"court_opens":{"place":"palace_gate","cast":{"zhao":{"who":"zhao"},"p":{"role":"farmer","seed":81,"hold":"pole","name":"A porter"},"w":{"role":"townswoman","seed":82,"name":"A woman with a bowl"},"x":{"role":"elder","seed":83,"name":"An old man"},"g":{"role":"imperial","seed":84,"hold":"spear"}},"shots":[
+ {"fade":"in","time":5,"put":[["zhao",[0,6],0,"idle"],["g",[-4.2,7],20,"guard"],["p",[1.6,9],200,"idle"],["w",[3.0,10.2],210,"listen"],["x",[-1.8,10.4],170,"listen"]],"cam":{"from":[5.6,3.4,17],"to":[4.4,2.6,15],"look":[0,1.8,6],"fov":44}},
+ {"cam":{"from":[1.1,1.6,10],"look":"zhao","fov":28},"says":[["zhao","Is this the right way up?"],["p","No, Majesty. Other shoulder."]]},
+ {"fade":"out","cam":{"from":[-0.8,1.5,7.6],"look":"w","fov":30},"says":[["w","He looks cold."],["x","So do we. That's what's new."]]}]},
+
+"court_falls":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"g":{"role":"imperial","seed":84,"hold":"spear","name":"A palace guard"},"h":{"role":"imperial","seed":85,"hold":"spear","name":"A palace guard"}},"shots":[
+ {"fade":"in","time":4,"put":[["cao",[0,4],0,"idle"],["g",[-3,9],180,"idle"],["h",[3.4,10],190,"idle"]],"go":[["g",[-0.8,5.6],3.6],["h",[1.0,6.2],3.6]],"cue":[[0.4,"drum"],[2.0,"drum"]],"cam":{"from":[4.6,1.4,8.4],"look":"cao","fov":34},"says":[["g","He's dead, Excellency. In the chair. There was no one."]]},
+ {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":26},"says":[["cao","Then it is thunder after all. Shut the gates. All of them but the water."]]}]},
+
+"boat":{"place":"ferry","cast":{"cao":{"who":"cao"},"p":{"role":"servant","seed":91,"name":"A boatman"},"g":{"role":"imperial","seed":92,"hold":"spear","name":"The steward's captain"}},"shots":[
+ {"fade":"in","time":5,"put":[["cao",[0,3.4],180,"idle"],["p",[2.0,2.0],250,"work"],["g",[-2.2,4.6],140,"guard"]],"cam":{"from":[6.6,1.0,9.4],"to":[5.6,1.4,8.2],"look":[0,1.2,3],"fov":38},"says":[["cao","Six. Count them again."],["p","Six, Excellency. She sits low."]]},
+ {"cam":{"from":[0.8,1.6,5.6],"look":"cao","fov":26},"says":[["g","Why do we wait for light?"],["cao","Because I have read every report that was ever written about him. He has never been seen to miss. I should like to see him first."]]},
+ {"fade":"out","time":3.6,"cam":{"from":[-1.0,1.7,2.4],"look":"cao","then":[60,60,-60],"fov":36}}]},
+
+"cao_walks":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"w":{"role":"townswoman","seed":82,"name":"A woman with a bowl"},"x":{"role":"elder","seed":83,"name":"An old man"},"p":{"role":"farmer","seed":81,"name":"A porter"}},"shots":[
+ {"fade":"in","time":6,"put":[["cao",[0,26],180,"idle"],["w",[2.8,12],250,"listen"],["x",[-2.8,13],110,"listen"],["p",[-3.2,10.6],100,"listen"]],"go":[["cao",[0,12],0.9]],"cam":{"from":[1.6,1.3,7.4],"to":[1.2,1.5,8.2],"look":"cao","fov":34},"says":[["cao","Millet, nine thousand one hundred bushels. Reported, none."],["cao","Wheat, three thousand and forty. Reported, none."]]},
+ {"fade":"out","cam":{"from":[0.6,1.6,10],"look":"x","fov":28},"says":[["x","He reads it nicely."],["p","He ought to. He wrote it."]]}]},
+
+"ledge":{"place":"farm_ledge","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
+ {"fade":"in","time":4.5,"put":[["me",[0.45,0],0,"sit"],["lan",[-0.45,0.05],0,"sit"]],"cam":{"from":[2.6,1.5,-2.8],"to":[1.8,1.4,-2.4],"look":[0,0.9,0.6],"fov":42}},
+ {"cam":{"from":[0.9,1.1,1.7],"look":[-0.4,0.95,0],"fov":30},"says":[["lan","You can see mother's washing."]],"time":3.5}]},
+
+"lan_yes":{"place":"farm_gate","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
+ {"time":3.4,"put":[["me",[0.32,2.4],180,"idle"],["lan",[0,1.5],0,"idle"]],"go":[["me",[0.12,2.0],0.4]],"cam":{"from":[1.7,1.5,2.6],"to":[1.5,1.5,2.4],"look":[0.1,1.45,1.8],"fov":30}},
+ {"fade":"out","time":4.2,"cam":{"from":[4.6,1.4,7.2],"to":[5.6,1.9,8.6],"look":[0.1,1.4,1.8],"fov":30},"says":[["lan","FATHER. Go to bed."]]}]},
+
+"su_yes":{"place":"teahouse","cast":{"me":{"me":true},"su":{"who":"su"}},"shots":[
+ {"time":3.4,"put":[["me",[0.3,6.9],180,"idle"],["su",[0,6.0],0,"idle"]],"go":[["me",[0.12,6.5],0.4]],"cam":{"from":[-1.6,1.5,7.2],"to":[-1.4,1.5,7.0],"look":[0.1,1.45,6.3],"fov":30}},
+ {"fade":"out","time":3.6,"cue":[[1.6,"door_shut"]],"cam":{"from":[3.8,1.6,11.4],"to":[4.2,1.7,12.4],"look":[0,1.6,5.6],"fov":34}}]},
+
+"qing_yes":{"place":"roadside_shrine","cast":{"me":{"me":true},"qing":{"who":"qing"}},"shots":[
+ {"time":3.4,"put":[["me",[2.3,2.9],180,"idle"],["qing",[2,2.0],0,"idle"]],"go":[["me",[2.12,2.5],0.4]],"cam":{"from":[3.6,1.5,3.2],"look":[2.05,1.45,2.3],"fov":30}},
+ {"fade":"out","cam":{"from":[6.6,1.4,7.2],"to":[7.2,1.8,8.2],"look":[2,1.3,2.3],"fov":30},"says":[["qing","You pulled slightly to the left."]]}]},
+
+"storm_back":{"place":"farm_yard","cast":{"me":{"me":true},"tian":{"who":"tian"},"lan":{"who":"lan"}},"shots":[
+ {"fade":"in","time":5,"put":[["me",[0.6,3.4],100,"idle"],["tian",[-2.4,2.4],100,"work"],["lan",[-1.0,4.6],100,"idle"]],"cam":{"from":[4.4,1.5,5.4],"look":"me","fov":38},"says":[["tian","Wind's gone round."],["lan","It's only wind."]]},
+ {"fade":"out","cam":{"from":[1.2,1.55,4.2],"look":"lan","fov":26},"says":[["lan","It is the same colour. Isn't it."],["me","Yes."]],"time":5}]}
+}

@@ -4,9 +4,13 @@
  "timber":{"name":"Timber","worth":4,"lot":3,"line":"Straight poles and roof boards. For building."},
  "salvage":{"name":"Salvage","worth":4,"lot":2,"line":"Nails, hinges, a broken lock. Brass, if you are lucky."},
  "rounds":{"name":"Rounds","worth":7,"lot":3,"line":"Recast in a borrowed mould. They fly straight enough."},
+ "pistol":{"name":"Pistol rounds","worth":9,"lot":5,"line":"Nine millimetre. Nobody here can make them, so count."},
  "medicine":{"name":"Medicine","worth":5,"lot":1,"line":"Willow bark and clean cloth. Forty points of health."},
  "stone":{"name":"Stone","worth":1,"lot":3,"line":"It lands somewhere else. That is what it is for."},
  "cracker":{"name":"Firecrackers","worth":3,"lot":1,"line":"Five seconds of noise. Everyone comes to look."},
+ "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"Red, sour, and shut in sugar like flies in amber. They last a day."},
+ "strings":{"name":"Silk strings","worth":6,"lot":1,"line":"Four, twisted in Suzhou, for a pipa."},
+ "ribbon":{"name":"Silk ribbon","worth":4,"lot":1,"line":"Persimmon red. For somebody."},
  "thunder":{"name":"Thunder charge","worth":12,"lot":1,"line":"Powder in an iron pot. Keep eight metres away."}},
 "clothes":{
  "field":{"name":"Field dress","wear":"player","line":"What you arrived in. Nobody here has seen anything like it, and everybody looks.","goes":[]},
@@ -29,7 +33,7 @@
  {"item":"rounds","when":["fate wu dead"],"times":0.8},
  {"item":"*","when":["fate zhao dead"],"times":1.4},
  {"item":"medicine","when":["fate zhao persuaded"],"times":0.8}],
-"trade":["timber","salvage","rounds","medicine","cracker","stone","thunder"],
+"trade":["timber","salvage","rounds","medicine","cracker","stone","thunder","haws","strings","ribbon"],
 "recipes":[
  {"name":"Cast three rounds","takes":{"salvage":2,"coin":1},"gives":{"rounds":3}},
  {"name":"Dress wounds","takes":{"medicine":1},"gives":{"health":40}},

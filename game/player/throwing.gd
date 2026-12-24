@@ -6,6 +6,8 @@ const KINDS := ["stone", "cracker", "thunder"]
 const NAMES := {"stone": "Stone", "cracker": "Firecrackers", "thunder": "Thunder charge"}
 const SPEED := {"stone": 15.0, "cracker": 13.0, "thunder": 12.0}
 const DOWN := 9.8
+## Metres within which a thunder charge kills.
+const REACH := 6.5
 
 var game: Node3D
 var kind := "stone"
@@ -118,10 +120,10 @@ func _lands(t: Dictionary, hit: Dictionary) -> void:
 func blast(at: Vector3) -> void:
 	game.cues.play("boom", at)
 	game.fx.blast(at)
-	game.view.jolt(clampf(30.0 / maxf(at.distance_to(game.player.global_position), 3.0), 0.0, 2.5))
+	game.view.blast(at, REACH * 2.0)
 	game.watch.noise(at, 260.0, "boom")
 	game.crowd.fright(at, 60.0, true)
-	for who: Node3D in game.around(at, 6.5):
+	for who: Node3D in game.around(at, REACH):
 		if who.up() and (who.global_position.distance_to(at) < 1.5 or game.clear(at + Vector3(0, 0.3, 0), who.eye())):
 			game.killed(who, (who.global_position - at).normalized() * 5.0, "blast")
 	var d: float = game.player.chest().distance_to(at)

@@ -291,3 +291,10 @@ Common Voice asks everybody not to try to find out who they are.
 | `v_won` | 赢了不少啊 | You've won a fair bit. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) test 6504 |
 | `v_won_t_be` | 不可能是他们 | It can't have been them. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 27983 |
 | `v_you_came` | 你来了啊 | You're here, then. | [common-voice-21.0-2025-03-14-zh-CN-split](https://huggingface.co/datasets/keeve101/common-voice-21.0-2025-03-14-zh-CN-split) train 23126 |
+
+## The guns
+
+`sound/guns` is Atum World's bank of gun sounds, copied whole. Who made which is in
+[sound/guns/CREDITS.md](../sound/guns/CREDITS.md). All are CC0 but the shots from the
+"Gunshot/Gunfire Audio Dataset" by Ruksana Kabealo, Steven Wyatt and others,
+<https://zenodo.org/records/7004819>, CC BY 4.0, of which the game plays `shot_9mm`. **Show.**

@@ -43,9 +43,15 @@ greeting, haggle, idle, rain.
 
 Cues the game does not call yet: `boot_stone` and the other `boot_*`, `step`
 and `boot` (surface looked up from the world), `step_brick`, `step_leaves`,
-`mantle`, `bolt_lift`, `bolt_open`, `bolt_shut`, `mag_out`, `mag_in`, `casing`,
-`dress`, `eat`, `punch`, `latch`, `brush`, `stamp`, `gong`, `pain`, `roar`. `shot` already brings its own tail, bolt lift,
-bolt back and falling case, timed to `rifle.gd`, and `bolt` is the bolt closing.
+`mantle`, `bolt_lift`, `bolt_shut`, `shot`, `reload`, `crack`,
+`dress`, `eat`, `punch`, `latch`, `brush`, `stamp`, `gong`, `pain`, `roar`.
+
+**The guns** are heard through `anka_world/weapons/report.gd` with its own bank in
+`sound/guns`, set up in `game/cues.gd`: the shot with the edge a suppressor takes
+off, its answer from the land, and the crack that comes back from where a fast
+bullet ended. It has buses of its own that follow the World's volume, 6 dB up.
+Working the gun (`bolt_open`, `bolt`, `mag_out`, `mag_in`, `slide`, `casing`) and
+what a bullet meets (`impact_*`) are cues of this folder.
 
 ## How loud
 
@@ -105,8 +111,8 @@ An exported game needs `sound/*.json, sound/*.bin` in `include_filter` of
   listen, above all to the speech and to the mix.
 - The speech is read aloud by volunteers, not shouted by guards. Some speakers
   are from Taiwan. No line says "corpse" or "assassin"; the nearest were taken.
-- The rifle is an unsuppressed hunting rifle with its treble cut at 9 kHz. The
-  recording of a suppressed one was too windy. From afar it is a shotgun.
+- Neither gun's shot is a suppressed one. The rifle is two .308s in a field and
+  the pistol a 9 mm on a range, both made quieter and duller.
 - The chant is Tibetan, from Yunnan. No Chinese one had a clear licence. The
   big drum is a taiko and two of the bells are Japanese, of the same family.
 - A case on earth is one on concrete, muffled.

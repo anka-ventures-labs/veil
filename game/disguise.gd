@@ -4,15 +4,28 @@ extends RefCounted
 
 ## Seconds a described face stays in the watch's mind.
 const REMEMBERED := 420.0
+const GOES_UNDER := 0.6
+const CLOSE := 4.5
+const EDGE := 7.0
 
 var offence := 0.0
 ## The heaviest reason, in words for the screen.
 var why := ""
 var zone := {"rank": 0, "tag": "street", "box": []}
+## How well he goes under among the people about him, 0 to 1. From GOES_UNDER
+## on he is one of them.
+var degree := 0.0
 var blended := false
+## The pace of those he walks along with, or 0.
+var company := 0.0
 var curfew := false
 ## Clothes the watch is looking for, and until when.
 var described := {}
+
+## Metres from which the weapon in his hands is seen for what it is. 0: none,
+## INF: as far as anybody sees.
+var _shown := 0.0
+var _unarmed := 0.0
 
 
 func weigh(game: Node3D) -> void:
@@ -27,12 +40,13 @@ func weigh(game: Node3D) -> void:
 	var all := 1.0
 	why = ""
 	var reasons: Array = []
-	if p.armed: reasons.append([1.0, "Rifle in hand"])
+	_shown = 0.0
+	if p.armed: _shown = game.rifle.shows() if game.rifle.has_method("shows") else INF
 	if p.carrying: reasons.append([1.0, "Carrying a body"])
 	if p.taking: reasons.append([1.0, "Seen with your hands on someone"])
 	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank]])
 	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after the drum"])
-	if at.y > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof"])
+	if game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof"])
 	if state.worn == "field": reasons.append([0.34, "Strange clothes"])
 	if p.crouched and not p.hidden: reasons.append([0.24, "Creeping"])
 	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running"])
@@ -43,9 +57,24 @@ func weigh(game: Node3D) -> void:
 			worst = r[0]
 			why = r[1]
 	offence = 1.0 - all
-	blended = _blends(game, p, passes)
-	if blended and worst < 0.9: offence *= 0.12
+	degree = _blends(game, p, passes)
+	blended = degree >= GOES_UNDER
+	if worst < 0.9: offence *= lerpf(1.0, 0.12, clampf(degree * 1.25, 0.0, 1.0))
 	if p.hidden: offence = maxf(offence, 0.5)
+	_unarmed = offence
+	# A weapon only counts with those near enough to see it.
+	if _shown > 0.0 and (_shown == INF or game.around(p.global_position, _shown).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up() and o.visible)):
+		offence = 1.0
+		why = "Weapon in hand" if game.rifle.has_method("shows") else "Rifle in hand"
+
+
+## The same as one of them sees it who is so far away.
+func offence_at(metres: float) -> float:
+	return 1.0 if metres < _shown else _unarmed
+
+
+func shown() -> float:
+	return _shown
 
 
 ## May these clothes be here at this hour?
@@ -56,15 +85,33 @@ static func allowed(outfit: Dictionary, where: Dictionary, story: RefCounted) ->
 	return false
 
 
-func _blends(game: Node3D, p: Node3D, passes: bool) -> bool:
-	if p.armed or p.carrying or p.running or p.crouched or p.taking or game.state.worn == "field": return false
-	if zone.rank > 0 and not passes: return false
-	if p.doing in ["sit", "pray", "sweep"]: return true
-	var near := 0
-	for who: Node3D in game.around(p.global_position, 4.5):
-		if who.up() and who.is_in_group("townsfolk"): near += 1
-	return near >= 3
+## Three neighbours close by hide a man. So do two and some at the edge, or two
+## who walk the same way. He who stands off from a crowd is half hidden.
+func _blends(game: Node3D, p: Node3D, passes: bool) -> float:
+	company = 0.0
+	if _shown > 10.0 or p.carrying or p.running or p.crouched or p.taking or game.state.worn == "field": return 0.0
+	if zone.rank > 0 and not passes: return 0.0
+	if p.doing in ["sit", "pray", "sweep"]: return 1.0
+	var close := 0.0
+	var edge := 0.0
+	var along := 0
+	var going: Vector3 = p.velocity
+	for who: Node3D in game.around(p.global_position, EDGE):
+		if not who.up() or not who.is_in_group("townsfolk") or who.held_by: continue
+		var much := 1.0
+		if going.length() > 0.5 and who.velocity.length() > 0.5 and going.normalized().dot(who.velocity.normalized()) > 0.75:
+			much = 1.4
+			if who.global_position.distance_to(p.global_position) < 3.2:
+				along += 1
+				company += who.velocity.length()
+		if who.global_position.distance_to(p.global_position) <= CLOSE: close += much
+		else: edge += 0.6 * much
+	if along > 0: company /= along
+	var all := close + minf(edge, 1.8)
+	# Where they cannot bear him they do not stand close.
+	if game.crowd.standing(p.global_position) <= -2: all *= 0.6
+	return clampf((all - 0.75) / 2.25, 0.0, 1.0)
 
 
-func describe(clothes: String, now: float) -> void:
-	if clothes != "field": described[clothes] = now + REMEMBERED
+func describe(clothes: String, now: float, seconds := REMEMBERED) -> void:
+	if clothes != "field": described[clothes] = maxf(described.get(clothes, 0.0), now + seconds)

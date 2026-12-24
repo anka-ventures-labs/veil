@@ -1,24 +1,72 @@
 extends Node3D
-## Small things that show what happened: dust, sparks, brass, and the streak a
-## bullet leaves in cold air. Without a screen it does nothing.
+## Small things that show what happened: what a bullet throws up and the mark
+## it leaves, the bent air behind it, cases, smoke and sparks. Impact, Wake,
+## Cases and Burst are anka_world/weapons. Without a screen it draws nothing.
 
-const Rifle := preload("res://props/rifle.gd")
+const Impact := preload("res://addons/anka_world/weapons/impact.gd")
+const Wake := preload("res://addons/anka_world/weapons/wake.gd")
+const Cases := preload("res://addons/anka_world/weapons/cases.gd")
+const Burst := preload("res://addons/anka_world/weapons/burst.gd")
+## The surface of the canals, world/ground.gd.
+const WATER := -1.1
+
+## What Lingzhou is built of, beside the engine's stone, wood, earth, water and
+## cloth on a body. Grey clay for brick and tile: the engine's brick is red.
+## Colours linear. All BY EYE, on the engine's own measures for plaster and stone.
+const SURFACES := {
+	"brick": {"like": "stone", "dust": {"size": 0.45, "wide": 0.45, "last": 1.6, "quick": 0.07, "dense": 0.6, "heavy": 0.013, "puffs": 7, "colour": [0.24, 0.235, 0.225]},
+		"bits": [{"kind": "chip", "many": 16, "size": 0.015, "speed": 4.0, "cone": 62, "lean": 0.3, "drag": 0.5, "last": 5.0, "colour": [0.17, 0.17, 0.168]}],
+		"mark": {"kind": "crater", "size": 0.026, "colour": [0.3, 0.295, 0.285]}},
+	# A roof tile breaks into flat pieces.
+	"tile": {"like": "stone", "dust": {"size": 0.3, "wide": 0.5, "last": 1.1, "quick": 0.06, "dense": 0.5, "heavy": 0.012, "puffs": 5, "colour": [0.17, 0.17, 0.172]},
+		"bits": [{"kind": "shard", "many": 18, "size": 0.026, "speed": 3.8, "cone": 60, "lean": 0.25, "drag": 0.5, "last": 6.0, "colour": [0.085, 0.088, 0.092]},
+			{"kind": "chip", "many": 10, "size": 0.01, "speed": 4.4, "cone": 60, "lean": 0.3, "drag": 0.6, "last": 5.0, "colour": [0.11, 0.112, 0.115]}],
+		"mark": {"kind": "crater", "size": 0.034, "colour": [0.2, 0.2, 0.2]}, "loud": 74},
+	"lattice": {"like": "wood"},
+	"cloth": {"dust": {"size": 0.14, "wide": 0.6, "last": 0.6, "quick": 0.05, "dense": 0.22, "heavy": 0.0, "puffs": 3, "colour": [0.3, 0.27, 0.23]},
+		"bits": [{"kind": "blade", "many": 6, "size": 0.011, "speed": 1.8, "cone": 60, "lean": 0.3, "drag": 5.0, "last": 1.6, "colour": [0.34, 0.3, 0.25]}],
+		"mark": {"kind": "wood", "size": 0.013, "colour": [0.03, 0.026, 0.022]}, "loud": 58},
+	"paper": {"dust": {"size": 0.1, "wide": 0.6, "last": 0.5, "quick": 0.05, "dense": 0.16, "heavy": 0.0, "puffs": 2, "colour": [0.62, 0.58, 0.48]},
+		"bits": [{"kind": "blade", "many": 9, "size": 0.014, "speed": 1.6, "cone": 65, "lean": 0.35, "drag": 5.5, "last": 2.4, "colour": [0.7, 0.65, 0.53]}],
+		"mark": {"kind": "wood", "size": 0.014, "colour": [0.02, 0.018, 0.014]}, "loud": 54},
+	"straw": {"dust": {"size": 0.3, "wide": 0.5, "last": 1.2, "quick": 0.08, "dense": 0.3, "heavy": 0.01, "puffs": 4, "colour": [0.42, 0.33, 0.18]},
+		"bits": [{"kind": "blade", "many": 22, "size": 0.05, "speed": 2.6, "cone": 55, "lean": 0.3, "drag": 3.5, "last": 3.0, "colour": [0.5, 0.37, 0.16]}], "loud": 60},
+	"leaves": {"like": "earth", "bits": [{"kind": "blade", "many": 14, "size": 0.05, "speed": 3.0, "cone": 50, "lean": 0.3, "drag": 3.6, "last": 4.0, "colour": [0.17, 0.09, 0.035]},
+		{"kind": "clod", "many": 9, "size": 0.016, "speed": 4.6, "cone": 38, "lean": 0.45, "drag": 0.5, "last": 5.0, "colour": [0.07, 0.045, 0.026]}]},
+	"snow": {"like": "earth", "dust": {"size": 0.65, "wide": 0.35, "last": 2.0, "quick": 0.09, "dense": 0.72, "heavy": 0.03, "puffs": 9, "colour": [0.72, 0.75, 0.8]},
+		"bits": [{"kind": "clod", "many": 14, "size": 0.014, "speed": 4.2, "cone": 40, "lean": 0.4, "drag": 1.4, "last": 2.0, "colour": [0.8, 0.83, 0.88]}],
+		"mark": {"kind": "earth", "size": 0.06, "colour": [0.5, 0.53, 0.58]}},
+}
+## Other names the world uses.
+const CALLED := {"roof": "tile", "body": "cloth_body", "thatch": "straw", "hay": "straw", "gravel": "earth", "rock": "stone", "plank": "wood", "ice": "stone", "iron": "steel"}
+## What a thunder charge looks like. Black powder: white-grey smoke, a dull
+## flash. The shape of the numbers is that of anka_world's grenades. BY EYE.
+const THUNDER := {"flash": 2.0, "light": {"energy": 16.0, "range": 26.0, "time": 0.14, "colour": [1.0, 0.7, 0.4]}, "fireball": {"size": 1.3, "time": 0.16},
+	"dust": {"high": 3.2, "wide": 3.4, "last": 4.0, "puffs": 22},
+	"smoke": {"volume": 40.0, "pour": 0.2, "last": 7.0, "rise": 0.6, "dense": 0.7, "colour": [0.42, 0.41, 0.39], "puffs": 26}}
+
+signal cased(at: Vector3)
 
 var quiet := false
-var _cases: Array[Dictionary] = []
-var _streaks: Array[Dictionary] = []
-var _ink := StandardMaterial3D.new()
+var impact: Node3D
+var wake: Node3D
+var _brass := {}
 var _pool: Array[CPUParticles3D] = []
 var _next := 0
 
 
 func _ready() -> void:
 	quiet = DisplayServer.get_name() == "headless"
+	Impact.prepare()
+	impact = Impact.new()
+	impact.surfaces.merge(SURFACES.duplicate(true), true)
+	impact.ground = 1
+	add_child(impact)
+	# A paused game holds its dust in the air too.
+	impact.set_process(false)
+	wake = Wake.new()
+	add_child(wake)
 	if quiet: return
-	_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ink.vertex_color_use_as_albedo = true
-	_ink.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for i in 14:
 		var p := CPUParticles3D.new()
 		p.emitting = false
@@ -91,84 +139,54 @@ func muzzle(at: Vector3, way: Vector3) -> void:
 	_burst(at, way, 5, 0.09, 0.35, 5.0, Color(0.62, 0.63, 0.65, 0.09), -0.3, 9.0)
 
 
-## A case out of the port, over the right arm, turning as it goes. It lies
-## where it lands for as long as anyone would look.
-func brass(from: Transform3D, live: bool) -> void:
-	if quiet: return
-	var node: Node3D = Rifle.spent()
-	add_child(node)
-	node.global_transform = Transform3D(from.basis * Basis(Vector3.RIGHT, -PI * 0.5), from * Vector3(0.19, -0.13, -0.38))
-	var fly := (from.basis.x * 2.2 + from.basis.y * 1.3 + from.basis.z * 0.4) * (0.5 if live else 1.0)
-	_cases.append({"node": node, "fly": fly, "spin": Vector3(randf_range(9, 16), randf_range(-6, 6), randf_range(4, 9)), "age": 0.0, "lies": false})
+## Where a bullet lands, or comes out. `hit` as Flight gives it, `stuff` what
+## the thing is made of, and `under` what the ground is there. Returns the name
+## of the surface it was.
+func struck(hit: Dictionary, stuff: String, under := "") -> String:
+	# The ground is one body, but paved, planted or under water by place.
+	if stuff == "earth" and under in ["water", "stone", "leaves", "snow", "gravel", "straw"]: stuff = under
+	var at: Vector3 = hit.position
+	var normal: Vector3 = hit.normal
+	if stuff == "water" and hit.direction.y < -0.01:
+		at -= hit.direction * ((WATER - at.y) / -hit.direction.y)
+		normal = Vector3.UP
+	var look: String = CALLED.get(stuff, stuff)
+	impact.strike(at, normal, hit.direction, hit.energy, look if impact.surfaces.has(look) else "brick", hit.collider)
+	return stuff
 
 
-func _fall(dt: float) -> void:
-	for c in _cases.duplicate():
-		c.age += dt
-		if c.age > 20.0:
-			_cases.erase(c)
-			c.node.queue_free()
-		elif not c.lies:
-			var was: Vector3 = c.node.global_position
-			c.fly.y -= 9.8 * dt
-			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(was, was + c.fly * dt + Vector3.DOWN * 0.01, 1))
-			c.node.global_position = hit.position if hit else was + c.fly * dt
-			c.node.rotate_object_local(Vector3.RIGHT, c.spin.x * dt)
-			c.node.rotate_y(c.spin.y * dt)
-			if hit: c.fly = c.fly.bounce(hit.normal) * 0.35
-			if hit and c.fly.length() < 0.5:
-				c.lies = true
-				c.node.global_basis = Basis(Vector3.UP, c.spin.z)
-				c.node.global_position += hit.normal * 0.006
+## The air behind a bullet, seen from behind the gun.
+func follow(shot: Dictionary) -> void:
+	wake.follow(shot)
+
+
+## A case out of the port of a gun. It lies where it lands.
+func brass(id: String, sheet: Dictionary, port: Transform3D, _live: bool) -> void:
+	if not _brass.has(id):
+		var c := Cases.new(sheet.case, 40)
+		c.mask = 1
+		if sheet.moves.has("eject"): c.away = Vector3(sheet.moves.eject[0], sheet.moves.eject[1], sheet.moves.eject[2])
+		c.landed.connect(_landed)
+		add_child(c)
+		_brass[id] = c
+	_brass[id].throw(port)
+
+
+func _landed(at: Vector3, speed: float) -> void:
+	if speed > 1.0: cased.emit(at)
 
 
 func blast(at: Vector3) -> void:
-	_burst(at, Vector3.UP, 40, 1.8, 2.6, 8.0, Color(0.32, 0.29, 0.26, 0.75), -0.3, 85.0)
 	_burst(at, Vector3.UP, 26, 0.24, 0.4, 16.0, Color(1.0, 0.75, 0.4), 6.0, 90.0, true)
+	impact.strike(at, Vector3.UP, Vector3.DOWN, 20000.0, "earth")
 	if quiet: return
-	var flash := OmniLight3D.new()
-	flash.light_color = Color("ffc58a")
-	flash.light_energy = 14.0
-	flash.omni_range = 26.0
-	add_child(flash)
-	flash.global_position = at + Vector3(0, 1, 0)
-	var t := create_tween()
-	t.tween_property(flash, "light_energy", 0.0, 0.35)
-	t.tween_callback(flash.queue_free)
+	var b := Burst.new(THUNDER)
+	add_child(b)
+	b.go(at, Vector3.UP)
 
 
-## The streak follows the bullet and hangs for a third of a second.
-func trace_begin(shot: Dictionary) -> void:
-	if quiet: return
-	var node := MeshInstance3D.new()
-	node.mesh = ImmediateMesh.new()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	_streaks.append({"shot": shot, "from": shot.muzzle, "node": node, "age": 0.0})
-
-
-func tick(dt: float, eye: Vector3) -> void:
-	_fall(dt)
-	for s in _streaks.duplicate():
-		s.age += dt
-		if s.age > 0.45:
-			_streaks.erase(s)
-			s.node.queue_free()
-			continue
-		var a: Vector3 = s.from
-		var b: Vector3 = s.shot.position
-		var mesh: ImmediateMesh = s.node.mesh
-		mesh.clear_surfaces()
-		if a.distance_to(b) < 0.5: continue
-		var across := (b - a).cross(eye + Vector3(0, 0.1, 0) - a).normalized()
-		var fade: float = 0.3 * (1.0 - s.age / 0.45)
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _ink)
-		for i in 9:
-			var k := i / 8.0
-			var p := a.lerp(b, k)
-			mesh.surface_set_color(Color(0.86, 0.88, 0.92, fade * sin(PI * k)))
-			var w := 0.006 + p.distance_to(eye) * 0.0007
-			mesh.surface_add_vertex(p - across * w)
-			mesh.surface_set_color(Color(0.86, 0.88, 0.92, fade * sin(PI * k)))
-			mesh.surface_add_vertex(p + across * w)
-		mesh.surface_end()
+func tick(dt: float, _eye: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	for id: String in _brass: _brass[id].tick(dt, space)
+	impact.tick(dt)
+	wake.tick(dt, get_viewport().get_camera_3d())

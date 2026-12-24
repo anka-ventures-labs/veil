@@ -63,7 +63,8 @@ func until(what: Callable, most: float) -> bool:
 func fresh(hour := 10.0, clothes := "townsman") -> void:
 	game.new_campaign("marksman")
 	game.state.hour = hour
-	game.state.facts["taught"] = true
+	give_guns()
+	game.state.bag = {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1}
 	if clothes != "field": game.state.clothes.append(clothes)
 	game.state.worn = clothes
 	game.player.dress(clothes)
@@ -73,6 +74,13 @@ func fresh(hour := 10.0, clothes := "townsman") -> void:
 	game.crowd.fill()
 	game.player.puppet = true
 	await seconds(0.1)
+
+
+## Both guns, which the story hands out in play.
+func give_guns(ids: Array = ["rifle", "pistol"]) -> void:
+	for id: String in ["rifle", "pistol"]:
+		if id in ids: game.state.facts["has." + id] = true
+		else: game.state.facts.erase("has." + id)
 
 
 ## Everybody of the watch well out of the way, but for those named.
@@ -85,6 +93,7 @@ func empty_streets(but: Array = []) -> void:
 	for p: Node3D in game.crowd.people.duplicate():
 		if not p in but: game.crowd.dismiss(p)
 	game._near.clear()
+	game.crowd.shut = true
 	await seconds(0.1)
 	for p: Node3D in game.crowd.people.duplicate():
 		if not p in but: game.crowd.dismiss(p)

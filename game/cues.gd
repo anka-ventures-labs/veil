@@ -7,6 +7,12 @@ extends Node
 
 const BANK := "res://sound/sound.gd"
 const RECORDINGS := "res://sound/town.bin"
+const Report := preload("res://addons/anka_world/weapons/report.gd")
+const Shots := preload("res://addons/anka_world/audio/bank.gd")
+const GUNS := "res://sound/guns/sounds"
+## dB. Report takes 31 off for a suppressor and has no crack in one's own shot.
+## Set so that the rifle is above a shout and below a powder charge. ESTIMATE.
+const GUNS_UP := 6.0
 ## name: [level, bus, stand-in, pitch]
 const CUES := {
 	"step_stone": [50, "World", "step", 1.0], "step_earth": [46, "World", "step", 0.8], "step_wood": [54, "World", "step", 1.3],
@@ -14,7 +20,10 @@ const CUES := {
 	"land_low": [56, "World", "step", 0.8], "land_mid": [62, "World", "thud", 1.0], "land_high": [70, "World", "thud", 0.8], "tile_slip": [62, "World", "tick", 0.7],
 	"door_shut": [64, "World", "thud", 1.2], "bow_draw": [50, "World", "creak", 1.8], "sword_draw": [66, "World", "clang", 1.6], "spear": [60, "World", "cloth", 1.5],
 	"splash": [70, "World", "splash", 0.7], "climb": [48, "World", "cloth", 0.9], "ladder": [52, "World", "step", 1.4], "cloth": [44, "World", "cloth", 1.0],
-	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "reload": [64, "World", "bolt", 0.8],
+	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "bolt_open": [62, "World", "bolt", 1.1],
+	"mag_out": [60, "World", "tick", 0.8], "mag_in": [62, "World", "tick", 1.0], "slide": [62, "World", "bolt", 1.4], "casing": [56, "World", "tick", 1.9],
+	"impact_stone": [80, "World", "thud", 1.7], "impact_brick": [80, "World", "thud", 1.6], "impact_tile": [80, "World", "thud", 1.9], "impact_wood": [78, "World", "thud", 1.3],
+	"impact_earth": [74, "World", "thud", 0.9], "impact_water": [74, "World", "splash", 1.4], "impact_cloth": [64, "World", "cloth", 1.3],
 	"click": [48, "World", "tick", 1.0], "zero": [42, "Interface", "tick", 1.4], "impact": [80, "World", "thud", 1.7], "impact_body": [72, "World", "thud", 0.8],
 	"draw_rifle": [52, "World", "cloth", 0.8], "breath_in": [40, "Interface", "breath", 1.1], "breath_out": [42, "Interface", "breath", 0.8],
 	"boom": [125, "World", "boom", 1.0], "cracker": [100, "World", "crackers", 1.0], "stone": [68, "World", "tick", 0.6], "throw": [46, "World", "cloth", 1.3],
@@ -23,14 +32,22 @@ const CUES := {
 	"body_fall": [64, "World", "thud", 0.7], "body_lift": [50, "World", "cloth", 0.6], "hay": [52, "World", "cloth", 0.8],
 	"door": [60, "World", "creak", 1.0], "gate": [70, "World", "creak", 0.6], "lamp_out": [44, "World", "breath", 1.5],
 	"drum": [105, "World", "drum", 1.0], "dawn_drum": [80, "World", "drum", 0.8], "bell": [90, "World", "bell", 1.0], "watch_beat": [78, "World", "tick", 0.4],
+	"whistle": [70, "World", "breath", 2.8],
 	"shout": [84, "Voices", "voice", 1.0], "call": [76, "Voices", "voice", 0.9], "mutter": [58, "Voices", "voice", 0.7], "scream": [90, "Voices", "voice", 1.6],
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
 	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
+	"eat": [48, "World", "cloth", 1.6],
 }
 const RATE := 22050
 
+## What each thing sounds like when a bullet meets it.
+const HITS := {"stone": "impact_stone", "rock": "impact_stone", "brick": "impact_brick", "roof": "impact_tile", "tile": "impact_tile", "wood": "impact_wood", "lattice": "impact_wood",
+	"earth": "impact_earth", "leaves": "impact_earth", "snow": "impact_earth", "gravel": "impact_earth", "straw": "impact_cloth", "water": "impact_water", "cloth": "impact_cloth", "paper": "impact_cloth"}
+
 var sound: Node
+## The guns' own sounds, near and from afar.
+var guns: Node
 var quiet := false
 var played := {}
 var _made := {}
@@ -48,7 +65,8 @@ func _ready() -> void:
 		if script and script.can_instantiate():
 			sound = script.new()
 			add_child(sound)
-			return
+	_open_guns()
+	if sound: return
 	for i in 6:
 		_flat.append(AudioStreamPlayer.new())
 		add_child(_flat[i])
@@ -78,6 +96,54 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	player.pitch_scale = row[3] * randf_range(0.93, 1.07)
 	if at != null: player.global_position = at
 	player.play()
+
+
+func _open_guns() -> void:
+	guns = Report.new()
+	add_child(guns)
+	guns.setup(Shots.open(GUNS + ".json", GUNS + ".bin"))
+	# sound.gd has its own way of being deaf for a moment, and it knows the city's
+	# beds. Two of them would add up.
+	guns.ducking = 0.0
+	guns.walls = func(at: Vector3) -> float: return 0.6 if sound and sound.behind_wall(at) else 0.0
+
+
+## Works out while loading what would hold up the first shot.
+func ready_guns(sheets: Array, air: Dictionary) -> void:
+	if guns == null: return
+	guns.air = air
+	for s: Dictionary in sheets: guns.prepare(s)
+
+
+## The player's own shot.
+func shot(sheet: Dictionary, at: Vector3, way: Vector3) -> void:
+	played["shot"] = played.get("shot", 0) + 1
+	if guns == null: return
+	guns.shot(sheet, at, way, true)
+	if sound and sheet.load.speed > guns.air.sound: sound.stunned = maxf(sound.stunned, 9.0)
+
+
+## The crack of a bullet that is thrown back from where it ended.
+func crack(bullet: Dictionary, at: Vector3, seconds: float) -> void:
+	played["crack"] = played.get("crack", 0) + 1
+	if guns: guns.crack(bullet, at, seconds)
+
+
+func hit(stuff: String, at: Vector3) -> void:
+	played["impact"] = played.get("impact", 0) + 1
+	play(HITS.get(stuff, "impact_brick"), at)
+
+
+func _process(_dt: float) -> void:
+	if guns == null: return
+	var camera := get_viewport().get_camera_3d()
+	if camera: guns.listen(camera.global_transform)
+	if sound and absf(guns.room - sound.walled * 0.6) > 0.03: guns.room = sound.walled * 0.6
+	# They go to Master beside the World, and as loud as the World is set.
+	var to := AudioServer.get_bus_index(Report.ROOM)
+	var world := AudioServer.get_bus_index(&"World")
+	AudioServer.set_bus_volume_db(to, AudioServer.get_bus_volume_db(world) + GUNS_UP)
+	AudioServer.set_bus_mute(to, AudioServer.is_bus_mute(world))
 
 
 ## Says a line of a kind from sound/cues.json in Mandarin. Returns what it

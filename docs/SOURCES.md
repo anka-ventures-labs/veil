@@ -12,6 +12,6 @@ marked **show** must appear in the game's credits.
 | Overcast sky `art/sky/overcast.webp` | Poly Haven `kloofendal_overcast_puresky`, from Wanderlust | CC0 |
 | Buildings | [SOURCES_kit.md](SOURCES_kit.md) | |
 | People | [SOURCES_people.md](SOURCES_people.md) | |
-| Trees, hills, props, rifle | [SOURCES_nature.md](SOURCES_nature.md) | |
+| Trees, hills, props, guns | [SOURCES_nature.md](SOURCES_nature.md) | |
 | Sound | [SOURCES_sound.md](SOURCES_sound.md) | |
 | Fonts | `fonts/`, licence files beside them | OFL |

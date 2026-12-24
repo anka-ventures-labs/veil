@@ -56,7 +56,8 @@
  "fates":{
   "dead":{"note":"Abbess Qiao is dead. By evening the hospice doors are shut.","then":["fact hospice.shut"],"city":"The hospice is closed. Fewer people pray, and nobody in the poor wards hides a stranger."},
   "warned":{"note":"Abbess Qiao leaves by water with her eleven men. The novice keeps the hospice.","then":["trust Bell Temple 2","trust South Ward 1","fact hospice.novice"],"city":"Qiao went down the canal at night. The novice An keeps the hospice now, badly at first, then well."},
-  "persuaded":{"note":"Abbess Qiao stops selling names. She asks the wards for medicine instead, and gets it.","then":["trust Bell Temple 2","trust Grand Canal 1","fact hospice.honest"],"city":"Qiao keeps her hospice. She gives no more names, and the wards bring her what they can."}}},
+  "persuaded":{"note":"Abbess Qiao stops selling names. She asks the wards for medicine instead, and gets it.","then":["trust Bell Temple 2","trust Grand Canal 1","fact hospice.honest"],"city":"Qiao keeps her hospice. She gives no more names, and the wards bring her what they can."},
+  "taken":{"note":"They have taken Abbess Qiao.","then":["trust Bell Temple -1","fact hospice.shut","fact vega.fled","tell qiao_taken","tell taken"],"city":"Qiao was taken in the night with five of her eleven. An holds the queue in the lane. Nobody says who counted the beds."}}},
 
 {"id":"jin","name":"Jin Luo","office":"Salt monopolist","ward":"East Exchange","role":"noble_2","escort":2,"talk":"jin","stays":["ransomed","exposed"],
  "lines":[
@@ -138,7 +139,8 @@
  "death":[],
  "fates":{
   "dead":{"note":"Lin Yue is dead. The lists she would have burned go north unread.","then":["fact police"],"city":"Men from the palace took over the archive. The watch has better descriptions now, and uses them."},
-  "warned":{"note":"Lin Yue reads the order twice, lights the brazier, and burns the rest of the archive's lists.","then":["trust Archive Ward 2","trust Old Quarter 1","fact lists.burnt"],"city":"Lin left by the canal the same night. The lists are ash, and people in the street have stopped looking over their shoulders."}}},
+  "warned":{"note":"Lin Yue reads the order twice, lights the brazier, and burns the rest of the archive's lists.","then":["trust Archive Ward 2","trust Old Quarter 1","fact lists.burnt"],"city":"Lin left by the canal the same night. The lists are ash, and people in the street have stopped looking over their shoulders."},
+  "taken":{"note":"Grand Censor Lin Yue has been arrested in her own library.","then":["fact police"],"city":"Lin was taken at night, when she was alone. Men from the palace read what she used to burn."}}},
 
 {"id":"zhao","name":"Emperor Zhao","office":"Son of Heaven","ward":"Jade Palace","role":"noble_5","escort":3,"talk":"zhao","stays":["persuaded"],
  "lines":[

@@ -105,6 +105,7 @@ func place(id: String) -> Dictionary:
 	return _places.get(id, {})
 
 
+
 func places(tag: String) -> Array:
 	return _places.values().filter(func(p: Dictionary) -> bool: return p.tag == tag or p.kind == tag)
 

@@ -1,0 +1,358 @@
+extends Node3D
+## Stages: people who are put somewhere for a while because the story needs
+## them, and friends who walk with the player or show the way. What stands on
+## each stage is in game/story/scenes.json.
+##
+## A stage: actors [{tag, is: watch|folk, role, title, place, off, yaw, pose,
+## bow, beat: [[place, off], ...]}], things [{tag, prop, place, off}] that a bullet breaks,
+## says [[second, tag, words]], breaks: the tag whose fall makes the rest run,
+## stays: seconds until they leave by themselves, exit: where to.
+##
+## Facts it writes: <stage>.<tag>.down, .dead, .warned (a bullet struck beside
+## them), .met (the player stood before them), <stage>.clear when nobody is left standing, .ran, .left, .seen when
+## one of them went for the player, and <friend>.led when somebody has arrived.
+
+const Figure := preload("res://game/people/figure.gd")
+const BESIDE := 2.4
+
+var game: Node3D
+var stages := {}
+## Those who run or walk off a stage and are nobody's any more.
+var leaving: Array[Node3D] = []
+## A friend by id: {"to": Vector3} shows the way, {} walks along.
+var along := {}
+var _book: Dictionary
+var _next_id := 9000
+var _here := Vector3.ZERO
+var _banter: Array = []
+## The talk on the way: {row, line, left}.
+var _talk := {}
+var _quiet := 4.0
+
+
+func setup(of: Node3D) -> void:
+	game = of
+	_book = game.story.read("scenes")
+	_banter = game.story.read("banter")
+	game.rifle.flight.struck.connect(_struck)
+
+
+## Everybody here who is not kept in the lists of the watch or the court.
+func people() -> Array[Node3D]:
+	var out: Array[Node3D] = leaving.duplicate()
+	for s: Dictionary in stages.values():
+		for who: Node3D in s.who.values():
+			if is_instance_valid(who) and not who.is_in_group("watch"): out.append(who)
+	return out
+
+
+func tick(dt: float) -> void:
+	for id: String in stages.keys(): _play(id, stages[id], dt)
+	for who in leaving.duplicate():
+		if not is_instance_valid(who) or not who.up():
+			leaving.erase(who)
+			continue
+		who.stride(dt)
+		if not who.walking() and (who.away > 25.0 or not game.clear(game.player.eye(), who.eye())) or who.away > 150.0:
+			leaving.erase(who)
+			game.ways.forget(who)
+			who.queue_free()
+	for id: String in along.keys(): _walk(id, dt)
+	_talk_on_the_way(dt)
+
+
+func actor(tag: String) -> Node3D:
+	var s: Dictionary = stages.get(tag.get_slice(".", 0), {})
+	var who: Variant = s.get("who", {}).get(tag.get_slice(".", 1))
+	return who if is_instance_valid(who) else null
+
+
+# -------------------------------------------------------------------- stages
+
+## `here` puts a stage without places of its own where the player happens to be.
+func set_up(id: String, own := {}, here := Vector3.INF) -> void:
+	if stages.has(id): return
+	var row: Dictionary = own if not own.is_empty() else _book[id]
+	_here = here
+	var s := {"row": row, "who": {}, "things": {}, "time": 0.0, "said": 0, "over": false}
+	stages[id] = s
+	for a: Dictionary in row.get("actors", []):
+		if game.state.know("%s.%s.down" % [id, a.tag]): continue
+		var at := _stand(a)
+		var who := _watchman(a, at) if a.is == "watch" else _somebody(a, at)
+		who.title = a.title
+		who.set_meta("stage", "%s.%s" % [id, a.tag])
+		s.who[a.tag] = who
+		if a.has("runs"): s.runs = {"tag": a.tag, "pace": float(a.runs)}
+	for t: Dictionary in row.get("things", []):
+		if not game.state.know("%s.%s.down" % [id, t.tag]): s.things[t.tag] = _thing(id, t)
+
+
+func _watchman(a: Dictionary, at: Vector3) -> Node3D:
+	var yaw := deg_to_rad(a.get("yaw", 0.0)) + float(game.world.place(a.get("place", "")).get("yaw", 0.0))
+	var duty := {"kind": "post", "at": at, "yaw": yaw}
+	if a.has("beat"):
+		var points: Array = a.beat.map(func(p: Array) -> Vector3: return game.spot(p[0], p[1]))
+		duty = {"kind": "beat", "points": points, "loop": false, "off": Vector3.ZERO, "id": a.tag, "when": [0.0, 24.0], "tag": "stage"}
+	var g: Node3D = game.watch._enlist(duty, at, a.get("bow", false), a.get("captain", false))
+	g.rotation.y = yaw + PI
+	if a.has("pose"): g.pose(a.pose)
+	return g
+
+
+func _somebody(a: Dictionary, at: Vector3) -> Node3D:
+	var f: Node3D = Figure.new()
+	add_child(f)
+	f.setup(game, _next_id, a.role, at, int(a.get("seed", _next_id)))
+	_next_id += 1
+	var stop := {"from": 0, "place": a.get("place", ""), "off": a.get("off", [0, 0, 0]) if a.has("place") else [at.x, at.y, at.z], "pose": a.get("pose", "idle"), "turn": deg_to_rad(a.get("yaw", 0.0))}
+	f.begin({"id": a.tag, "name": a.title, "talk": a.get("talk", ""), "day": [stop], "refuge": stop})
+	return f
+
+
+func _stand(a: Dictionary) -> Vector3:
+	if a.has("place"): return game.spot(a.place, a.get("off", [0, 0, 0]))
+	return game.ways.nearest(_here + Vector3(a.off[0], a.off[1], a.off[2]))
+
+
+func _thing(id: String, t: Dictionary) -> Node3D:
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.set_meta("stuff", "wood")
+	body.set_meta("thing", "%s.%s" % [id, t.tag])
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.34, 0.42, 0.34)
+	shape.shape = box
+	shape.position.y = 0.21
+	body.add_child(shape)
+	if DisplayServer.get_name() != "headless":
+		var look: Node3D = load("res://props/props.gd").make(t.prop)
+		if look: body.add_child(look)
+	add_child(body)
+	body.global_position = game.spot(t.place, t.get("off", [0, 0, 0]), false)
+	return body
+
+
+func _play(id: String, s: Dictionary, dt: float) -> void:
+	s.time += dt
+	var row: Dictionary = s.row
+	var up := 0
+	for tag: String in s.who:
+		var who: Variant = s.who[tag]
+		if not is_instance_valid(who): continue
+		if not who.is_in_group("watch"):
+			who.stride(dt)
+			if (Engine.get_physics_frames() + who.id) % 24 == 0: who.think(24.0 * dt)
+		if not who.up(): continue
+		up += 1
+		if who.away < 3.4 and not game.player.gone: game.state.facts["%s.%s.met" % [id, tag]] = true
+		if who.is_in_group("watch") and who.mind == who.Mind.HUNT: game.state.facts[id + ".seen"] = true
+	if s.has("runs"): _run_off(id, s)
+	var says: Array = row.get("says", [])
+	while s.said < says.size() and float(says[s.said][0]) <= s.time:
+		var line: Array = says[s.said]
+		var who: Variant = s.who.get(line[1], game.court.who(line[1]))
+		if is_instance_valid(who) and who.up() and not (who.is_in_group("watch") and who.active()):
+			game.say(who, line[2], 160.0 if game.player.scoped else 45.0)
+			who.act("point" if s.said % 2 else "shout")
+		s.said += 1
+	if s.over: return
+	if up == 0 and not s.who.is_empty(): _finish(id, "clear")
+	elif row.has("stays") and s.time > float(row.stays) and not s.who.values().any(func(w: Variant) -> bool: return is_instance_valid(w) and w.is_in_group("watch") and w.active()):
+		_finish(id, "left")
+		_send_off(id, 1.3)
+
+
+## Somebody with a purse goes from corner to corner until he is caught.
+func _run_off(id: String, s: Dictionary) -> void:
+	var who: Variant = s.who.get(s.runs.tag)
+	if not is_instance_valid(who) or not who.up(): return
+	who.with_me = true
+	if who.away < 1.5:
+		game.state.facts["%s.%s.caught" % [id, s.runs.tag]] = true
+		who.halt()
+		who.pose("kneel")
+		s.erase("runs")
+	elif not who.walking():
+		var off: Vector3 = (who.global_position - game.player.global_position).normalized().rotated(Vector3.UP, randf_range(-0.7, 0.7))
+		who.go(game.ways.nearest(who.global_position + off * 24.0), s.runs.pace, true)
+
+
+func _finish(id: String, how: String) -> void:
+	stages[id].over = true
+	game.state.facts["%s.%s" % [id, how]] = true
+	game.state.facts[id + ".over"] = true
+
+
+## The rest of a stage goes: at a run when somebody has just died of nothing.
+func _send_off(id: String, pace: float) -> void:
+	var s: Dictionary = stages[id]
+	var exit: Array = s.row.get("exit", ["great_bridge", [0, 0, 0]])
+	for tag: String in s.who.keys():
+		var who: Variant = s.who[tag]
+		if not is_instance_valid(who) or not who.up(): continue
+		s.who.erase(tag)
+		if who.is_in_group("watch"):
+			game.watch.guards.erase(who)
+			who.remove_from_group("watch")
+		who.pose("idle")
+		who.face(null)
+		who.go(game.spot(exit[0], exit[1]), pace, true)
+		leaving.append(who)
+
+
+## Sends a stage home by its own exit.
+func leave(id: String, pace: float) -> void:
+	if not stages.has(id): return
+	if not stages[id].over: _finish(id, "left")
+	_send_off(id, pace)
+
+
+## Where a stage is, for the mark on the screen: the first who stands, or the
+## first thing.
+func middle(id: String) -> Variant:
+	if not stages.has(id): return null
+	for who: Variant in stages[id].who.values() + stages[id].things.values():
+		if is_instance_valid(who) and (not who.has_method("up") or who.up()): return who.global_position
+	return null
+
+
+func strike(id: String) -> void:
+	if not stages.has(id): return
+	var s: Dictionary = stages[id]
+	_send_off(id, 1.4)
+	for thing: Variant in s.things.values():
+		if is_instance_valid(thing): thing.queue_free()
+	stages.erase(id)
+
+
+## Main tells of everyone who falls.
+func fell(who: Node3D, dead: bool) -> void:
+	if not who.has_meta("stage"): return
+	var tag: String = who.get_meta("stage")
+	game.state.facts[tag + ".down"] = true
+	if dead: game.state.facts[tag + ".dead"] = true
+	var id := tag.get_slice(".", 0)
+	if not stages.has(id): return
+	var s: Dictionary = stages[id]
+	if s.row.get("breaks", "") == tag.get_slice(".", 1) and dead and not game.state.know(id + ".seen"):
+		_finish(id, "ran")
+		for other: Variant in s.who.values():
+			if is_instance_valid(other) and other != who and other.up():
+				game.say(other, s.row.get("cry", "Thunder! Thunder, out of a clear sky!"), 200.0)
+				break
+		_send_off(id, 4.6)
+
+
+## A bullet that strikes beside a man is a message.
+func _struck(_shot: Dictionary, hit: Dictionary) -> void:
+	var what: Object = hit.collider
+	if what and what.has_meta("thing"):
+		var tag: String = what.get_meta("thing")
+		game.state.facts[tag + ".down"] = true
+		game.fx.dust(hit.position, Vector3.UP, 0.8)
+		what.queue_free()
+		var id := tag.get_slice(".", 0)
+		if stages.has(id):
+			stages[id].things.erase(tag.get_slice(".", 1))
+			if stages[id].things.is_empty() and stages[id].who.is_empty(): _finish(id, "clear")
+		return
+	if what and what.has_meta("who"): return
+	for id: String in stages:
+		for tag: String in stages[id].who:
+			var who: Variant = stages[id].who[tag]
+			var fact := "%s.%s.warned" % [id, tag]
+			if not is_instance_valid(who) or not who.up() or game.state.know(fact): continue
+			if who.global_position.distance_to(hit.position) > BESIDE and who.eye().distance_to(hit.position) > BESIDE: continue
+			game.state.facts[fact] = true
+			who.act("startle")
+			game.legend.spared()
+			if stages[id].row.get("breaks", "") == tag:
+				game.state.facts[id + ".spared"] = true
+				_finish(id, "ran")
+				game.say(who, stages[id].row.get("cry", "Thunder! Thunder, out of a clear sky!"), 200.0)
+				_send_off(id, 4.6)
+			return
+
+
+# ------------------------------------------------------------------- friends
+
+## Walks with the player, or shows the way to a place and waits for them.
+func walk_with(id: String, to := "") -> void:
+	var f: Node3D = game.court.who(id)
+	if f == null: return
+	f.with_me = true
+	f.visible = true
+	f.body.collision_layer = f.LAYER
+	f.pose("idle")
+	f.face(null)
+	along[id] = {"to": game.spot(to, [0, 0, 0])} if to != "" else {}
+	if to != "": game.state.facts.erase(id + ".led")
+
+
+func go_home(id: String) -> void:
+	along.erase(id)
+	var f: Node3D = game.court.who(id)
+	if f == null: return
+	f.with_me = false
+	f.stop = {}
+	f.halt()
+
+
+## Two people on a road talk. Each exchange comes once, in its turn, and waits
+## while they are apart, hunted, or somebody else is speaking.
+func _talk_on_the_way(dt: float) -> void:
+	_quiet -= dt
+	if _talk.is_empty():
+		if _quiet > 0.0 or along.is_empty(): return
+		_quiet = 1.0
+		for row: Dictionary in _banter:
+			if game.state.know("said." + row.id) or not along.has(row.who) or not game.story.holds(row.when): continue
+			if game.court.who(row.who).away > 6.0: continue
+			_talk = {"row": row, "line": -1, "left": 0.0}
+			game.state.facts["said." + row.id] = true
+			return
+		return
+	var f: Node3D = game.court.who(_talk.row.who)
+	if f == null or not f.up() or not along.has(_talk.row.who):
+		_talk = {}
+		return
+	if f.away > 9.0 or game.watch.hunted(): return
+	_talk.left -= dt
+	if _talk.left > 0.0: return
+	_talk.line += 1
+	if _talk.line >= _talk.row.lines.size():
+		_talk = {}
+		_quiet = 7.0
+		return
+	var line: Array = _talk.row.lines[_talk.line]
+	var who: Node3D = game.player if line[0] == "you" else f
+	game.say(who, line[1], 20.0)
+	game.cues.play("murmur", who.eye())
+	if who == f: f.watch_point(game.player.eye())
+	_talk.left = 1.2 + line[1].length() * 0.056
+
+
+func _walk(id: String, _dt: float) -> void:
+	var f: Node3D = game.court.who(id)
+	if f == null or not f.up() or f.gone_away:
+		along.erase(id)
+		return
+	if (Engine.get_physics_frames() + f.id) % 20: return
+	var me: Vector3 = game.player.global_position
+	var row: Dictionary = along[id]
+	if row.has("to"):
+		if f.global_position.distance_to(row.to) < 2.5:
+			game.state.facts[id + ".led"] = true
+			f.face(me)
+		elif f.away > 14.0:
+			if f.walking(): f.halt()
+			f.face(me)
+		elif not f.walking() and f.away < 9.0: f.go(row.to, 1.55, true)
+		return
+	# Beside him, a little behind. Close enough is close enough.
+	if f.away > 60.0 and not game.clear(game.player.eye(), f.eye()): f.jump_to(game.ways.nearest(me - game.player.forward() * 6.0))
+	elif f.away > 3.2 and (not f.walking() or f.bound_for().distance_to(me) > 3.5):
+		f.go(me - game.player.forward() * 1.2 + game.player.forward().cross(Vector3.UP), clampf(f.away * 0.5, 1.3, 4.6), true)
+	elif f.away <= 2.2 and f.walking() and game.player.speed() < 0.4: f.halt()
