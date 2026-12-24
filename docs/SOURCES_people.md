@@ -8,7 +8,7 @@ Whether its authors worked from photographs of real people was not looked into.
 | What | From | Licence |
 | --- | --- | --- |
 | Skeleton, bodies, 24 heads (blended from the 8 avatars that look East Asian; two more give the clean skull and the lines of age), hands, their pictures, 26 motion clips | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), Microsoft, commit `0943055`. Files are named in `people/make/sources.json` | MIT |
-| Arms that hold a gun, `art/hands/field`: Male_Adult_05 | The same library and commit, cut out and refined by Atum World's `tools/weapons/hands.py`; [its notes](../art/hands/CREDITS.md) | MIT |
+| Arms that hold a gun, `art/hands/field`: Male_Adult_05 | The same library and commit, cut out and refined by Atum World's `tools/weapons/hands.py`; [its notes](../art/hands/CREDITS.md); the sleeves made grey by `props/make/sleeve.py` | MIT |
 | Five motions: sweeping `13_23`, falling back `90_18`, picking up `115_06`, crouched walk `136_09`, searching a chest `143_28` | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217, in the BVH form of [una-dinosauria/cmu-mocap](https://github.com/una-dinosauria/cmu-mocap) (conversion by B. Hahne) | CMU's own terms, see below |
 | Badge of a lion | [Metropolitan Museum, DT4781](https://commons.wikimedia.org/wiki/File:明早期_緙絲獅子補-Rank_Badge_with_Lion_MET_DT4781.jpg) | CC0 |
 | Badge of a beast, worn by the censor | [Metropolitan Museum, DP162880](https://commons.wikimedia.org/wiki/File:MET_DP162880.jpg) | CC0 |
