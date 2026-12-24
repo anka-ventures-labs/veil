@@ -28,6 +28,7 @@ const CUES := {
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
 	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
+	"eat": [48, "World", "cloth", 1.6],
 }
 const RATE := 22050
 

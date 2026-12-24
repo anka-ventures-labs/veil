@@ -1,8 +1,10 @@
 # Veil of the Mandate: what we are building
 
-A marksman from our century wakes on a lookout above Lingzhou, a walled city
-under the Jade Dynasty, in the first week of December. The radio is silent.
-One rifle, eleven rounds, and a city that runs on its own clock.
+An open city and the country round it, and one man in it who should not be there. By day
+he lives among people: works, trades, makes friends, falls in love, hides in a crowd. By
+night, and from the woods above the walls, he is the Lightning Ghost. The aim is the
+freedom of a modern city game with the stealth of a good spy story, in one real-looking
+winter town. The story and its rules are in [STORY.md](STORY.md).
 
 Lingzhou and the dynasty are fictional. Everything a player can look at is
 built from something real: measured buildings, period building manuals, scans,
@@ -52,9 +54,16 @@ Shen Wei, tax magistrate, the yamen. Abbess Qiao, keeper of the hospice, Bell
 Temple. Jin Luo, salt monopolist, East Exchange. General Wu, commander, Red
 Barracks. Lin Yue, grand censor, Archive Ward. Emperor Zhao, Jade Palace.
 
-No compulsory list and no final mission. The campaign may be ended at any
-time by leaving through the south gate, and an epilogue then tells what became
-of the city under whoever is left.
+The campaign leads from one to the next, and asks only that something becomes of each.
+When it is over, or when he walks into the storm, an epilogue tells what became of the
+city under whoever is left. Whoever stays can go on living there.
+
+## Being believed
+
+Two numbers pull apart. *Feared* grows from what nobody can explain: a shot without a
+shooter, a hole beside a man's head, a hunt that finds nothing. *Known* grows from what
+somebody saw. Fear makes the watch hesitate and officials honest. Being known puts up
+posts, lamps, and a drawing with horns. A warning shot is worth more than a death.
 
 ## The watch
 

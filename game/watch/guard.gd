@@ -198,7 +198,7 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 
 ## At night, alone, with what they say about the lightning: he runs.
 func _bolts() -> bool:
-	if game.world.night < 0.5 or duty.kind == "escort" or randf() > game.watch.legend("fear") * 0.55 - 0.1: return false
+	if game.world.night < 0.5 or duty.kind == "escort" or has_meta("stage") or randf() > game.watch.legend("fear") * 0.55 - 0.1: return false
 	if game.around(global_position, 9.0).any(func(o: Node3D) -> bool: return o != self and o.is_in_group("watch") and o.up()): return false
 	turn_to(Mind.RETURN)
 	say("afraid")

@@ -209,7 +209,7 @@ func _keep_places() -> void:
 		if have >= 2: continue
 		var best: Node3D
 		for g in guards:
-			if not g.up() or not g.visible or g.active() or g.runner or g.duty.kind != "beat" or g.duty.tag != "city": continue
+			if not g.up() or not g.visible or g.active() or g.runner or g.has_meta("stage") or g.duty.kind != "beat" or g.duty.tag != "city": continue
 			if best == null or g.global_position.distance_to(at) < best.global_position.distance_to(at): best = g
 		if best == null: return
 		var way: Dictionary = climbs.way_to(at)
@@ -254,7 +254,7 @@ func _answer_talk() -> void:
 		for o: Dictionary in oddities:
 			if o.kind != "lamp" or o.seen: continue
 			for g in guards:
-				if g.up() and g.visible and g.mind == g.Mind.CALM and g.duty.kind != "escort" and g.global_position.distance_to(o.at) < 40.0 * known and climbs.way_to(g.global_position).is_empty():
+				if g.up() and g.visible and g.mind == g.Mind.CALM and g.duty.kind != "escort" and not g.has_meta("stage") and g.global_position.distance_to(o.at) < 40.0 * known and climbs.way_to(g.global_position).is_empty():
 					o.seen = true
 					g._know(game.ways.nearest(o.at))
 					g._spot = o
@@ -454,6 +454,8 @@ func send_runner(ward: String, near: Vector3) -> void:
 	var score := 1e9
 	for g in guards:
 		if not g.up() or not g.visible or g.duty.kind == "escort" or g.global_position.y > 5.0: continue
+		# Men on a stage have their own part in it, unless they are already in this.
+		if g.has_meta("stage") and not g.active(): continue
 		var d: float = g.global_position.distance_to(near)
 		if d > 60.0: continue
 		# Nobody turns his back on a blade.
@@ -694,7 +696,9 @@ func put_right(o: Dictionary) -> void:
 
 
 func pack() -> Dictionary:
-	return {"guards": guards.map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city, "martial_at": _martial_at, "unrest": unrest.duplicate(), "hunt": hunt.pack()}
+	# Men on a stage are put there again by their mission.
+	return {"guards": guards.filter(func(g: Node3D) -> bool: return not g.has_meta("stage")).map(func(g: Node3D) -> Dictionary: return g.pack()), "wards": wards.duplicate(), "city": city, "martial_at": _martial_at,
+		"unrest": unrest.duplicate(), "hunt": hunt.pack()}
 
 
 func unpack(data: Dictionary) -> void:

@@ -1,0 +1,11 @@
+[
+{"who":"watch","when":["doing second_column"],"line":"The yamen! The back door sticks! Lift it, lift it!","gives":["note The hall of the yamen has a back way that nobody bars properly."]},
+{"who":"watch","when":["doing only_door"],"line":"Jin? He's at the scales nine till noon, same as the sun. Everybody knows!","gives":["fact jin.hours"]},
+{"who":"watch","when":["doing names"],"line":"The first of the month. They do it at the second watch, with no lamps. I only hold the horses!","gives":["fact qiao.listed"]},
+{"who":"watch","when":["doing nine_letters"],"line":"We haven't been paid since the seventh month. You want the general? Honestly? Ask nicely!","gives":["fact wu.unpaid"]},
+{"who":"watch","when":["doing thunder_master"],"line":"The foreigner? West hall. There's a man on the door, he sleeps standing up!","gives":["note Pike is in the west side hall of the palace. The man on his door sleeps standing up."]},
+{"who":"watch","when":["legend 2"],"line":"It's you. It's you, isn't it. Oh, my mother. I've got two girls. I never took anything, I only stood there.","gives":["fear 1"]},
+{"who":"watch","when":[],"line":"The drum! It's the drum you want! Cut the skin and nobody comes, I swear it!","gives":["fact drum.known"]},
+{"who":"watch","when":[],"line":"We walk in twos. If I'm not back he comes looking. He owes me money, he'll look.","gives":[]},
+{"who":"folk","when":[],"line":"Take it. There's three coins and a turnip.","gives":[]}
+]

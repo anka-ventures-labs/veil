@@ -49,6 +49,11 @@ func enter_ward(ward: String) -> void:
 	hud.enter(ward)
 
 
+## The next thing to do has changed.
+func objective() -> void:
+	hud.objective()
+
+
 func current() -> Control:
 	return book if book.visible else page
 

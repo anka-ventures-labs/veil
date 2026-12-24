@@ -1,0 +1,14 @@
+[
+{"id":"door","who":"lan","when":["doing two_of_you"],"lines":[["lan","Eleven li. You mumbled the whole way."],["you","What did I say?"],["lan","Numbers. Somebody called Click. And you asked for eggs."],["you","I don't remember any of it."],["lan","You were very polite about the eggs."]]},
+{"id":"wall","who":"lan","when":["doing two_of_you"],"lines":[["lan","My brother is up there. On the northern wall. He went to argue about the scales."],["you","And they let him argue?"],["lan","They let him begin."]]},
+{"id":"barrow_1","who":"tian","when":["doing barrow"],"lines":[["tian","Push with your legs. Who taught you to push?"],["you","The Army."],["tian","That explains a good deal about armies."]]},
+{"id":"barrow_2","who":"tian","when":["doing barrow","levy.captain.dead"],"lines":[["tian","I have been thinking about his hat."],["you","Whose hat?"],["tian","Kou's. He'd just given me mine back. He was not a monster, you know. He was a man who'd been handed a list."],["you","I know."],["tian","Good. I'd sooner you knew."]]},
+{"id":"barrow_3","who":"tian","when":["doing barrow","levy.spared"],"lines":[["tian","I put my thumb in it this morning. The hole."],["you","I'll mend the wall."],["tian","You will not. I'm going to hang a picture round it."]]},
+{"id":"barrow_4","who":"tian","when":["doing barrow"],"lines":[["tian","That there's the levy post. We don't look at it."],["you","What happens if you look at it?"],["tian","It looks back. That's extra."]]},
+{"id":"barrow_5","who":"tian","when":["doing barrow"],"lines":[["tian","In the city they'll tell you the south road is safe because of the magistrate."],["you","Is it?"],["tian","It is safe. I never worked out why. A thief who guards the road. Watch out for a man you can't add up."]]},
+{"id":"ledge_1","who":"lan","when":["doing ledge"],"lines":[["lan","I used to come up here to be cross."],["you","At who?"],["lan","Whoever was down there. It works for everybody, from here."]]},
+{"id":"ledge_2","who":"lan","when":["doing ledge"],"lines":[["lan","You walk as if the ground might be asleep."],["you","Habit."],["lan","Teach me. The hens always hear me coming."]]},
+{"id":"canal_1","who":"su","when":["doing canal_walk"],"lines":[["su","That is Ku's lantern. He sells the passes."],["you","Stay on the dark side."],["su","I have lived here nine years, and I did not know that there was a dark side. I thought that it was only night."]]},
+{"id":"canal_2","who":"su","when":["doing canal_walk"],"lines":[["su","If they catch us I shall say that you carried me off."],["you","They'd believe it?"],["su","They would ask me how much you paid."]]},
+{"id":"canal_3","who":"su","when":["doing canal_walk"],"lines":[["su","My husband sold rope. He could tell you the weight of anything by looking."],["you","What happened to him?"],["su","He told somebody the weight of a sack of salt."]]}
+]

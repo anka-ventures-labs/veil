@@ -104,7 +104,7 @@ func call_off() -> void:
 
 
 func _fit(g: Variant) -> bool:
-	return is_instance_valid(g) and g.up() and g.visible and not g.runner and g.mind != g.Mind.HUNT and g.mind != g.Mind.CHALLENGE and g.duty.kind != "escort" and g.party.is_empty() and game.watch.climbs.way_to(g.global_position).is_empty()
+	return is_instance_valid(g) and g.up() and g.visible and not g.runner and g.mind != g.Mind.HUNT and g.mind != g.Mind.CHALLENGE and g.duty.kind != "escort" and not g.has_meta("stage") and g.party.is_empty() and game.watch.climbs.way_to(g.global_position).is_empty()
 
 
 ## The nearest of those who heard it, by twos and threes. The others look about
