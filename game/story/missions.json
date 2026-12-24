@@ -1,152 +1,155 @@
 {
 "acts":[
- {"id":1,"title":"The Stranger","line":"A family takes in a man the storm left in a gully."},
- {"id":2,"title":"The Weight of a Bushel","line":"The levy, the salt, and the two men who set the scales."},
- {"id":3,"title":"The List","line":"Somebody is writing names, and one of yours is close to it."},
- {"id":4,"title":"The Red Gate","line":"The palace, the Thunder Master, and a man on a cold chair."},
- {"id":5,"title":"Weather","line":"The wind goes round."}],
+ {"id":1,"title":"The Stranger","line":"A farming family saves your life."},
+ {"id":2,"title":"Taxes and Salt","line":"Find the two men who are robbing the city."},
+ {"id":3,"title":"The Arrest List","line":"Vega is alive, and she is about to be arrested."},
+ {"id":4,"title":"The Palace","line":"Get inside, find Pike, and reach the Emperor."},
+ {"id":5,"title":"The Storm Returns","line":"The way home is open again."}
+],
 "missions":[
-{"id":"warm_room","act":1,"title":"A Warm Room","why":"You woke in a farmhouse at the foot of a mountain. Somebody dressed your head and washed your clothes.","steps":[
- {"id":"rise","text":"Speak to the woman at the stove.","help":"The mouse looks, {forward} walks. {use} speaks to whoever is in front of you.","mark":{"who":"zhou"},"done":["zhou.met"]},
- {"id":"tian","text":"Go out into the yard. The old man is at the woodpile.","help":"{use} opens a door.","mark":{"who":"tian"},"done":["tian.met"]},
- {"id":"draw","text":"Make yourself useful. Draw water at the well.","help":"{run} runs. {map} opens the map and your journal.","mark":{"place":"farm_well"},"use":[{"label":"Draw water","place":"farm_well","pose":"work","seconds":2.4,"do":["fact water.drawn","cue splash"]}],"done":["water.drawn"]},
- {"id":"carry","text":"Take the bucket in to the stove.","mark":{"who":"zhou"},"use":[{"label":"Set the bucket down","place":"farm_house","pose":"work","seconds":1.2,"reach":4,"do":["fact water.given"]}],"done":["water.given"]},
- {"id":"eat","text":"Eat something.","mark":{"who":"zhou"},"done":["zhou.fed"]}],
+{"id":"warm_room","act":1,"title":"Waking Up","why":"The Tian family found you after the storm and nursed you for two days. Get up, meet them, and find out where you are.","steps":[
+  {"id":"rise","text":"Talk to Auntie Zhou.","mark":{"who":"zhou"},"done":["zhou.met"]},
+  {"id":"tian","text":"Go outside and talk to Old Tian.","help":"He is chopping wood in the yard.","mark":{"who":"tian"},"done":["tian.met"]},
+  {"id":"draw","text":"Fetch water from the well.","mark":{"place":"farm_well"},"use":[{"label":"Draw water","place":"farm_well","pose":"work","seconds":2.4,"do":["fact water.drawn","cue splash"]}],"done":["water.drawn"]},
+  {"id":"carry","text":"Take the water to Auntie Zhou.","help":"She is inside the farmhouse.","mark":{"who":"zhou"},"use":[{"label":"Set the bucket down","place":"farm_house","pose":"work","seconds":1.2,"reach":4,"do":["fact water.given"]}],"done":["water.given"]},
+  {"id":"eat","text":"Talk to Auntie Zhou and eat something.","mark":{"who":"zhou"},"done":["zhou.fed"]}],
  "then":["health 100","trust Stone Ford 1","bond lan 1","begin two_of_you"]},
-{"id":"two_of_you","act":1,"title":"There Were Two of You","why":"Lan found you in the gully after the storm. She will not say at the table what else she found.","steps":[
- {"id":"lan","text":"Lan is waiting by the gate.","mark":{"who":"lan"},"done":["lan.met"]},
- {"id":"walk","text":"Go with her.","help":"She waits if you fall behind.","on":["lead lan graves"],"mark":{"place":"graves"},"done":["lan.led","near graves 9"]},
- {"id":"tag","text":"Look at the new grave.","mark":{"place":"graves"},"use":[{"label":"Take the tag from the stone","place":"graves","reach":5,"pose":"kneel","seconds":2.5,"do":["do read owens_tag"]}],"on":["tell grave"],"done":["paper owens_tag"]},
- {"id":"ask","text":"Ask Lan where your things are.","mark":{"who":"lan"},"done":["lan.shrine"]}],
+{"id":"two_of_you","act":1,"title":"The Other Soldier","why":"Lan found you in a field after the storm. She found somebody else there too, and wants to show you.","steps":[
+  {"id":"lan","text":"Meet Lan at the farm gate.","mark":{"who":"lan"},"done":["lan.met"]},
+  {"id":"walk","text":"Follow Lan to the graves.","help":"She waits for you if you fall behind.","on":["lead lan graves"],"mark":{"place":"graves"},"done":["lan.led","near graves 9"]},
+  {"id":"tag","text":"Look at the new grave.","mark":{"place":"graves"},"use":[{"label":"Take the tag from the stone","place":"graves","reach":5,"pose":"kneel","seconds":2.5,"do":["do read owens_tag"]}],"on":["tell grave"],"done":["paper owens_tag"]},
+  {"id":"ask","text":"Ask Lan where your equipment is.","mark":{"who":"lan"},"done":["lan.shrine"]}],
  "then":["home lan","bond lan 1","begin mountain_kept"]},
-{"id":"mountain_kept","act":1,"title":"What the Mountain Kept","why":"Old Tian carried your iron things up to the broken shrine and has not slept well since.","steps":[
- {"id":"climb","text":"Follow the footpath up to the broken shrine.","help":"{jump} climbs anything up to your chest. The thin line is your wind.","mark":{"place":"hermitage"},"done":["near hermitage 11"]},
- {"id":"case","text":"Open the long case.","mark":{"place":"hermitage"},"use":[{"label":"Open the long case","place":"hermitage","reach":7,"pose":"search","seconds":2.8,"do":["fact has.rifle","give rounds 9","give stone 3","give medicine 1","clothes field","cue chest","do read field_note"]}],"done":["has.rifle"]},
- {"id":"zero","text":"Three jars stand across the slope, fifty paces off. See whether the sight still holds.","help":"{draw} takes the rifle, {aim} looks through the scope. {run} holds your breath. {fire}.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
- {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"search","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
+{"id":"mountain_kept","act":1,"title":"Get Your Gear Back","why":"Old Tian hid your rifle and radio in a ruined shrine on the mountain. Climb up and get them.","steps":[
+  {"id":"climb","text":"Follow the path up to the ruined shrine.","help":"The path starts behind the farm.","mark":{"place":"hermitage"},"done":["near hermitage 11"]},
+  {"id":"case","text":"Open the rifle case.","mark":{"place":"hermitage"},"use":[{"label":"Open the long case","place":"hermitage","reach":7,"pose":"search","seconds":2.8,"do":["fact has.rifle","give rounds 9","give stone 3","give medicine 1","clothes field","cue chest","do read field_note"]}],"done":["has.rifle"]},
+  {"id":"zero","text":"Shoot the three jars to test your rifle.","help":"They stand on the slope, 50 metres away.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
+  {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"search","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
  "then":["begin thunder"]},
-{"id":"thunder","act":1,"title":"Thunder out of a Clear Sky","why":"Levy men have come to the farm, a month early.","steps":[
- {"id":"ledge","text":"Get to the ledge above the farm.","help":"Run. {crouch} crouches: a crouched man is steadier and harder to see.","on":["scene levy","tell levy_comes"],"mark":{"perch":"farm_ledge"},"any":[["near farm_ledge 7"],["near farm_yard 25"],["levy.over"]]},
- {"id":"stop","text":"Stop them. How is up to you.","help":"From up here nobody will know where it came from. A hole in the wall beside his head says a good deal too. Or go down, and use your hands.","mark":{"place":"farm_yard"},"use":[{"label":"Hold out your wristwatch to the sergeant","place":"farm_yard","reach":6,"pose":"talk","seconds":1.6,"do":["fact levy.paid"]}],
-  "any":[["levy.clear"],["levy.ran"],["levy.paid"],["levy.left"]]},
- {"id":"down","text":"Go down to the family.","help":"Put the rifle away first with {draw}. They have seen enough for one day.","mark":{"who":"tian"},"on":["do levy_told"],"done":["tian.after"]},
- {"id":"sleep","text":"Sleep.","mark":{"place":"farm_house"},"use":[{"label":"Lie down on the kang","place":"farm_house","reach":4,"do":["until 6.2","tell first_night","fact slept"]}],"done":["slept"]}],
+{"id":"thunder","act":1,"title":"The Tax Collectors","why":"The governor's soldiers have come to take the family's grain, a month early and by force. Protect the Tians.","steps":[
+  {"id":"ledge","text":"Run to the ledge above the farm.","help":"From there you can see the whole yard.","on":["scene levy","tell levy_comes"],"mark":{"perch":"farm_ledge"},"any":[["near farm_ledge 7"],["near farm_yard 25"],["levy.over"]]},
+  {"id":"stop","text":"Stop the soldiers.","help":"Choose how: shoot them, fire a warning shot past their heads to scare them off, go down and fight, or hand over your watch as a bribe.","mark":{"place":"farm_yard"},"use":[{"label":"Hold out your wristwatch to the sergeant","place":"farm_yard","reach":6,"pose":"talk","seconds":1.6,"do":["fact levy.paid"]}],"any":[["levy.clear"],["levy.ran"],["levy.paid"],["levy.left"]]},
+  {"id":"down","text":"Go down and talk to Old Tian.","help":"Put the rifle away first.","mark":{"who":"tian"},"on":["do levy_told"],"done":["tian.after"]},
+  {"id":"sleep","text":"Sleep in the farmhouse.","mark":{"place":"farm_house"},"use":[{"label":"Lie down on the kang","place":"farm_house","reach":4,"do":["until 6.2","tell first_night","fact slept"]}],"done":["slept"]}],
  "then":["strike levy","begin barrow"]},
-{"id":"barrow","act":2,"title":"A Man with a Barrow","why":"The millet has to be sold and Old Tian's back is what it is. Nobody looks at a man with a barrow.","steps":[
- {"id":"road","text":"Take the millet to market with Old Tian.","help":"He waits if you fall behind.","on":["lead tian east_gate"],"mark":{"who":"tian"},"done":["tian.led","near east_gate 26"],"then":["tell city"]},
- {"id":"gate","text":"Walk in past the guards.","help":"Do not run and do not crouch. In that coat you are nobody. The curves on the screen are eyes: they fill as somebody becomes sure of you.","mark":{"spot":[122,0,0]},"done":["near 122 0 14"]},
- {"id":"crowd","text":"Learn to disappear. Stand among people.","help":"Three people close by and you are part of a crowd. Sitting down with them does as well.","mark":{"spot":[38,0,0]},"done":["did.blended"]},
- {"id":"listen","text":"Listen to the street.","help":"Stand near two who are talking, or speak to somebody with {use}.","done":["did.listened"]},
- {"id":"ma","text":"Find the caravan trader under the awning at the east end.","help":"He is there from half past seven until the lamps are lit.","mark":{"who":"ma"},"done":["ma.met"]}],
+{"id":"barrow","act":2,"title":"Into the City","why":"You need to know who sends these soldiers. Walk to Lingzhou with Old Tian, dressed as his nephew, and learn how to move around unnoticed.","steps":[
+  {"id":"road","text":"Walk to the city with Old Tian.","help":"He waits for you if you fall behind.","on":["lead tian east_gate"],"mark":{"who":"tian"},"done":["tian.led","near east_gate 26"],"then":["tell city"]},
+  {"id":"gate","text":"Walk through the city gate.","help":"Do not run, crouch or show a gun, and the guards will ignore you.","mark":{"spot":[122,0,0]},"done":["near 122 0 14"]},
+  {"id":"crowd","text":"Stand in a group of people.","help":"With three people close to you, guards cannot pick you out.","mark":{"spot":[38,0,0]},"done":["did.blended"]},
+  {"id":"listen","text":"Listen to people talking in the street.","help":"Stand near two people who are talking, or talk to somebody yourself.","done":["did.listened"]},
+  {"id":"ma","text":"Talk to Ma Kuan, the trader.","help":"He is at the east end of the market from 7:30 until the evening. He buys and sells supplies.","mark":{"who":"ma"},"done":["ma.met"]}],
  "then":["home tian","give coin 9","note Old Tian sells the millet and counts nine coins into your hand.","begin camp","begin teahouse"]},
-{"id":"teahouse","act":2,"title":"The House by the Water","why":"Everybody in Lingzhou drinks at Su Yin's teahouse south of the canal, and she forgets nothing.","steps":[
- {"id":"su","text":"Speak to Su Yin at the teahouse.","mark":{"who":"su"},"done":["su.met"]},
- {"id":"deal","text":"Tell her what she wants to know, or don't.","mark":{"who":"su"},"done":["su.deal"]}],
+{"id":"teahouse","act":2,"title":"The Teahouse","why":"Su Yin runs a teahouse and hears everything that happens in Lingzhou. She may know who is behind the taxes.","steps":[
+  {"id":"su","text":"Talk to Su Yin at the teahouse.","mark":{"who":"su"},"done":["su.met"]},
+  {"id":"deal","text":"Decide what to tell Su Yin about yourself.","mark":{"who":"su"},"done":["su.deal"]}],
  "then":["paper petition_form","give hook 1","note Su Yin's husband sold rope. This one has a hook on it. She does not say why.","begin second_column"]},
-{"id":"second_column","act":2,"title":"The Second Column","why":"Shen Wei's public roll agrees with itself too well. Somewhere there is another.","steps":[
- {"id":"ledger","text":"Find Shen Wei's second ledger in the hall of the yamen.","help":"The yard is open to anybody from two until five. A servant's grey passes the gate until the evening drum. After that there is the wall, which {jump} climbs, a lock to pick, and the dark.","mark":{"place":"yamen_hall"},"done":["shen.ledger"]},
- {"id":"wheel","text":"Ask Su Yin what the wheel in the margin means.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
+{"id":"second_column","act":2,"title":"The Secret Ledger","why":"Shen Wei, the magistrate, collects more tax than he reports. He keeps the real numbers in a second ledger. Find it.","steps":[
+  {"id":"ledger","text":"Find the second ledger in the magistrate's hall.","help":"Ways in: walk in between 14:00 and 17:00 when the yard is open to everyone, wear servant's clothes before 19:00, or climb the wall at night and pick the lock.","mark":{"place":"yamen_hall"},"done":["shen.ledger"]},
+  {"id":"wheel","text":"Ask Su Yin about the wheel drawn in the ledger.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
  "then":["begin magistrate"]},
-{"id":"magistrate","act":2,"title":"The Magistrate","why":"He steals from the wards, and he pays for the only safe road out of what he steals. Both are true.","steps":[
- {"id":"decide","text":"Decide what becomes of Shen Wei.","help":"{map}, The six: what you know and every way you have found. He need not die of it.","mark":{"who":"shen"},"done":["fate shen any"]},
- {"id":"clear","text":"Get clear.","done":["calm"]}],
+{"id":"magistrate","act":2,"title":"The Magistrate","why":"Shen Wei steals from the city's poor. He also uses some of that money to keep the only safe road open. Decide what happens to him.","steps":[
+  {"id":"decide","text":"Deal with Shen Wei.","help":"Kill him or find another way. Open the map with {map} and turn to The six to see what you know about him and your options.","mark":{"who":"shen"},"done":["fate shen any"]},
+  {"id":"clear","text":"Escape without being followed.","help":"Stay out of sight until nobody is searching for you.","done":["calm"]}],
  "then":["bond su 1","begin one_part"]},
-{"id":"one_part","act":2,"title":"One Part in Five","why":"All winter people in the south ward have had sore mouths. They eat nothing but millet and salt.","steps":[
- {"id":"ear","text":"Two of Jin Luo's men are talking outside the salt store. Get close enough to hear.","help":"Nine metres is close enough. A servant's grey goes through the exchange gate until the evening drum, or there is the wall.","mark":{"place":"salt_store_111","off":[-4,0,8]},"any":[["lime.heard"],["jin.lime"],["fate jin any"]]},
- {"id":"salt","text":"Find out what is in Jin Luo's salt.","help":"The stores stand in the East Exchange. From Kiln Knoll outside the east wall you can see who goes in and out, and when.","mark":{"place":"salt_store_111"},"any":[["jin.lime"],["fate jin any"]]}],
+{"id":"one_part","act":2,"title":"Poisoned Salt","why":"People in the south of the city are getting sick. Jin Luo, the salt merchant, may be mixing something into the salt.","steps":[
+  {"id":"ear","text":"Listen to Jin Luo's men outside the salt store.","help":"Get within 9 metres. Wear servant's clothes before 19:00, or climb the wall.","mark":{"place":"salt_store_111","off":[-4,0,8]},"any":[["lime.heard"],["jin.lime"],["fate jin any"]]},
+  {"id":"salt","text":"Search the salt store for proof.","help":"The stores are in the East Exchange. You can watch the guards from Kiln Knoll, outside the east wall.","mark":{"place":"salt_store_111"},"any":[["jin.lime"],["fate jin any"]]}],
  "then":["begin only_door"]},
-{"id":"only_door","act":2,"title":"The Only Door There Is","why":"Everybody buys from Jin Luo because there is nobody else to buy from.","steps":[
- {"id":"decide","text":"Decide what becomes of Jin Luo.","help":"He stands at the scales from nine until noon. Kiln Knoll sees the whole yard, two hundred metres and more. Set the sight before you go up.","mark":{"who":"jin"},"done":["fate jin any"]},
- {"id":"clear","text":"Get clear.","done":["calm"]}],
+{"id":"only_door","act":2,"title":"The Salt Merchant","why":"Jin Luo controls all the salt in the city and cuts it with lime to earn more. Decide what happens to him.","steps":[
+  {"id":"decide","text":"Deal with Jin Luo.","help":"He is at the salt scales from 9:00 to 12:00. Kiln Knoll has a clear shot from about 200 metres.","mark":{"who":"jin"},"done":["fate jin any"]},
+  {"id":"clear","text":"Escape without being followed.","help":"Stay out of sight until nobody is searching for you.","done":["calm"]}],
  "then":["fear 6","fame 2","tell ghost","tell steward","begin knot"]},
-{"id":"knot","act":3,"title":"A Knot I Know","why":"There is a porter on the quay with a bandage on his arm, tied the way the Army ties it.","steps":[
- {"id":"porter","text":"Speak to the porter on the quay.","on":["scene porter"],"mark":{"stage":"porter"},"done":["porter.asked"]},
- {"id":"an","text":"Ask Novice An at the hospice who does the bandages.","mark":{"who":"an"},"done":["an.sister"],"then":["strike porter"]},
- {"id":"vega","text":"Go to the last sickroom, after the evening prayers.","help":"The temple shuts at the evening drum. A monk's robe goes anywhere in it. So does somebody nobody sees.","mark":{"place":"hospice_3"},"done":["vega.met"]}],
+{"id":"knot","act":3,"title":"A Familiar Bandage","why":"A porter at the canal has a bandage tied the way the US Army ties it. Somebody from your squad may be alive.","steps":[
+  {"id":"porter","text":"Talk to the porter at the canal.","on":["scene porter"],"mark":{"stage":"porter"},"done":["porter.asked"]},
+  {"id":"an","text":"Ask Novice An who treats the patients.","help":"She works at the temple hospital.","mark":{"who":"an"},"done":["an.sister"],"then":["strike porter"]},
+  {"id":"vega","text":"Go to the last sickroom at the temple hospital after 19:00.","help":"The temple is closed at night. Wear a monk's robe, or stay out of sight.","mark":{"place":"hospice_3"},"done":["vega.met"]}],
  "then":["bond vega 2","in 60 fate qiao taken","tell beds","begin names"]},
-{"id":"names","act":3,"title":"Names for the First of the Month","why":"Somebody has counted Abbess Qiao's beds twice. Vega sleeps in one of them. You have three nights at the most.","steps":[
- {"id":"ear","text":"Palace men drink at the archive gate when they have been counting. Hear what they say.","mark":{"place":"archive_gate","off":[4,0,5]},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]]},
- {"id":"list","text":"Find the arrest list. The archive keeps it in the library.","help":"From West Wood you see the pond and the south windows. She works late, with one lamp.","mark":{"place":"library"},"any":[["qiao.listed"],["fate qiao any"]]},
- {"id":"qiao","text":"Get to Abbess Qiao before they do.","mark":{"who":"qiao"},"done":["fate qiao any"]}],
+{"id":"names","act":3,"title":"The Arrest List","why":"Palace officials are planning arrests at the temple hospital, where Vega is hiding. You have three nights to stop them.","steps":[
+  {"id":"ear","text":"Listen to the palace men at the archive gate.","mark":{"place":"archive_gate","off":[4,0,5]},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]]},
+  {"id":"list","text":"Find the arrest list in the archive library.","help":"You can watch the library windows from West Wood.","mark":{"place":"library"},"any":[["qiao.listed"],["fate qiao any"]]},
+  {"id":"qiao","text":"Warn or deal with Abbess Qiao.","help":"She runs the hospital and is on the list.","mark":{"who":"qiao"},"done":["fate qiao any"]}],
  "then":["drop fate qiao taken","in 84 fate lin taken","begin reader"]},
-{"id":"reader","act":3,"title":"The Reader","why":"The censor reads everything and burns most of it. She would know whose hand puts the dates on the lists.","steps":[
- {"id":"lin","text":"Decide what becomes of Lin Yue.","help":"She is on somebody's list herself. That has a date coming too.","mark":{"who":"lin"},"done":["fate lin any"]},
- {"id":"hand","text":"Find out whose hand it is. Look on her desk.","mark":{"paper":"steward_note"},"done":["paper steward_note"]}],
+{"id":"reader","act":3,"title":"The Censor","why":"Lin Yue, the censor, reads every official letter. She knows who writes the arrest lists.","steps":[
+  {"id":"lin","text":"Deal with Lin Yue.","help":"She is in danger herself. You can use that to win her over.","mark":{"who":"lin"},"done":["fate lin any"]},
+  {"id":"hand","text":"Search Lin Yue's desk to find out who writes the lists.","mark":{"paper":"steward_note"},"done":["paper steward_note"]}],
  "then":["drop fate lin taken","begin nine_letters"]},
-{"id":"nine_letters","act":3,"title":"Nine Letters","why":"General Wu's men hold every door between you and the palace. He has written nine letters asking to take them off the streets.","steps":[
- {"id":"wu","text":"Decide what becomes of General Wu.","help":"Eagle Ledge looks over the barracks wall. The petition his captains are afraid to give him lies in the armoury.","mark":{"who":"wu"},"done":["fate wu any"]},
- {"id":"case","text":"There is something of yours in the armoury. Find it.","mark":{"paper":"brass_case"},"done":["paper brass_case"]}],
+{"id":"nine_letters","act":3,"title":"The General","why":"General Wu's soldiers guard every way into the palace. He has asked nine times to pull them out of the city, and nobody answered.","steps":[
+  {"id":"wu","text":"Deal with General Wu.","help":"Eagle Ledge overlooks his barracks. His captains' petition, in the armoury, could change his mind.","mark":{"who":"wu"},"done":["fate wu any"]},
+  {"id":"case","text":"Find the brass cartridge case in the armoury.","help":"It came from your rifle. Do not leave it with them.","mark":{"paper":"brass_case"},"done":["paper brass_case"]}],
  "then":["begin thunder_master"]},
-{"id":"thunder_master","act":4,"title":"The Thunder Master","why":"Pike is alive, in the palace, and making powder for whoever holds the key to his door.","steps":[
- {"id":"in","text":"Get into the palace after dark. The west side hall has a lamp in it all night.","help":"A servant who has heard about the tea walks in by the gate until the evening drum, and need not walk out again. A watchman's coat does not pass here. The wall does not ask: throw the hook.","mark":{"who":"pike"},"done":["pike.met"]},
- {"id":"settle","text":"Settle it with Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]}],
+{"id":"thunder_master","act":4,"title":"Pike in the Palace","why":"Pike, your squad's explosives expert, is alive. He is locked in the palace and forced to make gunpowder.","steps":[
+  {"id":"in","text":"Get into the palace and find Pike.","help":"He is in the west side hall. Ways in: wear servant's clothes before 19:00 and hide inside until dark, or throw your hook over the wall at night.","mark":{"who":"pike"},"done":["pike.met"]},
+  {"id":"settle","text":"Decide what to do about Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]}],
  "then":["begin empty_granary"]},
-{"id":"empty_granary","act":4,"title":"The Empty Granary","why":"The city starves politely because one man has told the throne that there is nothing left.","steps":[
- {"id":"count","text":"Find the true count of the palace granary.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
- {"id":"clans","text":"Find what the four clans have been writing to the throne.","help":"Su Yin knows who buys the good white paper. The letters themselves are where he sleeps, or does not.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]}],
+{"id":"empty_granary","act":4,"title":"The Hidden Grain","why":"The city is starving, but the palace granary may be full. Somebody is lying to the Emperor. Find proof.","steps":[
+  {"id":"count","text":"Find the granary count in the palace.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
+  {"id":"clans","text":"Find the four clans' letters in the Emperor's rooms.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]}],
  "then":["begin chair"]},
-{"id":"chair","act":4,"title":"The Man on the Chair","why":"Nineteen of them have sat there. This one asks every morning whether the gates held.","steps":[
- {"id":"zhao","text":"Decide what becomes of the Emperor.","help":"From Thunder Rock the great court is a long shot, and a clear one at half past three. At night he sends his guards out of the room.","mark":{"who":"zhao"},"done":["fate zhao any"]},
- {"id":"clear","text":"Get out of the palace.","done":["calm","!near throne 60"]}],
+{"id":"chair","act":4,"title":"The Emperor","why":"The Emperor signs what his advisers put in front of him. You have the proof that they lied. Decide what happens to him.","steps":[
+  {"id":"zhao","text":"Deal with the Emperor.","help":"Thunder Rock has a long, clear shot at the great courtyard at 15:30. At night he is alone in his rooms and can be talked to.","mark":{"who":"zhao"},"done":["fate zhao any"]},
+  {"id":"clear","text":"Escape from the palace.","done":["calm","!near throne 60"]}],
  "then":["once court: do court","tell boat","begin steward"]},
-{"id":"steward","act":4,"title":"The Steward Leaves by Water","why":"It was Cao's hand on every paper: the lists, the empty granary, the undated orders. He has a boat.","steps":[
- {"id":"cao","text":"Stop Grand Steward Cao before his boat goes at first light.","help":"The landing lies under the mountain. It is the longest shot you will ever be offered, or a short walk in the dark.","on":["fact cao.out","scene landing","in 14 fact cao.gone"],"mark":{"who":"cao"},"any":[["cao.dead"],["cao.taken"],["cao.gone"]]}],
+{"id":"steward","act":4,"title":"The Man Behind It All","why":"Grand Steward Cao wrote the arrest lists and hid the grain. He is escaping by boat at dawn.","steps":[
+  {"id":"cao","text":"Stop Steward Cao before his boat leaves at dawn.","help":"The landing is below the mountain. Shoot from Thunder Rock, or go down and catch him.","on":["fact cao.out","scene landing","in 14 fact cao.gone"],"mark":{"who":"cao"},"any":[["cao.dead"],["cao.taken"],["cao.gone"]]}],
  "then":["drop fact cao.gone","strike landing","in 10 fact storm.back","begin weather"]},
-{"id":"weather","act":5,"title":"Weather","why":"There is nothing left in this city that you have to do.","steps":[
- {"id":"wait","text":"Go home and sleep. Any home.","help":"Say what you have to say to whoever you want to say it to.","done":["storm.back"],"then":["tell storm_back","tell wind"]},
- {"id":"choose","text":"The storm is standing over the gully where Lan found you.","help":"Walk into it, or sit on the wall and let it pass.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
-
-{"id":"taken_back","side":true,"again":true,"act":2,"title":"What They Took","needs":["evidence.held"],"why":"It lies in a chest with a label on it, among people who have no idea what it is. Nobody should have time to get one.","steps":[
- {"id":"chest","text":"Get your things back.","help":"They know the clothes you were taken in. Wear others, or go when it is dark.","mark":{"evidence":true},"done":["!evidence.held"]}]},
-{"id":"camp","side":true,"act":2,"title":"A Place Nobody Looks","why":"The farm cannot be where they find you. The broken shrine can.","steps":[
- {"id":"build","text":"Make a shelter at the broken shrine: 4 timber and 2 salvage.","help":"Chests in the city have both. So has Ma Kuan, for coin.","mark":{"place":"hermitage"},"done":["camp.1"]}],
+{"id":"weather","act":5,"title":"The Storm Returns","why":"The city is free of the men who ran it. The storm that brought you here is coming back.","steps":[
+  {"id":"wait","text":"Go home and sleep.","help":"Any home will do. Say goodbye to people first, if you want to.","done":["storm.back"],"then":["tell storm_back","tell wind"]},
+  {"id":"choose","text":"Decide: go home, or stay.","help":"Walk into the storm to go home, or wait until it passes to stay.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
+{"id":"taken_back","side":true,"again":true,"act":2,"title":"Get Your Weapons Back","needs":["evidence.held"],"why":"The guards caught you and locked up your weapons.","steps":[
+  {"id":"chest","text":"Take your weapons back from the evidence chest.","help":"They know the clothes you were caught in. Wear something else, or go at night.","mark":{"evidence":true},"done":["!evidence.held"]}]},
+{"id":"camp","side":true,"act":2,"title":"Build a Hideout","why":"The farm is not safe for you, or for the Tians. Build a hideout at the ruined shrine.","steps":[
+  {"id":"build","text":"Build a shelter at the ruined shrine.","help":"You need 4 timber and 2 salvage. Look in chests, or buy them from Ma Kuan.","mark":{"place":"hermitage"},"done":["camp.1"]}],
  "then":["fear 2","note Smoke does not show from below. You looked."]},
-{"id":"stamp","side":true,"act":2,"title":"For Want of a Stamp","needs":["ma.asked"],"why":"Ma Kuan's autumn was seized: six camels' load.","steps":[
- {"id":"bill","text":"Find the bill of seizure in one of the salt stores.","mark":{"paper":"seizure"},"done":["ma.bill"]},
- {"id":"back","text":"Take it to Ma Kuan.","mark":{"who":"ma"},"any":[["ma.paid"],["ma.dead"]]}]},
-{"id":"little_fish","side":true,"act":2,"title":"One Sack of Salt","needs":["an.fish"],"why":"A girl was taken in payment for a sack of salt. Those people write everything down.","steps":[
- {"id":"paper","text":"Find her paper in Jin Luo's mansion.","mark":{"paper":"contract"},"done":["an.contract"]},
- {"id":"burn","text":"Take it to Novice An.","mark":{"who":"an"},"any":[["an.free"],["an.dead"]]}]},
-{"id":"third_spear","side":true,"act":2,"title":"Third Spear","needs":["geng.asked"],"why":"Old Geng's son went before the last muster. He would like to know if they are still looking.","steps":[
- {"id":"roll","text":"Read the muster roll in the command hall of the barracks.","mark":{"paper":"muster"},"done":["geng.son"]},
- {"id":"tell","text":"Tell Old Geng.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
-
-{"id":"short_iron","side":true,"act":2,"title":"Bad for the Hens","needs":["mission barrow"],"why":"Owens had a second gun on him. Lan did not know what it was, so she did what one does with things like that.","steps":[
- {"id":"ask","text":"Lan has remembered something else about the driver.","mark":{"who":"lan"},"any":[["lan.iron"],["lan.dead"]]},
- {"id":"dig","text":"Look under the hen house by the store.","mark":{"place":"farm_store"},"use":[{"label":"Feel about under the hens","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact has.pistol","give pistol 30","cue chickens"]}],"done":["has.pistol"]}],
+{"id":"stamp","side":true,"act":2,"title":"Ma Kuan's Goods","needs":["ma.asked"],"why":"The salt guild seized Ma Kuan's goods with a false document. Find it so he can get them back.","steps":[
+  {"id":"bill","text":"Find the bill of seizure in the salt stores.","mark":{"paper":"seizure"},"done":["ma.bill"]},
+  {"id":"back","text":"Take the bill to Ma Kuan.","mark":{"who":"ma"},"any":[["ma.paid"],["ma.dead"]]}]},
+{"id":"little_fish","side":true,"act":2,"title":"The Girl Who Was Sold","needs":["an.fish"],"why":"Novice An was sold to pay for a sack of salt. The contract is in Jin Luo's mansion.","steps":[
+  {"id":"paper","text":"Find An's contract in Jin Luo's mansion.","mark":{"paper":"contract"},"done":["an.contract"]},
+  {"id":"burn","text":"Give the contract to Novice An.","mark":{"who":"an"},"any":[["an.free"],["an.dead"]]}]},
+{"id":"third_spear","side":true,"act":2,"title":"Old Geng's Son","needs":["geng.asked"],"why":"Old Geng's son ran away from the army. Find out whether they are still hunting for him.","steps":[
+  {"id":"roll","text":"Read the muster roll in the barracks command hall.","mark":{"paper":"muster"},"done":["geng.son"]},
+  {"id":"tell","text":"Tell Old Geng what you found.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
+{"id":"short_iron","side":true,"act":2,"title":"Owens's Pistol","needs":["mission barrow"],"why":"Lan found a second gun on Owens and hid it at the farm.","steps":[
+  {"id":"ask","text":"Talk to Lan.","mark":{"who":"lan"},"any":[["lan.iron"],["lan.dead"]]},
+  {"id":"dig","text":"Search under the hen house.","mark":{"place":"farm_store"},"use":[{"label":"Feel about under the hens","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact has.pistol","give pistol 30","cue chickens"]}],"done":["has.pistol"]}],
  "then":["note Owens's pistol, and the tube that makes it quiet. Not silent. Nothing is silent."]},
-{"id":"haws","side":true,"act":2,"title":"Haws on a Stick","needs":["mission barrow","bond lan 2"],"why":"Lan has been to the city twice in her life. She remembers one thing about it.","steps":[
- {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
- {"id":"give","text":"Bring them to Lan before they melt.","mark":{"who":"lan"},"done":["lan.haws"]}],"then":["bond lan 2"]},
-{"id":"ledge","side":true,"act":2,"title":"What You Can See from There","needs":["mission haws","legend 1"],"why":"Lan has worked out where the thunder stood. She has not told anybody. She wants to be shown.","steps":[
- {"id":"ask","text":"Lan wants a word.","mark":{"who":"lan"},"done":["lan.asked"]},
- {"id":"walk","text":"Take her up to the ledge while there is light.","on":["with lan"],"mark":{"perch":"farm_ledge"},"done":["near farm_ledge 8","near lan 9"]},
- {"id":"talk","on":["tell ledge"],"text":"Sit with her.","mark":{"who":"lan"},"done":["lan.ledge"]}],"then":["home lan","bond lan 2"]},
-{"id":"new_year","side":true,"act":3,"title":"The Warm End of the Kang","needs":["mission ledge","bond lan 6","act 3","!love.su"],"why":"Auntie Zhou has begun to set out one bowl more than there are people, and looks at the roof while she does it.","steps":[
- {"id":"say","text":"Say it to Lan, or decide not to.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
-{"id":"strings","side":true,"act":2,"title":"Four Strings","needs":["mission second_column"],"why":"Su Yin's pipa has not been played in two years. It has three strings and she has reasons.","steps":[
- {"id":"buy","text":"Get a set of silk strings from Ma Kuan.","mark":{"who":"ma"},"done":["has strings 1"]},
- {"id":"give","text":"Give them to Su Yin.","mark":{"who":"su"},"done":["su.strings"]}],"then":["bond su 2"]},
-{"id":"canal_walk","side":true,"act":2,"title":"After the Drum","needs":["mission strings","mission magistrate"],"why":"Su Yin has run a house on the canal for nine years and has never seen it with nobody on it.","steps":[
- {"id":"ask","text":"Go to the teahouse once the evening drum has gone.","mark":{"who":"su"},"done":["su.asked"]},
- {"id":"walk","text":"Walk with her to the great bridge. Keep out of the light.","help":"She is with you. If they see you, they see her.","on":["with su"],"mark":{"place":"great_bridge"},"done":["near great_bridge 11","near su 8","calm"]},
- {"id":"talk","text":"Stand on the bridge a while.","mark":{"who":"su"},"done":["su.bridge"]}],"then":["home su","bond su 3"]},
-{"id":"last_table","side":true,"act":3,"title":"The Last Table","needs":["mission canal_walk","bond su 6","act 3","!love.lan"],"why":"She has stopped charging you for tea. In this city that is a declaration.","steps":[
- {"id":"say","text":"Go and see Su Yin when the house is empty.","mark":{"who":"su"},"any":[["love.su"],["su.friend"]]}]},
-{"id":"measure","side":true,"act":2,"title":"The Woman Who Measures Holes","needs":["mission magistrate","legend 1"],"why":"Somebody is going round the city with a knotted string, looking at where people fell. Her name is Wu Qing, and the general is her father.","steps":[
- {"id":"meet","on":["tell measure"],"text":"See for yourself. She is under the market tower in the mornings.","mark":{"who":"qing"},"done":["qing.met"]}],"then":["bond qing 1","known 3"]},
-{"id":"butts","side":true,"act":3,"title":"Sixty Paces","needs":["mission measure","act 3","!fate wu dead"],"why":"Wu Qing shoots at the old butts outside the wall before the city wakes, and she has asked whether carpenters can.","steps":[
- {"id":"shoot","text":"Meet her by the roadside shrine at first light.","help":"Between five and eight.","mark":{"who":"qing"},"done":["qing.butts"]}],"then":["bond qing 2"]},
-{"id":"string","side":true,"act":3,"title":"The Knotted String","needs":["mission butts","mission nine_letters"],"why":"She has run her string from every one of them back to the hills. All the lines cross in one place.","steps":[
- {"id":"face","text":"Wu Qing wants to see you, alone, at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]]}]},
-
-{"id":"pass_seller","side":true,"act":2,"title":"Paper under a Stone: The Pass Seller","needs":["shrine.found","act 2"],"why":"\"Sergeant Ku on the great bridge sells the night passes. Who cannot pay he keeps until morning in the ice house. My wife was carrying. Whoever you are.\"","steps":[
- {"id":"do","text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after the evening drum. A shot beside a man can say as much as one through him.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]]}],
+{"id":"haws","side":true,"act":2,"title":"A Present for Lan","needs":["mission barrow","bond lan 2"],"why":"Lan loved the candied fruit she once ate in the city.","steps":[
+  {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
+  {"id":"give","text":"Give the candied haws to Lan.","mark":{"who":"lan"},"done":["lan.haws"]}],
+ "then":["bond lan 2"]},
+{"id":"ledge","side":true,"act":2,"title":"Lan Knows","needs":["mission haws","legend 1"],"why":"Lan has worked out that you fired the shots at the farm. She wants to see where you stood.","steps":[
+  {"id":"ask","text":"Talk to Lan.","mark":{"who":"lan"},"done":["lan.asked"]},
+  {"id":"walk","text":"Walk up to the ledge with Lan.","help":"Go in daylight.","on":["with lan"],"mark":{"perch":"farm_ledge"},"done":["near farm_ledge 8","near lan 9"]},
+  {"id":"talk","text":"Talk to Lan.","on":["tell ledge"],"mark":{"who":"lan"},"done":["lan.ledge"]}],
+ "then":["home lan","bond lan 2"]},
+{"id":"new_year","side":true,"act":3,"title":"Lan","needs":["mission ledge","bond lan 6","act 3","!love.su"],"why":"You and Lan have grown close. Tell her how you feel, or stay friends.","steps":[
+  {"id":"say","text":"Talk to Lan.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
+{"id":"strings","side":true,"act":2,"title":"A Present for Su Yin","needs":["mission second_column"],"why":"Su Yin has not played her lute for two years. It needs new strings.","steps":[
+  {"id":"buy","text":"Buy silk strings from Ma Kuan.","mark":{"who":"ma"},"done":["has strings 1"]},
+  {"id":"give","text":"Give the strings to Su Yin.","mark":{"who":"su"},"done":["su.strings"]}],
+ "then":["bond su 2"]},
+{"id":"canal_walk","side":true,"act":2,"title":"A Walk with Su Yin","needs":["mission strings","mission magistrate"],"why":"Su Yin wants to see the canal at night, when nobody is allowed outside.","steps":[
+  {"id":"ask","text":"Go to the teahouse after 19:00.","mark":{"who":"su"},"done":["su.asked"]},
+  {"id":"walk","text":"Walk to the great bridge with Su Yin without being seen.","help":"If a guard sees you, he sees her too.","on":["with su"],"mark":{"place":"great_bridge"},"done":["near great_bridge 11","near su 8","calm"]},
+  {"id":"talk","text":"Talk to Su Yin on the bridge.","mark":{"who":"su"},"done":["su.bridge"]}],
+ "then":["home su","bond su 3"]},
+{"id":"last_table","side":true,"act":3,"title":"Su Yin","needs":["mission canal_walk","bond su 6","act 3","!love.lan"],"why":"You and Su Yin have grown close. Tell her how you feel, or stay friends.","steps":[
+  {"id":"say","text":"Talk to Su Yin when the teahouse is empty.","mark":{"who":"su"},"any":[["love.su"],["su.friend"]]}]},
+{"id":"measure","side":true,"act":2,"title":"The Investigator","needs":["mission magistrate","legend 1"],"why":"A woman called Wu Qing is investigating your shots. She is General Wu's daughter.","steps":[
+  {"id":"meet","text":"Find Wu Qing under the market tower.","help":"She is there in the mornings.","on":["tell measure"],"mark":{"who":"qing"},"done":["qing.met"]}],
+ "then":["bond qing 1","known 3"]},
+{"id":"butts","side":true,"act":3,"title":"Target Practice","needs":["mission measure","act 3","!fate wu dead"],"why":"Wu Qing trains with her bow outside the city and has invited you.","steps":[
+  {"id":"shoot","text":"Meet Wu Qing at the roadside shrine at dawn.","help":"She is there from 5:00 to 8:00.","mark":{"who":"qing"},"done":["qing.butts"]}],
+ "then":["bond qing 2"]},
+{"id":"string","side":true,"act":3,"title":"She Knows","needs":["mission butts","mission nine_letters"],"why":"Wu Qing has traced your shots back to the hills. She knows it was you.","steps":[
+  {"id":"face","text":"Meet Wu Qing alone at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]]}]},
+{"id":"pass_seller","side":true,"act":2,"title":"The Corrupt Sergeant","needs":["shrine.found","act 2"],"why":"Sergeant Ku sells night passes and locks up people who cannot pay.","steps":[
+  {"id":"do","text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after 19:00. A shot that just misses him will scare him off.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]]}],
  "then":["strike ku","trust Grand Canal 2","give coin 6","fear 3","note Under the stone: six coins, and a child's drawing of a mountain with a very large man on it."]},
-{"id":"false_scale","side":true,"act":2,"title":"Paper under a Stone: The Scale","needs":["mission pass_seller"],"why":"\"The stone weight on the exchange scale is hollow. Everybody knows. If it broke, nobody could say who did it.\"","steps":[
- {"id":"do","text":"Break the hollow weight at the salt scales.","help":"It is the size of a jar. Kiln Knoll sees it.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
+{"id":"false_scale","side":true,"act":2,"title":"The False Scales","needs":["mission pass_seller"],"why":"The weight on the salt scales is hollow, so everybody pays too much. Break it.","steps":[
+  {"id":"do","text":"Shoot the hollow weight at the salt scales.","help":"It is as big as a jar. You can see it from Kiln Knoll.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
-{"id":"press_gang","side":true,"act":3,"title":"Paper under a Stone: Boys for the Wall","needs":["mission false_scale","act 3"],"why":"\"They come to Stone Ford tonight for the boys. They come when it is dark because they are ashamed. Please let it be dark for them.\"","steps":[
- {"id":"do","text":"Turn back the press gang at Stone Ford.","help":"Four of them. If the first falls out of nowhere, the rest will not stay to count.","on":["scene gang"],"mark":{"place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]]}],
+{"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
+  {"id":"do","text":"Stop the four soldiers at Stone Ford.","help":"If the first one falls and they do not see you, the others will run.","on":["scene gang"],"mark":{"place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]]}],
  "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]}
 ]}

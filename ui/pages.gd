@@ -19,12 +19,13 @@ func _init(of: Node3D) -> void:
 
 
 func came_from(was: String) -> void:
-	if was not in ["settings", "sound", "keys", "slots", "level", "read", "credits"]: _from = was
+	if was not in ["settings", "sound", "keys", "slots", "level", "read", "credits", "controls"]: _from = was
 
 
 func title(kind: String) -> String:
 	match kind:
-		"pause": return "The city waits"
+		"pause": return "Paused"
+		"controls": return "Controls"
 		"settings": return "Settings"
 		"sound": return "Sound and words"
 		"keys": return "Keys and buttons"
@@ -42,7 +43,7 @@ func title(kind: String) -> String:
 
 
 func corner(kind: String) -> String:
-	if kind in ["settings", "sound", "keys", "level", "credits"]: return ""
+	if kind in ["settings", "sound", "keys", "level", "credits", "controls"]: return ""
 	if kind == "slots": return ""
 	return "Day %d    %s    %d coin" % [game.state.day, Ink.clock(game.state.hour), game.state.bag.coin]
 
@@ -58,6 +59,9 @@ func rows(kind: String) -> Array[Dictionary]:
 		"settings": _settings(out)
 		"sound": _sound(out)
 		"keys": _keys(out)
+		"controls":
+			out.append({"label": "Back", "act": back.bind("controls")})
+			out.append({"label": "Change keys", "act": game.open.bind("keys")})
 		"credits": _credits(out)
 		"trade": _trade(out)
 		"craft": _craft(out)
@@ -86,13 +90,14 @@ func back(kind: String) -> void:
 	match kind:
 		"title": return
 		"settings", "slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
+		"controls": game.open(_from if _from in ["pause", "title"] else "")
 		"sound", "keys":
 			game.settings.write(Controls)
 			game.open("settings")
 		"level": game.open("title")
 		"epilogue": _next_leaf()
 		"tale": game.turn_tale()
-		"scene": game.cinema.finish()
+		"scene": game.cinema.skip()
 		"talk": game.speak("")
 		_: game.open("")
 
@@ -101,9 +106,13 @@ func back(kind: String) -> void:
 
 func _title(out: Array[Dictionary]) -> void:
 	var last := Saves.newest()
+	# A save from before there was a story starts in the middle of one.
+	var old := last != "" and Saves.before_story(last)
+	if old: out.append({"label": "New campaign", "note": "start of the story", "act": game.open.bind("level")})
 	if last != "": out.append({"label": "Continue", "note": _when(last), "act": game.load_save.bind(last)})
-	out.append({"label": "New campaign", "act": game.open.bind("level")})
+	if not old: out.append({"label": "New campaign", "act": game.open.bind("level")})
 	if last != "": out.append({"label": "Load", "act": _open_slots.bind("load")})
+	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Credits", "act": game.open.bind("credits")})
 	out.append({"label": "Quit", "act": game.close})
@@ -115,8 +124,9 @@ func _when(slot: String) -> String:
 
 
 func _pause(out: Array[Dictionary]) -> void:
-	out.append({"label": "Go on", "act": game.open.bind("")})
-	out.append({"label": "Map and papers", "act": game.open.bind("map")})
+	out.append({"label": "Resume", "act": game.open.bind("")})
+	out.append({"label": "Map and missions", "act": game.open.bind("map")})
+	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	out.append({"label": "Save", "act": _open_slots.bind("save"), "off": game.watch.hunted() or game.player.gone})
 	out.append({"label": "Load", "act": _open_slots.bind("load")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
@@ -175,11 +185,17 @@ func _settings(out: Array[Dictionary]) -> void:
 	_slide(out, "Field of view", "fov", 50.0, 90.0, func(v: float) -> String: return "%d°" % roundi(v), "Up and down, with the rifle away or lowered.")
 	_pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
 	_slide(out, "Camera shake", "shake", 0.0, 1.0, percent)
-	out.append({"label": "Hands", "head": true})
+	out.append({"label": "Help on the screen", "head": true})
+	_pick(out, "Tutorial", "lessons", [true, false], ["On", "Off"], "Cards that teach each key when you first need it.")
+	_pick(out, "Mission tracker", "tracker", [true, false], ["On", "Off"], "What to do next, at the top right.")
+	_pick(out, "Minimap", "minimap", [true, false], ["On", "Off"], "The streets around you and the way to your goal.")
+	_pick(out, "Trail on the ground", "trail", [true, false], ["On", "Off"], "Arrows on the ground that lead to your goal.")
+	_pick(out, "Key hints", "strip", [true, false], ["On", "Off"], "The most useful keys, along the bottom.")
+	out.append({"label": "Mouse and keys", "head": true})
 	_slide(out, "Sensitivity", "sensitivity", 0.2, 3.0, percent)
 	_slide(out, "In the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of the above. Magnification is already allowed for.")
 	_pick(out, "Look up and down", "invert", [false, true], ["Normal", "Inverted"])
-	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold", "Press once"])
+	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
 	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
 	_pick(out, "Running", "hold_run", [true, false], ["Hold", "Press once"])
 	out.append({"label": "Keys and buttons", "act": game.open.bind("keys")})
@@ -296,7 +312,13 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"text": said, "size": 21})
 			if game.talking.get("id", "") == "street": out.append({"text": _trust_words(), "size": 15, "ink": Ink.MUTE})
 		"pause":
-			out.append({"head": "How it stands"})
+			var on: Dictionary = game.missions.followed()
+			if not on.is_empty():
+				out.append({"head": "Current mission"})
+				out.append({"big": on.title})
+				out.append({"text": on.why, "size": 16})
+				out.append({"text": game.missions.step_of(on.id).text, "size": 16, "ink": Ink.GOLD})
+			out.append({"head": "Progress"})
 			out.append({"big": game.legend.title()})
 			out.append({"pair": ["Act", game.missions.acts[maxi(1, game.missions.act()) - 1].title]})
 			out.append({"pair": ["Offices changed", "%d of 6" % state.fates.size()]})

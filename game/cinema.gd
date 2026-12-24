@@ -14,8 +14,13 @@ extends Node3D
 ##          cam:  {from: [x, y, z], to: the same, look: tag or [x, y, z], then: where the look goes, fov}
 ##          says: [[tag, words]], one after another   cue: [[second, name]]
 ##          time: seconds at least    fade: "in", "out" or "both"    text: words alone, over the picture
+##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
+## A scene with a `set` is played on one built for it, far above the city.
+## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
 
 const BAR := 0.115
+## Where sets are put up: over the city, out of everybody's sight.
+const HIGH := 3000.0
 
 var game: Node3D
 var id := ""
@@ -25,6 +30,7 @@ var speaker := ""
 var words := ""
 var black := 0.0
 var caption := ""
+var title := false
 
 var _cast := {}
 var _made: Array[Node3D] = []
@@ -39,6 +45,11 @@ var _camera := Camera3D.new()
 var _lamp := OmniLight3D.new()
 var _frame := Transform3D.IDENTITY
 var _look := Vector3.ZERO
+## A place built for one scene, and the hour it borrowed.
+var _set: Node3D
+var _hour := -1.0
+## Until when a second press on skip means it.
+var _sure := 0.0
 
 
 func setup(of: Node3D) -> void:
@@ -62,7 +73,18 @@ func play(name_: String) -> void:
 	id = name_
 	var row: Dictionary = book[id]
 	var place: Dictionary = game.world.place(row.place) if row.get("place", "") != "" else {}
+	if row.has("set"):
+		_set = load("res://game/sets/%s.gd" % row.set).new()
+		add_child(_set)
+		_set.global_position = Vector3(0, HIGH, 0)
+		_set.setup(game)
+		_camera.environment = _set.environment
+	if row.has("hour"):
+		_hour = game.world.hour
+		game.world.hour = float(row.hour)
+	_sure = 0.0
 	_frame = Transform3D(Basis(Vector3.UP, place.get("yaw", 0.0)), place.get("at", Vector3.ZERO)) if row.get("place", "") != "" else Transform3D(Basis(Vector3.UP, game.player.yaw + PI), game.player.global_position)
+	if _set: _frame = _set.global_transform
 	for tag: String in row.cast: _cast_one(tag, row.cast[tag])
 	game.player.person.visible = false
 	game.player.scoped = false
@@ -87,7 +109,8 @@ func _cast_one(tag: String, c: Dictionary) -> void:
 		add_child(who)
 		var person: Node3D = game.make_person("player" if c.has("me") else c.role, int(c.get("seed", 1)))
 		who.add_child(person)
-		if c.has("me"): person.wear(game.story.goods.clothes[game.state.worn].wear)
+		if c.has("me"): person.wear(c.get("wear", game.story.goods.clothes[game.state.worn].wear))
+		elif c.has("wear"): person.wear(c.wear)
 		if c.has("hold"): person.hold(c.hold)
 		who.set_meta("person", person)
 		_made.append(who)
@@ -103,6 +126,8 @@ func _name_of(c: Dictionary) -> String:
 ## From the frame of the place to the world, on the ground there.
 func _on_ground(p: Array) -> Vector3:
 	var at := _frame * Vector3(p[0], 0.0, p[-1])
+	# On a set the height is given, for whoever sits in something.
+	if _set: return at + Vector3(0, p[1] if p.size() > 2 else 0.0, 0)
 	var hit: Dictionary = game.ray(at + Vector3(0, 2.2, 0), at - Vector3(0, 6.0, 0), 1)
 	return hit.position if hit else at
 
@@ -122,6 +147,7 @@ func _next_shot() -> void:
 	words = ""
 	caption = s.get("text", "")
 	_long = float(s.get("time", 0.0))
+	title = s.get("title", false)
 	for p: Array in s.get("put", []):
 		if not _cast.has(p[0]): continue
 		var c: Dictionary = _cast[p[0]]
@@ -130,6 +156,8 @@ func _next_shot() -> void:
 		c.to = null
 		if p.size() > 3: c.person.pose(p[3])
 		c.person.look_at_point(null)
+	for tag: String in s.get("hide", []): if _cast.has(tag): _cast[tag].node.visible = false
+	for tag: String in s.get("show", []): if _cast.has(tag): _cast[tag].node.visible = true
 	for g: Array in s.get("go", []):
 		if _cast.has(g[0]):
 			_cast[g[0]].to = _on_ground(g[1])
@@ -147,11 +175,14 @@ func _physics_process(dt: float) -> void:
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
 	_speak(s, dt)
+	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
+	_sure = maxf(0.0, _sure - dt)
 	_aim(clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0))
 	var fade: String = s.get("fade", "")
 	black = 0.0
 	if fade in ["in", "both"]: black = maxf(black, 1.0 - _time / 0.9)
 	if fade in ["out", "both"]: black = maxf(black, 1.0 - _remaining(s) / 0.9)
+	if title: black = 1.0
 	if _time >= _long and (not s.has("says") or _line >= s.says.size()): _next_shot()
 
 
@@ -186,7 +217,7 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if not s.has("says") or _line >= s.says.size(): return
 	_line_left -= dt
 	if _line_left > 0.0: return
-	if _line >= 0 and _cast.has(s.says[_line][0]): _cast[s.says[_line][0]].person.pose("idle")
+	if _line >= 0 and _cast.has(s.says[_line][0]) and not s.get("still", false) and not book[id].get("still", false): _cast[s.says[_line][0]].person.pose("idle")
 	_line += 1
 	if _line >= s.says.size():
 		words = ""
@@ -199,10 +230,11 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if not _cast.has(tag): return
 	var c: Dictionary = _cast[tag]
 	speaker = c.name
-	if c.to == null and not s.get("still", false): c.person.pose("talk")
+	var still: bool = s.get("still", false) or book[id].get("still", false)
+	if c.to == null and not still: c.person.pose("talk")
 	for other: String in _cast:
 		if other != tag and _cast[other].to == null: _cast[other].person.look_at_point(_face(c))
-	game.cues.play("murmur", _face(c))
+	if not book[id].get("quiet", false): game.cues.play("murmur", _face(c))
 
 
 func _face(c: Dictionary) -> Vector3:
@@ -250,12 +282,25 @@ func _aim(k: float) -> void:
 	# Reaches the faces and no farther, less by day.
 	var far := _camera.global_position.distance_to(_look)
 	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
-	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0)
+	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(book[id].shots[_shot].get("lamp", 1.0))
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 
 
-## The next line, or the next picture if nobody has more to say.
+## Leaves the whole scene, if it is asked for twice. One key pressed by
+## accident should not cost anybody the story.
+func skip() -> void:
+	if _sure > 0.0: finish()
+	else: _sure = 2.5
+
+
+func asks() -> bool:
+	return _sure > 0.0
+
+
+## The next line, or the next picture if nobody has more to say. Not in the
+## first moment of a picture: that press was meant for the one before.
 func hurry() -> void:
+	if _time < 0.4: return
 	var s: Dictionary = book[id].shots[_shot]
 	if s.has("says") and _line < s.says.size() - 1: _line_left = 0.0
 	else: _next_shot()
@@ -268,7 +313,11 @@ func finish() -> void:
 	black = 0.0
 	words = ""
 	caption = ""
+	title = false
 	_lamp.visible = false
+	_camera.environment = null
+	if _hour >= 0.0: game.world.hour = _hour
+	_hour = -1.0
 	for tag: String in _cast:
 		var c: Dictionary = _cast[tag]
 		if c.back.is_empty(): continue
@@ -283,6 +332,8 @@ func finish() -> void:
 	_cast.clear()
 	for node in _made: node.queue_free()
 	_made.clear()
+	if _set: _set.queue_free()
+	_set = null
 	game.view.make_current()
 	game.story.apply(row.get("then", []))
 	game.scene_over()

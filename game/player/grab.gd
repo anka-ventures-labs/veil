@@ -61,7 +61,7 @@ func tick(dt: float) -> void:
 	who.person.move(p.velocity, false)
 	if p.doing == "": left -= dt
 	if left <= 0.0:
-		game.note("He twists out of your arm.")
+		game.note("He broke free.")
 		let_go()
 
 

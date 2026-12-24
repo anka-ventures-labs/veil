@@ -18,9 +18,10 @@ alive, and the city remembers how it was done.
 | ![The rifle over the market](docs/pictures/lookout.jpg) | ![The market after dark](docs/pictures/night_market.jpg) |
 | ![The grand canal](docs/pictures/canal.jpg) | ![Rain on the fourth day](docs/pictures/rain.jpg) |
 | ![Talking to a dealer in the market](docs/pictures/talk.jpg) | ![The city from Kiln Knoll](docs/pictures/knoll.jpg) |
+| ![The storm in the opening](docs/pictures/storm.jpg) | ![The way to the next goal](docs/pictures/guide.jpg) |
 | ![The farm under Cloud Mountain](docs/pictures/farm.jpg) | ![A scene on the ledge at dusk](docs/pictures/ledge.jpg) |
 
-The last three were drawn in software at the lowest quality.
+The last five were drawn in software at the lowest quality.
 
 It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 
@@ -47,11 +48,12 @@ through a gate and everyone does. The first act teaches the rest.
 
 | Action | Keys | Action | Keys |
 | --- | --- | --- | --- |
-| Walk, look, run | WASD, mouse, Shift | Draw or put away, other gun | F, Q |
-| Crouch, jump | C, Space | Aim, magnification | Right mouse, wheel |
-| Use, climb, talk, take | E | Fire, reload | Left mouse, R |
-| Take hold from behind, knife | V, K | Whistle | H |
-| Map, journal, people, papers | Tab | Field kit | B |
+| Walk, look, run | WASD, mouse, Shift | Weapon wheel | hold Tab, or 1 to 6 |
+| Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
+| Talk, open, take | E | Scope, three zoom levels | Enter |
+| Knock out or grab, knife | F, Q | Fire or throw, reload | Left mouse, R |
+| Inventory, map, missions | I, M, J | Use medicine | T |
+| All controls | ? | Whistle, quick throw | H, G |
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.

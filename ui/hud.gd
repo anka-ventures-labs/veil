@@ -4,6 +4,10 @@ extends "res://ui/ink.gd"
 
 const Controls := preload("res://game/controls.gd")
 const Stealth := preload("res://ui/stealth.gd")
+const Icons := preload("res://ui/icons.gd")
+const Minimap := preload("res://ui/minimap.gd")
+## The small map: how far from the edges, and how large.
+const CHART := Rect2(40, 62, 248, 168)
 const POINTS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const GOODS := ["coin", "timber", "salvage", "medicine"]
 
@@ -14,6 +18,12 @@ var _ward := ""
 var _hits: Array[Dictionary] = []
 var _fallen := 0.0
 var _meter := 0.0
+var _chart := Minimap.new()
+
+
+func _ready() -> void:
+	_chart.game = game
+	add_child(_chart)
 
 
 ## How strongly to draw something that was last touched at some time.
@@ -52,7 +62,14 @@ func reset() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
+	_chart.visible = _with_map()
+	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
+	_chart.size = CHART.size
 	queue_redraw()
+
+
+func _with_map() -> bool:
+	return visible and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5
 
 
 func _draw() -> void:
@@ -78,10 +95,14 @@ func _draw() -> void:
 		_status(state, p)
 		_things(state, p)
 		_prompts(mid, p)
+		_strip(mid, p)
+		_card(mid)
 	Stealth.draw(self, game)
+	_lesson()
 	_ward_name()
 	_lines(mid)
 	_harm(mid)
+	if game.wheel_up: _wheel(mid)
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
@@ -98,47 +119,48 @@ func _compass(at: Vector2) -> void:
 		else: draw_line(at + Vector2(off, -5), at + Vector2(off, 1), Color(PAPER, a * 0.6), 1.2, true)
 	diamond(at + Vector2(0, 15), 3.5, GOLD, true)
 	txt(at + Vector2(0, 38), _clock_line(), 13, Color(MUTE, 0.9), BOLD, 1, true)
-	var to: Variant = _track_point()
-	if to != null:
-		var d: Vector3 = (to as Vector3) - game.player.global_position
+	var to: Dictionary = game.guide.target()
+	if not to.is_empty():
+		var d: Vector3 = to.at - game.player.global_position
 		var turn := wrapf(atan2(d.x, -d.z) + game.player.yaw, -PI, PI)
 		diamond(at + Vector2(clampf(rad_to_deg(turn) * 4.6, -240, 240), -20), 6, GOLD, true)
 
 
 func _clock_line() -> String:
-	return "Day %d    %s%s" % [game.state.day, clock(game.state.hour), "    after the drum" if game.curfew() else ""]
+	return "Day %d    %s%s" % [game.state.day, clock(game.state.hour), "    CURFEW" if game.curfew() else ""]
 
 
-## Where to go: somebody the player chose to follow on the map, or else the
-## next step of the mission that is followed.
-func _track_point() -> Variant:
-	var id: String = game.state.tracked
-	if id == "":
-		var row: Dictionary = game.missions.followed()
-		if row.is_empty(): return null
-		var to: Variant = game.find(game.missions.step_of(row.id).get("mark", {}))
-		return to + Vector3(0, 2.0, 0) if to != null else null
-	if id == "trader": return game.marks.of("trader")[0].at + Vector3(0, 2.4, 0)
-	if id == "hideout":
-		var at: Vector3 = game.home_at()
-		if game.state.base < 0:
-			at = game.marks.of("hideout")[0].at
-			for m: Dictionary in game.marks.of("hideout"):
-				if m.at.distance_to(game.player.global_position) < at.distance_to(game.player.global_position): at = m.at
-		return at + Vector3(0, 2.4, 0)
-	var who: Node3D = game.court.who(id)
-	if who == null or not who.up() or who.gone_away: return null
-	return who.global_position + Vector3(0, 2.2, 0)
-
-
+## The marker over the place to go to. When that is out of the picture it waits
+## at the edge, with an arrow that says which way to turn.
 func _tracked() -> void:
-	var to: Variant = _track_point()
-	if to == null or game.view.is_position_behind(to): return
-	var at: Vector2 = game.view.unproject_position(to)
-	if at.x < 50 or at.y < 95 or at.x > size.x - 50 or at.y > size.y - 150: return
-	diamond(at, 8, Color(INK, 0.8), true)
-	diamond(at, 6, GOLD)
-	txt(at - Vector2(0, 15), "%d m" % int(game.player.global_position.distance_to(to)), 14, PAPER, BOLD, 1, true)
+	var to: Dictionary = game.guide.target()
+	if to.is_empty() or game.player.gone: return
+	var at: Vector3 = to.at + Vector3(0, 2.1, 0)
+	var far: float = game.player.global_position.distance_to(to.at)
+	var way: float = maxf(far, game.guide.metres)
+	var view: Camera3D = game.view
+	var behind: bool = view.is_position_behind(at)
+	var p: Vector2 = view.unproject_position(at) if not behind else Vector2.ZERO
+	var mid := size * 0.5
+	var room := Rect2(70, 150, size.x - 140, size.y - 400)
+	var words := "%d m" % roundi(way)
+	if behind or not room.has_point(p):
+		var d: Vector3 = view.global_basis.inverse() * (at - view.global_position)
+		var dir := Vector2(d.x, -d.y * 0.35)
+		if behind and absf(dir.x) < 0.2 * absf(d.z): dir.x = (1.0 if d.x >= 0.0 else -1.0) * absf(d.z)
+		dir = dir.normalized()
+		var half := Vector2(size.x * 0.5 - 96, size.y * 0.5 - 215)
+		p = mid + dir * minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+		var tip := p + dir * 27
+		var side := dir.orthogonal() * 9
+		draw_colored_polygon(PackedVector2Array([tip, p + dir * 15 + side, p + dir * 15 - side]), GOLD)
+	elif far < 2.5: return
+	var pulse := 1.0 + 0.10 * sin(_time * 3.2)
+	diamond(p, 13 * pulse, Color(INK, 0.85), true)
+	diamond(p, 9.5 * pulse, GOLD, true)
+	diamond(p, 4, INK, true)
+	txt(p + Vector2(0, 32), words, 17, PAPER, BOLD, 1, true)
+	if to.name != "" and far < 60.0: txt(p - Vector2(0, 21), to.name, 17, PAPER, BOLD, 1, true)
 
 
 func _cross(mid: Vector2) -> void:
@@ -173,7 +195,9 @@ func _arcs(mid: Vector2) -> void:
 
 
 func _status(state: RefCounted, p: Node3D) -> void:
-	var at := Vector2(46, size.y - 62)
+	var left := CHART.position.x
+	var foot := size.y - CHART.position.y
+	var at := Vector2(left + 24, foot - (CHART.size.y + 44 if _with_map() else 42.0))
 	var d: RefCounted = game.disguise
 	var line := ""
 	var c := MUTE
@@ -182,7 +206,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		line = "They see you" if watch.guards.any(func(g: Node3D) -> bool: return g.up() and g.seen) else "They have lost sight of you"
 		c = RED
 	elif p.hidden: line = "Hidden"
-	elif d.blended: line = "One of the crowd"
+	elif d.blended: line = "Blending in"
 	elif d.offence > 0.15:
 		line = d.why
 		c = GOLD if d.offence < 0.7 else RED
@@ -190,7 +214,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		line = "They are looking"
 		c = GOLD
 	elif watch.alarmed(game.ward):
-		line = "The ward is awake"
+		line = "Alarm in this district"
 		c = GOLD
 	_touch("line", line)
 	var a := 1.0 if line != "" else 0.0
@@ -198,23 +222,22 @@ func _status(state: RefCounted, p: Node3D) -> void:
 	txt(at, line, 16, Color(c, a), BOLD, 0, true)
 	# How much light falls on the player, as a moon that fills.
 	var dark: float = 1.0 - game.light_on_player
-	var moon := at + Vector2(-14, -5) if line != "" else at + Vector2(4, -5)
-	if line == "": moon.x = 52
-	draw_circle(moon - Vector2(6, 0), 6, Color(INK, 0.5))
-	draw_circle(moon - Vector2(6, 0), 5, Color(PAPER, 0.2 + 0.8 * (1.0 - dark)))
-	var health := maxf(_show("health"), 1.0 if state.health < 60 else 0.0)
+	var moon := at + Vector2(-10, -5)
+	Icons.draw(self, "heart", Vector2(left - 13, foot + 12), 8, RED if state.health < 35 else Color("8fc98a"))
+	Icons.draw(self, "bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
+	var health := 1.0
 	if health > 0.0:
-		var bar := Rect2(46, size.y - 48, 190, 5)
+		var bar := Rect2(left, foot + 7, CHART.size.x, 10)
 		draw_rect(bar, Color(INK, 0.7 * health))
 		bar.size.x *= state.health / 100.0
-		draw_rect(bar, Color(RED if state.health < 35 else PAPER, health))
-	if p.stamina < 0.98 or p.scoped:
-		var bar := Rect2(46, size.y - 39, 190 * p.stamina, 2)
-		draw_rect(bar, Color(JADE, 0.8))
+		draw_rect(bar, Color(RED if state.health < 35 else Color("8fc98a"), health))
+	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
+	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8"))
+	if state.health < 60 and state.has("medicine") and not p.gone: rich(Vector2(left + CHART.size.x + 14, foot - 4), "{heal} Use medicine", 260, 16, PAPER)
 	var goods := _show("bag", 5.0)
 	if goods > 0.0:
 		var s := "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
-		txt(Vector2(46, size.y - 18), s, 13, Color(GOLD, goods), BOLD, 0, true)
+		txt(Vector2(size.x - 40, size.y - 112), s, 14, Color(GOLD, goods), BOLD, 2, true)
 
 
 func _things(state: RefCounted, p: Node3D) -> void:
@@ -245,12 +268,14 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if not reach.use.is_empty(): rows.append([Controls.hint("use"), reach.use.label])
 	if not reach.grip.is_empty():
 		if reach.grip.has("who"):
-			rows.append([Controls.hint("takedown"), reach.grip.label])
-			rows.append([Controls.hint("kill"), "Kill"])
+			# Nobody at a kitchen table wants to be reminded that they could.
+			if p.crouched or reach.grip.who.is_in_group("watch"):
+				rows.append([Controls.hint("takedown"), reach.grip.label])
+				rows.append([Controls.hint("kill"), "Kill"])
 		else: rows.append([Controls.hint("takedown"), reach.grip.label])
 		if p.holding: rows.append_array([[Controls.hint("kill"), "Kill"], [Controls.hint("jump"), "Let go"]])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
-	if game.throwing.aiming: rows = [[Controls.hint("throw"), "Let go to throw"]]
+	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
 	for row: Array in rows:
 		var w := keycap_wide(row[0], row[1])
@@ -292,36 +317,129 @@ func _lines(mid: Vector2) -> void:
 		txt(Vector2(mid.x, top), n.text, 16, Color(GOLD, a), BOLD, 1)
 
 
-## The mission, its next step, and how. The first two stay, small, at the right.
-## How it is done shows while it is new, and in the first act until it is done.
+## The mission that is followed, what to do now, how, and how far it is.
 func _objective() -> void:
+	if not game.settings.of("tracker") or game.player.scoped or game.player.gone: return
 	var row: Dictionary = game.missions.followed()
-	if row.is_empty() or game.player.scoped: return
-	var step: Dictionary = game.missions.step_of(row.id)
-	var fresh := clampf((float(_until.get("objective", -99.0)) + 16.0 - _time) / 1.5, 0.0, 1.0)
-	var right := size.x - 46
-	var wide := 330.0
-	var y := 58.0
-	txt(Vector2(right, y), row.title, 17, Color(GOLD, 0.75 + 0.25 * fresh), SERIF, 2, true)
-	y += 12
-	var high := passage_high(step.text, wide, 16)
-	draw_rect(Rect2(right - wide - 14, y - 2, wide + 28, high + 14), Color(INK, 0.35 + 0.35 * fresh))
-	draw_rect(Rect2(right + 12, y - 2, 2, high + 14), Color(GOLD, 0.5 + 0.5 * fresh))
-	passage(Vector2(right - wide, y + 4), step.text, wide, 16, Color(PAPER, 0.8 + 0.2 * fresh))
-	y += high + 20
-	var a := 1.0 if game.missions.act() <= 1 else fresh
-	if not step.has("help") or a <= 0.0: return
-	var help := said(step.help)
-	high = passage_high(help, wide, 14)
-	draw_rect(Rect2(right - wide - 14, y - 2, wide + 28, high + 12), Color(INK, 0.5 * a))
-	passage(Vector2(right - wide, y + 3), help, wide, 14, Color(JADE, a))
+	var pinned: bool = game.state.tracked != ""
+	if row.is_empty() and not pinned: return
+	var fresh := clampf((float(_until.get("objective", -99.0)) + 6.0 - _time) / 1.5, 0.0, 1.0)
+	var wide := 336.0
+	var x := size.x - 40 - wide
+	var y := 40.0
+	var step: Dictionary = game.missions.step_of(row.id) if not row.is_empty() else {}
+	var help: String = step.get("help", "")
+	var text: String = step.get("text", "")
+	var high: float = 14.0 + pt(13) + 8 + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + 8
+	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
+	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
+	y += 14 + pt(13) * 0.8
+	if not row.is_empty():
+		txt(Vector2(x + 18, y), row.title.to_upper(), 13, GOLD, BOLD)
+		y += 10
+		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE, BOLD) + 6
+		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
+	if pinned: txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
 
 
-## Words with the keys that are bound now.
-static func said(text: String) -> String:
-	for action: String in Controls.ACTIONS:
-		if text.contains("{" + action + "}"): text = text.replace("{" + action + "}", Controls.hint(action))
-	return text
+## What has just begun, moved on or been done, in the middle for a moment.
+func _card(mid: Vector2) -> void:
+	if game.guide.cards.is_empty() or game.player.gone: return
+	var c: Dictionary = game.guide.cards[0]
+	var a := clampf(minf((c.long - c.left) / 0.35, c.left / 0.6), 0.0, 1.0)
+	var y := size.y * 0.23
+	if c.kind == "step":
+		var w := width(c.title, 24, BOLD) + 64
+		draw_rect(Rect2(mid.x - w * 0.5, y, w, 58), Color(INK, 0.80 * a))
+		draw_rect(Rect2(mid.x - w * 0.5, y, 4, 58), Color(GOLD, a))
+		txt(Vector2(mid.x + 2, y + 37), c.title, 24, Color(Color.WHITE, a), BOLD, 1)
+		return
+	var wide := 720.0
+	var high := 132.0 + (passage_high(c.text, 600, 19) + 8 if c.text else 0.0)
+	fade(Rect2(mid.x - wide * 0.5, y, wide * 0.5, high), Color(INK, 0.0), Color(INK, 0.88 * a))
+	fade(Rect2(mid.x, y, wide * 0.5, high), Color(INK, 0.88 * a), Color(INK, 0.0))
+	var head: String = "MISSION COMPLETE" if c.kind == "done" else ("NEW SIDE MISSION" if c.get("side", false) else "NEW MISSION")
+	txt(Vector2(mid.x, y + 36), head, 16, Color(JADE if c.kind == "done" else GOLD, a), BOLD, 1)
+	txt(Vector2(mid.x, y + 90), c.title, 46, Color(PAPER, a), SERIF, 1)
+	draw_line(Vector2(mid.x - 90 * a, y + 108), Vector2(mid.x + 90 * a, y + 108), Color(GOLD, a), 1.4)
+	if c.text: draw_multiline_string(SANS, Vector2(mid.x - 300, y + 122 + SANS.get_ascent(pt(19))), c.text, HORIZONTAL_ALIGNMENT_CENTER, 600, pt(19), -1, Color(Color.WHITE, a))
+
+
+## One thing to learn, with its keys, at the top left.
+func _lesson() -> void:
+	var l: RefCounted = game.lessons
+	if l.row.is_empty() or game.player.gone: return
+	var a := clampf(l.age / 0.3, 0.0, 1.0) * (1.0 if l.over < 0.0 else clampf(l.over / 0.4, 0.0, 1.0))
+	var wide := 372.0
+	var at := Vector2(40, 118)
+	var high := rich_high(l.row.text, wide - 40, 20) + 32
+	var done: bool = l.over >= 0.0
+	draw_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
+	draw_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))
+	rich(at + Vector2(20, 17), l.row.text, wide - 40, 20, Color(JADE if done else Color.WHITE, a))
+
+
+## The keys that matter now, along the bottom, and the one that shows them all.
+func _strip(mid: Vector2, p: Node3D) -> void:
+	if not game.settings.of("strip") or p.gone: return
+	var rows: Array = _keys_now(p)
+	var wide := -22.0
+	for r: Array in rows: wide += caps_wide(r[0], 13) + 8 + width(r[1], 14, BOLD) + 22
+	var x := maxf(mid.x - wide * 0.5, CHART.end.x + 40.0)
+	var y := size.y - 44.0
+	draw_rect(Rect2(x - 16, y - 6, wide + 32, pt(13) + 24), Color(INK, 0.55))
+	for r: Array in rows:
+		x += caps(Vector2(x, y), r[0], 13) + 8
+		txt(Vector2(x, y + pt(13) * 0.5 + 6 + pt(14) * 0.36), r[1], 14, PAPER, BOLD, 0, true)
+		x += width(r[1], 14, BOLD) + 22
+
+
+## The weapon wheel: what the hands can take up, and what is pointed at.
+func _wheel(mid: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.55))
+	var all: Array = game.HANDS
+	var pointed: int = game.wheel_choice()
+	if pointed < 0: pointed = all.find(game.in_hand())
+	var part := TAU / all.size()
+	for i in all.size():
+		var id: String = all[i]
+		var mine: bool = game.has_hand(id)
+		var a := i * part - PI * 0.5
+		var on := i == pointed
+		var ring := PackedVector2Array()
+		for k in 17: ring.append(mid + Vector2.from_angle(a - part * 0.48 + part * 0.96 * k / 16.0) * 258.0)
+		for k in 17: ring.append(mid + Vector2.from_angle(a + part * 0.47 - part * 0.94 * k / 16.0) * 118.0)
+		draw_colored_polygon(ring, Color(GOLD, 0.92) if on and mine else Color(INK, 0.86))
+		var at := mid + Vector2.from_angle(a) * 190.0
+		var hue := INK if on and mine else Color(PAPER, 1.0 if mine else 0.22)
+		Icons.draw(self, id, at - Vector2(0, 6), 27, hue)
+		var n := ""
+		if id in ["rifle", "pistol"]: n = "%d / %d" % [game.rifle.arms[id].gun.count(), game.state.bag.get(game.rifle.GUNS[id].bag, 0)] if mine else ""
+		elif id != "": n = "x%d" % game.state.bag.get(id, 0)
+		txt(at + Vector2(0, 44), n, 15, hue, BOLD, 1)
+	var id: String = all[pointed]
+	var names := {"": "Empty hands", "rifle": "Rifle", "pistol": "Pistol", "stone": "Stones", "cracker": "Firecrackers", "thunder": "Thunder charge"}
+	txt(mid + Vector2(0, 2), names[id], 21, PAPER, BOLD, 1, true)
+	txt(mid + Vector2(0, 26), "" if game.has_hand(id) else "you have none", 14, MUTE, BOLD, 1, true)
+
+
+func _keys_now(p: Node3D) -> Array:
+	var h := func(action: String) -> String: return Controls.hint(action)
+	var all: Array = [["help"], "All controls"] if not Controls.pad else [["pause"], "Menu"]
+	var out: Array
+	if p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
+	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
+	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
+	elif p.holding: out = [[["takedown"], "Knock out"], [["kill"], "Kill"], [["jump"], "Let go"]]
+	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
+	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]
+	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Whistle"], [["throw"], "Throw"], [["map"], "Map"]]
+	else:
+		out = [[["forward", "left", "back", "right"], "Walk"], [["run"], "Run"], [["jump"], "Jump, climb"], [["crouch"], "Crouch"]]
+		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])
+		out.append_array([[["bag"], "Inventory"], [["map"], "Map"]])
+	out.append(all)
+	return out.map(func(r: Array) -> Array: return [r[0].map(h), r[1]])
 
 
 func _harm(mid: Vector2) -> void:

@@ -20,7 +20,7 @@ extends Node3D
 ## that keep pace with the ground, and heads, eyes and lids that live.
 
 const Stock := preload("res://people/stock.gd")
-const ROLES := ["player", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
+const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
 	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao"]

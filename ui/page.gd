@@ -5,6 +5,8 @@ extends "res://ui/ink.gd"
 
 const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
+## Shorter words than those of the settings, where there is less room.
+const SAID := {"run": "Run; steady the scope", "takedown": "Knock out (hold: grab)", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)"}
 
 var kind := ""
 var pages: RefCounted
@@ -157,6 +159,7 @@ func _draw() -> void:
 	elif kind == "tale": _tale()
 	elif kind == "scene": _scene()
 	elif kind == "talk": _talk()
+	elif kind == "controls": _controls()
 	else: _panel()
 
 
@@ -264,6 +267,37 @@ func _side(p: Vector2, wide: float) -> float:
 	return p.y - from
 
 
+## Every key there is, in four columns.
+func _controls() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.72))
+	var wide := minf(1330.0, size.x - 50)
+	var line := pt(15) + 21.0
+	var most := 0
+	for g: Array in Controls.GROUPS: most = maxi(most, g[1].size())
+	var high := 178.0 + most * line + 128.0
+	var o := ((size - Vector2(wide, high)) * 0.5).round()
+	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	txt(o + Vector2(40, 70), "Controls", 38, PAPER, SERIF)
+	txt(o + Vector2(wide - 40, 66), "Move the mouse to look around", 16, MUTE, BOLD, 2)
+	rule(o + Vector2(40, 96), o + Vector2(wide - 40, 96))
+	var column := (wide - 80) / Controls.GROUPS.size()
+	for i in Controls.GROUPS.size():
+		var x := o.x + 40 + i * column
+		txt(Vector2(x, o.y + 134), Controls.GROUPS[i][0], 18, GOLD, BOLD)
+		var y := o.y + 156
+		for action: String in Controls.GROUPS[i][1]:
+			var w := caps(Vector2(x, y), [Controls.hint(action)], 14)
+			var label: String = SAID.get(action, Controls.ACTIONS[action][0])
+			var room := column - maxf(w, 46.0) - 24
+			var s := 15.0
+			while s > 11.0 and width(label, s) > room: s -= 0.5
+			txt(Vector2(x + maxf(w, 46.0) + 10, y + pt(14) * 0.86 + 5), label, s, PAPER)
+			y += line
+	_list(o.x + 40, o.y + high - 112, 300, 2.0 * (pt(17) + 27.0) + 2.0)
+	_foot(o + Vector2(380, high - 32))
+
+
 ## Talk keeps to the lower part, so that the face stays in view.
 func _talk() -> void:
 	var said: String = game.talking.get("say", "")
@@ -346,6 +380,13 @@ func _scene() -> void:
 	draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 	draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
 	if c.black > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf(c.black, 0.0, 1.0)))
+	if c.title: _name_card()
+	elif c.caption != "":
+		var a := clampf(minf(c._time - 0.8, c._remaining(c.book[c.id].shots[c._shot]) - 0.4), 0.0, 1.0) if c.id != "" else 0.0
+		draw_rect(Rect2(64, bar + 42, 3, 56), Color(GOLD, a))
+		var lines: PackedStringArray = c.caption.split("\n")
+		txt(Vector2(82, bar + 66), lines[0], 27, Color(PAPER, a), BOLD, 0, true)
+		if lines.size() > 1: txt(Vector2(82, bar + 92), lines[1], 19, Color(PAPER, a), BOLD, 0, true)
 	_boxes.clear()
 	_boxes.append(Rect2(Vector2.ZERO, size))
 	if c.words != "" and game.settings.of("subtitles"):
@@ -357,7 +398,20 @@ func _scene() -> void:
 		if c.speaker != "": txt(Vector2(size.x * 0.5, y - 8), c.speaker, 14, GOLD, BOLD, 1, true)
 		for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1, 1)]: passage(Vector2(x, y) + off, c.words, wide, 21, Color(0, 0, 0, 0.7))
 		passage(Vector2(x, y), c.words, wide, 21, PAPER)
-	if _age < 6.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "B  skip" if Controls.pad else "Enter  next      Escape  skip", 12, Color(MUTE, clampf(6.0 - _age, 0.0, 0.8)), BOLD, 2)
+	var skip := "B" if Controls.pad else "Escape"
+	if c.asks(): txt(Vector2(size.x - 40, size.y - bar * 0.4), "Press %s again to skip this scene" % skip, 15, GOLD, BOLD, 2)
+	elif _age < 8.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "%s  next line      %s  skip scene" % ["A" if Controls.pad else "Enter", skip], 13, Color(MUTE, clampf(8.0 - _age, 0.0, 0.9)), BOLD, 2)
+
+
+## The name of the game, once, when the story has begun.
+func _name_card() -> void:
+	var c: Node3D = game.cinema
+	var a := clampf(minf((c._time - 0.5) / 1.2, (c._long - c._time) / 0.8), 0.0, 1.0)
+	var m := size * 0.5
+	draw_texture_rect(SEAL, Rect2(m.x - 24, m.y - 176, 48, 48), false, Color(1, 1, 1, a))
+	txt(Vector2(m.x, m.y + 6), "Veil", 132, Color(PAPER, a), SERIF, 1)
+	txt(Vector2(m.x, m.y + 70), "of the Mandate", 44, Color(PAPER, a), SERIF, 1)
+	draw_line(m + Vector2(-190 * a, 104), m + Vector2(190 * a, 104), Color(GOLD, a), 1.4)
 
 
 ## Blown sand: streaks that never stop, thick and brown.

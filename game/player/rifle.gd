@@ -81,6 +81,7 @@ var _phase := 0.0
 var _rested := false
 var _turn := 0
 var _aim_again := false
+var _held_down := false
 var _racks := false
 var _rest_box := PhysicsShapeQueryParameters3D.new()
 
@@ -248,6 +249,25 @@ func zoom(by: int) -> void:
 	if arm.scope: arm.scope.zoom(by)
 
 
+## The steps of the scope key.
+const LEVELS := [6.0, 12.0, 20.0]
+
+func zoom_to(level: int) -> void:
+	if arm.scope == null: return
+	arm.scope.power = LEVELS[level]
+	game.cues.play("zero")
+
+
+## The next level. False past the last, and with sights that have none.
+func zoom_on() -> bool:
+	if arm.scope == null: return false
+	for i in LEVELS.size():
+		if LEVELS[i] > arm.scope.power + 0.4:
+			zoom_to(i)
+			return true
+	return false
+
+
 func power() -> float:
 	return arm.scope.power if arm.scope else 1.0
 
@@ -257,12 +277,13 @@ func power() -> float:
 func reload() -> void:
 	if gun.doing != "" or gun.magazine >= sheet.feed.rounds: return
 	if spare() <= 0:
-		game.note("No rounds left. They can be made in the field kit." if which == "rifle" else "No pistol rounds left.")
+		game.note("No rifle rounds left. You can make more under Crafting." if which == "rifle" else "No pistol rounds left.")
 		return
 	game.state.bag[arm.row.bag] = gun.reload(spare())
 	_by_hand = -1.0
 	_phase = 0.0
 	_aim_again = game.player.scoped
+	_held_down = Input.is_action_pressed("aim")
 	game.player.scoped = false
 
 
@@ -392,7 +413,8 @@ func _loading() -> void:
 	_phase = 0.0
 	_racks = gun.doing == "bolt"
 	var p: Node3D = game.player
-	if _aim_again and p.armed and not p.puppet and game.settings.of("hold_aim") and Input.is_action_pressed("aim"): p.scoped = true
+	# Up again after loading, unless whoever holds the button has let go of it.
+	if _aim_again and p.armed and not p.puppet and (Input.is_action_pressed("aim") or not _held_down): p.scoped = true
 	_aim_again = false
 
 

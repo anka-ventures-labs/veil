@@ -236,6 +236,7 @@ static func body(role: String, seed: int) -> Dictionary:
 	var beards := ["", "", "", "gear_moustache", "gear_beard_short", "gear_beard_mid"]
 	match role:
 		"player": b.head = "m1"; b.height = 1.78; b.wide = 1.0; beards = [""]
+		"soldier": b.height = clampf(b.height + 0.09, 1.72, 1.86); b.wide = rng.randf_range(1.02, 1.08); beards = ["", "gear_beard_short"]
 		"guard": b.height += 0.03; beards = ["", "", "gear_moustache", "gear_beard_short"]
 		"guard_captain": b.height += 0.04; b.wide = 1.06; beards = ["gear_beard_full", "gear_beard_short"]
 		"imperial": b.height = rng.randf_range(1.73, 1.79); beards = ["", "gear_moustache"]
@@ -287,7 +288,7 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		w.trim = dye(rng, ["indigo", "black", "red"]); w.metal = Color(BRASS); w.hat = dye(rng, ["indigo", "brown", "hemp"])
 		hats = ["f_high", "f_low", "f_mid", "f_scarf"] if not b.old else ["f_low", "f_scarf"]
 	match outfit:
-		"player":
+		"player", "soldier":
 			w.merge({"dress": "player", "main": Color("7c7965"), "under": Color("3a3a35"), "trim": Color("4d4a3c"), "sash": Color("a3201a"), "legs": Color("857d62"),
 				"shoe": Color("2b2721"), "metal": Color("3a3b3c"), "extra": Color("6f684f"), "hat": Color("7c7965"), "band": Color("26251f"), "worn": 0.25, "dirt": 0.35, "hands": false}, true)
 			hats = ["hood"]

@@ -178,3 +178,23 @@ Godot project. (Wanderlust's browser game is other code, in Three.js.)
   Mirasa allows itself 32. It has to load by district before strangers are sent a link.
 - Seen in Chromium on a software renderer: title, menus by key and mouse, the opening. Nobody has
   measured frames on a graphics card, and nothing culls hidden houses there: 2966 draws in the market.
+
+### After the owner first played it
+
+What was said: no lead in, hard to understand, no tutorial, no way to find anything, controls unlike
+any shooter. All of it was right. What there is now, and where:
+
+- `game/sets/storm.gd` and the scenes `storm`, `found`, `wake`: two minutes that say who, where and why.
+  A scene is skipped only by a second press.
+- `game/lessons.gd`, `story/lessons.json`: one card a key, gone when it has been done.
+- `game/guide.gd`, `game/trail.gd`, `ui/minimap.gd`: the way as a line on both maps and arrows on the
+  ground, a marker that waits at the edge, cards for missions begun and done, waypoints by a click on the map.
+- Controls after GTA. On a Mac's trackpad both sides of the pad are a left click, and Ctrl with a click is
+  a right one: so Enter works the scope, a tap keeps the aim, and nothing is on Ctrl.
+- `ui/bag.gd`: health, stamina, weapons, clothes, supplies and crafting on one page.
+- Titles, objectives and messages are in plain words. **The talks, tales, papers and gossip are not: the owner
+  has them rewritten elsewhere. Do not write in the old voice again.**
+- `tests/game_guide.gd` walks to the shrine by the arrows alone and presses the real keys.
+
+A suite can hold every check while the interface does not even compile. Look for SCRIPT ERROR as
+`tests/check.sh` does.

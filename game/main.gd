@@ -31,6 +31,9 @@ const Legend := preload("res://game/legend.gd")
 const Scenes := preload("res://game/scenes.gd")
 const Cinema := preload("res://game/cinema.gd")
 const Encounters := preload("res://game/people/encounters.gd")
+const Guide := preload("res://game/guide.gd")
+const Trail := preload("res://game/trail.gd")
+const Lessons := preload("res://game/lessons.gd")
 const Remarks := preload("res://game/people/remarks.gd")
 const Fx := preload("res://game/fx.gd")
 const Interface := preload("res://ui/interface.gd")
@@ -40,6 +43,14 @@ const WORLD := "res://world/world.gd"
 const WALKABLE := "res://city/navigation.res"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
+## Keys that a lesson can end with. See lessons.gd.
+const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "heal", "wheel", "bag"]
+## What the hands can take up, in the order of the keys 1 to 6.
+const HANDS := ["", "rifle", "pistol", "stone", "cracker", "thunder"]
+## Seconds within which pressing and letting go of aim keeps the aim.
+const TAP := 0.24
+## Seconds without harm after which half of the health comes back by itself.
+const MENDS := 8.0
 ## One of each kind that is imported: letters, houses, ground and leaves.
 const NEEDED := ["res://fonts/NotoSans-Regular.ttf", "res://fonts/NotoSerifDisplay-Regular.ttf", "res://art/city/city_gate.glb", "res://art/materials/albedo.webp", "res://art/nature/sprigs_albedo.webp"]
 ## After a scene in the middle of somebody's words: go on with the same ones.
@@ -67,6 +78,14 @@ var scenes: Node3D
 var cinema: Node3D
 var remarks: RefCounted
 var encounters: RefCounted
+var guide: RefCounted
+var trail: Node3D
+## The weapon wheel is up, and where the hand has moved on it.
+var wheel_up := false
+var wheel_at := Vector2.ZERO
+var _aimed_at := 0.0
+var _hurt_at := -99.0
+var lessons: RefCounted
 var stage: Node3D
 var player: CharacterBody3D
 var view: Camera3D
@@ -182,12 +201,17 @@ func begin(data: Dictionary) -> void:
 	bodies = Bodies.new(self)
 	missions = Missions.new(story)
 	legend = Legend.new(self)
+	guide = Guide.new(self)
+	wheel_up = false
+	Engine.time_scale = 1.0
+	_hurt_at = -99.0
+	lessons = Lessons.new(self)
 	story.missions = missions
 	story.legend = legend
 	story.ask = _ask
 	missions.began.connect(_mission_began)
 	missions.ended.connect(_mission_ended)
-	missions.stepped.connect(func(_row: Dictionary, _step: Dictionary) -> void: ui.objective())
+	missions.stepped.connect(_mission_stepped)
 	story.grew.connect(_grew)
 	tales.clear()
 	telling = {}
@@ -214,7 +238,10 @@ func begin(data: Dictionary) -> void:
 	remarks = Remarks.new(self)
 	encounters = Encounters.new(self)
 	bolts.game = self
-	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema]: stage.add_child(part)
+	trail = Trail.new()
+	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
+	trail.game = self
+	player.struck.connect(func(_from: Vector3) -> void: _hurt_at = state.elapsed)
 	player.setup(self)
 	var start := wake_at()
 	player.global_position = start.at
@@ -316,8 +343,10 @@ func _physics_process(dt: float) -> void:
 	view.tick(dt)
 	reach.tick(dt)
 	fx.tick(dt, view.global_position)
+	if page == "": guide.tick(dt)
 	if page == "" and _frame % 6 == 0:
 		_teach()
+		lessons.tick(dt * 6.0)
 		legend.tick(dt * 6.0)
 		missions.tick(dt * 6.0)
 	if _frame % 60 == 0: _second()
@@ -330,12 +359,15 @@ func _process(dt: float) -> void:
 	for s in spoken.duplicate():
 		s.left -= dt
 		if s.left <= 0.0 or not is_instance_valid(s.who): spoken.erase(s)
+	if page == "" and guide: guide.turn(dt)
 	if not notices.is_empty() and page != "title":
 		notices[0].left -= dt
 		if notices[0].left <= 0.0: notices.pop_front()
 
 
 func _second() -> void:
+	# Out of danger he mends to the half, as in any such game. The rest needs medicine.
+	if state.health < 50.0 and not player.gone and state.elapsed - _hurt_at > MENDS and not watch.hunted(): state.health = minf(50.0, state.health + 3.0)
 	bodies.tick()
 	court.tidy()
 	watch.lanterns(world.night)
@@ -361,11 +393,11 @@ func _strike_hour(h: int) -> void:
 	match h:
 		5:
 			cues.play("dawn_drum")
-			note("The dawn drum. The gates open.")
+			note("5:00. Curfew is over and the gates are open.")
 			state.facts.erase("lantern_pass")
 		19:
 			cues.play("dawn_drum")
-			note("The evening drum." + (" No one may be out without a pass." if curfew() else ""))
+			note("19:00." + (" Curfew: guards stop anybody without a pass." if curfew() else ""))
 		22, 0, 2: cues.play("watch_beat")
 
 
@@ -423,7 +455,7 @@ func _learn_places() -> void:
 	for m: Dictionary in marks.of("perch"):
 		if m.at.distance_to(at) < 14.0 and not state.found.has("perch " + str(m.id)):
 			state.found["perch " + str(m.id)] = true
-			note("A perch: %s. It is on your map." % m.name)
+			note("Sniping spot found: %s. It is on your map." % m.name)
 	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
 		var p: Dictionary = world.place(id)
 		if not p.is_empty() and p.at.distance_to(at) < 35.0: state.found["place " + id] = true
@@ -551,7 +583,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 	var where: String = world.district(who.global_position)
 	if who.is_in_group("watch"):
 		state.tally.guards += 1
-		if running: note("The runner is down. The drum stays quiet.")
+		if running: note("You stopped him. No alarm.")
 	elif who.is_in_group("figures"):
 		if court.six.has(who): story.apply(["fate %s dead" % who.row.id])
 		story.apply(who.row.get("death", []))
@@ -566,7 +598,7 @@ func knocked(who: Node3D, push: Vector3) -> void:
 	who.go_down(false, push)
 	scenes.fell(who, false)
 	state.tally.knocked += 1
-	if running: note("The runner is down. The drum stays quiet.")
+	if running: note("You stopped him. No alarm.")
 
 
 ## A great one laid down at the hideout is a captive.
@@ -575,7 +607,7 @@ func captive(who: Node3D) -> void:
 	if not who.row.fates.has("ransomed") or not state.office_held(who.row.id): return
 	bodies.hide(bodies.row_of(who))
 	state.facts["captive." + who.row.id] = true
-	note("%s is yours to bargain with." % who.title)
+	note("%s will cooperate now." % who.title)
 
 
 func _fated(id: String, how: String) -> void:
@@ -594,13 +626,13 @@ func _deed(line: String) -> void:
 		"do trade": open("trade")
 		"do pass":
 			state.facts["lantern_pass"] = true
-			note("A lantern pass, good until the dawn drum.")
+			note("You have a night pass. It is valid until 5:00.")
 		"do boat":
 			state.facts["boat.leaving"] = true
 			call_deferred("leave")
 		"do home": open("hideout")
 		"do levy_told": _levy_told()
-		"do gang_told": note("In the morning there is a rope on the levy post, neatly coiled, with nobody in it.")
+		"do gang_told": note("The village boys are safe.")
 		"do court":
 			if state.fates.get("zhao", "") == "persuaded": tales.append("court_opens")
 			elif state.fates.get("zhao", "") == "dead": tales.append("court_falls")
@@ -635,13 +667,20 @@ func _mission_began(row: Dictionary) -> void:
 	if not row.get("side", false) and int(row.act) > int(state.missions.get("told", 1)):
 		state.missions.told = int(row.act)
 		tales.append(["", "", "act_two", "act_three", "act_four", "act_five"][int(row.act)])
-	if row.get("side", false): note("New in the journal: %s." % row.title)
+	guide.card("begun", row.title, row.why)
+	guide.cards[-1].side = row.get("side", false)
 	cues.play("learnt")
 	ui.objective()
 
 
+func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
+	if step != row.steps[0] and row.id == missions.followed().get("id", ""): guide.card("step", step.text)
+	guide.call_deferred("look")
+	ui.objective()
+
+
 func _mission_ended(row: Dictionary) -> void:
-	note("Done: %s." % row.title)
+	guide.card("done", row.title)
 	cues.play("learnt")
 	ui.objective()
 	if not telling and tales.is_empty(): call_deferred("autosave")
@@ -649,7 +688,7 @@ func _mission_ended(row: Dictionary) -> void:
 
 func _grew(who: String, by: int) -> void:
 	var f: Node3D = court.who(who)
-	if f and by > 0: note("%s thinks better of you." % f.title)
+	if f and by > 0: note("%s likes you more." % f.title)
 
 
 ## What was done in the farmyard, as the village will tell it.
@@ -765,7 +804,7 @@ func cut_drum(m: Dictionary) -> void:
 	player.begin("take", 3.0, func() -> void:
 		state.facts["cut." + str(m.at)] = true
 		watch.silence(m)
-		note("The skin is slit. That drum will not carry."))
+		note("Drum cut. They cannot raise the alarm with it."))
 
 
 func bribe(g: Node3D) -> void:
@@ -829,10 +868,10 @@ func choose(c: Dictionary) -> void:
 
 func open_hideout(i: int) -> void:
 	if state.base >= 0 and state.base != i:
-		note("You have a place already.")
+		note("You already have a hideout.")
 		return
 	if watch.hunted():
-		note("Not while they are after you.")
+		note("Not while guards are chasing you.")
 		return
 	talking = {"site": i}
 	open("hideout")
@@ -896,9 +935,9 @@ func _wake_up() -> void:
 	player.gone = false
 	bolts.clear()
 	wait_until(state.hour, false)
-	note("They took %d coin and threw you out for dead. Someone carried you here." % _lost.coin)
+	note("You were beaten and lost %d coins. Somebody carried you here." % _lost.coin)
 	if _lost.items:
-		note("What you had to shoot with is locked up in %s." % _lost.name)
+		note("Your weapons are locked up in %s." % _lost.name)
 		state.facts["evidence.held"] = true
 
 
@@ -924,6 +963,7 @@ func finish() -> Array[String]:
 func open(to: String) -> void:
 	var was := page
 	page = to
+	if wheel_up: _wheel(false)
 	if to != "":
 		player.scoped = false
 		throwing.cancel()
@@ -937,7 +977,7 @@ func new_campaign(difficulty: String) -> void:
 	state.difficulty = difficulty
 	open("")
 	if testing: return
-	tales.append_array(["storm", "waking", "wake"])
+	tales.append_array(["storm", "found", "wake"])
 	missions.begin("warm_room")
 
 
@@ -957,15 +997,34 @@ func _unhandled_input(e: InputEvent) -> void:
 	if page != "":
 		ui.input(e)
 		return
+	if e is InputEventMouseMotion and wheel_up:
+		wheel_at = (wheel_at + e.relative).limit_length(120.0)
+		return
 	if e is InputEventMouseMotion:
 		view.turn(e.relative * 0.0021)
 		return
 	if player.gone: return
 	if e.is_action_pressed("pause"): open("pause")
-	elif e.is_action_pressed("map"): open("map")
-	elif e.is_action_pressed("craft"): open("craft")
+	elif e.is_action_pressed("map"):
+		lessons.did("map")
+		ui.book.leaf = 0
+		open("map")
+	elif e.is_action_pressed("missions"):
+		lessons.did("map")
+		ui.book.leaf = 1
+		open("map")
+	elif e.is_action_pressed("bag"):
+		lessons.did("bag")
+		open("bag")
+	elif e.is_action_pressed("help"):
+		lessons.did("help")
+		open("controls")
+	elif e.is_action_pressed("craft"):
+		lessons.did("craft")
+		open("craft")
 	elif e.is_action_pressed("wait"):
-		if watch.hunted(): note("Not while they are after you.")
+		lessons.did("wait")
+		if watch.hunted(): note("Not while guards are chasing you.")
 		else: open("wait")
 	elif e.is_action_pressed("save"):
 		if save("1"): note("Saved in the first slot.")
@@ -974,32 +1033,34 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _play_key(e: InputEvent) -> void:
 	var p := player
-	if e.is_action_pressed("aim"):
-		if settings.of("hold_aim") or not p.scoped: _raise_rifle()
-		else: p.scoped = false
-	elif e.is_action_released("aim") and settings.of("hold_aim"): p.scoped = false
-	if e.is_action_pressed("fire"):
-		if p.armed: rifle.pull()
-		elif throwing.aiming: throwing.release()
-		else: draw_rifle(true)
-	elif e.is_action_released("fire"): rifle.let_go()
+	for action: String in TAUGHT: if e.is_action_pressed(action): lessons.did(action)
+	if e.is_action_pressed("wheel") and not p.scoped: _wheel(true)
+	elif e.is_action_released("wheel"): _wheel(false)
+	if wheel_up: return
+	if not p.scoped: for i in HANDS.size(): if e.is_action_pressed("slot%d" % (i + 1)): equip(HANDS[i])
+	if e.is_action_pressed("aim"): _aim_down()
+	elif e.is_action_released("aim"): _aim_up()
+	if e.is_action_pressed("fire"): _strike()
+	elif e.is_action_released("fire"):
+		rifle.let_go()
+		reach.let_go()
+		if throwing.aiming: throwing.release()
+	elif e.is_action_pressed("scope"): _scope_step()
+	elif e.is_action_pressed("heal"): heal()
 	elif e.is_action_pressed("draw"):
 		draw_rifle(not p.armed)
-		if not rifle.choose(): note("You carry no gun.")
+		if not rifle.choose(): note("You have no gun yet.")
 	elif e.is_action_pressed("swap") and not p.scoped: rifle.swap()
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
 	elif e.is_action_pressed("jump"): p.jump()
 	elif e.is_action_pressed("crouch") and not settings.of("hold_crouch"): p.crouch(not p.crouched)
 	elif e.is_action_pressed("takedown"): reach.press(false)
-	elif e.is_action_pressed("kill"): reach.press(true)
+	elif e.is_action_pressed("kill") and not p.scoped: reach.press(true)
 	elif e.is_action_released("takedown") or e.is_action_released("kill"): reach.let_go()
 	elif e.is_action_pressed("whistle") and not p.scoped: reach.whistle()
 	elif e.is_action_pressed("dress"): open("clothes")
-	elif e.is_action_pressed("thunder"): throwing.choose(2)
-	elif e.is_action_pressed("slot1"): throwing.choose(0)
-	elif e.is_action_pressed("slot2"): throwing.choose(1)
-	elif e.is_action_pressed("slot3"): throwing.choose(2)
+	elif not p.scoped and (e.is_action_pressed("zoom_in") or e.is_action_pressed("zoom_out")): _next_weapon(1 if e.is_action_pressed("zoom_out") else -1)
 	elif e.is_action_pressed("zero_up"): rifle.turn_dial(1)
 	elif e.is_action_pressed("zero_down"): rifle.turn_dial(-1)
 	elif p.scoped and e.is_action_pressed("zoom_in"): rifle.zoom(1)
@@ -1013,14 +1074,114 @@ func _play_key(e: InputEvent) -> void:
 			reach.look()
 
 
+# --------------------------------------------------- what the hands hold
+
+## What is in the hands now: "", a gun, or something to throw.
+func in_hand() -> String:
+	if player.armed: return rifle.which
+	return throwing.kind if throwing.held else ""
+
+
+func has_hand(id: String) -> bool:
+	if id == "": return true
+	return rifle.have(id) if id in ["rifle", "pistol"] else state.has(id)
+
+
+func equip(id: String) -> void:
+	if not has_hand(id):
+		note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet."}.get(id, "You have none left."))
+		return
+	throwing.held = false
+	if id in ["rifle", "pistol"]:
+		if rifle.which != id: rifle.swap()
+		if not player.armed: draw_rifle(true)
+		return
+	if player.armed: draw_rifle(false)
+	if id != "":
+		throwing.choose(HANDS.find(id) - 3)
+		throwing.held = true
+
+
+func _next_weapon(way: int) -> void:
+	var mine: Array = HANDS.filter(has_hand)
+	equip(mine[posmod(mine.find(in_hand()) + way, mine.size())])
+
+
+func _wheel(on: bool) -> void:
+	if on == wheel_up or (on and (player.gone or player.carrying or player.holding)): return
+	wheel_up = on
+	if not testing: Engine.time_scale = 0.2 if on else 1.0
+	if on:
+		wheel_at = Vector2.ZERO
+		throwing.cancel()
+		return
+	var i := wheel_choice()
+	if i >= 0 and HANDS[i] != in_hand(): equip(HANDS[i])
+
+
+## Which part of the wheel the hand points at, or -1 while it has not moved.
+func wheel_choice() -> int:
+	if wheel_at.length() < 26.0: return -1
+	return posmod(roundi((wheel_at.angle() + PI * 0.5) / (TAU / HANDS.size())), HANDS.size())
+
+
+## Holding aims for as long as it is held. A quick press keeps the aim until
+## the next one, for whoever plays on a trackpad.
+func _aim_down() -> void:
+	_aimed_at = Time.get_ticks_msec() / 1000.0
+	if throwing.aiming:
+		throwing.cancel()
+		return
+	if player.scoped:
+		player.scoped = false
+		_aimed_at = -9.0
+	else: _raise_rifle()
+
+
+func _aim_up() -> void:
+	if settings.of("hold_aim") and Time.get_ticks_msec() / 1000.0 - _aimed_at > TAP: player.scoped = false
+
+
+## One key for the scope: up to the eye, closer, closer still, and down.
+func _scope_step() -> void:
+	if not player.scoped:
+		if rifle.have("rifle") and rifle.which != "rifle" and not player.armed: rifle.swap()
+		_raise_rifle()
+		if player.scoped: rifle.zoom_to(0)
+		return
+	if not rifle.zoom_on(): player.scoped = false
+
+
+func _strike() -> void:
+	if player.armed: rifle.pull()
+	elif throwing.held: throwing.begin()
+	elif reach.grip.has("who") and (player.crouched or reach.grip.who.is_in_group("watch")): reach.press(false)
+
+
+func heal() -> void:
+	if state.health >= 100.0:
+		note("You are not hurt.")
+		return
+	if not state.has("medicine"):
+		note("You have no medicine. Buy it from Ma Kuan, or find it in chests.")
+		return
+	if player.doing != "" or player.carrying or player.holding: return
+	player.scoped = false
+	player.begin("busy", 1.8, func() -> void:
+		state.give("medicine", -1)
+		state.health = minf(100.0, state.health + 40.0)
+		cues.play("cloth"))
+
+
 func draw_rifle(on: bool) -> void:
 	if on and (player.doing != "" or player.carrying or player.holding): return
 	if on and not rifle.choose():
-		if not state.evidence.is_empty(): note("They have it locked up in %s." % state.evidence.name)
+		if not state.evidence.is_empty(): note("Your weapons are locked up in %s." % state.evidence.name)
 		return
 	player.armed = on
 	player.scoped = false
 	throwing.cancel()
+	throwing.held = false
 	cues.play("draw_rifle" if rifle.which == "rifle" else "cloth", player.eye())
 	watch.noise(player.global_position, 2.5, "draw")
 

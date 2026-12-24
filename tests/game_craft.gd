@@ -71,7 +71,7 @@ func _pages() -> void:
 	game.talk_about("board", null)
 	game.talking.site = 0
 	var ui: Control = game.ui
-	for page: String in ["title", "pause", "level", "slots", "settings", "sound", "keys", "credits", "trade", "craft", "hideout", "wait", "clothes", "talk", "read", "leave"]:
+	for page: String in ["title", "pause", "level", "slots", "settings", "sound", "keys", "credits", "controls", "trade", "hideout", "wait", "talk", "read", "leave"]:
 		game.open(page)
 		var n: int = ui.page.rows.size()
 		var started: int = ui.page.at

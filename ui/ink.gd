@@ -6,6 +6,7 @@ extends Control
 const SERIF := preload("res://fonts/NotoSerifDisplay-Regular.ttf")
 const SANS := preload("res://fonts/NotoSans-Regular.ttf")
 const BOLD := preload("res://fonts/NotoSans-Bold.ttf")
+const Keys := preload("res://game/controls.gd")
 const SEAL := preload("res://seal.svg")
 
 const PAPER := Color("fff1d2")
@@ -81,6 +82,50 @@ func keycap(at: Vector2, key: String, label: String, alpha := 1.0) -> float:
 
 func keycap_wide(key: String, label: String) -> float:
 	return maxf(26.0, width(key, 14, BOLD) + 14.0) + 12 + width(label, 16, BOLD)
+
+
+## Some caps side by side, for one meaning. Returns the width drawn.
+func caps(at: Vector2, keys: Array, size_ := 13.0, alpha := 1.0) -> float:
+	var x := at.x
+	for k: String in keys:
+		var w := maxf(pt(size_) + 11.0, width(k, size_, BOLD) + 12.0)
+		draw_rect(Rect2(x, at.y, w, pt(size_) + 11.0), Color(GOLD, alpha))
+		txt(Vector2(x + w * 0.5, at.y + pt(size_) * 0.86 + 5.0), k, size_, Color(INK, alpha), BOLD, 1)
+		x += w + 3
+	return x - at.x - 3
+
+
+func caps_wide(keys: Array, size_ := 13.0) -> float:
+	var x := 0.0
+	for k: String in keys: x += maxf(pt(size_) + 11.0, width(k, size_, BOLD) + 12.0) + 3
+	return x - 3
+
+
+## Words in which {action} is drawn as its key. Returns how high it came out.
+func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true) -> float:
+	var line := pt(size_) * 1.5
+	var x := 0.0
+	var y := 0.0
+	var gap := width(" ", size_)
+	for word: String in s.split(" ", false):
+		var a := word.find("{")
+		var b := word.find("}")
+		var cap: bool = a == 0 and b > 0
+		var key: String = Keys.hint(word.substr(1, b - 1)) if cap else ""
+		var rest := word.substr(b + 1) if cap else word
+		var w := (caps_wide([key], size_ * 0.8) if cap else 0.0) + (width(rest, size_) if rest else 0.0)
+		if x > 0.0 and x + w > wide:
+			x = 0.0
+			y += line
+		if ink:
+			if cap: caps(at + Vector2(x, y + (line - pt(size_ * 0.8) - 11.0) * 0.5), [key], size_ * 0.8, c.a)
+			if rest: txt(at + Vector2(x + (caps_wide([key], size_ * 0.8) + 1.0 if cap else 0.0), y + line * 0.5 + pt(size_) * 0.36), rest, size_, c)
+		x += w + gap
+	return y + line
+
+
+func rich_high(s: String, wide: float, size_ := 18.0) -> float:
+	return rich(Vector2.ZERO, s, wide, size_, PAPER, false)
 
 
 static func clock(hour: float) -> String:

@@ -172,7 +172,7 @@ func tick(dt: float) -> void:
 			wards[w] -= dt
 			if wards[w] <= 0.0:
 				wards.erase(w)
-				if not alarmed_anywhere(): game.note("The drum is quiet again.")
+				if not alarmed_anywhere(): game.note("The alarm is over.")
 	for w: String in _runner_wait.keys():
 		_runner_wait[w] -= dt
 		if _runner_wait[w] <= 0.0: _runner_wait.erase(w)
@@ -471,7 +471,7 @@ func send_runner(ward: String, near: Vector3) -> void:
 	_runner_wait[ward] = 45.0
 	best.runner = true
 	best.halt()
-	game.note("A runner is making for the war drum.")
+	game.note("A guard is running to raise the alarm. Stop him!")
 	best.say("runner")
 
 
@@ -482,7 +482,7 @@ func raise(ward: String, at: Vector3) -> void:
 	game.state.tally.raised += 1
 	alert_ward(ward, "drum")
 	if again or ward == "Jade Palace" or ward == "Red Barracks": raise_city()
-	game.note("The drum has raised %s." % ("the whole city" if city > 0.0 else ward_name(ward)))
+	game.note("Alarm raised: %s." % ("the whole city" if city > 0.0 else ward_name(ward)))
 	for g in guards:
 		if g.up() and g.visible and (g.ward == ward or city > 0.0) and g.duty.kind != "escort" and g.global_position.distance_to(at) < 90.0 and not g.active(): g.search_at(at, 40.0)
 	var men := 2 if game.state.fates.has("wu") else 5

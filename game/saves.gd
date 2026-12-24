@@ -87,6 +87,7 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 ## the rifle and knows the streets: they join at the second ledger.
 static func _to_campaign(data: Dictionary) -> void:
 	data.version = 2
+	if data.has("headline"): data.headline.old = true
 	var s: Dictionary = data.state
 	s.trust["Stone Ford"] = 0
 	for fact in ["has.rifle", "levy.over", "levy.left", "tian.after", "zhou.met", "zhou.fed", "water.given", "tian.met", "lan.met", "lan.shrine", "su.met", "su.deal", "slept"]: s.facts[fact] = true
@@ -98,6 +99,11 @@ static func _to_campaign(data: Dictionary) -> void:
 static func headline(slot: String) -> Dictionary:
 	var data := read(slot)
 	return data.get("headline", {})
+
+
+## Whether a slot was written before the campaign existed.
+static func before_story(slot: String) -> bool:
+	return bool(headline(slot).get("old", slot == "prototype"))
 
 
 static func newest() -> String:

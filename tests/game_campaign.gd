@@ -46,7 +46,7 @@ func _hangs_together() -> void:
 		if row.when.is_empty() or row.good.is_empty(): _bad.append("encounter " + row.id)
 	for file: String in ["talks", "papers", "gossip", "folk", "court", "questions", "epilogue", "goods"]: _walk_data(story.read(file), file)
 	var lost: Array = _asked.keys().filter(func(f: String) -> bool: return not _made.has(f) and not f.begins_with("once."))
-	var told := {"storm": true, "waking": true, "wake": true}
+	var told := {"storm": true, "found": true, "wake": true}
 	for file: String in ["missions", "talks", "court"]: for m: RegExMatch in RegEx.create_from_string("tell (\\w+)").search_all(FileAccess.get_file_as_string("res://game/story/%s.json" % file)): told[m.get_string(1)] = true
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
 	for id: String in story.tales.keys() + game.cinema.book.keys():

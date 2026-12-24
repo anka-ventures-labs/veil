@@ -30,4 +30,4 @@ jobs:
       - name: Play the tests
         run: sh tests/check.sh
       - name: Play the campaign and the break-ins in the real city
-        run: PLACE=world sh tests/check.sh campaign breakin country
+        run: PLACE=world sh tests/check.sh campaign guide breakin country

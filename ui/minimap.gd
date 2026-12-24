@@ -1,0 +1,109 @@
+extends "res://ui/ink.gd"
+## The streets round the player, turned so that ahead is up: houses, walls,
+## water, roads, the way to go in gold, and any guard who can be seen.
+
+## Pixels a metre, in town and in the open country.
+const NEAR := 1.75
+const FAR := 1.25
+const HUE := {"water": Color("3b6f7f"), "pond": Color("3b6f7f"), "garden": Color("34503f"), "court": Color("454f4c"), "yard": Color("3b4644"), "drill": Color("4d4a3b")}
+
+var _houses: Array[Dictionary] = []
+var _close: Array[Dictionary] = []
+var _roads: Array[PackedVector2Array] = []
+var _clock := 0.0
+var _scale := NEAR
+var _guards := {}
+var _time := 0.0
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _build() -> void:
+	for b: Dictionary in game.world.plan.buildings:
+		var p: Dictionary = game.world.place(b.id)
+		if p.is_empty(): continue
+		var h := Vector2(p.size.x, p.size.z) * 0.5
+		var pts := PackedVector2Array()
+		for c: Vector2 in [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)]:
+			var q: Vector3 = p.at + Basis(Vector3.UP, p.yaw) * Vector3(c.x, 0, c.y)
+			pts.append(Vector2(q.x, q.z))
+		_houses.append({"pts": pts, "at": Vector2(p.at.x, p.at.z), "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))})
+	var land: Variant = game.world.get("country")
+	if land and land.has_method("ways"):
+		for way: Dictionary in land.ways().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
+
+
+func _process(dt: float) -> void:
+	if not is_visible_in_tree(): return
+	_time += dt
+	_clock -= dt
+	var me: Vector3 = game.player.global_position
+	if _clock <= 0.0:
+		_clock = 0.4
+		if _houses.is_empty(): _build()
+		var at := Vector2(me.x, me.z)
+		_close = _houses.filter(func(h: Dictionary) -> bool: return h.at.distance_squared_to(at) < 26000.0)
+		_see_guards(me)
+	var out := absf(me.x) > 168.0 or absf(me.z) > 190.0
+	_scale = lerpf(_scale, FAR if out else NEAR, 1.0 - exp(-2.0 * dt))
+	queue_redraw()
+
+
+## Guards show for a few seconds after they were in plain sight.
+func _see_guards(me: Vector3) -> void:
+	for g: Node3D in game.around(me, 60.0):
+		if g.is_in_group("watch") and g.up() and game.clear(game.player.eye(), g.global_position + Vector3(0, 1.4, 0)): _guards[g] = _time
+	for g: Variant in _guards.keys():
+		if not is_instance_valid(g) or _time - float(_guards[g]) > 5.0: _guards.erase(g)
+
+
+func _draw() -> void:
+	var p: Node3D = game.player
+	var me := Vector2(p.global_position.x, p.global_position.z)
+	var mid := Vector2(size.x * 0.5, size.y * 0.62)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("1b262a", 0.88))
+	var turn := Transform2D(p.yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
+	turn.origin = mid - turn.basis_xform(me)
+	draw_set_transform_matrix(turn)
+	for a: Dictionary in game.world.plan.areas:
+		if HUE.has(a.kind): draw_rect(Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind])
+	for r in _roads: draw_polyline(r, Color("8a7a5c"), 3.0)
+	for h in _close: draw_colored_polygon(h.pts, h.hue)
+	var way: PackedVector3Array = game.guide.route
+	if way.size() > 1:
+		var line := PackedVector2Array([me])
+		for i in range(1, way.size()): line.append(Vector2(way[i].x, way[i].z))
+		draw_polyline(line, Color(INK, 0.8), 6.0 / _scale)
+		draw_polyline(line, GOLD, 3.4 / _scale)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	for g: Variant in _guards:
+		if not is_instance_valid(g) or not g.up(): continue
+		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
+		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else Color("e8ebe6"))
+		draw_set_transform(q, p.yaw - g.rotation.y)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(-9, -20), Vector2(9, -20)]), Color(hue, 0.22))
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(q, 4.2, INK)
+		draw_circle(q, 3.2, hue)
+	var to: Dictionary = game.guide.target()
+	if not to.is_empty():
+		var q: Vector2 = turn * Vector2(to.at.x, to.at.z)
+		var edge := Rect2(Vector2.ZERO, size).grow(-11)
+		if not edge.has_point(q):
+			# At the rim, on the line towards it.
+			var d := q - mid
+			var k := INF
+			for i in 2:
+				if absf(d[i]) > 0.01: k = minf(k, ((edge.end[i] if d[i] > 0.0 else edge.position[i]) - mid[i]) / d[i])
+			q = mid + d * k
+		diamond(q, 9, INK, true)
+		diamond(q, 7, GOLD, true)
+	# North, at the rim.
+	var n := Vector2(0, -1).rotated(p.yaw)
+	txt(mid + Vector2(n.x * (size.x * 0.5 - 12), n.y * (size.y * 0.36 - 10)).clamp(Vector2(10, 14) - mid, size - mid - Vector2(10, 6)) + Vector2(0, 5), "N", 13, PAPER, BOLD, 1, true)
+	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -10), mid + Vector2(7, 8), mid + Vector2(0, 4), mid + Vector2(-7, 8)]), INK)
+	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -7.5), mid + Vector2(5, 6), mid + Vector2(0, 3), mid + Vector2(-5, 6)]), Color.WHITE)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(PAPER, 0.35), false, 2.0)

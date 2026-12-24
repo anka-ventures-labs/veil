@@ -439,7 +439,7 @@ func _take_back() -> void:
 		game.watch.recover()
 		game.cues.play("chest", game.player.global_position)
 		game.watch.noise(game.player.global_position, 5.0, "chest")
-		game.note("What they took from you is yours again.")
+		game.note("You have your weapons back.")
 		look())
 
 

@@ -12,6 +12,8 @@ const REACH := 6.5
 var game: Node3D
 var kind := "stone"
 var aiming := false
+## Held in the hand, so that the fire button throws it.
+var held := false
 var _air: Array[Dictionary] = []
 var _arc := MeshInstance3D.new()
 var _line := ImmediateMesh.new()
@@ -40,6 +42,7 @@ func begin() -> void:
 	if p.doing != "" or p.carrying or p.scoped: return
 	if not game.state.has(kind):
 		game.note("No %s left." % NAMES[kind].to_lower())
+		held = false
 		return
 	aiming = true
 
@@ -62,6 +65,7 @@ func release() -> void:
 	if not aiming: return
 	cancel()
 	game.state.give(kind, -1)
+	if not game.state.has(kind): held = false
 	if not game.player.armed: game.player.person.act("throw")
 	game.cues.play("throw", start())
 	launch(kind, start(), speed())
