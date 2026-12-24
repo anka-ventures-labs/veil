@@ -193,6 +193,11 @@ func _send_off(id: String, pace: float) -> void:
 		var who: Variant = s.who[tag]
 		if not is_instance_valid(who) or not who.up(): continue
 		s.who.erase(tag)
+		if who == game.player.holding:
+			# He goes nowhere with an arm round his neck. Let go, he is one more of the watch.
+			who.remove_meta("stage")
+			if who.is_in_group("watch"): who.duty = {"kind": "reserve"}
+			continue
 		if who.is_in_group("watch"):
 			game.watch.guards.erase(who)
 			who.remove_from_group("watch")

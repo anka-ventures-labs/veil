@@ -108,7 +108,7 @@ func tick(dt: float) -> void:
 
 func look() -> void:
 	for r: Dictionary in rows:
-		if not doing(r.id) and not done(r.id) and r.has("needs") and story.holds(r.needs): begin(r.id)
+		if not doing(r.id) and (not done(r.id) or r.get("again", false)) and r.has("needs") and story.holds(r.needs): begin(r.id)
 	for id: String in state.missions.at.keys():
 		# A result may have ended or moved it meanwhile.
 		if not doing(id): continue

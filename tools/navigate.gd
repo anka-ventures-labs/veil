@@ -1,16 +1,35 @@
 extends SceneTree
-## Bakes where people can walk, from the town's contact meshes, into
-## city/navigation.res. Run after any change to the plan or the kit:
-##   tools/godot.sh --headless --script res://tools/navigate.gd
+## Bakes where people can walk, from contact meshes. Run after any change to
+## the plan, the kit or the country:
+##   tools/godot.sh --headless --script res://tools/navigate.gd [-- town | outside]
+## The town goes into city/navigation.res. The country outside goes into
+## city/navigation_outside.res, coarser and by gentler slopes, so that people
+## keep to the ways and the map stays small. The two meet at x 160 and z 180,
+## on the causeways, where world.gd lets the engine join their edges.
+
+# Where the town's own map ends.
+const TOWN := Rect2(-160, -180, 320, 360)
+const Trees := preload("res://nature/trees.gd")
+const Props := preload("res://props/props.gd")
+const Dressing := preload("res://world/dressing.gd")
+const Country := preload("res://world/country.gd")
 
 func _initialize() -> void: call_deferred("_run")
 
 
 func _run() -> void:
+	var asked := OS.get_cmdline_user_args()
 	var world: Node3D = load("res://world/world.gd").new()
 	root.add_child(world)
 	world.set_process(false)
 	if world.city.missing: push_warning("Not built yet: %s" % world.city.missing)
+	var bad := 0
+	if asked.is_empty() or "town" in asked: bad += _town(world)
+	if asked.is_empty() or "outside" in asked: bad += _outside(world)
+	quit(1 if bad else 0)
+
+
+func _town(world: Node3D) -> int:
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = 0.2
 	mesh.cell_height = 0.2
@@ -22,12 +41,77 @@ func _run() -> void:
 	mesh.detail_sample_distance = 6.0
 	mesh.detail_sample_max_error = 0.4
 	mesh.region_min_size = 24.0
-	mesh.filter_baking_aabb = AABB(Vector3(-160, -1.0, -180), Vector3(320, 14.0, 360))
+	mesh.filter_baking_aabb = AABB(Vector3(TOWN.position.x, -1.0, TOWN.position.y), Vector3(TOWN.size.x, 14.0, TOWN.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(world.ground.mesh.get_faces(), Transform3D.IDENTITY)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
+	return _bake(mesh, source, "res://city/navigation.res")
+
+
+func _outside(world: Node3D) -> int:
+	var mesh := NavigationMesh.new()
+	mesh.cell_size = 0.3
+	mesh.cell_height = 0.2
+	# A hand more than a body, so that nobody is led along the very edge of a path.
+	mesh.agent_radius = 0.6
+	mesh.agent_height = 1.8
+	mesh.agent_max_climb = 0.2
+	mesh.agent_max_slope = 33.0
+	mesh.edge_max_error = 1.3
+	mesh.edge_max_length = 0.0
+	mesh.detail_sample_distance = 8.0
+	mesh.detail_sample_max_error = 1.0
+	mesh.region_min_size = 40.0
+	mesh.region_merge_size = 60.0
+	mesh.filter_baking_aabb = AABB(Vector3(Country.REACH.position.x + 2.0, -4.0, Country.REACH.position.y + 2.0), Vector3(Country.REACH.size.x - 4.0, 140.0, Country.REACH.size.y - 4.0))
+	var source := NavigationMeshSourceGeometryData3D.new()
+	source.add_faces(world.country.faces(48.0), Transform3D.IDENTITY)
+	# The town's ground beyond the town's map: the causeways and the strip past the moat.
+	for box: Array in [[TOWN.end.x, -5.0, 190.0, 5.0], [-5.0, TOWN.end.y, 5.0, 210.0], [183.0, -210.0, 190.0, 210.0], [-190.0, -210.0, -183.0, 210.0], [-183.0, 202.0, 183.0, 210.0], [-183.0, -210.0, 183.0, -202.0]]:
+		var a := Vector3(box[0], 0, box[1])
+		var c := Vector3(box[2], 0, box[3])
+		source.add_faces(PackedVector3Array([a, Vector3(c.x, 0, a.z), c, a, c, Vector3(a.x, 0, c.z)]), Transform3D.IDENTITY)
+	var inner := TOWN.grow(-3.0)
+	for stuff: String in world.city.solids:
+		var all: PackedVector3Array = world.city.solids[stuff]
+		var kept := PackedVector3Array()
+		for i in range(0, all.size(), 3):
+			if not inner.has_point(Vector2(all[i].x, all[i].z)): kept.append_array([all[i], all[i + 1], all[i + 2]])
+		if not kept.is_empty(): source.add_faces(kept, Transform3D.IDENTITY)
+	_stand(world, source)
+	return _bake(mesh, source, "res://city/navigation_outside.res", func(p: Vector3) -> float:
+		# Few triangles over rough ground: at least their corners lie on it.
+		var g: float = world.country.height(p.x, p.z)
+		return g + 0.2 if absf(p.y - g) < 2.5 else p.y)
+
+
+## Stems, stones and goods beside the ways, to be walked round.
+func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
+	var round_ := func(at: Vector3, half: Vector2, yaw: float) -> void:
+		var turn := Basis(Vector3.UP, yaw)
+		var out := PackedVector3Array()
+		for k: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: out.append(at + turn * Vector3(k[0] * half.x, 0, k[1] * half.y))
+		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
+	var outside := func(at: Array) -> bool: return not TOWN.has_point(Vector2(at[0], at[2]))
+	for t: Dictionary in world.plan.trees:
+		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.3), 0.0)
+	for p: Dictionary in world.plan.props:
+		var name: String = Dressing.ALSO.get(p.name, p.name)
+		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
+		var size := Props.size(name)
+		if Props.table()[name].get("solid", "") == "post": size = Vector3(0.3, 1, 0.3)
+		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.15, 0.15), p.yaw)
+
+
+func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, path: String, settle := Callable()) -> int:
 	var began := Time.get_ticks_msec()
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
-	print("%d walkable polygons in %d ms" % [mesh.get_polygon_count(), Time.get_ticks_msec() - began])
-	var bad := ResourceSaver.save(mesh, "res://city/navigation.res", ResourceSaver.FLAG_COMPRESS)
-	quit(1 if bad else 0)
+	print("%s: %d walkable polygons in %d ms" % [path.get_file(), mesh.get_polygon_count(), Time.get_ticks_msec() - began])
+	if settle.is_valid():
+		var points := mesh.vertices
+		for i in points.size(): points[i].y = settle.call(points[i])
+		mesh.vertices = points
+	# One map takes meshes of one cell only. The corners lie on both grids.
+	mesh.cell_size = 0.2
+	mesh.agent_radius = 0.4
+	return ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)

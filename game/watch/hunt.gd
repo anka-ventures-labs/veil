@@ -44,13 +44,18 @@ func shot(from: Vector3, to: Vector3, heard: Array, near: Variant) -> void:
 	var all: Array = heard if line.is_empty() else line.heard
 	line = {"to": to, "back": back, "shots": shots, "origin": from, "left": 330.0 * game.level().patience, "wait": 1.6, "heard": all, "sectors": []}
 	if near != null: line.sectors.append(_sector(near))
-	var begin := Vector3(to.x, 0, to.z)
-	for k in range(1, int(FAR / STRETCH) + 1): line.sectors.append(_sector(begin + back * STRETCH * k))
+	var begin := on_ground(to)
+	for k in range(1, int(FAR / STRETCH) + 1): line.sectors.append(_sector(on_ground(begin + back * STRETCH * k)))
 	if near != null:
 		# The end that was heard comes first, then outwards from it.
 		var rest: Array = line.sectors.slice(1)
 		rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(near) < b.at.distance_to(near))
 		line.sectors = [line.sectors[0]] + rest
+
+
+## Straight down, or up, to the land there.
+func on_ground(p: Vector3) -> Vector3:
+	return p - Vector3(0, game.over(p), 0)
 
 
 func _sector(at: Vector3) -> Dictionary:
@@ -60,7 +65,7 @@ func _sector(at: Vector3) -> Dictionary:
 ## A platform or a remembered perch close to a point, or null.
 func _perch_near(at: Vector3, reach: float) -> Variant:
 	var best: Variant = null
-	var list: Array = minded.filter(func(m: Dictionary) -> bool: return m.at.y > 2.2).map(func(m: Dictionary) -> Vector3: return m.at)
+	var list: Array = minded.filter(func(m: Dictionary) -> bool: return game.over(m.at) > 2.2).map(func(m: Dictionary) -> Vector3: return m.at)
 	for l: Dictionary in game.marks.of("ladder"): list.append(game.watch.Climbs.top(l))
 	for p: Vector3 in list:
 		var d := Vector2(p.x - at.x, p.z - at.z).length()
@@ -72,7 +77,7 @@ func _perch_near(at: Vector3, reach: float) -> Variant:
 
 ## A noise from above, near a platform, came from the platform.
 func likely(at: Vector3) -> Vector3:
-	if at.y < 4.0: return at
+	if game.over(at) < 4.0: return at
 	var perch: Variant = _perch_near(at, 14.0)
 	return perch if perch != null and absf(perch.y - at.y) < 4.0 else at
 

@@ -23,6 +23,8 @@ static func inside(box: Array, p: Vector3, grow := 0.0) -> bool:
 
 ## {rank, tag, box}. The walls and their walk are forbidden to all but the watch.
 func at(p: Vector3, hour: float) -> Dictionary:
+	# Past the walls the land is anybody's, however high it lies.
+	if absf(p.x) > 162.0 or absf(p.z) > 182.0: return {"rank": 0, "tag": "country", "box": []}
 	if absf(p.x) > 145.0 or absf(p.z) > 163.0:
 		return {"rank": 3 if p.y > 4.0 else 0, "tag": "wall", "box": []}
 	for a: Dictionary in _areas:

@@ -64,7 +64,7 @@ func setup(of: Node3D) -> void:
 		if of_.begins_with("stall") or of_.begins_with("shop"): _stalls.append({"at": m.at, "yaw": m.yaw + PI})
 	if _stalls.is_empty(): _stalls = game.marks.of("stall")
 	_stalls.shuffle()
-	for f: Dictionary in fields: _sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game.ways)
+	for f: Dictionary in fields: _sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game)
 	fill()
 
 
@@ -88,6 +88,11 @@ func _by_hour(field: Dictionary) -> float:
 	return n * (1.0 - 0.35 * game.world.rain)
 
 
+## Three people in a hamlet are three people.
+static func _in_town(field: Dictionary) -> bool:
+	return absf(field.box[0]) < 150.0 and absf(field.box[2]) < 150.0 and absf(field.box[1]) < 170.0
+
+
 static func _long(field: Dictionary) -> float:
 	return maxf(field.box[2] - field.box[0], field.box[3] - field.box[1])
 
@@ -108,7 +113,7 @@ func shares() -> Dictionary:
 			if row[0] <= step[0]:
 				n = base * step[1]
 				break
-		if row[0] <= NEAR[0][0] and share(row[1].what, game.state.hour) > 0.3 and not game.watch.alarmed_anywhere(): n = maxf(n, COMPANY[int(_long(row[1]) > LONG)])
+		if row[0] <= NEAR[0][0] and _in_town(row[1]) and share(row[1].what, game.state.hour) > 0.3 and not game.watch.alarmed_anywhere(): n = maxf(n, COMPANY[int(_long(row[1]) > LONG)])
 		out[row[1].id] = mini(left, roundi(n))
 		left -= out[row[1].id]
 	# Whoever is over goes where the hour would have them: from a lookout one
@@ -142,7 +147,7 @@ func _count(field: Dictionary) -> int:
 func _open_sites(field: Dictionary, many: int) -> void:
 	var open: Array = _open.get(field.id, [])
 	var want := ceili(many * TOGETHER / 4.4)
-	var porters: bool = field.what != "pray" and many >= 9
+	var porters: bool = field.what != "pray" and _in_town(field) and many >= 9
 	if porters and _long(field) < LONG: want -= 1
 	if porters and not _files.has(field.id): _files[field.id] = _file(field)
 	elif not porters: _files.erase(field.id)
@@ -181,8 +186,13 @@ func _file(field: Dictionary) -> Dictionary:
 		var by: float = me.x if along_x else me.z
 		u = clampf(u, by - 28.0, by + 28.0) if game.zones.inside(b, me, 12.0) else u
 		var v: float = ((b[1] + b[3]) if along_x else (b[0] + b[2])) * 0.5
-		ends.append(game.ways.nearest(Vector3(u, 0, v) if along_x else Vector3(v, 0, u)))
+		ends.append(on_street(u, v) if along_x else on_street(v, u))
 	return {"kind": "file", "ends": ends, "leg": 0, "who": [null, null, null], "rest": 4.0}
+
+
+## The walkable place at a point of the map, whatever the lie of the land.
+func on_street(x: float, z: float) -> Vector3:
+	return game.ways.nearest(Vector3(x, -game.over(Vector3(x, 0, z)), z))
 
 
 ## Where the i-th man of a file stands when it has come to its end.

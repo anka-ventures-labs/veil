@@ -57,7 +57,7 @@ func talk_id() -> String:
 
 func _somewhere() -> Vector3:
 	var b: Array = field.box
-	return game.ways.nearest(Vector3(randf_range(b[0], b[2]), 0, randf_range(b[1], b[3])))
+	return game.crowd.on_street(randf_range(b[0], b[2]), randf_range(b[1], b[3]))
 
 
 func think(dt: float) -> void:

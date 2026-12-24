@@ -4,6 +4,7 @@ extends Node3D
 
 const Daylight := preload("res://world/daylight.gd")
 const Ground := preload("res://world/ground.gd")
+const Country := preload("res://world/country.gd")
 const City := preload("res://world/city.gd")
 const Lamps := preload("res://world/lamps.gd")
 const Dressing := preload("res://world/dressing.gd")
@@ -16,6 +17,7 @@ const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const NAVIGATION := "res://city/navigation.res"
+const OUTSIDE := "res://city/navigation_outside.res"
 
 ## Hours since midnight, and whole days since the story began.
 var hour := 16.4
@@ -31,6 +33,8 @@ var lamps: Array[Dictionary]
 
 var daylight := Daylight.new()
 var ground := Ground.new()
+## The walkable land round the walls: country.height(x, z).
+var country := Country.new()
 var city := City.new()
 var lanterns := Lamps.new()
 var dressing := Dressing.new()
@@ -40,7 +44,8 @@ var weather := Weather.new()
 var field := Field.new()
 
 var _marks := {}
-var _region: RID
+var _regions: Array[RID] = []
+var _rooms_ways: Array[RID] = []
 var _seconds := 0.0
 var _indoors := 1.0
 var _zoom := 1.0
@@ -62,9 +67,14 @@ func build() -> void:
 	add_child(ground)
 	ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
 	field.add_ground(ground.mesh, Transform3D.IDENTITY)
+	add_child(country)
+	country.build()
+	field.add_ground(country.coarse, Transform3D.IDENTITY)
 	add_child(city)
 	city.build(plan.buildings, field)
 	doors = city.doors
+	for s: Dictionary in plan.get("spots", []):
+		city.places[s.id] = {"id": s.id, "kind": "spot", "tag": s.tag, "at": _v(s.at), "yaw": s.yaw, "size": _v(s.size)}
 	for m: Dictionary in plan.marks:
 		var made := m.duplicate()
 		made.at = _v(m.at)
@@ -76,15 +86,15 @@ func build() -> void:
 	Props.bind(field.bind)
 	load("res://people/stock.gd").bind(field.bind)
 	add_child(planting)
-	planting.build(plan, field)
+	planting.build(plan, field, country)
 	hills = Hills.build()
 	add_child(hills)
-	hills.bind(daylight.rig)
+	hills.bind(daylight.rig, [country.material])
 	add_child(lanterns)
 	lanterns.hang(city.lamps + dressing.lamps)
 	lamps = lanterns.records
 	lanterns.reset(40, 8)
-	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water, country.material]:
 		if material: field.bind(material)
 	add_child(weather)
 	weather.setup()
@@ -117,6 +127,7 @@ func show_now(delta: float) -> void:
 	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
 	dressing.update(eye, _seconds, delta)
 	planting.update(eye)
+	country.update(eye)
 	weather.update(eye, rain, daylight.stoves)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
@@ -128,6 +139,7 @@ func _look_through(fov: float) -> void:
 	_zoom = factor
 	Trees.zoom(factor)
 	dressing.zoom(factor)
+	country.zoom(factor)
 
 
 # ------------------------------------------------------- what others may ask
@@ -178,6 +190,7 @@ func indoors(p: Vector3) -> bool:
 func surface_at(p: Vector3) -> String:
 	if p.y < -0.6 and ground.over_water(p): return "water"
 	if city.room_at(p): return "wood"
+	if country.has(p): return country.surface(p)
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
 	if absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0: return "stone"
@@ -219,14 +232,20 @@ func _navigate() -> void:
 	# Whole from the first frame, or people start the day with nowhere to walk.
 	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	NavigationServer3D.map_set_active(navigation_map, true)
-	_region = NavigationServer3D.region_create()
-	NavigationServer3D.region_set_use_async_iterations(_region, false)
-	NavigationServer3D.region_set_map(_region, navigation_map)
-	NavigationServer3D.region_set_navigation_mesh(_region, load(NAVIGATION))
+	# The town's map and the country's end a stride apart on the causeways.
+	NavigationServer3D.map_set_edge_connection_margin(navigation_map, 1.4)
+	for path: String in [NAVIGATION, OUTSIDE]:
+		if not ResourceLoader.exists(path): continue
+		var region := NavigationServer3D.region_create()
+		NavigationServer3D.region_set_use_async_iterations(region, false)
+		NavigationServer3D.region_set_map(region, navigation_map)
+		NavigationServer3D.region_set_navigation_mesh(region, load(path))
+		_regions.append(region)
+	_rooms_ways = Country.rooms(plan, navigation_map)
 
 
 func _exit_tree() -> void:
 	if navigation_map.is_valid():
-		NavigationServer3D.free_rid(_region)
+		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()

@@ -3,14 +3,34 @@
  "commit": "a5b38708638b2f8db6bf264ac2486d16f4371b44",
  "path": "addons/anka_world",
  "note": "main plus the weapons module as it then was. Copied whole, never edited here.",
- "extra": [{
+ "extra": [
+  {
    "commit": "a98bc78134ebe61b00a7385290bc6d912c9e2571",
    "path": "addons/anka_world/audio",
    "note": "feat/real-sources, not yet merged"
   },
   {
-   "commit": "8b6cd9be108cb152b5c520399fbfa5b6c85b55a4",
+   "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
    "path": "addons/anka_world/weapons",
-   "note": "main"
-  }]
+   "note": "origin/claude/eager-cori-ik2kx3, not yet merged"
+  },
+  {
+   "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
+   "path": "assets/hands",
+   "to": "art/hands",
+   "note": "origin/claude/eager-cori-ik2kx3, not yet merged. field and CREDITS.md. The sleeves' colour is taken out by props/make/sleeve.py"
+  },
+  {
+   "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
+   "path": "assets/sounds/guns",
+   "to": "sound/guns",
+   "note": "origin/claude/eager-cori-ik2kx3, not yet merged. Without recipe.json"
+  },
+  {
+   "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
+   "path": "tools/weapons",
+   "to": "art/pistol",
+   "note": "origin/claude/eager-cori-ik2kx3, not yet merged. Built from recipes/pistol9.json by props/make/pistol.py"
+  }
+ ]
 }

@@ -58,6 +58,7 @@
   "bolt_lift": {"clip": "bolt_lift", "level": 62, "reach": 30},
   "click": {"clip": "click", "level": 48, "reach": 12},
   "zero": {"clip": "click", "level": 40, "reach": 8, "bus": "Interface"},
+  "slide": {"clip": "bolt_shut", "level": 60, "reach": 20, "pitch": 1.35},
   "reload": {"clip": "mag_out", "level": 62, "reach": 30, "also": [["mag_in", 2, 1.25], ["bolt_shut", 2, 2.1]]},
   "mag_out": {"clip": "mag_out", "level": 62, "reach": 30},
   "mag_in": {"clip": "mag_in", "level": 64, "reach": 30},

@@ -4,7 +4,7 @@ extends "res://tests/game_lab.gd"
 ## a save in the middle of a scene comes back to it.
 
 ## Facts that code writes. The rest must be written by some line of the data.
-const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass"]
+const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass"]
 const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame"]
 
@@ -46,6 +46,11 @@ func _hangs_together() -> void:
 		if row.when.is_empty() or row.good.is_empty(): _bad.append("encounter " + row.id)
 	for file: String in ["talks", "papers", "gossip", "folk", "court", "questions", "epilogue", "goods"]: _walk_data(story.read(file), file)
 	var lost: Array = _asked.keys().filter(func(f: String) -> bool: return not _made.has(f) and not f.begins_with("once."))
+	var told := {"storm": true, "waking": true, "wake": true}
+	for file: String in ["missions", "talks", "court"]: for m: RegExMatch in RegEx.create_from_string("tell (\\w+)").search_all(FileAccess.get_file_as_string("res://game/story/%s.json" % file)): told[m.get_string(1)] = true
+	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
+	for id: String in story.tales.keys() + game.cinema.book.keys():
+		if not told.has(id): _bad.append("nobody tells " + id)
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
@@ -379,7 +384,7 @@ func _the_rest() -> void:
 func _friends() -> void:
 	part("Friends, and more than that")
 	await campaign()
-	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"], "act": 3, "told": 5, "followed": ""}
+	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "short_iron"], "act": 3, "told": 5, "followed": ""}
 	game.story.apply(["fact has.rifle", "fact zhou.met", "fact tian.met", "fact lan.met", "fact lan.shrine", "fact levy.over", "fact tian.after", "bond lan 3", "fear 40"])
 	game.state.papers.append("owens_tag")
 	await seconds(0.5)
@@ -417,7 +422,7 @@ func _friends() -> void:
 	check(ku != null and ku.title.begins_with("Sergeant Ku"), "Sergeant Ku is on the bridge")
 	game.scenes._struck({}, {"collider": null, "position": ku.eye() + Vector3(0.4, 0, 0), "normal": Vector3.UP, "direction": Vector3.FORWARD})
 	await seconds(0.6)
-	check(game.missions.done("pass_seller") and ku.up() and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
+	check(game.missions.done("pass_seller") and not game.state.know("ku.ku.down") and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
 
 
 func _in_the_street() -> void:

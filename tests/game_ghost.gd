@@ -192,9 +192,7 @@ func _memory() -> void:
 	check(hunt.minded[0].count == 2.0 and game.watch.suspicion_of(top) > 0.7 and game.watch.suspicion_of(OPEN) < 0.2, "a second time is a habit", [game.watch.suspicion_of(top), game.watch.suspicion_of(OPEN)])
 	var kept := func() -> Array: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.has("keeps"))
 	check(await until(func() -> bool: return kept.call().size() == 2, 5.0), "two men are told off to watch it", kept.call().size())
-	check(await until(func() -> bool: return _on(top).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
-	# Off the rungs first: a man half way up is saved at the foot.
-	await seconds(3.0)
+	check(await until(func() -> bool: return _on(top).filter(func(g: Node3D) -> bool: return g.climbing == null).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
 	game.save("2")
 	game.load_save("2")
 	hunt = game.watch.hunt
@@ -212,6 +210,7 @@ func _memory() -> void:
 func _taken() -> void:
 	part("Taken")
 	await fresh(10.0)
+	give_guns(["rifle"])
 	await put(Vector3(-30, 0, 60))
 	var s: RefCounted = game.state
 	s.bag.coin = 21
@@ -493,7 +492,7 @@ func _trust() -> void:
 		one_guard(OPEN + Vector3(0, 0, -45), 0.0)
 		await put(OPEN)
 		tells[level] = 0
-		for i in 40:
+		for i in 160:
 			var p: Node3D = game.crowd.add("townsman", OPEN + Vector3(0, 0, -6))
 			p.home = OPEN
 			p.add_to_group("townsfolk")
@@ -501,7 +500,7 @@ func _trust() -> void:
 			p.fright(OPEN, true)
 			tells[level] += int(p.mood == p.Mood.TELL)
 			game.crowd.dismiss(p)
-	check(tells[-3] == 40 and tells[-1] > tells[0] and tells[0] > tells[1] and tells[2] == 0 and tells[3] == 0, "the better it stands the fewer tell", tells)
+	check(tells[-3] == 160 and tells[-1] > tells[0] and tells[0] > tells[1] and tells[2] == 0 and tells[3] == 0, "the better it stands the fewer tell", tells)
 	var by := func(level: int) -> Node3D:
 		game.state.trust[ward] = level
 		var p: Node3D = game.crowd.add("townsman", OPEN + Vector3(0, 0, -4))

@@ -9,12 +9,16 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
 	"stele": [1.6, 1], "city_wall": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
 	"water_gate": [30, 6], "city_wall_open": [10, 6], "shelter_1": [5.2, 4.2], "shelter_2": [9.9, 7.5], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
-	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6]}
+	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
+	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
+	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [6, 6]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
-	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6}
+	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6}
 const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color("6b4a35"), "paper": Color("d9cda8"), "cloth": Color("8c4a3a"),
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
+## The land outside is the real one, for contact only.
+const Country := preload("res://world/country.gd")
 const RING := [[5.0, 0.0], [7.2, 0.35], [8.5, 1.0], [15.5, 1.0], [17.1, 0.75], [18.6, 0.15], [20.0, 0.0]]
 
 var hour := 16.5: set = set_hour
@@ -27,13 +31,16 @@ var doors: Array[Dictionary] = []
 ## {at, lit, reach}. The game may put one out.
 var lamps: Array[Dictionary] = []
 
+var country := Country.new()
+
 var _places := {}
 var _marks := {}
 var _boxes: Array[Dictionary] = []
 var _lamp_grid := {}
 var _sun := DirectionalLight3D.new()
 var _env := Environment.new()
-var _region: RID
+var _regions: Array[RID] = []
+var _rooms_ways: Array[RID] = []
 
 
 func _ready() -> void:
@@ -46,7 +53,11 @@ func build() -> void:
 	for m in plan.marks:
 		_mark(m.kind, _v(m.at), m.yaw, m)
 	_ground()
+	add_child(country)
+	country.build(DisplayServer.get_name() != "headless")
 	for b in plan.buildings: _building(b)
+	for s in plan.get("spots", []):
+		_places[s.id] = {"id": s.id, "kind": "spot", "tag": s.tag, "at": _v(s.at), "yaw": s.yaw, "size": _v(s.size)}
 	for p in plan.props: _prop(p)
 	for t in plan.trees: _put("tree", _v(t.at), 0.0, Vector3(0, 0, 0), Vector3(0.45, 5.0, 0.45) * float(t.size), "wood")
 	_solids()
@@ -87,19 +98,12 @@ func light_at(p: Vector3) -> float:
 
 
 func marks(kind: String) -> Array:
-	if kind == "perch": return [{"id": "farm_ledge", "name": "The ledge", "at": Vector3(0, 0, 10), "yaw": 0.0}]
 	return _marks.get(kind, [])
 
 
 func place(id: String) -> Dictionary:
-	return _places.get(id, _stub(id))
+	return _places.get(id, {})
 
-
-const STUB := {"farm_house": [30, 0, 20], "farm_yard": [30, 0, 28], "farm_gate": [30, 0, 36], "farm_well": [24, 0, 28], "farm_field": [0, 0, 50], "farm_store": [36, 0, 28], "hamlet": [0, 0, 70], "levy_post": [120, 0, 0], "roadside_shrine": [130, 0, 0], "graves": [0, 0, 30], "storm_field": [0, 0, 60], "hermitage": [0, 0, -40], "ferry": [60, 0, 81], "south_road": [0, 0, 150]}
-func _stub(id: String) -> Dictionary:
-	if not STUB.has(id): return {}
-	var a: Array = STUB[id]
-	return {"id": id, "kind": "spot", "tag": "", "at": Vector3(a[0], a[1], a[2]), "yaw": 0.0, "size": Vector3.ONE}
 
 
 func places(tag: String) -> Array:
@@ -119,6 +123,7 @@ func areas(kind: String) -> Array:
 func surface_at(p: Vector3) -> String:
 	for a in plan.areas:
 		if a.kind in ["water", "pond"] and _within(a.box, p) and p.y < -0.5: return "water"
+	if country.has(p): return "wood" if _indoors(p) else country.surface(p)
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
 	if _indoors(p): return "wood"
@@ -174,9 +179,10 @@ func _put(id: String, base: Vector3, yaw: float, at: Vector3, size: Vector3, stu
 
 
 func _ground() -> void:
-	for z in [[-200.0, 84.0], [96.0, 210.0]]:
-		_put("ground", Vector3.ZERO, 0.0, Vector3(0, -3, (z[0] + z[1]) * 0.5), Vector3(400, 3, z[1] - z[0]), "earth")
-	_put("bed", Vector3.ZERO, 0.0, Vector3(0, -3, 90), Vector3(400, 1.1, 12.1), "earth")
+	for z in [[-210.0, 84.0], [96.0, 210.0]]:
+		_put("ground", Vector3.ZERO, 0.0, Vector3(0, -3, (z[0] + z[1]) * 0.5), Vector3(380, 3, z[1] - z[0]), "earth")
+	_put("bed", Vector3.ZERO, 0.0, Vector3(0, -3, 90), Vector3(366, 1.1, 12.1), "earth")
+	for s in [-1, 1]: _put("bank", Vector3.ZERO, 0.0, Vector3(s * 186.5, -3, 90), Vector3(7, 3, 12.1), "earth")
 
 
 func _building(b: Dictionary) -> void:
@@ -206,6 +212,32 @@ func _building(b: Dictionary) -> void:
 			"yard_wall", "yard_corner", "yard_wall_end":
 				tall = 2.6
 				put.call(Vector3.ZERO, Vector3(w, tall, d))
+			"mud_wall", "mud_corner":
+				tall = 2.1
+				put.call(Vector3.ZERO, Vector3(w, tall, d))
+			"farm_gate":
+				for s in [-1, 1]: put.call(Vector3(s * 1.6, 0, 0), Vector3(0.8, 2.1, 0.55))
+				put.call(Vector3(0, 2.15, 0), Vector3(w, 0.8, 1.4), "straw")
+				_door(b, 2.36, 2.06)
+			"field_shrine": put.call(Vector3.ZERO, Vector3(1.6, 1.9, 1.2), "stone")
+			"levy_bar":
+				put.call(Vector3(0.1, 0.9, 0), Vector3(6, 0.16, 0.12), "wood")
+				for x in [-2.3, 2.1]: put.call(Vector3(x, 0, 0), Vector3(0.3, 1.0, 0.8), "wood")
+			"haystack": put.call(Vector3.ZERO, Vector3(2.6, 2.2, 2.6), "straw")
+			"corn_rack": put.call(Vector3(0, 0.55, 0), Vector3(3.6, 1.9, 0.25), "straw")
+			"grave": put.call(Vector3(0, -0.3, -0.3), Vector3(2.2, 1.1, 2.4), "earth")
+			"grave_posts":
+				for x in [-1.9, -0.95, 0.0, 0.92, 1.85]: put.call(Vector3(x, 0, 0), Vector3(0.1, 1.1 if x == 0.0 else 0.85, 0.1), "wood")
+			"ruin":
+				put.call(Vector3(0, -0.5, 0.05), Vector3(8.2, 0.92, 6.1), "stone")
+				put.call(Vector3(0, 0.42, -2.6), Vector3(7.2, 1.7, 0.42))
+				put.call(Vector3(0, 0.42, -1.8), Vector3(2.7, 0.74, 1.1), "stone")
+				_put(b.id, at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 3.6), b.yaw - PI * 0.5, Vector3(0, -0.32, 0), Vector3(1.2, 0.5, 2.7), "stone", 0.36)
+			"cave":
+				tall = 3.6
+				for s in [-1, 1]: put.call(Vector3(s * 3.1, 0, -0.4), Vector3(1.6, 3.0, 6.2), "stone")
+				put.call(Vector3(0, 0, -3.0), Vector3(6, 3.0, 0.8), "stone")
+				put.call(Vector3(0, 2.6, -0.4), Vector3(7.8, 1.0, 6.4), "stone")
 			"palace_wall", "palace_corner":
 				tall = 6.0
 				put.call(Vector3.ZERO, Vector3(w, tall, d))
@@ -442,7 +474,7 @@ func _bake() -> void:
 	mesh.agent_max_climb = 0.4
 	mesh.agent_max_slope = 38.0
 	mesh.region_min_size = 20.0
-	mesh.filter_baking_aabb = AABB(Vector3(-158, -2.2, -178), Vector3(316, 14.5, 356))
+	mesh.filter_baking_aabb = AABB(Vector3(-160, -2.2, -180), Vector3(320, 14.5, 360))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	for b in _boxes: source.add_faces(_faces(b.size), b.at)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
@@ -450,11 +482,15 @@ func _bake() -> void:
 	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
 	NavigationServer3D.map_set_cell_height(navigation_map, 0.2)
 	NavigationServer3D.map_set_active(navigation_map, true)
-	_region = NavigationServer3D.region_create()
-	NavigationServer3D.region_set_map(_region, navigation_map)
-	NavigationServer3D.region_set_use_async_iterations(_region, false)
 	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
-	NavigationServer3D.region_set_navigation_mesh(_region, mesh)
+	NavigationServer3D.map_set_edge_connection_margin(navigation_map, 1.4)
+	for each: NavigationMesh in [mesh, load("res://city/navigation_outside.res")]:
+		var region := NavigationServer3D.region_create()
+		NavigationServer3D.region_set_map(region, navigation_map)
+		NavigationServer3D.region_set_use_async_iterations(region, false)
+		NavigationServer3D.region_set_navigation_mesh(region, each)
+		_regions.append(region)
+	_rooms_ways = Country.rooms(plan, navigation_map)
 
 
 # The six sides, and floors inside a thick box so that no path is laid in it.
@@ -476,6 +512,6 @@ static func _faces(size: Vector3) -> PackedVector3Array:
 
 func _exit_tree() -> void:
 	if navigation_map.is_valid():
-		NavigationServer3D.free_rid(_region)
+		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()
