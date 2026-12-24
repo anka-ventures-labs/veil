@@ -8,7 +8,11 @@ cd "$(dirname "$0")/.." || exit 1
 # Fetches the newest version first, unless something was changed here by hand.
 # Godot writes small notes (.uid, .import) beside new files; where the newest
 # version brings its own, ours make way, or git would refuse.
-if [ "$1" != stay ] && [ "$1" != check ] && git rev-parse -q --verify '@{u}' >/dev/null 2>&1 && git diff --quiet HEAD 2>/dev/null; then
+if [ "$1" = stay ] || [ "$1" = check ] || ! git rev-parse -q --verify '@{u}' >/dev/null 2>&1; then :
+elif ! git diff --quiet HEAD 2>/dev/null; then
+	echo "Not updating, because files here were changed by hand:"
+	git diff --name-only HEAD | head -5
+else
 	if git fetch -q 2>/dev/null; then
 		if ! git merge-base --is-ancestor '@{u}' HEAD; then
 			echo "Updating to the newest version."
