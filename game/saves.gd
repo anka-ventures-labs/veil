@@ -92,6 +92,7 @@ static func _to_campaign(data: Dictionary) -> void:
 	for fact in ["has.rifle", "levy.over", "levy.left", "tian.after", "zhou.met", "zhou.fed", "water.given", "tian.met", "lan.met", "lan.shrine", "su.met", "su.deal", "slept"]: s.facts[fact] = true
 	s.missions = {"at": {"second_column": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse"], "act": 2, "told": 2, "followed": "second_column"}
 	if "townsman" not in s.clothes: s.clothes.append("townsman")
+	s.bag["hook"] = 1
 
 
 static func headline(slot: String) -> Dictionary:

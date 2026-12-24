@@ -144,6 +144,22 @@ Traps found on the way:
 - Drawing the whole world in software takes 7 GB. One at a time.
 
 Left: somebody has to play it and listen to it. Nothing was timed on a graphics card since
-the country and the new guns came in. New people have no recorded voices. The campaign test
-takes short cuts through acts 2 to 4. The ground outside is plain up close, the broken
+the country and the new guns came in. New people have no recorded voices. The ground outside is plain up close, the broken
 shrine bare. The watch does not leave paths by more than some 20 m in the woods.
+
+### Breaking in, tested on foot
+
+A bot with real legs walked, climbed and crept into every compound of the real city. It
+found what the campaign test, which stands before people and reads by a call, could not:
+
+- The player stopped at every doorsill (0.23 to 0.55 m). `player._step_up` walks up to 0.6 m now.
+- No wall could be climbed (2.6 m against a reach of 2.3), and at night every gate and door was
+  barred, so there was no way in after the drum. Now a yard wall costs a third of his wind, doors
+  can be picked in four seconds, the censor's south door is left open as the papers say, and Su
+  Yin gives him a rope and hook for the palace and the city wall.
+- Vega, Pike, Cao, the abbess and the novice stood inside sealed houses at some hours.
+
+`tests/game_breakin.gd` keeps all of it. What the bot did in uniform by day, or crouched at
+23:00: archive never noticed, exchange once clean and lost when it went the straight way at two,
+yamen, barracks and the palace's granary paper reached but hunted. The Emperor's rooms at night
+beat it every time over the wall and never as a servant who came in before the drum.

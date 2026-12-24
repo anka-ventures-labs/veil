@@ -74,7 +74,7 @@ func _climbs() -> void:
 		await put(OPEN + Vector3(0, 0, -0.4))
 		var got: bool = p.try_mantle()
 		await seconds(1.6)
-		check(got == (rise < 2.3), "%.1f m is %s" % [rise, "climbed" if rise < 2.3 else "too high"])
+		check(got == (rise < 2.95), "%.1f m is %s" % [rise, "climbed" if rise < 2.95 else "too high"])
 		if got: check(p.global_position.y > rise - 0.1, "and stood upon", p.global_position.y)
 		box.free()
 		await seconds(0.8)

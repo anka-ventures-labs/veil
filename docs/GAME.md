@@ -109,7 +109,7 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 - Nobody has played it by hand with a mouse or gamepad. Balance is a first guess.
 - New people speak in subtitles over a murmur. There are no recordings of them.
 - `tests/game_campaign.gd` plays every main mission, but takes the shortest way through
-  acts 2 to 4: it stands before people and reads papers without breaking in anywhere.
+  acts 2 to 4. That each place can be got into is held by `tests/game_breakin.gd`.
 - Bodies are hidden in hay, chests and the canal. "Behind a door" only works as
   any wall does: out of sight.
 

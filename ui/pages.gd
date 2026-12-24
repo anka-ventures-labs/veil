@@ -337,8 +337,8 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	elif row.get("item", "") == "servant": out.append({"text": game.story.goods.clothes.servant.line})
 	elif row.has("help"): out.append({"text": row.help})
 	out.append({"head": "In your bag"})
-	for item: String in ["coin", "timber", "salvage", "rounds", "medicine", "stone", "cracker", "thunder", "haws", "strings", "ribbon"]:
-		if int(state.bag.get(item, 0)) == 0 and item in ["haws", "strings", "ribbon"]: continue
+	for item: String in ["coin", "timber", "salvage", "rounds", "medicine", "stone", "cracker", "thunder", "hook", "haws", "strings", "ribbon"]:
+		if int(state.bag.get(item, 0)) == 0 and item in ["hook", "haws", "strings", "ribbon"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
 	out.append({"pair": ["Health", "%d of 100" % int(state.health)]})
 

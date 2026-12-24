@@ -5,6 +5,11 @@ extends Node3D
 
 const SWING := 1.65
 const LAYER := 1
+## Doors that somebody leaves unbarred at night, and while what holds.
+const LEFT_OPEN := {"library_1": ["hour 19-2", "!fate lin any"]}
+## A gate has a beam across it. A door only has a lock.
+const GATES := ["house_gate", "palace_gate", "city_gate", "water_gate"]
+const PICKING := 4.0
 
 var game: Node3D
 ## {id, tag, at, yaw, width, height, leaves, open, want, block, mine, wait}
@@ -84,8 +89,22 @@ func _place(row: Dictionary) -> void:
 ## Barred at night, but only from within.
 func can_open(row: Dictionary, from: Vector3) -> bool:
 	if not _shut or not _keeps_hours(row): return true
+	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))
 	return (from - row.at).dot(out) < 0.0 or game.state.know("key." + row.tag)
+
+
+func has_lock(row: Dictionary) -> bool:
+	return not game.world.place(row.get("place", row.id)).get("kind", "") in GATES
+
+
+## Quietly, and slowly, with a bent nail.
+func pick(row: Dictionary) -> void:
+	game.player.begin("busy", PICKING, func() -> void:
+		game.watch.noise(row.at, 4.0, "door")
+		use(row))
+	game.player.person.pose("work")
+	game.cues.play("pick", row.at)
 
 
 func use(row: Dictionary) -> void:

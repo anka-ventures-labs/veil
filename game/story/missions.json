@@ -42,9 +42,9 @@
 {"id":"teahouse","act":2,"title":"The House by the Water","why":"Everybody in Lingzhou drinks at Su Yin's teahouse south of the canal, and she forgets nothing.","steps":[
  {"id":"su","text":"Speak to Su Yin at the teahouse.","mark":{"who":"su"},"done":["su.met"]},
  {"id":"deal","text":"Tell her what she wants to know, or don't.","mark":{"who":"su"},"done":["su.deal"]}],
- "then":["paper petition_form","begin second_column"]},
+ "then":["paper petition_form","give hook 1","note Su Yin's husband sold rope. This one has a hook on it. She does not say why.","begin second_column"]},
 {"id":"second_column","act":2,"title":"The Second Column","why":"Shen Wei's public roll agrees with itself too well. Somewhere there is another.","steps":[
- {"id":"ledger","text":"Find Shen Wei's second ledger in the hall of the yamen.","help":"The yard is open to anybody from two until five. A servant's grey passes the gate until the evening drum. After that there is the wall, and the dark.","mark":{"place":"yamen_hall"},"done":["shen.ledger"]},
+ {"id":"ledger","text":"Find Shen Wei's second ledger in the hall of the yamen.","help":"The yard is open to anybody from two until five. A servant's grey passes the gate until the evening drum. After that there is the wall, which {jump} climbs, a lock to pick, and the dark.","mark":{"place":"yamen_hall"},"done":["shen.ledger"]},
  {"id":"wheel","text":"Ask Su Yin what the wheel in the margin means.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
  "then":["begin magistrate"]},
 {"id":"magistrate","act":2,"title":"The Magistrate","why":"He steals from the wards, and he pays for the only safe road out of what he steals. Both are true.","steps":[
@@ -78,7 +78,7 @@
  {"id":"case","text":"There is something of yours in the armoury. Find it.","mark":{"paper":"brass_case"},"done":["paper brass_case"]}],
  "then":["begin thunder_master"]},
 {"id":"thunder_master","act":4,"title":"The Thunder Master","why":"Pike is alive, in the palace, and making powder for whoever holds the key to his door.","steps":[
- {"id":"in","text":"Get into the palace after dark. The west side hall has a lamp in it all night.","help":"A servant who has heard about the tea goes through the kitchens. A watchman's coat does not pass here. The wall does not ask.","mark":{"who":"pike"},"done":["pike.met"]},
+ {"id":"in","text":"Get into the palace after dark. The west side hall has a lamp in it all night.","help":"A servant who has heard about the tea walks in by the gate until the evening drum, and need not walk out again. A watchman's coat does not pass here. The wall does not ask: throw the hook.","mark":{"who":"pike"},"done":["pike.met"]},
  {"id":"settle","text":"Settle it with Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]}],
  "then":["begin empty_granary"]},
 {"id":"empty_granary","act":4,"title":"The Empty Granary","why":"The city starves politely because one man has told the throne that there is nothing left.","steps":[

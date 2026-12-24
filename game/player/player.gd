@@ -8,7 +8,14 @@ const Senses := preload("res://game/watch/senses.gd")
 const LAYER := 4
 const GRAVITY := 12.0
 const JUMP := 4.7
-const REACH_UP := 2.3
+## An edge he can pull himself onto, and one that takes a run at the wall.
+const REACH_UP := 2.25
+const SCRAMBLE := 2.95
+## A sill or a step is walked up, not jumped. The highest here is 0.55 m.
+const STEP := 0.6
+## The longest rope anybody carries, and the least wall that is worth it.
+const ROPE := 11.8
+const WORTH := 2.4
 const STAND := 1.78
 const LOW := 1.15
 const PACE := {"walk": 3.0, "run": 6.0, "crouch": 1.7, "aim": 1.0, "carry": 1.45, "wade": 1.5, "hold": 0.9}
@@ -60,6 +67,8 @@ var _until := 0.0
 var _then: Callable
 var _was_floor := true
 var _look := Vector3.ZERO
+## Metres that the eye has yet to come up after a step.
+var _behind := 0.0
 
 
 func setup(of: Node3D) -> void:
@@ -85,7 +94,7 @@ func dress(clothes: String) -> void:
 
 func eye() -> Vector3:
 	var side := Basis(Vector3.UP, yaw).x * lean * 0.45
-	return global_position + Vector3(0, 1.02 if low() else 1.62, 0) + side - Vector3(0, absf(lean) * 0.08, 0)
+	return global_position + Vector3(0, (1.02 if low() else 1.62) - _behind, 0) + side - Vector3(0, absf(lean) * 0.08, 0)
 
 
 func chest() -> Vector3:
@@ -222,6 +231,8 @@ func _on_foot(dt: float, wading: bool) -> void:
 		_fall = minf(_fall, velocity.y)
 		if push.y < -0.3 and not puppet and Input.is_action_pressed("jump"): try_mantle()
 		if doing != "": return
+	if floor_ and goal.length() > 0.3: _step_up(goal.normalized())
+	_behind = move_toward(_behind, 0.0, dt * maxf(1.6, _behind * 9.0))
 	move_and_slide()
 	if is_on_floor() and not _was_floor: _land()
 	_was_floor = is_on_floor()
@@ -232,6 +243,26 @@ func _on_foot(dt: float, wading: bool) -> void:
 			_walked = 0.0
 			_step()
 	if global_position.y < -8.0: global_position = game.ways.nearest(global_position) + Vector3(0, 0.3, 0)
+
+
+## Something low is in the way, and there is room on top of it: up onto it.
+func _step_up(dir: Vector3) -> void:
+	var here := global_transform
+	if not test_move(here, dir * 0.06): return
+	var up := Vector3.UP * STEP
+	if test_move(here, up): return
+	var over := here.translated(up)
+	# As short a step as will stand. On a bare edge the round foot slides off.
+	for far: float in [0.16, 0.3]:
+		if test_move(over, dir * far): return
+		var on := KinematicCollision3D.new()
+		if not test_move(over.translated(dir * far), -up, on): return
+		var rise := STEP - on.get_travel().length()
+		if rise < 0.04: return
+		if on.get_normal().y < 0.62: continue
+		global_position += dir * far + Vector3(0, rise, 0)
+		_behind += rise
+		return
 
 
 func _step() -> void:
@@ -263,24 +294,24 @@ func try_mantle() -> bool:
 	var dir := forward()
 	if wish.length() > 0.3: dir = (Basis(Vector3.UP, yaw) * Vector3(wish.x, 0, wish.y)).normalized()
 	var feet := global_position
-	for off: float in [0.6, 0.8, 1.05]:
+	for off: float in [0.6, 0.8, 1.05, 1.3]:
 		var over := feet + dir * off
-		var hit: Dictionary = game.ray(over + Vector3(0, REACH_UP + 0.35, 0), over + Vector3(0, 0.45, 0), 1)
+		var hit: Dictionary = game.ray(over + Vector3(0, SCRAMBLE + 0.35, 0), over + Vector3(0, 0.45, 0), 1)
 		if not hit or hit.normal.y < 0.7: continue
 		var rise: float = hit.position.y - feet.y
-		if rise < 0.45 or rise > REACH_UP: continue
+		if rise < 0.45 or rise > SCRAMBLE or (rise > REACH_UP and stamina < 0.3): continue
 		var on: Vector3 = hit.position + Vector3(0, 0.03, 0)
 		if not game.clear(feet + Vector3(0, 0.9, 0), feet + Vector3(0, rise + 0.5, 0)): continue
 		var low_only := not _room(on, STAND)
 		if low_only and not _room(on, LOW): continue
-		_mantle = {"from": feet, "to": on, "time": 0.0, "length": 0.28 + rise * 0.36, "low": low_only}
+		_mantle = {"from": feet, "to": on, "time": 0.0, "length": 0.28 + rise * (0.36 if rise <= REACH_UP else 0.48), "low": low_only}
 		doing = "mantle"
 		velocity = Vector3.ZERO
 		_fall = 0.0
-		stamina = maxf(0.0, stamina - 0.05)
+		stamina = maxf(0.0, stamina - (0.05 if rise <= REACH_UP else 0.3))
 		person.act("mantle")
 		game.cues.play("climb", feet)
-		game.watch.noise(feet, 3.5, "climb")
+		game.watch.noise(feet, 3.5 if rise <= REACH_UP else 6.0, "climb")
 		return true
 	return false
 
@@ -311,6 +342,36 @@ func _room(at: Vector3, tall: float) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
 
 
+## Where a rope with a hook would hold: a ladder that is there for one climb.
+## Up a wall in front of him, or down from the edge he stands at.
+func rope() -> Dictionary:
+	if not is_on_floor() or doing != "" or carrying or holding: return {}
+	var dir := forward()
+	var feet := global_position
+	var wall: Dictionary = game.ray(feet + Vector3(0, 1.3, 0), feet + Vector3(0, 1.3, 0) + dir * 1.8, 1)
+	if wall and absf(wall.normal.y) < 0.3:
+		var out := Vector3(wall.normal.x, 0, wall.normal.z).normalized()
+		var foot := Vector3(wall.position.x, feet.y, wall.position.z) + out * 0.35
+		for off: float in [0.5, 0.9, 1.4, 2.0, 2.7]:
+			var over: Vector3 = foot - out * (0.35 + off)
+			var top: Dictionary = game.ray(over + Vector3(0, ROPE + 0.4, 0), over + Vector3(0, WORTH, 0), 1)
+			if not top or top.normal.y < 0.7 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
+			return {"at": foot, "yaw": atan2(out.x, out.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
+	# Nothing to climb, or only a battlement: then over it and down.
+	for off: float in [0.9, 1.5, 2.2]:
+		var over := feet + dir * off
+		var ground: Dictionary = game.ray(over + Vector3(0, 1.9, 0), over - Vector3(0, ROPE, 0), 1)
+		if not ground or feet.y - ground.position.y < WORTH or ground.normal.y < 0.6 or not _room(ground.position + Vector3(0, 0.03, 0), STAND): continue
+		return {"at": ground.position, "yaw": atan2(dir.x, dir.z), "height": feet.y - ground.position.y, "land": feet, "up": false}
+	return {}
+
+
+func take_rope(line: Dictionary) -> void:
+	game.cues.play("bolt_hit", line.land, 8.0)
+	game.watch.noise(line.land, 7.0, "climb")
+	take_ladder(line)
+
+
 func take_ladder(ladder: Dictionary) -> void:
 	_ladder = ladder
 	doing = "ladder"
@@ -338,7 +399,7 @@ func _on_ladder(dt: float) -> void:
 		game.watch.noise(global_position, 3.0, "step")
 	var out := Vector3(sin(_ladder.yaw), 0, cos(_ladder.yaw))
 	if global_position.y >= _ladder.at.y + _ladder.height:
-		global_position = _ladder.at - out * 1.45 + Vector3(0, _ladder.height + 0.05, 0)
+		global_position = _ladder.land if _ladder.has("land") else _ladder.at - out * 1.45 + Vector3(0, _ladder.height + 0.05, 0)
 		stop_doing()
 	elif global_position.y <= _ladder.at.y:
 		global_position = _ladder.at + Vector3(0, 0.02, 0)
@@ -390,6 +451,7 @@ func _show(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var turn := yaw
 	if not armed and not holding and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
+	person.position.y = -_behind
 	person.rotation.y = lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
 	person.move(velocity, crouched)
 

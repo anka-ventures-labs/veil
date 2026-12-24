@@ -350,6 +350,7 @@ func _offers() -> Array[Dictionary]:
 	for d: Dictionary in game.doors.rows:
 		if not close.call(d.at, 3.4): continue
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
+		elif game.doors.has_lock(d): out.append({"label": "Pick the lock", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
 		else: out.append({"label": "Barred from inside", "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
 	for m: Dictionary in game.marks.of("hide"):
 		if close.call(m.at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
@@ -367,6 +368,9 @@ func _offers() -> Array[Dictionary]:
 			out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("notice"):
 		if close.call(m.at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
+	if game.state.has("hook"):
+		var line: Dictionary = p.rope()
+		if not line.is_empty(): out.append({"label": "Throw the hook" if line.up else "Let yourself down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
 	if game.world.night > 0.4: _lamps(out, at)
 	out.append_array(game.errands(at))
 	_people(out, at)

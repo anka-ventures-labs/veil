@@ -8,6 +8,7 @@
  "medicine":{"name":"Medicine","worth":5,"lot":1,"line":"Willow bark and clean cloth. Forty points of health."},
  "stone":{"name":"Stone","worth":1,"lot":3,"line":"It lands somewhere else. That is what it is for."},
  "cracker":{"name":"Firecrackers","worth":3,"lot":1,"line":"Five seconds of noise. Everyone comes to look."},
+ "hook":{"name":"Rope and hook","worth":20,"lot":1,"line":"Twelve metres of good rope. Any wall in this city, up or down, if nobody looks."},
  "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"Red, sour, and shut in sugar like flies in amber. They last a day."},
  "strings":{"name":"Silk strings","worth":6,"lot":1,"line":"Four, twisted in Suzhou, for a pipa."},
  "ribbon":{"name":"Silk ribbon","worth":4,"lot":1,"line":"Persimmon red. For somebody."},
