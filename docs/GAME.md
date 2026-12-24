@@ -27,7 +27,10 @@ plain boxes, until then.
 | `game/economy.gd` | Prices and recipes from `goods.json` |
 | `game/player/` | Body, camera, rifle, throwing, hands, first-person view |
 | `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
-| `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts |
+| `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
+| `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
+| `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
+| `ui/stealth.gd` | Light and the last footstep, on the screen |
 | `ui/interface.gd` | Which page is up, and input to it |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
 
@@ -50,6 +53,25 @@ frames.
   the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
   the barracks makes it the whole city, 260 s. Nobody hunting the player within
   16 m turns away to run.
+- **Up after him.** `guard.go()` finds out by itself that a place needs
+  climbing. Two may be on their way up one ladder, one on the rungs; blades wait
+  4.5 m from its foot, bows 9 to 13 m off with the top in view. Roofs up to
+  4.4 m over the ground are climbed with a leg up. The shops' upper roofs are not.
+- **After a shot.** Up to twelve of those who heard it go back along its line in
+  twos and threes, one stretch of 35 m after another, out to 450 m. The line is
+  5 to 14 degrees wrong, and better with each round from the same place. Where the
+  walkable map ends they look out from its edge and go on. Two uses of a
+  perch within a day or so put two men by it, taken off the nearest rounds.
+- **Being taken.** `watch.taken()` holds the rules. `state.evidence` says what lies
+  in which strongroom; `watch.seized("rifle")` is asked before it is drawn.
+- **Time.** `watch.pass_hours()` runs the drum, the wariness of a ward
+  (`unrest`, in hours) and remembered perches down by the clock, and lets bodies be
+  found. `forget_all()` wipes the hunt and is for tests.
+- **People.** At most 64 of the streets, plus overheard talk, 70 in all. Fields near the player
+  are served first and fuller. Most stand in groups. `disguise.degree` is how
+  well he goes under, 0 to 1; from 0.6 on he is `blended`.
+- **Talk of the ghost.** Everything in `watch/` asks `watch.legend("fear")` and
+  `("known")`, which are 0 where there is no `game.legend`.
 - **Hours.** One second is one minute. Curfew 19 to 5. Yamen yard open 14 to 17,
   the temple's east court and the gardens 5 to 19.
 
