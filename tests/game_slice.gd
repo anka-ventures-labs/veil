@@ -7,6 +7,7 @@ extends "res://tests/game_lab.gd"
 func play() -> void:
 	part("The opening")
 	game.new_campaign("traveller")
+	give_guns(["rifle"])
 	var p: Node3D = game.player
 	p.puppet = true
 	var step := func() -> String: return game.opening.step().get("id", "done")

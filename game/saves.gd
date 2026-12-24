@@ -54,6 +54,7 @@ static func _prototype(old: Dictionary) -> Dictionary:
 	var s := State.new()
 	s.health = clampf(old.health, 1, 100)
 	s.loaded = clampi(old.rounds, 0, 5)
+	s.facts["has.rifle"] = true
 	s.bag.merge({"coin": old.coins, "timber": old.timber, "salvage": old.scrap, "rounds": old.reserve, "thunder": old.charges}, true)
 	s.hour = fposmod(12.0 + fposmod(old.get("time", 0.0), 420.0) * 24.0 / 420.0, 24.0)
 	if old.tier > 0 and old.camp_index in [0, 1, 2]:

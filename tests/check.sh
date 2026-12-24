@@ -10,7 +10,7 @@ mkdir -p .godot
 home="$(mktemp -d "${TMPDIR:-/tmp}/veil-test.XXXXXX")"
 trap 'rm -r "$home"' EXIT INT TERM
 mkdir -p "$home/Library/Application Support" "$home/.config" "$home/.local/share"
-suites="${*:-place body watch social story saves craft slice budget}"
+suites="${*:-place body arms watch social story saves craft slice budget}"
 bad=0
 for suite in $suites; do
 	echo "== $suite"

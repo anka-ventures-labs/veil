@@ -6,16 +6,20 @@ const VERSION := 1
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "difficulty", "found"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found"]
 
 var day := 1
 var hour := 16.5
 ## Seconds played.
 var elapsed := 0.0
 var health := 100.0
-var bag := {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1}
+var bag := {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1, "pistol": 0}
 ## Rounds in the rifle.
 var loaded := 5
+## And in the pistol. Neither gun is there before its fact, `has.rifle` or `has.pistol`.
+var sidearm := 15
+## The gun last in the hands.
+var weapon := "rifle"
 var clothes: Array = ["field"]
 var worn := "field"
 ## What has been learnt or done, by name.
@@ -87,3 +91,5 @@ func pack() -> Dictionary:
 func unpack(data: Dictionary) -> void:
 	for key: String in KEPT:
 		if data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])
+	# In campaigns from before there were two guns he always had the rifle.
+	if not data.has("sidearm"): facts["has.rifle"] = true

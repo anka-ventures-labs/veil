@@ -15,8 +15,9 @@ const ACTIONS := {
 	"use": ["Use, talk, take", ["key:69"], ["pad:2"]],
 	"takedown": ["Knock out, lift a body, parry", ["key:86"], ["pad:8"]],
 	"kill": ["Use the knife", ["key:75"], ["pad:14"]],
-	"draw": ["Draw or put away the rifle", ["key:70"], ["pad:3"]],
-	"aim": ["Look through the scope", ["mouse:2"], ["axis:4+"]],
+	"draw": ["Draw or put away the gun", ["key:70"], ["pad:3"]],
+	"swap": ["Other gun", ["key:81"], ["pad:9"]],
+	"aim": ["Aim", ["mouse:2"], ["axis:4+"]],
 	"fire": ["Fire", ["mouse:1"], ["axis:5+"]],
 	"reload": ["Reload", ["key:82"], ["pad:12"]],
 	"lean_left": ["Lean left while aiming", ["key:81"], ["pad:9"]],
@@ -104,14 +105,18 @@ static func hint(action: String) -> String:
 	return name_of(list[0]) if not list.is_empty() else "Unbound"
 
 
-## Binds one key or button. Whoever had it on that device loses it, except the
+## Pairs that may share a key: leaning is only for aiming, the other never is.
+const APART := [["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"]]
+
+
+## Binds one key or button. Whoever had it on that device loses it, except a
 ## pair that is told apart by aiming.
 static func rebind(action: String, e: InputEvent) -> bool:
 	var word := word_of(e)
 	if word == "": return false
 	var device := 1 if e is InputEventJoypadButton or e is InputEventJoypadMotion else 0
 	for other: String in ACTIONS:
-		if other == action or [other, action] in [["use", "lean_right"], ["lean_right", "use"], ["throw", "lean_right"], ["lean_right", "throw"]]: continue
+		if other == action or [other, action] in APART or [action, other] in APART: continue
 		if word in words(other, device):
 			_own(other)
 			changed[other][device] = words(other, device).filter(func(w: String) -> bool: return w != word)

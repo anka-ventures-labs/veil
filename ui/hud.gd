@@ -56,10 +56,11 @@ func _draw() -> void:
 	var mid := size * 0.5
 	_touch("health", int(state.health))
 	_touch("bag", GOODS.map(func(i: String) -> int: return state.bag.get(i, 0)))
-	_touch("rounds", [state.loaded, state.bag.rounds, p.armed])
+	_touch("rounds", [game.rifle.which, game.rifle.gun.count(), game.rifle.spare(), p.armed])
 	_touch("throw", [game.throwing.kind, state.bag.get(game.throwing.kind, 0)])
 	_touch("clothes", state.worn)
-	if p.scoped: _scope(mid)
+	var glass: bool = game.rifle.glass() > 0.5
+	if glass: _scope(mid)
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
 		fade(Rect2(0, 0, size.x, 110), Color(INK, 0.5), Color(INK, 0.0), false)
@@ -68,7 +69,7 @@ func _draw() -> void:
 		if p.armed: _cross(mid)
 		elif not game.throwing.aiming: draw_circle(mid, 1.8, Color(1, 1, 1, 0.55))
 	_arcs(mid)
-	if not p.scoped:
+	if not glass:
 		_status(state, p)
 		_things(state, p)
 		_prompts(mid, p)
@@ -131,9 +132,12 @@ func _tracked() -> void:
 
 
 func _cross(mid: Vector2) -> void:
+	# Gives way to the gun's own sights as they come up.
+	var a: float = 0.85 * (1.0 - smoothstep(0.2, 0.8, game.rifle.aim.ready))
+	if a <= 0.0: return
 	for i in 4:
 		var v := Vector2.RIGHT.rotated(i * PI * 0.5)
-		draw_line(mid + v * 9, mid + v * 17, Color(PAPER, 0.85), 1.5, true)
+		draw_line(mid + v * 9, mid + v * 17, Color(PAPER, a), 1.5, true)
 
 
 ## A curve towards each watcher, filled by how sure he is.
@@ -205,17 +209,20 @@ func _status(state: RefCounted, p: Node3D) -> void:
 
 func _things(state: RefCounted, p: Node3D) -> void:
 	var right := size.x - 46
+	var rifle: Node3D = game.rifle
 	var a := 1.0 if p.armed else 0.0
 	if a > 0.0:
-		var gun: RefCounted = game.rifle.gun
-		var n: int = gun.count()
-		for i in 6:
-			var r := Rect2(right - 8 - i * 14, size.y - 68, 6, 22)
+		var gun: RefCounted = rifle.gun
+		var n: int = gun.count() - gun.coming
+		var most: int = rifle.sheet.feed.rounds + 1
+		var step := 14 if most < 10 else 8
+		for i in most:
+			var r := Rect2(right - step + 6 - i * step, size.y - 68, 6 if most < 10 else 4, 22 if most < 10 else 14)
 			draw_rect(r, Color(GOLD if i < n else INK, a * (1.0 if i < n else 0.6)))
-		var words: String = {"reload": "Loading", "bolt": ""}.get(gun.doing, "")
-		if n == 0 and gun.doing == "": words = "%s to load" % Controls.hint("reload")
+		var words: String = "Loading" if gun.doing == "reload" else ""
+		if n == 0 and gun.doing == "": words = "%s to load" % Controls.hint("reload") if rifle.spare() > 0 else "Empty"
 		if words != "": txt(Vector2(right, size.y - 80), words, 14, Color(PAPER, a), BOLD, 2, true)
-		txt(Vector2(right, size.y - 24), "%d in the pouch" % state.bag.rounds, 13, Color(MUTE, a), BOLD, 2, true)
+		txt(Vector2(right, size.y - 24), "%s    %d in the pouch" % [rifle.arm.row.name, rifle.spare()], 13, Color(MUTE, a), BOLD, 2, true)
 	a = 1.0 if game.throwing.aiming else _show("throw", 3.0)
 	if a > 0.0 and not p.armed:
 		txt(Vector2(right, size.y - 24), "%s   %d" % [game.throwing.NAMES[game.throwing.kind], state.bag.get(game.throwing.kind, 0)], 16, Color(PAPER, a), BOLD, 2, true)
@@ -297,44 +304,28 @@ func _harm(mid: Vector2) -> void:
 			fade(side, Color(0.5, 0.03, 0.02, pulse * 3.0), Color(0.5, 0.03, 0.02, 0.0))
 
 
-## The scope: a first-plane reticle in milliradians, so that a hash is worth
-## the same at every magnification. A man of 1.7 m fills 17 at a hundred metres.
+## What is written round the picture of the scope. The picture, the cross and its
+## marks, one every milliradian, are anka_world/weapons/scope.gd. A man of 1.7 m
+## fills 17 of them at a hundred metres.
 func _scope(mid: Vector2) -> void:
-	var r := size.y * 0.455
-	var out := size.length()
-	for i in 72:
-		var a := Vector2.from_angle(TAU * i / 72.0)
-		var b := Vector2.from_angle(TAU * (i + 1) / 72.0)
-		draw_colored_polygon(PackedVector2Array([mid + a * r, mid + b * r, mid + b * out, mid + a * out]), Color("06090b"))
-	for k in 5: draw_arc(mid, r - 3 - k * 6, 0, TAU, 128, Color(0.02, 0.03, 0.04, 0.55 - k * 0.1), 7, true)
-	var mil := size.y * 0.5 / tan(deg_to_rad(game.view.fov) * 0.5) * 0.001
-	var line := Color("0a0e10")
-	for i in 4:
-		var v := Vector2.from_angle(i * PI * 0.5)
-		var side := v.orthogonal()
-		draw_line(mid + v * 3, mid + v * r, line, 1.3, true)
-		draw_line(mid + v * mil * (25 if mil > 5 else 40), mid + v * r, line, 4.5, true)
-		for m in range(1, 41):
-			var reach := m * mil
-			if reach > r - 14: break
-			if mil < 4.0 and m % 5: continue
-			var long := 9.0 if m % 10 == 0 else (6.0 if m % 5 == 0 else 3.0)
-			draw_line(mid + v * reach + side * long, mid + v * reach - side * long, line, 1.2, true)
-			if m % 10 == 0 and i < 2: txt(mid + v * reach + side * -14 + Vector2(0, 5), str(m), 11, line, BOLD, 1)
-	draw_circle(mid, 1.6, Color("d8301a"))
+	var r := size.y * 0.465
 	var p: Node3D = game.player
+	var rifle: Node3D = game.rifle
 	var x := mid.x + r * 0.44
-	txt(Vector2(x, mid.y + r * 0.60), "%d×" % int(game.view.ZOOMS[game.view.zoom]), 16, PAPER, BOLD, 0, true)
-	txt(Vector2(x, mid.y + r * 0.60 + 24), "zero " + game.rifle.zero_text(), 14, GOLD, BOLD, 0, true)
+	txt(Vector2(x, mid.y + r * 0.56), "%d×" % roundi(rifle.power()), 16, PAPER, BOLD, 0, true)
+	txt(Vector2(x, mid.y + r * 0.56 + 24), "zero " + rifle.zero_text(), 14, GOLD, BOLD, 0, true)
 	if game.state.difficulty != "ghost" and game.view.aim:
 		var far: float = game.view.global_position.distance_to(game.view.aim.position)
-		txt(Vector2(x, mid.y + r * 0.60 + 46), "about %d m" % (roundi(far / 10.0) * 10), 14, PAPER, BOLD, 0, true)
+		txt(Vector2(x, mid.y + r * 0.56 + 46), "about %d m" % (roundi(far / 10.0) * 10), 14, PAPER, BOLD, 0, true)
 	# Breath, as a line that runs out.
 	draw_arc(mid, r - 34, PI * 0.5 - 0.5 * p.breath, PI * 0.5 + 0.5 * p.breath, 40, Color(JADE if p.breath > 0.35 else RED, 0.8), 3, true)
 	var hint := "%s  hold breath" % Controls.hint("run")
-	if game.rifle.gun.doing == "bolt": hint = "working the bolt"
+	if rifle.gun.doing == "bolt": hint = "working the bolt"
+	elif rifle.gun.chamber == 2: hint = "let go to work the bolt"
+	elif p.holding_breath: hint = ""
+	elif rifle.rested(): hint += "      rifle at rest"
 	txt(Vector2(mid.x, mid.y + r - 48), hint, 13, Color(PAPER, 0.75), BOLD, 1, true)
-	var n: int = game.rifle.gun.count()
+	var n: int = rifle.gun.count() - rifle.gun.coming
 	for i in 6: draw_rect(Rect2(mid.x - 40 + i * 14, mid.y + r * 0.72, 5, 16), GOLD if i < n else Color(INK, 0.6))
 	var who: Node3D = game.view.who_in_sight()
 	if who and who.up():

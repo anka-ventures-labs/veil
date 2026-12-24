@@ -21,7 +21,6 @@ const View := preload("res://game/player/view.gd")
 const Rifle := preload("res://game/player/rifle.gd")
 const Throwing := preload("res://game/player/throwing.gd")
 const Reach := preload("res://game/player/reach.gd")
-const HeldRifle := preload("res://game/player/held.gd")
 const Watch := preload("res://game/watch/watch.gd")
 const Bolts := preload("res://game/watch/bolts.gd")
 const Crowd := preload("res://game/people/crowd.gd")
@@ -165,7 +164,6 @@ func begin(data: Dictionary) -> void:
 	player.yaw = start.yaw
 	player.pitch = -0.16
 	for part: Node in [doors, watch, court, crowd, gossip, view, rifle, throwing, reach]: part.setup(self)
-	view.add_child(HeldRifle.new(self))
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
 	if data.get("prototype", false):
@@ -186,7 +184,7 @@ func _stage(node: Node3D) -> Node3D:
 
 
 func save(slot: String) -> bool:
-	state.loaded = rifle.gun.count()
+	rifle.store()
 	var data := {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
 		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described,
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
@@ -727,10 +725,14 @@ func _play_key(e: InputEvent) -> void:
 		else: p.scoped = false
 	elif e.is_action_released("aim") and settings.of("hold_aim"): p.scoped = false
 	if e.is_action_pressed("fire"):
-		if p.armed: rifle.fire()
+		if p.armed: rifle.pull()
 		elif throwing.aiming: throwing.release()
 		else: draw_rifle(true)
-	elif e.is_action_pressed("draw"): draw_rifle(not p.armed)
+	elif e.is_action_released("fire"): rifle.let_go()
+	elif e.is_action_pressed("draw"):
+		draw_rifle(not p.armed)
+		if not rifle.choose(): note("You carry no gun.")
+	elif e.is_action_pressed("swap") and not p.scoped: rifle.swap()
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
 	elif e.is_action_pressed("jump"): p.jump()
@@ -745,8 +747,8 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("slot3"): throwing.choose(2)
 	elif e.is_action_pressed("zero_up"): rifle.turn_dial(1)
 	elif e.is_action_pressed("zero_down"): rifle.turn_dial(-1)
-	elif p.scoped and e.is_action_pressed("zoom_in"): view.zoom = mini(view.zoom + 1, view.ZOOMS.size() - 1)
-	elif p.scoped and e.is_action_pressed("zoom_out"): view.zoom = maxi(view.zoom - 1, 0)
+	elif p.scoped and e.is_action_pressed("zoom_in"): rifle.zoom(1)
+	elif p.scoped and e.is_action_pressed("zoom_out"): rifle.zoom(-1)
 	elif e.is_action_pressed("throw") and not p.scoped: throwing.begin()
 	elif e.is_action_released("throw"): throwing.release()
 	elif e.is_action_pressed("use") and not p.scoped:
@@ -757,11 +759,11 @@ func _play_key(e: InputEvent) -> void:
 
 
 func draw_rifle(on: bool) -> void:
-	if on and (player.doing != "" or player.carrying): return
+	if on and (player.doing != "" or player.carrying or not rifle.choose()): return
 	player.armed = on
 	player.scoped = false
 	throwing.cancel()
-	cues.play("draw_rifle", player.eye())
+	cues.play("draw_rifle" if rifle.which == "rifle" else "cloth", player.eye())
 	watch.noise(player.global_position, 2.5, "draw")
 
 
