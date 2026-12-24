@@ -30,8 +30,9 @@ SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), 
             warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
             stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
             water_gate=(30, 6), city_wall_open=(10, 6), shelter_1=(5.2, 4.2), shelter_2=(9.9, 7.5), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
-            yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6))
-LINEAR = {"yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
+            yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6),
+            farmhouse=(10.2, 6.2), mud_wall=(4, .5), mud_corner=(.7, .7), farm_gate=(4, 1.2), field_shrine=(1.9, 1.6), levy_bar=(6, 1), haystack=(3, 3), corn_rack=(3.6, .8), grave=(3.1, 3.6), grave_posts=(4, .3), ruin=(8.2, 6.2), cave=(6, 6))
+LINEAR = {"grave_posts", "mud_wall", "mud_corner", "levy_bar", "yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
 # How many trees of a species were grown, art/nature/trees.json.
 FORMS = dict(pine=3, scholar=3, elm=2, willow=3, ginkgo=2, persimmon=2, juniper=2, bamboo=3, plum=2)
 STREET = 8.0      # half width of the market street
@@ -113,7 +114,7 @@ def compound(x0, z0, x1, z1, gate, tag, kind="yard_wall", gate_kind="house_gate"
             m = at - (a if key in "ns" else b)
             gaps = [(m - half, m + half)]
         wall(a, b, c, d, kind, tag, gaps)
-    corner = "palace_corner" if kind == "palace_wall" else "yard_corner"
+    corner = dict(palace_wall="palace_corner", mud_wall="mud_corner").get(kind, "yard_corner")
     for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)): put(corner, x, z, tag=tag)
     x, z = (at, z1 if side == "s" else z0) if side in "ns" else (x0 if side == "w" else x1, at)
     put(gate_kind, x, z, face if gate_yaw is None else gate_yaw, tag=tag, id=tag + "_gate")
@@ -522,17 +523,19 @@ def outside():
     # The He family's farm. The yard is swept earth, the gate looks south to the road.
     t = "farm"
     level = y(431, 60)
-    compound(417, 47, 445, 73, ("s", 437.0), t)
-    put("house_poor", 427, 51.6, S, level, t, id="farm_house")
-    put("house_poor", 420.6, 58, E, level, t, id="farm_store")
+    compound(417, 47, 445, 73, ("s", 437.0), t, "mud_wall", "farm_gate")
+    put("farmhouse", 427, 51.2, S, level, t, id="farm_house")
+    put("house_poor", 420.4, 60, E, level, t, id="farm_store")
     put("well", 440, 63, S, level, t, id="farm_well")
     for it in items[first:]: it["at"][1] = round(level, 3)
+    for it in items[first:]: it["at"][1] = round(level, 3)
     spot("farm_yard", 431, 59.5, S, t, (28, 3, 26)); spot("farm_field", 452, 104, S, t, (38, 1, 18))
-    for name, x, z, yaw in (("firewood", 443.6, 55, 0), ("firewood", 443.6, 57.4, .06), ("log", 441, 52.5, .4), ("axe", 440.6, 53.4, 0), ("vat", 432.6, 54.3, 0), ("vat_lidded", 433.6, 54.1, 1), ("vat_water", 424.4, 54.4, 0),
-                            ("clothes_line", 422.8, 66, E), ("hay_cart", 420.5, 68, .2), ("cart_hand", 442.5, 70, 2.8), ("basket_lidded", 431.5, 55.3, 0), ("basket_flat", 430.5, 56, 0), ("broom", 423.1, 54.2, 0),
-                            ("spinning_wheel", 430.2, 54.6, .3), ("stool_rough", 429.3, 55.4, 0), ("bench", 424, 54.8, 0), ("sacks", 424.6, 61.4, .2), ("ladder", 444.2, 66, W), ("trough", 443.4, 60.5, E), ("yoke", 423.6, 56.6, E), ("spade", 423.9, 60, 0),
-                            ("bucket", 441.3, 64.4, 0), ("jar_small", 431.8, 54, 0)): lay(name, x, z, yaw)
+    for name, x, z, yaw in (("firewood", 443.9, 51, 0), ("firewood", 443.9, 58.6, .06), ("log", 438.4, 50.2, .4), ("axe", 437.8, 51, 0), ("vat", 433.6, 52.3, 0), ("vat_lidded", 433.7, 51.2, 1), ("vat_water", 422.9, 54.6, 0),
+                            ("clothes_line", 422.8, 66, E), ("cart_hand", 442.5, 70, 2.8), ("basket_lidded", 430.9, 54.9, 0), ("basket_flat", 431.6, 55.1, 0), ("broom", 425.0, 54.5, 0),
+                            ("stool_rough", 429.6, 54.9, 0), ("bench", 425.4, 55.0, 0), ("sacks", 424.6, 61.4, .2), ("ladder", 444.2, 66, W), ("trough", 443.4, 60.5, E), ("yoke", 423.6, 56.6, E), ("spade", 423.9, 60, 0),
+                            ("bucket", 441.3, 64.4, 0), ("jar_small", 433.4, 53.2, 0)): lay(name, x, z, yaw)
     for x, z, s in ((424.6, 71, .9), (440, 77.5, .95), (415, 70, .9), (449, 52, 1.0), (411, 58, .9)): tree("persimmon", x, z, s)
+    put("haystack", 420.4, 69.2, 0, level, t); put("corn_rack", 441.6, 55.2, E, level, t)
     tree("scholar", 443, 79.5, .9); tree("elm", 413, 78, .9); tree("elm", 420, 44, .85)
     mark("chest", 424.4, 54.6, E, level)
 
@@ -544,23 +547,32 @@ def outside():
     house_("well", 336, 29.5, S, id="hamlet_well")
     spot("hamlet", 330, 24.5, S, "hamlet", (56, 3, 44))
     tree("scholar", 339, 32, 1.05); tree("elm", 318, 13.5, .95); tree("persimmon", 344, 6, .9); tree("persimmon", 320, 41, .9); tree("elm", 362, 30, .9)
-    lay("stone_lantern", 327, 29, 0); lay("bench", 334, 33, .4)
+    house_("field_shrine", 326, 28.6, S); house_("haystack", 352, 45, 0); house_("haystack", 306, 41, 0); house_("corn_rack", 338.5, 44.5, 0); house_("corn_rack", 318.5, 2.5, .1)
+    lay("bench", 334, 33, .4)
 
     # A pole across the east road, and those who sit by it.
     spot("levy_post", 215, 0, W, "levy", (8, 3, 10))
     for name, x, z, yaw in (("bench", 214, -5.4, .1), ("tea_table", 215.6, -5.2, 0), ("brazier_watch", 217, -3.8, 0), ("sacks", 212.4, -6.4, .3), ("sacks", 211, -5.2, 1.4), ("banner", 218.4, -5.6, W), ("weapon_rack", 216, -7.4, 0), ("lantern_post", 214.2, 4.4, N), ("cart_hand", 219.5, 5.6, 1.2)): lay(name, x, z, yaw)
+    house_("levy_bar", 216.4, .6, E, "levy")
     x, z = country.PADS["shrine"][:2]
-    spot("roadside_shrine", x, z, S, "country", (3, 2, 3)); lay("incense_burner", x, z + 1.4)
+    put("field_shrine", x, z, S, y(x, z), "country", id="roadside_shrine")
     spot("south_road", -3, 250, S, "country", (6, 3, 40))
     spot("ferry", 188, 90, W, "country", (6, 2, 12))
     props.append(dict(name="sampan", at=[180.4, -1.1, 88.5], yaw=.06, float=True)); props.append(dict(name="sampan", at=[180.2, -1.1, 96.5], yaw=3.0, float=True))
     spot("storm_field", 544, 141, 2.2, "country", (9, 5, 30))
     x, z = country.PADS["hermitage"][:2]
-    spot("hermitage", x, z, E, "mountain", (15, 4, 13))
-    mark("hideout", x - 3, z, E, y(x - 3, z), id=3, name="hermitage", place="hermitage")
+    spot("hermitage", x, z + 4, E, "mountain", (16, 4, 9))
+    put("cave", country.CAVE[0], country.CAVE[1], E, y(x, z), "mountain", id="hermitage_cave"); put("ruin", x + 2, z - 5.4, S, y(x, z), "mountain", id="hermitage_ruin")
+    mark("hideout", x - 6.6, z + 4.4, E, y(x, z), id=3, name="hermitage", place="hermitage")
+    # The dead of Stone Ford lie past the farm, on the way to the gully.
     x, z = country.PADS["graves"][:2]
-    spot("graves", x, z, S, "country", (22, 2, 18))
+    spot("graves", x, z, S, "country", (16, 2, 15)); put("grave_posts", x, z - .4, S, y(x, z), "country", id="grave_posts")
+    for dx, dz, turn in ((-5.2, -2.4, .1), (-2.0, -4.6, -.08), (1.9, -4.2, .05), (5.4, -2.6, -.12)): house_("grave", x + dx, z + dz, turn, "country")
+    for dx, dz, s in ((-7, -6, .95), (.2, -7.2, 1.05), (7.2, -5.6, .9)): tree("juniper", x + dx, z + dz, s)
+    # Older ones, whom nobody remembers, on the hill by the south road.
+    x, z = country.PADS["old_graves"][:2]
     for dx, dz in ((-8, -6), (-3, -8), (4, -8), (9, -5), (-9, -2), (11, -1)): tree("juniper", x + dx, z + dz, .95)
+    for dx, dz, turn in ((-6, -4, .1), (-1.5, -5, -.05), (3.5, -4.6, .05), (8, -3.6, -.1), (-3.6, .2, .12)): house_("grave", x + dx, z + dz, turn, "country")
     for id, name in PERCH.items():
         x, z, _, _, yaw, _ = country.PADS[id]; x, z = x + math.sin(yaw) * .6, z + math.cos(yaw) * .6
         mark("perch", x, z, yaw, y(x, z), id=id, name=name); spot(id, x, z, yaw, "perch", (2.6, 2, 2.6))

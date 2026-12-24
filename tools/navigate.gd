@@ -50,17 +50,18 @@ func _town(world: Node3D) -> int:
 
 func _outside(world: Node3D) -> int:
 	var mesh := NavigationMesh.new()
-	mesh.cell_size = 0.4
+	mesh.cell_size = 0.3
 	mesh.cell_height = 0.2
-	mesh.agent_radius = 0.4
+	# A hand more than a body, so that nobody is led along the very edge of a path.
+	mesh.agent_radius = 0.6
 	mesh.agent_height = 1.8
 	mesh.agent_max_climb = 0.2
 	mesh.agent_max_slope = 33.0
-	mesh.edge_max_error = 1.2
+	mesh.edge_max_error = 1.3
 	mesh.edge_max_length = 0.0
 	mesh.detail_sample_distance = 8.0
 	mesh.detail_sample_max_error = 1.0
-	mesh.region_min_size = 60.0
+	mesh.region_min_size = 40.0
 	mesh.region_merge_size = 60.0
 	mesh.filter_baking_aabb = AABB(Vector3(Country.REACH.position.x + 2.0, -4.0, Country.REACH.position.y + 2.0), Vector3(Country.REACH.size.x - 4.0, 140.0, Country.REACH.size.y - 4.0))
 	var source := NavigationMeshSourceGeometryData3D.new()
@@ -93,13 +94,13 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
 	var outside := func(at: Array) -> bool: return not TOWN.has_point(Vector2(at[0], at[2]))
 	for t: Dictionary in world.plan.trees:
-		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.05), 0.0)
+		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.3), 0.0)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
 		var size := Props.size(name)
 		if Props.table()[name].get("solid", "") == "post": size = Vector3(0.3, 1, 0.3)
-		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5, p.yaw)
+		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.15, 0.15), p.yaw)
 
 
 func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, path: String, settle := Callable()) -> int:

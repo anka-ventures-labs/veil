@@ -68,6 +68,8 @@ Surface surface_read(vec2 uv, vec2 uv2, vec4 tint, bool front) {
 
 	// Splash and dust at the foot of a wall, runs under its top.
 	float ground = at.y;
+	// The town is level. Outside it the field knows how high the ground lies.
+	if (max(abs(at.x) - 190.0, abs(at.z) - 210.0) > 0.0) { ground -= anka_field(at + vec3(n.x, 0.0, n.z) * 0.6).w; }
 	vec2 env = anka_field_surface(at, n);
 	float upright = 1.0 - smoothstep(0.3, 0.7, abs(n.y));
 	float foot = upright * (1.0 - smoothstep(0.0, 0.9 + 0.8 * broad, ground)) * wear * step(-0.5, ground);

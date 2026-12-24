@@ -223,6 +223,31 @@ static func ways() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "ways.json"))
 
 
+## The farmhouse is a room too small for the map, behind a door too narrow for
+## it: its free floor, and a step over the sill that people may take.
+static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
+	var out: Array[RID] = []
+	for b: Dictionary in plan.buildings:
+		if b.type != "farmhouse": continue
+		var at := Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.at[0], b.at[1] + 0.3, b.at[2]))
+		var floor_ := NavigationMesh.new()
+		floor_.cell_size = 0.2
+		floor_.cell_height = 0.2
+		floor_.vertices = PackedVector3Array([Vector3(-1.9, 0, -1.0), Vector3(1.7, 0, -1.0), Vector3(1.7, 0, 1.2), Vector3(-1.9, 0, 1.2)])
+		floor_.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+		var region := NavigationServer3D.region_create()
+		NavigationServer3D.region_set_use_async_iterations(region, false)
+		NavigationServer3D.region_set_map(region, map)
+		NavigationServer3D.region_set_transform(region, at)
+		NavigationServer3D.region_set_navigation_mesh(region, floor_)
+		var link := NavigationServer3D.link_create()
+		NavigationServer3D.link_set_map(link, map)
+		NavigationServer3D.link_set_start_position(link, at * Vector3(0.15, 0, 3.9))
+		NavigationServer3D.link_set_end_position(link, at * Vector3(0.15, 0, 1.1))
+		out.append_array([region, link])
+	return out
+
+
 ## Every triangle within `reach` of a way, for navigation.
 func faces(reach := 64.0) -> PackedVector3Array:
 	var near := {}

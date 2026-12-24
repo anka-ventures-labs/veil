@@ -111,12 +111,12 @@ func _ways() -> void:
 	var yard: Vector3 = w.place("farm_yard").at
 	var goals := {"the market": Vector3(30, 0, 0), "the south gate": Vector3(0, 0, 150)}
 	for id: String in PLACES + PERCHES:
-		if id != "farm_house": goals[id] = w.place(id).at
+		goals[id] = w.place(id).at
 	for m: Dictionary in w.marks("perch"): goals["the mark at " + m.id] = m.at
 	for name: String in goals:
 		var path := way(yard, goals[name])
 		var gap := path[-1].distance_to(goals[name]) if not path.is_empty() else 999.0
-		check(gap < (2.6 if name in ["farm_well", "farm_store", "ferry"] else 1.5), "from the farm to %s, ending %.1f m off" % [name, gap])
+		check(gap < (3.2 if name in ["farm_well", "farm_store", "ferry"] else 1.5), "from the farm to %s, ending %.1f m off" % [name, gap])
 
 
 func _sights(real: bool) -> void:
@@ -151,7 +151,7 @@ func _legs() -> void:
 	body.floor_snap_length = 0.4
 	root.add_child(body)
 	var legs := [["farm_yard", "hermitage"], ["hermitage", "thunder_rock"], ["thunder_rock", "eagle_ledge"], ["farm_yard", "farm_ledge"], ["hamlet", "kiln_knoll"], ["south_road", "grave_hill"],
-		["eagle_ledge", "west_wood"], ["farm_yard", "storm_field"], ["levy_post", "farm_field"]]
+		["eagle_ledge", "west_wood"], ["farm_yard", "storm_field"], ["levy_post", "farm_field"], ["farm_gate", "graves"], ["farm_yard", "east_gate"], ["farm_yard", "farm_house"]]
 	for leg: Array in legs:
 		var from: Vector3 = w.place(leg[0]).at
 		var to: Vector3 = w.place(leg[1]).at

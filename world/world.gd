@@ -45,6 +45,7 @@ var field := Field.new()
 
 var _marks := {}
 var _regions: Array[RID] = []
+var _rooms_ways: Array[RID] = []
 var _seconds := 0.0
 var _indoors := 1.0
 var _zoom := 1.0
@@ -240,10 +241,11 @@ func _navigate() -> void:
 		NavigationServer3D.region_set_map(region, navigation_map)
 		NavigationServer3D.region_set_navigation_mesh(region, load(path))
 		_regions.append(region)
+	_rooms_ways = Country.rooms(plan, navigation_map)
 
 
 func _exit_tree() -> void:
 	if navigation_map.is_valid():
-		for region in _regions: NavigationServer3D.free_rid(region)
+		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()

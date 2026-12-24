@@ -48,7 +48,7 @@ CRESTS = [
     [(418, -124, 121, 1.9), (412, -90, 93, 1.8), (405, -60, 66, 1.8), (398, -34, 45, 1.8), (390, -2, 25, 2.2)],
     [(385, -142, 106, 1.9), (352, -92, 70, 1.8), (318, -68, 46, 1.9), (282, -46, 22, 2.3)],
     # A loess knoll with a kiln in its side, and the hill of graves by the south road.
-    [(262, 112, 45, 1.75), (276, 124, 40, 1.9)],
+    [(262, 112, 45, 1.75), (277, 125, 41, 1.8), (297, 143, 32, 1.9), (319, 162, 20, 2.1), (340, 178, 8, 3.0)],
     [(54, 318, 48, 1.6), (76, 334, 40, 1.9), (100, 352, 25, 2.4)],
 ]
 # Broad rises of loess under the mountain: x, z, height, half widths.
@@ -66,12 +66,14 @@ SLOPE = [(0, 0), (15, 5), (35, 20), (57, 41), (90, 63), (130, 100), (200, 140), 
 PADS = dict(
     farm=(431, 60, 16.5, 15.5, 0.0, None), farm_store=(462, 48, 6, 5, 0.0, None), farm_field=(452, 104, 19, 9, 0.08, None),
     hamlet=(330, 21, 13, 9, 0.0, None), shrine=(286, 1.5, 3, 3, 0.0, None),
-    hermitage=(480, -152, 7.5, 6.5, 0.0, 64.0), graves=(86, 372, 11, 9, 0.0, None), kiln=(289, 82, 6, 5, 0.6, None),
+    hermitage=(480, -152, 9.5, 9, 0.0, 64.0), graves=(490, 112, 8, 8, 0.0, None), old_graves=(86, 372, 11, 9, 0.0, None), kiln=(289, 82, 6, 5, 0.6, None),
     levy=(216, 0, 9, 8, 0.0, None),
     # The lip a rifle lies on: yaw is the way it looks, +z before turning.
     thunder_rock=(400, -111, 1.8, 1.5, -1.51, 105.5), eagle_ledge=(261, -146, 1.8, 1.5, -1.12, 91.0), farm_ledge=(495, -45, 1.8, 1.5, -.56, None),
     kiln_knoll=(260, 111, 1.8, 1.5, -1.95, None), west_wood=(-132, -296, 1.8, 1.5, .1, None), grave_hill=(52, 317, 1.8, 1.5, -2.8, None))
 for name, x, z in (("a", 312, 6), ("b", 334, 4), ("c", 350, 14), ("d", 310, 34), ("e", 330, 40), ("f", 352, 36)): PADS["cottage_" + name] = (x, z, 6.0, 4.5, 0.0, None)
+
+CAVE = (468.4, -147.6)          # its middle; it looks east over the platform
 
 # Cart roads by their bends: half width, depth they have worn, points.
 ROADS = dict(
@@ -82,17 +84,18 @@ ROADS = dict(
     ferry_lane=(1.4, .1, [(187, 90), (199, 92)]),
     # Sunken lanes: carts and rain take a loess track down a hand a century.
     west_lane=(1.6, 1.3, [(-199, 40), (-240, 52), (-300, 58), (-360, 90), (-448, 104)]),
-    storm_lane=(1.3, .1, [(486, 96), (500, 114), (518, 126), (540, 138), (566, 160)]),
+    storm_lane=(1.3, .1, [(486, 96), (505, 106), (518, 124), (540, 138), (566, 160)]),
 )
 # Footpaths that find their own way between these, a man and a load wide.
 PATHS = dict(
-    mountain=[(447, 75), (470, 20), (508, -26), (520, -86), "hermitage"],
-    summit=["hermitage", (452, -156), (424, -128), "thunder_rock"],
+    mountain=[(447, 75), (470, 20), (508, -26), (520, -86), (487, -147)],
+    summit=[(476, -145), (452, -156), (424, -128), "thunder_rock"],
     crest=["thunder_rock", (352, -150), (306, -160), (284, -154), "eagle_ledge"],
     spur=[(306, -160), (296, -206), (230, -302), (110, -366), (-30, -350), "west_wood"],
     farm_watch=[(510, -30), "farm_ledge"],
-    kiln=[(298, 13), "kiln", (304, 108), (290, 140), (264, 140), "kiln_knoll"],
-    graves=[(-12, 268), (40, 376), "graves", (116, 350), (112, 322), (84, 334), "grave_hill"],
+    kiln=[(298, 13), "kiln", (318, 122), (326, 160), (297, 143), "kiln_knoll"],
+    graves=[(-12, 268), (40, 376), "old_graves", (116, 350), (112, 322), (84, 334), "grave_hill"],
+    dead=[(503, 105), "graves"],
     wood=[(-150, -221), (-160, -262), "west_wood"],
 )
 # A loess gully, cut down with upright sides: floor height, half width, points.
@@ -247,14 +250,22 @@ def make(picture=None):
         bend = np.zeros(len(p)); bend[k:-k] = np.abs(a[2 * k:] - a[:-2 * k]); turn = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(smooth(1.2, 2.2, bend), 15), 2)
         y = ndimage.gaussian_filter1d(y * (1 - turn) + ndimage.uniform_filter1d(y, 19, mode="nearest") * turn, 2, mode="nearest")
         y = rest(p, y, .19)
-        ways[name] = dict(half=.95 + .9 * turn, points=p, y=y); H = tread(H, p, y, ways[name]["half"] + .25)
+        ways[name] = dict(half=.95 + .9 * turn, points=p, y=y); H = tread(H, p, y, ways[name]["half"] + .5)
         L = len(p) * .5; print(f"path {name}: {L:.0f} m, {y[0]:.1f} to {y[-1]:.1f}, steepest {np.degrees(np.arctan(np.abs(np.gradient(y, .5)).max())):.0f} degrees")
     # Each way was cut through the one before. All together, only as wide as
     # they are, and the flat places over that.
     p, q, r = (np.concatenate([np.broadcast_to(w[k], len(w["y"])) if k == "half" else w[k] for w in ways.values()]) for k in ("points", "y", "half"))
-    d, i = cKDTree(p).query(np.stack([x.ravel(), z.ravel()], 1), distance_upper_bound=6); d, i = d.reshape(x.shape), np.minimum(i, len(p) - 1).reshape(x.shape)
-    e = np.maximum(d - r[i] - .2, 0); H = np.where(d < 6, np.clip(H, q[i] - 1.1 * e, q[i] + 1.3 * e), H)
+    band = np.zeros(x.shape, bool); band[np.clip(np.round(p[:, 1]).astype(int) - Z0, 0, x.shape[0] - 1), np.clip(np.round(p[:, 0]).astype(int) - X0, 0, x.shape[1] - 1)] = True
+    band = ndimage.binary_dilation(band, iterations=8); d, i = cKDTree(p).query(np.stack([x[band], z[band]], 1), k=28)
+    # In the crook of a bend the ground is what lies between both legs.
+    w = np.exp(-((d - d[:, :1]) / 1.1) ** 2); lift = (q[i] * w).sum(1) / w.sum(1); e = np.maximum(d[:, 0] - r[i[:, 0]] - .5, 0); H = H.copy()
+    H[band] = np.where(d[:, 0] < 6, np.clip(H[band], lift - 1.0 * e, lift + 1.2 * e), H[band])
     for name in PADS: H = pad(name, H, 1.2)
+
+    # The half-cave behind the hermitage is a shell of its own (city/kit/farm.py):
+    # a floor inside it, and the hill laid against its sides and back.
+    cx, cz = CAVE; dx = np.maximum(np.maximum(cx - 3.0 - x, x - cx - 3.0), 0); d = np.hypot(dx, np.maximum(np.abs(z - cz) - 3.0, 0)); y = levels["hermitage"]
+    H = np.where(d <= .01, y - .06, H); H = np.where((d > .01) & (d < 9) & (x < cx + 1.6), np.maximum(H, y + np.minimum(d * 3.6, 4.4)), H)
 
     # The two borders, last and exactly.
     H *= smooth(0, 3, town1); H = np.where(town1 <= 0, 0, H)
@@ -490,7 +501,7 @@ def maps(H, x, z, ways, fractal, limestone, town, outer):
     for name, w in ways.items():
         d, _ = cKDTree(w["points"]).query(np.stack([x.ravel(), z.ravel()], 1), distance_upper_bound=12); d = np.minimum(d, 99).reshape(H.shape); half = float(np.min(w["half"])); clear = np.minimum(clear, d - half)
         worn = np.maximum(worn, 1 - smooth(half * .75, half * 1.5 + .4, d + wobble * .35))
-    kept = np.full_like(H, 99); trod = dict(farm=1, hamlet=.9, levy=.9, hermitage=.7, kiln=.9, farm_store=.8, shrine=.7, graves=.25)
+    kept = np.full_like(H, 99); trod = dict(farm=1, hamlet=.9, levy=.9, hermitage=.7, kiln=.9, farm_store=.8, shrine=.7, graves=.35, old_graves=.25)
     for name, (px, pz, a, b, yaw, _) in PADS.items():
         c, s = math.cos(yaw), math.sin(yaw); u, v = (x - px) * c - (z - pz) * s, (x - px) * s + (z - pz) * c
         d = np.hypot(np.maximum(np.abs(u) - a, 0), np.maximum(np.abs(v) - b, 0))
