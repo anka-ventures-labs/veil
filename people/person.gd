@@ -288,21 +288,21 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	_bones.add_child(m)
 	m.skeleton = NodePath("..")
 	m.skin = load("res://art/people/meshes/skin_%s.res" % _me.sex)
-	if material in [Stock.hair, Stock.hair_far]: m.set_instance_shader_parameter("dye_hair", Stock.linear(_me.hair, _me.grey))
+	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
 	return m
 
 
 func _colour(m: MeshInstance3D, bare: bool) -> void:
 	var tone := Color(_tone())
-	m.set_instance_shader_parameter("dye_skin", Stock.linear(tone))
-	m.set_instance_shader_parameter("dye_hair", Stock.linear(_me.hair, _me.grey))
+	Stock.tint(m, "dye_skin", Stock.linear(tone))
+	Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	if bare:
-		m.set_instance_shader_parameter("looks", Vector4(_me.red, _me.stubble, _look_.dirt * 0.6, seed % 97))
+		Stock.tint(m, "looks", Vector4(_me.red, _me.stubble, _look_.dirt * 0.6, seed % 97))
 		return
 	for k in ["main", "under", "trim", "sash", "legs", "shoe", "metal", "extra", "hat", "band"]:
-		m.set_instance_shader_parameter("dye_" + k, Stock.linear(_look_[k]))
-	m.set_instance_shader_parameter("worn", Vector4(_look_.worn, _look_.dirt, _look_.badge, seed % 97 / 9.7))
+		Stock.tint(m, "dye_" + k, Stock.linear(_look_[k]))
+	Stock.tint(m, "worn", Vector4(_look_.worn, _look_.dirt, _look_.badge, seed % 97 / 9.7))
 
 
 func _tone() -> Color:
@@ -328,18 +328,18 @@ func _thing(prop: String) -> MeshInstance3D:
 	m.mesh = Stock.mesh("prop_" + prop)
 	m.material_override = Stock.cloth
 	var wood := {"spear": "5a2a1c", "crossbow": "4a2f1e", "sword": "3a2418", "scabbard": "2a1a14", "broom": "8a7350", "basket": "a08a58", "pole": "8f7a50", "fan": "d8ccb0", "rifle": "4b4a40", "lantern": "5a4028", "lantern_hand": "5a4028"}
-	for k in ["main", "extra"]: m.set_instance_shader_parameter("dye_" + k, Stock.linear(Color(wood.get(prop, "6b5139"))))
-	if prop in ["broom"]: m.set_instance_shader_parameter("dye_extra", Stock.linear(Color("8a7040")))
-	if prop in ["basket"]: m.set_instance_shader_parameter("dye_extra", Stock.linear(Color("5a6a38")))
-	if prop in ["fan"]: m.set_instance_shader_parameter("dye_under", Stock.linear(Color("d8ccb0")))
-	m.set_instance_shader_parameter("dye_trim", Stock.linear(Color("4a3a28")))
-	m.set_instance_shader_parameter("dye_sash", Stock.linear(Color("8a1f18")))
-	m.set_instance_shader_parameter("dye_metal", Stock.linear(Color(Stock.IRON if not prop in ["scabbard"] else Stock.BRASS)))
-	m.set_instance_shader_parameter("dye_shoe", Stock.linear(Color("242321")))
-	m.set_instance_shader_parameter("worn", Vector4(0.4, 0.1, 0, seed % 97 / 9.7))
+	for k in ["main", "extra"]: Stock.tint(m, "dye_" + k, Stock.linear(Color(wood.get(prop, "6b5139"))))
+	if prop in ["broom"]: Stock.tint(m, "dye_extra", Stock.linear(Color("8a7040")))
+	if prop in ["basket"]: Stock.tint(m, "dye_extra", Stock.linear(Color("5a6a38")))
+	if prop in ["fan"]: Stock.tint(m, "dye_under", Stock.linear(Color("d8ccb0")))
+	Stock.tint(m, "dye_trim", Stock.linear(Color("4a3a28")))
+	Stock.tint(m, "dye_sash", Stock.linear(Color("8a1f18")))
+	Stock.tint(m, "dye_metal", Stock.linear(Color(Stock.IRON if not prop in ["scabbard"] else Stock.BRASS)))
+	Stock.tint(m, "dye_shoe", Stock.linear(Color("242321")))
+	Stock.tint(m, "worn", Vector4(0.4, 0.1, 0, seed % 97 / 9.7))
 	if prop.begins_with("lantern"):
-		m.set_instance_shader_parameter("dye_under", Stock.linear(Color("c9a870")))
-		m.set_instance_shader_parameter("lit_paper", 3.0)
+		Stock.tint(m, "dye_under", Stock.linear(Color("c9a870")))
+		Stock.tint(m, "lit_paper", 3.0)
 		var lamp := OmniLight3D.new()
 		var at: Array = Stock.facts["prop_" + prop].light
 		lamp.position = Vector3(at[0], at[1], at[2])

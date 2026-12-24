@@ -211,7 +211,8 @@ func set_quality(tier: String) -> void:
 	env.ssr_max_steps = 32 if level < 3 else 64
 	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
 	# on, as many samples as settings.gd gives the view.
-	Trees.samples([1, 1, 2, 4][level])
+	# The browser's renderer divides coverage otherwise, and twigs come out white.
+	Trees.samples(1 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else [1, 1, 2, 4][level])
 	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
 	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
 	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

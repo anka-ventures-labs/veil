@@ -87,6 +87,19 @@ static func bind(tell: Callable) -> void:
 	for m: ShaderMaterial in _heads.values(): tell.call(m)
 
 
+## One value of one mesh. A browser holds them for 256 meshes only, so there
+## each mesh wears a copy of the material instead.
+static func tint(m: MeshInstance3D, key: String, value: Variant) -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		m.set_instance_shader_parameter(key, value)
+		return
+	if not m.has_meta("own"):
+		m.set_meta("own", true)
+		m.material_override = m.material_override.duplicate()
+		_tell(m.material_override)
+	m.material_override.set_shader_parameter(key, value)
+
+
 static func _tell(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("dots", _dots)
 	for c in _listeners:

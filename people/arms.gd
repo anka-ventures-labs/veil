@@ -56,8 +56,8 @@ func _build() -> void:
 	m.skeleton = NodePath("..")
 	var look := Stock.look("player", 0, Stock.body("player", 0))
 	for k in ["main", "under", "trim", "sash", "legs", "shoe", "metal", "extra", "hat", "band"]:
-		m.set_instance_shader_parameter("dye_" + k, Stock.linear(look[k]))
-	m.set_instance_shader_parameter("worn", Vector4(look.worn, look.dirt, 0, 0.0))
+		Stock.tint(m, "dye_" + k, Stock.linear(look[k]))
+	Stock.tint(m, "worn", Vector4(look.worn, look.dirt, 0, 0.0))
 
 
 func follow(model: Node3D, doing := "", phase := 0.0) -> void:

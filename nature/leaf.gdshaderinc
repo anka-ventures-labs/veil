@@ -29,7 +29,17 @@ void fragment() {
 	if (span_hides(FRAGCOORD.xy, root, eye)) { discard; }
 	vec4 a = texture(sprig_albedo, UV);
 	vec4 r = texture(sprig_relief, UV);
-	float level = textureQueryLod(sprig_albedo, UV).y;
+	float level;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// WebGL has no textureQueryLod.
+	{
+		vec2 across = dFdx(UV) * vec2(textureSize(sprig_albedo, 0));
+		vec2 down = dFdy(UV) * vec2(textureSize(sprig_albedo, 0));
+		level = max(0.5 * log2(max(max(dot(across, across), dot(down, down)), 1e-8)), 0.0);
+	}
+#else
+	level = textureQueryLod(sprig_albedo, UV).y;
+#endif
 	float noise = cover_noise(FRAGCOORD.xy, COLOR.g);
 #ifdef TWIGS
 	// Cards behind one another fill the same samples, so each counts for more.

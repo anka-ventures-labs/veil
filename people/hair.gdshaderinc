@@ -9,9 +9,10 @@
 //   G root to tip, B sway, A whether it greys.
 #include "light.gdshaderinc"
 
+#include "res://people/per_mesh.gdshaderinc"
 uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_disable;
 global uniform vec4 veil_wind;
-instance uniform vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
+PER_MESH vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
 
 // The room's light, by point: the cards are small and lie many deep.
 varying vec4 room;

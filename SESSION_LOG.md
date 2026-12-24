@@ -163,3 +163,18 @@ found what the campaign test, which stands before people and reads by a call, co
 23:00: archive never noticed, exchange once clean and lost when it went the straight way at two,
 yamen, barracks and the palace's granary paper reached but hunted. The Emperor's rooms at night
 beat it every time over the wall and never as a servant who came in before the drum.
+
+### A Mac app and a browser version
+
+`tools/release.sh mac|web OUT` builds either from a copy of the project, as Mirasa does from one
+Godot project. (Wanderlust's browser game is other code, in Three.js.)
+
+- The Mac export never worked before: Apple chips need `import_etc2_astc`, which is off here
+  because it converts 220 textures for some half an hour. The script turns it on in its copy.
+- The browser draws with Compatibility on WebGL 2, on one thread. Only three things broke: `textureQueryLod`
+  (measured from the slope there), values per mesh (256 meshes at most, so each mesh wears its own
+  material, `Stock.tint`), and the coverage trick for twigs (`Trees.samples(1)`).
+- `tools/lighter.py` halves and caps pictures for it: 945 MB came down to 502, 414 when compressed.
+  Mirasa allows itself 32. It has to load by district before strangers are sent a link.
+- Seen in Chromium on a software renderer: title, menus by key and mouse, the opening. Nobody has
+  measured frames on a graphics card, and nothing culls hidden houses there: 2966 draws in the market.
