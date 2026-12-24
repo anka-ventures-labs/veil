@@ -21,7 +21,7 @@
 "after_shot":{"place":"farm_yard","cast":{"tian":{"who":"tian"},"lan":{"who":"lan"},"b":{"role":"guard","seed":33,"name":"A levy man"}},"shots":[
  {"time":3.0,"put":[["tian",[0,1],0,"idle"],["lan",[-2,0.4],20,"idle"],["b",[2.4,4.4],180,"idle"]],"cue":[[0.1,"crack"]],"act":[[0.2,"tian","startle"],[0.2,"b","startle"]],"cam":{"from":[-2.4,1.3,3.8],"look":"tian","fov":34}},
  {"cam":{"from":[0.8,1.5,2.0],"look":"b","fov":34},"says":[["b","There's no cloud. There's not one cloud."]],"go":[]},
- {"time":2.4,"go":[["b",[3,16],5.2]],"cam":{"from":[-1.0,1.0,1.0],"look":"b","fov":50},"says":[["b","Thunder! THUNDER!"]]},
+ {"time":2.4,"go":[["b",[6.1,15],5.2]],"cam":{"from":[-1.0,1.0,1.0],"look":"b","fov":50},"says":[["b","Thunder! THUNDER!"]]},
  {"fade":"out","time":4.2,"cam":{"from":[0.7,1.5,2.4],"to":[0.5,1.4,2.2],"look":"tian","fov":30},"says":[["lan","Father. Don't look up there."],["tian","I am looking at the weather."]]}]},
 
 "city":{"place":"east_gate","cast":{"me":{"me":true},"tian":{"who":"tian"},"g":{"role":"guard","seed":41,"hold":"spear","name":"A guard"},"h":{"role":"guard","seed":44,"hold":"spear","name":"A guard"}},"shots":[
