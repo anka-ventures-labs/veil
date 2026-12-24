@@ -12,7 +12,7 @@ const CELL := 64.0
 
 func build(rows: Array, country: Country, field: Field) -> void:
 	if rows.is_empty() or not open(PACK): return
-	lay(rows, country.height, {"tones": TONES, "hue": 0.22, "cell": 20.0, "reach": 420.0, "detail": 0.25})
+	lay(rows, country.height, {"tones": TONES, "hue": 0.22, "cell": 52.0, "reach": 340.0, "detail": 0.25})
 	for material in materials: field.bind(material)
 	var hulls := {}
 	var bodies := {}

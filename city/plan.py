@@ -664,8 +664,8 @@ def wild():
 
     # Low plants where one walks.
     low = 0
-    for _ in range(90000):
-        k = dice.randrange(len(P)); a = dice.uniform(0, 6.283); r = R[k] + abs(dice.gauss(0, 7)) + .25; x, z = P[k][0] + math.cos(a) * r, P[k][1] + math.sin(a) * r
+    for _ in range(160000):
+        k = dice.randrange(len(P)); a = dice.uniform(0, 6.283); r = R[k] + abs(dice.gauss(0, 9)) + .25; x, z = P[k][0] + math.cos(a) * r, P[k][1] + math.sin(a) * r
         if not (country.X0 + 2 < x < country.X1 - 2 and country.Z0 + 2 < z < country.Z1 - 2) or abs(x) < 191 and abs(z) < 211: continue
         w, f, t, _ = at(cover, x, z); g = float(at(near, x, z))
         if g < .2 or t > .55 or f > .5 and g > 2.2 and dice.random() > .10: continue
@@ -674,7 +674,7 @@ def wild():
         if lean > 1.1: continue
         scrub = f < .4 and dice.random() < .30; kind = "weed" if scrub else dice.choices(("grass", "grass_low", "weed", "rosette"), (5, 5, 1.2, .5 if lean < .15 else 0))[0]
         PLANTS[kind].append([round(x, 2), round(y(x, z) - .02 - .05 * lean, 2), round(z, 2), round(dice.uniform(0, 6.283), 2), round(dice.uniform(1.5, 2.6) if scrub else dice.uniform(.8, 1.35), 2)]); low += 1
-        if low > 15000: break
+        if low > 24000: break
 
     # Stones: [x, z, length, breadth, height out of the ground, turn], as addons/anka_world/stones takes them.
     stones = []

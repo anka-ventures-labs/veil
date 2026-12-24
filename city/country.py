@@ -507,7 +507,7 @@ def maps(H, x, z, ways, fractal, limestone, town, outer):
     for name, (px, pz, a, b, yaw, _) in PADS.items():
         c, s = math.cos(yaw), math.sin(yaw); u, v = (x - px) * c - (z - pz) * s, (x - px) * s + (z - pz) * c
         d = np.hypot(np.maximum(np.abs(u) - a, 0), np.maximum(np.abs(v) - b, 0))
-        if name != "farm_field": kept = np.minimum(kept, d)
+        if name != "farm_field": kept = np.minimum(kept, d - (7 if name.startswith(("cottage", "hamlet", "farm")) else 0))
         much = trod.get(name, .8 if name.startswith("cottage") else .5 if name in PERCHES else 0); worn = np.maximum(worn, much * (1 - smooth(-.5, 4, d + wobble * 1.5)))
     wide = ndimage.gaussian_filter(H, 7); hilly = ndimage.gaussian_filter(steep, 5)
     patch = fractal(x, z, 62, 95, 3)

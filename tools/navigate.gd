@@ -95,7 +95,7 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
 	var outside := func(at: Array) -> bool: return not TOWN.has_point(Vector2(at[0], at[2]))
 	for t: Dictionary in world.plan.trees:
-		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.5), 0.0)
+		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.7), 0.0)
 	var by_way := {}
 	var each := Country.ways()
 	for name: String in each:
@@ -104,14 +104,14 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 				for b in 25: by_way[Vector2i(floori(p[0] / 4.0) + a - 12, floori(p[2] / 4.0) + b - 12)] = true
 	for kind: String in world.plan.get("wood", {}):
 		for t: Array in world.plan.wood[kind]:
-			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + 0.5), 0.0)
-	for s: Vector4 in world.rocks.solids: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.5), 0.4)
+			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + 0.7), 0.0)
+	for s: Vector4 in world.rocks.solids: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.7), 0.4)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
 		var size := Props.size(name)
 		if Props.table()[name].get("solid", "") == "post": size = Vector3(0.3, 1, 0.3)
-		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.5, 0.5), p.yaw)
+		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.75, 0.75), p.yaw)
 
 
 func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, path: String, settle := Callable()) -> int:

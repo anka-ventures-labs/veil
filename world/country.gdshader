@@ -125,8 +125,24 @@ void fragment() {
 	float held = smoothstep(0.35, 0.65, c.g + (mid - 0.5) * 0.4);
 	if (held > 0.0) {
 		Crop field = field_strips(p, grain, mid, specks);
-		albedo = mix(albedo, field.albedo * mix(1.0, rubbed, 0.75), held);
-		bump.xz += field.bump * held * 1.4;
+		vec3 crop = field.albedo * mix(1.0, rubbed, 0.75);
+		vec3 rough = vec3(field.bump.x, 0.0, field.bump.y) * 1.2;
+		// Close to, wheat is rows of blades on bare soil, and turned earth is clods.
+		float hand = (1.0 - smoothstep(0.012, 0.06, grain)) * (1.0 - field.track) * (1.0 - field.baulk);
+		if (hand > 0.0) {
+			if (field.id >= 0.84) {
+				float drill = abs(fract(field.across / 0.21 + (surface_noise(p * 3.0) - 0.5) * 0.35) - 0.5) * 2.0;
+				float blades = smoothstep(0.25, 0.75, drill * 0.75 + surface_noise(p * 23.0) * 0.6 - 0.15 + (specks - 0.5) * 0.5);
+				crop = mix(crop, mix(vec3(0.168, 0.130, 0.090) * rubbed, vec3(0.095, 0.112, 0.048) * mix(0.6, 1.5, surface_noise(p * 41.0)), blades), hand * 0.85);
+			} else if (field.id > 0.36) {
+				Lay clods = lay_read(lay[3], p * 1.7, dx * 1.7, dy * 1.7);
+				crop *= mix(1.0, clamp(grey(clods.albedo) / 0.19, 0.45, 1.5), hand * 0.75);
+				rough += vec3(clods.relief.x * 2.0 - 1.0, 0.0, 1.0 - clods.relief.y * 2.0) * hand;
+				hollow = mix(hollow, clods.relief.a, hand);
+			}
+		}
+		albedo = mix(albedo, crop, held);
+		bump = mix(bump, bump * 0.4 + rough, held);
 	}
 	// Banks of raw loess between the treads, upright and pale, with roots in them.
 	float bank = smoothstep(0.42, 0.75, steep) * (1.0 - a.a);

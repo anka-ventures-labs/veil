@@ -23,7 +23,7 @@ MUD = Look(RAMMED, (.50, .61, .84), 0, .05)             # loess is a greyer yell
 SMOKED = Look(PLASTER, (.40, .35, .285), 0, .05)       # old limewash over a stove
 REED_MAT = Look(BAMBOO, (.80, .66, .42), 0, .08)
 COB, PEPPER = Look(PLASTER, (.76, .43, .08), .1, .15), cloth(.50, .06, .03)
-TURF = Look(RAMMED, (.44, .50, .52), 0, .05)
+TURF = Look(RAMMED, (.36, .43, .52), 0, .05)
 WEATHERED = Look(ROCK, (.66, .75, .86), 0, .06)          # the scan is a brown stone, the range is grey limestone
 RUBBLE = Look(ROCK, (.60, .67, .74), 0, .08)
 

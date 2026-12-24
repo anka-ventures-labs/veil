@@ -22,7 +22,7 @@ vec3 tilth(float id) {
 	return vec3(0.132, 0.128, 0.070);
 }
 
-struct Crop { vec3 albedo; vec2 bump; float baulk; float track; };
+struct Crop { vec3 albedo; vec2 bump; float baulk; float track; float across; float id; };
 
 // grain: metres a pixel covers. mid and fine: stains, 0 to 1.
 Crop field_strips(vec2 p, float grain, float mid, float fine) {
@@ -55,6 +55,8 @@ Crop field_strips(vec2 p, float grain, float mid, float fine) {
 	c.albedo = crop;
 	c.baulk = baulk;
 	c.track = track;
+	c.across = across;
+	c.id = id;
 	return c;
 }
 #endif
