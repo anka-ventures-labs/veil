@@ -51,8 +51,9 @@ func setup(of: Node3D) -> void:
 
 
 ## Is there anybody to fight here at all?
-static func hostile(who: Node3D) -> bool:
-	return who != null and is_instance_valid(who) and who.up() and who.visible and who.is_in_group("watch")
+## Anything may be handed in, also somebody who has left the world.
+static func hostile(who: Variant) -> bool:
+	return is_instance_valid(who) and who.up() and who.visible and who.is_in_group("watch")
 
 
 ## In a fight: somebody near is after him, or he has just hit somebody.
@@ -220,6 +221,9 @@ func _threat() -> bool:
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	_since += dt
+	if not is_instance_valid(foe): foe = null
+	if not is_instance_valid(last): last = null
+	if not is_instance_valid(_whom): _whom = null
 	_wait = maxf(0.0, _wait - dt)
 	_safe = maxf(0.0, _safe - dt)
 	_step_left = maxf(0.0, _step_left - dt)

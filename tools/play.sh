@@ -1,8 +1,26 @@
 #!/bin/sh
 # Prepares the artwork, makes sure that all of it is there, and starts the game:
 #   sh tools/play.sh
-# The first time takes ten minutes or more, afterwards seconds. "sh tools/play.sh check" only prepares.
+# The first time takes ten minutes or more, afterwards seconds. It updates itself. "check" after it only
+# prepares, and "stay" plays what is here.
 cd "$(dirname "$0")/.." || exit 1
+
+# Fetches the newest version first, unless something was changed here by hand.
+# Godot writes small notes (.uid, .import) beside new files; where the newest
+# version brings its own, ours make way, or git would refuse.
+if [ "$1" != stay ] && [ "$1" != check ] && git rev-parse -q --verify '@{u}' >/dev/null 2>&1 && git diff --quiet HEAD 2>/dev/null; then
+	if git fetch -q 2>/dev/null; then
+		if ! git merge-base --is-ancestor '@{u}' HEAD; then
+			echo "Updating to the newest version."
+			git ls-files --others --exclude-standard | grep -E '\.(uid|import)$' | while IFS= read -r note; do
+				git cat-file -e "@{u}:$note" 2>/dev/null && rm -f "$note"
+			done
+			git merge -q --ff-only '@{u}' || echo "Could not update. Playing the version that is here."
+			# This file may be a newer one now.
+			exec sh tools/play.sh stay
+		fi
+	else echo "Could not look for updates. Playing the version that is here."; fi
+fi
 godot=
 for app in "$GODOT" /Applications/Godot*.app/Contents/MacOS/Godot "$HOME"/Applications/Godot*.app/Contents/MacOS/Godot \
 	"$HOME"/Downloads/Godot*.app/Contents/MacOS/Godot "$(command -v godot)"; do

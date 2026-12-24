@@ -17,6 +17,7 @@ func play() -> void:
 	await _grenades()
 	await _armor()
 	await _healing()
+	await _gone()
 
 
 func key(action: String, down := true) -> void:
@@ -317,3 +318,38 @@ func _healing() -> void:
 		if game.page == "scene": game.cinema.finish()
 		await seconds(0.1)
 		check(game.state.health >= (100.0 if id == "lan" else 80.0) and game.page == "", "and gives it", [game.state.health, game.page])
+
+
+## People are taken out of the world all the time: a stage is struck, a day
+## goes by. Nothing may go on asking about them.
+func _gone() -> void:
+	part("Somebody who is no longer there")
+	var g: Node3D = await ring(1.4, false)
+	g.rotation.y = PI * 0.5
+	game.reach.look()
+	check(game.reach.grip.has("who"), "he can be taken hold of")
+	game.watch.guards.erase(g)
+	game.ways.forget(g)
+	g.free()
+	check(not game.reach.grip.has("who"), "gone, he cannot")
+	game.ui.hud.queue_redraw()
+	await tap("fire")
+	await tap("takedown")
+	g = await ring(1.8)
+	key("aim")
+	await seconds(0.1)
+	await tap("fire")
+	await seconds(0.3)
+	check(game.fight.locked and game.fight.last == g, "one is locked on and hit")
+	game.marked[g] = true
+	game.watch.guards.erase(g)
+	game.ways.forget(g)
+	g.free()
+	await seconds(0.3)
+	await tap("fire")
+	await tap("takedown")
+	await seconds(0.3)
+	key("aim", false)
+	game.ui.hud.queue_redraw()
+	await seconds(0.2)
+	check(not game.fight.locked and not game.fight.on() and game.marked.is_empty(), "gone, the fight is over")

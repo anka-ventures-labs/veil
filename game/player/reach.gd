@@ -14,13 +14,19 @@ var game: Node3D
 ## {label, act: Callable, at}
 var use := {}
 ## {label, act} or {label, who, how}. How: from behind, "ladder", "hay" or "ledge".
-var grip := {}
+var grip := {}: get = _grip_now
 var grab: RefCounted
 var chests: Array = []
 var _press := {}
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
 var _whistled := -9.0
+
+
+## Whoever it was about may have left the world since the last look.
+func _grip_now() -> Dictionary:
+	if grip.has("who") and not is_instance_valid(grip.who): grip = {}
+	return grip
 
 
 func setup(of: Node3D) -> void:
