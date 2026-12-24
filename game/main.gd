@@ -98,6 +98,8 @@ var telling := {}
 var _near := {}
 var _frame := 0
 var _taken := -1.0
+## What the watch kept of him the last time. See watch.taken.
+var _lost := {}
 var _closing := false
 var _hour_shown := -1
 var _after_tale := ""
@@ -834,7 +836,7 @@ func wait_until(hour: float, asleep: bool) -> void:
 	legend.fade(hours)
 	_set_clock()
 	_hour_shown = int(state.hour)
-	watch.forget_all()
+	watch.pass_hours(hours)
 	bodies.tick()
 	court.settle()
 	crowd.fill()
@@ -847,6 +849,7 @@ func wait_until(hour: float, asleep: bool) -> void:
 func _captured() -> void:
 	player.gone = true
 	player.scoped = false
+	_lost = watch.taken("beaten")
 	player.armed = false
 	if player.carrying: reach.put_down()
 	_taken = 3.4
@@ -855,8 +858,6 @@ func _captured() -> void:
 
 
 func _wake_up() -> void:
-	var lost := mini(5, state.bag.coin)
-	state.give("coin", -lost)
 	state.health = 70.0
 	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else wake_at().at
 	player.doing = ""
@@ -865,8 +866,9 @@ func _wake_up() -> void:
 	player.global_position = ways.nearest(at) + Vector3(0, 0.05, 0) if state.base >= 0 else at
 	player.gone = false
 	bolts.clear()
-	wait_until(fposmod(state.hour + 5.0, 24.0), false)
-	note("They took %d coin and threw you out for dead. Someone carried you here." % lost)
+	wait_until(state.hour, false)
+	note("They took %d coin and threw you out for dead. Someone carried you here." % _lost.coin)
+	if _lost.items: note("What you had to shoot with is locked up in %s." % _lost.name)
 
 
 func leave() -> void:
@@ -931,7 +933,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause"): open("pause")
 	elif e.is_action_pressed("map"): open("map")
 	elif e.is_action_pressed("craft"): open("craft")
-	elif e.is_action_pressed("wait"): open("wait")
+	elif e.is_action_pressed("wait"):
+		if watch.hunted(): note("Not while they are after you.")
+		else: open("wait")
 	elif e.is_action_pressed("save"):
 		if save("1"): note("Saved in the first slot.")
 	else: _play_key(e)
@@ -955,6 +959,7 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("takedown"): reach.press(false)
 	elif e.is_action_pressed("kill"): reach.press(true)
 	elif e.is_action_released("takedown") or e.is_action_released("kill"): reach.let_go()
+	elif e.is_action_pressed("whistle") and not p.scoped: reach.whistle()
 	elif e.is_action_pressed("dress"): open("clothes")
 	elif e.is_action_pressed("thunder"): throwing.choose(2)
 	elif e.is_action_pressed("slot1"): throwing.choose(0)
@@ -974,7 +979,10 @@ func _play_key(e: InputEvent) -> void:
 
 
 func draw_rifle(on: bool) -> void:
-	if on and (player.doing != "" or player.carrying): return
+	if on and (player.doing != "" or player.carrying or player.holding): return
+	if on and watch.seized("rifle"):
+		note("They have it locked up in %s." % state.evidence.name)
+		return
 	player.armed = on
 	player.scoped = false
 	throwing.cancel()
@@ -990,7 +998,7 @@ func _raise_rifle() -> void:
 
 func change_clothes(to: String) -> void:
 	open("")
-	if to == state.worn or player.doing != "" or player.carrying: return
+	if to == state.worn or player.doing != "" or player.carrying or player.holding: return
 	player.armed = false
 	cues.play("cloth", player.global_position)
 	player.begin("dress", 2.6, func() -> void:

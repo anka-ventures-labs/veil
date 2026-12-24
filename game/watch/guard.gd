@@ -18,6 +18,8 @@ var known := Vector3.ZERO
 var known_at := -999.0
 var seen := false
 ## beat {points, loop, slot}, post {at, yaw}, escort {of, slot} or reserve {}.
+## A man taken off his round to watch a place has {keeps, was} besides, and one
+## of a dynasty that is afraid {extra}.
 var duty := {"kind": "reserve"}
 var ranged := false
 var captain := false
@@ -29,7 +31,16 @@ var alert := 0.0
 var striking := -1.0
 var staggered := 0.0
 var lantern: OmniLight3D
+## The two or three he goes back along the line of a shot with. See hunt.gd.
+var party := {}
 
+## A way that needs climbing, or a place to wait under one: {to, pace, urgent,
+## way, up, wait}.
+var _route := {}
+var _then: Array = []
+var _again := 0.0
+var _nerve := 0.0
+var _passed := -999.0
 var _step := 0
 var _back := false
 var _rest := 0.0
@@ -62,8 +73,9 @@ func think(dt: float) -> void:
 	_clock += dt
 	staggered = maxf(0.0, staggered - dt)
 	_reload = maxf(0.0, _reload - dt)
-	if staggered > 0.0: return
+	if staggered > 0.0 or held_by: return
 	_look_for_player(dt)
+	if climbing: return
 	_glance -= dt
 	if _glance <= 0.0 and away < 130.0:
 		_glance = 0.5
@@ -71,6 +83,7 @@ func think(dt: float) -> void:
 	if runner:
 		_run_to_drum(dt)
 		return
+	if not _route.is_empty(): _follow(dt)
 	match mind:
 		Mind.CALM: _on_duty(dt)
 		Mind.CURIOUS: _wonder(dt)
@@ -86,14 +99,15 @@ func _look_for_player(dt: float) -> void:
 	var quality := 0.0
 	seen = false
 	if away < 70.0 and not p.hidden and not p.gone:
-		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.0
+		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
 		if game.state.fates.get("lin", "") == "dead": alert += 0.7
 		quality = Senses.sight(eye(), forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert)
 		if quality > 0.0: quality *= game.exposure(eye())
-	var wrong: float = game.disguise.offence
-	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, 0.3 if game.disguise.blended else 0.8)
+	var wrong: float = game.disguise.offence_at(away)
+	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
 	# In borrowed uniform, up close, among men who know each other.
 	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1: wrong = maxf(wrong, 0.3)
+	if quality > 0.0: wrong = maxf(wrong, _stranger())
 	var rate: float = quality * wrong * 2.3 * game.level().sight
 	if rate > 0.03:
 		meter = minf(1.0, meter + rate * dt)
@@ -110,6 +124,14 @@ func _look_for_player(dt: float) -> void:
 		turn_to(Mind.CURIOUS)
 
 
+## Once there is talk of a ghost, a man by himself whom he does not know is
+## stopped and looked over.
+func _stranger() -> float:
+	var talk: float = game.watch.legend("known")
+	if talk < 0.25 or away > 9.0 or game.disguise.degree >= 0.6 or game.state.worn == "watchman" or game.state.elapsed - _passed < 150.0: return 0.0
+	return 0.19 * talk
+
+
 func _know(at: Vector3) -> void:
 	known = at
 	known_at = game.state.elapsed
@@ -120,6 +142,7 @@ func spot() -> void:
 	meter = 1.0
 	_know(game.player.global_position)
 	if mind != Mind.HUNT:
+		party = {}
 		turn_to(Mind.HUNT)
 		game.watch.spotted(self)
 
@@ -163,6 +186,7 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 		spot()
 		return
 	_know(at)
+	if loud == "shot" and _bolts(): return
 	if loud in ["shot", "boom", "cracker", "shout", "scream"]:
 		search_at(at, 45.0)
 	elif mind in [Mind.CALM, Mind.RETURN]:
@@ -172,13 +196,24 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 		search_at(at, 22.0)
 
 
+## At night, alone, with what they say about the lightning: he runs.
+func _bolts() -> bool:
+	if game.world.night < 0.5 or duty.kind == "escort" or has_meta("stage") or randf() > game.watch.legend("fear") * 0.55 - 0.1: return false
+	if game.around(global_position, 9.0).any(func(o: Node3D) -> bool: return o != self and o.is_in_group("watch") and o.up()): return false
+	turn_to(Mind.RETURN)
+	say("afraid")
+	go(game.watch.barracks, 4.6, true)
+	return true
+
+
 func _plain_before(p: Node3D) -> bool:
-	if not (p.armed or p.taking) or p.hidden or p.gone or away > 18.0 or game.light_on_player < 0.15: return false
+	if not (away < game.disguise.shown() or p.taking) or p.hidden or p.gone or away > 18.0 or game.light_on_player < 0.15: return false
 	return forward().dot((p.global_position - global_position).normalized()) > 0.5 and game.clear(eye(), p.chest())
 
 
 func search_at(at: Vector3, seconds: float) -> void:
-	if not up() or runner: return
+	if not up() or runner or held_by: return
+	party = {}
 	_know(at)
 	_left = seconds * game.level().patience
 	if mind != Mind.SEARCH: turn_to(Mind.SEARCH)
@@ -190,6 +225,7 @@ func turn_to(to: Mind) -> void:
 	mind = to
 	_clock = 0.0
 	striking = -1.0
+	_nerve = 0.0
 	person.look_at_point(null)
 	face(null)
 	match to:
@@ -228,6 +264,101 @@ func say(what: String) -> void:
 	game.watch.call_out(self, what)
 
 
+# ------------------------------------------------------------------ climbing
+
+## Goes there, by a ladder or a friend's hands where no path leads.
+func go(to: Vector3, at_pace := 1.3, urgent := false) -> void:
+	if climbing:
+		_then = [to, at_pace, urgent]
+		return
+	_route = {}
+	if to.y < 2.2 and global_position.y < 2.2:
+		super(to, at_pace, urgent)
+		return
+	var climbs: RefCounted = game.watch.climbs
+	var here: Dictionary = climbs.way_to(global_position)
+	var there: Dictionary = climbs.way_to(game.ways.nearest(to))
+	var from: String = here.get("key", "")
+	var goal: String = there.get("key", "")
+	# A sentry up on his platform stays there and shouts.
+	if from == goal or from == "none" or from != "" and duty.kind == "post" and climbs.same_top(global_position, duty.at):
+		super(to, at_pace, urgent)
+		return
+	if from == "" and goal == "none":
+		super(to, at_pace, urgent)
+		return
+	_route = {"to": to, "pace": at_pace, "urgent": urgent, "way": here if from != "" else there, "up": from == ""}
+	if _route.up and active() and not climbs.claim(self, there): _wait_under()
+	else: _follow(0.0)
+
+
+func _wait_under() -> void:
+	_route.wait = game.watch.climbs.stand_by(self, _route.way, _route.to)
+	_again = randf_range(1.5, 2.5)
+	super.go(_route.wait, _route.pace, _route.urgent)
+
+
+func _follow(dt: float) -> void:
+	var climbs: RefCounted = game.watch.climbs
+	var way: Dictionary = _route.way
+	if _route.has("wait"):
+		if super.walking(): return
+		face(_route.to)
+		watch_point(_route.to)
+		pose("aim" if ranged else "ready")
+		_again -= dt
+		if _again > 0.0: return
+		_again = 2.0
+		if not climbs.claim(self, way): return
+		_route.erase("wait")
+	var goal: Vector3 = way.at if _route.up else climbs.top(way)
+	if absf(goal.y - global_position.y) > 1.6 or Vector2(goal.x - global_position.x, goal.z - global_position.z).length() > 1.5:
+		if not super.walking(): super.go(goal, _route.pace, _route.urgent)
+		return
+	if _route.up:
+		# Nobody likes to be first up a ladder with that man at the top of it.
+		_nerve += dt
+		if not climbs.clear_for(self, way) or active() and _nerve < 4.0 * game.watch.legend("fear"):
+			super.halt()
+			face(_route.to)
+			return
+	elif not climbs.clear_for(self, way): return
+	_then = [_route.to, _route.pace, _route.urgent]
+	pose("idle")
+	climb(way, _route.up, _climbed)
+
+
+func _climbed() -> void:
+	# The eaves of a roof are lower than the roof.
+	var under: Dictionary = game.ray(global_position + Vector3(0, 1.8, 0), global_position - Vector3(0, 0.8, 0), 1)
+	if under: jump_to(under.position)
+	pose("ready" if active() else "idle")
+	if not _then.is_empty(): go(_then[0], _then[1], _then[2])
+	_then = []
+
+
+## Is he on the way up by this?
+func bound_up(key: String) -> bool:
+	return not _route.is_empty() and _route.up and not _route.has("wait") and _route.way.key == key or climbing != null and rungs.get("key", "") == key
+
+
+func waiting_below() -> bool:
+	return _route.has("wait")
+
+
+func halt() -> void:
+	_route = {}
+	super()
+
+
+func walking() -> bool:
+	return climbing != null or not _route.is_empty() or super()
+
+
+func bound_for() -> Vector3:
+	return _route.to if not _route.is_empty() else super()
+
+
 # ------------------------------------------------------------------- duties
 
 func _duty_place() -> Vector3:
@@ -252,6 +383,7 @@ func _on_duty(dt: float) -> void:
 			if walking(): return
 			_rest -= dt
 			if _rest > 0.0: return
+			if mate and mate.up() and game.world.night > 0.5 and game.watch.legend("fear") > 0.3 and randf() < 0.12: say("whisper")
 			_step = _next_step()
 			_rest = randf_range(1.0, 4.0)
 			go(duty.points[_step] + duty.off, 1.6 if game.watch.alarmed(ward) else 1.25)
@@ -286,6 +418,9 @@ func _next_step() -> int:
 
 func _wonder(_dt: float) -> void:
 	if _clock < 1.3: return
+	if _shies():
+		if _clock > 9.0: turn_to(Mind.RETURN)
+		return
 	if _clock < 1.6 and not walking() and global_position.distance_to(known) > 2.5:
 		go(known, 1.55)
 		return
@@ -303,6 +438,22 @@ func _wonder(_dt: float) -> void:
 		elif busy <= 0.0: turn_to(Mind.RETURN)
 
 
+## Afraid of the dark, and nobody to go into it with. He calls one over.
+func _shies() -> bool:
+	if walking() or game.watch.legend("fear") * 1.2 < fposmod(id * 0.377, 1.0) + 0.2 or game.light_at(known + Vector3(0, 1, 0)) > 0.3: return false
+	if global_position.distance_to(known) < 5.0: return false
+	for o: Node3D in game.around(global_position, 8.0):
+		if o != self and o.is_in_group("watch") and o.up(): return false
+	if _clock < 1.6:
+		say("afraid")
+		for o: Node3D in game.around(global_position, 30.0):
+			if o != self and o.is_in_group("watch") and o.up() and o.mind == Mind.CALM and o.duty.kind == "beat":
+				o._know(known)
+				o.turn_to(Mind.CURIOUS)
+				break
+	return true
+
+
 # Order somebody off. He has a few seconds in which to put it right.
 func _challenge(dt: float) -> void:
 	var p: Node3D = game.player
@@ -311,17 +462,33 @@ func _challenge(dt: float) -> void:
 	if away > 3.2:
 		if not walking() or bound_for().distance_to(p.global_position) > 2.5: go(p.global_position, 2.4, true)
 	else: halt()
-	var fine: bool = game.disguise.offence < 0.2
+	var fine: bool = game.disguise.offence_at(away) < 0.2
 	_polite += dt
 	if fine and _polite > 1.2:
 		say("dismiss")
+		_passed = game.state.elapsed
 		turn_to(Mind.RETURN)
-	elif game.disguise.offence > 0.7 and meter >= 1.0: spot()
+	elif game.disguise.offence_at(away) > 0.7 and meter >= 1.0: spot()
 	elif _polite > 6.5 and away < 9.0 and meter > 0.4: spot()
 	elif meter <= 0.05 and _polite > 4.0: search_at(known, 25.0)
 
 
+## The line abreast: each to his own place in it.
+func keep_line() -> void:
+	var slot: float = party.men.find(self) - (party.men.size() - 1) * 0.5
+	var to: Vector3 = party.at
+	if to.y < 2.2: to = game.ways.nearest(to + party.side * slot)
+	go(to, 2.8)
+
+
 func _search(dt: float) -> void:
+	if not party.is_empty():
+		_left = maxf(_left, 20.0)
+		if party.going:
+			if not walking():
+				if global_position.distance_to(party.at) > 9.0: keep_line()
+				else: face(global_position * 2.0 - party.at)
+			return
 	_left -= dt
 	if _left <= 0.0:
 		turn_to(Mind.RETURN)
@@ -337,8 +504,13 @@ func _search(dt: float) -> void:
 				game.player.dragged_out()
 				spot()
 			return
+	# Nothing up here. Down, and look about the foot of it.
+	if global_position.y > 2.2 and _clock > 8.0 and party.is_empty() and not game.watch.climbs.same_top(global_position, _duty_place()):
+		_know(Vector3(known.x, 0.0, known.z))
+		go(game.ways.nearest(known), 2.0)
+		return
 	# Two by two: the second man keeps by the first and faces out.
-	if mate and mate.up() and mate.mind == Mind.SEARCH and mate.id < id and mate.global_position.distance_to(global_position) < 40.0:
+	if party.is_empty() and mate and mate.up() and mate.mind == Mind.SEARCH and mate.id < id and mate.global_position.distance_to(global_position) < 40.0:
 		var by: Vector3 = mate.bound_for() + Vector3(1.6, 0, 1.2)
 		if global_position.distance_to(by) > 2.5: go(by, 2.3)
 		else:
@@ -348,7 +520,8 @@ func _search(dt: float) -> void:
 	_spot = game.watch.next_spot(self)
 	if _spot.is_empty():
 		var away_to := known + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14))
-		go(away_to, 2.2)
+		if known.y > 2.2 or global_position.y > 2.2: act("look_around")
+		else: go(away_to, 2.2)
 		if randf() < 0.3: act("look_around")
 	else: go(_spot.at, 2.3)
 
@@ -368,8 +541,21 @@ func _hunt(dt: float) -> void:
 		return
 	face(p.global_position)
 	watch_point(p.chest())
+	if _spares(): return
 	if ranged and away > 3.0: _shoot(dt)
 	else: _strike(dt)
+
+
+## One of their own is held in front of the man. Nobody strikes through him.
+func _spares() -> bool:
+	var shield: Node3D = game.player.holding
+	if shield == null or shield == self: return false
+	if (global_position - game.player.global_position).normalized().dot(game.player.forward()) < 0.2: return false
+	striking = -1.0
+	if away < 5.0: halt()
+	elif not walking(): go(known, 1.6, true)
+	say("spare")
+	return true
 
 
 func _shoot(dt: float) -> void:
@@ -402,14 +588,19 @@ func _shoot(dt: float) -> void:
 func _strike(dt: float) -> void:
 	if away > BLADE_REACH:
 		striking = -1.0
-		if not walking() or bound_for().distance_to(known) > 1.2: go(known, 4.7 if not captain else 5.2, true)
-		if not walking() and _clock > 4.0:
+		if not walking() or bound_for().distance_to(known) > (1.2 if _route.is_empty() else 2.5): go(known, 4.7 if not captain else 5.2, true)
+		if (waiting_below() or not walking()) and _clock > 4.0:
 			_clock = 0.0
 			say("unreachable")
 		return
 	halt()
 	if _reload > 0.0: return
 	if striking < 0.0:
+		# A blow at a ghost comes late.
+		if _nerve < 1.5 * game.watch.legend("fear"):
+			_nerve += dt
+			return
+		_nerve = 0.0
 		striking = WINDUP
 		act("cut" if captain else "thrust")
 		game.cues.play("swing" if captain else "spear", global_position)
@@ -458,6 +649,8 @@ func _run_to_drum(dt: float) -> void:
 func go_down(dead: bool, push: Vector3) -> void:
 	runner = false
 	striking = -1.0
+	party = {}
+	if climbing: game.watch.climbs.fell(rungs)
 	super(dead, push)
 	if lantern: lantern.visible = false
 
@@ -475,13 +668,22 @@ func came_round() -> void:
 func pack() -> Dictionary:
 	var out := super()
 	out.merge({"mind": mind, "meter": meter, "known": known, "known_at": known_at, "step": _step, "left": _left, "runner": runner,
-		"ranged": ranged, "captain": captain, "ward": ward, "reserve": duty.kind == "reserve"})
+		"ranged": ranged, "captain": captain, "ward": ward, "reserve": duty.kind == "reserve" or duty.has("extra"), "passed": _passed})
+	# Between the rungs is no place to come back to.
+	if climbing and rungs.has("at"): out.at = rungs.at
+	if duty.has("was"): out.keeps = {"at": duty.at, "yaw": duty.yaw, "keeps": duty.keeps}
 	return out
 
 
 func unpack(data: Dictionary) -> void:
 	_step = data.step
 	super(data)
+	if data.has("keeps"):
+		var was: Dictionary = duty
+		duty = {"kind": "post"}
+		duty.merge(data.keeps)
+		duty.was = was
+	_passed = data.get("passed", -999.0)
 	if not up(): return
 	known = data.known
 	known_at = data.known_at

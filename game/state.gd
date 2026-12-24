@@ -6,7 +6,7 @@ const VERSION := 2
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with"]
+	"emptied", "tracked", "tally", "loaded", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence"]
 
 var day := 1
 var hour := 6.4
@@ -33,6 +33,8 @@ var base := -1
 var tier := 0
 ## Chest number to the second at which it is full again.
 var emptied := {}
+## What the watch took and where it lies: {place, name, at, items}.
+var evidence := {}
 var tracked := ""
 var tally := {"killed": 0, "guards": 0, "knocked": 0, "shots": 0, "raised": 0, "taken": 0, "helped": 0, "nights": 0}
 var difficulty := "marksman"

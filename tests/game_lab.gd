@@ -86,6 +86,7 @@ func empty_streets(but: Array = []) -> void:
 	for p: Node3D in game.crowd.people.duplicate():
 		if not p in but: game.crowd.dismiss(p)
 	game._near.clear()
+	game.crowd.shut = true
 	await seconds(0.1)
 	for p: Node3D in game.crowd.people.duplicate():
 		if not p in but: game.crowd.dismiss(p)

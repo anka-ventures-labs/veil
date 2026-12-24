@@ -3,6 +3,7 @@ extends "res://ui/ink.gd"
 ## matters and then goes.
 
 const Controls := preload("res://game/controls.gd")
+const Stealth := preload("res://ui/stealth.gd")
 const POINTS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const GOODS := ["coin", "timber", "salvage", "medicine"]
 
@@ -76,6 +77,7 @@ func _draw() -> void:
 		_status(state, p)
 		_things(state, p)
 		_prompts(mid, p)
+	Stealth.draw(self, game)
 	_ward_name()
 	_lines(mid)
 	_harm(mid)
@@ -236,9 +238,10 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if not reach.use.is_empty(): rows.append([Controls.hint("use"), reach.use.label])
 	if not reach.grip.is_empty():
 		if reach.grip.has("who"):
-			rows.append([Controls.hint("takedown"), "Knock out. Hold for quiet"])
+			rows.append([Controls.hint("takedown"), reach.grip.label])
 			rows.append([Controls.hint("kill"), "Kill"])
 		else: rows.append([Controls.hint("takedown"), reach.grip.label])
+		if p.holding: rows.append_array([[Controls.hint("kill"), "Kill"], [Controls.hint("jump"), "Let go"]])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.throwing.aiming: rows = [[Controls.hint("throw"), "Let go to throw"]]
 	var y := size.y - 176.0
