@@ -36,6 +36,8 @@ func hold(whom: Node3D) -> void:
 	who.pose("idle")
 	who.watch_point(null)
 	who.act("grabbed")
+	# Arms up and forward: with somebody before them they are round him.
+	p.person.pose("aim")
 	p.person.act("grab")
 	game.cues.play("choke", who.global_position)
 	game.watch.noise(who.global_position, 2.2, "struggle", who)
@@ -78,6 +80,7 @@ func ask() -> void:
 func _told() -> void:
 	if who == null or not is_instance_valid(who): return
 	game.player.taking = true
+	game.player.person.pose("aim")
 	who.asked = true
 	var got: Dictionary = {}
 	if game.story.has_method("question"): got = game.story.question(who)
@@ -117,6 +120,7 @@ func _done(kill: bool) -> void:
 func lost() -> void:
 	if is_instance_valid(who): who.held_by = null
 	who = null
+	if game.player.holding: game.player.person.pose("idle")
 	game.player.holding = null
 	game.player.taking = false
 
