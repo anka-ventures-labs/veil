@@ -1,8 +1,8 @@
 {
 "jars":{"things":[
- {"tag":"one","prop":"wine_jar_one","place":"hermitage","off":[24,0.0,-6]},
- {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[25.5,0.0,-6.3]},
- {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[27,0.0,-6.1]}]},
+ {"tag":"one","prop":"wine_jar_one","place":"hermitage","off":[-42.6,0,29.8]},
+ {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[-43.7,0,28.5]},
+ {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[-44.7,0,27.0]}]},
 "levy":{"actors":[
  {"tag":"captain","is":"watch","role":"guard_captain","captain":true,"title":"Levy Sergeant Kou","place":"farm_yard","off":[1.2,0,0.6],"yaw":90},
  {"tag":"one","is":"watch","role":"guard","title":"a levy man","place":"farm_yard","off":[-1.4,0,2.6],"yaw":60},
@@ -15,7 +15,7 @@
  {"tag":"ku","is":"watch","role":"guard_captain","captain":true,"title":"Sergeant Ku, who sells the passes","place":"great_bridge","off":[2,0,0],"yaw":90},
  {"tag":"clerk","is":"watch","role":"guard","title":"Ku's man","place":"great_bridge","off":[-2,0,3],"yaw":0}],
  "breaks":"ku","exit":["barracks_gate",[0,0,4]]},
-"scale":{"things":[{"tag":"weight","prop":"ginger","place":"salt_store_111","off":[2.4,0.0,7.2]}]},
+"scale":{"things":[{"tag":"weight","prop":"ginger","place":"salt_store_111","off":[-3.0,0.0,7.6]}]},
 "gang":{"actors":[
  {"tag":"chief","is":"watch","role":"guard_captain","captain":true,"title":"a recruiting sergeant","place":"hamlet","off":[0,0,2],"yaw":0},
  {"tag":"one","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[-6,0,5],"yaw":-40},

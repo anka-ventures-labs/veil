@@ -130,7 +130,10 @@ func _thing(id: String, t: Dictionary) -> Node3D:
 		var look: Node3D = load("res://props/props.gd").make(t.prop)
 		if look: body.add_child(look)
 	add_child(body)
-	body.global_position = game.spot(t.place, t.get("off", [0, 0, 0]), false)
+	var at: Vector3 = game.spot(t.place, t.get("off", [0, 0, 0]), false)
+	# On the hills the ground is not where the place is.
+	at.y -= game.over(at) if game.world.district(at) in ["Outside the walls", "Cloud Mountain", "Stone Ford"] else 0.0
+	body.global_position = at
 	return body
 
 

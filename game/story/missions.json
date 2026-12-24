@@ -22,7 +22,7 @@
 {"id":"mountain_kept","act":1,"title":"What the Mountain Kept","why":"Old Tian carried your iron things up to the broken shrine and has not slept well since.","steps":[
  {"id":"climb","text":"Follow the footpath up to the broken shrine.","help":"{jump} climbs anything up to your chest. The thin line is your wind.","mark":{"place":"hermitage"},"done":["near hermitage 11"]},
  {"id":"case","text":"Open the long case.","mark":{"place":"hermitage"},"use":[{"label":"Open the long case","place":"hermitage","reach":7,"pose":"search","seconds":2.8,"do":["fact has.rifle","give rounds 9","give stone 3","give medicine 1","clothes field","cue chest","do read field_note"]}],"done":["has.rifle"]},
- {"id":"zero","text":"Three jars stand on the old wall. See whether the sight still holds.","help":"{draw} takes the rifle, {aim} looks through the scope. {run} holds your breath. {fire}.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
+ {"id":"zero","text":"Three jars stand across the slope, fifty paces off. See whether the sight still holds.","help":"{draw} takes the rifle, {aim} looks through the scope. {run} holds your breath. {fire}.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
  {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"search","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
  "then":["begin thunder"]},
 {"id":"thunder","act":1,"title":"Thunder out of a Clear Sky","why":"Levy men have come to the farm, a month early.","steps":[

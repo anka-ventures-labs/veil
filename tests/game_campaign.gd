@@ -69,7 +69,41 @@ func _hangs_together() -> void:
 	check(mute.is_empty() and _bad.is_empty(), "every line of every talk can be reached", mute + _bad)
 
 
+## Whether a thing on a stage stands on something and can be seen from near a
+## point, by somebody on his feet or crouched.
+func _can_be_shot(stage: String, from: Vector3, within: float) -> Array:
+	var bad: Array = []
+	game.scenes.set_up(stage)
+	await seconds(0.1)
+	for tag: String in game.scenes.stages[stage].things:
+		var t: Node3D = game.scenes.stages[stage].things[tag]
+		var under: Dictionary = game.ray(t.global_position + Vector3(0, 0.3, 0), t.global_position - Vector3(0, 0.5, 0), 1)
+		if under.is_empty(): bad.append(tag + " floats")
+		t.collision_layer = 0
+		var seen := false
+		for i in 60:
+			var at: Vector3 = from + Vector3(randf_range(-within, within), 0, randf_range(-within, within))
+			var foot: Dictionary = game.ray(at + Vector3(0, 2, 0), at - Vector3(0, 2, 0), 1)
+			if foot and (game.clear(foot.position + Vector3(0, 1.55, 0), t.global_position + Vector3(0, 0.25, 0)) or game.clear(foot.position + Vector3(0, 1.0, 0), t.global_position + Vector3(0, 0.25, 0))): seen = true
+		if not seen: bad.append(tag + " cannot be seen")
+	game.scenes.strike(stage)
+	return bad
+
+
 func _watched() -> void:
+	part("Things to shoot at")
+	await fresh(10.0)
+	var unseen: Array = await _can_be_shot("jars", game.world.place("hermitage").at, 6.0)
+	check(unseen.is_empty(), "the jars stand on the slope and are seen from the shrine", unseen)
+	unseen = await _can_be_shot("scale", game.perch("kiln_knoll").at, 2.0)
+	check(unseen.is_empty(), "the hollow weight is seen from Kiln Knoll", unseen)
+	for row: Array in [["levy", "farm_ledge"], ["landing", "thunder_rock"]]:
+		game.scenes.set_up(row[0])
+		await seconds(0.2)
+		var from: Vector3 = game.perch(row[1]).at
+		var hid: Array = game.scenes.stages[row[0]].who.keys().filter(func(t: String) -> bool: return not [1.5, 1.0].any(func(h: float) -> bool: return game.clear(from + Vector3(0, h, 0), game.scenes.stages[row[0]].who[t].global_position + Vector3(0, 1.3, 0))))
+		check(hid.size() <= 1, "%s is overlooked by %s" % row, [hid, int(from.distance_to(game.scenes.middle(row[0])))])
+		game.scenes.strike(row[0])
 	part("Scenes that are watched")
 	await fresh(10.0)
 	var bad: Array = []
