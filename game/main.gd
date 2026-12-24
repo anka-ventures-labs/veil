@@ -40,6 +40,8 @@ const WORLD := "res://world/world.gd"
 const WALKABLE := "res://city/navigation.res"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
+## One of each kind that is imported: letters, houses, ground and leaves.
+const NEEDED := ["res://fonts/NotoSans-Regular.ttf", "res://fonts/NotoSerifDisplay-Regular.ttf", "res://art/city/city_gate.glb", "res://art/materials/albedo.webp", "res://art/nature/sprigs_albedo.webp"]
 ## After a scene in the middle of somebody's words: go on with the same ones.
 const SAME := "="
 
@@ -105,6 +107,7 @@ var _after_tale := ""
 
 
 func _ready() -> void:
+	if not _artwork_ready(): return
 	get_tree().auto_accept_quit = false
 	Settings.make_buses()
 	if testing: Saves.apart = "test_"
@@ -131,6 +134,27 @@ func _ready() -> void:
 	begin({})
 	player.gone = true
 	open("title")
+
+
+## Started before Godot has imported everything, the game would show an empty
+## plain and no menu, since the menu's own letters are missing too. Say so.
+func _artwork_ready() -> bool:
+	if NEEDED.all(func(path: String) -> bool: return load(path) != null): return true
+	set_process(false)
+	set_physics_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	var words := Label.new()
+	words.text = "The artwork is not ready yet.\n\nClose this window and let Godot finish importing, then start again.\nOr run  sh tools/play.sh  in the project's folder: it prepares everything and starts the game."
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	words.add_theme_font_size_override("font_size", 24)
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+	canvas.add_child(words)
+	push_error("Artwork not imported. Run: sh tools/play.sh")
+	return false
 
 
 # ---------------------------------------------------------------- campaigns

@@ -39,6 +39,9 @@ getting in each other's way.
 
 ## Play
 
+With [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) in Applications, run `sh tools/play.sh`.
+It prepares the artwork, which takes ten minutes or more the first time, and starts the game.
+
 Walk among people in clothes that fit the place, and nobody looks twice. Carry a rifle
 through a gate and everyone does. The first act teaches the rest.
 
