@@ -30,6 +30,10 @@ func enter(ward: String) -> void:
 	_until.ward = _time
 
 
+func objective() -> void:
+	_until.objective = _time
+
+
 func struck(from: Vector3) -> void:
 	_hits.append({"from": from, "at": _time})
 
@@ -103,11 +107,15 @@ func _clock_line() -> String:
 	return "Day %d    %s%s" % [game.state.day, clock(game.state.hour), "    after the drum" if game.curfew() else ""]
 
 
-## Where the tracked person is, if their face is known; otherwise where they
-## are said to be found.
+## Where to go: somebody the player chose to follow on the map, or else the
+## next step of the mission that is followed.
 func _track_point() -> Variant:
 	var id: String = game.state.tracked
-	if id == "": return null
+	if id == "":
+		var row: Dictionary = game.missions.followed()
+		if row.is_empty(): return null
+		var to: Variant = game.find(game.missions.step_of(row.id).get("mark", {}))
+		return to + Vector3(0, 2.0, 0) if to != null else null
 	if id == "trader": return game.marks.of("trader")[0].at + Vector3(0, 2.4, 0)
 	if id == "hideout":
 		var at: Vector3 = game.home_at()
@@ -272,19 +280,45 @@ func _lines(mid: Vector2) -> void:
 			txt(Vector2(mid.x, y + 2), line, 18, Color(PAPER, a), SANS, 1)
 			y -= pt(18) + 20
 	var top := 118.0
-	var step: String = game.opening.line(Controls)
-	if step != "":
-		var w := width(step, 17) + 40
-		draw_rect(Rect2(mid.x - w * 0.5, top - 24, w, pt(17) + 20), Color(INK, 0.78))
-		draw_rect(Rect2(mid.x - w * 0.5, top - 24, 3, pt(17) + 20), GOLD)
-		txt(Vector2(mid.x, top), step, 17, PAPER, SANS, 1)
-		top += pt(17) + 32
+	_objective()
 	if not game.notices.is_empty():
 		var n: Dictionary = game.notices[0]
 		var a := clampf(n.left * 2.0, 0.0, 1.0)
 		var w := width(n.text, 16, BOLD) + 40
 		draw_rect(Rect2(mid.x - w * 0.5, top - 24, w, pt(16) + 20), Color(INK, 0.82 * a))
 		txt(Vector2(mid.x, top), n.text, 16, Color(GOLD, a), BOLD, 1)
+
+
+## The mission, its next step, and how. The first two stay, small, at the right.
+## How it is done shows while it is new, and in the first act until it is done.
+func _objective() -> void:
+	var row: Dictionary = game.missions.followed()
+	if row.is_empty() or game.player.scoped: return
+	var step: Dictionary = game.missions.step_of(row.id)
+	var fresh := clampf((float(_until.get("objective", -99.0)) + 16.0 - _time) / 1.5, 0.0, 1.0)
+	var right := size.x - 46
+	var wide := 330.0
+	var y := 58.0
+	txt(Vector2(right, y), row.title, 17, Color(GOLD, 0.75 + 0.25 * fresh), SERIF, 2, true)
+	y += 12
+	var high := passage_high(step.text, wide, 16)
+	draw_rect(Rect2(right - wide - 14, y - 2, wide + 28, high + 14), Color(INK, 0.35 + 0.35 * fresh))
+	draw_rect(Rect2(right + 12, y - 2, 2, high + 14), Color(GOLD, 0.5 + 0.5 * fresh))
+	passage(Vector2(right - wide, y + 4), step.text, wide, 16, Color(PAPER, 0.8 + 0.2 * fresh))
+	y += high + 20
+	var a := 1.0 if game.missions.act() <= 1 else fresh
+	if not step.has("help") or a <= 0.0: return
+	var help := said(step.help)
+	high = passage_high(help, wide, 14)
+	draw_rect(Rect2(right - wide - 14, y - 2, wide + 28, high + 12), Color(INK, 0.5 * a))
+	passage(Vector2(right - wide, y + 3), help, wide, 14, Color(JADE, a))
+
+
+## Words with the keys that are bound now.
+static func said(text: String) -> String:
+	for action: String in Controls.ACTIONS:
+		if text.contains("{" + action + "}"): text = text.replace("{" + action + "}", Controls.hint(action))
+	return text
 
 
 func _harm(mid: Vector2) -> void:

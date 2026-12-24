@@ -87,11 +87,19 @@ func light_at(p: Vector3) -> float:
 
 
 func marks(kind: String) -> Array:
+	if kind == "perch": return [{"id": "farm_ledge", "name": "The ledge", "at": Vector3(0, 0, 10), "yaw": 0.0}]
 	return _marks.get(kind, [])
 
 
 func place(id: String) -> Dictionary:
-	return _places.get(id, {})
+	return _places.get(id, _stub(id))
+
+
+const STUB := {"farm_house": [30, 0, 20], "farm_yard": [30, 0, 28], "farm_gate": [30, 0, 36], "farm_well": [24, 0, 28], "farm_field": [0, 0, 50], "farm_store": [36, 0, 28], "hamlet": [0, 0, 70], "levy_post": [120, 0, 0], "roadside_shrine": [130, 0, 0], "graves": [0, 0, 30], "storm_field": [0, 0, 60], "hermitage": [0, 0, -40], "ferry": [60, 0, 81], "south_road": [0, 0, 150]}
+func _stub(id: String) -> Dictionary:
+	if not STUB.has(id): return {}
+	var a: Array = STUB[id]
+	return {"id": id, "kind": "spot", "tag": "", "at": Vector3(a[0], a[1], a[2]), "yaw": 0.0, "size": Vector3.ONE}
 
 
 func places(tag: String) -> Array:

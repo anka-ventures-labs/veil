@@ -26,7 +26,12 @@ const Bolts := preload("res://game/watch/bolts.gd")
 const Crowd := preload("res://game/people/crowd.gd")
 const Court := preload("res://game/people/court.gd")
 const Gossip := preload("res://game/people/gossip.gd")
-const Opening := preload("res://game/opening.gd")
+const Missions := preload("res://game/missions.gd")
+const Legend := preload("res://game/legend.gd")
+const Scenes := preload("res://game/scenes.gd")
+const Cinema := preload("res://game/cinema.gd")
+const Encounters := preload("res://game/people/encounters.gd")
+const Remarks := preload("res://game/people/remarks.gd")
 const Fx := preload("res://game/fx.gd")
 const Interface := preload("res://ui/interface.gd")
 const Person := preload("res://people/person.gd")
@@ -35,6 +40,8 @@ const WORLD := "res://world/world.gd"
 const WALKABLE := "res://city/navigation.res"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
+## After a scene in the middle of somebody's words: go on with the same ones.
+const SAME := "="
 
 ## Tests set these before the scene enters the tree.
 var greybox := false
@@ -52,7 +59,12 @@ var zones: RefCounted
 var marks: RefCounted
 var disguise: RefCounted
 var bodies: RefCounted
-var opening: RefCounted
+var missions: RefCounted
+var legend: RefCounted
+var scenes: Node3D
+var cinema: Node3D
+var remarks: RefCounted
+var encounters: RefCounted
 var stage: Node3D
 var player: CharacterBody3D
 var view: Camera3D
@@ -78,12 +90,16 @@ var reading := ""
 var spoken: Array[Dictionary] = []
 var notices: Array[Dictionary] = []
 var saved_at := 0.0
+## Pages of the story waiting to be told, and where the present one stands.
+var tales: Array[String] = []
+var telling := {}
 
 var _near := {}
 var _frame := 0
 var _taken := -1.0
 var _closing := false
 var _hour_shown := -1
+var _after_tale := ""
 
 
 func _ready() -> void:
@@ -138,7 +154,18 @@ func begin(data: Dictionary) -> void:
 	economy = Economy.new(story)
 	disguise = Disguise.new()
 	bodies = Bodies.new(self)
-	opening = Opening.new(self)
+	missions = Missions.new(story)
+	legend = Legend.new(self)
+	story.missions = missions
+	story.legend = legend
+	story.ask = _ask
+	missions.began.connect(_mission_began)
+	missions.ended.connect(_mission_ended)
+	missions.stepped.connect(func(_row: Dictionary, _step: Dictionary) -> void: ui.objective())
+	story.grew.connect(_grew)
+	tales.clear()
+	telling = {}
+	_after_tale = ""
 	spoken.clear()
 	notices.clear()
 	_near.clear()
@@ -156,14 +183,18 @@ func begin(data: Dictionary) -> void:
 	rifle = Rifle.new()
 	throwing = Throwing.new()
 	reach = Reach.new()
+	scenes = Scenes.new()
+	cinema = Cinema.new()
+	remarks = Remarks.new(self)
+	encounters = Encounters.new(self)
 	bolts.game = self
-	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts]: stage.add_child(part)
+	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema]: stage.add_child(part)
 	player.setup(self)
-	var start: Dictionary = marks.of("start")[0]
+	var start := wake_at()
 	player.global_position = start.at
 	player.yaw = start.yaw
-	player.pitch = -0.16
-	for part: Node in [doors, watch, court, crowd, gossip, view, rifle, throwing, reach]: part.setup(self)
+	player.pitch = -0.08
+	for part: Node in [doors, watch, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
 	if data.get("prototype", false):
@@ -174,8 +205,17 @@ func begin(data: Dictionary) -> void:
 			bodies.hide(bodies.row_of(f))
 		if state.know("martial"): watch.martial()
 	elif not data.is_empty(): _restore(data)
+	missions.resume()
 	_sort_near()
 	_weigh()
+
+
+## Where a campaign begins, and where somebody carries him back to while he has
+## no place of his own.
+func wake_at() -> Dictionary:
+	var bed: Dictionary = world.place("farm_house")
+	if bed.is_empty(): return marks.of("start")[0]
+	return {"at": spot("farm_house", [0.4, 0, -0.6]) + Vector3(0, 0.05, 0), "yaw": float(bed.yaw) + PI}
 
 
 func _stage(node: Node3D) -> Node3D:
@@ -225,6 +265,7 @@ func autosave() -> void:
 
 func _physics_process(dt: float) -> void:
 	if page == "talk" and not _closing: view.tick(dt)
+	if page == "" and not tales.is_empty(): _next_tale()
 	if _closing or (page != "" and page != "title"): return
 	_frame += 1
 	state.elapsed += dt
@@ -239,6 +280,9 @@ func _physics_process(dt: float) -> void:
 	crowd.tick(dt)
 	court.tick(dt)
 	gossip.tick(dt)
+	scenes.tick(dt)
+	remarks.tick(dt)
+	encounters.tick(dt)
 	doors.tick(dt)
 	bolts.tick(dt)
 	rifle.tick(dt)
@@ -248,7 +292,8 @@ func _physics_process(dt: float) -> void:
 	fx.tick(dt, view.global_position)
 	if page == "" and _frame % 6 == 0:
 		_teach()
-		opening.tick(dt * 6.0)
+		legend.tick(dt * 6.0)
+		missions.tick(dt * 6.0)
 	if _frame % 60 == 0: _second()
 	if _taken > 0.0:
 		_taken -= dt
@@ -276,6 +321,8 @@ func _second() -> void:
 		if _hour_shown >= 0: _strike_hour(shown)
 		_hour_shown = shown
 	_learn_places()
+	story.run_late()
+	legend.fade(1.0 / 60.0)
 	if state.elapsed - saved_at > 75.0 and page == "": autosave()
 
 
@@ -299,7 +346,7 @@ func _strike_hour(h: int) -> void:
 func _sort_near() -> void:
 	_near.clear()
 	var at := player.global_position
-	for list: Array in [watch.guards, crowd.people, court.six, court.folk]:
+	for list: Array in [watch.guards, crowd.people, court.six, court.folk, scenes.people()]:
 		for who: Node3D in list:
 			who.away = who.global_position.distance_to(at)
 			if not who.visible: continue
@@ -333,6 +380,8 @@ func _teach() -> void:
 				if g.is_in_group("watch") and g.up() and clear(g.eye(), player.chest()): did.call("passed")
 	if player.global_position.y < 2.0: did.call("down")
 	if not state.heard.is_empty(): did.call("listened")
+	var stone: Dictionary = world.place("roadside_shrine")
+	if not stone.is_empty() and stone.at.distance_to(player.global_position) < 6.0 and state.know("shrine.told"): state.facts["shrine.found"] = true
 
 
 func _learn_places() -> void:
@@ -345,6 +394,13 @@ func _learn_places() -> void:
 		var list: Array = marks.of(kind)
 		for i in list.size():
 			if list[i].at.distance_to(at) < 22.0: state.found["%s %d" % [kind, i]] = true
+	for m: Dictionary in marks.of("perch"):
+		if m.at.distance_to(at) < 14.0 and not state.found.has("perch " + str(m.id)):
+			state.found["perch " + str(m.id)] = true
+			note("A perch: %s. It is on your map." % m.name)
+	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
+		var p: Dictionary = world.place(id)
+		if not p.is_empty() and p.at.distance_to(at) < 35.0: state.found["place " + id] = true
 
 
 # ----------------------------------------------------------- asked for by all
@@ -456,7 +512,9 @@ func say(who: Node3D, text: String, carries: float) -> void:
 
 func killed(who: Node3D, push: Vector3, how: String) -> void:
 	var running: bool = who.is_in_group("watch") and who.runner
+	legend.killed(who, how)
 	who.go_down(true, push)
+	scenes.fell(who, true)
 	state.tally.killed += 1
 	var where: String = world.district(who.global_position)
 	if who.is_in_group("watch"):
@@ -474,6 +532,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 func knocked(who: Node3D, push: Vector3) -> void:
 	var running: bool = who.is_in_group("watch") and who.runner
 	who.go_down(false, push)
+	scenes.fell(who, false)
 	state.tally.knocked += 1
 	if running: note("The runner is down. The drum stays quiet.")
 
@@ -508,12 +567,158 @@ func _deed(line: String) -> void:
 			state.facts["boat.leaving"] = true
 			call_deferred("leave")
 		"do home": open("hideout")
+		"do levy_told": _levy_told()
+		"do gang_told": note("In the morning there is a rope on the levy post, neatly coiled, with nobody in it.")
+		"do court":
+			if state.fates.get("zhao", "") == "persuaded": tales.append("court_opens")
+			elif state.fates.get("zhao", "") == "dead": tales.append("court_falls")
+		"do palace_shout":
+			watch.raise("Jade Palace", player.global_position)
+			player.want_run = true
 		"do aid":
 			state.shift_trust(ward, 1)
 			state.tally.helped += 1
 		_:
-			if line.begins_with("cue "): cues.play(line.substr(4))
-			else: push_error("Unknown deed: " + line)
+			var w := line.split(" ")
+			match w[0]:
+				"cue": cues.play(w[1])
+				"tell": tales.append(w[1])
+				"scene": scenes.set_up(w[1])
+				"strike": scenes.strike(w[1])
+				"with": scenes.walk_with(w[1])
+				"lead": scenes.walk_with(w[1], w[2])
+				"home": scenes.go_home(w[1])
+				"wear":
+					state.worn = w[1]
+					player.dress(w[1])
+				"until": wait_until(w[1].to_float(), true)
+				_:
+					if line.begins_with("do read "): call_deferred("read_paper", w[2])
+					else: push_error("Unknown deed: " + line)
+
+
+# ----------------------------------------------------------------- the story
+
+func _mission_began(row: Dictionary) -> void:
+	if not row.get("side", false) and int(row.act) > int(state.missions.get("told", 1)):
+		state.missions.told = int(row.act)
+		tales.append(["", "", "act_two", "act_three", "act_four", "act_five"][int(row.act)])
+	if row.get("side", false): note("New in the journal: %s." % row.title)
+	cues.play("learnt")
+	ui.objective()
+
+
+func _mission_ended(row: Dictionary) -> void:
+	note("Done: %s." % row.title)
+	cues.play("learnt")
+	ui.objective()
+	if not telling and tales.is_empty(): call_deferred("autosave")
+
+
+func _grew(who: String, by: int) -> void:
+	var f: Node3D = court.who(who)
+	if f and by > 0: note("%s thinks better of you." % f.title)
+
+
+## What was done in the farmyard, as the village will tell it.
+func _levy_told() -> void:
+	if state.know("levy.paid"): scenes.leave("levy", 1.3)
+	if state.know("levy.ran"): tales.append("after_shot")
+	if state.know("levy.captain.dead"): story.apply(["fear 6", "trust Stone Ford 1"])
+	elif state.know("levy.spared"): story.apply(["fear 8", "trust Stone Ford 2"])
+	elif state.know("levy.clear"): story.apply(["fear 3", "trust Stone Ford 2"])
+	elif state.know("levy.left"): story.apply(["trust Stone Ford -1"])
+
+
+## Answers what the words `near`, `armed`, `scoped`, `alone`, `home`,
+## `indoors` and `low` ask.
+func _ask(w: PackedStringArray) -> bool:
+	var at := player.global_position
+	match w[0]:
+		"armed": return player.armed
+		"scoped": return player.scoped
+		"home": return at_home()
+		"indoors": return world.indoors(at) if world.has_method("indoors") else false
+		"low": return player.low()
+		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
+	if player.gone: return false
+	if w.size() == 4: return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
+	var to: Variant = find({"who": w[1]} if court.who(w[1]) else ({"perch": w[1]} if not perch(w[1]).is_empty() else {"place": w[1]}))
+	return to != null and at.distance_to(to) < w[2].to_float()
+
+
+func perch(id: String) -> Dictionary:
+	for m: Dictionary in marks.of("perch"):
+		if m.get("id", "") == id: return m
+	return {}
+
+
+## The point a mission's mark means now, or null.
+func find(mark: Dictionary) -> Variant:
+	if mark.has("spot"): return Vector3(mark.spot[0], mark.spot[1], mark.spot[2])
+	if mark.has("who"):
+		var f: Node3D = court.who(mark.who)
+		return f.global_position if f and f.up() and not f.gone_away else null
+	if mark.has("perch"): return perch(mark.perch).get("at")
+	if mark.has("paper"):
+		var at: Vector3 = reach.paper_at(mark.paper)
+		return at if at != Vector3.INF else null
+	if mark.has("stage"): return scenes.middle(mark.stage)
+	if mark.has("place") and not world.place(mark.place).is_empty(): return spot(mark.place, mark.get("off", [0, 0, 0]))
+	return null
+
+
+## What the missions under way let the hands do here.
+func errands(at: Vector3) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in missions.under_way():
+		for u: Dictionary in missions.step_of(row.id).get("use", []):
+			var to: Vector3 = spot(u.place, u.get("off", [0, 0, 0]))
+			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
+			if u.has("when") and not story.holds(u.when): continue
+			out.append({"label": u.label, "act": _errand.bind(u), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
+	out.append_array(encounters.offers(at))
+	return out
+
+
+func _errand(u: Dictionary) -> void:
+	if not u.has("seconds"):
+		story.apply(u.do)
+		return
+	player.armed = false
+	player.begin("busy", float(u.seconds), func() -> void: story.apply(u.do))
+	if u.has("pose"): player.person.pose(u.pose)
+
+
+## The next thing to be told: a scene that is watched, or words on a page.
+func _next_tale() -> void:
+	var id: String = tales.pop_front()
+	if cinema.has(id):
+		open("scene")
+		cinema.play(id)
+		return
+	telling = {"id": id, "at": 0}
+	open("tale")
+
+
+## The next line, and after the last back to whatever it broke into.
+func turn_tale() -> void:
+	telling.at += 1
+	ui.page.aged()
+	if telling.at < story.tales[telling.id].lines.size(): return
+	telling = {}
+	scene_over()
+
+
+## Back to whatever was broken into: more to tell, the talk, or the game.
+func scene_over() -> void:
+	if not tales.is_empty(): _next_tale()
+	elif talking.is_empty(): open("")
+	elif _after_tale == SAME: open("talk")
+	else:
+		page = "talk"
+		speak(_after_tale)
+	_after_tale = _after_tale if page in ["tale", "scene"] else ""
 
 
 func read_paper(id: String) -> void:
@@ -571,6 +776,9 @@ func speak(node: String) -> void:
 	talking.say = n.say[randi() % n.say.size()] if n.say is Array else n.say
 	open("talk")
 	story.apply(n.get("do", []))
+	if page == "talk" and not tales.is_empty():
+		_after_tale = SAME
+		_next_tale()
 
 
 func choices() -> Array:
@@ -579,7 +787,11 @@ func choices() -> Array:
 
 func choose(c: Dictionary) -> void:
 	story.apply(c.get("do", []))
-	if page == "talk": speak(c.get("to", ""))
+	if page != "talk": return
+	if tales.is_empty(): speak(c.get("to", ""))
+	else:
+		_after_tale = c.get("to", "")
+		_next_tale()
 
 
 func open_hideout(i: int) -> void:
@@ -601,6 +813,7 @@ func build() -> bool:
 	for item: String in need: state.give(item, -int(need[item]))
 	state.base = talking.site
 	state.tier += 1
+	state.facts["camp.%d" % state.tier] = true
 	cues.play("build")
 	autosave()
 	return true
@@ -615,6 +828,8 @@ func wait_until(hour: float, asleep: bool) -> void:
 		state.tally.nights += 1
 	state.elapsed += hours * 60.0
 	state.pass_time(hours)
+	story.run_late()
+	legend.fade(hours)
 	_set_clock()
 	_hour_shown = int(state.hour)
 	watch.forget_all()
@@ -641,7 +856,7 @@ func _wake_up() -> void:
 	var lost := mini(5, state.bag.coin)
 	state.give("coin", -lost)
 	state.health = 70.0
-	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else marks.of("start")[0].at
+	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else wake_at().at
 	player.doing = ""
 	player.hidden = false
 	player.velocity = Vector3.ZERO
@@ -686,7 +901,9 @@ func new_campaign(difficulty: String) -> void:
 	begin({})
 	state.difficulty = difficulty
 	open("")
-	ui.enter_ward("Lingzhou")
+	if testing: return
+	tales.append_array(["storm", "waking", "wake"])
+	missions.begin("warm_room")
 
 
 func to_title() -> void:

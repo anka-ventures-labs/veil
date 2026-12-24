@@ -69,6 +69,8 @@ func port(id: String) -> Transform3D:
 
 func _process(_dt: float) -> void:
 	_glass.visible = game.page == "" and game.player.armed and not game.player.gone
+	# These pages look on from a camera of their own.
+	visible = game.page not in ["scene", "talk", "title"]
 
 
 ## After the guns and the view have moved. `head` is the player's, unshaken.

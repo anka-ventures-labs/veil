@@ -2,26 +2,26 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
-const VERSION := 1
+const VERSION := 2
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
-	"Archive Ward", "Red Barracks", "Jade Palace"]
+	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with"]
 
 var day := 1
-var hour := 16.5
+var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
 var health := 100.0
-var bag := {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1, "pistol": 0}
+var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0}
 ## Rounds in the rifle.
 var loaded := 5
 ## And in the pistol. Neither gun is there before its fact, `has.rifle` or `has.pistol`.
 var sidearm := 15
 ## The gun last in the hands.
 var weapon := "rifle"
-var clothes: Array = ["field"]
-var worn := "field"
+var clothes: Array = ["townsman"]
+var worn := "townsman"
 ## What has been learnt or done, by name.
 var facts := {}
 ## How an office fell vacant: dead, exposed, persuaded, ransomed or warned.
@@ -40,6 +40,16 @@ var emptied := {}
 var tracked := ""
 var tally := {"killed": 0, "guards": 0, "knocked": 0, "shots": 0, "raised": 0, "taken": 0, "helped": 0, "nights": 0}
 var difficulty := "marksman"
+## Missions under way with the number of their step, those done, the act
+## reached, and the one that is followed on the screen.
+var missions := {"at": {}, "done": [], "act": 0, "followed": ""}
+## How fond somebody is of the player, 0 to 10.
+var bonds := {}
+var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
+## What will happen by itself: [hour count, result].
+var later: Array = []
+## When something last happened to him in the street, by its name.
+var met_with := {}
 
 
 func _init() -> void:
@@ -91,5 +101,3 @@ func pack() -> Dictionary:
 func unpack(data: Dictionary) -> void:
 	for key: String in KEPT:
 		if data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])
-	# In campaigns from before there were two guns he always had the rifle.
-	if not data.has("sidearm"): facts["has.rifle"] = true

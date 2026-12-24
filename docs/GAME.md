@@ -14,7 +14,11 @@ plain boxes, until then.
 |---|---|
 | `game/main.gd` | Puts it together: campaign, frame order, pages, talk, and what follows from a death |
 | `game/state.gd` | Everything a campaign remembers |
-| `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose |
+| `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose. See [STORY.md](STORY.md) |
+| `game/missions.gd` | Which missions are open, their steps, what follows |
+| `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
+| `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
+| `game/legend.gd` | How feared and how known the Ghost is |
 | `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
 | `game/controls.gd`, `settings.gd` | Actions, keys, gamepad, rebinding. Picture, sound, difficulty |
 | `game/cues.gd` | Every sound by name. Plays `sound/sound.gd` when its recordings exist, rough synthetic ones until then |
@@ -22,7 +26,7 @@ plain boxes, until then.
 | `game/disguise.gd` | How wrong the player looks, 0 to 1, and why |
 | `game/economy.gd` | Prices and recipes from `goods.json` |
 | `game/player/` | Body, camera, the two guns (`rifle.gd`), the hands and models that hold them (`held.gd`), throwing, reach |
-| `game/people/` | Walkers and their paths, townspeople, the six and three friends, overheard talk, bodies |
+| `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts |
 | `ui/interface.gd` | Which page is up, and input to it |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
@@ -52,7 +56,7 @@ frames.
 ## Story data
 
 The words for conditions and results are listed at the top of `game/story.gd`.
-A fact is any string. Code itself sets `did.*` (the opening), `seen.<who>`,
+A fact is any string. Code itself sets `did.*`, `seen.<who>`,
 `captive.<who>`, `cut.<drum>`, `key.<ground>`, `tally.clean`, `tally.many`,
 `cracked`, `boat.leaving` and `lantern_pass`.
 
@@ -80,10 +84,10 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 
 ## Known gaps
 
-- Not yet run on the real city: its models and walkable map did not exist.
 - Nobody has played it by hand with a mouse or gamepad. Balance is a first guess.
-- `sound/sound.gd` has not been heard from the game: its recordings were not
-  there. Tests run without sound.
+- New people speak in subtitles over a murmur. There are no recordings of them.
+- `tests/game_campaign.gd` plays every main mission, but takes the shortest way through
+  acts 2 to 4: it stands before people and reads papers without breaking in anywhere.
 - Bodies are hidden in hay, chests and the canal. "Behind a door" only works as
   any wall does: out of sight.
 

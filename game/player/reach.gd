@@ -235,10 +235,8 @@ func _offers() -> Array[Dictionary]:
 		if close.call(top): out.append({"label": "Climb down", "act": p.take_ladder.bind(l), "at": top + low})
 	for d: Dictionary in game.doors.rows:
 		if not close.call(d.at, 3.4): continue
-		if d.id == "south_gate": continue
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
 		else: out.append({"label": "Barred from inside", "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
-	if absf(at.x) < 5.0 and at.z > 160.0 and at.y < 4.0: out.append({"label": "Leave Lingzhou for good", "act": game.leave, "at": at + low})
 	for m: Dictionary in game.marks.of("hide"):
 		if close.call(m.at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
 	for m: Dictionary in game.marks.of("pray"):
@@ -247,14 +245,16 @@ func _offers() -> Array[Dictionary]:
 		if close.call(m.at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
 	if game.state.worn in ["servant", "monk"] and game.disguise.zone.rank > 0:
 		out.append({"label": "Sweep the court", "act": _settle.bind("sweep", "sweep", {"at": at, "yaw": p.yaw}), "at": at + Vector3(0, 0.6, 1.9)})
-	for m: Dictionary in game.marks.of("hideout"):
-		if close.call(m.at, 4.0): out.append({"label": "Go into the hideout" if game.state.base == m.id else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(int(m.id)), "at": m.at + low})
+	var shelters: Array = game.marks.of("hideout")
+	for i in shelters.size():
+		if close.call(shelters[i].at, 4.0) and game.state.know("has.rifle"): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": shelters[i].at + low})
 	for m: Dictionary in game.marks.of("drum"):
 		if close.call(m.at) and not game.state.know("cut." + str(m.at)) and p.crouched:
 			out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("notice"):
 		if close.call(m.at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
 	if game.world.night > 0.4: _lamps(out, at)
+	out.append_array(game.errands(at))
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8)
 	if not down.is_empty() and not down.stripped: out.append({"label": "Search the body", "act": strip.bind(down), "at": down.who.global_position + low, "weight": 0.8})

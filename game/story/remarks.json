@@ -1,0 +1,22 @@
+[
+{"when":["armed"],"lines":["What is that? What is that he's got?","Look at the floor. Look at the floor and keep walking.","That's not from here. That's not from anywhere."]},
+{"when":["wears field"],"lines":["Is there a play on?","Foreigner. Or an actor. Don't stare.","What's he come as?"]},
+{"when":["running"],"lines":["Mind your feet!","Where's the fire?","Somebody's late for his own funeral."]},
+{"when":["bumped"],"lines":["Eyes! You've got two of them!","That was my good foot.","Push, why don't you. Everybody pushes."]},
+{"when":["creeping"],"lines":["Has he lost something?","Don't look, he's having a moment.","My uncle walked like that. Knees."]},
+{"when":["hour 17-19"],"lines":["Drum's soon. Get what you came for.","If I'm not in by the drum she bars the door.","They were early with it yesterday. I swear they were early."]},
+{"when":["raining"],"lines":["In December. Rain. In December.","My shoes were dry in October.","That's his doing, that weather."]},
+{"when":["fate jin any"],"lines":["Taste that. Go on. That's salt, that is.","Two for six, clean, taste it first!"]},
+{"when":["fate shen dead"],"lines":["No levy. I keep waiting for somebody to tell me it was a mistake.","South road's shut. Nobody says so, it's just that nobody comes back."]},
+{"when":["fate shen living"],"lines":["He put the figures up on the board. I had them read to me twice."]},
+{"when":["fate qiao taken"],"lines":["Don't cough. There's nowhere to go with it."]},
+{"when":["fate lin taken"],"lines":["New men in the archive. They write everything down. Everything."]},
+{"when":["fate zhao persuaded"],"lines":["A full measure! He apologised for the queue!"]},
+{"when":["fate zhao dead"],"lines":["Which clan's got this street?","Buy it now. Tomorrow it'll be somebody else's money."]},
+{"when":["legend 3"],"lines":["Is that a cloud? Tell me that's a cloud.","He was at the exchange last night. The scales are honest this morning."]},
+{"when":["legend 2"],"lines":["Nine feet tall. With a face like a lamp.","I left him an egg. You never know.","They've got a drawing up at the gate. It's got horns.","My boy wants to be him. I said, eat your millet."]},
+{"when":["legend 1"],"lines":["Dry thunder. My mother used to say that it was somebody's conscience.","Out of a clear sky, he said. Right out of it."]},
+{"when":["trust here 2"],"lines":["We didn't see you. We didn't see you yesterday, either.","There's two of them round the corner. I'm only saying it's a nice corner."]},
+{"when":["!trust here -1"],"lines":["That's him. Come inside.","Not my stall. Keep walking.","I know what you did."]},
+{"when":[],"lines":["Nine for salt. Nine!","Who left a barrow here?","It's too cold to be honest today.","She said Thursday. It is Thursday.","That's not a cabbage. That's a memory of a cabbage.","My brother-in-law says the wall's sinking. He's a bricklayer. He would.","Have you eaten?","Walk, walk, walk. That's all it is, a market.","If he comes past again, I'm charging him.","They're counting us again. What do they think, that there'll be more?","Hold this. No, hold it. No, give it here.","I dreamed about a goose."]}
+]

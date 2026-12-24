@@ -5,6 +5,7 @@ extends "res://tests/game_lab.gd"
 const OPEN := Vector3(0, 0, 40) # the avenue, clear of everything
 const Controls := preload("res://game/controls.gd")
 const State := preload("res://game/state.gd")
+const Saves := preload("res://game/saves.gd")
 
 
 func play() -> void:
@@ -234,16 +235,15 @@ func _kept() -> void:
 	var rifle: Node3D = game.rifle
 	check(rifle.which == "pistol" and rifle.gun.count() + rifle.spare() == all and all == 15, "the pistol has all its rounds", [rifle.gun.count(), rifle.spare()])
 	check(rifle.arms.rifle.gun.count() == 3 and game.state.loaded == 3, "and the rifle its three", rifle.arms.rifle.gun.count())
-	# As a campaign was written before there was a pistol.
+	# As a campaign was written before there was a story or a pistol.
 	var old: Dictionary = game.state.pack()
-	for key: String in ["sidearm", "weapon"]: old.erase(key)
-	old.facts.erase("has.rifle")
-	old.facts.erase("has.pistol")
+	for key: String in ["sidearm", "weapon", "missions", "bonds", "legend", "later", "met_with"]: old.erase(key)
+	old.facts = {}
 	old.bag.erase("pistol")
 	old.loaded = 4
 	var s := State.new()
-	s.unpack(old)
-	check(s.know("has.rifle") and not s.know("has.pistol") and s.loaded == 4, "an older campaign keeps its rifle and has no pistol")
+	s.unpack(Saves.bring_up({"version": 1, "state": old}, State.VERSION).state)
+	check(s.know("has.rifle") and not s.know("has.pistol") and s.loaded == 4 and s.sidearm == 15, "an older campaign keeps its rifle and has no pistol")
 	game.begin({})
 	check(not game.rifle.have("rifle") and not game.rifle.have("pistol") and not game.state.has("pistol"), "a new one begins with neither")
 
@@ -328,6 +328,11 @@ func _still() -> void:
 	check(moved[1.0] > 0.015, "a shot and a blast shake the head", moved[1.0])
 	check(moved[0.0] < 0.006, "and with the setting at 0 only the breath is left", moved[0.0])
 	game.settings.change("shake", 1.0)
+	game.page = "scene"
+	await process_frame
+	await process_frame
+	check(not game.rifle.held.is_visible_in_tree() and not game.rifle.held._glass.visible, "a scene shows neither gun nor glass")
+	game.page = ""
 
 
 func _keys() -> void:

@@ -240,6 +240,15 @@ static func body(role: String, seed: int) -> Dictionary:
 		"noble_3": b.head = "m11"; b.height = 1.78; b.wide = 1.08; beards = ["gear_beard_full"]
 		"noble_4": b.sex = "f"; b.head = "f4"; b.height = 1.63; b.wide = 1.0; beards = [""]
 		"noble_5": b.head = "m2"; b.height = 1.74; b.wide = 1.05; beards = ["gear_beard_mid"]
+		# People of the story. All of them are grown: Lan is 26, Wu Qing 28.
+		"zhou": b.sex = "f"; b.head = "f7"; b.height = 1.53; b.wide = 1.05; beards = [""]; b.old = true
+		"tian": b.old = true; b.head = OLD[0]; b.height = 1.62; b.wide = 0.98; beards = ["gear_beard_mid"]
+		"lan": b.sex = "f"; b.head = "f2"; b.height = 1.61; b.wide = 1.0; beards = [""]
+		"su": b.sex = "f"; b.head = "f5"; b.height = 1.60; b.wide = 1.0; beards = [""]
+		"qing": b.sex = "f"; b.head = "f3"; b.height = 1.64; b.wide = 1.0; beards = [""]
+		"vega": b.sex = "f"; b.head = "f8"; b.height = 1.63; b.wide = 1.02; beards = [""]
+		"pike": b.head = "m9"; b.height = 1.77; b.wide = 1.06; beards = ["gear_beard_short"]
+		"cao": b.old = true; b.head = OLD[-1]; b.height = 1.66; b.wide = 1.04; beards = [""]
 	b.beard = one(rng, beards)
 	b.grey = float(facts["head_" + b.head].grey)
 	if b.sex == "m": b.stubble = rng.randf_range(0.0, 0.6) if b.beard == "" else 1.0
@@ -309,6 +318,14 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		"noble_3": w.merge({"dress": "general", "main": Color("2b2f3a"), "extra": Color("6d1d18"), "trim": Color("7a1f1a"), "sash": Color("8a241c"), "metal": Color("a3926c"), "legs": Color("2a2624"), "band": Color("7a1f1a"), "worn": 0.15, "dirt": 0.2}, true); hats = ["helmet_general"]
 		"noble_4": w.merge({"dress": "censor", "main": Color("24405a"), "trim": Color("24405a"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 1, "worn": 0.05, "dirt": 0.05}, true); hats = ["f_winged"]
 		"noble_5": w.merge({"dress": "emperor", "main": Color("c9a336"), "trim": Color("c9a336"), "sash": Color("5a1a14"), "metal": Color("c4a86e"), "hat": Color("171517"), "badge": 2, "worn": 0.0, "dirt": 0.0}, true); hats = ["crown"]
+		"zhou": w.merge({"main": Color("5c4a3a"), "trim": Color("2f3540"), "legs": Color("3c3a3c"), "sash": Color("6b5a48"), "worn": 0.9, "dirt": 0.4}, true); hats = ["f_scarf"]; w.hat = Color("6e675c")
+		"tian": w.merge({"dress": "padded", "main": Color("6d6048"), "extra": Color("4a4238"), "legs": Color("5a5140"), "worn": 1.0, "dirt": 0.75}, true); hats = ["felt"]
+		"lan": w.merge({"main": Color("3d5a74"), "trim": Color("a8483a"), "legs": Color("6a5a48"), "sash": Color("a8483a"), "worn": 0.7, "dirt": 0.35}, true); hats = ["f_low"]
+		"su": w.merge({"main": Color("5a3348"), "trim": Color("1f1d22"), "legs": Color("2b2a33"), "sash": Color("b08a4a"), "worn": 0.12, "dirt": 0.05}, true); hats = ["f_high"]
+		"qing": w.merge({"main": Color("28393a"), "trim": Color("7a2a22"), "legs": Color("2a2c30"), "sash": Color("7a2a22"), "worn": 0.35, "dirt": 0.25}, true); hats = ["f_mid"]
+		"vega": w.merge({"main": Color("7b776f"), "trim": Color("55504a"), "legs": Color("5d5850"), "sash": Color("8d8473"), "worn": 0.6, "dirt": 0.35}, true); hats = ["f_scarf"]; w.hat = Color("85806f")
+		"pike": w.merge({"dress": "labour", "main": Color("3e3a35"), "legs": Color("33302c"), "sash": Color("241d18"), "worn": 0.7, "dirt": 0.9}, true); hats = ["scarf"]; w.hat = Color("2a2826")
+		"cao": w.merge({"dress": "official", "main": Color("2c2a3a"), "trim": Color("1d1c26"), "sash": Color("7d6a3a"), "metal": Color(BRASS), "badge": 1, "worn": 0.0, "dirt": 0.0}, true); hats = ["winged"]
 	if not hats.is_empty(): w.gear.append("gear_" + one(rng, hats))
 	if w.gear.has("gear_straw"): w.hat = Color("b59a62"); w.band = Color("4a3a28")
 	if w.gear.has("gear_furhat"): w.band = Color(one(rng, ["4a3424", "2c241f", "6a5238"]))

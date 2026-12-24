@@ -94,6 +94,12 @@ func back() -> void:
 	pages.back(kind)
 
 
+## The words on a sheet have just changed.
+func aged() -> void:
+	_age = 0.0
+	refresh()
+
+
 func turn_leaf(_way: int) -> void:
 	pass
 
@@ -148,6 +154,8 @@ func catch(e: InputEvent) -> void:
 func _draw() -> void:
 	if kind == "title": _title()
 	elif kind in ["epilogue", "read"]: _sheet()
+	elif kind == "tale": _tale()
+	elif kind == "scene": _scene()
 	elif kind == "talk": _talk()
 	else: _panel()
 
@@ -199,14 +207,14 @@ func _title() -> void:
 	fade(Rect2(0, size.y - 170, size.x, 170), Color(INK, 0.0), Color(INK, 0.8), false)
 	var x := size.x * 0.073
 	draw_texture_rect(SEAL, Rect2(x, 104, 38, 38), false)
-	txt(Vector2(x + 54, 129), "A stranger above Lingzhou, the first week of December", 15, GOLD, BOLD)
+	txt(Vector2(x + 54, 129), "A soldier who is not from here, and a city that is", 15, GOLD, BOLD)
 	txt(Vector2(x - 6, 262), "Veil", 138, PAPER, SERIF)
 	txt(Vector2(x, 326), "of the Mandate", 46, PAPER, SERIF)
 	draw_line(Vector2(x, 356), Vector2(x + 170, 356), GOLD)
 	diamond(Vector2(x + 184, 356), 6, GOLD, true)
 	draw_line(Vector2(x + 198, 356), Vector2(x + 368, 356), GOLD)
-	txt(Vector2(x, 398), "Six people hold this city up. You have one rifle,", 18)
-	txt(Vector2(x, 398 + pt(18) + 8), "eleven rounds, and nobody waiting for you.", 18)
+	txt(Vector2(x, 398), "They think it is thunder. It has a name by now,", 18)
+	txt(Vector2(x, 398 + pt(18) + 8), "and a house at the foot of a mountain.", 18)
 	_list(x, 458, 390, size.y - 458 - 74, true)
 	_foot(Vector2(x, size.y - 34))
 
@@ -307,6 +315,64 @@ func _sheet() -> void:
 	passage(o + Vector2(56, 124), doc.text, inner, 19, ink)
 	draw_texture_rect(SEAL, Rect2(o + Vector2(wide - 92, high - 88), Vector2(38, 38)), false, Color(1, 1, 1, 0.85))
 	_foot_middle("Put it away")
+
+
+## A page of the story: a voice in a storm, a line on black, the name of an act.
+func _tale() -> void:
+	_boxes.clear()
+	if game.telling.is_empty(): return
+	var tale: Dictionary = game.story.tales[game.telling.id]
+	var line: Dictionary = tale.lines[mini(int(game.telling.at), tale.lines.size() - 1)]
+	var a := clampf(_age / 0.9, 0.0, 1.0)
+	if tale.look == "storm": _sand()
+	else: draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.028, 1.0 if tale.look == "black" else 0.9))
+	var middle := Vector2(size.x * 0.5, size.y * 0.47)
+	if tale.look == "act":
+		txt(middle - Vector2(0, 58), line.who, 20, Color(GOLD, a), BOLD, 1)
+		txt(middle + Vector2(0, 14), line.text, 58, Color(PAPER, a), SERIF, 1)
+		draw_line(middle + Vector2(-120 * a, 48), middle + Vector2(120 * a, 48), Color(GOLD, a), 1.4)
+	else:
+		var wide := minf(760.0, size.x - 120)
+		var high := passage_high(line.text, wide, 27, SERIF)
+		if line.has("who"): txt(Vector2(middle.x - wide * 0.5, middle.y - high * 0.5 - 18), line.who, 16, Color(GOLD, a), BOLD)
+		passage(Vector2(middle.x - wide * 0.5, middle.y - high * 0.5), line.text, wide, 27, Color(PAPER, a), SERIF)
+	_foot_middle("Go on")
+
+
+## Over a scene that is watched: bars, the words, and how to go on.
+func _scene() -> void:
+	var c: Node3D = game.cinema
+	var bar: float = size.y * c.BAR * clampf(_age / 0.4, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
+	draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
+	if c.black > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf(c.black, 0.0, 1.0)))
+	_boxes.clear()
+	_boxes.append(Rect2(Vector2.ZERO, size))
+	if c.words != "" and game.settings.of("subtitles"):
+		var wide := minf(820.0, size.x - 100)
+		var high := passage_high(c.words, wide, 21)
+		var one := width(c.words, 21) < wide
+		var x := size.x * 0.5 - (width(c.words, 21) if one else wide) * 0.5
+		var y := size.y - bar - high - 22
+		if c.speaker != "": txt(Vector2(size.x * 0.5, y - 8), c.speaker, 14, GOLD, BOLD, 1, true)
+		for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1, 1)]: passage(Vector2(x, y) + off, c.words, wide, 21, Color(0, 0, 0, 0.7))
+		passage(Vector2(x, y), c.words, wide, 21, PAPER)
+	if _age < 6.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "B  skip" if Controls.pad else "Enter  next      Escape  skip", 12, Color(MUTE, clampf(6.0 - _age, 0.0, 0.8)), BOLD, 2)
+
+
+## Blown sand: streaks that never stop, thick and brown.
+func _sand() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("2a1c10"))
+	for i in 9:
+		var y := size.y * (0.5 + 0.5 * sin(_age * 0.7 + i * 1.9))
+		fade(Rect2(0, y - 160, size.x, 160), Color("8a5a2c", 0.0), Color("8a5a2c", 0.10), false)
+		fade(Rect2(0, y, size.x, 160), Color("8a5a2c", 0.10), Color("8a5a2c", 0.0), false)
+	if game.settings.of("shake") <= 0.0: return
+	for i in 260:
+		var fast := 900.0 + float((i * 7919) % 1100)
+		var x := fposmod(float((i * 104729) % 4093) * 0.71 + _age * fast, size.x + 300.0) - 150.0
+		var y := fposmod(float((i * 15485863) % 2039) * 0.63 + sin(_age * 2.0 + i) * 14.0, size.y)
+		draw_line(Vector2(x, y), Vector2(x - 40 - fast * 0.05, y - 5), Color(0.93, 0.74, 0.48, 0.05 + 0.10 * float(i % 5) / 5.0), 1.0 + float(i % 3))
 
 
 func _foot_middle(words: String) -> void:

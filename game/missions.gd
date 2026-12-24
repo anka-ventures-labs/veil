@@ -1,0 +1,176 @@
+extends RefCounted
+## The campaign: which missions are open, what the next step of each is, and
+## what follows when it is done. All of it is in game/story/missions.json, in
+## the words of story.gd. A mission begins by itself when its `needs` hold, or
+## by the result `begin <id>`; it is never failed for good. A step that can be
+## lost has `lost` and `else`, and the story goes on from there.
+##
+## A step: id, text, and any of
+##   help   one line on how, with {action} for a key. Shown until it is done
+##   mark   where: {place, off} {who} {perch} {paper} {spot: [x, y, z]}
+##   on     results when it begins        done   conditions, all of them
+##   any    lists of conditions, one of which will do
+##   lost, else   conditions that take the chance away, and what then happens
+##   then   results when it is done
+
+signal began(row: Dictionary)
+signal stepped(row: Dictionary, step: Dictionary)
+signal ended(row: Dictionary)
+
+var story: RefCounted
+var state: RefCounted
+var rows: Array = []
+var acts: Array = []
+var _by := {}
+var _clock := 0.0
+
+
+func _init(of: RefCounted) -> void:
+	story = of
+	state = of.state
+	var data: Dictionary = of.read("missions")
+	rows = data.missions
+	acts = data.acts
+	for r: Dictionary in rows: _by[r.id] = r
+
+
+func row(id: String) -> Dictionary:
+	return _by.get(id, {})
+
+
+func done(id: String) -> bool:
+	return id in state.missions.done
+
+
+func doing(id: String) -> bool:
+	return state.missions.at.has(id)
+
+
+func step_of(id: String) -> Dictionary:
+	if not doing(id): return {}
+	var steps: Array = _by[id].steps
+	return steps[clampi(int(state.missions.at[id]), 0, steps.size() - 1)]
+
+
+## The act the campaign has reached: the highest of a main mission begun.
+func act() -> int:
+	return int(state.missions.act)
+
+
+## Missions under way, the one that is followed first, then the main ones.
+func under_way() -> Array:
+	var out: Array = rows.filter(func(r: Dictionary) -> bool: return doing(r.id))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) < _rank(b))
+	return out
+
+
+func _rank(r: Dictionary) -> int:
+	return (0 if r.id == state.missions.followed else 1000) + (500 if r.get("side", false) else 0) + rows.find(r)
+
+
+func followed() -> Dictionary:
+	var all := under_way()
+	return all[0] if not all.is_empty() else {}
+
+
+func follow(id: String) -> void:
+	state.missions.followed = id
+
+
+func begin(id: String) -> void:
+	var r := row(id)
+	if r.is_empty():
+		push_error("No mission called " + id)
+		return
+	if doing(id) or (done(id) and not r.get("again", false)): return
+	state.missions.done.erase(id)
+	state.missions.at[id] = 0
+	if not r.get("side", false):
+		state.missions.act = maxi(act(), int(r.act))
+		state.missions.followed = id
+	elif state.missions.followed == "": state.missions.followed = id
+	began.emit(r)
+	_enter(r, r.steps[0])
+
+
+func _enter(r: Dictionary, s: Dictionary) -> void:
+	stepped.emit(r, s)
+	story.apply(s.get("on", []))
+
+
+## Looks four times a second whether anything has moved on.
+func tick(dt: float) -> void:
+	_clock -= dt
+	if _clock > 0.0: return
+	_clock = 0.25
+	look()
+
+
+func look() -> void:
+	for r: Dictionary in rows:
+		if not doing(r.id) and not done(r.id) and r.has("needs") and story.holds(r.needs): begin(r.id)
+	for id: String in state.missions.at.keys():
+		# A result may have ended or moved it meanwhile.
+		if not doing(id): continue
+		var s := step_of(id)
+		if s.has("lost") and story.holds(s.lost) and not _met(s): _move(id, s.get("else", []))
+		elif _met(s): _move(id, s.get("then", []))
+
+
+func _met(s: Dictionary) -> bool:
+	# Whoever the step is about may be dead. The story does not wait for them.
+	if s.has("mark") and s.mark.has("who") and (state.know(s.mark.who + ".dead") or state.fates.get(s.mark.who, "") == "dead"): return true
+	if s.has("done"): return story.holds(s.done)
+	for way: Array in s.get("any", []):
+		if story.holds(way): return true
+	return false
+
+
+func _move(id: String, results: Array) -> void:
+	var r := row(id)
+	var next := int(state.missions.at[id]) + 1
+	# Moved on first, so that a save made by a result holds the new step.
+	if next >= r.steps.size():
+		state.missions.at.erase(id)
+		state.missions.done.append(id)
+		if state.missions.followed == id: state.missions.followed = ""
+		story.apply(results)
+		story.apply(r.get("then", []))
+		ended.emit(r)
+		return
+	state.missions.at[id] = next
+	story.apply(results)
+	if doing(id) and int(state.missions.at[id]) == next: _enter(r, r.steps[next])
+
+
+## Jumps to a step by name, for a story that turns back or branches.
+func go(id: String, step: String) -> void:
+	var steps: Array = _by[id].steps
+	for i in steps.size():
+		if steps[i].id == step:
+			state.missions.at[id] = i
+			_enter(_by[id], steps[i])
+			return
+	push_error("No step %s in %s" % [step, id])
+
+
+## After loading: whoever the steps so far have put on a stage, or set walking,
+## and no step has sent home since.
+func resume() -> void:
+	for id: String in state.missions.at:
+		var standing: Array = []
+		var steps: Array = _by[id].steps
+		for i in int(state.missions.at[id]) + 1:
+			var lines: Array = steps[i].get("on", []) + (steps[i].get("then", []) if i < int(state.missions.at[id]) else [])
+			for line: String in lines:
+				var w := line.split(" ")
+				if w[0] in ["scene", "lead", "with"]: standing.append(line)
+				elif w[0] in ["strike", "home"]: standing = standing.filter(func(l: String) -> bool: return l.split(" ")[1] != w[1])
+		for line: String in standing:
+			var who: String = line.split(" ")[1]
+			if not state.know(who + ".over") and not (line.begins_with("lead ") and state.know(who + ".led") and _past(id, line)): story.apply([line])
+
+
+## Whether the step that gave this line is behind.
+func _past(id: String, line: String) -> bool:
+	return not line in step_of(id).get("on", [])

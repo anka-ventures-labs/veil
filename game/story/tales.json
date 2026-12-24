@@ -1,0 +1,54 @@
+{
+"storm":{"look":"storm","lines":[
+ {"text":"Eleven hours west of the wire. Five people, one Humvee, and a flight home in the morning."},
+ {"who":"Captain Dolan","text":"Tang. What does your grandmother say about a sky that colour?"},
+ {"who":"You","text":"She says go indoors, sir."},
+ {"who":"Vega","text":"I like her."},
+ {"who":"Owens","text":"I can't see the hood. Boss, I can't see my own hood."},
+ {"who":"Captain Dolan","text":"Stop the truck. Nobody gets out. Count off."},
+ {"text":"Vega. Pike. Owens. Tang."},
+ {"text":"The wind took the doors first."},
+ {"text":"Then the sound went, all of it at once, like a hand over a mouth."}]},
+"waking":{"look":"black","lines":[
+ {"text":"Somebody is singing, low, in the kind of Chinese your grandmother spoke when she thought you were asleep."}]},
+"radio":{"look":"black","lines":[
+ {"text":"You go through every net twice. Medevac, air, the boss, the truck."},
+ {"text":"Nothing. No satellites either. The North Star is where it should be, and there is not one light under it that is not a fire."},
+ {"text":"On the last net, for about a second, somebody keys a handset. No voice. Click. Click click."},
+ {"text":"Then a woman screams, and that is not on the radio."}]},
+"first_night":{"look":"black","lines":[
+ {"text":"They give you the warm end of the kang. Nobody asks what is in the long case."},
+ {"text":"You are eleven hundred years from a phone, or eleven thousand miles, or both. You try to feel something about it and fall asleep in the middle."},
+ {"text":"By morning there is a new thing on the doorstep: an egg. Then another, from another house. People have begun to leave them the way they leave them for the thunder."}]},
+"act_two":{"look":"act","lines":[
+ {"who":"Two","text":"The Weight of a Bushel"}]},
+"act_three":{"look":"act","lines":[
+ {"who":"Three","text":"The List"}]},
+"act_four":{"look":"act","lines":[
+ {"who":"Four","text":"The Red Gate"}]},
+"act_five":{"look":"act","lines":[
+ {"who":"Five","text":"Weather"}]},
+"ghost":{"look":"black","lines":[
+ {"text":"Two offices empty in a winter. At the gates they have put up a drawing. It has horns."},
+ {"text":"In the teahouse there are already four versions. In one you are a general struck by lightning, who gives it back to those who deserve it. In another you are nine feet tall, which will be useful."},
+ {"text":"They have a name for you now. They lower their voices for it, and then they smile, which is the part you did not expect."},
+ {"text":"The Lightning Ghost."}]},
+"taken":{"look":"black","lines":[
+ {"text":"They came at the second watch, with a list and no lamps. She had made the beds before she went with them."},
+ {"text":"Vega went out through the drying loft with six men who could walk. The rest could not."},
+ {"text":"You were somewhere else."}]},
+"wind":{"look":"storm","lines":[
+ {"text":"The wind has gone round to the west. Old Tian takes in the drying racks without being told."},
+ {"text":"There is a colour coming up behind the mountain. You have seen it once before, through a windscreen."},
+ {"text":"On the radio, very faint, under the hiss: click. Click click."}]},
+"home":{"look":"storm","lines":[
+ {"text":"You walk into it the way you would walk into the sea."},
+ {"text":"Behind you somebody is calling, and then there is no behind."},
+ {"who":"Captain Dolan","text":"Tang. Tang, count off."},
+ {"text":"There is a hood in front of you, and a windscreen, and beyond that a road. One of the five seats is empty and nobody can remember hitting anything."},
+ {"text":"In your jacket there is an egg. It is still warm."}]},
+"stay":{"look":"black","lines":[
+ {"text":"You sit on the wall of the broken shrine and watch it go by. It is very beautiful from the side."},
+ {"text":"Click, says the radio. Click click. You key the handset, twice, for whoever is driving."},
+ {"text":"Then it is an ordinary morning. Somebody's barrow has a bad wheel. There is a paper under a stone at the roadside, with a name on it."}]}
+}

@@ -12,13 +12,26 @@ extends RefCounted
 ##   trust South Ward 1     at least this
 ##   paper tax_roll         a paper has been read
 ##   calm                   nobody is looking for the player
+##   mission storm          that mission is done; `doing storm` it is under way
+##   act 2                  the second act or later
+##   bond lan 3             somebody is at least this fond of the player
+##   legend 2               the name the city has for him, 0 to 3
+##   near farm_well 4       the player is within so many metres of a place
+##   armed, scoped, alone, home   what the player is about; `alone`: nobody within 25 m
+##   down levy.captain      somebody on a stage is out or dead; see scenes.gd
 ## Results:
 ##   fact x, unfact x, give coin 3, take coin 3, clothes monk, trust South Ward -1,
-##   fate shen exposed, paper tax_roll, note Some words, cue coin, hours 2, do name
+##   fate shen exposed, paper tax_roll, note Some words, cue coin, hours 2, do name,
+##   begin storm, bond lan 1, fear 5, known 5 (hundredths), wear townsman,
+##   fame 2                 the city has at least this name for him
+##   in 48 fate qiao taken  the rest of the line happens so many hours from now
+##   once x: result         only the first time
+##   scene, strike, with, lead, home, tell   see scenes.gd and main.gd
 
 signal noted(text: String)
 signal fated(noble: String, how: String)
 signal deed(name: String)
+signal grew(who: String, by: int)
 
 const FOLDER := "res://game/story/"
 
@@ -30,8 +43,13 @@ var papers: Dictionary = {}
 var talks: Dictionary = {}
 var gossip: Array = []
 var goods: Dictionary = {}
-var opening: Array = []
 var epilogue: Array = []
+var tales: Dictionary = {}
+var questions: Array = []
+## Set by main.gd: answers what only the living game knows.
+var ask: Callable
+var missions: RefCounted
+var legend: RefCounted
 
 
 func _init() -> void:
@@ -41,8 +59,9 @@ func _init() -> void:
 	talks = read("talks")
 	gossip = read("gossip")
 	goods = read("goods")
-	opening = read("opening")
 	epilogue = read("epilogue")
+	tales = read("tales")
+	questions = read("questions")
 
 
 static func read(file: String) -> Variant:
@@ -82,6 +101,13 @@ func _one(line: String) -> bool:
 		"paper": return w[1] in state.papers
 		"heard": return w[1] in state.heard
 		"calm": return calm
+		"mission": return w[1] in state.missions.done
+		"doing": return state.missions.at.has(w[1])
+		"act": return int(state.missions.act) >= w[1].to_int()
+		"bond": return int(state.bonds.get(w[1], 0)) >= w[2].to_int()
+		"legend": return int(state.legend.stage) >= w[1].to_int()
+		"near", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
+		"down": return state.know(w[1] + ".down")
 	return state.know(line)
 
 
@@ -104,8 +130,33 @@ func apply(list: Array) -> void:
 			"paper": learn(w[1])
 			"note": noted.emit(rest)
 			"hours": state.pass_time(w[1].to_float())
-			"cue", "do": deed.emit(line)
+			"health": state.health = clampf(w[1].to_float(), 1.0, 100.0)
+			"begin": missions.begin(w[1])
+			"bond":
+				state.bonds[w[1]] = clampi(int(state.bonds.get(w[1], 0)) + w[2].to_int(), 0, 10)
+				grew.emit(w[1], w[2].to_int())
+			"fame": legend.at_least(w[1].to_int())
+			"fear", "known": legend.add(w[0], w[1].to_float() * 0.01)
+			"in": state.later.append([state.day * 24.0 + state.hour + w[1].to_float(), " ".join(w.slice(2))])
+			"once":
+				var name_ := "once." + w[1].trim_suffix(":")
+				if not state.know(name_):
+					state.facts[name_] = true
+					apply([" ".join(w.slice(2))])
+			"drop": state.later = state.later.filter(func(row: Array) -> bool: return row[1] != rest)
+			"cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until": deed.emit(line)
 			_: push_error("Unknown result: " + line)
+
+
+## What was set to happen by now, in the order it was due.
+func run_late() -> void:
+	var now: float = state.day * 24.0 + state.hour
+	var due: Array = state.later.filter(func(row: Array) -> bool: return row[0] <= now)
+	if due.is_empty(): return
+	due.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for row: Array in due:
+		state.later.erase(row)
+		apply([row[1]])
 
 
 ## A paper is read for the first time.
@@ -113,6 +164,21 @@ func learn(id: String) -> void:
 	if id in state.papers: return
 	state.papers.append(id)
 	apply(papers[id].get("gives", []))
+
+
+## What somebody who is held from behind says when he is asked. Each line that
+## tells something is told once.
+func question(who: Node3D) -> Dictionary:
+	var kind := "watch" if who.is_in_group("watch") else "folk"
+	var fit: Array = []
+	for i in questions.size():
+		var q: Dictionary = questions[i]
+		if q.who != kind or state.know("asked.%d" % i) or not holds(q.when): continue
+		fit.append(i)
+	if fit.is_empty(): return {"line": "I don't know! I don't know anything, I stand at a door!", "gives": []}
+	var n: int = fit[0]
+	if not questions[n].gives.is_empty(): state.facts["asked.%d" % n] = true
+	return questions[n]
 
 
 ## What the dossier may say about someone by now.

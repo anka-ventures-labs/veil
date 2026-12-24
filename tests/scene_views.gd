@@ -1,0 +1,42 @@
+extends "res://tests/game_lab.gd"
+## Draws the middle of every picture of the scenes that are watched.
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/scene_views.gd -- OUT world [Low] scene[:hour] ...
+
+func _begin() -> void:
+	seed(821)
+	var args := OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = false
+	var screen := SubViewport.new()
+	screen.size = Vector2i(960, 540)
+	screen.size_2d_override = Vector2i(1440, 810)
+	screen.size_2d_override_stretch = true
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(screen)
+	game = load("res://main.tscn").instantiate()
+	game.greybox = not "world" in args
+	game.testing = true
+	screen.add_child(game)
+	if "Low" in args:
+		game.settings.change("quality", "Low")
+		game.settings.apply(screen, game.world)
+	await seconds(0.1)
+	for a: String in args.slice(1):
+		if a in ["world", "Low"]: continue
+		await fresh(a.get_slice(":", 1).to_float() if ":" in a else 10.0)
+		var id := a.get_slice(":", 0)
+		game.tales.append(id)
+		await seconds(0.05)
+		var n: int = game.cinema.book[id].shots.size()
+		for i in n:
+			var s: Dictionary = game.cinema.book[id].shots[i]
+			await seconds(minf(game.cinema._length(s) * 0.55, 4.0))
+			if game.cinema.id != id or game.cinema._shot != i: continue
+			screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			for k in 2:
+				await process_frame
+				RenderingServer.force_draw(false)
+			screen.get_texture().get_image().save_png("%s/%s_%d.png" % [args[0], id, i])
+			screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			game.cinema._next_shot()
+		if game.page == "scene": game.cinema.finish()
+	quit()
