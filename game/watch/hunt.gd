@@ -44,13 +44,18 @@ func shot(from: Vector3, to: Vector3, heard: Array, near: Variant) -> void:
 	var all: Array = heard if line.is_empty() else line.heard
 	line = {"to": to, "back": back, "shots": shots, "origin": from, "left": 330.0 * game.level().patience, "wait": 1.6, "heard": all, "sectors": []}
 	if near != null: line.sectors.append(_sector(near))
-	var begin := Vector3(to.x, 0, to.z)
-	for k in range(1, int(FAR / STRETCH) + 1): line.sectors.append(_sector(begin + back * STRETCH * k))
+	var begin := on_ground(to)
+	for k in range(1, int(FAR / STRETCH) + 1): line.sectors.append(_sector(on_ground(begin + back * STRETCH * k)))
 	if near != null:
 		# The end that was heard comes first, then outwards from it.
 		var rest: Array = line.sectors.slice(1)
 		rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(near) < b.at.distance_to(near))
 		line.sectors = [line.sectors[0]] + rest
+
+
+## Straight down, or up, to the land there.
+func on_ground(p: Vector3) -> Vector3:
+	return p - Vector3(0, game.over(p), 0)
 
 
 func _sector(at: Vector3) -> Dictionary:

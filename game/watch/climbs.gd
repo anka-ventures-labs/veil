@@ -23,7 +23,7 @@ func _init(of: Node3D) -> void:
 ## How to get to a place: {} on foot, or {key, at, yaw, height} by climbing, or
 ## {key "none"} not at all.
 func way_to(at: Vector3) -> Dictionary:
-	if at.y < HIGH: return {}
+	if game.over(at) < HIGH: return {}
 	var cell := Vector3i(roundi(at.x / 2.0), roundi(at.y / 1.5), roundi(at.z / 2.0))
 	if not _ways.has(cell):
 		if _ways.size() > 2000: _ways.clear()
@@ -67,14 +67,14 @@ func _leg_up(at: Vector3, key: String) -> Dictionary:
 		var edge := at.y
 		for k in 14:
 			var p := at + out * (0.7 * (k + 1))
-			var hit: Dictionary = game.ray(p + Vector3(0, 2.5, 0), Vector3(p.x, -1.0, p.z), 1)
+			var hit: Dictionary = game.ray(p + Vector3(0, 2.5, 0), p - Vector3(0, 12.0, 0), 1)
 			if hit.is_empty(): break
 			if hit.position.y > edge - 1.2:
 				edge = hit.position.y
 				continue
 			var foot: Vector3 = game.ways.nearest(hit.position + out * 0.3)
 			var rise: float = edge - hit.position.y
-			if absf(foot.y - hit.position.y) < 0.9 and foot.y < 1.5 and Vector2(foot.x - hit.position.x, foot.z - hit.position.z).length() < 1.0 and rise < LEG_UP and k < least:
+			if absf(foot.y - hit.position.y) < 0.9 and game.over(foot) < 1.5 and Vector2(foot.x - hit.position.x, foot.z - hit.position.z).length() < 1.0 and rise < LEG_UP and k < least:
 				least = k
 				best = {"key": key, "at": Vector3(foot.x, hit.position.y, foot.z), "yaw": atan2(out.x, out.z), "height": rise}
 			break
@@ -117,7 +117,7 @@ func stand_by(g: Node3D, way: Dictionary, at: Vector3) -> Vector3:
 		var far := (13.0 if i % 2 else 9.0) if g.ranged else 4.5
 		var p: Vector3 = way.at + Vector3(far, 0, 0).rotated(Vector3.UP, TAU * i / 8.0 + g.id * 0.7)
 		var on: Vector3 = game.ways.nearest(p)
-		if on.distance_to(p) > 2.5 or on.y > HIGH: continue
+		if on.distance_to(p) > 2.5 or game.over(on) > HIGH: continue
 		var cost: float = on.distance_to(g.global_position)
 		if g.ranged and not game.clear(on + Vector3(0, 1.5, 0), at + Vector3(0, 1.3, 0)): cost += 60.0
 		for o: Node3D in game.watch.guards:

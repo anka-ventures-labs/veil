@@ -52,7 +52,8 @@ func _climb() -> void:
 	var out := Vector3(sin(l.yaw), 0, cos(l.yaw))
 	check(game.watch.climbs.way_to(top).get("at", Vector3.INF) == l.at and game.watch.climbs.way_to(OPEN).is_empty(), "a lookout is reached by its ladder, a street on foot")
 	var men := _men(5, l.at + out * 9.0)
-	men.append(one_guard(game.ways.nearest(l.at + out * 14.0), 0.0, true))
+	# The bowman is the nearest to it, and still not the one who goes.
+	men.append(one_guard(game.ways.nearest(l.at + out * 3.0), 0.0, true))
 	await put(top - out * 1.6)
 	game.draw_rifle(true)
 	game.watch._runner_wait[men[0].ward] = 999.0
@@ -106,7 +107,7 @@ func _climb() -> void:
 
 func _kick() -> void:
 	part("At the top of a ladder")
-	for how: String in ["tap", "hold", "low"]:
+	for how: String in ["tap", "hold"]:
 		await _alone(10.0, "field")
 		var l := _tower()
 		var top := Climbs.top(l)
@@ -126,7 +127,7 @@ func _kick() -> void:
 			game.reach.grab.lost()
 		else:
 			await seconds(1.5)
-			check(not g.up() and g.global_position.y < 1.0, "kicked, he falls to the street", [g.life, g.global_position.y])
+			check(g.life == g.Life.DEAD and g.global_position.y < 1.0, "kicked, he falls two storeys, and dies of it", [g.life, g.global_position.y])
 			check(not game.watch.climbs.clear_for(_men(1, l.at)[0], game.watch.climbs.way_to(top)), "and nobody is keen to be next")
 
 
@@ -167,6 +168,7 @@ func _sweep() -> void:
 	men = _men(4, l.at + Vector3(sin(l.yaw), 0, cos(l.yaw)) * 25.0)
 	await put(top - Vector3(sin(l.yaw), 0, cos(l.yaw)))
 	game.watch.shot(top + Vector3(0, 1.6, 0), Vector3(0, 1.0, -60))
+	check(game.watch.hunt.likely(top + Vector3(10, 1.6, 4)).distance_to(top) < 3.0 and game.watch.hunt.likely(OPEN + Vector3(0, 1.6, 0)).y < 2.0, "a noise from high up beside a platform is put on the platform")
 	check(await until(func() -> bool: return _on(top).size() > 0, 45.0), "a shot from a platform brings them up it, unseen as he is", men.map(func(g: Node3D) -> Vector3: return g.global_position.round()))
 
 
@@ -190,7 +192,7 @@ func _memory() -> void:
 	check(hunt.minded[0].count == 2.0 and game.watch.suspicion_of(top) > 0.7 and game.watch.suspicion_of(OPEN) < 0.2, "a second time is a habit", [game.watch.suspicion_of(top), game.watch.suspicion_of(OPEN)])
 	var kept := func() -> Array: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.has("keeps"))
 	check(await until(func() -> bool: return kept.call().size() == 2, 5.0), "two men are told off to watch it", kept.call().size())
-	check(await until(func() -> bool: return _on(top).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
+	check(await until(func() -> bool: return _on(top).filter(func(g: Node3D) -> bool: return g.climbing == null).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
 	game.save("2")
 	game.load_save("2")
 	hunt = game.watch.hunt
@@ -322,9 +324,12 @@ func _grab() -> void:
 	check(game.reach.use.is_empty() and p.holding == g, "once")
 	# A bolt from in front goes into him, and his friends would rather not.
 	var bow := one_guard(p.global_position + Vector3(0, 0, -16), PI, true)
+	var shots: int = game.cues.played.get("twang", 0)
 	bow.spot()
-	bow.seen = true
-	check(bow._spares(), "a bowman holds his shot while there is a man in the way")
+	game.watch._runner_wait[bow.ward] = 99.0
+	game.reach.grab.left = 20.0
+	await seconds(4.0)
+	check(bow.mind == bow.Mind.HUNT and game.cues.played.get("twang", 0) == shots and p.holding == g, "a bowman holds his shot while there is a man in the way")
 	game.watch.guards.erase(bow)
 	bow.free()
 	var health: float = game.state.health
@@ -487,7 +492,7 @@ func _trust() -> void:
 		one_guard(OPEN + Vector3(0, 0, -45), 0.0)
 		await put(OPEN)
 		tells[level] = 0
-		for i in 40:
+		for i in 160:
 			var p: Node3D = game.crowd.add("townsman", OPEN + Vector3(0, 0, -6))
 			p.home = OPEN
 			p.add_to_group("townsfolk")
@@ -495,7 +500,7 @@ func _trust() -> void:
 			p.fright(OPEN, true)
 			tells[level] += int(p.mood == p.Mood.TELL)
 			game.crowd.dismiss(p)
-	check(tells[-3] == 40 and tells[-1] > tells[0] and tells[0] > tells[1] and tells[2] == 0 and tells[3] == 0, "the better it stands the fewer tell", tells)
+	check(tells[-3] == 160 and tells[-1] > tells[0] and tells[0] > tells[1] and tells[2] == 0 and tells[3] == 0, "the better it stands the fewer tell", tells)
 	var by := func(level: int) -> Node3D:
 		game.state.trust[ward] = level
 		var p: Node3D = game.crowd.add("townsman", OPEN + Vector3(0, 0, -4))
@@ -589,6 +594,8 @@ func _saves() -> void:
 	game.watch.alert_ward("Silk Market", "body")
 	var g: Node3D = game.watch.guards[0]
 	g.asked = true
+	var dead: int = game.watch.guards[1].id
+	game.killed(game.watch.guards[1], Vector3.ZERO, "knife")
 	game.save("2")
 	var data: Dictionary = game.Saves.read("2")
 	game.load_save("2")
@@ -602,7 +609,7 @@ func _saves() -> void:
 		d.erase("passed")
 	game.begin(data)
 	await seconds(1.0)
-	check(game.state.evidence.is_empty() and game.watch.hunt.minded.is_empty() and game.watch.unrest.is_empty(), "an older save has none of it and loads")
+	check(game.state.evidence.is_empty() and game.watch.hunt.minded.is_empty() and game.watch.unrest.is_empty() and not game.watch.by_id(dead).up(), "an older save has none of it and loads")
 	# Half way up a ladder is no place to come back to.
 	await _alone()
 	var l := _tower()

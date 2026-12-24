@@ -384,7 +384,7 @@ func _the_rest() -> void:
 func _friends() -> void:
 	part("Friends, and more than that")
 	await campaign()
-	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"], "act": 3, "told": 5, "followed": ""}
+	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "short_iron"], "act": 3, "told": 5, "followed": ""}
 	game.story.apply(["fact has.rifle", "fact zhou.met", "fact tian.met", "fact lan.met", "fact lan.shrine", "fact levy.over", "fact tian.after", "bond lan 3", "fear 40"])
 	game.state.papers.append("owens_tag")
 	await seconds(0.5)
@@ -422,7 +422,7 @@ func _friends() -> void:
 	check(ku != null and ku.title.begins_with("Sergeant Ku"), "Sergeant Ku is on the bridge")
 	game.scenes._struck({}, {"collider": null, "position": ku.eye() + Vector3(0.4, 0, 0), "normal": Vector3.UP, "direction": Vector3.FORWARD})
 	await seconds(0.6)
-	check(game.missions.done("pass_seller") and ku.up() and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
+	check(game.missions.done("pass_seller") and not game.state.know("ku.ku.down") and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
 
 
 func _in_the_street() -> void:

@@ -18,7 +18,7 @@
    "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
    "path": "assets/hands",
    "to": "art/hands",
-   "note": "origin/claude/eager-cori-ik2kx3, not yet merged. field and CREDITS.md"
+   "note": "origin/claude/eager-cori-ik2kx3, not yet merged. field and CREDITS.md. The sleeves' colour is taken out by props/make/sleeve.py"
   },
   {
    "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",

@@ -12,14 +12,14 @@ const APART := 1.7
 
 
 ## Every site a field could have, all along it.
-static func of_field(field: Dictionary, stalls: Array, ways: RefCounted) -> Array:
+static func of_field(field: Dictionary, stalls: Array, game: Node3D) -> Array:
 	var b: Array = field.box
 	var out: Array = []
 	var kinds: Array = KINDS.get(field.what, KINDS.walk)
 	if "stall" in kinds:
 		for m: Dictionary in stalls:
 			if m.at.x < b[0] - 2.0 or m.at.x > b[2] + 2.0 or m.at.z < b[1] - 3.0 or m.at.z > b[3] + 3.0: continue
-			_keep(out, make("stall", m.at, m.yaw), ways)
+			_keep(out, make("stall", m.at, m.yaw), game)
 	var along_x: bool = b[2] - b[0] > b[3] - b[1]
 	var from: float = b[0] if along_x else b[1]
 	var long: float = (b[2] - b[0]) if along_x else (b[3] - b[1])
@@ -34,16 +34,17 @@ static func of_field(field: Dictionary, stalls: Array, ways: RefCounted) -> Arra
 			var side := wide * ((j + 0.5) / rows - 0.5 + (0.22 if i % 2 else -0.22) / rows)
 			var v: float = ((b[1] + b[3]) if along_x else (b[0] + b[2])) * 0.5 + side
 			var at := Vector3(u, 0, v) if along_x else Vector3(v, 0, u)
+			at.y = -game.over(at)
 			# Everyone in the middle, along the street.
 			var yaw := (PI * 0.5 if along_x else 0.0) + (PI if i % 2 else 0.0)
-			_keep(out, make(rest[(i + j) % rest.size()], at, yaw), ways)
+			_keep(out, make(rest[(i + j) % rest.size()], at, yaw), game)
 	return out
 
 
-static func _keep(list: Array, site: Dictionary, ways: RefCounted) -> void:
+static func _keep(list: Array, site: Dictionary, game: Node3D) -> void:
 	site.slots = site.slots.filter(func(s: Dictionary) -> bool:
-		var on: Vector3 = ways.nearest(s.at)
-		if Vector2(on.x - s.at.x, on.z - s.at.z).length() > 0.5 or on.y > 1.6: return false
+		var on: Vector3 = game.ways.nearest(s.at)
+		if Vector2(on.x - s.at.x, on.z - s.at.z).length() > 0.5 or game.over(on) > 1.6: return false
 		s.at = on
 		return true)
 	if site.slots.size() >= 3: list.append(site)

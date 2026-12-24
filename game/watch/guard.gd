@@ -506,7 +506,7 @@ func _search(dt: float) -> void:
 			return
 	# Nothing up here. Down, and look about the foot of it.
 	if game.over(global_position) > 2.2 and _clock > 8.0 and party.is_empty() and not game.watch.climbs.same_top(global_position, _duty_place()):
-		_know(Vector3(known.x, 0.0, known.z))
+		_know(game.watch.hunt.on_ground(known))
 		go(game.ways.nearest(known), 2.0)
 		return
 	# Two by two: the second man keeps by the first and faces out.
