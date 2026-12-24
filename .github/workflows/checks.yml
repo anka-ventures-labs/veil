@@ -29,3 +29,5 @@ jobs:
         run: godot --headless --import
       - name: Play the tests
         run: sh tests/check.sh
+      - name: Play the campaign in the real city
+        run: PLACE=world sh tests/check.sh campaign country

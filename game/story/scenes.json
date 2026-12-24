@@ -1,8 +1,8 @@
 {
 "jars":{"things":[
- {"tag":"one","prop":"wine_jar_one","place":"hermitage","off":[-42.6,0,29.8]},
- {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[-43.7,0,28.5]},
- {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[-44.7,0,27.0]}]},
+ {"tag":"one","prop":"wine_jar_one","place":"hermitage","off":[-41.2,0,33.4]},
+ {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[-38.9,0,31.5]},
+ {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[-42.9,0,31.2]}]},
 "levy":{"actors":[
  {"tag":"captain","is":"watch","role":"guard_captain","captain":true,"title":"Levy Sergeant Kou","place":"farm_yard","off":[1.2,0,0.6],"yaw":90},
  {"tag":"one","is":"watch","role":"guard","title":"a levy man","place":"farm_yard","off":[-1.4,0,2.6],"yaw":60},

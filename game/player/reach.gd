@@ -3,6 +3,8 @@ extends Node
 
 const Grab := preload("res://game/player/grab.gd")
 const NEAR := 2.4
+## Metres of a fall that nobody gets up from.
+const DEADLY := 5.0
 ## Seconds after which a held key means: take hold of him.
 const HOLD := 0.28
 const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0, 2], ["rounds", 0, 2], ["cracker", 0, 1], ["medicine", 0, 1]]
@@ -92,7 +94,7 @@ func _find_grip() -> void:
 		return
 	var climber: Node3D = game.watch.climbs.below(at)
 	if climber:
-		grip = {"label": "Kick him off the ladder. Hold to haul him up", "who": climber, "how": "ladder"}
+		grip = {"label": ("Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder") + ". Hold to haul him up", "who": climber, "how": "ladder"}
 		return
 	for who: Node3D in game.around(at, 5.5):
 		# Under a ledge, with his back or his thoughts elsewhere.
@@ -216,7 +218,7 @@ func _from_elsewhere(who: Node3D, how: String, kill: bool, quietly: bool) -> voi
 			game.watch.noise(way.at, 14.0, "struggle", who)
 			p.person.act("grab")
 			# A man lives through a storey, not through two.
-			if kill or drop > 5.0: game.killed(who, out * 1.5, "fall")
+			if kill or drop > DEADLY: game.killed(who, out * 1.5, "fall")
 			else: game.knocked(who, out * 1.5)
 			game.cues.play("body_fall", way.at)
 		"hay":
