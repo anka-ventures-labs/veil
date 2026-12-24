@@ -3,7 +3,7 @@ extends "res://tests/game_lab.gd"
 ## without a graphics card.
 ##   arms_views.gd -- OUT [world] [size=WxH] [at=X,Y,Z,YAW] [hour=H] name ...
 ## rifle, aim_rifle, scope, kick, bolt, reload, pistol, aim_pistol, pistol_kick,
-## pistol_reload, robe, hits, person, wake, blast
+## pistol_reload, lying, robe, hits, person, wake, blast
 
 var _screen := SubViewport.new()
 var _out := ""
@@ -169,6 +169,31 @@ func _pistol_reload() -> void:
 	for k: float in [0.15, 0.45, 0.75]:
 		await _doing("reload", k)
 		await shoot("pistol_reload_%d" % int(k * 100))
+
+
+## The pistol as somebody finds it, on its side on a board.
+func _lying() -> void:
+	var board := MeshInstance3D.new()
+	board.mesh = BoxMesh.new()
+	board.mesh.size = Vector3(0.7, 0.04, 0.4)
+	board.mesh.material = StandardMaterial3D.new()
+	board.mesh.material.albedo_color = Color("6b4a35")
+	game.stage.add_child(board)
+	var eye: Vector3 = game.player.eye() + Vector3(0, 0, -2.5)
+	board.global_position = eye + Vector3(0, -0.5, -0.45)
+	var gun: Node3D = load("res://art/pistol/pistol.gltf").instantiate()
+	game.stage.add_child(gun)
+	gun.global_transform = Transform3D(Basis.from_euler(Vector3(0, PI * 0.5, 0)) * Basis(Vector3.BACK, PI * 0.5), board.global_position + Vector3(0.1, 0.04, 0.0))
+	var cam := Camera3D.new()
+	game.stage.add_child(cam)
+	cam.global_position = eye
+	cam.look_at(board.global_position)
+	cam.fov = 45.0
+	cam.make_current()
+	game.page = "scene"
+	await shoot("lying")
+	game.page = ""
+	cam.queue_free()
 
 
 ## One wall of each stuff, shot a moment ago, seen from three metres.

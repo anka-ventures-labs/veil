@@ -4,6 +4,7 @@
  "timber":{"name":"Timber","worth":4,"lot":3,"line":"Straight poles and roof boards. For building."},
  "salvage":{"name":"Salvage","worth":4,"lot":2,"line":"Nails, hinges, a broken lock. Brass, if you are lucky."},
  "rounds":{"name":"Rounds","worth":7,"lot":3,"line":"Recast in a borrowed mould. They fly straight enough."},
+ "pistol":{"name":"Pistol rounds","worth":12,"lot":5,"line":"Short, heavy and slow. Nobody here can cast these: what there is came with you."},
  "medicine":{"name":"Medicine","worth":5,"lot":1,"line":"Willow bark and clean cloth. Forty points of health."},
  "stone":{"name":"Stone","worth":1,"lot":3,"line":"It lands somewhere else. That is what it is for."},
  "cracker":{"name":"Firecrackers","worth":3,"lot":1,"line":"Five seconds of noise. Everyone comes to look."},
