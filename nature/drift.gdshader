@@ -13,6 +13,8 @@ uniform vec4 cell;
 uniform float room = 22.0;
 // The eye over the ground: x, height of the ground, z.
 uniform vec3 home;
+// How much that ground rises toward +x and +z.
+uniform vec2 lean = vec2(0.0);
 
 varying vec3 at;
 varying vec2 page;
@@ -42,7 +44,7 @@ void vertex() {
 		vec3(-axis.z * s, c, axis.x * s),
 		vec3(axis.x * axis.z * (1.0 - c), -axis.x * s, axis.z * axis.z * (1.0 - c) + c));
 	v = spin * v;
-	at = vec3(home.x + spot.x, home.y + 0.012 + 0.03 * abs(s) + hop, home.z + spot.y) + v;
+	at = vec3(home.x + spot.x, home.y + dot(spot, lean) + 0.012 + 0.03 * abs(s) + hop, home.z + spot.y) + v;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 	NORMAL = normalize((vec4(spin * vec3(0.0, 1.0, 0.0), 0.0) * MODEL_MATRIX).xyz);
 	vec2 which = vec2(mod(own.x, 4.0), floor(own.x / 4.0));

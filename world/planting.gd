@@ -4,12 +4,15 @@ extends Node3D
 
 const Trees := preload("res://nature/trees.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
+const Country := preload("res://world/country.gd")
 const DENSE := ["pine", "juniper", "bamboo"]
 
 var leaves: MultiMeshInstance3D
+var _country: Country
 
 
-func build(plan: Dictionary, field: Field) -> void:
+func build(plan: Dictionary, field: Field, country: Country) -> void:
+	_country = country
 	Trees.bind(field.bind)
 	var records := []
 	var crowns := PackedFloat32Array()
@@ -26,7 +29,7 @@ func build(plan: Dictionary, field: Field) -> void:
 		if t.species in DENSE:
 			var row := Trees.row(t.species, int(t.variant))
 			var tall: float = row.height * t.size
-			crowns.append_array([at.x, tall * (0.12 if t.species != "pine" else 0.45), at.z, tall, row.spread * t.size * 0.42])
+			crowns.append_array([at.x, at.y + tall * (0.12 if t.species != "pine" else 0.45), at.z, at.y + tall, row.spread * t.size * 0.42])
 	add_child(body)
 	field.add_canopy(crowns)
 	for kind: String in plan.plants:
@@ -42,5 +45,7 @@ func build(plan: Dictionary, field: Field) -> void:
 
 ## Leaves blow about the eye, on the ground under it.
 func update(eye: Vector3) -> void:
-	leaves.visible = eye.y < 9.0
-	Trees.gather(leaves, Vector3(eye.x, 0.0, eye.z))
+	var floor_ := _country.height(eye.x, eye.z)
+	leaves.visible = eye.y - floor_ < 9.0
+	var n := _country.normal(eye.x, eye.z, 3.0)
+	Trees.gather(leaves, Vector3(eye.x, floor_, eye.z), Vector2(-n.x, -n.z) / n.y)
