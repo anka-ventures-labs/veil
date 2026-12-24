@@ -15,7 +15,7 @@
  "lin_left":{"when":["fate lin warned"],"say":["My neighbour told a joke about the palace yesterday, out loud, and then we both waited. Nothing happened."],"choices":[{"say":"Go on","to":""}]},
  "zhao_gone":{"when":["fate zhao dead"],"say":["Four clans, four heirs. They came to our door to ask which one we were for. My father said, the one who is asking."],"choices":[{"say":"Go on","to":""}]},
  "zhao_open":{"when":["fate zhao persuaded"],"say":["I saw him. At the gate, in an ordinary coat. He looked at the bread as if he had been told there wasn't any."],"choices":[{"say":"Go on","to":""}]},
- "distrust":{"when":["trust Silk Market -2","!trust Silk Market -1"],"say":["I have nothing to say to you. My children are inside."],"choices":[{"say":"Go on","to":""}]},
+ "distrust":{"when":["!trust Silk Market -1"],"say":["I have nothing to say to you. My children are inside."],"choices":[{"say":"Go on","to":""}]},
  "thanks":{"say":["Two coins. That is a week of millet. I did not see you.","You did not have to do that. If anybody asks, you were never on this street."],"choices":[{"say":"Go on","to":""}]}
 }},
 "trader":{"name":"Ma Kuan","open":["distrusts","first","captive","bill","second"],"nodes":{
@@ -27,7 +27,7 @@
  "captive":{"when":["captive.jin","!fate jin any"],"say":"You have who? Where? No. Do not tell me where. The guild's rules say they pay and they do not call the yamen. I can carry a letter. I have carried worse things for less.","choices":[{"say":"Tell them the price is twenty-four, and he pays his porters","do":["fate jin ransomed"],"to":"sent"},{"say":"Not yet","to":""}]},
  "sent":{"say":"They had the money ready. That is the part I will think about. Somebody in that house has been waiting for this letter for years.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Later","to":""}]},
  "boat":{"say":"North gate, no. East, no. The canal, before light, under the hides. It would be tonight and it would be for good. I do not come back for hats.","choices":[{"say":"Take me out","do":["do boat"]},{"say":"I'm not finished here","to":""}]},
- "distrusts":{"when":["trust Silk Market -2","!trust Silk Market -1"],"say":"I have a rule about not asking, and you are making it hard. Buy what you need. Then stand somewhere else.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Leave","to":""}]}
+ "distrusts":{"when":["!trust Silk Market -1"],"say":"I have a rule about not asking, and you are making it hard. Buy what you need. Then stand somewhere else.","choices":[{"say":"Trade","do":["do trade"]},{"say":"Leave","to":""}]}
 }},
 "novice":{"name":"Novice An","open":["alone","contract","needs","first","after"],"nodes":{
  "first":{"when":["!an.met"],"do":["fact an.met"],"say":"If you are ill, the queue is there. If you are hungry it is the same queue. If you are neither, please hold this bucket.","choices":[{"say":"Hold the bucket","to":"bucket"},{"say":"Go","to":""}]},

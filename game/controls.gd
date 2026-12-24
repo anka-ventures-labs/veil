@@ -13,7 +13,8 @@ const ACTIONS := {
 	"crouch": ["Crouch", ["key:67", "key:4194326"], ["pad:1"]],
 	"jump": ["Jump, climb over", ["key:32"], ["pad:0"]],
 	"use": ["Use, talk, take", ["key:69"], ["pad:2"]],
-	"takedown": ["Knock out, lift a body, parry", ["key:86"], ["pad:8"]],
+	"takedown": ["Knock out, take hold, lift a body, parry", ["key:86"], ["pad:8"]],
+	"whistle": ["Whistle", ["key:72"], ["pad:9"]],
 	"kill": ["Use the knife", ["key:75"], ["pad:14"]],
 	"draw": ["Draw or put away the rifle", ["key:70"], ["pad:3"]],
 	"aim": ["Look through the scope", ["mouse:2"], ["axis:4+"]],
@@ -111,7 +112,7 @@ static func rebind(action: String, e: InputEvent) -> bool:
 	if word == "": return false
 	var device := 1 if e is InputEventJoypadButton or e is InputEventJoypadMotion else 0
 	for other: String in ACTIONS:
-		if other == action or [other, action] in [["use", "lean_right"], ["lean_right", "use"], ["throw", "lean_right"], ["lean_right", "throw"]]: continue
+		if other == action or [other, action] in [["use", "lean_right"], ["lean_right", "use"], ["throw", "lean_right"], ["lean_right", "throw"], ["whistle", "lean_left"], ["lean_left", "whistle"]]: continue
 		if word in words(other, device):
 			_own(other)
 			changed[other][device] = words(other, device).filter(func(w: String) -> bool: return w != word)

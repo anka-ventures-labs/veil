@@ -29,7 +29,12 @@ func tick(dt: float) -> void:
 		var next: Vector3 = b.at + b.v * dt
 		var hit: Dictionary = game.ray(b.at, next, 1 | 4)
 		if hit:
-			if hit.collider == game.player: game.player.hurt(30.0, b.at)
+			var shield: Node3D = game.player.holding
+			if hit.collider == game.player and shield and (b.at - game.player.global_position).normalized().dot(game.player.forward()) > 0.2:
+				game.cues.play("impact_body", hit.position)
+				game.reach.grab.lost()
+				game.killed(shield, b.v.normalized(), "bolt")
+			elif hit.collider == game.player: game.player.hurt(30.0, b.at)
 			else: game.cues.play("bolt_hit", hit.position)
 		if hit or b.left <= 0.0:
 			_air.erase(b)

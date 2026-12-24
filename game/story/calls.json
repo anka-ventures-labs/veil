@@ -12,5 +12,14 @@
 "gate":["Who left this open?","That gate was shut."],
 "lamp":["That lamp was lit.","Somebody's put the light out."],
 "runner":["I'll get to the drum!","Hold him! I'm going for the drum!"],
-"report":["There! A man with a weapon!","I saw him! That way!","Please, over there, he has a weapon!"]
+"report":["There! A man with a weapon!","I saw him! That way!","Please, over there, he has a weapon!"],
+"afraid":["I am not going in there by myself.","Not in the dark. Not alone.","That was him. I am not staying."],
+"whisper":["They say there is a flash, and then a man falls down.","My cousin saw the light on the roof. No thunder. No rain.","Keep to the lamps.","Do not say its name out here."],
+"spare":["Hold! He has one of ours!","Don't shoot! You'll hit him!","Let him go!"],
+"asked":["I only walk where they tell me. Please.","The captain has the keys. I have a spear and a cold.","Ask at the barracks. Nobody tells us anything.","We change over at the drum. That is all I know."],
+"asked_street":["Take the coin. I have nothing else.","I sell cabbages. I don't know anything.","Please. I never saw you."],
+"look_away":["I saw nothing.","Not my business."],
+"warn":["Watchmen. Behind you.","Not that way. They are looking for someone.","Keep your head down. They are close."],
+"wrong_way":["He went that way! Down there!","Over there! He ran!","That way, sir. A tall one."],
+"accuse":["That's him! That's the man!","Watch! Here! He's here!"]
 }
