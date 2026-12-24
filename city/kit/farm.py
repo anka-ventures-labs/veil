@@ -105,7 +105,7 @@ def farmhouse(k):
 
     # Indoors. Everything keeps clear of three metres square about the origin.
     xi, zi = e - t / 2, zf - t / 2; hk = y0 + .58; kx = -2.30
-    m.block((-xi, y0, -zi), (kx, hk - .06, zi), Look(RAMMED, (.72, .70, .68)), skip="yxzZY", cell=.4)
+    m.block((-xi, y0, -zi), (kx, hk - .06, zi), Look(RAMMED, (.44, .52, .68)), skip="yxzZY", cell=.4)
     m.box((kx - .10, hk - .07, -zi), (kx + .03, hk, zi), RAW.tinted(.7), bevel=.015, axis=2)
     a, b = np.meshgrid(np.linspace(-xi, kx - .06, 9), np.linspace(-zi, zi, 17), indexing="ij")
     P = np.stack([a, hk - .015 + .008 * np.sin(a * 7 + b * 5), b], -1); m.grid(P, REED_MAT, np.stack([b, a], -1), flip=True)
@@ -134,7 +134,7 @@ def farmhouse(k):
     m.panel((s0 + .22, y0 + .10, mouth), (.34, 0, 0), (0, .30, 0), Look(PLASTER, (.012, .010, .009)), cell=.4); m.panel((s0 + .27, y0 + .11, mouth + .002), (.24, 0, 0), (0, .07, 0), Look(PLASTER, (.85, .20, .04)), cell=.2)
     m.box((s0 + .18, y0 + .40, mouth - .02), (s0 + .60, y0 + .45, mouth + .03), CUT_BRICK.tinted(.5), bevel=.008)
     k.solid((s0, y0, -zi), (s1, hs, -zi + 1.03))
-    m.block((s0 + .02, hs, -zi), (s0 + .40, y0 + H + .55, -zi + .24), Look(RAMMED, (.42, .37, .33)), skip="yzx", cell=.4)      # flue
+    m.block((s0 + .02, hs, -zi), (s0 + .40, y0 + H + .55, -zi + .24), Look(RAMMED, (.27, .30, .37)), skip="yzx", cell=.4)      # flue
     for i in range(16): a_ = rng.uniform(-.09, .09); m.tube((s1 + .16 + rng.uniform(0, .20), y0 + .03 + i * .017, -zi + .15), (s1 + .16 + rng.uniform(0, .20) + a_, y0 + .035 + i * .017, -zi + .75), .017, .012, RAW, n=5, seg=1)
     m.panel((s0 + .52, hs + .62, -zi + .006), (.26, 0, 0), (0, .36, 0), cloth(.62, .10, .05), cell=.3); m.panel((s0 + .57, hs + .67, -zi + .009), (.16, 0, 0), (0, .24, 0), cloth(.78, .62, .36), cell=.3)      # the kitchen god
     # Water, grain and pickles along the back wall.

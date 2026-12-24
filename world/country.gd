@@ -131,9 +131,10 @@ func _draw() -> void:
 				var h := _high[(at.y * SIDE + j) * _wide + at.x * SIDE + i]
 				low = minf(low, h)
 				top = maxf(top, h)
-		node.custom_aabb = AABB(Vector3(0, low - 6.0, 0), Vector3(SIDE, top - low + 12.0, SIDE))
+		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
-		_pieces.append([node, Rect2(corner, Vector2(SIDE, SIDE)), -1])
+		var square := Rect2(corner, Vector2(SIDE, SIDE))
+		_pieces.append([node, square, -1, square.intersects(TOWN)])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
 
@@ -151,6 +152,8 @@ func update(eye: Vector3) -> void:
 			if away < NEAR[k]:
 				level = k
 				break
+		# The town's edge lies on the grid of two metres and not on that of four.
+		if piece[3]: level = mini(level, 1)
 		if level == piece[2]: continue
 		piece[2] = level
 		(piece[0] as MeshInstance3D).mesh = _levels[level]

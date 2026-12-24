@@ -28,6 +28,9 @@ varying vec4 west;
 void vertex() {
 	vec2 q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - corner;
 	VERTEX.y += texelFetch(heights, ivec2(q + 0.5), 0).r;
+	// Under the town, whose moat is deeper than this ground, it dives out of the way.
+	vec2 spot = abs((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz);
+	if (spot.x < 189.5 && spot.y < 209.5) { VERTEX.y = -7.0; }
 	SURFACE_VERTEX
 	eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	vec2 uv = (q + 0.5) / (far_corner - corner + 1.0);
