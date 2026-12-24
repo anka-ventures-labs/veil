@@ -31,6 +31,11 @@
    "path": "tools/weapons",
    "to": "art/pistol",
    "note": "origin/claude/eager-cori-ik2kx3, not yet merged. Built from recipes/pistol9.json by props/make/pistol.py"
+  },
+  {
+   "commit": "d5d070ac809b5a240e1f63036d3aff9779a8f1f4",
+   "path": "addons/anka_world/stones",
+   "note": "main, for the boulders outside the walls; art/stones is its assets/stones/boulders"
   }
  ]
 }

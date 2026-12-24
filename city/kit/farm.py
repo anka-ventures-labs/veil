@@ -11,19 +11,19 @@ import numpy as np
 import goods
 from halls import thatch
 from looks import *
-from mesh import METAL, PLASTER, RAMMED, ROCK, TIMBER, Look, shape_of, unit
+from mesh import METAL, PLANKS, PLASTER, RAMMED, ROCK, TIMBER, Look, shape_of, unit
 from palace import buddha
 from parts import leaf, plank_leaf, post, steps, wall
 from roof import Roof, Section, Style
 from walls import noise
 
-TYPES = ["farmhouse", "mud_wall", "mud_corner", "farm_gate", "field_shrine", "levy_bar", "haystack", "corn_rack", "grave", "grave_posts", "ruin", "cave"]
+TYPES = ["farmhouse", "mud_wall", "mud_corner", "farm_gate", "field_shrine", "levy_bar", "haystack", "corn_rack", "grave", "grave_posts", "kiln", "landing", "ruin", "cave"]
 
 MUD = Look(RAMMED, (.50, .61, .84), 0, .05)             # loess is a greyer yellow than the scanned plaster
 SMOKED = Look(PLASTER, (.40, .35, .285), 0, .05)       # old limewash over a stove
 REED_MAT = Look(BAMBOO, (.80, .66, .42), 0, .08)
 COB, PEPPER = Look(PLASTER, (.76, .43, .08), .1, .15), cloth(.50, .06, .03)
-TURF = Look(RAMMED, (.44, .50, .52), 0, .05)
+TURF = Look(RAMMED, (.36, .43, .52), 0, .05)
 WEATHERED = Look(ROCK, (.66, .75, .86), 0, .06)          # the scan is a brown stone, the range is grey limestone
 RUBBLE = Look(ROCK, (.60, .67, .74), 0, .08)
 
@@ -74,7 +74,7 @@ def farmhouse(k):
     m.box((dx - dw / 2 - .28, y0 + 1.98, zf - .27), (dx + dw / 2 + .28, y0 + 2.12, zf + .27), RAW, bevel=.02)
     for s in (-1, 1): post(k, dx + s * (dw / 2 + .035), y0, y0 + 1.99, zf, .09, RAW, .2)
     m.box((dx - dw / 2, y0 - .02, zf - .10), (dx + dw / 2, y0 + .035, zf + .10), RAW, bevel=.01)
-    k.door(dx, y0 + .02, zf - .02, dw, 1.94, lambda k_, lw, h, s: plank_leaf(k_, lw, h - .03, s, DOOR.tinted(1., .97, .93), .045, ring=True, boards=5), pair=False)
+    k.door(dx, y0 + .02, zf - .02, dw, 1.96, lambda k_, lw, h, s: plank_leaf(k_, lw, h - .03, s, DOOR.tinted(1., .97, .93), .045, ring=True, boards=5), pair=False)
     for a, b in lights:
         m.box((a - .15, y0 + 1.82, zf - .25), (b + .15, y0 + 1.93, zf + .25), RAW, bevel=.02); m.box((a - .05, y0 + .87, zf - .24), (b + .05, y0 + .92, zf + .24), RAW, bevel=.01)
         n = 2; lw = (b - a) / n
@@ -98,14 +98,14 @@ def farmhouse(k):
             m.tube((x + j[1], float(f(r.B * .52)) - .02, s * r.B * .48), (x + j[0], float(f(r.B)) - .04, 0), .034, .03, RAW.tinted(.66), n=6, seg=2, caps=(0, 0))
         xs = np.linspace(-w / 2, w / 2, 14); dd = np.linspace(.02, r.B, 5)
         P = np.stack([np.stack([np.full(5, x), f(dd) + .02, s * (r.B - dd)], 1) for x in xs]); m.grid(P, Look(BAMBOO, (.42, .33, .23)), np.stack(np.broadcast_arrays(xs[:, None], dd[None]), -1), n=r._down(P))
-    thatch(k, w, r, .06)
+    thatch(k, w, r, .06, courses=6)
     dd = np.array([0, r.B * .5, r.B])
     for s in (1, -1):
         for i in range(2): k.ramp(-w / 2, w / 2, s * (r.B - dd[i]), s * (r.B - dd[i + 1]), float(f(dd[i])) + .16, float(f(dd[i + 1])) + .16, thick=.2)
 
     # Indoors. Everything keeps clear of three metres square about the origin.
     xi, zi = e - t / 2, zf - t / 2; hk = y0 + .58; kx = -2.30
-    m.block((-xi, y0, -zi), (kx, hk - .06, zi), Look(RAMMED, (.72, .70, .68)), skip="yxzZY", cell=.4)
+    m.block((-xi, y0, -zi), (kx, hk - .06, zi), Look(RAMMED, (.44, .52, .68)), skip="yxzZY", cell=.4)
     m.box((kx - .10, hk - .07, -zi), (kx + .03, hk, zi), RAW.tinted(.7), bevel=.015, axis=2)
     a, b = np.meshgrid(np.linspace(-xi, kx - .06, 9), np.linspace(-zi, zi, 17), indexing="ij")
     P = np.stack([a, hk - .015 + .008 * np.sin(a * 7 + b * 5), b], -1); m.grid(P, REED_MAT, np.stack([b, a], -1), flip=True)
@@ -134,7 +134,7 @@ def farmhouse(k):
     m.panel((s0 + .22, y0 + .10, mouth), (.34, 0, 0), (0, .30, 0), Look(PLASTER, (.012, .010, .009)), cell=.4); m.panel((s0 + .27, y0 + .11, mouth + .002), (.24, 0, 0), (0, .07, 0), Look(PLASTER, (.85, .20, .04)), cell=.2)
     m.box((s0 + .18, y0 + .40, mouth - .02), (s0 + .60, y0 + .45, mouth + .03), CUT_BRICK.tinted(.5), bevel=.008)
     k.solid((s0, y0, -zi), (s1, hs, -zi + 1.03))
-    m.block((s0 + .02, hs, -zi), (s0 + .40, y0 + H + .55, -zi + .24), Look(RAMMED, (.42, .37, .33)), skip="yzx", cell=.4)      # flue
+    m.block((s0 + .02, hs, -zi), (s0 + .40, y0 + H + .55, -zi + .24), Look(RAMMED, (.27, .30, .37)), skip="yzx", cell=.4)      # flue
     for i in range(16): a_ = rng.uniform(-.09, .09); m.tube((s1 + .16 + rng.uniform(0, .20), y0 + .03 + i * .017, -zi + .15), (s1 + .16 + rng.uniform(0, .20) + a_, y0 + .035 + i * .017, -zi + .75), .017, .012, RAW, n=5, seg=1)
     m.panel((s0 + .52, hs + .62, -zi + .006), (.26, 0, 0), (0, .36, 0), cloth(.62, .10, .05), cell=.3); m.panel((s0 + .57, hs + .67, -zi + .009), (.16, 0, 0), (0, .24, 0), cloth(.78, .62, .36), cell=.3)      # the kitchen god
     # Water, grain and pickles along the back wall.
@@ -249,7 +249,7 @@ def haystack(k):
     m.lathe((0, 0, 0), prof, STRAW.tinted(.86), n=22, crease=80)
     shape = shape_of(lambda q: q.beam((0, 0, 0), (0, -1, 0), 1, 1, STRAW, up=(0, 0, 1), seg=1, end=.4, caps=(0, 1))); M = []
     R, Y = np.array(prof).T
-    for _ in range(1500):
+    for _ in range(950):
         y = rng.uniform(.05, 2.7); a = rng.uniform(0, 2 * np.pi); r = np.interp(y, Y, R) + .015; out = np.array([np.cos(a), 0, np.sin(a)]); side = np.array([-np.sin(a), 0, np.cos(a)])
         d = unit((np.array([0, -1, 0]) + out * (.15 + .55 * max(0, y - 1.2)) + side * rng.normal(0, .18))[None])[0]; u = unit(np.cross(side, d)[None])[0]
         M.append(np.stack([side * rng.uniform(.03, .09), -d * rng.uniform(.18, .42), u * .035, out * r + [0, y, 0]], -1))
@@ -265,7 +265,7 @@ def corn_rack(k):
     for x in (-L, 0, L):
         m.tube((x, -.2, 0), (x + rng.uniform(-.05, .05), 2.45, 0), .06, .05, RAW, n=8, seg=3); k.solid((x - .07, 0, -.07), (x + .07, 2.4, .07))
     for x in (-L, L): m.tube((x, 1.5, 0), (x * 1.0, -.1, -.8), .04, .04, RAW, n=6)
-    shape = shape_of(lambda q: q.lathe((0, 0, 0), [(0, -1.), (.55, -.85), (1., -.3), (.95, .2), (.6, .8), (0, 1.)], COB, 7)); M = []; tone = []
+    shape = shape_of(lambda q: q.lathe((0, 0, 0), [(.25, -1.), (1., -.35), (.95, .25), (0, 1.)], COB, 5)); M = []; tone = []
     for j, y in enumerate((.72, 1.12, 1.52, 1.92, 2.3)):
         m.tube((-L - .2, y + .17, 0), (L + .2, y + .17 + rng.uniform(-.03, .03), 0), .028, .026, RAW, n=6, seg=5)
         for x in np.arange(-L - .1, L + .12, .058):
@@ -283,7 +283,7 @@ def grave(k):
     P = np.stack([np.cos(a) * R * q, h, np.sin(a) * R * q * 1.12 - .3], -1); m.grid(P, TURF, P[..., [0, 2]], flip=False)
     shape = shape_of(lambda q: [q.panel((-.5, 0, 0), (1, 0, 0), (0, 1, .25), Look(THATCH)), q.panel((.5, 0, 0), (-1, 0, 0), (0, 1, .25), Look(THATCH))])
     shape = (shape[0], np.ones_like(shape[1]) * np.array([0, 1., 0]), *shape[2:]); M = []
-    for _ in range(1300):
+    for _ in range(1000):
         i, j = rng.integers(0, 33), rng.integers(0, 9); u = rng.uniform(0, 6.28); w = rng.uniform(.008, .016); g = rng.uniform(.10, .30); o = P[i, j] + [rng.uniform(-.15, .15), -.04, rng.uniform(-.15, .15)]
         M.append(np.stack([np.array([np.cos(u), 0, -np.sin(u)]) * w, [rng.uniform(-.06, .06), g, rng.uniform(-.06, .06)], np.array([np.sin(u), 0, np.cos(u)]) * g, o], -1))
     m.stamp(shape, np.array(M), Look(THATCH, (.92, .82, .56), 0, .2), np.exp(rng.normal(-.1, .25, (len(M), 1))) * np.ones(3))
@@ -307,6 +307,45 @@ def grave_posts(k):
         for y in (.925, .932): m.tube((ax, y, az), (bx, y + .003, bz), .0022, .0022, red, n=5, seg=1)
     for x in (-.008, .012): m.tube((x, .93, .050), (.004, .862, .053), .0016, .0016, red, n=4, seg=1)
     m.box((-.010, .812, .050), (.018, .864, .0525), Look(METAL, (.95, .95, .98), .5, 0), bevel=.0006)
+
+
+def kiln(k):
+    """A brick kiln of the kind villages kept for tiles: a dome half sunk in
+    the bank, one mouth to feed it, a stack, and what came out of it cracked."""
+    m, rng = k.m, k.rng; B = GREY_BRICK.tinted(1., .82, .68)
+    m.lathe((0, -.2, -.6), [(2.35, 0), (2.38, .9), (2.2, 1.6), (1.75, 2.25), (1.1, 2.7), (.45, 2.9), (0, 2.95)], MUD.tinted(.86, .8, .74), n=30, crease=60)
+    for a, b, r in ((0, .9, 2.38), (.9, 1.6, 2.2), (1.6, 2.3, 1.7)): k.prism([(np.cos(q) * r, np.sin(q) * r - .6) for q in np.arange(10) * np.pi / 5], a - .2, b)
+    wall(k, (-1.5, 1.75), (1.5, 1.75), -.3, 1.95, .55, B, holes=[(1.02, 1.98, -.3, 1.35, "arch")], cell=.4, cap=CUT_BRICK.tinted(1., .85, .72), ends=(1, 1))
+    m.panel((-.5, -.1, 1.84), (1.0, 0, 0), (0, 1.5, 0), Look(PLASTER, (.012, .011, .010)), cell=.5); m.box((-.3, 1.36, 2.02), (.3, 1.7, 2.06), Look(PLASTER, (.05, .045, .04)), bevel=.01)      # soot
+    for s in (-1, 1): m.block((s * 1.5, -.3, .9), (s * 1.95, 1.3, 2.0), B, skip="y", cell=.4); k.solid((s * 1.5, -.3, .9), (s * 1.95, 1.3, 2.0))
+    m.block((-.32, 2.0, -2.5), (.32, 4.1, -1.9), B, skip="y", cell=.35); m.block((-.38, 4.0, -2.56), (.38, 4.16, -1.84), CUT_BRICK.tinted(1., .85, .72), cell=.35)
+    brick = shape_of(lambda q: q.box((-.5, -.5, -.5), (.5, .5, .5), CUT_BRICK, seg=1)); M = []; tone = []
+    for x0, z0, nx, ny, nz in ((2.7, 1.2, 4, 9, 3), (3.9, .9, 3, 5, 3)):
+        for i in range(nx):
+            for j in range(ny):
+                for l in range(nz):
+                    if j > ny - 3 and rng.random() < .3: continue
+                    turn = (j % 2) * np.pi / 2; c, s = np.cos(turn), np.sin(turn); M.append(np.stack([np.array([c, 0, -s]) * .25, np.array([0, .06, 0]), np.array([s, 0, c]) * .12, [x0 + i * .27 + rng.normal(0, .008), .03 + j * .064, z0 + l * .27 + rng.normal(0, .008)]], -1)); tone.append(np.array([1., .84, .70]) * rng.uniform(.6, 1.05))
+        k.solid((x0 - .15, 0, z0 - .15), (x0 + nx * .27, ny * .064, z0 + nz * .27))
+    for _ in range(70): q_ = np.linalg.qr(rng.normal(size=(3, 3)) * [1, .35, 1] + np.eye(3) * .8)[0]; M.append(np.concatenate([q_ * np.array([.24, .06, .12]) * rng.uniform(.4, 1.), np.array([[rng.normal(2.6, .8)], [.03], [rng.normal(2.6, .5)]])], 1)); tone.append(np.array([1., .84, .70]) * rng.uniform(.5, 1.))
+    m.stamp(brick, np.array(M), CUT_BRICK, np.array(tone)); goods.jar(k, -2.6, 0, 1.9, .32, .8); goods.jar(k, -3.1, 0, 1.3, .28, .7); k.solid((-3.4, 0, 1.0), (-2.3, .75, 2.2))
+    k.box((-1.6, 0, -2), (1.6, 1.8, 1)); k.mark("fire", 0, 0, 2.4)
+
+
+def landing(k):
+    """Planks on posts from a bank down to the water, where the ferry ties up. +Z is out over the water."""
+    m, rng = k.m, k.rng; old = RAW.tinted(.70, .66, .62); f = lambda z: np.interp(z, [-1.2, .2, 3.2, 5.2], [.03, .05, -.72, -.74])
+    for z in (.1, 1.7, 3.3, 5.1):
+        for s in (-1, 1): m.tube((s * 1.05, -2.7, z), (s * 1.02, float(f(z)) + (.75 if z > 3 else -.03), z), .085, .075, old, n=9, seg=4); 
+        m.tube((-1.3, float(f(z)) - .12, z), (1.3, float(f(z)) - .12, z), .07, .065, old, n=8)
+    for i, z in enumerate(np.arange(-1.1, 5.2, .235)):
+        if i == 17: continue
+        j = rng.uniform(-.07, .07, 2); m.beam((-1.22 + j[0], float(f(z)) - .02, z), (1.22 + j[1], float(f(z)) - .02 + rng.uniform(-.008, .008), z), .22, .045, Look(PLANKS, (.70, .66, .62), 0, .25), seg=3)
+    m.sweep(np.stack([np.full(9, 1.03), -.10 - .12 * np.sin(np.linspace(0, np.pi, 9)), np.linspace(3.3, 5.1, 9)], 1), [(-.014, -.014), (.014, -.014), (.014, .014), (-.014, .014)], STRAW.tinted(.8))
+    k.ramp(-1.22, 1.22, -1.2, .2, .0, .05, thick=.12); k.ramp(-1.22, 1.22, .2, 3.2, .05, -.72, thick=.12); k.solid((-1.22, -.86, 3.2), (1.22, -.73, 5.25))
+    for z in (3.3, 5.1):
+        for s in (-1, 1): k.solid((s * 1.05 - .08, -.8, z - .08), (s * 1.05 + .08, .02, z + .08))
+    m.tube((1.9, -.3, -.9), (1.86, .72, -.9), .11, .10, old, n=10); k.solid((1.78, 0, -1.0), (2.0, .72, -.8))
 
 
 def ragged(rng, L, lo, hi, n=14):
@@ -355,18 +394,21 @@ def cave(k):
     n1 = lambda x, y, s: .30 * noise(x * .2 + 40, y * .8 + 40, 40, 1., s) + .15 * noise(x * .5 + 40, y * 2 + 60, 40, 1., s + 1) + .06 * noise(x * 1.3 + 40, y * 5.2 + 80, 40, 1., s + 2)
     arch = lambda A: (np.sign(np.cos(A)) * np.abs(np.cos(A)) ** .72, np.clip(np.sin(A), 0, 1) ** .62)
     # The inside: rings from the lip to the back, each a low arch, smaller as it goes in.
-    A, Q = np.meshgrid(np.linspace(0, np.pi, 57), np.linspace(0, 1, 33), indexing="ij")
+    A, Q = np.meshgrid(np.linspace(0, np.pi, 57), np.linspace(-.12, 1, 37), indexing="ij")
     s = np.where(Q < .75, 1 - .22 * Q / .75, .78 * np.sqrt(np.clip(1 - ((Q - .75) / .27) ** 2, .02, 1)))
     c, h = arch(A); rough = n1(A * W * 1.3, Q * D, 5) * 1.5
     X = c * W * s + -c * rough * h; Y = -.25 + (H + .25) * h * (.55 + .45 * s) - h * rough; Z = Z1 - Q * D + .4 * rough
     P = np.stack([X, Y, Z], -1); soot = np.clip(1 - .55 * np.exp(-((Z - .6) / 1.3) ** 2) * h, .3, 1)[..., None] * (1 - .35 * Q[..., None])
     m.grid(P, WEATHERED, np.stack([A * W * .9, Q * D], -1), flip=False, tint=np.broadcast_to(soot, P.shape))
+    U, V = np.meshgrid(np.linspace(-2.6, 2.6, 25), np.linspace(-.4, 3.1, 19), indexing="ij"); rough = n1(U + 30, V * 1.4, 15) * 1.3
+    P = np.stack([U, V, Z1 - D * .93 + rough - .10 * np.abs(U)], -1); m.grid(P, WEATHERED.tinted(.62), np.stack([U, V], -1), flip=False)
     # The rock over it: a shell from the lip up and back, with an overhanging brow.
     A, V = np.meshgrid(np.linspace(-.12, np.pi + .12, 73), np.linspace(0, 1, 37), indexing="ij"); c, h = arch(A)
     rough = n1(A * W * 1.6 + 9, V * 5, 7) * 2.2 * np.interp(V, [0, .1, 1], [.35, 1, 1]); step = np.round(V * 9 + rough) * .10        # beds stand back from one another
     grow = 1 + np.interp(V, [0, .12, .4, 1], [-.01, .20, .58, .95]) + .12 * rough; Zs = Z1 + np.interp(V, [0, .12, .35, 1], [0, .34, .10, -3.6]) + .6 * rough + .7 * h ** 2 * np.interp(V, [0, .15, .4, 1], [0, .8, .3, 0])
     P = np.stack([c * W * grow, -.5 + (H + .5) * h * (np.interp(V, [0, .12, .4, 1], [1, 1.10, 1.36, 1.48]) + .10 * rough) - .6 * V * (h < .05), Zs], -1)
     beds = .74 + .42 * noise(P[..., 1] * 1.1 + 20, P[..., 0] * .3 + P[..., 2] * .3 + 20, 40, 1., 12); m.grid(P, WEATHERED, np.stack([A * W * 1.3, V * 4.2], -1), flip=True, tint=np.broadcast_to(beds[..., None], P.shape))
+    m.grid(P, WEATHERED.tinted(.55), np.stack([A * W * 1.3, V * 4.2], -1), flip=False)          # its underside, where the two do not meet
     X, Z = np.meshgrid(np.linspace(-W, W, 13), np.linspace(Z1 + .6, Z1 - D + .2, 13), indexing="ij"); P = np.stack([X, .02 + .05 * n1(X * 2 + 5, Z * 2, 9), Z], -1); m.grid(P, SOIL.tinted(.72), P[..., [0, 2]], flip=False)
     # Fallen blocks at the sides, and an old fire.
     for x, z, r in ((-2.5, 2.7, .55), (2.6, 2.4, .62), (2.2, 3.0, .32), (-2.0, 3.2, .26), (-2.1, -1.2, .4), (1.9, -1.5, .33)):
@@ -377,6 +419,7 @@ def cave(k):
     # Contact: floor, sides, back, roof, in slabs a body cannot get between.
     k.solid((-W - 1.6, -.6, Z1 - D - .8), (W + 1.6, .0, Z1 + .2))
     for s in (-1, 1): k.hull(np.array([(s * 2.35, -.2, Z1), (s * 4.4, -.2, Z1), (s * 4.4, -.2, Z1 - D - .6), (s * 1.75, -.2, Z1 - D * .85)]), np.array([(s * 1.95, 2.5, Z1), (s * 3.6, 3.2, Z1), (s * 3.6, 3.2, Z1 - D - .6), (s * 1.35, 2.2, Z1 - D * .85)]))
-    k.solid((-2.6, -.2, Z1 - D - .9), (2.6, 3.2, Z1 - D + .35)); k.ramp(-3.4, 3.4, Z1 - D - .6, Z1 + .3, 2.55, 2.85, thick=None, under=None) if False else k.hull(np.array([(-3.4, 2.15, Z1 - D - .6), (3.4, 2.15, Z1 - D - .6), (3.4, 2.75, Z1 + .2), (-3.4, 2.75, Z1 + .2)]), np.array([(-3.0, 3.6, Z1 - D - .6), (3.0, 3.6, Z1 - D - .6), (3.0, 3.9, Z1 + .2), (-3.0, 3.9, Z1 + .2)]))
+    k.solid((-2.6, -.2, Z1 - D - .9), (2.6, 3.2, Z1 - D + .35))
+    k.hull(np.array([(-3.4, 2.15, Z1 - D - .6), (3.4, 2.15, Z1 - D - .6), (3.4, 2.75, Z1 + .2), (-3.4, 2.75, Z1 + .2)]), np.array([(-3.0, 3.6, Z1 - D - .6), (3.0, 3.6, Z1 - D - .6), (3.0, 3.9, Z1 + .2), (-3.0, 3.9, Z1 + .2)]))
     k.room((-1.9, 0, Z1 - D + .4), (1.9, 2.2, Z1 - .4)); k.lamp(.8, .7, .9); k.mark("bed", -1.0, .05, -1.2, np.pi / 2); k.mark("fire", .8, 0, .9)
     k.box((-2.6, 0, Z1 - D - .9), (2.6, 3.0, Z1 - D)); 

@@ -59,13 +59,13 @@ func _outside(world: Node3D) -> int:
 	mesh.agent_max_slope = 33.0
 	mesh.edge_max_error = 1.3
 	mesh.edge_max_length = 0.0
-	mesh.detail_sample_distance = 8.0
-	mesh.detail_sample_max_error = 1.0
+	mesh.detail_sample_distance = 10.0
+	mesh.detail_sample_max_error = 1.4
 	mesh.region_min_size = 40.0
 	mesh.region_merge_size = 60.0
 	mesh.filter_baking_aabb = AABB(Vector3(Country.REACH.position.x + 2.0, -4.0, Country.REACH.position.y + 2.0), Vector3(Country.REACH.size.x - 4.0, 140.0, Country.REACH.size.y - 4.0))
 	var source := NavigationMeshSourceGeometryData3D.new()
-	source.add_faces(world.country.faces(48.0), Transform3D.IDENTITY)
+	source.add_faces(world.country.faces(), Transform3D.IDENTITY)
 	# The town's ground beyond the town's map: the causeways and the strip past the moat.
 	for box: Array in [[TOWN.end.x, -5.0, 190.0, 5.0], [-5.0, TOWN.end.y, 5.0, 210.0], [183.0, -210.0, 190.0, 210.0], [-190.0, -210.0, -183.0, 210.0], [-183.0, 202.0, 183.0, 210.0], [-183.0, -210.0, 183.0, -202.0]]:
 		var a := Vector3(box[0], 0, box[1])
@@ -85,7 +85,8 @@ func _outside(world: Node3D) -> int:
 		return g + 0.2 if absf(p.y - g) < 2.5 else p.y)
 
 
-## Stems, stones and goods beside the ways, to be walked round.
+## Stems, stones and goods beside the ways, to be walked round. The engine cuts
+## them out after it has kept clear of walls, so they bring their own margin.
 func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 	var round_ := func(at: Vector3, half: Vector2, yaw: float) -> void:
 		var turn := Basis(Vector3.UP, yaw)
@@ -94,13 +95,23 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
 	var outside := func(at: Array) -> bool: return not TOWN.has_point(Vector2(at[0], at[2]))
 	for t: Dictionary in world.plan.trees:
-		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.3), 0.0)
+		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.7), 0.0)
+	var by_way := {}
+	var each := Country.ways()
+	for name: String in each:
+		for p: Array in each[name].points:
+			for a in 25:
+				for b in 25: by_way[Vector2i(floori(p[0] / 4.0) + a - 12, floori(p[2] / 4.0) + b - 12)] = true
+	for kind: String in world.plan.get("wood", {}):
+		for t: Array in world.plan.wood[kind]:
+			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + 0.7), 0.0)
+	for s: Vector4 in world.rocks.solids: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.7), 0.4)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
 		var size := Props.size(name)
 		if Props.table()[name].get("solid", "") == "post": size = Vector3(0.3, 1, 0.3)
-		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.15, 0.15), p.yaw)
+		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.75, 0.75), p.yaw)
 
 
 func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, path: String, settle := Callable()) -> int:

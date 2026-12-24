@@ -101,6 +101,42 @@ tools/godot.sh --script res://nature/make/photograph.gd -- <dir> [species ...]
 v/bin/python nature/make/far.py <dir>                 # the far cards; then --import
 ```
 
+## The country one can walk
+
+```gdscript
+world.country.height(x, z)             # the ground over the streets, metres; 0 inside the town
+world.country.normal(x, z); world.country.surface(p)     # "earth" or "stone"
+world.place("farm_yard")               # {id, at, yaw, size, tag}: buildings and the plan's `spots` alike
+world.marks("perch")                   # {id, name, at, yaw}: yaw as for buildings, +z looks out
+```
+
+`city/country.py` draws the land from x -448 to 640 and z -512 to 448: crests
+by hand, worn by simulated rain, broken into beds of limestone, terraced where
+a plough can go, with flat places (`PADS`), roads and footpaths cut in. It writes a
+height a metre (`art/country/height.bin`) and four pictures for
+`world/country.gdshader`: normals, open sky and bare rock; wood, ploughland,
+trodden ground and scree; and the skyline toward the winter sun. `world/country.gd`
+draws squares of 64 m that read their heights in the vertex shader, every 1, 2, 4
+or 8 m by distance, and stands height maps under them. By the walls the earth is
+`world/loess.gdshaderinc`, the town's own; in the fields it is
+`nature/fields.gdshaderinc`, the hills' own, so neither border shows.
+
+`outside()` and `wild()` in `city/plan.py` put houses, graves, woods, low plants and
+stones on it, on dice of their own: the town inside the walls does not move when
+the country changes. The wood is `Trees.scatter(parent, records, true)`, whose
+trees give way to their photographs at 52 to 68 m instead of 90 to 115. Stones
+are Atum World's scanned boulders (`world/rocks.gd`, `art/stones`).
+
+```
+tools/godot.sh --headless --script res://nature/make/unbake.gd   # the hills as numbers
+v/bin/python city/country.py [--picture map.png]                 # ten seconds and more; numba, embreex, scipy
+tools/godot.sh --headless --script res://props/make/bake.gd      # the hills with the country cut out
+v/bin/python city/plan.py
+tools/godot.sh --headless --import
+tools/godot.sh --headless --script res://tools/navigate.gd       # or: -- outside
+sh tests/check.sh country; PLACE=world sh tests/check.sh country
+```
+
 ## Hills
 
 ```gdscript

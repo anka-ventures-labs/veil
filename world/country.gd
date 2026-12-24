@@ -131,9 +131,10 @@ func _draw() -> void:
 				var h := _high[(at.y * SIDE + j) * _wide + at.x * SIDE + i]
 				low = minf(low, h)
 				top = maxf(top, h)
-		node.custom_aabb = AABB(Vector3(0, low - 6.0, 0), Vector3(SIDE, top - low + 12.0, SIDE))
+		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
-		_pieces.append([node, Rect2(corner, Vector2(SIDE, SIDE)), -1])
+		var square := Rect2(corner, Vector2(SIDE, SIDE))
+		_pieces.append([node, square, -1, square.intersects(TOWN)])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
 
@@ -151,6 +152,8 @@ func update(eye: Vector3) -> void:
 			if away < NEAR[k]:
 				level = k
 				break
+		# The town's edge lies on the grid of two metres and not on that of four.
+		if piece[3]: level = mini(level, 1)
 		if level == piece[2]: continue
 		piece[2] = level
 		(piece[0] as MeshInstance3D).mesh = _levels[level]
@@ -246,18 +249,21 @@ static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
 	return out
 
 
-## Every triangle within `reach` of a way, for navigation.
-func faces(reach := 64.0) -> PackedVector3Array:
-	var near := {}
+## Every triangle near a way, for navigation: `road` metres about a road and
+## `path` about a footpath.
+func faces(road := 40.0, path := 20.0) -> PackedVector3Array:
+	var wide := {}
 	var each := ways()
 	for name: String in each:
-		for p: Array in each[name].points: near[Vector2i(floori(p[0] / 8.0), floori(p[2] / 8.0))] = true
-	var wide := {}
-	var r := ceili(reach / 8.0)
-	for cell: Vector2i in near:
-		for a in range(-r, r + 1):
-			for b in range(-r, r + 1):
-				if a * a + b * b <= r * r: wide[cell + Vector2i(a, b)] = true
+		var r := ceili((road if each[name].half > 1.0 else path) / 8.0)
+		var done := {}
+		for p: Array in each[name].points:
+			var at := Vector2i(floori(p[0] / 8.0), floori(p[2] / 8.0))
+			if done.has(at): continue
+			done[at] = true
+			for a in range(-r, r + 1):
+				for b in range(-r, r + 1):
+					if a * a + b * b <= r * r: wide[at + Vector2i(a, b)] = true
 	var out := PackedVector3Array()
 	var n := int(REACH.size.x)
 	var m := int(REACH.size.y)

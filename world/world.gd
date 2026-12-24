@@ -16,6 +16,7 @@ const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
+const Rocks := preload("res://world/rocks.gd")
 const NAVIGATION := "res://city/navigation.res"
 const OUTSIDE := "res://city/navigation_outside.res"
 
@@ -39,6 +40,7 @@ var city := City.new()
 var lanterns := Lamps.new()
 var dressing := Dressing.new()
 var planting := Planting.new()
+var rocks := Rocks.new()
 var hills: Node3D
 var weather := Weather.new()
 var field := Field.new()
@@ -87,6 +89,8 @@ func build() -> void:
 	load("res://people/stock.gd").bind(field.bind)
 	add_child(planting)
 	planting.build(plan, field, country)
+	add_child(rocks)
+	rocks.build(plan.get("stones", []), country, field)
 	hills = Hills.build()
 	add_child(hills)
 	hills.bind(daylight.rig, [country.material])
@@ -102,6 +106,7 @@ func build() -> void:
 		# Stoves burn in the houses and in every other shop.
 		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
 			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
+		elif b.type == "farmhouse": weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(-2.1, 4.2, -1.9), b.seed)
 	_navigate()
 	show_now(0.0)
 
@@ -128,6 +133,7 @@ func show_now(delta: float) -> void:
 	dressing.update(eye, _seconds, delta)
 	planting.update(eye)
 	country.update(eye)
+	rocks.weather(daylight.wet)
 	weather.update(eye, rain, daylight.stoves)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 

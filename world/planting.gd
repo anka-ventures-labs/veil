@@ -31,6 +31,7 @@ func build(plan: Dictionary, field: Field, country: Country) -> void:
 			var tall: float = row.height * t.size
 			crowns.append_array([at.x, at.y + tall * (0.12 if t.species != "pine" else 0.45), at.z, at.y + tall, row.spread * t.size * 0.42])
 	add_child(body)
+	_wood(plan.get("wood", {}), crowns)
 	field.add_canopy(crowns)
 	for kind: String in plan.plants:
 		var climbs := kind.begins_with("creeper")
@@ -41,6 +42,35 @@ func build(plan: Dictionary, field: Field, country: Country) -> void:
 	Trees.scatter(self, records)
 	leaves = Trees.drift()
 	add_child(leaves)
+
+
+## The wood on the hill: [x, y, z, yaw, size, variant] by species. A body
+## for each square of it holds its stems.
+func _wood(wood: Dictionary, crowns: PackedFloat32Array) -> void:
+	var records := []
+	var bodies := {}
+	var stems := {}
+	for kind: String in wood:
+		for t: Array in wood[kind]:
+			var at := Vector3(t[0], t[1], t[2])
+			var v := int(t[5])
+			records.append({"kind": kind, "variant": v, "at": at, "yaw": t[3], "scale": t[4]})
+			var cell := Vector2i(floori(at.x / 64.0), floori(at.z / 64.0))
+			if not bodies.has(cell):
+				var body := StaticBody3D.new()
+				body.collision_mask = 0
+				body.set_meta("stuff", "wood")
+				add_child(body)
+				bodies[cell] = body
+			var which := Trees.key(kind, v)
+			if not stems.has(which): stems[which] = Trees.solid(kind, v)
+			var holder: int = bodies[cell].create_shape_owner(self)
+			bodies[cell].shape_owner_add_shape(holder, stems[which])
+			bodies[cell].shape_owner_set_transform(holder, Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.2))
+			var row := Trees.row(kind, v)
+			var tall: float = row.height * t[4]
+			crowns.append_array([at.x, at.y + tall * (0.12 if kind != "pine" else 0.45), at.z, at.y + tall, row.spread * t[4] * 0.42])
+	if not records.is_empty(): Trees.scatter(self, records, true)
 
 
 ## Leaves blow about the eye, on the ground under it.

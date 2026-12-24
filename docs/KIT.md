@@ -2,7 +2,7 @@
 
 `city/kit` makes every building of Lingzhou from numbers and writes one GLB and
 one JSON a type into `art/city`, to the contract in
-[ARCHITECTURE.md](ARCHITECTURE.md) ("Building files"). 52 types, 174 MiB, all
+[ARCHITECTURE.md](ARCHITECTURE.md) ("Building files"). 66 types, 188 MB, all
 made here: no outside model, texture, font or scan is in these files.
 
     uv venv kitenv && uv pip install --python kitenv/bin/python numpy embreex
@@ -35,6 +35,7 @@ JSON and `.import` together with the source that made them.
 | `palace.py` | temple, throne hall, palace gate and side hall, bell pavilion |
 | `pagoda.py`, `towers.py` | pagoda; market tower, lookout |
 | `walls.py` | yard, palace and city walls, bastion, corner, ramp, gate, water gate |
+| `farm.py` | the farmhouse one can enter, earth walls, farm gate, field shrine, levy pole, straw stack, maize rack, graves, ruined shrine and its half-cave |
 | `street.py` | bridges, quays, arches, stalls, shelters, well, stele |
 | `kit.py` | one building being made: mesh, solids, doors, lights, marks |
 | `bake.py` | share of sky each vertex sees, into COLOR_0 alpha |

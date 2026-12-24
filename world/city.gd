@@ -11,8 +11,8 @@ const DETAIL := 0.45
 const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps",
 	"mud_wall", "mud_corner", "haystack", "corn_rack", "grave", "house_poor"]
 # Open underneath, so the ground below them keeps some of its sky.
-const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "corn_rack", "ruin"]
-const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "ruin", "cave", "grave"]
+const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "landing", "corn_rack", "ruin"]
+const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "kiln", "ruin", "cave", "grave"]
 const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse", "mud_wall", "mud_corner", "farmhouse", "farm_gate"]
 
 var places := {}
