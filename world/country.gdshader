@@ -251,9 +251,10 @@ void fragment() {
 	vec2 open = anka_field_occlusion(env.x, env.y);
 	ALBEDO = albedo * lost;
 	ROUGHNESS = roughness;
-	SPECULAR = mix(0.25, 0.28, pool);
+	SPECULAR = mix(mix(0.25, 0.4, close), 0.28, pool);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	AO = min(open.x, a.b) * mix(0.72, 1.0, hollow) * mix(1.0, 0.8, clump * rock);
+	// By the walls everything goes as in ground.gdshader.
+	AO = mix(min(open.x, a.b) * mix(0.72, 1.0, hollow) * mix(1.0, 0.8, clump * rock), open.x * mix(0.75, 1.0, bare.relief.a), close);
 	AO_LIGHT_AFFECT = open.y * step(a.b * 0.98, 2.0);
 }
 
@@ -262,8 +263,11 @@ void light() {
 	float to = max(dot(NORMAL, LIGHT), 0.0);
 	// Rough ground with grass on it keeps its brightness to the edge.
 	float off = length(max(max(vec2(-190.0, -210.0) - at.xz, at.xz - vec2(190.0, 210.0)), vec2(0.0)));
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * open * mix(to, sqrt(to) * 0.72, 0.35 * smoothstep(10.0, 140.0, off)) / PI;
 	vec3 h = normalize(VIEW + LIGHT);
+	// Burley's diffuse, as the engine has it for the town's ground.
+	float half_ = max(dot(LIGHT, h), 0.0), more = 2.0 * half_ * half_ * ROUGHNESS - 0.5;
+	float burley = to * (1.0 + more * pow(1.0 - to, 5.0)) * (1.0 + more * pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 5.0));
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * open * mix(burley, sqrt(to) * 0.72, 0.35 * smoothstep(10.0, 140.0, off)) / PI;
 	float a2 = ROUGHNESS * ROUGHNESS * ROUGHNESS * ROUGHNESS + 1e-4;
 	float d = dot(NORMAL, h);
 	d = d * d * (a2 - 1.0) + 1.0;
