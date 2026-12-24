@@ -261,5 +261,12 @@
  "first":{"when":["!porter.asked"],"do":["fact porter.asked"],"say":"That? A sack hook. It went in here and came out here. The foreign sister at the hospice sewed it. Foreign, or deaf, she does not talk. She hits you on the hand if you pick at it. She ties it off like this, with the ends tucked in, look. Nobody ties it like that.","choices":[{"say":"I know somebody who does","to":"who"}]},
  "who":{"say":"Then tell her it itches. Ask the novice, An, she lets nobody else through. And do not pick at anything while you are there.","choices":[{"say":"Go","to":""}]},
  "again":{"say":"Still itches.","choices":[{"say":"Go","to":""}]}
+}},
+"lost_elder":{"name":"An old man","open":["lost"],"nodes":{
+ "lost":{"say":["You've a kind face. Have you got a persimmon tree? I live behind the persimmon tree.","I went out for salt. Is it still salt that one goes out for?"],"choices":[{"say":"Ask along the street, and take him home","do":["hours 0.4","fact lost.home"],"to":""},{"say":"I can't help you","to":""}]}
+}},
+"poet":{"name":"A man out of breath","open":["hide","hid"],"nodes":{
+ "hide":{"when":["!poet.hid"],"say":"They've a list. I was on it. I'm a poet, it's not even a good one. Is there anywhere? Anywhere at all?","choices":[{"say":"Behind the jars. Get down, and shut up","do":["fact poet.hid"],"to":""},{"say":"Keep running","to":""}]},
+ "hid":{"say":"Mmf.","choices":[{"say":"Quiet","to":""}]}
 }}
 }

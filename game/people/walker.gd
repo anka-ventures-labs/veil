@@ -94,6 +94,10 @@ func halt() -> void:
 	_path.clear()
 
 
+func speed_now() -> float:
+	return _speed
+
+
 func walking() -> bool:
 	return _waiting or _leg < _path.size()
 

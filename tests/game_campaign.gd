@@ -15,6 +15,7 @@ func play() -> void:
 	await _first_act()
 	await _the_rest()
 	await _friends()
+	await _in_the_street()
 	await _legend_grows()
 	await _back_to_a_scene()
 
@@ -40,6 +41,9 @@ func _hangs_together() -> void:
 	for f: Dictionary in story.folk:
 		_made[f.id + ".led"] = true
 	_walk_data(story.read("missions"), "missions")
+	for row: Dictionary in story.read("encounters"):
+		for u: Dictionary in row.get("use", []): _walk_data(u, "encounters")
+		if row.when.is_empty() or row.good.is_empty(): _bad.append("encounter " + row.id)
 	for file: String in ["talks", "papers", "gossip", "folk", "court", "questions", "epilogue", "goods"]: _walk_data(story.read(file), file)
 	var lost: Array = _asked.keys().filter(func(f: String) -> bool: return not _made.has(f) and not f.begins_with("once."))
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
@@ -414,6 +418,35 @@ func _friends() -> void:
 	game.scenes._struck({}, {"collider": null, "position": ku.eye() + Vector3(0.4, 0, 0), "normal": Vector3.UP, "direction": Vector3.FORWARD})
 	await seconds(0.6)
 	check(game.missions.done("pass_seller") and ku.up() and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
+
+
+func _in_the_street() -> void:
+	part("Things that happen in the street")
+	for row: Dictionary in game.story.read("encounters"):
+		for good: bool in [true, false]:
+			await fresh(15.0)
+			game.state.missions.act = 3
+			await put(game.ways.nearest(Vector3(30, 0, 0)))
+			game.encounters.begin(row, game.ways.nearest(Vector3(20, 0, 2)))
+			await seconds(1.0)
+			var helped: int = game.state.tally.helped
+			var there: bool = row.actors.all(func(a: Dictionary) -> bool: return game.scenes.actor("%s.%s" % [row.id, a.tag]) != null)
+			if good:
+				for f: String in row.good[0]: game.state.facts[f if f.contains(row.id) or f.begins_with("poet") else "%s.%s" % [row.id, f]] = true
+			else: game.encounters._after = 999.0
+			await seconds(0.5)
+			check(there and game.encounters.now.is_empty() and (game.state.tally.helped > helped) == good and not game.scenes.stages.has(row.id), "%s, %s" % [row.id, "dealt with" if good else "walked past"])
+	var thief: Dictionary = game.story.read("encounters")[0]
+	await fresh(10.0)
+	await put(game.ways.nearest(Vector3(20, 0, 0)))
+	game.encounters.begin(thief, game.ways.nearest(Vector3(12, 0, 1)))
+	await seconds(2.0)
+	var who: Node3D = game.scenes.actor("thief.thief")
+	check(who != null and who.speed_now() > 2.0, "the thief runs")
+	if who:
+		game.player.global_position = who.global_position + Vector3(0.6, 0.05, 0)
+		await seconds(0.4)
+		check(game.state.know("thief.thief.caught"), "and can be run down")
 
 
 func _legend_grows() -> void:

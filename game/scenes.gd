@@ -23,6 +23,7 @@ var leaving: Array[Node3D] = []
 var along := {}
 var _book: Dictionary
 var _next_id := 9000
+var _here := Vector3.ZERO
 var _banter: Array = []
 ## The talk on the way: {row, line, left}.
 var _talk := {}
@@ -68,24 +69,27 @@ func actor(tag: String) -> Node3D:
 
 # -------------------------------------------------------------------- stages
 
-func set_up(id: String) -> void:
+## `here` puts a stage without places of its own where the player happens to be.
+func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 	if stages.has(id): return
-	var row: Dictionary = _book[id]
+	var row: Dictionary = own if not own.is_empty() else _book[id]
+	_here = here
 	var s := {"row": row, "who": {}, "things": {}, "time": 0.0, "said": 0, "over": false}
 	stages[id] = s
 	for a: Dictionary in row.get("actors", []):
 		if game.state.know("%s.%s.down" % [id, a.tag]): continue
-		var at: Vector3 = game.spot(a.place, a.get("off", [0, 0, 0]))
+		var at := _stand(a)
 		var who := _watchman(a, at) if a.is == "watch" else _somebody(a, at)
 		who.title = a.title
 		who.set_meta("stage", "%s.%s" % [id, a.tag])
 		s.who[a.tag] = who
+		if a.has("runs"): s.runs = {"tag": a.tag, "pace": float(a.runs)}
 	for t: Dictionary in row.get("things", []):
 		if not game.state.know("%s.%s.down" % [id, t.tag]): s.things[t.tag] = _thing(id, t)
 
 
 func _watchman(a: Dictionary, at: Vector3) -> Node3D:
-	var yaw := deg_to_rad(a.get("yaw", 0.0)) + float(game.world.place(a.place).get("yaw", 0.0))
+	var yaw := deg_to_rad(a.get("yaw", 0.0)) + float(game.world.place(a.get("place", "")).get("yaw", 0.0))
 	var duty := {"kind": "post", "at": at, "yaw": yaw}
 	if a.has("beat"):
 		var points: Array = a.beat.map(func(p: Array) -> Vector3: return game.spot(p[0], p[1]))
@@ -101,9 +105,14 @@ func _somebody(a: Dictionary, at: Vector3) -> Node3D:
 	add_child(f)
 	f.setup(game, _next_id, a.role, at, int(a.get("seed", _next_id)))
 	_next_id += 1
-	var stop := {"from": 0, "place": a.place, "off": a.get("off", [0, 0, 0]), "pose": a.get("pose", "idle"), "turn": deg_to_rad(a.get("yaw", 0.0))}
+	var stop := {"from": 0, "place": a.get("place", ""), "off": a.get("off", [0, 0, 0]) if a.has("place") else [at.x, at.y, at.z], "pose": a.get("pose", "idle"), "turn": deg_to_rad(a.get("yaw", 0.0))}
 	f.begin({"id": a.tag, "name": a.title, "talk": a.get("talk", ""), "day": [stop], "refuge": stop})
 	return f
+
+
+func _stand(a: Dictionary) -> Vector3:
+	if a.has("place"): return game.spot(a.place, a.get("off", [0, 0, 0]))
+	return game.ways.nearest(_here + Vector3(a.off[0], a.off[1], a.off[2]))
 
 
 func _thing(id: String, t: Dictionary) -> Node3D:
@@ -139,6 +148,7 @@ func _play(id: String, s: Dictionary, dt: float) -> void:
 		up += 1
 		if who.away < 3.4 and not game.player.gone: game.state.facts["%s.%s.met" % [id, tag]] = true
 		if who.is_in_group("watch") and who.mind == who.Mind.HUNT: game.state.facts[id + ".seen"] = true
+	if s.has("runs"): _run_off(id, s)
 	var says: Array = row.get("says", [])
 	while s.said < says.size() and float(says[s.said][0]) <= s.time:
 		var line: Array = says[s.said]
@@ -154,6 +164,21 @@ func _play(id: String, s: Dictionary, dt: float) -> void:
 		_send_off(id, 1.3)
 
 
+## Somebody with a purse goes from corner to corner until he is caught.
+func _run_off(id: String, s: Dictionary) -> void:
+	var who: Variant = s.who.get(s.runs.tag)
+	if not is_instance_valid(who) or not who.up(): return
+	who.with_me = true
+	if who.away < 1.5:
+		game.state.facts["%s.%s.caught" % [id, s.runs.tag]] = true
+		who.halt()
+		who.pose("kneel")
+		s.erase("runs")
+	elif not who.walking():
+		var off: Vector3 = (who.global_position - game.player.global_position).normalized().rotated(Vector3.UP, randf_range(-0.7, 0.7))
+		who.go(game.ways.nearest(who.global_position + off * 24.0), s.runs.pace, true)
+
+
 func _finish(id: String, how: String) -> void:
 	stages[id].over = true
 	game.state.facts["%s.%s" % [id, how]] = true
@@ -163,7 +188,7 @@ func _finish(id: String, how: String) -> void:
 ## The rest of a stage goes: at a run when somebody has just died of nothing.
 func _send_off(id: String, pace: float) -> void:
 	var s: Dictionary = stages[id]
-	var exit: Array = s.row.get("exit", ["levy_post", [0, 0, 0]])
+	var exit: Array = s.row.get("exit", ["great_bridge", [0, 0, 0]])
 	for tag: String in s.who.keys():
 		var who: Variant = s.who[tag]
 		if not is_instance_valid(who) or not who.up(): continue

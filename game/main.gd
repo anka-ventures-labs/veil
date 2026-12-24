@@ -31,6 +31,7 @@ const Missions := preload("res://game/missions.gd")
 const Legend := preload("res://game/legend.gd")
 const Scenes := preload("res://game/scenes.gd")
 const Cinema := preload("res://game/cinema.gd")
+const Encounters := preload("res://game/people/encounters.gd")
 const Remarks := preload("res://game/people/remarks.gd")
 const Fx := preload("res://game/fx.gd")
 const Interface := preload("res://ui/interface.gd")
@@ -64,6 +65,7 @@ var legend: RefCounted
 var scenes: Node3D
 var cinema: Node3D
 var remarks: RefCounted
+var encounters: RefCounted
 var stage: Node3D
 var player: CharacterBody3D
 var view: Camera3D
@@ -185,6 +187,7 @@ func begin(data: Dictionary) -> void:
 	scenes = Scenes.new()
 	cinema = Cinema.new()
 	remarks = Remarks.new(self)
+	encounters = Encounters.new(self)
 	bolts.game = self
 	for part: Node in [player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema]: stage.add_child(part)
 	player.setup(self)
@@ -281,6 +284,7 @@ func _physics_process(dt: float) -> void:
 	gossip.tick(dt)
 	scenes.tick(dt)
 	remarks.tick(dt)
+	encounters.tick(dt)
 	doors.tick(dt)
 	bolts.tick(dt)
 	rifle.tick(dt)
@@ -675,6 +679,7 @@ func errands(at: Vector3) -> Array[Dictionary]:
 			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
 			if u.has("when") and not story.holds(u.when): continue
 			out.append({"label": u.label, "act": _errand.bind(u), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
+	out.append_array(encounters.offers(at))
 	return out
 
 

@@ -6,7 +6,7 @@ const VERSION := 2
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "difficulty", "found", "missions", "bonds", "legend", "later"]
+	"emptied", "tracked", "tally", "loaded", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with"]
 
 var day := 1
 var hour := 6.4
@@ -44,6 +44,8 @@ var bonds := {}
 var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
 ## What will happen by itself: [hour count, result].
 var later: Array = []
+## When something last happened to him in the street, by its name.
+var met_with := {}
 
 
 func _init() -> void:
