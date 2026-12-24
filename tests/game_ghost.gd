@@ -208,6 +208,7 @@ func _memory() -> void:
 func _taken() -> void:
 	part("Taken")
 	await fresh(10.0)
+	give_guns(["rifle"])
 	await put(Vector3(-30, 0, 60))
 	var s: RefCounted = game.state
 	s.bag.coin = 21

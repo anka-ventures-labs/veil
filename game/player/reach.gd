@@ -294,7 +294,7 @@ func put_down() -> void:
 	if who == null: return
 	p.carrying = null
 	p.person.pose("idle")
-	who.global_position = game.ways.nearest(p.global_position + p.forward() * 0.7) if p.global_position.y < 2.0 else p.global_position
+	who.global_position = game.ways.nearest(p.global_position + p.forward() * 0.7) if game.over(p.global_position) < 2.0 else p.global_position
 	var floor_: Dictionary = game.ray(who.global_position + Vector3(0, 0.8, 0), who.global_position - Vector3(0, 1.5, 0), 1)
 	if floor_: who.global_position.y = floor_.position.y
 	who.person.limp(false)
@@ -422,10 +422,6 @@ func loot(i: int) -> void:
 		if n <= 0: continue
 		game.state.give(row[0], n)
 		got.append("%d %s" % [n, game.story.goods.items[row[0]].name.to_lower()])
-	# The one on the first lookout holds what a stranger needs.
-	if chests[i].at.y > 4.0 and not "townsman" in game.state.clothes:
-		game.state.clothes.append("townsman")
-		got.push_front("a townsman's winter coat")
 	game.state.emptied[i] = game.state.elapsed + REFILL
 	game.cues.play("chest", chests[i].at)
 	game.note("Found " + ", ".join(got) + ".")

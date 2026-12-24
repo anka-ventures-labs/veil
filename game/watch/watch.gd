@@ -68,7 +68,7 @@ func setup(of: Node3D) -> void:
 	_drums = game.marks.of("drum").filter(func(d: Dictionary) -> bool: return not game.state.know("cut." + str(d.at)))
 	for kind in ["hide", "chest", "hideout", "well"]:
 		for m: Dictionary in game.marks.of(kind):
-			if m.at.y < 2.0: _spots.append({"at": m.at, "kind": kind, "looked": -999.0})
+			if game.over(m.at) < 2.0: _spots.append({"at": m.at, "kind": kind, "looked": -999.0})
 	for d: Dictionary in game.world.plan.districts: _ward_middle[d.name] = Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5)
 	for r: Dictionary in game.world.plan.routes: _beat(r)
 	var begin: Vector3 = game.marks.of("start")[0].at
@@ -455,7 +455,7 @@ func send_runner(ward: String, near: Vector3) -> void:
 	var best: Node3D
 	var score := 1e9
 	for g in guards:
-		if not g.up() or not g.visible or g.duty.kind == "escort" or g.global_position.y > 5.0: continue
+		if not g.up() or not g.visible or g.duty.kind == "escort" or game.over(g.global_position) > 5.0: continue
 		# Men on a stage have their own part in it, unless they are already in this.
 		if g.has_meta("stage") and not g.active(): continue
 		var d: float = g.global_position.distance_to(near)
@@ -578,7 +578,7 @@ func _find_left(hours: float) -> void:
 
 ## How likely something lying there is found in an hour.
 func chance_found(at: Vector3) -> float:
-	if at.y > 2.2 and not climbs.way_to(at).is_empty(): return 0.02
+	if game.over(at) > 2.2 and not climbs.way_to(at).is_empty(): return 0.02
 	var much := 0.06
 	for g in guards:
 		if not g.up() or g.duty.kind == "escort" or g.duty.kind == "reserve": continue

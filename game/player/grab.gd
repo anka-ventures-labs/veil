@@ -127,7 +127,7 @@ func let_go() -> void:
 	var whom := who
 	lost()
 	if whom == null or not is_instance_valid(whom) or not whom.up(): return
-	whom.jump_to(game.ways.nearest(whom.global_position) if whom.global_position.y < 2.2 else whom.global_position)
+	whom.jump_to(game.ways.nearest(whom.global_position) if game.over(whom.global_position) < 2.2 else whom.global_position)
 	game.cues.play("takedown", whom.global_position)
 	if not whom.is_in_group("watch"):
 		if whom.has_method("fright"): whom.fright(game.player.global_position, true)

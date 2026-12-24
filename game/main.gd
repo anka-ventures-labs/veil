@@ -407,6 +407,12 @@ func _learn_places() -> void:
 
 # ----------------------------------------------------------- asked for by all
 
+## Metres over the ground there: the streets lie at 0, the country does not.
+func over(p: Vector3) -> float:
+	var land: Variant = world.get("country")
+	return p.y - (land.height(p.x, p.z) if land else 0.0)
+
+
 func ray(a: Vector3, b: Vector3, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, mask))
 

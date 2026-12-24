@@ -272,7 +272,7 @@ func go(to: Vector3, at_pace := 1.3, urgent := false) -> void:
 		_then = [to, at_pace, urgent]
 		return
 	_route = {}
-	if to.y < 2.2 and global_position.y < 2.2:
+	if game.over(to) < 2.2 and game.over(global_position) < 2.2:
 		super(to, at_pace, urgent)
 		return
 	var climbs: RefCounted = game.watch.climbs
@@ -477,7 +477,7 @@ func _challenge(dt: float) -> void:
 func keep_line() -> void:
 	var slot: float = party.men.find(self) - (party.men.size() - 1) * 0.5
 	var to: Vector3 = party.at
-	if to.y < 2.2: to = game.ways.nearest(to + party.side * slot)
+	if game.over(to) < 2.2: to = game.ways.nearest(to + party.side * slot)
 	go(to, 2.8)
 
 
@@ -505,7 +505,7 @@ func _search(dt: float) -> void:
 				spot()
 			return
 	# Nothing up here. Down, and look about the foot of it.
-	if global_position.y > 2.2 and _clock > 8.0 and party.is_empty() and not game.watch.climbs.same_top(global_position, _duty_place()):
+	if game.over(global_position) > 2.2 and _clock > 8.0 and party.is_empty() and not game.watch.climbs.same_top(global_position, _duty_place()):
 		_know(Vector3(known.x, 0.0, known.z))
 		go(game.ways.nearest(known), 2.0)
 		return
@@ -520,7 +520,7 @@ func _search(dt: float) -> void:
 	_spot = game.watch.next_spot(self)
 	if _spot.is_empty():
 		var away_to := known + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14))
-		if known.y > 2.2 or global_position.y > 2.2: act("look_around")
+		if game.over(known) > 2.2 or game.over(global_position) > 2.2: act("look_around")
 		else: go(away_to, 2.2)
 		if randf() < 0.3: act("look_around")
 	else: go(_spot.at, 2.3)

@@ -60,7 +60,7 @@ func _sector(at: Vector3) -> Dictionary:
 ## A platform or a remembered perch close to a point, or null.
 func _perch_near(at: Vector3, reach: float) -> Variant:
 	var best: Variant = null
-	var list: Array = minded.filter(func(m: Dictionary) -> bool: return m.at.y > 2.2).map(func(m: Dictionary) -> Vector3: return m.at)
+	var list: Array = minded.filter(func(m: Dictionary) -> bool: return game.over(m.at) > 2.2).map(func(m: Dictionary) -> Vector3: return m.at)
 	for l: Dictionary in game.marks.of("ladder"): list.append(game.watch.Climbs.top(l))
 	for p: Vector3 in list:
 		var d := Vector2(p.x - at.x, p.z - at.z).length()
@@ -72,7 +72,7 @@ func _perch_near(at: Vector3, reach: float) -> Variant:
 
 ## A noise from above, near a platform, came from the platform.
 func likely(at: Vector3) -> Vector3:
-	if at.y < 4.0: return at
+	if game.over(at) < 4.0: return at
 	var perch: Variant = _perch_near(at, 14.0)
 	return perch if perch != null and absf(perch.y - at.y) < 4.0 else at
 
