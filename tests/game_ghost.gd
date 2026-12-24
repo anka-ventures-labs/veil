@@ -190,7 +190,7 @@ func _memory() -> void:
 	check(hunt.minded[0].count == 2.0 and game.watch.suspicion_of(top) > 0.7 and game.watch.suspicion_of(OPEN) < 0.2, "a second time is a habit", [game.watch.suspicion_of(top), game.watch.suspicion_of(OPEN)])
 	var kept := func() -> Array: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.has("keeps"))
 	check(await until(func() -> bool: return kept.call().size() == 2, 5.0), "two men are told off to watch it", kept.call().size())
-	check(await until(func() -> bool: return _on(top).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
+	check(await until(func() -> bool: return _on(top).filter(func(g: Node3D) -> bool: return g.climbing == null).size() == 1, 200.0), "one goes up", kept.call().map(func(g: Node3D) -> Vector3: return g.global_position.round()))
 	game.save("2")
 	game.load_save("2")
 	hunt = game.watch.hunt

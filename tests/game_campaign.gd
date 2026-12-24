@@ -422,7 +422,7 @@ func _friends() -> void:
 	check(ku != null and ku.title.begins_with("Sergeant Ku"), "Sergeant Ku is on the bridge")
 	game.scenes._struck({}, {"collider": null, "position": ku.eye() + Vector3(0.4, 0, 0), "normal": Vector3.UP, "direction": Vector3.FORWARD})
 	await seconds(0.6)
-	check(game.missions.done("pass_seller") and ku.up() and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
+	check(game.missions.done("pass_seller") and not game.state.know("ku.ku.down") and int(game.state.trust["Grand Canal"]) == 2, "a hole beside his head will do")
 
 
 func _in_the_street() -> void:
