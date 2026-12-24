@@ -35,7 +35,7 @@
 
 "steward":{"place":"palace_side_002","cast":{"cao":{"who":"cao"},"pike":{"who":"pike"},"g":{"role":"imperial","seed":51,"hold":"spear","name":"A palace guard"}},"shots":[
  {"fade":"in","time":4.5,"put":[["cao",[0,7],180,"idle"],["g",[-2.6,8.2],150,"guard"],["pike",[1.4,9.6],180,"idle"]],"cam":{"from":[-3.6,2.6,13],"to":[-2.8,2.2,12],"look":[0.2,1.2,7.6],"fov":38},"says":[["cao","Two. In one winter. One reads his own ledger aloud, and the other gives away salt."]]},
- {"cam":{"from":[0.8,1.6,8.7],"look":"cao","fov":26},"says":[["cao","The market says that it is a ghost. A ghost does not leave a hole. What leaves a hole like that, Thunder Master?"]]},
+ {"put":[["cao",[0,7],15,"idle"]],"cam":{"from":[0.8,1.6,8.7],"look":"cao","fov":26},"says":[["cao","The market says that it is a ghost. A ghost does not leave a hole. What leaves a hole like that, Thunder Master?"]]},
  {"cam":{"from":[0.4,1.55,7.8],"to":[0.6,1.55,8.2],"look":"pike","fov":24},"says":[["pike","Somebody good."],["cao","Could you make me one?"],["pike","I'd need. No. I don't know. Maybe."]],"time":5},
  {"fade":"out","cam":{"from":[-0.9,1.6,8.4],"look":"cao","fov":24},"says":[["cao","Then we shall make lists until he comes to complain about one."]]}]},
 
@@ -46,9 +46,9 @@
 
 "reunion":{"place":"hospice_3","cast":{"me":{"me":true},"vega":{"who":"vega"}},"shots":[
  {"put":[["me",[0.4,6.4],180,"idle"],["vega",[0,4.8],0,"idle"]],"time":2.5,"cam":{"from":[2.6,1.6,5.0],"look":[0.2,1.45,5.6],"fov":38}},
- {"cam":{"from":[0.7,1.65,6.9],"look":"vega","fov":26},"says":[["vega","Forty-one days. I counted. I came down in a pear orchard with a morphine kit and no Chinese."],["vega","And that woman in there pointed at a man with a broken leg. And then at me."]]},
+ {"cam":{"from":[1.35,1.6,6.1],"look":"vega","fov":30},"says":[["vega","Forty-one days. I counted. I came down in a pear orchard with a morphine kit and no Chinese."],["vega","And that woman in there pointed at a man with a broken leg. And then at me."]]},
  {"cam":{"from":[-0.4,1.6,4.4],"look":"me","fov":26},"says":[["vega","Owens?"],["me","He was still at the wheel. They buried him. They did it right."]]},
- {"cam":{"from":[0.6,1.6,6.8],"to":[0.5,1.6,6.4],"look":"vega","fov":22},"says":[["vega","Then it's three of us. I've seen Pike's work. There's a boy in bed nine, burned by black powder that somebody mixed who went to school for it."],["vega","They've got him in the palace, Tang. They call him the Thunder Master."]]},
+ {"cam":{"from":[1.2,1.6,5.9],"to":[1.05,1.6,5.8],"look":"vega","fov":27},"says":[["vega","Then it's three of us. I've seen Pike's work. There's a boy in bed nine, burned by black powder that somebody mixed who went to school for it."],["vega","They've got him in the palace, Tang. They call him the Thunder Master."]]},
  {"fade":"out","time":4,"go":[["vega",[0.25,5.8],1.0]],"cam":{"from":[4.8,2.2,8.4],"to":[5.4,2.6,9.2],"look":[0.2,1.3,6.0],"fov":36}}]},
 
 "beds":{"place":"hospice_2","cast":{"c":{"role":"imperial","seed":71,"hold":"lantern","name":"A palace man"},"d":{"role":"servant","seed":72,"name":"A clerk"}},"shots":[
@@ -72,7 +72,7 @@
 
 "court_falls":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"g":{"role":"imperial","seed":84,"hold":"spear","name":"A palace guard"},"h":{"role":"imperial","seed":85,"hold":"spear","name":"A palace guard"}},"shots":[
  {"fade":"in","time":4,"put":[["cao",[0,4],0,"idle"],["g",[-3,9],180,"idle"],["h",[3.4,10],190,"idle"]],"go":[["g",[-0.8,5.6],3.6],["h",[1.0,6.2],3.6]],"cue":[[0.4,"drum"],[2.0,"drum"]],"cam":{"from":[4.6,1.4,8.4],"look":"cao","fov":34},"says":[["g","He's dead, Excellency. In the chair. There was no one."]]},
- {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":24},"says":[["cao","Then it is thunder after all. Shut the gates. All of them but the water."]]}]},
+ {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":26},"says":[["cao","Then it is thunder after all. Shut the gates. All of them but the water."]]}]},
 
 "boat":{"place":"ferry","cast":{"cao":{"who":"cao"},"p":{"role":"servant","seed":91,"name":"A boatman"},"g":{"role":"imperial","seed":92,"hold":"spear","name":"The steward's captain"}},"shots":[
  {"fade":"in","time":5,"put":[["cao",[0,3.4],180,"idle"],["p",[2.0,2.0],250,"work"],["g",[-2.2,4.6],140,"guard"]],"cam":{"from":[6.6,1.0,9.4],"to":[5.6,1.4,8.2],"look":[0,1.2,3],"fov":38},"says":[["cao","Six. Count them again."],["p","Six, Excellency. She sits low."]]},

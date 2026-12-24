@@ -109,6 +109,10 @@
  {"id":"roll","text":"Read the muster roll in the command hall of the barracks.","mark":{"paper":"muster"},"done":["geng.son"]},
  {"id":"tell","text":"Tell Old Geng.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
 
+{"id":"short_iron","side":true,"act":2,"title":"Bad for the Hens","needs":["mission barrow"],"why":"Owens had a second gun on him. Lan did not know what it was, so she did what one does with things like that.","steps":[
+ {"id":"ask","text":"Lan has remembered something else about the driver.","mark":{"who":"lan"},"any":[["lan.iron"],["lan.dead"]]},
+ {"id":"dig","text":"Look under the hen house by the store.","mark":{"place":"farm_store"},"use":[{"label":"Feel about under the hens","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact has.pistol","give pistol 30","cue chickens"]}],"done":["has.pistol"]}],
+ "then":["note Owens's pistol, and the tube that makes it quiet. Not silent. Nothing is silent."]},
 {"id":"haws","side":true,"act":2,"title":"Haws on a Stick","needs":["mission barrow","bond lan 2"],"why":"Lan has been to the city twice in her life. She remembers one thing about it.","steps":[
  {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
  {"id":"give","text":"Bring them to Lan before they melt.","mark":{"who":"lan"},"done":["lan.haws"]}],"then":["bond lan 2"]},

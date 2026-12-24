@@ -35,6 +35,8 @@ var _line := -1
 var _line_left := 0.0
 var _done_marks := {}
 var _camera := Camera3D.new()
+## A little light from beside the camera, as anybody who films people brings.
+var _lamp := OmniLight3D.new()
 var _frame := Transform3D.IDENTITY
 var _look := Vector3.ZERO
 
@@ -45,6 +47,11 @@ func setup(of: Node3D) -> void:
 	add_child(_camera)
 	_camera.near = 0.05
 	_camera.far = 6000.0
+	_camera.add_child(_lamp)
+	_lamp.position = Vector3(-0.7, 0.5, 0.2)
+	_lamp.light_color = Color("ffdcb4")
+	_lamp.light_specular = 0.2
+	_lamp.visible = false
 
 
 func has(name_: String) -> bool:
@@ -60,6 +67,7 @@ func play(name_: String) -> void:
 	game.player.person.visible = false
 	game.player.scoped = false
 	_camera.make_current()
+	_lamp.visible = true
 	_shot = -1
 	_next_shot()
 
@@ -143,7 +151,7 @@ func _physics_process(dt: float) -> void:
 	var fade: String = s.get("fade", "")
 	black = 0.0
 	if fade in ["in", "both"]: black = maxf(black, 1.0 - _time / 0.9)
-	if fade in ["out", "both"] and _over_soon(s): black = maxf(black, 1.0 - (_long - _time) / 0.9)
+	if fade in ["out", "both"]: black = maxf(black, 1.0 - _remaining(s) / 0.9)
 	if _time >= _long and (not s.has("says") or _line >= s.says.size()): _next_shot()
 
 
@@ -167,8 +175,11 @@ func _length(s: Dictionary) -> float:
 	return maxf(float(s.get("time", 0.0)), said if s.has("says") else 0.0)
 
 
-func _over_soon(s: Dictionary) -> bool:
-	return _long - _time < 0.9 and (not s.has("says") or _line >= s.says.size() - 1)
+## Seconds until the next picture.
+func _remaining(s: Dictionary) -> float:
+	var left := _long - _time
+	if s.has("says") and _line < s.says.size(): left = maxf(left, _line_left if _line == s.says.size() - 1 else 99.0)
+	return left
 
 
 func _speak(s: Dictionary, dt: float) -> void:
@@ -236,6 +247,10 @@ func _aim(k: float) -> void:
 	var t := _time + _shot * 3.0
 	_camera.global_position = from + Vector3(sin(t * 0.9), sin(t * 1.3 + 1.0), sin(t * 0.7 + 2.0)) * 0.012
 	_camera.look_at(_look, Vector3.UP)
+	# Reaches the faces and no farther, less by day.
+	var far := _camera.global_position.distance_to(_look)
+	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
+	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0)
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 
 
@@ -253,6 +268,7 @@ func finish() -> void:
 	black = 0.0
 	words = ""
 	caption = ""
+	_lamp.visible = false
 	for tag: String in _cast:
 		var c: Dictionary = _cast[tag]
 		if c.back.is_empty(): continue
