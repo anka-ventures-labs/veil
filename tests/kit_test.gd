@@ -11,8 +11,10 @@ const SIZE := {  # footprints the plan counts on, frontage by depth
 	"stele": [1.6, 1], "city_wall": [10, 6], "city_wall_open": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
 	"water_gate": [30, 7], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
-	"shelter_1": [5, 4], "shelter_2": [9, 8]}
-const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2"]
+	"shelter_1": [5, 4], "shelter_2": [9, 8],
+	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
+	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8]}
+const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2", "farmhouse"]
 ## Ways a player must be able to walk, as points on the plan; height follows the ground.
 const WALKS := {
 	"hall_throne": [[Vector3(4.5, 0, 24), Vector3(4.5, 0, 10.5), Vector3(0, 0, 10.5), Vector3(0, 0, 4)]],
@@ -23,6 +25,10 @@ const WALKS := {
 	"bridge_flat": [[Vector3(0, 0, -9), Vector3(0, 0, 9)]],
 	"market_tower": [[Vector3(0, 0, -9), Vector3(0, 0, 9)], [Vector3(-9, 0, 0), Vector3(9, 0, 0)]],
 	"palace_gate": [[Vector3(0, 0, 9), Vector3(0, 0, -9)], [Vector3(7.6, 0, 9), Vector3(7.6, 0, -9)], [Vector3(-7.6, 0, 9), Vector3(-7.6, 0, -9)]],
+	"farmhouse": [[Vector3(0.15, 0, 5), Vector3(0.15, 0, 0)]],
+	"farm_gate": [[Vector3(0, 0, 3), Vector3(0, 0, -3)]],
+	"ruin": [[Vector3(0, 0, 5.5), Vector3(0, 0, 0)]],
+	"cave": [[Vector3(0, 0, 5), Vector3(0, 0, -1)]],
 	"city_gate": [[Vector3(0, 0, 10), Vector3(0, 0, -10)]],
 	"house_gate": [[Vector3(0, 0, 4), Vector3(0, 0, -4)]],
 	"arch_wood": [[Vector3(0, 0, 4), Vector3(0, 0, -4)], [Vector3(6.1, 0, 4), Vector3(6.1, 0, -4)]],

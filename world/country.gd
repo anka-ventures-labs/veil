@@ -246,18 +246,21 @@ static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
 	return out
 
 
-## Every triangle within `reach` of a way, for navigation.
-func faces(reach := 64.0) -> PackedVector3Array:
-	var near := {}
+## Every triangle near a way, for navigation: `road` metres about a road and
+## `path` about a footpath.
+func faces(road := 40.0, path := 20.0) -> PackedVector3Array:
+	var wide := {}
 	var each := ways()
 	for name: String in each:
-		for p: Array in each[name].points: near[Vector2i(floori(p[0] / 8.0), floori(p[2] / 8.0))] = true
-	var wide := {}
-	var r := ceili(reach / 8.0)
-	for cell: Vector2i in near:
-		for a in range(-r, r + 1):
-			for b in range(-r, r + 1):
-				if a * a + b * b <= r * r: wide[cell + Vector2i(a, b)] = true
+		var r := ceili((road if each[name].half > 1.0 else path) / 8.0)
+		var done := {}
+		for p: Array in each[name].points:
+			var at := Vector2i(floori(p[0] / 8.0), floori(p[2] / 8.0))
+			if done.has(at): continue
+			done[at] = true
+			for a in range(-r, r + 1):
+				for b in range(-r, r + 1):
+					if a * a + b * b <= r * r: wide[at + Vector2i(a, b)] = true
 	var out := PackedVector3Array()
 	var n := int(REACH.size.x)
 	var m := int(REACH.size.y)

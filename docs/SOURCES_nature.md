@@ -35,6 +35,15 @@ Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
 | --- | --- | --- |
 | Ground heights behind `art/hills`, zoom 12 round 36.549 N 113.663 E | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, made by Tilezen (Mapzen); here they carry NASA SRTM, courtesy of the U.S. Geological Survey. [Attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | public domain |
 
+## Stones outside the walls
+
+| What | From | Licence |
+| --- | --- | --- |
+| `art/stones` | Poly Haven `boulder_01` (Rico Cilliers), `namaqualand_boulder_03` and `_05` (Dario Barresi, Jenelle van Heerden), `_04` (Jenelle van Heerden), `_06` (Greg Zaal, Jenelle van Heerden), thinned and packed by Atum World | CC0 |
+
+The shape of Cloud Mountain is ours: drawn, then worn by a simulation in
+`city/country.py`. No survey is in it.
+
 ## The rifle
 
 | What | From | Licence |

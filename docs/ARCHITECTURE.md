@@ -6,7 +6,7 @@ level is y = 0. Colours are linear unless a name says otherwise.
 | Folder | Holds | Depends on |
 | --- | --- | --- |
 | `addons/anka_world` | Atum World, copied whole at the commit in `engine.lock.json`. Never edited here | nothing |
-| `world/` | Daylight and weather, the shared scanned surface, ground, water, terrain, `world.gd` which assembles the city | engine, `art/`, `city/` |
+| `world/` | Daylight and weather, the shared scanned surface, ground, water, the country outside the walls, `world.gd` which assembles the city | engine, `art/`, `city/` |
 | `city/` | `plan.py` writes `plan.json`, the one definition of what stands where. `kit/` makes building meshes | numpy |
 | `nature/` | Trees, planting, hills, props | engine, `art/` |
 | `people/` | Bodies, period dress, motion, faces | engine |
@@ -70,6 +70,9 @@ servant, farmer, townsman, townswoman, elder, noble_0 to noble_5.
 
 `hour` 0 to 24, `night` 0 to 1, `rain` 0 to 1, `light_at(p)` 0 dark to 1 lit,
 `marks(kind)`, `place(id)`, `places(tag)`, `district(p)`, `surface_at(p)`.
+
+`country.height(x, z)` is the land outside the walls (docs/NATURE.md). `place()` also
+knows the plan's `spots`: places that are no building. `marks("perch")` are the ledges.
 
 `camera` overrides which camera the world is drawn about, for tests with several
 views. `part_trunks(metres)` lets tree trunks beside a camera over the shoulder

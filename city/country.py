@@ -89,10 +89,10 @@ ROADS = dict(
 # Footpaths that find their own way between these, a man and a load wide.
 PATHS = dict(
     mountain=[(447, 75), (470, 20), (508, -26), (520, -86), (487, -147)],
-    summit=[(476, -145), (452, -156), (424, -128), "thunder_rock"],
+    summit=[(476, -145), (424, -128), "thunder_rock"],
     crest=["thunder_rock", (352, -150), (306, -160), (284, -154), "eagle_ledge"],
     spur=[(306, -160), (296, -206), (230, -302), (110, -366), (-30, -350), "west_wood"],
-    farm_watch=[(510, -30), "farm_ledge"],
+    farm_watch=["off mountain", "farm_ledge"],
     kiln=[(298, 13), "kiln", (318, 122), (326, 160), (297, 143), "kiln_knoll"],
     graves=[(-12, 268), (40, 376), "old_graves", (116, 350), (112, 322), (84, 334), "grave_hill"],
     dead=[(503, 105), "graves"],
@@ -220,7 +220,7 @@ def make(picture=None):
         if name not in levels: levels[name] = float(np.median(H[d < .7])) if y is None else y
         y = levels[name]
         up, down = (.6, 1.9) if name in PERCHES else (1.9, 1.3) if name == "hermitage" else (.7, .7)
-        rough = 1 + fractal(x, z, 11, 87, 3) * .5 * smooth(0, 3, d) if name in PERCHES or name == "hermitage" else 1
+        rough = 1 + fractal(x, z, 19, 87, 2) * .22 * smooth(0, 4, d) if name in PERCHES or name == "hermitage" else 1
         return np.where(d < reach, np.clip(H, y - down * d * rough, y + up * d * rough), H)
     for name in PADS: H = pad(name, H)
 
@@ -243,6 +243,8 @@ def make(picture=None):
         y = rest(p, y, .06) if name in ("east_road", "farm_lane") else y
         ways[name] = dict(half=half, points=p, y=y - worn); H = tread(H, p, y, half, worn=worn, up=3.0 if worn > .4 else 1.0, down=.6)
     for name, points in PATHS.items():
+        if str(points[0]).startswith("off "):        # leaves another path where that comes nearest
+            q = ways[points[0][4:]]["points"]; g = PADS[points[1]]; points = [tuple(q[np.argmin(np.hypot(q[:, 0] - g[0], q[:, 1] - g[1]))])] + points[1:]
         points = [PADS[q][:2] if isinstance(q, str) else q for q in points]
         p = climb(H, points, numba); y = profile(sample(H, p), .5, .36, 7)
         # A landing where it turns back on itself.
