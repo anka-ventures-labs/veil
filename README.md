@@ -39,7 +39,7 @@ through a gate and everyone does. The opening teaches the rest in a few minutes.
 
 | Action | Keys | Action | Keys |
 | --- | --- | --- | --- |
-| Walk, look, run | WASD, mouse, Shift | Draw or put away the rifle | F |
+| Walk, look, run | WASD, mouse, Shift | Draw or put away the gun, other gun | F, Q |
 | Crouch, jump | C, Space | Scope, magnification | Right mouse, wheel |
 | Use, climb, talk, take | E | Fire, reload | Left mouse, R |
 | Map, people, papers | Tab | Field kit | B |

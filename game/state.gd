@@ -6,16 +6,20 @@ const VERSION := 2
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence"]
 
 var day := 1
 var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
 var health := 100.0
-var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0}
+var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0}
 ## Rounds in the rifle.
 var loaded := 5
+## And in the pistol. Neither gun is there before its fact, `has.rifle` or `has.pistol`.
+var sidearm := 15
+## The gun last in the hands.
+var weapon := "rifle"
 var clothes: Array = ["townsman"]
 var worn := "townsman"
 ## What has been learnt or done, by name.

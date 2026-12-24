@@ -43,3 +43,14 @@ Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
 
 **The game must show this credit:** "Sniper Rifle" by awakov_dawid, licensed
 under CC BY 4.0, changed.
+
+## The pistol
+
+| What | From | Licence |
+| --- | --- | --- |
+| `art/pistol` | "Beretta M9A1" by [Hung Do](https://sketchfab.com/hungdo), <https://sketchfab.com/3d-models/beretta-m9a1-94b88255551048d7990252946b5195be>, the copy in Objaverse, checked by its SHA-256. Changed: scaled, parts regrouped, hammer cocked, brands removed, lamp left out, a suppressor added by `props/make/pistol.py` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Its maker calls it "a little project done in my free time", with renders of it
+on his own page; Atum World's `tools/weapons/models.json` counts its origin as
+clear. **The game must show this credit:** "Beretta M9A1" by Hung Do, licensed
+under CC BY 4.0, changed.

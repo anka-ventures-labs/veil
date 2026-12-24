@@ -38,6 +38,7 @@ var holding: Node3D
 ## What the whole body is busy with: ladder, mantle, dress, take, sit, pray, sweep, hide.
 var doing := ""
 var stamina := 1.0
+## Kept by rifle.gd, which has the lungs.
 var breath := 1.0
 ## Whose words they are, below the picture.
 var title := "You"
@@ -178,8 +179,6 @@ func stop_doing() -> void:
 func tick(dt: float) -> void:
 	read_input()
 	var wading := in_water()
-	holding_breath = scoped and want_run and breath > 0.0
-	breath = clampf(breath + (-dt / 6.0 if holding_breath else dt / 7.0), 0.0, 1.0)
 	lean = move_toward(lean, want_lean if _lean_room() else 0.0, dt * 5.0)
 	match doing:
 		"ladder": _on_ladder(dt)

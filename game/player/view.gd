@@ -1,46 +1,67 @@
 extends Camera3D
-## Over the shoulder with the rifle away, through the eye with it drawn, and
-## through the scope. The scope moves with breath and pulse, and what it points
-## at is what gets hit.
+## Over the shoulder with the guns away, through the eye with one drawn, and
+## through the scope. What moves the gun, and the eye behind it, is rifle.gd's.
 
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
-const ZOOMS := [4.0, 8.0, 12.0]
+const Jolt := preload("res://addons/anka_world/weapons/jolt.gd")
 
 var game: Node3D
-var zoom := 0
-## Where the sway has carried the view, radians.
+## How far the gun points beside where the player looks, radians to the left and up.
 var sway := Vector2.ZERO
+## What a blast or a blow does to the head.
+var body := Jolt.new()
 ## What the middle of the view rests on.
 var aim: Dictionary = {}
 var _boom := Boom.new()
 var _time := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _fov := 64.0
-var _shake := 0.0
 var _third := true
+var _yaw := 0.0
+var _pitch := 0.0
 ## How far to the side of the player's head the talk is seen from.
 var _beside := 0.56
 
 
 func setup(of: Node3D) -> void:
 	game = of
-	near = 0.05
+	# The stock is 7 cm from the eye.
+	near = 0.02
 	far = 6000.0
 	var ball := SphereShape3D.new()
 	ball.radius = 0.19
 	_probe.shape = ball
 	_probe.collision_mask = 1
 	current = true
+	game.player.struck.connect(_struck)
 
 
 func jolt(much: float) -> void:
-	_shake = maxf(_shake, much * float(game.settings.of("shake")))
+	body.shake = maxf(body.shake, much)
+
+
+## Something goes off that harms within `reach` metres. Felt when the wave arrives.
+func blast(at: Vector3, reach: float) -> void:
+	body.blast(global_position.distance_to(at), reach)
+
+
+func _struck(from: Vector3) -> void:
+	if from != Vector3.INF: body.knock(60.0, global_basis.inverse() * (global_position - from).normalized())
+
+
+## The head as the player points it, before anything shakes it.
+func head() -> Transform3D:
+	var p: Node3D = game.player
+	var at: Vector3 = p.eye()
+	if p.speed() > 0.5 and not p.scoped: at.y += sin(_time * 9.0) * 0.008 * p.speed()
+	return Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, -p.lean * 0.16)), at)
 
 
 func turn(by: Vector2) -> void:
 	var p: Node3D = game.player
 	var ease_ := 1.0
-	if p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) / ZOOMS[zoom]
+	# As fast on the picture whatever the power.
+	if p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
 	by *= ease_ * float(game.settings.of("sensitivity"))
 	if game.settings.of("invert"): by.y = -by.y
 	p.yaw = wrapf(p.yaw - by.x, -PI, PI)
@@ -61,31 +82,39 @@ func tick(dt: float) -> void:
 	if game.page == "talk" and game.talking.get("who") and is_instance_valid(game.talking.who):
 		_converse(p, game.talking.who, dt)
 		return
-	var kick: RefCounted = game.rifle.kick
 	if p.puppet == false:
 		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 		if stick.length() > 0.14: turn(stick * stick.length() * 3.0 * dt)
-	_breathe(dt)
-	_shake = maxf(0.0, _shake - dt * 1.6)
-	var rattle := Vector2(sin(_time * 61.0), sin(_time * 47.0 + 1.0)) * _shake * 0.012
-	var look := Basis.from_euler(Vector3(p.pitch, p.yaw, 0))
+	body.strength = game.settings.of("shake")
+	body.tick(dt)
 	var base: float = game.settings.of("fov")
 	if p.armed:
+		if _third:
+			_yaw = p.yaw
+			_pitch = p.pitch
 		_third = false
-		global_position = p.eye()
-		if p.speed() > 0.5 and not p.scoped: global_position.y += sin(_time * 9.0) * 0.008 * p.speed()
-		rotation = Vector3(p.pitch + sway.y + kick.rise + rattle.y, p.yaw + sway.x - kick.turn + rattle.x, -p.lean * 0.16)
-		_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(32.0)) / ZOOMS[zoom])) if p.scoped else lerpf(_fov, base, 1.0 - exp(-14.0 * dt))
+		if dt > 0.0:
+			game.rifle.hold(dt, Vector2(-wrapf(p.yaw - _yaw, -PI, PI), p.pitch - _pitch))
+			_yaw = p.yaw
+			_pitch = p.pitch
+		game.rifle.look(self, head(), dt)
+		var bore: Vector3 = -game.rifle.aim.gun().basis.z
+		sway = Vector2(atan2(-bore.x, -bore.z), asin(bore.y))
+		_fov = fov
 	else:
 		if not _third: _boom.reset()
 		_third = true
+		sway = Vector2.ZERO
+		game.rifle.ease_off(dt)
+		var look := Basis.from_euler(Vector3(p.pitch, p.yaw, 0))
 		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else 1.52, 0)
 		var most := 2.6 if p.low() else 3.1
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
-		global_position = eye + Vector3(0, 0.12, 0)
-		rotation = Vector3(p.pitch + rattle.y, p.yaw + rattle.x, 0)
+		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
-	fov = clampf(_fov, 1.0, 110.0)
+		fov = clampf(_fov, 1.0, 110.0)
+	if body.busy(): global_transform = global_transform * body.view()
+	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden
 	var from := global_position
@@ -134,19 +163,6 @@ func _clear(from: Vector3, who: Node3D) -> bool:
 			var head: Vector3 = w.eye()
 			if Geometry3D.get_closest_point_to_segment(head, from, face).distance_to(head) < 0.3: return false
 	return true
-
-
-## Standing, a marksman's cross-hairs wander about a milliradian. Crouched, half
-## that. A held breath stills it for some seconds and is paid for after.
-func _breathe(_dt: float) -> void:
-	var p: Node3D = game.player
-	var much := 0.0011
-	if p.crouched: much = 0.00055
-	much *= 1.0 + p.speed() * 1.6 + (1.0 - p.stamina) * 2.2 + (1.0 - game.state.health / 100.0) * 0.8
-	if p.holding_breath: much *= 0.16
-	elif p.breath < 0.35: much *= 2.0
-	var t := _time
-	sway = Vector2(sin(t * 0.83) + 0.5 * sin(t * 1.7 + 1.3) + 0.16 * sin(t * 7.4), sin(t * 1.21 + 0.6) + 0.4 * sin(t * 2.3) + 0.2 * sin(t * 7.4 + 0.8)) * much
 
 
 func who_in_sight() -> Node3D:

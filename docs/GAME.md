@@ -25,7 +25,7 @@ plain boxes, until then.
 | `game/marks.gd`, `zones.gd` | Places to use, and what ground is open to whom at what hour |
 | `game/disguise.gd` | How wrong the player looks, 0 to 1, and why |
 | `game/economy.gd` | Prices and recipes from `goods.json` |
-| `game/player/` | Body, camera, rifle, throwing, hands, first-person view |
+| `game/player/` | Body, camera, the two guns (`rifle.gd`), the hands and models that hold them (`held.gd`), throwing, reach |
 | `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts |
 | `ui/interface.gd` | Which page is up, and input to it |
@@ -90,3 +90,21 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
   acts 2 to 4: it stands before people and reads papers without breaking in anywhere.
 - Bodies are hidden in hay, chests and the canal. "Behind a door" only works as
   any wall does: out of sight.
+
+## The guns
+
+`game.rifle` is whichever gun is in hand: `which` is `rifle` or `pistol`, and `gun`,
+`aim`, `sheet`, `kick` are that one's. All numbers are in `GUNS` of `game/player/rifle.gd`,
+laid over Atum World's data sheets.
+
+- **Having them.** Neither is there until the facts `has.rifle` and `has.pistol`.
+  Rounds lie in the bag as `rounds` and `pistol`, those in the guns are `state.loaded`
+  and `state.sidearm`. A campaign saved before there were two guns gets `has.rifle`.
+- **Trigger.** `pull()` and `let_go()`; `fire()` is both. The bolt is worked 0.22 s after
+  the trigger is let go, so one can hold it and watch the hit through the scope.
+- **Rest.** Something solid 0.1 to 0.65 m below the eye, just ahead, steadies the gun.
+- **Seen.** `shows()` is the distance in metres at which somebody sees that he is
+  armed: 0 with empty hands, INF with the rifle, 9 with the pistol lowered, 25 aimed.
+- **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half
+  that through a wall. Its first round in the body only staggers one of the watch.
+- **Pictures** without a graphics card: `tests/arms_views.gd`.

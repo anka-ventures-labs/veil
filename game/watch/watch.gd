@@ -16,7 +16,9 @@ const WARY := {"drum": 14.0, "body": 10.0, "shot": 6.0}
 const MOST_WARY := 60.0
 ## What the watch does to a man it has beaten to the ground.
 const KNOWN_DAYS := 3.0
-const CONFISCATED := ["rounds", "thunder", "cracker"]
+const CONFISCATED := ["rounds", "pistol", "thunder", "cracker"]
+## A gun in the chest, beside `pistol`, which is its rounds.
+const GUN_IN_CHEST := {"rifle": "rifle", "pistol": "sidearm"}
 
 ## Of the places to stand that a kind of building offers, one in how many is
 ## manned. What is not named here is not.
@@ -612,14 +614,10 @@ func taken(cause := "beaten") -> Dictionary:
 	for what: String in CONFISCATED:
 		if state.bag.get(what, 0) > 0: items[what] = state.bag[what]
 		state.bag[what] = 0
-	if game.player.armed:
-		var arm: String = game.rifle.in_hand() if game.rifle.has_method("in_hand") else "rifle"
-		items[arm] = 1
-	var loaded: int = game.rifle.gun.count()
-	if loaded > 0:
-		items.rounds = items.get("rounds", 0) + loaded
-		game.rifle.load_gun(0)
-		state.loaded = 0
+	if game.player.armed: items[GUN_IN_CHEST[game.rifle.in_hand()]] = 1
+	var loaded: Dictionary = game.rifle.unload()
+	for what: String in loaded: items[what] = items.get(what, 0) + loaded[what]
+	game.rifle.store()
 	var coin: int = state.bag.coin if state.bag.coin <= 5 else maxi(5, ceili(state.bag.coin * 0.5))
 	state.give("coin", -coin)
 	if not items.is_empty():
@@ -644,7 +642,7 @@ func strongroom(from: Vector3) -> Dictionary:
 
 ## Is it locked up? Ask before he draws it.
 func seized(what: String) -> bool:
-	return game.state.evidence.get("items", {}).has(what)
+	return game.state.evidence.get("items", {}).has(GUN_IN_CHEST.get(what, what))
 
 
 ## Everything out of the evidence chest and back where it belongs.
@@ -653,6 +651,7 @@ func recover() -> Array:
 	for what: String in items:
 		if game.state.bag.has(what): game.state.give(what, items[what])
 	game.state.evidence = {}
+	game.state.facts.erase("evidence.held")
 	_keep_places()
 	return items.keys()
 

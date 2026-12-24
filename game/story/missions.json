@@ -96,6 +96,8 @@
  {"id":"wait","text":"Go home and sleep. Any home.","help":"Say what you have to say to whoever you want to say it to.","done":["storm.back"],"then":["tell storm_back","tell wind"]},
  {"id":"choose","text":"The storm is standing over the gully where Lan found you.","help":"Walk into it, or sit on the wall and let it pass.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
 
+{"id":"taken_back","side":true,"again":true,"act":2,"title":"What They Took","needs":["evidence.held"],"why":"It lies in a chest with a label on it, among people who have no idea what it is. Nobody should have time to get one.","steps":[
+ {"id":"chest","text":"Get your things back.","help":"They know the clothes you were taken in. Wear others, or go when it is dark.","mark":{"evidence":true},"done":["!evidence.held"]}]},
 {"id":"camp","side":true,"act":2,"title":"A Place Nobody Looks","why":"The farm cannot be where they find you. The broken shrine can.","steps":[
  {"id":"build","text":"Make a shelter at the broken shrine: 4 timber and 2 salvage.","help":"Chests in the city have both. So has Ma Kuan, for coin.","mark":{"place":"hermitage"},"done":["camp.1"]}],
  "then":["fear 2","note Smoke does not show from below. You looked."]},
