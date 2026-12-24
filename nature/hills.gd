@@ -1,17 +1,19 @@
 extends Node3D
 ## The country round the town, out to fifteen kilometres.
 ##   var hills := Hills.build(); add_child(hills); hills.bind(rig)
-## It leaves out the ground that world/ground.gd lays, x -190..190 and
-## z -210..210, meets it at height 0, and has no collision.
+## It leaves out the country that world/country.gd lays, meets it at its edge,
+## and has no collision.
 
 const FOLDER := "res://art/hills/"
 const Hills := preload("res://nature/hills.gd")
 const Trees := preload("res://nature/trees.gd")
 const Materials := preload("res://world/materials.gd")
+const COUNTRY := Rect2(-448, -512, 1088, 960)
 
 static var _book: Dictionary
 var material: ShaderMaterial
 var rig: Node
+var _with: Array[ShaderMaterial] = []
 
 
 static func book() -> Dictionary:
@@ -56,13 +58,15 @@ func _make() -> void:
 	var records := []
 	var kinds: Array = book().get("kinds", [])
 	for r: Array in book().get("trees", []):
+		if COUNTRY.has_point(Vector2(r[2], r[4])): continue
 		records.append({"kind": kinds[int(r[0])], "variant": int(r[1]), "at": Vector3(r[2], r[3], r[4]), "scale": r[5]})
 	if not records.is_empty(): Trees.distant(self, records)
 
 ## The sky, the air and the sun's colour, from the world's light rig.
-func bind(to: Node) -> void:
+func bind(to: Node, with: Array = []) -> void:
 	rig = to
-	rig.bind(material)
+	_with.assign([material] + with)
+	for each in _with: rig.bind(each)
 	rig.bind(Trees.far_out())
 	# bind() hands over only what never changes; this sends the rest.
 	rig.update_sky()
@@ -74,5 +78,5 @@ func _process(_delta: float) -> void:
 	# same, but outside it thins with height. Rain fills it to the cloud.
 	var density: float = rig.environment.fog_density
 	var air := Vector2(density * 0.28, 70.0 + 500.0 * smoothstep(0.002, 0.005, density))
-	material.set_shader_parameter("lying_haze", air)
+	for each in _with: each.set_shader_parameter("lying_haze", air)
 	Trees.far_out().set_shader_parameter("lying_haze", air)

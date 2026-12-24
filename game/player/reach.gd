@@ -1,8 +1,9 @@
 extends Node
 ## What the hands can do here: one thing to use, one person to take hold of.
 
+const Grab := preload("res://game/player/grab.gd")
 const NEAR := 2.4
-## Seconds after which a held key means quietly.
+## Seconds after which a held key means: take hold of him.
 const HOLD := 0.28
 const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0, 2], ["rounds", 0, 2], ["cracker", 0, 1], ["medicine", 0, 1]]
 const REFILL := 720.0
@@ -10,16 +11,19 @@ const REFILL := 720.0
 var game: Node3D
 ## {label, act: Callable, at}
 var use := {}
-## {label, who, body, spot}
+## {label, act} or {label, who, how}. How: from behind, "ladder", "hay" or "ledge".
 var grip := {}
+var grab: RefCounted
 var chests: Array = []
 var _press := {}
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
+var _whistled := -9.0
 
 
 func setup(of: Node3D) -> void:
 	game = of
+	grab = Grab.new(game)
 	chests = game.marks.of("chest")
 	for id: String in game.story.papers:
 		var p: Dictionary = game.story.papers[id]
@@ -42,6 +46,8 @@ func paper_at(id: String) -> Vector3:
 
 
 func tick(dt: float) -> void:
+	grab.tick(dt)
+	_stones_at_lamps()
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 0.12
@@ -56,8 +62,15 @@ func look() -> void:
 	grip = {}
 	var p: Node3D = game.player
 	if p.gone or (p.doing != "" and p.doing != "hide"): return
+	if grab.on():
+		var now: Array = grab.offers()
+		use = now[0]
+		grip = now[1]
+		return
 	if p.doing == "hide":
 		use = {"label": "Climb out", "act": p.stop_doing, "at": p.hiding_at}
+		for who: Node3D in game.around(p.hiding_at, 2.1):
+			if _can_be_had(who): grip = {"label": "Pull into the hay", "who": who, "how": "hay"}
 		return
 	_find_grip()
 	if p.carrying: return
@@ -77,18 +90,38 @@ func _find_grip() -> void:
 		var spot := _stash(at)
 		if not spot.is_empty(): grip = {"label": spot.label, "act": stash.bind(spot)}
 		return
+	var climber: Node3D = game.watch.climbs.below(at)
+	if climber:
+		grip = {"label": "Kick him off the ladder. Hold to haul him up", "who": climber, "how": "ladder"}
+		return
+	for who: Node3D in game.around(at, 5.5):
+		# Under a ledge, with his back or his thoughts elsewhere.
+		var under: float = at.y - who.global_position.y
+		if under > 1.6 and under < 5.0 and Vector2(who.global_position.x - at.x, who.global_position.z - at.z).length() < 1.9 and p.is_on_floor() and _can_be_had(who) and game.clear(p.chest() + (who.global_position - at) * Vector3(1, 0, 1), who.eye()):
+			grip = {"label": "Drop on him", "who": who, "how": "ledge"}
+			return
+	for who: Node3D in game.around(at, 2.4):
+		if game.clear(who.eye(), p.chest()): continue
+		who.set_meta("cornered", game.state.elapsed)
 	for who: Node3D in game.around(at, 2.4):
 		if who.global_position.distance_to(at) > (2.4 if who.get("staggered") else 1.75) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
 		if can_take(who):
-			grip = {"label": "Knock out", "who": who}
+			grip = {"label": "Knock out. Hold to take hold", "who": who, "how": ""}
 			return
 	var down: Dictionary = game.bodies.nearest(at, 1.8)
 	if not down.is_empty(): grip = {"label": "Lift the body", "act": lift.bind(down.who)}
 
 
-## From behind, or while he reels from a parried blow.
+func _can_be_had(who: Node3D) -> bool:
+	return who.up() and who.visible and not who.climbing and not who.held_by and not (who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.seen)
+
+
+## From behind, while he reels from a parried blow, or as he comes round a
+## corner and has not taken in who stands there.
 func can_take(who: Node3D) -> bool:
+	if who.climbing or who.held_by: return false
 	if who.get("staggered") != null and who.staggered > 0.0: return true
+	if who.is_in_group("watch") and who.meter < 0.35 and who.velocity.length() > 0.3 and game.state.elapsed - who.get_meta("cornered", -9.0) < 0.8 and game.player.speed() < 0.5: return true
 	var to: Vector3 = game.player.global_position - who.global_position
 	to.y = 0.0
 	return to.normalized().dot(who.forward()) < 0.1
@@ -97,23 +130,36 @@ func can_take(who: Node3D) -> bool:
 # -------------------------------------------------------------- taking hold
 
 func press(kill: bool) -> void:
+	if grab.on():
+		grab.finish(kill)
+		return
 	if not kill and _parry(): return
 	if grip.has("act"):
 		if not kill: grip.act.call()
-	elif grip.has("who"): _press = {"kill": kill, "who": grip.who, "time": 0.0}
+	elif grip.has("who"): _press = {"kill": kill, "who": grip.who, "how": grip.get("how", ""), "time": 0.0}
 
 
 func let_go() -> void:
 	if not _press.is_empty(): _take(false)
 
 
-## A tap is quick and heard next door. A long press is slow and hardly heard.
+## A tap is quick and heard next door. A long press gets an arm round him, and
+## what then becomes of him is chosen after. The knife held down is only slower
+## and quieter.
 func _take(quietly: bool) -> void:
 	var who: Variant = _press.who
 	var kill: bool = _press.kill
+	var how: String = _press.how
 	_press = {}
 	if not is_instance_valid(who): return
+	if how != "":
+		_from_elsewhere(who, how, kill, quietly)
+		return
 	if not who.up() or not can_take(who) or who.global_position.distance_to(game.player.global_position) > 2.6: return
+	if quietly and not kill:
+		grab.hold(who)
+		look()
+		return
 	var p: Node3D = game.player
 	p.armed = false
 	p.scoped = false
@@ -147,6 +193,70 @@ func _finish(who: Variant, kill: bool, quietly: bool) -> void:
 	else: game.knocked(who, push)
 	if not quietly: game.cues.play("body_fall", who.global_position)
 	look()
+
+
+## Off a ladder, into the hay, or from a ledge above.
+func _from_elsewhere(who: Node3D, how: String, kill: bool, quietly: bool) -> void:
+	var p: Node3D = game.player
+	if not who.up() or p.gone: return
+	p.armed = false
+	p.scoped = false
+	match how:
+		"ladder":
+			if who.climbing == null: return
+			var way: Dictionary = who.rungs
+			var out := Vector3(sin(way.yaw), 0, cos(way.yaw))
+			if quietly and not kill:
+				who.jump_to(game.watch.climbs.top(way))
+				grab.hold(who)
+				look()
+				return
+			var drop: float = who.global_position.y - way.at.y
+			game.cues.play("takedown", who.global_position)
+			game.watch.noise(way.at, 14.0, "struggle", who)
+			p.person.act("grab")
+			# A man lives through a storey, not through two.
+			if kill or drop > 5.0: game.killed(who, out * 1.5, "fall")
+			else: game.knocked(who, out * 1.5)
+			game.cues.play("body_fall", way.at)
+		"hay":
+			if not p.hidden or who.global_position.distance_to(p.hiding_at) > 2.6: return
+			game.cues.play("hay", p.hiding_at)
+			game.watch.noise(p.hiding_at, 5.0, "struggle", who)
+			if kill: game.killed(who, Vector3.ZERO, "knife")
+			else: game.knocked(who, Vector3.ZERO)
+			who.global_position = p.hiding_at
+			game.bodies.hide(game.bodies.row_of(who))
+		"ledge":
+			if not _can_be_had(who): return
+			p.taking = true
+			who.halt()
+			who.busy = 0.6
+			p.velocity = Vector3.ZERO
+			p.create_tween().tween_property(p, "global_position", who.global_position - who.forward() * 0.35 + Vector3(0, 0.05, 0), 0.38).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			p.begin("take", 0.45, func() -> void:
+				p._fall = 0.0
+				game.cues.play("land_mid", p.global_position)
+				game.watch.noise(p.global_position, 9.0, "struggle", who)
+				_finish(who, kill, false))
+	look()
+
+
+## Two notes between the teeth. Whoever is near and idle comes to see.
+func whistle() -> void:
+	var p: Node3D = game.player
+	if p.gone or p.doing not in ["", "hide"] or grab.on() or game.state.elapsed - _whistled < 2.0: return
+	_whistled = game.state.elapsed
+	game.cues.play("whistle", p.eye())
+	game.watch.whistle(p.global_position)
+
+
+## A stone in the air puts out the lamp it goes through.
+func _stones_at_lamps() -> void:
+	if game.throwing._air.is_empty() or game.world.night < 0.05: return
+	for t: Dictionary in game.throwing._air:
+		if t.kind != "stone" or not t.has("at"): continue
+		if game.watch._break_lamp(t.at, t.at + t.v / 60.0, 0.4): t.v *= 0.2
 
 
 func _parry() -> bool:
@@ -184,7 +294,7 @@ func put_down() -> void:
 	if who == null: return
 	p.carrying = null
 	p.person.pose("idle")
-	who.global_position = game.ways.nearest(p.global_position + p.forward() * 0.7) if p.global_position.y < 2.0 else p.global_position
+	who.global_position = game.ways.nearest(p.global_position + p.forward() * 0.7) if game.over(p.global_position) < 2.0 else p.global_position
 	var floor_: Dictionary = game.ray(who.global_position + Vector3(0, 0.8, 0), who.global_position - Vector3(0, 1.5, 0), 1)
 	if floor_: who.global_position.y = floor_.position.y
 	who.person.limp(false)
@@ -229,6 +339,8 @@ func _offers() -> Array[Dictionary]:
 	for i in chests.size():
 		if close.call(chests[i].at) and game.state.emptied.get(i, 0.0) <= game.state.elapsed:
 			out.append({"label": "Search the chest", "act": loot.bind(i), "at": chests[i].at + low})
+	var kept: Dictionary = game.state.evidence
+	if not kept.is_empty() and close.call(kept.at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
 	for l: Dictionary in game.marks.of("ladder"):
 		if close.call(l.at): out.append({"label": "Climb the ladder", "act": p.take_ladder.bind(l), "at": l.at + low})
 		var top: Vector3 = l.at - Vector3(sin(l.yaw), 0, cos(l.yaw)) * 1.2 + Vector3(0, l.height, 0)
@@ -310,14 +422,19 @@ func loot(i: int) -> void:
 		if n <= 0: continue
 		game.state.give(row[0], n)
 		got.append("%d %s" % [n, game.story.goods.items[row[0]].name.to_lower()])
-	# The one on the first lookout holds what a stranger needs.
-	if chests[i].at.y > 4.0 and not "townsman" in game.state.clothes:
-		game.state.clothes.append("townsman")
-		got.push_front("a townsman's winter coat")
 	game.state.emptied[i] = game.state.elapsed + REFILL
 	game.cues.play("chest", chests[i].at)
 	game.note("Found " + ", ".join(got) + ".")
 	look()
+
+
+func _take_back() -> void:
+	game.player.begin("search", 2.2, func() -> void:
+		game.watch.recover()
+		game.cues.play("chest", game.player.global_position)
+		game.watch.noise(game.player.global_position, 5.0, "chest")
+		game.note("What they took from you is yours again.")
+		look())
 
 
 func strip(r: Dictionary) -> void:

@@ -33,6 +33,7 @@ const CUES := {
 	"body_fall": [64, "World", "thud", 0.7], "body_lift": [50, "World", "cloth", 0.6], "hay": [52, "World", "cloth", 0.8],
 	"door": [60, "World", "creak", 1.0], "gate": [70, "World", "creak", 0.6], "lamp_out": [44, "World", "breath", 1.5],
 	"drum": [105, "World", "drum", 1.0], "dawn_drum": [80, "World", "drum", 0.8], "bell": [90, "World", "bell", 1.0], "watch_beat": [78, "World", "tick", 0.4],
+	"whistle": [70, "World", "breath", 2.8],
 	"shout": [84, "Voices", "voice", 1.0], "call": [76, "Voices", "voice", 0.9], "mutter": [58, "Voices", "voice", 0.7], "scream": [90, "Voices", "voice", 1.6],
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],

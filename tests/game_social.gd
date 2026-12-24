@@ -102,11 +102,13 @@ func _takedowns() -> void:
 		press("takedown")
 		if quiet: await seconds(0.4)
 		press("takedown", false)
+		# A long press only gets an arm round him. The next one puts him to sleep.
+		if quiet: press("takedown")
 		var busy: bool = game.player.doing == "take"
 		var t: float = game.state.elapsed
 		await until(func() -> bool: return not g.up(), 5.0)
 		await seconds(0.3)
-		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held: slow" if quiet else "tapped: quick"), "%.1f s" % (game.state.elapsed - t))
+		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held, then put to sleep" if quiet else "tapped: quick"), "%.1f s" % (game.state.elapsed - t))
 		check((ear.mind == ear.Mind.CALM) == quiet, "and %s" % ("unheard eight metres off" if quiet else "heard eight metres off"), ear.Mind.keys()[ear.mind])
 	game.watch.guards.filter(func(o: Node3D) -> bool: return o != g).map(func(o: Node3D) -> void: o.staggered = 99.0)
 	game.reach.strip(game.bodies.row_of(g))
@@ -146,7 +148,7 @@ func _town() -> void:
 	game.state.hour = 23.5
 	game._set_clock()
 	game.crowd.fill()
-	check(day >= 35 and day <= 62 and game.crowd.people.size() < day / 2.0, "many by day, few by night", [day, game.crowd.people.size()])
+	check(day >= 35 and day <= game.crowd.EVER and game.crowd.people.size() < day / 2.0, "many by day, few by night", [day, game.crowd.people.size()])
 	await fresh(10.0)
 	await seconds(20.0)
 	var moving: int = game.crowd.people.filter(func(p: Node3D) -> bool: return p.velocity.length() > 0.3).size()

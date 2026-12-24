@@ -379,5 +379,7 @@ static func drift(count := 260, reach := 22.0) -> MultiMeshInstance3D:
 	return node
 
 ## Where the eye is, at the height of the ground under it.
-static func gather(node: MultiMeshInstance3D, home: Vector3) -> void:
-	(node.multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("home", home)
+static func gather(node: MultiMeshInstance3D, home: Vector3, lean := Vector2.ZERO) -> void:
+	var m := node.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	m.set_shader_parameter("home", home)
+	m.set_shader_parameter("lean", lean)

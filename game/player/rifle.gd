@@ -150,7 +150,22 @@ func store() -> void:
 # ------------------------------------------------------------- what he has
 
 func have(id: String) -> bool:
-	return game.state.know(GUNS[id].fact)
+	return game.state.know(GUNS[id].fact) and not game.watch.seized(id)
+
+
+## The gun that is out, or "".
+func in_hand() -> String:
+	return which if game.player.armed else ""
+
+
+## The rounds out of both guns, for whoever empties his pockets.
+func unload() -> Dictionary:
+	var out := {}
+	for id: String in GUNS:
+		var n: int = arms[id].gun.count()
+		if n > 0 and have(id): out["rounds" if id == "rifle" else "pistol"] = n
+		_load(arms[id], 0)
+	return out
 
 
 ## Settles on a gun he has. False with none.

@@ -13,7 +13,8 @@ const ACTIONS := {
 	"crouch": ["Crouch", ["key:67", "key:4194326"], ["pad:1"]],
 	"jump": ["Jump, climb over", ["key:32"], ["pad:0"]],
 	"use": ["Use, talk, take", ["key:69"], ["pad:2"]],
-	"takedown": ["Knock out, lift a body, parry", ["key:86"], ["pad:8"]],
+	"takedown": ["Knock out, take hold, lift a body, parry", ["key:86"], ["pad:8"]],
+	"whistle": ["Whistle", ["key:72"], ["pad:11"]],
 	"kill": ["Use the knife", ["key:75"], ["pad:14"]],
 	"draw": ["Draw or put away the gun", ["key:70"], ["pad:3"]],
 	"swap": ["Other gun", ["key:81"], ["pad:9"]],
@@ -106,7 +107,7 @@ static func hint(action: String) -> String:
 
 
 ## Pairs that may share a key: leaning is only for aiming, the other never is.
-const APART := [["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"]]
+const APART := [["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"], ["whistle", "zoom_in"]]
 
 
 ## Binds one key or button. Whoever had it on that device loses it, except a

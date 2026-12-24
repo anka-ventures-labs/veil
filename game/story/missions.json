@@ -96,6 +96,8 @@
  {"id":"wait","text":"Go home and sleep. Any home.","help":"Say what you have to say to whoever you want to say it to.","done":["storm.back"],"then":["tell storm_back","tell wind"]},
  {"id":"choose","text":"The storm is standing over the gully where Lan found you.","help":"Walk into it, or sit on the wall and let it pass.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
 
+{"id":"taken_back","side":true,"again":true,"act":2,"title":"What They Took","needs":["evidence.held"],"why":"It lies in a chest with a label on it, among people who have no idea what it is. Nobody should have time to get one.","steps":[
+ {"id":"chest","text":"Get your things back.","help":"They know the clothes you were taken in. Wear others, or go when it is dark.","mark":{"evidence":true},"done":["!evidence.held"]}]},
 {"id":"camp","side":true,"act":2,"title":"A Place Nobody Looks","why":"The farm cannot be where they find you. The broken shrine can.","steps":[
  {"id":"build","text":"Make a shelter at the broken shrine: 4 timber and 2 salvage.","help":"Chests in the city have both. So has Ma Kuan, for coin.","mark":{"place":"hermitage"},"done":["camp.1"]}],
  "then":["fear 2","note Smoke does not show from below. You looked."]},
@@ -109,13 +111,17 @@
  {"id":"roll","text":"Read the muster roll in the command hall of the barracks.","mark":{"paper":"muster"},"done":["geng.son"]},
  {"id":"tell","text":"Tell Old Geng.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
 
+{"id":"short_iron","side":true,"act":2,"title":"Bad for the Hens","needs":["mission barrow"],"why":"Owens had a second gun on him. Lan did not know what it was, so she did what one does with things like that.","steps":[
+ {"id":"ask","text":"Lan has remembered something else about the driver.","mark":{"who":"lan"},"any":[["lan.iron"],["lan.dead"]]},
+ {"id":"dig","text":"Look under the hen house by the store.","mark":{"place":"farm_store"},"use":[{"label":"Feel about under the hens","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact has.pistol","give pistol 30","cue chickens"]}],"done":["has.pistol"]}],
+ "then":["note Owens's pistol, and the tube that makes it quiet. Not silent. Nothing is silent."]},
 {"id":"haws","side":true,"act":2,"title":"Haws on a Stick","needs":["mission barrow","bond lan 2"],"why":"Lan has been to the city twice in her life. She remembers one thing about it.","steps":[
  {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
  {"id":"give","text":"Bring them to Lan before they melt.","mark":{"who":"lan"},"done":["lan.haws"]}],"then":["bond lan 2"]},
 {"id":"ledge","side":true,"act":2,"title":"What You Can See from There","needs":["mission haws","legend 1"],"why":"Lan has worked out where the thunder stood. She has not told anybody. She wants to be shown.","steps":[
  {"id":"ask","text":"Lan wants a word.","mark":{"who":"lan"},"done":["lan.asked"]},
  {"id":"walk","text":"Take her up to the ledge while there is light.","on":["with lan"],"mark":{"perch":"farm_ledge"},"done":["near farm_ledge 8","near lan 9"]},
- {"id":"talk","text":"Sit with her.","mark":{"who":"lan"},"done":["lan.ledge"]}],"then":["home lan","bond lan 2"]},
+ {"id":"talk","on":["tell ledge"],"text":"Sit with her.","mark":{"who":"lan"},"done":["lan.ledge"]}],"then":["home lan","bond lan 2"]},
 {"id":"new_year","side":true,"act":3,"title":"The Warm End of the Kang","needs":["mission ledge","bond lan 6","act 3","!love.su"],"why":"Auntie Zhou has begun to set out one bowl more than there are people, and looks at the roof while she does it.","steps":[
  {"id":"say","text":"Say it to Lan, or decide not to.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
 {"id":"strings","side":true,"act":2,"title":"Four Strings","needs":["mission second_column"],"why":"Su Yin's pipa has not been played in two years. It has three strings and she has reasons.","steps":[

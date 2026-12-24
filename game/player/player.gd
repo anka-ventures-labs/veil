@@ -11,7 +11,7 @@ const JUMP := 4.7
 const REACH_UP := 2.3
 const STAND := 1.78
 const LOW := 1.15
-const PACE := {"walk": 3.0, "run": 6.0, "crouch": 1.7, "aim": 1.0, "carry": 1.45, "wade": 1.5}
+const PACE := {"walk": 3.0, "run": 6.0, "crouch": 1.7, "aim": 1.0, "carry": 1.45, "wade": 1.5, "hold": 0.9}
 ## A drop is felt from this speed on, about three metres.
 const HARD := 8.7
 
@@ -33,6 +33,8 @@ var gone := false
 ## Hands on someone.
 var taking := false
 var carrying: Node3D
+## Someone alive, with an arm round his neck. See grab.gd.
+var holding: Node3D
 ## What the whole body is busy with: ladder, mantle, dress, take, sit, pray, sweep, hide.
 var doing := ""
 var stamina := 1.0
@@ -131,7 +133,7 @@ func read_input() -> void:
 
 
 func crouch(on: bool) -> void:
-	if on == crouched or doing != "": return
+	if on == crouched or doing != "" or on and holding: return
 	if not on and not _room(global_position, STAND): return
 	crouched = on
 	_size(LOW if on else STAND)
@@ -140,6 +142,9 @@ func crouch(on: bool) -> void:
 func jump() -> void:
 	if doing in ["sit", "pray", "sweep", "hide"]:
 		stop_doing()
+		return
+	if holding:
+		game.reach.grab.let_go()
 		return
 	if doing != "" or carrying: return
 	if try_mantle(): return
@@ -194,13 +199,16 @@ func tick(dt: float) -> void:
 
 func _on_foot(dt: float, wading: bool) -> void:
 	var push := wish.limit_length(1.0)
-	running = want_run and push.length() > 0.6 and not crouched and not scoped and not carrying and stamina > 0.0 and push.y < 0.35 and not wading
+	running = want_run and push.length() > 0.6 and not crouched and not scoped and not carrying and not holding and stamina > 0.0 and push.y < 0.35 and not wading
 	stamina = clampf(stamina + (-dt / 12.0 if running else dt / 8.0), 0.0, 1.0)
 	var pace: float = PACE.walk
 	if running: pace = PACE.run
 	elif carrying: pace = PACE.carry
+	elif holding: pace = PACE.hold
 	elif scoped: pace = PACE.aim
 	elif crouched: pace = PACE.crouch
+	# Among people who go the same way he keeps step with them.
+	elif game.disguise.company > 0.5: pace = clampf(game.disguise.company * 1.1, 1.0, pace)
 	if wading: pace = minf(pace, PACE.wade)
 	var goal := Basis(Vector3.UP, yaw) * Vector3(push.x, 0, push.y) * pace
 	var floor_ := is_on_floor()
@@ -367,6 +375,7 @@ func hurt(amount: float, from: Vector3) -> void:
 	game.state.health = maxf(0.0, game.state.health - amount * game.level().harm)
 	game.cues.play("hit")
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
+	if holding: game.reach.grab.let_go()
 	struck.emit(from)
 	if game.state.health <= 0.0: fell.emit()
 
@@ -380,7 +389,7 @@ func _haul() -> void:
 func _show(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var turn := yaw
-	if not armed and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
+	if not armed and not holding and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
 	person.rotation.y = lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
 	person.move(velocity, crouched)
 
