@@ -98,7 +98,7 @@ def farmhouse(k):
             m.tube((x + j[1], float(f(r.B * .52)) - .02, s * r.B * .48), (x + j[0], float(f(r.B)) - .04, 0), .034, .03, RAW.tinted(.66), n=6, seg=2, caps=(0, 0))
         xs = np.linspace(-w / 2, w / 2, 14); dd = np.linspace(.02, r.B, 5)
         P = np.stack([np.stack([np.full(5, x), f(dd) + .02, s * (r.B - dd)], 1) for x in xs]); m.grid(P, Look(BAMBOO, (.42, .33, .23)), np.stack(np.broadcast_arrays(xs[:, None], dd[None]), -1), n=r._down(P))
-    thatch(k, w, r, .06)
+    thatch(k, w, r, .06, courses=6)
     dd = np.array([0, r.B * .5, r.B])
     for s in (1, -1):
         for i in range(2): k.ramp(-w / 2, w / 2, s * (r.B - dd[i]), s * (r.B - dd[i + 1]), float(f(dd[i])) + .16, float(f(dd[i + 1])) + .16, thick=.2)
@@ -249,7 +249,7 @@ def haystack(k):
     m.lathe((0, 0, 0), prof, STRAW.tinted(.86), n=22, crease=80)
     shape = shape_of(lambda q: q.beam((0, 0, 0), (0, -1, 0), 1, 1, STRAW, up=(0, 0, 1), seg=1, end=.4, caps=(0, 1))); M = []
     R, Y = np.array(prof).T
-    for _ in range(1500):
+    for _ in range(950):
         y = rng.uniform(.05, 2.7); a = rng.uniform(0, 2 * np.pi); r = np.interp(y, Y, R) + .015; out = np.array([np.cos(a), 0, np.sin(a)]); side = np.array([-np.sin(a), 0, np.cos(a)])
         d = unit((np.array([0, -1, 0]) + out * (.15 + .55 * max(0, y - 1.2)) + side * rng.normal(0, .18))[None])[0]; u = unit(np.cross(side, d)[None])[0]
         M.append(np.stack([side * rng.uniform(.03, .09), -d * rng.uniform(.18, .42), u * .035, out * r + [0, y, 0]], -1))
@@ -265,7 +265,7 @@ def corn_rack(k):
     for x in (-L, 0, L):
         m.tube((x, -.2, 0), (x + rng.uniform(-.05, .05), 2.45, 0), .06, .05, RAW, n=8, seg=3); k.solid((x - .07, 0, -.07), (x + .07, 2.4, .07))
     for x in (-L, L): m.tube((x, 1.5, 0), (x * 1.0, -.1, -.8), .04, .04, RAW, n=6)
-    shape = shape_of(lambda q: q.lathe((0, 0, 0), [(0, -1.), (.55, -.85), (1., -.3), (.95, .2), (.6, .8), (0, 1.)], COB, 7)); M = []; tone = []
+    shape = shape_of(lambda q: q.lathe((0, 0, 0), [(.25, -1.), (1., -.35), (.95, .25), (0, 1.)], COB, 5)); M = []; tone = []
     for j, y in enumerate((.72, 1.12, 1.52, 1.92, 2.3)):
         m.tube((-L - .2, y + .17, 0), (L + .2, y + .17 + rng.uniform(-.03, .03), 0), .028, .026, RAW, n=6, seg=5)
         for x in np.arange(-L - .1, L + .12, .058):
@@ -283,7 +283,7 @@ def grave(k):
     P = np.stack([np.cos(a) * R * q, h, np.sin(a) * R * q * 1.12 - .3], -1); m.grid(P, TURF, P[..., [0, 2]], flip=False)
     shape = shape_of(lambda q: [q.panel((-.5, 0, 0), (1, 0, 0), (0, 1, .25), Look(THATCH)), q.panel((.5, 0, 0), (-1, 0, 0), (0, 1, .25), Look(THATCH))])
     shape = (shape[0], np.ones_like(shape[1]) * np.array([0, 1., 0]), *shape[2:]); M = []
-    for _ in range(1300):
+    for _ in range(1000):
         i, j = rng.integers(0, 33), rng.integers(0, 9); u = rng.uniform(0, 6.28); w = rng.uniform(.008, .016); g = rng.uniform(.10, .30); o = P[i, j] + [rng.uniform(-.15, .15), -.04, rng.uniform(-.15, .15)]
         M.append(np.stack([np.array([np.cos(u), 0, -np.sin(u)]) * w, [rng.uniform(-.06, .06), g, rng.uniform(-.06, .06)], np.array([np.sin(u), 0, np.cos(u)]) * g, o], -1))
     m.stamp(shape, np.array(M), Look(THATCH, (.92, .82, .56), 0, .2), np.exp(rng.normal(-.1, .25, (len(M), 1))) * np.ones(3))
@@ -419,6 +419,7 @@ def cave(k):
     # Contact: floor, sides, back, roof, in slabs a body cannot get between.
     k.solid((-W - 1.6, -.6, Z1 - D - .8), (W + 1.6, .0, Z1 + .2))
     for s in (-1, 1): k.hull(np.array([(s * 2.35, -.2, Z1), (s * 4.4, -.2, Z1), (s * 4.4, -.2, Z1 - D - .6), (s * 1.75, -.2, Z1 - D * .85)]), np.array([(s * 1.95, 2.5, Z1), (s * 3.6, 3.2, Z1), (s * 3.6, 3.2, Z1 - D - .6), (s * 1.35, 2.2, Z1 - D * .85)]))
-    k.solid((-2.6, -.2, Z1 - D - .9), (2.6, 3.2, Z1 - D + .35)); k.ramp(-3.4, 3.4, Z1 - D - .6, Z1 + .3, 2.55, 2.85, thick=None, under=None) if False else k.hull(np.array([(-3.4, 2.15, Z1 - D - .6), (3.4, 2.15, Z1 - D - .6), (3.4, 2.75, Z1 + .2), (-3.4, 2.75, Z1 + .2)]), np.array([(-3.0, 3.6, Z1 - D - .6), (3.0, 3.6, Z1 - D - .6), (3.0, 3.9, Z1 + .2), (-3.0, 3.9, Z1 + .2)]))
+    k.solid((-2.6, -.2, Z1 - D - .9), (2.6, 3.2, Z1 - D + .35))
+    k.hull(np.array([(-3.4, 2.15, Z1 - D - .6), (3.4, 2.15, Z1 - D - .6), (3.4, 2.75, Z1 + .2), (-3.4, 2.75, Z1 + .2)]), np.array([(-3.0, 3.6, Z1 - D - .6), (3.0, 3.6, Z1 - D - .6), (3.0, 3.9, Z1 + .2), (-3.0, 3.9, Z1 + .2)]))
     k.room((-1.9, 0, Z1 - D + .4), (1.9, 2.2, Z1 - .4)); k.lamp(.8, .7, .9); k.mark("bed", -1.0, .05, -1.2, np.pi / 2); k.mark("fire", .8, 0, .9)
     k.box((-2.6, 0, Z1 - D - .9), (2.6, 3.0, Z1 - D)); 

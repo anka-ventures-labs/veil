@@ -2,7 +2,7 @@
 
 `city/kit` makes every building of Lingzhou from numbers and writes one GLB and
 one JSON a type into `art/city`, to the contract in
-[ARCHITECTURE.md](ARCHITECTURE.md) ("Building files"). 64 types, 182 MB, all
+[ARCHITECTURE.md](ARCHITECTURE.md) ("Building files"). 66 types, 188 MB, all
 made here: no outside model, texture, font or scan is in these files.
 
     uv venv kitenv && uv pip install --python kitenv/bin/python numpy embreex
