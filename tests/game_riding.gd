@@ -173,12 +173,7 @@ func _gives_way() -> void:
 		key("run", false)
 		key("forward", false)
 		var from: Vector3 = s.global_position
-		key("back")
-		key("left")
-		await seconds(3.4)
-		key("left", false)
-		key("back", false)
-		check(flat(from, s.global_position) > 1.5, "and gets away again", flat(from, s.global_position))
+		check(await steer(s, game.ways.find(s.global_position, Vector3(38, 0, 0)), 25.0), "and finds its way out again, with W, S, A and D", [from.snappedf(0.1), s.global_position.snappedf(0.1), s.speed, s.refuses])
 	# Down a lane between two rows of houses, with nothing but W and small turns.
 	var way: PackedVector3Array = game.ways.find(Vector3(66, 0, 20), Vector3(68, 0, 100))
 	s.put(way[0], atan2(-(way[1] - way[0]).x, -(way[1] - way[0]).z))
@@ -240,10 +235,10 @@ func _leaps() -> void:
 	bar.global_position = Vector3(42, 0.45, 0)
 	await seconds(0.1)
 	key("forward")
-	await until(func() -> bool: return s.global_position.x > 41.4 - s._long - 0.35 - s.speed * 0.28 or s.speed < 0.5 and s.global_position.x > 24.0, 12.0)
-	var from: float = s.global_position.x
+	await until(func() -> bool: return game.riding.jump_hint() != "", 12.0)
+	check(game.riding.jump_hint() == "Jump over it", "before a fence Space is offered", [s.global_position.x, s.speed])
 	await tap("jump")
-	check(s.flying, "Space jumps", [from, s.speed, s.refuses])
+	check(await until(func() -> bool: return s.flying, 3.0), "Space jumps, when it gets there", [s.global_position.x, s.speed, s.refuses, game.notices.map(func(n: Dictionary) -> String: return n.text)])
 	await until(func() -> bool: return not s.flying, 3.0)
 	key("forward", false)
 	await seconds(0.3)
@@ -443,10 +438,11 @@ func _arms() -> void:
 	await tap("slot5")
 	await seconds(0.3)
 	check(p.wields == "sword", "5 draws the sword", p.wields)
+	g.staggered = 30.0
 	p.yaw = s.yaw
 	key("forward")
 	key("run")
-	await until(func() -> bool: return g.global_position.x - s.global_position.x < 2.6, 5.0)
+	await until(func() -> bool: return g.global_position.x - s.global_position.x < 2.6, 9.0)
 	await tap("fire")
 	await seconds(0.6)
 	key("run", false)

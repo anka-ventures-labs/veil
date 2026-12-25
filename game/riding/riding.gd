@@ -697,8 +697,7 @@ func _spur() -> void:
 		game.note("A horse cannot jump with a cart behind it.")
 		return
 	game.lessons.did("jump")
-	if on.jump() or on.flying: return
-	if on.speed >= 2.8: return
+	if on.jump() or on._busy <= 0.0: return
 	_grabbed = 0
 	for g: Node3D in game.around(on.global_position, 3.0):
 		if not g.is_in_group("watch") or not g.up() or g.staggered > 0.5: continue
@@ -1630,6 +1629,11 @@ func use_now() -> Dictionary:
 		for d: Dictionary in game.doors.rows:
 			if d.want < 0.5 and Vector2(d.at.x - on.global_position.x, d.at.z - on.global_position.z).length() < 4.2 and game.doors.can_open(d, game.player.global_position): return {"label": "Open the gate", "act": game.doors.use.bind(d), "at": d.at, "gate": true}
 	return {"label": "Get off", "act": get_off, "at": game.player.global_position}
+
+
+## What Space would do now, for a prompt, or "".
+func jump_hint() -> String:
+	return "Jump over it" if mounted() and on._fence > 0.0 and not on.flying and on._leaping <= 0.0 else ""
 
 
 # ------------------------------------------------------------------- saves

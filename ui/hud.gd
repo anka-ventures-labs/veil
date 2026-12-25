@@ -379,6 +379,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		if reels or reach.grip.how == "ladder": rows.append([Controls.hint("fire"), reach.grip.label if reach.grip.label != "" else "Finish him"])
 		if not reels or reach.grip.how == "": rows.append([Controls.hint("takedown"), {"ladder": "Haul him up"}.get(reach.grip.how, reach.grip.label if reach.grip.label != "" else "Grab him")])
 	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("takedown"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
+	if game.riding.jump_hint() != "": rows.append([Controls.hint("jump"), game.riding.jump_hint()])
 	var calls: String = game.riding.hint()
 	if calls != "": rows.append(["Hold " + Controls.hint("whistle"), calls])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]

@@ -92,6 +92,9 @@ var _ahead := 99.0
 var _look := 0.0
 ## Which way it would go round what stands before it: 1 left, -1 right, 0 straight on.
 var _round := 0.0
+## A fence before it, how high, and so many seconds in which it means to jump it.
+var _fence := 0.0
+var _leaping := 0.0
 var _pushed := 0.0
 var _way := PackedVector3Array()
 var _leg := 0
@@ -131,7 +134,7 @@ func setup(of: Node3D, number: int, what: String, looks: int) -> void:
 	man.height = 0.95
 	_man.shape = man
 	# He bends his head under a lintel.
-	_man.position = Vector3(0, 1.72, 0.05)
+	_man.position = Vector3(0, 1.56, 0.05)
 	_man.disabled = true
 	add_child(_man)
 	var probe := CapsuleShape3D.new()
@@ -262,11 +265,17 @@ func _clear_for(from: Vector3, dir: Vector3, far: float) -> float:
 	return far * part[0] if part.size() > 0 else far
 
 
+## Is there a roof there, low over a rider's head?
+func _roof(at: Vector3) -> bool:
+	return not game.clear(at + Vector3(0, 1.0, 0), at + Vector3(0, 3.3, 0))
+
+
 ## Metres to the next wall or edge ahead. Asked ten times a second.
 func _see_ahead(far: float) -> float:
 	var dir := forward()
 	var y := global_position.y
 	var best := _clear_for(global_position + dir * _long + Vector3(0, tan(pitch) * _long, 0), (dir + Vector3(0, tan(pitch), 0)).normalized(), far)
+	var roofed := best < 9.0 and _roof(global_position)
 	# And whether the ground goes on.
 	var step := 0.9
 	var at := _long + 0.5
@@ -275,6 +284,9 @@ func _see_ahead(far: float) -> float:
 		var on := _floor(global_position + dir * at, was)
 		if is_nan(on) or on - was > RISES + step * 0.55 or was - on > DROPS:
 			return minf(best, at - _long - 0.45)
+		# Not on to a porch, under eaves with a wall behind them. A gate has sky behind it.
+		if best < 9.0 and _long + best - at < 3.4 and not roofed and _roof(Vector3(global_position.x + dir.x * at, on, global_position.z + dir.z * at)):
+			return minf(best, maxf(0.0, at - _long - 0.6))
 		was = on
 		at += step
 		step = minf(step * 1.35, 3.0)
@@ -401,12 +413,21 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 		_look = 0.1
 		var asked := 3.0 if speed < 2.0 else clampf(speed * speed / 8.0 + 3.0, 14.0, 26.0)
 		_ahead = _see_ahead(asked) if speed > -0.1 else 99.0
-		_round = _way_round(asked) if go > 0.1 and not flying else 0.0
+		_fence = _fence_ahead() if _ahead < asked and not flying and cart == null else 0.0
+		_round = _way_round(asked) if go > 0.1 and not flying and _fence == 0.0 else 0.0
 		if speed > 3.0 and not flying and _spears():
 			refuses = "spears"
 			speed = minf(speed, 1.5)
 			if body.act("rear") > 0.0: game.cues.play("neigh", global_position)
 			if randf() > nerve() + (0.35 if gear.has("saddle") else 0.0): threw.emit("spears")
+	if _leaping > 0.0:
+		_leaping -= dt
+		if go < 0.0: _leaping = 0.0
+		else:
+			_ahead = _see_ahead(10.0)
+			_try_leap()
+			go = 1.0
+			turn = 0.0
 	if wild > 0.0:
 		# Frightened: it runs, and he can only steer a little.
 		wild -= dt
@@ -427,7 +448,8 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 		var room := maxf(0.0, _ahead - 0.25)
 		if want * want > 11.0 * room:
 			want = minf(want, sqrt(11.0 * room))
-			if room < 0.4:
+			if _fence > 0.0 and room > 1.3 or _leaping > 0.0: want = maxf(want, minf(speed, CANTER))
+			elif room < 0.4:
 				want = 0.0
 				refuses = "wall" if refuses == "" else refuses
 		if want < speed: rate = 9.0 if _ahead < 9.0 else 3.0
@@ -487,43 +509,62 @@ func _steps(dt: float) -> void:
 	if mode == RIDDEN: game.watch.noise(global_position, (5.0 if speed < 2.5 else (12.0 if speed < 5.5 else 24.0)) * (1.25 if on == "stone" else 0.9), "step")
 
 
-## Over what lies before it. At a stand it rears instead, and whoever holds
-## its reins lets go. Says whether it jumped.
+## How high the thing is that it would run into next, if that can be jumped, or 0.
+func _fence_ahead() -> float:
+	if _ahead > 9.0: return 0.0
+	var high := 0.0
+	for more: float in [0.12, 0.3, 0.5]:
+		var over := global_position + forward() * (_long + THICK + _ahead + more)
+		var hit: Dictionary = game.ray(over + Vector3(0, 2.6, 0), over + Vector3(0, 0.2, 0), 1)
+		if hit: high = maxf(high, hit.position.y - global_position.y)
+	return high if high > 0.35 and high <= LEAPS else 0.0
+
+
+## Over what lies before it. Pressed early, it jumps when it gets there. At a
+## stand, with nothing to jump over, it rears instead, and whoever holds its
+## reins lets go. Says whether it jumps.
 func jump() -> bool:
 	if flying or cart: return false
-	if speed < 2.8:
+	_ahead = _see_ahead(10.0)
+	_fence = _fence_ahead()
+	if _fence == 0.0 and speed < 2.8:
 		body.act("rear")
 		_busy = 0.9
 		game.cues.play("neigh", global_position, 4.0)
 		return false
-	var dir := forward()
-	# How high is what stands there?
-	var high := 0.0
-	var d := _long + 0.4
-	while d < _long + 0.6 + speed * 0.75:
-		var over := global_position + dir * d
-		var hit: Dictionary = game.ray(over + Vector3(0, 2.6, 0), over + Vector3(0, 0.3, 0), 1)
-		if hit: high = maxf(high, hit.position.y - global_position.y)
-		d += 0.22
-	if high > LEAPS:
-		refuses = "wall"
+	if _fence == 0.0 and _ahead < 2.0:
 		body.act("shy")
 		game.note("That is too high for %s." % title)
 		return false
-	var up := sqrt(2.0 * FALLS * maxf(0.85, high + 0.25))
-	# And where does it come down? Nobody jumps into a wall or a canal.
+	_leaping = 2.5
+	_try_leap()
+	return true
+
+
+## Takes off, if this is the place for it.
+func _try_leap() -> void:
+	var up := sqrt(2.0 * FALLS * maxf(0.85, _fence + 0.25))
 	var go_on := maxf(speed, 5.0)
-	var far := go_on * 2.0 * up / FALLS
-	var to := _floor(global_position + dir * (far + _long), global_position.y + 0.8)
-	if is_nan(to) or not _fits(Vector3(global_position.x + dir.x * far, to, global_position.z + dir.z * far), yaw):
+	var long := go_on * 2.0 * up / FALLS
+	if _fence > 0.0 and _ahead > maxf(0.9, long * 0.32): return
+	_leaping = 0.0
+	# And where does it come down? Nobody jumps into a wall or a canal.
+	var dir := forward()
+	var room := false
+	for part: float in [1.0, 0.8, 1.2]:
+		var to := _floor(global_position + dir * long * part, global_position.y + 0.8)
+		if not is_nan(to) and _fits(Vector3(global_position.x, to, global_position.z) + dir * long * part, yaw):
+			go_on *= part
+			room = true
+			break
+	if not room:
 		body.act("shy")
 		game.note("There is no room to land there.")
-		return false
+		return
 	speed = go_on
 	lift = up
 	flying = true
 	game.cues.play("cloth", global_position)
-	return true
 
 
 ## Seconds since something went well are kept as places to go back to.
