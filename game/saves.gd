@@ -86,6 +86,7 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 		data.version = 4
 		data.state.health = float(data.state.get("health", 100.0)) * State.FULL / 100.0
 	if data.version < 5: _to_acts(data)
+	if data.version < 6: _to_border(data)
 	return data
 
 
@@ -134,6 +135,33 @@ static func _to_acts(data: Dictionary) -> void:
 		m.told = 2
 	if "nine_letters" in done: closed.append(3)
 	if "steward" in done: closed.append(4)
+	m.closed = closed
+
+
+## The third Act went to a place of its own, and the censor out of it into the
+## fourth. Whoever had dealt with General Wu in the city has that Act behind him,
+## and can go and look at the town. Whoever had not goes there next.
+static func _to_border(data: Dictionary) -> void:
+	data.version = 6
+	var m: Dictionary = data.state.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	var closed: Array = m.get("closed", [])
+	if "nine_letters" in done or data.state.get("fates", {}).has("wu"):
+		var was: bool = at.has("nine_letters")
+		at.erase("nine_letters")
+		for id: String in ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]: if not id in done: done.append(id)
+		data.state.facts["place.border.open"] = true
+		if not 3 in closed: closed.append(3)
+		if was: m.next = "thunder_master"
+	elif int(m.get("act", 0)) >= 3:
+		# The title of the new Act is still to be shown.
+		m.act = 3
+		m.told = 2
+		if at.has("nine_letters"):
+			at.erase("nine_letters")
+			m.next = "border_road"
 	m.closed = closed
 
 

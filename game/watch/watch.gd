@@ -408,6 +408,12 @@ func call_out(g: Node3D, what: String) -> void:
 # ------------------------------------------------------------------- alarms
 
 func spotted(g: Node3D) -> void:
+	if g.alone:
+		# Only those who came with him hear of it.
+		game.cues.play("spotted")
+		for other in guards:
+			if other != g and other.alone and other.up() and other.mind != other.Mind.HUNT and other.global_position.distance_to(g.global_position) < 40.0: other.spot()
+		return
 	game.disguise.describe(game.state.worn, game.state.elapsed)
 	game.disguise.wanted_in = game.state.worn
 	game.cues.play("spotted")
@@ -449,11 +455,11 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 	# A shot from far off is another matter: hunt.gd.
 	if how == "shot" and whom.away > 25.0: return
 	# Whoever stops a thief does their work for them.
-	if not dead and game.culprit(whom): return
+	if not dead and game.culprit(whom) or whom.get("alone") == true: return
 	var watchman: bool = whom.is_in_group("watch")
 	var saw := false
 	for g in guards:
-		if g == whom or not g.up() or not g.visible or g.away > 45.0 or g.held_by: continue
+		if g == whom or not g.up() or not g.visible or g.away > 45.0 or g.held_by or g.alone: continue
 		var alert_ := 0.6
 		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert_) < 0.06 or not game.clear(g.eye(), p.chest()): continue
 		saw = true
@@ -545,7 +551,7 @@ func send_runner(ward: String, near: Vector3) -> void:
 	var best: Node3D
 	var score := 1e9
 	for g in guards:
-		if not g.up() or not g.visible or g.duty.kind == "escort" or game.over(g.global_position) > 5.0: continue
+		if not g.up() or not g.visible or g.alone or g.duty.kind == "escort" or game.over(g.global_position) > 5.0: continue
 		# Men on a stage have their own part in it, unless they are already in this.
 		if g.has_meta("stage") and not g.active(): continue
 		var d: float = g.global_position.distance_to(near)
@@ -615,6 +621,11 @@ func alarmed_anywhere() -> bool:
 
 func hunted() -> bool:
 	return guards.any(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.HUNT)
+
+
+## By the watch, and not only by some who fight for themselves.
+func wanted() -> bool:
+	return guards.any(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.HUNT and not g.alone)
 
 
 func searched() -> bool:

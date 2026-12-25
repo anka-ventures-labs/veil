@@ -18,6 +18,7 @@ extends RefCounted
 ##   legend 2               the name the city has for him, 0 to 3
 ##   near farm_well 4       the player is within so many metres of a place
 ##   armed, scoped, alone, home   what the player is about; `alone`: nobody within 25 m
+##   built                  he has a hideout in this place
 ##   down levy.captain      somebody on a stage is out or dead; see scenes.gd
 ## Results:
 ##   fact x, unfact x, give coin 3, take coin 3, clothes monk, trust South Ward -1,
@@ -119,6 +120,7 @@ func _one(line: String) -> bool:
 		"paper": return w[1] in state.papers
 		"heard": return w[1] in state.heard
 		"calm": return calm
+		"built": return state.tier > 0
 		"mission": return w[1] in state.missions.done
 		"doing": return state.missions.at.has(w[1])
 		"act": return int(state.missions.act) >= w[1].to_int()

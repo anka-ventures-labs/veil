@@ -311,6 +311,11 @@ static func _hour(h: float) -> String:
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:
+	# An older save may say only what comes next.
+	if state.missions.has("next"):
+		var next: String = state.missions.next
+		state.missions.erase("next")
+		lead_on(next)
 	for id: String in state.missions.at:
 		if not here(id): continue
 		var standing: Array = []

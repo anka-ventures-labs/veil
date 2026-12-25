@@ -1,517 +1,1341 @@
 {
-"bao": {
-"name": "Bao Lin",
-"open": [
-"first",
-"again"
-],
-"nodes": {
-"first": {
-"when": [
-"!bao.met"
-],
-"do": [
-"fact bao.met"
-],
-"say": "Welcome to Last Well. I am Bao Lin, and this is my inn. Your room is on the left side of the yard, the middle door. You can sleep there.",
-"choices": [
-{
-"say": "What is this town?",
-"to": "town"
-},
-{
-"say": "Who is in charge here?",
-"to": "wu"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"again": {
-"say": [
-"Is your room warm enough?",
-"Two caravans came in this week. Last year it was ten."
-],
-"choices": [
-{
-"say": "What is this town?",
-"to": "town"
-},
-{
-"say": "Who is in charge here?",
-"to": "wu"
-},
-{
-"say": "Where can I find what I need?",
-"to": "where"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"town": {
-"say": "It is the last town before the desert. After this there is no water for three days. The fort is in the west half. Everybody else lives between the fort and this wall.",
-"choices": [
-{
-"say": "Who is in charge here?",
-"to": "wu"
-},
-{
-"say": "Where can I find what I need?",
-"to": "where"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"wu": {
-"say": "General Wu. His headquarters is inside the fort, north of the main street. Nobody goes in without an order. He has more soldiers than there are people in this town, and we have to feed them.",
-"choices": [
-{
-"say": "Where can I find what I need?",
-"to": "where"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"where": {
-"say": "Davud sells supplies on Market Street, near the east end. The stables and the smith are in the south-west. Doctor Ning lives near the elm trees, north of the market.",
-"choices": [
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"davud": {
-"name": "Davud",
-"open": [
-"first",
-"again"
-],
-"nodes": {
-"first": {
-"when": [
-"!davud.met"
-],
-"do": [
-"fact davud.met"
-],
-"say": "I am Davud. I buy and sell. I came here with eleven camels, and the army took six of them. So my prices are what they are.",
-"choices": [
-{
-"say": "Show me what you have",
-"do": [
-"do trade"
-]
-},
-{
-"say": "The army took your camels?",
-"to": "camels"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"again": {
-"say": [
-"What do you need?",
-"Look at everything. Take your time."
-],
-"choices": [
-{
-"say": "Trade",
-"do": [
-"do trade"
-]
-},
-{
-"say": "Did you get your camels back?",
-"to": "camels"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"camels": {
-"say": "They gave me a paper that says I will be paid. Everybody in this street has a paper like that. Nobody has been paid.",
-"choices": [
-{
-"say": "Trade",
-"do": [
-"do trade"
-]
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"gan": {
-"name": "Old Gan",
-"open": [
-"first",
-"again"
-],
-"nodes": {
-"first": {
-"when": [
-"!gan.met"
-],
-"do": [
-"fact gan.met"
-],
-"say": "These are the town stables. Caravans going back to Lingzhou leave from this yard too. If you want to travel, ask me.",
-"choices": [
-{
-"say": "I want to travel",
-"do": [
-"do travel"
-],
-"to": ""
-},
-{
-"say": "Are these army horses?",
-"to": "horses"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"again": {
-"say": [
-"Careful behind that one. She kicks.",
-"The wind is from the north-west today. Keep your scarf on."
-],
-"choices": [
-{
-"say": "I want to travel",
-"do": [
-"do travel"
-],
-"to": ""
-},
-{
-"say": "Are these army horses?",
-"to": "horses"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"horses": {
-"say": "Some of them. The general's riders leave the tired ones here and take the fresh ones. I look after both. The good ones stand at the inn, where the merchants pay.",
-"choices": [
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"tie": {
-"name": "Tie the smith",
-"open": [
-"first",
-"again"
-],
-"nodes": {
-"first": {
-"when": [
-"!tie.met"
-],
-"do": [
-"fact tie.met"
-],
-"say": "If it is iron, I can fix it. The army has me making horseshoes all day, so be quick.",
-"choices": [
-{
-"say": "What does the army need so many for?",
-"to": "shoes"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"again": {
-"say": [
-"Four hundred shoes this month. My arm hurts.",
-"Stand back from the fire."
-],
-"choices": [
-{
-"say": "What does the army need so many for?",
-"to": "shoes"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"shoes": {
-"say": "They do not tell me. But you do not shoe four hundred horses to stay at home.",
-"choices": [
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"ning": {
-"name": "Doctor Ning",
-"open": [
-"first",
-"again"
-],
-"nodes": {
-"first": {
-"when": [
-"!ning.met"
-],
-"do": [
-"fact ning.met"
-],
-"say": "I am Ning, the doctor. Soldiers, merchants, camels, I treat them all. It is 4 coins, and I do not ask how it happened.",
-"choices": [
-{
-"say": "Treat my wounds. 4 coins",
-"when": [
-"has coin 4"
-],
-"do": [
-"take coin 4",
-"health 100",
-"note Doctor Ning cleans and bandages your wounds. You are at full health."
-],
-"to": ""
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"again": {
-"say": [
-"Are you hurt?",
-"Drink more water. Everybody here forgets."
-],
-"choices": [
-{
-"say": "Treat my wounds. 4 coins",
-"when": [
-"has coin 4"
-],
-"do": [
-"take coin 4",
-"health 100",
-"note Doctor Ning cleans and bandages your wounds. You are at full health."
-],
-"to": ""
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"keeper": {
-"name": "Brother Shan",
-"open": [
-"first"
-],
-"nodes": {
-"first": {
-"say": [
-"This is the shrine of the war god. Soldiers pray here before they ride out. Fewer of them come back to say thank you.",
-"You can stay as long as you like during the day. We close the gate at seven."
-],
-"choices": [
-{
-"say": "Do you know the general?",
-"to": "wu"
-},
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-},
-"wu": {
-"say": "He comes alone, late, and stands in front of the hall. He does not kneel. I sweep somewhere else.",
-"choices": [
-{
-"say": "Goodbye",
-"to": ""
-}
-]
-}
-}
-},
-"street_border": {
-"name": "Townsfolk",
-"any": true,
-"open": [
-"water",
-"army",
-"pay",
-"wind",
-"caravans",
-"curfew"
-],
-"nodes": {
-"water": {
-"say": [
-"The well in front of the fort never dries. That is why there is a town here at all.",
-"Water is free at the well. Everything else costs double."
-],
-"choices": [
-{
-"say": "Give 2 coin",
-"when": [
-"has coin 2"
-],
-"do": [
-"take coin 2",
-"do aid"
-],
-"to": "thanks"
-},
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"army": {
-"say": [
-"More soldiers came last month. They sleep in the camp south of the wall, because the fort is full.",
-"My son is in the camp. I can see his tent from the roof. I am not allowed to visit."
-],
-"choices": [
-{
-"say": "Give 2 coin",
-"when": [
-"has coin 2"
-],
-"do": [
-"take coin 2",
-"do aid"
-],
-"to": "thanks"
-},
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"pay": {
-"say": [
-"The soldiers have not been paid since autumn. They buy on credit, and you cannot say no to a spear.",
-"Ask any shop here how much the army owes. Then ask when they will pay."
-],
-"choices": [
-{
-"say": "Give 2 coin",
-"when": [
-"has coin 2"
-],
-"do": [
-"take coin 2",
-"do aid"
-],
-"to": "thanks"
-},
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"wind": {
-"say": [
-"When the sky goes yellow, go inside and close the door. It passes in a few hours.",
-"Do not walk west without water. The dunes look closer than they are."
-],
-"choices": [
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"caravans": {
-"say": [
-"The caravans used to go on to the west. Now they stop here and turn around.",
-"There is good leather at the shop by the inn, if you have money."
-],
-"choices": [
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"curfew": {
-"when": [
-"hour 15-19"
-],
-"say": [
-"Be inside at seven. The guards here are soldiers. They do not ask twice."
-],
-"choices": [
-{
-"say": "Go on",
-"to": ""
-}
-]
-},
-"thanks": {
-"when": [
-"never"
-],
-"say": [
-"Thank you. That is kind.",
-"Thank you. I will remember your face, and I will not describe it to anybody."
-],
-"choices": [
-{
-"say": "Go on",
-"to": ""
-}
-]
-}
-}
-}
+ "bao": {
+  "name": "Bao Lin",
+  "open": [
+   "room",
+   "first",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!bao.met"
+    ],
+    "do": [
+     "fact bao.met"
+    ],
+    "say": "Welcome to Last Well. I am Bao Lin, and this is my inn. Your room is on the left side of the yard, the middle door. You can sleep there.",
+    "choices": [
+     {
+      "say": "What is this town?",
+      "to": "town"
+     },
+     {
+      "say": "Who is in charge here?",
+      "to": "wu"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "Is your room warm enough?",
+     "Two caravans came in this week. Last year it was ten."
+    ],
+    "choices": [
+     {
+      "say": "What is this town?",
+      "to": "town"
+     },
+     {
+      "say": "Who is in charge here?",
+      "to": "wu"
+     },
+     {
+      "say": "Where can I find what I need?",
+      "to": "where"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "town": {
+    "say": "It is the last town before the desert. After this there is no water for three days. The fort is in the west half. Everybody else lives between the fort and this wall.",
+    "choices": [
+     {
+      "say": "Who is in charge here?",
+      "to": "wu"
+     },
+     {
+      "say": "Where can I find what I need?",
+      "to": "where"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "wu": {
+    "say": "General Wu. His headquarters is inside the fort, north of the main street. Nobody goes in without an order. He has more soldiers than there are people in this town, and we have to feed them.",
+    "choices": [
+     {
+      "say": "Where can I find what I need?",
+      "to": "where"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "where": {
+    "say": "Davud sells supplies on Market Street, near the east end. The stables and the smith are in the south-west. Doctor Ning lives near the elm trees, north of the market.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "room": {
+    "when": [
+     "doing last_well",
+     "!bao.room"
+    ],
+    "do": [
+     "fact bao.room",
+     "fact bao.met"
+    ],
+    "say": "You came with the caravan? Then you are the first guest this week. I am Bao Lin. The middle door on the left is your room. It costs nothing. A full house looks better.",
+    "choices": [
+     {
+      "say": "Why is nobody here?",
+      "to": "empty"
+     },
+     {
+      "say": "What are the soldiers waiting for?",
+      "to": "wait"
+     }
+    ]
+   },
+   "empty": {
+    "say": "Because the army takes the caravans. They call it borrowing. Merchants hear about that, and they go somewhere else.",
+    "choices": [
+     {
+      "say": "What are the soldiers waiting for?",
+      "to": "wait"
+     }
+    ]
+   },
+   "wait": {
+    "say": "They do not tell me. But they talk at the well in front of the fort, all day, and they are not quiet. Go there and stand in the shade for a while.",
+    "choices": [
+     {
+      "say": "Thank you",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "davud": {
+  "name": "Davud",
+  "open": [
+   "first",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!davud.met"
+    ],
+    "do": [
+     "fact davud.met"
+    ],
+    "say": "I am Davud. I buy and sell. I came here with eleven camels, and the army took six of them. So my prices are what they are.",
+    "choices": [
+     {
+      "say": "Show me what you have",
+      "do": [
+       "do trade"
+      ]
+     },
+     {
+      "say": "The army took your camels?",
+      "to": "camels"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "What do you need?",
+     "Look at everything. Take your time."
+    ],
+    "choices": [
+     {
+      "say": "Trade",
+      "do": [
+       "do trade"
+      ]
+     },
+     {
+      "say": "Did you get your camels back?",
+      "to": "camels"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "camels": {
+    "say": "They gave me a paper that says I will be paid. Everybody in this street has a paper like that. Nobody has been paid.",
+    "choices": [
+     {
+      "say": "Trade",
+      "do": [
+       "do trade"
+      ]
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "gan": {
+  "name": "Old Gan",
+  "open": [
+   "mare",
+   "mare_back",
+   "first",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!gan.met"
+    ],
+    "do": [
+     "fact gan.met"
+    ],
+    "say": "These are the town stables. Caravans going back to Lingzhou leave from this yard too. If you want to travel, ask me.",
+    "choices": [
+     {
+      "say": "I want to travel",
+      "do": [
+       "do travel"
+      ],
+      "to": ""
+     },
+     {
+      "say": "Are these army horses?",
+      "to": "horses"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "Careful behind that one. She kicks.",
+     "The wind is from the north-west today. Keep your scarf on."
+    ],
+    "choices": [
+     {
+      "say": "I want to travel",
+      "do": [
+       "do travel"
+      ],
+      "to": ""
+     },
+     {
+      "say": "Are these army horses?",
+      "to": "horses"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "horses": {
+    "say": "Some of them. The general's riders leave the tired ones here and take the fresh ones. I look after both. The good ones stand at the inn, where the merchants pay.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "mare": {
+    "when": [
+     "doing wolf_well",
+     "!gan.asked"
+    ],
+    "do": [
+     "fact gan.asked",
+     "fact gan.met"
+    ],
+    "say": "Somebody took Thistle in the night. My best mare. I followed the tracks to the old wall. They go on to Wolf Well, and I am seventy-one, so I came back.",
+    "choices": [
+     {
+      "say": "Who lives at Wolf Well?",
+      "to": "who"
+     },
+     {
+      "say": "I'll bring her back",
+      "to": ""
+     }
+    ]
+   },
+   "who": {
+    "say": "Boys who ran away from the army. They are more hungry than bad. If you take food with you, perhaps nobody has to bleed. But they have spears, so take that into account.",
+    "choices": [
+     {
+      "say": "I'll bring her back",
+      "to": ""
+     }
+    ]
+   },
+   "mare_back": {
+    "when": [
+     "doing wolf_well",
+     "did.mounted",
+     "near horse_yard 25",
+     "!gan.done"
+    ],
+    "do": [
+     "fact gan.done"
+    ],
+    "say": "There she is. Look at her, she is not even tired. And look at how she stands next to you. No. I am too old for a horse like that. She wants to run, and you go places. Keep her.",
+    "choices": [
+     {
+      "say": "She's your best horse",
+      "to": "best"
+     },
+     {
+      "say": "Thank you, Gan",
+      "to": ""
+     }
+    ]
+   },
+   "best": {
+    "say": "That is why. I do not give away bad ones.",
+    "choices": [
+     {
+      "say": "I'll look after her",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "tie": {
+  "name": "Tie the smith",
+  "open": [
+   "first",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!tie.met"
+    ],
+    "do": [
+     "fact tie.met"
+    ],
+    "say": "If it is iron, I can fix it. The army has me making horseshoes all day, so be quick.",
+    "choices": [
+     {
+      "say": "What does the army need so many for?",
+      "to": "shoes"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "Four hundred shoes this month. My arm hurts.",
+     "Stand back from the fire."
+    ],
+    "choices": [
+     {
+      "say": "What does the army need so many for?",
+      "to": "shoes"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "shoes": {
+    "say": "They do not tell me. But you do not shoe four hundred horses to stay at home.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "ning": {
+  "name": "Doctor Ning",
+  "open": [
+   "chest",
+   "chest_back",
+   "first",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!ning.met"
+    ],
+    "do": [
+     "fact ning.met"
+    ],
+    "say": "I am Ning, the doctor. Soldiers, merchants, camels, I treat them all. It is 4 coins, and I do not ask how it happened.",
+    "choices": [
+     {
+      "say": "Treat my wounds. 4 coins",
+      "when": [
+       "has coin 4"
+      ],
+      "do": [
+       "take coin 4",
+       "health 100",
+       "note Doctor Ning cleans and bandages your wounds. You are at full health."
+      ],
+      "to": ""
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "Are you hurt?",
+     "Drink more water. Everybody here forgets."
+    ],
+    "choices": [
+     {
+      "say": "Treat my wounds. 4 coins",
+      "when": [
+       "has coin 4"
+      ],
+      "do": [
+       "take coin 4",
+       "health 100",
+       "note Doctor Ning cleans and bandages your wounds. You are at full health."
+      ],
+      "to": ""
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "chest": {
+    "when": [
+     "doing ning_chest",
+     "!ning.asked"
+    ],
+    "do": [
+     "fact ning.asked",
+     "fact ning.met",
+     "bond ning 1"
+    ],
+    "say": "If you are bleeding, sit down. If not, listen. My medicine came with the last caravan. The army took the chest, because it was a chest. It has stood in front of the armoury for eight days. They have not even opened it.",
+    "choices": [
+     {
+      "say": "I'll get it",
+      "to": "how"
+     },
+     {
+      "say": "Did you ask for it?",
+      "to": "asked"
+     }
+    ]
+   },
+   "asked": {
+    "say": "Four times. They told me to write to the palace. I have nine children here with a fever.",
+    "choices": [
+     {
+      "say": "I'll get it",
+      "to": "how"
+     }
+    ]
+   },
+   "how": {
+    "say": "The armoury is in the north corner of the fort, on this side. It is a plain wooden chest with a red cloth in it. Do not run with it, and do not get hurt. I have nothing left to help you with.",
+    "choices": [
+     {
+      "say": "I'll be back",
+      "to": ""
+     }
+    ]
+   },
+   "chest_back": {
+    "when": [
+     "doing ning_chest",
+     "ning.chest",
+     "!ning.thanks"
+    ],
+    "do": [
+     "fact ning.thanks",
+     "bond ning 2"
+    ],
+    "say": "All of it is here. Even the glass is whole. Do you know how many people talk to me about duty? You are the first one who carried something.",
+    "choices": [
+     {
+      "say": "How are the children?",
+      "to": "kids"
+     },
+     {
+      "say": "Call me if you need more",
+      "to": ""
+     }
+    ]
+   },
+   "kids": {
+    "say": "Loud, by tomorrow. That is how I know that it works. Come by when you have time. I am here every day, and I drink my tea with whoever does not cough.",
+    "choices": [
+     {
+      "say": "I will",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "keeper": {
+  "name": "Brother Shan",
+  "open": [
+   "first"
+  ],
+  "nodes": {
+   "first": {
+    "say": [
+     "This is the shrine of the war god. Soldiers pray here before they ride out. Fewer of them come back to say thank you.",
+     "You can stay as long as you like during the day. We close the gate at seven."
+    ],
+    "choices": [
+     {
+      "say": "Do you know the general?",
+      "to": "wu"
+     },
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "wu": {
+    "say": "He comes alone, late, and stands in front of the hall. He does not kneel. I sweep somewhere else.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "street_border": {
+  "name": "Townsfolk",
+  "any": true,
+  "open": [
+   "gone",
+   "water",
+   "army",
+   "pay",
+   "wind",
+   "caravans",
+   "curfew"
+  ],
+  "nodes": {
+   "water": {
+    "say": [
+     "The well in front of the fort never dries. That is why there is a town here at all.",
+     "Water is free at the well. Everything else costs double."
+    ],
+    "choices": [
+     {
+      "say": "Give 2 coin",
+      "when": [
+       "has coin 2"
+      ],
+      "do": [
+       "take coin 2",
+       "do aid"
+      ],
+      "to": "thanks"
+     },
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   },
+   "army": {
+    "say": [
+     "More soldiers came last month. They sleep in the camp south of the wall, because the fort is full.",
+     "My son is in the camp. I can see his tent from the roof. I am not allowed to visit."
+    ],
+    "choices": [
+     {
+      "say": "Give 2 coin",
+      "when": [
+       "has coin 2"
+      ],
+      "do": [
+       "take coin 2",
+       "do aid"
+      ],
+      "to": "thanks"
+     },
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ],
+    "when": [
+     "!fate wu any"
+    ]
+   },
+   "pay": {
+    "say": [
+     "The soldiers have not been paid since autumn. They buy on credit, and you cannot say no to a spear.",
+     "Ask any shop here how much the army owes. Then ask when they will pay."
+    ],
+    "choices": [
+     {
+      "say": "Give 2 coin",
+      "when": [
+       "has coin 2"
+      ],
+      "do": [
+       "take coin 2",
+       "do aid"
+      ],
+      "to": "thanks"
+     },
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ],
+    "when": [
+     "!fate wu any"
+    ]
+   },
+   "wind": {
+    "say": [
+     "When the sky goes yellow, go inside and close the door. It passes in a few hours.",
+     "Do not walk west without water. The dunes look closer than they are."
+    ],
+    "choices": [
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   },
+   "caravans": {
+    "say": [
+     "The caravans used to go on to the west. Now they stop here and turn around.",
+     "There is good leather at the shop by the inn, if you have money."
+    ],
+    "choices": [
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   },
+   "curfew": {
+    "when": [
+     "hour 15-19"
+    ],
+    "say": [
+     "Be inside at seven. The guards here are soldiers. They do not ask twice."
+    ],
+    "choices": [
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   },
+   "thanks": {
+    "when": [
+     "never"
+    ],
+    "say": [
+     "Thank you. That is kind.",
+     "Thank you. I will remember your face, and I will not describe it to anybody."
+    ],
+    "choices": [
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   },
+   "gone": {
+    "when": [
+     "fate wu any"
+    ],
+    "say": [
+     "They have taken down half of the tents. My son came to eat with us yesterday. He ate for three.",
+     "The road is open again. I counted four caravans today, and nobody took anything."
+    ],
+    "choices": [
+     {
+      "say": "Go on",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "hu": {
+  "name": "Sergeant Hu",
+  "open": [
+   "first",
+   "duel",
+   "proud",
+   "again"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!hu.met"
+    ],
+    "do": [
+     "fact hu.met"
+    ],
+    "say": "You are standing in front of my horse, and she has not bitten you. So you know horses. I am Hu, cavalry, twenty-two years. The pay for the army is on the road today. I do not think that it will arrive.",
+    "choices": [
+     {
+      "say": "Why not?",
+      "to": "why"
+     },
+     {
+      "say": "Then let's go and meet it",
+      "to": "go"
+     }
+    ]
+   },
+   "why": {
+    "say": "Because the last three did not. Robbers, they told us. Robbers who knew the day and the hour. The inspector would not give me men to ride out. So I ask a stranger.",
+    "choices": [
+     {
+      "say": "Let's go and meet it",
+      "to": "go"
+     }
+    ]
+   },
+   "go": {
+    "say": "Take Sand, the big one. She has been in four battles and she is afraid of nothing except geese. If there is trouble, ride at them and do not stop.",
+    "choices": [
+     {
+      "say": "Ready",
+      "to": ""
+     }
+    ]
+   },
+   "duel": {
+    "when": [
+     "doing nine_letters",
+     "!wu.challenged",
+     "!fate wu any"
+    ],
+    "say": "The general. I have served under him since I was a boy. He is not a bad man. He is a tired man who has been lied to. What do you want to do?",
+    "choices": [
+     {
+      "say": "Carry a challenge to him",
+      "to": "carry"
+     },
+     {
+      "say": "Teach me something",
+      "to": "list"
+     },
+     {
+      "say": "Not now",
+      "to": ""
+     }
+    ]
+   },
+   "carry": {
+    "say": "A fight, man against man? He will come. He has never said no to that. If he loses and lives, he will do what he promised. Shall I tell him: the old fort, at sunrise?",
+    "choices": [
+     {
+      "say": "Tell him",
+      "do": [
+       "fact wu.challenged",
+       "note General Wu comes to the old fort between 5:00 and 9:00."
+      ],
+      "to": "sent"
+     },
+     {
+      "say": "Not yet",
+      "to": ""
+     }
+    ]
+   },
+   "sent": {
+    "say": "Then sleep tonight, and eat before you go. He strikes hard and he strikes twice. When you have hurt him he gets faster, not slower.",
+    "choices": [
+     {
+      "say": "Thank you, Sergeant",
+      "to": ""
+     }
+    ]
+   },
+   "proud": {
+    "when": [
+     "doing hu_lessons",
+     "straw.clear",
+     "!hu.proud"
+    ],
+    "do": [
+     "fact hu.proud"
+    ],
+    "say": "I looked at the straw. Clean, all three. The first time that I tried that, I hit my own horse.",
+    "choices": [
+     {
+      "say": "Did she forgive you?",
+      "to": "forgave"
+     },
+     {
+      "say": "I had a good teacher",
+      "to": ""
+     }
+    ]
+   },
+   "forgave": {
+    "say": "After two years. Then she bit me, and we were even.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "again": {
+    "say": [
+     "Heels down. That goes for people on foot too.",
+     "Forty horses, and I know all of their names. I do not know the names of half the men."
+    ],
+    "choices": [
+     {
+      "say": "Teach me something",
+      "to": "list"
+     },
+     {
+      "say": "Not now",
+      "to": ""
+     }
+    ]
+   },
+   "list": {
+    "say": "Three times, here, in front of me. Then you have it.",
+    "choices": [
+     {
+      "say": "Tiger's Palm: sends him flying. 8 coins",
+      "when": [
+       "!move.palm",
+       "has coin 8"
+      ],
+      "do": [
+       "do drill palm"
+      ],
+      "to": ""
+     },
+     {
+      "say": "Iron Shoulder: out of a run. 8 coins",
+      "when": [
+       "move.palm",
+       "!move.shoulder",
+       "has coin 8"
+      ],
+      "do": [
+       "do drill shoulder"
+      ],
+      "to": ""
+     },
+     {
+      "say": "What does it cost?",
+      "when": [
+       "!has coin 8",
+       "!move.shoulder"
+      ],
+      "to": "cost"
+     },
+     {
+      "say": "Not now",
+      "to": ""
+     }
+    ]
+   },
+   "cost": {
+    "say": "8 coins for each. The horses eat too. Come back when you have it.",
+    "choices": [
+     {
+      "say": "I will",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "roshan": {
+  "name": "Roshan",
+  "open": [
+   "first",
+   "toll",
+   "toll_back",
+   "work"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!roshan.met"
+    ],
+    "do": [
+     "fact roshan.met",
+     "bond roshan 1"
+    ],
+    "say": "Four of them, with swords, for one chest that is not even mine. I am Roshan. I have led caravans on this road for eleven years, and you are the first soldier who came to help.",
+    "choices": [
+     {
+      "say": "I'm not a soldier",
+      "to": "not"
+     },
+     {
+      "say": "What is in the chest?",
+      "to": "chest"
+     }
+    ]
+   },
+   "not": {
+    "say": "No. You are not. Soldiers here do not look at people when they talk to them.",
+    "choices": [
+     {
+      "say": "What is in the chest?",
+      "to": "chest"
+     }
+    ]
+   },
+   "chest": {
+    "say": "Silver. The pay for the army, half a year of it. The palace did send it. Now look at this one's boots. Army boots. Those were no robbers. Somebody in the camp does not want the soldiers to be paid.",
+    "choices": [
+     {
+      "say": "Who?",
+      "to": "who"
+     }
+    ]
+   },
+   "who": {
+    "say": "I know who asked me which day I would come: Inspector Pei, the palace's man. I will hide the chest at the inn, under forty sacks of raisins. You find out why. And thank you. I do not say that often, so please remember it.",
+    "choices": [
+     {
+      "say": "I will",
+      "to": ""
+     }
+    ]
+   },
+   "toll": {
+    "when": [
+     "doing toll_post",
+     "!roshan.toll"
+    ],
+    "do": [
+     "fact roshan.toll"
+    ],
+    "say": "Two soldiers stand at the toll post and take a third of everything. A corporal with a big laugh, and his friend. They write nothing down. I have complained to the fort. The fort sent the complaint to the corporal.",
+    "choices": [
+     {
+      "say": "I'll talk to them",
+      "to": "talk"
+     },
+     {
+      "say": "What do you want me to do?",
+      "to": "talk"
+     }
+    ]
+   },
+   "talk": {
+    "say": "I want them to be somewhere else. I do not care how. But if they can still walk afterwards, they can tell the next two why they left.",
+    "choices": [
+     {
+      "say": "Leave it to me",
+      "to": ""
+     }
+    ]
+   },
+   "toll_back": {
+    "when": [
+     "doing toll_post",
+     "roshan.toll",
+     "!roshan.paid"
+    ],
+    "do": [
+     "fact roshan.paid",
+     "bond roshan 2"
+    ],
+    "say": "I drove through this morning, and nobody stopped me. I was so surprised that I stopped by myself. Here, this is your part. Two caravans have already asked me if the road is open.",
+    "choices": [
+     {
+      "say": "What will you tell them?",
+      "to": "tell"
+     },
+     {
+      "say": "Keep the road busy",
+      "to": ""
+     }
+    ]
+   },
+   "tell": {
+    "say": "That it has a guardian now. Tall, quiet, and he does not take money. They will not believe the last part.",
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "work": {
+    "say": [
+     "Raisins, felt, and one very small elephant made of glass. That is the whole load.",
+     "The camels are in a bad mood. So am I. It will pass at noon."
+    ],
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "nara": {
+  "name": "Nara",
+  "open": [
+   "first",
+   "wait",
+   "work"
+  ],
+  "nodes": {
+   "first": {
+    "when": [
+     "!nara.met"
+    ],
+    "do": [
+     "fact nara.met",
+     "bond nara 1"
+    ],
+    "say": "You ride Hu's horse, and you ride her well. I am Nara. My people have kept horses on this river since before there was a fort. The army pays me to tell them who is out there. They never ask me who is in the camp.",
+    "choices": [
+     {
+      "say": "I'm asking. Who is Inspector Pei?",
+      "to": "pei"
+     }
+    ]
+   },
+   "pei": {
+    "say": "A man with clean hands. He came in the summer with twenty soldiers of his own. They eat meat. Every evening he locks a box in the officers' tent. Two of his men stand outside the south gate now and complain about it. You could listen.",
+    "choices": [
+     {
+      "say": "What if he runs?",
+      "to": "runs"
+     },
+     {
+      "say": "Thank you, Nara",
+      "to": ""
+     }
+    ]
+   },
+   "runs": {
+    "say": "Then you will need a horse. I'll leave Sand at the entrance of the camp. Nobody asks why a horse is standing there.",
+    "choices": [
+     {
+      "say": "Thank you, Nara",
+      "to": ""
+     }
+    ]
+   },
+   "wait": {
+    "when": [
+     "doing the_cells"
+    ],
+    "say": [
+     "Quickly. The horses are ready. The old fort is due west, follow the track through the gap in the wall.",
+     "I counted the guards. Then I stopped, because it was not helping."
+    ],
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   },
+   "work": {
+    "say": [
+     "There were wolves at the river last night. They looked at me and thought better of it.",
+     "The grey mare will have her foal this month. I sleep with one eye open."
+    ],
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "meng": {
+  "name": "Captain Meng",
+  "open": [
+   "cell",
+   "told",
+   "petition",
+   "ready",
+   "after"
+  ],
+  "nodes": {
+   "cell": {
+    "when": [
+     "!meng.freed"
+    ],
+    "say": "You are not the man with the soup. Who are you?",
+    "choices": [
+     {
+      "say": "A friend. Be quiet, and wait",
+      "to": ""
+     }
+    ]
+   },
+   "told": {
+    "when": [
+     "doing the_cells",
+     "!meng.told"
+    ],
+    "do": [
+     "fact meng.told",
+     "paper captains_note"
+    ],
+    "say": "I have not sat on a horse for five weeks. So. Eleven of us wrote to the general: take the men home. Pei told him that it was treason. The general would have listened to us. He has known me for sixteen years.",
+    "choices": [
+     {
+      "say": "Pei kept his letters too. All nine",
+      "to": "letters"
+     }
+    ]
+   },
+   "letters": {
+    "say": "All nine? He thinks that the palace has forgotten him. That is why he will march. Here, this is our petition, I hid the copy in my boot. Show him, or fight him, or shoot him if you must. But if the men see their pay, they will not need a general at all.",
+    "choices": [
+     {
+      "say": "Can you bring them the pay?",
+      "to": "pay"
+     },
+     {
+      "say": "Stay here. I'll come back",
+      "to": ""
+     }
+    ]
+   },
+   "pay": {
+    "say": "I can. Friends of mine stand guard in the camp. Come and tell me when you want it done.",
+    "choices": [
+     {
+      "say": "Stay here for now",
+      "to": ""
+     }
+    ]
+   },
+   "petition": {
+    "when": [
+     "!wu.captains"
+    ],
+    "do": [
+     "paper captains_note"
+    ],
+    "say": "You need the petition. Here.",
+    "choices": [
+     {
+      "say": "Thank you, Captain",
+      "to": ""
+     }
+    ]
+   },
+   "ready": {
+    "when": [
+     "doing nine_letters",
+     "!meng.ready",
+     "!fate wu any"
+    ],
+    "say": [
+     "The general has not marched yet. What do you need from me?",
+     "I can hear the drums from here. They are still practising. We have time, but not much."
+    ],
+    "choices": [
+     {
+      "say": "Bring the pay chest into the camp",
+      "do": [
+       "fact meng.ready"
+      ],
+      "to": "yes"
+     },
+     {
+      "say": "Nothing yet",
+      "to": ""
+     }
+    ]
+   },
+   "yes": {
+    "say": "It will be there tonight, in the middle of the camp, under a blanket. You open it, in front of everybody. They have to see that it is real. My men do the rest.",
+    "choices": [
+     {
+      "say": "I'll open it",
+      "to": ""
+     }
+    ]
+   },
+   "after": {
+    "say": [
+     "Two thousand men, and all of them want to know what day it is. Soon I will be able to tell them.",
+     "I keep looking at the sky. There is a lot of it."
+    ],
+    "choices": [
+     {
+      "say": "Goodbye",
+      "to": ""
+     }
+    ]
+   }
+  }
+ },
+ "wolf": {
+  "name": "A runaway soldier",
+  "open": [
+   "fed",
+   "men"
+  ],
+  "nodes": {
+   "men": {
+    "when": [
+     "!wolf.fed"
+    ],
+    "say": "Stop there! We have three spears and nothing to lose. If the army sent you, tell them that you did not find us.",
+    "choices": [
+     {
+      "say": "The army didn't send me. Are you hungry?",
+      "to": "hungry"
+     },
+     {
+      "say": "Give back the horse, or we fight",
+      "do": [
+       "fact wolf.fight"
+      ],
+      "to": "fight"
+     }
+    ]
+   },
+   "hungry": {
+    "say": "We have eaten one lizard since yesterday. We took the mare to sell her. We did not know where. We are not good at this.",
+    "choices": [
+     {
+      "say": "Give them 3 field rations",
+      "when": [
+       "has ration 3"
+      ],
+      "do": [
+       "take ration 3",
+       "fact wolf.fed"
+      ],
+      "to": "fed2"
+     },
+     {
+      "say": "Give them 6 buns",
+      "when": [
+       "has bun 6"
+      ],
+      "do": [
+       "take bun 6",
+       "fact wolf.fed"
+      ],
+      "to": "fed2"
+     },
+     {
+      "say": "Give them 10 coins for the road",
+      "when": [
+       "has coin 10"
+      ],
+      "do": [
+       "take coin 10",
+       "fact wolf.fed"
+      ],
+      "to": "fed2"
+     },
+     {
+      "say": "I'll come back with food",
+      "to": ""
+     },
+     {
+      "say": "I don't care. Give back the horse",
+      "do": [
+       "fact wolf.fight"
+      ],
+      "to": "fight"
+     }
+    ]
+   },
+   "fed2": {
+    "say": "You do not even want anything? Take the mare. She does not like us anyway. We will walk home, all three of us. It is far, but it is in the right direction.",
+    "choices": [
+     {
+      "say": "Good luck",
+      "to": ""
+     }
+    ]
+   },
+   "fight": {
+    "say": "Then come on! There are three of us!",
+    "choices": [
+     {
+      "say": "Your choice",
+      "to": ""
+     }
+    ]
+   },
+   "fed": {
+    "when": [
+     "wolf.fed"
+    ],
+    "say": "We leave when it is cooler. Tell Old Gan that we are sorry. We brushed her every day.",
+    "choices": [
+     {
+      "say": "I'll tell him",
+      "to": ""
+     }
+    ]
+   }
+  }
+ }
 }

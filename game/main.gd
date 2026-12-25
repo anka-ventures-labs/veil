@@ -540,7 +540,8 @@ func _second() -> void:
 	watch.lanterns(world.night)
 	for r: Dictionary in missions.under_way():
 		if not missions.here(r.id): continue
-		var on_stage: String = missions.step_of(r.id).get("mark", {}).get("stage", "")
+		# One of the ways to do it may have a stage of its own.
+		var on_stage: String = missions.step_of(r.id).get("mark", {}).get("stage", missions.now(r.id).get("mark", {}).get("stage", ""))
 		if on_stage == "" or player.gone or page != "": continue
 		# Nobody stands there outside his hours, unless it would be seen how he goes.
 		if missions.opens_in(r.id) > 0.0: scenes.dismiss(on_stage)
@@ -1778,8 +1779,8 @@ func _look_through(dt: float) -> void:
 		return
 	var best: Node3D
 	var least := deg_to_rad(0.9)
-	for g: Node3D in watch.guards:
-		if not g.up() or not g.visible or marked.has(g): continue
+	for g: Node3D in watch.guards + court.six:
+		if not g.up() or not g.visible or marked.has(g) or g.is_in_group("figures") and state.know("seen." + g.row.id): continue
 		var to: Vector3 = g.global_position + Vector3(0, 1.1, 0) - view.global_position
 		if to.length() > 420.0: continue
 		var off := (-view.global_basis.z).angle_to(to)
@@ -1791,7 +1792,7 @@ func _look_through(dt: float) -> void:
 	if best == null: return
 	_marking += dt
 	if _marking >= MARKING:
-		marked[best] = true
+		if not best.is_in_group("figures"): marked[best] = true
 		scenes.looked_at(best)
 		_marking = 0.0
 		cues.play("learnt", null, 6.0)

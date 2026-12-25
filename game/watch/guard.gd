@@ -57,6 +57,11 @@ var hurt_at := -99.0
 ## beaten, he pulls himself together once and calls for the others.
 var tough := 0.0
 var rallied := false
+## What he does is not the watch's business, and what is done to him neither:
+## robbers on the road, or one who fights for himself. Set by scenes.gd.
+var alone := false
+## He goes for the player by himself from so many metres, or 0.
+var attacks := 0.0
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
 var party := {}
@@ -90,6 +95,15 @@ func arm(bow: bool, chief: bool) -> void:
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
 
 
+## In other clothes than those of the watch.
+func looks_like(role: String, seed_: int) -> void:
+	kind = role
+	person.queue_free()
+	person = game.make_person(role, seed_)
+	add_child(person)
+	person.hold("crossbow" if ranged else "sword")
+
+
 func toughen(much: float) -> void:
 	tough = much
 	grit = much
@@ -110,6 +124,7 @@ func think(dt: float) -> void:
 	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
 	if staggered > 0.0 or held_by: return
+	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
 	_look_for_player(dt)
 	if climbing: return
 	_glance -= dt
