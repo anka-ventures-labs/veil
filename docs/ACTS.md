@@ -1,7 +1,6 @@
 # The Acts: a plan to approve
 
-**Status: a proposal. Nothing in here is built except what the last table marks as
-built.** It says what the game becomes when it stops being "a city with six
+**Status: approved. What is built stands in the last table.** It says what the game becomes when it stops being "a city with six
 targets" and becomes five Acts, each with one place, one story and one final boss.
 
 ## The rule of an Act
@@ -90,12 +89,16 @@ of the project so far.
 
 | Part | State |
 | --- | --- |
+| Act 1, The Farm: Captain Kou, four ways and doing nothing, with a fight of his own, a time limit on the screen, five endings and the road to Lingzhou | Built |
+| Act 2, The City: Vega and Abbess Qiao before Jin Luo, three endings, the palace, General Wu's soldiers on the east road | Built, but for the first horse |
+| Title and "Act complete" card for every Act, the journal and the page of targets by Acts | Built |
+| Saves from the old order of the missions | Go on where they were, and then to what was left out |
 | An ending scene for every mission, several for each boss | Built |
 | Grab, hold, throw, choke, hide a body anywhere | Built |
 | Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
 | Opinions, presents, courting, several partners, marriage | Built for 14 people |
 | Boat between three landings | Built |
-| Five Acts by name in one city | Built, and what this plan replaces |
+| Acts 3 to 5 | Played in Lingzhou as before, with a title and a card. No places, stories or masters of their own yet |
 
 ## To decide
 

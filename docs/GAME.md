@@ -16,6 +16,7 @@ plain boxes, until then.
 | `game/state.gd` | Everything a campaign remembers |
 | `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose. See [STORY.md](STORY.md) |
 | `game/missions.gd` | Which missions are open, their steps, what follows |
+| `game/acts.gd`, `ui/act_card.gd` | Acts: how far one is, who their boss is, how one ends, and the title and card of each |
 | `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
 | `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
 | `game/legend.gd` | How feared and how known the Ghost is |
@@ -30,7 +31,7 @@ plain boxes, until then.
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
 | `game/player/bow.gd` | The crossbow, its bolts, and the knife when it is thrown |
 | `game/chests.gd` | Chests that can be carried, hide a body, or be made a safehouse with a stash |
-| `game/story/options.json` | Every way to deal with each of the six, step by step |
+| `game/story/options.json` | Every way to deal with somebody, step by step |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
@@ -125,6 +126,22 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 several ways (`when`). `cinema.ending(id)` takes the first that holds and whose people are
 all alive. It waits until nobody hunts the player; the card with what he has earned
 follows. The file was written by a script from a few shapes of scene, and is now edited by hand.
+
+## How an Act ends
+
+An Act is over when its last main mission is done, whichever that was. After the ending of the mission come the scenes
+that `ends` "act 1", then the card, then the title of the next Act. `acts.closing()` lists them, also after loading if
+the card was never turned. In an ending `next` is one scene or page, or a list; each comes if its `when` holds.
+
+- **A boss** is an actor with `boss` and `grit` in `scenes.json`: his strength is shown at the top, and half beaten he
+  pulls himself together once and calls for the others. `acts` in `missions.json` says how he can end, for the
+  card that comes at once ("won" or "lost").
+- **Ways** in `options.json` go by `mission/step` for somebody who only stands on a stage. `tag` in a mark means one of
+  that stage, `past` makes a step unnecessary, and `leaves` on a stage puts the time that is left on the screen.
+- **Order.** `begin` in the data goes through `Missions.lead_on`: whoever has a main mission of an earlier Act still to do, or has done
+  the next one already, is sent to the first that is left. `tests/game_acts.gd` plays old saves through to the storm.
+- **Scenes in a real place.** Whoever stands before the camera and is not in the scene is out of sight until it is over
+  (`Cinema._step_aside`). `game_endings.gd` holds that nobody of the cast hides the one who speaks.
 
 ## What people think of him
 

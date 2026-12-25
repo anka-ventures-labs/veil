@@ -7,8 +7,9 @@ extends RefCounted
 ## game/story/regards.json, a row for each: `likes` presents, `flirt` lines by
 ## how well she knows him, `court` whether she can be courted, `yes` when asked,
 ## `perk` what she does for him once a day, and `other` how she takes it that
-## there is another. He may love more than one, as people did there and then,
-## but each of them wants to hear of it from him.
+## there is another. With `after`, a mission, she is not courted before that is
+## done. He may love more than one, as people did there and then, but each of
+## them wants to hear of it from him.
 
 const LEAST := -5
 const MOST := 10
@@ -58,12 +59,19 @@ func next(id: String) -> String:
 	var row: Dictionary = book.get(id, {})
 	if game.state.know(id + ".dead") or row.is_empty(): return ""
 	if much(id) < 0: return "Say sorry, or bring a present."
+	if row.get("court", false) and not open(id): return "Help her first: the mission \"%s\"." % game.missions.row(row.after).title
 	if row.get("court", false):
 		if wed(id): return "You are married."
 		if loved(id): return "To marry her: be very close, bring a jade hairpin, and have a workshop at your hideout." if much(id) < WED or not game.state.has("hairpin", 1) or game.state.tier < 2 else "Ask her to marry you."
 		if row.has("mission"): return "Presents and talk bring you closer. Her side missions do the rest."
 		return "Talk, flirt and bring presents. When she is close to you, ask her to be with you." if much(id) < ASK else "Ask her to be with you."
 	return "Talk, and bring a present now and then."
+
+
+## Has she got to know him well enough for that? See `after`.
+func open(id: String) -> bool:
+	var row: Dictionary = book.get(id, {})
+	return row.get("court", false) and (not row.has("after") or loved(id) or game.missions.done(row.after))
 
 
 func _row(id: String) -> Dictionary:
@@ -125,11 +133,11 @@ func menu(id: String, line: String) -> void:
 	else:
 		if loved(id): out.append({"say": "Kiss her", "act": _kiss.bind(id)})
 		if _may(id, "chat"): out.append({"say": "Talk for a while", "act": _chat.bind(id)})
-		if row.get("court", false) and not loved(id) and _may(id, "flirt"): out.append({"say": "Flirt", "act": _flirt.bind(id)})
-		if row.has("perk") and (loved(id) or n >= int(row.perk.get("from", 99))) and _may(id, "perk"): out.append({"say": row.perk.say, "act": _perk.bind(id)})
+		if open(id) and not loved(id) and _may(id, "flirt"): out.append({"say": "Flirt", "act": _flirt.bind(id)})
+		if row.has("perk") and (open(id) or not row.has("after")) and (loved(id) or n >= int(row.perk.get("from", 99))) and _may(id, "perk"): out.append({"say": row.perk.say, "act": _perk.bind(id)})
 		for other: String in loves():
 			if loved(id) and other != id and not game.state.know("told.%s.%s" % [id, other]): out.append({"say": "Tell her about %s" % _name(other), "act": _tell.bind(id, other)})
-		if row.get("court", false) and not row.has("mission") and not loved(id) and n >= ASK: out.append({"say": "Ask her to be with you", "act": _ask.bind(id)})
+		if open(id) and not row.has("mission") and not loved(id) and n >= ASK: out.append({"say": "Ask her to be with you", "act": _ask.bind(id)})
 		if loved(id) and not wed(id) and n >= WED: out.append({"say": "Ask her to marry you", "act": _marry.bind(id)})
 		if row.has("boat") and n >= 2: for place: Array in row.boat: out.append({"say": place[0], "act": _sail.bind(place)})
 	if _may(id, "gift"): for item: String in PRESENTS:

@@ -1,4 +1,6 @@
 [
+{"id":"zhen_1","who":"zhen","when":["doing zhen_herbs"],"lines":[["zhen","You go first. If you fall, I'll know where not to step."],["you","That's a good system."],["zhen","It worked with my brother."]]},
+{"id":"zhen_2","who":"zhen","when":["doing zhen_herbs","levy.ran"],"lines":[["zhen","From up there I saw the soldiers leave the farm, the other day."],["you","Did you see anything else?"],["zhen","I saw where the noise came from. I haven't told anybody. I thought you might like to know that."]]},
 {"id":"door","who":"lan","when":["doing two_of_you"],"lines":[["lan","Eleven li. You mumbled the whole way."],["you","What did I say?"],["lan","Numbers. Somebody called Click. And you asked for eggs."],["you","I don't remember any of it."],["lan","You were very polite about the eggs."]]},
 {"id":"wall","who":"lan","when":["doing two_of_you"],"lines":[["lan","My brother is up there. On the northern wall. He went to argue about the scales."],["you","And they let him argue?"],["lan","They let him begin."]]},
 {"id":"barrow_1","who":"tian","when":["doing barrow"],"lines":[["tian","Push with your legs. Who taught you to push?"],["you","The Army."],["tian","That explains a good deal about armies."]]},
