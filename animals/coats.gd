@@ -4,16 +4,16 @@ extends RefCounted
 ## bay and dun have black points, a chestnut has none, a grey turns white with age.
 
 const COATS := {
-	"bay": {"dye": "6b3f22", "points": "17120f", "belly": "8f6440", "mane": "15110f", "tips": "2a1c14"},
-	"dark_bay": {"dye": "3d2416", "points": "120e0c", "belly": "6a4a31", "mane": "110e0d", "tips": "22170f"},
-	"chestnut": {"dye": "7a4120", "points": "6a3519", "belly": "9c663c", "mane": "7d4a28", "tips": "a5754a"},
-	"black": {"dye": "1c1715", "points": "110f0e", "belly": "2e241e", "mane": "100e0d", "tips": "1d1815"},
-	"grey": {"dye": "9d9a94", "points": "3f3c3a", "belly": "c4c0b8", "mane": "7f7b75", "tips": "c2beb5", "dapples": 0.75},
-	"white": {"dye": "c9c4b9", "points": "8d877e", "belly": "d8d3c8", "mane": "cbc5b8", "tips": "ddd8cc", "dapples": 0.12},
-	"dun": {"dye": "a2824f", "points": "2b211a", "belly": "c2a878", "mane": "221a15", "tips": "57432d", "stripe": 1.0},
-	"brown": {"dye": "4a3324", "points": "1e1713", "belly": "a08567", "mane": "1b1512", "tips": "33261c", "stripe": 0.5},
-	"yellow": {"dye": "8f5c30", "points": "71461f", "belly": "b58a5c", "mane": "3a2616", "tips": "3a2616"},
-	"dark_ox": {"dye": "4a2f1c", "points": "2b1c12", "belly": "7a5a3c", "mane": "1d140e", "tips": "1d140e"},
+	"bay": {"dye": "6f5040", "points": "191411", "belly": "8d6e59", "mane": "181513", "tips": "2d221d"},
+	"dark_bay": {"dye": "483229", "points": "14100e", "belly": "715847", "mane": "131110", "tips": "251c16"},
+	"chestnut": {"dye": "714f40", "points": "5e3725", "belly": "866754", "mane": "745545", "tips": "977b65"},
+	"black": {"dye": "231e1c", "points": "131110", "belly": "342a23", "mane": "131110", "tips": "211c19"},
+	"grey": {"dye": "9c9a95", "points": "454240", "belly": "c3c0b9", "mane": "898680", "tips": "c1beb6", "dapples": 0.9},
+	"white": {"dye": "c8c4ba", "points": "938d84", "belly": "d7d3c9", "mane": "cac5b9", "tips": "dcd8cd", "dapples": 0.12},
+	"dun": {"dye": "ae987f", "points": "2f251e", "belly": "c2b398", "mane": "271f1b", "tips": "624f3c", "stripe": 1.0},
+	"brown": {"dye": "5a4437", "points": "211a16", "belly": "a48e77", "mane": "1f1917", "tips": "392d25", "stripe": 0.5},
+	"yellow": {"dye": "8d7464", "points": "2d1f18", "belly": "998575", "mane": "3d312a", "tips": "2c231f"},
+	"dark_ox": {"dye": "554137", "points": "2f1f16", "belly": "806b5b", "mane": "1f1916", "tips": "1f1916"},
 }
 const COMMON := {
 	"pony": ["bay", "dun", "chestnut", "bay", "black", "grey", "dun", "dark_bay"],
