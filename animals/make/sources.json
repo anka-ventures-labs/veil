@@ -1,0 +1,23 @@
+{
+ "mirror": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/",
+ "note": "Objaverse carries Sketchfab models that their makers put under Creative Commons. Licence read at the source on 25 December 2026.",
+ "files": {
+  "horse": {
+   "path": "000-057/e4ebd72418bb4256b04d0adca6324cdd.glb",
+   "source": "https://sketchfab.com/3d-models/free-horse-3d-model-e4ebd72418bb4256b04d0adca6324cdd",
+   "title": "FREE Horse 3D model",
+   "maker": "DinoReplicas",
+   "published": "2022-09-07",
+   "licence": "CC BY 4.0",
+   "sha256": "75ffd9c7a76d875868182fb01d0307141a80b4d0502a7c10ca1f2a8b5a1c6e69"
+  },
+  "ox": {
+   "path": "000-040/4fe5e63b33074b9892285f452820307a.glb",
+   "source": "https://sketchfab.com/3d-models/cow-vaca-4fe5e63b33074b9892285f452820307a",
+   "title": "Cow / Vaca",
+   "maker": "felipepresenza",
+   "licence": "CC BY 4.0",
+   "sha256": "9b7ea44d07122a8219da791cacf627dcad74f1460a17f699bfea32ffd189244d"
+  }
+ }
+}
