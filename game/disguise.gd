@@ -41,6 +41,9 @@ func weigh(game: Node3D) -> void:
 	curfew = game.curfew()
 	var outfit: Dictionary = game.story.goods.clothes[state.worn]
 	var passes := allowed(outfit, zone, game.story)
+	# Those who keep this ground may have become his friends.
+	var friends: Array = game.world.site.friends.get(zone.tag, [])
+	if not friends.is_empty() and game.story.holds(friends): passes = true
 	var worst := 0.0
 	var all := 1.0
 	why = ""

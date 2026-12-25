@@ -191,7 +191,7 @@ func _the_end_of_the_city() -> void:
 		await seconds(1.2)
 		var told: Array = await _told()
 		check(told == ["end_only_door_" + how, "end_only_door_beds", "ghost", "end_act_2_shot" if how == "dead" else "end_act_2", "end_act_2_road", "act_2_closed", "act_3"], "%s: the market, the sick, the palace, the road, the card" % how, told)
-		check(game.missions.doing("reader") and game.missions.time_left("reader") > 80.0, "%s: and it goes on, with its own clock" % how, game.state.later)
+		check(game.missions.doing("border_road"), "%s: and it goes on, to the border" % how, game.state.missions.at)
 		check(game.guide.cards.any(func(c: Dictionary) -> bool: return c.kind == "won"), "%s: a card says that it is won" % how)
 	game.endings_too = false
 	await fresh(10.0)
@@ -266,7 +266,8 @@ func _old_saves() -> void:
 	part("Saves from the old order")
 	var one := ["warm_room", "two_of_you", "mountain_kept", "thunder"]
 	var two := one + ["barrow", "teahouse", "second_column", "magistrate"]
-	var after := ["reader", "nine_letters", "thunder_master", "empty_granary", "chair", "steward", "weather"]
+	var border := ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]
+	var after := border + ["reader", "thunder_master", "empty_granary", "chair", "steward", "weather"]
 	for row: Array in [[0, "ledge"], [1, "stop"], [2, "down"], [3, "sleep"]]:
 		await _old({"thunder": row[0]}, ["warm_room", "two_of_you", "mountain_kept"], 1)
 		check(game.missions.step_of("thunder").id == row[1], "the yard, before %s" % row[1], game.state.missions.at)
@@ -278,7 +279,7 @@ func _old_saves() -> void:
 	check(game.missions.done("knot") and game.acts.over(2), "and nothing is left out")
 	await _old({"only_door": 1}, two + ["one_part"], 2, {"fates": {"jin": "dead"}})
 	way = await _onwards()
-	check(way.slice(-9) == ["knot", "names"] + after and game.missions.done("only_door"), "Jin Luo just dead: the same", way)
+	check(way.slice(-14) == ["knot", "names"] + after and game.missions.done("only_door"), "Jin Luo just dead: the same", way)
 	await _old({"knot": 2}, two + ["one_part", "only_door"], 3, {"fates": {"jin": "dead", "shen": "dead"}})
 	check(game.missions.act() == 2 and game.state.missions.closed == [1], "at Vega's door: she belongs to the second Act now", game.state.missions)
 	way = await _onwards()
@@ -289,11 +290,24 @@ func _old_saves() -> void:
 	await _old({"names": 2}, two + ["one_part", "only_door", "knot"], 3, {"fates": {"jin": "dead", "shen": "dead", "qiao": "warned"}})
 	await seconds(0.6)
 	var told: Array = await _told()
-	check(told.has("act_2_closed") and told.has("act_3") and told.find("act_2_closed") < told.find("act_3") and game.missions.doing("reader"), "there the second Act ends with the abbess", told)
+	check(told.has("act_2_closed") and told.has("act_3") and told.find("act_2_closed") < told.find("act_3") and game.missions.doing("border_road"), "there the second Act ends with the abbess", told)
 	game.endings_too = false
-	await _old({"reader": 0}, two + ["one_part", "only_door", "knot", "names"], 3, {"later": [[70.0, "fate lin taken"]]})
-	check(game.missions.act() == 3 and game.state.missions.closed == [1, 2] and game.missions.time_left("reader") > 0.0, "with the censor: as it was", game.state.missions)
+	# The third Act was in the city then, and began with the censor.
+	var past := two + ["one_part", "only_door", "knot", "names"]
+	await _old({"reader": 0}, past, 3, {"later": [[70.0, "fate lin taken"]]})
+	check(game.missions.doing("reader") and game.state.missions.closed == [1, 2] and game.missions.time_left("reader") > 0.0, "with the censor: her clock runs on", game.state.missions)
 	way = await _onwards()
-	check(way == after, "and on", way)
-	await _old({"weather": 0}, two + ["one_part", "only_door", "knot", "names"] + after.slice(0, -1), 5)
+	check(way == ["reader"] + border + after.slice(7), "then to the border, and after it to the palace", way)
+	await _old({"nine_letters": 0}, past + ["reader"], 3)
+	check(game.missions.doing("border_road") and not game.missions.doing("nine_letters") and game.guide.cards.any(func(c: Dictionary) -> bool: return c.kind == "begun"), "General Wu still to do: he is at the border now", game.state.missions)
+	check(game.tales.has("act_3") or game.telling.get("id", "") == "act_3", "and the title of the new Act is shown", [game.tales, game.telling])
+	game.tales.clear()
+	way = await _onwards()
+	check(way == border + after.slice(7), "the road there first", way)
+	await _old({"nine_letters": 1}, past + ["reader"], 3, {"fates": {"wu": "persuaded"}})
+	check(game.missions.doing("thunder_master") and game.missions.done("nine_letters") and 3 in game.state.missions.closed and game.state.know("place.border.open"), "won over in the city: that Act is behind him, and the town is open", game.state.missions)
+	await _old({"chair": 0}, past + ["reader", "nine_letters", "thunder_master", "empty_granary"], 4, {"fates": {"wu": "dead"}})
+	way = await _onwards()
+	check(way == ["chair", "steward", "weather"], "later than that: on as it was", way)
+	await _old({"weather": 0}, past + ["reader", "nine_letters", "thunder_master", "empty_granary", "chair", "steward"], 5, {"fates": {"wu": "dead"}})
 	check(game.missions.step_of("weather").id == "wait" and game.state.missions.closed == [1, 2, 3, 4], "before the storm", game.state.missions)

@@ -109,6 +109,26 @@ func empty_streets(but: Array = []) -> void:
 		if not p in but: game.crowd.dismiss(p)
 
 
+## Everything that can be stood at, in whichever place: id -> true.
+func places_everywhere() -> Dictionary:
+	var out := {}
+	for id: String in game.Places.all():
+		var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(game.Places.row(id).plan))
+		for b: Dictionary in plan.buildings + plan.spots: out[b.id] = true
+	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://game/riding/places.json")).stables: out[r.id] = true
+	return out
+
+
+## Everybody with a name, wherever he lives: id -> true.
+func people_everywhere() -> Dictionary:
+	var out := {}
+	for p: Dictionary in game.story.court + game.story.folk: out[p.id] = true
+	for id: String in game.Places.all():
+		var more: Variant = game.Places.brings(id, "folk")
+		if more: for p: Dictionary in more: out[p.id] = true
+	return out
+
+
 func land_of(row: Dictionary) -> String:
 	var id: String = game.Places.of(row)
 	return "" if id == game.Places.first() else id

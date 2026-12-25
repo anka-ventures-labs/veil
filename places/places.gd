@@ -22,6 +22,8 @@ const USUAL := {
 	"baked": [-160, -180, 160, 180], "wards": [],
 	# Whose ground is what: see zones.gd.
 	"zones": {},
+	# Tag of a zone -> conditions: from when on nobody minds him there, in whatever clothes.
+	"friends": {},
 	# Where men come from who are called out, and where weapons are locked up: [tag, name].
 	"barracks": [0, 0, 0], "strongrooms": [["barracks", "the barracks"]],
 	"posts": {}, "homes": ["residential", "south"], "open_house": [], "martial": false,

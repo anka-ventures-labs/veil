@@ -85,7 +85,7 @@ func _draw() -> void:
 		draw_polyline(line, GOLD, 3.4 / _scale)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for g: Variant in _guards:
-		if not is_instance_valid(g) or not g.up(): continue
+		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
 		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
 		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else Color("e8ebe6"))
 		draw_set_transform(q, p.yaw - g.rotation.y)

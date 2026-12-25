@@ -681,9 +681,6 @@
     ]
    },
    "thanks": {
-    "when": [
-     "never"
-    ],
     "say": [
      "Thank you. That is kind.",
      "Thank you. I will remember your face, and I will not describe it to anybody."

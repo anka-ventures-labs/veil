@@ -8,10 +8,23 @@ const TOLD := ["knot", "ledge", "measure", "weather", "new_year", "last_table", 
 
 
 func play() -> void:
-	part("Every mission ends with a scene")
+	var n := 0
+	await fresh(10.0)
+	for id: String in game.Places.all():
+		land = "" if id == game.Places.first() else id
+		await _ends(id)
+		n += await _played(id)
+	land = ""
+	check(n > 60, "%d scenes in all" % n)
+	await _in_its_time()
+
+
+func _ends(place: String) -> void:
+	part("Every mission ends with a scene: " + place)
 	await fresh(10.0)
 	var none: Array = []
 	for r: Dictionary in game.missions.rows:
+		if land_of(r) != land: continue
 		if r.id in TOLD or r.id in ["only_door", "nine_letters"]: continue
 		var last: Dictionary = r.steps[-1]
 		var ways: Array = last.get("any", [last.get("done", [])])
@@ -23,11 +36,15 @@ func play() -> void:
 				elif w.size() == 1: game.state.facts[c] = true
 			if way.any(func(c: String) -> bool: return c.ends_with(".dead") and not c.begins_with("cao") and not c.begins_with("pike")): continue
 			if game.cinema.ending(r.id).is_empty() and not way.any(func(c: String) -> bool: return c.begins_with("fate")): none.append([r.id, way])
-	for f: Array in [["magistrate", "shen", ["dead", "exposed", "persuaded"]], ["only_door", "jin", ["dead", "exposed", "ransomed"]], ["names", "qiao", ["dead", "persuaded", "warned", "taken"]], ["nine_letters", "wu", ["dead", "persuaded"]]]:
+	for f: Array in [["magistrate", "shen", ["dead", "exposed", "persuaded"]], ["only_door", "jin", ["dead", "exposed", "ransomed"]], ["names", "qiao", ["dead", "persuaded", "warned", "taken"]], ["nine_letters", "wu", ["dead", "beaten", "arrested", "persuaded"]]]:
+		if land_of(game.missions.row(f[0])) != land: continue
 		for how: String in f[2]:
 			game.state.fates[f[1]] = how
 			if game.cinema.ending(f[0]).is_empty(): none.append([f[0], how])
 	check(none.is_empty(), "whichever way it went", none)
+
+
+func _in_its_time() -> void:
 	part("It comes when nobody is after him, and is followed by what he has earned")
 	await fresh(10.0)
 	game.endings_too = true
@@ -37,11 +54,18 @@ func play() -> void:
 	game.cinema.finish()
 	await seconds(0.2)
 	check(game.page == "" and not game.guide.cards.is_empty() and "9 coins" in game.guide.cards[0].text, "then the card says what he got", game.guide.cards)
-	part("All of them can be played")
+
+
+func _played(place: String) -> int:
+	part("All of them can be played: " + place)
+	await fresh(10.0)
+	# Elsewhere than in the first place all of its own scenes, not only the ends.
+	var brought: Variant = game.Places.brings(place, "cutscenes")
+	var own: Dictionary = brought if brought else {}
 	var bad: Array = []
 	var n := 0
 	for id: String in game.cinema.book:
-		if not game.cinema.book[id].has("ends"): continue
+		if not game.cinema.book[id].has("ends") if land == "" else not own.has(id): continue
 		await fresh(10.0)
 		game.state.worn = "farmer" if game.state.clothes.has("farmer") else game.state.worn
 		n += 1
@@ -70,4 +94,5 @@ func play() -> void:
 		if most > 60.0: bad.append([id, "is too long", most])
 		await seconds(0.05)
 		if game.page == "scene": game.cinema.finish()
-	check(n > 45 and bad.is_empty(), "%d scenes" % n, bad)
+	check(n > (45 if land == "" else 15) and bad.is_empty(), "%d scenes" % n, bad)
+	return n

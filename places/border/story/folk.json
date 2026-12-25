@@ -251,7 +251,8 @@
      0,
      4.6
     ],
-    "pose": "idle"
+    "pose": "idle",
+    "away": true
    },
    {
     "from": 8,
@@ -271,7 +272,8 @@
      0,
      4.6
     ],
-    "pose": "idle"
+    "pose": "idle",
+    "away": true
    }
   ],
   "refuge": {

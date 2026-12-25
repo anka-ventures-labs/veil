@@ -104,7 +104,7 @@
 {"id":"last_well","land":"border","act":3,"title":"Last Well","why":"Last Well is the town where General Wu keeps his army. Find a place to sleep, and find out what the soldiers are waiting for.","steps":[
   {"id":"inn","text":"Talk to Bao Lin at the caravan inn.","help":"Go through the east gate. The inn is the first big yard on your left. He rents out rooms.","mark":{"who":"bao"},"any":[["bao.room"],["bao.dead"]]},
   {"id":"ear","text":"Listen to the soldiers at the well.","help":"Stand in the gold circle until they have finished talking.","mark":{"listen":"march_talk"},"any":[["march.heard"]]},
-  {"id":"poster","text":"Read the poster on the notice board.","help":"It is on the main street, near the fort.","mark":{"place":"","off":[12.5,0,-5.4]},"use":[{"label":"Read the poster","place":"","off":[12.5,0,-5.4],"reach":2.4,"do":["fact poster.read","do read ghost_poster"]}],"done":["poster.read"]}],
+  {"id":"poster","text":"Read the poster on the notice board.","help":"It is on the main street, near the fort.","mark":{"spot":[12.5,0,-5.4]},"use":[{"label":"Read the poster","place":"","off":[12.5,0,-5.4],"reach":2.4,"do":["fact poster.read","do read ghost_poster"]}],"done":["poster.read"]}],
  "then":["give coin 6","trust Last Well 1","begin pay_caravan"]},
 {"id":"pay_caravan","land":"border","act":3,"title":"The Pay Caravan","why":"The soldiers say that their pay never comes. A caravan is on the road today, and Sergeant Hu of the cavalry thinks that it will be robbed. Ride out with him.","steps":[
   {"id":"hu","open":[6,20],"text":"Talk to Sergeant Hu at the town stables.","help":"He is in the yard between the two long stables, from 6:00 to 20:00.","mark":{"who":"hu"},"any":[["hu.met"],["hu.dead"]]},

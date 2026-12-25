@@ -18,7 +18,7 @@ func _data() -> void:
 	part("The data")
 	await fresh()
 	var bad: Array = []
-	for f: Dictionary in game.story.court + game.story.folk:
+	for f: Dictionary in game.story.here(game.story.court + game.story.folk):
 		for s: Dictionary in f.day + [f.refuge]:
 			if s.place != "" and game.world.place(s.place).is_empty(): bad.append(f.id + " " + s.place)
 			elif game.spot(s.place, s.get("off", [0, 0, 0])).distance_to(game.spot(s.place, s.get("off", [0, 0, 0]), false)) > 4.0: bad.append("%s cannot stand at %s" % [f.id, s])
@@ -26,6 +26,7 @@ func _data() -> void:
 	bad = []
 	var start: Vector3 = game.marks.of("post")[0].at
 	for id: String in game.story.papers:
+		if land_of(game.story.papers[id]) != land: continue
 		var at: Vector3 = game.reach.paper_at(id)
 		if at == Vector3.INF: continue
 		var stand: Vector3 = game.ways.nearest(at)
@@ -39,7 +40,7 @@ func _data() -> void:
 		var alive: Array = n.fates.keys().filter(func(k: String) -> bool: return k != "dead")
 		check(n.ways.size() >= 3 and not alive.is_empty(), "%s: %d ways, alive by %s" % [n.name, n.ways.size(), ", ".join(alive)])
 	var fallen: Array = []
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in game.story.here(game.story.gossip):
 		if x.get("place", "") != "" and game.world.place(x.place).is_empty(): fallen.append(x.id)
 	check(fallen.is_empty(), "talk happens at real places", fallen)
 
@@ -130,12 +131,12 @@ func _ransom() -> void:
 	game.wait_until(16.5, false)
 	check(lin.visible and lin.up() and not jin.up(), "a hidden mark wakes for the next appointment unless held for ransom")
 	await fresh()
-	var wu: Node3D = game.court.who("wu")
-	game.knocked(wu, Vector3.FORWARD)
-	game.reach.lift(wu)
+	var qiao: Node3D = game.court.who("qiao")
+	game.knocked(qiao, Vector3.FORWARD)
+	game.reach.lift(qiao)
 	await until(func() -> bool: return game.player.carrying != null, 4.0)
 	game.reach.stash({"at": Vector3(0, -1.8, 60), "drown": true})
-	check(game.state.fates.get("wu") == "dead" and game.state.tally.killed == 1, "drowning a mark changes the office and counts once")
+	check(game.state.fates.get("qiao") == "dead" and game.state.tally.killed == 1, "drowning a mark changes the office and counts once")
 
 
 func _every_ending() -> void:
