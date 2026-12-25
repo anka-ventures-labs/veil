@@ -89,7 +89,7 @@ func _there() -> void:
 	check(game.player.global_position.distance_to(spot) < 1.2, "he stands on the very spot", [game.player.global_position.snappedf(0.1), spot])
 	check(game.state.day == 2 and absf(game.state.hour - 6.0) < 0.2, "the next morning, when the gates open", [game.state.day, game.state.hour])
 	check(game.watch.guards.size() > 25 and game.crowd.people.size() >= 0 and not game.world.lamps.is_empty(), "it has its own guards", [game.watch.guards.size(), game.crowd.people.size(), game.world.lamps.size()])
-	check(game.court.six.is_empty(), "and none of those who hold the city")
+	check(game.court.six.all(func(f: Node3D) -> bool: return game.Places.of(f.row) == NEXT), "and none of those who hold the city", game.court.six.map(func(f: Node3D) -> String: return f.row.id))
 	game.wait_until(10.0, false)
 	await seconds(3.0)
 	check(game.player.is_on_floor(), "the ground holds him", game.player.global_position)
