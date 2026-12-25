@@ -13,7 +13,7 @@ func play() -> void:
 	check(p.on_lookout(), "stands on the lookout", p.global_position)
 	check(use_named("Climb down"), "the ladder is taken")
 	p.wish = Vector2(0, 1)
-	await until(func() -> bool: return p.doing != "ladder", 12.0)
+	await until(func() -> bool: return p.doing == "", 12.0)
 	p.wish = Vector2.ZERO
 	await seconds(0.3)
 	check(p.global_position.y < 2.0, "and the street is reached", p.global_position)
@@ -75,7 +75,7 @@ func play() -> void:
 	await seconds(1.0)
 	check(use_named("Search the body"), "he is searched")
 	await seconds(1.1)
-	game.take_spoils()
+	await seconds(0.6)
 	check("watchman" in game.state.clothes, "and lends his coat")
 	var jin: Node3D = game.court.who("jin")
 	game.state.hour = 9.0

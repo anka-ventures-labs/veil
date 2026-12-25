@@ -1,6 +1,6 @@
 extends "res://ui/ink.gd"
 ## The streets round the player, turned so that ahead is up: houses, walls,
-## water, roads, the way to go in gold, and any guard who can be seen.
+## water, roads, the way to go in gold, and every guard about.
 
 ## Pixels a metre, in town and in the open country.
 const NEAR := 1.75
@@ -52,13 +52,13 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
-## Guards show for a few seconds after they were in plain sight.
+## Every guard about, whether he can be seen or not.
 func _see_guards(me: Vector3) -> void:
-	for g: Node3D in game.around(me, 60.0):
-		if g.is_in_group("watch") and g.up() and game.clear(game.player.eye(), g.global_position + Vector3(0, 1.4, 0)): _guards[g] = _time
+	for g: Node3D in game.around(me, 80.0):
+		if g.is_in_group("watch") and g.up() and g.visible: _guards[g] = _time
 	for g: Variant in game.marked: _guards[g] = _time
 	for g: Variant in _guards.keys():
-		if not is_instance_valid(g) or _time - float(_guards[g]) > 5.0: _guards.erase(g)
+		if not is_instance_valid(g) or _time - float(_guards[g]) > 1.0: _guards.erase(g)
 
 
 func _draw() -> void:
@@ -89,6 +89,18 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_circle(q, 4.2, INK)
 		draw_circle(q, 3.2, hue)
+	for i: int in game.state.stashes:
+		if i >= game.chests.rows.size(): continue
+		var h: Vector2 = turn * Vector2(game.chests.rows[i].at.x, game.chests.rows[i].at.z)
+		if Rect2(Vector2.ZERO, size).grow(-6).has_point(h): house(h, 6.0)
+	# Whom it is about in the street, and who runs to tell.
+	var others: Array = game.watch.tellers().map(func(w: Node3D) -> Array: return [w, Color("f0a24a")])
+	var one: Dictionary = game.encounters.marked()
+	if not one.is_empty(): others.append([one.who, Color("7fd0e8")])
+	for o: Array in others:
+		var at_: Vector2 = (turn * Vector2(o[0].global_position.x, o[0].global_position.z)).clamp(Vector2(9, 9), size - Vector2(9, 9))
+		draw_circle(at_, 6.5, INK)
+		draw_circle(at_, 5.0, o[1])
 	var to: Dictionary = game.guide.target()
 	if not to.is_empty():
 		var q: Vector2 = turn * Vector2(to.at.x, to.at.z)

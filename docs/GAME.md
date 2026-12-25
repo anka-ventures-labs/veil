@@ -29,6 +29,8 @@ plain boxes, until then.
 | `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
 | `game/player/bow.gd` | The crossbow, its bolts, and the knife when it is thrown |
+| `game/chests.gd` | Chests that can be carried, hide a body, or be made a safehouse with a stash |
+| `game/story/options.json` | Every way to deal with each of the six, step by step |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
@@ -128,6 +130,21 @@ laid over Atum World's data sheets.
 - **Trigger.** `pull()` and `let_go()`; `fire()` is both. The bolt is worked 0.22 s after
   the trigger is let go, so one can hold it and watch the hit through the scope.
 - **Rest.** Something solid 0.1 to 0.65 m below the eye, just ahead, steadies the gun.
+- **Used on the very spot.** Whatever is sat on, climbed, searched or prayed at goes through
+  `Player.step_to`: he walks the last step, turns, and only then does it. `Player.heading` keeps the body
+  there while the view goes round. On a ladder the motion goes by the height above its foot (`rung_from`),
+  not by the clock. `guide_views.gd places` draws it from the side.
+- **Climbing.** `_free_way` asks whether there is room over his head all the way up and over. Without it one
+  climbs through vaults.
+- **Who saw it.** `Watch.witnessed` runs at every kill and blow. A guard who saw it comes at once and counts
+  three or four stars. People run, or run to a guard (`tellers`), and only when one gets there is it two.
+  `Watch.eyes` counts who can see the player now.
+- **Where to.** Everything that shows the way asks `Missions.now` and not `step_of`: it knows the way that was
+  chosen in `options.json`, and where one has to stand (`stand`, `vantage`). `vantage <perch> <whom>` holds
+  on the very spot or with a clear line. Four metres off Kiln Knoll the city wall is in the way.
+  `Guide.objects` is what gets an edge of gold and brackets.
+- **Sounds.** A cue that is not in `sound/cues.json` was silence. Such cues are made in `cues.gd`, and
+  `game_street.gd` checks that there are no others.
 - **Trouble.** `Disguise.verdict` says what a guard would do who saw the player now: nothing, look twice,
   stop him, attack. `reasons` holds why and what helps. `Watch.heat` is how hard they are after him, 0 to 5
   stars, and how long until it is over. `ui/trouble.gd` draws both, and ? and ! over the guards' heads.

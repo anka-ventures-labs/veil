@@ -7,6 +7,12 @@ const Controls := preload("res://game/controls.gd")
 const LEAVES := ["Map", "Missions", "People", "The six", "Papers"]
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
+## What stands where, in plain words, for the search.
+const PLACES := [["The Tians' farm", "farm_house"], ["The well at the farm", "farm_well"], ["Broken shrine", "hermitage"], ["Stone Ford", "hamlet"], ["Levy post", "levy_post"], ["Ferry", "ferry"], ["Roadside shrine", "roadside_shrine"], ["Graves", "graves"],
+	["Teahouse", "teahouse"], ["Inn", "inn"], ["Magistrate's hall", "yamen_hall"], ["Magistrate's gate", "yamen_gate"], ["Jin Luo's mansion", "mansion"], ["Middle salt store", "salt_store_111"], ["West salt store", "salt_store_90"], ["East salt store", "salt_store_132"],
+	["Archive library", "library"], ["Archive gate", "archive_gate"], ["Lin Yue's house", "censor_house"], ["Pond pavilion", "pond_pavilion"], ["Command hall", "command_hall"], ["Armoury", "armoury"], ["Barracks gate", "barracks_gate"],
+	["Temple hall", "temple_hall"], ["Temple gate", "temple_gate"], ["Temple hospital", "hospice_1"], ["Last sickroom", "hospice_3"], ["Great bell", "bell"], ["Gardener's house", "gardener"], ["Throne hall", "throne"], ["The Emperor's rooms", "residence"], ["Palace, west side hall", "palace_side_001"],
+	["Market tower", "market_tower"], ["Great bridge", "great_bridge"]]
 const HUE := {"water": Color("2f5663"), "pond": Color("2f5663"), "garden": Color("2b3d33"), "court": Color("33403f"), "yard": Color("2c393b"), "drill": Color("3c3a30")}
 
 var leaf := 0
@@ -19,6 +25,16 @@ var _places: Array[Dictionary] = []
 var _boxes: Array[Rect2] = []
 var _tabs: Array[Rect2] = []
 var _papers: Array = []
+## [box, mission, way] of the choices on the page of a mission.
+var _ways: Array = []
+## The map is being searched: what was typed, and which of the finds is chosen.
+var seeking := false
+var words := ""
+var pick := 0
+var _finds: Array = []
+var _find_boxes: Array[Rect2] = []
+var _seek_box := Rect2()
+var _zooms: Array = []
 var _pen := Vector2.ZERO
 ## Where the button went down on the map, and how far the hand has gone since.
 var _down := Vector2.INF
@@ -90,15 +106,135 @@ func choose() -> void:
 
 
 func number(i: int) -> void:
+	if leaf == 1:
+		var rows := _journal()
+		if at < rows.size() and i < game.missions.options(rows[at].id).size(): _take_way(rows[at].id, game.missions.options(rows[at].id)[i].id)
+		return
 	if i < _count(): at = i
 
 
 func back() -> void:
+	if seeking:
+		seeking = false
+		return
 	game.open("")
 
 
+# ------------------------------------------------------------------- finding
+
+## Everything that has a name a player could look for: [name, kind, place].
+func index() -> Array:
+	var out: Array = []
+	var put := func(name_: String, kind: String, at_: Variant) -> void:
+		if at_ is Vector3: out.append([name_, kind, at_])
+	for row: Array in PLACES:
+		var p: Dictionary = game.world.place(row[1])
+		if not p.is_empty(): put.call(row[0], "place", p.at)
+	for d: Dictionary in game.world.plan.districts: put.call(d.name, "district", Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5))
+	for m: Dictionary in game.marks.of("perch"): put.call(m.name, "sniper spot", m.at)
+	for n: Dictionary in game.story.court:
+		var who: Node3D = game.court.who(n.id)
+		if who and who.up() and not who.gone_away: put.call(n.name, n.office, who.global_position)
+	for f: Dictionary in _friends():
+		var who: Node3D = game.court.who(f.id)
+		if who and who.up() and not who.gone_away: put.call(f.name, "person", who.global_position)
+	put.call("Ma Kuan", "trader", game.marks.of("trader")[0].at)
+	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower"], ["hide", "Hay cart"], ["drum", "War drum"]]:
+		var near: Array = game.marks.of(kind[0]).duplicate()
+		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(game.player.global_position) < b.at.distance_to(game.player.global_position))
+		for i in mini(3, near.size()): put.call(kind[1], "nearest" if i == 0 else "", near[i].at)
+	for i: int in game.state.stashes: put.call("Safehouse", "yours", game.chests.rows[i].at)
+	if game.state.base >= 0: put.call("Hideout", "yours", game.home_at())
+	for r: Dictionary in game.missions.under_way():
+		var to: Variant = game.find(game.missions.now(r.id).get("mark", {}))
+		put.call(r.title, "mission", to)
+	return out
+
+
+func seek(on := true) -> void:
+	seeking = on
+	words = ""
+	pick = 0
+	_look_up()
+
+
+func _look_up() -> void:
+	var ask := words.to_lower().strip_edges()
+	var me: Vector3 = game.player.global_position
+	_finds = index().filter(func(r: Array) -> bool: return ask == "" or ask in r[0].to_lower() or ask in r[1].to_lower())
+	_finds.sort_custom(func(a: Array, b: Array) -> bool:
+		var x: bool = a[0].to_lower().begins_with(ask)
+		var y: bool = b[0].to_lower().begins_with(ask)
+		return a[2].distance_to(me) < b[2].distance_to(me) if x == y or ask == "" else x)
+	pick = clampi(pick, 0, maxi(0, _finds.size() - 1))
+
+
+## Letters while the map is searched. Returns whether the key was for that.
+func typed(e: InputEventKey) -> bool:
+	if leaf != 0: return false
+	var key := e.physical_keycode if e.physical_keycode else e.keycode
+	if not seeking:
+		if key == KEY_SLASH or key == KEY_F:
+			seek()
+			return true
+		if key in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
+			_zoom_at(1.25, _chart().get_center())
+			return true
+		if key in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			_zoom_at(0.8, _chart().get_center())
+			return true
+		return false
+	match key:
+		KEY_ESCAPE: seeking = false
+		KEY_ENTER, KEY_KP_ENTER: _go_to(pick)
+		KEY_UP: pick = maxi(0, pick - 1)
+		KEY_DOWN: pick = mini(maxi(0, _finds.size() - 1), pick + 1)
+		KEY_BACKSPACE:
+			words = words.left(-1)
+			_look_up()
+		_:
+			if e.unicode >= 32 and words.length() < 24:
+				words += char(e.unicode)
+				pick = 0
+				_look_up()
+	return true
+
+
+## The map to it, and a waypoint on it.
+func _go_to(i: int) -> void:
+	if i < 0 or i >= _finds.size(): return
+	var to: Vector3 = _finds[i][2]
+	middle = Vector2(to.x, to.z)
+	zoom = maxf(zoom, 2.2)
+	seeking = false
+	if not game.state.tracked.begins_with("@") or game.guide.target().is_empty() or Vector2(game.guide.target().at.x - to.x, game.guide.target().at.z - to.z).length() > 3.0:
+		game.state.tracked = ""
+		game.guide.pin(to.x, to.z)
+	game.cues.play("choose")
+
+
+func _zoom_at(by: float, on: Vector2) -> void:
+	var c := _chart()
+	var under := middle + (on - c.get_center()) / _scale()
+	zoom = clampf(zoom * by, 0.34, 6.0)
+	# What is under the hand stays under it.
+	middle = under - (on - c.get_center()) / _scale()
+	_pan(Vector2.ZERO)
+
+
+## Two fingers on a trackpad: together they move the map, apart they bring it nearer.
+func pinch(by: float, on: Vector2) -> void:
+	if leaf == 0: _zoom_at(by, on)
+
+
+func swipe(by: Vector2) -> void:
+	if leaf == 0: _pan(-by * 9.0)
+	elif absf(by.y) > 0.35: at = clampi(at + int(signf(by.y)), 0, _count() - 1)
+
+
 func wheel(way: int) -> void:
-	if leaf == 0: zoom = clampf(zoom * (1.2 if way < 0 else 1.0 / 1.2), 0.34, 5.0)
+	if seeking: pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
+	elif leaf == 0: _zoom_at(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
 	else: at = clampi(at + way, 0, _count() - 1)
 	_pan(Vector2.ZERO)
 
@@ -122,6 +258,22 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
+	if leaf == 0:
+		if _seek_box.has_point(p):
+			seek(not seeking)
+			return
+		if seeking: for i in _find_boxes.size():
+			if _find_boxes[i].has_point(p):
+				_go_to(i)
+				return
+		for z: Array in _zooms:
+			if z[0].has_point(p):
+				_zoom_at(z[1], _chart().get_center())
+				return
+	if leaf == 1: for w: Array in _ways:
+		if w[0].has_point(p):
+			_take_way(w[1], w[2])
+			return
 	_down = p if leaf == 0 and _chart().has_point(p) else Vector2.INF
 	_dragged = 0.0
 	for i in _tabs.size():
@@ -174,13 +326,14 @@ func _draw() -> void:
 		x += w + 40
 	txt(Vector2(f.end.x - 36, f.position.y + 54), "Day %d    %s    %s" % [game.state.day, clock(game.state.hour), game.ward], 14, GOLD, BOLD, 2)
 	_boxes.clear()
+	_ways.clear()
 	match leaf:
 		0: _city(f)
 		1: _journal_leaf(f)
 		2: _people(f)
 		3: _six(f)
 		4: _paper_list(f)
-	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click the map to set a waypoint     Wheel  zoom     Drag  move     Escape  close", "Q, E  other pages     Enter  track this mission     Escape  close"][mini(leaf, 1)]
+	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close"][mini(leaf, 1)]
 	txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
 
 
@@ -213,7 +366,33 @@ func _city(f: Rect2) -> void:
 		var at_ := _to(Vector2((d.box[0] + d.box[2]) * 0.5, d.box[1] + 9.0), c)
 		if d.name != "Old Quarter" and c.grow(-30).has_point(at_): txt(at_, d.name, 15, Color(PAPER, 1.0 if state.found.has(d.name) else 0.75), BOLD, 1, true)
 	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
-	_choices(Vector2(c.end.x + 34, c.position.y), f.end.x - c.end.x - 70)
+	_zooms = [[Rect2(c.end.x - 44, c.position.y + 10, 34, 34), 1.4], [Rect2(c.end.x - 44, c.position.y + 48, 34, 34), 1.0 / 1.4]]
+	for i in 2:
+		var b: Rect2 = _zooms[i][0]
+		draw_rect(b, Color(INK, 0.9))
+		draw_rect(b, Color(PAPER, 0.4), false, 1.5)
+		txt(b.get_center() + Vector2(0, 8), "+-"[i], 24, PAPER, BOLD, 1)
+	var right := Rect2(c.end.x + 34, c.position.y, f.end.x - c.end.x - 70, 38)
+	_seek_box = right
+	draw_rect(right, Color(1, 1, 1, 0.13 if seeking else 0.07))
+	draw_rect(right, GOLD if seeking else Color(PAPER, 0.25), false, 1.5)
+	txt(right.position + Vector2(14, 25), (words + ("|" if fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else "")) if seeking else "Search the map    ( / )", 16, PAPER if seeking else MUTE, BOLD)
+	if seeking: _found(right.position + Vector2(0, 46), right.size.x, c.end.y)
+	else: _choices(right.position + Vector2(0, 50), right.size.x)
+
+
+func _found(p: Vector2, wide: float, most: float) -> void:
+	_find_boxes.clear()
+	var me: Vector3 = game.player.global_position
+	if _finds.is_empty(): txt(p + Vector2(4, 24), "Nothing by that name.", 16, MUTE)
+	for i in _finds.size():
+		var box := Rect2(p + Vector2(0, i * 38), Vector2(wide, 34))
+		if box.end.y > most: break
+		_find_boxes.append(box)
+		draw_rect(box, Color(GOLD, 0.92) if i == pick else Color(1, 1, 1, 0.05))
+		var ink := INK if i == pick else PAPER
+		txt(box.position + Vector2(12, 23), _finds[i][0], 16, ink, BOLD)
+		txt(Vector2(box.end.x - 10, box.position.y + 23), "%s%d m" % [_finds[i][1] + "   " if width(_finds[i][0], 16, BOLD) + width(_finds[i][1], 13, BOLD) < wide - 100 and _finds[i][1] != "" else "", roundi(_finds[i][2].distance_to(me))], 13, ink if i == pick else MUTE, BOLD, 2)
 
 
 func _marks(c: Rect2) -> void:
@@ -221,16 +400,25 @@ func _marks(c: Rect2) -> void:
 	var dot := func(p: Vector3, draw: Callable) -> void:
 		var q := _to(Vector2(p.x, p.z), c)
 		if c.grow(-4).has_point(q): draw.call(q)
-	for kind: Array in [["chest", GOLD], ["hide", Color("b89d5c")], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
+	for kind: Array in [["hide", Color("b89d5c")], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
 		var list: Array = game.marks.of(kind[0])
 		for i in list.size():
 			if not state.found.has("%s %d" % [kind[0], i]): continue
-			if kind[0] == "chest" and state.emptied.get(i, 0.0) > state.elapsed: continue
 			dot.call(list[i].at, func(q: Vector2) -> void:
 				if kind[0] == "drum": draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
 				elif kind[0] == "ladder": draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
 				elif kind[0] == "hide": draw_line(q - Vector2(4, 0), q + Vector2(4, 0), kind[1], 3.0)
 				else: draw_circle(q, 2.4, kind[1]))
+	var boxes: Array = game.chests.rows
+	for i: int in state.stashes:
+		if i < boxes.size(): dot.call(boxes[i].at, func(q: Vector2) -> void: house(q, 7.0))
+	for i in boxes.size():
+		if state.stashes.has(i): continue
+		if state.found.has("chest %d" % i): dot.call(boxes[i].at, func(q: Vector2) -> void: draw_rect(Rect2(q - Vector2(3, 2.4), Vector2(6, 4.8)), GOLD if state.emptied.get(i, 0.0) <= state.elapsed else Color(GOLD, 0.4)))
+	for g: Node3D in game.watch.guards:
+		if g.up() and g.visible: dot.call(g.global_position, func(q: Vector2) -> void:
+			draw_circle(q, 3.6, INK)
+			draw_circle(q, 2.6, RED if g.active() else Color("e8ebe6")))
 	var shelters: Array = game.marks.of("hideout")
 	for i in shelters.size():
 		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)): dot.call(shelters[i].at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
@@ -351,7 +539,7 @@ func _journal_leaf(f: Rect2) -> void:
 		for c: Array in game.missions.clock(row.id):
 			txt(Vector2(x, y + 14), c[0], 16, RED if c[1] else GOLD, BOLD)
 			y += 26
-		var to: Variant = game.find(game.missions.step_of(row.id).get("mark", {}))
+		var to: Variant = game.find(game.missions.now(row.id).get("mark", {}))
 		if to != null:
 			txt(Vector2(x, y + 14), "%d m away" % int(game.player.global_position.distance_to(to)), 16, MUTE, BOLD)
 			y += 26
@@ -365,7 +553,47 @@ func _journal_leaf(f: Rect2) -> void:
 		var past: bool = i < now
 		diamond(Vector2(x + 6, y + 11), 4, JADE if past else GOLD, past)
 		y += passage(Vector2(x + 22, y), game.missions.said(s.text), wide - 22, 16, MUTE if past else PAPER) + 6
-		if not past and s.has("help"): y += rich(Vector2(x + 22, y), game.missions.said(s.help), wide - 22, 15, Color("d5dcda")) + 6
+		if not past and not game.missions.options(row.id).is_empty(): y = _options(row.id, Vector2(x + 22, y + 4), wide - 22)
+		elif not past and s.get("help", "") != "": y += rich(Vector2(x + 22, y), game.missions.said(s.help), wide - 22, 15, Color("d5dcda")) + 6
+
+
+## Every way to deal with him, with what is done and what is still wanting. One
+## of them is followed: a click, or its number, takes another.
+func _options(id: String, p: Vector2, wide: float) -> float:
+	var all: Array = game.missions.options(id)
+	var on: Dictionary = game.missions.chosen(id)
+	rich(p, "Choose how. Press %s or click." % ", ".join(range(1, all.size() + 1).map(func(n: int) -> String: return str(n))), wide, 15, JADE)
+	var y := p.y + 30
+	_ways.clear()
+	for i in all.size():
+		var o: Dictionary = all[i]
+		var mine: bool = o.id == on.id
+		var at_step: int = game.missions.wanting(o)
+		var high := pt(17) + 20.0
+		for j in o.steps.size(): high += passage_high(o.steps[j].text, wide - 60, 14) + 4
+		if mine and o.steps[at_step].has("help"): high += rich_high(o.steps[at_step].help, wide - 60, 14) + 4
+		var box := Rect2(p.x, y, wide, high)
+		draw_rect(box, Color(1, 1, 1, 0.11 if mine else 0.04))
+		draw_rect(Rect2(box.position, Vector2(4, high)), GOLD if mine else Color(PAPER, 0.25))
+		_ways.append([box, id, o.id])
+		txt(Vector2(p.x + 16, y + pt(17) + 6), "%d   %s" % [i + 1, o.name], 17, GOLD if mine else PAPER, BOLD)
+		if mine: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "FOLLOWED", 13, GOLD, BOLD, 2)
+		var line := y + pt(17) + 16
+		for j in o.steps.size():
+			var has: bool = game.story.holds(o.steps[j].done)
+			diamond(Vector2(p.x + 34, line + 9), 3.5, JADE if has else (GOLD if j == at_step else MUTE), has)
+			line += passage(Vector2(p.x + 46, line), o.steps[j].text, wide - 60, 14, MUTE if has else PAPER) + 4
+			if mine and j == at_step and o.steps[j].has("help"): line += rich(Vector2(p.x + 46, line), o.steps[j].help, wide - 60, 14, Color("d5dcda")) + 4
+		y += high + 8
+	return y
+
+
+func _take_way(id: String, way: String) -> void:
+	game.missions.choose(id, way)
+	game.missions.follow(id)
+	game.state.tracked = ""
+	game.guide.look()
+	game.cues.play("choose")
 
 
 ## Everybody with a name whom the player has met, and how things are between them.

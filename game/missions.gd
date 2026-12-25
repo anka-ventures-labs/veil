@@ -23,6 +23,8 @@ var rows: Array = []
 var acts: Array = []
 var _by := {}
 var _clock := 0.0
+## Who is to be dealt with -> the ways to do it, step by step: story/options.json.
+var _ways := {}
 
 
 func _init(of: RefCounted) -> void:
@@ -32,6 +34,7 @@ func _init(of: RefCounted) -> void:
 	rows = data.missions
 	acts = data.acts
 	for r: Dictionary in rows: _by[r.id] = r
+	_ways = of.read("options")
 
 
 func row(id: String) -> Dictionary:
@@ -50,6 +53,45 @@ func step_of(id: String) -> Dictionary:
 	if not doing(id): return {}
 	var steps: Array = _by[id].steps
 	return steps[clampi(int(state.missions.at[id]), 0, steps.size() - 1)]
+
+
+## The ways there are to do what this step asks: [{id, name, steps}]. Only for
+## those who are to be dealt with. All of them are told from the beginning, with
+## what is still wanting for each.
+func options(id: String) -> Array:
+	return _ways.get(step_of(id).get("mark", {}).get("who", ""), []) if step_of(id).get("id", "") in ["decide", "qiao", "lin", "wu", "zhao", "cao"] else []
+
+
+func chosen(id: String) -> Dictionary:
+	var all := options(id)
+	if all.is_empty(): return {}
+	var want: String = state.missions.get("ways", {}).get(id, "")
+	for o: Dictionary in all: if o.id == want: return o
+	return all[0]
+
+
+func choose(id: String, way: String) -> void:
+	if not state.missions.has("ways"): state.missions.ways = {}
+	state.missions.ways[id] = way
+
+
+## How far along a way he is: the first of its steps that is still to do.
+func wanting(o: Dictionary) -> int:
+	for i in o.steps.size(): if not story.holds(o.steps[i].done): return i
+	return o.steps.size() - 1
+
+
+## What there is to do at this moment, and where: {text, help, mark, way, n, of}.
+## Everything that shows the way asks this and not step_of. Where a step has
+## `stand`, that is where it is done from, and he is led there first.
+func now(id: String) -> Dictionary:
+	var s := step_of(id)
+	var o := chosen(id)
+	if not o.is_empty():
+		var i := wanting(o)
+		return o.steps[i].merged({"way": o.name, "n": i + 1, "of": o.steps.size()})
+	if s.has("stand") and not story.holds(["vantage %s %s" % [s.stand.perch, s.mark.get("stage", s.mark.get("who", ""))]]): return s.merged({"mark": s.stand}, true)
+	return s
 
 
 ## The act the campaign has reached: the highest of a main mission begun.

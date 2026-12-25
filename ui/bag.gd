@@ -70,7 +70,7 @@ func things() -> Array[Dictionary]:
 			var gives: String = r.gives.keys()[0]
 			out.append({"icon": "small" if gives == "pistol" else gives, "name": r.name, "count": -1, "does": "Make", "off": shop or not game.economy.can_make(r) or false, "act": func() -> void:
 				if game.economy.make(r): game.cues.play("build"),
-				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": r.takes})
+				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": game.economy.cost(r)})
 	return out
 
 

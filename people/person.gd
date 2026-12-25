@@ -32,7 +32,7 @@ const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "car
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
 	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6,
-	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "slit": 1.5, "slit_by": 1.5}
+	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "whistle": 1.0, "slit": 1.5, "slit_by": 1.5}
 ## What each thing in the hands does to standing, going and being ready.
 const ARMED := {
 	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
@@ -93,6 +93,11 @@ var _owed := 0.0
 var _count := 0
 var _step := 0.0
 var _settling := 0.0
+## Height, in the world, of the foot of the ladder he is on: then hands and
+## feet go by its rungs and not by the clock. INF: no rungs, or none known.
+var rung_from := INF
+## Metres from one rung to the next.
+const RUNG := 0.29
 
 var _look = null
 var _gaze := Vector2.ZERO
@@ -543,6 +548,12 @@ func _choose() -> void:
 		var note: Dictionary = Stock.facts.motion.ladder
 		var rate: float = _velocity.y / (note.climb * _scale)
 		_settling = 0.3 if _clip != "ladder" else maxf(0.0, _settling - _step)
+		if rung_from != INF and _clip == "ladder" and _settling <= 0.0:
+			var length: float = _player.get_animation("ladder").length
+			_player.speed_scale = 0.0
+			# Two rungs a round. The sole is on one when the motion begins.
+			_player.seek(fposmod((global_position.y - rung_from + 0.02) / (2.0 * RUNG), 1.0) * length, true)
+			return
 		# Hanging still would also hold up the blend from the step before.
 		_play("ladder", 0.25, rate if _settling <= 0.0 or absf(rate) > 0.5 else 0.6)
 		return

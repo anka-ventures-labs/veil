@@ -50,7 +50,7 @@ through a gate and everyone does. The first act teaches the rest.
 | --- | --- | --- | --- |
 | Walk, look, run | WASD, mouse or arrow keys, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
 | Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
-| Talk, take, search; hold: carry a body | E | Scope, three zoom levels | Enter |
+| Talk, search; hold: carry a body or a chest | E | Scope, three zoom levels | Enter |
 | Hit; from behind or when he reels: take down | Left mouse | Fire or throw, reload | Left mouse, R |
 | Block; dodge and counter | Right mouse, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |

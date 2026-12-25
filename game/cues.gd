@@ -33,7 +33,7 @@ const CUES := {
 	"body_fall": [64, "World", "thud", 0.7], "body_lift": [50, "World", "cloth", 0.6], "hay": [52, "World", "cloth", 0.8],
 	"door": [60, "World", "creak", 1.0], "gate": [70, "World", "creak", 0.6], "lamp_out": [44, "World", "breath", 1.5],
 	"drum": [105, "World", "drum", 1.0], "dawn_drum": [80, "World", "drum", 0.8], "bell": [90, "World", "bell", 1.0], "watch_beat": [78, "World", "tick", 0.4],
-	"whistle": [70, "World", "breath", 2.8],
+	"whistle": [72, "World", "whistle", 1.0],
 	"shout": [84, "Voices", "voice", 1.0], "call": [76, "Voices", "voice", 0.9], "mutter": [58, "Voices", "voice", 0.7], "scream": [90, "Voices", "voice", 1.6],
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
@@ -55,6 +55,7 @@ var _made := {}
 var _flat: Array[AudioStreamPlayer] = []
 var _placed: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _own := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -67,6 +68,7 @@ func _ready() -> void:
 			sound = script.new()
 			add_child(sound)
 	_open_guns()
+	add_child(_own)
 	if sound: return
 	for i in 6:
 		_flat.append(AudioStreamPlayer.new())
@@ -86,8 +88,15 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	assert(CUES.has(cue), "No cue called " + cue)
 	if quiet: return
 	var row: Array = CUES[cue]
-	if sound:
+	if sound and sound.table.cues.has(cue):
 		sound.play(cue, at, row[0] - softer)
+		return
+	if sound:
+		# Not among the recordings: made here. Without this it would be silence.
+		_own.stream = _stand_in(row[2])
+		_own.bus = row[1]
+		_own.volume_db = clampf((row[0] - softer - 80.0) * 0.55, -36.0, 6.0)
+		_own.play()
 		return
 	_next += 1
 	var player: Node = _flat[_next % _flat.size()] if at == null else _placed[_next % _placed.size()]
@@ -177,13 +186,14 @@ func stop() -> void:
 
 func _stand_in(kind: String) -> AudioStreamWAV:
 	if _made.has(kind): return _made[kind]
-	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6}.get(kind, 0.35)
+	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6, "whistle": 0.85}.get(kind, 0.35)
 	var data := PackedByteArray()
 	var count := int(length * RATE)
 	data.resize(count * 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
 	var low := 0.0
+	var turn := 0.0
 	for i in count:
 		var t := float(i) / RATE
 		var hiss := rng.randf_range(-1.0, 1.0)
@@ -207,6 +217,13 @@ func _stand_in(kind: String) -> AudioStreamWAV:
 			"drum": s = (sin(TAU * 72 * t - 3 * exp(-20 * t)) * 0.9 + low * 0.7 * exp(-20 * t)) * exp(-3.6 * t)
 			"bell": s = (sin(TAU * 220 * t) + 0.6 * sin(TAU * 583 * t) + 0.3 * sin(TAU * 1170 * t)) * exp(-2.1 * t) * 0.3
 			"voice": s = (sin(TAU * 150 * t + 2.4 * sin(TAU * 5 * t)) + 0.5 * sin(TAU * 460 * t) + low * 0.5) * sin(PI * t / length) * 0.2
+			# Two notes through the fingers: up, and a longer one that falls off.
+			"whistle":
+				var second := t > 0.30
+				var u := t - 0.30 if second else t
+				var f := 2350.0 - 380.0 * u if second else 1500.0 + 2300.0 * u
+				turn += TAU * f / RATE
+				s = (sin(turn) * 0.42 + sin(turn * 2.0) * 0.05 + hiss * 0.03) * (smoothstep(0.0, 0.03, u) * smoothstep(0.55 if second else 0.27, 0.42 if second else 0.22, u))
 			"breath": s = hiss * 0.09 * sin(PI * t / length)
 		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32000))
 	var wave := AudioStreamWAV.new()

@@ -9,6 +9,8 @@ const LAYER := 4
 const GRAVITY := 12.0
 const JUMP := 4.7
 ## An edge he can pull himself onto, and one that takes a run at the wall.
+## Seconds that he can run for. Everybody else has half of it: walker.gd.
+const RUNS := 22.0
 const REACH_UP := 2.25
 const SCRAMBLE := 2.95
 ## A sill or a step is walked up, not jumped. The highest here is 0.55 m.
@@ -45,6 +47,7 @@ var holding: Node3D
 ## What the whole body is busy with: ladder, mantle, dress, take, sit, pray, sweep, hide.
 var doing := ""
 var stamina := 1.0
+var winded := false
 ## Kept by rifle.gd, which has the lungs.
 var breath := 1.0
 ## Whose words they are, below the picture.
@@ -70,6 +73,10 @@ var _capsule := CapsuleShape3D.new()
 var _walked := 0.0
 var _fall := 0.0
 var _mantle := {}
+## Which way the body looks while the view goes round it, or INF for free.
+var heading := INF
+var _goal := {}
+var _stood := Vector3.ZERO
 var _ladder := {}
 var _until := 0.0
 var _then: Callable
@@ -143,6 +150,11 @@ func forward() -> Vector3:
 	return Basis(Vector3.UP, yaw) * Vector3.FORWARD
 
 
+## With a chest in his arms.
+func laden() -> bool:
+	return not game.chests.borne.is_empty()
+
+
 func in_water() -> bool:
 	return global_position.y < -0.9
 
@@ -185,7 +197,7 @@ func jump() -> void:
 	if holding:
 		game.reach.grab.let_go()
 		return
-	if doing != "" or carrying: return
+	if doing != "" or carrying or laden(): return
 	if game.fight.dodge(): return
 	if try_mantle(): return
 	if is_on_floor() and stamina > 0.05:
@@ -212,6 +224,57 @@ func stop_doing() -> void:
 		person.visible = true
 		global_position = game.ways.nearest(hiding_at + Vector3(0, 0, 1.6)) + Vector3(0, 0.05, 0)
 	person.pose("idle")
+	person.rung_from = INF
+	var was_heading := heading
+	heading = INF
+	# Up from a seat, and a step before it: he does not stand in the bench.
+	if was == "sit" and was_heading != INF:
+		var out := global_position + Basis(Vector3.UP, was_heading) * Vector3(0, 0, -0.55)
+		step_to(out if _room(out + Vector3(0, 0.03, 0), STAND) else _stood, was_heading, Callable())
+
+
+# ---------------------------------------------------------- the last step
+
+## To the very spot where a thing is used, turned as it wants him, and only then
+## does what he came for. Whatever is sat on, climbed, searched or prayed at
+## goes through here, or he does it in the air beside it.
+func step_to(at: Vector3, to_yaw: float, after: Callable, how := "") -> void:
+	if doing == "step": return
+	velocity = Vector3.ZERO
+	_goal = {"from": global_position, "to": at, "yaw": to_yaw, "time": 0.0, "length": clampf(global_position.distance_to(at) / 2.6, 0.12, 1.0), "after": after, "how": how}
+	doing = "step"
+	heading = to_yaw
+	if how != "": person.pose(how)
+
+
+func _on_step(dt: float) -> void:
+	_goal.time += dt
+	var k := clampf(float(_goal.time) / float(_goal.length), 0.0, 1.0)
+	var way: Vector3 = _goal.to - _goal.from
+	global_position = (_goal.from as Vector3).lerp(_goal.to, k)
+	var flat := Vector3(way.x, 0, way.z) / float(_goal.length)
+	# He walks there facing where he goes, and turns at the end.
+	velocity = flat if flat.length() > 0.5 and _goal.how == "" else Vector3.ZERO
+	heading = atan2(-flat.x, -flat.z) if velocity != Vector3.ZERO and k < 0.55 else float(_goal.yaw)
+	if k < 1.0: return
+	velocity = Vector3.ZERO
+	heading = _goal.yaw
+	doing = ""
+	var after: Callable = _goal.after
+	if after.is_valid(): after.call()
+	if doing == "": heading = INF
+
+
+## Sits, kneels or sweeps there, `to_yaw` the way he looks.
+func settle(what: String, how: String, at: Vector3, to_yaw: float) -> void:
+	armed = false
+	wields = ""
+	crouch(false)
+	_stood = global_position
+	step_to(at, to_yaw, func() -> void:
+		begin(what, -1.0)
+		heading = to_yaw
+		person.pose(how))
 
 
 # -------------------------------------------------------------------- frame
@@ -221,6 +284,7 @@ func tick(dt: float) -> void:
 	var wading := in_water()
 	lean = move_toward(lean, want_lean if _lean_room() else 0.0, dt * 5.0)
 	match doing:
+		"step": _on_step(dt)
 		"ladder": _on_ladder(dt)
 		"mantle": _on_mantle(dt)
 		"": _on_foot(dt, wading)
@@ -240,11 +304,14 @@ func tick(dt: float) -> void:
 func _on_foot(dt: float, wading: bool) -> void:
 	var go := wish.limit_length(1.0)
 	if game.fight.busy(): go = Vector2.ZERO
-	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and stamina > 0.0 and go.y < 0.35 and not wading and not game.fight.locked
-	stamina = clampf(stamina + (-dt / 12.0 if running else dt / 8.0), 0.0, 1.0)
+	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and not laden() and not winded and go.y < 0.35 and not wading and not game.fight.locked
+	stamina = clampf(stamina + (-dt / RUNS if running else dt / 9.0), 0.0, 1.0)
+	# Out of breath he walks until a third of it is back.
+	if stamina <= 0.0: winded = true
+	elif stamina > 0.34: winded = false
 	var pace: float = PACE.walk
 	if running: pace = PACE.run
-	elif carrying: pace = PACE.carry
+	elif carrying or laden(): pace = PACE.carry
 	elif holding: pace = PACE.hold
 	elif scoped: pace = PACE.aim
 	elif drawn: pace = PACE.crouch
@@ -336,7 +403,7 @@ func try_mantle() -> bool:
 		var rise: float = hit.position.y - feet.y
 		if rise < 0.45 or rise > SCRAMBLE or (rise > REACH_UP and stamina < 0.3): continue
 		var on: Vector3 = hit.position + Vector3(0, 0.03, 0)
-		if not game.clear(feet + Vector3(0, 0.9, 0), feet + Vector3(0, rise + 0.5, 0)): continue
+		if not _free_way(feet, on): continue
 		var low_only := not _room(on, STAND)
 		if low_only and not _room(on, LOW): continue
 		_mantle = {"from": feet, "to": on, "time": 0.0, "length": 0.28 + rise * (0.36 if rise <= REACH_UP else 0.48), "low": low_only}
@@ -361,6 +428,7 @@ func _on_mantle(dt: float) -> void:
 	global_position = Vector3(lerpf(from.x, to.x, over), lerpf(from.y, to.y, up), lerpf(from.z, to.z, over))
 	if k < 1.0: return
 	doing = ""
+	heading = INF
 	if _mantle.low and not crouched:
 		crouched = true
 		_size(LOW)
@@ -377,6 +445,25 @@ func _room(at: Vector3, tall: float) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
 
 
+## Is there nothing over his head all the way up from `from` to the height of
+## `on`, and nothing in the way from there to it? Asked at both shoulders too.
+## `over` metres more may be climbed first, for a parapet before the landing.
+func _free_way(from: Vector3, on: Vector3, over := 0.0) -> bool:
+	var way := (on - from) * Vector3(1, 0, 1)
+	var side := way.normalized().cross(Vector3.UP) * 0.22 if way.length() > 0.05 else Vector3(0.22, 0, 0)
+	var more := 0.0
+	while more <= over:
+		var high := on.y - from.y + 1.0 + more
+		var free := true
+		for off: Vector3 in [Vector3.ZERO, side, -side]:
+			var a := from + off + Vector3(0, high, 0)
+			var b := on + off + Vector3(0, 1.0 + more, 0)
+			free = free and game.clear(from + off + Vector3(0, 0.9, 0), a) and game.clear(a, b) and game.clear(b, on + off + Vector3(0, 0.6, 0))
+		if free: return true
+		more += 0.8
+	return false
+
+
 ## Where a rope with a hook would hold: a ladder that is there for one climb.
 ## Up a wall in front of him, or down from the edge he stands at.
 func rope() -> Dictionary:
@@ -391,6 +478,8 @@ func rope() -> Dictionary:
 			var over: Vector3 = foot - out * (0.35 + off)
 			var top: Dictionary = game.ray(over + Vector3(0, ROPE + 0.4, 0), over + Vector3(0, WORTH, 0), 1)
 			if not top or top.normal.y < 0.7 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
+			# Not through a vault, an eave or the gate over his head.
+			if not _free_way(foot, top.position, 1.7): continue
 			return {"at": foot, "yaw": atan2(out.x, out.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
 	# Nothing to climb, or only a battlement: then over it and down.
 	for off: float in [0.9, 1.5, 2.2]:
@@ -409,34 +498,56 @@ func take_rope(line: Dictionary) -> void:
 
 func take_ladder(ladder: Dictionary) -> void:
 	_ladder = ladder
-	doing = "ladder"
 	armed = false
 	scoped = false
+	drawn = false
+	wields = ""
 	crouched = false
 	_size(STAND)
-	velocity = Vector3.ZERO
 	var out := Vector3(sin(ladder.yaw), 0, cos(ladder.yaw))
-	var top: bool = global_position.y > ladder.at.y + ladder.height * 0.6
-	global_position = ladder.at + Vector3(0, ladder.height - 0.3 if top else 0.05, 0)
-	yaw = atan2(out.x, out.z)
+	var to := atan2(out.x, out.z)
+	yaw = to
+	if global_position.y > ladder.at.y + ladder.height * 0.6:
+		# From the top: to the edge, and backwards down on to the rungs.
+		step_to(ladder.at - out * 1.0 + Vector3(0, ladder.height + 0.03, 0) if not ladder.has("land") else ladder.land, to, func() -> void:
+			step_to(_on_rungs(ladder.height - 0.3), to, _mount.bind(to), "ladder"))
+	else: step_to(_on_rungs(0.06), to, _mount.bind(to))
+
+
+## Where he is at a height on it. Ladders lean, and he leans with them.
+func _on_rungs(high: float) -> Vector3:
+	return _ladder.at + Vector3(-sin(_ladder.yaw) * float(_ladder.get("lean", 0.0)) * high, high, -cos(_ladder.yaw) * float(_ladder.get("lean", 0.0)) * high)
+
+
+func _mount(to: float) -> void:
+	doing = "ladder"
+	heading = to
+	velocity = Vector3.ZERO
+	person.rung_from = _ladder.at.y if _ladder.has("lean") else INF
 	person.pose("ladder")
 
 
 func _on_ladder(dt: float) -> void:
 	var rate := -wish.y * (1.5 if wish.y < 0.0 else (3.2 if want_run else 2.0))
 	velocity = Vector3(0, rate, 0)
-	var before := global_position.y
-	global_position.y += rate * dt
-	_walked += absf(global_position.y - before)
+	var high: float = global_position.y - _ladder.at.y + rate * dt
+	global_position = _on_rungs(high)
+	_walked += absf(rate * dt)
 	if _walked > 0.6:
 		_walked = 0.0
 		game.cues.play("ladder", global_position)
 		game.watch.noise(global_position, 3.0, "step")
 	var out := Vector3(sin(_ladder.yaw), 0, cos(_ladder.yaw))
-	if global_position.y >= _ladder.at.y + _ladder.height:
-		global_position = _ladder.land if _ladder.has("land") else _ladder.at - out * 1.45 + Vector3(0, _ladder.height + 0.05, 0)
+	if high >= float(_ladder.height):
+		# Over the edge with the hands, not in one leap.
+		var land: Vector3 = _ladder.land if _ladder.has("land") else _ladder.at - out * 1.45 + Vector3(0, _ladder.height + 0.05, 0)
 		stop_doing()
-	elif global_position.y <= _ladder.at.y:
+		heading = atan2(out.x, out.z)
+		_mantle = {"from": global_position, "to": land, "time": 0.0, "length": 0.75, "low": false}
+		doing = "mantle"
+		velocity = Vector3.ZERO
+		person.act("mantle", 1.7)
+	elif high <= 0.0:
 		global_position = _ladder.at + Vector3(0, 0.02, 0)
 		stop_doing()
 
@@ -491,8 +602,10 @@ func _haul() -> void:
 
 func _show(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	var turn := yaw
-	if facing != INF: turn = facing
+	# Standing about he stays as he is, and the view goes round him.
+	var turn: float = yaw if armed or scoped or holding or carrying or laden() and velocity.length() < 0.3 or crouched or doing != "" or game.throwing.aiming or game.fight.locked else person.rotation.y
+	if heading != INF: turn = heading
+	elif facing != INF: turn = facing
 	elif drawn: turn = yaw
 	elif not armed and not holding and not game.fight.locked and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
 	facing = INF
@@ -502,7 +615,7 @@ func _show(dt: float) -> void:
 
 
 func pack() -> Dictionary:
-	return {"at": global_position if doing != "hide" else hiding_at, "yaw": yaw, "pitch": pitch, "crouched": crouched, "armed": armed, "hiding": doing == "hide",
+	return {"at": hiding_at if doing == "hide" else (_stood if doing == "sit" else global_position), "yaw": yaw, "pitch": pitch, "crouched": crouched, "armed": armed, "hiding": doing == "hide",
 		"stamina": stamina, "carrying": carrying.id if carrying else -1, "ladder": _ladder if doing == "ladder" else {}}
 
 
@@ -518,5 +631,4 @@ func unpack(data: Dictionary) -> void:
 	if data.hiding: hide_in(data.at)
 	if data.get("ladder", {}):
 		_ladder = data.ladder
-		doing = "ladder"
-		person.pose("ladder")
+		_mount(atan2(sin(_ladder.yaw), cos(_ladder.yaw)))

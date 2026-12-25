@@ -15,6 +15,9 @@ var game: Node3D
 ## Winding, seconds still to go. Below zero: not.
 var winding := -1.0
 var up := 0.0
+## Enter brings it closer once, as the scope does.
+var close := false
+var near := 0.0
 ## The knife was thrown and is not back yet.
 var knife_out := false
 var _air: Array[Dictionary] = []
@@ -38,7 +41,16 @@ func raise(on: bool) -> void:
 	var p: Node3D = game.player
 	if on and (not held() or p.doing != "" or p.carrying): return
 	p.drawn = on
+	if not on: close = false
 	p.person.pose("aim" if on else "idle")
+
+
+func look_closer() -> void:
+	if not game.player.drawn:
+		raise(true)
+		close = game.player.drawn
+	else: close = not close
+	game.cues.play("focus")
 
 
 func wind() -> void:
@@ -105,6 +117,8 @@ func _fly(kind: String, from: Vector3, to: Vector3, speed: float) -> void:
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	up = move_toward(up, 1.0 if p.drawn else 0.0, dt / RAISE)
+	if not p.drawn: close = false
+	near = move_toward(near, 1.0 if close else 0.0, dt / 0.2)
 	if winding >= 0.0:
 		winding -= dt
 		if not held() or p.doing != "": winding = -1.0

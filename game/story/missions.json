@@ -23,7 +23,7 @@
 {"id":"mountain_kept","act":1,"title":"Get Your Gear Back","why":"Old Tian hid your weapons and equipment in a ruined shrine on the mountain. Climb up and get them.","steps":[
   {"id":"climb","text":"Follow the path up to the ruined shrine.","help":"The path starts behind the farm.","mark":{"place":"hermitage"},"done":["near hermitage 11"]},
   {"id":"case","text":"Open your equipment case.","mark":{"place":"hermitage"},"use":[{"label":"Open your equipment case","place":"hermitage","reach":7,"pose":"search","seconds":2.8,"do":["fact has.rifle","fact has.pistol","fact has.knife","fact has.glass","fact has.goggles","fact has.vest","armor 100","give rounds 40","give pistol 60","give flash 3","give smoke 3","give medkit 2","give ration 3","give stone 3","clothes field","cue chest","do read field_note","tell kit"]}],"done":["has.rifle"]},
-  {"id":"zero","text":"Shoot the three jars to test your rifle.","help":"They stand on the slope, 50 metres away.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
+  {"id":"zero","text":"Shoot the three jars to test your rifle.","help":"Stand by the shrine. They are on the slope, 50 metres away.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
   {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"search","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
  "then":["begin thunder"]},
 {"id":"thunder","act":1,"title":"The Tax Collectors","why":"The governor's soldiers have come to take the family's grain, a month early and by force. Protect the Tians.","steps":[
@@ -48,7 +48,7 @@
   {"id":"wheel","text":"Ask Su Yin about the wheel drawn in the ledger.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
  "then":["begin magistrate"]},
 {"id":"magistrate","act":2,"title":"The Magistrate","why":"Shen Wei steals from the city's poor. He also uses some of that money to keep the only safe road open. Decide what happens to him.","steps":[
-  {"id":"decide","text":"Deal with Shen Wei.","help":"Kill him or find another way. Open the map with {map} and turn to The six to see what you know about him and your options.","mark":{"who":"shen"},"done":["fate shen any"]},
+  {"id":"decide","text":"Deal with Shen Wei.","help":"","mark":{"who":"shen"},"done":["fate shen any"]},
   {"id":"clear","text":"Escape without being followed.","help":"Stay out of sight until nobody is searching for you.","done":["calm"]}],
  "then":["bond su 1","begin one_part"]},
 {"id":"one_part","act":2,"title":"Poisoned Salt","why":"People in the south of the city are getting sick. Jin Luo, the salt merchant, may be mixing something into the salt.","steps":[
@@ -149,7 +149,7 @@
   {"id":"do","open":[19, 5],"text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after 19:00. A shot that just misses him will scare him off.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]]}],
  "then":["strike ku","trust Grand Canal 2","give coin 6","fear 3","note Under the stone: six coins, and a child's drawing of a mountain with a very large man on it."]},
 {"id":"false_scale","side":true,"act":2,"title":"The False Scales","needs":["mission pass_seller"],"why":"The weight on the salt scales is hollow, so everybody pays too much. Break it.","steps":[
-  {"id":"do","text":"Shoot the hollow weight at the salt scales.","help":"It is as big as a jar. You can see it from Kiln Knoll.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
+  {"id":"do","stand":{"perch":"kiln_knoll"},"text":"Shoot the hollow weight at the salt scales.","help":"It is as big as a jar. You can see it from Kiln Knoll.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
 {"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
   {"id":"do","text":"Stop the four soldiers at Stone Ford.","help":"If the first one falls and they do not see you, the others will run.","on":["scene gang"],"mark":{"place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]]}],

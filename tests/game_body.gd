@@ -51,14 +51,14 @@ func _climbs() -> void:
 	await put(l.at + out * 0.7)
 	check(use_named("Climb the ladder"), "the ladder can be taken")
 	p.wish = Vector2(0, -1)
-	var up: bool = await until(func() -> bool: return p.doing != "ladder", 12.0)
+	var up: bool = await until(func() -> bool: return p.doing == "", 14.0)
 	p.wish = Vector2.ZERO
 	await seconds(0.5)
 	check(up and p.global_position.y > l.height - 0.5 and p.is_on_floor(), "climbs to the platform and stands on it", p.global_position)
 	check(p.on_lookout(), "and is on the lookout")
 	check(use_named("Climb down"), "the way down is offered")
 	p.wish = Vector2(0, 1)
-	await until(func() -> bool: return p.doing != "ladder", 12.0)
+	await until(func() -> bool: return p.doing == "", 14.0)
 	p.wish = Vector2.ZERO
 	check(p.global_position.y < 0.3, "and comes down again", p.global_position.y)
 	# A box to climb, beside nothing else.

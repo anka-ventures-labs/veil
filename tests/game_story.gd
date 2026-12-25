@@ -121,7 +121,7 @@ func _ransom() -> void:
 	game.knocked(jin, Vector3.FORWARD)
 	check(game.state.fates.is_empty(), "knocked out is not out of office")
 	game.reach.lift(jin)
-	await seconds(1.2)
+	await until(func() -> bool: return game.player.carrying != null, 4.0)
 	game.reach.put_down()
 	check(game.state.know("captive.jin"), "carried to the hideout, he is a captive")
 	var lin: Node3D = game.court.who("lin")
@@ -133,7 +133,7 @@ func _ransom() -> void:
 	var wu: Node3D = game.court.who("wu")
 	game.knocked(wu, Vector3.FORWARD)
 	game.reach.lift(wu)
-	await seconds(1.1)
+	await until(func() -> bool: return game.player.carrying != null, 4.0)
 	game.reach.stash({"at": Vector3(0, -1.8, 60), "drown": true})
 	check(game.state.fates.get("wu") == "dead" and game.state.tally.killed == 1, "drowning a mark changes the office and counts once")
 

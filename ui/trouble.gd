@@ -40,7 +40,7 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 		if i < heat.level: star(hud, mid, 15.0 * (1.0 + 0.3 * fresh), Color(c, lit))
 		else: star(hud, mid, 14.0, Color(hud.PAPER, 0.28), false)
 	hud.txt(at + Vector2(16, 33), "WANTED" if heat.level > 1 else "SUSPECTED", 17, c, hud.BOLD)
-	hud.txt(at + Vector2(16, 60), heat.words, 15, hud.PAPER, hud.BOLD)
+	hud.txt(at + Vector2(16, 60), heat.words if not heat.seen or heat.get("why", "") == "" else heat.why, 15, hud.PAPER, hud.BOLD)
 	if heat.left > 0.0:
 		var bar := Rect2(at + Vector2(16, 72), Vector2(wide - 32, 5))
 		hud.draw_rect(bar, Color(1, 1, 1, 0.14))
@@ -68,7 +68,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 		title = "Blending in with the crowd"
 		c = hud.JADE
 	var lines := why.size()
-	var high := 62.0 + lines * 24.0
+	var high := (86.0 if not p.hidden else 62.0) + lines * 24.0
 	var at := Vector2(hud.CHART.position.x, foot - high)
 	hud.draw_rect(Rect2(at, Vector2(WIDE, high)), Color(hud.INK, 0.74))
 	hud.draw_rect(Rect2(at, Vector2(5, high)), c)
@@ -86,6 +86,24 @@ static func panel(hud: Control, game: Node3D) -> void:
 			if hud.width(fix, 14, hud.BOLD) <= room: hud.txt(Vector2(from, y + 15), fix, 14, hud.MUTE, hud.BOLD)
 		y += 24
 	if p.hidden: return
+	# Whose eyes are on him at this moment. Guards act; people run, or tell.
+	var eyes: Dictionary = game.watch.eyes
+	var x: float = at.x + 18
+	if eyes.guards + eyes.people == 0: hud.txt(Vector2(x, y + 15), "Nobody can see you", 15, hud.JADE, hud.BOLD)
+	else:
+		if eyes.guards > 0:
+			var words := "%d guard%s" % [eyes.guards, "" if eyes.guards == 1 else "s"]
+			hud.txt(Vector2(x, y + 15), words, 15, hud.RED if how > 1 else hud.PAPER, hud.BOLD)
+			x += hud.width(words, 15, hud.BOLD)
+			if eyes.people > 0:
+				hud.txt(Vector2(x, y + 15), ",  ", 15, hud.MUTE, hud.BOLD)
+				x += hud.width(",  ", 15, hud.BOLD)
+		if eyes.people > 0:
+			var words := "%d %s" % [eyes.people, "person" if eyes.people == 1 else "people"]
+			hud.txt(Vector2(x, y + 15), words, 15, Color("f0a24a") if how > 2 else hud.PAPER, hud.BOLD)
+			x += hud.width(words, 15, hud.BOLD)
+		hud.txt(Vector2(x, y + 15), " can see you", 15, hud.MUTE, hud.BOLD)
+	y += 24
 	# How far off he is seen, and how far his last step was heard.
 	var light: float = game.light_on_player
 	var now: int = Stealth.step(light)
@@ -93,7 +111,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 		var mid := Vector2(at.x + 24 + i * 15, y + 8)
 		if i <= now: hud.draw_circle(mid, 5.0, [hud.JADE, hud.GOLD, hud.PAPER][now])
 		else: hud.draw_arc(mid, 4.5, 0, TAU, 18, Color(hud.MUTE, 0.6), 1.2, true)
-	hud.txt(Vector2(at.x + 76, y + 13), "%s: seen from %d m" % [["Dark", "Half light", "In the light"][now], roundi(Stealth.seen_from(light, p.low(), p.speed()))], 14, hud.MUTE, hud.BOLD)
+	hud.txt(Vector2(at.x + 76, y + 13), "%s, up to %d m" % [["Dark", "Half light", "In the light"][now], roundi(Stealth.seen_from(light, p.low(), p.speed()))], 14, hud.MUTE, hud.BOLD)
 	var age: float = game.state.elapsed - game.watch.step_at
 	var a := clampf(1.6 - age, 0.0, 1.0)
 	if a > 0.0:
@@ -105,6 +123,67 @@ static func panel(hud: Control, game: Node3D) -> void:
 static func keyed(text: String) -> String:
 	for action: String in ["slot1", "crouch", "dress", "use"]: text = text.replace("{%s}" % action, Controls.hint(action))
 	return text
+
+
+# ------------------------------------------------------ people who matter now
+
+## An arrow over somebody's head, or at the edge of the picture towards him,
+## with his name and how long there is. For what happens in the street, and for
+## those who run to tell.
+static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: Color, part := -1.0) -> void:
+	var view: Camera3D = game.view
+	var at: Vector3 = who.eye() + Vector3(0, 0.75, 0)
+	var mid: Vector2 = hud.size * 0.5
+	var room := Rect2(80, 150, hud.size.x - 160, hud.size.y - 420)
+	var q := Vector2.ZERO
+	var out := view.is_position_behind(at)
+	if not out:
+		q = view.unproject_position(at)
+		out = not room.has_point(q)
+	if out:
+		var d: Vector3 = view.global_basis.inverse() * (at - view.global_position)
+		var dir := Vector2(d.x, -d.y * 0.35)
+		if d.z > 0.0 and absf(dir.x) < 0.2 * absf(d.z): dir.x = (1.0 if d.x >= 0.0 else -1.0) * absf(d.z)
+		dir = dir.normalized()
+		q = mid + dir * minf((room.size.x * 0.5) / maxf(absf(dir.x), 0.001), (room.size.y * 0.5) / maxf(absf(dir.y), 0.001))
+		var tip := q + dir * 26
+		var side := dir.orthogonal() * 10
+		hud.draw_colored_polygon(PackedVector2Array([tip, q + dir * 12 + side, q + dir * 12 - side]), c)
+		hud.draw_circle(q, 9, c)
+	else:
+		hud.draw_colored_polygon(PackedVector2Array([q + Vector2(-13, -22), q + Vector2(13, -22), q + Vector2(0, 2)]), Color(hud.INK, 0.85))
+		hud.draw_colored_polygon(PackedVector2Array([q + Vector2(-9, -19), q + Vector2(9, -19), q + Vector2(0, -3)]), c)
+	if part >= 0.0: hud.draw_arc(q - Vector2(0, 0 if out else 13), 19, -PI * 0.5, -PI * 0.5 + TAU * part, 32, c, 3.0, true)
+	var words := "%s  %d m" % [name_, roundi(who.away)]
+	var half: float = hud.width(words, 15, hud.BOLD) * 0.5 + 12
+	hud.txt(Vector2(clampf(q.x, half, hud.size.x - half), q.y + (-34 if not out else 36)), words, 15, hud.PAPER, hud.BOLD, 1, true)
+
+
+static func marks(hud: Control, game: Node3D) -> void:
+	var one: Dictionary = game.encounters.marked()
+	if not one.is_empty(): pointer(hud, game, one.who, one.name, Color("7fd0e8"), one.left / one.most)
+	for who: Node3D in game.watch.tellers():
+		if who.away < 70.0: pointer(hud, game, who, "Witness", Color("f0a24a"))
+
+
+## Rings that run out from him, so that it is plain that he whistled, and how far it goes.
+static func whistle(hud: Control, game: Node3D, age: float, heard: int) -> void:
+	if age > 1.4 or age < 0.0: return
+	var view: Camera3D = game.view
+	var c: Color = hud.GOLD if heard > 0 else hud.PAPER
+	var from: Vector3 = game.player.global_position + Vector3(0, 0.12, 0)
+	for i in 3:
+		var k := clampf((age - i * 0.16) / 1.0, 0.0, 1.0)
+		if k <= 0.0 or k >= 1.0: continue
+		var pts := PackedVector2Array()
+		for j in 49:
+			var on := from + Vector3(cos(TAU * j / 48.0), 0, sin(TAU * j / 48.0)) * 14.0 * k
+			if view.is_position_behind(on):
+				if pts.size() > 1: hud.draw_polyline(pts, Color(c, 0.75 * (1.0 - k)), 2.5, true)
+				pts = PackedVector2Array()
+				continue
+			pts.append(view.unproject_position(on))
+		if pts.size() > 1: hud.draw_polyline(pts, Color(c, 0.75 * (1.0 - k)), 2.5, true)
 
 
 # ------------------------------------------------------------- over their heads

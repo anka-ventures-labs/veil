@@ -48,6 +48,11 @@ func objective() -> void:
 	_until.objective = _time
 
 
+func whistled(heard: int) -> void:
+	_until.whistle = _time
+	_was.whistle = heard
+
+
 func dazzle(much: float) -> void:
 	_white = maxf(_white, much * 1.6)
 
@@ -90,15 +95,23 @@ func _draw() -> void:
 	_touch("throw", [game.throwing.kind, state.bag.get(game.throwing.kind, 0)])
 	_touch("clothes", state.worn)
 	var glass: bool = game.rifle.glass() > 0.5
-	if glass: _scope(mid)
+	if glass:
+		_scope(mid)
+		_tracked(size.y * 0.43)
+		_aimed(size.y * 0.44)
+		Trouble.marks(self, game)
 	elif game.glass_up > 0:
 		_binoculars(mid)
+		_tracked(size.y * 0.42)
+		_aimed(size.y * 0.44)
+		Trouble.marks(self, game)
 		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
 		fade(Rect2(0, 0, size.x, 110), Color(INK, 0.5), Color(INK, 0.0), false)
 		_compass(Vector2(mid.x, 44))
 		_tracked()
+		_aimed()
 		_foes()
 		if p.armed: _cross(mid)
 		elif p.wields == "crossbow": _bow_cross(mid)
@@ -111,6 +124,8 @@ func _draw() -> void:
 		_strip(mid, p)
 		if not game.watch.hunted(): _card(mid)
 		Trouble.heads(self, game)
+		Trouble.marks(self, game)
+		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
 	Stealth.draw(self, game)
 	if not glass:
 		Trouble.panel(self, game)
@@ -147,9 +162,33 @@ func _clock_line() -> String:
 	return "Day %d    %s%s" % [game.state.day, clock(game.state.hour), "    CURFEW" if game.curfew() else ""]
 
 
+## Brackets round what the mission is about, never so small that they cannot be
+## seen, with how far it is.
+func _aimed(round_ := 0.0) -> void:
+	var view: Camera3D = game.view
+	var mid := size * 0.5
+	for o: Node3D in game.guide.objects():
+		var tall := 0.42 if o is StaticBody3D else 1.75
+		var far: float = view.global_position.distance_to(o.global_position)
+		if far > 420.0 or o.get("away") != null and far > 60.0 and round_ <= 0.0: continue
+		var at: Vector3 = o.global_position + Vector3(0, tall * 0.5, 0)
+		if view.is_position_behind(at): continue
+		var q := view.unproject_position(at)
+		if round_ > 0.0 and q.distance_to(mid) > round_: continue
+		var half := maxf(absf(view.unproject_position(at + Vector3(0, tall * 0.5, 0)).y - q.y) + 6.0, 13.0 + 2.0 * sin(_time * 4.0))
+		var wide := half * (1.0 if tall < 1.0 else 0.62)
+		for x: float in [-1.0, 1.0]: for y: float in [-1.0, 1.0]:
+			var corner := q + Vector2(x * wide, y * half)
+			for pass_: Array in [[Color(INK, 0.8), 4.5], [GOLD, 2.2]]:
+				draw_line(corner, corner - Vector2(x * wide * 0.5, 0), pass_[0], pass_[1], true)
+				draw_line(corner, corner - Vector2(0, y * half * 0.5), pass_[0], pass_[1], true)
+		txt(q + Vector2(0, half + 18), "%d m" % roundi(game.player.global_position.distance_to(o.global_position)), 14, PAPER, BOLD, 1, true)
+
+
 ## The marker over the place to go to. When that is out of the picture it waits
 ## at the edge, with an arrow that says which way to turn.
-func _tracked() -> void:
+## Through a glass it keeps within the round of it: `round_` pixels from the middle.
+func _tracked(round_ := 0.0) -> void:
 	var to: Dictionary = game.guide.target()
 	if to.is_empty() or game.player.gone: return
 	var at: Vector3 = to.at + Vector3(0, 2.1, 0)
@@ -160,18 +199,27 @@ func _tracked() -> void:
 	var p: Vector2 = view.unproject_position(at) if not behind else Vector2.ZERO
 	var mid := size * 0.5
 	var room := Rect2(70, 150, size.x - 140, size.y - 400)
-	var words := "%d m" % roundi(way)
-	if behind or not room.has_point(p):
+	# Through a glass, and with what he will shoot before him, it is the straight line that counts.
+	var aims: Array = game.guide.objects()
+	var words := "%d m" % roundi(far if round_ > 0.0 or not aims.is_empty() else way)
+	if behind or (p.distance_to(mid) > round_ if round_ > 0.0 else not room.has_point(p)):
 		var d: Vector3 = view.global_basis.inverse() * (at - view.global_position)
 		var dir := Vector2(d.x, -d.y * 0.35)
 		if behind and absf(dir.x) < 0.2 * absf(d.z): dir.x = (1.0 if d.x >= 0.0 else -1.0) * absf(d.z)
 		dir = dir.normalized()
 		var half := Vector2(size.x * 0.5 - 96, size.y * 0.5 - 215)
-		p = mid + dir * minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+		p = mid + dir * (round_ if round_ > 0.0 else minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001)))
 		var tip := p + dir * 27
 		var side := dir.orthogonal() * 9
 		draw_colored_polygon(PackedVector2Array([tip, p + dir * 15 + side, p + dir * 15 - side]), GOLD)
 	elif far < 2.5: return
+	# The brackets are round it already.
+	elif aims.any(func(o: Node3D) -> bool: return o.global_position.distance_to(to.at) < 3.0) and (round_ > 0.0 or aims[0] is StaticBody3D): return
+	# On whom he aims at it is only a ring, or it would hide him.
+	elif round_ > 0.0 and p.distance_to(mid) < 70.0:
+		diamond(p - Vector2(0, 46), 9, INK, true)
+		diamond(p - Vector2(0, 46), 6.5, GOLD, true)
+		return
 	var pulse := 1.0 + 0.10 * sin(_time * 3.2)
 	diamond(p, 13 * pulse, Color(INK, 0.85), true)
 	diamond(p, 9.5 * pulse, GOLD, true)
@@ -245,7 +293,8 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		plates.size.x = (plates.size.x - 2) * state.armor / 100.0
 		draw_rect(plates, Color("8aa0c8"))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
-	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8"))
+	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
+	if p.winded: txt(Vector2(left + CHART.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
 	if state.health < state.FULL * 0.7 and not p.gone and p.doing == "":
 		var with: String = game.healing.best()
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.FULL - state.health)], 320, 16, PAPER)
@@ -351,22 +400,30 @@ func _objective() -> void:
 	var fresh := clampf((float(_until.get("objective", -99.0)) + 6.0 - _time) / 1.5, 0.0, 1.0)
 	var wide := 336.0
 	var x := size.x - 40 - wide
-	var step: Dictionary = game.missions.step_of(row.id) if not row.is_empty() else {}
+	var step: Dictionary = game.missions.now(row.id) if not row.is_empty() else {}
+	var way: String = "%s   (step %d of %d)" % [step.way, step.n, step.of] if step.has("way") else ""
+	var ways: int = game.missions.options(row.id).size() if way != "" else 0
 	var help: String = step.get("help", "")
 	var text: String = step.get("text", "")
 	text = game.missions.said(text)
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
 	var others: int = game.missions.under_way().size() - 1
-	var high: float = 14.0 + pt(13) + 8 + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
+	var high: float = 14.0 + pt(13) + 8 + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
 	if not row.is_empty():
 		txt(Vector2(x + 18, y), row.title.to_upper(), 13, GOLD, BOLD)
 		y += 10
+		if way != "":
+			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)
+			y += pt(14) + 8
 		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
+	if ways > 1:
+		rich(Vector2(x + 18, y), "{missions} %d other way%s to do this" % [ways - 1, "" if ways == 2 else "s"], wide - 32, 14, JADE)
+		y += pt(13) + 10
 	for c: Array in clock_:
 		txt(Vector2(x + 18, y + pt(14)), c[0], 14, RED if c[1] else GOLD, BOLD)
 		y += pt(14) + 8
@@ -446,7 +503,7 @@ func _foes() -> void:
 	if f.locked: shown.append(f.foe)
 	if game.state.elapsed - f.hit_at < 4.0 and not f.last in shown: shown.append(f.last)
 	for g: Variant in shown:
-		if g == null or not is_instance_valid(g) or not g.up(): continue
+		if g == null or not is_instance_valid(g) or not g.up() or g.get("grit") == null: continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.42, 0)
 		if view.is_position_behind(at): continue
 		var q := view.unproject_position(at)
@@ -529,10 +586,11 @@ func _keys_now(p: Node3D) -> Array:
 	if p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
-	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.fight.hot() and not p.carrying: out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["jump"], "Dodge, counter"], [["aim"], "Block"], [["kill"], "Knife away" if p.knife else "Knife out"], [["wheel"], "Weapons"]]
+	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["scope"], "Zoom"], [["reload"], "Load"], [["wheel"], "Weapons"]]
+	elif game.fight.hot() and not p.carrying and not p.laden(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["jump"], "Dodge, counter"], [["aim"], "Block"], [["kill"], "Knife away" if p.knife else "Knife out"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
 	elif p.holding: out = [[["fire"], "Kill" if game.blade() else "Knock out"], [["use"], "Make him talk"], [["kill"], "Knife away" if p.knife else "Knife out"], [["jump"], "Let go"]]
+	elif p.laden(): out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put chest down"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]
 	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Whistle"], [["throw"], "Throw"], [["map"], "Map"]]

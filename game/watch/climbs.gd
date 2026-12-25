@@ -44,7 +44,7 @@ func _look_for(at: Vector3) -> Dictionary:
 	if not path.is_empty() and Vector2(path[-1].x - street.x, path[-1].z - street.z).length() < 1.5 and path[-1].y < 1.5: return {}
 	var key := _name_of(at)
 	for l: Dictionary in game.marks.of("ladder"):
-		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < 8.0 and absf(l.at.y + l.height - at.y) < 1.5: return {"key": key, "at": l.at, "yaw": l.yaw, "height": l.height}
+		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < 8.0 and absf(l.at.y + l.height - at.y) < 1.5: return {"key": key, "at": l.at, "yaw": l.yaw, "height": l.height, "lean": l.get("lean", 0.0)}
 	return _leg_up(at, key)
 
 

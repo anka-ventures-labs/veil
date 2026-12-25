@@ -49,7 +49,7 @@ func _night() -> bool:
 
 
 func _keeps_hours(row: Dictionary) -> bool:
-	return row.tag not in ["residential", "south"]
+	return row.tag not in ["residential", "south"] and row.tag not in OPEN_HOUSE
 
 
 func tick(dt: float) -> void:
@@ -94,16 +94,19 @@ func can_open(row: Dictionary, from: Vector3) -> bool:
 	return (from - row.at).dot(out) < 0.0 or game.state.know("key." + row.tag)
 
 
+## Nobody in the country bars his door against a guest.
+const OPEN_HOUSE := ["farm", "hamlet", "country", "mountain", "levy", "shelter"]
+
+
 func has_lock(row: Dictionary) -> bool:
 	return not game.world.place(row.get("place", row.id)).get("kind", "") in GATES
 
 
 ## Quietly, and slowly, with a bent nail.
 func pick(row: Dictionary) -> void:
-	game.player.begin("busy", PICKING, func() -> void:
+	game.reach.at_it(row.at, 0.55, "busy", PICKING, "work", func() -> void:
 		game.watch.noise(row.at, 4.0, "door")
 		use(row))
-	game.player.person.pose("work")
 	game.cues.play("pick", row.at)
 
 

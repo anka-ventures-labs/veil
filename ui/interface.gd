@@ -73,6 +73,10 @@ func input(e: InputEvent) -> void:
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: on.wheel(-1)
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: on.wheel(1)
 		elif not e.pressed: on.let_go()
+	elif e is InputEventMagnifyGesture and on.has_method("pinch"): on.pinch(e.factor, e.position)
+	elif e is InputEventPanGesture:
+		if on.has_method("swipe"): on.swipe(e.delta)
+		elif absf(e.delta.y) > 0.35: on.wheel(int(signf(e.delta.y)))
 	elif e is InputEventJoypadMotion: _lean(e)
 	elif e is InputEventKey and e.pressed: _key(e, on)
 	elif e is InputEventJoypadButton and e.pressed:
@@ -89,6 +93,7 @@ func input(e: InputEvent) -> void:
 
 
 func _key(e: InputEventKey, on: Control) -> void:
+	if on == book and book.typed(e): return
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	match key:
 		KEY_UP, KEY_W: on.move(Vector2i(0, -1))

@@ -1,0 +1,72 @@
+{
+"shen":[
+ {"id":"kill","name":"Kill him","steps":[
+  {"text":"Kill Shen Wei.","help":"7:30 to 9:30 he walks up the avenue to the palace with two guards. From 19:30 to 22:00 he sits in the inn south of the canal without them.","mark":{"who":"shen"},"done":["fate shen any"]}]},
+ {"id":"expose","name":"Expose him in public","steps":[
+  {"text":"Find his second ledger in the magistrate's hall.","help":"The yard is open to everybody from 14:00 to 17:00.","mark":{"paper":"second_ledger"},"done":["paper second_ledger"]},
+  {"text":"Nail the ledger to a notice board.","help":"Go to a notice board, press {use}, and choose the ledger.","mark":{"notice":true},"done":["fate shen exposed"]}]},
+ {"id":"persuade","name":"Force him to change","steps":[
+  {"text":"Find his second ledger in the magistrate's hall.","help":"The yard is open to everybody from 14:00 to 17:00.","mark":{"paper":"second_ledger"},"done":["shen.ledger"]},
+  {"text":"Find proof of his debts in Jin Luo's mansion.","help":"It is on the desk. Wear servant's clothes during the day, or climb in at night.","mark":{"paper":"debt_note"},"done":["shen.debt"]},
+  {"text":"Talk to Shen Wei about both.","help":"From 14:00 to 17:00 anybody may speak to him at his desk.","mark":{"who":"shen"},"done":["fate shen persuaded"]}]}],
+"jin":[
+ {"id":"kill","name":"Shoot him from Kiln Knoll","steps":[
+  {"text":"Go to Kiln Knoll with your rifle.","help":"He stands at the salt scales from 9:00 to 12:00.","mark":{"perch":"kiln_knoll"},"done":["vantage kiln_knoll jin"]},
+  {"text":"Shoot Jin Luo.","help":"About 200 metres. He is there from 9:00 to 12:00. Press {wait} to let time pass.","mark":{"who":"jin"},"done":["fate jin any"]}]},
+ {"id":"close","name":"Kill him up close","steps":[
+  {"text":"Kill Jin Luo.","help":"12:00 to 15:00 he sits at the back of the teahouse. After dark he is alone in his mansion.","mark":{"who":"jin"},"done":["fate jin any"]}]},
+ {"id":"expose","name":"Expose him in public","steps":[
+  {"text":"Find the bag of lime in the middle salt store.","mark":{"paper":"salt_sample"},"done":["paper salt_sample"]},
+  {"text":"Find the porters' tally in the west salt store.","mark":{"paper":"porter_tally"},"done":["paper porter_tally"]},
+  {"text":"Nail both to a notice board.","help":"Go to a notice board, press {use}, and choose them.","mark":{"notice":true},"done":["fate jin exposed"]}]},
+ {"id":"ransom","name":"Kidnap him for ransom","steps":[
+  {"text":"Build a hideout first.","help":"Go to an empty shelter with 4 timber and 2 salvage.","mark":{"shelter":true},"done":["camp.1"]},
+  {"text":"Knock Jin Luo out and carry him to your hideout.","help":"Do not kill him. Hold {use} to carry him.","mark":{"who":"jin"},"done":["captive.jin"]},
+  {"text":"Ask Ma Kuan to deliver the ransom letter.","mark":{"who":"ma"},"done":["fate jin ransomed"]}]}],
+"qiao":[
+ {"id":"warn","name":"Warn her","steps":[
+  {"text":"Find the arrest list in the archive library.","mark":{"paper":"arrest_list"},"done":["qiao.listed"]},
+  {"text":"Tell Abbess Qiao that she is on the list.","help":"She is in the temple hall from 5:00 to 8:00, and by the bell after 20:30.","mark":{"who":"qiao"},"done":["fate qiao warned"]}]},
+ {"id":"persuade","name":"Get her to stop giving names","steps":[
+  {"text":"Read the sickbook in the temple hospital.","mark":{"paper":"hospice_book"},"done":["qiao.deserters"]},
+  {"text":"Find the silversmith's receipt in the gardener's house.","mark":{"paper":"silver_receipt"},"done":["paper silver_receipt"]},
+  {"text":"Find out whom she informs.","help":"She carries a letter about it. Knock her out and search her.","mark":{"who":"qiao"},"done":["qiao.informs"]},
+  {"text":"Talk to Abbess Qiao about it.","mark":{"who":"qiao"},"done":["fate qiao persuaded"]}]},
+ {"id":"kill","name":"Kill her","steps":[
+  {"text":"Kill Abbess Qiao.","help":"She is alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["fate qiao any"]}]}],
+"lin":[
+ {"id":"warn","name":"Warn her","steps":[
+  {"text":"Find the order for her arrest in the palace.","help":"It is in the Emperor's rooms.","mark":{"paper":"arrest_order"},"done":["lin.order"]},
+  {"text":"Show Lin Yue the order.","help":"At noon she eats alone in the pond pavilion.","mark":{"who":"lin"},"done":["fate lin warned"]}]},
+ {"id":"shoot","name":"Shoot her from the west wood","steps":[
+  {"text":"Go to the west wood with your rifle.","help":"After dark she sits at a lamp behind the paper windows of the library.","mark":{"perch":"west_wood"},"done":["vantage west_wood lin"]},
+  {"text":"Shoot Lin Yue.","help":"She is in the library from 19:00 to 2:00. Press {wait} to let time pass.","mark":{"who":"lin"},"done":["fate lin any"]}]},
+ {"id":"kill","name":"Kill her up close","steps":[
+  {"text":"Kill Lin Yue.","help":"At noon she eats alone in the pond pavilion. The garden wall is low on the west side.","mark":{"who":"lin"},"done":["fate lin any"]}]}],
+"wu":[
+ {"id":"shoot","name":"Shoot him from Eagle Ledge","steps":[
+  {"text":"Go to Eagle Ledge with your rifle.","help":"He stands on the drill ground from 7:00 to 11:30.","mark":{"perch":"eagle_ledge"},"done":["vantage eagle_ledge wu"]},
+  {"text":"Shoot General Wu.","help":"He is on the drill ground from 7:00 to 11:30, and on the east wall after 18:30. Press {wait} to let time pass.","mark":{"who":"wu"},"done":["fate wu any"]}]},
+ {"id":"persuade","name":"Win him over","steps":[
+  {"text":"Read his letter about pay in the command hall.","mark":{"paper":"pay_letter"},"done":["wu.unpaid"]},
+  {"text":"Find his captains' petition in the armoury.","mark":{"paper":"captains_note"},"done":["wu.captains"]},
+  {"text":"Bring General Wu the petition.","help":"Talk to him in his command hall.","mark":{"who":"wu"},"done":["fate wu persuaded"]}]},
+ {"id":"kill","name":"Kill him up close","steps":[
+  {"text":"Kill General Wu.","help":"At 14:30 he inspects the powder in the armoury. One thunder charge there is enough.","mark":{"who":"wu"},"done":["fate wu any"]}]}],
+"zhao":[
+ {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
+  {"text":"Go to Thunder Rock with your rifle.","help":"He walks in the great courtyard from 15:30.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock zhao"]},
+  {"text":"Shoot the Emperor.","help":"He is in the great courtyard from 15:30 to 17:30. Press {wait} to let time pass.","mark":{"who":"zhao"},"done":["fate zhao any"]}]},
+ {"id":"persuade","name":"Show him the truth","steps":[
+  {"text":"Find the granary count in the palace.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
+  {"text":"Find the four clans' letters in his rooms.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]},
+  {"text":"Talk to the Emperor.","help":"At night he is alone in his rooms.","mark":{"who":"zhao"},"done":["fate zhao persuaded"]}]},
+ {"id":"kill","name":"Kill him up close","steps":[
+  {"text":"Kill the Emperor.","help":"At night he is alone in his rooms.","mark":{"who":"zhao"},"done":["fate zhao any"]}]}],
+"cao":[
+ {"id":"catch","name":"Catch him at the landing","steps":[
+  {"text":"Stop Steward Cao at the landing.","help":"Talk to him, or take him down.","mark":{"who":"cao"},"done":["cao.gone"]}]},
+ {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
+  {"text":"Go to Thunder Rock with your rifle.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock cao"]},
+  {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}]
+}

@@ -34,6 +34,7 @@ const Encounters := preload("res://game/people/encounters.gd")
 const Guide := preload("res://game/guide.gd")
 const Fight := preload("res://game/player/fight.gd")
 const Healing := preload("res://game/healing.gd")
+const Chests := preload("res://game/chests.gd")
 const Bow := preload("res://game/player/bow.gd")
 const Spoils := preload("res://game/people/spoils.gd")
 const Goggles := preload("res://game/goggles.gd")
@@ -95,11 +96,17 @@ var guide: RefCounted
 var trail: Node3D
 var fight: Node
 var bow: Node3D
+var chests: Node3D
+## The one whose lid is up.
+var chest_open := {}
 ## Whose pockets are open.
 var looting: Node3D
 var _wheel_pick := {}
 ## The key for using things is down: {tap, long, time}.
 var _using := {}
+## Seconds until the knife goes away, or -1, and what the hands held before it.
+var _put_away_at := -1.0
+var _before_knife := ""
 var healing: RefCounted
 var goggles: CanvasLayer
 ## The binoculars are up: 0, or which power. And who has been marked with them.
@@ -224,6 +231,7 @@ func begin(data: Dictionary) -> void:
 	story.fated.connect(_fated)
 	story.deed.connect(_deed)
 	economy = Economy.new(story)
+	economy.at_home = func() -> bool: return at_home() and state.tier > 0
 	disguise = Disguise.new()
 	bodies = Bodies.new(self)
 	missions = Missions.new(story)
@@ -270,6 +278,9 @@ func begin(data: Dictionary) -> void:
 	fight.game = self
 	bow = Bow.new()
 	bow.game = self
+	chests = Chests.new()
+	_put_away_at = -1.0
+	_before_knife = ""
 	looting = null
 	_wheel_pick.clear()
 	_using = {}
@@ -278,7 +289,7 @@ func begin(data: Dictionary) -> void:
 	goggles.game = self
 	glass_up = 0
 	marked.clear()
-	for part: Node in [fight, bow, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
+	for part: Node in [fight, bow, chests, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
 	trail.game = self
 	player.struck.connect(func(_from: Vector3) -> void: _hurt_at = state.elapsed)
 	player.setup(self)
@@ -286,7 +297,7 @@ func begin(data: Dictionary) -> void:
 	player.global_position = start.at
 	player.yaw = start.yaw
 	player.pitch = -0.08
-	for part: Node in [doors, watch, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
+	for part: Node in [doors, watch, chests, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
 	if data.get("prototype", false):
@@ -318,7 +329,7 @@ func _stage(node: Node3D) -> Node3D:
 func save(slot: String) -> bool:
 	rifle.store()
 	var data := {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
-		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described,
+		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(),
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
 	var well := Saves.write(slot, data)
 	if well: saved_at = state.elapsed
@@ -346,6 +357,7 @@ func _restore(data: Dictionary) -> void:
 	for who: Node3D in watch.guards + court.six + court.folk: people[who.id] = who
 	# Court bodies are known by their stage number, not their name.
 	bodies.unpack(data.bodies, people)
+	chests.unpack(data.get("chests", []), people)
 	crowd.fill()
 	player.unpack(data.player)
 	if people.has(data.player.carrying): reach.carry(people[data.player.carrying])
@@ -370,6 +382,7 @@ func _physics_process(dt: float) -> void:
 	_keep_using(dt)
 	fight.tick(dt)
 	bow.tick(dt)
+	_put_away(dt)
 	player.tick(dt)
 	_look_through(dt)
 	if _frame % 6 == 0: _weigh()
@@ -387,6 +400,7 @@ func _physics_process(dt: float) -> void:
 	throwing.tick(dt)
 	view.tick(dt)
 	reach.tick(dt)
+	chests.tick()
 	fx.tick(dt, view.global_position)
 	if page == "": guide.tick(dt)
 	if page == "" and _frame % 6 == 0:
@@ -464,6 +478,7 @@ func _weigh() -> void:
 	ward = world.district(player.global_position)
 	light_on_player = light_at(player.chest())
 	disguise.weigh(self)
+	if _frame % 18 == 0: watch.count_eyes()
 
 
 ## What the opening waits for, written down as it happens.
@@ -621,6 +636,8 @@ func say(who: Node3D, text: String, carries: float) -> void:
 # ---------------------------------------------------------------- what is done
 
 func killed(who: Node3D, push: Vector3, how: String) -> void:
+	if how == "knife": done_with_knife()
+	if how != "blast" and how != "fall" and how != "drowned": watch.witnessed(who, true, how)
 	var running: bool = who.is_in_group("watch") and who.runner
 	legend.killed(who, how)
 	who.go_down(true, push)
@@ -640,6 +657,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 
 
 func knocked(who: Node3D, push: Vector3) -> void:
+	watch.witnessed(who, false, "hand")
 	var running: bool = who.is_in_group("watch") and who.runner
 	who.go_down(false, push)
 	scenes.fell(who, false)
@@ -770,6 +788,7 @@ func _ask(w: PackedStringArray) -> bool:
 	if w[1] == "evidence":
 		var chest: Variant = find({"evidence": true})
 		return chest != null and at.distance_to(chest) < w[2].to_float()
+	if w[0] == "vantage": return _overlooks(w[1], w[2])
 	var to: Variant = find({"who": w[1]} if court.who(w[1]) else ({"perch": w[1]} if not perch(w[1]).is_empty() else {"place": w[1]}))
 	return to != null and at.distance_to(to) < w[2].to_float()
 
@@ -781,11 +800,35 @@ func perch(id: String) -> Dictionary:
 
 
 ## The point a mission's mark means now, or null.
+## Is he where one shoots from: on the very spot, or anywhere with a clear line
+## to what is meant? A few steps off, a wall may be in the way.
+func _overlooks(from: String, whom: String) -> bool:
+	var spot_: Dictionary = perch(from)
+	if not spot_.is_empty() and player.global_position.distance_to(spot_.at) < 3.0: return true
+	var there: Array = []
+	var who: Node3D = court.who(whom)
+	if who and who.up() and who.visible: there.append(who.global_position + Vector3(0, 1.3, 0))
+	for t: Variant in scenes.stages.get(whom, {}).get("things", {}).values(): if is_instance_valid(t): there.append(t.global_position + Vector3(0, 0.3, 0))
+	return there.any(func(at: Vector3) -> bool: return at.distance_to(player.eye()) < 320.0 and at.distance_to(player.eye()) > 25.0 and _open_line(at))
+
+
+func _open_line(at: Vector3) -> bool:
+	var hit := ray(player.eye(), at, 1)
+	return hit.is_empty() or hit.position.distance_to(at) < 0.6
+
+
 func find(mark: Dictionary) -> Variant:
 	if mark.has("spot"): return Vector3(mark.spot[0], mark.spot[1], mark.spot[2])
 	if mark.has("who"):
 		var f: Node3D = court.who(mark.who)
 		return f.global_position if f and f.up() and not f.gone_away else null
+	if mark.has("shelter"): return guide._shelter()
+	if mark.has("notice"):
+		# The nearest of them.
+		var best: Variant = null
+		for m: Dictionary in marks.of("notice"):
+			if best == null or m.at.distance_to(player.global_position) < best.distance_to(player.global_position): best = m.at
+		return best
 	if mark.has("evidence"): return state.evidence.get("at")
 	if mark.has("perch"): return perch(mark.perch).get("at")
 	if mark.has("paper"):
@@ -981,6 +1024,7 @@ func _captured() -> void:
 	player.gone = true
 	player.scoped = false
 	_lost = watch.taken("beaten")
+	chests.put_down(true)
 	player.armed = false
 	if player.carrying: reach.put_down()
 	_taken = 3.4
@@ -1005,6 +1049,7 @@ func _wake_up() -> void:
 	if _lost.items:
 		note("Your weapons are locked up in %s." % _lost.name)
 		state.facts["evidence.held"] = true
+	if _lost.get("uniform", false): note("They took the guard's uniform. Take another one off a guard.")
 
 
 func leave() -> void:
@@ -1171,6 +1216,7 @@ func _keep_using(dt: float) -> void:
 ## Whoever has a body on his shoulder and wants to fight lets it fall first.
 func _hands_free() -> void:
 	if player.carrying: reach.put_down()
+	chests.put_down(true)
 
 
 # --------------------------------------------------- what the hands hold
@@ -1189,10 +1235,12 @@ func has_hand(id: String) -> bool:
 
 
 func equip(id: String) -> void:
+	if id != "": chests.put_down(true)
 	if not has_hand(id):
 		if watch.seized(id): note("Locked up in %s. Get it back from the evidence chest there." % state.evidence.name)
 		else: note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
 		return
+	if id == "knife" and in_hand() != "knife": _before_knife = in_hand()
 	throwing.held = false
 	if not id in ["knife", "sword", "spear", "crossbow"]: player.wields = ""
 	if id in ["rifle", "pistol"]:
@@ -1283,6 +1331,9 @@ func _aim_up() -> void:
 
 ## One key for the scope: up to the eye, closer, closer still, and down.
 func _scope_step() -> void:
+	if player.wields == "crossbow":
+		bow.look_closer()
+		return
 	if not player.scoped:
 		if glass_up > 0: _lower_glass()
 		if rifle.have("rifle") and rifle.which != "rifle" and not player.armed: rifle.swap()
@@ -1317,7 +1368,26 @@ func _grapple() -> void:
 
 ## The knife out, or away.
 func _knife() -> void:
-	equip("" if player.wields == "knife" else "knife")
+	_put_away_at = -1.0
+	if player.wields == "knife":
+		equip("")
+		return
+	equip("knife")
+
+
+## After a kill the knife goes back by itself, and what was in the hands before
+## comes out again, once nobody is near who would need another.
+func done_with_knife() -> void:
+	if player.wields == "knife": _put_away_at = 1.1
+
+
+func _put_away(dt: float) -> void:
+	if _put_away_at < 0.0: return
+	if player.wields != "knife" or player.gone: _put_away_at = -1.0
+	elif fight.hot() or reach.next or player.doing != "" or player.holding: _put_away_at = 1.1
+	else:
+		_put_away_at -= dt
+		if _put_away_at < 0.0: equip(_before_knife if _before_knife != "knife" and has_hand(_before_knife) else "")
 
 
 func heal() -> void:
@@ -1353,20 +1423,20 @@ func hold_breath(last: bool) -> void:
 
 # ------------------------------------------------------------------- looting
 
+## Searching somebody who is down takes everything that he has.
 func loot(who: Node3D) -> void:
-	player.begin("search", 0.9, func() -> void:
+	reach.at_it(who.global_position, 0.6, "search", 0.9, "search", func() -> void:
 		if not is_instance_valid(who): return
+		# All of it, in one go. What it was stands on the screen.
 		looting = who
-		open("loot"))
-	player.person.pose("search")
+		take_spoils()
+		looting = null)
 	cues.play("pick")
 
 
 ## One thing, or with "" all of it.
 func take_spoils(item := "") -> void:
-	if looting == null or not is_instance_valid(looting):
-		open("")
-		return
+	if looting == null or not is_instance_valid(looting): return
 	var all: Dictionary = Spoils.of(looting)
 	var got: Array = []
 	var arms: Array = []
@@ -1379,13 +1449,6 @@ func take_spoils(item := "") -> void:
 	if all.is_empty():
 		var r: Dictionary = bodies.row_of(looting)
 		if not r.is_empty(): r.stripped = true
-		open("")
-
-
-## His coat over one's own, there and then.
-func wear_his() -> void:
-	Spoils.take(looting, "uniform", self)
-	change_clothes("watchman")
 
 
 # --------------------------------------------------------------- binoculars
@@ -1435,6 +1498,7 @@ func _look_through(dt: float) -> void:
 
 
 func draw_rifle(on: bool) -> void:
+	if on: chests.put_down(true)
 	if on and (player.doing != "" or player.carrying or player.holding): return
 	if on and not rifle.choose():
 		if not state.evidence.is_empty(): note("Your weapons are locked up in %s." % state.evidence.name)

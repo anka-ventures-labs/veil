@@ -83,7 +83,9 @@ func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 		who.title = a.title
 		who.set_meta("stage", "%s.%s" % [id, a.tag])
 		s.who[a.tag] = who
-		if a.has("runs"): s.runs = {"tag": a.tag, "pace": float(a.runs)}
+		if a.has("runs"):
+			s.runs = {"tag": a.tag, "pace": float(a.runs)}
+			who.set_meta("runs", true)
 	for t: Dictionary in row.get("things", []):
 		if not game.state.know("%s.%s.down" % [id, t.tag]): s.things[t.tag] = _thing(id, t)
 

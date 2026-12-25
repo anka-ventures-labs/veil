@@ -112,7 +112,7 @@ func _ropes() -> void:
 		var from: Vector3 = p.global_position
 		check(use_named("Throw the hook"), "with it", [from, p.rope()])
 		p.wish = Vector2(0, -1)
-		await until(func() -> bool: return p.doing != "ladder", 25.0)
+		await until(func() -> bool: return p.doing == "", 25.0)
 		p.wish = Vector2.ZERO
 		await seconds(0.4)
 		check(p.global_position.y > row[3], "up it", p.global_position.snappedf(0.1))
@@ -124,7 +124,7 @@ func _ropes() -> void:
 			down = use_named("Let yourself down")
 			break
 		p.wish = Vector2(0, 1)
-		await until(func() -> bool: return p.doing != "ladder", 25.0)
+		await until(func() -> bool: return p.doing == "", 25.0)
 		p.wish = Vector2.ZERO
 		await seconds(0.4)
 		check(down and p.global_position.y < top - 2.0 and game.state.health == game.State.FULL, "and down again unhurt", p.global_position.snappedf(0.1))

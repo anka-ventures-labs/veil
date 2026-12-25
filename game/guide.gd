@@ -15,6 +15,9 @@ var metres := 0.0
 ## Cards waiting to be shown: {kind: begun, step, done or act, title, text, left, long}
 var cards: Array[Dictionary] = []
 var _clock := 0.0
+## What has an edge of gold now -> its meshes.
+var _edged := {}
+var _gold: StandardMaterial3D
 
 
 func _init(of: Node3D) -> void:
@@ -36,11 +39,56 @@ func target() -> Dictionary:
 		return {}
 	var row: Dictionary = game.missions.followed()
 	if row.is_empty(): return {}
-	var mark: Dictionary = game.missions.step_of(row.id).get("mark", {})
+	var mark: Dictionary = game.missions.now(row.id).get("mark", {})
 	var to: Variant = game.find(mark)
 	if to == null: return {}
 	var f: Node3D = game.court.who(mark.who) if mark.has("who") else null
-	return {"at": to, "name": f.title.left(1).to_upper() + f.title.substr(1) if f else "", "kind": "mission"}
+	var name_: String = f.title.left(1).to_upper() + f.title.substr(1) if f else ""
+	if mark.has("perch"): name_ = game.perch(mark.perch).get("name", "")
+	elif mark.has("notice"): name_ = "Notice board"
+	return {"at": to, "name": name_, "kind": "mission"}
+
+
+## What the step is about, as things in the world: jars and weights to be shot,
+## whoever is to be met or dealt with. Drawn with an edge of gold and brackets.
+func objects() -> Array:
+	if game.state.tracked != "": return []
+	var row: Dictionary = game.missions.followed()
+	if row.is_empty(): return []
+	# While he is led to where he stands for it, what he will aim at shows already.
+	var s: Dictionary = game.missions.now(row.id)
+	var mark: Dictionary = s.get("mark", {})
+	if s.has("stand"): mark = game.missions.step_of(row.id).get("mark", {})
+	if mark.has("stage"):
+		var stage: Dictionary = game.scenes.stages.get(mark.stage, {})
+		var things: Array = stage.get("things", {}).values().filter(func(t: Variant) -> bool: return is_instance_valid(t) and t.visible)
+		return things if not things.is_empty() else stage.get("who", {}).values().filter(func(w: Variant) -> bool: return is_instance_valid(w) and w.up())
+	if mark.has("who"):
+		var who: Node3D = game.court.who(mark.who)
+		if who and who.up() and who.visible and not who.gone_away and not game.missions.options(row.id).is_empty(): return [who]
+	return []
+
+
+## The edge of gold round what is to be shot, as thick as it needs to be seen.
+func edge() -> void:
+	var now: Array = objects().filter(func(o: Node3D) -> bool: return o is StaticBody3D)
+	for o: Variant in _edged.keys():
+		if is_instance_valid(o) and o in now: continue
+		for m: Variant in _edged[o]: if is_instance_valid(m): m.material_overlay = null
+		_edged.erase(o)
+	for o: Node3D in now:
+		if not _edged.has(o): _edged[o] = o.find_children("*", "MeshInstance3D", true, false)
+		if _gold == null:
+			_gold = StandardMaterial3D.new()
+			_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_gold.cull_mode = BaseMaterial3D.CULL_FRONT
+			_gold.grow = true
+			_gold.disable_fog = true
+		_gold.albedo_color = Color(1.0, 0.72, 0.18).lerp(Color(1.0, 0.93, 0.62), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005))
+		_gold.grow_amount = clampf(o.global_position.distance_to(game.player.global_position) * 0.0005, 0.012, 0.09)
+		for m: MeshInstance3D in _edged[o]:
+			m.material_overlay = _gold
+			m.visibility_range_end = 0.0
 
 
 func _height(at: Vector3) -> float:
@@ -87,6 +135,7 @@ func look() -> void:
 
 
 func tick(dt: float) -> void:
+	if DisplayServer.get_name() != "headless": edge()
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = EVERY

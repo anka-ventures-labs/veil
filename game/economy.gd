@@ -4,6 +4,8 @@ extends RefCounted
 
 var story: RefCounted
 var state: RefCounted
+## Is he in his own hideout?
+var at_home := Callable()
 
 
 func _init(of: RefCounted) -> void:
@@ -41,16 +43,26 @@ func recipe_open(r: Dictionary) -> bool:
 	return state.tier >= int(r.get("tier", 0)) and story.holds(r.get("when", []))
 
 
+## What it takes. With a bench of one's own nothing is wasted: half, and at least one.
+func cost(r: Dictionary) -> Dictionary:
+	var out := {}
+	var half: bool = at_home.is_valid() and at_home.call()
+	for item: String in r.takes: out[item] = ceili(int(r.takes[item]) * 0.5) if half else int(r.takes[item])
+	return out
+
+
 func can_make(r: Dictionary) -> bool:
-	for item: String in r.takes:
-		if not state.has(item, int(r.takes[item])): return false
+	var takes := cost(r)
+	for item: String in takes:
+		if not state.has(item, takes[item]): return false
 	if r.gives.has("armor") and (state.armor >= 100.0 or not state.know("has.vest")): return false
 	return recipe_open(r)
 
 
 func make(r: Dictionary) -> bool:
 	if not can_make(r): return false
-	for item: String in r.takes: state.give(item, -int(r.takes[item]))
+	var takes := cost(r)
+	for item: String in takes: state.give(item, -takes[item])
 	for item: String in r.gives:
 		if item == "armor": state.armor = minf(100.0, state.armor + float(r.gives[item]))
 		elif item == "health": state.health = minf(state.FULL, state.health + float(r.gives[item]))

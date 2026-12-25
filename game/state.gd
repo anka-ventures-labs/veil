@@ -8,7 +8,7 @@ const FULL := 150.0
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes"]
 
 var day := 1
 var hour := 6.4
@@ -19,6 +19,8 @@ var health := FULL
 var armor := 0.0
 ## The crossbow is wound and has a bolt in it.
 var wound := false
+## What lies in his safehouses: number of the chest -> {item: count}.
+var stashes := {}
 var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0, "bun": 0, "ration": 0, "medkit": 0, "flash": 0, "smoke": 0, "spear": 0, "sword": 0, "crossbow": 0, "bolt": 0}
 ## Rounds in the rifle.
 var loaded := 5

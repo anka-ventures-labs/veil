@@ -71,6 +71,7 @@ func play() -> void:
 	check(hinge.is_equal_approx(game.doors.rows[0].leaves[0].basis), "starting again keeps open gates aligned with their hinges")
 	var ladder: Dictionary = game.marks.of("ladder")[0]
 	game.player.take_ladder(ladder)
+	await until(func() -> bool: return game.player.doing == "ladder", 3.0)
 	game.player.global_position = ladder.at + Vector3.UP * (ladder.height - 1.0)
 	game.state.health = 5.0
 	game.save("2")
@@ -94,7 +95,7 @@ func _bodies() -> void:
 	var citizen: Node3D = game.crowd.people[0]
 	game.knocked(citizen, Vector3.UP)
 	game.reach.lift(citizen)
-	await seconds(1.0)
+	await until(func() -> bool: return game.player.carrying != null, 4.0)
 	game.save("2")
 	game.load_save("2")
 	check(game.watch.by_id(id).duty.kind == "escort" and not game.watch.by_id(id).up(), "martial law preserves the fallen escort")

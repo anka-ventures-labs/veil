@@ -240,3 +240,13 @@ Not there: fists against townspeople, and wounds that show.
 - F had eight meanings. See "Keys of a fight" in docs/GAME.md, and give no key a second one.
 - `play.sh` refused to update whenever Godot had rewritten `project.godot` or a `.uid`. It now leaves the
   judgement to git, and only puts back what Godot writes by itself.
+
+### Two dozen things from playing
+
+`tests/game_street.gd` holds them all: read it for what the game should do. The ones worth remembering:
+
+- `_settle` turned him and played the pose, and never moved him to the seat. The ladder of the towers leans
+  28 cm, and he went straight up. He whistled without a sound for want of a line in a table. A test that asks
+  whether a thing was called says nothing about whether it can be seen or heard.
+- A thief can be hit, but has no guard's mind, stamina bar or grit: ask `fight.after`, not `hostile`.
+- Ma Kuan sells what there is in his day. Whatever is modern is made, for half in the hideout.

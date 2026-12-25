@@ -45,6 +45,10 @@ var step_loud := 0.0
 var step_at := -9.0
 ## When a blow last fell on the player.
 var blow_at := -9.0
+## The worst that anybody has told of him or seen: stars, until when, and what it was.
+var crime := {"stars": 0, "until": -1.0, "words": ""}
+## Who can see the player now: {guards, people}. Counted a few times a second.
+var eyes := {"guards": 0, "people": 0}
 ## Stands in for game.legend in tests.
 var told: RefCounted
 
@@ -418,6 +422,60 @@ func found_body(g: Node3D, r: Dictionary) -> void:
 	send_runner(g.ward, at)
 
 
+## Something was done to somebody. A guard who saw it needs nobody to tell him:
+## he comes. People run, or run to a guard, and until one gets there it is not
+## known. Whom nobody saw, nobody looks for.
+func witnessed(whom: Node3D, dead: bool, how: String) -> void:
+	var p: Node3D = game.player
+	# A shot from far off is another matter: hunt.gd.
+	if how == "shot" and whom.away > 25.0: return
+	var watchman: bool = whom.is_in_group("watch")
+	var saw := false
+	for g in guards:
+		if g == whom or not g.up() or not g.visible or g.away > 45.0 or g.held_by: continue
+		var alert_ := 0.6
+		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert_) < 0.06 or not game.clear(g.eye(), p.chest()): continue
+		saw = true
+		g.spot()
+	if saw: _accuse((4 if dead else 3) if watchman else 3, "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else "somebody"])
+	for who: Node3D in game.around(p.global_position, 20.0):
+		if who != whom and who.is_in_group("townsfolk") and who.up() and sees(who): who.fright(whom.global_position, true)
+
+
+func _accuse(stars: int, words: String) -> void:
+	if stars >= int(crime.stars) or crime.until < game.state.elapsed: crime = {"stars": stars, "until": game.state.elapsed + 75.0 * game.level().patience, "words": words}
+
+
+## Somebody of the street reached a guard with it.
+func reported() -> void:
+	_accuse(2, "Somebody told the guards about you.")
+	game.note("A witness has told a guard about you.")
+
+
+## Is this one of the street looking at the player?
+func sees(who: Node3D) -> bool:
+	var p: Node3D = game.player
+	if p.hidden or p.gone: return false
+	var to: Vector3 = p.global_position - who.global_position
+	return (to.length() < 1.5 or who.forward().dot(to.normalized()) > 0.1) and game.light_on_player > 0.12 and game.clear(who.eye(), p.chest())
+
+
+## Those of the street who are on their way to a guard.
+func tellers() -> Array:
+	return game.crowd.people.filter(func(w: Node3D) -> bool: return is_instance_valid(w) and w.up() and w.mood == w.Mood.TELL)
+
+
+func count_eyes() -> void:
+	var p: Node3D = game.player
+	eyes = {"guards": 0, "people": 0}
+	if p.hidden or p.gone: return
+	for who: Node3D in game.around(p.global_position, 40.0):
+		if not who.up() or who.held_by: continue
+		if who.is_in_group("watch"):
+			if Senses.sight(who.eye(), who.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), 0.0) > 0.02 and game.clear(who.eye(), p.chest()): eyes.guards += 1
+		elif who.is_in_group("townsfolk") and who.away < 18.0 and sees(who): eyes.people += 1
+
+
 # Shouting carries thirty metres, and a moment passes before anybody moves.
 func _tell(g: Node3D, at: Vector3, hunt: bool) -> void:
 	for other in guards:
@@ -438,6 +496,12 @@ func drum_of(ward: String) -> Dictionary:
 	for d: Dictionary in _drums:
 		if d.at.distance_to(at) < best.at.distance_to(at): best = d
 	return best
+
+
+## A chest was carried somewhere else, and is looked into there.
+func moved(from: Vector3, to: Vector3) -> void:
+	for s: Dictionary in _spots:
+		if s.kind == "chest" and s.at.distance_to(from) < 0.3: s.at = to
 
 
 ## The way up to something that is not on the ground, or nothing.
@@ -560,7 +624,10 @@ func heat() -> Dictionary:
 	if hunters > 0: out.level = 2 if hunters < 3 else 3
 	elif asks or looks: out.level = 1
 	if loud: out.level = 5 if city > 0.0 else (4 if hunters > 0 else 3)
+	# What was seen or told counts for as long as they look for him.
+	if crime.until > game.state.elapsed and (out.level > 0 or hunters > 0): out.level = maxi(out.level, crime.stars)
 	if out.level == 0: return out
+	out.why = crime.words if crime.until > game.state.elapsed else ""
 	if sees: out.words = "They see you. Run or fight."
 	else:
 		if hunters > 0: left = maxf(0.0, 14.0 - gap) + search
@@ -668,7 +735,14 @@ func taken(cause := "beaten") -> Dictionary:
 		if state.evidence.is_empty(): state.evidence = strongroom(game.player.global_position)
 		for what: String in items: state.evidence.items[what] = state.evidence.items.get(what, 0) + items[what]
 	game.disguise.describe(state.worn, state.elapsed, KNOWN_DAYS * 1440.0)
-	return {"cause": cause, "place": state.evidence.get("place", ""), "name": state.evidence.get("name", ""), "items": items, "coin": coin, "hours": 24.0,
+	# Their own coat they take back. The next one is on the next guard.
+	var coat: bool = state.worn == "watchman"
+	if coat:
+		state.clothes.erase("watchman")
+		state.worn = "townsman" if "townsman" in state.clothes else "field"
+		game.player.dress(state.worn)
+	crime = {"stars": 0, "until": -1.0, "words": ""}
+	return {"uniform": coat, "cause": cause, "place": state.evidence.get("place", ""), "name": state.evidence.get("name", ""), "items": items, "coin": coin, "hours": 24.0,
 		"clothes": state.worn if state.worn != "field" else "", "days": KNOWN_DAYS}
 
 

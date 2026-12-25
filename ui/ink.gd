@@ -130,3 +130,11 @@ func rich_high(s: String, wide: float, size_ := 18.0) -> float:
 
 static func clock(hour: float) -> String:
 	return "%02d:%02d" % [int(hour), int(fposmod(hour, 1.0) * 60.0)]
+
+
+## A small green house: a place of his own.
+func house(at: Vector2, r: float) -> void:
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0), at + Vector2(r, 0), at + Vector2(r, r * 1.2), at + Vector2(-r, r * 1.2), at + Vector2(-r, 0)]), INK)
+	r *= 0.72
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0)]), JADE)
+	draw_rect(Rect2(at + Vector2(-r, 0), Vector2(r * 2, r * 1.2)), JADE)

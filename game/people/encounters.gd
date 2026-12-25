@@ -70,6 +70,14 @@ func offers(at: Vector3) -> Array[Dictionary]:
 	return out
 
 
+## Whom it is about, for the marker: {who, name, left, most}, or {}.
+func marked() -> Dictionary:
+	if now.is_empty() or not now.has("mark"): return {}
+	var who: Node3D = game.scenes.actor("%s.%s" % [now.id, now.mark])
+	if who == null or not who.up(): return {}
+	return {"who": who, "name": now.goal, "left": maxf(0.0, float(now.stays) - _after), "most": float(now.stays)}
+
+
 func _follow(dt: float) -> void:
 	_after += dt
 	var good: bool = now.good.any(func(way: Array) -> bool: return way.all(func(f: String) -> bool: return game.state.know(f if game.state.know(f) else now.id + "." + f)))
@@ -84,6 +92,13 @@ func _follow(dt: float) -> void:
 		var here: String = game.world.district(game.player.global_position)
 		game.story.apply(now.then.map(func(l: String) -> String: return l.replace("trust here", "trust " + here)))
 		game.state.tally.helped += 1
+		# Thanks one can hold in the hand.
+		var got: Array = []
+		for item: String in now.get("gives", {}):
+			game.state.give(item, int(now.gives[item]))
+			got.append("%s x%d" % [game.Spoils.title(item, game.story.goods), int(now.gives[item])])
+		game.note(("They thank you: " + ", ".join(got) + ". " if got else "") + "People here trust you more.")
+		game.cues.play("coin")
 	game.scenes.strike(now.id)
 	now = {}
 	_clock = randf_range(BETWEEN.x, BETWEEN.y)

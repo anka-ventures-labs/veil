@@ -6,6 +6,10 @@ enum Life { UP, OUT, DEAD }
 
 const LAYER := 2
 const FAR := 90.0
+## From this pace on it is running, for how many seconds, and the pace after it.
+const RUNNING := 3.0
+const RUNS := 11.0
+const SPENT := 1.9
 ## Metres from the player within which bodies fall by themselves.
 const TUMBLES := 90.0
 
@@ -42,6 +46,9 @@ var _waiting := false
 var _speed := 0.0
 ## Knocked back, metres a second, and soon over.
 var _shove := Vector3.ZERO
+## Breath left, 0 to 1. Who has none walks until he has got some back.
+var breath := 1.0
+var winded := false
 var _drop := 0.0
 var _blocked := 0.0
 var _owed := 0.0
@@ -159,7 +166,14 @@ func stride(dt: float) -> void:
 	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
 	dt = _owed
 	_owed = 0.0
-	var want := pace if _leg < _path.size() and busy <= 0.0 else 0.0
+	var most := minf(pace, SPENT) if winded else pace
+	if _speed > RUNNING:
+		breath = maxf(0.0, breath - dt / RUNS)
+		if breath <= 0.0: winded = true
+	else:
+		breath = minf(1.0, breath + dt / 9.0)
+		if breath > 0.45: winded = false
+	var want := most if _leg < _path.size() and busy <= 0.0 else 0.0
 	if want > 0.0 and away < 40.0: want *= _room(dt)
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before := global_position
@@ -238,6 +252,9 @@ func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
 	var top: Vector3 = ladder.at + Vector3(0, ladder.height, 0)
 	rotation.y = ladder.yaw
 	pose("ladder")
+	person.rung_from = ladder.at.y if ladder.get("lean", 0.0) > 0.0 else INF
+	# On the rungs all the way, which lean.
+	top -= out * float(ladder.get("lean", 0.0)) * float(ladder.height)
 	climbing = create_tween()
 	if not up: climbing.tween_property(self, "global_position", top, maxf(0.4, global_position.distance_to(top) / 2.5))
 	else: climbing.tween_property(self, "global_position", ladder.at, 0.3)
@@ -246,6 +263,7 @@ func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
 	climbing.tween_callback(func() -> void:
 		climbing = null
 		rungs = {}
+		person.rung_from = INF
 		jump_to(global_position)
 		after.call())
 

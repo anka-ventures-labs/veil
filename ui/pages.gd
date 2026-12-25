@@ -36,8 +36,8 @@ func title(kind: String) -> String:
 		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
 		"wait": return "Let time pass"
-		"loot": return game.looting.title.left(1).to_upper() + game.looting.title.substr(1) if game.looting and is_instance_valid(game.looting) else ""
 		"sleep": return "Sleep"
+		"chest": return "Your safehouse" if game.chests.is_stash(game.chest_open) else "Chest"
 		"clothes": return "What to wear"
 		"talk": return game.talking.get("name", "")
 		"leave": return "The way out"
@@ -68,13 +68,7 @@ func rows(kind: String) -> Array[Dictionary]:
 		"trade": _trade(out)
 		"craft": _craft(out)
 		"hideout": _hideout(out)
-		"loot":
-			if game.looting == null or not is_instance_valid(game.looting): return out
-			var all: Dictionary = game.Spoils.of(game.looting)
-			if not all.is_empty(): out.append({"label": "Take everything", "act": game.take_spoils.bind("")})
-			if all.has("uniform") and game.state.worn != "watchman": out.append({"label": "Put on his uniform now", "icon": "uniform", "spoil": "uniform", "act": game.wear_his})
-			for i: String in all: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % all[i] if int(all[i]) > 1 else "", "icon": i, "spoil": i, "act": game.take_spoils.bind(i)})
-			out.append({"label": "Leave", "act": game.open.bind("")})
+		"chest": _chest(out)
 		"wait": _wait(out, false)
 		"sleep":
 			_wait(out, true)
@@ -265,7 +259,7 @@ func _trade(out: Array[Dictionary]) -> void:
 			game.state.clothes.append("servant")
 			game.cues.play("coin")})
 	out.append({"label": "Sell", "head": true})
-	for item: String in ["timber", "salvage", "medicine", "rounds", "pistol", "bolt", "spear", "sword", "crossbow"]:
+	for item: String in ["timber", "salvage", "medicine", "bolt", "spear", "sword", "crossbow"]:
 		var row: Dictionary = game.story.goods.items[item]
 		out.append({"label": _lot(row), "note": "%d coin" % game.economy.price(item, false), "item": item, "off": not game.state.has(item, int(row.lot)), "act": func() -> void:
 			if game.economy.sell(item): game.cues.play("coin")})
@@ -279,9 +273,38 @@ func _lot(row: Dictionary) -> String:
 func _craft(out: Array[Dictionary]) -> void:
 	for r: Dictionary in game.story.goods.recipes:
 		if int(r.get("tier", 0)) > 0 and not (game.at_home() and game.state.tier >= int(r.tier)): continue
-		out.append({"label": r.name, "note": _takes(r.takes), "off": not game.economy.can_make(r) or (r.gives.has("health") and game.state.health >= game.state.FULL), "recipe": r, "act": func() -> void:
+		out.append({"label": r.name, "note": _takes(game.economy.cost(r)), "off": not game.economy.can_make(r) or (r.gives.has("health") and game.state.health >= game.state.FULL), "recipe": r, "act": func() -> void:
 			if game.economy.make(r): game.cues.play("build")})
 	out.append({"label": "Close the kit", "act": game.open.bind("")})
+
+
+## A chest that is empty, or one that is a safehouse.
+func _chest(out: Array[Dictionary]) -> void:
+	var c: Dictionary = game.chest_open
+	if c.is_empty(): return
+	if not game.chests.is_stash(c):
+		var need: Dictionary = game.chests.FOUND
+		var can: bool = need.keys().all(func(i: String) -> bool: return game.state.has(i, need[i])) and game.state.stashes.size() < game.chests.MOST
+		out.append({"label": "Make this a safehouse", "note": _takes(need), "off": not can, "help": "A stash the guards do not know about, and a place to sleep and change clothes. You can have %d. The chest then stays here." % game.chests.MOST, "act": func() -> void: game.chests.found_house(c)})
+		out.append({"label": "Carry the chest", "act": func() -> void:
+			game.open("")
+			game.chests.lift(c)})
+		out.append({"label": "Close", "act": game.open.bind("")})
+		return
+	var kept: Dictionary = game.state.stashes[game.chests.number(c)]
+	out.append({"label": "Sleep here", "off": not game.watch.calm(), "act": game.open.bind("sleep")})
+	out.append({"label": "Change clothes", "act": game.open.bind("clothes")})
+	var carried: Array = game.chests.KEEPS.filter(func(i: String) -> bool: return game.state.has(i))
+	if "watchman" in game.state.clothes and game.state.worn != "watchman": carried.append("uniform")
+	if not kept.is_empty():
+		out.append({"label": "In the stash", "head": true})
+		out.append({"label": "Take everything", "act": func() -> void: for i: String in kept.keys(): game.chests.move(c, i, false)})
+		for i: String in kept: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % int(kept[i]), "icon": i, "act": game.chests.move.bind(c, i, false)})
+	if not carried.is_empty():
+		out.append({"label": "On you", "head": true})
+		out.append({"label": "Put everything in", "act": func() -> void: for i: String in carried: game.chests.move(c, i, true)})
+		for i: String in carried: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % (int(game.state.bag.get(i, 0)) if i != "uniform" else 1), "icon": i, "act": game.chests.move.bind(c, i, true)})
+	out.append({"label": "Close", "act": game.open.bind("")})
 
 
 func _hideout(out: Array[Dictionary]) -> void:
@@ -293,7 +316,7 @@ func _hideout(out: Array[Dictionary]) -> void:
 		out.append({"label": next.name, "note": _takes(next.takes), "off": not can, "help": next.line, "act": func() -> void: game.build()})
 	if tier > 0:
 		_wait(out, true)
-		out.append({"label": "Field kit", "act": game.open.bind("craft")})
+		out.append({"label": "Craft: half price here", "act": game.open.bind("craft"), "help": "Weapons, ammunition, grenades and medicine cost half the materials in your hideout."})
 	out.append({"label": "Go out" if tier > 0 else "Leave it", "act": game.open.bind("")})
 
 
@@ -344,11 +367,6 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"pair": ["People killed", str(state.tally.killed)]})
 			out.append({"pair": ["Drums raised", str(state.tally.raised)]})
 			out.append({"text": _trust_words(), "size": 16, "ink": Ink.MUTE})
-		"loot":
-			if row.has("spoil"):
-				out.append({"big": game.Spoils.title(row.spoil, game.story.goods)})
-				out.append({"text": game.Spoils.line(row.spoil, game.story.goods)})
-			else: out.append({"text": "Take weapons, ammunition, food and money from the body.", "ink": Ink.MUTE})
 		"level":
 			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "The story as it was meant.",
 				"ghost": "They notice quickly and look for a long time. The scope gives no distances."}.get(row.get("id", ""), "")})

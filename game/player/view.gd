@@ -73,6 +73,7 @@ func turn(by: Vector2) -> void:
 	var ease_ := 1.0
 	# As fast on the picture whatever the power.
 	if game.glass_up > 0: ease_ = tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
+	elif p.drawn and game.bow.near > 0.0: ease_ = lerpf(1.0, tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5) * 1.4, game.bow.near)
 	elif p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
 	by *= ease_ * float(game.settings.of("sensitivity"))
 	if game.settings.of("invert"): by.y = -by.y
@@ -142,7 +143,7 @@ func tick(dt: float) -> void:
 			# Close over the shoulder, to see along the bolt.
 			var w: float = game.bow.up
 			global_position = global_position.lerp(_boom_near(p, look), smoothstep(0.0, 1.0, w))
-			_fov = lerpf(base, 38.0, smoothstep(0.0, 1.0, w))
+			_fov = lerpf(lerpf(base, 38.0, smoothstep(0.0, 1.0, w)), 14.0, smoothstep(0.0, 1.0, game.bow.near) * w)
 		_closeup(p, dt)
 		if game.glass_up > 0:
 			# From the eye itself, with the shake of two hands in it.

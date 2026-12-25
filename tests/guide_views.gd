@@ -147,6 +147,132 @@ func _begin() -> void:
 				await seconds([0.34, 0.34, 0.4][k])
 				await shot("take_%s_%d" % ["knife" if kill else "arm", k])
 	# A fight as it goes, ten pictures a second, by the real keys: what is pressed, and when.
+	# Is he on the things that he uses? Seen from the side.
+	if _on("places"):
+		var eye := Camera3D.new()
+		eye.fov = 34
+		game.add_child(eye)
+		await fresh(10.0)
+		await empty_streets()
+		game.ui.hud.visible = false
+		var p: Node3D = game.player
+		var side := func(name_: String, at: Vector3, from: Vector3) -> void:
+			eye.global_position = at + from
+			eye.look_at(at)
+			eye.make_current()
+			await shot("place_" + name_)
+		var l: Dictionary = game.marks.of("ladder")[0]
+		var out := Vector3(sin(l.yaw), 0, cos(l.yaw))
+		await put(l.at + out * 1.6 + Vector3(0.8, 0, 0))
+		p.take_ladder(l)
+		await until(func() -> bool: return p.doing == "ladder", 3.0)
+		p.wish = Vector2(0, -1)
+		for high: float in [1.0, 4.3, 7.4]:
+			await until(func() -> bool: return p.global_position.y > high, 9.0)
+			p.wish = Vector2.ZERO
+			await seconds(0.5)
+			await side.call("ladder_%d" % high, p.global_position + Vector3(0, 0.95, 0), Vector3(3.6 * cos(l.yaw), 0.3, -3.6 * sin(l.yaw)) + out * 0.8)
+			p.wish = Vector2(0, -1)
+		await seconds(1.0)
+		await side.call("ladder_over", p.global_position + Vector3(0, 0.6, 0), Vector3(4.6 * cos(l.yaw), 0.6, -4.6 * sin(l.yaw)) + out * 1.0)
+		p.wish = Vector2.ZERO
+		var n := 0
+		for kind: String in ["seat", "pray"]:
+			var all: Array = game.marks.of(kind).filter(func(m: Dictionary) -> bool: return m.at.y < 2.0)
+			for i: int in [0, all.size() / 3, all.size() / 2, all.size() - 1]:
+				var m: Dictionary = all[i]
+				await fresh(10.0)
+				await empty_streets()
+				game.ui.hud.visible = false
+				p = game.player
+				await put(m.at + Vector3(sin(m.yaw), 0, cos(m.yaw)) * 1.1)
+				game.reach._settle("sit" if kind == "seat" else "pray", "sit" if kind == "seat" else "kneel", m)
+				await seconds(2.2)
+				var a: float = p.heading if p.heading != INF else 0.0
+				var from: Vector3 = Basis(Vector3.UP, a) * Vector3(2.4, 0.8, -1.7)
+				if not game.clear(m.at + Vector3(0, 0.9, 0), m.at + from): from = Basis(Vector3.UP, a) * Vector3(-2.4, 0.8, -1.7)
+				await side.call("%s_%d" % [kind, n], p.global_position + Vector3(0, 0.6, 0), from)
+				n += 1
+		eye.free()
+	if _on("ways"):
+		await fresh(10.0)
+		await empty_streets()
+		for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+		game.state.facts.merge({"has.rifle": true, "has.vest": true, "has.knife": true, "has.glass": true}, true)
+		game.state.missions.told = 3
+		game.state.missions.at = {"magistrate": 0, "false_scale": 0}
+		game.state.missions.done = ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"]
+		game.state.missions.followed = "magistrate"
+		game.state.papers.append("second_ledger")
+		game.state.facts["shen.ledger"] = true
+		game.state.stashes = {20: {}}
+		game.missions.choose("magistrate", "persuade")
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		await seconds(1.2)
+		game.guide.cards.clear()
+		game.open("map")
+		game.ui.book.leaf = 1
+		game.ui.book.at = 0
+		await shot("ways_missions")
+		game.ui.book.leaf = 0
+		game.ui.book.seek()
+		game.ui.book.words = "sal"
+		game.ui.book._look_up()
+		await shot("ways_map")
+		game.open("")
+		game.missions.follow("false_scale")
+		game.story.apply(["scene scale"])
+		var knoll: Dictionary = game.perch("kiln_knoll")
+		await put(knoll.at)
+		game.equip("rifle")
+		await seconds(0.8)
+		game.guide.cards.clear()
+		var t: Node3D = game.guide.objects()[0]
+		var aim := func() -> void:
+			for i in 50:
+				var d: Vector3 = t.global_position + Vector3(0, 0.2, 0) - game.player.eye()
+				game.player.yaw = atan2(-d.x, -d.z)
+				game.player.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+				await physics_frame
+		await aim.call()
+		await shot("ways_knoll")
+		game._scope_step()
+		await seconds(0.8)
+		await aim.call()
+		await shot("ways_scope")
+		game._scope_step()
+		game._scope_step()
+		await seconds(0.5)
+		await aim.call()
+		await shot("ways_scope_near")
+		game.player.scoped = false
+		game.draw_rifle(false)
+		game._raise_glass()
+		await seconds(0.6)
+		game.player.yaw += 0.5
+		await seconds(0.2)
+		await shot("ways_glass")
+	if _on("street"):
+		await fresh(12.0)
+		await empty_streets()
+		for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		game.player.puppet = false
+		one_guard(Vector3(30, 0, 3), -PI * 0.5)
+		game.encounters.begin(game.encounters.rows.filter(func(r: Dictionary) -> bool: return r.id == "thief")[0], game.ways.nearest(Vector3(29, 0, 0)))
+		await seconds(0.5)
+		game.reach._whistled = -9.0
+		game.reach.whistle()
+		await seconds(0.35)
+		await shot("street_thief")
+		var c: Dictionary = game.chests.rows[0]
+		game.chests._put(c, Vector3(36.8, 0, 1), 0.0)
+		await seconds(0.3)
+		game.chests.lift(c)
+		await seconds(1.8)
+		game.player.yaw += 0.7
+		await seconds(0.4)
+		await shot("street_chest")
 	if _on("strip"):
 		for row: Array in [["fists", "", {2: "fire", 5: "fire", 9: "fire", 13: "fire", 17: "fire", 21: "fire"}], ["knife", "knife", {5: "jump", 8: "fire", 12: "fire", 16: "fire"}]]:
 			await fresh(10.0)
@@ -232,11 +358,6 @@ func _begin() -> void:
 		await shot("shot_1")
 		await seconds(3.0)
 		await shot("shot_2")
-		game.looting = g
-		game.open("loot")
-		game.ui.page.at = 2
-		await shot("loot")
-		game.open("")
 		game.equip("sword")
 		var h := one_guard(Vector3(36.3, 0, 1.0), -PI * 0.5)
 		h.meter = 1.0

@@ -58,21 +58,26 @@ func setup(of: Node3D) -> void:
 ## Is there anybody to fight here at all?
 ## Anything may be handed in, also somebody who has left the world.
 static func hostile(who: Variant) -> bool:
-	return is_instance_valid(who) and who.up() and who.visible and who.is_in_group("watch")
+	return is_instance_valid(who) and who.up() and who.visible and (who.is_in_group("watch") or who.has_meta("runs"))
+
+
+## One of the watch who is after him. A thief can be hit, but hunts nobody.
+static func after(who: Variant) -> bool:
+	return hostile(who) and who.is_in_group("watch") and who.mind == who.Mind.HUNT
 
 
 ## In a fight: somebody near is after him, or he has just hit somebody.
 ## Is somebody after him close by? Then the hands are for fighting, and nobody
 ## picks up a body instead.
 func hot() -> bool:
-	return on() or game.around(game.player.global_position, 12.0).any(func(g: Node3D) -> bool: return hostile(g) and g.mind == g.Mind.HUNT)
+	return on() or game.around(game.player.global_position, 12.0).any(func(g: Node3D) -> bool: return after(g))
 
 
 func on() -> bool:
 	if locked and hostile(foe): return true
 	if game.state.elapsed - hit_at < 4.0 and hostile(last) and last.global_position.distance_to(game.player.global_position) < 6.0: return true
 	for g: Node3D in game.around(game.player.global_position, 5.0):
-		if hostile(g) and g.mind == g.Mind.HUNT and not g.ranged: return true
+		if after(g) and not g.ranged: return true
 	return false
 
 
@@ -95,7 +100,7 @@ func busy() -> bool:
 ## The hands are free for it.
 func able() -> bool:
 	var p: Node3D = game.player
-	return not p.gone and p.doing == "" and not p.carrying and not p.holding and p.is_on_floor() and not p.scoped
+	return not p.gone and p.doing == "" and not p.carrying and not p.holding and not p.laden() and p.is_on_floor() and not p.scoped
 
 
 # -------------------------------------------------------------------- whom
@@ -183,7 +188,8 @@ func _land() -> void:
 	var heavy: bool = blow[0] in ["kick", "hook"]
 	var place: Vector3 = _whom.global_position + Vector3(0, 1.3 if not blow[0] == "kick" else 1.0, 0) - to.normalized() * 0.2
 	_whom.struck_on = place
-	var how: String = _whom.struck_by_hand(float(blow[3]), heavy, sharp, to.normalized())
+	# Only a guard stands more than one.
+	var how: String = _whom.struck_by_hand(float(blow[3]), heavy, sharp, to.normalized()) if _whom.has_method("struck_by_hand") else "down"
 	match how:
 		"blocked":
 			game.cues.play("parry", _whom.eye())
@@ -210,7 +216,7 @@ func _land() -> void:
 
 ## Is there anybody else to fight here?
 func _more(but: Node3D) -> bool:
-	return game.around(game.player.global_position, 9.0).any(func(g: Node3D) -> bool: return g != but and hostile(g) and g.mind == g.Mind.HUNT)
+	return game.around(game.player.global_position, 9.0).any(func(g: Node3D) -> bool: return g != but and after(g))
 
 
 # --------------------------------------------------------------- step aside
@@ -239,7 +245,7 @@ func dodge() -> bool:
 
 func _threat() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 4.0):
-		if hostile(g) and g.mind == g.Mind.HUNT and not g.ranged: return true
+		if after(g) and not g.ranged: return true
 	return false
 
 
@@ -269,6 +275,10 @@ func tick(dt: float) -> void:
 		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
 		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, Vector2(to.x, to.z).length() + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
 	if p.wields in ["sword", "spear", "crossbow"] and p.doing == "" and not p.drawn: p.person.pose("ready" if on() else "idle")
+	if p.laden():
+		p.person.raise("box")
+		p.person.look_at_point(null)
+		return
 	p.person.raise("" if p.wields in ["sword", "spear", "crossbow"] or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if on() else "")))
 	p.person.look_at_point(foe.eye() if locked else null)
 	if _step_left > 0.0:

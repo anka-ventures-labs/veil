@@ -40,7 +40,7 @@
  {"item":"rounds","when":["fate wu dead"],"times":0.8},
  {"item":"*","when":["fate zhao dead"],"times":1.4},
  {"item":"medicine","when":["fate zhao persuaded"],"times":0.8}],
-"trade":["bun","bolt","medicine","medkit","pistol","rounds","stone","cracker","flash","smoke","thunder","timber","salvage","haws","strings","ribbon"],
+"trade":["bun","haws","medicine","timber","salvage","cracker","spear","sword","crossbow","bolt","hook","stone","strings","ribbon"],
 "recipes":[
  {"name":"Make 5 rifle rounds","takes":{"salvage":2},"gives":{"rounds":5}},
  {"name":"Make 15 pistol rounds","takes":{"salvage":1},"gives":{"pistol":15}},
@@ -49,9 +49,11 @@
  {"name":"Make a flashbang","takes":{"salvage":1,"cracker":1},"gives":{"flash":1}},
  {"name":"Make a smoke grenade","takes":{"salvage":1,"timber":1},"gives":{"smoke":1}},
  {"name":"Make a thunder charge","takes":{"salvage":3,"timber":1,"cracker":1},"gives":{"thunder":1}},
+ {"name":"Make a med kit","takes":{"medicine":2,"salvage":1},"gives":{"medkit":1}},
+ {"name":"Make 5 crossbow bolts","takes":{"timber":1},"gives":{"bolt":5}},
  {"name":"Make medicine (workshop)","takes":{"timber":1,"coin":1},"gives":{"medicine":1},"tier":2},
  {"name":"Make 12 rifle rounds (workshop)","takes":{"salvage":3},"gives":{"rounds":12},"tier":2}],
 "hideout":[
- {"name":"Make it a shelter","takes":{"timber":4,"salvage":2},"line":"A door that shuts and a dry floor. Somewhere to sleep, and somewhere to be carried back to."},
- {"name":"Put in a bench and a stove","takes":{"timber":8,"salvage":5},"line":"Better rounds for less. Medicine from bark."},
- {"name":"Dig the cellar","takes":{"timber":12,"salvage":8},"line":"Nobody who searches the house will find it. Wait here and the search ends sooner."}]}
+ {"name":"Make it a shelter","takes":{"timber":4,"salvage":2},"line":"Sleep here and heal. You are brought here when you are beaten. Everything you craft here costs half."},
+ {"name":"Put in a bench and a stove","takes":{"timber":8,"salvage":5},"line":"Opens the workshop recipes: medicine, and rifle rounds by the dozen."},
+ {"name":"Dig the cellar","takes":{"timber":12,"salvage":8},"line":"Sleep or wait here even while guards are looking for you. You can also keep a captive."}]}

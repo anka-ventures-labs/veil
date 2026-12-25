@@ -83,8 +83,8 @@ func build() -> void:
 		_mark(made)
 	for m in city.marks: _mark(m)
 	add_child(dressing)
-	var chests: Array = plan.marks.filter(func(m: Dictionary) -> bool: return m.kind == "chest").map(func(m: Dictionary) -> Dictionary: return {"kind": "chest", "at": _v(m.at), "yaw": m.yaw})
-	dressing.build(plan.props + Dressing.furniture(chests + city.marks))
+	# Chests can be carried about: game/chests.gd stands them where they are.
+	dressing.build(plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest")))
 	Props.bind(field.bind)
 	load("res://people/stock.gd").bind(field.bind)
 	add_child(planting)

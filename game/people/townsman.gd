@@ -111,6 +111,7 @@ func think(dt: float) -> void:
 			if g.global_position.distance_to(global_position) < 4.0:
 				act("point")
 				game.watch.call_out(self, "report")
+				game.watch.reported()
 				g.search_at(saw_at, 40.0)
 				g._know(saw_at)
 				game.disguise.describe(game.state.worn, game.state.elapsed)

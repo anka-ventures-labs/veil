@@ -34,10 +34,6 @@ static func title(item: String, goods: Dictionary) -> String:
 	return TITLES.get(item, goods.items.get(item, {}).get("name", item.capitalize()))
 
 
-static func line(item: String, goods: Dictionary) -> String:
-	return {"uniform": "Lets you walk the streets at night and pass most gates. Guards cannot tell one uniform from another.", "key": "Opens the locked doors of this place."}.get(item, goods.items.get(item, {}).get("line", "Money."))
-
-
 ## Takes one thing off him, all there is of it.
 static func take(who: Node3D, item: String, game: Node3D) -> void:
 	var all: Dictionary = of(who)
