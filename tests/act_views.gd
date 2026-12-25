@@ -91,7 +91,7 @@ func _begin() -> void:
 		await seconds(3.4)
 		game.guide.cards.clear()
 		await shot("raid")
-		await fresh(6.3)
+		await fresh(7.6)
 		game.state.facts.merge({"has.knife": true, "wu.challenged": true, "wu_duel.told": true}, true)
 		game.state.missions = {"at": {"nine_letters": 1}, "done": ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells"], "act": 3, "told": 3, "followed": "nine_letters"}
 		game.missions.choose("nine_letters", "duel")
