@@ -65,10 +65,14 @@ static func panel(hud: Control, game: Node3D) -> void:
 		title = "Hidden: nobody can see you"
 		why = []
 		c = hud.JADE
-	elif game.watch.hunted():
+	elif game.watch.wanted():
 		title = "Guards are after you"
 		c = hud.RED
 		how = 3
+	elif game.watch.hunted():
+		title = "Somebody attacks you"
+		c = hud.RED
+		why = []
 	elif d.blended and how < 3:
 		title = "Blending in with the crowd"
 		c = hud.JADE

@@ -225,7 +225,7 @@ func _cell() -> void:
 
 func _duel() -> void:
 	part("General Wu, man against man")
-	await _at("nine_letters", "wu", 6.0)
+	await _at("nine_letters", "wu", 8.0)
 	game.missions.choose("nine_letters", "duel")
 	game.state.facts["wu.challenged"] = true
 	var wu: Node3D = game.court.who("wu")
@@ -236,7 +236,7 @@ func _duel() -> void:
 	check(game.guide.goal().at.distance_to(foe.global_position) < 1.0, "the marker is on him", game.guide.goal().get("does"))
 	for how: String in ["out", "dead"]:
 		if how == "dead":
-			await _at("nine_letters", "wu", 6.0)
+			await _at("nine_letters", "wu", 8.0)
 			game.missions.choose("nine_letters", "duel")
 			game.state.facts["wu.challenged"] = true
 			game._second()
@@ -247,6 +247,7 @@ func _duel() -> void:
 		check(game.cinema.id == "duel_begins", "they speak first", game.cinema.id)
 		await see_through()
 		check(await until(func() -> bool: return foe.mind == foe.Mind.HUNT, 6.0), "then he comes")
+		check(game.watch.hunted() and not game.watch.wanted() and game.watch.heat().level == 0, "and no star for it: the law has no part in this", game.watch.heat())
 		var p: Node3D = game.player
 		p.puppet = false
 		var from: float = game.state.elapsed
@@ -264,7 +265,7 @@ func _duel() -> void:
 		var fate: String = game.state.fates.get("wu", "")
 		check(fate == ("beaten" if how == "out" else "dead"), "%s: his fate is told" % how, fate)
 		check(game.court.who("wu").gone_away and game.guide.cards.any(func(c: Dictionary) -> bool: return c.kind == "won"), "%s: a card says so, and he is not in his hall any more" % how, game.guide.cards.map(func(c: Dictionary) -> String: return c.title))
-		check(not game.watch.alarmed_anywhere() or how == "dead", "%s: no drum for a fight that was agreed" % how)
+		check(game.watch.crime.until < game.state.elapsed and not game.watch.alarmed_anywhere() or how == "dead", "%s: no drum for a fight that was agreed" % how)
 	part("The way he ended is the way it is told")
 	for how: String in ["dead", "beaten", "arrested", "persuaded"]:
 		await _at("nine_letters", "wu", 12.0)

@@ -324,6 +324,8 @@ func turn_to(to: Mind) -> void:
 
 
 func say(what: String) -> void:
+	# The words of the watch are not his.
+	if alone: return
 	game.watch.call_out(self, what)
 
 

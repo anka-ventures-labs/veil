@@ -499,7 +499,7 @@ func count_eyes() -> void:
 	eyes = {"guards": 0, "people": 0}
 	if p.hidden or p.gone: return
 	for who: Node3D in game.around(p.global_position, 40.0):
-		if not who.up() or who.held_by: continue
+		if not who.up() or who.held_by or who.get("alone") == true: continue
 		if who.is_in_group("watch"):
 			if Senses.sight(who.eye(), who.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), 0.0) > 0.02 and game.clear(who.eye(), p.chest()): eyes.guards += 1
 		elif who.is_in_group("townsfolk") and who.away < 18.0 and sees(who): eyes.people += 1
@@ -673,7 +673,8 @@ func heat() -> Dictionary:
 	var why := ""
 	var left := 0.0
 	for g in guards:
-		if not g.up(): continue
+		# Robbers and duelists are no matter of the law.
+		if not g.up() or g.alone: continue
 		match g.mind:
 			g.Mind.HUNT:
 				hunters += 1
