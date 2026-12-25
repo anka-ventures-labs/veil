@@ -302,6 +302,9 @@ func _controls() -> void:
 			txt(Vector2(x + maxf(w, 46.0) + 10, y + pt(14) * 0.86 + 5), label, s, PAPER)
 			y += line
 	_list(o.x + 40, o.y + high - 112, 300, 2.0 * (pt(17) + 27.0) + 2.0)
+	var k := func(action: String) -> String: return Controls.hint(action)
+	txt(o + Vector2(380, high - 88), "On a horse", 16, GOLD, BOLD)
+	txt(o + Vector2(380, high - 64), "%s %s %s %s ride and turn    %s gallop    %s jump    %s walk    %s get on and off    %s drag a rider down    hold %s: call your horse" % ["forward", "left", "back", "right", "run", "jump", "crouch", "use", "takedown", "whistle"].map(k), 14, PAPER)
 	_foot(o + Vector2(380, high - 32))
 
 

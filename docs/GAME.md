@@ -30,6 +30,8 @@ plain boxes, until then.
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
 | `game/player/bow.gd` | The crossbow, its bolts, and the knife when it is thrown |
 | `game/chests.gd` | Chests that can be carried, hide a body, or be made a safehouse with a stash |
+| `game/riding/` | Horses. `riding.gd` getting on and off, the keys in the saddle, stealing, the whistle, saves. `steed.gd` one horse: ground, walls, fright, breath. `stalls.gd` stables and travel. `road.gd` those who ride past, and mounted guards. `company.gd` somebody of the story who rides along. `cart.gd`. `places.json` where all of it stands |
+| `people/ride.gd` | How one sits on a horse and gets on it, worked out from its saddle, stirrups and reins |
 | `game/story/options.json` | Every way to deal with each of the six, step by step |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
@@ -118,6 +120,26 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 | The grab | `game/player/grab.gd` | From behind always, from in front with luck: more the weaker he is, always while he reels. Then: choke, kill, throw, drag, ask, stuff away |
 | Hiding a body | `Reach._stash` | Hay, chest, barrel, canal, pond. One who sleeps there wakes 300 seconds later than one who lies in the open, and raises no alarm |
 | The kiss | `hold_her`, `hold_him` in `people/fight.gd` | Two poses made for one another, 0.40 m apart |
+
+## Horses
+
+- **On it.** `player.doing` is `"ride"` and `riding.ride()` takes the place of his legs. `player.global_position` hangs
+  0.93 m under the pelvis, so whatever asks for his eye or his chest is right without knowing about horses. `player.able()` says
+  that the hands are free, on foot or in the saddle.
+- **The pose** is not a motion. `person.seat` is a function that says for every picture where pelvis, wrists and ankles are in
+  the world, and `person._sits` lays the bones along it. `Ride.climb` is getting on, and the same backwards is getting off.
+- **Ground.** A steed stands on two pillars that hang 0.55 m over the ground, and its height is asked with rays. `_see_ahead`
+  looks for walls, edges, water and porches, and it brakes by itself; `_way_round` takes it round a trunk or a post.
+  `reset()` puts it back where it last stood free; the pause page has it too.
+- **Fright** is loudness less nerve. Nerve is the kind's own and 0.55 of trust. Trust grows with metres ridden, food and grooming.
+- **Theft.** `riding.theft` tells the watch and whoever stands by. `known_at` is when the brand is known; from then on
+  `disguise.reasons` names it, until the smith of a stable has been paid.
+- **On foot against a rider.** Guards run to where he will be, set their spears when he comes at them, and pull him down if he
+  stands still and is hit twice. After nine seconds of a chase two mounted men come (`road.posse`).
+- **Walkers on horses** are walkers: `riding.seat(who, steed)` puts the horse under them and `steed.paces` turns a pace on foot into a gait.
+- **For missions:** a step may have `horse` {name, kind, at}, which is then his, and `rides` {who, kind, from, to, race} or
+  {who, stand}. Marks are `{"horse": true}` and `{"stable": id}`. Deeds: `do horse gift pony stable_ford Cloud`, `do horse off`.
+- **Pictures:** `tests/riding_views.gd`. **Played with the keys:** `tests/game_riding.gd`, some of it by name: `-- world _gaits _arms`.
 
 ## How a mission ends
 

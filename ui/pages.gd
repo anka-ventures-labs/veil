@@ -135,6 +135,9 @@ func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
 	out.append({"label": "Map and missions", "act": game.open.bind("map")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
+	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
+		game.riding.on.reset()
+		game.open("")})
 	out.append({"label": "Save", "act": _open_slots.bind("save"), "off": game.watch.hunted() or game.player.gone})
 	out.append({"label": "Load", "act": _open_slots.bind("load")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})

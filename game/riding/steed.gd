@@ -124,6 +124,7 @@ func setup(of: Node3D, number: int, what: String, looks: int) -> void:
 	set_meta("horse", self)
 	body = Horse.create(kind, looks)
 	add_child(body)
+	if body.has_signal("hoof"): body.hoof.connect(_hoof_down)
 	_long = clampf(float(body.size.length) * 0.5 - THICK - 0.04, 0.35, 0.8)
 	var pillar := CapsuleShape3D.new()
 	pillar.radius = THICK
@@ -501,6 +502,12 @@ func _tires(dt: float) -> void:
 	_steps(dt)
 
 
+## Each hoof is heard when it comes down.
+func _hoof_down(_foot: int, at: Vector3, hard: float) -> void:
+	if away > 75.0 or game.page not in ["", "talk"]: return
+	game.cues.play("hoof_stone" if game.world.surface_at(at) in ["stone", "tile", "wood"] else "hoof_earth", at, 11.0 * (1.0 - hard))
+
+
 ## Hooves, as loud as it goes.
 func _steps(dt: float) -> void:
 	if flying or absf(speed) < 0.4: return
@@ -508,7 +515,7 @@ func _steps(dt: float) -> void:
 	if _hoof > 0.0: return
 	_hoof = 1.0 if speed < 2.5 else (1.5 if speed < 5.5 else 2.6)
 	var on: String = game.world.surface_at(global_position)
-	game.cues.play("hoof_stone" if on in ["stone", "tile", "wood"] else "hoof_earth", global_position, 9.0 if speed < 2.5 else (4.0 if speed < 5.5 else 0.0))
+	if not body.has_signal("hoof"): game.cues.play("hoof_stone" if on in ["stone", "tile", "wood"] else "hoof_earth", global_position, 9.0 if speed < 2.5 else (4.0 if speed < 5.5 else 0.0))
 	if mode == RIDDEN: game.watch.noise(global_position, (5.0 if speed < 2.5 else (12.0 if speed < 5.5 else 24.0)) * (1.25 if on == "stone" else 0.9), "step")
 
 
