@@ -236,13 +236,13 @@ def front(a, b, line, side, face, tag, skip=(), pick=None, named=None):
     at, since = a, 0; named = dict(named or {})
     while at < b - 4.8:
         want = next((k for k in named if at <= k < at + 12), None)
-        kind, id = named.pop(want) if want is not None else (rng.choice(pick or SHOPS), None); w, d = SIZE[base(kind)]
+        kind, id = named[want] if want is not None else (rng.choice(pick or SHOPS), None); w, d = SIZE[base(kind)]
         if at + w > b:
             if at + 5 <= b and kind != "shop_c": kind, w, d = "shop_d", 5, 9
             else: break
         mid = at + w / 2
         if any(p - w / 2 - .8 < mid < q + w / 2 + .8 for p, q in skip): at += .5; continue
-        k = line + side * d / 2; x, z = (mid, k) if face in (S, N) else (k, mid)
+        named.pop(want, None); k = line + side * d / 2; x, z = (mid, k) if face in (S, N) else (k, mid)
         it = put(kind, x, z, face, tag, id=id); since += 1; at += w + (2.6 if since % 4 == 0 else .12)
         for _ in range(rng.randint(0, 3)): beside(it, rng.choice((-1, 1)) * rng.uniform(2, w / 2 - .5), d / 2 + rng.uniform(.6, .95), rng.choice(["jar_large", "sacks", "jar_small", "wooden_barrel", "wicker_basket_01", "barrel_wine", "wine_jars", "steamers", "silk", "bench", "basket_flat", "tub"]), rng.uniform(-.4, .4))
 
@@ -293,6 +293,21 @@ def trade():
     for x in range(-222, 230, 27):
         if abs(x) > 18 and abs(x - CANAL) > 16 and abs(x - 58) > 6 and abs(x - 168) > 6 and abs(x + 120) > 6: tree("willow", x + rng.uniform(-2, 2), 294.2, .9)
     for x in range(-214, 230, 30): props.append(dict(name="lantern_string", at=[x, 4.4, 275], to=[x + rng.uniform(-2, 2), 4.4, 288], yaw=0)) if abs(x) > 16 and abs(x - CANAL) > 14 and not 26 < x < 86 else None
+
+
+def back_lanes():
+    """What people put out behind their houses: wood, jars, washing, a tree, a bench in the sun."""
+    dice = random.Random(31)
+    for x0, z0, x1, z1 in ((-23.4, 24, -23.4, 92), (-32, 124, -32, 216), (23.4, 24, 23.4, 92), (23.6, 122, 23.6, 216), (-23.4, -92, -23.4, -12), (23.4, -92, 23.4, -12), (-126.4, 26, -62, 26), (-230, 26, -140, 26), (118, 26, 230, 26), (-134.6, -100, -134.6, -14), (-228, -42.6, -34, -42.6), (118, -42.6, 200, -42.6), (112, 100, 230, 100), (112, 113, 140, 113),
+                           (-230, 240, -20, 240), (-230, 250, -20, 250), (112, 236, 150, 236), (236, -250, 236, -20), (236, 24, 236, 210), (-236.6, 124, -236.6, 214), (147.6, -250, 147.6, -130), (-147.4, -250, -147.4, -130)):
+        L = math.hypot(x1 - x0, z1 - z0); at = dice.uniform(1, 5)
+        while at < L:
+            x, z = x0 + (x1 - x0) * at / L + dice.uniform(-.3, .3), z0 + (z1 - z0) * at / L + dice.uniform(-.3, .3); q = dice.random()
+            if q < .14: tree(dice.choice(("elm", "scholar", "persimmon", "willow")), x, z, dice.uniform(.7, .95))
+            elif q < .20 and not any(abs(i["at"][0] - x) + abs(i["at"][2] - z) < 24 and B.overlap(B.corners(i, .2), [(x - 1.9, z - 1.9), (x + 1.9, z - 1.9), (x + 1.9, z + 1.9), (x - 1.9, z + 1.9)]) for i in items): put("haystack" if dice.random() < .5 else "corn_rack", x, z, E if abs(x1 - x0) < 1 else S, "street")
+            else:
+                for k in range(dice.randint(1, 3)): thing(dice.choice(("firewood", "firewood", "jar_large", "jar_small", "wooden_barrel", "barrel_old", "wicker_basket_01", "bench", "stool_rough", "log", "broom", "cart_hand", "clothes_line", "vat_water", "barrel_broken", "trough", "ladder", "wooden_bucket_01")), x + dice.uniform(-.2, .2) + (k * 1.15 if abs(x1 - x0) > 1 else 0), z + dice.uniform(-.2, .2) + (k * 1.15 if abs(x1 - x0) < 1 else 0), dice.uniform(0, 6.28))
+            at += dice.uniform(5, 11)
 
 
 def west_market():
@@ -664,7 +679,7 @@ def picture(path):
 
 
 def main():
-    for step in (fortify, water, palace, steward, secretariat, archive, guild, temple, barracks, opera, streets, trade, west_market, canal_market, houses, granary, poor, harbour, outside, high, watch): step()
+    for step in (fortify, water, palace, steward, secretariat, archive, guild, temple, barracks, opera, streets, trade, west_market, canal_market, houses, granary, poor, harbour, outside, high, back_lanes, watch): step()
     way, missed = over(); bad = check() + missed; paved = cover() / 1.0; plants, wood = grow(paved)
     districts = [("The Palace", [-146, -272, 146, -119]), ("Steward's House", [-236, -262, -147, -121]), ("The Secretariat", [-127, -109, -28, -49]), ("Censor's Archive", [-229, -109, -137, -45]), ("Merchants' Guild", [27, -109, 90, -49]), ("Pagoda Temple", [112, -108, 198, -42]), ("Guard Barracks", [150, -264, 236, -119]),
                  ("Moon Garden Theatre", [29, 31, 87, 95]), ("West Market", [-128, 30, -58, 95]), ("Canal Market", [66, 113, 94, 222]), ("State Granary", [144, 116, 234, 216]), ("The Reeds", [-238, 113, -29, 224]), ("Harbour", [-288, 233, 288, 330]), ("Cross Street", [-240, -10, 240, 26]), ("Grand Avenue", [-24, -119, 24, 228]), ("Good Wells", [-240, -272, 240, 228]), ("South Bank", [-288, 380, 288, 576])]

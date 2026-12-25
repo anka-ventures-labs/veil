@@ -3,7 +3,8 @@
 The game holds several places and shows one at a time. A place is a folder of data
 under `places/`; the code that builds and runs it is the same for all. The first is
 Lingzhou with Stone Ford. The second is **Last Well**, a garrison town at the edge of
-the desert and the ground for Act 3.
+the desert and the ground for Act 3. The third is **Yunjing**, the capital, with its river harbour: the
+ground for Act 4.
 
 ## What belongs to a place
 
@@ -23,9 +24,17 @@ the desert and the ground for Act 3.
 - `streets`: the first city stands on ground of its own with a canal cut in it. A new
   place says `false`, and its land runs through under the houses. Keep the town
   itself at height 0: a few old rules of the game take the street to be there.
+- A place with streets of its own (`streets` true) says in `ground` how far its flat
+  ground reaches, where water is cut into it, and which picture paves it. Yunjing does.
+  `paved` and `joins` go with it.
+- `plain_from`: past so many metres a block of 48 m is drawn as one plain mesh. For
+  large places, see below.
+- `sealed`: a gate and the ground behind it that stay shut until a fact of the story
+  holds. The palace in Yunjing is one: `place.palace.open`. The map of ways leaves the
+  ground out, so bake it again when the day comes.
 - `zones`: whose ground is what. `more` adds areas, an area may name its own `rank`
   (0 anybody's, 3 forbidden), `open` opens a tag for some hours, `walls` are the boxes
-  whose walk is forbidden. Use the tags that clothes in `goods.json` already know
+  whose walk is forbidden, `roofs` where nobody minds people on them. Use the tags that clothes in `goods.json` already know
   (`barracks`, `temple`, `yamen`), and disguises work without another line.
 - `travel`: where it lies on the chart, which facts open it, hours to the others,
   where one arrives and from where one sets off.
@@ -84,6 +93,57 @@ place is taken down and the other built, some hours pass, and he stands on the s
 
 Last Well is closed until the fact `place.border.open` is set. A mission does it with
 `"then": ["fact place.border.open"]`.
+
+Yunjing is closed until `place.capital.open` is set. Its palace opens with
+`place.palace.open`.
+
+## Yunjing: places with a name
+
+For whoever writes Act 4. All of these are ids for `place`, `find` and `spot` in the
+story's files. "In" means that there is a room to walk into; the others have a yard,
+and their houses are shut.
+
+| Where | Ids |
+| --- | --- |
+| Harbour | `harbour_square` below the south gate, `harbour`, `ship_stop` (where one arrives), `mooring`, `customs` in, `customs_gate`, `sailors_inn` in, `river_temple`, `crane`, `stables`, `stable_master`, `horse_yard`, stores `store_226` to `store_54`, `store_e124`, `store_e144` in, `boat_bridge` over the river |
+| Avenue and streets | `drum_tower`, `south_gate`, `east_gate`, `west_gate`, `teahouse` in, `inn` in, `wine_house` in, `avenue_bridge`, `east_bridge`, `palace_square`, `palace_gate` shut |
+| Markets | `west_market` with the trader, `canal_market`, `fishmonger`, `healer`, `smithy` |
+| Moon Garden Theatre | `opera_gate`, `opera_side_gate`, `opera` the yard, `opera_stage`, `opera_back` behind it, galleries `opera_west` and `opera_east` with stairs, `opera_master`, `players_house` |
+| Grand Steward Cao at home | `steward_gate`, `steward_side_gate` for the kitchens, `steward_street`, `steward_court`, `steward_hall` in, `steward_house` in, `steward_library` in, `steward_treasury` in, `steward_garden`, `steward_pavilion` |
+| Cao at work | `secretariat_gate`, `secretariat_side_gate`, `secretariat_yard`, `secretariat` in, `clerks_room` in, `records_room` in, `seal_office` |
+| Censors | `archive_gate`, `archive_back_gate`, `archive_yard`, `archive` in, the house of files, `censorate` in, `censor_house`, `reading_room`, `copyists_room` |
+| Those who pay him | `guild_gate`, `guild_yard`, `guild_hall` in, `guild_vault` in, `guild_office` |
+| Grain | `granary_gate`, `granary_north_gate`, `granary_yard`, `granary_1` and on in, `granary_office` |
+| Guards | `barracks_gate`, `drill_yard`, `command_hall` in, `armoury` in, `prison` in, `prison_yard`, `captains_house` |
+| The Reeds | `reeds_square`, `reeds_well`, `reeds_temple` in, `reeds_pavilion`, `hideout` in, the ferryman's store, `roof_deck_1` to `3` |
+| Temple and garden | `temple_gate`, `temple_hall` in, `pagoda` in, `bell`, `drum`, `garden_pavilion` |
+| Outside | `east_stop`, `west_stop`, `ferry_landing`, `ferry_south`, `ferry_hamlet`, `graves`, `kiln` (a second hideout), `river_shrine` |
+| Ledges | `steward_view`, `harbour_view`, `market_view`, `granary_view` on fire towers; `south_wall`, `west_wall` over the archive, `east_wall`; `reed_hill`, `west_hill` |
+
+- **Over the roofs.** The poor lanes, the Reeds, are 160 tall houses whose roofs all join:
+  gable to gable, back to back, and by planks over the lanes. Ladders lead up at both ends
+  of rows and on three drying floors. Nobody minds him up there, by `roofs` in `zones`; on
+  any other roof they do. `over` in the plan is one way of 255 m from end to end.
+- **By water.** Canal, moat and river are open to one another: the water gate's grille is
+  up. Sampans and ships lie there, and all ships at the piers can be stepped onto.
+  **There is no boat that he can steer.** That is work for the riding part.
+- **Who is there already**: Bai Ruo at the inn, Mrs. Hu the trader, Doctor Qing, Old Shu of
+  the stables, Ferryman Lu. A few lines each and no story. Lin Yue, Cao and the stage
+  fighter are not there.
+
+## Large places
+
+A city three times as large cannot be drawn like Lingzhou. What was done for it:
+
+- `city/kit/plain.py` makes a plain form of every building from its solid shape, some
+  ninety triangles in the surfaces of the real one. `world/city.gd` joins those of a
+  block of 48 m, and the engine shows either the block or what stands in it
+  (`visibility_parent`). What is taller than 13.5 m stays itself. Run `plain.py` when a
+  building of the kit changes. Through a scope the plain forms begin farther off.
+- `tools/navigate.gd` lets go of roofs and ledges that no way leads to, and
+  `ways.lay_out` keeps the map of ways a second time in squares, to find quickly what
+  is nearest to somebody.
+- The crowd is as large as elsewhere and stands where he is.
 
 ## What it costs
 

@@ -8,7 +8,7 @@ level is y = 0. Colours are linear unless a name says otherwise.
 | `addons/anka_world` | Atum World, copied whole at the commit in `engine.lock.json`. Never edited here | nothing |
 | `world/` | Daylight and weather, the shared scanned surface, ground, water, the country outside the walls, `world.gd` which assembles the city | engine, `art/`, `city/` |
 | `city/` | `plan.py` writes `plan.json`, the one definition of what stands where. `kit/` makes building meshes | numpy |
-| `places/` | The places: `places.gd` reads `<id>/place.json`, which names a plan, a land and a map of ways. `border/` is Last Well. [PLACES.md](PLACES.md) | numpy for what it is made with |
+| `places/` | The places: `places.gd` reads `<id>/place.json`, which names a plan, a land and a map of ways. `border/` is Last Well, `capital/` Yunjing. [PLACES.md](PLACES.md) | numpy for what it is made with |
 | `nature/` | Trees, planting, hills, props | engine, `art/` |
 | `people/` | Bodies, period dress, motion, faces | engine |
 | `animals/` | Horses, mule, ox: bodies, tack, gaits | engine, `people/per_mesh.gdshaderinc` |

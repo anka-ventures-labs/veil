@@ -188,8 +188,11 @@ func _life() -> void: await _lives(Vector3(0, 0, 60), 50, 14, "Grand Avenue", "b
 
 
 func _sleep() -> void:
-	part("Caught")
+	part("A bed, and a beating")
 	await _come(20.0)
+	await put(game.spot(game.world.site.bed.place, game.world.site.bed.off))
+	check(use_named("Sleep"), "the ferryman's store has a bed for him", game.player.global_position.snappedf(0.1))
+	game.open("")
 	game.state.bag.rounds = 9
 	game._captured()
 	await until(func() -> bool: return not game.player.gone, 8.0)
