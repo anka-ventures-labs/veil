@@ -161,9 +161,9 @@ pictures take to load. `tests/game_pace.gd` measures frames.
 | Over the roofs, Low | 846 draws, 5.7 M | | 716 draws, 4.8 M; without plain forms 821 draws, 6.2 M |
 | Buffers and pictures on the card, Low | 1,258 MB | | 1,190 to 1,210 MB |
 | A physics frame in the full street, headless | 4.1 ms, 95th 8.2 | | 5.4 ms, 95th 10.4 |
-| World built, first time in a run | 4.6 s | 1.9 s | |
+| World built, first time in a run | 4.6 s | 1.9 s | 11 s |
 | World built, again | 2.2 s | 1.5 s | |
-| Whole change of place with its people, machine busy | 8 to 13 s | 4 to 6 s | see below |
+| Whole change of place with its people, machine busy | 8 to 13 s | 4 to 6 s | 12 s |
 | Memory after eight changes between the first two, headless | | 1,360 MB before, 1,362 MB after | |
 | New files | | 6 MB of land, 16 MB of buildings, 1 MB of plan and ways | 5 MB of land and paving, 23 MB of buildings, 1.3 MB of plan and ways |
 
