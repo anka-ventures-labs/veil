@@ -471,7 +471,7 @@ def harbour():
     for s in (-1, 1): thing("banner", 56 + s * 7, 277, S); mark("post", 56 + s * 3.4, 276.8, S, tag="yamen")
     # Where sailors sleep and spend it, and the lady they pray to.
     put("shop_c", -28, 264, S, "inn", id="sailors_inn"); put("shop_d", -16 - 1.2, 264, S, "inn"); put("hall_temple", -168, 258, S, "street", id="river_temple") if False else put("bell_pavilion", -168, 262, S, "street", id="river_temple"); thing("incense_burner", -168, 270)
-    area("crowd", [-240, 288, -12, 293], "", id="quay_west", most=22, what="work"); area("crowd", [14, 280, 90, 294], "", id="quay_mid", most=10, what="work"); area("crowd", [114, 288, 230, 293], "", id="quay_east", most=10, what="work"); area("crowd", [-10, 238, 10, 292], "", id="harbour_road", most=8, what="market")
+    area("crowd", [-240, 286, -128, 293], "", id="quay_west", most=18, what="work"); area("crowd", [-124, 286, -12, 293], "", id="quay_ships", most=22, what="work"); area("crowd", [14, 280, 90, 294], "", id="quay_mid", most=10, what="work"); area("crowd", [114, 288, 230, 293], "", id="quay_east", most=10, what="work"); area("crowd", [-10, 238, 10, 292], "", id="harbour_road", most=8, what="market")
     for x, side, kind, off in ((-210, 1, "ship_grain", 3), (-210, -1, "ship_river", 6), (-150, 1, "ship_river", 5), (-90, 1, "ship_grain", 2), (-90, -1, "ship_grain", 5), (-34, -1, "ship_river", 4), (40, 1, "ship_river", 5), (150, -1, "ship_grain", 4), (150, 1, "ship_river", 6), (214, -1, "ship_river", 4)):
         put(kind, x + side * (SIZE[kind][0] / 2 + 2.25), 311 + off, S if side > 0 else N, t, id=None)
     for x in (-210, -150, -90, -34, 40, 150, 214):
@@ -490,6 +490,9 @@ def harbour():
     thing("war_drum", 90, 279, S); spot("boat_bridge_south", -240, 385, N, "country", (6, 3, 6)); spot("harbour", 0, 288, S, t, (460, 3, 20)); spot("harbour_square", 0, 270, S, t, (20, 3, 40)); spot("ship_stop", -34, 316, S, t, (4, 3, 12), y=.06); spot("mooring", 128, 296, S, t, (6, 3, 4))
     put("lookout", 236, 280, W, "lookout", id="harbour_lookout"); put("lookout", -130.8, 96 if False else 268 + 6, S, "lookout", id="lookout_w") if False else None
     stables()
+    # From here people come to the quay who have no house in sight of it.
+    for x in (-216, -196, -160, -140, -90, -64, -40, -12, 14, 92, 114, 134, 156, 214): mark("home", x, 270, S)
+    for x, z in ((-130, -112), (20, -110), (110, -104), (110, 160), (110, 200), (76, 116.4)): mark("home", x, z, S)
 
 
 def outside():

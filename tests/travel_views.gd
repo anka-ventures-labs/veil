@@ -51,8 +51,10 @@ func _begin() -> void:
 		if "arrival" in OS.get_cmdline_user_args():
 			# The scene that greets him there, each picture of it in the middle.
 			var id := "arrive_" + to
-			game.cinema.play(id)
+			game.tales.append(id)
+			await seconds(0.05)
 			for i: int in game.cinema.book[id].shots.size():
+				print(id, " ", i, " ", game.page, " ", game.cinema._shot)
 				await seconds(minf(game.cinema._length(game.cinema.book[id].shots[i]) * 0.55, 4.0))
 				await shoot.call("%s_%d" % [id, i])
 				game.cinema._next_shot()

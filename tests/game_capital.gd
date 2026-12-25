@@ -10,20 +10,22 @@ const YARDS := [["Steward Cao's front court", -196, 0, -135], ["his hall", -192,
 	["the guild's yard", 58, 0, -88], ["its vault", 58, 0.3, -57.6], ["the pagoda's court", 148, 0, -52], ["the temple", 155, 1.0, -92.4], ["the drill yard", 192, 0, -180], ["the prison", 212, 0.2, -240], ["the armoury", 161, 0.3, -200],
 	["the theatre's yard", 58, 0, 61], ["its gallery upstairs", 37, 3.0, 65.4], ["its stage", 58, 1.15, 53], ["behind the stage", 57, 1.15, 48.9], ["the west market", -93, 0, 57], ["the canal market", 88, 0, 140], ["the inn", -18, 0.4, 194], ["the teahouse", -18, 0.4, 75],
 	["the granary's yard", 190, 0, 172], ["a store of grain", 161, 0.3, 180], ["the square in the Reeds", -208, 0, 150], ["the temple of the Reeds", -57.7, 1.0, 134], ["the ferryman's store", -171.5, 0.2, 188.6], ["the customs house", 58, 0.6, 252.6], ["a store in the harbour", -150, 0.3, 263], ["the sailors' inn", -28, 0.4, 264.6],
-	["the stables", 178, 0, 254], ["the end of a pier", -150, 0.06, 321], ["the ship's stop", -34, 0.06, 316], ["a landing at the canal", 94.9, -0.96, 160], ["the south bank, over the bridge of boats", -236, 0, 402], ["the west gate's stop", -312, 0, 24], ["the east gate's stop", 312, 0, 24]]
+	["the stables", 178, 0, 254], ["the end of a pier", -150, 0.06, 321], ["the ship's stop", -34, 0.06, 316], ["the south bank, over the bridge of boats", -236, 0, 402], ["the west gate's stop", -312, 0, 24], ["the east gate's stop", 312, 0, 24]]
+const LANES := 160.0
 const VIEWS := ["steward_view", "harbour_view", "market_view", "granary_view", "reed_hill", "west_hill"]
 
 
 func play() -> void:
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("_"))
 	await _come()
-	for name_: String in only if not only.is_empty() else ["_map", "_legs", "_ground", "_over", "_ships", "_ladders", "_walls", "_shut", "_ledges", "_whose", "_life", "_sleep"]: await call(name_)
+	for name_: String in only if not only.is_empty() else ["_map", "_legs", "_ground", "_over", "_ships", "_ladders", "_walls", "_shut", "_ledges", "_whose", "_life", "_lively", "_sleep"]: await call(name_)
 
 
 func _come(hour := 10.0) -> void:
 	await fresh(hour)
 	game.state.reached["capital"] = true
 	if not await game.travel.go("capital"): check(false, "he gets there", game.travel.refuses("capital"))
+	print("  the change of place took %d ms, %d of them to build" % [game.travel.took, game.travel.built])
 	game.wait_until(hour, false)
 	game.player.puppet = true
 	await seconds(0.2)
@@ -118,6 +120,13 @@ func _ships() -> void:
 		await _step_to(Vector2(s.at.x + signf(s.at.x - near) * 0.6, pier.z + 0.4), 5.0)
 		await seconds(0.8)
 		if absf(p.global_position.x - s.at.x) > 1.9 or p.global_position.y < -0.8 or p.global_position.y > 2.4: bad.append([s.id, p.global_position.snappedf(0.1)])
+	# Running, one overshoots so small a landing and falls into the water, which is as it should be.
+	var steps: Dictionary = {}
+	for q: Dictionary in game.world.places("quay_steps"): if q.at.x < 95.0 and absf(q.at.z - 160.0) < 6.0: steps = q
+	var low: Vector3 = steps.at + Vector3(0.9, -0.96, 0)
+	await put(game.ways.nearest(low + Vector3(-7, 0.96, -8)))
+	var down: bool = await walk_to(game.ways.nearest(low), false, 0.4, 30.0) and p.global_position.y < -0.5
+	check(down and await walk_to(game.ways.nearest(low + Vector3(-7, 0.96, -8)), false, 0.8, 30.0) and p.global_position.y > -0.2, "a landing at the canal, down to the water and up again", [down, p.global_position.snappedf(0.1)])
 	check(n >= 9 and bad.is_empty(), "%d ships can be stepped onto from their piers" % n, bad)
 
 
@@ -185,6 +194,17 @@ func _whose() -> void:
 
 
 func _life() -> void: await _lives(Vector3(0, 0, 60), 50, 14, "Grand Avenue", "barracks")
+
+
+## A large city must not be an empty one: who is about him a minute after he came to each quarter.
+func _lively() -> void:
+	part("Company in every quarter")
+	await _come(10.0)
+	for row: Array in [["the avenue", Vector3(0, 0, 60), 18], ["the west market", Vector3(-93, 0, 62), 18], ["the cross street", Vector3(-80, 0, 8), 18], ["the quay", Vector3(-70, 0, 290), 14], ["the canal market", Vector3(88, 0, 150), 14], ["the Reeds", Vector3(-140, 0, LANES), 6], ["the theatre", Vector3(58, 0, 72), 6]]:
+		await put(game.ways.nearest(row[1]))
+		await seconds(45.0)
+		var near: int = game.crowd.people.filter(func(p: Node3D) -> bool: return p.up() and p.global_position.distance_to(game.player.global_position) < 45.0).size()
+		check(near >= row[2], "%s has people in it" % row[0], [near, "of", game.crowd.people.size()])
 
 
 func _sleep() -> void:

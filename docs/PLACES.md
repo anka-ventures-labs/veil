@@ -151,14 +151,21 @@ Measured on 25 December 2026, headless, on a shared four-core Linux machine. **N
 seen it yet**: nothing is known there of frames, of video memory, or of how long the
 pictures take to load. `tests/game_pace.gd` measures frames.
 
-| | Lingzhou | Last Well |
-| --- | --- | --- |
-| Buildings and pieces in the plan | 1,494 | 912 |
-| World built, first time in a run | 4.6 s | 1.9 s |
-| World built, again | 2.2 s | 1.5 s |
-| Whole change of place with its people, machine busy with three other jobs | 8 to 13 s | 4 to 6 s |
-| Memory after eight changes, headless | | 1,360 MB before, 1,362 MB after |
-| New files | | 6 MB of land, 16 MB of buildings, 1 MB of plan and ways |
+| | Lingzhou | Last Well | Yunjing |
+| --- | --- | --- | --- |
+| Ground within walls and by the harbour | 102,000 m² | | 275,000 m² |
+| Buildings and pieces in the plan | 1,466 | 912 | 3,201 |
+| Triangles of all of them, each drawn whole | 19 M | | 42 M |
+| Building files that must be loaded (the kit's test allows 188 MB) | 188 MB | 72 MB | 186 MB |
+| Along the main street, Low | 840 draws, 5.2 M triangles | | 750 draws, 5.1 M |
+| Over the roofs, Low | 846 draws, 5.7 M | | 716 draws, 4.8 M; without plain forms 821 draws, 6.2 M |
+| Buffers and pictures on the card, Low | 1,258 MB | | 1,190 to 1,210 MB |
+| A physics frame in the full street, headless | 4.1 ms, 95th 8.2 | | 5.4 ms, 95th 10.4 |
+| World built, first time in a run | 4.6 s | 1.9 s | |
+| World built, again | 2.2 s | 1.5 s | |
+| Whole change of place with its people, machine busy | 8 to 13 s | 4 to 6 s | see below |
+| Memory after eight changes between the first two, headless | | 1,360 MB before, 1,362 MB after | |
+| New files | | 6 MB of land, 16 MB of buildings, 1 MB of plan and ways | 5 MB of land and paving, 23 MB of buildings, 1.3 MB of plan and ways |
 
 Making Last Well took a few hours of machine work from the first line to the last test,
 counting what it took to make the game able to hold a second place. The land and the plan are
