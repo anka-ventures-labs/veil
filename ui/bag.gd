@@ -4,7 +4,7 @@ extends "res://ui/ink.gd"
 
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
-const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health", "Moves"]
+const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health", "Training"]
 const TILE := 104.0
 const GAP := 10.0
 const ACROSS := 5
@@ -53,8 +53,8 @@ func things() -> Array[Dictionary]:
 		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "on": false, "line": "Lets you see in the dark.", "does": "Take off" if game.goggles.on else "Put on", "act": func() -> void: game.goggles.on = not game.goggles.on})
 	if leaf in [0, 2, 5]:
 		for id: String in ["medkit", "medicine", "ration", "bun"]:
-			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.FULL))
-	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= state.FULL))
+			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.full()))
+	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= state.full()))
 	if leaf in [0, 2]:
 		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon", "hairpin"]:
 			if state.has(id): out.append(_item(id, items[id]))
@@ -170,8 +170,8 @@ func _draw() -> void:
 ## How he is, and what others see in him.
 func _self(p: Vector2, wide: float) -> void:
 	var state: RefCounted = game.state
-	_bar(p, wide, "heart", "Health", state.health / state.FULL, "%d / %d" % [ceili(state.health), int(state.FULL)], RED if state.health < state.FULL * 0.3 else Color("8fc98a"))
-	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / 100" % roundi(game.player.stamina * 100), Color("7fb4d8"))
+	_bar(p, wide, "heart", "Health", state.health / state.full(), "%d / %d" % [ceili(state.health), int(state.full())], RED if state.health < state.full() * 0.3 else Color("8fc98a"))
+	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / %d" % [roundi(game.player.stamina * 100 * game.training.wind()), roundi(100 * game.training.wind())], Color("7fb4d8"))
 	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
 	var y := p.y + 196
 	var hand: String = game.in_hand()
@@ -199,20 +199,39 @@ func _ways(p: Vector2, wide: float) -> void:
 ## What he can do with his hands, and what he could learn, and from whom.
 func _moves(p: Vector2, wide: float) -> void:
 	_boxes.clear()
-	var y := p.y
-	var row := func(name_: String, keys: Array, line: String, has: bool, note: String) -> float:
-		draw_rect(Rect2(p.x, y, wide, 62), Color(1, 1, 1, 0.07 if has else 0.025))
-		draw_rect(Rect2(p.x, y, 4, 62), GOLD if has else MUTE)
-		txt(Vector2(p.x + 18, y + 25), name_, 19, PAPER if has else MUTE, BOLD)
-		txt(Vector2(p.x + 18, y + 48), line, 14, Color("d5dcda") if has else MUTE)
-		if has: caps(Vector2(p.x + wide - caps_wide(keys, 15) - 16, y + 16), keys, 15)
-		else: txt(Vector2(p.x + wide - 16, y + 37), note, 14, GOLD, BOLD, 2)
-		return y + 68
 	var fire := Controls.hint("fire")
-	y = row.call("Combo", [fire, fire, fire, fire], "Two punches, a kick and a hook.", true, "")
-	y = row.call("Heavy kick", [Controls.hint("reload")], "Slower and harder. Breaks a guard's block.", true, "")
-	y = row.call("Counter", [Controls.hint("jump")], "Just before a blow lands. He is open, and one hit finishes him.", true, "")
-	for m: Dictionary in game.fight.moves: y = row.call(m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where)
+	var rows: Array = [["Hit", [fire], "Push towards a man to go for him. One press as each blow ends counts double.", true, ""],
+		["Heavy kick", [Controls.hint("reload")], "Slower and harder. Breaks a guard's block, and his balance.", true, ""],
+		["Knife cut", [Controls.hint("kill")], "Quick and deadly, in the middle of a string. The dead bring more guards after you.", true, ""],
+		["Counter", [Controls.hint("jump")], "As a blow comes. Late is best: it breaks his balance. Not against red blows.", true, ""],
+		["Dodge", [Controls.hint("jump")], "With a direction. Towards a man: past him, to his back.", true, ""],
+		["Finish", [Controls.hint("use")], "One who has lost his balance. After eight hits, anybody. Gives back health.", true, ""]]
+	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where])
+	for i in rows.size(): _move(Rect2(p.x, p.y + i * 35, wide, 32), rows[i])
+	var y := p.y + rows.size() * 35 + 6
+	txt(Vector2(p.x, y + 14), "Qigong", 17, GOLD, SERIF)
+	txt(Vector2(p.x + 90, y + 14), "Master Hong teaches a new level of each in every Act.", 14, MUTE)
+	y += 24
+	for t: Dictionary in game.training.book:
+		var n: int = game.training.level(t.id)
+		var box := Rect2(p.x, y, wide, 32)
+		draw_rect(box, Color(1, 1, 1, 0.07 if n > 0 else 0.025))
+		draw_rect(Rect2(box.position, Vector2(4, 32)), GOLD if n > 0 else MUTE)
+		txt(box.position + Vector2(18, 23), t.name, 17, PAPER if n > 0 else MUTE, BOLD)
+		txt(box.position + Vector2(200, 23), "%s   %s per level" % [t.line, t.gain], 14, Color("d5dcda") if n > 0 else MUTE)
+		for k in int(t.most): diamond(Vector2(box.end.x - 24 - (int(t.most) - 1 - k) * 22, y + 17), 6, GOLD if k < n else MUTE, k < n)
+		y += 35
+
+
+func _move(box: Rect2, row: Array) -> void:
+	var has: bool = row[3]
+	var o := box.position
+	draw_rect(box, Color(1, 1, 1, 0.07 if has else 0.025))
+	draw_rect(Rect2(o, Vector2(4, box.size.y)), GOLD if has else MUTE)
+	txt(o + Vector2(18, 23), row[0], 17, PAPER if has else MUTE, BOLD)
+	txt(o + Vector2(200, 23), row[2], 14, Color("d5dcda") if has else MUTE)
+	if has: caps(Vector2(box.end.x - caps_wide(row[1], 12) - 14, o.y + 6), row[1], 12)
+	else: txt(Vector2(box.end.x - 14, o.y + 23), row[4], 14, GOLD, BOLD, 2)
 
 
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:

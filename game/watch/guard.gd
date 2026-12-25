@@ -40,6 +40,13 @@ var striking := -1.0
 var staggered := 0.0
 ## What is left in him for a fight with the hands. See struck_by_hand.
 var grit := GRIT
+## How far his balance is gone, 0 to 1. At 1 he stands open for some seconds.
+var sway := 0.0
+var _swayed_at := -9.0
+## Until when he does not know that the player is behind him.
+var passed := -9.0
+## This blow cannot be turned, only stepped out of.
+var red := false
 var hurt_at := -99.0
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
@@ -84,6 +91,7 @@ func think(dt: float) -> void:
 	if not up(): return
 	_clock += dt
 	staggered = maxf(0.0, staggered - dt)
+	if game.state.elapsed - _swayed_at > 1.6: sway = maxf(0.0, sway - 0.12 * dt)
 	# Left alone he gets his breath back.
 	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
@@ -510,6 +518,12 @@ func _search(dt: float) -> void:
 		return
 	if walking(): return
 	if busy > 0.0: return
+	# He saw where he went in.
+	if game.player.hidden and known.distance_to(game.player.hiding_at) < 1.8 and global_position.distance_to(game.player.hiding_at) < 3.5:
+		act("search")
+		game.player.dragged_out()
+		spot()
+		return
 	if not _spot.is_empty():
 		var spot_now := _spot
 		_spot = {}
@@ -621,7 +635,6 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 		if heavy: act("hit")
 		else: busy = maxf(busy, 0.28)
 		_reload = maxf(_reload, 0.45 if not heavy else 0.8)
-	if heavy and grit < full_grit() * 0.55: staggered = maxf(staggered, 1.5)
 	if mind != Mind.HUNT: spot()
 	return "hit"
 
@@ -659,7 +672,9 @@ func _my_turn() -> bool:
 	var n := 0
 	for g: Node3D in game.around(game.player.global_position, 4.5):
 		if g != self and g.is_in_group("watch") and g.up() and g.striking >= 0.0: n += 1
-	return n < int(game.level().crowd) and game.state.elapsed - game.watch.blow_at > APART
+	if n < int(game.level().crowd): return game.state.elapsed - game.watch.blow_at > APART
+	# Against somebody who fights well two come at once, so that he can turn both.
+	return n == 1 and game.fight.flow >= 4 and randf() < 0.06
 
 
 func _strike(dt: float) -> void:
@@ -681,15 +696,56 @@ func _strike(dt: float) -> void:
 			_nerve += dt
 			return
 		_nerve = 0.0
-		striking = WINDUP
-		act("cut" if captain else "thrust")
+		red = randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
+		striking = WINDUP * (1.25 if red else 1.0)
+		act("cut" if captain else "thrust", 0.8 if red else 1.0)
+		if red: game.cues.play("shout", eye())
 		game.cues.play("swing" if captain else "spear", global_position)
 	striking -= dt
 	if striking <= 0.0:
 		striking = -1.0
 		game.watch.blow_at = game.state.elapsed
 		_reload = randf_range(1.1, 1.9)
-		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(26.0, global_position)
+		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(38.0 if red else 26.0, global_position, red)
+		red = false
+
+
+## His balance goes, a little with each blow. All of it gone, he stands open.
+func unbalance(much: float) -> void:
+	if not up() or staggered > 0.0: return
+	sway += much * (0.65 if captain else 1.0)
+	_swayed_at = game.state.elapsed
+	if sway < 1.0: return
+	sway = 0.0
+	striking = -1.0
+	staggered = 3.4
+	_reload = maxf(_reload, 1.0)
+	act("hit")
+	game.cues.play("parry", eye())
+
+
+## The player turned this blow and answered it. Late enough, it opens him.
+func countered(perfect: bool, way: Vector3) -> void:
+	striking = -1.0
+	red = false
+	grit -= 26.0
+	_shove = way * 2.4
+	_reload = 1.3
+	busy = maxf(busy, 0.7)
+	unbalance(1.6 if perfect else 0.6)
+	if staggered <= 0.0: act("hit")
+
+
+## Somebody is past him before he can turn.
+func lose_sight(seconds: float) -> void:
+	striking = -1.0
+	red = false
+	busy = maxf(busy, seconds)
+	_reload = maxf(_reload, seconds + 0.3)
+	seen = false
+	known_at = game.state.elapsed - 2.5
+	passed = game.state.elapsed + seconds + 0.5
+	halt()
 
 
 ## The player turned the blow.

@@ -27,12 +27,12 @@ const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
 	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun"]
 const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "carry_pole", "carry_basket",
-	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him"]
+	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"]
 ## Seconds each one-shot lasts.
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
 	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6,
-	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "whistle": 1.0, "palm": 0.66, "elbow": 0.56, "spin": 0.92, "sweep_low": 0.90, "shoulder": 0.62, "snap": 1.0, "slit": 1.5, "slit_by": 1.5}
+	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "whistle": 1.0, "whirl": 1.6, "palm": 0.66, "elbow": 0.56, "spin": 0.92, "sweep_low": 0.90, "shoulder": 0.62, "snap": 1.0, "slit": 1.5, "slit_by": 1.5}
 ## What each thing in the hands does to standing, going and being ready.
 const ARMED := {
 	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
@@ -43,7 +43,7 @@ const ARMED := {
 	"pole": {"idle": "pole", "gaits": ["walk_pole"]},
 }
 const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
-	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him"}
+	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him", "qi": "qi"}
 const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk"]
 ## Frames between two updates by level, and when nobody can see them.
 const EVERY := [1, 2, 5]
@@ -74,6 +74,7 @@ var _scale := 1.0
 
 var _rng := RandomNumberGenerator.new()
 var _held := "idle"
+var _share := -1.0
 var _raised := ""
 var _up_as := "fists"
 var _up := 0.0
@@ -165,6 +166,11 @@ func pose(name_: String) -> void:
 	if not name_ in POSES: return
 	_held = name_
 	if name_ != "carried" and _limp: limp(false)
+
+
+## A pose that goes by something else than the clock: how far through it he is, 0 to 1.
+func at(share: float) -> void:
+	_share = share
 
 
 ## Hands up to fight, over whatever the legs do: "", "fists" or "block".
@@ -612,7 +618,7 @@ func _choose() -> void:
 		return
 	var pace := _pace()
 	var going := pace > (0.12 if Stock.facts.motion.get(_clip, {}).get("speed", 0.0) > 0.0 else 0.22)
-	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him"] and pace < 0.5: going = false
+	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"] and pace < 0.5: going = false
 	if not going:
 		var clip := _stand()
 		_play(clip, 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
@@ -666,6 +672,7 @@ func _advance(dt: float) -> void:
 	_face_way(dt)
 	_choose()
 	_player.advance(dt)
+	if _held == "qi" and _clip == "qi" and _share >= 0.0: _player.seek(_share * _player.current_animation_length, true)
 	if not _over.is_empty(): _overlay(dt)
 	_hands_up(dt)
 	if dead:
@@ -692,8 +699,10 @@ func _face_way(dt: float) -> void:
 
 
 func _hands_up(dt: float) -> void:
-	_up = move_toward(_up, 1.0 if _raised != "" and not dead and _act == "" and _held != "ladder" else 0.0, dt * 7.0)
-	if _raised != "": _up_as = _raised
+	# Low with a crossbow he holds it before him in both hands, as he does standing.
+	var raised: String = _raised if _raised != "" else ("ready" if _crouched and _prop == "crossbow" else "")
+	_up = move_toward(_up, 1.0 if raised != "" and not dead and _act == "" and _held != "ladder" else 0.0, dt * 7.0)
+	if raised != "": _up_as = raised
 	if _up <= 0.0: return
 	var a := Stock.motions.get_animation(_up_as)
 	var t := fposmod(_time, a.length)

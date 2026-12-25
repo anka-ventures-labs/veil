@@ -6,6 +6,10 @@ extends Node3D
 const Props := preload("res://props/props.gd")
 const LOOKS := "chest_iron"
 const BOX := Vector3(0.894, 0.614, 0.522)
+## How much larger than the model they stand here, and one that is a safehouse: a
+## man with his knees up needs about 1.4 by 0.9 by 0.9 metres.
+const LARGE := 1.18
+const HOUSE := Vector3(1.62, 1.50, 1.70)
 ## Seconds to have it up, and metres before him that he carries it.
 const LIFT := 0.7
 const BEFORE := 0.52
@@ -38,17 +42,19 @@ func _add(at: Vector3, yaw: float) -> void:
 	body.set_meta("stuff", "wood")
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = BOX
+	box.size = BOX * LARGE
 	shape.shape = box
-	shape.position.y = BOX.y * 0.5
+	shape.position.y = box.size.y * 0.5
 	body.add_child(shape)
 	node.add_child(body)
 	if DisplayServer.get_name() != "headless":
 		var look: MeshInstance3D = Props.make(LOOKS)
 		look.visibility_range_end = 110.0
 		look.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		look.scale = Vector3.ONE * LARGE
+		look.name = "look"
 		node.add_child(look)
-	rows.append({"at": at, "yaw": yaw, "body": null, "node": node, "solid": shape})
+	rows.append({"at": at, "yaw": yaw, "body": null, "node": node, "solid": shape, "house": false})
 
 
 func _put(r: Dictionary, at: Vector3, yaw: float) -> void:
@@ -103,9 +109,9 @@ func put_down(anyhow := false) -> bool:
 		at = under.position
 		var ask := PhysicsShapeQueryParameters3D.new()
 		var box := BoxShape3D.new()
-		box.size = BOX * 0.9
+		box.size = BOX * LARGE * 0.9
 		ask.shape = box
-		ask.transform = Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, BOX.y * 0.5 + 0.06, 0))
+		ask.transform = Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, BOX.y * LARGE * 0.5 + 0.06, 0))
 		ask.collision_mask = 1
 		room = get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
 	if not room:
@@ -123,7 +129,29 @@ func put_down(anyhow := false) -> bool:
 	return true
 
 
+## One that has become a safehouse is a big trunk, and one that was given up is not.
+func _grow(r: Dictionary) -> void:
+	var house := is_stash(r)
+	if r.house == house: return
+	r.house = house
+	var much := HOUSE if house else Vector3.ONE * LARGE
+	var box := BoxShape3D.new()
+	box.size = BOX * much
+	r.solid.shape = box
+	r.solid.position.y = box.size.y * 0.5
+	var look: Node3D = r.node.get_node_or_null("look")
+	if look: look.scale = much
+
+
+## Into the trunk and the lid down.
+func climb_in(r: Dictionary) -> void:
+	game.open("")
+	game.reach._hide(r.at)
+	game.cues.play("chest", r.at)
+
+
 func tick() -> void:
+	if Engine.get_physics_frames() % 20 == 0: for r in rows: _grow(r)
 	for r in rows:
 		if r.body != null and (not is_instance_valid(r.body) or r.body.up()): r.body = null
 	if borne.is_empty(): return

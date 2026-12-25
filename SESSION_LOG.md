@@ -258,3 +258,15 @@ Not there: fists against townspeople, and wounds that show.
 - Every kick raised an error where there is a picture, and in no headless test: `R Foot` was not among the
   bones that `Person.limb` knows, and trails are skipped without a screen. `game_street.gd` asks for the limbs now.
 - Next: the owner reads docs/ACTS.md and decides the three questions at its end. Then docs/GIVING_BACK.md.
+
+### The seventh play-through
+
+- Left button also meant "finish him", and the Mantis Elbow stuns: so hammering it choked people. No key has a second meaning now.
+- He was pulled through the ridge of a roof by a straight tween to somebody on the other slope. Move people over
+  the ground with `Player.slide_to`.
+- The knee of a raised leg pointed sideways, because the pole of the leg stayed where it was. Look at motions as
+  bones from the side: it takes a second, where a picture takes minutes.
+- A lambda in GDScript copies the numbers it uses: every row of the page of moves was drawn on the first.
+- Between being caught and waking up the game did not know that his things were locked up, and a mission ended itself.
+- The pistol said to be lost could not be lost in eighteen tries. Both guns came back empty, though. `Rifle.never_lost` rules it out.
+- Four builders on four cores: tests run out of time and nothing is wrong with them.

@@ -18,6 +18,10 @@ func play() -> void:
 	await _the_way()
 	await _map()
 	await _master()
+	await _beds()
+	await _hit_from()
+	await _ridge()
+	await _lying_low()
 
 
 func _on_the_spot() -> void:
@@ -281,7 +285,7 @@ func _small_things() -> void:
 	await put(YARD, 0.0)
 	var g := one_guard(YARD + Vector3(0, 0, -1.3), 0.0)
 	await seconds(0.2)
-	await tap("kill")
+	await tap("slot2")
 	await tap("fire")
 	await until(func() -> bool: return not g.up(), 3.0)
 	check(g.life == g.Life.DEAD, "killed with the knife")
@@ -291,6 +295,9 @@ func _small_things() -> void:
 	game.state.worn = "watchman"
 	var lost: Dictionary = game.watch.taken("beaten")
 	check(lost.uniform and not "watchman" in game.state.clothes and game.state.worn == "townsman", "caught in a uniform, he loses it")
+	game.state.clothes.append("watchman")
+	game.state.worn = "townsman"
+	check(game.watch.taken().uniform and not "watchman" in game.state.clothes and game.state.worn == "townsman", "and with one in his bag as well")
 	check(not ["pistol", "rounds", "flash", "smoke", "thunder", "medkit"].any(func(i: String) -> bool: return i in game.story.goods.trade) and ["spear", "sword", "crossbow", "salvage"].all(func(i: String) -> bool: return i in game.story.goods.trade), "Ma Kuan sells what there is in his day", game.story.goods.trade)
 	var r: Dictionary = game.story.goods.recipes.filter(func(x: Dictionary) -> bool: return x.gives.has("thunder"))[0]
 	var full: int = game.economy.cost(r).salvage
@@ -432,3 +439,139 @@ func _master() -> void:
 		h.global_position = game.player.global_position + Vector3(0.4, 0, 1.3)
 		await seconds(0.05)
 	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes all who stand about", [g.staggered, h.staggered])
+
+
+func _beds() -> void:
+	part("Where he wakes when he was taken")
+	await fresh(10.0)
+	var far: Vector3 = game.wake_at().at
+	check(game._nearest_bed(Vector3(0, 0, 0)).farm, "at the farm, if there is nothing else")
+	game.state.base = 0
+	game.state.tier = 1
+	var market: Dictionary = game._nearest_bed(Vector3(0, 0, 0))
+	check(market.at.distance_to(Vector3.ZERO) <= far.distance_to(Vector3.ZERO) and market.at.distance_to(Vector3.ZERO) <= game.home_at().distance_to(Vector3.ZERO) + 3.0, "at whichever of farm and hideout is nearer", market)
+	var chest: Dictionary = {}
+	for r: Dictionary in game.chests.rows: if r.body == null and not game.chests.fixed(r) and (chest.is_empty() or r.at.length() < chest.at.length()): chest = r
+	game.state.bag.merge({"timber": 9, "salvage": 9}, true)
+	check(game.chests.found_house(chest), "he makes a safehouse in the city")
+	await empty_streets()
+	await put(game.ways.nearest(chest.at + Vector3(12, 0, 6)))
+	game._captured()
+	game._wake_up()
+	await seconds(0.5)
+	check(game.player.global_position.distance_to(chest.at) < 2.5 and game.player.is_on_floor(), "and wakes there when he is taken near it", [game.player.global_position, chest.at])
+
+
+func _hit_from() -> void:
+	part("Where a hit comes from")
+	await fresh(10.0)
+	await empty_streets()
+	await put(YARD, 0.7)
+	await seconds(0.3)
+	var hud: Control = game.ui.hud
+	var bad: Array = []
+	# Ahead is up on the screen, and so on round. Whichever way he looks.
+	for look: float in [0.7, 2.6, -1.9]:
+		game.player.yaw = look
+		await seconds(0.3)
+		for row: Array in [["ahead", 0.0, -PI * 0.5], ["left", PI * 0.5, PI], ["behind", PI, PI * 0.5], ["right", -PI * 0.5, 0.0]]:
+			var from: Vector3 = game.player.global_position + Basis(Vector3.UP, look + row[1]) * Vector3(0, 0, -6)
+			if absf(wrapf(hud.way_to(from) - row[2], -PI, PI)) > 0.1: bad.append([look, row[0], hud.way_to(from)])
+	check(bad.is_empty(), "is where the screen says", bad)
+	hud._hits.clear()
+	game.player.yaw = 0.0
+	await seconds(0.3)
+	var g := one_guard(YARD + Vector3(4, 0, 0), 0.0)
+	game.player.hurt(20.0, g.global_position)
+	check(hud._hits.size() == 1 and hud._hits[0].who == g and hud._hits[0].much > 1.0, "and it knows who it was", hud._hits)
+	check(game.view._knock.x < -0.3, "the picture is thrown the other way", game.view._knock)
+	await seconds(1.0)
+	check(hud._hits.size() == 1, "it stays long enough to turn round")
+
+
+## He took hold of somebody over the ridge of a roof, and went through it.
+func _ridge() -> void:
+	part("On the ridge of a roof")
+	await fresh(10.0)
+	await empty_streets()
+	var top: Vector3 = game.player.global_position + Vector3(0, 40, 0)
+	var roof := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	# Two slopes, each one face thick, as the roofs of the city are.
+	var a := Vector3(-6, -3.5, -6)
+	var b := Vector3(6, -3.5, -6)
+	var d := Vector3(-6, 0, 0)
+	var e := Vector3(6, 0, 0)
+	var f := Vector3(-6, -3.5, 6)
+	var g_ := Vector3(6, -3.5, 6)
+	shape.set_faces(PackedVector3Array([a, b, e, a, e, d, d, e, g_, d, g_, f]))
+	c.shape = shape
+	roof.add_child(c)
+	game.add_child(roof)
+	roof.global_position = top
+	await seconds(0.1)
+	var under := func(at: Vector3) -> float: return top.y - absf(at.z - top.z) * 3.5 / 6.0
+	var least := 9.0
+	for i in 6:
+		var p: Node3D = game.player
+		p.puppet = false
+		p.stop_doing()
+		p._above = Vector3.INF
+		p.global_position = top + Vector3(0, -0.45, 0.8)
+		p.yaw = 0.0
+		p.velocity = Vector3.ZERO
+		var g := one_guard(top + Vector3(0.1 * i, -0.45, -0.8), PI)
+		g.spot()
+		g._reload = 30.0
+		g.staggered = 4.0
+		await seconds(0.15)
+		game._grapple()
+		for k in 14:
+			await seconds(0.07)
+			least = minf(least, p.global_position.y - under.call(p.global_position))
+			if k == 9: game._grapple()
+	check(least > -0.2, "he stays on it, whatever he does with his hands", least)
+	# And whatever else may push him in: it puts him back.
+	var p: Node3D = game.player
+	p.stop_doing()
+	p.global_position = top + Vector3(0, -0.55, 1.0)
+	p._above = p.global_position
+	p.global_position.y -= 0.7
+	await seconds(0.2)
+	check(p.global_position.y > under.call(p.global_position) - 0.15, "once in it he is put back on it", p.global_position.y - under.call(p.global_position))
+	roof.free()
+
+
+func _lying_low() -> void:
+	part("Lying low")
+	await fresh(10.0)
+	await empty_streets()
+	var chest: Dictionary = {}
+	for r: Dictionary in game.chests.rows: if r.body == null and not game.chests.fixed(r) and (chest.is_empty() or r.at.distance_to(YARD) < chest.at.distance_to(YARD)): chest = r
+	game.state.bag.merge({"timber": 9, "salvage": 9}, true)
+	var small: Vector3 = chest.solid.shape.size
+	game.chests.found_house(chest)
+	await seconds(0.5)
+	check(chest.solid.shape.size.x > 1.35 and chest.solid.shape.size.y > 0.85 and chest.solid.shape.size.z > 0.8 and small.x < 1.1, "a safehouse is a trunk that a man fits into", chest.solid.shape.size)
+	await put(game.ways.nearest(chest.at + Vector3(1.6, 0, 0)))
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "") == "Open your safehouse" and game.reach.use.hold[0] == "Hide inside", "and it can be hidden in", game.reach.use.get("label"))
+	game.watch.city = 200.0
+	await seconds(1.0)
+	var slow: float = 200.0 - game.watch.city
+	game.chests.climb_in(chest)
+	await seconds(0.2)
+	check(game.player.hidden and game.watch.sheltered(), "nobody saw him go in")
+	var from: float = game.watch.city
+	await seconds(1.0)
+	check(from - game.watch.city > slow * 3.0, "and the alarm runs out faster", [slow, from - game.watch.city])
+	var g := one_guard(chest.at + Vector3(3.0, 0, 0), PI * 0.5)
+	g._know(chest.at)
+	g.turn_to(g.Mind.HUNT)
+	check(not game.watch.sheltered(), "not if somebody saw him climb in")
+	check(await until(func() -> bool: return not game.player.hidden, 30.0), "who comes and pulls him out")
+	await put(game.wake_at().at)
+	await empty_streets()
+	check(game.watch.sheltered(), "with the Tians it is the same")

@@ -107,10 +107,10 @@ func _ropes() -> void:
 	for row: Array in [["the palace wall", Vector3(-59.8, 0, -130), -PI * 0.5, 4.0], ["the city wall, from outside", Vector3(154.3, 0, 40), PI * 0.5, 8.0]]:
 		game.state.bag.erase("hook")
 		await put(row[1], row[2])
-		check(not use_named("Throw the hook"), "%s: not without one" % row[0])
+		check(not use_named("Climb"), "%s: not without one" % row[0])
 		game.state.give("hook", 1)
 		var from: Vector3 = p.global_position
-		check(use_named("Throw the hook"), "with it", [from, p.rope()])
+		check(use_named("Climb"), "with it", [from, p.rope()])
 		p.wish = Vector2(0, -1)
 		await until(func() -> bool: return p.doing == "", 25.0)
 		p.wish = Vector2.ZERO
@@ -121,7 +121,7 @@ func _ropes() -> void:
 		for i in 16:
 			p.yaw = row[2] + TAU * i / 16.0
 			if p.rope().get("up", true): continue
-			down = use_named("Let yourself down")
+			down = use_named("Climb down")
 			break
 		p.wish = Vector2(0, 1)
 		await until(func() -> bool: return p.doing == "", 25.0)

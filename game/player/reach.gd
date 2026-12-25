@@ -154,6 +154,10 @@ func can_take(who: Node3D) -> bool:
 	if game.friendly(who): return false
 	if who.climbing or who.held_by: return false
 	if who.get("staggered") != null and who.staggered > 0.0: return true
+	# Just gone past him: he does not know yet where he is.
+	if who.get("passed") != null and who.passed > game.state.elapsed:
+		var by: Vector3 = (game.player.global_position - who.global_position) * Vector3(1, 0, 1)
+		return by.normalized().dot(who.forward()) < 0.25
 	# He who fights turns about all the time. That is not showing his back.
 	if who.is_in_group("watch") and who.mind == who.Mind.HUNT and (who.seen or game.state.elapsed - who.known_at < 2.0): return false
 	var to: Vector3 = game.player.global_position - who.global_position
@@ -351,20 +355,7 @@ func _stones_at_lamps() -> void:
 ## Is a blow on its way that could be turned now?
 func coming() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 3.0):
-		if g.get("striking") != null and not g.ranged and g.striking >= 0.0 and g.striking <= g.PARRY: return true
-	return false
-
-
-func parry() -> bool:
-	for g: Node3D in game.around(game.player.global_position, 3.0):
-		if g.get("striking") == null or g.ranged: continue
-		if g.striking >= 0.0 and g.striking <= g.PARRY:
-			g.parried()
-			game.cues.play("parry", g.eye())
-			game.fx.spark(g.eye() + g.forward() * 0.6, 0.5)
-			game.view.jolt(0.4)
-			look()
-			return true
+		if g.get("striking") != null and not g.ranged and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY: return true
 	return false
 
 
@@ -413,7 +404,7 @@ func _stash(at: Vector3) -> Dictionary:
 
 
 func room_in(at: Vector3, most: int) -> bool:
-	return game.bodies.rows.filter(func(r: Dictionary) -> bool: return r.hidden and is_instance_valid(r.who) and r.who.global_position.distance_to(at) < 0.6).size() < most
+	return game.bodies.rows.filter(func(r: Dictionary) -> bool: return r.hidden and not r.get("cleared", false) and is_instance_valid(r.who) and r.who.global_position.distance_to(at) < 0.6).size() < most
 
 
 func water_at(at: Vector3) -> bool:
@@ -456,7 +447,7 @@ func _offers() -> Array[Dictionary]:
 		var c: Dictionary = chests[i]
 		if not close.call(c.at) or game.chests.fixed(c): continue
 		if game.chests.is_stash(c):
-			out.append({"label": "Open your safehouse", "act": _open_chest.bind(c), "at": c.at + low})
+			out.append({"label": "Open your safehouse", "act": _open_chest.bind(c), "hold": ["Hide inside", game.chests.climb_in.bind(c)], "at": c.at + low})
 			continue
 		var it := {"label": "Open the chest", "act": _open_chest.bind(c), "hold": ["Carry the chest", game.chests.lift.bind(c)], "at": c.at + low}
 		if c.body != null: it.merge({"label": "Take the body out", "act": game.chests.take_out.bind(c)}, true)
@@ -493,7 +484,7 @@ func _offers() -> Array[Dictionary]:
 		if close.call(m.at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
 	if game.state.has("hook"):
 		var line: Dictionary = p.rope()
-		if not line.is_empty(): out.append({"label": "Throw the hook" if line.up else "Let yourself down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
+		if not line.is_empty(): out.append({"label": "Climb" if line.up else "Climb down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
 	if game.world.night > 0.4: _lamps(out, at)
 	out.append_array(game.errands(at))
 	out.append_array(game.bow.offers(at))

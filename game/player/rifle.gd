@@ -169,6 +169,29 @@ func unload() -> Dictionary:
 	return out
 
 
+## Nobody here could make him another: the two guns can be taken from him, and
+## never be lost. Whoever has one has both, and what comes out of the chest of
+## evidence is loaded and has a few rounds with it.
+const FEWEST := {"rifle": 10, "pistol": 30}
+
+
+func never_lost(rounds := false) -> void:
+	var state: RefCounted = game.state
+	if not GUNS.values().any(func(g: Dictionary) -> bool: return state.know(g.fact)): return
+	for id: String in GUNS:
+		if not state.know(GUNS[id].fact):
+			state.facts[GUNS[id].fact] = true
+			state.bag[GUNS[id].bag] = maxi(state.bag.get(GUNS[id].bag, 0), FEWEST[id])
+		if not rounds or not have(id): continue
+		var a: Arm = arms[id]
+		state.bag[GUNS[id].bag] = maxi(state.bag.get(GUNS[id].bag, 0), FEWEST[id] - a.gun.count())
+		var full: int = {"rifle": 5, "pistol": 15}[id]
+		var n: int = mini(full - a.gun.count(), state.bag[GUNS[id].bag])
+		if n <= 0: continue
+		state.bag[GUNS[id].bag] -= n
+		_load(a, a.gun.count() + n)
+
+
 ## Settles on a gun he has. False with none.
 func choose() -> bool:
 	if not have(which):
@@ -428,7 +451,7 @@ func hold(dt: float, turned: Vector2) -> void:
 	aim.steady = p.scoped and p.want_run
 	aim.speed = p.speed()
 	aim.stance = Aim.RESTED if _rested else (Aim.CROUCHED if p.low() else Aim.STANDING)
-	aim.effort = maxf(aim.effort, clampf((1.0 - p.stamina) * 0.9 + (1.0 - game.state.health / game.state.FULL) * 0.5, 0.0, 1.0))
+	aim.effort = maxf(aim.effort, clampf((1.0 - p.stamina) * 0.9 + (1.0 - game.state.health / game.state.full()) * 0.5, 0.0, 1.0))
 	var was: bool = aim.holding
 	aim.tick(dt, turned)
 	if aim.holding != was: game.cues.play("breath_in" if aim.holding else "breath_out")

@@ -419,7 +419,7 @@ func _notice() -> void:
 		# A dark corner keeps it longer than a lit street.
 		for who: Node3D in game.around(at, lerpf(3.0, 9.0, clampf(game.light_at(at + Vector3(0, 0.4, 0)) * 1.6, 0.0, 1.0))):
 			if who.up() and who.is_in_group("townsfolk") and game.clear(who.eye(), at + Vector3(0, 0.4, 0)):
-				r.found = true
+				game.bodies.find(r)
 				game.cues.play("scream", who.eye())
 				game.watch.noise(at, 32.0, "scream")
 				fright(at, 16.0, false)

@@ -46,7 +46,11 @@ var carrying: Node3D
 var holding: Node3D
 ## What the whole body is busy with: ladder, mantle, dress, take, sit, pray, sweep, hide.
 var doing := ""
+const Hook := preload("res://game/player/rope.gd")
+var _hook: MeshInstance3D
 var stamina := 1.0
+## How much the last hit took, before the plates.
+var hurt_by := 0.0
 var winded := false
 ## Kept by rifle.gd, which has the lungs.
 var breath := 1.0
@@ -115,8 +119,8 @@ func _has_knife() -> bool:
 
 
 ## A blow or a bolt from somebody, which may be blocked or stepped out of.
-func struck_at(amount: float, from: Vector3) -> bool:
-	var much: float = game.fight.takes(from)
+func struck_at(amount: float, from: Vector3, red := false) -> bool:
+	var much: float = game.fight.takes(from, red)
 	if much <= 0.0: return false
 	hurt(amount * much, from)
 	return true
@@ -204,7 +208,7 @@ func jump() -> void:
 		crouch(false)
 		if crouched: return
 		velocity.y = JUMP
-		stamina -= 0.06
+		stamina -= 0.06 / game.training.wind()
 
 
 ## Busy with something for a while. `after` runs if nothing breaks it off.
@@ -297,15 +301,50 @@ func tick(dt: float) -> void:
 					stop_doing()
 					if after: after.call()
 			elif wish.length() > 0.5 and doing in ["sit", "pray", "sweep"]: stop_doing()
+	_keep_above()
 	if carrying: _haul()
 	_show(dt)
+
+
+## The height of what one stands on there, looked for near a height.
+func ground_at(at: Vector3, near: float) -> float:
+	var hit: Dictionary = game.ray(Vector3(at.x, near + 1.1, at.z), Vector3(at.x, near - 1.1, at.z), 1)
+	return hit.position.y if hit and hit.normal.y > 0.35 else near
+
+
+## Over the ground to a spot, up and down with it. A straight line would go
+## through the ridge of a roof.
+func slide_to(to: Vector3, seconds: float) -> void:
+	var from := global_position
+	var high := [from.y]
+	create_tween().tween_method(func(k: float) -> void:
+		var at := from.lerp(to, k)
+		high[0] = ground_at(at, high[0])
+		global_position = Vector3(at.x, high[0] + 0.02, at.z), 0.0, 1.0, seconds)
+
+
+## Whatever moved him, he does not come through what he stood on: where his chest
+## was over a floor or a roof a moment ago and he is below it now, he is put back.
+var _above := Vector3.INF
+
+
+func _keep_above() -> void:
+	var was := _above
+	_above = global_position
+	if was == Vector3.INF or doing in ["ladder", "mantle", "hide"] or global_position.y >= was.y or was.distance_to(global_position) > 2.5: return
+	var hit: Dictionary = game.ray(was + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.25, 0), 1)
+	if hit.is_empty() or hit.normal.y < 0.35 or hit.position.y < global_position.y + 0.25: return
+	global_position.y = hit.position.y + 0.03
+	velocity.y = 0.0
+	_fall = 0.0
+	_above = global_position
 
 
 func _on_foot(dt: float, wading: bool) -> void:
 	var go := wish.limit_length(1.0)
 	if game.fight.busy(): go = Vector2.ZERO
 	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and not laden() and not winded and go.y < 0.35 and not wading and not game.fight.locked
-	stamina = clampf(stamina + (-dt / RUNS if running else dt / 9.0), 0.0, 1.0)
+	stamina = clampf(stamina + (-dt / (RUNS * game.training.wind()) if running else dt / 9.0), 0.0, 1.0)
 	# Out of breath he walks until a third of it is back.
 	if stamina <= 0.0: winded = true
 	elif stamina > 0.34: winded = false
@@ -410,7 +449,7 @@ func try_mantle() -> bool:
 		doing = "mantle"
 		velocity = Vector3.ZERO
 		_fall = 0.0
-		stamina = maxf(0.0, stamina - (0.05 if rise <= REACH_UP else 0.3))
+		stamina = maxf(0.0, stamina - (0.05 if rise <= REACH_UP else 0.3) / game.training.wind())
 		person.act("mantle")
 		game.cues.play("climb", feet)
 		game.watch.noise(feet, 3.5 if rise <= REACH_UP else 6.0, "climb")
@@ -491,9 +530,30 @@ func rope() -> Dictionary:
 
 
 func take_rope(line: Dictionary) -> void:
-	game.cues.play("bolt_hit", line.land, 8.0)
-	game.watch.noise(line.land, 7.0, "climb")
-	take_ladder(line)
+	var out := Vector3(sin(line.yaw), 0, cos(line.yaw))
+	# It holds on the edge itself, which is a little before the place where he lands.
+	var edge: Vector3 = line.at - out * 0.42 + Vector3(0, line.height + 0.03, 0)
+	if _hook == null:
+		_hook = Hook.new()
+		_hook.game = game
+		game.stage.add_child(_hook)
+	_hook.throw(edge, line.at + Vector3(0, 0.1, 0), line.up)
+	if not line.up:
+		game.cues.play("bolt_hit", line.land, 8.0)
+		game.watch.noise(line.land, 7.0, "climb")
+		take_ladder(line)
+		return
+	armed = false
+	scoped = false
+	drawn = false
+	wields = ""
+	crouch(false)
+	velocity = Vector3.ZERO
+	heading = atan2(out.x, out.z)
+	yaw = heading
+	begin("busy", Hook.SWING + Hook.FLY + 0.12, take_ladder.bind(line))
+	person.act("whirl")
+	game.cues.play("swing", global_position)
 
 
 func take_ladder(ladder: Dictionary) -> void:
@@ -579,7 +639,8 @@ func dragged_out() -> void:
 
 func hurt(amount: float, from: Vector3) -> void:
 	if gone: return
-	amount *= game.level().harm
+	amount *= game.level().harm * game.training.harm()
+	hurt_by = amount
 	# The plates take most of it for as long as they last.
 	if game.state.armor > 0.0:
 		var kept := minf(amount * 0.75, game.state.armor)
@@ -587,10 +648,13 @@ func hurt(amount: float, from: Vector3) -> void:
 		amount -= kept
 	game.state.health = maxf(0.0, game.state.health - amount)
 	if amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
-	game.cues.play("hit")
+	var known := from != Vector3.ZERO and from != Vector3.INF
+	# It is heard on the side that it came from.
+	game.cues.play("hit", global_position + Vector3(0, 1.4, 0) + ((from - global_position) * Vector3(1, 0, 1)).normalized() * 1.2 if known else global_position)
 	if from != Vector3.ZERO and from != Vector3.INF:
 		person.reel((global_position - from) * Vector3(1, 0, 1), clampf(amount / 14.0, 0.5, 1.8), "side" if randf() < 0.5 else "body")
 		game.view.punch(0.7)
+		game.view.knock(from, clampf(amount / 26.0, 0.4, 1.4))
 		game.stop_short(0.07)
 	game.fight.broken()
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()

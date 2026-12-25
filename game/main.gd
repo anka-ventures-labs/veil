@@ -23,6 +23,7 @@ const Throwing := preload("res://game/player/throwing.gd")
 const Reach := preload("res://game/player/reach.gd")
 const Watch := preload("res://game/watch/watch.gd")
 const Bolts := preload("res://game/watch/bolts.gd")
+const Training := preload("res://game/player/training.gd")
 const Regard := preload("res://game/people/regard.gd")
 const Crowd := preload("res://game/people/crowd.gd")
 const Court := preload("res://game/people/court.gd")
@@ -57,7 +58,7 @@ const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown"
 const HANDS := ["", "rifle", "pistol", "knife", "sword", "spear", "crossbow", "flash", "smoke", "thunder", "stone", "cracker"]
 ## The same by the keys 1 to 8, and by the parts of the weapon wheel. A key
 ## pressed again takes the next of its kind.
-const RACK := [[""], ["rifle"], ["pistol"], ["knife"], ["sword", "spear"], ["crossbow"], ["flash", "smoke", "thunder"], ["stone", "cracker"]]
+const RACK := [[""], ["knife"], ["pistol"], ["rifle"], ["sword", "spear"], ["crossbow"], ["flash", "smoke", "thunder"], ["stone", "cracker"]]
 ## Of those with a name in the story, the only one who is an enemy.
 const FOES := ["cao"]
 ## How far binoculars bring things, degrees of view, and seconds to mark a man.
@@ -113,6 +114,7 @@ var _put_away_at := -1.0
 var _before_knife := ""
 var healing: RefCounted
 var regard: RefCounted
+var training: RefCounted
 var goggles: CanvasLayer
 ## The binoculars are up: 0, or which power. And who has been marked with them.
 var glass_up := 0
@@ -295,6 +297,7 @@ func begin(data: Dictionary) -> void:
 	_wheel_pick.clear()
 	_using = {}
 	healing = Healing.new(self)
+	training = Training.new(self)
 	regard = Regard.new()
 	regard.setup(self)
 	goggles = Goggles.new()
@@ -353,6 +356,7 @@ func load_save(slot: String) -> bool:
 	var data := Saves.bring_up(Saves.read(slot), State.VERSION)
 	if data.is_empty(): return false
 	begin(data)
+	rifle.never_lost()
 	open("")
 	return true
 
@@ -390,6 +394,7 @@ func _physics_process(dt: float) -> void:
 	if _closing or (page != "" and page != "title"): return
 	_frame += 1
 	state.elapsed += dt
+	training.tick(dt)
 	state.pass_time(dt / 60.0)
 	if _frame % 10 == 0: _set_clock()
 	ways.tick()
@@ -636,6 +641,12 @@ func home_at() -> Vector3:
 	return marks.of("hideout")[state.base].at if state.base >= 0 else Vector3.INF
 
 
+## Among the Tians, in the yard or in the house.
+func at_the_farm() -> bool:
+	var yard: Dictionary = world.place("farm_yard")
+	return not yard.is_empty() and not state.know("farm.broken") and player.global_position.distance_to(yard.at) < 18.0
+
+
 func at_home() -> bool:
 	return state.base >= 0 and player.global_position.distance_to(home_at()) < 7.0
 
@@ -777,7 +788,9 @@ func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
 ## It ends with a scene, as soon as nobody is after him, and then with what it
 ## has brought.
 func _mission_ended(row: Dictionary) -> void:
-	guide.card("done", row.title, _brought(row.get("then", [])))
+	var got := _brought(row.get("then", []))
+	if missions.caught.erase(row.id): got = "They caught you on the way out, but the work is done." + ("   ·   " + got if got != "" else "")
+	guide.card("done", row.title, got)
 	if not testing or endings_too:
 		endings.append_array(cinema.ending(row.id))
 	if row.id == "taken_back" and missions.doing(state.missions.get("before", "")): missions.follow(state.missions.before)
@@ -1062,7 +1075,7 @@ func choices() -> Array:
 	var out: Array = story.talks[talking.id].nodes[talking.node].get("choices", []).filter(func(c: Dictionary) -> bool: return story.holds(c.get("when", [])))
 	# Whoever would look after him can be asked, on the first page of the talk.
 	var who: Variant = talking.get("who")
-	if who and is_instance_valid(who) and who.is_in_group("figures") and talking.node in story.talks[talking.id].open: return healing.offers(who.row.id) + out.slice(0, -1) + regard.offers(who.row.id) + out.slice(-1)
+	if who and is_instance_valid(who) and who.is_in_group("figures") and talking.node in story.talks[talking.id].open: return healing.offers(who.row.id) + out.slice(0, -1) + regard.offers(who.row.id) + training.offers(who.row.id) + out.slice(-1)
 	return out
 
 
@@ -1111,7 +1124,7 @@ func wait_until(hour: float, asleep: bool) -> void:
 	var hours: float = state.until(hour)
 	if hours < 0.05: hours = 24.0
 	if asleep:
-		healing.add(hours * State.FULL * 0.25)
+		healing.add(hours * state.full() * 0.25)
 		# By morning nobody goes looking for a coat.
 		disguise.described.clear()
 		state.tally.nights += 1
@@ -1136,6 +1149,7 @@ func _captured() -> void:
 	player.gone = true
 	player.scoped = false
 	_lost = watch.taken("beaten")
+	missions.busted()
 	chests.put_down(true)
 	player.armed = false
 	if player.carrying: reach.put_down()
@@ -1144,19 +1158,39 @@ func _captured() -> void:
 	ui.fall()
 
 
+## Where he is brought: the nearest of the farm, his hideout and his safehouses.
+func _nearest_bed(from: Vector3) -> Dictionary:
+	var all: Array = [{"at": wake_at().at, "name": "the Tians' farm", "farm": true}]
+	if state.base >= 0: all.append({"at": ways.nearest(home_at() + Vector3(1.6, 0, 1.6)) + Vector3(0, 0.05, 0), "name": "your hideout", "farm": false})
+	for r: Dictionary in chests.rows:
+		if chests.is_stash(r): all.append({"at": _by_the_chest(r.at), "name": "your safehouse in %s" % world.district(r.at), "farm": false})
+	var best: Dictionary = all[0]
+	for b: Dictionary in all: if b.at.distance_to(from) < best.at.distance_to(from): best = b
+	return best
+
+
+## Room to stand next to a chest, on the same floor: it may be up on a tower.
+func _by_the_chest(at: Vector3) -> Vector3:
+	for i in 8:
+		var to := at + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * 0.95
+		var floor_: Dictionary = ray(to + Vector3(0, 1.2, 0), to - Vector3(0, 0.5, 0), 1)
+		if floor_ and floor_.normal.y > 0.8 and clear(at + Vector3(0, 1.0, 0), to + Vector3(0, 1.0, 0)): return floor_.position + Vector3(0, 0.05, 0)
+	return ways.nearest(at) + Vector3(0, 0.05, 0)
+
+
 func _wake_up() -> void:
+	var bed: Dictionary = _nearest_bed(player.global_position)
 	# At the farm there is somebody who sits up with him.
-	var nursed: bool = state.base < 0 and court.who("lan") != null and court.who("lan").up()
-	state.health = State.FULL * (1.0 if nursed else 0.7)
-	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else wake_at().at
+	var nursed: bool = bed.farm and court.who("lan") != null and court.who("lan").up()
+	state.health = state.full() * (1.0 if nursed else 0.7)
 	player.doing = ""
 	player.hidden = false
 	player.velocity = Vector3.ZERO
-	player.global_position = ways.nearest(at) + Vector3(0, 0.05, 0) if state.base >= 0 else at
+	player.global_position = bed.at
 	player.gone = false
 	bolts.clear()
 	wait_until(state.hour, false)
-	note("You were beaten and lost %d coins. Somebody carried you here." % _lost.coin)
+	note("You were beaten and lost %d coins. Somebody carried you to %s." % [_lost.coin, bed.name])
 	if nursed: tales.append("nursed")
 	if _lost.items:
 		note("Your weapons are locked up in %s." % _lost.name)
@@ -1229,6 +1263,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		view.turn(e.relative * 0.0021)
 		return
 	if player.gone: return
+	if training.on():
+		training.input(e)
+		return
 	if e.is_action_pressed("pause"): open("pause")
 	elif e.is_action_pressed("map"):
 		lessons.did("map")
@@ -1309,6 +1346,7 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("throw") and not p.scoped: throwing.begin()
 	elif e.is_action_released("throw"): throwing.release()
 	elif e.is_action_pressed("use") and not p.scoped:
+		if fight.end_it(): return
 		# Where holding the key means something else, it waits to see which.
 		if reach.use.has("hold"): _using = {"tap": reach.use.act, "long": reach.use.hold[1], "time": 0.0}
 		elif not reach.use.is_empty(): _use(reach.use.act)
@@ -1464,8 +1502,8 @@ func _strike() -> void:
 	elif player.wields == "crossbow": bow.loose()
 	elif throwing.held: throwing.begin()
 	elif reach.grab.on(): reach.grab.finish(false)
-	elif reach.grip.has("who") and (reach.grip.how == "ladder" or reach.grip.who.get("staggered") != null and reach.grip.who.staggered > 0.0): reach.take(blade())
-	# A blow is a blow, from in front or from behind: loud, and as strong as what is in the hand.
+	elif reach.grip.has("who") and reach.grip.how == "ladder": reach.take(blade())
+	# A blow is a blow and never anything else, whoever stands there and however.
 	else: fight.strike()
 
 
@@ -1488,17 +1526,19 @@ func _grapple() -> void:
 		if whom and whom.get("grit") != null: reach.grab.reach_for(whom)
 
 
-## The knife out, or away.
+## Q: a cut with the knife, out of whatever he does. With somebody in his arms
+## it kills him.
 func _knife() -> void:
 	# With somebody in his arms it is what the knife is for.
 	if reach.grab.on():
 		reach.grab.finish(true)
 		return
-	_put_away_at = -1.0
-	if player.wields == "knife":
-		equip("")
+	if not has_hand("knife"):
+		note("Your knife is locked up in %s." % state.evidence.name if watch.seized("knife") else "You do not have your knife.")
 		return
-	equip("knife")
+	# Long things out of the hands first. Bare hands stay bare afterwards.
+	if player.armed or player.wields in ["sword", "spear", "crossbow"] or throwing.held: equip("")
+	fight.slash()
 
 
 ## After a kill the knife goes back by itself, and what was in the hands before

@@ -42,7 +42,7 @@
 {"id":"teahouse","act":2,"title":"The Teahouse","why":"Su Yin runs a teahouse and hears everything that happens in Lingzhou. She may know who is behind the taxes.","steps":[
   {"id":"su","text":"Talk to Su Yin at the teahouse.","mark":{"who":"su"},"done":["su.met"]},
   {"id":"deal","text":"Decide what to tell Su Yin about yourself.","mark":{"who":"su"},"done":["su.deal"]}],
- "then":["paper petition_form","give hook 1","note Su Yin's husband sold rope. This one has a hook on it. She does not say why.","begin second_column"]},
+ "then":["paper petition_form","give hook 1","note Su Yin's husband sold rope. This is a climbing hook. She does not say why she kept it.","begin second_column"]},
 {"id":"second_column","act":2,"title":"The Secret Ledger","why":"Shen Wei, the magistrate, collects more tax than he reports. He keeps the real numbers in a second ledger. Find it.","steps":[
   {"id":"ledger","text":"Find the second ledger in the magistrate's hall.","help":"Ways in: walk in between 14:00 and 17:00 when the yard is open to everyone, wear servant's clothes before 19:00, or climb the wall at night and pick the lock.","mark":{"paper":"second_ledger"},"done":["shen.ledger"]},
   {"id":"wheel","text":"Ask Su Yin about the wheel drawn in the ledger.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
@@ -78,7 +78,7 @@
   {"id":"case","text":"Find the brass cartridge case in the armoury.","help":"It came from your rifle. Do not leave it with them.","mark":{"paper":"brass_case"},"done":["paper brass_case"]}],
  "then":["begin thunder_master"]},
 {"id":"thunder_master","act":4,"title":"Pike in the Palace","why":"Pike, your squad's explosives expert, is alive. He is locked in the palace and forced to make gunpowder.","steps":[
-  {"id":"in","text":"Get into the palace and find Pike.","help":"He is in the west side hall. Ways in: wear servant's clothes before 19:00 and hide inside until dark, or throw your hook over the wall at night.","mark":{"who":"pike"},"done":["pike.met"]},
+  {"id":"in","text":"Get into the palace and find Pike.","help":"He is in the west side hall. Ways in: wear servant's clothes before 19:00 and hide inside until dark, or use your climbing hook on the wall at night.","mark":{"who":"pike"},"done":["pike.met"]},
   {"id":"settle","text":"Decide what to do about Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]}],
  "then":["begin empty_granary"]},
 {"id":"empty_granary","act":4,"title":"The Hidden Grain","why":"The city is starving, but the palace granary may be full. Somebody is lying to the Emperor. Find proof.","steps":[

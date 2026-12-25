@@ -28,6 +28,8 @@ var _near_by := 0.0
 ## How long an arrow key has been down, to 1.
 var _held := 0.0
 var _punch := 0.0
+## Thrown to a side by a hit, x to the right and y back, and dying away.
+var _knock := Vector2.ZERO
 ## How far the camera has gone over to a fight, and seconds since the hand last turned it.
 var _fighting := 0.0
 var _left_alone := 9.0
@@ -56,6 +58,12 @@ func jolt(much: float) -> void:
 ## ones hardly show and heavy ones do.
 func punch(much: float) -> void:
 	_punch = maxf(_punch, much * much)
+
+
+## Hit from there: the picture is thrown away from it, so that one feels the side.
+func knock(from: Vector3, much: float) -> void:
+	var way := (global_basis.inverse() * (global_position - from)) * Vector3(1, 0, 1)
+	if way.length() > 0.01: _knock = Vector2(way.x, way.z).normalized() * much
 
 
 ## Something goes off that harms within `reach` metres. Felt when the wave arrives.
@@ -160,6 +168,10 @@ func tick(dt: float) -> void:
 			var shake := Vector3(sin(_time * 1.1) + sin(_time * 2.7 + 1.0) * 0.5, sin(_time * 0.8 + 2.0) + sin(_time * 3.1) * 0.4, 0) * 0.0011
 			global_transform = Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, 0) + shake), p.eye())
 		fov = clampf(_fov, 1.0, 110.0)
+	_knock *= exp(-7.0 * dt)
+	if _knock.length() > 0.01:
+		var strong: float = game.settings.of("shake")
+		global_transform = global_transform * Transform3D(Basis.from_euler(Vector3(0.035 * _knock.y, 0, -0.06 * _knock.x) * strong), Vector3(0.05 * _knock.x, 0, 0) * strong)
 	if body.busy(): global_transform = global_transform * body.view()
 	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)

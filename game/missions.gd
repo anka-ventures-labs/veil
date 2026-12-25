@@ -143,6 +143,27 @@ func _enter(r: Dictionary, s: Dictionary) -> void:
 	story.apply(s.get("on", []))
 
 
+## Missions in whose last step, the getting away, he was caught.
+var caught := {}
+
+
+## He was taken. To wake up far from the guards is not to have got away from
+## them: what they have taken again has to be fetched again. Where the work was
+## done before, it stays done, but he is told how it went.
+func busted() -> void:
+	if not state.evidence.is_empty(): state.facts["evidence.held"] = true
+	for id: String in state.missions.at.keys():
+		var r := row(id)
+		var s: Dictionary = r.steps[int(state.missions.at[id])]
+		if not s.get("free", false): continue
+		if r.get("again", false):
+			if state.evidence.is_empty(): state.missions.at.erase(id)
+			else:
+				state.missions.at[id] = 0
+				_enter(r, r.steps[0])
+		else: caught[id] = true
+
+
 ## Looks four times a second whether anything has moved on.
 func tick(dt: float) -> void:
 	_clock -= dt

@@ -25,16 +25,17 @@
 {"id":"whistle","now":["guard","crouched"],"when":["act 2"],"while":true,"text":"Press {whistle} to whistle. A guard will come to look.","done":["whistle"],"secs":12},
 {"id":"throw","after":"whistle","now":["guard","crouched"],"while":true,"text":"Hold {throw} to aim a stone and let go to throw it. Guards walk towards the noise.","done":["throw"],"secs":12},
 {"id":"behind","now":["behind"],"while":true,"text":"You are behind a guard. Press {takedown} to grab him. Grabbing is silent.","done":["takedown"],"secs":12},
-{"id":"fight","now":["melee"],"text":"Fight: press {fire} several times to hit him. {kill} takes out your knife. {takedown} grabs him, but he may push you off.","done":["fire"],"secs":10},
+{"id":"fight","now":["melee"],"text":"{fire} hits. Push towards a man while you hit, and you go for him. Do not hammer the key: one press as each blow ends makes a perfect hit. {reload} hits harder, {kill} cuts with the knife.","done":["fire"],"secs":12},
 {"id":"grab","now":["holding"],"while":true,"text":"You have him. {fire} knocks him out: he wakes up later. {kill} kills him. Walk to drag him, {takedown} throws him. {use} makes him talk, or stuffs him into hay, a chest, a barrel or water next to you.","done":["fire","takedown","kill"],"secs":16},
 {"id":"block","after":"fight","now":["melee"],"while":true,"text":"Hold {aim} to block.","done":["aim"],"secs":9},
-{"id":"counter","after":"fight","now":["coming"],"while":true,"text":"He is about to strike. Press {jump} now to counter, then {fire} to finish him.","done":["jump"]},
+{"id":"counter","after":"fight","now":["coming"],"while":true,"text":"He is about to strike. Press {jump} to turn it. The later you press, the better: a perfect counter breaks his balance. A red blow cannot be turned. {jump} with a direction gets you out of it.","done":["jump"]},
 {"id":"body","now":["body"],"while":true,"text":"Carry the body out of sight, then press {use} to put it down. A body that is found raises the alarm.","secs":9},
 {"id":"curfew","now":["curfew"],"when":["act 2"],"text":"It is after curfew. From 19:00 to 05:00 guards stop anybody they see in the streets. Stay out of the light.","secs":11},
 {"id":"wait","when":["act 2"],"after":"clothes","text":"Press {wait} to let time pass. Guards, people and gates keep different hours.","done":["wait"],"secs":11},
 {"id":"hurt","now":["hurt"],"text":"You are hurt. Press {heal} to eat or use medicine. You can also sit down, sleep, or ask Lan for help.","done":["heal"],"secs":14},
-{"id":"rope","now":["rope"],"while":true,"text":"Press {use} to throw the hook. Then {forward} climbs up and {back} climbs down.","done":["use"]},
+{"id":"rope","now":["rope"],"while":true,"text":"You can climb here with your climbing hook. Press {use}, then {forward} to go up and {back} to go down.","done":["use"]},
 {"id":"lock","now":["lock"],"while":true,"text":"Press {use} to pick the lock. It takes four seconds, so make sure nobody is looking.","done":["use"]},
 {"id":"pin","when":["act 2"],"after":"wait","text":"Open the map with {map} and click on it to set your own waypoint.","done":["map"],"secs":11},
-{"id":"regard","when":["bond lan 2"],"after":"wait","text":"People remember how you treat them. Talk to somebody and choose (Personal) to chat, bring a present or flirt. The journal ({missions}), under People, shows what each of them thinks of you.","secs":14}
+{"id":"regard","when":["bond lan 2"],"after":"wait","text":"People remember how you treat them. Talk to somebody and choose (Personal) to chat, bring a present or flirt. The journal ({missions}), under People, shows what each of them thinks of you.","secs":14},
+{"id":"finish","after":"fight","now":["open"],"while":true,"text":"He has lost his balance. {use} finishes him and gives you back some health. After eight hits in a row {use} works on anybody.","done":["use"]}
 ]

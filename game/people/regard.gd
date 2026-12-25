@@ -201,7 +201,7 @@ func _ask(id: String) -> void:
 
 ## She kisses him, and he feels better for it: the better she knows him, the more.
 func _kiss(id: String) -> void:
-	game.healing.add(game.state.FULL * (0.25 + 0.05 * much(id)))
+	game.healing.add(game.state.full() * (0.25 + 0.05 * much(id)))
 	game.tales.append("kiss_" + id)
 	game.speak("")
 

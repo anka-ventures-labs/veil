@@ -17,7 +17,7 @@
  "sword":{"name":"Sword","worth":14,"lot":1,"line":"Fast and strong. Kills in two hits."},
  "crossbow":{"name":"Crossbow","worth":16,"lot":1,"line":"Kills quietly at a distance. Slow to reload."},
  "bolt":{"name":"Crossbow bolts","worth":3,"lot":5,"line":"Ammunition for the crossbow. You can pick many of them up again."},
- "hook":{"name":"Rope and hook","worth":20,"lot":1,"line":"Climb any wall up to 12 metres. Stand at the wall or edge and press the use key."},
+ "hook":{"name":"Climbing hook","worth":20,"lot":1,"line":"Climb any wall up to 12 metres. Stand at the wall or edge and press the use key."},
  "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"A sweet snack. Eat it for 15 health, or give it as a present."},
  "strings":{"name":"Silk strings","worth":6,"lot":1,"line":"Strings for a lute. Makes a good present."},
  "ribbon":{"name":"Silk ribbon","worth":4,"lot":1,"line":"A red ribbon. Makes a good present."},

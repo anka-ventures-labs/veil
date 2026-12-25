@@ -1,0 +1,5 @@
+[
+{"id":"breath","name":"Long Breath","line":"More stamina: you run and fight for longer.","gain":"+12% stamina","most":4,"coin":5},
+{"id":"body","name":"Full Lake","line":"More health.","gain":"+15 health","most":4,"coin":6},
+{"id":"iron","name":"Iron Shirt","line":"Every hit takes less health.","gain":"-7% damage","most":4,"coin":8}
+]

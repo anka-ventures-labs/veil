@@ -81,6 +81,45 @@ func _bodies() -> void:
 	game.killed(dead, Vector3.FORWARD, "knife")
 	check(await until(func() -> bool: return g.mind == g.Mind.SEARCH, 5.0), "a body in the road is found")
 	check(game.bodies.rows[0].found, "and only once")
+	# Four of them at once are one alarm.
+	await _alone(10.0, "townsman")
+	await put(OPEN + Vector3(0, 0, 60), 0.0)
+	var all: Array = []
+	for i in 4:
+		var one := one_guard(OPEN + Vector3(i * 4.0, 0, -10 - i * 3.0), 0.0)
+		game.killed(one, Vector3.FORWARD, "knife")
+		all.append(game.bodies.row_of(one))
+	g = one_guard(OPEN + Vector3(0, 0, 4), 0.0)
+	check(await until(func() -> bool: return all[0].found, 5.0) and all.all(func(r: Dictionary) -> bool: return r.found), "four together are found together")
+	check(game.watch.heat().level == 2, "for two stars, not more", game.watch.heat())
+	# The alarm runs out. One who lay a little way off all the time is no new one.
+	var ward: String = game.world.district(OPEN)
+	var late := one_guard(OPEN + Vector3(0, 0, 26), 0.0)
+	game.killed(late, Vector3.FORWARD, "knife")
+	var row: Dictionary = game.bodies.row_of(late)
+	row.since = all[0].since
+	game.watch.crime.stars = 0
+	game.watch.unrest.clear()
+	game.watch.found_body(g, row)
+	check(row.found and int(game.watch.crime.stars) == 0 and not game.watch.unrest.has(ward), "what lay there already raises no second alarm", game.watch.crime)
+	var new := one_guard(OPEN + Vector3(0, 0, 40), 0.0)
+	game.state.elapsed += 1.0
+	game.killed(new, Vector3.FORWARD, "knife")
+	game.watch.found_body(g, game.bodies.row_of(new))
+	check(int(game.watch.crime.stars) == 2, "one who is killed afterwards does", game.watch.crime)
+	# And then they are carried away, but not before his eyes.
+	for r: Dictionary in all: r.at = game.state.elapsed - 100.0
+	await put(OPEN + Vector3(0, 0, 22), 0.0)
+	game.player.gone = false
+	await seconds(0.5)
+	game.bodies.tick()
+	check(not all[0].hidden and not all[1].hidden, "nobody vanishes while he looks", all.map(func(r: Dictionary) -> Array: return [r.hidden, r.who.away]))
+	game.player.yaw = PI
+	await seconds(0.5)
+	game.bodies.tick()
+	check(all.all(func(r: Dictionary) -> bool: return r.hidden and not r.who.visible), "behind his back they are carried away")
+	var kept: Array = game.bodies.pack()
+	check(kept.filter(func(d: Dictionary) -> bool: return d.cleared).size() == 4, "and a save remembers it")
 	await _alone(10.0, "townsman")
 	dead = one_guard(OPEN + Vector3(0, 0, -10), 0.0)
 	game.killed(dead, Vector3.FORWARD, "knife")
@@ -162,14 +201,14 @@ func _fight() -> void:
 	check(await until(func() -> bool: return game.state.health < game.State.FULL, 9.0), "a spear hurts", game.state.health)
 	check(await until(func() -> bool: return g.striking >= 0.0 and g.striking < g.PARRY - 0.05, 5.0) or g.striking >= 0.0, "a blow can be seen coming")
 	var health: float = game.state.health
-	await until(func() -> bool: return g.striking >= 0.0 and g.striking <= g.PARRY, 5.0)
+	await until(func() -> bool: return g.striking >= 0.0 and g.striking <= 0.27 and not g.red, 9.0)
 	press("jump")
 	check(g.staggered > 0.0 and game.state.health == health, "and turned aside")
 	await seconds(0.2)
 	game.reach.look()
 	check(game.reach.grip.get("who") == g, "and then he can be taken from the front")
-	press("fire")
-	press("fire", false)
+	press("use")
+	press("use", false)
 	await seconds(1.2)
 	check(g.life == g.Life.OUT, "and put down")
 	await _alone()

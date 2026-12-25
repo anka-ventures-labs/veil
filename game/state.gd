@@ -5,10 +5,15 @@ extends RefCounted
 const VERSION := 4
 ## Health of a man in one piece. More than anybody else here has.
 const FULL := 150.0
+## And what is a whole man for him who has trained for it.
+func full() -> float:
+	return FULL + 15.0 * int(training.get("body", 0))
+
+
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards", "training"]
 
 var day := 1
 var hour := 6.4
@@ -57,6 +62,8 @@ var missions := {"at": {}, "done": [], "act": 0, "followed": ""}
 var bonds := {}
 ## When he last talked with, gave to, courted: id -> {what: seconds played}.
 var regards := {}
+## Levels of qigong, and when he last had a lesson. See player/training.gd.
+var training := {}
 var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
 ## What will happen by itself: [hour count, result].
 var later: Array = []

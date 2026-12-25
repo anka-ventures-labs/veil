@@ -30,7 +30,7 @@ func _init(of: Node3D) -> void:
 
 
 func missing() -> float:
-	return game.state.FULL - game.state.health
+	return game.state.full() - game.state.health
 
 
 ## What the quick key uses: the least that makes him whole, or else the most.
@@ -45,7 +45,7 @@ func best() -> String:
 func use(item := "") -> void:
 	var p: Node3D = game.player
 	if item == "": item = best()
-	if game.state.health >= game.state.FULL:
+	if game.state.health >= game.state.full():
 		game.note("You are at full health.")
 		return
 	if item == "" or not game.state.has(item):
@@ -66,7 +66,7 @@ func _used(item: String) -> void:
 
 
 func add(much: float) -> void:
-	game.state.health = minf(game.state.FULL, game.state.health + much)
+	game.state.health = minf(game.state.full(), game.state.health + much)
 
 
 ## Once a second.
@@ -74,7 +74,7 @@ func tick() -> void:
 	var p: Node3D = game.player
 	if p.gone: return
 	if p.doing in ["sit", "pray"] and not game.watch.hunted(): add(SITTING)
-	elif game.state.health < game.state.FULL * ALONE and game.state.elapsed - game._hurt_at > game.MENDS and not game.watch.hunted(): game.state.health = minf(game.state.FULL * ALONE, game.state.health + MENDING)
+	elif game.state.health < game.state.full() * ALONE and game.state.elapsed - game._hurt_at > game.MENDS and not game.watch.hunted(): game.state.health = minf(game.state.full() * ALONE, game.state.health + MENDING)
 
 
 ## Is there a bed here that is his to lie down in?
@@ -106,10 +106,10 @@ func care(id: String) -> void:
 			game.cues.play("eat")
 			game.note("Auntie Zhou gives you a hot meal.")
 		"vega":
-			add(game.state.FULL)
+			add(game.state.full())
 			game.note("Vega cleans and closes your wounds. You are at full health.")
 		"lan":
-			add(game.state.FULL)
+			add(game.state.full())
 			# Once a day it also brings them closer.
 			if game.state.elapsed - _fed > 1200.0: game.story.apply(["bond lan 1"])
 			_fed = game.state.elapsed

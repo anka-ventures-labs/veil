@@ -171,6 +171,7 @@ func tick(dt: float) -> void:
 	for w: String in unrest.keys():
 		unrest[w] -= dt / 60.0
 		if unrest[w] <= 0.0: unrest.erase(w)
+	_lie_low(dt)
 	var hunting := hunted()
 	if not hunting:
 		city = maxf(0.0, city - dt)
@@ -411,14 +412,24 @@ func spotted(g: Node3D) -> void:
 
 
 func found_body(g: Node3D, r: Dictionary) -> void:
-	r.found = true
-	# One who is dead they look for whoever did it, harder than for one who sleeps.
-	if r.who.life == r.who.Life.DEAD: _accuse(2, "They found a dead guard." if r.who.is_in_group("watch") else "They found a body.", false)
-	alert_ward(game.world.district(r.who.global_position), "body")
-	g.say("body")
+	var news: bool = game.bodies.find(r)
 	var at: Vector3 = r.who.global_position
-	if r.who.life == r.who.Life.OUT:
-		r.wakes = minf(r.wakes, game.state.elapsed + 6.0)
+	var lying: Array = game.bodies.rows.filter(func(o: Dictionary) -> bool: return o.found and not o.hidden and o.who.global_position.distance_to(at) < game.bodies.AROUND)
+	g.say("body")
+	# Those who only sleep are shaken awake one after the other.
+	var n := 0
+	for o: Dictionary in lying:
+		if o.who.life != o.who.Life.OUT: continue
+		o.wakes = minf(o.wakes, game.state.elapsed + 6.0 + n * 4.0)
+		n += 1
+	if not news:
+		# He looks about. There is no new alarm for what is known or long past.
+		if g.mind != g.Mind.HUNT: g.search_at(at, 20.0)
+		return
+	# One who is dead they look for whoever did it, harder than for one who sleeps.
+	var dead: int = lying.filter(func(o: Dictionary) -> bool: return o.who.life == o.who.Life.DEAD).size()
+	if dead > 0: _accuse(2, "They found %d bodies." % dead if dead > 1 else ("They found a dead guard." if r.who.is_in_group("watch") else "They found a body."), false)
+	alert_ward(game.world.district(at), "body")
 	_tell(g, at, false)
 	# With the man before him he does not stop to look for him.
 	if g.mind != g.Mind.HUNT: g.search_at(at, 55.0)
@@ -604,6 +615,36 @@ func searched() -> bool:
 
 ## How hard they are after him, as stars: {level 0 to 5, seen, words, left and
 ## most: seconds until it is over, if he stays out of sight}.
+## How many times as fast they give up while he is where nobody looks for him.
+const HOME := 4.0
+
+
+## In his own chest, at the hideout, or with the Tians: and none of them saw him
+## go in, or has him anywhere near there in mind.
+func sheltered() -> bool:
+	var p: Node3D = game.player
+	if p.gone: return false
+	var at: Vector3 = p.global_position
+	var inside: bool = p.hidden and game.chests.rows.any(func(r: Dictionary) -> bool: return game.chests.is_stash(r) and r.at.distance_to(p.hiding_at) < 1.0)
+	if not inside and not game.at_home() and not game.at_the_farm(): return false
+	for g in guards:
+		if not g.up() or g.mind not in [g.Mind.HUNT, g.Mind.SEARCH, g.Mind.CHALLENGE]: continue
+		if g.seen or game.state.elapsed - g.known_at < 2.0 or g.known.distance_to(at) < 12.0: return false
+	return true
+
+
+func _lie_low(dt: float) -> void:
+	if not sheltered(): return
+	var more := dt * (HOME - 1.0)
+	for g in guards:
+		if g.mind == g.Mind.HUNT: g.known_at -= more
+		elif g.mind == g.Mind.SEARCH: g._left -= more
+	crime.until -= more
+	if hunted(): return
+	city = maxf(0.0, city - more)
+	for w: String in wards: wards[w] -= more
+
+
 func heat() -> Dictionary:
 	var hunters := 0
 	var sees := false
@@ -641,6 +682,7 @@ func heat() -> Dictionary:
 		elif hunters > 0: out.words = "They lost sight of you. Get away."
 		elif looks: out.words = "Guards are searching. Stay out of sight."
 		else: out.words = "%s alarm. Stay out of sight." % ("City" if city > 0.0 else "District")
+		if sheltered(): out.words = "Nobody knows you are here. It cools down fast."
 	return out
 
 
@@ -682,10 +724,10 @@ func _find_left(hours: float) -> void:
 		if r.hidden or r.found or r.who == game.player.carrying: continue
 		var at: Vector3 = r.who.global_position
 		if _rng.randf() < pow(1.0 - chance_found(at), hours): continue
-		r.found = true
-		found += 1
-		alert_ward(game.world.district(at), "body")
-		if r.who.life == r.who.Life.DEAD: game.bodies.hide(r)
+		var before: int = game.bodies.rows.filter(func(o: Dictionary) -> bool: return o.found).size()
+		if game.bodies.find(r): alert_ward(game.world.district(at), "body")
+		found += game.bodies.rows.filter(func(o: Dictionary) -> bool: return o.found).size() - before
+	for r: Dictionary in game.bodies.rows: if r.found and not r.hidden and r.who.life == r.who.Life.DEAD and r.who != game.player.carrying and not r.who.is_in_group("figures"): game.bodies.clear(r)
 	if found > 0: game.note("They have found a body." if found == 1 else "They have found %d bodies." % found)
 
 
@@ -729,7 +771,8 @@ func taken(cause := "beaten") -> Dictionary:
 		state.bag[what] = 0
 	if state.bag.crossbow == 0: state.wound = false
 	game.player.wields = ""
-	if game.player.armed: items[GUN_IN_CHEST[game.rifle.in_hand()]] = 1
+	# Both guns, whichever was in the hand: a gun without its rounds is no use to him.
+	for gun: String in GUN_IN_CHEST: if game.rifle.have(gun): items[GUN_IN_CHEST[gun]] = 1
 	var loaded: Dictionary = game.rifle.unload()
 	for what: String in loaded: items[what] = items.get(what, 0) + loaded[what]
 	game.rifle.store()
@@ -739,10 +782,11 @@ func taken(cause := "beaten") -> Dictionary:
 		if state.evidence.is_empty(): state.evidence = strongroom(game.player.global_position)
 		for what: String in items: state.evidence.items[what] = state.evidence.items.get(what, 0) + items[what]
 	game.disguise.describe(state.worn, state.elapsed, KNOWN_DAYS * 1440.0)
-	# Their own coat they take back. The next one is on the next guard.
-	var coat: bool = state.worn == "watchman"
-	if coat:
-		state.clothes.erase("watchman")
+	# Their own coat they take back, on him or in his bag. One in a safehouse is
+	# safe, and the next one is on the next guard.
+	var coat: bool = "watchman" in state.clothes or state.worn == "watchman"
+	state.clothes.erase("watchman")
+	if state.worn == "watchman":
 		state.worn = "townsman" if "townsman" in state.clothes else "field"
 		game.player.dress(state.worn)
 	crime = {"stars": 0, "until": -1.0, "words": ""}
@@ -774,6 +818,7 @@ func recover() -> Array:
 		if game.state.bag.has(what): game.state.give(what, items[what])
 	game.state.evidence = {}
 	game.state.facts.erase("evidence.held")
+	game.rifle.never_lost(true)
 	_keep_places()
 	return items.keys()
 

@@ -54,6 +54,8 @@ func tick(dt: float) -> void:
 		return
 	var at: Vector3 = p.global_position + p.forward() * BEFORE
 	if not game.clear(p.chest(), p.chest() + p.forward() * 0.75): at = p.global_position + p.forward() * 0.12
+	# On a slope he stands on it, and not in it.
+	at.y = p.ground_at(at, at.y)
 	who.global_position = at
 	who._track = at
 	who.rotation.y = p.yaw
@@ -160,7 +162,7 @@ func reach_for(whom: Node3D) -> void:
 	to.y = 0.0
 	p.facing = atan2(-to.x, -to.z)
 	p.person.act("grab", 2.4)
-	p.create_tween().tween_property(p, "global_position", whom.global_position - to.normalized() * 0.95, 0.2)
+	p.slide_to(whom.global_position - to.normalized() * 0.95, 0.2)
 	game.cues.play("cloth", p.global_position)
 	p.begin("reach", 0.26, func() -> void:
 		if not is_instance_valid(whom) or not whom.up(): return

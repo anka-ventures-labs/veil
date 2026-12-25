@@ -111,13 +111,39 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 
 ## Hands
 
-| What | Where | In short |
+After the freeflow of the Arkham games and the balance of Sifu. **One key, one thing.** The table at
+the head of `game/player/fight.gd` is the rule; `game_fight.gd`, `_freeflow`, holds it.
+
+| Key | Does | Never |
 | --- | --- | --- |
-| Blows | `game/player/fight.gd` | Left button light, R heavy. `FEEL` holds what each does to him who is hit: which way the body gives, how long the picture stands still, which sound |
-| Taught moves | `game/story/moves.json`, `TAUGHT` in `fight.gd` | A string of L and H keys. The longest that fits wins. `Fight.practise(id)` is the lesson |
-| The grab | `game/player/grab.gd` | From behind always, from in front with luck: more the weaker he is, always while he reels. Then: choke, kill, throw, drag, ask, stuff away |
-| Hiding a body | `Reach._stash` | Hay, chest, barrel, canal, pond. One who sleeps there wakes 300 seconds later than one who lies in the open, and raises no alarm |
-| The kiss | `hold_her`, `hold_him` in `people/fight.gd` | Two poses made for one another, 0.40 m apart |
+| Left button | Hits whom he points at with the way he goes. From the third hit on up to 6 m off (`LEAP`). One press within 0.24 s of the end of a blow counts double (`BEAT`) | Finishes or grabs |
+| R | A heavy blow. Strings of L and H are taught moves (`TAUGHT`, `moves.json`) | |
+| Q | A cut with the knife, out for the cut only. In a hold: kills | Takes the knife out |
+| Space | Turns every blow under way at once, up to three. In the last 0.30 s it breaks the balance. Else a step aside; towards a man, past him to his back | |
+| E | Finishes one without balance, or with the bar of eight full anybody. Gives 12 health | |
+| F | Takes hold: from behind always, from in front with luck | |
+| Right button | Hands up. Three blows and his own balance is gone | |
+
+- **Balance** of a guard is `sway`, his strength `grit`. At 1 he stands open for 3.4 s.
+- **Red blows** cannot be turned or blocked, only stepped out of. Captains strike them often, others only at one who fights well.
+- **A hit in the air, a hit taken, or 3 s** end the string of hits.
+- **From where** (`Hud._hit`, `_behind`): the side of the screen, a mark round the middle, and a warning for whoever strikes out of sight.
+- **The grab** is `grab.gd`; `Player.slide_to` and `_keep_above` keep him on top of a roof.
+- **Qigong** is `training.gd` and `training.json`: a level of each for every act from the second on.
+- **The kiss** is `hold_her`, `hold_him` in `people/fight.gd`, made for each other, 0.40 m apart.
+
+## Lying low
+
+`Watch.sheltered`: in the trunk of a safehouse, at the hideout or with the Tians, and nobody who looks for
+him has it in mind. Then all of it runs out four times as fast. Who saw him climb in comes and pulls him out.
+Taken, he wakes at whichever of farm, hideout and safehouses is nearest.
+
+## Bodies that are found
+
+`Bodies.find` takes all within 25 m as one find. It is news, with stars, a runner and a
+wary ward, only if that body was not there yet when they last found one in the ward and has
+lain for less than 300 s. Sleepers are shaken awake; the dead are carried away 60 s later, out of the
+player's sight. People of the story are left lying, because of what they carry.
 
 ## How a mission ends
 

@@ -11,6 +11,7 @@ func play() -> void:
 	await _fists()
 	await _defence()
 	await _two()
+	await _freeflow()
 	await _knife()
 	await _kit()
 	await _glass()
@@ -142,19 +143,22 @@ func _defence() -> void:
 	var from: Vector3 = p.global_position
 	await tap("jump")
 	await seconds(0.5)
-	check(game.state.health == game.State.FULL and p.global_position.distance_to(from) > 0.15, "a step aside in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
+	check(game.state.health == game.State.FULL, "Space in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
 	g = await ring(1.8)
 	p = game.player
-	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.35, 6.0)
+	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.26 and not g.red, 6.0)
 	check(game.reach.coming(), "a blow on its way is shown")
 	await tap("jump")
-	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "a step aside just then turns it, and he reels", g.staggered)
-	await seconds(0.2)
-	game.reach.look()
-	check(game.reach.grip.has("who"), "and can be finished")
+	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "a perfect counter breaks his balance", g.staggered)
+	await seconds(0.3)
+	check(game.fight.open() == g, "and he stands open")
+	# The other keys go on doing what they always do.
 	await tap("fire")
-	await seconds(1.4)
-	check(not g.up(), "with the next blow")
+	await seconds(0.4)
+	check(g.up() and game.player.holding == null and game.player.doing == "", "left mouse only hits him", game.player.doing)
+	await tap("use")
+	await seconds(0.9)
+	check(not g.up() and game.player.holding == null, "E finishes him")
 
 
 func _two() -> void:
@@ -178,8 +182,8 @@ func _two() -> void:
 func _knife() -> void:
 	part("The knife")
 	var g: Node3D = await ring(1.6)
-	await tap("slot4")
-	check(game.in_hand() == "knife" and game.player.person._blade != null, "4 takes it in the hand", game.in_hand())
+	await tap("slot2")
+	check(game.in_hand() == "knife" and game.player.person._blade != null, "2 takes it in the hand", game.in_hand())
 	var blows := 0
 	while g.up() and blows < 6:
 		await tap("fire")
@@ -189,14 +193,26 @@ func _knife() -> void:
 	one_guard(game.player.global_position + Vector3(6, 0, 0), PI * 0.5)
 	await seconds(0.3)
 	check(game.disguise.why == "Weapon in hand", "drawn, it is noticed", game.disguise.why)
-	await tap("slot2")
+	await tap("slot4")
 	await seconds(0.8)
 	check(game.in_hand() == "rifle" and not game.player.knife and game.player.person._blade == null, "a gun puts it away")
 	await tap("kill")
 	await seconds(0.8)
-	check(game.in_hand() == "knife" and not game.player.armed, "Q takes the knife out, whatever was in the hands")
+	check(game.in_hand() == "" and not game.player.armed and game.player.person._blade == null, "Q cuts, whatever was in the hands, and the knife is gone again")
+	g = await ring(1.5)
+	g._reload = 30.0
+	await tap("fire")
+	await seconds(0.4)
+	var had: float = g.grit
 	await tap("kill")
-	check(game.in_hand() == "", "and puts it away")
+	await seconds(0.15)
+	check(game.player.person._blade != null and game.in_hand() == "", "in the middle of a string the knife is seen for the cut only")
+	await seconds(0.4)
+	check(g.grit < had - 30.0 and game.fight.flow == 2, "and counts in it", [g.grit, game.fight.flow])
+	while g.up():
+		await tap("kill")
+		await seconds(0.5)
+	check(g.life == g.Life.DEAD, "it kills")
 
 
 func _kit() -> void:
@@ -606,6 +622,24 @@ func _caught() -> void:
 	await put(game.ways.nearest(game.state.evidence.at))
 	await seconds(0.6)
 	check(game.missions.step_of("taken_back").get("id", "") == "chest", "there, it says what to do next", game.missions.step_of("taken_back"))
+	# The two guns can be taken, and never be lost.
+	game.watch.recover()
+	check(game.rifle.have("pistol") and game.rifle.have("rifle") and game.rifle.arms.pistol.gun.count() == 15 and game.rifle.arms.rifle.gun.count() == 5, "both guns come back, and loaded", [game.rifle.arms.pistol.gun.count(), game.rifle.arms.rifle.gun.count()])
+	game.state.facts.erase("has.pistol")
+	game.rifle.never_lost()
+	check(game.rifle.have("pistol") and game.state.bag.pistol >= 30, "and one that is missing from a save is put back")
+	# Caught again on the way out: that is not getting away.
+	game.missions.look()
+	check(game.missions.step_of("taken_back").get("id", "") == "out", "then to get away", game.missions.step_of("taken_back").get("id"))
+	game.guide.cards.clear()
+	game._captured()
+	await seconds(5.0)
+	check(game.missions.doing("taken_back") and game.missions.step_of("taken_back").id in ["go", "chest"] and not game.guide.cards.any(func(c: Dictionary) -> bool: return c.kind == "done"), "caught on the way out, it has to be done again, and nothing is called complete", [game.missions.step_of("taken_back").get("id"), game.guide.cards, game.state.evidence.is_empty()])
+	game.tales.clear()
+	if game.page != "": game.cinema.finish()
+	game.open("")
+	await put(game.ways.nearest(game.state.evidence.at))
+	await seconds(0.6)
 	game.watch.recover()
 	await until(func() -> bool: return not game.missions.doing("taken_back"), 5.0)
 	check(game.rifle.have("rifle") and game.missions.followed().get("id", "") == "teahouse", "done, the one before is taken up again", game.missions.followed().get("id"))
@@ -642,9 +676,8 @@ func _one_key() -> void:
 	dead = one_guard(YARD + Vector3(0.4, 0, 0.7), 0.0)
 	game.killed(dead, Vector3.ZERO, "knife")
 	await tap("kill")
-	await tap("fire")
 	await seconds(0.6)
-	check((g.grit < g.full_grit() or not g.up()) and game.in_hand() == "knife", "Q takes the knife out in a fight, and the left button uses it", g.grit)
+	check(g.grit < g.full_grit() or not g.up(), "Q cuts him", g.grit)
 	game.knocked(g, Vector3.ZERO)
 	await seconds(5.0)
 	await put(dead.global_position + Vector3(0.5, 0, 0))
@@ -783,3 +816,149 @@ func _picture() -> void:
 		check(rad_to_deg(wrong) < 25.0, "every blow goes towards him", rad_to_deg(wrong))
 		check(offered == 0, "a man who fights is not offered for a kill now and then", offered)
 		check(open / n > 9.0, "and both can be seen", open / n)
+
+
+## The freeflow of Arkham and the balance of Sifu.
+func _freeflow() -> void:
+	part("One key, one thing")
+	var g: Node3D = await ring(1.5)
+	var p: Node3D = game.player
+	p.puppet = false
+	g.grit = 1e6
+	for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
+	var odd: Array = []
+	for i in 24:
+		g.striking = -1.0
+		g._reload = 9.0
+		await tap("fire" if i % 2 == 0 else "reload")
+		await seconds(0.17)
+		if p.holding or p.doing != "" or not g.up(): odd.append([i, p.doing, g.up()])
+	check(odd.is_empty() and g.up(), "hammering left mouse and R only ever hits, however he reels", odd)
+
+	part("From man to man")
+	g = await ring(1.5)
+	p = game.player
+	p.puppet = false
+	var f: Node = game.fight
+	var far := one_guard(YARD + Vector3(5.2, 0, 0), PI * 0.5)
+	far.spot()
+	for o: Node3D in [g, far]:
+		o.grit = 1e6
+		o._reload = 30.0
+	p.yaw = 0.0
+	f.flow = 0
+	var out := func(at: Vector3) -> Vector2:
+		var d: Vector3 = (at - p.global_position).normalized()
+		return Vector2(d.x, d.z).rotated(p.yaw)
+	p.puppet = true
+	await seconds(0.2)
+	p.wish = out.call(far.global_position)
+	check(f.pick(4.1) != far, "at first he is out of reach")
+	f.flow = 3
+	f.flow_at = game.state.elapsed
+	check(f.pick(1.5 + f.LEAP) == far, "from the third hit on he goes to whom he points at", f.pick(7.5))
+	p.wish = out.call(far.global_position)
+	f.strike()
+	await seconds(0.7)
+	check(p.global_position.distance_to(far.global_position) < 1.9 and f.last == far and f.flow == 4, "over five metres, and hits", [p.global_position.distance_to(far.global_position), f.flow])
+	p.wish = Vector2.ZERO
+
+	part("On the beat, and in the air")
+	g = await ring(1.4)
+	p = game.player
+	f = game.fight
+	g.grit = 1e6
+	g._reload = 30.0
+	for i in 3:
+		f.strike()
+		await until(func() -> bool: return not f.busy() and f._wait <= 0.0, 1.5)
+		await seconds(0.03)
+	check(f.flow == 4, "the third press on the beat counts double", f.flow)
+	f.strike()
+	f.strike()
+	f.strike()
+	await seconds(1.0)
+	check(f.flow == 6 or f.flow == 7, "hammering does not", f.flow)
+	f.flow = 5
+	f.flow_at = game.state.elapsed
+	g.jump_to(YARD + Vector3(0, 0, -4.4))
+	f._whom = null
+	f._blow = ["jab", 0.0, 0.2, 10.0, 1.0]
+	f._land()
+	f._blow = []
+	check(f.flow == 0, "a hit in the empty air ends the string", f.flow)
+
+	part("Defending")
+	g = await ring(1.6)
+	var h := one_guard(YARD + Vector3(1.3, 0, 0.3), PI * 0.5)
+	h.spot()
+	await seconds(0.2)
+	p = game.player
+	f = game.fight
+	for o: Node3D in [g, h]:
+		o.red = false
+		o.ranged = false
+		o.striking = 0.4
+		o.grit = 90.0
+	await tap("jump")
+	check(g.striking < 0.0 and h.striking < 0.0 and f.flow == 2 and p.stamina > 0.95, "one press turns two blows", [g.striking, h.striking, f.flow])
+	check(g.staggered <= 0.0 and g.sway > 0.4, "early, it only shakes their balance", [g.staggered, g.sway])
+	await seconds(0.8)
+	g.staggered = 0.0
+	g.sway = 0.0
+	g.busy = 0.0
+	h.global_position.y -= 60.0
+	g.red = true
+	g.striking = 0.3
+	var health: float = game.state.health
+	await tap("jump")
+	await seconds(0.6)
+	check(g.staggered <= 0.0 and game.state.health == health, "a red blow is not turned, but it can be stepped out of", [g.staggered, game.state.health, health])
+	g = await ring(1.6)
+	p = game.player
+	f = game.fight
+	g._reload = 30.0
+	p.puppet = true
+	p.wish = Vector2((g.global_position - p.global_position).normalized().x, (g.global_position - p.global_position).normalized().z).rotated(p.yaw)
+	f.dodge()
+	await seconds(0.45)
+	p.wish = Vector2.ZERO
+	game.reach.look()
+	check((p.global_position - g.global_position).dot(g.forward()) < 0.0 and game.reach.grip.has("who"), "towards a man he goes past him, and can take hold of him from behind", [(p.global_position - g.global_position).dot(g.forward()), game.reach.grip])
+
+	part("Balance")
+	g = await ring(1.6)
+	p = game.player
+	f = game.fight
+	key("aim")
+	await seconds(0.1)
+	var through: Array = []
+	for i in 3: through.append(f.takes(g.global_position))
+	check(through[0] == 0.2 and through[1] == 0.2 and through[2] > 0.5, "hands held up give way at the third blow", through)
+	key("aim", false)
+	g = await ring(1.4)
+	f = game.fight
+	g._reload = 30.0
+	g.grit = 1e6
+	f.flow = 0
+	f.charge = 0
+	var blows := 0
+	while g.staggered <= 0.0 and blows < 12:
+		f.strike(blows % 2 == 1)
+		await seconds(0.62)
+		blows += 1
+	check(g.staggered > 0.0 and blows in range(3, 9), "blows alone wear his balance down", blows)
+
+	part("Eight hits")
+	g = await ring(1.5)
+	f = game.fight
+	p = game.player
+	g._reload = 30.0
+	f.charge = f.FULL
+	f.flow = 8
+	f.flow_at = game.state.elapsed
+	game.state.health = 60.0
+	check(f.open() == g, "then E ends it with anybody")
+	await tap("use")
+	await seconds(0.9)
+	check(not g.up() and f.charge < f.FULL and game.state.health > 65.0, "once, and it does him good", [g.up(), f.charge, game.state.health])

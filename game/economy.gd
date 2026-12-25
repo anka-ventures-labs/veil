@@ -65,6 +65,6 @@ func make(r: Dictionary) -> bool:
 	for item: String in takes: state.give(item, -takes[item])
 	for item: String in r.gives:
 		if item == "armor": state.armor = minf(100.0, state.armor + float(r.gives[item]))
-		elif item == "health": state.health = minf(state.FULL, state.health + float(r.gives[item]))
+		elif item == "health": state.health = minf(state.full(), state.health + float(r.gives[item]))
 		else: state.give(item, int(r.gives[item]))
 	return true

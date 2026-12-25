@@ -274,7 +274,7 @@ func _lot(row: Dictionary) -> String:
 func _craft(out: Array[Dictionary]) -> void:
 	for r: Dictionary in game.story.goods.recipes:
 		if int(r.get("tier", 0)) > 0 and not (game.at_home() and game.state.tier >= int(r.tier)): continue
-		out.append({"label": r.name, "note": _takes(game.economy.cost(r)), "off": not game.economy.can_make(r) or (r.gives.has("health") and game.state.health >= game.state.FULL), "recipe": r, "act": func() -> void:
+		out.append({"label": r.name, "note": _takes(game.economy.cost(r)), "off": not game.economy.can_make(r) or (r.gives.has("health") and game.state.health >= game.state.full()), "recipe": r, "act": func() -> void:
 			if game.economy.make(r): game.cues.play("build")})
 	out.append({"label": "Close the kit", "act": game.open.bind("")})
 
@@ -293,6 +293,7 @@ func _chest(out: Array[Dictionary]) -> void:
 		out.append({"label": "Close", "act": game.open.bind("")})
 		return
 	var kept: Dictionary = game.state.stashes[game.chests.number(c)]
+	out.append({"label": "Hide inside", "help": "Guards who did not see you climb in will not find you, and they give up four times as fast.", "act": func() -> void: game.chests.climb_in(c)})
 	out.append({"label": "Sleep here", "off": not game.watch.calm(), "act": game.open.bind("sleep")})
 	out.append({"label": "Change clothes", "act": game.open.bind("clothes")})
 	var carried: Array = game.chests.KEEPS.filter(func(i: String) -> bool: return game.state.has(i))
@@ -388,7 +389,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 				out.append({"text": game.story.goods.clothes[row.id].line})
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
-		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of %d now." % [ceili(state.health), int(state.FULL)]})
+		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of %d now." % [ceili(state.health), int(state.full())]})
 		"wait": out.append({"text": "Waiting restores 18 health an hour. " + ("The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
 		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
@@ -404,7 +405,7 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	for item: String in ["coin", "timber", "salvage", "rounds", "pistol", "bolt", "medicine", "medkit", "ration", "bun", "stone", "cracker", "flash", "smoke", "thunder", "hook", "haws", "strings", "ribbon", "hairpin"]:
 		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "bolt", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon", "hairpin"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
-	out.append({"pair": ["Health", "%d of %d" % [ceili(state.health), int(state.FULL)]]})
+	out.append({"pair": ["Health", "%d of %d" % [ceili(state.health), int(state.full())]]})
 
 
 func _trust_words() -> String:

@@ -143,6 +143,59 @@ func _begin() -> void:
 		game.open("map")
 		game.ui.book.at = 4
 		await shot("people")
+		game.open("bag")
+		game.ui.bag.leaf = 6
+		game.state.facts["move.elbow"] = true
+		await shot("moves")
+		game.open("")
+		# A bolt from the right, and one behind him who is about to strike.
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		await empty_streets()
+		var bow_ := one_guard(Vector3(41, 0, -14), 0.0)
+		var spear := one_guard(Vector3(40.2, 0, 2.6), PI * 0.5)
+		game.player.hurt(24.0, bow_.global_position)
+		await seconds(0.12)
+		spear.striking = 0.3
+		await shot("hit_right")
+		game.player.hurt(24.0, spear.global_position)
+		await seconds(0.3)
+		await shot("hit_behind")
+		game.training.now = {"row": game.training.book[1], "done": 2, "time": 2.7, "phase": "in", "says": ""}
+		game.player.begin("busy", 1e6, Callable())
+		game.player.person.pose("qi")
+		await seconds(0.12)
+		await shot("qigong")
+		game.training.stop("")
+		game.state.health = game.state.full()
+		# The kick and the low walk, from the side.
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		game.player.puppet = false
+		for bow: bool in [false, true]:
+			if bow:
+				game.state.give("crossbow", 1)
+				game.state.give("bolt", 5)
+				game.equip("crossbow")
+			game.player.crouch(true)
+			await seconds(0.6)
+			await shot("low_%s_0" % ("bow" if bow else "bare"))
+			key("left")
+			await seconds(0.9)
+			for k in 3:
+				await seconds(0.13)
+				await shot("low_%s_%d" % ["bow" if bow else "bare", k + 1])
+			key("left", false)
+			game.player.crouch(false)
+		game.equip("")
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		var foe := one_guard(Vector3(38, 0, -0.6), 0.0)
+		foe.spot()
+		foe._reload = 30.0
+		foe.grit = 1e6
+		game.settings.change("fight_view", false)
+		game.fight._swing(game.fight.HEAVY)
+		for k in 4:
+			await seconds(0.1)
+			await shot("kick_%d" % k)
 		game.open("")
 		for m: Dictionary in game.fight.moves: game.state.facts["move." + m.id] = true
 		for m: Dictionary in game.fight.moves:
@@ -165,6 +218,25 @@ func _begin() -> void:
 			await shot("move_%s_1" % m.id)
 			await seconds(0.2)
 			await shot("move_%s_2" % m.id)
+	# The climbing hook at the city wall, from the side.
+	if _on("hook"):
+		await fresh(10.0)
+		await empty_streets()
+		game.state.give("hook", 1)
+		await put(Vector3(154.3, 0, 40), PI * 0.5)
+		await seconds(0.3)
+		var line: Dictionary = game.player.rope()
+		print("rope ", line)
+		if not line.is_empty():
+			game.player.take_rope(line)
+			game.player.yaw = PI * 0.5 + 1.0
+			game.player.pitch = 0.25
+			for k in 7:
+				await seconds(0.22)
+				await shot("hook_%d" % k)
+			game.player.wish = Vector2(0, -1)
+			await seconds(1.4)
+			await shot("hook_7")
 	if _on("kill"):
 		for kill: bool in [true, false]:
 			await fresh(10.0)

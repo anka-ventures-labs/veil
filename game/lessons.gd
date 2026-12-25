@@ -56,13 +56,14 @@ func _now(word: String) -> bool:
 		"hunted": return game.watch.hunted()
 		"behind": return game.reach.grip.has("who")
 		"offer": return not game.reach.use.is_empty()
-		"hurt": return game.state.health < game.state.FULL * 0.6 and game.healing.best() != ""
+		"hurt": return game.state.health < game.state.full() * 0.6 and game.healing.best() != ""
+		"open": return game.fight.open() != null
 		"melee": return game.fight.on() and not p.armed
 		"coming": return game.reach.coming() and not p.armed
 		"night": return game.world.night > 0.6
 		"curfew": return game.curfew()
 		"holding": return p.holding != null
-		"rope": return game.reach.use.get("label", "") in ["Throw the hook", "Let yourself down"]
+		"rope": return game.reach.use.get("label", "") in ["Climb", "Climb down"] and game.state.has("hook")
 		"lock": return game.reach.use.get("label", "") == "Pick the lock"
 		"body": return p.carrying != null
 		"guard": return game.around(p.global_position, 16.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up())

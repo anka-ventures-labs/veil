@@ -142,8 +142,8 @@ func pose(to: String) -> void:
 	person.pose(to)
 
 
-func act(what: String) -> float:
-	busy = maxf(person.act(what), 0.2)
+func act(what: String, quick := 1.0) -> float:
+	busy = maxf(person.act(what, quick), 0.2)
 	return busy
 
 

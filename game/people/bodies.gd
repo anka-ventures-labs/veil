@@ -7,10 +7,19 @@ const SLEEP := 480.0
 const NAP := 150.0
 ## So much longer for one whom nobody finds.
 const DEEP := 300.0
+## Metres round one that is found within which the others are found with it.
+const AROUND := 25.0
+## Whoever has lain longer than this was not killed by anybody who is still about.
+const OLD := 300.0
+## Seconds from being found until the dead are carried away, once nobody looks.
+const CLEARED := 60.0
 
 var game: Node3D
-## {who, hidden, found, wakes, stripped, since}
+## {who, hidden, found, wakes, stripped, since}, and once found also `at`, when.
+## `cleared` is one of the dead who has been carried away.
 var rows: Array[Dictionary] = []
+## Ward -> when a body was last found there.
+var _finds := {}
 
 
 func _init(of: Node3D) -> void:
@@ -44,7 +53,43 @@ func hide(r: Dictionary) -> void:
 	r.who.visible = false
 
 
+## One of them is found, and with it all that lie about: that is one find, not
+## one for each. Answers whether it is news. It is not if this one lay there
+## already when they last found somebody in the ward, or has lain for long.
+func find(r: Dictionary) -> bool:
+	var ward: String = game.world.district(r.who.global_position)
+	var now: float = game.state.elapsed
+	var news: bool = now - r.since < OLD and r.since > _finds.get(ward, -INF)
+	for o in rows:
+		if o.hidden or o.found or o.who == game.player.carrying: continue
+		if o == r or o.who.global_position.distance_to(r.who.global_position) < AROUND:
+			o.found = true
+			o.at = now
+	_finds[ward] = now
+	return news
+
+
+## The dead do not lie in the street for ever. Behind the player's back, so
+## that nobody vanishes before his eyes. People of the story stay: he may still
+## want what they carry.
+func _carry_away() -> void:
+	for r in rows:
+		if not r.found or r.hidden or r.who.life != r.who.Life.DEAD or r.who.is_in_group("figures") or r.who == game.player.carrying: continue
+		if game.state.elapsed - r.get("at", 0.0) < CLEARED or r.who.away < 12.0 or r.who.away < 70.0 and _watched(r.who.global_position): continue
+		clear(r)
+
+
+func _watched(at: Vector3) -> bool:
+	return game.view.is_position_in_frustum(at) and game.crowd.in_view(at)
+
+
+func clear(r: Dictionary) -> void:
+	r.cleared = true
+	hide(r)
+
+
 func tick() -> void:
+	_carry_away()
 	for r in rows.duplicate():
 		if r.who.life != r.who.Life.OUT or r.who == game.player.carrying or game.state.elapsed <= r.wakes: continue
 		if r.hidden:
@@ -71,7 +116,7 @@ func rouse(r: Dictionary) -> void:
 func pack() -> Array:
 	var out := []
 	for r in rows:
-		var d := {"id": r.who.id, "hidden": r.hidden, "found": r.found, "wakes": r.wakes, "stripped": r.stripped}
+		var d := {"id": r.who.id, "hidden": r.hidden, "found": r.found, "wakes": r.wakes, "stripped": r.stripped, "since": r.since, "at": r.get("at", 0.0), "cleared": r.get("cleared", false)}
 		if r.who.is_in_group("townsfolk"):
 			d.citizen = r.who.pack()
 			d.kind = r.who.kind
@@ -95,4 +140,7 @@ func unpack(data: Array, by_id: Dictionary) -> void:
 		r.found = d.found
 		r.wakes = d.wakes
 		r.stripped = d.stripped
+		r.since = d.get("since", r.since)
+		r.at = d.get("at", 0.0)
+		r.cleared = d.get("cleared", false)
 		if d.hidden: hide(r)

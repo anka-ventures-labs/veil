@@ -99,6 +99,7 @@ func play() -> void:
 	check(personal("hua") and say("Ask her to marry you") and r.word("hua") == "concubine" and r.word("mei") == "wife", "a second marriage", [r.word("hua"), r.word("mei")])
 	await scene_ends()
 
+	await _qigong()
 	part("What it is good for")
 	later()
 	game.state.facts["yun.met"] = true
@@ -116,3 +117,41 @@ func play() -> void:
 	check(r.much("yun") == were - 1, "everybody thinks less of him", r.much("yun"))
 	var kept: Dictionary = game.state.pack() if game.state.has_method("pack") else {}
 	check(kept.is_empty() or kept.has("regards"), "it is kept")
+
+
+func _qigong() -> void:
+	part("Qigong with Master Hong")
+	game.state.facts["hong.met"] = true
+	game.state.missions.act = 1
+	game.talk(game.court.who("hong"))
+	check(say("Teach me qigong") and not say("Long Breath"), "not in the first act")
+	game.speak("")
+	game.state.missions.act = 2
+	game.state.bag.coin = 60
+	await put(game.ways.nearest(game.court.who("hong").global_position + Vector3(1.0, 0, 0)))
+	game.talk(game.court.who("hong"))
+	var full: float = game.state.full()
+	check(say("Teach me qigong") and say("Full Lake") and game.training.on(), "in the second he teaches")
+	await seconds(0.2)
+	press("use")
+	await seconds(1.0)
+	press("use", false)
+	check(game.training.now.done == 0 and "early" in game.training.now.says, "too early does not count", game.training.now.says)
+	for i in 4:
+		await seconds(0.1)
+		press("use")
+		await seconds(3.0)
+		press("use", false)
+		check(game.training.now.done == i + 1, "breath %d" % (i + 1), game.training.now) if game.training.now.get("done", 0) != i + 1 else null
+		await seconds(2.5)
+	check(not game.training.on() and game.state.full() == full + 15.0 and game.state.health == full + 15.0 and game.state.bag.coin == 54, "four breaths, and he can take more", [game.state.full(), game.state.bag.coin])
+	game.talk(game.court.who("hong"))
+	check(say("Teach me qigong") and not say("Iron Shirt"), "one lesson a day")
+	game.speak("")
+	game.state.training.iron = 2
+	game.player.hurt(20.0, Vector3.ZERO)
+	check(absf(full + 15.0 - game.state.health - 20.0 * game.level().harm * 0.86) < 0.1, "iron takes something off every blow", game.state.health)
+	game.state.training.breath = 4
+	check(absf(game.training.wind() - 1.48) < 0.001, "and breath lasts longer")
+	game.state.training = {}
+	game.state.health = game.state.full()

@@ -33,6 +33,7 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 	var high := 74.0 + (14.0 if heat.left > 0.0 else 0.0)
 	var c: Color = Color("f2c14e") if heat.level < 2 else (hud.GOLD if heat.level < 4 else Color("ff7a52"))
 	hud.draw_rect(Rect2(at, Vector2(wide, high)), Color(hud.INK, 0.78))
+	hud.box(Rect2(at, Vector2(wide, high)))
 	# Out of their sight the stars blink: now is the time to get away.
 	var lit := 1.0 if heat.seen or heat.level == 1 else (1.0 if fmod(time, 0.8) < 0.45 else 0.25)
 	for i in STARS:
@@ -75,6 +76,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 	var high := (86.0 if not p.hidden else 62.0) + lines * 24.0
 	var at := Vector2(hud.CHART.position.x, foot - high)
 	hud.draw_rect(Rect2(at, Vector2(WIDE, high)), Color(hud.INK, 0.74))
+	hud.box(Rect2(at, Vector2(WIDE, high)))
 	hud.draw_rect(Rect2(at, Vector2(5, high)), c)
 	# Four steps, as many alight as it is bad.
 	for i in 3: hud.draw_rect(Rect2(at + Vector2(WIDE - 74 + i * 21, 15), Vector2(17, 9)), Color(c, 1.0) if i < how else Color(1, 1, 1, 0.16))
@@ -150,6 +152,7 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 		if d.z > 0.0 and absf(dir.x) < 0.2 * absf(d.z): dir.x = (1.0 if d.x >= 0.0 else -1.0) * absf(d.z)
 		dir = dir.normalized()
 		q = mid + dir * minf((room.size.x * 0.5) / maxf(absf(dir.x), 0.001), (room.size.y * 0.5) / maxf(absf(dir.y), 0.001))
+		q = hud.beside(q)
 		var tip := q + dir * 26
 		var side := dir.orthogonal() * 10
 		hud.draw_colored_polygon(PackedVector2Array([tip, q + dir * 12 + side, q + dir * 12 - side]), c)
@@ -195,6 +198,13 @@ static func whistle(hud: Control, game: Node3D, age: float, heard: int) -> void:
 
 # ------------------------------------------------------------- over their heads
 
+static func _key(hud: Control, at: Vector2, words: String, ground: Color, ink: Color) -> void:
+	var w: float = hud.width(words, 18, hud.BOLD) + 26
+	hud.draw_rect(Rect2(at - Vector2(w * 0.5 + 2, 19), Vector2(w + 4, 36)), Color(hud.INK, 0.85))
+	hud.draw_rect(Rect2(at - Vector2(w * 0.5, 17), Vector2(w, 32)), ground)
+	hud.txt(at + Vector2(0, 6), words, 18, ink, hud.BOLD, 1)
+
+
 ## ? for one who wonders or looks for him, ! for one who is after him.
 static func heads(hud: Control, game: Node3D) -> void:
 	var view: Camera3D = game.view
@@ -202,17 +212,22 @@ static func heads(hud: Control, game: Node3D) -> void:
 		if not g.is_in_group("watch") or not g.up() or not g.visible: continue
 		var after: bool = g.mind == g.Mind.HUNT
 		var looks: bool = g.mind in [g.Mind.CURIOUS, g.Mind.SEARCH, g.Mind.CHALLENGE]
-		if not after and not looks or g.staggered > 0.0: continue
-		# A blow is on its way: what to press, where the eyes are.
+		if not after and not looks: continue
+		var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
+		# Open: the key that ends it stands over him.
+		if g.staggered > 0.0:
+			if g.away < 4.0 and not view.is_position_behind(by) and not game.player.armed: _key(hud, view.unproject_position(by), Controls.hint("use"), hud.GOLD, hud.INK)
+			continue
+		# A blow is on its way: what to press, where the eyes are, and a ring that
+		# closes until it lands. Red is for one that can only be stepped out of.
 		if g.striking >= 0.0 and not g.ranged and g.away < 4.0:
-			var by: Vector3 = g.eye() + Vector3(0, 0.55, 0)
 			if view.is_position_behind(by): continue
 			var on := view.unproject_position(by)
-			var open: bool = g.striking <= g.PARRY
-			var words: String = Controls.hint("jump")
-			var w: float = hud.width(words, 18, hud.BOLD) + 26
-			hud.draw_rect(Rect2(on - Vector2(w * 0.5, 17), Vector2(w, 32)), hud.GOLD if open else Color(hud.INK, 0.8))
-			hud.txt(on + Vector2(0, 6), words, 18, hud.INK if open else hud.PAPER, hud.BOLD, 1)
+			var left: float = clampf(g.striking / g.WINDUP, 0.0, 1.0)
+			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= game.fight.PERFECT else Color("7fc4ec"))
+			hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
+			if g.red: _key(hud, on, "!  " + Controls.hint("jump"), c, hud.PAPER)
+			elif g.striking <= g.PARRY: _key(hud, on, Controls.hint("jump"), c, hud.INK)
 			continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		if view.is_position_behind(at) or not game.clear(view.global_position, at): continue

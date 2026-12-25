@@ -53,6 +53,8 @@ static func open() -> void:
 	facts = load(ART + "facts.res").get_meta("facts")
 	motions = load(ART + "motion.res")
 	Fight.teach(motions, skeleton("m"), facts.hands)
+	facts.motion.crouch_walk = {"speed": 2.0 * Fight.STEP / Fight.LOW_ROUND, "length": Fight.LOW_ROUND, "phase": 0.0}
+	facts.motion.erase("crouch")
 	cloth = ShaderMaterial.new()
 	cloth.shader = load("res://people/dress.gdshader")
 	# The shaders' noise: chance on a grid, smooth enough to take slopes of.
