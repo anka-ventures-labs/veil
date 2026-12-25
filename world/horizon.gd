@@ -1,7 +1,7 @@
 extends Node3D
 ## What stands round the walkable land of a place out to where the air ends it:
 ## a sheet of rings and bearings whose heights are in <folder>horizon.bin, made
-## by the place's own land script. It meets the land at its edge a little below
+## by the place's own land script. Its book may name another shader than dry country's. It meets the land at its edge a little below
 ## it and under it, so no crack shows. nature/hills.gd does the same for the
 ## first country, with fields and woods on it.
 
@@ -36,9 +36,9 @@ static func make(folder: String) -> Node3D:
 
 
 func _make(folder: String) -> void:
-	material = Materials.dress(load(SHADER))
-	material.set_shader_parameter("rock", float(Materials.slice("rock")))
 	var row := book(folder)
+	material = Materials.dress(load(row.get("shader", SHADER)))
+	material.set_shader_parameter("rock", float(Materials.slice("rock")))
 	var n: int = row.bearings
 	var m: int = row.rings
 	var points := FileAccess.get_file_as_bytes(folder + "horizon.bin").decompress(n * m * 24, FileAccess.COMPRESSION_GZIP).to_float32_array()

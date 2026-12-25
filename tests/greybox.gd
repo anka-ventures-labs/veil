@@ -14,11 +14,13 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7],
 	"fort_wall": [10, 6.4], "fort_wall_open": [10, 6.4], "fort_bastion": [10, 8.4], "fort_corner": [12, 12], "fort_ramp": [26, 4.8], "fort_gate": [30, 14], "earth_wall": [8, 2], "earth_corner": [3, 3], "earth_gate": [16, 6],
 	"flat_house": [9, 6.4], "flat_house_2": [7.6, 6], "flat_house_3": [11, 6.6], "flat_shop": [8, 7], "flat_tall": [10, 6.8], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8],
-	"beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [4.6, 5.6], "tent_big": [8.4, 8.4], "reed_shade": [6, 4]}
+	"beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [4.6, 5.6], "tent_big": [8.4, 8.4], "reed_shade": [6, 4],
+	"opera_stage": [12, 10], "opera_side": [16, 4.4], "archive_hall": [22, 11], "tenement": [9, 6.6], "roof_plank": [1.2, 5.6], "roof_deck": [3.6, 3.6], "pier": [4, 12], "ship_river": [4.8, 20], "ship_grain": [4, 15], "harbour_crane": [3, 3],
+	"shop_e": [10.5, 9], "covered_way": [8, 3]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
 	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6,
-	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "flat_tall": 2.8, "cells": 3.1}
+	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "flat_tall": 2.8, "cells": 3.1, "shop_e": 3.9, "archive_hall": 5.7}
 const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color("6b4a35"), "paper": Color("d9cda8"), "cloth": Color("8c4a3a"),
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
 ## The land outside is the real one, for contact only.
@@ -136,7 +138,7 @@ func surface_at(p: Vector3) -> String:
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
 	if _indoors(p): return "wood"
-	if site.streets and absf(p.z) < 8.0 and p.x > -66.0 or site.streets and absf(p.x) < 9.0: return "stone"
+	if site.paved.any(func(b: Array) -> bool: return p.x > b[0] and p.z > b[1] and p.x < b[2] and p.z < b[3]): return "stone"
 	return "earth"
 
 
@@ -188,10 +190,30 @@ func _put(id: String, base: Vector3, yaw: float, at: Vector3, size: Vector3, stu
 
 
 func _ground() -> void:
+	if not site.ground.is_empty():
+		_cut_ground(site.ground)
+		return
 	for z in [[-210.0, 84.0], [96.0, 210.0]]:
 		_put("ground", Vector3.ZERO, 0.0, Vector3(0, -3, (z[0] + z[1]) * 0.5), Vector3(380, 3, z[1] - z[0]), "earth")
 	_put("bed", Vector3.ZERO, 0.0, Vector3(0, -3, 90), Vector3(366, 1.1, 12.1), "earth")
 	for s in [-1, 1]: _put("bank", Vector3.ZERO, 0.0, Vector3(s * 186.5, -3, 90), Vector3(7, 3, 12.1), "earth")
+
+
+## Slabs between the cuts of any other town, and beds in them.
+func _cut_ground(own: Dictionary) -> void:
+	var xs := [own.reach[0], own.reach[0] + own.reach[2]]
+	var zs := [own.reach[1], own.reach[1] + own.reach[3]]
+	var cuts: Array = own.cuts + areas("pond").map(func(a: Dictionary) -> Array: return a.box)
+	for c: Array in cuts:
+		for v: float in [c[0], c[2]]: if not v in xs: xs.append(v)
+		for v: float in [c[1], c[3]]: if not v in zs: zs.append(v)
+	xs.sort()
+	zs.sort()
+	for i in xs.size() - 1:
+		for j in zs.size() - 1:
+			var mid := Vector3((xs[i] + xs[i + 1]) * 0.5, 0, (zs[j] + zs[j + 1]) * 0.5)
+			var wet: bool = cuts.any(func(c: Array) -> bool: return _within(c, mid))
+			_put("bed" if wet else "ground", Vector3.ZERO, 0.0, Vector3(mid.x, -3.6, mid.z), Vector3(xs[i + 1] - xs[i], 1.0 if wet else 3.6, zs[j + 1] - zs[j]), "earth")
 
 
 func _building(b: Dictionary) -> void:
@@ -279,6 +301,44 @@ func _building(b: Dictionary) -> void:
 				put.call(Vector3.ZERO, Vector3(7.4, tall, 7.6))
 				_mark("ladder", at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 4.5), b.yaw, {"height": 9.6, "place": b.id, "bare": true, "lean": 0.052})
 				_mark("post", at + Basis(Vector3.UP, b.yaw) * Vector3(1.6, 9.6, 1.6), b.yaw, {"in": "beacon", "place": b.id})
+			"tenement":
+				# Closed below; its roof is what one walks on.
+				tall = 5.6
+				put.call(Vector3(0, 0, -0.6), Vector3(w, tall, 5.4))
+				put.call(Vector3(0, tall - 0.05, 0), Vector3(w + 0.1, 0.3, 7.3), "roof")
+				if b.type == "tenement_2": _mark("ladder", at + Basis(Vector3.UP, b.yaw) * Vector3(-3.75, 0, 4.69), b.yaw, {"height": 5.85, "place": b.id, "bare": true, "lean": 0.2})
+			"roof_plank": put.call(Vector3(0, -0.12, 0), Vector3(1.1, 0.4, 5.6), "wood")
+			"roof_deck":
+				tall = 5.6
+				for x in [-1.65, 1.65]:
+					for z in [-1.65, 1.65]: put.call(Vector3(x, 0, z), Vector3(0.2, tall, 0.2), "wood")
+				put.call(Vector3(0, tall - 0.15, 0), Vector3(3.6, 0.15, 3.6), "wood")
+				_mark("ladder", at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 2.89), b.yaw, {"height": 5.6, "place": b.id, "bare": true, "lean": 0.14})
+			"opera_stage":
+				tall = 1.15
+				put.call(Vector3.ZERO, Vector3(12, tall, 10), "stone")
+				put.call(Vector3(0, tall, -0.9), Vector3(7.5, 3.2, 0.2), "wood")
+				# Ramps for the steps behind and at the side.
+				_put(b.id, at + Basis(Vector3.UP, b.yaw) * Vector3(3.3, 0, -6.2), b.yaw - PI * 0.5, Vector3(0, 0.38, 0), Vector3(2.9, 0.2, 1.4), "stone", 0.44)
+				_put(b.id, at + Basis(Vector3.UP, b.yaw) * Vector3(7.2, 0, 3.1), b.yaw + PI, Vector3(0, 0.38, 0), Vector3(2.9, 0.2, 1.4), "stone", 0.44)
+				put.call(Vector3(0, 5.6, 0), Vector3(12, 0.3, 10), "roof")
+			"opera_side":
+				tall = 5.2
+				put.call(Vector3(0, 0, -1.9), Vector3(w, tall, 0.3))
+				put.call(Vector3(-2.7, 2.78, 0), Vector3(10.6, 0.2, 3.6), "wood")
+				_put(b.id, at + Basis(Vector3.UP, b.yaw) * Vector3(4.5, 0, -0.9), b.yaw + PI, Vector3(0, 1.38, 0), Vector3(4.9, 0.2, 1.3), "wood", 0.61)
+				put.call(Vector3(0, tall, 0), Vector3(w, 0.3, d), "roof")
+			"pier": put.call(Vector3(0, -0.24, 0), Vector3(w, 0.3, d), "wood")
+			"ship_river", "ship_grain":
+				tall = -0.15 if kind == "ship_river" else -0.35
+				put.call(Vector3(0, -1.8, 0), Vector3(w, 1.8 + tall, d), "wood")
+			"harbour_crane":
+				put.call(Vector3.ZERO, Vector3(3, 0.3, 3), "stone")
+				put.call(Vector3.ZERO, Vector3(0.44, 6.4, 0.44), "wood")
+			"covered_way":
+				tall = 2.8
+				for s in [-1, 1]: put.call(Vector3(0, 0, s * 1.15), Vector3(w, 0.6, 0.3), "wood")
+				put.call(Vector3(0, tall, 0), Vector3(w, 0.2, 3.4), "roof")
 			"tent", "tent_big":
 				tall = 2.4
 				for s in [-1, 1]: put.call(Vector3(s * w * 0.5, 0, 0), Vector3(0.2, 1.9, d * 0.9), "cloth")
@@ -533,7 +593,7 @@ func _bake() -> void:
 	mesh.agent_max_slope = 38.0
 	mesh.region_min_size = 20.0
 	# As far as the town's own map goes, see tools/navigate.gd.
-	var within: Rect2 = Rect2(-160, -180, 320, 360) if site.streets else Places.box(site.baked)
+	var within: Rect2 = Places.box(site.baked)
 	mesh.filter_baking_aabb = AABB(Vector3(within.position.x, -2.2, within.position.y), Vector3(within.size.x, 14.5, within.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	for b in _boxes: source.add_faces(_faces(b.size), b.at)

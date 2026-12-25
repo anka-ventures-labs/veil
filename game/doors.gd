@@ -15,6 +15,8 @@ var game: Node3D
 ## {id, tag, at, yaw, width, height, leaves, open, want, block, mine, wait}
 var rows: Array[Dictionary] = []
 var _shut := false
+## Ground that nobody gets into yet: see `sealed` in places/places.gd.
+var _barred: Array = []
 
 
 func setup(of: Node3D) -> void:
@@ -37,11 +39,37 @@ func setup(of: Node3D) -> void:
 		add_child(block)
 		row.merge({"open": 1.0, "want": 1.0, "block": block, "mine": false, "wait": 0.0, "shape": shape})
 		rows.append(row)
+	_seal()
 	_shut = _night()
 	for row in rows:
 		if _keeps_hours(row): row.want = 0.0 if _shut else 1.0
+		if sealed(row): row.want = 0.0
 		row.open = row.want
 		_place(row)
+
+
+## A gate that stays shut to everybody until a fact of the story holds.
+func sealed(row: Dictionary) -> bool:
+	return game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.gate == row.id and not game.state.know(s.until))
+
+
+## Over the wall is no way in either: a body that only the player meets.
+func _seal() -> void:
+	for body: Node in _barred: body.queue_free()
+	_barred = []
+	for s: Dictionary in game.world.site.sealed:
+		if game.state.know(s.until): continue
+		var body := StaticBody3D.new()
+		body.collision_layer = 16
+		body.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(s.box[2] - s.box[0], 80.0, s.box[3] - s.box[1])
+		shape.shape = box
+		body.position = Vector3((s.box[0] + s.box[2]) * 0.5, 0, (s.box[1] + s.box[3]) * 0.5)
+		body.add_child(shape)
+		add_child(body)
+		_barred.append(body)
 
 
 func _night() -> bool:
@@ -60,6 +88,7 @@ func tick(dt: float) -> void:
 			if _keeps_hours(row): row.want = 0.0 if night else 1.0
 	for i in rows.size():
 		var row := rows[i]
+		if row.want > 0.0 and sealed(row): row.want = 0.0
 		if (Engine.get_physics_frames() + i) % 12 == 0 and _shut and _keeps_hours(row):
 			# Anybody of the house is let through and it is shut after them.
 			var through := false
@@ -88,6 +117,7 @@ func _place(row: Dictionary) -> void:
 
 ## Barred at night, but only from within.
 func can_open(row: Dictionary, from: Vector3) -> bool:
+	if sealed(row): return false
 	if not _shut or not _keeps_hours(row): return true
 	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))

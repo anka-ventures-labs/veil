@@ -8,6 +8,8 @@ shader_type spatial;
 uniform sampler2D cover : filter_linear_mipmap, repeat_disable;
 // Slices of street, court, alley, trodden earth, leaves, dried mud.
 uniform float lay[6];
+// Metres that the cover picture is wide.
+uniform float span = 400.0;
 
 void vertex() {
 	SURFACE_VERTEX
@@ -16,8 +18,8 @@ void vertex() {
 void fragment() {
 	vec2 p = at.xz;
 	vec2 dx = dFdx(p), dy = dFdy(p);
-	vec4 c = texture(cover, p / 400.0 + 0.5);
-	float inside = step(abs(p.x), 199.0) * step(abs(p.y), 199.0);
+	vec4 c = texture(cover, p / span + 0.5);
+	float inside = step(abs(p.x), span * 0.5 - 1.0) * step(abs(p.y), span * 0.5 - 1.0);
 	c *= inside;
 	float fine = surface_cloud(p * 1.3);
 	float broad = surface_cloud(p * 0.11 + 5.0);

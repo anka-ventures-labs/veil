@@ -18,6 +18,8 @@ uniform sampler2D dusk_a : filter_linear, repeat_disable;
 uniform sampler2D dusk_b : filter_linear, repeat_disable;
 uniform vec2 corner;
 uniform vec2 far_corner;
+// The ground of the town inside this land: x and z, from and to.
+uniform vec4 town = vec4(-190.0, -210.0, 190.0, 210.0);
 // Rammed earth, dried mud, leaves, rock, gravel.
 uniform float lay[5];
 
@@ -29,8 +31,8 @@ void vertex() {
 	vec2 q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - corner;
 	VERTEX.y += texelFetch(heights, ivec2(q + 0.5), 0).r;
 	// Under the town, whose moat is deeper than this ground, it dives out of the way.
-	vec2 spot = abs((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz);
-	if (spot.x < 189.5 && spot.y < 209.5) { VERTEX.y = -7.0; }
+	vec2 spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	if (all(greaterThan(spot, town.xy + 0.5)) && all(lessThan(spot, town.zw - 0.5))) { VERTEX.y = -7.0; }
 	SURFACE_VERTEX
 	eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	vec2 uv = (q + 0.5) / (far_corner - corner + 1.0);
@@ -107,12 +109,12 @@ void fragment() {
 	float fine = surface_cloud(p * 1.3);
 	float specks = surface_cloud(p * 0.9 + 29.0);
 	float wide = surface_cloud(p * 0.021 + 3.0);
-	vec2 off = max(max(vec2(-190.0, -210.0) - p, p - vec2(190.0, 210.0)), vec2(0.0));
+	vec2 off = max(max(town.xy - p, p - town.zw), vec2(0.0));
 	float out_ = length(off);
 	float close = 1.0 - smoothstep(3.0, 34.0, out_ + (broad - 0.5) * 16.0);
 
 	Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
-	vec3 town = bare.albedo * mix(0.86, 1.1, surface_cloud(p * 0.45 + 17.0));
+	vec3 street = bare.albedo * mix(0.86, 1.1, surface_cloud(p * 0.45 + 17.0));
 	float rubbed = grey(bare.albedo) / 0.150;
 	vec3 bump = vec3((bare.relief.x * 2.0 - 1.0), 0.0, -(bare.relief.y * 2.0 - 1.0));
 	float roughness = bare.relief.z;
@@ -228,10 +230,10 @@ void fragment() {
 
 	// Feet and wheels: pale dust, hard and bare.
 	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.45 + (mid - 0.5) * 0.2) * (1.0 - smoothstep(0.6, 1.1, upright));
-	vec3 dust = town * mix(1.0, 1.16, c.b);
+	vec3 dust = street * mix(1.0, 1.16, c.b);
 	albedo = mix(albedo, dust, trod * (1.0 - rock * 0.6));
 	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod * (1.0 - rock));
-	albedo = mix(albedo, town, close * (1.0 - rock));
+	albedo = mix(albedo, street, close * (1.0 - rock));
 	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), close * (1.0 - rock));
 
 	vec4 env = anka_field(at);
@@ -262,7 +264,7 @@ void light() {
 	float open = LIGHT_IS_DIRECTIONAL ? sunlit((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz) : 1.0;
 	float to = max(dot(NORMAL, LIGHT), 0.0);
 	// Rough ground with grass on it keeps its brightness to the edge.
-	float off = length(max(max(vec2(-190.0, -210.0) - at.xz, at.xz - vec2(190.0, 210.0)), vec2(0.0)));
+	float off = length(max(max(town.xy - at.xz, at.xz - town.zw), vec2(0.0)));
 	vec3 h = normalize(VIEW + LIGHT);
 	// Burley's diffuse, as the engine has it for the town's ground.
 	float half_ = max(dot(LIGHT, h), 0.0), more = 2.0 * half_ * half_ * ROUGHNESS - 0.5;

@@ -9,8 +9,6 @@ extends SceneTree
 ## A place whose land runs through under its houses says in `baked` how far the
 ## fine map goes. The coarse one of the country begins there.
 
-# Where the town's own map ends.
-const TOWN := Rect2(-160, -180, 320, 360)
 const Trees := preload("res://nature/trees.gd")
 const Props := preload("res://props/props.gd")
 const Dressing := preload("res://world/dressing.gd")
@@ -18,7 +16,8 @@ const Country := preload("res://world/country.gd")
 const Places := preload("res://places/places.gd")
 
 var site: Dictionary
-var town := TOWN
+## Where the town's own map ends.
+var town: Rect2
 
 func _initialize() -> void: call_deferred("_run")
 
@@ -28,7 +27,7 @@ func _run() -> void:
 	site = Places.row(Places.first())
 	for a: String in asked: if a.begins_with("place="): site = Places.row(a.trim_prefix("place="))
 	asked = asked.filter(func(a: String) -> bool: return not a.begins_with("place="))
-	if not site.streets: town = Places.box(site.baked)
+	town = Places.box(site.baked)
 	var world: Node3D = load("res://world/world.gd").new()
 	world.site = site
 	root.add_child(world)
@@ -57,6 +56,10 @@ func _town(world: Node3D) -> int:
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
 	if not site.streets: _stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
+	# Nobody is led onto ground that is sealed for now. Bake again when it opens.
+	for s: Dictionary in site.sealed:
+		var b: Array = s.box
+		source.add_projected_obstruction(PackedVector3Array([Vector3(b[0], 0, b[1]), Vector3(b[2], 0, b[1]), Vector3(b[2], 0, b[3]), Vector3(b[0], 0, b[3])]), -2.0, 40.0, true)
 	return _bake(mesh, source, site.navigation[0])
 
 
@@ -87,7 +90,7 @@ func _outside(world: Node3D) -> int:
 			if not town.has_point(Vector2((all[i].x + all[i + 1].x + all[i + 2].x) / 3.0, (all[i].z + all[i + 1].z + all[i + 2].z) / 3.0)): kept.append_array([all[i], all[i + 1], all[i + 2]])
 		source.add_faces(kept, Transform3D.IDENTITY)
 	# The town's ground beyond the town's map: the causeways and the strip past the moat.
-	for box: Array in [] if not site.streets else [[TOWN.end.x, -5.0, 190.0, 5.0], [-5.0, TOWN.end.y, 5.0, 210.0], [183.0, -210.0, 190.0, 210.0], [-190.0, -210.0, -183.0, 210.0], [-183.0, 202.0, 183.0, 210.0], [-183.0, -210.0, 183.0, -202.0]]:
+	for box: Array in [] if not site.streets else site.joins:
 		var a := Vector3(box[0], 0, box[1])
 		var c := Vector3(box[2], 0, box[3])
 		source.add_faces(PackedVector3Array([a, Vector3(c.x, 0, a.z), c, a, c, Vector3(a.x, 0, c.z)]), Transform3D.IDENTITY)
