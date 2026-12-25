@@ -56,12 +56,12 @@ vec3 ripples(vec2 p, float grain) {
 	float bend = (surface_cloud(p * 0.33) - 0.5) * 2.6 + (surface_cloud(p * 1.1 + 9.0) - 0.5) * 0.7;
 	float a = dot(p, WIND), f = 6.2831853 / 0.145;
 	float w = (a + bend * 0.16) * f;
-	float near = 1.0 - smoothstep(0.02, 0.07, grain);
+	float near = 1.0 - smoothstep(0.012, 0.038, grain);
 	// Steep on the lee side.
 	float s = sin(w) + 0.35 * sin(2.0 * w + 0.9);
 	float d = cos(w) + 0.70 * cos(2.0 * w + 0.9);
 	float b = (a * 0.98 + bend * 0.9) * 6.2831853 / 2.3;
-	float far = 1.0 - smoothstep(0.35, 1.3, grain);
+	float far = 1.0 - smoothstep(0.22, 0.8, grain);
 	return vec3(s * near, WIND * (d * 0.34 * near + cos(b) * 0.10 * far));
 }
 
@@ -104,7 +104,8 @@ void fragment() {
 	// The bed of the river: washed stones, grey and round.
 	if (c.a > 0.03) {
 		Lay big = lay_read(lay[4], p * 0.31 + 5.0, dx * 0.31, dy * 0.31);
-		float w = smoothstep(0.3, 0.65, c.a + (fine - 0.5) * 0.5);
+		// The banks are clay, cut upright. Stones lie on the bed.
+		float w = smoothstep(0.3, 0.65, c.a + (fine - 0.5) * 0.5) * (1.0 - smoothstep(0.22, 0.5, steep));
 		vec3 stones = vec3(0.205, 0.192, 0.172) * grey(mix(big.albedo, path.albedo, 0.4)) / 0.190 * mix(0.8, 1.15, specks);
 		albedo = mix(albedo, mix(stones, DRY_SAND * 0.8, smoothstep(0.55, 0.75, mid) * 0.8), w);
 		bump = mix(bump, vec3(big.relief.x * 2.0 - 1.0, 0.0, 1.0 - big.relief.y * 2.0) * 1.3, w);
@@ -115,16 +116,21 @@ void fragment() {
 	Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
 	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.35 + (mid - 0.5) * 0.2);
 	vec3 dust = DRY_CLAY * 1.13 * grey(bare.albedo) / 0.135 * mix(0.9, 1.1, wide);
+	// Darker where beasts have stood and water was thrown, with chaff and small stones trodden in.
+	float stale = smoothstep(0.46, 0.68, surface_cloud(p * 0.075 + 51.0) * 0.6 + broad * 0.4);
+	dust *= mix(vec3(1.0), vec3(0.70, 0.67, 0.64), stale * 0.8);
+	dust = mix(dust, DRY_STONES * grey(path.albedo) / 0.190 * 1.15, pebble * 0.45 * (1.0 - smoothstep(0.02, 0.1, grain)) * smoothstep(0.4, 0.6, mid));
+	dust = mix(dust, vec3(0.42, 0.33, 0.17), smoothstep(0.70, 0.80, surface_noise(p * 11.0)) * smoothstep(0.52, 0.66, surface_cloud(p * 0.19 + 70.0)) * 0.7);
 	albedo = mix(albedo, dust, trod);
 	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod);
 
 	// Sand, thin in the lee of every stone and deep on the dunes.
-	float deep = smoothstep(0.30, 0.75, c.r + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.25 - (path.relief.a - 0.6) * 0.35 * (1.0 - smoothstep(0.7, 0.95, c.r)));
+	float deep = smoothstep(0.30, 0.75, c.r + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.25 - (path.relief.a - 0.6) * 0.35 * (1.0 - smoothstep(0.7, 0.95, c.r))) * (1.0 - trod * 0.8);
 	vec3 sand = DRY_SAND * mix(0.90, 1.08, wide) * mix(0.94, 1.06, specks);
 	if (deep > 0.01) {
 		vec3 r = ripples(p, grain);
 		// None on a slip face, where it is still running down.
-		float still = 1.0 - smoothstep(0.42, 0.56, steep);
+		float still = (1.0 - smoothstep(0.42, 0.56, steep)) * smoothstep(0.45, 0.85, c.r);
 		albedo = mix(albedo, sand * (1.0 + 0.07 * r.x * still), deep);
 		bump = mix(bump, vec3(r.y, 0.0, r.z) * still, deep);
 		hollow = mix(hollow, 1.0, deep);

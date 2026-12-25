@@ -97,6 +97,18 @@ func _there() -> void:
 		await process_frame
 		game.open("")
 	check(true, "every page can be opened there")
+	var bad: Array = []
+	game.tales.append("arrive_" + NEXT)
+	await seconds(0.1)
+	check(game.page == "scene", "the first arrival is a scene")
+	for shot: Dictionary in game.cinema.book["arrive_" + NEXT].shots:
+		await seconds(0.1)
+		var cam: Camera3D = game.cinema._camera
+		if not game.clear(cam.global_position + Vector3(0, 0.02, 0), cam.global_position + Vector3(0, 0.3, 0)) or game.over(cam.global_position) < 0.3: bad.append("in something: %s" % cam.global_position)
+		for l: Array in shot.get("says", []): if not game.cinema._cast.has(l[0]): bad.append("nobody called " + l[0])
+		game.cinema._next_shot()
+	await seconds(0.3)
+	check(bad.is_empty() and game.page == "", "which can be seen and ends", bad)
 
 
 func _refused() -> void:

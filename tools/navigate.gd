@@ -117,7 +117,7 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D, within :=
 	for t: Dictionary in world.plan.trees:
 		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.7), 0.0)
 	var by_way := {}
-	var each: Dictionary = world.country.roads()
+	var each: Dictionary = world.country.ways()
 	for name: String in each:
 		for p: Array in each[name].points:
 			for a in 25:

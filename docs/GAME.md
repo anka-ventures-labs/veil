@@ -18,6 +18,7 @@ plain boxes, until then.
 | `game/missions.gd` | Which missions are open, their steps, what follows |
 | `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
 | `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
+| `places/` | The places, one folder of data each, and `travel.gd`, which goes from one to another. See [PLACES.md](PLACES.md) |
 | `game/legend.gd` | How feared and how known the Ghost is |
 | `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
 | `game/controls.gd`, `settings.gd` | Actions, keys, gamepad, rebinding. Picture, sound, difficulty |

@@ -273,6 +273,7 @@ func begin(data: Dictionary) -> void:
 	for w: String in world.site.wards: if not state.trust.has(w): state.trust[w] = 0
 	story = Story.new()
 	story.state = state
+	story.settle()
 	story.noted.connect(note)
 	story.fated.connect(_fated)
 	story.deed.connect(_deed)

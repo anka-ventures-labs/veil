@@ -36,7 +36,7 @@ from parts import *
 from street import stall
 from walls import KERB, WALK, arch_ring, drain, face, gate_tower, gate_walk, noise, sign, stones, tunnel, wall_face
 
-TYPES = ["fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "fort_gate", "earth_wall", "earth_corner", "earth_gate",
+TYPES = ["flat_tall", "flat_shop_4", "fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "fort_gate", "earth_wall", "earth_corner", "earth_gate",
          "flat_house", "flat_house_2", "flat_house_3", "flat_shop", "flat_shop_2", "flat_shop_3", "flat_row", "stable_row", "smithy", "cells",
          "beacon", "long_wall", "tent", "tent_big", "reed_shade"]
 
@@ -394,6 +394,24 @@ def kang(k, x0, x1, z0, z1, y0, h=.58, quilts=2, yaw=0.):
     for i in range(quilts): goods.folded(k, x0 + .42 + i * .75, y0 + h + .012, z0 + .32, .6, .48, 3 + i, [(.30, .12, .10), (.14, .19, .28), (.42, .36, .26), (.20, .24, .16)], rng.uniform(-.08, .08))
 
 
+def upper(k, x, z, y, w, d, H=2.25, face=0., deck=True):
+    """A room more on the roof, for grain, for guests or for the breeze, under reeds, and a shade before it."""
+    m = k.m; t = .34; e, f = w / 2 - t / 2, d / 2 - t / 2
+    with k.at(x, 0, z, face):
+        kw = dict(cell=.6, cap=RENDER, solid=False)
+        wall(k, (-w / 2, f), (w / 2, f), y, y + H + .28, t, RENDER, INSIDE, holes=[(w * .28 - .45, w * .28 + .45, y, y + 1.85), (w * .66 - .42, w * .66 + .42, y + .85, y + 1.65)], **kw); wall(k, (w / 2, -f), (-w / 2, -f), y, y + H + .28, t, RENDER, INSIDE, **kw)
+        for s in (1, -1): wall(k, (s * e, s * d / 2), (s * e, -s * d / 2), y, y + H + .28, t, RENDER, INSIDE, holes=[(d / 2 - .3, d / 2 + .3, y + 1.2, y + 1.7)], **kw)
+        m.panel((-w / 2, y + H, d / 2), (w, 0, 0), (0, 0, -d), FLOOR_MUD.tinted(1.3), cell=.8); m.panel((-e, y + .02, f), (2 * e, 0, 0), (0, 0, -2 * f), Look(PLASTER, (.03, .025, .02)), cell=.8)
+        for q, r in ((w * .28 - w / 2, .6), (w * .66 - w / 2, .56)): m.box((q - r, y + (1.85 if r > .58 else 1.65), f - .22), (q + r, y + (1.98 if r > .58 else 1.76), f + .24), POLE, bevel=.012)
+        m.panel((w * .28 - w / 2 - .45, y + .02, f - .12), (.9, 0, 0), (0, 1.84, 0), DOOR.tinted(.75), cell=.6)
+        with k.at(w * .66 - w / 2 - .42, y + .85, f + .02): leaf(k, .84, .79, "grid", RAW.tinted(.8), skirt=0, both=True, thick=.04)
+        for q in np.arange(-w / 2 + .3, w / 2, .5): m.tube((q, y + H - .09, f), (q, y + H - .09, d / 2 + k.rng.uniform(.14, .36)), .05, .045, POLE.tinted(.85), n=7, seg=1)
+        k.solid((-w / 2, y, -d / 2), (w / 2, y + H + .28, d / 2)); k.box((-w / 2, y, -d / 2), (w / 2, y + H, d / 2))
+        if deck:
+            for s in (-1, 1): m.tube((s * (w / 2 - .2), y, d / 2 + 1.7), (s * (w / 2 - .2), y + 2.0, d / 2 + 1.7), .05, .045, POLE, n=7)
+            shade(k, -w / 2, w / 2, d / 2 - .05, d / 2 + 1.9, y + H + .02, y + 2.05)
+
+
 def flat_house(k, w=9., d=6.4):
     xi, zi, y, yr = mud_box(k, w, d, 2.55, doors=((.6, 1.36),), windows=(-2.4, 3.1), back=(1.8,))
     kang(k, -xi, -xi + 2.1, -zi, zi, y)
@@ -521,6 +539,27 @@ def _leather(k, y, xi, zi, xs):
 def flat_shop(k): shop_box(k, 8., 7., None, _grain, "米", (.38, .10, .06))
 def flat_shop_2(k): shop_box(k, 8., 7., (.24, .30, .34), _cloth, "布", (.12, .20, .30))
 def flat_shop_3(k): shop_box(k, 8., 7., (.42, .27, .13), _leather, "永", (.30, .20, .10))
+
+
+def flat_shop_4(k):
+    """Rice and dates below, a room to let above."""
+    shop_box(k, 8., 7., (.46, .34, .16), _grain, "茶", (.34, .08, .05)); upper(k, 1.3, -1.1, .16 + 2.75 + .24, 4.4, 3.6)
+    k.m.tube((-2.6, 3.2, -1.6), (-2.6, 5.4, -1.6), .04, .035, POLE, n=7); k.m.tube((-.95, 3.2, -1.9), (-.95, 5.2, -1.9), .04, .035, POLE, n=7); k.m.tube((-2.6, 5.05, -1.6), (-.95, 5.0, -1.9), .012, .012, SPLIT, n=5)
+    for i, c in enumerate(((.40, .30, .22), (.16, .22, .32), (.42, .12, .08))): felt_sheet(k, [[(-2.4 + i * .5, 5.0, -1.63 - i * .09), (-2.4 + i * .5, 4.5, -1.60 - i * .09), (-2.4 + i * .5, 4.05, -1.62 - i * .09)], [(-1.98 + i * .5, 5.0, -1.71 - i * .09), (-1.98 + i * .5, 4.5, -1.68 - i * .09), (-1.98 + i * .5, 4.05, -1.7 - i * .09)]], cloth(*c))
+
+
+def flat_tall(k, w=10., d=6.8):
+    """A house of somebody who does well: a second room on the roof, a stair to it outside."""
+    m = k.m; xi, zi, y, yr = mud_box(k, w, d, 2.7, doors=((-.8, 1.4),), windows=(-3.2, 1.8, 3.7), back=(2.,))
+    kang(k, -xi, -xi + 2.1, -zi, zi, y); goods.table(k, 2.4, y, .4, 1.2, .8, .78, BROWN.tinted(.75)); goods.stool(k, 1.5, y, .4, BROWN.tinted(.75)); goods.stool(k, 3.3, y, .4, BROWN.tinted(.75))
+    goods.shelves(k, 2.6, y, -zi + .2, 1.5, 1.7, .34, 4, RAW.tinted(.55), "mixed"); k.solid((1.85, y, -zi), (3.35, y + 1.65, -zi + .38)); k.mark("chest", xi - .5, y, -zi + .5)
+    upper(k, -1.9, -.9, yr + .24, 5.2, 3.9)
+    x0, x1 = w / 2, w / 2 + 1.15; top = yr + .66; n = 15; z0, z1 = d / 2 + .3, -d / 2 + 1.3
+    for i in range(n):
+        a = z0 + (z1 - z0) * i / n; b = z0 + (z1 - z0) * (i + 1) / n; h = top * (i + 1) / n; m.block((x0 - .02, -.3, b), (x1, h, a), RENDER, skip="yx" + ("z" if i < n - 1 else ""), cell=.7)
+    m.block((x0 - .02, -.3, -d / 2 + .1), (x1, top, z1), RENDER, skip="yx", cell=.7); k.ramp(x0, x1, z0 + .3, z1, -.02, top, under=-.4); k.solid((x0, -.4, -d / 2 + .1), (x1, top, z1))
+    m.block((x0 - 1.1, yr + .2, -d / 2 + .5), (x0 - .4, yr + .46, z1), RENDER, skip="y", cell=.5); k.solid((x0 - 1.1, yr + .2, -d / 2 + .5), (x0 - .4, yr + .46, z1))
+    k.lamp(1., y + 1.9, 0); k.mark("bed", -xi + 1.05, y + .6, .4, np.pi / 2); k.mark("door", -.8, 0, d / 2 + .9); k.mark("home", -.8, 0, d / 2 + 1.1); k.mark("roof", 3.6, yr + .24, 1.4)
 
 
 def stable_row(k, w=18., d=5.6):

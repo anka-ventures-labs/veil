@@ -63,16 +63,23 @@ func _init() -> void:
 	epilogue = read("epilogue")
 	tales = read("tales")
 	questions = read("questions")
-	# What the other places bring with them.
-	for more: Array in Places.story("folk"): folk = folk + more
-	for more: Array in Places.story("gossip"): gossip = gossip + more
-	for more: Dictionary in Places.story("talks"): talks.merge(more)
+	for id: String in Places.all():
+		var more: Variant = Places.brings(id, "talks")
+		if more: talks.merge(more)
 
 
 static func read(file: String) -> Variant:
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + file + ".json"))
 	assert(got != null, "Cannot read " + file)
 	return got
+
+
+## Who and what the place he is in brings with it, beside those of the first.
+func settle() -> void:
+	var people: Variant = Places.brings(state.place, "folk")
+	if people: folk = folk + people
+	var words: Variant = Places.brings(state.place, "gossip")
+	if words: gossip = gossip + words
 
 
 ## Of such a list, those who or which are where he is now.

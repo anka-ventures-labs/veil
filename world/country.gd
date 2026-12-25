@@ -242,13 +242,8 @@ func _outline() -> ArrayMesh:
 
 
 ## Roads and footpaths: name -> {half, points: [[x, y, z] ...]}.
-static func ways(of_folder := FOLDER) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(of_folder + "ways.json"))
-
-
-## Those of this land.
-func roads() -> Dictionary:
-	return ways(folder)
+func ways() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(folder + "ways.json"))
 
 
 ## The farmhouse is a room too small for the map, behind a door too narrow for
@@ -294,7 +289,7 @@ func around(box: Rect2) -> PackedVector3Array:
 ## `path` about a footpath.
 func faces(road := 40.0, path := 20.0) -> PackedVector3Array:
 	var wide := {}
-	var each := roads()
+	var each := ways()
 	for name: String in each:
 		var r := ceili((road if each[name].half > 1.0 else path) / 8.0)
 		var done := {}

@@ -75,14 +75,12 @@ static func box(b: Array) -> Rect2:
 	return Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1])
 
 
-## Rows that a place brings to a file of the story: people, talks, gossip.
-static func story(file: String) -> Array:
-	var out: Array = []
-	for id: String in all():
-		var path: String = row(id).story + file + ".json"
-		if row(id).story == "" or not FileAccess.file_exists(path): continue
-		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		assert(got != null, "Cannot read " + path)
-		if got is Array: for r: Dictionary in got: r.land = id
-		out.append(got)
-	return out
+## What a place brings to a file of the story, or null: people, gossip, talks
+## and scenes lie in its own folder in the shape they have in game/story.
+static func brings(id: String, file: String) -> Variant:
+	var path: String = row(id).story + file + ".json"
+	if row(id).story == "" or not FileAccess.file_exists(path): return null
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert(got != null, "Cannot read " + path)
+	if got is Array: for r: Dictionary in got: r.land = id
+	return got

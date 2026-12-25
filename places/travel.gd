@@ -16,6 +16,8 @@ var trip := {}
 var took := 0
 ## Of these, until the ground and the houses stood. The rest is people.
 var built := 0
+## A horse has come along.
+var brought_one := false
 
 
 func setup(of: Node3D) -> void:
@@ -87,7 +89,7 @@ func refuses(to := "") -> String:
 	if game.watch.searched() or game.watch.alarmed(game.ward): return "Not while guards are searching for you."
 	if p.carrying != null: return "Put the body down first."
 	if not game.chests.borne.is_empty(): return "Put the chest down first."
-	if p.gone or p.holding or p.taking or not p.doing in ["", "sit"]: return "Finish what you are doing first."
+	if p.gone or p.holding or p.taking or not p.doing in ["", "sit", "ride"]: return "Finish what you are doing first."
 	if not game.scenes.along.is_empty(): return "Somebody is walking with you. Finish that first."
 	if to == "" or to == here(): return ""
 	if not open_to(to): return "You do not know the way."
@@ -126,7 +128,10 @@ func _pass(to: String, long: float) -> void:
 	# The card is on the screen before the work begins.
 	if not game.testing: for i in 3: await get_tree().process_frame
 	var data: Dictionary = game.packed()
-	var was: Dictionary = game.state.move_to(to, game.left_here(data))
+	var left: Dictionary = game.left_here(data)
+	_horses(data, left, game.state.elsewhere.get(to, {}))
+	var was: Dictionary = game.state.move_to(to, left)
+	was.erase("riding")
 	for part: String in game.LEFT: data.erase(part)
 	data.merge(was)
 	game.state.elapsed += long * 60.0
@@ -150,6 +155,22 @@ func _pass(to: String, long: float) -> void:
 	game.autosave()
 
 
+## The horse under him comes along, or his favourite if it stands by. The others
+## stay where he left them. Nothing of this where there are no horses.
+func _horses(data: Dictionary, left: Dictionary, there: Dictionary) -> void:
+	if not data.has("riding"): return
+	var all: Dictionary = data.riding
+	var comes := func(h: Dictionary) -> bool: return h.id == all.on or h.id == all.favourite and h.at.distance_to(game.player.global_position) < 30.0
+	brought_one = all.own.any(comes)
+	left.riding = all.merged({"on": 0, "own": all.own.filter(func(h: Dictionary) -> bool: return not comes.call(h))}, true)
+	var goes: Dictionary = there.get("riding", {"favourite": 0, "last": 0}).duplicate(true)
+	var brought: Array = all.own.filter(comes)
+	for h: Dictionary in brought: h.stall = ""
+	goes.merge({"on": all.on, "next": all.next, "own": goes.get("own", []) + brought}, true)
+	if not brought.is_empty(): goes.merge({"favourite": all.favourite, "last": brought[0].id}, true)
+	data.riding = goes
+
+
 ## On the very spot, looking along the road.
 func _arrive(_long: float) -> void:
 	var a: Dictionary = game.world.site.travel.arrive
@@ -160,6 +181,11 @@ func _arrive(_long: float) -> void:
 	p.global_position = (under.position if under else at) + Vector3(0, 0.05, 0)
 	p.yaw = deg_to_rad(float(a.yaw))
 	p.pitch = 0.0
+	var riding: Variant = game.get("riding")
+	if riding is Object and riding.get("steeds") is Array:
+		for s: Node3D in riding.steeds:
+			if s == riding.get("on"): s.put(p.global_position, p.yaw)
+			elif s.get("id") == riding.get("_last") and riding.get("on") == null and brought_one: s.put(game.ways.nearest(p.global_position + Vector3(1.6, 0, 2.2).rotated(Vector3.UP, p.yaw)), p.yaw)
 	game._sort_near()
 	game._weigh()
 

@@ -13,12 +13,12 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
 	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7],
 	"fort_wall": [10, 6.4], "fort_wall_open": [10, 6.4], "fort_bastion": [10, 8.4], "fort_corner": [12, 12], "fort_ramp": [26, 4.8], "fort_gate": [30, 14], "earth_wall": [8, 2], "earth_corner": [3, 3], "earth_gate": [16, 6],
-	"flat_house": [9, 6.4], "flat_house_2": [7.6, 6], "flat_house_3": [11, 6.6], "flat_shop": [8, 7], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8],
+	"flat_house": [9, 6.4], "flat_house_2": [7.6, 6], "flat_house_3": [11, 6.6], "flat_shop": [8, 7], "flat_tall": [10, 6.8], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8],
 	"beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [4.6, 5.6], "tent_big": [8.4, 8.4], "reed_shade": [6, 4]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
 	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6,
-	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "cells": 3.1}
+	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "flat_tall": 2.8, "cells": 3.1}
 const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color("6b4a35"), "paper": Color("d9cda8"), "cloth": Color("8c4a3a"),
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
 ## The land outside is the real one, for contact only.

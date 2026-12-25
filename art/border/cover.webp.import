@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://8wvjalniqm7p"
+path.bptc="res://.godot/imported/cover.webp-2351fb5de6d1f38c8349682eb55a1819.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://art/border/cover.webp"
+dest_files=["res://.godot/imported/cover.webp-2351fb5de6d1f38c8349682eb55a1819.bptc.ctex"]
 
 [params]
 

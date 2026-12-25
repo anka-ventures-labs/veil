@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LAND = land.Height()
 S, N, E, W = 0.0, math.pi, math.pi / 2, -math.pi / 2
 SIZE = dict(fort_wall=(10, 6.4), fort_wall_open=(10, 6.4), fort_bastion=(10, 8.4), fort_corner=(12, 12), fort_ramp=(26, 4.8), fort_gate=(30, 14), earth_wall=(8, 2), earth_corner=(3, 3), earth_gate=(16, 6),
-            flat_house=(9, 6.4), flat_house_2=(7.6, 6), flat_house_3=(11, 6.6), flat_shop=(8, 7), flat_shop_2=(8, 7), flat_shop_3=(8, 7), flat_row=(18, 6.2), stable_row=(18, 5.6), smithy=(9, 6.4), cells=(17, 8),
+            flat_house=(9, 6.4), flat_house_2=(7.6, 6), flat_house_3=(11, 6.6), flat_shop=(8, 7), flat_shop_2=(8, 7), flat_shop_3=(8, 7), flat_shop_4=(8, 7), flat_tall=(10, 6.8), flat_row=(18, 6.2), stable_row=(18, 5.6), smithy=(9, 6.4), cells=(17, 8),
             beacon=(8.2, 8.2), long_wall=(8, 2.3), tent=(4.6, 5.6), tent_big=(8.4, 8.4), reed_shade=(6, 4),
             hall_yamen=(20, 12), house_main=(11, 7.5), house_wing=(9, 5), house_gate=(4, 4), warehouse=(18, 10), hall_temple=(22, 15), bell_pavilion=(8, 8), shop_c=(17, 10), well=(2, 2), stele=(1.6, 1),
             arch_wood=(18, 3), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), yard_wall=(4, .5), yard_corner=(.6, .6), mud_wall=(4, .5), mud_corner=(.7, .7), farm_gate=(4, 1.2), field_shrine=(1.9, 1.6), levy_bar=(6, 1),
@@ -44,7 +44,7 @@ items, trees, props, marks, routes, areas, spots, stones = [], [], [], [], [], [
 count = {}
 FW, FE, FN, FS = -150., -14., -78., 78.                    # middles of the fort's walls
 TN, TE, TS, TW = -100., 150., 108., -14.                   # and of the town's
-STREET = 7.5
+STREET = 6.2
 
 
 def base(kind): return kind.rsplit("_", 1)[0] if kind[-1].isdigit() and kind not in SIZE else kind
@@ -155,6 +155,10 @@ def fort():
     for k in range(5): thing("target_butt", -118.4, 18 + 7 * k, E)
     for k in range(5): thing("weapon_rack", -72 + 5 * k, 53.8, N)
     for k in range(4): thing("banner", -112 + 18 * k, 10.4, S); thing("banner", -54, 18 + 10 * k, W)
+    # What an army practises on: straw men, bars to leap, a ring of posts for riders.
+    for k in range(6): thing("target_butt", -70 + 3.2 * k, 20.4, N); thing("log", -96 + 4 * k, 49, 0)
+    for a in range(10): put("grave_posts", -88 + 9 * math.cos(a * math.tau / 10), 34 + 9 * math.sin(a * math.tau / 10), -a * math.tau / 10 + E, t, .5) if False else None
+    for x, z, n in ((-60, 14, "cart_hand"), (-63, 47, "sacks"), (-61.6, 48, "sacks"), (-108, 52, "chest_plain"), (-106.6, 52.6, "chest_plain"), (-114, 12.6, "wooden_barrel"), (-113, 13.4, "wooden_barrel"), (-52, 28, "bench"), (-52, 36, "bench")): thing(n, x, z, rng.uniform(-.3, .3))
     for x, z in ((-100, 24), (-100, 36), (-94, 30), (-94, 42)): thing("log", x, z, rng.uniform(0, 3), .0)
     put("well", -47, 13, tag=t); put("reed_shade", -124, 64.5, S, t); thing("brazier_kettle", -122, 64); thing("jar_large", -126, 65); thing("jar_large", -126.2, 63.6); thing("bench", -124, 61.8); thing("trough", -45, 16.4, 0)
     put("stable_row", -92, 47.5 + 24.4, N, t) if False else None
@@ -189,20 +193,20 @@ def town():
             d = SIZE[base(kind)][1]; it = put(kind, x, side * (line + d / 2), S if side < 0 else N, t, id=id_[0] if id_ else None)
             w = SIZE[base(kind)][0]
             if kind.startswith("flat_shop"):
-                for _ in range(rng.randint(1, 3)): beside(it, rng.uniform(-w / 2 + 2.2, w / 2 - .6), d / 2 + rng.uniform(.6, 1.2), rng.choice(["sacks", "sack", "jar_large", "wooden_barrel", "wicker_basket_01", "jar_small", "barrel_wine", "basket_flat"]), rng.uniform(-.4, .4))
-    row(-1, [("shop_c", 35.2, "teahouse"), ("flat_shop_3", 48.6), ("flat_shop", 70.5), ("flat_shop_2", 79.2), ("flat_house_3", 89.4), ("flat_shop_3", 100.4), ("flat_shop", 121.2), ("flat_shop_2", 130)])
-    row(1, [("flat_shop_2", 26), ("flat_shop", 34.8), ("flat_house_3", 45.2), ("flat_shop_2", 72.4), ("flat_shop_3", 81.2), ("flat_shop", 90), ("flat_shop_3", 99), ("flat_shop_2", 126), ("flat_shop", 135)])
-    for x, s, k in ((29, 1, "stall_a"), (41, 1, "stall_c"), (53, -1, "stall_b"), (69, 1, "stall_a"), (77, -1, "stall_c"), (88, 1, "stall_b"), (97, -1, "stall_a"), (124, 1, "stall_b"), (128, -1, "stall_c")): put(k, x, s * 4.6, N if s > 0 else S, t)
+                for _ in range(rng.randint(2, 5)): beside(it, rng.uniform(-w / 2 + 2.2, w / 2 - .6), d / 2 + rng.uniform(.6, 1.2), rng.choice(["sacks", "sack", "jar_large", "wooden_barrel", "wicker_basket_01", "jar_small", "barrel_wine", "basket_flat"]), rng.uniform(-.4, .4))
+    row(-1, [("shop_c", 35.2, "teahouse"), ("flat_shop_4", 48.6), ("flat_shop", 70.5), ("flat_shop_2", 79.2), ("flat_tall", 89.0), ("flat_shop_3", 100.6), ("flat_shop_4", 121.2), ("flat_shop_2", 130)])
+    row(1, [("flat_shop_2", 26), ("flat_shop_4", 34.8), ("flat_tall", 44.8), ("flat_shop_2", 72.4), ("flat_shop_3", 81.2), ("flat_shop_4", 90), ("flat_shop_3", 99), ("flat_shop_2", 128), ("flat_shop", 137)])
+    for x, s, k in ((24, -1, "stall_c"), (29, 1, "stall_a"), (37, -1, "stall_b"), (41, 1, "stall_c"), (47, -1, "stall_a"), (53, -1, "stall_b"), (52, 1, "stall_a"), (84, -1, "stall_b"), (95, 1, "stall_c"), (104, -1, "stall_c"), (69, 1, "stall_a"), (77, -1, "stall_c"), (88, 1, "stall_b"), (97, -1, "stall_a"), (127, 1, "stall_b"), (128, -1, "stall_c")): put(k, x, s * 3.9, N if s > 0 else S, t)
     for x in range(30, 140, 17):
-        for s in (-1, 1): thing("lantern_post", x + 2, s * 6.7, N if s > 0 else S)
+        for s in (-1, 1): thing("lantern_post", x + 2, s * 5.6, N if s > 0 else S)
     for k in (44, 66, 92, 116): props.append(dict(name="lantern_string", at=[k, 4.6, -line + .3], to=[k + rng.uniform(-1.5, 1.5), 4.6, line - .3], yaw=0))
     put("well", 6, -9.5, tag="street", id="last_well"); put("reed_shade", 6, 11, N, "street"); thing("trough", 3.2, -11.6, .2); thing("bench", 6, 9.6, 0); thing("bench", 6.2, 12.4, 0); put("stele", 9.8, -13.4, S, "street"); spot("well_square", 4, 0, E, "street", (18, 3, 30))
-    area("crowd", [22, -4, 58, 4], "", id="market_w", most=13, what="market"); area("crowd", [66, -4, 138, 4], "", id="market_e", most=16, what="market"); area("crowd", [-4, -13, 14, 13], "", id="well", most=8, what="walk")
-    mark("trader", 104, 3.4, W); thing("hand_cart", 106.4, 4.6, 2.2)
+    area("crowd", [22, -3.2, 58, 3.2], "", id="market_w", most=13, what="market"); area("crowd", [66, -3.2, 138, 3.2], "", id="market_e", most=16, what="market"); area("crowd", [-4, -13, 14, 13], "", id="well", most=8, what="walk")
+    mark("trader", 104, 3.4, W); thing("cart_hand", 107.0, 4.4, 2.2); thing("cart_hand", 64.4, -4.4, .4); thing("cart_hand", 116, 3.8, 1.9)
 
     # North: houses in yards of earth, two lanes, a well under elms.
     yard(-9, -52, 19, -27, ("s", 5), [("flat_house", 4, -46.4, S), ("flat_house_2", -4.2, -36, E)])
-    yard(24, -52, 57, -27, ("s", 41), [("flat_house_3", 33, -46.4, S), ("flat_house", 50.6, -38, W)])
+    yard(24, -52, 57, -27, ("s", 41), [("flat_tall", 33, -46.2, S), ("flat_house", 50.6, -38, W)])
     yard(-9, -96, 20, -65, ("s", 6), [("flat_house_3", 3, -90, S), ("flat_house_2", 13.6, -76, W), ("flat_house_2", -4, -76, E)])
     yard(25, -96, 57, -65, ("s", 41), [("flat_house", 34, -90, S), ("flat_house_2", 48.6, -89.6, S), ("flat_house", 29.6, -76, E)])
     yard(67, -96, 81, -70, ("w", -80), [("flat_house_2", 73.4, -91.6, S)])
@@ -220,26 +224,32 @@ def town():
     for x, z in ((26, 43), (43, 38.6)): thing("trough", x, z, rng.uniform(-.2, .2))
     put("haystack", 22.4, 47, 0, t); put("haystack", 22.8, 38.6, 0, t); thing("hay_cart", 44, 50, .8); mark("hide", 44, 50, .8, what="hay_cart"); mark("chest", 47.4, 50.4, W); thing("yoke", 28, 37.6); thing("cart_hand", 38.6, 46, 2.); put("well", 34, 43.4, tag=t); spot("horse_yard", 34, 43, S, t, (26, 3, 16)); area("crowd", [22, 36, 46, 50], "", id="stables", most=4, what="work")
     for x, z, n in ((11.4, 29.4, "firewood"), (1.6, 27.6, "wooden_barrel"), (11.8, 33.4, "log"), (12.6, 31.4, "sacks"), (9.6, 26.8, "bench")): thing(n, x, z, rng.uniform(0, 6))
-    yard(-9, 66, 18, 104, ("n", 5), [("flat_house_3", 4, 99, N), ("flat_house_2", 13, 86, W), ("flat_house_2", -4, 86, E)])
+    yard(-9, 66, 18, 104, ("n", 5), [("flat_tall", 4, 98.8, N), ("flat_house_2", 13, 86, W), ("flat_house_2", -4, 86, E)])
     yard(24, 72, 53, 104, ("e", 84), [("flat_house", 32, 98.8, N), ("flat_house_2", 44.6, 98.6, N), ("flat_house_2", 28.6, 80, E, "empty_house")])
     mark("hideout", 28.4, 80, E, y=.0, id=0, name="empty house", place="empty_house"); area("crowd", [57, 20, 65, 100], "", id="south_lane", most=5, what="walk")
 
-    # The caravan inn: a yard for forty beasts, one gate, rooms on two sides, the hall across it.
-    t = "inn"; x0, z0, x1, z1 = 82, 28, 142, 103
-    wall(x0, z0, 104, z0, "earth_wall", t, flip=True); wall(120, z0, x1, z0, "earth_wall", t, flip=True); wall(x0, z1, x1, z1, "earth_wall", t); wall(x1, z1, x1, z0, "earth_wall", t); wall(x0, z1, x0, z0, "earth_wall", t, flip=True)
+    # The caravan inn: a yard for forty beasts, one gate, rooms on one side, stalls on the other, the hall across it.
+    t = "inn"; x0, z0, x1, z1 = 92, 28, 142, 84
+    wall(x0, z0, 109, z0, "earth_wall", t, flip=True); wall(125, z0, x1, z0, "earth_wall", t, flip=True); wall(x0, z1, x1, z1, "earth_wall", t); wall(x1, z1, x1, z0, "earth_wall", t); wall(x0, z1, x0, z0, "earth_wall", t, flip=True)
     for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)): put("earth_corner", x, z, tag=t)
-    put("earth_gate", 112, z0, N, t, id="inn_gate"); put("shop_c", 112, 95.6, N, t, id="inn")
-    a = put("flat_row", 87.6, 50, E, t, id="inn_rooms"); put("flat_row", 87.6, 72, E, t, id="inn_rooms_back"); put("stable_row", 136, 50, W, t); put("stable_row", 136, 72, W, t); put("flat_house", 91, 36.4, E, t, id="innkeeper")
-    put("well", 112, 58, tag=t, id="inn_well"); put("reed_shade", 104, 80, N, t); put("haystack", 126, 36.4, 0, t); put("haystack", 129.4, 40, 0, t)
-    for x, z, y in ((122, 80, .4), (100, 46, 2.7)): thing("hay_cart", x, z, y); mark("hide", x, z, y, what="hay_cart")
-    for x, z, n in ((103, 80.4, "bench"), (105, 79.2, "tea_table"), (106.6, 80.6, "stool_rough"), (118, 62, "trough"), (107, 62, "trough"), (121, 47, "sacks"), (122.4, 48, "sacks"), (121.4, 49.4, "sack"), (98.6, 88, "wooden_barrel"), (98, 89.4, "wooden_barrel"), (126, 88, "barrel_wine"), (127.2, 88.6, "barrel_wine"), (96, 60.4, "clothes_line"), (124, 56, "cart_hand"), (118, 70, "cart_hand"), (100, 66, "chest_plain"), (101.2, 66.6, "silk"), (106, 90.6, "firewood")): thing(n, x, z, rng.uniform(-.4, .4))
-    x, z = of(a, .6, .7); mark("start", x, z, E, y=.14); mark("chest", 139, 100, W); mark("chest", 84.6, 100.4, E); mark("chest", 93.4, 80.6, E); spot("inn_yard", 112, 66, N, t, (34, 3, 40)); area("crowd", [98, 50, 124, 84], "", id="inn_yard", most=9, what="work")
-    for x, z in ((104, 34), (120, 34), (98, 58), (126, 64), (104, 88), (120, 88)): thing("lantern_post", x, z, S)
-    for x, z in ((66, -34), (57.4, 24.4), (16.4, 21.6), (68, 24), (145, -20), (144.6, 24), (-8.4, 60), (20.6, -60), (82, -64)): mark("chest", x, z, rng.uniform(0, 6))
-    for x, z, y in ((144, -14.6, 1.5), (62.6, -58, 0), (20, 62.6, 1.5), (66.4, 92, .1), (-6.4, -60, 1.57)): thing("hay_cart", x, z, y); mark("hide", x, z, y, what="hay_cart")
-    for x, z in ((60.4, 46), (-8, 21), (63.8, 66), (22, -21.4), (84, -21), (143, 60), (144.4, -58)): thing(rng.choice(["wooden_barrel", "barrel_wine"]), x, z)
+    put("earth_gate", 117, z0, N, t, id="inn_gate"); put("shop_c", 117, 77, N, t, id="inn")
+    a = put("flat_row", 97.6, 47, E, t, id="inn_rooms"); put("flat_row", 97.6, 66, E, t, id="inn_rooms_back"); put("stable_row", 136, 47, W, t); put("stable_row", 136, 66, W, t); put("flat_house", 100.4, 33.6, S, t, id="innkeeper")
+    put("well", 118, 51, tag=t, id="inn_well"); put("reed_shade", 108.6, 66, E, t); put("haystack", 131.6, 33, 0, t); put("haystack", 135.4, 33.4, 0, t); put("reed_shade", 127.4, 38.6, S, t)
+    for x, z, y in ((127, 66, .4), (109, 40.6, 2.7)): thing("hay_cart", x, z, y); mark("hide", x, z, y, what="hay_cart")
+    # A caravan that came in last night, its loads in rows as they were lifted off.
+    for i, (x, z) in enumerate(((113, 58), (115.4, 58.4), (117.8, 58), (120.2, 58.5), (113.2, 61.2), (115.6, 61), (120, 61.4), (122.4, 58.2), (122.6, 61), (110.6, 47), (112.6, 46.8), (110.8, 49.2), (124.6, 47.4), (126.6, 47.8), (125, 50))): thing(("sacks", "chest_plain", "sacks", "wicker_basket_01", "sacks", "jar_large")[i % 6], x, z, rng.uniform(-.5, .5))
+    for x, z, n in ((108, 65, "bench"), (109.4, 66.4, "tea_table"), (109, 68.2, "stool_rough"), (122.4, 52, "trough"), (114, 52, "trough"), (106, 73.6, "wooden_barrel"), (105.6, 75, "wooden_barrel"), (128.4, 74, "barrel_wine"), (129.6, 74.6, "barrel_wine"), (104.6, 57, "clothes_line"), (127.6, 56, "cart_hand"), (121, 42.6, "cart_hand"), (113.4, 43, "cart_hand"), (111, 71.4, "firewood"), (126.4, 38.4, "sacks"), (128.6, 39, "barrel_old"), (118, 63.6, "log"), (116.4, 64.6, "brazier_kettle"), (130, 52, "trough")): thing(n, x, z, rng.uniform(-.4, .4))
+    x, z = of(a, .6, .7); mark("start", x, z, E, y=.14); mark("chest", 139.6, 81, W); mark("chest", 94.6, 81.2, E); mark("chest", 103.2, 76.6, E); spot("inn_yard", 117, 55, N, t, (34, 3, 30)); area("crowd", [106, 42, 128, 68], "", id="inn_yard", most=9, what="work")
+    for x, z in ((110.6, 33.4), (123.4, 33.4), (106, 58), (129, 60), (111, 71), (123, 71)): thing("lantern_post", x, z, S)
+    yard(70, 27, 89, 53, ("w", 40), [("flat_house", 82, 34, W), ("flat_house_2", 82.6, 46, W)])
+    yard(70, 57, 89, 83, ("w", 70), [("flat_house_2", 80, 61.8, S), ("flat_house", 82, 74, W)])
+    yard(72, 88, 104, 105, ("w", 96), [("flat_house_3", 92, 99.6, N), ("flat_house_2", 81, 100.4, N)])
+    yard(110, 88, 146, 105, ("n", 122), [("flat_tall", 133, 99.6, N), ("flat_house_2", 118, 100.4, N)])
+    for x, z in ((66, -34), (57.4, 24.4), (16.4, 21.6), (68, 24), (145, -20), (144.6, 24), (-8.4, 60), (20.6, -60), (82, -64), (68, 85.4), (107, 95)): mark("chest", x, z, rng.uniform(0, 6))
+    for x, z, y in ((144, -14.6, 1.5), (62.6, -58, 0), (20, 62.6, 1.5), (66.6, 88, .1), (-6.4, -60, 1.57)): thing("hay_cart", x, z, y); mark("hide", x, z, y, what="hay_cart")
+    for x, z in ((60.4, 46), (-8, 21), (63.8, 66), (22, -21.4), (84, -21), (145.4, 60), (144.4, -58)): thing(rng.choice(["wooden_barrel", "barrel_wine"]), x, z)
     thing("war_drum", 146, -9.6 - 2.6, W); mark("post", 143.6, -6.4, W, tag="wall"); mark("post", 143.6, 6.4, W, tag="wall"); mark("post", -3.6, -4.6, E, tag="wall"); mark("post", -3.6, 4.6, E, tag="wall"); mark("post", 57, 101, N, tag="wall")
-    for x, z, s in ((-3, -20, .9), (16, 20.4, .85), (60, -62.4, .95), (-8, 62, .8), (144, 98, .9), (99, 60.6, .8)): tree("elm", x, z, s)
+    for x, z, s in ((-3, -20, .9), (16, 20.4, .85), (60, -62.4, .95), (-8, 62, .8), (90.6, 86, .9), (104.4, 53, .8)): tree("elm", x, z, s)
 
 
 # ------------------------------------------------------------ outside the walls
@@ -307,7 +317,7 @@ PERCH = dict(red_bluff="Red Bluff", broken_tower="The broken tower", camel_back=
 def watch():
     """Rounds. A loop comes back to its first point. `when` is the hours it is walked."""
     def beat(id, points, men=2, when=(0, 24), loop=True, tag="city", y=None): routes.append(dict(id=id, points=[[x, round(ground(x, z), 2) if y is None else y, z] for x, z in points], men=men, when=list(when), loop=loop, tag=tag))
-    beat("street_west", [(8, 2.4), (56, 2.2), (56, -2.2), (8, -2.4)]); beat("street_east", [(138, -2.2), (66, -2.0), (66, 2.0), (138, 2.2)])
+    beat("street_west", [(8, 1.4), (56, 1.2), (56, -1.2), (8, -1.4)]); beat("street_east", [(138, -1.4), (66, -1.2), (66, 1.2), (138, 1.4)])
     beat("north_lanes", [(62, -20), (62, -58), (22, -58.6), (22, -23), (62, -22)], 2, (18, 30)); beat("south_lanes", [(62, 22), (62, 98), (62, 68), (19.6, 64), (18.6, 22)], 2, (18, 30), loop=False)
     beat("fort_street", [(-24, 3), (-134, 3), (-134, -3), (-24, -3)], 2, tag="barracks"); beat("headquarters", [(-104, -22), (-64, -22), (-64, -52), (-84, -53.6), (-104, -52)], 2, tag="barracks")
     beat("drill", [(-106, 16), (-62, 16), (-62, 50), (-106, 50)], 4, (7, 18), tag="barracks"); beat("fort_night", [(-122, 12), (-50, 12), (-50, 53), (-122, 53)], 2, (18, 31), tag="barracks")
@@ -433,7 +443,7 @@ def picture(path):
 def main():
     for step in (fort, town, outside, watch): step()
     bad = check(); plants = wild()
-    districts = [("Headquarters", [-117, -68, -51, -10]), ("The Prison", [-144, -63, -120, -12]), ("The Fort", [-154, -82, -7, 82]), ("The Barbican", [-190, -27, -154, 27]), ("Caravan Inn", [81, 27, 143, 104]), ("War God's Shrine", [85, -97, 141, -29]), ("The Stables", [-9, 20, 57, 63]),
+    districts = [("Headquarters", [-117, -68, -51, -10]), ("The Prison", [-144, -63, -120, -12]), ("The Fort", [-154, -82, -7, 82]), ("The Barbican", [-190, -27, -154, 27]), ("Caravan Inn", [91, 27, 143, 85]), ("War God's Shrine", [85, -97, 141, -29]), ("The Stables", [-9, 20, 57, 63]),
                  ("Market Street", [-7, -17, 146, 17]), ("Last Well", [-14, -100, 150, 108]), ("Army Camp", [-156, 134, 0, 218]), ("Red Bluff", [-135, -300, 62, -186]), ("Dry River", [186, -448, 250, 448]), ("The Old Wall", [-280, -448, -196, 448]), ("The Sands", [-512, -448, -280, 448]), ("Caravan Road", [250, -40, 576, 60])]
     plan = dict(name="Last Well", latitude=39.8, declination=-21.8, bounds=[FW, TN, TE, TS], buildings=items, trees=trees, props=props, plants=plants, marks=marks, spots=spots, wood={}, stones=stones, routes=routes, areas=areas, districts=[dict(name=n, box=b) for n, b in districts])
     (ROOT / "places/border/plan.json").write_text(json.dumps(plan, separators=(",", ":")).replace('},{"id"', '},\n{"id"') + "\n")

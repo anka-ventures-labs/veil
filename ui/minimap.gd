@@ -36,8 +36,8 @@ func _build() -> void:
 			pts.append(Vector2(q.x, q.z))
 		_houses.append({"pts": pts, "at": Vector2(p.at.x, p.at.z), "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))})
 	var land: Variant = game.world.get("country")
-	if land and land.has_method("roads"):
-		for way: Dictionary in land.roads().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
+	if land and land.has_method("ways"):
+		for way: Dictionary in land.ways().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
 
 
 func _process(dt: float) -> void:

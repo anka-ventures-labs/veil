@@ -7,7 +7,7 @@ const STREET := Vector3(30, 0, 1)
 ## What a man must be able to walk to and back: [name, x, y, z].
 const INSIDE := [["the headquarters, by its gate", -84, 0, -20], ["its kitchen, by the side door", -58, 0, -52], ["the command hall", -80, 0.6, -40.6], ["the prison yard", -131, 0, -24], ["the passage before the cells", -128, 0.2, -50.4],
 	["the armoury yard", -36, 0, -47], ["the drill yard", -84, 0, 34], ["a barrack room", -132.6, 0.2, 24], ["the barbican", -168, 0, 0], ["the field army's camp", -78, 0, 170], ["the commander's tent", -77, 0, 194.6],
-	["the shrine's court", 113, 0, -50], ["the inn's yard", 112, 0, 70], ["his room at the inn", 87.4, 0.2, 50.4], ["the inn's hall", 112, 0.4, 95], ["the stables", 34, 0, 38], ["the smithy", 5, 0, 30.6], ["the empty house", 29, 0.2, 80.6],
+	["the shrine's court", 113, 0, -50], ["the inn's yard", 117, 0, 56], ["his room at the inn", 97.4, 0.2, 47.4], ["the inn's hall", 117, 0.4, 76.4], ["the stables", 34, 0, 38], ["the smithy", 5, 0, 30.6], ["the empty house", 29, 0.2, 80.6],
 	["a yard in the north", 3, 0, -76], ["another", 41, 0, -78], ["a house there", 4.4, 0.2, -46], ["a yard in the south", 5, 0, 84], ["the teahouse", 35, 0.4, -14], ["a shop", 23.4, 0.2, 12.6]]
 const LEDGES := ["red_bluff", "broken_tower", "camel_back", "dune_top"]
 
@@ -191,7 +191,7 @@ func _whose() -> void:
 	check(at.call(-80, 0, 0, 12.0) == 0 and at.call(-80, 0, 0, 22.0) == 2, "the fort's street by day only", [at.call(-80, 0, 0, 12.0), at.call(-80, 0, 0, 22.0)])
 	check(at.call(-84, 0, -30, 12.0) == 3 and at.call(-131, 0, -30, 12.0) == 3, "headquarters and prison are forbidden", [at.call(-84, 0, -30, 12.0), at.call(-131, 0, -30, 12.0)])
 	check(at.call(-84, 0, 34, 12.0) == 2 and at.call(-78, 0, 176, 12.0) == 2, "drill yard and camp are the army's")
-	check(at.call(-90, 9, -78, 12.0) == 3 and at.call(112, 0, 66, 23.0) == 0, "the wall is forbidden, the inn is open all night")
+	check(at.call(-90, 9, -78, 12.0) == 3 and at.call(117, 0, 56, 23.0) == 0, "the wall is forbidden, the inn is open all night")
 	check(at.call(113, 0, -50, 12.0) == 0 and at.call(113, 0, -50, 23.0) == 2, "the shrine is open by day")
 	check(at.call(300, 0, 60, 12.0) == 0, "and the desert is nobody's")
 

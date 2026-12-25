@@ -245,10 +245,11 @@ def maps(H, x, z, ways, sand, rock, river, rect, P):
     for name, much, ease in (("town", 1, 9), ("camp", .95, 12), ("toll", 1, 8), ("graves", .4, 4), ("old_fort", .5, 6), ("herders", .8, 6), ("arrive", .8, 8), ("hermit", .6, 4), ("wolf_well", .8, 5), ("west_beacon", .7, 5), ("north_beacon", .6, 5), ("south_beacon", .6, 5), ("far_beacon", .5, 5)):
         worn = np.maximum(worn, much * (1 - smooth(-1, ease, rect(name) + wobble * 2.5)))
     # Sand drifts against whatever stands: tongues down the wind over the plain, and the lee of the fort.
-    drawn = fractal((x * WIND[0] + z * WIND[1]) / 7, (-x * WIND[1] + z * WIND[0]), 15, 61, 3)
-    tongues = smooth(.25, .75, drawn + .25 * wobble) * .75 * (1 - rock)
+    drawn = fractal((x * WIND[0] + z * WIND[1]) / 7 + wobble * 1.5, (-x * WIND[1] + z * WIND[0]) + wobble * 5, 15, 61, 4)
+    tongues = smooth(.15, 1.0, drawn + .2 * wobble) * .7 * (1 - rock)
     sand = np.clip(np.maximum(sand, tongues * (1 - worn * .8)), 0, 1) * (1 - river * .8) * (1 - rock * smooth(.5, .9, steep))
-    clay = smooth(.1, .5, fractal(x, z, 95, 67, 3)) * (1 - sand)
+    bent = fractal(x, z, 70, 71, 3) * 46, fractal(x, z, 70, 77, 3) * 46
+    clay = smooth(-.05, .75, fractal(x + bent[0], z + bent[1], 130, 67, 4)) * (1 - sand)
     byte = lambda *c: (np.clip(np.stack(c, -1), 0, 1) * 255 + .5).astype(np.uint8)
     def save(a, name): Image.fromarray(a).save(OUT / name, lossless=False, quality=93, alpha_quality=93, method=5, exact=True)
     save(byte(-gx * n * .5 + .5, -gz * n * .5 + .5, sky, np.clip(rock * smooth(.12, .4, steep + rock * .1), 0, 1)), "land.webp"); save(byte(sand, clay, worn, river), "cover.webp")
