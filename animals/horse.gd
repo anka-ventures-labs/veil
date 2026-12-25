@@ -53,8 +53,9 @@ var _meshes := {}
 var _seen := VisibleOnScreenNotifier3D.new()
 var _id := {}
 var _rest := PackedVector3Array()
-var _legs: Array[Dictionary] = []
+var _legs: Array[Leg] = []
 var _reach := 0.0
+var _stoop := 0.0
 var _rng := RandomNumberGenerator.new()
 
 var _level := 0
@@ -92,7 +93,49 @@ var _blink := 0.0
 var _next_blink := 2.0
 var _glance := Vector2.ZERO
 var _next_glance := 1.0
+## The trunk, the chest and the croup in his own space, and back into them.
 var _trunk := Transform3D.IDENTITY
+var _front := Transform3D.IDENTITY
+var _back := Transform3D.IDENTITY
+var _into_front := Transform3D.IDENTITY
+var _into_back := Transform3D.IDENTITY
+var _out := Transform3D.IDENTITY
+var _lean_front := 0.0
+var _lean_back := 0.0
+var _body := 0
+var _chest := 0
+var _croup := 0
+var _spine := PackedInt32Array()
+var _tails := PackedInt32Array()
+
+
+## One leg: what it is made of, in the plane it walks in (x ahead, y up), and where it is.
+class Leg:
+	var fore := true
+	var ids := PackedInt32Array()
+	var trunk := 0                 # the bone it hangs from
+	var root := Vector3.ZERO       # its first joint, from that bone
+	var part := PackedVector2Array()
+	var sole := Vector3.ZERO
+	var coffin := Vector2.ZERO     # from the middle of the sole: the coffin joint,
+	var toe := Vector2.ZERO        # and the point of the toe
+	var aside := 0.0
+	var stand := Vector3.ZERO      # where it stands when nothing moves
+	var middle := Vector3.ZERO     # what it swings about at a gait
+	var hang := Vector2.ZERO       # fore: from the first joint to the fetlock, at rest
+	var far := PackedFloat32Array() # hind: how long the leg is for every bend of the stifle,
+	var way := PackedFloat32Array() # and on what line
+	var down := true
+	var began := false
+	var early := false
+	var felt := false
+	var u := 0.0
+	var last := 0.0
+	var height := 0.0
+	var goal := 0.0
+	var free := 0.0
+	var from := Vector3.ZERO
+	var at := Vector3.ZERO
 
 
 static func create(of: String, number: int, coat_ := "") -> Node3D:
@@ -211,6 +254,11 @@ func _build() -> void:
 		_id[_bones.get_bone_name(i)] = i
 		_rest.append(_bones.get_bone_global_rest(i).origin)
 	_me.poll = _rest[_id.EarL].y
+	_body = _id.Body
+	_chest = _id.Chest
+	_croup = _id.Pelvis
+	_spine = [_id.Neck1, _id.Neck2, _id.Neck3, _id.Head]
+	_tails = [_id.Tail1, _id.Tail2, _id.Tail3, _id.Tail4, _id.Tail5]
 	wear(coat)
 	for f in FEET: _legs.append(_leg(f))
 	size = {"length": _me.length, "height": _me.back, "width": _me.width, "withers": _tall, "saddle": _me.seat[1] + 0.10, "nose": _me.nose, "rump": _me.rump}
@@ -230,7 +278,7 @@ func _build() -> void:
 
 
 ## What one leg is made of, in the plane it walks in: x ahead, y up.
-func _leg(f: String) -> Dictionary:
+func _leg(f: String) -> Leg:
 	var fore := f[0] == "F"
 	var names := ["Scap", "Hum", "Fore", "Cann", "Past", "Hoof"] if fore else ["Thigh", "Shin", "Shank", "Past", "Hoof"]
 	var at := PackedVector3Array()
@@ -247,15 +295,22 @@ func _leg(f: String) -> Dictionary:
 	var heel: float = -_me.heel[end]
 	var mid := (toe + heel) * 0.5
 	var joint: Vector3 = at[-1]
-	var leg := {"fore": fore, "ids": ids, "top": at[0], "part": part, "sole": Vector3(joint.x, 0.0, -mid),
-		# From the middle of the sole: the coffin joint and the point of the toe.
-		"coffin": Vector2(-joint.z - mid, joint.y), "toe": Vector2(toe - mid, 0.0),
-		"aside": joint.x - at[0].x, "down": true, "u": 0.0, "from": Vector3.ZERO, "at": Vector3.ZERO, "free": 0.0, "last": 0.0, "began": false, "felt": false, "goal": 0.0}
+	var leg := Leg.new()
+	leg.fore = fore
+	leg.ids = ids
+	leg.trunk = _id["Chest" if fore else "Pelvis"]
+	leg.root = at[0] - _rest[leg.trunk]
+	leg.part = part
+	leg.sole = Vector3(joint.x, 0.0, -mid)
+	leg.coffin = Vector2(-joint.z - mid, joint.y)
+	leg.toe = Vector2(toe - mid, 0.0)
+	leg.aside = joint.x - at[0].x
 	# Where it stands when nothing moves. Source horses are built camped out behind.
 	leg.stand = leg.sole + (Vector3(0, 0, -0.050) if not fore else Vector3(0, 0, 0.010)) * _tall
 	# What it swings about at a gait: under the shoulder, under the hip.
-	leg.middle = Vector3(joint.x * (0.90 if fore else 0.86), 0.0, (at[0].z - 0.035 * _tall) if fore else at[0].z + 0.05 * _tall)
-	if not fore:
+	leg.middle = Vector3(joint.x * (0.90 if fore else 0.86), 0.0, (at[0].z - 0.062 * _tall) if fore else at[0].z + 0.05 * _tall)
+	if fore: leg.hang = part[0] + part[1] + part[2] + part[3]
+	else:
 		# How far hip and fetlock are apart, and on what line, for every bend of the
 		# stifle, the hock folding with it.
 		var far := PackedFloat32Array()
@@ -273,23 +328,28 @@ func _leg(f: String) -> Dictionary:
 ## How far the neck has to come down until the lips are on the grass: 1 is the
 ## shape in _neck_down.
 func _graze_reach() -> float:
-	var lo := 0.2
-	var hi := 1.8
-	for i in 20:
-		var k := (lo + hi) * 0.5
-		if _lips(k) > 0.02 * _tall: lo = k
-		else: hi = k
-	return hi
+	var best := 1.0
+	var low := INF
+	for i in 42:
+		var k := 0.4 + i * 0.02
+		var y := _lips(k) - 0.02 * _tall
+		if y < low:
+			low = y
+			best = k
+		if y <= 0.0: break
+	# What the neck lacks he gets by sinking between his forelegs.
+	_stoop = maxf(low, 0.0) / _tall
+	return best
 
 
-const NECK_DOWN := [-1.12, -0.36, -0.06, 0.92]
+const NECK_DOWN := [-1.06, -0.24, 0.02, 0.62]
 
 
 func _lips(k: float) -> float:
 	var at := Vector2(-_rest[_id.Neck1].z, _rest[_id.Neck1].y)
 	var a := -0.10 * k
-	var c := Vector2(-_rest[_id.Body].z, _rest[_id.Body].y)
-	at = c + Stride.turned(at - c, a * 0.5) - Vector2(0, 0.02 * _tall)
+	var c := Vector2(-_rest[_id.Chest].z, _rest[_id.Chest].y)
+	at = c + Stride.turned(at - c, a) - Vector2(0, 0.02 * _tall * k)
 	var chain := ["Neck1", "Neck2", "Neck3", "Head"]
 	for i in 4:
 		a += NECK_DOWN[i] * k
@@ -326,6 +386,13 @@ func _place(dt: float) -> void:
 	_carry(dt)
 	_bodily(dt)
 	for i in 4: _step(i, dt)
+	_out = _here.affine_inverse()
+	_front = _trunk * Transform3D(Basis(_bones.get_bone_pose_rotation(_chest)), _rest[_chest] - _rest[_body])
+	_back = _trunk * Transform3D(Basis(_bones.get_bone_pose_rotation(_croup)), _rest[_croup] - _rest[_body])
+	_into_front = _front.affine_inverse()
+	_into_back = _back.affine_inverse()
+	_lean_front = _front.basis.get_euler(EULER_ORDER_YXZ).x
+	_lean_back = _back.basis.get_euler(EULER_ORDER_YXZ).x
 	for i in 4: _bend(i)
 	_hang(dt)
 	_live(dt)
@@ -353,7 +420,7 @@ func _choose(dt: float) -> void:
 	if was == "stand": ease = 1.0
 	var down: Array = Stride.DOWN[gait]
 	for i in 4: _off[i] = lerpf(_off[i], down[i], ease)
-	_share = lerpf(_share, Stride.down_share(gait, _speed), ease)
+	_share = lerpf(_share, Stride.down_share(gait, _speed, _tall), ease)
 	_lift = _lift.lerp(Vector2(Stride.LIFT[gait][0], Stride.LIFT[gait][1]), ease)
 	_fold = _fold.lerp(Vector2(Stride.FOLD[gait][0], Stride.FOLD[gait][1]), ease)
 	_sink = lerpf(_sink, Stride.SINK[gait], ease)
@@ -402,25 +469,26 @@ func _bodily(dt: float) -> void:
 				if _fallen: _lying(1.0)
 				else:
 					# On the breastbone with the legs folded under, as they lie awake.
-					w[UP] = -(_rest[_id.Body].y - 0.315 * _tall)
+					w[UP] = -(_rest[_id.Body].y - (0.300 if kind != "ox" else 0.385) * _tall)
 					w[ROLL] = 0.13 * _side
 					w[NECK1] = 0.10
 					w[NECK2] = 0.12
 					w[HEAD] = -0.20
-					w[TAIL] = 1.15
+					w[TAIL] = 0.62
 					quick = 2.6
 	# --- going
 	match gait:
 		"walk":
 			var c := cos(2.0 * p - 2.0 * TAU * 0.31)
 			var f := cos(2.0 * p - 2.0 * TAU * 0.06)
-			_heave(0.020 * H * f * g, 0.026 * H * c * g)
+			_heave((0.022 * f + 0.008 * c) * H * g, 0.030 * H * c * g)
 			b[NECK1] += (0.055 * f - 0.02) * g
 			b[HEAD] -= 0.025 * f * g
 			b[ROLL] += 0.028 * sin(p - 0.9) * s * g
 			b[BEND] += 0.030 * sin(p + 0.6) * s * g
 			b[ASIDE] += 0.014 * H * sin(p - 0.9) * s * g
 			w[NECK1] -= 0.10
+			w[UP] = -0.008 * _tall
 			w[HEAD] -= 0.02
 		"trot":
 			var c := cos(2.0 * p - 2.0 * TAU * _share * 0.5)
@@ -429,7 +497,7 @@ func _bodily(dt: float) -> void:
 			b[ROLL] += 0.012 * sin(p) * s * g
 			b[PELVIS] += 0.03 * sin(2.0 * p) * g
 			w[NECK1] = 0.02
-			w[UP] = -0.010 * _tall
+			w[UP] = -0.022 * _tall
 		"canter":
 			_heave(0.058 * H * cos(p - TAU * 0.13) * g, 0.046 * H * cos(p - TAU * 0.76) * g)
 			b[PELVIS] += 0.095 * cos(p - TAU * 0.93) * g
@@ -439,7 +507,7 @@ func _bodily(dt: float) -> void:
 			b[HEAD] += -0.055 * cos(p - TAU * 0.10) * g
 			b[YAW] += -0.03 * s * g
 			w[NECK1] = -0.05
-			w[UP] = -0.020 * _tall
+			w[UP] = -0.034 * _tall
 		"gallop":
 			_heave(0.036 * H * cos(p - TAU * 0.16) * g, 0.050 * H * cos(p - TAU * 0.78) * g)
 			b[PELVIS] += (0.17 * cos(p - TAU * 0.95) + 0.02) * g
@@ -451,14 +519,16 @@ func _bodily(dt: float) -> void:
 			w[NECK1] = -0.30
 			w[NECK2] = -0.10
 			w[HEAD] = 0.26
-			w[UP] = -0.045 * _tall
+			w[UP] = -0.052 * _tall
 			w[EAR] = -0.45
 	if gait in ["trot", "canter", "gallop"]: w[TAIL] = clampf(_speed * 0.05, 0.0, 0.62)
 	# Into the turn: the neck first, the back after it, and the whole horse leans.
 	var turn := clampf(_turn, -2.5, 2.5)
 	w[NOD_YAW] += clampf(turn * 0.30, -0.62, 0.62)
 	w[BEND] += clampf(turn * 0.10, -0.20, 0.20)
-	w[ROLL] += clampf(atan(_speed * turn / 9.8) * 0.75, -0.34, 0.34)
+	var lean := clampf(atan(_speed * turn / 9.8) * 0.70, -0.32, 0.32)
+	w[ROLL] += lean
+	w[UP] -= absf(lean) * 0.10 * _tall
 	if _act != "": quick = _acting(quick)
 	var k := 1.0 - exp(-quick * dt)
 	for i in COUNT: _now[i] = lerpf(_now[i], w[i], k)
@@ -474,9 +544,11 @@ func _rest_side() -> float: return 1.0 if posmod(seed + int(_time / 47.0), 2) ==
 
 
 func _neck_down(k: float, crop: bool) -> void:
+	_want[UP] = -_stoop * _tall * 0.55 * k
+	_want[PITCH] = -_stoop * 0.95 * k
 	k *= _reach
-	_want[CHEST] = -0.05 * k
-	_want[UP] = -0.02 * _tall * k
+	_want[CHEST] = -0.10 * k
+	_want[UP] -= 0.02 * _tall * k
 	_want[NECK1] = NECK_DOWN[0] * k
 	_want[NECK2] = NECK_DOWN[1] * k
 	_want[NECK3] = NECK_DOWN[2] * k
@@ -595,25 +667,25 @@ func _val(i: int) -> float: return _now[i] + _beat[i]
 ## Trunk, chest, croup and neck.
 func _carry(_dt: float) -> void:
 	var body := Basis.from_euler(Vector3(_val(PITCH), _val(YAW), _val(ROLL)), EULER_ORDER_YXZ)
-	var at := _rest[_id.Body] + Vector3(_val(ASIDE), _val(UP), -_val(AHEAD))
+	var at := _rest[_body] + Vector3(_val(ASIDE), _val(UP), -_val(AHEAD))
 	# A lean is about the feet, not about the middle of the trunk.
-	if not _fallen and _held != "down" and _act != "fall": at.x -= sin(_val(ROLL)) * _rest[_id.Body].y * 0.85
+	if not _fallen and _held != "down" and _act != "fall": at.x -= sin(_val(ROLL)) * _rest[_body].y * 0.85
 	_trunk = Transform3D(body, at)
-	_bones.set_bone_pose_position(_id.Body, at)
-	_bones.set_bone_pose_rotation(_id.Body, body.get_rotation_quaternion())
+	_bones.set_bone_pose_position(_body, at)
+	_bones.set_bone_pose_rotation(_body, body.get_rotation_quaternion())
 	var bend := _val(BEND)
-	_turn_bone("Chest", _val(CHEST), bend)
-	_turn_bone("Pelvis", _val(PELVIS), -bend)
+	_turn_bone(_chest, _val(CHEST), bend)
+	_turn_bone(_croup, _val(PELVIS), -bend)
 	var yaw := _now[NOD_YAW] + _gaze.x
 	var nod := _gaze.y
-	_turn_bone("Neck1", _val(NECK1) + nod * 0.35, yaw * 0.30)
-	_turn_bone("Neck2", _val(NECK2) + nod * 0.15, yaw * 0.28)
-	_turn_bone("Neck3", _val(NECK3), yaw * 0.22)
-	_turn_bone("Head", _val(HEAD) + nod * 0.5, yaw * 0.20)
+	_turn_bone(_spine[0], _val(NECK1) + nod * 0.35, yaw * 0.30)
+	_turn_bone(_spine[1], _val(NECK2) + nod * 0.15, yaw * 0.28)
+	_turn_bone(_spine[2], _val(NECK3), yaw * 0.22)
+	_turn_bone(_spine[3], _val(HEAD) + nod * 0.5, yaw * 0.20)
 
 
-func _turn_bone(name_: String, up: float, yaw: float) -> void:
-	_bones.set_bone_pose_rotation(_id[name_], Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, up))
+func _turn_bone(bone: int, up: float, yaw: float) -> void:
+	_bones.set_bone_pose_rotation(bone, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, up))
 
 
 # ---------------------------------------------------------------- feet
@@ -624,7 +696,7 @@ func _step(i: int, dt: float) -> void:
 	var loose := _loose(i)
 	leg.free = move_toward(leg.free, 1.0 if loose else 0.0, dt * (7.0 if loose else 4.0))
 	var ahead := Vector3(0, 0, 0)
-	var home: Vector3 = _here * (leg.stand as Vector3).lerp(leg.middle, _going)
+	var home: Vector3 = _here * leg.stand.lerp(leg.middle, _going)
 	if not leg.began or home.distance_to(leg.at) > 2.2 * _tall and leg.down:
 		# New here, or carried off by the game: he simply stands.
 		leg.began = true
@@ -634,13 +706,17 @@ func _step(i: int, dt: float) -> void:
 	if gait != "stand":
 		var along := _along(i)
 		var rate := Stride.rate(_speed, _tall)
-		var due := along < _share
+		# A foot that comes down within this frame is down.
+		var due := along < _share or along > 1.0 - rate * dt * 0.6
 		if leg.down:
 			var back: float = (_here.basis.inverse() * (leg.at - home)).z
 			# At a change of pace a foot may be left behind: then it leaves early.
-			if not due or back > 0.47 * _tall and along > 0.12: _leave(leg, home)
+			if not due or back > 0.52 * _tall and along > 0.12:
+				_leave(leg, home)
+				leg.early = due
 		if not leg.down:
-			var left := (1.0 - along) / rate if not due else 0.0
+			leg.early = leg.early and due
+			var left := (1.0 - along) / rate if not due or leg.early else 0.0
 			var stance := _share / rate
 			# It comes down ahead of its place by half of what the hoof will then travel.
 			var there := _here.basis.inverse() * flat * stance * 0.5
@@ -660,7 +736,7 @@ func _step(i: int, dt: float) -> void:
 		_fly(i, leg, home, Vector3.ZERO)
 
 
-func _leave(leg: Dictionary, home: Vector3) -> void:
+func _leave(leg: Leg, home: Vector3) -> void:
 	leg.down = false
 	leg.u = 0.0
 	leg.last = 0.0
@@ -669,13 +745,13 @@ func _leave(leg: Dictionary, home: Vector3) -> void:
 
 ## Through the air, from where it left to `to`, both seen from the place under the trunk
 ## that is this foot's, so that the leg swings evenly whatever the speed.
-func _fly(i: int, leg: Dictionary, home: Vector3, to: Vector3) -> void:
+func _fly(i: int, leg: Leg, home: Vector3, to: Vector3) -> void:
 	var u: float = leg.u
 	# It stays behind for a moment, swings through, reaches out and comes back a
 	# little before it is set down, so that it meets the ground at the ground's speed.
 	var s := smoothstep(0.0, 1.0, (u - 0.05) / 0.80) * 1.09 - 0.09 * smoothstep(0.80, 1.0, u)
 	if _going < 0.5: s = smoothstep(0.0, 1.0, u)
-	var at: Vector3 = home + _here.basis * (leg.from as Vector3).lerp(to, s)
+	var at: Vector3 = home + _here.basis * leg.from.lerp(to, s)
 	if leg.last == 0.0: leg.goal = leg.at.y
 	if u > 0.6 and not leg.felt:
 		leg.felt = true
@@ -746,56 +822,57 @@ func _held_up(i: int) -> Vector4:
 func _bend(i: int) -> void:
 	var leg := _legs[i]
 	var fore: bool = leg.fore
-	var up := _trunk * Transform3D(Basis(_bones.get_bone_pose_rotation(_id["Chest" if fore else "Pelvis"])), _bones.get_bone_pose_position(_id["Chest" if fore else "Pelvis"]))
-	var into := up.affine_inverse()
-	var root: Vector3 = leg.top - _rest[_id["Chest" if fore else "Pelvis"]]
+	var up := _front if fore else _back
+	var into := _into_front if fore else _into_back
+	var root := leg.root
 	# --- where the hoof is and how it and the pastern are turned, in his own space
 	var hoof_turn := 0.0
 	var past := 0.0
-	var tall: float = leg.get("height", 0.0) if not leg.down else 0.0
-	var point: Vector3 = _here.affine_inverse() * leg.at
+	var tall: float = leg.height if not leg.down else 0.0
+	var point: Vector3 = _out * leg.at
 	point.y += tall
 	var pivot := Vector2.ZERO
 	var swing := 0.0
 	if gait != "stand" and leg.down:
-		var share := clampf(_along(i) / _share, 0.0, 1.0)
+		var along := _along(i)
+		var share := clampf(along / _share, 0.0, 1.0) if along < 0.5 * (1.0 + _share) else 0.0
 		past = deg_to_rad(_sink) * pow(sin(PI * clampf(share * 1.05, 0.0, 1.0)), 1.2) * _going
 		# Heel first off the ground: the hoof rolls over its toe.
-		var over := smoothstep(0.78, 1.0, share) * _going
+		var over := smoothstep(0.72, 1.0, share) * _going
 		hoof_turn = -deg_to_rad(38.0) * over
 		past -= deg_to_rad(30.0) * over
 		pivot = leg.toe
 	elif not leg.down:
 		var u: float = leg.u
 		var fold: float = deg_to_rad(_fold.x if fore else _fold.y) * lerpf(0.5, 1.0, _going)
-		var bell := pow(sin(PI * pow(u, 0.72)), 1.3)
-		var start := smoothstep(0.42, 0.0, u) * _going
+		var bell := pow(sin(PI * pow(u, 0.82)), 1.3)
+		var start := smoothstep(0.45, 0.0, u) * _going
 		hoof_turn = -deg_to_rad(38.0) * start - fold * 1.35 * bell + 0.10 * smoothstep(0.75, 0.97, u) * smoothstep(1.0, 0.97, u)
 		past = -deg_to_rad(30.0) * start - fold * bell
 		swing = bell
-		pivot = (leg.toe as Vector2) * start
+		pivot = leg.toe * start
 	elif _held == "rest" and gait == "stand" and _act == "" and not fore and (i == 2) == (_rest_side() > 0.0):
 		# One hind foot rests on its toe.
 		hoof_turn = -0.62
 		past = -0.50
 		pivot = leg.toe
 		point += Vector3(0, 0, -0.03 * _tall)
-	var coffin: Vector2 = pivot + Stride.turned((leg.coffin as Vector2) - pivot, hoof_turn)
+	var coffin: Vector2 = pivot + Stride.turned(leg.coffin - pivot, hoof_turn)
 	var hold := into * (point + Vector3(0, coffin.y, -coffin.x))
 	# Where the trunk is pitched, the angles of the foot are still the ground's.
-	var lean := up.basis.get_euler(EULER_ORDER_YXZ).x
+	var lean := _lean_front if fore else _lean_back
 	hoof_turn -= lean
 	past -= lean
 	var free: float = leg.free
 	if free > 0.0:
 		var f := _held_up(i)
-		var s: Vector3 = leg.stand - _rest[_id["Chest" if fore else "Pelvis"]]
-		var c := s + Vector3(0, (leg.coffin as Vector2).y + f.y, -f.x - (leg.coffin as Vector2).x)
+		var s: Vector3 = leg.stand - _rest[leg.trunk]
+		var c := s + Vector3(0, leg.coffin.y + f.y, -f.x - leg.coffin.x)
 		# Over the root when the trunk came to lie.
 		hold = hold.lerp(c, free)
 		# Not into the ground, whatever the trunk does.
 		var there := up * hold
-		var least := (leg.coffin as Vector2).y * 0.6
+		var least := leg.coffin.y * 0.6
 		if there.y < least: hold = into * Vector3(there.x, least, there.z)
 		past = lerp_angle(past, f.z, free)
 		hoof_turn = lerp_angle(hoof_turn, f.w, free)
@@ -812,9 +889,10 @@ func _bend(i: int) -> void:
 	var ids: PackedInt32Array = leg.ids
 	var turns := PackedFloat32Array()
 	if fore:
-		# The shoulder blade glides on the ribs: a third of the way the leg goes.
-		var way := atan2(goal.x, -goal.y) - atan2(part[0].x + part[1].x + part[2].x + part[3].x, -(part[0].y + part[1].y + part[2].y + part[3].y))
-		var blade := clampf(way * 0.36, -0.30, 0.34)
+		# The shoulder blade glides on the ribs: a third of the way the leg goes, more
+		# when it goes back, or the leg would be too short to push off with.
+		var way := atan2(goal.x, -goal.y) - atan2(leg.hang.x, -leg.hang.y)
+		var blade := clampf(way * (0.62 if way < 0.0 else 0.36), -0.42, 0.34)
 		var elbow_from := Stride.turned(part[0], blade)
 		var need := goal - elbow_from
 		var strut := part[2] + part[3]
@@ -849,7 +927,6 @@ func _bend(i: int) -> void:
 		var q := lerpf(-0.42, 2.1, (j - 1 + k) / 64.0)
 		var thigh := goal.angle() - lerp_angle(way[j - 1], way[j], k)
 		turns = [thigh, thigh - q, thigh - q + q * 0.98, past, hoof_turn]
-	leg.turns = turns
 	var before := 0.0
 	for n in ids.size():
 		var a: float = wrapf(turns[n] - before, -PI, PI)
@@ -873,6 +950,12 @@ static func _hinge(a: Vector2, b: Vector2, to: Vector2) -> Vector2:
 
 # ---------------------------------------------------------------- tail, ears, eyes
 
+const TAIL_FOLLOWS := [0.75, 0.55, 0.25, 0.05, -0.12]
+const TAIL_BOUNCE := [0.2, 0.6, 1.0, 1.4, 1.8]
+const TAIL_STIFF := [90.0, 60.0, 42.0, 30.0, 24.0]
+const TAIL_CALM := [13.0, 9.0, 7.0, 5.5, 5.0]
+
+
 func _hang(dt: float) -> void:
 	if not _id.has("Tail1"): return
 	var gain := (_velocity - _was_velocity) / maxf(dt, 0.004)
@@ -883,14 +966,14 @@ func _hang(dt: float) -> void:
 	if gait == "stand": want.y += 0.42 * sin(_time * 5.2) * smoothstep(0.55, 0.9, sin(_time * 0.43 + seed * 2.1))
 	var h := minf(dt, 0.05)
 	for i in 5:
-		var reach: Vector2 = want * [0.75, 0.55, 0.25, 0.05, -0.12][i]
-		reach.x += _beat[UP] * -3.0 * [0.2, 0.6, 1.0, 1.4, 1.8][i] / maxf(_tall, 1.0)
-		_tail_v[i] += ((reach - _tail[i]) * [90.0, 60.0, 42.0, 30.0, 24.0][i] - _tail_v[i] * [13.0, 9.0, 7.0, 5.5, 5.0][i]) * h
+		var reach: Vector2 = want * TAIL_FOLLOWS[i]
+		reach.x += _beat[UP] * -3.0 * TAIL_BOUNCE[i] / maxf(_tall, 1.0)
+		_tail_v[i] += ((reach - _tail[i]) * TAIL_STIFF[i] - _tail_v[i] * TAIL_CALM[i]) * h
 		_tail[i] += _tail_v[i] * h
 		var q := Quaternion(Vector3.BACK, clampf(_tail[i].y, -0.7, 0.7)) * Quaternion(Vector3.RIGHT, clampf(-_tail[i].x, -0.9, 0.35))
 		# It hangs by its own weight, whatever the croup does.
 		if i == 0: q = Quaternion(Vector3.RIGHT, -(_val(PITCH) + _val(PELVIS)) * (0.8 if not _fallen else 0.0)) * q
-		_bones.set_bone_pose_rotation(_id["Tail%d" % (i + 1)], q)
+		_bones.set_bone_pose_rotation(_tails[i], q)
 	if _meshes.has("hair"):
 		var back := clampf(_speed * 0.0065, 0.0, 0.075) * _tall
 		Coats.tint(_meshes.hair, "air", Vector4(0.0, -_beat[UP] * 0.9, back, 0.002 + clampf(_speed * 0.0022, 0.0, 0.016)))

@@ -27,7 +27,7 @@ const DOWN := {
 	"canter": [0.56, 0.29, 0.27, 0.0],
 	"gallop": [0.56, 0.42, 0.12, 0.0]}
 ## Share of the stride a hoof is on the ground, at the slow and the fast end.
-const ON := {"walk": [0.66, 0.59], "trot": [0.46, 0.36], "canter": [0.40, 0.31], "gallop": [0.27, 0.19]}
+const ON := {"walk": [0.66, 0.59], "trot": [0.46, 0.36], "canter": [0.39, 0.28], "gallop": [0.27, 0.19]}
 const SPAN := {"walk": [0.6, 2.3], "trot": [2.3, 5.2], "canter": [4.5, 9.0], "gallop": [8.0, 15.0]}
 ## Metres a hoof is lifted, fore and hind; degrees fetlock and hoof fold behind it.
 const LIFT := {"walk": [0.075, 0.055], "trot": [0.15, 0.11], "canter": [0.20, 0.15], "gallop": [0.30, 0.24]}
@@ -56,9 +56,9 @@ static func gait_for(speed: float, now: String) -> String:
 	return "gallop"
 
 
-static func down_share(gait: String, speed: float) -> float:
+static func down_share(gait: String, speed: float, tall := 1.6) -> float:
 	var s: Array = SPAN[gait]
-	return lerpf(ON[gait][0], ON[gait][1], clampf((speed - s[0]) / (s[1] - s[0]), 0.0, 1.0))
+	return lerpf(ON[gait][0], ON[gait][1], clampf((speed * sqrt(1.6 / tall) - s[0]) / (s[1] - s[0]), 0.0, 1.0))
 
 
 ## A turn in the plane a leg walks in. x is ahead, y up; a leg swung forward turns by more than 0.
