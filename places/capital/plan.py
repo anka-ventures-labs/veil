@@ -122,12 +122,12 @@ def palace():
         put("city_corner", sign * PX, PS, S if sign > 0 else W, t)
     put("city_gate", 0, PS, S, t, id="palace_gate"); put("hall_throne", 0, -212, S, t, id="throne"); put("hall_yamen", 0, -250, S, t)
     for s in (-1, 1):
-        put("palace_side", s * 52, -176, -s * E, t); put("hall_temple", s * 84, -236, S, t); put("mansion", s * 84, -184, -s * E, t)
+        put("hall_yamen", s * 52, -176, -s * E, t); put("hall_temple", s * 84, -236, S, t); put("mansion", s * 84, -184, -s * E, t)
         for x, z, k in ((22, -168, "pine"), (36, -160, "juniper"), (60, -240, "ginkgo"), (104, -200, "pine"), (100, -164, "pine"), (68, -212, "scholar")): tree(k, s * x, z, 1.0)
         thing("stone_lion_l" if s < 0 else "stone_lion_r", s * 9, -110.5); thing("bronze_vat", s * 18, -106); thing("banner", s * 24, -112, S); thing("banner", s * 34, -112, S)
         for x in (44, 64): thing("stone_lantern", s * x, -108)
         mark("post", s * 5.6, -111, S, tag="palace"); mark("post", s * 30, -113, S, tag="palace")
-    area("court", [-PX + 3, -269, PX - 3, PS + 3], t, rank=3); spot("palace_square", 0, -106, S, "avenue", (90, 3, 20)); put("arch_stone", 0, -92, S, "avenue", id="palace_arch")
+    area("court", [-PX + 3, -269, PX - 3, PS + 3], t, rank=3); spot("palace_square", 0, -106, S, "avenue", (90, 3, 20)); put("arch_wood", 0, -92, S, "avenue", id="palace_arch")
     # The same men, on the wall above.
     routes.append(dict(id="palace_wall", points=[[-104, 10, PS], [-20, 10, PS]], men=2, when=[0, 24], loop=False, tag="wall")); routes.append(dict(id="palace_wall_east", points=[[104, 10, PS], [20, 10, PS]], men=2, when=[0, 24], loop=False, tag="wall"))
 
@@ -228,7 +228,7 @@ def opera():
 
 
 # ------------------------------------------------------------------- streets
-SHOPS = ["shop_e", "shop_e_2", "shop_e", "shop_b", "shop_b_2", "shop_b_3", "shop_a", "shop_a_2", "shop_a_3"]
+SHOPS = ["shop_e", "shop_e_2", "shop_e", "shop_b", "shop_b_2", "shop_d", "shop_a", "shop_a_2", "shop_a_3"]
 
 
 def front(a, b, line, side, face, tag, skip=(), pick=None, named=None):
@@ -281,7 +281,7 @@ def trade():
                 q = rng.random(); x, zz = s * rng.uniform(6.2, 6.8), z + rng.uniform(-1, 1)
                 if q < (.62 if a > 0 else .3): put(rng.choice(["stall_a", "stall_b", "stall_c"]), x, zz, -s * E + rng.uniform(-.06, .06), t)
                 elif q < .74: lines(rng.sample(["sacks", "wicker_basket_01", "jar_large", "cart_hand", "basket_flat", "bench", "wooden_barrel"], 2), x, zz - .8, 0, 1.6)
-    for x in np.arange(-232, 234, 15.5):
+    for x in np.arange(-232, 226, 15.5):
         if abs(x) < 15 or abs(x - CANAL) < 15 or abs(abs(x) - 120) < 5 or 50 < x < 64 or 162 < x < 174: continue
         q = rng.random(); z = rng.uniform(284.6, 286)
         if q < .30: put("reed_shade", x, z, S, "harbour"); lines(rng.sample(["sacks", "wooden_barrel", "chest_plain", "jar_large", "bench", "tea_table"], 3), x - 1.6, z + .3, 1.5, 0)
@@ -321,7 +321,7 @@ def west_market():
             elif rng.random() < .7: thing(rng.choice(["cart_hand", "sacks", "wicker_basket_01", "jar_large"]), x, z, rng.uniform(0, 6))
     for z in (36, 91): put("arch_wood", -93, z, S, t)
     put("reed_shade", -93, 61, S, t); thing("tea_table", -94, 61); thing("bench", -92, 61.4); mark("trader", -93.4, 70, S); thing("hand_cart", -90.6, 71.4, 2.2); spot("west_market", -93, 62, S, t, (60, 3, 54))
-    area("crowd", [-122, 36, -95, 88], "", id="west_market", most=16, what="market"); area("crowd", [-91, 36, -64, 88], "", id="west_market_2", most=16, what="market"); put("well", -128.4, 95.4, tag="street")
+    area("crowd", [-122, 36, -95, 88], "", id="west_market", most=24, what="market"); area("crowd", [-91, 36, -64, 88], "", id="west_market_2", most=24, what="market"); put("well", -128.4, 95.4, tag="street")
     for x in (-118, -104, -82, -68): props.append(dict(name="lantern_string", at=[x, 5.0, 38], to=[x + 1, 5.0, 60], yaw=0))
 
 
@@ -331,7 +331,7 @@ def canal_market():
     front(118, 166, 82, -1, E, t, [], named={136: ("shop_a_2", "fishmonger")}); front(172, 218, 82, -1, E, t)
     for z in (122, 129, 143, 150, 157, 178, 185, 199, 211): put(rng.choice(["stall_a", "stall_b", "stall_c"]), 87.4, z, rng.choice((E, W)), t)
     for z in (126, 139.5, 147, 165, 182, 204): lines(rng.sample(["wicker_basket_01", "tub", "sacks", "basket_flat", "wooden_barrel", "jar_large"], 2), 91, z, 0, 1.1)
-    area("crowd", [84, 120, 92, 216], "", id="canal_market", most=16, what="market"); spot("canal_market", 88, 145, E, t, (10, 3, 60))
+    area("crowd", [84, 120, 92, 216], "", id="canal_market", most=22, what="market"); spot("canal_market", 88, 145, E, t, (10, 3, 60))
 
 
 def courtyard(x, z, tag, poor=False):
@@ -471,7 +471,7 @@ def harbour():
     for s in (-1, 1): thing("banner", 56 + s * 7, 277, S); mark("post", 56 + s * 3.4, 276.8, S, tag="yamen")
     # Where sailors sleep and spend it, and the lady they pray to.
     put("shop_c", -28, 264, S, "inn", id="sailors_inn"); put("shop_d", -16 - 1.2, 264, S, "inn"); put("hall_temple", -168, 258, S, "street", id="river_temple") if False else put("bell_pavilion", -168, 262, S, "street", id="river_temple"); thing("incense_burner", -168, 270)
-    area("crowd", [-240, 288, -12, 293], "", id="quay_west", most=14, what="work"); area("crowd", [14, 280, 90, 294], "", id="quay_mid", most=10, what="work"); area("crowd", [114, 288, 230, 293], "", id="quay_east", most=10, what="work"); area("crowd", [-10, 238, 10, 292], "", id="harbour_road", most=8, what="market")
+    area("crowd", [-240, 288, -12, 293], "", id="quay_west", most=22, what="work"); area("crowd", [14, 280, 90, 294], "", id="quay_mid", most=10, what="work"); area("crowd", [114, 288, 230, 293], "", id="quay_east", most=10, what="work"); area("crowd", [-10, 238, 10, 292], "", id="harbour_road", most=8, what="market")
     for x, side, kind, off in ((-210, 1, "ship_grain", 3), (-210, -1, "ship_river", 6), (-150, 1, "ship_river", 5), (-90, 1, "ship_grain", 2), (-90, -1, "ship_grain", 5), (-34, -1, "ship_river", 4), (40, 1, "ship_river", 5), (150, -1, "ship_grain", 4), (150, 1, "ship_river", 6), (214, -1, "ship_river", 4)):
         put(kind, x + side * (SIZE[kind][0] / 2 + 2.25), 311 + off, S if side > 0 else N, t, id=None)
     for x in (-210, -150, -90, -34, 40, 150, 214):
@@ -535,7 +535,7 @@ def watch():
     beat("quay_west", [(-20, 290.5), (-232, 290.5)], 2, loop=False); beat("quay_east", [(116, 290.5), (232, 290.5)], 2, loop=False); beat("customs", [(16, 281), (86, 281)], 2, loop=False)
     beat("wall_south", [(-180, CS), (-110, CS)], 2, loop=False, tag="wall", y=10); beat("wall_east", [(CE, 60), (CE, 140)], 2, loop=False, tag="wall", y=10); beat("wall_west", [(CW, -50), (CW, -140)], 2, loop=False, tag="wall", y=10)
     for x, z, yaw in ((-6, 216, N), (6, 216, N), (-6, 240, S), (6, 240, S), (229, 3, W), (229, 13, W), (-229, 3, E), (-229, 13, E), (-9.4, 16.8, S), (9.4, -1, N)): mark("post", x, z, yaw, tag="wall")
-    area("crowd", [-4, 20, 4, 88], "", id="avenue_s", most=16, what="market"); area("crowd", [-4, 122, 4, 204], "", id="avenue_low", most=12, what="walk"); area("crowd", [-8, -84, 8, -8], "", id="avenue_n", most=9, what="walk"); area("crowd", [-222, 4, -132, 12], "", id="street_w", most=12, what="market"); area("crowd", [-126, 4, -30, 12], "", id="street_w2", most=14, what="market"); area("crowd", [30, 4, 84, 12], "", id="street_e", most=10, what="market"); area("crowd", [116, 4, 224, 12], "", id="street_e2", most=12, what="market")
+    area("crowd", [-4, 20, 4, 88], "", id="avenue_s", most=26, what="market"); area("crowd", [-4, 122, 4, 204], "", id="avenue_low", most=20, what="walk"); area("crowd", [-8, -84, 8, -8], "", id="avenue_n", most=9, what="walk"); area("crowd", [-222, 4, -132, 12], "", id="street_w", most=12, what="market"); area("crowd", [-126, 4, -30, 12], "", id="street_w2", most=14, what="market"); area("crowd", [30, 4, 84, 12], "", id="street_e", most=10, what="market"); area("crowd", [116, 4, 224, 12], "", id="street_e2", most=12, what="market")
     area("crowd", [-60, -112, 60, -100], "", id="palace_square", most=8, what="walk"); area("crowd", [30, -44, 90, -41], "", id="north_lane", most=4, what="walk"); area("crowd", [112, 98, 230, 114], "", id="granary_lane", most=5, what="work")
     # He wakes in the ferryman's store until somebody writes him another bed.
     h = next(m for m in marks if m["kind"] == "hideout" and m["id"] == 0); mark("start", h["at"][0], h["at"][2] + 5.6, S)

@@ -38,7 +38,7 @@ const USUAL := {
 	"exit": "", "strict": [], "whole": "the whole town",
 	# What the map of the place shows: middle, zoom, how far it can be drawn about, and names for what can be searched.
 	"chart": {"middle": [0, 0], "zoom": 1.0, "reach": [-300, -380, 520, 300], "names": [], "quiet": []},
-	"trader": "Trader",
+	"trader": "Trader", "trader_words": "In the market by day.",
 	# Getting here and away: see travel.gd.
 	"travel": {"at": [0, 0], "open": [], "arrive": {}, "leave": [], "hours": {}, "road": ""},
 }

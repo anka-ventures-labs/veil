@@ -89,8 +89,8 @@ func _far_of(cell: Vector2i, p: Kit.Piece) -> GeometryInstance3D:
 ## Joins the plain forms of each block. One draw then stands for some hundred.
 func _plainly(buildings: Array) -> void:
 	if _forms.is_empty():
-		_forms = JSON.parse_string(FileAccess.get_file_as_string(Kit.Dir + "plain.json"))
-		var raw := FileAccess.get_file_as_bytes(Kit.Dir + "plain.bin").decompress(int(_forms.count) * int(_forms.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
+		_forms = JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
+		var raw := FileAccess.get_file_as_bytes("res://art/far/plain.bin").decompress(int(_forms.count) * int(_forms.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
 		for kind: String in _forms.rows: _forms.rows[kind] = _form(raw, int(_forms.rows[kind][0]), int(_forms.rows[kind][1]), int(_forms.floats))
 	var blocks := {}
 	for b: Dictionary in buildings:

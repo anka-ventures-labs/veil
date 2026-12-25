@@ -548,7 +548,7 @@ func _choices(p: Vector2, wide: float) -> void:
 	var words := ""
 	if at < n:
 		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
-	elif at == n: words = "At the east end of the market by day. At the inn once the drum has gone."
+	elif at == n: words = game.world.site.trader_words
 	else: words = "Some empty places would do. You can keep only one of them in each town."
 	# Whoever is at home in another place is not to be looked for here.
 	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name

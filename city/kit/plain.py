@@ -2,7 +2,7 @@
 """How a building is drawn from far off: its solid form with the surfaces of
 the real one, some two hundred triangles each.
 
-    python city/kit/plain.py            all of them, into art/city/plain.bin and plain.json
+    python city/kit/plain.py            all of them, into art/far/plain.bin and plain.json
 
 world/city.gd joins those of a block into one mesh for places that ask for it
 (`plain_from` in place.json). Run it again when a building of the kit changes.
@@ -61,8 +61,8 @@ def main():
     names = sorted(n for n in registry() if (ROOT / f"art/city/{n}.glb").exists()); data, rows, at = [], {}, 0
     with mp.Pool(3) as pool:
         for name, a in pool.imap(plain, names): rows[name] = [at, len(a)]; at += len(a); data.append(a)
-    raw = np.concatenate(data).tobytes(); (ROOT / "art/city/plain.bin").write_bytes(gzip.compress(raw, 9, mtime=0)); (ROOT / "art/city/plain.json").write_text(json.dumps(dict(floats=14, count=at, rows=rows), separators=(",", ":")) + "\n")
-    print(len(names), "forms,", at // 3, "triangles,", (ROOT / "art/city/plain.bin").stat().st_size // 1024, "kB", {n: rows[n][1] // 3 for n in ("shop_b", "house_main", "tenement", "city_wall", "yard_wall", "hall_yamen", "warehouse") if n in rows})
+    raw = np.concatenate(data).tobytes(); (ROOT / "art/far/plain.bin").write_bytes(gzip.compress(raw, 9, mtime=0)); (ROOT / "art/far/plain.json").write_text(json.dumps(dict(floats=14, count=at, rows=rows), separators=(",", ":")) + "\n")
+    print(len(names), "forms,", at // 3, "triangles,", (ROOT / "art/far/plain.bin").stat().st_size // 1024, "kB", {n: rows[n][1] // 3 for n in ("shop_b", "house_main", "tenement", "city_wall", "yard_wall", "hall_yamen", "warehouse") if n in rows})
 
 
 if __name__ == "__main__": main()

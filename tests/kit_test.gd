@@ -3,6 +3,7 @@ extends SceneTree
 ## walks a player-sized capsule through every door and up every stair.
 ##   tools/godot.sh --headless --script res://tests/kit_test.gd [-- type ...]
 const DIR := "res://art/city"
+const Places := preload("res://places/places.gd")
 const SIZE := {  # footprints the plan counts on, frontage by depth
 	"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
 	"house_gate": [4, 4], "house_poor": [8, 5], "hall_yamen": [20, 12], "hall_temple": [22, 15], "bell_pavilion": [8, 8], "pagoda": [16, 16],
@@ -76,7 +77,14 @@ func run():
 		if asked.is_empty() or t in asked: await check(t)
 	if asked.is_empty():
 		print("%d types, %.1f MB" % [all.size(), bytes / 1e6])
-		if bytes > 188743680: say("all", "over 180 MB")
+		# What counts on the card is what one place uses at a time, not what they use between them.
+		for place: String in Places.all():
+			var used := {}
+			for b: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(Places.row(place).plan)).buildings: used[b.type] = true
+			var much := 0
+			for t: String in used: much += FileAccess.get_file_as_bytes(DIR.path_join(t + ".glb")).size()
+			print("  %s: %d types, %.1f MB" % [place, used.size(), much / 1e6])
+			if much > 188743680: say(place, "over 180 MB")
 	print("KIT ", "OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 
