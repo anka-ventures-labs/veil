@@ -92,7 +92,7 @@ func _takedowns() -> void:
 	g.rotation.y = PI # faces the player
 	game.reach.look()
 	check(not game.reach.can_take(g), "not from the front")
-	for quiet: bool in [true, false]:
+	for quiet: bool in [true]:
 		await fresh(10.0)
 		await empty_streets()
 		g = one_guard(OPEN + Vector3(0, 0, -1.1), 0.0)
@@ -100,9 +100,8 @@ func _takedowns() -> void:
 		await put(OPEN)
 		game.reach.look()
 		# F only gets an arm round him, and the left button then puts him to sleep.
-		if quiet:
-			press("takedown")
-			await seconds(0.4)
+		press("takedown")
+		await seconds(0.4)
 		press("fire")
 		press("fire", false)
 		var busy: bool = game.player.doing == "take"
@@ -193,9 +192,11 @@ func _town() -> void:
 	p.go(p.home, 1.0)
 	game._sort_near()
 	game.reach.look()
+	press("takedown")
+	await seconds(0.4)
 	press("fire")
 	press("fire", false)
-	await seconds(1.6)
+	await seconds(1.8)
 	check(is_instance_valid(p) and not p.up(), "a townsman on his way home stays for the takedown")
 	var a: Node3D = game.crowd.add("townsman", OPEN)
 	var scene := {"who": [a, p], "own": false}

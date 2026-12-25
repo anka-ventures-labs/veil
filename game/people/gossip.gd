@@ -179,7 +179,7 @@ static func _upset(p: Node3D) -> bool:
 
 func _end(s: Dictionary) -> void:
 	_scenes.erase(s)
-	_after[s.x.id] = game.state.elapsed + 12.0
+	_after[s.get("x", {}).get("id", "")] = game.state.elapsed + 12.0
 	for p: Variant in s.who:
 		if not is_instance_valid(p) or not p.up(): continue
 		p.pose("idle")

@@ -5,6 +5,8 @@ extends RefCounted
 const SLEEP := 480.0
 ## The great have doctors.
 const NAP := 150.0
+## So much longer for one whom nobody finds.
+const DEEP := 300.0
 
 var game: Node3D
 ## {who, hidden, found, wakes, stripped, since}
@@ -46,6 +48,13 @@ func tick() -> void:
 	for r in rows.duplicate():
 		if r.who.life != r.who.Life.OUT or r.who == game.player.carrying or game.state.elapsed <= r.wakes: continue
 		if r.hidden:
+			# Out of a barrel or the hay he climbs by himself, but a good while later.
+			if r.who.is_in_group("watch"):
+				if game.state.elapsed <= r.wakes + DEEP: continue
+				r.who.visible = true
+				rouse(r)
+				r.who.jump_to(game.ways.nearest(r.who.global_position + Vector3(0, 0, 1.2)))
+				continue
 			if not r.who.is_in_group("figures") or r.who.gone_away: continue
 			if r.who.row.id == "jin" and game.state.know("captive.jin") and game.state.office_held("jin"): continue
 		rouse(r)

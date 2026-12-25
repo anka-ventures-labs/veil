@@ -403,6 +403,7 @@ func call_out(g: Node3D, what: String) -> void:
 
 func spotted(g: Node3D) -> void:
 	game.disguise.describe(game.state.worn, game.state.elapsed)
+	game.disguise.wanted_in = game.state.worn
 	game.cues.play("spotted")
 	game.crowd.fright(g.global_position, 18.0, false)
 	_tell(g, g.known, true)
@@ -411,6 +412,8 @@ func spotted(g: Node3D) -> void:
 
 func found_body(g: Node3D, r: Dictionary) -> void:
 	r.found = true
+	# One who is dead they look for whoever did it, harder than for one who sleeps.
+	if r.who.life == r.who.Life.DEAD: _accuse(2, "They found a dead guard." if r.who.is_in_group("watch") else "They found a body.", false)
 	alert_ward(game.world.district(r.who.global_position), "body")
 	g.say("body")
 	var at: Vector3 = r.who.global_position
@@ -437,12 +440,13 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert_) < 0.06 or not game.clear(g.eye(), p.chest()): continue
 		saw = true
 		g.spot()
-	if saw: _accuse((4 if dead else 3) if watchman else 3, "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else "somebody"])
+	if saw: _accuse((4 if dead else 2) if watchman else (3 if dead else 2), "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else "somebody"])
 	for who: Node3D in game.around(p.global_position, 20.0):
 		if who != whom and who.is_in_group("townsfolk") and who.up() and sees(who): who.fright(whom.global_position, true)
 
 
-func _accuse(stars: int, words: String) -> void:
+func _accuse(stars: int, words: String, knows := true) -> void:
+	if knows: game.disguise.wanted_in = game.state.worn
 	if stars >= int(crime.stars) or crime.until < game.state.elapsed: crime = {"stars": stars, "until": game.state.elapsed + 75.0 * game.level().patience, "words": words}
 
 

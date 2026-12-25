@@ -4,7 +4,7 @@ extends "res://ui/ink.gd"
 
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
-const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health"]
+const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health", "Moves"]
 const TILE := 104.0
 const GAP := 10.0
 const ACROSS := 5
@@ -158,7 +158,8 @@ func _draw() -> void:
 	_self(o + Vector2(36, 112), 240.0)
 	var all := things()
 	at = clampi(at, 0, maxi(0, all.size() - 1))
-	_tiles(o + Vector2(316, 112), high - 190, all)
+	if leaf == 6: _moves(o + Vector2(316, 112), wide - 352)
+	else: _tiles(o + Vector2(316, 112), high - 190, all)
 	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
 	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
@@ -193,6 +194,25 @@ func _ways(p: Vector2, wide: float) -> void:
 		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
 		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))
 		y += 25
+
+
+## What he can do with his hands, and what he could learn, and from whom.
+func _moves(p: Vector2, wide: float) -> void:
+	_boxes.clear()
+	var y := p.y
+	var row := func(name_: String, keys: Array, line: String, has: bool, note: String) -> float:
+		draw_rect(Rect2(p.x, y, wide, 62), Color(1, 1, 1, 0.07 if has else 0.025))
+		draw_rect(Rect2(p.x, y, 4, 62), GOLD if has else MUTE)
+		txt(Vector2(p.x + 18, y + 25), name_, 19, PAPER if has else MUTE, BOLD)
+		txt(Vector2(p.x + 18, y + 48), line, 14, Color("d5dcda") if has else MUTE)
+		if has: caps(Vector2(p.x + wide - caps_wide(keys, 15) - 16, y + 16), keys, 15)
+		else: txt(Vector2(p.x + wide - 16, y + 37), note, 14, GOLD, BOLD, 2)
+		return y + 68
+	var fire := Controls.hint("fire")
+	y = row.call("Combo", [fire, fire, fire, fire], "Two punches, a kick and a hook.", true, "")
+	y = row.call("Heavy kick", [Controls.hint("reload")], "Slower and harder. Breaks a guard's block.", true, "")
+	y = row.call("Counter", [Controls.hint("jump")], "Just before a blow lands. He is open, and one hit finishes him.", true, "")
+	for m: Dictionary in game.fight.moves: y = row.call(m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where)
 
 
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:

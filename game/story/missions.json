@@ -22,13 +22,13 @@
  "then":["home lan","bond lan 1","begin mountain_kept"]},
 {"id":"mountain_kept","act":1,"title":"Get Your Gear Back","why":"Old Tian hid your weapons and equipment in a ruined shrine on the mountain. Climb up and get them.","steps":[
   {"id":"climb","text":"Follow the path up to the ruined shrine.","help":"The path starts behind the farm.","mark":{"place":"hermitage"},"done":["near hermitage 11"]},
-  {"id":"case","text":"Open your equipment case.","mark":{"place":"hermitage"},"use":[{"label":"Open your equipment case","place":"hermitage","reach":7,"pose":"search","seconds":2.8,"do":["fact has.rifle","fact has.pistol","fact has.knife","fact has.glass","fact has.goggles","fact has.vest","armor 100","give rounds 40","give pistol 60","give flash 3","give smoke 3","give medkit 2","give ration 3","give stone 3","clothes field","cue chest","do read field_note","tell kit"]}],"done":["has.rifle"]},
+  {"id":"case","text":"Open your equipment case.","mark":{"place":"hermitage"},"use":[{"label":"Open your equipment case","place":"hermitage","reach":7,"pose":"lid","seconds":2.8,"do":["fact has.rifle","fact has.pistol","fact has.knife","fact has.glass","fact has.goggles","fact has.vest","armor 100","give rounds 40","give pistol 60","give flash 3","give smoke 3","give medkit 2","give ration 3","give stone 3","clothes field","cue chest","do read field_note","tell kit"]}],"done":["has.rifle"]},
   {"id":"zero","text":"Shoot the three jars to test your rifle.","help":"Stand by the shrine. They are on the slope, 50 metres away.","on":["scene jars"],"mark":{"stage":"jars"},"any":[["jars.clear"],["!has rounds 1"]],"then":["give rounds 3","strike jars"]},
-  {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"search","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
+  {"id":"radio","text":"Try the radio.","mark":{"place":"hermitage"},"use":[{"label":"Try the radio","place":"hermitage","reach":7,"pose":"fiddle","seconds":2.0,"do":["fact radio.tried","tell radio"]}],"done":["radio.tried"]}],
  "then":["begin thunder"]},
 {"id":"thunder","act":1,"title":"The Tax Collectors","why":"The governor's soldiers have come to take the family's grain, a month early and by force. Protect the Tians.","steps":[
   {"id":"ledge","text":"Run to the ledge above the farm.","help":"From there you can see the whole yard.","on":["scene levy","tell levy_comes"],"mark":{"perch":"farm_ledge"},"any":[["near farm_ledge 7"],["near farm_yard 25"],["levy.over"]]},
-  {"id":"stop","text":"Stop the soldiers.","help":"Choose how: shoot them, fire a warning shot past their heads to scare them off, go down and fight, or hand over your watch as a bribe.","mark":{"place":"farm_yard"},"use":[{"label":"Hold out your wristwatch to the sergeant","place":"farm_yard","reach":6,"pose":"talk","seconds":1.6,"do":["fact levy.paid"]}],"any":[["levy.clear"],["levy.ran"],["levy.paid"],["levy.left"]]},
+  {"id":"stop","text":"Stop the three soldiers in the yard.","help":"Shoot them, scare them off with a shot that just misses, go down and fight, or press {use} next to the sergeant to give him your watch.","mark":{"stage":"levy","place":"farm_yard"},"use":[{"label":"Hold out your wristwatch to the sergeant","place":"farm_yard","reach":6,"pose":"talk","seconds":1.6,"do":["fact levy.paid"]}],"any":[["levy.clear"],["levy.ran"],["levy.paid"],["levy.left"]],"deal":true},
   {"id":"down","text":"Go down and talk to Old Tian.","help":"Put the rifle away first.","mark":{"who":"tian"},"on":["do levy_told"],"done":["tian.after"]},
   {"id":"sleep","text":"Sleep in the farmhouse.","mark":{"place":"farm_house"},"use":[{"label":"Lie down on the kang","place":"farm_house","reach":4,"do":["until 6.2","tell first_night","fact slept"]}],"done":["slept"]}],
  "then":["strike levy","begin barrow"]},
@@ -102,6 +102,9 @@
 {"id":"camp","side":true,"act":2,"title":"Build a Hideout","why":"The farm is not safe for you, or for the Tians. Build a hideout at the ruined shrine.","steps":[
   {"id":"build","text":"Build a shelter at the ruined shrine.","help":"You need 4 timber and 2 salvage. Look in chests, or buy them from Ma Kuan.","mark":{"hideout":"hermitage"},"done":["camp.1"]}],
  "then":["fear 2","note Smoke does not show from below. You looked."]},
+{"id":"old_master","side":true,"act":2,"title":"The Old Master","needs":["mission barrow"],"why":"An old monk at the Bell Temple has seen you fight. He used to teach soldiers, and he offers to teach you.","steps":[
+  {"id":"meet","text":"Talk to Master Hong at the Bell Temple.","help":"He is in the east court from 5:00 to 19:00. Anybody may go in during that time.","open":[5,19],"mark":{"who":"hong"},"done":["hong.met"]},
+  {"id":"learn","text":"Learn the Mantis Elbow from Master Hong.","help":"Ask him to teach you. Then press {fire} and {reload}, one after the other, three times.","open":[5,19],"mark":{"who":"hong"},"any":[["move.elbow"],["hong.dead"]]}]},
 {"id":"stamp","side":true,"act":2,"title":"Ma Kuan's Goods","needs":["ma.asked"],"why":"The salt guild seized Ma Kuan's goods with a false document. Find it so he can get them back.","steps":[
   {"id":"bill","text":"Find the bill of seizure in the salt stores.","mark":{"paper":"seizure"},"done":["ma.bill"]},
   {"id":"back","text":"Take the bill to Ma Kuan.","mark":{"who":"ma"},"any":[["ma.paid"],["ma.dead"]]}]},
@@ -113,7 +116,7 @@
   {"id":"tell","text":"Tell Old Geng what you found.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
 {"id":"short_iron","side":true,"act":2,"title":"Owens's Pack","needs":["mission barrow"],"why":"Lan found Owens's pack after the storm and hid it at the farm. It has spare armor and ammunition.","steps":[
   {"id":"ask","text":"Talk to Lan.","mark":{"who":"lan"},"any":[["lan.iron"],["lan.dead"]]},
-  {"id":"dig","text":"Search under the hen house.","mark":{"place":"farm_store"},"use":[{"label":"Search under the hen house","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact owens.pack","fact has.vest","armor 100","give pistol 45","give rounds 15","give flash 2","give medkit 1","cue chickens"]}],"done":["owens.pack"]}],
+  {"id":"dig","text":"Search under the hen house.","mark":{"place":"farm_store"},"use":[{"label":"Search under the hen house","place":"farm_store","reach":5,"pose":"search","seconds":3.0,"do":["fact owens.pack","fact has.vest","armor 100","give pistol 45","give rounds 15","give flash 2","give medkit 1","cue build"]}],"done":["owens.pack"]}],
  "then":["note You found Owens's pack: fresh armor plates, ammunition, flashbangs and a med kit."]},
 {"id":"haws","side":true,"act":2,"title":"A Present for Lan","needs":["mission barrow","bond lan 2"],"why":"Lan loved the candied fruit she once ate in the city.","steps":[
   {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
@@ -146,12 +149,12 @@
 {"id":"string","side":true,"act":3,"title":"She Knows","needs":["mission butts","mission nine_letters"],"why":"Wu Qing has traced your shots back to the hills. She knows it was you.","steps":[
   {"id":"face","text":"Meet Wu Qing alone at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]],"open":[5,8],"help":"She is there from 5:00 to 8:00."}]},
 {"id":"pass_seller","side":true,"act":2,"title":"The Corrupt Sergeant","needs":["shrine.found","act 2"],"why":"Sergeant Ku sells night passes and locks up people who cannot pay.","steps":[
-  {"id":"do","open":[19,5],"text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after 19:00. A shot that just misses him will scare him off.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]],"deal":true}],
+  {"id":"do","open":[19,5],"text":"Deal with Sergeant Ku on the great bridge.","help":"Knock him out or kill him. Or scare him off with a shot that just misses him. He is there from 19:00 to 5:00.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]],"deal":true}],
  "then":["strike ku","trust Grand Canal 2","give coin 6","fear 3","note Under the stone: six coins, and a child's drawing of a mountain with a very large man on it."]},
 {"id":"false_scale","side":true,"act":2,"title":"The False Scales","needs":["mission pass_seller"],"why":"The weight on the salt scales is hollow, so everybody pays too much. Break it.","steps":[
   {"id":"do","stand":{"perch":"kiln_knoll"},"text":"Shoot the hollow weight at the salt scales.","help":"It is as big as a jar. You can see it from Kiln Knoll.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
 {"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
-  {"id":"do","text":"Stop the four soldiers at Stone Ford.","help":"If the first one falls and they do not see you, the others will run.","on":["scene gang"],"mark":{"stage":"gang","place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]],"deal":true}],
+  {"id":"do","text":"Take out the four soldiers at Stone Ford.","help":"Kill them or knock them out. Each has a marker. Or shoot their sergeant first without being seen: then the others run away.","on":["scene gang"],"mark":{"stage":"gang","place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]],"deal":true}],
  "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]}
 ]}

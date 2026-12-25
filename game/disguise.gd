@@ -24,6 +24,8 @@ var company := 0.0
 var curfew := false
 ## Clothes the watch is looking for, and until when.
 var described := {}
+## What he wore when they last went for him.
+var wanted_in := ""
 
 ## Metres from which the weapon in his hands is seen for what it is. 0: none,
 ## INF: as far as anybody sees.
@@ -57,6 +59,11 @@ func weigh(game: Node3D) -> void:
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
 	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
 	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes", "{dress} to change"])
+	# While they are after him everybody has been told what he looks like now,
+	# whatever it is that he wears. Other clothes, or an end of the hunt, undo it.
+	if wanted_in == state.worn:
+		if game.watch.heat().level >= 2: reasons.append([0.92, "Wanted: they know you", "hide, or {dress} to change"])
+		else: wanted_in = ""
 	for r: Array in reasons:
 		all *= 1.0 - r[0]
 		if r[0] > worst:

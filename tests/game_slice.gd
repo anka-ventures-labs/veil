@@ -71,6 +71,7 @@ func play() -> void:
 	await seconds(0.4)
 	press("fire")
 	press("fire", false)
+	await seconds(2.0)
 	check(await until(func() -> bool: return g.life == g.Life.OUT, 5.0), "a guard is put to sleep", [game.reach.grip.get("label"), g.global_position.distance_to(p.global_position), p.doing, g.Mind.keys()[g.mind]])
 	await seconds(1.0)
 	check(use_named("Search the body"), "he is searched")

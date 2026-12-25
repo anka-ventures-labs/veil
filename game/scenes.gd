@@ -212,6 +212,34 @@ func _send_off(id: String, pace: float) -> void:
 		leaving.append(who)
 
 
+## Whom or what a mission waits for is there. If they went, or were lost in some
+## way that nobody thought of, they come again.
+func needed(id: String) -> void:
+	if not _book.has(id): return
+	if stages.has(id):
+		var s: Dictionary = stages[id]
+		if not s.over and middle(id) != null: return
+		if s.over and (game.state.know(id + ".clear") or game.state.know(id + ".ran")): return
+		strike(id)
+	for how: String in ["over", "left", "seen"]: game.state.facts.erase("%s.%s" % [id, how])
+	set_up(id)
+	# All of them down, and yet it is not done: from the beginning.
+	if middle(id) == null:
+		strike(id)
+		for a: Dictionary in _book[id].get("actors", []) + _book[id].get("things", []): game.state.facts.erase("%s.%s.down" % [id, a.tag])
+		set_up(id)
+
+
+## How many of a stage still stand, and of how many.
+func standing(id: String) -> Array:
+	if not stages.has(id): return [0, 0]
+	var row: Dictionary = stages[id].row
+	var all: int = row.get("actors", []).size() + row.get("things", []).size()
+	var n := 0
+	for who: Variant in stages[id].who.values() + stages[id].things.values(): if is_instance_valid(who) and (not who.has_method("up") or who.up()): n += 1
+	return [n, all]
+
+
 ## Sends a stage home by its own exit.
 func leave(id: String, pace: float) -> void:
 	if not stages.has(id): return

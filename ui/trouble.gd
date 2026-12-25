@@ -64,6 +64,10 @@ static func panel(hud: Control, game: Node3D) -> void:
 		title = "Hidden: nobody can see you"
 		why = []
 		c = hud.JADE
+	elif game.watch.hunted():
+		title = "Guards are after you"
+		c = hud.RED
+		how = 3
 	elif d.blended and how < 3:
 		title = "Blending in with the crowd"
 		c = hud.JADE
@@ -162,6 +166,9 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 static func marks(hud: Control, game: Node3D) -> void:
 	var one: Dictionary = game.encounters.marked()
 	if not one.is_empty(): pointer(hud, game, one.who, one.name, Color("7fd0e8"), one.left / one.most)
+	# Each of those whom the mission is about.
+	for o: Node3D in game.guide.objects():
+		if o.get("away") != null and o.away < 160.0: pointer(hud, game, o, "", hud.RED if o.is_in_group("watch") else hud.GOLD)
 	for who: Node3D in game.watch.tellers():
 		if who.away < 70.0: pointer(hud, game, who, "Witness", Color("f0a24a"))
 

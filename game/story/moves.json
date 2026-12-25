@@ -1,0 +1,7 @@
+[
+{"id":"elbow","move":"elbow","name":"Mantis Elbow","keys":"LH","line":"One punch, then an elbow to the jaw. Stuns him.","where":"Master Hong, Bell Temple","coin":0},
+{"id":"sweep","move":"sweep_low","name":"Sweeping Leg","keys":"HH","line":"A low sweep. Everybody close to you loses his footing.","where":"Master Hong, Bell Temple","coin":8},
+{"id":"palm","move":"palm","name":"Tiger's Palm","keys":"LLH","line":"Both palms to the chest. Sends him flying.","where":"Master Hong, Act 3","coin":14},
+{"id":"shoulder","move":"shoulder","name":"Iron Shoulder","keys":"H","run":true,"line":"Out of a run, a charge with the shoulder.","where":"Master Hong, Act 3","coin":14},
+{"id":"spin","move":"spin","name":"Dragon's Tail","keys":"LLLH","line":"A spinning kick that hits everybody around you. The strongest move.","where":"Master Hong, Act 4","coin":24}
+]

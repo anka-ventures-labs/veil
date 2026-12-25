@@ -48,6 +48,13 @@ func objective() -> void:
 	_until.objective = _time
 
 
+## A few words in the middle, for a moment, about what has just happened to him.
+func tell(words: String, bad := true) -> void:
+	_until.tell = _time
+	_was.tell = words
+	_was.tell_bad = bad
+
+
 func whistled(heard: int) -> void:
 	_until.whistle = _time
 	_was.whistle = heard
@@ -124,6 +131,10 @@ func _draw() -> void:
 		_strip(mid, p)
 		if not game.watch.hunted(): _card(mid)
 		_hearing(mid)
+		_flow(mid)
+		var told := _show("tell", 1.3)
+		if told > 0.0: txt(mid + Vector2(0, -130), str(_was.get("tell", "")), 22 if _was.get("tell_bad", true) else 30, Color(RED if _was.get("tell_bad", true) else GOLD, told), BOLD if _was.get("tell_bad", true) else SERIF, 1, true)
+		_drill(mid)
 		Trouble.heads(self, game)
 		Trouble.marks(self, game)
 		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
@@ -339,13 +350,15 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
 		rows.append([Controls.hint("use"), reach.use.label, reach.wanted(reach.use)])
 	if p.holding:
-		rows.append([Controls.hint("jump"), "Let go"])
-		rows.append([Controls.hint("fire"), "Kill" if game.blade() else "Knock out"])
+		rows.append([Controls.hint("takedown"), "Throw him"])
+		rows.append([Controls.hint("kill"), "Kill him: " + ("cut his throat" if game.has_hand("knife") else "break his neck")])
+		rows.append([Controls.hint("fire"), "Knock him out"])
 	# Nobody at a kitchen table wants to be reminded that they could.
 	elif reach.grip.has("who") and (p.crouched or reach.grip.who.is_in_group("watch")):
-		if reach.grip.how in ["", "ladder"]: rows.append([Controls.hint("takedown"), "Grab" if reach.grip.how == "" else "Haul him up"])
-		rows.append([Controls.hint("fire"), reach.grip.label if reach.grip.label != "" else ("Kill" if game.blade() else "Knock out")])
-	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("fire"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
+		var reels: bool = reach.grip.who.get("staggered") != null and reach.grip.who.staggered > 0.0
+		if reels or reach.grip.how == "ladder": rows.append([Controls.hint("fire"), reach.grip.label if reach.grip.label != "" else "Finish him"])
+		if not reels or reach.grip.how == "": rows.append([Controls.hint("takedown"), {"ladder": "Haul him up"}.get(reach.grip.how, reach.grip.label if reach.grip.label != "" else "Grab him")])
+	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("takedown"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
@@ -416,7 +429,8 @@ func _objective() -> void:
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
 	var others: int = game.missions.under_way().size() - 1
-	var high: float = 14.0 + pt(13) + 8 + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
+	var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") else [0, 0]
+	var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
@@ -428,6 +442,10 @@ func _objective() -> void:
 			y += pt(14) + 8
 		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
+		if left[1] > 1:
+			for i: int in left[1]: draw_rect(Rect2(x + 18 + i * 22, y + 6, 18, 8), Color(1, 1, 1, 0.2) if i >= left[0] else RED)
+			txt(Vector2(x + 26 + left[1] * 22, y + 15), "%d of %d left" % left, 14, PAPER, BOLD)
+			y += 24
 	if ways > 1:
 		rich(Vector2(x + 18, y), "{missions} %d other way%s to do this" % [ways - 1, "" if ways == 2 else "s"], wide - 32, 14, JADE)
 		y += pt(13) + 10
@@ -438,6 +456,44 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
 		y += pt(14) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
+
+
+## The keys of a move, as they are pressed one after the other.
+func keys_of(m: Dictionary) -> Array:
+	var out: Array = [Controls.hint("run")] if m.get("run", false) else []
+	for c: String in m.keys: out.append(Controls.hint("fire" if c == "L" else "reload"))
+	return out
+
+
+func _drill(mid: Vector2) -> void:
+	var d: Dictionary = game.fight.drill
+	if d.is_empty(): return
+	for m: Dictionary in game.fight.moves:
+		if m.id != d.id: continue
+		var at := Vector2(mid.x - 230, size.y * 0.62)
+		draw_rect(Rect2(at, Vector2(460, 104)), Color(INK, 0.88))
+		draw_rect(Rect2(at, Vector2(460, 3)), GOLD)
+		txt(at + Vector2(230, 34), m.name, 24, GOLD, SERIF, 1)
+		var keys := keys_of(m)
+		caps(Vector2(mid.x - caps_wide(keys, 16) * 0.5, at.y + 46), keys, 16)
+		txt(at + Vector2(230, 92), "%s%d more time%s" % ["Run, then press. " if m.get("run", false) else "One after the other. ", d.left, "" if d.left == 1 else "s"], 14, PAPER, BOLD, 1)
+
+
+## Blows landed without one taken. At the end of it stands a finishing blow.
+func _flow(mid: Vector2) -> void:
+	var f: Node = game.fight
+	if f.flow < 2: return
+	var at := mid + Vector2(size.x * 0.27, -40)
+	var fresh := clampf(1.0 - (game.state.elapsed - f.flow_at) / 0.25, 0.0, 1.0)
+	var c := GOLD if f.full() else PAPER
+	txt(at, "%d" % f.flow, 46 + 18 * fresh, c, SERIF, 1, true)
+	txt(at + Vector2(0, 24), "FINISHING BLOW" if f.full() else "HITS", 15 if f.full() else 13, c, BOLD, 1, true)
+	for i in f.FULL:
+		var box := Rect2(at + Vector2(-60 + i * 20.5, 36), Vector2(17, 6))
+		draw_rect(box, Color(INK, 0.7))
+		if i < f.flow: draw_rect(box, c)
+	# How long it still holds.
+	draw_rect(Rect2(at + Vector2(-60, 46), Vector2(119.5 * clampf(1.0 - (game.state.elapsed - f.flow_at) / f.COOLS, 0.0, 1.0), 2)), Color(c, 0.6))
 
 
 ## Overhearing somebody: how much of it he has, or how much nearer he must come.
@@ -610,9 +666,9 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["scope"], "Zoom"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.fight.hot() and not p.carrying and not p.laden(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["jump"], "Dodge, counter"], [["aim"], "Block"], [["kill"], "Knife away" if p.knife else "Knife out"], [["wheel"], "Weapons"]]
+	elif game.fight.hot() and not p.carrying and not p.laden(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["reload"], "Heavy"], [["jump"], "Dodge, counter"], [["aim"], "Block"], [["takedown"], "Grab"], [["kill"], "Knife away" if p.knife else "Knife out"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
-	elif p.holding: out = [[["fire"], "Kill" if game.blade() else "Knock out"], [["use"], "Make him talk"], [["kill"], "Knife away" if p.knife else "Knife out"], [["jump"], "Let go"]]
+	elif p.holding: out = [[["forward", "left", "back", "right"], "Drag him"], [["fire"], "Knock out"], [["kill"], "Kill"], [["takedown"], "Throw"], [["use"], "Talk, or stuff him away"], [["jump"], "Let go"]]
 	elif p.laden(): out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put chest down"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]

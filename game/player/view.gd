@@ -27,6 +27,7 @@ var _beside := 0.56
 var _near_by := 0.0
 ## How long an arrow key has been down, to 1.
 var _held := 0.0
+var _punch := 0.0
 ## How far the camera has gone over to a fight, and seconds since the hand last turned it.
 var _fighting := 0.0
 var _left_alone := 9.0
@@ -49,6 +50,12 @@ func setup(of: Node3D) -> void:
 
 func jolt(much: float) -> void:
 	body.shake = maxf(body.shake, much)
+
+
+## A blow that lands draws the picture in for an instant. Squared, so that light
+## ones hardly show and heavy ones do.
+func punch(much: float) -> void:
+	_punch = maxf(_punch, much * much)
 
 
 ## Something goes off that harms within `reach` metres. Felt when the wave arrives.
@@ -145,6 +152,8 @@ func tick(dt: float) -> void:
 			global_position = global_position.lerp(_boom_near(p, look), smoothstep(0.0, 1.0, w))
 			_fov = lerpf(lerpf(base, 38.0, smoothstep(0.0, 1.0, w)), 14.0, smoothstep(0.0, 1.0, game.bow.near) * w)
 		_closeup(p, dt)
+		_punch *= exp(-9.0 * dt)
+		_fov *= 1.0 - 0.16 * _punch
 		if game.glass_up > 0:
 			# From the eye itself, with the shake of two hands in it.
 			_fov = game.GLASS[game.glass_up - 1]

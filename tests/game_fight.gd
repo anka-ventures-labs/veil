@@ -110,9 +110,12 @@ func _fists() -> void:
 	g.rotation.y = PI * 0.5
 	game.reach.look()
 	check(game.reach.grip.has("who"), "from behind he can still be taken")
+	await tap("takedown")
+	await seconds(0.4)
+	check(game.player.holding == g, "F takes hold of him")
 	await tap("fire")
-	await seconds(1.2)
-	check(g.life == g.Life.OUT, "with one press", g.life)
+	await seconds(1.6)
+	check(g.life == g.Life.OUT, "and one move puts him to sleep", g.life)
 
 
 func _defence() -> void:
@@ -472,14 +475,78 @@ func _silent() -> void:
 		var other := one_guard(YARD + Vector3(-5.0, 0, 1.5), PI * 0.5)
 		await seconds(0.1)
 		game.reach.look()
-		if kill: await tap("kill")
-		await tap("fire")
-		await seconds(1.7)
-		check(g.life == (g.Life.DEAD if kill else g.Life.OUT), "with the knife he dies" if kill else "with the arm he sleeps", g.life)
+		await tap("takedown")
+		await seconds(0.4)
+		await tap("kill" if kill else "fire")
+		await seconds(1.9)
+		check(g.life == (g.Life.DEAD if kill else g.Life.OUT), "with Q he dies" if kill else "with the left button he sleeps", g.life)
 		check(game.reach.next == other, "and the next one can be reached at once", game.reach.next)
-		await tap("fire")
+		await tap("takedown")
 		await seconds(1.2)
 		check(not other.up(), "in one rush", [other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
+	# Without a knife there is his neck.
+	var g: Node3D = await ring(1.4, false)
+	game.state.facts.erase("has.knife")
+	g.rotation.y = PI * 0.5
+	await seconds(0.1)
+	game.reach.look()
+	await tap("takedown")
+	await seconds(0.4)
+	await tap("kill")
+	await seconds(1.2)
+	check(g.life == g.Life.DEAD, "with bare hands too")
+	# From in front he may throw the arm off.
+	var held := 0
+	var off := 0
+	for i in 12:
+		g = await ring(1.5)
+		game.player.puppet = false
+		g._reload = 9.0
+		await tap("takedown")
+		await seconds(0.45)
+		if game.player.holding == g: held += 1
+		elif g.up() and game.player.doing == "": off += 1
+	check(held > 1 and off > 1 and held + off == 12, "in front of him it goes well sometimes", [held, off])
+	g = await ring(1.5)
+	g.staggered = 3.0
+	await tap("takedown")
+	await seconds(0.4)
+	check(game.player.holding == g, "and always while he reels")
+	# Into a wall with him.
+	var wall := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6, 4, 6)
+	c.shape = box
+	wall.add_child(c)
+	game.add_child(wall)
+	var p: Node3D = game.player
+	wall.global_position = p.global_position + p.forward() * 5.0 + Vector3(0, 2, 0)
+	await seconds(0.2)
+	await tap("takedown")
+	await seconds(0.7)
+	check(p.holding == null and g.life == g.Life.OUT, "thrown against a wall he stays down", g.life)
+	wall.free()
+	# Alive into a barrel, and nobody the wiser.
+	var barrels: Array = game.marks.of("barrel").filter(func(m: Dictionary) -> bool: return m.at.y < 1.0 and game.zones.at(m.at, 10.0).rank == 0)
+	check(barrels.size() > 5, "there are barrels", barrels.size())
+	await fresh(10.0)
+	await empty_streets()
+	var at: Vector3 = game.ways.nearest(barrels[0].at + Vector3(1.2, 0, 0))
+	await put(at)
+	p = game.player
+	g = one_guard(at + Vector3(0, 0, -0.9), 0.0)
+	await seconds(0.1)
+	game.reach.grab.hold(g)
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "").begins_with("Stuff him into"), "he can be put into one", game.reach.use.get("label"))
+	game.reach.use.act.call()
+	await seconds(1.3)
+	check(g.life == g.Life.OUT and game.bodies.row_of(g).hidden and game.watch.heat().level == 0, "alive, and nobody looks for him")
+	game.bodies.row_of(g).wakes = game.state.elapsed - 1000.0
+	game.bodies.tick()
+	check(g.up() and g.visible, "much later he climbs out")
 
 
 func _falls() -> void:
@@ -569,7 +636,10 @@ func _one_key() -> void:
 	g.staggered = 0.0
 	await tap("takedown")
 	await seconds(0.5)
-	check(p.carrying == null and p.doing == "", "F over a body does nothing to it", p.doing)
+	check(p.carrying == null, "F over a body is about the man, not the body", p.doing)
+	if p.holding: game.reach.grab.let_go()
+	g.staggered = 0.0
+	await seconds(0.8)
 	await tap("kill")
 	await tap("fire")
 	await seconds(0.6)

@@ -96,6 +96,7 @@ func _draw() -> void:
 	# Whom it is about in the street, and who runs to tell.
 	var others: Array = game.watch.tellers().map(func(w: Node3D) -> Array: return [w, Color("f0a24a")])
 	var one: Dictionary = game.encounters.marked()
+	for o: Node3D in game.guide.objects(): others.append([o, RED if o.get("away") != null and o.is_in_group("watch") else GOLD])
 	if not one.is_empty(): others.append([one.who, Color("7fd0e8")])
 	for o: Array in others:
 		var at_: Vector2 = (turn * Vector2(o[0].global_position.x, o[0].global_position.z)).clamp(Vector2(9, 9), size - Vector2(9, 9))

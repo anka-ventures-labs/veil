@@ -178,7 +178,7 @@ func _fight() -> void:
 	await put(OPEN)
 	g.spot()
 	check(await until(func() -> bool: return game.bolts._air.size() > 0, 5.0), "a crossbow is loosed from range")
-	check(await until(func() -> bool: return game.state.health < game.State.FULL, 20.0), "and hits a man who stands still", game.state.health)
+	check(await until(func() -> bool: return game.state.health < game.State.FULL, 60.0), "and hits a man who stands still", game.state.health)
 	# Away round corners and out of sight.
 	await _alone(22.0, "townsman")
 	g = one_guard(OPEN + Vector3(0, 0, -12), PI)

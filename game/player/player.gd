@@ -588,6 +588,11 @@ func hurt(amount: float, from: Vector3) -> void:
 	game.state.health = maxf(0.0, game.state.health - amount)
 	if amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
 	game.cues.play("hit")
+	if from != Vector3.ZERO and from != Vector3.INF:
+		person.reel((global_position - from) * Vector3(1, 0, 1), clampf(amount / 14.0, 0.5, 1.8), "side" if randf() < 0.5 else "body")
+		game.view.punch(0.7)
+		game.stop_short(0.07)
+	game.fight.broken()
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
 	struck.emit(from)

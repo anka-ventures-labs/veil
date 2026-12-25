@@ -17,6 +17,7 @@ func play() -> void:
 	await _small_things()
 	await _the_way()
 	await _map()
+	await _master()
 
 
 func _on_the_spot() -> void:
@@ -384,3 +385,45 @@ func _map() -> void:
 	game.ui.input(q)
 	check(b.middle.x > mid.x, "together they move it")
 	game.open("")
+
+
+func _master() -> void:
+	part("What the master teaches")
+	var g: Node3D = await ring(1.6)
+	var p: Node3D = game.player
+	g.grit = 1e6
+	g.captain = false
+	var press_ := func(keys: String) -> void:
+		for c: String in keys:
+			await tap("fire" if c == "L" else "reload")
+			await seconds(0.3)
+	await press_.call("LH")
+	check(not game.ui.hud._was.get("tell", "") == "Mantis Elbow", "a move that he has not learnt is only two blows")
+	await seconds(1.2)
+	game.fight.practise("elbow")
+	for i in 3:
+		await press_.call("LH")
+		await seconds(1.1)
+	check(game.state.know("move.elbow") and game.fight.drill.is_empty(), "shown three times it is his", game.fight.drill)
+	var bad: Array = []
+	for m: Dictionary in game.fight.moves:
+		for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
+		g = await ring(1.6)
+		for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
+		p = game.player
+		g.grit = 1e6
+		game.ui.hud._was.tell = ""
+		if m.get("run", false): game.fight._ran = 5.0
+		await press_.call(m.keys)
+		await seconds(0.7)
+		if game.ui.hud._was.tell != m.name: bad.append([m.id, "was not done", game.ui.hud._was.tell])
+		if g.staggered <= 0.0 and g.grit > 999990.0: bad.append([m.id, "did nothing"])
+		if not p.person.ACTS.has(m.move): bad.append([m.id, "has no motion"])
+	check(bad.is_empty(), "every one of them can be done, and does something", bad)
+	g = await ring(1.5)
+	var h := one_guard(YARD + Vector3(1.4, 0, 0.6), PI * 0.5)
+	h.spot()
+	for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
+	await press_.call("HH")
+	await seconds(0.8)
+	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes all who stand about", [g.staggered, h.staggered])

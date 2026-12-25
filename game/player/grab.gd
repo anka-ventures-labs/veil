@@ -67,6 +67,8 @@ func tick(dt: float) -> void:
 
 ## What the hands may do now, in the words of the screen.
 func offers() -> Array:
+	var spot: Dictionary = game.reach._stash(game.player.global_position)
+	if not spot.is_empty(): return [{"label": "Push him into the water" if spot.has("drown") else "Stuff him into the %s" % spot.get("what", "hay"), "act": stuff.bind(spot), "at": who.global_position}, {}]
 	var use := {} if who.asked else {"label": "Make %s talk" % ("him" if who.kind != "townswoman" else "her"), "act": ask, "at": who.global_position}
 	return [use, {}]
 
@@ -96,12 +98,30 @@ func stock_line() -> String:
 	return lines[who.id % lines.size()]
 
 
-## To sleep, or with the knife.
+## In one's arms everything is quiet, and one move is enough. Choked, he sleeps
+## for a while and nothing worse has been done. Killed, he does not wake, and
+## whoever hears of it takes it otherwise: the throat, or with no knife the neck.
 func finish(kill: bool) -> void:
 	if who == null or game.player.doing != "": return
-	who.act("grabbed")
-	game.player.person.act("grab")
-	game.player.begin("take", 0.7 if kill else 1.9, _done.bind(kill))
+	var p: Node3D = game.player
+	var whom := who
+	var blade: bool = kill and game.has_hand("knife")
+	if blade: p.person.knife(true)
+	whom.person.act("slit_by" if blade else "grabbed", 1.7 if blade else 1.4)
+	p.person.act("slit" if blade else ("snap" if kill else "grab"), 1.7 if blade else (1.0 if kill else 1.4))
+	game.cues.play("choke" if not kill or blade else "cloth", whom.global_position)
+	if kill: game.get_tree().create_timer(0.36 if blade else 0.52).timeout.connect(func() -> void:
+		if not is_instance_valid(whom) or p.doing != "take": return
+		game.view.jolt(0.2)
+		if blade:
+			game.cues.play("knife", whom.global_position)
+			game.fx.blood(whom.eye() + whom.forward() * 0.14 - Vector3(0, 0.16, 0), whom.forward(), 1.3)
+		else:
+			game.cues.play("impact_wood", whom.eye(), 12.0)
+			whom.person.reel(whom.global_basis.x, 3.0, "side"))
+	p.begin("take", (0.85 if blade else 0.72) if kill else 1.4, func() -> void:
+		if p.wields != "knife": p.person.knife(false)
+		_done(kill))
 
 
 func _done(kill: bool) -> void:
@@ -109,11 +129,112 @@ func _done(kill: bool) -> void:
 	lost()
 	if whom == null or not is_instance_valid(whom) or not whom.up(): return
 	var push: Vector3 = game.player.forward() * 0.4
-	if kill:
-		game.cues.play("knife", whom.global_position)
-		game.killed(whom, push, "knife")
+	if kill: game.killed(whom, push, "knife")
 	else: game.knocked(whom, push)
 	game.reach.look()
+	game.reach._look_for_next(whom)
+
+
+## Into the hay, a chest or the canal with him, just as he is.
+func stuff(spot: Dictionary) -> void:
+	if who == null or game.player.doing != "": return
+	var whom := who
+	game.player.person.act("grab", 1.6)
+	game.player.begin("take", 0.9, func() -> void:
+		lost()
+		if not is_instance_valid(whom) or not whom.up(): return
+		game.knocked(whom, Vector3.ZERO)
+		game.reach.put_away(whom, spot)
+		game.note("He is out cold and out of sight."))
+
+
+## From in front, at one who sees it coming. He may throw the arm off: less
+## likely the more he has taken already, and never while he reels.
+func reach_for(whom: Node3D) -> void:
+	var p: Node3D = game.player
+	if who != null or not game.fight.able() or p.doing != "": return
+	var odds: float = 0.35 + 0.5 * (1.0 - clampf(whom.grit / whom.full_grit(), 0.0, 1.0)) + 0.05 * game.fight.flow
+	if whom.captain: odds *= 0.6
+	if whom.staggered > 0.0: odds = 1.0
+	var to: Vector3 = whom.global_position - p.global_position
+	to.y = 0.0
+	p.facing = atan2(-to.x, -to.z)
+	p.person.act("grab", 2.4)
+	p.create_tween().tween_property(p, "global_position", whom.global_position - to.normalized() * 0.95, 0.2)
+	game.cues.play("cloth", p.global_position)
+	p.begin("reach", 0.26, func() -> void:
+		if not is_instance_valid(whom) or not whom.up(): return
+		if randf() < odds:
+			whom.striking = -1.0
+			hold(whom)
+			# He knows what is happening to him, and works on it.
+			left = 9.0 if not whom.captain else 5.0
+			return
+		_thrown_off(whom, to.normalized()))
+
+
+func _thrown_off(whom: Node3D, way: Vector3) -> void:
+	whom.act("cross")
+	whom._reload = maxf(whom._reload, 0.5)
+	game.player.person.reel(-way, 1.5, "body")
+	game.fight.shoved(-way)
+	game.cues.play("hit", whom.eye())
+	game.view.jolt(0.4)
+	game.stop_short(0.06)
+	game.ui.hud.tell("He pushed you off")
+
+
+## Away with him, with a boot behind it: into a wall, into his friends, or over
+## an edge.
+func shove() -> void:
+	if who == null or game.player.doing != "": return
+	var whom := who
+	var p: Node3D = game.player
+	var way: Vector3 = p.forward()
+	lost()
+	p.person.act("kick", 1.3)
+	whom.jump_to(whom.global_position)
+	game.cues.play("takedown", whom.global_position)
+	game.watch.noise(whom.global_position, 7.0, "struggle", whom)
+	whom.person.reel(way, 1.6, "body")
+	game.view.punch(0.6)
+	if not whom.is_in_group("watch"):
+		whom.fright(p.global_position, true)
+		return
+	whom.staggered = 2.4
+	whom._shove = way * 7.0
+	whom._know(p.global_position)
+	whom.spot()
+	var chest: Vector3 = whom.global_position + Vector3(0, 1.0, 0)
+	var wall: Dictionary = game.ray(chest, chest + way * 2.4, 1)
+	var on: Vector3 = whom.global_position + way * 2.2
+	var ground: Dictionary = game.ray(on + Vector3(0, 0.6, 0), on - Vector3(0, 12.0, 0), 1)
+	var drop: float = on.y - ground.position.y if ground else 12.0
+	game.get_tree().create_timer(0.22 if not wall else clampf(chest.distance_to(wall.position) / 7.0, 0.05, 0.4)).timeout.connect(func() -> void:
+		if not is_instance_valid(whom) or not whom.up(): return
+		if wall:
+			game.cues.play("impact_body", whom.global_position)
+			game.fx.dust(wall.position, wall.normal, 0.8)
+			game.view.jolt(0.45)
+			game.stop_short(0.09)
+			game.knocked(whom, way * 0.8)
+			return
+		if game.reach.water_at(on):
+			game.cues.play("splash", on)
+			game.knocked(whom, way)
+			game.reach.put_away(whom, {"at": Vector3(on.x, -1.8, on.z), "drown": true})
+			return
+		if drop > 2.2:
+			if drop > game.reach.DEADLY: game.killed(whom, way * 2.4, "fall")
+			else: game.knocked(whom, way * 2.4)
+			return
+		for g: Node3D in game.around(whom.global_position, 1.7):
+			if g == whom or not g.is_in_group("watch") or not g.up(): continue
+			g.striking = -1.0
+			g.staggered = 2.0
+			g.person.reel(way, 1.3, "body")
+			g._shove = way * 3.0
+			game.cues.play("impact_body", g.global_position))
 
 
 ## The arm is empty, whatever became of him.

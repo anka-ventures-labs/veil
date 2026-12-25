@@ -611,13 +611,15 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 		_shove = push * 0.6
 		return "blocked"
 	# Whoever had no idea takes it worse.
-	grit -= harm * (1.0 if active() else 1.8)
+	grit -= harm * (1.0 if active() else 2.0)
 	if grit <= 0.0: return "down"
-	_shove = push * (2.6 if heavy else 1.1)
+	_shove = push * (3.2 if heavy else 1.3)
 	# A plain blow stops his own if it comes early, a heavy one always.
 	if heavy or striking < 0.0 or striking > 0.3 or randf() < (0.25 if captain else 0.5):
 		striking = -1.0
-		act("hit")
+		# Chest and head answer every blow: person.reel. Only a heavy one takes his feet too.
+		if heavy: act("hit")
+		else: busy = maxf(busy, 0.28)
 		_reload = maxf(_reload, 0.45 if not heavy else 0.8)
 	if heavy and grit < full_grit() * 0.55: staggered = maxf(staggered, 1.5)
 	if mind != Mind.HUNT: spot()

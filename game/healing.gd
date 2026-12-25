@@ -55,7 +55,7 @@ func use(item := "") -> void:
 	p.scoped = false
 	p.begin("busy", USE[item][1], _used.bind(item))
 	if item in FOOD: p.person.act("eat")
-	else: p.person.pose("search")
+	else: p.person.pose("bandage")
 	game.cues.play("eat" if item in FOOD else "cloth", p.eye())
 
 

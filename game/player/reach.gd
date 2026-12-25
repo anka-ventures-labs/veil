@@ -398,20 +398,39 @@ func put_down() -> void:
 	game.captive(who)
 
 
+## Where somebody can be put out of sight here: whatever one could hide in
+## oneself, if nobody is in it yet, and any water.
 func _stash(at: Vector3) -> Dictionary:
 	for m: Dictionary in game.marks.of("hide"):
-		if m.at.distance_to(at) < 2.6: return {"label": "Hide the body in the hay", "at": m.at}
+		if m.at.distance_to(at) < 2.6 and room_in(m.at, 2): return {"label": "Hide the body in the hay", "at": m.at, "what": "hay"}
 	var chest: Dictionary = game.chests.nearest(at, 2.0)
-	if not chest.is_empty() and chest.body == null and not game.chests.fixed(chest) and not game.chests.is_stash(chest): return {"label": "Hide the body in the chest", "at": chest.at, "chest": chest}
-	for a: Dictionary in game.world.areas("water"):
-		if game.zones.inside(a.box, at, 2.2) and at.y < 1.0: return {"label": "Let the body into the canal", "at": Vector3(at.x, -1.8, clampf(at.z, a.box[1] + 2.0, a.box[3] - 2.0)), "drown": true}
+	if not chest.is_empty() and chest.body == null and not game.chests.fixed(chest) and not game.chests.is_stash(chest): return {"label": "Hide the body in the chest", "at": chest.at, "chest": chest, "what": "chest"}
+	for m: Dictionary in game.marks.of("barrel"):
+		if m.at.distance_to(at) < 1.9 and room_in(m.at, 1): return {"label": "Hide the body in the barrel", "at": m.at, "what": "barrel"}
+	for a: Dictionary in game.world.areas("water") + game.world.areas("pond"):
+		if game.zones.inside(a.box, at, 2.2) and at.y < 1.0: return {"label": "Drop the body into the water", "at": Vector3(clampf(at.x, a.box[0] + 1.0, a.box[2] - 1.0), -1.8, clampf(at.z, a.box[1] + 1.0, a.box[3] - 1.0)), "drown": true}
 	return {}
+
+
+func room_in(at: Vector3, most: int) -> bool:
+	return game.bodies.rows.filter(func(r: Dictionary) -> bool: return r.hidden and is_instance_valid(r.who) and r.who.global_position.distance_to(at) < 0.6).size() < most
+
+
+func water_at(at: Vector3) -> bool:
+	for a: Dictionary in game.world.areas("water") + game.world.areas("pond"): if game.zones.inside(a.box, at): return true
+	return false
 
 
 func stash(spot: Dictionary) -> void:
 	var who: Node3D = game.player.carrying
 	if who == null: return
 	put_down()
+	put_away(who, spot)
+	look()
+
+
+## Out of sight with somebody who is down.
+func put_away(who: Node3D, spot: Dictionary) -> void:
 	who.global_position = spot.at
 	if spot.has("drown"):
 		game.cues.play("splash", spot.at)
@@ -419,7 +438,6 @@ func stash(spot: Dictionary) -> void:
 	else: game.cues.play("chest" if spot.has("chest") else "hay", spot.at)
 	game.bodies.hide(game.bodies.row_of(who))
 	if spot.has("chest"): game.chests.stow(spot.chest, who)
-	look()
 
 
 # --------------------------------------------------------- things to be used
@@ -457,6 +475,8 @@ func _offers() -> Array[Dictionary]:
 		else: out.append({"label": "Barred from inside", "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
 	for m: Dictionary in game.marks.of("hide"):
 		if close.call(m.at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
+	for m: Dictionary in game.marks.of("barrel"):
+		if close.call(m.at, 1.6) and room_in(m.at, 1): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
 	for m: Dictionary in game.marks.of("pray"):
 		if close.call(m.at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("seat"):
@@ -561,13 +581,13 @@ func at_it(where: Vector3, short: float, what: String, seconds: float, how: Stri
 
 func _open_chest(c: Dictionary) -> void:
 	game.cues.play("chest", c.at)
-	at_it(c.at, 0.75, "search", 0.4, "search", func() -> void:
+	at_it(c.at, 0.75, "search", 0.6, "lid", func() -> void:
 		game.chest_open = c
 		game.open("chest"))
 
 
 func loot(i: int) -> void:
-	at_it(chests[i].at, 0.75, "search", 0.9, "search", _found.bind(i))
+	at_it(chests[i].at, 0.75, "search", 1.3, "lid", _found.bind(i))
 	game.cues.play("chest", chests[i].at)
 
 
@@ -586,7 +606,7 @@ func _found(i: int) -> void:
 
 
 func _take_back() -> void:
-	at_it(game.state.evidence.at, 0.75, "search", 2.2, "search", func() -> void:
+	at_it(game.state.evidence.at, 0.75, "search", 2.2, "lid", func() -> void:
 		game.watch.recover()
 		game.cues.play("chest", game.player.global_position)
 		game.watch.noise(game.player.global_position, 5.0, "chest")

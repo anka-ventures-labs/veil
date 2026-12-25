@@ -21,7 +21,7 @@
  {"tag":"one","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[-6,0,5],"yaw":-40},
  {"tag":"two","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[7,0,4],"yaw":40,"bow":true},
  {"tag":"three","is":"watch","role":"guard","title":"a recruiter","place":"hamlet","off":[2,0,9],"yaw":180}],
- "breaks":"chief","exit":["levy_post",[0,0,0]],"stays":300,"cry":"It's him! It's the Ghost! Leave the rope!"},
+ "breaks":"chief","exit":["levy_post",[0,0,0]],"cry":"It's him! It's the Ghost! Leave the rope!"},
 "landing":{"actors":[
  {"tag":"one","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[4,0,-1],"yaw":180},
  {"tag":"two","is":"watch","role":"imperial","title":"one of the palace guard","place":"ferry","off":[-4,0,-1],"yaw":180,"bow":true},

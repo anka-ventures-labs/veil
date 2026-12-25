@@ -8,11 +8,11 @@
  {"id":"persuade","name":"Force him to change","steps":[
   {"text":"Find his second ledger in the magistrate's hall.","help":"The yard is open to everybody from 14:00 to 17:00.","mark":{"paper":"second_ledger"},"done":["shen.ledger"]},
   {"text":"Find proof of his debts in Jin Luo's mansion.","help":"It is on the desk. Wear servant's clothes during the day, or climb in at night.","mark":{"paper":"debt_note"},"done":["shen.debt"]},
-  {"text":"Talk to Shen Wei about both.","help":"From 14:00 to 17:00 anybody may speak to him at his desk.","mark":{"who":"shen"},"done":["fate shen persuaded"]}]}],
+  {"text":"Talk to Shen Wei about both.","open":[14,17],"help":"From 14:00 to 17:00 anybody may speak to him at his desk.","mark":{"who":"shen"},"done":["fate shen persuaded"]}]}],
 "jin":[
  {"id":"kill","name":"Shoot him from Kiln Knoll","steps":[
-  {"text":"Go to Kiln Knoll with your rifle.","help":"He stands at the salt scales from 9:00 to 12:00.","mark":{"perch":"kiln_knoll"},"done":["vantage kiln_knoll jin"]},
-  {"text":"Shoot Jin Luo.","help":"About 200 metres. He is there from 9:00 to 12:00. Press {wait} to let time pass.","mark":{"who":"jin"},"done":["fate jin any"]}]},
+  {"text":"Go to Kiln Knoll with your rifle.","open":[9,12],"help":"He stands at the salt scales from 9:00 to 12:00.","mark":{"perch":"kiln_knoll"},"done":["vantage kiln_knoll jin"]},
+  {"text":"Shoot Jin Luo.","open":[9,12],"help":"About 200 metres. He is there from 9:00 to 12:00. Press {wait} to let time pass.","mark":{"who":"jin"},"done":["fate jin any"]}]},
  {"id":"close","name":"Kill him up close","steps":[
   {"text":"Kill Jin Luo.","help":"12:00 to 15:00 he sits at the back of the teahouse. After dark he is alone in his mansion.","mark":{"who":"jin"},"done":["fate jin any"]}]},
  {"id":"expose","name":"Expose him in public","steps":[
@@ -42,14 +42,14 @@
   {"text":"Find the order for her arrest in the palace.","help":"It is in the Emperor's rooms.","mark":{"paper":"arrest_order"},"done":["lin.order"]},
   {"text":"Show Lin Yue the order.","help":"At noon she eats alone in the pond pavilion.","mark":{"who":"lin"},"done":["fate lin warned"]}]},
  {"id":"shoot","name":"Shoot her from the west wood","steps":[
-  {"text":"Go to the west wood with your rifle.","help":"After dark she sits at a lamp behind the paper windows of the library.","mark":{"perch":"west_wood"},"done":["vantage west_wood lin"]},
-  {"text":"Shoot Lin Yue.","help":"She is in the library from 19:00 to 2:00. Press {wait} to let time pass.","mark":{"who":"lin"},"done":["fate lin any"]}]},
+  {"text":"Go to the west wood with your rifle.","open":[19,2],"help":"After dark she sits at a lamp behind the paper windows of the library.","mark":{"perch":"west_wood"},"done":["vantage west_wood lin"]},
+  {"text":"Shoot Lin Yue.","open":[19,2],"help":"She is in the library from 19:00 to 2:00. Press {wait} to let time pass.","mark":{"who":"lin"},"done":["fate lin any"]}]},
  {"id":"kill","name":"Kill her up close","steps":[
   {"text":"Kill Lin Yue.","help":"At noon she eats alone in the pond pavilion. The garden wall is low on the west side.","mark":{"who":"lin"},"done":["fate lin any"]}]}],
 "wu":[
  {"id":"shoot","name":"Shoot him from Eagle Ledge","steps":[
-  {"text":"Go to Eagle Ledge with your rifle.","help":"He stands on the drill ground from 7:00 to 11:30.","mark":{"perch":"eagle_ledge"},"done":["vantage eagle_ledge wu"]},
-  {"text":"Shoot General Wu.","help":"He is on the drill ground from 7:00 to 11:30, and on the east wall after 18:30. Press {wait} to let time pass.","mark":{"who":"wu"},"done":["fate wu any"]}]},
+  {"text":"Go to Eagle Ledge with your rifle.","open":[7,11.5],"help":"He stands on the drill ground from 7:00 to 11:30.","mark":{"perch":"eagle_ledge"},"done":["vantage eagle_ledge wu"]},
+  {"text":"Shoot General Wu.","open":[7,11.5],"help":"He is on the drill ground from 7:00 to 11:30, and on the east wall after 18:30. Press {wait} to let time pass.","mark":{"who":"wu"},"done":["fate wu any"]}]},
  {"id":"persuade","name":"Win him over","steps":[
   {"text":"Read his letter about pay in the command hall.","mark":{"paper":"pay_letter"},"done":["wu.unpaid"]},
   {"text":"Find his captains' petition in the armoury.","mark":{"paper":"captains_note"},"done":["wu.captains"]},
@@ -59,7 +59,7 @@
 "zhao":[
  {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
   {"text":"Go to Thunder Rock with your rifle.","help":"He walks in the great courtyard from 15:30.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock zhao"]},
-  {"text":"Shoot the Emperor.","help":"He is in the great courtyard from 15:30 to 17:30. Press {wait} to let time pass.","mark":{"who":"zhao"},"done":["fate zhao any"]}]},
+  {"text":"Shoot the Emperor.","open":[15.5,17.5],"help":"He is in the great courtyard from 15:30 to 17:30. Press {wait} to let time pass.","mark":{"who":"zhao"},"done":["fate zhao any"]}]},
  {"id":"persuade","name":"Show him the truth","steps":[
   {"text":"Find the granary count in the palace.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
   {"text":"Find the four clans' letters in his rooms.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]},
@@ -68,7 +68,7 @@
   {"text":"Kill the Emperor.","help":"At night he is alone in his rooms.","mark":{"who":"zhao"},"done":["fate zhao any"]}]}],
 "cao":[
  {"id":"catch","name":"Catch him at the landing","steps":[
-  {"text":"Stop Steward Cao at the landing.","help":"Talk to him, or take him down.","mark":{"who":"cao"},"done":["cao.gone"]}]},
+  {"text":"Stop Steward Cao at the landing.","help":"Talk to him, or take him down.","mark":{"who":"cao"},"done":["cao.taken"]}]},
  {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
   {"text":"Go to Thunder Rock with your rifle.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock cao"]},
   {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}],

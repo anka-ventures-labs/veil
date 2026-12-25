@@ -2,10 +2,10 @@ extends RefCounted
 ## Places that mean something, by kind. What the world lists itself comes
 ## first; the rest is read from the plan's props and buildings.
 
-const FROM_PROPS := {"war_drum": "drum", "incense_burner": "pray", "notice_board": "notice"}
+const FROM_PROPS := {"war_drum": "drum", "incense_burner": "pray", "notice_board": "notice", "wooden_barrel": "barrel", "barrel_wine": "barrel", "barrel_old": "barrel", "vat_lidded": "barrel"}
 const FROM_BUILDINGS := {"stall_a": "stall", "stall_b": "stall", "stall_c": "stall", "well": "well", "lookout": "ladder"}
 ## How far in front of the thing one stands.
-const BEFORE := {"drum": 0.0, "pray": 1.4, "notice": 0.8, "stall": 1.7, "well": 0.0, "ladder": 3.55}
+const BEFORE := {"drum": 0.0, "pray": 1.4, "notice": 0.8, "stall": 1.7, "well": 0.0, "barrel": 0.0, "ladder": 3.55}
 
 var _all := {}
 var _made := {}

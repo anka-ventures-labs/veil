@@ -298,7 +298,7 @@ func _begin() -> void:
 		await seconds(0.4)
 		await shot("street_chest")
 	if _on("strip"):
-		for row: Array in [["fists", "", {2: "fire", 5: "fire", 9: "fire", 13: "fire", 17: "fire", 21: "fire"}], ["knife", "knife", {5: "jump", 8: "fire", 12: "fire", 16: "fire"}]]:
+		for row: Array in [["fists", "", {1: "fire", 4: "fire", 7: "fire", 12: "fire", 18: "fire"}], ["knife", "knife", {5: "jump", 8: "fire", 12: "fire", 16: "fire"}]]:
 			await fresh(10.0)
 			await empty_streets()
 			game.state.facts.merge({"has.knife": true, "has.vest": true}, true)
@@ -312,7 +312,7 @@ func _begin() -> void:
 			g.spot()
 			for i in 24:
 				if row[2].has(i): await tap(row[2][i])
-				await seconds(0.1)
+				await seconds(0.05)
 				await shot("strip_%s_%02d" % [row[0], i])
 			game.player.puppet = true
 	if _on("trouble"):

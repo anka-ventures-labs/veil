@@ -104,7 +104,7 @@ func has_lock(row: Dictionary) -> bool:
 
 ## Quietly, and slowly, with a bent nail.
 func pick(row: Dictionary) -> void:
-	game.reach.at_it(row.at, 0.55, "busy", PICKING, "work", func() -> void:
+	game.reach.at_it(row.at, 0.55, "busy", PICKING, "fiddle", func() -> void:
 		game.watch.noise(row.at, 4.0, "door")
 		use(row))
 	game.cues.play("pick", row.at)

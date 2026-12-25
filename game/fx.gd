@@ -133,6 +133,14 @@ func hit_body(at: Vector3, way: Vector3) -> void:
 	_burst(at, way, 8, 0.07, 0.5, 2.4, Color(0.24, 0.03, 0.02, 0.8), 7.0, 25.0)
 
 
+## Where a blow lands: a flash as short as a blink, drops that fly on the way of
+## it, and for a heavy one dust shaken out of the coat.
+func impact_at(at: Vector3, way: Vector3, much: float) -> void:
+	_burst(at, way, 1, 0.42 * much, 0.075, 0.01, Color(1.0, 0.95, 0.82, 0.95), 0.0, 1.0, true)
+	_burst(at, (way + Vector3.UP * 0.5).normalized(), int(9 * much), 0.018, 0.4, 4.2 * much, Color(0.95, 0.93, 0.88, 0.8), 9.0, 34.0)
+	if much > 1.0: dust(at, way, 0.5 * much)
+
+
 ## A blade's or a bolt's. Can be turned off.
 func blood(at: Vector3, way: Vector3, much: float) -> void:
 	if not bloody: return

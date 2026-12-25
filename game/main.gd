@@ -436,6 +436,9 @@ func _second() -> void:
 	bodies.tick()
 	court.tidy()
 	watch.lanterns(world.night)
+	for r: Dictionary in missions.under_way():
+		var on_stage: String = missions.step_of(r.id).get("mark", {}).get("stage", "")
+		if on_stage != "" and not player.gone and page == "": scenes.needed(on_stage)
 	cues.ambience(state.hour, world.night, world.rain, ward)
 	cues.mood("done" if page == "title" else ("hunted" if watch.hunted() else ("calm" if watch.calm() else "watched")))
 	cues.strain(1.0 - player.stamina)
@@ -717,6 +720,7 @@ func _deed(line: String) -> void:
 				"cue": cues.play(w[1])
 				"tell": tales.append(w[1])
 				"do" when w.size() > 2 and w[1] == "care": call_deferred("_care", w[2])
+				"do" when w.size() > 2 and w[1] == "drill": fight.practise(w[2])
 				"scene": scenes.set_up(w[1])
 				"strike": scenes.strike(w[1])
 				"with": scenes.walk_with(w[1])
@@ -1031,6 +1035,9 @@ func build() -> bool:
 	state.facts["camp.%d" % state.tier] = true
 	cues.play("build")
 	autosave()
+	open("")
+	if not testing: player.begin("busy", 3.0, func() -> void: note("%s." % ["", "Your shelter is ready. Sleep and craft here", "Your workshop is ready", "Your cellar is ready"][state.tier]))
+	if not testing: player.person.pose("hammer")
 	return true
 
 
@@ -1212,6 +1219,9 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
 		elif p.wields == "crossbow": bow.wind()
+		elif not p.scoped and not reach.grab.on() and not throwing.held:
+			_hands_free()
+			fight.strike(true)
 	elif e.is_action_pressed("jump"): p.jump()
 	elif e.is_action_pressed("crouch") and not settings.of("hold_crouch"): p.crouch(not p.crouched)
 	elif e.is_action_pressed("takedown"): _grapple()
@@ -1388,9 +1398,9 @@ func _strike() -> void:
 	if player.armed: rifle.pull()
 	elif player.wields == "crossbow": bow.loose()
 	elif throwing.held: throwing.begin()
-	elif reach.grab.on(): reach.grab.finish(blade())
-	# From behind, reeling, or the next one close by: he is taken down.
-	elif reach.grip.has("who") or reach.next: reach.take(blade())
+	elif reach.grab.on(): reach.grab.finish(false)
+	elif reach.grip.has("who") and (reach.grip.how == "ladder" or reach.grip.who.get("staggered") != null and reach.grip.who.staggered > 0.0): reach.take(blade())
+	# A blow is a blow, from in front or from behind: loud, and as strong as what is in the hand.
 	else: fight.strike()
 
 
@@ -1399,15 +1409,26 @@ func blade() -> bool:
 	return player.wields in ["knife", "sword", "spear"]
 
 
-## Takes hold of somebody from behind, or lets him go.
+## Takes hold of somebody: always, if he does not know it, and with luck if he
+## does. With somebody in his arms it throws him.
 func _grapple() -> void:
 	_hands_free()
-	if reach.grab.on(): reach.grab.let_go()
-	elif reach.grip.has("who"): reach.seize()
+	if reach.grab.on(): reach.grab.shove()
+	elif reach.grip.has("who"):
+		if reach.grip.how in ["hay", "ledge"]: reach.take(blade())
+		else: reach.seize()
+	elif reach.next: reach.take(blade())
+	else:
+		var whom: Node3D = fight.pick(2.4)
+		if whom and whom.get("grit") != null: reach.grab.reach_for(whom)
 
 
 ## The knife out, or away.
 func _knife() -> void:
+	# With somebody in his arms it is what the knife is for.
+	if reach.grab.on():
+		reach.grab.finish(true)
+		return
 	_put_away_at = -1.0
 	if player.wields == "knife":
 		equip("")
@@ -1465,7 +1486,7 @@ func hold_breath(last: bool) -> void:
 
 ## Searching somebody who is down takes everything that he has.
 func loot(who: Node3D) -> void:
-	reach.at_it(who.global_position, 0.6, "search", 0.9, "search", func() -> void:
+	reach.at_it(who.global_position, 0.6, "search", 1.1, "frisk", func() -> void:
 		if not is_instance_valid(who): return
 		# All of it, in one go. What it was stands on the screen.
 		looting = who

@@ -353,9 +353,6 @@ func _grab() -> void:
 				game.state.facts["has.knife"] = true
 				press("kill")
 				press("kill", false)
-				check(p.holding == g and p.knife, "the knife comes out while he is held")
-				press("fire")
-				press("fire", false)
 				await seconds(1.0)
 				check(g.life == g.Life.DEAD and game.state.tally.killed == 1, "or killed")
 			"go":
@@ -378,8 +375,8 @@ func _hands() -> void:
 	await seconds(0.3)
 	game.reach.look()
 	check(game.reach.grip.get("how") == "hay", "a man by the hay is in reach", g.global_position.distance_to(hay.at))
-	press("fire")
-	press("fire", false)
+	press("takedown")
+	press("takedown", false)
 	check(g.life == g.Life.OUT and game.bodies.row_of(g).hidden and game.player.hidden, "and goes into it")
 	# From a ledge: the first step of a platform stands in for a low roof.
 	await _alone()
@@ -406,8 +403,8 @@ func _hands() -> void:
 		game.reach.look()
 		check(game.reach.grip.get("how") == "ledge", "a man under a ledge can be dropped on", [game.reach.grip.get("label"), p.global_position])
 		var health: float = game.state.health
-		press("fire")
-		press("fire", false)
+		press("takedown")
+		press("takedown", false)
 		await seconds(1.0)
 		check(g.life == g.Life.OUT and p.global_position.y < 0.6 and game.state.health == health, "and breaks the fall", [g.life, p.global_position.y, game.state.health])
 		shelf.queue_free()

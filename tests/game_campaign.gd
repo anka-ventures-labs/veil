@@ -176,6 +176,8 @@ func _condition(line: String, from: String) -> void:
 func _result(line: String, from: String) -> void:
 	var w := line.split(" ")
 	if not w[0] in RESULTS: _bad.append("%s: %s" % [from, line])
+	if w[0] == "cue" and not game.cues.CUES.has(w[1]): _bad.append("%s: there is no sound %s" % [from, w[1]])
+	if w[0] == "do" and w.size() > 2 and w[1] == "drill": _made["move." + w[2]] = true
 	match w[0]:
 		"fact": _made[w[1]] = true
 		"in", "once": _result(" ".join(w.slice(2)), from)
