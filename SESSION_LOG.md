@@ -270,3 +270,16 @@ Not there: fists against townspeople, and wounds that show.
 - Between being caught and waking up the game did not know that his things were locked up, and a mission ended itself.
 - The pistol said to be lost could not be lost in eighteen tries. Both guns came back empty, though. `Rifle.never_lost` rules it out.
 - Four builders on four cores: tests run out of time and nothing is wrong with them.
+
+### Four parts built side by side, and what was found by playing meanwhile
+
+- Acts 1 and 2 (`game/acts*`), horses (`animals/`, `game/riding/`, `people/ride.gd`), and a second place
+  (`places/`, docs/PLACES.md) were built in four folders and merged one after another. Nobody has played them by hand.
+- The hours of a mission were words in the help, and nothing kept them. `Missions.shut` does, and any new step
+  with `open` is tried by `game_hours.gd`. A test that goes to somebody has to go at the right hour.
+- One star came from the talk he was told to listen to: whoever stood within 9 m was a stranger to be questioned,
+  and the talkers broke off. And a guard whose partner was dead went looking for him every four minutes for ever.
+- Two mouths meet when they are moved together by what is measured on the heads, not by a distance in a table.
+- When a label changes, look for it in tests of the other folders too.
+- Next: the story of Act 3 at Last Well (`"land": "border"`, opened by the fact `place.border.open`), then Acts 4
+  and 5, then docs/GIVING_BACK.md.

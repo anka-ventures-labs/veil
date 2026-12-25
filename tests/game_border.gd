@@ -153,7 +153,7 @@ func _walls() -> void:
 	game.state.give("hook", 1)
 	for row: Array in [["the fort's wall, from the north", Vector3(-90, 0, -82.4), PI, 8.5], ["the town's wall, from the road", Vector3(151.6, 0, 50), PI * 0.5, 4.0]]:
 		await put(row[1], row[2])
-		check(use_named("Throw the hook"), "%s: a rope holds" % row[0], p.global_position)
+		check(use_named("Climb"), "%s: a rope holds" % row[0], p.global_position)
 		p.wish = Vector2(0, -1)
 		await until(func() -> bool: return p.doing == "", 25.0)
 		p.wish = Vector2.ZERO

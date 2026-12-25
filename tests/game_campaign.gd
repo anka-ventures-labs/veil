@@ -386,12 +386,16 @@ func _the_rest() -> void:
 			"second_column/wheel": await speak_to("su")
 			"magistrate/decide": game.story.apply(["fate shen exposed"])
 			"one_part/ear": await overhear("clerks_lime")
-			"names/ear": await overhear("bed_counters")
+			"names/ear":
+				game.wait_until(9.0, false)
+				await overhear("bed_counters")
 			"one_part/salt": game.read_paper("salt_sample")
 			"only_door/decide": game.story.apply(["fate jin exposed"])
 			"knot/porter": await speak_to("porter.porter")
 			"knot/an": await speak_to("an")
 			"knot/vega":
+				# She is only there from the evening drum on.
+				game.wait_until(19.5, false)
 				await seconds(1.0)
 				await speak_to("vega", ["Hey, Doc"])
 			"names/list": game.read_paper("arrest_list")

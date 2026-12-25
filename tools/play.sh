@@ -22,7 +22,7 @@ else
 		git diff --name-only HEAD | head -5
 	fi
 	# This file may be a newer one now.
-	exec sh tools/play.sh stay
+	exec sh tools/play.sh stay "$@"
 fi
 godot=
 for app in "$GODOT" /Applications/Godot*.app/Contents/MacOS/Godot "$HOME"/Applications/Godot*.app/Contents/MacOS/Godot \
@@ -69,6 +69,7 @@ if [ "$left" != 0 ]; then
 fi
 echo "All artwork is ready."
 [ "${1:-}" = check ] && exit 0
+[ "${1:-}" = stay ] && shift
 # What follows goes to the game: `sh tools/play.sh place=border` begins there.
 if [ "$#" -gt 0 ]; then exec "$godot" --path . -- "$@"; fi
 exec "$godot" --path .

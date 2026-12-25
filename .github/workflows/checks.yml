@@ -9,7 +9,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   game:
+    name: game, ${{ matrix.part }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: "boxes 1", place: "", suites: "place country body arms watch ghost social story campaign guide places"}
+          - {part: "boxes 2", place: "", suites: "fight street regard hours acts endings breakin riding saves craft slice budget"}
+          - {part: "city 1", place: "world", suites: "campaign guide fight street ways"}
+          - {part: "city 2", place: "world", suites: "endings breakin country acts border riding"}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -27,7 +36,9 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Import
         run: godot --headless --import
-      - name: Play the tests
-        run: sh tests/check.sh
-      - name: Play the campaign and the break-ins in the real city
-        run: PLACE=world sh tests/check.sh campaign guide fight street ways endings breakin country
+      # tests/check.sh without names plays all of the first two parts.
+      - name: Play ${{ matrix.part }}
+        env:
+          PLACE: ${{ matrix.place }}
+          SUITES: ${{ matrix.suites }}
+        run: sh tests/check.sh $SUITES
