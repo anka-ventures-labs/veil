@@ -95,9 +95,10 @@ pictures take to load. `tests/game_pace.gd` measures frames.
 | Buildings and pieces in the plan | 1,494 | 912 |
 | World built, first time in a run | 4.6 s | 1.9 s |
 | World built, again | 2.2 s | 1.5 s |
-| Whole change of place with its people, machine busy with other work | 6 to 9 s | 3 to 5 s |
+| Whole change of place with its people, machine busy with three other jobs | 8 to 13 s | 4 to 6 s |
+| Memory after eight changes, headless | | 1,360 MB before, 1,362 MB after |
 | New files | | 6 MB of land, 16 MB of buildings, 1 MB of plan and ways |
 
-Making Last Well took one working day from the first line of this file to the last test,
-with the engine able to hold a second place counted in. The land and the plan are
+Making Last Well took a few hours of machine work from the first line to the last test,
+counting what it took to make the game able to hold a second place. The land and the plan are
 quick. Looking and correcting is what takes time.
