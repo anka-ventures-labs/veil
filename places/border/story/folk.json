@@ -374,9 +374,9 @@
     "from": 6,
     "place": "horse_yard",
     "off": [
-     -6,
+     5,
      0,
-     5.5
+     -3.5
     ],
     "pose": "look_around"
    },
@@ -384,9 +384,9 @@
     "from": 12,
     "place": "horse_yard",
     "off": [
-     -6,
+     5,
      0,
-     5.5
+     -3.5
     ],
     "pose": "idle"
    },
@@ -564,9 +564,9 @@
     "from": 11,
     "place": "horse_yard",
     "off": [
-     7,
+     8,
      0,
-     6.5
+     -0.8
     ],
     "pose": "idle"
    },

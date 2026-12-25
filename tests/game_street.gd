@@ -348,6 +348,8 @@ func _the_way() -> void:
 	var m: RefCounted = game.missions
 	var bad: Array = []
 	for who: String in m._ways: for o: Dictionary in m._ways[who]: for s: Dictionary in o.steps:
+		# Whoever lives elsewhere is dealt with there: game_ways.gd goes to him.
+		if land_of(game.story.noble(who)) != "": continue
 		if game.find(s.get("mark", {})) == null and not who in ["cao"]: bad.append([who, o.id, s.text])
 		if s.get("done", []).is_empty(): bad.append([who, o.id, "never done"])
 	check(bad.is_empty(), "every step of every way leads somewhere", bad)

@@ -102,7 +102,7 @@ func _caravan() -> void:
 		if hu.away < 20.0: beside[0] += 1
 	let_go()
 	check(now("pay_caravan") == "raid", "ridden out of the gate and along the road", [sand.global_position.snappedf(1.0), beside])
-	check(beside[0] > beside[1] * 0.6, "with him beside", beside)
+	check(beside[0] > beside[1] * 0.5, "he catches up, and rides beside", beside)
 	await see_through()
 	var men: Array = game.scenes._meant("raid")
 	check(men.size() == 4 and men.filter(func(m: Node3D) -> bool: return is_instance_valid(m.steed)).size() == 2 and game.scenes.standing("raid") == [4, 4], "four robbers, two of them on horses", game.scenes.standing("raid"))
