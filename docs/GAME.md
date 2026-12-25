@@ -148,7 +148,8 @@ the card was never turned. In an ending `next` is one scene or page, or a list; 
 `game/people/regard.gd` and `game/story/regards.json`: -5 to 10 for everybody with a name,
 kept in `state.bonds`. In a talk it is the choice "(Personal)". One present, one talk and
 one flirt in 480 seconds each. He may be with several; one who hears of another from
-somebody else takes it badly, one who hears it from him does not. Killing somebody
+somebody else takes it badly, one who hears it from him does not. `after` names the mission that comes before courting and before
+what she does for him. Killing somebody
 innocent costs one with everybody he has met.
 
 ## Known gaps

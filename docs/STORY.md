@@ -33,7 +33,7 @@ patients have burned mouths, and the salt that burned them is Jin's.
 Titles, places, bosses and how each can end are the `acts` of `missions.json`. The last mission of an Act has its
 boss. A scene that `ends` "act 2" closes the Act, and `next` says what follows a scene.
 
-Asides: a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
+Asides: Fen's tools and Zhen on the mountain in Act 1, a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
 Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who want the Ghost.
 
 ## Rules for writing it
@@ -46,7 +46,7 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 - **Dry, short, kind.** People talk about food, feet and money while they mean something else. No speeches, no "chosen one".
 - **Love.** Lan (26), Su Yin (34) and Wu Qing (28) are grown women with work of their own and an opinion of him. Affection comes from what he does
   and pays attention to, they may say it first, a no is taken well on both sides, and a scene ends at a kiss or at the door.
-  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Mei (29), Hua (31) and Yun (28), who have no missions.
+  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none.
 
 ## How it is told, from quiet to loud
 
