@@ -36,7 +36,8 @@ the desert and the ground for Act 3.
    number, and "not checked" where there is none.
 2. **The land.** Copy `places/border/land.py`. It lists level pads, roads, paths and
    forms by hand and writes the heights a metre apart. `--picture` draws a map of
-   it. The walkable rectangle must be a multiple of 64 m each way. 20 seconds.
+   it. The walkable rectangle must be a multiple of 64 m each way. 20 seconds. Run `--import` after it: until then
+   its pictures cannot be loaded, and all the ground is drawn as bare red rock.
 3. **New buildings, if the look needs them.** `city/kit/fort.py` holds the 26 of the
    border. `kitenv/bin/python city/kit/build.py <names>` builds them (0.2 to 2 s each,
    a tiled gate tower 25 s), then `tools/godot.sh --headless --import`. Look at them with
