@@ -466,7 +466,7 @@ func _bodily(dt: float) -> void:
 		var breath := sin(_time * 1.5)
 		b[UP] += 0.0025 * breath
 		b[NECK1] += 0.012 * breath + 0.02 * sin(_time * 0.31 + seed)
-		match _held:
+		match _held if _act != "fall" else "":
 			"graze": _neck_down(1.0, true)
 			"rest":
 				w[NECK1] = -0.24
@@ -801,7 +801,7 @@ func _ground(p: Vector3) -> Vector3:
 
 ## Whether an act or a pose has this foot off the ground.
 func _loose(i: int) -> bool:
-	if _fallen or _held == "down" and gait == "stand": return true
+	if _fallen or _held == "down" and gait == "stand" and _act != "fall": return true
 	var k := _act_time / float(ACTS.get(_act, 1.0))
 	match _act:
 		"rear": return i < 2 and k > 0.12 and k < 0.84
