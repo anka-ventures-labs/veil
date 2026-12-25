@@ -50,6 +50,8 @@ class Kit:
 	def strap(self, p, n, width, thick, w, colour, what, shut=False):
 		"""A flat band along the points p, lying on normals n."""
 		p, n = np.asarray(p, float), np.asarray(n, float)
+		# Bedded a little in the coat, or light shows under it where the body is drawn coarser.
+		p, thick = p - n * 0.006, thick + 0.006
 		t = np.gradient(p, axis=0)
 		if shut: t = np.roll(p, -1, 0) - np.roll(p, 1, 0)
 		side = np.cross(t, n)

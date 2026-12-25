@@ -21,7 +21,7 @@ class Ribbons:
 		for s in (-0.5, 0.5):
 			self.v.append(path + across * (width * s)[:, None])
 			# Rounded: the edges look away from one another, so that a lock is no sheet.
-			n = face + across * s * 0.9
+			n = face + across * s * 0.6
 			self.n.append(n / np.linalg.norm(n, axis=1, keepdims=True))
 			self.uv.append(np.stack([np.full(k, (cell + 0.04 + 0.92 * (s + 0.5)) / 4), 1 - t], 1))
 			self.uv2.append(np.stack([t, np.full(k, tone)], 1))

@@ -16,19 +16,19 @@ void vertex() {
 
 void fragment() {
 	vec2 q = UV;
+	float lod = textureQueryLod(strands, q).x;
 	vec4 s = texture(strands, vec2(q.x, 1.0 - q.y));
-	float shade = s.r * 0.8 + UV2.y * 0.25 + 0.08;
+	float shade = mix(s.r, 0.5, clamp(lod * 0.4, 0.0, 0.8)) * 0.8 + UV2.y * 0.25 + 0.08;
 	vec3 c = mix(dye.rgb, tips.rgb, clamp(UV2.x * 0.9 + (shade - 0.6) * 0.7, 0.0, 1.0)) * (0.55 + 0.8 * shade);
 	c *= mix(0.55, 1.0, smoothstep(0.0, 0.35, UV2.x));
 	ALBEDO = c;
 	// Far off a strip has shrunk to nothing between its hairs: keep its weight.
-	float lod = textureQueryLod(strands, q).x;
-	ALPHA = clamp(s.a * (1.0 + max(lod, 0.0) * 0.35), 0.0, 1.0);
+	ALPHA = clamp(s.a * (1.0 + max(lod, 0.0) * 0.8), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.38;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	// Hair shines across its length.
 	vec3 lean = normalize(NORMAL + vec3(0.0, (shade - 0.6) * 0.5, 0.0));
 	NORMAL = lean;
-	ROUGHNESS = 0.48;
-	SPECULAR = 0.35 * smoothstep(0.0, 0.3, UV2.x);
+	ROUGHNESS = 0.56;
+	SPECULAR = 0.24 * smoothstep(0.0, 0.3, UV2.x);
 }

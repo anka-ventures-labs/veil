@@ -40,7 +40,7 @@ void fragment() {
 	float wide = noise(at * 9.0 + body.z) - 0.5;
 	// Hair lies back along the trunk and down the legs.
 	bool leg = tall < 0.52;
-	vec3 lie = leg ? vec3(330.0, 46.0, 330.0) : vec3(330.0, 330.0, 46.0);
+	vec3 lie = leg ? vec3(480.0, 70.0, 480.0) : vec3(480.0, 480.0, 70.0);
 	float close = 1.0 - smoothstep(0.0015, 0.006, length(fwidth(at)));
 	float hair = close > 0.0 ? (noise(at * lie) + 0.5 * noise(at * lie * 2.1) - 0.75) * close : 0.0;
 	vec3 c = dye.rgb * (1.0 + wide * 0.30);
@@ -74,8 +74,8 @@ void fragment() {
 	c = mix(c, skin, COLOR.a * 0.75 * (1.0 - 0.7 * smoothstep(0.03, 0.0, face)));
 	c *= 1.0 + hair * 0.55;
 	c = mix(c, vec3(0.115, 0.088, 0.060), body.w * smoothstep(0.42, 0.05, tall + wide * 0.2) * 0.8);
-	float rough = 0.60 + hair * 0.25 + 0.18 * body.w;
-	float shine = 0.32;
+	float rough = 0.66 + hair * 0.25 + 0.18 * body.w;
+	float shine = 0.26;
 	if (part > 0.5) {
 		if (part < 1.5) { // hoof: horn that grows in rings
 			c = mix(vec3(0.045, 0.038, 0.032), vec3(0.19, 0.15, 0.11), white * 0.7 + 0.25 * noise(vec3(at.x * 90.0, at.y * 8.0, at.z * 90.0)));

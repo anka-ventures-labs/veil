@@ -271,13 +271,18 @@ def build(kind):
 		p = turned(v)
 		U.append(p[:, :2]); U2.append(np.stack([p[:, 2], face_of(v, n, w, at, W) if what == "hide" else np.ones(len(v))], 1))
 		base += len(v)
-	surfaces = {"hide": pack(*map(np.concatenate, (V, F, N, U, U2, C, WW)))}
 	if spec["mane"]:
 		r = hair.Ribbons()
 		hair.mane(r, skin, at, spec["mane"], W, g)
+		# The coat is dark under the mane, so that no light gap shows between two locks.
+		lies = np.concatenate([a[:-3] for a in r.v])
+		far = cKDTree(lies).query(V[0])[0]
+		C[0][:, 0] = np.maximum(C[0][:, 0], np.clip((.050 - far) / .025, 0, 1) * (WW[0][:, COL["Head"]] < .5) * .9)
 		hair.forelock(r, skin, at, (at["mouth"] - at["Head"]) / np.linalg.norm(at["mouth"] - at["Head"]), W, g, {"bushy": .20, "long": .17, "cropped": .13, "mule": .06}[spec["mane"]])
 		hair.tail(r, path, weigh, spec["tail"], W, g)
 		s = r.surface()
+	surfaces = {"hide": pack(*map(np.concatenate, (V, F, N, U, U2, C, WW)))}
+	if spec["mane"]:
 		surfaces["hair"] = pack(s["v"], s["f"], s["n"], s["uv"], s["uv2"], s["rgba"], s["w"])
 	k = tack.Kit(skin, at, W)
 	look = tack.LOOKS.get(spec["tack"], tack.LOOKS["pack"])

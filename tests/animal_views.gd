@@ -4,7 +4,7 @@ extends "res://tests/people_views.gd"
 ## A shot is kind:who:light[:more]. who is pony, war.3 (number) or courier.2.grey (coat); a + adds a second.
 ##   stand:pony.1,war.2:sun[:yaw]           side by side
 ##   head:courier.1:sun[:yaw]               the head from 1.2 m
-##   gait:courier.1:sun:6.5[:turn]          one stride in six moments, from the side
+##   gait:courier.1:sun:6.5[:turn]          one stride in five moments, from the side
 ##   pose:pony.1:sun:graze,rear@1.0[:yaw]   poses, or acts at a second
 ##   far:courier.1:sun                     one after another into the distance
 ##   beside:pony.1:sun:guard.2              somebody next to it, for size
@@ -64,16 +64,16 @@ func take(shot: String, out: String, number: int) -> void:
 		"gait":
 			var turn := float(s[4]) if s.size() > 4 else 0.0
 			var speed := float(more)
-			for i in 6:
+			for i in 5:
 				var h := beast(s[1], Vector3.ZERO)
 				h.tack(not bare)
 				var v := 0.0
 				for k in int(60 * (speed / 3.0 + 2.0)): v = minf(speed, v + 0.05); step(h, v, turn, 1.0 / 60)
 				var guard := 0
-				while absf(h._phase - i / 6.0) > 0.012 and guard < 2000: step(h, v, turn, 1.0 / 240); guard += 1
-				h.position = Vector3((i % 3 - 1) * 2.75, 0, -3.2 if i < 3 else 0.0)
+				while absf(h._phase - i / 5.0) > 0.012 and guard < 2000: step(h, v, turn, 1.0 / 240); guard += 1
+				h.position = Vector3((i - 2) * 2.7, 0, 0)
 				h.rotation.y = -PI / 2
-			look(Vector3(0, 3.2, 12.5), Vector3(0, 0.45, -0.8), 34)
+			look(Vector3(0, 1.4, 17.0), Vector3(0, 0.9, 0), 25)
 		"pose":
 			var list := more.split(",")
 			var turn := deg_to_rad(float(s[4])) if s.size() > 4 else 0.45
