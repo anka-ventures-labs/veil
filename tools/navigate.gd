@@ -54,13 +54,67 @@ func _town(world: Node3D) -> int:
 	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, 14.0 if site.streets else 17.0, town.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
-	if not site.streets: _stand(world, source, true)
+	if not site.streets or not site.ground.is_empty(): _stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
 	# Nobody is led onto ground that is sealed for now. Bake again when it opens.
 	for s: Dictionary in site.sealed:
 		var b: Array = s.box
 		source.add_projected_obstruction(PackedVector3Array([Vector3(b[0], 0, b[1]), Vector3(b[2], 0, b[1]), Vector3(b[2], 0, b[3]), Vector3(b[0], 0, b[3])]), -2.0, 40.0, true)
-	return _bake(mesh, source, site.navigation[0])
+	var bad := _bake(mesh, source, site.navigation[0])
+	if site.ground.is_empty(): return bad
+	return _prune(world, mesh, site.navigation[0])
+
+
+## A large town has roofs and ledges by the hundred that no way leads to. The
+## engine looks through every polygon to find where somebody stands, so only
+## those stay on which the plan puts anybody.
+func _prune(world: Node3D, mesh: NavigationMesh, path: String) -> int:
+	var parent := {}
+	var top := func(a: int) -> int:
+		while parent[a] != a: a = parent[a]
+		return a
+	for i in mesh.get_polygon_count():
+		var p := mesh.get_polygon(i)
+		for a in p: if not parent.has(a): parent[a] = a
+		for a in p: parent[top.call(a)] = top.call(p[0])
+	var near := {}
+	var points := mesh.vertices
+	for a: int in parent:
+		var cell := Vector2i(floori(points[a].x / 4.0), floori(points[a].z / 4.0))
+		if not near.has(cell): near[cell] = []
+		near[cell].append(a)
+	var wanted: Array = []
+	for r: Dictionary in world.plan.routes: for p: Array in r.points: wanted.append(Vector3(p[0], p[1], p[2]))
+	for s: Dictionary in world.plan.spots: wanted.append(Vector3(s.at[0], s.at[1], s.at[2]))
+	for m: Dictionary in world.city.marks + world.plan.marks:
+		if m.kind in ["post", "drum", "perch", "start", "chest", "trader", "stall", "seat", "home", "hideout"]: wanted.append(m.at if m.at is Vector3 else Vector3(m.at[0], m.at[1], m.at[2]))
+	var kept := {}
+	for at: Vector3 in wanted:
+		var best := -1
+		var least := 4.0
+		for dx in 3:
+			for dz in 3:
+				for a: int in near.get(Vector2i(floori(at.x / 4.0) + dx - 1, floori(at.z / 4.0) + dz - 1), []):
+					var far := points[a].distance_to(at)
+					if far < least:
+						least = far
+						best = a
+		if best >= 0: kept[top.call(best)] = true
+	var polygons: Array = []
+	for i in mesh.get_polygon_count(): if kept.has(top.call(mesh.get_polygon(i)[0])): polygons.append(mesh.get_polygon(i))
+	mesh.clear_polygons()
+	var to := {}
+	var out := PackedVector3Array()
+	for p: PackedInt32Array in polygons:
+		for k in p.size():
+			if not to.has(p[k]):
+				to[p[k]] = out.size()
+				out.append(points[p[k]])
+			p[k] = to[p[k]]
+	mesh.vertices = out
+	for p: PackedInt32Array in polygons: mesh.add_polygon(p)
+	print("  of these %d are on ground that somebody can be on" % polygons.size())
+	return ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 
 
 func _outside(world: Node3D) -> int:
@@ -116,9 +170,11 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D, within :=
 		var out := PackedVector3Array()
 		for k: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: out.append(at + turn * Vector3(k[0] * half.x, 0, k[1] * half.y))
 		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
+	# Within a town's streets there is less room to go round things.
+	var room := 0.42 if within and site.streets else 0.7
 	var outside := func(at: Array) -> bool: return town.has_point(Vector2(at[0], at[2])) == within
 	for t: Dictionary in world.plan.trees:
-		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.7), 0.0)
+		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + room), 0.0)
 	var by_way := {}
 	var each: Dictionary = world.country.ways()
 	for name: String in each:
@@ -127,14 +183,14 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D, within :=
 				for b in 25: by_way[Vector2i(floori(p[0] / 4.0) + a - 12, floori(p[2] / 4.0) + b - 12)] = true
 	for kind: String in world.plan.get("wood", {}):
 		for t: Array in world.plan.wood[kind]:
-			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + 0.7), 0.0)
-	for s: Vector4 in world.rocks.solids: if town.has_point(Vector2(s.x, s.y)) == within: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.7), 0.4)
+			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + room), 0.0)
+	for s: Vector4 in world.rocks.solids: if town.has_point(Vector2(s.x, s.y)) == within: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + room), 0.4)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
 		var size := Props.size(name)
 		if Props.table()[name].get("solid", "") == "post": size = Vector3(0.3, 1, 0.3)
-		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(0.75, 0.75), p.yaw)
+		round_.call(Vector3(p.at[0], p.at[1], p.at[2]), Vector2(size.x, size.z) * 0.5 + Vector2(room + 0.05, room + 0.05), p.yaw)
 
 
 func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, path: String, settle := Callable()) -> int:

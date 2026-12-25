@@ -328,7 +328,7 @@ def courtyard(x, z, tag, poor=False):
     for a in (x0, x1): wall(a, z0, a, z1, "yard_wall", tag)
     wall(x0, z0, x1, z0, "yard_wall", tag)
     if rng.random() < .6: tree(rng.choice(["persimmon", "scholar", "plum", "elm"]), x + rng.uniform(-1.5, 1.5), z + 2.5, .8)
-    for _ in range(rng.randint(1, 3)): thing(rng.choice(["jar_large", "firewood", "wicker_basket_01", "wooden_bucket_01", "clothes_line", "jar_small", "wooden_barrel"]), x + rng.uniform(-3, 3), z + rng.uniform(5.5, 8), rng.uniform(0, 6.28))
+    for _ in range(rng.randint(1, 3)): thing(rng.choice(["jar_large", "firewood", "wicker_basket_01", "wooden_bucket_01", "clothes_line", "jar_small", "wooden_barrel"]), x + rng.uniform(-3.4, 1.2), z + rng.uniform(6.4, 8.6), rng.uniform(0, 6.28))
     area("yard", [x0, z0, x1, z1], tag)
     if rng.random() < .25: mark("chest", x + rng.uniform(-2, 2), z - .9, rng.uniform(0, 6.28))
 

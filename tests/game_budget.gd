@@ -1,7 +1,7 @@
 extends "res://tests/game_lab.gd"
 ## What a physics frame of the game costs with the streets full and the ward
 ## up in arms. The budget is 4 ms on an M2; the limit here leaves room for a
-## slow shared machine.
+## slow shared machine. place=ID measures another place than the first.
 
 const LIMIT := 12.0
 
@@ -9,7 +9,14 @@ const LIMIT := 12.0
 func play() -> void:
 	part("Cost")
 	await fresh(12.0)
-	await put(game.ways.nearest(Vector3(20, 0, 0)))
+	var at := Vector3(20, 0, 0)
+	for a: String in OS.get_cmdline_user_args():
+		if not a.begins_with("place="): continue
+		game.state.reached[a.trim_prefix("place=")] = true
+		await game.travel.go(a.trim_prefix("place="))
+		game.wait_until(12.0, false)
+		at = Vector3(game.world.site.chart.middle[0], 0, game.world.site.chart.middle[1])
+	await put(game.ways.nearest(at))
 	await _measure("noon, calm")
 	var ward: String = game.world.district(game.player.global_position)
 	game.watch.raise(ward, game.player.global_position)

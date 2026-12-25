@@ -38,6 +38,7 @@ func _run() -> void:
 	var size := Vector2i(960, 540)
 	for a: String in args.duplicate():
 		if a.begins_with("place="): site = Places.row(a.trim_prefix("place="))
+		elif a.begins_with("plain="): site.plain_from = a.trim_prefix("plain=").to_float()
 		elif a in ["Low", "Medium", "High", "Ultra"]: tier = a
 		elif a.begins_with("size="): size = Vector2i(a.get_slice("=", 1).get_slice("x", 0).to_int(), a.get_slice("x", 1).to_int())
 		else: continue
@@ -83,5 +84,6 @@ func _run() -> void:
 			RenderingServer.force_draw(false)
 		screen.get_texture().get_image().save_png("%s/%s_%s.png" % [out, name_, a.get_slice("@", 1) if "@" in a else "10"])
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		print("drawn ", a, "  ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		var info := func(what: int) -> int: return RenderingServer.get_rendering_info(what)
+		print("drawn %s  %d draws  %.2f M triangles  %d MB on the card" % [a, info.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, info.call(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 	quit()

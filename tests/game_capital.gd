@@ -6,11 +6,11 @@ extends "res://tests/game_border.gd"
 
 const FROM := Vector3(0, 0, 60)
 const YARDS := [["Steward Cao's front court", -196, 0, -135], ["his hall", -192, 0.6, -143.6], ["his house", -196, 0.6, -176], ["his garden", -196, 0, -199.6], ["his library", -192, 0.6, -233], ["his treasury", -167, 0.3, -158], ["his kitchens, by the side door", -160, 0, -172],
-	["the Secretariat's yard", -84, 0, -92], ["its hall", -76, 0.6, -74.4], ["the clerks' room", -108, 0.4, -58], ["the censors' yard", -186, 0, -80], ["the house of files", -176, 1.1, -92.7], ["the censors' hall", -172, 0.6, -63.6],
+	["the Secretariat's yard", -84, 0, -92], ["its hall", -76, 0.6, -74.4], ["the clerks' room", -100.6, 0.45, -57.6], ["the censors' yard", -186, 0, -80], ["the house of files", -176, 1.1, -92.7], ["the censors' hall", -172, 0.6, -63.6],
 	["the guild's yard", 58, 0, -88], ["its vault", 58, 0.3, -57.6], ["the pagoda's court", 148, 0, -52], ["the temple", 155, 1.0, -92.4], ["the drill yard", 192, 0, -180], ["the prison", 212, 0.2, -240], ["the armoury", 161, 0.3, -200],
 	["the theatre's yard", 58, 0, 61], ["its gallery upstairs", 37, 3.0, 65.4], ["its stage", 58, 1.15, 53], ["behind the stage", 57, 1.15, 48.9], ["the west market", -93, 0, 57], ["the canal market", 88, 0, 140], ["the inn", -18, 0.4, 194], ["the teahouse", -18, 0.4, 75],
 	["the granary's yard", 190, 0, 172], ["a store of grain", 161, 0.3, 180], ["the square in the Reeds", -208, 0, 150], ["the temple of the Reeds", -57.7, 1.0, 134], ["the ferryman's store", -171.5, 0.2, 188.6], ["the customs house", 58, 0.6, 252.6], ["a store in the harbour", -150, 0.3, 263], ["the sailors' inn", -28, 0.4, 264.6],
-	["the stables", 178, 0, 254], ["the end of a pier", -150, 0.06, 321], ["the ship's stop", -34, 0.06, 316], ["a landing at the canal", 95.4, -0.96, 160], ["the south bank, over the bridge of boats", -236, 0, 402], ["the west gate's stop", -312, 0, 24], ["the east gate's stop", 312, 0, 24]]
+	["the stables", 178, 0, 254], ["the end of a pier", -150, 0.06, 321], ["the ship's stop", -34, 0.06, 316], ["a landing at the canal", 94.9, -0.96, 160], ["the south bank, over the bridge of boats", -236, 0, 402], ["the west gate's stop", -312, 0, 24], ["the east gate's stop", 312, 0, 24]]
 const VIEWS := ["steward_view", "harbour_view", "market_view", "granary_view", "reed_hill", "west_hill"]
 
 
@@ -32,13 +32,19 @@ func _come(hour := 10.0) -> void:
 func _map() -> void: await _on_the_map(FROM, YARDS)
 
 
+## `_legs from=0 to=15`: a part of them, on a slow machine.
 func _legs() -> void:
 	part("On foot")
 	await empty_streets()
 	game.gossip.rows.clear()
 	for d: Dictionary in game.doors.rows: if not game.doors.sealed(d): d.want = 1.0
 	await seconds(1.5)
-	await _in_and_out(FROM, YARDS)
+	var first := 0
+	var last := YARDS.size()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("from="): first = a.trim_prefix("from=").to_int()
+		if a.begins_with("to="): last = a.trim_prefix("to=").to_int()
+	await _in_and_out(FROM, YARDS.slice(first, last))
 
 
 func _ground() -> void:
