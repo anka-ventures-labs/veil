@@ -107,6 +107,24 @@ func _the_fight() -> void:
 	await put(game.ways.nearest(captain.global_position + Vector3(0, 0, 1.4)))
 	captain.spot()
 	await seconds(0.1)
+	game.player.puppet = false
+	game.reach.look()
+	check(game.reach.use.is_empty() and preload("res://ui/act_card.gd").boss(game) == captain, "while they fight, E offers no wristwatch, and the screen is about him", game.reach.use)
+	# With the keys alone: his balance goes, E, and he gets up once.
+	captain.staggered = 3.0
+	captain.sway = 0.0
+	Input.action_press("use")
+	var e := InputEventAction.new()
+	e.action = "use"
+	e.pressed = true
+	game._unhandled_input(e)
+	Input.action_release("use")
+	await seconds(2.6)
+	check(captain.up() and captain.rallied and captain.grit > captain.tough * 0.3 and game.player.doing == "", "E beats him down, and he gets up once more", [captain.rallied, captain.grit, game.player.doing])
+	captain.rallied = false
+	captain.grit = captain.full_grit()
+	game.player.puppet = true
+	await put(game.ways.nearest(captain.global_position + Vector3(0, 0, 1.4)))
 	var blows := 0
 	var rallied := 0
 	while captain.grit > 0.0 and blows < 40:

@@ -305,7 +305,7 @@ func _aimed(round_ := 0.0) -> void:
 ## Through a glass it keeps within the round of it: `round_` pixels from the middle.
 func _tracked(round_ := 0.0) -> void:
 	var to: Dictionary = game.guide.target()
-	if to.is_empty() or game.player.gone: return
+	if to.is_empty() or game.player.gone or (ActCard.boss(game) and not game.player.armed): return
 	var at: Vector3 = to.at + Vector3(0, 2.1, 0)
 	var far: float = game.player.global_position.distance_to(to.at)
 	var way: float = maxf(far, game.guide.metres)
@@ -522,7 +522,8 @@ func _lines(mid: Vector2) -> void:
 			draw_rect(Rect2(mid.x - w * 0.5, y - pt(18), w, pt(18) + 14), Color(INK, 0.6 * a))
 			txt(Vector2(mid.x, y + 2), line, 18, Color(PAPER, a), SANS, 1)
 			y -= pt(18) + 20
-	var top := 118.0
+	# Below the bar of whom he fights.
+	var top := 118.0 if ActCard.boss(game) == null else 172.0
 	_objective()
 	if not game.notices.is_empty():
 		var n: Dictionary = game.notices[0]
@@ -552,6 +553,13 @@ func _objective() -> void:
 	var ways: int = game.missions.options(row.id).size() if way != "" else 0
 	var help: String = step.get("help", "")
 	var text: String = step.get("text", "")
+	# Hand to hand with him there is one thing to do, whatever way was planned.
+	var foe := ActCard.boss(game) if not game.player.armed else null
+	if foe:
+		text = "Beat %s." % foe.get_meta("boss")
+		help = "{use} Finish him now." if game.fight.open() == foe else ("{fire} hit, {reload} heavy, {jump} counter. Break his balance, then press {use}." if foe.rallied else "{fire} hit, {reload} heavy, {jump} counter. At half strength he gets up again and calls his men.")
+		way = ""
+		ways = 0
 	text = game.missions.said(text)
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []

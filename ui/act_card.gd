@@ -67,9 +67,8 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 ## His name and what is left in him, while he is fought. At the mark he pulls
 ## himself together once.
 static func strength(on: Control, game: Node3D) -> void:
-	for g: Node3D in game.watch.guards:
-		if not g.has_meta("boss") or not g.up() or g.away > 14.0: continue
-		if not (g.mind == g.Mind.HUNT or game.state.elapsed - g.hurt_at < 6.0): continue
+	var g := boss(game)
+	if g:
 		var at := Vector2(on.size.x * 0.5 - 210.0, 100.0)
 		on.draw_rect(Rect2(at - Vector2(16, 24), Vector2(452, 54)), Color(on.INK, 0.8))
 		on.txt(at + Vector2(0, -4), str(g.get_meta("boss")).to_upper(), 16, on.PAPER, on.BOLD)
@@ -77,4 +76,11 @@ static func strength(on: Control, game: Node3D) -> void:
 		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420, 12)), Color(1, 1, 1, 0.14))
 		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 12)), on.RED if g.staggered <= 0.0 else on.GOLD)
 		if not g.rallied: on.draw_rect(Rect2(at + Vector2(209, 4), Vector2(2, 16)), on.PAPER)
-		return
+
+
+## The one a mission ends with, if he is fighting him now.
+static func boss(game: Node3D) -> Node3D:
+	for g: Node3D in game.watch.guards:
+		if not g.has_meta("boss") or not g.up() or g.away > 14.0: continue
+		if g.mind == g.Mind.HUNT or game.state.elapsed - g.hurt_at < 6.0: return g
+	return null

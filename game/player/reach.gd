@@ -73,6 +73,10 @@ func tick(dt: float) -> void:
 		look()
 
 
+## What E still does while somebody fights him.
+const AWAY := ["Climb", "Open the gate", "Shut the gate", "Hide in the", "Jump onto", "Get on", "Untie", "Steal the", "Drive the"]
+
+
 func look() -> void:
 	use = {}
 	grip = {}
@@ -103,7 +107,11 @@ func look() -> void:
 		return
 	_find_grip()
 	var best := NEAR
+	# In a fight E finishes. Beside that it only gets him away: nobody pays,
+	# reads or sits down with a man's fist in his face.
+	var fights: bool = game.fight.on()
 	for o in _offers():
+		if fights and not o.get("away", AWAY.any(func(w: String) -> bool: return o.label.begins_with(w))): continue
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
 		# What the mission waits for comes before a bench or a gate.
 		if wanted(o): d *= 0.35
