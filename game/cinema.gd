@@ -221,7 +221,7 @@ func _step_aside(cam: Dictionary) -> void:
 		for who: Node3D in list:
 			if not is_instance_valid(who) or not who.visible or who in cast: continue
 			var at := who.global_position * Vector3(1, 0, 1)
-			var close: bool = who.get_meta("as", "") != "" and book[id].cast.values().any(func(c: Dictionary) -> bool: return c.get("who", "") == who.get_meta("as")) or cast.any(func(n: Node3D) -> bool: return n.visible and (n.global_position * Vector3(1, 0, 1)).distance_to(at) < 0.9)
+			var close: bool = who.get_meta("as", "") != "" and book[id].cast.values().any(func(c: Dictionary) -> bool: return c.get("who", "") == who.get_meta("as")) or cast.any(func(n: Node3D) -> bool: return n.visible and (n.global_position * Vector3(1, 0, 1)).distance_to(at) < 1.5)
 			for from: Vector3 in eyes:
 				var near := Geometry3D.get_closest_point_to_segment(at, from * Vector3(1, 0, 1), _look * Vector3(1, 0, 1))
 				close = close or near.distance_to(at) < 0.8 or at.distance_to(from * Vector3(1, 0, 1)) < 1.8

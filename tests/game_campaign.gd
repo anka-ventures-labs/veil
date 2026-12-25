@@ -427,6 +427,7 @@ func _the_rest() -> void:
 			"names/list": game.read_paper("arrest_list")
 			"names/qiao": await speak_to("qiao", ["Your name", "There is a boat"])
 			"reader/lin":
+				await seconds(0.5)
 				check(game.missions.time_left("reader") > 80.0, "the censor's clock runs from the day he is back", game.state.later)
 				game.read_paper("arrest_order")
 				await turn_pages()

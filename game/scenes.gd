@@ -16,12 +16,14 @@ extends Node3D
 ## A stage with flees [[place, off], ...]: whoever `runs` on it rides or runs from
 ## one to the next, waits when he is far ahead, and tires. With meets, a scene
 ## that is told when he comes near for the first time. straw: a blade breaks it.
+## furniture [[prop, place, off, yaw in degrees], ...]: what stands about and is nobody's aim.
 ##
 ## Facts it writes: <stage>.<tag>.down, .dead, .warned (a bullet struck beside
 ## them), .marked (looked at through a glass for a moment), .met (the player stood before them), <stage>.clear when nobody is left standing, .ran, .left, .seen when
 ## one of them went for the player, and <friend>.led when somebody has arrived.
 
 const Figure := preload("res://game/people/figure.gd")
+const Props := preload("res://props/props.gd")
 const BESIDE := 2.4
 
 var game: Node3D
@@ -99,6 +101,7 @@ func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 		if a.has("runs"):
 			s.runs = {"tag": a.tag, "pace": float(a.runs)}
 			who.set_meta("runs", true)
+	s.about = row.get("furniture", []).map(_furnish)
 	for t: Dictionary in row.get("things", []):
 		if not game.state.know("%s.%s.down" % [id, t.tag]): s.things[t.tag] = _thing(id, t)
 
@@ -176,6 +179,25 @@ func _thing(id: String, t: Dictionary) -> Node3D:
 	at.y -= game.over(at) if not game.world.site.streets or game.world.district(at) in ["Outside the walls", "Cloud Mountain", "Stone Ford"] else 0.0
 	body.global_position = at
 	return body
+
+
+func _furnish(f: Array) -> Node3D:
+	var from: Dictionary = game.world.place(f[1])
+	var at: Vector3 = game.spot(f[1], f[2], false)
+	var under: Dictionary = game.ray(at + Vector3(0, 2.5, 0), at - Vector3(0, 3.0, 0), 1)
+	var node := StaticBody3D.new()
+	node.collision_mask = 0
+	node.set_meta("stuff", "wood")
+	var solid := Props.solid(f[0])
+	if solid:
+		var holder := CollisionShape3D.new()
+		holder.shape = solid
+		holder.position = Props.solid_offset(f[0])
+		node.add_child(holder)
+	if DisplayServer.get_name() != "headless": node.add_child(Props.make(f[0]))
+	add_child(node)
+	node.global_transform = Transform3D(Basis(Vector3.UP, float(from.yaw) + deg_to_rad(float(f[3]))), under.position if under else at)
+	return node
 
 
 func _play(id: String, s: Dictionary, dt: float) -> void:
@@ -372,7 +394,7 @@ func strike(id: String) -> void:
 	var s: Dictionary = stages[id]
 	for a: Dictionary in s.row.get("actors", []): if a.has("as"): _stands_for(a.as, false)
 	_send_off(id, 1.4)
-	for thing: Variant in s.things.values():
+	for thing: Variant in s.things.values() + s.get("about", []):
 		if is_instance_valid(thing): thing.queue_free()
 	stages.erase(id)
 
