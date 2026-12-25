@@ -11,9 +11,10 @@ const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0,
 const REFILL := 720.0
 
 var game: Node3D
-## {label, act: Callable, at}
+## {label, act: Callable, at} and maybe {hold: [label, act]} for the key held down
 var use := {}
-## {label, act} or {label, who, how}. How: from behind, "ladder", "hay" or "ledge".
+## People only, so that a key of the fight never picks up a body: {label, who,
+## how}. How: from behind, "ladder", "hay" or "ledge".
 var grip := {}: get = _grip_now
 var grab: RefCounted
 var chests: Array = []
@@ -85,8 +86,12 @@ func look() -> void:
 		for who: Node3D in game.around(p.hiding_at, 2.1):
 			if _can_be_had(who): grip = {"label": "Pull into the hay", "who": who, "how": "hay"}
 		return
+	if p.carrying:
+		use = {"label": "Put the body down", "act": put_down, "at": p.global_position}
+		var spot := _stash(p.global_position)
+		if not spot.is_empty(): use = {"label": spot.label, "act": stash.bind(spot), "at": p.global_position}
+		return
 	_find_grip()
-	if p.carrying: return
 	var best := NEAR
 	for o in _offers():
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
@@ -98,11 +103,6 @@ func look() -> void:
 func _find_grip() -> void:
 	var p: Node3D = game.player
 	var at: Vector3 = p.global_position
-	if p.carrying:
-		grip = {"label": "Put the body down", "act": put_down}
-		var spot := _stash(at)
-		if not spot.is_empty(): grip = {"label": spot.label, "act": stash.bind(spot)}
-		return
 	var climber: Node3D = game.watch.climbs.below(at)
 	if climber:
 		grip = {"label": ("Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder") + ". Hold to haul him up", "who": climber, "how": "ladder"}
@@ -121,8 +121,6 @@ func _find_grip() -> void:
 		if can_take(who):
 			grip = {"label": "Knock out. Hold to take hold", "who": who, "how": ""}
 			return
-	var down: Dictionary = game.bodies.nearest(at, 1.8)
-	if not down.is_empty(): grip = {"label": "Lift the body", "act": lift.bind(down.who)}
 
 
 func _can_be_had(who: Node3D) -> bool:
@@ -452,8 +450,11 @@ func _offers() -> Array[Dictionary]:
 	var bed: Variant = game.healing.bed(at)
 	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
 	_people(out, at)
-	var down: Dictionary = game.bodies.nearest(at, 1.8)
-	if not down.is_empty() and not down.stripped: out.append({"label": "Search the body", "act": strip.bind(down), "at": down.who.global_position + low, "weight": 0.8})
+	var down: Dictionary = game.bodies.nearest(at, 1.8) if not game.fight.hot() else {}
+	if not down.is_empty():
+		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": down.who.global_position + low, "weight": 0.8}
+		if not down.stripped: it.merge({"label": "Search the body", "act": strip.bind(down), "hold": [it.label, it.act]}, true)
+		out.append(it)
 	return out
 
 

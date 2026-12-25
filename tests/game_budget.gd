@@ -20,7 +20,7 @@ func play() -> void:
 	game.draw_rifle(true)
 	game.player.gone = false
 	await seconds(3.0)
-	game.state.health = 100.0
+	game.state.health = game.State.FULL
 	await _measure("and hunting")
 
 
@@ -29,7 +29,7 @@ func _measure(what: String) -> void:
 	game.set_physics_process(false)
 	for i in 300:
 		await physics_frame
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		var t := Time.get_ticks_usec()
 		game._physics_process(1.0 / 60.0)
 		spent.append((Time.get_ticks_usec() - t) / 1000.0)

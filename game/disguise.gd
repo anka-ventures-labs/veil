@@ -11,6 +11,9 @@ const EDGE := 7.0
 var offence := 0.0
 ## The heaviest reason, in words for the screen.
 var why := ""
+## All of them, the worst first: [weight, words, what helps]. The last may name
+## a key as {action}.
+var reasons: Array = []
 var zone := {"rank": 0, "tag": "street", "box": []}
 ## How well he goes under among the people about him, 0 to 1. From GOES_UNDER
 ## on he is one of them.
@@ -39,20 +42,20 @@ func weigh(game: Node3D) -> void:
 	var worst := 0.0
 	var all := 1.0
 	why = ""
-	var reasons: Array = []
+	reasons = []
 	_shown = 0.0
 	# A knife in the open hand is seen from a few steps off.
 	if p.wields != "" and not (p.wields == "spear" and state.worn == "watchman"): _shown = maxf(_shown, 9.0 if p.knife else 16.0)
 	if p.armed: _shown = game.rifle.shows() if game.rifle.has_method("shows") else INF
-	if p.carrying: reasons.append([1.0, "Carrying a body"])
-	if p.taking: reasons.append([1.0, "Seen with your hands on someone"])
-	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank]])
-	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after curfew"])
-	if game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof"])
-	if state.worn == "field": reasons.append([0.34, "Strange clothes"])
-	if p.crouched and not p.hidden: reasons.append([0.24, "Creeping"])
-	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running"])
-	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes"])
+	if p.carrying: reasons.append([1.0, "Carrying a body", "{use} to put it down"])
+	if p.taking: reasons.append([1.0, "Hands on somebody", ""])
+	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank], _way_in(game)])
+	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after curfew", "wear a guard's uniform" if "watchman" in state.clothes else "until 5:00"])
+	if game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof", "get down"])
+	if state.worn == "field": reasons.append([0.34, "Army uniform", "{dress} to change clothes"])
+	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
+	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
+	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes", "{dress} to change"])
 	for r: Array in reasons:
 		all *= 1.0 - r[0]
 		if r[0] > worst:
@@ -64,6 +67,9 @@ func weigh(game: Node3D) -> void:
 	if worst < 0.9: offence *= lerpf(1.0, 0.12, clampf(degree * 1.25, 0.0, 1.0))
 	if p.hidden: offence = maxf(offence, 0.5)
 	_unarmed = offence
+	# With a weapon it is the same for whoever is near enough to make it out.
+	if _shown > 0.0: reasons.append([1.0, {"knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(p.wields, "Gun") + (" in hand" if _shown == INF else " in hand, within %d m" % roundi(_shown)), "{slot1} to put away"])
+	reasons.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	# A weapon only counts with those near enough to see it.
 	if _shown > 0.0 and (_shown == INF or game.around(p.global_position, _shown).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up() and o.visible)):
 		offence = 1.0
@@ -73,6 +79,23 @@ func weigh(game: Node3D) -> void:
 ## The same as one of them sees it who is so far away.
 func offence_at(metres: float) -> float:
 	return 1.0 if metres < _shown else _unarmed
+
+
+## What a guard does who sees him now, as guard.gd has it: 0 nothing, 1 looks
+## twice, 2 stops and questions him, 3 goes for him.
+func verdict() -> int:
+	return step(1.0 if _shown > 0.0 else _unarmed)
+
+
+static func step(much: float) -> int:
+	return 0 if much < 0.08 else (1 if much < 0.2 else (2 if much < 0.68 else 3))
+
+
+## Which of his clothes would be let in here.
+func _way_in(game: Node3D) -> String:
+	for id: String in game.state.clothes:
+		if allowed(game.story.goods.clothes[id], zone, game.story): return "wear: " + game.story.goods.clothes[id].name.to_lower()
+	return "leave, or change clothes"
 
 
 func shown() -> float:

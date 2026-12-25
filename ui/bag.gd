@@ -43,14 +43,18 @@ func things() -> Array[Dictionary]:
 				"facts": [["Loaded", str(game.rifle.arms[id].gun.count())], ["Spare rounds", str(state.bag.get(game.rifle.GUNS[id].bag, 0))]]})
 		for id: String in ["sword", "spear", "crossbow", "flash", "smoke", "stone", "cracker", "thunder"]:
 			if state.has(id): out.append(_item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id))
+		# What the guards took is still his, and it says where it is.
+		for id: String in ["rifle", "pistol", "sword", "spear", "crossbow"]:
+			if game.watch.seized(id) and not game.has_hand(id): out.append({"icon": id, "hue": MUTE, "name": game.rifle.GUNS[id].name if id in ["rifle", "pistol"] else items[id].name, "count": -1, "off": true, "does": "Locked up",
+				"line": "The guards took this. It is in the evidence chest in %s. Follow the mission \"Get Your Weapons Back\"." % state.evidence.name})
 	if leaf in [0, 2]:
 		if state.know("has.vest"): out.append({"icon": "armor", "name": "Body armor", "count": int(state.armor), "line": "Takes most of the damage for you until it is used up. Repair it under Crafting.", "does": ""})
 		if state.know("has.glass"): out.append({"icon": "glass", "name": "Binoculars", "count": -1, "line": "Look at a guard for a moment to mark him. He then shows on your map and through walls.", "does": "Use", "act": game._raise_glass})
 		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "on": false, "line": "Lets you see in the dark.", "does": "Take off" if game.goggles.on else "Put on", "act": func() -> void: game.goggles.on = not game.goggles.on})
 	if leaf in [0, 2, 5]:
 		for id: String in ["medkit", "medicine", "ration", "bun"]:
-			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= 100.0))
-	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= 100.0))
+			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.FULL))
+	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= state.FULL))
 	if leaf in [0, 2]:
 		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon"]:
 			if state.has(id): out.append(_item(id, items[id]))
@@ -165,7 +169,7 @@ func _draw() -> void:
 ## How he is, and what others see in him.
 func _self(p: Vector2, wide: float) -> void:
 	var state: RefCounted = game.state
-	_bar(p, wide, "heart", "Health", state.health / 100.0, "%d / 100" % int(state.health), RED if state.health < 35 else Color("8fc98a"))
+	_bar(p, wide, "heart", "Health", state.health / state.FULL, "%d / %d" % [ceili(state.health), int(state.FULL)], RED if state.health < state.FULL * 0.3 else Color("8fc98a"))
 	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / 100" % roundi(game.player.stamina * 100), Color("7fb4d8"))
 	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
 	var y := p.y + 196
@@ -182,9 +186,9 @@ func _ways(p: Vector2, wide: float) -> void:
 	txt(p + Vector2(0, 14), "Other ways to heal", 17, GOLD, BOLD)
 	var y := p.y + 34
 	var known := func(fact: String) -> bool: return game.state.know(fact)
-	for row: Array in [["Wait", "Half of your health returns once you are safe.", true], ["Sit down", "On any bench: about 3 health a second.", true],
+	for row: Array in [["Wait", "Two thirds of your health return once you are safe.", true], ["Sit down", "On any bench: about 4 health a second.", true],
 		["Sleep", "Farmhouse or hideout. Four hours heal everything.", known.call("zhou.fed")], ["Ask Lan", "She bandages your wounds. Full health.", known.call("lan.met")],
-		["Ask Auntie Zhou", "A hot meal. 50 health.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
+		["Ask Auntie Zhou", "A hot meal. 80 health.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
 		if not row[2]: continue
 		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
 		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))

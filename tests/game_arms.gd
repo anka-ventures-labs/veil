@@ -316,7 +316,7 @@ func _still() -> void:
 		await _aimed("rifle", OPEN + Vector3(0, 6, -80))
 		game.rifle.pull()
 		game.throwing.blast(OPEN + Vector3(0, 0.2, -9))
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		var worst := 0.0
 		for i in 30:
 			await physics_frame

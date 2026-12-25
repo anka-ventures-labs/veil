@@ -128,6 +128,13 @@ laid over Atum World's data sheets.
 - **Trigger.** `pull()` and `let_go()`; `fire()` is both. The bolt is worked 0.22 s after
   the trigger is let go, so one can hold it and watch the hit through the scope.
 - **Rest.** Something solid 0.1 to 0.65 m below the eye, just ahead, steadies the gun.
+- **Trouble.** `Disguise.verdict` says what a guard would do who saw the player now: nothing, look twice,
+  stop him, attack. `reasons` holds why and what helps. `Watch.heat` is how hard they are after him, 0 to 5
+  stars, and how long until it is over. `ui/trouble.gd` draws both, and ? and ! over the guards' heads.
+- **Keys of a fight.** `reach.grip` is about living people only (F, Q). Bodies are `reach.use` (E, held to
+  carry) and are not offered at all while a hunter is within 12 m (`fight.hot`).
+- **Health.** `State.FULL` is 150. Two thirds come back by themselves. How many guards strike at the same
+  time is `crowd` in `Settings.LEVELS`.
 - **Uniforms.** A guard's coat is never the one they look for: `Disguise.describe` passes over it. Other
   clothes are known for four minutes, or a day after a beating, and for no longer than the next night's sleep.
 - **What is lost.** A beating costs guns, blades, ammunition and grenades, and half the coin over five. The

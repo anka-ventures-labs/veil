@@ -20,7 +20,7 @@ func play() -> void:
 	part("The market")
 	var most := 0.0
 	var ok := await walk_to(Vector3(30, 0, 0), false, 1.5)
-	check(ok and game.state.health == 100.0 and not game.watch.hunted(), "a stranger in a coat walks the market unharmed", p.global_position)
+	check(ok and game.state.health == game.State.FULL and not game.watch.hunted(), "a stranger in a coat walks the market unharmed", p.global_position)
 	for i in 10:
 		var crowd_at: Vector3 = _thick()
 		await walk_to(crowd_at, false, 1.2, 20.0)
@@ -56,7 +56,7 @@ func play() -> void:
 	p.puppet = true
 	game.watch.forget_all()
 	part("A takedown and a shot")
-	game.state.health = 100.0
+	game.state.health = game.State.FULL
 	# The save was made with the rifle out, and others would see it.
 	game.draw_rifle(false)
 	g = _lonely()

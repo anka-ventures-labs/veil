@@ -5,17 +5,20 @@ extends Node
 ##
 ##   left button   a blow. One after another they make a string: 1, 2, 3, 4
 ##   F             turns a blow that is coming, or else a kick, which opens a guard
-##   right button  keeps eyes on one man, with the hands up: blows cost a third
+##   Q             the knife
+##   right button  keeps eyes on one man, with the hands up: blows cost a fifth
 ##   Space         a quick step aside or back, during which nothing hits
 ##
 ## Friends are never picked, whatever is pressed.
 
 ## act, seconds until it lands, seconds until the next, harm, metres it reaches
-const FISTS := [["jab", 0.15, 0.30, 15.0, 1.45], ["cross", 0.20, 0.38, 22.0, 1.45], ["jab", 0.15, 0.30, 15.0, 1.45], ["hook", 0.25, 0.52, 32.0, 1.40]]
-const KNIFE := [["slash", 0.24, 0.40, 40.0, 1.50], ["stab", 0.20, 0.42, 55.0, 1.55]]
-const SWORD := [["cut", 0.33, 0.56, 62.0, 1.95, 1.65], ["cut", 0.33, 0.56, 62.0, 1.95, 1.65], ["thrust", 0.40, 0.62, 80.0, 2.0, 1.75]]
-const SPEAR := [["thrust", 0.38, 0.62, 55.0, 2.7, 1.8]]
-const KICK := ["kick", 0.30, 0.66, 18.0, 1.65]
+const FISTS := [["jab", 0.15, 0.28, 22.0, 1.50], ["cross", 0.20, 0.36, 32.0, 1.50], ["jab", 0.15, 0.28, 22.0, 1.50], ["hook", 0.25, 0.50, 45.0, 1.45]]
+const KNIFE := [["slash", 0.24, 0.38, 52.0, 1.55], ["stab", 0.20, 0.40, 70.0, 1.60]]
+## Q in a fight: the knife, whatever else is in the hands.
+const STAB := ["stab", 0.20, 0.52, 70.0, 1.60]
+const SWORD := [["cut", 0.33, 0.56, 75.0, 1.95, 1.65], ["cut", 0.33, 0.56, 75.0, 1.95, 1.65], ["thrust", 0.40, 0.62, 95.0, 2.0, 1.75]]
+const SPEAR := [["thrust", 0.38, 0.62, 70.0, 2.7, 1.8]]
+const KICK := ["kick", 0.28, 0.60, 28.0, 1.70]
 ## With a gun in the hands, its butt.
 const BUTT := ["", 0.12, 0.60, 40.0, 1.55]
 ## How far he steps in for a blow, and how far off a man still counts.
@@ -25,7 +28,7 @@ const LOCK := 9.0
 const DODGE := 0.42
 const SAFE := 0.34
 const DASH := 5.6
-const WIND := 0.12
+const WIND := 0.08
 ## Seconds after which a string of blows begins again.
 const STRING := 0.9
 
@@ -59,6 +62,12 @@ static func hostile(who: Variant) -> bool:
 
 
 ## In a fight: somebody near is after him, or he has just hit somebody.
+## Is somebody after him close by? Then the hands are for fighting, and nobody
+## picks up a body instead.
+func hot() -> bool:
+	return on() or game.around(game.player.global_position, 12.0).any(func(g: Node3D) -> bool: return hostile(g) and g.mind == g.Mind.HUNT)
+
+
 func on() -> bool:
 	if locked and hostile(foe): return true
 	if game.state.elapsed - hit_at < 4.0 and hostile(last) and last.global_position.distance_to(game.player.global_position) < 6.0: return true
@@ -146,6 +155,15 @@ func kick() -> bool:
 	return true
 
 
+## The knife, out of whatever he is doing.
+func stab() -> void:
+	if not able() or not _blow.is_empty() or pick(3.0) == null: return
+	if not game.has_hand("knife"): return
+	if game.player.armed: game.draw_rifle(false)
+	game.player.wields = "knife"
+	_swing(STAB)
+
+
 func _swing(blow: Array) -> void:
 	var p: Node3D = game.player
 	_blow = blow
@@ -155,7 +173,7 @@ func _swing(blow: Array) -> void:
 	_whom = pick(blow[4] + LUNGE)
 	p.crouch(false)
 	if p.hidden: p.stop_doing()
-	p.stamina = maxf(0.0, p.stamina - 0.025)
+	p.stamina = maxf(0.0, p.stamina - 0.012)
 	if blow[0] != "": p.person.act(blow[0], blow[5] if blow.size() > 5 else 1.0)
 	else: game.view.jolt(0.35)
 	game.cues.play("swing", p.global_position)
@@ -285,7 +303,7 @@ func takes(from: Vector3) -> float:
 	var to := from - p.global_position
 	to.y = 0.0
 	if to.normalized().dot(p.forward()) < 0.2: return 1.0
-	p.stamina = maxf(0.0, p.stamina - 0.12)
+	p.stamina = maxf(0.0, p.stamina - 0.07)
 	game.cues.play("parry", p.eye())
 	game.fx.spark(p.eye() + p.forward() * 0.4 - Vector3(0, 0.2, 0), 0.3)
-	return 0.3
+	return 0.2

@@ -221,3 +221,13 @@ Not there: fists against townspeople, and wounds that show.
 - Hit-stop and slow motion set `Engine.time_scale` and are off while `game.testing`. The one test that
   covers them turns that off for a second.
 - The spare knife: `bow.knife_out` is not saved on purpose, so that a save can never lose the knife.
+
+### After the third play-through
+
+- **The crossbow that was not there.** A save from before crossbows had no `bolt` in its bag, and the HUD
+  read it every frame: the error stopped everything drawn after it, the weapon wheel too. `State.unpack` now
+  fills in what a save does not know. A weapon the guards took says where it is instead of "none left".
+- **F** lifted a body in the middle of a fight. Bodies are on E now.
+- A guard who fought and saw a body went off to search for the man before him. Not any more.
+- Tests start from a fresh game. `game_fight.gd`, `_older`, starts from an old one: extend it with each
+  thing that a save can lack.

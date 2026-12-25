@@ -258,7 +258,7 @@ func overhear(id: String) -> void:
 	for i in 40:
 		if id in game.state.heard: break
 		game.watch.forget_all()
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		await seconds(1.0)
 	check(id in game.state.heard, "overheard: " + id, [game.gossip._scenes.map(func(s: Dictionary) -> String: return s.x.id), game.player.global_position.distance_to(at)])
 

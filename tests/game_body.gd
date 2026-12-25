@@ -79,14 +79,14 @@ func _climbs() -> void:
 		box.free()
 		await seconds(0.8)
 	for drop: Array in [[2.4, 0.0], [6.0, 5.0], [14.0, 60.0]]:
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		await put(OPEN + Vector3(0, drop[0], 0))
 		await seconds(2.5)
-		var lost: float = 100.0 - game.state.health
+		var lost: float = game.State.FULL - game.state.health
 		check(lost == 0.0 if drop[1] == 0.0 else lost > drop[1], "a drop of %.1f m costs %d" % [drop[0], int(lost)])
 		p.gone = false
 		game._taken = -1.0
-	game.state.health = 100.0
+	game.state.health = game.State.FULL
 
 
 func _shoots() -> void:

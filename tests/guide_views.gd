@@ -146,6 +146,60 @@ func _begin() -> void:
 			for k in 3:
 				await seconds([0.34, 0.34, 0.4][k])
 				await shot("take_%s_%d" % ["knife" if kill else "arm", k])
+	if _on("trouble"):
+		await fresh(10.0)
+		await empty_streets()
+		game.state.facts.merge({"has.knife": true, "has.vest": true, "has.rifle": true}, true)
+		game.state.missions.told = 3
+		game.state.missions.at = {"teahouse": 0, "camp": 0}
+		game.state.missions.done = ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"]
+		game.state.missions.followed = "teahouse"
+		game.guide.cards.clear()
+		for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+		game.state.worn = "townsman"
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		await seconds(1.5)
+		await shot("trouble_none")
+		game.equip("rifle")
+		game.player.wish = Vector2.ZERO
+		await seconds(0.4)
+		await shot("trouble_gun")
+		game.equip("")
+		game.state.hour = 21.0
+		game.state.clothes.append("watchman")
+		game.disguise.describe("townsman", game.state.elapsed)
+		game.player.crouch(true)
+		await seconds(0.5)
+		await shot("trouble_night")
+		game.player.crouch(false)
+		game.state.hour = 10.0
+		var a := one_guard(Vector3(31, 0, 0.4), -PI * 0.5)
+		var b := one_guard(Vector3(28, 0, 2.4), -PI * 0.5, true)
+		await seconds(0.3)
+		a.search_at(Vector3(38, 0, 1), 30.0)
+		await seconds(0.1)
+		await shot("trouble_one")
+		game.equip("knife")
+		a.spot()
+		b.spot()
+		game.watch.wards[game.ward] = 80.0
+		await seconds(0.9)
+		await shot("trouble_four")
+		game.open("controls")
+		await shot("controls")
+		game.open("")
+		game.watch.wards.clear()
+		game.knocked(b, Vector3.ZERO)
+		game.knocked(a, Vector3.ZERO)
+		await put(a.global_position + Vector3(0.7, 0, 0), PI * 0.5)
+		await seconds(5.0)
+		game.reach.look()
+		await shot("trouble_body")
+		var c := one_guard(a.global_position + Vector3(-1.4, 0, 0.2), -PI * 0.5)
+		c.spot()
+		await seconds(0.5)
+		game.reach.look()
+		await shot("trouble_fight")
 	if _on("loot"):
 		await fresh(10.0)
 		await empty_streets()

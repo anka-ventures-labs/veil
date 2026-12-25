@@ -2,7 +2,9 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
-const VERSION := 3
+const VERSION := 4
+## Health of a man in one piece. More than anybody else here has.
+const FULL := 150.0
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
@@ -12,7 +14,7 @@ var day := 1
 var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
-var health := 100.0
+var health := FULL
 ## What is left in the plates of the vest, 0 to 100.
 var armor := 0.0
 ## The crossbow is wound and has a bolt in it.
@@ -106,4 +108,7 @@ func pack() -> Dictionary:
 
 func unpack(data: Dictionary) -> void:
 	for key: String in KEPT:
-		if data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])
+		if data.has(key) and key == "bag":
+			# What an older save had never heard of he has none of.
+			for item: String in data.bag: bag[item] = data.bag[item]
+		elif data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])

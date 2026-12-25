@@ -7,7 +7,7 @@ const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 ## Shorter words than those of the settings, where there is less room.
-const SAID := {"run": "Run; steady the scope", "takedown": "Kick, counter; knock out", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; lock on, block", "fire": "Fire, throw, punch", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
+const SAID := {"use": "Talk, take; hold: carry body", "run": "Run; steady the scope", "takedown": "Kick, counter; knock out", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; lock on, block", "fire": "Fire, throw, punch", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
 
 var kind := ""
 var pages: RefCounted
@@ -286,7 +286,7 @@ func _controls() -> void:
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
 	txt(o + Vector2(40, 70), "Controls", 38, PAPER, SERIF)
-	txt(o + Vector2(wide - 40, 66), "Move the mouse to look around", 16, MUTE, BOLD, 2)
+	txt(o + Vector2(wide - 40, 66), "Look around with the mouse or the arrow keys", 16, MUTE, BOLD, 2)
 	rule(o + Vector2(40, 96), o + Vector2(wide - 40, 96))
 	var column := (wide - 80) / Controls.GROUPS.size()
 	for i in Controls.GROUPS.size():

@@ -92,7 +92,7 @@ func _walls() -> void:
 		await seconds(0.5)
 		p.wish = Vector2.ZERO
 		await seconds(0.8)
-		check(p.global_position.z > row[1].z + 1.6 and p.global_position.y < 1.0 and game.state.health == 100.0, "and he comes down inside unhurt", p.global_position.snappedf(0.1))
+		check(p.global_position.z > row[1].z + 1.6 and p.global_position.y < 1.0 and game.state.health == game.State.FULL, "and he comes down inside unhurt", p.global_position.snappedf(0.1))
 	await put(Vector3(-44, 0, 18.8), PI)
 	p.stamina = 0.1
 	p.jump()
@@ -127,7 +127,7 @@ func _ropes() -> void:
 		await until(func() -> bool: return p.doing != "ladder", 25.0)
 		p.wish = Vector2.ZERO
 		await seconds(0.4)
-		check(down and p.global_position.y < top - 2.0 and game.state.health == 100.0, "and down again unhurt", p.global_position.snappedf(0.1))
+		check(down and p.global_position.y < top - 2.0 and game.state.health == game.State.FULL, "and down again unhurt", p.global_position.snappedf(0.1))
 
 
 func _locks() -> void:
@@ -181,4 +181,4 @@ func _palace() -> void:
 	check(use_named("Read: Four letters"), "and what lies on his table read")
 	if game.page == "read": game.open("")
 	physics_frame.disconnect(look)
-	check(most[0] < 1.0 and game.state.health == 100.0, "and nobody is sure of him", snappedf(most[0], 0.01))
+	check(most[0] < 1.0 and game.state.health == game.State.FULL, "and nobody is sure of him", snappedf(most[0], 0.01))

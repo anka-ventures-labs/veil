@@ -22,6 +22,8 @@ var _pitch := 0.0
 ## How far to the side of the player's head the talk is seen from.
 var _beside := 0.56
 var _near_by := 0.0
+## How long an arrow key has been down, to 1.
+var _held := 0.0
 var _side := 0.0
 var _from_yaw := 0.0
 
@@ -72,6 +74,16 @@ func turn(by: Vector2) -> void:
 	p.pitch = clampf(p.pitch - by.y, -1.4, 1.35)
 
 
+## The arrow keys look about as the mouse does: a touch for a little, held for
+## more. The weapon wheel slows the world, but not the hand.
+func _by_keys(dt: float) -> void:
+	var way := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	_held = minf(1.0, _held + dt / 0.35) if way.length() > 0.1 else 0.0
+	if _held <= 0.0: return
+	if game.wheel_up: game.wheel_at = (game.wheel_at + way * 420.0 * dt / maxf(Engine.time_scale, 0.05)).limit_length(120.0)
+	else: turn(way * Vector2(2.6, 1.5) * lerpf(0.25, 1.0, _held) * dt)
+
+
 func _fits(at: Vector3) -> bool:
 	_probe.transform.origin = at
 	return get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
@@ -89,6 +101,7 @@ func tick(dt: float) -> void:
 	if p.puppet == false:
 		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 		if stick.length() > 0.14: turn(stick * stick.length() * 3.0 * dt)
+		_by_keys(dt)
 	body.strength = game.settings.of("shake")
 	body.tick(dt)
 	var base: float = game.settings.of("fov")

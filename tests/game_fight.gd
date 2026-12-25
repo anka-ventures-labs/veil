@@ -23,6 +23,10 @@ func play() -> void:
 	await _silent()
 	await _falls()
 	await _caught()
+	await _one_key()
+	await _by_arrows()
+	await _trouble()
+	await _older()
 
 
 func key(action: String, down := true) -> void:
@@ -114,16 +118,16 @@ func _defence() -> void:
 	part("Blocking, stepping aside, turning a blow")
 	var g: Node3D = await ring(1.8)
 	var p: Node3D = game.player
-	await until(func() -> bool: return game.state.health < 100.0, 6.0)
-	var full: float = 100.0 - game.state.health
+	await until(func() -> bool: return game.state.health < game.State.FULL, 6.0)
+	var full: float = game.State.FULL - game.state.health
 	check(full > 15.0, "a spear that lands costs", full)
 	g = await ring(1.8)
 	p = game.player
 	key("aim")
 	await seconds(0.1)
 	check(game.fight.locked and game.fight.foe == g and not p.armed, "right mouse keeps eyes on him, and draws no gun")
-	await until(func() -> bool: return game.state.health < 100.0, 6.0)
-	check(100.0 - game.state.health < full * 0.4, "with the hands up it costs a third", 100.0 - game.state.health)
+	await until(func() -> bool: return game.state.health < game.State.FULL, 6.0)
+	check(game.State.FULL - game.state.health < full * 0.4, "with the hands up it costs a fifth", game.State.FULL - game.state.health)
 	key("aim", false)
 	await seconds(0.05)
 	check(not game.fight.locked, "until it is let go")
@@ -134,13 +138,13 @@ func _defence() -> void:
 	var from: Vector3 = p.global_position
 	await tap("jump")
 	await seconds(0.5)
-	check(game.state.health == 100.0 and p.global_position.distance_to(from) > 0.8, "a step aside in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
+	check(game.state.health == game.State.FULL and p.global_position.distance_to(from) > 0.8, "a step aside in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
 	g = await ring(1.8)
 	p = game.player
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.35, 6.0)
 	check(game.reach.coming(), "a blow on its way is shown")
 	await tap("takedown")
-	check(g.staggered > 1.0 and game.state.health == 100.0, "F turns it, and he reels", g.staggered)
+	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "F turns it, and he reels", g.staggered)
 	await seconds(0.2)
 	game.reach.look()
 	check(game.reach.grip.has("who"), "and can be finished")
@@ -162,7 +166,7 @@ func _two() -> void:
 	var most := 0
 	for i in 240:
 		most = maxi(most, game.watch.guards.filter(func(g: Node3D) -> bool: return g.striking >= 0.0).size())
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		await physics_frame
 	check(most in [1, 2], "of five only two strike at a time", most)
 
@@ -266,7 +270,7 @@ func _armor() -> void:
 	await ring(20.0, false)
 	game.state.armor = 100.0
 	game.player.hurt(40.0, Vector3.ZERO)
-	check(game.state.health == 90.0 and game.state.armor == 70.0, "takes three quarters", [game.state.health, game.state.armor])
+	check(game.state.health == 140.0 and game.state.armor == 70.0, "takes three quarters", [game.state.health, game.state.armor])
 	game.state.bag.salvage = 3
 	var mend: Dictionary = game.story.goods.recipes.filter(func(r: Dictionary) -> bool: return r.gives.has("armor"))[0]
 	check(game.economy.make(mend) and game.state.armor == 100.0, "and is mended with salvage")
@@ -280,24 +284,25 @@ func _healing() -> void:
 	var p: Node3D = game.player
 	p.puppet = false
 	game.state.bag.merge({"bun": 1, "ration": 1, "medicine": 1, "medkit": 1}, true)
-	game.state.health = 85.0
+	game.state.health = 125.0
 	check(game.healing.best() == "bun", "for a scratch, a bun")
 	await tap("heal")
 	await seconds(2.0)
-	check(game.state.health == 100.0 and game.state.bag.bun == 0, "T eats it", game.state.health)
+	check(game.state.health == game.State.FULL and game.state.bag.bun == 0, "T eats it", game.state.health)
 	game.state.health = 10.0
 	check(game.healing.best() == "medkit", "near death, the med kit")
 	await tap("heal")
 	await seconds(3.0)
-	check(game.state.health == 100.0, "which mends everything", game.state.health)
+	check(game.state.health == game.State.FULL, "which mends everything", game.state.health)
 	game.state.health = 60.0
 	p.begin("sit", -1.0)
 	await seconds(5.0)
 	check(game.state.health > 70.0, "sitting down does, slowly", game.state.health)
 	p.stop_doing()
 	game.state.health = 40.0
+	game.state.hour = 10.0
 	game.wait_until(12.0, false)
-	check(game.state.health > 60.0 and game.state.health < 75.0, "so does waiting", game.state.health)
+	check(game.state.health > 70.0 and game.state.health < 85.0, "so does waiting", game.state.health)
 	game.state.facts["zhou.fed"] = true
 	game.state.health = 10.0
 	await put(game.ways.nearest(game.spot("farm_house", [0.8, 0, -0.2])))
@@ -305,7 +310,7 @@ func _healing() -> void:
 	check(use_named("Sleep") and game.page == "sleep", "there is a bed at the farm", game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
 	game.ui.page.at = 0
 	game.wait_until(17.0, true)
-	check(game.state.health == 100.0, "where a sleep mends everything", game.state.health)
+	check(game.state.health == game.State.FULL, "where a sleep mends everything", game.state.health)
 	game.state.facts["lan.met"] = true
 	for id: String in ["lan", "zhou"]:
 		game.state.health = 30.0
@@ -322,7 +327,7 @@ func _healing() -> void:
 		await seconds(0.2)
 		if game.page == "scene": game.cinema.finish()
 		await seconds(0.1)
-		check(game.state.health >= (100.0 if id == "lan" else 80.0) and game.page == "", "and gives it", [game.state.health, game.page])
+		check(game.state.health >= (150.0 if id == "lan" else 80.0) and game.page == "", "and gives it", [game.state.health, game.page])
 
 
 ## People are taken out of the world all the time: a stage is struck, a day
@@ -475,9 +480,11 @@ func _silent() -> void:
 		await seconds(1.7)
 		check(g.life == (g.Life.DEAD if kill else g.Life.OUT), "with the knife he dies" if kill else "with the arm he sleeps", g.life)
 		check(game.reach.next == other, "and the next one can be reached at once", game.reach.next)
+		# He has heard it by now. If he is striking already, F turns the blow, as it should.
+		var at_once: bool = other.striking < 0.0
 		await tap("kill" if kill else "takedown")
-		await seconds(1.2)
-		check(not other.up(), "in one rush", [other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
+		await seconds(0.2 if not at_once else 1.2)
+		check(not other.up() or not at_once and other.staggered > 0.0, "in one rush, or his blow is turned", [at_once, other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
 
 
 func _falls() -> void:
@@ -552,3 +559,126 @@ func _caught() -> void:
 	game.ui.book.choose()
 	check(game.missions.followed().id == "only_door", "any can be picked from the list", ids)
 	game.open("")
+
+
+## The key that lifted a body was the key of the fight.
+func _one_key() -> void:
+	part("Bodies and fighting do not share a key")
+	var g: Node3D = await ring(1.4)
+	var p: Node3D = game.player
+	var dead := one_guard(YARD + Vector3(0.4, 0, 0.7), 0.0)
+	game.killed(dead, Vector3.ZERO, "knife")
+	await seconds(0.5)
+	game.reach.look()
+	check(not "body" in game.reach.use.get("label", "") and not game.reach.grip.has("act"), "with an enemy near no body is offered", [game.reach.use.get("label"), game.reach.grip])
+	g.staggered = 0.0
+	await tap("takedown")
+	await seconds(0.7)
+	check(p.carrying == null and p.doing == "" and (g.grit < g.full_grit() or g.staggered > 0.0), "F over a body kicks or counters", [p.doing, g.grit])
+	g.grit = 100.0
+	await tap("kill")
+	await seconds(0.6)
+	check(g.grit < 100.0 and game.in_hand() == "knife", "Q is the knife in a fight", g.grit)
+	game.knocked(g, Vector3.ZERO)
+	await seconds(5.0)
+	await put(dead.global_position + Vector3(0.5, 0, 0))
+	game.reach.look()
+	check(game.reach.use.label == "Search the body" and game.reach.use.hold[0] == "Carry the body", "when it is over, both are there", game.reach.use.get("label"))
+	await tap("use")
+	await seconds(1.2)
+	check(game.page == "loot", "a tap searches", game.page)
+	game.open("")
+	await put(dead.global_position + Vector3(0.5, 0, 0))
+	game.reach.look()
+	key("use")
+	await seconds(0.5)
+	key("use", false)
+	await seconds(1.2)
+	check(p.carrying != null and game.page == "", "held down it carries", [p.doing, game.page])
+	var next := one_guard(p.global_position + p.forward() * 1.6, p.yaw + PI)
+	next.spot()
+	await tap("fire")
+	check(p.carrying == null, "to strike he lets it fall")
+	next.busy = 0.0
+
+
+func _by_arrows() -> void:
+	part("Arrow keys")
+	await fresh(10.0)
+	await empty_streets()
+	await put(YARD, 0.0)
+	var p: Node3D = game.player
+	p.puppet = false
+	for row: Array in [["look_right", -1.0, 0.0], ["look_left", 1.0, 0.0], ["look_up", 0.0, 1.0], ["look_down", 0.0, -1.0]]:
+		p.yaw = 0.0
+		p.pitch = 0.0
+		key(row[0])
+		await seconds(0.5)
+		key(row[0], false)
+		await seconds(0.1)
+		check(signf(snappedf(p.yaw, 0.05)) == row[1] and signf(snappedf(p.pitch, 0.05)) == row[2] and absf(p.yaw) + absf(p.pitch) > 0.25, "%s turns the view" % row[0], [p.yaw, p.pitch])
+	check(p.global_position.distance_to(YARD) < 0.3, "and he stays where he is")
+
+
+func _trouble() -> void:
+	part("How much trouble he is in")
+	await fresh(10.0)
+	await empty_streets()
+	await put(YARD)
+	var p: Node3D = game.player
+	var d: RefCounted = game.disguise
+	p.puppet = false
+	game.state.facts.merge({"has.knife": true, "has.rifle": true}, true)
+	game.state.worn = "townsman"
+	d.described.clear()
+	game._weigh()
+	check(d.verdict() == 0 and game.watch.heat().level == 0, "a farmer in the street: none", [d.verdict(), d.reasons, game.watch.heat()])
+	game.equip("rifle")
+	game._weigh()
+	check(d.verdict() == 3 and "in hand" in d.reasons[0][1] and "slot1" in d.reasons[0][2], "a gun out: they would attack, though nobody is there", d.reasons)
+	game.equip("")
+	game.state.worn = "field"
+	game._weigh()
+	check(d.verdict() == 2, "army uniform: they would stop him", [d.verdict(), d.reasons])
+	game.state.worn = "townsman"
+	var g := one_guard(YARD + Vector3(-9, 0, 0), -PI * 0.5)
+	await seconds(0.2)
+	g.search_at(YARD, 20.0)
+	check(game.watch.heat().level == 1, "one who looks for him: one star", game.watch.heat())
+	g.spot()
+	g.seen = true
+	var h: Dictionary = game.watch.heat()
+	check(h.level == 2 and h.seen, "one who hunts him: two", h)
+	g.seen = false
+	g.known_at = game.state.elapsed - 3.0
+	h = game.watch.heat()
+	check(h.level == 2 and not h.seen and h.left > 10.0 and h.left < h.most, "out of sight they say how long", h)
+	game.watch.wards[game.ward] = 50.0
+	check(game.watch.heat().level == 4, "with the drum, four")
+	game.watch.city = 50.0
+	check(game.watch.heat().level == 5, "the whole city, five")
+	game.watch.city = 0.0
+	game.watch.wards.clear()
+
+
+## A save from before there were crossbows.
+func _older() -> void:
+	part("An older save")
+	await fresh(10.0)
+	game.state.health = 100.0
+	game.save("1")
+	var data: Dictionary = game.Saves.read("1")
+	data.version = 3
+	for item: String in ["spear", "sword", "crossbow", "bolt"]: data.state.bag.erase(item)
+	game.begin(game.Saves.bring_up(data, game.State.VERSION))
+	game.open("")
+	check(game.state.health == game.State.FULL, "who was whole is whole", game.state.health)
+	check(game.state.bag.get("bolt", -1) == 0, "what it did not know of is there, and none of it", game.state.bag)
+	game.state.give("crossbow", 1)
+	game.equip("crossbow")
+	await seconds(0.3)
+	check(game.in_hand() == "crossbow", "a crossbow without bolts can be held")
+	game.watch.taken("beaten")
+	game.notices.clear()
+	await tap("slot6")
+	check(not game.notices.is_empty() and "Locked up" in game.notices[0].text, "and when it is taken, he is told where it is", game.notices)

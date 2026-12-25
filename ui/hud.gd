@@ -5,6 +5,7 @@ extends "res://ui/ink.gd"
 const Controls := preload("res://game/controls.gd")
 const Stealth := preload("res://ui/stealth.gd")
 const Icons := preload("res://ui/icons.gd")
+const Trouble := preload("res://ui/trouble.gd")
 const Minimap := preload("res://ui/minimap.gd")
 ## The small map: how far from the edges, and how large.
 const CHART := Rect2(40, 62, 248, 168)
@@ -108,8 +109,11 @@ func _draw() -> void:
 		_things(state, p)
 		_prompts(mid, p)
 		_strip(mid, p)
-		_card(mid)
+		if not game.watch.hunted(): _card(mid)
+		Trouble.heads(self, game)
 	Stealth.draw(self, game)
+	if not glass:
+		Trouble.panel(self, game)
 	_lesson()
 	_ward_name()
 	_lines(mid)
@@ -225,40 +229,14 @@ func _arcs(mid: Vector2) -> void:
 func _status(state: RefCounted, p: Node3D) -> void:
 	var left := CHART.position.x
 	var foot := size.y - CHART.position.y
-	var at := Vector2(left + 24, foot - (CHART.size.y + 44 if _with_map() else 42.0))
-	var d: RefCounted = game.disguise
-	var line := ""
-	var c := MUTE
-	var watch: Node3D = game.watch
-	if watch.hunted():
-		line = "They see you" if watch.guards.any(func(g: Node3D) -> bool: return g.up() and g.seen) else "They have lost sight of you"
-		c = RED
-	elif p.hidden: line = "Hidden"
-	elif d.blended: line = "Blending in"
-	elif d.offence > 0.15:
-		line = d.why
-		c = GOLD if d.offence < 0.7 else RED
-	elif watch.searched():
-		line = "They are looking"
-		c = GOLD
-	elif watch.alarmed(game.ward):
-		line = "Alarm in this district"
-		c = GOLD
-	_touch("line", line)
-	var a := 1.0 if line != "" else 0.0
-	if p.hidden or d.blended: c = JADE
-	txt(at, line, 16, Color(c, a), BOLD, 0, true)
-	# How much light falls on the player, as a moon that fills.
-	var dark: float = 1.0 - game.light_on_player
-	var moon := at + Vector2(-10, -5)
-	Icons.draw(self, "heart", Vector2(left - 13, foot + 12), 8, RED if state.health < 35 else Color("8fc98a"))
+	Icons.draw(self, "heart", Vector2(left - 13, foot + 12), 8, RED if state.health < state.FULL * 0.3 else Color("8fc98a"))
 	Icons.draw(self, "bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
 	var health := 1.0
 	if health > 0.0:
 		var bar := Rect2(left, foot + 7, CHART.size.x * (0.63 if state.know("has.vest") else 1.0), 10)
 		draw_rect(bar, Color(INK, 0.7 * health))
-		bar.size.x *= state.health / 100.0
-		draw_rect(bar, Color(RED if state.health < 35 else Color("8fc98a"), health))
+		bar.size.x *= state.health / state.FULL
+		draw_rect(bar, Color(RED if state.health < state.FULL * 0.3 else Color("8fc98a"), health))
 	# The plates, as a second bar on the end of the first, as in any such game.
 	if state.know("has.vest"):
 		var plates := Rect2(left + CHART.size.x * 0.64, foot + 7, CHART.size.x * 0.36, 10)
@@ -268,9 +246,9 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		draw_rect(plates, Color("8aa0c8"))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8"))
-	if state.health < 70 and not p.gone and p.doing == "":
+	if state.health < state.FULL * 0.7 and not p.gone and p.doing == "":
 		var with: String = game.healing.best()
-		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], 100.0 - state.health)], 320, 16, PAPER)
+		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.FULL - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
 	if goods > 0.0:
 		var s := "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
@@ -304,7 +282,9 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if p.gone: return
 	var rows: Array = []
 	var reach: Node = game.reach
-	if not reach.use.is_empty(): rows.append([Controls.hint("use"), reach.use.label])
+	if not reach.use.is_empty():
+		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
+		rows.append([Controls.hint("use"), reach.use.label])
 	if not reach.grip.is_empty():
 		if reach.grip.has("who"):
 			# Nobody at a kitchen table wants to be reminded that they could.
@@ -361,14 +341,19 @@ func _lines(mid: Vector2) -> void:
 
 ## The mission that is followed, what to do now, how, and how far it is.
 func _objective() -> void:
-	if not game.settings.of("tracker") or game.player.scoped or game.player.gone: return
+	if game.player.scoped or game.player.gone: return
+	var heat: int = game.watch.heat().level
+	if heat > int(_was.get("heat", 0)): _until.heat = _time
+	_was.heat = heat
+	var y := 40.0
+	y += Trouble.stars(self, game, Vector2(size.x - 40 - 336, y), 336.0, _time, clampf((float(_until.get("heat", -9.0)) + 0.5 - _time) / 0.5, 0.0, 1.0))
+	if not game.settings.of("tracker"): return
 	var row: Dictionary = game.missions.followed()
 	var pinned: bool = game.state.tracked != ""
 	if row.is_empty() and not pinned: return
 	var fresh := clampf((float(_until.get("objective", -99.0)) + 6.0 - _time) / 1.5, 0.0, 1.0)
 	var wide := 336.0
 	var x := size.x - 40 - wide
-	var y := 40.0
 	var step: Dictionary = game.missions.step_of(row.id) if not row.is_empty() else {}
 	var help: String = step.get("help", "")
 	var text: String = step.get("text", "")
@@ -548,7 +533,7 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.fight.on(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Punch")], [["takedown"], "Kick, counter"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
+	elif game.fight.hot() and not p.carrying: out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Punch")], [["takedown"], "Kick, counter"], [["kill"], "Knife"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
 	elif p.holding: out = [[["takedown"], "Knock out"], [["kill"], "Kill"], [["jump"], "Let go"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
@@ -573,7 +558,7 @@ func _harm(mid: Vector2) -> void:
 		var d: Vector3 = h.from - game.player.global_position
 		var angle: float = atan2(d.z, d.x) + game.player.yaw
 		draw_arc(mid, 176, angle - 0.3, angle + 0.3, 24, Color(RED, k), 9 * k, true)
-	if game.state.health < 35 and not game.player.gone:
+	if game.state.health < game.state.FULL * 0.3 and not game.player.gone:
 		var pulse := 0.10 + 0.05 * sin(_time * 4.0)
 		for side in [Rect2(0, 0, size.x * 0.22, size.y), Rect2(size.x, 0, -size.x * 0.22, size.y)]:
 			fade(side, Color(0.5, 0.03, 0.02, pulse * 3.0), Color(0.5, 0.03, 0.02, 0.0))

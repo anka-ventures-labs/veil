@@ -52,7 +52,7 @@ static func _prototype(old: Dictionary) -> Dictionary:
 	for key in ["health", "coins", "timber", "scrap", "rounds", "reserve", "charges", "tier", "camp_index", "tracking", "favor", "time"]:
 		if typeof(old.get(key, 0)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(old.get(key, 0)): return {}
 	var s := State.new()
-	s.health = clampf(old.health, 1, 100)
+	s.health = clampf(old.health, 1, 100) * State.FULL / 100.0
 	s.loaded = clampi(old.rounds, 0, 5)
 	s.facts["has.rifle"] = true
 	s.bag.merge({"coin": old.coins, "timber": old.timber, "salvage": old.scrap, "rounds": old.reserve, "thunder": old.charges}, true)
@@ -81,6 +81,10 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 	if data.get("version", today + 1) > today: return {}
 	if data.version < 2: _to_campaign(data)
 	if data.version < 3: _to_kit(data)
+	if data.version < 4:
+		# Health went to a hundred.
+		data.version = 4
+		data.state.health = float(data.state.get("health", 100.0)) * State.FULL / 100.0
 	return data
 
 

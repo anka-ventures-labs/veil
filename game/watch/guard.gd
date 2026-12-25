@@ -9,14 +9,15 @@ const BOW_REACH := 45.0
 const BLADE_REACH := 2.2
 const WINDUP := 0.8
 ## The part of a blow in which it can be turned aside.
-const PARRY := 0.5
+const PARRY := 0.6
 ## Blows he stands before he goes down, as harm, and a captain's.
 const GRIT := 100.0
 const TOUGH := 170.0
 ## How often he turns a plain blow that he sees coming.
-const TURNS := 0.22
-## How many come at one man at the same time. The rest wait their turn.
-const AT_ONCE := 2
+const TURNS := 0.12
+## Seconds between the blow of one and that of the next. How many come at him
+## at the same time is a matter of the difficulty; the rest wait their turn.
+const APART := 0.7
 
 var mind := Mind.CALM
 ## How sure he is, 0 to 1.
@@ -656,7 +657,7 @@ func _my_turn() -> bool:
 	var n := 0
 	for g: Node3D in game.around(game.player.global_position, 4.5):
 		if g != self and g.is_in_group("watch") and g.up() and g.striking >= 0.0: n += 1
-	return n < AT_ONCE
+	return n < int(game.level().crowd) and game.state.elapsed - game.watch.blow_at > APART
 
 
 func _strike(dt: float) -> void:
@@ -684,7 +685,8 @@ func _strike(dt: float) -> void:
 	striking -= dt
 	if striking <= 0.0:
 		striking = -1.0
-		_reload = randf_range(0.9, 1.6)
+		game.watch.blow_at = game.state.elapsed
+		_reload = randf_range(1.1, 1.9)
 		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(26.0, global_position)
 
 

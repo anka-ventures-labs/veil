@@ -43,6 +43,8 @@ var unrest := {}
 ## How far the last footstep of the player carried, and when it fell.
 var step_loud := 0.0
 var step_at := -9.0
+## When a blow last fell on the player.
+var blow_at := -9.0
 ## Stands in for game.legend in tests.
 var told: RefCounted
 
@@ -411,7 +413,8 @@ func found_body(g: Node3D, r: Dictionary) -> void:
 	if r.who.life == r.who.Life.OUT:
 		r.wakes = minf(r.wakes, game.state.elapsed + 6.0)
 	_tell(g, at, false)
-	g.search_at(at, 55.0)
+	# With the man before him he does not stop to look for him.
+	if g.mind != g.Mind.HUNT: g.search_at(at, 55.0)
 	send_runner(g.ward, at)
 
 
@@ -529,6 +532,45 @@ func hunted() -> bool:
 
 func searched() -> bool:
 	return guards.any(func(g: Node3D) -> bool: return g.up() and (g.mind == g.Mind.SEARCH or g.mind == g.Mind.CHALLENGE) and g.away < 70.0)
+
+
+## How hard they are after him, as stars: {level 0 to 5, seen, words, left and
+## most: seconds until it is over, if he stays out of sight}.
+func heat() -> Dictionary:
+	var hunters := 0
+	var sees := false
+	var asks := false
+	var looks := false
+	var gap := 1e9
+	var left := 0.0
+	for g in guards:
+		if not g.up(): continue
+		match g.mind:
+			g.Mind.HUNT:
+				hunters += 1
+				sees = sees or g.seen
+				gap = minf(gap, game.state.elapsed - g.known_at)
+			g.Mind.CHALLENGE when g.away < 40.0: asks = true
+			g.Mind.SEARCH when g.away < 70.0:
+				looks = true
+				left = maxf(left, g._left)
+	var out := {"level": 0, "seen": sees, "words": "", "left": 0.0, "most": 1.0}
+	var loud := alarmed(game.ward)
+	var search: float = 50.0 * game.level().patience
+	if hunters > 0: out.level = 2 if hunters < 3 else 3
+	elif asks or looks: out.level = 1
+	if loud: out.level = 5 if city > 0.0 else (4 if hunters > 0 else 3)
+	if out.level == 0: return out
+	if sees: out.words = "They see you. Run or fight."
+	else:
+		if hunters > 0: left = maxf(0.0, 14.0 - gap) + search
+		out.left = left + (maxf(city, wards.get(game.ward, 0.0)) if loud else 0.0)
+		out.most = search + 14.0 + ((CITY_ALARM if city > 0.0 else WARD_ALARM) * game.level().patience if loud else 0.0)
+		if asks: out.words = "A guard is coming to question you."
+		elif hunters > 0: out.words = "They lost sight of you. Get away."
+		elif looks: out.words = "Guards are searching. Stay out of sight."
+		else: out.words = "%s alarm. Stay out of sight." % ("City" if city > 0.0 else "District")
+	return out
 
 
 func calm() -> bool:

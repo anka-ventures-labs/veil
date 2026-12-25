@@ -117,8 +117,9 @@ func _takedowns() -> void:
 	game.reach.next = null
 	for o: Node3D in game.watch.guards.duplicate(): if o != g: o.global_position = OPEN + Vector3(0, 0, -30)
 	game.reach.look()
-	press("takedown")
+	press("use")
 	await seconds(1.4)
+	press("use", false)
 	check(game.player.carrying == g, "the body can be lifted", [game.reach.grip.get("label"), g.name, game.player.carrying.name if game.player.carrying else "", game.player.global_position.distance_to(g.global_position), game.player.doing, game.reach.next])
 	game.player.wish = Vector2(0, -1)
 	await seconds(1.0)
@@ -133,8 +134,9 @@ func _takedowns() -> void:
 	var hay: Dictionary = game.marks.of("hide")[0]
 	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.8)))
 	game.reach.look()
-	check(game.reach.grip.get("label", "") == "Hide the body in the hay", "and put into a hay cart", game.reach.grip.get("label"))
-	press("takedown")
+	check(game.reach.use.get("label", "") == "Hide the body in the hay", "and put into a hay cart", game.reach.use.get("label"))
+	press("use")
+	press("use", false)
 	check(game.player.carrying == null and game.bodies.row_of(g).hidden, "where it is out of sight")
 	g = one_guard(OPEN, 0.0)
 	await put(OPEN + Vector3(0, 0, 60))

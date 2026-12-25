@@ -62,8 +62,8 @@ const GLASS := [9.0, 4.5]
 const MARKING := 0.55
 ## Seconds within which pressing and letting go of aim keeps the aim.
 const TAP := 0.24
-## Seconds without harm after which half of the health comes back by itself.
-const MENDS := 8.0
+## Seconds without harm after which two thirds of the health come back by themselves.
+const MENDS := 5.0
 ## One of each kind that is imported: letters, houses, ground and leaves.
 const NEEDED := ["res://fonts/NotoSans-Regular.ttf", "res://fonts/NotoSerifDisplay-Regular.ttf", "res://art/city/city_gate.glb", "res://art/materials/albedo.webp", "res://art/nature/sprigs_albedo.webp"]
 ## After a scene in the middle of somebody's words: go on with the same ones.
@@ -98,6 +98,8 @@ var bow: Node3D
 ## Whose pockets are open.
 var looting: Node3D
 var _wheel_pick := {}
+## The key for using things is down: {tap, long, time}.
+var _using := {}
 var healing: RefCounted
 var goggles: CanvasLayer
 ## The binoculars are up: 0, or which power. And who has been marked with them.
@@ -270,6 +272,7 @@ func begin(data: Dictionary) -> void:
 	bow.game = self
 	looting = null
 	_wheel_pick.clear()
+	_using = {}
 	healing = Healing.new(self)
 	goggles = Goggles.new()
 	goggles.game = self
@@ -364,6 +367,7 @@ func _physics_process(dt: float) -> void:
 	if _frame % 10 == 0: _set_clock()
 	ways.tick()
 	if _frame % 3 == 0: _sort_near()
+	_keep_using(dt)
 	fight.tick(dt)
 	bow.tick(dt)
 	player.tick(dt)
@@ -400,7 +404,8 @@ func _process(dt: float) -> void:
 	for s in spoken.duplicate():
 		s.left -= dt
 		if s.left <= 0.0 or not is_instance_valid(s.who): spoken.erase(s)
-	if page == "" and guide: guide.turn(dt)
+	# Nobody reads about a mission while guards are on him: the card waits.
+	if page == "" and guide and not watch.hunted(): guide.turn(dt)
 	if not notices.is_empty() and page != "title":
 		notices[0].left -= dt
 		if notices[0].left <= 0.0: notices.pop_front()
@@ -951,7 +956,7 @@ func wait_until(hour: float, asleep: bool) -> void:
 	var hours: float = state.until(hour)
 	if hours < 0.05: hours = 24.0
 	if asleep:
-		healing.add(hours * 25.0)
+		healing.add(hours * State.FULL * 0.25)
 		# By morning nobody goes looking for a coat.
 		disguise.described.clear()
 		state.tally.nights += 1
@@ -986,7 +991,7 @@ func _captured() -> void:
 func _wake_up() -> void:
 	# At the farm there is somebody who sits up with him.
 	var nursed: bool = state.base < 0 and court.who("lan") != null and court.who("lan").up()
-	state.health = 100.0 if nursed else 70.0
+	state.health = State.FULL * (1.0 if nursed else 0.7)
 	var at: Vector3 = home_at() + Vector3(1.6, 0, 1.6) if state.base >= 0 else wake_at().at
 	player.doing = ""
 	player.hidden = false
@@ -1132,7 +1137,10 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("goggles"):
 		if state.know("has.goggles"): goggles.on = not goggles.on
 		else: note("You do not have your night vision goggles yet.")
-	elif e.is_action_pressed("kill") and not p.scoped: reach.press(true)
+	elif e.is_action_pressed("kill") and not p.scoped:
+		_hands_free()
+		if reach.grab.on() or reach.grip.has("who") or reach.next: reach.press(true)
+		else: fight.stab()
 	elif e.is_action_released("takedown") or e.is_action_released("kill"): reach.let_go()
 	elif e.is_action_pressed("whistle") and not p.scoped: reach.whistle()
 	elif e.is_action_pressed("dress"): open("clothes")
@@ -1145,10 +1153,28 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("throw") and not p.scoped: throwing.begin()
 	elif e.is_action_released("throw"): throwing.release()
 	elif e.is_action_pressed("use") and not p.scoped:
-		if not reach.use.is_empty():
-			var act: Callable = reach.use.act
-			act.call()
-			reach.look()
+		# Where holding the key means something else, it waits to see which.
+		if reach.use.has("hold"): _using = {"tap": reach.use.act, "long": reach.use.hold[1], "time": 0.0}
+		elif not reach.use.is_empty(): _use(reach.use.act)
+	elif e.is_action_released("use") and not _using.is_empty(): _use(_using.tap)
+
+
+func _use(act: Callable) -> void:
+	_using = {}
+	act.call()
+	reach.look()
+
+
+func _keep_using(dt: float) -> void:
+	if _using.is_empty(): return
+	_using.time += dt
+	if player.gone or player.doing != "" or page != "": _using = {}
+	elif _using.time >= reach.HOLD: _use(_using.long)
+
+
+## Whoever has a body on his shoulder and wants to fight lets it fall first.
+func _hands_free() -> void:
+	if player.carrying: reach.put_down()
 
 
 # --------------------------------------------------- what the hands hold
@@ -1168,7 +1194,8 @@ func has_hand(id: String) -> bool:
 
 func equip(id: String) -> void:
 	if not has_hand(id):
-		note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
+		if watch.seized(id): note("Locked up in %s. Get it back from the evidence chest there." % state.evidence.name)
+		else: note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
 		return
 	throwing.held = false
 	if not id in ["knife", "sword", "spear", "crossbow"]: player.wields = ""
@@ -1180,6 +1207,7 @@ func equip(id: String) -> void:
 	if id in ["knife", "sword", "spear", "crossbow"]:
 		player.wields = id
 		cues.play("sword_draw" if id != "crossbow" else "cloth", player.eye(), 8.0 if id == "sword" else 14.0)
+		if id == "crossbow": bow.wind()
 	elif id != "":
 		throwing.choose(throwing.KINDS.find(id))
 		throwing.held = true
@@ -1269,6 +1297,7 @@ func _scope_step() -> void:
 
 
 func _strike() -> void:
+	_hands_free()
 	if player.armed: rifle.pull()
 	elif player.wields == "crossbow": bow.loose()
 	elif throwing.held: throwing.begin()
@@ -1279,7 +1308,8 @@ func _strike() -> void:
 
 ## The left hand's key: turns a blow, takes hold from behind, or kicks.
 func _grapple() -> void:
-	if reach.grab.on() or not reach.grip.is_empty() or reach.coming(): reach.press(false)
+	_hands_free()
+	if reach.grab.on() or not reach.grip.is_empty() or reach.next or reach.coming(): reach.press(false)
 	else: fight.kick()
 
 
@@ -1332,11 +1362,13 @@ func take_spoils(item := "") -> void:
 		return
 	var all: Dictionary = Spoils.of(looting)
 	var got: Array = []
+	var arms: Array = []
 	for i: String in ([item] if item != "" else all.keys()):
+		if i in ["sword", "spear", "crossbow"] and not state.has(i): arms.append("%s: press %s." % [Spoils.title(i, story.goods), Controls.hint("slot6" if i == "crossbow" else "slot5")])
 		got.append(Spoils.title(i, story.goods) + (" x%d" % all[i] if int(all[i]) > 1 else ""))
 		Spoils.take(looting, i, self)
 	cues.play("coin" if item == "coin" else "pick")
-	if not got.is_empty(): note("Took: " + ", ".join(got) + ".")
+	if not got.is_empty(): note("Took: " + ", ".join(got) + "." + ("  " + "  ".join(arms) if arms else ""))
 	if all.is_empty():
 		var r: Dictionary = bodies.row_of(looting)
 		if not r.is_empty(): r.stripped = true

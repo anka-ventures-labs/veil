@@ -428,7 +428,7 @@ func hold(dt: float, turned: Vector2) -> void:
 	aim.steady = p.scoped and p.want_run
 	aim.speed = p.speed()
 	aim.stance = Aim.RESTED if _rested else (Aim.CROUCHED if p.low() else Aim.STANDING)
-	aim.effort = maxf(aim.effort, clampf((1.0 - p.stamina) * 0.9 + (1.0 - game.state.health / 100.0) * 0.5, 0.0, 1.0))
+	aim.effort = maxf(aim.effort, clampf((1.0 - p.stamina) * 0.9 + (1.0 - game.state.health / game.state.FULL) * 0.5, 0.0, 1.0))
 	var was: bool = aim.holding
 	aim.tick(dt, turned)
 	if aim.holding != was: game.cues.play("breath_in" if aim.holding else "breath_out")

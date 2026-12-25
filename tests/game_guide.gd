@@ -198,6 +198,8 @@ func _mouse() -> void:
 	check(twice.is_empty(), "no key does two things at once", twice)
 	var shown: Array = []
 	for g: Array in Controls.GROUPS: shown.append_array(g[1])
+	# The arrow keys stand in the head of the page, with the mouse.
+	shown.append_array(["look_left", "look_right", "look_up", "look_down"])
 	check(Controls.ACTIONS.keys().all(func(a: String) -> bool: return a in shown), "and every one is on the page of controls", Controls.ACTIONS.keys().filter(func(a: String) -> bool: return not a in shown))
 
 
@@ -266,15 +268,15 @@ func _health() -> void:
 	await empty_streets()
 	game.state.health = 30.0
 	game._hurt_at = game.state.elapsed
-	await seconds(3.0)
+	await seconds(2.0)
 	check(game.state.health == 30.0, "just hurt, nothing mends")
+	await seconds(10.0)
+	check(game.state.health > 40.0 and game.state.health < 100.0, "left alone, it comes back", game.state.health)
 	await seconds(12.0)
-	check(game.state.health > 40.0 and game.state.health <= 50.0, "left alone, it comes back", game.state.health)
-	await seconds(8.0)
-	check(game.state.health == 50.0, "to the half")
+	check(game.state.health == 100.0, "to two thirds", game.state.health)
 	await tap("heal")
 	await seconds(2.2)
-	check(game.state.health == 90.0 and not game.state.has("medicine"), "medicine does the rest", game.state.health)
+	check(game.state.health == game.State.FULL and not game.state.has("medicine"), "medicine does the rest", game.state.health)
 	game.player.puppet = true
 
 

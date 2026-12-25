@@ -159,7 +159,7 @@ func _fight() -> void:
 	var g := one_guard(OPEN + Vector3(0, 0, -8), PI)
 	await put(OPEN)
 	g.spot()
-	check(await until(func() -> bool: return game.state.health < 100.0, 9.0), "a spear hurts", game.state.health)
+	check(await until(func() -> bool: return game.state.health < game.State.FULL, 9.0), "a spear hurts", game.state.health)
 	check(await until(func() -> bool: return g.striking >= 0.0 and g.striking < g.PARRY - 0.05, 5.0) or g.striking >= 0.0, "a blow can be seen coming")
 	var health: float = game.state.health
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking <= g.PARRY, 5.0)
@@ -178,7 +178,7 @@ func _fight() -> void:
 	await put(OPEN)
 	g.spot()
 	check(await until(func() -> bool: return game.bolts._air.size() > 0, 5.0), "a crossbow is loosed from range")
-	check(await until(func() -> bool: return game.state.health < 100.0, 20.0), "and hits a man who stands still", game.state.health)
+	check(await until(func() -> bool: return game.state.health < game.State.FULL, 20.0), "and hits a man who stands still", game.state.health)
 	# Away round corners and out of sight.
 	await _alone(22.0, "townsman")
 	g = one_guard(OPEN + Vector3(0, 0, -12), PI)

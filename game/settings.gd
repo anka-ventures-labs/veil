@@ -6,10 +6,11 @@ const FILE := "user://settings.cfg"
 const TIERS := ["Low", "Medium", "High", "Ultra"]
 const BUSES := ["World", "Voices", "Interface"]
 const LEVELS := {
-	## How fast a watcher is sure of you, what a hit takes, and how long they look.
-	"traveller": {"name": "Traveller", "sight": 0.65, "harm": 0.6, "patience": 0.7},
-	"marksman": {"name": "Marksman", "sight": 1.0, "harm": 1.0, "patience": 1.0},
-	"ghost": {"name": "Ghost", "sight": 1.4, "harm": 1.5, "patience": 1.4},
+	## How fast a watcher is sure of you, what a hit takes, how long
+	## they look, and how many strike at the same time.
+	"traveller": {"name": "Traveller", "sight": 0.65, "harm": 0.6, "patience": 0.7, "crowd": 1},
+	"marksman": {"name": "Marksman", "sight": 1.0, "harm": 1.0, "patience": 1.0, "crowd": 1},
+	"ghost": {"name": "Ghost", "sight": 1.4, "harm": 1.5, "patience": 1.4, "crowd": 2},
 }
 
 var values := {

@@ -1,5 +1,5 @@
 [
-{"id":"look","text":"Move the mouse to look around.","done":["turned"]},
+{"id":"look","text":"Move the mouse or press the arrow keys to look around.","done":["turned"]},
 {"id":"walk","after":"look","text":"Press {forward} {left} {back} {right} to walk.","done":["walked"]},
 {"id":"marker","after":"walk","now":["target"],"text":"Go to the gold marker. The gold line on the minimap shows you the way.","secs":8},
 {"id":"use","after":"walk","now":["offer"],"while":true,"text":"Press {use} to talk to people, open doors and pick things up.","done":["use"]},
@@ -28,7 +28,7 @@
 {"id":"fight","now":["melee"],"text":"Fight: {fire} punches, {takedown} kicks. Press {fire} several times for a combo.","done":["fire","takedown"],"secs":9},
 {"id":"block","after":"fight","now":["melee"],"while":true,"text":"Hold {aim} to lock on and block. Press {jump} to dodge.","done":["jump","aim"],"secs":9},
 {"id":"counter","after":"fight","now":["coming"],"while":true,"text":"He is about to strike. Press {takedown} now to counter!","done":["takedown"]},
-{"id":"body","now":["body"],"while":true,"text":"Carry the body out of sight. A body that is found raises the alarm.","secs":9},
+{"id":"body","now":["body"],"while":true,"text":"Carry the body out of sight, then press {use} to put it down. A body that is found raises the alarm.","secs":9},
 {"id":"curfew","now":["curfew"],"when":["act 2"],"text":"It is after curfew. From 19:00 to 05:00 guards stop anybody they see in the streets. Stay out of the light.","secs":11},
 {"id":"wait","when":["act 2"],"after":"clothes","text":"Press {wait} to let time pass. Guards, people and gates keep different hours.","done":["wait"],"secs":11},
 {"id":"hurt","now":["hurt"],"text":"You are hurt. Press {heal} to eat or use medicine. You can also sit down, sleep, or ask Lan for help.","done":["heal"],"secs":14},

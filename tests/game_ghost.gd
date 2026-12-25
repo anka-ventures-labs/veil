@@ -61,7 +61,7 @@ func _climb() -> void:
 	var most := {"up": 0, "rungs": 0, "near": 0}
 	for i in 200:
 		await seconds(0.1)
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		most.up = maxi(most.up, _on(top).size())
 		most.rungs = maxi(most.rungs, men.filter(func(g: Node3D) -> bool: return g.climbing != null).size())
 		if _on(top).size() >= 2: break
@@ -72,8 +72,8 @@ func _climb() -> void:
 	var foot: int = below.filter(func(g: Node3D) -> bool: return Vector2(g.global_position.x - l.at.x, g.global_position.z - l.at.z).length() < 2.0).size()
 	check(foot <= 1, "and do not crowd its foot", foot)
 	check(men[5].global_position.y < 2.0, "the bowman covers from the ground")
-	await until(func() -> bool: return game.state.health < 100.0, 8.0)
-	check(game.state.health < 100.0 or game.player.gone, "a lookout is no refuge", game.state.health)
+	await until(func() -> bool: return game.state.health < game.State.FULL, 8.0)
+	check(game.state.health < game.State.FULL or game.player.gone, "a lookout is no refuge", game.state.health)
 	# He goes, and they come down again.
 	await put(game.ways.nearest(OPEN + Vector3(0, 0, -60)))
 	game.draw_rifle(false)
@@ -102,7 +102,7 @@ func _climb() -> void:
 	game.watch._runner_wait[men[0].ward] = 999.0
 	for g: Node3D in men: g.spot()
 	check(await until(func() -> bool: return men.any(func(g: Node3D) -> bool: return g.global_position.y > 2.2 and g.climbing == null), 40.0), "and they get onto it", men.map(func(g: Node3D) -> Vector3: return g.global_position))
-	check(await until(func() -> bool: return game.state.health < 100.0, 25.0), "and at him", game.state.health)
+	check(await until(func() -> bool: return game.state.health < game.State.FULL, 25.0), "and at him", game.state.health)
 
 
 func _kick() -> void:
@@ -577,7 +577,7 @@ func _talk() -> void:
 	var g := one_guard(OPEN + Vector3(0, 0, -6), PI)
 	await put(OPEN)
 	check(await until(func() -> bool: return g.mind == g.Mind.CHALLENGE, 30.0), "a stranger alone is stopped", [g.meter, g.Mind.keys()[g.mind]])
-	check(await until(func() -> bool: return g.mind in [g.Mind.RETURN, g.Mind.CALM], 10.0) and game.state.health == 100.0, "and sent on")
+	check(await until(func() -> bool: return g.mind in [g.Mind.RETURN, g.Mind.CALM], 10.0) and game.state.health == game.State.FULL, "and sent on")
 	await fresh(23.0)
 	game.watch.told = tale
 	tale.fear = 1.0
