@@ -476,7 +476,7 @@ def flat_row(k, w=18., d=6.2):
     sleep on along the back, a door each, and a porch before them."""
     m = k.m; t = .5
     xi, zi, y, yr = mud_box(k, w, d, 2.6, doors=((-6., 1.36), (0., 1.36), (6., 1.36)), windows=(-3.9, 2.1, 8.0), beams=False)
-    porch(k, w - .5, d / 2, 2.1, 2.7, 6)
+    porch(k, w - .5, d / 2, 2.1, 2.7, 5)
     for x in (-3., 3.): wall(k, (x, zi), (x, -zi), y, yr, .3, INSIDE, cell=.6); k.box((x - .15, 0, -zi), (x + .15, yr, zi))
     for i, c in enumerate((-6., 0., 6.)):
         half = 2.75
@@ -726,7 +726,7 @@ def felt_sheet(k, pts, look, seams=0):
 
 def tent(k):
     """A soldiers' tent for eight: 4.6 by 5.6 m, a ridge pole 2.5 m up, walls of felt a knee high, open at the front."""
-    m, rng = k.m, k.rng; w, d, H, h = 2.3, 2.8, 2.55, .75
+    m, rng = k.m, k.rng; w, d, H, h = 2.3, 2.8, 2.75, .85
     for z in (-d + .25, 0, d - .25): m.tube((0, 0, z), (0, H, z), .05, .045, POLE, n=8); k.solid((-.06, 0, z - .06), (.06, H, z + .06))
     m.tube((0, H, -d - .1), (0, H, d + .15), .045, .045, POLE, n=8, seg=4)
     Z = np.linspace(-d, d, 13)
