@@ -31,7 +31,7 @@ func target() -> Dictionary:
 		var p: PackedStringArray = id.substr(1).split(",")
 		var at := Vector3(p[0].to_float(), 0.0, p[1].to_float())
 		return {"at": game.ways.nearest(at + Vector3(0, _height(at), 0)), "name": "Waypoint", "kind": "pin"}
-	if id == "trader": return {"at": game.marks.of("trader")[0].at, "name": "Ma Kuan, trader", "kind": "person"}
+	if id == "trader": return {"at": game.marks.of("trader")[0].at, "name": game.world.site.trader, "kind": "person"} if not game.marks.of("trader").is_empty() else {}
 	if id == "hideout": return {"at": _shelter(), "name": "Shelter", "kind": "pin"}
 	if id != "":
 		var who: Node3D = game.court.who(id)
@@ -46,6 +46,7 @@ func target() -> Dictionary:
 	var name_: String = f.title.left(1).to_upper() + f.title.substr(1) if f else ""
 	if mark.has("perch"): name_ = game.perch(mark.perch).get("name", "")
 	elif mark.has("notice"): name_ = "Notice board"
+	elif mark.has("stop"): name_ = "To " + game.Places.row(mark.stop).name
 	return {"at": to, "name": name_, "kind": "mission"}
 
 
@@ -67,6 +68,7 @@ func goal() -> Dictionary:
 		return {"at": game.spot(u.place, u.get("off", [0, 0, 0])), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
 	var to: Variant = game.find(mark)
 	if to == null: return {}
+	if mark.has("stop"): return {"at": to, "kind": "use", "does": "Travel", "radius": 4.0}
 	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
 	if mark.has("talkers"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 8.0}
 	if mark.has("home"): return {"at": to, "kind": "go", "does": "Sleep here", "radius": 3.0, "sleep": true} if game.player.carrying == null else {"at": to, "kind": "go", "does": "Put him down here", "radius": 6.0}
@@ -95,7 +97,7 @@ func goal() -> Dictionary:
 func objects() -> Array:
 	if game.state.tracked != "": return []
 	var row: Dictionary = game.missions.followed()
-	if row.is_empty(): return []
+	if row.is_empty() or not game.missions.here(row.id): return []
 	# While he is led to where he stands for it, what he will aim at shows already.
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})

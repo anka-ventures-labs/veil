@@ -44,7 +44,7 @@ func setup(of: Node3D) -> void:
 	chests = game.chests.rows
 	for id: String in game.story.papers:
 		var p: Dictionary = game.story.papers[id]
-		if p.has("place"): _papers.append({"id": id, "at": game.spot(p.place, p.get("off", [0, 0, 0]), false), "when": p.get("when", [])})
+		if p.has("place") and game.Places.of(p) == game.state.place: _papers.append({"id": id, "at": game.spot(p.place, p.get("off", [0, 0, 0]), false), "when": p.get("when", [])})
 	if DisplayServer.get_name() != "headless":
 		for row in _papers:
 			var sheet := MeshInstance3D.new()

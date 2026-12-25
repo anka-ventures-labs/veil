@@ -49,7 +49,7 @@ func _night() -> bool:
 
 
 func _keeps_hours(row: Dictionary) -> bool:
-	return row.tag not in ["residential", "south"] and row.tag not in OPEN_HOUSE
+	return row.tag not in game.world.site.homes and row.tag not in game.world.site.open_house
 
 
 func tick(dt: float) -> void:
@@ -92,10 +92,6 @@ func can_open(row: Dictionary, from: Vector3) -> bool:
 	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))
 	return (from - row.at).dot(out) < 0.0 or game.state.know("key." + row.tag)
-
-
-## Nobody in the country bars his door against a guest.
-const OPEN_HOUSE := ["farm", "hamlet", "country", "mountain", "levy", "shelter"]
 
 
 func has_lock(row: Dictionary) -> bool:

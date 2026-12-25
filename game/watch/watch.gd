@@ -31,7 +31,7 @@ var wards := {}
 var city := 0.0
 ## Things out of place: {at, kind, seen, undo}.
 var oddities: Array[Dictionary] = []
-var barracks := Vector3(108, 0, -132)
+var barracks := Vector3.ZERO
 var calls: Dictionary
 ## The surest eye on the player now, and everyone who has begun to look.
 var watchers: Array[Node3D] = []
@@ -67,6 +67,8 @@ var _runner_wait := {}
 
 func setup(of: Node3D) -> void:
 	game = of
+	var yard: Array = game.world.site.barracks
+	barracks = Vector3(yard[0], yard[1], yard[2])
 	_rng.seed = 77
 	climbs = Climbs.new(game)
 	hunt = Hunt.new(game)
@@ -83,7 +85,7 @@ func setup(of: Node3D) -> void:
 		if begin.distance_to(m.at) < 6.0: continue
 		# The plan's own posts are all kept. The buildings offer hundreds more.
 		if m.has("in"):
-			var one_in: int = POSTS.get(m.in, 0)
+			var one_in: int = game.world.site.posts.get(m.in, POSTS.get(m.in, 0))
 			_offered[m.in] = _offered.get(m.in, -1) + 1
 			if one_in == 0 or _offered[m.in] % one_in != 0: continue
 		_enlist({"kind": "post", "at": m.at, "yaw": m.yaw}, m.at, guards.size() % 3 == 0, false)
@@ -552,8 +554,8 @@ func raise(ward: String, at: Vector3) -> void:
 	wards[ward] = WARD_ALARM * game.level().patience
 	game.state.tally.raised += 1
 	alert_ward(ward, "drum")
-	if again or ward == "Jade Palace" or ward == "Red Barracks": raise_city()
-	game.note("Alarm raised: %s." % ("the whole city" if city > 0.0 else ward_name(ward)))
+	if again or ward in game.world.site.strict: raise_city()
+	game.note("Alarm raised: %s." % (game.world.site.whole if city > 0.0 else ward_name(ward)))
 	for g in guards:
 		if g.up() and g.visible and (g.ward == ward or city > 0.0) and g.duty.kind != "escort" and g.global_position.distance_to(at) < 90.0 and not g.active(): g.search_at(at, 40.0)
 	var men := 2 if game.state.fates.has("wu") else 5
@@ -754,12 +756,12 @@ func taken(cause := "beaten") -> Dictionary:
 func strongroom(from: Vector3) -> Dictionary:
 	var best := {}
 	var least := 1e9
-	for row: Array in [["yamen", "the yamen"], ["barracks", "the barracks"]]:
+	for row: Array in game.world.site.strongrooms:
 		for m: Dictionary in game.marks.of("chest"):
 			if m.at.y > 2.0 or game.zones.at(m.at, 0.0).tag != row[0] or m.at.distance_to(from) >= least: continue
 			least = m.at.distance_to(from)
 			best = {"place": row[0], "name": row[1], "at": m.at, "items": {}}
-	return best if not best.is_empty() else {"place": "barracks", "name": "the barracks", "at": game.ways.nearest(barracks), "items": {}}
+	return best if not best.is_empty() else {"place": game.world.site.strongrooms[-1][0], "name": game.world.site.strongrooms[-1][1], "at": game.ways.nearest(barracks), "items": {}}
 
 
 ## Is it locked up? Ask before he draws it.
@@ -828,7 +830,7 @@ func unpack(data: Dictionary) -> void:
 	unrest = data.get("unrest", {}).duplicate()
 	hunt.unpack(data.get("hunt", {}))
 	# Escorts are enlisted first. Extra patrols may follow any number of reserves.
-	if game.state.fates.get("zhao", "") == "dead":
+	if game.world.site.martial and game.state.fates.get("zhao", "") == "dead":
 		if data.has("martial_at"): _next_id = maxi(_next_id, data.martial_at)
 		else:
 			for d: Dictionary in data.guards:

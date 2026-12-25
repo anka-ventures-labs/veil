@@ -81,7 +81,13 @@ func tick() -> void:
 func bed(at: Vector3) -> Variant:
 	if game.at_home() and game.state.tier > 0: return game.home_at()
 	var farm: Dictionary = game.world.place("farm_house")
-	if farm.is_empty() or not game.state.know("zhou.fed"): return null
+	if farm.is_empty():
+		# Elsewhere it is the bed that he woke in, if the place gives him one.
+		var own: Dictionary = game.world.site.get("bed", {})
+		if own.is_empty(): return null
+		var there: Vector3 = game.spot(own.place, own.off)
+		return there if absf(there.y - at.y) < 1.5 and Vector2(there.x - at.x, there.z - at.z).length() < 2.6 else null
+	if not game.state.know("zhou.fed"): return null
 	var kang: Vector3 = game.spot("farm_house", [1.6, 0, -0.6])
 	return kang if absf(kang.y - at.y) < 1.5 and Vector2(kang.x - at.x, kang.z - at.z).length() < 2.6 else null
 

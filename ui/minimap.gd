@@ -8,6 +8,7 @@ const FAR := 1.25
 const HUE := {"water": Color("3b6f7f"), "pond": Color("3b6f7f"), "garden": Color("34503f"), "court": Color("454f4c"), "yard": Color("3b4644"), "drill": Color("4d4a3b")}
 
 var _houses: Array[Dictionary] = []
+var _of := ""
 var _close: Array[Dictionary] = []
 var _roads: Array[PackedVector2Array] = []
 var _clock := 0.0
@@ -22,6 +23,9 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_of = game.world.site.id
+	_houses.clear()
+	_roads.clear()
 	for b: Dictionary in game.world.plan.buildings:
 		var p: Dictionary = game.world.place(b.id)
 		if p.is_empty(): continue
@@ -32,8 +36,8 @@ func _build() -> void:
 			pts.append(Vector2(q.x, q.z))
 		_houses.append({"pts": pts, "at": Vector2(p.at.x, p.at.z), "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))})
 	var land: Variant = game.world.get("country")
-	if land and land.has_method("ways"):
-		for way: Dictionary in land.ways().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
+	if land and land.has_method("roads"):
+		for way: Dictionary in land.roads().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
 
 
 func _process(dt: float) -> void:
@@ -43,11 +47,11 @@ func _process(dt: float) -> void:
 	var me: Vector3 = game.player.global_position
 	if _clock <= 0.0:
 		_clock = 0.4
-		if _houses.is_empty(): _build()
+		if _of != game.world.site.id: _build()
 		var at := Vector2(me.x, me.z)
 		_close = _houses.filter(func(h: Dictionary) -> bool: return h.at.distance_squared_to(at) < 26000.0)
 		_see_guards(me)
-	var out := absf(me.x) > 168.0 or absf(me.z) > 190.0
+	var out: bool = not game.zones.inside(game.world.site.inside, me, 18.0)
 	_scale = lerpf(_scale, FAR if out else NEAR, 1.0 - exp(-2.0 * dt))
 	queue_redraw()
 

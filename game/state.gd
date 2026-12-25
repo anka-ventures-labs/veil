@@ -2,13 +2,18 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
+const Places := preload("res://places/places.gd")
 const VERSION := 4
 ## Health of a man in one piece. More than anybody else here has.
 const FULL := 150.0
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards", "place", "reached", "elsewhere"]
+## What belongs to one place: it stays there when he goes to another, and is
+## there when he comes back. In `elsewhere`, by place, with whatever else
+## main.gd wants kept of it.
+const LOCAL := ["base", "tier", "emptied", "stashes", "evidence", "found", "later", "tracked"]
 
 var day := 1
 var hour := 6.4
@@ -64,8 +69,29 @@ var later: Array = []
 var met_with := {}
 
 
+## Which place he is in, where he has been, and what is left of his in each.
+var place: String = Places.first()
+var reached := {place: true}
+var elsewhere := {}
+
+
 func _init() -> void:
 	for ward in WARDS: trust[ward] = 0
+
+
+## From one place to another. `left` stays with what was his there. Returns
+## what was left where he now is, or {} if he has never been.
+func move_to(to: String, left: Dictionary) -> Dictionary:
+	var stays := left.duplicate(true)
+	for key: String in LOCAL: stays[key] = get(key)
+	elsewhere[place] = stays
+	var was: Dictionary = elsewhere.get(to, {})
+	elsewhere.erase(to)
+	var fresh: RefCounted = get_script().new()
+	for key: String in LOCAL: set(key, was[key] if was.has(key) else fresh.get(key))
+	place = to
+	reached[to] = true
+	return was
 
 
 func has(item: String, count := 1) -> bool:

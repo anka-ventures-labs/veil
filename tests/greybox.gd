@@ -1,6 +1,6 @@
 extends Node3D
-## Lingzhou in plain boxes, with the same interface as world/world.gd. Made
-## from city/plan.json for headless tests and for playing before the real city
+## A place in plain boxes, with the same interface as world/world.gd. Made
+## from its plan for headless tests and for playing before the real city
 ## stands. Sizes are the SIZE table of city/plan.py.
 
 const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
@@ -19,12 +19,15 @@ const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color(
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
 ## The land outside is the real one, for contact only.
 const Country := preload("res://world/country.gd")
+const Places := preload("res://places/places.gd")
 const RING := [[5.0, 0.0], [7.2, 0.35], [8.5, 1.0], [15.5, 1.0], [17.1, 0.75], [18.6, 0.15], [20.0, 0.0]]
 
 var hour := 16.5: set = set_hour
 var night := 0.0
 var rain := 0.0
 var plan: Dictionary
+## The place this is. Set before it enters the tree, or it is the first.
+var site: Dictionary
 var navigation_map: RID
 ## Things with leaves that open: {id, tag, at, yaw, width, height, leaves}.
 var doors: Array[Dictionary] = []
@@ -49,11 +52,13 @@ func _ready() -> void:
 
 func build() -> void:
 	if plan: return
-	plan = JSON.parse_string(FileAccess.get_file_as_string("res://city/plan.json"))
+	if site.is_empty(): site = Places.row(Places.first())
+	plan = JSON.parse_string(FileAccess.get_file_as_string(site.plan))
 	for m in plan.marks:
 		_mark(m.kind, _v(m.at), m.yaw, m)
-	_ground()
+	if site.streets: _ground()
 	add_child(country)
+	country.of(site.land)
 	country.build(DisplayServer.get_name() != "headless")
 	for b in plan.buildings: _building(b)
 	for s in plan.get("spots", []):
@@ -127,7 +132,7 @@ func surface_at(p: Vector3) -> String:
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
 	if _indoors(p): return "wood"
-	if absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0: return "stone"
+	if site.streets and absf(p.z) < 8.0 and p.x > -66.0 or site.streets and absf(p.x) < 9.0: return "stone"
 	return "earth"
 
 
@@ -476,9 +481,12 @@ func _bake() -> void:
 	mesh.agent_max_climb = 0.4
 	mesh.agent_max_slope = 38.0
 	mesh.region_min_size = 20.0
-	mesh.filter_baking_aabb = AABB(Vector3(-160, -2.2, -180), Vector3(320, 14.5, 360))
+	# As far as the town's own map goes, see tools/navigate.gd.
+	var within: Rect2 = Rect2(-160, -180, 320, 360) if site.streets else Places.box(site.baked)
+	mesh.filter_baking_aabb = AABB(Vector3(within.position.x, -2.2, within.position.y), Vector3(within.size.x, 14.5, within.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	for b in _boxes: source.add_faces(_faces(b.size), b.at)
+	if not site.streets: source.add_faces(country.around(within.grow(6.0)), Transform3D.IDENTITY)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	navigation_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
@@ -486,7 +494,7 @@ func _bake() -> void:
 	NavigationServer3D.map_set_active(navigation_map, true)
 	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	NavigationServer3D.map_set_edge_connection_margin(navigation_map, 1.4)
-	for each: NavigationMesh in [mesh, load("res://city/navigation_outside.res")]:
+	for each: NavigationMesh in [mesh] + ([load(site.outside)] if site.outside != "" and ResourceLoader.exists(site.outside) else []):
 		var region := NavigationServer3D.region_create()
 		NavigationServer3D.region_set_map(region, navigation_map)
 		NavigationServer3D.region_set_use_async_iterations(region, false)

@@ -163,6 +163,11 @@ func speak(kind: String, at: Vector3, who := -1) -> String:
 	return sound.say(kind, at, who).get("english", "")
 
 
+## The place that is heard is about to go. The next is found when it stands.
+func leave_world() -> void:
+	if sound and sound.has_method("leave_world"): sound.leave_world()
+
+
 func ambience(hour: float, night: float, rain: float, district: String) -> void:
 	if sound and sound.has_method("ambience"): sound.ambience(hour, night, rain, district)
 

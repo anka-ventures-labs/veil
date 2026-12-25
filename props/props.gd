@@ -96,6 +96,7 @@ static func solid_offset(name: String) -> Vector3:
 ## Calls back with every material a prop uses, now and as more are loaded, so
 ## that the world can bind its environment field or room light to them.
 static func bind(binder: Callable) -> void:
+	_binders = _binders.filter(func(c: Callable) -> bool: return c.is_valid())
 	_binders.append(binder)
 	for key in _materials: binder.call(_materials[key])
 

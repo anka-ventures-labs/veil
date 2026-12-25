@@ -75,6 +75,13 @@ func setup(of: Node) -> void:
 	town.setup(self)
 
 
+## The world is taken down. Another is found, or handed over, later.
+func leave_world() -> void:
+	world = null
+	if town: town.queue_free()
+	town = null
+
+
 ## `eye` is where the player's head is. Everything is placed against it.
 func update(eye: Transform3D, delta: float) -> void:
 	if bank == null: return

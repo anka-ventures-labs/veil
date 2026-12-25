@@ -46,9 +46,10 @@ const Remarks := preload("res://game/people/remarks.gd")
 const Fx := preload("res://game/fx.gd")
 const Interface := preload("res://ui/interface.gd")
 const Person := preload("res://people/person.gd")
+const Places := preload("res://places/places.gd")
+const Travel := preload("res://places/travel.gd")
 
 const WORLD := "res://world/world.gd"
-const WALKABLE := "res://city/navigation.res"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
 ## Keys that a lesson can end with. See lessons.gd.
@@ -71,6 +72,8 @@ const MENDS := 5.0
 const NEEDED := ["res://fonts/NotoSans-Regular.ttf", "res://fonts/NotoSerifDisplay-Regular.ttf", "res://art/city/city_gate.glb", "res://art/materials/albedo.webp", "res://art/nature/sprigs_albedo.webp"]
 ## After a scene in the middle of somebody's words: go on with the same ones.
 const SAME := "="
+## What of a save belongs to the place and not to him.
+const LEFT := ["watch", "court", "bodies", "doors", "lamps", "chests"]
 
 ## Tests set these before the scene enters the tree.
 var greybox := false
@@ -84,6 +87,7 @@ var state: RefCounted
 var story: RefCounted
 var economy: RefCounted
 var ways: RefCounted
+var travel := Travel.new()
 var zones: RefCounted
 var marks: RefCounted
 var disguise: RefCounted
@@ -174,17 +178,10 @@ func _ready() -> void:
 	if testing: Saves.apart = "test_"
 	else: settings.read(Controls)
 	Controls.install()
-	# Until the city's walkable map has been baked there is only the greybox.
-	var script := WORLD if ResourceLoader.exists(WALKABLE) and not greybox else GREYBOX
-	world = load(script).new()
-	add_child(world)
-	zones = Zones.new(world)
-	marks = Marks.new(world)
-	# People are placed at once, so the first answer cannot wait for a frame.
-	NavigationServer3D.map_set_use_async_iterations(world.navigation_map, false)
-	NavigationServer3D.map_force_update(world.navigation_map)
-	ways = Ways.new(world.navigation_map)
+	raise_world(Travel.asked() if Travel.asked() and not testing else Places.first())
 	add_child(cues)
+	add_child(travel)
+	travel.setup(self)
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
 	ui = Interface.new()
@@ -192,9 +189,42 @@ func _ready() -> void:
 	canvas.add_child(ui)
 	if not testing: Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
+	if Travel.asked() and not testing:
+		travel.begin_in(Travel.asked())
+		return
 	begin({})
 	player.gone = true
 	open("title")
+
+
+## Puts a place up, in the stead of the one that stands. With `told` it takes a
+## picture between its steps and says how far it is; await it then.
+func raise_world(id: String, told := Callable()) -> void:
+	if world:
+		if world.site.id == id: return
+		# Whoever is on the stage stands still until begin() takes it down.
+		if stage: stage.process_mode = Node.PROCESS_MODE_DISABLED
+		if stage: stage.visible = false
+		cues.leave_world()
+		remove_child(world)
+		world.free()
+	# Until a place's walkable map has been baked there is only the greybox.
+	var site: Dictionary = Places.row(id)
+	var real: bool = not greybox and site.navigation.all(func(path: String) -> bool: return ResourceLoader.exists(path))
+	world = load(WORLD if real else GREYBOX).new()
+	world.site = site
+	if real and told.is_valid():
+		world.waits = true
+		add_child(world)
+		await world.build_by_steps(told)
+	else: add_child(world)
+	zones = Zones.new(world)
+	marks = Marks.new(world)
+	# People are placed at once, so the first answer cannot wait for a frame.
+	NavigationServer3D.map_set_use_async_iterations(world.navigation_map, false)
+	NavigationServer3D.map_force_update(world.navigation_map)
+	ways = Ways.new(world.navigation_map, Places.box(site.inside))
+	if ui: settings.apply(get_viewport(), world)
 
 
 ## Started before Godot has imported everything, the game would show an empty
@@ -225,6 +255,8 @@ func begin(data: Dictionary) -> void:
 	if stage:
 		remove_child(stage)
 		stage.queue_free()
+		stage = null
+	raise_world(data.state.get("place", Places.first()) if data.has("state") else Places.first())
 	ways.forget_all()
 	for i in world.lamps.size():
 		if not world.lamps[i].lit: set_lamp(i, true)
@@ -233,6 +265,7 @@ func begin(data: Dictionary) -> void:
 	state = State.new()
 	if not data.is_empty(): state.unpack(data.state)
 	saved_at = state.elapsed
+	for w: String in world.site.wards: if not state.trust.has(w): state.trust[w] = 0
 	story = Story.new()
 	story.state = state
 	story.noted.connect(note)
@@ -338,12 +371,23 @@ func _stage(node: Node3D) -> Node3D:
 	return node
 
 
-func save(slot: String) -> bool:
+## Everything there is to know of this moment.
+func packed() -> Dictionary:
 	rifle.store()
-	var data := {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
+	return {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
 		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(),
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
-	var well := Saves.write(slot, data)
+
+
+## The part of it that stays behind when he leaves.
+func left_here(data: Dictionary) -> Dictionary:
+	var out := {}
+	for part: String in LEFT: out[part] = data[part]
+	return out
+
+
+func save(slot: String) -> bool:
+	var well := Saves.write(slot, packed())
 	if well: saved_at = state.elapsed
 	if not well: note("The campaign could not be saved. Is the disk full?")
 	return well
@@ -352,16 +396,35 @@ func save(slot: String) -> bool:
 func load_save(slot: String) -> bool:
 	var data := Saves.bring_up(Saves.read(slot), State.VERSION)
 	if data.is_empty(): return false
+	var there: String = data.state.get("place", Places.first())
+	if not testing and world.site.id != there:
+		_load_there(data, there)
+		return true
 	begin(data)
 	open("")
 	return true
 
 
+## A save that lies in another place: it is put up behind a card, as on a journey.
+func _load_there(data: Dictionary, there: String) -> void:
+	travel.trip = {"from": "", "to": there, "hours": 0.0, "done": 0.0}
+	open("journey")
+	for i in 3: await get_tree().process_frame
+	await raise_world(there, func(much: float) -> void: travel.trip.done = much)
+	begin(data)
+	travel.trip = {}
+	open("")
+
+
 func _restore(data: Dictionary) -> void:
+	disguise.described = data.get("described", {})
+	# Somebody who comes for the first time finds nothing of his.
+	if not data.has("watch"):
+		if data.has("player"): player.unpack(data.player)
+		return
 	for i in world.lamps.size(): set_lamp(i, not i in data.lamps)
 	watch.unpack(data.watch)
 	court.unpack(data.court)
-	disguise.described = data.described
 	# Earlier saves knew a guard by his uniform.
 	disguise.described.erase("watchman")
 	doors.unpack(data.doors)
@@ -372,7 +435,7 @@ func _restore(data: Dictionary) -> void:
 	chests.unpack(data.get("chests", []), people)
 	crowd.fill()
 	player.unpack(data.player)
-	if people.has(data.player.carrying): reach.carry(people[data.player.carrying])
+	if data.player.carrying >= 0 and people.has(data.player.carrying): reach.carry(people[data.player.carrying])
 
 
 func autosave() -> void:
@@ -449,6 +512,7 @@ func _second() -> void:
 	court.tidy()
 	watch.lanterns(world.night)
 	for r: Dictionary in missions.under_way():
+		if not missions.here(r.id): continue
 		var on_stage: String = missions.step_of(r.id).get("mark", {}).get("stage", "")
 		if on_stage != "" and not player.gone and page == "": scenes.needed(on_stage)
 	cues.ambience(state.hour, world.night, world.rain, ward)
@@ -896,7 +960,8 @@ func find(mark: Dictionary) -> Variant:
 	if mark.has("listen"): return gossip.place_of(mark.listen)
 	if mark.has("group"): return _company(3)
 	if mark.has("talkers"): return gossip.nearest_talk()
-	if mark.has("home"): return home_at() if state.base >= 0 else spot("farm_house", [0.8, 0, -0.2])
+	if mark.has("stop"): return travel.nearest_stop()
+	if mark.has("home"): return home_at() if state.base >= 0 else (spot("farm_house", [0.8, 0, -0.2]) if not world.place("farm_house").is_empty() else wake_at().at)
 	if mark.has("hideout"):
 		for m: Dictionary in marks.of("hideout"): if m.get("place", "") == mark.hideout: return m.at
 		return guide._shelter()
@@ -923,12 +988,14 @@ func find(mark: Dictionary) -> Variant:
 func errands(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for row: Dictionary in missions.under_way():
+		if not missions.here(row.id): continue
 		for u: Dictionary in missions.step_of(row.id).get("use", []):
 			var to: Vector3 = spot(u.place, u.get("off", [0, 0, 0]))
 			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
 			if u.has("when") and not story.holds(u.when): continue
 			out.append({"label": u.label, "act": _errand.bind(u), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	out.append_array(encounters.offers(at))
+	out.append_array(travel.offers(at))
 	return out
 
 
@@ -1018,11 +1085,14 @@ func read_board() -> void:
 
 
 func talk_about(id: String, who: Node3D) -> void:
+	# People of another place have other things to say.
+	if story.talks.has("%s_%s" % [id, state.place]): id = "%s_%s" % [id, state.place]
+	var street := id.begins_with("street")
 	var t: Dictionary = story.talks[id]
 	var fit: Array = t.open.filter(func(node: String) -> bool: return story.holds(t.nodes[node].get("when", [])))
 	if fit.is_empty(): return
-	if id == "street": state.facts["did.listened"] = true
-	talking = {"id": id, "who": who, "name": who.title.capitalize() if who and id == "street" else t.name}
+	if street: state.facts["did.listened"] = true
+	talking = {"id": id, "who": who, "name": who.title.capitalize() if who and street else t.name}
 	if who and who.is_in_group("figures") and regard.opening(who.row.id): return
 	speak(fit.pick_random() if t.get("any", false) else fit[0])
 
@@ -1120,6 +1190,14 @@ func wait_until(hour: float, asleep: bool) -> void:
 	state.pass_time(hours)
 	story.run_late()
 	legend.fade(hours)
+	hours_gone(hours)
+	open("")
+	autosave()
+
+
+## The place after so many hours in which he did nothing to it: the hunt has
+## gone home and everybody is where the clock has them.
+func hours_gone(hours: float) -> void:
 	_set_clock()
 	_hour_shown = int(state.hour)
 	watch.pass_hours(hours)
@@ -1128,8 +1206,6 @@ func wait_until(hour: float, asleep: bool) -> void:
 	crowd.fill()
 	doors.unpack(doors.rows.map(func(r: Dictionary) -> Array: return [(0.0 if doors._night() else 1.0) if doors._keeps_hours(r) else r.want, false]))
 	watch.settle()
-	open("")
-	autosave()
 
 
 func _captured() -> void:
@@ -1207,6 +1283,12 @@ func new_campaign(difficulty: String) -> void:
 
 
 func to_title() -> void:
+	if not testing and world.site.id != Places.first():
+		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
+		open("journey")
+		for i in 3: await get_tree().process_frame
+		await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
+		travel.trip = {}
 	begin({})
 	player.gone = true
 	open("title")

@@ -6,6 +6,7 @@ const Hud := preload("res://ui/hud.gd")
 const Page := preload("res://ui/page.gd")
 const Book := preload("res://ui/book.gd")
 const Bag := preload("res://ui/bag.gd")
+const Roads := preload("res://ui/places.gd")
 const Controls := preload("res://game/controls.gd")
 
 var game: Node3D
@@ -13,6 +14,8 @@ var hud: Control = Hud.new()
 var page: Control = Page.new()
 var book: Control = Book.new()
 var bag: Control = Bag.new()
+## Travel from one place to another.
+var roads: Control = Roads.new()
 
 var _stick := Vector2i.ZERO
 var _again := 0.0
@@ -21,7 +24,7 @@ var _again := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for part: Control in [hud, book, bag, page]:
+	for part: Control in [hud, book, bag, page, roads]:
 		part.game = game
 		part.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(part)
@@ -33,7 +36,11 @@ func show_page(to: String, was: String) -> void:
 	hud.visible = to == ""
 	book.visible = to == "map"
 	bag.visible = to in ["bag", "craft", "clothes"]
-	page.visible = to not in ["", "map", "bag", "craft", "clothes"]
+	roads.visible = to in ["places", "journey"]
+	page.visible = to not in ["", "map", "bag", "craft", "clothes", "places", "journey"]
+	if roads.visible:
+		roads.open(to)
+		return
 	if bag.visible: bag.open({"bag": 0, "craft": 4, "clothes": 3}[to])
 	if to == "map":
 		game.state.facts["did.map"] = true
@@ -59,7 +66,7 @@ func objective() -> void:
 
 
 func current() -> Control:
-	return book if book.visible else (bag if bag.visible else page)
+	return book if book.visible else (bag if bag.visible else (roads if roads.visible else page))
 
 
 func input(e: InputEvent) -> void:

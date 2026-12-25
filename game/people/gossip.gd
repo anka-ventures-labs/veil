@@ -7,6 +7,8 @@ const EARSHOT := 9.0
 const SET_UP := 48.0
 
 var game: Node3D
+## What can be overheard in this place.
+var rows: Array = []
 var _scenes: Array[Dictionary] = []
 var _clock := 2.0
 var _street := 12.0
@@ -18,7 +20,8 @@ var _kept: Variant = null
 
 func setup(of: Node3D) -> void:
 	game = of
-	for x: Dictionary in game.story.gossip:
+	rows = game.story.here(game.story.gossip)
+	for x: Dictionary in rows:
 		if x.has("place"): _places[x.id] = game.spot(x.place, x.get("off", [0, 0, 0]))
 
 
@@ -37,7 +40,7 @@ func tick(dt: float) -> void:
 ## he is being chased.
 func _needed() -> void:
 	var at: Vector3 = game.player.global_position
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in rows:
 		if not x.has("must") or x.id in game.state.heard or not game.story.holds(x.when): continue
 		var d: float = _places[x.id].distance_to(at)
 		if d > 70.0 or d < 3.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
@@ -87,7 +90,7 @@ func _seek() -> void:
 	_needed()
 	if _scenes.size() >= 2 or not game.watch.calm(): return
 	var at: Vector3 = game.player.global_position
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in rows:
 		if x.has("must") or x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
 		if x.has("place"):
 			var spot: Vector3 = _places[x.id]
@@ -99,7 +102,7 @@ func _seek() -> void:
 	if _street > 0.0: return
 	var pair := _two_near(at)
 	if pair.is_empty(): return
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in rows:
 		if x.has("place") or x.id in game.state.heard or not game.story.holds(x.when): continue
 		_street = 40.0
 		_scenes.append({"x": x, "who": pair, "line": -1, "left": 0.0, "lost": 0.0, "own": false})
