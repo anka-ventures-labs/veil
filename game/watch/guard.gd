@@ -204,6 +204,8 @@ func spot() -> void:
 
 # Bodies, doors, lamps.
 func _look_round() -> void:
+	# Robbers know who lies there.
+	if alone: return
 	for r: Dictionary in game.bodies.rows:
 		if r.hidden or r.found or r.who == self: continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
@@ -679,7 +681,7 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	var ready: bool = mind == Mind.HUNT and facing and staggered <= 0.0 and busy <= 0.0 and striking < 0.0
 	hurt_at = game.state.elapsed
 	_know(game.player.global_position)
-	if ready and not heavy and randf() < TURNS * (2.0 if captain else 1.0):
+	if ready and not heavy and randf() < TURNS * (3.0 if tough > 0.0 else (2.0 if captain else 1.0)):
 		_shove = push * 0.6
 		return "blocked"
 	# Whoever had no idea takes it worse.

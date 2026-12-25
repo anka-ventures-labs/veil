@@ -76,6 +76,43 @@ func _begin() -> void:
 		while not game.guide.cards.is_empty() and game.guide.cards[0].kind != "won": game.guide.cards.pop_front()
 		await seconds(1.0)
 		await shot("won")
+	# The third Act: robbers on horses, and General Wu with his strength over him.
+	if "border" in _names:
+		land = "border"
+		await fresh(10.0)
+		game.state.facts.merge({"has.knife": true, "wu.challenged": true, "wu_duel.told": true, "raid.told": true}, true)
+		game.state.missions = {"at": {"pay_caravan": 3}, "done": ["border_road", "last_well"], "act": 3, "told": 3, "followed": "pay_caravan"}
+		game.scenes.set_up("raid")
+		var s: Node3D = game.riding.add("war", 7)
+		game.riding.adopt(s, "Sand")
+		await put(game.ways.nearest(game.spot("caravan_stop", [2, 0, 9])))
+		s.put(game.player.global_position + Vector3(0, 0, 1.4), -PI * 0.5)
+		game.riding.mount(s)
+		await seconds(3.4)
+		game.guide.cards.clear()
+		await shot("raid")
+		await fresh(6.3)
+		game.state.facts.merge({"has.knife": true, "wu.challenged": true, "wu_duel.told": true}, true)
+		game.state.missions = {"at": {"nine_letters": 1}, "done": ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells"], "act": 3, "told": 3, "followed": "nine_letters"}
+		game.missions.choose("nine_letters", "duel")
+		game.scenes.set_up("wu_duel")
+		var w: Node3D = game.scenes.actor("wu_duel.wu")
+		await put(game.ways.nearest(w.global_position + Vector3(0, 0, 1.7)))
+		aim_at(w.global_position + Vector3(0, 1.2, 0))
+		w.spot()
+		for i in 3:
+			game.fight.strike(i == 2)
+			await seconds(0.45)
+		game.guide.cards.clear()
+		await shot("duel")
+		await fresh(10.0)
+		game.state.missions = {"at": {"nine_letters": 1, "hu_lessons": 0}, "done": ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells"], "act": 3, "told": 3, "followed": "nine_letters"}
+		game.state.facts["meng.told"] = true
+		game.open("map")
+		game.ui.book.leaf = 1
+		await shot("wu_ways")
+		game.open("")
+		land = ""
 	if _on("end"):
 		for row: Array in [[1, "levy.spared"], [1, "levy.left"], [2, ""]]:
 			await fresh(10.0)

@@ -220,7 +220,7 @@ static func _by(row: Dictionary, tag: String) -> bool:
 ## when the player can follow, and nobody is lost for good: far ahead he waits.
 func _flee(s: Dictionary, who: Node3D) -> void:
 	if not s.has("leg"):
-		if s.time < 3.0 or not game.riding.mounted() and who.away > 14.0: return
+		if s.time < 3.0 or game.player.doing != "ride" and who.away > 14.0: return
 		s.leg = 0
 		s.fled = s.time
 		game.say(who, s.row.get("cry", "Stay away from me!"), 120.0)

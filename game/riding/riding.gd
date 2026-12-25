@@ -256,14 +256,14 @@ func _keep_missions() -> void:
 	company.want(rides)
 
 
-## `horse` {name, kind, at, off, bring}: it is his from now on. With `bring` it is
+## `horse` {name, kind, at, off, turn, bring}: it is his from now on. With `bring` it is
 ## waiting where the step begins, wherever it was left. Without a name any
 ## horse of his own will do, and that one only comes if he has none here.
 func _lend(row: Dictionary) -> void:
 	var have := by_name(row.name)
 	if have == null and row.get("any", false) and own().any(func(s: Node3D) -> bool: return not in_stall(s) or s.away < 60.0): return
 	if have == null:
-		deed(["gift", row.kind, row.at, row.name, row.get("off", [0, 0, 0])])
+		deed(["gift", row.kind, row.at, row.name, row.get("off", [0, 0, 0]), row.get("turn", 0.0)])
 		have = by_name(row.name)
 	if have == null or not row.get("bring", false) or have == on: return
 	var from: Dictionary = game.world.place(row.at)
@@ -272,7 +272,7 @@ func _lend(row: Dictionary) -> void:
 	var at: Vector3 = game.ways.nearest(from.at + Basis(Vector3.UP, from.yaw) * Vector3(off[0], off[1], off[2]))
 	if have.global_position.distance_to(at) < 60.0 and not in_stall(have) or game.crowd.in_view(at) and at.distance_to(game.player.global_position) < 30.0: return
 	have.remove_meta("stall")
-	have.put(at, from.yaw)
+	have.put(at, from.yaw + deg_to_rad(float(row.get("turn", 0.0))))
 	have.mode = have.LOOSE
 	favourite = have.id
 	_last = have.id
@@ -1397,7 +1397,7 @@ func deed(w: Array) -> void:
 			else:
 				# Where the step leads: beside its mark.
 				var off: Array = w[4] if w.size() > 4 else [0, 0, 0]
-				s.put(game.ways.nearest(by.at + Basis(Vector3.UP, by.yaw) * Vector3(off[0], off[1], off[2])), by.yaw)
+				s.put(game.ways.nearest(by.at + Basis(Vector3.UP, by.yaw) * Vector3(off[0], off[1], off[2])), by.yaw + deg_to_rad(float(w[5] if w.size() > 5 else 0.0)))
 				s.mode = s.LOOSE
 			s.remove_meta("stall")
 		"off":
