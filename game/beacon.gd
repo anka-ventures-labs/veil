@@ -53,7 +53,7 @@ func tick(dt: float) -> void:
 		goal = game.guide.goal()
 	var who: Variant = goal.get("who")
 	if who != null and is_instance_valid(who): goal.at = who.global_position
-	var shown: bool = not goal.is_empty() and not goal.kind in ["shoot", "deal"] and game.settings.of("beacon") and not game.player.gone and game.page in ["", "pause"]
+	var shown: bool = not goal.is_empty() and not goal.kind in ["shoot", "deal", "look"] and game.settings.of("beacon") and not game.player.gone and game.page in ["", "pause"]
 	visible = shown
 	inside = false
 	if goal.is_empty(): return

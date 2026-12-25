@@ -6,6 +6,7 @@ extends "res://ui/ink.gd"
 const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
+const ActCard := preload("res://ui/act_card.gd")
 ## Shorter words than those of the settings, where there is less room.
 const SAID := {"reload": "Reload; heavy blow", "use": "Talk, take; hold: carry body", "run": "Run; steady the scope", "takedown": "Grab; then throw", "kill": "Knife out / away", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; block", "fire": "Fire, throw, hit", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
 
@@ -366,12 +367,10 @@ func _tale() -> void:
 	var line: Dictionary = tale.lines[mini(int(game.telling.at), tale.lines.size() - 1)]
 	var a := clampf(_age / 0.9, 0.0, 1.0)
 	if tale.look == "storm": _sand()
-	else: draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.028, 1.0 if tale.look == "black" else 0.9))
+	else: draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.028, 0.9 if tale.look == "act" else 1.0))
 	var middle := Vector2(size.x * 0.5, size.y * 0.47)
-	if tale.look == "act":
-		txt(middle - Vector2(0, 58), line.who, 20, Color(GOLD, a), BOLD, 1)
-		txt(middle + Vector2(0, 14), line.text, 58, Color(PAPER, a), SERIF, 1)
-		draw_line(middle + Vector2(-120 * a, 48), middle + Vector2(120 * a, 48), Color(GOLD, a), 1.4)
+	if tale.look == "act": ActCard.title(self, game.acts.row(tale.act), a)
+	elif tale.look == "closed": ActCard.closed(self, game.acts.summary(tale.act), a)
 	else:
 		var wide := minf(760.0, size.x - 120)
 		var high := passage_high(line.text, wide, 27, SERIF)

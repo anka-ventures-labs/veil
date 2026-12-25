@@ -26,6 +26,7 @@ extends RefCounted
 ##   fame 2                 the city has at least this name for him
 ##   in 48 fate qiao taken  the rest of the line happens so many hours from now
 ##   once x: result         only the first time
+##   if x: result           only if the one word, or !word, holds at that moment
 ##   scene, strike, with, lead, home, tell   see scenes.gd and main.gd
 
 signal noted(text: String)
@@ -132,7 +133,7 @@ func apply(list: Array) -> void:
 			"hours": state.pass_time(w[1].to_float())
 			"health": state.health = clampf(w[1].to_float() / 100.0, 0.01, 1.0) * state.FULL
 			"armor": state.armor = clampf(state.armor + w[1].to_float(), 0.0, 100.0)
-			"begin": missions.begin(w[1])
+			"begin": missions.lead_on(w[1])
 			"bond":
 				state.bonds[w[1]] = clampi(int(state.bonds.get(w[1], 0)) + w[2].to_int(), -5, 10)
 				grew.emit(w[1], w[2].to_int())
@@ -144,6 +145,7 @@ func apply(list: Array) -> void:
 				if not state.know(name_):
 					state.facts[name_] = true
 					apply([" ".join(w.slice(2))])
+			"if": if holds([w[1].trim_suffix(":")]): apply([" ".join(w.slice(2))])
 			"drop": state.later = state.later.filter(func(row: Array) -> bool: return row[1] != rest)
 			"cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until": deed.emit(line)
 			_: push_error("Unknown result: " + line)

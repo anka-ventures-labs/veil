@@ -18,6 +18,8 @@ extends Node3D
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
 ## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
+## `next` are the scenes or pages that follow it, each if it holds itself.
+## `only`: whatever tells this scene, it is left out unless this holds.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
 
 const BAR := 0.115
@@ -47,6 +49,8 @@ var _camera := Camera3D.new()
 var _lamp := OmniLight3D.new()
 var _frame := Transform3D.IDENTITY
 var _look := Vector3.ZERO
+## Whoever happened to stand in the picture and is not in the scene. Out of sight until it is over.
+var _aside: Array[Node3D] = []
 ## A place built for one scene, and the hour it borrowed.
 var _set: Node3D
 var _hour := -1.0
@@ -74,15 +78,27 @@ func has(name_: String) -> bool:
 
 
 ## How a mission ends: the first scene of endings.json for it whose `when` holds
-## and whose people are all there. `next` is one that follows it.
+## and whose people are all there, with those that follow it.
 func ending(mission: String) -> Array[String]:
 	for name_: String in book:
 		var row: Dictionary = book[name_]
 		if row.get("ends", "") != mission or not game.story.holds(row.get("when", [])) or not _all_there(row): continue
-		var out: Array[String] = [name_]
-		if row.has("next") and _all_there(book[row.next]): out.append(row.next)
-		return out
+		return _chain(name_)
 	return []
+
+
+func _chain(name_: String) -> Array[String]:
+	var out: Array[String] = [name_]
+	if not book.has(name_): return out
+	var after: Variant = book[name_].get("next", [])
+	for n: String in (after if after is Array else [after]):
+		if not book.has(n) or _all_there(book[n]) and game.story.holds(book[n].get("when", [])): out.append_array(_chain(n))
+	return out
+
+
+## Whether a scene still makes sense, now that its turn has come.
+func fits(name_: String) -> bool:
+	return not book.has(name_) or game.story.holds(book[name_].get("only", []))
 
 
 func _all_there(row: Dictionary) -> bool:
@@ -189,7 +205,27 @@ func _next_shot() -> void:
 			_cast[g[0]].to = _on_ground(g[1])
 			_cast[g[0]].pace = float(g[2])
 	_aim(0.0)
+	_step_aside(s.get("cam", {}))
 	_sharpen()
+
+
+## The place is a real one, and people go about in it. Nobody of them stands
+## before the camera, or where somebody of the scene does.
+func _step_aside(cam: Dictionary) -> void:
+	if _set or cam.is_empty(): return
+	var eyes: Array = [_point(cam.from), _point(cam.get("to", cam.from))]
+	var cast: Array = _cast.values().map(func(c: Dictionary) -> Node3D: return c.node)
+	for list: Array in [game.court.six, game.court.folk, game.watch.guards, game.crowd.people, game.scenes.people()]:
+		for who: Node3D in list:
+			if not is_instance_valid(who) or not who.visible or who in cast: continue
+			var at := who.global_position * Vector3(1, 0, 1)
+			var close: bool = cast.any(func(n: Node3D) -> bool: return n.visible and (n.global_position * Vector3(1, 0, 1)).distance_to(at) < 0.9)
+			for from: Vector3 in eyes:
+				var near := Geometry3D.get_closest_point_to_segment(at, from * Vector3(1, 0, 1), _look * Vector3(1, 0, 1))
+				close = close or near.distance_to(at) < 0.8 or at.distance_to(from * Vector3(1, 0, 1)) < 1.8
+			if close:
+				who.visible = false
+				_aside.append(who)
 
 
 ## Everybody is drawn as near as he is to the camera. The game goes by how far
@@ -368,6 +404,8 @@ func finish() -> void:
 		f.watch_point(null)
 		f.person.look_at_point(null)
 	_cast.clear()
+	for who in _aside: if is_instance_valid(who): who.visible = true
+	_aside.clear()
 	for node in _made: node.queue_free()
 	_made.clear()
 	if _set: _set.queue_free()

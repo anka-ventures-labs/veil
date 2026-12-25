@@ -12,7 +12,7 @@ var game: Node3D
 ## The way on foot, from the player to the target. Empty if there is none.
 var route := PackedVector3Array()
 var metres := 0.0
-## Cards waiting to be shown: {kind: begun, step, done or act, title, text, left, long}
+## Cards waiting to be shown: {kind: begun, step, done, won or lost, title, text, left, long}
 var cards: Array[Dictionary] = []
 var _clock := 0.0
 ## What has an edge of gold now -> its meshes.
@@ -51,7 +51,7 @@ func target() -> Dictionary:
 
 ## The very spot where the step is done, and what is done there:
 ## {at, kind, does: words for the screen, radius: metres within which it can be
-## done, who}. Kinds: talk, deal, shoot, listen, use, paper, chest, board,
+## done, who}. Kinds: talk, deal, shoot, look, listen, use, paper, chest, board,
 ## shelter, go. Empty where there is nothing to go to.
 func goal() -> Dictionary:
 	if game.state.tracked != "":
@@ -61,6 +61,10 @@ func goal() -> Dictionary:
 	if row.is_empty(): return {}
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})
+	if s.get("look", false) and mark.has("stage"):
+		var whom := objects()
+		if whom.is_empty(): return {}
+		return {"at": whom[0].global_position, "kind": "look", "does": s.text, "radius": 0.0, "who": whom[0]}
 	# Something that the hands do there says best what it is. The first that may be done.
 	for u: Dictionary in s.get("use", []):
 		if u.has("when") and not game.story.holds(u.when): continue
@@ -102,6 +106,10 @@ func objects() -> Array:
 	if s.has("stand"): mark = game.missions.step_of(row.id).get("mark", {})
 	if mark.has("stage"):
 		var stage: Dictionary = game.scenes.stages.get(mark.stage, {})
+		# Only one of them is meant.
+		if mark.has("tag"):
+			var one: Node3D = game.scenes.actor("%s.%s" % [mark.stage, mark.tag])
+			return [one] if one and one.up() else []
 		var things: Array = stage.get("things", {}).values().filter(func(t: Variant) -> bool: return is_instance_valid(t) and t.visible)
 		return things if not things.is_empty() else stage.get("who", {}).values().filter(func(w: Variant) -> bool: return is_instance_valid(w) and w.up())
 	if mark.has("who"):
@@ -188,7 +196,7 @@ func tick(dt: float) -> void:
 func card(kind: String, title: String, text := "") -> void:
 	# A step is only worth saying if nothing larger waits to be said.
 	if kind == "step" and not cards.is_empty(): return
-	var long: float = {"begun": 7.5, "done": 6.5, "step": 4.5}[kind]
+	var long: float = {"begun": 7.5, "done": 6.5, "step": 4.5, "won": 7.0, "lost": 7.0}[kind]
 	cards.append({"kind": kind, "title": title, "text": text, "left": long, "long": long})
 
 

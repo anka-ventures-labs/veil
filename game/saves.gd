@@ -85,6 +85,7 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 		# Health went to a hundred.
 		data.version = 4
 		data.state.health = float(data.state.get("health", 100.0)) * State.FULL / 100.0
+	if data.version < 5: _to_acts(data)
 	return data
 
 
@@ -111,6 +112,29 @@ static func _to_kit(data: Dictionary) -> void:
 	if "short_iron" in s.missions.get("done", []): s.facts["owens.pack"] = true
 	s.armor = 100.0
 	for row: Array in [["rounds", 30], ["pistol", 60], ["flash", 3], ["smoke", 3], ["medkit", 2], ["ration", 3]]: s.bag[row[0]] = s.bag.get(row[0], 0) + row[1]
+
+
+## Vega and the abbess came after Jin Luo and in the third Act. Now they come
+## before him, in the second. Whatever is under way goes on as it is; missions.gd
+## (`lead_on`) then sends him to what he has not done yet.
+static func _to_acts(data: Dictionary) -> void:
+	data.version = 5
+	var m: Dictionary = data.state.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	# The captain is looked for first: a step more, before the one with him.
+	if int(at.get("thunder", 0)) > 0: at.thunder = int(at.thunder) + 1
+	var closed: Array = []
+	var second: bool = not at.has("knot") and not at.has("names") and "names" in done and "only_door" in done
+	if "thunder" in done: closed.append(1)
+	if second: closed.append(2)
+	elif int(m.get("act", 0)) == 3:
+		m.act = 2
+		m.told = 2
+	if "nine_letters" in done: closed.append(3)
+	if "steward" in done: closed.append(4)
+	m.closed = closed
 
 
 static func headline(slot: String) -> Dictionary:

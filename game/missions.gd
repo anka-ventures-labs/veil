@@ -11,6 +11,8 @@ extends RefCounted
 ##   on     results when it begins        done   conditions, all of them
 ##   any    lists of conditions, one of which will do
 ##   lost, else   conditions that take the chance away, and what then happens
+##   stand  {perch}: where it is done from. He is led there first
+##   look   it is done by looking: with the binoculars or through the scope
 ##   then   results when it is done
 
 signal began(row: Dictionary)
@@ -23,6 +25,8 @@ var rows: Array = []
 var acts: Array = []
 var _by := {}
 var _clock := 0.0
+## Set by main.gd: how long whoever stands on a stage stays there, [words, seconds].
+var stays: Callable
 ## Who is to be dealt with -> the ways to do it, step by step: story/options.json.
 var _ways := {}
 
@@ -77,9 +81,10 @@ func choose(id: String, way: String) -> void:
 	state.missions.ways[id] = way
 
 
-## How far along a way he is: the first of its steps that is still to do.
+## How far along a way he is: the first of its steps that is still to do. One
+## with `past` need not be done any more once that holds.
 func wanting(o: Dictionary) -> int:
-	for i in o.steps.size(): if not story.holds(o.steps[i].done): return i
+	for i in o.steps.size(): if not story.holds(o.steps[i].done) and not (o.steps[i].has("past") and story.holds(o.steps[i].past)): return i
 	return o.steps.size() - 1
 
 
@@ -136,6 +141,18 @@ func begin(id: String) -> void:
 	elif state.missions.followed == "": state.missions.followed = id
 	began.emit(r)
 	_enter(r, r.steps[0])
+
+
+## Where the story goes next. The order of the missions has changed once and may
+## again: whoever comes from a save where some were done early, or left out, is
+## sent to the first main mission that is still to do.
+func lead_on(id: String) -> void:
+	var r := row(id)
+	if not r.get("side", false) and (done(id) or rows.any(func(o: Dictionary) -> bool: return not o.get("side", false) and int(o.act) < int(r.act) and not done(o.id))):
+		var left: Array = rows.filter(func(o: Dictionary) -> bool: return not o.get("side", false) and not done(o.id))
+		if left.is_empty(): return
+		id = left[0].id
+	begin(id)
 
 
 func _enter(r: Dictionary, s: Dictionary) -> void:
@@ -211,6 +228,10 @@ func clock(id: String) -> Array:
 	var left := time_left(id)
 	if left >= 0.0: out.append(["Time left: %s" % span(left), left < 12.0])
 	var s := now(id)
+	# Whoever a step so far has put on a stage may not stay there for ever.
+	for i in int(state.missions.at.get(id, -1)) + 1: for l: String in _by[id].steps[i].get("on", []):
+		var stay: Array = stays.call(l.substr(6)) if l.begins_with("scene ") and stays.is_valid() else []
+		if not stay.is_empty(): out.append(["%s %d:%02d" % [stay[0], int(stay[1]) / 60, int(stay[1]) % 60], stay[1] < 60.0])
 	if s.has("open"):
 		var from: float = s.open[0]
 		var to: float = s.open[1]

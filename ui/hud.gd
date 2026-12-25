@@ -5,6 +5,7 @@ extends "res://ui/ink.gd"
 const Controls := preload("res://game/controls.gd")
 const Stealth := preload("res://ui/stealth.gd")
 const Icons := preload("res://ui/icons.gd")
+const ActCard := preload("res://ui/act_card.gd")
 const Trouble := preload("res://ui/trouble.gd")
 const Minimap := preload("res://ui/minimap.gd")
 ## The small map: how far from the edges, and how large.
@@ -120,6 +121,7 @@ func _draw() -> void:
 		_tracked()
 		_aimed()
 		_foes()
+		ActCard.strength(self, game)
 		if p.armed: _cross(mid)
 		elif p.wields == "crossbow": _bow_cross(mid)
 		elif not game.throwing.aiming: draw_circle(mid, 1.8, Color(1, 1, 1, 0.55))
@@ -429,7 +431,7 @@ func _objective() -> void:
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
 	var others: int = game.missions.under_way().size() - 1
-	var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") else [0, 0]
+	var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") and not step.mark.has("tag") else [0, 0]
 	var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
@@ -529,7 +531,9 @@ func _card(mid: Vector2) -> void:
 	fade(Rect2(mid.x - wide * 0.5, y, wide * 0.5, high), Color(INK, 0.0), Color(INK, 0.88 * a))
 	fade(Rect2(mid.x, y, wide * 0.5, high), Color(INK, 0.88 * a), Color(INK, 0.0))
 	var head: String = "MISSION COMPLETE" if c.kind == "done" else ("NEW SIDE MISSION" if c.get("side", false) else "NEW MISSION")
-	txt(Vector2(mid.x, y + 36), head, 16, Color(JADE if c.kind == "done" else GOLD, a), BOLD, 1)
+	# The one with the boss of an Act, and how it went with him.
+	if c.has("act"): head = {"begun": "%s: THE LAST MISSION", "won": "%s: YOU WON", "lost": "%s: HE GOT WHAT HE WANTED"}.get(c.kind, "%s") % c.act.to_upper()
+	txt(Vector2(mid.x, y + 36), head, 16, Color(JADE if c.kind in ["done", "won"] else (RED if c.kind == "lost" else GOLD), a), BOLD, 1)
 	txt(Vector2(mid.x, y + 90), c.title, 46, Color(PAPER, a), SERIF, 1)
 	draw_line(Vector2(mid.x - 90 * a, y + 108), Vector2(mid.x + 90 * a, y + 108), Color(GOLD, a), 1.4)
 	if c.text: draw_multiline_string(SANS, Vector2(mid.x - 300, y + 122 + SANS.get_ascent(pt(19))), c.text, HORIZONTAL_ALIGNMENT_CENTER, 600, pt(19), -1, Color(Color.WHITE, a))

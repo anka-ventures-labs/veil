@@ -1,7 +1,7 @@
 extends "res://ui/ink.gd"
 ## The map and the notes: the land as far as it has been walked, the missions
-## under way and done, people, the six as far as they are known, and every paper
-## that has been read.
+## of each Act, people, those who are to be dealt with as far as they are known,
+## and every paper that has been read.
 
 const Controls := preload("res://game/controls.gd")
 const LEAVES := ["Map", "Missions", "People", "Targets", "Papers"]
@@ -69,7 +69,7 @@ func _process(_dt: float) -> void:
 
 
 func _count() -> int:
-	return [8, maxi(1, _journal().size()), maxi(1, _friends().size()), 6, maxi(1, game.state.papers.size())][leaf]
+	return [_ids().size(), maxi(1, _journal().size()), maxi(1, _friends().size()), maxi(1, game.acts.targets().size()), maxi(1, game.state.papers.size())][leaf]
 
 
 func move(way: Vector2i) -> void:
@@ -90,9 +90,7 @@ func choose() -> void:
 	if leaf == 1:
 		var rows := _journal()
 		if at < rows.size() and game.missions.doing(rows[at].id):
-			game.missions.follow(rows[at].id)
-			game.state.tracked = ""
-			game.cues.play("choose")
+			_track(rows[at].id)
 		return
 	if leaf == 2: return
 	if leaf == 4:
@@ -100,8 +98,20 @@ func choose() -> void:
 			game.reading = _papers[at]
 			game.open("read")
 		return
-	var id: String = _ids()[at]
+	var all: Array = _ids() if leaf == 0 else game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
+	if at >= all.size(): return
+	var id: String = all[at]
+	# He only stands where his mission puts him: to track him is to follow that.
+	if game.court.who(id) == null and not id in ["trader", "hideout"]:
+		for a: Dictionary in game.acts.rows: if a.get("dossier", {}).get("id", "") == id and game.missions.doing(a.boss.mission): _track(a.boss.mission)
+		return
 	if id in ["trader", "hideout"] or not game.state.fates.has(id): game.state.tracked = "" if game.state.tracked == id else id
+	game.cues.play("choose")
+
+
+func _track(mission: String) -> void:
+	game.missions.follow(mission)
+	game.state.tracked = ""
 	game.cues.play("choose")
 
 
@@ -290,7 +300,7 @@ func _pan(by: Vector2) -> void:
 
 
 func _ids() -> Array:
-	return game.story.court.map(func(n: Dictionary) -> String: return n.id) + ["trader", "hideout"]
+	return game.acts.known().map(func(n: Dictionary) -> String: return n.id) + ["trader", "hideout"]
 
 
 # ------------------------------------------------------------------- drawing
@@ -331,7 +341,7 @@ func _draw() -> void:
 		0: _city(f)
 		1: _journal_leaf(f)
 		2: _people(f)
-		3: _six(f)
+		3: _targets(f)
 		4: _paper_list(f)
 	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close"][mini(leaf, 1)]
 	txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
@@ -423,15 +433,16 @@ func _marks(c: Rect2) -> void:
 	for i in shelters.size():
 		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)): dot.call(shelters[i].at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
 	var ids := _ids()
-	for i in 7:
+	var many := ids.size() - 2
+	for i in many + 1:
 		var p: Vector3
-		if i == 6: p = game.marks.of("trader")[0].at
+		if i == many: p = game.marks.of("trader")[0].at
 		else:
 			var who: Node3D = game.court.who(ids[i])
 			if not state.know("seen." + ids[i]) or not who.up() or who.gone_away: continue
 			p = who.global_position
 		dot.call(p, func(q: Vector2) -> void:
-			draw_circle(q, 10, Color("ab3927") if i < 6 else Color("27735b"))
+			draw_circle(q, 10, Color("ab3927") if i < many else Color("27735b"))
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
 			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1))
 	for m: Dictionary in game.marks.of("perch"):
@@ -476,16 +487,18 @@ func _row(i: int, box: Rect2, label: String, note: String, dead := false) -> voi
 func _choices(p: Vector2, wide: float) -> void:
 	var ids := _ids()
 	var h := pt(16) + 18.0
-	for i in 8:
-		var name_: String = game.story.court[i].name if i < 6 else ["Ma Kuan, trader", "A place to hide"][i - 6]
+	var on: Array = game.acts.known()
+	var n := on.size()
+	for i in ids.size():
+		var name_: String = on[i].name if i < n else ["Ma Kuan, trader", "A place to hide"][i - n]
 		var fate: String = game.state.fates.get(ids[i], "")
-		var note: String = fate if fate != "" else ("tracked" if game.state.tracked == ids[i] else (game.story.court[i].office if i < 6 else ""))
+		var note: String = fate if fate != "" else ("tracked" if game.state.tracked == ids[i] else (on[i].office if i < n else ""))
 		_row(i, Rect2(p.x, p.y + i * (h + 4), wide, h), "%d   %s" % [i + 1, name_], note, fate != "")
-	var y := p.y + 8 * (h + 4) + 16
+	var y := p.y + ids.size() * (h + 4) + 16
 	var words := ""
-	if at < 6:
+	if at < n:
 		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
-	elif at == 6: words = "At the east end of the market by day. At the inn once the drum has gone."
+	elif at == n: words = "At the east end of the market by day. At the inn once the drum has gone."
 	else: words = "Three empty places would do. You can keep only one of them."
 	passage(Vector2(p.x, y), words, wide, 16, PAPER)
 	var key := y + 96
@@ -495,17 +508,62 @@ func _choices(p: Vector2, wide: float) -> void:
 		key += 21
 
 
-## Under way first, then what is done, the latest first.
+## Act by Act, the one he is in first. In each: under way, the story before what
+## need not be done, and then what is done, the latest first.
 func _journal() -> Array:
 	var past: Array = game.state.missions.done.duplicate()
 	past.reverse()
-	# The story first, then what else is open, then what is done.
-	var on: Array = rows_of(false) + rows_of(true)
-	return on + past.map(func(id: String) -> Dictionary: return game.missions.row(id))
+	var out: Array = []
+	for n in range(game.acts.rows.size(), 0, -1):
+		out.append_array((rows_of(false) + rows_of(true)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
+		out.append_array(past.map(func(id: String) -> Dictionary: return game.missions.row(id)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
+	return out
 
 
 func rows_of(side: bool) -> Array:
 	return game.missions.rows.filter(func(r: Dictionary) -> bool: return game.missions.doing(r.id) and bool(r.get("side", false)) == side)
+
+
+## The missions of each Act under its name, with how far one is and who waits at
+## the end of it. The one that is chosen is always in view.
+func _list(rows: Array, o: Vector2, end: float, h: float) -> void:
+	var first: String = game.missions.followed().get("id", "")
+	var head := pt(17) + pt(13) + 42.0
+	# As far down as it takes for the chosen one to be on the page.
+	while top > at: top -= 1
+	while top < at:
+		var y := o.y
+		for i in range(top, at + 1): y += h + 4 + (head if i == top or rows[i].act != rows[i - 1].act else 0.0)
+		if y <= end: break
+		top += 1
+	var y := o.y
+	for i in range(top, rows.size()):
+		var r: Dictionary = rows[i]
+		if i == top or r.act != rows[i - 1].act:
+			if y + head + h > end: return _more(rows.size() - i, o.x, end)
+			_act_head(int(r.act), Vector2(o.x, y + (0.0 if i == top else 8.0)), 390.0)
+			y += head
+		if y + h > end: return _more(rows.size() - i, o.x, end)
+		var done: bool = game.missions.done(r.id)
+		_row(i, Rect2(o.x, y, 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else ("side" if r.get("side", false) else ("last" if game.acts.final(r.id) else "main"))) + _hurry(r.id)), done)
+		y += h + 4
+
+
+func _more(many: int, x: float, y: float) -> void:
+	txt(Vector2(x + 14, y + 16), "%d more below" % many, 13, MUTE, BOLD)
+
+
+func _act_head(n: int, p: Vector2, wide: float) -> void:
+	var a: Dictionary = game.acts.row(n)
+	var far: Array = game.acts.progress(n)
+	txt(p + Vector2(0, pt(17)), "%s: %s" % [a.name, a.title], 17, GOLD, BOLD)
+	txt(p + Vector2(wide, pt(17)), "%d of %d" % far, 14, JADE if far[0] == far[1] else PAPER, BOLD, 2)
+	var y := p.y + pt(17) + 9.0
+	var one: float = (wide - (float(far[1]) - 1) * 4.0) / far[1]
+	for i in int(far[1]): draw_rect(Rect2(p.x + i * (one + 4.0), y, one, 4), JADE if i < far[0] else Color(1, 1, 1, 0.16))
+	if not a.has("boss"): return
+	var e: Dictionary = game.acts.outcome(n)
+	txt(Vector2(p.x, y + pt(13) + 10), "At the end: %s, %s" % [a.boss.name, a.boss.what] if e.is_empty() else e.head, 13, MUTE if e.is_empty() else (RED if e.get("lost", false) else JADE), BOLD)
 
 
 func _hurry(id: String) -> String:
@@ -520,19 +578,15 @@ func _journal_leaf(f: Rect2) -> void:
 		passage(o, "No missions right now.", 520, 18, MUTE)
 		return
 	var h := pt(16) + 18.0
-	var fits := int((f.size.y - 170) / (h + 4))
 	at = clampi(at, 0, rows.size() - 1)
-	top = clampi(top, maxi(0, at - fits + 1), at)
+	_list(rows, o, f.end.y - 66, h)
 	var first: String = game.missions.followed().get("id", "")
-	for i in mini(fits, rows.size() - top):
-		var r: Dictionary = rows[i + top]
-		var done: bool = game.missions.done(r.id)
-		_row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else ("side" if r.get("side", false) else "main")) + _hurry(r.id)), done)
 	var row: Dictionary = rows[at]
 	var x := o.x + 432
 	var wide := f.end.x - x - 40
 	txt(Vector2(x, o.y + 28), row.title, 32, PAPER, SERIF)
-	txt(Vector2(x, o.y + 54), "%s" % game.missions.acts[int(row.act) - 1].title, 14, GOLD, BOLD)
+	var a: Dictionary = game.acts.row(int(row.act))
+	txt(Vector2(x, o.y + 54), "%s: %s" % [a.name, a.title] + ("    The last mission of this Act" if game.acts.final(row.id) else ""), 14, GOLD, BOLD)
 	var y := o.y + 74
 	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 17, PAPER) + 14
 	if game.missions.doing(row.id):
@@ -663,15 +717,15 @@ func _between(id: String) -> String:
 	return game.regard.word(id)
 
 
-func _six(f: Rect2) -> void:
+func _targets(f: Rect2) -> void:
 	var o := f.position + Vector2(36, 98)
 	var h := pt(16) + 26.0
-	for i in 6:
-		var n: Dictionary = game.story.court[i]
-		var fate: String = game.state.fates.get(n.id, "")
-		_row(i, Rect2(o.x, o.y + i * (h + 6), 330, h), n.name, fate if fate != "" else ("tracked" if game.state.tracked == n.id else ""), fate != "")
-	at = clampi(at, 0, 5)
-	var n: Dictionary = game.story.court[at]
+	var all: Array = game.acts.targets()
+	at = clampi(at, 0, all.size() - 1)
+	for i in all.size():
+		var fate: String = game.acts.fate(all[i].id)
+		_row(i, Rect2(o.x, o.y + i * (h + 6), 330, h), all[i].name, fate if fate != "" else ("tracked" if game.state.tracked == all[i].id else ""), fate != "")
+	var n: Dictionary = all[at]
 	var x := o.x + 372
 	var wide := f.end.x - x - 40
 	var y := o.y
@@ -690,20 +744,30 @@ func _dossier(n: Dictionary, p: Vector2, wide: float, small: float, ink: bool) -
 	var put := func(text: String, size_: float, hue: Color, gap: float, font: Font = SANS) -> void:
 		if ink: passage(_pen, text, wide, size_ * small, hue, font)
 		_pen.y += passage_high(text, wide, size_ * small, font) + gap * small
-	var fate: String = game.state.fates.get(n.id, "")
-	if fate != "": put.call(n.fates[fate].city, 18, JADE, 16)
-	for l: Dictionary in game.story.known(n.id): put.call(l.text, 16, PAPER, 7)
+	var fate: String = game.acts.fate(n.id)
+	if fate != "": put.call(n.fates[fate].city if n.has("fates") else _told(n.id), 18, JADE, 16)
+	var knows := func(l: Dictionary) -> bool: return game.story.holds(l.when)
+	for l: Dictionary in n.lines.filter(knows): put.call(l.text, 16, PAPER, 7)
 	if fate != "": return _pen.y - p.y
 	_pen.y += 10
 	if ink: rule(_pen, _pen + Vector2(wide, 0))
 	_pen.y += 14
-	var ways: Array = game.story.ways(n.id)
+	var ways: Array = n.ways.filter(knows)
 	for w: Dictionary in ways:
 		put.call(w.title, 15, GOLD, 1, BOLD)
 		put.call(w.text, 15, MUTE, 9)
 	var left: int = n.ways.size() - ways.size()
 	if left > 0: put.call("There %s." % ("is something you have not found out yet" if left == 1 else "are %d things you have not found out yet" % left), 14, Color(MUTE, 0.7), 0)
 	return _pen.y - p.y
+
+
+## How it went with the boss of an Act who has no office in the city.
+func _told(id: String) -> String:
+	for a: Dictionary in game.acts.rows:
+		if a.get("dossier", {}).get("id", "") == id:
+			var e: Dictionary = game.acts.outcome(int(a.id))
+			return "%s. %s" % [e.get("head", ""), e.get("text", "")]
+	return ""
 
 
 func _paper_list(f: Rect2) -> void:

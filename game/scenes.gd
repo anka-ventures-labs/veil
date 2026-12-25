@@ -6,10 +6,12 @@ extends Node3D
 ## A stage: actors [{tag, is: watch|folk, role, title, place, off, yaw, pose,
 ## bow, beat: [[place, off], ...]}], things [{tag, prop, place, off}] that a bullet breaks,
 ## says [[second, tag, words]], breaks: the tag whose fall makes the rest run,
-## stays: seconds until they leave by themselves, exit: where to.
+## stays: seconds until they leave by themselves, leaves: what the screen says
+## before the time that is left, exit: where to. boss: he is shown larger, grit:
+## how much he can take.
 ##
 ## Facts it writes: <stage>.<tag>.down, .dead, .warned (a bullet struck beside
-## them), .met (the player stood before them), <stage>.clear when nobody is left standing, .ran, .left, .seen when
+## them), .marked (looked at through a glass for a moment), .met (the player stood before them), <stage>.clear when nobody is left standing, .ran, .left, .seen when
 ## one of them went for the player, and <friend>.led when somebody has arrived.
 
 const Figure := preload("res://game/people/figure.gd")
@@ -99,6 +101,8 @@ func _watchman(a: Dictionary, at: Vector3) -> Node3D:
 	var g: Node3D = game.watch._enlist(duty, at, a.get("bow", false), a.get("captain", false))
 	g.rotation.y = yaw + PI
 	if a.has("pose"): g.pose(a.pose)
+	if a.has("grit"): g.toughen(float(a.grit))
+	if a.get("boss", false): g.set_meta("boss", a.title)
 	return g
 
 
@@ -238,6 +242,18 @@ func standing(id: String) -> Array:
 	var n := 0
 	for who: Variant in stages[id].who.values() + stages[id].things.values(): if is_instance_valid(who) and (not who.has_method("up") or who.up()): n += 1
 	return [n, all]
+
+
+## [words, seconds left] for a stage that leaves by itself and says so.
+func stay(id: String) -> Array:
+	var s: Dictionary = stages.get(id, {})
+	if s.is_empty() or s.over or not s.row.has("leaves"): return []
+	return [s.row.leaves, maxf(0.0, float(s.row.stays) - s.time)]
+
+
+## Somebody was looked at through a glass for a moment.
+func looked_at(who: Node3D) -> void:
+	if who.has_meta("stage"): game.state.facts[who.get_meta("stage") + ".marked"] = true
 
 
 ## Sends a stage home by its own exit.
