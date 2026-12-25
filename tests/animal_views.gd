@@ -43,7 +43,7 @@ func take(shot: String, out: String, number: int) -> void:
 				var h := beast(list[i], Vector3((i - (list.size() - 1) * 0.5) * gap, 0, 0), -PI / 2 - turn)
 				h.tack(not bare)
 				pass_time(h, 1.0)
-			if s[0] == "beside": settle(someone(more, Vector3(0.5, 0, 0.9)), 0.7)
+			if s[0] == "beside": settle(someone(more, Vector3(-1.45, 0, 0.35)), 0.7)
 			var wide := maxf(list.size() * gap + 0.3, 2.2 * 16 / 9)
 			look(Vector3(0, 1.35, wide * 9 / 16 / 2 / tan(deg_to_rad(14))), Vector3(0, 0.86, 0), 28)
 		"head":
@@ -82,7 +82,7 @@ func take(shot: String, out: String, number: int) -> void:
 			var wide := maxf(list.size() * 2.4 + 0.3, 3.4 * 16 / 9)
 			look(Vector3(0, 1.5, wide * 9 / 16 / 2 / tan(deg_to_rad(14))), Vector3(0, 1.0, 0), 28)
 	light(s[2])
-	for i in (30 if s[2] != last else 5):
+	for i in (14 if s[2] != last else 4):
 		light(s[2])
 		await Capture.draw(self)
 	last = s[2]

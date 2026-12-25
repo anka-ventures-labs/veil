@@ -3,8 +3,8 @@ render_mode cull_disabled;
 // Mane and tail. UV2.x is 0 at the root and 1 at the tip.
 uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_disable;
 #include "res://people/per_mesh.gdshaderinc"
-PER_MESH vec4 dye : source_color = vec4(0.012, 0.01, 0.009, 1.0);
-PER_MESH vec4 tips : source_color = vec4(0.03, 0.02, 0.015, 1.0);
+PER_MESH vec4 dye = vec4(0.012, 0.01, 0.009, 1.0);
+PER_MESH vec4 tips = vec4(0.03, 0.02, 0.015, 1.0);
 // xyz where the air takes it, in the animal's own axes, w how much it flutters.
 PER_MESH vec4 air = vec4(0.0);
 

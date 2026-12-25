@@ -4,9 +4,9 @@ render_mode cull_back;
 // (UV, UV2.x), how far it is from the middle of the face (UV2.y), and in COLOR
 // how dark its points are, which part it is, how much sky it sees, bare skin.
 #include "res://people/per_mesh.gdshaderinc"
-PER_MESH vec4 dye : source_color = vec4(0.16, 0.065, 0.025, 1.0);
-PER_MESH vec4 points : source_color = vec4(0.012, 0.01, 0.009, 1.0);
-PER_MESH vec4 belly : source_color = vec4(0.30, 0.17, 0.08, 1.0);
+PER_MESH vec4 dye = vec4(0.16, 0.065, 0.025, 1.0);
+PER_MESH vec4 points = vec4(0.012, 0.01, 0.009, 1.0);
+PER_MESH vec4 belly = vec4(0.30, 0.17, 0.08, 1.0);
 // White on the legs, as heights in metres: right fore, left fore, right hind, left hind.
 PER_MESH vec4 socks = vec4(0.0);
 // x width of the white on the face, y how far down it goes, 0 to 1, z dapples, w stripe along the back.

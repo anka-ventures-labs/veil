@@ -17,7 +17,7 @@ def main():
 			x0 = 6 + g.random() * (cell - 12)
 			pull = (0.5 - x0 / cell) * cell * (0.10 + 0.55 * g.random())
 			x = c * cell + x0 + pull * y ** 1.6 + 2.5 * np.sin(y * (3 + 4 * g.random()) + g.random() * 6)
-			end = 0.55 + 0.45 * g.random() ** 0.6
+			end = 0.38 + 0.62 * g.random() ** 0.8
 			thick = 1.5 + 1.3 * g.random()
 			tone = np.clip(0.5 + g.normal() * 0.2, 0.05, 1)
 			for dx in range(-3, 4):

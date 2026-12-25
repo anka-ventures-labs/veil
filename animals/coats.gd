@@ -70,6 +70,8 @@ static func put(m: GeometryInstance3D, of: Dictionary, kind: String, seed: int, 
 
 
 static func tint(m: GeometryInstance3D, key: String, value: Variant) -> void:
+	# The engine hands such values on as they are: light is counted in linear colour.
+	if value is Color: value = (value as Color).srgb_to_linear()
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		m.set_instance_shader_parameter(key, value)
 		return

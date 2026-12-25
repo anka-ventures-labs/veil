@@ -153,10 +153,10 @@ def bridle(k, look, marks, mouth):
 	k.strap(p, n, w=w, **strap)
 	p, n, _ = k.round(inside(0.10) - up * 0.03 * s, np.array([0, .25, 1.]), [0, -1, 0], -100, 100, 25, 0.006, 0.24)
 	k.strap(p, n, w=w, **dict(strap, width=0.010 * s))
-	q = np.linspace(0, 2 * np.pi, 13)[:-1]
+	q = np.linspace(0, 2 * np.pi, 17)[:-1]
 	for sd in (1, -1):
 		c = ring * [sd, 1, 1]
-		k.rope(c + np.stack([0 * q, np.cos(q) * 0.026 * s, np.sin(q) * 0.026 * s], 1), 0.0035 * s, w, look["metal"], METAL, 5, True)
+		k.rope(c + np.stack([0 * q, np.cos(q) * 0.021 * s, np.sin(q) * 0.021 * s], 1), 0.0035 * s, w, look["metal"], METAL, 5, True)
 	bar = np.linspace(-1, 1, 5)[:, None] * [ring[0], 0, 0] + [0, ring[1], ring[2]]
 	k.rope(bar, 0.005 * s, w, look["metal"], METAL, 5)
 	if look["leaves"]:

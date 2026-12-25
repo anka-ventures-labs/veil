@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // Saddle, straps and bit. COLOR.a: 0 leather, 0.33 cloth, 0.66 wood, 1 metal.
 #include "res://people/per_mesh.gdshaderinc"
-PER_MESH vec4 cloth : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+PER_MESH vec4 cloth = vec4(1.0, 1.0, 1.0, 0.0);
 varying vec3 at;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
