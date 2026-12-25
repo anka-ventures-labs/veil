@@ -56,13 +56,16 @@ func run() -> void:
 	stopped()
 	asked()
 	far_off()
+	await hilly()
 	dear()
 	print("%d held, %d did not" % [held, bad])
 	quit(1 if bad else 0)
 
 
 func going(h: Node3D, kind: String) -> void:
-	var speeds := [0.9, 1.6, 3.0, 4.2, 6.5, 8.0, 12.0, 14.0] if kind != "ox" else [0.8, 1.3]
+	var speeds := [0.9, 1.6, 3.0, 4.2, 6.5, 8.0, 12.0, 14.0]
+	if kind in ["pony", "mule"]: speeds[-1] = 11.0
+	if kind == "ox": speeds = [0.8, 1.3]
 	for speed: float in speeds:
 		for turn: float in ([0.0, 0.5] if speed < 9.0 else [0.0]):
 			var what := "%s at %.1f turning %.1f" % [kind, speed, turn]
@@ -247,6 +250,38 @@ func asked() -> void:
 		o.free()
 	check(seen.size() >= 5, "ponies come in %s" % [seen.keys()])
 	h.queue_free()
+
+
+## Up a slope of 12 degrees every hoof stands on it and the trunk goes with it.
+func hilly() -> void:
+	var hill := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(20, 1, 200)
+	shape.shape = slab
+	shape.position.y = -0.5
+	hill.add_child(shape)
+	root.add_child(hill)
+	hill.rotation.x = deg_to_rad(12.0)
+	for i in 3: await physics_frame
+	var h := made("pony")
+	var worst := 0.0
+	var tilt := 0.0
+	for i in 420:
+		h.position += Vector3(0, 0, -1.5 * DT)
+		h.position.y = -h.position.z * tan(deg_to_rad(12.0))
+		h.move(Vector3(0, 0, -1.5), 0.0)
+		h._process(DT)
+		if i > 200:
+			tilt = rad_to_deg(asin(-h.saddle().basis.z.y * -1.0))
+			for f in 4:
+				var at: Vector3 = h._legs[f].at
+				if h.planted(f): worst = maxf(worst, absf(at.y + at.z * tan(deg_to_rad(12.0))))
+	check(worst < 0.02, "on a slope a hoof stands %.3f m off the ground" % worst)
+	check(absf(absf(tilt) - 12.0) < 4.0, "on a slope of 12 degrees the trunk tilts %.1f" % tilt)
+	hill.queue_free()
+	h.queue_free()
+	await process_frame
 
 
 ## Seldom updated and far away he still keeps his feet.

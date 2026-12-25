@@ -200,6 +200,7 @@ def painted(what, v, n, w, at, W, of):
 	step = lambda a, b, t: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))
 	legs = w[:, [c for n_, c in COL.items() if n_[0] in "FH" and n_[1] in "LR" and n_[2:] in ("Fore", "Cann", "Shin", "Shank", "Past", "Hoof")]].sum(1)
 	dark = legs * step(.52, .30, y)
+	if of == "ox": dark = dark * .35
 	muzzle = (at["mouth"] - at["Head"])
 	long = np.linalg.norm(muzzle)
 	t = (v - at["Head"]) @ muzzle / long ** 2

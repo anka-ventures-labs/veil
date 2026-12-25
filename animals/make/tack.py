@@ -224,7 +224,7 @@ def saddle(k, look, girth_z):
 	c = np.tile(look["cloth"], (13, p.shape[1], 1)) * (0.75 if not look["flap"] else 0.55)
 	k.grid(p, k.skin.near(p.reshape(-1, 3)) * 0.25 + body * 0.75, c, CLOTH)
 	# The tree: a front arch that stands, a seat, a lower arch that leans back.
-	q = np.radians(np.linspace(-66, 66, 25))
+	q = np.radians(np.linspace(-61, 61, 25))
 	c, sn = np.cos(q), np.sin(q)
 	mid = lambda z: np.array([0, at["Body"][1] - 0.02 * s, z])
 
@@ -233,7 +233,7 @@ def saddle(k, look, girth_z):
 		r = d + off
 		return mid(z) + np.stack([sn * r, c * r, lean * (off / (0.1 * s))], 1)
 	arch = np.clip(np.cos(q * 1.75), 0, 1) ** 0.9
-	wide = np.clip(1 - np.abs(q) / np.radians(66), 0, 1)
+	wide = np.clip(1 - np.abs(q) / np.radians(61), 0, 1)
 	base = 0.030 * s
 	zz = lambda u: z0 + (z1 - z0) * u
 	rows = [
@@ -263,7 +263,7 @@ def saddle(k, look, girth_z):
 		k.grid(np.stack([g[:, e], inner], 1), body, look["wood"], WOOD)
 	seat = g[7, len(q) // 2]
 	# Girth, under the breastbone.
-	p, n, w = k.round([0, at["Body"][1] - 0.05 * s, girth_z], [0, 0, 1], [0, -1, 0], -112, 112, 41, 0.004)
+	p, n, w = k.round([0, at["Body"][1] - 0.05 * s, girth_z], [0, 0, 1], [0, -1, 0], *((-76, 76) if look["flap"] else (-112, 112)), 41, 0.004)
 	k.strap(p, n, 0.045 * s, 0.005, w * 0.5 + body * 0.5, look["strap"], LEATHER)
 	# Stirrups hang from under the front of the seat.
 	treads = {}
@@ -297,7 +297,7 @@ def straps(k, look, span, marks):
 	a = np.array([0, at["Body"][1] + 0.075 * s, z0])
 	b = np.array([0, at["FLHum"][1] + 0.02 * s, at["FLHum"][2] + 0.10 * s])
 	c = a * 0.42 + b * 0.58
-	p, n, w = k.round(c, np.cross([1., 0, 0], b - a), b - a, -128, 128, 61, 0.006)
+	p, n, w = k.round(c, np.cross([1., 0, 0], b - a), b - a, -146, 146, 61, 0.006)
 	keep = p[:, 2] < z0 + 9
 	k.strap(p[keep], n[keep], w=w[keep], **band)
 	hung(k, look, p, n, w, range(12, 50, 6))

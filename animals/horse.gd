@@ -105,6 +105,8 @@ var _lean_back := 0.0
 var _body := 0
 var _chest := 0
 var _croup := 0
+var _slope := 0.0
+var _raised := 0.0
 var _spine := PackedInt32Array()
 var _tails := PackedInt32Array()
 
@@ -133,6 +135,7 @@ class Leg:
 	var last := 0.0
 	var height := 0.0
 	var goal := 0.0
+	var floor := 0.0               # how high it stands, from the origin
 	var free := 0.0
 	var from := Vector3.ZERO
 	var at := Vector3.ZERO
@@ -373,6 +376,7 @@ func _process(dt: float) -> void:
 func _place(dt: float) -> void:
 	_time += dt
 	_here = _world().orthonormalized()
+	_out = _here.affine_inverse()
 	if _act != "":
 		_act_time += dt
 		if _act_time >= ACTS[_act]:
@@ -383,10 +387,10 @@ func _place(dt: float) -> void:
 				_held = "down"
 			act_done.emit(was)
 	_choose(dt)
-	_carry(dt)
 	_bodily(dt)
+	_level_with(dt)
+	_carry(dt)
 	for i in 4: _step(i, dt)
-	_out = _here.affine_inverse()
 	_front = _trunk * Transform3D(Basis(_bones.get_bone_pose_rotation(_chest)), _rest[_chest] - _rest[_body])
 	_back = _trunk * Transform3D(Basis(_bones.get_bone_pose_rotation(_croup)), _rest[_croup] - _rest[_body])
 	_into_front = _front.affine_inverse()
@@ -432,6 +436,18 @@ func _slot(i: int) -> int: return i if _lead > 0 else i ^ 1
 
 
 func _along(i: int) -> float: return fposmod(_phase - _off[_slot(i)], 1.0)
+
+
+## On a slope forehand and croup stand at two heights, and the trunk goes by both.
+func _level_with(dt: float) -> void:
+	var y := [0.0, 0.0]
+	for i in 4:
+		var leg := _legs[i]
+		if leg.down: leg.floor = (_out * leg.at).y
+		y[i >> 1] += leg.floor * 0.5
+	var k := 1.0 - exp(-7.0 * dt)
+	_slope = lerpf(_slope, atan((y[0] - y[1]) / (_legs[2].middle.z - _legs[0].middle.z)), k)
+	_raised = lerpf(_raised, clampf((y[0] + y[1]) * 0.5, -0.4 * _tall, 0.4 * _tall), k)
 
 
 ## What pose, act and gait ask of the body; _now is what it does.
@@ -666,8 +682,8 @@ func _val(i: int) -> float: return _now[i] + _beat[i]
 
 ## Trunk, chest, croup and neck.
 func _carry(_dt: float) -> void:
-	var body := Basis.from_euler(Vector3(_val(PITCH), _val(YAW), _val(ROLL)), EULER_ORDER_YXZ)
-	var at := _rest[_body] + Vector3(_val(ASIDE), _val(UP), -_val(AHEAD))
+	var body := Basis.from_euler(Vector3(_val(PITCH) + _slope, _val(YAW), _val(ROLL)), EULER_ORDER_YXZ)
+	var at := _rest[_body] + Vector3(_val(ASIDE), _val(UP) + _raised, -_val(AHEAD))
 	# A lean is about the feet, not about the middle of the trunk.
 	if not _fallen and _held != "down" and _act != "fall": at.x -= sin(_val(ROLL)) * _rest[_body].y * 0.85
 	_trunk = Transform3D(body, at)
@@ -757,7 +773,7 @@ func _fly(i: int, leg: Leg, home: Vector3, to: Vector3) -> void:
 		leg.felt = true
 		leg.goal = _ground(home + _here.basis * to).y
 	leg.at = Vector3(at.x, lerpf(leg.at.y, leg.goal, smoothstep(0.5, 1.0, u)), at.z)
-	if u >= 0.999: leg.at.y = leg.goal
+	if u >= 0.999: leg.at.y = _ground(leg.at).y
 	leg.felt = leg.felt and u < 0.999
 	leg.height = _raise(u) * (_lift.x if leg.fore else _lift.y) * _tall / 1.6 * lerpf(0.55, 1.0, _going)
 	leg.last = u

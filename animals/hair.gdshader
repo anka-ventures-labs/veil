@@ -17,7 +17,7 @@ void vertex() {
 void fragment() {
 	vec2 q = UV;
 	vec4 s = texture(strands, vec2(q.x, 1.0 - q.y));
-	float shade = s.r * 0.7 + UV2.y * 0.5;
+	float shade = s.r * 0.8 + UV2.y * 0.25 + 0.08;
 	vec3 c = mix(dye.rgb, tips.rgb, clamp(UV2.x * 0.9 + (shade - 0.6) * 0.7, 0.0, 1.0)) * (0.55 + 0.8 * shade);
 	c *= mix(0.55, 1.0, smoothstep(0.0, 0.35, UV2.x));
 	ALBEDO = c;
