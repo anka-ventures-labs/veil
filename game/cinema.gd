@@ -62,6 +62,8 @@ func setup(of: Node3D) -> void:
 	game = of
 	book = game.story.read("cutscenes")
 	book.merge(game.story.read("endings"))
+	var own: Variant = game.Places.brings(game.state.place, "cutscenes")
+	if own: book.merge(own)
 	game.regard.scenes_for(book)
 	add_child(_camera)
 	_camera.near = 0.05

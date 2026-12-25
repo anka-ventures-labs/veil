@@ -38,7 +38,7 @@ const CUES := {
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
 	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
-	"eat": [48, "World", "cloth", 1.6],
+	"eat": [48, "World", "cloth", 1.6], "cart": [64, "World", "creak", 0.7],
 	"hoof_stone": [66, "World", "hoof", 1.15], "hoof_earth": [60, "World", "hoof_soft", 1.0], "neigh": [84, "World", "neigh", 1.0], "snort": [58, "World", "snort", 1.0],
 	"saddle": [50, "World", "creak", 1.7], "creak_cart": [54, "World", "creak", 0.8], "whistle_call": [76, "World", "whistle_call", 1.0],
 }
@@ -169,6 +169,11 @@ func _process(_dt: float) -> void:
 func speak(kind: String, at: Vector3, who := -1) -> String:
 	if sound == null or not sound.has_method("say"): return ""
 	return sound.say(kind, at, who).get("english", "")
+
+
+## The place that is heard is about to go. The next is found when it stands.
+func leave_world() -> void:
+	if sound and sound.has_method("leave_world"): sound.leave_world()
 
 
 func ambience(hour: float, night: float, rain: float, district: String) -> void:

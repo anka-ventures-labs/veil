@@ -8,6 +8,7 @@ var rain := GPUParticles3D.new()
 var roofs := GPUParticlesCollisionHeightField3D.new()
 var _smoke: Array[GPUParticles3D] = []
 var _haze := StandardMaterial3D.new()
+var _sand: GPUParticles3D
 
 
 func setup() -> void:
@@ -67,7 +68,60 @@ func add_smoke(at: Vector3, seed_value: int) -> void:
 	_smoke.append(node)
 
 
-func update(eye: Vector3, amount: float, stoves: float) -> void:
+## Veils of sand that run along the ground, for places that have it.
+func dust(most: float) -> void:
+	if most <= 0.0: return
+	if _haze.albedo_texture == null: _dress_smoke()
+	var veil := _haze.duplicate() as StandardMaterial3D
+	veil.albedo_color = Color(0.72, 0.58, 0.42)
+	veil.proximity_fade_distance = 2.0
+	var quad := QuadMesh.new()
+	quad.size = Vector2(3.4, 1.5)
+	quad.material = veil
+	var run := ParticleProcessMaterial.new()
+	run.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	run.emission_box_extents = Vector3(26, 0.5, 26)
+	# As the ripples and the crests of the dunes lie: out of the north-west.
+	run.direction = Vector3(0.82, 0.03, 0.57)
+	run.spread = 6.0
+	run.initial_velocity_min = 5.0
+	run.initial_velocity_max = 9.0
+	run.gravity = Vector3.ZERO
+	run.angle_min = -14.0
+	run.angle_max = 14.0
+	run.scale_min = 0.7
+	run.scale_max = 2.4
+	run.turbulence_enabled = true
+	run.turbulence_noise_strength = 1.2
+	run.turbulence_noise_scale = 5.0
+	run.turbulence_influence_min = 0.02
+	run.turbulence_influence_max = 0.08
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.0))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	fade.add_point(0.3, Color(1, 1, 1, 0.16))
+	fade.add_point(0.7, Color(1, 1, 1, 0.12))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	run.color_ramp = ramp
+	_sand = GPUParticles3D.new()
+	_sand.amount = 90
+	_sand.lifetime = 4.0
+	_sand.process_material = run
+	_sand.draw_pass_1 = quad
+	_sand.visibility_aabb = AABB(Vector3(-40, -4, -40), Vector3(100, 10, 100))
+	_sand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sand.emitting = false
+	add_child(_sand)
+
+
+func update(eye: Vector3, amount: float, stoves: float, blowing := 0.0) -> void:
+	if _sand:
+		_sand.emitting = blowing > 0.08
+		_sand.visible = blowing > 0.04
+		_sand.amount_ratio = clampf(blowing * 1.2, 0.05, 1.0)
+		# Upwind of the eye and by the ground, wherever that is.
+		_sand.global_position = Vector3(eye.x - 12.0, eye.y - 1.1, eye.z - 8.0)
 	var on := amount > 0.02
 	rain.emitting = on
 	rain.visible = on

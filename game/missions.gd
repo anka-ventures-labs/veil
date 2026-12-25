@@ -15,6 +15,8 @@ extends RefCounted
 ##   look   it is done by looking: with the binoculars or through the scope
 ##   then   results when it is done
 
+const Places := preload("res://places/places.gd")
+
 signal began(row: Dictionary)
 signal stepped(row: Dictionary, step: Dictionary)
 signal ended(row: Dictionary)
@@ -45,6 +47,11 @@ func row(id: String) -> Dictionary:
 	return _by.get(id, {})
 
 
+## Is it a mission of the place where he is? The others wait until he is back.
+func here(id: String) -> bool:
+	return Places.of(_by[id]) == state.place
+
+
 func done(id: String) -> bool:
 	return id in state.missions.done
 
@@ -63,6 +70,7 @@ func step_of(id: String) -> Dictionary:
 ## those who are to be dealt with. All of them are told from the beginning, with
 ## what is still wanting for each.
 func options(id: String) -> Array:
+	if not here(id): return []
 	var named: String = "%s/%s" % [id, step_of(id).get("id", "")]
 	if _ways.has(named): return _ways[named]
 	return _ways.get(step_of(id).get("mark", {}).get("who", ""), []) if step_of(id).get("id", "") in ["decide", "qiao", "lin", "wu", "zhao", "cao"] else []
@@ -93,6 +101,9 @@ func wanting(o: Dictionary) -> int:
 ## `stand`, that is where it is done from, and he is led there first.
 func now(id: String) -> Dictionary:
 	if not doing(id): return {}
+	if not here(id):
+		var there: Dictionary = Places.row(Places.of(_by[id]))
+		return {"id": "away", "text": "Travel to %s." % there.name, "help": "Open the map with {map} and press Travel, or set off from a stop.", "mark": {"stop": there.id}}
 	var s := step_of(id)
 	var o := chosen(id)
 	if not o.is_empty():
@@ -191,10 +202,11 @@ func tick(dt: float) -> void:
 
 func look() -> void:
 	for r: Dictionary in rows:
+		if not here(r.id): continue
 		if not doing(r.id) and (not done(r.id) or r.get("again", false)) and r.has("needs") and story.holds(r.needs): begin(r.id)
 	for id: String in state.missions.at.keys():
 		# A result may have ended or moved it meanwhile.
-		if not doing(id): continue
+		if not doing(id) or not here(id): continue
 		var s := step_of(id)
 		if s.has("lost") and story.holds(s.lost) and not _met(s): _move(id, s.get("else", []))
 		elif _met(s): _move(id, s.get("then", []))
@@ -300,6 +312,7 @@ static func _hour(h: float) -> String:
 ## and no step has sent home since.
 func resume() -> void:
 	for id: String in state.missions.at:
+		if not here(id): continue
 		var standing: Array = []
 		var steps: Array = _by[id].steps
 		for i in int(state.missions.at[id]) + 1:

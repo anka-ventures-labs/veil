@@ -6,39 +6,58 @@ extends Node3D
 
 const Materials := preload("res://world/materials.gd")
 const FOLDER := "res://art/country/"
-## As in city/country.py.
+## As in city/country.py. Another place says its own: see of().
 const REACH := Rect2(-448, -512, 1088, 960)
 const TOWN := Rect2(-190, -210, 380, 420)
+## For a place whose land runs through under its houses: a hole nobody meets.
+const NOWHERE := Rect2(-100000, -100000, 16, 16)
 const SIDE := 64
 ## Metres from the eye to a square up to which it is drawn every 1, 2 and 4 m.
 const NEAR: Array[float] = [48.0, 150.0, 380.0]
 
+var folder := FOLDER
+## The rectangle one can walk, and in it the hole that the town's own ground fills.
+var reach := REACH
+var town := TOWN
 var material: ShaderMaterial
 ## The same ground every four metres, for the field of open sky.
 var coarse: ArrayMesh
 var _high: PackedFloat32Array
 var _wide := int(REACH.size.x) + 1
+var _shader := "res://world/country.gdshader"
+## What lies high and steep is rock, as a rule of the first country.
+var _rocky := true
 var _pieces: Array = []
 var _levels: Array[ArrayMesh] = []
 var _from := Vector3.INF
 var _zoom := 1.0
-static var _read: PackedFloat32Array
+static var _read := {}
+
+
+## Another land than the first: {folder, reach, town, shader}, boxes as x, z, width, depth.
+func of(land: Dictionary) -> void:
+	folder = land.folder
+	reach = Rect2(land.reach[0], land.reach[1], land.reach[2], land.reach[3])
+	town = Rect2(land.town[0], land.town[1], land.town[2], land.town[3]) if land.town else NOWHERE
+	_shader = land.shader
+	_rocky = folder == FOLDER
+	_wide = int(reach.size.x) + 1
 
 
 func build(drawn := true) -> void:
-	if _read.is_empty():
-		var file := FileAccess.get_file_as_bytes(FOLDER + "height.bin")
-		_read = file.decompress(_wide * (int(REACH.size.y) + 1) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
-	_high = _read
+	if not _read.has(folder):
+		var file := FileAccess.get_file_as_bytes(folder + "height.bin")
+		_read[folder] = file.decompress(_wide * (int(reach.size.y) + 1) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
+	_high = _read[folder]
 	_stand()
 	if drawn: _draw()
 
 
 ## The ground's height over the streets. 0 inside the town and past the edge.
 func height(x: float, z: float) -> float:
-	var u := x - REACH.position.x
-	var v := z - REACH.position.y
-	if u < 0.0 or v < 0.0 or u >= REACH.size.x or v >= REACH.size.y or TOWN.grow(-0.001).has_point(Vector2(x, z)): return 0.0
+	var u := x - reach.position.x
+	var v := z - reach.position.y
+	if u < 0.0 or v < 0.0 or u >= reach.size.x or v >= reach.size.y or town.grow(-0.001).has_point(Vector2(x, z)): return 0.0
 	var i := int(u)
 	var j := int(v)
 	u -= i
@@ -55,7 +74,7 @@ func height(x: float, z: float) -> float:
 
 func has(p: Vector3) -> bool:
 	var q := Vector2(p.x, p.z)
-	return REACH.has_point(q) and not TOWN.has_point(q)
+	return reach.has_point(q) and not town.has_point(q)
 
 
 ## What feet and bullets meet: stone, or earth.
@@ -66,7 +85,7 @@ func surface(p: Vector3) -> String:
 
 ## The knoll by the kiln, the hill of graves and all that is low are loess.
 func _limestone(p: Vector3) -> bool:
-	return p.y > 14.0 and p.z < 40.0
+	return p.y > 14.0 and p.z < 40.0 if _rocky else p.y > 5.0
 
 
 func normal(x: float, z: float, step := 1.0) -> Vector3:
@@ -76,9 +95,9 @@ func normal(x: float, z: float, step := 1.0) -> Vector3:
 ## Squares that no part of the town's ground fills.
 func _squares() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for j in int(REACH.size.y) / SIDE:
-		for i in int(REACH.size.x) / SIDE:
-			if not TOWN.grow(0.01).encloses(Rect2(REACH.position + Vector2(i, j) * SIDE, Vector2(SIDE, SIDE))): out.append(Vector2i(i, j))
+	for j in int(reach.size.y) / SIDE:
+		for i in int(reach.size.x) / SIDE:
+			if not town.grow(0.01).encloses(Rect2(reach.position + Vector2(i, j) * SIDE, Vector2(SIDE, SIDE))): out.append(Vector2i(i, j))
 	return out
 
 
@@ -92,12 +111,12 @@ func _stand() -> void:
 		for j in SIDE + 1:
 			var k := (at.y * SIDE + j) * _wide + at.x * SIDE
 			map.append_array(_high.slice(k, k + SIDE + 1))
-		var corner := REACH.position + Vector2(at) * SIDE
-		if TOWN.grow(-0.001).intersects(Rect2(corner, Vector2(SIDE, SIDE))):
+		var corner := reach.position + Vector2(at) * SIDE
+		if town.grow(-0.001).intersects(Rect2(corner, Vector2(SIDE, SIDE))):
 			# What lies inside the town is a hole: its ground is the town's own.
 			for j in SIDE + 1:
 				for i in SIDE + 1:
-					if TOWN.grow(-0.5).has_point(corner + Vector2(i, j)): map[j * (SIDE + 1) + i] = NAN
+					if town.grow(-0.5).has_point(corner + Vector2(i, j)): map[j * (SIDE + 1) + i] = NAN
 		var shape := HeightMapShape3D.new()
 		shape.map_width = SIDE + 1
 		shape.map_depth = SIDE + 1
@@ -108,18 +127,19 @@ func _stand() -> void:
 
 
 func _draw() -> void:
-	material = Materials.dress(preload("res://world/country.gdshader"))
-	var image := Image.create_from_data(_wide, int(REACH.size.y) + 1, false, Image.FORMAT_RF, _high.to_byte_array())
+	material = Materials.dress(load(_shader))
+	var image := Image.create_from_data(_wide, int(reach.size.y) + 1, false, Image.FORMAT_RF, _high.to_byte_array())
 	material.set_shader_parameter("heights", ImageTexture.create_from_image(image))
-	for name: String in ["land", "cover", "dusk_a", "dusk_b"]: material.set_shader_parameter(name, load(FOLDER + name + ".webp"))
-	material.set_shader_parameter("corner", REACH.position)
-	material.set_shader_parameter("far_corner", REACH.end)
+	for name: String in ["land", "cover", "dusk_a", "dusk_b"]: material.set_shader_parameter(name, load(folder + name + ".webp"))
+	material.set_shader_parameter("corner", reach.position)
+	material.set_shader_parameter("far_corner", reach.end)
+	material.set_shader_parameter("town", Vector4(town.position.x, town.position.y, town.end.x, town.end.y))
 	var lay := PackedFloat32Array()
 	for name: String in ["rammed", "earth", "leaves", "rock", "path"]: lay.append(Materials.slice(name))
 	material.set_shader_parameter("lay", lay)
 	for step: int in [1, 2, 4, 8]: _levels.append(_square(step))
 	for at in _squares():
-		var corner := REACH.position + Vector2(at) * SIDE
+		var corner := reach.position + Vector2(at) * SIDE
 		var node := MeshInstance3D.new()
 		node.position = Vector3(corner.x, 0, corner.y)
 		node.material_override = material
@@ -134,7 +154,7 @@ func _draw() -> void:
 		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
 		var square := Rect2(corner, Vector2(SIDE, SIDE))
-		_pieces.append([node, square, -1, square.intersects(TOWN)])
+		_pieces.append([node, square, -1, square.intersects(town)])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
 
@@ -200,13 +220,13 @@ func _square(step: int) -> ArrayMesh:
 
 func _outline() -> ArrayMesh:
 	var step := 4
-	var n := int(REACH.size.x) / step + 1
-	var m := int(REACH.size.y) / step + 1
+	var n := int(reach.size.x) / step + 1
+	var m := int(reach.size.y) / step + 1
 	var points := PackedVector3Array()
 	var index := PackedInt32Array()
-	var inside := TOWN.grow(-3.0)
+	var inside := town.grow(-3.0)
 	for j in m:
-		for i in n: points.append(Vector3(REACH.position.x + i * step, _high[j * step * _wide + i * step], REACH.position.y + j * step))
+		for i in n: points.append(Vector3(reach.position.x + i * step, _high[j * step * _wide + i * step], reach.position.y + j * step))
 	for j in m - 1:
 		for i in n - 1:
 			var a := j * n + i
@@ -222,8 +242,8 @@ func _outline() -> ArrayMesh:
 
 
 ## Roads and footpaths: name -> {half, points: [[x, y, z] ...]}.
-static func ways() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "ways.json"))
+func ways() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(folder + "ways.json"))
 
 
 ## The farmhouse is a room too small for the map, behind a door too narrow for
@@ -249,6 +269,22 @@ static func rooms(plan: Dictionary, map: RID) -> Array[RID]:
 	return out
 
 
+## Every triangle of a rectangle, for a town that stands on this ground.
+func around(box: Rect2) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var a := Vector2i((box.position - reach.position).floor())
+	var b := Vector2i((box.end - reach.position).ceil())
+	for j in range(maxi(0, a.y), mini(b.y, int(reach.size.y))):
+		for i in range(maxi(0, a.x), mini(b.x, int(reach.size.x))):
+			var q := j * _wide + i
+			var x := reach.position.x + i
+			var z := reach.position.y + j
+			var u := Vector3(x + 1, _high[q + 1], z)
+			var v := Vector3(x, _high[q + _wide], z + 1)
+			out.append_array([Vector3(x, _high[q], z), u, v, u, Vector3(x + 1, _high[q + _wide + 1], z + 1), v])
+	return out
+
+
 ## Every triangle near a way, for navigation: `road` metres about a road and
 ## `path` about a footpath.
 func faces(road := 40.0, path := 20.0) -> PackedVector3Array:
@@ -265,15 +301,15 @@ func faces(road := 40.0, path := 20.0) -> PackedVector3Array:
 				for b in range(-r, r + 1):
 					if a * a + b * b <= r * r: wide[at + Vector2i(a, b)] = true
 	var out := PackedVector3Array()
-	var n := int(REACH.size.x)
-	var m := int(REACH.size.y)
+	var n := int(reach.size.x)
+	var m := int(reach.size.y)
 	out.resize(n * m * 6)
 	var k := 0
-	var inside := TOWN.grow(-0.01)
+	var inside := town.grow(-0.01)
 	for j in m:
-		var z := REACH.position.y + j
+		var z := reach.position.y + j
 		for i in n:
-			var x := REACH.position.x + i
+			var x := reach.position.x + i
 			if inside.intersects(Rect2(x, z, 1, 1)) or not wide.has(Vector2i(floori(x / 8.0), floori(z / 8.0))): continue
 			var q := j * _wide + i
 			var b := Vector3(x + 1, _high[q + 1], z)

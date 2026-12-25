@@ -68,4 +68,7 @@ if [ "$left" != 0 ]; then
 	exit 1
 fi
 echo "All artwork is ready."
-[ "$1" = check ] || exec "$godot" --path .
+[ "${1:-}" = check ] && exit 0
+# What follows goes to the game: `sh tools/play.sh place=border` begins there.
+if [ "$#" -gt 0 ]; then exec "$godot" --path . -- "$@"; fi
+exec "$godot" --path .

@@ -5,7 +5,7 @@ extends RefCounted
 const EACH_FRAME := 2
 ## Well inside the region of the town. Between two points in here nobody goes
 ## round by the hills, and asking so costs a third.
-const TOWN := Rect2(-150, -170, 300, 340)
+var town: Rect2
 
 var map: RID
 var _queue: Array = []
@@ -18,14 +18,15 @@ var _regions: Array = []
 var _town: RID
 
 
-func _init(on: RID) -> void:
+func _init(on: RID, within: Rect2) -> void:
 	map = on
+	town = within
 	for region: RID in NavigationServer3D.map_get_regions(map): _regions.append([region, NavigationServer3D.region_get_bounds(region)])
 	_regions.sort_custom(func(a: Array, b: Array) -> bool: return a[1].get_volume() < b[1].get_volume())
 	if _regions.size() < 2: return
 	for row: Array in _regions:
 		var box: AABB = row[1]
-		if not _town.is_valid() and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).encloses(TOWN): _town = row[0]
+		if not _town.is_valid() and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).encloses(town): _town = row[0]
 	_ask.map = map
 	# Four thousand by default, which does not reach across the city.
 	_ask.path_search_max_polygons = 0
@@ -35,7 +36,7 @@ func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	_ask.start_position = from
 	_ask.target_position = to
 	var within: Array[RID] = []
-	if _town.is_valid() and TOWN.has_point(Vector2(from.x, from.z)) and TOWN.has_point(Vector2(to.x, to.z)): within.append(_town)
+	if _town.is_valid() and town.has_point(Vector2(from.x, from.z)) and town.has_point(Vector2(to.x, to.z)): within.append(_town)
 	_ask.included_regions = within
 	NavigationServer3D.query_path(_ask, _got)
 	return _got.path

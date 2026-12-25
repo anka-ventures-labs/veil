@@ -35,6 +35,7 @@ signal deed(name: String)
 signal grew(who: String, by: int)
 
 const FOLDER := "res://game/story/"
+const Places := preload("res://places/places.gd")
 
 var state: RefCounted
 var calm := true
@@ -63,12 +64,28 @@ func _init() -> void:
 	epilogue = read("epilogue")
 	tales = read("tales")
 	questions = read("questions")
+	for id: String in Places.all():
+		var more: Variant = Places.brings(id, "talks")
+		if more: talks.merge(more)
 
 
 static func read(file: String) -> Variant:
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + file + ".json"))
 	assert(got != null, "Cannot read " + file)
 	return got
+
+
+## Who and what the place he is in brings with it, beside those of the first.
+func settle() -> void:
+	var people: Variant = Places.brings(state.place, "folk")
+	if people: folk = folk + people
+	var words: Variant = Places.brings(state.place, "gossip")
+	if words: gossip = gossip + words
+
+
+## Of such a list, those who or which are where he is now.
+func here(list: Array) -> Array:
+	return list.filter(func(row: Dictionary) -> bool: return Places.of(row) == state.place)
 
 
 func noble(id: String) -> Dictionary:

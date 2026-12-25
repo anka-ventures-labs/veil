@@ -23,7 +23,7 @@ from glb import File
 from kit import Kit
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ["houses", "halls", "palace", "pagoda", "towers", "walls", "street", "farm"]
+MODULES = ["houses", "halls", "palace", "pagoda", "towers", "walls", "street", "farm", "fort"]
 
 
 def registry():

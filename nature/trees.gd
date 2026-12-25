@@ -92,6 +92,9 @@ static func solid(kind: String, variant := 1) -> CylinderShape3D:
 
 ## The world binds its environment field to every material through this.
 static func bind(binder: Callable) -> void:
+	# The world before this one has gone, and its field with it.
+	_binders = _binders.filter(func(c: Callable) -> bool: return c.is_valid())
+	_ranged = _ranged.filter(func(row: Array) -> bool: return row[0].get_ref() != null)
 	_binders.append(binder)
 	for k: String in _materials: binder.call(_materials[k])
 

@@ -138,7 +138,7 @@ func _thing(id: String, t: Dictionary) -> Node3D:
 	add_child(body)
 	var at: Vector3 = game.spot(t.place, t.get("off", [0, 0, 0]), false)
 	# On the hills the ground is not where the place is.
-	at.y -= game.over(at) if game.world.district(at) in ["Outside the walls", "Cloud Mountain", "Stone Ford"] else 0.0
+	at.y -= game.over(at) if not game.world.site.streets or game.world.district(at) in ["Outside the walls", "Cloud Mountain", "Stone Ford"] else 0.0
 	body.global_position = at
 	return body
 
@@ -197,7 +197,8 @@ func _finish(id: String, how: String) -> void:
 ## The rest of a stage goes: at a run when somebody has just died of nothing.
 func _send_off(id: String, pace: float) -> void:
 	var s: Dictionary = stages[id]
-	var exit: Array = s.row.get("exit", ["great_bridge", [0, 0, 0]])
+	var exit: Array = s.row.get("exit", [game.world.site.exit, [0, 0, 0]])
+	if game.world.place(exit[0]).is_empty(): exit = [game.world.site.exit, [0, 0, 0]]
 	for tag: String in s.who.keys():
 		var who: Variant = s.who[tag]
 		if not is_instance_valid(who) or not who.up(): continue

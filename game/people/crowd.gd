@@ -54,7 +54,8 @@ func setup(of: Node3D) -> void:
 	game = of
 	fields = game.world.areas("crowd")
 	for d: Dictionary in game.world.doors:
-		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in ["residential", "south"]: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)
+		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in game.world.site.homes: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)
+	for m: Dictionary in game.world.marks("home"): _homes.append(m.at)
 	if _homes.is_empty():
 		for m: Dictionary in game.marks.of("chest"):
 			if m.at.y < 1.0: _homes.append(m.at)
@@ -89,8 +90,9 @@ func _by_hour(field: Dictionary) -> float:
 
 
 ## Three people in a hamlet are three people.
-static func _in_town(field: Dictionary) -> bool:
-	return absf(field.box[0]) < 150.0 and absf(field.box[2]) < 150.0 and absf(field.box[1]) < 170.0
+func _in_town(field: Dictionary) -> bool:
+	var b: Array = game.world.site.inside
+	return field.box[0] > b[0] and field.box[2] < b[2] and field.box[1] > b[1]
 
 
 static func _long(field: Dictionary) -> float:

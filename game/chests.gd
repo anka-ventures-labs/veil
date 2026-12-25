@@ -28,6 +28,7 @@ func setup(of: Node3D) -> void:
 	for m: Dictionary in game.world.marks("chest"): _add(m.at, m.yaw)
 	# One up on every lookout. The first has had its own from the beginning.
 	for l: Dictionary in game.marks.of("ladder"):
+		if l.get("bare", false): continue
 		var out := Vector3(sin(l.yaw), 0, cos(l.yaw))
 		var at: Vector3 = l.at - out * 5.9 + Vector3(out.z, 0, -out.x) * 1.7 + Vector3(0, l.height, 0)
 		if not rows.any(func(r: Dictionary) -> bool: return r.at.distance_to(at) < 5.0): _add(at, l.yaw)

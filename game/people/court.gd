@@ -1,5 +1,6 @@
 extends Node3D
-## The six who hold the city and the three who will talk to a stranger.
+## Those who hold offices and those who will talk to a stranger, as far as they
+## are in this place.
 
 const Figure := preload("res://game/people/figure.gd")
 
@@ -13,11 +14,17 @@ func setup(of: Node3D) -> void:
 	game = of
 	var number := 100
 	for data: Dictionary in game.story.court:
+		if not game.Places.of(data) == game.state.place:
+			number += 1
+			continue
 		var f := _add(data, number)
 		six.append(f)
 		if data.get("escort", 0) > 0: game.watch.escort(f, int(data.escort))
 		number += 1
 	for data: Dictionary in game.story.folk:
+		if not game.Places.of(data) == game.state.place:
+			number += 1
+			continue
 		folk.append(_add(data, number))
 		number += 1
 	game.story.fated.connect(_fated)

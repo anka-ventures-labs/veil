@@ -44,6 +44,12 @@ static func piece(kind: String) -> Piece:
 	return p
 
 
+## Lets go of all but these, when another place is put up: a town's meshes
+## take some hundred megabytes on the graphics card.
+static func keep(kinds: Dictionary) -> void:
+	for kind: String in _pieces.keys(): if not kinds.has(kind): _pieces.erase(kind)
+
+
 static func paper() -> ShaderMaterial:
 	if _paper == null:
 		_paper = Materials.dress(load("res://world/paper.gdshader"))
