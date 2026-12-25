@@ -45,32 +45,31 @@ void fragment() {
 	float hair = close > 0.0 ? (noise(at * lie) + 0.5 * noise(at * lie * 2.1) - 0.75) * close : 0.0;
 	vec3 c = dye.rgb * (1.0 + wide * 0.30);
 	// Lighter below: the belly, the flanks behind the elbow, inside the legs.
-	float under = smoothstep(0.62, 0.50, tall + wide * 0.04) * (1.0 - smoothstep(0.50, 0.40, tall)) * step(abs(at.z), 0.42 * body.x);
+	float under = smoothstep(0.62, 0.50, tall + wide * 0.04) * (1.0 - smoothstep(0.50, 0.40, tall)) * smoothstep(0.48, 0.30, abs(at.z) / body.x);
 	c = mix(c, belly.rgb, 0.55 * under + 0.30 * COLOR.a);
-	// Dapples: rings of light on the rump and barrel of a grey.
-	if (marks.z > 0.0 && tall > 0.45) {
-		vec3 q = at * 15.0 + body.z;
-		vec3 cell = floor(q);
+	// Dapples: soft pale rounds a thumb wide in a darker net, on the rump and barrel of a grey.
+	if (marks.z > 0.0 && tall > 0.42) {
+		vec3 q = (at + 0.03 * vec3(noise(at * 14.0), noise(at * 14.0 + 9.0), noise(at * 14.0 + 17.0))) * 21.0 + body.z;
+		vec3 cell = floor(q) - step(fract(q), vec3(0.5));
 		float near = 1.0;
 		for (int k = 0; k < 8; k++) {
-			vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2));
-			vec3 w = cell + o - step(fract(q), vec3(0.5)) ;
-			near = min(near, length(q - w - 0.5 - 0.3 * (vec3(hash(w), hash(w + 7.0), hash(w + 13.0)) - 0.5)));
+			vec3 w = cell + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2));
+			near = min(near, length(q - w - 0.5 - 0.62 * (vec3(hash(w), hash(w + 7.0), hash(w + 13.0)) - 0.5)));
 		}
-		float ring = smoothstep(0.24, 0.52, near);
-		c = mix(c, mix(belly.rgb * 1.25, points.rgb * 2.0 + c * 0.35, ring), marks.z * smoothstep(0.42, 0.6, tall) * (0.55 + wide));
+		float where = marks.z * smoothstep(0.44, 0.64, tall) * smoothstep(-0.35, 0.45, wide + 0.1 + at.z * 0.3);
+		c = mix(c, mix(mix(c, belly.rgb, 0.75), c * 0.66, smoothstep(0.12, 0.62, near)), where);
 	}
 	float dark = clamp(COLOR.r + (COLOR.r > 0.02 ? wide * 0.35 * (1.0 - COLOR.r) : 0.0), 0.0, 1.0);
 	c = mix(c, points.rgb, dark);
-	if (marks.w > 0.0 && tall > 0.75) c = mix(c, points.rgb, marks.w * smoothstep(0.022, 0.012, abs(at.x) / body.x + wide * 0.006) * step(abs(at.z + 0.02), 0.50 * body.x));
+	if (marks.w > 0.0 && tall > 0.75) c = mix(c, points.rgb, marks.w * smoothstep(0.022, 0.012, abs(at.x) / body.x + wide * 0.006) * step(-0.20 * body.x, at.z));
 	// White: legs to a height with a ragged edge, and the face.
 	int foot = (at.x > 0.0 ? 0 : 1) + (at.z > 0.0 ? 2 : 0);
-	float edge = noise(at * vec3(60.0, 22.0, 60.0) + body.z) * 0.05;
+	float edge = noise(at * vec3(60.0, 22.0, 60.0) + body.z) * 0.032;
 	float white = smoothstep(0.012, -0.012, at.y + edge - socks[foot]) * step(0.001, socks[foot]);
 	float down = clamp((body.y - at.y) / (0.40 * body.x), 0.0, 1.2);
 	float broad = marks.x * (1.0 - 0.45 * smoothstep(0.15, 0.6, down)) * smoothstep(marks.y + 0.03, marks.y - 0.06, down + edge * 0.8) * smoothstep(0.08, 0.20, down - edge);
 	white = max(white, smoothstep(0.03, -0.03, face + edge * 0.5 - broad) * step(0.001, broad) * step(face, 0.98));
-	c = mix(c, vec3(0.60, 0.57, 0.53), white);
+	c = mix(c, vec3(0.52, 0.49, 0.45), white);
 	vec3 skin = mix(vec3(0.045, 0.036, 0.034), vec3(0.42, 0.24, 0.20), white * 0.8);
 	c = mix(c, skin, COLOR.a * 0.75 * (1.0 - 0.7 * smoothstep(0.03, 0.0, face)));
 	c *= 1.0 + hair * 0.55;

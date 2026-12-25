@@ -4,15 +4,15 @@ extends RefCounted
 ## bay and dun have black points, a chestnut has none, a grey turns white with age.
 
 const COATS := {
-	"bay": {"dye": "6b3f22", "points": "17120f", "belly": "8f6440", "mane": "15110f", "tips": "2a1c14"},
+	"bay": {"dye": "653e25", "points": "17120f", "belly": "8f6440", "mane": "15110f", "tips": "2a1c14"},
 	"dark_bay": {"dye": "3d2416", "points": "120e0c", "belly": "6a4a31", "mane": "110e0d", "tips": "22170f"},
-	"chestnut": {"dye": "7a4120", "points": "6a3519", "belly": "9c663c", "mane": "7d4a28", "tips": "a5754a"},
+	"chestnut": {"dye": "693a22", "points": "57301c", "belly": "8a5c3a", "mane": "6a4229", "tips": "98704b"},
 	"black": {"dye": "1c1715", "points": "110f0e", "belly": "2e241e", "mane": "100e0d", "tips": "1d1815"},
-	"grey": {"dye": "9d9a94", "points": "3f3c3a", "belly": "c4c0b8", "mane": "7f7b75", "tips": "c2beb5", "dapples": 0.75},
+	"grey": {"dye": "9d9a94", "points": "3f3c3a", "belly": "c4c0b8", "mane": "7f7b75", "tips": "c2beb5", "dapples": 0.9},
 	"white": {"dye": "c9c4b9", "points": "8d877e", "belly": "d8d3c8", "mane": "cbc5b8", "tips": "ddd8cc", "dapples": 0.12},
 	"dun": {"dye": "a2824f", "points": "2b211a", "belly": "c2a878", "mane": "221a15", "tips": "57432d", "stripe": 1.0},
 	"brown": {"dye": "4a3324", "points": "1e1713", "belly": "a08567", "mane": "1b1512", "tips": "33261c", "stripe": 0.5},
-	"yellow": {"dye": "8f5c30", "points": "71461f", "belly": "b58a5c", "mane": "3a2616", "tips": "3a2616"},
+	"yellow": {"dye": "7c5434", "points": "2a1c14", "belly": "9d7a56", "mane": "3a2616", "tips": "2a1c14"},
 	"dark_ox": {"dye": "4a2f1c", "points": "2b1c12", "belly": "7a5a3c", "mane": "1d140e", "tips": "1d140e"},
 }
 const COMMON := {

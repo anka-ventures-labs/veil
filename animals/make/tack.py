@@ -263,7 +263,7 @@ def saddle(k, look, girth_z):
 		k.grid(np.stack([g[:, e], inner], 1), body, look["wood"], WOOD)
 	seat = g[7, len(q) // 2]
 	# Girth, under the breastbone.
-	p, n, w = k.round([0, at["Body"][1] - 0.05 * s, girth_z], [0, 0, 1], [0, -1, 0], *((-76, 76) if look["flap"] else (-112, 112)), 41, 0.004)
+	p, n, w = k.round([0, at["Body"][1] - 0.05 * s, girth_z], [0, 0, 1], [0, -1, 0], *((-60, 60) if look["flap"] else (-112, 112)), 41, 0.004)
 	k.strap(p, n, 0.045 * s, 0.005, w * 0.5 + body * 0.5, look["strap"], LEATHER)
 	# Stirrups hang from under the front of the seat.
 	treads = {}

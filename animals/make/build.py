@@ -217,7 +217,11 @@ def painted(what, v, n, w, at, W, of):
 	bare = np.maximum(on * step(.95, 1.15, t), step(.030, .016, round_eye))
 	inner = ear * np.clip(n[:, 2] * 1.6 - .2, 0, 1) * .6
 	bare = np.maximum(bare, inner)
-	return np.stack([dark, np.full(k, PART[what]), np.ones(k), bare], 1)
+	part = np.full(k, PART[what])
+	if of == "ox":
+		if what == "hide": part[y < .045] = PART["hoof"]
+		dark = np.maximum(dark, w[:, COL["Tail5"]])
+	return np.stack([dark, part, np.ones(k), bare], 1)
 
 
 def face_of(v, n, w, at, W):
