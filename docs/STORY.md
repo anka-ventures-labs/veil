@@ -16,17 +16,24 @@ stands another, all the way up the avenue, and the last of them is not the Emper
 
 ## Acts
 
-What they are to become is proposed in [ACTS.md](ACTS.md).
+What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 and 2 are built so. Acts 3 to 5 have
+no places of their own yet: their missions are played in Lingzhou, so that the game can be finished.
 
-| | Act | Main missions | What changes |
-| --- | --- | --- | --- |
-| 1 | The Stranger | A Warm Room. There Were Two of You. What the Mountain Kept. Thunder out of a Clear Sky | Teaches walking, the errands of hands, the rifle, and the first choice: kill, warn, go down, pay, or do nothing |
-| 2 | The Weight of a Bushel | A Man with a Barrow. The House by the Water. The Second Column. The Magistrate. One Part in Five. The Only Door There Is | Teaches crowds, clothes, eavesdropping and break-ins. Shen and Jin, by any way. He gets a name |
-| 3 | The List | A Knot I Know. Names for the First of the Month. The Reader. Nine Letters | Vega is alive. Things now happen on their own dates whether he is there or not |
-| 4 | The Red Gate | The Thunder Master. The Empty Granary. The Man on the Chair. The Steward Leaves by Water | Pike, the Emperor, and Grand Steward Cao, whose hand was on every paper |
-| 5 | Weather | Weather | The storm comes back: walk into it, or let it go by |
+| | Act | Main missions | At the end | What changes |
+| --- | --- | --- | --- | --- |
+| 1 | The Farm (Stone Ford) | Waking Up. The Other Soldier. Get Your Gear Back. The Tax Captain | Captain Kou: shoot him, frighten him off, fight, pay, or do nothing | His orders carry the seal of the city. The village calls the player the Ghost |
+| 2 | The City (Lingzhou) | Into the City. The Teahouse. The Secret Ledger. The Magistrate. A Familiar Bandage. The Arrest List. Poisoned Salt. The Salt Merchant | Jin Luo: from Kiln Knoll, close by, in public, or for ransom | Salt gets cheap. In the palace Steward Cao puts the Ghost on a list, and General Wu's soldiers march out to the east road |
+| 3 | The General | The Censor. The General | General Wu | Who writes the lists |
+| 4 | The Palace | Pike in the Palace. The Hidden Grain. The Emperor. The Man Behind It All | Grand Steward Cao | Everybody above the city |
+| 5 | The Storm Returns | The Storm Returns | Nobody: go home, or stay | The end |
 
-Asides: a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
+In Act 2 one thing leads to the next: Shen's ledger names Jin, the porter's bandage leads to Vega, her
+patients have burned mouths, and the salt that burned them is Jin's.
+
+Titles, places, bosses and how each can end are the `acts` of `missions.json`. The last mission of an Act has its
+boss. A scene that `ends` "act 2" closes the Act, and `next` says what follows a scene.
+
+Asides: Fen's tools and Zhen on the mountain in Act 1, a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
 Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who want the Ghost.
 
 ## Rules for writing it
@@ -39,7 +46,7 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 - **Dry, short, kind.** People talk about food, feet and money while they mean something else. No speeches, no "chosen one".
 - **Love.** Lan (26), Su Yin (34) and Wu Qing (28) are grown women with work of their own and an opinion of him. Affection comes from what he does
   and pays attention to, they may say it first, a no is taken well on both sides, and a scene ends at a kiss or at the door.
-  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Mei (29), Hua (31) and Yun (28), who have no missions.
+  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none.
 
 ## How it is told, from quiet to loud
 
@@ -67,7 +74,8 @@ Draw it before believing it: `tests/scene_views.gd -- OUT world Low name:hour`.
 | Wu Qing | The general's daughter, with a knotted string | To know who can do that. Then, whether he counts both columns |
 | Vega, Pike, Owens, Captain Dolan | The team | The medic found a job. The engineer needs forgiving. Owens is under a post with his name on it upside down. Of Dolan there are three clicks on a radio |
 | Ma Kuan, Novice An, Old Geng | Friends of the first version | As before |
-| Shen, Qiao, Jin, Wu, Lin, Zhao | The six | `court.json` |
+| Captain Kou | Collects the tax in Stone Ford | More than he was sent for. `acts` in `missions.json` |
+| Shen, Qiao, Jin, Wu, Lin, Zhao | Those who are to be dealt with | `court.json` |
 | Grand Steward Cao | Behind them | That it adds up |
 
 ## Open threads

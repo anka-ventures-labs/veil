@@ -1,7 +1,6 @@
 # The Acts: a plan to approve
 
-**Status: a proposal. Nothing in here is built except what the last table marks as
-built.** It says what the game becomes when it stops being "a city with six
+**Status: approved. What is built stands in the last table.** It says what the game becomes when it stops being "a city with six
 targets" and becomes five Acts, each with one place, one story and one final boss.
 
 ## The rule of an Act
@@ -14,6 +13,7 @@ targets" and becomes five Acts, each with one place, one story and one final bos
 | A long ending scene that shows what changed, and opens the road to the next place | It feels finished |
 | Something new for the hands: a weapon, a move, a way to travel, a kind of friend | Each Act plays differently from the last |
 | A hideout of its own | Every place has a home |
+| At least two new women to court, each met in a mission. Before that mission is done she is not courted. After it she is at a usual place, or walks about, and can be visited | People come out of the story, and there is always somebody to go and see |
 
 Nothing is lost between Acts. Places already cleared stay open, people there
 remember him, and he can go back at any time.
@@ -90,12 +90,18 @@ of the project so far.
 
 | Part | State |
 | --- | --- |
+| Act 1, The Farm: Captain Kou, four ways and doing nothing, with a fight of his own, a time limit on the screen, five endings and the road to Lingzhou | Built |
+| Act 2, The City: Vega and Abbess Qiao before Jin Luo, three endings, the palace, General Wu's soldiers on the east road | Built, but for the first horse |
+| Title and "Act complete" card for every Act, the journal and the page of targets by Acts | Built |
+| Saves from the old order of the missions | Go on where they were, and then to what was left out |
 | An ending scene for every mission, several for each boss | Built |
 | Grab, hold, throw, choke, hide a body anywhere | Built |
 | Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
-| Opinions, presents, courting, several partners, marriage | Built for 14 people |
+| Opinions, presents, courting, several partners, marriage | Built for 16 people |
+| Women who come out of a mission | Act 1: Fen, who makes firecrackers, and Zhen, who gathers herbs, beside Lan. Act 2: Mei, who sells cloth, and Hua, who sings, beside Su Yin and Wu Qing. Yun, who rows, has no mission. Acts 3 to 5 have none of their own yet |
+| Lan teaches riding, early in Act 2 | Not here: part of the horses. It opens after "Into the City" |
 | Boat between three landings | Built |
-| Five Acts by name in one city | Built, and what this plan replaces |
+| Acts 3 to 5 | Played in Lingzhou as before, with a title and a card. No places, stories or masters of their own yet |
 
 ## To decide
 

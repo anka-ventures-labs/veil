@@ -52,6 +52,10 @@ func _opening() -> void:
 		check(game.cinema.id == id, "one press does not lose it")
 		game.cinema.skip()
 		await seconds(0.2)
+		if id == "storm":
+			check(game.page == "tale" and game.telling.id == "act_1", "then the title of the first Act", [game.page, game.telling])
+			game.turn_tale()
+			await seconds(0.1)
 	check(seen == [true, false, false], "the storm has a set of its own", seen)
 	check(long > 75.0 and words >= 18, "%d s are watched and %d lines spoken" % [int(long), words])
 	check(game.page == "" and game.missions.doing("warm_room"), "and then the game begins, with a mission")

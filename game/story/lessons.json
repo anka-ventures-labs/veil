@@ -14,6 +14,7 @@
 {"id":"breath","after":"aim","now":["scoped"],"while":true,"text":"Hold {run} to hold your breath. It keeps the rifle steady.","done":["breath"]},
 {"id":"fire","after":"breath","now":["armed"],"while":true,"text":"Press {fire} to shoot. The rifle loads the next round when you let go.","done":["fire"]},
 {"id":"glass","when":["mission mountain_kept"],"text":"Press {glass} for your binoculars. Look at a guard for a moment to mark him on your map.","done":["glass"],"secs":12},
+{"id":"ways","when":["doing thunder","near farm_ledge 9"],"after":"glass","text":"There are four ways to stop Captain Kou: shoot him, frighten him off, fight, or pay. Press {missions} and pick one with {slot1} to {slot4}. The marker then shows you that way.","done":["map"],"secs":16},
 {"id":"goggles","when":["has flash 1"],"now":["night"],"text":"It is dark. Press {goggles} to switch on night vision.","done":["goggles"],"secs":10},
 {"id":"reload","now":["empty"],"while":true,"text":"Press {reload} to reload.","done":["reload"]},
 {"id":"wheel","after":"fire","text":"Hold {wheel} to open the weapon wheel. Move the mouse to a weapon and let go.","done":["wheel"],"secs":12},

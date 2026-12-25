@@ -53,6 +53,10 @@ var engrossed := false
 var cause := ""
 var about_him := true
 var hurt_at := -99.0
+## More than others can take: whoever a mission ends with. See scenes.gd. Half
+## beaten, he pulls himself together once and calls for the others.
+var tough := 0.0
+var rallied := false
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
 var party := {}
@@ -81,9 +85,14 @@ var _lead := Vector3.ZERO
 func arm(bow: bool, chief: bool) -> void:
 	ranged = bow
 	captain = chief
-	grit = TOUGH if chief else GRIT
+	grit = full_grit()
 	title = "Captain of the watch" if chief else ("Crossbowman" if bow else "Watchman")
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
+
+
+func toughen(much: float) -> void:
+	tough = much
+	grit = much
 
 
 func active() -> bool:
@@ -649,12 +658,30 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 		if heavy: act("hit")
 		else: busy = maxf(busy, 0.28)
 		_reload = maxf(_reload, 0.45 if not heavy else 0.8)
+	if tough > 0.0 and not rallied and grit < tough * 0.5:
+		_rally(push)
+		return "hit"
 	if mind != Mind.HUNT: spot()
 	return "hit"
 
 
 func full_grit() -> float:
-	return TOUGH if captain else GRIT
+	return tough if tough > 0.0 else (TOUGH if captain else GRIT)
+
+
+## He throws off whoever is at him, and whoever came with him joins in.
+func _rally(push: Vector3) -> void:
+	rallied = true
+	staggered = 0.0
+	striking = -1.0
+	_shove = Vector3.ZERO
+	act("shout")
+	game.fight.shoved(-push.normalized())
+	game.say(self, "Get up! Hold him! All of you!", 60.0)
+	game.cues.play("shout", eye())
+	for g: Node3D in game.watch.guards:
+		if g != self and g.up() and g.has_meta("stage") and g.global_position.distance_to(global_position) < 30.0: g.spot()
+	spot()
 
 
 ## Blinded and deaf for a while.
@@ -719,7 +746,7 @@ func _strike(dt: float) -> void:
 	if striking <= 0.0:
 		striking = -1.0
 		game.watch.blow_at = game.state.elapsed
-		_reload = randf_range(1.1, 1.9)
+		_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
 		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(38.0 if red else 26.0, global_position, red)
 		red = false
 

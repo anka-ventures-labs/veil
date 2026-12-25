@@ -30,6 +30,7 @@ const Court := preload("res://game/people/court.gd")
 const Gossip := preload("res://game/people/gossip.gd")
 const Missions := preload("res://game/missions.gd")
 const Legend := preload("res://game/legend.gd")
+const Acts := preload("res://game/acts.gd")
 const Scenes := preload("res://game/scenes.gd")
 const Cinema := preload("res://game/cinema.gd")
 const Encounters := preload("res://game/people/encounters.gd")
@@ -90,6 +91,7 @@ var marks: RefCounted
 var disguise: RefCounted
 var bodies: RefCounted
 var missions: RefCounted
+var acts: RefCounted
 var legend: RefCounted
 var scenes: Node3D
 var cinema: Node3D
@@ -245,6 +247,7 @@ func begin(data: Dictionary) -> void:
 	disguise = Disguise.new()
 	bodies = Bodies.new(self)
 	missions = Missions.new(story)
+	acts = Acts.new(self)
 	legend = Legend.new(self)
 	guide = Guide.new(self)
 	wheel_up = false
@@ -254,6 +257,7 @@ func begin(data: Dictionary) -> void:
 	story.missions = missions
 	story.legend = legend
 	story.ask = _ask
+	missions.stays = func(id: String) -> Array: return scenes.stay(id)
 	missions.began.connect(_mission_began)
 	missions.ended.connect(_mission_ended)
 	missions.stepped.connect(_mission_stepped)
@@ -324,6 +328,8 @@ func begin(data: Dictionary) -> void:
 		if state.know("martial"): watch.martial()
 	elif not data.is_empty(): _restore(data)
 	missions.resume()
+	# The end of an Act that nobody saw to its last page comes again.
+	if not testing or endings_too: endings.append_array(acts.closing())
 	_sort_near()
 	_weigh()
 
@@ -390,7 +396,8 @@ func _physics_process(dt: float) -> void:
 	if page == "" and not endings.is_empty() and not watch.hunted() and not player.gone and player.doing in ["", "sit"]:
 		for i in range(endings.size() - 1, -1, -1): tales.push_front(endings[i])
 		endings.clear()
-	if page == "" and not tales.is_empty(): _next_tale()
+	# The title of an Act does not come before the end of the last.
+	if page == "" and not tales.is_empty() and (endings.is_empty() or not tales[0].begins_with("act_")): _next_tale()
 	if _closing or (page != "" and page != "title"): return
 	_frame += 1
 	state.elapsed += dt
@@ -518,6 +525,7 @@ func _teach() -> void:
 		if who and who.up():
 			did.call("named")
 			if who.is_in_group("figures"): state.facts["seen." + who.row.id] = true
+			scenes.looked_at(who)
 	if "townsman" in state.clothes: did.call("coat")
 	if state.worn != "field":
 		if not player.armed: did.call("stowed")
@@ -773,9 +781,7 @@ func _deed(line: String) -> void:
 # ----------------------------------------------------------------- the story
 
 func _mission_began(row: Dictionary) -> void:
-	if not row.get("side", false) and int(row.act) > int(state.missions.get("told", 1)):
-		state.missions.told = int(row.act)
-		tales.append(["", "", "act_two", "act_three", "act_four", "act_five"][int(row.act)])
+	acts.mission_began(row)
 	# What was taken is wanted back before anything else.
 	if row.id == "taken_back" and missions.followed().get("id", "") != row.id:
 		state.missions.before = missions.followed().get("id", "")
@@ -783,11 +789,13 @@ func _mission_began(row: Dictionary) -> void:
 		state.tracked = ""
 	guide.card("begun", row.title, missions.said(row.why))
 	guide.cards[-1].side = row.get("side", false)
+	if acts.final(row.id): guide.cards[-1].act = acts.row(acts.final(row.id)).name
 	cues.play("learnt")
 	ui.objective()
 
 
 func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
+	acts.stepped(row)
 	if step != row.steps[0] and row.id == missions.followed().get("id", ""): guide.card("step", missions.said(step.text))
 	guide.call_deferred("look")
 	ui.objective()
@@ -801,6 +809,7 @@ func _mission_ended(row: Dictionary) -> void:
 	guide.card("done", row.title, got)
 	if not testing or endings_too:
 		endings.append_array(cinema.ending(row.id))
+		if not row.get("side", false): endings.append_array(acts.closing())
 	if row.id == "taken_back" and missions.doing(state.missions.get("before", "")): missions.follow(state.missions.before)
 	cues.play("learnt")
 	ui.objective()
@@ -835,7 +844,9 @@ func _levy_told() -> void:
 	if state.know("levy.captain.dead"): story.apply(["fear 6", "trust Stone Ford 1"])
 	elif state.know("levy.spared"): story.apply(["fear 8", "trust Stone Ford 2"])
 	elif state.know("levy.clear"): story.apply(["fear 3", "trust Stone Ford 2"])
-	elif state.know("levy.left"): story.apply(["trust Stone Ford -1"])
+	# Paid, he left too, and without the grain.
+	elif state.know("levy.paid"): story.apply(["trust Stone Ford 1"])
+	elif state.know("levy.left"): story.apply(["trust Stone Ford -1", "fact farm.robbed"])
 
 
 ## Answers what the words `near`, `armed`, `scoped`, `alone`, `home`,
@@ -899,6 +910,7 @@ func _overlooks(from: String, whom: String) -> bool:
 	var there: Array = []
 	var who: Node3D = court.who(whom)
 	if who and who.up() and who.visible: there.append(who.global_position + Vector3(0, 1.3, 0))
+	for w: Variant in scenes.stages.get(whom, {}).get("who", {}).values(): if is_instance_valid(w) and w.up(): there.append(w.global_position + Vector3(0, 1.3, 0))
 	for t: Variant in scenes.stages.get(whom, {}).get("things", {}).values(): if is_instance_valid(t): there.append(t.global_position + Vector3(0, 0.3, 0))
 	return there.any(func(at: Vector3) -> bool: return at.distance_to(player.eye()) < 320.0 and at.distance_to(player.eye()) > 25.0 and _open_line(at))
 
@@ -934,6 +946,8 @@ func find(mark: Dictionary) -> Variant:
 		var at: Vector3 = reach.paper_at(mark.paper)
 		return at if at != Vector3.INF else null
 	if mark.has("stage"):
+		var one: Node3D = scenes.actor("%s.%s" % [mark.stage, mark.get("tag", "")])
+		if one and one.up(): return one.global_position
 		var mid: Variant = scenes.middle(mark.stage)
 		if mid != null or not mark.has("place"): return mid
 	if mark.has("place") and not world.place(mark.place).is_empty(): return spot(mark.place, mark.get("off", [0, 0, 0]))
@@ -964,6 +978,11 @@ func _errand(u: Dictionary) -> void:
 
 ## The next thing to be told: a scene that is watched, or words on a page.
 func _next_tale() -> void:
+	while not cinema.fits(tales[0]):
+		tales.pop_front()
+		if tales.is_empty():
+			scene_over()
+			return
 	var id: String = tales.pop_front()
 	if cinema.has(id):
 		open("scene")
@@ -978,6 +997,7 @@ func turn_tale() -> void:
 	telling.at += 1
 	ui.page.aged()
 	if telling.at < story.tales[telling.id].lines.size(): return
+	acts.turned(telling.id)
 	telling = {}
 	scene_over()
 
@@ -1246,7 +1266,7 @@ func new_campaign(difficulty: String) -> void:
 	state.difficulty = difficulty
 	open("")
 	if testing: return
-	tales.append_array(["storm", "found", "wake"])
+	tales.append_array(["storm", "act_1", "found", "wake"])
 	missions.begin("warm_room")
 
 
@@ -1669,6 +1689,7 @@ func _look_through(dt: float) -> void:
 	_marking += dt
 	if _marking >= MARKING:
 		marked[best] = true
+		scenes.looked_at(best)
 		_marking = 0.0
 		cues.play("learnt", null, 6.0)
 

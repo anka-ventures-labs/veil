@@ -56,6 +56,15 @@ func play() -> void:
 			await seconds(0.1)
 			# Nobody stands in a wall, and the camera sees him who speaks.
 			if row.shots[i].cam.look is String and game.cinema._camera.global_position.distance_to(game.cinema._look) < 0.8: bad.append([id, i, "the camera is in somebody's face", game.cinema._camera.global_position.distance_to(game.cinema._look)])
+			# And no other head hides him: Lan once spoke from behind her father's hat.
+			if row.shots[i].cam.look is String and game.cinema._cast.has(row.shots[i].cam.look):
+				var cam: Vector3 = game.cinema._camera.global_position
+				var whom: Node3D = game.cinema._cast[row.shots[i].cam.look].node
+				var to: Vector3 = (whom.global_position - cam) * Vector3(1, 0, 1)
+				for tag: String in game.cinema._cast:
+					var o: Node3D = game.cinema._cast[tag].node
+					var off: Vector3 = (o.global_position - cam) * Vector3(1, 0, 1)
+					if o != whom and o.visible and off.length() < to.length() - 0.2 and rad_to_deg(off.angle_to(to)) < 7.0 + rad_to_deg(atan(0.25 / maxf(off.length(), 0.1))): bad.append([id, i, "%s stands before %s" % [tag, row.shots[i].cam.look]])
 			game.cinema._next_shot()
 		if game.page == "scene": game.cinema.finish()
 		if most > 60.0: bad.append([id, "is too long", most])

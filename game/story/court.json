@@ -1,5 +1,5 @@
 [
-{"id":"shen","name":"Shen Wei","office":"Tax magistrate","ward":"The Yamen","role":"noble_0","escort":2,"talk":"shen","stays":["persuaded"],
+{"id":"shen","act":2,"name":"Shen Wei","office":"Tax magistrate","ward":"The Yamen","role":"noble_0","escort":2,"talk":"shen","stays":["persuaded"],
  "lines":[
   {"when":[],"text":"Collects the winter levy for the throne. A third of every harvest, weighed in his own yard."},
   {"when":["paper tax_roll"],"text":"His public roll says a third taken and a third sent north. The figures agree too well."},
@@ -28,7 +28,7 @@
   "exposed":{"note":"Shen Wei's second ledger is read aloud at the yamen gate.","then":["trust The Yamen 2","trust Old Quarter 1","trust South Ward 1"],"city":"The ledger was read out. Shen went north under guard, alive, and a third of the grain came back to the wards."},
   "persuaded":{"note":"Shen Wei halves the levy and signs the road's pay over to the wards.","then":["trust South Ward 2","fact road.paid"],"city":"Shen still sits in the yamen. The levy is half what it was, and the south road is paid in the open."}}},
 
-{"id":"qiao","name":"Abbess Qiao","office":"Keeper of the hospice","ward":"Bell Temple","role":"noble_1","escort":0,"talk":"qiao","stays":["persuaded"],
+{"id":"qiao","act":2,"name":"Abbess Qiao","office":"Keeper of the hospice","ward":"Bell Temple","role":"noble_1","escort":0,"talk":"qiao","stays":["persuaded"],
  "lines":[
   {"when":[],"text":"Keeps the hospice behind the Bell Temple. Feeds two hundred a day in winter."},
   {"when":["paper hospice_book"],"text":"Her sickbook lists eleven men with no illness. All came in the week of the last muster."},
@@ -59,7 +59,7 @@
   "persuaded":{"note":"Abbess Qiao stops selling names. She asks the wards for medicine instead, and gets it.","then":["trust Bell Temple 2","trust Grand Canal 1","fact hospice.honest"],"city":"Qiao keeps her hospice. She gives no more names, and the wards bring her what they can."},
   "taken":{"note":"They have taken Abbess Qiao.","then":["trust Bell Temple -1","fact hospice.shut","fact vega.fled","tell qiao_taken","tell taken"],"city":"Qiao was taken in the night with five of her eleven. An holds the queue in the lane. Nobody says who counted the beds."}}},
 
-{"id":"jin","name":"Jin Luo","office":"Salt monopolist","ward":"East Exchange","role":"noble_2","escort":2,"talk":"jin","stays":["ransomed","exposed"],
+{"id":"jin","act":2,"name":"Jin Luo","office":"Salt monopolist","ward":"East Exchange","role":"noble_2","escort":2,"talk":"jin","stays":["ransomed","exposed"],
  "lines":[
   {"when":[],"text":"Buys all the salt that enters Lingzhou, and sells all of it too. Every price in the market leans on his."},
   {"when":["paper porter_tally"],"text":"Forty sacks come into the middle store each week and fifty go out."},
@@ -88,7 +88,7 @@
   "exposed":{"note":"Jin Luo's lime is weighed out on the yamen steps. The crowd walks to his stores.","then":["trust South Ward 2","trust Silk Market 1","fact salt.free"],"city":"Jin sells what is left of his salt from a stall, clean, with a crowd watching the scales."},
   "ransomed":{"note":"The guild pays. Jin Luo walks home and never again goes out without counting the doors.","then":["give coin 24","fact salt.scared"],"city":"Jin is back in his house. He pays his porters on the day now, and nobody has asked him why."}}},
 
-{"id":"wu","name":"General Wu","office":"Commander of the watch","ward":"Red Barracks","role":"noble_3","escort":2,"talk":"wu","stays":["persuaded"],
+{"id":"wu","act":3,"name":"General Wu","office":"Commander of the watch","ward":"Red Barracks","role":"noble_3","escort":2,"talk":"wu","stays":["persuaded"],
  "lines":[
   {"when":[],"text":"Commands the garrison and the city watch. Twenty-six years in the north before this."},
   {"when":["wu.unpaid"],"text":"The palace has not paid the garrison since the seventh month. He has written nine letters about it."},
@@ -115,7 +115,7 @@
   "dead":{"note":"General Wu is dead. The drums will still sound, but fewer men will come.","then":[],"city":"The watch has no commander. Half of it turns up late, and the other half does as it likes."},
   "persuaded":{"note":"General Wu signs his captains' petition. The watch goes back to the walls.","then":["trust Old Quarter 1","trust South Ward 1","trust Silk Market 1"],"city":"Wu pulled the patrols back to the walls and gates. The wards keep their own order, and mostly do."}}},
 
-{"id":"lin","name":"Lin Yue","office":"Grand censor","ward":"Archive Ward","role":"noble_4","escort":1,"talk":"lin","stays":[],
+{"id":"lin","act":3,"name":"Lin Yue","office":"Grand censor","ward":"Archive Ward","role":"noble_4","escort":1,"talk":"lin","stays":[],
  "lines":[
   {"when":[],"text":"Reads every report the city's informers write. People lower their voices when they say her name."},
   {"when":["paper library_index"],"text":"She works in the library until two in the morning, with one lamp and the door unbarred."},
@@ -142,7 +142,7 @@
   "warned":{"note":"Lin Yue reads the order twice, lights the brazier, and burns the rest of the archive's lists.","then":["trust Archive Ward 2","trust Old Quarter 1","fact lists.burnt"],"city":"Lin left by the canal the same night. The lists are ash, and people in the street have stopped looking over their shoulders."},
   "taken":{"note":"Grand Censor Lin Yue has been arrested in her own library.","then":["fact police"],"city":"Lin was taken at night, when she was alone. Men from the palace read what she used to burn."}}},
 
-{"id":"zhao","name":"Emperor Zhao","office":"Son of Heaven","ward":"Jade Palace","role":"noble_5","escort":3,"talk":"zhao","stays":["persuaded"],
+{"id":"zhao","act":4,"name":"Emperor Zhao","office":"Son of Heaven","ward":"Jade Palace","role":"noble_5","escort":3,"talk":"zhao","stays":["persuaded"],
  "lines":[
   {"when":[],"text":"Nineteenth of his line. Has not been seen outside the palace wall in three years."},
   {"when":["zhao.clans"],"text":"Four clans have each promised him their loyalty, and each has asked what the other three offered."},

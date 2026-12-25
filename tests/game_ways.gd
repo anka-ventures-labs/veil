@@ -56,6 +56,7 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	if i > 0 and mark.has("who") and r.steps[i - 1].get("on", []).any(func(l: String) -> bool: return l.begins_with("with ")):
 		var to: Vector3 = game.find(r.steps[i - 1].mark)
 		game.court.who(mark.who).jump_to(game.ways.nearest(to))
+	if mark.has("stage"): game._second()
 	await seconds(0.5)
 	var goal: Dictionary = game.guide.goal()
 	if goal.is_empty():
@@ -63,8 +64,10 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 		else: _fine += 1
 		return
 	var at: Vector3 = goal.at
-	# He takes his time. A day later everything still has to be there.
-	if not s.has("late") and mark.has("stage"):
+	# He takes his time. A day later everything still has to be there. Whoever says
+	# how long he stays is gone by then, and the mission goes on without him: that
+	# is played in game_acts.gd.
+	if not s.has("late") and mark.has("stage") and game.scenes.stay(mark.stage).is_empty():
 		game.scenes.stages.get(mark.stage, {}).time = 9000.0
 		game.wait_until(fposmod(hour + 23.9, 24.0), false)
 		game.open("")
@@ -79,6 +82,10 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	# As one comes: first some way off, then to the mark itself.
 	if not mark.has("group") and not mark.has("talkers"): await put(game.ways.nearest(at + Vector3(24, 0, 0)))
 	await seconds(1.6)
+	# From there he may see already whom he was to be led to.
+	if not way.is_empty() and game.missions.wanting(way) > k:
+		_fine += 1
+		return
 	goal = game.guide.goal()
 	if goal.is_empty():
 		_wrong.append("%s: the mark is gone on the way" % name_)
@@ -86,6 +93,8 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	at = goal.at
 	var stand: Vector3 = game.ways.nearest(at + Vector3(0.7, 0, 0)) if mark.has("who") or goal.get("who") else game.ways.nearest(at)
 	if stand.distance_to(at) > 2.6: _wrong.append("%s: one cannot get nearer than %.1f m to the mark at %s" % [name_, stand.distance_to(at), at.snappedf(0.1)])
+	# What is done from afar is done from where the step before has led him.
+	if k > 0 and way.steps[k - 1].done[0].begins_with("vantage ") and goal.kind in ["deal", "shoot"]: stand = game.perch(way.steps[k - 1].done[0].get_slice(" ", 1)).at
 	await put(stand)
 	await seconds(0.4)
 	game.missions._clock = 999.0
@@ -120,7 +129,7 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 			var on: Dictionary = game.guide.goal()
 			var friends: bool = s.get("on", []).any(func(l: String) -> bool: return l.begins_with("lead ") or l.begins_with("with "))
 			return (way.is_empty() and game.missions._met(s)) or on.is_empty() or on.at.distance_to(at) > 20.0 or "Put him down" in goal.does or friends and game.player.global_position.distance_to(at) < 4.0, 6.0)
-		"shoot", "deal": ok = not game.guide.objects().is_empty() or game.guide.target().at.distance_to(at) < 3.0
+		"look", "shoot", "deal": ok = not game.guide.objects().is_empty() or game.guide.target().at.distance_to(at) < 3.0
 	# And it is the one thing that the key does there, not the bench beside it.
 	if ok and goal.kind in ["use", "paper", "talk", "body", "chest", "board", "shelter"] and (game.reach.use.is_empty() or not game.reach.wanted(game.reach.use)):
 		ok = false
@@ -151,6 +160,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 			await _through(4.5)
 		"board", "talk":
 			if not await _talk(s, goal, way): return "Talked to the end, and none of the answers does it: %s" % [_heard]
+		"look": game.scenes.looked_at(goal.who)
 		"deal", "shoot":
 			for i in 8:
 				var all: Array = game.guide.objects()

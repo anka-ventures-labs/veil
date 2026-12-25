@@ -1,0 +1,118 @@
+extends "res://tests/guide_views.gd"
+## Draws what an Act shows on the screen: its title, the search for its boss and
+## the ways to deal with him, the fight, the cards, and the journal.
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/act_views.gd -- OUT world Low [title farm fight end book]
+
+func _begin() -> void:
+	seed(821)
+	var args := OS.get_cmdline_user_args()
+	_dir = args[0]
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_names = Array(args.slice(1)).filter(func(a: String) -> bool: return a not in ["world", "Low", "big"])
+	RenderingServer.render_loop_enabled = false
+	_screen = SubViewport.new()
+	_screen.size = Vector2i(1280, 720)
+	_screen.size_2d_override = Vector2i(1440, 810)
+	_screen.size_2d_override_stretch = true
+	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(_screen)
+	game = load("res://main.tscn").instantiate()
+	game.greybox = not "world" in args
+	game.testing = true
+	_screen.add_child(game)
+	if "Low" in args:
+		game.settings.change("quality", "Low")
+		game.settings.apply(_screen, game.world)
+	if "big" in args: game.settings.change("text", 1.3)
+	await seconds(0.1)
+	if _on("title"):
+		await fresh(10.0)
+		for n in [1, 2]:
+			game.tales.append("act_%d" % n)
+			await seconds(1.5)
+			game.ui.page._age = 3.0
+			await shot("title_%d" % n)
+			game.turn_tale()
+	if _on("farm") or _on("fight"):
+		await fresh(9.0)
+		game.state.facts["has.glass"] = true
+		game.state.missions = {"at": {"thunder": 1}, "done": ["warm_room", "two_of_you", "mountain_kept"], "act": 1, "told": 1, "followed": "thunder"}
+		game.scenes.set_up("levy")
+		await put(game.perch("farm_ledge").at)
+		game.guide.cards.clear()
+		await seconds(1.2)
+	if _on("farm"):
+		aim_at(game.scenes.actor("levy.captain").global_position + Vector3(0, 1.1, 0))
+		await seconds(0.5)
+		await shot("scout")
+		game._raise_glass()
+		for i in 20:
+			aim_at(game.scenes.actor("levy.captain").global_position + Vector3(0, 1.1, 0))
+			await physics_frame
+		await shot("scout_glass")
+		await seconds(1.0)
+		game._lower_glass()
+		game.scenes.looked_at(game.scenes.actor("levy.captain"))
+		await seconds(1.0)
+		await shot("stop")
+		game.open("map")
+		game.ui.book.leaf = 1
+		game.ui.book.at = 0
+		await shot("ways")
+		game.open("")
+	if _on("fight"):
+		var c: Node3D = game.scenes.actor("levy.captain")
+		await put(game.ways.nearest(c.global_position + Vector3(0, 0, 1.6)))
+		c.spot()
+		aim_at(c.global_position + Vector3(0, 1.2, 0))
+		await seconds(0.4)
+		for i in 2:
+			game.fight.strike(true)
+			await seconds(0.7)
+		await shot("fight")
+		for t: String in ["captain", "one", "two"]: game.knocked(game.scenes.actor("levy." + t), Vector3.FORWARD)
+		await seconds(1.5)
+		game.watch.forget_all()
+		while not game.guide.cards.is_empty() and game.guide.cards[0].kind != "won": game.guide.cards.pop_front()
+		await seconds(1.0)
+		await shot("won")
+	if _on("end"):
+		for row: Array in [[1, "levy.spared"], [1, "levy.left"], [2, ""]]:
+			await fresh(10.0)
+			game.state.bag.coin = 21
+			for f: String in ["has.rifle", "has.pistol", "has.knife", "has.glass", "has.goggles", "has.vest", row[1]]: game.state.facts[f] = true
+			game.state.bonds = {"lan": 2, "tian": 1}
+			game.state.trust["Stone Ford"] = 2 if row[1] == "levy.spared" else -1
+			var mains: Array = game.missions.rows.filter(func(r: Dictionary) -> bool: return not r.get("side", false) and int(r.act) <= row[0]).map(func(r: Dictionary) -> String: return r.id)
+			game.state.missions = {"at": {"short_iron": 0}, "done": mains, "act": row[0], "told": row[0], "followed": ""}
+			if row[0] == 2:
+				game.state.missions.from = {2: {"bonds": {"lan": 2, "tian": 1}, "trust": {"Stone Ford": 2}, "coin": 12, "fame": 0, "has": ["has.rifle", "has.pistol", "has.knife", "has.glass", "has.goggles", "has.vest"]}}
+				game.state.fates = {"jin": "exposed", "shen": "persuaded", "qiao": "warned"}
+				game.state.bonds = {"lan": 5, "tian": 1, "su": 4, "vega": 2, "an": -1, "ma": 1, "hong": 1}
+				game.state.trust.merge({"South Ward": 3, "Silk Market": 1, "Bell Temple": 2, "The Yamen": -1}, true)
+				game.state.facts["camp.1"] = true
+				game.state.facts["move.elbow"] = true
+				game.state.legend.stage = 2
+				game.state.missions.at = {"stamp": 0, "strings": 0, "measure": 0, "old_master": 1}
+				game.state.missions.done.append_array(["camp", "haws", "short_iron"])
+			game.tales.append("act_%d_closed" % row[0])
+			await seconds(0.5)
+			game.ui.page._age = 3.0
+			await shot("end_%d%s" % [row[0], row[1].replace(".", "_")])
+			game.turn_tale()
+	if _on("book"):
+		await fresh(10.0)
+		game.state.facts["levy.spared"] = true
+		game.state.missions = {"at": {"knot": 1, "stamp": 0, "strings": 0, "old_master": 0, "short_iron": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse", "second_column", "magistrate"], "act": 2, "told": 2, "followed": "knot"}
+		game.state.fates["shen"] = "persuaded"
+		game.open("map")
+		game.ui.book.leaf = 1
+		await shot("journal")
+		game.ui.book.at = 10
+		await shot("journal_down")
+		game.ui.book.leaf = 3
+		game.ui.book.at = 0
+		await shot("targets")
+		game.ui.book.leaf = 0
+		await shot("map")
+	quit()

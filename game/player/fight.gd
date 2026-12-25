@@ -359,8 +359,10 @@ func _practised(id: String) -> void:
 ## The last blow for one who reels, from the front: with the blade, or a hook.
 func finish(who: Node3D, sharp: bool) -> void:
 	if not able() or not _blow.is_empty(): return
-	who.grit = 1.0
-	_ending = true
+	# One whom a mission ends with is not done with at the first time: he pulls himself together.
+	_ending = not (float(who.tough) > 0.0 and not who.rallied)
+	who.grit = 1.0 if _ending else minf(who.grit, who.tough * 0.5 + 4.0)
+	who.staggered = maxf(who.staggered, 0.6)
 	_swing(KNIFE[1] if sharp and game.player.knife else (SWORD[2] if game.player.wields == "sword" else (SPEAR[0] if sharp else [FISTS[3], TAUGHT.palm[0], TAUGHT.elbow[0]][_ends % 3])), who)
 	_ends += 1
 	_safe = _lands + 0.35

@@ -40,6 +40,47 @@ func play() -> void:
 		if f.id == "cao": continue
 		check(r.book.has(f.id), "%s has an opinion" % f.id) if not r.book.has(f.id) else null
 
+	part("Two in every Act who come out of a mission")
+	for n in [1, 2]:
+		var hers: Array = r.book.keys().filter(func(id: String) -> bool: return r.book[id].has("after") and int(game.missions.row(r.book[id].after).act) == n)
+		check(hers.size() >= 2, "Act %d: %s" % [n, ", ".join(hers)])
+		for id: String in hers:
+			var row: Dictionary = r.book[id]
+			await fresh(10.0)
+			r = game.regard
+			game.state.facts[id + ".met"] = true
+			game.state.bonds[id] = 7
+			game.court.settle()
+			check(personal(id) and not say("Flirt") and not say("Ask her") and row.after in game.missions.rows.map(func(m: Dictionary) -> String: return m.id) and game.missions.row(row.after).title in r.next(id), "%s is not courted before her mission, and the page of people says which" % id, r.next(id))
+			if game.page == "talk": game.speak("")
+			game.state.missions.done.append(row.after)
+			# Where she is to be found, hour by hour: in sight for a good part of the day, and there is a way to her.
+			var seen := 0
+			for h in range(6, 24):
+				game.state.hour = float(h)
+				game._set_clock()
+				game.court.settle()
+				var she: Node3D = game.court.who(id)
+				if not she.visible: continue
+				seen += 1
+				var way: PackedVector3Array = game.ways.find(game.ways.nearest(Vector3(150, 0, 0)), she.global_position)
+				if way.is_empty() or way[-1].distance_to(she.global_position) > 2.5: check(false, "%s cannot be reached at %d:00" % [id, h], she.global_position)
+			check(seen >= 10, "%s can be visited %d hours of the day" % [id, seen])
+			game.state.hour = 11.0
+			game.court.settle()
+			check(personal(id) and say("Flirt") and personal(id) and say("Ask her to be with you"), "%s: after it, yes" % id)
+			await seconds(0.1)
+			check(game.cinema.id == "kiss_" + id, "%s: a kiss" % id, game.cinema.id)
+			await scene_ends()
+			game.speak("")
+			if row.has("perk"):
+				var had: Dictionary = game.state.bag.duplicate()
+				check(personal(id) and say(row.perk.say) and (game.state.bag != had or not row.perk["do"][0].begins_with("give")), "%s: and she helps" % id, row.perk["do"])
+			game.speak("")
+	await fresh(11.0)
+	r = game.regard
+	game.state.missions.done.append_array(["mei_debt", "hua_pin"])
+
 	part("Courting Mei")
 	game.talk(game.court.who("mei"))
 	check(game.talking.name == "Mei" and say("Can you fix it?"), "she is met", game.talking)

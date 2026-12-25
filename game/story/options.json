@@ -72,6 +72,19 @@
  {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
   {"text":"Go to Thunder Rock with your rifle.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock cao"]},
   {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}],
+"thunder/stop":[
+ {"id":"shoot","name":"Shoot him from the ledge","steps":[
+  {"text":"Go to the ledge above the farm with your rifle.","help":"Lie down in the grass with {crouch}. Nobody down there can see you.","mark":{"perch":"farm_ledge"},"done":["vantage farm_ledge levy"],"past":["levy.captain.down"]},
+  {"text":"Shoot Captain Kou.","help":"He is the one with the sword. When he falls without having seen you, the other two run away.","mark":{"stage":"levy","tag":"captain","place":"farm_yard"},"deal":true,"done":["levy.captain.down"]},
+  {"text":"Stop the soldiers who are left.","help":"Knock them out or kill them.","mark":{"stage":"levy","place":"farm_yard"},"deal":true,"done":["levy.over"]}]},
+ {"id":"scare","name":"Frighten him off","steps":[
+  {"text":"Go to the ledge above the farm with your rifle.","help":"Lie down in the grass with {crouch}. Nobody down there can see you.","mark":{"perch":"farm_ledge"},"done":["vantage farm_ledge levy"]},
+  {"text":"Shoot just beside Captain Kou. Do not hit him.","help":"Aim at the ground or the wall less than two metres from him. Then all three run away.","mark":{"stage":"levy","tag":"captain","place":"farm_yard"},"deal":true,"done":["levy.over"]}]},
+ {"id":"fight","name":"Go down and fight","steps":[
+  {"text":"Go down to the farmyard.","help":"Crouch and come from behind. One of his men stands alone by the store.","mark":{"place":"farm_yard"},"done":["near farm_yard 13"]},
+  {"text":"Beat Captain Kou and his two soldiers.","help":"{takedown} grabs one from behind. In a fight {fire} hits, {reload} hits hard, and {jump} dodges.","mark":{"stage":"levy","place":"farm_yard"},"deal":true,"done":["levy.over"]}]},
+ {"id":"pay","name":"Pay him","steps":[
+  {"text":"Offer Captain Kou your wristwatch.","help":"Go down to him with empty hands. Put your gun away with {draw}.","use":[{"label":"Hold out your wristwatch to Captain Kou","place":"farm_yard","reach":6,"pose":"talk","seconds":1.6,"do":["fact levy.paid"]}],"mark":{"stage":"levy","place":"farm_yard"},"done":["levy.paid"]}]}],
 "weather/choose":[
  {"id":"home","name":"Go home","steps":[
   {"text":"Walk into the storm.","help":"This ends the game.","use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]}],"mark":{"place":"storm_field"},"done":["went.home"]}]},

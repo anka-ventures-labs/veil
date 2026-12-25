@@ -4,13 +4,21 @@
  {"tag":"two","prop":"wine_jar_one","place":"hermitage","off":[-38.9,0,31.5]},
  {"tag":"three","prop":"wine_jar_one","place":"hermitage","off":[-42.9,0,31.2]}]},
 "levy":{"actors":[
- {"tag":"captain","is":"watch","role":"guard_captain","captain":true,"title":"Levy Sergeant Kou","place":"farm_yard","off":[1.2,0,0.6],"yaw":90},
- {"tag":"one","is":"watch","role":"guard","title":"a levy man","place":"farm_yard","off":[-1.4,0,2.6],"yaw":60},
- {"tag":"two","is":"watch","role":"guard","title":"a levy man","place":"farm_store","off":[0,0,2.4],"yaw":0}],
- "breaks":"captain","exit":["levy_post",[0,0,0]],"stays":210,"cry":"Thunder! Thunder, and not a cloud!",
- "says":[[2,"captain","A third. And a third of what you are hiding."],[9,"tian","That is the seed. Take that and there is no spring."],[16,"captain","Then there will be no spring. Hold his arms."],[24,"zhou","He is sixty-one! He is sixty-one years old!"],[34,"captain","What about the girl? The girl can carry."],[44,"one","Sergeant. It's only millet."],[52,"captain","It is never only millet."],[80,"captain","Load it. All of it."],[120,"captain","Next year have it ready."]]},
+ {"tag":"captain","is":"watch","role":"guard_captain","captain":true,"boss":true,"grit":250,"title":"Captain Kou","place":"farm_yard","off":[1.2,0,0.6],"yaw":90},
+ {"tag":"one","is":"watch","role":"guard","title":"a tax soldier","place":"farm_yard","off":[-1.4,0,2.6],"yaw":60},
+ {"tag":"two","is":"watch","role":"guard","title":"a tax soldier","place":"farm_store","off":[0,0,2.4],"yaw":0}],
+ "breaks":"captain","exit":["levy_post",[0,0,0]],"stays":300,"leaves":"They leave with the grain in","cry":"Thunder! Thunder, and not a cloud!",
+ "says":[[2,"captain","A third. And a third of what you are hiding."],[9,"tian","That is the seed. Take that and there is no spring."],[16,"captain","Then there will be no spring. Hold his arms."],[24,"zhou","He is sixty-one! He is sixty-one years old!"],[34,"captain","What about the girl? The girl can carry."],[44,"one","Captain. It's only millet."],[52,"captain","It is never only millet."],[80,"captain","Load it. All of it."],[120,"captain","Next year have it ready."]]},
 "porter":{"actors":[
  {"tag":"porter","is":"folk","role":"farmer","title":"a porter with a bandaged arm","talk":"porter","place":"","off":[30,0,81],"pose":"sit"}]},
+"taxpost":{"actors":[
+ {"tag":"one","is":"watch","role":"guard","title":"a tax soldier","place":"levy_post","off":[-1.5,0,3.0],"yaw":0},
+ {"tag":"two","is":"watch","role":"guard","title":"a tax soldier","place":"levy_post","off":[1.0,0,2.2],"yaw":40}],
+ "things":[{"tag":"basket","prop":"basket_lidded","place":"levy_post","off":[3.2,0,-3.4]}],"exit":["barracks_gate",[0,0,4]],
+ "says":[[6,"one","Kou left all this junk here."],[12,"two","Pots and powder. What do we do with it?"],[18,"one","Nothing. If we do something, somebody will ask us to do more."]]},
+"bao":{"actors":[
+ {"tag":"bao","is":"watch","role":"guard","title":"Bao, in a new uniform","place":"inn","off":[7,0,10],"yaw":20}],
+ "breaks":"bao","exit":["barracks_gate",[0,0,4]],"cry":"All right! I'll pay! I'll pay her!"},
 "ku":{"actors":[
  {"tag":"ku","is":"watch","role":"guard_captain","captain":true,"title":"Sergeant Ku, who sells the passes","place":"great_bridge","off":[2,0,0],"yaw":90},
  {"tag":"clerk","is":"watch","role":"guard","title":"Ku's man","place":"great_bridge","off":[-2,0,3],"yaw":0}],

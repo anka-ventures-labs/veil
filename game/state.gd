@@ -2,7 +2,7 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
-const VERSION := 4
+const VERSION := 5
 ## Health of a man in one piece. More than anybody else here has.
 const FULL := 150.0
 ## And what is a whole man for him who has trained for it.
@@ -56,7 +56,7 @@ var tracked := ""
 var tally := {"killed": 0, "guards": 0, "knocked": 0, "shots": 0, "raised": 0, "taken": 0, "helped": 0, "nights": 0}
 var difficulty := "marksman"
 ## Missions under way with the number of their step, those done, the act
-## reached, and the one that is followed on the screen.
+## reached, and the one that is followed on the screen. acts.gd adds its own.
 var missions := {"at": {}, "done": [], "act": 0, "followed": ""}
 ## How fond somebody is of the player, 0 to 10.
 var bonds := {}

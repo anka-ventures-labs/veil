@@ -6,7 +6,7 @@ extends "res://tests/game_lab.gd"
 ## Facts that code writes. The rest must be written by some line of the data.
 const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass"]
 const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying"]
-const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor"]
+const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor", "if"]
 
 
 func play() -> void:
@@ -35,8 +35,9 @@ func _hangs_together() -> void:
 	for id: String in story.read("scenes"):
 		var row: Dictionary = story.read("scenes")[id]
 		for end: String in ["clear", "over", "left", "ran", "seen", "spared"]: _made["%s.%s" % [id, end]] = true
+		for m: Dictionary in game.missions.rows: for s: Dictionary in m.steps: if s.get("mark", {}).get("stage", "") == id and s.mark.has("tag") and not row.actors.any(func(a: Dictionary) -> bool: return a.tag == s.mark.tag): _bad.append("nobody called %s on %s" % [s.mark.tag, id])
 		for a: Dictionary in row.get("actors", []) + row.get("things", []):
-			for end: String in ["down", "dead", "warned", "met"]: _made["%s.%s.%s" % [id, a.tag, end]] = true
+			for end: String in ["down", "dead", "warned", "met", "marked"]: _made["%s.%s.%s" % [id, a.tag, end]] = true
 			if a.place != "" and game.world.place(a.place).is_empty(): _bad.append("scene %s at %s" % [id, a.place])
 	for f: Dictionary in story.folk:
 		_made[f.id + ".led"] = true
@@ -48,6 +49,13 @@ func _hangs_together() -> void:
 	var lost: Array = _asked.keys().filter(func(f: String) -> bool: return not _made.has(f) and not f.begins_with("once."))
 	var told := {"storm": true, "found": true, "wake": true}
 	for file: String in ["missions", "talks", "court"]: for m: RegExMatch in RegEx.create_from_string("tell (\\w+)").search_all(FileAccess.get_file_as_string("res://game/story/%s.json" % file)): told[m.get_string(1)] = true
+	# The pages of an Act are told by acts.gd, and what follows an ending by `next`.
+	for a: Dictionary in game.acts.rows: for id: String in ["act_%d" % a.id, "act_%d_closed" % a.id]: told[id] = true
+	for row: Dictionary in game.cinema.book.values():
+		var after: Variant = row.get("next", [])
+		for id: String in (after if after is Array else [after]):
+			told[id] = true
+			if not story.tales.has(id) and not game.cinema.has(id): _bad.append("nothing called %s follows" % id)
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
 	for id: String in story.tales.keys() + game.cinema.book.keys():
 		# The ends of missions, kisses and weddings are found by their names: game_endings.gd, game_regard.gd.
@@ -151,7 +159,7 @@ func _walk_data(of: Variant, from: String) -> void:
 	elif of is Dictionary:
 		for key: String in of:
 			var v: Variant = of[key]
-			if key in ["when", "needs", "done", "lost"] and v is Array:
+			if key in ["when", "needs", "done", "lost", "past"] and v is Array:
 				for line: Variant in v: if line is String: _condition(line, from)
 			elif key == "any" and v is Array:
 				for way: Variant in v: for line: String in way: _condition(line, from)
@@ -181,7 +189,7 @@ func _result(line: String, from: String) -> void:
 	if w[0] == "do" and w.size() > 2 and w[1] == "drill": _made["move." + w[2]] = true
 	match w[0]:
 		"fact": _made[w[1]] = true
-		"in", "once": _result(" ".join(w.slice(2)), from)
+		"in", "once", "if": _result(" ".join(w.slice(2)), from)
 		"begin": if game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 		"give", "take": if not game.story.goods.items.has(w[1]): _bad.append("%s: %s" % [from, line])
 		"tell": if not game.story.tales.has(w[1]) and not game.cinema.has(w[1]): _bad.append("%s: %s" % [from, line])
@@ -317,6 +325,7 @@ func _first_act() -> void:
 	check(step() == "mountain_kept/radio" and int(game.state.bag.rounds) >= 9, "broken, and he has rounds again", [step(), game.state.bag.rounds])
 	await do_errand()
 	check(step() == "thunder/ledge", "a scream from the farm", step())
+	check(game.missions.clock("thunder").any(func(c: Array) -> bool: return "grain in" in c[0]), "and how long they stay is on the screen", game.missions.clock("thunder"))
 	var out: Array = game.scenes.stages.levy.who.keys()
 	check(out == ["captain", "one", "two"], "levy men stand in the yard", out)
 	game.save("2")
@@ -325,6 +334,11 @@ func _first_act() -> void:
 		await turn_pages()
 		game.player.puppet = true
 		await go_to({"perch": "farm_ledge"})
+		await seconds(0.4)
+		check(step() == "thunder/scout", "%s: from there he looks for the captain" % way, step())
+		game.scenes.looked_at(game.scenes.actor("levy.captain"))
+		await seconds(0.4)
+		check(step() == "thunder/stop" and game.missions.options("thunder").size() == 4, "%s: found, and there are four ways" % way, step())
 		var captain: Node3D = game.scenes.actor("levy.captain")
 		var runs: Node3D = game.scenes.actor("levy.one")
 		match way:
@@ -404,6 +418,7 @@ func _the_rest() -> void:
 		await turn_pages()
 		await seconds(0.3)
 	check(step() == "weather/choose", "the campaign reaches the storm", step())
+	check(seen.slice(4, 9) == ["knot", "names", "one_part", "only_door", "reader"], "Vega and the abbess come before the boss of the second Act", seen)
 	check(seen.size() == 15, "by every main mission after the first act", seen)
 	check(game.state.fates.size() == 6 and not game.state.fates.values().has("dead") and game.state.know("cao.taken"), "and it can be done without killing one of the great", game.state.fates)
 	check(game.legend.stage() >= 2, "they have a name for him", game.legend.title())
@@ -529,7 +544,7 @@ func _back_to_a_scene() -> void:
 	part("Saving in the middle")
 	await campaign()
 	game.story.apply(["fact has.rifle"])
-	game.state.missions = {"at": {"thunder": 1}, "done": ["warm_room", "two_of_you", "mountain_kept"], "act": 1, "followed": "thunder"}
+	game.state.missions = {"at": {"thunder": 2}, "done": ["warm_room", "two_of_you", "mountain_kept"], "act": 1, "followed": "thunder"}
 	game.scenes.set_up("levy")
 	await seconds(0.3)
 	game.knocked(game.scenes.actor("levy.one"), Vector3.FORWARD)
