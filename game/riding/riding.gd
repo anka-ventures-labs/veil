@@ -65,10 +65,13 @@ var _pistol: Node3D
 var _late: Array = []
 var _follow_look := 0.0
 var _rode := 0.0
+## Dice of its own, so that nothing else in the game rolls differently for it.
+var _rng := RandomNumberGenerator.new()
 
 
 func setup(of: Node3D) -> void:
 	game = of
+	_rng.seed = 5150
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var book: Dictionary = game.world.city.places if game.world.get("city") else game.world._places
 	for r: Dictionary in data.stables:
@@ -613,7 +616,7 @@ func _moving(dt: float) -> void:
 		if on.title == "" : on.title = NAMES[on.seed % NAMES.size()]
 		if leapt and on.nerve() < 0.7: on.frighten(on.nerve() + 0.3, p.global_position)
 		# A horse knows who sits on it. A strange one has its doubts.
-		elif on.trust < 0.08 and on.nerve() < 0.6 and randf() < 0.3: on.frighten(on.nerve() + 0.2, p.global_position)
+		elif on.trust < 0.08 and on.nerve() < 0.6 and _rng.randf() < 0.3: on.frighten(on.nerve() + 0.2, p.global_position)
 		return
 	var at: Vector3 = _move.to
 	_loose()
@@ -804,7 +807,7 @@ func _threw(why: String, s: Node3D) -> void:
 	if s != on or not _move.is_empty(): return
 	var p: Node3D = game.player
 	var from: Vector3 = p.global_position
-	var way := 1.0 if randf() < 0.5 else -1.0
+	var way := 1.0 if _rng.randf() < 0.5 else -1.0
 	var at := Vector3.INF
 	for off: float in [way, -way]:
 		var to: Vector3 = _ground(s.global_position + s.side() * off * 1.5 + s.forward() * clampf(s.speed * 0.15, 0.0, 1.5))
@@ -976,26 +979,26 @@ func _traffic(me: Vector3) -> void:
 	var have := folk.filter(func(f: Node3D) -> bool: return is_instance_valid(f) and f.job == "rider" and f.up()).size()
 	if have >= want: return
 	# From round a bend, some way ahead or behind.
-	var step := randi_range(45, 85) * (1 if randf() < 0.65 else -1)
+	var step := _rng.randi_range(45, 85) * (1 if _rng.randf() < 0.65 else -1)
 	var from := at + step
 	if from < 1 or from > _way.size() - 2: from = at - step
 	if from < 1 or from > _way.size() - 2: return
 	var here: Vector3 = game.ways.nearest(_way[from])
 	if game.crowd.in_view(here) and here.distance_to(me) < 110.0: return
-	var row: Dictionary = [{"kind": "courier", "role": "servant", "name": "a courier", "pace": 3.0}, {"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, {"kind": "mule", "role": "merchant", "name": "a merchant", "pace": 1.9},
-		{"kind": "pony", "role": "townsman", "name": "a traveller", "pace": 2.6}].pick_random()
+	var row: Dictionary = _one([{"kind": "courier", "role": "servant", "name": "a courier", "pace": 3.0}, {"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, {"kind": "mule", "role": "merchant", "name": "a merchant", "pace": 1.9},
+		{"kind": "pony", "role": "townsman", "name": "a traveller", "pace": 2.6}])
 	# Past him, whichever way that is.
 	_make_rider(row, here, game.ways.nearest(_way[2] if from > at else _way[_way.size() - 3]))
 
 
 ## Somebody in a saddle on his way from one place to another.
 func _make_rider(row: Dictionary, here_: Vector3, to: Vector3) -> Node3D:
-	var who := _person(row.role, randi() % 900, here_)
+	var who := _person(row.role, _rng.randi() % 900, here_)
 	who.take_up("rider", row.name, here_, atan2(-(to - here_).x, -(to - here_).z))
 	who.to = to
 	who.home = to
 	who.quick = row.pace
-	var s := add(row.kind, randi() % 900)
+	var s := add(row.kind, _rng.randi() % 900)
 	s.owner_of = row.name
 	s.title = Steed.KINDS[row.kind].name
 	seat(who, s)
@@ -1028,8 +1031,8 @@ func _posse(me: Vector3) -> void:
 	if game.watch.guards.any(func(g: Node3D) -> bool: return g.up() and g.steed != null): return
 	# In behind him, where he cannot see them come.
 	for i in 14:
-		var a: float = on.yaw + PI + randf_range(-1.2, 1.2)
-		var at: Vector3 = game.ways.nearest(me + Vector3(-sin(a), 0, -cos(a)) * randf_range(55.0, 80.0))
+		var a: float = on.yaw + PI + _rng.randf_range(-1.2, 1.2)
+		var at: Vector3 = game.ways.nearest(me + Vector3(-sin(a), 0, -cos(a)) * _rng.randf_range(55.0, 80.0))
 		if game.crowd.in_view(at) or at.distance_to(me) < 45.0 or absf(at.y - me.y) > 25.0 or game.over(at) > 1.5: continue
 		var way: PackedVector3Array = game.ways.find(at, me)
 		if way.size() < 2 or way[-1].distance_to(me) > 6.0: continue
@@ -1038,7 +1041,7 @@ func _posse(me: Vector3) -> void:
 			var g: Node3D = game.watch._enlist({"kind": "reserve"}, game.ways.nearest(at + Vector3(1.6 * k, 0, 0.6)), false, false)
 			g.title = "Mounted guard"
 			g.person.hold("sword")
-			var s := add("war" if k == 0 else "courier", 400 + randi() % 90)
+			var s := add("war" if k == 0 else "courier", 400 + _rng.randi() % 90)
 			s.owner_of = "the watch"
 			s.title = Steed.KINDS[s.kind].name
 			seat(g, s)
@@ -1448,7 +1451,7 @@ func page(out: Array[Dictionary]) -> void:
 		var k: Dictionary = Steed.KINDS[kind]
 		out.append({"label": k.name, "note": "%d coin" % k.coin, "off": coin < int(k.coin) or mine.size() >= MOST, "help": "Top speed %d m/s, gallops for %d seconds.%s" % [k.gallop, k.wind, " Your stable is full." if mine.size() >= MOST else ""], "act": func() -> void:
 			pay.call(int(k.coin))
-			var s := add(kind, randi() % 900)
+			var s := add(kind, _rng.randi() % 900)
 			adopt(s)
 			_to_rail(s, here)
 			game.note("%s is yours. It stands at the rail." % s.title)})
@@ -1669,3 +1672,7 @@ func unpack(data: Dictionary) -> void:
 	up.manned(true)
 	game.player.person.seat = _pose
 	_sit()
+
+
+func _one(of: Array) -> Variant:
+	return of[_rng.randi() % of.size()]

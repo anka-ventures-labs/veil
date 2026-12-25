@@ -50,8 +50,8 @@ func think(dt: float) -> void:
 		face(post + Basis(Vector3.UP, looks) * Vector3(0, 0, -4))
 		_rest -= dt
 		if _rest <= 0.0:
-			_rest = randf_range(9.0, 24.0)
-			pose(["idle", "work", "idle", "sweep"].pick_random())
+			_rest = game.riding._rng.randf_range(9.0, 24.0)
+			pose(game.riding._one(["idle", "work", "idle", "sweep"]))
 
 
 func _flat_to(p: Vector3) -> float:

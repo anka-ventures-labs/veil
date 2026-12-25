@@ -106,11 +106,14 @@ var _hoof := 0.0
 var _idle := 3.0
 var _busy := 0.0
 var _under := 0.0
+## Its own dice, so that nothing else in the game rolls differently for it.
+var _rng := RandomNumberGenerator.new()
 
 
 func setup(of: Node3D, number: int, what: String, looks: int) -> void:
 	game = of
 	id = number
+	_rng.seed = hash([number, what])
 	kind = what
 	seed = looks
 	name = "%s_%d" % [what, number]
@@ -419,7 +422,7 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 			refuses = "spears"
 			speed = minf(speed, 1.5)
 			if body.act("rear") > 0.0: game.cues.play("neigh", global_position)
-			if randf() > nerve() + (0.35 if gear.has("saddle") else 0.0): threw.emit("spears")
+			if _rng.randf() > nerve() + (0.35 if gear.has("saddle") else 0.0): threw.emit("spears")
 	if _leaping > 0.0:
 		_leaping -= dt
 		if go < 0.0: _leaping = 0.0
@@ -717,10 +720,10 @@ func tick(dt: float) -> void:
 	_dress()
 	_idle -= dt
 	if _idle > 0.0 or _busy > 0.0: return
-	_idle = randf_range(6.0, 16.0)
-	if mode == TIED: body.pose(["tied", "rest", "tied"].pick_random())
-	elif mode == LOOSE: body.pose(["graze", "stand", "graze", "rest"].pick_random() if game.world.surface_at(global_position) == "earth" else "stand")
-	if randf() < 0.12 and away < 30.0: game.cues.play("snort", global_position, 6.0)
+	_idle = _rng.randf_range(6.0, 16.0)
+	if mode == TIED: body.pose(_one(["tied", "rest", "tied"]))
+	elif mode == LOOSE: body.pose(_one(["graze", "stand", "graze", "rest"]) if game.world.surface_at(global_position) == "earth" else "stand")
+	if _rng.randf() < 0.12 and away < 30.0: game.cues.play("snort", global_position, 6.0)
 
 
 # -------------------------------------------------------------------- harm
@@ -754,7 +757,7 @@ func _die() -> void:
 ## Something loud or bright. `much` 0 to 1; what is over its nerve is fear.
 func frighten(much: float, from: Vector3) -> void:
 	if mode == DEAD or _busy > 0.0: return
-	var fear := much - nerve() + randf_range(-0.08, 0.08)
+	var fear := much - nerve() + _rng.randf_range(-0.08, 0.08)
 	if fear <= 0.0:
 		body.look_at_point(from)
 		return
@@ -802,3 +805,7 @@ func pack() -> Dictionary:
 func unpack(d: Dictionary) -> void:
 	for key: String in ["title", "stolen", "known_at", "trust", "wind", "health", "gear", "fed_on", "groomed_on"]:
 		if d.has(key): set(key, d[key])
+
+
+func _one(of: Array) -> Variant:
+	return of[_rng.randi() % of.size()]

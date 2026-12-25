@@ -31,6 +31,7 @@ func play() -> void:
 	await _passers_by()
 	await _remembers()
 	await _by_road()
+	await _first_horse()
 
 
 func key(action: String, down := true) -> void:
@@ -696,3 +697,55 @@ func _by_road() -> void:
 	print("  took %.0f s for %.0f m" % [game.state.elapsed - t, game.riding._long(way)])
 
 
+## The mission that teaches it, from the first word to the last, as the screen
+## says it.
+func _first_horse() -> void:
+	part("The First Horse")
+	let_go()
+	await fresh(9.0)
+	await empty_streets()
+	game.missions.state.missions.at.clear()
+	game.endings_too = true
+	game.missions.begin("first_horse")
+	game.missions.follow("first_horse")
+	var p: Node3D = game.player
+	var step := func() -> String: return game.missions.step_of("first_horse").get("id", "")
+	await put(game.ways.nearest(game.guide.goal().at))
+	p.puppet = false
+	await seconds(1.0)
+	check(game.beacon.inside and game.reach.wanted(game.reach.use), "at the stable the marker says what to press", game.reach.use.get("label", ""))
+	await tap("use")
+	await seconds(0.3)
+	check(game.page == "scene", "a scene follows", game.page)
+	game.cinema.finish()
+	await seconds(0.8)
+	var s: Node3D = game.riding.by_name("Cloud")
+	check(step.call() == "mount" and s != null, "Cloud is his to try", step.call())
+	check(game.guide.goal().at.distance_to(s.global_position) < 0.5, "and the marker stands on her", game.guide.goal())
+	await put(s.beside(-1.0, 1.0))
+	await seconds(0.3)
+	await tap("use")
+	await until(func() -> bool: return game.riding.mounted(), 6.0)
+	await seconds(0.6)
+	check(step.call() == "ride", "in the saddle it goes on", step.call())
+	var way: PackedVector3Array = game.ways.find(s.global_position, game.guide.goal().at)
+	await steer(s, way, 120.0)
+	await seconds(0.6)
+	check(step.call() == "call", "at Stone Ford he is told to get off and call", [step.call(), s.global_position.snappedf(0.1)])
+	await tap("use")
+	await until(func() -> bool: return p.doing == "", 6.0)
+	p.puppet = true
+	await walk_to(game.ways.nearest(p.global_position + Vector3(9, 0, 2)), false, 1.2, 14.0)
+	p.puppet = false
+	await seconds(0.3)
+	check("Cloud" in game.riding.hint(), "a prompt says which key", [game.riding.hint(), s.away])
+	await tap("whistle", 0.6)
+	check(await until(func() -> bool: return step.call() == "stable", 40.0), "she comes", [step.call(), s.away])
+	await put(game.ways.nearest(game.guide.goal().at))
+	await seconds(1.0)
+	check(game.reach.wanted(game.reach.use), "at the rail E puts her in the stable", game.reach.use.get("label", ""))
+	await tap("use")
+	check(await until(func() -> bool: return game.page == "scene", 8.0) and game.missions.done("first_horse"), "and a scene ends it", game.page)
+	check(game.riding.in_stall(s), "she stands at the rail in it")
+	game.cinema.finish()
+	game.endings_too = false
