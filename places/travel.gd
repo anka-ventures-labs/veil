@@ -13,6 +13,8 @@ const NEAR := 4.0
 const MORNING := 6.0
 const DRUM := 18.5
 
+var _spots: Array = []
+var _spots_of := 0
 var game: Node3D
 ## The journey under way, for the card: {from, to, hours, done 0 to 1}.
 var trip := {}
@@ -64,8 +66,13 @@ func hours(to: String) -> float:
 ## Where one can set off from here: [{name, at, kind}].
 func stops() -> Array:
 	var out: Array = []
-	for s: Dictionary in game.world.site.travel.leave:
-		if not game.world.place(s.place).is_empty(): out.append({"name": s.name, "at": game.spot(s.place, s.off), "kind": s.kind})
+	# Asked some times a second, and where a spot lies on the map of ways is slow to find.
+	if _spots_of != game.world.get_instance_id():
+		_spots_of = game.world.get_instance_id()
+		_spots = []
+		for s: Dictionary in game.world.site.travel.leave:
+			if not game.world.place(s.place).is_empty(): _spots.append({"name": s.name, "at": game.spot(s.place, s.off), "kind": s.kind})
+	out.append_array(_spots)
 	# Stables that somebody keeps are stops too.
 	var riding: Variant = game.get("riding")
 	if riding is Object and riding.has_method("stables"):

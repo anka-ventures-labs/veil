@@ -13,7 +13,7 @@
 "open_house": ["farm", "hamlet", "country", "mountain", "levy", "shelter"],
 "martial": true,
 "exit": "great_bridge", "strict": ["Jade Palace", "Red Barracks"], "whole": "the whole city",
-"trader": "Ma Kuan, trader",
+"trader": "Ma Kuan, trader", "trader_words": "At the east end of the market by day. At the inn once the drum has gone.",
 "chart": {"middle": [0, 0], "zoom": 1.0, "wide": [110, -40, 0.36], "town": [-175, -195, 175, 195], "reach": [-300, -380, 520, 300], "quiet": ["Old Quarter"]},
 "travel": {"at": [0.72, 0.62], "hours": {"border": 16.0},
 	"arrive": {"place": "south_road", "off": [1.2, 0, 3], "yaw": 0, "words": "The caravan stops on the south road, below the city wall."},

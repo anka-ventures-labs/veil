@@ -2,6 +2,12 @@ extends "res://tests/game_lab.gd"
 ## Draws the page of places, the card of a journey, and the map of the second place.
 ##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/travel_views.gd -- OUT [world]
 ## With `world` only the second place, as it is, with its people: the street, the fort's street, the inn.
+## `arrival` with it draws the scene of coming there instead.
+## `place=ID` for another than the second, `hour=21` for another hour.
+
+const PEOPLE := {
+	"border": [["street", Vector3(30, 0, 0.6), Vector3(60, 0, 0)], ["fort", Vector3(-46, 0, 1.0), Vector3(-90, 0, 6)], ["inn", Vector3(117, 0, 36), Vector3(112, 0, 66)], ["road", Vector3(200, 0, 2), Vector3(150, 0, 0)]],
+	"capital": [["avenue", Vector3(1, 0, 70), Vector3(-1, 0, 20)], ["west_market", Vector3(-93, 0, 82), Vector3(-90, 0, 40)], ["harbour", Vector3(-70, 0, 290.5), Vector3(-120, 0, 291)], ["reeds", Vector3(-120, 0, 160), Vector3(-160, 0, 160)], ["opera", Vector3(52, 0, 75), Vector3(60, 0, 52)]]}
 
 func _begin() -> void:
 	seed(821)
@@ -24,7 +30,12 @@ func _begin() -> void:
 		game.settings.apply(screen, game.world)
 	await seconds(0.1)
 	await fresh(9.0)
-	game.state.facts["place.border.open"] = true
+	var to := "border"
+	var hour := 10.0
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("place="): to = a.trim_prefix("place=")
+		if a.begins_with("hour="): hour = a.trim_prefix("hour=").to_float()
+	game.state.facts["place.%s.open" % to] = true
 	var shoot := func(name_: String) -> void:
 		screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		for k in 3:
@@ -33,14 +44,26 @@ func _begin() -> void:
 		screen.get_texture().get_image().save_png("%s/%s.png" % [out, name_])
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if real:
-		game.state.reached["border"] = true
-		await game.travel.go("border")
-		game.wait_until(10.0, false)
+		game.state.reached[to] = true
+		await game.travel.go(to)
+		game.wait_until(hour, false)
 		game.player.puppet = true
-		for row: Array in [["people_street", Vector3(30, 0, 0.6), Vector3(60, 0, 0)], ["people_fort", Vector3(-46, 0, 1.0), Vector3(-90, 0, 6)], ["people_inn", Vector3(117, 0, 36), Vector3(112, 0, 66)], ["people_road", Vector3(200, 0, 2), Vector3(150, 0, 0)]]:
+		if "arrival" in OS.get_cmdline_user_args():
+			# The scene that greets him there, each picture of it in the middle.
+			var id := "arrive_" + to
+			game.tales.append(id)
+			await seconds(0.05)
+			for i: int in game.cinema.book[id].shots.size():
+				print(id, " ", i, " ", game.page, " ", game.cinema._shot)
+				await seconds(minf(game.cinema._length(game.cinema.book[id].shots[i]) * 0.55, 4.0))
+				await shoot.call("%s_%d" % [id, i])
+				game.cinema._next_shot()
+			quit()
+			return
+		for row: Array in PEOPLE[to]:
 			await put(game.ways.nearest(row[1]), atan2(row[1].x - row[2].x, row[1].z - row[2].z))
 			await seconds(6.0)
-			await shoot.call(row[0])
+			await shoot.call("people_%s_%d" % [row[0], hour])
 		quit()
 		return
 	game.open("map")
@@ -52,20 +75,20 @@ func _begin() -> void:
 	await shoot.call("stop")
 	game.open("places")
 	await shoot.call("places")
-	game.travel.trip = {"from": "lingzhou", "to": "border", "hours": 16.0, "done": 0.6}
+	game.travel.trip = {"from": "lingzhou", "to": to, "hours": 16.0, "done": 0.6}
 	game.open("journey")
 	game.ui.roads._shown = 0.6
 	await shoot.call("journey")
 	game.travel.trip = {}
 	game.open("")
-	await game.travel.go("border")
+	await game.travel.go(to)
 	game.wait_until(10.0, false)
 	for w: Dictionary in game.world.plan.districts: game.state.found[w.name] = true
 	for i in 30: game._learn_places()
 	game.open("map")
-	await shoot.call("map_border")
+	await shoot.call("map_" + to)
 	game.open("")
-	await put(game.ways.nearest(Vector3(30, 0, 0)), -PI * 0.5)
+	await put(game.ways.nearest(PEOPLE[to][0][1]), -PI * 0.5)
 	await seconds(0.6)
-	await shoot.call("hud_border")
+	await shoot.call("hud_" + to)
 	quit()

@@ -10,6 +10,15 @@ const USUAL := {
 	"name": "", "words": "", "plan": "", "navigation": [], "outside": "", "story": "",
 	# The town's flat ground with its cuts and paving: ground.gd. Without it the land runs through.
 	"streets": true,
+	# With streets of its own: {reach: [x, z, width, depth], cuts: [x0, z0, x1, z1, run of the bank], cover, span, beyond}. Empty: the first city's.
+	"ground": {},
+	# Where feet meet stone, and the strips of flat ground past the fine map of ways by which the country's joins it.
+	"paved": [[-66, -8, 9999, 8], [-9, -9999, 9, 9999]],
+	"joins": [[160, -5, 190, 5], [-5, 180, 5, 210], [183, -210, 190, 210], [-190, -210, -183, 210], [-183, 202, 183, 210], [-183, -210, 183, -202]],
+	# What stays shut until a fact of the story holds: [{gate, box, until}]. See game/doors.gd.
+	"sealed": [],
+	# Metres past which whole blocks are drawn as one plain mesh. 0: never. For large places: world/far.gd.
+	"plain_from": 0,
 	# Of the land: its files, the rectangle one can walk, the hole the town's own ground fills, its shader.
 	"land": {"folder": "res://art/country/", "reach": [-448, -512, 1088, 960], "town": [-190, -210, 380, 420], "shader": "res://world/country.gdshader", "rocks": {}},
 	# What stands round it to the horizon: nature/hills.gd, or a folder for world/horizon.gd.
@@ -29,7 +38,7 @@ const USUAL := {
 	"exit": "", "strict": [], "whole": "the whole town",
 	# What the map of the place shows: middle, zoom, how far it can be drawn about, and names for what can be searched.
 	"chart": {"middle": [0, 0], "zoom": 1.0, "reach": [-300, -380, 520, 300], "names": [], "quiet": []},
-	"trader": "Trader",
+	"trader": "Trader", "trader_words": "In the market by day.",
 	# Getting here and away: see travel.gd.
 	"travel": {"at": [0, 0], "open": [], "arrive": {}, "leave": [], "hours": {}, "road": ""},
 }

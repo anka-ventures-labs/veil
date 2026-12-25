@@ -7,7 +7,7 @@ from mesh import unit
 from parts import *
 from roof import Roof, Section, Style
 
-TYPES = ["yard_wall", "yard_wall_end", "yard_corner", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "city_corner", "city_ramp", "city_gate", "water_gate"]
+TYPES = ["yard_wall", "yard_wall_end", "yard_corner", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "city_corner", "city_ramp", "city_gate", "water_gate", "water_gate_2"]
 
 
 def coping(k, L, y, t, style, over=.17, raise_=.62, ends=(0, 0), end_look=None):
@@ -478,7 +478,7 @@ def tunnel(k, r, sp, z0, z1, look=None):
     k.m.grid(np.stack([np.cos(T) * r, sp + np.sin(T) * r, Z], -1), look, np.stack([Z, T * r], -1), n=np.stack([-np.cos(T), -np.sin(T), 0 * T], -1), tint=(1 - .35 * np.sin(T) ** 3)[..., None] * np.ones(3))
 
 
-def water_gate(k):
+def water_gate(k, open_=False):
     """Where the canal passes under the wall: vault 12 m wide, timber grille. 30 m long, to meet the next lengths of wall."""
     m = k.m; a, z1, lean, r, sp = 15., 3.5, .34, 6., 1.35
     for s in (0, np.pi):
@@ -492,14 +492,20 @@ def water_gate(k):
     m.panel((-a, WALK, z1 - lean), (2 * a, 0, 0), (0, 0, -2 * (z1 - lean)), PAVING, cell=1.1)
     crenels(k, -a, a, z1 - lean + .06)
     with k.at(0, 0, 0, np.pi): low_kerb(k, -a, a, z1 - lean)
-    # Grille of squared timbers shod with iron.
-    zz = .4
-    for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, -2.7, zz - .07), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, zz + .07), DARK, skip="yY", seg=8, axis=1)
-    for y in (-.55, 1.0, 2.7, 4.5): q = np.sqrt(max(r * r - max(y - sp, 0) ** 2, 0)); m.box((-q, y, zz + .06), (q, y + .20, zz + .20), DARK, bevel=.012, skip="xX", seg=12, axis=0); m.box((-q, y + .06, zz + .20), (q, y + .14, zz + .215), IRON, skip="xXz", axis=0)
-    k.solid((-r, -3, zz - .1), (r, sp + r, zz + .2))
+    # Grille of squared timbers shod with iron. Drawn up, only its teeth hang in the arch.
+    if not open_:
+        zz = .4
+        for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, -2.7, zz - .07), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, zz + .07), DARK, skip="yY", seg=8, axis=1)
+        for y in (-.55, 1.0, 2.7, 4.5): q = np.sqrt(max(r * r - max(y - sp, 0) ** 2, 0)); m.box((-q, y, zz + .06), (q, y + .20, zz + .20), DARK, bevel=.012, skip="xX", seg=12, axis=0); m.box((-q, y + .06, zz + .20), (q, y + .14, zz + .215), IRON, skip="xXz", axis=0)
+        k.solid((-r, -3, zz - .1), (r, sp + r, zz + .2))
+    else:
+        for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, sp + np.sqrt(r * r - x * x) - .55, .33), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, .47), DARK, seg=1)
     for s in (-1, 1): k.solid((s * r, -3.2, -z1), (s * a, WALK, z1)); k.box((s * r, 0, -z1), (s * a, WALK, z1))
     n = 6; g = np.linspace(-r, r, n + 1); hi = np.sqrt(np.maximum(r * r - g * g, 0)) + sp
     for i in range(n):
         lo = np.array([(g[i], hi[i], z1), (g[i + 1], hi[i + 1], z1), (g[i + 1], hi[i + 1], -z1), (g[i], hi[i], -z1)]); up = lo.copy(); up[:, 1] = WALK; k.hull(lo, up)
     k.box((-r, sp + r * .6, -z1), (r, WALK, z1))
     k.mark("post", 8, WALK, 1.6)
+
+
+def water_gate_2(k): water_gate(k, True)

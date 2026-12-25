@@ -3,6 +3,7 @@ extends SceneTree
 ## walks a player-sized capsule through every door and up every stair.
 ##   tools/godot.sh --headless --script res://tests/kit_test.gd [-- type ...]
 const DIR := "res://art/city"
+const Places := preload("res://places/places.gd")
 const SIZE := {  # footprints the plan counts on, frontage by depth
 	"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
 	"house_gate": [4, 4], "house_poor": [8, 5], "hall_yamen": [20, 12], "hall_temple": [22, 15], "bell_pavilion": [8, 8], "pagoda": [16, 16],
@@ -15,8 +16,9 @@ const SIZE := {  # footprints the plan counts on, frontage by depth
 	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
 	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7],
 	"fort_wall": [10, 6.4], "fort_wall_open": [10, 6.4], "fort_bastion": [10, 8.4], "fort_corner": [12, 12], "fort_ramp": [26, 4.8], "fort_gate": [30, 14], "earth_wall": [8, 2], "earth_corner": [3, 3], "earth_gate": [16, 6],
-	"flat_house": [9, 6.4], "flat_tall": [11, 6.8], "flat_shop": [8, 7], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8], "beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [6.6, 5.6], "tent_big": [10.5, 10.5], "reed_shade": [6, 4]}
-const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2", "farmhouse", "flat_house", "flat_house_2", "flat_house_3", "flat_tall", "flat_shop", "flat_shop_2", "flat_shop_3", "flat_shop_4", "flat_row", "cells", "tent", "tent_big"]
+	"flat_house": [9, 6.4], "flat_tall": [11, 6.8], "flat_shop": [8, 7], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8], "beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [6.6, 5.6], "tent_big": [10.5, 10.5], "reed_shade": [6, 4],
+	"opera_stage": [12, 10], "opera_side": [16, 4.4], "archive_hall": [22, 11], "tenement": [9, 6.6], "roof_plank": [1.2, 5.6], "roof_deck": [3.6, 3.6], "pier": [4, 12], "ship_river": [4.8, 21], "ship_grain": [4, 16], "harbour_crane": [3, 8.6], "shop_e": [10.5, 9], "covered_way": [8, 3]}
+const ROOMS := ["shop_c", "hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "warehouse", "shelter_1", "shelter_2", "farmhouse", "flat_house", "flat_house_2", "flat_house_3", "flat_tall", "flat_shop", "flat_shop_2", "flat_shop_3", "flat_shop_4", "flat_row", "cells", "tent", "tent_big", "opera_stage", "archive_hall", "ship_river", "ship_grain", "shop_e"]
 ## Ways a player must be able to walk, as points on the plan; height follows the ground.
 const WALKS := {
 	"hall_throne": [[Vector3(4.5, 0, 24), Vector3(4.5, 0, 10.5), Vector3(0, 0, 10.5), Vector3(0, 0, 4)]],
@@ -43,6 +45,9 @@ const WALKS := {
 	"flat_house_3": [[Vector3(-1.6, 0, 7), Vector3(-1.6, 0, 1)]], "flat_tall": [[Vector3(-0.8, 0, 5), Vector3(-0.8, 0, 1)], [Vector3(5.6, 0, 5), Vector3(5.6, 0, -2.4), Vector3(3.4, 0, -1.8)]],
 	"flat_shop": [[Vector3(-2.65, 0, 6), Vector3(-2.65, 0, 1)]], "flat_row": [[Vector3(-6, 0, 6), Vector3(-6, 0, 1)], [Vector3(0, 0, 6), Vector3(0, 0, 1)], [Vector3(6, 0, 6), Vector3(6, 0, 1)]],
 	"stable_row": [[Vector3(-3.3, 0, 5), Vector3(-3.3, 0, 0.6)]], "smithy": [[Vector3(2.4, 0, 6), Vector3(1.6, 0, 0.6)]], "cells": [[Vector3(-6, 0, 6), Vector3(-6, 0, 0.3), Vector3(-1.2, 0, 0.3), Vector3(5.6, 0, 0.6)], [Vector3(-1.5, 0, 0.6), Vector3(-1.5, 0, -1.4)]],
+	"opera_stage": [[Vector3(3.3, 0, -9), Vector3(3.2, 0, -4.4), Vector3(3.1, 0, -2.6), Vector3(2.75, 0, -1.6), Vector3(2.75, 0, 1), Vector3(0, 0, 2.6)], [Vector3(9, 0, 3.1), Vector3(4, 0, 3.1)]],
+	"opera_side": [[Vector3(6.6, 0, 3), Vector3(7.1, 0, -1), Vector3(2.2, 0, -1), Vector3(0, 0, 0.8), Vector3(-6.4, 0, 0.8)]], "archive_hall": [[Vector3(0, 0, 9), Vector3(0, 0, -0.7), Vector3(8, 0, -0.7)]],
+	"tenement": [[Vector3(3.7, 0, 5), Vector3(3.7, 0, 2.5), Vector3(-0.6, 0, 2.5), Vector3(-3, 0, 2.5)]], "pier": [[Vector3(0, 0, -6), Vector3(0, 0, 5.6)]], "covered_way": [[Vector3(-3.9, 0, 0), Vector3(3.9, 0, 0)]],
 	"tent": [[Vector3(0.7, 0, 5), Vector3(0.7, 0, 0)]], "tent_big": [[Vector3(0, 0, 7), Vector3(0, 0, 1.4)]],
 }
 ## Where the last step should end, in height.
@@ -72,7 +77,14 @@ func run():
 		if asked.is_empty() or t in asked: await check(t)
 	if asked.is_empty():
 		print("%d types, %.1f MB" % [all.size(), bytes / 1e6])
-		if bytes > 188743680: say("all", "over 180 MB")
+		# What counts on the card is what one place uses at a time, not what they use between them.
+		for place: String in Places.all():
+			var used := {}
+			for b: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(Places.row(place).plan)).buildings: used[b.type] = true
+			var much := 0
+			for t: String in used: much += FileAccess.get_file_as_bytes(DIR.path_join(t + ".glb")).size()
+			print("  %s: %d types, %.1f MB" % [place, used.size(), much / 1e6])
+			if much > 188743680: say(place, "over 180 MB")
 	print("KIT ", "OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 

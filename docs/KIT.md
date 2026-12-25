@@ -37,6 +37,8 @@ JSON and `.import` together with the source that made them.
 | `walls.py` | yard, palace and city walls, bastion, corner, ramp, gate, water gate |
 | `farm.py` | the farmhouse one can enter, earth walls, farm gate, field shrine, levy pole, straw stack, maize rack, graves, ruined shrine and its half-cave |
 | `fort.py` | the dry frontier: rammed earth walls, bastion, corner, horse ramp and gate of the fort, the plain earth wall and gate of its town, flat-roofed houses, shops, rooms in a row, stalls, smithy, prison, signal tower, tents, the old reed wall. 26 types, sources of the numbers at its head |
+| `capital.py` | theatre stage and gallery, house of files, tall poor houses, planks and drying floors for their roofs, pier, two river ships, crane, covered walk, two shops for a rich street. 14 types, sources of the numbers at its head |
+| `plain.py` | how each of them looks from far off, see PLACES.md, "Large places" |
 | `street.py` | bridges, quays, arches, stalls, shelters, well, stele |
 | `kit.py` | one building being made: mesh, solids, doors, lights, marks |
 | `bake.py` | share of sky each vertex sees, into COLOR_0 alpha |

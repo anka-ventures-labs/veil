@@ -105,6 +105,7 @@ func _open() -> void:
 func _land() -> void:
 	add_child(ground)
 	if site.streets:
+		ground.of(site.ground)
 		ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
 		field.add_ground(ground.mesh, Transform3D.IDENTITY)
 	add_child(country)
@@ -115,6 +116,7 @@ func _land() -> void:
 
 func _buildings() -> void:
 	add_child(city)
+	city.plain_from = site.plain_from
 	city.build(plan.buildings, field)
 	doors = city.doors
 	for s: Dictionary in plan.get("spots", []):
@@ -161,6 +163,10 @@ func _lights() -> void:
 		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
 			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
 		elif b.type == "farmhouse": weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(-2.1, 4.2, -1.9), b.seed)
+	# Where splashes at the foot of a wall are measured from: the level ground of a town.
+	var level: Rect2 = country.town if site.land.town else Country.TOWN
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper(), ground.material, country.material]:
+		if material: material.set_shader_parameter("surface_level", Vector4(level.position.x, level.position.y, level.end.x, level.end.y))
 	Materials.surface().set_shader_parameter("surface_clay", _v(site.land.get("clay", [1, 1, 1])))
 	Materials.surface().set_shader_parameter("wear", site.land.get("wear", 0.6))
 	for m: Dictionary in marks("smoke"): weather.add_smoke(m.at, hash(m.at))
@@ -202,6 +208,7 @@ func _look_through(fov: float) -> void:
 	Trees.zoom(factor)
 	dressing.zoom(factor)
 	country.zoom(factor)
+	city.zoom(factor)
 
 
 # ------------------------------------------------------- what others may ask
@@ -255,7 +262,7 @@ func surface_at(p: Vector3) -> String:
 	if country.has(p): return country.surface(p)
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
-	if site.streets and (absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0): return "stone"
+	if site.paved.any(func(b: Array) -> bool: return p.x > b[0] and p.z > b[1] and p.x < b[2] and p.z < b[3]): return "stone"
 	return "earth"
 
 

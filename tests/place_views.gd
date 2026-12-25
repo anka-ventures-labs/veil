@@ -5,6 +5,15 @@ extends SceneTree
 
 const Places := preload("res://places/places.gd")
 const VIEWS := {
+	"capital": {
+		"avenue": [Vector3(3, 1.7, 86), Vector3(-1, 6, 8), 62.0], "avenue_gate": [Vector3(4, 1.7, 196), Vector3(0, 6, 100), 64.0], "crossing": [Vector3(-40, 1.7, 9), Vector3(30, 5, 7), 64.0],
+		"palace": [Vector3(-26, 1.8, -84), Vector3(8, 12, -142), 66.0], "steward": [Vector3(-196, 1.7, -116), Vector3(-196, 4, -146), 66.0], "steward_garden": [Vector3(-212, 1.7, -204), Vector3(-186, 2.5, -230), 70.0],
+		"archive": [Vector3(-190, 1.7, -78), Vector3(-174, 5, -94), 70.0], "archive_in": [Vector3(-168.6, 2.8, -90.2), Vector3(-184, 2.2, -94.6), 78.0], "opera": [Vector3(52, 1.7, 77), Vector3(60, 4, 52), 68.0], "opera_top": [Vector3(37.4, 4.6, 62), Vector3(60, 2.5, 54), 68.0],
+		"west_market": [Vector3(-93, 1.7, 86), Vector3(-90, 2.6, 50), 68.0], "canal": [Vector3(92, 1.7, 142), Vector3(104, 3, 190), 66.0], "canal_boat": [Vector3(100, -0.2, 150), Vector3(100, 5, 228), 66.0],
+		"reeds": [Vector3(-160, 1.7, 160), Vector3(-120, 5, 159.6), 66.0], "reeds_over": [Vector3(-163, 8.3, 154.4), Vector3(-120, 5.6, 172), 68.0], "reeds_square": [Vector3(-226, 1.7, 142), Vector3(-196, 3, 154), 66.0],
+		"harbour": [Vector3(-12, 1.7, 291), Vector3(-90, 4, 300), 66.0], "ships": [Vector3(-34, 1.7, 322), Vector3(-6, 9, 228), 66.0], "piers": [Vector3(70, 1.7, 296), Vector3(38, 3, 318), 66.0], "bridge": [Vector3(-240, 1.8, 374), Vector3(-120, 8, 230), 62.0],
+		"reed_hill": [Vector3(92, 23.3, 481), Vector3(20, 0, 150), 56.0], "high": [Vector3(0, 21, 60), Vector3(-60, 2, -150), 66.0], "wall": [Vector3(-99, 11.7, 229.2), Vector3(-60, 0, 310), 66.0], "roofs": [Vector3(-34, 7.4, 173), Vector3(-10, 14, 20), 60.0],
+		"above": [Vector3(-10, 210, 470), Vector3(0, 0, 60), 62.0], "road": [Vector3(336, 2.2, 14), Vector3(240, 8, 6), 54.0]},
 	"border": {
 		"street": [Vector3(20, 1.7, 1.5), Vector3(70, 3.0, -1.0), 68.0], "street_back": [Vector3(60, 1.7, 0.6), Vector3(-10, 7.0, 0), 62.0],
 		"road": [Vector3(262, 2.8, 8), Vector3(150, 5.0, 0), 50.0], "arrive": [Vector3(372, 2.4, 12), Vector3(150, 8, 0), 60.0],
@@ -29,6 +38,7 @@ func _run() -> void:
 	var size := Vector2i(960, 540)
 	for a: String in args.duplicate():
 		if a.begins_with("place="): site = Places.row(a.trim_prefix("place="))
+		elif a.begins_with("plain="): site.plain_from = a.trim_prefix("plain=").to_float()
 		elif a in ["Low", "Medium", "High", "Ultra"]: tier = a
 		elif a.begins_with("size="): size = Vector2i(a.get_slice("=", 1).get_slice("x", 0).to_int(), a.get_slice("x", 1).to_int())
 		else: continue
@@ -74,5 +84,6 @@ func _run() -> void:
 			RenderingServer.force_draw(false)
 		screen.get_texture().get_image().save_png("%s/%s_%s.png" % [out, name_, a.get_slice("@", 1) if "@" in a else "10"])
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		print("drawn ", a, "  ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		var info := func(what: int) -> int: return RenderingServer.get_rendering_info(what)
+		print("drawn %s  %d draws  %.2f M triangles  %d MB on the card" % [a, info.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), info.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, info.call(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 	quit()

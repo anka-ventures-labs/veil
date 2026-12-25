@@ -231,6 +231,7 @@ func raise_world(id: String, told := Callable()) -> void:
 	NavigationServer3D.map_set_use_async_iterations(world.navigation_map, false)
 	NavigationServer3D.map_force_update(world.navigation_map)
 	ways = Ways.new(world.navigation_map, Places.box(site.inside))
+	if not greybox and not site.ground.is_empty(): ways.lay_out(load(site.navigation[0]))
 	if ui: settings.apply(get_viewport(), world)
 
 

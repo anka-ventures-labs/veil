@@ -10,14 +10,15 @@ var world: Node3D
 ## which the land is anybody's and the wall begins; `high`, metres over which
 ## that wall is forbidden; `open`, ground that anybody may walk for part of the
 ## day: [tag, from, to, box or null]; `more` areas; `rank` by tag, and any area
-## of the plan may name a `rank` of its own.
+## of the plan may name a `rank` of its own; `roofs`, boxes where the poor go
+## over the roofs themselves and nobody minds one more.
 var rules: Dictionary
 var _areas: Array = []
 
 
 func _init(of: Node3D) -> void:
 	world = of
-	rules = {"country": [-INF, -INF, INF, INF], "wall": [-INF, -INF, INF, INF], "high": 4.0, "open": [], "more": [], "rank": {}}.merged(world.site.zones, true)
+	rules = {"country": [-INF, -INF, INF, INF], "wall": [-INF, -INF, INF, INF], "high": 4.0, "open": [], "more": [], "rank": {}, "roofs": []}.merged(world.site.zones, true)
 	for kind in ["court", "yard", "drill", "garden"]: _areas.append_array(world.areas(kind))
 	_areas.append_array(rules.more)
 
@@ -33,6 +34,11 @@ func at(p: Vector3, hour: float) -> Dictionary:
 	if not inside(rules.wall, p) or rules.has("walls") and p.y > rules.high and rules.walls.any(func(b: Array) -> bool: return inside(b, p)):
 		return {"rank": 3 if p.y > rules.high else 0, "tag": "wall", "box": []}
 	return _in_areas(p, hour, "street")
+
+
+## Whether people go over the roofs here.
+func over_roofs(p: Vector3) -> bool:
+	return rules.roofs.any(func(b: Array) -> bool: return inside(b, p))
 
 
 ## Camps and yards that lie out in the land.
