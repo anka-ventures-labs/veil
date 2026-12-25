@@ -349,8 +349,9 @@ func offers(at: Vector3) -> Array:
 				if s.load_on: it.hold = ["Take the body down", unload.bind(s)]
 				elif s.mine and _feeds(s) != "": it.hold = ["Feed %s" % s.title, feed.bind(s)]
 				out.append(it)
-			if s.cart and not s.cart.inside.is_empty() and s.cart.tail().distance_to(at) < 1.9: out.append({"label": "Take the body out", "act": func() -> void:
-				var who: Node3D = s.cart.inside[-1]
+			if s.cart and s.cart.lying() and s.cart.tail().distance_to(at) < 1.9: out.append({"label": "Take the body out", "act": func() -> void:
+				var who: Node3D = s.cart.lying()
+				if who == null: return
 				s.cart.let_out(who)
 				game.reach.lift(who), "at": s.cart.tail() + Vector3(0, 0.6, 0), "weight": 0.6})
 	for y in yards:
@@ -366,6 +367,11 @@ func offers(at: Vector3) -> Array:
 func _touch(s: Node3D, at: Vector3) -> Vector3:
 	var half: float = s.forward().length() * float(s.body.size.length) * 0.36
 	return Geometry3D.get_closest_point_to_segment(Vector3(at.x, s.global_position.y, at.z), s.global_position + s.forward() * half, s.global_position - s.forward() * half) if s.cart == null else Geometry3D.get_closest_point_to_segment(Vector3(at.x, s.global_position.y, at.z), s.global_position + s.forward() * half, s.cart.global_position)
+
+
+## Whoever walks with him rides along, out of sight, and climbs out when he does.
+func _friends_in() -> void:
+	for f: Node3D in game.court.folk: if f.with_me and f.up() and f.away < 12.0 and on.cart.room(): on.cart.take_in(f)
 
 
 ## Gets on it. Somebody else's is untied first, and that is theft.
@@ -500,6 +506,7 @@ func _loose() -> void:
 	p.velocity = Vector3.ZERO
 	p._fall = 0.0
 	if is_instance_valid(_pistol): _pistol.visible = false
+	if is_instance_valid(s) and s.cart: for who: Node3D in s.cart.inside.duplicate(): if is_instance_valid(who) and who.get("with_me") == true: s.cart.let_out(who)
 	if not is_instance_valid(s) or not s.alive(): return
 	s.manned(false)
 	s.speed = 0.0
@@ -611,6 +618,7 @@ func _moving(dt: float) -> void:
 		_move = {}
 		on.manned(true)
 		_last = on.id
+		if on.cart: _friends_in()
 		game.state.facts["did.mounted"] = true
 		game.cues.play("saddle", p.global_position)
 		if on.title == "" : on.title = NAMES[on.seed % NAMES.size()]

@@ -51,6 +51,12 @@ func use(item := "") -> void:
 	if item == "" or not game.state.has(item):
 		game.note("You have no food or medicine. Buy some from Ma Kuan, or rest.")
 		return
+	if game.riding.mounted():
+		# With one hand, while the horse goes on.
+		p.person.act("eat")
+		game.cues.play("eat" if item in FOOD else "cloth", p.eye())
+		_used(item)
+		return
 	if p.doing != "" or p.carrying or p.holding: return
 	p.scoped = false
 	p.begin("busy", USE[item][1], _used.bind(item))

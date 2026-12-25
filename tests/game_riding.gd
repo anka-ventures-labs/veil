@@ -735,7 +735,7 @@ func _first_horse() -> void:
 	await tap("use")
 	await until(func() -> bool: return p.doing == "", 6.0)
 	p.puppet = true
-	await walk_to(game.ways.nearest(p.global_position + Vector3(9, 0, 2)), false, 1.2, 14.0)
+	await walk_to(game.ways.nearest(p.global_position + (p.global_position - s.global_position).normalized() * 9.0), false, 1.2, 14.0)
 	p.puppet = false
 	await seconds(0.3)
 	check("Cloud" in game.riding.hint(), "a prompt says which key", [game.riding.hint(), s.away])

@@ -330,7 +330,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
 	if p.winded: txt(Vector2(left + CHART.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
-	if state.health < state.FULL * 0.7 and not p.gone and p.doing == "":
+	if state.health < state.FULL * 0.7 and not p.gone and p.able():
 		var with: String = game.healing.best()
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.FULL - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)

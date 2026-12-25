@@ -157,7 +157,7 @@ func follow(h: Node3D, dt: float) -> void:
 	_rolled += (global_position - was).dot(-global_basis.z) / 0.62
 	for w in _wheels: w.rotation.x = -_rolled
 	for who in inside.duplicate():
-		if not is_instance_valid(who): inside.erase(who)
+		if not is_instance_valid(who) or who.up() and who.get("with_me") != true: inside.erase(who)
 		else: who.global_position = global_position
 	if absf(h.speed) > 1.0 and Engine.get_physics_frames() % maxi(8, int(70.0 / absf(h.speed))) == 0: game.cues.play("creak_cart", global_position, 6.0)
 
@@ -186,6 +186,12 @@ func room() -> bool:
 	return inside.size() < ROOM
 
 
+## Somebody in it who is down, the last one put in, or null.
+func lying() -> Node3D:
+	for i in range(inside.size() - 1, -1, -1): if is_instance_valid(inside[i]) and not inside[i].up(): return inside[i]
+	return null
+
+
 func take_in(who: Node3D) -> void:
 	inside.append(who)
 	who.visible = false
@@ -200,4 +206,6 @@ func let_out(who: Node3D) -> void:
 	who.visible = true
 	var r: Dictionary = game.bodies.row_of(who)
 	if not r.is_empty(): r.hidden = false
-	who.global_position = game.ways.nearest(tail())
+	var at: Vector3 = game.ways.nearest(tail())
+	if who.up(): who.jump_to(at)
+	else: who.global_position = at
