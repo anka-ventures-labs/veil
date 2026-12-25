@@ -1,23 +1,19 @@
 extends RefCounted
 ## How a horse goes: when which foot is down, how often, and how the legs bend.
 ##
-## Sources, for a riding horse of about 1.6 m at the withers:
-##   footfall and share of the stride a hoof is down: Hildebrand, "Symmetrical
-##     gaits of horses", Science 150 (1965); "The adaptive significance of tetrapod
-##     gait selection", Am. Zool. 20 (1980)
-##   stride length and rate, walk 1.4 to 1.8 m/s 1.57 to 1.93 m, trot 3.2 to 4.9 m/s
-##     2.5 to 3.6 m, canter 3.3 to 6.0 m/s 2.0 to 3.5 m: Clayton, Equine vet. J. 26
-##     and 27 (1994, 1995)
-##   gallop 9 to 17 m/s, 2.0 to 2.5 strides a second, a hoof down 0.28 to 0.18 of it:
-##     Witte, Hirst and Wilson, J. Exp. Biol. 209 (2006)
-##   smaller horses take shorter and quicker strides at one speed, as the root of
-##     their size: Heglund and Taylor, J. Exp. Biol. 138 (1988)
-##   lift of withers and croup, nodding head: Buchner et al., Equine vet. J. 28 (1996);
-##     Faber et al., Am. J. Vet. Res. 61 to 63 (2000 to 2002)
-## The numbers were taken down from memory of these papers and not looked up again.
+## Looked up on 25 December 2026, for riding horses of about 1.6 m at the withers:
+##   walk 1.37 to 1.82 m/s, a stride of 1.57 to 1.93 m: Clayton, Am. J. Vet. Res. 56 (1995)
+##   trot 3.20, 3.61, 4.47, 4.93 m/s, a stride of 2.50, 2.73, 3.26, 3.55 m: Clayton,
+##     Equine vet. J. 26, 230 to 234 (1994)
+##   gallop 9 to 17 m/s, a hoof down for less of the stride the faster he goes; 2.3
+##     strides a second at 18 m/s: Witte, Hirst and Wilson, J. Exp. Biol. 209, 4389 (2006)
+## Written down from general knowledge and not looked up again: the order and spacing of
+## the footfalls (Hildebrand, Science 150, 1965), the share of the stride a hoof is down,
+## the canter, how high withers and croup rise, and that small horses step quicker as the
+## root of their size (Heglund and Taylor, J. Exp. Biol. 138, 1988).
 
 ## metres a second -> strides a second, for 1.6 m.
-const RATE := [[0.0, 0.40], [0.8, 0.62], [1.6, 0.88], [2.3, 1.06], [3.0, 1.26], [4.0, 1.42], [5.0, 1.55], [6.0, 1.66], [7.5, 1.80], [9.5, 1.98], [12.0, 2.22], [15.0, 2.45]]
+const RATE := [[0.0, 0.40], [0.8, 0.62], [1.4, 0.87], [1.8, 0.94], [2.3, 1.08], [3.2, 1.28], [3.6, 1.32], [4.5, 1.37], [5.0, 1.43], [6.0, 1.66], [7.5, 1.80], [9.5, 1.95], [12.0, 2.10], [15.0, 2.22], [18.0, 2.30]]
 ## Where in the stride each foot comes down, 0 the hind foot that begins it.
 ## Order: right fore, left fore, right hind, left hind; the right side leads.
 ## The numbers run on from gait to gait so that one can turn into the next.
@@ -27,7 +23,7 @@ const DOWN := {
 	"canter": [0.56, 0.29, 0.27, 0.0],
 	"gallop": [0.56, 0.42, 0.12, 0.0]}
 ## Share of the stride a hoof is on the ground, at the slow and the fast end.
-const ON := {"walk": [0.66, 0.59], "trot": [0.46, 0.36], "canter": [0.39, 0.28], "gallop": [0.27, 0.19]}
+const ON := {"walk": [0.66, 0.59], "trot": [0.46, 0.36], "canter": [0.39, 0.28], "gallop": [0.27, 0.18]}
 const SPAN := {"walk": [0.6, 2.3], "trot": [2.3, 5.2], "canter": [4.5, 9.0], "gallop": [8.0, 15.0]}
 ## Metres a hoof is lifted, fore and hind; degrees fetlock and hoof fold behind it.
 const LIFT := {"walk": [0.075, 0.055], "trot": [0.15, 0.11], "canter": [0.20, 0.15], "gallop": [0.30, 0.24]}

@@ -1,16 +1,13 @@
 """What makes one kind differ from another, as stretches of the source horse:
 (along the bone, across it, sideways, degrees turned).
 
-Proportions in withers heights (W), measured on standing horses:
-  head 0.40 to 0.42 W in riding horses, 0.43 in Mongolian ponies; trunk from
-  point of shoulder to buttock 1.00 to 1.05 W; chest depth 0.45 W, 0.47 in
-  ponies; cannon round 0.13 W. Mongolian horse W 1.28 m, chest girth 1.18 W
-  (Hendricks, International Encyclopedia of Horse Breeds, 1995); Guizhou pony
-  W 1.15 m, body length 1.03 W (FAO Animal Genetic Resources, Asian breeds).
-  Horses from the pit of the Tang tombs and of the Qin army stand 1.33 to
-  1.45 m (Creel, The Role of the Horse in Chinese History, 1965). Mules have
-  the ears, narrow hooves and thin mane of the donkey. Southern yellow cattle
-  oxen stand 1.15 to 1.3 m with a low hump."""
+The source horse is a tall lean riding horse. Heights: Guizhou ponies stand 1.14 to
+1.17 m, Mongolian horses 1.22 to 1.42 m (looked up 25 December 2026); the pony here
+is set between them. The rest is judgement from photographs and general knowledge
+of the types, not measured: Asian ponies have a large head (0.42 of the withers
+height against 0.40), a short thick neck, a deep trunk and short stout legs; mules
+have the ears, narrow hooves and thin mane of the donkey; the war horse is the
+heavy-necked horse of Tang tomb figures; oxen of the south are small and light."""
 
 HANG = {}
 

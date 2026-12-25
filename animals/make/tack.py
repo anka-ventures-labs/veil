@@ -1,15 +1,13 @@
 """Saddle, blanket, girth, breast strap, crupper, bridle, bit, reins and stirrups,
 fitted on whatever body they are given.
 
-After: the riding horses on the six reliefs of the Zhao Mausoleum (636 to 649;
-two in the Penn Museum), the glazed horses of the Qianling tombs (706) and the
-saddles in the Shosoin at Nara (8th century): a wooden tree with a tall upright
-front arch and a lower one behind that leans back, a seat cloth, a sweat felt and
-a flap that hangs to the belly against mud; breast and rump straps hung with
-leaves of bronze; a plain bit with rings and a headstall without a peak; iron
-stirrups with a flat tread, on a strap (find of Shilla Yanshou, Li Jinxiu's
-survey in Journal of Chinese Archaeology).  Sizes: seat 0.40 to 0.44 m, front
-arch 0.27 to 0.30 m tall over all, straps 0.02 to 0.03 m wide.
+After what is known of Tang horse gear, from memory of these and not measured from
+them: the horses on the six reliefs of the Zhao Mausoleum (7th century, two of them
+in the Penn Museum), the glazed horses of the Qianling tombs (706), the saddles in
+the Shosoin at Nara (8th century). A wooden tree with an upright front arch and a
+lower one behind that leans back, a seat cloth, a sweat felt, a flap that hangs to
+the belly against mud; breast and rump straps hung with leaves of bronze and red
+tassels; a plain bit with rings and a headstall; stirrups with a flat tread.
 
 Colour of a point is its own; alpha says what it is: 0.0 leather, 0.33 cloth that
 takes the owner's colour, 0.66 wood or lacquer, 1.0 metal."""
