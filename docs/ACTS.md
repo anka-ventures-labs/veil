@@ -96,11 +96,12 @@ of the project so far.
 | Saves from the old order of the missions | Go on where they were, and then to what was left out |
 | An ending scene for every mission, several for each boss | Built |
 | Grab, hold, throw, choke, hide a body anywhere | Built |
-| Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
-| Opinions, presents, courting, several partners, marriage | Built for 16 people |
-| Women who come out of a mission | Act 1: Fen, who makes firecrackers, and Zhen, who gathers herbs, beside Lan. Act 2: Mei, who sells cloth, and Hua, who sings, beside Su Yin and Wu Qing. Yun, who rows, has no mission. Acts 3 to 5 have none of their own yet |
+| Five taught moves and one master | Built. Sergeant Hu teaches two of them |
+| Opinions, presents, courting, several partners, marriage | Built for 20 people |
+| Women who come out of a mission | Act 1: Fen, who makes firecrackers, and Zhen, who gathers herbs, beside Lan. Act 2: Mei, who sells cloth, and Hua, who sings, beside Su Yin and Wu Qing. Yun, who rows, has no mission. Act 3: Roshan, who leads a caravan, Nara, who scouts, and Doctor Ning. Acts 4 and 5 have none of their own yet |
 | Boat between three landings | Built |
-| Acts 3 to 5 | Played in Lingzhou as before, with a title and a card. No places, stories or masters of their own yet |
+| Act 3, The Border: six missions at Last Well with a ride, a caravan, a chase and an escort, four ways to deal with General Wu and one ending each, five side missions, Sergeant Hu as a master, a hideout, soldiers who take his side | Built. Not there: bow from horseback as something that is taught, and caravans to rob |
+| Acts 4 and 5 | Played in Lingzhou after Act 3, with a title and a card. No places, stories or masters of their own yet |
 | Horses: riding, stealing, stables, whistle, weapons in the saddle, two carts, riders on the road | Built, tried between Stone Ford and Lingzhou. Lan teaches it early in Act 2 |
 
 ## To decide

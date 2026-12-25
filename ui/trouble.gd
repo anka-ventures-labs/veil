@@ -65,10 +65,14 @@ static func panel(hud: Control, game: Node3D) -> void:
 		title = "Hidden: nobody can see you"
 		why = []
 		c = hud.JADE
-	elif game.watch.hunted():
+	elif game.watch.wanted():
 		title = "Guards are after you"
 		c = hud.RED
 		how = 3
+	elif game.watch.hunted():
+		title = "Somebody attacks you"
+		c = hud.RED
+		why = []
 	elif d.blended and how < 3:
 		title = "Blending in with the crowd"
 		c = hud.JADE
@@ -95,7 +99,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 	# Whose eyes are on him at this moment. Guards act; people run, or tell.
 	var eyes: Dictionary = game.watch.eyes
 	var x: float = at.x + 18
-	if eyes.guards + eyes.people == 0: hud.txt(Vector2(x, y + 15), "Nobody can see you", 15, hud.JADE, hud.BOLD)
+	if eyes.guards + eyes.people == 0: hud.txt(Vector2(x, y + 15), "No guard can see you" if game.watch.hunted() else "Nobody can see you", 15, hud.JADE, hud.BOLD)
 	else:
 		if eyes.guards > 0:
 			var words := "%d guard%s" % [eyes.guards, "" if eyes.guards == 1 else "s"]

@@ -31,8 +31,9 @@ func play() -> void:
 	await fresh(11.0)
 	var r: RefCounted = game.regard
 	var bad: Array = []
+	var souls := people_everywhere()
 	for id: String in r.book:
-		if game.court.who(id) == null: bad.append(id + " is nobody")
+		if not souls.has(id): bad.append(id + " is nobody")
 		for i: String in r.book[id].get("likes", {}): if not game.story.goods.items.has(i): bad.append(id + " likes " + i)
 		for k: String in ["hello", "chat", "gift"]: if r.book[id].get(k, []).is_empty(): bad.append(id + " has no " + k)
 	check(bad.is_empty(), "all of them can be spoken to", bad)
@@ -41,11 +42,12 @@ func play() -> void:
 		check(r.book.has(f.id), "%s has an opinion" % f.id) if not r.book.has(f.id) else null
 
 	part("Two in every Act who come out of a mission")
-	for n in [1, 2]:
+	for n in [1, 2, 3]:
 		var hers: Array = r.book.keys().filter(func(id: String) -> bool: return r.book[id].has("after") and int(game.missions.row(r.book[id].after).act) == n)
 		check(hers.size() >= 2, "Act %d: %s" % [n, ", ".join(hers)])
 		for id: String in hers:
 			var row: Dictionary = r.book[id]
+			land = land_of(game.missions.row(row.after))
 			await fresh(10.0)
 			r = game.regard
 			game.state.facts[id + ".met"] = true
@@ -77,6 +79,7 @@ func play() -> void:
 				var had: Dictionary = game.state.bag.duplicate()
 				check(personal(id) and say(row.perk.say) and (game.state.bag != had or not row.perk["do"][0].begins_with("give")), "%s: and she helps" % id, row.perk["do"])
 			game.speak("")
+	land = ""
 	await fresh(11.0)
 	r = game.regard
 	game.state.missions.done.append_array(["mei_debt", "hua_pin"])

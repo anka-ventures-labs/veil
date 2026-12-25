@@ -79,7 +79,7 @@ func setup(of: Node3D) -> void:
 	road.riding = self
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var book: Dictionary = game.world.city.places if game.world.get("city") else game.world._places
-	for r: Dictionary in data.stables:
+	for r: Dictionary in game.story.here(data.stables):
 		var from: Dictionary = game.world.place(r.place)
 		if from.is_empty(): continue
 		var yaw: float = from.yaw + float(r.get("yaw", 0.0))
@@ -91,7 +91,7 @@ func setup(of: Node3D) -> void:
 		book[r.id] = {"id": r.id, "kind": "stable", "tag": "stable", "at": at, "yaw": yaw, "size": Vector3(10, 3, 6)}
 		stalls.build(y)
 		for h: Dictionary in r.get("horses", []): _put_out(h, y.rail[int(h.slot)], r.name)
-	for r: Dictionary in data.tethers:
+	for r: Dictionary in game.story.here(data.tethers):
 		var from: Dictionary = game.world.place(r.place) if r.place != "" else {"at": Vector3.ZERO, "yaw": 0.0}
 		if from.is_empty(): continue
 		var at := _ground(from.at + Basis(Vector3.UP, from.yaw) * Vector3(r.off[0], r.off[1], r.off[2]))
@@ -99,7 +99,7 @@ func setup(of: Node3D) -> void:
 		_put_out(r, {"at": at + Basis(Vector3.UP, from.yaw + float(r.yaw)) * Vector3(0, 0, 1.15), "yaw": from.yaw + float(r.yaw)}, r.whose)
 	var land: Variant = game.world.get("country")
 	if land and land.has_method("ways"):
-		var way: Dictionary = land.ways().get(data.road, {})
+		var way: Dictionary = land.ways().get(data.roads.get(game.state.place, ""), {})
 		for p: Array in way.get("points", []): road.way.append(Vector3(p[0], p[1], p[2]))
 
 
@@ -244,9 +244,32 @@ func _keep_missions() -> void:
 	var rides := {}
 	for r: Dictionary in game.missions.under_way():
 		var s: Dictionary = game.missions.step_of(r.id)
-		if s.has("horse") and by_name(s.horse.name) == null: deed(["gift", s.horse.kind, s.horse.at, s.horse.name])
+		if not game.missions.here(r.id): continue
+		if s.has("horse"): _lend(s.horse)
 		if s.has("rides"): rides = s.rides
 	company.want(rides)
+
+
+## `horse` {name, kind, at, off, turn, bring}: it is his from now on. With `bring` it is
+## waiting where the step begins, wherever it was left. Without a name any
+## horse of his own will do, and that one only comes if he has none here.
+func _lend(row: Dictionary) -> void:
+	var have := by_name(row.name)
+	if have == null and row.get("any", false) and own().any(func(s: Node3D) -> bool: return not in_stall(s) or s.away < 60.0): return
+	if have == null:
+		deed(["gift", row.kind, row.at, row.name, row.get("off", [0, 0, 0]), row.get("turn", 0.0)])
+		have = by_name(row.name)
+	if have == null or not row.get("bring", false) or have == on: return
+	var from: Dictionary = game.world.place(row.at)
+	if from.is_empty(): return
+	var off: Array = row.get("off", [0, 0, 0])
+	var at: Vector3 = game.ways.nearest(from.at + Basis(Vector3.UP, from.yaw) * Vector3(off[0], off[1], off[2]))
+	if have.global_position.distance_to(at) < 60.0 and not in_stall(have) or game.crowd.in_view(at) and at.distance_to(game.player.global_position) < 30.0: return
+	have.remove_meta("stall")
+	have.put(at, from.yaw + deg_to_rad(float(row.get("turn", 0.0))))
+	have.mode = have.LOOSE
+	favourite = have.id
+	_last = have.id
 
 
 func _person(role: String, looks: int, at: Vector3) -> Node3D:
@@ -712,7 +735,12 @@ func _blade(dt: float) -> void:
 	if _swing.hit or float(_swing.t) < float(_swing.long) * 0.2 or float(_swing.t) > float(_swing.long) * 0.8: return
 	var blade: bool = _swing.how == "blade"
 	var who := _within(2.5 if blade else 1.9)
-	if who == null: return
+	if who == null:
+		if game.scenes.cut_down(on.global_position, 2.6 if blade else 2.0):
+			_swing.hit = true
+			game.cues.play("hit", on.global_position)
+			game.view.punch(0.5)
+		return
 	_swing.hit = true
 	var way: Vector3 = (on.forward() * maxf(1.0, on.speed) * 0.3 + on.side() * _side).normalized()
 	who.struck_on = who.global_position + Vector3(0, 1.45, 0)
@@ -1349,21 +1377,27 @@ func here_now() -> Dictionary:
 
 
 ## Results of the story: `do horse ...`.
-##   gift <kind> <stable> <name>   one of his own stands at that rail
+##   gift <kind> <stable> <name>   one of his own stands at that rail, or by that place
 ##   off                           he and whoever rides along stand on their feet, for a scene
 func deed(w: Array) -> void:
 	match w[0]:
 		"gift":
 			if by_name(w[3]) != null: return
 			var y := yard(w[2])
-			if y.is_empty(): return
+			var by: Dictionary = game.world.place(w[2])
+			if y.is_empty() and by.is_empty(): return
 			game.state.facts.erase("horse.dead")
 			var s := add(w[1], hash(w[3]) % 900)
 			adopt(s, w[3])
 			s.trust = 0.35
 			favourite = s.id
 			_last = s.id
-			_to_rail(s, y)
+			if not y.is_empty(): _to_rail(s, y)
+			else:
+				# Where the step leads: beside its mark.
+				var off: Array = w[4] if w.size() > 4 else [0, 0, 0]
+				s.put(game.ways.nearest(by.at + Basis(Vector3.UP, by.yaw) * Vector3(off[0], off[1], off[2])), by.yaw + deg_to_rad(float(w[5] if w.size() > 5 else 0.0)))
+				s.mode = s.LOOSE
 			s.remove_meta("stall")
 		"off":
 			company.off_now()
@@ -1373,6 +1407,11 @@ func deed(w: Array) -> void:
 			if not _stands(at, s): at = _foot(s, 1.0)
 			_loose()
 			game.player.global_position = (at if _stands(at, s) else game.ways.nearest(s.global_position)) + Vector3(0, 0.05, 0)
+		"rest":
+			for s in own():
+				s.health = s.full()
+				s.trust = minf(1.0, s.trust + 0.05)
+				s.fed_on = game.state.day
 		_: push_error("Unknown deed of horses: " + " ".join(PackedStringArray(w)))
 
 

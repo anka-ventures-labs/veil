@@ -9,7 +9,12 @@ func play() -> void:
 	await fresh(10.0)
 	var bad: Array = []
 	var n := 0
-	for r: Dictionary in game.missions.rows.duplicate():
+	var all: Array = game.missions.rows.duplicate()
+	all = all.filter(func(r: Dictionary) -> bool: return land_of(r) == "") + all.filter(func(r: Dictionary) -> bool: return land_of(r) != "")
+	for r: Dictionary in all:
+		if land != land_of(r):
+			land = land_of(r)
+			await fresh(10.0)
 		for i in r.steps.size():
 			var list: Array = []
 			if r.steps[i].has("open"): list.append([{}, 0, r.steps[i]])

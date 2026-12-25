@@ -88,34 +88,9 @@
   "exposed":{"note":"Jin Luo's lime is weighed out on the yamen steps. The crowd walks to his stores.","then":["trust South Ward 2","trust Silk Market 1","fact salt.free"],"city":"Jin sells what is left of his salt from a stall, clean, with a crowd watching the scales."},
   "ransomed":{"note":"The guild pays. Jin Luo walks home and never again goes out without counting the doors.","then":["give coin 24","fact salt.scared"],"city":"Jin is back in his house. He pays his porters on the day now, and nobody has asked him why."}}},
 
-{"id":"wu","act":3,"name":"General Wu","office":"Commander of the watch","ward":"Red Barracks","role":"noble_3","escort":2,"talk":"wu","stays":["persuaded"],
- "lines":[
-  {"when":[],"text":"Commands the garrison and the city watch. Twenty-six years in the north before this."},
-  {"when":["wu.unpaid"],"text":"The palace has not paid the garrison since the seventh month. He has written nine letters about it."},
-  {"when":["paper drill_order"],"text":"He has moved the thunder powder into the armoury by the west wall, against his captains' advice."},
-  {"when":["wu.captains"],"text":"His captains have signed a petition to pull the men back to the walls and leave the wards alone. Nobody has dared to hand it to him."},
-  {"when":["heard wu_leg"],"text":"An old wound keeps him off stairs in wet weather. He walks the wall in the evening all the same."}],
- "ways":[
-  {"when":[],"title":"Morning drill","text":"From seven until half past eleven he stands on the drill ground. The lookout by the ring road looks over the barracks wall at two hundred paces."},
-  {"when":[],"title":"The wall at dusk","text":"After half past six he walks the east wall with two men, ten metres up, against the last of the light."},
-  {"when":["paper drill_order"],"title":"The armoury","text":"He inspects the powder at half past two. One thunder charge through that door would be enough for the building."},
-  {"when":["wu.unpaid","wu.captains"],"title":"The unread petition","text":"His own letters and his captains' names say the same thing. He might read it if a stranger brought it."}],
- "day":[
-  {"from":0,"place":"command_hall","off":[-5,0,-1],"pose":"sit"},
-  {"from":7,"place":"command_hall","off":[0,0,15],"pose":"look_around"},
-  {"from":11.5,"place":"command_hall","off":[0,0,1],"pose":"sit"},
-  {"from":14.5,"place":"armoury","off":[0,0,7.5],"pose":"look_around"},
-  {"from":16,"place":"command_hall","off":[0,0,1],"pose":"sit"},
-  {"from":17.6,"place":"","off":[150,10,20],"pose":"look_around","pace":1.4},
-  {"from":21,"place":"command_hall","off":[-5,0,-1],"pose":"sit"}],
- "refuge":{"place":"command_hall","off":[-5,0,-1],"pose":"sit"},
- "carries":["wu_tally"],
- "death":[],
- "fates":{
-  "dead":{"note":"General Wu is dead. The drums will still sound, but fewer men will come.","then":[],"city":"The watch has no commander. Half of it turns up late, and the other half does as it likes."},
-  "persuaded":{"note":"General Wu signs his captains' petition. The watch goes back to the walls.","then":["trust Old Quarter 1","trust South Ward 1","trust Silk Market 1"],"city":"Wu pulled the patrols back to the walls and gates. The wards keep their own order, and mostly do."}}},
+{"id":"wu","act":3,"land":"border","name":"General Wu","office":"Commander of the border army","ward":"Headquarters","role":"noble_3","escort":1,"talk":"wu","stays":["persuaded"],"lines":[{"when":[],"text":"Commands the army at Last Well. Twenty-six years on the border. His daughter is Wu Qing."},{"when":["march.heard"],"text":"His men think that he will lead them to Lingzhou, and that they will be paid from what they take there."},{"when":["wu.letters"],"text":"He wrote nine letters to the palace and asked for pay, or for permission to go home. Inspector Pei kept all of them. Wu thinks that nobody cared enough to answer."},{"when":["wu.captains"],"text":"Eleven of his captains want to go home. Pei told him that they were traitors."},{"when":["paper wu_tally"],"text":"He counts every man he has lost, on a stick."}],"ways":[{"when":[],"title":"The drill yard","text":"From 7:00 to 11:30 he stands on the drill yard. Red Bluff, north of the town, looks over the wall of the fort."},{"when":["hu.met"],"title":"A challenge","text":"He has never refused a fight, and he keeps his word. Sergeant Hu could carry the challenge."},{"when":["wu.letters"],"title":"The letters","text":"He has never been told that his letters were kept from him. From 16:00 to 19:00 he is in his command hall, and at 21:00 he stands in the war god's shrine."},{"when":["meng.told"],"title":"His soldiers","text":"They follow him because they are hungry. With their pay in front of them they would follow Captain Meng home."}],"day":[{"from":0,"place":"command_hall","off":[-5,0,-1],"pose":"sit"},{"from":6.8,"place":"drill_yard","off":[0,0,-3],"pose":"look_around"},{"from":11.5,"place":"command_hall","off":[0,0,1],"pose":"sit"},{"from":14.4,"place":"armoury","off":[0,0,7.5],"pose":"look_around"},{"from":15.8,"place":"command_hall","off":[0,0,1],"pose":"sit"},{"from":19.2,"place":"temple_hall","off":[2,0,12.4],"pose":"look_around","pace":1.9},{"from":23.2,"place":"command_hall","off":[-5,0,-1],"pose":"sit"}],"refuge":{"place":"command_hall","off":[-5,0,-1],"pose":"sit"},"carries":["wu_tally"],"death":[],"fates":{"dead":{"note":"General Wu is dead. His army has nobody to follow.","then":[],"city":"Wu is dead. The army broke up in a week. Some of the men went home, and some of them went into the hills."},"beaten":{"note":"General Wu has lost, and he keeps his word. The army goes home.","then":["trust The Fort 1","trust Army Camp 1"],"city":"Wu lost a fight and kept his word. He sent the army home and left his sword at the shrine."},"arrested":{"note":"The soldiers have seen their pay. They take General Wu's sword away from him.","then":["trust Army Camp 3","trust The Fort 1"],"city":"His own soldiers took his command away. Captain Meng leads them home, and Wu walks with them."},"persuaded":{"note":"General Wu has read his own letters. He takes the army home.","then":["trust The Fort 2","trust Army Camp 1","trust Old Quarter 1","trust South Ward 1"],"city":"Wu took his men home, and called back the patrols in Lingzhou too. The wards there keep their own order, and mostly do."}}},
 
-{"id":"lin","act":3,"name":"Lin Yue","office":"Grand censor","ward":"Archive Ward","role":"noble_4","escort":1,"talk":"lin","stays":[],
+{"id":"lin","act":4,"name":"Lin Yue","office":"Grand censor","ward":"Archive Ward","role":"noble_4","escort":1,"talk":"lin","stays":[],
  "lines":[
   {"when":[],"text":"Reads every report the city's informers write. People lower their voices when they say her name."},
   {"when":["paper library_index"],"text":"She works in the library until two in the morning, with one lamp and the door unbarred."},

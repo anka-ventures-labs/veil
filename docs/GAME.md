@@ -212,6 +212,13 @@ the card was never turned. In an ending `next` is one scene or page, or a list; 
   that stage, `past` makes a step unnecessary, and `leaves` on a stage puts the time that is left on the screen.
 - **Order.** `begin` in the data goes through `Missions.lead_on`: whoever has a main mission of an earlier Act still to do, or has done
   the next one already, is sent to the first that is left. `tests/game_acts.gd` plays old saves through to the storm.
+- **On a stage** (`scenes.json`) an actor may also have: `role`, his looks. `steed`, the horse he sits on. `alone`: the watch has nothing to
+  do with him, so that robbers and duels bring no stars. `attacks`: from so many metres he comes by himself. `by`: he only stands there. `as`: he takes the
+  place of somebody of the story, who is then nowhere else. `then` {dead, out}: what follows when he falls. A stage may have `flees`, a way for whoever `runs`,
+  `meets`, a scene when one comes near, and `straw`: a blade from the saddle breaks it.
+- **In another place** a mission begins when he gets there: what its step sets going waits in `missions.waits`.
+- **`horse`** on a step with `bring`: it stands there wherever he left it. `off` and `turn` are in the frame of `at`, a stable or any place.
+- **Friends.** `friends` in a `place.json` says from when on nobody minds him on whose ground.
 - **Scenes in a real place.** Whoever stands before the camera and is not in the scene is out of sight until it is over
   (`Cinema._step_aside`). `game_endings.gd` holds that nobody of the cast hides the one who speaks.
 

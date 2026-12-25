@@ -21,7 +21,9 @@ func _begin() -> void:
 		game.settings.apply(screen, game.world)
 	await seconds(0.1)
 	for a: String in args.slice(1):
-		if a in ["world", "Low", "far"]: continue
+		# "land=border": what follows is of that place.
+		if a.begins_with("land="): land = a.trim_prefix("land=")
+		if a in ["world", "Low", "far"] or a.begins_with("land="): continue
 		await fresh(a.get_slice(":", 1).to_float() if ":" in a else 10.0)
 		var id := a.get_slice("#", 0).get_slice(":", 0)
 		game.tales.append(id)

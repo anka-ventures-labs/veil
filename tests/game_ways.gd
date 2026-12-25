@@ -11,8 +11,15 @@ func play() -> void:
 	var args := OS.get_cmdline_user_args()
 	var third: int = "abc".find(args[-1]) if not args.is_empty() and args[-1] in ["a", "b", "c"] else -1
 	part("Every step can be done where the marker leads")
-	for r: Dictionary in game.missions.rows:
-		if third >= 0 and game.missions.rows.find(r) % 3 != third: continue
+	# Place by place, or each would be put up again and again.
+	var all: Array = game.missions.rows.duplicate()
+	all = all.filter(func(r: Dictionary) -> bool: return land_of(r) == "") + all.filter(func(r: Dictionary) -> bool: return land_of(r) != "")
+	for r: Dictionary in all:
+		if third >= 0 and all.find(r) % 3 != third: continue
+		if Array(args).any(func(a: String) -> bool: return a.begins_with("only=") and not r.id in a.trim_prefix("only=").split(",")): continue
+		if land != land_of(r):
+			land = land_of(r)
+			await fresh(10.0)
 		for i in r.steps.size():
 			game.state.missions = {"at": {r.id: i}, "done": [], "act": int(r.act), "told": int(r.act), "followed": r.id}
 			var ways: Array = game.missions.options(r.id)
@@ -163,6 +170,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 		"look": game.scenes.looked_at(goal.who)
 		"deal", "shoot":
 			for i in 8:
+				if game.page != "": await _through(0.3)
 				var all: Array = game.guide.objects()
 				if all.is_empty() or _over(s, way): break
 				var o: Node3D = all[0]
@@ -240,7 +248,9 @@ func _talk(s: Dictionary, goal: Dictionary, way: Dictionary) -> bool:
 
 ## What earlier steps would have brought.
 func _wants(r: Dictionary, i: int) -> Array:
-	for j in i: _had(r.steps[j])
+	for j in i:
+		_had(r.steps[j])
+		for l: String in r.steps[j].get("then", []): if l.begins_with("fact "): game.story.apply([l])
 	return ["has.rifle", "zhou.fed"]
 
 

@@ -27,18 +27,18 @@ func _within_reach() -> void:
 	part("Within reach")
 	await fresh(10.0)
 	var bad: Array = []
-	for f: Dictionary in game.story.court + game.story.folk:
+	for f: Dictionary in game.story.here(game.story.court + game.story.folk):
 		for s: Dictionary in f.day + [f.refuge]:
 			if s.get("away", false) or "%s %s" % [f.id, s.place] in INDOORS: continue
 			var gap := _walk_gap(game.spot(s.place, s.get("off", [0, 0, 0])))
 			if gap > 1.6: bad.append("%s at %s, %.1f m short" % [f.id, s.place, gap])
 	check(bad.is_empty(), "everybody can be walked up to at every hour", bad)
 	bad = []
-	for m: Dictionary in game.missions.rows:
+	for m: Dictionary in game.story.here(game.missions.rows):
 		for step: Dictionary in m.steps:
 			for u: Dictionary in step.get("use", []):
 				if _walk_gap(game.spot(u.place, u.get("off", [0, 0, 0]))) > float(u.get("reach", 3.0)): bad.append(m.id + " " + u.label)
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in game.story.here(game.story.gossip):
 		if x.has("must") and _walk_gap(game.spot(x.place, x.off)) > 6.0: bad.append("overhearing " + x.id)
 	check(bad.is_empty(), "and everything the hands are asked to do", bad)
 

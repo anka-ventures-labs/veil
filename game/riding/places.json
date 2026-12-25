@@ -1,5 +1,8 @@
 {
- "road": "east_road",
+ "roads": {
+  "lingzhou": "east_road",
+  "border": "caravan_road"
+ },
  "stables": [
   {
    "id": "stable_ford",
@@ -98,6 +101,97 @@
      "slot": 3
     }
    ]
+  },
+  {
+   "id": "stable_town",
+   "land": "border",
+   "name": "Last Well stable",
+   "place": "horse_yard",
+   "off": [
+    0.0,
+    0.0,
+    7.5
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "the stable hand",
+    "role": "servant",
+    "seed": 63
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "war",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 14,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_camp",
+   "land": "border",
+   "name": "Herders' horses",
+   "place": "herders",
+   "off": [
+    10.0,
+    0.0,
+    6.0
+   ],
+   "yaw": 0.0,
+   "keeper": {
+    "name": "an old herder",
+    "role": "elder",
+    "seed": 77
+   },
+   "sells": [
+    "pony",
+    "courier"
+   ],
+   "horses": [
+    {
+     "kind": "pony",
+     "seed": 23,
+     "slot": 0
+    },
+    {
+     "kind": "pony",
+     "seed": 27,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_road",
+   "land": "border",
+   "name": "Caravan stop stable",
+   "place": "caravan_stop",
+   "off": [
+    12.0,
+    0.0,
+    2.0
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "a caravan hand",
+    "role": "farmer",
+    "seed": 35
+   },
+   "sells": [
+    "pony",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "mule",
+     "seed": 44,
+     "slot": 0
+    }
+   ]
   }
  ],
  "tethers": [
@@ -150,6 +244,32 @@
     8.5
    ],
    "yaw": 1.5708
+  },
+  {
+   "land": "border",
+   "kind": "war",
+   "seed": 72,
+   "whose": "the general's riders",
+   "place": "fort_east_gate",
+   "off": [
+    9.0,
+    0.0,
+    14.0
+   ],
+   "yaw": 3.1416
+  },
+  {
+   "land": "border",
+   "kind": "courier",
+   "seed": 62,
+   "whose": "a merchant at the inn",
+   "place": "inn_yard",
+   "off": [
+    -10.0,
+    0.0,
+    -10.0
+   ],
+   "yaw": 0.0
   }
  ]
 }

@@ -57,6 +57,11 @@ var hurt_at := -99.0
 ## beaten, he pulls himself together once and calls for the others.
 var tough := 0.0
 var rallied := false
+## What he does is not the watch's business, and what is done to him neither:
+## robbers on the road, or one who fights for himself. Set by scenes.gd.
+var alone := false
+## He goes for the player by himself from so many metres, or 0.
+var attacks := 0.0
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
 var party := {}
@@ -90,6 +95,15 @@ func arm(bow: bool, chief: bool) -> void:
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
 
 
+## In other clothes than those of the watch.
+func looks_like(role: String, seed_: int) -> void:
+	kind = role
+	person.queue_free()
+	person = game.make_person(role, seed_)
+	add_child(person)
+	person.hold("crossbow" if ranged else "sword")
+
+
 func toughen(much: float) -> void:
 	tough = much
 	grit = much
@@ -110,6 +124,7 @@ func think(dt: float) -> void:
 	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
 	if staggered > 0.0 or held_by: return
+	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
 	_look_for_player(dt)
 	if climbing: return
 	_glance -= dt
@@ -189,6 +204,8 @@ func spot() -> void:
 
 # Bodies, doors, lamps.
 func _look_round() -> void:
+	# Robbers know who lies there.
+	if alone: return
 	for r: Dictionary in game.bodies.rows:
 		if r.hidden or r.found or r.who == self: continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
@@ -307,6 +324,8 @@ func turn_to(to: Mind) -> void:
 
 
 func say(what: String) -> void:
+	# The words of the watch are not his.
+	if alone: return
 	game.watch.call_out(self, what)
 
 
@@ -664,7 +683,7 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	var ready: bool = mind == Mind.HUNT and facing and staggered <= 0.0 and busy <= 0.0 and striking < 0.0
 	hurt_at = game.state.elapsed
 	_know(game.player.global_position)
-	if ready and not heavy and randf() < TURNS * (2.0 if captain else 1.0):
+	if ready and not heavy and randf() < TURNS * (3.0 if tough > 0.0 else (2.0 if captain else 1.0)):
 		_shove = push * 0.6
 		return "blocked"
 	# Whoever had no idea takes it worse.

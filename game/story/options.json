@@ -47,15 +47,18 @@
  {"id":"kill","name":"Kill her up close","steps":[
   {"text":"Kill Lin Yue.","help":"At noon she eats alone in the pond pavilion. The garden wall is low on the west side.","mark":{"who":"lin"},"done":["fate lin any"]}]}],
 "wu":[
- {"id":"shoot","name":"Shoot him from Eagle Ledge","steps":[
-  {"text":"Go to Eagle Ledge with your rifle.","open":[7,11.5],"help":"He stands on the drill ground from 7:00 to 11:30.","mark":{"perch":"eagle_ledge"},"done":["vantage eagle_ledge wu"]},
-  {"text":"Shoot General Wu.","open":[7,11.5],"help":"He is on the drill ground from 7:00 to 11:30, and on the east wall after 18:30. Press {wait} to let time pass.","mark":{"who":"wu"},"done":["fate wu any"]}]},
- {"id":"persuade","name":"Win him over","steps":[
-  {"text":"Read his letter about pay in the command hall.","mark":{"paper":"pay_letter"},"done":["wu.unpaid"]},
-  {"text":"Find his captains' petition in the armoury.","mark":{"paper":"captains_note"},"done":["wu.captains"]},
-  {"text":"Bring General Wu the petition.","help":"Talk to him in his command hall.","mark":{"who":"wu"},"done":["fate wu persuaded"]}]},
- {"id":"kill","name":"Kill him up close","steps":[
-  {"text":"Kill General Wu.","help":"At 14:30 he inspects the powder in the armoury. One thunder charge there is enough.","mark":{"who":"wu"},"done":["fate wu any"]}]}],
+ {"id":"shoot","name":"Shoot him from Red Bluff","steps":[
+  {"text":"Go to Red Bluff with your rifle.","open":[7,11.3],"help":"The path begins at the track north of the town.","mark":{"perch":"red_bluff"},"done":["vantage red_bluff wu"]},
+  {"text":"Shoot General Wu.","open":[7,11.3],"help":"He is on the drill yard from 7:00 to 11:30, about 250 metres away. Aim a little high. Press {wait} to let time pass.","mark":{"who":"wu"},"done":["fate wu any"]}]},
+ {"id":"duel","name":"Challenge him","steps":[
+  {"text":"Ask Sergeant Hu to carry your challenge.","open":[6,20],"help":"He is at the town stables from 6:00 to 20:00. The general has never refused a fight.","mark":{"who":"hu"},"done":["wu.challenged"]},
+  {"text":"Beat General Wu at the old fort.","open":[7,10],"help":"He comes at 7:00, after sunrise, without his guards. He is stronger than Captain Kou: block with {aim}, dodge with {jump}. If you do not kill him, he has to keep his word.","mark":{"stage":"wu_duel","place":"old_fort"},"deal":true,"done":["fate wu any"]}]},
+ {"id":"letters","name":"Show him the letters","steps":[
+  {"text":"Get the captains' petition from Captain Meng.","help":"He is at the old fort.","mark":{"who":"meng"},"done":["wu.captains"]},
+  {"text":"Bring General Wu the letters, the order and the petition.","help":"He is in his command hall from 11:30 to 14:30 and from 16:00 to 19:00. At 21:00 he stands in the war god's shrine, outside the fort.","mark":{"who":"wu"},"done":["fate wu any"]}]},
+ {"id":"soldiers","name":"Turn his soldiers","steps":[
+  {"text":"Talk to Captain Meng about the soldiers.","help":"He is at the old fort. He can bring the pay chest into the camp.","mark":{"who":"meng"},"done":["meng.ready"]},
+  {"text":"Open the pay chest in the army camp.","help":"It stands in the middle of the camp. Meng's friends are on guard there, but wear a uniform or go after dark.","mark":{"place":"camp","off":[0,0,6]},"use":[{"label":"Open the pay chest","place":"camp","off":[0,0,6],"reach":2.6,"pose":"lid","seconds":2.6,"do":["fate wu arrested","cue chest"]}],"done":["fate wu any"]}]}],
 "zhao":[
  {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
   {"text":"Go to Thunder Rock with your rifle.","help":"He walks in the great courtyard from 15:30.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock zhao"]},

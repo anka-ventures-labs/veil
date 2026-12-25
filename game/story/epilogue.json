@@ -20,6 +20,8 @@
 {"group":"jin","when":["fate jin ransomed"],"text":"Jin Luo pays his porters by the day and has taken the lock off the kitchen. He says that it was his own idea, and his cook says nothing at all."},
 {"group":"jin","when":[],"text":"Salt went to eleven in January. One part in five, and nobody noticed."},
 {"group":"wu","when":["fate wu dead"],"text":"The palace sent a new commander in the spring. He was young and had read about cities."},
+{"group":"wu","when":["fate wu beaten"],"text":"General Wu went home without his sword. He grows pears now. When people ask who beat him, he says that the light was bad."},
+{"group":"wu","when":["fate wu arrested"],"text":"Captain Meng brought the army home and lost eleven men on the way, all of them to weddings. General Wu walked at the back and carried his own bag."},
 {"group":"wu","when":["fate wu persuaded"],"text":"The watch stayed on the walls. The wards quarrelled, settled it, and quarrelled again, and nobody was killed in the street by a man who was paid to stand in it."},
 {"group":"wu","when":[],"text":"General Wu wrote a tenth letter. He is said to have started the eleventh."},
 {"group":"lin","when":["fate lin dead"],"text":"The archive was given to men who believed what they read. It filled four new rooms by summer."},

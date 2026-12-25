@@ -86,7 +86,7 @@ func goal() -> Dictionary:
 	if row.is_empty() or game.missions.shut(row.id): return {}
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})
-	if s.get("look", false) and mark.has("stage"):
+	if s.get("look", false) and (mark.has("stage") or mark.has("who")):
 		var whom := objects()
 		if whom.is_empty(): return {}
 		return {"at": whom[0].global_position, "kind": "look", "does": s.text, "radius": 0.0, "who": whom[0]}
@@ -141,10 +141,10 @@ func objects() -> Array:
 			var one: Node3D = game.scenes.actor("%s.%s" % [mark.stage, mark.tag])
 			return [one] if one and one.up() else []
 		var things: Array = stage.get("things", {}).values().filter(func(t: Variant) -> bool: return is_instance_valid(t) and t.visible)
-		return things if not things.is_empty() else stage.get("who", {}).values().filter(func(w: Variant) -> bool: return is_instance_valid(w) and w.up())
+		return things if not things.is_empty() else (game.scenes._meant(mark.stage) if not stage.is_empty() else []).filter(func(w: Variant) -> bool: return is_instance_valid(w) and w.up())
 	if mark.has("who"):
 		var who: Node3D = game.court.who(mark.who)
-		if who and who.up() and who.visible and not who.gone_away and not game.missions.options(row.id).is_empty(): return [who]
+		if who and who.up() and who.visible and not who.gone_away and (s.get("look", false) or not game.missions.options(row.id).is_empty()): return [who]
 	return []
 
 

@@ -168,6 +168,12 @@ func lead_on(id: String) -> void:
 
 func _enter(r: Dictionary, s: Dictionary) -> void:
 	stepped.emit(r, s)
+	# In another place nobody can be put on a stage, and its clock does not run.
+	# It begins there when he arrives.
+	if not here(r.id):
+		if not state.missions.has("waits"): state.missions.waits = {}
+		state.missions.waits[r.id] = true
+		return
 	story.apply(s.get("on", []))
 
 
@@ -201,6 +207,10 @@ func tick(dt: float) -> void:
 
 
 func look() -> void:
+	for id: String in state.missions.get("waits", {}).keys():
+		if not here(id): continue
+		state.missions.waits.erase(id)
+		if doing(id): story.apply(step_of(id).get("on", []))
 	for r: Dictionary in rows:
 		if not here(r.id): continue
 		if not doing(r.id) and (not done(r.id) or r.get("again", false)) and r.has("needs") and story.holds(r.needs): begin(r.id)
@@ -311,6 +321,11 @@ static func _hour(h: float) -> String:
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:
+	# An older save may say only what comes next.
+	if state.missions.has("next"):
+		var next: String = state.missions.next
+		state.missions.erase("next")
+		lead_on(next)
 	for id: String in state.missions.at:
 		if not here(id): continue
 		var standing: Array = []

@@ -7,7 +7,7 @@ extends "res://tests/game_lab.gd"
 const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass",
 	# riding.gd says these.
 	"did.mounted", "did.called", "did.stabled", "horse.came", "horse.dead"]
-const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying"]
+const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor", "if"]
 
 
@@ -27,41 +27,57 @@ func play() -> void:
 var _made := {}
 var _asked := {}
 var _bad: Array = []
+## Every place and person there is, not only of where he is.
+var _spots := {}
+var _souls := {}
 
 
 func _hangs_together() -> void:
 	part("The data hangs together")
 	await fresh()
 	var story: RefCounted = game.story
+	_spots = places_everywhere()
+	_souls = people_everywhere()
 	for fact: String in BY_CODE: _made[fact] = true
+	for n: Dictionary in story.court: _made["seen." + n.id] = true
+	for p: String in _souls: _made[p + ".rode"] = true
 	for id: String in story.read("scenes"):
 		var row: Dictionary = story.read("scenes")[id]
 		for end: String in ["clear", "over", "left", "ran", "seen", "spared"]: _made["%s.%s" % [id, end]] = true
 		for m: Dictionary in game.missions.rows: for s: Dictionary in m.steps: if s.get("mark", {}).get("stage", "") == id and s.mark.has("tag") and not row.actors.any(func(a: Dictionary) -> bool: return a.tag == s.mark.tag): _bad.append("nobody called %s on %s" % [s.mark.tag, id])
 		for a: Dictionary in row.get("actors", []) + row.get("things", []):
 			for end: String in ["down", "dead", "warned", "met", "marked"]: _made["%s.%s.%s" % [id, a.tag, end]] = true
-			if a.place != "" and game.world.place(a.place).is_empty(): _bad.append("scene %s at %s" % [id, a.place])
-	for f: Dictionary in story.folk:
-		_made[f.id + ".led"] = true
+			if a.place != "" and not _spots.has(a.place): _bad.append("scene %s at %s" % [id, a.place])
+	for f: String in _souls: _made[f + ".led"] = true
 	_walk_data(story.read("missions"), "missions")
 	for row: Dictionary in story.read("encounters"):
 		for u: Dictionary in row.get("use", []): _walk_data(u, "encounters")
 		if row.when.is_empty() or row.good.is_empty(): _bad.append("encounter " + row.id)
 	for file: String in ["talks", "papers", "gossip", "folk", "court", "questions", "epilogue", "goods"]: _walk_data(story.read(file), file)
+	_walk_data(story.read("scenes"), "scenes")
+	_walk_data(story.read("options"), "options")
+	var books: Dictionary = game.cinema.book.duplicate()
+	for id: String in game.Places.all():
+		for file: String in ["talks", "gossip", "folk", "cutscenes"]:
+			var more: Variant = game.Places.brings(id, file)
+			if more == null: continue
+			_walk_data(more, id + " " + file)
+			if file == "cutscenes": books.merge(more)
 	var lost: Array = _asked.keys().filter(func(f: String) -> bool: return not _made.has(f) and not f.begins_with("once."))
 	var told := {"storm": true, "found": true, "wake": true}
 	for file: String in ["missions", "talks", "court"]: for m: RegExMatch in RegEx.create_from_string("tell (\\w+)").search_all(FileAccess.get_file_as_string("res://game/story/%s.json" % file)): told[m.get_string(1)] = true
 	# The pages of an Act are told by acts.gd, and what follows an ending by `next`.
 	for a: Dictionary in game.acts.rows: for id: String in ["act_%d" % a.id, "act_%d_closed" % a.id]: told[id] = true
-	for row: Dictionary in game.cinema.book.values():
+	for id: String in story.read("scenes"): told[story.read("scenes")[id].get("meets", "")] = true
+	for row: Dictionary in books.values():
 		var after: Variant = row.get("next", [])
 		for id: String in (after if after is Array else [after]):
 			told[id] = true
-			if not story.tales.has(id) and not game.cinema.has(id): _bad.append("nothing called %s follows" % id)
+			if not story.tales.has(id) and not books.has(id): _bad.append("nothing called %s follows" % id)
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
-	for id: String in story.tales.keys() + game.cinema.book.keys():
+	for id: String in story.tales.keys() + books.keys():
 		# The ends of missions, kisses and weddings are found by their names: game_endings.gd, game_regard.gd.
-		if not told.has(id) and not id.begins_with("end_") and not id.get_slice("_", 0) in ["kiss", "wed", "night", "morning"]: _bad.append("nobody tells " + id)
+		if not told.has(id) and not id.begins_with("end_") and not id.get_slice("_", 0) in ["kiss", "wed", "night", "morning", "arrive"]: _bad.append("nobody tells " + id)
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
@@ -177,10 +193,10 @@ func _walk_data(of: Variant, from: String) -> void:
 			elif key in ["do", "then", "on", "else", "gives", "death"] and v is Array:
 				for line: Variant in v: if line is String: _result(line, from)
 			elif key == "mark":
-				if v.has("who") and game.court.who(v.who) == null: _bad.append("%s who %s" % [from, v.who])
+				if v.has("who") and not _souls.has(v.who): _bad.append("%s who %s" % [from, v.who])
 				if v.has("paper") and not game.story.papers.has(v.paper): _bad.append("%s paper %s" % [from, v.paper])
-				if v.has("perch") and game.perch(v.perch).is_empty(): _bad.append("%s perch %s" % [from, v.perch])
-				if v.has("place") and game.world.place(v.place).is_empty(): _bad.append("%s place %s" % [from, v.place])
+				if v.has("perch") and not _spots.has(v.perch): _bad.append("%s perch %s" % [from, v.perch])
+				if v.has("place") and v.place != "" and not _spots.has(v.place): _bad.append("%s place %s" % [from, v.place])
 			else: _walk_data(v, from)
 
 
@@ -190,7 +206,7 @@ func _condition(line: String, from: String) -> void:
 	elif not w[0] in WORDS: _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["mission", "doing"] and game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 	elif w[0] == "paper" and not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
-	elif w[0] == "near" and w.size() == 3 and w[1] != "evidence" and game.court.who(w[1]) == null and game.perch(w[1]).is_empty() and game.world.place(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
+	elif w[0] == "near" and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
 
 
 func _result(line: String, from: String) -> void:
@@ -203,9 +219,9 @@ func _result(line: String, from: String) -> void:
 		"in", "once", "if": _result(" ".join(w.slice(2)), from)
 		"begin": if game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 		"give", "take": if not game.story.goods.items.has(w[1]): _bad.append("%s: %s" % [from, line])
-		"tell": if not game.story.tales.has(w[1]) and not game.cinema.has(w[1]): _bad.append("%s: %s" % [from, line])
+		"tell": if not game.story.tales.has(w[1]) and not game.cinema.has(w[1]) and not w[1].begins_with("end_"): _bad.append("%s: %s" % [from, line])
 		"paper": if not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
-		"with", "lead", "home", "bond": if game.court.who(w[1]) == null: _bad.append("%s: %s" % [from, line])
+		"with", "lead", "home", "bond": if not _souls.has(w[1]): _bad.append("%s: %s" % [from, line])
 
 
 # ------------------------------------------------------------------- playing
@@ -382,6 +398,16 @@ func _the_rest() -> void:
 			check(false, "stuck at " + now, [game.page, game.state.missions, game.scenes.stages.keys(), game.player.global_position])
 			return
 		before = now
+		if not game.missions.here(id):
+			# The road leads there: from a stop, as the marker says.
+			await put(game.ways.nearest(game.travel.nearest_stop()))
+			var to: String = game.Places.of(game.missions.row(id))
+			check(game.guide.goal().get("does", "") == "Travel", "%s: he is led to a stop" % id, game.guide.goal())
+			if not await game.travel.go(to): check(false, "the road to " + to, game.travel.refuses(to))
+			game.player.puppet = true
+			await turn_pages()
+			before = ""
+			continue
 		if not id in seen: seen.append(id)
 		match now:
 			"barrow/road", "barrow/gate", "barrow/crowd", "barrow/listen":
@@ -410,14 +436,40 @@ func _the_rest() -> void:
 			"names/list": game.read_paper("arrest_list")
 			"names/qiao": await speak_to("qiao", ["Your name", "There is a boat"])
 			"reader/lin":
+				await seconds(0.5)
+				check(game.missions.time_left("reader") > 80.0, "the censor's clock runs from the day he is back", game.state.later)
 				game.read_paper("arrest_order")
 				await turn_pages()
 				await speak_to("lin", ["There is an order", "There is a boat"])
 			"reader/hand": game.read_paper("steward_note")
+			"border_road/ma":
+				game.wait_until(10.0, false)
+				await speak_to("ma")
+			"border_road/stop": await go_to({"place": "south_road", "off": [1.2, 0, 3]})
+			"last_well/inn":
+				game.wait_until(10.0, false)
+				await speak_to("bao")
+			"last_well/ear": await overhear("march_talk")
+			"last_well/poster", "the_cells/cell": await do_errand()
+			"pay_caravan/hu": await speak_to("hu")
+			"pay_caravan/mount": await _mount()
+			"pay_caravan/ride", "the_cells/ride": await _ride_to(game.missions.step_of(id).mark)
+			"pay_caravan/raid", "held_letters/chase": await _fell(id)
+			"pay_caravan/roshan": await speak_to("roshan")
+			"held_letters/nara":
+				game.wait_until(12.0, false)
+				await speak_to("nara")
+			"held_letters/ear": await overhear("pei_talk")
+			"held_letters/letters": game.read_paper("held_letters")
+			"the_cells/out": await _walk_with("meng", {"place": "barbican_gate", "off": [0, 0, 9]})
+			"the_cells/told": await speak_to("meng")
+			"nine_letters/look":
+				game.wait_until(9.0, false)
+				await go_to({"perch": "red_bluff"})
+				game.scenes.looked_at(game.court.who("wu"))
 			"nine_letters/wu":
-				game.story.apply(["fact wu.unpaid", "fact wu.captains"])
-				await speak_to("wu", ["Your captains", "Take the men"])
-			"nine_letters/case": game.read_paper("brass_case")
+				game.wait_until(17.0, false)
+				await speak_to("wu", ["Your nine letters", "Read his orders", "Your captains", "Take the army home"])
 			"thunder_master/in", "thunder_master/settle": await speak_to("pike", ["Owens is dead", "Give him Owens"])
 			"empty_granary/count": game.read_paper("granary_count")
 			"empty_granary/clans": game.read_paper("clan_letters")
@@ -427,14 +479,14 @@ func _the_rest() -> void:
 				await speak_to("cao", ["Walk back with me", "Take him up"])
 			"weather/wait": game.wait_until(fposmod(game.state.hour + 11.0, 24.0), true)
 			_:
-				if now.ends_with("/clear"): await go_to({"spot": [38, 0, 0]})
+				if now.ends_with("/clear"): await go_to({"spot": [38, 0, 0]} if game.state.place == game.Places.first() else {"place": "inn_yard"})
 		game.watch.forget_all()
 		await seconds(0.6)
 		await turn_pages()
 		await seconds(0.3)
 	check(step() == "weather/choose", "the campaign reaches the storm", step())
-	check(seen.slice(4, 9) == ["knot", "names", "one_part", "only_door", "reader"], "Vega and the abbess come before the boss of the second Act", seen)
-	check(seen.size() == 15, "by every main mission after the first act", seen)
+	check(seen.slice(4, 9) == ["knot", "names", "one_part", "only_door", "border_road"], "Vega and the abbess come before the boss of the second Act", seen)
+	check(seen.size() == 20, "by every main mission after the first act", seen)
 	check(game.state.fates.size() == 6 and not game.state.fates.values().has("dead") and game.state.know("cao.taken"), "and it can be done without killing one of the great", game.state.fates)
 	check(game.legend.stage() >= 2, "they have a name for him", game.legend.title())
 	game.save("3")
@@ -449,6 +501,51 @@ func _the_rest() -> void:
 		check(game.missions.done("weather") and game.state.know(way[0]), "and ends it: " + way[0])
 		var told: Array[String] = game.finish()
 		check(told.size() >= 10, "with an ending of %d pages" % told.size(), told[0].left(60))
+
+
+## The horse that the step has brought, and up on it.
+func _mount() -> void:
+	await turn_pages()
+	game._second()
+	await seconds(0.4)
+	await put(game.ways.nearest(game.riding.mark() + Vector3(1.4, 0, 0)))
+	check(use_named("Get on"), "%s: his horse stands there" % step(), game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
+	await until(func() -> bool: return game.riding.mounted(), 6.0)
+	await seconds(0.4)
+
+
+## Where he is to ride, he comes on the horse. The road itself is ridden in game_act3.gd.
+func _ride_to(mark: Dictionary) -> void:
+	if not game.riding.mounted(): await _mount()
+	var to: Vector3 = game.ways.nearest(game.find(mark))
+	for s: Node3D in [game.riding.on]: s.put(to, s.yaw)
+	await seconds(1.0)
+	game.story.apply(["do horse off"])
+	await seconds(0.4)
+
+
+## All who stand against him on the stage of this step.
+func _fell(id: String) -> void:
+	await turn_pages()
+	game._second()
+	await seconds(0.4)
+	var stage: String = game.missions.step_of(id).mark.stage
+	var mid: Variant = game.scenes.middle(stage)
+	if mid != null: await put(game.ways.nearest(mid + Vector3(9, 0, 0)))
+	await seconds(0.6)
+	await turn_pages()
+	for who: Variant in game.scenes._meant(stage): if is_instance_valid(who) and who.up(): game.knocked(who, Vector3.FORWARD)
+	await seconds(0.6)
+	await turn_pages()
+
+
+func _walk_with(id: String, mark: Dictionary) -> void:
+	await turn_pages()
+	await seconds(0.4)
+	check(game.scenes.along.has(id), "%s comes along" % id)
+	await go_to(mark)
+	game.court.who(id).jump_to(game.ways.nearest(game.player.global_position + Vector3(2, 0, 0)))
+	await seconds(0.6)
 
 
 func _friends() -> void:

@@ -91,8 +91,10 @@ chest in his arms, not with a friend at his side. A card shows the road while th
 place is taken down and the other built, some hours pass, and he stands on the spot that
 `travel.arrive` names. Whoever would come after dark camps on the way and comes at 6:00.
 
-Last Well is closed until the fact `place.border.open` is set. A mission does it with
-`"then": ["fact place.border.open"]`.
+Last Well is closed until the fact `place.border.open` is set. "The Border Road", the first mission of Act 3, does it.
+
+The missions of a place stand in `game/story/missions.json` with `"land"`, their stages in `scenes.json`, their ways in `options.json`.
+What is said and shown there, endings too, lies in the place's own `story` folder. Stables and horses are rows of `game/riding/places.json` with `"land"`.
 
 Yunjing is closed until `place.capital.open` is set. Its palace opens with
 `place.palace.open`.

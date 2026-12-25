@@ -68,7 +68,7 @@ func rode_off(who: Node3D) -> void:
 ## Two of the watch on horses, when he rides away from those on foot. They are
 ## faster than a tired horse and slower than a good one.
 func posse(me: Vector3) -> void:
-	if not riding.mounted() or not game.watch.hunted() or game.watch.heat().level < 2:
+	if not riding.mounted() or not game.watch.wanted() or game.watch.heat().level < 2:
 		hunted = maxf(0.0, hunted - 0.5)
 		return
 	hunted += 1.0

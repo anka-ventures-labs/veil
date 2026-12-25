@@ -1,161 +1,281 @@
 [
-{
-"id": "border_pay",
-"place": "granary",
-"off": [
-3,
-0,
-9
-],
-"who": [
-"guard",
-"guard"
-],
-"when": [],
-"lines": [
-[
-0,
-"Three months without pay."
-],
-[
-1,
-"The general says it is on the road."
-],
-[
-0,
-"I guard the road. There is nothing on it."
-]
-],
-"gives": []
-},
-{
-"id": "border_wall",
-"place": "well_square",
-"off": [
--3,
-0,
-8
-],
-"who": [
-"farmer",
-"townsman"
-],
-"when": [
-"hour 6-19"
-],
-"lines": [
-[
-0,
-"I bring straw to the fort every morning. By day nobody stops you on the main street."
-],
-[
-1,
-"And behind it?"
-],
-[
-0,
-"North side is headquarters. Go near that gate and they stop you fast. The kitchen door is on the east side. It is only one man, and he is always cold."
-]
-],
-"gives": []
-},
-{
-"id": "border_beacon",
-"place": "inn_yard",
-"off": [
--6,
-0,
--6
-],
-"who": [
-"merchant",
-"merchant"
-],
-"when": [],
-"lines": [
-[
-0,
-"Did you see smoke from the towers on your way?"
-],
-[
-1,
-"No. Two of them had nobody on top."
-],
-[
-0,
-"Then where are the men?"
-],
-[
-1,
-"In the camp. All of them are in the camp."
-]
-],
-"gives": []
-},
-{
-"id": "border_camp",
-"place": "camp",
-"off": [
-10,
-0,
-34
-],
-"who": [
-"guard",
-"guard"
-],
-"when": [
-"hour 17-7"
-],
-"lines": [
-[
-0,
-"They told us two weeks. It has been two months."
-],
-[
-1,
-"What are we waiting for?"
-],
-[
-0,
-"For him to decide which way we march."
-],
-[
-1,
-"Which way is there? There is the desert, and there is home."
-]
-],
-"gives": []
-},
-{
-"id": "border_shrine",
-"place": "temple_hall",
-"off": [
-8,
-0,
-14
-],
-"who": [
-"monk",
-"elder"
-],
-"when": [
-"hour 5-19"
-],
-"lines": [
-[
-0,
-"He was here again last night."
-],
-[
-1,
-"The general? What does he pray for?"
-],
-[
-0,
-"He doesn't. He counts the names on the stone."
-]
-],
-"gives": []
-}
+ {
+  "id": "border_pay",
+  "place": "granary",
+  "off": [
+   3,
+   0,
+   9
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "Three months without pay."
+   ],
+   [
+    1,
+    "The general says it is on the road."
+   ],
+   [
+    0,
+    "I guard the road. There is nothing on it."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_wall",
+  "place": "well_square",
+  "off": [
+   -3,
+   0,
+   8
+  ],
+  "who": [
+   "farmer",
+   "townsman"
+  ],
+  "when": [
+   "hour 6-19"
+  ],
+  "lines": [
+   [
+    0,
+    "I bring straw to the fort every morning. By day nobody stops you on the main street."
+   ],
+   [
+    1,
+    "And behind it?"
+   ],
+   [
+    0,
+    "North side is headquarters. Go near that gate and they stop you fast. The kitchen door is on the east side. It is only one man, and he is always cold."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_beacon",
+  "place": "inn_yard",
+  "off": [
+   -6,
+   0,
+   -6
+  ],
+  "who": [
+   "merchant",
+   "merchant"
+  ],
+  "when": [
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "Did you see smoke from the towers on your way?"
+   ],
+   [
+    1,
+    "No. Two of them had nobody on top."
+   ],
+   [
+    0,
+    "Then where are the men?"
+   ],
+   [
+    1,
+    "In the camp. All of them are in the camp."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_camp",
+  "place": "camp",
+  "off": [
+   10,
+   0,
+   34
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "hour 17-7",
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "They told us two weeks. It has been two months."
+   ],
+   [
+    1,
+    "What are we waiting for?"
+   ],
+   [
+    0,
+    "For him to decide which way we march."
+   ],
+   [
+    1,
+    "Which way is there? There is the desert, and there is home."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_shrine",
+  "place": "temple_hall",
+  "off": [
+   8,
+   0,
+   14
+  ],
+  "who": [
+   "monk",
+   "elder"
+  ],
+  "when": [
+   "hour 5-19",
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "He was here again last night."
+   ],
+   [
+    1,
+    "The general? What does he pray for?"
+   ],
+   [
+    0,
+    "He doesn't. He counts the names on the stone."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "march_talk",
+  "place": "well_square",
+  "off": [
+   -6,
+   0,
+   3
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "doing last_well",
+   "!march.heard"
+  ],
+  "lines": [
+   [
+    0,
+    "My wife wrote to me. She asks when I come home."
+   ],
+   [
+    1,
+    "Tell her: soon. We march on Lingzhou."
+   ],
+   [
+    0,
+    "Lingzhou is home. Why would we march on it?"
+   ],
+   [
+    1,
+    "Because they have grain, and we have not. The general gives the order any day now."
+   ],
+   [
+    0,
+    "There's a poster about it on the notice board. It says that we do it to catch a ghost."
+   ]
+  ],
+  "gives": [
+   "fact march.heard"
+  ],
+  "must": true
+ },
+ {
+  "id": "pei_talk",
+  "place": "south_gate",
+  "off": [
+   5,
+   0,
+   8
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "doing held_letters",
+   "!paper held_letters"
+  ],
+  "lines": [
+   [
+    0,
+    "Why do we guard a tent with letters in it?"
+   ],
+   [
+    1,
+    "Because the inspector says so. He gives us meat. Do you want to go back to one bowl a day?"
+   ],
+   [
+    0,
+    "Nine letters, all from the general. He never sent one of them."
+   ],
+   [
+    1,
+    "Not so loud. They're on the table in the officers' tent, and that's where they stay."
+   ]
+  ],
+  "gives": [
+   "fact pei.heard",
+   "note The letters are on the table in the officers' tent, at the entrance of the camp."
+  ],
+  "must": true
+ },
+ {
+  "id": "border_after",
+  "place": "inn_yard",
+  "off": [
+   -6,
+   0,
+   4
+  ],
+  "who": [
+   "merchant",
+   "farmer"
+  ],
+  "when": [
+   "fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "I passed a whole company on the road. They were singing."
+   ],
+   [
+    1,
+    "Soldiers? What did they take?"
+   ],
+   [
+    0,
+    "Nothing. One of them asked me the way. He's been here for four years, and he asked me the way home."
+   ]
+  ],
+  "gives": []
+ }
 ]

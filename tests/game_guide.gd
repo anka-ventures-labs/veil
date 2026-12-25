@@ -101,12 +101,17 @@ func _ways() -> void:
 	await fresh(10.0)
 	var bad: Array = []
 	var n := 0
-	for row: Dictionary in game.missions.rows:
+	var all: Array = game.missions.rows.duplicate()
+	all = all.filter(func(r: Dictionary) -> bool: return land_of(r) == "") + all.filter(func(r: Dictionary) -> bool: return land_of(r) != "")
+	for row: Dictionary in all:
+		if land != land_of(row):
+			land = land_of(row)
+			await fresh(10.0)
 		if row.why.length() < 30: bad.append(row.id + " is not explained")
 		for i in row.steps.size():
 			var s: Dictionary = row.steps[i]
 			if not s.has("mark") or s.mark.has("stage") or s.mark.has("evidence"): continue
-			if s.mark.has("who") and (game.court.who(s.mark.who) == null or game.court.who(s.mark.who).gone_away): continue
+			if s.mark.has("horse") or s.mark.has("who") and (game.court.who(s.mark.who) == null or game.court.who(s.mark.who).gone_away): continue
 			game.state.missions.at = {row.id: i}
 			game.state.missions.followed = row.id
 			game.state.tracked = ""
@@ -121,6 +126,8 @@ func _ways() -> void:
 			game.guide.look()
 			if game.guide.metres > 6.0 and game.guide.route.is_empty(): bad.append("%s %s: no way there" % [row.id, s.id])
 	check(bad.is_empty(), "%d steps have a mark and a way to it" % n, bad)
+	land = ""
+	await fresh(10.0)
 	game.state.missions.at = {}
 	game.guide.pin(60.0, 2.0)
 	check(game.guide.target().get("kind", "") == "pin" and game.guide.route.size() > 1, "a point on the map can be set")
