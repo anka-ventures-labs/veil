@@ -120,7 +120,14 @@ def walk(k, x0, x1, z0, z1, y=TOP):
     k.m.panel((x0, y, z1), (x1 - x0, 0, 0), (0, 0, z0 - z1), FLOOR_MUD.tinted(1.25), cell=1., uv0=(x0, 0))
 
 
+def core(k, L, a, b, H):
+    """Plain earth a hand behind both faces: seen from far off lengths of wall are drawn with fewer points, and the sky must not show between two."""
+    for s in (0, np.pi):
+        with k.at(0, 0, 0, s): P = np.array([[(-L / 2, -.3, a - .2), (-L / 2, H, b - .2)], [(L / 2, -.3, a - .2), (L / 2, H, b - .2)]]); k.m.grid(P, EARTH_WALL.tinted(.9), P[..., :2], n=np.array([0, .1, 1.]))
+
+
 def fort_wall(k, open_=False, L=10.):
+    core(k, L + .3, OUT0, OUT1, TOP - .1)
     rammed(k, -L / 2, L / 2, OUT0, OUT1, -.3, TOP); holes_in(k, -L / 2, L / 2, OUT0, OUT1, -.3, TOP)
     with k.at(0, 0, 0, np.pi): rammed(k, -L / 2, L / 2, OUT0, OUT1, -.3, TOP, shift=11); lip(k, -L / 2, L / 2, OUT1)
     walk(k, -L / 2, L / 2, -OUT1, OUT1)
@@ -272,7 +279,7 @@ LOW = 4.4
 
 def earth_wall(k, L=8.):
     """The town's own wall: 4.4 m, two paces thick at the foot, its top gone round with rain."""
-    m = k.m; a, b = 1.0, .48
+    m = k.m; a, b = 1.0, .48; core(k, L + .3, a, b, LOW - .3)
     for s in (0, np.pi):
         with k.at(0, 0, 0, s): rammed(k, -L / 2, L / 2, a, b, -.3, LOW - .22, cell=.6, shift=21 if s else 2)
     x = np.linspace(-L / 2, L / 2, 21); q = np.linspace(np.pi, 0, 7)

@@ -427,6 +427,9 @@ func _restore(data: Dictionary) -> void:
 	# Somebody who comes for the first time finds nothing of his.
 	if not data.has("watch"):
 		if data.has("player"): player.unpack(data.player)
+		# The horse that came along with him, where the game has horses.
+		var horses: Variant = get("riding")
+		if horses is Object: horses.unpack(data.get("riding", {}))
 		return
 	for i in world.lamps.size(): set_lamp(i, not i in data.lamps)
 	watch.unpack(data.watch)

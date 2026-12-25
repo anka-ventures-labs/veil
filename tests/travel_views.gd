@@ -1,6 +1,7 @@
 extends "res://tests/game_lab.gd"
 ## Draws the page of places, the card of a journey, and the map of the second place.
-##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/travel_views.gd -- OUT
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/travel_views.gd -- OUT [world]
+## With `world` only the second place, as it is, with its people: the street, the fort's street, the inn.
 
 func _begin() -> void:
 	seed(821)
@@ -14,9 +15,13 @@ func _begin() -> void:
 	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	root.add_child(screen)
 	game = load("res://main.tscn").instantiate()
-	game.greybox = true
+	var real: bool = "world" in OS.get_cmdline_user_args()
+	game.greybox = not real
 	game.testing = true
 	screen.add_child(game)
+	if real:
+		game.settings.change("quality", "Low")
+		game.settings.apply(screen, game.world)
 	await seconds(0.1)
 	await fresh(9.0)
 	game.state.facts["place.border.open"] = true
@@ -27,6 +32,17 @@ func _begin() -> void:
 			RenderingServer.force_draw(false)
 		screen.get_texture().get_image().save_png("%s/%s.png" % [out, name_])
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if real:
+		game.state.reached["border"] = true
+		await game.travel.go("border")
+		game.wait_until(10.0, false)
+		game.player.puppet = true
+		for row: Array in [["people_street", Vector3(30, 0, 0.6), Vector3(60, 0, 0)], ["people_fort", Vector3(-46, 0, 1.0), Vector3(-90, 0, 6)], ["people_inn", Vector3(117, 0, 36), Vector3(112, 0, 66)], ["people_road", Vector3(200, 0, 2), Vector3(150, 0, 0)]]:
+			await put(game.ways.nearest(row[1]), atan2(row[1].x - row[2].x, row[1].z - row[2].z))
+			await seconds(6.0)
+			await shoot.call(row[0])
+		quit()
+		return
 	game.open("map")
 	await shoot.call("map_first")
 	game.open("")

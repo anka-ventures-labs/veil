@@ -89,9 +89,9 @@ void fragment() {
 	Lay mud = lay_read(lay[1], p * 0.7 + 3.0, dx * 0.7, dy * 0.7);
 	float pebble = smoothstep(0.42, 0.7, path.relief.a * 0.7 + fine * 0.35);
 	float stony = smoothstep(0.22, 0.60, wide * 0.55 + mid * 0.45);
-	vec3 albedo = mix(DRY_CLAY * grey(mud.albedo) / 0.170, DRY_STONES * grey(path.albedo) / 0.190 * mix(vec3(1.0), vec3(1.25, 0.96, 0.78), step(0.72, surface_noise(p * 2.7))), pebble * mix(0.35, 0.9, stony));
+	vec3 albedo = mix(DRY_CLAY * grey(mud.albedo) / 0.170, DRY_STONES * grey(path.albedo) / 0.190 * mix(vec3(1.0), vec3(1.25, 0.96, 0.78), step(0.72, surface_noise(p * 2.7)) * (1.0 - smoothstep(0.01, 0.05, grain))), pebble * mix(0.35, 0.9, stony));
 	albedo = mix(albedo, mix(DRY_CLAY, DRY_STONES, 0.45 + 0.40 * stony), smoothstep(0.05, 0.3, grain) * 0.75);
-	albedo *= mix(0.86, 1.12, wide) * mix(0.93, 1.07, mid);
+	albedo *= mix(0.78, 1.02, wide) * mix(0.93, 1.07, mid);
 	vec3 bump = vec3(path.relief.x * 2.0 - 1.0, 0.0, 1.0 - path.relief.y * 2.0) * 0.8;
 	float roughness = 0.93, hollow = mix(path.relief.a, 1.0, 0.4);
 
@@ -115,7 +115,7 @@ void fragment() {
 	// Feet, hooves and wheels: dust, and two ruts where a road is.
 	Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
 	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.35 + (mid - 0.5) * 0.2);
-	vec3 dust = mix(DRY_CLAY, vec3(grey(DRY_CLAY)), 0.22) * 0.94 * grey(bare.albedo) / 0.135 * mix(0.9, 1.1, wide);
+	vec3 dust = mix(DRY_CLAY, vec3(grey(DRY_CLAY)), 0.18) * 1.04 * grey(bare.albedo) / 0.135 * mix(0.9, 1.1, wide);
 	// Darker where beasts have stood and water was thrown, with chaff and small stones trodden in.
 	float stale = smoothstep(0.46, 0.68, surface_cloud(p * 0.075 + 51.0) * 0.6 + broad * 0.4);
 	dust *= mix(vec3(1.0), vec3(0.70, 0.67, 0.64), stale * 0.8);
