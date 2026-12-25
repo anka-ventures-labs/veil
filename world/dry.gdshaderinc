@@ -16,8 +16,8 @@ vec4 dry_air(vec4 fog) {
 }
 
 // Beds of sandstone and mudstone, red and buff by turns, level through a hill.
-vec3 dry_beds(vec3 at, float along, float grain) {
-	float bed = at.y + (surface_cloud(at.xz * 0.011) - 0.5) * 9.0;
+vec3 dry_beds(vec3 where_, float along, float grain) {
+	float bed = where_.y + (surface_cloud(where_.xz * 0.011) - 0.5) * 9.0;
 	float thick = surface_cloud(vec2(bed * 0.11, 3.0));
 	float beds = surface_cloud(vec2(bed * 0.55 + 20.0, along * 0.01));
 	float thin = surface_cloud(vec2(bed * 2.4 + 60.0, along * 0.05));

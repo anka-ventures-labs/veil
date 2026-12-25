@@ -9,6 +9,8 @@ uniform sampler2D surface_stain : hint_default_white, repeat_enable, filter_line
 uniform vec4 surface_table[24];
 // How strongly dirt climbs from the ground and age shows, one value a place.
 uniform float wear : hint_range(0.0, 1.0) = 0.6;
+// The clay of the country, over the scan of rammed earth: grey loess where it is one.
+uniform vec3 surface_clay = vec3(1.0);
 global uniform float veil_wet;
 
 varying vec3 at;
@@ -49,6 +51,7 @@ Surface surface_read(vec2 uv, vec2 uv2, vec4 tint, bool front) {
 	vec4 row = surface_table[int(layer)];
 	vec2 p = uv / row.x;
 	vec4 a = texture(surface_albedo, vec3(p, layer));
+	if (layer == 12.0) { a.rgb *= surface_clay; }
 	vec4 r = texture(surface_relief, vec3(p, layer));
 	vec3 n = normalize(facing);
 	// Metres on the wall or floor, for stains that do not repeat with the scan.

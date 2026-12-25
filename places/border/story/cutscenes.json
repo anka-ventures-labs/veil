@@ -1,0 +1,132 @@
+{
+"arrive_border": {
+"place": "caravan_stop",
+"cast": {
+"me": {
+"me": true
+},
+"c": {
+"role": "farmer",
+"seed": 301,
+"name": "The driver"
+}
+},
+"shots": [
+{
+"fade": "in",
+"time": 4.5,
+"text": "Last Well\nThe edge of the desert",
+"put": [
+[
+"me",
+[
+0,
+0
+],
+0,
+"idle"
+],
+[
+"c",
+[
+2.2,
+-1.2
+],
+340,
+"idle"
+]
+],
+"cam": {
+"from": [
+5.5,
+2.6,
+-8.5
+],
+"to": [
+4.2,
+2.3,
+-6.5
+],
+"look": [
+-6,
+5,
+60
+],
+"fov": 46
+}
+},
+{
+"cam": {
+"from": [
+1.7,
+1.7,
+2.4
+],
+"look": "c",
+"fov": 30
+},
+"says": [
+[
+"c",
+"This is as far as I go. The gate is straight ahead. The inn is inside, on your left."
+]
+]
+},
+{
+"time": 4.6,
+"cam": {
+"from": [
+-40,
+26,
+60
+],
+"to": [
+-46,
+30,
+86
+],
+"look": [
+10,
+4,
+300
+],
+"fov": 44
+},
+"says": [
+[
+"c",
+"Everything behind the high wall is the general's. Stay away from it at night."
+]
+]
+},
+{
+"fade": "out",
+"time": 3.0,
+"go": [
+[
+"me",
+[
+0,
+6
+],
+1.2
+]
+],
+"cam": {
+"from": [
+-1.6,
+1.7,
+-3.4
+],
+"look": "me",
+"then": [
+0,
+4,
+60
+],
+"fov": 40
+}
+}
+]
+}
+}

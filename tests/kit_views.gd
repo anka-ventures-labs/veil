@@ -32,6 +32,10 @@ func run():
 	camera.current = true
 	paper = ShaderMaterial.new()
 	paper.shader = load("res://world/paper.gdshader")
+	# The dry country's clay, for the pieces that stand there.
+	if args.has("dry"):
+		args.erase("dry")
+		Mat.surface().set_shader_parameter("surface_clay", Vector3(1.35, 1.75, 2.75))
 	setup_light()
 	setup_ground()
 	for shot in args:

@@ -14,6 +14,8 @@ var game: Node3D
 var trip := {}
 ## Milliseconds the last change of place took, for docs/PLACES.md and tests.
 var took := 0
+## Of these, until the ground and the houses stood. The rest is people.
+var built := 0
 
 
 func setup(of: Node3D) -> void:
@@ -131,10 +133,12 @@ func _pass(to: String, long: float) -> void:
 	game.state.pass_time(long)
 	data.state = game.state.pack()
 	await game.raise_world(to, Callable() if game.testing else func(much: float) -> void: trip.done = much * 0.9)
+	var stands := Time.get_ticks_msec()
 	game.begin(data)
 	_arrive(long)
 	trip.done = 1.0
 	took = Time.get_ticks_msec() - began
+	built = stands - began
 	# Long enough to be read, however fast the machine is.
 	if not game.testing:
 		while Time.get_ticks_msec() - began < 3200: await get_tree().process_frame

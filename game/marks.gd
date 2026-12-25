@@ -32,6 +32,6 @@ func of(kind: String) -> Array:
 		var given: Array = _all[""].marks(kind)
 		if given.is_empty() or kind in FROM_PROPS.values(): given = given + _made.get(kind, [])
 		# Those of the towers lean in by 28 cm on their eight metres.
-		if kind == "ladder": for m: Dictionary in given: m.lean = 0.035
+		if kind == "ladder": for m: Dictionary in given: if not m.has("lean"): m.lean = 0.035
 		_all[kind] = given
 	return _all[kind]

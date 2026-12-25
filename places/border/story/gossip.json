@@ -1,0 +1,161 @@
+[
+{
+"id": "border_pay",
+"place": "granary",
+"off": [
+3,
+0,
+9
+],
+"who": [
+"guard",
+"guard"
+],
+"when": [],
+"lines": [
+[
+0,
+"Three months without pay."
+],
+[
+1,
+"The general says it is on the road."
+],
+[
+0,
+"I guard the road. There is nothing on it."
+]
+],
+"gives": []
+},
+{
+"id": "border_wall",
+"place": "well_square",
+"off": [
+-3,
+0,
+8
+],
+"who": [
+"farmer",
+"townsman"
+],
+"when": [
+"hour 6-19"
+],
+"lines": [
+[
+0,
+"I bring straw to the fort every morning. By day nobody stops you on the main street."
+],
+[
+1,
+"And behind it?"
+],
+[
+0,
+"North side is headquarters. Go near that gate and they stop you fast. The kitchen door is on the east side. It is only one man, and he is always cold."
+]
+],
+"gives": []
+},
+{
+"id": "border_beacon",
+"place": "inn_yard",
+"off": [
+-6,
+0,
+-6
+],
+"who": [
+"merchant",
+"merchant"
+],
+"when": [],
+"lines": [
+[
+0,
+"Did you see smoke from the towers on your way?"
+],
+[
+1,
+"No. Two of them had nobody on top."
+],
+[
+0,
+"Then where are the men?"
+],
+[
+1,
+"In the camp. All of them are in the camp."
+]
+],
+"gives": []
+},
+{
+"id": "border_camp",
+"place": "camp",
+"off": [
+10,
+0,
+34
+],
+"who": [
+"guard",
+"guard"
+],
+"when": [
+"hour 17-7"
+],
+"lines": [
+[
+0,
+"They told us two weeks. It has been two months."
+],
+[
+1,
+"What are we waiting for?"
+],
+[
+0,
+"For him to decide which way we march."
+],
+[
+1,
+"Which way is there? There is the desert, and there is home."
+]
+],
+"gives": []
+},
+{
+"id": "border_shrine",
+"place": "temple_hall",
+"off": [
+8,
+0,
+14
+],
+"who": [
+"monk",
+"elder"
+],
+"when": [
+"hour 5-19"
+],
+"lines": [
+[
+0,
+"He was here again last night."
+],
+[
+1,
+"The general? What does he pray for?"
+],
+[
+0,
+"He doesn't. He counts the names on the stone."
+]
+],
+"gives": []
+}
+]

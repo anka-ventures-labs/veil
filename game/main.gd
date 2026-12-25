@@ -265,6 +265,11 @@ func begin(data: Dictionary) -> void:
 	state = State.new()
 	if not data.is_empty(): state.unpack(data.state)
 	saved_at = state.elapsed
+	if story:
+		# They hold each other, and would never go: ten megabytes a campaign.
+		story.missions = null
+		story.legend = null
+		story.ask = Callable()
 	for w: String in world.site.wards: if not state.trust.has(w): state.trust[w] = 0
 	story = Story.new()
 	story.state = state
@@ -780,6 +785,7 @@ func _deed(line: String) -> void:
 			state.facts["boat.leaving"] = true
 			call_deferred("leave")
 		"do home": open("hideout")
+		"do travel": call_deferred("open", "places")
 		"do coats":
 			disguise.described.clear()
 			disguise.wanted_in = ""

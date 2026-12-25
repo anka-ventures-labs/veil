@@ -158,6 +158,8 @@ func _lights() -> void:
 		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
 			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
 		elif b.type == "farmhouse": weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(-2.1, 4.2, -1.9), b.seed)
+	Materials.surface().set_shader_parameter("surface_clay", _v(site.land.get("clay", [1, 1, 1])))
+	Materials.surface().set_shader_parameter("wear", site.land.get("wear", 0.6))
 	for m: Dictionary in marks("smoke"): weather.add_smoke(m.at, hash(m.at))
 	weather.dust(site.air.get("dust", 0.0))
 

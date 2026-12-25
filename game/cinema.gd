@@ -58,6 +58,7 @@ func setup(of: Node3D) -> void:
 	game = of
 	book = game.story.read("cutscenes")
 	book.merge(game.story.read("endings"))
+	for more: Dictionary in game.Places.story("cutscenes"): book.merge(more)
 	game.regard.scenes_for(book)
 	add_child(_camera)
 	_camera.near = 0.05

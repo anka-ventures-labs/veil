@@ -1,11 +1,13 @@
 extends SceneTree
 ## Bakes where people can walk, from contact meshes. Run after any change to
 ## the plan, the kit or the country:
-##   tools/godot.sh --headless --script res://tools/navigate.gd [-- town | outside]
+##   tools/godot.sh --headless --script res://tools/navigate.gd [-- place=ID] [town | outside]
 ## The town goes into city/navigation.res. The country outside goes into
 ## city/navigation_outside.res, coarser and by gentler slopes, so that people
 ## keep to the ways and the map stays small. The two meet at x 160 and z 180,
 ## on the causeways, where world.gd lets the engine join their edges.
+## A place whose land runs through under its houses says in `baked` how far the
+## fine map goes. The coarse one of the country begins there.
 
 # Where the town's own map ends.
 const TOWN := Rect2(-160, -180, 320, 360)
@@ -13,13 +15,22 @@ const Trees := preload("res://nature/trees.gd")
 const Props := preload("res://props/props.gd")
 const Dressing := preload("res://world/dressing.gd")
 const Country := preload("res://world/country.gd")
+const Places := preload("res://places/places.gd")
+
+var site: Dictionary
+var town := TOWN
 
 func _initialize() -> void: call_deferred("_run")
 
 
 func _run() -> void:
-	var asked := OS.get_cmdline_user_args()
+	var asked := Array(OS.get_cmdline_user_args())
+	site = Places.row(Places.first())
+	for a: String in asked: if a.begins_with("place="): site = Places.row(a.trim_prefix("place="))
+	asked = asked.filter(func(a: String) -> bool: return not a.begins_with("place="))
+	if not site.streets: town = Places.box(site.baked)
 	var world: Node3D = load("res://world/world.gd").new()
+	world.site = site
 	root.add_child(world)
 	world.set_process(false)
 	if world.city.missing: push_warning("Not built yet: %s" % world.city.missing)
@@ -41,11 +52,12 @@ func _town(world: Node3D) -> int:
 	mesh.detail_sample_distance = 6.0
 	mesh.detail_sample_max_error = 0.4
 	mesh.region_min_size = 24.0
-	mesh.filter_baking_aabb = AABB(Vector3(TOWN.position.x, -1.0, TOWN.position.y), Vector3(TOWN.size.x, 14.0, TOWN.size.y))
+	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, 14.0 if site.streets else 17.0, town.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
-	source.add_faces(world.ground.mesh.get_faces(), Transform3D.IDENTITY)
+	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
+	if not site.streets: _stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
-	return _bake(mesh, source, "res://city/navigation.res")
+	return _bake(mesh, source, site.navigation[0])
 
 
 func _outside(world: Node3D) -> int:
@@ -63,15 +75,23 @@ func _outside(world: Node3D) -> int:
 	mesh.detail_sample_max_error = 1.4
 	mesh.region_min_size = 40.0
 	mesh.region_merge_size = 60.0
-	mesh.filter_baking_aabb = AABB(Vector3(Country.REACH.position.x + 2.0, -4.0, Country.REACH.position.y + 2.0), Vector3(Country.REACH.size.x - 4.0, 140.0, Country.REACH.size.y - 4.0))
+	var reach: Rect2 = world.country.reach
+	mesh.filter_baking_aabb = AABB(Vector3(reach.position.x + 2.0, -4.0, reach.position.y + 2.0), Vector3(reach.size.x - 4.0, 140.0, reach.size.y - 4.0))
 	var source := NavigationMeshSourceGeometryData3D.new()
-	source.add_faces(world.country.faces(), Transform3D.IDENTITY)
+	if site.streets: source.add_faces(world.country.faces(), Transform3D.IDENTITY)
+	else:
+		# The land less what the fine map has.
+		var all: PackedVector3Array = world.country.faces(56.0, 20.0)
+		var kept := PackedVector3Array()
+		for i in range(0, all.size(), 3):
+			if not town.has_point(Vector2((all[i].x + all[i + 1].x + all[i + 2].x) / 3.0, (all[i].z + all[i + 1].z + all[i + 2].z) / 3.0)): kept.append_array([all[i], all[i + 1], all[i + 2]])
+		source.add_faces(kept, Transform3D.IDENTITY)
 	# The town's ground beyond the town's map: the causeways and the strip past the moat.
-	for box: Array in [[TOWN.end.x, -5.0, 190.0, 5.0], [-5.0, TOWN.end.y, 5.0, 210.0], [183.0, -210.0, 190.0, 210.0], [-190.0, -210.0, -183.0, 210.0], [-183.0, 202.0, 183.0, 210.0], [-183.0, -210.0, 183.0, -202.0]]:
+	for box: Array in [] if not site.streets else [[TOWN.end.x, -5.0, 190.0, 5.0], [-5.0, TOWN.end.y, 5.0, 210.0], [183.0, -210.0, 190.0, 210.0], [-190.0, -210.0, -183.0, 210.0], [-183.0, 202.0, 183.0, 210.0], [-183.0, -210.0, 183.0, -202.0]]:
 		var a := Vector3(box[0], 0, box[1])
 		var c := Vector3(box[2], 0, box[3])
 		source.add_faces(PackedVector3Array([a, Vector3(c.x, 0, a.z), c, a, c, Vector3(a.x, 0, c.z)]), Transform3D.IDENTITY)
-	var inner := TOWN.grow(-3.0)
+	var inner := town.grow(-3.0 if site.streets else -0.5)
 	for stuff: String in world.city.solids:
 		var all: PackedVector3Array = world.city.solids[stuff]
 		var kept := PackedVector3Array()
@@ -79,7 +99,7 @@ func _outside(world: Node3D) -> int:
 			if not inner.has_point(Vector2(all[i].x, all[i].z)): kept.append_array([all[i], all[i + 1], all[i + 2]])
 		if not kept.is_empty(): source.add_faces(kept, Transform3D.IDENTITY)
 	_stand(world, source)
-	return _bake(mesh, source, "res://city/navigation_outside.res", func(p: Vector3) -> float:
+	return _bake(mesh, source, site.outside, func(p: Vector3) -> float:
 		# Few triangles over rough ground: at least their corners lie on it.
 		var g: float = world.country.height(p.x, p.z)
 		return g + 0.2 if absf(p.y - g) < 2.5 else p.y)
@@ -87,17 +107,17 @@ func _outside(world: Node3D) -> int:
 
 ## Stems, stones and goods beside the ways, to be walked round. The engine cuts
 ## them out after it has kept clear of walls, so they bring their own margin.
-func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
+func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D, within := false) -> void:
 	var round_ := func(at: Vector3, half: Vector2, yaw: float) -> void:
 		var turn := Basis(Vector3.UP, yaw)
 		var out := PackedVector3Array()
 		for k: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: out.append(at + turn * Vector3(k[0] * half.x, 0, k[1] * half.y))
 		source.add_projected_obstruction(out, at.y - 1.0, 4.0, true)
-	var outside := func(at: Array) -> bool: return not TOWN.has_point(Vector2(at[0], at[2]))
+	var outside := func(at: Array) -> bool: return town.has_point(Vector2(at[0], at[2])) == within
 	for t: Dictionary in world.plan.trees:
 		if outside.call(t.at): round_.call(Vector3(t.at[0], t.at[1], t.at[2]), Vector2.ONE * (Trees.solid(t.species, int(t.variant)).radius + 0.7), 0.0)
 	var by_way := {}
-	var each := Country.ways()
+	var each: Dictionary = world.country.roads()
 	for name: String in each:
 		for p: Array in each[name].points:
 			for a in 25:
@@ -105,7 +125,7 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D) -> void:
 	for kind: String in world.plan.get("wood", {}):
 		for t: Array in world.plan.wood[kind]:
 			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + 0.7), 0.0)
-	for s: Vector4 in world.rocks.solids: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.7), 0.4)
+	for s: Vector4 in world.rocks.solids: if town.has_point(Vector2(s.x, s.y)) == within: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + 0.7), 0.4)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue

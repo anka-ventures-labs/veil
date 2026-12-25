@@ -11,10 +11,14 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"water_gate": [30, 6], "city_wall_open": [10, 6], "shelter_1": [5.2, 4.2], "shelter_2": [9.9, 7.5], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
 	"farmhouse": [10.2, 6.2], "mud_wall": [4, 0.5], "mud_corner": [0.7, 0.7], "farm_gate": [4, 1.2], "field_shrine": [1.9, 1.6], "levy_bar": [6, 1], "haystack": [3, 3], "corn_rack": [3.6, 0.8],
-	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7]}
+	"grave": [3.1, 3.6], "grave_posts": [4, 0.3], "ruin": [8.2, 6.2], "cave": [10.5, 8], "kiln": [8, 5], "landing": [3, 7],
+	"fort_wall": [10, 6.4], "fort_wall_open": [10, 6.4], "fort_bastion": [10, 8.4], "fort_corner": [12, 12], "fort_ramp": [26, 4.8], "fort_gate": [30, 14], "earth_wall": [8, 2], "earth_corner": [3, 3], "earth_gate": [16, 6],
+	"flat_house": [9, 6.4], "flat_house_2": [7.6, 6], "flat_house_3": [11, 6.6], "flat_shop": [8, 7], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8],
+	"beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [4.6, 5.6], "tent_big": [8.4, 8.4], "reed_shade": [6, 4]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
-	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6}
+	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6,
+	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "cells": 3.1}
 const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color("6b4a35"), "paper": Color("d9cda8"), "cloth": Color("8c4a3a"),
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
 ## The land outside is the real one, for contact only.
@@ -208,6 +212,7 @@ func _building(b: Dictionary) -> void:
 				if not _room_grid.has(c): _room_grid[c] = []
 				_room_grid[c].append(b.id)
 		var turn := Basis(Vector3.UP, b.yaw)
+		if kind.begins_with("flat_"): _mark("home", at + turn * Vector3(0, 0, d * 0.5 + 1.2), b.yaw, {"place": b.id})
 		_mark("desk", at + turn * Vector3(w * 0.22, 0, -d * 0.2 - 0.7), b.yaw, {"place": b.id})
 		put.call(Vector3(w * 0.22, 0, -d * 0.2 - 0.7), Vector3(1.6, 0.8, 0.7), "wood")
 		_mark("seat", at + turn * Vector3(-w * 0.22, 0, -d * 0.2), b.yaw, {"place": b.id})
@@ -245,6 +250,52 @@ func _building(b: Dictionary) -> void:
 				for s in [-1, 1]: put.call(Vector3(s * 3.1, 0, -0.4), Vector3(1.6, 3.0, 6.2), "stone")
 				put.call(Vector3(0, 0, -3.0), Vector3(6, 3.0, 0.8), "stone")
 				put.call(Vector3(0, 2.6, -0.4), Vector3(7.8, 1.0, 6.4), "stone")
+			"fort_wall", "fort_wall_open", "fort_bastion", "fort_corner":
+				tall = 9.0
+				put.call(Vector3(0, 0, 0.8) if kind == "fort_bastion" else Vector3.ZERO, Vector3(w, tall, d if kind != "fort_bastion" else 8.4))
+				if kind == "fort_wall": put.call(Vector3(0, tall, 1.7), Vector3(w, 1.4, 0.4))
+			"fort_ramp":
+				tall = 9.0
+				var long := sqrt(22.6 * 22.6 + 81.0)
+				put.call(Vector3(-1.7, tall * 0.5 - 0.42, -0.7), Vector3(long, 0.4, 4.6), "brick", atan2(tall, 22.6))
+				put.call(Vector3(11.3, 0, -0.7), Vector3(3.4, tall, 4.6))
+			"fort_gate":
+				tall = 9.0
+				for s in [-1, 1]: put.call(Vector3(s * 8.65, 0, 0), Vector3(12.7, tall, d))
+				put.call(Vector3(0, 5.3, 0), Vector3(4.6, 3.7, d))
+				_door(b, 4.6, 3.9)
+				for s in [-1, 1]: _mark("post", at + Basis(Vector3.UP, b.yaw) * Vector3(s * 3.4, 0, 8.2), b.yaw, {"in": "fort_gate", "place": b.id})
+			"earth_wall", "earth_corner", "long_wall":
+				tall = 4.4 if kind == "earth_wall" else (5.1 if kind == "earth_corner" else 1.8)
+				put.call(Vector3.ZERO, Vector3(w, tall, d))
+			"earth_gate":
+				tall = 5.2
+				for s in [-1, 1]: put.call(Vector3(s * 5.15, 0, 0), Vector3(5.7, tall, d))
+				put.call(Vector3(0, 4.1, 0), Vector3(4.6, 1.1, d))
+				_door(b, 4.24, 3.8)
+				_mark("ladder", at + Basis(Vector3.UP, b.yaw) * Vector3(5.2, 0, -3.54), b.yaw + PI, {"height": 5.2, "place": b.id, "bare": true, "lean": 0.05})
+			"beacon":
+				tall = 9.6
+				put.call(Vector3.ZERO, Vector3(7.4, tall, 7.6))
+				_mark("ladder", at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 4.5), b.yaw, {"height": 9.6, "place": b.id, "bare": true, "lean": 0.052})
+				_mark("post", at + Basis(Vector3.UP, b.yaw) * Vector3(1.6, 9.6, 1.6), b.yaw, {"in": "beacon", "place": b.id})
+			"tent", "tent_big":
+				tall = 2.4
+				for s in [-1, 1]: put.call(Vector3(s * w * 0.5, 0, 0), Vector3(0.2, 1.9, d * 0.9), "cloth")
+				put.call(Vector3(0, 0, -d * 0.5), Vector3(w, 1.9, 0.2), "cloth")
+				put.call(Vector3(0, 2.2, 0), Vector3(w, 0.2, d), "cloth")
+			"stable_row", "smithy", "reed_shade":
+				tall = 2.9
+				if kind != "reed_shade": put.call(Vector3(0, 0, -d * 0.5 + 0.25), Vector3(w, tall, 0.5))
+				for s in [-1, 1]: put.call(Vector3(s * (w * 0.5 - 0.3), 0, d * 0.5 - 0.3), Vector3(0.2, tall, 0.2), "wood")
+				put.call(Vector3(0, tall, 0), Vector3(w, 0.25, d), "roof")
+				if kind == "stable_row": for i in 5: _mark("horse", at + Basis(Vector3.UP, b.yaw) * Vector3(-6.8 + 3.4 * i, 0, 0.2), b.yaw + PI, {"place": b.id})
+			"flat_shop":
+				tall = 3.0
+				put.call(Vector3(0, 0, -d * 0.5 + 0.25), Vector3(w, tall, 0.5))
+				for s in [-1, 1]: put.call(Vector3(s * (w * 0.5 - 0.25), 0, 0), Vector3(0.5, tall, d))
+				put.call(Vector3(1.0, 0, d * 0.5 - 0.25), Vector3(5.0, 1.0, 0.6), "wood")
+				put.call(Vector3(0, tall, 0), Vector3(w, 0.25, d), "roof")
 			"palace_wall", "palace_corner":
 				tall = 6.0
 				put.call(Vector3.ZERO, Vector3(w, tall, d))
@@ -521,6 +572,7 @@ static func _faces(size: Vector3) -> PackedVector3Array:
 
 
 func _exit_tree() -> void:
+	if not _sun.is_inside_tree() and _sun.get_parent() == null: _sun.queue_free()
 	if navigation_map.is_valid():
 		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
