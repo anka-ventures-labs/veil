@@ -95,6 +95,7 @@ of the project so far.
 | Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
 | Opinions, presents, courting, several partners, marriage | Built for 14 people |
 | Boat between three landings | Built |
+| Horses: riding, stealing, stables, whistle, weapons in the saddle, two carts, riders on the road | Built, tried between Stone Ford and Lingzhou. Lan teaches it early in Act 2 |
 | Five Acts by name in one city | Built, and what this plan replaces |
 
 ## To decide

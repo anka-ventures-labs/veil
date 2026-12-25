@@ -19,6 +19,7 @@ change log, lessons that cost more than an hour. Then Veil pins that commit and 
 | Watched scenes and endings | `game/cinema.gd`, `cutscenes.json`, `endings.json` | Cast from any figure. The shapes of scene as a tool |
 | Blows that land, taught strings of keys, the grab | `game/player/fight.gd`, `grab.gd`, `streak.gd`, `moves.json` | Settle with `reacting` and the open pull request 66 first: both say what a blow does to whom |
 | Fighting motions from a few poses | `people/fight.gd` | Bone names of the shared skeleton |
+| Riding: ground without a stumble, a way round what is slim, fright, getting on and off, the whistle, stables | `game/riding/`, `people/ride.gd` | Theft and brands ask the watch of this game. `places.json` stays here |
 | What people think of him | `game/people/regard.gd` | Nearly general already. "Told", "wife" and the like are this game's |
 | Guards who see, hear, tell one another and forget | `game/watch/` | Large. Wards and drums stay here |
 | Clothes that hide, and why not | `game/disguise.gd`, `ui/trouble.gd` | The reasons as a table |
@@ -33,5 +34,7 @@ change log, lessons that cost more than an hour. Then Veil pins that commit and 
   of the markers alone had passed.
 - Look at a fight ten pictures a second. Single pictures hide what is wrong with it.
 - A key has one meaning in a fight.
+- A pose worked out from the thing itself (saddle, stirrup, rein) fits every size of horse. A recorded one fits one.
+- New things in the world must roll dice of their own, or a test elsewhere that hangs on chance changes its mind.
 - The meter that says how dangerous it is must ask the same thing that decides it.
 - A scene is written in the frame of a place, and drawn before it is believed.
