@@ -153,7 +153,7 @@ def archive_hall(k):
     hip_roof(k, A + .3, B + .3, ye - .10, .85, (.52, .72, .95), st, "hip", beasts=5)
     # Inside: a white vault, a bench of stone, gilded chests on it.
     a = A - t; b = B - t; n = 13; q = np.linspace(0, np.pi, n); X = np.linspace(-a, a, 9); T, U = np.meshgrid(q, X, indexing="ij")
-    m.grid(np.stack([U, yt - 1.3 + 1.7 * np.sin(T), np.cos(T) * b], -1), LIME.tinted(.9), np.stack([U, T * b], -1), n=np.stack([0 * T, -np.sin(T), -np.cos(T)], -1))
+    m.grid(np.stack([U, yt - 1.3 + 1.2 * np.sin(T), np.cos(T) * b], -1), LIME.tinted(.9), np.stack([U, T * b], -1), n=np.stack([0 * T, -np.sin(T), -np.cos(T)], -1))
     m.block((-a + .3, y0, -b + .25), (a - .3, y0 + .75, -b + 1.5), MARBLE, skip="y", cell=1.); k.solid((-a + .3, y0, -b + .25), (a - .3, y0 + .75, -b + 1.5))
     for i, x in enumerate(np.linspace(-a + 1.1, a - 1.1, 12)):
         m.box((x - .55, y0 + .77, -b + .4), (x + .55, y0 + 1.85, -b + 1.2), GOLD.tinted(.55 + .1 * (i % 3)), bevel=.03, skip="y"); m.box((x - .6, y0 + 1.85, -b + .35), (x + .6, y0 + 1.95, -b + 1.25), GOLD.tinted(.4), bevel=.03)

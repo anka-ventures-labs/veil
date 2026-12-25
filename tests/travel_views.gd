@@ -2,6 +2,7 @@ extends "res://tests/game_lab.gd"
 ## Draws the page of places, the card of a journey, and the map of the second place.
 ##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/travel_views.gd -- OUT [world]
 ## With `world` only the second place, as it is, with its people: the street, the fort's street, the inn.
+## `arrival` with it draws the scene of coming there instead.
 ## `place=ID` for another than the second, `hour=21` for another hour.
 
 const PEOPLE := {
@@ -47,6 +48,16 @@ func _begin() -> void:
 		await game.travel.go(to)
 		game.wait_until(hour, false)
 		game.player.puppet = true
+		if "arrival" in OS.get_cmdline_user_args():
+			# The scene that greets him there, each picture of it in the middle.
+			var id := "arrive_" + to
+			game.cinema.play(id)
+			for i: int in game.cinema.book[id].shots.size():
+				await seconds(minf(game.cinema._length(game.cinema.book[id].shots[i]) * 0.55, 4.0))
+				await shoot.call("%s_%d" % [id, i])
+				game.cinema._next_shot()
+			quit()
+			return
 		for row: Array in PEOPLE[to]:
 			await put(game.ways.nearest(row[1]), atan2(row[1].x - row[2].x, row[1].z - row[2].z))
 			await seconds(6.0)

@@ -390,7 +390,7 @@ def barracks(k):
             k.mark("bed", x, y0 + .56, zw + 1.0)
         for x in np.arange(a + 1.6, b, 3.6):
             m.block((x - .20, y0 + .12, zw + 1.94), (x + .20, y0 + .38, zw + 1.955), Look(TILE, (.05, .045, .04)), skip="z")
-    for x in (-7.2, 0.0 + 3.6, 10.8): k.mark("weapon_rack", x, y0, zf - .45, np.pi)
+    for x in (-10.8, 3.6, 10.8): k.mark("weapon_rack", x, y0, zf - .45, np.pi)
     k.mark("table", -3.6, y0, .9); k.mark("seat", -3.6, y0, 1.7, np.pi); k.mark("chest", 11.9, y0, 1.6, -np.pi / 2); k.mark("post", 0, y0, 1.6)
 
 
