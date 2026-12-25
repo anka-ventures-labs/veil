@@ -45,7 +45,8 @@ static func sit(h: Node3D, o := {}) -> Dictionary:
 	var speed: float = o.get("speed", 0.0)
 	var fast := smoothstep(7.5, 12.0, speed)
 	var low: float = maxf(o.get("low", 0.0), fast * 0.75)
-	var hip := seat.origin + flat * Vector3(0, 0.055 * fast, -0.05 * fast)
+	# Well back in the saddle, and out of it at a gallop.
+	var hip := seat.origin + flat * Vector3(0, 0.055 * fast, 0.045 - 0.09 * fast)
 	# He leans into a turn, and forward with the pace. Uphill he bends to the neck.
 	var slope := asin(clampf(-b.z.y, -0.6, 0.6))
 	var lean := 0.05 + 0.12 * smoothstep(2.0, 6.0, speed) + 0.60 * low + maxf(0.0, slope) * 0.7 + minf(0.0, slope) * 0.6
