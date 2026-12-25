@@ -421,6 +421,25 @@ func _begin() -> void:
 				await seconds(0.05)
 				await shot("strip_%s_%02d" % [row[0], i])
 			game.player.puppet = true
+	if _on("hiding"):
+		await fresh(10.0)
+		await empty_streets()
+		for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+		game.state.worn = "townsman"
+		game.guide.cards.clear()
+		await put(game.ways.nearest(Vector3(30, 0, -30)), PI * 0.5)
+		game.watch.wards[game.ward] = 80.0
+		await seconds(16.0)
+		await shot("hiding_street")
+		game.player.hide_in(game.marks.of("hide")[0].at)
+		await seconds(1.0)
+		await shot("hiding_hay")
+		for i in game.marks.of("hide").size(): game.state.found["hide %d" % i] = true
+		for i in game.marks.of("barrel").size(): game.state.found["barrel %d" % i] = true
+		game.open("map")
+		game.ui.book.leaf = 0
+		await shot("hiding_map")
+		game.open("")
 	if _on("trouble"):
 		await fresh(10.0)
 		await empty_streets()

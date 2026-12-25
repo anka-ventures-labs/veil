@@ -625,6 +625,13 @@ func searched() -> bool:
 ## most: seconds until it is over, if he stays out of sight}.
 ## How many times as fast they give up while he is where nobody looks for him.
 const HOME := 4.0
+const HIDDEN := 3.0
+const UNSEEN := 2.0
+
+## How many stars it was when they lost him, and how long it would last from then on.
+var _peak := 0
+var _whole := 0.0
+var _shown := 0
 
 
 ## In his own chest, at the hideout, or with the Tians: and none of them saw him
@@ -641,9 +648,41 @@ func sheltered() -> bool:
 	return true
 
 
+## How many times as fast the search dies down now: in a place of his own, in
+## any hiding place, or only out of everybody's sight.
+func cooling() -> float:
+	if sheltered(): return HOME
+	if game.player.gone or eyes.guards + eyes.people > 0: return 1.0
+	for g in guards:
+		if not g.up() or g.mind not in [g.Mind.HUNT, g.Mind.SEARCH, g.Mind.CHALLENGE]: continue
+		if g.seen or game.state.elapsed - g.known_at < 2.0: return 1.0
+	return HIDDEN if game.player.hidden else UNSEEN
+
+
+## The stars go out one after the other as the time runs down. Seen again, he
+## has as many as it is worth.
+func _count_down() -> void:
+	var now := _raw()
+	if now.level == 0 or now.seen or now.left <= 0.0:
+		_peak = now.level
+		_whole = 0.0
+	elif _whole <= 0.0 or now.left > _whole + 0.5 or now.level > _peak:
+		_peak = maxi(now.level, _peak if now.left <= _whole + 0.5 else 0)
+		_whole = maxf(now.left, 1.0)
+	var shown: int = heat().level
+	# With each star the farthest third of those who search go home.
+	if shown < _shown and shown > 0:
+		var out := guards.filter(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.SEARCH and g.about_him)
+		out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.away > b.away)
+		for i in int(out.size() / 3.0): out[i]._left = 0.0
+	_shown = shown
+
+
 func _lie_low(dt: float) -> void:
-	if not sheltered(): return
-	var more := dt * (HOME - 1.0)
+	_count_down()
+	var fast := cooling()
+	if fast <= 1.0: return
+	var more := dt * (fast - 1.0)
 	for g in guards:
 		if g.mind == g.Mind.HUNT: g.known_at -= more
 		elif g.mind == g.Mind.SEARCH: g._left -= more
@@ -654,6 +693,15 @@ func _lie_low(dt: float) -> void:
 
 
 func heat() -> Dictionary:
+	var out := _raw()
+	if out.level == 0 or out.seen or out.left <= 0.0: return out
+	if _whole > 0.0 and out.level <= _peak and out.left <= _whole + 0.5:
+		out.most = _whole
+		out.level = clampi(ceili(_peak * out.left / _whole), 1, _peak)
+	return out
+
+
+func _raw() -> Dictionary:
 	var hunters := 0
 	var sees := false
 	var asks := false
@@ -692,7 +740,8 @@ func heat() -> Dictionary:
 		elif hunters > 0: out.words = "They lost sight of you. Get away."
 		elif looks: out.words = why + ". Stay out of sight."
 		else: out.words = "%s alarm. Stay out of sight." % ("City" if city > 0.0 else "District")
-		if sheltered(): out.words = "Nobody knows you are here. It cools down fast."
+		var fast := cooling()
+		if fast > 1.0 and not asks: out.words = {HOME: "Nobody knows you are here. Cooling 4x as fast.", HIDDEN: "Hidden. Cooling 3x as fast."}.get(fast, "Nobody sees you. Cooling 2x as fast.")
 	return out
 
 

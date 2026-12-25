@@ -23,6 +23,7 @@ func play() -> void:
 	await _ridge()
 	await _lying_low()
 	await _overheard()
+	await _towers()
 
 
 func _on_the_spot() -> void:
@@ -586,7 +587,7 @@ func _lying_low() -> void:
 	check(game.player.hidden and game.watch.sheltered(), "nobody saw him go in")
 	var from: float = game.watch.city
 	await seconds(1.0)
-	check(from - game.watch.city > slow * 3.0, "and the alarm runs out faster", [slow, from - game.watch.city])
+	check(slow < 2.2 and absf(from - game.watch.city - 4.0) < 0.3, "and the alarm runs out four times as fast", [slow, from - game.watch.city])
 	var g := one_guard(chest.at + Vector3(3.0, 0, 0), PI * 0.5)
 	g._know(chest.at)
 	g.turn_to(g.Mind.HUNT)
@@ -646,3 +647,46 @@ func _overheard() -> void:
 		blamed = blamed or now and a.about_him
 		if looked > 0 and not now and a.mind in [a.Mind.CALM, a.Mind.RETURN]: break
 	check(looked == 1 and not blamed and a.mate == null, "he looks for him once, and it is no suspicion of anybody", [looked, blamed, a.mate])
+
+
+## The ladder is the only way up a watchtower.
+func _towers() -> void:
+	part("A tower has one way up")
+	await empty_streets()
+	var p: Node3D = game.player
+	game.state.bag.hook = 1
+	var up: Array = []
+	var tried := 0
+	var near: Array = []
+	var towers: Array = game.world.places("lookout")
+	for t: Dictionary in towers:
+		for i in 24:
+			var way := Vector3(0, 0, 1).rotated(Vector3.UP, i * TAU / 24.0)
+			for far: float in [2.0, 3.0, 3.6, 4.4, 5.4, 7.0]:
+				var at: Vector3 = t.at + way * far
+				var hit: Dictionary = game.ray(at + Vector3(0, 7.4, 0), at - Vector3(0, 1.0, 0), 1)
+				if hit.is_empty() or hit.normal.y < 0.7: continue
+				if game.over(hit.position) > 4.0 and not hit.position.y > 7.5: near.append([t.id, hit.position.snappedf(0.1)])
+				p.global_position = hit.position + Vector3(0, 0.04, 0)
+				p.yaw = atan2(way.x, way.z)
+				p.velocity = Vector3(0, -0.5, 0)
+				p.stamina = 1.0
+				p.doing = ""
+				p.move_and_slide()
+				tried += 1
+				var line: Dictionary = p.rope()
+				if not line.is_empty() and line.up and p._by_tower(line.land): up.append([t.id, "hook", at.snappedf(0.1)])
+				if p.try_mantle():
+					if p._by_tower(p._mantle.to) and game.over(p._mantle.to) > 1.0: up.append([t.id, "hands", at.snappedf(0.1), p._mantle.to.snappedf(0.1)])
+					p.doing = ""
+	check(up.is_empty() and tried > 300, "%d towers, from %d places round them: neither hands nor hook" % [towers.size(), tried], up.slice(0, 6))
+	print("  roofs beside a tower: ", near.slice(0, 8))
+	for l: Dictionary in game.marks.of("ladder"):
+		await put(l.at)
+		p.stop_doing()
+		p.take_ladder(l)
+		p.wish = Vector2(0, -1)
+		await until(func() -> bool: return p.doing == "" and game.over(p.global_position) > 7.0, 20.0)
+		p.wish = Vector2.ZERO
+		if game.over(p.global_position) < 7.0: up.append(l.at.snappedf(0.1))
+	check(up.is_empty(), "and the ladder goes up each of them", up)

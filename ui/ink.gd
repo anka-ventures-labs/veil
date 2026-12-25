@@ -132,6 +132,16 @@ static func clock(hour: float) -> String:
 	return "%02d:%02d" % [int(hour), int(fposmod(hour, 1.0) * 60.0)]
 
 
+## A lid with a gap under it, and somebody in there: here he can hide.
+func hideaway(at: Vector2, r: float) -> void:
+	var c := Color("8fe0c2")
+	draw_circle(at, r + 1.8, INK)
+	var lid := PackedVector2Array()
+	for i in 13: lid.append(at + Vector2(-r, -r * 0.05).rotated(PI * i / 12.0))
+	draw_colored_polygon(lid, c)
+	draw_circle(at + Vector2(0, r * 0.48), r * 0.34, c)
+
+
 ## A small green house: a place of his own.
 func house(at: Vector2, r: float) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0), at + Vector2(r, 0), at + Vector2(r, r * 1.2), at + Vector2(-r, r * 1.2), at + Vector2(-r, 0)]), INK)

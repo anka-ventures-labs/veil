@@ -21,7 +21,8 @@ const ACTIONS := {
 	"use": ["Talk, open, take, search; in a fight: finish him; hold: carry a body", ["key:69"], ["pad:2"]],
 	"takedown": ["Grab somebody; with somebody in your arms: throw him", ["key:70"], ["pad:8"]],
 	"kill": ["Cut with the knife; holding somebody: kill", ["key:81"], ["pad:14"]],
-	"whistle": ["Whistle; hold: call your horse", ["key:72"], ["pad:11"]],
+	"horse": ["Call your horse", ["key:72"], ["pad:11"]],
+	"whistle": ["Lure a guard: whistle softly", ["key:76"], []],
 	"heal": ["Eat or use medicine", ["key:84"], []],
 	"aim": ["Aim; without a gun: block", ["mouse:2"], ["axis:4+"]],
 	"fire": ["Fire, throw, hit; holding somebody: knock him out", ["mouse:1"], ["axis:5+"]],
@@ -60,7 +61,7 @@ const ACTIONS := {
 }
 ## The same, as the page of all controls shows them.
 const GROUPS := [
-	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "whistle", "glass", "goggles", "heal"]],
+	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "horse", "whistle", "glass", "goggles", "heal"]],
 	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
 	["Fight and weapons", ["fire", "reload", "aim", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
 	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]

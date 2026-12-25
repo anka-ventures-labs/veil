@@ -97,6 +97,13 @@ func _draw() -> void:
 		if i >= game.chests.rows.size(): continue
 		var h: Vector2 = turn * Vector2(game.chests.rows[i].at.x, game.chests.rows[i].at.z)
 		if Rect2(Vector2.ZERO, size).grow(-6).has_point(h): house(h, 6.0)
+	# Where he could hide, close by; larger while they look for him.
+	var wanted: bool = game.watch.heat().level > 0
+	for kind: String in ["hide", "barrel"]:
+		for m: Dictionary in game.marks.of(kind):
+			if Vector2(m.at.x, m.at.z).distance_to(me) > 90.0: continue
+			var h: Vector2 = turn * Vector2(m.at.x, m.at.z)
+			if Rect2(Vector2.ZERO, size).grow(-5).has_point(h): hideaway(h, 5.2 if wanted else 3.4)
 	# Stables that he knows, and his own horse, at the rim if it is far.
 	for y: Dictionary in game.riding.stables():
 		if not y.found: continue

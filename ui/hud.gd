@@ -485,7 +485,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("takedown"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
 	if game.riding.jump_hint() != "": rows.append([Controls.hint("jump"), game.riding.jump_hint()])
 	var calls: String = game.riding.hint()
-	if calls != "": rows.append(["Hold " + Controls.hint("whistle"), calls])
+	if calls != "": rows.append([Controls.hint("horse"), calls])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
@@ -847,7 +847,7 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.laden(): out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put chest down"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]
-	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Whistle"], [["throw"], "Throw"], [["map"], "Map"]]
+	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Lure a guard"], [["throw"], "Throw"], [["map"], "Map"]]
 	else:
 		out = [[["forward", "left", "back", "right"], "Walk"], [["run"], "Run"], [["jump"], "Jump, climb"], [["crouch"], "Crouch"]]
 		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])

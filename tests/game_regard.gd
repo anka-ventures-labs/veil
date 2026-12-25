@@ -154,7 +154,7 @@ func play() -> void:
 
 	part("A kiss is a kiss")
 	var gaps: Array = []
-	for scene_: String in ["lan_yes", "su_yes", "qing_yes", "kiss_lan", "kiss_su", "kiss_qing", "kiss_mei", "kiss_hua", "kiss_yun", "wed_mei"]:
+	for scene_: String in ["lan_yes", "su_yes", "qing_yes", "kiss_lan", "kiss_su", "kiss_qing", "kiss_mei", "kiss_hua", "kiss_yun", "wed_mei", "morning_su", "night_su"]:
 		game.tales.append(scene_)
 		await seconds(0.05)
 		var her: String = scene_.get_slice("_", 0) if scene_.ends_with("_yes") else scene_.get_slice("_", 1)
@@ -166,7 +166,32 @@ func play() -> void:
 			game.cinema._next_shot()
 		if most < 0.0 or most > 0.006: gaps.append([scene_, snappedf(most * 1000.0, 0.1)])
 		await scene_ends()
-	check(gaps.is_empty(), "in every one of ten scenes their lips touch", gaps)
+	check(gaps.is_empty(), "in every one of twelve scenes their lips touch", gaps)
+
+	part("A night and a morning")
+	for id: String in game.regard.book:
+		if not game.regard.book[id].get("court", false) or game.court.who(id) == null: continue
+		game.state.facts["love." + id] = true
+		game.state.bonds[id] = 5
+		game.state.hour = 14.0
+		var by_day: bool = game.regard.may_stay()
+		game.state.hour = 21.0
+		game.state.health = 30.0
+		var day: int = game.state.day
+		# Whatever she would talk about first, this is under "(Personal)".
+		if game.page == "talk": game.speak("")
+		game.talk(game.court.who(id))
+		game.regard.menu(id, "")
+		check(say("Stay the night") and not by_day, "%s: only once it is dark" % id)
+		await seconds(0.1)
+		var seen: Array = []
+		for i in 14:
+			if game.page != "scene": break
+			if not game.cinema.id in seen: seen.append(game.cinema.id)
+			await seconds(0.4)
+			game.cinema._next_shot()
+			await seconds(0.1)
+		check(seen == ["night_" + id, "morning_" + id] and game.state.day == day + 1 and absf(game.state.hour - 5.6) < 0.2 and game.state.health == game.state.full() and game.page == "", "%s: an evening, a morning, and he is well" % id, [seen, game.state.day - day, game.state.hour, game.state.health, game.page])
 
 	part("The way to somebody")
 	game.state.hour = 12.0

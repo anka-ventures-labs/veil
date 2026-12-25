@@ -164,7 +164,7 @@ func index() -> Array:
 		var who: Node3D = game.court.who(f.id)
 		if who and who.up() and not who.gone_away: put.call(f.name, "person", who.global_position)
 	for t: Dictionary in game.marks.of("trader").slice(0, 1): put.call(game.world.site.trader.get_slice(",", 0), "trader", t.at)
-	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower"], ["hide", "Hay cart"], ["drum", "War drum"]]:
+	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower"], ["hide", "Hiding place: hay"], ["barrel", "Hiding place: barrel"], ["drum", "War drum"]]:
 		var near: Array = game.marks.of(kind[0]).duplicate()
 		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(game.player.global_position) < b.at.distance_to(game.player.global_position))
 		for i in mini(3, near.size()): put.call(kind[1], "nearest" if i == 0 else "", near[i].at)
@@ -446,14 +446,14 @@ func _marks(c: Rect2) -> void:
 	var dot := func(p: Vector3, draw: Callable) -> void:
 		var q := _to(Vector2(p.x, p.z), c)
 		if c.grow(-4).has_point(q): draw.call(q)
-	for kind: Array in [["hide", Color("b89d5c")], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
+	for kind: Array in [["hide", JADE], ["barrel", JADE], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
 		var list: Array = game.marks.of(kind[0])
 		for i in list.size():
 			if not state.found.has("%s %d" % [kind[0], i]): continue
 			dot.call(list[i].at, func(q: Vector2) -> void:
 				if kind[0] == "drum": draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
 				elif kind[0] == "ladder": draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
-				elif kind[0] == "hide": draw_line(q - Vector2(4, 0), q + Vector2(4, 0), kind[1], 3.0)
+				elif kind[0] in ["hide", "barrel"]: hideaway(q, 4.6)
 				else: draw_circle(q, 2.4, kind[1]))
 	var boxes: Array = game.chests.rows
 	for i: int in state.stashes:
@@ -554,8 +554,10 @@ func _choices(p: Vector2, wide: float) -> void:
 	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name
 	passage(Vector2(p.x, y), words, wide, 16, PAPER)
 	var key := y + 96
-	for row: Array in [["Chest", GOLD], ["Hay cart", Color("b89d5c")], ["War drum", RED], ["Ladder", PAPER], ["Shelter", JADE]]:
-		draw_circle(Vector2(p.x + 6, key), 4, row[1])
+	for row: Array in [["Hiding place", Color("8fe0c2")], ["Chest", GOLD], ["War drum", RED], ["Ladder", PAPER], ["Shelter", JADE]]:
+		if row[0] == "Hiding place": hideaway(Vector2(p.x + 6, key), 5.0)
+		elif row[0] == "Shelter": diamond(Vector2(p.x + 6, key), 5.5, JADE, true)
+		else: draw_circle(Vector2(p.x + 6, key), 4, row[1])
 		txt(Vector2(p.x + 20, key + 5), row[0], 13, MUTE, BOLD)
 		key += 21
 

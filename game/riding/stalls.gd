@@ -89,7 +89,7 @@ func page(out: Array[Dictionary]) -> void:
 			riding.bring_out(s, riding.here)
 			close.call()})
 		elif not riding.in_stall(s): out.append({"label": "Stable %s here" % s.title, "help": about, "act": func() -> void: riding.put_up(s, riding.here)})
-		if s.id != riding.favourite: out.append({"label": "Make %s your favourite" % s.title, "help": "Your favourite comes when you hold the whistle key.", "act": func() -> void:
+		if s.id != riding.favourite: out.append({"label": "Make %s your favourite" % s.title, "help": "Your favourite comes when you call.", "act": func() -> void:
 			riding.favourite = s.id
 			game.cues.play("choose")})
 		if s.fed_on != game.state.day: out.append({"label": "Feed %s" % s.title, "note": "%d coin" % FOOD, "off": coin < FOOD, "help": "Once a day. It trusts you more and runs longer.", "act": func() -> void:

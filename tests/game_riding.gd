@@ -49,7 +49,7 @@ func tap(action: String, long := 0.05) -> void:
 
 
 func let_go() -> void:
-	for a: String in ["forward", "back", "left", "right", "run", "use", "fire", "aim", "whistle", "jump"]: if Input.is_action_pressed(a): key(a, false)
+	for a: String in ["forward", "back", "left", "right", "run", "use", "fire", "aim", "whistle", "horse", "jump"]: if Input.is_action_pressed(a): key(a, false)
 
 
 ## A horse of his own beside him on open ground, and nobody about.
@@ -315,21 +315,23 @@ func _whistles() -> void:
 	s.put(Vector3(100, 0, 2), PI * 0.5)
 	s.mode = s.LOOSE
 	await seconds(0.3)
-	await tap("whistle", 0.1)
+	await tap("whistle")
 	await seconds(0.8)
-	check(g.mind != g.Mind.CALM and s.mode == s.LOOSE, "tapped, H brings a guard and no horse", [g.mind, s.mode])
+	check(g.mind != g.Mind.CALM and s.mode == s.LOOSE, "L brings a guard and no horse", [g.mind, s.mode])
+	game.watch.forget_all()
+	await seconds(0.3)
+	await tap("horse")
+	await seconds(0.6)
+	check(s.mode == s.COMING and g.mind == g.Mind.CALM, "H, just pressed, calls his own, and no guard minds", [s.mode, g.mind])
 	game.watch.guards.erase(g)
 	g.free()
-	await seconds(2.0)
-	await tap("whistle", 0.6)
-	check(s.mode == s.COMING, "held, it calls his own", s.mode)
 	check(await until(func() -> bool: return s.away < 4.0 and s.mode == s.LOOSE, 20.0), "which comes along the street by itself", s.away)
 	check(s.away > 1.0, "and stops beside him and not on him", s.away)
 	game.state.found["stable stable_market"] = true
 	game.riding.put_up(s, game.riding.yard("stable_market"))
 	check(game.riding.in_stall(s) and s.mode == s.TIED, "in a stable it stands at the rail")
 	await seconds(2.1)
-	await tap("whistle", 0.6)
+	await tap("horse")
 	check(await until(func() -> bool: return s.away < 4.5 and s.mode == s.LOOSE, 40.0), "and is let out when he calls", s.away)
 	await put(Vector3(75, 8.05, 0))
 	p.global_position = Vector3(74.9, 8.1, 0)
@@ -631,7 +633,7 @@ func _falls_dead() -> void:
 	await seconds(3.0)
 	check(s.mode == s.DEAD and game.riding.on == null and game.player.doing == "" and game.player.is_on_floor(), "throws him, and the game goes on", [s.mode, game.player.doing])
 	check(game.riding.fav() == null and game.riding.own().is_empty(), "and is nobody's favourite any more")
-	await tap("whistle", 0.6)
+	await tap("horse")
 	var from: Vector3 = game.player.global_position
 	key("forward")
 	await seconds(1.0)
@@ -758,7 +760,7 @@ func _first_horse() -> void:
 	p.puppet = false
 	await seconds(0.3)
 	check("Cloud" in game.riding.hint(), "a prompt says which key", [game.riding.hint(), s.away])
-	await tap("whistle", 0.6)
+	await tap("horse")
 	check(await until(func() -> bool: return step.call() == "race", 40.0), "she comes", [step.call(), s.away])
 	await seconds(0.5)
 	await put(s.beside(1.0, 1.0))

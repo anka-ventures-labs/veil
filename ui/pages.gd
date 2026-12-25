@@ -328,7 +328,13 @@ func _hideout(out: Array[Dictionary]) -> void:
 
 
 func _wait(out: Array[Dictionary], sleep: bool) -> void:
-	var off: bool = not game.watch.calm() and not (sleep and game.state.tier >= 3)
+	# Hidden, or lost by them, he can sit it out.
+	var hot: Dictionary = game.watch.heat()
+	var lost: bool = not hot.seen and (not game.watch.hunted() or game.watch.cooling() >= game.watch.HIDDEN)
+	var off: bool = not game.watch.calm() and not lost and not (sleep and game.state.tier >= 3)
+	if not sleep and hot.level > 0 and lost:
+		var hours: float = maxf(1.0, ceilf(hot.left / 60.0))
+		out.append({"label": "Wait until they stop looking for you", "note": "%d hour%s" % [int(hours), "" if hours < 1.5 else "s"], "act": game.wait_until.bind(fmod(game.state.hour + hours, 24.0), false)})
 	var row: Dictionary = game.missions.followed()
 	if not row.is_empty() and game.missions.opens_in(row.id) > 0.0:
 		var from: float = game.missions.now(row.id).open[0]
@@ -399,7 +405,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
 		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of %d now." % [ceili(state.health), int(state.full())]})
-		"wait": out.append({"text": "Waiting restores 18 health an hour. " + ("The city goes on without you. You cannot wait while anybody is looking for you." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
+		"wait": out.append({"text": "Waiting restores 18 health an hour. " + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
 		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
 	return out

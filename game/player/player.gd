@@ -170,9 +170,19 @@ func in_water() -> bool:
 
 
 func on_lookout() -> bool:
+	return _by_tower(global_position)
+
+
+func _by_tower(at: Vector3) -> bool:
 	for p: Dictionary in game.world.places("lookout"):
-		if absf(p.at.x - global_position.x) < 4.2 and absf(p.at.z - global_position.z) < 4.2: return true
+		if absf(p.at.x - at.x) < 4.2 and absf(p.at.z - at.z) < 4.2: return true
 	return false
+
+
+## A watchtower has one way up, its ladder, and whoever holds that holds the
+## tower. Its legs, braces and rails cannot be climbed from below, nor hooked.
+func only_by_ladder(from: Vector3, to: Vector3) -> bool:
+	return to.y - from.y > 0.4 and game.over(to) > 1.0 and _by_tower(to) and not (game.over(from) > 6.0 and _by_tower(from))
 
 
 func _size(tall: float) -> void:
@@ -451,7 +461,7 @@ func try_mantle() -> bool:
 		var rise: float = hit.position.y - feet.y
 		if rise < 0.45 or rise > SCRAMBLE or (rise > REACH_UP and stamina < 0.3): continue
 		var on: Vector3 = hit.position + Vector3(0, 0.03, 0)
-		if not _free_way(feet, on): continue
+		if only_by_ladder(feet, on) or not _free_way(feet, on): continue
 		var low_only := not _room(on, STAND)
 		if low_only and not _room(on, LOW): continue
 		_mantle = {"from": feet, "to": on, "time": 0.0, "length": 0.28 + rise * (0.36 if rise <= REACH_UP else 0.48), "low": low_only}
@@ -525,6 +535,7 @@ func rope() -> Dictionary:
 		for off: float in [0.5, 0.9, 1.4, 2.0, 2.7]:
 			var over: Vector3 = foot - out * (0.35 + off)
 			var top: Dictionary = game.ray(over + Vector3(0, ROPE + 0.4, 0), over + Vector3(0, WORTH, 0), 1)
+			if top and only_by_ladder(feet, top.position): continue
 			if not top or top.normal.y < 0.7 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
 			# Not through a vault, an eave or the gate over his head.
 			if not _free_way(foot, top.position, 1.7): continue

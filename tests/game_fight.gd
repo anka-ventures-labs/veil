@@ -759,6 +759,50 @@ func _trouble() -> void:
 	game.watch.city = 0.0
 	game.watch.wards.clear()
 
+	part("The stars go out one by one")
+	# Nobody sees him and nobody comes near: only the clock runs.
+	var w: Node3D = game.watch
+	await empty_streets()
+	w.count_eyes()
+	w.wards[game.ward] = 40.0
+	await seconds(0.05)
+	var seen: Array = []
+	var bars: Array = []
+	var took := 0.0
+	while w.heat().level > 0 and took < 60.0:
+		var now: Dictionary = w.heat()
+		if seen.is_empty() or seen[-1] != now.level: seen.append(now.level)
+		bars.append(now.left / now.most)
+		await seconds(0.5)
+		took += 0.5
+	check(seen == [3, 2, 1], "three, two, one, as the bar runs out", seen)
+	check(bars[0] > 0.95 and bars[-1] < 0.06, "one bar for all of them", [bars[0], bars[-1]])
+	check(took > 17.0 and took < 24.0, "with nobody's eyes on him twice as fast: 40 s are over in 20", took)
+	p.hide_in(game.marks.of("hide")[0].at)
+	await seconds(1.0)
+	w.wards[game.ward] = 40.0
+	await seconds(3.0)
+	check(p.hidden and w.cooling() == w.HIDDEN and absf(40.0 - w.wards.get(game.ward, 0.0) - 9.0) < 0.8, "in the hay three times", [p.hidden, w.cooling(), w.wards])
+	g = one_guard(p.global_position + Vector3(20, 0, 0), 0.0)
+	await seconds(0.2)
+	g.known_at = game.state.elapsed - 5.0
+	g.known = p.global_position + Vector3(30, 0, 0)
+	g.turn_to(g.Mind.HUNT)
+	game._unhandled_input(_press("wait"))
+	check(game.page == "wait", "hidden, Z works even now", [game.page, w.cooling()])
+	var rows: Array = game.ui.page.pages.rows("wait")
+	check(not rows.is_empty() and rows[0].label.begins_with("Wait until they stop") and not rows[0].get("off", false), "and first of all until they give up", rows.slice(0, 1))
+	if not rows.is_empty(): rows[0].act.call()
+	check(w.heat().level == 0 and w.calm() and game.page == "", "which they then have", w.heat())
+	p.stop_doing()
+
+
+func _press(action: String) -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	return e
+
 
 ## A save from before there were crossbows.
 func _older() -> void:

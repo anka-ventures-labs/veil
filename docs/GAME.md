@@ -148,6 +148,17 @@ no way, and the first choice of waiting is until then. Whoever is to be met is n
 him once and is no suspicion. Guards who are listened to for a mission are `engrossed`, and nobody questions
 somebody who stands and listens (`Gossip.listens`).
 
+## Stars that go out
+
+`Watch._raw` says how bad it is, `heat()` what is shown: from the moment they lose him the stars go out one by one with the bar
+(`_peak`, `_whole`), and with each the farthest searchers go home. `cooling()` is how fast: 2 when nobody's eyes are on him, 3 in hay,
+barrel or chest, 4 at home. Hidden, Z works while they still hunt, and its first row waits until it is over.
+
+## Two whistles
+
+H calls the horse, L lures a guard. In a walled court the horse comes in to the nearest open ground; it never enters a house.
+A watchtower has one way up, its ladder (`Player.only_by_ladder`).
+
 ## Lying low
 
 `Watch.sheltered`: in the trunk of a safehouse, at the hideout or with the Tians, and nobody who looks for

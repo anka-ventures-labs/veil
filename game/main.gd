@@ -625,10 +625,10 @@ func _learn_places() -> void:
 		state.found[ward] = true
 		ui.enter_ward(ward)
 	var at := player.global_position
-	for kind: String in ["chest", "hide", "hideout", "drum", "ladder", "notice", "pray", "trader"]:
+	for kind: String in ["chest", "hide", "barrel", "hideout", "drum", "ladder", "notice", "pray", "trader"]:
 		var list: Array = marks.of(kind)
 		for i in list.size():
-			if list[i].at.distance_to(at) < 22.0: state.found["%s %d" % [kind, i]] = true
+			if list[i].at.distance_to(at) < (45.0 if kind in ["hide", "barrel"] else 22.0): state.found["%s %d" % [kind, i]] = true
 	for m: Dictionary in marks.of("perch"):
 		if m.at.distance_to(at) < 14.0 and not state.found.has("perch " + str(m.id)):
 			state.found["perch " + str(m.id)] = true
@@ -1418,7 +1418,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		open("craft")
 	elif e.is_action_pressed("wait"):
 		lessons.did("wait")
-		if watch.hunted(): note("Not while guards are chasing you.")
+		if watch.hunted() and watch.cooling() < watch.HIDDEN: note("Not while guards are chasing you. Get out of sight and hide first.")
 		else: open("wait")
 	elif e.is_action_pressed("save"):
 		if save("1"): note("Saved in the first slot.")

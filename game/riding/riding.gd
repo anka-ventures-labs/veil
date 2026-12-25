@@ -17,8 +17,6 @@ const FILE := "res://game/riding/places.json"
 
 ## Horses that a stable keeps for him.
 const MOST := 4
-## Seconds after which a held whistle means: come here.
-const HOLD := 0.35
 ## The pelvis over the feet of a man who stands.
 const HIP := 0.93
 ## Metres within which a horse hears him, and how much farther if it trusts him.
@@ -52,7 +50,8 @@ var walks := false
 var _move := {}
 var _off := false
 var _next_id := 1
-var _call := -1.0
+## When he last called.
+var _called := -9.0
 var _last := 0
 var _clock := 0.0
 var _grabbed := 0
@@ -204,11 +203,6 @@ func tick(dt: float) -> void:
 		if row[0] <= 0.0:
 			_late.erase(row)
 			row[1].call()
-	if _call >= 0.0:
-		_call += dt
-		if _call > HOLD:
-			_call = -1.0
-			call_horse()
 	_come(dt)
 	_blade(dt)
 	company.tick(dt)
@@ -610,11 +604,11 @@ func _look_ahead(dt: float) -> void:
 
 ## A key while he sits. True if it was for this.
 func key(e: InputEvent) -> bool:
-	if e.is_action_pressed("whistle"):
-		_whistle(true)
+	if e.is_action_pressed("horse"):
+		if not game.player.scoped: call_horse()
 		return true
-	if e.is_action_released("whistle"):
-		_whistle(false)
+	if e.is_action_pressed("whistle"):
+		if not game.player.scoped: game.reach.whistle()
 		return true
 	if on == null: return false
 	var p: Node3D = game.player
@@ -1047,17 +1041,6 @@ func feed(s: Node3D) -> void:
 	s.body.act("graze")
 
 
-## The whistle, pressed and let go. A horse of his own makes it two things.
-func _whistle(down: bool) -> void:
-	if game.player.scoped: return
-	if down:
-		if fav() == null and by_id(_last) == null: game.reach.whistle()
-		else: _call = 0.0
-	elif _call >= 0.0:
-		_call = -1.0
-		game.reach.whistle()
-
-
 ## Long and high: his own horse knows it.
 func call_horse() -> void:
 	var p: Node3D = game.player
@@ -1066,7 +1049,11 @@ func call_horse() -> void:
 	var last := by_id(_last)
 	# The one he has just got off, if it is his only one or stands nearer.
 	if last and last.alive() and last.rider == null and (s == null or last.mine and last.away < 60.0 and not in_stall(last)): s = last
-	if s == null: return
+	if s == null:
+		game.note("You have no horse yet." if steeds.all(func(h: Node3D) -> bool: return not h.mine) else "No horse of yours can come.")
+		return
+	if game.state.elapsed - _called < 1.5: return
+	_called = game.state.elapsed
 	game.cues.play("whistle_call", p.eye())
 	p.person.act("whistle")
 	game.lessons.did("called")
@@ -1078,7 +1065,7 @@ func call_horse() -> void:
 		return
 	var end := _meeting()
 	if end == Vector3.INF:
-		game.note("%s cannot reach you here. Go down to open ground." % s.title)
+		game.note("There is no open ground near you for %s. Go outside." % s.title)
 		return
 	var hears: bool = not in_stall(s) and s.away < HEARS + TRUSTS * s.trust
 	if hears:
@@ -1096,9 +1083,8 @@ func call_horse() -> void:
 	if not s.mine: return
 	# Out of hearing: the boy at the nearest stable lets it go, and it needs so long.
 	var y := nearest_yard(p.global_position, true)
-	if y.is_empty():
-		game.note("%s is too far away to hear you." % s.title)
-		return
+	# He knows no stable yet: then it sets out from where he left it.
+	if y.is_empty(): y = {"at": game.ways.nearest(s.global_position), "name": "where you left it"}
 	var way: PackedVector3Array = game.ways.find(y.at, end)
 	var far := _long(way)
 	var secs := clampf((far - COMES_FROM) / 9.0, 1.0, 16.0) * lerpf(1.3, 0.8, s.trust)
@@ -1142,8 +1128,20 @@ func _appears(s: Node3D, y: Dictionary) -> void:
 func _meeting() -> Vector3:
 	var me: Vector3 = game.player.global_position
 	var on_: Vector3 = game.ways.nearest(me)
-	if on_.distance_to(me) > 9.0 or game.over(me) > 2.4 and absf(on_.y - me.y) > 1.5: return Vector3.INF
-	return on_ if game.over(on_) < 2.4 or game.world.district(me).contains("Mountain") else Vector3.INF
+	if on_.distance_to(me) < 9.0 and not (game.over(me) > 2.4 and absf(on_.y - me.y) > 1.5) and (game.over(on_) < 2.4 or game.world.district(me).contains("Mountain")) and _open(on_): return on_
+	# Under a roof, or up on one: the nearest open ground, where it waits.
+	for far: float in [8.0, 16.0, 26.0, 40.0]:
+		var best := Vector3.INF
+		for i in 12:
+			var at: Vector3 = game.ways.nearest(Vector3(me.x, minf(me.y, 0.5), me.z) + Vector3(far, 0, 0).rotated(Vector3.UP, i * TAU / 12.0))
+			if game.over(at) < 2.4 and me.distance_to(at) < me.distance_to(best) and _open(at): best = at
+		if best != Vector3.INF: return best
+	return Vector3.INF
+
+
+## No roof over it: a horse does not come into the house.
+func _open(at: Vector3) -> bool:
+	return game.ray(at + Vector3(0, 1.0, 0), at + Vector3(0, 9.0, 0), 1).is_empty()
 
 
 static func _long(way: PackedVector3Array) -> float:
@@ -1178,6 +1176,7 @@ func _come(dt: float) -> void:
 			s.body.look_at_point(game.player.eye())
 			game.state.facts["horse.came"] = true
 			game.cues.play("snort", s.global_position)
+			if s.away > 7.0: game.note("%s is waiting %d m from you, where it can stand. It is on your map." % [s.title, roundi(s.away)])
 
 
 # ------------------------------------------------------ over its back, in the cart
@@ -1331,7 +1330,7 @@ func keys() -> Array:
 	return out
 
 
-## What a held whistle would do now, in words for a prompt, or "": only where a
+## What calling the horse would do now, in words for a prompt, or "": only where a
 ## mission waits for it, or the first few times.
 func hint() -> String:
 	var s := fav()

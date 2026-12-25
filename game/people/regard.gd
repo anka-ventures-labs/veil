@@ -132,6 +132,7 @@ func menu(id: String, line: String) -> void:
 		if game.state.has("coin", 5): out.append({"say": "Say sorry, and give 5 coins", "act": _sorry.bind(id, 5)})
 	else:
 		if loved(id): out.append({"say": "Kiss her", "act": _kiss.bind(id)})
+		if loved(id) and may_stay(): out.append({"say": "Stay the night", "act": _stay.bind(id)})
 		if _may(id, "chat"): out.append({"say": "Talk for a while", "act": _chat.bind(id)})
 		if open(id) and not loved(id) and _may(id, "flirt"): out.append({"say": "Flirt", "act": _flirt.bind(id)})
 		if row.has("perk") and (open(id) or not row.has("after")) and (loved(id) or n >= int(row.perk.get("from", 99))) and _may(id, "perk"): out.append({"say": row.perk.say, "act": _perk.bind(id)})
@@ -214,6 +215,16 @@ func _kiss(id: String) -> void:
 	game.speak("")
 
 
+## From dusk on, with nobody after him.
+func may_stay() -> bool:
+	return (game.state.hour >= 19.0 or game.state.hour < 4.5) and not game.watch.hunted()
+
+
+func _stay(id: String) -> void:
+	game.tales.append("night_" + id)
+	game.speak("")
+
+
 func _marry(id: String) -> void:
 	if game.state.tier < 2:
 		menu(id, "Where would we live? Build us something with a proper roof first.")
@@ -279,6 +290,15 @@ func scenes_for(book_: Dictionary) -> void:
 		book_["kiss_" + id] = {"place": "", "quiet": true, "cast": cast, "shots": [
 			{"time": 4.2, "put": [["me", [0, 0.40], 180, "hold_her"], [id, [0, 0], 0, "hold_him"]], "cam": {"from": [1.35, 1.56, 0.75], "to": [1.05, 1.56, 0.35], "look": [0, 1.52, 0.2], "fov": 27}, "lamp": 1.6},
 			{"time": 2.6, "fade": "out", "put": [["me", [0, 0.62], 180, "idle"], [id, [0, 0], 0, "idle"]], "eyes": [["me", id], [id, "me"]], "cam": {"from": [-1.5, 1.6, 1.6], "to": [-1.9, 1.7, 2.1], "look": [0, 1.4, 0.2], "fov": 32}}]}
+		# The evening ends when the lamp goes out, and goes on in the morning.
+		book_["night_" + id] = {"place": "", "quiet": true, "cast": cast, "then": ["until 5.6", "health 100", "tell morning_" + id], "shots": [
+			{"put": [["me", [0, 1.0], 180, "idle"], [id, [0, 0], 0, "idle"]], "eyes": [["me", id], [id, "me"]], "go": [["me", [0, 0.62], 0.25]], "cam": {"from": [0.75, 1.62, 1.75], "to": [0.62, 1.60, 1.5], "look": [0, 1.48, 0], "fov": 30}, "lamp": 4.6, "says": [[id, book[id].night]]},
+			{"time": 4.6, "put": [["me", [0, 0.40], 180, "hold_her"], [id, [0, 0], 0, "hold_him"]], "cam": {"from": [-1.35, 1.56, 0.75], "to": [-1.0, 1.55, 0.35], "look": [0, 1.52, 0.2], "fov": 26}, "lamp": 4.6},
+			{"time": 3.4, "fade": "out", "cue": [[1.1, "lamp_out"], [2.0, "door_shut"]], "cam": {"from": [2.2, 1.6, 2.6], "to": [2.5, 2.0, 3.2], "look": [0, 1.5, 0.2], "fov": 34}, "lamp": 2.2}]}
+		book_["morning_" + id] = {"place": "", "quiet": true, "hour": 6.3, "cast": cast, "shots": [
+			{"time": 3.4, "fade": "in", "put": [["me", [0.34, 0.1], 200, "idle"], [id, [-0.34, 0], 165, "idle"]], "cam": {"from": [1.6, 1.6, 2.4], "to": [1.35, 1.58, 2.1], "look": [0, 1.4, 0], "fov": 42}},
+			{"put": [["me", [0, 0.62], 180, "idle"], [id, [0, 0], 0, "idle"]], "eyes": [["me", id], [id, "me"]], "cam": {"from": [0.8, 1.6, 1.4], "to": [0.7, 1.58, 1.2], "look": [0, 1.5, 0], "fov": 30}, "says": [[id, book[id].morning]]},
+			{"time": 3.8, "fade": "out", "put": [["me", [0, 0.40], 180, "hold_her"], [id, [0, 0], 0, "hold_him"]], "cam": {"from": [1.35, 1.56, 0.75], "to": [1.7, 1.62, 1.3], "look": [0, 1.5, 0.2], "fov": 30}}]}
 		var guests := {"me": {"me": true}, id: {"who": id}, "m": {"role": "elder", "seed": 201, "name": "The matchmaker"}}
 		var put: Array = [["me", [-0.55, 5.4], 180, "idle"], [id, [0.55, 5.4], 180, "idle"], ["m", [0, 3.4], 0, "idle"]]
 		for i in 6:

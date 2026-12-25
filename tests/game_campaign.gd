@@ -61,7 +61,7 @@ func _hangs_together() -> void:
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
 	for id: String in story.tales.keys() + game.cinema.book.keys():
 		# The ends of missions, kisses and weddings are found by their names: game_endings.gd, game_regard.gd.
-		if not told.has(id) and not id.begins_with("end_") and not id.begins_with("kiss_") and not id.begins_with("wed_"): _bad.append("nobody tells " + id)
+		if not told.has(id) and not id.begins_with("end_") and not id.get_slice("_", 0) in ["kiss", "wed", "night", "morning"]: _bad.append("nobody tells " + id)
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
@@ -144,8 +144,17 @@ func _watched() -> void:
 			if not game.clear(cam.global_position + Vector3(0, 0.02, 0), cam.global_position + Vector3(0, 0.3, 0)): bad.append("%s: the camera is in something" % id)
 			game.cinema._next_shot()
 		await seconds(0.2)
+		# An evening goes on in the morning. It comes up in this list by itself.
+		if game.page == "scene" and "tell " + game.cinema.id in row.get("then", []):
+			game.cinema.finish()
+			await seconds(0.2)
 		if game.page != "": bad.append(id + " does not end")
-		if game.court.who("lan").global_position.distance_to(here) > 2.0: bad.append(id + " leaves people elsewhere")
+		# A night later they are where the hour has them.
+		var later: bool = row.get("then", []).any(func(line: String) -> bool: return line.begins_with("until"))
+		if later:
+			game.state.hour = 10.0
+			game.court.settle()
+		elif game.court.who("lan").global_position.distance_to(here) > 2.0: bad.append(id + " leaves people elsewhere")
 	check(bad.is_empty(), "%d scenes, %d s in all, begin, are seen, and end" % [game.cinema.book.size(), int(long)], bad)
 	game.tales.append("levy_comes")
 	await seconds(0.2)
