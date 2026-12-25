@@ -91,6 +91,7 @@ func input(e: InputEvent) -> void:
 			JOY_BUTTON_A: on.choose()
 			JOY_BUTTON_B, JOY_BUTTON_START: on.back()
 			JOY_BUTTON_BACK: on.back()
+			JOY_BUTTON_Y when on == book and game.travel.anywhere(): game.open("places")
 			JOY_BUTTON_DPAD_UP: on.move(Vector2i(0, -1))
 			JOY_BUTTON_DPAD_DOWN: on.move(Vector2i(0, 1))
 			JOY_BUTTON_DPAD_LEFT: on.move(Vector2i(-1, 0))

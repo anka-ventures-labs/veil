@@ -89,6 +89,9 @@ func _steps() -> Array[Callable]:
 func _open() -> void:
 	if site.is_empty(): site = Places.row(Places.first())
 	plan = JSON.parse_string(FileAccess.get_file_as_string(site.plan))
+	var used := {}
+	for b: Dictionary in plan.buildings: used[b.type] = true
+	Kit.keep(used)
 	add_child(field)
 	field.setup({"floor": -32.0})
 	daylight.latitude = plan.latitude

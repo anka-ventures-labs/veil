@@ -348,7 +348,7 @@ func _draw() -> void:
 		2: _people(f)
 		3: _six(f)
 		4: _paper_list(f)
-	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close"][mini(leaf, 1)]
+	var words: String = ("LB, RB to turn the page     A to choose     B to close" + ("     Y  travel" if leaf == 0 and game.travel.anywhere() else "")) if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close"][mini(leaf, 1)]
 	txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
 
 
