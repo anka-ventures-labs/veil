@@ -16,22 +16,29 @@ stands another, all the way up the avenue, and the last of them is not the Emper
 
 ## Acts
 
-What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 and 2 are built so. Acts 3 to 5 have
+What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 to 3 are built so. Acts 4 and 5 have
 no places of their own yet: their missions are played in Lingzhou, so that the game can be finished.
 
 | | Act | Main missions | At the end | What changes |
 | --- | --- | --- | --- | --- |
 | 1 | The Farm (Stone Ford) | Waking Up. The Other Soldier. Get Your Gear Back. The Tax Captain | Captain Kou: shoot him, frighten him off, fight, pay, or do nothing | His orders carry the seal of the city. The village calls the player the Ghost |
 | 2 | The City (Lingzhou) | Into the City. The Teahouse. The Secret Ledger. The Magistrate. A Familiar Bandage. The Arrest List. Poisoned Salt. The Salt Merchant | Jin Luo: from Kiln Knoll, close by, in public, or for ransom | Salt gets cheap. In the palace Steward Cao puts the Ghost on a list, and General Wu's soldiers march out to the east road |
-| 3 | The General | The Censor. The General | General Wu | Who writes the lists |
-| 4 | The Palace | Pike in the Palace. The Hidden Grain. The Emperor. The Man Behind It All | Grand Steward Cao | Everybody above the city |
+| 3 | The Border (Last Well) | The Border Road. Last Well. The Pay Caravan. The Letters That Were Never Sent. The Captain in the Cell. General Wu | General Wu: from Red Bluff, in a duel, with his own letters, or by his soldiers | The army goes home, or falls apart. The road is open |
+| 4 | The Palace | The Censor. Pike in the Palace. The Hidden Grain. The Emperor. The Man Behind It All | Grand Steward Cao | Everybody above the city |
 | 5 | The Storm Returns | The Storm Returns | Nobody: go home, or stay | The end |
 
 In Act 2 one thing leads to the next: Shen's ledger names Jin, the porter's bandage leads to Vega, her
 patients have burned mouths, and the salt that burned them is Jin's.
 
+In Act 3 the palace's man in the camp, Inspector Pei, robs the army of its pay and keeps the general's nine letters, so
+that hungry men will march on Lingzhou. Wu does not know it. Roshan's caravan brings the pay, Nara knows who is in the
+camp, and Captain Meng sits in a cell for asking to go home. Pei's orders have the seal of the palace and no name. Lin Yue knows the
+hand, and with her Act 4 begins.
+
 Titles, places, bosses and how each can end are the `acts` of `missions.json`. The last mission of an Act has its
 boss. A scene that `ends` "act 2" closes the Act, and `next` says what follows a scene.
+
+Asides of Act 3, all at Last Well: a hideout, Sergeant Hu's lessons, the men at Wolf Well, the toll post, Doctor Ning's medicine.
 
 Asides: Fen's tools and Zhen on the mountain in Act 1, a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
 Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who want the Ghost.
@@ -46,7 +53,7 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 - **Dry, short, kind.** People talk about food, feet and money while they mean something else. No speeches, no "chosen one".
 - **Love.** Lan (26), Su Yin (34) and Wu Qing (28) are grown women with work of their own and an opinion of him. Affection comes from what he does
   and pays attention to, they may say it first, a no is taken well on both sides, and a scene ends at a kiss or at the door.
-  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none.
+  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none. At Last Well there are Roshan (31), Nara (28) and Doctor Ning (33), each after a mission.
 
 ## How it is told, from quiet to loud
 
@@ -75,6 +82,7 @@ Draw it before believing it: `tests/scene_views.gd -- OUT world Low name:hour`.
 | Vega, Pike, Owens, Captain Dolan | The team | The medic found a job. The engineer needs forgiving. Owens is under a post with his name on it upside down. Of Dolan there are three clicks on a radio |
 | Ma Kuan, Novice An, Old Geng | Friends of the first version | As before |
 | Captain Kou | Collects the tax in Stone Ford | More than he was sent for. `acts` in `missions.json` |
+| Sergeant Hu, Captain Meng, Inspector Pei | The border | Horses. To go home. That the army is hungry |
 | Shen, Qiao, Jin, Wu, Lin, Zhao | Those who are to be dealt with | `court.json` |
 | Grand Steward Cao | Behind them | That it adds up |
 
