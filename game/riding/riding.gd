@@ -8,8 +8,10 @@ extends Node3D
 const Steed := preload("res://game/riding/steed.gd")
 const Cart := preload("res://game/riding/cart.gd")
 const Folk := preload("res://game/riding/folk.gd")
+const Company := preload("res://game/riding/company.gd")
+const Stalls := preload("res://game/riding/stalls.gd")
+const Road := preload("res://game/riding/road.gd")
 const Ride := preload("res://people/ride.gd")
-const Props := preload("res://props/props.gd")
 const Senses := preload("res://game/watch/senses.gd")
 const FILE := "res://game/riding/places.json"
 
@@ -25,17 +27,11 @@ const TRUSTS := 260.0
 ## Out of so many metres it comes into sight when it was brought from a stable.
 const COMES_FROM := 75.0
 const FINDS := 22.0
-## Coin for a new brand, a day's food, and what can be put on a horse.
-const BRAND := 8
-const FOOD := 1
-const GEAR := {"shoes": ["Iron shoes", 10, "Faster"], "saddle": ["High saddle", 14, "Hard to throw you off"], "armour": ["Quilted armor", 24, "Takes more hits"]}
 ## Radians to either side of the horse's head within which he can shoot.
 const SHOOTS := 2.25
 const NAMES := ["Cloud", "Pepper", "Autumn", "Swallow", "Ember", "Willow", "Thunder", "Barley", "Frost", "Magpie", "Copper", "River"]
 ## What the hands may hold in the saddle.
 const HANDY := ["", "pistol", "sword", "crossbow"]
-## Metres of road on which so many riders are about, by day.
-const TRAFFIC := 3
 
 var game: Node3D
 var steeds: Array[Node3D] = []
@@ -43,6 +39,11 @@ var folk: Array[Node3D] = []
 ## What he sits on, or is getting on or off, or null.
 var on: Node3D
 var favourite := 0
+## Somebody of the story who rides along. See company.gd.
+var company: RefCounted
+## The stables as places and as a page, and who else is on horseback.
+var stalls: Node3D
+var road: RefCounted
 ## {id, name, at, yaw, rail: [{at, yaw}], post, keeper, row}
 var yards: Array[Dictionary] = []
 ## C lets it walk, however long W is held.
@@ -58,9 +59,6 @@ var _grabbed := 0
 var _grabbed_at := -9.0
 var _swing := {}
 var _side := 1.0
-var _hunted := 0.0
-var _posse_at := -999.0
-var _way := PackedVector3Array()
 var _pistol: Node3D
 var _late: Array = []
 var _follow_look := 0.0
@@ -72,6 +70,14 @@ var _rng := RandomNumberGenerator.new()
 func setup(of: Node3D) -> void:
 	game = of
 	_rng.seed = 5150
+	company = Company.new(game)
+	stalls = Stalls.new()
+	stalls.game = game
+	stalls.riding = self
+	add_child(stalls)
+	road = Road.new()
+	road.game = game
+	road.riding = self
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var book: Dictionary = game.world.city.places if game.world.get("city") else game.world._places
 	for r: Dictionary in data.stables:
@@ -84,18 +90,18 @@ func setup(of: Node3D) -> void:
 		y.post = _stand_by(at, yaw, Vector3(4.6, 0, 1.4), PI)
 		yards.append(y)
 		book[r.id] = {"id": r.id, "kind": "stable", "tag": "stable", "at": at, "yaw": yaw, "size": Vector3(10, 3, 6)}
-		_build(y)
+		stalls.build(y)
 		for h: Dictionary in r.get("horses", []): _put_out(h, y.rail[int(h.slot)], r.name)
 	for r: Dictionary in data.tethers:
 		var from: Dictionary = game.world.place(r.place) if r.place != "" else {"at": Vector3.ZERO, "yaw": 0.0}
 		if from.is_empty(): continue
 		var at := _ground(from.at + Basis(Vector3.UP, from.yaw) * Vector3(r.off[0], r.off[1], r.off[2]))
-		_post(at)
+		stalls.post(at)
 		_put_out(r, {"at": at + Basis(Vector3.UP, from.yaw + float(r.yaw)) * Vector3(0, 0, 1.15), "yaw": from.yaw + float(r.yaw)}, r.whose)
 	var land: Variant = game.world.get("country")
 	if land and land.has_method("ways"):
 		var way: Dictionary = land.ways().get(data.road, {})
-		for p: Array in way.get("points", []): _way.append(Vector3(p[0], p[1], p[2]))
+		for p: Array in way.get("points", []): road.way.append(Vector3(p[0], p[1], p[2]))
 
 
 func _ground(at: Vector3) -> Vector3:
@@ -153,65 +159,6 @@ func remove(s: Node3D) -> void:
 	s.queue_free()
 
 
-# ------------------------------------------------------- what stands there
-
-## A rail with a trough, an awning for whoever keeps it, hay and wood.
-func _build(y: Dictionary) -> void:
-	var turn := Transform3D(Basis(Vector3.UP, y.yaw), y.at)
-	for x: float in [-3.7, -1.2, 1.3, 3.6]: _pole(turn * Vector3(x, 0, -1.75), 1.12, 0.055)
-	_pole(turn * Vector3(-3.95, 1.02, -1.75), 7.8, 0.045, turn.basis * Vector3.RIGHT)
-	_pole(turn * Vector3(-3.95, 0.55, -1.75), 7.8, 0.035, turn.basis * Vector3.RIGHT)
-	for row: Array in [["trough", Vector3(-1.9, 0, -2.25), 0.0], ["trough", Vector3(1.6, 0, -2.25), 0.0], ["stall", Vector3(4.8, 0, -0.6), 0.0], ["firewood", Vector3(6.7, 0, -1.4), 0.2], ["sacks", Vector3(6.6, 0, 1.0), 1.2], ["bucket", Vector3(3.4, 0, -0.9), 0.4], ["spade", Vector3(3.1, 0, -1.5), 0.0], ["lantern_post", Vector3(-4.6, 0, -1.4), PI * 0.5]]:
-		_prop(row[0], turn * (row[1] as Vector3), y.yaw + float(row[2]))
-
-
-func _prop(what: String, at: Vector3, yaw: float) -> void:
-	at = _ground(at)
-	var solid: Shape3D = Props.solid(what) if what != "stall" else null
-	var node := StaticBody3D.new()
-	node.collision_mask = 0
-	node.set_meta("stuff", "wood" if what != "trough" else "stone")
-	node.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	add_child(node)
-	if solid:
-		var shape := CollisionShape3D.new()
-		shape.shape = solid
-		if solid is BoxShape3D or solid is CylinderShape3D: shape.position.y = Props.size(what).y * 0.5
-		node.add_child(shape)
-	if DisplayServer.get_name() == "headless": return
-	var look: Node3D = Props.make(what)
-	(look as GeometryInstance3D).visibility_range_end = 140.0
-	node.add_child(look)
-
-
-func _pole(at: Vector3, long: float, thick: float, way := Vector3.UP) -> void:
-	var node := StaticBody3D.new()
-	node.collision_mask = 0
-	node.set_meta("stuff", "wood")
-	var y := way.normalized()
-	var x := Vector3.RIGHT if way == Vector3.UP else Vector3.UP
-	node.transform = Transform3D(Basis(x, y, x.cross(y)), (_ground(at) if way == Vector3.UP else at) + way * long * 0.5)
-	add_child(node)
-	var shape := CollisionShape3D.new()
-	var round_ := CylinderShape3D.new()
-	round_.radius = thick
-	round_.height = long
-	shape.shape = round_
-	node.add_child(shape)
-	if DisplayServer.get_name() == "headless": return
-	# A trunk of the woodpile, as thin as a pole.
-	var look: MeshInstance3D = Props.make("log")
-	var s := Props.size("log")
-	look.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5).scaled(Vector3(thick * 2.0 / s.y, long / s.x, thick * 2.0 / s.z)), Vector3(0, 0, -thick))
-	look.visibility_range_end = 140.0
-	node.add_child(look)
-
-
-## A single post to tie a horse to.
-func _post(at: Vector3) -> void:
-	_pole(at, 1.15, 0.07)
-
-
 # -------------------------------------------------------------------- frame
 
 func _process(_dt: float) -> void:
@@ -264,6 +211,7 @@ func tick(dt: float) -> void:
 			call_horse()
 	_come(dt)
 	_blade(dt)
+	company.tick(dt)
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 1.0
@@ -286,13 +234,25 @@ func _second() -> void:
 			var k := _person(y.row.keeper.role, int(y.row.keeper.seed), y.post.at)
 			k.take_up("keeper", y.row.keeper.name, y.post.at, y.post.yaw)
 			y.keeper = k
+	_keep_missions()
 	_stand_again()
-	_traffic(me)
-	_posse(me)
+	road.traffic(me)
+	road.posse(me)
 	if on and mounted():
 		if on.trust < 1.0: on.trust = minf(1.0, on.trust + _rode * 0.00035)
 		_rode = 0.0
 		if not on.stolen and on.known_at < INF: on.known_at = INF
+
+
+## What the steps under way want of horses is there, whenever they are looked
+## at: `horse` {name, kind, at} is his, and `rides` somebody beside him.
+func _keep_missions() -> void:
+	var rides := {}
+	for r: Dictionary in game.missions.under_way():
+		var s: Dictionary = game.missions.step_of(r.id)
+		if s.has("horse") and by_name(s.horse.name) == null: deed(["gift", s.horse.kind, s.horse.at, s.horse.name])
+		if s.has("rides"): rides = s.rides
+	company.want(rides)
 
 
 func _person(role: String, looks: int, at: Vector3) -> Node3D:
@@ -308,7 +268,7 @@ func _person(role: String, looks: int, at: Vector3) -> Node3D:
 func _stand_again() -> void:
 	for s in steeds.duplicate():
 		if s.mode == s.DEAD and s.away > 70.0 and s != on: remove(s)
-		elif not s.mine and s.mode == s.LOOSE and s.away > 160.0 and s.owner_of != "":
+		elif not s.mine and not s.has_meta("keeps") and s.mode == s.LOOSE and s.away > 160.0 and s.owner_of != "":
 			if s.has_meta("stands") and not game.crowd.in_view(s.get_meta("stands")[0]):
 				s.stolen = false
 				s.known_at = INF
@@ -908,7 +868,7 @@ func robbed(at: Vector3, words: String, stars: int) -> bool:
 func to_drag(at: Vector3) -> Node3D:
 	if on != null: return null
 	for s in steeds:
-		if s.rider == null or not is_instance_valid(s.rider) or not s.rider.up() or absf(s.global_position.y - at.y) > 1.3: continue
+		if s.rider == null or not is_instance_valid(s.rider) or not s.rider.up() or game.friendly(s.rider) or absf(s.global_position.y - at.y) > 1.3: continue
 		if _touch(s, at).distance_to(at) < 2.4 and s.speed < 6.5: return s.rider
 	return null
 
@@ -975,92 +935,6 @@ func seat(who: Node3D, s: Node3D) -> void:
 	who.person.seat = func() -> Dictionary: return Ride.sit(s.body, {"speed": s.speed}) if is_instance_valid(s) and s.is_inside_tree() else {}
 
 
-# ---------------------------------------------------- those who ride past
-
-func _traffic(me: Vector3) -> void:
-	if _way.size() < 4 or game.crowd.shut or game.player.gone: return
-	var at := 0
-	for i in range(0, _way.size(), 4): if _way[i].distance_to(me) < _way[at].distance_to(me): at = i
-	if _way[at].distance_to(me) > 170.0: return
-	var hour: float = game.state.hour
-	var want := TRAFFIC if game.state.between(hour, 6.0, 18.5) else (1 if game.state.between(hour, 5.0, 21.0) else 0)
-	var have := folk.filter(func(f: Node3D) -> bool: return is_instance_valid(f) and f.job == "rider" and f.up()).size()
-	if have >= want: return
-	# From round a bend, some way ahead or behind.
-	var step := _rng.randi_range(45, 85) * (1 if _rng.randf() < 0.65 else -1)
-	var from := at + step
-	if from < 1 or from > _way.size() - 2: from = at - step
-	if from < 1 or from > _way.size() - 2: return
-	var here: Vector3 = game.ways.nearest(_way[from])
-	if game.crowd.in_view(here) and here.distance_to(me) < 110.0: return
-	var row: Dictionary = _one([{"kind": "courier", "role": "servant", "name": "a courier", "pace": 3.0}, {"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, {"kind": "mule", "role": "merchant", "name": "a merchant", "pace": 1.9},
-		{"kind": "pony", "role": "townsman", "name": "a traveller", "pace": 2.6}])
-	# Past him, whichever way that is.
-	_make_rider(row, here, game.ways.nearest(_way[2] if from > at else _way[_way.size() - 3]))
-
-
-## Somebody in a saddle on his way from one place to another.
-func _make_rider(row: Dictionary, here_: Vector3, to: Vector3) -> Node3D:
-	var who := _person(row.role, _rng.randi() % 900, here_)
-	who.take_up("rider", row.name, here_, atan2(-(to - here_).x, -(to - here_).z))
-	who.to = to
-	who.home = to
-	who.quick = row.pace
-	var s := add(row.kind, _rng.randi() % 900)
-	s.owner_of = row.name
-	s.title = Steed.KINDS[row.kind].name
-	seat(who, s)
-	who.go(who.to, row.pace)
-	return who
-
-
-## At the end of his way, out of sight.
-func rode_off(who: Node3D) -> void:
-	if game.crowd.in_view(who.global_position) and who.away < 80.0:
-		who.to = game.ways.nearest(_way[2] if _way[2].distance_to(who.global_position) > 60.0 else _way[_way.size() - 3])
-		return
-	var s: Node3D = who.steed
-	folk.erase(who)
-	game.ways.forget(who)
-	who.queue_free()
-	if is_instance_valid(s):
-		s.rider = null
-		remove(s)
-
-
-## Two of the watch on horses, when he rides away from those on foot. They are
-## faster than a tired horse and slower than a good one.
-func _posse(me: Vector3) -> void:
-	if not mounted() or not game.watch.hunted() or game.watch.heat().level < 2:
-		_hunted = maxf(0.0, _hunted - 0.5)
-		return
-	_hunted += 1.0
-	if _hunted < 9.0 or game.state.elapsed - _posse_at < 120.0: return
-	if game.watch.guards.any(func(g: Node3D) -> bool: return g.up() and g.steed != null): return
-	# In behind him, where he cannot see them come.
-	for i in 14:
-		var a: float = on.yaw + PI + _rng.randf_range(-1.2, 1.2)
-		var at: Vector3 = game.ways.nearest(me + Vector3(-sin(a), 0, -cos(a)) * _rng.randf_range(55.0, 80.0))
-		if game.crowd.in_view(at) or at.distance_to(me) < 45.0 or absf(at.y - me.y) > 25.0 or game.over(at) > 1.5: continue
-		var way: PackedVector3Array = game.ways.find(at, me)
-		if way.size() < 2 or way[-1].distance_to(me) > 6.0: continue
-		_posse_at = game.state.elapsed
-		for k in 2:
-			var g: Node3D = game.watch._enlist({"kind": "reserve"}, game.ways.nearest(at + Vector3(1.6 * k, 0, 0.6)), false, false)
-			g.title = "Mounted guard"
-			g.person.hold("sword")
-			var s := add("war" if k == 0 else "courier", 400 + _rng.randi() % 90)
-			s.owner_of = "the watch"
-			s.title = Steed.KINDS[s.kind].name
-			seat(g, s)
-			g._know(me)
-			g.meter = 1.0
-			g.mind = g.Mind.HUNT
-			g.go(me, 5.0, true)
-		game.note("Mounted guards are coming after you.")
-		return
-
-
 # -------------------------------------------------------- his own horses
 
 func by_id(id: int) -> Node3D:
@@ -1093,6 +967,7 @@ func adopt(s: Node3D, name_ := "") -> void:
 
 
 func stable_label() -> String:
+	if fav() == null: _keep_missions()
 	var s := _to_stable()
 	return "Stable %s here" % s.title if s else "Stable"
 
@@ -1403,135 +1278,6 @@ func open_yard(y: Dictionary) -> void:
 	game.open("stable")
 
 
-## What a stable offers: a row for each thing, in the shape of ui/pages.gd.
-func page(out: Array[Dictionary]) -> void:
-	if here.is_empty(): return
-	var coin: int = game.state.bag.coin
-	var close := func() -> void: game.open("")
-	var pay := func(much: int) -> void:
-		game.state.give("coin", -much)
-		game.cues.play("coin")
-	var mine := own()
-	var guest := _to_stable()
-	if guest and not guest.mine: out.append({"label": "Keep the stolen %s here" % Steed.KINDS[guest.kind].name.to_lower(), "off": mine.size() >= MOST, "help": "It becomes yours. Its brand is still known until the smith changes it.", "act": func() -> void: put_up(guest, here)})
-	for s: Node3D in mine:
-		out.append({"label": s.title, "note": "%s%s" % [Steed.KINDS[s.kind].name, ", favourite" if s.id == favourite else ""], "head": true})
-		var about := "%s\nTrust %d%%   Health %d%%\nIt %s." % [Steed.KINDS[s.kind].name, roundi(s.trust * 100), roundi(100.0 * s.health / s.full()), "has eaten today" if s.fed_on == game.state.day else "is hungry"]
-		if in_stall(s) and (s.get_meta("stall") != here.id or s.away > 20.0): out.append({"label": "Bring %s out" % s.title, "help": about, "act": func() -> void:
-			bring_out(s, here)
-			close.call()})
-		elif not in_stall(s): out.append({"label": "Stable %s here" % s.title, "help": about, "act": func() -> void: put_up(s, here)})
-		if s.id != favourite: out.append({"label": "Make %s your favourite" % s.title, "help": "Your favourite comes when you hold the whistle key.", "act": func() -> void:
-			favourite = s.id
-			game.cues.play("choose")})
-		if s.fed_on != game.state.day: out.append({"label": "Feed %s" % s.title, "note": "%d coin" % FOOD, "off": coin < FOOD, "help": "Once a day. It trusts you more and runs longer.", "act": func() -> void:
-			pay.call(FOOD)
-			s.fed_on = game.state.day
-			s.trust = minf(1.0, s.trust + 0.08)
-			game.state.facts["did.fed_horse"] = true})
-		if s.groomed_on != game.state.day: out.append({"label": "Groom %s" % s.title, "help": "Once a day. It trusts you more.", "act": func() -> void:
-			s.groomed_on = game.state.day
-			s.trust = minf(1.0, s.trust + 0.07)
-			game.cues.play("cloth")})
-		if s.stolen: out.append({"label": "New brand for %s" % s.title, "note": "%d coin" % BRAND, "off": coin < BRAND, "help": "The smith burns a new brand over the old one. Guards will not know the horse any more.", "act": func() -> void:
-			pay.call(BRAND)
-			s.stolen = false
-			s.known_at = INF
-			game.cues.play("build")})
-		for g: String in GEAR:
-			if s.gear.has(g): continue
-			out.append({"label": "%s for %s" % [GEAR[g][0], s.title], "note": "%d coin" % GEAR[g][1], "off": coin < int(GEAR[g][1]), "help": GEAR[g][2] + ".", "act": func() -> void:
-				pay.call(int(GEAR[g][1]))
-				s.gear[g] = true
-				game.cues.play("build")})
-		if s.cart: out.append({"label": "Take the %s off" % Cart.KINDS[s.cart.kind].name.to_lower(), "help": "It stays here, and you can harness it again.", "act": func() -> void:
-			game.state.facts["own." + s.cart.kind] = true
-			_unharness(s)})
-		else: for c: String in Cart.KINDS: if game.state.know("own." + c) and not steeds.any(func(o: Node3D) -> bool: return o.mine and o.cart and o.cart.kind == c): out.append({"label": "Harness %s to the %s" % [s.title, Cart.KINDS[c].name.to_lower()], "off": in_stall(s) and s.get_meta("stall") != here.id, "act": func() -> void: _harness(s, c)})
-		out.append({"label": "Sell %s" % s.title, "note": "+%d coin" % (Steed.KINDS[s.kind].coin / 3), "off": mine.size() < 2 or s == on, "help": "You cannot sell your only horse.", "act": func() -> void:
-			game.state.give("coin", Steed.KINDS[s.kind].coin / 3)
-			s.mine = false
-			remove(s)
-			if favourite == s.id: favourite = own()[0].id
-			game.cues.play("coin")})
-	out.append({"label": "Buy", "head": true})
-	for kind: String in here.row.sells:
-		var k: Dictionary = Steed.KINDS[kind]
-		out.append({"label": k.name, "note": "%d coin" % k.coin, "off": coin < int(k.coin) or mine.size() >= MOST, "help": "Top speed %d m/s, gallops for %d seconds.%s" % [k.gallop, k.wind, " Your stable is full." if mine.size() >= MOST else ""], "act": func() -> void:
-			pay.call(int(k.coin))
-			var s := add(kind, _rng.randi() % 900)
-			adopt(s)
-			_to_rail(s, here)
-			game.note("%s is yours. It stands at the rail." % s.title)})
-	for c: String in Cart.KINDS:
-		if game.state.know("own." + c): continue
-		out.append({"label": Cart.KINDS[c].name, "note": "%d coin" % Cart.KINDS[c].coin, "off": coin < int(Cart.KINDS[c].coin), "help": "Hides two bodies, and nobody at a gate looks inside if you are dressed for the place. Harness a horse to it.", "act": func() -> void:
-			pay.call(int(Cart.KINDS[c].coin))
-			game.state.facts["own." + c] = true})
-	var why := cannot_travel()
-	var first := true
-	for y in yards:
-		if y.id == here.id or not game.state.found.has("stable " + y.id): continue
-		if first: out.append({"label": "Travel", "head": true})
-		first = false
-		out.append({"label": "Ride to %s" % y.name, "note": game.missions.span(maxf(0.35, hours_to(y))), "off": why != "", "help": why if why != "" else "Time passes on the way.", "act": func() -> void: travel(y.id)})
-	out.append({"label": "Goodbye", "act": close})
-
-
-# ------------------------------------------------------------------ travel
-
-## Every stable of this place, for the map: [{id, name, at, found}].
-func stables() -> Array:
-	return yards.map(func(y: Dictionary) -> Dictionary: return {"id": y.id, "name": y.name, "at": y.at, "found": game.state.found.has("stable " + y.id)})
-
-
-func hours_to(y: Dictionary) -> float:
-	return game.player.global_position.distance_to(y.at) / 420.0
-
-
-## Why not now, in words, or "".
-func cannot_travel() -> String:
-	if game.watch.hunted() or not game.watch.calm(): return "Not while guards are looking for you."
-	if game.player.carrying: return "Not with somebody on your shoulder."
-	if game.player.gone: return "Not now."
-	return ""
-
-
-## From where he is to a stable that he has found. His horse comes along.
-## Says whether it went.
-func travel(id: String) -> bool:
-	var y := yard(id)
-	if y.is_empty() or not game.state.found.has("stable " + id): return false
-	var why := cannot_travel()
-	if why != "":
-		game.note(why)
-		return false
-	var hours := maxf(0.35, hours_to(y))
-	var s := on if on else fav()
-	if on: _loose()
-	game.open("")
-	game.state.elapsed += hours * 60.0
-	game.state.pass_time(hours)
-	game._set_clock()
-	game.watch.pass_hours(hours)
-	var p: Node3D = game.player
-	p.doing = ""
-	p.velocity = Vector3.ZERO
-	p.global_position = game.ways.nearest(y.at + Basis(Vector3.UP, y.yaw) * Vector3(1.0, 0, 2.6)) + Vector3(0, 0.05, 0)
-	p.yaw = y.yaw
-	game.court.settle()
-	game.crowd.fill()
-	if s and s.alive() and (s.mine or s.stolen) and not s.cart:
-		s.remove_meta("stall")
-		_to_rail(s, y)
-		s.remove_meta("stall")
-		_last = s.id
-	game.cues.play("hoof_earth")
-	game.note("%s. %s later." % [y.name, game.missions.span(hours).capitalize()])
-	game.autosave()
-	return true
-
-
 # ------------------------------------------------------ what others ask
 
 ## What a guard makes of him on a horse: rows as in disguise.gd.
@@ -1605,7 +1351,8 @@ func here_now() -> Dictionary:
 
 ## Results of the story: `do horse ...`.
 ##   gift <kind> <stable> <name>   one of his own stands at that rail
-func deed(w: PackedStringArray) -> void:
+##   off                           he and whoever rides along stand on their feet, for a scene
+func deed(w: Array) -> void:
 	match w[0]:
 		"gift":
 			if by_name(w[3]) != null: return
@@ -1619,7 +1366,15 @@ func deed(w: PackedStringArray) -> void:
 			_last = s.id
 			_to_rail(s, y)
 			s.remove_meta("stall")
-		_: push_error("Unknown deed of horses: " + " ".join(w))
+		"off":
+			company.off_now()
+			if on == null: return
+			var s := on
+			var at := _foot(s, -1.0)
+			if not _stands(at, s): at = _foot(s, 1.0)
+			_loose()
+			game.player.global_position = (at if _stands(at, s) else game.ways.nearest(s.global_position)) + Vector3(0, 0.05, 0)
+		_: push_error("Unknown deed of horses: " + " ".join(PackedStringArray(w)))
 
 
 func by_name(name_: String) -> Node3D:
@@ -1629,6 +1384,7 @@ func by_name(name_: String) -> Node3D:
 
 ## For a mission's mark {"horse": true}: where the favourite is, or null.
 func mark() -> Variant:
+	if fav() == null: _keep_missions()
 	var s := fav()
 	if s == null: return null
 	return s.global_position
@@ -1684,3 +1440,19 @@ func unpack(data: Dictionary) -> void:
 
 func _one(of: Array) -> Variant:
 	return of[_rng.randi() % of.size()]
+
+
+# ------------------------------------------------------------ for the others
+
+func page(out: Array[Dictionary]) -> void:
+	stalls.page(out)
+
+
+## Every stable of this place, for a map: [{id, name, at, found}].
+func stables() -> Array:
+	return stalls.stables()
+
+
+## From here to a stable that he has found, with his horse. Says whether it went.
+func travel(id: String) -> bool:
+	return stalls.travel(id)

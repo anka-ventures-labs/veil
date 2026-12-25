@@ -225,7 +225,7 @@ func _all() -> void:
 		var from: Vector3 = game.ways.nearest(Vector3(262, 5, 9))
 		var s: Node3D = await horse(from, PI * 0.5, "courier")
 		await up(s)
-		game.riding._make_rider({"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, s.global_position + Vector3(-16, 0, -4.5), s.global_position + Vector3(40, 0, 0))
+		game.riding.road.make_rider({"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, s.global_position + Vector3(-16, 0, -4.5), s.global_position + Vector3(40, 0, 0))
 		game.player.wish = Vector2(0, -1)
 		await seconds(2.0)
 		game.view.make_current()
@@ -247,7 +247,7 @@ func _all() -> void:
 		game.open("")
 	if _on("drag"):
 		await horse(at + Vector3(-6, 0, 4), -PI * 0.5)
-		var who: Node3D = game.riding._make_rider({"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, at, at + Vector3(20, 0, 0))
+		var who: Node3D = game.riding.road.make_rider({"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, at, at + Vector3(20, 0, 0))
 		await seconds(1.2)
 		var s: Node3D = who.steed
 		await put(s.global_position + s.side() * 1.5, s.yaw)

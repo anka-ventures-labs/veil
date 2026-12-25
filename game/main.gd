@@ -741,7 +741,7 @@ func _deed(line: String) -> void:
 			match w[0]:
 				"cue": cues.play(w[1])
 				"tell": tales.append(w[1])
-				"do" when w.size() > 2 and w[1] == "horse": riding.deed(w.slice(2))
+				"do" when w.size() > 2 and w[1] == "horse": riding.deed(Array(w.slice(2)))
 				"do" when w.size() > 2 and w[1] == "care": call_deferred("_care", w[2])
 				"do" when w.size() > 2 and w[1] == "drill": fight.practise(w[2])
 				"scene": scenes.set_up(w[1])

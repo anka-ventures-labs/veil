@@ -448,7 +448,7 @@ func _arms() -> void:
 	await seconds(0.6)
 	key("run", false)
 	key("forward", false)
-	check(not g.up(), "in passing it cuts him down", [g.life, g.grit])
+	check(not g.up(), "in passing it cuts him down", [g.life, g.grit, g.global_position.snappedf(0.1), s.global_position.snappedf(0.1), s.speed, s.refuses, s._ahead])
 	key("back")
 	await seconds(2.0)
 	key("back", false)
@@ -520,7 +520,7 @@ func _hunted() -> void:
 	key("forward", false)
 	check(stood or game.riding.on == null, "a pony does not run into a levelled spear", s.refuses)
 	s = await mounted(ROAD, -PI * 0.5, "courier", 0.9)
-	game.riding._hunted = 20.0
+	game.riding.road.hunted = 20.0
 	g = one_guard(Vector3(9, 0, 5), -PI * 0.5)
 	g.meter = 1.0
 	g._know(game.player.global_position)
@@ -530,7 +530,7 @@ func _hunted() -> void:
 	key("run")
 	var came := await until(func() -> bool:
 		game.state.health = game.State.FULL
-		game.riding._hunted = 20.0
+		game.riding.road.hunted = 20.0
 		return game.watch.guards.any(func(o: Node3D) -> bool: return is_instance_valid(o) and o.steed != null), 8.0)
 	key("run", false)
 	key("forward", false)
@@ -538,8 +538,11 @@ func _hunted() -> void:
 	if came:
 		var m: Node3D = game.watch.guards.filter(func(o: Node3D) -> bool: return o.steed != null)[0]
 		var before: float = m.away
-		await seconds(5.0)
-		check(is_instance_valid(m) and m.away < before - 12.0, "and are fast", [before, m.away])
+		var fast := 0.0
+		for i in 50:
+			await seconds(0.1)
+			if is_instance_valid(m): fast = maxf(fast, Vector2(m.velocity.x, m.velocity.z).length())
+		check(is_instance_valid(m) and fast > 8.0 and fast < 11.5, "and are fast, though not as fast as a good horse", [before, m.away, fast])
 
 
 func _loads() -> void:
@@ -697,55 +700,83 @@ func _by_road() -> void:
 	print("  took %.0f s for %.0f m" % [game.state.elapsed - t, game.riding._long(way)])
 
 
-## The mission that teaches it, from the first word to the last, as the screen
-## says it.
+## The mission in which Lan teaches it, from the first word to the last, as the
+## screen says it.
 func _first_horse() -> void:
 	part("The First Horse")
 	let_go()
 	await fresh(9.0)
 	await empty_streets()
 	game.missions.state.missions.at.clear()
+	game.state.facts.merge({"lan.met": true, "zhou.fed": true, "levy.over": true, "paper owens_tag": true, "lan.shrine": true}, true)
 	game.endings_too = true
 	game.missions.begin("first_horse")
 	game.missions.follow("first_horse")
+	game.court.settle()
 	var p: Node3D = game.player
+	var lan: Node3D = game.court.who("lan")
+	var fond: int = int(game.state.bonds.get("lan", 0))
 	var step := func() -> String: return game.missions.step_of("first_horse").get("id", "")
-	await put(game.ways.nearest(game.guide.goal().at))
+	await put(game.ways.nearest(game.guide.goal().at + Vector3(0.8, 0, 0.8)))
 	p.puppet = false
 	await seconds(1.0)
-	check(game.beacon.inside and game.reach.wanted(game.reach.use), "at the stable the marker says what to press", game.reach.use.get("label", ""))
+	check(game.beacon.inside and game.reach.wanted(game.reach.use), "Lan waits at the stable, and the marker says what to press", game.reach.use.get("label", ""))
 	await tap("use")
-	await seconds(0.3)
-	check(game.page == "scene", "a scene follows", game.page)
-	game.cinema.finish()
-	await seconds(0.8)
+	for i in 4:
+		await seconds(0.2)
+		if game.page == "talk": game.choose(game.choices()[0])
+	await seconds(1.3)
 	var s: Node3D = game.riding.by_name("Cloud")
-	check(step.call() == "mount" and s != null, "Cloud is his to try", step.call())
+	check(step.call() == "mount" and s != null, "Cloud is at the rail", step.call())
 	check(game.guide.goal().at.distance_to(s.global_position) < 0.5, "and the marker stands on her", game.guide.goal())
 	await put(s.beside(-1.0, 1.0))
 	await seconds(0.3)
 	await tap("use")
 	await until(func() -> bool: return game.riding.mounted(), 6.0)
-	await seconds(0.6)
+	check(await until(func() -> bool: return lan.steed != null, 14.0), "Lan gets on a horse too")
 	check(step.call() == "ride", "in the saddle it goes on", step.call())
 	var way: PackedVector3Array = game.ways.find(s.global_position, game.guide.goal().at)
-	await steer(s, way, 120.0)
-	await seconds(0.6)
-	check(step.call() == "call", "at Stone Ford he is told to get off and call", [step.call(), s.global_position.snappedf(0.1)])
-	await tap("use")
-	await until(func() -> bool: return p.doing == "", 6.0)
+	var beside := [0, 0]
+	var there := [false]
+	var ride := func() -> void: there[0] = await steer(s, way, 150.0)
+	ride.call()
+	while not there[0] and step.call() == "ride":
+		await seconds(0.5)
+		beside[1] += 1
+		if lan.away < 14.0: beside[0] += 1
+	let_go()
+	check(game.state.know("said.ride_1"), "they talk on the way", [game.state.know("said.ride_1"), game.state.know("said.ride_2"), game.state.know("said.ride_3")])
+	check(beside[0] > beside[1] * 0.7, "and she keeps beside him", beside)
+	check(await until(func() -> bool: return game.page == "scene", 5.0) and p.doing == "" and lan.steed == null, "where she found him both get off for a scene", [game.page, p.doing, p.global_position.snappedf(0.1), way[-1].snappedf(0.1)])
+	game.cinema.finish()
+	await seconds(0.5)
+	check(step.call() == "call", "he is told to walk away and call", step.call())
 	p.puppet = true
 	await walk_to(game.ways.nearest(p.global_position + (p.global_position - s.global_position).normalized() * 9.0), false, 1.2, 14.0)
 	p.puppet = false
 	await seconds(0.3)
 	check("Cloud" in game.riding.hint(), "a prompt says which key", [game.riding.hint(), s.away])
 	await tap("whistle", 0.6)
-	check(await until(func() -> bool: return step.call() == "stable", 40.0), "she comes", [step.call(), s.away])
+	check(await until(func() -> bool: return step.call() == "race", 40.0), "she comes", [step.call(), s.away])
+	await seconds(0.5)
+	await put(s.beside(1.0, 1.0))
+	await seconds(0.3)
+	await tap("use")
+	await until(func() -> bool: return game.riding.mounted(), 6.0)
+	key("run")
+	await steer(s, game.ways.find(s.global_position, game.guide.goal().at), 120.0)
+	await seconds(0.6)
+	check(step.call() == "stable", "a race back", [step.call(), s.global_position.snappedf(0.1)])
+	await tap("use")
+	await until(func() -> bool: return p.doing == "", 6.0)
 	await put(game.ways.nearest(game.guide.goal().at))
 	await seconds(1.0)
 	check(game.reach.wanted(game.reach.use), "at the rail E puts her in the stable", game.reach.use.get("label", ""))
 	await tap("use")
 	check(await until(func() -> bool: return game.page == "scene", 8.0) and game.missions.done("first_horse"), "and a scene ends it", game.page)
-	check(game.riding.in_stall(s), "she stands at the rail in it")
+	check(int(game.state.bonds.get("lan", 0)) > fond, "Lan thinks more of him", [fond, game.state.bonds.get("lan", 0)])
+	check(game.riding.in_stall(s) and game.riding.fav() == s, "and Cloud is his, in the stable of Stone Ford")
 	game.cinema.finish()
+	await seconds(3.0)
+	check(lan.steed == null and not lan.with_me and not lan.person.seat.is_valid(), "Lan goes back to her day")
 	game.endings_too = false

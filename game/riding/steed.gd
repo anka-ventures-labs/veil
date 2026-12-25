@@ -627,7 +627,8 @@ func put(at: Vector3, to: float) -> void:
 
 func _dress() -> void:
 	global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	# What it leans into on a slope is the world's, and the body gets the way it goes.
+	# The body stands upright and finds the slope with its own hooves.
+	body.rotation.x = -pitch
 	body.move(forward() * speed, spin)
 
 
@@ -697,6 +698,7 @@ func carry(who: Node3D, dt: float) -> void:
 	velocity = v
 	if away < 70.0: _steps(dt)
 	global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	body.rotation.x = -pitch
 	body.move(forward() * speed, spin)
 
 

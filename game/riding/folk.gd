@@ -34,7 +34,7 @@ func think(dt: float) -> void:
 		return
 	if job == "rider":
 		if not walking():
-			if _flat_to(to) < 6.0: game.riding.rode_off(self)
+			if _flat_to(to) < 6.0: game.riding.road.rode_off(self)
 			else: go(to, quick)
 		return
 	if walking(): return
