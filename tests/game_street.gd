@@ -233,6 +233,25 @@ func _helped() -> void:
 	await seconds(0.8)
 	check(not is_instance_valid(m.who) or not m.who.up() or game.encounters.now.is_empty(), "or struck down, with one blow")
 	check(game.encounters.rows.all(func(r: Dictionary) -> bool: return not r.get("gives", {}).is_empty()), "as for every other help")
+	# Under the eyes of a guard. To stop a thief is no crime, to kill him is.
+	for how: String in ["hit", "found", "killed"]:
+		await fresh(12.0)
+		await empty_streets()
+		await put(YARD, 0.0)
+		game.encounters.begin(row, game.ways.nearest(YARD + Vector3(0, 0, -9)))
+		await seconds(0.2)
+		var thief: Node3D = game.encounters.marked().who
+		var g := one_guard(game.player.global_position + Vector3(6, 0, 0), PI * 0.5)
+		await put(thief.global_position + Vector3(1.4, 0, 0), PI * 0.5)
+		g.jump_to(game.player.global_position + Vector3(6, 0, 0))
+		g.rotation.y = PI * 0.5
+		game.player.want_run = true
+		if how == "killed": game.killed(thief, Vector3.ZERO, "knife")
+		else: game.knocked(thief, Vector3.ZERO)
+		if how == "found" and not game.bodies.row_of(thief).is_empty(): game.watch.found_body(g, game.bodies.row_of(thief))
+		await seconds(1.0)
+		var wanted: bool = game.watch.crime.stars > 0 or g.mind == g.Mind.HUNT
+		check(wanted == (how == "killed"), {"hit": "a guard who sees a thief stopped lets it be", "found": "one who finds him lying there raises no alarm", "killed": "but not a thief killed"}[how], [game.watch.crime, g.Mind.keys()[g.mind]])
 
 
 func _breath() -> void:

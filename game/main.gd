@@ -666,6 +666,11 @@ func say(who: Node3D, text: String, carries: float) -> void:
 
 # ---------------------------------------------------------------- what is done
 
+## One who has stolen and runs. To stop him is no crime; to kill him is.
+static func culprit(who: Variant) -> bool:
+	return is_instance_valid(who) and who.has_meta("runs") and not who.is_in_group("watch")
+
+
 func killed(who: Node3D, push: Vector3, how: String) -> void:
 	if how == "knife": done_with_knife()
 	if how != "blast" and how != "fall" and how != "drowned": watch.witnessed(who, true, how)
@@ -682,7 +687,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 		if court.six.has(who): story.apply(["fate %s dead" % who.row.id])
 		story.apply(who.row.get("death", []))
 	else: state.shift_trust(where, -2)
-	if not who.is_in_group("watch") and not court.six.has(who) and not who.is_in_group("thief") and who.get("bad") != true: regard.shame()
+	if not who.is_in_group("watch") and not court.six.has(who) and not culprit(who): regard.shame()
 	if how == "shot": state.facts["cracked"] = true
 	if how == "shot": court.alarm(who.global_position, 45.0)
 	crowd.fright(who.global_position, 14.0, false)

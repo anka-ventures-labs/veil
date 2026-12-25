@@ -59,7 +59,7 @@ func hide(r: Dictionary) -> void:
 func find(r: Dictionary) -> bool:
 	var ward: String = game.world.district(r.who.global_position)
 	var now: float = game.state.elapsed
-	var news: bool = now - r.since < OLD and r.since > _finds.get(ward, -INF)
+	var news: bool = now - r.since < OLD and r.since > _finds.get(ward, -INF) and not (r.who.life == r.who.Life.OUT and game.culprit(r.who))
 	for o in rows:
 		if o.hidden or o.found or o.who == game.player.carrying: continue
 		if o == r or o.who.global_position.distance_to(r.who.global_position) < AROUND:

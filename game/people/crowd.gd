@@ -414,7 +414,7 @@ func _notice() -> void:
 			_speak_up(who)
 	if here >= 3: _mislead()
 	for r: Dictionary in game.bodies.rows:
-		if r.hidden or r.found: continue
+		if r.hidden or r.found or r.who.life == r.who.Life.OUT and game.culprit(r.who): continue
 		var at: Vector3 = r.who.global_position
 		# A dark corner keeps it longer than a lit street.
 		for who: Node3D in game.around(at, lerpf(3.0, 9.0, clampf(game.light_at(at + Vector3(0, 0.4, 0)) * 1.6, 0.0, 1.0))):

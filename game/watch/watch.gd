@@ -443,6 +443,8 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 	var p: Node3D = game.player
 	# A shot from far off is another matter: hunt.gd.
 	if how == "shot" and whom.away > 25.0: return
+	# Whoever stops a thief does their work for them.
+	if not dead and game.culprit(whom): return
 	var watchman: bool = whom.is_in_group("watch")
 	var saw := false
 	for g in guards:
@@ -451,7 +453,8 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert_) < 0.06 or not game.clear(g.eye(), p.chest()): continue
 		saw = true
 		g.spot()
-	if saw: _accuse((4 if dead else 2) if watchman else (3 if dead else 2), "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else "somebody"])
+	var stars: int = (4 if dead else 2) if watchman else (3 if dead and not game.culprit(whom) else 2)
+	if saw: _accuse(stars, "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else ("a thief" if game.culprit(whom) else "somebody")])
 	for who: Node3D in game.around(p.global_position, 20.0):
 		if who != whom and who.is_in_group("townsfolk") and who.up() and sees(who): who.fright(whom.global_position, true)
 

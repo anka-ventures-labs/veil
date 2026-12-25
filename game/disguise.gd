@@ -50,14 +50,16 @@ func weigh(game: Node3D) -> void:
 	if p.wields != "" and not (p.wields == "spear" and state.worn == "watchman"): _shown = maxf(_shown, 9.0 if p.knife else 16.0)
 	if p.armed: _shown = game.rifle.shows() if game.rifle.has_method("shows") else INF
 	if p.carrying: reasons.append([1.0, "Carrying a body", "{use} to put it down"])
-	if p.taking: reasons.append([1.0, "Hands on somebody", ""])
+	# After a thief he may run and lay hands on somebody: everybody sees why.
+	var chases: bool = game.encounters.now.get("id", "") == "thief"
+	if p.taking and not chases: reasons.append([1.0, "Hands on somebody", ""])
 	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank], _way_in(game)])
 	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after curfew", "wear a guard's uniform" if "watchman" in state.clothes else "until 5:00"])
 	if p.doing in ["ladder", "mantle"] and zone.tag != "country" and state.worn != "watchman": reasons.append([0.5, "Climbing", ""])
 	elif game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout(): reasons.append([0.5, "On a roof", "get down"])
 	if state.worn == "field": reasons.append([0.34, "Army uniform", "{dress} to change clothes"])
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
-	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
+	if p.running and not chases: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
 	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes", "{dress} to change"])
 	# While they are after him everybody has been told what he looks like now,
 	# whatever it is that he wears. Other clothes, or an end of the hunt, undo it.
