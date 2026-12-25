@@ -194,6 +194,30 @@ func _begin() -> void:
 				await side.call("%s_%d" % [kind, n], p.global_position + Vector3(0, 0.6, 0), from)
 				n += 1
 		eye.free()
+	if _on("light"):
+		for row: Array in [["one_part", 0, 26.0], ["one_part", 0, 6.0], ["one_part", 1, 1.2], ["thunder", 3, 14.0], ["teahouse", 0, 16.0], ["ransom", 3, 9.0]]:
+			await fresh(10.5)
+			await empty_streets()
+			for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+			var kidnap: bool = row[0] == "ransom"
+			game.state.missions = {"at": {"only_door" if kidnap else row[0]: 0 if kidnap else row[1]}, "done": ["barrow"], "act": 2, "told": 3, "followed": "only_door" if kidnap else row[0]}
+			game.state.worn = "townsman"
+			if kidnap:
+				game.missions.choose("only_door", "ransom")
+				game.state.facts["camp.1"] = true
+				game.state.base = 0
+				game.state.tier = 1
+				game.knocked(game.court.who("jin"), Vector3.ZERO)
+				game.reach.carry(game.court.who("jin"))
+			await seconds(0.3)
+			var g: Dictionary = game.guide.goal()
+			await put(game.ways.nearest(g.at + Vector3(0.4, 0, 1).normalized() * row[2]))
+			var off: Vector3 = g.at - game.player.global_position
+			game.player.yaw = atan2(-off.x, -off.z)
+			game.player.pitch = -0.08
+			await seconds(2.6)
+			game.guide.cards.clear()
+			await shot("light_%s_%d_%d" % [row[0], row[1], int(row[2])])
 	if _on("ways"):
 		await fresh(10.0)
 		await empty_streets()

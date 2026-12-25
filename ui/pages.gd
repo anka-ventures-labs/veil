@@ -196,6 +196,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Mission tracker", "tracker", [true, false], ["On", "Off"], "What to do next, at the top right.")
 	_pick(out, "Minimap", "minimap", [true, false], ["On", "Off"], "The streets around you and the way to your goal.")
 	_pick(out, "Trail on the ground", "trail", [true, false], ["On", "Off"], "Arrows on the ground that lead to your goal.")
+	_pick(out, "Mission light", "beacon", [true, false], ["On", "Off"], "A shaft of light where the mission goes on.")
 	_pick(out, "Key hints", "strip", [true, false], ["On", "Off"], "The most useful keys, along the bottom.")
 	out.append({"label": "Fighting", "head": true})
 	_pick(out, "Blood", "blood", [true, false], ["On", "Off"])

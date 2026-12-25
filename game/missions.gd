@@ -59,6 +59,8 @@ func step_of(id: String) -> Dictionary:
 ## those who are to be dealt with. All of them are told from the beginning, with
 ## what is still wanting for each.
 func options(id: String) -> Array:
+	var named: String = "%s/%s" % [id, step_of(id).get("id", "")]
+	if _ways.has(named): return _ways[named]
 	return _ways.get(step_of(id).get("mark", {}).get("who", ""), []) if step_of(id).get("id", "") in ["decide", "qiao", "lin", "wu", "zhao", "cao"] else []
 
 
@@ -85,6 +87,7 @@ func wanting(o: Dictionary) -> int:
 ## Everything that shows the way asks this and not step_of. Where a step has
 ## `stand`, that is where it is done from, and he is led there first.
 func now(id: String) -> Dictionary:
+	if not doing(id): return {}
 	var s := step_of(id)
 	var o := chosen(id)
 	if not o.is_empty():
@@ -207,7 +210,7 @@ func clock(id: String) -> Array:
 	var out: Array = []
 	var left := time_left(id)
 	if left >= 0.0: out.append(["Time left: %s" % span(left), left < 12.0])
-	var s := step_of(id)
+	var s := now(id)
 	if s.has("open"):
 		var from: float = s.open[0]
 		var to: float = s.open[1]

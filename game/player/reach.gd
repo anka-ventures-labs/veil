@@ -100,9 +100,26 @@ func look() -> void:
 	var best := NEAR
 	for o in _offers():
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
+		# What the mission waits for comes before a bench or a gate.
+		if wanted(o): d *= 0.35
 		if d < best:
 			best = d
 			use = o
+
+
+## Is this what the followed mission waits for?
+func wanted(o: Dictionary) -> bool:
+	var g: Dictionary = game.beacon.goal
+	if g.is_empty() or not game.beacon.inside: return false
+	match g.kind:
+		"use": return o.label == g.does
+		"paper": return o.label == "Read: " + g.does
+		"talk": return o.label.begins_with("Speak to") and o.at.distance_to(g.at) < 1.6
+		"body": return o.label in ["Search the body", "Carry the body"]
+		"chest": return o.label == "Take back what is yours"
+		"board": return o.label == "Read the notice board"
+		"shelter": return "place" in o.label or "shelter" in o.label or "hideout" in o.label
+	return g.has("sleep") and o.label == "Sleep"
 
 
 func _find_grip() -> void:

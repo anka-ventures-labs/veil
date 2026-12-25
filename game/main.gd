@@ -34,6 +34,7 @@ const Encounters := preload("res://game/people/encounters.gd")
 const Guide := preload("res://game/guide.gd")
 const Fight := preload("res://game/player/fight.gd")
 const Healing := preload("res://game/healing.gd")
+const Beacon := preload("res://game/beacon.gd")
 const Chests := preload("res://game/chests.gd")
 const Bow := preload("res://game/player/bow.gd")
 const Spoils := preload("res://game/people/spoils.gd")
@@ -97,6 +98,7 @@ var trail: Node3D
 var fight: Node
 var bow: Node3D
 var chests: Node3D
+var beacon: Node3D
 ## The one whose lid is up.
 var chest_open := {}
 ## Whose pockets are open.
@@ -104,6 +106,7 @@ var looting: Node3D
 var _wheel_pick := {}
 ## The key for using things is down: {tap, long, time}.
 var _using := {}
+var _last_company := Vector3.INF
 ## Seconds until the knife goes away, or -1, and what the hands held before it.
 var _put_away_at := -1.0
 var _before_knife := ""
@@ -279,6 +282,7 @@ func begin(data: Dictionary) -> void:
 	bow = Bow.new()
 	bow.game = self
 	chests = Chests.new()
+	beacon = Beacon.new()
 	_put_away_at = -1.0
 	_before_knife = ""
 	looting = null
@@ -289,7 +293,7 @@ func begin(data: Dictionary) -> void:
 	goggles.game = self
 	glass_up = 0
 	marked.clear()
-	for part: Node in [fight, bow, chests, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
+	for part: Node in [fight, bow, chests, beacon, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
 	trail.game = self
 	player.struck.connect(func(_from: Vector3) -> void: _hurt_at = state.elapsed)
 	player.setup(self)
@@ -297,7 +301,7 @@ func begin(data: Dictionary) -> void:
 	player.global_position = start.at
 	player.yaw = start.yaw
 	player.pitch = -0.08
-	for part: Node in [doors, watch, chests, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
+	for part: Node in [doors, watch, chests, beacon, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
 	if data.get("prototype", false):
@@ -401,6 +405,7 @@ func _physics_process(dt: float) -> void:
 	view.tick(dt)
 	reach.tick(dt)
 	chests.tick()
+	beacon.tick(dt)
 	fx.tick(dt, view.global_position)
 	if page == "": guide.tick(dt)
 	if page == "" and _frame % 6 == 0:
@@ -784,11 +789,16 @@ func _ask(w: PackedStringArray) -> bool:
 		"low": return player.low()
 		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
 	if player.gone: return false
-	if w.size() == 4: return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
+	if w.size() == 4 and w[0] == "near": return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
 	if w[1] == "evidence":
 		var chest: Variant = find({"evidence": true})
 		return chest != null and at.distance_to(chest) < w[2].to_float()
 	if w[0] == "vantage": return _overlooks(w[1], w[2])
+	# Knocked out and not awake again, on his shoulder, or his captive already.
+	if w[0] in ["out", "carrying"]:
+		var whom: Node3D = court.who(w[1])
+		if whom == null: return false
+		return state.know("captive." + w[1]) or player.carrying == whom or w[0] == "out" and whom.life == whom.Life.OUT
 	var to: Variant = find({"who": w[1]} if court.who(w[1]) else ({"perch": w[1]} if not perch(w[1]).is_empty() else {"place": w[1]}))
 	return to != null and at.distance_to(to) < w[2].to_float()
 
@@ -797,6 +807,26 @@ func perch(id: String) -> Dictionary:
 	for m: Dictionary in marks.of("perch"):
 		if m.get("id", "") == id: return m
 	return {}
+
+
+## The middle of the nearest so many people who stand together.
+func _company(many: int) -> Variant:
+	var best: Variant = null
+	var least := INF
+	for who: Node3D in crowd.people:
+		if not who.up() or who.walking(): continue
+		var by: Array = around(who.global_position, 3.0).filter(func(o: Node3D) -> bool: return o.up() and o.is_in_group("townsfolk") and not o.walking())
+		if by.size() < many: continue
+		var mid := Vector3.ZERO
+		for o: Node3D in by: mid += o.global_position / by.size()
+		var d: float = mid.distance_to(player.global_position)
+		# Not from one to the next all the time.
+		if _last_company != Vector3.INF and mid.distance_to(_last_company) < 4.0: d -= 15.0
+		if d < least:
+			least = d
+			best = mid
+	_last_company = best if best != null else Vector3.INF
+	return best
 
 
 ## The point a mission's mark means now, or null.
@@ -821,7 +851,15 @@ func find(mark: Dictionary) -> Variant:
 	if mark.has("spot"): return Vector3(mark.spot[0], mark.spot[1], mark.spot[2])
 	if mark.has("who"):
 		var f: Node3D = court.who(mark.who)
-		return f.global_position if f and f.up() and not f.gone_away else null
+		if f and not f.gone_away and (f.up() or f.life == f.Life.OUT and not bodies.row_of(f).get("hidden", false)): return f.global_position
+		if not mark.has("place"): return null
+	if mark.has("listen"): return gossip.place_of(mark.listen)
+	if mark.has("group"): return _company(3)
+	if mark.has("talkers"): return gossip.nearest_talk()
+	if mark.has("home"): return home_at() if state.base >= 0 else spot("farm_house", [0.8, 0, -0.2])
+	if mark.has("hideout"):
+		for m: Dictionary in marks.of("hideout"): if m.get("place", "") == mark.hideout: return m.at
+		return guide._shelter()
 	if mark.has("shelter"): return guide._shelter()
 	if mark.has("notice"):
 		# The nearest of them.
@@ -834,7 +872,9 @@ func find(mark: Dictionary) -> Variant:
 	if mark.has("paper"):
 		var at: Vector3 = reach.paper_at(mark.paper)
 		return at if at != Vector3.INF else null
-	if mark.has("stage"): return scenes.middle(mark.stage)
+	if mark.has("stage"):
+		var mid: Variant = scenes.middle(mark.stage)
+		if mid != null or not mark.has("place"): return mid
 	if mark.has("place") and not world.place(mark.place).is_empty(): return spot(mark.place, mark.get("off", [0, 0, 0]))
 	return null
 

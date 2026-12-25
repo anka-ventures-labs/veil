@@ -35,8 +35,8 @@
 {"id":"barrow","act":2,"title":"Into the City","why":"You need to know who sends these soldiers. Walk to Lingzhou with Old Tian, dressed as his nephew, and learn how to move around unnoticed.","steps":[
   {"id":"road","text":"Walk to the city with Old Tian.","help":"He waits for you if you fall behind.","on":["lead tian east_gate"],"mark":{"who":"tian"},"done":["tian.led","near east_gate 26"],"then":["tell city"]},
   {"id":"gate","text":"Walk through the city gate.","help":"Do not run, crouch or show a gun, and the guards will ignore you.","mark":{"spot":[122,0,0]},"done":["near 122 0 14"]},
-  {"id":"crowd","text":"Stand in a group of people.","help":"With three people close to you, guards cannot pick you out.","mark":{"spot":[38,0,0]},"done":["did.blended"]},
-  {"id":"listen","text":"Listen to people talking in the street.","help":"Stand near two people who are talking, or talk to somebody yourself.","done":["did.listened"]},
+  {"id":"crowd","text":"Stand in a group of people.","help":"Walk into the gold circle and stand still. With three people close to you, guards cannot pick you out.","mark":{"group":true},"done":["did.blended"]},
+  {"id":"listen","text":"Listen to people talking in the street.","help":"Stand in the gold circle until they have finished, or press {use} to talk to somebody yourself.","done":["did.listened"],"mark":{"talkers":true}},
   {"id":"ma","open":[7.5, 18],"text":"Talk to Ma Kuan, the trader.","help":"He is at the east end of the market from 7:30 until the evening. He buys and sells supplies.","mark":{"who":"ma"},"done":["ma.met"]}],
  "then":["home tian","give coin 9","note Old Tian sells the millet and counts nine coins into your hand.","begin camp","begin teahouse"]},
 {"id":"teahouse","act":2,"title":"The Teahouse","why":"Su Yin runs a teahouse and hears everything that happens in Lingzhou. She may know who is behind the taxes.","steps":[
@@ -44,29 +44,29 @@
   {"id":"deal","text":"Decide what to tell Su Yin about yourself.","mark":{"who":"su"},"done":["su.deal"]}],
  "then":["paper petition_form","give hook 1","note Su Yin's husband sold rope. This one has a hook on it. She does not say why.","begin second_column"]},
 {"id":"second_column","act":2,"title":"The Secret Ledger","why":"Shen Wei, the magistrate, collects more tax than he reports. He keeps the real numbers in a second ledger. Find it.","steps":[
-  {"id":"ledger","text":"Find the second ledger in the magistrate's hall.","help":"Ways in: walk in between 14:00 and 17:00 when the yard is open to everyone, wear servant's clothes before 19:00, or climb the wall at night and pick the lock.","mark":{"place":"yamen_hall"},"done":["shen.ledger"]},
+  {"id":"ledger","text":"Find the second ledger in the magistrate's hall.","help":"Ways in: walk in between 14:00 and 17:00 when the yard is open to everyone, wear servant's clothes before 19:00, or climb the wall at night and pick the lock.","mark":{"paper":"second_ledger"},"done":["shen.ledger"]},
   {"id":"wheel","text":"Ask Su Yin about the wheel drawn in the ledger.","mark":{"who":"su"},"any":[["su.wheel"],["fate shen any"]]}],
  "then":["begin magistrate"]},
 {"id":"magistrate","act":2,"title":"The Magistrate","why":"Shen Wei steals from the city's poor. He also uses some of that money to keep the only safe road open. Decide what happens to him.","steps":[
   {"id":"decide","text":"Deal with Shen Wei.","help":"","mark":{"who":"shen"},"done":["fate shen any"]},
-  {"id":"clear","text":"Escape without being followed.","help":"Stay out of sight until nobody is searching for you.","done":["calm"]}],
+  {"id":"clear","text":"Escape without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm"],"free":true}],
  "then":["bond su 1","begin one_part"]},
 {"id":"one_part","act":2,"title":"Poisoned Salt","why":"People in the south of the city are getting sick. Jin Luo, the salt merchant, may be mixing something into the salt.","steps":[
-  {"id":"ear","text":"Listen to Jin Luo's men outside the salt store.","help":"Get within 9 metres. Wear servant's clothes before 19:00, or climb the wall.","mark":{"place":"salt_store_111","off":[-4,0,8]},"any":[["lime.heard"],["jin.lime"],["fate jin any"]]},
-  {"id":"salt","text":"Search the salt store for proof.","help":"The stores are in the East Exchange. You can watch the guards from Kiln Knoll, outside the east wall.","mark":{"place":"salt_store_111"},"any":[["jin.lime"],["fate jin any"]]}],
+  {"id":"ear","text":"Listen to Jin Luo's men at the salt store.","help":"Stand in the gold circle until they have finished talking.","mark":{"listen":"clerks_lime"},"any":[["lime.heard"],["jin.lime"],["fate jin any"]]},
+  {"id":"salt","text":"Take the bag of lime from the salt store.","help":"It lies inside the middle store, left of the door. Press {use} at the gold marker.","mark":{"paper":"salt_sample"},"any":[["jin.lime"],["fate jin any"]]}],
  "then":["begin only_door"]},
 {"id":"only_door","act":2,"title":"The Salt Merchant","why":"Jin Luo controls all the salt in the city and cuts it with lime to earn more. Decide what happens to him.","steps":[
   {"id":"decide","open":[9, 12],"text":"Deal with Jin Luo.","help":"He is at the salt scales from 9:00 to 12:00. Kiln Knoll has a clear shot from about 200 metres.","mark":{"who":"jin"},"done":["fate jin any"]},
-  {"id":"clear","text":"Escape without being followed.","help":"Stay out of sight until nobody is searching for you.","done":["calm"]}],
+  {"id":"clear","text":"Escape without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm"],"free":true}],
  "then":["fear 6","fame 2","tell ghost","tell steward","begin knot"]},
 {"id":"knot","act":3,"title":"A Familiar Bandage","why":"A porter at the canal has a bandage tied the way the US Army ties it. Somebody from your squad may be alive.","steps":[
   {"id":"porter","text":"Talk to the porter at the canal.","on":["scene porter"],"mark":{"stage":"porter"},"done":["porter.asked"]},
   {"id":"an","text":"Ask Novice An who treats the patients.","help":"She works at the temple hospital.","mark":{"who":"an"},"done":["an.sister"],"then":["strike porter"]},
-  {"id":"vega","open":[19, 5],"text":"Go to the last sickroom at the temple hospital after 19:00.","help":"The temple is closed at night. Wear a monk's robe, or stay out of sight.","mark":{"place":"hospice_3"},"done":["vega.met"]}],
+  {"id":"vega","open":[19,5],"text":"Go to the last sickroom at the temple hospital after 19:00.","help":"The temple is closed at night. Wear a monk's robe, or stay out of sight.","mark":{"who":"vega","place":"hospice_3"},"done":["vega.met"]}],
  "then":["bond vega 2","in 60 fate qiao taken","tell beds","begin names"]},
 {"id":"names","limit":"fate qiao taken","act":3,"title":"The Arrest List","why":"Palace officials are planning arrests at the temple hospital, where Vega is hiding. You have three nights to stop them.","steps":[
-  {"id":"ear","text":"Listen to the palace men at the archive gate.","mark":{"place":"archive_gate","off":[4,0,5]},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]]},
-  {"id":"list","text":"Find the arrest list in the archive library.","help":"You can watch the library windows from West Wood.","mark":{"place":"library"},"any":[["qiao.listed"],["fate qiao any"]]},
+  {"id":"ear","text":"Listen to the palace men at the archive gate.","mark":{"listen":"bed_counters"},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]],"help":"Stand in the gold circle until they have finished talking. Stay out of their sight."},
+  {"id":"list","text":"Find the arrest list in the archive library.","help":"Press {use} at the gold marker. You can watch the library windows from the west wood.","mark":{"paper":"arrest_list"},"any":[["qiao.listed"],["fate qiao any"]]},
   {"id":"qiao","text":"Warn or deal with Abbess Qiao.","help":"She runs the hospital and is on the list.","mark":{"who":"qiao"},"done":["fate qiao any"]}],
  "then":["drop fate qiao taken","in 84 fate lin taken","begin reader"]},
 {"id":"reader","limit":"fate lin taken","act":3,"title":"The Censor","why":"Lin Yue, the censor, reads every official letter. She knows who writes the arrest lists.","steps":[
@@ -87,20 +87,20 @@
  "then":["begin chair"]},
 {"id":"chair","act":4,"title":"The Emperor","why":"The Emperor signs what his advisers put in front of him. You have the proof that they lied. Decide what happens to him.","steps":[
   {"id":"zhao","text":"Deal with the Emperor.","help":"Thunder Rock has a long, clear shot at the great courtyard at 15:30. At night he is alone in his rooms and can be talked to.","mark":{"who":"zhao"},"done":["fate zhao any"]},
-  {"id":"clear","text":"Escape from the palace.","done":["calm","!near throne 60"]}],
+  {"id":"clear","text":"Escape from the palace.","done":["calm","!near throne 60"],"free":true,"help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking."}],
  "then":["once court: do court","tell boat","begin steward"]},
 {"id":"steward","limit":"fact cao.gone","act":4,"title":"The Man Behind It All","why":"Grand Steward Cao wrote the arrest lists and hid the grain. He is escaping by boat at dawn.","steps":[
   {"id":"cao","text":"Stop Steward Cao before his boat leaves at dawn.","help":"The landing is below the mountain. Shoot from Thunder Rock, or go down and catch him.","on":["fact cao.out","scene landing","in 14 fact cao.gone"],"mark":{"who":"cao"},"any":[["cao.dead"],["cao.taken"],["cao.gone"]]}],
  "then":["drop fact cao.gone","strike landing","in 10 fact storm.back","begin weather"]},
 {"id":"weather","act":5,"title":"The Storm Returns","why":"The city is free of the men who ran it. The storm that brought you here is coming back.","steps":[
-  {"id":"wait","text":"Go home and sleep.","help":"Any home will do. Say goodbye to people first, if you want to.","done":["storm.back"],"then":["tell storm_back","tell wind"]},
+  {"id":"wait","text":"Go home and sleep.","help":"Any home will do. Say goodbye to people first, if you want to.","done":["storm.back"],"then":["tell storm_back","tell wind"],"mark":{"home":true}},
   {"id":"choose","text":"Decide: go home, or stay.","help":"Walk into the storm to go home, or wait until it passes to stay.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
 {"id":"taken_back","side":true,"again":true,"act":2,"title":"Get Your Weapons Back","needs":["evidence.held"],"why":"The guards beat you and took your weapons and ammunition. They are locked up in [evidence]. You still have your knife, binoculars and medicine.","steps":[
   {"id":"go","text":"Go to [evidence].","help":"Guards have a description of the clothes you were caught in. Wear something else for a day, or sleep first.","mark":{"evidence":true},"any":[["near evidence 45"],["!evidence.held"]]},
   {"id":"chest","text":"Open the evidence chest.","help":"Ways in: put on a guard's uniform (search a guard you have knocked out), climb the wall at night, or lure the guards away with {whistle}.","mark":{"evidence":true},"any":[["!evidence.held"]]},
-  {"id":"out","text":"Get away without being followed.","help":"Leave the area and stay out of sight.","any":[["calm"]]}]},
+  {"id":"out","text":"Get away without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","any":[["calm"]],"free":true}]},
 {"id":"camp","side":true,"act":2,"title":"Build a Hideout","why":"The farm is not safe for you, or for the Tians. Build a hideout at the ruined shrine.","steps":[
-  {"id":"build","text":"Build a shelter at the ruined shrine.","help":"You need 4 timber and 2 salvage. Look in chests, or buy them from Ma Kuan.","mark":{"place":"hermitage"},"done":["camp.1"]}],
+  {"id":"build","text":"Build a shelter at the ruined shrine.","help":"You need 4 timber and 2 salvage. Look in chests, or buy them from Ma Kuan.","mark":{"hideout":"hermitage"},"done":["camp.1"]}],
  "then":["fear 2","note Smoke does not show from below. You looked."]},
 {"id":"stamp","side":true,"act":2,"title":"Ma Kuan's Goods","needs":["ma.asked"],"why":"The salt guild seized Ma Kuan's goods with a false document. Find it so he can get them back.","steps":[
   {"id":"bill","text":"Find the bill of seizure in the salt stores.","mark":{"paper":"seizure"},"done":["ma.bill"]},
@@ -138,20 +138,20 @@
 {"id":"last_table","side":true,"act":3,"title":"Su Yin","needs":["mission canal_walk","bond su 6","act 3","!love.lan"],"why":"You and Su Yin have grown close. Tell her how you feel, or stay friends.","steps":[
   {"id":"say","text":"Talk to Su Yin when the teahouse is empty.","mark":{"who":"su"},"any":[["love.su"],["su.friend"]]}]},
 {"id":"measure","side":true,"act":2,"title":"The Investigator","needs":["mission magistrate","legend 1"],"why":"A woman called Wu Qing is investigating your shots. She is General Wu's daughter.","steps":[
-  {"id":"meet","open":[6, 11],"text":"Find Wu Qing under the market tower.","help":"She is there in the mornings.","on":["tell measure"],"mark":{"who":"qing"},"done":["qing.met"]}],
+  {"id":"meet","open":[8,13],"text":"Find Wu Qing under the market tower.","help":"She is there from 8:00 to 13:00.","on":["tell measure"],"mark":{"who":"qing"},"done":["qing.met"]}],
  "then":["bond qing 1","known 3"]},
 {"id":"butts","side":true,"act":3,"title":"Target Practice","needs":["mission measure","act 3","!fate wu dead"],"why":"Wu Qing trains with her bow outside the city and has invited you.","steps":[
   {"id":"shoot","open":[5, 8],"text":"Meet Wu Qing at the roadside shrine at dawn.","help":"She is there from 5:00 to 8:00.","mark":{"who":"qing"},"done":["qing.butts"]}],
  "then":["bond qing 2"]},
 {"id":"string","side":true,"act":3,"title":"She Knows","needs":["mission butts","mission nine_letters"],"why":"Wu Qing has traced your shots back to the hills. She knows it was you.","steps":[
-  {"id":"face","text":"Meet Wu Qing alone at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]]}]},
+  {"id":"face","text":"Meet Wu Qing alone at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]],"open":[5,8],"help":"She is there from 5:00 to 8:00."}]},
 {"id":"pass_seller","side":true,"act":2,"title":"The Corrupt Sergeant","needs":["shrine.found","act 2"],"why":"Sergeant Ku sells night passes and locks up people who cannot pay.","steps":[
-  {"id":"do","open":[19, 5],"text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after 19:00. A shot that just misses him will scare him off.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]]}],
+  {"id":"do","open":[19,5],"text":"Deal with Sergeant Ku on the great bridge.","help":"He is there after 19:00. A shot that just misses him will scare him off.","on":["scene ku"],"mark":{"stage":"ku"},"any":[["ku.ku.down"],["ku.ku.warned"]],"deal":true}],
  "then":["strike ku","trust Grand Canal 2","give coin 6","fear 3","note Under the stone: six coins, and a child's drawing of a mountain with a very large man on it."]},
 {"id":"false_scale","side":true,"act":2,"title":"The False Scales","needs":["mission pass_seller"],"why":"The weight on the salt scales is hollow, so everybody pays too much. Break it.","steps":[
   {"id":"do","stand":{"perch":"kiln_knoll"},"text":"Shoot the hollow weight at the salt scales.","help":"It is as big as a jar. You can see it from Kiln Knoll.","on":["scene scale"],"mark":{"stage":"scale"},"done":["scale.weight.down"]}],
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
 {"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
-  {"id":"do","text":"Stop the four soldiers at Stone Ford.","help":"If the first one falls and they do not see you, the others will run.","on":["scene gang"],"mark":{"place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]]}],
+  {"id":"do","text":"Stop the four soldiers at Stone Ford.","help":"If the first one falls and they do not see you, the others will run.","on":["scene gang"],"mark":{"stage":"gang","place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]],"deal":true}],
  "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]}
 ]}

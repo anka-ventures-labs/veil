@@ -123,6 +123,7 @@ func _draw() -> void:
 		_prompts(mid, p)
 		_strip(mid, p)
 		if not game.watch.hunted(): _card(mid)
+		_hearing(mid)
 		Trouble.heads(self, game)
 		Trouble.marks(self, game)
 		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
@@ -225,7 +226,10 @@ func _tracked(round_ := 0.0) -> void:
 	diamond(p, 9.5 * pulse, GOLD, true)
 	diamond(p, 4, INK, true)
 	txt(p + Vector2(0, 32), words, 17, PAPER, BOLD, 1, true)
-	if to.name != "" and far < 60.0: txt(p - Vector2(0, 21), to.name, 17, PAPER, BOLD, 1, true)
+	var goal: Dictionary = game.beacon.goal
+	var does: String = goal.get("does", to.name) if goal.get("kind", "") in ["use", "paper", "talk", "listen", "chest", "board", "shelter"] or goal.has("sleep") else to.name
+	if goal.get("kind", "") == "paper": does = "Read: " + does
+	if does != "" and far < 60.0: txt(p - Vector2(0, 21), does, 17, PAPER, BOLD, 1, true)
 
 
 ## For the crossbow: a ring that closes as it comes to the shoulder, and fills while it is wound.
@@ -333,7 +337,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	var reach: Node = game.reach
 	if not reach.use.is_empty():
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
-		rows.append([Controls.hint("use"), reach.use.label])
+		rows.append([Controls.hint("use"), reach.use.label, reach.wanted(reach.use)])
 	if p.holding:
 		rows.append([Controls.hint("jump"), "Let go"])
 		rows.append([Controls.hint("fire"), "Kill" if game.blade() else "Knock out"])
@@ -347,7 +351,10 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	var y := size.y - 176.0
 	for row: Array in rows:
 		var w := keycap_wide(row[0], row[1])
-		draw_rect(Rect2(mid.x - w * 0.5 - 12, y - 5, w + 26, pt(14) + 22), Color(INK, 0.72))
+		var goal_: bool = row.size() > 2 and row[2]
+		draw_rect(Rect2(mid.x - w * 0.5 - 12, y - 5, w + 26, pt(14) + 22), Color(INK, 0.88 if goal_ else 0.72))
+		# This is what the mission waits for.
+		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)
 		keycap(Vector2(mid.x - w * 0.5, y), row[0], row[1])
 		y -= pt(14) + 28
 
@@ -431,6 +438,22 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
 		y += pt(14) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
+
+
+## Overhearing somebody: how much of it he has, or how much nearer he must come.
+func _hearing(mid: Vector2) -> void:
+	var h: Dictionary = game.gossip.hearing()
+	var wants: bool = game.beacon.goal.get("kind", "") == "listen"
+	if h.is_empty() or not wants and h.away > h.reach: return
+	var near: bool = h.away <= h.reach
+	var words: String = "Listening   %d of %d" % [mini(h.line + 1, h.of), h.of] if near else "Come %d m closer to hear them" % ceili(h.away - h.reach)
+	var wide := maxf(280.0, width(words, 18, BOLD) + 60)
+	var at := Vector2(mid.x - wide * 0.5, 128)
+	draw_rect(Rect2(at, Vector2(wide, 52)), Color(INK, 0.86))
+	draw_rect(Rect2(at, Vector2(4, 52)), JADE if near else GOLD)
+	txt(Vector2(mid.x, at.y + 26), words, 18, JADE if near else GOLD, BOLD, 1)
+	draw_rect(Rect2(at + Vector2(18, 38), Vector2(wide - 36, 5)), Color(1, 1, 1, 0.15))
+	draw_rect(Rect2(at + Vector2(18, 38), Vector2((wide - 36) * clampf((h.line + (1.0 if near else 0.0)) / float(h.of), 0.0, 1.0), 5)), JADE)
 
 
 ## What has just begun, moved on or been done, in the middle for a moment.

@@ -12,6 +12,8 @@ var _clock := 2.0
 var _street := 12.0
 ## Where each exchange belongs. Found once: asking the map costs a millisecond.
 var _places := {}
+var _after := {}
+var _kept: Variant = null
 
 
 func setup(of: Node3D) -> void:
@@ -23,23 +25,75 @@ func setup(of: Node3D) -> void:
 func tick(dt: float) -> void:
 	_clock -= dt
 	_street -= dt
+	# When it is what he has been sent for, nobody keeps him waiting.
+	if _street > 1.0 and game.missions.now(game.missions.followed().get("id", "")).get("mark", {}).has("talkers"): _street = 1.0
 	if _clock <= 0.0:
 		_clock = 1.0
 		_seek()
 	for s in _scenes.duplicate(): _play(s, dt)
 
 
+## What a mission waits for is there whenever he comes, however he comes, unless
+## he is being chased.
+func _needed() -> void:
+	var at: Vector3 = game.player.global_position
+	for x: Dictionary in game.story.gossip:
+		if not x.has("must") or x.id in game.state.heard or not game.story.holds(x.when): continue
+		var d: float = _places[x.id].distance_to(at)
+		if d > 70.0 or d < 3.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		# Where somebody was just frightened off, others come after a while.
+		if game.state.elapsed < float(_after.get(x.id, 0.0)): continue
+		_stage(x, _places[x.id])
+
+
+func place_of(id: String) -> Variant:
+	for s in _scenes: if s.x.id == id and is_instance_valid(s.who[0]): return (s.who[0].global_position + s.who[1].global_position) * 0.5
+	return _places.get(id)
+
+
+## Two who talk, or who stand as if they might, near enough to walk to.
+func nearest_talk() -> Variant:
+	var at: Vector3 = game.player.global_position
+	var best: Variant = null
+	var least := 90.0
+	for s in _scenes:
+		if is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(at) < least:
+			least = s.who[0].global_position.distance_to(at)
+			best = s.who[0].global_position
+	if best != null: return best
+	# The same as before for as long as they stand there.
+	if is_instance_valid(_kept) and _kept.up() and _kept.mood == _kept.Mood.BUSY and _kept.global_position.distance_to(at) < 60.0: return _kept.global_position
+	_kept = null
+	for p: Node3D in game.crowd.people:
+		if p.up() and p.mood == p.Mood.BUSY and p.stall.is_empty() and p.global_position.distance_to(at) < least and game.around(p.global_position, 3.4).any(func(o: Node3D) -> bool: return o != p and o.up() and o.is_in_group("townsfolk")):
+			least = p.global_position.distance_to(at)
+			best = p.global_position
+			_kept = p
+	return best
+
+
+## The talk that he is near, for the screen: {line, of, part, away, reach, must}.
+func hearing() -> Dictionary:
+	var at: Vector3 = game.player.global_position
+	for s in _scenes:
+		if not is_instance_valid(s.who[0]): continue
+		var d: float = s.who[0].global_position.distance_to(at)
+		if d < EARSHOT + 14.0 and s.x.has("must") or d < EARSHOT and s.line >= 0:
+			return {"line": maxi(0, s.line), "of": s.x.lines.size(), "away": d, "reach": EARSHOT, "must": s.x.has("must")}
+	return {}
+
+
 func _seek() -> void:
+	_needed()
 	if _scenes.size() >= 2 or not game.watch.calm(): return
 	var at: Vector3 = game.player.global_position
-	# What a mission waits for comes before what is only said.
-	for x: Dictionary in game.story.gossip.filter(func(y: Dictionary) -> bool: return y.has("must")) + game.story.gossip:
-		if x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+	for x: Dictionary in game.story.gossip:
+		if x.has("must") or x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
 		if x.has("place"):
 			var spot: Vector3 = _places[x.id]
 			var d := spot.distance_to(at)
 			if d > SET_UP or d < 13.0 or not game.story.holds(x.when): continue
-			if d < 30.0 and not x.has("must") and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
+			if d < 30.0 and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
 			_stage(x, spot)
 			return
 	if _street > 0.0: return
@@ -104,6 +158,7 @@ func _play(s: Dictionary, dt: float) -> void:
 	s.line += 1
 	if s.line >= s.x.lines.size():
 		game.state.heard.append(s.x.id)
+		game.state.facts["did.listened"] = true
 		game.story.apply(s.x.get("gives", []))
 		_end(s)
 		return
@@ -124,6 +179,7 @@ static func _upset(p: Node3D) -> bool:
 
 func _end(s: Dictionary) -> void:
 	_scenes.erase(s)
+	_after[s.x.id] = game.state.elapsed + 12.0
 	for p: Variant in s.who:
 		if not is_instance_valid(p) or not p.up(): continue
 		p.pose("idle")

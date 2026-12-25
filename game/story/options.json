@@ -21,8 +21,10 @@
   {"text":"Nail both to a notice board.","help":"Go to a notice board, press {use}, and choose them.","mark":{"notice":true},"done":["fate jin exposed"]}]},
  {"id":"ransom","name":"Kidnap him for ransom","steps":[
   {"text":"Build a hideout first.","help":"Go to an empty shelter with 4 timber and 2 salvage.","mark":{"shelter":true},"done":["camp.1"]},
-  {"text":"Knock Jin Luo out and carry him to your hideout.","help":"Do not kill him. Hold {use} to carry him.","mark":{"who":"jin"},"done":["captive.jin"]},
-  {"text":"Ask Ma Kuan to deliver the ransom letter.","mark":{"who":"ma"},"done":["fate jin ransomed"]}]}],
+  {"text":"Knock Jin Luo out. Do not kill him.","help":"Use your bare hands from behind. 12:00 to 15:00 he sits in the teahouse. After dark he is alone in his mansion.","mark":{"who":"jin"},"done":["out jin"]},
+  {"text":"Pick Jin Luo up.","help":"Hold {use} next to him. He wakes up after a while, so be quick.","mark":{"who":"jin"},"done":["carrying jin"]},
+  {"text":"Carry Jin Luo to your hideout and put him down there.","help":"Press {use} to put him down. Stay out of sight: anybody who sees you with him raises the alarm.","mark":{"home":true},"done":["captive.jin"]},
+  {"text":"Ask Ma Kuan to deliver the ransom letter.","help":"He is at his stall from 7:30 to 18:00.","open":[7.5,18],"mark":{"who":"ma"},"done":["fate jin ransomed"]}]}],
 "qiao":[
  {"id":"warn","name":"Warn her","steps":[
   {"text":"Find the arrest list in the archive library.","mark":{"paper":"arrest_list"},"done":["qiao.listed"]},
@@ -30,8 +32,9 @@
  {"id":"persuade","name":"Get her to stop giving names","steps":[
   {"text":"Read the sickbook in the temple hospital.","mark":{"paper":"hospice_book"},"done":["qiao.deserters"]},
   {"text":"Find the silversmith's receipt in the gardener's house.","mark":{"paper":"silver_receipt"},"done":["paper silver_receipt"]},
-  {"text":"Find out whom she informs.","help":"She carries a letter about it. Knock her out and search her.","mark":{"who":"qiao"},"done":["qiao.informs"]},
-  {"text":"Talk to Abbess Qiao about it.","mark":{"who":"qiao"},"done":["fate qiao persuaded"]}]},
+  {"text":"Knock Abbess Qiao out.","help":"She carries a letter about whom she informs. She is alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["out qiao"]},
+  {"text":"Search her for the letter.","help":"Press {use} next to her.","mark":{"who":"qiao"},"done":["qiao.informs"]},
+  {"text":"Talk to Abbess Qiao about it.","help":"She wakes up after a while and goes on with her day.","mark":{"who":"qiao"},"done":["fate qiao persuaded"]}]},
  {"id":"kill","name":"Kill her","steps":[
   {"text":"Kill Abbess Qiao.","help":"She is alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["fate qiao any"]}]}],
 "lin":[
@@ -68,5 +71,10 @@
   {"text":"Stop Steward Cao at the landing.","help":"Talk to him, or take him down.","mark":{"who":"cao"},"done":["cao.gone"]}]},
  {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
   {"text":"Go to Thunder Rock with your rifle.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock cao"]},
-  {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}]
+  {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}],
+"weather/choose":[
+ {"id":"home","name":"Go home","steps":[
+  {"text":"Walk into the storm.","help":"This ends the game.","use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]}],"mark":{"place":"storm_field"},"done":["went.home"]}]},
+ {"id":"stay","name":"Stay","steps":[
+  {"text":"Wait at the ruined shrine until the storm has passed.","help":"This ends the game.","use":[{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"mark":{"place":"hermitage"},"done":["stayed"]}]}]
 }

@@ -106,7 +106,7 @@ func _one(line: String) -> bool:
 		"act": return int(state.missions.act) >= w[1].to_int()
 		"bond": return int(state.bonds.get(w[1], 0)) >= w[2].to_int()
 		"legend": return int(state.legend.stage) >= w[1].to_int()
-		"near", "vantage", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
+		"near", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
 		"down": return state.know(w[1] + ".down")
 	return state.know(line)
 

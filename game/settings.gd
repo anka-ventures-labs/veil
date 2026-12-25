@@ -17,7 +17,7 @@ var values := {
 	"quality": "High", "scale": 1.0, "fov": 64.0, "sensitivity": 1.0, "scope_sensitivity": 1.0, "invert": false, "fullscreen": false,
 	"Master": 0.9, "World": 1.0, "Voices": 1.0, "Interface": 0.8, "subtitles": true, "text": 1.0,
 	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
-	"lessons": true, "strip": true, "minimap": true, "tracker": true, "trail": true, "blood": true, "slow": true, "closeup": true, "fight_view": true,
+	"lessons": true, "strip": true, "minimap": true, "tracker": true, "trail": true, "beacon": true, "blood": true, "slow": true, "closeup": true, "fight_view": true,
 }
 
 

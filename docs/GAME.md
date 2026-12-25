@@ -168,3 +168,12 @@ laid over Atum World's data sheets.
 - **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half
   that through a wall. Its first round in the body only staggers one of the watch.
 - **Pictures** without a graphics card: `tests/arms_views.gd`.
+
+## Where a mission goes on
+
+`Guide.goal` says the very spot, what is done there and from how near; `game/beacon.gd` stands a light and a
+ring on it, gold, and green once he is inside; `Reach.wanted` puts that before a bench or a gate beside it.
+`tests/game_ways.gd` goes to every spot, of every step, of every way of every mission, and does what is asked.
+It must pass whenever a mission is written: a mark is a `who`, `paper`, `listen` (an exchange of
+`gossip.json`), `stage`, `group`, `talkers`, `home`, `hideout`, `notice` or `evidence` before it is a `place`,
+since the middle of a building is nowhere. Steps with nowhere to go to say `free`.

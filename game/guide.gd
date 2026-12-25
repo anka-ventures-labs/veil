@@ -49,6 +49,45 @@ func target() -> Dictionary:
 	return {"at": to, "name": name_, "kind": "mission"}
 
 
+## The very spot where the step is done, and what is done there:
+## {at, kind, does: words for the screen, radius: metres within which it can be
+## done, who}. Kinds: talk, deal, shoot, listen, use, paper, chest, board,
+## shelter, go. Empty where there is nothing to go to.
+func goal() -> Dictionary:
+	if game.state.tracked != "":
+		var t := target()
+		return {} if t.is_empty() else {"at": t.at, "kind": "go", "does": t.name, "radius": 4.0}
+	var row: Dictionary = game.missions.followed()
+	if row.is_empty(): return {}
+	var s: Dictionary = game.missions.now(row.id)
+	var mark: Dictionary = s.get("mark", {})
+	# Something that the hands do there says best what it is. The first that may be done.
+	for u: Dictionary in s.get("use", []):
+		if u.has("when") and not game.story.holds(u.when): continue
+		return {"at": game.spot(u.place, u.get("off", [0, 0, 0])), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
+	var to: Variant = game.find(mark)
+	if to == null: return {}
+	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
+	if mark.has("talkers"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 8.0}
+	if mark.has("home"): return {"at": to, "kind": "go", "does": "Sleep here", "radius": 3.0, "sleep": true} if game.player.carrying == null else {"at": to, "kind": "go", "does": "Put him down here", "radius": 6.0}
+	if mark.has("hideout"): return {"at": to, "kind": "shelter", "does": "Build your hideout", "radius": 3.0}
+	if mark.has("group"): return {"at": to, "kind": "go", "does": "Stand in this group", "radius": 3.0}
+	if mark.has("paper"): return {"at": to, "kind": "paper", "does": game.story.papers[mark.paper].title, "radius": 2.0}
+	if mark.has("evidence"): return {"at": to, "kind": "chest", "does": "Take your weapons", "radius": 2.0}
+	if mark.has("notice"): return {"at": to, "kind": "board", "does": "Notice board", "radius": 2.0}
+	if mark.has("shelter"): return {"at": to, "kind": "shelter", "does": "Build your hideout", "radius": 3.0}
+	if mark.has("who"):
+		var who: Node3D = game.court.who(mark.who)
+		if who and not who.up(): return {"at": to, "kind": "body", "does": s.text, "radius": 2.0, "who": who}
+		var deal: bool = s.has("way") and not s.text.begins_with("Talk") and not s.text.begins_with("Ask") and not s.text.begins_with("Tell") and not s.text.begins_with("Show") and not s.text.begins_with("Bring")
+		return {"at": to, "kind": "deal" if deal else "talk", "does": s.text if deal else "Talk to %s" % who.title, "radius": 2.0, "who": who}
+	if mark.has("stage"):
+		var all := objects()
+		if not all.is_empty() and all[0] is StaticBody3D: return {"at": all[0].global_position, "kind": "shoot", "does": s.text, "radius": 0.0}
+		return {"at": to, "kind": "deal" if s.get("deal", false) else "talk", "does": s.text, "radius": 3.0, "who": all[0] if not all.is_empty() else null}
+	return {"at": to, "kind": "go", "does": s.text, "radius": 6.0}
+
+
 ## What the step is about, as things in the world: jars and weights to be shot,
 ## whoever is to be met or dealt with. Drawn with an edge of gold and brackets.
 func objects() -> Array:
