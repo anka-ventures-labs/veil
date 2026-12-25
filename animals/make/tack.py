@@ -47,11 +47,11 @@ class Kit:
 		m = what.reshape(-1) if np.ndim(what) == 2 else what
 		self.put(p.reshape(-1, 3), np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), w.reshape(-1, len(NAMES)) if len(w) > 1 else w, c, m, uv)
 
-	def strap(self, p, n, width, thick, w, colour, what, shut=False):
+	def strap(self, p, n, width, thick, w, colour, what, shut=False, bed=0.006):
 		"""A flat band along the points p, lying on normals n."""
 		p, n = np.asarray(p, float), np.asarray(n, float)
 		# Bedded a little in the coat, or light shows under it where the body is drawn coarser.
-		p, thick = p - n * 0.006, thick + 0.006
+		p, thick = p - n * bed, thick + bed
 		t = np.gradient(p, axis=0)
 		if shut: t = np.roll(p, -1, 0) - np.roll(p, 1, 0)
 		side = np.cross(t, n)
@@ -295,7 +295,7 @@ def straps(k, look, span, marks):
 	at, s = k.at, k.s
 	z0, z1 = span
 	body = k.only("Body")
-	band = dict(width=0.024 * s, thick=0.005, colour=look["strap"], what=LEATHER)
+	band = dict(width=0.024 * s, thick=0.006, bed=0.016, colour=look["strap"], what=LEATHER)
 	a = np.array([0, at["Body"][1] + 0.075 * s, z0])
 	b = np.array([0, at["FLHum"][1] + 0.02 * s, at["FLHum"][2] + 0.10 * s])
 	c = a * 0.42 + b * 0.58

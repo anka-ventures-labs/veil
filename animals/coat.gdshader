@@ -84,7 +84,7 @@ void fragment() {
 			rough = 0.5;
 		} else if (part < 2.5) { c = vec3(0.23, 0.085, 0.08); rough = 0.35; }
 		else if (part < 3.5) { c = vec3(0.50, 0.44, 0.30); rough = 0.35; }
-		else if (part < 4.5) { c = vec3(0.022, 0.011, 0.006); rough = 0.06; shine = 0.6; }
+		else if (part < 4.5) { c = vec3(0.012, 0.006, 0.004); rough = 0.14; shine = 0.30; }
 		else { c = mix(vec3(0.16, 0.13, 0.10), vec3(0.03), smoothstep(1.32, 1.46, at.y / body.x * 1.28)); rough = 0.4; }
 	} else {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(hair, hair * 0.5, -hair, 0.0)).xyz * 0.16);

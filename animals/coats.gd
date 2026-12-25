@@ -4,16 +4,16 @@ extends RefCounted
 ## bay and dun have black points, a chestnut has none, a grey turns white with age.
 
 const COATS := {
-	"bay": {"dye": "764c33", "points": "191411", "belly": "956b4a", "mane": "191512", "tips": "302119"},
-	"dark_bay": {"dye": "4c3022", "points": "14100e", "belly": "77563d", "mane": "141110", "tips": "271b13"},
-	"chestnut": {"dye": "7a4a31", "points": "5e3725", "belly": "8f6344", "mane": "7c5137", "tips": "9f7856"},
+	"bay": {"dye": "6f5040", "points": "191411", "belly": "8d6e59", "mane": "181513", "tips": "2d221d"},
+	"dark_bay": {"dye": "483229", "points": "14100e", "belly": "715847", "mane": "131110", "tips": "251c16"},
+	"chestnut": {"dye": "714f40", "points": "5e3725", "belly": "866754", "mane": "745545", "tips": "977b65"},
 	"black": {"dye": "231e1c", "points": "131110", "belly": "342a23", "mane": "131110", "tips": "211c19"},
 	"grey": {"dye": "9c9a95", "points": "454240", "belly": "c3c0b9", "mane": "898680", "tips": "c1beb6", "dapples": 0.9},
 	"white": {"dye": "c8c4ba", "points": "938d84", "belly": "d7d3c9", "mane": "cac5b9", "tips": "dcd8cd", "dapples": 0.12},
-	"dun": {"dye": "b0987a", "points": "2f251e", "belly": "c4b394", "mane": "281f1a", "tips": "644e38", "stripe": 1.0},
-	"brown": {"dye": "5d4333", "points": "211a16", "belly": "a78d71", "mane": "201916", "tips": "3a2d22", "stripe": 0.5},
-	"yellow": {"dye": "9b6e4d", "points": "2d1f18", "belly": "a48261", "mane": "442e1e", "tips": "302119"},
-	"dark_ox": {"dye": "5c3e2b", "points": "2f1f16", "belly": "89684a", "mane": "221812", "tips": "211812"},
+	"dun": {"dye": "ae987f", "points": "2f251e", "belly": "c2b398", "mane": "271f1b", "tips": "624f3c", "stripe": 1.0},
+	"brown": {"dye": "5a4437", "points": "211a16", "belly": "a48e77", "mane": "1f1917", "tips": "392d25", "stripe": 0.5},
+	"yellow": {"dye": "8d7464", "points": "2d1f18", "belly": "998575", "mane": "3d312a", "tips": "2c231f"},
+	"dark_ox": {"dye": "554137", "points": "2f1f16", "belly": "806b5b", "mane": "1f1916", "tips": "1f1916"},
 }
 const COMMON := {
 	"pony": ["bay", "dun", "chestnut", "bay", "black", "grey", "dun", "dark_bay"],
