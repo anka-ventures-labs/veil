@@ -141,11 +141,30 @@ func _begin() -> void:
 			g.staggered = 30.0
 			await seconds(0.4)
 			game.reach.look()
-			game.reach.press(kill)
-			game.reach.let_go()
+			if kill: game.equip("knife")
+			game.reach.take(kill)
 			for k in 3:
 				await seconds([0.34, 0.34, 0.4][k])
 				await shot("take_%s_%d" % ["knife" if kill else "arm", k])
+	# A fight as it goes, ten pictures a second, by the real keys: what is pressed, and when.
+	if _on("strip"):
+		for row: Array in [["fists", "", {2: "fire", 5: "fire", 9: "fire", 13: "fire", 17: "fire", 21: "fire"}], ["knife", "knife", {5: "jump", 8: "fire", 12: "fire", 16: "fire"}]]:
+			await fresh(10.0)
+			await empty_streets()
+			game.state.facts.merge({"has.knife": true, "has.vest": true}, true)
+			for l: Dictionary in game.lessons.rows: game.state.facts["lesson." + l.id] = true
+			game.guide.cards.clear()
+			await put(Vector3(38, 0, 1), PI * 0.5)
+			game.player.puppet = false
+			if row[1] != "": game.equip(row[1])
+			var g := one_guard(Vector3(35.2, 0, 1.2), -PI * 0.5)
+			await seconds(0.3)
+			g.spot()
+			for i in 24:
+				if row[2].has(i): await tap(row[2][i])
+				await seconds(0.1)
+				await shot("strip_%s_%02d" % [row[0], i])
+			game.player.puppet = true
 	if _on("trouble"):
 		await fresh(10.0)
 		await empty_streets()
@@ -280,3 +299,22 @@ func shot(name_: String) -> void:
 	_screen.get_texture().get_image().save_png("%s/%s.png" % [_dir, name_])
 	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	print("drew ", name_)
+
+
+func key(action: String, down := true) -> void:
+	var controls := preload("res://game/controls.gd")
+	var e: InputEvent = controls.event(controls.words(action, 0)[0])
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## The picture stands in a window of its own, which hears no keys: the game is told.
+func tap(action: String) -> void:
+	for down: bool in [true, false]:
+		key(action, down)
+		var controls := preload("res://game/controls.gd")
+		var e: InputEvent = controls.event(controls.words(action, 0)[0])
+		e.pressed = down
+		game._play_key(e)
+		await seconds(0.03)

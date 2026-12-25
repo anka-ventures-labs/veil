@@ -1117,7 +1117,6 @@ func _play_key(e: InputEvent) -> void:
 	if e.is_action_pressed("fire"): _strike()
 	elif e.is_action_released("fire"):
 		rifle.let_go()
-		reach.let_go()
 		if throwing.aiming: throwing.release()
 	elif e.is_action_pressed("scope"): _scope_step()
 	elif e.is_action_pressed("heal"): heal()
@@ -1138,10 +1137,7 @@ func _play_key(e: InputEvent) -> void:
 		if state.know("has.goggles"): goggles.on = not goggles.on
 		else: note("You do not have your night vision goggles yet.")
 	elif e.is_action_pressed("kill") and not p.scoped:
-		_hands_free()
-		if reach.grab.on() or reach.grip.has("who") or reach.next: reach.press(true)
-		else: fight.stab()
-	elif e.is_action_released("takedown") or e.is_action_released("kill"): reach.let_go()
+		_knife()
 	elif e.is_action_pressed("whistle") and not p.scoped: reach.whistle()
 	elif e.is_action_pressed("dress"): open("clothes")
 	elif not p.scoped and (e.is_action_pressed("zoom_in") or e.is_action_pressed("zoom_out")): _next_weapon(1 if e.is_action_pressed("zoom_out") else -1)
@@ -1301,16 +1297,27 @@ func _strike() -> void:
 	if player.armed: rifle.pull()
 	elif player.wields == "crossbow": bow.loose()
 	elif throwing.held: throwing.begin()
-	# From behind, one who suspects nothing is taken down. Anybody else is fought.
-	elif reach.grip.has("who") and reach.grip.who.is_in_group("watch") and not reach.grip.who.active(): reach.press(player.wields in ["knife", "sword"])
+	elif reach.grab.on(): reach.grab.finish(blade())
+	# From behind, reeling, or the next one close by: he is taken down.
+	elif reach.grip.has("who") or reach.next: reach.take(blade())
 	else: fight.strike()
 
 
-## The left hand's key: turns a blow, takes hold from behind, or kicks.
+## What is in the hands says whether he dies.
+func blade() -> bool:
+	return player.wields in ["knife", "sword", "spear"]
+
+
+## Takes hold of somebody from behind, or lets him go.
 func _grapple() -> void:
 	_hands_free()
-	if reach.grab.on() or not reach.grip.is_empty() or reach.next or reach.coming(): reach.press(false)
-	else: fight.kick()
+	if reach.grab.on(): reach.grab.let_go()
+	elif reach.grip.has("who"): reach.seize()
+
+
+## The knife out, or away.
+func _knife() -> void:
+	equip("" if player.wields == "knife" else "knife")
 
 
 func heal() -> void:

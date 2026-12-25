@@ -100,7 +100,7 @@ func _wield(what: String) -> void:
 	if person == null: return
 	person.knife(what == "knife")
 	person.hold(what if what != "knife" else "")
-	person.pose("idle")
+	if not holding: person.pose("idle")
 
 
 func _has_knife() -> bool:

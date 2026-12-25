@@ -1,26 +1,23 @@
 extends Node
-## Hand to hand: punches, kicks and the knife, a guard held up, a step aside,
-## and a blow turned. Whoever is fought is picked by where the player looks or
-## goes, and he steps in by himself, so that nobody has to measure metres.
+## Hand to hand: punches, kicks and whatever blade is in the hand, a guard held
+## up, a step aside, and a blow turned. Whoever is fought is picked by where the
+## player looks or goes, and he steps in by himself, so that nobody has to
+## measure metres. One key, one thing:
 ##
-##   left button   a blow. One after another they make a string: 1, 2, 3, 4
-##   F             turns a blow that is coming, or else a kick, which opens a guard
-##   Q             the knife
-##   right button  keeps eyes on one man, with the hands up: blows cost a fifth
-##   Space         a quick step aside or back, during which nothing hits
+##   left button   hits. One after another they make a string, with a kick in it
+##   right button  the hands go up: blows cost a fifth, eyes stay on one man
+##   Space         a step aside, during which nothing hits. Taken as a blow
+##                 comes, it turns the blow, and he is open to be finished
 ##
 ## Friends are never picked, whatever is pressed.
 
 ## act, seconds until it lands, seconds until the next, harm, metres it reaches
-const FISTS := [["jab", 0.15, 0.28, 22.0, 1.50], ["cross", 0.20, 0.36, 32.0, 1.50], ["jab", 0.15, 0.28, 22.0, 1.50], ["hook", 0.25, 0.50, 45.0, 1.45]]
+const FISTS := [["jab", 0.15, 0.28, 22.0, 1.50], ["cross", 0.20, 0.36, 32.0, 1.50], ["kick", 0.28, 0.52, 30.0, 1.70], ["hook", 0.25, 0.50, 45.0, 1.45]]
 const KNIFE := [["slash", 0.24, 0.38, 52.0, 1.55], ["stab", 0.20, 0.40, 70.0, 1.60]]
-## Q in a fight: the knife, whatever else is in the hands.
-const STAB := ["stab", 0.20, 0.52, 70.0, 1.60]
 const SWORD := [["cut", 0.33, 0.56, 75.0, 1.95, 1.65], ["cut", 0.33, 0.56, 75.0, 1.95, 1.65], ["thrust", 0.40, 0.62, 95.0, 2.0, 1.75]]
 const SPEAR := [["thrust", 0.38, 0.62, 70.0, 2.7, 1.8]]
-const KICK := ["kick", 0.28, 0.60, 28.0, 1.70]
-## With a gun in the hands, its butt.
-const BUTT := ["", 0.12, 0.60, 40.0, 1.55]
+## Nobody stands closer than this to the man he fights, metres.
+const ROOM := 1.05
 ## How far he steps in for a blow, and how far off a man still counts.
 const LUNGE := 1.5
 const LOCK := 9.0
@@ -48,6 +45,9 @@ var _step := Vector3.ZERO
 var _step_left := 0.0
 ## For the screen: how long ago something was hit, and the last one hit.
 var hit_at := -9.0
+## Whom he faces without having to be told, while there is one.
+var before: Node3D
+var _look := 0.0
 var last: Node3D
 
 
@@ -147,21 +147,12 @@ func strike() -> void:
 	_at += 1
 
 
-## Turns a blow, or kicks. Returns whether there was anybody to do it to.
-func kick() -> bool:
-	if not able() or not _blow.is_empty(): return false
-	if pick(2.6) == null: return false
-	_swing(BUTT if game.player.armed else KICK)
-	return true
-
-
-## The knife, out of whatever he is doing.
-func stab() -> void:
-	if not able() or not _blow.is_empty() or pick(3.0) == null: return
-	if not game.has_hand("knife"): return
-	if game.player.armed: game.draw_rifle(false)
-	game.player.wields = "knife"
-	_swing(STAB)
+## The last blow for one who reels, from the front: with the blade, or a hook.
+func finish(who: Node3D, sharp: bool) -> void:
+	if not able() or not _blow.is_empty(): return
+	who.grit = 1.0
+	_swing(KNIFE[1] if sharp and game.player.knife else (SWORD[2] if game.player.wields == "sword" else (SPEAR[0] if sharp else FISTS[3])))
+	_whom = who
 
 
 func _swing(blow: Array) -> void:
@@ -174,8 +165,7 @@ func _swing(blow: Array) -> void:
 	p.crouch(false)
 	if p.hidden: p.stop_doing()
 	p.stamina = maxf(0.0, p.stamina - 0.012)
-	if blow[0] != "": p.person.act(blow[0], blow[5] if blow.size() > 5 else 1.0)
-	else: game.view.jolt(0.35)
+	p.person.act(blow[0], blow[5] if blow.size() > 5 else 1.0)
 	game.cues.play("swing", p.global_position)
 	game.watch.noise(p.global_position, 5.0, "struggle")
 
@@ -190,7 +180,7 @@ func _land() -> void:
 	last = _whom
 	hit_at = game.state.elapsed
 	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust"]
-	var heavy: bool = blow[0] in ["kick", "hook", ""]
+	var heavy: bool = blow[0] in ["kick", "hook"]
 	var place: Vector3 = _whom.global_position + Vector3(0, 1.3 if not blow[0] == "kick" else 1.0, 0) - to.normalized() * 0.2
 	_whom.struck_on = place
 	var how: String = _whom.struck_by_hand(float(blow[3]), heavy, sharp, to.normalized())
@@ -230,11 +220,13 @@ func dodge() -> bool:
 	var p: Node3D = game.player
 	if not able() or p.armed or not (locked or _threat()): return false
 	if _step_left > 0.0 or p.stamina < WIND: return true
+	var turned: bool = game.reach.parry()
 	var way := Vector3(p.wish.x, 0, p.wish.y)
 	# With no way given, back.
 	if way.length() < 0.3: way = Vector3(0, 0, 1)
 	_step = Basis(Vector3.UP, p.yaw) * way.normalized()
-	_step_left = DODGE
+	# Having turned it he stays close enough to go on.
+	_step_left = DODGE * (0.4 if turned else 1.0)
 	_safe = SAFE
 	_blow = []
 	_next = false
@@ -258,6 +250,13 @@ func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	_since += dt
 	if not is_instance_valid(foe): foe = null
+	_look -= dt
+	if _look <= 0.0 or not hostile(before):
+		_look = 0.15
+		before = foe if locked else (pick(4.5) if on() and not p.armed and not p.running and not p.drawn else null)
+	if hostile(before) and p.doing == "" and not p.running:
+		var way: Vector3 = before.global_position - p.global_position
+		p.facing = atan2(-way.x, -way.z)
 	if not is_instance_valid(last): last = null
 	if not is_instance_valid(_whom): _whom = null
 	_wait = maxf(0.0, _wait - dt)
@@ -265,7 +264,7 @@ func tick(dt: float) -> void:
 	_step_left = maxf(0.0, _step_left - dt)
 	p.push = Vector3.ZERO
 	if locked and (not hostile(foe) or foe.global_position.distance_to(p.global_position) > LOCK + 3.0 or p.armed or not p.doing in ["", "take"]): lock(p.doing == "" and not p.armed)
-	if locked:
+	if locked and not game.settings.of("fight_view"):
 		var to: Vector3 = foe.eye() - Vector3(0, 0.35, 0) - p.eye()
 		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
 		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, Vector2(to.x, to.z).length() + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
@@ -282,15 +281,21 @@ func tick(dt: float) -> void:
 			var to: Vector3 = _whom.global_position - p.global_position
 			to.y = 0.0
 			p.facing = atan2(-to.x, -to.z)
-			var gap := to.length() - (float(_blow[4]) - 0.35)
+			var gap := to.length() - maxf(ROOM, float(_blow[4]) - 0.35)
 			if gap > 0.05 and _lands > 0.0: p.push = to.normalized() * minf(gap / maxf(_lands, 0.04), 7.5)
-			elif to.length() < 0.75: p.push = -to.normalized() * 1.5
+			elif to.length() < ROOM: p.push = -to.normalized() * 2.2
 		if _lands <= 0.0:
 			_land()
 			_blow = []
+			# He stops where he hit, and does not run on into him.
+			p.velocity *= Vector3(0.1, 1.0, 0.1)
 	elif _next and _wait <= 0.0:
 		_next = false
 		strike()
+	elif hostile(before) and p.wish.length() < 0.2 and p.doing == "":
+		var off: Vector3 = p.global_position - before.global_position
+		off.y = 0.0
+		if off.length() < ROOM - 0.1 and off.length() > 0.05: p.push = off.normalized() * 1.6
 
 
 ## A blow at the player. How much of it gets through, 0 to 1.
@@ -302,7 +307,7 @@ func takes(from: Vector3) -> float:
 	var p: Node3D = game.player
 	var to := from - p.global_position
 	to.y = 0.0
-	if to.normalized().dot(p.forward()) < 0.2: return 1.0
+	if to.normalized().dot(-p.person.global_basis.z) < 0.2: return 1.0
 	p.stamina = maxf(0.0, p.stamina - 0.07)
 	game.cues.play("parry", p.eye())
 	game.fx.spark(p.eye() + p.forward() * 0.4 - Vector3(0, 0.2, 0), 0.3)

@@ -231,3 +231,12 @@ Not there: fists against townspeople, and wounds that show.
 - A guard who fought and saw a body went off to search for the man before him. Not any more.
 - Tests start from a fresh game. `game_fight.gd`, `_older`, starts from an old one: extend it with each
   thing that a save can lack.
+
+### The fight, looked at as it moves
+
+- Single pictures had hidden what was wrong. Ten a second showed it: the camera stood right behind the
+  player, who hid the guard; they fought chest to chest; blows went past him; "Kill" flickered, because a
+  man who fights turns his back for a moment. `game_fight.gd`, `_picture`, holds all four.
+- F had eight meanings. See "Keys of a fight" in docs/GAME.md, and give no key a second one.
+- `play.sh` refused to update whenever Godot had rewritten `project.godot` or a `.uid`. It now leaves the
+  judgement to git, and only puts back what Godot writes by itself.

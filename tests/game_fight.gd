@@ -27,6 +27,7 @@ func play() -> void:
 	await _by_arrows()
 	await _trouble()
 	await _older()
+	await _picture()
 
 
 func key(action: String, down := true) -> void:
@@ -76,7 +77,7 @@ func _friends() -> void:
 		p.yaw = atan2(-(f.global_position - p.global_position).x, -(f.global_position - p.global_position).z)
 		game._strike()
 		game._grapple()
-		game.reach.press(true)
+		game.reach.take(true)
 		await seconds(1.0)
 		if not f.up(): asked.append(id + " is down")
 	check(asked.is_empty(), "nobody at the farm or the teahouse can be struck, or is offered", asked)
@@ -100,11 +101,11 @@ func _fists() -> void:
 		blows += 1
 	check(not g.up() and g.life == g.Life.OUT and blows in range(3, 9), "after %d he is out cold, not dead" % blows)
 	g = await ring(1.5)
+	p = game.player
 	had = g.grit
 	await tap("takedown")
 	await seconds(0.45)
-	check(g.grit < had, "F kicks him from in front", g.grit)
-	check(g.striking < 0.0, "and breaks off his own blow")
+	check(g.grit == had and p.holding == null, "F does nothing to him from in front", g.grit)
 	g = await ring(1.4, false)
 	g.rotation.y = PI * 0.5
 	game.reach.look()
@@ -138,19 +139,19 @@ func _defence() -> void:
 	var from: Vector3 = p.global_position
 	await tap("jump")
 	await seconds(0.5)
-	check(game.state.health == game.State.FULL and p.global_position.distance_to(from) > 0.8, "a step aside in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
+	check(game.state.health == game.State.FULL and p.global_position.distance_to(from) > 0.15, "a step aside in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
 	g = await ring(1.8)
 	p = game.player
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.35, 6.0)
 	check(game.reach.coming(), "a blow on its way is shown")
-	await tap("takedown")
-	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "F turns it, and he reels", g.staggered)
+	await tap("jump")
+	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "a step aside just then turns it, and he reels", g.staggered)
 	await seconds(0.2)
 	game.reach.look()
 	check(game.reach.grip.has("who"), "and can be finished")
-	await tap("takedown")
+	await tap("fire")
 	await seconds(1.4)
-	check(not g.up(), "with F")
+	check(not g.up(), "with the next blow")
 
 
 func _two() -> void:
@@ -188,13 +189,11 @@ func _knife() -> void:
 	await tap("slot2")
 	await seconds(0.8)
 	check(game.in_hand() == "rifle" and not game.player.knife and game.player.person._blade == null, "a gun puts it away")
-	g = await ring(1.3)
-	game.equip("rifle")
-	await seconds(0.6)
-	var had: float = g.grit
-	await tap("takedown")
-	await seconds(0.4)
-	check(g.grit < had or not g.up() or g.staggered > 0.0, "with a gun in the hands F strikes with its butt", g.grit)
+	await tap("kill")
+	await seconds(0.8)
+	check(game.in_hand() == "knife" and not game.player.armed, "Q takes the knife out, whatever was in the hands")
+	await tap("kill")
+	check(game.in_hand() == "", "and puts it away")
 
 
 func _kit() -> void:
@@ -374,7 +373,7 @@ func _spoils() -> void:
 		await put(YARD, PI * 0.5)
 		var g := one_guard(YARD + Vector3(-1.2, 0, 0), 0.0, bow)
 		game.knocked(g, Vector3.ZERO)
-		await seconds(0.3)
+		await seconds(1.3)
 		game.reach.look()
 		check(use_named("Search the body"), "he can be searched")
 		await seconds(1.2)
@@ -476,15 +475,14 @@ func _silent() -> void:
 		var other := one_guard(YARD + Vector3(-5.0, 0, 1.5), PI * 0.5)
 		await seconds(0.1)
 		game.reach.look()
-		await tap("kill" if kill else "takedown")
+		if kill: await tap("kill")
+		await tap("fire")
 		await seconds(1.7)
 		check(g.life == (g.Life.DEAD if kill else g.Life.OUT), "with the knife he dies" if kill else "with the arm he sleeps", g.life)
 		check(game.reach.next == other, "and the next one can be reached at once", game.reach.next)
-		# He has heard it by now. If he is striking already, F turns the blow, as it should.
-		var at_once: bool = other.striking < 0.0
-		await tap("kill" if kill else "takedown")
-		await seconds(0.2 if not at_once else 1.2)
-		check(not other.up() or not at_once and other.staggered > 0.0, "in one rush, or his blow is turned", [at_once, other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
+		await tap("fire")
+		await seconds(1.2)
+		check(not other.up(), "in one rush", [other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
 
 
 func _falls() -> void:
@@ -573,12 +571,12 @@ func _one_key() -> void:
 	check(not "body" in game.reach.use.get("label", "") and not game.reach.grip.has("act"), "with an enemy near no body is offered", [game.reach.use.get("label"), game.reach.grip])
 	g.staggered = 0.0
 	await tap("takedown")
-	await seconds(0.7)
-	check(p.carrying == null and p.doing == "" and (g.grit < g.full_grit() or g.staggered > 0.0), "F over a body kicks or counters", [p.doing, g.grit])
-	g.grit = 100.0
+	await seconds(0.5)
+	check(p.carrying == null and p.doing == "", "F over a body does nothing to it", p.doing)
 	await tap("kill")
+	await tap("fire")
 	await seconds(0.6)
-	check(g.grit < 100.0 and game.in_hand() == "knife", "Q is the knife in a fight", g.grit)
+	check((g.grit < g.full_grit() or not g.up()) and game.in_hand() == "knife", "Q takes the knife out in a fight, and the left button uses it", g.grit)
 	game.knocked(g, Vector3.ZERO)
 	await seconds(5.0)
 	await put(dead.global_position + Vector3(0.5, 0, 0))
@@ -682,3 +680,38 @@ func _older() -> void:
 	game.notices.clear()
 	await tap("slot6")
 	check(not game.notices.is_empty() and "Locked up" in game.notices[0].text, "and when it is taken, he is told where it is", game.notices)
+
+
+## What was wrong with it on the screen: one stood before the other, chest to
+## chest, struck past him, and "Kill" came and went.
+func _picture() -> void:
+	part("What a fight looks like")
+	for from: float in [PI * 0.5, 0.0]:
+		var g: Node3D = await ring(2.4)
+		var p: Node3D = game.player
+		p.yaw = from
+		var close := 9.0
+		var wrong := 0.0
+		var offered := 0
+		var open := 0.0
+		var n := 0
+		for i in 90:
+			g.grit = 100.0
+			g.staggered = 0.0
+			game.state.health = game.State.FULL
+			if i % 9 == 2: await tap("fire")
+			else: await seconds(0.05)
+			if game.reach.grip.has("who"): offered += 1
+			if i < 30: continue
+			var to: Vector3 = g.global_position - p.global_position
+			close = minf(close, to.length())
+			wrong = maxf(wrong, absf(wrapf(p.person.global_rotation.y - atan2(-to.x, -to.z), -PI, PI)))
+			var eye: Vector3 = game.view.global_position
+			var a: Vector3 = (g.eye() - eye) * Vector3(1, 0, 1)
+			var b: Vector3 = (p.eye() - eye) * Vector3(1, 0, 1)
+			open += rad_to_deg(a.angle_to(b))
+			n += 1
+		check(close > 0.8, "nobody stands in the other's chest", close)
+		check(rad_to_deg(wrong) < 25.0, "every blow goes towards him", rad_to_deg(wrong))
+		check(offered == 0, "a man who fights is not offered for a kill now and then", offered)
+		check(open / n > 9.0, "and both can be seen", open / n)

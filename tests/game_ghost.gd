@@ -118,9 +118,10 @@ func _kick() -> void:
 		check(await until(func() -> bool: return g.climbing != null and g.global_position.y > top.y - 2.6, 25.0), "a man comes up", g.global_position)
 		game.reach.look()
 		check(game.reach.grip.get("how") == "ladder", "and can be got at from above", game.reach.grip.get("label"))
-		press("takedown")
+		# The left button kicks, F grabs.
+		press("fire" if how == "tap" else "takedown")
+		press("fire" if how == "tap" else "takedown", false)
 		if how == "hold": await seconds(0.4)
-		press("takedown", false)
 		await seconds(0.2)
 		if how == "hold":
 			check(game.player.holding == g and g.up(), "hauled up and held")
@@ -302,8 +303,8 @@ func _grab() -> void:
 	var hold := func() -> void:
 		game.reach.look()
 		press("takedown")
-		await seconds(0.4)
 		press("takedown", false)
+		await seconds(0.4)
 	await hold.call()
 	var p: Node3D = game.player
 	check(p.holding == g and g.up() and ear.mind == ear.Mind.CALM, "held, and unheard nine metres off", ear.Mind.keys()[ear.mind])
@@ -344,13 +345,17 @@ func _grab() -> void:
 		await hold.call()
 		match what:
 			"sleep":
-				press("takedown")
-				press("takedown", false)
+				press("fire")
+				press("fire", false)
 				await seconds(2.2)
 				check(g.life == g.Life.OUT and p.holding == null and not p.taking, "put to sleep")
 			"knife":
+				game.state.facts["has.knife"] = true
 				press("kill")
 				press("kill", false)
+				check(p.holding == g and p.knife, "the knife comes out while he is held")
+				press("fire")
+				press("fire", false)
 				await seconds(1.0)
 				check(g.life == g.Life.DEAD and game.state.tally.killed == 1, "or killed")
 			"go":
@@ -373,8 +378,8 @@ func _hands() -> void:
 	await seconds(0.3)
 	game.reach.look()
 	check(game.reach.grip.get("how") == "hay", "a man by the hay is in reach", g.global_position.distance_to(hay.at))
-	press("takedown")
-	press("takedown", false)
+	press("fire")
+	press("fire", false)
 	check(g.life == g.Life.OUT and game.bodies.row_of(g).hidden and game.player.hidden, "and goes into it")
 	# From a ledge: the first step of a platform stands in for a low roof.
 	await _alone()
@@ -401,8 +406,8 @@ func _hands() -> void:
 		game.reach.look()
 		check(game.reach.grip.get("how") == "ledge", "a man under a ledge can be dropped on", [game.reach.grip.get("label"), p.global_position])
 		var health: float = game.state.health
-		press("takedown")
-		press("takedown", false)
+		press("fire")
+		press("fire", false)
 		await seconds(1.0)
 		check(g.life == g.Life.OUT and p.global_position.y < 0.6 and game.state.health == health, "and breaks the fall", [g.life, p.global_position.y, game.state.health])
 		shelf.queue_free()

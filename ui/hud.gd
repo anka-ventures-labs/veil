@@ -223,7 +223,7 @@ func _arcs(mid: Vector2) -> void:
 			var near: float = 1.0 - g.striking / (1.15 if g.ranged else g.WINDUP)
 			draw_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3, true)
 			if not g.ranged and g.striking <= g.PARRY:
-				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("takedown"), 18, PAPER, BOLD, 1, true)
+				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump"), 18, PAPER, BOLD, 1, true)
 
 
 func _status(state: RefCounted, p: Node3D) -> void:
@@ -285,18 +285,15 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if not reach.use.is_empty():
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
 		rows.append([Controls.hint("use"), reach.use.label])
-	if not reach.grip.is_empty():
-		if reach.grip.has("who"):
-			# Nobody at a kitchen table wants to be reminded that they could.
-			if p.crouched or reach.grip.who.is_in_group("watch"):
-				rows.append([Controls.hint("takedown"), reach.grip.label])
-				rows.append([Controls.hint("kill"), "Kill"])
-		else: rows.append([Controls.hint("takedown"), reach.grip.label])
-		if p.holding: rows.append_array([[Controls.hint("kill"), "Kill"], [Controls.hint("jump"), "Let go"]])
+	if p.holding:
+		rows.append([Controls.hint("jump"), "Let go"])
+		rows.append([Controls.hint("fire"), "Kill" if game.blade() else "Knock out"])
+	# Nobody at a kitchen table wants to be reminded that they could.
+	elif reach.grip.has("who") and (p.crouched or reach.grip.who.is_in_group("watch")):
+		if reach.grip.how in ["", "ladder"]: rows.append([Controls.hint("takedown"), "Grab" if reach.grip.how == "" else "Haul him up"])
+		rows.append([Controls.hint("fire"), reach.grip.label if reach.grip.label != "" else ("Kill" if game.blade() else "Knock out")])
+	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("fire"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
-	if game.fight.on() and not p.armed and reach.grip.is_empty():
-		rows = [[Controls.hint("takedown"), "Counter!"]] if reach.coming() else []
-	if reach.next and is_instance_valid(reach.next) and not reach.grip.has("who"): rows = [[Controls.hint("takedown"), "Next guard: knock out"]] + ([[Controls.hint("kill"), "Next guard: kill"]] if game.state.know("has.knife") else [])
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
 	for row: Array in rows:
@@ -533,9 +530,9 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.fight.hot() and not p.carrying: out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Punch")], [["takedown"], "Kick, counter"], [["kill"], "Knife"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
+	elif game.fight.hot() and not p.carrying: out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["jump"], "Dodge, counter"], [["aim"], "Block"], [["kill"], "Knife away" if p.knife else "Knife out"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
-	elif p.holding: out = [[["takedown"], "Knock out"], [["kill"], "Kill"], [["jump"], "Let go"]]
+	elif p.holding: out = [[["fire"], "Kill" if game.blade() else "Knock out"], [["use"], "Make him talk"], [["kill"], "Knife away" if p.knife else "Knife out"], [["jump"], "Let go"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]
 	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Whistle"], [["throw"], "Throw"], [["map"], "Map"]]

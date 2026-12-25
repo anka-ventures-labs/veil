@@ -5,25 +5,24 @@
 # prepares, and "stay" plays what is here.
 cd "$(dirname "$0")/.." || exit 1
 
-# Fetches the newest version first, unless something was changed here by hand.
-# Godot writes small notes (.uid, .import) beside new files; where the newest
-# version brings its own, ours make way, or git would refuse.
+# Fetches the newest version first. Git itself refuses to write over anything
+# that was changed here by hand. Godot rewrites its own notes (.uid, .import) as
+# it goes: where the newest version brings its own, ours make way.
 if [ "$1" = stay ] || [ "$1" = check ] || ! git rev-parse -q --verify '@{u}' >/dev/null 2>&1; then :
-elif ! git diff --quiet HEAD 2>/dev/null; then
-	echo "Not updating, because files here were changed by hand:"
-	git diff --name-only HEAD | head -5
+elif ! git fetch -q 2>/dev/null; then echo "Could not look for updates. Playing the version that is here."
+elif git merge-base --is-ancestor '@{u}' HEAD; then echo "This is the newest version."
 else
-	if git fetch -q 2>/dev/null; then
-		if ! git merge-base --is-ancestor '@{u}' HEAD; then
-			echo "Updating to the newest version."
-			git ls-files --others --exclude-standard | grep -E '\.(uid|import)$' | while IFS= read -r note; do
-				git cat-file -e "@{u}:$note" 2>/dev/null && rm -f "$note"
-			done
-			git merge -q --ff-only '@{u}' || echo "Could not update. Playing the version that is here."
-			# This file may be a newer one now.
-			exec sh tools/play.sh stay
-		fi
-	else echo "Could not look for updates. Playing the version that is here."; fi
+	echo "Updating to the newest version."
+	git diff --name-only HEAD '@{u}' | grep -E '\.(uid|import)$|^project\.godot$' | while IFS= read -r note; do
+		if git cat-file -e "HEAD:$note" 2>/dev/null; then git checkout -q HEAD -- "$note"
+		else rm -f "$note"; fi
+	done
+	if ! git merge -q --ff-only '@{u}'; then
+		echo "Could not update. Playing the version that is here. Changed in this folder:"
+		git diff --name-only HEAD | head -5
+	fi
+	# This file may be a newer one now.
+	exec sh tools/play.sh stay
 fi
 godot=
 for app in "$GODOT" /Applications/Godot*.app/Contents/MacOS/Godot "$HOME"/Applications/Godot*.app/Contents/MacOS/Godot \

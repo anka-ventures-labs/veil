@@ -7,7 +7,7 @@ const SLEEP := 480.0
 const NAP := 150.0
 
 var game: Node3D
-## {who, hidden, found, wakes, stripped}
+## {who, hidden, found, wakes, stripped, since}
 var rows: Array[Dictionary] = []
 
 
@@ -17,7 +17,7 @@ func _init(of: Node3D) -> void:
 
 func add(who: Node3D) -> void:
 	if row_of(who).is_empty():
-		rows.append({"who": who, "hidden": false, "found": false, "wakes": game.state.elapsed + (NAP if who.is_in_group("figures") else SLEEP), "stripped": false})
+		rows.append({"who": who, "hidden": false, "found": false, "wakes": game.state.elapsed + (NAP if who.is_in_group("figures") else SLEEP), "stripped": false, "since": game.state.elapsed})
 
 
 func row_of(who: Node3D) -> Dictionary:

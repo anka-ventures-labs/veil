@@ -68,7 +68,7 @@ func tick(dt: float) -> void:
 ## What the hands may do now, in the words of the screen.
 func offers() -> Array:
 	var use := {} if who.asked else {"label": "Make %s talk" % ("him" if who.kind != "townswoman" else "her"), "act": ask, "at": who.global_position}
-	return [use, {"label": "Put to sleep", "act": finish.bind(false)}]
+	return [use, {}]
 
 
 func ask() -> void:

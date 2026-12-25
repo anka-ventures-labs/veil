@@ -7,7 +7,7 @@ const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 ## Shorter words than those of the settings, where there is less room.
-const SAID := {"use": "Talk, take; hold: carry body", "run": "Run; steady the scope", "takedown": "Kick, counter; knock out", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; lock on, block", "fire": "Fire, throw, punch", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
+const SAID := {"use": "Talk, take; hold: carry body", "run": "Run; steady the scope", "takedown": "Grab from behind", "kill": "Knife out / away", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; block", "fire": "Fire, throw, hit", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
 
 var kind := ""
 var pages: RefCounted

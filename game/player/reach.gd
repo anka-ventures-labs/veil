@@ -6,7 +6,9 @@ const NEAR := 2.4
 ## Metres of a fall that nobody gets up from.
 const DEADLY := 5.0
 ## Seconds after which a held key means: take hold of him.
-const HOLD := 0.28
+const HOLD := 0.30
+## So long what was offered stays offered, seconds, that nothing flickers.
+const LINGERS := 0.5
 const LOOT := [["timber", 2, 4], ["salvage", 1, 3], ["coin", 1, 3], ["stone", 0, 2], ["rounds", 0, 2], ["cracker", 0, 1], ["medicine", 0, 1], ["bun", 0, 2]]
 const REFILL := 720.0
 
@@ -18,7 +20,8 @@ var use := {}
 var grip := {}: get = _grip_now
 var grab: RefCounted
 var chests: Array = []
-var _press := {}
+var _last := {}
+var _last_at := -9.0
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
 var _whistled := -9.0
@@ -66,9 +69,6 @@ func tick(dt: float) -> void:
 	if _clock <= 0.0:
 		_clock = 0.12
 		look()
-	if not _press.is_empty():
-		_press.time += dt
-		if _press.time >= HOLD: _take(true)
 
 
 func look() -> void:
@@ -105,7 +105,7 @@ func _find_grip() -> void:
 	var at: Vector3 = p.global_position
 	var climber: Node3D = game.watch.climbs.below(at)
 	if climber:
-		grip = {"label": ("Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder") + ". Hold to haul him up", "who": climber, "how": "ladder"}
+		grip = {"label": "Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder", "who": climber, "how": "ladder"}
 		return
 	for who: Node3D in game.around(at, 5.5):
 		# Under a ledge, with his back or his thoughts elsewhere.
@@ -113,27 +113,27 @@ func _find_grip() -> void:
 		if under > 1.6 and under < 5.0 and Vector2(who.global_position.x - at.x, who.global_position.z - at.z).length() < 1.9 and p.is_on_floor() and _can_be_had(who) and game.clear(p.chest() + (who.global_position - at) * Vector3(1, 0, 1), who.eye()):
 			grip = {"label": "Drop on him", "who": who, "how": "ledge"}
 			return
-	for who: Node3D in game.around(at, 2.4):
-		if game.clear(who.eye(), p.chest()): continue
-		who.set_meta("cornered", game.state.elapsed)
-	for who: Node3D in game.around(at, 2.4):
-		if who.global_position.distance_to(at) > (2.4 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
+	for who: Node3D in game.around(at, 3.0):
+		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
 		if can_take(who):
-			grip = {"label": "Knock out. Hold to take hold", "who": who, "how": ""}
+			grip = {"label": "", "who": who, "how": ""}
+			_last = grip
+			_last_at = game.state.elapsed
 			return
+	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and _last.who.global_position.distance_to(at) < 2.4: grip = _last
 
 
 func _can_be_had(who: Node3D) -> bool:
 	return not game.friendly(who) and who.up() and who.visible and not who.climbing and not who.held_by and not (who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.seen)
 
 
-## From behind, while he reels from a parried blow, or as he comes round a
-## corner and has not taken in who stands there.
+## From behind, if he does not know that there is anybody, or while he reels.
 func can_take(who: Node3D) -> bool:
 	if game.friendly(who): return false
 	if who.climbing or who.held_by: return false
 	if who.get("staggered") != null and who.staggered > 0.0: return true
-	if who.is_in_group("watch") and who.meter < 0.35 and who.velocity.length() > 0.3 and game.state.elapsed - who.get_meta("cornered", -9.0) < 0.8 and game.player.speed() < 0.5: return true
+	# He who fights turns about all the time. That is not showing his back.
+	if who.is_in_group("watch") and who.mind == who.Mind.HUNT and (who.seen or game.state.elapsed - who.known_at < 2.0): return false
 	var to: Vector3 = game.player.global_position - who.global_position
 	to.y = 0.0
 	return to.normalized().dot(who.forward()) < 0.25
@@ -141,31 +141,23 @@ func can_take(who: Node3D) -> bool:
 
 # -------------------------------------------------------------- taking hold
 
-func press(kill: bool) -> void:
-	if grab.on():
-		grab.finish(kill)
-		return
-	if not kill and _parry(): return
-	if next and is_instance_valid(next) and not grip.has("who"):
-		_go_on(kill)
-		return
-	if grip.has("act"):
-		if not kill: grip.act.call()
-	elif grip.has("who"): _press = {"kill": kill, "who": grip.who, "how": grip.get("how", ""), "time": 0.0}
+## The takedown of whoever is in reach, or the rush to the next one. With a
+## blade he dies, without a sound; with bare hands he is out, and next door hears it.
+func take(kill: bool) -> void:
+	if grip.has("who"):
+		var who: Node3D = grip.who
+		var to: Vector3 = game.player.global_position - who.global_position
+		if grip.how == "" and who.is_in_group("watch") and who.staggered > 0.0 and to.normalized().dot(who.forward()) > 0.0: game.fight.finish(who, kill)
+		else: _take(who, grip.how, kill, false)
+	elif next and is_instance_valid(next): _go_on(kill)
 
 
-func let_go() -> void:
-	if not _press.is_empty(): _take(false)
+## An arm round his neck, and what becomes of him is chosen after. See grab.gd.
+func seize() -> void:
+	if grip.has("who"): _take(grip.who, grip.get("how", ""), false, true)
 
 
-## A tap is quick and heard next door. A long press gets an arm round him, and
-## what then becomes of him is chosen after. The knife held down is only slower
-## and quieter.
-func _take(quietly: bool) -> void:
-	var who: Variant = _press.who
-	var kill: bool = _press.kill
-	var how: String = _press.how
-	_press = {}
+func _take(who: Variant, how: String, kill: bool, quietly: bool) -> void:
 	if not is_instance_valid(who): return
 	if how != "":
 		_from_elsewhere(who, how, kill, quietly)
@@ -198,7 +190,7 @@ func _take(quietly: bool) -> void:
 	behind.y = p.global_position.y
 	p.create_tween().tween_property(p, "global_position", behind, 0.16)
 	game.cues.play("choke" if quietly or blade else "takedown", who.global_position)
-	game.watch.noise(who.global_position, 2.2 if quietly or blade else 6.0, "struggle", who)
+	game.watch.noise(who.global_position, 2.2 if quietly or blade else 4.5, "struggle", who)
 	if blade: get_tree().create_timer(0.58).timeout.connect(func() -> void:
 		if is_instance_valid(who) and game.player.doing == "take":
 			game.cues.play("knife", who.global_position)
@@ -334,7 +326,7 @@ func coming() -> bool:
 	return false
 
 
-func _parry() -> bool:
+func parry() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 3.0):
 		if g.get("striking") == null or g.ranged: continue
 		if g.striking >= 0.0 and g.striking <= g.PARRY:
@@ -451,7 +443,8 @@ func _offers() -> Array[Dictionary]:
 	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8) if not game.fight.hot() else {}
-	if not down.is_empty():
+	# Not while he is still falling.
+	if not down.is_empty() and game.state.elapsed - down.get("since", -9.0) > 1.0:
 		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": down.who.global_position + low, "weight": 0.8}
 		if not down.stripped: it.merge({"label": "Search the body", "act": strip.bind(down), "hold": [it.label, it.act]}, true)
 		out.append(it)

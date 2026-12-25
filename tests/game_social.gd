@@ -96,26 +96,28 @@ func _takedowns() -> void:
 		await fresh(10.0)
 		await empty_streets()
 		g = one_guard(OPEN + Vector3(0, 0, -1.1), 0.0)
-		var ear := one_guard(OPEN + Vector3(0, 0, -8 if quiet else -5), 0.0)
+		var ear := one_guard(OPEN + Vector3(0, 0, -8 if quiet else -3.6), 0.0)
 		await put(OPEN)
 		game.reach.look()
-		press("takedown")
-		if quiet: await seconds(0.4)
-		press("takedown", false)
-		# A long press only gets an arm round him. The next one puts him to sleep.
-		if quiet: press("takedown")
+		# F only gets an arm round him, and the left button then puts him to sleep.
+		if quiet:
+			press("takedown")
+			await seconds(0.4)
+		press("fire")
+		press("fire", false)
 		var busy: bool = game.player.doing == "take"
 		var t: float = game.state.elapsed
 		await until(func() -> bool: return not g.up(), 5.0)
 		await seconds(0.3)
-		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held, then put to sleep" if quiet else "tapped: quick"), "%.1f s" % (game.state.elapsed - t))
-		check((ear.mind == ear.Mind.CALM) == quiet, "and %s" % ("unheard eight metres off" if quiet else "heard five metres off"), ear.Mind.keys()[ear.mind])
+		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held, then put to sleep" if quiet else "struck: quick"), "%.1f s" % (game.state.elapsed - t))
+		check((ear.mind == ear.Mind.CALM) == quiet, "and %s" % ("unheard eight metres off" if quiet else "heard three metres off"), ear.Mind.keys()[ear.mind])
 	game.watch.guards.filter(func(o: Node3D) -> bool: return o != g).map(func(o: Node3D) -> void: o.staggered = 99.0)
 	game.Spoils.take(g, "uniform", game)
 	check("watchman" in game.state.clothes, "a watchman's coat can be taken")
 	# Not on to the next one, who stands five metres off.
 	game.reach.next = null
-	for o: Node3D in game.watch.guards.duplicate(): if o != g: o.global_position = OPEN + Vector3(0, 0, -30)
+	await empty_streets([g])
+	await seconds(1.0)
 	game.reach.look()
 	press("use")
 	await seconds(1.4)
@@ -191,8 +193,8 @@ func _town() -> void:
 	p.go(p.home, 1.0)
 	game._sort_near()
 	game.reach.look()
-	press("takedown")
-	game.reach.let_go()
+	press("fire")
+	press("fire", false)
 	await seconds(1.6)
 	check(is_instance_valid(p) and not p.up(), "a townsman on his way home stays for the takedown")
 	var a: Node3D = game.crowd.add("townsman", OPEN)

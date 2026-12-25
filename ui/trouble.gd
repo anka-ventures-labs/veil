@@ -116,7 +116,18 @@ static func heads(hud: Control, game: Node3D) -> void:
 		if not g.is_in_group("watch") or not g.up() or not g.visible: continue
 		var after: bool = g.mind == g.Mind.HUNT
 		var looks: bool = g.mind in [g.Mind.CURIOUS, g.Mind.SEARCH, g.Mind.CHALLENGE]
-		if not after and not looks: continue
+		if not after and not looks or g.staggered > 0.0: continue
+		# A blow is on its way: what to press, where the eyes are.
+		if g.striking >= 0.0 and not g.ranged and g.away < 4.0:
+			var by: Vector3 = g.eye() + Vector3(0, 0.55, 0)
+			if view.is_position_behind(by): continue
+			var on := view.unproject_position(by)
+			var open: bool = g.striking <= g.PARRY
+			var words: String = Controls.hint("jump")
+			var w: float = hud.width(words, 18, hud.BOLD) + 26
+			hud.draw_rect(Rect2(on - Vector2(w * 0.5, 17), Vector2(w, 32)), hud.GOLD if open else Color(hud.INK, 0.8))
+			hud.txt(on + Vector2(0, 6), words, 18, hud.INK if open else hud.PAPER, hud.BOLD, 1)
+			continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		if view.is_position_behind(at) or not game.clear(view.global_position, at): continue
 		var q := view.unproject_position(at)

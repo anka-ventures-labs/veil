@@ -103,7 +103,7 @@ func _play_views() -> void:
 		await seconds(0.4)
 		game.player.pitch = -0.1
 		game.reach.look()
-		game.reach.press(false)
+		game.reach.take(false)
 		await seconds(0.6)
 		for k in 3:
 			await seconds(0.55)

@@ -5,6 +5,9 @@ extends Camera3D
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
 const Jolt := preload("res://addons/anka_world/weapons/jolt.gd")
 
+## In a fight the view stands this far off the line to the other man, radians.
+const ASIDE := 0.42
+
 var game: Node3D
 ## How far the gun points beside where the player looks, radians to the left and up.
 var sway := Vector2.ZERO
@@ -24,6 +27,9 @@ var _beside := 0.56
 var _near_by := 0.0
 ## How long an arrow key has been down, to 1.
 var _held := 0.0
+## How far the camera has gone over to a fight, and seconds since the hand last turned it.
+var _fighting := 0.0
+var _left_alone := 9.0
 var _side := 0.0
 var _from_yaw := 0.0
 
@@ -70,6 +76,7 @@ func turn(by: Vector2) -> void:
 	elif p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
 	by *= ease_ * float(game.settings.of("sensitivity"))
 	if game.settings.of("invert"): by.y = -by.y
+	if by.length() > 0.002: _left_alone = 0.0
 	p.yaw = wrapf(p.yaw - by.x, -PI, PI)
 	p.pitch = clampf(p.pitch - by.y, -1.4, 1.35)
 
@@ -124,9 +131,11 @@ func tick(dt: float) -> void:
 		sway = Vector2.ZERO
 		game.rifle.ease_off(dt)
 		var look := Basis.from_euler(Vector3(p.pitch, p.yaw, 0))
-		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else 1.52, 0)
-		var most := 2.6 if p.low() else 3.1
-		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
+		_brawl(p, dt)
+		var w_ := smoothstep(0.0, 1.0, _fighting)
+		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else lerpf(1.52, 1.66, w_), 0)
+		var most := 2.6 if p.low() else lerpf(3.1, 3.9, w_)
+		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, lerpf(0.68, 0.95, w_), dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
 		if p.drawn:
@@ -147,6 +156,22 @@ func tick(dt: float) -> void:
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
+
+
+## In a fight the camera goes back and up a little, and round to the side, so
+## that he does not stand before the man he fights. It gives way to the hand.
+func _brawl(p: Node3D, dt: float) -> void:
+	_left_alone += dt
+	var foe: Node3D = game.fight.before if is_instance_valid(game.fight.before) else null
+	var on: bool = foe != null and foe.up() and game.settings.of("fight_view") and not p.drawn and p.doing in ["", "take"]
+	_fighting = move_toward(_fighting, 1.0 if on else 0.0, dt * (2.2 if on else 1.2))
+	if not on or _left_alone < 0.6 or p.wish.length() > 0.5 and not game.fight.locked: return
+	var to: Vector3 = foe.global_position - p.global_position
+	if to.length() > 4.5: return
+	var line := atan2(-to.x, -to.z)
+	# To the right, where the shoulder is that it looks over.
+	p.yaw = lerp_angle(p.yaw, line + ASIDE, 1.0 - exp(-3.2 * dt))
+	p.pitch = lerpf(p.pitch, -0.16, 1.0 - exp(-2.5 * dt))
 
 
 func _boom_near(p: Node3D, look: Basis) -> Vector3:

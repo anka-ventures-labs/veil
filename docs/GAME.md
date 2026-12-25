@@ -131,8 +131,12 @@ laid over Atum World's data sheets.
 - **Trouble.** `Disguise.verdict` says what a guard would do who saw the player now: nothing, look twice,
   stop him, attack. `reasons` holds why and what helps. `Watch.heat` is how hard they are after him, 0 to 5
   stars, and how long until it is over. `ui/trouble.gd` draws both, and ? and ! over the guards' heads.
-- **Keys of a fight.** `reach.grip` is about living people only (F, Q). Bodies are `reach.use` (E, held to
-  carry) and are not offered at all while a hunter is within 12 m (`fight.hot`).
+- **Keys of a fight.** One key, one thing: the left button hits, and takes down whoever is behind-side
+  to him or reels; a blade in the hand kills, bare hands knock out. Space steps aside, and turns a blow that
+  is coming. The right button blocks. F grabs. Q takes the knife out or away. `reach.grip` is about living
+  people only; bodies are `reach.use` (E, held to carry) and are not offered while a hunter is within 12 m.
+- **The view of a fight.** `View._brawl` stands `ASIDE` off the line between the two, so that nobody hides
+  the other. `guide_views.gd strip` draws a fight ten times a second: look at it after touching any of this.
 - **Health.** `State.FULL` is 150. Two thirds come back by themselves. How many guards strike at the same
   time is `crowd` in `Settings.LEVELS`.
 - **Uniforms.** A guard's coat is never the one they look for: `Disguise.describe` passes over it. Other

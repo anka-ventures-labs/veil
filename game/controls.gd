@@ -16,15 +16,15 @@ const ACTIONS := {
 	"look_up": ["Look up", ["key:4194320"], []],
 	"look_down": ["Look down", ["key:4194322"], []],
 	"run": ["Run; hold breath in the scope", ["key:4194325"], ["pad:7"]],
-	"jump": ["Jump, climb; dodge in a fight", ["key:32"], ["pad:0"]],
+	"jump": ["Jump, climb; in a fight: dodge and counter", ["key:32"], ["pad:0"]],
 	"crouch": ["Crouch", ["key:67"], ["pad:1"]],
 	"use": ["Talk, open, take, search; hold: carry a body", ["key:69"], ["pad:2"]],
-	"takedown": ["Fight: kick, counter. From behind: knock out, hold to grab", ["key:70"], ["pad:8"]],
-	"kill": ["Knife: stab; from behind: kill", ["key:81"], ["pad:14"]],
+	"takedown": ["Grab a guard from behind", ["key:70"], ["pad:8"]],
+	"kill": ["Knife: take out or put away", ["key:81"], ["pad:14"]],
 	"whistle": ["Whistle", ["key:72"], ["pad:11"]],
 	"heal": ["Eat or use medicine", ["key:84"], []],
-	"aim": ["Aim; without a gun: lock on and block", ["mouse:2"], ["axis:4+"]],
-	"fire": ["Fire, throw, punch", ["mouse:1"], ["axis:5+"]],
+	"aim": ["Aim; without a gun: block", ["mouse:2"], ["axis:4+"]],
+	"fire": ["Fire, throw, hit; from behind: take down", ["mouse:1"], ["axis:5+"]],
 	"scope": ["Scope: zoom in, then out", ["key:4194309", "key:4194310"], []],
 	"zoom_in": ["Zoom in; previous weapon", ["mouse:4"], []],
 	"zoom_out": ["Zoom out; next weapon", ["mouse:5"], []],
@@ -62,7 +62,7 @@ const ACTIONS := {
 const GROUPS := [
 	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "whistle", "glass", "goggles", "heal"]],
 	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
-	["Fight and weapons", ["fire", "takedown", "aim", "jump", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
+	["Fight and weapons", ["fire", "aim", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
 	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}

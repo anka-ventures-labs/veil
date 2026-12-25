@@ -206,6 +206,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	out.append({"label": "Fighting", "head": true})
 	_pick(out, "Blood", "blood", [true, false], ["On", "Off"])
 	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "When you beat the last enemy near you.")
+	_pick(out, "Fight camera", "fight_view", [true, false], ["On", "Off"], "Turns the view so that you see who you are fighting.")
 	_pick(out, "Takedown camera", "closeup", [true, false], ["On", "Off"], "Shows takedowns from the side.")
 	out.append({"label": "Mouse and keys", "head": true})
 	_slide(out, "Sensitivity", "sensitivity", 0.2, 3.0, percent)
