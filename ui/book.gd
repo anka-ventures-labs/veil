@@ -4,7 +4,7 @@ extends "res://ui/ink.gd"
 ## that has been read.
 
 const Controls := preload("res://game/controls.gd")
-const LEAVES := ["Map", "Missions", "People", "The six", "Papers"]
+const LEAVES := ["Map", "Missions", "People", "Targets", "Papers"]
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
 ## What stands where, in plain words, for the search.
@@ -604,27 +604,55 @@ func _friends() -> Array:
 func _people(f: Rect2) -> void:
 	var o := f.position + Vector2(36, 98)
 	var rows := _friends()
-	txt(Vector2(o.x, o.y + 24), game.legend.title(), 28, GOLD, SERIF)
-	var words := ["Nobody here has a word for you.", "Something happened at Stone Ford that nobody can explain.", "They lower their voices for it, and then they smile.", "Nobody in office sleeps well under that mountain."]
-	passage(Vector2(o.x, o.y + 36), words[game.legend.stage()], 390, 15, MUTE)
-	for i in 2:
-		var y := o.y + 96 + i * 26
-		txt(Vector2(o.x, y), ["Feared", "Known"][i], 14, MUTE, BOLD)
-		draw_rect(Rect2(o.x + 90, y - 9, 300, 6), Color(1, 1, 1, 0.08))
-		draw_rect(Rect2(o.x + 90, y - 9, 300 * [game.legend.fear, game.legend.known][i], 6), [JADE, RED][i])
-	var h := pt(16) + 18.0
+	var h := pt(16) + 16.0
+	at = clampi(at, 0, maxi(0, rows.size() - 1))
+	if rows.is_empty(): passage(o + Vector2(0, 24), "You have not met anybody yet.", 380, 17, MUTE)
 	for i in rows.size():
 		var p: Dictionary = rows[i]
-		_row(i, Rect2(o.x, o.y + 150 + i * (h + 4), 390, h), p.name, _between(p.id), game.state.know(p.id + ".dead"))
+		_row(i, Rect2(o.x, o.y + i * (h + 4), 390, h), p.name, _between(p.id), game.state.know(p.id + ".dead"))
 	var x := o.x + 432
 	var wide := f.end.x - x - 40
-	txt(Vector2(x, o.y + 28), "How the wards think of you", 26, PAPER, SERIF)
-	var y := o.y + 54
-	for ward: String in game.state.trust:
-		var t := int(game.state.trust[ward])
-		txt(Vector2(x, y + 14), ward, 15, PAPER if state_known(ward) else Color(PAPER, 0.4), BOLD)
-		for k in 7: diamond(Vector2(x + wide - 150 + k * 20, y + 9), 5, JADE if t > 0 else (RED if t < 0 else MUTE), k == t + 3)
-		y += 28
+	var y := o.y
+	if not rows.is_empty(): y = _person(rows[at], Vector2(x, y), wide) + 26
+	txt(Vector2(x, y + 22), "How the wards think of you", 21, PAPER, SERIF)
+	y += 40
+	# Two columns of them.
+	var all: Array = game.state.trust.keys()
+	var half := ceili(all.size() / 2.0)
+	for i in all.size():
+		var t := int(game.state.trust[all[i]])
+		var at_ := Vector2(x + (wide * 0.5 + 10) * int(i / float(half)), y + (i % half) * 25)
+		txt(at_ + Vector2(0, 14), all[i], 14, PAPER if state_known(all[i]) else Color(PAPER, 0.4), BOLD)
+		for k in 7: diamond(at_ + Vector2(wide * 0.5 - 130 + k * 17, 9), 4.4, JADE if t > 0 else (RED if t < 0 else MUTE), k == t + 3)
+	y += half * 25 + 30
+	txt(Vector2(x, y), game.legend.title(), 21, GOLD, SERIF)
+	for i in 2:
+		var to := Vector2(x + 270 + i * 210, y)
+		txt(to, ["Feared", "Known"][i], 14, MUTE, BOLD)
+		draw_rect(Rect2(to.x + 62, to.y - 9, 120, 6), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(to.x + 62, to.y - 9, 120 * [game.legend.fear, game.legend.known][i], 6), [JADE, RED][i])
+
+
+## One of them: how things are, what she likes, and how to get further.
+func _person(p: Dictionary, o: Vector2, wide: float) -> float:
+	var r: RefCounted = game.regard
+	var n: int = r.much(p.id)
+	txt(o + Vector2(0, 32), p.name, 34, PAPER, SERIF)
+	txt(o + Vector2(wide, 30), r.word(p.id).to_upper(), 15, RED if n < 0 else GOLD, BOLD, 2)
+	# From hating him on the left to loving him on the right, nothing in the middle third.
+	var bar := Rect2(o.x, o.y + 48, wide, 14)
+	draw_rect(bar, Color(1, 1, 1, 0.08))
+	var zero := bar.position.x + wide / 3.0
+	var to := zero + (wide / 15.0) * n
+	draw_rect(Rect2(minf(zero, to), bar.position.y, absf(to - zero), 14), RED if n < 0 else (Color("e58aa0") if r.loved(p.id) else JADE))
+	draw_rect(Rect2(zero - 1, bar.position.y - 3, 2, 20), PAPER)
+	var y := bar.end.y + 12
+	var known: Array = r.book.get(p.id, {}).get("likes", {}).keys().filter(func(i: String) -> bool: return game.state.regards.get(p.id, {}).has("knows_" + i)).map(func(i: String) -> String: return game.story.goods.items[i].name.to_lower())
+	y += passage(Vector2(o.x, y), "Likes: " + (", ".join(known) if not known.is_empty() else "you do not know yet. Bring something and see."), wide, 15, PAPER) + 4
+	y += passage(Vector2(o.x, y), r.next(p.id), wide, 15, Color("d5dcda")) + 4
+	var f: Node3D = game.court.who(p.id)
+	if f and f.up(): y += passage(Vector2(o.x, y), "Now: %s" % (game.world.district(f.global_position) if f.visible else "at home, not to be seen"), wide, 15, GOLD) + 4
+	return y
 
 
 func state_known(ward: String) -> bool:
@@ -632,10 +660,7 @@ func state_known(ward: String) -> bool:
 
 
 func _between(id: String) -> String:
-	if game.state.know(id + ".dead"): return "dead"
-	if game.state.know("love." + id): return "together"
-	var n := int(game.state.bonds.get(id, 0))
-	return "" if n == 0 else ["knows you", "likes you", "trusts you", "close"][clampi(int((n - 1) / 2.0), 0, 3)]
+	return game.regard.word(id)
 
 
 func _six(f: Rect2) -> void:

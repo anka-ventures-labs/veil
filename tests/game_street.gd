@@ -419,11 +419,16 @@ func _master() -> void:
 		if game.ui.hud._was.tell != m.name: bad.append([m.id, "was not done", game.ui.hud._was.tell])
 		if g.staggered <= 0.0 and g.grit > 999990.0: bad.append([m.id, "did nothing"])
 		if not p.person.ACTS.has(m.move): bad.append([m.id, "has no motion"])
+	for blow: String in game.fight.FEEL: if not game.player.person._id.has(game.fight.FEEL[blow][2]): bad.append([blow, "has no such limb"])
 	check(bad.is_empty(), "every one of them can be done, and does something", bad)
 	g = await ring(1.5)
 	var h := one_guard(YARD + Vector3(1.4, 0, 0.6), PI * 0.5)
 	h.spot()
 	for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
-	await press_.call("HH")
-	await seconds(0.8)
+	await press_.call("H")
+	await tap("reload")
+	# He would step back meanwhile, as the second of two does.
+	for i in 14:
+		h.global_position = game.player.global_position + Vector3(0.4, 0, 1.3)
+		await seconds(0.05)
 	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes all who stand about", [g.staggered, h.staggered])

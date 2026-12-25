@@ -8,7 +8,7 @@ const FULL := 150.0
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards"]
 
 var day := 1
 var hour := 6.4
@@ -55,6 +55,8 @@ var difficulty := "marksman"
 var missions := {"at": {}, "done": [], "act": 0, "followed": ""}
 ## How fond somebody is of the player, 0 to 10.
 var bonds := {}
+## When he last talked with, gave to, courted: id -> {what: seconds played}.
+var regards := {}
 var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
 ## What will happen by itself: [hour count, result].
 var later: Array = []

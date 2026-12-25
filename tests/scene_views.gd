@@ -23,11 +23,15 @@ func _begin() -> void:
 	for a: String in args.slice(1):
 		if a in ["world", "Low", "far"]: continue
 		await fresh(a.get_slice(":", 1).to_float() if ":" in a else 10.0)
-		var id := a.get_slice(":", 0)
+		var id := a.get_slice("#", 0).get_slice(":", 0)
 		game.tales.append(id)
 		await seconds(0.05)
 		var n: int = game.cinema.book[id].shots.size()
 		for i in n:
+			# "scene#2" draws that picture of it alone.
+			if "#" in a and i != a.get_slice("#", 1).to_int():
+				game.cinema._next_shot()
+				continue
 			var s: Dictionary = game.cinema.book[id].shots[i]
 			await seconds(minf(game.cinema._length(s) * 0.55, 4.0))
 			if game.cinema.id != id or game.cinema._shot != i: continue

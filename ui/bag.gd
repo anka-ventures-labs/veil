@@ -56,7 +56,7 @@ func things() -> Array[Dictionary]:
 			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.FULL))
 	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= state.FULL))
 	if leaf in [0, 2]:
-		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon"]:
+		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon", "hairpin"]:
 			if state.has(id): out.append(_item(id, items[id]))
 	if leaf in [0, 3]:
 		for id: String in state.clothes:

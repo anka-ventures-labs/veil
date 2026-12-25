@@ -21,6 +21,7 @@
  "haws":{"name":"Candied haws","worth":2,"lot":1,"line":"A sweet snack. Eat it for 15 health, or give it as a present."},
  "strings":{"name":"Silk strings","worth":6,"lot":1,"line":"Strings for a lute. Makes a good present."},
  "ribbon":{"name":"Silk ribbon","worth":4,"lot":1,"line":"A red ribbon. Makes a good present."},
+ "hairpin":{"name":"Jade hairpin","worth":40,"lot":1,"line":"What you bring when you ask somebody to marry you."},
  "thunder":{"name":"Thunder charge","worth":12,"lot":1,"line":"A bomb. Stay at least 8 metres away."}},
 "clothes":{
  "field":{"name":"Army uniform","wear":"player","line":"Your army uniform. Everybody notices it. Good for the woods, bad for the city.","goes":[]},
@@ -40,7 +41,7 @@
  {"item":"rounds","when":["fate wu dead"],"times":0.8},
  {"item":"*","when":["fate zhao dead"],"times":1.4},
  {"item":"medicine","when":["fate zhao persuaded"],"times":0.8}],
-"trade":["bun","haws","medicine","timber","salvage","cracker","spear","sword","crossbow","bolt","hook","stone","strings","ribbon"],
+"trade":["bun","haws","medicine","timber","salvage","cracker","spear","sword","crossbow","bolt","hook","stone","strings","ribbon","hairpin"],
 "recipes":[
  {"name":"Make 5 rifle rounds","takes":{"salvage":2},"gives":{"rounds":5}},
  {"name":"Make 15 pistol rounds","takes":{"salvage":1},"gives":{"pistol":15}},

@@ -1,0 +1,64 @@
+extends "res://tests/game_lab.gd"
+## Every mission ends with a scene, for each way in which it can end, and every
+## one of those scenes can be played to its last picture.
+##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_endings.gd [-- world]
+
+## These have had their scene from the story itself.
+const TOLD := ["knot", "ledge", "measure", "weather", "new_year", "last_table", "string", "chair"]
+
+
+func play() -> void:
+	part("Every mission ends with a scene")
+	await fresh(10.0)
+	var none: Array = []
+	for r: Dictionary in game.missions.rows:
+		if r.id in TOLD or r.id in ["only_door", "nine_letters"]: continue
+		var last: Dictionary = r.steps[-1]
+		var ways: Array = last.get("any", [last.get("done", [])])
+		for way: Array in ways:
+			await fresh(10.0)
+			for c: String in way:
+				var w := c.split(" ")
+				if w[0] == "fate" and w[2] != "any": game.state.fates[w[1]] = w[2]
+				elif w.size() == 1: game.state.facts[c] = true
+			if way.any(func(c: String) -> bool: return c.ends_with(".dead") and not c.begins_with("cao") and not c.begins_with("pike")): continue
+			if game.cinema.ending(r.id).is_empty() and not way.any(func(c: String) -> bool: return c.begins_with("fate")): none.append([r.id, way])
+	for f: Array in [["magistrate", "shen", ["dead", "exposed", "persuaded"]], ["only_door", "jin", ["dead", "exposed", "ransomed"]], ["names", "qiao", ["dead", "persuaded", "warned", "taken"]], ["nine_letters", "wu", ["dead", "persuaded"]]]:
+		for how: String in f[2]:
+			game.state.fates[f[1]] = how
+			if game.cinema.ending(f[0]).is_empty(): none.append([f[0], how])
+	check(none.is_empty(), "whichever way it went", none)
+	part("It comes when nobody is after him, and is followed by what he has earned")
+	await fresh(10.0)
+	game.endings_too = true
+	game.missions.ended.emit(game.missions.row("barrow"))
+	await seconds(0.2)
+	check(game.page == "scene" and game.cinema.id == "end_barrow", "the scene comes", [game.page, game.cinema.id])
+	game.cinema.finish()
+	await seconds(0.2)
+	check(game.page == "" and not game.guide.cards.is_empty() and "9 coins" in game.guide.cards[0].text, "then the card says what he got", game.guide.cards)
+	part("All of them can be played")
+	var bad: Array = []
+	var n := 0
+	for id: String in game.cinema.book:
+		if not game.cinema.book[id].has("ends"): continue
+		await fresh(10.0)
+		game.state.worn = "farmer" if game.state.clothes.has("farmer") else game.state.worn
+		n += 1
+		game.tales.append(id)
+		await seconds(0.1)
+		var row: Dictionary = game.cinema.book[id]
+		var most := 0.0
+		for i in row.shots.size():
+			if game.cinema.id != id: break
+			most += game.cinema._length(row.shots[i])
+			for l: Array in row.shots[i].get("says", []): if not game.cinema._cast.has(l[0]): bad.append([id, l[0], "speaks and is not there"])
+			await seconds(0.1)
+			# Nobody stands in a wall, and the camera sees him who speaks.
+			if row.shots[i].cam.look is String and game.cinema._camera.global_position.distance_to(game.cinema._look) < 0.8: bad.append([id, i, "the camera is in somebody's face", game.cinema._camera.global_position.distance_to(game.cinema._look)])
+			game.cinema._next_shot()
+		if game.page == "scene": game.cinema.finish()
+		if most > 60.0: bad.append([id, "is too long", most])
+		await seconds(0.05)
+		if game.page == "scene": game.cinema.finish()
+	check(n > 45 and bad.is_empty(), "%d scenes" % n, bad)

@@ -12,7 +12,7 @@ func _trade() -> void:
 	part("Trade and making")
 	await fresh(10.0)
 	await empty_streets()
-	game.state.bag.coin = 100
+	game.state.bag.coin = 200
 	var had: Dictionary = game.state.bag.duplicate()
 	for item: String in game.story.goods.trade:
 		var cost: int = game.economy.price(item, true)

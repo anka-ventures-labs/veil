@@ -16,6 +16,8 @@ stands another, all the way up the avenue, and the last of them is not the Emper
 
 ## Acts
 
+What they are to become is proposed in [ACTS.md](ACTS.md).
+
 | | Act | Main missions | What changes |
 | --- | --- | --- | --- |
 | 1 | The Stranger | A Warm Room. There Were Two of You. What the Mountain Kept. Thunder out of a Clear Sky | Teaches walking, the errands of hands, the rifle, and the first choice: kill, warn, go down, pay, or do nothing |
@@ -36,7 +38,8 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 - **Things have dates.** `in 60 fate qiao taken` runs in the background. The player can be late.
 - **Dry, short, kind.** People talk about food, feet and money while they mean something else. No speeches, no "chosen one".
 - **Love.** Lan (26), Su Yin (34) and Wu Qing (28) are grown women with work of their own and an opinion of him. Affection comes from what he does
-  and pays attention to, they may say it first, a no is taken well on both sides, he can be with one, and a scene ends at the door.
+  and pays attention to, they may say it first, a no is taken well on both sides, and a scene ends at a kiss or at the door.
+  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Mei (29), Hua (31) and Yun (28), who have no missions.
 
 ## How it is told, from quiet to loud
 

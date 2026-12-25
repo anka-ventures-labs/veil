@@ -10,7 +10,7 @@ extends RefCounted
 
 const RATE := 30.0
 const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist": 0.10, "L": Vector3(0.10, 1.40, 0.36), "R": Vector3(-0.12, 1.36, 0.22), "le": Vector3(0.5, -1, -0.1), "re": Vector3(-0.6, -1, -0.2),
-	"lf": Vector3(0.07, 0.10, 0.22), "rf": Vector3(-0.17, 0.10, -0.24), "fist": 1.0}
+	"lf": Vector3(0.07, 0.10, 0.22), "rf": Vector3(-0.17, 0.10, -0.24), "fist": 1.0, "nod": 0.0, "tilt": 0.0}
 ## name: [seconds, loops, [time, what differs from STAND] ...]
 const MOVES := {
 	"fists": [1.6, true, [0.0, {}], [0.8, {"hip": Vector3(0.01, -0.09, 0.01), "L": Vector3(0.10, 1.385, 0.37), "R": Vector3(-0.12, 1.345, 0.23)}], [1.6, {}]],
@@ -26,16 +26,16 @@ const MOVES := {
 		[0.32, {"R": Vector3(0.2, 1.38, 0.22), "L": Vector3(0.2, 1.36, 0.2), "turn": 0.25, "twist": 0.80, "hip": Vector3(0.02, -0.12, 0.24), "lean": 0.16, "re": Vector3(-0.1, 0.1, 1)}],
 		[0.56, {}]],
 	"spin": [0.92, false, [0.0, {}],
-		[0.14, {"turn": -1.6, "twist": -0.5, "hip": Vector3(0, -0.14, 0.04), "L": Vector3(0.24, 1.36, 0.2), "R": Vector3(-0.24, 1.34, 0.1)}],
-		[0.28, {"turn": -3.4, "twist": -0.4, "hip": Vector3(0, -0.06, 0.1), "rf": Vector3(-0.2, 0.62, 0.05), "lean": 0.05, "L": Vector3(0.26, 1.34, 0.16), "R": Vector3(-0.26, 1.3, 0.06)}],
-		[0.4, {"turn": -4.7, "twist": -0.3, "hip": Vector3(0.02, -0.02, 0.12), "rf": Vector3(-0.02, 1.22, 0.86), "lean": -0.30, "L": Vector3(0.3, 1.3, 0.1), "R": Vector3(-0.3, 1.26, -0.04)}],
-		[0.52, {"turn": -5.6, "twist": 0.0, "hip": Vector3(0.02, -0.04, 0.1), "rf": Vector3(0.3, 1.0, 0.62), "lean": -0.16}],
+		[0.11, {"turn": -1.6, "twist": -0.5, "hip": Vector3(0, -0.14, 0.04), "L": Vector3(0.24, 1.36, 0.2), "R": Vector3(-0.24, 1.34, 0.1)}],
+		[0.23, {"turn": -3.4, "twist": -0.4, "hip": Vector3(0, -0.06, 0.1), "rf": Vector3(-0.2, 0.62, 0.05), "lean": 0.05, "L": Vector3(0.26, 1.34, 0.16), "R": Vector3(-0.26, 1.3, 0.06)}],
+		[0.33, {"turn": -4.7, "twist": -0.3, "hip": Vector3(0.02, -0.02, 0.12), "rf": Vector3(-0.02, 1.22, 0.86), "lean": -0.30, "L": Vector3(0.3, 1.3, 0.1), "R": Vector3(-0.3, 1.26, -0.04)}],
+		[0.47, {"turn": -5.6, "twist": 0.0, "hip": Vector3(0.02, -0.04, 0.1), "rf": Vector3(0.3, 1.0, 0.62), "lean": -0.16}],
 		[0.92, {"turn": -6.833}]],
 	"sweep_low": [0.9, false, [0.0, {}],
-		[0.18, {"turn": -0.9, "hip": Vector3(0, -0.46, 0.0), "lean": 0.42, "L": Vector3(0.26, 0.62, 0.26), "R": Vector3(-0.22, 0.92, 0.1)}],
-		[0.34, {"turn": -2.6, "hip": Vector3(0, -0.52, 0.02), "lean": 0.46, "L": Vector3(0.18, 0.44, 0.24), "R": Vector3(-0.3, 0.84, 0.0), "rf": Vector3(-0.86, 0.12, 0.16)}],
-		[0.46, {"turn": -4.3, "hip": Vector3(0, -0.52, 0.02), "lean": 0.44, "L": Vector3(0.18, 0.44, 0.22), "R": Vector3(-0.3, 0.84, 0.0), "rf": Vector3(0.1, 0.12, 0.92)}],
-		[0.58, {"turn": -5.8, "hip": Vector3(0, -0.46, 0.0), "lean": 0.36, "L": Vector3(0.2, 0.62, 0.24), "rf": Vector3(0.62, 0.12, 0.4)}],
+		[0.14, {"turn": -0.9, "hip": Vector3(0, -0.46, 0.0), "lean": 0.42, "L": Vector3(0.26, 0.62, 0.26), "R": Vector3(-0.22, 0.92, 0.1)}],
+		[0.27, {"turn": -2.6, "hip": Vector3(0, -0.52, 0.02), "lean": 0.46, "L": Vector3(0.18, 0.44, 0.24), "R": Vector3(-0.3, 0.84, 0.0), "rf": Vector3(-0.86, 0.12, 0.16)}],
+		[0.38, {"turn": -4.3, "hip": Vector3(0, -0.52, 0.02), "lean": 0.44, "L": Vector3(0.18, 0.44, 0.22), "R": Vector3(-0.3, 0.84, 0.0), "rf": Vector3(0.1, 0.12, 0.92)}],
+		[0.54, {"turn": -5.8, "hip": Vector3(0, -0.46, 0.0), "lean": 0.36, "L": Vector3(0.2, 0.62, 0.24), "rf": Vector3(0.62, 0.12, 0.4)}],
 		[0.9, {"turn": -6.833}]],
 	"shoulder": [0.62, false, [0.0, {}],
 		[0.12, {"twist": -0.7, "hip": Vector3(0, -0.18, -0.06), "lean": 0.30, "L": Vector3(0.1, 1.2, 0.24), "R": Vector3(-0.2, 1.08, 0.06)}],
@@ -75,6 +75,13 @@ const MOVES := {
 		[0.55, {"turn": 0.0, "twist": 0.0, "lean": 0.28, "hip": Vector3(0, -0.28, -0.04), "lf": Vector3(0.13, 0.1, 0.18), "rf": Vector3(-0.13, 0.1, -0.16), "fist": 0.3, "L": Vector3(0.05, 0.98, 0.4), "R": Vector3(-0.08, 0.96, 0.4)}],
 		[0.9, {"turn": 0.0, "twist": 0.0, "lean": 0.28, "hip": Vector3(0, -0.28, -0.04), "lf": Vector3(0.13, 0.1, 0.18), "rf": Vector3(-0.13, 0.1, -0.16), "fist": 0.3, "L": Vector3(0.05, 0.98, 0.4), "R": Vector3(-0.04, 1.0, 0.43)}],
 		[1.2, {"turn": 0.0, "twist": 0.0, "lean": 0.28, "hip": Vector3(0, -0.28, -0.04), "lf": Vector3(0.13, 0.1, 0.18), "rf": Vector3(-0.13, 0.1, -0.16), "fist": 0.3, "L": Vector3(0.05, 0.98, 0.4), "R": Vector3(-0.05, 0.98, 0.4)}]],
+	# Two who hold one another: the arms of the one, and of the other.
+	"hold_her": [3.0, true, [0.0, {"hip": Vector3(0, 0, 0.02), "turn": 0.0, "twist": 0.06, "lean": 0.30, "nod": 0.22, "tilt": 0.22, "lf": Vector3(0.11, 0.1, 0.06), "rf": Vector3(-0.11, 0.1, -0.1), "fist": 0.1, "L": Vector3(0.16, 1.12, 0.4), "R": Vector3(-0.15, 1.36, 0.36), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.4, 0.1)}],
+		[1.5, {"hip": Vector3(0, 0, 0.02), "turn": 0.0, "twist": 0.02, "lean": 0.32, "nod": 0.24, "tilt": 0.24, "lf": Vector3(0.11, 0.1, 0.06), "rf": Vector3(-0.11, 0.1, -0.1), "fist": 0.1, "L": Vector3(0.16, 1.12, 0.4), "R": Vector3(-0.15, 1.36, 0.36), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.4, 0.1)}],
+		[3.0, {"hip": Vector3(0, 0, 0.02), "turn": 0.0, "twist": 0.06, "lean": 0.30, "nod": 0.22, "tilt": 0.22, "lf": Vector3(0.11, 0.1, 0.06), "rf": Vector3(-0.11, 0.1, -0.1), "fist": 0.1, "L": Vector3(0.16, 1.12, 0.4), "R": Vector3(-0.15, 1.36, 0.36), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.4, 0.1)}]],
+	"hold_him": [3.0, true, [0.0, {"hip": Vector3(0, 0.05, 0.03), "turn": 0.0, "twist": -0.05, "lean": 0.04, "nod": -0.34, "tilt": 0.22, "lf": Vector3(0.09, 0.15, 0.04), "rf": Vector3(-0.09, 0.15, -0.06), "fist": 0.1, "L": Vector3(0.15, 1.42, 0.36), "R": Vector3(-0.16, 1.4, 0.34), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.5, 0.1)}],
+		[1.5, {"hip": Vector3(0, 0.05, 0.03), "turn": 0.0, "twist": -0.02, "lean": 0.06, "nod": -0.36, "tilt": 0.24, "lf": Vector3(0.09, 0.15, 0.04), "rf": Vector3(-0.09, 0.15, -0.06), "fist": 0.1, "L": Vector3(0.15, 1.42, 0.36), "R": Vector3(-0.16, 1.4, 0.34), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.5, 0.1)}],
+		[3.0, {"hip": Vector3(0, 0.05, 0.03), "turn": 0.0, "twist": -0.05, "lean": 0.04, "nod": -0.34, "tilt": 0.22, "lf": Vector3(0.09, 0.15, 0.04), "rf": Vector3(-0.09, 0.15, -0.06), "fist": 0.1, "L": Vector3(0.15, 1.42, 0.36), "R": Vector3(-0.16, 1.4, 0.34), "le": Vector3(1, -0.5, 0.1), "re": Vector3(-1, -0.5, 0.1)}]],
 	# A chest in the arms, and two fingers in the mouth.
 	"box": [1.0, true, [0.0, {"L": Vector3(0.40, 0.98, 0.42), "R": Vector3(-0.40, 0.98, 0.42), "turn": 0.0, "twist": 0.0, "lean": -0.05, "le": Vector3(1, -0.5, -0.4), "re": Vector3(-1, -0.5, -0.4)}], [1.0, {"L": Vector3(0.40, 0.98, 0.42), "R": Vector3(-0.40, 0.98, 0.42), "turn": 0.0, "twist": 0.0, "lean": -0.05, "le": Vector3(1, -0.5, -0.4), "re": Vector3(-1, -0.5, -0.4)}]],
 	"whistle": [1.0, false, [0.0, {"turn": 0.0, "twist": 0.0, "lean": 0.0, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.27, 0.92, 0.08), "fist": 0.5}],
@@ -201,7 +208,7 @@ static func _solve(p: Dictionary, rest: Dictionary) -> Dictionary:
 	var chest := b
 	world.Spine2 = at
 	# The face stays on whoever is fought.
-	var look := Basis(Vector3.RIGHT, p.lean * 0.25)
+	var look := Basis(Vector3.RIGHT, p.lean * 0.25 + p.nod) * Basis(Vector3.BACK, p.tilt)
 	var neck := Basis(chest.get_rotation_quaternion().slerp(look.get_rotation_quaternion(), 0.5))
 	out.Neck = (chest.inverse() * neck).get_rotation_quaternion()
 	out.Head = (neck.inverse() * look).get_rotation_quaternion()

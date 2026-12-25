@@ -131,6 +131,40 @@ func _begin() -> void:
 		await seconds(3.0)
 		game.player.pitch = -0.05
 		await shot("smoke")
+	# What this change added: the page of people, combos as they go, and a grab.
+	if _on("new"):
+		await fresh(10.0)
+		await empty_streets()
+		for id: String in ["lan", "su", "tian", "zhou", "mei", "hua", "yun", "geng", "ma"]: game.state.facts[id + ".met"] = true
+		game.state.bonds.merge({"lan": 8, "su": 4, "mei": 6, "tian": 3, "geng": -2, "hua": 2}, true)
+		game.state.facts["love.lan"] = true
+		game.state.regards["lan"] = {"knows_haws": true}
+		game.ui.book.leaf = 2
+		game.open("map")
+		game.ui.book.at = 4
+		await shot("people")
+		game.open("")
+		for m: Dictionary in game.fight.moves: game.state.facts["move." + m.id] = true
+		for m: Dictionary in game.fight.moves:
+			await fresh(10.0)
+			await empty_streets()
+			for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
+			await put(Vector3(38, 0, 1), PI * 0.5)
+			# Beside him, so that the picture is from the side.
+			var g := one_guard(Vector3(38, 0, -0.5), 0.0)
+			g.spot()
+			g._reload = 30.0
+			g.grit = 1e6
+			game.settings.change("fight_view", false)
+			game.fight._does = game.fight.TAUGHT[m.move][1]
+			game.fight._swing(game.fight.TAUGHT[m.move][0])
+			var at: float = game.fight.TAUGHT[m.move][0][1]
+			await seconds(at * 0.5)
+			await shot("move_%s_0" % m.id)
+			await seconds(at * 0.5 + 0.03)
+			await shot("move_%s_1" % m.id)
+			await seconds(0.2)
+			await shot("move_%s_2" % m.id)
 	if _on("kill"):
 		for kill: bool in [true, false]:
 			await fresh(10.0)

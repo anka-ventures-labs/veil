@@ -134,7 +134,7 @@ func apply(list: Array) -> void:
 			"armor": state.armor = clampf(state.armor + w[1].to_float(), 0.0, 100.0)
 			"begin": missions.begin(w[1])
 			"bond":
-				state.bonds[w[1]] = clampi(int(state.bonds.get(w[1], 0)) + w[2].to_int(), 0, 10)
+				state.bonds[w[1]] = clampi(int(state.bonds.get(w[1], 0)) + w[2].to_int(), -5, 10)
 				grew.emit(w[1], w[2].to_int())
 			"fame": legend.at_least(w[1].to_int())
 			"fear", "known": legend.add(w[0], w[1].to_float() * 0.01)

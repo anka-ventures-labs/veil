@@ -23,6 +23,7 @@ const Throwing := preload("res://game/player/throwing.gd")
 const Reach := preload("res://game/player/reach.gd")
 const Watch := preload("res://game/watch/watch.gd")
 const Bolts := preload("res://game/watch/bolts.gd")
+const Regard := preload("res://game/people/regard.gd")
 const Crowd := preload("res://game/people/crowd.gd")
 const Court := preload("res://game/people/court.gd")
 const Gossip := preload("res://game/people/gossip.gd")
@@ -111,6 +112,7 @@ var _last_company := Vector3.INF
 var _put_away_at := -1.0
 var _before_knife := ""
 var healing: RefCounted
+var regard: RefCounted
 var goggles: CanvasLayer
 ## The binoculars are up: 0, or which power. And who has been marked with them.
 var glass_up := 0
@@ -150,6 +152,9 @@ var notices: Array[Dictionary] = []
 var saved_at := 0.0
 ## Pages of the story waiting to be told, and where the present one stands.
 var tales: Array[String] = []
+## Scenes that end a mission, waiting for a quiet moment. A test asks for them.
+var endings: Array[String] = []
+var endings_too := false
 var telling := {}
 
 var _near := {}
@@ -252,6 +257,7 @@ func begin(data: Dictionary) -> void:
 	missions.stepped.connect(_mission_stepped)
 	story.grew.connect(_grew)
 	tales.clear()
+	endings.clear()
 	telling = {}
 	_after_tale = ""
 	spoken.clear()
@@ -289,6 +295,8 @@ func begin(data: Dictionary) -> void:
 	_wheel_pick.clear()
 	_using = {}
 	healing = Healing.new(self)
+	regard = Regard.new()
+	regard.setup(self)
 	goggles = Goggles.new()
 	goggles.game = self
 	glass_up = 0
@@ -375,6 +383,9 @@ func autosave() -> void:
 
 func _physics_process(dt: float) -> void:
 	if page == "talk" and not _closing: view.tick(dt)
+	if page == "" and not endings.is_empty() and not watch.hunted() and not player.gone and player.doing in ["", "sit"]:
+		for i in range(endings.size() - 1, -1, -1): tales.push_front(endings[i])
+		endings.clear()
 	if page == "" and not tales.is_empty(): _next_tale()
 	if _closing or (page != "" and page != "title"): return
 	_frame += 1
@@ -431,6 +442,7 @@ func _process(dt: float) -> void:
 
 
 func _second() -> void:
+	regard.tick()
 	healing.tick()
 	fx.bloody = settings.of("blood")
 	bodies.tick()
@@ -659,6 +671,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 		if court.six.has(who): story.apply(["fate %s dead" % who.row.id])
 		story.apply(who.row.get("death", []))
 	else: state.shift_trust(where, -2)
+	if not who.is_in_group("watch") and not court.six.has(who) and not who.is_in_group("thief") and who.get("bad") != true: regard.shame()
 	if how == "shot": state.facts["cracked"] = true
 	if how == "shot": court.alarm(who.global_position, 45.0)
 	crowd.fright(who.global_position, 14.0, false)
@@ -703,6 +716,9 @@ func _deed(line: String) -> void:
 			state.facts["boat.leaving"] = true
 			call_deferred("leave")
 		"do home": open("hideout")
+		"do coats":
+			disguise.described.clear()
+			disguise.wanted_in = ""
 		"do levy_told": _levy_told()
 		"do gang_told": note("The village boys are safe.")
 		"do court":
@@ -758,16 +774,36 @@ func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
 	ui.objective()
 
 
+## It ends with a scene, as soon as nobody is after him, and then with what it
+## has brought.
 func _mission_ended(row: Dictionary) -> void:
-	guide.card("done", row.title)
+	guide.card("done", row.title, _brought(row.get("then", [])))
+	if not testing or endings_too:
+		endings.append_array(cinema.ending(row.id))
 	if row.id == "taken_back" and missions.doing(state.missions.get("before", "")): missions.follow(state.missions.before)
 	cues.play("learnt")
 	ui.objective()
 	if not telling and tales.is_empty(): call_deferred("autosave")
 
 
+## What a mission has brought, in words.
+func _brought(lines: Array) -> String:
+	var out: Array[String] = []
+	for l: String in lines:
+		var w := l.split(" ")
+		match w[0]:
+			"give": out.append("+%s %s" % [w[2], "coins" if w[1] == "coin" else story.goods.items.get(w[1], {}).get("name", w[1]).to_lower()])
+			"bond":
+				if court.who(w[1]): out.append("%s likes you more" % court.who(w[1]).title)
+			"trust": out.append("%s trusts you %s" % [l.substr(6, l.length() - 6 - w[-1].length()).strip_edges(), "less" if w[-1].begins_with("-") else "more"])
+			"fame", "fear": if not "More people talk about the Ghost" in out: out.append("More people talk about the Ghost")
+			"paper": out.append("New paper: " + story.papers[w[1]].get("name", w[1]) if story.papers.has(w[1]) else w[1])
+	return "   ·   ".join(out)
+
+
 func _grew(who: String, by: int) -> void:
 	var f: Node3D = court.who(who)
+	if f and by < 0: note("%s likes you less." % f.title)
 	if f and by > 0: note("%s likes you more." % f.title)
 
 
@@ -943,6 +979,19 @@ func read_paper(id: String) -> void:
 	open("read")
 
 
+## By boat. It takes half an hour, and nobody looks at the water.
+func sail(place: String, off: Array) -> void:
+	cues.play("splash", player.global_position)
+	state.elapsed += 30.0
+	state.pass_time(0.5)
+	_set_clock()
+	player.velocity = Vector3.ZERO
+	player.global_position = ways.nearest(spot(place, off)) + Vector3(0, 0.1, 0)
+	court.settle()
+	note("Half an hour later.")
+	autosave()
+
+
 func cut_drum(m: Dictionary) -> void:
 	player.begin("take", 3.0, func() -> void:
 		state.facts["cut." + str(m.at)] = true
@@ -974,7 +1023,19 @@ func talk_about(id: String, who: Node3D) -> void:
 	if fit.is_empty(): return
 	if id == "street": state.facts["did.listened"] = true
 	talking = {"id": id, "who": who, "name": who.title.capitalize() if who and id == "street" else t.name}
+	if who and who.is_in_group("figures") and regard.opening(who.row.id): return
 	speak(fit.pick_random() if t.get("any", false) else fit[0])
+
+
+## Something said that no story has written down, with what can be answered.
+func say_own(line: String, own: Array) -> void:
+	talking.node = "@"
+	talking.say = line
+	talking.own = own
+	if tales.is_empty(): open("talk")
+	else:
+		_after_tale = SAME
+		_next_tale()
 
 
 ## Goes to a line of the talk. An empty name ends it.
@@ -997,14 +1058,18 @@ func speak(node: String) -> void:
 
 
 func choices() -> Array:
+	if talking.node == "@": return talking.own
 	var out: Array = story.talks[talking.id].nodes[talking.node].get("choices", []).filter(func(c: Dictionary) -> bool: return story.holds(c.get("when", [])))
 	# Whoever would look after him can be asked, on the first page of the talk.
 	var who: Variant = talking.get("who")
-	if who and is_instance_valid(who) and who.is_in_group("figures") and talking.node in story.talks[talking.id].open: return healing.offers(who.row.id) + out
+	if who and is_instance_valid(who) and who.is_in_group("figures") and talking.node in story.talks[talking.id].open: return healing.offers(who.row.id) + out.slice(0, -1) + regard.offers(who.row.id) + out.slice(-1)
 	return out
 
 
 func choose(c: Dictionary) -> void:
+	if c.has("act"):
+		c.act.call()
+		return
 	story.apply(c.get("do", []))
 	if page != "talk": return
 	if tales.is_empty(): speak(c.get("to", ""))

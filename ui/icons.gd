@@ -118,6 +118,10 @@ static func draw(on: CanvasItem, id: String, at: Vector2, r: float, c: Color) ->
 			for i in 4: on.draw_circle(p.call(-0.28 + i * 0.24, 0.38 - i * 0.37), 0.21 * r, c)
 		"strings":
 			for i in 4: on.draw_arc(at, (0.25 + i * 0.13) * r, -2.6, 2.6, 28, c, 0.05 * r, true)
+		"hairpin":
+			line.call([[-0.7, 0.7], [0.35, -0.35]], 0.13)
+			on.draw_circle(p.call(0.42, -0.42), 0.27 * r, c)
+			line.call([[0.42, -0.2], [0.55, 0.35]], 0.06)
 		"ribbon":
 			fill.call([[0.0, 0.0], [-0.75, -0.42], [-0.70, 0.30]], c)
 			fill.call([[0.0, 0.0], [0.75, -0.42], [0.70, 0.30]], c)

@@ -1,0 +1,104 @@
+# The Acts: a plan to approve
+
+**Status: a proposal. Nothing in here is built except what the last table marks as
+built.** It says what the game becomes when it stops being "a city with six
+targets" and becomes five Acts, each with one place, one story and one final boss.
+
+## The rule of an Act
+
+| An Act has | So that |
+| --- | --- |
+| One place, larger and more open than the last | There is always somewhere new to learn |
+| One main story of 4 to 7 missions, and side missions that need not be done | It can be finished in an evening, or lived in for a week |
+| One final boss, with at least three ways to deal with him | Clearing him clears the Act |
+| A long ending scene that shows what changed, and opens the road to the next place | It feels finished |
+| Something new for the hands: a weapon, a move, a way to travel, a kind of friend | Each Act plays differently from the last |
+| A hideout of its own | Every place has a home |
+
+Nothing is lost between Acts. Places already cleared stay open, people there
+remember him, and he can go back at any time.
+
+## The five
+
+| | Act | Place | Final boss | What is new | Ending scene leads to |
+| --- | --- | --- | --- | --- | --- |
+| 1 | The Farm | Stone Ford: village, fields, river, mountain | The tax captain and his men | Rifle, binoculars, sneaking, the grab, the first choice | The Tians name him the Ghost. The captain's orders carry a city seal |
+| 2 | The City | Lingzhou: market, canal, temple, yamen. Shen Wei on the way | Jin Luo, the salt merchant | Disguise, lockpicking, crossbow, Master Hong's first moves, a hideout, courting, **the first horse** | The price of salt falls. A steward in the palace starts a list with his name on it |
+| 3 | The Border | *New.* A garrison town and a caravan road at the edge of the desert | General Wu | **Riding and fighting from the saddle**, bow from horseback, spies in the camp, caravans to rob or guard, soldiers who take his side | The army goes home, or falls apart. The road to the capital is open |
+| 4 | The Capital | *New.* A city three times as large as Lingzhou, with a river harbour | Grand Steward Cao | Rooftop routes, boats, a network of informers, merchants who finance him, bribed guards who open gates | The Steward's papers show that every order was signed by one hand |
+| 5 | The Palace | The Forbidden City, larger than now | The Emperor | Everything he has learned, everybody he has won | The storm comes back: go home, or stay |
+
+Lin Yue, Abbess Qiao, Pike and Vega keep their stories. They move to the Act where
+they fit best: the abbess and Vega to 2, Lin Yue and Pike to 4.
+
+## Fast travel
+
+- Between Acts: from any stable, any harbour, or the map, once a place has been
+  reached. It takes hours of the game's clock, not of the player's.
+- Inside an Act: between stables and hideouts that he has found, and by Yun's boat.
+- Not while he is hunted, and not with somebody on his shoulder.
+
+## Horses and carriages
+
+As cars work in GTA, with what makes a horse different from a car.
+
+| In GTA | Here |
+| --- | --- |
+| Steal a parked car | Untie a horse. Its owner and any guard who sees it react |
+| Pull a driver out | Drag a rider from the saddle, or jump on from a wall or a roof |
+| Wanted for theft | A stolen horse has a brand. Guards know it until a smith changes it |
+| Garage | Stable: up to four horses, always fed. One is the favourite |
+| Call for the car | Whistle. The favourite comes if it is within a few streets, otherwise from the nearest stable |
+| Vehicle classes | Pony, courier's horse, war horse, mule, ox cart, covered carriage |
+| Car damage | Tired, hurt, frightened. Shots and fire frighten it, and it can throw him |
+| Upgrades | Saddle, bags, armour, shoes |
+| Drive-by | Pistol and crossbow from the saddle, sword to one side |
+
+A horse that has carried him far trusts him: it comes from farther away, runs for
+longer and does not bolt. A carriage hides a body, a prisoner or a friend. In a
+covered one he can pass a gate, if the driver is dressed for it.
+
+**What it needs first:** a horse that is rigged and walks, trots and gallops, under a
+licence that lets it be published in a public repository. A search on 25 December
+found no such horse that was certainly free. Paid ones exist, but their files may
+not be published. So it is either made here, or bought and kept out of the repository.
+Riding also wants wider roads than Lingzhou's lanes, which is one more reason for
+Act 3.
+
+## Combat across the Acts
+
+| Act | Master | Teaches |
+| --- | --- | --- |
+| 2 | Master Hong, Bell Temple | Mantis Elbow, Sweeping Leg |
+| 3 | A cavalry sergeant | Tiger's Palm, Iron Shoulder, sword from the saddle |
+| 4 | A stage fighter at the opera | Dragon's Tail, throws, two swords |
+| 5 | Nobody. He teaches | One move of his own, put together by the player |
+
+## Order of work, with a stop after each
+
+1. Rebuild Acts 1 and 2 from what exists: one boss each, the long endings.
+2. Horses, tried on the road between Stone Ford and Lingzhou.
+3. Act 3, the border town. The first new place, and the test of whether a place can
+   be built in reasonable time.
+4. Act 4, the capital.
+5. Act 5, the palace made larger, and the end.
+
+Each new place is by far the most work in this plan. The city that exists took most
+of the project so far.
+
+## Already built
+
+| Part | State |
+| --- | --- |
+| An ending scene for every mission, several for each boss | Built |
+| Grab, hold, throw, choke, hide a body anywhere | Built |
+| Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
+| Opinions, presents, courting, several partners, marriage | Built for 14 people |
+| Boat between three landings | Built |
+| Five Acts by name in one city | Built, and what this plan replaces |
+
+## To decide
+
+1. Is General Wu the boss of a border town, or does he stay in Lingzhou?
+2. Is the last boss the Emperor, or the Steward behind him, as it is now?
+3. A horse made here, which is free and slower to look right, or one that is bought and kept private?

@@ -250,3 +250,11 @@ Not there: fists against townspeople, and wounds that show.
   whether a thing was called says nothing about whether it can be seen or heard.
 - A thief can be hit, but has no guard's mind, stamina bar or grit: ask `fight.after`, not `hostile`.
 - Ma Kuan sells what there is in his day. Whatever is modern is made, for half in the hideout.
+
+### Hands, endings, and what people think
+
+- The grab, taught moves, endings and opinions are described in docs/GAME.md. `game_regard.gd` and
+  `game_endings.gd` hold the last two, and `game_ways.gd` now carries out every step a day late.
+- Every kick raised an error where there is a picture, and in no headless test: `R Foot` was not among the
+  bones that `Person.limb` knows, and trails are skipped without a screen. `game_street.gd` asks for the limbs now.
+- Next: the owner reads docs/ACTS.md and decides the three questions at its end. Then docs/GIVING_BACK.md.

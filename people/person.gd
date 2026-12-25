@@ -25,9 +25,9 @@ const Tumble := preload("res://people/tumble.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
-	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao"]
+	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun"]
 const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "carry_pole", "carry_basket",
-	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle"]
+	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him"]
 ## Seconds each one-shot lasts.
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
@@ -43,7 +43,7 @@ const ARMED := {
 	"pole": {"idle": "pole", "gaits": ["walk_pole"]},
 }
 const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
-	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle"}
+	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him"}
 const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk"]
 ## Frames between two updates by level, and when nobody can see them.
 const EVERY := [1, 2, 5]
@@ -348,7 +348,7 @@ func _build() -> void:
 	add_child(_rig)
 	_bones = Stock.skeleton(_me.sex)
 	_rig.add_child(_bones)
-	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand"]:
+	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot"]:
 		_id[b] = _bones.find_bone(b)
 	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE * _me.skull)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -612,7 +612,7 @@ func _choose() -> void:
 		return
 	var pace := _pace()
 	var going := pace > (0.12 if Stock.facts.motion.get(_clip, {}).get("speed", 0.0) > 0.0 else 0.22)
-	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle"] and pace < 0.5: going = false
+	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him"] and pace < 0.5: going = false
 	if not going:
 		var clip := _stand()
 		_play(clip, 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
@@ -763,6 +763,8 @@ func _live(dt: float) -> void:
 	_blink = maxf(0.0, _blink - dt / 0.19)
 	# Lids shut in a third of a blink and open in the rest.
 	var shut := smoothstep(1.0, 0.68, _blink) * smoothstep(0.0, 0.6, _blink)
+	# Nobody looks while he kisses.
+	if _held in ["hold_her", "hold_him"]: shut = 0.95
 	_lids(maxf(shut, clampf(-_aim_eye.y * 0.7, -0.15, 0.4) + (0.10 if _me.old else 0.0)), shut)
 	var open := 0.0
 	if _clip == "shout" or _over.get("clip", "") == "shout": open = 0.34 * smoothstep(0.0, 0.2, _act_left) * smoothstep(1.6, 1.3, _act_left)

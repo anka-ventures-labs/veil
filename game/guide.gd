@@ -188,7 +188,7 @@ func tick(dt: float) -> void:
 func card(kind: String, title: String, text := "") -> void:
 	# A step is only worth saying if nothing larger waits to be said.
 	if kind == "step" and not cards.is_empty(): return
-	var long: float = {"begun": 7.5, "done": 4.0, "step": 4.5}[kind]
+	var long: float = {"begun": 7.5, "done": 6.5, "step": 4.5}[kind]
 	cards.append({"kind": kind, "title": title, "text": text, "left": long, "long": long})
 
 

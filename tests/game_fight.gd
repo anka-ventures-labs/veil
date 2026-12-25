@@ -637,9 +637,10 @@ func _one_key() -> void:
 	await tap("takedown")
 	await seconds(0.5)
 	check(p.carrying == null, "F over a body is about the man, not the body", p.doing)
-	if p.holding: game.reach.grab.let_go()
-	g.staggered = 0.0
-	await seconds(0.8)
+	g = await ring(1.4)
+	p = game.player
+	dead = one_guard(YARD + Vector3(0.4, 0, 0.7), 0.0)
+	game.killed(dead, Vector3.ZERO, "knife")
 	await tap("kill")
 	await tap("fire")
 	await seconds(0.6)

@@ -50,7 +50,8 @@ func _hangs_together() -> void:
 	for file: String in ["missions", "talks", "court"]: for m: RegExMatch in RegEx.create_from_string("tell (\\w+)").search_all(FileAccess.get_file_as_string("res://game/story/%s.json" % file)): told[m.get_string(1)] = true
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
 	for id: String in story.tales.keys() + game.cinema.book.keys():
-		if not told.has(id): _bad.append("nobody tells " + id)
+		# The ends of missions, kisses and weddings are found by their names: game_endings.gd, game_regard.gd.
+		if not told.has(id) and not id.begins_with("end_") and not id.begins_with("kiss_") and not id.begins_with("wed_"): _bad.append("nobody tells " + id)
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
@@ -448,7 +449,7 @@ func _friends() -> void:
 	game.story.apply(["bond su 9"])
 	game.state.missions.done.append_array(["second_column", "magistrate", "strings", "canal_walk"])
 	await seconds(0.6)
-	check(not game.missions.doing("last_table"), "and Su Yin does not ask a man who is taken")
+	check(game.missions.doing("last_table"), "and Su Yin asks him all the same")
 	game.killed(lan, Vector3.FORWARD, "shot")
 	check(not game.state.know("love.lan") and int(game.state.trust["Stone Ford"]) < 0, "the dead are not loved lightly")
 	part("Papers under a stone")

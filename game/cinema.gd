@@ -14,8 +14,10 @@ extends Node3D
 ##          cam:  {from: [x, y, z], to: the same, look: tag or [x, y, z], then: where the look goes, fov}
 ##          says: [[tag, words]], one after another   cue: [[second, name]]
 ##          time: seconds at least    fade: "in", "out" or "both"    text: words alone, over the picture
+##          eyes: [[tag, tag]]  who looks at whom
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
+## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
 
 const BAR := 0.115
@@ -55,6 +57,8 @@ var _sure := 0.0
 func setup(of: Node3D) -> void:
 	game = of
 	book = game.story.read("cutscenes")
+	book.merge(game.story.read("endings"))
+	game.regard.scenes_for(book)
 	add_child(_camera)
 	_camera.near = 0.05
 	_camera.far = 6000.0
@@ -67,6 +71,26 @@ func setup(of: Node3D) -> void:
 
 func has(name_: String) -> bool:
 	return book.has(name_)
+
+
+## How a mission ends: the first scene of endings.json for it whose `when` holds
+## and whose people are all there. `next` is one that follows it.
+func ending(mission: String) -> Array[String]:
+	for name_: String in book:
+		var row: Dictionary = book[name_]
+		if row.get("ends", "") != mission or not game.story.holds(row.get("when", [])) or not _all_there(row): continue
+		var out: Array[String] = [name_]
+		if row.has("next") and _all_there(book[row.next]): out.append(row.next)
+		return out
+	return []
+
+
+func _all_there(row: Dictionary) -> bool:
+	for c: Dictionary in row.cast.values():
+		if not c.has("who"): continue
+		var f: Node3D = game.court.who(c.who)
+		if f == null or not f.up(): return false
+	return true
 
 
 func play(name_: String) -> void:
@@ -156,6 +180,8 @@ func _next_shot() -> void:
 		c.to = null
 		if p.size() > 3: c.person.pose(p[3])
 		c.person.look_at_point(null)
+	for e: Array in s.get("eyes", []):
+		if _cast.has(e[0]) and _cast.has(e[1]): _cast[e[0]].person.look_at_point(_face(_cast[e[1]]))
 	for tag: String in s.get("hide", []): if _cast.has(tag): _cast[tag].node.visible = false
 	for tag: String in s.get("show", []): if _cast.has(tag): _cast[tag].node.visible = true
 	for g: Array in s.get("go", []):

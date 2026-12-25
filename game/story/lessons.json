@@ -35,5 +35,6 @@
 {"id":"hurt","now":["hurt"],"text":"You are hurt. Press {heal} to eat or use medicine. You can also sit down, sleep, or ask Lan for help.","done":["heal"],"secs":14},
 {"id":"rope","now":["rope"],"while":true,"text":"Press {use} to throw the hook. Then {forward} climbs up and {back} climbs down.","done":["use"]},
 {"id":"lock","now":["lock"],"while":true,"text":"Press {use} to pick the lock. It takes four seconds, so make sure nobody is looking.","done":["use"]},
-{"id":"pin","when":["act 2"],"after":"wait","text":"Open the map with {map} and click on it to set your own waypoint.","done":["map"],"secs":11}
+{"id":"pin","when":["act 2"],"after":"wait","text":"Open the map with {map} and click on it to set your own waypoint.","done":["map"],"secs":11},
+{"id":"regard","when":["bond lan 2"],"after":"wait","text":"People remember how you treat them. Talk to somebody and choose (Personal) to chat, bring a present or flirt. The journal ({missions}), under People, shows what each of them thinks of you.","secs":14}
 ]

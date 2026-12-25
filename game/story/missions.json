@@ -127,7 +127,7 @@
   {"id":"walk","text":"Walk up to the ledge with Lan.","help":"Go in daylight.","on":["with lan"],"mark":{"perch":"farm_ledge"},"done":["near farm_ledge 8","near lan 9"]},
   {"id":"talk","text":"Talk to Lan.","on":["tell ledge"],"mark":{"who":"lan"},"done":["lan.ledge"]}],
  "then":["home lan","bond lan 2"]},
-{"id":"new_year","side":true,"act":3,"title":"Lan","needs":["mission ledge","bond lan 6","act 3","!love.su"],"why":"You and Lan have grown close. Tell her how you feel, or stay friends.","steps":[
+{"id":"new_year","side":true,"act":3,"title":"Lan","needs":["mission ledge","bond lan 6","act 3"],"why":"You and Lan have grown close. Tell her how you feel, or stay friends.","steps":[
   {"id":"say","text":"Talk to Lan.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
 {"id":"strings","side":true,"act":2,"title":"A Present for Su Yin","needs":["mission second_column"],"why":"Su Yin has not played her lute for two years. It needs new strings.","steps":[
   {"id":"buy","text":"Buy silk strings from Ma Kuan.","mark":{"who":"ma"},"done":["has strings 1"]},
@@ -138,7 +138,7 @@
   {"id":"walk","text":"Walk to the great bridge with Su Yin without being seen.","help":"If a guard sees you, he sees her too.","on":["with su"],"mark":{"place":"great_bridge"},"done":["near great_bridge 11","near su 8","calm"]},
   {"id":"talk","text":"Talk to Su Yin on the bridge.","mark":{"who":"su"},"done":["su.bridge"]}],
  "then":["home su","bond su 3"]},
-{"id":"last_table","side":true,"act":3,"title":"Su Yin","needs":["mission canal_walk","bond su 6","act 3","!love.lan"],"why":"You and Su Yin have grown close. Tell her how you feel, or stay friends.","steps":[
+{"id":"last_table","side":true,"act":3,"title":"Su Yin","needs":["mission canal_walk","bond su 6","act 3"],"why":"You and Su Yin have grown close. Tell her how you feel, or stay friends.","steps":[
   {"id":"say","text":"Talk to Su Yin when the teahouse is empty.","mark":{"who":"su"},"any":[["love.su"],["su.friend"]]}]},
 {"id":"measure","side":true,"act":2,"title":"The Investigator","needs":["mission magistrate","legend 1"],"why":"A woman called Wu Qing is investigating your shots. She is General Wu's daughter.","steps":[
   {"id":"meet","open":[8,13],"text":"Find Wu Qing under the market tower.","help":"She is there from 8:00 to 13:00.","on":["tell measure"],"mark":{"who":"qing"},"done":["qing.met"]}],

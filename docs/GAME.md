@@ -109,6 +109,31 @@ Measured in the greybox, headless, on a busy M2: 1.4 to 1.6 ms a frame on
 average with 61 to 66 of the watch and 58 townspeople, against a budget of
 4 ms. The worst single frames took 8 to 22 ms. Why has not been traced.
 
+## Hands
+
+| What | Where | In short |
+| --- | --- | --- |
+| Blows | `game/player/fight.gd` | Left button light, R heavy. `FEEL` holds what each does to him who is hit: which way the body gives, how long the picture stands still, which sound |
+| Taught moves | `game/story/moves.json`, `TAUGHT` in `fight.gd` | A string of L and H keys. The longest that fits wins. `Fight.practise(id)` is the lesson |
+| The grab | `game/player/grab.gd` | From behind always, from in front with luck: more the weaker he is, always while he reels. Then: choke, kill, throw, drag, ask, stuff away |
+| Hiding a body | `Reach._stash` | Hay, chest, barrel, canal, pond. One who sleeps there wakes 300 seconds later than one who lies in the open, and raises no alarm |
+| The kiss | `hold_her`, `hold_him` in `people/fight.gd` | Two poses made for one another, 0.40 m apart |
+
+## How a mission ends
+
+`game/story/endings.json` has a scene for every mission, and several where it can end in
+several ways (`when`). `cinema.ending(id)` takes the first that holds and whose people are
+all alive. It waits until nobody hunts the player; the card with what he has earned
+follows. The file was written by a script from a few shapes of scene, and is now edited by hand.
+
+## What people think of him
+
+`game/people/regard.gd` and `game/story/regards.json`: -5 to 10 for everybody with a name,
+kept in `state.bonds`. In a talk it is the choice "(Personal)". One present, one talk and
+one flirt in 480 seconds each. He may be with several; one who hears of another from
+somebody else takes it badly, one who hears it from him does not. Killing somebody
+innocent costs one with everybody he has met.
+
 ## Known gaps
 
 - Only the owner has played it by hand, on an M2 laptop. Balance is a first guess.
