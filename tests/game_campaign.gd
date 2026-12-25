@@ -4,7 +4,9 @@ extends "res://tests/game_lab.gd"
 ## a save in the middle of a scene comes back to it.
 
 ## Facts that code writes. The rest must be written by some line of the data.
-const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass"]
+const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass",
+	# riding.gd says these.
+	"did.mounted", "did.called", "did.stabled", "horse.came", "horse.dead"]
 const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor"]
 
@@ -424,7 +426,7 @@ func _the_rest() -> void:
 func _friends() -> void:
 	part("Friends, and more than that")
 	await campaign()
-	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "short_iron"], "act": 3, "told": 5, "followed": ""}
+	game.state.missions = {"at": {}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "short_iron", "first_horse"], "act": 3, "told": 5, "followed": ""}
 	game.story.apply(["fact has.rifle", "fact zhou.met", "fact tian.met", "fact lan.met", "fact lan.shrine", "fact levy.over", "fact tian.after", "bond lan 3", "fear 40"])
 	game.state.papers.append("owens_tag")
 	await seconds(0.5)

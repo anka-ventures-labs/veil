@@ -441,6 +441,7 @@ func _arms() -> void:
 	await seconds(0.3)
 	check(p.wields == "sword", "5 draws the sword", p.wields)
 	g.staggered = 30.0
+	g.halt()
 	p.yaw = s.yaw
 	key("forward")
 	key("run")

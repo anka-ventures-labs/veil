@@ -150,7 +150,7 @@
  "work":{"say":["In the village they swear that you ride down on the lightning. I said, that must be hard on the trousers.","The Ghost has not been to Stone Ford in a week, people complain. They have got used to him."],"choices":[{"say":"Give him 4 coin for seed","when":["has coin 4"],"do":["take coin 4","trust Stone Ford 1","once seed_lan: bond lan 1"],"to":"seed"},{"say":"Go on","to":""}]},
  "seed":{"say":"That is spring, what you have in your hand there. All right. I will not say thank you, I will plant it.","choices":[{"say":"Go on","to":""}]}
 }},
-"lan":{"name":"Tian Lan","open":["first","grave","horse","iron","haws","ledge_ask","ledge","love_ask","loved","friend","soft","after","plain"],"nodes":{
+"lan":{"name":"Tian Lan","open":["first","grave","iron","haws","ledge_ask","ledge","horse","love_ask","loved","friend","soft","after","plain"],"nodes":{
  "first":{"when":["!lan.met"],"do":["fact lan.met"],"say":"You are upright. I had a bet with my mother. I am Lan. I pulled you eleven li on a door, so I should like you to know my name. There is something I did not say in front of them. Will you walk?","choices":[{"say":"Eleven li?","to":"door"},{"say":"I'll walk","to":""}]},
  "door":{"say":"It is a good door. We have it back on now. Come. It is not far, and you will not like it.","choices":[{"say":"I'll walk","to":""}]},
  "grave":{"when":["paper owens_tag","!lan.shrine"],"do":["fact lan.shrine"],"say":"There were two of you. He was sitting up, with his hand on the wheel of nothing. He was quite cold. I closed his eyes and could not close his hand. I did not know what your people do, so we did what ours do. Was he your brother?","choices":[{"say":"He drove. His name was Owens","to":"owens"},{"say":"Yes","to":"owens"}]},
