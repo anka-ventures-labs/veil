@@ -529,6 +529,9 @@ func _objective() -> void:
 	text = game.missions.said(text)
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
+	# Too early: how to it is of no use yet, and waiting is what there is to do.
+	var early: bool = not row.is_empty() and game.missions.opens_in(row.id) > 0.0
+	if early: help = "{wait} Wait until %s" % clock(game.missions.now(row.id).open[0]) + (". Or do another mission first." if game.missions.under_way().size() > 1 else "")
 	var others: int = game.missions.under_way().size() - 1
 	var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") else [0, 0]
 	var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
@@ -542,7 +545,7 @@ func _objective() -> void:
 		if way != "":
 			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)
 			y += pt(14) + 8
-		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE, BOLD) + 6
+		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE if not early else MUTE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
 		if left[1] > 1:
 			for i: int in left[1]: draw_rect(Rect2(x + 18 + i * 22, y + 6, 18, 8), Color(1, 1, 1, 0.2) if i >= left[0] else RED)
@@ -555,7 +558,7 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y + pt(14)), c[0], 14, RED if c[1] else GOLD, BOLD)
 		y += pt(14) + 8
 	if pinned:
-		txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
+		passage(Vector2(x + 18, y), "Going to: %s" % game.guide.target().get("name", "%s, %s" % [game.court.who(game.state.tracked).title, game.guide.absent(game.state.tracked)] if game.court.who(game.state.tracked) else "nobody there now"), wide - 32, 14, GOLD, BOLD)
 		y += pt(14) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
 

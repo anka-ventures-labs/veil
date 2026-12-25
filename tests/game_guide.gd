@@ -106,6 +106,9 @@ func _ways() -> void:
 			game.state.missions.at = {row.id: i}
 			game.state.missions.followed = row.id
 			game.state.tracked = ""
+			# Outside its hours nothing leads there: game_hours.gd.
+			game.state.hour = float(s.open[0]) + 0.3 if s.has("open") else 10.0
+			game.court.settle()
 			n += 1
 			if game.guide.target().is_empty():
 				bad.append("%s %s has no mark" % [row.id, s.id])
@@ -215,11 +218,11 @@ func _hands() -> void:
 	await seconds(0.1)
 	check(game.wheel_up, "Tab opens it")
 	var move := InputEventMouseMotion.new()
-	move.relative = Vector2(50, -60)
+	move.relative = Vector2(60, 60)
 	Input.parse_input_event(move)
 	Input.flush_buffered_events()
 	await seconds(0.05)
-	check(game.wheel_choice() == 1, "the mouse points at the rifle", game.wheel_choice())
+	check(game.wheel_choice() == 3, "the mouse points at the rifle", game.wheel_choice())
 	key("wheel", false)
 	await seconds(1.0)
 	check(not game.wheel_up and game.in_hand() == "rifle", "and letting go takes it", game.in_hand())

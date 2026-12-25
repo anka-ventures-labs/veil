@@ -33,6 +33,7 @@ var words := ""
 var pick := 0
 var _finds: Array = []
 var _find_boxes: Array[Rect2] = []
+var _go_box := Rect2()
 var _seek_box := Rect2()
 var _zooms: Array = []
 var _pen := Vector2.ZERO
@@ -94,7 +95,14 @@ func choose() -> void:
 			game.state.tracked = ""
 			game.cues.play("choose")
 		return
-	if leaf == 2: return
+	if leaf == 2:
+		var friends := _friends()
+		if at < friends.size() and _can_go_to(friends[at].id):
+			var id_: String = friends[at].id
+			game.state.tracked = "" if game.state.tracked == id_ else id_
+			game.guide.look()
+			game.cues.play("choose")
+		return
 	if leaf == 4:
 		if not game.state.papers.is_empty():
 			game.reading = _papers[at]
@@ -258,6 +266,12 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
+	if leaf == 2:
+		# One click shows somebody, the button leads there.
+		for i in _boxes.size(): if _boxes[i].has_point(p): at = i
+		if _go_box.has_point(p): choose()
+		else: game.cues.play("focus")
+		return
 	if leaf == 0:
 		if _seek_box.has_point(p):
 			seek(not seeking)
@@ -333,7 +347,7 @@ func _draw() -> void:
 		2: _people(f)
 		3: _six(f)
 		4: _paper_list(f)
-	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close"][mini(leaf, 1)]
+	var words: String = "LB, RB to turn the page     A to choose     B to close" if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close", "Q, E  other pages     Enter  show me the way     Escape  close"][mini(leaf, 2)]
 	txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
 
 
@@ -651,7 +665,14 @@ func _person(p: Dictionary, o: Vector2, wide: float) -> float:
 	y += passage(Vector2(o.x, y), "Likes: " + (", ".join(known) if not known.is_empty() else "you do not know yet. Bring something and see."), wide, 15, PAPER) + 4
 	y += passage(Vector2(o.x, y), r.next(p.id), wide, 15, Color("d5dcda")) + 4
 	var f: Node3D = game.court.who(p.id)
-	if f and f.up(): y += passage(Vector2(o.x, y), "Now: %s" % (game.world.district(f.global_position) if f.visible else "at home, not to be seen"), wide, 15, GOLD) + 4
+	if f and f.up(): y += passage(Vector2(o.x, y), "Now: %s" % (game.world.district(f.global_position) if f.visible else game.guide.absent(p.id)), wide, 15, GOLD) + 8
+	if _can_go_to(p.id):
+		var words := "Take the marker away" if game.state.tracked == p.id else "Show me the way"
+		_go_box = Rect2(o.x, y, keycap_wide("Enter", words) + 26, 34)
+		draw_rect(_go_box, Color(GOLD, 0.16))
+		keycap(Vector2(o.x + 12, y + 5), "Enter", words)
+		y += 40
+	else: _go_box = Rect2()
 	return y
 
 
@@ -659,7 +680,14 @@ func state_known(ward: String) -> bool:
 	return game.state.found.has(ward)
 
 
+## Somebody who is alive and has not left for good.
+func _can_go_to(id: String) -> bool:
+	var f: Node3D = game.court.who(id)
+	return f != null and f.up() and not f.gone_away
+
+
 func _between(id: String) -> String:
+	if game.state.tracked == id: return "marked"
 	return game.regard.word(id)
 
 

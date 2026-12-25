@@ -240,7 +240,7 @@ func _taken() -> void:
 	await put(game.ways.nearest(s.evidence.at))
 	check(use_named("Take back"), "the chest can be opened")
 	await seconds(2.6)
-	check(s.evidence.is_empty() and s.bag.rounds == had + 2 and not game.watch.seized("rifle"), "and all of it is his again", s.bag.rounds)
+	check(s.evidence.is_empty() and s.bag.rounds + game.rifle.arms.rifle.gun.count() == maxi(had + 2, 10) and not game.watch.seized("rifle"), "and all of it is his again", s.bag.rounds)
 	game.draw_rifle(true)
 	check(game.player.armed, "rifle and all")
 	# The whole way round, through the fall.

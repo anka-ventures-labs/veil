@@ -240,6 +240,22 @@ func clock(id: String) -> Array:
 	return out
 
 
+## So many hours before it opens he is led there already, to be in time.
+const EARLY := 1.5
+
+
+## Hours until what is to be done now can be done, or 0 if it can be.
+func opens_in(id: String) -> float:
+	var s := now(id)
+	if not s.has("open") or state.between(state.hour, s.open[0], s.open[1]): return 0.0
+	return state.until(s.open[0])
+
+
+## Not now, and not soon: then nothing on the screen leads there.
+func shut(id: String) -> bool:
+	return opens_in(id) > EARLY
+
+
 ## Hours until it is too late, or -1 if there is no hurry.
 func time_left(id: String) -> float:
 	var end: String = row(id).get("limit", "")

@@ -62,10 +62,10 @@
 {"id":"knot","act":3,"title":"A Familiar Bandage","why":"A porter at the canal has a bandage tied the way the US Army ties it. Somebody from your squad may be alive.","steps":[
   {"id":"porter","text":"Talk to the porter at the canal.","on":["scene porter"],"mark":{"stage":"porter"},"done":["porter.asked"]},
   {"id":"an","text":"Ask Novice An who treats the patients.","help":"She works at the temple hospital.","mark":{"who":"an"},"done":["an.sister"],"then":["strike porter"]},
-  {"id":"vega","open":[19,5],"text":"Go to the last sickroom at the temple hospital after 19:00.","help":"The temple is closed at night. Wear a monk's robe, or stay out of sight.","mark":{"who":"vega","place":"hospice_3"},"done":["vega.met"]}],
+  {"id":"vega","open":[19,5],"text":"Go to the last sickroom at the temple hospital after 19:00.","help":"She works there from 19:00 to 5:00. The temple is closed at night. Wear a monk's robe, or stay out of sight.","mark":{"who":"vega","place":"hospice_3"},"done":["vega.met"]}],
  "then":["bond vega 2","in 60 fate qiao taken","tell beds","begin names"]},
 {"id":"names","limit":"fate qiao taken","act":3,"title":"The Arrest List","why":"Palace officials are planning arrests at the temple hospital, where Vega is hiding. You have three nights to stop them.","steps":[
-  {"id":"ear","text":"Listen to the palace men at the archive gate.","mark":{"listen":"bed_counters"},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]],"help":"Stand in the gold circle until they have finished talking. Stay out of their sight."},
+  {"id":"ear","text":"Listen to the palace men at the archive gate.","mark":{"listen":"bed_counters"},"any":[["list.heard"],["qiao.listed"],["fate qiao any"]],"help":"Stand in the gold circle until they have finished talking. They do not mind you, unless you have a weapon in your hands."},
   {"id":"list","text":"Find the arrest list in the archive library.","help":"Press {use} at the gold marker. You can watch the library windows from the west wood.","mark":{"paper":"arrest_list"},"any":[["qiao.listed"],["fate qiao any"]]},
   {"id":"qiao","text":"Warn or deal with Abbess Qiao.","help":"She runs the hospital and is on the list.","mark":{"who":"qiao"},"done":["fate qiao any"]}],
  "then":["drop fate qiao taken","in 84 fate lin taken","begin reader"]},

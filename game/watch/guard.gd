@@ -47,6 +47,11 @@ var _swayed_at := -9.0
 var passed := -9.0
 ## This blow cannot be turned, only stepped out of.
 var red := false
+## Deep in talk with somebody: he looks up for a weapon or a shot, and for nothing less.
+var engrossed := false
+## Why he is looking about, for the screen, and whether it has to do with the player.
+var cause := ""
+var about_him := true
 var hurt_at := -99.0
 var lantern: OmniLight3D
 ## The two or three he goes back along the line of a shot with. See hunt.gd.
@@ -132,6 +137,7 @@ func _look_for_player(dt: float) -> void:
 	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1: wrong = maxf(wrong, 0.3)
 	if quality > 0.0: wrong = maxf(wrong, _stranger())
 	var rate: float = quality * wrong * 2.3 * game.level().sight
+	if engrossed and wrong < 0.68: rate = 0.0
 	if rate > 0.03:
 		meter = minf(1.0, meter + rate * dt)
 		if meter > 0.3:
@@ -151,6 +157,8 @@ func _look_for_player(dt: float) -> void:
 ## stopped and looked over.
 func _stranger() -> float:
 	var talk: float = game.watch.legend("known")
+	# Whoever stands and listens among others is only standing there.
+	if game.gossip.listens(): return 0.0
 	if talk < 0.25 or away > 9.0 or game.disguise.degree >= 0.6 or game.state.worn == "watchman" or game.state.elapsed - _passed < 150.0: return 0.0
 	return 0.19 * talk
 
@@ -189,9 +197,12 @@ func _look_round() -> void:
 	if mate and not mate.up() and duty.kind == "beat":
 		_missed += 0.5
 		if _missed > 25.0:
-			_missed = -999.0
+			_missed = 0.0
 			say("missing")
-			search_at(mate.global_position + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)), 40.0)
+			# Once for each, and it is nobody's fault that he can see.
+			search_at(mate.global_position + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)), 40.0, "A guard misses his partner")
+			about_him = false
+			mate = null
 
 
 func _makes_out(p: Vector3, reach: float) -> bool:
@@ -204,6 +215,7 @@ func _makes_out(p: Vector3, reach: float) -> bool:
 ## A noise reached him.
 func hear(at: Vector3, how: float, loud: String) -> void:
 	if not up() or runner or mind == Mind.HUNT: return
+	if engrossed and not loud in ["shot", "boom", "cracker", "shout", "scream"]: return
 	# A cry while the cause of it stands before him: he does not turn his back.
 	if loud in ["scream", "shout"] and _plain_before(game.player):
 		spot()
@@ -211,12 +223,12 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 	_know(at)
 	if loud == "shot" and _bolts(): return
 	if loud in ["shot", "boom", "cracker", "shout", "scream"]:
-		search_at(at, 45.0)
+		search_at(at, 45.0, {"shot": "They heard a shot", "scream": "Somebody screamed", "shout": "Somebody shouted"}.get(loud, "They heard a bang"))
 	elif mind in [Mind.CALM, Mind.RETURN]:
 		meter = maxf(meter, 0.25 + how * 0.3)
 		turn_to(Mind.CURIOUS)
 	elif mind == Mind.CURIOUS and how > 0.25:
-		search_at(at, 22.0)
+		search_at(at, 22.0, "A guard heard something")
 
 
 ## At night, alone, with what they say about the lightning: he runs.
@@ -234,8 +246,10 @@ func _plain_before(p: Node3D) -> bool:
 	return forward().dot((p.global_position - global_position).normalized()) > 0.5 and game.clear(eye(), p.chest())
 
 
-func search_at(at: Vector3, seconds: float) -> void:
+func search_at(at: Vector3, seconds: float, why := "Guards are searching") -> void:
 	if not up() or runner or held_by: return
+	cause = why
+	about_him = true
 	party = {}
 	_know(at)
 	_left = seconds * game.level().patience

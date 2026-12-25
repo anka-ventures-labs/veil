@@ -22,6 +22,7 @@ func play() -> void:
 	await _hit_from()
 	await _ridge()
 	await _lying_low()
+	await _overheard()
 
 
 func _on_the_spot() -> void:
@@ -594,3 +595,54 @@ func _lying_low() -> void:
 	await put(game.wake_at().at)
 	await empty_streets()
 	check(game.watch.sheltered(), "with the Tians it is the same")
+
+
+## To hear them he has to stand by them, and a famous man is looked over by every guard that he stands by.
+func _overheard() -> void:
+	part("Listening to guards")
+	await fresh(10.0)
+	await empty_streets()
+	game.legend.known = 1.0
+	game.legend.fear = 1.0
+	game.state.missions = {"at": {"names": 0}, "done": [], "act": 3, "told": 3, "followed": "names"}
+	var at: Vector3 = game.gossip.place_of("bed_counters")
+	await put(game.ways.nearest(at + Vector3(0, 0, 5.0)))
+	var by := one_guard(game.player.global_position + Vector3(4, 0, 2), PI * 0.5)
+	await seconds(2.0)
+	var most := 0
+	var broke := 0
+	var last := -1
+	var left := 60.0
+	while not "bed_counters" in game.state.heard and left > 0.0:
+		await seconds(0.25)
+		left -= 0.25
+		most = maxi(most, int(game.watch.heat().level))
+		# He shifts from foot to foot.
+		game.watch.noise(game.player.global_position, 4.0, "step")
+		var now: int = game.gossip.hearing().get("line", -1)
+		if now < last and not "bed_counters" in game.state.heard: broke += 1
+		last = now
+	check("bed_counters" in game.state.heard and most == 0 and broke == 0, "he hears them out, and nobody minds", [left, most, broke, by.Mind.keys()[by.mind]])
+
+	part("A guard whose partner is gone")
+	await fresh(10.0)
+	var a: Node3D = null
+	for g: Node3D in game.watch.guards:
+		if g.duty.kind == "beat" and g.mate != null and g.mate.up() and g.up() and g.mind == g.Mind.CALM: a = g
+	var gone: Node3D = a.mate
+	gone.life = gone.Life.DEAD
+	gone.global_position.y -= 60.0
+	await put(game.ways.nearest(a.global_position + Vector3(30, 0, 0)))
+	# It is not about him, so he is not to be seen.
+	game.player.hidden = true
+	var looked := 0
+	var was := false
+	var blamed := false
+	for i in 400:
+		await seconds(0.25)
+		var now: bool = a.mind == a.Mind.SEARCH and a.cause == "A guard misses his partner"
+		if now and not was: looked += 1
+		was = now
+		blamed = blamed or now and a.about_him
+		if looked > 0 and not now and a.mind in [a.Mind.CALM, a.Mind.RETURN]: break
+	check(looked == 1 and not blamed and a.mate == null, "he looks for him once, and it is no suspicion of anybody", [looked, blamed, a.mate])

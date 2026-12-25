@@ -230,6 +230,15 @@ func needed(id: String) -> void:
 		set_up(id)
 
 
+## Off with them until they are wanted again, if he does not see it and nothing
+## has begun yet.
+func dismiss(id: String) -> void:
+	if not stages.has(id) or stages[id].over: return
+	for who: Variant in stages[id].who.values():
+		if is_instance_valid(who) and (who.away < 60.0 and game.crowd.in_view(who.global_position) or who.is_in_group("watch") and who.active() or not who.up()): return
+	strike(id)
+
+
 ## How many of a stage still stand, and of how many.
 func standing(id: String) -> Array:
 	if not stages.has(id): return [0, 0]

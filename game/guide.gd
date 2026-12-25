@@ -35,18 +35,39 @@ func target() -> Dictionary:
 	if id == "hideout": return {"at": _shelter(), "name": "Shelter", "kind": "pin"}
 	if id != "":
 		var who: Node3D = game.court.who(id)
-		if who and who.up() and not who.gone_away: return {"at": who.global_position, "name": who.title, "kind": "person"}
+		# Nobody is led to a place where nobody stands.
+		if who and who.up() and not who.gone_away and (who.visible or who.away > 300.0 and not who.stop.get("away", false)): return {"at": who.global_position, "name": who.title, "kind": "person", "who": who}
 		return {}
 	var row: Dictionary = game.missions.followed()
-	if row.is_empty(): return {}
+	if row.is_empty() or game.missions.shut(row.id): return {}
 	var mark: Dictionary = game.missions.now(row.id).get("mark", {})
-	var to: Variant = game.find(mark)
+	var to: Variant = _where(row.id, mark)
 	if to == null: return {}
 	var f: Node3D = game.court.who(mark.who) if mark.has("who") else null
 	var name_: String = f.title.left(1).to_upper() + f.title.substr(1) if f else ""
 	if mark.has("perch"): name_ = game.perch(mark.perch).get("name", "")
 	elif mark.has("notice"): name_ = "Notice board"
 	return {"at": to, "name": name_, "kind": "mission"}
+
+
+## When and where somebody can be seen again who cannot be now.
+func absent(id: String) -> String:
+	var who: Node3D = game.court.who(id)
+	if who == null: return ""
+	for i in range(1, 49):
+		var hour := fposmod(floorf(game.state.hour * 2.0) * 0.5 + i * 0.5, 24.0)
+		if not who._stop_at(hour).get("away", false):
+			var where: String = game.world.district(who.place_at(hour))
+			return "not to be seen before %d:%02d, then in %s" % [int(hour), int(fmod(hour, 1.0) * 60.0), where]
+	return "not to be seen"
+
+
+## Where it is. Somebody who is not there yet will be where his day has him then.
+func _where(id: String, mark: Dictionary) -> Variant:
+	if mark.has("who") and game.missions.opens_in(id) > 0.0:
+		var who: Node3D = game.court.who(mark.who)
+		if who and who.up() and not who.gone_away: return who.place_at(float(game.missions.now(id).open[0]) + 0.1)
+	return game.find(mark)
 
 
 ## The very spot where the step is done, and what is done there:
@@ -56,17 +77,22 @@ func target() -> Dictionary:
 func goal() -> Dictionary:
 	if game.state.tracked != "":
 		var t := target()
-		return {} if t.is_empty() else {"at": t.at, "kind": "go", "does": t.name, "radius": 4.0}
+		if t.is_empty(): return {}
+		var out := {"at": t.at, "kind": "go", "does": t.name, "radius": 4.0}
+		if t.has("who"): out.merge({"kind": "talk", "does": "Talk to %s" % t.name, "radius": 2.0, "who": t.who}, true)
+		return out
 	var row: Dictionary = game.missions.followed()
-	if row.is_empty(): return {}
+	if row.is_empty() or game.missions.shut(row.id): return {}
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})
 	# Something that the hands do there says best what it is. The first that may be done.
 	for u: Dictionary in s.get("use", []):
 		if u.has("when") and not game.story.holds(u.when): continue
 		return {"at": game.spot(u.place, u.get("off", [0, 0, 0])), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
-	var to: Variant = game.find(mark)
+	var to: Variant = _where(row.id, mark)
 	if to == null: return {}
+	# He is early. She will stand here, and does not yet.
+	if mark.has("who") and game.missions.opens_in(row.id) > 0.0: return {"at": to, "kind": "go", "does": s.text, "radius": 4.0}
 	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
 	if mark.has("talkers"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 8.0}
 	if mark.has("home"): return {"at": to, "kind": "go", "does": "Sleep here", "radius": 3.0, "sleep": true} if game.player.carrying == null else {"at": to, "kind": "go", "does": "Put him down here", "radius": 6.0}
@@ -95,7 +121,7 @@ func goal() -> Dictionary:
 func objects() -> Array:
 	if game.state.tracked != "": return []
 	var row: Dictionary = game.missions.followed()
-	if row.is_empty(): return []
+	if row.is_empty() or game.missions.opens_in(row.id) > 0.0: return []
 	# While he is led to where he stands for it, what he will aim at shows already.
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})

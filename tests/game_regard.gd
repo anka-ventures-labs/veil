@@ -111,6 +111,47 @@ func play() -> void:
 	check(personal("mei") and say("Can you change") and game.disguise.wanted_in == "", "Mei changes his coat")
 	game.speak("")
 
+	part("A kiss is a kiss")
+	var gaps: Array = []
+	for scene_: String in ["lan_yes", "su_yes", "qing_yes", "kiss_lan", "kiss_su", "kiss_qing", "kiss_mei", "kiss_hua", "kiss_yun", "wed_mei"]:
+		game.tales.append(scene_)
+		await seconds(0.05)
+		var her: String = scene_.get_slice("_", 0) if scene_.ends_with("_yes") else scene_.get_slice("_", 1)
+		var most := -1.0
+		while game.page == "scene" and game.cinema.id == scene_:
+			await seconds(0.7)
+			var cast: Dictionary = game.cinema._cast
+			if cast.has(her) and cast.me.person._held == "hold_her": most = maxf(most, cast.me.person.mouth().distance_to(cast[her].person.mouth()))
+			game.cinema._next_shot()
+		if most < 0.0 or most > 0.006: gaps.append([scene_, snappedf(most * 1000.0, 0.1)])
+		await scene_ends()
+	check(gaps.is_empty(), "in every one of ten scenes their lips touch", gaps)
+
+	part("The way to somebody")
+	game.state.hour = 12.0
+	game.court.settle()
+	game.ui.book.leaf = 2
+	game.open("map")
+	var ids: Array = game.ui.book._friends().map(func(f: Dictionary) -> String: return f.id)
+	game.ui.book.at = ids.find("mei")
+	game.ui.book.choose()
+	game.open("")
+	await seconds(0.3)
+	var mei: Node3D = game.court.who("mei")
+	check(game.state.tracked == "mei" and game.guide.target().get("who") == mei and game.guide.goal().kind == "talk", "Mei is marked", game.guide.target())
+	game.beacon._clock = 0.0
+	mei.jump_to(game.ways.nearest(mei.global_position + Vector3(6, 0, 0)))
+	game.beacon.tick(0.1)
+	check(game.beacon.goal.at.distance_to(mei.global_position) < 0.5, "and the marker goes with her")
+	game.state.hour = 22.0
+	game.court.settle()
+	check(game.guide.target().is_empty() and "7:00" in game.guide.absent("mei"), "at night there is no marker, but the hour at which she comes", game.guide.absent("mei"))
+	game.state.hour = 12.0
+	game.court.settle()
+	game.talk(mei)
+	check(game.state.tracked == "", "found, she is no longer looked for")
+	game.speak("")
+
 	part("A murder")
 	var were: int = r.much("yun")
 	game.killed(game.court.who("an"), Vector3.ZERO, "shot")

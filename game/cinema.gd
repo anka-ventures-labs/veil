@@ -202,6 +202,22 @@ func _sharpen() -> void:
 			if is_instance_valid(who) and who.visible and who.global_position.distance_to(_camera.global_position) < 24.0: who.person.detail(0)
 
 
+## Two who hold one another are of all heights. He is moved until his mouth is on
+## hers, by some centimetres, and goes with her as she breathes.
+func _process(_dt: float) -> void:
+	if id == "" or game.page != "scene": return
+	var him: Variant = null
+	var her: Variant = null
+	for c: Dictionary in _cast.values():
+		if c.person._held == "hold_her": him = c
+		elif c.person._held == "hold_him": her = c
+	if him == null or her == null: return
+	var off: Vector3 = her.person.mouth() - him.person.mouth()
+	if off.length() > 0.6: return
+	# Pressed together a little: lips are soft.
+	him.node.global_position += off + her.node.global_basis.z * 0.003
+
+
 func _physics_process(dt: float) -> void:
 	if id == "" or game.page != "scene": return
 	var s: Dictionary = book[id].shots[_shot]

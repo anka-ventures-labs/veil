@@ -132,6 +132,18 @@ the head of `game/player/fight.gd` is the rule; `game_fight.gd`, `_freeflow`, ho
 - **Qigong** is `training.gd` and `training.json`: a level of each for every act from the second on.
 - **The kiss** is `hold_her`, `hold_him` in `people/fight.gd`, made for each other, 0.40 m apart.
 
+## Hours
+
+A step with `open` can be done in those hours only. `Missions.shut` is true until 90 minutes before: no marker,
+no way, and the first choice of waiting is until then. Whoever is to be met is not there outside of them
+(`folk.json`, `away`), and stages are taken down (`Scenes.dismiss`). `tests/game_hours.gd` tries them all.
+
+## One star
+
+`heat()` says why. A search has a `cause` and counts only if it is `about_him`: a guard who misses his partner looks for
+him once and is no suspicion. Guards who are listened to for a mission are `engrossed`, and nobody questions
+somebody who stands and listens (`Gossip.listens`).
+
 ## Lying low
 
 `Watch.sheltered`: in the trunk of a safehouse, at the hideout or with the Tians, and nobody who looks for

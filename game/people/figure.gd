@@ -31,11 +31,7 @@ func wary() -> bool:
 func keep_hours(at_once: bool) -> void:
 	var next := {}
 	if wary(): next = row.refuge
-	else:
-		var hour: float = game.state.hour
-		next = row.day[-1]
-		for s: Dictionary in row.day:
-			if s.from <= hour and game.story.holds(s.get("when", [])): next = s
+	else: next = _stop_at(game.state.hour)
 	if next == stop and not at_once: return
 	stop = next
 	_there = false
@@ -52,6 +48,19 @@ func keep_hours(at_once: bool) -> void:
 		visible = true
 		body.collision_layer = LAYER
 		go(to, stop.get("pace", 1.15))
+
+
+func _stop_at(hour: float) -> Dictionary:
+	var next: Dictionary = row.day[-1]
+	for s: Dictionary in row.day:
+		if s.from <= hour and game.story.holds(s.get("when", [])): next = s
+	return next
+
+
+## Where he will be at an hour of the day.
+func place_at(hour: float) -> Vector3:
+	var then := _stop_at(fposmod(hour, 24.0))
+	return game.spot(then.place, then.get("off", [0, 0, 0]))
 
 
 func place() -> Vector3:

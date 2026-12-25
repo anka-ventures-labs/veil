@@ -14,6 +14,8 @@ var _street := 12.0
 var _places := {}
 var _after := {}
 var _kept: Variant = null
+## How far he had heard one that broke off: they take it up again from there.
+var _reached := {}
 
 
 func setup(of: Node3D) -> void:
@@ -83,6 +85,11 @@ func hearing() -> Dictionary:
 	return {}
 
 
+## Does he stand by some who talk about what he has been sent to hear?
+func listens() -> bool:
+	return _scenes.any(func(s: Dictionary) -> bool: return s.x.has("must") and is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(game.player.global_position) < EARSHOT + 4.0)
+
+
 func _seek() -> void:
 	_needed()
 	if _scenes.size() >= 2 or not game.watch.calm(): return
@@ -126,7 +133,7 @@ func _stage(x: Dictionary, spot: Vector3) -> void:
 			p.add_to_group("townsfolk")
 			p.mood = p.Mood.CHAT
 		who.append(p)
-	_scenes.append({"x": x, "who": who, "line": -1, "left": 0.0, "lost": 0.0, "own": true})
+	_scenes.append({"x": x, "who": who, "line": int(_reached.get(x.id, 0)) - 1, "left": 0.0, "lost": 0.0, "own": true})
 
 
 func _two_near(at: Vector3) -> Array:
@@ -141,6 +148,7 @@ func _play(s: Dictionary, dt: float) -> void:
 	if s.who.any(func(p: Variant) -> bool: return not is_instance_valid(p) or not p.up() or _upset(p)):
 		_end(s)
 		return
+	for p: Node3D in s.who: if p.is_in_group("watch"): p.engrossed = true
 	var a: Node3D = s.who[0]
 	for p: Node3D in s.who.slice(1): p.face(a.global_position)
 	a.face(s.who[1].global_position)
@@ -173,17 +181,19 @@ func _play(s: Dictionary, dt: float) -> void:
 
 
 static func _upset(p: Node3D) -> bool:
-	if p.is_in_group("watch"): return p.active()
+	if p.is_in_group("watch"): return p.mind in [p.Mind.HUNT, p.Mind.SEARCH, p.Mind.CHALLENGE]
 	return p.mood in [p.Mood.FLEE, p.Mood.TELL]
 
 
 func _end(s: Dictionary) -> void:
 	_scenes.erase(s)
 	_after[s.get("x", {}).get("id", "")] = game.state.elapsed + 12.0
+	_reached[s.get("x", {}).get("id", "")] = maxi(0, int(s.get("line", 0)))
 	for p: Variant in s.who:
 		if not is_instance_valid(p) or not p.up(): continue
 		p.pose("idle")
 		p.face(null)
 		if p.is_in_group("watch"):
+			p.engrossed = false
 			if s.own and not p.active(): p.duty = {"kind": "reserve"}
 		elif not _upset(p): p.leave()

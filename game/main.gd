@@ -455,7 +455,10 @@ func _second() -> void:
 	watch.lanterns(world.night)
 	for r: Dictionary in missions.under_way():
 		var on_stage: String = missions.step_of(r.id).get("mark", {}).get("stage", "")
-		if on_stage != "" and not player.gone and page == "": scenes.needed(on_stage)
+		if on_stage == "" or player.gone or page != "": continue
+		# Nobody stands there outside his hours, unless it would be seen how he goes.
+		if missions.opens_in(r.id) > 0.0: scenes.dismiss(on_stage)
+		else: scenes.needed(on_stage)
 	cues.ambience(state.hour, world.night, world.rain, ward)
 	cues.mood("done" if page == "title" else ("hunted" if watch.hunted() else ("calm" if watch.calm() else "watched")))
 	cues.strain(1.0 - player.stamina)
@@ -1025,6 +1028,8 @@ func bribe(g: Node3D) -> void:
 
 
 func talk(who: Node3D) -> void:
+	# He has found whom he looked for.
+	if who.is_in_group("figures") and state.tracked == who.row.id and not court.six.has(who): state.tracked = ""
 	who.halt()
 	who.face(player.global_position)
 	who.watch_point(player.eye())

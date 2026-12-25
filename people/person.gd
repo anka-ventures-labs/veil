@@ -223,6 +223,12 @@ func limb(name_: String) -> Vector3:
 	return (_world() * _bones.get_bone_global_pose(_id[name_])).origin
 
 
+## Between the lips, in the world. Measured on the heads: where the line of the
+## mouth lies in the middle of the face, before the bone of the head.
+func mouth() -> Vector3:
+	return (_world() * _bones.get_bone_global_pose(_id.Head)) * (Vector3(0, 0.022, 0.120) if _me.sex == "m" else Vector3(0, 0.024, 0.1145))
+
+
 ## A knife in the right hand, or none.
 func knife(on: bool) -> void:
 	if on == (_blade != null): return
