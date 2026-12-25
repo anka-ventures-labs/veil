@@ -234,15 +234,15 @@ static func _solve(p: Dictionary, rest: Dictionary) -> Dictionary:
 		out[s + " Finger01"] = Quaternion(fold, 0.55 * p.fist)
 		out[s + " Finger02"] = Quaternion(fold, 0.65 * p.fist)
 		var thigh: Vector3 = hip + pelvis * (rest[s + " Thigh"] as Vector3)
-		var knee := Vector3(0.18 * mine, 0, 1) if s == "L" else Vector3(-0.45, 0, 1)
+		var knee: Vector3 = p.get(s.to_lower() + "k", Vector3(0.18 * mine, 0, 1) if s == "L" else Vector3(-0.45, 0, 1))
 		var leg := _limb(thigh, p[s.to_lower() + "f"], rest[s + " Calf"], rest[s + " Foot"], knee, Vector3(0, 0, 1))
 		var up := (pelvis.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
 		var low := ((leg[0] as Basis).inverse() * (leg[1] as Basis)).get_rotation_quaternion()
 		out[s + " Thigh"] = up
 		out[s + " Calf"] = low
-		var toe := Basis(Vector3.UP, 0.10 if s == "L" else -0.75)
-		# In the air the foot goes with the shin.
-		var high := smoothstep(0.14, 0.4, (p[s.to_lower() + "f"] as Vector3).y)
+		var toe := Basis(Vector3.UP, 0.10 if s == "L" else -0.75) if not p.has("toes") else Basis(Vector3.UP, p.toes * mine + p.turn)
+		# In the air the foot goes with the shin, unless something carries it.
+		var high := smoothstep(0.14, 0.4, (p[s.to_lower() + "f"] as Vector3).y) if not p.has("toes") else 0.0
 		var flat := toe.get_rotation_quaternion().slerp(((leg[1] as Basis) * Basis(Vector3.RIGHT, -0.5)).get_rotation_quaternion(), high)
 		out[s + " Foot"] = (leg[1] as Basis).get_rotation_quaternion().inverse() * flat
 		# Cloth over the legs goes most of the way with them.

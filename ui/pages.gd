@@ -39,6 +39,7 @@ func title(kind: String) -> String:
 		"sleep": return "Sleep"
 		"chest": return "Your safehouse" if game.chests.is_stash(game.chest_open) else "Chest"
 		"clothes": return "What to wear"
+		"stable": return game.riding.here.get("name", "Stable")
 		"talk": return game.talking.get("name", "")
 		"leave": return "The way out"
 	return kind.capitalize()
@@ -69,6 +70,7 @@ func rows(kind: String) -> Array[Dictionary]:
 		"craft": _craft(out)
 		"hideout": _hideout(out)
 		"chest": _chest(out)
+		"stable": game.riding.page(out)
 		"wait": _wait(out, false)
 		"sleep":
 			_wait(out, true)

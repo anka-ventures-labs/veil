@@ -25,6 +25,9 @@ var climbing: Tween
 var rungs := {}
 ## In somebody's grip, with an arm round his neck.
 var held_by: Node3D
+## The horse he sits on, and how much higher that has him. See riding.gd.
+var steed: Node3D
+var raised := 0.0
 ## Where the last blow or bullet went in.
 var struck_on := Vector3.INF
 ## He has told what he knows. Nobody tells it twice.
@@ -79,7 +82,7 @@ func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> vo
 
 
 func eye() -> Vector3:
-	return global_position + Vector3(0, 1.0 if crouched else 1.55, 0)
+	return global_position + Vector3(0, (1.0 if crouched else 1.55) + raised, 0)
 
 
 func forward() -> Vector3:
@@ -167,7 +170,9 @@ func stride(dt: float) -> void:
 	dt = _owed
 	_owed = 0.0
 	var most := minf(pace, SPENT) if winded else pace
-	if _speed > RUNNING:
+	# Four legs under him: as fast as that horse goes at such a pace.
+	if is_instance_valid(steed): most = steed.paces(pace)
+	elif _speed > RUNNING:
 		breath = maxf(0.0, breath - dt / RUNS)
 		if breath <= 0.0: winded = true
 	else:
@@ -271,6 +276,7 @@ func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
 ## Struck down for good or for a while. The body stays where it fell.
 func go_down(dead: bool, push: Vector3) -> void:
 	if life == Life.DEAD or (life == Life.OUT and not dead): return
+	if is_instance_valid(steed): game.riding.unseat(self)
 	life = Life.DEAD if dead else Life.OUT
 	held_by = null
 	if climbing:

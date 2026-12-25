@@ -257,7 +257,7 @@ func _breath() -> void:
 func _small_things() -> void:
 	part("Small things")
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sound/cues.json")).cues
-	var made := ["whistle"]
+	var made := ["whistle", "whistle_call", "hoof_stone", "hoof_earth", "neigh", "snort", "saddle", "creak_cart"]
 	var mute: Array = Cues.CUES.keys().filter(func(c: String) -> bool: return not table.has(c) and not c in made)
 	check(mute.is_empty(), "nothing the game plays is missing among the sounds", mute)
 	var wave: AudioStreamWAV = game.cues._stand_in("whistle")

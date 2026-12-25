@@ -27,7 +27,7 @@ func tick(dt: float) -> void:
 		b.left -= dt
 		b.v.y -= 9.8 * dt
 		var next: Vector3 = b.at + b.v * dt
-		var hit: Dictionary = game.ray(b.at, next, 1 | 4)
+		var hit: Dictionary = game.ray(b.at, next, 1 | 4 | 16)
 		if hit:
 			var shield: Node3D = game.player.holding
 			if hit.collider == game.player and shield and (b.at - game.player.global_position).normalized().dot(game.player.forward()) > 0.2:
@@ -35,6 +35,7 @@ func tick(dt: float) -> void:
 				game.reach.grab.lost()
 				game.killed(shield, b.v.normalized(), "bolt")
 			elif hit.collider == game.player: _at_player(b.at)
+			elif hit.collider.has_meta("horse"): game.riding.shot(hit.collider.get_meta("horse"), 30.0, b.at, hit.position)
 			else: game.cues.play("bolt_hit", hit.position)
 		if hit or b.left <= 0.0:
 			_air.erase(b)

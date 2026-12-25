@@ -67,7 +67,7 @@ func _now(word: String) -> bool:
 		"body": return p.carrying != null
 		"guard": return game.around(p.global_position, 16.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up())
 		"target": return not game.guide.target().is_empty()
-	return _did.has(word)
+	return _did.has(word) or game.riding.now(word)
 
 
 func tick(dt: float) -> void:

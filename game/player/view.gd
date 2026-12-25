@@ -33,6 +33,8 @@ var _fighting := 0.0
 var _left_alone := 9.0
 var _side := 0.0
 var _from_yaw := 0.0
+## How far the camera has gone back for a horse.
+var _riding := 0.0
 
 
 func setup(of: Node3D) -> void:
@@ -99,6 +101,11 @@ func _by_keys(dt: float) -> void:
 	else: turn(way * Vector2(2.6, 1.5) * lerpf(0.25, 1.0, _held) * dt)
 
 
+## The view stands behind him, whatever he has in his hands.
+func third() -> bool:
+	return _third
+
+
 func _fits(at: Vector3) -> bool:
 	_probe.transform.origin = at
 	return get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
@@ -120,7 +127,7 @@ func tick(dt: float) -> void:
 	body.strength = game.settings.of("shake")
 	body.tick(dt)
 	var base: float = game.settings.of("fov")
-	if p.armed:
+	if p.armed and not (p.doing == "ride" and not p.scoped):
 		if _third:
 			_yaw = p.yaw
 			_pitch = p.pitch
@@ -145,6 +152,15 @@ func tick(dt: float) -> void:
 		var most := 2.6 if p.low() else lerpf(3.1, 3.9, w_)
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, lerpf(0.68, 0.95, w_), dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
+		if p.doing == "ride":
+			# Farther back and higher, the more the faster it goes.
+			var fast := clampf(p.speed() / 13.0, 0.0, 1.0)
+			_riding = move_toward(_riding, 1.0, dt * 1.4)
+			focus = p.global_position + Vector3(0, 1.62 + 0.25 * fast, 0)
+			eye = _boom.place(_fits, focus, look.z, lerpf(3.4, lerpf(4.7, 6.6, fast), smoothstep(0.0, 1.0, _riding)), look.x, 0.42 if p.armed or p.drawn else 0.0, 0.0)
+			global_position = eye + Vector3(0, 0.25 + 0.2 * fast, 0)
+			base += 9.0 * fast
+		else: _riding = 0.0
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
 		if p.drawn:
 			# Close over the shoulder, to see along the bolt.

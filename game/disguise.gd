@@ -58,6 +58,7 @@ func weigh(game: Node3D) -> void:
 	if state.worn == "field": reasons.append([0.34, "Army uniform", "{dress} to change clothes"])
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
 	if p.running: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
+	reasons.append_array(game.riding.reasons())
 	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes", "{dress} to change"])
 	# While they are after him everybody has been told what he looks like now,
 	# whatever it is that he wears. Other clothes, or an end of the hunt, undo it.

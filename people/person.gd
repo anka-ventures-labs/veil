@@ -11,6 +11,7 @@ extends Node3D
 ##   p.limp(true)                    hangs loose, for being carried
 ##   p.detail(0 near, 1, 2 far)
 ##   p.head() -> Vector3             middle of the head, world space
+##   p.seat = Callable               on a horse: gives the pose, see ride.gd
 ##
 ## Extras: p.wear("monk") changes clothes, p.hold("spear") puts a prop in the
 ## hands ("" for none), p.grip("R") is a node that follows a hand.
@@ -22,6 +23,7 @@ extends Node3D
 const Stock := preload("res://people/stock.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
+const Fight := preload("res://people/fight.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
@@ -107,6 +109,11 @@ var rung_from := INF
 ## Metres from one rung to the next.
 const RUNG := 0.29
 
+## On horseback: called for every picture, it says where seat, hands and feet
+## are. See ride.gd. Without one he stands on his own feet.
+var seat := Callable()
+var _rests := {}
+
 var _look = null
 var _gaze := Vector2.ZERO
 var _aim_eye := Vector2.ZERO
@@ -151,7 +158,7 @@ func act(name_: String, quick := 1.0) -> float:
 	_act = name_
 	_act_left = length
 	if name_ in ["grabbed", "slit_by"]: _drop_prop()
-	if _pace() > 0.3 and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "snap", "sit_down", "stand_up"]:
+	if (_pace() > 0.3 or seat.is_valid()) and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "snap", "sit_down", "stand_up"]:
 		# On the move the legs go on walking and only the body acts.
 		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
 		return length
@@ -666,6 +673,7 @@ func _advance(dt: float) -> void:
 	_face_way(dt)
 	_choose()
 	_player.advance(dt)
+	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
 	_hands_up(dt)
 	if dead:
@@ -681,6 +689,9 @@ func _advance(dt: float) -> void:
 func _face_way(dt: float) -> void:
 	var want := 0.0
 	_backward = false
+	if seat.is_valid():
+		_turned = 0.0
+		return
 	if not dead and _pace() > 0.3 and is_inside_tree() and _held != "ladder":
 		var way := global_basis.inverse() * _velocity
 		var a := atan2(-way.x, -way.z)
@@ -689,6 +700,32 @@ func _face_way(dt: float) -> void:
 			a -= signf(a) * PI
 		if absf(a) > 0.25: want = clampf(a, -1.35, 1.35)
 	_turned = lerpf(_turned, want, 1.0 - exp(-9.0 * dt))
+
+
+## Lays the bones along the pose that the seat gives, which is in the world.
+func _sits() -> void:
+	var r: Dictionary = seat.call()
+	if r.is_empty(): return
+	if _rests.is_empty(): for i in _bones.get_bone_count(): _rests[_bones.get_bone_name(i)] = _bones.get_bone_rest(i).origin
+	var into := _world().affine_inverse()
+	var off := wrapf(float(r.ahead) - global_rotation.y, -PI, PI)
+	var p := {"hip": into * (r.hip as Vector3) - (_rests.Pelvis as Vector3), "turn": float(r.turn) + off, "lean": r.lean, "twist": r.twist, "nod": r.nod, "tilt": r.get("tilt", 0.0), "fist": r.get("fist", 0.8), "toes": 0.22}
+	for limb_: String in ["L", "R", "lf", "rf"]: p[limb_] = into * (r[limb_] as Vector3)
+	for pole: String in ["le", "re", "lk", "rk"]: p[pole] = Basis(Vector3.UP, p.turn) * (r[pole] as Vector3)
+	var w: float = r.w
+	var laid: Dictionary = Fight._solve(p, _rests)
+	_bones.set_bone_pose_position(_id.Pelvis, _bones.get_bone_pose_position(_id.Pelvis).lerp(_rests.Pelvis + p.hip, w))
+	for n: String in laid:
+		var b: int = _bones.find_bone(n)
+		if b >= 0: _bones.set_bone_pose_rotation(b, _bones.get_bone_pose_rotation(b).slerp(laid[n], w))
+	var upper: String = r.get("upper", "")
+	if upper != "":
+		var a := Stock.motions.get_animation(upper)
+		for row: Array in Stock.upper(upper, _bones): _bones.set_bone_pose_rotation(row[0], a.rotation_track_interpolate(row[1], fposmod(_time, a.length)))
+	var wring: float = r.get("wring", 0.0)
+	if absf(wring) > 0.01:
+		var third := Quaternion(Vector3.UP, wring / 3.0)
+		for n: String in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[n], third * _bones.get_bone_pose_rotation(_id[n]))
 
 
 func _hands_up(dt: float) -> void:

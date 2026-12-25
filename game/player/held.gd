@@ -77,7 +77,7 @@ func _process(_dt: float) -> void:
 func follow(dt: float, head: Transform3D) -> void:
 	var p: Node3D = game.player
 	var rifle: Node3D = game.rifle
-	var shown: bool = p.armed and not p.gone and rifle.glass() < 0.5
+	var shown: bool = p.armed and not p.gone and rifle.glass() < 0.5 and not game.view.third()
 	for id: String in things: things[id].model.visible = shown and id == rifle.which
 	if not p.armed:
 		hands.hide()

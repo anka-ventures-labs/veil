@@ -90,7 +90,8 @@ func setup(of: Node3D) -> void:
 	game = of
 	name = "Player"
 	collision_layer = LAYER
-	collision_mask = 1
+	# Walls, and horses: riding/steed.gd.
+	collision_mask = 1 | 16
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0.35
 	_capsule.radius = 0.3
@@ -140,6 +141,11 @@ func chest() -> Vector3:
 
 func low() -> bool:
 	return crouched or doing in ["sit", "pray", "hide"]
+
+
+## His hands are free, on his feet or in the saddle.
+func able() -> bool:
+	return doing in ["", "ride"]
 
 
 func speed() -> float:
@@ -281,6 +287,9 @@ func settle(what: String, how: String, at: Vector3, to_yaw: float) -> void:
 
 func tick(dt: float) -> void:
 	read_input()
+	if doing == "ride":
+		game.riding.ride(dt)
+		return
 	var wading := in_water()
 	lean = move_toward(lean, want_lean if _lean_room() else 0.0, dt * 5.0)
 	match doing:
@@ -593,6 +602,7 @@ func hurt(amount: float, from: Vector3) -> void:
 		game.view.punch(0.7)
 		game.stop_short(0.07)
 	game.fight.broken()
+	if doing == "ride": game.riding.struck(amount, from)
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
 	struck.emit(from)
