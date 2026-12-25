@@ -68,6 +68,8 @@ func _map() -> void:
 func _legs() -> void:
 	part("On foot")
 	await empty_streets()
+	# Two guards are put by the granary to be overheard, and they beat whoever runs through the fort.
+	game.gossip.rows.clear()
 	for d: Dictionary in game.doors.rows: d.want = 1.0
 	await seconds(1.5)
 	var p: Node3D = game.player
@@ -83,7 +85,7 @@ func _legs() -> void:
 		var there: bool = await walk_to(at, true, 0.8, 60.0)
 		var stood: Vector3 = p.global_position
 		var back: bool = await walk_to(from, true, 0.8, 60.0)
-		check(there and back and game.over(p.global_position) > -0.6, "%s, and out again" % r[0], [there, back, stood.snappedf(0.1)])
+		check(there and back and game.over(p.global_position) > -0.6, "%s, and out again" % r[0], [there, back, stood.snappedf(0.1), "from", from.snappedf(0.1), snappedf(p.stamina, 0.1), roundi(game.state.health)])
 
 
 func _ground() -> void:
