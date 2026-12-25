@@ -26,7 +26,7 @@
 "open_house": ["inn", "camp", "country", "market", "stables", "toll"],
 "exit": "inn", "strict": ["Headquarters", "The Prison"], "whole": "the whole garrison",
 "bed": {"place": "inn_rooms", "off": [0.6, 0, 0.7]},
-"trader": "Trader",
+"trader": "Davud, trader",
 "chart": {"middle": [-10, 20], "zoom": 1.0, "wide": [20, 10, 0.4], "town": [-196, -112, 162, 222], "reach": [-420, -380, 480, 380], "quiet": ["Last Well"],
 	"walls": ["fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "earth_wall", "earth_corner", "mud_wall", "mud_corner", "long_wall"],
 	"great": ["fort_gate", "earth_gate", "beacon", "tent_big", "cells"],

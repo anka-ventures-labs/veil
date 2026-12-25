@@ -17,5 +17,6 @@
 "chart": {"middle": [0, 0], "zoom": 1.0, "wide": [110, -40, 0.36], "town": [-175, -195, 175, 195], "reach": [-300, -380, 520, 300], "quiet": ["Old Quarter"]},
 "travel": {"at": [0.72, 0.62], "hours": {"border": 16.0},
 	"arrive": {"place": "south_road", "off": [1.2, 0, 3], "yaw": 0, "words": "The caravan stops on the south road, below the city wall."},
-	"leave": [{"name": "Caravan stop, south road", "place": "south_road", "off": [1.2, 0, 3], "kind": "caravan"}, {"name": "Ferry", "place": "ferry", "off": [0, 0, -1.5], "kind": "harbour"}]}
+	"leave": [{"name": "Caravan stop, south road", "place": "south_road", "off": [1.2, 0, 3], "kind": "caravan",
+		"things": [["cart_hay", 5.2, 0.6, 0.15], ["cart_hand", 5.4, 5.6, 0.4], ["sacks", 3.9, 3.4, 0.6], ["chest_plain", 3.8, 7.4, 0.2], ["lantern_post", 3.4, -1.6, 0.0], ["banner", 3.3, 9.2, 1.5708], ["bench", 3.6, 1.6, 1.5708]]}, {"name": "Ferry", "place": "ferry", "off": [0, 0, -1.5], "kind": "harbour"}]}
 }

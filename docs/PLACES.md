@@ -92,7 +92,7 @@ pictures take to load. `tests/game_pace.gd` measures frames.
 
 | | Lingzhou | Last Well |
 | --- | --- | --- |
-| Buildings and pieces in the plan | 1,494 | COUNT |
+| Buildings and pieces in the plan | 1,494 | 912 |
 | World built, first time in a run | 4.6 s | 1.9 s |
 | World built, again | 2.2 s | 1.5 s |
 | Whole change of place with its people, machine busy with other work | 6 to 9 s | 3 to 5 s |

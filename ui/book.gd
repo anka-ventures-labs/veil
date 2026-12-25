@@ -503,7 +503,7 @@ func _choices(p: Vector2, wide: float) -> void:
 	var ids := _ids()
 	var h := pt(16) + 18.0
 	for i in 8:
-		var name_: String = game.story.court[i].name if i < 6 else ["Ma Kuan, trader", "A place to hide"][i - 6]
+		var name_: String = game.story.court[i].name if i < 6 else [game.world.site.trader, "A place to hide"][i - 6]
 		var fate: String = game.state.fates.get(ids[i], "")
 		var note: String = fate if fate != "" else ("tracked" if game.state.tracked == ids[i] else (game.story.court[i].office if i < 6 else ""))
 		_row(i, Rect2(p.x, p.y + i * (h + 4), wide, h), "%d   %s" % [i + 1, name_], note, fate != "")
@@ -512,7 +512,9 @@ func _choices(p: Vector2, wide: float) -> void:
 	if at < 6:
 		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
 	elif at == 6: words = "At the east end of the market by day. At the inn once the drum has gone."
-	else: words = "Three empty places would do. You can keep only one of them."
+	else: words = "Some empty places would do. You can keep only one of them in each town."
+	# Whoever is at home in another place is not to be looked for here.
+	if at < 6 and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(game.story.court[at])).name
 	passage(Vector2(p.x, y), words, wide, 16, PAPER)
 	var key := y + 96
 	for row: Array in [["Chest", GOLD], ["Hay cart", Color("b89d5c")], ["War drum", RED], ["Ladder", PAPER], ["Shelter", JADE]]:

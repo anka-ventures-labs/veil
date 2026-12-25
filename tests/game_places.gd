@@ -35,6 +35,10 @@ func _closed() -> void:
 	check(not game.travel.anywhere() and game.travel.known() == [FIRST], "nothing says that there is another", game.travel.known())
 	await put(game.travel.stops()[0].at, 0.0)
 	check(game.travel.offers(game.player.global_position).is_empty(), "no stop offers it")
+	var cart: Vector3 = game.travel.stops()[0].at + Vector3(5.2, 0, 0.6)
+	var there := func() -> bool: return not game.ray(cart + Vector3(0, 3, 0), cart + Vector3(0, 0.4, 0), 1).is_empty()
+	await seconds(1.2)
+	check(not there.call(), "nor stands anything there")
 	game.open("map")
 	game.ui.book._draw() if false else null
 	check(not game.ui.book.typed(_key(KEY_T)) and game.page == "map", "nor does the map")
@@ -74,6 +78,8 @@ func _there() -> void:
 	var stop: Dictionary = game.travel.stops()[0]
 	await put(stop.at)
 	check(game.travel.offers(game.player.global_position).size() == 1, "which offers it", stop.name)
+	await seconds(1.2)
+	check(not game.ray(stop.at + Vector3(5.2, 3, 0.6), stop.at + Vector3(5.2, 0.4, 0.6), 1).is_empty(), "and where a loaded cart stands to be seen")
 	game.open("places")
 	game.ui.roads.choose()
 	await until(func() -> bool: return game.page == "" and game.travel.trip.is_empty(), 20.0)

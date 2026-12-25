@@ -7,6 +7,7 @@ extends Node
 
 const Places := preload("res://places/places.gd")
 ## Metres round a stop within which it can be used.
+const Props := preload("res://props/props.gd")
 const NEAR := 4.0
 ## When gates open, and when they are shut.
 const MORNING := 6.0
@@ -15,6 +16,7 @@ const DRUM := 18.5
 var game: Node3D
 ## The journey under way, for the card: {from, to, hours, done 0 to 1}.
 var trip := {}
+var _shown: Node3D
 ## Milliseconds the last change of place took, for docs/PLACES.md and tests.
 var took := 0
 ## Of these, until the ground and the houses stood. The rest is people.
@@ -72,6 +74,31 @@ func stops() -> Array:
 	return out
 
 
+## What stands at a stop, so that one sees it: a cart with its load, a lantern, a
+## cloth with a sign. Only once there is somewhere to go. The plan of a place that
+## has always had caravans needs none of it.
+func show_stops() -> void:
+	if (is_instance_valid(_shown) and _shown == game.stage) or not anywhere(): return
+	_shown = game.stage
+	for s: Dictionary in game.world.site.travel.leave:
+		for t: Array in s.get("things", []):
+			var from: Dictionary = game.world.place(s.place)
+			var at: Vector3 = game.spot(s.place, [float(s.off[0]) + t[1], 0, float(s.off[2]) + t[2]], false)
+			var under: Dictionary = game.ray(at + Vector3(0, 2.5, 0), at - Vector3(0, 2.5, 0), 1)
+			var body := StaticBody3D.new()
+			body.collision_mask = 0
+			body.set_meta("stuff", "wood")
+			var shape := Props.solid(t[0])
+			if shape:
+				var holder := CollisionShape3D.new()
+				holder.shape = shape
+				holder.position = Props.solid_offset(t[0])
+				body.add_child(holder)
+			if DisplayServer.get_name() != "headless": body.add_child(Props.make(t[0]))
+			game.stage.add_child(body)
+			body.global_transform = Transform3D(Basis(Vector3.UP, float(from.yaw) + float(t[3])), under.position if under else at)
+
+
 ## The nearest of them, or null.
 func nearest_stop() -> Variant:
 	var best: Variant = null
@@ -97,6 +124,8 @@ func refuses(to := "") -> String:
 	if p.carrying != null: return "Put the body down first."
 	if not game.chests.borne.is_empty(): return "Put the chest down first."
 	if p.gone or p.holding or p.taking or not p.doing in ["", "sit", "ride"]: return "Finish what you are doing first."
+	var riding: Variant = game.get("riding")
+	if p.doing == "ride" and riding is Object and riding.has_method("mounted") and not riding.mounted(): return "Finish what you are doing first."
 	if not game.scenes.along.is_empty(): return "Somebody is walking with you. Finish that first."
 	if to == "" or to == here(): return ""
 	if not open_to(to): return "You do not know the way."

@@ -532,6 +532,7 @@ func _second() -> void:
 		if _hour_shown >= 0: _strike_hour(shown)
 		_hour_shown = shown
 	_learn_places()
+	travel.show_stops()
 	story.run_late()
 	legend.fade(1.0 / 60.0)
 	if state.elapsed - saved_at > 75.0 and page == "": autosave()

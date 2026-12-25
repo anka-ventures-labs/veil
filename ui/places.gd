@@ -113,7 +113,7 @@ func _chart(c: Rect2, ids: Array) -> void:
 		var u := fposmod(i * 0.381966, 1.0)
 		var v := fposmod(i * 0.754877, 1.0)
 		var q := c.position + Vector2(u, v) * c.size
-		if ids.any(func(id: String) -> bool: return _on(id, c).distance_to(q) < 64.0): continue
+		if not c.grow(-34).has_point(q) or ids.any(func(id: String) -> bool: return _on(id, c).distance_to(q) < 64.0): continue
 		if u > 0.5: draw_polyline(PackedVector2Array([q + Vector2(-15, 9), q + Vector2(-4, -9), q + Vector2(2, -2), q + Vector2(8, -13), q + Vector2(20, 9)]), brown, 2.0, true)
 		else:
 			draw_arc(q, 15, PI * 1.12, PI * 1.88, 12, brown, 1.8, true)
