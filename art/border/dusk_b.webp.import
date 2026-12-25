@@ -2,17 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8jc34fwe61sq"
-path.bptc="res://.godot/imported/dusk_b.webp-10b88d855afdb3daf98287aabf56b217.bptc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
 
 [deps]
 
 source_file="res://art/border/dusk_b.webp"
-dest_files=["res://.godot/imported/dusk_b.webp-10b88d855afdb3daf98287aabf56b217.bptc.ctex"]
 
 [params]
 

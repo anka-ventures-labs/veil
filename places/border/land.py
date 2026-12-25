@@ -69,12 +69,12 @@ ROADS = dict(
     west_road=(4., .05, [(-171, 28), (-176, 60), (-196, 84), (-214, 96)]),
     old_road=(2.6, .04, [(-208, 20), (-250, -4), (-320, -22), (-374, -36), (-440, -10), (-512, -20)]),
     north_track=(2.6, .05, [(186, -4), (186, -60), (178, -126), (120, -160), (40, -178), (-60, -170), (-150, -168), (-200, -124), (-208, -60), (-208, 20), (-214, 96)]),
-    camp_lane=(3., .04, [(-78, 131), (-78, 150)]), graves_lane=(1.6, .04, [(262, 6), (270, 60), (266, 124)]), south_track=(2., .05, [(60, 114), (62, 133), (70, 190), (90, 246)]),
+    camp_lane=(3., .04, [(-78, 131), (-78, 150)]), camp_ring=(1.6, .03, [(-78, 145), (-148, 146), (-148, 207), (-78, 208), (-8, 207), (-8, 146), (-78, 145)]), graves_lane=(1.6, .04, [(262, 6), (270, 60), (266, 124)]), south_track=(2., .05, [(60, 114), (62, 133), (70, 190), (90, 246)]),
     beacon_track=(1.5, .04, [(-208, -50), (-222, -44), (-231, -40)]), herders_west=(1.6, .04, [(84, 252), (30, 246), (-40, 232), (-90, 226)]))
 PATHS = dict(
     bluff=[(60, -176), (72, -226), (58, -262), (28, -262), (-16, -246), "red_bluff"],
     tower=[(276, 6), (286, -30), (318, -62), (324, -96), (306, -108), "broken_tower"],
-    camel=[(70, 208), (36, 262), (6, 282), (-10, 300), "camel_back"],
+    camel=[(70, 208), (52, 262), (34, 306), (4, 312), "camel_back"],
     north=[(-150, -168), (-190, -214), (-206, -252)], south=[(-240, 110), (-256, 160), (-260, 198)], far=[(-262, 220), (-252, 300), (-246, 388)], hermit=[(318, -62), (338, -96), (334, -118)])
 FLAT = ("town", "camp", "toll")
 
@@ -204,9 +204,9 @@ def make(picture=None):
     for name, (half, worn, points) in ROADS.items():
         p = trace(points, .5, 14 if half > 3 else 7); y = profile(p, .12, 9); ways[name] = dict(half=half, points=p, y=y - worn); H = lay(H, p, y, half, worn, 9 if half > 3 else 5)
     for name, points in PATHS.items():
-        p = trace([PADS[q][:2] if isinstance(q, str) else q for q in points], .5, 5); y = profile(p, .42, 5)
-        if isinstance(points[-1], str): t = np.arange(len(y))[::-1] * .5; y = np.clip(y, levels[points[-1]] - .42 * t, levels[points[-1]] + .42 * t)
-        ways[name] = dict(half=1.25, points=p, y=y); H = lay(H, p, y, 1.6, 0, 3.5)
+        p = trace([PADS[q][:2] if isinstance(q, str) else q for q in points], .5, 5); y = profile(p, .33, 5)
+        if isinstance(points[-1], str): q = PADS[points[-1]]; t = np.maximum(np.arange(len(y))[::-1] * .5 - max(q[2], q[3]) - 1.5, 0); y = np.clip(y, levels[points[-1]] - .33 * t, levels[points[-1]] + .33 * t)
+        ways[name] = dict(half=1.25, points=p, y=y); H = lay(H, p, y, 2.0, 0, 4.5)
         print(f"path {name}: {len(p) * .5:.0f} m, {y[0]:.1f} to {y[-1]:.1f}, steepest {np.degrees(np.arctan(np.abs(np.gradient(y, .5)).max())):.0f} degrees")
     for name in PADS: H = pad(name, H, 1.6 if name not in FLAT else 6)
     town = rect("town"); H = np.where(town < 1, 0., H); H = np.where(rect("camp") < 1, 0., H)

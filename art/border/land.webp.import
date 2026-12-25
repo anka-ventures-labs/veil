@@ -2,17 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg2efy8cx847d"
-path.bptc="res://.godot/imported/land.webp-171fcac6f220a5611e75a8b15042b38f.bptc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
 
 [deps]
 
 source_file="res://art/border/land.webp"
-dest_files=["res://.godot/imported/land.webp-171fcac6f220a5611e75a8b15042b38f.bptc.ctex"]
 
 [params]
 

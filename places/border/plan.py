@@ -297,7 +297,7 @@ def outside():
     for id, name in PERCH.items():
         x, z, _, _, yaw = land.PADS[id][:5]; u, v = x + math.sin(yaw) * .8, z + math.cos(yaw) * .8; mark("perch", u, v, yaw, id=id, name=name)
         if id != "broken_tower": spot(id, u, v, yaw, "perch", (2.6, 2, 2.6))
-    b = next(i for i in items if i["id"] == "west_beacon"); x, z = of(b, 0, .9); mark("perch", x, z, b["yaw"], y=b["at"][1] + 9.6, id="beacon_top", name="West beacon")
+    b = next(i for i in items if i["id"] == "west_beacon"); x, z = of(b, 1.5, 2.3); mark("perch", x, z, b["yaw"], y=b["at"][1] + 9.6, id="beacon_top", name="West beacon")
     area("crowd", [184, -3, 330, 12], "", id="east_road", most=4, what="walk"); area("crowd", [84, 254, 108, 272], "", id="herders", most=3, what="work")
 
 

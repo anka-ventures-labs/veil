@@ -705,8 +705,8 @@ def tent(k):
 
 def tent_big(k):
     """A commander's tent: a round of 8.4 m, felt over a lattice, a band of red cloth, a pole through its crown."""
-    m, rng = k.m, k.rng; R, h, H, r1 = 4.2, 2.05, 3.9, .55; n = 40
-    A = np.linspace(0, 2 * np.pi, n + 1); gap = (np.abs(np.angle(np.exp(1j * (A[:-1] + np.pi / n)))) < .22)
+    m, rng = k.m, k.rng; R, h, H, r1 = 4.2, 2.3, 4.1, .55; n = 40
+    A = np.linspace(0, 2 * np.pi, n + 1); gap = (np.abs(np.angle(np.exp(1j * (A[:-1] + np.pi / n)))) < .27)
     ring = lambda r, y, f=0.: np.stack([r * np.sin(A), np.full(n + 1, y) + f * np.sin(A * 9), r * np.cos(A)], 1)
     side = np.stack([ring(R + .05, 0), ring(R, h * .5), ring(R - .05, h)], 1); rows = np.stack([ring(R + .28, h - .16, .03), ring(R * .8, h + .62, .03), ring(R * .48, h + 1.32, .02), ring(r1, H, 0)], 1)
     uv = lambda P: np.stack([np.broadcast_to(A[:, None] * R, P.shape[:2]), P[..., 1]], -1)
@@ -722,7 +722,7 @@ def tent_big(k):
         a, b = A[i], A[i + 1]; p = lambda q, r: (r * np.sin(q), r * np.cos(q)); k.prism([p(a, R + .06), p(b, R + .06), p(b, R - .1), p(a, R - .1)], 0, h)
     for i in range(0, n, 5):
         a, b = A[i], A[i + 5]; q = [(R * np.sin(a), h, R * np.cos(a)), (R * np.sin(b), h, R * np.cos(b)), (r1 * np.sin(b), H, r1 * np.cos(b)), (r1 * np.sin(a), H, r1 * np.cos(a))]; q = np.array(q); k.hull(q, q + (0, .12, 0))
-    g = .22 * 1.0
+    g = .27
     for s in (-1, 1): m.box((s * R * np.sin(g) - .06, 0, R * np.cos(g) - .06), (s * R * np.sin(g) + .06, h - .1, R * np.cos(g) + .08), OXBLOOD, bevel=.01, axis=1)
     for q in np.arange(0, 2 * np.pi, np.pi / 6):
         if abs(np.angle(np.exp(1j * q))) < .3: continue
