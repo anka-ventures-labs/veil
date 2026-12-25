@@ -7,8 +7,8 @@ const Props := preload("res://props/props.gd")
 ## m/s, metres from the hip of the horse to the axle, how wide it is about the
 ## axle, where the driver's pelvis is, coin, what the inside is called.
 const KINDS := {
-	"cart": {"name": "Farm cart", "top": 5.0, "far": 2.55, "wide": 0.92, "bench": Vector3(0, 1.12, -1.05), "coin": 22, "in": "under the hay"},
-	"carriage": {"name": "Covered carriage", "top": 7.0, "far": 2.35, "wide": 0.86, "bench": Vector3(0, 1.32, -1.12), "coin": 40, "in": "in the carriage"}}
+	"cart": {"name": "Farm cart", "top": 5.0, "far": 2.55, "wide": 0.92, "bench": Vector3(0, 1.14, -0.66), "coin": 22, "in": "under the hay"},
+	"carriage": {"name": "Covered carriage", "top": 7.0, "far": 2.35, "wide": 0.86, "bench": Vector3(0, 1.36, -0.93), "coin": 40, "in": "in the carriage"}}
 const ROOM := 2
 ## The shafts give so much to the side, radians.
 const BENDS := 0.62

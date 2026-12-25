@@ -124,8 +124,9 @@ func _along(dt: float) -> void:
 	if who.away > 70.0 and not game.crowd.in_view(who.global_position) and p.global_position.distance_to(to) < who.global_position.distance_to(to):
 		who.jump_to(game.ways.nearest(p.global_position - p.forward() * 9.0))
 		steed.yaw = p.yaw
-	var ahead: float = (p.global_position - who.global_position).dot(steed.forward())
-	if who.away > 15.0 and ahead < 0.0 and p.global_position.distance_to(to) > who.global_position.distance_to(to):
+	# So many metres nearer to where they go than she is.
+	var ahead: float = who.global_position.distance_to(to) - p.global_position.distance_to(to)
+	if ahead < (-15.0 if who.walking() else -7.0):
 		who.halt()
 		who.face(p.global_position)
 		return

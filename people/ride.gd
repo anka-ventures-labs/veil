@@ -48,8 +48,8 @@ static func sit(h: Node3D, o := {}) -> Dictionary:
 	var hip := seat.origin + flat * Vector3(0, 0.055 * fast, -0.05 * fast)
 	# He leans into a turn, and forward with the pace. Uphill he bends to the neck.
 	var slope := asin(clampf(-b.z.y, -0.6, 0.6))
-	var lean := 0.05 + 0.10 * smoothstep(2.0, 6.0, speed) + 0.42 * low + maxf(0.0, slope) * 0.7 + minf(0.0, slope) * 0.6
-	var out := {"hip": hip, "ahead": yaw, "turn": 0.0, "lean": lean, "twist": 0.0, "nod": -0.10 - 0.55 * low, "tilt": 0.0, "w": 1.0, "wring": o.get("wring", 0.0), "upper": o.get("upper", ""),
+	var lean := 0.05 + 0.12 * smoothstep(2.0, 6.0, speed) + 0.60 * low + maxf(0.0, slope) * 0.7 + minf(0.0, slope) * 0.6
+	var out := {"hip": hip, "ahead": yaw, "turn": 0.0, "lean": lean, "twist": 0.0, "nod": -0.05 - 0.10 * low, "tilt": 0.0, "w": 1.0, "wring": o.get("wring", 0.0), "upper": o.get("upper", ""),
 		"L": _wrist(h, -1.0, flat), "R": _wrist(h, 1.0, flat), "le": Vector3(0.55, -1, -0.55), "re": Vector3(-0.55, -1, -0.55),
 		"lf": h.stirrup(-1) + flat * ANKLE, "rf": h.stirrup(1) + flat * ANKLE, "lk": Vector3(0.62, 0.2, 1), "rk": Vector3(-0.62, 0.2, 1), "fist": 0.85}
 	if o.has("aim"):

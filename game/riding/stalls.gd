@@ -20,7 +20,7 @@ func build(y: Dictionary) -> void:
 	for x: float in [-3.7, -1.2, 1.3, 3.6]: _pole(turn * Vector3(x, 0, -1.75), 1.12, 0.055)
 	_pole(turn * Vector3(-3.95, 1.02, -1.75), 7.8, 0.045, turn.basis * Vector3.RIGHT)
 	_pole(turn * Vector3(-3.95, 0.55, -1.75), 7.8, 0.035, turn.basis * Vector3.RIGHT)
-	for row: Array in [["trough", Vector3(-1.9, 0, -2.25), 0.0], ["trough", Vector3(1.6, 0, -2.25), 0.0], ["stall", Vector3(4.8, 0, -0.6), 0.0], ["firewood", Vector3(6.7, 0, -1.4), 0.2], ["sacks", Vector3(6.6, 0, 1.0), 1.2], ["bucket", Vector3(3.4, 0, -0.9), 0.4], ["spade", Vector3(3.1, 0, -1.5), 0.0], ["lantern_post", Vector3(-4.6, 0, -1.4), PI * 0.5]]:
+	for row: Array in [["trough", Vector3(-1.9, 0, -2.25), 0.0], ["trough", Vector3(1.6, 0, -2.25), 0.0], ["stall", Vector3(4.8, 0, -0.6), 0.0], ["firewood", Vector3(-5.4, 0, -2.3), 0.2], ["sacks", Vector3(5.0, 0, -2.2), 0.3], ["bucket", Vector3(3.4, 0, -1.5), 0.4], ["spade", Vector3(3.1, 0, -1.6), 0.0], ["lantern_post", Vector3(-4.6, 0, -1.4), PI * 0.5]]:
 		_prop(row[0], turn * (row[1] as Vector3), y.yaw + float(row[2]))
 
 

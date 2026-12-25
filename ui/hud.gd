@@ -366,7 +366,8 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if p.gone: return
 	var rows: Array = []
 	var reach: Node = game.reach
-	if not reach.use.is_empty():
+	# In the saddle it is on the strip below: here only while the horse stands.
+	if not reach.use.is_empty() and (game.riding.on == null or absf(game.riding.on.speed) < 1.6):
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
 		rows.append([Controls.hint("use"), reach.use.label, reach.wanted(reach.use)])
 	if p.holding:

@@ -95,6 +95,10 @@ var _round := 0.0
 ## A fence before it, how high, and so many seconds in which it means to jump it.
 var _fence := 0.0
 var _leaping := 0.0
+## Seconds of pushing on where there is no way, and of stepping back from it.
+var _balked := 0.0
+var _backing := 0.0
+var _free_side := 0.0
 var _pushed := 0.0
 var _way := PackedVector3Array()
 var _leg := 0
@@ -432,6 +436,18 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 			_try_leap()
 			go = 1.0
 			turn = 0.0
+	# Held on against a wall, it steps back and turns to where there is room.
+	_balked = _balked + dt if go > 0.1 and absf(speed) < 0.3 and _ahead < 0.9 and _fence == 0.0 else 0.0
+	if _balked > 0.9:
+		_balked = 0.0
+		_backing = 1.1
+		_free_side = 1.0 if _clear_for(global_position, forward().rotated(Vector3.UP, 1.3), 5.0) >= _clear_for(global_position, forward().rotated(Vector3.UP, -1.3), 5.0) else -1.0
+	if _backing > 0.0:
+		_backing -= dt
+		if go > 0.1:
+			go = -1.0
+			turn = _free_side
+		else: _backing = 0.0
 	if wild > 0.0:
 		# Frightened: it runs, and he can only steer a little.
 		wild -= dt

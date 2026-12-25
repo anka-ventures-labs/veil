@@ -89,6 +89,12 @@ func _all() -> void:
 		await shot("saddle_front")
 		beside(s, Vector3(0.6, 1.9, 4.2))
 		await shot("saddle_back")
+		_eye.fov = 20.0
+		beside(s, Vector3(-3.6, 1.5, 0.0), 1.2)
+		await shot("saddle_close")
+		beside(s, Vector3(-2.4, 1.9, 3.0), 1.3)
+		await shot("saddle_close_back")
+		_eye.fov = 34.0
 	for how: String in ["mount", "dismount"]: if _on(how):
 		for way: float in [-1.0, 1.0]:
 			var s: Node3D = await horse(at, -PI * 0.5)
@@ -161,6 +167,7 @@ func _all() -> void:
 		game.equip("")
 		game.riding.strike()
 		await seconds(0.27)
+		beside(s, Vector3(0.6, 1.5, -4.4))
 		await shot("kick")
 	if _on("bench"):
 		for kind: String in ["cart", "carriage"]:
@@ -221,6 +228,39 @@ func _all() -> void:
 		_eye.look_at(turn * Vector3(0, 0.5, 0.0))
 		await shot("yard_%s_far" % y)
 		_eye.fov = 34.0
+	if _on("lan"):
+		await fresh(9.0)
+		await empty_streets()
+		game.state.missions.at.clear()
+		game.missions.begin("first_horse")
+		game.missions.follow("first_horse")
+		game.missions.go("first_horse", "ride")
+		game.court.settle()
+		await seconds(1.2)
+		var s: Node3D = game.riding.by_name("Cloud")
+		game.court.who("lan").jump_to(game.ways.nearest(game.riding.front("stable_ford")))
+		await put(s.beside(-1.0, 0.9))
+		await up(s)
+		await seconds(6.0)
+		_eye.make_current()
+		_eye.global_position = game.riding.front("stable_ford") + Vector3(-5, 2.2, 6)
+		_eye.look_at(game.riding.front("stable_ford") + Vector3(0, 1.0, -1.5))
+		await shot("lan_stable")
+		var way: PackedVector3Array = game.ways.find(s.global_position, game.guide.goal().at)
+		var i := 1
+		for k in 60 * 22:
+			while i < way.size() - 1 and Vector2(way[i].x - s.global_position.x, way[i].z - s.global_position.z).length() < 2.6: i += 1
+			var d: Vector3 = way[i] - s.global_position
+			var off := wrapf(atan2(-d.x, -d.z) - s.yaw, -PI, PI)
+			game.player.wish = Vector2(-clampf(off * 3.0, -1, 1), -1.0 if absf(off) < 1.2 else 0.0)
+			await physics_frame
+		game.player.yaw = s.yaw
+		game.notices.clear()
+		game.view.make_current()
+		await shot("lan_player")
+		beside(s, Vector3(-3.0, 1.9, -7.0))
+		await shot("lan_beside")
+		game.player.wish = Vector2.ZERO
 	if _on("ride"):
 		var from: Vector3 = game.ways.nearest(Vector3(262, 5, 9))
 		var s: Node3D = await horse(from, PI * 0.5, "courier")

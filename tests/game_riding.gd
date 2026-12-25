@@ -435,7 +435,8 @@ func _arms() -> void:
 	await tap("fire")
 	check(game.rifle.gun.count() == had, "but not backwards")
 	if g.up(): game.knocked(g, Vector3.ZERO)
-	g = one_guard(s.global_position + s.forward() * 14.0 + s.side() * 1.5, PI * 0.5)
+	s.put(ROAD, -PI * 0.5)
+	g = one_guard(ROAD + Vector3(14, 0, 1.5), PI * 0.5)
 	await tap("slot5")
 	await seconds(0.3)
 	check(p.wields == "sword", "5 draws the sword", p.wields)
@@ -740,7 +741,7 @@ func _first_horse() -> void:
 	var there := [false]
 	var ride := func() -> void: there[0] = await steer(s, way, 150.0)
 	ride.call()
-	while not there[0] and step.call() == "ride":
+	while beside[1] < 260 and step.call() == "ride":
 		await seconds(0.5)
 		beside[1] += 1
 		if lan.away < 14.0: beside[0] += 1
