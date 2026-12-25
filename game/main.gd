@@ -896,6 +896,7 @@ func _open_line(at: Vector3) -> bool:
 
 func find(mark: Dictionary) -> Variant:
 	if mark.has("horse"): return riding.mark()
+	if mark.has("stable"): return riding.front(mark.stable)
 	if mark.has("spot"): return Vector3(mark.spot[0], mark.spot[1], mark.spot[2])
 	if mark.has("who"):
 		var f: Node3D = court.who(mark.who)

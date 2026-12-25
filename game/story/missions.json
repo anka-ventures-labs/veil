@@ -156,5 +156,12 @@
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
 {"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
   {"id":"do","text":"Take out the four soldiers at Stone Ford.","help":"Kill them or knock them out. Each has a marker. Or shoot their sergeant first without being seen: then the others run away.","on":["scene gang"],"mark":{"stage":"gang","place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]],"deal":true}],
- "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]}
+ "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]},
+{"id":"first_horse","side":true,"act":2,"title":"The First Horse","needs":["act 2","mission barrow"],"why":"The walk between Stone Ford and the city takes time. Ren Bo keeps a stable outside the east gate and has a horse that nobody can ride.","steps":[
+  {"id":"ask","text":"Ask Ren Bo for a horse.","help":"His stable is outside the east gate, south of the road. Press {use} at the gold marker.","mark":{"place":"stable_east","off":[3.7,0,2.8]},"use":[{"place":"stable_east","off":[3.7,0,2.8],"label":"Ask for a horse","do":["do horse gift pony stable_east Cloud","tell mare_offer","fact horse.offered"]}],"done":["horse.offered"]},
+  {"id":"mount","on":["unfact did.mounted","do horse gift pony stable_east Cloud"],"text":"Get on Cloud.","help":"Stand beside her and press {use}. You can get on from both sides.","mark":{"horse":true},"done":["did.mounted"]},
+  {"id":"ride","on":["do horse gift pony stable_east Cloud"],"text":"Ride to the stable in Stone Ford.","help":"Hold {forward} to ride and {run} to gallop. {left} and {right} turn her. Follow the gold line along the road.","mark":{"place":"stable_ford","off":[0,0,4.5]},"done":["near stable_ford 13"]},
+  {"id":"call","on":["unfact did.called","unfact horse.came","do horse gift pony stable_east Cloud"],"text":"Get off, walk away from Cloud and call her.","help":"{use} gets you off. Walk ten steps, then hold {whistle} until you hear the long whistle. She comes to you.","free":true,"any":[["did.called","horse.came"],["horse.dead"]]},
+  {"id":"stable","on":["unfact did.stabled","do horse gift pony stable_east Cloud"],"text":"Put Cloud in the stable.","help":"Go to the rail and press {use}.","mark":{"stable":"stable_ford"},"done":["did.stabled"]}],
+ "then":["trust Stone Ford 1","give bun 3","fact horse.first"]}
 ]}

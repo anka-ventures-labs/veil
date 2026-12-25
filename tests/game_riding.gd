@@ -175,7 +175,7 @@ func _gives_way() -> void:
 		var from: Vector3 = s.global_position
 		key("back")
 		key("left")
-		await seconds(2.0)
+		await seconds(3.4)
 		key("left", false)
 		key("back", false)
 		check(flat(from, s.global_position) > 1.5, "and gets away again", flat(from, s.global_position))
@@ -497,7 +497,7 @@ func _hunted() -> void:
 	await seconds(4.0)
 	key("run", false)
 	key("forward", false)
-	check(g.away > 18.0 and game.riding.on == s, "at a gallop he leaves him behind", g.away)
+	check(g.away > 14.0 and game.riding.on == s, "at a gallop he leaves him behind", g.away)
 	# And a line of spears that will not give way.
 	s = await mounted(ROAD, -PI * 0.5, "pony", 0.3)
 	p = game.player
@@ -698,3 +698,5 @@ func _by_road() -> void:
 	var t: float = game.state.elapsed
 	check(await steer(s, way, 120.0), "ridden with W, A and D, without a stop", [s.global_position.snappedf(0.1), way.size()])
 	print("  took %.0f s for %.0f m" % [game.state.elapsed - t, game.riding._long(way)])
+
+

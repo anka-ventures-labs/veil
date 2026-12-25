@@ -67,6 +67,8 @@ func goal() -> Dictionary:
 		return {"at": game.spot(u.place, u.get("off", [0, 0, 0])), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
 	var to: Variant = game.find(mark)
 	if to == null: return {}
+	if mark.has("horse"): return {"at": to, "kind": "use", "does": game.riding.mount_label(game.riding.fav()), "radius": 2.8}
+	if mark.has("stable"): return {"at": to, "kind": "use", "does": game.riding.stable_label(), "radius": 5.0}
 	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
 	if mark.has("talkers"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 8.0}
 	if mark.has("home"): return {"at": to, "kind": "go", "does": "Sleep here", "radius": 3.0, "sleep": true} if game.player.carrying == null else {"at": to, "kind": "go", "does": "Put him down here", "radius": 6.0}

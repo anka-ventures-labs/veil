@@ -211,8 +211,14 @@ func _post(at: Vector3) -> void:
 
 # -------------------------------------------------------------------- frame
 
+func _process(_dt: float) -> void:
+	# In a scene somebody plays them who can speak.
+	for y in yards: if is_instance_valid(y.keeper): y.keeper.visible = game.page != "scene"
+
+
+
 func mounted() -> bool:
-	return on != null and _move.is_empty()
+	return on != null and _move.is_empty() and game.player.doing == "ride"
 
 
 ## Somebody whose hands are free of the reins.
@@ -348,7 +354,7 @@ func offers(at: Vector3) -> Array:
 		var here: float = minf(y.at.distance_to(at), y.post.at.distance_to(at))
 		if here > 6.5: continue
 		var own := _to_stable()
-		if own and not game.watch.hunted(): out.append({"label": "Stable %s here" % own.title, "act": put_up.bind(own, y), "at": at + Vector3(0, 0.6, 0) + (y.at - at).limit_length(1.5), "weight": 1.0})
+		if own and not game.watch.hunted(): out.append({"label": stable_label(), "act": put_up.bind(own, y), "at": at + Vector3(0, 0.6, 0) + (y.at - at).limit_length(1.5), "weight": 1.0})
 		if y.post.at.distance_to(at) < 3.6: out.append({"label": "Talk to %s" % y.row.keeper.name, "act": open_yard.bind(y), "at": y.post.at + Vector3(0, 0.6, 0), "weight": 0.55})
 	return out
 
@@ -738,11 +744,12 @@ func _blade(dt: float) -> void:
 	if on == null or float(_swing.t) >= float(_swing.long):
 		_swing = {}
 		return
-	if _swing.hit or float(_swing.t) < float(_swing.long) * 0.42: return
-	_swing.hit = true
+	# The whole arc of it cuts, not one moment: at a gallop that is three metres.
+	if _swing.hit or float(_swing.t) < float(_swing.long) * 0.2 or float(_swing.t) > float(_swing.long) * 0.8: return
 	var blade: bool = _swing.how == "blade"
-	var who := _within(2.7 if blade else 2.1)
+	var who := _within(2.5 if blade else 1.9)
 	if who == null: return
+	_swing.hit = true
 	var way: Vector3 = (on.forward() * maxf(1.0, on.speed) * 0.3 + on.side() * _side).normalized()
 	who.struck_on = who.global_position + Vector3(0, 1.45, 0)
 	game.fight.last = who
@@ -978,17 +985,23 @@ func _traffic(me: Vector3) -> void:
 	if game.crowd.in_view(here) and here.distance_to(me) < 110.0: return
 	var row: Dictionary = [{"kind": "courier", "role": "servant", "name": "a courier", "pace": 3.0}, {"kind": "pony", "role": "farmer", "name": "a farmer", "pace": 1.9}, {"kind": "mule", "role": "merchant", "name": "a merchant", "pace": 1.9},
 		{"kind": "pony", "role": "townsman", "name": "a traveller", "pace": 2.6}].pick_random()
-	var who := _person(row.role, randi() % 900, here)
-	who.take_up("rider", row.name, here, 0.0)
 	# Past him, whichever way that is.
-	who.to = game.ways.nearest(_way[2] if from > at else _way[_way.size() - 3])
-	who.home = who.to
+	_make_rider(row, here, game.ways.nearest(_way[2] if from > at else _way[_way.size() - 3]))
+
+
+## Somebody in a saddle on his way from one place to another.
+func _make_rider(row: Dictionary, here_: Vector3, to: Vector3) -> Node3D:
+	var who := _person(row.role, randi() % 900, here_)
+	who.take_up("rider", row.name, here_, atan2(-(to - here_).x, -(to - here_).z))
+	who.to = to
+	who.home = to
 	who.quick = row.pace
 	var s := add(row.kind, randi() % 900)
 	s.owner_of = row.name
 	s.title = Steed.KINDS[row.kind].name
 	seat(who, s)
 	who.go(who.to, row.pace)
+	return who
 
 
 ## At the end of his way, out of sight.
@@ -1067,6 +1080,17 @@ func adopt(s: Node3D, name_ := "") -> void:
 			if not s.title in used: break
 	game.state.facts["own.horse"] = true
 	if fav() == null: favourite = s.id
+
+
+func stable_label() -> String:
+	var s := _to_stable()
+	return "Stable %s here" % s.title if s else "Stable"
+
+
+## Before the rail of a stable, for a mark {"stable": id}. Null without such a one.
+func front(id: String) -> Variant:
+	var y := yard(id)
+	return y.at + Basis(Vector3.UP, y.yaw) * Vector3(0, 0, 1.6) if not y.is_empty() else null
 
 
 func in_stall(s: Node3D) -> bool:
@@ -1179,7 +1203,9 @@ func call_horse() -> void:
 			s.body.act("whinny")
 			s.send(way, _comes_at(s), s.COMING)
 			game.note("%s heard you and is coming." % s.title)
-		else: game.note("%s is right here." % s.title)
+		else:
+			game.note("%s is right here." % s.title)
+			if not in_stall(s): game.state.facts["horse.came"] = true
 		game.state.facts["did.called"] = true
 		return
 	if not s.mine: return
@@ -1554,12 +1580,12 @@ func keys() -> Array:
 func hint() -> String:
 	var s := fav()
 	if on != null or s == null or s.mode == s.COMING or game.watch.hunted() or game.state.know("horse.came") and not _asked_for(): return ""
-	return "Call %s" % s.title if s.away > 14.0 and (_asked_for() or not in_stall(s)) else ""
+	return "Call %s" % s.title if s.away > (4.0 if _asked_for() else 14.0) and (_asked_for() or not in_stall(s)) else ""
 
 
 func _asked_for() -> bool:
 	var row: Dictionary = game.missions.followed()
-	return not row.is_empty() and "did.called" in game.missions.now(row.id).get("done", [])
+	return not row.is_empty() and str(game.missions.now(row.id).get("any", "")).contains("did.called")
 
 
 func here_now() -> Dictionary:
@@ -1578,6 +1604,7 @@ func deed(w: PackedStringArray) -> void:
 			game.state.facts.erase("horse.dead")
 			var s := add(w[1], hash(w[3]) % 900)
 			adopt(s, w[3])
+			s.trust = 0.35
 			favourite = s.id
 			_last = s.id
 			_to_rail(s, y)

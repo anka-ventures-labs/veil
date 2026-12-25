@@ -100,5 +100,11 @@
  "nursed":{"place":"farm_house","still":true,"cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
   {"fade":"in","time":3,"put":[["me",[0,-0.6],0,"sit"],["lan",[0.35,0.35],185,"kneel"]],"cam":{"from":[1.7,1.5,0.9],"to":[1.5,1.4,0.8],"look":[0.1,0.9,-0.2],"fov":48},"says":[["lan","Hold still. This will hurt."]]},
   {"cam":{"from":[-0.5,1.35,-0.9],"look":[0.35,0.86,0.35],"fov":38},"says":[["lan","You lost a lot of blood. Next time, come to me sooner."]]},
-  {"fade":"out","time":2.5,"cam":{"from":[0.7,1.35,1.0],"look":[0,1.15,-0.6],"fov":38},"says":[["me","Thank you, Lan."],["lan","Sleep now. I will stay here."]]}]}
+  {"fade":"out","time":2.5,"cam":{"from":[0.7,1.35,1.0],"look":[0,1.15,-0.6],"fov":38},"says":[["me","Thank you, Lan."],["lan","Sleep now. I will stay here."]]}]},
+ "mare_offer":{"place":"stable_east","cast":{"me":{"me":true},"ren":{"role":"servant","seed":52,"name":"Ren Bo"}},"shots":[
+  {"fade":"in","time":2.4,"put":[["me",[3.6,3.0],144,"idle"],["ren",[4.6,1.6],-36,"idle"]],"cam":{"from":[1.5,1.7,5.4],"to":[1.8,1.65,5.0],"look":[4.0,1.25,2.2],"fov":40},"says":[["me","I need a horse."]]},
+  {"cam":{"from":[3.95,1.6,3.75],"look":"ren","fov":29},"says":[["ren","Everybody does. The army bought all the good ones."],["ren","I have one left. Nobody can stay on her."]]},
+  {"time":4.0,"cam":{"from":[1.7,1.6,2.9],"to":[1.2,1.5,2.3],"look":[-0.9,1.1,-0.9],"fov":40},"says":[["ren","Her rider was shot next to her. Loud noises scare her now. Her name is Cloud."]]},
+  {"cam":{"from":[5.1,1.6,0.95],"look":"me","fov":30},"says":[["me","What do you want for her?"]]},
+  {"fade":"out","cam":{"from":[3.95,1.6,3.75],"look":"ren","fov":29},"says":[["ren","My father has the stable in Stone Ford. Take her to him."],["ren","If she carries you all the way, she is yours."]]}]}
 }

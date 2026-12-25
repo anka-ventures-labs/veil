@@ -90,6 +90,8 @@ var _man := CollisionShape3D.new()
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _ahead := 99.0
 var _look := 0.0
+## Which way it would go round what stands before it: 1 left, -1 right, 0 straight on.
+var _round := 0.0
 var _pushed := 0.0
 var _way := PackedVector3Array()
 var _leg := 0
@@ -251,17 +253,21 @@ func _fits(at: Vector3, to: float) -> bool:
 	return true
 
 
+## Metres that its shoulders can go from there before they meet something.
+func _clear_for(from: Vector3, dir: Vector3, far: float) -> float:
+	_probe.transform = Transform3D(Basis.IDENTITY, from + Vector3(0, HANGS + 0.52, 0))
+	_probe.motion = dir * far
+	var part := get_world_3d().direct_space_state.cast_motion(_probe)
+	_probe.motion = Vector3.ZERO
+	return far * part[0] if part.size() > 0 else far
+
+
 ## Metres to the next wall or edge ahead. Asked ten times a second.
 func _see_ahead(far: float) -> float:
 	var dir := forward()
-	var best := far
-	var from := global_position + Vector3(0, HANGS + 0.45, 0) + dir * _long
-	var along := (dir + Vector3(0, tan(pitch), 0)).normalized()
-	for off: float in [0.0, -THICK * 0.9, THICK * 0.9]:
-		var hit: Dictionary = game.ray(from + side() * off, from + side() * off + along * (far + THICK), 1)
-		if hit and hit.normal.y < 0.6: best = minf(best, from.distance_to(hit.position) - THICK)
-	# And whether the ground goes on.
 	var y := global_position.y
+	var best := _clear_for(global_position + dir * _long + Vector3(0, tan(pitch) * _long, 0), (dir + Vector3(0, tan(pitch), 0)).normalized(), far)
+	# And whether the ground goes on.
 	var step := 0.9
 	var at := _long + 0.5
 	var was := y
@@ -272,6 +278,23 @@ func _see_ahead(far: float) -> float:
 		was = on
 		at += step
 		step = minf(step * 1.35, 3.0)
+	return best
+
+
+## Something slim in the way: a trunk, a post, a stall, the corner of a house.
+## It goes round that by itself, on the side where there is more room.
+func _way_round(asked: float) -> float:
+	if _ahead > minf(asked - 0.1, 2.2 + speed * 0.9): return 0.0
+	var best := 0.0
+	var most := _ahead + 0.7
+	for off: float in [0.45, -0.45, 0.9, -0.9, 1.35, -1.35]:
+		var dir := forward().rotated(Vector3.UP, off)
+		var far := _clear_for(global_position + dir * (_long * 0.8), dir, 6.0)
+		var on := _floor(global_position + dir * (_long + 1.2), global_position.y)
+		if is_nan(on) or absf(on - global_position.y) > DROPS: far = 0.0
+		if far > most + absf(off) * 0.5:
+			most = far
+			best = signf(off)
 	return best
 
 
@@ -362,7 +385,7 @@ func _bowls(who: Node3D) -> void:
 func _spears() -> bool:
 	if nerve() >= 0.95: return false
 	for g: Node3D in game.around(global_position + forward() * 2.2, 2.0):
-		if g.is_in_group("watch") and g.up() and not g.ranged and g.staggered <= 0.0 and g.mind == g.Mind.HUNT and g.velocity.length() < 2.5 \
+		if g.is_in_group("watch") and g.up() and not g.ranged and not g.captain and g.steed == null and g.staggered <= 0.0 and g.mind == g.Mind.HUNT and g.velocity.length() < 2.5 \
 			and g.forward().dot(forward()) < -0.6 and (g.global_position - global_position).normalized().dot(forward()) > 0.75: return true
 	return false
 
@@ -376,7 +399,9 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.1
-		_ahead = _see_ahead(clampf(speed * speed / 9.0 + 2.5, 3.0, 24.0)) if speed > -0.1 else 99.0
+		var asked := 3.0 if speed < 2.0 else clampf(speed * speed / 8.0 + 3.0, 14.0, 26.0)
+		_ahead = _see_ahead(asked) if speed > -0.1 else 99.0
+		_round = _way_round(asked) if go > 0.1 and not flying else 0.0
 		if speed > 3.0 and not flying and _spears():
 			refuses = "spears"
 			speed = minf(speed, 1.5)
@@ -415,6 +440,7 @@ func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
 	if speed < -0.1 and not _behind_free(): speed = 0.0
 	var most := _turns()
 	if cart: most *= 0.55 if absf(speed) > 0.3 else 0.25
+	if go > 0.1 and _round != 0.0 and turn * _round >= 0.0: turn = clampf(turn + _round * 0.75, -1.0, 1.0)
 	spin = move_toward(spin, turn * most, dt * 9.0) if not flying else 0.0
 	_turn(spin * dt)
 	_among(dt)
