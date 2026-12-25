@@ -904,7 +904,7 @@ func _freeflow() -> void:
 	p.wish = out.call(far.global_position)
 	f.strike()
 	await seconds(0.7)
-	check(p.global_position.distance_to(far.global_position) < 1.9 and f.last == far and f.flow == 4, "over five metres, and hits", [p.global_position.distance_to(far.global_position), f.flow])
+	check(p.global_position.distance_to(far.global_position) < 1.9 and p.global_position.distance_to(far.global_position) > 0.7 and f.last == far and f.flow == 4, "over five metres, and hits", [p.global_position.distance_to(far.global_position), f.flow])
 	p.wish = Vector2.ZERO
 
 	part("On the beat, and in the air")

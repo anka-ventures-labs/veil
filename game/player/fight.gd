@@ -84,6 +84,8 @@ var _next := false
 var _at := 0
 var _since := 9.0
 var _blow: Array = []
+## How long the blow has gone after somebody who stepped back.
+var _after := 0.0
 var _lands := 0.0
 var _whom: Node3D
 var _safe := 0.0
@@ -401,6 +403,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	_wait = blow[2]
 	_since = 0.0
 	_idle = 0.0
+	_after = 0.0
 	_whom = at_whom if at_whom else pick(blow[4] + (LEAP if flow >= FREE else LUNGE))
 	p.crouch(false)
 	if p.hidden: p.stop_doing()
@@ -683,6 +686,13 @@ func tick(dt: float) -> void:
 		return
 	if not _blow.is_empty():
 		_lands -= dt
+		# He steps back meanwhile: the blow goes after him for a moment, and not into the air.
+		if _lands <= 0.0 and _after < 0.35 and hostile(_whom):
+			var off: Vector3 = _whom.global_position - p.global_position
+			if absf(off.y) < 1.2 and Vector2(off.x, off.z).length() > float(_blow[4]) + 0.3 and Vector2(off.x, off.z).length() < float(_blow[4]) + 2.6:
+				_after += 0.06
+				_lands = 0.06
+				_wait += 0.06
 		if hostile(_whom):
 			# In, until the arm reaches, facing him.
 			var to: Vector3 = _whom.global_position - p.global_position
@@ -699,9 +709,12 @@ func tick(dt: float) -> void:
 	elif _next and _wait <= 0.0:
 		_next = false
 		_go(_next_heavy, false)
-	elif hostile(before) and p.wish.length() < 0.2 and p.doing == "":
+	elif hostile(before) and p.doing == "" and not p.armed:
 		var off: Vector3 = p.global_position - before.global_position
 		off.y = 0.0
+		# Whoever walks at him comes to stand before him, and not inside him.
+		var goes := Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y)
+		if goes.length() >= 0.2 and goes.dot(-off) <= 0.0: return
 		if off.length() < ROOM - 0.1 and off.length() > 0.05: p.push = off.normalized() * 1.6
 
 
