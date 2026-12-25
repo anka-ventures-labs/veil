@@ -709,7 +709,7 @@ func _sits() -> void:
 	if _rests.is_empty(): for i in _bones.get_bone_count(): _rests[_bones.get_bone_name(i)] = _bones.get_bone_rest(i).origin
 	var into := _world().affine_inverse()
 	var off := wrapf(float(r.ahead) - global_rotation.y, -PI, PI)
-	var p := {"hip": into * (r.hip as Vector3) - (_rests.Pelvis as Vector3), "turn": float(r.turn) + off, "lean": r.lean, "twist": r.twist, "nod": r.nod, "tilt": r.get("tilt", 0.0), "fist": r.get("fist", 0.8), "toes": 0.22}
+	var p := {"hip": into * (r.hip as Vector3) - (_rests.Pelvis as Vector3), "turn": float(r.turn) + off, "lean": r.lean, "twist": r.twist, "nod": r.nod, "tilt": r.get("tilt", 0.0), "fist": r.get("fist", 0.8), "toes": 0.22, "lt": 0.0, "rt": 0.0}
 	for limb_: String in ["L", "R", "lf", "rf"]: p[limb_] = into * (r[limb_] as Vector3)
 	for pole: String in ["le", "re", "lk", "rk"]: p[pole] = Basis(Vector3.UP, p.turn) * (r[pole] as Vector3)
 	var w: float = r.w
