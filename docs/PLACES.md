@@ -79,7 +79,7 @@ Offered at a stop (`travel.leave`) once some other place is open, and from the m
 (T) once he has been to both. Not while he is hunted or searched for, not with a body or a
 chest in his arms, not with a friend at his side. A card shows the road while the one
 place is taken down and the other built, some hours pass, and he stands on the spot that
-`travel.arrive` names.
+`travel.arrive` names. Whoever would come after dark camps on the way and comes at 6:00.
 
 Last Well is closed until the fact `place.border.open` is set. A mission does it with
 `"then": ["fact place.border.open"]`.

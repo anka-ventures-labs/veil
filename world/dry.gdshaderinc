@@ -12,7 +12,9 @@ const vec3 DRY_RED = vec3(0.235, 0.128, 0.082);
 uniform vec4 flying_sand = vec4(0.5, 0.4, 0.3, 0.0);
 
 vec4 dry_air(vec4 fog) {
-	return vec4(mix(fog.rgb, flying_sand.rgb, flying_sand.a), fog.a);
+	// It is lit from behind as air is, or a red evening would end in a brown wall.
+	vec3 dusty = (fog.rgb * 0.65 + flying_sand.rgb * 0.35) * vec3(1.10, 0.93, 0.70);
+	return vec4(mix(fog.rgb, dusty, flying_sand.a), fog.a);
 }
 
 // Beds of sandstone and mudstone, red and buff by turns, level through a hill.

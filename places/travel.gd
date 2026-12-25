@@ -8,6 +8,9 @@ extends Node
 const Places := preload("res://places/places.gd")
 ## Metres round a stop within which it can be used.
 const NEAR := 4.0
+## When gates open, and when they are shut.
+const MORNING := 6.0
+const DRUM := 18.5
 
 var game: Node3D
 ## The journey under way, for the card: {from, to, hours, done 0 to 1}.
@@ -47,9 +50,13 @@ func anywhere() -> bool:
 	return known().size() > 1
 
 
+## Nobody comes to a shut gate at night: who would be there after the drum
+## camps on the way and comes when the gates open.
 func hours(to: String) -> float:
 	var there: Dictionary = Places.row(here()).travel.hours
-	return float(there.get(to, Places.row(to).travel.hours.get(here(), 12.0)))
+	var long := float(there.get(to, Places.row(to).travel.hours.get(here(), 12.0)))
+	var then := fposmod(game.state.hour + long, 24.0)
+	return long + fposmod(MORNING - then, 24.0) if then >= DRUM or then < MORNING else long
 
 
 ## Where one can set off from here: [{name, at, kind}].

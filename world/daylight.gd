@@ -174,7 +174,7 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain + 0.0045 * blowing
 	if climate.has("dust"):
 		# Lit sand hides what is behind it in its own colour, and not in the sky's.
-		environment.fog_aerial_perspective = 1.0 - 0.75 * smoothstep(0.1, 0.7, blowing)
+		environment.fog_aerial_perspective = 1.0 - 0.45 * smoothstep(0.1, 0.7, blowing)
 		var lit := (rig.sun_light() * 0.5 * maxf(rig.sun_direction.y + 0.1, 0.0) + rig.sky_light() * 0.9) * Vector3(0.62, 0.47, 0.32)
 		environment.fog_light_color = Color(lit.x, lit.y, lit.z).linear_to_srgb()
 	# Orange sun and lamps on blue sky light make violet paving on film. An eye

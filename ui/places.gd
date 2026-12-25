@@ -170,7 +170,7 @@ func _choice() -> void:
 		var then: float = fposmod(game.state.hour + long, 24.0)
 		var days := int((game.state.hour + long) / 24.0)
 		txt(p + Vector2(0, 18), "Journey: %d hours" % roundi(long), 18, PAPER, BOLD)
-		txt(p + Vector2(0, 44), "You arrive at %s%s" % [clock(then), "" if days == 0 else ", tomorrow" if days == 1 else ", in %d days" % days], 16, MUTE)
+		txt(p + Vector2(0, 44), "You arrive at %s%s" % [clock(then + 0.001), "" if days == 0 else ", tomorrow" if days == 1 else ", in %d days" % days], 16, MUTE)
 		p.y += 70
 		var why: String = game.travel.refuses(to)
 		if why != "": p.y += passage(p, why, room, 17, RED, BOLD) + 14

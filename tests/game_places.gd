@@ -81,7 +81,7 @@ func _there() -> void:
 	var a: Dictionary = game.world.site.travel.arrive
 	var spot: Vector3 = game.world.place(a.place).at
 	check(game.player.global_position.distance_to(spot) < 1.2, "he stands on the very spot", [game.player.global_position.snappedf(0.1), spot])
-	check(game.state.day == 2 and absf(game.state.hour - 1.0) < 0.2, "sixteen hours later", [game.state.day, game.state.hour])
+	check(game.state.day == 2 and absf(game.state.hour - 6.0) < 0.2, "the next morning, when the gates open", [game.state.day, game.state.hour])
 	check(game.watch.guards.size() > 25 and game.crowd.people.size() >= 0 and not game.world.lamps.is_empty(), "it has its own guards", [game.watch.guards.size(), game.crowd.people.size(), game.world.lamps.size()])
 	check(game.court.six.is_empty(), "and none of those who hold the city")
 	game.wait_until(10.0, false)
@@ -119,7 +119,8 @@ func _refused() -> void:
 	g.turn_to(g.Mind.HUNT)
 	check(game.travel.refuses(FIRST).contains("chasing"), "not while he is hunted", game.travel.refuses(FIRST))
 	check(not await _goes(FIRST) and game.state.place == NEXT, "and then he stays")
-	game.knocked(g, Vector3.ZERO)
+	# For good, or he wakes up here while the player is away, and looks for him.
+	game.killed(g, Vector3.ZERO, "knife")
 	game.watch.forget_all()
 	await seconds(1.5)
 	game.reach.carry(g)

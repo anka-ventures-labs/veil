@@ -47,7 +47,7 @@ INSIDE = Look(PLASTER, (.52, .46, .37), 0, .05)
 FLOOR_MUD = Look(RAMMED, (.52, .53, .56), 0, .04)
 POLE = Look(TIMBER, (.78, .70, .60), 0, .16)            # poplar gone grey
 REED = Look(THATCH, (.78, .72, .60), 0, .12)
-FELT = Look(CLOTH, (.50, .43, .32), 0, .07)
+FELT = Look(CLOTH, (.66, .55, .39), 0, .07)
 FELT_DARK = Look(CLOTH, (.30, .24, .18), 0, .08)
 
 TOP = 9.0                        # of the fort's wall, where one walks

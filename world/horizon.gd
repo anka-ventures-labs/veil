@@ -90,7 +90,7 @@ func _process(_delta: float) -> void:
 	# Dry air is clear, and sand keeps to the ground until much of it flies.
 	var air := Vector2(density * 0.28, 45.0 + 260.0 * smoothstep(0.0015, 0.005, density))
 	var sand: Color = rig.environment.fog_light_color.srgb_to_linear()
-	var much: float = 1.0 - rig.environment.fog_aerial_perspective
+	var much: float = (1.0 - rig.environment.fog_aerial_perspective) * 2.0
 	for each in _with:
 		each.set_shader_parameter("lying_haze", air)
 		each.set_shader_parameter("flying_sand", Vector4(sand.r, sand.g, sand.b, much))
