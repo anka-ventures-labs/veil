@@ -515,7 +515,8 @@ func _struck(shot: Dictionary, hit: Dictionary) -> void:
 ## cloth: the first round in the body only staggers one of them.
 func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 	if shot.arm == "rifle":
-		game.killed(who, hit.direction * 4.0, "shot")
+		who.struck_on = hit.position
+		game.killed(who, hit.direction * 2.4, "shot")
 		return
 	if who.is_in_group("watch") and not in_head(who, hit) and not who.has_meta("winged"):
 		who.set_meta("winged", true)
@@ -524,7 +525,8 @@ func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 		who.striking = -1.0
 		who.staggered = who.act("hit") + 0.9
 		return
-	game.killed(who, hit.direction * 1.5, "pistol")
+	who.struck_on = hit.position
+	game.killed(who, hit.direction * 1.1, "pistol")
 
 
 ## Whether the bullet's way goes through the head, wherever the body holds it.

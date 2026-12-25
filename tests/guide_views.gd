@@ -131,6 +131,77 @@ func _begin() -> void:
 		await seconds(3.0)
 		game.player.pitch = -0.05
 		await shot("smoke")
+	if _on("kill"):
+		for kill: bool in [true, false]:
+			await fresh(10.0)
+			await empty_streets()
+			game.state.facts.merge({"has.knife": true}, true)
+			await put(Vector3(38, 0, 1), PI * 0.5)
+			var g := one_guard(Vector3(36.6, 0, 1), PI * 0.5)
+			g.staggered = 30.0
+			await seconds(0.4)
+			game.reach.look()
+			game.reach.press(kill)
+			game.reach.let_go()
+			for k in 3:
+				await seconds([0.34, 0.34, 0.4][k])
+				await shot("take_%s_%d" % ["knife" if kill else "arm", k])
+	if _on("loot"):
+		await fresh(10.0)
+		await empty_streets()
+		game.state.facts.merge({"has.knife": true, "has.vest": true}, true)
+		game.state.bag.merge({"sword": 1, "crossbow": 1, "bolt": 7, "flash": 3, "smoke": 2}, true)
+		await put(Vector3(38, 0, 1), PI * 0.5)
+		var g := one_guard(Vector3(35.6, 0, 0.6), 0.6)
+		await seconds(0.4)
+		game.killed(g, Vector3(-2.4, 0, -0.4), "shot")
+		await seconds(0.45)
+		await shot("shot_1")
+		await seconds(3.0)
+		await shot("shot_2")
+		game.looting = g
+		game.open("loot")
+		game.ui.page.at = 2
+		await shot("loot")
+		game.open("")
+		game.equip("sword")
+		var h := one_guard(Vector3(36.3, 0, 1.0), -PI * 0.5)
+		h.meter = 1.0
+		h._know(game.player.global_position)
+		h.turn_to(h.Mind.HUNT)
+		await seconds(0.3)
+		game.fight.lock(true)
+		game.fight.strike()
+		await seconds(0.36)
+		await shot("sword")
+		game.fight.lock(false)
+		game.knocked(h, Vector3.ZERO)
+		game.equip("crossbow")
+		game.state.wound = true
+		one_guard(Vector3(22, 0, 2), -PI * 0.5).staggered = 60.0
+		game.bow.raise(true)
+		await seconds(0.8)
+		await shot("crossbow")
+		game.bow.raise(false)
+		game._wheel(true)
+		game.wheel_at = Vector2(0, 60)
+		await shot("rack")
+		game._wheel(false)
+		game.state.missions.told = 3
+		game.state.missions.at = {"names": 1, "taken_back": 0, "teahouse": 0, "camp": 0, "stamp": 0}
+		game.state.missions.done = ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow"]
+		game.state.missions.followed = "taken_back"
+		game.state.evidence = game.watch.strongroom(game.player.global_position)
+		game.state.later = [[game.state.day * 24.0 + game.state.hour + 41.0, "fate qiao taken"]]
+		game.guide.cards.clear()
+		await seconds(1.5)
+		game.player.yaw = PI * 0.5
+		await shot("tracker")
+		game.open("map")
+		game.ui.book.leaf = 1
+		game.ui.book.at = 0
+		await shot("log")
+		game.open("")
 	if _on("night"):
 		await fresh(22.5)
 		game.state.facts["has.goggles"] = true

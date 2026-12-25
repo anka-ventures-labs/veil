@@ -5,6 +5,7 @@ extends "res://ui/ink.gd"
 
 const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
+const Icons := preload("res://ui/icons.gd")
 ## Shorter words than those of the settings, where there is less room.
 const SAID := {"run": "Run; steady the scope", "takedown": "Kick, counter; knock out", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; lock on, block", "fire": "Fire, throw, punch", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
 
@@ -187,7 +188,13 @@ func _list(x: float, y: float, wide: float, high: float, dark := false) -> void:
 			draw_rect(Rect2(x - 6, box.position.y, 3, row_h), Color("da553a"))
 		elif not dark: draw_rect(box, Color(1, 1, 1, 0.045))
 		var ink := INK if on and not off else (Color(PAPER, 0.4) if off else PAPER)
-		txt(Vector2(x + 20, base), row.label, 17, ink, BOLD)
+		var in_by := 20.0
+		if row.has("icon"):
+			in_by = 58.0
+			var where := Vector2(x + 32, box.position.y + row_h * 0.5)
+			if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
+			else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
+		txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
 		if row.has("level"):
 			var a := Vector2(box.end.x - 190, box.position.y + row_h * 0.5)
 			var b := Vector2(box.end.x - 24, a.y)

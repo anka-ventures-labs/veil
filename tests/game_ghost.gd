@@ -223,7 +223,7 @@ func _taken() -> void:
 	check(lost.coin == 11 and s.bag.coin == 10 and s.bag.medicine == 2, "and half the coin, but not the bandages")
 	check(s.evidence.place == "yamen" and game.zones.at(s.evidence.at, 0.0).tag == "yamen", "to the yamen, which is nearer", s.evidence.at)
 	check(game.watch.strongroom(Vector3(90, 0, -60)).place == "barracks", "from the north-east it is the barracks")
-	check(game.disguise.described.townsman > s.elapsed + 2.5 * 1440.0, "the coat is known for days")
+	check(game.disguise.described.townsman > s.elapsed + 0.9 * 1440.0, "the coat is known for a day")
 	game.player.armed = false
 	game.draw_rifle(true)
 	check(not game.player.armed and game.watch.seized("rifle"), "he has nothing to draw")

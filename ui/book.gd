@@ -311,7 +311,18 @@ func _choices(p: Vector2, wide: float) -> void:
 func _journal() -> Array:
 	var past: Array = game.state.missions.done.duplicate()
 	past.reverse()
-	return game.missions.under_way() + past.map(func(id: String) -> Dictionary: return game.missions.row(id))
+	# The story first, then what else is open, then what is done.
+	var on: Array = rows_of(false) + rows_of(true)
+	return on + past.map(func(id: String) -> Dictionary: return game.missions.row(id))
+
+
+func rows_of(side: bool) -> Array:
+	return game.missions.rows.filter(func(r: Dictionary) -> bool: return game.missions.doing(r.id) and bool(r.get("side", false)) == side)
+
+
+func _hurry(id: String) -> String:
+	var left: float = game.missions.time_left(id)
+	return "  %s" % game.missions.span(left) if left >= 0.0 else ""
 
 
 func _journal_leaf(f: Rect2) -> void:
@@ -328,22 +339,33 @@ func _journal_leaf(f: Rect2) -> void:
 	for i in mini(fits, rows.size() - top):
 		var r: Dictionary = rows[i + top]
 		var done: bool = game.missions.done(r.id)
-		_row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), r.title, "done" if done else ("tracked" if r.id == first else ("side mission" if r.get("side", false) else "")), done)
+		_row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else ("side" if r.get("side", false) else "main")) + _hurry(r.id)), done)
 	var row: Dictionary = rows[at]
 	var x := o.x + 432
 	var wide := f.end.x - x - 40
 	txt(Vector2(x, o.y + 28), row.title, 32, PAPER, SERIF)
 	txt(Vector2(x, o.y + 54), "%s" % game.missions.acts[int(row.act) - 1].title, 14, GOLD, BOLD)
 	var y := o.y + 74
-	y += passage(Vector2(x, y), row.why, wide, 17, PAPER) + 20
+	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 17, PAPER) + 14
+	if game.missions.doing(row.id):
+		for c: Array in game.missions.clock(row.id):
+			txt(Vector2(x, y + 14), c[0], 16, RED if c[1] else GOLD, BOLD)
+			y += 26
+		var to: Variant = game.find(game.missions.step_of(row.id).get("mark", {}))
+		if to != null:
+			txt(Vector2(x, y + 14), "%d m away" % int(game.player.global_position.distance_to(to)), 16, MUTE, BOLD)
+			y += 26
+		if row.id == first: txt(Vector2(x, y + 14), "Tracked: the map, the arrows and the marker lead you there.", 15, JADE, BOLD)
+		else: rich(Vector2(x, y - 4), "Click or press Enter to track this mission.", wide, 15, JADE)
+		y += 34
 	var now := int(game.state.missions.at.get(row.id, 999))
 	for i in row.steps.size():
 		if i > now: break
 		var s: Dictionary = row.steps[i]
 		var past: bool = i < now
 		diamond(Vector2(x + 6, y + 11), 4, JADE if past else GOLD, past)
-		y += passage(Vector2(x + 22, y), s.text, wide - 22, 16, MUTE if past else PAPER) + 6
-		if not past and s.has("help"): y += rich(Vector2(x + 22, y), s.help, wide - 22, 15, JADE) + 6
+		y += passage(Vector2(x + 22, y), game.missions.said(s.text), wide - 22, 16, MUTE if past else PAPER) + 6
+		if not past and s.has("help"): y += rich(Vector2(x + 22, y), game.missions.said(s.help), wide - 22, 15, Color("d5dcda")) + 6
 
 
 ## Everybody with a name whom the player has met, and how things are between them.

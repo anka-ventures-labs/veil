@@ -13,6 +13,8 @@ extends Node
 ## act, seconds until it lands, seconds until the next, harm, metres it reaches
 const FISTS := [["jab", 0.15, 0.30, 15.0, 1.45], ["cross", 0.20, 0.38, 22.0, 1.45], ["jab", 0.15, 0.30, 15.0, 1.45], ["hook", 0.25, 0.52, 32.0, 1.40]]
 const KNIFE := [["slash", 0.24, 0.40, 40.0, 1.50], ["stab", 0.20, 0.42, 55.0, 1.55]]
+const SWORD := [["cut", 0.33, 0.56, 62.0, 1.95, 1.65], ["cut", 0.33, 0.56, 62.0, 1.95, 1.65], ["thrust", 0.40, 0.62, 80.0, 2.0, 1.75]]
+const SPEAR := [["thrust", 0.38, 0.62, 55.0, 2.7, 1.8]]
 const KICK := ["kick", 0.30, 0.66, 18.0, 1.65]
 ## With a gun in the hands, its butt.
 const BUTT := ["", 0.12, 0.60, 40.0, 1.55]
@@ -70,7 +72,11 @@ func safe() -> bool:
 
 
 func blocking() -> bool:
-	return locked and _blow.is_empty() and _step_left <= 0.0 and game.player.stamina > 0.03 and not game.player.armed
+	return locked and p_free() and _blow.is_empty() and _step_left <= 0.0 and game.player.stamina > 0.03 and not game.player.armed
+
+
+func p_free() -> bool:
+	return game.player.wields != "crossbow"
 
 
 func busy() -> bool:
@@ -126,7 +132,7 @@ func strike() -> void:
 		# Pressed a little early: it follows by itself.
 		_next = true
 		return
-	var set_: Array = KNIFE if game.player.knife else FISTS
+	var set_: Array = {"knife": KNIFE, "sword": SWORD, "spear": SPEAR}.get(game.player.wields, FISTS)
 	if _since > STRING: _at = 0
 	_swing(set_[_at % set_.size()])
 	_at += 1
@@ -150,7 +156,7 @@ func _swing(blow: Array) -> void:
 	p.crouch(false)
 	if p.hidden: p.stop_doing()
 	p.stamina = maxf(0.0, p.stamina - 0.025)
-	if blow[0] != "": p.person.act(blow[0])
+	if blow[0] != "": p.person.act(blow[0], blow[5] if blow.size() > 5 else 1.0)
 	else: game.view.jolt(0.35)
 	game.cues.play("swing", p.global_position)
 	game.watch.noise(p.global_position, 5.0, "struggle")
@@ -165,8 +171,10 @@ func _land() -> void:
 	if Vector2(to.x, to.z).length() > float(blow[4]) + 0.35 or absf(to.y) > 1.2: return
 	last = _whom
 	hit_at = game.state.elapsed
-	var sharp: bool = p.knife and blow[0] in ["slash", "stab"]
+	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust"]
 	var heavy: bool = blow[0] in ["kick", "hook", ""]
+	var place: Vector3 = _whom.global_position + Vector3(0, 1.3 if not blow[0] == "kick" else 1.0, 0) - to.normalized() * 0.2
+	_whom.struck_on = place
 	var how: String = _whom.struck_by_hand(float(blow[3]), heavy, sharp, to.normalized())
 	match how:
 		"blocked":
@@ -177,14 +185,24 @@ func _land() -> void:
 			game.cues.play("knife" if sharp else "hit", _whom.eye())
 			game.cues.play("body_fall", _whom.global_position)
 			game.view.jolt(0.4)
-			var push: Vector3 = to.normalized() * (1.6 if heavy else 0.8)
+			var push: Vector3 = to.normalized() * (2.3 if heavy else 1.2) + Vector3(0, 0.25, 0)
+			if sharp: game.fx.blood(place, to.normalized(), 1.6)
+			game.hold_breath(not _more(_whom))
 			if sharp: game.killed(_whom, push, "knife")
 			else: game.knocked(_whom, push)
 			if foe == _whom and locked: lock(true)
 		_:
 			game.cues.play("knife" if sharp else "takedown", _whom.eye())
 			game.view.jolt(0.28 if heavy else 0.16)
+			if sharp: game.fx.blood(place, to.normalized(), 1.0)
+			else: game.fx.dust(place, -to.normalized(), 0.35)
+			game.stop_short(0.07 if heavy or sharp else 0.045)
 	game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+
+
+## Is there anybody else to fight here?
+func _more(but: Node3D) -> bool:
+	return game.around(game.player.global_position, 9.0).any(func(g: Node3D) -> bool: return g != but and hostile(g) and g.mind == g.Mind.HUNT)
 
 
 # --------------------------------------------------------------- step aside
@@ -233,7 +251,8 @@ func tick(dt: float) -> void:
 		var to: Vector3 = foe.eye() - Vector3(0, 0.35, 0) - p.eye()
 		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
 		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, Vector2(to.x, to.z).length() + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
-	p.person.raise("" if p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if on() else "")))
+	if p.wields in ["sword", "spear", "crossbow"] and p.doing == "" and not p.drawn: p.person.pose("ready" if on() else "idle")
+	p.person.raise("" if p.wields in ["sword", "spear", "crossbow"] or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if on() else "")))
 	p.person.look_at_point(foe.eye() if locked else null)
 	if _step_left > 0.0:
 		p.push = _step * DASH * smoothstep(0.0, 0.25, _step_left)

@@ -112,6 +112,8 @@ func _watched() -> void:
 		var row: Dictionary = game.cinema.book[id]
 		if row.place != "" and game.world.place(row.place).is_empty(): bad.append(id + " at " + row.place)
 		var here: Vector3 = game.court.who("lan").global_position
+		# As it is when the player is somewhere else: nobody is near him.
+		for f: Node3D in game.court.folk + game.court.six: f.person.detail(2)
 		game.tales.append(id)
 		await seconds(0.1)
 		if game.page != "scene": bad.append(id + " does not begin")
@@ -120,6 +122,7 @@ func _watched() -> void:
 			long += length
 			var cam: Camera3D = game.cinema._camera
 			await seconds(0.1)
+			for tag: String in game.cinema._cast: if game.cinema._cast[tag].person._level != 0: bad.append("%s: %s is drawn as from afar" % [id, tag])
 			if game.cinema.id != id:
 				bad.append(id + " ends early")
 				break
@@ -167,7 +170,7 @@ func _condition(line: String, from: String) -> void:
 	elif not w[0] in WORDS: _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["mission", "doing"] and game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 	elif w[0] == "paper" and not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
-	elif w[0] == "near" and w.size() == 3 and game.court.who(w[1]) == null and game.perch(w[1]).is_empty() and game.world.place(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
+	elif w[0] == "near" and w.size() == 3 and w[1] != "evidence" and game.court.who(w[1]) == null and game.perch(w[1]).is_empty() and game.world.place(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 
 
 func _result(line: String, from: String) -> void:

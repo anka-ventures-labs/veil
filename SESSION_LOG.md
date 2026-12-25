@@ -208,4 +208,16 @@ A suite can hold every check while the interface does not even compile. Look for
 - `game/healing.gd` has every way to get well, and `ui/bag.gd` lists them under Health.
 - Kept from before: a takedown from behind, holding somebody, the knife from behind.
 
-Not there: fists against townspeople, picking up a guard's spear, and wounds that show.
+Not there: fists against townspeople, and wounds that show.
+
+### After the owner's second play-through, 25 December
+
+- **Faces in scenes.** People were drawn as near or far as they stood from the player, not from the
+  camera of the scene. Carried home, or on the mountain, he is far away, and the far model has no real
+  eyes. `Cinema._sharpen` now goes by the camera. `scene_views.gd far` draws the old way to compare.
+- **Bodies** are our own Verlet points and not Godot's `PhysicalBone3D`, because people are scaled a
+  little and scaled physics bodies are not supported there.
+- A dropped prop came back into the hand one frame later: `_wanted` must know every motion that drops it.
+- Hit-stop and slow motion set `Engine.time_scale` and are off while `game.testing`. The one test that
+  covers them turns that off for a second.
+- The spare knife: `bow.knife_out` is not saved on purpose, so that a save can never lose the knife.

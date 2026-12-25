@@ -21,6 +21,9 @@ var _press := {}
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
 var _whistled := -9.0
+## After one is down, the next who has noticed nothing, and seconds to go for him.
+var next: Node3D
+var next_left := 0.0
 
 
 ## Whoever it was about may have left the world since the last look.
@@ -56,6 +59,8 @@ func paper_at(id: String) -> Vector3:
 func tick(dt: float) -> void:
 	grab.tick(dt)
 	_stones_at_lamps()
+	next_left = maxf(0.0, next_left - dt)
+	if next and (next_left <= 0.0 or not is_instance_valid(next) or not next.up()): next = null
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 0.12
@@ -112,7 +117,7 @@ func _find_grip() -> void:
 		if game.clear(who.eye(), p.chest()): continue
 		who.set_meta("cornered", game.state.elapsed)
 	for who: Node3D in game.around(at, 2.4):
-		if who.global_position.distance_to(at) > (2.4 if who.get("staggered") else 1.75) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
+		if who.global_position.distance_to(at) > (2.4 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
 		if can_take(who):
 			grip = {"label": "Knock out. Hold to take hold", "who": who, "how": ""}
 			return
@@ -133,7 +138,7 @@ func can_take(who: Node3D) -> bool:
 	if who.is_in_group("watch") and who.meter < 0.35 and who.velocity.length() > 0.3 and game.state.elapsed - who.get_meta("cornered", -9.0) < 0.8 and game.player.speed() < 0.5: return true
 	var to: Vector3 = game.player.global_position - who.global_position
 	to.y = 0.0
-	return to.normalized().dot(who.forward()) < 0.1
+	return to.normalized().dot(who.forward()) < 0.25
 
 
 # -------------------------------------------------------------- taking hold
@@ -143,6 +148,9 @@ func press(kill: bool) -> void:
 		grab.finish(kill)
 		return
 	if not kill and _parry(): return
+	if next and is_instance_valid(next) and not grip.has("who"):
+		_go_on(kill)
+		return
 	if grip.has("act"):
 		if not kill: grip.act.call()
 	elif grip.has("who"): _press = {"kill": kill, "who": grip.who, "how": grip.get("how", ""), "time": 0.0}
@@ -164,22 +172,26 @@ func _take(quietly: bool) -> void:
 	if how != "":
 		_from_elsewhere(who, how, kill, quietly)
 		return
-	if not who.up() or not can_take(who) or who.global_position.distance_to(game.player.global_position) > 2.6: return
+	# What was offered is done, though he has begun to turn since.
+	if not who.up() or not (_can_be_had(who) or can_take(who)) or who.global_position.distance_to(game.player.global_position) > 2.6: return
 	if quietly and not kill:
 		grab.hold(who)
 		look()
 		return
 	var p: Node3D = game.player
+	# With a blade it is the throat, without a sound. With the bare arm he is put to sleep.
+	var blade: bool = kill and game.state.know("has.knife")
 	p.armed = false
 	p.scoped = false
 	p.taking = true
-	var length := 2.4 if quietly else 0.75
+	if blade: p.wields = "knife"
+	var length := 1.35 if blade else (2.4 if quietly else 1.15)
 	who.halt()
 	who.busy = length
-	who.act("grabbed")
+	who.act("slit_by" if blade else "grabbed")
 	who.busy = length
 	if who.get("staggered") != null: who.staggered = length + 0.2
-	p.person.act("grab")
+	p.person.act("slit" if blade else "grab")
 	p.yaw = atan2(-(who.global_position - p.global_position).x, -(who.global_position - p.global_position).z)
 	# The two motions are one hold: 0.42 m apart, both facing the same way.
 	var ahead: Vector3 = p.forward()
@@ -187,8 +199,12 @@ func _take(quietly: bool) -> void:
 	var behind: Vector3 = who.global_position - ahead * 0.42
 	behind.y = p.global_position.y
 	p.create_tween().tween_property(p, "global_position", behind, 0.16)
-	game.cues.play("choke" if quietly else "takedown", who.global_position)
-	game.watch.noise(who.global_position, 2.2 if quietly else 10.0, "struggle", who)
+	game.cues.play("choke" if quietly or blade else "takedown", who.global_position)
+	game.watch.noise(who.global_position, 2.2 if quietly or blade else 6.0, "struggle", who)
+	if blade: get_tree().create_timer(0.58).timeout.connect(func() -> void:
+		if is_instance_valid(who) and game.player.doing == "take":
+			game.cues.play("knife", who.global_position)
+			if game.settings.of("blood"): game.fx.blood(who.eye() + who.forward() * 0.14 - Vector3(0, 0.16, 0), who.forward(), 1.3))
 	p.begin("take", length, _finish.bind(who, kill, quietly))
 
 
@@ -202,6 +218,51 @@ func _finish(who: Variant, kill: bool, quietly: bool) -> void:
 	else: game.knocked(who, push)
 	if not quietly: game.cues.play("body_fall", who.global_position)
 	look()
+	_look_for_next(who)
+
+
+## Somebody within a few steps who has noticed nothing: straight on to him.
+func _look_for_next(after: Node3D) -> void:
+	next = null
+	var least := 6.5
+	for g: Node3D in game.around(after.global_position, 6.5):
+		# He may be turning round by now. He has not yet struck.
+		if g == after or not g.is_in_group("watch") or not g.up() or not g.visible or g.climbing or g.held_by or g.striking >= 0.0: continue
+		var d: float = g.global_position.distance_to(after.global_position)
+		if d < least and absf(g.global_position.y - after.global_position.y) < 1.2 and game.clear(game.player.chest(), g.global_position + Vector3(0, 1.2, 0)):
+			least = d
+			next = g
+	if next: next_left = 2.2
+
+
+## In one rush, and he is down before he has turned round.
+func _go_on(kill: bool) -> void:
+	var who := next
+	var p: Node3D = game.player
+	next = null
+	p.taking = true
+	p.scoped = false
+	p.armed = false
+	who.halt()
+	who.busy = 1.2
+	var to: Vector3 = who.global_position - p.global_position
+	to.y = 0.0
+	p.yaw = atan2(-to.x, -to.z)
+	var there: Vector3 = who.global_position - to.normalized() * 0.55
+	var time := clampf(to.length() / 9.0, 0.16, 0.6)
+	p.create_tween().tween_property(p, "global_position", there, time)
+	game.watch.noise(who.global_position, 5.0, "struggle", who)
+	p.person.act("stab" if kill else "hook")
+	p.begin("take", time + 0.22, func() -> void:
+		p.taking = false
+		if not is_instance_valid(who) or not who.up(): return
+		var push: Vector3 = to.normalized() * 1.5
+		game.cues.play("knife" if kill else "hit", who.eye())
+		game.view.jolt(0.35)
+		if kill: game.killed(who, push, "knife")
+		else: game.knocked(who, push)
+		look()
+		_look_for_next(who))
 
 
 ## Off a ladder, into the hay, or from a ledge above.
@@ -387,6 +448,7 @@ func _offers() -> Array[Dictionary]:
 		if not line.is_empty(): out.append({"label": "Throw the hook" if line.up else "Let yourself down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
 	if game.world.night > 0.4: _lamps(out, at)
 	out.append_array(game.errands(at))
+	out.append_array(game.bow.offers(at))
 	var bed: Variant = game.healing.bed(at)
 	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
 	_people(out, at)
@@ -460,21 +522,9 @@ func _take_back() -> void:
 
 
 func strip(r: Dictionary) -> void:
-	r.stripped = true
-	var who: Node3D = r.who
-	var got: Array = []
-	if who.is_in_group("watch"):
-		game.state.give("coin", 2)
-		got.append("2 coin")
-		if not "watchman" in game.state.clothes:
-			game.state.clothes.append("watchman")
-			got.append("a watchman's coat and cap")
-		if who.captain:
-			game.state.facts["key." + game.zones.at(who.global_position, 0.0).tag] = true
-	else:
-		game.state.give("coin", 1)
-		got.append("1 coin")
-	if who.has_method("pockets"): got.append_array(who.pockets())
-	game.cues.play("pick")
-	game.note("Took " + ", ".join(got) + ".")
+	# Papers in the pockets of the great are found by whoever puts a hand in them.
+	if r.who.has_method("pockets"):
+		var got: Array = r.who.pockets()
+		if not got.is_empty(): game.note("Found " + ", ".join(got) + ".")
+	game.loot(r.who)
 	look()

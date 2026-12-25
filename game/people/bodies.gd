@@ -2,7 +2,9 @@ extends RefCounted
 ## Everyone who is down: who they are, whether they are put away, who has seen
 ## them, and when the ones that breathe wake up.
 
-const SLEEP := 150.0
+const SLEEP := 480.0
+## The great have doctors.
+const NAP := 150.0
 
 var game: Node3D
 ## {who, hidden, found, wakes, stripped}
@@ -15,7 +17,7 @@ func _init(of: Node3D) -> void:
 
 func add(who: Node3D) -> void:
 	if row_of(who).is_empty():
-		rows.append({"who": who, "hidden": false, "found": false, "wakes": game.state.elapsed + SLEEP, "stripped": false})
+		rows.append({"who": who, "hidden": false, "found": false, "wakes": game.state.elapsed + (NAP if who.is_in_group("figures") else SLEEP), "stripped": false})
 
 
 func row_of(who: Node3D) -> Dictionary:

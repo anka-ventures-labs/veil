@@ -100,6 +100,7 @@ func _draw() -> void:
 		_tracked()
 		_foes()
 		if p.armed: _cross(mid)
+		elif p.wields == "crossbow": _bow_cross(mid)
 		elif not game.throwing.aiming: draw_circle(mid, 1.8, Color(1, 1, 1, 0.55))
 	_arcs(mid)
 	if not glass:
@@ -173,6 +174,19 @@ func _tracked() -> void:
 	diamond(p, 4, INK, true)
 	txt(p + Vector2(0, 32), words, 17, PAPER, BOLD, 1, true)
 	if to.name != "" and far < 60.0: txt(p - Vector2(0, 21), to.name, 17, PAPER, BOLD, 1, true)
+
+
+## For the crossbow: a ring that closes as it comes to the shoulder, and fills while it is wound.
+func _bow_cross(mid: Vector2) -> void:
+	var bow: Node3D = game.bow
+	if bow.winding >= 0.0:
+		draw_arc(mid, 20, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - bow.winding / bow.WIND), 40, GOLD, 3.0, true)
+		txt(mid + Vector2(0, 46), "Loading", 14, PAPER, BOLD, 1, true)
+		return
+	var r := lerpf(22.0, 8.0, bow.up)
+	draw_arc(mid, r, 0, TAU, 32, Color(PAPER, 0.85 if game.state.wound else 0.35), 1.6, true)
+	draw_circle(mid, 1.8, PAPER if game.state.wound else MUTE)
+	if not game.state.wound: rich(mid + Vector2(-60, 32), "{reload} to load", 200, 15, PAPER)
 
 
 func _cross(mid: Vector2) -> void:
@@ -279,7 +293,9 @@ func _things(state: RefCounted, p: Node3D) -> void:
 		if n == 0 and gun.doing == "": words = "%s to load" % Controls.hint("reload") if rifle.spare() > 0 else "Empty"
 		if words != "": txt(Vector2(right, size.y - 80), words, 14, Color(PAPER, a), BOLD, 2, true)
 		txt(Vector2(right, size.y - 24), "%s    %d in the pouch" % [rifle.arm.row.name, rifle.spare()], 13, Color(MUTE, a), BOLD, 2, true)
-	a = 1.0 if game.throwing.aiming else _show("throw", 3.0)
+	if p.wields == "crossbow": txt(Vector2(right, size.y - 52), "Crossbow    %s    %d bolts" % ["loaded" if state.wound else "empty", state.bag.bolt - (1 if state.wound else 0)], 14, PAPER, BOLD, 2, true)
+	elif p.wields != "": txt(Vector2(right, size.y - 52), p.wields.capitalize() + ("    %s to throw" % Controls.hint("throw") if p.knife else ""), 14, PAPER, BOLD, 2, true)
+	a = 1.0 if game.throwing.aiming or game.throwing.held else 0.0
 	if a > 0.0 and not p.armed:
 		txt(Vector2(right, size.y - 24), "%s   %d" % [game.throwing.NAMES[game.throwing.kind], state.bag.get(game.throwing.kind, 0)], 16, Color(PAPER, a), BOLD, 2, true)
 
@@ -300,6 +316,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.fight.on() and not p.armed and reach.grip.is_empty():
 		rows = [[Controls.hint("takedown"), "Counter!"]] if reach.coming() else []
+	if reach.next and is_instance_valid(reach.next) and not reach.grip.has("who"): rows = [[Controls.hint("takedown"), "Next guard: knock out"]] + ([[Controls.hint("kill"), "Next guard: kill"]] if game.state.know("has.knife") else [])
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
 	for row: Array in rows:
@@ -355,7 +372,11 @@ func _objective() -> void:
 	var step: Dictionary = game.missions.step_of(row.id) if not row.is_empty() else {}
 	var help: String = step.get("help", "")
 	var text: String = step.get("text", "")
-	var high: float = 14.0 + pt(13) + 8 + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + 8
+	text = game.missions.said(text)
+	help = game.missions.said(help)
+	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
+	var others: int = game.missions.under_way().size() - 1
+	var high: float = 14.0 + pt(13) + 8 + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
@@ -364,7 +385,13 @@ func _objective() -> void:
 		y += 10
 		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
-	if pinned: txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
+	for c: Array in clock_:
+		txt(Vector2(x + 18, y + pt(14)), c[0], 14, RED if c[1] else GOLD, BOLD)
+		y += pt(14) + 8
+	if pinned:
+		txt(Vector2(x + 18, y + pt(14)), "Going to: %s" % game.guide.target().get("name", "nobody there now"), 14, GOLD, BOLD)
+		y += pt(14) + 10
+	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
 
 
 ## What has just begun, moved on or been done, in the middle for a moment.
@@ -482,30 +509,35 @@ func _binoculars(mid: Vector2) -> void:
 ## The weapon wheel: what the hands can take up, and what is pointed at.
 func _wheel(mid: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.55))
-	var all: Array = game.HANDS
+	var all: Array = game.RACK
 	var pointed: int = game.wheel_choice()
-	if pointed < 0: pointed = all.find(game.in_hand())
+	if pointed < 0: for i in all.size(): if game.in_hand() in all[i]: pointed = i
 	var part := TAU / all.size()
 	for i in all.size():
-		var id: String = all[i]
-		var mine: bool = game.has_hand(id)
+		var id: String = game.wheel_item(i)
+		var own: Array = all[i].filter(game.has_hand)
+		var mine: bool = not own.is_empty()
 		var a := i * part - PI * 0.5
 		var on := i == pointed
 		var ring := PackedVector2Array()
-		for k in 17: ring.append(mid + Vector2.from_angle(a - part * 0.48 + part * 0.96 * k / 16.0) * 258.0)
-		for k in 17: ring.append(mid + Vector2.from_angle(a + part * 0.47 - part * 0.94 * k / 16.0) * 118.0)
+		for k in 17: ring.append(mid + Vector2.from_angle(a - part * 0.48 + part * 0.96 * k / 16.0) * 262.0)
+		for k in 17: ring.append(mid + Vector2.from_angle(a + part * 0.47 - part * 0.94 * k / 16.0) * 122.0)
 		draw_colored_polygon(ring, Color(GOLD, 0.92) if on and mine else Color(INK, 0.86))
-		var at := mid + Vector2.from_angle(a) * 190.0
+		var at := mid + Vector2.from_angle(a) * 194.0
 		var hue := INK if on and mine else Color(PAPER, 1.0 if mine else 0.22)
-		Icons.draw(self, id, at - Vector2(0, 6), 27, hue)
+		Icons.draw(self, id, at - Vector2(0, 8), 25, hue)
 		var n := ""
 		if id in ["rifle", "pistol"]: n = "%d / %d" % [game.rifle.arms[id].gun.count(), game.state.bag.get(game.rifle.GUNS[id].bag, 0)] if mine else ""
-		elif id not in ["", "knife"]: n = "x%d" % game.state.bag.get(id, 0)
-		txt(at + Vector2(0, 44), n, 15, hue, BOLD, 1)
-	var id: String = all[pointed]
-	var names := {"": "Empty hands", "rifle": "Rifle", "pistol": "Pistol", "knife": "Knife", "flash": "Flashbangs", "smoke": "Smoke grenades", "stone": "Stones", "cracker": "Firecrackers", "thunder": "Thunder charge"}
+		elif id == "crossbow": n = "%d bolts" % game.state.bag.bolt if mine else ""
+		elif not id in ["", "knife", "sword", "spear"]: n = "x%d" % game.state.bag.get(id, 0)
+		txt(at + Vector2(0, 38), n, 14, hue, BOLD, 1)
+		# More of the kind behind it.
+		if own.size() > 1: for k in own.size(): draw_circle(at + Vector2((k - (own.size() - 1) * 0.5) * 11, 50), 3.2, Color(hue, 1.0 if own[k] == id else 0.35))
+	var id: String = game.wheel_item(pointed)
+	var names := {"": "Empty hands", "rifle": "Rifle", "pistol": "Pistol", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow", "flash": "Flashbangs", "smoke": "Smoke grenades", "stone": "Stones", "cracker": "Firecrackers", "thunder": "Thunder charge"}
 	txt(mid + Vector2(0, 2), names[id], 21, PAPER, BOLD, 1, true)
-	txt(mid + Vector2(0, 26), "" if game.has_hand(id) else "you have none", 14, MUTE, BOLD, 1, true)
+	var more: bool = all[pointed].filter(game.has_hand).size() > 1
+	txt(mid + Vector2(0, 26), "" if game.has_hand(id) and not more else ("mouse wheel: next" if more else "you have none"), 14, MUTE, BOLD, 1, true)
 
 
 func _keys_now(p: Node3D) -> Array:
@@ -515,7 +547,8 @@ func _keys_now(p: Node3D) -> Array:
 	if p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
-	elif game.fight.on(): out = [[["fire"], "Stab" if p.knife else "Punch"], [["takedown"], "Kick, counter"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
+	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["reload"], "Load"], [["wheel"], "Weapons"]]
+	elif game.fight.on(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Punch")], [["takedown"], "Kick, counter"], [["aim"], "Hold: lock on, block"], [["jump"], "Dodge"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
 	elif p.holding: out = [[["takedown"], "Knock out"], [["kill"], "Kill"], [["jump"], "Let go"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]

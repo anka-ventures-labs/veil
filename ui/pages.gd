@@ -36,6 +36,7 @@ func title(kind: String) -> String:
 		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
 		"wait": return "Let time pass"
+		"loot": return game.looting.title.left(1).to_upper() + game.looting.title.substr(1) if game.looting and is_instance_valid(game.looting) else ""
 		"sleep": return "Sleep"
 		"clothes": return "What to wear"
 		"talk": return game.talking.get("name", "")
@@ -67,6 +68,13 @@ func rows(kind: String) -> Array[Dictionary]:
 		"trade": _trade(out)
 		"craft": _craft(out)
 		"hideout": _hideout(out)
+		"loot":
+			if game.looting == null or not is_instance_valid(game.looting): return out
+			var all: Dictionary = game.Spoils.of(game.looting)
+			if not all.is_empty(): out.append({"label": "Take everything", "act": game.take_spoils.bind("")})
+			if all.has("uniform") and game.state.worn != "watchman": out.append({"label": "Put on his uniform now", "icon": "uniform", "spoil": "uniform", "act": game.wear_his})
+			for i: String in all: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % all[i] if int(all[i]) > 1 else "", "icon": i, "spoil": i, "act": game.take_spoils.bind(i)})
+			out.append({"label": "Leave", "act": game.open.bind("")})
 		"wait": _wait(out, false)
 		"sleep":
 			_wait(out, true)
@@ -195,6 +203,10 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Minimap", "minimap", [true, false], ["On", "Off"], "The streets around you and the way to your goal.")
 	_pick(out, "Trail on the ground", "trail", [true, false], ["On", "Off"], "Arrows on the ground that lead to your goal.")
 	_pick(out, "Key hints", "strip", [true, false], ["On", "Off"], "The most useful keys, along the bottom.")
+	out.append({"label": "Fighting", "head": true})
+	_pick(out, "Blood", "blood", [true, false], ["On", "Off"])
+	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "When you beat the last enemy near you.")
+	_pick(out, "Takedown camera", "closeup", [true, false], ["On", "Off"], "Shows takedowns from the side.")
 	out.append({"label": "Mouse and keys", "head": true})
 	_slide(out, "Sensitivity", "sensitivity", 0.2, 3.0, percent)
 	_slide(out, "In the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of the above. Magnification is already allowed for.")
@@ -252,7 +264,7 @@ func _trade(out: Array[Dictionary]) -> void:
 			game.state.clothes.append("servant")
 			game.cues.play("coin")})
 	out.append({"label": "Sell", "head": true})
-	for item: String in ["timber", "salvage", "medicine", "rounds", "pistol"]:
+	for item: String in ["timber", "salvage", "medicine", "rounds", "pistol", "bolt", "spear", "sword", "crossbow"]:
 		var row: Dictionary = game.story.goods.items[item]
 		out.append({"label": _lot(row), "note": "%d coin" % game.economy.price(item, false), "item": item, "off": not game.state.has(item, int(row.lot)), "act": func() -> void:
 			if game.economy.sell(item): game.cues.play("coin")})
@@ -320,8 +332,8 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			if not on.is_empty():
 				out.append({"head": "Current mission"})
 				out.append({"big": on.title})
-				out.append({"text": on.why, "size": 16})
-				out.append({"text": game.missions.step_of(on.id).text, "size": 16, "ink": Ink.GOLD})
+				out.append({"text": game.missions.said(on.why), "size": 16})
+				out.append({"text": game.missions.said(game.missions.step_of(on.id).text), "size": 16, "ink": Ink.GOLD})
 			out.append({"head": "Progress"})
 			out.append({"big": game.legend.title()})
 			out.append({"pair": ["Act", game.missions.acts[maxi(1, game.missions.act()) - 1].title]})
@@ -331,6 +343,11 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"pair": ["People killed", str(state.tally.killed)]})
 			out.append({"pair": ["Drums raised", str(state.tally.raised)]})
 			out.append({"text": _trust_words(), "size": 16, "ink": Ink.MUTE})
+		"loot":
+			if row.has("spoil"):
+				out.append({"big": game.Spoils.title(row.spoil, game.story.goods)})
+				out.append({"text": game.Spoils.line(row.spoil, game.story.goods)})
+			else: out.append({"text": "Take weapons, ammunition, food and money from the body.", "ink": Ink.MUTE})
 		"level":
 			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "The story as it was meant.",
 				"ghost": "They notice quickly and look for a long time. The scope gives no distances."}.get(row.get("id", ""), "")})
@@ -364,8 +381,8 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	elif row.get("item", "") == "servant": out.append({"text": game.story.goods.clothes.servant.line})
 	elif row.has("help"): out.append({"text": row.help})
 	out.append({"head": "In your bag"})
-	for item: String in ["coin", "timber", "salvage", "rounds", "pistol", "medicine", "medkit", "ration", "bun", "stone", "cracker", "flash", "smoke", "thunder", "hook", "haws", "strings", "ribbon"]:
-		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon"]: continue
+	for item: String in ["coin", "timber", "salvage", "rounds", "pistol", "bolt", "medicine", "medkit", "ration", "bun", "stone", "cracker", "flash", "smoke", "thunder", "hook", "haws", "strings", "ribbon"]:
+		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "bolt", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
 	out.append({"pair": ["Health", "%d of 100" % int(state.health)]})
 

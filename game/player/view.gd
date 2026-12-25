@@ -21,6 +21,9 @@ var _yaw := 0.0
 var _pitch := 0.0
 ## How far to the side of the player's head the talk is seen from.
 var _beside := 0.56
+var _near_by := 0.0
+var _side := 0.0
+var _from_yaw := 0.0
 
 
 func setup(of: Node3D) -> void:
@@ -113,6 +116,12 @@ func tick(dt: float) -> void:
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
+		if p.drawn:
+			# Close over the shoulder, to see along the bolt.
+			var w: float = game.bow.up
+			global_position = global_position.lerp(_boom_near(p, look), smoothstep(0.0, 1.0, w))
+			_fov = lerpf(base, 38.0, smoothstep(0.0, 1.0, w))
+		_closeup(p, dt)
 		if game.glass_up > 0:
 			# From the eye itself, with the shake of two hands in it.
 			_fov = game.GLASS[game.glass_up - 1]
@@ -125,6 +134,38 @@ func tick(dt: float) -> void:
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
+
+
+func _boom_near(p: Node3D, look: Basis) -> Vector3:
+	var at: Vector3 = p.eye() + look.x * 0.46 + look.z * 1.05 + Vector3(0, 0.08, 0)
+	return at if _fits(at) else p.eye() + look.x * 0.2 + look.z * 0.3
+
+
+## A takedown is watched from the side, as close as there is room for.
+func _closeup(p: Node3D, dt: float) -> void:
+	var on: bool = p.taking and p.doing == "take" and game.settings.of("closeup")
+	_near_by = move_toward(_near_by, 1.0 if on else 0.0, dt * (4.5 if on else 3.0))
+	if on and _side == 0.0:
+		_side = 1.0
+		_from_yaw = p.yaw
+		for s: float in [1.0, -1.0]:
+			if _fits(_beside_him(p, s)) and game.clear(p.chest(), _beside_him(p, s)):
+				_side = s
+				break
+	if _near_by <= 0.0:
+		_side = 0.0
+		return
+	var to := _beside_him(p, _side)
+	if not _fits(to) or not game.clear(p.chest(), to): return
+	var w := smoothstep(0.0, 1.0, _near_by)
+	var mark: Vector3 = p.global_position + Vector3(0, 1.18, 0) + Basis(Vector3.UP, _from_yaw) * Vector3(0, 0, -0.25)
+	var goal := Transform3D(Basis.looking_at(mark - to), to)
+	global_transform = global_transform.interpolate_with(goal, w)
+	_fov = lerpf(_fov, 46.0, w)
+
+
+func _beside_him(p: Node3D, side: float) -> Vector3:
+	return p.global_position + Basis(Vector3.UP, _from_yaw) * Vector3(1.75 * side, 1.45, -1.05)
 
 
 ## Behind the title: the market from the lookout, breathing a little.

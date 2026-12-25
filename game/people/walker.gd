@@ -6,6 +6,8 @@ enum Life { UP, OUT, DEAD }
 
 const LAYER := 2
 const FAR := 90.0
+## Metres from the player within which bodies fall by themselves.
+const TUMBLES := 90.0
 
 var game: Node3D
 var id := 0
@@ -19,6 +21,8 @@ var climbing: Tween
 var rungs := {}
 ## In somebody's grip, with an arm round his neck.
 var held_by: Node3D
+## Where the last blow or bullet went in.
+var struck_on := Vector3.INF
 ## He has told what he knows. Nobody tells it twice.
 var asked := false
 var pace := 1.3
@@ -261,8 +265,18 @@ func go_down(dead: bool, push: Vector3) -> void:
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
 	watch_point(null)
-	person.fall(push)
+	# A blow with a force behind it throws him; one laid down sinks.
+	if push.length() > 0.7 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), velocity)
+	else: person.fall(push)
+	struck_on = Vector3.INF
 	game.bodies.add(self)
+
+
+## The body has come to rest somewhere else than where it was hit.
+func laid(at: Vector3) -> void:
+	if game.player.carrying == self: return
+	global_position = at
+	_track = at
 
 
 func wake() -> void:

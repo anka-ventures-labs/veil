@@ -48,12 +48,13 @@ through a gate and everyone does. The first act teaches the rest.
 
 | Action | Keys | Action | Keys |
 | --- | --- | --- | --- |
-| Walk, look, run | WASD, mouse, Shift | Weapon wheel | hold Tab, or 1 to 9 |
+| Walk, look, run | WASD, mouse, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
 | Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
 | Talk, open, take | E | Scope, three zoom levels | Enter |
-| Punch or stab, kick or counter | Left mouse, F | Fire or throw, reload | Left mouse, R |
+| Hit, kick or counter | Left mouse, F | Fire or throw, reload | Left mouse, R |
 | Lock on and block, dodge | Right mouse, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |
+| From behind: knock out, kill, hold | F, Q, hold F | Throw the knife | G |
 | All controls | ? | Whistle, quick throw | H, G |
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three

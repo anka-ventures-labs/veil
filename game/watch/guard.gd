@@ -637,6 +637,20 @@ func stun(seconds: float) -> void:
 	act("hit")
 
 
+## Waits for his turn on the move, a little out of reach and to one side.
+func _circle(dt: float) -> void:
+	pose("ready")
+	_again -= dt
+	if _again > 0.0: return
+	_again = randf_range(0.7, 1.4)
+	var p: Vector3 = game.player.global_position
+	var from := global_position - p
+	from.y = 0.0
+	if from.length() < 0.2: from = -forward()
+	var to := p + from.normalized().rotated(Vector3.UP, (0.7 if id % 2 == 0 else -0.7)) * randf_range(2.6, 3.4)
+	if game.clear(global_position + Vector3(0, 1, 0), to + Vector3(0, 1, 0)): super.go(game.ways.nearest(to), 1.5, true)
+
+
 ## Is there room for one more at him? Two at a time, or it is no fight.
 func _my_turn() -> bool:
 	var n := 0
@@ -656,7 +670,7 @@ func _strike(dt: float) -> void:
 	halt()
 	if _reload > 0.0: return
 	if striking < 0.0 and not _my_turn():
-		pose("ready")
+		_circle(dt)
 		return
 	if striking < 0.0:
 		# A blow at a ghost comes late.

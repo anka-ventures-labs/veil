@@ -72,7 +72,10 @@ func play() -> void:
 	press("takedown", false)
 	press("takedown")
 	check(await until(func() -> bool: return g.life == g.Life.OUT, 5.0), "a guard is put to sleep", [game.reach.grip.get("label"), g.global_position.distance_to(p.global_position), p.doing, g.Mind.keys()[g.mind]])
-	check(use_named("Search the body") and "watchman" in game.state.clothes, "and lends his coat")
+	check(use_named("Search the body"), "he is searched")
+	await seconds(1.1)
+	game.take_spoils()
+	check("watchman" in game.state.clothes, "and lends his coat")
 	var jin: Node3D = game.court.who("jin")
 	game.state.hour = 9.0
 	game.watch.forget_all()

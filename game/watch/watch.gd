@@ -15,8 +15,8 @@ const RESERVES := 10
 const WARY := {"drum": 14.0, "body": 10.0, "shot": 6.0}
 const MOST_WARY := 60.0
 ## What the watch does to a man it has beaten to the ground.
-const KNOWN_DAYS := 3.0
-const CONFISCATED := ["rounds", "pistol", "thunder", "cracker", "flash", "smoke"]
+const KNOWN_DAYS := 1.0
+const CONFISCATED := ["rounds", "pistol", "thunder", "cracker", "flash", "smoke", "spear", "sword", "crossbow", "bolt"]
 ## A gun in the chest, beside `pistol`, which is its rounds.
 const GUN_IN_CHEST := {"rifle": "rifle", "pistol": "sidearm"}
 
@@ -614,6 +614,8 @@ func taken(cause := "beaten") -> Dictionary:
 	for what: String in CONFISCATED:
 		if state.bag.get(what, 0) > 0: items[what] = state.bag[what]
 		state.bag[what] = 0
+	if state.bag.crossbow == 0: state.wound = false
+	game.player.wields = ""
 	if game.player.armed: items[GUN_IN_CHEST[game.rifle.in_hand()]] = 1
 	var loaded: Dictionary = game.rifle.unload()
 	for what: String in loaded: items[what] = items.get(what, 0) + loaded[what]

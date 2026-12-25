@@ -30,16 +30,15 @@ const ACTIONS := {
 	"slot2": ["Rifle", ["key:50"], []],
 	"slot3": ["Pistol", ["key:51"], []],
 	"slot4": ["Knife", ["key:52"], []],
-	"slot5": ["Flashbangs", ["key:53"], []],
-	"slot6": ["Smoke grenades", ["key:54"], []],
-	"slot7": ["Stones", ["key:55"], []],
-	"slot8": ["Firecrackers", ["key:56"], []],
-	"slot9": ["Thunder charge", ["key:57"], []],
+	"slot5": ["Sword or spear", ["key:53"], []],
+	"slot6": ["Crossbow", ["key:54"], []],
+	"slot7": ["Grenades (again: next kind)", ["key:55"], []],
+	"slot8": ["Stones, firecrackers", ["key:56"], []],
 	"glass": ["Binoculars: closer, then away", ["key:86"], []],
 	"goggles": ["Night vision", ["key:78"], []],
 	"draw": ["Take out or put away the gun", ["key:88"], ["pad:3"]],
 	"swap": ["Rifle or pistol", ["key:96"], []],
-	"throw": ["Quick throw: hold to aim", ["key:71"], ["pad:10"]],
+	"throw": ["Quick throw: hold to aim; throws the knife", ["key:71"], ["pad:10"]],
 	"lean_left": ["Lean left in the scope", ["key:81"], ["pad:9"]],
 	"lean_right": ["Lean right in the scope", ["key:69"], ["pad:10"]],
 	"zero_up": ["Scope: aim farther", ["key:46"], []],
@@ -59,7 +58,7 @@ const ACTIONS := {
 const GROUPS := [
 	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "whistle", "glass", "goggles", "heal"]],
 	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
-	["Fight and weapons", ["fire", "takedown", "aim", "jump", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8", "slot9"]],
+	["Fight and weapons", ["fire", "takedown", "aim", "jump", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
 	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}

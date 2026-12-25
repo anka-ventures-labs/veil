@@ -221,7 +221,7 @@ func _hands() -> void:
 	key("wheel", false)
 	await seconds(1.0)
 	check(not game.wheel_up and game.in_hand() == "rifle", "and letting go takes it", game.in_hand())
-	await tap("slot7")
+	await tap("slot8")
 	await seconds(0.3)
 	var had: int = game.state.bag.stone
 	key("fire")

@@ -3,7 +3,7 @@ extends RefCounted
 ## 1 enough to draw a sword. Weighed a few times a second for all watchers.
 
 ## Seconds a described face stays in the watch's mind.
-const REMEMBERED := 420.0
+const REMEMBERED := 240.0
 const GOES_UNDER := 0.6
 const CLOSE := 4.5
 const EDGE := 7.0
@@ -42,7 +42,7 @@ func weigh(game: Node3D) -> void:
 	var reasons: Array = []
 	_shown = 0.0
 	# A knife in the open hand is seen from a few steps off.
-	if p.knife: _shown = maxf(_shown, 9.0)
+	if p.wields != "" and not (p.wields == "spear" and state.worn == "watchman"): _shown = maxf(_shown, 9.0 if p.knife else 16.0)
 	if p.armed: _shown = game.rifle.shows() if game.rifle.has_method("shows") else INF
 	if p.carrying: reasons.append([1.0, "Carrying a body"])
 	if p.taking: reasons.append([1.0, "Seen with your hands on someone"])
@@ -116,4 +116,5 @@ func _blends(game: Node3D, p: Node3D, passes: bool) -> float:
 
 
 func describe(clothes: String, now: float, seconds := REMEMBERED) -> void:
-	if clothes != "field": described[clothes] = maxf(described.get(clothes, 0.0), now + seconds)
+	# One guard's coat is like another.
+	if clothes not in ["field", "watchman"]: described[clothes] = maxf(described.get(clothes, 0.0), now + seconds)

@@ -163,6 +163,17 @@ func _next_shot() -> void:
 			_cast[g[0]].to = _on_ground(g[1])
 			_cast[g[0]].pace = float(g[2])
 	_aim(0.0)
+	_sharpen()
+
+
+## Everybody is drawn as near as he is to the camera. The game goes by how far
+## they are from the player, who may be on the other side of the mountain: then
+## faces come without eyes.
+func _sharpen() -> void:
+	for c: Dictionary in _cast.values(): c.person.detail(0)
+	for list: Array in [game.court.six, game.court.folk, game.watch.guards, game.crowd.people]:
+		for who: Node3D in list:
+			if is_instance_valid(who) and who.visible and who.global_position.distance_to(_camera.global_position) < 24.0: who.person.detail(0)
 
 
 func _physics_process(dt: float) -> void:
@@ -178,6 +189,7 @@ func _physics_process(dt: float) -> void:
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	_sure = maxf(0.0, _sure - dt)
 	_aim(clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0))
+	if Engine.get_physics_frames() % 15 == 0: _sharpen()
 	var fade: String = s.get("fade", "")
 	black = 0.0
 	if fade in ["in", "both"]: black = maxf(black, 1.0 - _time / 0.9)

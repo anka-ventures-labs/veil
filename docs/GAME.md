@@ -28,6 +28,9 @@ plain boxes, until then.
 | `game/player/` | Body, camera, the two guns (`rifle.gd`), the hands and models that hold them (`held.gd`), throwing, reach |
 | `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
 | `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
+| `game/player/bow.gd` | The crossbow, its bolts, and the knife when it is thrown |
+| `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
+| `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
 | `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
 | `ui/stealth.gd` | Light and the last footstep, on the screen |
@@ -106,7 +109,7 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 
 ## Known gaps
 
-- Nobody has played it by hand with a mouse or gamepad. Balance is a first guess.
+- Only the owner has played it by hand, on an M2 laptop. Balance is a first guess.
 - New people speak in subtitles over a murmur. There are no recordings of them.
 - `tests/game_campaign.gd` plays every main mission, but takes the shortest way through
   acts 2 to 4. That each place can be got into is held by `tests/game_breakin.gd`.
@@ -125,6 +128,13 @@ laid over Atum World's data sheets.
 - **Trigger.** `pull()` and `let_go()`; `fire()` is both. The bolt is worked 0.22 s after
   the trigger is let go, so one can hold it and watch the hit through the scope.
 - **Rest.** Something solid 0.1 to 0.65 m below the eye, just ahead, steadies the gun.
+- **Uniforms.** A guard's coat is never the one they look for: `Disguise.describe` passes over it. Other
+  clothes are known for four minutes, or a day after a beating, and for no longer than the next night's sleep.
+- **What is lost.** A beating costs guns, blades, ammunition and grenades, and half the coin over five. The
+  knife, binoculars, food and medicine stay. `taken_back` is then followed by itself, and afterwards
+  whichever mission was followed before.
+- **Missions against the clock.** `limit` names the row in `state.later` that ends a mission; `open` on a
+  step gives the hours it can be done in. `Missions.clock` puts both into words for the tracker and the log.
 - **Seen.** `shows()` is the distance in metres at which somebody sees that he is
   armed: 0 with empty hands, INF with the rifle, 9 with the pistol lowered, 25 aimed.
 - **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half

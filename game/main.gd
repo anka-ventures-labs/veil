@@ -34,6 +34,8 @@ const Encounters := preload("res://game/people/encounters.gd")
 const Guide := preload("res://game/guide.gd")
 const Fight := preload("res://game/player/fight.gd")
 const Healing := preload("res://game/healing.gd")
+const Bow := preload("res://game/player/bow.gd")
+const Spoils := preload("res://game/people/spoils.gd")
 const Goggles := preload("res://game/goggles.gd")
 const Trail := preload("res://game/trail.gd")
 const Lessons := preload("res://game/lessons.gd")
@@ -49,7 +51,10 @@ const CELL := 4.0
 ## Keys that a lesson can end with. See lessons.gd.
 const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "heal", "wheel", "bag", "aim", "goggles", "glass"]
 ## What the hands can take up, in the order of the keys 1 to 6.
-const HANDS := ["", "rifle", "pistol", "knife", "flash", "smoke", "stone", "cracker", "thunder"]
+const HANDS := ["", "rifle", "pistol", "knife", "sword", "spear", "crossbow", "flash", "smoke", "thunder", "stone", "cracker"]
+## The same by the keys 1 to 8, and by the parts of the weapon wheel. A key
+## pressed again takes the next of its kind.
+const RACK := [[""], ["rifle"], ["pistol"], ["knife"], ["sword", "spear"], ["crossbow"], ["flash", "smoke", "thunder"], ["stone", "cracker"]]
 ## Of those with a name in the story, the only one who is an enemy.
 const FOES := ["cao"]
 ## How far binoculars bring things, degrees of view, and seconds to mark a man.
@@ -89,6 +94,10 @@ var encounters: RefCounted
 var guide: RefCounted
 var trail: Node3D
 var fight: Node
+var bow: Node3D
+## Whose pockets are open.
+var looting: Node3D
+var _wheel_pick := {}
 var healing: RefCounted
 var goggles: CanvasLayer
 ## The binoculars are up: 0, or which power. And who has been marked with them.
@@ -257,12 +266,16 @@ func begin(data: Dictionary) -> void:
 	trail = Trail.new()
 	fight = Fight.new()
 	fight.game = self
+	bow = Bow.new()
+	bow.game = self
+	looting = null
+	_wheel_pick.clear()
 	healing = Healing.new(self)
 	goggles = Goggles.new()
 	goggles.game = self
 	glass_up = 0
 	marked.clear()
-	for part: Node in [fight, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
+	for part: Node in [fight, bow, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
 	trail.game = self
 	player.struck.connect(func(_from: Vector3) -> void: _hurt_at = state.elapsed)
 	player.setup(self)
@@ -323,6 +336,8 @@ func _restore(data: Dictionary) -> void:
 	watch.unpack(data.watch)
 	court.unpack(data.court)
 	disguise.described = data.described
+	# Earlier saves knew a guard by his uniform.
+	disguise.described.erase("watchman")
 	doors.unpack(data.doors)
 	var people := {}
 	for who: Node3D in watch.guards + court.six + court.folk: people[who.id] = who
@@ -350,6 +365,7 @@ func _physics_process(dt: float) -> void:
 	ways.tick()
 	if _frame % 3 == 0: _sort_near()
 	fight.tick(dt)
+	bow.tick(dt)
 	player.tick(dt)
 	_look_through(dt)
 	if _frame % 6 == 0: _weigh()
@@ -392,6 +408,7 @@ func _process(dt: float) -> void:
 
 func _second() -> void:
 	healing.tick()
+	fx.bloody = settings.of("blood")
 	bodies.tick()
 	court.tidy()
 	watch.lanterns(world.night)
@@ -435,7 +452,7 @@ func _sort_near() -> void:
 			var cell := Vector2i(floori(who.global_position.x / CELL), floori(who.global_position.z / CELL))
 			if _near.has(cell): _near[cell].append(who)
 			else: _near[cell] = [who]
-			if (_frame / 3 + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or (player.scoped and who.away < 130.0) else (1 if who.away < 70.0 else 2))
+			if (_frame / 3 + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or ((player.scoped or glass_up > 0) and who.away < 130.0) else (1 if who.away < 70.0 else 2))
 
 
 func _weigh() -> void:
@@ -692,20 +709,26 @@ func _mission_began(row: Dictionary) -> void:
 	if not row.get("side", false) and int(row.act) > int(state.missions.get("told", 1)):
 		state.missions.told = int(row.act)
 		tales.append(["", "", "act_two", "act_three", "act_four", "act_five"][int(row.act)])
-	guide.card("begun", row.title, row.why)
+	# What was taken is wanted back before anything else.
+	if row.id == "taken_back" and missions.followed().get("id", "") != row.id:
+		state.missions.before = missions.followed().get("id", "")
+		missions.follow(row.id)
+		state.tracked = ""
+	guide.card("begun", row.title, missions.said(row.why))
 	guide.cards[-1].side = row.get("side", false)
 	cues.play("learnt")
 	ui.objective()
 
 
 func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
-	if step != row.steps[0] and row.id == missions.followed().get("id", ""): guide.card("step", step.text)
+	if step != row.steps[0] and row.id == missions.followed().get("id", ""): guide.card("step", missions.said(step.text))
 	guide.call_deferred("look")
 	ui.objective()
 
 
 func _mission_ended(row: Dictionary) -> void:
 	guide.card("done", row.title)
+	if row.id == "taken_back" and missions.doing(state.missions.get("before", "")): missions.follow(state.missions.before)
 	cues.play("learnt")
 	ui.objective()
 	if not telling and tales.is_empty(): call_deferred("autosave")
@@ -739,6 +762,9 @@ func _ask(w: PackedStringArray) -> bool:
 		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
 	if player.gone: return false
 	if w.size() == 4: return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
+	if w[1] == "evidence":
+		var chest: Variant = find({"evidence": true})
+		return chest != null and at.distance_to(chest) < w[2].to_float()
 	var to: Variant = find({"who": w[1]} if court.who(w[1]) else ({"perch": w[1]} if not perch(w[1]).is_empty() else {"place": w[1]}))
 	return to != null and at.distance_to(to) < w[2].to_float()
 
@@ -926,6 +952,8 @@ func wait_until(hour: float, asleep: bool) -> void:
 	if hours < 0.05: hours = 24.0
 	if asleep:
 		healing.add(hours * 25.0)
+		# By morning nobody goes looking for a coat.
+		disguise.described.clear()
 		state.tally.nights += 1
 	else: healing.add(hours * Healing.WAITING)
 	state.elapsed += hours * 60.0
@@ -1071,8 +1099,14 @@ func _play_key(e: InputEvent) -> void:
 	for action: String in TAUGHT: if e.is_action_pressed(action): lessons.did(action)
 	if e.is_action_pressed("wheel") and not p.scoped: _wheel(true)
 	elif e.is_action_released("wheel"): _wheel(false)
-	if wheel_up: return
-	if not p.scoped: for i in HANDS.size(): if e.is_action_pressed("slot%d" % (i + 1)): equip(HANDS[i])
+	if wheel_up:
+		var by := 1 if e.is_action_pressed("zoom_out") else (-1 if e.is_action_pressed("zoom_in") else 0)
+		var part := wheel_choice()
+		if by != 0 and part >= 0:
+			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(in_hand())))) + by
+			cues.play("focus")
+		return
+	if not p.scoped: for i in RACK.size(): if e.is_action_pressed("slot%d" % (i + 1)): _from_rack(i)
 	if e.is_action_pressed("aim"): _aim_down()
 	elif e.is_action_released("aim"): _aim_up()
 	if e.is_action_pressed("fire"): _strike()
@@ -1088,6 +1122,7 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("swap") and not p.scoped: rifle.swap()
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
+		elif p.wields == "crossbow": bow.wind()
 	elif e.is_action_pressed("jump"): p.jump()
 	elif e.is_action_pressed("crouch") and not settings.of("hold_crouch"): p.crouch(not p.crouched)
 	elif e.is_action_pressed("takedown"): _grapple()
@@ -1106,6 +1141,7 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("zero_down"): rifle.turn_dial(-1)
 	elif p.scoped and e.is_action_pressed("zoom_in"): rifle.zoom(1)
 	elif p.scoped and e.is_action_pressed("zoom_out"): rifle.zoom(-1)
+	elif e.is_action_pressed("throw") and p.knife: bow.throw_knife()
 	elif e.is_action_pressed("throw") and not p.scoped: throwing.begin()
 	elif e.is_action_released("throw"): throwing.release()
 	elif e.is_action_pressed("use") and not p.scoped:
@@ -1120,28 +1156,30 @@ func _play_key(e: InputEvent) -> void:
 ## What is in the hands now: "", a gun, or something to throw.
 func in_hand() -> String:
 	if player.armed: return rifle.which
-	if player.knife: return "knife"
+	if player.wields != "": return player.wields
 	return throwing.kind if throwing.held else ""
 
 
 func has_hand(id: String) -> bool:
 	if id == "": return true
-	if id == "knife": return state.know("has.knife")
+	if id == "knife": return state.know("has.knife") and not bow.knife_out
 	return rifle.have(id) if id in ["rifle", "pistol"] else state.has(id)
 
 
 func equip(id: String) -> void:
 	if not has_hand(id):
-		note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife yet."}.get(id, "You have none left."))
+		note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
 		return
 	throwing.held = false
-	player.knife = id == "knife"
+	if not id in ["knife", "sword", "spear", "crossbow"]: player.wields = ""
 	if id in ["rifle", "pistol"]:
 		if rifle.which != id: rifle.swap()
 		if not player.armed: draw_rifle(true)
 		return
 	if player.armed: draw_rifle(false)
-	if id == "knife": cues.play("sword_draw", player.eye(), 14.0)
+	if id in ["knife", "sword", "spear", "crossbow"]:
+		player.wields = id
+		cues.play("sword_draw" if id != "crossbow" else "cloth", player.eye(), 8.0 if id == "sword" else 14.0)
 	elif id != "":
 		throwing.choose(throwing.KINDS.find(id))
 		throwing.held = true
@@ -1157,17 +1195,34 @@ func _wheel(on: bool) -> void:
 	wheel_up = on
 	if not testing: Engine.time_scale = 0.2 if on else 1.0
 	if on:
+		_wheel_pick.clear()
 		wheel_at = Vector2.ZERO
 		throwing.cancel()
 		return
 	var i := wheel_choice()
-	if i >= 0 and HANDS[i] != in_hand(): equip(HANDS[i])
+	if i >= 0:
+		var id := wheel_item(i)
+		if id != in_hand(): equip(id)
+
+
+## What a part of the wheel offers: what was chosen with the mouse wheel, or
+## the first of its kind that he has.
+func wheel_item(i: int) -> String:
+	var kind: Array = RACK[i]
+	var mine: Array = kind.filter(has_hand)
+	if mine.is_empty(): return kind[0]
+	return mine[posmod(int(_wheel_pick.get(i, maxi(0, mine.find(in_hand())))), mine.size())]
+
+
+func _from_rack(i: int) -> void:
+	var mine: Array = RACK[i].filter(has_hand)
+	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size()])
 
 
 ## Which part of the wheel the hand points at, or -1 while it has not moved.
 func wheel_choice() -> int:
 	if wheel_at.length() < 26.0: return -1
-	return posmod(roundi((wheel_at.angle() + PI * 0.5) / (TAU / HANDS.size())), HANDS.size())
+	return posmod(roundi((wheel_at.angle() + PI * 0.5) / (TAU / RACK.size())), RACK.size())
 
 
 ## Holding aims for as long as it is held. A quick press keeps the aim until
@@ -1180,14 +1235,22 @@ func _aim_down() -> void:
 	if player.scoped:
 		player.scoped = false
 		_aimed_at = -9.0
+	elif player.wields == "crossbow":
+		if player.drawn:
+			bow.raise(false)
+			_aimed_at = -9.0
+		else: bow.raise(true)
 	elif not player.armed:
 		# With the hands free it is for whoever there is to fight, and else for the gun.
 		fight.lock(true)
-		if not fight.locked and not player.knife: _raise_rifle()
+		if not fight.locked and player.wields == "": _raise_rifle()
 	else: _raise_rifle()
 
 
 func _aim_up() -> void:
+	if player.wields == "crossbow":
+		if Time.get_ticks_msec() / 1000.0 - _aimed_at > TAP: bow.raise(false)
+		return
 	if fight.locked:
 		fight.lock(false)
 		return
@@ -1207,9 +1270,10 @@ func _scope_step() -> void:
 
 func _strike() -> void:
 	if player.armed: rifle.pull()
+	elif player.wields == "crossbow": bow.loose()
 	elif throwing.held: throwing.begin()
 	# From behind, one who suspects nothing is taken down. Anybody else is fought.
-	elif reach.grip.has("who") and reach.grip.who.is_in_group("watch") and not reach.grip.who.active(): reach.press(player.knife)
+	elif reach.grip.has("who") and reach.grip.who.is_in_group("watch") and not reach.grip.who.active(): reach.press(player.wields in ["knife", "sword"])
 	else: fight.strike()
 
 
@@ -1230,6 +1294,59 @@ func friendly(who: Node3D) -> bool:
 
 func _care(id: String) -> void:
 	healing.care(id)
+
+
+# ------------------------------------------------------------- how it feels
+
+## The world stands still for a blink when a blow lands.
+func stop_short(seconds: float) -> void:
+	if testing or wheel_up or Engine.time_scale < 0.9: return
+	Engine.time_scale = 0.04
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	if Engine.time_scale < 0.05: Engine.time_scale = 1.0
+
+
+## And runs slow for a moment when the last man near is beaten.
+func hold_breath(last: bool) -> void:
+	if testing or wheel_up or not last or not settings.of("slow"): return
+	Engine.time_scale = 0.28
+	await get_tree().create_timer(0.75, true, false, true).timeout
+	if absf(Engine.time_scale - 0.28) < 0.01: Engine.time_scale = 1.0
+
+
+# ------------------------------------------------------------------- looting
+
+func loot(who: Node3D) -> void:
+	player.begin("search", 0.9, func() -> void:
+		if not is_instance_valid(who): return
+		looting = who
+		open("loot"))
+	player.person.pose("search")
+	cues.play("pick")
+
+
+## One thing, or with "" all of it.
+func take_spoils(item := "") -> void:
+	if looting == null or not is_instance_valid(looting):
+		open("")
+		return
+	var all: Dictionary = Spoils.of(looting)
+	var got: Array = []
+	for i: String in ([item] if item != "" else all.keys()):
+		got.append(Spoils.title(i, story.goods) + (" x%d" % all[i] if int(all[i]) > 1 else ""))
+		Spoils.take(looting, i, self)
+	cues.play("coin" if item == "coin" else "pick")
+	if not got.is_empty(): note("Took: " + ", ".join(got) + ".")
+	if all.is_empty():
+		var r: Dictionary = bodies.row_of(looting)
+		if not r.is_empty(): r.stripped = true
+		open("")
+
+
+## His coat over one's own, there and then.
+func wear_his() -> void:
+	Spoils.take(looting, "uniform", self)
+	change_clothes("watchman")
 
 
 # --------------------------------------------------------------- binoculars
@@ -1287,7 +1404,7 @@ func draw_rifle(on: bool) -> void:
 	player.scoped = false
 	throwing.cancel()
 	throwing.held = false
-	if on: player.knife = false
+	if on: player.wields = ""
 	cues.play("draw_rifle" if rifle.which == "rifle" else "cloth", player.eye())
 	watch.noise(player.global_position, 2.5, "draw")
 

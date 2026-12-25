@@ -18,6 +18,11 @@ func play() -> void:
 	await _armor()
 	await _healing()
 	await _gone()
+	await _spoils()
+	await _bow()
+	await _silent()
+	await _falls()
+	await _caught()
 
 
 func key(action: String, down := true) -> void:
@@ -353,3 +358,197 @@ func _gone() -> void:
 	game.ui.hud.queue_redraw()
 	await seconds(0.2)
 	check(not game.fight.locked and not game.fight.on() and game.marked.is_empty(), "gone, the fight is over")
+
+
+func _spoils() -> void:
+	part("What a body has on it")
+	var kinds := {}
+	for bow: bool in [false, true]:
+		await fresh(10.0)
+		await empty_streets()
+		await put(YARD, PI * 0.5)
+		var g := one_guard(YARD + Vector3(-1.2, 0, 0), 0.0, bow)
+		game.knocked(g, Vector3.ZERO)
+		await seconds(0.3)
+		game.reach.look()
+		check(use_named("Search the body"), "he can be searched")
+		await seconds(1.2)
+		check(game.page == "loot", "and what he has is shown", game.page)
+		var has: Dictionary = game.Spoils.of(g)
+		kinds.merge(has)
+		check(has.has("uniform") and has.has("crossbow" if bow else "spear"), "a uniform and a %s" % ("crossbow" if bow else "spear"), has)
+		game.disguise.described["watchman"] = 1e9
+		game.take_spoils()
+		check(game.page == "" and "watchman" in game.state.clothes and game.has_hand("crossbow" if bow else "spear") and not game.disguise.described.has("watchman"), "all of it can be taken")
+	check(kinds.bolt >= 5, "bolts with the crossbow", kinds)
+	game.state.worn = "watchman"
+	game.disguise.describe("watchman", game.state.elapsed)
+	check(not game.disguise.described.has("watchman"), "one guard's uniform is like another")
+	var g: Node3D = await ring(2.6)
+	game.state.bag.merge({"spear": 1, "sword": 1}, true)
+	g.staggered = 60.0
+	for id: String in ["spear", "sword"]:
+		if not g.up(): g = await ring(2.6)
+		game.state.bag.merge({"spear": 1, "sword": 1}, true)
+		g.staggered = 60.0
+		game.equip(id)
+		await seconds(0.3)
+		check(game.in_hand() == id and game.player.person._prop == id, "the %s is taken in the hands" % id, game.in_hand())
+		var blows := 0
+		while g.up() and blows < 6:
+			await tap("fire")
+			await seconds(0.8)
+			blows += 1
+		check(g.life == g.Life.DEAD and blows <= 3, "and kills in %d" % blows)
+
+
+func _bow() -> void:
+	part("The crossbow and the thrown knife")
+	var g: Node3D = await ring(22.0, false)
+	var p: Node3D = game.player
+	game.state.bag.merge({"crossbow": 1, "bolt": 4}, true)
+	game.equip("crossbow")
+	await seconds(0.2)
+	await tap("reload")
+	await seconds(2.8)
+	check(game.state.wound, "it is wound")
+	key("aim")
+	await seconds(0.6)
+	check(p.drawn and game.view.fov < 45.0, "right mouse brings it to the shoulder", game.view.fov)
+	for i in 30:
+		var d: Vector3 = g.global_position + Vector3(0, 1.2, 0) - game.view.global_position
+		p.yaw = atan2(-d.x, -d.z)
+		p.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		await physics_frame
+	await tap("fire")
+	await seconds(1.2)
+	check(g.life == g.Life.DEAD and game.state.bag.bolt == 3, "one who suspects nothing dies of it at 22 m", [g.life, game.state.bag.bolt])
+	key("aim", false)
+	g = await ring(9.0, false)
+	p = game.player
+	game.equip("knife")
+	await seconds(0.3)
+	for i in 30:
+		var d: Vector3 = g.global_position + Vector3(0, 1.25, 0) - game.view.global_position
+		p.yaw = atan2(-d.x, -d.z)
+		p.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		await physics_frame
+	await tap("throw")
+	await seconds(1.2)
+	check(g.life == g.Life.DEAD and not game.has_hand("knife"), "a thrown knife too, and it is gone", g.life)
+	await put(g.global_position + Vector3(0.8, 0, 0))
+	game.reach.look()
+	check(game.bow.offers(p.global_position).size() == 1, "until it is picked up")
+	game.bow.offers(p.global_position)[0].act.call()
+	check(game.has_hand("knife"), "again")
+	game.equip("knife")
+	p.pitch = 1.2
+	await seconds(0.2)
+	await tap("throw")
+	await seconds(4.0)
+	check(game.has_hand("knife") or game.bow.drops.size() == 1, "one thrown at the sky is not lost for good")
+	# The world stands still and runs slow only for a moment, on a real clock.
+	game.testing = false
+	game.stop_short(0.05)
+	var held: float = Engine.time_scale
+	game.hold_breath(true)
+	await create_timer(0.4, true, false, true).timeout
+	var after: float = Engine.time_scale
+	game.hold_breath(true)
+	var slow: float = Engine.time_scale
+	await create_timer(1.0, true, false, true).timeout
+	game.testing = true
+	check(held < 0.1 and slow < 0.5 and Engine.time_scale == 1.0, "time stops for a blow, slows for the last one, and goes on", [held, after, slow, Engine.time_scale])
+
+
+func _silent() -> void:
+	part("From behind")
+	for kill: bool in [false, true]:
+		var g: Node3D = await ring(1.6, false)
+		var p: Node3D = game.player
+		# His post faces the player: he is turning round as the key goes down.
+		g.rotation.y = PI * 0.5
+		var other := one_guard(YARD + Vector3(-5.0, 0, 1.5), PI * 0.5)
+		await seconds(0.1)
+		game.reach.look()
+		await tap("kill" if kill else "takedown")
+		await seconds(1.7)
+		check(g.life == (g.Life.DEAD if kill else g.Life.OUT), "with the knife he dies" if kill else "with the arm he sleeps", g.life)
+		check(game.reach.next == other, "and the next one can be reached at once", game.reach.next)
+		await tap("kill" if kill else "takedown")
+		await seconds(1.2)
+		check(not other.up(), "in one rush", [other.life, p.global_position.distance_to(other.global_position), p.doing, game.reach.next])
+
+
+func _falls() -> void:
+	part("Bodies")
+	var bad: Array = []
+	for i in 6:
+		await fresh(10.0)
+		await empty_streets()
+		await put(YARD, PI * 0.5)
+		var g := one_guard(YARD + Vector3(-4, 0, 0), randf() * TAU)
+		await seconds(0.3)
+		var way := Vector3(-1, 0, randf_range(-1, 1)).normalized()
+		game.killed(g, way * [0.9, 1.6, 2.4, 2.4, 5.0, 5.0][i], "shot")
+		check(g.person._tumble != null, "a force throws him") if i == 0 else null
+		await seconds(4.5)
+		var b: Skeleton3D = g.person._bones
+		var low := INF
+		var high := -INF
+		for n: String in ["Head", "Pelvis", "L Foot", "R Foot", "L Hand", "R Hand"]:
+			var y: float = (g.person._world() * b.get_bone_global_pose(b.find_bone(n)).origin).y - g.global_position.y
+			low = minf(low, y)
+			high = maxf(high, y)
+		if g.person._tumble != null: bad.append("never still")
+		if not is_finite(low) or low < -0.25 or high > 0.75: bad.append([low, high])
+		if g.global_position.distance_to(YARD) > 14.0 or absf(g.global_position.y) > 0.4: bad.append(g.global_position)
+	check(bad.is_empty(), "and he comes to rest on the ground, where the game says that he is", bad)
+
+
+func _caught() -> void:
+	part("Beaten, and what then")
+	await fresh(10.0)
+	await empty_streets()
+	await put(YARD)
+	game.state.facts.merge({"has.knife": true, "has.glass": true}, true)
+	game.state.missions.told = 2
+	game.missions.begin("teahouse")
+	game.state.bag.merge({"sword": 1}, true)
+	game.equip("sword")
+	await seconds(0.6)
+	game.player.hurt(500.0, Vector3.ZERO)
+	await until(func() -> bool: return not game.player.gone, 10.0)
+	await seconds(1.0)
+	while game.page != "":
+		if game.page == "scene": game.cinema.finish()
+		elif game.page == "tale": game.turn_tale()
+		else: game.open("")
+		await seconds(0.1)
+	await seconds(0.6)
+	check(game.missions.followed().get("id", "") == "taken_back", "getting it back is the mission at hand", game.missions.followed().get("id"))
+	check(game.has_hand("knife") and game.state.know("has.glass"), "he keeps the knife and the binoculars")
+	check(game.in_hand() == "" and not game.has_hand("sword") and game.state.evidence.items.get("sword") == 1, "and not the sword that was in his hand", game.in_hand())
+	game.wait_until(7.0, true)
+	check(game.disguise.described.is_empty(), "a night's sleep, and no clothes are looked for")
+	var to: Dictionary = game.guide.target()
+	check(not to.is_empty() and to.at.distance_to(game.state.evidence.at) < 1.0, "the marker leads to the chest")
+	check(not "[" in game.missions.said(game.missions.step_of("taken_back").text), "which is named", game.missions.said(game.missions.step_of("taken_back").text))
+	await put(game.ways.nearest(game.state.evidence.at))
+	await seconds(0.6)
+	check(game.missions.step_of("taken_back").get("id", "") == "chest", "there, it says what to do next", game.missions.step_of("taken_back"))
+	game.watch.recover()
+	await until(func() -> bool: return not game.missions.doing("taken_back"), 5.0)
+	check(game.rifle.have("rifle") and game.missions.followed().get("id", "") == "teahouse", "done, the one before is taken up again", game.missions.followed().get("id"))
+	game.state.missions.at = {"names": 0, "only_door": 0}
+	game.state.later = [[game.state.day * 24.0 + game.state.hour + 30.0, "fate qiao taken"]]
+	check(game.missions.clock("names")[0][0] == "Time left: 1 d 6 h", "a mission that runs out says when", game.missions.clock("names"))
+	game.state.hour = 14.0
+	check("in 19 h" in game.missions.clock("only_door")[0][0], "and one for certain hours, in how long", game.missions.clock("only_door"))
+	game.open("map")
+	game.ui.book.leaf = 1
+	var ids: Array = game.ui.book._journal().map(func(r: Dictionary) -> String: return r.id)
+	game.ui.book.at = ids.find("only_door")
+	game.ui.book.choose()
+	check(game.missions.followed().id == "only_door", "any can be picked from the list", ids)
+	game.open("")

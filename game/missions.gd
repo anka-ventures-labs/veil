@@ -154,6 +154,45 @@ func go(id: String, step: String) -> void:
 	push_error("No step %s in %s" % [step, id])
 
 
+## Words with what is only known now put in for [evidence].
+func said(text: String) -> String:
+	return text.replace("[evidence]", state.evidence.get("name", "the barracks"))
+
+
+## What the clock has to do with it: [words, whether it presses], for a mission
+## that runs out and for a step that only goes at certain hours.
+func clock(id: String) -> Array:
+	var out: Array = []
+	var left := time_left(id)
+	if left >= 0.0: out.append(["Time left: %s" % span(left), left < 12.0])
+	var s := step_of(id)
+	if s.has("open"):
+		var from: float = s.open[0]
+		var to: float = s.open[1]
+		var words := "%s to %s" % [_hour(from), _hour(to)]
+		out.append(["Possible now, until %s" % _hour(to), false] if state.between(state.hour, from, to) else ["Only from %s: in %s" % [words, span(state.until(from))], false])
+	return out
+
+
+## Hours until it is too late, or -1 if there is no hurry.
+func time_left(id: String) -> float:
+	var end: String = row(id).get("limit", "")
+	if end == "" or not doing(id): return -1.0
+	for l: Array in state.later:
+		if l[1] == end: return maxf(0.0, float(l[0]) - state.day * 24.0 - state.hour)
+	return -1.0
+
+
+static func span(hours: float) -> String:
+	if hours < 1.0: return "%d min" % maxi(1, int(hours * 60.0))
+	if hours < 24.0: return "%d h" % int(hours)
+	return "%d d %d h" % [int(hours / 24.0), int(fmod(hours, 24.0))]
+
+
+static func _hour(h: float) -> String:
+	return "%d:%02d" % [int(h), int(fmod(h, 1.0) * 60.0)]
+
+
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:

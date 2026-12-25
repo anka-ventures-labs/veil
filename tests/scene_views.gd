@@ -1,6 +1,6 @@
 extends "res://tests/game_lab.gd"
 ## Draws the middle of every picture of the scenes that are watched.
-##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/scene_views.gd -- OUT world [Low] scene[:hour] ...
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/scene_views.gd -- OUT world [Low] [far] scene[:hour] ...
 
 func _begin() -> void:
 	seed(821)
@@ -21,7 +21,7 @@ func _begin() -> void:
 		game.settings.apply(screen, game.world)
 	await seconds(0.1)
 	for a: String in args.slice(1):
-		if a in ["world", "Low"]: continue
+		if a in ["world", "Low", "far"]: continue
 		await fresh(a.get_slice(":", 1).to_float() if ":" in a else 10.0)
 		var id := a.get_slice(":", 0)
 		game.tales.append(id)
@@ -31,6 +31,8 @@ func _begin() -> void:
 			var s: Dictionary = game.cinema.book[id].shots[i]
 			await seconds(minf(game.cinema._length(s) * 0.55, 4.0))
 			if game.cinema.id != id or game.cinema._shot != i: continue
+			# "far": as it looked when faces were left to the distance from the player.
+			if "far" in args: for c: Dictionary in game.cinema._cast.values(): c.person.detail(2)
 			screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			for k in 2:
 				await process_frame

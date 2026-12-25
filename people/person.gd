@@ -21,6 +21,7 @@ extends Node3D
 
 const Stock := preload("res://people/stock.gd")
 const Knife := preload("res://people/knife.gd")
+const Tumble := preload("res://people/tumble.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
@@ -31,7 +32,7 @@ const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "car
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
 	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6,
-	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6}
+	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "slit": 1.5, "slit_by": 1.5}
 ## What each thing in the hands does to standing, going and being ready.
 const ARMED := {
 	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
@@ -77,6 +78,9 @@ var _raised := ""
 var _up_as := "fists"
 var _up := 0.0
 var _blade: Node3D
+## What fell out of the hand, until somebody takes it.
+var dropped: Node3D
+var _tumble: RefCounted
 var _clip := ""
 var _act := ""
 var _act_left := 0.0
@@ -126,14 +130,15 @@ func move(velocity: Vector3, crouched := false) -> void:
 	_crouched = crouched
 
 
-func act(name_: String) -> float:
+## `quick` times as fast as it was recorded.
+func act(name_: String, quick := 1.0) -> float:
 	if dead or not ACTS.has(name_): return 0.0
 	var clip := name_
-	var length: float = ACTS[name_]
+	var length: float = ACTS[name_] / quick
 	_act = name_
 	_act_left = length
-	if name_ == "grabbed": _drop_prop()
-	if _pace() > 0.3 and not name_ in ["mantle", "grab", "grabbed", "sit_down", "stand_up"]:
+	if name_ in ["grabbed", "slit_by"]: _drop_prop()
+	if _pace() > 0.3 and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "sit_down", "stand_up"]:
 		# On the move the legs go on walking and only the body acts.
 		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
 		return length
@@ -169,6 +174,36 @@ func look_at_point(point) -> void:
 	_look = point
 
 
+## Knocked off his feet by something with a force: `push` metres a second, at
+## the point `where`, with the speed he had. See tumble.gd.
+func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
+	if dead or not is_inside_tree(): return
+	dead = true
+	_act = ""
+	_over = {}
+	_look = null
+	_drop_prop()
+	knife(false)
+	_still = false
+	_place()
+	_tumble = Tumble.new(_bones, _world(), speed, push, where)
+
+
+func _tumbling(dt: float) -> void:
+	_tumble.tick(dt, get_world_3d().direct_space_state)
+	if _tumble.done:
+		# He now is where he lies.
+		var on: Vector3 = _tumble.at[0]
+		var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 0.3, 0), on - Vector3(0, 1.5, 0), 1))
+		if get_parent().has_method("laid"): get_parent().laid(under.position if under else on)
+		_place()
+		_tumble.pose(_bones, _world())
+		_tumble = null
+		_still = true
+		return
+	_tumble.pose(_bones, _world())
+
+
 ## `push` points the way the blow goes, world space.
 func fall(push: Vector3) -> void:
 	if dead: return
@@ -189,6 +224,7 @@ func fall(push: Vector3) -> void:
 ## from. Off: laid down where the person's origin is.
 func limp(on := true) -> void:
 	dead = true
+	_tumble = null
 	_limp = on
 	_still = false
 	_act = ""
@@ -376,7 +412,7 @@ func _thing(prop: String) -> MeshInstance3D:
 
 # The thing that belongs in the hands now: what is held, or what a pose needs.
 func _wanted() -> String:
-	if dead or _act == "grabbed": return ""
+	if dead or _act in ["grabbed", "slit_by"]: return ""
 	var note: Dictionary = Stock.facts.motion.get(_clip, {})
 	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
 	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut"] or _over.get("clip", "") in ["draw", "cut"] else ""
@@ -401,6 +437,7 @@ func _drop_prop() -> void:
 	_prop_node = null
 	_prop_name = ""
 	if not is_inside_tree() or _limp: drop.queue_free(); return
+	dropped = drop
 	var from := drop.global_transform
 	_rig.remove_child(drop)
 	var home := get_tree().current_scene if get_tree().current_scene else get_tree().root as Node
@@ -547,6 +584,10 @@ func _process(delta: float) -> void:
 			if done == "sit_down": _held = "sit"
 			elif done == "stand_up" and _held == "sit": _held = "idle"
 			act_done.emit(done)
+	if _tumble:
+		_owed = 0.0
+		_tumbling(delta)
+		return
 	if _still or not visible: _owed = 0.0; return
 	var step: int = EVERY[_level]
 	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN

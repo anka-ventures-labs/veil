@@ -50,8 +50,11 @@ var breath := 1.0
 ## Whose words they are, below the picture.
 var title := "You"
 var holding_breath := false
-## The knife is in the hand.
-var knife := false: set = _take_knife
+## What the hands hold that is no gun: "", knife, sword, spear or crossbow.
+var wields := "": set = _wield
+var knife: bool: get = _has_knife
+## The crossbow is at the shoulder.
+var drawn := false
 ## Set by fight.gd: a step in or aside, and which way the body looks for it.
 var push := Vector3.ZERO
 var facing := INF
@@ -90,9 +93,18 @@ func setup(of: Node3D) -> void:
 	dress(game.state.worn)
 
 
-func _take_knife(on: bool) -> void:
-	knife = on
-	if person: person.knife(on)
+func _wield(what: String) -> void:
+	if what == wields: return
+	wields = what
+	drawn = false
+	if person == null: return
+	person.knife(what == "knife")
+	person.hold(what if what != "knife" else "")
+	person.pose("idle")
+
+
+func _has_knife() -> bool:
+	return wields == "knife"
 
 
 ## A blow or a bolt from somebody, which may be blocked or stepped out of.
@@ -235,6 +247,7 @@ func _on_foot(dt: float, wading: bool) -> void:
 	elif carrying: pace = PACE.carry
 	elif holding: pace = PACE.hold
 	elif scoped: pace = PACE.aim
+	elif drawn: pace = PACE.crouch
 	elif crouched: pace = PACE.crouch
 	# Among people who go the same way he keeps step with them.
 	elif game.disguise.company > 0.5: pace = clampf(game.disguise.company * 1.1, 1.0, pace)
@@ -480,6 +493,7 @@ func _show(dt: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var turn := yaw
 	if facing != INF: turn = facing
+	elif drawn: turn = yaw
 	elif not armed and not holding and not game.fight.locked and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
 	facing = INF
 	person.position.y = -_behind

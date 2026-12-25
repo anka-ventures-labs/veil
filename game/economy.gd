@@ -33,6 +33,7 @@ func sell(item: String) -> bool:
 	if not state.has(item, lot): return false
 	state.give(item, -lot)
 	state.give("coin", price(item, false))
+	if item == "crossbow": state.wound = false
 	return true
 
 

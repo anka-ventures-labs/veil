@@ -175,6 +175,21 @@ func take(shot: String, out: String, number: int) -> void:
 				p.move(-p.global_basis.z * float(more))
 				settle(p, 2.0 + i * 0.1833)
 			look(Vector3(0, 1.3, 7.6), Vector3(0, 0.92, 0), 28)
+		"tumble":
+			# What becomes of a body, push@seconds one beside another. A step stands behind them.
+			var floor_ := StaticBody3D.new(); var flat := CollisionShape3D.new(); var slab := BoxShape3D.new()
+			slab.size = Vector3(40, 1, 40); flat.shape = slab; flat.position.y = -0.5; floor_.add_child(flat); stage.add_child(floor_)
+			var list := more.split(",")
+			await physics_frame; await physics_frame
+			for i in list.size():
+				var w := list[i].split("@")
+				var p := someone(s[1], Vector3((i - (list.size() - 1) * 0.5) * 2.0, 0, 0), PI + 0.5)
+				settle(p, 0.6)
+				p.tumble(Vector3(0.25, 0.1, -1.0).normalized() * float(w[0]), p.global_position + Vector3(0, 1.25, 0))
+				for k in int(float(w[1]) * 60.0): if p._tumble: p._tumbling(1.0 / 60.0)
+				print("TUMBLE ", w, " done ", p._tumble == null, " at ", p.global_position.snappedf(0.01))
+			var wide := list.size() * 2.0 + 0.6
+			look(Vector3(0, 2.6, wide * 9 / 16 / 2 / tan(deg_to_rad(15)) + 0.6), Vector3(0, 0.55, -0.6), 30)
 		"pair":
 			# Taken from behind, side by side in time; or one carrying another.
 			var list := more.split(",")

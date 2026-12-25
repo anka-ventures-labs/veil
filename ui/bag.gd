@@ -41,7 +41,7 @@ func things() -> Array[Dictionary]:
 			elif game.rifle.have(id): out.append({"icon": id, "name": game.rifle.GUNS[id].name, "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id),
 				"line": {"rifle": "A bolt-action sniper rifle with a scope. Very accurate and very loud: people hear it all over the city.", "pistol": "A quiet pistol for short distances. Only people within about 18 metres hear it."}[id],
 				"facts": [["Loaded", str(game.rifle.arms[id].gun.count())], ["Spare rounds", str(state.bag.get(game.rifle.GUNS[id].bag, 0))]]})
-		for id: String in ["flash", "smoke", "stone", "cracker", "thunder"]:
+		for id: String in ["sword", "spear", "crossbow", "flash", "smoke", "stone", "cracker", "thunder"]:
 			if state.has(id): out.append(_item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id))
 	if leaf in [0, 2]:
 		if state.know("has.vest"): out.append({"icon": "armor", "name": "Body armor", "count": int(state.armor), "line": "Takes most of the damage for you until it is used up. Repair it under Crafting.", "does": ""})
@@ -52,7 +52,7 @@ func things() -> Array[Dictionary]:
 			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= 100.0))
 	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= 100.0))
 	if leaf in [0, 2]:
-		for id: String in ["rounds", "pistol", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon"]:
+		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon"]:
 			if state.has(id): out.append(_item(id, items[id]))
 	if leaf in [0, 3]:
 		for id: String in state.clothes:
@@ -71,7 +71,7 @@ func things() -> Array[Dictionary]:
 
 
 func _item(id: String, row: Dictionary, does := "", act := Callable(), on := false, off := false) -> Dictionary:
-	return {"icon": "small" if id == "pistol" else id, "name": row.name, "count": int(game.state.bag[id]), "line": row.get("line", "Money. Buy supplies from Ma Kuan in the market."), "does": does, "act": act, "on": on, "off": off}
+	return {"icon": {"pistol": "small", "bolt": "bolt_ammo"}.get(id, id), "name": row.name, "count": int(game.state.bag[id]), "line": row.get("line", "Money. Buy supplies from Ma Kuan in the market."), "does": does, "act": act, "on": on, "off": off}
 
 
 # ------------------------------------------------------------------- input
@@ -170,7 +170,7 @@ func _self(p: Vector2, wide: float) -> void:
 	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
 	var y := p.y + 196
 	var hand: String = game.in_hand()
-	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", {"": "Nothing", "knife": "Knife"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
+	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", {"": "Nothing", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
 		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]]]:
 		txt(Vector2(p.x, y), row[0], 13, MUTE, BOLD)
 		txt(Vector2(p.x, y + 22), row[1], 17, PAPER, BOLD)

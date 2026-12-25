@@ -48,6 +48,7 @@ const THUNDER := {"flash": 2.0, "light": {"energy": 16.0, "range": 26.0, "time":
 signal cased(at: Vector3)
 
 var quiet := false
+var bloody := true
 var impact: Node3D
 var wake: Node3D
 var _brass := {}
@@ -74,6 +75,8 @@ func _ready() -> void:
 		var quad := QuadMesh.new()
 		var m := StandardMaterial3D.new()
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		# Without this every speck is a metre across.
+		m.billboard_keep_scale = true
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.vertex_color_use_as_albedo = true
 		m.albedo_texture = _puff()
@@ -128,6 +131,13 @@ func dust(at: Vector3, normal: Vector3, much: float) -> void:
 
 func hit_body(at: Vector3, way: Vector3) -> void:
 	_burst(at, way, 8, 0.07, 0.5, 2.4, Color(0.24, 0.03, 0.02, 0.8), 7.0, 25.0)
+
+
+## A blade's or a bolt's. Can be turned off.
+func blood(at: Vector3, way: Vector3, much: float) -> void:
+	if not bloody: return
+	_burst(at, (way * 0.4 + Vector3.UP * 0.5).normalized(), int(26 * much), 0.022 * much + 0.022, 0.6, 2.6, Color(0.42, 0.02, 0.015, 1.0), 9.0, 38.0)
+	_burst(at, way, int(6 * much), 0.12 * much, 0.35, 0.8, Color(0.36, 0.03, 0.02, 0.5), 1.0, 60.0)
 
 
 func spark(at: Vector3, much: float) -> void:
