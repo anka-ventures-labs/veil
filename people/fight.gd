@@ -307,19 +307,21 @@ static func _solve(p: Dictionary, rest: Dictionary) -> Dictionary:
 		var foot: Vector3 = p[s.to_lower() + "f"]
 		# The knee looks where the hips look, and up as the leg comes up: it bends as
 		# a knee can, whether he stands, kneels or kicks.
-		var knee := Basis(Vector3.UP, along_with) * (Vector3(0.18, 0, 1) if s == "L" else Vector3(lerpf(-0.18, -0.45, aside), 0, 1))
+		var knee: Vector3 = Basis(Vector3.UP, along_with) * (Vector3(0.18, 0, 1) if s == "L" else Vector3(lerpf(-0.18, -0.45, aside), 0, 1))
 		var down := (foot - thigh).normalized()
 		knee = Quaternion(Vector3.DOWN, down) * knee
 		# A leg held out level has its knee on top, however he is turned.
 		knee = knee.normalized().lerp(Vector3.UP, smoothstep(0.6, 0.9, Vector2(down.x, down.z).length()))
+		knee = p.get(s.to_lower() + "k", knee)
 		var leg := _limb(thigh, p[s.to_lower() + "f"], rest[s + " Calf"], rest[s + " Foot"], knee, Vector3(0, 0, 1))
 		var up := (pelvis.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
 		var low := ((leg[0] as Basis).inverse() * (leg[1] as Basis)).get_rotation_quaternion()
 		out[s + " Thigh"] = up
 		out[s + " Calf"] = low
 		var toe := Basis(Vector3.UP, along_with + (0.10 if s == "L" else lerpf(-0.12, -0.75, aside))) * Basis(Vector3.RIGHT, p[s.to_lower() + "t"])
-		# In the air the foot goes with the shin.
-		var high := smoothstep(0.14, 0.4, (p[s.to_lower() + "f"] as Vector3).y)
+		if p.has("toes"): toe = Basis(Vector3.UP, p.toes * mine + p.turn)
+		# In the air the foot goes with the shin, unless something carries it.
+		var high := smoothstep(0.14, 0.4, (p[s.to_lower() + "f"] as Vector3).y) if not p.has("toes") else 0.0
 		var flat := toe.get_rotation_quaternion().slerp(((leg[1] as Basis) * Basis(Vector3.RIGHT, -0.5)).get_rotation_quaternion(), high)
 		out[s + " Foot"] = (leg[1] as Basis).get_rotation_quaternion().inverse() * flat
 		# Cloth over the legs goes most of the way with them.

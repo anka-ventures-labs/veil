@@ -44,6 +44,7 @@ const Spoils := preload("res://game/people/spoils.gd")
 const Goggles := preload("res://game/goggles.gd")
 const Trail := preload("res://game/trail.gd")
 const Lessons := preload("res://game/lessons.gd")
+const Riding := preload("res://game/riding/riding.gd")
 const Remarks := preload("res://game/people/remarks.gd")
 const Fx := preload("res://game/fx.gd")
 const Interface := preload("res://ui/interface.gd")
@@ -102,6 +103,8 @@ var trail: Node3D
 var fight: Node
 var bow: Node3D
 var chests: Node3D
+## Horses, stables and those who ride: game/riding.
+var riding: Node3D
 var beacon: Node3D
 ## The one whose lid is up.
 var chest_open := {}
@@ -294,6 +297,7 @@ func begin(data: Dictionary) -> void:
 	bow = Bow.new()
 	bow.game = self
 	chests = Chests.new()
+	riding = Riding.new()
 	beacon = Beacon.new()
 	_put_away_at = -1.0
 	_before_knife = ""
@@ -308,7 +312,7 @@ func begin(data: Dictionary) -> void:
 	goggles.game = self
 	glass_up = 0
 	marked.clear()
-	for part: Node in [fight, bow, chests, beacon, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
+	for part: Node in [fight, bow, chests, riding, beacon, goggles, player, doors, watch, court, crowd, gossip, view, rifle, throwing, reach, bolts, scenes, cinema, trail]: stage.add_child(part)
 	trail.game = self
 	player.struck.connect(func(_from: Vector3) -> void: _hurt_at = state.elapsed)
 	player.setup(self)
@@ -316,7 +320,7 @@ func begin(data: Dictionary) -> void:
 	player.global_position = start.at
 	player.yaw = start.yaw
 	player.pitch = -0.08
-	for part: Node in [doors, watch, chests, beacon, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema]: part.setup(self)
+	for part: Node in [doors, watch, chests, beacon, court, crowd, gossip, view, rifle, throwing, reach, scenes, cinema, riding]: part.setup(self)
 	player.struck.connect(func(from: Vector3) -> void: ui.struck(from))
 	player.fell.connect(_captured)
 	if data.get("prototype", false):
@@ -350,7 +354,7 @@ func _stage(node: Node3D) -> Node3D:
 func save(slot: String) -> bool:
 	rifle.store()
 	var data := {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
-		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(),
+		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(), "riding": riding.pack(),
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
 	var well := Saves.write(slot, data)
 	if well: saved_at = state.elapsed
@@ -382,6 +386,7 @@ func _restore(data: Dictionary) -> void:
 	chests.unpack(data.get("chests", []), people)
 	crowd.fill()
 	player.unpack(data.player)
+	riding.unpack(data.get("riding", {}))
 	if people.has(data.player.carrying): reach.carry(people[data.player.carrying])
 
 
@@ -393,7 +398,7 @@ func autosave() -> void:
 
 func _physics_process(dt: float) -> void:
 	if page == "talk" and not _closing: view.tick(dt)
-	if page == "" and not endings.is_empty() and not watch.hunted() and not player.gone and player.doing in ["", "sit"]:
+	if page == "" and not endings.is_empty() and not watch.hunted() and not player.gone and player.doing in ["", "sit", "ride"]:
 		for i in range(endings.size() - 1, -1, -1): tales.push_front(endings[i])
 		endings.clear()
 	# The title of an Act does not come before the end of the last.
@@ -411,6 +416,7 @@ func _physics_process(dt: float) -> void:
 	bow.tick(dt)
 	_put_away(dt)
 	player.tick(dt)
+	riding.tick(dt)
 	_look_through(dt)
 	if _frame % 6 == 0: _weigh()
 	story.calm = watch.calm()
@@ -499,7 +505,7 @@ func _strike_hour(h: int) -> void:
 func _sort_near() -> void:
 	_near.clear()
 	var at := player.global_position
-	for list: Array in [watch.guards, crowd.people, court.six, court.folk, scenes.people()]:
+	for list: Array in [watch.guards, crowd.people, court.six, court.folk, scenes.people(), riding.folk]:
 		for who: Node3D in list:
 			who.away = who.global_position.distance_to(at)
 			if not who.visible: continue
@@ -762,6 +768,7 @@ func _deed(line: String) -> void:
 			match w[0]:
 				"cue": cues.play(w[1])
 				"tell": tales.append(w[1])
+				"do" when w.size() > 2 and w[1] == "horse": riding.deed(Array(w.slice(2)))
 				"do" when w.size() > 2 and w[1] == "care": call_deferred("_care", w[2])
 				"do" when w.size() > 2 and w[1] == "drill": fight.practise(w[2])
 				"scene": scenes.set_up(w[1])
@@ -921,6 +928,8 @@ func _open_line(at: Vector3) -> bool:
 
 
 func find(mark: Dictionary) -> Variant:
+	if mark.has("horse"): return riding.mark()
+	if mark.has("stable"): return riding.front(mark.stable)
 	if mark.has("spot"): return Vector3(mark.spot[0], mark.spot[1], mark.spot[2])
 	if mark.has("who"):
 		var f: Node3D = court.who(mark.who)
@@ -1335,6 +1344,7 @@ func _play_key(e: InputEvent) -> void:
 			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(in_hand())))) + by
 			cues.play("focus")
 		return
+	if riding.key(e): return
 	if not p.scoped: for i in RACK.size(): if e.is_action_pressed("slot%d" % (i + 1)): _from_rack(i)
 	if e.is_action_pressed("aim"): _aim_down()
 	elif e.is_action_released("aim"): _aim_up()
@@ -1347,7 +1357,7 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("draw"):
 		draw_rifle(not p.armed)
 		if not rifle.choose(): note("You have no gun yet.")
-	elif e.is_action_pressed("swap") and not p.scoped: rifle.swap()
+	elif e.is_action_pressed("swap") and not p.scoped and riding.on == null: rifle.swap()
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
 		elif p.wields == "crossbow": bow.wind()
@@ -1365,7 +1375,6 @@ func _play_key(e: InputEvent) -> void:
 		else: note("You do not have your night vision goggles yet.")
 	elif e.is_action_pressed("kill") and not p.scoped:
 		_knife()
-	elif e.is_action_pressed("whistle") and not p.scoped: reach.whistle()
 	elif e.is_action_pressed("dress"): open("clothes")
 	elif not p.scoped and (e.is_action_pressed("zoom_in") or e.is_action_pressed("zoom_out")): _next_weapon(1 if e.is_action_pressed("zoom_out") else -1)
 	elif e.is_action_pressed("zero_up"): rifle.turn_dial(1)
@@ -1392,7 +1401,7 @@ func _use(act: Callable) -> void:
 func _keep_using(dt: float) -> void:
 	if _using.is_empty(): return
 	_using.time += dt
-	if player.gone or player.doing != "" or page != "": _using = {}
+	if player.gone or not player.able() or page != "": _using = {}
 	elif _using.time >= reach.HOLD: _use(_using.long)
 
 
@@ -1418,6 +1427,7 @@ func has_hand(id: String) -> bool:
 
 
 func equip(id: String) -> void:
+	if not riding.handy(id): return
 	if id != "": chests.put_down(true)
 	if not has_hand(id):
 		if watch.seized(id): note("Locked up in %s. Get it back from the evidence chest there." % state.evidence.name)
@@ -1696,7 +1706,12 @@ func _look_through(dt: float) -> void:
 
 func draw_rifle(on: bool) -> void:
 	if on: chests.put_down(true)
-	if on and (player.doing != "" or player.carrying or player.holding): return
+	if on and (not player.able() or player.carrying or player.holding): return
+	# In the saddle there is one hand for it.
+	if on and riding.on: if rifle.have("pistol"): rifle._take("pistol")
+	elif rifle.have("rifle"):
+		riding.handy("rifle")
+		return
 	if on and not rifle.choose():
 		if not state.evidence.is_empty(): note("Your weapons are locked up in %s." % state.evidence.name)
 		return
@@ -1710,7 +1725,7 @@ func draw_rifle(on: bool) -> void:
 
 
 func _raise_rifle() -> void:
-	if rifle.gun.doing == "reload" or player.doing != "" or player.carrying: return
+	if rifle.gun.doing == "reload" or not player.able() or player.carrying: return
 	if not player.armed: draw_rifle(true)
 	player.scoped = player.armed
 

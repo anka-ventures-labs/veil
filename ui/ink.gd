@@ -138,3 +138,10 @@ func house(at: Vector2, r: float) -> void:
 	r *= 0.72
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0)]), JADE)
 	draw_rect(Rect2(at + Vector2(-r, 0), Vector2(r * 2, r * 1.2)), JADE)
+
+
+## A horseshoe: a stable, or a horse of his own.
+func horseshoe(at: Vector2, r: float, c: Color) -> void:
+	draw_circle(at, r + 4.0, Color(INK, 0.9))
+	draw_arc(at, r * 0.78, PI * 0.5 + 0.62, PI * 2.5 - 0.62, 22, c, maxf(2.2, r * 0.42), true)
+	for x: float in [-1.0, 1.0]: draw_line(at + Vector2(x * r * 0.46, r * 0.62), at + Vector2(x * r * 0.40, r * 0.98), c, maxf(2.0, r * 0.40), true)

@@ -321,6 +321,8 @@ func go(to: Vector3, at_pace := 1.3, urgent := false) -> void:
 	if game.over(to) < 2.2 and game.over(global_position) < 2.2:
 		super(to, at_pace, urgent)
 		return
+	# Nobody rides up a ladder.
+	if is_instance_valid(steed): game.riding.unseat(self)
 	var climbs: RefCounted = game.watch.climbs
 	var here: Dictionary = climbs.way_to(global_position)
 	var there: Dictionary = climbs.way_to(game.ways.nearest(to))
@@ -593,7 +595,7 @@ func _hunt(dt: float) -> void:
 		return
 	face(p.global_position)
 	watch_point(p.chest())
-	if _spares(): return
+	if _spares() or _braces(): return
 	if ranged and away > 3.0: _shoot(dt)
 	else: _strike(dt)
 
@@ -608,6 +610,24 @@ func _spares() -> bool:
 	elif not walking(): go(known, 1.6, true)
 	say("spare")
 	return true
+
+
+## A rider comes at him: he sets his spear and stands. A horse that is afraid
+## of it stops, and one that is not runs him down.
+func _braces() -> bool:
+	var p: Node3D = game.player
+	if p.doing != "ride" or ranged or captain or is_instance_valid(steed) or away > 14.0 or away < 2.4 or p.velocity.length() < 4.0: return false
+	if p.velocity.normalized().dot((global_position - p.global_position).normalized()) < 0.8: return false
+	striking = -1.0
+	halt()
+	pose("aim")
+	return true
+
+
+## Whoever runs after a rider runs to where he will be.
+func _ahead_of_him() -> Vector3:
+	var p: Node3D = game.player
+	return known + p.velocity * clampf(away / 9.0, 0.0, 2.2) if p.doing == "ride" else known
 
 
 func _shoot(dt: float) -> void:
@@ -721,12 +741,16 @@ func _my_turn() -> bool:
 func _strike(dt: float) -> void:
 	if away > BLADE_REACH:
 		striking = -1.0
-		if not walking() or bound_for().distance_to(known) > (1.2 if _route.is_empty() else 2.5): go(known, 4.7 if not captain else 5.2, true)
+		var there := _ahead_of_him()
+		if there != known: there = game.ways.nearest(there)
+		if not walking() or bound_for().distance_to(there) > (1.2 if _route.is_empty() else 2.5): go(there, 4.7 if not captain else 5.2, true)
 		if (waiting_below() or not walking()) and _clock > 4.0:
 			_clock = 0.0
 			say("unreachable")
 		return
-	halt()
+	# On a horse he strikes in passing.
+	if is_instance_valid(steed): super.go(game.ways.nearest(_ahead_of_him()), 5.0, true)
+	else: halt()
 	if _reload > 0.0: return
 	if striking < 0.0 and not _my_turn():
 		_circle(dt)

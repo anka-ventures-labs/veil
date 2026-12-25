@@ -10,6 +10,7 @@ level is y = 0. Colours are linear unless a name says otherwise.
 | `city/` | `plan.py` writes `plan.json`, the one definition of what stands where. `kit/` makes building meshes | numpy |
 | `nature/` | Trees, planting, hills, props | engine, `art/` |
 | `people/` | Bodies, period dress, motion, faces | engine |
+| `animals/` | Horses, mule, ox: bodies, tack, gaits | engine, `people/per_mesh.gdshaderinc` |
 | `game/` | Player, watch, court, economy, saves, missions | `world.gd`, `person.gd` interfaces |
 | `ui/` | HUD, map, menus, settings | `game/` |
 | `sound/` | Recordings and what plays them | engine audio |
@@ -65,6 +66,23 @@ p.head() -> Vector3
 
 Roles: player, guard, guard_captain, imperial, monk, merchant, trader,
 servant, farmer, townsman, townswoman, elder, noble_0 to noble_5.
+
+## Animals (animals/horse.gd)
+
+```gdscript
+var h := Horse.create(kind: String, seed: int, coat := "")   # pony courier war mule ox. Feet at origin, faces -Z
+h.move(velocity: Vector3, turn: float)   # every frame. stand, walk, trot, canter, gallop; feet pinned where they land
+h.act(name) -> float                     # rear kick shy graze drink whinny fall mount_dip
+h.pose(name)                             # stand graze rest tied down
+h.look_at_point(point)
+h.saddle() -> Transform3D ; h.stirrup(side) ; h.rein(side) ; h.bit(side) ; h.mouth()
+h.tack(on) ; h.detail(level) ; h.wear(coat) ; h.size
+```
+
+`h.hoof` tells of every hoof that comes down: which, where, how hard. After `fall` he
+lies until `pose()` names another pose. Whoever moves the node moves the horse: it only
+looks at the speed it is told and at where it is. Bodies are made again with
+`python3 animals/make/fetch.py && python3 animals/make/build.py`.
 
 ## World (world/world.gd)
 

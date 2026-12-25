@@ -93,6 +93,15 @@ func _draw() -> void:
 		if i >= game.chests.rows.size(): continue
 		var h: Vector2 = turn * Vector2(game.chests.rows[i].at.x, game.chests.rows[i].at.z)
 		if Rect2(Vector2.ZERO, size).grow(-6).has_point(h): house(h, 6.0)
+	# Stables that he knows, and his own horse, at the rim if it is far.
+	for y: Dictionary in game.riding.stables():
+		if not y.found: continue
+		var h: Vector2 = turn * Vector2(y.at.x, y.at.z)
+		if Rect2(Vector2.ZERO, size).grow(-8).has_point(h): horseshoe(h, 6.0, PAPER)
+	var mine: Node3D = game.riding.fav()
+	if mine and mine != game.riding.on:
+		var h: Vector2 = (turn * Vector2(mine.global_position.x, mine.global_position.z)).clamp(Vector2(11, 11), size - Vector2(11, 11))
+		horseshoe(h, 6.5, JADE)
 	# Whom it is about in the street, and who runs to tell.
 	var others: Array = game.watch.tellers().map(func(w: Node3D) -> Array: return [w, Color("f0a24a")])
 	var one: Dictionary = game.encounters.marked()

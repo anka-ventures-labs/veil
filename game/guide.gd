@@ -97,6 +97,8 @@ func goal() -> Dictionary:
 	if to == null: return {}
 	# He is early. She will stand here, and does not yet.
 	if mark.has("who") and game.missions.opens_in(row.id) > 0.0: return {"at": to, "kind": "go", "does": s.text, "radius": 4.0}
+	if mark.has("horse"): return {"at": to, "kind": "use", "does": game.riding.mount_label(game.riding.fav()), "radius": 2.8}
+	if mark.has("stable"): return {"at": to, "kind": "use", "does": game.riding.stable_label(), "radius": 5.0}
 	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
 	if mark.has("talkers"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 8.0}
 	if mark.has("home"): return {"at": to, "kind": "go", "does": "Sleep here", "radius": 3.0, "sleep": true} if game.player.carrying == null else {"at": to, "kind": "go", "does": "Put him down here", "radius": 6.0}

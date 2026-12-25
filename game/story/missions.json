@@ -155,7 +155,7 @@
 {"id":"third_spear","side":true,"act":2,"title":"Old Geng's Son","needs":["geng.asked"],"why":"Old Geng's son ran away from the army. Find out whether they are still hunting for him.","steps":[
   {"id":"roll","text":"Read the muster roll in the barracks command hall.","mark":{"paper":"muster"},"done":["geng.son"]},
   {"id":"tell","text":"Tell Old Geng what you found.","mark":{"who":"geng"},"any":[["geng.told"],["geng.dead"]]}]},
-{"id":"haws","side":true,"act":2,"title":"A Present for Lan","needs":["mission barrow","bond lan 2"],"why":"Lan loved the candied fruit she once ate in the city.","steps":[
+{"id":"haws","side":true,"act":2,"title":"A Present for Lan","needs":["mission first_horse","bond lan 2"],"why":"Lan loved the candied fruit she once ate in the city.","steps":[
   {"id":"buy","text":"Buy candied haws from Ma Kuan.","mark":{"who":"ma"},"done":["has haws 1"]},
   {"id":"give","text":"Give the candied haws to Lan.","mark":{"who":"lan"},"done":["lan.haws"]}],
  "then":["bond lan 2"]},
@@ -203,5 +203,13 @@
  "then":["strike scale","trust East Exchange 2","trust South Ward 1","give coin 8","fear 4","note They weighed forty sacks again that afternoon and found forty-seven."]},
 {"id":"press_gang","side":true,"act":3,"title":"The Press Gang","needs":["mission false_scale","act 3"],"why":"Soldiers are coming to Stone Ford at night to take the village's boys for the army.","steps":[
   {"id":"do","text":"Take out the four soldiers at Stone Ford.","help":"Kill them or knock them out. Each has a marker. Or shoot their sergeant first without being seen: then the others run away.","on":["scene gang"],"mark":{"stage":"gang","place":"hamlet"},"any":[["gang.clear"],["gang.ran"],["gang.left"]],"deal":true}],
- "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]}
+ "then":["strike gang","trust Stone Ford 2","bond lan 1","fear 6","do gang_told"]},
+{"id":"first_horse","side":true,"act":2,"title":"The First Horse","needs":["mission barrow","!lan.dead"],"why":"It is a long walk from Stone Ford to the city. Lan can ride, and she wants to teach you.","steps":[
+  {"id":"lan","text":"Meet Lan at the stable in Stone Ford.","help":"The stable is on the north side of the road, at the east end of the village.","mark":{"who":"lan"},"done":["lan.horse"]},
+  {"id":"mount","on":["unfact did.mounted"],"horse":{"name":"Cloud","kind":"pony","at":"stable_ford"},"rides":{"who":"lan","stand":true},"text":"Get on Cloud.","help":"Stand beside her and press {use}. You can get on from both sides.","mark":{"horse":true},"done":["did.mounted"]},
+  {"id":"ride","horse":{"name":"Cloud","kind":"pony","at":"stable_ford"},"rides":{"who":"lan","kind":"pony","from":"stable_ford","to":"storm_field"},"text":"Ride with Lan.","help":"Hold {forward} to ride. {left} and {right} turn the horse, {back} stops her. Follow the gold line. Lan waits if you fall behind.","mark":{"place":"storm_field"},"done":["near storm_field 14"],"then":["do horse off","tell found_here"]},
+  {"id":"call","on":["unfact did.called","unfact horse.came"],"horse":{"name":"Cloud","kind":"pony","at":"stable_ford"},"rides":{"who":"lan","stand":true},"text":"Walk away from Cloud and call her.","help":"Walk ten steps. Then hold {whistle} until you hear the long whistle. She comes to you.","free":true,"any":[["did.called","horse.came"],["horse.dead"]]},
+  {"id":"race","horse":{"name":"Cloud","kind":"pony","at":"stable_ford"},"rides":{"who":"lan","kind":"pony","from":"stable_ford","to":"stable_ford","race":true},"text":"Race Lan back to the stable.","help":"Press {use} to get on Cloud. Hold {run} to gallop. Let her rest when the blue bar is empty.","mark":{"place":"stable_ford","off":[0,0,4.5]},"done":["near stable_ford 13"]},
+  {"id":"stable","on":["unfact did.stabled"],"horse":{"name":"Cloud","kind":"pony","at":"stable_ford"},"rides":{"who":"lan","stand":true},"text":"Put Cloud in the stable.","help":"Press {use} to get off. Then go to the rail and press {use}.","mark":{"stable":"stable_ford"},"done":["did.stabled"]}],
+ "then":["bond lan 1","give bun 3","fact horse.first"]}
 ]}

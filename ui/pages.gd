@@ -39,6 +39,7 @@ func title(kind: String) -> String:
 		"sleep": return "Sleep"
 		"chest": return "Your safehouse" if game.chests.is_stash(game.chest_open) else "Chest"
 		"clothes": return "What to wear"
+		"stable": return game.riding.here.get("name", "Stable")
 		"talk": return game.talking.get("name", "")
 		"leave": return "The way out"
 	return kind.capitalize()
@@ -69,6 +70,7 @@ func rows(kind: String) -> Array[Dictionary]:
 		"craft": _craft(out)
 		"hideout": _hideout(out)
 		"chest": _chest(out)
+		"stable": game.riding.page(out)
 		"wait": _wait(out, false)
 		"sleep":
 			_wait(out, true)
@@ -133,6 +135,9 @@ func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
 	out.append({"label": "Map and missions", "act": game.open.bind("map")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
+	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
+		game.riding.on.reset()
+		game.open("")})
 	out.append({"label": "Save", "act": _open_slots.bind("save"), "off": game.watch.hunted() or game.player.gone})
 	out.append({"label": "Load", "act": _open_slots.bind("load")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})

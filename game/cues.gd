@@ -39,6 +39,8 @@ const CUES := {
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
 	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
 	"eat": [48, "World", "cloth", 1.6],
+	"hoof_stone": [66, "World", "hoof", 1.15], "hoof_earth": [60, "World", "hoof_soft", 1.0], "neigh": [84, "World", "neigh", 1.0], "snort": [58, "World", "snort", 1.0],
+	"saddle": [50, "World", "creak", 1.7], "creak_cart": [54, "World", "creak", 0.8], "whistle_call": [76, "World", "whistle_call", 1.0],
 }
 const RATE := 22050
 
@@ -69,17 +71,22 @@ func _ready() -> void:
 			add_child(sound)
 	_open_guns()
 	add_child(_own)
+	# Some for what is made here and has a place, beside the recordings.
+	for i in 8 if sound else 0: _placed_one()
 	if sound: return
 	for i in 6:
 		_flat.append(AudioStreamPlayer.new())
 		add_child(_flat[i])
-	for i in 20:
-		var p := AudioStreamPlayer3D.new()
-		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		p.unit_size = 4.0
-		p.max_distance = 260.0
-		_placed.append(p)
-		add_child(p)
+	for i in 20: _placed_one()
+
+
+func _placed_one() -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.unit_size = 4.0
+	p.max_distance = 260.0
+	_placed.append(p)
+	add_child(p)
 
 
 ## `at` is a Vector3, or null for something heard without a place.
@@ -91,7 +98,7 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	if sound and sound.table.cues.has(cue):
 		sound.play(cue, at, row[0] - softer)
 		return
-	if sound:
+	if sound and at == null:
 		# Not among the recordings: made here. Without this it would be silence.
 		_own.stream = _stand_in(row[2])
 		_own.bus = row[1]
@@ -99,6 +106,7 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 		_own.play()
 		return
 	_next += 1
+	if at == null and _flat.is_empty(): return
 	var player: Node = _flat[_next % _flat.size()] if at == null else _placed[_next % _placed.size()]
 	player.stream = _stand_in(row[2])
 	player.bus = row[1]
@@ -186,7 +194,7 @@ func stop() -> void:
 
 func _stand_in(kind: String) -> AudioStreamWAV:
 	if _made.has(kind): return _made[kind]
-	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6, "whistle": 0.85}.get(kind, 0.35)
+	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6, "whistle": 0.85, "whistle_call": 1.1, "neigh": 1.5, "snort": 0.6, "hoof": 0.16, "hoof_soft": 0.18}.get(kind, 0.35)
 	var data := PackedByteArray()
 	var count := int(length * RATE)
 	data.resize(count * 2)
@@ -224,6 +232,21 @@ func _stand_in(kind: String) -> AudioStreamWAV:
 				var f := 2350.0 - 380.0 * u if second else 1500.0 + 2300.0 * u
 				turn += TAU * f / RATE
 				s = (sin(turn) * 0.42 + sin(turn * 2.0) * 0.05 + hiss * 0.03) * (smoothstep(0.0, 0.03, u) * smoothstep(0.55 if second else 0.27, 0.42 if second else 0.22, u))
+			# Four notes that rise to the last, for one's own horse.
+			"whistle_call":
+				var n := mini(int(t / 0.24), 3)
+				var u := t - n * 0.24
+				turn += TAU * ([1700.0, 1700.0, 2050.0, 2500.0][n] - (200.0 * u if n == 3 else 0.0)) / RATE
+				s = (sin(turn) * 0.42 + sin(turn * 2.0) * 0.05 + hiss * 0.03) * smoothstep(0.0, 0.02, u) * smoothstep(0.23 if n < 3 else 0.38, 0.16 if n < 3 else 0.2, u)
+			# A shell of horn on stone: a knock with a hollow in it. And on earth, dull.
+			"hoof": s = (sin(TAU * 780 * t) * 0.35 + sin(TAU * 1310 * t) * 0.18 + low * 1.2 + hiss * 0.12) * exp(-46 * t)
+			"hoof_soft": s = (sin(TAU * 95 * t) * 0.5 + low * 2.2) * exp(-34 * t)
+			# A cry that climbs, then shakes on its way down.
+			"neigh":
+				var f := lerpf(700.0, 1250.0, smoothstep(0.0, 0.18, t)) * lerpf(1.0, 0.45, smoothstep(0.25, 1.5, t)) * (1.0 + 0.055 * sin(TAU * 11.0 * t) * smoothstep(0.2, 0.5, t))
+				turn += TAU * f / RATE
+				s = (sin(turn) * 0.5 + sin(turn * 2.0) * 0.34 + sin(turn * 3.0) * 0.2 + low * 0.5) * (0.62 + 0.38 * sin(TAU * 11.0 * t + 1.0)) * smoothstep(0.0, 0.05, t) * smoothstep(1.5, 0.9, t) * 0.55
+			"snort": s = (low * 2.0 + hiss * 0.16) * (0.55 + 0.45 * sin(TAU * 26.0 * t)) * smoothstep(0.0, 0.04, t) * smoothstep(0.6, 0.15, t)
 			"breath": s = hiss * 0.09 * sin(PI * t / length)
 		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32000))
 	var wave := AudioStreamWAV.new()

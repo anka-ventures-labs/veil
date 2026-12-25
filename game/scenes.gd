@@ -405,6 +405,8 @@ func _walk(id: String, _dt: float) -> void:
 	if (Engine.get_physics_frames() + f.id) % 20: return
 	var me: Vector3 = game.player.global_position
 	var row: Dictionary = along[id]
+	# On a horse beside him: riding/company.gd.
+	if row.has("ride"): return
 	if row.has("to"):
 		if f.global_position.distance_to(row.to) < 2.5:
 			game.state.facts[id + ".led"] = true

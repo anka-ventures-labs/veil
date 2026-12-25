@@ -312,6 +312,7 @@ func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
 		step_loud = loud
 		step_at = game.state.elapsed
 	elif kind in ["stone", "impact"]: _break_lamp(at, at, 0.7)
+	elif kind in ["shot", "boom", "cracker"]: game.riding.heard(at, loud, kind)
 	for g in guards:
 		if g == by or not g.up() or not g.visible: continue
 		var d: float = g.global_position.distance_to(at)
@@ -326,6 +327,8 @@ func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
 ## men close to the rifle hear where it stood.
 func shot(from: Vector3, to: Vector3) -> void:
 	_break_lamp(from, to, 0.28)
+	game.riding.heard(from, 90.0, "shot")
+	game.riding.heard(to, 14.0, "crack")
 	var heard: Array = []
 	var near: Variant = null
 	for g in guards:
@@ -480,7 +483,7 @@ func sees(who: Node3D) -> bool:
 
 ## Those of the street who are on their way to a guard.
 func tellers() -> Array:
-	return game.crowd.people.filter(func(w: Node3D) -> bool: return is_instance_valid(w) and w.up() and w.mood == w.Mood.TELL)
+	return (game.crowd.people + game.riding.folk).filter(func(w: Node3D) -> bool: return is_instance_valid(w) and w.up() and w.mood == w.Mood.TELL)
 
 
 func count_eyes() -> void:

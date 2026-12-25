@@ -12,5 +12,8 @@
 {"id":"ledge_2","who":"lan","when":["doing ledge"],"lines":[["lan","You walk as if the ground might be asleep."],["you","Habit."],["lan","Teach me. The hens always hear me coming."]]},
 {"id":"canal_1","who":"su","when":["doing canal_walk"],"lines":[["su","That is Ku's lantern. He sells the passes."],["you","Stay on the dark side."],["su","I have lived here nine years, and I did not know that there was a dark side. I thought that it was only night."]]},
 {"id":"canal_2","who":"su","when":["doing canal_walk"],"lines":[["su","If they catch us I shall say that you carried me off."],["you","They'd believe it?"],["su","They would ask me how much you paid."]]},
-{"id":"canal_3","who":"su","when":["doing canal_walk"],"lines":[["su","My husband sold rope. He could tell you the weight of anything by looking."],["you","What happened to him?"],["su","He told somebody the weight of a sack of salt."]]}
+{"id":"canal_3","who":"su","when":["doing canal_walk"],"lines":[["su","My husband sold rope. He could tell you the weight of anything by looking."],["you","What happened to him?"],["su","He told somebody the weight of a sack of salt."]]},
+{"id":"ride_1","who":"lan","when":["doing first_horse"],"lines":[["lan","Sit back. Heels down. She does the work, not you."],["you","She's fast."],["lan","This is slow."]]},
+{"id":"ride_2","who":"lan","when":["doing first_horse"],"lines":[["lan","My brother taught me to ride. My father does not know."],["you","I won't tell him."],["lan","He knows. He only says that he does not."]]},
+{"id":"ride_3","who":"lan","when":["doing first_horse"],"lines":[["lan","I like it out here. Nobody wants anything from me."],["you","Should I be quiet?"],["lan","No. You can talk."]]}
 ]

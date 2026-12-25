@@ -21,7 +21,7 @@ const ACTIONS := {
 	"use": ["Talk, open, take, search; in a fight: finish him; hold: carry a body", ["key:69"], ["pad:2"]],
 	"takedown": ["Grab somebody; with somebody in your arms: throw him", ["key:70"], ["pad:8"]],
 	"kill": ["Cut with the knife; holding somebody: kill", ["key:81"], ["pad:14"]],
-	"whistle": ["Whistle", ["key:72"], ["pad:11"]],
+	"whistle": ["Whistle; hold: call your horse", ["key:72"], ["pad:11"]],
 	"heal": ["Eat or use medicine", ["key:84"], []],
 	"aim": ["Aim; without a gun: block", ["mouse:2"], ["axis:4+"]],
 	"fire": ["Fire, throw, hit; holding somebody: knock him out", ["mouse:1"], ["axis:5+"]],

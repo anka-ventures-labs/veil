@@ -99,9 +99,9 @@ of the project so far.
 | Five taught moves and one master | Built. Acts 3 and 4 only decide when he teaches them |
 | Opinions, presents, courting, several partners, marriage | Built for 16 people |
 | Women who come out of a mission | Act 1: Fen, who makes firecrackers, and Zhen, who gathers herbs, beside Lan. Act 2: Mei, who sells cloth, and Hua, who sings, beside Su Yin and Wu Qing. Yun, who rows, has no mission. Acts 3 to 5 have none of their own yet |
-| Lan teaches riding, early in Act 2 | Not here: part of the horses. It opens after "Into the City" |
 | Boat between three landings | Built |
 | Acts 3 to 5 | Played in Lingzhou as before, with a title and a card. No places, stories or masters of their own yet |
+| Horses: riding, stealing, stables, whistle, weapons in the saddle, two carts, riders on the road | Built, tried between Stone Ford and Lingzhou. Lan teaches it early in Act 2 |
 
 ## To decide
 

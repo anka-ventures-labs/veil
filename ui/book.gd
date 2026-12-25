@@ -161,6 +161,8 @@ func index() -> Array:
 		var near: Array = game.marks.of(kind[0]).duplicate()
 		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(game.player.global_position) < b.at.distance_to(game.player.global_position))
 		for i in mini(3, near.size()): put.call(kind[1], "nearest" if i == 0 else "", near[i].at)
+	for y: Dictionary in game.riding.stables(): if y.found: put.call(y.name, "stable", y.at)
+	if game.riding.fav(): put.call(game.riding.fav().title, "your horse", game.riding.fav().global_position)
 	for i: int in game.state.stashes: put.call("Safehouse", "yours", game.chests.rows[i].at)
 	if game.state.base >= 0: put.call("Hideout", "yours", game.home_at())
 	for r: Dictionary in game.missions.under_way():
@@ -468,6 +470,14 @@ func _marks(c: Rect2) -> void:
 		if not p.is_empty() and state.found.has("place " + id): dot.call(p.at, func(q: Vector2) -> void:
 			draw_circle(q, 3, JADE)
 			txt(q + Vector2(8, 5), {"farm_house": "The Tians", "hermitage": "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id], 12, PAPER, SANS, 0, true))
+	for y: Dictionary in game.riding.stables():
+		if y.found: dot.call(y.at, func(q: Vector2) -> void:
+			horseshoe(q, 7.0, PAPER)
+			txt(q + Vector2(12, 5), y.name, 12, PAPER, SANS, 0, true))
+	var mine: Node3D = game.riding.fav()
+	if mine and mine != game.riding.on: dot.call(mine.global_position, func(q: Vector2) -> void:
+		horseshoe(q - Vector2(0, 14), 8.0, JADE)
+		txt(q + Vector2(12, -9), mine.title, 13, JADE, BOLD, 0, true))
 	var way: PackedVector3Array = game.guide.route
 	for i in range(1, way.size()):
 		var a := _to(Vector2(way[i - 1].x, way[i - 1].z), c)

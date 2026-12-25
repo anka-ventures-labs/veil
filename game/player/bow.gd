@@ -39,7 +39,7 @@ func ready_to() -> bool:
 
 func raise(on: bool) -> void:
 	var p: Node3D = game.player
-	if on and (not held() or p.doing != "" or p.carrying): return
+	if on and (not held() or not p.able() or p.carrying): return
 	p.drawn = on
 	if not on: close = false
 	p.person.pose("aim" if on else "idle")
@@ -71,7 +71,7 @@ func _mark() -> Vector3:
 
 
 func loose() -> void:
-	if not held() or game.player.doing != "": return
+	if not held() or not game.player.able(): return
 	if not game.state.wound:
 		wind()
 		return
@@ -121,7 +121,7 @@ func tick(dt: float) -> void:
 	near = move_toward(near, 1.0 if close else 0.0, dt / 0.2)
 	if winding >= 0.0:
 		winding -= dt
-		if not held() or p.doing != "": winding = -1.0
+		if not held() or not p.able(): winding = -1.0
 		elif winding < 0.0:
 			game.state.wound = true
 			game.cues.play("click", p.eye())
@@ -130,7 +130,7 @@ func tick(dt: float) -> void:
 		b.left -= dt
 		b.v.y -= FALL * dt
 		var next: Vector3 = b.at + b.v * dt
-		var hit: Dictionary = game.ray(b.at, next, 3)
+		var hit: Dictionary = game.ray(b.at, next, 3 | 16)
 		if hit: _meets(b, hit)
 		if hit or b.left <= 0.0:
 			_air.erase(b)
@@ -151,6 +151,7 @@ func tick(dt: float) -> void:
 
 
 func _meets(b: Dictionary, hit: Dictionary) -> void:
+	if hit.collider.has_meta("horse"): game.riding.shot(hit.collider.get_meta("horse"), 38.0, b.at, hit.position)
 	if hit.collider.has_meta("who"):
 		var who: Node3D = hit.collider.get_meta("who")
 		b.node.queue_free()

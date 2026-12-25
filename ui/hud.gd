@@ -228,6 +228,7 @@ func _draw() -> void:
 	if not glass:
 		_status(state, p)
 		_things(state, p)
+		_horse()
 		_prompts(mid, p)
 		_strip(mid, p)
 		if not game.watch.hunted(): _card(mid)
@@ -368,6 +369,25 @@ func _cross(mid: Vector2) -> void:
 		draw_line(mid + v * 9, mid + v * 17, Color(PAPER, a), 1.5, true)
 
 
+## The horse under him, over the bars: its name, its breath and its health, and
+## what it would not do just now.
+func _horse() -> void:
+	var s: Node3D = game.riding.on
+	if s == null or not is_instance_valid(s): return
+	var at := Vector2(CHART.end.x + 16, size.y - CHART.position.y - 66)
+	draw_rect(Rect2(at, Vector2(196, 74)), Color(INK, 0.74))
+	horseshoe(at + Vector2(20, 20), 8.0, GOLD)
+	txt(at + Vector2(36, 26), s.title, 17, PAPER, BOLD)
+	var said: String = {"wall": "No way through", "spears": "Afraid of the spears"}.get(s.refuses, "") if absf(s.speed) < 1.6 else ""
+	if s.wild > 0.0: said = "Frightened"
+	elif s.blown: said = "Out of breath"
+	elif said == "" and game.riding.walks: said = "Walking"
+	txt(at + Vector2(186, 26), said if said else "%d%% trust" % roundi(s.trust * 100), 13, Color("f0a24a") if said else MUTE, BOLD, 2)
+	for row: Array in [[38, s.wind, Color("7fb4d8") if not s.blown else Color("d98a5b")], [54, s.health / s.full(), RED if s.health < s.full() * 0.35 else Color("8fc98a")]]:
+		draw_rect(Rect2(at + Vector2(12, row[0]), Vector2(172, 8)), Color(1, 1, 1, 0.13))
+		draw_rect(Rect2(at + Vector2(12, row[0]), Vector2(172 * clampf(row[1], 0.0, 1.0), 8)), row[2])
+
+
 ## A curve towards each watcher, filled by how sure he is.
 func _arcs(mid: Vector2) -> void:
 	for g: Node3D in game.watch.watchers:
@@ -411,7 +431,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
 	if p.winded: txt(Vector2(left + CHART.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
-	if state.health < state.full() * 0.7 and not p.gone and p.doing == "":
+	if state.health < state.full() * 0.7 and not p.gone and p.able():
 		var with: String = game.healing.best()
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
@@ -449,7 +469,8 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	var reach: Node = game.reach
 	var ends: Node3D = game.fight.open()
 	if ends: rows.append([Controls.hint("use"), "Kill him" if game.blade() else "Finish him", true])
-	elif not reach.use.is_empty():
+	# In the saddle it is on the strip below: here only while the horse stands.
+	elif not reach.use.is_empty() and (game.riding.on == null or absf(game.riding.on.speed) < 1.6):
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
 		rows.append([Controls.hint("use"), reach.use.label, reach.wanted(reach.use)])
 	if p.holding:
@@ -457,11 +478,14 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		rows.append([Controls.hint("kill"), "Kill him: " + ("cut his throat" if game.has_hand("knife") else "break his neck")])
 		rows.append([Controls.hint("fire"), "Knock him out"])
 	# Nobody at a kitchen table wants to be reminded that they could.
-	elif reach.grip.has("who") and (p.crouched or reach.grip.who.is_in_group("watch")):
+	elif reach.grip.has("who") and (p.crouched or reach.grip.how == "saddle" or reach.grip.who.is_in_group("watch")):
 		var reels: bool = reach.grip.who.get("staggered") != null and reach.grip.who.staggered > 0.0
 		if reach.grip.how == "ladder": rows.append([Controls.hint("fire"), reach.grip.label])
 		if not reels or reach.grip.how == "": rows.append([Controls.hint("takedown"), {"ladder": "Haul him up"}.get(reach.grip.how, reach.grip.label if reach.grip.label != "" else "Grab him")])
 	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("takedown"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
+	if game.riding.jump_hint() != "": rows.append([Controls.hint("jump"), game.riding.jump_hint()])
+	var calls: String = game.riding.hint()
+	if calls != "": rows.append(["Hold " + Controls.hint("whistle"), calls])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
 	var y := size.y - 176.0
@@ -803,8 +827,10 @@ func _keys_now(p: Node3D) -> Array:
 	var h := func(action: String) -> String: return Controls.hint(action)
 	var all: Array = [["help"], "All controls"] if not Controls.pad else [["pause"], "Menu"]
 	var out: Array
-	if p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
+	if p.scoped and game.riding.on: out = [[["fire"], "Fire"], [["aim"], "Stop aiming"], [["forward", "left", "back", "right"], "Ride"], [["reload"], "Reload"]]
+	elif p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
+	elif game.riding.mounted(): out = game.riding.keys()
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["scope"], "Zoom"], [["reload"], "Load"], [["wheel"], "Weapons"]]
 	elif game.fight.hot() and not p.carrying and not p.laden(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["reload"], "Heavy"], [["jump"], "Counter, dodge"], [["use"], "Finish"], [["takedown"], "Grab"], [["aim"], "Block"], [["kill"], "Knife"], [["wheel"], "Weapons"]]

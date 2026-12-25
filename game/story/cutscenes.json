@@ -96,5 +96,11 @@
  "nursed":{"place":"farm_house","still":true,"cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
   {"fade":"in","time":3,"put":[["me",[0,-0.6],0,"sit"],["lan",[0.35,0.35],185,"kneel"]],"cam":{"from":[1.7,1.5,0.9],"to":[1.5,1.4,0.8],"look":[0.1,0.9,-0.2],"fov":48},"says":[["lan","Hold still. This will hurt."]]},
   {"cam":{"from":[-0.5,1.35,-0.9],"look":[0.35,0.86,0.35],"fov":38},"says":[["lan","You lost a lot of blood. Next time, come to me sooner."]]},
-  {"fade":"out","time":2.5,"cam":{"from":[0.7,1.35,1.0],"look":[0,1.15,-0.6],"fov":38},"says":[["me","Thank you, Lan."],["lan","Sleep now. I will stay here."]]}]}
+  {"fade":"out","time":2.5,"cam":{"from":[0.7,1.35,1.0],"look":[0,1.15,-0.6],"fov":38},"says":[["me","Thank you, Lan."],["lan","Sleep now. I will stay here."]]}]},
+ "found_here":{"place":"storm_field","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
+  {"fade":"in","time":3.4,"put":[["me",[0.7,0.6],-70,"idle"],["lan",[-0.6,1.0],110,"look_around"]],"cam":{"from":[3.4,1.9,5.6],"to":[2.8,1.8,4.9],"look":[0,1.2,0.8],"fov":42},"says":[["lan","This is where I found you."]]},
+  {"cam":{"from":[-1.25,1.6,1.5],"look":"me","fov":30},"says":[["me","It looks different without the storm."],["me","You pulled me all the way to the farm from here?"]]},
+  {"put":[["lan",[-0.6,1.0],110,"idle"]],"cam":{"from":[1.3,1.6,0.05],"look":"lan","fov":29},"says":[["lan","On a door. Next time you ride."]]},
+  {"time":3.0,"cam":{"from":[-3.0,1.7,3.6],"to":[-3.4,1.8,4.0],"look":[0.1,1.25,0.7],"fov":38},"says":[["me","Thank you, Lan."],["lan","You can thank me by not falling off."]]},
+  {"fade":"out","cam":{"from":[1.3,1.6,0.05],"look":"lan","fov":29},"says":[["lan","One more thing. Walk away from her, and then whistle. Long. She will come."]]}]}
 }

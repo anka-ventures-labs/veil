@@ -77,6 +77,9 @@ func look() -> void:
 	use = {}
 	grip = {}
 	var p: Node3D = game.player
+	if not p.gone and game.riding.mounted():
+		use = game.riding.use_now()
+		return
 	if p.gone or (p.doing != "" and p.doing != "hide"): return
 	if grab.on():
 		var now: Array = grab.offers()
@@ -95,6 +98,8 @@ func look() -> void:
 		use = {"label": "Put the body down", "act": put_down, "at": p.global_position}
 		var spot := _stash(p.global_position)
 		if not spot.is_empty(): use = {"label": spot.label, "act": stash.bind(spot), "at": p.global_position}
+		var over: Dictionary = game.riding.place_for(p.global_position)
+		if not over.is_empty(): use = {"label": over.label, "act": over.act, "at": p.global_position}
 		return
 	_find_grip()
 	var best := NEAR
@@ -125,6 +130,10 @@ func wanted(o: Dictionary) -> bool:
 func _find_grip() -> void:
 	var p: Node3D = game.player
 	var at: Vector3 = p.global_position
+	var sits: Node3D = game.riding.to_drag(at)
+	if sits:
+		grip = {"label": "Drag him off the horse", "who": sits, "how": "saddle"}
+		return
 	var climber: Node3D = game.watch.climbs.below(at)
 	if climber:
 		grip = {"label": "Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder", "who": climber, "how": "ladder"}
@@ -137,7 +146,7 @@ func _find_grip() -> void:
 			return
 	for who: Node3D in game.around(at, 3.0):
 		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
-		if can_take(who):
+		if can_take(who) and who.steed == null:
 			grip = {"label": "", "who": who, "how": ""}
 			_last = grip
 			_last_at = game.state.elapsed
@@ -291,6 +300,9 @@ func _from_elsewhere(who: Node3D, how: String, kill: bool, quietly: bool) -> voi
 	p.armed = false
 	p.scoped = false
 	match how:
+		"saddle":
+			game.riding.drag(who)
+			return
 		"ladder":
 			if who.climbing == null: return
 			var way: Dictionary = who.rungs
@@ -334,7 +346,7 @@ func _from_elsewhere(who: Node3D, how: String, kill: bool, quietly: bool) -> voi
 ## Two notes between the teeth. Whoever is near and idle comes to see.
 func whistle() -> void:
 	var p: Node3D = game.player
-	if p.gone or p.doing not in ["", "hide"] or grab.on() or game.state.elapsed - _whistled < 2.0: return
+	if p.gone or p.doing not in ["", "hide", "ride"] or grab.on() or game.state.elapsed - _whistled < 2.0: return
 	_whistled = game.state.elapsed
 	game.cues.play("whistle", p.eye())
 	if p.doing == "": p.person.act("whistle")
@@ -488,6 +500,7 @@ func _offers() -> Array[Dictionary]:
 	if game.world.night > 0.4: _lamps(out, at)
 	out.append_array(game.errands(at))
 	out.append_array(game.bow.offers(at))
+	out.append_array(game.riding.offers(at))
 	var bed: Variant = game.healing.bed(at)
 	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
 	_people(out, at)

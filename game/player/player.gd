@@ -94,7 +94,8 @@ func setup(of: Node3D) -> void:
 	game = of
 	name = "Player"
 	collision_layer = LAYER
-	collision_mask = 1
+	# Walls, and horses: riding/steed.gd.
+	collision_mask = 1 | 16
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0.35
 	_capsule.radius = 0.3
@@ -144,6 +145,11 @@ func chest() -> Vector3:
 
 func low() -> bool:
 	return crouched or doing in ["sit", "pray", "hide"]
+
+
+## His hands are free, on his feet or in the saddle.
+func able() -> bool:
+	return doing in ["", "ride"]
 
 
 func speed() -> float:
@@ -285,6 +291,9 @@ func settle(what: String, how: String, at: Vector3, to_yaw: float) -> void:
 
 func tick(dt: float) -> void:
 	read_input()
+	if doing == "ride":
+		game.riding.ride(dt)
+		return
 	var wading := in_water()
 	lean = move_toward(lean, want_lean if _lean_room() else 0.0, dt * 5.0)
 	match doing:
@@ -331,7 +340,7 @@ var _above := Vector3.INF
 func _keep_above() -> void:
 	var was := _above
 	_above = global_position
-	if was == Vector3.INF or doing in ["ladder", "mantle", "hide"] or global_position.y >= was.y or was.distance_to(global_position) > 2.5: return
+	if was == Vector3.INF or not doing in ["", "take", "reach", "busy", "step"] or global_position.y >= was.y or was.distance_to(global_position) > 2.5: return
 	var hit: Dictionary = game.ray(was + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.25, 0), 1)
 	if hit.is_empty() or hit.normal.y < 0.35 or hit.position.y < global_position.y + 0.25: return
 	global_position.y = hit.position.y + 0.03
@@ -657,6 +666,7 @@ func hurt(amount: float, from: Vector3) -> void:
 		game.view.knock(from, clampf(amount / 26.0, 0.4, 1.4))
 		game.stop_short(0.07)
 	game.fight.broken()
+	if doing == "ride": game.riding.struck(amount, from)
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
 	struck.emit(from)

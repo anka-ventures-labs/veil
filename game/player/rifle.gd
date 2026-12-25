@@ -16,7 +16,7 @@ const MIL := 0.001
 const THIN := {"paper": 0.995, "cloth": 0.99, "straw": 0.9, "wood": 0.82, "lattice": 0.95}
 ## Metres of a thing it gets through.
 const DEEP := {"paper": 0.3, "cloth": 0.4, "straw": 2.5, "wood": 0.16, "lattice": 0.2}
-const MASK := 3
+const MASK := 3 | 16
 ## Seconds to bring a gun up, and to put one away for the other.
 const RAISE := 0.25
 const LOWER := 0.18
@@ -318,7 +318,7 @@ func fire() -> void:
 
 func pull() -> void:
 	var p: Node3D = game.player
-	if not p.armed or p.doing != "" or p.carrying or up < 1.0 or _swap != "": return
+	if not p.armed or not p.able() or p.carrying or up < 1.0 or _swap != "": return
 	pulled = true
 	if gun.doing != "": return
 	if gun.chamber == Action.Chamber.CASE:
@@ -353,6 +353,8 @@ func _shoot() -> void:
 	# From where the gun is and the way it points, not where the eye looks.
 	var place: Transform3D = game.view.head() * aim.gun()
 	var way: Vector3 = arm.scope.bore(place.basis, arm.zero) if arm.scope else (-place.basis.z).rotated(place.basis.x, arm.zero)
+	# From the saddle without aiming he is seen from behind: to where the middle of the picture points.
+	if game.view.third() and game.view.aim: way = game.view.aim.position - place.origin
 	var from: Vector3 = place * (aim.points.Eye - Vector3(0, sheet.body.sight, 0))
 	var group := lerpf(arm.row.hip, sheet.body.group, aim.ready * aim.ready)
 	var shot := flight.fire(from, Flight.scatter(way.normalized(), group, _rng), sheet.load, MASK)
@@ -504,6 +506,10 @@ func look(camera: Camera3D, head: Transform3D, dt: float) -> void:
 
 func _struck(shot: Dictionary, hit: Dictionary) -> void:
 	var what: Node = hit.collider
+	if what.has_meta("horse"):
+		game.cues.play("impact_body", hit.position)
+		game.riding.shot(what.get_meta("horse"), 95.0 if shot.arm == "rifle" else 34.0, shot.muzzle, hit.position)
+		return
 	if what.has_meta("who"):
 		var who: Node3D = what.get_meta("who")
 		game.cues.play("impact_body", hit.position)
