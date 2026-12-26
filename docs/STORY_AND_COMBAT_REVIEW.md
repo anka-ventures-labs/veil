@@ -56,7 +56,22 @@ meter. This pass changes how they connect. The timing window rewards one
 deliberate input, including one just before recovery ends. A miss breaks
 the chain. A ready guard can block repeated frontal jabs, while a heavy can
 interrupt an attack. A boss still has a chance to rally against a large hit.
-The [controls](../README.md#play) work with the existing animation set.
+The [controls](../README.md#play) also work in market practice. Run
+`bash tools/godot.sh -- --spar` for four guards and all five techniques.
+Practice uses its own save slots. Enter restarts the round.
+
+When a strike starts, movement chooses a guard. At close range the player
+can chain a jab, cross, kick, hook, body punch and uppercut. Across the
+group a stepping punch or flying kick closes the gap. The original input
+still decides whether a blow can break a guard. Space can interrupt the
+approach to answer a threat from behind.
+
+For hand combat, `people/fight.gd` records when a limb reaches full
+extension. `game/player/fight.gd` plans the steps and turn. After the
+player moves, the fight controller checks the line to the opponent
+again, samples the striking limb, then applies the hit. Breaking a
+counter into a deflection and a return lets the defence work immediately
+while keeping the impact on the right frame.
 
 ### What still needs a person at the controls
 
@@ -79,9 +94,11 @@ From an imported checkout with Godot 4.7.2 available, run
 
 ```sh
 sh tests/check.sh campaign acts act3 endings story regard guide saves places
-sh tests/check.sh fight street watch social revision
+sh tests/check.sh fight flow street watch social revision
 ```
 
 The harness uses temporary save directories and the greybox world by default.
+The flow suite measures the striking limb against the opponent, tests interrupted
+attacks and checks practice restarts and the camera during slow motion.
 The campaign test takes shortcuts through some encounters and dialogue. The
 revision suite exercises the new actions and the save boundary before each finale.

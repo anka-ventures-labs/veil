@@ -63,6 +63,17 @@ to counter an ordinary attack. A red attack breaks through a block. Dodge when t
 prompt changes, then strike back. Press E when an opponent staggers or when all
 eight bars fill. Choose empty hands with 1 if you want to spare someone.
 
+**Market practice** starts a four-guard fight with the techniques unlocked. From the
+project directory run `bash tools/godot.sh -- --spar`. Press Enter during the fight
+to reset it. Practice has separate save slots. Return to the title screen to access
+your campaign.
+
+With empty hands, tap left mouse for a jab, cross, kick, hook, body shot and
+uppercut. Steer toward another guard as you press to switch opponents. At three
+combo points you can cross the group in a single strike. Time one press as the
+last move recovers to score double. Try R followed by left mouse for a kick and
+uppercut. Learned techniques take precedence over ordinary combinations.
+
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.
 

@@ -81,6 +81,7 @@ const LEFT := ["watch", "court", "bodies", "doors", "lamps", "chests"]
 ## Tests set these before the scene enters the tree.
 var greybox := false
 var testing := false
+var sparring := false
 
 var world: Node3D
 var settings := Settings.new()
@@ -198,6 +199,11 @@ func _ready() -> void:
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
 		travel.begin_in(Travel.asked())
+		return
+	if not testing and "--spar" in OS.get_cmdline_user_args():
+		sparring = true
+		Saves.apart = "spar_"
+		_market_fight()
 		return
 	begin({})
 	player.gone = true
@@ -494,6 +500,7 @@ func _physics_process(dt: float) -> void:
 	bow.tick(dt)
 	_put_away(dt)
 	player.tick(dt)
+	fight.after_move(dt)
 	riding.tick(dt)
 	_look_through(dt)
 	if _frame % 6 == 0: _weigh()
@@ -1387,7 +1394,55 @@ func new_campaign(difficulty: String) -> void:
 	missions.begin("warm_room")
 
 
+## --spar starts a disposable round with the regular combat controller.
+## No scripted attacks, assists or story prerequisites.
+func _market_fight() -> void:
+	begin({})
+	state.difficulty = "marksman"
+	state.hour = 10.15
+	_set_clock()
+	for g: Node3D in watch.guards.duplicate(): watch.stand_down(g)
+	crowd.shut = true
+	for who: Node3D in crowd.people.duplicate(): crowd.dismiss(who)
+	state.facts["has.vest"] = true
+	state.armor = 100.0
+	for lesson: Dictionary in lessons.rows: state.facts["lesson." + lesson.id] = true
+	for move: Dictionary in fight.moves: state.facts["move." + move.id] = true
+	guide.cards.clear()
+	state.worn = "townsman"
+	if state.worn not in state.clothes: state.clothes.append(state.worn)
+	player.dress(state.worn)
+	equip("")
+	var centre := Vector3(13.15, 0, -1.55)
+	player.global_position = centre + Vector3.UP * 0.05
+	player.yaw = 0.78
+	player.pitch = -0.48
+	player.person.rotation.y = PI * 0.5
+	# Offset the arrivals. The player can rush the group or wait for a counter.
+	# Offset X/Z, initial cooldown, delay before running, captain.
+	for row: Array in [
+		[-2.9, -0.65, 0.65, 0.0, false],
+		[0.0, 2.35, 3.4, 1.75, false],
+		[-7.2, -2.85, 4.0, 1.14, false],
+		[-24.6, 0.4, 0.0, 1.15, true],
+	]:
+		var at := centre + Vector3(row[0], 0, row[1])
+		var g: Node3D = watch._enlist({"kind": "post", "at": at, "yaw": PI * 0.5}, at, false, row[4])
+		g.rotation.y = atan2(at.x - centre.x, at.z - centre.z)
+		g.meter = 1.0
+		g._know(centre)
+		g.turn_to(g.Mind.HUNT)
+		g._reload = row[2]
+		g.busy = row[3]
+	_sort_near()
+	open("")
+	note("Market practice  ·  Press Enter to restart")
+
+
 func to_title() -> void:
+	if sparring:
+		sparring = false
+		Saves.apart = ""
 	if not testing and world.site.id != Places.first():
 		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
 		open("journey")
@@ -1408,6 +1463,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if page != "":
 		ui.input(e)
+		return
+	if sparring and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_market_fight()
 		return
 	if e is InputEventMouseMotion and wheel_up:
 		wheel_at = (wheel_at + e.relative).limit_length(120.0)

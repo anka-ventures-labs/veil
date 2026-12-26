@@ -55,6 +55,7 @@ var engrossed := false
 var cause := ""
 var about_him := true
 var hurt_at := -99.0
+var grab_after := -99.0
 ## More than others can take: whoever a mission ends with. See scenes.gd. Half
 ## beaten, he pulls himself together once and calls for the others.
 var tough := 0.0
@@ -73,6 +74,8 @@ var party := {}
 var _route := {}
 var _then: Array = []
 var _again := 0.0
+var _flank_until := 0.0
+var _winded := false
 var _nerve := 0.0
 var _passed := -999.0
 var _step := 0
@@ -125,7 +128,15 @@ func think(dt: float) -> void:
 	# Left alone he gets his breath back.
 	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
-	if staggered > 0.0 or held_by: return
+	if held_by: return
+	if _winded and staggered <= 0.0:
+		pose("ready" if mind == Mind.HUNT else "idle")
+		_winded = false
+	if staggered > 0.0:
+		if not _winded and mind == Mind.HUNT and not climbing and not is_instance_valid(steed):
+			_winded = true
+			pose("winded")
+		return
 	# Somebody has just slipped past him: he looks where he was, until he turns.
 	if game.state.elapsed < passed - 0.5: return
 	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
@@ -686,6 +697,7 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	var facing: bool = (game.player.global_position - global_position).normalized().dot(forward()) > 0.3
 	var ready: bool = mind == Mind.HUNT and facing and staggered <= 0.0 and busy <= 0.0 and striking < 0.0
 	hurt_at = game.state.elapsed
+	grab_after = hurt_at + 0.4
 	_know(game.player.global_position)
 	if heavy or sharp or not facing or game.state.elapsed - _last_light > READ_TIME: _lights = 0
 	if not heavy and not sharp and facing:
@@ -744,17 +756,29 @@ func stun(seconds: float) -> void:
 
 
 ## Waits for his turn on the move, a little out of reach and to one side.
-func _circle(dt: float) -> void:
-	pose("ready")
-	_again -= dt
-	if _again > 0.0: return
-	_again = randf_range(0.7, 1.4)
+func _circle() -> void:
+	if busy > 0.0 or is_instance_valid(steed): return
 	var p: Vector3 = game.player.global_position
-	var from := global_position - p
-	from.y = 0.0
-	if from.length() < 0.2: from = -forward()
-	var to := p + from.normalized().rotated(Vector3.UP, (0.7 if id % 2 == 0 else -0.7)) * randf_range(2.6, 3.4)
-	if game.clear(global_position + Vector3(0, 1, 0), to + Vector3(0, 1, 0)): super.go(game.ways.nearest(to), 1.5, true)
+	var radial := (global_position - p) * Vector3(1, 0, 1)
+	if radial.length() < 0.2: radial = -forward()
+	# Give a nearby attacker the inside line. Pick the freer side, then
+	# stick to it instead of cancelling the path on the following tick.
+	var side := radial.normalized().cross(Vector3.UP)
+	var room := 0.0
+	var others := 0
+	for other: Node3D in game.around(p, 3.3):
+		if other == self or not game.fight.after(other) or other.ranged: continue
+		room -= (other.global_position - p).normalized().dot(side)
+		others += 1
+	if others == 0: return
+	if absf(room) < 0.05: room = 1.0 if id % 2 == 0 else -1.0
+	var offset := (radial.normalized() + side * signf(room) * 0.83).normalized()
+	var to: Vector3 = game.ways.nearest(p + offset * 2.95)
+	if to.distance_to(global_position) > 3.6 or absf(to.y - p.y) > 0.5: return
+	if not game.clear(global_position + Vector3.UP, to + Vector3.UP): return
+	pose("ready")
+	_flank_until = game.state.elapsed + 0.72
+	super.go(to, 2.15, true)
 
 
 ## Stagger the wind-ups. Two ordinary attacks can overlap just enough for
@@ -771,7 +795,25 @@ func _my_turn() -> bool:
 	return true
 
 
+## Set the feet when someone commits to a strike. A live attack can still
+## land first. Running a new pursuit path through contact makes both slide.
+func plant() -> void:
+	if not is_instance_valid(steed) and not climbing and not held_by:
+		_flank_until = 0.0
+		halt()
+		_speed = 0.0
+		face(game.player.global_position)
+
+
 func _strike(dt: float) -> void:
+	if game.fight.approaching(self) and striking < 0.0:
+		plant()
+		return
+	if away < 1.25 and not is_instance_valid(steed):
+		plant()
+		if away < 0.94 and _shove.length_squared() < 0.25:
+			_shove = (global_position - game.player.global_position).normalized() * 1.75
+	elif striking < 0.0 and away < 3.5 and game.state.elapsed < _flank_until: return
 	if away > BLADE_REACH:
 		striking = -1.0
 		var there := _ahead_of_him()
@@ -784,9 +826,11 @@ func _strike(dt: float) -> void:
 	# On a horse he strikes in passing.
 	if is_instance_valid(steed): super.go(game.ways.nearest(_ahead_of_him()), 5.0, true)
 	else: halt()
-	if _reload > 0.0: return
+	if _reload > 0.0:
+		if _reload > 0.4 and away > 1.4 and game.fight.before != self: _circle()
+		return
 	if striking < 0.0 and not _my_turn():
-		_circle(dt)
+		_circle()
 		return
 	if striking < 0.0:
 		# A blow at a ghost comes late.
@@ -808,7 +852,7 @@ func _strike(dt: float) -> void:
 
 
 ## His balance goes, a little with each blow. All of it gone, he stands open.
-func unbalance(much: float) -> void:
+func unbalance(much: float, deflect := false) -> void:
 	if not up() or staggered > 0.0: return
 	sway += much * (0.65 if captain else 1.0)
 	_swayed_at = game.state.elapsed
@@ -817,25 +861,33 @@ func unbalance(much: float) -> void:
 	striking = -1.0
 	staggered = 3.4
 	_reload = maxf(_reload, 1.0)
-	act("hit")
-	game.cues.play("parry", eye())
+	if not deflect:
+		act("hit")
+		game.cues.play("parry", eye())
 
 
-## The player turned this blow and answered it. Late enough, it opens him.
-func countered(perfect: bool, way: Vector3) -> void:
+## Deflection and the returning fist are separate events. The opening
+## is immediate, but damage belongs to the actual contact frame.
+func deflected(perfect: bool) -> void:
 	striking = -1.0
 	red = false
-	grit -= 26.0
 	_lights = 0
+	_reload = 1.3
+	plant()
+	act("opened")
+	unbalance(1.6 if perfect else 0.6, true)
+
+
+func counter_hit(way: Vector3) -> String:
+	grit -= 26.0
+	hurt_at = game.state.elapsed
+	grab_after = hurt_at
 	if tough > 0.0 and not rallied and grit <= tough * 0.5:
 		grit = maxf(1.0, grit)
 		_rally(way)
-		return
+		return "rallied"
 	_shove = way * 2.4
-	_reload = 1.3
-	busy = maxf(busy, 0.7)
-	unbalance(1.6 if perfect else 0.6)
-	if staggered <= 0.0: act("hit")
+	return "down" if grit <= 0.0 else "hit"
 
 
 ## Somebody is past him before he can turn.

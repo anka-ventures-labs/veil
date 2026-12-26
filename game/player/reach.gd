@@ -154,9 +154,10 @@ func _find_grip() -> void:
 			return
 	for who: Node3D in game.around(at, 3.0):
 		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
-		# Do not offer a stealth grab between impacts on an active opponent.
-		# E handles a broken guard. A sidestep to his back still permits F.
-		if who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.staggered > 0.0 and game.state.elapsed - who.hurt_at < 0.4: continue
+		# A perfect counter opens a grab as soon as the return connects.
+		# Keep that prompt out of ordinary attack strings.
+		if who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.staggered > 0.0:
+			if game.fight.approaching(who) or game.state.elapsed < who.grab_after: continue
 		if can_take(who) and who.steed == null and game.clear(p.chest(), who.eye()):
 			grip = {"label": "", "who": who, "how": ""}
 			_last = grip

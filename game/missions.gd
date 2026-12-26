@@ -312,6 +312,8 @@ func time_left(id: String) -> float:
 
 
 static func span(hours: float) -> String:
+	# A deadline minus the current time can fall a few ulps below a whole hour.
+	hours = snappedf(hours, 0.0000001)
 	if hours < 1.0: return "%d min" % maxi(1, int(hours * 60.0))
 	if hours < 24.0: return "%d h" % int(hours)
 	return "%d d %d h" % [int(hours / 24.0), int(fmod(hours, 24.0))]

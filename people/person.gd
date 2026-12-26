@@ -28,7 +28,7 @@ const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
 	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun", "fen", "zhen", "roshan", "nara", "ning"]
-const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "carry_pole", "carry_basket",
+const POSES := ["winded", "idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "carry_pole", "carry_basket",
 	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"]
 ## Seconds each one-shot lasts.
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
@@ -95,6 +95,10 @@ var _shudder := 0
 var _clip := ""
 var _act := ""
 var _act_left := 0.0
+# An attack follows the same clock as the motor until extension. A release
+# keeps that pose through the current draw, then plays the follow-through.
+var _strike_time := -1.0
+var _release := false
 var _over := {}
 var _velocity := Vector3.ZERO
 var _crouched := false
@@ -153,20 +157,45 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0) -> float:
-	if dead or not ACTS.has(name_): return 0.0
+	var whole := Fight.CONTACT.has(name_) or name_ in ["dodge", "fold", "rock", "opened"]
+	if dead or not (whole or ACTS.has(name_)): return 0.0
 	var clip := name_
-	var length: float = ACTS[name_] / quick
+	var length: float = (Fight.MOVES[name_][0] if whole else ACTS[name_]) / quick
+	_strike_time = -1.0
+	_release = false
 	_act = name_
 	_act_left = length
 	if name_ in ["grabbed", "slit_by"]: _drop_prop()
-	if (_pace() > 0.3 or seat.is_valid()) and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "snap", "sit_down", "stand_up"]:
+	if (seat.is_valid() or _pace() > 0.3 and not whole) and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "snap", "sit_down", "stand_up"]:
 		# On the move the legs go on walking and only the body acts.
 		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
 		return length
 	_over = {}
-	_play(clip, 0.14, Stock.motions.get_animation(clip).length / length)
+	if whole:
+		_turned = 0.0
+		_up = 0.0
+		_owed = 0.0
+	_play(clip, 0.055 if whole else 0.14, Stock.motions.get_animation(clip).length / length)
 	_player.seek(0.0)
 	return length
+
+
+func strike_frame(clip: String, share: float) -> void:
+	if dead or _act != clip or _clip != clip or not Fight.CONTACT.has(clip): return
+	_strike_time = share * Fight.CONTACT[clip]
+	_act_left = (_player.current_animation_length - _strike_time) / _player.speed_scale
+	if share >= 1.0:
+		# Read the striking bone now, even if this physics tick has no render.
+		_player.seek(_strike_time, true)
+		_place()
+		_release = true
+
+
+func interrupt_strike() -> void:
+	if _strike_time < 0.0: return
+	_strike_time = -1.0
+	_act_left = 0.0
+	_act = ""
 
 
 func pose(name_: String) -> void:
@@ -367,7 +396,7 @@ func _build() -> void:
 	add_child(_rig)
 	_bones = Stock.skeleton(_me.sex)
 	_rig.add_child(_bones)
-	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot"]:
+	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "R Forearm", "L Forearm", "L UpperArm", "R UpperArm", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot"]:
 		_id[b] = _bones.find_bone(b)
 	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE * _me.skull)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -601,6 +630,8 @@ func _gaits() -> Array:
 
 
 func _stand() -> String:
+	if _held == "winded": return "winded"
+	if _raised in ["block", "fists"] and not _crouched and _held == "idle" and _prop == "": return _raised
 	if _crouched and _held in ["idle", "guard", "ready"]: return "crouch"
 	var arms: Dictionary = ARMED.get(_prop, {})
 	if arms.has(_held): return arms[_held]
@@ -634,7 +665,7 @@ func _choose() -> void:
 	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"] and pace < 0.5: going = false
 	if not going:
 		var clip := _stand()
-		_play(clip, 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
+		_play(clip, 0.12 if clip in ["block", "fists"] else 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
 		return
 	var best := ""
 	var least := INF
@@ -658,7 +689,7 @@ func _choose() -> void:
 func _process(delta: float) -> void:
 	_owed += delta
 	_count += 1
-	if _act_left > 0.0:
+	if _act_left > 0.0 and _strike_time < 0.0:
 		_act_left -= delta
 		if _act_left <= 0.0:
 			var done := _act
@@ -671,10 +702,13 @@ func _process(delta: float) -> void:
 		_owed = 0.0
 		_tumbling(delta)
 		return
-	if _still or not visible: _owed = 0.0; return
+	if _still or not visible:
+		if _release: _strike_time = -1.0
+		_owed = 0.0
+		return
 	var step: int = EVERY[_level]
 	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN
-	if _count % step != 0: return
+	if _count % step != 0 and _strike_time < 0.0: return
 	_advance(minf(_owed, 0.5))
 	_owed = 0.0
 
@@ -685,6 +719,9 @@ func _advance(dt: float) -> void:
 	_face_way(dt)
 	_choose()
 	_player.advance(dt)
+	if _strike_time >= 0.0:
+		_player.seek(_strike_time, true)
+		if _release: _strike_time = -1.0
 	if _held == "qi" and _clip == "qi" and _share >= 0.0: _player.seek(_share * _player.current_animation_length, true)
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
@@ -702,6 +739,9 @@ func _advance(dt: float) -> void:
 func _face_way(dt: float) -> void:
 	var want := 0.0
 	_backward = false
+	if _strike_time >= 0.0 or _act in ["dodge", "fold", "rock", "opened"] or Fight.CONTACT.has(_act):
+		_turned = 0.0
+		return
 	if seat.is_valid():
 		_turned = 0.0
 		return
@@ -745,6 +785,9 @@ func _hands_up(dt: float) -> void:
 	# Low with a crossbow he holds it before him in both hands, as he does standing.
 	var raised: String = _raised if _raised != "" else ("ready" if _crouched and _prop == "crossbow" else "")
 	_up = move_toward(_up, 1.0 if raised != "" and not dead and _act == "" and _held != "ladder" else 0.0, dt * 7.0)
+	if _clip == raised and _over.is_empty():
+		_up = 0.0
+		return
 	if raised != "": _up_as = raised
 	if _up <= 0.0: return
 	var a := Stock.motions.get_animation(_up_as)

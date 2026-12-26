@@ -384,6 +384,9 @@ func _on_foot(dt: float, wading: bool) -> void:
 	var grip := 1.6 if not floor_ else (9.0 if goal.length() > speed() else 14.0)
 	if push != Vector3.ZERO: grip = 90.0
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(goal, grip * dt * maxf(1.0, pace * 0.45))
+	# A strike plans each step including acceleration and braking. Applying
+	# locomotion inertia again would slide past the foot plant on a switch.
+	if game.fight.busy() and floor_: flat = push
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if not floor_:
@@ -391,7 +394,7 @@ func _on_foot(dt: float, wading: bool) -> void:
 		_fall = minf(_fall, velocity.y)
 		if go.y < -0.3 and not puppet and Input.is_action_pressed("jump"): try_mantle()
 		if doing != "": return
-	if floor_ and goal.length() > 0.3: _step_up(goal.normalized())
+	if floor_ and goal.length() > 0.3 and not game.fight.busy(): _step_up(goal.normalized())
 	_behind = move_toward(_behind, 0.0, dt * maxf(1.6, _behind * 9.0))
 	move_and_slide()
 	if is_on_floor() and not _was_floor: _land()
@@ -700,7 +703,7 @@ func _show(dt: float) -> void:
 	elif not armed and not holding and not game.fight.locked and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
 	facing = INF
 	person.position.y = -_behind
-	person.rotation.y = lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
+	person.rotation.y = turn if game.fight.striking() else lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
 	person.move(velocity, crouched)
 
 
