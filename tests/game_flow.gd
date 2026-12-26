@@ -7,6 +7,9 @@ func play() -> void:
 	await _contacts()
 	await _strings()
 	await _mixed_inputs()
+	await _throw_lanes()
+	await _scenery()
+	await _stage()
 	await _guard_button()
 	await _impact_picture()
 	await _impact_motion()
@@ -100,6 +103,160 @@ func _mixed_inputs() -> void:
 	fight.broken()
 	await seconds(0.8)
 	check(not fight._next and fight._tail == "" and not fight.striking() and not fight.clinched(), "a hit clears the entire buffered string")
+
+
+func _throw_lanes() -> void:
+	part("Buffer a throw, keep the wrist and aim the release")
+	for axis: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.ZERO]:
+		var g := await ring(1.35)
+		var p: Node3D = game.player
+		var f: Node = game.fight
+		p.puppet = true
+		g._reload = 30.0
+		g.grit = 500.0
+		f.lock(true)
+		f.strike()
+		f.chain_grab()
+		p.wish = Vector2(axis.x, axis.z).rotated(p.yaw)
+		f.chain_grab()
+		p.wish = Vector2.ZERO
+		var h := one_guard(g.global_position + axis * 1.93 if axis != Vector3.ZERO else YARD + Vector3(0,0,3), PI)
+		h.spot()
+		h._reload = 30.0
+		h.busy = 3.0
+		await until(func() -> bool: return p.person._act == "hip_throw", 1.35)
+		check(f.approaching(g) and g.person._act == "tipped" and not f.pivoting(), "the second grab keeps the caught arm", [axis, p.person._act, g.person._act])
+		await seconds(0.16)
+		check(g.person._strike_time > 0.0 and is_equal_approx(p.person._strike_time, g.person._strike_time), "both bodies load the hip together")
+		var hand_gap: float = p.person.limb("L Hand").distance_to(g.person.limb("R Hand"))
+		check(hand_gap < 0.26, "the pulling hand meets the trapped wrist", hand_gap)
+		var at: Vector3 = g.global_position
+		var expected := axis if axis != Vector3.ZERO else Vector3.RIGHT.rotated(Vector3.UP, 0.7)
+		h.jump_to(at + expected * 1.93)
+		await until(func() -> bool: return g._flight != null, 0.42)
+		check(g._flight != null and g._flight.way.dot(expected) > 0.98 and not h.staggered, "release keeps the sampled direction without an early second hit", axis)
+		await seconds(0.36)
+		check(h.staggered > 0 and (g.global_position - at).dot(expected) > 1.12 and f.flow == 3, "a meeting of bodies staggers the second fighter exactly once", [g.global_position - at, h.staggered, f.flow])
+	var first := await ring(1.45)
+	first._reload = 30.0
+	game.fight.strike()
+	game.fight.chain_grab()
+	game.fight.chain_grab()
+	await until(func() -> bool: return first.person._act == "tipped", 1.3)
+	game.fight.broken()
+	check(first.person._strike_time < 0 and first._flight == null and not game.fight.clinched(), "interrupting the lift releases the partner before launch")
+
+
+func _obstacle(at: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.set_meta("stuff", "wood")
+	body.add_child(shape)
+	game.add_child(body)
+	body.global_position = at
+	return body
+
+
+func _stage() -> void:
+	part("Hold the angle and make room for the next entry")
+	var g := await ring(1.65)
+	var p: Node3D = game.player
+	var v: Camera3D = game.view
+	var f: Node = game.fight
+	p.puppet = true
+	g._reload = 30.0
+	var h := one_guard(YARD + Vector3.BACK * 1.9)
+	h._know(p.global_position)
+	h.turn_to(h.Mind.HUNT)
+	h._reload = 30.0
+	game._sort_near()
+	f.before = g
+	h.striking = 0.76
+	game.watch.swinging = true
+	f._make_room(g, Vector3.LEFT)
+	check(h.striking == 0.76 and h.person._act != "brace", "a threat keeps its attack while a neighbour reels")
+	var yaw: float = p.yaw
+	for i in 14: v._brawl(p, 1.0 / 60.0)
+	check(v._watching == h and v._wide > 0.9 and is_equal_approx(p.yaw, yaw), "the next flank widens the frame before a prompt without turning the controls", v._wide)
+	f.cue = g
+	check(v._incoming(p) == g, "the button prompt takes priority over an upcoming threat")
+	g.striking = 0.35
+	v._wide = 0.0
+	for i in 14: v._brawl(p, 1.0 / 60.0)
+	check(v._watching == g and v._wide > 0.9 and v._incoming(p, g) == h, "two weapons stay framed when the first cue belongs to the locked opponent")
+	g.striking = -1.0
+	f.cue = null
+	h.striking = -1.0
+	f._make_room(g, Vector3.LEFT)
+	check(h.person._act == "brace" and h.staggered == 0.0 and h.busy > 0, "a waiting fighter guards his face without a free stun")
+	var mark: Vector3 = h.global_position
+	# Centre a thin post halfway between the camera and the target.
+	var focus := mark + Vector3.UP * 1.32
+	var post := _obstacle(focus + Vector3.BACK * 1.55, Vector3(0.24, 1.65, 0.26))
+	await physics_frame
+	v._fighting = 1.0
+	v._watching = h
+	v._boom.length = 3.1
+	var shoulder: float = v._clear_shoulder(p, focus, Basis.IDENTITY, 0.0, 0.016)
+	check(absf(shoulder) > 0.50, "the camera chooses a clear shoulder past a post", shoulder)
+	game.settings.values.fight_view = false
+	v._brawl(p, 0.1)
+	check(v._watching == null and v._wide == 0.0 and v._clear_shoulder(p, focus, Basis.IDENTITY, 0.0, 0.016) == 0.0, "manual camera disables both the lead and the peek")
+	game.settings.values.fight_view = true
+	post.free()
+
+
+func _scenery() -> void:
+	part("Read the lane as the body moves")
+	for high: float in [0.58, 2.15]:
+		var g := await ring(1.5)
+		g._reload = 30.0
+		var start := g.global_position
+		var h := one_guard(start + Vector3.LEFT * 1.63)
+		h.spot()
+		h.busy = 2.0
+		var prop := _obstacle(start + Vector3(-1.1, high * 0.5, 0), Vector3(0.25, high, 1.2))
+		await physics_frame
+		var n: int = game.cues.played.get("impact", 0)
+		game.fight._drive(g, Vector3.LEFT)
+		check(not g.staggered and not h.staggered, "no impact at launch")
+		await seconds(0.24)
+		check(g.staggered > 0.0 and g.person._act == ("buckle" if high < 1.0 else "rock"), "the knees catch a low prop and the back catches a wall", [high, g.person._act])
+		check(game.cues.played.get("impact", 0) == n + 1 and h.staggered == 0.0 and start.x - g.global_position.x < 0.86, "one material sound and no hit through cover")
+		prop.free()
+	var g := await ring(1.5)
+	g._reload = 30.0
+	var start := g.global_position
+	var riser := _obstacle(start + Vector3.DOWN * 0.04, Vector3(0.92, 0.84, 1.4))
+	var step := _obstacle(start + Vector3(-0.75, 0.02, 0), Vector3(0.58, 0.34, 1.4))
+	g.jump_to(start + Vector3.UP * 0.38)
+	await physics_frame
+	game.fight._drive(g, Vector3.LEFT)
+	await seconds(0.39)
+	check(g._flight == null and g.person._act == "buckle" and g.global_position.x < start.x - 1.0, "losing two steps of height breaks the fall", g.global_position - start)
+	riser.free()
+	step.free()
+	g = await ring(1.5)
+	var other := one_guard(g.global_position + Vector3.LEFT * 1.65)
+	other.spot()
+	other.busy = 2.0
+	game._sort_near()
+	game.fight._drive(g, Vector3.LEFT)
+	await seconds(0.08)
+	other.jump_to(other.global_position + Vector3.BACK * 1.4)
+	await seconds(0.36)
+	check(other.staggered == 0.0, "a guard who stepped out of the lane escapes")
+	g = await ring(1.5)
+	var bystander := one_guard(g.global_position + Vector3.LEFT * 1.1)
+	bystander.mind = bystander.Mind.CALM
+	game._sort_near()
+	game.fight._drive(g, Vector3.LEFT)
+	for i in 10:
+		if g._flight: g.stride(0.02)
+	check(bystander.staggered == 0.0 and g._flight == null, "a non-participant stops travel without entering the fight")
 
 
 func _mixed_switch() -> void:

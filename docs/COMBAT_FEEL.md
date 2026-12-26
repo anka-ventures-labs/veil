@@ -1,6 +1,6 @@
 # Making Veil’s fights read like a kung fu scene
 
-**Give each hit a job.** Let a jab establish distance, a counter turn the exchange, and a finishing blow end it. In a crowd, the next attacker must still be visible when the player regains control. The most useful next experiment is a directional throw that opens an escape route.
+**Give each hit a job.** Let a jab establish distance, a counter turn the exchange, and a finishing blow end it. In a crowd, the next attacker must still be visible when the player regains control. Aim a throw across the crowd to open an escape route, or into a second attacker to interrupt a wind-up.
 
 ## What the player sees in this build
 
@@ -39,17 +39,27 @@ In [Veil’s attack scheduler](../game/people/melee.gd), bare-handed fighters sh
 | [Riot’s visual clarity guidelines][clarity] and [Hitfeel’s comparison lab][lab] | Give the most consequential event the strongest visual emphasis. Compare identical actions and isolate one variable at a time. | Keep routine contact quiet. During tuning, a ripple on almost every contact made it harder to tell the strongest hits apart. |
 | [Godot Hitstop][stop] | The implementation can freeze selected actors, extend overlapping freezes and restore their previous state. | Keep Veil’s shared time control for now. Freezing only the pair could let a third attacker finish a wind-up while the player is unable to move. |
 
-## Next experiments, in order
+## Aiming the throw and staging the next attack
 
-1. **Let the player aim a throw.** Today [the hip throw](../game/player/fight.gd) sends its partner along a fixed angle. Steering away in `_go()` can select a new grab target. Try keeping the trapped partner for the second **F** and using the buffered direction to aim the throw. Keep neutral throws and directional strikes as they are. Use the wall and fighter checks in `_drive()` to test the lane. Compare left, right and neutral throws. A bystander should stay clear and a wall should stop the body. Check that any secondary reaction happens when the bodies meet.
-2. **Plant the foot before the turn finishes.** [Motion warping][warp] aligns a move with a target over a bounded window. [Inertial blending][blend] carries outgoing movement into the next pose. Veil already does parts of both in `_approach()` and [`_carry_pose()`](../people/person.gd). Track the planted foot and striking wrist during a moving target switch. Limit late corrections if the shoe slides. Keep the authored contact frame. [Godot Motion Matching][matching] becomes worth testing once there are enough distinct approach and recovery clips to search.
-3. **Test the camera against scenery.** Run the same counter beside a stall, in a doorway and in open ground. Record whether the striking hand, the player’s face and the next attacker stay visible. If a stall hides the next attacker, widen or offset the existing camera before trying a cut. [Godot’s spring arm guide][arm] explains the difference between checking the camera’s near plane and tracing a single ray.
+**Keep the arm.** During a combination the first **F** catches a wrist. The second **F** samples movement once in camera space. An empty direction still sends the other fighter over the hip at the old angle. A steered punch can switch targets. The learned uppercut replacement retains its automatic throw direction. The campaign hold from rest has its own controls.
+
+**Load and release.** [Both characters](../people/fight.gd) use the same phase for the lift. The trapped wrist leads the guiding hand, the rear heel rises and the opponent folds over the hip. [The support leg](../people/footwork.gd) pivots around the ball of the foot during turns. A counter or an interruption releases both rigs. The follow-through has a low hand plant that can give way to a collision reaction.
+
+**Check each step.** A standing opponent sent by a throw, driving technique or riposte uses [short knockback movement](../game/people/knockback.gd). The next body can move into or out of the lane. A nonparticipant stops travel without being attacked. Solid tables, benches and handcarts catch the legs. Tall surfaces stop the back. A cumulative descent of 30 cm produces a stumble. The scenery remains intact. If the first blow already knocks someone out, the normal fall animation and physics take over.
+
+**Leave a lane.** A recovering attacker steps out diagonally while the next takes a shorter approach. A nearby fighter still on cooldown can shield their face and retreat slightly. The reaction cannot interrupt an attack, a runner headed to an alarm or someone in the intended path. Physical contact can interrupt an attacker.
+
+**Keep threats visible.** The camera leads a throw, then gives the incoming attack priority. It can widen before the button appears. With two live weapons, the prompt chooses the main threat and the frame still includes room for the other. A blocked view can shift to a clear shoulder using the existing boom collision checks. Turning off Fight camera disables these adjustments.
+
+## Further animation tests
+
+[Motion warping][warp] aligns a move with a target over a bounded window. [Inertial blending][blend] carries outgoing movement into the next pose. Veil already does parts of both in `_approach()` and [`_carry_pose()`](../people/person.gd). Test the wrist and foot against variations in height, travel and direction. [Godot Motion Matching][matching] becomes worth testing once there are enough distinct approach and recovery clips to search. For tight doorways, [Godot’s spring arm guide][arm] explains how to check the camera’s near plane as well as the centre ray.
 
 ## Repeat the comparison
 
 Run `sh tools/play.sh --spar --brawl` for four opponents or `sh tools/play.sh --spar --pressure` for sixteen guards. Keep the same difficulty, field of view and camera shake. First toggle **Impact shockwave** alone. Then try **Camera shake** at zero and at 60%. Compare the same counter, switch and finishing blow. Finally, play with normal movement and count missed prompts, accidental target changes and moments when you lose sight of a fighter.
 
-Run `bash tools/workshop/suites.sh flow brawls+` from an imported checkout for automated coverage. The tests check direction, recovery, motion settings, combat timing and group turns. A scripted replay can show a visual change. Camera comfort and ease of play still need live input.
+Run `bash tools/workshop/suites.sh flow brawls+ revision` from an imported checkout for automated coverage. The tests check direction, recovery, motion settings, combat timing and group turns. A scripted replay can show a visual change. Camera comfort and ease of play still need live input.
 
 [turns]: https://github.com/mixandjam/Batman-Arkham-Combat/blob/644e96ddc54dbccaff1d4edb1ec9ddbaab5f4295/Assets/Scripts/EnemyManager.cs#L37-L66
 [enemy]: https://github.com/mixandjam/Batman-Arkham-Combat/blob/644e96ddc54dbccaff1d4edb1ec9ddbaab5f4295/Assets/Scripts/EnemyScript.cs#L248-L270

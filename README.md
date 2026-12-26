@@ -69,8 +69,17 @@ Try **left click → F → R**. As the punch lands, catch the guard’s arm and
 drive a knee into him. After F you can also left click for an elbow, tap F
 again to throw him, or use Q for a knife cut. **Q can kill.** Follow a cut
 with R to drive your shoulder into him. You can queue the next two different
-moves during a strike. Steer away to switch opponents. F from a standstill
-still attempts a hold, which a guard facing you can resist.
+moves during a strike. Steer a punch away to switch opponents. F from a
+standstill outside a brawl still attempts a hold, which a guard facing you
+can resist.
+
+**Aim a throw.** In a brawl, press **F** to trap an arm. Hold **WASD** toward a
+second fighter or a wall and tap **F** again. You can release the keys as soon
+as you press them. With no direction, the opponent goes over your hip.
+A second fighter can dodge out of the way. A bench catches the legs, a wall
+stops the body, and a tumble down steps leaves the opponent open. In a crowd
+the camera widens to show a new threat. You can turn off **Fight camera**
+under **Settings → Fighting**.
 
 **Street fights.** Put your weapon away with **1**, face someone on foot
 and hold **C**. A gold marker shows who you picked. Check the cost, then

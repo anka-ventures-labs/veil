@@ -12,6 +12,7 @@ class Shoe:
 	var shin: Vector3
 	var ankle: Vector3
 	var anchor := Vector3.INF
+	var print_axis := Vector3.ZERO
 
 	func _init(bones: Skeleton3D, side: String) -> void:
 		thigh = bones.find_bone(side + " Thigh")
@@ -41,8 +42,9 @@ func start(world: Transform3D, travel: float, turn: float) -> void:
 	_step = travel > 0.085 or _turn
 	_long = travel > 0.77
 	for shoe: Shoe in [left, right]:
-		var ankle := _bones.get_bone_global_pose(shoe.foot).origin
-		shoe.anchor = world * ankle if ankle.y < 0.165 else Vector3.INF
+		var foot := _bones.get_bone_global_pose(shoe.foot)
+		shoe.anchor = world * foot.origin if foot.origin.y < 0.165 else Vector3.INF
+		shoe.print_axis = (world.basis * (foot.basis * shoe.toe)) * FLAT
 
 
 func pose(world: Transform3D, clip: String, t: float, contact: float, length: float) -> void:
@@ -54,6 +56,16 @@ func pose(world: Transform3D, clip: String, t: float, contact: float, length: fl
 	if clip == "flying":
 		lead = -1.0
 		rear = _arc(phase, 0.12, 0.59, 0.11) if phase < 0.4 else (-1.0 if out < 0.32 else 0.0)
+	elif clip == "hip_throw":
+		# Step across, then anchor the lead foot before dropping the hip.
+		lead = _arc(phase, 0.04, 0.51, 0.095)
+		rear = _arc(phase, 0.27, 0.81, 0.12)
+	elif clip == "tipped":
+		lead = -1.0 if phase > 0.66 else 0.0
+		rear = -1.0 if phase > 0.82 else _arc(phase, 0.04, 0.62, 0.10)
+	elif clip == "over_hip":
+		lead = -1.0 if t < 0.40 else _arc(t, 0.54, 0.79, 0.065)
+		rear = -1.0 if t < 0.29 else _arc(t, 0.47, 0.72, 0.08)
 	elif clip == "drive":
 		lead = _arc(phase, 0.025, 0.96, 0.19)
 		rear = _arc(phase, 0.20, 1.48, 0.16)
@@ -115,9 +127,14 @@ func _plant(shoe: Shoe, world: Transform3D, lift: float, ease: float) -> void:
 			if push >= 1.0: shoe.anchor = Vector3.INF
 		goal.y = maxf(ankle.y, height + lift)
 	else:
+		var axis := (world.basis * (foot.basis * shoe.toe)) * FLAT
 		if shoe.anchor == Vector3.INF or (shoe.anchor - now).length() > 0.64:
 			shoe.anchor = now
-		goal = world.affine_inverse() * shoe.anchor
+			shoe.print_axis = axis
+		# On a fast change of direction the heel turns around the ball
+		# of the foot. Keep the print through the pivot, within leg reach.
+		var pivot := (shoe.print_axis - axis).limit_length(0.11) * 0.65 if _turn else Vector3.ZERO
+		goal = world.affine_inverse() * (shoe.anchor + pivot)
 		goal.y = height
 		# Do not stretch the bones if a push or a wall invalidates the step.
 		var reach := shoe.shin.length() + shoe.ankle.length() - 0.005
@@ -126,7 +143,7 @@ func _plant(shoe: Shoe, world: Transform3D, lift: float, ease: float) -> void:
 		var offset := (goal - hip) * FLAT
 		if offset.length() > across:
 			goal += offset.limit_length(across) - offset
-			shoe.anchor = world * goal
+			shoe.anchor = world * goal - pivot
 	goal = goal.lerp(ankle, ease)
 	if goal.distance_squared_to(ankle) < 0.000001: return
 	# Keep the bend plane from the blended pose, including during a pivot.

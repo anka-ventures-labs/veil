@@ -253,7 +253,9 @@ func _pressure_round() -> void:
 	if game.player.armed: return
 	if game.settings.of("strip"): _practice_keys()
 	if not _defence_prompt() and remaining > 0:
-		if f.reply_to():
+		if f.clinched():
+			_combat_key("takedown", "Aim + throw", GOLD)
+		elif f.reply_to():
 			_combat_key("fire", "Riposte", JADE)
 		elif f.open():
 			_combat_key("use", "Finish", GOLD)
@@ -374,7 +376,9 @@ func _draw() -> void:
 	_lines(mid)
 	_harm(mid)
 	if game.wheel_up: _wheel(mid)
-	elif not glass: _defence_prompt()
+	elif not glass:
+		if not _defence_prompt() and game.fight.clinched():
+			_combat_key("takedown", "Aim + throw", GOLD)
 	if _white > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)

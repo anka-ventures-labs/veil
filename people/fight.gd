@@ -15,11 +15,11 @@ const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist
 ## The instant of full extension in each authored motion, in clip seconds.
 ## Wind-up can stretch during a crossing. Recovery plays at its own speed.
 const SLIPS := ["slip_left", "slip_right"]
-const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right"]
-const RECEIVES := {"parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
+const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right", "over_hip", "brace"]
+const RECEIVES := {"hip_throw": "tipped", "parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
 const CONTACT := {
 	"clinch": 0.20, "knee": 0.24,
-	"hip_throw": 0.42, "twin": 0.30,
+	"tipped": 0.42, "hip_throw": 0.42, "twin": 0.30,
 	"turn_left": 0.25, "turn_right": 0.25,
 	"catch_knee": 0.23, "drawn": 0.23, "wrist_palm": 0.24, "bound_arm": 0.24, "opened": 0.17,
 	"jab": 0.16, "cross": 0.21, "hook": 0.25, "kick": 0.31,
@@ -172,6 +172,25 @@ const MOVES := {
 		[0.33, {"turn": -4.7, "twist": -0.3, "hip": Vector3(0.02, -0.02, 0.12), "rf": Vector3(-0.02, 1.20, 1.02), "lean": -0.30, "L": Vector3(0.3, 1.3, 0.1), "R": Vector3(-0.3, 1.26, -0.04)}],
 		[0.47, {"turn": -5.6, "twist": 0.0, "hip": Vector3(0.02, -0.04, 0.1), "rf": Vector3(0.12, 0.86, 0.55), "lean": -0.10}],
 		[0.92, {"turn": -6.833}]],
+	# Receive the two-handed pull on the thrower's contact clock. Step in,
+	# fold over the hip, and release the trailing foot as the weight tips.
+	"tipped": [0.66, false, [0.0, {"lean": 0.28, "R": Vector3(-0.18, 1.34, 0.46)}],
+		[0.14, {"L": Vector3(0.25, 1.41, 0.48), "R": Vector3(-0.14, 1.30, 0.38), "turn": -0.16, "lean": 0.40, "hip": Vector3(0.02,-0.16,0.08), "rf": Vector3(-0.15,0.19,-0.02)}],
+		[0.29, {"L": Vector3(0.31, 1.28, 0.45), "R": Vector3(-0.13, 1.21, 0.42), "turn": 0.26, "lean": 0.65, "nod": 0.25, "hip": Vector3(0.06,-0.13,0.14), "rf": Vector3(-0.12,0.12,0.17), "lt": 0.38}],
+		[0.42, {"L": Vector3(0.46, 1.20, 0.52), "R": Vector3(-0.10, 1.08, 0.58), "turn": 0.36, "lean": 1.06, "nod": 0.48, "hip": Vector3(0.10,0.035,0.19), "rf": Vector3(-0.10,0.22,0.06), "lf": Vector3(0.25,0.42,-0.29), "fist": 0.18}],
+		[0.66, {}]],
+	# The feet leave together, then the low hand and the leading shoe catch
+	# the fall. A real collision can cut this recovery short at any point.
+	"over_hip": [0.81, false, [0.0, {"lean": 1.0, "nod": 0.5}],
+		[0.13, {"hip": Vector3(0.06,0.09,0.08), "lean": 1.22, "turn": 0.68, "twist": -0.39, "nod": 0.49, "tilt": -0.27, "lf": Vector3(0.41,0.83,-0.46), "rf": Vector3(-0.14,0.48,-0.49), "L": Vector3(0.46,1.12,0.68), "R": Vector3(-0.22,0.95,0.59), "fist": 0.0}],
+		[0.29, {"hip": Vector3(0.02,-0.32,0.06), "lean": 1.04, "turn": 0.22, "twist": -0.45, "nod": 0.49, "tilt": -0.32, "lf": Vector3(0.32,0.47,-0.38), "rf": Vector3(-0.23,0.11,0.30), "L": Vector3(0.42,0.67,0.52), "R": Vector3(-0.24,0.30,0.57), "fist": 0.0}],
+		[0.41, {"hip": Vector3(-0.06,-0.50,0.07), "lean": 0.86, "turn": -0.22, "twist": -0.24, "nod": 0.3, "lf": Vector3(0.16,0.11,-0.42), "rf": Vector3(-0.23,0.10,0.30), "R": Vector3(-0.32,0.16,0.52), "L": Vector3(0.37,0.71,0.26), "fist": 0.0}],
+		[0.60, {"lean": 0.52, "hip": Vector3(-0.08,-0.32,-0.04), "R": Vector3(-0.23,0.63,0.34), "L": Vector3(0.22,0.96,0.22)}],
+		[0.81, {}]],
+	"brace": [0.45, false, [0.0, {}],
+		[0.12, {"hip": Vector3(-0.04,-0.13,-0.09), "turn": -0.82, "twist": 0.37, "lean": -0.13, "nod": 0.26, "rf": Vector3(-0.14,0.20,-0.37), "L": Vector3(0.08,1.62,0.29), "R": Vector3(-0.27,1.48,0.22), "fist": 0.42}],
+		[0.25, {"hip": Vector3(-0.07,-0.19,-0.12), "lean": 0.15, "nod": 0.18, "rf": Vector3(-0.14,0.10,-0.37), "L": Vector3(0.12,1.49,0.4), "R": Vector3(-0.23,1.41,0.26)}],
+		[0.45, {}]],
 	# Hold of his collar and sleeve, in close under him, and round and down.
 	"hip_throw": [0.86, false, [0.0, {}],
 		[0.13, {"L": Vector3(0.16, 1.38, 0.62), "R": Vector3(-0.14, 1.34, 0.64), "turn": -0.2, "hip": Vector3(0, -0.10, 0.12), "lean": 0.16, "lf": Vector3(0.08, 0.1, 0.42), "fist": 0.8}],

@@ -24,7 +24,7 @@ const Streak := preload("res://game/player/streak.gd")
 # Origin spacing at extension, measured from the rig with room for the
 # knuckles/sole and the target's body. Separate from acquisition range.
 const SPACING := {
-	"clinch": 0.78, "knee": 0.75,
+	"clinch": 0.78, "knee": 0.75, "hip_throw": 0.71,
 	"turn_left": 1.04, "turn_right": 1.04,
 	"catch_knee": 0.73, "wrist_palm": 0.93,
 	"jab": 0.96, "cross": 1.0, "kick": 1.13, "hook": 0.90,
@@ -233,7 +233,8 @@ func broken() -> void:
 
 
 func _release_partner() -> void:
-	if not _countering or not is_instance_valid(_whom) or _blow.is_empty(): return
+	if not is_instance_valid(_whom) or _blow.is_empty(): return
+	if not _countering and not _does.has("aim"): return
 	if _whom.person._act == Motion.RECEIVES[_blow[0]]: _whom.person.interrupt_strike()
 
 
@@ -341,6 +342,19 @@ func pivoting() -> bool:
 
 func next_foe() -> Node3D:
 	return _pivot if hostile(_pivot) else null
+
+
+## Only lead the camera while the body is about to leave the hip or
+## is actually travelling. End the pan immediately on contact.
+func throw_path() -> Vector3:
+	if _does.has("aim") and striking() and hostile(_whom):
+		var way: Vector3 = _does.aim
+		if way == Vector3.ZERO:
+			way = ((game.player.global_position - _whom.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.7)
+		return way * 1.6
+	if hostile(last) and last.get("_flight") != null:
+		return last._flight.way * minf(1.6, last._flight.speed * last._flight.speed / (2.0 * last._flight.DRAG))
+	return Vector3.ZERO
 
 
 func busy() -> bool:
@@ -506,9 +520,15 @@ func _go(key: String, beat: bool) -> void:
 		_keys = ""
 	_keys = (_keys + key).right(4)
 	_does = {}
-	# The trap belongs to one live partner. Steering away starts an
-	# ordinary attack on the new target instead of throwing a stranger.
-	if partner and _target(3.2, _direction) == partner and key != "K":
+	# A second grab aims the throw. A directed punch can still leave the
+	# trap and hit someone else. Check reach again after buffering.
+	if partner and key == "G" and game.player.global_position.distance_to(partner.global_position) <= 1.65 and _reachable(partner):
+		_keys = ""
+		_at = 0
+		_does = {"sends": 6.0, "stuns": 1.5, "aside": true, "aim": _direction}
+		_swing(["hip_throw", 0.32, 0.65, 36.0, 1.5], partner)
+		return
+	if partner and key in ["L", "H"] and _target(3.2, _direction) == partner:
 		_keys = ""
 		_at = 0
 		match key:
@@ -518,9 +538,6 @@ func _go(key: String, beat: bool) -> void:
 			"H":
 				_does = {"stuns": 0.85}
 				_swing(KNEE_STRIKE, partner)
-			"G":
-				_does = {"sends": 5.2, "stuns": 1.5, "aside": true}
-				_swing(["hip_throw", 0.32, 0.65, 36.0, 1.5], partner)
 		return
 	if key == "G":
 		_does = {"stuns": 0.92, "trap": true}
@@ -730,6 +747,10 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	if blow[0] != "flying" and (step > 0.085 or absf(turn) > 0.56):
 		_plant_at = 0.62 if blow[0] in ["kick", "spin", "sweep_low", "catch_knee", "knee"] else (0.94 if blow[0] == "drive" else 0.84)
 	p.person.act(blow[0], quick, step, turn)
+	if _does.has("aim"):
+		_whom.person.act("tipped")
+		_whom.person.strike_frame("tipped", 0.0)
+		p.person.pair_with(_whom.person)
 	if _countering:
 		if _blow[0] != "parry": p.person.pair_with(_whom.person)
 		_whom.person.strike_frame(Motion.RECEIVES[blow[0]], 0.0)
@@ -750,7 +771,7 @@ func approaching(who: Node3D) -> bool:
 ## at any time. The turn still follows the guard, even past the yaw seam.
 func _wind_into_next(dt: float) -> void:
 	var p: Node3D = game.player
-	if _follow <= 0.0 or _next_heavy == "E" or _swung > 0.4 or not able():
+	if _follow <= 0.0 or _next_heavy == "E" or (_next_heavy == "G" and clinched()) or _swung > 0.4 or not able():
 		_drop_pivot()
 		return
 	if not hostile(_pivot):
@@ -850,7 +871,7 @@ func after_move(dt: float) -> void:
 	if phase >= _plant_at:
 		_plant_at = INF
 		p.plant_step(false)
-	if _countering and hostile(_whom):
+	if (_countering or _does.has("aim")) and hostile(_whom):
 		_whom.person.strike_frame(Motion.RECEIVES[_blow[0]], phase)
 	p.person.strike_frame(_blow[0], phase)
 	if _lands > 0.0: return
@@ -901,6 +922,9 @@ func _land() -> void:
 	if sharp and game.friendly(_whom):
 		_missed()
 		return
+	if _does.has("aside"):
+		var aim: Vector3 = _does.get("aim", Vector3.ZERO)
+		way = aim if aim.length_squared() > 0.01 else (-way).rotated(Vector3.UP, 0.7)
 	var place: Vector3 = _whom.global_position + Vector3(0, {"head": 1.58, "side": 1.5, "body": 1.12}[feel[0]], 0) - way * 0.16
 	if SPACING.has(blow[0]):
 		# The wrist, forearm or ankle is the origin of the impact, including
@@ -955,10 +979,15 @@ func _land() -> void:
 			_whom._shove = Vector3.ZERO
 			_whom.person.act("drawn", 0.82)
 			game.ui.hud.tell("Arm trapped", false)
+		elif _does.has("aside"):
+			game.ui.hud.tell("Hip throw", false)
+			_whom.person.act("over_hip")
+			_drive(_whom, way)
 		else: _react(_whom, blow[0], way, much)
 		if not _does.has("aside") and (_reply or _does.has("sends")) and _whom.get("grit") != null:
 			_drive(_whom, way)
 	if _does.has("round"): _all_round(float(_does.round), float(blow[3]), way)
+	if much >= 1.55 or how == "down": _make_room(_whom, way)
 	var force := much + (0.39 if _countering else 0.0)
 	var push := _impulse(blow[0], way, much, last_one)
 	var final_hit := how == "down" and not _more(_whom)
@@ -998,6 +1027,7 @@ func _impulse(clip: String, way: Vector3, power: float, finish: bool) -> Vector3
 		"rising", "wrist_palm": rise = 1.3
 		"catch_knee", "knee": rise = 0.83
 		"smash": rise = -0.70
+		"hip_throw": return way * 4.6 + Vector3.UP * 1.65
 		"hook", "turn_right": side = -0.56
 		"spin", "elbow", "turn_left": side = 0.58
 		"sweep_low": side = 0.65; rise = -0.34
@@ -1030,31 +1060,25 @@ func _react(who: Node3D, clip: String, way: Vector3, power: float) -> void:
 		who._shove = who._shove.rotated(Vector3.UP, side * 0.50)
 
 
-## A returning blow or a driving technique can pin a guard against a wall
-## or knock the next attacker off balance. Test only the lane behind the hit.
+## Let the body travel before reacting to a wall or a second fighter.
 func _drive(who: Node3D, way: Vector3) -> void:
-	var from: Vector3 = who.global_position + Vector3.UP
-	var to := from + way * 1.6
-	if not game.clear(from, to):
-		who.stun(1.6)
-		game.cues.play("impact_body", from)
-		return
-	who._shove = way * maxf(who._shove.length(), 5.0)
-	var other: Node3D
-	var least := 1.65
-	for g: Node3D in game.around(who.global_position, 1.8):
-		if g == who or not after(g) or not _reachable(g): continue
-		var diff: Vector3 = g.global_position - who.global_position
-		var ahead := diff.dot(way)
-		if ahead <= 0.0 or ahead >= least or (diff - way * ahead).length() > 0.68: continue
-		if not game.clear(from, g.global_position + Vector3.UP): continue
-		least = ahead
-		other = g
-	if other:
-		other.stun(0.85)
-		other._shove = way * 3.5
-		other.person.reel(way, 1.1, "body")
-		game.cues.play("impact_body", other.global_position)
+	who.drive(way, maxf(who._shove.length(), 5.0))
+
+
+## A hard blow makes the nearest free spectator recoil. Leave a fighter in
+## the path of the blow where the player aimed, and never cancel a tell.
+func _make_room(who: Node3D, way: Vector3) -> void:
+	var nearest: Node3D
+	var distance := 2.55
+	for g: Node3D in game.around(who.global_position, distance):
+		if g == who or not after(g) or not g.can_brace(): continue
+		var line: Vector3 = g.global_position - who.global_position
+		if line.length() >= distance or absf(line.y) > 0.9: continue
+		if line.dot(way) > 0.0 and line.slide(way).length() < 0.78: continue
+		if not game.clear(who.eye(), g.eye()): continue
+		nearest = g
+		distance = line.length()
+	if nearest: nearest.brace(who.global_position)
 
 
 ## What a taught move does to him who is still on his feet.
@@ -1064,16 +1088,6 @@ func _besides(whom: Node3D, way: Vector3) -> void:
 		whom.staggered = maxf(whom.staggered, float(_does.stuns))
 		whom.striking = -1.0
 	if _does.has("sends"): whom._shove = way * float(_does.sends)
-	if not _does.has("aside"): return
-	# Past the one who throws him, over the hip, and into his friends.
-	var past := (-way).rotated(Vector3.UP, 0.7)
-	whom._shove = past * float(_does.sends)
-	for g: Node3D in game.around(whom.global_position + past * 1.8, 1.5):
-		if g == whom or not _eligible(g) or g.get("grit") == null or not g.up(): continue
-		g.staggered = maxf(g.staggered, 1.8)
-		g.striking = -1.0
-		g.person.reel(past, 1.3, "body")
-		g._shove = past * 3.0
 
 
 ## And to the others who stand about.

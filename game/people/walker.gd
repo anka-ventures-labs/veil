@@ -4,6 +4,7 @@ extends Node3D
 
 enum Life { UP, OUT, DEAD }
 
+const Knockback := preload("res://game/people/knockback.gd")
 const LAYER := 2
 const FAR := 90.0
 ## From this pace on it is running, for how many seconds, and the pace after it.
@@ -48,7 +49,11 @@ var _aside := Vector3.ZERO
 var _waiting := false
 var _speed := 0.0
 ## Knocked back, metres a second, and soon over.
-var _shove := Vector3.ZERO
+var _flight: Knockback
+var _shove := Vector3.ZERO:
+	set(value):
+		_flight = null
+		_shove = value
 ## Breath left, 0 to 1. Who has none walks until he has got some back.
 var breath := 1.0
 var winded := false
@@ -130,6 +135,7 @@ func bound_for() -> Vector3:
 
 
 func jump_to(at: Vector3) -> void:
+	_flight = null
 	if climbing:
 		climbing.kill()
 		climbing = null
@@ -183,7 +189,9 @@ func stride(dt: float) -> void:
 	if want > 0.0 and away < 40.0: want *= _room(dt)
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before := global_position
-	if _shove.length() > 0.05:
+	if _flight:
+		if not _flight.advance(self, dt): _flight = null
+	elif _shove.length() > 0.05:
 		# Not through a wall, and not off a roof.
 		var to := _track + _shove * dt
 		if game.clear(global_position + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.9, 0) + _shove.normalized() * 0.45) and not game.ray(to + Vector3(0, 0.6, 0), to - Vector3(0, 0.9, 0), 1).is_empty(): _track = to
@@ -278,6 +286,7 @@ func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
 func go_down(dead: bool, push: Vector3) -> void:
 	if life == Life.DEAD or (life == Life.OUT and not dead): return
 	if is_instance_valid(steed): game.riding.unseat(self)
+	_flight = null
 	life = Life.DEAD if dead else Life.OUT
 	held_by = null
 	if climbing:

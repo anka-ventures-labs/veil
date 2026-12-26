@@ -31,6 +31,10 @@ var _punch := 0.0
 var _focus := 0.0
 var _warm := 0.0
 var _partner := Vector3.ZERO
+var _watching: Node3D
+var _wide := 0.0
+var _peek := 0.0
+var _peek_left := 0.0
 var _push_in := 0.0
 var _beat := 0.0
 var _finish := false
@@ -82,6 +86,9 @@ func showing_finish() -> bool:
 
 
 func reset_beat() -> void:
+	_watching = null
+	_wide = 0.0
+	_peek_left = 0.0
 	_focus = 0.0
 	_push_in = 0.0
 	_age = 1.0
@@ -124,7 +131,7 @@ func _impact_lens() -> float:
 	if _beat <= 0.0 or _age >= 0.38: return room * close
 	var power := _beat * _beat
 	var t := _age / (1.22 if _finish else 1.0)
-	var weight := room * (1.0 - 0.66 * _focus)
+	var weight := room * (1.0 - 0.66 * maxf(_focus, _wide))
 	var kick := smoothstep(0.0, 0.034, t) * (1.0 - smoothstep(0.034, 0.096, t))
 	var recoil := smoothstep(0.062, 0.118, t) * (1.0 - smoothstep(0.118, 0.216, t))
 	var turn := Vector3(0.037 * _force.y, -0.024 * _force.x, -0.044 * _force.x)
@@ -275,16 +282,18 @@ func tick(dt: float) -> void:
 		var w_ := smoothstep(0.0, 1.0, _fighting)
 		# Lower the camera on a committed exchange. Let the existing boom
 		# collision checks place the lens rather than clipping through a wall.
-		var low := minf(0.135, maxf(0.0, -p.pitch - 0.16)) * _push_in
+		var low := minf(0.135, maxf(0.0, -p.pitch - 0.16)) * _push_in * (1.0 - _wide)
 		var look := Basis.from_euler(Vector3(p.pitch + low, p.yaw, 0))
-		base -= minf(7.5, maxf(0.0, base - 50.0)) * w_
+		base -= minf(7.5, maxf(0.0, base - 50.0)) * w_ * (1.0 - _wide)
+		base += 3.5 * _wide
 		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else lerpf(1.52, 1.08 + 0.08 * _crowded, w_), 0)
 		focus += (_centre - p.global_position).limit_length(1.05) * w_
 		if _focus > 0.0:
 			var line := _partner - (p.global_position + Vector3.UP * 1.15)
 			focus += line.limit_length(2.6) * (0.145 * _focus * w_)
 		var most := 2.6 if p.low() else lerpf(3.1, 3.72 + 1.52 * _crowded, w_)
-		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, lerpf(0.68, 0.38 - 0.32 * _crowded, w_), dt)
+		var shoulder := _clear_shoulder(p, focus, look, lerpf(0.68, 0.38 - 0.32 * _crowded, w_), dt)
+		var eye: Vector3 = _boom.place(_fits, focus, look.z, most + 0.46 * _wide, look.x, shoulder, dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
 		if p.doing == "ride":
 			# Farther back and higher, the more the faster it goes.
@@ -325,13 +334,56 @@ func tick(dt: float) -> void:
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
 
 
+## Keep the first committed attack in view before the defence prompt
+## opens. Once open, use the exact threat chosen by the input resolver.
+func _incoming(p: Node3D, skip: Node3D = null) -> Node3D:
+	if is_instance_valid(game.fight.cue) and game.fight.cue != skip: return game.fight.cue
+	if not game.watch.swinging: return null
+	var first: Node3D
+	for g: Node3D in game.around(p.global_position, 4.5):
+		if g == skip or not game.fight.after(g) or g.using_bow() or g.striking < 0.0: continue
+		if first and first.striking <= g.striking: continue
+		if game.clear(p.chest(), g.eye()): first = g
+	return first
+
+
+## Peek past a post or a stall if the alternate shoulder can see both
+## faces. The boom still sweeps the whole path to the requested shoulder.
+func _clear_shoulder(p: Node3D, focus: Vector3, look: Basis, wanted: float, dt: float) -> float:
+	_peek_left = maxf(0.0, _peek_left - dt)
+	if not is_instance_valid(_watching) or _fighting <= 0.1 or not game.settings.of("fight_view"):
+		_peek_left = 0.0
+		return wanted
+	var at: Vector3 = _watching.global_position + Vector3.UP * 1.32
+	var eye := focus + look.z * _boom.length + Vector3.UP * 0.12
+	if _peek_left > 0.0 and game.clear(eye + look.x * _peek, at): return _peek
+	if game.clear(eye + look.x * wanted, at): return wanted
+	for side: float in [-0.73, 0.73]:
+		var other := eye + look.x * side
+		if _fits(other) and game.clear(other, at) and game.clear(other, p.chest()):
+			_peek = side
+			_peek_left = 0.26
+			return side
+	return wanted
+
+
 ## In a fight the camera goes back and up a little, and round to the side, so
 ## that he does not stand before the man he fights. It gives way to the hand.
 func _brawl(p: Node3D, dt: float) -> void:
 	_left_alone += dt
 	var foe: Node3D = game.fight.next_foe()
 	if not foe and is_instance_valid(game.fight.before): foe = game.fight.before
-	var on: bool = foe != null and foe.up() and game.settings.of("fight_view") and not p.holding and not p.drawn and p.doing in ["", "take"]
+	var allowed: bool = game.settings.of("fight_view") and not p.holding and not p.drawn and p.doing == "" and game.page == "" and not p.gone and game.glass_up == 0
+	var pending := _incoming(p) if allowed else null
+	if pending and (not foe or not foe.up()): foe = pending
+	var on: bool = allowed and foe != null and foe.up()
+	# On Ghost the first weapon may belong to the current opponent.
+	# Keep that cue in focus and leave room for the second weapon too.
+	var second := pending if pending != foe else (_incoming(p, foe) if pending else null)
+	var landing: Vector3 = game.fight.throw_path() if on else Vector3.ZERO
+	_watching = pending if pending else (foe if on else null)
+	var open := 1.0 if second != null or landing != Vector3.ZERO else 0.0
+	_wide = move_toward(_wide, open, dt * (6.5 if open > _wide else 2.35)) if allowed else 0.0
 	# Hold the viewing axis through a switch. The previous and next
 	# opponents stay on the same sides of the frame while the player turns.
 	_switch = maxf(0.0, _switch - dt)
@@ -341,7 +393,7 @@ func _brawl(p: Node3D, dt: float) -> void:
 		_framed = foe
 	elif _fighting <= 0.0: _framed = null
 	var switching := smoothstep(0.0, 0.28, _switch)
-	var room := maxf(float(game.fight.pressure), switching * 0.8) if on else 0.0
+	var room := maxf(float(game.fight.pressure), maxf(_wide, switching * 0.8)) if on else 0.0
 	_crowded = lerpf(_crowded, room, 1.0 - exp(-3.0 * dt))
 	_fighting = move_toward(_fighting, 1.0 if on else 0.0, dt * (2.2 if on else 1.2))
 	# Follow the crossing in world space. A quick change of targets pans
@@ -349,6 +401,12 @@ func _brawl(p: Node3D, dt: float) -> void:
 	var to: Vector3 = (foe.global_position - p.global_position) if on else Vector3.ZERO
 	to.y = 0.0
 	var centre: Vector3 = p.global_position + to.limit_length(3.4) * 0.32
+	# Lead the throw into open space, then give the next attack priority.
+	if second:
+		var opposite: Vector3 = second.global_position - p.global_position
+		centre += (opposite * Vector3(1, 0, 1)).limit_length(3.0) * 0.20
+	elif landing != Vector3.ZERO:
+		centre += landing * 0.27
 	if _fighting <= 0.0 or _centre.distance_to(centre) > 6.0:
 		_centre = p.global_position
 		_pan = Vector3.ZERO
@@ -359,7 +417,7 @@ func _brawl(p: Node3D, dt: float) -> void:
 	var fade := exp(-frequency * dt)
 	_centre = centre + (offset + drift) * fade
 	_pan = (_pan - frequency * drift) * fade
-	if not on or _left_alone < 0.6 or to.length() > 4.5: return
+	if not on or _left_alone < 0.6 or to.length() > 4.5 or _wide > 0.1: return
 	if p.wish.length() > 0.5 and not game.fight.locked: return
 	var line := atan2(-to.x, -to.z)
 	var angle := angle_difference(p.yaw, line + ASIDE)

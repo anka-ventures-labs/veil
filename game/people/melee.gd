@@ -52,6 +52,8 @@ var think_time := 0.0
 var _reload := 0.0
 var _swing_clip := ""
 var _bare := true
+var _braced_at := -9.0
+var _peel_until := -9.0
 
 
 ## A crossbowman can also strike at close range. His weapon type alone
@@ -73,6 +75,40 @@ func stun(seconds: float) -> void:
 	meter = 0.0
 	staggered = maxf(staggered, seconds)
 	act("hit")
+
+
+func drive(direction: Vector3, speed: float) -> void:
+	if held_by or climbing or is_instance_valid(steed) or direction.is_zero_approx(): return
+	plant()
+	_track = global_position
+	_aside = Vector3.ZERO
+	_drop = 0.0
+	_shove = Vector3.ZERO
+	_flight = Knockback.new(direction, speed, _track.y)
+	busy = maxf(busy, speed / Knockback.DRAG)
+
+
+func can_brace() -> bool:
+	if using_bow() or striking >= 0.0 or _miss_left > 0.0 or busy > 0.0 or staggered > 0.0: return false
+	if held_by or climbing or runner or is_instance_valid(steed) or game.fight.approaching(self): return false
+	# Don't delay the fighter who can take the next turn.
+	return _reload > 0.32 and game.state.elapsed - _braced_at > 1.35
+
+
+func brace(at: Vector3) -> void:
+	_braced_at = game.state.elapsed
+	plant()
+	var away_from_hit := ((global_position - at) * FLAT).normalized()
+	face(at)
+	person.act("brace")
+	busy = 0.23
+	# Catch the weight on the back foot, with room to step away.
+	var to := global_position + away_from_hit * 0.34
+	if not game.clear(eye(), eye() + away_from_hit * 0.65): return
+	if game.ray(to + Vector3.UP * 0.28, to - Vector3.UP * 0.30, 1).is_empty(): return
+	for g: Node3D in game.around(to, 0.79):
+		if g != self and g.up(): return
+	if to.distance_to(game.player.global_position) > 0.85: _shove = away_from_hit * 1.92
 
 
 ## Keep a clear approach for the next attacker. When two fighters are
@@ -99,15 +135,22 @@ func _circle() -> bool:
 			ahead += 1
 	if others == 0: return false
 	# Don't send the only available attacker away from an open lane.
-	var closing := ahead < 2 and _reload <= 0.35
+	var leaving: bool = game.state.elapsed < _peel_until
+	var closing := ahead < 2 and _reload <= 0.35 and not leaving
 	if away > (1.35 if _bare else BLADE_REACH) and closing: return false
 	if _flank_side == 0.0 or absf(room) > 0.48:
 		_flank_side = signf(room) if absf(room) > 0.04 else (1.0 if id % 2 == 0 else -1.0)
 	for sign_ in [_flank_side, -_flank_side]:
 		# The second fighter steps across the opening, still within reach.
 		# Recovering fighters peel off to leave space for the next entry.
-		var axis := (radial.normalized() + side * float(sign_) * (0.46 if closing else 0.76)).normalized()
-		var to: Vector3 = p + axis * (1.92 if closing else (2.56 if ahead < 2 else 2.94))
+		# A spent attacker peels diagonally out of reach. The next one
+		# creeps up with a shorter step, leaving the striking lane open.
+		var across := 0.46 if closing else (0.91 if leaving else 0.76)
+		var axis := (radial.normalized() + side * float(sign_) * across).normalized()
+		var radius := 2.56 if ahead < 2 else 2.94
+		if leaving: radius = 2.60 if _bare else 3.05
+		elif closing: radius = 1.53 if _bare else 1.92
+		var to: Vector3 = p + axis * radius
 		var from := global_position
 		if not game.clear(from + Vector3.UP, to + Vector3.UP): continue
 		if not game.clear(p + Vector3.UP, to + Vector3.UP): continue
@@ -133,7 +176,7 @@ func _circle() -> bool:
 		_sidestepping = true
 		_flank_side = sign_
 		_flank_until = game.state.elapsed + (0.36 if closing else 0.72)
-		pace = 2.15
+		pace = 2.65 if leaving else (1.78 if closing else 2.15)
 		_speed = minf(_speed, pace)
 		take_way(PackedVector3Array([from, to]))
 		return true
@@ -269,6 +312,7 @@ func advance_blow(dt: float) -> void:
 	striking = -1.0
 	_swing_span = 0.0
 	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
+	_peel_until = game.state.elapsed + 0.88
 	var delta: Vector3 = p.global_position - global_position
 	var flat := delta * Vector3(1, 0, 1)
 	var on_line := _committed.dot(flat.normalized()) > (0.45 if captain else 0.77)

@@ -65,6 +65,8 @@ func _answer() -> void:
 	behind._reload = 30.0
 	await seconds(0.08)
 	game.fight._drive(g, Vector3.LEFT)
+	check(behind.staggered == 0.0, "the second guard is still standing at launch")
+	await seconds(0.23)
 	check(behind.staggered > 0.0, "driving a guard into another staggers the second")
 
 
