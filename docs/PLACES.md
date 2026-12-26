@@ -207,7 +207,7 @@ pictures take to load. `tests/game_pace.gd` measures frames.
 | Buffers and pictures on the card, Low | 1,258 MB | | 1,190 to 1,210 MB |
 | A physics frame in the full street, headless | 4.1 ms, 95th 8.2 | | 5.4 ms, 95th 10.4 |
 | In the palace, Low | | | great court 363 draws, 1.4 M; inner court 852, 2.9 M; from the high tower 815, 2.7 M |
-| Men in the guard at noon | 86 | | 100, and 134 with the palace open: 5.9 ms a frame, 95th 12.5, where Lingzhou took 4.2 and 9.3 on the same busy machine |
+| Men in the guard at noon | 86 | | 108 enlisted, and 134 with the palace open: 5.9 ms a frame, 95th 12.5, where Lingzhou took 4.2 and 9.3 on the same busy machine |
 | World built, first time in a run | 4.6 s | 1.9 s | 11 s |
 | World built, again | 2.2 s | 1.5 s | |
 | Whole change of place with its people, machine busy | 8 to 13 s | 4 to 6 s | 12 s |

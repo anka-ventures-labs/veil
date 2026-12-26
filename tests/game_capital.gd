@@ -150,6 +150,8 @@ func _walls() -> void:
 
 func _shut() -> void:
 	part("The palace is shut")
+	# By day, or its gates are shut for another reason: a whole run of this takes till evening.
+	game.wait_until(10.0, false)
 	await empty_streets()
 	var p: Node3D = game.player
 	var gate: Dictionary = game.doors.rows.filter(func(d: Dictionary) -> bool: return d.id == "palace_gate")[0]
