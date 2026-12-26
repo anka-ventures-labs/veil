@@ -114,7 +114,7 @@ func look() -> void:
 		if fights and not o.get("away", AWAY.any(func(w: String) -> bool: return o.label.begins_with(w))): continue
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
 		# What the mission waits for comes before a bench or a gate.
-		if wanted(o): d *= 0.35
+		if wanted(o): d = d * 0.35 - 0.3
 		if d < best:
 			best = d
 			use = o
@@ -526,7 +526,7 @@ func _lamps(out: Array[Dictionary], at: Vector3) -> void:
 		var lamp: Dictionary = game.world.lamps[i]
 		var up: float = lamp.at.y - at.y
 		if lamp.lit and up > 0.0 and up < 3.0 and Vector2(lamp.at.x - at.x, lamp.at.z - at.z).length() < 1.6:
-			out.append({"label": "Put out the lamp", "at": Vector3(lamp.at.x, at.y + 0.6, lamp.at.z), "act": douse.bind(i), "weight": 2.0})
+			out.append({"label": "Put out the lamp", "at": Vector3(lamp.at.x, at.y + 0.6, lamp.at.z), "act": douse.bind(i)})
 
 
 func _people(out: Array[Dictionary], at: Vector3) -> void:

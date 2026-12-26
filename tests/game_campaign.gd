@@ -43,11 +43,11 @@ func _hangs_together() -> void:
 	for p: String in _souls: _made[p + ".rode"] = true
 	for id: String in story.read("scenes"):
 		var row: Dictionary = story.read("scenes")[id]
-		for end: String in ["clear", "over", "left", "ran", "seen", "spared"]: _made["%s.%s" % [id, end]] = true
+		for end: String in ["clear", "over", "left", "ran", "seen", "spared", "there", "won"]: _made["%s.%s" % [id, end]] = true
 		for m: Dictionary in game.missions.rows: for s: Dictionary in m.steps: if s.get("mark", {}).get("stage", "") == id and s.mark.has("tag") and not row.actors.any(func(a: Dictionary) -> bool: return a.tag == s.mark.tag): _bad.append("nobody called %s on %s" % [s.mark.tag, id])
 		for a: Dictionary in row.get("actors", []) + row.get("things", []):
-			for end: String in ["down", "dead", "warned", "met", "marked"]: _made["%s.%s.%s" % [id, a.tag, end]] = true
-			if a.place != "" and not _spots.has(a.place): _bad.append("scene %s at %s" % [id, a.place])
+			for end: String in ["down", "dead", "warned", "met", "marked", "caught"]: _made["%s.%s.%s" % [id, a.tag, end]] = true
+			if a.get("place", "") != "" and not _spots.has(a.place): _bad.append("scene %s at %s" % [id, a.place])
 	for f: String in _souls: _made[f + ".led"] = true
 	_walk_data(story.read("missions"), "missions")
 	for row: Dictionary in story.read("encounters"):
@@ -526,7 +526,7 @@ func _the_rest() -> void:
 			"chair/zhao": await speak_to("zhao", ["Your granary", "All of them"])
 			"weather/wait": game.wait_until(fposmod(game.state.hour + 11.0, 24.0), true)
 			_:
-				if now.ends_with("/clear"): await go_to({"spot": [38, 0, 0]} if game.state.place == game.Places.first() else {"place": {"border": "inn_yard", "capital": "reeds_square"}[game.state.place]})
+				if now.ends_with("/clear") or now.ends_with("/away"): await go_to({"spot": [38, 0, 0]} if game.state.place == game.Places.first() else {"place": {"border": "inn_yard", "capital": "reeds_square"}[game.state.place]})
 		game.watch.forget_all()
 		await seconds(0.6)
 		await turn_pages()

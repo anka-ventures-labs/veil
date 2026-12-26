@@ -140,7 +140,7 @@
   {"id":"feng","text":"Talk to Sai Feng behind the stage.","help":"She leads the actors of the Moon Garden Theatre, east of the avenue. She is there from 9:00 until midnight.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.met"],["feng.dead"]]},
   {"id":"seat","text":"Go up to the east gallery in your silk robe.","help":"The play is from 19:00 to 22:30. Put on the silk robe with {dress}. The stairs are at the end of the gallery, on the right side of the yard.","open":[19,22.5],"mark":{"place":"opera_east","off":[0,3,0]},"done":["above opera_east 7","wears silk"],"then":["tell theatre_play"]},
   {"id":"ear","text":"Listen to the merchants.","help":"Stand in the gold circle until they have finished talking.","open":[19,22.9],"mark":{"listen":"guild_talk"},"any":[["guild.heard"]]},
-  {"id":"book","text":"Take the guild's account book.","help":"They left it on the bench in the gallery.","mark":{"paper":"guild_book"},"done":["paper guild_book"]},
+  {"id":"book","text":"Take the guild's account book.","help":"They left it on the table in the gallery.","mark":{"paper":"guild_book"},"done":["paper guild_book"]},
   {"id":"feng_back","text":"Talk to Sai Feng.","help":"She is behind the stage.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.told"],["feng.dead"]]}],
  "then":["bond feng 1","trust Grand Avenue 1","begin steward"]},
 {"id":"steward","land":"capital","act":4,"title":"The Grand Steward","why":"Grand Steward Cao writes the arrest lists, sells the grain and kept the army hungry. Everything that he does goes over his table. End it.","steps":[
@@ -243,7 +243,7 @@
   {"id":"sacks","text":"Throw the stolen sacks into Lu's boat.","help":"The ship lies at the third pier west of the ferry. Two guards watch it. Go after dark, or lure them away with {whistle}.","on":["scene sacks"],"mark":{"place":"ship_river_002","off":[0,0.2,6.9]},"use":[{"label":"Throw the sacks into Lu's boat","place":"ship_river_002","off":[0,0.2,6.9],"reach":2.4,"pose":"lid","seconds":5.0,"do":["fact sacks.thrown","cue land_mid"]}],"done":["sacks.thrown"]},
   {"id":"back","text":"Talk to Ferryman Lu.","mark":{"who":"ferryman"},"any":[["ferryman.fed"],["ferryman.dead"]]}],
  "then":["strike sacks","trust The Reeds 2","trust Harbour 1","give bun 4","fear 2"]},
-{"id":"swallow_race","land":"capital","side":true,"act":4,"title":"First Over the Roofs","needs":["mission ears"],"why":"Yan says that you only caught her because she was tired. She wants to see it again.","steps":[
+{"id":"swallow_race","land":"capital","side":true,"act":4,"title":"First Over the Roofs","needs":["mission roof_runner","mission ears"],"why":"Yan says that you only caught her because she was tired. She wants to see it again.","steps":[
   {"id":"ask","text":"Talk to Yan.","help":"From 7:00 to 19:00 she is at the square with the well, in the Reeds.","open":[7,19],"mark":{"who":"yan"},"any":[["yan.dared"],["yan.dead"]]},
   {"id":"deck","text":"Climb up to the drying floor.","help":"It is where you climbed up before, beside the square with the well.","mark":{"spot":[-184,5.7,137.1]},"done":["above roof_deck_1 5"]},
   {"id":"race","text":"Be the first at the last roof.","help":"Hold {run} and stay on the ridges. Yan runs the same way.","on":["scene race"],"mark":{"spot":[-39.4,6.6,210.0]},"any":[["near -39.45 210.5 3.0","!race.there"],["race.there","near -39.45 210.5 9"]],"then":["if !race.there: fact race.won"]},

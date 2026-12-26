@@ -271,12 +271,12 @@ func _ship() -> void:
 	check(game.reach.wanted(game.reach.use), "E talks to Pike", game.reach.use.get("label", ""))
 	game.state.papers.append("owens_tag")
 	game.reach.use.act.call()
-	await until(func() -> bool: return game.page == "scene" or not game.tales.is_empty(), 1.0)
-	await _say(["Owens is dead"])
-	if game.page != "talk": await see_through()
-	for words: String in ["Owens is dead", "Give him", "Yes. Go"]:
-		if game.page == "talk": await _say([words])
-	await see_through()
+	for i in 12:
+		await seconds(0.2)
+		if game.page == "talk":
+			for words: String in ["Yes. Go", "Give him", "Owens is dead"]: if await _say([words]): break
+		elif game.page != "" or not game.tales.is_empty(): await see_through()
+		elif not game.state.know("pike.with"): game.talk(pike)
 	await seconds(0.5)
 	check(now("thunder_master") == "wet" and game.state.know("pike.with"), "he comes along", [now("thunder_master"), game.page])
 	await put(game.guide.goal().at + Vector3(0, 0.1, 0.8))
