@@ -17,6 +17,8 @@ extends RefCounted
 ##   bond lan 3             somebody is at least this fond of the player
 ##   legend 2               the name the city has for him, 0 to 3
 ##   near farm_well 4       the player is within so many metres of a place
+##   above roof_deck_1 4    the same, and he stands high over it, on a roof or a tower
+##   aboard ship_7          he stands on that ship, or on whatever floats there
 ##   armed, scoped, alone, home   what the player is about; `alone`: nobody within 25 m
 ##   built                  he has a hideout in this place
 ##   down levy.captain      somebody on a stage is out or dead; see scenes.gd
@@ -79,7 +81,8 @@ static func read(file: String) -> Variant:
 ## Who and what the place he is in brings with it, beside those of the first.
 func settle() -> void:
 	var people: Variant = Places.brings(state.place, "folk")
-	if people: folk = folk + people
+	# Whoever is at home in two places has a row in each. The one here counts.
+	if people: folk = folk.filter(func(p: Dictionary) -> bool: return not people.any(func(o: Dictionary) -> bool: return o.id == p.id)) + people
 	var words: Variant = Places.brings(state.place, "gossip")
 	if words: gossip = gossip + words
 
@@ -126,7 +129,7 @@ func _one(line: String) -> bool:
 		"act": return int(state.missions.act) >= w[1].to_int()
 		"bond": return int(state.bonds.get(w[1], 0)) >= w[2].to_int()
 		"legend": return int(state.legend.stage) >= w[1].to_int()
-		"near", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
+		"near", "above", "aboard", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
 		"down": return state.know(w[1] + ".down")
 	return state.know(line)
 

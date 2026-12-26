@@ -2321,7 +2321,7 @@
     "says": [
      [
       "roshan",
-      "Then ask somebody who reads letters for a living. In Lingzhou there is a woman who reads all of them."
+      "I know somebody in Lingzhou who can read a hand as I read tracks. She pours tea."
      ]
     ]
    },
@@ -2338,7 +2338,7 @@
     "says": [
      [
       "me",
-      "Lin Yue. The censor."
+      "Su Yin."
      ]
     ]
    },
@@ -2671,7 +2671,7 @@
     "says": [
      [
       "roshan",
-      "Then ask somebody who reads letters for a living. In Lingzhou there is a woman who reads all of them."
+      "I know somebody in Lingzhou who can read a hand as I read tracks. She pours tea."
      ]
     ]
    },
@@ -2688,7 +2688,7 @@
     "says": [
      [
       "me",
-      "Lin Yue. The censor."
+      "Su Yin."
      ]
     ]
    },
@@ -3518,6 +3518,173 @@
      "fov": 38
     }
    }
+  ]
+ },
+ "end_tax_wagon": {
+  "ends": "tax_wagon",
+  "place": "herders",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "nara": {
+    "who": "nara"
+   }
+  },
+  "hour": 16.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -0.6,
+       4.4
+      ],
+      -125.54,
+      "idle"
+     ],
+     [
+      "nara",
+      [
+       -2.0,
+       3.4
+      ],
+      54.46,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      0.02,
+      1.8,
+      -0.09
+     ],
+     "to": [
+      0.24,
+      1.6,
+      0.87
+     ],
+     "look": [
+      -1.3,
+      1.3,
+      3.9
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -1.32,
+      1.55,
+      5.23
+     ],
+     "look": "nara",
+     "fov": 29
+    },
+    "says": [
+     [
+      "nara",
+      "Three soldiers walked past here this morning, without boots. They asked me the way to the capital."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.28,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "What did you tell them?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.32,
+      1.55,
+      5.23
+     ],
+     "look": "nara",
+     "fov": 29
+    },
+    "says": [
+     [
+      "nara",
+      "North. It's a beautiful road. It ends at the river."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.28,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "That's not very kind."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.32,
+      1.55,
+      5.23
+     ],
+     "look": "nara",
+     "fov": 29
+    },
+    "says": [
+     [
+      "nara",
+      "They'll meet my aunt there. She has eleven horses and no patience. She'll take them home."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      1.07,
+      1.7,
+      1.46
+     ],
+     "to": [
+      2.79,
+      2.4,
+      1.39
+     ],
+     "look": [
+      -1.3,
+      1.25,
+      3.9
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!nara.dead"
   ]
  }
 }

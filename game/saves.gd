@@ -87,6 +87,7 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 		data.state.health = float(data.state.get("health", 100.0)) * State.FULL / 100.0
 	if data.version < 5: _to_acts(data)
 	if data.version < 6: _to_border(data)
+	if data.version < 7: _to_capital(data)
 	return data
 
 
@@ -163,6 +164,42 @@ static func _to_border(data: Dictionary) -> void:
 			at.erase("nine_letters")
 			m.next = "border_road"
 	m.closed = closed
+
+
+## The fourth Act went to the capital, and what is left to do in the first city's
+## palace came after it, into the fifth. Whoever was in the middle of the old one
+## travels there next; what he knows, whom he has won and whom he has dealt with
+## stays as it is. Whoever waits for the storm already has all of it behind him.
+static func _to_capital(data: Dictionary) -> void:
+	data.version = 7
+	var s: Dictionary = data.state
+	var m: Dictionary = s.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	if at.has("weather") or "weather" in done:
+		for id: String in ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]: if not id in done: done.append(id)
+		s.facts["place.capital.open"] = true
+		return
+	var was := false
+	for id: String in ["reader", "thunder_master", "empty_granary", "chair", "steward"]:
+		if at.has(id): was = true
+		at.erase(id)
+		if id == "steward": done.erase(id)
+	# His boat did not leave from here: he is in the capital.
+	for fact: String in ["cao.out", "cao.gone", "landing.over", "landing.seen"]: s.facts.erase(fact)
+	s.later = s.get("later", []).filter(func(l: Array) -> bool: return not l[1] in ["fate lin taken", "fact cao.gone"])
+	if s.get("fates", {}).has("lin") and not "reader" in done: done.append("reader")
+	if not was and not m.has("next") and int(m.get("act", 0)) < 4: return
+	if not "nine_letters" in done:
+		# With the censor before he ever was at the border.
+		if was: m.next = "border_road"
+		return
+	# The title of the new Act is still to be shown.
+	m.act = 3
+	m.told = 3
+	m.closed = m.get("closed", []).filter(func(n: Variant) -> bool: return int(n) < 4)
+	m.next = "river_road"
 
 
 static func headline(slot: String) -> Dictionary:

@@ -27,14 +27,14 @@ const Fight := preload("res://people/fight.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
-	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun", "fen", "zhen", "roshan", "nara", "ning"]
+	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun", "fen", "zhen", "roshan", "nara", "ning", "yan", "wen", "feng"]
 const POSES := ["idle", "guard", "talk", "listen", "sit", "kneel", "sweep", "carry_pole", "carry_basket",
 	"carry_body", "carried", "aim", "ready", "work", "ladder", "search", "look_around", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"]
 ## Seconds each one-shot lasts.
 const ACTS := {"thrust": 1.1, "shoot": 0.9, "draw": 0.8, "cut": 0.9, "point": 1.6, "shout": 1.6,
 	"look_around": 3.0, "grab": 2.2, "grabbed": 2.2, "mantle": 1.3, "door": 1.2, "pickup": 1.4,
 	"search": 2.8, "throw": 1.0, "bow": 1.8, "startle": 0.7, "sit_down": 1.5, "stand_up": 1.4, "hit": 0.6,
-	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "whistle": 1.0, "whirl": 1.6, "palm": 0.66, "elbow": 0.56, "spin": 0.92, "sweep_low": 0.90, "shoulder": 0.62, "snap": 1.0, "slit": 1.5, "slit_by": 1.5}
+	"jab": 0.42, "cross": 0.52, "hook": 0.62, "kick": 0.78, "dodge": 0.44, "slash": 0.56, "stab": 0.50, "eat": 1.6, "whistle": 1.0, "whirl": 1.6, "palm": 0.66, "elbow": 0.56, "spin": 0.92, "sweep_low": 0.90, "shoulder": 0.62, "hip_throw": 0.86, "twin": 0.94, "snap": 1.0, "slit": 1.5, "slit_by": 1.5}
 ## What each thing in the hands does to standing, going and being ready.
 const ARMED := {
 	"spear": {"idle": "guard", "guard": "guard", "ready": "level", "aim": "level", "gaits": ["walk_guard", "run_spear"]},
@@ -81,6 +81,7 @@ var _raised := ""
 var _up_as := "fists"
 var _up := 0.0
 var _blade: Node3D
+var _other: Node3D
 ## What fell out of the hand, until somebody takes it.
 var dropped: Node3D
 var _tumble: RefCounted
@@ -245,6 +246,17 @@ func knife(on: bool) -> void:
 		return
 	_blade = Knife.make()
 	_rig.add_child(_blade)
+
+
+## A second sword, in the left hand.
+func second(on: bool) -> void:
+	if on == (_other != null): return
+	if not on:
+		_other.queue_free()
+		_other = null
+		return
+	_other = _thing("sword")
+	_rig.add_child(_other)
 
 
 func look_at_point(point) -> void:
@@ -492,7 +504,7 @@ func _wanted() -> String:
 	if dead or _act in ["grabbed", "slit_by"]: return ""
 	var note: Dictionary = Stock.facts.motion.get(_clip, {})
 	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
-	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut"] or _over.get("clip", "") in ["draw", "cut"] else ""
+	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut", "twin"] or _over.get("clip", "") in ["draw", "cut", "twin"] else ""
 	if _clip in ["sweep"]: return "broom"
 	return _prop
 
@@ -544,6 +556,7 @@ func _place() -> void:
 		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
 	else: _rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
 	if _blade: _blade.transform = _hand("R") * Knife.GRIP
+	if _other: _other.transform = _hand("L") * Transform3D(Basis(Vector3.FORWARD, PI), Vector3.ZERO)
 	for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
 		var hip := _bones.get_bone_global_pose(_id.Pelvis)

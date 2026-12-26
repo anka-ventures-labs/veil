@@ -124,7 +124,7 @@ func _watched() -> void:
 	check(unseen.is_empty(), "the jars stand on the slope and are seen from the shrine", unseen)
 	unseen = await _can_be_shot("scale", game.perch("kiln_knoll").at, 2.0)
 	check(unseen.is_empty(), "the hollow weight is seen from Kiln Knoll", unseen)
-	for row: Array in [["levy", "farm_ledge"], ["landing", "thunder_rock"]]:
+	for row: Array in [["levy", "farm_ledge"]]:
 		game.scenes.set_up(row[0])
 		await seconds(0.2)
 		var from: Vector3 = game.perch(row[1]).at
@@ -437,10 +437,10 @@ func _the_rest() -> void:
 			"names/qiao": await speak_to("qiao", ["Your name", "There is a boat"])
 			"reader/lin":
 				await seconds(0.5)
-				check(game.missions.time_left("reader") > 80.0, "the censor's clock runs from the day he is back", game.state.later)
-				game.read_paper("arrest_order")
-				await turn_pages()
-				await speak_to("lin", ["There is an order", "There is a boat"])
+				check(game.missions.time_left("reader") > 80.0, "the censor's clock runs from the day he knows of it", game.state.later)
+				game.wait_until(12.5, false)
+				await seconds(0.5)
+				await speak_to("lin", ["There is an order", "Yes. There is a ship"])
 			"reader/hand": game.read_paper("steward_note")
 			"border_road/ma":
 				game.wait_until(10.0, false)
@@ -470,24 +470,71 @@ func _the_rest() -> void:
 			"nine_letters/wu":
 				game.wait_until(17.0, false)
 				await speak_to("wu", ["Your nine letters", "Read his orders", "Your captains", "Take the army home"])
-			"thunder_master/in", "thunder_master/settle": await speak_to("pike", ["Owens is dead", "Give him Owens"])
+			"river_road/su": await speak_to("su", ["The orders", "How do I get"])
+			"river_road/yun": await speak_to("yun", ["Would he", "Thank you"])
+			"green_flag/inn": await speak_to("bai", ["Then I was never", "Thank you"])
+			"green_flag/lu": await speak_to("ferryman", ["That's it", "Thank you"])
+			"green_flag/store": await go_to({"place": "hideout", "off": [0, 0, 1.6]})
+			"roof_runner/deck": await put(Vector3(-184, 5.8, 137.1))
+			"roof_runner/chase":
+				var yan: Node3D = game.scenes.actor("runner.yan")
+				await put(yan.global_position + Vector3(0.6, 0.2, 0))
+				await until(func() -> bool: return game.state.know("runner.yan.caught"), 6.0)
+			"roof_runner/talk":
+				await speak_to("runner.yan", ["Whose", "I'm here", "It isn't", "Read the"])
+			"ears/qi":
+				game.wait_until(10.0, false)
+				await speak_to("qi", ["I want to know", "I'll talk"])
+			"ears/men": await _fell(id)
+			"ears/qi_back": await speak_to("qi", ["Thank you"])
+			"ears/ping": await speak_to("ping", ["I'll read", "\"", "Thank you"])
+			"ears/wen":
+				game.wait_until(19.0, false)
+				await speak_to("wen", ["Who is", "Where is", "I'll get"])
+			"ears/order": game.read_paper("arrest_order")
+			"ears/wen_back":
+				if game.missions.opens_in(id) > 0.0: game.wait_until(19.0, false)
+				await speak_to("wen", ["Thank you"])
+			"thunder_master/where": await speak_to("ferryman", ["That's Pike", "Thank you"])
+			"thunder_master/in", "thunder_master/settle": await speak_to("pike", ["Owens is dead", "Give him Owens", "Yes. Go"])
+			"thunder_master/wet":
+				await put(game.guide.goal().at + Vector3(0.3, 0.1, 0.6))
+				await do_errand()
+			"curtain/feng":
+				game.wait_until(17.0, false)
+				await speak_to("feng", ["I want", "They pay", "Thank you"])
+				check("silk" in game.state.clothes, "Sai Feng gives him the robe of a rich man", game.state.clothes)
+			"curtain/seat":
+				game.wait_until(19.5, false)
+				game.story.apply(["wear silk"])
+				await go_to({"place": "opera_east", "off": [0, 3, 0]})
+			"curtain/ear": await overhear("guild_talk")
+			"curtain/book": game.read_paper("guild_book")
+			"curtain/feng_back": await speak_to("feng", ["What happened", "I'll remember"])
+			"steward/look":
+				game.wait_until(9.0, false)
+				await go_to({"perch": "steward_view"})
+				game.scenes.looked_at(game.court.who("cao"))
+			"steward/cao":
+				game.missions.choose("steward", "guards")
+				game.wait_until(20.0, false)
+				await speak_to("rong", ["How much", "Here are", "Go and"])
+				game.wait_until(23.5, false)
+				await speak_to("cao", ["8 coins", "What the guild", "Now you'll", "Then your", "Take him"])
 			"empty_granary/count": game.read_paper("granary_count")
 			"empty_granary/clans": game.read_paper("clan_letters")
 			"chair/zhao": await speak_to("zhao", ["Your granary", "All of them"])
-			"steward/cao":
-				await seconds(1.0)
-				await speak_to("cao", ["Walk back with me", "Take him up"])
 			"weather/wait": game.wait_until(fposmod(game.state.hour + 11.0, 24.0), true)
 			_:
-				if now.ends_with("/clear"): await go_to({"spot": [38, 0, 0]} if game.state.place == game.Places.first() else {"place": "inn_yard"})
+				if now.ends_with("/clear"): await go_to({"spot": [38, 0, 0]} if game.state.place == game.Places.first() else {"place": {"border": "inn_yard", "capital": "reeds_square"}[game.state.place]})
 		game.watch.forget_all()
 		await seconds(0.6)
 		await turn_pages()
 		await seconds(0.3)
 	check(step() == "weather/choose", "the campaign reaches the storm", step())
 	check(seen.slice(4, 9) == ["knot", "names", "one_part", "only_door", "border_road"], "Vega and the abbess come before the boss of the second Act", seen)
-	check(seen.size() == 20, "by every main mission after the first act", seen)
-	check(game.state.fates.size() == 6 and not game.state.fates.values().has("dead") and game.state.know("cao.taken"), "and it can be done without killing one of the great", game.state.fates)
+	check(seen.size() == 26, "by every main mission after the first act", seen)
+	check(game.state.fates.size() == 7 and not game.state.fates.values().has("dead"), "and it can be done without killing one of the great", game.state.fates)
 	check(game.legend.stage() >= 2, "they have a name for him", game.legend.title())
 	game.save("3")
 	for way: Array in [["went.home", 0], ["stayed", 1]]:

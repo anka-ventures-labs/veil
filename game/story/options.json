@@ -39,13 +39,13 @@
   {"text":"Kill Abbess Qiao.","help":"She is alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["fate qiao any"]}]}],
 "lin":[
  {"id":"warn","name":"Warn her","steps":[
-  {"text":"Find the order for her arrest in the palace.","help":"It is in the Emperor's rooms.","mark":{"paper":"arrest_order"},"done":["lin.order"]},
-  {"text":"Show Lin Yue the order.","help":"At noon she eats alone in the pond pavilion.","mark":{"who":"lin"},"done":["fate lin warned"]}]},
- {"id":"shoot","name":"Shoot her from the west wood","steps":[
-  {"text":"Go to the west wood with your rifle.","open":[19,2],"help":"After dark she sits at a lamp behind the paper windows of the library.","mark":{"perch":"west_wood"},"done":["vantage west_wood lin"]},
-  {"text":"Shoot Lin Yue.","open":[19,2],"help":"She is in the library from 19:00 to 2:00. Press {wait} to let time pass.","mark":{"who":"lin"},"done":["fate lin any"]}]},
+  {"text":"Take the order for her arrest from the records room.","help":"It is in the Secretariat, on the desk of the records room.","mark":{"paper":"arrest_order"},"done":["lin.order"]},
+  {"text":"Show Lin Yue the order.","help":"From 12:00 to 14:00 she eats alone in the yard of the archive. After that she is in the house of files until 2:00.","mark":{"who":"lin"},"done":["fate lin warned"]}]},
+ {"id":"shoot","name":"Shoot her from the west wall","steps":[
+  {"text":"Go to the west wall with your rifle.","help":"A ramp inside the wall leads up, south of the archive. The walk belongs to the guards.","open":[12,14],"mark":{"perch":"west_wall"},"done":["vantage west_wall lin"]},
+  {"text":"Shoot Lin Yue.","help":"From 12:00 to 14:00 she sits in the yard of the archive. Press {wait} to let time pass.","open":[12,14],"mark":{"who":"lin"},"done":["fate lin any"]}]},
  {"id":"kill","name":"Kill her up close","steps":[
-  {"text":"Kill Lin Yue.","help":"At noon she eats alone in the pond pavilion. The garden wall is low on the west side.","mark":{"who":"lin"},"done":["fate lin any"]}]}],
+  {"text":"Kill Lin Yue.","help":"From 12:00 to 14:00 she eats alone in the yard of the archive. The wall behind it is low.","mark":{"who":"lin"},"done":["fate lin any"]}]}],
 "wu":[
  {"id":"shoot","name":"Shoot him from Red Bluff","steps":[
   {"text":"Go to Red Bluff with your rifle.","open":[7,11.3],"help":"The path begins at the track north of the town.","mark":{"perch":"red_bluff"},"done":["vantage red_bluff wu"]},
@@ -70,11 +70,18 @@
  {"id":"kill","name":"Kill him up close","steps":[
   {"text":"Kill the Emperor.","help":"At night he is alone in his rooms.","mark":{"who":"zhao"},"done":["fate zhao any"]}]}],
 "cao":[
- {"id":"catch","name":"Catch him at the landing","steps":[
-  {"text":"Stop Steward Cao at the landing.","help":"Talk to him, or take him down.","mark":{"who":"cao"},"done":["cao.taken"]}]},
- {"id":"shoot","name":"Shoot him from Thunder Rock","steps":[
-  {"text":"Go to Thunder Rock with your rifle.","mark":{"perch":"thunder_rock"},"done":["vantage thunder_rock cao"]},
-  {"text":"Shoot Steward Cao before his boat leaves.","mark":{"who":"cao"},"done":["cao.dead"]}]}],
+ {"id":"shoot","name":"Shoot him from the fire tower","steps":[
+  {"text":"Go to the fire tower by his house with your rifle.","help":"It is at the east end of his street. Climb the ladder.","open":[7,11],"mark":{"perch":"steward_view"},"done":["vantage steward_view cao"]},
+  {"text":"Shoot Grand Steward Cao.","help":"From 7:00 to 11:00 he is in the front court, about 50 metres away. Press {wait} to let time pass.","open":[7,11],"mark":{"who":"cao"},"done":["fate cao any"]}]},
+ {"id":"stage","name":"Fight him on the stage","steps":[
+  {"text":"Ask Sai Feng to call him to the theatre.","help":"She is behind the stage from 9:00 until midnight. She learned the sword from the same teacher as he did.","open":[9,23.9],"mark":{"who":"feng"},"done":["cao.called"]},
+  {"text":"Beat Grand Steward Cao on the stage.","help":"He comes from 20:00 to 23:00. Two men in the same robe fight beside him, and he changes places with them in the smoke. The long bar at the top belongs to the real one.","open":[20,23],"mark":{"stage":"cao_stage","tag":"cao","place":"opera_stage"},"deal":true,"done":["fate cao any"]}]},
+ {"id":"papers","name":"Let the whole city read it","steps":[
+  {"text":"Take his private ledger from his library.","help":"It is the house behind the garden. Ping leaves the side gate to the kitchens open from 21:00 to 5:00.","mark":{"paper":"cao_ledger"},"done":["paper cao_ledger"]},
+  {"text":"Give Yan the ledger and the guild's account book.","help":"From 7:00 to 19:00 she is at the square with the well, in the Reeds. Wen and her friends will copy them in one night.","open":[7,19],"mark":{"who":"yan"},"done":["fate cao any"]}]},
+ {"id":"guards","name":"Buy his guards","steps":[
+  {"text":"Pay Captain Rong.","help":"He leads the guards of the house. From 18:00 to 23:00 he sits outside the wine house on the avenue. He wants 8 coins.","open":[18,23],"mark":{"who":"rong"},"done":["rong.paid"]},
+  {"text":"Talk to Cao in his house.","help":"From 21:00 to 5:00 the front gate stands open, and no guard will stop you. He is in the big house behind the hall. Show him the guild's account book.","open":[23,5],"mark":{"who":"cao"},"done":["fate cao any"]}]}],
 "thunder/stop":[
  {"id":"shoot","name":"Shoot him from the ledge","steps":[
   {"text":"Go to the ledge above the farm with your rifle.","help":"Lie down in the grass with {crouch}. Nobody down there can see you.","mark":{"perch":"farm_ledge"},"done":["vantage farm_ledge levy"],"past":["levy.captain.down"]},

@@ -5,8 +5,6 @@ extends Node3D
 
 const SWING := 1.65
 const LAYER := 1
-## Doors that somebody leaves unbarred at night, and while what holds.
-const LEFT_OPEN := {"library_1": ["hour 19-2", "!fate lin any"]}
 ## A gate has a beam across it. A door only has a lock.
 const GATES := ["house_gate", "palace_gate", "city_gate", "water_gate"]
 const PICKING := 4.0
@@ -119,7 +117,8 @@ func _place(row: Dictionary) -> void:
 func can_open(row: Dictionary, from: Vector3) -> bool:
 	if sealed(row): return false
 	if not _shut or not _keeps_hours(row): return true
-	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
+	var open: Dictionary = game.world.site.left_open
+	if open.has(row.id) and game.story.holds(open[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))
 	return (from - row.at).dot(out) < 0.0 or game.state.know("key." + row.tag)
 

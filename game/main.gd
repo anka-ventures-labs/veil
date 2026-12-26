@@ -724,6 +724,10 @@ func spot(place: String, off: Variant, snap := true) -> Vector3:
 		var p: Dictionary = world.place(place)
 		assert(not p.is_empty(), "No place called " + place)
 		at = p.at + Basis(Vector3.UP, p.yaw) * Vector3(off[0], off[1], off[2])
+	# What floats is not on the map of ways: there it is whatever is under him.
+	if snap and world.place(place).get("kind", "") in world.site.afloat:
+		var deck := ray(at + Vector3(0, 3.0, 0), at - Vector3(0, 2.0, 0), 1)
+		return deck.position if deck else at
 	if snap: return ways.nearest(at)
 	# Something lying there rests on whatever is under it.
 	var under := ray(at + Vector3(0, 1.7, 0), at - Vector3(0, 0.6, 0), 1)
@@ -950,6 +954,12 @@ func _ask(w: PackedStringArray) -> bool:
 		var chest: Variant = find({"evidence": true})
 		return chest != null and at.distance_to(chest) < w[2].to_float()
 	if w[0] == "vantage": return _overlooks(w[1], w[2])
+	if w[0] in ["above", "aboard"]:
+		var under: Dictionary = world.place(w[1])
+		if under.is_empty(): return false
+		if w[0] == "above": return Vector2(at.x - under.at.x, at.z - under.at.z).length() < w[2].to_float() and at.y - under.at.y > 3.0
+		var on: Vector3 = Basis(Vector3.UP, under.yaw).inverse() * (at - under.at)
+		return absf(on.x) < 1.9 and absf(on.z) < 8.0 and at.y > -0.8 and at.y < 2.6
 	# Knocked out and not awake again, on his shoulder, or his captive already.
 	if w[0] in ["out", "carrying"]:
 		var whom: Node3D = court.who(w[1])

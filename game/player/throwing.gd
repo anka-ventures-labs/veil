@@ -150,7 +150,8 @@ func _flash(at: Vector3) -> void:
 		game.ui.hud.dazzle((1.0 - d / GLARE) * facing)
 
 
-func _smoke(at: Vector3) -> void:
+## A cloud where it is, for so many seconds.
+func _smoke(at: Vector3, lasts := LASTS) -> void:
 	game.cues.play("cracker", at, 16.0)
 	game.watch.noise(at, 14.0, "stone")
 	var puffs := CPUParticles3D.new()
@@ -189,7 +190,7 @@ func _smoke(at: Vector3) -> void:
 	puffs.scale_amount_max = 1.5
 	add_child(puffs)
 	puffs.global_position = at + Vector3(0, 1.3, 0)
-	clouds.append({"at": at + Vector3(0, 1.3, 0), "left": LASTS, "node": puffs})
+	clouds.append({"at": at + Vector3(0, 1.3, 0), "left": lasts, "node": puffs})
 
 
 ## Whether smoke hangs between two points.

@@ -670,6 +670,13 @@ func cooling() -> float:
 	return HIDDEN if game.player.hidden else UNSEEN
 
 
+## Those he has won over send the watch the wrong way: so much faster it gives up.
+func helped() -> float:
+	var out := 1.0
+	for fact: String in game.world.site.helpers: if game.state.know(fact): out = maxf(out, float(game.world.site.helpers[fact]))
+	return out
+
+
 ## The stars go out one after the other as the time runs down. Seen again, he
 ## has as many as it is worth.
 func _count_down() -> void:
@@ -693,6 +700,7 @@ func _lie_low(dt: float) -> void:
 	_count_down()
 	var fast := cooling()
 	if fast <= 1.0: return
+	fast *= helped()
 	var more := dt * (fast - 1.0)
 	for g in guards:
 		if g.mind == g.Mind.HUNT: g.known_at -= more
@@ -754,6 +762,7 @@ func _raw() -> Dictionary:
 		else: out.words = "%s alarm. Stay out of sight." % ("City" if city > 0.0 else "District")
 		var fast := cooling()
 		if fast > 1.0 and not asks: out.words = {HOME: "Nobody knows you are here. Cooling 4x as fast.", HIDDEN: "Hidden. Cooling 3x as fast."}.get(fast, "Nobody sees you. Cooling 2x as fast.")
+		if fast > 1.0 and not asks and helped() > 1.0: out.words = out.words.get_slice(".", 0) + ". Your friends lead them the wrong way: %dx as fast." % roundi(fast * helped())
 	return out
 
 

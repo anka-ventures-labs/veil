@@ -192,6 +192,68 @@
      "slot": 0
     }
    ]
+  },
+  {
+   "id": "stable_harbour",
+   "land": "capital",
+   "name": "Harbour stables",
+   "place": "horse_yard",
+   "off": [
+    14.0,
+    0.0,
+    5.0
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "a stable boy of Old Shu",
+    "role": "servant",
+    "seed": 83
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 18,
+     "slot": 0
+    },
+    {
+     "kind": "mule",
+     "seed": 47,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_west",
+   "land": "capital",
+   "name": "West road stable",
+   "place": "west_stop",
+   "off": [
+    -7.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "keeper": {
+    "name": "a stable hand",
+    "role": "farmer",
+    "seed": 85
+   },
+   "sells": [
+    "pony",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "pony",
+     "seed": 29,
+     "slot": 0
+    }
+   ]
   }
  ],
  "tethers": [

@@ -14,13 +14,20 @@ extends Node3D
 ## himself. by, he only stands there and does not count. as, a person of the
 ## story whose place he takes. then {dead: [], out: []}, what follows when he falls.
 ## A stage with flees [[place, off], ...]: whoever `runs` on it rides or runs from
-## one to the next, waits when he is far ahead, and tires. With meets, a scene
+## one to the next, waits when he is far ahead, and tires. "over" instead of points:
+## along the way over the roofs that the plan knows; `from`, `to`: which part of it.
+## catch: laid hold of, he gives up and can be talked to. race: he waits for nobody,
+## and who comes to the end first has won. With meets, a scene
 ## that is told when he comes near for the first time. straw: a blade breaks it.
+## shades: tags of those who are dressed like the one who `swaps`: each time he has
+## only such a part of his strength left there is smoke, and all of them stand
+## elsewhere. over: the point of the way over the roofs where he stands. An actor `late` comes with the so-manieth smoke. ends_with: the tag with
+## whom it is over for all.
 ## furniture [[prop, place, off, yaw in degrees], ...]: what stands about and is nobody's aim.
 ##
 ## Facts it writes: <stage>.<tag>.down, .dead, .warned (a bullet struck beside
 ## them), .marked (looked at through a glass for a moment), .met (the player stood before them), <stage>.clear when nobody is left standing, .ran, .left, .seen when
-## one of them went for the player, and <friend>.led when somebody has arrived.
+## one of them went for the player. Of a runner: .there who ran a race and came to its end, .won when the player did, .caught, and <friend>.led when somebody has arrived.
 
 const Figure := preload("res://game/people/figure.gd")
 const Props := preload("res://props/props.gd")
@@ -88,22 +95,26 @@ func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 	var s := {"row": row, "who": {}, "things": {}, "time": 0.0, "said": 0, "over": false}
 	stages[id] = s
 	for a: Dictionary in row.get("actors", []):
-		if game.state.know("%s.%s.down" % [id, a.tag]): continue
-		var at := _stand(a)
-		var who := _watchman(a, at) if a.is == "watch" else _somebody(a, at)
-		who.title = a.title
-		who.set_meta("stage", "%s.%s" % [id, a.tag])
-		s.who[a.tag] = who
-		if a.has("as"):
-			_stands_for(a.as, true)
-			who.set_meta("as", a.as)
-		if a.has("steed"): _on_horse(who, a.steed)
-		if a.has("runs"):
-			s.runs = {"tag": a.tag, "pace": float(a.runs)}
-			who.set_meta("runs", true)
+		if game.state.know("%s.%s.down" % [id, a.tag]) or a.has("late"): continue
+		_enter(id, s, a)
 	s.about = row.get("furniture", []).map(_furnish)
 	for t: Dictionary in row.get("things", []):
 		if not game.state.know("%s.%s.down" % [id, t.tag]): s.things[t.tag] = _thing(id, t)
+
+
+func _enter(id: String, s: Dictionary, a: Dictionary) -> void:
+	var at := _stand(a)
+	var who := _watchman(a, at) if a.is == "watch" else _somebody(a, at)
+	who.title = a.title
+	who.set_meta("stage", "%s.%s" % [id, a.tag])
+	s.who[a.tag] = who
+	if a.has("as"):
+		_stands_for(a.as, true)
+		who.set_meta("as", a.as)
+	if a.has("steed"): _on_horse(who, a.steed)
+	if a.has("runs"):
+		s.runs = {"tag": a.tag, "pace": float(a.runs)}
+		who.set_meta("runs", true)
 
 
 func _watchman(a: Dictionary, at: Vector3) -> Node3D:
@@ -155,6 +166,8 @@ func _somebody(a: Dictionary, at: Vector3) -> Node3D:
 
 
 func _stand(a: Dictionary) -> Vector3:
+	# On the way over the roofs, at one of its points.
+	if a.has("over"): return _over(int(a.over), int(a.over))[0]
 	if a.has("place"): return game.spot(a.place, a.get("off", [0, 0, 0]))
 	return game.ways.nearest(_here + Vector3(a.off[0], a.off[1], a.off[2]))
 
@@ -218,6 +231,7 @@ func _play(id: String, s: Dictionary, dt: float) -> void:
 		if who.away < 3.4 and not game.player.gone: game.state.facts["%s.%s.met" % [id, tag]] = true
 		if who.is_in_group("watch") and who.mind == who.Mind.HUNT: game.state.facts[id + ".seen"] = true
 	if s.has("runs"): _run_off(id, s)
+	if row.has("swaps"): _vanish(id, s)
 	var says: Array = row.get("says", [])
 	while s.said < says.size() and float(says[s.said][0]) <= s.time:
 		var line: Array = says[s.said]
@@ -240,7 +254,10 @@ static func _by(row: Dictionary, tag: String) -> bool:
 
 ## From one point of the way to the next, on a horse if he has one. He sets off
 ## when the player can follow, and nobody is lost for good: far ahead he waits.
-func _flee(s: Dictionary, who: Node3D) -> void:
+func _flee(id: String, s: Dictionary, who: Node3D) -> void:
+	if s.row.flees is String:
+		_flee_over(id, s, who)
+		return
 	if not s.has("leg"):
 		if s.time < 3.0 or game.player.doing != "ride" and who.away > 14.0: return
 		s.leg = 0
@@ -263,16 +280,100 @@ func _run_off(id: String, s: Dictionary) -> void:
 	if not is_instance_valid(who) or not who.up(): return
 	who.with_me = true
 	if s.row.has("flees"):
-		_flee(s, who)
+		_flee(id, s, who)
 		return
-	if who.away < 1.5:
-		game.state.facts["%s.%s.caught" % [id, s.runs.tag]] = true
-		who.halt()
-		who.pose("kneel")
-		s.erase("runs")
+	if who.away < 1.5: _catch(id, s, who)
 	elif not who.walking():
 		var off: Vector3 = (who.global_position - game.player.global_position).normalized().rotated(Vector3.UP, randf_range(-0.7, 0.7))
 		who.go(game.ways.nearest(who.global_position + off * 24.0), s.runs.pace, true)
+
+
+func _catch(id: String, s: Dictionary, who: Node3D) -> void:
+	game.state.facts["%s.%s.caught" % [id, s.runs.tag]] = true
+	who.halt()
+	who.pose("kneel")
+	who.face(game.player.global_position)
+	s.erase("runs")
+
+
+## Over the roofs, where there is no map of ways: along the points of the plan, on
+## whatever is under them. He looks round, and slows down so that he is not lost.
+func _flee_over(id: String, s: Dictionary, who: Node3D) -> void:
+	var row: Dictionary = s.row
+	if not s.has("leg"):
+		if s.time < float(row.get("waits", 1.5)) or who.away > 16.0 and not row.has("race"): return
+		s.leg = 0
+		s.fled = s.time
+		who.pose("idle")
+		game.say(who, row.get("cry", "Stay away from me!"), 60.0)
+		who.take_way(_over(int(row.get("from", 0)), int(row.get("to", 999))))
+	if row.has("catch") and who.away < 1.7:
+		game.say(who, row.catch, 40.0)
+		_catch(id, s, who)
+		return
+	if not who.walking():
+		game.state.facts[id + ".there"] = true
+		if row.has("race"): s.erase("runs")
+		else: who.pose("kneel")
+		return
+	var tired: bool = s.time - s.fled > float(row.get("tires", 25.0)) and not row.has("race")
+	who.pace = s.runs.pace * (0.72 if tired else 1.0) * (0.45 if who.away > 26.0 and not row.has("race") else 1.0)
+	who.breath = 1.0
+
+
+## The part of the way over the roofs from one of its points to another, with
+## what is under it found out step by step.
+func _over(from: int, to: int) -> PackedVector3Array:
+	var way: Array = game.world.plan.over
+	var out := PackedVector3Array()
+	var step := 1 if to >= from else -1
+	var i := clampi(from, 0, way.size() - 1)
+	var last := clampi(to, 0, way.size() - 1)
+	var high := 12.0
+	while i != last:
+		var a := Vector2(way[i][0], way[i][1])
+		var b := Vector2(way[i + step][0], way[i + step][1])
+		var n := maxi(1, ceili(a.distance_to(b) / 0.6))
+		for k in n: high = _roof(out, a.lerp(b, float(k) / n), high)
+		i += step
+	_roof(out, Vector2(way[last][0], way[last][1]), high)
+	return out
+
+
+func _roof(out: PackedVector3Array, at: Vector2, high: float) -> float:
+	var hit: Dictionary = game.ray(Vector3(at.x, high + 3.0, at.y), Vector3(at.x, high - 8.0, at.y), 1)
+	if hit: high = hit.position.y
+	out.append(Vector3(at.x, high, at.y))
+	return high
+
+
+## One who fights like an actor: smoke, and he stands where another stood.
+func _vanish(id: String, s: Dictionary) -> void:
+	var row: Dictionary = s.row
+	var n: int = s.get("smokes", 0)
+	var lord: Variant = s.who.get(row.ends_with)
+	if n >= row.swaps.size() or s.over or not is_instance_valid(lord) or not lord.up() or lord.held_by: return
+	if lord.grit > lord.full_grit() * float(row.swaps[n]): return
+	s.smokes = n + 1
+	for a: Dictionary in row.actors: if int(a.get("late", 0)) == n + 1:
+		_enter(id, s, a)
+		s.who[a.tag].spot()
+	var all: Array = [lord]
+	for tag: String in row.shades: if is_instance_valid(s.who.get(tag)) and s.who[tag].up() and not s.who[tag].held_by: all.append(s.who[tag])
+	var spots: Array = all.map(func(w: Node3D) -> Vector3: return w.global_position)
+	var mid := Vector3.ZERO
+	for at: Vector3 in spots:
+		game.fx.dust(at + Vector3(0, 0.8, 0), Vector3.UP, 2.0)
+		mid += at / spots.size()
+	game.throwing._smoke(mid, 4.0)
+	# Everybody on, and the one who counts never stays where he was.
+	for i in all.size():
+		all[i].jump_to(spots[(i + 1) % spots.size()])
+		all[i].striking = -1.0
+		all[i].staggered = 0.0
+		all[i].busy = 0.5
+	game.fight.lock(false)
+	if row.has("cries"): game.say(lord, row.cries[n % row.cries.size()], 40.0)
 
 
 func _finish(id: String, how: String) -> void:
@@ -412,6 +513,10 @@ func fell(who: Node3D, dead: bool) -> void:
 		if a.tag != tag.get_slice(".", 1): continue
 		if a.has("as") and game.court.who(a.as): game.court.who(a.as).gone_away = true
 		if a.has("then"): game.story.apply(a.then.get("dead" if dead else "out", []))
+	if s.row.get("ends_with", "") == tag.get_slice(".", 1):
+		_finish(id, "clear")
+		_send_off(id, 3.0)
+		return
 	if s.row.get("breaks", "") == tag.get_slice(".", 1) and dead and not game.state.know(id + ".seen"):
 		_finish(id, "ran")
 		for other: Variant in s.who.values():
