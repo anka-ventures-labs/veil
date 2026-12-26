@@ -62,6 +62,8 @@ var _rng := RandomNumberGenerator.new()
 var _heard: Array = []
 var _spoke := {}
 var _turn := 0
+## Rounds and posts on ground that is still sealed.
+var _behind: Array = []
 var _runner_wait := {}
 
 
@@ -78,7 +80,9 @@ func setup(of: Node3D) -> void:
 		for m: Dictionary in game.marks.of(kind):
 			if game.over(m.at) < 2.0: _spots.append({"at": m.at, "kind": kind, "looked": -999.0})
 	for d: Dictionary in game.world.plan.districts: _ward_middle[d.name] = Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5)
-	for r: Dictionary in game.world.plan.routes: _beat(r)
+	for r: Dictionary in game.world.plan.routes:
+		if _shut_off(Vector3(r.points[0][0], 0, r.points[0][2])): _behind.append(r)
+		else: _beat(r)
 	var begin: Vector3 = game.marks.of("start")[0].at
 	for m: Dictionary in game.marks.of("post"):
 		# Nobody keeps watch on the platform the stranger wakes up on.
@@ -88,7 +92,25 @@ func setup(of: Node3D) -> void:
 			var one_in: int = game.world.site.posts.get(m.in, POSTS.get(m.in, 0))
 			_offered[m.in] = _offered.get(m.in, -1) + 1
 			if one_in == 0 or _offered[m.in] % one_in != 0: continue
+		if _shut_off(m.at):
+			_behind.append(m)
+			continue
 		_enlist({"kind": "post", "at": m.at, "yaw": m.yaw}, m.at, guards.size() % 3 == 0, false)
+
+
+## Ground that nobody gets into yet needs no men. They come when it opens,
+## after all others, so that a save finds everybody by the same number.
+func _shut_off(at: Vector3) -> bool:
+	return game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.has("box") and not game.state.know(s.until) and game.zones.inside(s.box, at))
+
+
+func man_opened() -> void:
+	var waiting := _behind
+	_behind = []
+	for r: Dictionary in waiting:
+		if _shut_off(r.at if r.has("at") else Vector3(r.points[0][0], 0, r.points[0][2])): _behind.append(r)
+		elif r.has("points"): _beat(r)
+		else: _enlist({"kind": "post", "at": r.at, "yaw": r.yaw}, r.at, guards.size() % 3 == 0, false)
 
 
 func _beat(r: Dictionary) -> void:

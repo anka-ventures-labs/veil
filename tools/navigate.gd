@@ -56,8 +56,10 @@ func _town(world: Node3D) -> int:
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
 	if not site.streets or not site.ground.is_empty(): _stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
-	# Nobody is led onto ground that is sealed for now. Bake again when it opens.
+	# Nobody is led onto ground that is sealed for now.
 	for s: Dictionary in site.sealed:
+		# With `ways` they are laid all the same, for the day when it opens.
+		if s.get("ways", false) or not s.has("box"): continue
 		var b: Array = s.box
 		source.add_projected_obstruction(PackedVector3Array([Vector3(b[0], 0, b[1]), Vector3(b[2], 0, b[1]), Vector3(b[2], 0, b[3]), Vector3(b[0], 0, b[3])]), -2.0, 40.0, true)
 	var bad := _bake(mesh, source, site.navigation[0])

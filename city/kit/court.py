@@ -34,7 +34,7 @@ TYPES = ["palace_hall", "palace_rooms", "palace_row", "palace_door", "sky_tower"
 
 RED_FACE = Look(PLASTER, (.60, .115, .075), 0, .04)
 INNER = Look(PLASTER, (.70, .58, .40), 0, .04)
-GOLDEN = dict(tile=YELLOW_TILE, end=YELLOW_END, ridge=YELLOW_RIDGE, pitch=.42, barrel=.114, length=2.0, pan=2.2, arcs=2, round=8, fine=False, plainest=True, gap=3.2, ridge_h=.46, ridge_w=.28)
+GOLDEN = dict(tile=YELLOW_TILE, end=YELLOW_END, ridge=YELLOW_RIDGE, pitch=.48, barrel=.130, length=2.0, pan=2.2, arcs=2, round=8, fine=False, plainest=True, gap=3.2, ridge_h=.46, ridge_w=.28)
 WATER = -1.1
 
 
@@ -47,8 +47,8 @@ def great(k, w, d, name, inside):
         with k.at(0, 0, 0, yaw * np.pi / 2):
             h, z = (w / 2, d / 2) if yaw % 2 == 0 else (d / 2, w / 2); kerb(k, -h, h - .5, z + .02, y0, .5, .13, MARBLE, 4.)
             if yaw % 2 == 0:
-                for s in (-1, 1): p, q = sorted((s * 2.6, s * (h - .15))); stone_rail(k, (p, z - .16), (q, z - .16), y0, MARBLE, step=2.6, ends=(1, 1), plain=True)
-            else: stone_rail(k, (-h + .15, z - .16), (h - .15, z - .16), y0, MARBLE, step=2.6, ends=(0, 0), plain=True)
+                for s in (-1, 1): p, q = sorted((s * 2.6, s * (h - .15))); stone_rail(k, (p, z - .16), (q, z - .16), y0, MARBLE, step=3.4, ends=(1, 1), plain=True)
+            else: stone_rail(k, (-h + .15, z - .16), (h - .15, z - .16), y0, MARBLE, step=3.4, ends=(0, 0), plain=True)
     m.panel((-w / 2 + .4, y0 - .006, d / 2 - .4), (w - .8, 0, 0), (0, 0, -d + .8), PAVING, cell=1.3); k.solid((-w / 2, -.1, -d / 2), (w / 2, y0, d / 2))
     for yaw in (0, np.pi):
         with k.at(0, 0, 0, yaw): steps(k, 0, d / 2, y0, 4.4, look=MARBLE)
@@ -60,7 +60,7 @@ def great(k, w, d, name, inside):
     def fr(i, h, z):
         c = X if i % 2 == 0 else [-B, zf, B] if i == 1 else [-B, -zf, B]
         beams(k, c, z, yt, .44, .26, bm, i, nose=.35)
-        res[0] = bracket_row(k, h, z, yt + .12, .10, 0, BLUE.tinted(.85), GREEN.tinted(.85), CREAM.tinted(.7), 1, xs=stations(c, 2.9), wall_look=RED_BEAM, beam=.12)
+        res[0] = bracket_row(k, h, z, yt + .12, .10, 0, BLUE.tinted(.85), GREEN.tinted(.85), CREAM.tinted(.7), 1, xs=stations(c, 3.8), wall_look=RED_BEAM, beam=.12)
     four(k, A, B, fr)
     rise, o = res[0]
     st = Style(wood=bm, fly=GREEN.tinted(.7), rafter=GREEN.tinted(.55), edge=VERMILION, dia=.12, **GOLDEN)
@@ -134,8 +134,8 @@ def private(k, y, a, z0, z1):
     screen(k, -a + 6.2, z0 + 1.5, 2.4, 2.1, y, (.14, .24, .20), yaw=np.pi / 2, n=3)
     goods.table(k, a - 3.4, y, z0 + 2.0, 2.4, .95, look=DARK); goods.books(k, a - 4.2, y + .8, z0 + 2.0, 5); goods.books(k, a - 2.8, y + .8, z0 + 1.9, 8); goods.stool(k, a - 3.4, y, z0 + 1.1)
     goods.shelves(k, a - 3.4, y, z0 + .05, 2.4, 2.3, fill="bowls", look=DARK)
-    goods.table(k, .0, y, z0 + 1.6, 1.3, .9, look=DARK); m.lathe((0, y + .8, z0 + 1.6), [(.14, 0), (.17, .05), (.08, .12), (.17, .22), (.15, .32), (0, .33)], BRASS, n=12)
-    k.mark("desk", a - 3.4, y, z0 + 2.8, np.pi); k.mark("chest", -a + .7, y, z1 - 1.0, np.pi / 2); k.mark("seat", 1.6, y, z0 + 1.6, -np.pi / 2)
+    goods.table(k, 3.2, y, z0 + 1.6, 1.3, .9, look=DARK); m.lathe((3.2, y + .8, z0 + 1.6), [(.14, 0), (.17, .05), (.08, .12), (.17, .22), (.15, .32), (0, .33)], BRASS, n=12)
+    k.mark("desk", a - 3.4, y, z0 + 2.8, np.pi); k.mark("chest", -a + .7, y, z1 - 1.0, np.pi / 2); k.mark("seat", 2.0, y, z0 + 1.6, np.pi / 2)
 
 
 def palace_hall(k): great(k, 26., 15., "太和", audience)

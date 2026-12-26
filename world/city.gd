@@ -11,14 +11,14 @@ const DETAIL := 0.45
 # Runs of one module, drawn many at a time.
 const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps",
 	"fort_wall", "fort_wall_open", "fort_bastion", "earth_wall", "earth_corner", "long_wall", "tent", "flat_shop",
-	"mud_wall", "mud_corner", "haystack", "corn_rack", "grave", "house_poor", "tenement", "roof_plank", "pier", "covered_way"]
+	"mud_wall", "mud_corner", "haystack", "corn_rack", "grave", "house_poor", "tenement", "roof_plank", "pier", "covered_way", "palace_row", "drain_cover"]
 # Open underneath, so the ground below them keeps some of its sky.
 const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "landing", "corn_rack", "ruin", "stable_row", "smithy", "reed_shade", "tent", "tent_big",
-	"opera_stage", "opera_side", "roof_plank", "roof_deck", "pier", "harbour_crane", "covered_way"]
-const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "kiln", "ruin", "cave", "grave"]
+	"opera_stage", "opera_side", "roof_plank", "roof_deck", "pier", "harbour_crane", "covered_way", "drain_cover"]
+const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "kiln", "ruin", "cave", "grave", "drain_wall", "drain_cover", "drain_steps"]
 const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse", "mud_wall", "mud_corner", "farmhouse", "farm_gate",
 	"fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "fort_gate", "earth_wall", "earth_corner", "earth_gate", "long_wall", "beacon", "cells",
-	"flat_house", "flat_shop", "flat_tall", "flat_row", "stable_row", "smithy", "archive_hall", "tenement"]
+	"flat_house", "flat_shop", "flat_tall", "flat_row", "stable_row", "smithy", "archive_hall", "tenement", "palace_row", "palace_door", "sky_tower"]
 
 var places := {}
 var marks: Array[Dictionary] = []
