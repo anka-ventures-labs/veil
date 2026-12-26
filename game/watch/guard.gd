@@ -8,6 +8,7 @@ enum Mind { CALM, CURIOUS, CHALLENGE, SEARCH, HUNT, RETURN }
 const BOW_REACH := 45.0
 const BLADE_REACH := 2.2
 const WINDUP := 0.8
+const DRAW := 1.15
 ## The part of a blow in which it can be turned aside.
 const PARRY := 0.6
 ## Blows he stands before he goes down, as harm, and a captain's.
@@ -75,6 +76,11 @@ var _route := {}
 var _then: Array = []
 var _again := 0.0
 var _flank_until := 0.0
+var _flank_side := 0.0
+var _swing_span := 0.0
+var _committed := Vector3.ZERO
+var _last_attack := -9.0
+var think_time := 0.0
 var _winded := false
 var _nerve := 0.0
 var _passed := -999.0
@@ -220,7 +226,8 @@ func spot() -> void:
 # Bodies, doors, lamps.
 func _look_round() -> void:
 	# Robbers know who lies there.
-	if alone: return
+	# Do not break an exchange to revive somebody at the player's feet.
+	if alone or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
 	for r: Dictionary in game.bodies.rows:
 		if r.hidden or r.found or r.who == self: continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
@@ -301,6 +308,8 @@ func search_at(at: Vector3, seconds: float, why := "Guards are searching") -> vo
 func turn_to(to: Mind) -> void:
 	if mind == to: return
 	mind = to
+	_sidestepping = false
+	_flank_until = 0.0
 	_clock = 0.0
 	striking = -1.0
 	_nerve = 0.0
@@ -616,6 +625,12 @@ func _search(dt: float) -> void:
 
 func _hunt(dt: float) -> void:
 	var p: Node3D = game.player
+	if _swing_span > 0.0 and striking >= 0.0:
+		_spares()
+		return
+	if _sidestepping and (not seen or game.state.elapsed >= _flank_until):
+		_sidestepping = false
+		halt()
 	var gap: float = game.state.elapsed - known_at
 	# After twenty seconds he has lost them, even if there is no way to the place.
 	if not seen and gap > 2.5 and (not walking() or gap > 20.0):
@@ -664,6 +679,17 @@ func _ahead_of_him() -> Vector3:
 	return known + p.velocity * clampf(away / 9.0, 0.0, 2.2) if p.doing == "ride" else known
 
 
+## A crossbowman can also strike at close range. His weapon type alone
+## cannot tell the prompts or counter logic which attack is coming.
+func using_bow() -> bool:
+	return ranged and _swing_span <= 0.0
+
+
+func tell_length() -> float:
+	if using_bow(): return DRAW
+	return _swing_span if _swing_span > 0.0 else WINDUP
+
+
 func _shoot(dt: float) -> void:
 	if away > BOW_REACH:
 		striking = -1.0
@@ -680,7 +706,7 @@ func _shoot(dt: float) -> void:
 	halt()
 	pose("aim")
 	if striking < 0.0:
-		striking = 1.15
+		striking = DRAW
 		game.cues.play("bow_draw", global_position)
 	striking -= dt
 	if striking <= 0.0:
@@ -755,43 +781,80 @@ func stun(seconds: float) -> void:
 	act("hit")
 
 
-## Waits for his turn on the move, a little out of reach and to one side.
-func _circle() -> void:
-	if busy > 0.0 or is_instance_valid(steed): return
+## Keep a clear approach for the next attacker. When two guards are
+## already in position the others work around the outside, facing in.
+func _circle() -> bool:
+	if busy > 0.0 or climbing or is_instance_valid(steed): return false
 	var p: Vector3 = game.player.global_position
 	var radial := (global_position - p) * Vector3(1, 0, 1)
 	if radial.length() < 0.2: radial = -forward()
-	# Give a nearby attacker the inside line. Pick the freer side, then
-	# stick to it instead of cancelling the path on the following tick.
 	var side := radial.normalized().cross(Vector3.UP)
 	var room := 0.0
 	var others := 0
-	for other: Node3D in game.around(p, 3.3):
-		if other == self or not game.fight.after(other) or other.ranged: continue
-		room -= (other.global_position - p).normalized().dot(side)
+	var ahead := 0
+	for other: Node3D in game.around(p, 4.0):
+		if other == self or not game.fight.after(other) or other.using_bow(): continue
+		var offset: Vector3 = (other.global_position - p) * Vector3(1, 0, 1)
+		if absf(other.global_position.y - p.y) > 1.2: continue
+		room -= offset.normalized().dot(side) / maxf(0.45, global_position.distance_to(other.global_position))
 		others += 1
-	if others == 0: return
-	if absf(room) < 0.05: room = 1.0 if id % 2 == 0 else -1.0
-	var offset := (radial.normalized() + side * signf(room) * 0.83).normalized()
-	var to: Vector3 = game.ways.nearest(p + offset * 2.95)
-	if to.distance_to(global_position) > 3.6 or absf(to.y - p.y) > 0.5: return
-	if not game.clear(global_position + Vector3.UP, to + Vector3.UP): return
-	pose("ready")
-	_flank_until = game.state.elapsed + 0.72
-	super.go(to, 2.15, true)
+		if other.staggered > 0.0 or other._sidestepping: continue
+		if other.striking >= 0.0 or game.fight.approaching(other):
+			ahead += 1
+		elif other._reload < 0.35 and other.away <= away and (other.away < away or other.id < id):
+			ahead += 1
+	if others == 0: return false
+	# Don't send the only available attacker away from an open lane.
+	if away > BLADE_REACH and ahead < 2 and _reload <= 0.35: return false
+	if _flank_side == 0.0 or absf(room) > 0.48:
+		_flank_side = signf(room) if absf(room) > 0.04 else (1.0 if id % 2 == 0 else -1.0)
+	for sign_ in [_flank_side, -_flank_side]:
+		var axis := (radial.normalized() + side * float(sign_) * 0.68).normalized()
+		var to: Vector3 = p + axis * (2.65 if ahead < 2 else 3.12)
+		var from := global_position
+		if not game.clear(from + Vector3.UP, to + Vector3.UP): continue
+		if not game.clear(p + Vector3.UP, to + Vector3.UP): continue
+		var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.55, to - Vector3.UP * 0.5, 1)
+		if floor_hit.is_empty(): continue
+		to.y = floor_hit.position.y
+		var mid := from.lerp(to, 0.5)
+		if game.ray(mid + Vector3.UP * 0.55, mid - Vector3.UP * 0.5, 1).is_empty(): continue
+		# Don't sidestep into a neighbour, or through the player.
+		var blocked := false
+		for g: Node3D in game.around(to, 1.05):
+			if g != self and g.up():
+				blocked = true
+				break
+		if blocked: continue
+		halt()
+		pose("ready")
+		_sidestepping = true
+		_flank_side = sign_
+		_flank_until = game.state.elapsed + (0.58 if ahead < 2 else 0.82)
+		pace = 2.15
+		_speed = minf(_speed, pace)
+		take_way(PackedVector3Array([from, to]))
+		return true
+	return false
 
 
 ## Stagger the wind-ups. Two ordinary attacks can overlap just enough for
 ## a double counter. Never pair a red attack with a conflicting prompt.
 func _my_turn() -> bool:
 	if game.state.elapsed - game.watch.blow_at < APART: return false
+	if not game.clear(eye(), game.player.chest()): return false
 	var paired := false
 	for g: Node3D in game.around(game.player.global_position, 4.5):
-		if g == self or not g.is_in_group("watch") or not g.up() or g.ranged or g.striking < 0.0: continue
+		if g == self or not g.is_in_group("watch") or not g.up() or g.using_bow(): continue
+		if g.striking < 0.0:
+			# After swinging, give the other guard first refusal on a close tie.
+			if game.state.elapsed - _last_attack < 2.4 and g._last_attack < _last_attack:
+				if g.mind == Mind.HUNT and g.seen and g.away < BLADE_REACH and g._reload <= 0.0 and g.staggered <= 0.0 and not g.runner: return false
+			continue
 		if paired or g.red or g.striking > WINDUP - 0.22 or g.striking < 0.32: return false
 		if int(game.level().crowd) < 2 and game.fight.flow < 4: return false
 		paired = true
-	red = not paired and randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
+	red = not paired and not game.view.is_position_behind(eye()) and randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
 	return true
 
 
@@ -800,12 +863,17 @@ func _my_turn() -> bool:
 func plant() -> void:
 	if not is_instance_valid(steed) and not climbing and not held_by:
 		_flank_until = 0.0
+		_sidestepping = false
 		halt()
 		_speed = 0.0
-		face(game.player.global_position)
+		if striking < 0.0 or _committed == Vector3.ZERO: face(game.player.global_position)
 
 
 func _strike(dt: float) -> void:
+	if using_bow() and striking >= 0.0:
+		# Abandon a half-drawn shot before choosing a close attack.
+		striking = -1.0
+		pose("ready")
 	if game.fight.approaching(self) and striking < 0.0:
 		plant()
 		return
@@ -816,6 +884,7 @@ func _strike(dt: float) -> void:
 	elif striking < 0.0 and away < 3.5 and game.state.elapsed < _flank_until: return
 	if away > BLADE_REACH:
 		striking = -1.0
+		if away < 3.95 and _circle(): return
 		var there := _ahead_of_him()
 		if there != known: there = game.ways.nearest(there)
 		if not walking() or bound_for().distance_to(there) > (1.2 if _route.is_empty() else 2.5): go(there, 4.7 if not captain else 5.2, true)
@@ -832,23 +901,60 @@ func _strike(dt: float) -> void:
 	if striking < 0.0 and not _my_turn():
 		_circle()
 		return
-	if striking < 0.0:
-		# A blow at a ghost comes late.
-		if _nerve < 1.5 * game.watch.legend("fear"):
-			_nerve += dt
-			return
-		_nerve = 0.0
-		striking = WINDUP * (1.25 if red else 1.0)
-		act("cut" if captain else "thrust", 0.8 if red else 1.0)
-		if red: game.cues.play("shout", eye())
-		game.cues.play("swing" if captain else "spear", global_position)
-	striking -= dt
-	if striking <= 0.0:
+	if striking >= 0.0: return
+	if _nerve < 1.5 * game.watch.legend("fear"):
+		_nerve += dt
+		return
+	_nerve = 0.0
+	plant()
+	_last_attack = game.state.elapsed
+	# A captain's heavy cut takes longer to raise. A rallied guard is quicker.
+	_swing_span = WINDUP * (1.25 if red else (0.88 if rallied else 1.0))
+	striking = _swing_span
+	_committed = Vector3.ZERO
+	var clip := "cut" if captain else "thrust"
+	act(clip)
+	person.strike_frame(clip, 0.0)
+	if red: game.cues.play("shout", eye())
+
+
+## Per physics step, independent of the staggered sight and navigation ticks.
+## Aim during the tell. The weapon cannot follow someone who slips past
+## once the arm starts its final extension.
+func advance_blow(dt: float) -> void:
+	if _swing_span <= 0.0: return
+	var p: Node3D = game.player
+	if striking < 0.0 or mind != Mind.HUNT or held_by or staggered > 0.0 or p.gone:
+		_swing_span = 0.0
 		striking = -1.0
-		game.watch.blow_at = game.state.elapsed
-		_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
-		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6 and game.clear(eye(), game.player.chest()): game.player.struck_at(38.0 if red else 26.0, global_position, red)
 		red = false
+		person.interrupt_strike()
+		return
+	striking = maxf(0.0, striking - dt)
+	var release := 0.23 if captain else 0.18
+	var chamber := 0.58 if captain else 0.51
+	var phase: float
+	if striking > release:
+		face(p.global_position)
+		phase = chamber * (1.0 - (striking - release) / (_swing_span - release))
+	else:
+		if _committed == Vector3.ZERO:
+			_committed = forward()
+			face(global_position + _committed)
+			game.cues.play("swing" if captain else "spear", global_position)
+		phase = lerpf(chamber, 1.0, 1.0 - striking / release)
+	person.strike_frame("cut" if captain else "thrust", phase)
+	if striking > 0.0: return
+	striking = -1.0
+	_swing_span = 0.0
+	game.watch.blow_at = game.state.elapsed
+	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
+	var delta: Vector3 = p.global_position - global_position
+	var flat := delta * Vector3(1, 0, 1)
+	var on_line := _committed.dot(flat.normalized()) > (0.45 if captain else 0.77)
+	if on_line and flat.length() < BLADE_REACH + 0.5 and absf(delta.y) < 1.6 and game.clear(eye(), p.chest()):
+		p.struck_at(38.0 if red else 26.0, global_position, red)
+	red = false
 
 
 ## His balance goes, a little with each blow. All of it gone, he stands open.
@@ -939,6 +1045,8 @@ func _run_to_drum(dt: float) -> void:
 
 
 func go_down(dead: bool, push: Vector3) -> void:
+	_swing_span = 0.0
+	_sidestepping = false
 	runner = false
 	striking = -1.0
 	party = {}

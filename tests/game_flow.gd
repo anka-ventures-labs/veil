@@ -8,6 +8,12 @@ func play() -> void:
 	await _strings()
 	await _turnaround()
 	await _cancelled()
+	await _hand_off()
+	await _redirect()
+	await _guard_timing()
+	await _ranged_switch()
+	await _spacing()
+	await _hit_time()
 	await _practice()
 	_camera()
 
@@ -122,3 +128,138 @@ func _camera() -> void:
 	view.punch(1.0)
 	for frame in 25: view.tick(0.001)
 	check(view.fov > base - 6.0 and view.fov < base, "slow motion keeps the last hit in frame", view.fov)
+
+
+func _hand_off() -> void:
+	part("Carrying momentum into the next strike")
+	var g := await ring(1.45)
+	g._reload = 30.0
+	var f: Node = game.fight
+	var rig: Node3D = game.player.person
+	f.strike()
+	await seconds(0.19)
+	# Start the next move while the first arm is still coming back.
+	var wrist: Vector3 = rig.limb("L Hand")
+	rig.act("cross")
+	rig.strike_frame("cross", 0.0)
+	rig._advance(0.001)
+	check(wrist.distance_to(rig.limb("L Hand")) < 0.035, "the next move starts from the pose on screen")
+	rig.strike_frame("cross", 1.0)
+	check(rig._from_pose.is_empty(), "the outgoing pose never softens the new contact")
+	var tip: Vector3 = rig.limb("R Hand")
+	check(tip.distance_to(g.global_position + Vector3.UP * 1.44) < 0.38, "the cross still reaches the head")
+
+
+func _redirect() -> void:
+	part("Buffered turn during recoil")
+	var g := await ring(1.45)
+	var h := one_guard(YARD + Vector3(1.45, 0, 0), PI * 0.5)
+	g._reload = 30.0
+	h._reload = 30.0
+	var p: Node3D = game.player
+	p.puppet = true
+	var f: Node = game.fight
+	f.strike()
+	await seconds(0.1)
+	p.wish = Vector2.RIGHT.rotated(p.yaw)
+	f.strike()
+	p.wish = Vector2.ZERO
+	await seconds(0.08)
+	check(g.grit < g.full_grit() and h.grit == h.full_grit(), "an early turn preserves the first contact")
+	var from: float = p.person.rotation.y
+	await seconds(0.07)
+	var turn := absf(angle_difference(from, p.person.rotation.y))
+	check(turn > 0.1 and turn < 1.0, "the body leads into the turn during recoil", turn)
+	await seconds(0.05)
+	check(f.approaching(h), "the queued direction survives releasing the stick")
+	await seconds(0.3)
+	check(h.grit < h.full_grit() and f.flow >= 2, "a turnaround lands without breaking the chain")
+
+
+func _guard_timing() -> void:
+	part("Enemy commitment")
+	for slip in [false, true]:
+		var g := await ring(1.65)
+		var p: Node3D = game.player
+		p.puppet = true
+		g._reload = 0.0
+		g._nerve = 20.0
+		g._strike(1.0 / 60.0)
+		var health: float = game.state.health
+		check(g.striking == g.WINDUP, "the AI decision does not consume the start of the tell")
+		await seconds(0.50)
+		check(is_equal_approx(g.striking, g.WINDUP - 0.50), "the warning counts down every physics tick", g.striking)
+		await seconds(0.18)
+		check(health == game.state.health and not g._committed.is_zero_approx(), "the weapon commits before it can hurt")
+		if slip: p.global_position = g.global_position - g._committed * 1.4
+		await seconds(0.18)
+		check(g.striking < 0.0 and (health == game.state.health) == slip, "a guard cannot pivot the spear through his back" if slip else "a planted spear lands on time")
+		check(g.person._strike_time < 0.0, "the weapon is released into recovery")
+
+
+func _ranged_switch() -> void:
+	part("Closing on a crossbowman")
+	var g := await ring(1.65)
+	g.arm(true, false)
+	g._nerve = 20.0
+	g._reload = 0.0
+	g._shoot(0.65)
+	check(g.using_bow() and g.tell_length() == g.DRAW and game.fight._coming().is_empty(), "cannot counter a drawn bolt")
+	g._strike(1.0 / 60.0)
+	check(not g.using_bow() and g.striking == g.WINDUP, "a point-blank attack has its own full warning")
+	await seconds(0.46)
+	check(game.fight._coming().has(g), "a melee attack from a crossbowman can be countered")
+	g.stun(0.85)
+	await seconds(0.12)
+	check(g.using_bow() and g.striking < 0.0 and g.person._strike_time < 0.0, "stun cancels both weapon clocks")
+
+
+func _spacing() -> void:
+	part("Room for the next attacker")
+	var g := await ring(1.9)
+	var h := one_guard(YARD + Vector3(0, 0, -1.8), PI)
+	h.spot()
+	g._reload = 3.0
+	h._reload = 3.0
+	game._sort_near()
+	var at: Vector3 = g.global_position
+	g.face(game.player.global_position)
+	check(g._circle(), "a waiting fighter finds a free side")
+	await seconds(0.31)
+	var to: Vector3 = game.player.global_position - g.global_position
+	check(g.global_position.distance_to(at) > 0.12 and g.forward().dot(to.normalized()) > 0.9, "he sidesteps while facing the player")
+	g.plant()
+	check(not g.walking() and not g._sidestepping, "being targeted cancels the circling step")
+
+
+func _hit_time() -> void:
+	part("Hit pause and release")
+	var g := await ring(1.45)
+	g._reload = 30.0
+	game.testing = false
+	game.settings.values.slow = true
+	var lengths: Array[int] = []
+	for weight: float in [0.75, 1.8, 2.1]:
+		game.hit_pulse(weight, weight > 2.0)
+		var ticks := 0
+		var went_back := false
+		var eased := false
+		while Engine.time_scale < 1.0 and ticks < 45:
+			var prior := Engine.time_scale
+			await physics_frame
+			ticks += 1
+			went_back = went_back or Engine.time_scale < prior
+			eased = eased or (Engine.time_scale > 0.25 and Engine.time_scale < 0.99)
+		lengths.append(ticks)
+		check(not went_back and eased and Engine.time_scale == 1.0, "one smooth release reaches normal speed", ticks)
+	check(lengths[0] < lengths[1] and lengths[1] < lengths[2] and lengths[2] < 34, "jab, heavy, and last hit have distinct timing", lengths)
+	game.hit_pulse(2.1, true)
+	game._wheel(true)
+	await seconds(0.55)
+	check(is_equal_approx(Engine.time_scale, 0.2), "an old impact cannot override the weapon wheel")
+	game._wheel(false)
+	game.settings.values.slow = false
+	game.hit_pulse(2.1, true)
+	check(Engine.time_scale == 1.0, "the slow motion option disables combat pulses")
+	game.settings.values.slow = true
+	game.testing = true

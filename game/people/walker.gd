@@ -57,6 +57,7 @@ var _blocked := 0.0
 var _owed := 0.0
 var _look: Variant = null
 var _face: Variant = null
+var _sidestepping := false
 
 
 func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> void:
@@ -205,7 +206,7 @@ func stride(dt: float) -> void:
 	velocity = (at - before) / dt
 	var heading := velocity
 	heading.y = 0.0
-	if _face != null and _speed < 0.4: heading = (_face as Vector3) - global_position
+	if _face != null and (_speed < 0.4 or _sidestepping): heading = (_face as Vector3) - global_position
 	if Vector2(heading.x, heading.z).length() > 0.25:
 		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z), 1.0 - exp(-8.0 * dt))
 	person.move(velocity, crouched)

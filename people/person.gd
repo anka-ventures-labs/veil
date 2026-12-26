@@ -97,6 +97,12 @@ var _act := ""
 var _act_left := 0.0
 # An attack follows the same clock as the motor until extension. A release
 # keeps that pose through the current draw, then plays the follow-through.
+# Recorded weapon clips have different lengths and points of extension.
+const WEAPON_CONTACT := {"thrust": 0.43, "cut": 0.46}
+var _from_pose: Array[Quaternion] = []
+var _from_hip := Vector3.ZERO
+var _blend_elapsed := 0.0
+var _blend_span := 0.0
 var _strike_time := -1.0
 var _release := false
 var _over := {}
@@ -157,12 +163,13 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0) -> float:
-	var whole := Fight.CONTACT.has(name_) or name_ in ["dodge", "fold", "rock", "opened"]
+	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ in ["dodge", "fold", "rock", "opened"]
 	if dead or not (whole or ACTS.has(name_)): return 0.0
 	var clip := name_
-	var length: float = (Fight.MOVES[name_][0] if whole else ACTS[name_]) / quick
+	var length: float = (Fight.MOVES[name_][0] if whole and Fight.MOVES.has(name_) else ACTS[name_]) / quick
 	_strike_time = -1.0
 	_release = false
+	_from_pose.clear()
 	_act = name_
 	_act_left = length
 	if name_ in ["grabbed", "slit_by"]: _drop_prop()
@@ -172,20 +179,46 @@ func act(name_: String, quick := 1.0) -> float:
 		return length
 	_over = {}
 	if whole:
+		# Start from what was actually drawn, including a half-played recoil
+		# or a turn. A cross-fade between two animation clocks loses that pose.
+		_blend_elapsed = 0.0
+		_blend_span = 0.067 if name_ in ["fold", "rock", "opened"] else 0.115
+		_from_hip = _bones.get_bone_pose_position(_id.Pelvis)
+		for i in _bones.get_bone_count(): _from_pose.append(_bones.get_bone_pose_rotation(i))
+		_from_pose[_id.Pelvis] = Quaternion(Vector3.UP, _turned) * _from_pose[_id.Pelvis]
 		_turned = 0.0
 		_up = 0.0
 		_owed = 0.0
-	_play(clip, 0.055 if whole else 0.14, Stock.motions.get_animation(clip).length / length)
+	_play(clip, 0.0 if whole else 0.14, Stock.motions.get_animation(clip).length / length)
 	_player.seek(0.0)
 	return length
 
 
+func _carry_pose(dt: float) -> void:
+	if _from_pose.is_empty(): return
+	_blend_elapsed += dt
+	var weight := smoothstep(0.0, _blend_span, _blend_elapsed)
+	if _strike_time >= 0.0:
+		# A quick reply must still arrive at the exact authored contact pose.
+		weight = maxf(weight, smoothstep(0.0, _blend_span, _strike_time))
+	if weight >= 1.0 or dead:
+		_from_pose.clear()
+		return
+	var hip: int = _id.Pelvis
+	_bones.set_bone_pose_position(hip, _from_hip.lerp(_bones.get_bone_pose_position(hip), weight))
+	for i in _from_pose.size():
+		_bones.set_bone_pose_rotation(i, _from_pose[i].slerp(_bones.get_bone_pose_rotation(i), weight))
+
+
 func strike_frame(clip: String, share: float) -> void:
-	if dead or _act != clip or _clip != clip or not Fight.CONTACT.has(clip): return
-	_strike_time = share * Fight.CONTACT[clip]
+	if dead or _act != clip or _clip != clip: return
+	var contact: float = Fight.CONTACT.get(clip, WEAPON_CONTACT.get(clip, 0.0))
+	if contact <= 0.0: return
+	_strike_time = share * contact
 	_act_left = (_player.current_animation_length - _strike_time) / _player.speed_scale
 	if share >= 1.0:
 		# Read the striking bone now, even if this physics tick has no render.
+		_from_pose.clear()
 		_player.seek(_strike_time, true)
 		_place()
 		_release = true
@@ -193,6 +226,8 @@ func strike_frame(clip: String, share: float) -> void:
 
 func interrupt_strike() -> void:
 	if _strike_time < 0.0: return
+	_from_pose.clear()
+	_release = false
 	_strike_time = -1.0
 	_act_left = 0.0
 	_act = ""
@@ -284,6 +319,7 @@ func look_at_point(point) -> void:
 ## the point `where`, with the speed he had. See tumble.gd.
 func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	if dead or not is_inside_tree(): return
+	interrupt_strike()
 	dead = true
 	_act = ""
 	_over = {}
@@ -313,6 +349,7 @@ func _tumbling(dt: float) -> void:
 ## `push` points the way the blow goes, world space.
 func fall(push: Vector3) -> void:
 	if dead: return
+	interrupt_strike()
 	dead = true
 	_act = ""
 	_over = {}
@@ -708,7 +745,7 @@ func _process(delta: float) -> void:
 		return
 	var step: int = EVERY[_level]
 	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN
-	if _count % step != 0 and _strike_time < 0.0: return
+	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
 	_advance(minf(_owed, 0.5))
 	_owed = 0.0
 
@@ -722,6 +759,7 @@ func _advance(dt: float) -> void:
 	if _strike_time >= 0.0:
 		_player.seek(_strike_time, true)
 		if _release: _strike_time = -1.0
+	_carry_pose(dt)
 	if _held == "qi" and _clip == "qi" and _share >= 0.0: _player.seek(_share * _player.current_animation_length, true)
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)

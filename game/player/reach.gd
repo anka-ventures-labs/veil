@@ -379,7 +379,7 @@ func _stones_at_lamps() -> void:
 ## Is a blow on its way that could be turned now?
 func coming() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 3.0):
-		if g.get("striking") != null and not g.ranged and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY: return true
+		if g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY: return true
 	return false
 
 

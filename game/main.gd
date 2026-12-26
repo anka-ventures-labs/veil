@@ -133,6 +133,13 @@ var _marking := 0.0
 var _marked_who: Node3D
 ## The weapon wheel is up, and where the hand has moved on it.
 var wheel_up := false
+# One wall-clock timeline owns all hit pauses. Slow simulation time must
+# never lengthen a hold, or a stale timer shorten the next impact.
+var _impact_age := -1.0
+var _hold := 0.0
+var _linger := 0.0
+var _release := 0.0
+var _rate := 1.0
 var wheel_at := Vector2.ZERO
 var _aimed_at := 0.0
 var _hurt_at := -99.0
@@ -300,6 +307,7 @@ func begin(data: Dictionary) -> void:
 	legend = Legend.new(self)
 	guide = Guide.new(self)
 	wheel_up = false
+	_impact_age = -1.0
 	Engine.time_scale = 1.0
 	_hurt_at = -99.0
 	lessons = Lessons.new(self)
@@ -481,6 +489,7 @@ func autosave() -> void:
 # -------------------------------------------------------------------- frame
 
 func _physics_process(dt: float) -> void:
+	if _impact_age >= 0.0: _advance_impact(1.0 / Engine.physics_ticks_per_second)
 	if page == "talk" and not _closing: view.tick(dt)
 	if page == "" and not endings.is_empty() and not watch.hunted() and not player.gone and player.doing in ["", "sit", "ride"]:
 		for i in range(endings.size() - 1, -1, -1): tales.push_front(endings[i])
@@ -1374,6 +1383,7 @@ func finish() -> Array[String]:
 func open(to: String) -> void:
 	var was := page
 	page = to
+	if to != "": _end_impact()
 	if wheel_up: _wheel(false)
 	if to != "":
 		_lower_glass()
@@ -1630,6 +1640,7 @@ func _next_weapon(way: int) -> void:
 func _wheel(on: bool) -> void:
 	if on == wheel_up or (on and (player.gone or player.carrying or player.holding)): return
 	wheel_up = on
+	_end_impact()
 	if not testing: Engine.time_scale = 0.2 if on else 1.0
 	if on:
 		_wheel_pick.clear()
@@ -1783,20 +1794,56 @@ func _care(id: String) -> void:
 
 # ------------------------------------------------------------- how it feels
 
-## The world stands still for a blink when a blow lands.
+## A short compression at contact, then let the recoil play before the
+## next step. The last knockout is the only one with a sustained slow beat.
+func hit_pulse(weight: float, last := false) -> void:
+	if testing or wheel_up or page != "" or not settings.of("slow"): return
+	var power := smoothstep(0.65, 2.1, weight)
+	# Impacts on a crowd share a single accent. Don't restart the hold.
+	if _impact_age >= 0.0 and not last and _rate <= lerpf(0.79, 0.30, power): return
+	_hold = 0.045 if last else lerpf(0.010, 0.038, power)
+	_rate = 0.26 if last else lerpf(0.79, 0.30, power)
+	_linger = 0.115 if last else 0.0
+	_release = 0.31 if last else lerpf(0.043, 0.144, power)
+	_impact_age = 0.0
+	Engine.time_scale = lerpf(0.17, 0.045, power)
+
+
+func _advance_impact(real_dt: float) -> void:
+	_impact_age += real_dt
+	if _impact_age < _hold: return
+	var t := _impact_age - _hold - _linger
+	if t >= _release:
+		_end_impact()
+	elif t <= 0.0:
+		Engine.time_scale = _rate
+	else:
+		Engine.time_scale = lerpf(_rate, 1.0, smoothstep(0.0, _release, t))
+
+
+func _end_impact() -> void:
+	if _impact_age < 0.0: return
+	_impact_age = -1.0
+	Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	_end_impact()
+
+
+## Hard stops for falls, grabs, and the player's own hit reaction.
 func stop_short(seconds: float) -> void:
 	if testing or wheel_up or Engine.time_scale < 0.9: return
-	Engine.time_scale = 0.04
-	await get_tree().create_timer(seconds, true, false, true).timeout
-	if Engine.time_scale < 0.05: Engine.time_scale = 1.0
+	_hold = seconds
+	_linger = 0.0
+	_release = 0.0
+	_rate = 0.04
+	_impact_age = 0.0
+	Engine.time_scale = _rate
 
 
-## And runs slow for a moment when the last man near is beaten.
 func hold_breath(last: bool) -> void:
-	if testing or wheel_up or not last or not settings.of("slow"): return
-	Engine.time_scale = 0.28
-	await get_tree().create_timer(0.75, true, false, true).timeout
-	if absf(Engine.time_scale - 0.28) < 0.01: Engine.time_scale = 1.0
+	if last: hit_pulse(2.1, true)
 
 
 # ------------------------------------------------------------------- looting

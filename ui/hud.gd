@@ -132,7 +132,7 @@ func _behind() -> void:
 		if not is_instance_valid(g) or not g.up() or g.striking < 0.0 or g.away > 80.0: continue
 		var at: Vector3 = g.eye()
 		if not game.view.is_position_behind(at) and frame.has_point(game.view.unproject_position(at)): continue
-		var whole: float = 1.15 if g.ranged else g.WINDUP
+		var whole: float = g.tell_length()
 		var near := clampf(1.0 - g.striking / whole, 0.0, 1.0)
 		var way := Vector2.from_angle(way_to(g.global_position))
 		var room := size * 0.5 - Vector2(120, 130)
@@ -144,7 +144,7 @@ func _behind() -> void:
 		var side := way.orthogonal() * 10.0
 		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), Color(1.0, 0.20, 0.12))
 		txt(q + Vector2(0, 10), "!", 28, PAPER, BOLD, 1)
-		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.ranged else "Behind you: %s" % Controls.hint("jump"), 15, PAPER, BOLD, 1, true)
+		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else "Behind you: %s" % Controls.hint("jump"), 15, PAPER, BOLD, 1, true)
 
 
 func fall() -> void:
@@ -404,9 +404,9 @@ func _arcs(mid: Vector2) -> void:
 		var half := 0.2 * clampf(g.meter, 0.05, 1.0)
 		draw_arc(mid, r, angle - half, angle + half, 20, Color(c, a), 5, true)
 		if g.striking >= 0.0:
-			var near: float = 1.0 - g.striking / (1.15 if g.ranged else g.WINDUP)
+			var near: float = 1.0 - g.striking / g.tell_length()
 			draw_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3, true)
-			if not g.ranged and (g.red or g.striking <= g.PARRY):
+			if not g.using_bow() and (g.red or g.striking <= g.PARRY):
 				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump"), 18, PAPER, BOLD, 1, true)
 
 

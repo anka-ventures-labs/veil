@@ -73,6 +73,33 @@ again, samples the striking limb, then applies the hit. Breaking a
 counter into a deflection and a return lets the defence work immediately
 while keeping the impact on the right frame.
 
+### Reading the next opening
+
+Hold a direction toward the next guard and tap attack during recoil. The
+current hit still extends fully. As the arm comes back, the hips lead the
+turn. The next attack blends from the pose on screen, including a partly
+finished recoil. The blend ends before the new strike lands.
+
+The nearest ready guards can close in. Others step around the sides and
+keep facing the player. During a wind-up, watch the weapon. The spear
+commits to its line 180 ms before contact. A captain commits 230 ms before
+contact and his cut covers a wider arc. Once committed, either attack can
+miss if you get outside its path. The countdown and the weapon use the
+same physics clock, even while the guards make movement decisions at
+different intervals.
+
+**Settings → Fighting → Slow motion** controls the new impact timing.
+At 60 physics ticks per second, a hit briefly holds near contact for one
+to three ticks, then eases back to full speed. A counter has more weight
+than a jab. Only the last nearby knockout holds at 26% speed for another
+115 ms before easing out over 310 ms. The slowdown itself runs on an
+unscaled clock so it cannot stretch its own duration.
+
+Design references include [Mix and Jam's last-hit logic](https://github.com/mixandjam/Batman-Arkham-Combat/blob/644e96ddc54dbccaff1d4edb1ec9ddbaab5f4295/Assets/Scripts/CombatScript.cs#L121-L154),
+[Masahiro Sakurai on hit stop](https://www.youtube.com/watch?v=OdVkEOzdCPw)
+and [Sloclap on managing a group of attackers](https://blog.playstation.com/?p=356872).
+Veil's timings are tuned for its own moves and camera.
+
 ### What still needs a person at the controls
 
 1. Start a new game. Let the first meal and grave visit play at normal reading speed. Avoid skipping on this pass. Check whether the new interactions give the scene room to settle.
@@ -98,7 +125,8 @@ sh tests/check.sh fight flow street watch social revision
 ```
 
 The harness uses temporary save directories and the greybox world by default.
-The flow suite measures the striking limb against the opponent, tests interrupted
-attacks and checks practice restarts and the camera during slow motion.
+The flow suite checks limb contact, transitions between poses, guard spacing,
+weapon commitment, close-range crossbow counters, the return to full speed,
+practice restarts and the camera during slow motion.
 The campaign test takes shortcuts through some encounters and dialogue. The
 revision suite exercises the new actions and the save boundary before each finale.

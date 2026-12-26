@@ -288,17 +288,39 @@ static func _make(move: Array, bones: Skeleton3D) -> Animation:
 	return a
 
 
+## Shape-preserving tangents keep the limb moving through intermediate
+## keys, but settle to zero at a reversal (for example a fully extended fist).
+static func _slope(a: float, b: float) -> float:
+	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
+
+
+static func _tangent(a: Variant, b: Variant) -> Variant:
+	if a is Vector3:
+		return Vector3(_slope(a.x, b.x), _slope(a.y, b.y), _slope(a.z, b.z))
+	return _slope(a, b)
+
+
 static func _between(move: Array, t: float) -> Dictionary:
-	var a: Array = move[2]
-	var b: Array = move[2]
-	for k in range(2, move.size()):
-		if move[k][0] <= t: a = move[k]
-		if move[k][0] >= t:
-			b = move[k]
-			break
-	var w := 0.0 if b[0] <= a[0] else smoothstep(0.0, 1.0, (t - a[0]) / (b[0] - a[0]))
+	var i := 2
+	while i < move.size() - 2 and t > move[i + 1][0]: i += 1
+	var a: Array = move[i]
+	var b: Array = move[i + 1]
+	var prev: Array = move[maxi(2, i - 1)]
+	var next: Array = move[mini(move.size() - 1, i + 2)]
+	var span: float = b[0] - a[0]
+	var u := clampf((t - a[0]) / span, 0.0, 1.0)
 	var out := {}
-	for key: String in STAND: out[key] = lerp(a[1].get(key, STAND[key]), b[1].get(key, STAND[key]), w)
+	for key: String in STAND:
+		var x: Variant = a[1].get(key, STAND[key])
+		var y: Variant = b[1].get(key, STAND[key])
+		if x == y:
+			out[key] = x
+			continue
+		var slope: Variant = (y - x) / span
+		var left: Variant = (x - prev[1].get(key, STAND[key])) / maxf(0.001, a[0] - prev[0])
+		var right: Variant = (next[1].get(key, STAND[key]) - y) / maxf(0.001, next[0] - b[0])
+		var carry: Variant = _tangent(left, slope) * (1.0 - u) - _tangent(slope, right) * u
+		out[key] = lerp(x, y, smoothstep(0.0, 1.0, u)) + carry * (span * u * (1.0 - u))
 	return out
 
 
