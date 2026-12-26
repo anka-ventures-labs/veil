@@ -61,5 +61,5 @@ without playing up to it: `sh tools/play.sh place=border` or `place=capital`.
 
 - This repository is public. Nothing from the private `atum-world-assets` may enter it. Outside files only CC0, MIT, CC BY or public domain, in [SOURCES.md](SOURCES.md).
 - The two animal models are CC BY 4.0 and have to be credited in the game (`game/story/credits.json`).
-- `tests/check.sh` runs in five parts on every push to the pull request, in the plain boxes and in the real cities. On one's own machine: [tools/workshop](../tools/workshop/README.md).
+- `tests/check.sh` runs in six parts on every push to the pull request, in the plain boxes and in the real cities. On one's own machine: [tools/workshop](../tools/workshop/README.md).
 - Everything is merged by one person and tested as a whole, in both worlds. Every merge so far broke something that no part had broken alone.
