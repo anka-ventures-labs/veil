@@ -1438,6 +1438,7 @@ func _market_fight() -> void:
 	crowd.shut = true
 	for who: Node3D in crowd.people.duplicate(): crowd.dismiss(who)
 	state.facts["has.vest"] = true
+	state.facts["has.knife"] = true
 	state.armor = 100.0
 	for lesson: Dictionary in lessons.rows: state.facts["lesson." + lesson.id] = true
 	for move: Dictionary in fight.moves: state.facts["move." + move.id] = true
@@ -1601,8 +1602,12 @@ func _play_key(e: InputEvent) -> void:
 		return
 	if riding.key(e): return
 	if not p.scoped: for i in RACK.size(): if e.is_action_pressed("slot%d" % (i + 1)): _from_rack(i)
-	if e.is_action_pressed("aim"): _aim_down()
+	# LT shares the two actions. Only the melee context takes it away from aim.
+	if e.is_action_pressed("counter") and _melee_guard() and (not e.is_action("aim") or fight.in_exchange()):
+		_guard_down()
+	elif e.is_action_pressed("aim"): _aim_down()
 	elif e.is_action_released("aim"): _aim_up()
+	elif e.is_action_released("counter"): fight.lock(false)
 	if e.is_action_pressed("fire"): _strike()
 	elif e.is_action_released("fire"):
 		rifle.let_go()
@@ -1746,6 +1751,21 @@ func wheel_choice() -> int:
 	return posmod(roundi((wheel_at.angle() + PI * 0.5) / (TAU / RACK.size())), RACK.size())
 
 
+func _melee_guard() -> bool:
+	return not player.armed and player.wields != "crossbow" and not throwing.held and fight.able()
+
+
+func _guard_down() -> void:
+	# An analog trigger produces more events as it travels. Only the first
+	# can parry. Outside a fight a keyboard press never draws a weapon.
+	if fight.locked: return
+	if fight.counter():
+		fight.locked = true
+		lessons.did("counter")
+	else: fight.lock(true)
+	if fight.locked: lessons.did("guarded")
+
+
 ## Holding aims for as long as it is held. A quick press keeps the aim until
 ## the next one, for whoever plays on a trackpad.
 func _aim_down() -> void:
@@ -1764,7 +1784,8 @@ func _aim_down() -> void:
 	elif not player.armed:
 		# With the hands free it is for whoever there is to fight, and else for the gun.
 		fight.lock(true)
-		if not fight.locked and player.wields == "": _raise_rifle()
+		if fight.locked: lessons.did("guarded")
+		elif player.wields == "": _raise_rifle()
 	else: _raise_rifle()
 
 
@@ -1813,6 +1834,7 @@ func blade() -> bool:
 func _grapple() -> void:
 	_hands_free()
 	if reach.grab.on(): reach.grab.shove()
+	elif fight.chain_grab(): return
 	elif reach.grip.has("who"):
 		if reach.grip.how in ["hay", "ledge"]: reach.take(blade())
 		else: reach.seize()
@@ -1891,6 +1913,7 @@ func _reset_combat_time() -> void:
 	_reaction_speed = 1.0
 	_impact_time(1.0)
 	if is_instance_valid(fight): fight.cue = null
+	if is_instance_valid(view): view.reset_beat()
 
 
 ## A short compression at contact, then let the recoil play before the
@@ -1899,11 +1922,11 @@ func hit_pulse(weight: float, last := false) -> void:
 	if testing or wheel_up or page != "" or not settings.of("slow"): return
 	var power := smoothstep(0.65, 2.1, weight)
 	# Impacts on a crowd share a single accent. Don't restart the hold.
-	if _impact_age >= 0.0 and not last and _rate <= lerpf(0.79, 0.30, power): return
-	_hold = 0.045 if last else lerpf(0.010, 0.038, power)
-	_rate = 0.26 if last else lerpf(0.79, 0.30, power)
-	_linger = 0.115 if last else 0.0
-	_release = 0.31 if last else lerpf(0.043, 0.144, power)
+	if _impact_age >= 0.0 and not last and _rate <= lerpf(0.70, 0.27, power): return
+	_hold = 0.062 if last else lerpf(0.025, 0.057, power)
+	_rate = 0.26 if last else lerpf(0.70, 0.27, power)
+	_linger = 0.115 if last else 0.042 * power
+	_release = 0.31 if last else lerpf(0.076, 0.173, power)
 	_impact_age = 0.0
 	_impact_time(lerpf(0.17, 0.045, power))
 

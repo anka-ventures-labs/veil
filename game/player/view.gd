@@ -28,6 +28,14 @@ var _near_by := 0.0
 ## How long an arrow key has been down, to 1.
 var _held := 0.0
 var _punch := 0.0
+var _focus := 0.0
+var _warm := 0.0
+var _partner := Vector3.ZERO
+var _push_in := 0.0
+var _beat := 0.0
+var _contact := Vector3.ZERO
+var _force := Vector2.ZERO
+var _age := 1.0
 ## Thrown to a side by a hit, x to the right and y back, and dying away.
 var _knock := Vector2.ZERO
 ## How far the camera has gone over to a fight, and seconds since the hand last turned it.
@@ -55,6 +63,65 @@ func setup(of: Node3D) -> void:
 	_probe.collision_mask = 1
 	current = true
 	game.player.struck.connect(_struck)
+
+
+## The follow-through travels in the direction of the actual blow. A hook
+## rolls across the picture, a rising knee lifts it. Never turn the controls.
+func contact(at: Vector3, impulse: Vector3, force: float) -> void:
+	_contact = at
+	var v := global_basis.inverse() * impulse.normalized()
+	_force = Vector2(v.x, v.y)
+	_beat = lerpf(0.26, 1.0, smoothstep(0.65, 2.05, force))
+	_age = 0.0
+
+
+func reset_beat() -> void:
+	_focus = 0.0
+	_push_in = 0.0
+	_age = 1.0
+	_beat = 0.0
+	_punch = 0.0
+	if is_instance_valid(game) and is_instance_valid(game.ui): game.ui.lighting.hide()
+
+
+## Called on the physics clock. The camera can travel through a held pose
+## without moving the feet or advancing a second strike.
+func _beat_tick(p: Node3D, real_dt: float) -> void:
+	if game.page != "" or game.wheel_up or p.armed or p.drawn or p.gone or p.doing != "" or game.glass_up > 0:
+		reset_beat()
+		return
+	_age += real_dt
+	var f: Node = game.fight
+	var target: Node3D = f.cue
+	var read: bool = is_instance_valid(target) and game.settings.of("slow")
+	if read:
+		_partner = target.global_position + Vector3.UP * 1.15
+		_warm = 1.0 if target.red else 0.0
+	_focus = move_toward(_focus, 1.0 if read else 0.0, real_dt * (7.0 if read else 4.8))
+	var close := 0.0
+	if f.striking() and is_instance_valid(f._whom) and f._whom.global_position.distance_to(p.global_position) < 2.35:
+		if f._countering or f._reply or f._finisher: close = 1.0
+		elif f._heavy: close = 0.48
+	# Keep space for the other guard while the player must make a decision.
+	if read or not game.settings.of("fight_view"): close = 0.0
+	_push_in = lerpf(_push_in, close, 1.0 - exp(-real_dt * (9.5 if close > _push_in else 4.2)))
+
+
+func _light(p: Node3D) -> void:
+	var layer: ColorRect = game.ui.lighting
+	var hit := _beat * (1.0 - smoothstep(0.018, 0.195, _age))
+	layer.visible = game.settings.of("fight_light") and game.settings.of("slow") and (hit > 0.001 or _focus > 0.001)
+	if not layer.visible: return
+	var mat: ShaderMaterial = layer.material
+	var size := get_viewport().get_visible_rect().size
+	var lead := unproject_position(p.global_position + Vector3.UP * 1.15) / size
+	var other := unproject_position(_partner) / size if _focus > 0.0 and not is_position_behind(_partner) else lead
+	mat.set_shader_parameter("lead", lead)
+	mat.set_shader_parameter("opponent", other)
+	mat.set_shader_parameter("focus", smoothstep(0.0, 1.0, _focus))
+	mat.set_shader_parameter("warmth", _warm)
+	mat.set_shader_parameter("contact", unproject_position(_contact) / size if hit > 0.0 and not is_position_behind(_contact) else lead)
+	mat.set_shader_parameter("hit", hit)
 
 
 func jolt(much: float) -> void:
@@ -139,6 +206,7 @@ func tick(dt: float) -> void:
 		_by_keys(dt)
 	body.strength = game.settings.of("shake")
 	body.tick(dt)
+	_beat_tick(p, 1.0 / Engine.physics_ticks_per_second if dt > 0.0 else 0.0)
 	var base: float = game.settings.of("fov")
 	if p.armed and not (p.doing == "ride" and not p.scoped):
 		if _third:
@@ -159,10 +227,17 @@ func tick(dt: float) -> void:
 		sway = Vector2.ZERO
 		game.rifle.ease_off(dt)
 		_brawl(p, dt)
-		var look := Basis.from_euler(Vector3(p.pitch, p.yaw, 0))
 		var w_ := smoothstep(0.0, 1.0, _fighting)
+		# Lower the camera on a committed exchange. Let the existing boom
+		# collision checks place the lens rather than clipping through a wall.
+		var low := minf(0.135, maxf(0.0, -p.pitch - 0.16)) * _push_in
+		var look := Basis.from_euler(Vector3(p.pitch + low, p.yaw, 0))
+		base -= minf(7.5, maxf(0.0, base - 50.0)) * w_
 		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else lerpf(1.52, 1.08 + 0.08 * _crowded, w_), 0)
 		focus += (_centre - p.global_position).limit_length(1.05) * w_
+		if _focus > 0.0:
+			var line := _partner - (p.global_position + Vector3.UP * 1.15)
+			focus += line.limit_length(2.6) * (0.145 * _focus * w_)
 		var most := 2.6 if p.low() else lerpf(3.1, 3.72 + 1.52 * _crowded, w_)
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, lerpf(0.68, 0.38 - 0.32 * _crowded, w_), dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
@@ -186,6 +261,12 @@ func tick(dt: float) -> void:
 		# Offset the lens once. Feeding the kick into next frame's base zoom
 		# compounds it on fast displays and during the final slow-motion hit.
 		var kick := minf(_fov * 0.10, 5.5) * _punch
+		if game.settings.of("fight_view") and _boom.length > 2.4:
+			var recoil := _beat * smoothstep(0.0, 0.045, _age) * (1.0 - smoothstep(0.045, 0.30, _age))
+			var sway_ := recoil * float(game.settings.of("shake"))
+			var tilt := Vector3(_force.y * 0.029, -_force.x * 0.024, -_force.x * 0.026)
+			global_transform.basis = global_basis * Basis.from_euler(tilt * sway_)
+			kick += minf(_fov * 0.14, 6.5) * _push_in + 2.8 * recoil
 		if game.glass_up > 0:
 			# From the eye itself, with the shake of two hands in it.
 			_fov = game.GLASS[game.glass_up - 1]
@@ -197,6 +278,7 @@ func tick(dt: float) -> void:
 		var strong: float = game.settings.of("shake")
 		global_transform = global_transform * Transform3D(Basis.from_euler(Vector3(0.035 * _knock.y, 0, -0.06 * _knock.x) * strong), Vector3(0.05 * _knock.x, 0, 0) * strong)
 	if body.busy(): global_transform = global_transform * body.view()
+	_light(p)
 	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0

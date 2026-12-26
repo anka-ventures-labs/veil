@@ -105,8 +105,11 @@ func _fists() -> void:
 	p = game.player
 	had = g.grit
 	await tap("takedown")
+	check(p.doing == "reach", "a standing F attempts a hold")
 	await seconds(0.45)
-	check(g.grit == had and p.holding == null, "F does nothing to him from in front", g.grit)
+	# A standing reach can succeed or be shaken off. Neither outcome
+	# is the striking combination tested in game_flow.
+	check(g.grit == had and g.up() and game.fight.flow == 0, "a standing grab never deals combo damage", g.grit)
 	g = await ring(1.4, false)
 	g.rotation.y = PI * 0.5
 	game.reach.look()
@@ -141,14 +144,14 @@ func _defence() -> void:
 	game.lessons.rows.clear()
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.22, 6.0)
 	var from: Vector3 = p.global_position
-	await tap("jump")
+	await tap("counter")
 	await seconds(0.5)
-	check(game.state.health == game.State.FULL, "Space in time costs nothing", [game.state.health, p.global_position.distance_to(from)])
+	check(game.state.health == game.State.FULL, "a timed guard counters without taking damage", [game.state.health, p.global_position.distance_to(from)])
 	g = await ring(1.8)
 	p = game.player
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking < 0.26 and not g.red, 6.0)
 	check(game.reach.coming(), "a blow on its way is shown")
-	await tap("jump")
+	await tap("counter")
 	check(g.staggered > 1.0 and game.state.health == game.State.FULL, "a perfect counter breaks his balance", g.staggered)
 	await seconds(0.3)
 	check(game.fight.open() == g, "and he stands open")
@@ -944,7 +947,7 @@ func _freeflow() -> void:
 		o.ranged = false
 		o.striking = 0.4
 		o.grit = 90.0
-	await tap("jump")
+	await tap("counter")
 	check(g.striking < 0.0 and h.striking < 0.0 and f.flow == 2 and p.stamina > 0.95, "one press turns two blows", [g.striking, h.striking, f.flow])
 	check(g.staggered <= 0.0 and g.sway > 0.4, "early, it only shakes their balance", [g.staggered, g.sway])
 	await seconds(0.8)

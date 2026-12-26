@@ -18,6 +18,7 @@ const SLIPS := ["slip_left", "slip_right"]
 const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right"]
 const RECEIVES := {"parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
 const CONTACT := {
+	"clinch": 0.20, "knee": 0.24,
 	"hip_throw": 0.42, "twin": 0.30,
 	"turn_left": 0.25, "turn_right": 0.25,
 	"catch_knee": 0.23, "drawn": 0.23, "wrist_palm": 0.24, "bound_arm": 0.24, "opened": 0.17,
@@ -28,6 +29,18 @@ const CONTACT := {
 }
 ## name: [seconds, loops, [time, what differs from STAND] ...]
 const MOVES := {
+	# Catch the sleeve, take the collar, then draw both hands to the ribs.
+	"clinch": [0.50, false, [0.0, {}],
+		[0.09, {"hip": Vector3(-0.04, -0.14, 0.07), "turn": -0.42, "twist": 0.08, "L": Vector3(0.18, 1.38, 0.54), "R": Vector3(-0.18, 1.32, 0.26), "lf": Vector3(0.12, 0.15, 0.36), "fist": 0.0}],
+		[0.20, {"hip": Vector3(0.02, -0.12, 0.15), "turn": -0.18, "twist": 0.10, "L": Vector3(0.20, 1.28, 0.63), "R": Vector3(-0.12, 1.45, 0.68), "lf": Vector3(0.13, 0.10, 0.46), "lean": 0.15, "fist": 0.85}],
+		[0.32, {"hip": Vector3(-0.06, -0.19, -0.05), "turn": -0.58, "twist": -0.30, "L": Vector3(0.12, 1.02, 0.4), "R": Vector3(-0.25, 1.23, 0.42), "lf": Vector3(0.13, 0.10, 0.46), "lean": 0.08}],
+		[0.50, {}]],
+	# Keep the guide hand high while lifting the rear knee from the floor.
+	"knee": [0.59, false, [0.0, {"L": Vector3(0.14, 1.16, 0.45), "R": Vector3(-0.21, 1.24, 0.4)}],
+		[0.12, {"hip": Vector3(0.05, -0.14, 0.06), "L": Vector3(0.16, 1.43, 0.56), "R": Vector3(-0.14, 1.42, 0.52), "rf": Vector3(-0.19, 0.18, -0.16), "rt": 0.73}],
+		[0.24, {"hip": Vector3(0.06, 0.02, 0.22), "turn": 0.23, "twist": -0.37, "lean": -0.14, "L": Vector3(0.21, 1.36, 0.62), "R": Vector3(-0.16, 1.31, 0.58), "rf": Vector3(-0.04, 0.69, 0.42), "rt": 1.04}],
+		[0.33, {"hip": Vector3(0.04, -0.03, 0.19), "turn": 0.29, "twist": -0.21, "rf": Vector3(-0.10, 0.48, 0.34), "rt": 0.87, "L": Vector3(0.22, 1.4, 0.42)}],
+		[0.59, {}]],
 	# The outside fist travels around with the change of facing. Hands
 	# switch, but both turns recover to the same left-foot-forward guard.
 	"turn_left": [0.56, false, [0.0, {}],

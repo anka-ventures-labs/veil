@@ -202,7 +202,8 @@ func _fight() -> void:
 	check(await until(func() -> bool: return g.striking >= 0.0 and g.striking < g.PARRY - 0.05, 5.0) or g.striking >= 0.0, "a blow can be seen coming")
 	var health: float = game.state.health
 	await until(func() -> bool: return g.striking >= 0.0 and g.striking <= 0.27 and not g.red, 9.0)
-	press("jump")
+	press("counter")
+	press("counter", false)
 	check(g.staggered > 0.0 and game.state.health == health, "and turned aside")
 	await seconds(0.2)
 	game.reach.look()

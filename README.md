@@ -50,20 +50,27 @@ through a gate and everyone does. The first act teaches the rest.
 | Action | Keys | Action | Keys |
 | --- | --- | --- | --- |
 | Walk, look, run | WASD, mouse or arrow keys, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
-| Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
+| Jump and climb, crouch | Space, Option (Alt) | Hold to aim or tap to stay aimed | Right mouse |
 | Talk, search, hold to carry a body or chest | E | Scope, three zoom levels | Enter |
 | Strike, heavy strike, finish | Left mouse, R, E | Fire or throw, reload | Left mouse, R |
-| Guard, dodge or counter | Right mouse, Space | Binoculars, night vision | V, N |
+| Counter, guard, dodge | Tap C, hold C, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |
 | Grab, quick knife cut | F, Q | Throw the knife | G |
 | All controls | ? | Whistle, call horse, quick throw | L, H, G |
 
-In a fight, steer each strike with movement. Hold right mouse to guard. Press Space
-to counter an ordinary attack. With empty hands (1), wait for the ring to turn
-gold before pressing Space to catch a spearman's arm and knee him, or turn a
-captain's sword aside and strike with your palm. Dodge red attacks. Press E
-when an opponent staggers or when all eight bars fill. Keep your hands empty
-if you want to spare someone.
+Steer a strike with WASD. **Tap C to counter** a normal attack, or hold C
+to guard. With empty hands (1), wait for the gold ring and tap C to catch
+a spearman’s arm and drive a knee into his body. Against a captain, you’ll
+turn his sword aside and strike with your palm. **Space dodges** red attacks.
+Outside a fight, Space jumps or climbs. To finish a staggered opponent, press
+E. You can also finish when all eight bars fill. Empty hands spare his life.
+
+Try **left click → F → R**. As the punch lands, catch the guard’s arm and
+drive a knee into him. After F you can also left click for an elbow, tap F
+again to throw him, or use Q for a knife cut. **Q can kill.** Follow a cut
+with R to drive your shoulder into him. You can queue the next two different
+moves during a strike. Steer away to switch opponents. F from a standstill
+still attempts a hold, which a guard facing you can resist.
 
 The five acts have 29 main missions and 41 side stories. The campaign takes you to Yunjing in Act IV, then back to Lingzhou for the hearing and Stone Ford for the storm.
 
@@ -82,9 +89,10 @@ but only one starts a melee attack at a time.
 
 A circle over a guard means you can counter his blow. A red diamond means
 you need to dodge. When the fight slows, press the button shown near the
-bottom of the screen before the bar runs out. By default, that's **Space**
-on a keyboard or **A** on a controller. The prompt still works if you switch
-off **Slow motion** in the Fighting settings.
+bottom of the screen before the bar runs out. The prompt follows your bindings. By default,
+counter with **C** or **LT** and dodge with **Space** or **A**. In Fighting
+settings, switch off **Fight lighting** to keep the street evenly lit, or
+**Slow motion** to play at full speed. The prompts stay visible either way.
 
 For a dodge, hold a direction or release movement to slip sideways. Tap attack
 during the step to hit back as your foot plants. Steer that tap toward

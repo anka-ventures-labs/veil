@@ -64,8 +64,8 @@ Practice uses its own save slots. Enter restarts the round.
 When a strike starts, movement chooses a guard. At close range the player
 can chain a jab, cross, kick, hook, body punch and uppercut. Across the
 group a stepping punch or flying kick closes the gap. The original input
-still decides whether a blow can break a guard. Space can interrupt the
-approach to answer a threat from behind.
+still decides whether a blow can break a guard. Tap C to counter or Space to dodge
+during the approach, even if the threat comes from behind.
 
 For hand combat, `people/fight.gd` records when a limb reaches full
 extension. `game/player/fight.gd` plans the steps and turn. After the
@@ -76,6 +76,19 @@ while keeping the impact on the right frame.
 
 Sai Feng teaches a hip throw, a spinning kick and a dual-sword sweep. After the lesson, heavy then light throws an opponent behind you. Light, light, heavy uses both swords when carrying two with one drawn. With empty hands the same combination still uses Tiger’s Palm if learned.
 
+### Linking attacks
+
+In an empty-handed combo, press F while the strike is still moving. The arm
+trap takes effect only if you make contact. Keep your direction neutral to
+elbow the same guard with left mouse, knee him with R, cut with Q or throw
+with F. Steering toward another guard releases the arm. A quick knife cut
+can lead straight into a shoulder strike with R. A stationary grab keeps the
+original hold, interrogation and throw options.
+
+You can queue a change of attack and its follow-up during a single punch.
+Each press remembers its direction. A counter interrupts the pending attacks
+and a hit clears both, so you can start fresh after a knockback.
+
 ### Reading the next opening
 
 For a reversal in market practice, get between two guards. Punch the one
@@ -83,7 +96,7 @@ on your left, then tap attack with the direction held toward the one on
 your right. Release the direction before the first hit lands. The first
 arm still reaches full extension. As it comes back, the head turns, the
 knees dip and the outside hand comes around to hit the second guard.
-Space can still interrupt that step to answer an incoming attack.
+C can still interrupt that step to counter an incoming attack.
 
 The game remembers the direction in world space when you press. After
 contact it picks the next guard and starts the turn during recovery.
@@ -122,7 +135,7 @@ On Ghost, two guards can wind up together. The second guard needs a clear
 angle at least 66 degrees from the first. Every third entry allows a
 longer pause. One press can counter two ordinary attacks. If either is red, the
 second contact must be at least 620 ms after the first so the player
-can use Space twice. The earlier normal attack can still be countered
+can respond to each cue separately. The earlier normal attack can still be countered
 while a later red warning is visible.
 
 The nearest ready guards can close in. Others step around the sides and
@@ -133,7 +146,7 @@ miss if you get outside its path. The countdown and the weapon use the
 same physics clock, even while the guards make movement decisions at
 different intervals.
 
-Try the same attack twice with empty hands. Press Space early in the
+Try the same attack twice with empty hands. Press C early in the
 counter window for a quick deflection and punch. Wait for the gold ring
 and the last 300 ms of an ordinary attack to get inside the weapon arm.
 Against a watchman you catch the wrist and drive a knee into his body.
@@ -172,11 +185,16 @@ reach so a step towards a second guard can still leave you time to respond.
 The prompt follows your bindings and stays visible with slow motion off.
 The move timings above are in game time.
 
-At 60 physics ticks per second, a hit briefly holds near contact for one
-to three ticks, then eases back to full speed. A counter has more weight
-than a jab. Only the last nearby knockout holds at 26% speed for another
-115 ms before easing out over 310 ms. The slowdown itself runs on an
-unscaled clock so it cannot stretch its own duration.
+At contact, light and heavy hits hold for 25–57 ms, then ease back over
+76–173 ms. The hardest blows get a further 42 ms of slow recoil. The last
+nearby knockout holds for 62 ms, stays at 26% speed for another 115 ms
+and eases out over 310 ms. These timings use an unscaled clock.
+
+During the decision window, the street dims around both fighters. The
+camera leaves room for other attackers. As a counter lands it moves in
+and follows the direction of the blow. A brief highlight at contact and
+a low thump mark the impact. Switch off **Fight lighting** to remove the
+light change while keeping the timing. The HUD stays at full brightness.
 
 Design references include [Mix and Jam's last-hit logic](https://github.com/mixandjam/Batman-Arkham-Combat/blob/644e96ddc54dbccaff1d4edb1ec9ddbaab5f4295/Assets/Scripts/CombatScript.cs#L121-L154),
 [Masahiro Sakurai on hit stop](https://www.youtube.com/watch?v=OdVkEOzdCPw)

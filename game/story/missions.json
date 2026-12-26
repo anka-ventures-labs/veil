@@ -146,7 +146,7 @@
 {"id":"ears","land":"capital","act":4,"title":"The City Has Ears","why":"Yan knows everybody in Yunjing who hears more than he should. Win three of them, one by one, and they will work for you against the Grand Steward.",
   "steps":[
    {"id":"qi","text":"Talk to Blind Qi under the drum tower.","help":"He begs there from 7:00 to 20:00. He hears every guard who walks by.","open":[7,20],"mark":{"who":"qi"},"any":[["qi.asked"],["qi.dead"]]},
-   {"id":"men","text":"Beat the two men who take his money.","help":"They stand on the other side of the tower. Hit with {fire}, and counter with {jump}.","on":["scene collectors"],"mark":{"stage":"collectors","place":"drum_tower"},"deal":true,"done":["collectors.clear"]},
+   {"id":"men","text":"Beat the two men who take his money.","help":"They stand on the other side of the tower. Hit with {fire}, and counter with {counter}.","on":["scene collectors"],"mark":{"stage":"collectors","place":"drum_tower"},"deal":true,"done":["collectors.clear"]},
    {"id":"qi_back","text":"Talk to Blind Qi.","open":[7,20],"then":["fact ear.qi","strike collectors"],"mark":{"who":"qi"},"any":[["qi.won"],["qi.dead"]]},
    {"id":"ping","text":"Talk to Ping, the Grand Steward's cook.","help":"From 7:00 to 11:00 she buys fish at the canal market. Until 19:00 she is outside the side gate of his house.","open":[7,19],"then":["fact ear.ping"],"mark":{"who":"ping"},"any":[["ping.won"],["ping.dead"]]},
    {"id":"wen","text":"Talk to Wen, the copyist.","help":"She works in the archive. From 18:30 to 22:00 she drinks tea at the teahouse on the avenue.","open":[18.5,22],"mark":{"who":"wen"},"any":[["wen.asked"],["wen.dead"]]},

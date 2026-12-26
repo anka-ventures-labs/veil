@@ -6,6 +6,9 @@ extends "res://tests/game_fight.gd"
 func play() -> void:
 	await _contacts()
 	await _strings()
+	await _mixed_inputs()
+	await _guard_button()
+	await _impact_picture()
 	await _turnaround()
 	await _cancelled()
 	await _hand_off()
@@ -24,6 +27,7 @@ func play() -> void:
 	await _entry()
 	await _hit_time()
 	await _decisions()
+	await _mixed_switch()
 	await _market_defence()
 	await _practice()
 	_camera()
@@ -61,6 +65,150 @@ func _contacts() -> void:
 		check(g.grit == grit, "recovery does no further damage")
 
 
+func _mixed_inputs() -> void:
+	part("Arm traps from a moving combination")
+	for follow: Array in [["reload", "knee"], ["fire", "elbow"], ["kill", "stab"], ["takedown", "hip_throw"]]:
+		var g := await ring(1.45)
+		g._reload = 30.0
+		g.grit = 1000.0
+		var f: Node = game.fight
+		for action: String in ["fire", "takedown", follow[0]]:
+			key(action)
+			key(action, false)
+		check(f._blow[0] == "jab" and f._next and f._tail != "" and not game.player.holding, "two changes of input during one punch", follow)
+		await until(func() -> bool: return f.clinched(), 1.25)
+		check(f.clinched() and f.flow == 2 and g.staggered > 0.0, "a real catch at contact, without a holding state", f.flow)
+		await until(func() -> bool: return f.striking() and f._blow[0] != "clinch", 0.6)
+		check(f.striking() and f._blow[0] == follow[1] and f.approaching(g), "continue the trap into " + follow[1], f._blow)
+		await seconds(0.45)
+		check(f.flow >= 3 and not f._next and not f.clinched() and not game.player.holding, "clean release and one continuous combo", f.flow)
+	var h := await ring(1.5)
+	var fight: Node = game.fight
+	h._reload = 30.0
+	h.grit = 1000.0
+	for action: String in ["kill", "reload", "fire"]:
+		key(action)
+		key(action, false)
+	await seconds(0.4)
+	check(fight.striking() and fight._blow[0] == "shoulder" and fight._shown == 0.0, "stow the quick knife and shoulder through", fight._blow)
+	await seconds(0.8)
+	check(fight.flow >= 3 and not game.player.knife, "knife to heavy to light keeps the string alive", fight.flow)
+	fight.strike()
+	fight.chain_grab()
+	fight.slash()
+	fight.broken()
+	await seconds(0.8)
+	check(not fight._next and fight._tail == "" and not fight.striking() and not fight.clinched(), "a hit clears the entire buffered string")
+
+
+func _mixed_switch() -> void:
+	part("Strike, heavy, knife, trap and switch")
+	var g := await ring(1.45)
+	g.grit = 1000.0
+	g._reload = 30.0
+	var h := one_guard(YARD + Vector3(0, 0, -2.2), 0)
+	h._reload = 30.0
+	h.grit = 1000.0
+	var f: Node = game.fight
+	for action: String in ["fire", "reload", "kill", "takedown"]:
+		key(action)
+		key(action, false)
+		var points: int = f.flow
+		for tick in 48:
+			await physics_frame
+			if f.flow > points: break
+		check(f.flow > points and f.last == g, action + " lands on the same guard", f.flow)
+	check(f.clinched() and not game.player.knife, "the cut leads into a trap with empty hands")
+	var strip: Array = game.ui.hud._keys_now(game.player)
+	check([["R"], "Knee"] in strip and [["F"], "Throw"] in strip and [["Q"], "Cut"] in strip, "the campaign controls show the trap follow-ups")
+	var saved: float = g.grit
+	var p: Node3D = game.player
+	p.puppet = true
+	var direction: Vector3 = h.global_position - p.global_position
+	p.wish = Vector2(direction.x, direction.z).normalized().rotated(p.yaw)
+	f.strike()
+	p.wish = Vector2.ZERO
+	await seconds(0.68)
+	check(f.last == h and h.grit < 1000.0 and g.grit == saved and not f.clinched() and f.flow >= 5, "a steered exit releases the arm and hits the new target", f.flow)
+
+
+func _guard_button() -> void:
+	part("Separate guard, counter and dodge")
+	var g := await ring(1.45)
+	var f: Node = game.fight
+	g._reload = 30.0
+	check(Controls.hint("counter") == "C" and not Controls.event("key:67").is_action("crouch"), "C belongs to counter alone")
+	key("counter")
+	await seconds(0.1)
+	check(f.blocking() and not game.player.crouched, "hold C to guard without crouching")
+	g.striking = 0.42
+	await seconds(0.05)
+	check(not f._countering and f.blocking(), "holding guard never auto-counters")
+	key("counter", false)
+	g.striking = -1.0
+	await tap("counter")
+	check(not f._countering and not f.locked and game.player.is_on_floor() and game.player.velocity.y <= 0.01, "a missed counter never jumps")
+	g.red = true
+	g.striking = 0.26
+	await tap("counter")
+	check(g.striking > 0.0 and not f._countering and not f.reply_to(), "a guard press cannot answer a red attack")
+	await tap("jump")
+	check(f.reply_to() == g and not f._countering and game.player.velocity.y <= 0.01, "a separate step slips a red strike")
+	g = await ring(1.5)
+	g._reload = 30.0
+	g.striking = 0.35
+	g.red = false
+	await tap("jump")
+	check(not game.fight._countering and game.fight._step_left > 0 and game.player.velocity.y <= 0.01, "a dodge never silently becomes a counter")
+	g = await ring(1.4)
+	g._reload = 30.0
+	g.striking = 0.23
+	g.red = false
+	await tap("counter")
+	check(game.fight._countering and not game.fight.locked and g.striking < 0, "a tap counters and releasing it frees the guard")
+	game.knocked(g, Vector3.ZERO)
+	await seconds(0.3)
+	await tap("jump")
+	check(game.player.velocity.y <= 0.01, "no stray jump as a target goes down")
+	await seconds(1.2)
+	await tap("counter")
+	check(not game.player.armed and not game.player.crouched and not game.fight.locked and game.player.velocity.y <= 0.01, "C without a target never draws, crouches or jumps")
+	await tap("jump")
+	check(game.player.velocity.y > 0.1, "jump returns outside combat", game.player.velocity.y)
+	g = await ring(1.5)
+	g.striking = 0.37
+	g.red = false
+	var lt := Controls.event("axis:4+")
+	game._play_key(lt)
+	check(game.fight._countering and g.striking < 0.0, "LT counters in melee")
+	lt.axis_value = 0.0
+	game._play_key(lt)
+	check(not game.fight.locked, "letting go of LT drops the guard")
+
+
+func _impact_picture() -> void:
+	part("Light, lens and release")
+	var g := await ring(1.4)
+	g._reload = 30
+	g.striking = 0.47
+	game.testing = false
+	game.settings.values.slow = true
+	game.settings.values.fight_light = true
+	await seconds(0.13)
+	check(game.ui.lighting.visible and game.view._focus > 0.5, "the light rises while the defence is available", game.view._focus)
+	game.settings.values.fight_light = false
+	await seconds(0.05)
+	check(not game.ui.lighting.visible and game.fight.cue == g and Engine.time_scale < 0.9, "independent light switch leaves defence and time intact")
+	game.settings.values.fight_light = true
+	await tap("counter")
+	await until(func() -> bool: return game.view._beat > 0.0, 1.0)
+	check(game.view._beat > 0.5 and game.view._contact.is_finite() and game.view._push_in > 0.1, "the returning fist drives the picture at contact", game.view._beat)
+	game.open("pause")
+	check(not game.ui.lighting.visible and game.view._beat == 0.0 and game.view._push_in == 0.0 and Engine.time_scale == 1.0, "no effects bleed onto pause")
+	game.open("")
+	game.testing = true
+
+
 func _strings() -> void:
 	part("Unarmed strings without training")
 	var g := await ring(1.4)
@@ -89,7 +237,7 @@ func _turnaround() -> void:
 	f.strike()
 	h.striking = 0.18
 	h.red = false
-	check(f.dodge() and h.striking < 0.0 and h.grit == before, "deflect before the returning fist lands")
+	check(f.counter() and h.striking < 0.0 and h.grit == before, "deflect before the returning fist lands")
 	check(f.approaching(h) and not f._next, "counter replaces the old attack and queued input")
 	await seconds(0.24)
 	game.reach.look()
@@ -303,7 +451,7 @@ func _break_turn() -> void:
 	check(f.pivoting() and f.next_foe() == h, "the pivot has started")
 	h.striking = 0.22
 	h.red = false
-	check(f.dodge() and f.next_foe() == null and not f._next, "the counter owns the next contact")
+	check(f.counter() and f.next_foe() == null and not f._next, "the counter owns the next contact")
 	await seconds(0.65)
 	check(h.grit == h.full_grit() - 26.0 and f.flow == 2, "no queued strike leaks through the counter", [h.grit, f.flow])
 
@@ -452,7 +600,7 @@ func _paired() -> void:
 		var before: float = g.grit
 		g.striking = 0.48 if pair[0] == "parry" else 0.20
 		g.red = false
-		check(f.dodge() and p.person._act == pair[0] and g.person._act == pair[1], "select a matched response for " + pair[0])
+		check(f.counter() and p.person._act == pair[0] and g.person._act == pair[1], "select a matched response for " + pair[0])
 		await seconds(0.15)
 		check(g.grit == before and g.striking < 0.0, "deflect immediately and delay damage until contact")
 		check(is_equal_approx(p.person._strike_time, g.person._strike_time), "the weapon arm follows the return even between AI decisions")
@@ -465,7 +613,7 @@ func _paired() -> void:
 	var h := await ring(1.5)
 	h.striking = 0.21
 	h.red = false
-	game.fight.dodge()
+	game.fight.counter()
 	await seconds(0.18)
 	check(game.fight.end_it() and game.fight._next, "buffer a finisher during the return")
 	game.fight.broken()
@@ -475,7 +623,7 @@ func _paired() -> void:
 	h = await ring(1.5)
 	h.striking = 0.21
 	h.red = false
-	game.fight.dodge()
+	game.fight.counter()
 	await seconds(0.18)
 	check(game.fight.end_it() and h.grit == h.full_grit(), "an early finisher never advances damage")
 	await seconds(0.11)
@@ -537,7 +685,7 @@ func _crossfire() -> void:
 	across.advance_blow(0.26)
 	check(not spare._my_turn(), "two live attacks leave no room for a third")
 	check(f._coming() == [lead, across], "the first weapon to arrive takes priority over the nearer one")
-	check(f.dodge() and f.flow == 6 and lead.striking < 0 and across.striking < 0, "one press turns both ordinary weapons")
+	check(f.counter() and f.flow == 6 and lead.striking < 0 and across.striking < 0, "one press turns both ordinary weapons")
 	spare._reload = 8.0
 	await seconds(0.34)
 	check(lead.grit == lead.full_grit() - 26.0 and across.grit == across.full_grit(), "one return lands on the earlier attacker")
@@ -572,7 +720,7 @@ func _mixed() -> void:
 	check(across.red and across.striking - lead.striking >= 0.60, "a later red attack has a separate response window")
 	lead.advance_blow(0.16)
 	across.advance_blow(0.16)
-	check(f.dodge() and f._countering and f.approaching(lead), "the later red does not swallow the first counter")
+	check(f.counter() and f._countering and f.approaching(lead), "the later red does not swallow the first counter")
 	await seconds(0.67)
 	check(lead.grit == lead.full_grit() - 26 and across.striking > 0.0 and across.striking < f.EVADE_WINDOW, "the return hits before the dodge")
 	var at: Vector3 = p.global_position
@@ -642,7 +790,7 @@ func _pincer() -> void:
 		soon = true
 		if game.fight._coming().size() == 2: break
 	check(soon and gap > 0.28 and gap < 0.60, "opposite flanks give two staggered warnings", gap)
-	check(game.fight._coming().size() == 2 and game.fight.dodge() and game.fight.flow == 2, "the player can answer both live attacks")
+	check(game.fight._coming().size() == 2 and game.fight.counter() and game.fight.flow == 2, "the player can answer both live attacks")
 	await seconds(0.45)
 	check(game.state.health == game.state.full() and game.fight.flow == 2, "no delayed hit after the double counter")
 
@@ -682,7 +830,7 @@ func _decisions() -> void:
 	flank.striking = 0.4
 	game.watch.swinging = true
 	game.fight.read_attack()
-	check(game.fight.cue == flank and game.fight.dodge() and flank.striking < 0.0, "a jab on the other side still leaves the flanker in counter range")
+	check(game.fight.cue == flank and game.fight.counter() and flank.striking < 0.0, "a jab on the other side still leaves the flanker in counter range")
 	var guard := await ring(1.55)
 	guard._reload = 8.0
 	guard.striking = 0.31
@@ -718,13 +866,19 @@ func _decisions() -> void:
 
 func _market_defence() -> void:
 	part("The sixteen-guard fight at human reaction time")
+	Controls.take({"glass": [["key:67"], []], "heal": [["key:4194328"], []]})
+	check(Controls.hint("glass") == "C" and Controls.words("heal", 0) == ["key:4194328"], "existing custom keys stay with their owners")
+	check(Controls.hint("counter") == "Y" and Controls.hint("crouch") == "U", "older profiles still have distinct keyboard defences")
+	Controls.restore()
 	var remapped := InputEventKey.new()
 	remapped.physical_keycode = KEY_K
 	Controls.rebind("jump", remapped)
+	Controls.rebind("counter", Controls.event("key:89"))
 	Controls.notice(Controls.event("pad:0"))
 	var button := Controls.hint("jump")
+	var trigger := Controls.hint("counter")
 	Controls.notice(remapped)
-	check(button == "A" and Controls.hint("jump") == "K", "defence prompts follow the device and remapped key")
+	check(button == "A" and trigger == "LT" and Controls.hint("jump") == "K" and Controls.hint("counter") == "Y", "defence prompts follow the device and remapped key")
 	seed(420)
 	game.sparring = true
 	game._pressure = true
@@ -754,8 +908,8 @@ func _market_defence() -> void:
 		# Allow half a second to read the button, including on a red attack.
 		if tick - first < 30: continue
 		var red: bool = attacker.red
-		key("jump")
-		key("jump", false)
+		key("jump" if red else "counter")
+		key("jump" if red else "counter", false)
 		if red: dodges += 1
 		else: counters += 1
 		if attacker.striking >= 0.0 or game.fight.cue or (red and game.fight.reply_to() != attacker): good = false

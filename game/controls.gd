@@ -16,15 +16,16 @@ const ACTIONS := {
 	"look_up": ["Look up", ["key:4194320"], []],
 	"look_down": ["Look down", ["key:4194322"], []],
 	"run": ["Run or hold breath while scoped", ["key:4194325"], ["pad:7"]],
-	"jump": ["Jump, climb, counter or dodge", ["key:32"], ["pad:0"]],
-	"crouch": ["Crouch", ["key:67"], ["pad:1"]],
+	"jump": ["Jump, climb or dodge", ["key:32"], ["pad:0"]],
+	"crouch": ["Crouch", ["key:4194328"], ["pad:1"]],
+	"counter": ["Tap to counter, hold to guard", ["key:67"], ["axis:4+"]],
 	"use": ["Interact or finish an opponent. Hold to carry a body.", ["key:69"], ["pad:2"]],
-	"takedown": ["Grab or throw an opponent", ["key:70"], ["pad:8"]],
+	"takedown": ["Grab, trap an arm or throw", ["key:70"], ["pad:8"]],
 	"kill": ["Quick knife cut or lethal takedown", ["key:81"], ["pad:14"]],
 	"horse": ["Call your horse", ["key:72"], ["pad:11"]],
 	"whistle": ["Whistle to lure a guard", ["key:76"], []],
 	"heal": ["Eat or use medicine", ["key:84"], []],
-	"aim": ["Aim or guard", ["mouse:2"], ["axis:4+"]],
+	"aim": ["Aim or hold to guard", ["mouse:2"], ["axis:4+"]],
 	"fire": ["Fire, throw, strike or knock out a held opponent", ["mouse:1"], ["axis:5+"]],
 	"scope": ["Scope: zoom in, then out", ["key:4194309", "key:4194310"], []],
 	"zoom_in": ["Zoom in; previous weapon", ["mouse:4"], []],
@@ -63,7 +64,7 @@ const ACTIONS := {
 const GROUPS := [
 	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "horse", "whistle", "glass", "goggles", "heal"]],
 	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
-	["Fight and weapons", ["fire", "reload", "aim", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
+	["Fight and weapons", ["fire", "reload", "counter", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
 	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}
@@ -118,6 +119,7 @@ static func word_of(e: InputEvent) -> String:
 static func name_of(word: String) -> String:
 	var code := word.get_slice(":", 1)
 	match word.get_slice(":", 0):
+		"key" when code.to_int() == KEY_ALT and OS.get_name() == "macOS": return "Option"
 		"key" when code in ["44", "46", "47"]: return {"44": ",", "46": ".", "47": "?"}[code]
 		"key": return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(code.to_int() as Key) if DisplayServer.get_name() != "headless" else code.to_int() as Key)
 		"mouse": return {"1": "Left mouse", "2": "Right mouse", "3": "Middle mouse", "4": "Wheel up", "5": "Wheel down"}.get(code, "Mouse " + code)
@@ -132,12 +134,11 @@ static func hint(action: String) -> String:
 	return name_of(list[0]) if not list.is_empty() else "Unbound"
 
 
-## Pairs that may share a key: leaning is only for aiming, the other never is.
-const APART := [["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"], ["kill", "lean_left"], ["wheel", "lean_left"]]
+## Shared bindings are resolved by context, including LT for melee or aiming.
+const APART := [["counter", "aim"], ["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"], ["kill", "lean_left"], ["wheel", "lean_left"]]
 
 
-## Binds one key or button. Whoever had it on that device loses it, except a
-## pair that is told apart by aiming.
+## Other actions lose this binding unless the two are told apart by context.
 static func rebind(action: String, e: InputEvent) -> bool:
 	var word := word_of(e)
 	if word == "": return false
@@ -169,3 +170,23 @@ static func notice(e: InputEvent) -> void:
 
 static func take(kept: Dictionary) -> void:
 	changed = kept
+	# Older profiles may already use C or Option. Preserve their bindings
+	# and give each new default a free key, so the prompt stays playable.
+	if changed.has("counter") or changed.is_empty(): return
+	var used := {}
+	for action: String in kept.keys():
+		for word: String in words(action, 0): used[word] = true
+		if action != "aim" and "axis:4+" in words(action, 1):
+			_own("counter")
+			changed.counter[1] = []
+	for action: String in ["counter", "crouch"]:
+		if action == "crouch" and kept.has("crouch"): continue
+		if not used.has(words(action, 0)[0]): continue
+		_own(action)
+		changed[action][0] = []
+		for key: int in [KEY_Y, KEY_U, KEY_K, KEY_P]:
+			var word := "key:%d" % key
+			if used.has(word): continue
+			changed[action][0] = [word]
+			used[word] = true
+			break

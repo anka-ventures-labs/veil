@@ -150,7 +150,7 @@ func _behind() -> void:
 		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), warning)
 		txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
 		var prompt := "Dodge" if g.red else "Counter"
-		if g == game.fight.cue: prompt += "  " + Controls.hint("jump")
+		if g == game.fight.cue: prompt += "  " + Controls.hint("jump" if g.red else "counter")
 		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else prompt, 15, PAPER, BOLD, 1, true)
 
 
@@ -262,7 +262,7 @@ func _defence_prompt() -> bool:
 	var g: Node3D = game.fight.cue
 	if not is_instance_valid(g) or not g.up() or g.striking < 0.0: return false
 	var duration: float = game.fight.EVADE_WINDOW if g.red else g.PARRY
-	_combat_key("jump", "Dodge" if g.red else "Counter", RED if g.red else _tell_colour(g), clampf(g.striking / duration, 0.0, 1.0))
+	_combat_key("jump" if g.red else "counter", "Dodge" if g.red else "Counter", RED if g.red else _tell_colour(g), clampf(g.striking / duration, 0.0, 1.0))
 	return true
 
 
@@ -285,13 +285,21 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 
 
 func _practice_keys() -> void:
-	var pairs := [[Controls.hint("fire"), "Strike"], [Controls.hint("reload"), "Heavy"], [Controls.hint("aim"), "Guard"]]
+	var trapped: bool = game.fight.clinched()
+	var pairs := [[Controls.hint("fire"), "Elbow" if trapped else "Strike"], [Controls.hint("reload"), "Knee" if trapped else "Heavy"],
+		[Controls.hint("kill"), "Cut"], [Controls.hint("takedown"), "Throw" if trapped else "Grab"],
+		[Controls.hint("counter"), "Counter / hold guard"], [Controls.hint("jump"), "Dodge"]]
+	if game.reach.grab.on():
+		pairs = [[Controls.hint("fire"), "Knock out"], [Controls.hint("kill"), "Kill"], [Controls.hint("takedown"), "Throw"], [Controls.hint("jump"), "Release"]]
 	var wide := 0.0
-	for pair: Array in pairs: wide += keycap_wide(pair[0], pair[1]) + 30
-	var x := (size.x - wide + 30) * 0.5
-	if x < 180: return
+	for pair: Array in pairs: wide += keycap_wide(pair[0], pair[1])
+	var gap := clampf((size.x - 365.0 - wide) / (pairs.size() - 1), 8.0, 24.0)
+	wide += gap * (pairs.size() - 1)
+	var x := (size.x - wide) * 0.5
+	var y := size.y - (96.0 if x < 180 else 62.0)
+	draw_rect(Rect2(x - 13, y - 5, wide + 26, pt(14) + 22), Color(INK, 0.72))
 	for pair: Array in pairs:
-		x += keycap(Vector2(x, size.y - 62), pair[0], pair[1]) + 30
+		x += keycap(Vector2(x, y), pair[0], pair[1]) + gap
 
 
 func _tell_colour(g: Node3D) -> Color:
@@ -522,7 +530,7 @@ func _arcs(mid: Vector2) -> void:
 			var near: float = 1.0 - g.striking / g.tell_length()
 			draw_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3, true)
 			if g == game.fight.cue:
-				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump"), 18, PAPER, BOLD, 1, true)
+				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump" if g.red else "counter"), 18, PAPER, BOLD, 1, true)
 
 
 func _status(state: RefCounted, p: Node3D) -> void:
@@ -672,7 +680,7 @@ func _objective() -> void:
 	var foe := ActCard.boss(game) if not game.player.armed else null
 	if foe:
 		text = "Beat %s." % foe.get_meta("boss")
-		help = "Press {use} to finish." if game.fight.open() == foe else ("Counter with {jump} or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
+		help = "Press {use} to finish." if game.fight.open() == foe else ("Counter with {counter} or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
 		way = ""
 		ways = 0
 	text = game.missions.said(text)
@@ -960,9 +968,15 @@ func _keys_now(p: Node3D) -> Array:
 	elif game.riding.mounted(): out = game.riding.keys()
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["scope"], "Zoom"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.fight.hot() and not p.carrying and not p.laden(): out = [[["fire"], {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")], [["reload"], "Heavy"], [["jump"], "Counter, dodge"], [["use"], "Finish"], [["takedown"], "Grab"], [["aim"], "Block"], [["kill"], "Knife"], [["wheel"], "Weapons"]]
 	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
 	elif p.holding: out = [[["forward", "left", "back", "right"], "Drag him"], [["fire"], "Knock out"], [["kill"], "Kill"], [["takedown"], "Throw"], [["use"], "Talk, or stuff him away"], [["jump"], "Let go"]]
+	elif game.fight.hot() and not p.carrying and not p.laden():
+		var trapped: bool = game.fight.clinched()
+		var light: String = {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")
+		out = [[["fire"], "Elbow" if trapped else light], [["reload"], "Knee" if trapped else "Heavy"],
+			[["counter"], "Counter / guard"], [["jump"], "Dodge"], [["takedown"], "Throw" if trapped else "Grab"]]
+		if game.has_hand("knife"): out.append([["kill"], "Cut"])
+		out.append_array([[["use"], "Finish"], [["wheel"], "Weapons"]])
 	elif p.laden(): out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put chest down"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]

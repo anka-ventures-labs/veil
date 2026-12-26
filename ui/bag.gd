@@ -201,26 +201,27 @@ func _moves(p: Vector2, wide: float) -> void:
 	_boxes.clear()
 	var fire := Controls.hint("fire")
 	var rows: Array = [["Strike", [fire], "Steer with movement. Press once on the beat for double points.", true, ""],
+		["Arm trap", [Controls.hint("takedown")], "Mid-combo, grab and follow with a light, heavy, cut or throw.", true, ""],
 		["Heavy kick", [Controls.hint("reload")], "Break a block or interrupt a windup.", true, ""],
 		["Knife cut", [Controls.hint("kill")], "A quick, lethal cut. Deaths draw more guards.", true, ""],
-		["Counter", [Controls.hint("jump")], "Counter ordinary attacks. A late counter breaks balance.", true, ""],
+		["Counter", [Controls.hint("counter")], "Tap to counter. Hold to guard. A late counter breaks balance.", true, ""],
 		["Dodge", [Controls.hint("jump")], "Dodge red attacks late, then strike back for a riposte.", true, ""],
 		["Finish", [Controls.hint("use")], "Stagger a foe or fill eight bars. A finisher restores 12 health.", true, ""]]
 	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where])
-	for i in rows.size(): _move(Rect2(p.x, p.y + i * 35, wide, 32), rows[i])
-	var y := p.y + rows.size() * 35 + 6
+	for i in rows.size(): _move(Rect2(p.x, p.y + i * 28, wide, 26), rows[i])
+	var y := p.y + rows.size() * 28 + 6
 	txt(Vector2(p.x, y + 14), "Qigong", 17, GOLD, SERIF)
 	txt(Vector2(p.x + 90, y + 14), "Master Hong teaches a new level of each in every Act.", 14, MUTE)
 	y += 24
 	for t: Dictionary in game.training.book:
 		var n: int = game.training.level(t.id)
-		var box := Rect2(p.x, y, wide, 32)
+		var box := Rect2(p.x, y, wide, 30)
 		draw_rect(box, Color(1, 1, 1, 0.07 if n > 0 else 0.025))
-		draw_rect(Rect2(box.position, Vector2(4, 32)), GOLD if n > 0 else MUTE)
+		draw_rect(Rect2(box.position, Vector2(4, 30)), GOLD if n > 0 else MUTE)
 		txt(box.position + Vector2(18, 23), t.name, 17, PAPER if n > 0 else MUTE, BOLD)
 		txt(box.position + Vector2(200, 23), "%s   %s per level" % [t.line, t.gain], 14, Color("d5dcda") if n > 0 else MUTE)
 		for k in int(t.most): diamond(Vector2(box.end.x - 24 - (int(t.most) - 1 - k) * 22, y + 17), 6, GOLD if k < n else MUTE, k < n)
-		y += 35
+		y += 32
 
 
 func _move(box: Rect2, row: Array) -> void:
@@ -228,10 +229,10 @@ func _move(box: Rect2, row: Array) -> void:
 	var o := box.position
 	draw_rect(box, Color(1, 1, 1, 0.07 if has else 0.025))
 	draw_rect(Rect2(o, Vector2(4, box.size.y)), GOLD if has else MUTE)
-	txt(o + Vector2(18, 23), row[0], 17, PAPER if has else MUTE, BOLD)
-	txt(o + Vector2(200, 23), row[2], 14, Color("d5dcda") if has else MUTE)
-	if has: caps(Vector2(box.end.x - caps_wide(row[1], 12) - 14, o.y + 6), row[1], 12)
-	else: txt(Vector2(box.end.x - 14, o.y + 23), row[4], 14, GOLD, BOLD, 2)
+	txt(o + Vector2(18, 19), row[0], 17, PAPER if has else MUTE, BOLD)
+	txt(o + Vector2(200, 19), row[2], 14, Color("d5dcda") if has else MUTE)
+	if has: caps(Vector2(box.end.x - caps_wide(row[1], 12) - 14, o.y + 3), row[1], 12)
+	else: txt(Vector2(box.end.x - 14, o.y + 19), row[4], 14, GOLD, BOLD, 2)
 
 
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:

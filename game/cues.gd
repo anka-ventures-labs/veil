@@ -58,6 +58,7 @@ var _flat: Array[AudioStreamPlayer] = []
 var _placed: Array[AudioStreamPlayer3D] = []
 var _next := 0
 var _own := AudioStreamPlayer.new()
+var _weight: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -78,6 +79,32 @@ func _ready() -> void:
 		_flat.append(AudioStreamPlayer.new())
 		add_child(_flat[i])
 	for i in 20: _placed_one()
+
+
+## A short, damped body resonance under the recorded contact. Build it
+## once and vary the mass with the hit, independently of the game clock.
+func thump(force: float) -> void:
+	if quiet: return
+	if not _weight:
+		_weight = AudioStreamPlayer.new()
+		_weight.bus = &"Interface"
+		var wave := AudioStreamWAV.new()
+		wave.mix_rate = 24000
+		wave.format = AudioStreamWAV.FORMAT_16_BITS
+		var pcm := PackedByteArray()
+		pcm.resize(7200)
+		for i in 3600:
+			var t := float(i) / wave.mix_rate
+			var phase := TAU * (63.0 * t + 1.7 * (1.0 - exp(-65.0 * t)))
+			var env := smoothstep(0.0, 0.003, t) * exp(-32.0 * t) * (1.0 - smoothstep(0.10, 0.15, t))
+			pcm.encode_s16(2 * i, roundi(24000.0 * env * (sin(phase) + 0.28 * sin(phase * 2.16))))
+		wave.data = pcm
+		_weight.stream = wave
+		add_child(_weight)
+	var amount := smoothstep(0.68, 2.08, force)
+	_weight.volume_db = lerpf(-18.0, -7.5, amount)
+	_weight.pitch_scale = lerpf(1.38, 0.86, amount)
+	_weight.play()
 
 
 func _placed_one() -> void:

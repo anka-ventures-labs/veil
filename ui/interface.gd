@@ -10,6 +10,7 @@ const Roads := preload("res://ui/places.gd")
 const Controls := preload("res://game/controls.gd")
 
 var game: Node3D
+var lighting := ColorRect.new()
 var hud: Control = Hud.new()
 var page: Control = Page.new()
 var book: Control = Book.new()
@@ -24,6 +25,13 @@ var _again := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	# Before every HUD layer, so buttons and damage indicators stay legible.
+	lighting.mouse_filter = MOUSE_FILTER_IGNORE
+	lighting.hide()
+	lighting.material = ShaderMaterial.new()
+	lighting.material.shader = preload("res://ui/fight_light.gdshader")
+	add_child(lighting)
+	lighting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for part: Control in [hud, book, bag, page, roads]:
 		part.game = game
 		part.mouse_filter = MOUSE_FILTER_IGNORE

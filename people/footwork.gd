@@ -57,7 +57,7 @@ func pose(world: Transform3D, clip: String, t: float, contact: float, length: fl
 	elif clip == "drive":
 		lead = _arc(phase, 0.025, 0.96, 0.19)
 		rear = _arc(phase, 0.20, 1.48, 0.16)
-	elif clip in ["kick", "spin", "sweep_low", "catch_knee"]:
+	elif clip in ["kick", "spin", "sweep_low", "catch_knee", "knee"]:
 		# Step into range first, then turn around a single support leg.
 		if _step: lead = _arc(phase, 0.0, 0.63, 0.10)
 		if clip == "catch_knee" and phase < 0.53: rear = _arc(phase, 0.12, 0.66, 0.13)

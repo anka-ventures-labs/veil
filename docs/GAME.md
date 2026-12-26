@@ -122,12 +122,15 @@ and `revision` exercise hand combat, grabs and the transition into encounters.
 | --- | --- |
 | Left mouse | Strike in the movement direction. Each buffered press retains the direction it had when pressed. Aim away from a lock to switch targets. |
 | R | Kick through a guard or complete a learned combination. |
-| Q | Make a quick cut with the knife. This can kill. |
-| Right mouse | Lock and guard. Release to recover balance. |
-| Space | Counter an ordinary blow. On Ghost one press can turn aside two blows in range. A counter in the last 0.30 seconds breaks balance. With no incoming blow, step away or vault past someone. |
-| Space against red | Dodge. The final 0.34 seconds open a 0.95 second opportunity to strike back. A riposte can drive the attacker into a wall or another guard. |
+| Q | Make a quick cut with the knife. This can kill. Follow with R for a shoulder strike. |
+| C (LT) | Tap to counter an ordinary blow. Hold to guard and release to recover balance. On Ghost one press can turn aside two blows in range. A counter in the last 0.30 seconds breaks balance. |
+| Space (A) | Step aside or vault past an opponent. Dodge red attacks. The final 0.34 seconds open a 0.95 second opportunity to strike back. A riposte can drive the attacker into a wall or another guard. |
 | E | Finish a staggered opponent. Eight charge points allow a standing finisher. A completed knockout restores 12 health. |
-| F | Grab. Approach from behind for the best chance. |
+| F | During a combo, trap the arm. Follow with left mouse for an elbow, R for a knee, Q for a cut or F for a hip throw. From rest, approach from behind for a reliable hold. |
+
+A missed counter keeps your feet on the ground. Right mouse still aims or
+guards. Crouch with Option on macOS or Alt on other keyboards. You can change
+the bindings in Settings.
 
 After two points, time a single press in the last 0.10 seconds of recovery
 or the next 0.24 seconds to earn double points. At three points, lunges
@@ -139,7 +142,7 @@ The crowd camera pulls back as additional attackers approach. The shapes over
 the guards warn of a strike. The button and countdown appear as soon as you
 can respond. `Fight.read_attack` uses the same rules as the button press.
 It sets `fight.cue` for both the HUD and the slowdown. Turning slow motion
-off leaves the button and countdown visible. The windows above use game time.
+off leaves the button and countdown visible. Fight lighting can be disabled independently. The windows above use game time.
 
 ## Hours
 

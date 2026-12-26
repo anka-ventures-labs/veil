@@ -233,7 +233,7 @@ static func heads(hud: Control, game: Node3D) -> void:
 			if g.red:
 				var words := "Dodge  " + Controls.hint("jump") if g == game.fight.cue else "Unblockable"
 				_key(hud, on, words, c, hud.PAPER)
-			elif g == game.fight.cue: _key(hud, on, Controls.hint("jump"), c, hud.INK)
+			elif g == game.fight.cue: _key(hud, on, Controls.hint("counter"), c, hud.INK)
 			continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		if view.is_position_behind(at) or not game.clear(view.global_position, at): continue
