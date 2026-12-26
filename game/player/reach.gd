@@ -114,7 +114,7 @@ func look() -> void:
 		if fights and not o.get("away", AWAY.any(func(w: String) -> bool: return o.label.begins_with(w))): continue
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
 		# What the mission waits for comes before a bench or a gate.
-		if wanted(o): d *= 0.35
+		if wanted(o): d = d * 0.35 - 0.3
 		if d < best:
 			best = d
 			use = o

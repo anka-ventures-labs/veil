@@ -25,7 +25,7 @@ func _ends(place: String) -> void:
 	var none: Array = []
 	for r: Dictionary in game.missions.rows:
 		if land_of(r) != land: continue
-		if r.id in TOLD or r.id in ["only_door", "nine_letters"]: continue
+		if r.id in TOLD or r.id in ["only_door", "nine_letters", "reader", "steward"]: continue
 		var last: Dictionary = r.steps[-1]
 		var ways: Array = last.get("any", [last.get("done", [])])
 		for way: Array in ways:
@@ -36,7 +36,7 @@ func _ends(place: String) -> void:
 				elif w.size() == 1: game.state.facts[c] = true
 			if way.any(func(c: String) -> bool: return c.ends_with(".dead") and not c.begins_with("cao") and not c.begins_with("pike")): continue
 			if game.cinema.ending(r.id).is_empty() and not way.any(func(c: String) -> bool: return c.begins_with("fate")): none.append([r.id, way])
-	for f: Array in [["magistrate", "shen", ["dead", "exposed", "persuaded"]], ["only_door", "jin", ["dead", "exposed", "ransomed"]], ["names", "qiao", ["dead", "persuaded", "warned", "taken"]], ["nine_letters", "wu", ["dead", "beaten", "arrested", "persuaded"]]]:
+	for f: Array in [["magistrate", "shen", ["dead", "exposed", "persuaded"]], ["only_door", "jin", ["dead", "exposed", "ransomed"]], ["names", "qiao", ["dead", "persuaded", "warned", "taken"]], ["nine_letters", "wu", ["dead", "beaten", "arrested", "persuaded"]], ["reader", "lin", ["dead", "warned", "taken"]], ["steward", "cao", ["dead", "beaten", "exposed", "taken"]]]:
 		if land_of(game.missions.row(f[0])) != land: continue
 		for how: String in f[2]:
 			game.state.fates[f[1]] = how

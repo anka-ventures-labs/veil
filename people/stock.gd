@@ -275,6 +275,10 @@ static func body(role: String, seed: int) -> Dictionary:
 		"roshan": b.sex = "f"; b.head = "f4"; b.height = 1.66; b.wide = 1.01; beards = [""]
 		"nara": b.sex = "f"; b.head = "f3"; b.height = 1.60; b.wide = 1.02; beards = [""]
 		"ning": b.sex = "f"; b.head = "f5"; b.height = 1.62; b.wide = 0.99; beards = [""]
+		# Yan is 26, Wen 29, Sai Feng 35.
+		"yan": b.sex = "f"; b.head = "f2"; b.height = 1.61; b.wide = 0.96; beards = [""]
+		"wen": b.sex = "f"; b.head = "f1"; b.height = 1.59; b.wide = 0.97; beards = [""]
+		"feng": b.sex = "f"; b.head = "f8"; b.height = 1.69; b.wide = 1.01; beards = [""]
 		"vega": b.sex = "f"; b.head = "f8"; b.height = 1.63; b.wide = 1.02; beards = [""]
 		"pike": b.head = "m9"; b.height = 1.77; b.wide = 1.06; beards = ["gear_beard_short"]
 		"cao": b.old = true; b.head = OLD[-1]; b.height = 1.66; b.wide = 1.04; beards = [""]
@@ -360,6 +364,9 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		"roshan": w.merge({"main": Color("a4602a"), "trim": Color("1f3b4a"), "legs": Color("2a3438"), "sash": Color("2f7a86"), "worn": 0.45, "dirt": 0.45}, true); hats = ["f_scarf"]; w.hat = Color("2f6f7c")
 		"nara": w.merge({"main": Color("5a3a2a"), "trim": Color("c9a24c"), "legs": Color("3a322a"), "sash": Color("8a2f26"), "worn": 0.7, "dirt": 0.5}, true); hats = ["f_low"]
 		"ning": w.merge({"main": Color("8a93a0"), "trim": Color("2c3440"), "legs": Color("3c444c"), "sash": Color("d8d2c2"), "worn": 0.35, "dirt": 0.12}, true); hats = ["f_mid"]
+		"yan": w.merge({"main": Color("3a4148"), "trim": Color("b5532e"), "legs": Color("2b2d31"), "sash": Color("b5532e"), "worn": 0.7, "dirt": 0.45}, true); hats = ["f_low"]
+		"wen": w.merge({"main": Color("7f8f7a"), "trim": Color("e3dcc8"), "legs": Color("4c5348"), "sash": Color("2f3b46"), "worn": 0.25, "dirt": 0.05}, true); hats = ["f_mid"]
+		"feng": w.merge({"main": Color("6b1f2a"), "trim": Color("d2a548"), "legs": Color("1f1c20"), "sash": Color("1f1c20"), "worn": 0.15, "dirt": 0.05}, true); hats = ["f_high"]
 		"vega": w.merge({"main": Color("7b776f"), "trim": Color("55504a"), "legs": Color("5d5850"), "sash": Color("8d8473"), "worn": 0.6, "dirt": 0.35}, true); hats = ["f_scarf"]; w.hat = Color("85806f")
 		"pike": w.merge({"dress": "labour", "main": Color("3e3a35"), "legs": Color("33302c"), "sash": Color("241d18"), "worn": 0.7, "dirt": 0.9}, true); hats = ["scarf"]; w.hat = Color("2a2826")
 		"cao": w.merge({"dress": "official", "main": Color("2c2a3a"), "trim": Color("1d1c26"), "sash": Color("7d6a3a"), "metal": Color(BRASS), "badge": 1, "worn": 0.0, "dirt": 0.0}, true); hats = ["winged"]

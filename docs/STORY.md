@@ -16,29 +16,37 @@ stands another, all the way up the avenue, and the last of them is not the Emper
 
 ## Acts
 
-What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 to 3 are built so. Acts 4 and 5 have
-no places of their own yet: their missions are played in Lingzhou, so that the game can be finished.
+What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 to 4 are built so. Act 5 has no
+place of its own yet: its missions are played in Lingzhou, so that the game can be finished.
 
 | | Act | Main missions | At the end | What changes |
 | --- | --- | --- | --- | --- |
 | 1 | The Farm (Stone Ford) | Waking Up. The Other Soldier. Get Your Gear Back. The Tax Captain | Captain Kou: shoot him, frighten him off, fight, pay, or do nothing | His orders carry the seal of the city. The village calls the player the Ghost |
 | 2 | The City (Lingzhou) | Into the City. The Teahouse. The Secret Ledger. The Magistrate. A Familiar Bandage. The Arrest List. Poisoned Salt. The Salt Merchant | Jin Luo: from Kiln Knoll, close by, in public, or for ransom | Salt gets cheap. In the palace Steward Cao puts the Ghost on a list, and General Wu's soldiers march out to the east road |
 | 3 | The Border (Last Well) | The Border Road. Last Well. The Pay Caravan. The Letters That Were Never Sent. The Captain in the Cell. General Wu | General Wu: from Red Bluff, in a duel, with his own letters, or by his soldiers | The army goes home, or falls apart. The road is open |
-| 4 | The Palace | The Censor. Pike in the Palace. The Hidden Grain. The Emperor. The Man Behind It All | Grand Steward Cao | Everybody above the city |
-| 5 | The Storm Returns | The Storm Returns | Nobody: go home, or stay | The end |
+| 4 | The Capital (Yunjing) | The Ship to Yunjing. A Stranger in Yunjing. The Runner on the Roofs. The City Has Ears. The Censor. The Powder Ship. An Evening at the Theatre. The Grand Steward | Grand Steward Cao: from the fire tower, on the stage of the theatre, with his own books on every door, or by his guards | Every order was written by Cao and signed by one hand: the Emperor's. The palace gate opens, and nobody is behind it |
+| 5 | The Storm Returns | The Hidden Grain. The Emperor. The Storm Returns | Nobody: go home, or stay | The end |
 
 In Act 2 one thing leads to the next: Shen's ledger names Jin, the porter's bandage leads to Vega, her
 patients have burned mouths, and the salt that burned them is Jin's.
 
 In Act 3 the palace's man in the camp, Inspector Pei, robs the army of its pay and keeps the general's nine letters, so
 that hungry men will march on Lingzhou. Wu does not know it. Roshan's caravan brings the pay, Nara knows who is in the
-camp, and Captain Meng sits in a cell for asking to go home. Pei's orders have the seal of the palace and no name. Lin Yue knows the
-hand, and with her Act 4 begins.
+camp, and Captain Meng sits in a cell for asking to go home. Pei's orders have the seal of the palace and no name. Su Yin knows the
+hand: it is Grand Steward Cao's, and he lives in Yunjing. There Act 4 begins.
+
+In Act 4 every inn writes down its guests, and Cao reads the lists. Ferryman Lu cannot write, so he is the one to ask for a bed.
+Yan carries Cao's letters over the roofs until she is caught. She names three who hear everything: Blind Qi, Ping the cook, Wen the
+copyist. Each wants something first, and each then does something: Qi's boys send the guards the wrong way, Ping leaves the kitchen
+gate open, Wen has the order against her teacher, Lin Yue. Lin's desk leads to Pike on the powder ship, and Yan's letter to
+the merchants who pay Cao in the theatre. Sai Feng knows who he was before: an actor, on her stage.
 
 Titles, places, bosses and how each can end are the `acts` of `missions.json`. The last mission of an Act has its
 boss. A scene that `ends` "act 2" closes the Act, and `next` says what follows a scene.
 
-Asides of Act 3, all at Last Well: a hideout, Sergeant Hu's lessons, the men at Wolf Well, the toll post, Doctor Ning's medicine.
+Asides of Act 3, all at Last Well: a hideout, Sergeant Hu's lessons, the men at Wolf Well, the toll post, Doctor Ning's medicine, the
+tax wagon. Asides of Act 4: a hideout, thirty sacks from a ship, a race with Yan, Lin Yue's box for Wen, Sai Feng's lessons, and an evening as
+an actor in her play.
 
 Asides: Fen's tools and Zhen on the mountain in Act 1, a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
 Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who want the Ghost.
@@ -83,8 +91,9 @@ Draw it before believing it: `tests/scene_views.gd -- OUT world Low name:hour`.
 | Ma Kuan, Novice An, Old Geng | Friends of the first version | As before |
 | Captain Kou | Collects the tax in Stone Ford | More than he was sent for. `acts` in `missions.json` |
 | Sergeant Hu, Captain Meng, Inspector Pei | The border | Horses. To go home. That the army is hungry |
-| Shen, Qiao, Jin, Wu, Lin, Zhao | Those who are to be dealt with | `court.json` |
-| Grand Steward Cao | Behind them | That it adds up |
+| Yan, Wen, Sai Feng, Qi, Ping, Lu, Captain Rong | Yunjing | Up there nobody writes her down. One sentence of her own. An empty chair in the third row. To hear without two men behind him. Her husband. His son. His pay |
+| Shen, Qiao, Jin, Wu, Lin, Cao, Zhao | Those who are to be dealt with | `court.json` |
+| Grand Steward Cao | Behind them, until the capital | That it adds up |
 
 ## Open threads
 

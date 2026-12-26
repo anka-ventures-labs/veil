@@ -51,6 +51,10 @@ const TAUGHT := {
 	"sweep_low": [["sweep_low", 0.42, 0.78, 26.0, 1.70], {"stuns": 2.2, "round": 2.0}],
 	"palm": [["palm", 0.25, 0.54, 66.0, 1.60], {"sends": 7.5, "stuns": 1.8}],
 	"shoulder": [["shoulder", 0.22, 0.52, 52.0, 1.60], {"sends": 6.0, "stuns": 2.0}],
+	# He is swung round the hip and lands behind the thrower, on whoever stands there.
+	"hip_throw": [["hip_throw", 0.34, 0.80, 58.0, 1.50], {"stuns": 3.0, "sends": 6.5, "aside": true}],
+	# Both blades once round. With a sword in the hand, and a second one carried.
+	"twin": [["twin", 0.34, 0.86, 92.0, 2.05], {"stuns": 1.4, "round": 2.4}],
 	"spin": [["spin", 0.38, 0.80, 92.0, 1.80], {"sends": 5.0, "stuns": 1.6, "round": 1.9}]}
 ## Seconds after which a string of blows begins again.
 const STRING := 0.9
@@ -73,6 +77,7 @@ const GIVES := 12.0
 const FEEL := {
 	"jab": ["head", 0.75, "L Hand", 0.055], "cross": ["head", 1.1, "R Hand", 0.075], "kick": ["body", 1.5, "R Foot", 0.105], "hook": ["side", 1.7, "L Hand", 0.12],
 	"palm": ["body", 2.1, "R Hand", 0.13], "elbow": ["head", 1.7, "R Hand", 0.11], "spin": ["side", 2.3, "R Foot", 0.15], "sweep_low": ["body", 1.2, "R Foot", 0.09], "shoulder": ["body", 2.0, "L Hand", 0.12],
+	"hip_throw": ["body", 1.9, "R Hand", 0.13], "twin": ["side", 1.9, "R Hand", 0.12],
 	"slash": ["side", 1.0, "R Hand", 0.08], "stab": ["body", 1.3, "R Hand", 0.10], "cut": ["side", 1.4, "R Hand", 0.10], "thrust": ["body", 1.5, "R Hand", 0.11]}
 
 var game: Node3D
@@ -114,6 +119,8 @@ var _does := {}
 var _next_heavy := "L"
 ## Seconds that the knife is still seen in the hand of somebody who carries none.
 var _shown := 0.0
+## And that the second sword is in the other.
+var _both := 0.0
 ## Seconds since he ran, counted down: out of a run some moves are others.
 var _ran := 0.0
 ## The move he is practising with the master: {id, left}, or empty.
@@ -300,6 +307,9 @@ func _go(key: String, beat: bool) -> void:
 	var one := _taught()
 	if not one.is_empty():
 		_does = TAUGHT[one.move][1]
+		game.player.person.second(one.move == "twin")
+		if one.move == "twin": _shown = 0.0
+		_both = 0.95 if one.move == "twin" else 0.0
 		_swing(TAUGHT[one.move][0])
 		_keys = ""
 		_at = 0
@@ -331,8 +341,10 @@ func _taught() -> Dictionary:
 	var best := {}
 	for m: Dictionary in moves:
 		if not knows(m.id) or not _keys.ends_with(m.keys): continue
+		# Some are done with a blade in the hand, and only then.
+		if m.get("with", "") != "" and (game.player.wields != m.with or int(game.state.bag.get(m.with, 0)) < int(m.get("many", 1))): continue
 		if m.get("run", false) != (game.player.running or _ran > 0.0): continue
-		if best.is_empty() or m.keys.length() > best.keys.length(): best = m
+		if best.is_empty() or m.keys.length() > best.keys.length() or m.keys.length() == best.keys.length() and m.has("with"): best = m
 	return best
 
 
@@ -343,7 +355,7 @@ func practise(id: String) -> void:
 		game.state.give("coin", -int(m.coin))
 		drill = {"id": id, "left": 3, "at": game.player.global_position, "coin": int(m.coin)}
 		_keys = ""
-		if game.player.armed or game.player.wields != "": game.equip("")
+		if game.player.armed or game.player.wields != m.get("with", ""): game.equip(m.get("with", ""))
 
 
 ## Before the master a move is shown until it sits.
@@ -449,7 +461,7 @@ func _land() -> void:
 	hit_at = game.state.elapsed
 	var way := (to * Vector3(1, 0, 1)).normalized()
 	var feel: Array = FEEL[blow[0]]
-	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust"]
+	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust", "twin"]
 	var heavy: bool = blow[0] in ["kick", "hook"] or not _does.is_empty()
 	var place: Vector3 = _whom.global_position + Vector3(0, {"head": 1.58, "side": 1.5, "body": 1.12}[feel[0]], 0) - way * 0.16
 	_whom.struck_on = place
@@ -507,6 +519,16 @@ func _besides(whom: Node3D, way: Vector3) -> void:
 		whom.staggered = maxf(whom.staggered, float(_does.stuns))
 		whom.striking = -1.0
 	if _does.has("sends"): whom._shove = way * float(_does.sends)
+	if not _does.has("aside"): return
+	# Past the one who throws him, over the hip, and into his friends.
+	var past := (-way).rotated(Vector3.UP, 0.7)
+	whom._shove = past * float(_does.sends)
+	for g: Node3D in game.around(whom.global_position + past * 1.8, 1.5):
+		if g == whom or not hostile(g) or g.get("grit") == null or not g.up(): continue
+		g.staggered = maxf(g.staggered, 1.8)
+		g.striking = -1.0
+		g.person.reel(past, 1.3, "body")
+		g._shove = past * 3.0
 
 
 ## And to the others who stand about.
@@ -653,6 +675,9 @@ func tick(dt: float) -> void:
 	if _shown > 0.0:
 		_shown -= dt
 		if _shown <= 0.0 and p.wields != "knife": p.person.knife(false)
+	if _both > 0.0:
+		_both -= dt
+		if _both <= 0.0: p.person.second(false)
 	if _blow.is_empty() and _wait <= 0.0: _idle += dt
 	if game.state.elapsed - flow_at > COOLS: flow = 0
 	if game.state.elapsed - flow_at > 12.0 and not on(): charge = 0

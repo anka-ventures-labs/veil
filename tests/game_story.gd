@@ -125,7 +125,7 @@ func _ransom() -> void:
 	await until(func() -> bool: return game.player.carrying != null, 4.0)
 	game.reach.put_down()
 	check(game.state.know("captive.jin"), "carried to the hideout, he is a captive")
-	var lin: Node3D = game.court.who("lin")
+	var lin: Node3D = game.court.who("shen")
 	game.knocked(lin, Vector3.UP)
 	game.bodies.hide(game.bodies.row_of(lin))
 	game.wait_until(16.5, false)

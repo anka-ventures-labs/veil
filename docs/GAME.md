@@ -299,3 +299,11 @@ ring on it, gold, and green once he is inside; `Reach.wanted` puts that before a
 It must pass whenever a mission is written: a mark is a `who`, `paper`, `listen` (an exchange of
 `gossip.json`), `stage`, `group`, `talkers`, `home`, `hideout`, `notice` or `evidence` before it is a `place`,
 since the middle of a building is nowhere. Steps with nowhere to go to say `free`.
+
+## Yunjing: what is new for the hands
+
+- **Over the roofs.** A stage whose `flees` is "over" runs along the way that the plan knows. Laid hold of, she gives up. With `race` she waits for nobody.
+- **Those who listen.** A fact can make the watch give up faster (`helpers`), or leave a door open (`left_open`), in `place.json`.
+- **A boss who is three.** `shades`, `swaps` and `late` in `scenes.json`: at so much of his strength there is smoke, and they change places. The bar at the top is that of the real one.
+- **Hip Throw** (R, left): over the hip and into his friends. **Dragon's Tail** (left, left, left, R). **Two Swords** (left, left, R), with a sword in the hand and a second one carried. Sai Feng teaches them for 8 coins each.
+- **A silk robe** passes in the guild and the galleries by day.

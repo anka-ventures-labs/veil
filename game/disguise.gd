@@ -43,6 +43,7 @@ func weigh(game: Node3D) -> void:
 	var passes := allowed(outfit, zone, game.story)
 	# Those who keep this ground may have become his friends.
 	var friends: Array = game.world.site.friends.get(zone.tag, [])
+	if friends.is_empty(): friends = game.world.site.friends.get(game.world.district(at), [])
 	if not friends.is_empty() and game.story.holds(friends): passes = true
 	var worst := 0.0
 	var all := 1.0

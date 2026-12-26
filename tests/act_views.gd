@@ -113,6 +113,54 @@ func _begin() -> void:
 		await shot("wu_ways")
 		game.open("")
 		land = ""
+	# The fourth: a runner on the roofs, three men in one robe, two swords, the ways.
+	if "capital" in _names:
+		land = "capital"
+		var before := ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain"]
+		await fresh(9.0)
+		await empty_streets()
+		game.state.missions = {"at": {"roof_runner": 1}, "done": before.slice(0, 2), "act": 4, "told": 4, "followed": "roof_runner"}
+		game.scenes.set_up("runner")
+		await seconds(0.2)
+		await put(Vector3(-184, 5.8, 137.1))
+		aim_at(game.scenes.actor("runner.yan").global_position + Vector3(0, 0.9, 0))
+		game._second()
+		game.guide.cards.clear()
+		await seconds(0.6)
+		await shot("roofs")
+		await fresh(20.5)
+		await empty_streets()
+		game.state.facts.merge({"has.knife": true, "seen.cao": true, "cao.called": true, "cao_stage.told": true, "move.twin": true}, true)
+		game.state.missions = {"at": {"steward": 1}, "done": before, "act": 4, "told": 4, "followed": "steward"}
+		game.missions.choose("steward", "stage")
+		game.scenes.set_up("cao_stage")
+		var c: Node3D = game.scenes.actor("cao_stage.cao")
+		await put(game.ways.nearest(c.global_position + Vector3(0, 0, 1.7)))
+		aim_at(c.global_position + Vector3(0, 1.2, 0))
+		c.spot()
+		game.guide.cards.clear()
+		await seconds(0.5)
+		await shot("three")
+		c.grit = c.full_grit() * 0.7
+		await seconds(1.1)
+		await shot("smoke")
+		await seconds(4.0)
+		game.state.bag.sword = 2
+		game.equip("sword")
+		await seconds(1.0)
+		aim_at(c.global_position + Vector3(0, 1.2, 0))
+		game.fight._keys = "LL"
+		game.fight._since = 0.0
+		game.fight._go("H", false)
+		await seconds(0.34)
+		await shot("twin")
+		await fresh(10.0)
+		game.state.missions = {"at": {"steward": 1, "stage_part": 0}, "done": before, "act": 4, "told": 4, "followed": "steward"}
+		game.open("map")
+		game.ui.book.leaf = 1
+		await shot("cao_ways")
+		game.open("")
+		land = ""
 	if _on("end"):
 		for row: Array in [[1, "levy.spared"], [1, "levy.left"], [2, ""]]:
 			await fresh(10.0)

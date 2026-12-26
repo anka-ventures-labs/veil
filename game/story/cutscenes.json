@@ -66,24 +66,13 @@
   {"fade":"in","time":5,"put":[["qiao",[0,-4],0,"idle"],["c",[-1.2,-4.6],0,"idle"],["e",[1.2,-4.6],0,"idle"],["an",[1.8,2.4],180,"idle"]],"go":[["qiao",[0,4.4],0.9],["c",[-1.2,3.8],0.9],["e",[1.2,3.8],0.9]],"cam":{"from":[4.6,1.2,9.4],"to":[3.8,1.4,8.6],"look":"qiao","fov":36}},
   {"cam":{"from":[0.6,1.5,6.0],"look":"qiao","fov":28},"says":[["an","They haven't got a lamp. They could at least have brought a lamp."],["qiao","The beds are made. The millet goes in after the water boils. An. After."]]},
   {"fade":"out","time":4.5,"go":[["qiao",[-3,18],1.0],["c",[-4.2,17.4],1.0],["e",[-1.8,17.4],1.0]],"cam":{"from":[2.6,1.6,1.4],"look":"an","then":"qiao","fov":40},"says":[["an","After."]]}]},
- "pike_found":{"place":"palace_side_001","cast":{"me":{"me":true},"pike":{"who":"pike"}},"shots":[
-  {"fade":"in","time":4,"put":[["pike",[0,6.8],180,"work"],["me",[2.4,10.6],200,"idle"]],"go":[["me",[1.2,8.6],0.8]],"cam":{"from":[-2.6,1.4,9.6],"to":[-2.2,1.4,9.0],"look":"pike","fov":34}},
-  {"cam":{"from":[0.9,1.65,8.4],"look":"pike","fov":28},"says":[["pike","Put it on the bench. And mind the."]],"time":3.5},
-  {"cam":{"from":[0.3,1.6,7.2],"look":"me","fov":26},"says":[["me","Hey, Pike."]],"time":2.8}]},
  "court_opens":{"place":"palace_gate","cast":{"zhao":{"who":"zhao"},"p":{"role":"farmer","seed":81,"hold":"pole","name":"A porter"},"w":{"role":"townswoman","seed":82,"name":"A woman with a bowl"},"x":{"role":"elder","seed":83,"name":"An old man"},"g":{"role":"imperial","seed":84,"hold":"spear"}},"shots":[
   {"fade":"in","time":5,"put":[["zhao",[0,6],0,"idle"],["g",[-4.2,7],20,"guard"],["p",[1.6,9],200,"idle"],["w",[3.0,10.2],210,"listen"],["x",[-1.8,10.4],170,"listen"]],"cam":{"from":[5.6,3.4,17],"to":[4.4,2.6,15],"look":[0,1.8,6],"fov":44}},
   {"cam":{"from":[1.1,1.6,10],"look":"zhao","fov":28},"says":[["zhao","Is this the right way up?"],["p","No, Majesty. Other shoulder."]]},
   {"fade":"out","cam":{"from":[-0.8,1.5,7.6],"look":"w","fov":30},"says":[["w","He looks cold."],["x","So do we. That's what's new."]]}]},
- "court_falls":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"g":{"role":"imperial","seed":84,"hold":"spear","name":"A palace guard"},"h":{"role":"imperial","seed":85,"hold":"spear","name":"A palace guard"}},"shots":[
-  {"fade":"in","time":4,"put":[["cao",[0,4],0,"idle"],["g",[-3,9],180,"idle"],["h",[3.4,10],190,"idle"]],"go":[["g",[-0.8,5.6],3.6],["h",[1.0,6.2],3.6]],"cue":[[0.4,"drum"],[2.0,"drum"]],"cam":{"from":[4.6,1.4,8.4],"look":"cao","fov":34},"says":[["g","He's dead, Excellency. In the chair. There was no one."]]},
-  {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":26},"says":[["cao","Then it is thunder after all. Shut the gates. All of them but the water."]]}]},
- "boat":{"place":"ferry","cast":{"cao":{"who":"cao"},"p":{"role":"servant","seed":91,"name":"A boatman"},"g":{"role":"imperial","seed":92,"hold":"spear","name":"The steward's captain"}},"shots":[
-  {"fade":"in","time":5,"put":[["cao",[0,3.6],95,"idle"],["p",[2.2,3.4],270,"work"],["g",[-2.6,1.6],170,"guard"]],"cam":{"from":[-3.6,1.7,-1.6],"to":[-2.6,1.6,-0.4],"look":[0.6,1.3,3.6],"fov":40},"says":[["cao","Six. Count them again."],["p","Six, Excellency. She sits low."]]},
-  {"put":[["cao",[0,3.6],205,"idle"]],"cam":{"from":[-1.0,1.6,1.6],"look":"cao","fov":28},"says":[["g","Why do we wait for light?"],["cao","Because I have read every report that was ever written about him. He has never been seen to miss. I should like to see him first."]]},
-  {"fade":"out","time":3.6,"cam":{"from":[1.3,1.75,5.0],"look":"cao","then":[-88,46,-92],"fov":44}}]},
- "cao_walks":{"place":"palace_gate","cast":{"cao":{"who":"cao"},"w":{"role":"townswoman","seed":82,"name":"A woman with a bowl"},"x":{"role":"elder","seed":83,"name":"An old man"},"p":{"role":"farmer","seed":81,"name":"A porter"}},"shots":[
-  {"fade":"in","time":6,"put":[["cao",[0,26],180,"idle"],["w",[2.8,12],250,"listen"],["x",[-2.8,13],110,"listen"],["p",[-3.2,10.6],100,"listen"]],"go":[["cao",[0,12],0.9]],"cam":{"from":[1.6,1.3,7.4],"to":[1.2,1.5,8.2],"look":"cao","fov":34},"says":[["cao","Millet, nine thousand one hundred bushels. Reported, none."],["cao","Wheat, three thousand and forty. Reported, none."]]},
-  {"fade":"out","cam":{"from":[0.6,1.6,10],"look":"x","fov":28},"says":[["x","He reads it nicely."],["p","He ought to. He wrote it."]]}]},
+ "court_falls":{"place":"palace_gate","cast":{"cao":{"role":"imperial","seed":96,"hold":"spear","name":"The captain of the palace guard"},"g":{"role":"imperial","seed":84,"hold":"spear","name":"A palace guard"},"h":{"role":"imperial","seed":85,"hold":"spear","name":"A palace guard"}},"shots":[
+  {"fade":"in","time":4,"put":[["cao",[0,4],0,"idle"],["g",[-3,9],180,"idle"],["h",[3.4,10],190,"idle"]],"go":[["g",[-0.8,5.6],3.6],["h",[1.0,6.2],3.6]],"cue":[[0.4,"drum"],[2.0,"drum"]],"cam":{"from":[4.6,1.4,8.4],"look":"cao","fov":34},"says":[["g","He's dead, Captain. In the chair. There was nobody else in the room."]]},
+  {"fade":"out","cam":{"from":[0.4,1.6,5.8],"look":"cao","fov":26},"says":[["cao","Then it was thunder after all. Shut the gates. All of them."]]}]},
  "ledge":{"place":"farm_ledge","cast":{"me":{"me":true},"lan":{"who":"lan"}},"shots":[
   {"fade":"in","time":4.5,"put":[["me",[0.45,0],0,"sit"],["lan",[-0.45,0.05],0,"sit"]],"cam":{"from":[2.6,1.5,-2.8],"to":[1.8,1.4,-2.4],"look":[0,0.9,0.6],"fov":42}},
   {"cam":{"from":[0.7,1.45,1.9],"look":[-0.3,1.25,0],"fov":38},"says":[["lan","You can see mother's washing."]],"time":3.5}]},

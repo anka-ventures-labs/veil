@@ -97,8 +97,13 @@ Last Well is closed until the fact `place.border.open` is set. "The Border Road"
 The missions of a place stand in `game/story/missions.json` with `"land"`, their stages in `scenes.json`, their ways in `options.json`.
 What is said and shown there, endings too, lies in the place's own `story` folder. Stables and horses are rows of `game/riding/places.json` with `"land"`.
 
-Yunjing is closed until `place.capital.open` is set. Its palace opens with
-`place.palace.open`.
+Yunjing is closed until `place.capital.open` is set. "The Ship to Yunjing", the first mission of
+Act 4, does it. Its palace opens with `place.palace.open`, which the end of Act 4 sets.
+
+Three keys of `place.json` came with Act 4. `left_open`: a door, and the conditions under which
+somebody leaves it unbarred. `helpers`: a fact, and how much faster the watch gives up while it
+holds. `afloat`: kinds of buildings that float. Their decks are not on the map of ways, and
+whoever has a place on one stands on whatever is under him there.
 
 ## Yunjing: places with a name
 
@@ -130,9 +135,9 @@ and their houses are shut.
 - **By water.** Canal, moat and river are open to one another: the water gate's grille is
   up. Sampans and ships lie there, and all ships at the piers can be stepped onto.
   **There is no boat that he can steer.** That is work for the riding part.
-- **Who is there already**: Bai Ruo at the inn, Mrs. Hu the trader, Doctor Qing, Old Shu of
-  the stables, Ferryman Lu. A few lines each and no story. Lin Yue, Cao and the stage
-  fighter are not there.
+- **Who is there**: Bai Ruo at the inn, Mrs. Qian the trader, Doctor Fang, Old Shu of the
+  stables, Ferryman Lu. With Act 4 came Yan, Blind Qi, Ping, Wen, Sai Feng, Captain Rong,
+  Pike, Lin Yue and Cao.
 
 ## The palace in Yunjing
 

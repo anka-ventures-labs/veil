@@ -1,38 +1,10 @@
-{
-"acts":[
- {"id":1,"name":"Act One","title":"The Farm","place":"Stone Ford","line":"A farming family saves your life. The tax captain is coming for their grain.","new":"Rifle and pistol, binoculars, sneaking, grabbing somebody from behind",
-  "boss":{"mission":"thunder","step":"stop","name":"Captain Kou","what":"the tax captain","ends":[
-   {"when":["levy.captain.dead"],"head":"Captain Kou is dead","text":"The Tians keep their grain."},
-   {"when":["levy.spared"],"head":"Captain Kou ran away","text":"Nobody had to die, and the Tians keep their grain."},
-   {"when":["levy.clear"],"head":"Captain Kou is beaten","text":"You did it with your own hands. The Tians keep their grain."},
-   {"when":["levy.paid"],"head":"Captain Kou took your watch","text":"He forgot about the grain."},
-   {"when":["levy.left"],"lost":true,"head":"Captain Kou took the grain","text":"Nobody stopped him. The Tians have no seed for the spring."}]},
-  "dossier":{"id":"kou","name":"Captain Kou","office":"Tax captain","ward":"Stone Ford","lines":[
-    {"when":[],"text":"Collects the winter tax in the villages for the magistrate of Lingzhou. He takes a third of every harvest, and more if he can find it."},
-    {"when":["levy.captain.marked"],"text":"He carries a sword and is harder to beat than his men. The two soldiers with him do what he does: if he falls or runs, they run."}],
-   "ways":[
-    {"when":[],"title":"From the ledge","text":"The ledge above the farm looks down into the yard. One shot is enough: into him, or into the wall beside his head."},
-    {"when":[],"title":"In the yard","text":"There are three of them. Take one from behind first, then fight the other two."},
-    {"when":[],"title":"Pay him","text":"He likes things that nobody else has. Your wristwatch would do."}]}},
- {"id":2,"name":"Act Two","title":"The City","place":"Lingzhou","line":"Find out who sends the tax collectors, and who sells poisoned salt.","new":"Disguises, picking locks, the crossbow, Master Hong's first moves, a hideout of your own",
-  "boss":{"mission":"only_door","step":"decide","name":"Jin Luo","what":"the salt merchant","ends":[
-   {"when":["fate jin dead"],"head":"Jin Luo is dead","text":"His stores are open. The price of salt is falling."},
-   {"when":["fate jin exposed"],"head":"Everybody knows what Jin Luo sold","text":"He is alive, and nobody trusts him. The price of salt is falling."},
-   {"when":["fate jin ransomed"],"head":"The guild paid for Jin Luo","text":"He is back in his house, and he is afraid. The salt is clean."}]}},
- {"id":3,"name":"Act Three","title":"The Border","place":"Last Well","line":"A hungry army stands at the edge of the desert. General Wu is about to lead it back to Lingzhou.","new":"Fighting from the saddle, a war horse, Sergeant Hu's Tiger's Palm and Iron Shoulder",
-  "boss":{"mission":"nine_letters","step":"wu","name":"General Wu","what":"commander of the border army","ends":[
-   {"when":["fate wu dead"],"head":"General Wu is dead","text":"His army falls apart. The men walk home in small groups."},
-   {"when":["fate wu beaten"],"head":"You beat General Wu","text":"He keeps his word. The army goes home."},
-   {"when":["fate wu arrested"],"head":"His own soldiers stopped him","text":"They have their pay and their captains, and they go home."},
-   {"when":["fate wu persuaded"],"head":"General Wu is on your side","text":"He has read what was kept from him. He takes the army home himself."}]}},
- {"id":4,"name":"Act Four","title":"The Palace","place":"The Jade Palace","line":"Find out who writes the lists. Then get inside the palace, find Pike, and reach the men at the top.","new":"Dragon's Tail, from Master Hong",
-  "boss":{"mission":"steward","step":"cao","name":"Grand Steward Cao","what":"the man behind it all","ends":[
-   {"when":["cao.dead"],"head":"Steward Cao is dead","text":"His boat never left."},
-   {"when":["cao.taken"],"head":"Steward Cao is caught","text":"He will read his own ledgers aloud, in front of everybody."},
-   {"when":["cao.gone"],"lost":true,"head":"Steward Cao got away","text":"He left the city, and he left the granary."}]}},
- {"id":5,"name":"Act Five","title":"The Storm Returns","place":"Cloud Mountain","line":"The way home is open again."}
-],
-"earned":[["has.rifle","Sniper rifle"],["has.pistol","Silenced pistol"],["has.knife","Knife"],["has.glass","Binoculars"],["has.goggles","Night vision goggles"],["has.vest","Body armor"],["camp.1","A hideout"],["move.elbow","Mantis Elbow"],["move.sweep","Sweeping Leg"],["move.palm","Tiger's Palm"],["move.shoulder","Iron Shoulder"],["move.spin","Dragon's Tail"]],
+{"acts":[
+{"id":1,"name":"Act One","title":"The Farm","place":"Stone Ford","line":"A farming family saves your life. The tax captain is coming for their grain.","new":"Rifle and pistol, binoculars, sneaking, grabbing somebody from behind","boss":{"mission":"thunder","step":"stop","name":"Captain Kou","what":"the tax captain","ends":[{"when":["levy.captain.dead"],"head":"Captain Kou is dead","text":"The Tians keep their grain."},{"when":["levy.spared"],"head":"Captain Kou ran away","text":"Nobody had to die, and the Tians keep their grain."},{"when":["levy.clear"],"head":"Captain Kou is beaten","text":"You did it with your own hands. The Tians keep their grain."},{"when":["levy.paid"],"head":"Captain Kou took your watch","text":"He forgot about the grain."},{"when":["levy.left"],"lost":true,"head":"Captain Kou took the grain","text":"Nobody stopped him. The Tians have no seed for the spring."}]},"dossier":{"id":"kou","name":"Captain Kou","office":"Tax captain","ward":"Stone Ford","lines":[{"when":[],"text":"Collects the winter tax in the villages for the magistrate of Lingzhou. He takes a third of every harvest, and more if he can find it."},{"when":["levy.captain.marked"],"text":"He carries a sword and is harder to beat than his men. The two soldiers with him do what he does: if he falls or runs, they run."}],"ways":[{"when":[],"title":"From the ledge","text":"The ledge above the farm looks down into the yard. One shot is enough: into him, or into the wall beside his head."},{"when":[],"title":"In the yard","text":"There are three of them. Take one from behind first, then fight the other two."},{"when":[],"title":"Pay him","text":"He likes things that nobody else has. Your wristwatch would do."}]}},
+{"id":2,"name":"Act Two","title":"The City","place":"Lingzhou","line":"Find out who sends the tax collectors, and who sells poisoned salt.","new":"Disguises, picking locks, the crossbow, Master Hong's first moves, a hideout of your own","boss":{"mission":"only_door","step":"decide","name":"Jin Luo","what":"the salt merchant","ends":[{"when":["fate jin dead"],"head":"Jin Luo is dead","text":"His stores are open. The price of salt is falling."},{"when":["fate jin exposed"],"head":"Everybody knows what Jin Luo sold","text":"He is alive, and nobody trusts him. The price of salt is falling."},{"when":["fate jin ransomed"],"head":"The guild paid for Jin Luo","text":"He is back in his house, and he is afraid. The salt is clean."}]}},
+{"id":3,"name":"Act Three","title":"The Border","place":"Last Well","line":"A hungry army stands at the edge of the desert. General Wu is about to lead it back to Lingzhou.","new":"Fighting from the saddle, a war horse, Sergeant Hu's Tiger's Palm and Iron Shoulder","boss":{"mission":"nine_letters","step":"wu","name":"General Wu","what":"commander of the border army","ends":[{"when":["fate wu dead"],"head":"General Wu is dead","text":"His army falls apart. The men walk home in small groups."},{"when":["fate wu beaten"],"head":"You beat General Wu","text":"He keeps his word. The army goes home."},{"when":["fate wu arrested"],"head":"His own soldiers stopped him","text":"They have their pay and their captains, and they go home."},{"when":["fate wu persuaded"],"head":"General Wu is on your side","text":"He has read what was kept from him. He takes the army home himself."}]}},
+{"id":4,"name":"Act Four","title":"The Capital","place":"Yunjing","line":"Every order that did harm came from one table. It stands in Yunjing, and Grand Steward Cao sits at it.","new":"Ways over the roofs, people who listen for you, Sai Feng's throw, Dragon's Tail and two swords","boss":{"mission":"steward","step":"cao","name":"Grand Steward Cao","what":"the man who writes the orders","ends":[{"when":["fate cao dead"],"head":"Grand Steward Cao is dead","text":"His table is empty. For the first time in eleven years, nobody knows what will be ordered tomorrow."},{"when":["fate cao beaten"],"head":"You beat Grand Steward Cao","text":"He gave up his seal on the stage, in front of the whole theatre."},{"when":["fate cao exposed"],"head":"Everybody has read his books","text":"By sunrise there was a copy on every door. His own guards arrested him."},{"when":["fate cao taken"],"head":"Grand Steward Cao gave himself up","text":"He walks to the palace gate and reads his books aloud."},{"when":["cao.dead"],"head":"Grand Steward Cao is dead","text":"His boat never left."},{"when":["cao.taken"],"head":"Grand Steward Cao is caught","text":"He reads his own books aloud, in front of everybody."},{"when":["cao.gone"],"lost":true,"head":"Grand Steward Cao got away","text":"He left the city, and he left the granary."}]}},
+{"id":5,"name":"Act Five","title":"The Storm Returns","place":"Lingzhou and Cloud Mountain","line":"The Emperor signed all of it. He is in the Jade Palace in Lingzhou. And the way home is about to open again."}],
+"earned":[["has.rifle","Sniper rifle"],["has.pistol","Silenced pistol"],["has.knife","Knife"],["has.glass","Binoculars"],["has.goggles","Night vision goggles"],["has.vest","Body armor"],["camp.1","A hideout"],["move.elbow","Mantis Elbow"],["move.sweep","Sweeping Leg"],["move.palm","Tiger's Palm"],["move.shoulder","Iron Shoulder"],["move.throw","Hip Throw"],["move.spin","Dragon's Tail"],["move.twin","Two Swords"]],
 "missions":[
 {"id":"warm_room","act":1,"title":"Waking Up","why":"The Tian family found you after the storm and nursed you for two days. Get up, meet them, and find out where you are.","steps":[
   {"id":"rise","text":"Talk to Auntie Zhou.","mark":{"who":"zhou"},"done":["zhou.met"]},
@@ -65,7 +37,7 @@
   {"id":"gate","text":"Walk through the city gate.","help":"Do not run, crouch or show a gun, and the guards will ignore you.","mark":{"spot":[122,0,0]},"done":["near 122 0 14"]},
   {"id":"crowd","text":"Stand in a group of people.","help":"Walk into the gold circle and stand still. With three people close to you, guards cannot pick you out.","mark":{"group":true},"done":["did.blended"]},
   {"id":"listen","text":"Listen to people talking in the street.","help":"Stand in the gold circle until they have finished, or press {use} to talk to somebody yourself.","done":["did.listened"],"mark":{"talkers":true}},
-  {"id":"ma","open":[7.5, 18],"text":"Talk to Ma Kuan, the trader.","help":"He is at the east end of the market from 7:30 until the evening. He buys and sells supplies.","mark":{"who":"ma"},"done":["ma.met"]}],
+  {"id":"ma","open":[7.5,18],"text":"Talk to Ma Kuan, the trader.","help":"He is at the east end of the market from 7:30 until the evening. He buys and sells supplies.","mark":{"who":"ma"},"done":["ma.met"]}],
  "then":["home tian","give coin 9","if farm.robbed: take coin 6","if !farm.robbed: note Old Tian sells the millet and counts nine coins into your hand.","if farm.robbed: note Captain Kou left little to sell. Old Tian gives you three coins.","begin camp","begin teahouse"]},
 {"id":"teahouse","act":2,"title":"The Teahouse","why":"Su Yin runs a teahouse and hears everything that happens in Lingzhou. She may know who is behind the taxes.","steps":[
   {"id":"su","text":"Talk to Su Yin at the teahouse.","mark":{"who":"su"},"done":["su.met"]},
@@ -94,7 +66,7 @@
   {"id":"salt","text":"Take the bag of lime from the salt store.","help":"It lies inside the middle store, left of the door. Press {use} at the gold marker.","mark":{"paper":"salt_sample"},"any":[["jin.lime"],["fate jin any"]]}],
  "then":["begin only_door"]},
 {"id":"only_door","act":2,"title":"The Salt Merchant","why":"Jin Luo owns all the salt in Lingzhou and mixes lime into it to earn more. Nobody can stop him but you. Decide what happens to him.","steps":[
-  {"id":"decide","on":["tell jin_scales"],"open":[9, 12],"text":"Deal with Jin Luo.","help":"He is at the salt scales from 9:00 to 12:00. Kiln Knoll has a clear shot from about 200 metres.","mark":{"who":"jin"},"done":["fate jin any"]},
+  {"id":"decide","on":["tell jin_scales"],"open":[9,12],"text":"Deal with Jin Luo.","help":"He is at the salt scales from 9:00 to 12:00. Kiln Knoll has a clear shot from about 200 metres.","mark":{"who":"jin"},"done":["fate jin any"]},
   {"id":"clear","text":"Escape without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm"],"free":true}],
  "then":["fear 6","fame 2","begin border_road"]},
 {"id":"border_road","act":3,"title":"The Border Road","why":"General Wu's soldiers have shut the road east. They stop every caravan that goes to Lingzhou. Find out how to get to them.","steps":[
@@ -129,28 +101,63 @@
   {"id":"look","open":[7,11.3],"stand":{"perch":"red_bluff"},"text":"Look at General Wu from Red Bluff.","help":"Press {glass} and keep him in the middle for a moment. He is on the drill yard from 7:00 to 11:30, in dark armor with a red cloak.","mark":{"who":"wu"},"look":true,"any":[["seen.wu"],["fate wu any"]]},
   {"id":"wu","text":"Stop General Wu.","help":"","mark":{"who":"wu"},"use":[{"label":"Open the pay chest","when":["meng.ready"],"place":"camp","off":[0,0,6],"reach":2.6,"pose":"lid","seconds":2.6,"do":["fate wu arrested","cue chest"]}],"done":["fate wu any"]},
   {"id":"clear","text":"Escape without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm"],"free":true}],
- "then":["fear 8","trust Last Well 2","trust Market Street 1","begin reader"]},
-{"id":"reader","limit":"fate lin taken","act":4,"title":"The Censor","why":"Somebody in the palace gave the army its orders and writes the arrest lists. Lin Yue, the censor in Lingzhou, reads every official letter. She knows whose hand it is.","steps":[
+ "then":["fear 8","trust Last Well 2","trust Market Street 1","begin river_road"]},
+{"id":"river_road","act":4,"title":"The Ship to Yunjing","why":"Inspector Pei's orders came from the palace, but there is no name on them. Find out who wrote them, and how to get to him.","steps":[
+  {"id":"su","text":"Show Su Yin the inspector's orders.","help":"She is at the teahouse on the main street. She has seen more letters than most officials.","mark":{"who":"su"},"any":[["su.hand"],["su.dead"]]},
+  {"id":"yun","text":"Ask Yun about a ship to Yunjing.","help":"She rows the ferry on the canal, and she knows every boat that stops there.","then":["fact place.capital.open","cue learnt"],"mark":{"who":"yun"},"any":[["yun.ship"],["yun.dead"]]}],
+ "then":["fact place.capital.open","begin green_flag"]},
+{"id":"green_flag","land":"capital","act":4,"title":"A Stranger in Yunjing","why":"Grand Steward Cao runs the capital. Find a place to sleep where nobody writes down your name.","steps":[
+  {"id":"inn","text":"Ask for a room at the inn on the avenue.","help":"Go through the south gate and straight on. The inn is the first big house on the left.","mark":{"who":"bai"},"any":[["bai.list"],["bai.dead"]]},
+  {"id":"lu","text":"Talk to Ferryman Lu.","help":"From 6:00 to 19:00 he is on the quay, outside the south gate and to the right. After that he is at his store in the Reeds.","mark":{"who":"ferryman"},"any":[["ferryman.bed"],["ferryman.dead"]]},
+  {"id":"store","text":"Go to the store with the green flag.","help":"It is in the Reeds, the poor quarter in the south-west of the city. You can sleep there.","mark":{"place":"hideout","off":[0,0,1.6]},"done":["near hideout 5"]}],
+ "then":["trust The Reeds 1","begin roof_runner"]},
+{"id":"roof_runner","land":"capital","act":4,"title":"The Runner on the Roofs","why":"The Grand Steward's secret letters do not go by horse. A runner carries them over the roofs of the Reeds. Catch the runner and read the letter.","steps":[
+  {"id":"deck","text":"Climb up to the drying floor in the Reeds.","help":"The ladder is at the gold marker, beside the square with the well. Nobody minds people on the roofs here.","mark":{"spot":[-184,5.7,137.1]},"done":["above roof_deck_1 5"]},
+  {"id":"chase","text":"Catch the runner.","help":"Hold {run} and stay on the ridges of the roofs. Planks lead over the lanes. The runner gets tired before you do.","on":["scene runner"],"mark":{"stage":"runner"},"deal":true,"any":[["runner.yan.caught"],["runner.there"],["runner.yan.down"]]},
+  {"id":"talk","text":"Talk to the runner.","mark":{"stage":"runner"},"any":[["yan.met"],["runner.yan.down"]]}],
+ "then":["strike runner","paper cao_letter","bond yan 1","trust The Reeds 1","begin ears"]},
+{"id":"ears","land":"capital","act":4,"title":"The City Has Ears","why":"Yan knows everybody in Yunjing who hears more than he should. Win three of them, one by one, and they will work for you against the Grand Steward.","steps":[
+  {"id":"qi","text":"Talk to Blind Qi under the drum tower.","help":"He begs there from 7:00 to 20:00. He hears every guard who walks by.","open":[7,20],"mark":{"who":"qi"},"any":[["qi.asked"],["qi.dead"]]},
+  {"id":"men","text":"Beat the two men who take his money.","help":"They stand on the other side of the tower. Hit with {fire}, and counter with {jump}.","on":["scene collectors"],"mark":{"stage":"collectors","place":"drum_tower"},"deal":true,"done":["collectors.clear"]},
+  {"id":"qi_back","text":"Talk to Blind Qi.","open":[7,20],"then":["fact ear.qi","strike collectors"],"mark":{"who":"qi"},"any":[["qi.won"],["qi.dead"]]},
+  {"id":"ping","text":"Talk to Ping, the Grand Steward's cook.","help":"From 7:00 to 11:00 she buys fish at the canal market. Until 19:00 she is outside the side gate of his house.","open":[7,19],"then":["fact ear.ping"],"mark":{"who":"ping"},"any":[["ping.won"],["ping.dead"]]},
+  {"id":"wen","text":"Talk to Wen, the copyist.","help":"She works in the archive. From 18:30 to 22:00 she drinks tea at the teahouse on the avenue.","open":[18.5,22],"mark":{"who":"wen"},"any":[["wen.asked"],["wen.dead"]]},
+  {"id":"order","text":"Take the order from the records room.","help":"It is in the Secretariat, the walled office at the north end of the avenue, on the left. By day wear servant's clothes or a guard's uniform. At night climb over the back wall.","mark":{"paper":"arrest_order"},"done":["paper arrest_order"]},
+  {"id":"wen_back","text":"Show Wen the order.","help":"She is at the teahouse on the avenue from 18:30 to 22:00.","open":[18.5,22],"then":["fact ear.wen"],"mark":{"who":"wen"},"any":[["wen.won"],["wen.dead"]]}],
+ "then":["trust Grand Avenue 1","bond wen 1","begin reader"]},
+{"id":"reader","land":"capital","limit":"fate lin taken","act":4,"title":"The Censor","why":"Lin Yue, the Grand Censor, reads every report in the city. She has asked too many questions, and the Grand Steward is going to have her arrested. Reach her first.","steps":[
   {"id":"lin","text":"Deal with Lin Yue.","help":"She is in danger herself. You can use that to win her over.","on":["in 84 fate lin taken"],"mark":{"who":"lin"},"done":["fate lin any"]},
-  {"id":"hand","text":"Search Lin Yue's desk to find out who writes the lists.","mark":{"paper":"steward_note"},"done":["paper steward_note"]}],
+  {"id":"hand","text":"Read the letter on her desk.","help":"It is in the great house of files in the middle of the archive.","mark":{"paper":"steward_note"},"done":["paper steward_note"]}],
  "then":["drop fate lin taken","begin thunder_master"]},
-{"id":"thunder_master","act":4,"title":"Pike in the Palace","why":"Pike, your squad's explosives expert, is alive. He is locked in the palace and forced to make gunpowder.","steps":[
-  {"id":"in","text":"Get into the palace and find Pike.","help":"He is in the west side hall. Ways in: wear servant's clothes before 19:00 and hide inside until dark, or use your climbing hook on the wall at night.","mark":{"who":"pike"},"done":["pike.met"]},
-  {"id":"settle","text":"Decide what to do about Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]}],
- "then":["begin empty_granary"]},
-{"id":"empty_granary","act":4,"title":"The Hidden Grain","why":"The city is starving, but the palace granary may be full. Somebody is lying to the Emperor. Find proof.","steps":[
+{"id":"thunder_master","land":"capital","act":4,"title":"The Powder Ship","why":"Pike, your squad's explosives expert, is alive. The Grand Steward keeps him on a ship in the harbour and forces him to make gunpowder.","steps":[
+  {"id":"where","text":"Ask Ferryman Lu about the ship.","help":"From 6:00 to 19:00 he is on the quay. After that he is at his store in the Reeds.","mark":{"who":"ferryman"},"any":[["ferryman.ship"],["ferryman.dead"]]},
+  {"id":"in","text":"Get on board the powder ship and find Pike.","help":"It lies at the pier farthest to the east. Three guards watch it, but none of them looks at the ship. A guard's uniform gets you onto the pier, and servant's clothes will do by day. You can also lure them away with {whistle}.","on":["scene powder"],"mark":{"who":"pike"},"done":["pike.met"]},
+  {"id":"settle","text":"Decide what to do about Pike.","mark":{"who":"pike"},"any":[["pike.with"],["pike.against"],["pike.dead"]]},
+  {"id":"wet","text":"Pour water over the gunpowder.","help":"The barrels are at the end of the deck, at the gold marker. Wet powder does not burn.","mark":{"place":"ship_grain_004","off":[0,0.4,4.3]},"use":[{"label":"Pour water over the powder","place":"ship_grain_004","off":[0,0.4,4.3],"reach":2.2,"pose":"fiddle","seconds":3.0,"do":["fact powder.wet","cue splash"]}],"done":["powder.wet"]},
+  {"id":"away","text":"Leave the harbour without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm","!near ship_grain_004 40"],"free":true}],
+ "then":["strike powder","trust Harbour 1","begin curtain"]},
+{"id":"curtain","land":"capital","act":4,"title":"An Evening at the Theatre","why":"The merchants of the guild pay the Grand Steward. They meet him in the east gallery of the Moon Garden Theatre. Go there as one of them.","steps":[
+  {"id":"feng","text":"Talk to Sai Feng behind the stage.","help":"She leads the actors of the Moon Garden Theatre, east of the avenue. She is there from 9:00 until midnight.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.met"],["feng.dead"]]},
+  {"id":"seat","text":"Go up to the east gallery in your silk robe.","help":"The play is from 19:00 to 22:30. Put on the silk robe with {dress}. The stairs are at the end of the gallery, on the right side of the yard.","open":[19,22.5],"mark":{"place":"opera_east","off":[0,3,0]},"done":["above opera_east 7","wears silk"],"then":["tell theatre_play"]},
+  {"id":"ear","text":"Listen to the merchants.","help":"Stand in the gold circle until they have finished talking.","open":[19,22.9],"mark":{"listen":"guild_talk"},"any":[["guild.heard"]]},
+  {"id":"book","text":"Take the guild's account book.","help":"They left it on the table in the gallery.","mark":{"paper":"guild_book"},"done":["paper guild_book"]},
+  {"id":"feng_back","text":"Talk to Sai Feng.","help":"She is behind the stage.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.told"],["feng.dead"]]}],
+ "then":["bond feng 1","trust Grand Avenue 1","begin steward"]},
+{"id":"steward","land":"capital","act":4,"title":"The Grand Steward","why":"Grand Steward Cao writes the arrest lists, sells the grain and kept the army hungry. Everything that he does goes over his table. End it.","steps":[
+  {"id":"look","text":"Look at Grand Steward Cao from the fire tower.","help":"Press {glass} and keep him in the middle for a moment. From 7:00 to 11:00 he receives people in the front court of his house.","open":[7,11],"stand":{"perch":"steward_view"},"mark":{"who":"cao"},"look":true,"any":[["seen.cao"],["fate cao any"]]},
+  {"id":"cao","text":"Stop Grand Steward Cao.","mark":{"who":"cao"},"done":["fate cao any"]},
+  {"id":"clear","text":"Escape without being followed.","help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking.","done":["calm"],"free":true}],
+ "then":["fear 10","fame 3","trust Grand Avenue 2","trust The Reeds 2","fact place.palace.open","begin empty_granary"]},
+{"id":"empty_granary","act":5,"title":"The Hidden Grain","why":"The Emperor signed every order that Cao wrote. He spends the winter in the Jade Palace in Lingzhou, and he believes that the granary is empty. Find proof that it is full.","steps":[
   {"id":"count","text":"Find the granary count in the palace.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
   {"id":"clans","text":"Find the four clans' letters in the Emperor's rooms.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]}],
  "then":["begin chair"]},
-{"id":"chair","act":4,"title":"The Emperor","why":"The Emperor signs what his advisers put in front of him. You have the proof that they lied. Decide what happens to him.","steps":[
+{"id":"chair","act":5,"title":"The Emperor","why":"The Emperor signed what his steward put in front of him. You have the proof that they lied to him. Decide what happens to him.","steps":[
   {"id":"zhao","text":"Deal with the Emperor.","help":"Thunder Rock has a long, clear shot at the great courtyard at 15:30. At night he is alone in his rooms and can be talked to.","mark":{"who":"zhao"},"done":["fate zhao any"]},
   {"id":"clear","text":"Escape from the palace.","done":["calm","!near throne 60"],"free":true,"help":"Get out of sight and stay there. The bar under the stars shows how long they go on looking."}],
- "then":["once court: do court","tell boat","begin steward"]},
-{"id":"steward","limit":"fact cao.gone","act":4,"title":"The Man Behind It All","why":"Grand Steward Cao wrote the arrest lists and hid the grain. He is escaping by boat at dawn.","steps":[
-  {"id":"cao","text":"Stop Steward Cao before his boat leaves at dawn.","help":"The landing is below the mountain. Shoot from Thunder Rock, or go down and catch him.","on":["fact cao.out","scene landing","in 14 fact cao.gone"],"mark":{"who":"cao"},"any":[["cao.dead"],["cao.taken"],["cao.gone"]]}],
- "then":["drop fact cao.gone","strike landing","in 10 fact storm.back","begin weather"]},
+ "then":["once court: do court","begin weather"]},
 {"id":"weather","act":5,"title":"The Storm Returns","why":"The city is free of the men who ran it. The storm that brought you here is coming back.","steps":[
-  {"id":"wait","text":"Go home and sleep.","help":"Any home will do. Say goodbye to people first, if you want to.","done":["storm.back"],"then":["tell storm_back","tell wind"],"mark":{"home":true}},
+  {"id":"wait","text":"Go home and sleep.","help":"Any home will do. Say goodbye to people first, if you want to.","done":["storm.back"],"then":["tell storm_back","tell wind"],"mark":{"home":true},"on":["in 10 fact storm.back"]},
   {"id":"choose","text":"Decide: go home, or stay.","help":"Walk into the storm to go home, or wait until it passes to stay.","mark":{"place":"storm_field"},"use":[{"label":"Walk into the wind","place":"storm_field","reach":12,"do":["fact went.home","tell home"]},{"label":"Let it go by without you","place":"hermitage","reach":9,"do":["fact stayed","tell stay"]}],"any":[["went.home"],["stayed"]]}]},
 {"id":"taken_back","side":true,"again":true,"act":2,"title":"Get Your Weapons Back","needs":["evidence.held"],"why":"The guards beat you and took your weapons and ammunition. They are locked up in [evidence]. You still have your knife, binoculars and medicine.","steps":[
   {"id":"go","text":"Go to [evidence].","help":"Guards have a description of the clothes you were caught in. Wear something else for a day, or sleep first.","mark":{"evidence":true},"any":[["near evidence 45"],["!evidence.held"]]},
@@ -222,6 +229,42 @@
   {"id":"take","text":"Take the medicine chest from the yard of the armoury.","help":"It is in the north-east corner of the fort, at the gold marker. Guards are in the yard. Wear a uniform and do not stay long, or go at night.","on":["scene medicine"],"mark":{"place":"armoury","off":[3.4,0,8.2]},"use":[{"label":"Take the medicine chest","place":"armoury","off":[3.4,0,8.2],"reach":2.4,"pose":"kneel","seconds":2.0,"do":["fact ning.chest","strike medicine","cue chest"]}],"done":["ning.chest"]},
   {"id":"back","open":[8,20],"text":"Take the chest to Doctor Ning.","mark":{"who":"ning"},"any":[["ning.thanks"],["ning.dead"]]}],
  "then":["give medicine 3","give medkit 1","trust Last Well 2"]},
+{"id":"tax_wagon","land":"border","side":true,"act":3,"title":"The Tax Wagon","needs":["mission held_letters"],"why":"The palace takes a tax from the villages on the border that nobody has written down. The wagon with the money is on the road to the capital.","steps":[
+  {"id":"ask","text":"Talk to Nara.","help":"From 6:00 to 11:00 she is with the herders, and after that at the town stables until 18:00.","open":[6,18],"mark":{"who":"nara"},"any":[["nara.wagon"],["nara.dead"]]},
+  {"id":"rob","text":"Stop the wagon and beat its guards.","help":"It has stopped on the caravan road with a broken wheel. Four soldiers guard it. They will raise the alarm, so be quick, or ride at them.","on":["scene wagon"],"mark":{"stage":"wagon","place":"caravan_stop"},"deal":true,"done":["wagon.clear"]},
+  {"id":"chest","text":"Open the tax chest.","mark":{"place":"caravan_stop","off":[4.0,0,46.0]},"use":[{"label":"Open the tax chest","place":"caravan_stop","off":[4.0,0,46.0],"reach":3.0,"pose":"lid","seconds":2.6,"do":["give coin 40","fact wagon.open","cue chest"]}],"done":["wagon.open"]},
+  {"id":"back","text":"Tell Nara.","help":"She is with the herders from 6:00 to 11:00, and at the town stables until 18:00.","open":[6,18],"then":["strike wagon"],"mark":{"who":"nara"},"any":[["nara.split"],["nara.dead"]]}],
+ "then":["fear 3","bond nara 1"]},
+{"id":"capital_home","land":"capital","side":true,"act":4,"title":"A Hideout in the Reeds","needs":["mission green_flag"],"why":"The ferryman's store has a roof and a green flag, and not much more. Make it a place where you can work and heal.","steps":[
+  {"id":"build","text":"Build a hideout in the ferryman's store.","help":"You need 4 timber and 2 salvage. Mrs. Qian sells both in the west market. The old kiln outside the east gate will do too.","mark":{"hideout":"hideout"},"done":["built"]}],
+ "then":["trust The Reeds 1"]},
+{"id":"grain_ship","land":"capital","side":true,"act":4,"title":"Thirty Sacks","needs":["mission ears"],"why":"A third of the grain that comes up the river disappears at the harbour. Ferryman Lu knows which ship it leaves on.","steps":[
+  {"id":"ask","text":"Talk to Ferryman Lu.","help":"From 6:00 to 19:00 he is on the quay. After that he is at his store in the Reeds.","mark":{"who":"ferryman"},"any":[["ferryman.sacks"],["ferryman.dead"]]},
+  {"id":"sacks","text":"Throw the stolen sacks into Lu's boat.","help":"The ship lies at the third pier west of the ferry. Two guards watch it. Go after dark, or lure them away with {whistle}.","on":["scene sacks"],"mark":{"place":"ship_river_002","off":[0,0.2,6.9]},"use":[{"label":"Throw the sacks into Lu's boat","place":"ship_river_002","off":[0,0.2,6.9],"reach":2.4,"pose":"lid","seconds":5.0,"do":["fact sacks.thrown","cue land_mid"]}],"done":["sacks.thrown"]},
+  {"id":"back","text":"Talk to Ferryman Lu.","mark":{"who":"ferryman"},"any":[["ferryman.fed"],["ferryman.dead"]]}],
+ "then":["strike sacks","trust The Reeds 2","trust Harbour 1","give bun 4","fear 2"]},
+{"id":"swallow_race","land":"capital","side":true,"act":4,"title":"First Over the Roofs","needs":["mission roof_runner","mission ears"],"why":"Yan says that you only caught her because she was tired. She wants to see it again.","steps":[
+  {"id":"ask","text":"Talk to Yan.","help":"From 7:00 to 19:00 she is at the square with the well, in the Reeds.","open":[7,19],"mark":{"who":"yan"},"any":[["yan.dared"],["yan.dead"]]},
+  {"id":"deck","text":"Climb up to the drying floor.","help":"It is where you climbed up before, beside the square with the well.","mark":{"spot":[-184,5.7,137.1]},"done":["above roof_deck_1 5"]},
+  {"id":"race","text":"Be the first at the last roof.","help":"Hold {run} and stay on the ridges. Yan runs the same way.","on":["scene race"],"mark":{"spot":[-39.4,6.6,210.0]},"any":[["near -39.45 210.5 3.0","!race.there"],["race.there","near -39.45 210.5 9"]],"then":["if !race.there: fact race.won"]},
+  {"id":"talk","text":"Talk to Yan.","mark":{"stage":"race"},"any":[["yan.raced"],["race.yan.down"]]}],
+ "then":["strike race","bond yan 2"]},
+{"id":"teachers_box","land":"capital","side":true,"act":4,"title":"The Censor's Box","needs":["mission reader"],"why":"Lin Yue kept a box under the floor of her house. Wen, her pupil, wants to have it before others find it.","steps":[
+  {"id":"ask","text":"Talk to Wen.","help":"She is at the teahouse on the avenue from 18:30 to 22:00.","open":[18.5,22],"mark":{"who":"wen"},"any":[["wen.box"],["wen.dead"]]},
+  {"id":"take","text":"Take the box from the censor's house.","help":"It is the house on the west side of the archive. By day servant's clothes will do. At night climb over the wall behind it.","mark":{"place":"censor_house","off":[2.4,0.4,2.8]},"use":[{"label":"Lift the floorboard and take the box","place":"censor_house","off":[2.4,0.4,2.8],"reach":2.2,"pose":"frisk","seconds":3.0,"do":["fact box.taken","cue chest"]}],"done":["box.taken"]},
+  {"id":"back","text":"Bring Wen the box.","help":"She is at the teahouse on the avenue from 18:30 to 22:00.","open":[18.5,22],"mark":{"who":"wen"},"any":[["wen.thanks"],["wen.dead"]]}],
+ "then":["bond wen 2","give coin 10","trust Grand Avenue 1"]},
+{"id":"stage_lessons","land":"capital","side":true,"act":4,"title":"What an Actor Can Do","needs":["mission curtain"],"why":"Sai Feng has fought on a stage for eighteen years. She offers to teach you the three things that people pay to see.","steps":[
+  {"id":"throw","text":"Learn the Hip Throw from Sai Feng.","help":"She is behind the stage from 9:00 until midnight. Ask her to teach you. It costs 8 coins.","open":[9,23.9],"mark":{"who":"feng"},"any":[["move.throw"],["feng.dead"]]},
+  {"id":"spin","text":"Learn Dragon's Tail from Sai Feng.","help":"Ask her to teach you the next one. It costs 8 coins.","open":[9,23.9],"mark":{"who":"feng"},"any":[["move.spin"],["feng.dead"]]},
+  {"id":"twin","text":"Learn Two Swords from Sai Feng.","help":"It costs 8 coins, and she gives you the second sword.","open":[9,23.9],"mark":{"who":"feng"},"any":[["move.twin"],["feng.dead"]]},
+  {"id":"back","text":"Talk to Sai Feng.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.proud"],["feng.dead"]]}],
+ "then":["bond feng 1","give medicine 1"]},
+{"id":"stage_part","land":"capital","side":true,"act":4,"title":"The Man Who Falls Down","needs":["mission curtain"],"why":"The actor who plays the Ghost has broken his arm. Sai Feng needs somebody for one evening who can fight four men and make it look real.","steps":[
+  {"id":"ask","text":"Talk to Sai Feng.","help":"She is behind the stage from 9:00 until midnight.","open":[9,23.9],"mark":{"who":"feng"},"any":[["feng.part"],["feng.dead"]]},
+  {"id":"play","text":"Beat the four actors on the stage.","help":"The play is from 19:00 to 22:30. Use your bare hands. They know how to fall.","on":["scene play"],"open":[19,22.5],"mark":{"stage":"play","place":"opera_stage"},"deal":true,"done":["play.clear"]},
+  {"id":"back","text":"Talk to Sai Feng.","open":[9,23.9],"then":["strike play"],"mark":{"who":"feng"},"any":[["feng.clapped"],["feng.dead"]]}],
+ "then":["bond feng 2","give coin 15","fame 1","fear 2"]},
 {"id":"new_year","side":true,"act":3,"title":"Lan","needs":["mission ledge","bond lan 6","act 3"],"why":"You and Lan have grown close. Tell her how you feel, or stay friends.","steps":[
   {"id":"say","text":"Talk to Lan.","mark":{"who":"lan"},"any":[["love.lan"],["lan.friend"]]}]},
 {"id":"strings","side":true,"act":2,"title":"A Present for Su Yin","needs":["mission second_column"],"why":"Su Yin has not played her lute for two years. It needs new strings.","steps":[
@@ -229,7 +272,7 @@
   {"id":"give","text":"Give the strings to Su Yin.","mark":{"who":"su"},"done":["su.strings"]}],
  "then":["bond su 2"]},
 {"id":"canal_walk","side":true,"act":2,"title":"A Walk with Su Yin","needs":["mission strings","mission magistrate"],"why":"Su Yin wants to see the canal at night, when nobody is allowed outside.","steps":[
-  {"id":"ask","open":[19, 24],"text":"Go to the teahouse after 19:00.","mark":{"who":"su"},"done":["su.asked"]},
+  {"id":"ask","open":[19,24],"text":"Go to the teahouse after 19:00.","mark":{"who":"su"},"done":["su.asked"]},
   {"id":"walk","text":"Walk to the great bridge with Su Yin without being seen.","help":"If a guard sees you, he sees her too.","on":["with su"],"mark":{"place":"great_bridge"},"done":["near great_bridge 11","near su 8","calm"]},
   {"id":"talk","text":"Talk to Su Yin on the bridge.","mark":{"who":"su"},"done":["su.bridge"]}],
  "then":["home su","bond su 3"]},
@@ -249,7 +292,7 @@
   {"id":"meet","open":[8,13],"text":"Find Wu Qing under the market tower.","help":"She is there from 8:00 to 13:00.","on":["tell measure"],"mark":{"who":"qing"},"done":["qing.met"]}],
  "then":["bond qing 1","known 3"]},
 {"id":"butts","side":true,"act":3,"title":"Target Practice","needs":["mission measure","act 3","!fate wu dead"],"why":"Wu Qing trains with her bow outside the city and has invited you.","steps":[
-  {"id":"shoot","open":[5, 8],"text":"Meet Wu Qing at the roadside shrine at dawn.","help":"She is there from 5:00 to 8:00.","mark":{"who":"qing"},"done":["qing.butts"]}],
+  {"id":"shoot","open":[5,8],"text":"Meet Wu Qing at the roadside shrine at dawn.","help":"She is there from 5:00 to 8:00.","mark":{"who":"qing"},"done":["qing.butts"]}],
  "then":["bond qing 2"]},
 {"id":"string","side":true,"act":3,"title":"She Knows","needs":["mission butts","mission nine_letters"],"why":"Wu Qing has traced your shots back to the hills. She knows it was you.","steps":[
   {"id":"face","text":"Meet Wu Qing alone at the roadside shrine.","mark":{"who":"qing"},"any":[["qing.with"],["qing.against"]],"open":[5,8],"help":"She is there from 5:00 to 8:00."}]},

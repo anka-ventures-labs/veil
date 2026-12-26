@@ -444,6 +444,12 @@ func _master() -> void:
 		g.grit = 1e6
 		game.ui.hud._was.tell = ""
 		if m.get("run", false): game.fight._ran = 5.0
+		# Some are done with a blade in the hand.
+		if m.has("with"):
+			game.state.bag[m.with] = int(m.get("many", 1))
+			game.equip(m.with)
+			await seconds(1.0)
+		elif p.wields != "": game.equip("")
 		await press_.call(m.keys)
 		await seconds(0.7)
 		if game.ui.hud._was.tell != m.name: bad.append([m.id, "was not done", game.ui.hud._was.tell])

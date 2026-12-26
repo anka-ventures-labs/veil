@@ -115,6 +115,7 @@ func places_everywhere() -> Dictionary:
 	for id: String in game.Places.all():
 		var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(game.Places.row(id).plan))
 		for b: Dictionary in plan.buildings + plan.spots: out[b.id] = true
+		for m: Dictionary in plan.marks: if m.get("kind", "") == "perch" and m.has("id"): out[m.id] = true
 	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://game/riding/places.json")).stables: out[r.id] = true
 	return out
 

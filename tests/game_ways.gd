@@ -53,7 +53,6 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	game.story.apply(s.get("on", []).filter(func(l: String) -> bool: return not l.begins_with("tell")))
 	if not way.is_empty():
 		game.missions.choose(r.id, way.id)
-		if s.id == "cao": game.state.facts["cao.out"] = true
 	game.court.settle()
 	await seconds(0.1)
 	for j in k: for c: String in way.steps[j].done: await _bring(c)
@@ -99,10 +98,14 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 		return
 	at = goal.at
 	var stand: Vector3 = game.ways.nearest(at + Vector3(0.7, 0, 0)) if mark.has("who") or goal.get("who") else game.ways.nearest(at)
+	# On a roof, a gallery or a ship there is no map of ways, but a floor.
+	var floor_: Dictionary = game.ray(at + Vector3(0, 1.4, 0), at - Vector3(0, 1.2, 0), 1)
+	if stand.distance_to(at) > 2.6 and floor_: stand = floor_.position + (Vector3(0.7, 0, 0) if mark.has("who") or goal.get("who") else Vector3.ZERO)
 	if stand.distance_to(at) > 2.6: _wrong.append("%s: one cannot get nearer than %.1f m to the mark at %s" % [name_, stand.distance_to(at), at.snappedf(0.1)])
 	# What is done from afar is done from where the step before has led him.
 	if k > 0 and way.steps[k - 1].done[0].begins_with("vantage ") and goal.kind in ["deal", "shoot"]: stand = game.perch(way.steps[k - 1].done[0].get_slice(" ", 1)).at
 	await put(stand)
+	for c: String in s.get("done", []): if c.begins_with("wears "): game.story.apply(["wear " + c.get_slice(" ", 1)])
 	await seconds(0.4)
 	game.missions._clock = 999.0
 	game.beacon._clock = 0.0
@@ -204,12 +207,18 @@ var _heard: Array = []
 
 
 ## Tries every answer there is, one talk after another.
+## Beside somebody, on whatever floor he stands on.
+func _beside(who: Node3D) -> Vector3:
+	var at: Vector3 = game.ways.nearest(who.global_position + Vector3(0.7, 0, 0))
+	return at if at.distance_to(who.global_position) < 2.6 else who.global_position + Vector3(0.7, 0.2, 0)
+
+
 func _talk(s: Dictionary, goal: Dictionary, way: Dictionary) -> bool:
 	_heard = []
 	var tried := {}
 	for round_ in 14:
 		if _over(s, way): return true
-		if goal.get("who") and is_instance_valid(goal.who) and goal.who.up(): await put(game.ways.nearest(goal.who.global_position + Vector3(0.7, 0, 0)))
+		if goal.get("who") and is_instance_valid(goal.who) and goal.who.up(): await put(_beside(goal.who))
 		game.beacon._clock = 0.0
 		game.beacon.tick(0.1)
 		game.reach.look()

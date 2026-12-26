@@ -286,7 +286,7 @@ func _duel() -> void:
 				game.turn_tale()
 			elif game.tales.is_empty() and game.endings.is_empty(): break
 		check(told == ["end_nine_letters_" + how, "end_act_3_broken" if how == "dead" else "end_act_3", "act_3_closed", "act_4"], "%s: the camp, the road, the card, the next Act" % how, told)
-		check(game.missions.doing("reader") and game.missions.now("reader").text == "Travel to Lingzhou.", "%s: and the marker leads back" % how, game.missions.now("reader").get("text"))
+		check(game.missions.doing("river_road") and game.missions.now("river_road").text == "Travel to Lingzhou.", "%s: and the marker leads back" % how, game.missions.now("river_road").get("text"))
 		var weighed: float = 0.0
 		await put(game.ways.nearest(game.spot("headquarters", [0, 0, 0])))
 		game._weigh()
