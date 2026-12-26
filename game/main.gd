@@ -957,7 +957,7 @@ func _ask(w: PackedStringArray) -> bool:
 	if w[0] in ["above", "aboard"]:
 		var under: Dictionary = world.place(w[1])
 		if under.is_empty(): return false
-		if w[0] == "above": return Vector2(at.x - under.at.x, at.z - under.at.z).length() < w[2].to_float() and at.y - under.at.y > 3.0
+		if w[0] == "above": return Vector2(at.x - under.at.x, at.z - under.at.z).length() < w[2].to_float() and at.y - under.at.y > 2.4
 		var on: Vector3 = Basis(Vector3.UP, under.yaw).inverse() * (at - under.at)
 		return absf(on.x) < 1.9 and absf(on.z) < 8.0 and at.y > -0.8 and at.y < 2.6
 	# Knocked out and not awake again, on his shoulder, or his captive already.

@@ -8,7 +8,7 @@ from the woods above the walls, he is what the city has begun to call the Lightn
 Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
 streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
 scanned materials, recorded sound and measured light. City and country are one
-continuous place. The campaign has five acts, each of its great men can be dealt with
+continuous place, and a garrison town on the desert's edge and a capital by a river can be travelled to. The campaign has five acts, each of its great men can be dealt with
 alive, and the city remembers how it was done.
 
 ![The market street in the afternoon](docs/pictures/market.jpg)
@@ -51,11 +51,11 @@ through a gate and everyone does. The first act teaches the rest.
 | Walk, look, run | WASD, mouse or arrow keys, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
 | Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
 | Talk, search; hold: carry a body or a chest | E | Scope, three zoom levels | Enter |
-| Hit; from behind or when he reels: take down | Left mouse | Fire or throw, reload | Left mouse, R |
-| Block; dodge and counter | Right mouse, Space | Binoculars, night vision | V, N |
+| Hit; heavy blow; finish him | Left mouse; R; E | Fire or throw, reload | Left mouse, R |
+| Block; counter and dodge | Right mouse, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |
-| Grab from behind; knife out or away | F, Q | Throw the knife | G |
-| All controls | ? | Whistle, quick throw | H, G |
+| Grab; cut with the knife | F, Q | Throw the knife | G |
+| Call the horse; lure a guard | H, L | All controls | ? |
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.
@@ -75,6 +75,7 @@ each promises the others. Then:
 | [docs/PEOPLE.md](docs/PEOPLE.md) | Bodies, dress, faces, motion |
 | [docs/SOUND.md](docs/SOUND.md) | Recordings, levels, what plays when |
 | [docs/SOURCES.md](docs/SOURCES.md) | Where everything from outside came from |
+| [docs/HANDOVER.md](docs/HANDOVER.md) | Where everything stands, and what comes next |
 | [SESSION_LOG.md](SESSION_LOG.md) | Decisions, traps and what is left |
 
 After changing `city/plan.py`:

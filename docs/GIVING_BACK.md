@@ -4,7 +4,7 @@ The owner's word, 25 December: when the current round is built, look back to the
 time anything was given back and send everything reusable as one batch.
 
 **The last time: never.** Veil has taken from Atum World (`engine.lock.json`) and has given
-nothing back, so the batch covers the whole game. Checked against `main` at `9733dd1`: its change
+nothing back, so the batch covers the whole game. Checked against `main` at `9733dd1` (it stands at `4bda8bc` now, look again): its change
 log and system table name nothing from here.
 
 Rules there (`AGENTS.md` 3, `README.md` "Contributing from a game"): general code without names
@@ -24,6 +24,10 @@ change log, lessons that cost more than an hour. Then Veil pins that commit and 
 | Guards who see, hear, tell one another and forget | `game/watch/` | Large. Wards and drums stay here |
 | Clothes that hide, and why not | `game/disguise.gd`, `ui/trouble.gd` | The reasons as a table |
 | Talk that is overheard, people with hours of their own | `game/people/gossip.gd`, `court.gd` | Places come from the game |
+| Several places in one game: what stays behind, travel, saves, a place as a folder of data | `places/`, docs/PLACES.md | Nearly general already |
+| Hours that are kept: no marker, no way and nobody there outside of them | `Missions.shut`, `tests/game_hours.gd` | With the missions |
+| Stars that go out one by one, and faster in hiding | `game/watch/watch.gd`, `heat`, `cooling` | With the watch |
+| Pictures, motions and suites on a machine without a screen, and building in several folders at once | `tools/workshop/` | Into the playbook, with its README |
 | How an Act is built | `docs/ACTS.md` | The rule of an Act goes into the playbook, not the five |
 
 ## Lessons for LESSONS.md
@@ -38,3 +42,5 @@ change log, lessons that cost more than an hour. Then Veil pins that commit and 
 - New things in the world must roll dice of their own, or a test elsewhere that hangs on chance changes its mind.
 - The meter that says how dangerous it is must ask the same thing that decides it.
 - A scene is written in the frame of a place, and drawn before it is believed.
+- Something that has just ended and something that looks every second whether it is there must not both decide on it: a captain who had left stood there again.
+- After a merge compare what each side changed with what the merge has of it. Four settings once fell out of one JSON file, and nothing but a played mission noticed.

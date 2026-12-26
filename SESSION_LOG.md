@@ -290,3 +290,9 @@ Not there: fists against townspeople, and wounds that show.
   of him turned round within a third of a second. Moves that promise something have to be measured where both stand afterwards.
 - `Watch.heat()` is what is shown and `_raw()` what is so. Name no function `ease`: GDScript has one.
 - Next: Act 4 at Yunjing (`"land": "capital"`), the palace of Act 5, then docs/GIVING_BACK.md.
+
+### Act 4, the palace, and the end of this session
+
+- [docs/HANDOVER.md](docs/HANDOVER.md) says where everything stands and what comes next.
+- Captain Kou left with the grain and stood there again with a fresh clock, when the once-a-second look for stages came between his leaving and the
+  mission noticing it. `Scenes.needed` now waits four seconds after an end.

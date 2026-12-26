@@ -385,6 +385,7 @@ func _vanish(id: String, s: Dictionary) -> void:
 
 func _finish(id: String, how: String) -> void:
 	stages[id].over = true
+	stages[id].over_at = game.state.elapsed
 	game.state.facts["%s.%s" % [id, how]] = true
 	game.state.facts[id + ".over"] = true
 
@@ -424,6 +425,8 @@ func needed(id: String) -> void:
 		var s: Dictionary = stages[id]
 		if not s.over and middle(id) != null: return
 		if s.over and (game.state.know(id + ".clear") or game.state.know(id + ".ran")): return
+		# It has only just ended, and the mission has not looked yet: Kou once left and stood there again.
+		if s.over and game.state.elapsed - float(s.get("over_at", -99.0)) < 4.0: return
 		strike(id)
 	for how: String in ["over", "left", "seen"]: game.state.facts.erase("%s.%s" % [id, how])
 	set_up(id)

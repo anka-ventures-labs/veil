@@ -26,6 +26,10 @@
 "open_house": ["inn", "market", "avenue", "opera", "harbour", "stables", "gardens", "street"],
 "exit": "harbour_square",
 
+"left_open": {"steward_side_gate": ["ear.ping", "hour 21-5"], "steward_gate": ["rong.paid", "hour 21-5"], "archive": ["hour 19-2", "!fate lin any"]},
+"friends": {"Steward's House": ["rong.paid", "hour 21-5"]},
+"helpers": {"ear.qi": 1.5},
+"afloat": ["ship_river", "ship_grain"],
 "strict": ["Steward's House", "The Emperor's Rooms", "The Inner Court", "The Throne Hall", "The Treasury"],
 "whole": "the whole city",
 "bed": {"place": "hideout", "off": [-0.6, 0, -0.4]},

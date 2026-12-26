@@ -91,7 +91,7 @@ of the project so far.
 | Part | State |
 | --- | --- |
 | Act 1, The Farm: Captain Kou, four ways and doing nothing, with a fight of his own, a time limit on the screen, five endings and the road to Lingzhou | Built |
-| Act 2, The City: Vega and Abbess Qiao before Jin Luo, three endings, the palace, General Wu's soldiers on the east road | Built, but for the first horse |
+| Act 2, The City: Vega and Abbess Qiao before Jin Luo, three endings, the palace, General Wu's soldiers on the east road, the first horse | Built |
 | Title and "Act complete" card for every Act, the journal and the page of targets by Acts | Built |
 | Saves from the old order of the missions | Go on where they were, and then to what was left out |
 | An ending scene for every mission, several for each boss | Built |
@@ -102,11 +102,10 @@ of the project so far.
 | Boat between three landings | Built |
 | Act 3, The Border: six missions at Last Well with a ride, a caravan, a chase and an escort, four ways to deal with General Wu and one ending each, five side missions, Sergeant Hu as a master, a hideout, soldiers who take his side | Built. A tax wagon can be robbed. Not there: bow from horseback as something that is taught |
 | Act 4, The Capital: seven missions in Yunjing with a chase over the roofs, three people who listen for him, Lin Yue, Pike on a ship, an evening at the theatre, four ways to deal with Grand Steward Cao and one ending each, six side missions, Sai Feng as a master, a hideout | Built. Not there: a boat that he steers himself |
-| Act 5, The Palace | Its story is still the old one: the Emperor in the Jade Palace in Lingzhou, and the storm. The last scene of Act 4 sends him there |
+| Act 5, The Palace | The place is built, inside Yunjing: "The palace in Yunjing" in PLACES.md. Its story is still the old one: the Emperor in the Jade Palace in Lingzhou, and the storm. The last scene of Act 4 sends him there |
 | Horses: riding, stealing, stables, whistle, weapons in the saddle, two carts, riders on the road | Built, tried between Stone Ford and Lingzhou. Lan teaches it early in Act 2 |
 
-## To decide
+## Decided
 
-1. Is General Wu the boss of a border town, or does he stay in Lingzhou?
-2. Is the last boss the Emperor, or the Steward behind him, as it is now?
-3. A horse made here, which is free and slower to look right, or one that is bought and kept private?
+The owner said yes to the plan without answering its three questions, so: General Wu is the boss of the border town, the Emperor is
+the last boss, and the horse was made from free models. Any of it can still be changed by a word from the owner.
