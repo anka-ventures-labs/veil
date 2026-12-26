@@ -33,6 +33,7 @@ var _warm := 0.0
 var _partner := Vector3.ZERO
 var _push_in := 0.0
 var _beat := 0.0
+var _finish := false
 var _contact := Vector3.ZERO
 var _force := Vector2.ZERO
 var _age := 1.0
@@ -67,12 +68,17 @@ func setup(of: Node3D) -> void:
 
 ## The follow-through travels in the direction of the actual blow. A hook
 ## rolls across the picture, a rising knee lifts it. Never turn the controls.
-func contact(at: Vector3, impulse: Vector3, force: float) -> void:
+func contact(at: Vector3, impulse: Vector3, force: float, finish := false) -> void:
 	_contact = at
 	var v := global_basis.inverse() * impulse.normalized()
 	_force = Vector2(v.x, v.y)
-	_beat = lerpf(0.26, 1.0, smoothstep(0.65, 2.05, force))
+	_finish = finish
+	_beat = 1.0 if finish else lerpf(0.26, 1.0, smoothstep(0.65, 2.05, force))
 	_age = 0.0
+
+
+func showing_finish() -> bool:
+	return _finish and _age < 0.75
 
 
 func reset_beat() -> void:
@@ -80,6 +86,7 @@ func reset_beat() -> void:
 	_push_in = 0.0
 	_age = 1.0
 	_beat = 0.0
+	_finish = false
 	_punch = 0.0
 	if is_instance_valid(game) and is_instance_valid(game.ui): game.ui.lighting.hide()
 
@@ -107,20 +114,58 @@ func _beat_tick(p: Node3D, real_dt: float) -> void:
 	_push_in = lerpf(_push_in, close, 1.0 - exp(-real_dt * (9.5 if close > _push_in else 4.2)))
 
 
+## Apply a short kick, one smaller reversal, then settle. Both the angle and
+## the zoom are measured from the unshaken view on every frame. The lens
+## holds a little longer than the turn so a heavy hit has a readable pose.
+func _impact_lens() -> float:
+	if not game.settings.of("fight_view") or _boom.length <= 2.4: return 0.0
+	var room := smoothstep(2.4, 3.1, _boom.length)
+	var close := minf(_fov * 0.14, 6.5) * _push_in
+	if _beat <= 0.0 or _age >= 0.38: return room * close
+	var power := _beat * _beat
+	var t := _age / (1.22 if _finish else 1.0)
+	var weight := room * (1.0 - 0.66 * _focus)
+	var kick := smoothstep(0.0, 0.034, t) * (1.0 - smoothstep(0.034, 0.096, t))
+	var recoil := smoothstep(0.062, 0.118, t) * (1.0 - smoothstep(0.118, 0.216, t))
+	var turn := Vector3(0.037 * _force.y, -0.024 * _force.x, -0.044 * _force.x)
+	var strength := _beat * (1.2 if _finish else 1.0)
+	turn *= (kick - 0.24 * recoil) * strength * weight * float(game.settings.of("shake"))
+	global_transform.basis = global_basis * Basis.from_euler(turn)
+	var zoom := smoothstep(0.0, 0.050, t) * (1.0 - smoothstep(0.060, 0.19 + 0.12 * power, t))
+	var degrees := 6.1 if _finish else 4.6 * power
+	return minf(0.20 * _fov, room * close + degrees * zoom * weight)
+
+
 func _light(p: Node3D) -> void:
 	var layer: ColorRect = game.ui.lighting
-	var hit := _beat * (1.0 - smoothstep(0.018, 0.195, _age))
-	layer.visible = game.settings.of("fight_light") and game.settings.of("slow") and (hit > 0.001 or _focus > 0.001)
+	var lit: bool = game.settings.of("fight_light") and game.settings.of("slow")
+	var focus := _focus if lit else 0.0
+	var hit := _beat * (1.0 - smoothstep(0.018, 0.195, _age)) if lit else 0.0
+	# The wave follows the real-time impact clock even during hit stop.
+	# Keep a jab clean. Only heavier blows disturb the surrounding picture.
+	var phase := minf(1.0, _age / (0.205 if _finish else 0.158))
+	var wave := 0.0
+	if phase < 1.0 and game.settings.of("shockwave"):
+		wave = (1.0 if _finish else 0.82) * smoothstep(0.68, 0.95, _beat) * (1.0 - 0.65 * _focus)
+	var size := get_viewport().get_visible_rect().size
+	var point := Vector2.ZERO
+	if (hit > 0.0 or wave > 0.0) and not is_position_behind(_contact):
+		point = unproject_position(_contact) / size
+		if not Rect2(Vector2.ZERO, Vector2.ONE).has_point(point): wave = 0.0
+	else:
+		wave = 0.0
+		hit = 0.0
+	layer.visible = hit > 0.001 or focus > 0.001 or wave > 0.001
 	if not layer.visible: return
 	var mat: ShaderMaterial = layer.material
-	var size := get_viewport().get_visible_rect().size
 	var lead := unproject_position(p.global_position + Vector3.UP * 1.15) / size
-	var other := unproject_position(_partner) / size if _focus > 0.0 and not is_position_behind(_partner) else lead
+	var other := unproject_position(_partner) / size if focus > 0.0 and not is_position_behind(_partner) else lead
 	mat.set_shader_parameter("lead", lead)
 	mat.set_shader_parameter("opponent", other)
-	mat.set_shader_parameter("focus", smoothstep(0.0, 1.0, _focus))
+	mat.set_shader_parameter("focus", smoothstep(0.0, 1.0, focus))
 	mat.set_shader_parameter("warmth", _warm)
-	mat.set_shader_parameter("contact", unproject_position(_contact) / size if hit > 0.0 and not is_position_behind(_contact) else lead)
+	mat.set_shader_parameter("contact", point)
+	mat.set_shader_parameter("shock", Vector2(phase, wave))
 	mat.set_shader_parameter("hit", hit)
 
 
@@ -260,13 +305,7 @@ func tick(dt: float) -> void:
 		_punch *= exp(-9.0 * dt)
 		# Offset the lens once. Feeding the kick into next frame's base zoom
 		# compounds it on fast displays and during the final slow-motion hit.
-		var kick := minf(_fov * 0.10, 5.5) * _punch
-		if game.settings.of("fight_view") and _boom.length > 2.4:
-			var recoil := _beat * smoothstep(0.0, 0.045, _age) * (1.0 - smoothstep(0.045, 0.30, _age))
-			var sway_ := recoil * float(game.settings.of("shake"))
-			var tilt := Vector3(_force.y * 0.029, -_force.x * 0.024, -_force.x * 0.026)
-			global_transform.basis = global_basis * Basis.from_euler(tilt * sway_)
-			kick += minf(_fov * 0.14, 6.5) * _push_in + 2.8 * recoil
+		var kick := minf(_fov * 0.10, 5.5) * _punch + _impact_lens()
 		if game.glass_up > 0:
 			# From the eye itself, with the shake of two hands in it.
 			_fov = game.GLASS[game.glass_up - 1]

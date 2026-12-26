@@ -9,6 +9,7 @@ func play() -> void:
 	await _mixed_inputs()
 	await _guard_button()
 	await _impact_picture()
+	await _impact_motion()
 	await _turnaround()
 	await _cancelled()
 	await _hand_off()
@@ -207,6 +208,82 @@ func _impact_picture() -> void:
 	check(not game.ui.lighting.visible and game.view._beat == 0.0 and game.view._push_in == 0.0 and Engine.time_scale == 1.0, "no effects bleed onto pause")
 	game.open("")
 	game.testing = true
+
+
+func _impact_motion() -> void:
+	part("Contact, recoil and shockwave")
+	var g := await ring(1.5)
+	g._reload = 30.0
+	var v: Camera3D = game.view
+	var layer: ColorRect = game.ui.lighting
+	var base := v.global_transform
+	var aim: Vector2 = Vector2(game.player.pitch, game.player.yaw)
+	var at := base.origin - base.basis.z * 3.0
+	var settings: Dictionary = game.settings.values
+	var saved := settings.duplicate()
+	settings.merge({"fight_view": true, "shake": 1.0, "slow": false, "fight_light": false, "shockwave": true}, true)
+	v._boom.length = 4.0
+	v.reset_beat()
+	v.contact(at, base.basis.x, 0.75)
+	v._age = 0.05
+	var jab: float = v._impact_lens()
+	v._light(game.player)
+	check(not layer.visible and jab < 0.5, "a jab has a small bump and no ripple", jab)
+	v.global_transform = base
+	v.contact(at, base.basis.x, 1.32)
+	v._age = 0.05
+	v._light(game.player)
+	check(not layer.visible, "ordinary turns between opponents keep the silhouettes clear")
+	v.contact(at, base.basis.x, 1.8)
+	v._age = 0.05
+	var heavy: float = v._impact_lens()
+	var turn := (base.basis.inverse() * v.global_basis).get_euler()
+	check(heavy > jab * 3 and turn.z < -0.02 and turn.y < 0.0, "a lateral hit rolls and pans with the swing", turn)
+	v.global_transform = base
+	v._light(game.player)
+	var first: Vector2 = layer.material.get_shader_parameter("shock")
+	var centre: Vector2 = layer.material.get_shader_parameter("contact")
+	check(layer.visible and first.y > 0.5 and centre.distance_to(Vector2(0.5, 0.5)) < 0.01, "the wave starts on the projected contact with lighting and slow motion off", first)
+	v._age = 0.118
+	v._impact_lens()
+	var back := (base.basis.inverse() * v.global_basis).get_euler()
+	check(back.z > 0.0 and back.z < -turn.z * 0.4, "one smaller rebound follows the initial roll", back)
+	v._light(game.player)
+	var next: Vector2 = layer.material.get_shader_parameter("shock")
+	check(next.x > first.x, "the wave travels outwards")
+	v.global_transform = base
+	v.contact(at, -base.basis.x, 1.8)
+	v._age = 0.05
+	v._impact_lens()
+	check((base.basis.inverse() * v.global_basis).get_euler().z > 0.02, "an opposite swing reverses the roll")
+	v.global_transform = base
+	v.contact(at, base.basis.y, 1.8, true)
+	v._age = 0.06
+	check(v.showing_finish(), "the restart prompt waits for the finishing hit")
+	var finish: float = v._impact_lens()
+	check(finish > heavy and finish <= v._fov * 0.2 and (base.basis.inverse() * v.global_basis).get_euler().x > 0.03, "the final blow lifts the view with a bounded zoom", finish)
+	check(Vector2(game.player.pitch, game.player.yaw) == aim, "impacts leave steering unchanged")
+	v.global_transform = base
+	settings.shake = 0.0
+	check(v._impact_lens() > 0 and v.global_transform.is_equal_approx(base), "zero shake removes rotation without losing the zoom")
+	settings.shockwave = false
+	v._light(game.player)
+	check(not layer.visible, "the wave has its own off switch")
+	settings.fight_view = false
+	check(v._impact_lens() == 0.0, "fight camera off disables the zoom")
+	settings.merge(saved, true)
+	v._boom.length = 2.0
+	check(v._impact_lens() == 0.0 and v.global_transform.is_equal_approx(base), "a wall behind the camera leaves no room to zoom")
+	v._boom.length = 4.0
+	v._age = 0.39
+	v._light(game.player)
+	check(v._impact_lens() == 0.0 and not layer.visible, "rotation, zoom and wave settle on the real-time clock")
+	v._age = 0.76
+	check(not v.showing_finish(), "the prompt returns after the knockout")
+	v.contact(base.origin + base.basis.z, base.basis.x, 2.0)
+	v._age = 0.05
+	v._light(game.player)
+	check(not layer.visible, "a hit behind the camera cannot send a wave through the player")
 
 
 func _strings() -> void:

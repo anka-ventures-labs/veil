@@ -117,6 +117,10 @@ bottom of the screen before the bar runs out. The prompt follows your bindings. 
 counter with **C** or **LT** and dodge with **Space** or **A**. In Fighting
 settings, switch off **Fight lighting** to keep the street evenly lit, or
 **Slow motion** to play at full speed. The prompts stay visible either way.
+**Impact shockwave** controls the ripple around strong hits. Set **Camera
+shake** to zero to remove rotation or turn off **Fight camera** to remove
+the automatic zoom and framing. See the [combat design notes](docs/COMBAT_FEEL.md)
+for timing, references and ways to compare the effects.
 
 For a dodge, hold a direction or release movement to slip sideways. Tap attack
 during the step to hit back as your foot plants. Steer that tap toward

@@ -246,7 +246,8 @@ func _pressure_round() -> void:
 		return
 	var shown := _show("tell", 1.1)
 	if game._pub and remaining == 0:
-		txt(Vector2(size.x * 0.5, 62), "Press Enter to fight again", 22, PAPER, BOLD, 1, true)
+		if not game.view.showing_finish():
+			txt(Vector2(size.x * 0.5, 62), "Press Enter to fight again", 22, PAPER, BOLD, 1, true)
 	elif shown > 0.0 and _was.has("tell"):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	if game.player.armed: return

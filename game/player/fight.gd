@@ -960,9 +960,12 @@ func _land() -> void:
 			_drive(_whom, way)
 	if _does.has("round"): _all_round(float(_does.round), float(blow[3]), way)
 	var force := much + (0.39 if _countering else 0.0)
-	if how == "down": force = 2.15 if last_one else 1.84
 	var push := _impulse(blow[0], way, much, last_one)
-	game.view.contact(place, push, force)
+	var final_hit := how == "down" and not _more(_whom)
+	# A light strike that happens to empty one opponent's grit still looks
+	# light. Save the longest camera accent for finishers and the last KO.
+	game.view.contact(place, push, force, last_one or final_hit)
+	if how == "down": force = 2.15 if last_one else 1.84
 	game.fx.impact_at(place, push.normalized(), much)
 	if not sharp and blow[0] != "clinch": game.cues.thump(force)
 	if sharp: game.fx.blood(place, way, 1.0 if how != "down" else 1.6)
@@ -972,7 +975,7 @@ func _land() -> void:
 	if much > 1.2: game.cues.play("body_fall", place, 3.0 if _countering or how == "down" else 8.0)
 	if how == "down":
 		game.view.jolt(0.35)
-		game.hit_pulse(force, not _more(_whom))
+		game.hit_pulse(force, final_hit)
 		if sharp: game.killed(_whom, push, "knife")
 		else: game.knocked(_whom, push)
 		if last_one:
