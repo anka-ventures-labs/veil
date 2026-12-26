@@ -83,6 +83,8 @@ var greybox := false
 var testing := false
 var sparring := false
 var _surround := false
+var _pressure := false
+var _pairs_left := 0
 
 var world: Node3D
 var settings := Settings.new()
@@ -211,6 +213,7 @@ func _ready() -> void:
 	if not testing and "--spar" in OS.get_cmdline_user_args():
 		sparring = true
 		_surround = "--surround" in OS.get_cmdline_user_args()
+		_pressure = "--pressure" in OS.get_cmdline_user_args()
 		Saves.apart = "spar_"
 		_market_fight()
 		return
@@ -517,6 +520,7 @@ func _physics_process(dt: float) -> void:
 	if _frame % 6 == 0: _weigh()
 	story.calm = watch.calm()
 	watch.tick(dt)
+	if sparring and _pairs_left > 0 and _frame % 6 == 0: _relieve_guards()
 	crowd.tick(dt)
 	court.tick(dt)
 	gossip.tick(dt)
@@ -1406,12 +1410,15 @@ func new_campaign(difficulty: String) -> void:
 	missions.begin("warm_room")
 
 
+const MARKET_CENTRE := Vector3(13.15, 0, -1.55)
+
+
 ## --spar starts a disposable round with the regular combat controller.
 ## No scripted attacks, assists or story prerequisites.
 func _market_fight() -> void:
 	begin({})
 	state.difficulty = "marksman"
-	state.hour = 10.15
+	state.hour = 13.25 if _pressure else 10.15
 	_set_clock()
 	for g: Node3D in watch.guards.duplicate(): watch.stand_down(g)
 	crowd.shut = true
@@ -1425,7 +1432,7 @@ func _market_fight() -> void:
 	if state.worn not in state.clothes: state.clothes.append(state.worn)
 	player.dress(state.worn)
 	equip("")
-	var centre := Vector3(13.15, 0, -1.55)
+	var centre := MARKET_CENTRE
 	player.global_position = centre + Vector3.UP * 0.05
 	player.yaw = 0.78
 	player.pitch = -0.48
@@ -1438,7 +1445,19 @@ func _market_fight() -> void:
 		[-7.2, -2.85, 4.0, 1.14, false],
 		[-24.6, 0.4, 0.0, 1.15, true],
 	]
-	if _surround:
+	_pairs_left = 5 if _pressure else 0
+	if _pressure:
+		player.yaw = 0.20
+		view._left_alone = 0.0
+		lineup = [
+			[-1.95, -0.45, 0.74, 0.0, false],
+			[1.96, 0.25, 0.24, 0.0, false],
+			[-0.24, -2.8, 0.5, 0.0, true],
+			[-4.3, 1.48, 0.0, 0.42, false],
+			[5.1, -1.6, 0.0, 0.6, false],
+			[-7.4, -0.8, 0.0, 0.85, true],
+		]
+	elif _surround:
 		# A guard at either shoulder for the opening reversal. A second
 		# pair closes from the right as the first exchange ends.
 		player.yaw = 0.33
@@ -1453,22 +1472,44 @@ func _market_fight() -> void:
 		]
 	for row: Array in lineup:
 		var at := centre + Vector3(row[0], 0, row[1])
-		var g: Node3D = watch._enlist({"kind": "post", "at": at, "yaw": PI * 0.5}, at, false, row[4])
-		g.rotation.y = atan2(at.x - centre.x, at.z - centre.z)
-		g.meter = 1.0
-		g._know(centre)
-		g.turn_to(g.Mind.HUNT)
-		g._reload = row[2]
-		g.busy = row[3]
+		_market_guard(at, row[4], row[2], row[3])
 	_sort_near()
 	open("")
 	note("Market practice  ·  Press Enter to restart")
+
+
+func _market_guard(at: Vector3, captain: bool, reload_time: float, delay: float) -> void:
+	var centre := player.global_position
+	var g: Node3D = watch._enlist({"kind": "post", "at": at, "yaw": PI * 0.5}, at, false, captain)
+	g.rotation.y = atan2(at.x - centre.x, at.z - centre.z)
+	g.meter = 1.0
+	g._know(centre)
+	g.turn_to(g.Mind.HUNT)
+	g._reload = reload_time
+	g.busy = delay
+
+
+## Reinforce from the ends of the street. A slow round never piles a
+## second group on top of the first, and a fast one never waits on a timer.
+func _relieve_guards() -> void:
+	if player.gone or _pairs_left <= 0: return
+	var standing := 0
+	for g: Node3D in watch.guards:
+		if g.up(): standing += 1
+		if standing > 4: return
+	for sign_: int in [-1, 1]:
+		var at := MARKET_CENTRE + Vector3(sign_ * 11.0, 0, sign_ * (0.9 if _pairs_left % 2 else -0.85))
+		if at.distance_to(player.global_position) < 7.0: at.x += sign_ * 11.0
+		_market_guard(at, sign_ == (1 if _pairs_left % 2 else -1), 0.0, 0.0)
+	_pairs_left -= 1
 
 
 func to_title() -> void:
 	if sparring:
 		sparring = false
 		_surround = false
+		_pressure = false
+		_pairs_left = 0
 		Saves.apart = ""
 	if not testing and world.site.id != Places.first():
 		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}

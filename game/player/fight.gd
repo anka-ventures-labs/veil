@@ -571,7 +571,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	var carry := pivoting() and _whom == _pivot
 	var planned := _pivot_arc if carry else 0.0
 	_entry_rate = _pivot_rate if carry else 0.0
-	_entry_velocity = (p.velocity * Vector3(1, 0, 1)).limit_length(3.2) if carry else Vector3.ZERO
+	_entry_velocity = (p.velocity * Vector3(1, 0, 1)).limit_length(3.2) if carry or reply_to() else Vector3.ZERO
 	_drop_pivot()
 	_reply = _whom != null and _whom == reply_to()
 	_reply_left = 0.0
@@ -977,36 +977,51 @@ func dodge() -> bool:
 	var p: Node3D = game.player
 	if not able() or p.armed or not (locked or _threat()): return false
 	var come := _coming()
-	# Never let a simultaneous normal attack steal a dodge from a red one.
+	# A red wind-up on the far side must not swallow the earlier counter.
+	# If both windows are open, the unblockable still owns the button.
 	var danger: Node3D
 	for g: Node3D in game.around(p.global_position, 3.2):
 		if not hostile(g) or g.get("red") != true or g.using_bow() or g.striking < 0.0 or not _reachable(g): continue
 		if danger == null or g.striking < danger.striking: danger = g
-	if not danger and not come.is_empty():
+	if not come.is_empty() and (not danger or danger.striking > EVADE_WINDOW and come[0].striking < danger.striking):
 		_counter(come)
 		return true
 	if _step_left > 0.0 or p.stamina < WIND: return true
 	var way := _intent()
 	var out := way if way != Vector3.ZERO else Basis(Vector3.UP, p.yaw).z
+	var perfect: bool = danger != null and danger.striking <= EVADE_WINDOW
+	var chain := _at if _since <= STRING else 0
 	_safe = SAFE
 	_cancel()
 	_wait = 0.0
 	p.stamina -= WIND / game.training.wind()
 	p.crouch(false)
-	p.person.act("dodge")
+	var clip := "dodge"
 	game.cues.play("cloth", p.global_position)
-	if danger and danger.striking <= EVADE_WINDOW:
-		# The dodge earns one opening, even if the same wind-up spans several frames.
-		danger.striking = -1.0
-		danger.red = false
-		danger._reload = REPLY
-		danger.unbalance(0.45)
+	if perfect:
+		# Slip across the attacker's line if the stick is neutral. An
+		# explicit direction can still take us around or away from him.
+		var line: Vector3 = ((danger.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
+		var left := Vector3.UP.cross(line)
+		if way == Vector3.ZERO:
+			for side: Vector3 in [left, -left]:
+				var end: Vector3 = p.global_position + side * 1.6
+				if game.clear(p.chest(), p.chest() + side * 1.6) and not game.ray(end + Vector3.UP * 0.5, end - Vector3.UP * 0.68, 1).is_empty():
+					out = side
+					break
+		if absf(out.dot(left)) > 0.46: clip = "slip_left" if out.dot(left) > 0.0 else "slip_right"
+		before = danger
+		_look = DODGE
+		_at = chain
+		_since = 0.0
+		danger.slipped(REPLY)
 		_evaded = danger
 		_reply_left = REPLY
 		_scored(1)
 		strain = maxf(0.0, strain - 0.25)
 		game.ui.hud.tell("Perfect dodge", false)
 		game.hit_pulse(1.55)
+	p.person.act(clip)
 	var by := _along(out, 2.3, 0.6, 1.0, 1.0) if way.length() > 0.3 else null
 	if by:
 		_past(by, out)
@@ -1016,11 +1031,11 @@ func dodge() -> bool:
 	return true
 
 
-## Those whose blow can be turned at this moment, the nearest first.
+## Answer the first weapon due to land, even if the other is nearer.
 func _coming() -> Array:
 	var p: Node3D = game.player
 	var out: Array = game.around(p.global_position, 3.0).filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY and _reachable(g))
-	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(p.global_position) < b.global_position.distance_squared_to(p.global_position))
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.striking < b.striking)
 	return out.slice(0, 3)
 
 
@@ -1028,7 +1043,9 @@ func _coming() -> Array:
 func _counter(all: Array) -> void:
 	var p: Node3D = game.player
 	var best := false
+	var chain := _at if _since <= STRING else 0
 	_cancel()
+	_at = chain
 	var first: Node3D = all[0]
 	var reply := PARRY
 	if first.striking <= PERFECT and p.wields == "" and not is_instance_valid(first.steed):
@@ -1149,6 +1166,9 @@ func tick(dt: float) -> void:
 	p.person.raise("" if p.wields in ["sword", "spear", "crossbow"] or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if on() else "")))
 	p.person.look_at_point(foe.eye() if locked else null)
 	_round = maxf(0.0, _round - dt)
+	# Launch the buffered reply as the outside foot catches our weight.
+	# Vaults still have to clear the other body before turning back.
+	if _next and _round <= 0.0 and _step_left > 0.0 and _step_left <= 0.12 and reply_to(): _step_left = 0.0
 	if _step_left > 0.0:
 		_evade(dt)
 		return

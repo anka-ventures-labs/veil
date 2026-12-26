@@ -178,13 +178,13 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
-	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.REACTIONS
+	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.SLIPS or name_ in Fight.REACTIONS
 	if dead or not (whole or ACTS.has(name_)): return 0.0
 	_spin.clear()
 	_hip_velocity = Vector3.ZERO
 	_leading = 0.0
 	_turning = turn if role == "player" and Fight.CONTACT.has(name_) else 0.0
-	if role == "player" and Fight.CONTACT.has(_act) and Fight.CONTACT.has(name_) and _sample_dt > 0.001:
+	if role == "player" and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS) and (Fight.CONTACT.has(name_) or name_ in Fight.SLIPS) and _sample_dt > 0.001:
 		_hip_velocity = ((_bones.get_bone_pose_position(_id.Pelvis) - _prior_hip) / _sample_dt).limit_length(1.8)
 		for id: int in _prior:
 			var delta: Quaternion = (_bones.get_bone_pose_rotation(id) * _prior[id].inverse()).normalized()
@@ -857,7 +857,7 @@ func _advance(dt: float) -> void:
 	_step = dt
 	_face_way(dt)
 	_choose()
-	if role == "player" and Fight.CONTACT.has(_act) and not dead:
+	if role == "player" and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS) and not dead:
 		_sample_dt = dt
 		_prior_hip = _bones.get_bone_pose_position(_id.Pelvis)
 		for key: String in LINKS:
@@ -886,7 +886,7 @@ func _advance(dt: float) -> void:
 func _face_way(dt: float) -> void:
 	var want := 0.0
 	_backward = false
-	if _strike_time >= 0.0 or _act == "dodge" or _act in Fight.REACTIONS or Fight.CONTACT.has(_act):
+	if _strike_time >= 0.0 or _act == "dodge" or _act in Fight.SLIPS or _act in Fight.REACTIONS or Fight.CONTACT.has(_act):
 		_turned = 0.0
 		return
 	if seat.is_valid():

@@ -62,6 +62,11 @@ func pose(world: Transform3D, clip: String, t: float, contact: float, length: fl
 		if _step: lead = _arc(phase, 0.0, 0.63, 0.10)
 		if clip == "catch_knee" and phase < 0.53: rear = _arc(phase, 0.12, 0.66, 0.13)
 		elif phase > 0.20 or clip == "sweep_low": rear = -1.0
+	elif clip in Motion.SLIPS:
+		var step_out := _arc(phase, 0.0, 0.61, 0.13)
+		var follow := _arc(phase, 0.16, 0.88, 0.13)
+		lead = step_out if clip == "slip_left" else follow
+		rear = follow if clip == "slip_left" else step_out
 	elif Motion.REACTIONS.has(clip):
 		# Catch the shove with the back foot. The other shoe comes after it.
 		if clip != "flinch":

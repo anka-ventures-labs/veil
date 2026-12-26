@@ -14,6 +14,7 @@ const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist
 	"lf": Vector3(0.13, 0.10, 0.25), "rf": Vector3(-0.19, 0.10, -0.25), "fist": 1.0, "nod": 0.0, "tilt": 0.0, "lt": 0.0, "rt": 0.0}
 ## The instant of full extension in each authored motion, in clip seconds.
 ## Wind-up can stretch during a crossing. Recovery plays at its own speed.
+const SLIPS := ["slip_left", "slip_right"]
 const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right"]
 const RECEIVES := {"parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
 const CONTACT := {
@@ -255,6 +256,18 @@ const MOVES := {
 		[0.382, {"hip": Vector3(0.13,-0.05,0.23), "rf": Vector3(0.02,1.12,0.99), "lean": -0.36, "turn": 0.38, "L": Vector3(0.14,1.44,0.30), "R": Vector3(-0.41,0.98,-0.18)}],
 		[0.485, {"hip": Vector3(0.12,-0.085,0.13), "rf": Vector3(-0.14,0.58,0.23), "lean": -0.08}],
 		[0.60, {"hip": Vector3(0.04,-0.19,0.03), "lean": 0.29, "rf": Vector3(-0.17,0.13,-0.17)}], [0.74, {}]],
+	# Spring off the inside foot. The leading shoe opens and plants wide,
+	# the trailing knee folds under the ribs ready to drive back in.
+	"slip_left": [0.42, false, [0.0, {}],
+		[0.07, {"hip": Vector3(0.06,-0.23,-0.04), "lean": 0.36, "turn": -0.39, "tilt": -0.27, "L": Vector3(0.26,1.23,0.4), "R": Vector3(-0.09,1.26,0.32), "lf": Vector3(0.3,0.21,0.19)}],
+		[0.17, {"hip": Vector3(0.11,-0.32,0.01), "lean": 0.55, "twist": 0.43, "tilt": -0.34, "L": Vector3(0.41,1.11,0.53), "R": Vector3(0.03,1.16,0.41), "lf": Vector3(0.49,0.16,0.19), "rf": Vector3(-0.41,0.2,-0.24), "rt": 0.68}],
+		[0.27, {"hip": Vector3(0.035,-0.22,0.08), "lean": 0.32, "turn": -0.82, "L": Vector3(0.21,1.33,0.54), "R": Vector3(-0.29,1.08,0.09), "lf": Vector3(0.23,0.1,0.27), "rf": Vector3(-0.29,0.24,-0.27), "rt": 0.71}],
+		[0.42, {}]],
+	"slip_right": [0.42, false, [0.0, {}],
+		[0.07, {"hip": Vector3(-0.06,-0.23,-0.05), "lean": 0.32, "turn": -0.58, "tilt": 0.26, "L": Vector3(0.09,1.28,0.42), "R": Vector3(-0.27,1.26,0.22), "rf": Vector3(-0.32,0.21,-0.17)}],
+		[0.17, {"hip": Vector3(-0.11,-0.32,0.03), "lean": 0.54, "turn": -0.8, "twist": -0.28, "tilt": 0.35, "L": Vector3(-0.07,1.19,0.49), "R": Vector3(-0.42,1.13,0.32), "rf": Vector3(-0.48,0.16,-0.15), "lf": Vector3(0.4,0.23,0.24), "lt": 0.57}],
+		[0.27, {"hip": Vector3(-0.035,-0.21,0.08), "lean": 0.33, "turn": -0.24, "twist": 0.32, "L": Vector3(0.28,1.13,0.17), "R": Vector3(-0.26,1.32,0.42), "rf": Vector3(-0.27,0.1,-0.19), "lf": Vector3(0.19,0.25,0.21), "lt": 0.45}],
+		[0.42, {}]],
 	"dodge": [0.44, false, [0.0, {}], [0.12, {"hip": Vector3(0, -0.26, -0.08), "lean": 0.42, "L": Vector3(0.12, 1.20, 0.30), "R": Vector3(-0.13, 1.18, 0.24)}], [0.26, {"hip": Vector3(0, -0.22, -0.05), "lean": 0.36, "L": Vector3(0.12, 1.24, 0.32), "R": Vector3(-0.13, 1.20, 0.24)}], [0.44, {}]],
 	"slash": [0.56, false, [0.0, {}], [0.14, {"R": Vector3(-0.50, 1.52, 0.16), "twist": -0.50, "re": Vector3(-1, -0.2, -0.5)}], [0.27, {"R": Vector3(0.24, 1.26, 0.66), "turn": 0.05, "twist": 0.55, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.2)}],
 		[0.36, {"R": Vector3(0.38, 1.10, 0.42), "turn": 0.10, "twist": 0.65, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.4)}], [0.56, {}]],

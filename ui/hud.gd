@@ -139,12 +139,15 @@ func _behind() -> void:
 		var q := beside(size * 0.5 + way * minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001)), 60.0)
 		var big := 24.0 + 7.0 * near
 		draw_circle(q, big + 4.0, Color(INK, 0.8))
-		draw_circle(q, big, Color(1.0, 0.20, 0.12, 0.55 + 0.45 * near))
+		var warning := Color(1.0, 0.20, 0.12) if g.using_bow() else _tell_colour(g)
+		draw_circle(q, big, Color(warning, 0.55 + 0.45 * near))
 		draw_arc(q, big + 5.0, -PI * 0.5, -PI * 0.5 + TAU * near, 32, PAPER, 3.0, true)
 		var side := way.orthogonal() * 10.0
-		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), Color(1.0, 0.20, 0.12))
-		txt(q + Vector2(0, 10), "!", 28, PAPER, BOLD, 1)
-		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else "Behind you: %s" % Controls.hint("jump"), 15, PAPER, BOLD, 1, true)
+		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), warning)
+		txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
+		var prompt := "Dodge" if g.red else "Counter"
+		if g.striking <= (game.fight.EVADE_WINDOW if g.red else g.PARRY): prompt += "  " + Controls.hint("jump")
+		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else prompt, 15, PAPER, BOLD, 1, true)
 
 
 func fall() -> void:
@@ -168,7 +171,7 @@ func _process(dt: float) -> void:
 
 
 func _with_map() -> bool:
-	return visible and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
+	return visible and not (game.sparring and game._pressure) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
 
 
 ## The boxes on the screen, as they stood in the last picture. A marker at the edge
@@ -188,7 +191,68 @@ func beside(p: Vector2, room := 46.0) -> Vector2:
 	return p
 
 
+## Keep the street visible in the endurance round. A circle means a
+## counter, a diamond means a dodge. Neither depends on colour alone.
+func _pressure_round() -> void:
+	var f: Node = game.fight
+	var remaining: int = game._pairs_left * 2
+	for g: Node3D in game.watch.guards:
+		if not g.up(): continue
+		remaining += 1
+		if g.striking < 0.0 or g.using_bow() or g.away > 3.25: continue
+		var head: Vector3 = g.eye() + Vector3.UP * 0.52
+		var q: Vector2 = game.view.unproject_position(head)
+		var half := size * 0.5
+		var margin := half - Vector2(62, 95)
+		var edge: bool = game.view.is_position_behind(head) or not Rect2(half - margin, margin * 2.0).has_point(q)
+		var colour := _tell_colour(g)
+		if edge:
+			var way := Vector2.from_angle(way_to(g.global_position))
+			q = half + way * minf(margin.x / maxf(absf(way.x), 0.001), margin.y / maxf(absf(way.y), 0.001))
+			var side := way.orthogonal() * 7.0
+			draw_colored_polygon(PackedVector2Array([q + way * 40.0, q + way * 29.0 + side, q + way * 29.0 - side]), colour)
+		var left := clampf(g.striking / g.tell_length(), 0.0, 1.0)
+		var radius := 15.0 + 11.0 * left
+		if g.red:
+			diamond(q, radius + 5, Color(INK, 0.88), true)
+			diamond(q, radius + 2, colour)
+			txt(q + Vector2(0, 7), "!", 20, colour, BOLD, 1)
+		else:
+			draw_circle(q, radius + 2.0, Color(INK, 0.82))
+			draw_arc(q, radius, -PI * 0.5, TAU * left - PI * 0.5, 40, colour, 3.0, true)
+			diamond(q, 6.0, colour, true)
+		if g.striking <= (f.EVADE_WINDOW if g.red else g.PARRY):
+			var action := "Dodge" if g.red else "Counter"
+			txt(q - Vector2(0, 32), action + "  " + Controls.hint("jump"), 16, PAPER, BOLD, 1, true)
+	fade(Rect2(0, 0, size.x, 122), Color(INK, 0.66), Color(INK, 0.0), false)
+	txt(Vector2(40, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
+	txt(Vector2(104, 58), "COMBO", 15, GOLD, BOLD, 0, true)
+	txt(Vector2(size.x - 40, 63), "%02d" % remaining, 42, PAPER, SERIF, 2, true)
+	txt(Vector2(size.x - 104, 58), "GUARDS", 15, PAPER, BOLD, 2, true)
+	for i in f.FULL:
+		draw_rect(Rect2(41 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
+	fade(Rect2(0, size.y - 114, size.x, 114), Color(INK, 0.0), Color(INK, 0.57), false)
+	var health: float = game.state.health / game.state.full()
+	draw_rect(Rect2(40, size.y - 44, 124, 5), Color(INK, 0.52))
+	draw_rect(Rect2(40, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
+	draw_rect(Rect2(40, size.y - 36, 124 * game.player.stamina, 3), PAPER)
+	var shown := _show("tell", 1.25)
+	if shown > 0.0 and _was.has("tell"):
+		txt(Vector2(size.x * 0.5, size.y - 47), _was.tell, 26, Color(PAPER, shown), BOLD, 1, true)
+	if f.full() and remaining > 0:
+		txt(size - Vector2(40, 40), Controls.hint("use") + "  Finish", 18, GOLD, BOLD, 2, true)
+	_harm(size * 0.5)
+
+
+func _tell_colour(g: Node3D) -> Color:
+	if g.red: return Color("ff563f")
+	return GOLD if g.striking <= game.fight.PERFECT else Color("86dafb")
+
+
 func _draw() -> void:
+	if game.sparring and game._pressure and not game.player.gone:
+		_pressure_round()
+		return
 	boxes = _boxes_now
 	_boxes_now = []
 	box(Rect2(CHART.position.x, size.y - CHART.position.y - CHART.size.y, CHART.size.x, CHART.size.y))

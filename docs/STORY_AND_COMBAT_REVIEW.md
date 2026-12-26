@@ -94,6 +94,31 @@ combo. The animation carries the previous pose and joint velocities into
 the new move. The blend ends before contact so that the wrist, impact
 effect and guard reaction agree on where the punch landed.
 
+### Fighting the group
+
+Run `bash tools/godot.sh -- --spar --pressure` to try a sixteen-guard
+round. Six start in the street. The reserve sends a pair from opposite
+ends each time the group falls to four. This keeps the pressure up
+without stacking extra attackers on a struggling player. Enter restarts
+the round. The practice HUD shows a circle above a counterable weapon,
+a diamond for an unblockable one and the total guards left, including
+reserves.
+
+The watch remembers the direction of the last attack for 1.85 seconds.
+When a fresh guard has an opening on another side, a guard on the old
+line yields. A flanker can close up to 55 cm during the wind-up, checking
+the lane and the ground as he goes. A recovering guard steps out to
+clear that lane. An incoming strike still has to land in reach.
+
+On Traveller, guards take turns. On Marksman, a second guard can prepare
+a strike once the player starts a combo. On Ghost the pair can attack
+from the start. The second guard needs a clear angle at least 66 degrees
+from the first. Every third entry allows a longer pause. Ordinary
+attacks can overlap for a double counter. If either attack is red, the
+second contact must be at least 620 ms after the first so the player
+can use Space twice. The earlier normal attack can still be countered
+while a later red warning is visible.
+
 The nearest ready guards can close in. Others step around the sides and
 keep facing the player. During a wind-up, watch the weapon. The spear
 commits to its line 180 ms before contact. A captain commits 230 ms before
@@ -109,11 +134,19 @@ Against a watchman you catch the wrist and drive a knee into his body.
 Against a captain you slip under the sword arm and strike up with the
 opposite palm. A red warning still calls for a dodge.
 
+In the last 340 ms of a red attack, dodge across the weapon's line.
+The guard finishes the swing where you were. A neutral tap chooses
+a lateral step if the path is clear. Steer to pick a side yourself.
+Buffer an attack during that step to leave on the plant, up to 120 ms
+before recovery ends. With no new direction, the reply targets the
+guard who missed. With a direction, you can switch opponents. A pass
+around a guard must still finish before the next punch.
+
 The two characters share a clock until contact. The guide hand reaches
 for the other wrist within the length of the player's arm. Interrupting
 the exchange releases both poses. The first deflection protects against
-all counterable strikes in reach, and only the selected attacker takes
-the return hit. Press E in the last 70 ms before that hit to queue a
+all counterable strikes in reach. The attacker whose weapon was about
+to land first takes the return hit. Press E in the last 70 ms before that hit to queue a
 finisher. If the exchange breaks off or that guard recovers, the input
 expires. It cannot carry over to a different guard.
 
@@ -163,7 +196,9 @@ sh tests/check.sh fight flow street watch social revision
 The harness uses temporary save directories and the greybox world by default.
 The flow suite checks limb contact, foot drift, hip movement, paired counters,
 stagger direction, guard spacing, weapon commitment, close-range crossbow
-counters, the return to full speed and practice restarts. Its four turn tests
+counters, the return to full speed and practice restarts. It also checks
+the attack limit, flank angles, interruptions, overlapping warnings,
+the slip into a riposte and the arrival of all five pairs. Its four turn tests
 measure facing on each physics tick, check both hands at contact and track
 how far the camera moves during the switch.
 The campaign test takes shortcuts through some encounters and dialogue. The

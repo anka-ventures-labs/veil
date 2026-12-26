@@ -45,6 +45,12 @@ var step_loud := 0.0
 var step_at := -9.0
 ## When a blow last fell on the player.
 var blow_at := -9.0
+## A short memory of the last approach, even if it was interrupted.
+## This belongs to the encounter, never to a saved guard or a global timer.
+var attack_axis := Vector3.ZERO
+var attack_at := -9.0
+var attack_run := 0
+var since_red := 0
 ## The worst that anybody has told of him or seen: stars, until when, and what it was.
 var crime := {"stars": 0, "until": -1.0, "words": ""}
 ## Who can see the player now: {guards, people}. Counted a few times a second.

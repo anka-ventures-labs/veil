@@ -18,6 +18,10 @@ func play() -> void:
 	await _guard_timing()
 	await _ranged_switch()
 	await _spacing()
+	await _crossfire()
+	await _pincer()
+	await _mixed()
+	await _entry()
 	await _hit_time()
 	await _practice()
 	_camera()
@@ -129,6 +133,24 @@ func _practice() -> void:
 	var right: Vector3 = group[1].global_position - game.player.global_position
 	check(left.length() < 2.1 and right.length() < 2.1 and left.angle_to(right) > 2.7, "the round opens with a reversal in reach")
 	game._surround = false
+	game._pressure = true
+	game._unhandled_input(enter)
+	check(game.watch.guards.size() == 6 and game._pairs_left == 5, "the long round starts with six guards and five pairs in reserve")
+	game._relieve_guards()
+	check(game.watch.guards.size() == 6, "the reserve waits while six opponents are still standing")
+	for pair in 5:
+		var i := pair * 2
+		for j in 2: game.watch.guards[i + j].go_down(false, Vector3.ZERO)
+		game._relieve_guards()
+		var a: Vector3 = game.watch.guards[-2].global_position - game.player.global_position
+		var b: Vector3 = game.watch.guards[-1].global_position - game.player.global_position
+		check(a.x < -8.0 and b.x > 8.0 and game._pairs_left == 4 - pair, "one pair runs in from opposite ends")
+	game._relieve_guards()
+	check(game.watch.guards.size() == 16 and game._pairs_left == 0, "the last pair completes the roster")
+	game._unhandled_input(enter)
+	check(game.watch.guards.size() == 6 and game._pairs_left == 5 and game.fight.flow == 0, "Enter restores the first group and reserve")
+	game._pressure = false
+	game._pairs_left = 0
 	game.sparring = false
 	await seconds(0.1)
 
@@ -460,3 +482,144 @@ func _stagger() -> void:
 		await seconds(0.1)
 		check(g.person.limb("Head").is_finite() and g.person.limb("L Foot").is_finite(), "the blended pose is valid")
 	check(f._impulse("rising", Vector3.LEFT, 1.5, false).y > 0.7 and f._impulse("smash", Vector3.LEFT, 1.5, true).y < 0.0, "uppercuts lift and overhands drive down")
+
+
+func _crossfire() -> void:
+	part("Pressure from two sides")
+	var lead := await ring(2.06)
+	var f: Node = game.fight
+	var p: Node3D = game.player
+	p.puppet = true
+	var across := one_guard(YARD + Vector3(1.65, 0, 0.3), PI * 0.5)
+	var spare := one_guard(YARD + Vector3(0, 0, 1.8))
+	for g: Node3D in [lead, across, spare]:
+		g._know(p.global_position)
+		g.turn_to(g.Mind.HUNT)
+		g.seen = true
+		g._reload = 0.0
+		g._nerve = 10.0
+	game._sort_near()
+	f._scored(4)
+	lead._strike(0.1)
+	check(lead.striking == lead.WINDUP and not across._my_turn(), "a second guard cannot attack on the same beat")
+	game.watch.attack_at -= 0.37
+	lead.advance_blow(0.37)
+	game.state.difficulty = "traveller"
+	check(not across._my_turn(), "Traveller keeps a single live melee attack")
+	game.state.difficulty = "marksman"
+	spare.jump_to(YARD + Vector3(-1.68, 0, -0.6))
+	check(not spare._my_turn(), "a second weapon cannot enter down the same line")
+	check(across._my_turn(), "the other flank can wind up while the first is live")
+	across._strike(0.1)
+	spare.jump_to(YARD + Vector3(0, 0, 1.8))
+	game.watch.attack_at -= 0.35
+	lead.advance_blow(0.26)
+	across.advance_blow(0.26)
+	check(not spare._my_turn(), "two live attacks leave no room for a third")
+	check(f._coming() == [lead, across], "the first weapon to arrive takes priority over the nearer one")
+	check(f.dodge() and f.flow == 6 and lead.striking < 0 and across.striking < 0, "one press turns both ordinary weapons")
+	spare._reload = 8.0
+	await seconds(0.34)
+	check(lead.grit == lead.full_grit() - 26.0 and across.grit == across.full_grit(), "one return lands on the earlier attacker")
+
+
+func _mixed() -> void:
+	part("Counter, slip, return")
+	var lead := await ring(1.48)
+	var p: Node3D = game.player
+	var f: Node = game.fight
+	p.puppet = true
+	var across := one_guard(YARD + Vector3(0.65, 0, -1.83), PI)
+	across.turn_to(across.Mind.HUNT)
+	for g: Node3D in [lead, across]:
+		g._know(p.global_position)
+		g._reload = 0.0
+		g._nerve = 10.0
+		g.seen = true
+	game._sort_near()
+	f._scored(4)
+	f._at = 2
+	f._since = 0.2
+	lead._strike(0.1)
+	game.watch.since_red = 2
+	game.watch.attack_at -= 0.32
+	lead.advance_blow(0.32)
+	check(not across._my_turn(), "no red warning when the two contacts would be too close")
+	game.watch.attack_at -= 0.10
+	lead.advance_blow(0.10)
+	across._strike(0.1)
+	check(across.red and across.striking - lead.striking >= 0.60, "a later red attack has a separate response window")
+	lead.advance_blow(0.16)
+	across.advance_blow(0.16)
+	check(f.dodge() and f._countering and f.approaching(lead), "the later red does not swallow the first counter")
+	await seconds(0.67)
+	check(lead.grit == lead.full_grit() - 26 and across.striking > 0.0 and across.striking < f.EVADE_WINDOW, "the return hits before the dodge")
+	var at: Vector3 = p.global_position
+	var health: float = game.state.health
+	var line: Vector3 = (across.global_position - at).normalized()
+	check(f.dodge() and f.reply_to() == across and f.flow == 6, "the slip earns one more link")
+	check(across.striking < 0.0 and across._miss_left > 0.0 and p.person._act in f.Motion.SLIPS, "the weapon still moves as the player slips sideways")
+	var committed: Vector3 = across._committed
+	var clock: float = across.person._strike_time
+	f.strike()
+	await seconds(0.15)
+	check(across.person._strike_time > clock and across._committed == committed, "the missed weapon extends on the original line")
+	check(absf((p.global_position - at).dot(line.cross(Vector3.UP))) > 0.55, "the player has already cleared the line")
+	await seconds(0.19)
+	check(f._reply and f.approaching(across) and f._at == 3, "a buffered riposte leaves the slip on the plant and continues the string")
+	await seconds(0.38)
+	check(across.grit < across.full_grit() and f.flow == 8 and game.state.health == health, "one damaging riposte, no damage from the evaded swing")
+	check(not f.reply_to() and across._miss_left == 0.0, "the opening and missed weapon have both expired")
+
+
+func _entry() -> void:
+	part("A closing step from the flank")
+	var lead := await ring(1.8)
+	var across := one_guard(YARD + Vector3(2.63, 0, 0.0), PI * 0.5)
+	across.turn_to(across.Mind.HUNT)
+	for g: Node3D in [lead, across]:
+		g._know(game.player.global_position)
+		g._reload = 0.0
+		g._nerve = 10.0
+		g.seen = true
+	game._sort_near()
+	game.fight._scored(4)
+	lead._strike(0.1)
+	lead.advance_blow(0.46)
+	game.watch.attack_at -= 0.46
+	var at: Vector3 = across.global_position
+	across._strike(0.1)
+	check(across.striking == across.WINDUP and across.global_position == at, "the flanker telegraphs from outside standing reach")
+	across.advance_blow(0.30)
+	check(across.global_position.distance_to(at) < 0.04, "the loaded foot stays planted")
+	across.advance_blow(0.35)
+	check(across.global_position.distance_to(at) > 0.48 and across.global_position.distance_to(at) <= across.STEP_IN, "the stepping foot closes the gap")
+	var block := one_guard(YARD + Vector3(1.85, 0, 0.15))
+	game._sort_near()
+	var reached: Vector3 = across.global_position
+	across.advance_blow(0.05)
+	check(across.global_position == reached and block.up(), "a guard entering the lane stops the step")
+
+
+func _pincer() -> void:
+	part("Two guards choosing their own timing")
+	var a := await ring(1.8)
+	var b := one_guard(YARD + Vector3(1.8, 0, 0), PI * 0.5)
+	game.state.difficulty = "ghost"
+	game.player.puppet = true
+	b.meter = 1.0
+	b._know(game.player.global_position)
+	b.turn_to(b.Mind.HUNT)
+	game._sort_near()
+	var soon := false
+	var gap := 0.0
+	for tick in 120:
+		await physics_frame
+		if a.striking < 0.0 or b.striking < 0.0: continue
+		if not soon: gap = absf(a.striking - b.striking)
+		soon = true
+		if game.fight._coming().size() == 2: break
+	check(soon and gap > 0.28 and gap < 0.60, "opposite flanks give two staggered warnings", gap)
+	check(game.fight._coming().size() == 2 and game.fight.dodge() and game.fight.flow == 2, "the player can answer both live attacks")
+	await seconds(0.45)
+	check(game.state.health == game.state.full() and game.fight.flow == 2, "no delayed hit after the double counter")
