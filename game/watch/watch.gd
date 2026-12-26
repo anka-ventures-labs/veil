@@ -2,6 +2,7 @@ extends Node3D
 ## The watch as a body of men: who stands where, what noise reaches whom, who
 ## runs for the drum, what the drum brings, and how it all dies down.
 
+const Doors := preload("res://game/doors.gd")
 const Guard := preload("res://game/watch/guard.gd")
 const Senses := preload("res://game/watch/senses.gd")
 const Climbs := preload("res://game/watch/climbs.gd")
@@ -100,8 +101,7 @@ func setup(of: Node3D) -> void:
 
 ## Ground that nobody gets into yet needs no men. They come when it opens,
 ## after all others, so that a save finds everybody by the same number.
-func _shut_off(at: Vector3) -> bool:
-	return game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.has("box") and not game.state.know(s.until) and game.zones.inside(s.box, at))
+func _shut_off(at: Vector3) -> bool: return Doors.shut_off(game, at)
 
 
 func man_opened() -> void:

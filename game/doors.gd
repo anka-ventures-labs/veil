@@ -48,6 +48,11 @@ func setup(of: Node3D) -> void:
 		_place(row)
 
 
+## Whether a spot lies on ground that nobody gets into yet.
+static func shut_off(of: Node3D, at: Vector3) -> bool:
+	return of.world.site.sealed.any(func(s: Dictionary) -> bool: return s.has("box") and not of.state.know(s.until) and of.zones.inside(s.box, at))
+
+
 ## A gate that stays shut to everybody until a fact of the story holds.
 func sealed(row: Dictionary) -> bool:
 	return game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.gate == row.id and not game.state.know(s.until))
@@ -89,6 +94,7 @@ func tick(dt: float) -> void:
 			_seal()
 			for row in rows: if _keeps_hours(row) and not sealed(row): row.want = 0.0 if _shut else 1.0
 			game.watch.man_opened()
+			game.crowd.people_opened()
 	var night := _night()
 	if night != _shut:
 		_shut = night

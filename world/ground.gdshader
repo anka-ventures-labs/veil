@@ -21,6 +21,10 @@ void fragment() {
 	vec4 c = texture(cover, p / span + 0.5);
 	float inside = step(abs(p.x), span * 0.5 - 1.0) * step(abs(p.y), span * 0.5 - 1.0);
 	c *= inside;
+	// The upright bank of a cut: along it and up it, or the scan would be drawn out into stripes.
+	vec2 along = vec2(dot(at.xz, vec2(-facing.z, facing.x)), at.y);
+	vec2 ax = dFdx(along), ay = dFdy(along);
+	if (abs(facing.y) < 0.3) { p = along; dx = ax; dy = ay; }
 	float fine = surface_cloud(p * 1.3);
 	float broad = surface_cloud(p * 0.11 + 5.0);
 	// Ragged edges, as slabs and bricks go missing one by one.

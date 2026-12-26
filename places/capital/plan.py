@@ -205,6 +205,10 @@ def palace():
     thing("hay_cart", 104, -318, .4); mark("hide", 104, -318, .4, what="hay_cart"); lines(["vat_lidded", "bench"], -66, -314, 1.7, 0); lines(["vat_lidded", "firewood", "log"], 74, -320, 1.8, 0); thing("vat_lidded", -14, -312.6); thing("vat_lidded", 12.6, -326.4); thing("vat_lidded", -52, -326); mark("chest", 113, -304, 1); mark("chest", -114, -312, 1)
     spot("palace_garden", 0, -318, S, t, (20, 3, 14)); spot("tower_garden", 74, -290, E, t, (12, 3, 20))
 
+    # Those who work there. Among them somebody in the right clothes is one more.
+    for id, box, most, what in (("palace_kitchen", [-108, -228, -70, -209], 8, "work"), ("palace_stores_yard", [-108, -184, -68, -162], 7, "work"), ("palace_court_walk", [-24, -192, 24, -156], 5, "walk"), ("palace_ladies_walk", [-104, -298, -70, -280], 4, "walk"), ("palace_garden_walk", [-60, -313, 60, -310], 3, "walk")): area("crowd", box, "", id=id, most=most, what=what)
+    for x, z in ((-94, -208.4), (-92, -253.4), (-98, -191.6), (-96, -300.6), (-107.6, -248), (-84, -160)): mark("home", x, z, S)
+
     # How strict: 2 in the yards that feed it, 3 past them. Who wears the right clothes is let in by the tag.
     for box, rank in (([-117, -200, -LN, -145], 2), ([-117, -262, -LN, -200], 2), ([-LN, NW, -AX, -149], 2), ([-AX, -200, AX, -145], 2), ([AX, NW, LN, -149], 3), ([-117, -331, 117, -145], 3)): area("court", box, t, rank=rank)
     for x0, z0, x1, z1 in ((-116, -329, 116, -310), (64, -308, 116, -263), (-116, -308, -64, -263)): area("garden", [x0, z0, x1, z1], t, rank=3)
@@ -653,7 +657,7 @@ def cover():
         for (x0, z0, x1, z1), v in shapes: d.rectangle([at(x0), at(z0), at(x1), at(z1)], fill=v)
         return np.asarray(im.filter(ImageFilter.GaussianBlur(blur)), np.float32) / 255
     stone = layer([(b, 255) for b in ((-AV, -118, AV, QUAY), (-240, ZS - ST, 240, ZS + ST), (-90, -118, 90, -96), (-57, -200, 57, -148), (-12, -330, 12, -308), (-240, 280, 240, QUAY), (-126, 34, -60, 92), (80, 116, 94, 218), (-204, 95, 94, 100), (-204, 112, 94, 117), (88, -118, 94, 96), (106, -118, 113, 218), (-14, 228, 14, 300), (-288, 3, -240, 13), (240, 3, 288, 13))], .6)
-    court = layer([(a["box"], 255) for a in areas if a["kind"] in ("court", "yard", "drill") and a["tag"] != "south"], .6)
+    court = layer([(a["box"], 255) for a in areas if a["kind"] in ("court", "yard", "drill") and a["tag"] != "south"] + [(a["box"], 0) for a in areas if a["kind"] == "garden" and a["tag"] == "palace"] + [(b, 235) for b in ((-114, -311, 114, -309.4), (-112, -328.6, 112, -326.6), (62, -293.5, 84, -290.5), (-90, -302, -72, -299), (-74.6, -309, -71.4, -262))], .6)
     alley = layer([(b, 230) for b in ((-234, -120, 234, -108), (-236, -44, 236, -39), (-136, -118, -128, 98), (-152, -262, -145, -108), (22, 16, 28, 222), (-28, -96, -22, 222), (146, -262, 151, -110), (-62.4, -308, -58.6, -148), (58.6, -308, 62.4, -148), (108, 96, 236, 116), (-236, 24, -60, 28), (-240, 232, 240, 280), (165, -44, 176, 116))] + [((-236, z - 2.2, -30, z + 2.2), 150) for z in LANES], .8)
     rs = np.random.default_rng(7); noise = np.zeros((SIDE, SIDE), np.float32)
     for k, amp in ((80, .5), (320, .3), (1024, .2)): noise += np.asarray(Image.fromarray((rs.random((k, k)) * 255).astype(np.uint8)).resize((SIDE, SIDE), Image.BICUBIC), np.float32) / 255 * amp
