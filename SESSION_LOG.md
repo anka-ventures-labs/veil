@@ -283,3 +283,10 @@ Not there: fists against townspeople, and wounds that show.
 - When a label changes, look for it in tests of the other folders too.
 - Next: the story of Act 3 at Last Well (`"land": "border"`, opened by the fact `place.border.open`), then Acts 4
   and 5, then docs/GIVING_BACK.md.
+
+### Act 3 and Yunjing merged
+
+- A rule that keeps him from walking into a man also pushed him back while he slipped past one, and a guard who had lost sight
+  of him turned round within a third of a second. Moves that promise something have to be measured where both stand afterwards.
+- `Watch.heat()` is what is shown and `_raw()` what is so. Name no function `ease`: GDScript has one.
+- Next: Act 4 at Yunjing (`"land": "capital"`), the palace of Act 5, then docs/GIVING_BACK.md.

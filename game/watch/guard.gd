@@ -124,6 +124,8 @@ func think(dt: float) -> void:
 	if grit < full_grit() and game.state.elapsed - hurt_at > 12.0: grit = minf(full_grit(), grit + dt * 12.0)
 	_reload = maxf(0.0, _reload - dt)
 	if staggered > 0.0 or held_by: return
+	# Somebody has just slipped past him: he looks where he was, until he turns.
+	if game.state.elapsed < passed - 0.5: return
 	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
 	_look_for_player(dt)
 	if climbing: return

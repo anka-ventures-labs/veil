@@ -84,6 +84,8 @@ var _next := false
 var _at := 0
 var _since := 9.0
 var _blow: Array = []
+## On his way round somebody, and nothing holds him off meanwhile.
+var _round := 0.0
 ## How long the blow has gone after somebody who stepped back.
 var _after := 0.0
 var _lands := 0.0
@@ -627,6 +629,7 @@ func _past(who: Node3D, way: Vector3) -> void:
 		p.slide_to(to, 0.14)
 		p.facing = atan2(-(who.global_position - to).x, -(who.global_position - to).z))
 	who.lose_sight(0.9)
+	_round = 0.5
 
 
 func _threat() -> bool:
@@ -709,6 +712,7 @@ func tick(dt: float) -> void:
 	elif _next and _wait <= 0.0:
 		_next = false
 		_go(_next_heavy, false)
+	elif _round > 0.0: _round -= dt
 	elif hostile(before) and p.doing == "" and not p.armed:
 		var off: Vector3 = p.global_position - before.global_position
 		off.y = 0.0

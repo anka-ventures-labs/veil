@@ -137,6 +137,8 @@ func _watched() -> void:
 	var long := 0.0
 	for id: String in game.cinema.book:
 		var row: Dictionary = game.cinema.book[id]
+		# She lives in another town, and he meets her there.
+		if id.get_slice("_", 0) in ["kiss", "wed", "night", "morning"] and game.court.who(id.get_slice("_", 1)) == null: continue
 		if row.place != "" and game.world.place(row.place).is_empty(): bad.append(id + " at " + row.place)
 		var here: Vector3 = game.court.who("lan").global_position
 		# As it is when the player is somewhere else: nobody is near him.

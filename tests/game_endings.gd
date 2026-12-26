@@ -94,5 +94,5 @@ func _played(place: String) -> int:
 		if most > 60.0: bad.append([id, "is too long", most])
 		await seconds(0.05)
 		if game.page == "scene": game.cinema.finish()
-	check(n > (45 if land == "" else 15) and bad.is_empty(), "%d scenes" % n, bad)
+	check((n > 45 if land == "" else n == own.size()) and bad.is_empty(), "%d scenes" % n, bad)
 	return n
