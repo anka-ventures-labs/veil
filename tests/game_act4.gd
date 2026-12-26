@@ -79,7 +79,7 @@ func _seen() -> void:
 			await seconds(0.1)
 			if game.cinema.id != id: break
 			for l: Array in s.get("says", []): if not game.cinema._cast.has(l[0]): bad.append("%s: nobody called %s" % [id, l[0]])
-			if not game.clear(cam.global_position, game.cinema._look) and cam.global_position.distance_to(game.cinema._look) < 12.0: bad.append("%s: a wall before the camera, shot %d" % [id, book[id].shots.find(s)])
+			if not game.clear(cam.global_position, game.cinema._look) and cam.global_position.distance_to(game.cinema._look) < 12.0: bad.append("%s: a wall before the camera, shot %d" % [id, game.cinema._shot])
 			if not game.clear(cam.global_position + Vector3(0, 0.02, 0), cam.global_position + Vector3(0, 0.3, 0)): bad.append("%s: the camera is in something, shot %d" % [id, book[id].shots.find(s)])
 			for c: Dictionary in game.cinema._cast.values(): if c.node.visible and c.node.global_position.y < -0.9: bad.append("%s: somebody stands in the water" % id)
 			game.cinema._next_shot()
