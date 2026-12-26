@@ -13,6 +13,8 @@ func play() -> void:
 	await _paired()
 	await _stagger()
 	await _redirect()
+	await _switches()
+	await _break_turn()
 	await _guard_timing()
 	await _ranged_switch()
 	await _spacing()
@@ -119,6 +121,14 @@ func _practice() -> void:
 	enter.pressed = true
 	game._unhandled_input(enter)
 	check(game.fight != prior and game.watch.guards.size() == 4 and game.fight.flow == 0, "Enter starts a fresh fight")
+	game._surround = true
+	game._unhandled_input(enter)
+	var group: Array = game.watch.guards
+	check(group.size() == 6 and group.filter(func(g: Node3D) -> bool: return g.captain).size() == 2, "six opponents including two captains")
+	var left: Vector3 = group[0].global_position - game.player.global_position
+	var right: Vector3 = group[1].global_position - game.player.global_position
+	check(left.length() < 2.1 and right.length() < 2.1 and left.angle_to(right) > 2.7, "the round opens with a reversal in reach")
+	game._surround = false
 	game.sparring = false
 	await seconds(0.1)
 
@@ -177,6 +187,89 @@ func _redirect() -> void:
 	check(f.approaching(h), "the queued direction survives releasing the stick")
 	await seconds(0.3)
 	check(h.grit < h.full_grit() and f.flow >= 2, "a turnaround lands without breaking the chain")
+
+
+func _switches() -> void:
+	part("One turn through two attacks")
+	for degrees: int in [180, 120, -165, -90]:
+		var g := await ring(1.45)
+		var h := one_guard(YARD + Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(degrees)) * 1.85, 0)
+		g._reload = 30.0
+		h._reload = 30.0
+		var p: Node3D = game.player
+		var rig: Node3D = p.person
+		var f: Node = game.fight
+		p.puppet = true
+		f.locked = true
+		f.foe = g
+		await seconds(0.27)
+		var yaw: float = rig.rotation.y
+		var rate := 0.0
+		var peak := 0.0
+		var jump := 0.0
+		var path := 0.0
+		var total := 0.0
+		var preview := false
+		var carried := false
+		var clip := ""
+		var view_yaw := INF
+		var swivel := 0.0
+		f.strike()
+		for tick in 45:
+			await physics_frame
+			if tick == 5:
+				var to: Vector3 = h.global_position - p.global_position
+				p.wish = Vector2(to.x, to.z).normalized().rotated(p.yaw)
+				f.strike()
+				p.wish = Vector2.ZERO
+			if f.pivoting():
+				preview = f.next_foe() == h and f.last == g and g.grit < g.full_grit() and h.grit == h.full_grit()
+				if view_yaw == INF: view_yaw = p.yaw
+			if f.approaching(h) and clip == "":
+				clip = f._blow[0]
+				carried = absf(f._entry_rate) > 1.0 and f._entry_velocity.length() > 0.1
+			if view_yaw != INF: swivel = maxf(swivel, absf(angle_difference(view_yaw, p.yaw)))
+			var angle := rad_to_deg(angle_difference(yaw, rig.rotation.y))
+			if f.flow > 0:
+				path += absf(angle)
+				total += angle
+				peak = maxf(peak, absf(angle))
+				jump = maxf(jump, absf(rate - angle))
+			rate = angle
+			yaw = rig.rotation.y
+			if f.flow >= 2: break
+		check(preview and carried, "the change of opponent preserves angular and forward speed", degrees)
+		check(peak < 17.0 and jump < 5.0, "no one-tick turn or stop between clips", [degrees, peak, jump])
+		check(path - absf(total) < 1.0 and path > 68.0, "the pivot stays on one arc", [degrees, total, path])
+		check(clip == ("turn_left" if total > 0 else "turn_right"), "the outside fist follows the turn", clip)
+		check(swivel < 0.12, "the camera holds its axis during the switch", swivel)
+		var wrist: Vector3 = rig.limb("R Hand" if total > 0 else "L Hand")
+		var miss := wrist.distance_to(h.global_position + Vector3.UP * 1.46)
+		check(f.last == h and h.grit == h.full_grit() - 32.0 and miss < 0.34, "the second punch lands once with its original damage", miss)
+
+
+func _break_turn() -> void:
+	part("A counter interrupts a queued pivot")
+	var g := await ring(1.4)
+	var h := one_guard(YARD + Vector3.RIGHT * 1.7, PI * 0.5)
+	g._reload = 30.0
+	h._reload = 30.0
+	h.spot()
+	var p: Node3D = game.player
+	p.puppet = true
+	var f: Node = game.fight
+	p.wish = Vector2.LEFT.rotated(p.yaw)
+	f.strike()
+	p.wish = Vector2.RIGHT.rotated(p.yaw)
+	f.strike()
+	p.wish = Vector2.ZERO
+	await until(func() -> bool: return f.pivoting(), 0.45)
+	check(f.pivoting() and f.next_foe() == h, "the pivot has started")
+	h.striking = 0.22
+	h.red = false
+	check(f.dodge() and f.next_foe() == null and not f._next, "the counter owns the next contact")
+	await seconds(0.65)
+	check(h.grit == h.full_grit() - 26.0 and f.flow == 2, "no queued strike leaks through the counter", [h.grit, f.flow])
 
 
 func _guard_timing() -> void:

@@ -82,6 +82,7 @@ const LEFT := ["watch", "court", "bodies", "doors", "lamps", "chests"]
 var greybox := false
 var testing := false
 var sparring := false
+var _surround := false
 
 var world: Node3D
 var settings := Settings.new()
@@ -209,6 +210,7 @@ func _ready() -> void:
 		return
 	if not testing and "--spar" in OS.get_cmdline_user_args():
 		sparring = true
+		_surround = "--surround" in OS.get_cmdline_user_args()
 		Saves.apart = "spar_"
 		_market_fight()
 		return
@@ -1430,12 +1432,26 @@ func _market_fight() -> void:
 	player.person.rotation.y = PI * 0.5
 	# Offset the arrivals. The player can rush the group or wait for a counter.
 	# Offset X/Z, initial cooldown, delay before running, captain.
-	for row: Array in [
+	var lineup := [
 		[-2.9, -0.65, 0.65, 0.0, false],
 		[0.0, 2.35, 3.4, 1.75, false],
 		[-7.2, -2.85, 4.0, 1.14, false],
 		[-24.6, 0.4, 0.0, 1.15, true],
-	]:
+	]
+	if _surround:
+		# A guard at either shoulder for the opening reversal. A second
+		# pair closes from the right as the first exchange ends.
+		player.yaw = 0.33
+		view._left_alone = 0.0
+		lineup = [
+			[-1.95, -0.48, 0.65, 0.0, false],
+			[1.84, 0.06, 3.4, 1.75, false],
+			[0.07, -3.15, 4.0, 1.14, false],
+			[-6.4, 0.45, 0.0, 1.15, true],
+			[11.0, -0.8, 0.0, 2.0, false],
+			[13.1, -1.5, 2.0, 2.55, true],
+		]
+	for row: Array in lineup:
 		var at := centre + Vector3(row[0], 0, row[1])
 		var g: Node3D = watch._enlist({"kind": "post", "at": at, "yaw": PI * 0.5}, at, false, row[4])
 		g.rotation.y = atan2(at.x - centre.x, at.z - centre.z)
@@ -1452,6 +1468,7 @@ func _market_fight() -> void:
 func to_title() -> void:
 	if sparring:
 		sparring = false
+		_surround = false
 		Saves.apart = ""
 	if not testing and world.site.id != Places.first():
 		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}

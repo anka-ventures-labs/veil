@@ -66,13 +66,18 @@ when an opponent staggers or when all eight bars fill. Keep your hands empty
 if you want to spare someone.
 
 **Market practice** starts a four-guard fight with the techniques unlocked. From the
-project directory run `bash tools/godot.sh -- --spar`. Press Enter during the fight
-to reset it. Practice has separate save slots. Return to the title screen to access
+project directory run `bash tools/godot.sh -- --spar`. For six guards, run
+`bash tools/godot.sh -- --spar --surround`. Start with the guard on the left
+and turn to the guard at your right shoulder. Press Enter to restart the same
+round. Practice has separate save slots. Return to the title screen to access
 your campaign.
 
 With empty hands, tap left mouse for a jab, cross, kick, hook, body shot and
-uppercut. Steer toward another guard as you press to switch opponents. At three
-combo points you can cross the group in a single strike. Time one press as the
+uppercut. To switch opponents, hold a direction toward the next guard and
+tap attack while the first punch is still landing. You can release the keys
+straight away. The first hit lands before you turn, and a sharp turn can
+bring the outside fist around into the second guard. At three combo points
+you can cross the group in a single strike. Time one press as the
 last move recovers to score double. Try R followed by left mouse for a kick and
 uppercut. Learned techniques take precedence over ordinary combinations.
 

@@ -107,6 +107,17 @@ var _from_pose: Array[Quaternion] = []
 var _from_hip := Vector3.ZERO
 var _blend_elapsed := 0.0
 var _blend_span := 0.0
+# Sample the outgoing motion only on the player. Express the velocity in
+# local space so it stays useful as the entire character changes facing.
+const LINKS := ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head",
+	"L UpperArm", "R UpperArm", "L Forearm", "R Forearm", "L Thigh", "R Thigh"]
+var _prior := {}
+var _prior_hip := Vector3.ZERO
+var _sample_dt := 0.0
+var _spin := {}
+var _hip_velocity := Vector3.ZERO
+var _leading := 0.0
+var _turning := 0.0
 var _strike_time := -1.0
 var _release := false
 var _over := {}
@@ -169,6 +180,18 @@ func move(velocity: Vector3, crouched := false) -> void:
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.REACTIONS
 	if dead or not (whole or ACTS.has(name_)): return 0.0
+	_spin.clear()
+	_hip_velocity = Vector3.ZERO
+	_leading = 0.0
+	_turning = turn if role == "player" and Fight.CONTACT.has(name_) else 0.0
+	if role == "player" and Fight.CONTACT.has(_act) and Fight.CONTACT.has(name_) and _sample_dt > 0.001:
+		_hip_velocity = ((_bones.get_bone_pose_position(_id.Pelvis) - _prior_hip) / _sample_dt).limit_length(1.8)
+		for id: int in _prior:
+			var delta: Quaternion = (_bones.get_bone_pose_rotation(id) * _prior[id].inverse()).normalized()
+			if delta.w < 0.0: delta = -delta
+			if delta.w < 0.999999:
+				_spin[id] = delta.get_axis() * minf(11.0, delta.get_angle() / _sample_dt)
+	_sample_dt = 0.0
 	_partner = null
 	_grounded = whole and name_ != "dodge" and not seat.is_valid()
 	if _grounded:
@@ -193,6 +216,7 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 		_blend_elapsed = 0.0
 		if name_ in Fight.REACTIONS: _blend_span = 0.05
 		elif Fight.RECEIVES.has(name_) or name_ in Fight.RECEIVES.values(): _blend_span = 0.074
+		elif not _spin.is_empty(): _blend_span = lerpf(0.104, 0.132, smoothstep(0.45, 2.4, absf(turn)))
 		else: _blend_span = 0.086 if whole and name_ != "dodge" else 0.115
 		_from_hip = _bones.get_bone_pose_position(_id.Pelvis)
 		for i in _bones.get_bone_count(): _from_pose.append(_bones.get_bone_pose_rotation(i))
@@ -211,14 +235,44 @@ func _carry_pose(dt: float) -> void:
 	var weight := smoothstep(0.0, _blend_span, _blend_elapsed)
 	if _strike_time >= 0.0:
 		# A quick reply must still arrive at the exact authored contact pose.
-		weight = maxf(weight, smoothstep(0.0, _blend_span, _strike_time))
+		var limit := _blend_span
+		if not _spin.is_empty(): limit = float(Fight.CONTACT[_act]) * 0.82
+		weight = maxf(weight, smoothstep(0.0, limit, _strike_time))
 	if weight >= 1.0 or dead:
 		_from_pose.clear()
 		return
 	var hip: int = _id.Pelvis
-	_bones.set_bone_pose_position(hip, _from_hip.lerp(_bones.get_bone_pose_position(hip), weight))
+	# The first frames still retract the outgoing fist. Fade its velocity
+	# before the next limb extends, without blending away the contact.
+	var carry := 0.048 * (1.0 - exp(-_blend_elapsed / 0.048))
+	_bones.set_bone_pose_position(hip, (_from_hip + _hip_velocity * carry).lerp(_bones.get_bone_pose_position(hip), weight))
 	for i in _from_pose.size():
-		_bones.set_bone_pose_rotation(i, _from_pose[i].slerp(_bones.get_bone_pose_rotation(i), weight))
+		var source := _from_pose[i]
+		if _spin.has(i):
+			var speed: Vector3 = _spin[i]
+			source = Quaternion(speed.normalized(), speed.length() * carry) * source
+		_bones.set_bone_pose_rotation(i, source.slerp(_bones.get_bone_pose_rotation(i), weight))
+
+
+func lead_turn(angle: float) -> void:
+	_leading = angle
+
+
+func _pivot_pose() -> void:
+	if not _grounded or not Fight.CONTACT.has(_act) or _act != _clip: return
+	var amount := _leading
+	if _strike_time >= 0.0:
+		var phase: float = _strike_time / Fight.CONTACT[_act]
+		amount = _turning * smoothstep(0.0, 0.34, phase) * (1.0 - smoothstep(0.34, 0.86, phase))
+	if absf(amount) < 0.001: return
+	# Spot the next opponent first. The shoulders trail the pivot briefly
+	# while the knees compress to drive the change of direction.
+	var bias := clampf(amount / 2.3, -1.0, 1.0)
+	var hip: int = _id.Pelvis
+	_bones.set_bone_pose_position(hip, _bones.get_bone_pose_position(hip) + Vector3.DOWN * 0.048 * absf(bias))
+	for part: Array in [["Spine", -0.11], ["Spine1", -0.09], ["Neck", 0.37], ["Head", 0.33]]:
+		var bone: int = _id[part[0]]
+		_bones.set_bone_pose_rotation(bone, Quaternion(Vector3.UP, bias * part[1]) * _bones.get_bone_pose_rotation(bone))
 
 
 func strike_frame(clip: String, share: float) -> void:
@@ -803,6 +857,12 @@ func _advance(dt: float) -> void:
 	_step = dt
 	_face_way(dt)
 	_choose()
+	if role == "player" and Fight.CONTACT.has(_act) and not dead:
+		_sample_dt = dt
+		_prior_hip = _bones.get_bone_pose_position(_id.Pelvis)
+		for key: String in LINKS:
+			var id: int = _id[key]
+			_prior[id] = _bones.get_bone_pose_rotation(id)
 	_player.advance(dt)
 	if _strike_time >= 0.0:
 		_player.seek(_strike_time, true)
@@ -816,6 +876,7 @@ func _advance(dt: float) -> void:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
 	if _level < 2 or dead: _live(dt)
 	if not dead: _swayed(dt)
+	if role == "player" and not dead: _pivot_pose()
 	_adjust_contact()
 	_show_prop()
 	_place()

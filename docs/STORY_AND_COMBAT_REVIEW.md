@@ -75,10 +75,24 @@ while keeping the impact on the right frame.
 
 ### Reading the next opening
 
-Hold a direction toward the next guard and tap attack during recoil. The
-current hit still extends fully. As the arm comes back, the hips lead the
-turn. The next attack blends from the pose on screen, including a partly
-finished recoil. The blend ends before the new strike lands.
+For a reversal in market practice, get between two guards. Punch the one
+on your left, then tap attack with the direction held toward the one on
+your right. Release the direction before the first hit lands. The first
+arm still reaches full extension. As it comes back, the head turns, the
+knees dip and the outside hand comes around to hit the second guard.
+Space can still interrupt that step to answer an incoming attack.
+
+The game remembers the direction in world space when you press. After
+contact it picks the next guard and starts the turn during recovery.
+The next attack inherits the turn speed and the movement left after
+collision checks. If the guard moves past the point directly behind you,
+the turn continues in the same direction. The camera shifts its focus
+ahead and briefly holds its angle. Manual camera input still takes effect.
+
+The two turning punches keep the original strike's damage and place in the
+combo. The animation carries the previous pose and joint velocities into
+the new move. The blend ends before contact so that the wrist, impact
+effect and guard reaction agree on where the punch landed.
 
 The nearest ready guards can close in. Others step around the sides and
 keep facing the player. During a wind-up, watch the weapon. The spear
@@ -148,8 +162,9 @@ sh tests/check.sh fight flow street watch social revision
 
 The harness uses temporary save directories and the greybox world by default.
 The flow suite checks limb contact, foot drift, hip movement, paired counters,
-stagger direction, transitions between poses, guard spacing, weapon commitment,
-close-range crossbow counters, the return to full speed, practice restarts and
-the camera during slow motion.
+stagger direction, guard spacing, weapon commitment, close-range crossbow
+counters, the return to full speed and practice restarts. Its four turn tests
+measure facing on each physics tick, check both hands at contact and track
+how far the camera moves during the switch.
 The campaign test takes shortcuts through some encounters and dialogue. The
 revision suite exercises the new actions and the save boundary before each finale.

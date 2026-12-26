@@ -27,6 +27,7 @@ const Streak := preload("res://game/player/streak.gd")
 # Origin spacing at extension, measured from the rig with room for the
 # knuckles/sole and the target's body. Separate from acquisition range.
 const SPACING := {
+	"turn_left": 1.04, "turn_right": 1.04,
 	"catch_knee": 0.73, "wrist_palm": 0.93,
 	"jab": 0.96, "cross": 1.0, "kick": 1.13, "hook": 0.90,
 	"drive": 1.16, "flying": 1.21, "parry": 1.06, "rib": 0.97, "rising": 0.89, "smash": 1.07,
@@ -91,6 +92,7 @@ const GIVES := 12.0
 ## What each blow does to him who gets it: where it lands, how hard, which limb
 ## it comes from, and the length of the visible follow-through.
 const FEEL := {
+	"turn_left": ["side", 1.32, "R Hand", 0.085], "turn_right": ["side", 1.32, "L Hand", 0.085],
 	"catch_knee": ["body", 1.77, "R Calf", 0.09], "wrist_palm": ["head", 1.61, "R Hand", 0.085],
 	"drive": ["head", 1.33, "R Hand", 0.062], "flying": ["body", 1.65, "L Foot", 0.082],
 	"rising": ["head", 1.48, "R Hand", 0.074], "rib": ["body", 1.0, "L Hand", 0.048],
@@ -115,6 +117,17 @@ var _after := 0.0
 var _lands := 0.0
 var _duration := 0.0
 var _turn_from := 0.0
+var _turn_arc := 0.0
+var _entry_rate := 0.0
+var _entry_velocity := Vector3.ZERO
+# A buffered switch starts during recoil. Keep the old victim until
+# impact and carry the actual turn rate into the next wind-up.
+var _pivot: Node3D
+var _pivot_from := 0.0
+var _pivot_arc := 0.0
+var _pivot_age := 0.0
+var _pivot_rate := 0.0
+var _pivot_span := 0.0
 var _start := Vector3.ZERO
 var _bend := Vector3.ZERO
 var _spacing := ROOM
@@ -207,8 +220,16 @@ func _release_partner() -> void:
 	if _whom.person._act == Motion.RECEIVES[_blow[0]]: _whom.person.interrupt_strike()
 
 
+func _drop_pivot() -> void:
+	if _pivot_age > 0.0: game.player.person.lead_turn(0.0)
+	_pivot = null
+	_pivot_age = 0.0
+	_pivot_rate = 0.0
+
+
 func _cancel() -> void:
 	_release_partner()
+	_drop_pivot()
 	_landing = false
 	if not _blow.is_empty(): game.player.person.interrupt_strike()
 	_countering = false
@@ -289,6 +310,15 @@ func p_free() -> bool:
 
 func striking() -> bool:
 	return not _blow.is_empty()
+
+
+## Previewing a turn never counts as an attack or grants invulnerability.
+func pivoting() -> bool:
+	return is_instance_valid(_pivot) and _pivot_age > 0.0
+
+
+func next_foe() -> Node3D:
+	return _pivot if hostile(_pivot) else null
 
 
 func busy() -> bool:
@@ -392,9 +422,11 @@ func _press(key: String) -> void:
 	if not able() or game.player.armed: return
 	_presses += 1
 	if busy() or _wait > 0.0:
+		var direction := _intent()
+		if not direction.is_equal_approx(_next_direction): _drop_pivot()
 		_next = true
 		_next_heavy = key
-		_next_direction = _intent()
+		_next_direction = direction
 		_early = _presses == 1 and on_beat()
 		return
 	_direction = _intent()
@@ -403,7 +435,9 @@ func _press(key: String) -> void:
 
 func _go(key: String, beat: bool) -> void:
 	_presses = 0
-	if not able() or game.player.armed: return
+	if not able() or game.player.armed:
+		_drop_pivot()
+		return
 	_crit = beat
 	if _since > STRING:
 		_at = 0
@@ -529,7 +563,16 @@ func end_it() -> bool:
 func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	var p: Node3D = game.player
 	var reach := float(blow[4]) + (LEAP if flow >= FREE else LUNGE)
+	# A new arrival cannot steal an already steered press. A departing
+	# target still has to pass the normal distance, floor and wall checks.
+	if at_whom == null and hostile(_pivot) and _pivot.global_position.distance_to(p.global_position) <= reach and _reachable(_pivot):
+		at_whom = _pivot
 	_whom = at_whom if at_whom else _target(reach, _direction, float(blow[4]) + LEAP)
+	var carry := pivoting() and _whom == _pivot
+	var planned := _pivot_arc if carry else 0.0
+	_entry_rate = _pivot_rate if carry else 0.0
+	_entry_velocity = (p.velocity * Vector3(1, 0, 1)).limit_length(3.2) if carry else Vector3.ZERO
+	_drop_pivot()
 	_reply = _whom != null and _whom == reply_to()
 	_reply_left = 0.0
 	_heavy = blow[0] in ["kick", "hook", "rising", "smash"] or not _does.is_empty()
@@ -542,11 +585,17 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	if _whom:
 		var to: Vector3 = (_whom.global_position - _start) * Vector3(1, 0, 1)
 		distance = to.length()
+		turn = angle_difference(_turn_from, atan2(-to.x, -to.z))
+		if carry and absf(turn) > PI - 0.35 and turn * planned < 0.0:
+			turn += signf(planned) * TAU
 		if _does.is_empty() and not _countering and not _finisher and blow[0] in ["jab", "cross", "kick", "hook", "rib", "rising", "smash"]:
-			var redirect := hostile(last) and last != _whom and flow > 0
+			var redirect := is_instance_valid(last) and last != _whom and flow > 0
+			var change := planned if carry else turn
 			# Substituting the approach preserves the chosen attack's damage
 			# and button history. A long approach is never a jab on skates.
-			if distance > 3.15 or distance > 2.55 and blow[0] == "kick":
+			if redirect and absf(change) > 1.05 and distance <= 3.35 and blow[0] in ["jab", "cross", "hook", "rib"]:
+				blow = ["turn_left" if change > 0.0 else "turn_right", 0.234, 0.40, blow[3], 1.52]
+			elif distance > 3.15 or distance > 2.55 and blow[0] == "kick":
 				blow = ["flying", 0.32, 0.54, blow[3], 1.70]
 			elif _reply or distance > 2.05:
 				blow = ["drive", 0.23, 0.39, blow[3], 1.50]
@@ -556,9 +605,9 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 		if locked: foe = _whom
 		# An arc around the outside of a crossing gives the shoulders room.
 		var side := Vector3.UP.cross(to.normalized())
-		turn = wrapf(atan2(-to.x, -to.z) - _turn_from, -PI, PI)
-		_bend = side * signf(turn) * minf(0.42, distance * 0.12) * smoothstep(0.55, 1.90, absf(turn))
+		_bend = side * signf(turn) * minf(0.36, maxf(distance - 0.95, 0.0) * 0.18) * smoothstep(0.55, 1.90, absf(turn))
 		if _whom.has_method("plant"): _whom.plant()
+	_turn_arc = turn
 	_blow = blow
 	_spacing = SPACING.get(blow[0], maxf(ROOM, float(blow[4]) - 0.35))
 	_travel = maxf(0.0, distance - _spacing)
@@ -567,7 +616,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	var quick := 1.18 if _crit or _reply else 1.0
 	_duration = maxf(float(blow[1]) / quick, 1.35 * _travel / _speed())
 	if _whom and not _countering:
-		_duration = maxf(_duration, 0.245 * smoothstep(0.5, PI, absf(turn)))
+		_duration = maxf(_duration, 0.29 * absf(turn) / PI)
 	_lands = _duration
 	_wait = _duration + (float(blow[2]) - float(blow[1])) / quick
 	_look = _duration + 0.17
@@ -602,6 +651,44 @@ func approaching(who: Node3D) -> bool:
 	return not _blow.is_empty() and who == _whom
 
 
+## Read the next opponent once, after contact. Release the steering input
+## at any time. The turn still follows the guard, even past the yaw seam.
+func _wind_into_next(dt: float) -> void:
+	var p: Node3D = game.player
+	if _follow <= 0.0 or _next_heavy == "E" or _swung > 0.4 or not able():
+		_drop_pivot()
+		return
+	if not hostile(_pivot):
+		_drop_pivot()
+		if _wait <= 0.0 or (_next_direction == Vector3.ZERO and hostile(last)): return
+		var target := _target(1.45 + (LEAP if flow >= FREE else LUNGE), _next_direction)
+		if target == null or target == last: return
+		var to: Vector3 = target.global_position - p.global_position
+		_pivot_from = p.person.rotation.y
+		_pivot_arc = angle_difference(_pivot_from, atan2(-to.x, -to.z))
+		if absf(_pivot_arc) < 0.38: return
+		_pivot = target
+		_pivot_span = lerpf(0.205, 0.288, absf(_pivot_arc) / PI)
+	# Do not spin a foot still in the air. The recovery itself is the
+	# first step of the turn, once the body can take weight again.
+	var foot := _limb.ends_with("Foot")
+	var delay := 0.098 if _landing else (0.074 if foot else 0.03)
+	_wait = minf(_wait, maxf(0.0, (0.178 if foot else 0.123) - _swung))
+	if _swung <= delay or _wait <= 0.0: return
+	_pivot_age += minf(dt, _swung - delay)
+	var u := clampf(_pivot_age / _pivot_span, 0.0, 1.0)
+	p.facing = _pivot_from + _pivot_arc * smoothstep(0.0, 1.0, u)
+	_pivot_rate = _pivot_arc * 6.0 * u * (1.0 - u) / _pivot_span
+	var line: Vector3 = (_pivot.global_position - p.global_position) * Vector3(1, 0, 1)
+	var way := line.normalized()
+	var arc := Vector3.UP.cross(way) * signf(_pivot_arc)
+	var pace := smoothstep(0.0, 0.105, _pivot_age)
+	var push := (way * clampf((line.length() - 1.24) * 1.85, 0.0, 2.65) + arc * 0.82) * pace
+	var at: Vector3 = p.global_position + push * dt
+	if not game.ray(at + Vector3.UP * 0.5, at - Vector3.UP * 0.65, 1).is_empty(): p.push = push
+	p.person.lead_turn(_pivot_arc * smoothstep(0.0, 0.096, _pivot_age))
+
+
 func _approach(dt: float) -> void:
 	var p: Node3D = game.player
 	_lands = 0.0 if _lands <= dt + 0.00001 else _lands - dt
@@ -610,9 +697,17 @@ func _approach(dt: float) -> void:
 	to.y = 0.0
 	var face := atan2(-to.x, -to.z)
 	var t := 1.0 - _lands / _duration
-	p.facing = lerp_angle(_turn_from, face, smoothstep(0.0, 0.76, t))
 	var aim: Vector3 = _whom.global_position - _start
 	aim.y = 0.0
+	# A cubic with the incoming angular velocity and zero final velocity.
+	# Follow a moving target on the original arc, not a freshly chosen
+	# shortest path each frame as the opponent crosses directly behind.
+	var turn_time := 0.90 if not _countering else 0.82
+	var a := minf(t / turn_time, 1.0)
+	var goal := lerp_angle(atan2(-aim.x, -aim.z), face, smoothstep(0.52, 1.0, t))
+	var arc := _turn_arc + angle_difference(_turn_from + _turn_arc, goal)
+	var tangent := clampf(_entry_rate * _duration * turn_time, minf(0.0, arc * 2.35), maxf(0.0, arc * 2.35))
+	p.facing = _turn_from + arc * smoothstep(0.0, 1.0, a) + tangent * a * (1.0 - a) * (1.0 - a)
 	var advance := aim.length() - _spacing
 	# Transfer from the back shoe, cover the ground, then punch from a
 	# planted lead leg. A flying kick carries momentum all the way in.
@@ -620,10 +715,14 @@ func _approach(dt: float) -> void:
 	if _blow[0] in ["kick", "spin", "sweep_low", "catch_knee"]: arrive = 0.62
 	if _blow[0] == "drive" or _travel > 0.85: arrive = 0.94
 	if _blow[0] == "flying": arrive = 1.0
-	var u := smoothstep(0.075, arrive, t)
+	var u := smoothstep(0.075 if _entry_velocity == Vector3.ZERO else 0.0, arrive, t)
 	var step := _start + aim.normalized() * advance * u + _bend * (4.0 * u * (1.0 - u)) - p.global_position
+	var v := minf(t / arrive, 1.0)
+	step += _entry_velocity * _duration * arrive * v * (1.0 - v) * (1.0 - v)
 	step.y = 0.0
-	if t >= 0.85: step = to.normalized() * (to.length() - _spacing) * (dt / maxf(dt, _lands + dt))
+	if t >= 0.85:
+		var settle := to.normalized() * (to.length() - _spacing) * (dt / maxf(dt, _lands + dt))
+		step = step.lerp(settle, smoothstep(0.85, 1.0, t))
 	# Never cross a pit or use a mantle to reach a target. Sliding checks walls.
 	if step.length_squared() > 0.000001:
 		step = step.limit_length(_speed() * dt)
@@ -692,6 +791,7 @@ func _land() -> void:
 	hit_at = game.state.elapsed
 	var way := (to * Vector3(1, 0, 1)).normalized()
 	var feel: Array = FEEL[blow[0]]
+	_limb = feel[2]
 	_follow = float(feel[3])
 	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust"]
 	var heavy := _heavy
@@ -782,8 +882,8 @@ func _impulse(clip: String, way: Vector3, power: float, finish: bool) -> Vector3
 		"rising", "wrist_palm": rise = 1.3
 		"catch_knee": rise = 0.83
 		"smash": rise = -0.70
-		"hook": side = -0.56
-		"spin", "elbow": side = 0.58
+		"hook", "turn_right": side = -0.56
+		"spin", "elbow", "turn_left": side = 0.58
 		"sweep_low": side = 0.65; rise = -0.34
 	return (way + Vector3.UP.cross(way) * side).normalized() * (3.4 if finish else clampf(power * 1.5, 1.4, 3.3)) + Vector3.UP * rise
 
@@ -796,10 +896,10 @@ func _react(who: Node3D, clip: String, way: Vector3, power: float) -> void:
 		"jab": stagger = "flinch"
 		"rising", "wrist_palm": stagger = "lifted"
 		"smash", "sweep_low": stagger = "buckle"
-		"hook", "slash":
+		"hook", "slash", "turn_right":
 			stagger = "reel_right"
 			side = -1.0
-		"spin", "elbow", "cut":
+		"spin", "elbow", "cut", "turn_left":
 			stagger = "reel_left"
 			place = "side"
 		_:
@@ -1052,14 +1152,7 @@ func tick(dt: float) -> void:
 	if _step_left > 0.0:
 		_evade(dt)
 		return
-	# Read a buffered change of direction during follow-through. Keep the
-	# contact pose through impact, then lead with the hips into the turn.
-	if _next and _blow.is_empty() and _next_direction != Vector3.ZERO and _follow > 0.0 and _swung > 0.055:
-		var ahead := atan2(-_next_direction.x, -_next_direction.z)
-		var change := angle_difference(p.person.rotation.y, ahead)
-		if absf(change) > 0.6:
-			p.facing = p.person.rotation.y + clampf(change, -1.15, 1.15)
-			_wait = minf(_wait, maxf(0.0, 0.115 - _swung))
+	if _next and _blow.is_empty(): _wind_into_next(dt)
 	if _next and _wait <= 0.0 and _blow.is_empty():
 		_next = false
 		_direction = _next_direction
@@ -1070,7 +1163,7 @@ func tick(dt: float) -> void:
 			_go(_next_heavy, _early and flow >= 2)
 	if not _blow.is_empty():
 		_approach(dt)
-	elif _round > 0.0: return
+	elif _round > 0.0 or pivoting(): return
 	elif hostile(before) and p.doing == "" and not p.armed:
 		var off: Vector3 = p.global_position - before.global_position
 		off.y = 0.0
@@ -1085,7 +1178,6 @@ func _smear(dt: float) -> void:
 	var p: Node3D = game.player
 	if not _blow.is_empty() and _lands < 0.11 or _blow.is_empty() and _swung < _follow and not _streak._edge.is_empty():
 		var limb: String = FEEL[_blow[0]][2] if not _blow.is_empty() else _limb
-		_limb = limb
 		var hand: Vector3 = p.person.limb(limb)
 		var from: Vector3 = p.chest() if not limb.ends_with("Foot") else p.global_position + Vector3(0, 0.9, 0)
 		var along := (hand - from).normalized()
@@ -1112,6 +1204,7 @@ func takes(from: Vector3, red := false) -> float:
 	strain = 0.0
 	_wait = 1.2
 	_next = false
+	_drop_pivot()
 	lock(false)
 	p.person.act("hit")
 	game.ui.hud.tell("Your guard is broken")

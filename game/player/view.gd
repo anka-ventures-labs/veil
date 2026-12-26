@@ -34,6 +34,9 @@ var _knock := Vector2.ZERO
 var _fighting := 0.0
 var _crowded := 0.0
 var _centre := Vector3.ZERO
+var _pan := Vector3.ZERO
+var _framed: Node3D
+var _switch := 0.0
 var _left_alone := 9.0
 var _side := 0.0
 var _from_yaw := 0.0
@@ -205,24 +208,43 @@ func tick(dt: float) -> void:
 ## that he does not stand before the man he fights. It gives way to the hand.
 func _brawl(p: Node3D, dt: float) -> void:
 	_left_alone += dt
-	var foe: Node3D = game.fight.before if is_instance_valid(game.fight.before) else null
+	var foe: Node3D = game.fight.next_foe()
+	if not foe and is_instance_valid(game.fight.before): foe = game.fight.before
 	var on: bool = foe != null and foe.up() and game.settings.of("fight_view") and not p.holding and not p.drawn and p.doing in ["", "take"]
-	_crowded = lerpf(_crowded, game.fight.pressure if on else 0.0, 1.0 - exp(-3.0 * dt))
+	# Hold the viewing axis through a switch. The previous and next
+	# opponents stay on the same sides of the frame while the player turns.
+	_switch = maxf(0.0, _switch - dt)
+	if on:
+		if is_instance_valid(_framed) and foe != _framed and game.fight.flow > 0:
+			_switch = 0.44
+		_framed = foe
+	elif _fighting <= 0.0: _framed = null
+	var switching := smoothstep(0.0, 0.28, _switch)
+	var room := maxf(float(game.fight.pressure), switching * 0.8) if on else 0.0
+	_crowded = lerpf(_crowded, room, 1.0 - exp(-3.0 * dt))
 	_fighting = move_toward(_fighting, 1.0 if on else 0.0, dt * (2.2 if on else 1.2))
 	# Follow the crossing in world space. A quick change of targets pans
 	# toward the new pair without swinging the camera behind the player.
 	var to: Vector3 = (foe.global_position - p.global_position) if on else Vector3.ZERO
 	to.y = 0.0
 	var centre: Vector3 = p.global_position + to.limit_length(3.4) * 0.32
-	if _fighting <= 0.0 or _centre.distance_to(centre) > 6.0: _centre = p.global_position
-	_centre = _centre.lerp(centre, 1.0 - exp(-13.0 * dt))
+	if _fighting <= 0.0 or _centre.distance_to(centre) > 6.0:
+		_centre = p.global_position
+		_pan = Vector3.ZERO
+	# Critically damp the focus, including through changes in hit-stop.
+	var frequency := lerpf(26.0, 18.0, switching)
+	var offset := _centre - centre
+	var drift := (_pan + frequency * offset) * dt
+	var fade := exp(-frequency * dt)
+	_centre = centre + (offset + drift) * fade
+	_pan = (_pan - frequency * drift) * fade
 	if not on or _left_alone < 0.6 or to.length() > 4.5: return
 	if p.wish.length() > 0.5 and not game.fight.locked: return
 	var line := atan2(-to.x, -to.z)
 	var angle := angle_difference(p.yaw, line + ASIDE)
 	var crowd := smoothstep(0.0, 0.65, _crowded)
 	var speed := lerpf(3.2, 0.45, crowd)
-	var limit := lerpf(2.6, 0.38, crowd) * dt
+	var limit := lerpf(2.6, 0.38, crowd) * dt * (1.0 - switching)
 	p.yaw = wrapf(p.yaw + clampf(angle * (1.0 - exp(-speed * dt)), -limit, limit), -PI, PI)
 	p.pitch = lerpf(p.pitch, -0.31 - 0.20 * _crowded, 1.0 - exp(-3.0 * dt))
 

@@ -17,6 +17,7 @@ const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist
 const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right"]
 const RECEIVES := {"parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
 const CONTACT := {
+	"turn_left": 0.25, "turn_right": 0.25,
 	"catch_knee": 0.23, "drawn": 0.23, "wrist_palm": 0.24, "bound_arm": 0.24, "opened": 0.17,
 	"jab": 0.16, "cross": 0.21, "hook": 0.25, "kick": 0.31,
 	"palm": 0.28, "elbow": 0.24, "spin": 0.33, "sweep_low": 0.39, "shoulder": 0.25,
@@ -25,6 +26,20 @@ const CONTACT := {
 }
 ## name: [seconds, loops, [time, what differs from STAND] ...]
 const MOVES := {
+	# The outside fist travels around with the change of facing. Hands
+	# switch, but both turns recover to the same left-foot-forward guard.
+	"turn_left": [0.56, false, [0.0, {}],
+		[0.08, {"hip": Vector3(-0.08, -0.21, -0.02), "turn": -0.65, "twist": -0.27, "lean": 0.29, "L": Vector3(0.17, 1.36, 0.32), "R": Vector3(-0.39, 1.08, 0.03), "lf": Vector3(0.19, 0.19, 0.27)}],
+		[0.16, {"hip": Vector3(-0.06, -0.14, 0.11), "turn": -0.12, "twist": -0.4, "lean": 0.22, "L": Vector3(0.13, 1.44, 0.31), "R": Vector3(-0.49, 1.36, 0.52), "re": Vector3(-1, -0.4, -0.38), "lf": Vector3(0.19, 0.22, 0.42), "rf": Vector3(-0.19, 0.2, -0.38), "rt": 0.71}],
+		[0.25, {"hip": Vector3(0.025, -0.10, 0.2), "turn": 0.24, "twist": 0.59, "lean": 0.17, "L": Vector3(0.28, 1.32, 0.19), "R": Vector3(-0.03, 1.47, 0.91), "re": Vector3(-1, -0.18, -0.32), "lf": Vector3(0.2, 0.10, 0.42), "rf": Vector3(-0.15, 0.14, -0.27), "rt": 0.8}],
+		[0.32, {"hip": Vector3(0.09, -0.14, 0.17), "turn": 0.48, "twist": 0.62, "lean": 0.24, "R": Vector3(0.31, 1.39, 0.69), "re": Vector3(-1, -0.25, -0.16), "L": Vector3(0.31, 1.26, 0.1), "lf": Vector3(0.2, 0.10, 0.42), "rt": 0.57}],
+		[0.56, {}]],
+	"turn_right": [0.56, false, [0.0, {}],
+		[0.08, {"hip": Vector3(0.075, -0.22, 0.0), "turn": -0.13, "twist": 0.28, "lean": 0.26, "R": Vector3(-0.10, 1.36, 0.27), "L": Vector3(0.38, 1.1, 0.2), "lf": Vector3(0.16, 0.21, 0.23)}],
+		[0.16, {"hip": Vector3(0.06, -0.16, 0.12), "turn": -0.37, "twist": 0.21, "lean": 0.22, "R": Vector3(-0.14, 1.45, 0.27), "L": Vector3(0.51, 1.36, 0.55), "le": Vector3(1, -0.32, -0.35), "lf": Vector3(0.16, 0.21, 0.46), "rf": Vector3(-0.18, 0.2, -0.39), "rt": 0.7}],
+		[0.25, {"hip": Vector3(-0.035, -0.11, 0.20), "turn": -0.66, "twist": -0.41, "lean": 0.17, "R": Vector3(-0.24, 1.33, 0.2), "L": Vector3(0.035, 1.47, 0.91), "le": Vector3(1, -0.15, -0.3), "lf": Vector3(0.13, 0.1, 0.49), "rf": Vector3(-0.23, 0.13, -0.29), "rt": 0.69}],
+		[0.32, {"hip": Vector3(-0.08, -0.15, 0.16), "turn": -0.89, "twist": -0.48, "lean": 0.22, "L": Vector3(-0.29, 1.38, 0.71), "le": Vector3(1, -0.07, -0.24), "R": Vector3(-0.32, 1.32, 0.14), "lf": Vector3(0.13, 0.1, 0.49), "rt": 0.38}],
+		[0.56, {}]],
 	"fists": [1.6, true, [0.0, {}], [0.8, {"hip": Vector3(0.01, -0.09, 0.01), "L": Vector3(0.10, 1.385, 0.37), "R": Vector3(-0.12, 1.345, 0.23)}], [1.6, {}]],
 	# Travel is in the character controller. Feet lift during the crossing and
 	# the front heel comes down before the knuckles arrive.
