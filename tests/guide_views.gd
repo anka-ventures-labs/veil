@@ -110,7 +110,7 @@ func _begin() -> void:
 		await seconds(0.24)
 		await shot("fight_punch")
 		await seconds(0.5)
-		game.fight.kick()
+		game.fight.strike(true)
 		await seconds(0.32)
 		await shot("fight_kick")
 		game.fight.lock(false)

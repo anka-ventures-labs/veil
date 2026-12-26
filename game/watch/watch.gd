@@ -46,6 +46,12 @@ var step_loud := 0.0
 var step_at := -9.0
 ## When a blow last fell on the player.
 var blow_at := -9.0
+## A short memory of the last approach, even if it was interrupted.
+## This belongs to the encounter, never to a saved guard or a global timer.
+var attack_axis := Vector3.ZERO
+var attack_at := -9.0
+var attack_run := 0
+var since_red := 0
 ## The worst that anybody has told of him or seen: stars, until when, and what it was.
 var crime := {"stars": 0, "until": -1.0, "words": ""}
 ## Who can see the player now: {guards, people}. Counted a few times a second.
@@ -186,10 +192,15 @@ func tick(dt: float) -> void:
 		if not g.visible: continue
 		g.stride(dt)
 		if not g.up(): continue
+		g.advance_blow(dt)
+		g.think_time += dt
 		if g.meter > 0.02 and g.away < 90.0: watchers.append(g)
 		# Near ones think eight times a second, far ones once.
 		var every := 7 if g.away < 60.0 or g.mind == g.Mind.HUNT else (20 if g.away < 130.0 else 55)
-		if (_turn + g.id) % every == 0: g.think(every * dt)
+		if (_turn + g.id) % every == 0:
+			# One decision can span several different impact speeds.
+			g.think(g.think_time)
+			g.think_time = 0.0
 	_hear(dt)
 	hunt.tick(dt)
 	for w: String in unrest.keys():
@@ -566,7 +577,7 @@ func ladder_to(at: Vector3) -> Dictionary:
 ## One man leaves the fight for the drum. Stop him and it stays quiet for a
 ## good while.
 func send_runner(ward: String, near: Vector3) -> void:
-	if _drums.is_empty() or wards.has(ward) or _runner_wait.has(ward): return
+	if game.sparring or _drums.is_empty() or wards.has(ward) or _runner_wait.has(ward): return
 	for g in guards:
 		if g.runner and g.up(): return
 	var drum := drum_of(ward)

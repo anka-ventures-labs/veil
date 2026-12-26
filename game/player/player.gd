@@ -361,7 +361,8 @@ func _keep_above() -> void:
 
 func _on_foot(dt: float, wading: bool) -> void:
 	var go := wish.limit_length(1.0)
-	if game.fight.busy(): go = Vector2.ZERO
+	var combat_step: bool = game.fight.busy() or game.fight.pivoting()
+	if combat_step: go = Vector2.ZERO
 	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and not laden() and not winded and go.y < 0.35 and not wading and not game.fight.locked
 	stamina = clampf(stamina + (-dt / (RUNS * game.training.wind()) if running else dt / 9.0), 0.0, 1.0)
 	# Out of breath he walks until a third of it is back.
@@ -384,6 +385,9 @@ func _on_foot(dt: float, wading: bool) -> void:
 	var grip := 1.6 if not floor_ else (9.0 if goal.length() > speed() else 14.0)
 	if push != Vector3.ZERO: grip = 90.0
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(goal, grip * dt * maxf(1.0, pace * 0.45))
+	# A strike plans each step including acceleration and braking. Applying
+	# locomotion inertia again would slide past the foot plant on a switch.
+	if combat_step and floor_: flat = push
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if not floor_:
@@ -391,14 +395,17 @@ func _on_foot(dt: float, wading: bool) -> void:
 		_fall = minf(_fall, velocity.y)
 		if go.y < -0.3 and not puppet and Input.is_action_pressed("jump"): try_mantle()
 		if doing != "": return
-	if floor_ and goal.length() > 0.3: _step_up(goal.normalized())
+	if floor_ and goal.length() > 0.3 and not combat_step: _step_up(goal.normalized())
 	_behind = move_toward(_behind, 0.0, dt * maxf(1.6, _behind * 9.0))
 	move_and_slide()
 	if is_on_floor() and not _was_floor: _land()
 	_was_floor = is_on_floor()
 	if _was_floor:
 		_fall = 0.0
-		_walked += speed() * dt
+		# A lunging or airborne attack has an authored landing. Counting
+		# root travel here would play several running steps in midair.
+		if game.fight.striking() or game.fight.pivoting(): _walked = 0.0
+		else: _walked += speed() * dt
 		if _walked > (0.95 if running else (0.62 if crouched else 0.74)):
 			_walked = 0.0
 			_step()
@@ -425,9 +432,17 @@ func _step_up(dir: Vector3) -> void:
 		return
 
 
-func _step() -> void:
+func plant_step(landing: bool) -> void:
+	if gone or not is_on_floor(): return
+	# The swing already alerted nearby guards. Only a separate landing
+	# should be heard twice, or a short step spoils a surprise attack.
+	_step(landing)
+	if landing: game.cues.play("land_low", global_position)
+
+
+func _step(alert := true) -> void:
 	var surface := "water" if in_water() else str(game.world.surface_at(global_position))
-	game.watch.noise(global_position, Senses.step(surface, speed(), crouched), "step")
+	if alert: game.watch.noise(global_position, Senses.step(surface, speed(), crouched), "step")
 	var cue := "step_" + (surface if surface in ["stone", "earth", "wood", "tile", "water"] else "stone")
 	if surface == "tile" and running and randf() < 0.08: game.cues.play("tile_slip", global_position)
 	game.cues.play(cue, global_position, 14.0 if crouched else (0.0 if running else 6.0))
@@ -700,7 +715,7 @@ func _show(dt: float) -> void:
 	elif not armed and not holding and not game.fight.locked and flat.length() > 0.3 and doing == "": turn = atan2(-flat.x, -flat.z)
 	facing = INF
 	person.position.y = -_behind
-	person.rotation.y = lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
+	person.rotation.y = turn if game.fight.striking() or game.fight.pivoting() else lerp_angle(person.rotation.y, turn, 1.0 - exp(-11.0 * dt))
 	person.move(velocity, crouched)
 
 

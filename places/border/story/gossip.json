@@ -17,15 +17,15 @@
   "lines": [
    [
     0,
-    "Three months without pay."
+    "Three months without wages. Wu says the silver's on the road."
    ],
    [
     1,
-    "The general says it is on the road."
+    "You guard that road. Have you seen a pay cart?"
    ],
    [
     0,
-    "I guard the road. There is nothing on it."
+    "I've seen two weddings and a very slow goat."
    ]
   ],
   "gives": []
@@ -48,15 +48,15 @@
   "lines": [
    [
     0,
-    "I bring straw to the fort every morning. By day nobody stops you on the main street."
+    "I bring straw to the fort every morning. Anyone can walk up the main street in daylight."
    ],
    [
     1,
-    "And behind it?"
+    "How do I get round the back?"
    ],
    [
     0,
-    "North side is headquarters. Go near that gate and they stop you fast. The kitchen door is on the east side. It is only one man, and he is always cold."
+    "Take the north lane by the wall. The sentries watch the gate."
    ]
   ],
   "gives": []
@@ -79,19 +79,19 @@
   "lines": [
    [
     0,
-    "Did you see smoke from the towers on your way?"
+    "Did you see smoke from the beacons on the way in?"
    ],
    [
     1,
-    "No. Two of them had nobody on top."
+    "Two towers didn't even have men on them."
    ],
    [
     0,
-    "Then where are the men?"
+    "Where did the sentries go?"
    ],
    [
     1,
-    "In the camp. All of them are in the camp."
+    "Try the camp. They're calling everybody back."
    ]
   ],
   "gives": []
@@ -115,19 +115,19 @@
   "lines": [
    [
     0,
-    "They told us two weeks. It has been two months."
+    "They sent me here for a fortnight. My son's two months old now."
    ],
    [
     1,
-    "What are we waiting for?"
+    "What's keeping us here?"
    ],
    [
     0,
-    "For him to decide which way we march."
+    "Wu hasn't told us which way we're marching."
    ],
    [
     1,
-    "Which way is there? There is the desert, and there is home."
+    "There's only one road with food at the end of it."
    ]
   ],
   "gives": []
@@ -151,15 +151,15 @@
   "lines": [
    [
     0,
-    "He was here again last night."
+    "He was back at the shrine last night. Stayed till dawn."
    ],
    [
     1,
-    "The general? What does he pray for?"
+    "General Wu? What did he pray for?"
    ],
    [
     0,
-    "He doesn't. He counts the names on the stone."
+    "I heard him reading the names of the dead. He knew which ones had children."
    ]
   ],
   "gives": []
@@ -183,23 +183,23 @@
   "lines": [
    [
     0,
-    "My wife wrote to me. She asks when I come home."
+    "My wife wants to know when I'm coming home."
    ],
    [
     1,
-    "Tell her: soon. We march on Lingzhou."
+    "Soon. We're marching on Lingzhou."
    ],
    [
     0,
-    "Lingzhou is home. Why would we march on it?"
+    "My family lives there. Why would we attack our own city?"
    ],
    [
     1,
-    "Because they have grain, and we have not. The general gives the order any day now."
+    "They have grain. We haven't eaten in two days."
    ],
    [
     0,
-    "There's a poster about it on the notice board. It says that we do it to catch a ghost."
+    "Then why does the notice at the inn say we're hunting a ghost?"
    ]
   ],
   "gives": [
@@ -226,19 +226,19 @@
   "lines": [
    [
     0,
-    "Why do we guard a tent with letters in it?"
+    "Why does Inspector Pei need two men to guard a bundle of letters?"
    ],
    [
     1,
-    "Because the inspector says so. He gives us meat. Do you want to go back to one bowl a day?"
+    "He feeds us meat. You fancy going back to gruel?"
    ],
    [
     0,
-    "Nine letters, all from the general. He never sent one of them."
+    "All nine have Wu's seal. Pei was supposed to send them south."
    ],
    [
     1,
-    "Not so loud. They're on the table in the officers' tent, and that's where they stay."
+    "Keep your voice down. Leave them on the table in the officers' tent by the camp entrance."
    ]
   ],
   "gives": [
@@ -265,15 +265,15 @@
   "lines": [
    [
     0,
-    "I passed a whole company on the road. They were singing."
+    "A whole company passed me on the road this morning. Singing, would you believe it?"
    ],
    [
     1,
-    "Soldiers? What did they take?"
+    "Did they take anything?"
    ],
    [
     0,
-    "Nothing. One of them asked me the way. He's been here for four years, and he asked me the way home."
+    "One asked me for directions. Four years on the frontier and he'd forgotten the way home."
    ]
   ],
   "gives": []

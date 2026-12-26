@@ -1,35 +1,27 @@
 {
 "radio":{"look":"black","lines":[
- {"text":"You go through every net twice. Medevac, air, the boss, the truck."},
- {"text":"Nothing. No satellites either. The North Star is where it should be, and there is not one light under it that is not a fire."},
- {"text":"On the last net, for about a second, somebody keys a handset. No voice. Click. Click click."},
- {"text":"Then a woman screams, and that is not on the radio."}]},
+ {"text":"You try the convoy, the airfield and the emergency channel."},
+ {"text":"All you hear is static. Then the receiver light blinks."},
+ {"text":"Three clicks. The signal Dolan asked for just before the crash."},
+ {"text":"A scream comes from the farm below."}]},
 "first_night":{"look":"black","lines":[
- {"text":"They give you the warm end of the kang. Nobody asks what is in the long case."},
- {"text":"You are eleven hundred years from a phone, or eleven thousand miles, or both. You try to feel something about it and fall asleep in the middle."},
- {"text":"By morning there is a new thing on the doorstep: an egg. Then another, from another house. People have begun to leave them the way they leave them for the thunder."}]},
+ {"text":"Zhou gives you the warm end of the brick bed. Lan stays up mending sacks."},
+ {"text":"You ask why she sews the corners in red. “So we can tell our seed from the grain we sell.”"},
+ {"text":"“How did Kou know which ones to take?” She pulls the thread tight. “That's what I want to know.”"}]},
 "ghost":{"look":"black","lines":[
- {"text":"Two offices empty in a winter. At the gates they have put up a drawing. It has horns."},
- {"text":"In the teahouse there are already four versions. In one you are a general struck by lightning, who gives it back to those who deserve it. In another you are nine feet tall, which will be useful."},
- {"text":"They have a name for you now. They lower their voices for it, and then they smile, which is the part you did not expect."},
- {"text":"The Lightning Ghost."}]},
+ {"text":"A new drawing goes up at the city gates. The watch has given you horns."},
+ {"text":"In Su Yin's teahouse, a boy stands on a stool and tells the story of Stone Ford."},
+ {"text":"His mother pulls him down when a patrol walks in. One of the guards asks how the story ends."},
+ {"text":"The boy grins. “The Lightning Ghost gets away.”"}]},
 "taken":{"look":"black","lines":[
- {"text":"They came at the second watch, with a list and no lamps. She had made the beds before she went with them."},
- {"text":"Vega went out through the drying loft with six men who could walk. The rest could not."},
- {"text":"You were somewhere else."}]},
+ {"text":"The watch came for Abbess Qiao after dark. They had the names and bed numbers of everyone they wanted."},
+ {"text":"Vega got six patients over the roof before the soldiers reached the ward."},
+ {"text":"Nine others couldn't walk."}]},
 "wind":{"look":"storm","lines":[
- {"text":"The wind has gone round to the west. Old Tian takes in the drying racks without being told."},
- {"text":"There is a colour coming up behind the mountain. You have seen it once before, through a windscreen."},
- {"text":"On the radio, very faint, under the hiss: click. Click click."}]},
-"home":{"look":"storm","lines":[
- {"text":"You walk into it the way you would walk into the sea."},
- {"text":"Behind you somebody is calling, and then there is no behind."},
- {"who":"Captain Dolan","text":"Tang. Tang, count off."},
- {"text":"There is a hood in front of you, and a windscreen, and beyond that a road. One of the five seats is empty and nobody can remember hitting anything."},
- {"text":"In your jacket there is an egg. It is still warm."}]},
-"stay":{"look":"black","lines":[
- {"text":"You sit on the wall of the broken shrine and watch it go by. It is very beautiful from the side."},
- {"text":"Click, says the radio. Click click. You key the handset, twice, for whoever is driving."},
- {"text":"Then it is an ordinary morning. Somebody's barrow has a bad wheel. There is a paper under a stone at the roadside, with a name on it."}]},
+ {"text":"The western sky turns the colour of the road the day you lost the truck."},
+ {"text":"You turn on your radio. Three clicks, the last one cut short."},
+ {"text":"This time a voice follows. “Tang, it's Dolan. If you're out there, move toward my voice.”"}]},
+"home":{"look":"black","epilogue":true,"lines":[{"text":"Dolan drives. For eleven hours, you tell him everything you remember about Stone Ford."},{"text":"At the airfield he hands you a piece of red thread. It was caught in the buckle of your seat belt."}]},
+"stay":{"look":"black","epilogue":true,"lines":[{"text":"The dust settles on the empty road. You wait until the receiver light goes out."},{"text":"Down in the yard, a wheel comes off the barrow. Tian shouts up the hill for his nephew. You go home."}]},
 "kit":{"look":"black","lines":[
- {"text":"Your equipment is all here: sniper rifle, silenced pistol, knife, binoculars, night vision goggles, body armor, flashbangs, smoke grenades, two med kits and food."}]}}
+ {"text":"The case is dry. Your weapons, optics, armour and medical supplies survived. Check your inventory before you leave."}]}}

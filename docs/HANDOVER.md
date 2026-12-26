@@ -15,9 +15,18 @@ Never push there what does not play from the farmhouse to the end.
 | 2 The City | Lingzhou | Done. Jin Luo. Lan teaches riding early in it |
 | 3 The Border | Last Well | Done. General Wu |
 | 4 The Capital | Yunjing | Done. Grand Steward Cao |
-| 5 The Palace | Built, north of Yunjing: courts, halls, five ways in, a high tower | **Not written.** The old ending still plays: the Emperor in the Jade Palace in Lingzhou, then the storm |
+| 5 The Palace | Lingzhou and Stone Ford | The public grain count, the Emperor's hearing, the optional ferry pursuit and the last radio call. The future finale in Yunjing's palace remains unwritten. |
 
-Horses, fights after Arkham and Sifu, stealth, disguise, courting, hideouts and travel are in all of them. To look at a place
+The combined campaign has 29 main missions and 41 optional ones. Cao's showdown is in Yunjing. His paymaster takes
+the ledgers downriver in *Six Chests*. Read the shipping notice outside the Lingzhou teahouse after the hearing
+to start the fourteen-hour clock. See [the story guide](STORY.md) and [the combat review](STORY_AND_COMBAT_REVIEW.md).
+
+Save version 8 reads the earlier campaigns. An active pursuit from the public-count build keeps its remaining
+time and selected route. A save already at the final decision keeps that choice open. Earlier builds cannot load
+a version 8 save.
+
+Use market practice to try all seven learned techniques in the four-, six- and sixteen-guard fights.
+To look at a place
 without playing up to it: `sh tools/play.sh place=border` or `place=capital`.
 
 ## Next, in this order
@@ -36,7 +45,7 @@ without playing up to it: `sh tools/play.sh place=border` or `place=capital`.
 - The women of Acts 3 and 4 share faces with others: there are eight faces of women in the kit.
 - Sounds of horses are made by code, not recorded, and nobody has listened to them. `tests/sound.gd`, `sound_town.gd` and `sound_storm.gd` fail:
   they want a recording for every cue, and the newer cues have only what `game/cues.gd` makes up. They are not in `tests/check.sh`.
-- Old dialogue, letters and overheard talk from before the Acts still have their old wording. Somebody else rewrites them. Everything new is in plain English.
+- Check rewritten dialogue, letters and overheard clues against the route players actually take. Watch when the four personal conversations for each of the 26 relationships play.
 - Not built: a boat that he steers himself, swimming (he wades), saddlebags, jumping from horse to horse, a bow from the saddle as something that is taught.
 - In the last fight of Act 4 the marker always shows the real Cao, which weakens his trick with the doubles.
 - Yunjing's buildings are at the limit of 180 MB and a little over: the next one has to replace one. With the palace open 134 guards are about.

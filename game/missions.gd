@@ -13,6 +13,7 @@ extends RefCounted
 ##   lost, else   conditions that take the chance away, and what then happens
 ##   stand  {perch}: where it is done from. He is led there first
 ##   look   it is done by looking: with the binoculars or through the scope
+##   deal   attack, search or carry the marked person. Otherwise speak to them.
 ##   then   results when it is done
 
 const Places := preload("res://places/places.gd")
@@ -81,6 +82,9 @@ func chosen(id: String) -> Dictionary:
 	if all.is_empty(): return {}
 	var want: String = state.missions.get("ways", {}).get(id, "")
 	for o: Dictionary in all: if o.id == want: return o
+	# Evidence can suggest a lead. Never replace the player's own choice.
+	for o: Dictionary in all:
+		if o.has("suggest") and story.holds(o.suggest): return o
 	return all[0]
 
 
@@ -309,6 +313,8 @@ func time_left(id: String) -> float:
 
 
 static func span(hours: float) -> String:
+	# A deadline minus the current time can fall a few ulps below a whole hour.
+	hours = snappedf(hours, 0.0000001)
 	if hours < 1.0: return "%d min" % maxi(1, int(hours * 60.0))
 	if hours < 24.0: return "%d h" % int(hours)
 	return "%d d %d h" % [int(hours / 24.0), int(fmod(hours, 24.0))]
@@ -321,6 +327,9 @@ static func _hour(h: float) -> String:
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:
+	# Before the radio scene, step 1 already meant the final choice.
+	if int(state.missions.at.get("weather", -1)) == 1 and not state.know("storm.listen"):
+		go("weather", "choose")
 	# An older save may say only what comes next.
 	if state.missions.has("next"):
 		var next: String = state.missions.next

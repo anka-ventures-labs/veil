@@ -3,7 +3,7 @@ extends RefCounted
 ## from where people stand. All of it goes into a save.
 
 const Places := preload("res://places/places.gd")
-const VERSION := 7
+const VERSION := 8
 ## Health of a man in one piece. More than anybody else here has.
 const FULL := 150.0
 ## And what is a whole man for him who has trained for it.

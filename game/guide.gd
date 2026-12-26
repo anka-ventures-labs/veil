@@ -112,10 +112,11 @@ func goal() -> Dictionary:
 	if mark.has("shelter"): return {"at": to, "kind": "shelter", "does": "Build your hideout", "radius": 3.0}
 	if mark.has("who"):
 		var who: Node3D = game.court.who(mark.who)
+		# Dialogue and confrontation can have the same wording. Only an
+		# explicit action on a person, such as searching them, needs a body.
+		var deal: bool = s.get("deal", false)
 		if who and not who.up():
-			var talks: bool = ["Talk", "Ask", "Tell", "Show", "Bring", "Give"].any(func(w: String) -> bool: return s.text.begins_with(w))
-			return {"at": to, "kind": "wait" if talks else "body", "does": "Wait until %s wakes up" % who.title if talks else s.text, "radius": 2.0, "who": who}
-		var deal: bool = s.has("way") and not s.text.begins_with("Talk") and not s.text.begins_with("Ask") and not s.text.begins_with("Tell") and not s.text.begins_with("Show") and not s.text.begins_with("Bring")
+			return {"at": to, "kind": "body" if deal else "wait", "does": s.text if deal else "Wait until %s wakes up" % who.title, "radius": 2.0, "who": who}
 		return {"at": to, "kind": "deal" if deal else "talk", "does": s.text if deal else "Talk to %s" % who.title, "radius": 2.0, "who": who}
 	if mark.has("stage"):
 		var all := objects()

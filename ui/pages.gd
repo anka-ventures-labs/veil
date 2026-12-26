@@ -86,7 +86,7 @@ func rows(kind: String) -> Array[Dictionary]:
 			out.append({"label": "Stay a while longer", "act": func() -> void:
 				game.state.facts.erase("boat.leaving")
 				game.open("")})
-			out.append({"label": "Leave, and let the city go on", "act": _finish})
+			out.append({"label": "Leave Lingzhou and see the ending", "act": show_epilogue})
 		"epilogue": out.append({"label": "Go on", "act": _next_leaf})
 		"tale": out.append({"label": "Go on", "act": game.turn_tale})
 		"scene": out.append({"label": "Go on", "act": game.cinema.hurry})
@@ -205,7 +205,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Key hints", "strip", [true, false], ["On", "Off"], "The most useful keys, along the bottom.")
 	out.append({"label": "Fighting", "head": true})
 	_pick(out, "Blood", "blood", [true, false], ["On", "Off"])
-	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "When you beat the last enemy near you.")
+	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "Briefly slow the action on impact. The final knockout lasts a little longer.")
 	_pick(out, "Fight camera", "fight_view", [true, false], ["On", "Off"], "Turns the view so that you see who you are fighting.")
 	_pick(out, "Takedown camera", "closeup", [true, false], ["On", "Off"], "Shows takedowns from the side.")
 	out.append({"label": "Mouse and keys", "head": true})
@@ -344,7 +344,7 @@ func _wait(out: Array[Dictionary], sleep: bool) -> void:
 	if not sleep: out.append({"label": "Don't wait", "act": game.open.bind("")})
 
 
-func _finish() -> void:
+func show_epilogue() -> void:
 	closing = game.finish()
 	leaf = 0
 	game.open("epilogue")

@@ -154,12 +154,17 @@ func _find_grip() -> void:
 			return
 	for who: Node3D in game.around(at, 3.0):
 		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
-		if can_take(who) and who.steed == null:
+		# A perfect counter opens the grip during the last part of the return.
+		# Keep that prompt out of ordinary attack strings.
+		if who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.staggered > 0.0:
+			if game.fight.approaching(who) and not game.fight.counter_open(who): continue
+			if game.state.elapsed < who.grab_after: continue
+		if can_take(who) and who.steed == null and game.clear(p.chest(), who.eye()):
 			grip = {"label": "", "who": who, "how": ""}
 			_last = grip
 			_last_at = game.state.elapsed
 			return
-	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and _last.who.global_position.distance_to(at) < 2.4: grip = _last
+	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and can_take(_last.who) and _last.who.global_position.distance_to(at) < 2.4 and game.clear(p.chest(), _last.who.eye()): grip = _last
 
 
 func _can_be_had(who: Node3D) -> bool:
@@ -375,7 +380,7 @@ func _stones_at_lamps() -> void:
 ## Is a blow on its way that could be turned now?
 func coming() -> bool:
 	for g: Node3D in game.around(game.player.global_position, 3.0):
-		if g.get("striking") != null and not g.ranged and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY: return true
+		if g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY: return true
 	return false
 
 

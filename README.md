@@ -2,13 +2,14 @@
 
 A single-player open-world stealth game for desktop. A Delta Force sniper drives into a
 sandstorm and wakes in a farmhouse under a mountain, an hour's walk and eleven centuries
-from anybody he knows. By day he is a farmer's simple nephew with a barrow. By night, and
-from the woods above the walls, he is what the city has begun to call the Lightning Ghost.
+from anybody he knows. The family that saved him has already paid its winter tax.
+A captain comes to collect it again, carrying a drawing of the three red stitches
+on their seed sacks. In Lingzhou, people start telling stories about a Lightning Ghost.
 
 Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
 streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
 scanned materials, recorded sound and measured light. City and country are one
-continuous place, and a garrison town on the desert's edge and a capital by a river can be travelled to. The campaign has five acts, each of its great men can be dealt with
+continuous place. The caravan road leads to Last Well, and a grain ship takes you to Yunjing. The campaign has five acts, each of its great men can be dealt with
 alive, and the city remembers how it was done.
 
 ![The market street in the afternoon](docs/pictures/market.jpg)
@@ -50,17 +51,57 @@ through a gate and everyone does. The first act teaches the rest.
 | --- | --- | --- | --- |
 | Walk, look, run | WASD, mouse or arrow keys, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
 | Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
-| Talk, search; hold: carry a body or a chest | E | Scope, three zoom levels | Enter |
-| Hit; heavy blow; finish him | Left mouse; R; E | Fire or throw, reload | Left mouse, R |
-| Block; counter and dodge | Right mouse, Space | Binoculars, night vision | V, N |
+| Talk, search, hold to carry a body or chest | E | Scope, three zoom levels | Enter |
+| Strike, heavy strike, finish | Left mouse, R, E | Fire or throw, reload | Left mouse, R |
+| Guard, dodge or counter | Right mouse, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |
-| Grab; cut with the knife | F, Q | Throw the knife | G |
-| Call the horse; lure a guard | H, L | All controls | ? |
+| Grab, quick knife cut | F, Q | Throw the knife | G |
+| All controls | ? | Whistle, call horse, quick throw | L, H, G |
+
+In a fight, steer each strike with movement. Hold right mouse to guard. Press Space
+to counter an ordinary attack. With empty hands (1), wait for the ring to turn
+gold before pressing Space to catch a spearman's arm and knee him, or turn a
+captain's sword aside and strike with your palm. Dodge red attacks. Press E
+when an opponent staggers or when all eight bars fill. Keep your hands empty
+if you want to spare someone.
+
+The five acts have 29 main missions and 41 side stories. The campaign takes you to Yunjing in Act IV, then back to Lingzhou for the hearing and Stone Ford for the storm.
+
+**Market practice** starts a four-guard fight with all seven techniques unlocked. You start empty-handed and can equip a pair of swords from the weapon wheel. From the
+project directory run `bash tools/godot.sh -- --spar`. For six guards, run
+`bash tools/godot.sh -- --spar --surround`. Start with the guard on the left
+and turn to the guard at your right shoulder. Press Enter to restart the same
+round. Practice has separate save slots. Return to the title screen to access
+your campaign.
+
+**Pressure practice** pits you against sixteen guards in one fight. Run
+`bash tools/godot.sh -- --spar --pressure`. Six guards start in the market.
+As you drop them, pairs run in from opposite ends of the street. The number
+at the top right includes everyone still to come.
+
+Watch the shapes above the guards. Press Space on a circle to counter.
+Two circles in reach can be turned aside with one press. A red diamond
+means dodge. Wait for the Dodge prompt and press Space with a direction,
+or release movement to slip sideways. Tap attack during the step to hit
+back as your foot plants. Steer that tap toward another guard to keep
+moving through the crowd. A counter or a well-timed dodge keeps your
+place in the punching sequence. Taking a hit breaks the combo.
+
+With empty hands, tap left mouse for a jab, cross, kick, hook, body shot and
+uppercut. To switch opponents, hold a direction toward the next guard and
+tap attack while the first punch is still landing. You can release the keys
+straight away. The first hit lands before you turn, and a sharp turn can
+bring the outside fist around into the second guard. At three combo points
+you can cross the group in a single strike. Time one press as the
+last move recovers to score double. Try R followed by left mouse for a kick and
+uppercut. Once Sai Feng teaches you the hip throw, it replaces that uppercut. With two swords in your bag and one drawn, light, light, heavy uses both blades.
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.
 
 ## For developers
+
+[Current story](docs/STORY.md) · [Story and combat review](docs/STORY_AND_COMBAT_REVIEW.md)
 
 Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), which says which folder does what and what
 each promises the others. Then:

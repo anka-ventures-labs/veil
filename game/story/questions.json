@@ -1,12 +1,12 @@
 [
-{"who":"watch","when":["doing second_column"],"line":"The yamen! The back door sticks! Lift it, lift it!","gives":["note The hall of the yamen has a back way that nobody bars properly."]},
-{"who":"watch","when":["doing only_door"],"line":"Jin? He's at the scales nine till noon, same as the sun. Everybody knows!","gives":["fact jin.hours"]},
-{"who":"watch","when":["doing names"],"line":"The first of the month. They do it at the second watch, with no lamps. I only hold the horses!","gives":["fact qiao.listed"]},
-{"who":"watch","when":["doing nine_letters"],"line":"We haven't been paid since the seventh month. You want the general? Honestly? Ask nicely!","gives":["fact wu.unpaid"]},
+{"who":"watch","when":["doing second_column"],"line":"The yamen has a back door. Lift it by the handle. The bar's broken.","gives":["note Lift the yamen's rear door to get inside."]},
+{"who":"watch","when":["doing only_door"],"line":"Jin watches the scales every morning from nine till noon. Try the middle store.","gives":["fact jin.hours"]},
+{"who":"watch","when":["doing names"],"line":"They collect patients on the first night of the month. Second watch. I only hold the horses.","gives":["fact qiao.listed"]},
+{"who":"watch","when":["doing nine_letters"],"line":"Ask Wu when we're getting paid. We haven't seen a coin since the seventh month.","gives":["fact wu.unpaid"]},
 {"who":"watch","when":["doing thunder_master"],"line":"The foreigner? On the ship without a lamp! At the last pier! He never stops talking!","gives":["note Pike is on the ship at the pier farthest to the east."]},
 {"who":"watch","when":["doing steward"],"line":"He pays us nothing! Ask Captain Rong, he drinks at the wine house every evening! He'd open the gate for a hot meal!","gives":["note Captain Rong sits outside the wine house on the avenue from 18:00 to 23:00."]},
-{"who":"watch","when":["legend 2"],"line":"It's you. It's you, isn't it. Oh, my mother. I've got two girls. I never took anything, I only stood there.","gives":["fear 1"]},
-{"who":"watch","when":[],"line":"The drum! It's the drum you want! Cut the skin and nobody comes, I swear it!","gives":["fact drum.known"]},
-{"who":"watch","when":[],"line":"We walk in twos. If I'm not back he comes looking. He owes me money, he'll look.","gives":[]},
-{"who":"folk","when":[],"line":"Take it. There's three coins and a turnip.","gives":[]}
+{"who":"watch","when":["legend 2"],"line":"You're the Ghost. Please, I've got two little girls. I never went inside that house.","gives":["fear 1"]},
+{"who":"watch","when":[],"line":"Cut the skin on the alarm drum. Then nobody can call the rest of the watch.","gives":["fact drum.known"]},
+{"who":"watch","when":[],"line":"My partner comes looking if I'm late. I owe him half my wages. He'll be here.","gives":[]},
+{"who":"folk","when":[],"line":"Three coins and a turnip. Please leave me the turnip.","gives":[]}
 ]

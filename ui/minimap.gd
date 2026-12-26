@@ -66,6 +66,8 @@ func _see_guards(me: Vector3) -> void:
 
 
 func _draw() -> void:
+	# A round can start before the HUD has received its first layout.
+	if minf(size.x, size.y) <= 22.0: return
 	var p: Node3D = game.player
 	var me := Vector2(p.global_position.x, p.global_position.z)
 	var mid := Vector2(size.x * 0.5, size.y * 0.62)

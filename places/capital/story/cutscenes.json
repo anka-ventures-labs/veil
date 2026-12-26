@@ -68,7 +68,7 @@
     "says": [
      [
       "c",
-      "This is Yunjing. The south gate is straight ahead. Behind it the avenue runs all the way to the palace."
+      "Yunjing. Follow the crowd through the south gate. That avenue runs straight to the palace."
      ]
     ]
    },
@@ -563,7 +563,11 @@
       "idle"
      ],
      [
-      "me", [0, 3.2],
+      "me",
+      [
+       0,
+       3.2
+      ],
       180,
       "idle"
      ]

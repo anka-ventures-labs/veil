@@ -1,7 +1,6 @@
-# The Acts: a plan to approve
+# The original five-act plan
 
-**Status: approved. What is built stands in the last table.** It says what the game becomes when it stops being "a city with six
-targets" and becomes five Acts, each with one place, one story and one final boss.
+The following is the original design brief. See [the playable campaign](STORY.md) for current missions, locations and endings.
 
 ## The rule of an Act
 
@@ -97,12 +96,12 @@ of the project so far.
 | An ending scene for every mission, several for each boss | Built |
 | Grab, hold, throw, choke, hide a body anywhere | Built |
 | Seven taught moves and three masters | Built. Master Hong, Sergeant Hu, Sai Feng |
-| Opinions, presents, courting, several partners, marriage | Built for 20 people |
+| Opinions, presents, courting, several partners, marriage | 26 people, with four trust scenes each |
 | Women who come out of a mission | Act 1: Fen, who makes firecrackers, and Zhen, who gathers herbs, beside Lan. Act 2: Mei, who sells cloth, and Hua, who sings, beside Su Yin and Wu Qing. Yun, who rows, has no mission. Act 3: Roshan, who leads a caravan, Nara, who scouts, and Doctor Ning. Act 4: Yan, who runs over the roofs, Wen, who writes copies, and Sai Feng, who leads the theatre. Act 5 has none of its own yet |
 | Boat between three landings | Built |
 | Act 3, The Border: six missions at Last Well with a ride, a caravan, a chase and an escort, four ways to deal with General Wu and one ending each, five side missions, Sergeant Hu as a master, a hideout, soldiers who take his side | Built. A tax wagon can be robbed. Not there: bow from horseback as something that is taught |
 | Act 4, The Capital: seven missions in Yunjing with a chase over the roofs, three people who listen for him, Lin Yue, Pike on a ship, an evening at the theatre, four ways to deal with Grand Steward Cao and one ending each, six side missions, Sai Feng as a master, a hideout | Built. Not there: a boat that he steers himself |
-| Act 5, The Palace | The place is built, inside Yunjing: "The palace in Yunjing" in PLACES.md. Its story is still the old one: the Emperor in the Jade Palace in Lingzhou, and the storm. The last scene of Act 4 sends him there |
+| Act 5, The Palace | The place is built, inside Yunjing: "The palace in Yunjing" in PLACES.md. Act V returns to Lingzhou for the granary, the Emperor and the storm. A finale inside Yunjing’s palace remains planned. |
 | Horses: riding, stealing, stables, whistle, weapons in the saddle, two carts, riders on the road | Built, tried between Stone Ford and Lingzhou. Lan teaches it early in Act 2 |
 
 ## Decided

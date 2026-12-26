@@ -3,29 +3,32 @@
 Everything here is data in `game/story/`. This page says what it is for, so that new
 parts fit. The words of conditions and results are at the head of `game/story.gd`.
 
-## In a paragraph
+## Why Tang keeps going
 
-A Delta Force team drives for home and a sandstorm takes the road. Sergeant Eli Tang wakes
-in a farmhouse under Cloud Mountain, an hour from the walled city of Lingzhou, eleven
-centuries from anybody he knows. The Tians have pulled him there on a door. When levy
-men come for the seed grain he stops them from a ledge three hundred feet off, and
-nobody understands what they have seen. *Dry thunder*, they say, then *the Lightning
-Ghost*. By day he is a farmer's simple nephew with a barrow. By night he is what
-officials think of before they reach for something. Behind each man who does harm
-stands another, all the way up the avenue, and the last of them is not the Emperor.
+Sergeant Eli Tang wakes up eleven centuries from home. A farm family carried him out
+of the storm on a kitchen door. Their daughter, Lan, has buried his driver, Daniel
+Owens. When a tax detail arrives for the grain the Tians need to plant next spring,
+Tang has a reason to stay at least one more day.
 
-## Acts
+The mystery starts with a mark you could make with a needle. Someone in the city
+knows exactly how Zhou mends a sack. The family's last payment appears in a public
+tax roll, a private ledger and a carter's receipt. The three accounts disagree.
+Follow the same load far enough and an army is about to march over it.
 
-What they are to become is planned in [ACTS.md](ACTS.md). Acts 1 to 4 are built so. Act 5 has no
-place of its own yet: its missions are played in Lingzhou, so that the game can be finished.
+At the other end of the story, a voice on Tang's radio still expects him back
+with the convoy. How will he explain to Owens's daughter where her father is?
 
-| | Act | Main missions | At the end | What changes |
-| --- | --- | --- | --- | --- |
-| 1 | The Farm (Stone Ford) | Waking Up. The Other Soldier. Get Your Gear Back. The Tax Captain | Captain Kou: shoot him, frighten him off, fight, pay, or do nothing | His orders carry the seal of the city. The village calls the player the Ghost |
-| 2 | The City (Lingzhou) | Into the City. The Teahouse. The Secret Ledger. The Magistrate. A Familiar Bandage. The Arrest List. Poisoned Salt. The Salt Merchant | Jin Luo: from Kiln Knoll, close by, in public, or for ransom | Salt gets cheap. In the palace Steward Cao puts the Ghost on a list, and General Wu's soldiers march out to the east road |
-| 3 | The Border (Last Well) | The Border Road. Last Well. The Pay Caravan. The Letters That Were Never Sent. The Captain in the Cell. General Wu | General Wu: from Red Bluff, in a duel, with his own letters, or by his soldiers | The army goes home, or falls apart. The road is open |
-| 4 | The Capital (Yunjing) | The Ship to Yunjing. A Stranger in Yunjing. The Runner on the Roofs. The City Has Ears. The Censor. The Powder Ship. An Evening at the Theatre. The Grand Steward | Grand Steward Cao: from the fire tower, on the stage of the theatre, with his own books on every door, or by his guards | Every order was written by Cao and signed by one hand: the Emperor's. The palace gate opens, and nobody is behind it |
-| 5 | The Storm Returns | The Hidden Grain. The Emperor. The Storm Returns | Nobody: go home, or stay | The end |
+## The five acts in the playable campaign
+
+| Act | Where it begins | What the player learns | How it turns |
+| --- | --- | --- | --- |
+| I · The seed grain | Stone Ford, four missions | Repair Owens's grave marker, recover the radio and decide how to handle Kou. | The tax office drew Zhou's three red stitches on its orders. |
+| II · The price of a bowl | Lingzhou, eight missions | Follow Shen's payments and Vega's patients to Jin's salt. Take the broth off the stove. | After the market reacts, open the carter's parcel at the shrine. Last month's grain was signed for at a fort the driver never reached. |
+| III · Nine unanswered letters | The caravan road and Last Well, six missions | Compare freight dates with the notice, recover the pay and learn why no one answered Wu. | Pei intercepted the letters. The seal on his orders leads back to court. |
+| IV · The Capital | The river crossing and Yunjing, eight missions | Follow the handwriting to Cao. Find his couriers, save the censor, deal with Pike on the powder ship and trace the merchants through the theatre. | After Cao falls, the palace gates open. The Emperor has been wintering back in Lingzhou. |
+| V · The long way home | Lingzhou, Stone Ford and Cloud Mountain, three missions | Check the reserve against the clan letters, leave a copy in public and confront the Emperor. Make time for the people Tang knows before tuning the radio at the farm gate. | Go through the storm or stay at the shrine. Each choice has a film, a last page and a conditional epilogue. |
+
+There are 29 main missions and 41 optional ones. The [plan](ACTS.md) also describes a future finale in Yunjing's palace. The current Emperor encounter takes place in Lingzhou.
 
 In Act 2 one thing leads to the next: Shen's ledger names Jin, the porter's bandage leads to Vega, her
 patients have burned mouths, and the salt that burned them is Jin's.
@@ -51,6 +54,10 @@ an actor in her play.
 Asides: Fen's tools and Zhen on the mountain in Act 1, a shelter, Ma Kuan's stamp, Little Fish, Old Geng's son, three chapters each with
 Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who want the Ghost.
 
+After the censor and the powder ship, the player can return to Lingzhou to recover the hospice register and publish the cart tally. Both choices can matter when the first carts get home. At the farm, save seed for spring or leave a letter for Owens's daughter.
+
+**Six Chests.** After the hearing, check the sailing notice by the teahouse where Tang left the count. That starts a fourteen-hour pursuit. Cao's paymaster has the original ledgers at the ferry. He can surrender, die or escape. The timer, the escorted landing and the payoff are independent of Cao's four verdicts in Yunjing.
+
 ## Rules for writing it
 
 - **Nobody is only a villain.** Shen steals and guards the road with it. Jin is the only door
@@ -61,7 +68,7 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 - **Dry, short, kind.** People talk about food, feet and money while they mean something else. No speeches, no "chosen one".
 - **Love.** Lan (26), Su Yin (34) and Wu Qing (28) are grown women with work of their own and an opinion of him. Affection comes from what he does
   and pays attention to, they may say it first, a no is taken well on both sides, and a scene ends at a kiss or at the door.
-  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none. At Last Well there are Roshan (31), Nara (28) and Doctor Ning (33), each after a mission.
+  He can be with several, as was usual then, and marry them; each wants to hear of the others from him. So do Fen (30) and Zhen (27) in Stone Ford, Mei (29) and Hua (31) in the city, each with a short mission of her own first, and Yun (28), who has none. At Last Well there are Roshan (31), Nara (28) and Doctor Ning (33), each after a mission. In Yunjing, Yan, Wen and Sai Feng each have their own story.
 
 ## How it is told, from quiet to loud
 
@@ -72,16 +79,33 @@ Lan and Su Yin, three with Wu Qing, and papers left under a stone by people who 
 | Talk on the way | `banter.json`, `game/scenes.gd` | Whoever walks with him. A road is never silent |
 | Questions | `questions.json` | What a man says who is held from behind |
 | Talks | `talks.json` | Choices, face to face |
+| Personal scenes | `confidences.json`, `game/people/regard.gd` | One exchange at the end of a conversation for each new level of trust |
 | Papers | `papers.json` | What people wrote down and should not have |
 | Stages | `scenes.json`, `game/scenes.gd` | People put somewhere for the player to deal with as he likes |
-| Watched scenes | `cutscenes.json`, `game/cinema.gd` | Meetings, deaths, turns. Under half a minute, and always to be skipped |
+| Watched scenes | `cutscenes.json`, `game/cinema.gd` | Meetings, deaths, turns. Allow a pause before the cut. Players can skip a scene |
 | Pages | `tales.json` | A thought on black, a voice in the storm, the name of an act |
 
 A watched scene is written in the frame of a place: x right, z out of its front, metres.
 Draw it before believing it: `tests/scene_views.gd -- OUT world Low name:hour`.
 
-## People
+## Writing the next scene
 
+Give the player a reason to visit a person, an action they can perform there
+and a question to carry away. Put essential evidence in something the player
+can inspect or hear. A character can misunderstand it. The journal should be
+precise about what has actually been established.
+
+- **Zhou and Tian** want seed for spring and a son back from the wall. Lan wants a say in who leaves next.
+- **Su Yin** knows the city by who buys a bowl, who buys two and who cannot pay.
+- **Qing** knows more about angles than any of the watchmen telling stories about the Ghost.
+- **Vega** has found work the city needs. **Pike** has done work he wishes he could undo.
+- **Wu** thinks the palace ignored him. **Lin** knows what happens to letters on their way upstairs.
+- **Dolan** hears Tang's signal after nineteen minutes. Tang has lived through a winter.
+
+When adding a character, check the routes where they are absent. Keep the evidence
+available if the speaker is gone. The carter's receipt has a solo scene for this reason.
+
+## People
 | | Who | Wants |
 | --- | --- | --- |
 | Old Tian, Auntie Zhou, Tian Lan | The farm | A spring. One son back. Somebody to stay |
@@ -94,7 +118,3 @@ Draw it before believing it: `tests/scene_views.gd -- OUT world Low name:hour`.
 | Yan, Wen, Sai Feng, Qi, Ping, Lu, Captain Rong | Yunjing | Up there nobody writes her down. One sentence of her own. An empty chair in the third row. To hear without two men behind him. Her husband. His son. His pay |
 | Shen, Qiao, Jin, Wu, Lin, Cao, Zhao | Those who are to be dealt with | `court.json` |
 | Grand Steward Cao | Behind them, until the capital | That it adds up |
-
-## Open threads
-
-Who keys the radio. Whether the storm can be chosen. What the southern merchant does with six chests, if he got away.

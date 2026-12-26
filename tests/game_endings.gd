@@ -4,7 +4,7 @@ extends "res://tests/game_lab.gd"
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_endings.gd [-- world]
 
 ## These have had their scene from the story itself.
-const TOLD := ["knot", "ledge", "measure", "weather", "new_year", "last_table", "string", "chair"]
+const TOLD := ["knot", "ledge", "measure", "new_year", "last_table", "string", "chair"]
 
 
 func play() -> void:
@@ -41,6 +41,7 @@ func _ends(place: String) -> void:
 		for how: String in f[2]:
 			game.state.fates[f[1]] = how
 			if game.cinema.ending(f[0]).is_empty(): none.append([f[0], how])
+			if f[0] == "only_door" and game.cinema.ending("salt market").is_empty(): none.append(["salt market", how])
 	check(none.is_empty(), "whichever way it went", none)
 
 

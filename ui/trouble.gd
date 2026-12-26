@@ -224,13 +224,15 @@ static func heads(hud: Control, game: Node3D) -> void:
 			continue
 		# A blow is on its way: what to press, where the eyes are, and a ring that
 		# closes until it lands. Red is for one that can only be stepped out of.
-		if g.striking >= 0.0 and not g.ranged and g.away < 4.0:
+		if g.striking >= 0.0 and not g.using_bow() and g.away < 4.0:
 			if view.is_position_behind(by): continue
 			var on := view.unproject_position(by)
-			var left: float = clampf(g.striking / g.WINDUP, 0.0, 1.0)
+			var left: float = clampf(g.striking / g.tell_length(), 0.0, 1.0)
 			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= game.fight.PERFECT else Color("7fc4ec"))
 			hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
-			if g.red: _key(hud, on, "!  " + Controls.hint("jump"), c, hud.PAPER)
+			if g.red:
+				var words := "Dodge  " + Controls.hint("jump") if g.striking <= game.fight.EVADE_WINDOW else "Unblockable"
+				_key(hud, on, words, c, hud.PAPER)
 			elif g.striking <= g.PARRY: _key(hud, on, Controls.hint("jump"), c, hud.INK)
 			continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)

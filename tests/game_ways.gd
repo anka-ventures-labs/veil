@@ -155,7 +155,9 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 
 ## Has the step been done?
 func _over(s: Dictionary, way: Dictionary) -> bool:
-	return not way.is_empty() and game.story.holds(s.done) or game.missions._met(s)
+	# A death can end the main mission, but cannot prove a persuasion route.
+	if not way.is_empty(): return game.story.holds(s.done)
+	return game.missions._met(s)
 
 
 ## Does what the screen says, with the hands that he has, and tells what is wrong.
@@ -165,7 +167,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 	if s.get("on", []).any(func(l: String) -> bool: return l.begins_with("lead ") or l.begins_with("with ")): return ""
 	match goal.kind:
 		"use", "paper", "chest", "body":
-			if goal.kind == "body" and "Pick" in s.text: game.reach.carry(goal.who)
+			if goal.kind == "body" and ("carrying " + s.mark.who) in s.get("done", []): game.reach.carry(goal.who)
 			else: game.reach.use.act.call()
 			await _through(4.5)
 		"board", "talk":
@@ -178,7 +180,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 				if all.is_empty() or _over(s, way): break
 				var o: Node3D = all[0]
 				if o is StaticBody3D: game.scenes._struck({}, {"collider": o, "position": o.global_position})
-				elif "Knock" in s.text: game.knocked(o, Vector3.ZERO)
+				elif s.mark.has("who") and ("out " + s.mark.who) in s.get("done", []): game.knocked(o, Vector3.ZERO)
 				else: game.killed(o, Vector3.ZERO, "shot")
 				await seconds(0.3)
 		"shelter":

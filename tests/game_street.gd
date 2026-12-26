@@ -463,9 +463,10 @@ func _master() -> void:
 	for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
 	await press_.call("H")
 	await tap("reload")
-	# He would step back meanwhile, as the second of two does.
+	# Keep the flanker in reach. A position change alone leaves his
+	# navigation track on the old route, which stride restores next frame.
 	for i in 14:
-		h.global_position = game.player.global_position + Vector3(0.4, 0, 1.3)
+		h.jump_to(game.player.global_position + Vector3(0.4, 0, 1.3))
 		await seconds(0.05)
 	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes all who stand about", [g.staggered, h.staggered])
 

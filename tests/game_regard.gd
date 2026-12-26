@@ -38,8 +38,10 @@ func play() -> void:
 		for k: String in ["hello", "chat", "gift"]: if r.book[id].get(k, []).is_empty(): bad.append(id + " has no " + k)
 	check(bad.is_empty(), "all of them can be spoken to", bad)
 	for f: Dictionary in game.story.folk:
-		if f.id == "cao": continue
-		check(r.book.has(f.id), "%s has an opinion" % f.id) if not r.book.has(f.id) else null
+		if f.id in game.FOES:
+			check(not r.book.has(f.id) and not game.friendly(game.court.who(f.id)), "%s is an opponent and cannot be courted" % f.id)
+		else:
+			check(r.book.has(f.id), "%s has an opinion" % f.id)
 
 	part("Two in every Act who come out of a mission")
 	for n in [1, 2, 3]:

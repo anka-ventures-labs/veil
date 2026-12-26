@@ -88,6 +88,8 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 	if data.version < 5: _to_acts(data)
 	if data.version < 6: _to_border(data)
 	if data.version < 7: _to_capital(data)
+	# A save with the new missions must not open in a build without them.
+	if data.version < 8: data.version = 8
 	return data
 
 
@@ -172,22 +174,46 @@ static func _to_border(data: Dictionary) -> void:
 ## stays as it is. Whoever waits for the storm already has all of it behind him.
 static func _to_capital(data: Dictionary) -> void:
 	data.version = 7
+	# The same names now belong to the capital. A film already earned in
+	# Lingzhou keeps its original location, cast and outcome on reload.
+	var pending: Array = data.get("pending_story", [])
+	for i in pending.size():
+		var id: String = pending[i]
+		if id == "end_reader" or id.begins_with("end_thunder_master") or id.begins_with("end_steward_"):
+			pending[i] = "end_legacy_" + id.trim_prefix("end_")
 	var s: Dictionary = data.state
 	var m: Dictionary = s.get("missions", {})
 	if m.is_empty(): return
 	var at: Dictionary = m.get("at", {})
 	var done: Array = m.get("done", [])
 	if at.has("weather") or "weather" in done:
+		# The boat was part of the old main story. Do not send a second one.
+		if "steward" in done and not "six_chests" in done: done.append("six_chests")
 		for id: String in ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]: if not id in done: done.append(id)
 		s.facts["place.capital.open"] = true
+		s.facts["place.palace.open"] = true
 		return
+	var on_boat: bool = at.has("steward") and s.facts.get("count.copied", false)
 	var was := false
 	for id: String in ["reader", "thunder_master", "empty_granary", "chair", "steward"]:
 		if at.has(id): was = true
 		at.erase(id)
 		if id == "steward": done.erase(id)
-	# His boat did not leave from here: he is in the capital.
-	for fact: String in ["cao.out", "cao.gone", "landing.over", "landing.seen"]: s.facts.erase(fact)
+	# A save from the public count may already be part-way through the
+	# pursuit. Keep the original sailing time, route and guards at the ferry.
+	if on_boat:
+		at.six_chests = 1
+		s.facts["cargo.checked"] = true
+		for how: String in ["gone", "taken", "dead"]:
+			if s.facts.get("cao." + how, false): s.facts["purser." + how] = true
+		for event: Array in s.get("later", []):
+			if event[1] == "fact cao.gone": event[1] = "fact purser.gone"
+		if m.get("ways", {}).has("steward"):
+			m.ways.six_chests = m.ways.steward
+			m.ways.erase("steward")
+	else:
+		for fact: String in ["landing.over", "landing.seen"]: s.facts.erase(fact)
+	for fact: String in ["cao.out", "cao.gone"]: s.facts.erase(fact)
 	s.later = s.get("later", []).filter(func(l: Array) -> bool: return not l[1] in ["fate lin taken", "fact cao.gone"])
 	if s.get("fates", {}).has("lin") and not "reader" in done: done.append("reader")
 	if not was and not m.has("next") and int(m.get("act", 0)) < 4: return
