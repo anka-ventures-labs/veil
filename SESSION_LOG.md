@@ -296,3 +296,5 @@ Not there: fists against townspeople, and wounds that show.
 - [docs/HANDOVER.md](docs/HANDOVER.md) says where everything stands and what comes next.
 - Captain Kou left with the grain and stood there again with a fresh clock, when the once-a-second look for stages came between his leaving and the
   mission noticing it. `Scenes.needed` now waits four seconds after an end.
+- A terrace that stairs lead up to counted as a roof, and a servant on the way to the Emperor was attacked for standing on one. `disguise.gd` now asks
+  `climbs.way_to`. A test had always gone round it by way of somebody who has moved: when people move, look at what their place was the way to.

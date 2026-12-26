@@ -149,7 +149,14 @@ func _locks() -> void:
 	await seconds(4.0)
 	check(d.open > 0.9 and d.mine, "and then it is open, and somebody may notice")
 	var lin: Array = rows.filter(func(o: Dictionary) -> bool: return o.id == "library_1")
-	if not lin.is_empty(): check(game.doors.can_open(lin[0], lin[0].at + Vector3(sin(lin[0].yaw), 0, cos(lin[0].yaw)) * 2.0), "the censor leaves the south door of the library unbarred")
+	# The censor, who used to leave it unbarred, lives in the capital now. The arrest list is still in there.
+	if not lin.is_empty():
+		var before: Vector3 = lin[0].at + Vector3(sin(lin[0].yaw), 0, cos(lin[0].yaw))
+		await put(game.ways.nearest(before + (before - lin[0].at) * 0.4))
+		check(use_named("Open the door") or use_named("Pick the lock"), "the south door of the library can be opened, or picked", game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
+		await seconds(7.0)
+		check(await walk_to(game.ways.nearest(game.reach.paper_at("arrest_list")), false, 1.2, 60.0) and use_named("Read: "), "and the arrest list read", [game.player.global_position.snappedf(0.1), game.reach.paper_at("arrest_list")])
+		if game.page == "read": game.open("")
 
 
 ## The way the story means: in by the gate before the drum with a tray, and
@@ -169,9 +176,13 @@ func _palace() -> void:
 	check(await walk_to(game.ways.nearest(Vector3(-30, 0, -76)), false, 1.2, 40.0), "in by the gate", p.global_position.round())
 	game.wait_until(23.0, false)
 	await seconds(1.0)
-	for id: String in ["pike", "zhao"]:
+	for id: String in ["zhao"]:
 		var f: Node3D = game.court.who(id)
-		await walk_to(game.ways.nearest(f.global_position + Basis(Vector3.UP, f.rotation.y) * Vector3(0, 0, -1.0)), false, 1.2, 60.0)
+		var goal: Vector3 = game.ways.nearest(f.global_position + Basis(Vector3.UP, f.rotation.y) * Vector3(0, 0, -1.0))
+		# By night doors are shut on the way through the halls. E opens them.
+		for i in 6:
+			if await walk_to(goal, false, 1.2, 45.0): break
+			if use_named("Open the") or use_named("Pick the lock"): await seconds(6.0)
 		check(use_named("Speak to " + f.title), "%s can be spoken to" % f.title, snappedf(p.global_position.distance_to(f.global_position), 0.1))
 		while game.page != "":
 			if game.page == "scene": game.cinema.finish()

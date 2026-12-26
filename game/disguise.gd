@@ -60,7 +60,8 @@ func weigh(game: Node3D) -> void:
 	if zone.rank > 0 and not passes: reasons.append([[0.0, 0.45, 0.72, 1.0][zone.rank], game.zones.NAMES[zone.rank], _way_in(game)])
 	elif zone.rank == 0 and curfew and not state.know("lantern_pass") and state.worn != "watchman" and not game.at_home(): reasons.append([0.6, "Out after curfew", "wear a guard's uniform" if "watchman" in state.clothes else "until 5:00"])
 	if p.doing in ["ladder", "mantle"] and zone.tag != "country" and not game.zones.over_roofs(at) and state.worn != "watchman": reasons.append([0.5, "Climbing", ""])
-	elif game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout() and not game.zones.over_roofs(at): reasons.append([0.5, "On a roof", "get down"])
+	# A terrace or a gallery that stairs lead up to is no roof.
+	elif game.over(at) > 2.4 and zone.tag != "wall" and not p.on_lookout() and not game.zones.over_roofs(at) and not game.watch.climbs.way_to(at).is_empty(): reasons.append([0.5, "On a roof", "get down"])
 	if state.worn == "field": reasons.append([0.34, "Army uniform", "{dress} to change clothes"])
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
 	if p.running and not chases: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
