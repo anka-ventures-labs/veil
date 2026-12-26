@@ -974,13 +974,14 @@ func unbalance(much: float, deflect := false) -> void:
 
 ## Deflection and the returning fist are separate events. The opening
 ## is immediate, but damage belongs to the actual contact frame.
-func deflected(perfect: bool) -> void:
+func deflected(perfect: bool, opening := "opened") -> void:
+	_swing_span = 0.0
 	striking = -1.0
 	red = false
 	_lights = 0
 	_reload = 1.3
 	plant()
-	act("opened")
+	act(opening)
 	unbalance(1.6 if perfect else 0.6, true)
 
 

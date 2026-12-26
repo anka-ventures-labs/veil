@@ -88,6 +88,28 @@ miss if you get outside its path. The countdown and the weapon use the
 same physics clock, even while the guards make movement decisions at
 different intervals.
 
+Try the same attack twice with empty hands. Press Space early in the
+counter window for a quick deflection and punch. Wait for the gold ring
+and the last 300 ms of an ordinary attack to get inside the weapon arm.
+Against a watchman you catch the wrist and drive a knee into his body.
+Against a captain you slip under the sword arm and strike up with the
+opposite palm. A red warning still calls for a dodge.
+
+The two characters share a clock until contact. The guide hand reaches
+for the other wrist within the length of the player's arm. Interrupting
+the exchange releases both poses. The first deflection protects against
+all counterable strikes in reach, and only the selected attacker takes
+the return hit. Press E in the last 70 ms before that hit to queue a
+finisher. If the exchange breaks off or that guard recovers, the input
+expires. It cannot carry over to a different guard.
+
+Watch the support foot during a kick. `people/footwork.gd` keeps the
+ankle over the same spot while the body passes over it, then releases the
+foot for the recovery step. The solver works from each character's ground
+height and leg lengths. On uneven ground the feet can still miss the
+surface of an individual step. A flying kick uses the landing sound when
+the back foot comes down.
+
 **Settings → Fighting → Slow motion** controls the new impact timing.
 At 60 physics ticks per second, a hit briefly holds near contact for one
 to three ticks, then eases back to full speed. A counter has more weight
@@ -125,8 +147,9 @@ sh tests/check.sh fight flow street watch social revision
 ```
 
 The harness uses temporary save directories and the greybox world by default.
-The flow suite checks limb contact, transitions between poses, guard spacing,
-weapon commitment, close-range crossbow counters, the return to full speed,
-practice restarts and the camera during slow motion.
+The flow suite checks limb contact, foot drift, hip movement, paired counters,
+stagger direction, transitions between poses, guard spacing, weapon commitment,
+close-range crossbow counters, the return to full speed, practice restarts and
+the camera during slow motion.
 The campaign test takes shortcuts through some encounters and dialogue. The
 revision suite exercises the new actions and the save boundary before each finale.

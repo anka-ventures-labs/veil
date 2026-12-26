@@ -22,15 +22,19 @@ extends Node
 ## Friends are never picked, whatever is pressed.
 
 ## act, seconds until it lands, seconds until the next, harm, metres it reaches
+const Motion := preload("res://people/fight.gd")
 const Streak := preload("res://game/player/streak.gd")
 # Origin spacing at extension, measured from the rig with room for the
 # knuckles/sole and the target's body. Separate from acquisition range.
 const SPACING := {
+	"catch_knee": 0.73, "wrist_palm": 0.93,
 	"jab": 0.96, "cross": 1.0, "kick": 1.13, "hook": 0.90,
 	"drive": 1.16, "flying": 1.21, "parry": 1.06, "rib": 0.97, "rising": 0.89, "smash": 1.07,
 	"palm": 0.98, "elbow": 0.84, "shoulder": 0.86, "spin": 1.16, "sweep_low": 1.02,
 }
-const PARRY := ["parry", 0.17, 0.30, 26.0, 1.55]
+const PARRY := ["parry", 0.18, 0.31, 26.0, 1.55]
+const KNEE := ["catch_knee", 0.22, 0.39, 26.0, 1.50]
+const PALM := ["wrist_palm", 0.23, 0.38, 26.0, 1.50]
 const RISING := ["rising", 0.22, 0.39, 34.0, 1.46]
 const SMASH := ["smash", 0.32, 0.56, 42.0, 1.52]
 const FISTS := [["jab", 0.15, 0.28, 22.0, 1.50], ["cross", 0.20, 0.36, 32.0, 1.50], ["kick", 0.28, 0.52, 30.0, 1.70], ["hook", 0.25, 0.42, 39.0, 1.45],
@@ -87,6 +91,7 @@ const GIVES := 12.0
 ## What each blow does to him who gets it: where it lands, how hard, which limb
 ## it comes from, and the length of the visible follow-through.
 const FEEL := {
+	"catch_knee": ["body", 1.77, "R Calf", 0.09], "wrist_palm": ["head", 1.61, "R Hand", 0.085],
 	"drive": ["head", 1.33, "R Hand", 0.062], "flying": ["body", 1.65, "L Foot", 0.082],
 	"rising": ["head", 1.48, "R Hand", 0.074], "rib": ["body", 1.0, "L Hand", 0.048],
 	"parry": ["head", 1.40, "R Hand", 0.062], "smash": ["side", 1.82, "R Hand", 0.09],
@@ -137,6 +142,8 @@ var _ends := 0
 var flow_at := -9.0
 var _streak: MeshInstance3D
 var _swung := 9.0
+var _plant_at := INF
+var _landing := false
 var _follow := 0.0
 var _limb := "R Hand"
 ## The keys of this string so far, "L" and "H", and what the last blow does besides.
@@ -195,7 +202,14 @@ func broken() -> void:
 	_cancel()
 
 
+func _release_partner() -> void:
+	if not _countering or not is_instance_valid(_whom) or _blow.is_empty(): return
+	if _whom.person._act == Motion.RECEIVES[_blow[0]]: _whom.person.interrupt_strike()
+
+
 func _cancel() -> void:
+	_release_partner()
+	_landing = false
 	if not _blow.is_empty(): game.player.person.interrupt_strike()
 	_countering = false
 	_follow = 0.0
@@ -491,8 +505,19 @@ func open() -> Node3D:
 	return aimed if aimed and aimed.get("grit") != null else null
 
 
+## Accept a follow-up just before the return lands. This window belongs
+## only to the staggered partner, never to a different guard in the crowd.
+func counter_open(who: Variant) -> bool:
+	return _countering and _lands <= 0.07 and hostile(who) and approaching(who) and who.staggered > 0.0
+
+
 ## E. True if there was somebody.
 func end_it() -> bool:
+	if counter_open(_whom) and able() and not game.player.armed:
+		_next = true
+		_next_heavy = "E"
+		_next_direction = Vector3.ZERO
+		return true
 	var who := open()
 	if who == null: return false
 	finish(who, game.blade())
@@ -513,6 +538,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	_travel = 0.0
 	_bend = Vector3.ZERO
 	var distance := 0.0
+	var turn := 0.0
 	if _whom:
 		var to: Vector3 = (_whom.global_position - _start) * Vector3(1, 0, 1)
 		distance = to.length()
@@ -530,8 +556,8 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 		if locked: foe = _whom
 		# An arc around the outside of a crossing gives the shoulders room.
 		var side := Vector3.UP.cross(to.normalized())
-		var angle := wrapf(atan2(-to.x, -to.z) - _turn_from, -PI, PI)
-		_bend = side * signf(angle) * minf(0.42, distance * 0.12) * smoothstep(0.55, 1.90, absf(angle))
+		turn = wrapf(atan2(-to.x, -to.z) - _turn_from, -PI, PI)
+		_bend = side * signf(turn) * minf(0.42, distance * 0.12) * smoothstep(0.55, 1.90, absf(turn))
 		if _whom.has_method("plant"): _whom.plant()
 	_blow = blow
 	_spacing = SPACING.get(blow[0], maxf(ROOM, float(blow[4]) - 0.35))
@@ -541,9 +567,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	var quick := 1.18 if _crit or _reply else 1.0
 	_duration = maxf(float(blow[1]) / quick, 1.35 * _travel / _speed())
 	if _whom and not _countering:
-		var facing: Vector3 = _whom.global_position - _start
-		var turn := absf(angle_difference(_turn_from, atan2(-facing.x, -facing.z)))
-		_duration = maxf(_duration, 0.245 * smoothstep(0.5, PI, turn))
+		_duration = maxf(_duration, 0.245 * smoothstep(0.5, PI, absf(turn)))
 	_lands = _duration
 	_wait = _duration + (float(blow[2]) - float(blow[1])) / quick
 	_look = _duration + 0.17
@@ -556,7 +580,15 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	if p.hidden: p.stop_doing()
 	p.stamina = maxf(0.0, p.stamina - (0.006 if _countering else 0.012) / game.training.wind())
 	if blow.size() > 5: quick *= float(blow[5])
-	p.person.act(blow[0], quick)
+	var step := absf(distance - _spacing) if _whom else 0.0
+	_plant_at = INF
+	_landing = false
+	if blow[0] != "flying" and (step > 0.085 or absf(turn) > 0.56):
+		_plant_at = 0.62 if blow[0] in ["kick", "spin", "sweep_low", "catch_knee"] else (0.94 if blow[0] == "drive" else 0.84)
+	p.person.act(blow[0], quick, step, turn)
+	if _countering:
+		if _blow[0] != "parry": p.person.pair_with(_whom.person)
+		_whom.person.strike_frame(Motion.RECEIVES[blow[0]], 0.0)
 	p.person.strike_frame(blow[0], 0.0)
 	game.cues.play("swing", p.global_position)
 	game.watch.noise(p.global_position, 5.0, "struggle")
@@ -582,7 +614,13 @@ func _approach(dt: float) -> void:
 	var aim: Vector3 = _whom.global_position - _start
 	aim.y = 0.0
 	var advance := aim.length() - _spacing
-	var u := lerpf(t, smoothstep(0.0, 1.0, t), 0.68)
+	# Transfer from the back shoe, cover the ground, then punch from a
+	# planted lead leg. A flying kick carries momentum all the way in.
+	var arrive := 0.82
+	if _blow[0] in ["kick", "spin", "sweep_low", "catch_knee"]: arrive = 0.62
+	if _blow[0] == "drive" or _travel > 0.85: arrive = 0.94
+	if _blow[0] == "flying": arrive = 1.0
+	var u := smoothstep(0.075, arrive, t)
 	var step := _start + aim.normalized() * advance * u + _bend * (4.0 * u * (1.0 - u)) - p.global_position
 	step.y = 0.0
 	if t >= 0.85: step = to.normalized() * (to.length() - _spacing) * (dt / maxf(dt, _lands + dt))
@@ -609,8 +647,14 @@ func after_move(dt: float) -> void:
 			_lands = dt
 			_wait += dt
 	var phase := 1.0 - _lands / _duration
+	if phase >= _plant_at:
+		_plant_at = INF
+		p.plant_step(false)
+	if _countering and hostile(_whom):
+		_whom.person.strike_frame(Motion.RECEIVES[_blow[0]], phase)
 	p.person.strike_frame(_blow[0], phase)
 	if _lands > 0.0: return
+	_landing = _blow[0] == "flying"
 	_land()
 	_swung = 0.0
 	_blow = []
@@ -622,6 +666,8 @@ func after_move(dt: float) -> void:
 
 ## Into the empty air, with somebody there who could have been hit.
 func _missed() -> void:
+	_release_partner()
+	if _next_heavy == "E": _next = false
 	_ending = false
 	_finisher = false
 	_spend = false
@@ -694,11 +740,11 @@ func _land() -> void:
 		game.cues.play("choose")
 		if _does.is_empty(): game.ui.hud.tell("Perfect", false)
 	if how != "down" and not _countering and _whom.has_method("unbalance"): _whom.unbalance(0.13 * much + (0.14 if heavy else 0.0))
-	_whom.person.reel(way, much, feel[0])
-	if how != "down":
-		if _whom.get("striking") != null and _whom.striking < 0.0:
-			_whom.person.act("fold" if feel[0] == "body" else "rock", 1.0 if heavy or _countering else 1.55)
+	if how == "down":
+		_whom.person.reel(way, much, feel[0])
+	else:
 		_besides(_whom, way)
+		_react(_whom, blow[0], way, much)
 		if (_reply or _does.has("sends")) and _whom.get("grit") != null:
 			_drive(_whom, way)
 	if _does.has("round"): _all_round(float(_does.round), float(blow[3]), way)
@@ -706,13 +752,13 @@ func _land() -> void:
 	if sharp: game.fx.blood(place, way, 1.0 if how != "down" else 1.6)
 	# Three sounds, one over the other: skin, weight, and what is left of his breath.
 	game.cues.play("knife" if sharp else "hit", _whom.eye())
-	game.cues.play("impact_body", place, 14.0 if much < 1.0 else 7.0)
-	if much > 1.2: game.cues.play("body_fall", place, 8.0)
+	game.cues.play("impact_body", place, lerpf(14.0, 2.0, smoothstep(0.7, 1.8, much)))
+	if much > 1.2: game.cues.play("body_fall", place, 3.0 if _countering or how == "down" else 8.0)
 	if how == "down":
 		game.view.jolt(0.55)
 		game.view.punch(1.0)
 		game.hit_pulse(2.15 if last_one else 1.84, not _more(_whom))
-		var push: Vector3 = way * (3.4 if last_one else (2.5 if heavy else 1.4)) + Vector3(0, 0.55 if last_one else 0.25, 0)
+		var push: Vector3 = _impulse(blow[0], way, much, last_one)
 		if sharp: game.killed(_whom, push, "knife")
 		else: game.knocked(_whom, push)
 		if last_one:
@@ -725,6 +771,47 @@ func _land() -> void:
 		game.view.punch(minf(0.81, 0.34 * much + 0.23 * smoothstep(0.6, 4.0, _travel)))
 		game.hit_pulse(much + (0.39 if _countering else 0.0))
 	game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+
+
+## Impact direction comes from the striking limb. A hook carries the
+## shoulders across the line, an uppercut lifts and an overhand drives down.
+func _impulse(clip: String, way: Vector3, power: float, finish: bool) -> Vector3:
+	var side := 0.0
+	var rise := 0.24
+	match clip:
+		"rising", "wrist_palm": rise = 1.3
+		"catch_knee": rise = 0.83
+		"smash": rise = -0.70
+		"hook": side = -0.56
+		"spin", "elbow": side = 0.58
+		"sweep_low": side = 0.65; rise = -0.34
+	return (way + Vector3.UP.cross(way) * side).normalized() * (3.4 if finish else clampf(power * 1.5, 1.4, 3.3)) + Vector3.UP * rise
+
+
+func _react(who: Node3D, clip: String, way: Vector3, power: float) -> void:
+	var place: String = FEEL[clip][0]
+	var stagger := "rock"
+	var side := 1.0
+	match clip:
+		"jab": stagger = "flinch"
+		"rising", "wrist_palm": stagger = "lifted"
+		"smash", "sweep_low": stagger = "buckle"
+		"hook", "slash":
+			stagger = "reel_right"
+			side = -1.0
+		"spin", "elbow", "cut":
+			stagger = "reel_left"
+			place = "side"
+		_:
+			if place == "body": stagger = "fold"
+	# A committed weapon still has to follow its own arc.
+	if who.get("striking") == null or who.striking >= 0.0:
+		who.person.reel(way, power, place, side)
+		return
+	who.person.act(stagger, clampf(1.48 - power * 0.26, 0.91, 1.32))
+	who.person.reel(way, power * 0.68, place, side)
+	if stagger in ["reel_left", "reel_right"]:
+		who._shove = who._shove.rotated(Vector3.UP, side * 0.50)
 
 
 ## A returning blow or a driving technique can pin a guard against a wall
@@ -771,10 +858,11 @@ func _all_round(reach: float, harm: float, _way: Vector3) -> void:
 		var out: Vector3 = ((g.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 		g.struck_on = g.global_position + Vector3(0, 1.1, 0)
 		var how: String = g.struck_by_hand(harm * 0.7, true, false, out)
-		g.person.reel(out, 1.4, "side")
 		_scored(1)
 		if how == "down": game.knocked(g, out * 2.2 + Vector3(0, 0.3, 0))
-		elif how == "hit": _besides(g, out)
+		elif how == "hit":
+			_besides(g, out)
+			_react(g, _blow[0], out, 1.4)
 
 
 ## Is there anybody else to fight here?
@@ -841,18 +929,21 @@ func _counter(all: Array) -> void:
 	var p: Node3D = game.player
 	var best := false
 	_cancel()
+	var first: Node3D = all[0]
+	var reply := PARRY
+	if first.striking <= PERFECT and p.wields == "" and not is_instance_valid(first.steed):
+		reply = PALM if first.captain else KNEE
 	# Parry all live weapons now. Only the chosen attacker takes the return
 	# blow, and only when it connects. Defence can interrupt a queued attack.
 	for g: Node3D in all:
 		var perfect: bool = g.striking <= PERFECT
 		best = best or perfect
-		g.deflected(perfect)
+		g.deflected(perfect, Motion.RECEIVES[reply[0]] if g == first else "opened")
 		game.fx.spark(g.eye() + g.forward() * 0.55, 0.5)
 		_scored(1)
-	var first: Node3D = all[0]
 	_countering = true
 	_direction = Vector3.ZERO
-	_swing(PARRY, first)
+	_swing(reply, first)
 	_safe = _lands + 0.18
 	strain = maxf(0.0, strain - 0.3)
 	game.cues.play("parry", first.eye())
@@ -911,6 +1002,9 @@ func tick(dt: float) -> void:
 	_reply_left = maxf(0.0, _reply_left - dt)
 	if (busy() or _next) and (p.armed or p.gone or p.carrying or p.holding or p.doing != ""): _cancel()
 	_swung += dt
+	if _landing and _swung >= 0.12:
+		_landing = false
+		if p.person._act == "flying": p.plant_step(true)
 	_ran = 0.35 if p.running else maxf(0.0, _ran - dt)
 	if not drill.is_empty() and p.global_position.distance_to(drill.at) > 25.0:
 		game.state.give("coin", drill.coin)
@@ -969,7 +1063,11 @@ func tick(dt: float) -> void:
 	if _next and _wait <= 0.0 and _blow.is_empty():
 		_next = false
 		_direction = _next_direction
-		_go(_next_heavy, _early and flow >= 2)
+		if _next_heavy == "E":
+			if hostile(_whom) and _whom.staggered > 0.0 and p.global_position.distance_to(_whom.global_position) <= 3.2:
+				finish(_whom, game.blade())
+		else:
+			_go(_next_heavy, _early and flow >= 2)
 	if not _blow.is_empty():
 		_approach(dt)
 	elif _round > 0.0: return
@@ -979,7 +1077,7 @@ func tick(dt: float) -> void:
 		# Whoever walks at him comes to stand before him, and not inside him.
 		var goes := Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y)
 		if goes.length() >= 0.2 and goes.dot(-off) <= 0.0: return
-		if off.length() < ROOM - 0.1 and off.length() > 0.05: p.push = off.normalized() * 1.6
+		if _swung > 0.115 and off.length() < ROOM - 0.1 and off.length() > 0.05: p.push = off.normalized() * 1.6
 
 
 func _smear(dt: float) -> void:

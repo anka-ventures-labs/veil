@@ -24,6 +24,7 @@ const Stock := preload("res://people/stock.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
+const Footwork := preload("res://people/footwork.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
@@ -90,8 +91,11 @@ var _reel := Vector3.ZERO
 var _reel_v := Vector3.ZERO
 var _whip := Vector3.ZERO
 var _whip_v := Vector3.ZERO
-## Until when he shudders under a blow that has just landed, by the real clock.
-var _shudder := 0
+## Planted feet and the wrist held during a paired counter.
+var _feet: Footwork
+var _grounded := false
+var _partner: Node3D
+var _grip_at := Vector3.INF
 var _clip := ""
 var _act := ""
 var _act_left := 0.0
@@ -162,9 +166,14 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 
 ## `quick` times as fast as it was recorded.
-func act(name_: String, quick := 1.0) -> float:
-	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ in ["dodge", "fold", "rock", "opened"]
+func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
+	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.REACTIONS
 	if dead or not (whole or ACTS.has(name_)): return 0.0
+	_partner = null
+	_grounded = whole and name_ != "dodge" and not seat.is_valid()
+	if _grounded:
+		if _feet == null: _feet = Footwork.new(_bones)
+		_feet.start(_world(), travel, turn)
 	var clip := name_
 	var length: float = (Fight.MOVES[name_][0] if whole and Fight.MOVES.has(name_) else ACTS[name_]) / quick
 	_strike_time = -1.0
@@ -182,7 +191,9 @@ func act(name_: String, quick := 1.0) -> float:
 		# Start from what was actually drawn, including a half-played recoil
 		# or a turn. A cross-fade between two animation clocks loses that pose.
 		_blend_elapsed = 0.0
-		_blend_span = 0.067 if name_ in ["fold", "rock", "opened"] else 0.115
+		if name_ in Fight.REACTIONS: _blend_span = 0.05
+		elif Fight.RECEIVES.has(name_) or name_ in Fight.RECEIVES.values(): _blend_span = 0.074
+		else: _blend_span = 0.086 if whole and name_ != "dodge" else 0.115
 		_from_hip = _bones.get_bone_pose_position(_id.Pelvis)
 		for i in _bones.get_bone_count(): _from_pose.append(_bones.get_bone_pose_rotation(i))
 		_from_pose[_id.Pelvis] = Quaternion(Vector3.UP, _turned) * _from_pose[_id.Pelvis]
@@ -220,12 +231,50 @@ func strike_frame(clip: String, share: float) -> void:
 		# Read the striking bone now, even if this physics tick has no render.
 		_from_pose.clear()
 		_player.seek(_strike_time, true)
+		_adjust_contact()
 		_place()
 		_release = true
 
 
+func pair_with(other: Node3D) -> void:
+	_partner = other
+	_grip_at = Vector3.INF
+
+
+## The hand guides a live wrist. Clamp at the lengths of the two arm
+## bones, so the link breaks naturally if either fighter moves away.
+func _guide_wrist(target: Vector3, weight: float) -> void:
+	var upper: int = _id["L UpperArm"]
+	var lower: int = _id["L Forearm"]
+	var hand: int = _id["L Hand"]
+	var shoulder := _bones.get_bone_global_pose(upper).origin
+	var wrist := _bones.get_bone_global_pose(hand).origin
+	var goal := _world().affine_inverse() * target
+	if goal.distance_to(shoulder) > 0.88: return
+	var to := wrist.lerp(goal, weight)
+	var parent := _bones.get_bone_global_pose(_bones.get_bone_parent(upper)).basis
+	var arm := Fight._limb(shoulder, to, _bones.get_bone_rest(lower).origin, _bones.get_bone_rest(hand).origin, Vector3(0.76, -1, -0.32), Vector3.FORWARD)
+	_bones.set_bone_pose_rotation(upper, (parent.inverse() * arm[0]).get_rotation_quaternion())
+	_bones.set_bone_pose_rotation(lower, (arm[0].inverse() * arm[1]).get_rotation_quaternion())
+
+
+func _adjust_contact() -> void:
+	if not _grounded or dead or _act == "" or _clip != _act: return
+	var contact: float = Fight.CONTACT.get(_clip, WEAPON_CONTACT.get(_clip, 0.0))
+	var t := _player.current_animation_position
+	_feet.pose(_world(), _clip, t, contact, _player.current_animation_length)
+	if not is_instance_valid(_partner) or contact <= 0.0: return
+	if _partner._act == Fight.RECEIVES.get(_clip):
+		_grip_at = _partner.limb("R Hand")
+	if _grip_at != Vector3.INF and t < contact + 0.085:
+		var grip := smoothstep(0.24, 0.69, t / contact)
+		_guide_wrist(_grip_at, grip * (1.0 - smoothstep(contact, contact + 0.085, t)))
+
+
 func interrupt_strike() -> void:
 	if _strike_time < 0.0: return
+	_partner = null
+	_grounded = false
 	_from_pose.clear()
 	_release = false
 	_strike_time = -1.0
@@ -252,7 +301,7 @@ func raise(how: String) -> void:
 ## Struck from somewhere, `way` where the blow goes, in the world. A blow to the
 ## "head" throws the head back and the chest after it, one to the "body" folds
 ## him over it, one from the "side" turns him. `much`: 1 is a good punch.
-func reel(way: Vector3, much: float, where := "head") -> void:
+func reel(way: Vector3, much: float, where := "head", side := 1.0) -> void:
 	if dead or not is_inside_tree(): return
 	# Bones look along +Z, people along -Z.
 	var b := global_basis.inverse() * way
@@ -267,9 +316,8 @@ func reel(way: Vector3, much: float, where := "head") -> void:
 			_reel_v -= over * 9.0 * much
 			_whip_v -= over * 4.0 * much
 		"side":
-			_whip_v += (over * 5.0 + Vector3.UP * 13.0) * much
-			_reel_v += (over * 3.0 + Vector3.UP * 7.0) * much
-	_shudder = Time.get_ticks_msec() + int(70.0 + 60.0 * much)
+			_whip_v += (over * 5.0 + Vector3.UP * (13.0 * side)) * much
+			_reel_v += (over * 3.0 + Vector3.UP * (7.0 * side)) * much
 
 
 func _swayed(dt: float) -> void:
@@ -433,7 +481,7 @@ func _build() -> void:
 	add_child(_rig)
 	_bones = Stock.skeleton(_me.sex)
 	_rig.add_child(_bones)
-	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "R Forearm", "L Forearm", "L UpperArm", "R UpperArm", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot"]:
+	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "R Forearm", "L Forearm", "L UpperArm", "R UpperArm", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot", "R Calf", "L Calf", "R Thigh", "L Thigh"]:
 		_id[b] = _bones.find_bone(b)
 	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE * _me.skull)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -558,7 +606,7 @@ func _wanted() -> String:
 	if dead or _act in ["grabbed", "slit_by"]: return ""
 	var note: Dictionary = Stock.facts.motion.get(_clip, {})
 	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
-	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut"] or _over.get("clip", "") in ["draw", "cut"] else ""
+	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut", "bound_arm", "opened"] or _clip in Fight.REACTIONS or _over.get("clip", "") in ["draw", "cut"] else ""
 	if _clip in ["sweep"]: return "broom"
 	return _prop
 
@@ -768,16 +816,16 @@ func _advance(dt: float) -> void:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
 	if _level < 2 or dead: _live(dt)
 	if not dead: _swayed(dt)
+	_adjust_contact()
 	_show_prop()
 	_place()
-	if Time.get_ticks_msec() < _shudder and not dead: _rig.position += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 0.016
 
 
 # Going sideways or back: the hips turn toward the way, the chest stays.
 func _face_way(dt: float) -> void:
 	var want := 0.0
 	_backward = false
-	if _strike_time >= 0.0 or _act in ["dodge", "fold", "rock", "opened"] or Fight.CONTACT.has(_act):
+	if _strike_time >= 0.0 or _act == "dodge" or _act in Fight.REACTIONS or Fight.CONTACT.has(_act):
 		_turned = 0.0
 		return
 	if seat.is_valid():

@@ -9,6 +9,9 @@ func play() -> void:
 	await _turnaround()
 	await _cancelled()
 	await _hand_off()
+	await _footwork()
+	await _paired()
+	await _stagger()
 	await _redirect()
 	await _guard_timing()
 	await _ranged_switch()
@@ -263,3 +266,104 @@ func _hit_time() -> void:
 	check(Engine.time_scale == 1.0, "the slow motion option disables combat pulses")
 	game.settings.values.slow = true
 	game.testing = true
+
+
+func _footwork() -> void:
+	part("The weight goes through the planted shoe")
+	for kick in [false, true]:
+		var g := await ring(1.46)
+		g._reload = 30.0
+		var p: Node3D = game.player
+		var rig: Node3D = p.person
+		var f: Node = game.fight
+		f.locked = true
+		f.foe = g
+		p.puppet = true
+		await seconds(0.32)
+		var start: Vector3 = p.global_position
+		var prev: Vector3 = rig.limb("L Foot")
+		var travel := 0.0
+		var high := 0.0
+		var low: float = rig.limb("Pelvis").y
+		f.strike(kick)
+		for i in 28:
+			if not f.striking(): break
+			await physics_frame
+			var shoe: Vector3 = rig.limb("L Foot")
+			if shoe.y - start.y < 0.13 and prev.y - start.y < 0.13:
+				travel += Vector2(shoe.x - prev.x, shoe.z - prev.z).length()
+			prev = shoe
+			high = maxf(high, shoe.y - start.y)
+			low = minf(low, rig.limb("Pelvis").y)
+		var planted: Vector3 = rig.limb("L Foot")
+		var hip: Vector3 = rig.limb("Pelvis")
+		check(high > 0.15 and planted.y - start.y < 0.13, "lead foot lifts and lands before impact", high)
+		var forward: float = (hip - p.global_position).dot(-rig.global_basis.z)
+		# A held guard starts crouched already. Measure the drive from
+		# the lowest point in the step up to the frame of extension.
+		check(hip.y - low > 0.034 and forward > 0.08, "drive up from the loaded legs and over the front foot", [hip.y - low, forward])
+		check(travel < 0.11 and start.distance_to(p.global_position) > 0.28, "movement comes from stepping, with little drift close to the floor", travel)
+		if kick: check(rig.limb("R Foot").y - start.y > 0.91, "plant correction leaves the striking leg free")
+		await seconds(0.075)
+		check(rig.limb("L Foot").distance_to(planted) < 0.04, "the support foot holds through recoil")
+
+
+func _paired() -> void:
+	part("One clock for both sides of a counter")
+	for pair: Array in [["catch_knee", "drawn", "fold"], ["wrist_palm", "bound_arm", "lifted"], ["parry", "opened", "rock"]]:
+		var g := await ring(1.46)
+		g.arm(false, pair[0] == "wrist_palm")
+		g._reload = 30.0
+		var p: Node3D = game.player
+		var f: Node = game.fight
+		p.puppet = true
+		f.locked = true
+		f.foe = g
+		await seconds(0.32)
+		var before: float = g.grit
+		g.striking = 0.48 if pair[0] == "parry" else 0.20
+		g.red = false
+		check(f.dodge() and p.person._act == pair[0] and g.person._act == pair[1], "select a matched response for " + pair[0])
+		await seconds(0.15)
+		check(g.grit == before and g.striking < 0.0, "deflect immediately and delay damage until contact")
+		check(is_equal_approx(p.person._strike_time, g.person._strike_time), "the weapon arm follows the return even between AI decisions")
+		if pair[0] != "parry":
+			var gap: float = p.person.limb("L Hand").distance_to(g.person.limb("R Hand"))
+			check(gap < 0.15, "the guiding hand meets the wrist before the hit", gap)
+		await seconds(0.11)
+		check(g.grit == before - 26.0 and g.person._act == pair[2], "the correct hit reaction follows " + pair[0], g.person._act)
+		check(g.person._strike_time < 0.0 and f.flow == 1, "release the guard without a second score")
+	var h := await ring(1.5)
+	h.striking = 0.21
+	h.red = false
+	game.fight.dodge()
+	await seconds(0.18)
+	check(game.fight.end_it() and game.fight._next, "buffer a finisher during the return")
+	game.fight.broken()
+	check(h.person._strike_time < 0.0 and game.player.person._strike_time < 0.0, "interrupting the counter releases both rigs")
+	await seconds(0.85)
+	check(h.grit == h.full_grit() and not game.fight._next, "interrupting also drops the queued finisher")
+	h = await ring(1.5)
+	h.striking = 0.21
+	h.red = false
+	game.fight.dodge()
+	await seconds(0.18)
+	check(game.fight.end_it() and h.grit == h.full_grit(), "an early finisher never advances damage")
+	await seconds(0.11)
+	check(h.grit == h.full_grit() - 26.0, "the counter still lands first")
+	await seconds(0.65)
+	check(h.life == h.Life.OUT, "the finisher follows on the same guard")
+
+
+func _stagger() -> void:
+	part("Reaction direction and force")
+	var g := await ring(1.46)
+	g._reload = 30.0
+	var f: Node = game.fight
+	var expect := {"jab": "flinch", "cross": "rock", "kick": "fold", "elbow": "reel_left", "hook": "reel_right", "rising": "lifted", "sweep_low": "buckle", "smash": "buckle"}
+	for clip: String in expect:
+		f._react(g, clip, Vector3.LEFT, f.FEEL[clip][1])
+		check(g.person._act == expect[clip], clip + " selects " + expect[clip])
+		await seconds(0.1)
+		check(g.person.limb("Head").is_finite() and g.person.limb("L Foot").is_finite(), "the blended pose is valid")
+	check(f._impulse("rising", Vector3.LEFT, 1.5, false).y > 0.7 and f._impulse("smash", Vector3.LEFT, 1.5, true).y < 0.0, "uppercuts lift and overhands drive down")

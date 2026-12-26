@@ -401,7 +401,10 @@ func _on_foot(dt: float, wading: bool) -> void:
 	_was_floor = is_on_floor()
 	if _was_floor:
 		_fall = 0.0
-		_walked += speed() * dt
+		# A lunging or airborne attack has an authored landing. Counting
+		# root travel here would play several running steps in midair.
+		if game.fight.striking(): _walked = 0.0
+		else: _walked += speed() * dt
 		if _walked > (0.95 if running else (0.62 if crouched else 0.74)):
 			_walked = 0.0
 			_step()
@@ -428,9 +431,17 @@ func _step_up(dir: Vector3) -> void:
 		return
 
 
-func _step() -> void:
+func plant_step(landing: bool) -> void:
+	if gone or not is_on_floor(): return
+	# The swing already alerted nearby guards. Only a separate landing
+	# should be heard twice, or a short step spoils a surprise attack.
+	_step(landing)
+	if landing: game.cues.play("land_low", global_position)
+
+
+func _step(alert := true) -> void:
 	var surface := "water" if in_water() else str(game.world.surface_at(global_position))
-	game.watch.noise(global_position, Senses.step(surface, speed(), crouched), "step")
+	if alert: game.watch.noise(global_position, Senses.step(surface, speed(), crouched), "step")
 	var cue := "step_" + (surface if surface in ["stone", "earth", "wood", "tile", "water"] else "stone")
 	if surface == "tile" and running and randf() < 0.08: game.cues.play("tile_slip", global_position)
 	game.cues.play(cue, global_position, 14.0 if crouched else (0.0 if running else 6.0))

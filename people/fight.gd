@@ -14,7 +14,10 @@ const STAND := {"hip": Vector3(0, -0.07, 0), "turn": -0.55, "lean": 0.10, "twist
 	"lf": Vector3(0.13, 0.10, 0.25), "rf": Vector3(-0.19, 0.10, -0.25), "fist": 1.0, "nod": 0.0, "tilt": 0.0, "lt": 0.0, "rt": 0.0}
 ## The instant of full extension in each authored motion, in clip seconds.
 ## Wind-up can stretch during a crossing. Recovery plays at its own speed.
+const REACTIONS := ["flinch", "rock", "fold", "lifted", "buckle", "reel_left", "reel_right"]
+const RECEIVES := {"parry": "opened", "catch_knee": "drawn", "wrist_palm": "bound_arm"}
 const CONTACT := {
+	"catch_knee": 0.23, "drawn": 0.23, "wrist_palm": 0.24, "bound_arm": 0.24, "opened": 0.17,
 	"jab": 0.16, "cross": 0.21, "hook": 0.25, "kick": 0.31,
 	"palm": 0.28, "elbow": 0.24, "spin": 0.33, "sweep_low": 0.39, "shoulder": 0.25,
 	"drive": 0.25, "flying": 0.32, "rising": 0.22, "rib": 0.18, "parry": 0.17, "smash": 0.32,
@@ -61,6 +64,28 @@ const MOVES := {
 		[0.32, {"hip": Vector3(0.10, -0.21, 0.24), "turn": 0.34, "twist": 0.62, "lean": 0.42, "R": Vector3(0.02, 1.44, 0.91), "re": Vector3(-1, 0.48, 0), "lf": Vector3(0.14, 0.10, 0.46), "rf": Vector3(-0.18, 0.18, -0.33), "rt": 0.65}],
 		[0.43, {"hip": Vector3(0.08, -0.27, 0.22), "turn": 0.58, "twist": 0.76, "lean": 0.65, "R": Vector3(0.28, 0.88, 0.74), "lf": Vector3(0.14, 0.10, 0.46)}],
 		[0.74, {}]],
+	# Both members of a counter are sampled from the same normalized clock.
+	# The left hand guides the weapon arm while the right knee comes through.
+	"catch_knee": [0.57, false, [0.0, {}],
+		[0.07, {"hip": Vector3(0.04,-0.20,-0.04), "turn": -0.82, "lean": 0.32, "L": Vector3(0.19,1.2,0.65), "R": Vector3(-0.27,1.34,0.46), "fist": 0.15}],
+		[0.14, {"hip": Vector3(0.11,-0.15,0.10), "lean": 0.25, "L": Vector3(0.36,1.18,0.46), "R": Vector3(-0.18,1.49,0.66), "rf": Vector3(-0.14,0.28,-0.29), "rt": 1.0, "lf": Vector3(0.19,0.1,0.30), "fist": 0.2}],
+		[0.23, {"hip": Vector3(0.086,0.005,0.22), "turn": 0.22, "twist": -0.31, "lean": -0.22, "L": Vector3(0.3,1.06,0.39), "R": Vector3(-0.16,1.32,0.56), "lf": Vector3(0.16,0.14,0.29), "lt": 0.32, "rf": Vector3(0.01,0.69,0.49), "fist": 0.24}],
+		[0.29, {"hip": Vector3(0.09,-0.035,0.21), "turn": 0.35, "twist": -0.27, "lean": -0.13, "L": Vector3(0.37,1.0,0.33), "R": Vector3(-0.27,1.18,0.46), "lf": Vector3(0.16,0.10,0.29), "rf": Vector3(-0.03,0.65,0.50)}],
+		[0.41, {"hip": Vector3(0.04,-0.16,0.06), "lean": 0.19, "rf": Vector3(-0.17,0.23,0.03)}], [0.57, {}]],
+	"drawn": [0.50, false, [0.0, {}],
+		[0.10, {"hip": Vector3(-0.02,-0.12,0.03), "turn": 0.08, "lean": 0.26, "R": Vector3(-0.22,1.20,0.53), "L": Vector3(0.09,1.21,0.62)}],
+		[0.23, {"hip": Vector3(-0.025,-0.145,0.015), "lean": 0.34, "turn": 0.21, "twist": 0.16, "R": Vector3(-0.30,1.06,0.35), "L": Vector3(0.31,1.19,0.38), "nod": 0.10}],
+		[0.50, {}]],
+	# Outside the sword arm. Pin the wrist high, dip under it, drive the
+	# opposite palm up from the legs and let the shoulder follow through.
+	"wrist_palm": [0.59, false, [0.0, {}],
+		[0.075, {"hip": Vector3(-0.11,-0.21,-0.03), "turn": -0.82, "lean": 0.34, "twist": -0.20, "L": Vector3(0.21,1.68,0.43), "R": Vector3(-0.24,1.06,0.12), "fist": 0.12}],
+		[0.145, {"hip": Vector3(-0.06,-0.25,0.09), "turn": -0.41, "lean": 0.19, "L": Vector3(0.38,1.62,0.51), "R": Vector3(-0.14,1.04,0.28), "lf": Vector3(0.1,0.11,0.42), "fist": 0.15}],
+		[0.24, {"hip": Vector3(0.055,-0.065,0.195), "lean": 0.16, "turn": 0.26, "twist": 0.50, "L": Vector3(0.36,1.47,0.46), "R": Vector3(-0.015,1.46,0.81), "re": Vector3(-0.25,-1,0.29), "lf": Vector3(0.11,0.10,0.40), "rf": Vector3(-0.18,0.18,-0.18), "rt": 0.66, "fist": 0.08}],
+		[0.32, {"hip": Vector3(0.04,-0.055,0.20), "turn": 0.38, "twist": 0.68, "R": Vector3(0.07,1.76,0.68), "L": Vector3(0.38,1.19,0.28), "lf": Vector3(0.11,0.10,0.40), "rf": Vector3(-0.16,0.18,-0.17), "rt": 0.66, "fist": 0.14}], [0.59, {}]],
+	"bound_arm": [0.50, false, [0.0, {}],
+		[0.11, {"turn": 0.11, "twist": 0.24, "R": Vector3(-0.27,1.72,0.47), "L": Vector3(0.27,1.25,0.42), "re": Vector3(-1,0.35,0.04)}],
+		[0.24, {"hip": Vector3(-0.03,-0.1,0.045), "turn": 0.31, "twist": 0.21, "R": Vector3(-0.36,1.47,0.41), "re": Vector3(-1,0.43,0.2), "L": Vector3(0.34,1.04,0.16), "lean": 0.14}], [0.50, {}]],
 	# A weapon is knocked wide first. The face stays still until the reply.
 	"opened": [0.46, false, [0.0, {"L": Vector3(0.10, 1.2, 0.57), "R": Vector3(-0.25, 1.17, 0.4)}],
 		[0.09, {"twist": -0.48, "lean": 0.02, "L": Vector3(0.50, 1.44, 0.27), "R": Vector3(-0.45, 1.14, 0.04)}],
@@ -70,6 +95,27 @@ const MOVES := {
 		[0.0, {"hip": Vector3(0, -0.2, -0.14), "lean": 0.51, "L": Vector3(0.21, 0.78, 0.41), "R": Vector3(-0.27, 0.64, 0.25), "nod": 0.23}],
 		[0.58, {"hip": Vector3(0.05, -0.24, -0.15), "lean": 0.64, "L": Vector3(0.18, 0.65, 0.36), "R": Vector3(-0.21, 0.52, 0.15), "nod": 0.34}],
 		[1.2, {"hip": Vector3(0, -0.2, -0.14), "lean": 0.51, "L": Vector3(0.21, 0.78, 0.41), "R": Vector3(-0.27, 0.64, 0.25), "nod": 0.23}]],
+	# Light contact is absorbed above the shoulders. A heavy return needs a
+	# recovery step, and a low sweep takes away the supporting knee.
+	"flinch": [0.30, false, [0.0, {}],
+		[0.055, {"hip": Vector3(0,-0.085,-0.025), "lean": -0.04, "nod": -0.16, "tilt": -0.14, "twist": -0.14, "L": Vector3(0.17,1.56,0.21), "R": Vector3(-0.07,1.30,0.32)}],
+		[0.15, {"lean": 0.22, "nod": 0.15, "L": Vector3(0.09,1.48,0.29), "R": Vector3(-0.10,1.50,0.19)}], [0.30, {}]],
+	"lifted": [0.61, false, [0.0, {}],
+		[0.085, {"hip": Vector3(0.03,0.03,-0.06), "lean": -0.42, "turn": -0.16, "nod": -0.42, "L": Vector3(0.39,1.53,0.25), "R": Vector3(-0.44,1.48,0.07), "lf": Vector3(0.12,0.17,0.13), "lt": 0.57, "rf": Vector3(-0.16,0.29,-0.24)}],
+		[0.24, {"hip": Vector3(0.0,-0.13,-0.19), "lean": -0.33, "nod": -0.27, "L": Vector3(0.56,1.15,0.0), "R": Vector3(-0.41,1.06,0.17), "rf": Vector3(-0.27,0.1,-0.51)}],
+		[0.39, {"hip": Vector3(0.02,-0.29,-0.13), "lean": 0.34, "nod": 0.25, "L": Vector3(0.35,0.89,0.22), "R": Vector3(-0.13,1.09,0.26)}], [0.61, {}]],
+	"buckle": [0.73, false, [0.0, {}],
+		[0.12, {"hip": Vector3(-0.13,-0.23,-0.06), "turn": 0.08, "lean": 0.12, "lf": Vector3(0.41,0.25,0.38), "L": Vector3(0.44,1.38,0.41), "R": Vector3(-0.44,1.16,0.22), "tilt": -0.24}],
+		[0.29, {"hip": Vector3(-0.11,-0.53,-0.12), "turn": 0.26, "lean": 0.67, "nod": 0.16, "L": Vector3(0.37,0.52,0.41), "R": Vector3(-0.27,0.20,0.23), "rf": Vector3(-0.18,0.17,-0.51), "rt": 0.69}],
+		[0.50, {"hip": Vector3(0.06,-0.41,-0.15), "lean": 0.74, "L": Vector3(0.24,0.54,0.38), "R": Vector3(-0.29,0.69,0.42), "nod": 0.32}], [0.73, {}]],
+	"reel_left": [0.55, false, [0.0, {}],
+		[0.095, {"hip": Vector3(0.09,-0.14,-0.03), "turn": 0.28, "twist": 0.86, "lean": 0.02, "tilt": -0.44, "nod": -0.12, "L": Vector3(0.44,1.41,-0.24), "R": Vector3(0.30,1.26,0.29), "rf": Vector3(-0.1,0.19,-0.31)}],
+		[0.23, {"hip": Vector3(0.15,-0.25,-0.14), "turn": 0.49, "twist": 0.81, "lean": 0.42, "tilt": -0.27, "L": Vector3(0.42,0.94,-0.44), "R": Vector3(0.47,0.87,0.2), "rf": Vector3(-0.025,0.1,-0.46), "lf": Vector3(0.22,0.14,0.18)}],
+		[0.40, {"hip": Vector3(0.07,-0.20,-0.09), "turn": 0.14, "lean": 0.4, "L": Vector3(0.24,0.8,0.12), "R": Vector3(-0.1,1.08,0.47)}], [0.55, {}]],
+	"reel_right": [0.56, false, [0.0, {}],
+		[0.085, {"hip": Vector3(-0.11,-0.15,0.01), "turn": -0.84, "twist": -0.47, "tilt": 0.42, "nod": 0.14, "L": Vector3(-0.27,1.36,0.4), "R": Vector3(-0.34,1.40,-0.29), "rf": Vector3(-0.31,0.19,-0.28)}],
+		[0.23, {"hip": Vector3(-0.19,-0.28,-0.13), "turn": -1.17, "twist": -0.42, "lean": 0.39, "tilt": 0.33, "L": Vector3(-0.56,0.92,0.19), "R": Vector3(-0.37,0.96,-0.55), "rf": Vector3(-0.33,0.10,-0.44), "lf": Vector3(0.07,0.15,0.19)}],
+		[0.38, {"hip": Vector3(-0.1,-0.23,-0.10), "lean": 0.44, "nod": 0.32, "L": Vector3(-0.15,1.02,0.46), "R": Vector3(-0.25,0.78,0.04)}], [0.56, {}]],
 	# Distinct recoil silhouettes. The impulse over these poses sets the direction.
 	"fold": [0.50, false, [0.0, {}],
 		[0.11, {"hip": Vector3(0, -0.25, -0.18), "lean": 0.84, "turn": 0.22, "L": Vector3(0.18, 0.83, 0.29), "R": Vector3(-0.19, 0.96, 0.25), "nod": 0.31, "rf": Vector3(-0.17, 0.15, -0.38)}],
@@ -172,13 +218,28 @@ const MOVES := {
 		[1.0, {"turn": 0.0, "twist": 0.0, "lean": 0.0, "hip": Vector3.ZERO, "lf": Vector3(0.11, 0.10, 0.0), "rf": Vector3(-0.11, 0.10, 0.0), "L": Vector3(0.27, 0.92, 0.08), "R": Vector3(-0.27, 0.92, 0.08), "fist": 0.5}]],
 	"block": [1.2, true, [0.0, {"L": Vector3(0.16, 1.48, 0.31), "R": Vector3(-0.16, 1.43, 0.28), "lean": 0.20, "hip": Vector3(0, -0.12, -0.03)}], [0.6, {"L": Vector3(0.16, 1.46, 0.32), "R": Vector3(-0.16, 1.42, 0.29), "lean": 0.21, "hip": Vector3(0, -0.13, -0.03)}],
 		[1.2, {"L": Vector3(0.16, 1.48, 0.31), "R": Vector3(-0.16, 1.43, 0.28), "lean": 0.20, "hip": Vector3(0, -0.12, -0.03)}]],
-	"jab": [0.42, false, [0.0, {}], [0.06, {"L": Vector3(0.13, 1.37, 0.30)}], [0.15, {"L": Vector3(-0.01, 1.47, 0.80), "turn": -0.75, "twist": -0.10, "hip": Vector3(0, -0.08, 0.10), "lean": 0.14, "le": Vector3(1, -0.5, 0)}], [0.21, {"L": Vector3(-0.01, 1.47, 0.78), "turn": -0.75, "hip": Vector3(0, -0.08, 0.10), "lean": 0.14, "le": Vector3(1, -0.5, 0)}], [0.42, {}]],
-	"cross": [0.52, false, [0.0, {}], [0.08, {"R": Vector3(-0.20, 1.34, 0.12), "twist": -0.15}], [0.20, {"R": Vector3(0.03, 1.47, 0.86), "L": Vector3(0.12, 1.42, 0.24), "turn": 0.10, "twist": 0.62, "hip": Vector3(0.02, -0.10, 0.14), "lean": 0.18, "re": Vector3(-1, -0.4, 0)}],
-		[0.27, {"R": Vector3(0.03, 1.47, 0.84), "L": Vector3(0.12, 1.42, 0.24), "turn": 0.10, "twist": 0.60, "hip": Vector3(0.02, -0.10, 0.14), "lean": 0.18, "re": Vector3(-1, -0.4, 0)}], [0.52, {}]],
+	"jab": [0.42, false, [0.0, {}],
+		[0.045, {"hip": Vector3(-0.035,-0.14,-0.045), "lean": 0.20, "turn": -0.33, "L": Vector3(0.17,1.35,0.26)}],
+		[0.108, {"hip": Vector3(0.025,-0.13,0.09), "lean": 0.24, "turn": -0.76, "L": Vector3(0.12,1.44,0.46), "lf": Vector3(0.13,0.12,0.31)}],
+		[0.16, {"hip": Vector3(0.06,-0.09,0.15), "lean": 0.20, "turn": -0.87, "twist": -0.18, "L": Vector3(-0.01,1.48,0.85), "le": Vector3(1,-0.42,0), "R": Vector3(-0.14,1.44,0.28), "lf": Vector3(0.13,0.10,0.32), "rf": Vector3(-0.18,0.16,-0.20), "rt": 0.48}],
+		[0.215, {"hip": Vector3(0.055,-0.12,0.13), "lean": 0.25, "turn": -0.92, "twist": -0.15, "L": Vector3(-0.06,1.44,0.77), "le": Vector3(1,-0.35,0), "lf": Vector3(0.13,0.10,0.32)}],
+		[0.31, {"turn": -0.72, "L": Vector3(0.08,1.39,0.34), "hip": Vector3(0.02,-0.14,0.04)}], [0.42, {}]],
+	"cross": [0.52, false, [0.0, {}],
+		[0.07, {"hip": Vector3(-0.10,-0.17,-0.09), "turn": -0.91, "twist": -0.23, "R": Vector3(-0.24,1.26,0.03), "L": Vector3(0.18,1.45,0.46)}],
+		[0.145, {"hip": Vector3(0.018,-0.15,0.10), "turn": 0.14, "twist": -0.16, "lean": 0.23, "R": Vector3(-0.22,1.38,0.41), "L": Vector3(0.26,1.42,0.3), "rf": Vector3(-0.20,0.16,-0.2), "rt": 0.50}],
+		[0.21, {"hip": Vector3(0.085,-0.12,0.185), "turn": 0.29, "twist": 0.61, "lean": 0.24, "R": Vector3(0.005,1.48,0.89), "re": Vector3(-1,-0.4,0), "L": Vector3(0.17,1.39,0.27), "lf": Vector3(0.14,0.1,0.36), "rf": Vector3(-0.19,0.19,-0.17), "rt": 0.78}],
+		[0.28, {"hip": Vector3(0.09,-0.16,0.185), "turn": 0.38, "twist": 0.68, "lean": 0.28, "R": Vector3(0.12,1.42,0.80), "re": Vector3(-1,-0.21,0), "L": Vector3(0.24,1.33,0.21), "lf": Vector3(0.14,0.1,0.36), "rf": Vector3(-0.19,0.17,-0.17), "rt": 0.55}],
+		[0.40, {"hip": Vector3(0.01,-0.16,0.02), "R": Vector3(-0.13,1.32,0.32), "lean": 0.28}], [0.52, {}]],
 	"hook": [0.62, false, [0.0, {}], [0.12, {"L": Vector3(0.44, 1.38, 0.20), "turn": -0.20, "twist": 0.45, "le": Vector3(1, -0.2, -0.4)}], [0.25, {"L": Vector3(0.01, 1.50, 0.72), "turn": -1.05, "twist": -0.45, "hip": Vector3(0, -0.10, 0.10), "le": Vector3(1, 0.15, 0.1)}],
 		[0.33, {"L": Vector3(-0.20, 1.46, 0.50), "turn": -1.10, "twist": -0.50, "hip": Vector3(0, -0.10, 0.10), "le": Vector3(1, 0.1, 0.2)}], [0.62, {}]],
-	"kick": [0.78, false, [0.0, {}], [0.16, {"rf": Vector3(-0.10, 0.62, 0.30), "hip": Vector3(0.05, -0.03, 0.04), "lean": -0.04, "turn": -0.25}], [0.30, {"rf": Vector3(-0.03, 1.02, 1.00), "hip": Vector3(0.06, -0.02, 0.12), "lean": -0.30, "turn": 0.10}],
-		[0.38, {"rf": Vector3(-0.03, 1.00, 0.99), "hip": Vector3(0.06, -0.02, 0.12), "lean": -0.28, "turn": 0.10}], [0.54, {"rf": Vector3(-0.10, 0.45, 0.25), "lean": 0.0}], [0.78, {}]],
+	"kick": [0.74, false, [0.0, {}],
+		[0.08, {"hip": Vector3(0.01,-0.20,-0.04), "turn": -0.88, "lean": 0.27, "R": Vector3(-0.27,1.19,0.17), "lf": Vector3(0.18,0.14,0.28)}],
+		[0.185, {"hip": Vector3(0.15,-0.095,0.11), "rf": Vector3(0.01,0.73,0.26), "lean": 0.07, "turn": -0.4, "L": Vector3(0.29,1.47,0.43), "R": Vector3(-0.31,1.32,0.14)}],
+		[0.252, {"hip": Vector3(0.16,-0.05,0.16), "rf": Vector3(-0.025,0.82,0.48), "turn": 0.05, "lean": -0.18, "twist": -0.25, "L": Vector3(0.16,1.43,0.34), "R": Vector3(-0.36,1.01,-0.08)}],
+		[0.31, {"hip": Vector3(0.13,-0.04,0.24), "rf": Vector3(-0.01,1.10,1.01), "lean": -0.41, "turn": 0.36, "twist": -0.44, "L": Vector3(0.12,1.47,0.30), "R": Vector3(-0.43,0.98,-0.21)}],
+		[0.382, {"hip": Vector3(0.13,-0.05,0.23), "rf": Vector3(0.02,1.12,0.99), "lean": -0.36, "turn": 0.38, "L": Vector3(0.14,1.44,0.30), "R": Vector3(-0.41,0.98,-0.18)}],
+		[0.485, {"hip": Vector3(0.12,-0.085,0.13), "rf": Vector3(-0.14,0.58,0.23), "lean": -0.08}],
+		[0.60, {"hip": Vector3(0.04,-0.19,0.03), "lean": 0.29, "rf": Vector3(-0.17,0.13,-0.17)}], [0.74, {}]],
 	"dodge": [0.44, false, [0.0, {}], [0.12, {"hip": Vector3(0, -0.26, -0.08), "lean": 0.42, "L": Vector3(0.12, 1.20, 0.30), "R": Vector3(-0.13, 1.18, 0.24)}], [0.26, {"hip": Vector3(0, -0.22, -0.05), "lean": 0.36, "L": Vector3(0.12, 1.24, 0.32), "R": Vector3(-0.13, 1.20, 0.24)}], [0.44, {}]],
 	"slash": [0.56, false, [0.0, {}], [0.14, {"R": Vector3(-0.50, 1.52, 0.16), "twist": -0.50, "re": Vector3(-1, -0.2, -0.5)}], [0.27, {"R": Vector3(0.24, 1.26, 0.66), "turn": 0.05, "twist": 0.55, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.2)}],
 		[0.36, {"R": Vector3(0.38, 1.10, 0.42), "turn": 0.10, "twist": 0.65, "hip": Vector3(0, -0.12, 0.12), "lean": 0.20, "re": Vector3(-1, -0.4, 0.4)}], [0.56, {}]],
@@ -215,9 +276,9 @@ static func teach(to: AnimationLibrary, bones: Skeleton3D, hands: Dictionary) ->
 	to.add_animation("crouch_walk", _make(_low_walk(), bones))
 	for name_: String in MOVES:
 		if to.has_animation(name_):
-			if not CONTACT.has(name_) and name_ not in ["fists", "block", "dodge", "fold", "rock", "opened", "winded"]: continue
+			if not CONTACT.has(name_) and name_ not in REACTIONS and name_ not in ["fists", "block", "dodge", "winded"]: continue
 			to.remove_animation(name_)
-		to.add_animation(name_, _make(MOVES[name_], bones))
+		to.add_animation(name_, _make(MOVES[name_], bones, 60.0 if CONTACT.has(name_) or name_ in REACTIONS else RATE))
 
 
 ## Low and quiet: the hips stay at one height, the feet are set down flat under
@@ -264,7 +325,7 @@ static func _low_walk() -> Array:
 	return move
 
 
-static func _make(move: Array, bones: Skeleton3D) -> Animation:
+static func _make(move: Array, bones: Skeleton3D, rate := RATE) -> Animation:
 	var a := Animation.new()
 	a.length = move[0]
 	a.loop_mode = Animation.LOOP_LINEAR if move[1] else Animation.LOOP_NONE
@@ -278,9 +339,9 @@ static func _make(move: Array, bones: Skeleton3D) -> Animation:
 		a.track_set_path(turns[n], "Skeleton3D:" + n)
 	var rest := {}
 	for i in bones.get_bone_count(): rest[bones.get_bone_name(i)] = bones.get_bone_rest(i).origin
-	var frames := ceili(float(move[0]) * RATE)
+	var frames := ceili(float(move[0]) * rate)
 	for f in frames + 1:
-		var t := minf(f / RATE, move[0])
+		var t := minf(f / rate, move[0])
 		var p := _between(move, t)
 		var out := _solve(p, rest)
 		a.position_track_insert_key(hips, t, rest.Pelvis + p.hip)

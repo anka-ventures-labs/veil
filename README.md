@@ -59,9 +59,11 @@ through a gate and everyone does. The first act teaches the rest.
 | All controls | ? | Whistle, call horse, quick throw | L, H, G |
 
 In a fight, steer each strike with movement. Hold right mouse to guard. Press Space
-to counter an ordinary attack. A red attack breaks through a block. Dodge when the
-prompt changes, then strike back. Press E when an opponent staggers or when all
-eight bars fill. Choose empty hands with 1 if you want to spare someone.
+to counter an ordinary attack. With empty hands (1), wait for the ring to turn
+gold before pressing Space to catch a spearman's arm and knee him, or turn a
+captain's sword aside and strike with your palm. Dodge red attacks. Press E
+when an opponent staggers or when all eight bars fill. Keep your hands empty
+if you want to spare someone.
 
 **Market practice** starts a four-guard fight with the techniques unlocked. From the
 project directory run `bash tools/godot.sh -- --spar`. Press Enter during the fight
