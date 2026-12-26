@@ -16,10 +16,10 @@ jobs:
       matrix:
         include:
           - {part: "boxes 1", place: "", suites: "place country body arms watch ghost social story campaign guide places"}
-          - {part: "boxes 2", place: "", suites: "fight street regard hours acts act3 endings breakin riding saves craft slice budget"}
+          - {part: "boxes 2", place: "", suites: "fight street regard hours acts act3 act4 endings breakin riding saves craft slice budget"}
           - {part: "city 1", place: "world", suites: "campaign guide fight street ways"}
           - {part: "city 2", place: "world", suites: "endings breakin country acts riding"}
-          - {part: "city 3", place: "world", suites: "border capital act3"}
+          - {part: "city 3", place: "world", suites: "border capital act3 act4"}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

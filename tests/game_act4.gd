@@ -3,7 +3,7 @@ extends "res://tests/game_riding.gd"
 ## caught on the roofs of the Reeds, Pike on his ship behind three guards, an evening among the merchants, the fight on the stage with three
 ## men in one robe, a gate that was paid for, and what those do for him whom he
 ## has won. With the keys, in the city itself.
-##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act4.gd -- world [_stranger _chase _race _ears _ship _theatre _stage _ends _gate _moves _wagon]
+##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act4.gd -- world [_stranger _chase _race _ears _ship _theatre _stage _ends _gate _moves _wagon _seen]
 
 var _mains := ["green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]
 
@@ -11,7 +11,7 @@ var _mains := ["green_flag", "roof_runner", "ears", "reader", "thunder_master", 
 func play() -> void:
 	land = "capital"
 	var some := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("_"))
-	for name_: String in some if not some.is_empty() else ["_stranger", "_chase", "_race", "_ears", "_ship", "_theatre", "_stage", "_ends", "_gate", "_moves", "_wagon"]: await call(name_)
+	for name_: String in some if not some.is_empty() else ["_stranger", "_chase", "_race", "_ears", "_ship", "_theatre", "_stage", "_ends", "_gate", "_moves", "_wagon", "_seen"]: await call(name_)
 
 
 ## In the middle of a mission, with all that came before it done.
@@ -56,6 +56,37 @@ func _say(picks: Array) -> bool:
 	return true
 
 
+func _words() -> Array:
+	return game.choices().map(func(c: Dictionary) -> String: return c.say) if game.page == "talk" else []
+
+
+## Every scene of this place: somebody to be seen, and nothing before the camera.
+func _seen() -> void:
+	part("The scenes of Yunjing are seen")
+	land = "capital"
+	await _at("steward", "cao", 12.0)
+	var bad: Array = []
+	var book: Dictionary = game.Places.brings("capital", "cutscenes")
+	for id: String in book:
+		game.tales.append(id)
+		await seconds(0.1)
+		if game.page != "scene" or game.cinema.id != id:
+			bad.append(id + " does not begin")
+			await see_through()
+			continue
+		for s: Dictionary in book[id].shots:
+			var cam: Camera3D = game.cinema._camera
+			await seconds(0.1)
+			if game.cinema.id != id: break
+			for l: Array in s.get("says", []): if not game.cinema._cast.has(l[0]): bad.append("%s: nobody called %s" % [id, l[0]])
+			if not game.clear(cam.global_position, game.cinema._look) and cam.global_position.distance_to(game.cinema._look) < 12.0: bad.append("%s: a wall before the camera, shot %d" % [id, book[id].shots.find(s)])
+			if not game.clear(cam.global_position + Vector3(0, 0.02, 0), cam.global_position + Vector3(0, 0.3, 0)): bad.append("%s: the camera is in something, shot %d" % [id, book[id].shots.find(s)])
+			for c: Dictionary in game.cinema._cast.values(): if c.node.visible and c.node.global_position.y < -0.9: bad.append("%s: somebody stands in the water" % id)
+			game.cinema._next_shot()
+		await see_through()
+	check(book.size() > 20 and bad.is_empty(), "%d scenes" % book.size(), bad)
+
+
 func _stranger() -> void:
 	part("A stranger in Yunjing finds his way by what the screen says")
 	await _at("green_flag", "inn")
@@ -73,7 +104,7 @@ func _stranger() -> void:
 		check(there and game.reach.wanted(game.reach.use), "%s: walked, and E is the talk" % step, [game.player.global_position.snappedf(0.1), game.reach.use.get("label", "")])
 		game.reach.use.act.call()
 		await seconds(0.3)
-		check(await _say(["Then I was", "Thank you"] if step == "inn" else ["That's it", "Thank you"]), "%s: talked to" % step, game.choices().map(func(c: Dictionary) -> String: return c.say))
+		check(await _say(["Then I was", "Thank you"] if step == "inn" else ["That's it", "Thank you"]), "%s: talked to" % step, _words())
 		await seconds(0.5)
 	check(game.missions.done("green_flag") and game.missions.doing("roof_runner"), "with the green flag over him, and on", game.state.missions.at)
 
@@ -137,7 +168,7 @@ func _chase() -> void:
 	check(game.reach.wanted(game.reach.use) and "yan" in str(game.reach.use.get("label", "")).to_lower() or "runner" in game.reach.use.get("label", ""), "E talks to her", game.reach.use.get("label", ""))
 	game.reach.use.act.call()
 	await seconds(0.2)
-	check(await _say(["Whose", "I'm here", "It isn't", "Read the"]), "and she gives the letter", game.choices().map(func(c: Dictionary) -> String: return c.say))
+	check(await _say(["Whose", "I'm here", "It isn't", "Read the"]), "and she gives the letter", _words())
 	await until(func() -> bool: return game.page == "read", 3.0)
 	check(game.reading == "cao_letter", "which is read", game.reading)
 	game.open("")
@@ -171,7 +202,7 @@ func _race() -> void:
 		game.reach.use.act.call()
 		await seconds(0.2)
 		var won: bool = game.state.know("race.won")
-		check(await _say(["You let", "I will"] if won else ["Next time", "I will"]), "she has something to say about it", [won, game.choices().map(func(c: Dictionary) -> String: return c.say)])
+		check(await _say(["You let", "I will"] if won else ["Next time", "I will"]), "she has something to say about it", [won, _words()])
 		await seconds(0.6)
 		check(game.missions.done("swallow_race"), "done")
 
@@ -412,7 +443,7 @@ func _gate() -> void:
 	check(game.reach.wanted(game.reach.use), "E talks to him", game.reach.use.get("label", ""))
 	game.reach.use.act.call()
 	await seconds(0.2)
-	check(await _say(["8 coins", "What the guild", "Now you'll", "Then your", "Take him"]), "and he gives up", game.choices().map(func(c: Dictionary) -> String: return c.say))
+	check(await _say(["8 coins", "What the guild", "Now you'll", "Then your", "Take him"]), "and he gives up", _words())
 	check(game.state.fates.get("cao", "") == "taken", "he walks to the gate himself", game.state.fates)
 	game.state.fates.erase("cao")
 	game.wait_until(12.0, false)
@@ -429,7 +460,7 @@ func _moves() -> void:
 	for row: Array in [["throw", "Hip"], ["spin", "Dragon"], ["twin", "Two Swords"]]:
 		await put(game.ways.nearest(game.court.who("feng").global_position + Vector3(1.1, 0, 0)))
 		game.talk(game.court.who("feng"))
-		check(await _say(["Teach me", row[1]]), "%s is offered" % row[1], game.choices().map(func(c: Dictionary) -> String: return c.say))
+		check(await _say(["Teach me", row[1]]), "%s is offered" % row[1], _words())
 		check(game.fight.drill.get("id", "") == row[0], "and begun", [game.fight.drill, game.player.wields])
 		game.player.puppet = false
 		var keys: String = game.fight.moves.filter(func(m: Dictionary) -> bool: return m.id == row[0])[0].keys

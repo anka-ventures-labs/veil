@@ -7,7 +7,7 @@ extends "res://tests/game_lab.gd"
 const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass",
 	# riding.gd says these.
 	"did.mounted", "did.called", "did.stabled", "horse.came", "horse.dead"]
-const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built"]
+const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "above", "aboard", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor", "if"]
 
 
@@ -30,6 +30,8 @@ var _bad: Array = []
 ## Every place and person there is, not only of where he is.
 var _spots := {}
 var _souls := {}
+## The scenes of all places.
+var _scenes := {}
 
 
 func _hangs_together() -> void:
@@ -39,6 +41,12 @@ func _hangs_together() -> void:
 	_spots = places_everywhere()
 	_souls = people_everywhere()
 	for fact: String in BY_CODE: _made[fact] = true
+	# So Cao ended in campaigns from before the capital was built.
+	for fact: String in ["cao.dead", "cao.taken", "cao.gone"]: _made[fact] = true
+	for id: String in game.regard.book: if game.regard.book[id].get("court", false): _made["love." + id] = true
+	for id: String in game.Places.all():
+		var more: Variant = game.Places.brings(id, "cutscenes")
+		if more: _scenes.merge(more)
 	for n: Dictionary in story.court: _made["seen." + n.id] = true
 	for p: String in _souls: _made[p + ".rode"] = true
 	for id: String in story.read("scenes"):
@@ -137,6 +145,8 @@ func _watched() -> void:
 	var long := 0.0
 	for id: String in game.cinema.book:
 		var row: Dictionary = game.cinema.book[id]
+		# She lives in another town, and he meets her there.
+		if id.get_slice("_", 0) in ["kiss", "wed", "night", "morning"] and game.court.who(id.get_slice("_", 1)) == null: continue
 		if row.place != "" and game.world.place(row.place).is_empty(): bad.append(id + " at " + row.place)
 		var here: Vector3 = game.court.who("lan").global_position
 		# As it is when the player is somewhere else: nobody is near him.
@@ -206,7 +216,7 @@ func _condition(line: String, from: String) -> void:
 	elif not w[0] in WORDS: _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["mission", "doing"] and game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 	elif w[0] == "paper" and not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
-	elif w[0] == "near" and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
+	elif w[0] in ["near", "above", "aboard"] and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
 
 
 func _result(line: String, from: String) -> void:
@@ -219,7 +229,7 @@ func _result(line: String, from: String) -> void:
 		"in", "once", "if": _result(" ".join(w.slice(2)), from)
 		"begin": if game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 		"give", "take": if not game.story.goods.items.has(w[1]): _bad.append("%s: %s" % [from, line])
-		"tell": if not game.story.tales.has(w[1]) and not game.cinema.has(w[1]) and not w[1].begins_with("end_"): _bad.append("%s: %s" % [from, line])
+		"tell": if not game.story.tales.has(w[1]) and not game.cinema.has(w[1]) and not _scenes.has(w[1]) and not w[1].begins_with("end_"): _bad.append("%s: %s" % [from, line])
 		"paper": if not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
 		"with", "lead", "home", "bond": if not _souls.has(w[1]): _bad.append("%s: %s" % [from, line])
 
