@@ -162,6 +162,12 @@ func _somebody(a: Dictionary, at: Vector3) -> Node3D:
 	_next_id += 1
 	var stop := {"from": 0, "place": a.get("place", ""), "off": a.get("off", [0, 0, 0]) if a.has("place") else [at.x, at.y, at.z], "pose": a.get("pose", "idle"), "turn": deg_to_rad(a.get("yaw", 0.0))}
 	f.begin({"id": a.tag, "name": a.title, "talk": a.get("talk", ""), "day": [stop], "refuge": stop})
+	# On a roof he is nowhere that the map of ways knows of, and stays where he was put.
+	if a.has("over"):
+		f.with_me = true
+		f.jump_to(at)
+		f.pose(a.get("pose", "idle"))
+		f.rotation.y = deg_to_rad(a.get("yaw", 0.0)) + PI
 	return f
 
 
@@ -329,7 +335,7 @@ func _over(from: int, to: int) -> PackedVector3Array:
 	var step := 1 if to >= from else -1
 	var i := clampi(from, 0, way.size() - 1)
 	var last := clampi(to, 0, way.size() - 1)
-	var high := 12.0
+	var high := -INF
 	while i != last:
 		var a := Vector2(way[i][0], way[i][1])
 		var b := Vector2(way[i + step][0], way[i + step][1])
@@ -341,8 +347,9 @@ func _over(from: int, to: int) -> PackedVector3Array:
 
 
 func _roof(out: PackedVector3Array, at: Vector2, high: float) -> float:
-	var hit: Dictionary = game.ray(Vector3(at.x, high + 3.0, at.y), Vector3(at.x, high - 8.0, at.y), 1)
-	if hit: high = hit.position.y
+	var hit: Dictionary = game.ray(Vector3(at.x, 40.0, at.y), Vector3(at.x, 0.0, at.y), 1)
+	# Over a gap he jumps.
+	if hit and hit.position.y > high - 1.6: high = hit.position.y
 	out.append(Vector3(at.x, high, at.y))
 	return high
 

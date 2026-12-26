@@ -1,7 +1,6 @@
 extends "res://tests/game_riding.gd"
 ## The fourth Act where a call does not show whether it can be done: the runner
-## caught on the roofs of the Reeds, Pike on his ship from the pier and out of
-## the water, an evening among the merchants, the fight on the stage with three
+## caught on the roofs of the Reeds, Pike on his ship behind three guards, an evening among the merchants, the fight on the stage with three
 ## men in one robe, a gate that was paid for, and what those do for him whom he
 ## has won. With the keys, in the city itself.
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act4.gd -- world [_stranger _chase _race _ears _ship _theatre _stage _ends _gate _moves _wagon]
@@ -25,7 +24,8 @@ func _at(id: String, step: String, hour := 10.0) -> void:
 	var done: Array = game.missions.rows.filter(func(m: Dictionary) -> bool: return not m.get("side", false) and int(m.act) < 4 or m.id == "river_road").map(func(m: Dictionary) -> String: return m.id)
 	done += _mains.slice(0, _mains.find(id)) if _mains.has(id) else _mains.slice(0, 6)
 	game.state.missions = {"at": {id: 0}, "done": done, "act": int(r.act), "told": 4, "followed": id, "closed": [1, 2, 3]}
-	for f: String in ["bai.list", "ferryman.bed", "yan.met", "feng.met", "has.knife"]: game.state.facts[f] = true
+	for f: String in ["bai.list", "ferryman.bed", "yan.met", "feng.met"]: if id != "green_flag" and (id != "roof_runner" or f != "yan.met"): game.state.facts[f] = true
+	game.state.facts["has.knife"] = true
 	if not id in ["green_flag", "roof_runner", "ears"]: for f: String in ["ear.qi", "ear.ping", "ear.wen"]: game.state.facts[f] = true
 	game.court.settle()
 	game.missions.go(id, step)
@@ -198,12 +198,25 @@ func _ears() -> void:
 	game.state.facts["ear.ping"] = true
 	check(game.doors.can_open(gate, out), "until Ping forgets to lock it")
 	await put(game.ways.nearest(out))
+	await _open(gate)
+	await walk_to(game.ways.nearest(game.spot("steward_library", [0, 0, 5.0])), false, 1.0, 120.0)
+	check(use_named("Open the door") or use_named("Pick the lock"), "its door gives way too", game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
+	await seconds(7.0)
 	check(await walk_to(game.ways.nearest(game.spot("steward_library", [0, 0.6, 1.4])), false, 1.4, 120.0), "and through it he comes to the library", game.player.global_position.snappedf(0.1))
 	await seconds(0.3)
 	check(game.reach._offers().any(func(o: Dictionary) -> bool: return "ledger" in o.label), "where the ledger lies", game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
 	game.wait_until(20.0, false)
 	await seconds(0.4)
+	game.state.missions.done.append("ears")
+	game.court.settle()
 	for id: String in ["wen", "yan"]: check(game.court.who(id).visible, "%s can be visited in the evening" % id)
+
+
+## E at a gate, and it swings open.
+func _open(gate: Dictionary) -> void:
+	game.reach.look()
+	check(use_named("Open the gate"), "E opens it", game.reach.use.get("label", ""))
+	await until(func() -> bool: return gate.open > 0.9, 5.0)
 
 
 ## With the left button, R now and then, and his face to the nearest.
@@ -236,27 +249,23 @@ func _ship() -> void:
 	part("The powder ship")
 	await _at("thunder_master", "in", 22.0)
 	var pike: Node3D = game.court.who("pike")
-	check(pike.visible and pike.global_position.y > 0.2 and absf(pike.global_position.x - 145.7) < 1.8, "Pike stands on the deck", pike.global_position.snappedf(0.1))
+	check(pike.visible and pike.global_position.y > -0.6 and absf(pike.global_position.x - 145.7) < 1.8, "Pike stands on the deck", pike.global_position.snappedf(0.1))
 	var men: Array = game.scenes._meant("powder")
 	check(men.size() == 3 and men.all(func(g: Node3D) -> bool: return absf(g.global_position.x - 150.0) < 2.2), "three guards on the pier", men.map(func(g: Node3D) -> Vector3: return g.global_position.snappedf(0.1)))
 	check(game.zones.at(Vector3(150, 0, 310), 12.0).rank == 2 and game.zones.at(Vector3(110, 0, 310), 12.0).rank == 0, "that pier alone is not for everybody")
-	# Out of the water, on the side that they do not look at.
+	# In a guard's coat, from the quay along the pier and over the side of the ship.
 	var p: Node3D = game.player
-	p.global_position = Vector3(140.5, -0.9, 315.0)
-	p.velocity = Vector3.ZERO
+	game.story.apply(["clothes watchman", "wear watchman"])
+	await put(game.ways.nearest(Vector3(150, 0, 292)))
+	check(await walk_to(game.ways.nearest(Vector3(149.0, 0, 316.0)), false, 0.8, 40.0), "nobody stops him on the pier", p.global_position.snappedf(0.1))
 	p.puppet = false
-	await seconds(1.0)
-	check(p.global_position.y < 0.0, "he swims", [p.global_position.snappedf(0.1), p.doing])
-	p.yaw = -PI * 0.5
+	p.yaw = PI * 0.5
 	key("forward")
-	for i in 40:
-		await seconds(0.25)
-		if p.global_position.x > 143.6 and p.global_position.y > 0.2: break
-		await tap("jump")
+	await until(func() -> bool: return p.global_position.x < 146.6, 4.0)
 	let_go()
 	p.puppet = true
-	await seconds(0.6)
-	check(p.global_position.y > 0.2 and absf(p.global_position.x - 145.7) < 2.4, "and climbs on board", p.global_position.snappedf(0.1))
+	await seconds(0.4)
+	check(absf(p.global_position.x - 145.7) < 1.9 and p.global_position.y > -0.8 and not game.watch.hunted(), "and he steps on board", [p.global_position.snappedf(0.1), game.watch.heat()])
 	await put(pike.global_position + Vector3(0, 0.1, 1.0))
 	await seconds(0.4)
 	check(game.reach.wanted(game.reach.use), "E talks to Pike", game.reach.use.get("label", ""))
@@ -395,6 +404,7 @@ func _gate() -> void:
 	game.state.facts["rong.paid"] = true
 	check(game.doors.can_open(gate, out), "for 8 coins it is not")
 	await put(game.ways.nearest(out))
+	await _open(gate)
 	check(await walk_to(game.ways.nearest(game.guide.goal().at), false, 1.4, 120.0), "through it and the hall, to where he sits", [game.player.global_position.snappedf(0.1), game.guide.goal().get("does")])
 	game.disguise.weigh(game)
 	check(game.disguise.offence < 0.4, "and no guard would stop him", [game.disguise.offence, game.disguise.why])

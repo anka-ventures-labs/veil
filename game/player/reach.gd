@@ -526,7 +526,7 @@ func _lamps(out: Array[Dictionary], at: Vector3) -> void:
 		var lamp: Dictionary = game.world.lamps[i]
 		var up: float = lamp.at.y - at.y
 		if lamp.lit and up > 0.0 and up < 3.0 and Vector2(lamp.at.x - at.x, lamp.at.z - at.z).length() < 1.6:
-			out.append({"label": "Put out the lamp", "at": Vector3(lamp.at.x, at.y + 0.6, lamp.at.z), "act": douse.bind(i)})
+			out.append({"label": "Put out the lamp", "at": Vector3(lamp.at.x, at.y + 0.6, lamp.at.z), "act": douse.bind(i), "weight": 2.0})
 
 
 func _people(out: Array[Dictionary], at: Vector3) -> void:
