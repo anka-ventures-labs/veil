@@ -1,7 +1,6 @@
-# The Acts: a plan to approve
+# The original five-act plan
 
-**Status: approved. What is built stands in the last table.** It says what the game becomes when it stops being "a city with six
-targets" and becomes five Acts, each with one place, one story and one final boss.
+The following is the original design brief. See [the playable campaign](STORY.md) for current missions, locations and endings.
 
 ## The rule of an Act
 

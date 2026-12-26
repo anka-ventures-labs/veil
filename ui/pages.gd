@@ -86,7 +86,7 @@ func rows(kind: String) -> Array[Dictionary]:
 			out.append({"label": "Stay a while longer", "act": func() -> void:
 				game.state.facts.erase("boat.leaving")
 				game.open("")})
-			out.append({"label": "Leave, and let the city go on", "act": _finish})
+			out.append({"label": "Leave Lingzhou and see the ending", "act": show_epilogue})
 		"epilogue": out.append({"label": "Go on", "act": _next_leaf})
 		"tale": out.append({"label": "Go on", "act": game.turn_tale})
 		"scene": out.append({"label": "Go on", "act": game.cinema.hurry})
@@ -344,7 +344,7 @@ func _wait(out: Array[Dictionary], sleep: bool) -> void:
 	if not sleep: out.append({"label": "Don't wait", "act": game.open.bind("")})
 
 
-func _finish() -> void:
+func show_epilogue() -> void:
 	closing = game.finish()
 	leaf = 0
 	game.open("epilogue")

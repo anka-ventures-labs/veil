@@ -81,6 +81,9 @@ func chosen(id: String) -> Dictionary:
 	if all.is_empty(): return {}
 	var want: String = state.missions.get("ways", {}).get(id, "")
 	for o: Dictionary in all: if o.id == want: return o
+	# Evidence can suggest a lead. Never replace the player's own choice.
+	for o: Dictionary in all:
+		if o.has("suggest") and story.holds(o.suggest): return o
 	return all[0]
 
 
@@ -321,6 +324,9 @@ static func _hour(h: float) -> String:
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:
+	# Before the radio scene, step 1 already meant the final choice.
+	if int(state.missions.at.get("weather", -1)) == 1 and not state.know("storm.listen"):
+		go("weather", "choose")
 	# An older save may say only what comes next.
 	if state.missions.has("next"):
 		var next: String = state.missions.next

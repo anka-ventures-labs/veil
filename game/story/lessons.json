@@ -36,10 +36,10 @@
 {"id":"whistle","now":["guard","crouched"],"when":["act 2"],"while":true,"text":"Press {whistle} to whistle softly. A guard will come to look.","done":["whistle"],"secs":12},
 {"id":"throw","after":"whistle","now":["guard","crouched"],"while":true,"text":"Hold {throw} to aim a stone and let go to throw it. Guards walk towards the noise.","done":["throw"],"secs":12},
 {"id":"behind","now":["behind"],"while":true,"text":"You are behind a guard. Press {takedown} to grab him. Grabbing is silent.","done":["takedown"],"secs":12},
-{"id":"fight","now":["melee"],"text":"{fire} hits. Push towards a man while you hit, and you go for him. Do not hammer the key: one press as each blow ends makes a perfect hit. {reload} hits harder, {kill} cuts with the knife.","done":["fire"],"secs":12},
+{"id":"fight","now":["melee"],"text":"Aim with movement and press {fire}. Tap again as each strike lands to chain hits. Use {reload} to break a guard or {kill} to draw blood.","done":["fire"],"secs":12},
 {"id":"grab","now":["holding"],"while":true,"text":"You have him. {fire} knocks him out: he wakes up later. {kill} kills him. Walk to drag him, {takedown} throws him. {use} makes him talk, or stuffs him into hay, a chest, a barrel or water next to you.","done":["fire","takedown","kill"],"secs":16},
-{"id":"block","after":"fight","now":["melee"],"while":true,"text":"Hold {aim} to block.","done":["aim"],"secs":9},
-{"id":"counter","after":"fight","now":["coming"],"while":true,"text":"He is about to strike. Press {jump} to turn it. The later you press, the better: a perfect counter breaks his balance. A red blow cannot be turned. {jump} with a direction gets you out of it.","done":["jump"]},
+{"id":"block","after":"fight","now":["melee"],"while":true,"text":"Hold {aim} to guard. Each block costs balance. Lower your guard between attacks to recover.","done":["aim"],"secs":9},
+{"id":"counter","after":"fight","now":["coming"],"while":true,"text":"Press {jump} to counter. Gold breaks their balance. For red attacks, wait for Dodge and press {jump}, then {fire} to strike back.","done":["jump"]},
 {"id":"body","now":["body"],"while":true,"text":"Carry the body out of sight, then press {use} to put it down. A body that is found raises the alarm.","secs":9},
 {"id":"curfew","now":["curfew"],"when":["act 2"],"text":"It is after curfew. From 19:00 to 05:00 guards stop anybody they see in the streets. Stay out of the light.","secs":11},
 {"id":"wait","when":["act 2"],"after":"clothes","text":"Press {wait} to let time pass. Guards, people and gates keep different hours.","done":["wait"],"secs":11},
@@ -48,5 +48,5 @@
 {"id":"lock","now":["lock"],"while":true,"text":"Press {use} to pick the lock. It takes four seconds, so make sure nobody is looking.","done":["use"]},
 {"id":"pin","when":["act 2"],"after":"wait","text":"Open the map with {map} and click on it to set your own waypoint.","done":["map"],"secs":11},
 {"id":"regard","when":["bond lan 2"],"after":"wait","text":"People remember how you treat them. Talk to somebody and choose (Personal) to chat, bring a present or flirt. The journal ({missions}), under People, shows what each of them thinks of you.","secs":14},
-{"id":"finish","after":"fight","now":["open"],"while":true,"text":"He has lost his balance. {use} finishes him and gives you back some health. After eight hits in a row {use} works on anybody.","done":["use"]}
+{"id":"finish","after":"fight","now":["open"],"while":true,"text":"Press {use} to finish a staggered opponent and recover health. Fill all eight bars to finish a standing opponent.","done":["use"]}
 ]

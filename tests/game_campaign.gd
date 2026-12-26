@@ -77,7 +77,7 @@ func _hangs_together() -> void:
 	for m: RegExMatch in RegEx.create_from_string("\"([a-z_]+)\"").search_all(FileAccess.get_file_as_string("res://game/main.gd")): told[m.get_string(1)] = true
 	for id: String in story.tales.keys() + books.keys():
 		# The ends of missions, kisses and weddings are found by their names: game_endings.gd, game_regard.gd.
-		if not told.has(id) and not id.begins_with("end_") and not id.get_slice("_", 0) in ["kiss", "wed", "night", "morning", "arrive"]: _bad.append("nobody tells " + id)
+		if not told.has(id) and not id.begins_with("end_") and not id.get_slice("_", 0) in ["kiss", "wed", "night", "morning", "arrive", "confidence"]: _bad.append("nobody tells " + id)
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
@@ -342,6 +342,8 @@ func _first_act() -> void:
 	await do_errand()
 	check("owens_tag" in game.state.papers, "Owens's tag is read")
 	await speak_to("lan")
+	check(step() == "two_of_you/stone", "Lan stays while the name is put right")
+	await do_errand()
 	check(step() == "mountain_kept/climb" and not lan.with_me, "she tells where the box is, and goes home", step())
 	await go_to({"place": "hermitage"})
 	await do_errand()
@@ -418,7 +420,7 @@ func _the_rest() -> void:
 			"barrow/ma":
 				game.wait_until(10.0, false)
 				await speak_to("ma")
-			"teahouse/su": await speak_to("su", ["Both", "I'm looking", "Something that is on your side"])
+			"teahouse/su": await speak_to("su", ["Both", "I'm looking", "Someone who's tired"])
 			"second_column/ledger": game.read_paper("second_ledger")
 			"second_column/wheel": await speak_to("su")
 			"magistrate/decide": game.story.apply(["fate shen exposed"])
@@ -426,6 +428,7 @@ func _the_rest() -> void:
 			"names/ear":
 				game.wait_until(9.0, false)
 				await overhear("bed_counters")
+			"one_part/sample", "only_door/driver", "last_well/register", "empty_granary/witness", "weather/signal": await do_errand()
 			"one_part/salt": game.read_paper("salt_sample")
 			"only_door/decide": game.story.apply(["fate jin exposed"])
 			"knot/porter": await speak_to("porter.porter")

@@ -373,7 +373,12 @@ func begin(data: Dictionary) -> void:
 	elif not data.is_empty(): _restore(data)
 	missions.resume()
 	# The end of an Act that nobody saw to its last page comes again.
-	if not testing or endings_too: endings.append_array(acts.closing())
+	if not testing or endings_too:
+		# Autosaves may land between mission completion and its first shot.
+		for id: String in data.get("pending_story", []):
+			if cinema.has(id) or story.tales.has(id): endings.append(id)
+		for id: String in acts.closing():
+			if id not in endings: endings.append(id)
 	_sort_near()
 	_weigh()
 
@@ -394,7 +399,7 @@ func _stage(node: Node3D) -> Node3D:
 ## Everything there is to know of this moment.
 func packed() -> Dictionary:
 	rifle.store()
-	return {"version": State.VERSION, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
+	return {"version": State.VERSION, "pending_story": endings + tales, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
 		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(), "riding": riding.pack(),
 		"headline": {"day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
 
@@ -873,6 +878,7 @@ func _mission_began(row: Dictionary) -> void:
 		state.tracked = ""
 	guide.card("begun", row.title, missions.said(row.why))
 	guide.cards[-1].side = row.get("side", false)
+	guide.cards[-1].mission = row.id
 	if acts.final(row.id): guide.cards[-1].act = acts.row(acts.final(row.id)).name
 	cues.play("learnt")
 	ui.objective()
@@ -880,6 +886,10 @@ func _mission_began(row: Dictionary) -> void:
 
 func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
 	acts.stepped(row)
+	# A change of objective can carry a scene of its own. Use the same
+	# outcome, cast and pursuit checks as a mission's closing film.
+	if step.has("milestone") and (not testing or endings_too):
+		endings.append_array(cinema.ending(step.milestone))
 	if step != row.steps[0] and row.id == missions.followed().get("id", ""): guide.card("step", missions.said(step.text))
 	guide.call_deferred("look")
 	ui.objective()
@@ -891,6 +901,12 @@ func _mission_ended(row: Dictionary) -> void:
 	var got := _brought(row.get("then", []))
 	if missions.caught.erase(row.id): got = "They caught you on the way out, but the work is done." + ("   ·   " + got if got != "" else "")
 	guide.card("done", row.title, got)
+	# A "begin" result runs before ended is emitted. Keep its announcement
+	# behind the reward, without disturbing older cards or the boss verdict.
+	var slot: int = guide.cards.size() - 1
+	while slot > 0 and ("begin " + guide.cards[slot - 1].get("mission", "")) in row.get("then", []): slot -= 1
+	if slot < guide.cards.size() - 1:
+		guide.cards.insert(slot, guide.cards.pop_back())
 	if not testing or endings_too:
 		endings.append_array(cinema.ending(row.id))
 		if not row.get("side", false): endings.append_array(acts.closing())
@@ -1087,8 +1103,10 @@ func turn_tale() -> void:
 	ui.page.aged()
 	if telling.at < story.tales[telling.id].lines.size(): return
 	acts.turned(telling.id)
+	var final_page: bool = story.tales[telling.id].get("epilogue", false)
 	telling = {}
-	scene_over()
+	if final_page: ui.page.pages.show_epilogue()
+	else: scene_over()
 
 
 ## Back to whatever was broken into: more to tell, the talk, or the game.
@@ -1177,6 +1195,7 @@ func say_own(line: String, own: Array) -> void:
 func speak(node: String) -> void:
 	if node == "":
 		if talking.get("who") and is_instance_valid(talking.who):
+			if not testing or endings_too: regard.goodbye(talking.who)
 			talking.who.watch_point(null)
 			talking.who.face(null)
 		talking = {}

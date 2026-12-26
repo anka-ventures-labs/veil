@@ -200,12 +200,12 @@ func _ways(p: Vector2, wide: float) -> void:
 func _moves(p: Vector2, wide: float) -> void:
 	_boxes.clear()
 	var fire := Controls.hint("fire")
-	var rows: Array = [["Hit", [fire], "Push towards a man to go for him. One press as each blow ends counts double.", true, ""],
-		["Heavy kick", [Controls.hint("reload")], "Slower and harder. Breaks a guard's block, and his balance.", true, ""],
-		["Knife cut", [Controls.hint("kill")], "Quick and deadly, in the middle of a string. The dead bring more guards after you.", true, ""],
-		["Counter", [Controls.hint("jump")], "As a blow comes. Late is best: it breaks his balance. Not against red blows.", true, ""],
-		["Dodge", [Controls.hint("jump")], "With a direction. Towards a man: past him, to his back.", true, ""],
-		["Finish", [Controls.hint("use")], "One who has lost his balance. After eight hits, anybody. Gives back health.", true, ""]]
+	var rows: Array = [["Strike", [fire], "Steer with movement. Press once on the beat for double points.", true, ""],
+		["Heavy kick", [Controls.hint("reload")], "Break a block or interrupt a windup.", true, ""],
+		["Knife cut", [Controls.hint("kill")], "A quick, lethal cut. Deaths draw more guards.", true, ""],
+		["Counter", [Controls.hint("jump")], "Counter ordinary attacks. A late counter breaks balance.", true, ""],
+		["Dodge", [Controls.hint("jump")], "Dodge red attacks late, then strike back for a riposte.", true, ""],
+		["Finish", [Controls.hint("use")], "Stagger a foe or fill eight bars. A finisher restores 12 health.", true, ""]]
 	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where])
 	for i in rows.size(): _move(Rect2(p.x, p.y + i * 35, wide, 32), rows[i])
 	var y := p.y + rows.size() * 35 + 6

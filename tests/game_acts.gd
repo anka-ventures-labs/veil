@@ -169,7 +169,7 @@ func _the_end_of_the_farm() -> void:
 		check(told.slice(0, 4) == want, "%s: its scene, the road, the card, and the next title" % row[1], told)
 		check("levy_order" in game.state.papers and game.missions.doing("barrow") and game.state.missions.closed == [1], "%s: the orders are in his bag and the road is open" % row[1], game.state.missions)
 		var s: Dictionary = game.acts.summary(1)
-		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [4, 4] and s.sides.open == ["Owens's Pack"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
+		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [4, 4] and s.sides.open == ["Owens's Pack", "A Maker's Hands"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
 		check(s.places.any(func(p: Array) -> bool: return p[0] == "Stone Ford" and (p[1] < 0) == (row[1] == "left")), "%s: and what the village thinks" % row[1], s.places)
 		# What the farm lost is missed at the market.
 		had = game.state.bag.coin
@@ -208,7 +208,16 @@ func _the_end_of_the_city() -> void:
 		game.story.apply(["fate jin " + how])
 		await seconds(1.2)
 		var told: Array = await _told()
-		check(told == ["end_only_door_" + how, "end_only_door_beds", "ghost", "end_act_2_shot" if how == "dead" else "end_act_2", "end_act_2_road", "act_2_closed", "act_3"], "%s: the market, the sick, the palace, the road, the card" % how, told)
+		check(told == ["end_only_door_" + how, "ghost"], "%s: the market reacts before the next lead" % how, told)
+		check(game.missions.step_of("only_door").id == "driver", "control returns until the parcel is opened")
+		game.story.apply(["fact grain.receipt"])
+		game.missions.look()
+		told = await _told()
+		check(told == ["end_only_door_beds", "end_act_2_shot" if how == "dead" else "end_act_2", "act_2_closed", "act_3"], "%s: the receipt leads to the palace and the next act" % how, told)
+		game.story.apply(["fact ma.border"])
+		game.missions.look()
+		told = await _told()
+		check(told == ["end_act_2_road"], "the roadblock waits for the caravan enquiry", told)
 		check(game.missions.doing("border_road"), "%s: and it goes on, to the border" % how, game.state.missions.at)
 		check(game.guide.cards.any(func(c: Dictionary) -> bool: return c.kind == "won"), "%s: a card says that it is won" % how)
 	game.endings_too = false

@@ -68,7 +68,7 @@
     "says": [
      [
       "c",
-      "This is as far as I go. The gate is straight ahead. The inn is inside, on your left."
+      "Last Well. Keep straight through the gate. Bao's inn is on the left."
      ]
     ]
    },
@@ -95,7 +95,7 @@
     "says": [
      [
       "c",
-      "Everything behind the high wall is the general's. Stay away from it at night."
+      "See the high wall? That's the fort. They'll ask for orders if you try to get inside."
      ]
     ]
    },
@@ -227,7 +227,7 @@
     "says": [
      [
       "a",
-      "The chest! Forget the camels, take the chest!"
+      "Leave the camels! Get the pay chest!"
      ]
     ]
    },
@@ -244,7 +244,7 @@
     "says": [
      [
       "roshan",
-      "It belongs to the army. Are you sure that you want to rob an army?"
+      "That's six months of army wages. You really want to rob the whole garrison?"
      ]
     ]
    },
@@ -261,7 +261,7 @@
     "says": [
      [
       "b",
-      "Lady, nobody will ever know that it was here."
+      "Who do you think sent us?"
      ]
     ],
     "fade": "out",
@@ -335,7 +335,7 @@
     "says": [
      [
       "wu",
-      "You are the Ghost. I expected somebody older."
+      "So you're the Ghost. I thought you'd bring a weapon."
      ]
     ]
    },
@@ -352,7 +352,7 @@
     "says": [
      [
       "me",
-      "Take your army home, General."
+      "I came for your word. If I win, take your men home."
      ]
     ]
    },
@@ -369,7 +369,7 @@
     "says": [
      [
       "wu",
-      "If I lose, I will. You have my word. If you lose, I march, and you will not be there to see it."
+      "You have it. If I win, you'll stand down and let us march."
      ]
     ]
    },
@@ -489,7 +489,7 @@
     "says": [
      [
       "bao",
-      "So it is true. They are going to march on Lingzhou."
+      "Three pay chests came through my yard. The men at the well haven't seen a coin."
      ]
     ]
    },
@@ -506,7 +506,7 @@
     "says": [
      [
       "me",
-      "Not if I can stop them."
+      "And that poster blames the people they're supposed to protect."
      ]
     ]
    },
@@ -523,7 +523,7 @@
     "says": [
      [
       "bao",
-      "You are one man."
+      "I had to read it aloud to the soldiers. Some have family in Lingzhou."
      ]
     ]
    },
@@ -540,7 +540,7 @@
     "says": [
      [
       "me",
-      "Who in this town doesn't like the general's orders?"
+      "Who saw those chests leave the yard?"
      ]
     ]
    },
@@ -557,7 +557,7 @@
     "says": [
      [
       "bao",
-      "Sergeant Hu, at the stables. He says it out loud. That is why he is still a sergeant."
+      "Sergeant Hu. Look for him at the stables. Another shipment's due today."
      ]
     ]
    },
@@ -665,7 +665,7 @@
     "says": [
      [
       "hu",
-      "Army boots, army knots, army swords. I know the smith who made them."
+      "I know those sword marks. Our smith made these blades."
      ]
     ]
    },
@@ -682,7 +682,7 @@
     "says": [
      [
       "roshan",
-      "The chest stays with me. If I hand it over at the fort, it is gone by tonight."
+      "I'll keep the silver under my own lock at the inn. We need a witness before we hand it over."
      ]
     ]
    },
@@ -699,7 +699,7 @@
     "says": [
      [
       "me",
-      "Who gave them the order?"
+      "Who knew what time you were due?"
      ]
     ]
    },
@@ -716,7 +716,7 @@
     "says": [
      [
       "hu",
-      "Inspector Pei. The palace sent him in the summer. Since then nothing arrives here, and nothing leaves."
+      "Inspector Pei. He came from the palace with twenty men. Nara's been tracking them."
      ]
     ]
    },
@@ -733,7 +733,7 @@
     "says": [
      [
       "hu",
-      "Keep Sand. She likes you, and I can't ride two horses."
+      "Take Sand. You'll need a horse that knows the way back."
      ]
     ]
    },
@@ -829,7 +829,7 @@
     "says": [
      [
       "nara",
-      "Did he say anything?"
+      "Did he tell you where the grain went?"
      ]
     ]
    },
@@ -846,7 +846,7 @@
     "says": [
      [
       "me",
-      "He didn't have to. It's all in his orders. The palace wants this army to be hungry."
+      "I found something worse. He's been paid to starve the garrison until Wu turns on Lingzhou."
      ]
     ]
    },
@@ -863,7 +863,7 @@
     "says": [
      [
       "nara",
-      "Then the general must hear it from somebody whom he believes."
+      "If we take this to Wu ourselves we'll end up in irons."
      ]
     ]
    },
@@ -880,7 +880,7 @@
     "says": [
      [
       "me",
-      "Who would that be?"
+      "Who would he listen to?"
      ]
     ]
    },
@@ -897,7 +897,7 @@
     "says": [
      [
       "nara",
-      "Captain Meng. He is in a cell in the fort, because he asked to go home. I can bring horses to the west gate."
+      "Captain Meng. He's in the fort prison. Get him to the west gate and I'll have horses there."
      ]
     ]
    },
@@ -1005,7 +1005,7 @@
     "says": [
      [
       "meng",
-      "Sky. I'd forgotten how much of it there is."
+      "Five weeks in that cell. I'd forgotten how far you can see from here."
      ]
     ]
    },
@@ -1022,7 +1022,7 @@
     "says": [
      [
       "nara",
-      "They have found the empty cell. There are riders on the road, but they ride east."
+      "They found the open door. A patrol just rode east."
      ]
     ]
    },
@@ -1039,7 +1039,7 @@
     "says": [
      [
       "me",
-      "How long until the army marches?"
+      "How much time do we have?"
      ]
     ]
    },
@@ -1056,7 +1056,7 @@
     "says": [
      [
       "meng",
-      "As soon as the general says one word. So don't let him say it."
+      "Until Wu gives the order. The companies are already formed up."
      ]
     ]
    },
@@ -1073,7 +1073,7 @@
     "says": [
      [
       "nara",
-      "From Red Bluff you can see the whole fort. That's where I'd begin."
+      "Start at Red Bluff. You'll see the camp and both roads out."
      ]
     ]
    },
@@ -1234,7 +1234,7 @@
     "says": [
      [
       "s1",
-      "The general is dead. Who gives the orders now?"
+      "The general's dead. Who's in command?"
      ]
     ]
    },
@@ -1251,7 +1251,7 @@
     "says": [
      [
       "m",
-      "I do."
+      "I am. Put your weapons down."
      ]
     ]
    },
@@ -1268,7 +1268,7 @@
     "says": [
      [
       "s3",
-      "And who pays us? Do you?"
+      "Can you pay us, Captain?"
      ]
     ]
    },
@@ -1285,7 +1285,7 @@
     "says": [
      [
       "m",
-      "No. Nobody does."
+      "I can't even promise you a meal tonight."
      ]
     ]
    },
@@ -1302,7 +1302,7 @@
     "says": [
      [
       "s3",
-      "Then I'm going home. My village is nine days from here."
+      "Then I'm going home. My village is two days from here."
      ]
     ]
    },
@@ -1319,7 +1319,7 @@
     "says": [
      [
       "s2",
-      "I'll come with you. I don't know the way, but I'll come with you."
+      "Wait for me. I'll walk with you."
      ]
     ]
    },
@@ -1479,7 +1479,7 @@
     "says": [
      [
       "wu",
-      "I gave my word before the fight, and I keep it now. We do not march on Lingzhou."
+      "I gave my word. The march on Lingzhou is cancelled."
      ]
     ]
    },
@@ -1496,7 +1496,7 @@
     "says": [
      [
       "m",
-      "Where do we march, General?"
+      "Where do we go instead, General?"
      ]
     ]
    },
@@ -1513,7 +1513,7 @@
     "says": [
      [
       "wu",
-      "Home. All of you. The captains lead, and I go last."
+      "Home. Travel in companies and pay for your food."
      ]
     ]
    },
@@ -1530,7 +1530,7 @@
     "says": [
      [
       "s3",
-      "Who beat him?"
+      "Did he just say home?"
      ]
     ]
    },
@@ -1547,7 +1547,7 @@
     "says": [
      [
       "s2",
-      "They say that nobody saw it. They say that it was the Ghost."
+      "Better wake my brother. He's been sleeping in his boots."
      ]
     ]
    },
@@ -1708,7 +1708,7 @@
     "says": [
      [
       "s2",
-      "It's silver. It's real. That's our pay!"
+      "Look in that chest. That's our silver!"
      ]
     ]
    },
@@ -1725,7 +1725,7 @@
     "says": [
      [
       "m",
-      "It came three times. Inspector Pei kept it, and he told us that the palace had forgotten us."
+      "Three shipments came through the gate. Pei took every one of them."
      ]
     ]
    },
@@ -1742,7 +1742,7 @@
     "says": [
      [
       "s3",
-      "And the general?"
+      "Then why did the general tell us the city stole it?"
      ]
     ]
    },
@@ -1759,7 +1759,7 @@
     "says": [
      [
       "m",
-      "He was lied to, like you. But he locked up Captain Meng for telling the truth. I have his sword. Nobody hurts him."
+      "That's a question for his hearing. Until then, he's under arrest."
      ]
     ]
    },
@@ -1776,7 +1776,7 @@
     "says": [
      [
       "s2",
-      "So where do we march?"
+      "What about our orders?"
      ]
     ]
    },
@@ -1793,7 +1793,7 @@
     "says": [
      [
       "m",
-      "Home. Captain Meng is waiting at the road."
+      "Collect your wages and go home."
      ]
     ]
    },
@@ -1953,7 +1953,7 @@
     "says": [
      [
       "wu",
-      "I wrote to the palace nine times. You thought that nobody answered. So did I. My letters lay in a tent, forty steps from here."
+      "I sent nine letters asking the palace to pay you."
      ]
     ]
    },
@@ -1970,7 +1970,7 @@
     "says": [
      [
       "s3",
-      "And our pay?"
+      "You told us they never answered."
      ]
     ]
    },
@@ -1987,7 +1987,7 @@
     "says": [
      [
       "wu",
-      "It is in the camp tonight, and every man gets his part. Captain Meng counts it. He is free, and I have asked him to forgive me."
+      "I was wrong. My letters were still in camp, forty paces from my door."
      ]
     ]
    },
@@ -2004,7 +2004,7 @@
     "says": [
      [
       "m",
-      "What are your orders, General?"
+      "General, the men are waiting."
      ]
     ]
    },
@@ -2021,7 +2021,7 @@
     "says": [
      [
       "wu",
-      "Take down the tents. We are going home."
+      "Tell them the march is off. I'll be at the pay table until every man has his share."
      ]
     ]
    },
@@ -2270,7 +2270,7 @@
     "says": [
      [
       "roshan",
-      "Two thousand men, and not one of them has touched my raisins."
+      "Your two thousand soldiers went through here this morning. Every last one paid for his breakfast."
      ]
     ]
    },
@@ -2287,7 +2287,7 @@
     "says": [
      [
       "roshan",
-      "The road is open. From here to Lingzhou, and from there to the capital. I had almost forgotten how long it is."
+      "The road's open again. I've got room for you on the return trip."
      ]
     ]
    },
@@ -2304,7 +2304,7 @@
     "says": [
      [
       "me",
-      "The order that Pei carried has the palace seal on it, and no name."
+      "Pei's orders have a palace seal. Whoever wrote them left the signature blank."
      ]
     ]
    },
@@ -2321,7 +2321,7 @@
     "says": [
      [
       "roshan",
-      "Then ask somebody who reads letters for a living. In Lingzhou there is a woman who reads all of them."
+      "Take them to the censor in Lingzhou. She knows every hand at court."
      ]
     ]
    },
@@ -2338,7 +2338,7 @@
     "says": [
      [
       "me",
-      "Lin Yue. The censor."
+      "Lin Yue. She'll know who ordered the arrests, too."
      ]
     ]
    },
@@ -2620,7 +2620,7 @@
     "says": [
      [
       "roshan",
-      "No drums, no flags. They leave in twos and threes. Some of them asked me for work."
+      "They came through without banners. A few at a time. I hired three to guard my carts."
      ]
     ]
    },
@@ -2637,7 +2637,7 @@
     "says": [
      [
       "roshan",
-      "At least the road is open. From here to Lingzhou, and from there to the capital."
+      "At least we can get back to Lingzhou now."
      ]
     ]
    },
@@ -2654,7 +2654,7 @@
     "says": [
      [
       "me",
-      "The order that Pei carried has the palace seal on it, and no name."
+      "Someone gave Pei orders to make those men go hungry. All I've got is a seal."
      ]
     ]
    },
@@ -2671,7 +2671,7 @@
     "says": [
      [
       "roshan",
-      "Then ask somebody who reads letters for a living. In Lingzhou there is a woman who reads all of them."
+      "The censor in Lingzhou reads every letter the palace sends out."
      ]
     ]
    },
@@ -2688,7 +2688,7 @@
     "says": [
      [
       "me",
-      "Lin Yue. The censor."
+      "Lin Yue. I need to show her this before anyone else gets hurt."
      ]
     ]
    },
@@ -2832,11 +2832,11 @@
     "says": [
      [
       "me",
-      "A door that locks, and nobody who asks for my name."
+      "A lock on the inside. First one I've seen in Last Well."
      ],
      [
       "me",
-      "It'll do."
+      "I might actually get some sleep."
      ]
     ]
    },
@@ -2932,7 +2932,7 @@
     "says": [
      [
       "hu",
-      "My teacher gave me two things: these moves, and a list of people whom I should never use them on."
+      "My teacher gave me a list of people I was never to try that on."
      ]
     ]
    },
@@ -2949,7 +2949,7 @@
     "says": [
      [
       "me",
-      "Who was on the list?"
+      "Who was first?"
      ]
     ]
    },
@@ -2966,7 +2966,7 @@
     "says": [
      [
       "hu",
-      "Children, cooks, and him."
+      "The man who feeds your horse."
      ]
     ]
    },
@@ -2983,7 +2983,7 @@
     "says": [
      [
       "me",
-      "I'll remember that."
+      "And second?"
      ]
     ]
    },
@@ -3000,7 +3000,7 @@
     "says": [
      [
       "hu",
-      "Good. Then we're done, and I can stop being polite."
+      "The horse. I should've listened."
      ]
     ]
    },
@@ -3096,7 +3096,7 @@
     "says": [
      [
       "gan",
-      "I sent a sack of flour to Wolf Well. If anybody is still there, he can eat it."
+      "I sent flour to the men at the well. Whoever's left will need it."
      ]
     ]
    },
@@ -3113,7 +3113,7 @@
     "says": [
      [
       "me",
-      "They stole your horse."
+      "They stole your best horse."
      ]
     ]
    },
@@ -3130,7 +3130,7 @@
     "says": [
      [
       "gan",
-      "I was a soldier too, when I was nineteen. I stole a goat. I still think about that goat."
+      "I wore that uniform once. I remember missing meals."
      ]
     ]
    },
@@ -3147,7 +3147,7 @@
     "says": [
      [
       "me",
-      "Did you give it back?"
+      "What about Thistle?"
      ]
     ]
    },
@@ -3164,7 +3164,7 @@
     "says": [
      [
       "gan",
-      "No. That is why I send flour."
+      "Take her. She already follows you around the yard."
      ]
     ]
    },
@@ -3260,7 +3260,7 @@
     "says": [
      [
       "roshan",
-      "I have found out what the corporal did with the money. He bought a boat."
+      "I took a full cart through the gate this morning."
      ]
     ]
    },
@@ -3277,7 +3277,7 @@
     "says": [
      [
       "me",
-      "In the desert?"
+      "How much did they charge you?"
      ]
     ]
    },
@@ -3294,7 +3294,7 @@
     "says": [
      [
       "roshan",
-      "He had never seen one. Somebody told him that rich people have boats."
+      "Nothing. My driver started counting the sacks again."
      ]
     ]
    },
@@ -3311,7 +3311,7 @@
     "says": [
      [
       "me",
-      "What will you do with it?"
+      "He thought somebody stole one?"
      ]
     ]
    },
@@ -3328,7 +3328,7 @@
     "says": [
      [
       "roshan",
-      "The children in the street sit in it. They tell me that it is very fast."
+      "He'd never made it through with all of them."
      ]
     ]
    },
@@ -3424,7 +3424,7 @@
     "says": [
      [
       "ning",
-      "The fever is down. Seven of nine, and the other two are complaining, which is a good sign."
+      "Seven fevers have broken. The other two children have started complaining about the soup."
      ]
     ]
    },
@@ -3441,7 +3441,7 @@
     "says": [
      [
       "me",
-      "You look tired."
+      "That's good news?"
      ]
     ]
    },
@@ -3458,7 +3458,7 @@
     "says": [
      [
       "ning",
-      "I am a doctor in a town with two thousand soldiers. This is how my face looks."
+      "Best news I've had all week."
      ]
     ]
    },
@@ -3475,7 +3475,7 @@
     "says": [
      [
       "me",
-      "Then sit down. I'll make the tea."
+      "You should let someone else sit with them tonight."
      ]
     ]
    },
@@ -3492,7 +3492,7 @@
     "says": [
      [
       "ning",
-      "Nobody has said that to me in nine years. The cups are on the left."
+      "I will. Wake me if they ask for seconds."
      ]
     ]
    },

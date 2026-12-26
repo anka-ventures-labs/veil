@@ -8,7 +8,7 @@ const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 const ActCard := preload("res://ui/act_card.gd")
 ## Shorter words than those of the settings, where there is less room.
-const SAID := {"reload": "Reload; heavy blow", "use": "Talk, take; hold: carry body", "run": "Run; steady the scope", "takedown": "Grab; then throw", "kill": "Knife out / away", "zoom_in": "Zoom in / last weapon", "zoom_out": "Zoom out / next weapon", "draw": "Take out / put away gun", "throw": "Quick throw (hold)", "aim": "Aim; block", "fire": "Fire, throw, hit", "jump": "Jump, climb; dodge", "glass": "Binoculars (again: closer)"}
+const SAID := {"reload": "Reload / heavy strike", "use": "Interact / finish / hold to carry", "run": "Run / steady aim", "takedown": "Grab / throw", "kill": "Quick knife cut", "zoom_in": "Zoom in / previous weapon", "zoom_out": "Zoom out / next weapon", "draw": "Draw / put away gun", "throw": "Quick throw (hold)", "aim": "Aim / guard", "fire": "Fire / throw / strike", "jump": "Jump / climb / counter / dodge", "glass": "Binoculars / zoom"}
 
 var kind := ""
 var pages: RefCounted

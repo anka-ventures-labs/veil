@@ -21,11 +21,13 @@ const PRESENTS := ["haws", "ribbon", "strings", "bun", "medicine", "hairpin"]
 
 var game: Node3D
 var book: Dictionary
+var confidences: Dictionary
 
 
 func setup(of: Node3D) -> void:
 	game = of
 	book = game.story.read("regards")
+	confidences = game.story.read("confidences")
 
 
 func much(id: String) -> int:
@@ -282,9 +284,42 @@ func tick() -> void:
 
 # ----------------------------------------------------------------- the scenes
 
+## The four changes of standing in word(). A favour at a distance comes
+## up when the two next meet. Only one conversation per visit, in order.
+func goodbye(who: Node3D) -> void:
+	if not who.is_in_group("figures") or not who.up() or not game.story.calm: return
+	var id: String = who.row.id
+	if not confidences.has(id) or game.state.know(id + ".dead"): return
+	if who.global_position.distance_to(game.player.global_position) > 4.0: return
+	for i in confidences[id].size():
+		var level: int = (i + 1) * 2
+		if much(id) < level: break
+		var key := "confidence_%s_%d" % [id, level]
+		if not game.cinema.has(key) or game.state.know(key): continue
+		if key not in game.endings and key not in game.tales: game.endings.append(key)
+		break
+
+
+func _confidences(scenes: Dictionary, id: String) -> void:
+	if not confidences.has(id) or not game.court.who(id): return
+	for i in confidences[id].size():
+		var key := "confidence_%s_%d" % [id, (i + 1) * 2]
+		var lines: Array = confidences[id][i]
+		var side := 1.0 if i % 2 == 0 else -1.0
+		# Keep the camera on the same side of the eyeline across the reverse.
+		scenes[key] = {"place": "", "quiet": true, "cast": {"me": {"me": true}, id: {"who": id}},
+			"only": ["!" + id + ".dead", "!" + key], "then": ["fact " + key], "shots": [
+			{"time": 1.6, "fade": "in", "put": [["me", [0, 1.2], 180, "idle"], [id, [0, 0], 0, "idle"]],
+				"eyes": [["me", id], [id, "me"]], "cam": {"from": [side * 2.2, 1.6, 1.2], "to": [side * 1.9, 1.5, 1.1], "look": [0, 1.38, 0.6], "fov": 42}},
+			{"cam": {"from": [side * 0.64, 1.56, 1.49], "look": id, "fov": 32}, "says": [[id, lines[0]]]},
+			{"cam": {"from": [side * 0.7, 1.57, -0.28], "look": "me", "fov": 30}, "says": [["me", lines[1]]]},
+			{"time": 2.0, "fade": "out", "cam": {"from": [side * 1.9, 1.6, 0.5], "to": [side * 2.35, 1.65, 0.9], "look": [0, 1.32, 0.6], "fov": 42}}]}
+
+
 ## A kiss where they stand, and a wedding in front of the temple.
 func scenes_for(book_: Dictionary) -> void:
 	for id: String in book:
+		_confidences(book_, id)
 		if not book[id].get("court", false): continue
 		var cast := {"me": {"me": true}, id: {"who": id}}
 		book_["kiss_" + id] = {"place": "", "quiet": true, "cast": cast, "shots": [

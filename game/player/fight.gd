@@ -1,5 +1,5 @@
 extends Node
-## Hand to hand, after the freeflow of the Arkham games and the balance of Sifu.
+## Hand to hand. Aim with movement, even during recovery or while guarding.
 ## One key, one thing, and never another:
 ##
 ##   left button   hits whoever he points at with the way he goes. From the third
@@ -64,6 +64,11 @@ const LEAP := 6.0
 const SWIFT := 16.0
 ## Seconds after a blow is over in which the next one is on the beat.
 const BEAT := 0.24
+## A single early press can still be on time. Repeated presses never earn it.
+const EARLY := 0.10
+## A timed evasion opens the attacker to a follow-up, even after stepping away.
+const EVADE_WINDOW := 0.34
+const REPLY := 0.95
 ## A blow turned so late breaks the balance of him who struck it.
 const PERFECT := 0.30
 ## What finishing somebody gives back.
@@ -112,6 +117,16 @@ var _limb := "R Hand"
 var _keys := ""
 var _does := {}
 var _next_heavy := "L"
+var _next_direction := Vector3.ZERO
+var _early := false
+var _direction := Vector3.ZERO
+var _evaded: Node3D
+var _reply_left := 0.0
+var _reply := false
+var _finisher := false
+var _spend := false
+## Smoothed by the view so a flanking attacker widens the shot gradually.
+var pressure := 0.0
 ## Seconds that the knife is still seen in the hand of somebody who carries none.
 var _shown := 0.0
 ## Seconds since he ran, counted down: out of a run some moves are others.
@@ -139,8 +154,7 @@ func _ready() -> void:
 
 ## Pushed back by one who would not be held.
 func shoved(way: Vector3) -> void:
-	_blow = []
-	_next = false
+	_cancel()
 	_wait = 0.75
 	_step = way
 	_step_left = DODGE * 0.8
@@ -152,7 +166,31 @@ func shoved(way: Vector3) -> void:
 func broken() -> void:
 	flow = 0
 	charge = maxi(0, charge - 3)
+	_cancel()
+
+
+func _cancel() -> void:
+	_next = false
+	_blow = []
+	_ending = false
+	_finisher = false
+	_spend = false
+	_crit = false
+	_reply = false
+	_reply_left = 0.0
+	_presses = 0
 	_at = 0
+	if drill.is_empty(): _keys = ""
+	_does = {}
+	_idle = 9.0
+
+
+func on_beat() -> bool:
+	return flow >= 2 and _blow.is_empty() and _wait <= EARLY and _idle < BEAT and _step_left <= 0.0
+
+
+func reply_to() -> Node3D:
+	return _evaded if _reply_left > 0.0 and hostile(_evaded) else null
 
 
 func full() -> bool:
@@ -215,14 +253,30 @@ func able() -> bool:
 
 # -------------------------------------------------------------------- whom
 
-## The man he means: the one he is locked on, or the nearest along his look or
-## the way he goes.
-func pick(reach := 3.4) -> Node3D:
-	if locked and hostile(foe) and foe.global_position.distance_to(game.player.global_position) < reach + 1.0: return foe
+## Resolve movement into world space at the instant the button goes down.
+func _intent() -> Vector3:
 	var p: Node3D = game.player
-	if p.wish.length() > 0.3:
-		var meant := _along(Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y).normalized(), reach, 0.95, 0.35, 2.6)
+	if p.wish.length() <= 0.3: return Vector3.ZERO
+	return Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y).normalized()
+
+
+func _reachable(g: Node3D) -> bool:
+	var p: Node3D = game.player
+	return absf(g.global_position.y - p.global_position.y) <= 1.3 and game.clear(p.chest(), g.global_position + Vector3.UP * 1.2) and _ground_to(g.global_position)
+
+
+func pick(reach := 3.4) -> Node3D:
+	return _target(reach, _intent())
+
+
+func _target(reach: float, direction: Vector3, reply_reach := 0.0) -> Node3D:
+	var p: Node3D = game.player
+	if direction != Vector3.ZERO:
+		var meant := _along(direction, reach, 0.95, 0.35, 2.6)
 		if meant: return meant
+	var answer := reply_to()
+	if answer and p.global_position.distance_to(answer.global_position) <= maxf(reach, reply_reach) and _reachable(answer): return answer
+	if locked and hostile(foe) and foe.global_position.distance_to(p.global_position) <= reach and _reachable(foe): return foe
 	return _along(p.forward(), reach, 1.9, 1.0, 1.1)
 
 
@@ -237,7 +291,7 @@ func _along(way: Vector3, reach: float, wide: float, metres: float, radians: flo
 		to.y = 0.0
 		var off := maxf(way.angle_to(to), 0.0)
 		if off > wide and (wide < 1.0 or to.length() > 1.4): continue
-		if not game.clear(p.chest(), g.global_position + Vector3(0, 1.2, 0)) or not _ground_to(g.global_position): continue
+		if not _reachable(g): continue
 		var score := to.length() * metres + off * radians
 		if score < least:
 			least = score
@@ -278,24 +332,26 @@ func slash() -> void:
 
 
 func _press(key: String) -> void:
-	if not able(): return
+	if not able() or game.player.armed: return
 	_presses += 1
-	if not _blow.is_empty() or _wait > 0.0:
-		# Pressed a little early: it follows by itself, but it is not on the beat.
+	if busy() or _wait > 0.0:
 		_next = true
 		_next_heavy = key
+		_next_direction = _intent()
+		_early = _presses == 1 and on_beat()
 		return
-	_go(key, flow >= 2 and _presses == 1 and _idle < BEAT)
+	_direction = _intent()
+	_go(key, _presses == 1 and on_beat())
 
 
 func _go(key: String, beat: bool) -> void:
-	if not able(): return
-	_crit = beat
 	_presses = 0
+	if not able() or game.player.armed: return
+	_crit = beat
 	if _since > STRING:
 		_at = 0
 		_keys = ""
-	_keys += key
+	_keys = (_keys + key).right(4)
 	_does = {}
 	var one := _taught()
 	if not one.is_empty():
@@ -362,11 +418,11 @@ func _practised(id: String) -> void:
 
 ## The last blow for one who reels, from the front: with the blade, or a hook.
 func finish(who: Node3D, sharp: bool) -> void:
-	if not able() or not _blow.is_empty(): return
-	# One whom a mission ends with is not done with at the first time: he pulls himself together.
+	if not able() or busy() or not hostile(who) or not _reachable(who): return
+	_cancel()
+	_finisher = true
+	_spend = who.staggered <= 0.0
 	_ending = not (float(who.tough) > 0.0 and not who.rallied)
-	who.grit = 1.0 if _ending else minf(who.grit, who.tough * 0.5 + 4.0)
-	who.staggered = maxf(who.staggered, 0.6)
 	_swing(KNIFE[1] if sharp and game.player.knife else (SWORD[2] if game.player.wields == "sword" else (SPEAR[0] if sharp else [FISTS[3], TAUGHT.palm[0], TAUGHT.elbow[0]][_ends % 3])), who)
 	_ends += 1
 	_safe = _lands + 0.35
@@ -376,12 +432,12 @@ func finish(who: Node3D, sharp: bool) -> void:
 ## anybody he points at.
 func open() -> Node3D:
 	var p: Node3D = game.player
-	if not able() or p.armed or not _blow.is_empty(): return null
+	if not able() or p.armed or busy(): return null
 	var best: Node3D
 	var least := 3.2
 	for g: Node3D in game.around(p.global_position, 3.2):
 		if not hostile(g) or g.get("grit") == null or g.staggered <= 0.0 or absf(g.global_position.y - p.global_position.y) > 1.3: continue
-		if g.global_position.distance_to(p.global_position) < least and game.clear(p.chest(), g.global_position + Vector3(0, 1.2, 0)):
+		if g.global_position.distance_to(p.global_position) < least and _reachable(g):
 			least = g.global_position.distance_to(p.global_position)
 			best = g
 	if best or not full() or not on(): return best
@@ -393,7 +449,6 @@ func open() -> Node3D:
 func end_it() -> bool:
 	var who := open()
 	if who == null: return false
-	if who.staggered <= 0.0: charge = 0
 	finish(who, game.blade())
 	return true
 
@@ -406,12 +461,23 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 	_since = 0.0
 	_idle = 0.0
 	_after = 0.0
-	_whom = at_whom if at_whom else pick(blow[4] + (LEAP if flow >= FREE else LUNGE))
+	var reach := float(blow[4]) + (LEAP if flow >= FREE else LUNGE)
+	_whom = at_whom if at_whom else _target(reach, _direction, float(blow[4]) + LEAP)
+	_reply = _whom != null and _whom == reply_to()
+	_reply_left = 0.0
+	if _whom:
+		before = _whom
+		_look = 0.24
+		if locked: foe = _whom
 	p.crouch(false)
 	if p.hidden: p.stop_doing()
 	p.stamina = maxf(0.0, p.stamina - 0.012 / game.training.wind())
 	# From farther off he needs longer to get there, and the blow waits for it.
 	var quick: float = blow[5] if blow.size() > 5 else 1.0
+	if _reply or _crit:
+		quick *= 1.18
+		_lands /= 1.18
+		_wait /= 1.18
 	if _whom:
 		var gap: float = _whom.global_position.distance_to(p.global_position) - maxf(ROOM, float(blow[4]) - 0.35)
 		var late := maxf(0.0, gap / _speed() - _lands * 0.8)
@@ -425,20 +491,25 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 
 
 func _speed() -> float:
-	return SWIFT if flow >= FREE or _ending else RUSH
+	return SWIFT if flow >= FREE or _finisher or _reply else RUSH
 
 
 ## Into the empty air, with somebody there who could have been hit.
 func _missed() -> void:
 	_ending = false
-	if on(): flow = 0
+	_finisher = false
+	_spend = false
+	flow = 0
+	if drill.is_empty():
+		_keys = ""
+		_at = 0
 
 
 func _land() -> void:
 	var p: Node3D = game.player
 	var blow := _blow
-	if not hostile(_whom): _whom = pick(blow[4] + 0.4)
-	if _whom == null:
+	if not _finisher and not hostile(_whom): _whom = _target(blow[4] + 0.4, _direction)
+	if not hostile(_whom) or not _reachable(_whom):
 		_missed()
 		return
 	var to: Vector3 = _whom.global_position - p.global_position
@@ -454,10 +525,23 @@ func _land() -> void:
 	var place: Vector3 = _whom.global_position + Vector3(0, {"head": 1.58, "side": 1.5, "body": 1.12}[feel[0]], 0) - way * 0.16
 	_whom.struck_on = place
 	var last_one := _ending
+	if _finisher:
+		# Commit only at contact. A cancelled finisher must never drain health or charge.
+		if _spend: charge = 0
+		_whom.grit = 1.0 if _ending else minf(_whom.grit, _whom.tough * 0.5 + 4.0)
+		heavy = true
+		_spend = false
+		_finisher = false
 	_ending = false
 	# Only a guard stands more than one.
-	var how: String = _whom.struck_by_hand(float(blow[3]) * (1.5 if _crit else 1.0), heavy or last_one, sharp, way) if _whom.has_method("struck_by_hand") else "down"
+	var how: String = _whom.struck_by_hand(float(blow[3]) * (1.5 if _crit or _reply else 1.0), heavy or _reply, sharp, way) if _whom.has_method("struck_by_hand") else "down"
+	if how == "rallied":
+		game.view.jolt(0.42)
+		game.stop_short(0.1)
+		return
 	if how == "blocked":
+		_whom.unbalance(0.24)
+		game.ui.hud.tell("Guard up · Use a heavy strike", false)
 		_whom.person.reel(way, 0.4, "body")
 		game.cues.play("parry", _whom.eye())
 		game.fx.spark(place, 0.25)
@@ -465,14 +549,20 @@ func _land() -> void:
 		game.stop_short(0.04)
 		game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 		return
-	_scored(2 if _crit else 1)
-	var much: float = feel[1] * (1.25 if _crit else 1.0)
-	if _crit:
+	_scored(2 if _crit or _reply else 1)
+	var much: float = feel[1] * (1.25 if _crit or _reply else 1.0)
+	if _reply:
+		game.ui.hud.tell("Riposte", false)
+		strain = maxf(0.0, strain - 0.35)
+	elif _crit:
 		game.cues.play("choose")
 		if _does.is_empty(): game.ui.hud.tell("Perfect", false)
 	if how != "down" and _whom.has_method("unbalance"): _whom.unbalance(0.13 * much + (0.14 if heavy else 0.0))
 	_whom.person.reel(way, much, feel[0])
-	if how != "down": _besides(_whom, way)
+	if how != "down":
+		_besides(_whom, way)
+		if (_reply or _does.has("sends")) and _whom.get("grit") != null:
+			_drive(_whom, way)
 	if _does.has("round"): _all_round(float(_does.round), float(blow[3]), way)
 	game.fx.impact_at(place, way, much)
 	if sharp: game.fx.blood(place, way, 1.0 if how != "down" else 1.6)
@@ -500,6 +590,33 @@ func _land() -> void:
 	game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 
 
+## A returning blow or a driving technique can pin a guard against a wall
+## or knock the next attacker off balance. Test only the lane behind the hit.
+func _drive(who: Node3D, way: Vector3) -> void:
+	var from: Vector3 = who.global_position + Vector3.UP
+	var to := from + way * 1.6
+	if not game.clear(from, to):
+		who.stun(1.6)
+		game.cues.play("impact_body", from)
+		return
+	who._shove = way * maxf(who._shove.length(), 5.0)
+	var other: Node3D
+	var least := 1.65
+	for g: Node3D in game.around(who.global_position, 1.8):
+		if g == who or not after(g) or not _reachable(g): continue
+		var diff: Vector3 = g.global_position - who.global_position
+		var ahead := diff.dot(way)
+		if ahead <= 0.0 or ahead >= least or (diff - way * ahead).length() > 0.68: continue
+		if not game.clear(from, g.global_position + Vector3.UP): continue
+		least = ahead
+		other = g
+	if other:
+		other.stun(0.85)
+		other._shove = way * 3.5
+		other.person.reel(way, 1.1, "body")
+		game.cues.play("impact_body", other.global_position)
+
+
 ## What a taught move does to him who is still on his feet.
 func _besides(whom: Node3D, way: Vector3) -> void:
 	if whom.get("grit") == null: return
@@ -513,14 +630,14 @@ func _besides(whom: Node3D, way: Vector3) -> void:
 func _all_round(reach: float, harm: float, _way: Vector3) -> void:
 	var p: Node3D = game.player
 	for g: Node3D in game.around(p.global_position, reach + 0.4):
-		if g == _whom or not hostile(g) or not g.has_method("struck_by_hand"): continue
+		if g == _whom or not hostile(g) or not g.has_method("struck_by_hand") or not _reachable(g): continue
 		var out: Vector3 = ((g.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 		g.struck_on = g.global_position + Vector3(0, 1.1, 0)
 		var how: String = g.struck_by_hand(harm * 0.7, true, false, out)
 		g.person.reel(out, 1.4, "side")
 		_scored(1)
 		if how == "down": game.knocked(g, out * 2.2 + Vector3(0, 0.3, 0))
-		else: _besides(g, out)
+		elif how == "hit": _besides(g, out)
 
 
 ## Is there anybody else to fight here?
@@ -535,27 +652,36 @@ func dodge() -> bool:
 	var p: Node3D = game.player
 	if not able() or p.armed or not (locked or _threat()): return false
 	var come := _coming()
-	if not come.is_empty():
+	# Never let a simultaneous normal attack steal a dodge from a red one.
+	var danger: Node3D
+	for g: Node3D in game.around(p.global_position, 3.2):
+		if not hostile(g) or g.get("red") != true or g.ranged or g.striking < 0.0 or not _reachable(g): continue
+		if danger == null or g.striking < danger.striking: danger = g
+	if not danger and not come.is_empty():
 		_counter(come)
 		return true
 	if _step_left > 0.0 or p.stamina < WIND: return true
 	var way := Vector3(p.wish.x, 0, p.wish.y)
 	var out := Basis(Vector3.UP, p.yaw) * (way.normalized() if way.length() > 0.3 else Vector3(0, 0, 1))
 	_safe = SAFE
-	_blow = []
-	_ending = false
-	_next = false
+	_cancel()
+	_wait = 0.0
 	p.stamina -= WIND / game.training.wind()
 	p.crouch(false)
 	p.person.act("dodge")
 	game.cues.play("cloth", p.global_position)
-	# Out of a red one, just in time: that costs him who struck it.
-	for g: Node3D in game.around(p.global_position, 3.2):
-		if hostile(g) and g.get("red") == true and g.striking >= 0.0 and g.striking < 0.5:
-			_scored(1)
-			strain = maxf(0.0, strain - 0.25)
-			g.unbalance(0.45)
-			game.ui.hud.tell("Dodged", false)
+	if danger and danger.striking <= EVADE_WINDOW:
+		# The dodge earns one opening, even if the same wind-up spans several frames.
+		danger.striking = -1.0
+		danger.red = false
+		danger._reload = REPLY
+		danger.unbalance(0.45)
+		_evaded = danger
+		_reply_left = REPLY
+		_scored(1)
+		strain = maxf(0.0, strain - 0.25)
+		game.ui.hud.tell("Perfect dodge", false)
+		game.stop_short(0.06)
 	var by := _along(out, 2.3, 0.6, 1.0, 1.0) if way.length() > 0.3 else null
 	if by:
 		_past(by, out)
@@ -568,7 +694,7 @@ func dodge() -> bool:
 ## Those whose blow can be turned at this moment, the nearest first.
 func _coming() -> Array:
 	var p: Node3D = game.player
-	var out: Array = game.around(p.global_position, 3.0).filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.ranged and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY)
+	var out: Array = game.around(p.global_position, 3.0).filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.ranged and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY and _reachable(g))
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(p.global_position) < b.global_position.distance_squared_to(p.global_position))
 	return out.slice(0, 3)
 
@@ -592,10 +718,10 @@ func _counter(all: Array) -> void:
 	p.facing = atan2(-to.x, -to.z)
 	last = first
 	hit_at = game.state.elapsed
-	_safe = 0.55
-	_blow = []
-	_next = false
-	_ending = false
+	_safe = 0.35
+	_cancel()
+	before = first
+	if locked: foe = first
 	_wait = 0.2
 	_since = 0.0
 	strain = maxf(0.0, strain - 0.3)
@@ -644,6 +770,8 @@ func _threat() -> bool:
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	_since += dt
+	_reply_left = maxf(0.0, _reply_left - dt)
+	if (not _blow.is_empty() or _next) and (p.armed or p.gone or p.carrying or p.holding or p.doing != ""): _cancel()
 	_swung += dt
 	_ran = 0.35 if p.running else maxf(0.0, _ran - dt)
 	if not drill.is_empty() and p.global_position.distance_to(drill.at) > 25.0:
@@ -660,9 +788,13 @@ func tick(dt: float) -> void:
 	_smear(dt)
 	if not is_instance_valid(foe): foe = null
 	_look -= dt
-	if _look <= 0.0 or not hostile(before):
-		_look = 0.15
+	if _look <= 0.0 or before != null and not hostile(before):
+		_look = 0.12
 		before = foe if locked else (pick(4.5) if on() and not p.armed and not p.running and not p.drawn else null)
+		pressure = 0.0
+		if before and not p.armed:
+			for g: Node3D in game.around(p.global_position, 6.0):
+				if g != before and after(g) and not g.ranged: pressure = minf(1.0, pressure + 0.6)
 	if hostile(before) and p.doing == "" and not p.running:
 		var way: Vector3 = before.global_position - p.global_position
 		p.facing = atan2(-way.x, -way.z)
@@ -711,7 +843,8 @@ func tick(dt: float) -> void:
 			p.velocity *= Vector3(0.1, 1.0, 0.1)
 	elif _next and _wait <= 0.0:
 		_next = false
-		_go(_next_heavy, false)
+		_direction = _next_direction
+		_go(_next_heavy, _early and flow >= 2)
 	elif _round > 0.0: _round -= dt
 	elif hostile(before) and p.doing == "" and not p.armed:
 		var off: Vector3 = p.global_position - before.global_position

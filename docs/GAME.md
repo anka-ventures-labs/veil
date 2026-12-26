@@ -115,26 +115,29 @@ average with 61 to 66 of the watch and 58 townspeople, against a budget of
 
 ## Hands
 
-After the freeflow of the Arkham games and the balance of Sifu. **One key, one thing.** The table at
-the head of `game/player/fight.gd` is the rule; `game_fight.gd`, `_freeflow`, holds it.
+The input timings live in `game/player/fight.gd`. The suites `fight`, `street`
+and `revision` exercise hand combat, grabs and the transition into encounters.
 
-| Key | Does | Never |
-| --- | --- | --- |
-| Left button | Hits whom he points at with the way he goes. From the third hit on up to 6 m off (`LEAP`). One press within 0.24 s of the end of a blow counts double (`BEAT`) | Finishes or grabs |
-| R | A heavy blow. Strings of L and H are taught moves (`TAUGHT`, `moves.json`) | |
-| Q | A cut with the knife, out for the cut only. In a hold: kills | Takes the knife out |
-| Space | Turns every blow under way at once, up to three. In the last 0.30 s it breaks the balance. Else a step aside; towards a man, past him to his back | |
-| E | Finishes one without balance, or with the bar of eight full anybody. Gives 12 health | |
-| F | Takes hold: from behind always, from in front with luck | |
-| Right button | Hands up. Three blows and his own balance is gone | |
+| Input with empty hands | Action |
+| --- | --- |
+| Left mouse | Strike in the movement direction. Each buffered press retains the direction it had when pressed. Aim away from a lock to switch targets. |
+| R | Kick through a guard or complete a learned combination. |
+| Q | Make a quick cut with the knife. This can kill. |
+| Right mouse | Lock and guard. Release to recover balance. |
+| Space | Counter up to three ordinary blows in range. A counter in the last 0.30 seconds breaks balance. With no incoming blow, step away or vault past someone. |
+| Space against red | Dodge. The final 0.34 seconds open a 0.95 second opportunity to strike back. A riposte can drive the attacker into a wall or another guard. |
+| E | Finish a staggered opponent. Eight charge points allow a standing finisher. A completed knockout restores 12 health. |
+| F | Grab. Approach from behind for the best chance. |
 
-- **Balance** of a guard is `sway`, his strength `grit`. At 1 he stands open for 3.4 s.
-- **Red blows** cannot be turned or blocked, only stepped out of. Captains strike them often, others only at one who fights well.
-- **A hit in the air, a hit taken, or 3 s** end the string of hits.
-- **From where** (`Hud._hit`, `_behind`): the side of the screen, a mark round the middle, and a warning for whoever strikes out of sight.
-- **The grab** is `grab.gd`; `Player.slide_to` and `_keep_above` keep him on top of a roof.
-- **Qigong** is `training.gd` and `training.json`: a level of each for every act from the second on.
-- **The kiss** is `hold_her`, `hold_him` in `people/fight.gd`, made for each other, 0.40 m apart.
+After two points, time a single press in the last 0.10 seconds of recovery
+or the next 0.24 seconds to earn double points. At three points, lunges
+can cover up to six additional metres. Missing, taking a hit or waiting three
+seconds breaks the chain. Some recovery time is still required between blows.
+A finisher only spends its charge when the selected target is hit.
+
+The crowd camera pulls back as additional attackers approach. Threat labels in
+`ui/trouble.gd` distinguish a red windup from the moment to dodge. The combo
+display in `ui/hud.gd` uses the player's bindings for the next attack.
 
 ## Hours
 
@@ -194,10 +197,11 @@ player's sight. People of the story are left lying, because of what they carry.
 
 ## How a mission ends
 
-`game/story/endings.json` has a scene for every mission, and several where it can end in
-several ways (`when`). `cinema.ending(id)` takes the first that holds and whose people are
-all alive. It waits until nobody hunts the player; the card with what he has earned
-follows. The file was written by a script from a few shapes of scene, and is now edited by hand.
+A step with a `milestone` queues an outcome scene when that step begins.
+Completion uses the mission id in the same lookup. `Cinema.ending` selects
+the first matching `ends` entry with a valid cast and follows its `next` chain.
+The player must be clear of pursuit for the queue to run. Saved games retain
+pending scene ids. A tale with `epilogue` opens the consequences on its last page.
 
 ## How an Act ends
 
@@ -270,10 +274,8 @@ laid over Atum World's data sheets.
 - **Trouble.** `Disguise.verdict` says what a guard would do who saw the player now: nothing, look twice,
   stop him, attack. `reasons` holds why and what helps. `Watch.heat` is how hard they are after him, 0 to 5
   stars, and how long until it is over. `ui/trouble.gd` draws both, and ? and ! over the guards' heads.
-- **Keys of a fight.** One key, one thing: the left button hits, and takes down whoever is behind-side
-  to him or reels; a blade in the hand kills, bare hands knock out. Space steps aside, and turns a blow that
-  is coming. The right button blocks. F grabs. Q takes the knife out or away. `reach.grip` is about living
-  people only; bodies are `reach.use` (E, held to carry) and are not offered while a hunter is within 12 m.
+- **Combat inputs** are listed under [Hands](#hands). Live targets use `reach.grip`.
+  Body interactions use `reach.use` and disappear during nearby pursuit.
 - **The view of a fight.** `View._brawl` stands `ASIDE` off the line between the two, so that nobody hides
   the other. `guide_views.gd strip` draws a fight ten times a second: look at it after touching any of this.
 - **Health.** `State.FULL` is 150. Two thirds come back by themselves. How many guards strike at the same

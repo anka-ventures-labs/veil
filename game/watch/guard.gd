@@ -13,8 +13,10 @@ const PARRY := 0.6
 ## Blows he stands before he goes down, as harm, and a captain's.
 const GRIT := 100.0
 const TOUGH := 170.0
-## How often he turns a plain blow that he sees coming.
-const TURNS := 0.12
+## A guard reads repeated light strikes from the front. Give him time to forget or change the attack.
+const READ_TIME := 1.25
+var _lights := 0
+var _last_light := -9.0
 ## Seconds between the blow of one and that of the next. How many come at him
 ## at the same time is a matter of the difficulty; the rest wait their turn.
 const APART := 0.7
@@ -685,23 +687,29 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	var ready: bool = mind == Mind.HUNT and facing and staggered <= 0.0 and busy <= 0.0 and striking < 0.0
 	hurt_at = game.state.elapsed
 	_know(game.player.global_position)
-	if ready and not heavy and randf() < TURNS * (3.0 if tough > 0.0 else (2.0 if captain else 1.0)):
+	if heavy or sharp or not facing or game.state.elapsed - _last_light > READ_TIME: _lights = 0
+	if not heavy and not sharp and facing:
+		_lights += 1
+		_last_light = game.state.elapsed
+	if ready and _lights >= (2 if captain or tough > 0.0 else 3):
+		_lights = 0
 		_shove = push * 0.6
 		return "blocked"
 	# Whoever had no idea takes it worse.
 	grit -= harm * (1.0 if active() else 2.0)
+	if tough > 0.0 and not rallied and grit <= tough * 0.5:
+		grit = maxf(1.0, grit)
+		_rally(push)
+		return "rallied"
 	if grit <= 0.0: return "down"
 	_shove = push * (3.2 if heavy else 1.3)
 	# A plain blow stops his own if it comes early, a heavy one always.
-	if heavy or striking < 0.0 or striking > 0.3 or randf() < (0.25 if captain else 0.5):
+	if heavy or striking < 0.0 or (not red and striking > 0.25):
 		striking = -1.0
 		# Chest and head answer every blow: person.reel. Only a heavy one takes his feet too.
 		if heavy: act("hit")
 		else: busy = maxf(busy, 0.28)
 		_reload = maxf(_reload, 0.45 if not heavy else 0.8)
-	if tough > 0.0 and not rallied and grit < tough * 0.5:
-		_rally(push)
-		return "hit"
 	if mind != Mind.HUNT: spot()
 	return "hit"
 
@@ -749,14 +757,18 @@ func _circle(dt: float) -> void:
 	if game.clear(global_position + Vector3(0, 1, 0), to + Vector3(0, 1, 0)): super.go(game.ways.nearest(to), 1.5, true)
 
 
-## Is there room for one more at him? Two at a time, or it is no fight.
+## Stagger the wind-ups. Two ordinary attacks can overlap just enough for
+## a double counter. Never pair a red attack with a conflicting prompt.
 func _my_turn() -> bool:
-	var n := 0
+	if game.state.elapsed - game.watch.blow_at < APART: return false
+	var paired := false
 	for g: Node3D in game.around(game.player.global_position, 4.5):
-		if g != self and g.is_in_group("watch") and g.up() and g.striking >= 0.0: n += 1
-	if n < int(game.level().crowd): return game.state.elapsed - game.watch.blow_at > APART
-	# Against somebody who fights well two come at once, so that he can turn both.
-	return n == 1 and game.fight.flow >= 4 and randf() < 0.06
+		if g == self or not g.is_in_group("watch") or not g.up() or g.ranged or g.striking < 0.0: continue
+		if paired or g.red or g.striking > WINDUP - 0.22 or g.striking < 0.32: return false
+		if int(game.level().crowd) < 2 and game.fight.flow < 4: return false
+		paired = true
+	red = not paired and randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
+	return true
 
 
 func _strike(dt: float) -> void:
@@ -782,7 +794,6 @@ func _strike(dt: float) -> void:
 			_nerve += dt
 			return
 		_nerve = 0.0
-		red = randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
 		striking = WINDUP * (1.25 if red else 1.0)
 		act("cut" if captain else "thrust", 0.8 if red else 1.0)
 		if red: game.cues.play("shout", eye())
@@ -792,7 +803,7 @@ func _strike(dt: float) -> void:
 		striking = -1.0
 		game.watch.blow_at = game.state.elapsed
 		_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
-		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6: game.player.struck_at(38.0 if red else 26.0, global_position, red)
+		if away < BLADE_REACH + 0.5 and absf(game.player.global_position.y - global_position.y) < 1.6 and game.clear(eye(), game.player.chest()): game.player.struck_at(38.0 if red else 26.0, global_position, red)
 		red = false
 
 
@@ -815,6 +826,11 @@ func countered(perfect: bool, way: Vector3) -> void:
 	striking = -1.0
 	red = false
 	grit -= 26.0
+	_lights = 0
+	if tough > 0.0 and not rallied and grit <= tough * 0.5:
+		grit = maxf(1.0, grit)
+		_rally(way)
+		return
 	_shove = way * 2.4
 	_reload = 1.3
 	busy = maxf(busy, 0.7)

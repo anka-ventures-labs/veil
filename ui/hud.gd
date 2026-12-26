@@ -557,7 +557,7 @@ func _objective() -> void:
 	var foe := ActCard.boss(game) if not game.player.armed else null
 	if foe:
 		text = "Beat %s." % foe.get_meta("boss")
-		help = "{use} Finish him now." if game.fight.open() == foe else ("{fire} hit, {reload} heavy, {jump} counter. Break his balance, then press {use}." if foe.rallied else "{fire} hit, {reload} heavy, {jump} counter. At half strength he gets up again and calls his men.")
+		help = "Press {use} to finish." if game.fight.open() == foe else ("Counter with {jump} or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
 		way = ""
 		ways = 0
 	text = game.missions.said(text)
@@ -648,21 +648,24 @@ func _flow(mid: Vector2) -> void:
 		var wide: float = bar.size.x * f.strain
 		draw_rect(Rect2(mid.x - wide * 0.5, bar.position.y, wide, 8), RED if f.strain > 0.66 else GOLD)
 		txt(Vector2(mid.x, bar.position.y - 8), "BALANCE", 12, PAPER, BOLD, 1, true)
-	if f.flow < 2 and f.charge == 0: return
+	if f.flow < 2 and f.charge == 0 and not f.reply_to(): return
 	var at := mid + Vector2(size.x * 0.27, -40)
 	var fresh := clampf(1.0 - (game.state.elapsed - f.flow_at) / 0.25, 0.0, 1.0)
 	var c := GOLD if f.full() else PAPER
+	if f.reply_to():
+		txt(at + Vector2(0, -59), Controls.hint("fire") + "  Riposte", 16, GOLD, BOLD, 1, true)
+	elif f.on_beat():
+		txt(at + Vector2(0, -59), Controls.hint("fire") + "  Strike", 16, GOLD, BOLD, 1, true)
 	if f.flow >= 2:
 		txt(at, "%d" % f.flow, 46 + 18 * fresh, GOLD if f.flow >= f.FREE else PAPER, SERIF, 1, true)
-		txt(at + Vector2(0, 24), "HITS", 13, PAPER, BOLD, 1, true)
+		txt(at + Vector2(0, 24), "COMBO", 13, PAPER, BOLD, 1, true)
 		# How long the string still holds.
 		draw_rect(Rect2(at + Vector2(-60, 32), Vector2(119.5 * clampf(1.0 - (game.state.elapsed - f.flow_at) / f.COOLS, 0.0, 1.0), 3)), Color(PAPER, 0.7))
 	for i in f.FULL:
 		var box := Rect2(at + Vector2(-60 + i * 15.2, 44), Vector2(12, 8))
 		draw_rect(box, Color(INK, 0.75))
 		if i < f.charge: draw_rect(box, c)
-	if f.full(): caps(at + Vector2(-46, 62), [Controls.hint("use"), "Finish anybody"].slice(0, 1), 15)
-	if f.full(): txt(at + Vector2(-8, 80), "finish anybody", 14, GOLD, BOLD)
+	if f.full(): txt(at + Vector2(0, 78), Controls.hint("use") + "  Finisher ready", 14, GOLD, BOLD, 1, true)
 
 
 ## Overhearing somebody: how much of it he has, or how much nearer he must come.
@@ -751,6 +754,7 @@ func _foes() -> void:
 	var f: Node = game.fight
 	var shown: Array = []
 	if f.locked: shown.append(f.foe)
+	if f.before and not f.before in shown: shown.append(f.before)
 	if game.state.elapsed - f.hit_at < 4.0 and not f.last in shown: shown.append(f.last)
 	for g: Variant in shown:
 		if g == null or not is_instance_valid(g) or not g.up() or g.get("grit") == null: continue
@@ -762,7 +766,7 @@ func _foes() -> void:
 		# His balance: full, he stands open.
 		draw_rect(Rect2(q.x - 40, q.y + 5, 80, 3), Color(INK, 0.85))
 		draw_rect(Rect2(q.x - 40, q.y + 5, 80.0 * (1.0 if g.staggered > 0.0 else g.sway), 3), GOLD)
-		if f.locked and g == f.foe:
+		if (f.locked and g == f.foe) or (not f.locked and g == f.before):
 			var m := view.unproject_position(g.global_position + Vector3(0, 1.15, 0))
 			draw_arc(m, 15, 0, TAU, 28, Color(PAPER, 0.75), 1.6, true)
 			draw_circle(m, 2.2, PAPER)

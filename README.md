@@ -2,8 +2,9 @@
 
 A single-player open-world stealth game for desktop. A Delta Force sniper drives into a
 sandstorm and wakes in a farmhouse under a mountain, an hour's walk and eleven centuries
-from anybody he knows. By day he is a farmer's simple nephew with a barrow. By night, and
-from the woods above the walls, he is what the city has begun to call the Lightning Ghost.
+from anybody he knows. The family that saved him has already paid its winter tax.
+A captain comes to collect it again, carrying a drawing of the three red stitches
+on their seed sacks. In Lingzhou, people start telling stories about a Lightning Ghost.
 
 Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
 streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
@@ -50,17 +51,24 @@ through a gate and everyone does. The first act teaches the rest.
 | --- | --- | --- | --- |
 | Walk, look, run | WASD, mouse or arrow keys, Shift | Weapon wheel | hold Tab (mouse wheel: next of a kind), or 1 to 8 |
 | Jump and climb, crouch | Space, C | Aim: hold, or tap to stay | Right mouse |
-| Talk, search; hold: carry a body or a chest | E | Scope, three zoom levels | Enter |
-| Hit; from behind or when he reels: take down | Left mouse | Fire or throw, reload | Left mouse, R |
-| Block; dodge and counter | Right mouse, Space | Binoculars, night vision | V, N |
+| Talk, search, hold to carry | E | Scope, three zoom levels | Enter |
+| Strike, heavy strike, finish | Left mouse, R, E | Fire or throw, reload | Left mouse, R |
+| Guard, dodge or counter | Right mouse, Space | Binoculars, night vision | V, N |
 | Inventory, map, missions | I, M, J | Eat or use medicine | T |
-| Grab from behind; knife out or away | F, Q | Throw the knife | G |
-| All controls | ? | Whistle, quick throw | H, G |
+| Grab, quick knife cut | F, Q | Throw the knife | G |
+| All controls | ? | Whistle, call horse, quick throw | L, H, G |
+
+In a fight, steer each strike with movement. Hold right mouse to guard. Press Space
+to counter an ordinary attack. A red attack breaks through a block. Dodge when the
+prompt changes, then strike back. Press E when an opponent staggers or when all
+eight bars fill. Choose empty hands with 1 if you want to spare someone.
 
 Every key can be changed under **Settings, Keys and buttons**, and gamepads work. There are three
 save slots and one the game keeps itself.
 
 ## For developers
+
+[Current story](docs/STORY.md) · [Story and combat review](docs/STORY_AND_COMBAT_REVIEW.md)
 
 Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), which says which folder does what and what
 each promises the others. Then:

@@ -154,12 +154,15 @@ func _find_grip() -> void:
 			return
 	for who: Node3D in game.around(at, 3.0):
 		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
-		if can_take(who) and who.steed == null:
+		# Do not offer a stealth grab between impacts on an active opponent.
+		# E handles a broken guard. A sidestep to his back still permits F.
+		if who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.staggered > 0.0 and game.state.elapsed - who.hurt_at < 0.4: continue
+		if can_take(who) and who.steed == null and game.clear(p.chest(), who.eye()):
 			grip = {"label": "", "who": who, "how": ""}
 			_last = grip
 			_last_at = game.state.elapsed
 			return
-	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and _last.who.global_position.distance_to(at) < 2.4: grip = _last
+	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and can_take(_last.who) and _last.who.global_position.distance_to(at) < 2.4 and game.clear(p.chest(), _last.who.eye()): grip = _last
 
 
 func _can_be_had(who: Node3D) -> bool:
