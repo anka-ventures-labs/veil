@@ -63,7 +63,8 @@ func _begin() -> void:
 			quit()
 			return
 		for row: Array in PEOPLE[to]:
-			if OS.get_cmdline_user_args().any(func(a: String) -> bool: return a.begins_with("only=")) and not "only=" + row[0] in OS.get_cmdline_user_args(): continue
+			var asked := Array(OS.get_cmdline_user_args())
+			if asked.any(func(a: String) -> bool: return a.begins_with("only=")) and not "only=" + row[0] in asked: continue
 			await put(game.ways.nearest(row[1]), atan2(row[1].x - row[2].x, row[1].z - row[2].z))
 			await seconds(6.0)
 			await shoot.call("people_%s_%d" % [row[0], hour])

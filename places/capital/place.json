@@ -21,7 +21,7 @@
 "zones": {"country": [-252, -346, 252, 392], "wall": [-252, -346, 252, 392], "high": 4.0, "walls": [[-252, -284, -114, -266], [114, -284, 252, -266], [-128, -346, 128, -330.6], [-252, 222, 252, 240], [-252, -284, -232, 240], [232, -284, 252, 240], [-128, -150, 128, -138], [-128, -346, -116.6, -138], [116.6, -346, 128, -138]], "more": [], "rank": {"granary": 2, "opera": 0}, "roofs": [[-238, 114, -28, 224]], "open": [["temple", 5.0, 19.0, null], ["yamen", 7.0, 18.0, [28, 240, 84, 274]], ["gardens", 0.0, 24.0, [206, -106, 234, -42]]]},
 "barracks": [190, 0, -116],
 "strongrooms": [["barracks", "the guard barracks"], ["yamen", "the customs house"]],
-"posts": {"city_bastion": 9, "city_corner": 3, "city_gate": 6, "lookout": 3, "hall_throne": 3, "palace_door": 4, "palace_hall": 2, "palace_rooms": 1, "palace_row": 0, "sky_tower": 1, "hall_yamen": 2, "archive_hall": 1, "pagoda": 2, "opera_side": 2, "cells": 1, "ship_river": 0},
+"posts": {"city_bastion": 17, "city_corner": 6, "city_gate": 6, "lookout": 3, "hall_throne": 3, "palace_door": 5, "palace_hall": 2, "palace_rooms": 1, "palace_row": 0, "sky_tower": 1, "hall_yamen": 4, "archive_hall": 2, "pagoda": 2, "opera_side": 0, "cells": 1, "ship_river": 0},
 "homes": ["residential", "south"],
 "open_house": ["inn", "market", "avenue", "opera", "harbour", "stables", "gardens", "street"],
 "exit": "harbour_square",

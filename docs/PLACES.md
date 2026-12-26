@@ -26,12 +26,13 @@ ground for Act 4.
   itself at height 0: a few old rules of the game take the street to be there.
 - A place with streets of its own (`streets` true) says in `ground` how far its flat
   ground reaches, where water is cut into it, and which picture paves it. Yunjing does.
-  `paved` and `joins` go with it.
+  `paved` and `joins` go with it, and `ways_high`, how high over it people walk.
 - `plain_from`: past so many metres a block of 48 m is drawn as one plain mesh. For
   large places, see below.
-- `sealed`: a gate and the ground behind it that stay shut until a fact of the story
-  holds. The palace in Yunjing is one: `place.palace.open`. The map of ways leaves the
-  ground out, so bake it again when the day comes.
+- `sealed`: a gate, and the ground behind it if there is a `box`, that stay shut until a
+  fact of the story holds. No men and no people are spent on it before. The map of ways
+  leaves the ground out unless the row says `ways`. `left`: once open it is not barred by
+  night either. The palace in Yunjing has three such rows.
 - `zones`: whose ground is what. `more` adds areas, an area may name its own `rank`
   (0 anybody's, 3 forbidden), `open` opens a tag for some hours, `walls` are the boxes
   whose walk is forbidden, `roofs` where nobody minds people on them. Use the tags that clothes in `goods.json` already know
@@ -132,6 +133,48 @@ and their houses are shut.
 - **Who is there already**: Bai Ruo at the inn, Mrs. Hu the trader, Doctor Qing, Old Shu of
   the stables, Ferryman Lu. A few lines each and no story. Lin Yue, Cao and the stage
   fighter are not there.
+
+## The palace in Yunjing
+
+For whoever writes Act 5. It stands inside the city, 247 by 199 m over its walls, with a
+moat all round, and stays shut until `place.palace.open`. When a mission sets that fact its
+gates open, and its guards and servants come to it, there and then.
+
+| Court | Rank | Ids |
+| --- | --- | --- |
+| Before it | 0 | `palace_square`, `palace_bridge`, `palace_gate` |
+| The great court, 116 by 51 m and level: room for the last fight | 2 | `great_court`, `throne` in, `throne_back`, doors `west_court_door`, `east_court_door` |
+| Stores, west | 2 | `palace_west_gate`, `service_yard`, `palace_stores` in, `porters_rooms` in, `stores_door`, `cooks_door` |
+| Kitchens, west | 2 | `kitchen_yard`, `palace_kitchens` in, `bakehouse` in, `cooks_rooms` in, `drain_pool`, `kitchens_door`, `kitchens_back_door` |
+| Ladies' court, west | 3 | `ladies_court`, `ladies_rooms` in, `ladies_house` in, `ladies_pavilion`, `ladies_door`, `ladies_garden_door` |
+| Guards, east | 3 | `guards_yard`, `palace_barracks` in, `barracks_door` |
+| Archive, east | 3 | `palace_archive_yard`, `palace_archive` in, `palace_archive_door` |
+| Treasury, east | 3 | `treasury_yard`, `treasury` in, `treasury_door` |
+| Inner court | 3 | `inner_gate`, `inner_court`, `audience_hall` in, `secretaries_rooms` in, `tea_rooms` in, `eunuchs_rooms` in, `servants_door` |
+| The Emperor | 3 | `emperor_rooms` in: bed, screen to listen behind, desk, a door at the back |
+| Gardens | 3 | `palace_garden`, `garden_gate`, `garden_door`, `tower_garden`, `palace_north_gate`, `garden_west_pavilion`, `garden_east_pavilion` |
+| The high tower | 3 | `sky_tower`, 24 m to its floor, three stairs; ledge `sky_view`: the whole city lies under it, for the last scene |
+
+Between the middle and the sides runs a lane on either hand, five metres wide, for those
+who must not be seen. Every door in a red wall is a choke point with a lock.
+
+**Ways in**, each with a test in `tests/game_palace.gd`:
+
+1. *Clothes.* The west gate is open from 5:00 to 19:00. Whoever may walk on ground with the
+   tag `palace` is let in: servants' clothes, once `zhao.ill` holds, or what Act 5 adds to
+   `goods.json`.
+2. *Water.* From the moat at `palace_drain` (x -132, z -234) through a mouth in the wall
+   with its bars rusted out, wading under the yard, up the steps at `drain_pool`.
+3. *Roofs.* Along the top of the city's north wall onto the palace's, and down its ramp into
+   the kitchens. Inside, one can go from the great court's side rooms over a door's roof
+   and the red wall to those of the inner court without once coming down.
+4. *Money.* The north gate stays barred until the fact `palace.north.paid`. After it the gate
+   can be opened at any hour.
+5. *Climbing by night.* The east wall along `tower_garden` is walked by day and not between
+   19:00 and 5:00. Over the moat, and up with the hook.
+
+By night there are more men in the yards and most of all in the inner court. The wards
+Throne Hall, Treasury, Inner Court and Emperor's Rooms are `strict`: a drum there wakes the city.
 
 ## Large places
 
