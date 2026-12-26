@@ -213,9 +213,9 @@ static func _key(hud: Control, at: Vector2, words: String, ground: Color, ink: C
 static func heads(hud: Control, game: Node3D) -> void:
 	var view: Camera3D = game.view
 	for g: Node3D in game.around(game.player.global_position, 45.0):
-		if not g.is_in_group("watch") or not g.up() or not g.visible: continue
-		var after: bool = g.mind == g.Mind.HUNT
-		var looks: bool = g.mind in [g.Mind.CURIOUS, g.Mind.SEARCH, g.Mind.CHALLENGE]
+		if not (g.is_in_group("watch") or g.is_in_group("brawlers")) or not g.up() or not g.visible: continue
+		var after: bool = game.fight.after(g)
+		var looks: bool = not after and g.mind in [g.Mind.CURIOUS, g.Mind.SEARCH, g.Mind.CHALLENGE]
 		if not after and not looks: continue
 		var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		# Open: the key that ends it stands over him.

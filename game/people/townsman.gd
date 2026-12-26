@@ -1,8 +1,8 @@
-extends "res://game/people/walker.gd"
+extends "res://game/people/civilian.gd"
 ## Somebody of Lingzhou with errands. Comes out of a gate, joins the others at
 ## a stall or in a queue, goes home, and minds what is done in front of them.
 
-enum Mood { OUT, BUSY, HOME, FLEE, TELL, CHAT }
+enum Mood { OUT, BUSY, HOME, FLEE, TELL, CHAT, DRINK, BRAWL }
 
 const NAMES := {"merchant": "a stallholder", "farmer": "a porter", "servant": "a servant", "elder": "an old neighbour", "monk": "a monk",
 	"townswoman": "a townswoman", "townsman": "a townsman"}
@@ -61,7 +61,7 @@ func _somewhere() -> Vector3:
 
 
 func think(dt: float) -> void:
-	if not up() or busy > 0.0 or held_by: return
+	if not up() or busy > 0.0 or held_by or mood in [Mood.DRINK, Mood.BRAWL]: return
 	_calm = maxf(0.0, _calm - dt)
 	match mood:
 		Mood.OUT:
@@ -148,9 +148,14 @@ func leave() -> void:
 	go(home, 1.3)
 
 
+## Return home after a street fight, including after a save and reload.
+func came_round() -> void:
+	if mood == Mood.HOME: leave()
+
+
 ## Runs to the nearest of the watch with it.
 func tell(where: Vector3) -> void:
-	if not up() or mood in [Mood.FLEE, Mood.TELL, Mood.CHAT]: return
+	if not up() or mood in [Mood.FLEE, Mood.TELL, Mood.CHAT, Mood.BRAWL]: return
 	saw_at = where
 	site = {}
 	stall = {}
@@ -163,7 +168,7 @@ func tell(where: Vector3) -> void:
 ## Something terrible. Those who saw who did it may tell, unless the ward is
 ## with the stranger.
 func fright(at: Vector3, saw_player: bool) -> void:
-	if not up() or held_by or mood in [Mood.FLEE, Mood.TELL] or mood == Mood.CHAT and at.distance_to(global_position) > 30.0: return
+	if not up() or held_by or mood in [Mood.FLEE, Mood.TELL, Mood.BRAWL] or mood == Mood.CHAT and at.distance_to(global_position) > 30.0: return
 	pose("idle")
 	face(null)
 	stall = {}

@@ -105,7 +105,7 @@ func look() -> void:
 		var over: Dictionary = game.riding.place_for(p.global_position)
 		if not over.is_empty(): use = {"label": over.label, "act": over.act, "at": p.global_position}
 		return
-	_find_grip()
+	if game.brawls.fighters.is_empty(): _find_grip()
 	var best := NEAR
 	# In a fight E finishes. Beside that it only gets him away: nobody pays,
 	# reads or sits down with a man's fist in his face.
@@ -228,7 +228,7 @@ func _take(who: Variant, how: String, kill: bool, quietly: bool) -> void:
 	who.busy = length
 	who.act("slit_by" if blade else "grabbed")
 	who.busy = length
-	if who.get("staggered") != null: who.staggered = length + 0.2
+	if who.is_in_group("watch"): who.staggered = length + 0.2
 	p.person.act("slit" if blade else "grab")
 	p.yaw = atan2(-(who.global_position - p.global_position).x, -(who.global_position - p.global_position).z)
 	# The two motions are one hold: 0.42 m apart, both facing the same way.

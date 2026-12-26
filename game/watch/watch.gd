@@ -485,6 +485,15 @@ func found_body(g: Node3D, r: Dictionary) -> void:
 	send_runner(g.ward, at)
 
 
+func street_assault(who: Node3D) -> void:
+	# One witness investigates. No alarm, no pursuit or second charge.
+	for g in guards:
+		if g.alone or g.held_by or not g.up() or not g.visible or g.away > 18.0 or g.active() or not sees(g): continue
+		g.search_at(who.global_position, 15.0, "A guard saw you start a fight")
+		_accuse(1, "A guard saw you start a fight.", false)
+		return
+
+
 ## Something was done to somebody. A guard who saw it needs nobody to tell him:
 ## he comes. People run, or run to a guard, and until one gets there it is not
 ## known. Whom nobody saw, nobody looks for.

@@ -120,10 +120,10 @@ func _has_knife() -> bool:
 
 
 ## A blow or a bolt from somebody, which may be blocked or stepped out of.
-func struck_at(amount: float, from: Vector3, red := false) -> bool:
+func struck_at(amount: float, from: Vector3, red := false, brawl := false) -> bool:
 	var much: float = game.fight.takes(from, red)
 	if much <= 0.0: return false
-	hurt(amount * much, from)
+	hurt(amount * much, from, brawl)
 	return true
 
 
@@ -672,7 +672,7 @@ func dragged_out() -> void:
 	hurt(8.0, global_position)
 
 
-func hurt(amount: float, from: Vector3) -> void:
+func hurt(amount: float, from: Vector3, brawl := false) -> void:
 	if gone: return
 	amount *= game.level().harm * game.training.harm()
 	hurt_by = amount
@@ -681,7 +681,7 @@ func hurt(amount: float, from: Vector3) -> void:
 		var kept := minf(amount * 0.75, game.state.armor)
 		game.state.armor -= kept
 		amount -= kept
-	game.state.health = maxf(0.0, game.state.health - amount)
+	game.state.health = maxf(minf(1.0, game.state.health) if brawl else 0.0, game.state.health - amount)
 	if amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
 	var known := from != Vector3.ZERO and from != Vector3.INF
 	# It is heard on the side that it came from.
@@ -696,7 +696,10 @@ func hurt(amount: float, from: Vector3) -> void:
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
 	struck.emit(from)
-	if game.state.health <= 0.0: fell.emit()
+	if brawl and game.state.health <= 1.0:
+		game.brawls.stop()
+		game.note("They leave you bruised and walk away.")
+	elif game.state.health <= 0.0: fell.emit()
 
 
 func _haul() -> void:

@@ -139,6 +139,7 @@ func shares() -> Dictionary:
 
 ## Puts everybody straight where they belong, for a new hour.
 func fill() -> void:
+	game.brawls.reset()
 	shut = false
 	for p in people.duplicate():
 		if p.up() and not p.mood == p.Mood.CHAT: dismiss(p)
@@ -323,6 +324,22 @@ func _home_near(field: Dictionary) -> Vector3:
 	return best
 
 
+## Reserve space for a drinking party within the usual crowd budget.
+## Only replace distant extras who are off camera and have no scene to play.
+func room_for_party(count: int) -> bool:
+	var need := people.size() + count - MOST
+	if need <= 0: return true
+	var spare: Array[Node3D] = []
+	for who in people:
+		if not who.up() or who.held_by or who.away < 35.0 or who.has_meta("runs"): continue
+		if who.mood not in [who.Mood.OUT, who.Mood.BUSY, who.Mood.HOME] or in_view(who.global_position): continue
+		spare.append(who)
+		if spare.size() == need:
+			for extra in spare: dismiss(extra)
+			return true
+	return false
+
+
 func dismiss(who: Node3D) -> void:
 	people.erase(who)
 	game.ways.forget(who)
@@ -408,7 +425,7 @@ func _notice() -> void:
 	var far := 16.0 if p.carrying or p.taking else minf(16.0, game.disguise.shown())
 	var seen_one := false
 	for who: Node3D in game.around(p.global_position, 16.0) if not p.gone and not p.hidden else []:
-		if not who.up() or not who.is_in_group("townsfolk") or who.held_by: continue
+		if not who.up() or not who.is_in_group("townsfolk") or who.held_by or who.is_in_group("brawlers"): continue
 		if who.forward().dot((p.global_position - who.global_position).normalized()) <= 0.0 or not game.clear(who.eye(), p.chest()): continue
 		if who.away < far:
 			if here >= 1 and randf() < here * 0.5:
@@ -461,7 +478,7 @@ func _mislead() -> void:
 	for g: Node3D in game.watch.guards:
 		if g.mind != g.Mind.SEARCH or not g.up() or g.away > 60.0 or g.away < 6.0 or g.has_meta("misled") and g.get_meta("misled") > game.state.elapsed: continue
 		for who: Node3D in game.around(g.global_position, 5.0):
-			if not who.up() or not who.is_in_group("townsfolk") or who.held_by: continue
+			if not who.up() or not who.is_in_group("townsfolk") or who.held_by or who.is_in_group("brawlers"): continue
 			g.set_meta("misled", game.state.elapsed + 60.0)
 			who.act("point")
 			game.watch.call_out(who, "wrong_way")

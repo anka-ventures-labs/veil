@@ -185,7 +185,7 @@ func _play(s: Dictionary, dt: float) -> void:
 
 static func _upset(p: Node3D) -> bool:
 	if p.is_in_group("watch"): return p.mind in [p.Mind.HUNT, p.Mind.SEARCH, p.Mind.CHALLENGE]
-	return p.mood in [p.Mood.FLEE, p.Mood.TELL]
+	return p.mood in [p.Mood.FLEE, p.Mood.TELL, p.Mood.BRAWL]
 
 
 func _end(s: Dictionary) -> void:

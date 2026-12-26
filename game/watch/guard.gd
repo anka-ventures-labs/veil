@@ -1,4 +1,4 @@
-extends "res://game/people/walker.gd"
+extends "res://game/people/melee.gd"
 ## One of the watch: a duty, two eyes, a memory of the last thing noticed, and
 ## what to do about it. Thinks a few times a second; walks every frame.
 
@@ -6,66 +6,26 @@ const Senses := preload("res://game/watch/senses.gd")
 enum Mind { CALM, CURIOUS, CHALLENGE, SEARCH, HUNT, RETURN }
 
 const BOW_REACH := 45.0
-const BLADE_REACH := 2.2
-const STEP_IN := 0.55
-const RUN_GAP := 1.85
-const MIXED_GAP := 0.62
-const WINDUP := 0.8
-const DRAW := 1.15
-## The part of a blow in which it can be turned aside.
-const PARRY := 0.6
-## Blows he stands before he goes down, as harm, and a captain's.
-const GRIT := 100.0
 const TOUGH := 170.0
 ## A guard reads repeated light strikes from the front. Give him time to forget or change the attack.
 const READ_TIME := 1.25
-var _lights := 0
 var _last_light := -9.0
-## Recovery after taking a hit. A second, already telegraphed weapon can
-## still land. In a group the next approach can start sooner after a miss.
-const APART := 0.7
-const FLAT := Vector3(1, 0, 1)
-const CROSS_ANGLE := 0.40 # cosine of the minimum angle between two live attacks
 
 var mind := Mind.CALM
-## How sure he is, 0 to 1.
-var meter := 0.0
+## Last known position of the player.
 var known := Vector3.ZERO
-var known_at := -999.0
-var seen := false
 ## beat {points, loop, slot}, post {at, yaw}, escort {of, slot} or reserve {}.
 ## A man taken off his round to watch a place has {keeps, was} besides, and one
 ## of a dynasty that is afraid {extra}.
 var duty := {"kind": "reserve"}
-var ranged := false
-var captain := false
 var mate: Node3D
-var runner := false
 var ward := ""
 var alert := 0.0
-## Seconds to the blow or the shot. Below zero, none is coming.
-var striking := -1.0
-var staggered := 0.0
-## What is left in him for a fight with the hands. See struck_by_hand.
-var grit := GRIT
-## How far his balance is gone, 0 to 1. At 1 he stands open for some seconds.
-var sway := 0.0
-var _swayed_at := -9.0
-## Until when he does not know that the player is behind him.
-var passed := -9.0
-## This blow cannot be turned, only stepped out of.
-var red := false
 ## Deep in talk with somebody: he looks up for a weapon or a shot, and for nothing less.
 var engrossed := false
 ## Why he is looking about, for the screen, and whether it has to do with the player.
 var cause := ""
 var about_him := true
-var hurt_at := -99.0
-var grab_after := -99.0
-## More than others can take: whoever a mission ends with. See scenes.gd. Half
-## beaten, he pulls himself together once and calls for the others.
-var tough := 0.0
-var rallied := false
 ## What he does is not the watch's business, and what is done to him neither:
 ## robbers on the road, or one who fights for himself. Set by scenes.gd.
 var alone := false
@@ -80,13 +40,6 @@ var party := {}
 var _route := {}
 var _then: Array = []
 var _again := 0.0
-var _flank_until := 0.0
-var _flank_side := 0.0
-var _swing_span := 0.0
-var _committed := Vector3.ZERO
-var _miss_left := 0.0
-var _advance := 0.0
-var think_time := 0.0
 var _winded := false
 var _nerve := 0.0
 var _passed := -999.0
@@ -96,12 +49,15 @@ var _rest := 0.0
 var _clock := 0.0
 var _left := 0.0
 var _spot := {}
-var _reload := 0.0
 var _polite := 0.0
 var _drumming := 0.0
 var _glance := 0.0
 var _missed := 0.0
 var _lead := Vector3.ZERO
+
+
+func _init() -> void:
+	_bare = false
 
 
 func arm(bow: bool, chief: bool) -> void:
@@ -686,17 +642,6 @@ func _ahead_of_him() -> Vector3:
 	return known + p.velocity * clampf(away / 9.0, 0.0, 2.2) if p.doing == "ride" else known
 
 
-## A crossbowman can also strike at close range. His weapon type alone
-## cannot tell the prompts or counter logic which attack is coming.
-func using_bow() -> bool:
-	return ranged and _swing_span <= 0.0
-
-
-func tell_length() -> float:
-	if using_bow(): return DRAW
-	return _swing_span if _swing_span > 0.0 else WINDUP
-
-
 func _shoot(dt: float) -> void:
 	if away > BOW_REACH:
 		striking = -1.0
@@ -779,155 +724,6 @@ func _rally(push: Vector3) -> void:
 	spot()
 
 
-## Blinded and deaf for a while.
-func stun(seconds: float) -> void:
-	if not up(): return
-	halt()
-	striking = -1.0
-	meter = 0.0
-	staggered = maxf(staggered, seconds)
-	act("hit")
-
-
-## Keep a clear approach for the next attacker. When two guards are
-## already in position the others work around the outside, facing in.
-func _circle() -> bool:
-	if busy > 0.0 or climbing or is_instance_valid(steed): return false
-	var p: Vector3 = game.player.global_position
-	var radial := (global_position - p) * Vector3(1, 0, 1)
-	if radial.length() < 0.2: radial = -forward()
-	var side := radial.normalized().cross(Vector3.UP)
-	var room := 0.0
-	var others := 0
-	var ahead := 0
-	for other: Node3D in game.around(p, 4.0):
-		if other == self or not game.fight.after(other) or other.using_bow(): continue
-		var offset: Vector3 = (other.global_position - p) * Vector3(1, 0, 1)
-		if absf(other.global_position.y - p.y) > 1.2: continue
-		room -= offset.normalized().dot(side) / maxf(0.45, global_position.distance_to(other.global_position))
-		others += 1
-		if other.staggered > 0.0 or other._sidestepping: continue
-		if other.striking >= 0.0 or game.fight.approaching(other):
-			ahead += 1
-		elif other._reload < 0.35 and other.away <= away and (other.away < away or other.id < id):
-			ahead += 1
-	if others == 0: return false
-	# Don't send the only available attacker away from an open lane.
-	var closing := ahead < 2 and _reload <= 0.35
-	if away > BLADE_REACH and closing: return false
-	if _flank_side == 0.0 or absf(room) > 0.48:
-		_flank_side = signf(room) if absf(room) > 0.04 else (1.0 if id % 2 == 0 else -1.0)
-	for sign_ in [_flank_side, -_flank_side]:
-		# The second fighter steps across the opening, still within reach.
-		# Recovering fighters peel off to leave space for the next entry.
-		var axis := (radial.normalized() + side * float(sign_) * (0.46 if closing else 0.76)).normalized()
-		var to: Vector3 = p + axis * (1.92 if closing else (2.56 if ahead < 2 else 2.94))
-		var from := global_position
-		if not game.clear(from + Vector3.UP, to + Vector3.UP): continue
-		if not game.clear(p + Vector3.UP, to + Vector3.UP): continue
-		var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.55, to - Vector3.UP * 0.5, 1)
-		if floor_hit.is_empty(): continue
-		to.y = floor_hit.position.y
-		var mid := from.lerp(to, 0.5)
-		if game.ray(mid + Vector3.UP * 0.55, mid - Vector3.UP * 0.5, 1).is_empty(): continue
-		# Don't sidestep into a neighbour, or through the player.
-		var blocked := false
-		for g: Node3D in game.around(mid, 3.5):
-			if g == self or not g.up(): continue
-			var nearest := Geometry3D.get_closest_point_to_segment(g.global_position, from, to)
-			if g.global_position.distance_to(to) < 1.0 or (nearest != from and nearest.distance_to(g.global_position) < 0.61):
-				blocked = true
-				break
-			if g.get("_sidestepping") == true and g.walking() and g.bound_for().distance_to(to) < 0.95:
-				blocked = true
-				break
-		if blocked: continue
-		halt()
-		pose("ready")
-		_sidestepping = true
-		_flank_side = sign_
-		_flank_until = game.state.elapsed + (0.36 if closing else 0.72)
-		pace = 2.15
-		_speed = minf(_speed, pace)
-		take_way(PackedVector3Array([from, to]))
-		return true
-	return false
-
-
-## Yield to an open flank, not just to whoever happens to think first.
-## Never reserve a turn for somebody behind a wall or stuck in recovery.
-func _ready_across(axis: Vector3, p: Vector3) -> bool:
-	if not seen or busy > 0.0 or _reload > 0.0 or staggered > 0.0 or runner or held_by or climbing: return false
-	if game.state.elapsed < passed - 0.5 or game.fight.approaching(self): return false
-	var line := global_position - p
-	return line.length() <= BLADE_REACH and (line * FLAT).normalized().dot(axis) < CROSS_ANGLE and game.clear(eye(), game.player.chest())
-
-
-func _my_turn() -> bool:
-	var p: Vector3 = game.player.global_position
-	var watch: Node3D = game.watch
-	var now: float = game.state.elapsed
-	# Reserve one turn across the whole fight, even if the player travels
-	# beyond the original attacker's neighbourhood during the wind-up.
-	var hard: bool = int(game.level().crowd) >= 2
-	if not hard and now < watch.melee_until: return false
-	if now - watch.blow_at < APART or not game.clear(eye(), game.player.chest()): return false
-	var axis := ((global_position - p) * FLAT).normalized()
-	var live: Node3D
-	var company := false
-	var fresh_side := false
-	for g: Node3D in game.around(p, 5.5):
-		if g == self or not game.fight.after(g) or g.using_bow() or absf(g.global_position.y - p.y) > 1.3: continue
-		if g.striking >= 0.0:
-			# No third weapon, and no thrust through another attacker's back.
-			if live or axis.dot(((g.global_position - p) * FLAT).normalized()) > CROSS_ANGLE: return false
-			live = g
-		elif g._ready_across(watch.attack_axis, p):
-			fresh_side = true
-		if not g.runner and not g.held_by and g.staggered <= 0.0: company = true
-
-	var recent: bool = now - watch.attack_at < RUN_GAP
-	var press: bool = company and game.state.difficulty != "traveller" and not is_instance_valid(steed)
-	if recent and fresh_side and axis.dot(watch.attack_axis) > CROSS_ANGLE: return false
-	if recent and press and hard:
-		# A short breather every third entry. A new attacker can prepare
-		# while a counter lands, but cannot answer on that same beat.
-		var interval := 0.78 if watch.attack_run % 3 == 0 else 0.27
-		if now - watch.attack_at < interval: return false
-	# Captains can change the rhythm, but always leave at least one
-	# ordinary attack between unblockable blows.
-	var normals := 1 if captain and watch.attack_run % 3 != 1 else 2
-	var power: bool = press and recent and watch.since_red >= normals
-	if live:
-		if not press or not hard: return false
-		# Time by predicted contact, including faster rallied weapons.
-		# A pair of ordinary thrusts can be swept aside together. Mixed
-		# attacks have separate response windows on the same button.
-		var span := _windup(power)
-		var separation := 0.31
-		if live.red or power: separation = MIXED_GAP
-		if span - live.striking < separation: return false
-	elif not press:
-		power = randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
-	red = power and not game.view.is_position_behind(eye())
-	return true
-
-
-func _windup(power: bool) -> float:
-	return WINDUP * (1.36 if power else (0.88 if rallied else 1.0))
-
-
-## Set the feet when someone commits to a strike. A live attack can still
-## land first. Running a new pursuit path through contact makes both slide.
-func plant() -> void:
-	if not is_instance_valid(steed) and not climbing and not held_by:
-		_flank_until = 0.0
-		_sidestepping = false
-		halt()
-		_speed = 0.0
-		if striking < 0.0 or _committed == Vector3.ZERO: face(game.player.global_position)
-
-
 ## Catch up from the flank with one step, never a longer hitbox. A
 ## guard who cannot see the whole lane uses the ordinary pursuit path.
 func _can_step(distance: float) -> bool:
@@ -986,144 +782,7 @@ func _strike(dt: float) -> void:
 		_nerve += dt
 		return
 	_nerve = 0.0
-	plant()
-	var watch: Node3D = game.watch
-	if game.state.elapsed - watch.attack_at >= RUN_GAP:
-		watch.attack_run = 0
-		watch.since_red = 0
-	watch.attack_axis = ((global_position - game.player.global_position) * FLAT).normalized()
-	watch.attack_at = game.state.elapsed
-	watch.attack_run += 1
-	watch.since_red = 0 if red else watch.since_red + 1
-	_swing_span = _windup(red)
-	# Let the player complete the reply. Other guards keep circling.
-	var recovery := 0.34 if game.state.difficulty == "traveller" else 0.18
-	watch.melee_until = maxf(watch.melee_until, watch.attack_at + _swing_span + recovery)
-	striking = _swing_span
-	_committed = Vector3.ZERO
-	_advance = STEP_IN if distance > BLADE_REACH else 0.0
-	var clip := "cut" if captain else "thrust"
-	act(clip)
-	person.strike_frame(clip, 0.0)
-	if red: game.cues.play("shout", eye())
-
-
-## Per physics step, independent of the staggered sight and navigation ticks.
-## Aim during the tell. The weapon cannot follow someone who slips past
-## once the arm starts its final extension.
-func advance_blow(dt: float) -> void:
-	if _miss_left > 0.0:
-		_miss_left = maxf(0.0, _miss_left - dt)
-		if mind != Mind.HUNT or held_by or staggered > 0.0 or game.player.gone:
-			_miss_left = 0.0
-			person.interrupt_strike()
-			return
-		_extend(_miss_left)
-		return
-	if _swing_span <= 0.0: return
-	var p: Node3D = game.player
-	if striking < 0.0 or mind != Mind.HUNT or held_by or staggered > 0.0 or p.gone:
-		_swing_span = 0.0
-		striking = -1.0
-		red = false
-		person.interrupt_strike()
-		return
-	var was := striking
-	striking = maxf(0.0, striking - dt)
-	if _advance > 0.0:
-		_step_in(was, striking)
-	_extend(striking)
-	if striking > 0.0: return
-	striking = -1.0
-	_swing_span = 0.0
-	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
-	var delta: Vector3 = p.global_position - global_position
-	var flat := delta * Vector3(1, 0, 1)
-	var on_line := _committed.dot(flat.normalized()) > (0.45 if captain else 0.77)
-	if on_line and flat.length() < BLADE_REACH + 0.5 and absf(delta.y) < 1.6 and game.clear(eye(), p.chest()):
-		if p.struck_at(38.0 if red else 26.0, global_position, red):
-			game.watch.blow_at = game.state.elapsed
-	red = false
-
-
-## Travel only as the front shoe lifts. Recheck the moving lane and
-## floor. Losing the opening costs the step, even if the weapon misses.
-func _step_in(was: float, left: float) -> void:
-	var start := _swing_span * 0.67
-	var amount := smoothstep(0.13, start, was) - smoothstep(0.13, start, left)
-	if amount <= 0.0: return
-	var delta := forward() * (_advance * amount)
-	var to := global_position + delta
-	var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.32, to - Vector3.UP * 0.36, 1)
-	var blocked: bool = floor_hit.is_empty() or not game.clear(eye(), eye() + forward() * 0.4)
-	for other: Node3D in game.around(to, 0.67):
-		if other != self and other.up(): blocked = true
-	if blocked or to.distance_to(game.player.global_position) < 1.42:
-		_advance = 0.0
-		return
-	_track += delta
-	to.y = floor_hit.position.y
-	global_position = to
-
-
-## A perfect slip disarms the hit immediately. The arm still travels
-## along its old line and releases into the ordinary recovery animation.
-func slipped(reply: float) -> void:
-	if _swing_span > 0.0:
-		_miss_left = striking
-		if _committed == Vector3.ZERO:
-			_committed = forward()
-			face(global_position + _committed)
-			game.cues.play("swing" if captain else "spear", global_position)
-		_swing_span = 0.0
-	striking = -1.0
-	red = false
-	_reload = reply
-	unbalance(0.45)
-
-
-func _extend(left: float) -> void:
-	var release := 0.23 if captain else 0.18
-	var chamber := 0.58 if captain else 0.51
-	var phase: float
-	if left > release and _committed == Vector3.ZERO:
-		face(game.player.global_position)
-		phase = chamber * (1.0 - (left - release) / (_swing_span - release))
-	else:
-		if _committed == Vector3.ZERO:
-			_committed = forward()
-			face(global_position + _committed)
-			game.cues.play("swing" if captain else "spear", global_position)
-		phase = lerpf(chamber, 1.0, maxf(0.0, 1.0 - left / release))
-	person.strike_frame("cut" if captain else "thrust", phase)
-
-
-## His balance goes, a little with each blow. All of it gone, he stands open.
-func unbalance(much: float, deflect := false) -> void:
-	if not up() or staggered > 0.0: return
-	sway += much * (0.65 if captain else 1.0)
-	_swayed_at = game.state.elapsed
-	if sway < 1.0: return
-	sway = 0.0
-	striking = -1.0
-	staggered = 3.4
-	_reload = maxf(_reload, 1.0)
-	if not deflect:
-		act("hit")
-		game.cues.play("parry", eye())
-
-
-## Deflection and the returning fist are separate events. The opening
-## is immediate, but damage belongs to the actual contact frame.
-func deflected(perfect: bool, opening := "opened") -> void:
-	_swing_span = 0.0
-	striking = -1.0
-	red = false
-	_lights = 0
-	_reload = 1.3
-	plant()
-	act(opening)
-	unbalance(1.6 if perfect else 0.6, true)
+	_begin_blow(distance)
 
 
 func counter_hit(way: Vector3) -> String:
@@ -1136,18 +795,6 @@ func counter_hit(way: Vector3) -> String:
 		return "rallied"
 	_shove = way * 2.4
 	return "down" if grit <= 0.0 else "hit"
-
-
-## Somebody is past him before he can turn.
-func lose_sight(seconds: float) -> void:
-	striking = -1.0
-	red = false
-	busy = maxf(busy, seconds)
-	_reload = maxf(_reload, seconds + 0.3)
-	seen = false
-	known_at = game.state.elapsed - 2.5
-	passed = game.state.elapsed + seconds + 0.5
-	halt()
 
 
 ## The player turned the blow.

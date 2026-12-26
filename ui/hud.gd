@@ -132,7 +132,7 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 func _behind() -> void:
 	if game.player.gone: return
 	var frame := Rect2(Vector2(40, 40), size - Vector2(80, 80))
-	for g: Node3D in game.watch.guards:
+	for g: Node3D in game.watch.guards + game.brawls.fighters:
 		if not is_instance_valid(g) or not g.up() or g.striking < 0.0 or g.away > 80.0: continue
 		var at: Vector3 = g.eye()
 		if not game.view.is_position_behind(at) and frame.has_point(game.view.unproject_position(at)): continue
@@ -175,7 +175,7 @@ func _process(dt: float) -> void:
 
 
 func _with_map() -> bool:
-	return visible and not (game.sparring and game._pressure) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
+	return visible and not (game.sparring and (game._pressure or game._pub)) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
 
 
 ## The boxes on the screen, as they stood in the last picture. A marker at the edge
@@ -200,8 +200,8 @@ func beside(p: Vector2, room := 46.0) -> Vector2:
 func _pressure_round() -> void:
 	var f: Node = game.fight
 	var remaining: int = game._pairs_left * 2
-	for g: Node3D in game.watch.guards:
-		if not g.up(): continue
+	for g: Node3D in game.watch.guards + game.brawls.fighters:
+		if not is_instance_valid(g) or not g.up(): continue
 		remaining += 1
 		if g.striking < 0.0 or g.using_bow() or g.away > 3.25: continue
 		var head: Vector3 = g.eye() + Vector3.UP * 0.52
@@ -232,7 +232,7 @@ func _pressure_round() -> void:
 	txt(Vector2(40, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
 	txt(Vector2(104, 58), "COMBO", 15, GOLD, BOLD, 0, true)
 	txt(Vector2(size.x - 40, 63), "%02d" % remaining, 42, PAPER, SERIF, 2, true)
-	txt(Vector2(size.x - 104, 58), "GUARDS", 15, PAPER, BOLD, 2, true)
+	txt(Vector2(size.x - 104, 58), "BRAWLERS" if game._pub else "GUARDS", 15, PAPER, BOLD, 2, true)
 	for i in f.FULL:
 		draw_rect(Rect2(41 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
 	fade(Rect2(0, size.y - 114, size.x, 114), Color(INK, 0.0), Color(INK, 0.57), false)
@@ -245,7 +245,9 @@ func _pressure_round() -> void:
 		_wheel(size * 0.5)
 		return
 	var shown := _show("tell", 1.1)
-	if shown > 0.0 and _was.has("tell"):
+	if game._pub and remaining == 0:
+		txt(Vector2(size.x * 0.5, 62), "Press Enter to fight again", 22, PAPER, BOLD, 1, true)
+	elif shown > 0.0 and _was.has("tell"):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	if game.player.armed: return
 	if game.settings.of("strip"): _practice_keys()
@@ -308,7 +310,7 @@ func _tell_colour(g: Node3D) -> Color:
 
 
 func _draw() -> void:
-	if game.sparring and game._pressure and not game.player.gone:
+	if game.sparring and (game._pressure or game._pub) and not game.player.gone:
 		_pressure_round()
 		return
 	boxes = _boxes_now
@@ -611,6 +613,16 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	if calls != "": rows.append([Controls.hint("horse"), calls])
 	if p.doing == "ladder": rows = [[Controls.hint("forward"), "Up"], [Controls.hint("back"), "Down"]]
 	if game.throwing.aiming: rows = [[Controls.hint("fire"), "Let go to throw"], [Controls.hint("aim"), "Cancel"]]
+	var target: Variant = game.brawls.marked
+	if is_instance_valid(target):
+		var head: Vector3 = target.eye() + Vector3.UP * 0.45
+		if not game.view.is_position_behind(head):
+			var q: Vector2 = game.view.unproject_position(head)
+			diamond(q, 10, Color(INK, 0.9), true)
+			diamond(q, 7, GOLD, true)
+		rows = [[Controls.hint("fire") + " / " + Controls.hint("reload"), game.brawls.preview()]]
+	elif is_instance_valid(game.brawls.warning):
+		rows = [[Controls.hint("back"), "Walk away before they swing"]]
 	var y := size.y - 176.0
 	for row: Array in rows:
 		var w := keycap_wide(row[0], row[1])
@@ -983,6 +995,8 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Lure a guard"], [["throw"], "Throw"], [["map"], "Map"]]
 	else:
 		out = [[["forward", "left", "back", "right"], "Walk"], [["run"], "Run"], [["jump"], "Jump, climb"], [["crouch"], "Crouch"]]
+		if game.in_hand() == "" and not game.sparring and game.around(p.global_position, game.brawls.CHALLENGE).any(func(g: Node3D) -> bool: return g.up() and not game.fight.hostile(g)):
+			out[3] = [["counter", "fire"], "Pick a fight"]
 		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])
 		out.append_array([[["bag"], "Inventory"], [["map"], "Map"]])
 	out.append(all)

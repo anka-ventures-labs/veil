@@ -28,7 +28,7 @@ func talk_id() -> String:
 
 
 func think(dt: float) -> void:
-	if not up() or busy > 0.0 or held_by: return
+	if not up() or busy > 0.0 or held_by or mood == Mood.BRAWL: return
 	if mood in [Mood.FLEE, Mood.TELL, Mood.HOME]:
 		super(dt)
 		return

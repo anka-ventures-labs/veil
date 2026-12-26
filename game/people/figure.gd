@@ -1,4 +1,4 @@
-extends "res://game/people/walker.gd"
+extends "res://game/people/civilian.gd"
 ## Somebody with a name: one of the six, or a friend. Keeps to an hour book of
 ## real places, and to a refuge when the day goes wrong.
 
@@ -29,6 +29,7 @@ func wary() -> bool:
 
 
 func keep_hours(at_once: bool) -> void:
+	if is_in_group("brawlers"): return
 	var next := {}
 	if wary(): next = row.refuge
 	else: next = _stop_at(game.state.hour)
@@ -68,7 +69,7 @@ func place() -> Vector3:
 
 
 func think(_dt: float) -> void:
-	if not up() or gone_away or with_me: return
+	if not up() or gone_away or with_me or is_in_group("brawlers"): return
 	keep_hours(false)
 	if walking() or _there: return
 	if global_position.distance_to(place()) > 3.0 and not _there:

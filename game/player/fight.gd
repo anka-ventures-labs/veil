@@ -16,7 +16,7 @@ extends Node
 ##
 ## A hit in the empty air, a hit taken, or a pause ends the string of hits.
 ##
-## Friends are never picked, whatever is pressed.
+## A civilian joins only after a deliberate challenge or a street provocation.
 
 ## act, seconds until it lands, seconds until the next, harm, metres it reaches
 const Motion := preload("res://people/fight.gd")
@@ -295,12 +295,12 @@ func _scored(much: int) -> void:
 ## Is there anybody to fight here at all?
 ## Anything may be handed in, also somebody who has left the world.
 static func hostile(who: Variant) -> bool:
-	return is_instance_valid(who) and who.up() and who.visible and (who.is_in_group("watch") or who.has_meta("runs"))
+	return is_instance_valid(who) and who.up() and who.visible and (who.is_in_group("watch") or who.has_meta("runs") or who.is_in_group("brawlers"))
 
 
-## One of the watch who is after him. A thief can be hit, but hunts nobody.
+## An active attacker. A fleeing thief can be hit but hunts nobody.
 static func after(who: Variant) -> bool:
-	return hostile(who) and who.is_in_group("watch") and who.mind == who.Mind.HUNT
+	return hostile(who) and (who.is_in_group("brawlers") or who.is_in_group("watch") and who.mind == who.Mind.HUNT)
 
 
 ## In a fight: somebody near is after him, or he has just hit somebody.
@@ -364,6 +364,10 @@ func _intent() -> Vector3:
 	return Basis(Vector3.UP, p.yaw) * Vector3(stick.x, 0, stick.y).normalized()
 
 
+func _eligible(g: Variant) -> bool:
+	return hostile(g) and (not game.brawls.active_chain() or after(g))
+
+
 func _reachable(g: Node3D) -> bool:
 	var p: Node3D = game.player
 	return absf(g.global_position.y - p.global_position.y) <= 1.3 and game.clear(p.chest(), g.global_position + Vector3.UP * 1.2) and _ground_to(g.global_position)
@@ -380,10 +384,10 @@ func _target(reach: float, direction: Vector3, reply_reach := 0.0) -> Node3D:
 		if meant: return meant
 	var answer := reply_to()
 	if answer and p.global_position.distance_to(answer.global_position) <= maxf(reach, reply_reach) and _reachable(answer): return answer
-	if locked and hostile(foe) and foe.global_position.distance_to(p.global_position) <= reach and _reachable(foe): return foe
+	if locked and _eligible(foe) and foe.global_position.distance_to(p.global_position) <= reach and _reachable(foe): return foe
 	# Keep an unsteered follow-up on a living opponent. After a knockout
 	# the next nearby attacker can be behind the player.
-	if flow > 0 and hostile(last) and last.global_position.distance_to(p.global_position) <= minf(reach, 2.8) and _reachable(last): return last
+	if flow > 0 and _eligible(last) and last.global_position.distance_to(p.global_position) <= minf(reach, 2.8) and _reachable(last): return last
 	var front := _along(p.forward(), reach, 1.9, 1.0, 1.1)
 	if front or flow < FREE: return front
 	return _along(p.forward(), minf(reach, 4.5), PI, 1.0, 0.3)
@@ -395,7 +399,7 @@ func _along(way: Vector3, reach: float, wide: float, metres: float, radians: flo
 	var best: Node3D
 	var least := INF
 	for g: Node3D in game.around(p.global_position, reach):
-		if not hostile(g) or absf(g.global_position.y - p.global_position.y) > 1.3: continue
+		if not _eligible(g) or absf(g.global_position.y - p.global_position.y) > 1.3: continue
 		var to: Vector3 = g.global_position - p.global_position
 		to.y = 0.0
 		var off := maxf(way.angle_to(to), 0.0)
@@ -430,8 +434,18 @@ func lock(on_: bool) -> void:
 
 # ------------------------------------------------------------------- blows
 
-## A light blow, or with `heavy` the other key. Certain strings of the two are
-## moves of their own, once the master has taught them.
+## The person deliberately singled out gets the first blow.
+func open_street(who: Node3D, heavy: bool) -> void:
+	_cancel()
+	_direction = Vector3.ZERO
+	_keys = "H" if heavy else "L"
+	_at = 0 if heavy else 1
+	foe = who
+	locked = true
+	_swing(HEAVY if heavy else FISTS[0], who)
+
+
+## A light blow, or with `heavy` the other key.
 func strike(heavy := false) -> void:
 	_press("H" if heavy else "L")
 
@@ -442,7 +456,7 @@ func slash() -> void:
 
 func chain_grab() -> bool:
 	if game.player.armed or game.player.wields != "" or not able(): return false
-	if not (busy() or _wait > 0.0 or (flow > 0 and _since <= STRING)): return false
+	if game.brawls.fighters.is_empty() and not (busy() or _wait > 0.0 or (flow > 0 and _since <= STRING)): return false
 	_press("G")
 	return true
 
@@ -609,13 +623,14 @@ func open() -> Node3D:
 	var best: Node3D
 	var least := 3.2
 	for g: Node3D in game.around(p.global_position, 3.2):
-		if not hostile(g) or g.get("grit") == null or g.staggered <= 0.0 or absf(g.global_position.y - p.global_position.y) > 1.3: continue
+		if not _eligible(g) or not (g.is_in_group("watch") or g.is_in_group("brawlers")): continue
+		if g.staggered <= 0.0 or absf(g.global_position.y - p.global_position.y) > 1.3: continue
 		if g.global_position.distance_to(p.global_position) < least and _reachable(g):
 			least = g.global_position.distance_to(p.global_position)
 			best = g
 	if best or not full() or not on(): return best
 	var aimed := pick(LEAP)
-	return aimed if aimed and aimed.get("grit") != null else null
+	return aimed if aimed and (aimed.is_in_group("watch") or aimed.is_in_group("brawlers")) else null
 
 
 ## Accept a follow-up just before the return lands. This window belongs
@@ -882,6 +897,10 @@ func _land() -> void:
 	_follow = float(feel[3])
 	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust", "twin"]
 	var heavy := _heavy
+	var street := _whom.is_in_group("brawlers")
+	if sharp and game.friendly(_whom):
+		_missed()
+		return
 	var place: Vector3 = _whom.global_position + Vector3(0, {"head": 1.58, "side": 1.5, "body": 1.12}[feel[0]], 0) - way * 0.16
 	if SPACING.has(blow[0]):
 		# The wrist, forearm or ankle is the origin of the impact, including
@@ -916,7 +935,7 @@ func _land() -> void:
 		game.fx.spark(place, 0.25)
 		game.view.jolt(0.14)
 		game.hit_pulse(0.9)
-		game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+		if not street: game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 		return
 	if not _countering: _scored(2 if _crit or _reply else 1)
 	var much: float = feel[1] * (1.25 if _crit or _reply else 1.0)
@@ -964,7 +983,7 @@ func _land() -> void:
 	else:
 		game.view.jolt(0.05 + 0.085 * much + 0.08 * smoothstep(0.6, 4.0, _travel))
 		game.hit_pulse(force)
-	game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+	if not street: game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 
 
 ## Impact direction comes from the striking limb. A hook carries the
@@ -1047,7 +1066,7 @@ func _besides(whom: Node3D, way: Vector3) -> void:
 	var past := (-way).rotated(Vector3.UP, 0.7)
 	whom._shove = past * float(_does.sends)
 	for g: Node3D in game.around(whom.global_position + past * 1.8, 1.5):
-		if g == whom or not hostile(g) or g.get("grit") == null or not g.up(): continue
+		if g == whom or not _eligible(g) or g.get("grit") == null or not g.up(): continue
 		g.staggered = maxf(g.staggered, 1.8)
 		g.striking = -1.0
 		g.person.reel(past, 1.3, "body")
@@ -1058,7 +1077,7 @@ func _besides(whom: Node3D, way: Vector3) -> void:
 func _all_round(reach: float, harm: float, _way: Vector3) -> void:
 	var p: Node3D = game.player
 	for g: Node3D in game.around(p.global_position, reach + 0.4):
-		if g == _whom or not hostile(g) or not g.has_method("struck_by_hand") or not _reachable(g): continue
+		if g == _whom or not _eligible(g) or not g.has_method("struck_by_hand") or not _reachable(g): continue
 		var out: Vector3 = ((g.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 		g.struck_on = g.global_position + Vector3(0, 1.1, 0)
 		var how: String = g.struck_by_hand(harm * 0.7, true, false, out)

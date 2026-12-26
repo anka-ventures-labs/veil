@@ -33,6 +33,7 @@ const Legend := preload("res://game/legend.gd")
 const Acts := preload("res://game/acts.gd")
 const Scenes := preload("res://game/scenes.gd")
 const Cinema := preload("res://game/cinema.gd")
+const Brawls := preload("res://game/people/brawls.gd")
 const Encounters := preload("res://game/people/encounters.gd")
 const Guide := preload("res://game/guide.gd")
 const Fight := preload("res://game/player/fight.gd")
@@ -84,6 +85,7 @@ var testing := false
 var sparring := false
 var _surround := false
 var _pressure := false
+var _pub := false
 var _pairs_left := 0
 
 var world: Node3D
@@ -105,6 +107,7 @@ var legend: RefCounted
 var scenes: Node3D
 var cinema: Node3D
 var remarks: RefCounted
+var brawls: RefCounted
 var encounters: RefCounted
 var guide: RefCounted
 var trail: Node3D
@@ -215,7 +218,8 @@ func _ready() -> void:
 	if not testing and "--spar" in OS.get_cmdline_user_args():
 		sparring = true
 		_surround = "--surround" in OS.get_cmdline_user_args()
-		_pressure = "--pressure" in OS.get_cmdline_user_args()
+		_pub = "--brawl" in OS.get_cmdline_user_args()
+		_pressure = not _pub and "--pressure" in OS.get_cmdline_user_args()
 		Saves.apart = "spar_"
 		_market_fight()
 		return
@@ -349,6 +353,7 @@ func begin(data: Dictionary) -> void:
 	scenes = Scenes.new()
 	cinema = Cinema.new()
 	remarks = Remarks.new(self)
+	brawls = Brawls.new(self)
 	encounters = Encounters.new(self)
 	bolts.game = self
 	trail = Trail.new()
@@ -521,6 +526,7 @@ func _physics_process(dt: float) -> void:
 	if _frame % 6 == 0: _weigh()
 	story.calm = watch.calm()
 	watch.tick(dt)
+	brawls.tick(dt)
 	fight.read_attack()
 	_reaction_time(1.0 / Engine.physics_ticks_per_second)
 	if sparring and _pairs_left > 0 and _frame % 6 == 0: _relieve_guards()
@@ -821,6 +827,13 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 
 
 func knocked(who: Node3D, push: Vector3) -> void:
+	if who.is_in_group("brawlers"):
+		if not who.is_in_group("figures") or friendly(who):
+			brawls.knocked(who, push)
+			return
+		# A campaign target keeps the normal witness, capture and story rules.
+		brawls.contact(who, false)
+		brawls.release(who)
 	watch.witnessed(who, false, "hand")
 	var running: bool = who.is_in_group("watch") and who.runner
 	who.go_down(false, push)
@@ -1403,7 +1416,9 @@ func finish() -> Array[String]:
 func open(to: String) -> void:
 	var was := page
 	page = to
-	if to != "": _reset_combat_time()
+	if to != "":
+		_reset_combat_time()
+		if brawls: brawls.marked = null
 	if wheel_up: _wheel(false)
 	if to != "":
 		_lower_glass()
@@ -1462,7 +1477,16 @@ func _market_fight() -> void:
 		[-24.6, 0.4, 0.0, 1.15, true],
 	]
 	_pairs_left = 5 if _pressure else 0
-	if _pressure:
+	if _pub:
+		player.yaw = 0.2
+		lineup = []
+		var group: Array = brawls.party(centre, centre + Vector3.LEFT * 12.0, 4)
+		var offsets := [Vector3(-1.8, 0, -0.65), Vector3(1.96, 0, -0.2), Vector3(-0.4, 0, -2.95), Vector3(1.3, 0, 2.9)]
+		for i in group.size():
+			group[i].jump_to(centre + offsets[i])
+			group[i].rotation.y = atan2(offsets[i].x, offsets[i].z)
+		brawls.start(group[0], false)
+	elif _pressure:
 		player.yaw = 0.20
 		view._left_alone = 0.0
 		lineup = [
@@ -1491,7 +1515,7 @@ func _market_fight() -> void:
 		_market_guard(at, row[4], row[2], row[3])
 	_sort_near()
 	open("")
-	note("Market practice  ·  Press Enter to restart")
+	note(("Market brawl" if _pub else "Market practice") + "  ·  Press Enter to restart")
 
 
 func _market_guard(at: Vector3, captain: bool, reload_time: float, delay: float) -> void:
@@ -1525,6 +1549,7 @@ func to_title() -> void:
 		sparring = false
 		_surround = false
 		_pressure = false
+		_pub = false
 		_pairs_left = 0
 		Saves.apart = ""
 	if not testing and world.site.id != Places.first():
@@ -1591,7 +1616,10 @@ func _unhandled_input(e: InputEvent) -> void:
 func _play_key(e: InputEvent) -> void:
 	var p := player
 	for action: String in TAUGHT: if e.is_action_pressed(action): lessons.did(action)
-	if e.is_action_pressed("wheel") and not p.scoped: _wheel(true)
+	if e.is_action_released("counter"): brawls.marked = null
+	if e.is_action_pressed("wheel") and not p.scoped:
+		brawls.marked = null
+		_wheel(true)
 	elif e.is_action_released("wheel"): _wheel(false)
 	if wheel_up:
 		var by := 1 if e.is_action_pressed("zoom_out") else (-1 if e.is_action_pressed("zoom_in") else 0)
@@ -1603,11 +1631,13 @@ func _play_key(e: InputEvent) -> void:
 	if riding.key(e): return
 	if not p.scoped: for i in RACK.size(): if e.is_action_pressed("slot%d" % (i + 1)): _from_rack(i)
 	# LT shares the two actions. Only the melee context takes it away from aim.
+	if e.is_action_pressed("counter") and _melee_guard() and brawls.select(): return
 	if e.is_action_pressed("counter") and _melee_guard() and (not e.is_action("aim") or fight.in_exchange()):
 		_guard_down()
 	elif e.is_action_pressed("aim"): _aim_down()
 	elif e.is_action_released("aim"): _aim_up()
 	elif e.is_action_released("counter"): fight.lock(false)
+	if (e.is_action_pressed("fire") or e.is_action_pressed("reload")) and brawls.challenge(e.is_action_pressed("reload")): return
 	if e.is_action_pressed("fire"): _strike()
 	elif e.is_action_released("fire"):
 		rifle.let_go()
@@ -1835,13 +1865,14 @@ func _grapple() -> void:
 	_hands_free()
 	if reach.grab.on(): reach.grab.shove()
 	elif fight.chain_grab(): return
+	elif not brawls.fighters.is_empty(): return
 	elif reach.grip.has("who"):
 		if reach.grip.how in ["hay", "ledge"]: reach.take(blade())
 		else: reach.seize()
 	elif reach.next: reach.take(blade())
 	else:
 		var whom: Node3D = fight.pick(2.4)
-		if whom and whom.get("grit") != null: reach.grab.reach_for(whom)
+		if whom and whom.is_in_group("watch"): reach.grab.reach_for(whom)
 
 
 ## Q: a cut with the knife, out of whatever he does. With somebody in his arms

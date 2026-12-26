@@ -18,6 +18,7 @@ func _init(of: Node3D) -> void:
 
 
 func tick(dt: float) -> void:
+	if not game.brawls.fighters.is_empty(): return
 	_clock -= dt
 	_bump = maxf(0.0, _bump - dt)
 	var p: Node3D = game.player

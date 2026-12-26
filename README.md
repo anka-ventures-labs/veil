@@ -72,6 +72,30 @@ with R to drive your shoulder into him. You can queue the next two different
 moves during a strike. Steer away to switch opponents. F from a standstill
 still attempts a hold, which a guard facing you can resist.
 
+**Street fights.** Put your weapon away with **1**, face someone on foot
+and hold **C**. A gold marker shows who you picked. Check the cost, then
+left click for a jab or press **R** for a heavy opener. Release C to back
+out. A stray punch or a buffered combo won’t drag a bystander into the fight.
+Friends can fight back and yield. You can talk to them afterwards.
+
+| Who you challenge | What happens when you land a punch |
+| --- | --- |
+| Drunk townsman | 1 coin for the whole group. No loss of trust. |
+| Other townspeople | 3 coins and 1 local trust. A guard who sees it investigates. |
+| Guard | The watch can pursue you. The usual arrest and alarm rules apply. |
+
+The charge is capped at the coins you carry. From **16:00 to 22:00**
+look for drinkers on market streets, alone or in groups of three or four.
+Walk away when they warn you, or stand your ground. If they start it,
+defending yourself with your fists is free. A witnessed knife attack still
+counts as armed assault. A street fighter can leave you bruised at 1 HP.
+Guards and weapons remain dangerous.
+
+**Four-on-one brawl.** Run `sh tools/play.sh --spar --brawl` to practise
+against four drinkers in the market. Steer your next punch with WASD,
+counter with **C** and dodge red attacks with **Space**. Press **Enter**
+for another round. Practice leaves your campaign alone.
+
 The five acts have 29 main missions and 41 side stories. The campaign takes you to Yunjing in Act IV, then back to Lingzhou for the hearing and Stone Ford for the storm.
 
 **Market practice** starts a four-guard fight with all seven techniques unlocked. You start empty-handed and can equip a pair of swords from the weapon wheel. From the
