@@ -126,6 +126,8 @@ func _place(row: Dictionary) -> void:
 ## Barred at night, but only from within.
 func can_open(row: Dictionary, from: Vector3) -> bool:
 	if sealed(row): return false
+	# Somebody has been paid to leave it so.
+	if game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.gate == row.id and s.get("left", false)): return true
 	if not _shut or not _keeps_hours(row): return true
 	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))

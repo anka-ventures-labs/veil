@@ -351,7 +351,7 @@ func _building(b: Dictionary) -> void:
 				var side := [11.0, 8.2, 5.6]
 				for i in 3: put.call(Vector3(0, 8.0 * i, 0), Vector3(side[i] * 2, 8.0, side[i] * 2))
 				for i in 3:
-					var run: float = 11.5 if i < 2 else 9.1
+					var run: float = 11.5 if i < 2 else 10.5
 					_put(b.id, at + Basis(Vector3.UP, b.yaw + i * PI * 0.5) * Vector3(side[i] - 1.9 - run * 0.5, 8.0 * i, side[i] + 1.0), b.yaw + i * PI * 0.5, Vector3(0, 3.6, 0), Vector3(sqrt(run * run + 64.0), 0.4, 2.0), "stone", atan2(8.0, run))
 					_put(b.id, at + Basis(Vector3.UP, b.yaw + i * PI * 0.5) * Vector3(side[i] - 0.95, 8.0 * i, side[i] + 1.0), b.yaw + i * PI * 0.5, Vector3.ZERO, Vector3(1.9, 8.0, 2.0), "stone")
 			"drain_wall":

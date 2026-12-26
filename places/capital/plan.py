@@ -88,7 +88,7 @@ def water():
     for x, yaw in ((-144, E), (144, W)): bank(x, -356, x, -120, yaw)
     bank(-132, -344, -132, -235.4, W); bank(-132, -232.6, -132, -132, W); bank(132, -344, 132, -132, E)
     bank(-144, -120, 94, -120, N); bank(106, -120, 144, -120, N); bank(-132, -132, 132, -132, S); bank(-144, -356, 144, -356, S); bank(-132, -344, 132, -344, N)
-    for s in (-1, 1): put("water_gate_2", s * 138, CN, N, "wall"); put("city_wall", s * 154.2, CN, N, "wall", .24)
+    for s in (-1, 1): put("water_gate_2", s * 138, CN, N, "wall"); put("city_wall", s * 154.2, CN, N, "wall", .24); put("city_wall_open", s * 122.4, CN, N, "wall", .24)
     # The harbour's quay: whole along the river, broken where the canal comes out.
     bank(-288, QUAY, 94, QUAY, S, (-222, -76, 8, 128)); bank(106, QUAY, 288, QUAY, S, (188, 252)); bank(-288, 380, 288, 380, N, (0, -120, 190))
     for k in range(7): put("pier", -240, 305.7 + 11.43 * k, S, "bridge", id="boat_bridge" if k == 0 else None)
@@ -134,7 +134,7 @@ def palace():
         put("city_corner", sign * PX, PS, S if sign > 0 else W, t); put("city_corner", sign * PX, PN, E if sign > 0 else N, t)
     put("city_gate", 0, PS, S, t, id="palace_gate"); put("city_gate", 0, PN, N, t, id="palace_north_gate"); put("city_gate", -PX, -174, W, t, id="palace_west_gate")
     put("city_ramp", 40, PS - 5, S, t) if False else None
-    for x, z, yaw in ((-PX + 5, -210, E), (PX - 5, -210, W)): put("city_ramp", x, z, yaw, t)
+    for x, z, yaw in ((-PX + 5, -216, E), (PX - 5, -212, W)): put("city_ramp", x, z, yaw, t)
     # Before the gate.
     for s in (-1, 1):
         thing("stone_lion_l" if s < 0 else "stone_lion_r", s * 9, -110.5); thing("bronze_vat", s * 18, -106); thing("banner", s * 24, -112, S); thing("banner", s * 34, -112, S)
@@ -159,6 +159,8 @@ def palace():
         for k in range(4): thing("incense_burner" if k == 3 else "stone_lantern", s * 12, -158 - 11 * k)
         for k in range(3): thing("banner", s * 22, -160 - 13 * k, S)
     thing("war_drum", 36, -198, S); thing("war_drum", -36, -245, N)
+    for s in (-1, 1):
+        for x, z in ((14.4, -198), (49.6, -150), (49.6, -174.6), (49.6, -179.4), (31.4, -240), (31.4, -204.6), (48, -248), (24, -247.6)): thing("vat_lidded", s * x, z)
     spot("great_court", 0, -172, S, t, (90, 3, 40)); spot("throne_back", 0, -246, S, t, (40, 3, 6))
 
     # The inner court: the hall where ministers are heard, and behind it his own rooms.
@@ -174,11 +176,11 @@ def palace():
     put("warehouse", -84, -154.6, N, t, id="palace_stores"); put("palace_row", -98, -195.6, S, t, id="porters_rooms"); put("stable_row", -72, -172, W if False else E, t) if False else None
     lines(["cart_hand", "sacks", "sacks", "cart_hand"], -100, -168, 3.6, 0); lines(["wooden_barrel", "wooden_barrel", "barrel_wine", "vat_lidded", "sacks"], -70, -166, 0, 1.6); lines(["hand_cart", "wicker_basket_01", "sacks"], -84, -184, 2.6, 0); put("haystack", -67.6, -152.6, 0, t); put("well", -88, -176, tag=t)
     thing("hay_cart", -106, -186.4, 0); mark("hide", -106, -186.4, 0, what="hay_cart"); mark("chest", -114.4, -196.6, 1); mark("chest", -97.6, -150.8, 1); spot("service_yard", -90, -172, S, t, (40, 3, 14))
-    put("palace_row", -100.4, -204.6, N, t, id="palace_kitchens"); put("palace_row", -92, -257.4, S, t, id="bakehouse"); put("palace_row", -112.2, -248.6, E, t, id="cooks_rooms")
+    put("palace_row", -94.4, -204.6, N, t, id="palace_kitchens"); put("palace_row", -92, -257.4, S, t, id="bakehouse"); put("palace_row", -112.2, -248.6, E, t, id="cooks_rooms")
     for i in range(5): put("drain_cover", -114 + 6 * i, -234, S, t)
     put("drain_steps", -84.4, -233.6, S, t, id="drain_steps"); put("well", -78, -224, tag=t); put("reed_shade", -98, -221, N, t); lines(["steamers", "tea_table", "steamers", "vat_water"], -101.6, -220.6, 2.2, 0); put("reed_shade", -74, -246, W, t); lines(["firewood", "firewood", "log", "axe"], -74, -249, 0, 1.6)
     lines(["vat_lidded", "vat_lidded", "jar_large", "wooden_barrel", "wicker_basket_01"], -95, -210.4, 2.0, 0); lines(["wooden_barrel", "sacks", "tub"], -90, -251.4, 2.2, 0); lines(["clothes_line", "tub"], -104, -242, 3., 0); lines(["wooden_bucket_01", "tub", "wicker_basket_01"], -79.6, -238.6, 0, 1.5)
-    thing("hay_cart", -68.4, -222.6 - 4, 1.57); mark("hide", -68.4, -226.6, 1.57, what="hay_cart"); mark("chest", -115, -231, 0); mark("smoke", -100, -204.6, y=7.); mark("smoke", -92, -257.4, y=7.); spot("kitchen_yard", -92, -228, S, t, (30, 3, 10)); spot("drain_pool", -80, -234, W, t, (3, 3, 5)); spot("palace_drain", -129, -231.4, W, "street", (4, 3, 3))
+    thing("hay_cart", -68.4, -222.6 - 4, 1.57); mark("hide", -68.4, -226.6, 1.57, what="hay_cart"); mark("chest", -115, -231, 0); mark("smoke", -94, -204.6, y=7.); mark("smoke", -92, -257.4, y=7.); spot("kitchen_yard", -92, -228, S, t, (30, 3, 10)); spot("drain_pool", -80, -234, W, t, (3, 3, 5)); spot("palace_drain", -129, -231.4, W, "street", (4, 3, 3))
     # The ladies' court: painted walls, a persimmon, someone always awake.
     put("palace_row", -96, -304.4, S, t, id="ladies_rooms"); put("palace_row", -112.2, -283.6, E, t, id="ladies_house"); tree("persimmon", -88, -286, 1); tree("plum", -78, -296, 1); tree("plum", -100, -272, 1); put("bell_pavilion", -84, -274, S, t, id="ladies_pavilion"); lines(["jar_small", "bench", "vat_lidded"], -69, -278, 0, 1.6); thing("stone_lantern", -92, -294); thing("garden_rock", -96, -290, 1); mark("chest", -115, -266, 1); spot("ladies_court", -90, -288, S, t, (24, 3, 12))
 
@@ -187,7 +189,8 @@ def palace():
     for k in range(4): thing("weapon_rack", 84 + 5 * k, -151.4, N); thing("target_butt", 78 + 5 * k, -187.6, S) if k < 3 else None
     for x, z in ((82, -160), (98, -160), (98, -182)): thing("brazier_watch", x, z)
     lines(["wooden_barrel", "sacks", "log"], 104.6, -188, 0, 1.7); mark("chest", 114.6, -197.4, 1); spot("guards_yard", 90, -170, S, t, (30, 3, 20))
-    put("library", 95, -223.6, S, t, id="palace_archive"); put("house_wing", 72.4, -227, S, t); tree("pine", 78, -206, .9); tree("pine", 111, -206, .9); thing("stone_lantern", 90, -209); thing("stone_lantern", 100, -209); lines(["vat_lidded", "bench"], 112, -219, 0, 1.8); mark("chest", 114, -229, 1); spot("palace_archive_yard", 90, -209, S, t, (30, 3, 10))
+    put("library", 95, -223.6, S, t, id="palace_archive"); put("house_wing", 72.4, -227, S, t); tree("pine", 78, -206, .9); tree("pine", 104, -205, .9); thing("stone_lantern", 90, -209); thing("stone_lantern", 100, -209); lines(["vat_lidded", "bench"], 112, -219, 0, 1.8); mark("chest", 114, -229, 1); spot("palace_archive_yard", 90, -209, S, t, (30, 3, 10))
+    thing("hay_cart", 111, -211, 1.57); mark("hide", 111, -211, 1.57, what="hay_cart")
     put("archive_hall", 94, -252.4, S, t, id="treasury"); thing("stone_lion_l", 89, -238.6); thing("stone_lion_r", 99, -238.6); thing("brazier_watch", 80, -240); thing("brazier_watch", 108, -240); lines(["chest_plain", "chest_plain", "vat_lidded"], 70, -255, 0, 1.6); mark("chest", 114, -259, 1); spot("treasury_yard", 94, -238, S, t, (30, 3, 8))
 
     # The gardens, all along the north, and the tower.
@@ -196,7 +199,7 @@ def palace():
     put("bell_pavilion", -58, -320, E, t, id="garden_west_pavilion"); put("bell_pavilion", 58, -320, W, t, id="garden_east_pavilion"); put("sky_tower", 96, -292, W, t, id="sky_tower"); put("lookout", -100, -318, S, "lookout", id="palace_lookout_2")
     for x, z, k, q in ((-50, -311.4, "willow", .9), (-8, -326, "plum", 1), (9, -312, "plum", 1), (52, -326.6, "willow", .9), (-70, -326, "ginkgo", 1.1), (-86, -314, "pine", 1), (-112, -326, "pine", 1), (70, -326, "ginkgo", 1.1), (84, -326, "bamboo", 1), (86, -325, "bamboo", 1), (88, -327, "bamboo", 1), (112, -326, "pine", 1), (110, -268, "pine", 1), (84, -268, "plum", 1), (68, -300, "willow", .9), (-110, -314, "bamboo", 1), (-112, -316, "bamboo", 1)): tree(k, x, z, q)
     for x, z in ((-30, -312.8 - 13.6), (-52, -318), (30, -326.4), (66, -272), (80, -274), (74, -314), (-78, -322)): thing("garden_rock", x, z, rng.uniform(0, 6))
-    thing("hay_cart", 104, -318, .4); mark("hide", 104, -318, .4, what="hay_cart"); lines(["vat_lidded", "bench"], -66, -314, 1.7, 0); lines(["vat_lidded", "firewood", "log"], 74, -320, 1.8, 0); mark("chest", 113, -304, 1); mark("chest", -114, -312, 1)
+    thing("hay_cart", 104, -318, .4); mark("hide", 104, -318, .4, what="hay_cart"); lines(["vat_lidded", "bench"], -66, -314, 1.7, 0); lines(["vat_lidded", "firewood", "log"], 74, -320, 1.8, 0); thing("vat_lidded", -14, -312.6); thing("vat_lidded", 12.6, -326.4); thing("vat_lidded", -52, -326); mark("chest", 113, -304, 1); mark("chest", -114, -312, 1)
     spot("palace_garden", 0, -318, S, t, (20, 3, 14)); spot("tower_garden", 74, -290, E, t, (12, 3, 20))
 
     # How strict: 2 in the yards that feed it, 3 past them. Who wears the right clothes is let in by the tag.
@@ -610,6 +613,7 @@ def high():
     for id, name, building, a, b, y, turn in (("steward_view", "Fire tower by the steward's house", "lookout_1", -1.8, .6, 8.05, N), ("harbour_view", "Harbour lookout", "harbour_lookout", 1.4, 1.6, 8.05, 0), ("market_view", "Fire tower by the west market", "lookout_3", 1.4, 1.6, 8.05, 0), ("granary_view", "Fire tower by the granary", "lookout_2", 1.4, 1.6, 8.05, 0)):
         it = from_(building); x, z = of(it, a, b); mark("perch", x, z, it["yaw"] + turn, y=y, id=id, name=name)
     for id, name, x, z, yaw in (("south_wall", "South wall, over the harbour", -99, CS + 1.4, S), ("west_wall", "West wall, over the archive", CW + 1.2, -89, E), ("east_wall", "East wall, over the granary", CE - 1.2, 171, W)): mark("perch", x, z, yaw, y=10.02, id=id, name=name)
+    mark("perch", 91.6, -288, S, y=24.02, id="sky_view", name="The high tower")
 
 
 def watch():

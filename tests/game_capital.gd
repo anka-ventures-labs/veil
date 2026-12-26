@@ -159,12 +159,12 @@ func _shut() -> void:
 	check(p.global_position.y > 9.0, "he can stand on its wall", p.global_position.snappedf(0.1))
 	await _step_to(Vector2(-40, -160), 3.0)
 	check(p.global_position.z > -147 and p.global_position.y > 8.0, "and gets no farther", p.global_position.snappedf(0.1))
-	for q: Vector3 in [Vector3(0, 0, -200), Vector3(60, 0, -160)]: check(_gap(FROM, q) > 20.0, "no way leads in", snappedf(_gap(FROM, q), 0.1))
+	check(game.watch.guards.all(func(g: Node3D) -> bool: return not game.zones.inside([-116, -330, 116, -146], g.global_position)), "and no men are spent on it")
+	var men: int = game.watch.guards.size()
 	game.state.facts["place.palace.open"] = true
-	game.doors._seal()
-	check(not game.doors.sealed(gate) and game.doors._barred.is_empty(), "a fact of the story opens it")
-	game.state.facts.erase("place.palace.open")
-	game.doors._seal()
+	await seconds(2.0)
+	check(not game.doors.sealed(gate) and game.doors._barred.is_empty() and gate.open > 0.5, "a fact of the story opens it", gate.open)
+	check(game.watch.guards.size() > men + 20, "and its guards are there", [men, game.watch.guards.size()])
 
 
 func _ledges() -> void:

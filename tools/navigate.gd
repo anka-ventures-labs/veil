@@ -51,7 +51,7 @@ func _town(world: Node3D) -> int:
 	mesh.detail_sample_distance = 6.0
 	mesh.detail_sample_max_error = 0.4
 	mesh.region_min_size = 24.0
-	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, 14.0 if site.streets else 17.0, town.size.y))
+	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, site.ways_high + 1.0 if site.streets else 17.0, town.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
 	if not site.streets or not site.ground.is_empty(): _stand(world, source, true)

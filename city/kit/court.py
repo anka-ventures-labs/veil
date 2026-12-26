@@ -194,7 +194,7 @@ def sky_tower(k):
         m.panel((-a, y1 - .004, a), (2 * a, 0, 0), (0, 0, -2 * a), PAVING, cell=1.2); k.solid((-a, y0 - .1, -a), (a, y1, a)); k.box((-a, y0, -a), (a, y1, a))
     W_ = 2.0                                                     # of the stairs
     for i, (a, y0, y1) in enumerate(steps_):
-        yaw = i * np.pi / 2; run = 13.4 if i < 2 else 11.0; n = 40; z0, z1 = a, a + W_
+        yaw = i * np.pi / 2; run = 13.4 if i < 2 else 12.4; n = 40; z0, z1 = a, a + W_
         with k.at(0, 0, 0, yaw):
             x0, x1 = (a - run, a - 0.) if i == 0 else (a - run - .0, a) ; x0 = max(x0, -a - 0.0) if i == 0 else x0
             L = x1 - 1.9 - x0

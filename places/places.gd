@@ -16,7 +16,8 @@ const USUAL := {
 	"paved": [[-66, -8, 9999, 8], [-9, -9999, 9, 9999]],
 	"joins": [[160, -5, 190, 5], [-5, 180, 5, 210], [183, -210, 190, 210], [-190, -210, -183, 210], [-183, 202, 183, 210], [-183, -210, 183, -202]],
 	# What stays shut until a fact of the story holds: [{gate, until, box, ways}]. Without a box only
-	# the gate; with `ways` the map of ways has the ground already. See game/doors.gd.
+	# the gate; with `ways` the map of ways has the ground already; `left`: unbarred by night too, once
+	# it holds. See game/doors.gd.
 	"sealed": [],
 	# Metres past which whole blocks are drawn as one plain mesh. 0: never. For large places: world/far.gd.
 	"plain_from": 0,
@@ -30,6 +31,8 @@ const USUAL := {
 	"inside": [-150, -170, 150, 170],
 	# Without streets of its own: as far as the finer map of ways reaches, and the wards trust is counted in.
 	"baked": [-160, -180, 160, 180], "wards": [],
+	# How high over the streets people walk: the town's map of ways ends there.
+	"ways_high": 13.0,
 	# Whose ground is what: see zones.gd.
 	"zones": {},
 	# Tag of a zone -> conditions: from when on nobody minds him there, in whatever clothes.
