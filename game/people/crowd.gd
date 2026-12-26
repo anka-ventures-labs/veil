@@ -4,6 +4,7 @@ extends Node3D
 ## are only so many people, so most of them are where the player is. They stand
 ## together, at stalls and in queues and in talk, with room between.
 
+const Doors := preload("res://game/doors.gd")
 const Townsman := preload("res://game/people/townsman.gd")
 const Sites := preload("res://game/people/sites.gd")
 ## Those of the streets, and what two overheard talks may add to them.
@@ -52,10 +53,10 @@ var shut := false
 
 func setup(of: Node3D) -> void:
 	game = of
-	fields = game.world.areas("crowd")
+	fields = game.world.areas("crowd").filter(func(f: Dictionary) -> bool: return not Doors.shut_off(game, Vector3(f.box[0], 0, f.box[1])))
 	for d: Dictionary in game.world.doors:
 		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in game.world.site.homes: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)
-	for m: Dictionary in game.world.marks("home"): _homes.append(m.at)
+	for m: Dictionary in game.world.marks("home"): if not Doors.shut_off(game, m.at): _homes.append(m.at)
 	if _homes.is_empty():
 		for m: Dictionary in game.marks.of("chest"):
 			if m.at.y < 1.0: _homes.append(m.at)
@@ -67,6 +68,15 @@ func setup(of: Node3D) -> void:
 	_stalls.shuffle()
 	for f: Dictionary in fields: _sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game)
 	fill()
+
+
+## Sealed ground has been opened: those who work there are there now.
+func people_opened() -> void:
+	for f: Dictionary in game.world.areas("crowd"):
+		if fields.has(f) or Doors.shut_off(game, Vector3(f.box[0], 0, f.box[1])): continue
+		fields.append(f)
+		_sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game)
+	for m: Dictionary in game.world.marks("home"): if not m.at in _homes and not Doors.shut_off(game, m.at): _homes.append(m.at)
 
 
 static func share(what: String, hour: float) -> float:

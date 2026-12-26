@@ -48,17 +48,23 @@ func setup(of: Node3D) -> void:
 		_place(row)
 
 
+## Whether a spot lies on ground that nobody gets into yet.
+static func shut_off(of: Node3D, at: Vector3) -> bool:
+	return of.world.site.sealed.any(func(s: Dictionary) -> bool: return s.has("box") and not of.state.know(s.until) and of.zones.inside(s.box, at))
+
+
 ## A gate that stays shut to everybody until a fact of the story holds.
 func sealed(row: Dictionary) -> bool:
 	return game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.gate == row.id and not game.state.know(s.until))
 
 
-## Over the wall is no way in either: a body that only the player meets.
+## Over the wall is no way in either: a body that only the player meets, where
+## the row has a `box`.
 func _seal() -> void:
 	for body: Node in _barred: body.queue_free()
 	_barred = []
 	for s: Dictionary in game.world.site.sealed:
-		if game.state.know(s.until): continue
+		if game.state.know(s.until) or not s.has("box"): continue
 		var body := StaticBody3D.new()
 		body.collision_layer = 16
 		body.collision_mask = 0
@@ -81,6 +87,14 @@ func _keeps_hours(row: Dictionary) -> bool:
 
 
 func tick(dt: float) -> void:
+	# The story may open sealed ground while he stands before it.
+	if _barred.size() > 0 and Engine.get_physics_frames() % 30 == 0:
+		var still: int = game.world.site.sealed.filter(func(s: Dictionary) -> bool: return s.has("box") and not game.state.know(s.until)).size()
+		if still < _barred.size():
+			_seal()
+			for row in rows: if _keeps_hours(row) and not sealed(row): row.want = 0.0 if _shut else 1.0
+			game.watch.man_opened()
+			game.crowd.people_opened()
 	var night := _night()
 	if night != _shut:
 		_shut = night
@@ -118,6 +132,8 @@ func _place(row: Dictionary) -> void:
 ## Barred at night, but only from within.
 func can_open(row: Dictionary, from: Vector3) -> bool:
 	if sealed(row): return false
+	# Somebody has been paid to leave it so.
+	if game.world.site.sealed.any(func(s: Dictionary) -> bool: return s.gate == row.id and s.get("left", false)): return true
 	if not _shut or not _keeps_hours(row): return true
 	if LEFT_OPEN.has(row.id) and game.story.holds(LEFT_OPEN[row.id]): return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))

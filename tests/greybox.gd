@@ -16,11 +16,12 @@ const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "sh
 	"flat_house": [9, 6.4], "flat_house_2": [7.6, 6], "flat_house_3": [11, 6.6], "flat_shop": [8, 7], "flat_tall": [10, 6.8], "flat_row": [18, 6.2], "stable_row": [18, 5.6], "smithy": [9, 6.4], "cells": [17, 8],
 	"beacon": [8.2, 8.2], "long_wall": [8, 2.3], "tent": [4.6, 5.6], "tent_big": [8.4, 8.4], "reed_shade": [6, 4],
 	"opera_stage": [12, 10], "opera_side": [16, 4.4], "archive_hall": [22, 11], "tenement": [9, 6.6], "roof_plank": [1.2, 5.6], "roof_deck": [3.6, 3.6], "pier": [4, 12], "ship_river": [4.8, 20], "ship_grain": [4, 15], "harbour_crane": [3, 3],
-	"shop_e": [10.5, 9], "covered_way": [8, 3]}
+	"shop_e": [10.5, 9], "covered_way": [8, 3],
+	"palace_hall": [26, 15], "palace_rooms": [26, 15], "palace_row": [24, 6.6], "palace_door": [9, 3.4], "sky_tower": [22, 24], "drain_wall": [10, 6], "drain_cover": [6, 3], "drain_steps": [2.4, 5]}
 ## Eave heights of the buildings one can walk into.
 const ROOMS := {"shop_a": 3.6, "shop_b": 3.9, "shop_c": 4.2, "shop_d": 3.4, "house_main": 3.5, "house_wing": 3.0, "house_poor": 2.7, "hall_yamen": 5.0,
 	"hall_temple": 6.5, "hall_throne": 9.0, "palace_side": 4.5, "library": 5.0, "barracks": 3.8, "mansion": 4.6, "warehouse": 4.6, "farmhouse": 2.6,
-	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "flat_tall": 2.8, "cells": 3.1, "shop_e": 3.9, "archive_hall": 5.7}
+	"flat_house": 2.7, "flat_house_2": 2.7, "flat_house_3": 2.8, "flat_row": 2.8, "flat_tall": 2.8, "cells": 3.1, "shop_e": 3.9, "archive_hall": 5.7, "palace_hall": 5.8, "palace_rooms": 5.8, "palace_row": 3.4}
 const HUE := {"stone": Color("8a8780"), "brick": Color("6f6d69"), "wood": Color("6b4a35"), "paper": Color("d9cda8"), "cloth": Color("8c4a3a"),
 	"roof": Color("4d5054"), "earth": Color("75685a"), "straw": Color("a88f55"), "water": Color("2d3f45")}
 ## The land outside is the real one, for contact only.
@@ -339,6 +340,26 @@ func _building(b: Dictionary) -> void:
 				tall = 2.8
 				for s in [-1, 1]: put.call(Vector3(0, 0, s * 1.15), Vector3(w, 0.6, 0.3), "wood")
 				put.call(Vector3(0, tall, 0), Vector3(w, 0.2, 3.4), "roof")
+			"palace_door":
+				tall = 5.2
+				for s in [-1, 1]: put.call(Vector3(s * 3.05, 0, 0), Vector3(2.9, tall, 3.2))
+				put.call(Vector3(0, 3.5, 0), Vector3(3.2, 1.7, 3.2))
+				_door(b, 2.9, 3.44)
+				_mark("post", at + Basis(Vector3.UP, b.yaw) * Vector3(2.4, 0, 2.5), b.yaw, {"in": "palace_door", "place": b.id})
+			"sky_tower":
+				tall = 24.0
+				var side := [11.0, 8.2, 5.6]
+				for i in 3: put.call(Vector3(0, 8.0 * i, 0), Vector3(side[i] * 2, 8.0, side[i] * 2))
+				for i in 3:
+					var run: float = 11.5 if i < 2 else 10.5
+					_put(b.id, at + Basis(Vector3.UP, b.yaw + i * PI * 0.5) * Vector3(side[i] - 1.9 - run * 0.5, 8.0 * i, side[i] + 1.0), b.yaw + i * PI * 0.5, Vector3(0, 3.6, 0), Vector3(sqrt(run * run + 64.0), 0.4, 2.0), "stone", atan2(8.0, run))
+					_put(b.id, at + Basis(Vector3.UP, b.yaw + i * PI * 0.5) * Vector3(side[i] - 0.95, 8.0 * i, side[i] + 1.0), b.yaw + i * PI * 0.5, Vector3.ZERO, Vector3(1.9, 8.0, 2.0), "stone")
+			"drain_wall":
+				tall = 10.0
+				for s in [-1, 1]: put.call(Vector3(s * 3.1, -3.0, 0), Vector3(3.8, 13.0, 6.0))
+				put.call(Vector3(0, 0.55, 0), Vector3(2.4, 9.45, 6.0))
+			"drain_cover": put.call(Vector3(0, -0.26, 0), Vector3(6, 0.28, 3), "stone")
+			"drain_steps": _put(b.id, at, b.yaw - PI * 0.5, Vector3(0, -1.6, 0), Vector3(5.4, 0.3, 2.4), "stone", 0.5)
 			"tent", "tent_big":
 				tall = 2.4
 				for s in [-1, 1]: put.call(Vector3(s * w * 0.5, 0, 0), Vector3(0.2, 1.9, d * 0.9), "cloth")

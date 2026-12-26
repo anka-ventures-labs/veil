@@ -3,11 +3,12 @@ extends "res://tests/game_lab.gd"
 ##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/travel_views.gd -- OUT [world]
 ## With `world` only the second place, as it is, with its people: the street, the fort's street, the inn.
 ## `arrival` with it draws the scene of coming there instead.
+## `fact=...` sets a fact first, `only=avenue` draws that one alone.
 ## `place=ID` for another than the second, `hour=21` for another hour.
 
 const PEOPLE := {
 	"border": [["street", Vector3(30, 0, 0.6), Vector3(60, 0, 0)], ["fort", Vector3(-46, 0, 1.0), Vector3(-90, 0, 6)], ["inn", Vector3(117, 0, 36), Vector3(112, 0, 66)], ["road", Vector3(200, 0, 2), Vector3(150, 0, 0)]],
-	"capital": [["avenue", Vector3(1, 0, 70), Vector3(-1, 0, 20)], ["west_market", Vector3(-93, 0, 82), Vector3(-90, 0, 40)], ["harbour", Vector3(-70, 0, 290.5), Vector3(-120, 0, 291)], ["reeds", Vector3(-120, 0, 160), Vector3(-160, 0, 160)], ["opera", Vector3(52, 0, 75), Vector3(60, 0, 52)]]}
+	"capital": [["avenue", Vector3(1, 0, 70), Vector3(-1, 0, 20)], ["west_market", Vector3(-93, 0, 82), Vector3(-90, 0, 40)], ["harbour", Vector3(-70, 0, 290.5), Vector3(-120, 0, 291)], ["reeds", Vector3(-120, 0, 160), Vector3(-160, 0, 160)], ["opera", Vector3(52, 0, 75), Vector3(60, 0, 52)], ["great_court", Vector3(12, 0, -156), Vector3(-2, 0, -222)], ["kitchen_yard", Vector3(-70, 0, -212), Vector3(-100, 0, -222)]]}
 
 func _begin() -> void:
 	seed(821)
@@ -35,6 +36,7 @@ func _begin() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("place="): to = a.trim_prefix("place=")
 		if a.begins_with("hour="): hour = a.trim_prefix("hour=").to_float()
+		if a.begins_with("fact="): game.state.facts[a.trim_prefix("fact=")] = true
 	game.state.facts["place.%s.open" % to] = true
 	var shoot := func(name_: String) -> void:
 		screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -61,6 +63,8 @@ func _begin() -> void:
 			quit()
 			return
 		for row: Array in PEOPLE[to]:
+			var asked := Array(OS.get_cmdline_user_args())
+			if asked.any(func(a: String) -> bool: return a.begins_with("only=")) and not "only=" + row[0] in asked: continue
 			await put(game.ways.nearest(row[1]), atan2(row[1].x - row[2].x, row[1].z - row[2].z))
 			await seconds(6.0)
 			await shoot.call("people_%s_%d" % [row[0], hour])

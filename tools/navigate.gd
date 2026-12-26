@@ -51,13 +51,15 @@ func _town(world: Node3D) -> int:
 	mesh.detail_sample_distance = 6.0
 	mesh.detail_sample_max_error = 0.4
 	mesh.region_min_size = 24.0
-	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, 14.0 if site.streets else 17.0, town.size.y))
+	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, site.ways_high + 1.0 if site.streets else 17.0, town.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
 	if not site.streets or not site.ground.is_empty(): _stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
-	# Nobody is led onto ground that is sealed for now. Bake again when it opens.
+	# Nobody is led onto ground that is sealed for now.
 	for s: Dictionary in site.sealed:
+		# With `ways` they are laid all the same, for the day when it opens.
+		if s.get("ways", false) or not s.has("box"): continue
 		var b: Array = s.box
 		source.add_projected_obstruction(PackedVector3Array([Vector3(b[0], 0, b[1]), Vector3(b[2], 0, b[1]), Vector3(b[2], 0, b[3]), Vector3(b[0], 0, b[3])]), -2.0, 40.0, true)
 	var bad := _bake(mesh, source, site.navigation[0])

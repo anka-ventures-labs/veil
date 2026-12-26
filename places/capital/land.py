@@ -26,21 +26,22 @@ OUT = ROOT / "art/capital"
 _s = importlib.util.spec_from_file_location("border_land", ROOT / "places/border/land.py"); _b = importlib.util.module_from_spec(_s); _s.loader.exec_module(_b)
 fractal, smooth, trace = _b.fractal, _b.smooth, _b.trace
 
-X0, Z0, X1, Z1 = -384, -384, 384, 576                  # blocks of 64 m
-GROUND = (-288, -304, 288, 392)                         # flat, the city's own
+X0, Z0, X1, Z1 = -384, -448, 384, 576                  # blocks of 64 m
+GROUND = (-288, -372, 288, 392)                         # flat, the city's own
 RIVER = (300., 380.); BED = -2.6
 # [x0, z0, x1, z1, run of the bank], as world/ground.gd has them.
 CUTS = [[GROUND[0], 300, GROUND[2], 380, 0.0],            # the river
         [94, -120, 106, 300, 0.0],                         # the canal from it to the palace
         [-204, 100, 94, 112, 0.0],                         # its arm through the poor wards
-        [-144, -132, 144, -120, 0.0], [-144, -266, -132, -132, 0.0], [132, -266, 144, -132, 0.0]]   # the palace's moat
+        [-144, -132, 144, -120, 0.0], [-144, -344, -132, -132, 0.0], [132, -344, 144, -132, 0.0], [-144, -356, 144, -344, 0.0],   # the palace's moat
+        [-132, -235.2, -88, -232.8, 0.0], [-88, -237, -82, -231, 0.0]]                                            # the kitchens' drain, under the palace's wall, and where it is open
 # Flat places: x, z, half width, half depth, turn, height or None, ease.
 PADS = dict(east_stop=(312, 24, 17, 12, 0, 0., 26), west_stop=(-312, 24, 17, 12, 0, 0., 26), ferry_south=(0, 402, 16, 8, 0, 0., 20), hamlet=(-74, 440, 24, 17, 0, .6, 16),
             graves=(-326, -166, 15, 12, 0, 2.2, 14), river_shrine=(196, 416, 8, 8, 0, 1.0, 10), reed_hill=(92, 482, 3.4, 2.6, math.pi, None, 9), west_hill=(-336, -268, 3.6, 2.8, .95, None, 10), kiln=(330, -196, 13, 11, 0, 1.4, 12))
 PERCHES = ("reed_hill", "west_hill")
 HILLS = [(92, 494, 27, 58), (124, 520, 22, 62), (52, 526, 17, 52), (-348, -282, 30, 60), (-366, -230, 20, 56), (346, -300, 13, 60), (-250, 540, 10, 70)]
 ROADS = dict(east_road=(4.6, .05, [(286, 8), (330, 9), (384, 14)]), west_road=(4.6, .05, [(-286, 8), (-332, 6), (-384, 2)]), south_road=(3.6, .05, [(0, 391), (-2, 430), (-26, 480), (-30, 576)]),
-             ring_east=(2.4, .03, [(300, 10), (310, -60), (308, -190), (296, -330), (180, -350), (0, -346), (-170, -350), (-300, -330), (-306, -180), (-308, -60), (-300, 8)]),
+             ring_east=(2.4, .03, [(300, 10), (310, -60), (308, -190), (304, -368), (200, -392), (0, -390), (-190, -392), (-304, -368), (-306, -180), (-308, -60), (-300, 8)]),
              bank_road=(2.4, .03, [(-384, 402), (-200, 404), (0, 408), (190, 402), (384, 398)]))
 PATHS = dict(reed_hill=[(4, 420), (44, 434), (120, 452), (136, 482), (112, 497), "reed_hill"], west_hill=[(-306, -150), (-322, -196), (-368, -218), (-374, -262), (-352, -282), "west_hill"], hamlet=[(-10, 442), (-50, 442)], graves=[(-306, -170), (-318, -168)])
 

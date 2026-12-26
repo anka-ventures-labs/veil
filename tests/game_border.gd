@@ -47,7 +47,7 @@ func _on_the_map(from: Vector3, inside: Array) -> void:
 	bad = []
 	for r: Dictionary in game.world.plan.routes:
 		# Round what is shut for now they walk on a wall that nobody gets to.
-		if game.world.site.sealed.any(func(b: Dictionary) -> bool: return game.zones.inside(b.box, Vector3(r.points[0][0], 0, r.points[0][2]), 8.0)): continue
+		if game.world.site.sealed.any(func(b: Dictionary) -> bool: return b.has("box") and not game.state.know(b.until) and game.zones.inside(b.box, Vector3(r.points[0][0], 0, r.points[0][2]), 8.0)): continue
 		for p: Array in r.points:
 			var at := Vector3(p[0], p[1], p[2])
 			var on: float = game.ways.nearest(at).distance_to(at)
@@ -58,7 +58,7 @@ func _on_the_map(from: Vector3, inside: Array) -> void:
 	var n := 0
 	for kind: String in ["chest", "hide", "hideout", "post", "trader", "drum", "pray", "ladder", "notice", "stall", "horse", "cell", "door", "bed", "start"]:
 		for m: Dictionary in game.marks.of(kind):
-			if game.over(m.at) > 2.0 or game.world.site.sealed.any(func(b: Dictionary) -> bool: return game.zones.inside(b.box, m.at, 6.0)): continue
+			if game.over(m.at) > 2.0 or game.world.site.sealed.any(func(b: Dictionary) -> bool: return b.has("box") and not game.state.know(b.until) and game.zones.inside(b.box, m.at, 6.0)): continue
 			n += 1
 			var gap := _gap(from, m.at)
 			if gap > (2.4 if kind in ["bed", "horse", "cell"] else 2.0): bad.append("%s %s %s %.1f" % [kind, m.at.snappedf(0.1), m.get("place", ""), gap])
