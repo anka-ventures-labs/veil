@@ -4,40 +4,68 @@ extends RefCounted
 
 const PAD_LOOK := [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
 ## name: [label, keyboard or mouse, gamepad]
+## Laid out as in GTA where it has the same thing to do. No Ctrl: on a Mac,
+## Ctrl and a click are a right click.
 const ACTIONS := {
 	"forward": ["Walk forward", ["key:87"], ["axis:1-"]],
 	"back": ["Walk back", ["key:83"], ["axis:1+"]],
 	"left": ["Step left", ["key:65"], ["axis:0-"]],
 	"right": ["Step right", ["key:68"], ["axis:0+"]],
-	"run": ["Run, hold breath", ["key:4194325"], ["pad:7"]],
-	"crouch": ["Crouch", ["key:67", "key:4194326"], ["pad:1"]],
-	"jump": ["Jump, climb over", ["key:32"], ["pad:0"]],
-	"use": ["Use, talk, take", ["key:69"], ["pad:2"]],
-	"takedown": ["Knock out, lift a body, parry", ["key:86"], ["pad:8"]],
-	"kill": ["Use the knife", ["key:75"], ["pad:14"]],
-	"draw": ["Draw or put away the rifle", ["key:70"], ["pad:3"]],
-	"aim": ["Look through the scope", ["mouse:2"], ["axis:4+"]],
-	"fire": ["Fire", ["mouse:1"], ["axis:5+"]],
-	"reload": ["Reload", ["key:82"], ["pad:12"]],
-	"lean_left": ["Lean left while aiming", ["key:81"], ["pad:9"]],
-	"lean_right": ["Lean right while aiming", ["key:69"], ["pad:10"]],
-	"zoom_in": ["More magnification", ["mouse:4"], ["pad:11"]],
-	"zoom_out": ["Less magnification", ["mouse:5"], []],
-	"zero_up": ["Zero the scope farther", ["key:46"], []],
-	"zero_down": ["Zero the scope nearer", ["key:44"], []],
-	"throw": ["Throw, hold to aim", ["key:84"], ["pad:10"]],
-	"thunder": ["Ready a thunder charge", ["key:71"], []],
-	"slot1": ["Choose stones", ["key:49"], []],
-	"slot2": ["Choose firecrackers", ["key:50"], []],
-	"slot3": ["Choose thunder charges", ["key:51"], []],
-	"dress": ["Change clothes", ["key:88"], ["pad:13"]],
-	"wait": ["Wait", ["key:90"], []],
-	"map": ["Map and papers", ["key:4194306", "key:77", "key:74"], ["pad:4"]],
-	"craft": ["Field kit", ["key:66"], []],
+	"look_left": ["Look left", ["key:4194319"], []],
+	"look_right": ["Look right", ["key:4194321"], []],
+	"look_up": ["Look up", ["key:4194320"], []],
+	"look_down": ["Look down", ["key:4194322"], []],
+	"run": ["Run or hold breath while scoped", ["key:4194325"], ["pad:7"]],
+	"jump": ["Jump, climb or dodge", ["key:32"], ["pad:0"]],
+	"crouch": ["Crouch", ["key:4194328"], ["pad:1"]],
+	"counter": ["Tap to counter, hold to guard", ["key:67"], ["axis:4+"]],
+	"use": ["Interact or finish an opponent. Hold to carry a body.", ["key:69"], ["pad:2"]],
+	"takedown": ["Grab, trap an arm or throw", ["key:70"], ["pad:8"]],
+	"kill": ["Quick knife cut or lethal takedown", ["key:81"], ["pad:14"]],
+	"horse": ["Call your horse", ["key:72"], ["pad:11"]],
+	"whistle": ["Whistle to lure a guard", ["key:76"], []],
+	"heal": ["Eat or use medicine", ["key:84"], []],
+	"aim": ["Aim or hold to guard", ["mouse:2"], ["axis:4+"]],
+	"fire": ["Fire, throw, strike or knock out a held opponent", ["mouse:1"], ["axis:5+"]],
+	"scope": ["Scope: zoom in, then out", ["key:4194309", "key:4194310"], []],
+	"zoom_in": ["Zoom in; previous weapon", ["mouse:4"], []],
+	"zoom_out": ["Zoom out; next weapon", ["mouse:5"], []],
+	"reload": ["Reload or use a heavy strike", ["key:82"], ["pad:12"]],
+	"wheel": ["Weapon wheel (hold)", ["key:4194306"], ["pad:9"]],
+	"slot1": ["Empty hands", ["key:49"], []],
+	"slot2": ["Knife", ["key:50"], []],
+	"slot3": ["Pistol", ["key:51"], []],
+	"slot4": ["Rifle", ["key:52"], []],
+	"slot5": ["Sword or spear", ["key:53"], []],
+	"slot6": ["Crossbow", ["key:54"], []],
+	"slot7": ["Grenades (again: next kind)", ["key:55"], []],
+	"slot8": ["Stones, firecrackers", ["key:56"], []],
+	"glass": ["Binoculars: closer, then away", ["key:86"], []],
+	"goggles": ["Night vision", ["key:78"], []],
+	"draw": ["Take out or put away the gun", ["key:88"], ["pad:3"]],
+	"swap": ["Rifle or pistol", ["key:96"], []],
+	"throw": ["Quick throw or throw knife. Hold to aim.", ["key:71"], ["pad:10"]],
+	"lean_left": ["Lean left in the scope", ["key:81"], ["pad:9"]],
+	"lean_right": ["Lean right in the scope", ["key:69"], ["pad:10"]],
+	"zero_up": ["Scope: aim farther", ["key:46"], []],
+	"zero_down": ["Scope: aim nearer", ["key:44"], []],
+	"bag": ["Inventory", ["key:73"], ["pad:13"]],
+	"map": ["Map", ["key:77"], ["pad:4"]],
+	"missions": ["Missions", ["key:74"], []],
+	"dress": ["Change clothes", ["key:79"], []],
+	"craft": ["Crafting", ["key:66"], []],
+	"wait": ["Let time pass", ["key:90"], []],
+	"help": ["All controls", ["key:47", "key:4194332"], []],
 	"pause": ["Pause", ["key:4194305"], ["pad:6"]],
 	"save": ["Save", ["key:4194336"], []],
 	"fullscreen": ["Full screen", ["key:4194342"], []],
 }
+## The same, as the page of all controls shows them.
+const GROUPS := [
+	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "horse", "whistle", "glass", "goggles", "heal"]],
+	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
+	["Fight and weapons", ["fire", "reload", "counter", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
+	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}
 
@@ -91,6 +119,8 @@ static func word_of(e: InputEvent) -> String:
 static func name_of(word: String) -> String:
 	var code := word.get_slice(":", 1)
 	match word.get_slice(":", 0):
+		"key" when code.to_int() == KEY_ALT and OS.get_name() == "macOS": return "Option"
+		"key" when code in ["44", "46", "47"]: return {"44": ",", "46": ".", "47": "?"}[code]
 		"key": return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(code.to_int() as Key) if DisplayServer.get_name() != "headless" else code.to_int() as Key)
 		"mouse": return {"1": "Left mouse", "2": "Right mouse", "3": "Middle mouse", "4": "Wheel up", "5": "Wheel down"}.get(code, "Mouse " + code)
 		"pad": return PAD_NAMES.get(code.to_int(), "Pad " + code)
@@ -104,14 +134,17 @@ static func hint(action: String) -> String:
 	return name_of(list[0]) if not list.is_empty() else "Unbound"
 
 
-## Binds one key or button. Whoever had it on that device loses it, except the
-## pair that is told apart by aiming.
+## Shared bindings are resolved by context, including LT for melee or aiming.
+const APART := [["counter", "aim"], ["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"], ["kill", "lean_left"], ["wheel", "lean_left"]]
+
+
+## Other actions lose this binding unless the two are told apart by context.
 static func rebind(action: String, e: InputEvent) -> bool:
 	var word := word_of(e)
 	if word == "": return false
 	var device := 1 if e is InputEventJoypadButton or e is InputEventJoypadMotion else 0
 	for other: String in ACTIONS:
-		if other == action or [other, action] in [["use", "lean_right"], ["lean_right", "use"], ["throw", "lean_right"], ["lean_right", "throw"]]: continue
+		if other == action or [other, action] in APART or [action, other] in APART: continue
 		if word in words(other, device):
 			_own(other)
 			changed[other][device] = words(other, device).filter(func(w: String) -> bool: return w != word)
@@ -137,3 +170,23 @@ static func notice(e: InputEvent) -> void:
 
 static func take(kept: Dictionary) -> void:
 	changed = kept
+	# Older profiles may already use C or Option. Preserve their bindings
+	# and give each new default a free key, so the prompt stays playable.
+	if changed.has("counter") or changed.is_empty(): return
+	var used := {}
+	for action: String in kept.keys():
+		for word: String in words(action, 0): used[word] = true
+		if action != "aim" and "axis:4+" in words(action, 1):
+			_own("counter")
+			changed.counter[1] = []
+	for action: String in ["counter", "crouch"]:
+		if action == "crouch" and kept.has("crouch"): continue
+		if not used.has(words(action, 0)[0]): continue
+		_own(action)
+		changed[action][0] = []
+		for key: int in [KEY_Y, KEY_U, KEY_K, KEY_P]:
+			var word := "key:%d" % key
+			if used.has(word): continue
+			changed[action][0] = [word]
+			used[word] = true
+			break

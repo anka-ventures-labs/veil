@@ -1,4 +1,4 @@
-extends "res://game/people/walker.gd"
+extends "res://game/people/civilian.gd"
 ## Somebody with a name: one of the six, or a friend. Keeps to an hour book of
 ## real places, and to a refuge when the day goes wrong.
 
@@ -7,6 +7,8 @@ var stop := {}
 ## Hour count (day * 24 + hour) until which the book is shut.
 var wary_until := -1.0
 var gone_away := false
+## Walking with the player, or showing the way: scenes.gd moves them.
+var with_me := false
 
 var _there := false
 
@@ -27,13 +29,10 @@ func wary() -> bool:
 
 
 func keep_hours(at_once: bool) -> void:
+	if is_in_group("brawlers"): return
 	var next := {}
 	if wary(): next = row.refuge
-	else:
-		var hour: float = game.state.hour
-		next = row.day[-1]
-		for s: Dictionary in row.day:
-			if s.from <= hour and game.story.holds(s.get("when", [])): next = s
+	else: next = _stop_at(game.state.hour)
 	if next == stop and not at_once: return
 	stop = next
 	_there = false
@@ -52,12 +51,25 @@ func keep_hours(at_once: bool) -> void:
 		go(to, stop.get("pace", 1.15))
 
 
+func _stop_at(hour: float) -> Dictionary:
+	var next: Dictionary = row.day[-1]
+	for s: Dictionary in row.day:
+		if s.from <= hour and game.story.holds(s.get("when", [])): next = s
+	return next
+
+
+## Where he will be at an hour of the day.
+func place_at(hour: float) -> Vector3:
+	var then := _stop_at(fposmod(hour, 24.0))
+	return game.spot(then.place, then.get("off", [0, 0, 0]))
+
+
 func place() -> Vector3:
 	return game.spot(stop.place, stop.get("off", [0, 0, 0]))
 
 
 func think(_dt: float) -> void:
-	if not up() or gone_away: return
+	if not up() or gone_away or with_me or is_in_group("brawlers"): return
 	keep_hours(false)
 	if walking() or _there: return
 	if global_position.distance_to(place()) > 3.0 and not _there:

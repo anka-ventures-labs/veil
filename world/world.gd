@@ -1,9 +1,13 @@
 extends Node3D
-## Lingzhou, put together from city/plan.json. The rest of the game sees the
-## town only through this file; docs/ARCHITECTURE.md lists what it promises.
+## One place, put together from its folder under places/: the plan of its
+## buildings, its land and its map of ways. The rest of the game sees the town
+## only through this file; docs/ARCHITECTURE.md lists what it promises.
+
+signal ready_to_walk
 
 const Daylight := preload("res://world/daylight.gd")
 const Ground := preload("res://world/ground.gd")
+const Country := preload("res://world/country.gd")
 const City := preload("res://world/city.gd")
 const Lamps := preload("res://world/lamps.gd")
 const Dressing := preload("res://world/dressing.gd")
@@ -15,7 +19,9 @@ const Weather := preload("res://world/weather.gd")
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
-const NAVIGATION := "res://city/navigation.res"
+const Rocks := preload("res://world/rocks.gd")
+const Horizon := preload("res://world/horizon.gd")
+const Places := preload("res://places/places.gd")
 
 ## Hours since midnight, and whole days since the story began.
 var hour := 16.4
@@ -23,6 +29,10 @@ var day := 0
 var night := 0.0
 var rain := 0.0
 var plan: Dictionary
+## The place this is, as places/places.gd reads it. Set before build().
+var site: Dictionary
+## Set where somebody else calls build_by_steps().
+var waits := false
 ## Whose eyes the town is lit and kept for. Without one, the viewport's camera.
 var camera: Camera3D
 var navigation_map: RID
@@ -31,60 +41,120 @@ var lamps: Array[Dictionary]
 
 var daylight := Daylight.new()
 var ground := Ground.new()
+## The walkable land round the walls: country.height(x, z).
+var country := Country.new()
 var city := City.new()
 var lanterns := Lamps.new()
 var dressing := Dressing.new()
 var planting := Planting.new()
+var rocks := Rocks.new()
 var hills: Node3D
 var weather := Weather.new()
 var field := Field.new()
 
 var _marks := {}
-var _region: RID
+var _regions: Array[RID] = []
+var _rooms_ways: Array[RID] = []
 var _seconds := 0.0
 var _indoors := 1.0
 var _zoom := 1.0
 
 
 func _ready() -> void:
-	build()
+	if waits: set_process(false)
+	else: build()
 
 
 func build() -> void:
 	if plan: return
-	plan = JSON.parse_string(FileAccess.get_file_as_string("res://city/plan.json"))
+	for step: Callable in _steps(): step.call()
+
+
+## The same, a picture between one step and the next, so that whoever waits
+## sees something move. `told` hears how far it is, 0 to 1.
+func build_by_steps(told: Callable) -> void:
+	var steps := _steps()
+	for i in steps.size():
+		told.call(float(i) / steps.size())
+		await get_tree().process_frame
+		steps[i].call()
+	told.call(1.0)
+	set_process(true)
+
+
+func _steps() -> Array[Callable]:
+	return [_open, _land, _buildings, _things, _growth, _far, _lights, _navigate, show_now.bind(0.0)]
+
+
+func _open() -> void:
+	if site.is_empty(): site = Places.row(Places.first())
+	plan = JSON.parse_string(FileAccess.get_file_as_string(site.plan))
+	var used := {}
+	for b: Dictionary in plan.buildings: used[b.type] = true
+	Kit.keep(used)
 	add_child(field)
 	field.setup({"floor": -32.0})
 	daylight.latitude = plan.latitude
 	daylight.declination = plan.declination
+	daylight.climate = site.air
+	if site.far != "": daylight.ridge = Horizon.skyline.bind(site.far)
 	add_child(daylight)
 	daylight.setup()
+
+
+func _land() -> void:
 	add_child(ground)
-	ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
-	field.add_ground(ground.mesh, Transform3D.IDENTITY)
+	if site.streets:
+		ground.of(site.ground)
+		ground.build(areas("pond").map(func(a: Dictionary) -> Array: return a.box))
+		field.add_ground(ground.mesh, Transform3D.IDENTITY)
+	add_child(country)
+	country.of(site.land)
+	country.build()
+	field.add_ground(country.coarse, Transform3D.IDENTITY)
+
+
+func _buildings() -> void:
 	add_child(city)
+	city.plain_from = site.plain_from
 	city.build(plan.buildings, field)
 	doors = city.doors
+	for s: Dictionary in plan.get("spots", []):
+		city.places[s.id] = {"id": s.id, "kind": "spot", "tag": s.tag, "at": _v(s.at), "yaw": s.yaw, "size": _v(s.size)}
 	for m: Dictionary in plan.marks:
 		var made := m.duplicate()
 		made.at = _v(m.at)
 		_mark(made)
 	for m in city.marks: _mark(m)
+
+
+func _things() -> void:
 	add_child(dressing)
-	var chests: Array = plan.marks.filter(func(m: Dictionary) -> bool: return m.kind == "chest").map(func(m: Dictionary) -> Dictionary: return {"kind": "chest", "at": _v(m.at), "yaw": m.yaw})
-	dressing.build(plan.props + Dressing.furniture(chests + city.marks))
+	# Chests can be carried about: game/chests.gd stands them where they are.
+	dressing.build(plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest")))
 	Props.bind(field.bind)
 	load("res://people/stock.gd").bind(field.bind)
+
+
+func _growth() -> void:
 	add_child(planting)
-	planting.build(plan, field)
-	hills = Hills.build()
+	planting.build(plan, field, country)
+	add_child(rocks)
+	rocks.build(plan.get("stones", []), country, field, site.land.rocks)
+
+
+func _far() -> void:
+	hills = Hills.build() if site.far == "" else Horizon.make(site.far)
 	add_child(hills)
-	hills.bind(daylight.rig)
+	hills.bind(daylight.rig, [country.material])
+
+
+func _lights() -> void:
 	add_child(lanterns)
 	lanterns.hang(city.lamps + dressing.lamps)
 	lamps = lanterns.records
 	lanterns.reset(40, 8)
-	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water]:
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water, country.material]:
 		if material: field.bind(material)
 	add_child(weather)
 	weather.setup()
@@ -92,8 +162,15 @@ func build() -> void:
 		# Stoves burn in the houses and in every other shop.
 		if (b.type as String).begins_with("house_") and not (b.type as String).begins_with("house_gate") and int(b.seed) % 5 < 2:
 			weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(2.6, 5.2, -1.4), b.seed)
-	_navigate()
-	show_now(0.0)
+		elif b.type == "farmhouse": weather.add_smoke(_v(b.at) + Basis(Vector3.UP, b.yaw) * Vector3(-2.1, 4.2, -1.9), b.seed)
+	# Where splashes at the foot of a wall are measured from: the level ground of a town.
+	var level: Rect2 = country.town if site.land.town else Country.TOWN
+	for material: ShaderMaterial in [Materials.surface(), Kit.paper(), ground.material, country.material]:
+		if material: material.set_shader_parameter("surface_level", Vector4(level.position.x, level.position.y, level.end.x, level.end.y))
+	Materials.surface().set_shader_parameter("surface_clay", _v(site.land.get("clay", [1, 1, 1])))
+	Materials.surface().set_shader_parameter("wear", site.land.get("wear", 0.6))
+	for m: Dictionary in marks("smoke"): weather.add_smoke(m.at, hash(m.at))
+	weather.dust(site.air.get("dust", 0.0))
 
 
 func _process(delta: float) -> void:
@@ -117,7 +194,9 @@ func show_now(delta: float) -> void:
 	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
 	dressing.update(eye, _seconds, delta)
 	planting.update(eye)
-	weather.update(eye, rain, daylight.stoves)
+	country.update(eye)
+	rocks.weather(daylight.wet)
+	weather.update(eye, rain, daylight.stoves, daylight.blowing)
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
 
@@ -128,6 +207,8 @@ func _look_through(fov: float) -> void:
 	_zoom = factor
 	Trees.zoom(factor)
 	dressing.zoom(factor)
+	country.zoom(factor)
+	city.zoom(factor)
 
 
 # ------------------------------------------------------- what others may ask
@@ -176,11 +257,12 @@ func indoors(p: Vector3) -> bool:
 
 
 func surface_at(p: Vector3) -> String:
-	if p.y < -0.6 and ground.over_water(p): return "water"
+	if site.streets and p.y < -0.6 and ground.over_water(p): return "water"
 	if city.room_at(p): return "wood"
+	if country.has(p): return country.surface(p)
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
-	if absf(p.z) < 8.0 and p.x > -66.0 or absf(p.x) < 9.0: return "stone"
+	if site.paved.any(func(b: Array) -> bool: return p.x > b[0] and p.z > b[1] and p.x < b[2] and p.z < b[3]): return "stone"
 	return "earth"
 
 
@@ -192,7 +274,8 @@ func set_quality(tier: String) -> void:
 	env.ssr_max_steps = 32 if level < 3 else 64
 	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
 	# on, as many samples as settings.gd gives the view.
-	Trees.samples([1, 1, 2, 4][level])
+	# The browser's renderer divides coverage otherwise, and twigs come out white.
+	Trees.samples(1 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else [1, 1, 2, 4][level])
 	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
 	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
 	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -212,21 +295,28 @@ func _mark(m: Dictionary) -> void:
 
 
 func _navigate() -> void:
-	if not ResourceLoader.exists(NAVIGATION): return
+	if not site.navigation.all(func(path: String) -> bool: return ResourceLoader.exists(path)): return
 	navigation_map = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(navigation_map, 0.2)
 	NavigationServer3D.map_set_cell_height(navigation_map, 0.2)
 	# Whole from the first frame, or people start the day with nowhere to walk.
 	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	NavigationServer3D.map_set_active(navigation_map, true)
-	_region = NavigationServer3D.region_create()
-	NavigationServer3D.region_set_use_async_iterations(_region, false)
-	NavigationServer3D.region_set_map(_region, navigation_map)
-	NavigationServer3D.region_set_navigation_mesh(_region, load(NAVIGATION))
+	# The town's map and the country's end a stride apart on the causeways.
+	NavigationServer3D.map_set_edge_connection_margin(navigation_map, 1.4)
+	for path: String in site.navigation + ([site.outside] if site.outside != "" else []):
+		if not ResourceLoader.exists(path): continue
+		var region := NavigationServer3D.region_create()
+		NavigationServer3D.region_set_use_async_iterations(region, false)
+		NavigationServer3D.region_set_map(region, navigation_map)
+		NavigationServer3D.region_set_navigation_mesh(region, load(path))
+		_regions.append(region)
+	_rooms_ways = Country.rooms(plan, navigation_map)
+	ready_to_walk.emit()
 
 
 func _exit_tree() -> void:
 	if navigation_map.is_valid():
-		NavigationServer3D.free_rid(_region)
+		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()

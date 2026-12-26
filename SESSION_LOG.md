@@ -118,3 +118,183 @@ laptop, so first runs there start on Medium. Measure again on a quiet Mac.
   isolated suites, then checked fixes with Godot 4.7.2 and synthetic saves.
 
 The checkout action in `checks.yml` is pinned to its commit, as the review asked.
+
+## 24 December 2026, branch `claude/gifted-johnson-78beq0`: the Lightning Ghost
+
+The owner asked for a proper game: story, missions, progression, better guns, "GTA 6 and
+Splinter Cell in ancient China", told with cutscenes and overheard talk. This replaces
+"no compulsory list and no final mission". [docs/STORY.md](docs/STORY.md) is the plan and the rules.
+
+- Everything told is data in `game/story/`. `tests/game_campaign.gd` checks that every
+  fact asked for can come true, that every line can be reached, and plays all main missions.
+- Weapons are Atum World's d5d070a, **not merged there yet** (`engine.lock.json`). Move the pin when it is.
+- The private repository `atum-world-assets` holds scans of real people. Nothing of it may
+  come here: this repository is public.
+- Old saves join at the second ledger with act 1 behind them (`saves.gd`, `_to_campaign`).
+
+Traps found on the way:
+
+- Heights over the street are not heights over the ground. Outside the walls everybody was
+  "on a roof". Use `game.over(p)`.
+- A test that strikes a target by a call does not know that it lies 18 m inside a mountain.
+  Ask first whether it can be seen from where the mission sends you.
+- The greybox and the real city differ in what stands about. The checks play the campaign in both.
+- Suites shared one home, so saves of one were found by the next.
+- Touching a freed person crashes the release engine and is no script error.
+- Drawing the whole world in software takes 7 GB. One at a time.
+
+Left: somebody has to play it and listen to it. Nothing was timed on a graphics card since
+the country and the new guns came in. New people have no recorded voices. The ground outside is plain up close, the broken
+shrine bare. The watch does not leave paths by more than some 20 m in the woods.
+
+### Breaking in, tested on foot
+
+A bot with real legs walked, climbed and crept into every compound of the real city. It
+found what the campaign test, which stands before people and reads by a call, could not:
+
+- The player stopped at every doorsill (0.23 to 0.55 m). `player._step_up` walks up to 0.6 m now.
+- No wall could be climbed (2.6 m against a reach of 2.3), and at night every gate and door was
+  barred, so there was no way in after the drum. Now a yard wall costs a third of his wind, doors
+  can be picked in four seconds, the censor's south door is left open as the papers say, and Su
+  Yin gives him a rope and hook for the palace and the city wall.
+- Vega, Pike, Cao, the abbess and the novice stood inside sealed houses at some hours.
+
+`tests/game_breakin.gd` keeps all of it. What the bot did in uniform by day, or crouched at
+23:00: archive never noticed, exchange once clean and lost when it went the straight way at two,
+yamen, barracks and the palace's granary paper reached but hunted. The Emperor's rooms at night
+beat it every time over the wall and never as a servant who came in before the drum.
+
+### A Mac app and a browser version
+
+`tools/release.sh mac|web OUT` builds either from a copy of the project, as Mirasa does from one
+Godot project. (Wanderlust's browser game is other code, in Three.js.)
+
+- The Mac export never worked before: Apple chips need `import_etc2_astc`, which is off here
+  because it converts 220 textures for some half an hour. The script turns it on in its copy.
+- The browser draws with Compatibility on WebGL 2, on one thread. Only three things broke: `textureQueryLod`
+  (measured from the slope there), values per mesh (256 meshes at most, so each mesh wears its own
+  material, `Stock.tint`), and the coverage trick for twigs (`Trees.samples(1)`).
+- `tools/lighter.py` halves and caps pictures for it: 945 MB came down to 502, 414 when compressed.
+  Mirasa allows itself 32. It has to load by district before strangers are sent a link.
+- Seen in Chromium on a software renderer: title, menus by key and mouse, the opening. Nobody has
+  measured frames on a graphics card, and nothing culls hidden houses there: 2966 draws in the market.
+
+### After the owner first played it
+
+What was said: no lead in, hard to understand, no tutorial, no way to find anything, controls unlike
+any shooter. All of it was right. What there is now, and where:
+
+- `game/sets/storm.gd` and the scenes `storm`, `found`, `wake`: two minutes that say who, where and why.
+  A scene is skipped only by a second press.
+- `game/lessons.gd`, `story/lessons.json`: one card a key, gone when it has been done.
+- `game/guide.gd`, `game/trail.gd`, `ui/minimap.gd`: the way as a line on both maps and arrows on the
+  ground, a marker that waits at the edge, cards for missions begun and done, waypoints by a click on the map.
+- Controls after GTA. On a Mac's trackpad both sides of the pad are a left click, and Ctrl with a click is
+  a right one: so Enter works the scope, a tap keeps the aim, and nothing is on Ctrl.
+- `ui/bag.gd`: health, stamina, weapons, clothes, supplies and crafting on one page.
+- Titles, objectives and messages are in plain words. **The talks, tales, papers and gossip are not: the owner
+  has them rewritten elsewhere. Do not write in the old voice again.**
+- `tests/game_guide.gd` walks to the shrine by the arrows alone and presses the real keys.
+
+A suite can hold every check while the interface does not even compile. Look for SCRIPT ERROR as
+`tests/check.sh` does.
+
+### Hands, kit and healing
+
+- `game/player/fight.gd`: a string of blows, a kick, a guard held up, a step aside. `guard.gd` has `grit` for it,
+  takes turns (`AT_ONCE`) and reels. The motions are set by hand in `people/fight.gd` and solved at the start.
+- `main.friendly()`: nobody of the story but Cao can be struck, taken hold of, or offered for it.
+- The case at the shrine holds the whole kit. Saves from before get it too (`saves.gd`, `_to_kit`, version 3).
+- `game/healing.gd` has every way to get well, and `ui/bag.gd` lists them under Health.
+- Kept from before: a takedown from behind, holding somebody, the knife from behind.
+
+Not there: fists against townspeople, and wounds that show.
+
+### After the owner's second play-through, 25 December
+
+- **Faces in scenes.** People were drawn as near or far as they stood from the player, not from the
+  camera of the scene. Carried home, or on the mountain, he is far away, and the far model has no real
+  eyes. `Cinema._sharpen` now goes by the camera. `scene_views.gd far` draws the old way to compare.
+- **Bodies** are our own Verlet points and not Godot's `PhysicalBone3D`, because people are scaled a
+  little and scaled physics bodies are not supported there.
+- A dropped prop came back into the hand one frame later: `_wanted` must know every motion that drops it.
+- Hit-stop and slow motion set `Engine.time_scale` and are off while `game.testing`. The one test that
+  covers them turns that off for a second.
+- The spare knife: `bow.knife_out` is not saved on purpose, so that a save can never lose the knife.
+
+### After the third play-through
+
+- **The crossbow that was not there.** A save from before crossbows had no `bolt` in its bag, and the HUD
+  read it every frame: the error stopped everything drawn after it, the weapon wheel too. `State.unpack` now
+  fills in what a save does not know. A weapon the guards took says where it is instead of "none left".
+- **F** lifted a body in the middle of a fight. Bodies are on E now.
+- A guard who fought and saw a body went off to search for the man before him. Not any more.
+- Tests start from a fresh game. `game_fight.gd`, `_older`, starts from an old one: extend it with each
+  thing that a save can lack.
+
+### The fight, looked at as it moves
+
+- Single pictures had hidden what was wrong. Ten a second showed it: the camera stood right behind the
+  player, who hid the guard; they fought chest to chest; blows went past him; "Kill" flickered, because a
+  man who fights turns his back for a moment. `game_fight.gd`, `_picture`, holds all four.
+- F had eight meanings. See "Keys of a fight" in docs/GAME.md, and give no key a second one.
+- `play.sh` refused to update whenever Godot had rewritten `project.godot` or a `.uid`. It now leaves the
+  judgement to git, and only puts back what Godot writes by itself.
+
+### Two dozen things from playing
+
+`tests/game_street.gd` holds them all: read it for what the game should do. The ones worth remembering:
+
+- `_settle` turned him and played the pose, and never moved him to the seat. The ladder of the towers leans
+  28 cm, and he went straight up. He whistled without a sound for want of a line in a table. A test that asks
+  whether a thing was called says nothing about whether it can be seen or heard.
+- A thief can be hit, but has no guard's mind, stamina bar or grit: ask `fight.after`, not `hostile`.
+- Ma Kuan sells what there is in his day. Whatever is modern is made, for half in the hideout.
+
+### Hands, endings, and what people think
+
+- The grab, taught moves, endings and opinions are described in docs/GAME.md. `game_regard.gd` and
+  `game_endings.gd` hold the last two, and `game_ways.gd` now carries out every step a day late.
+- Every kick raised an error where there is a picture, and in no headless test: `R Foot` was not among the
+  bones that `Person.limb` knows, and trails are skipped without a screen. `game_street.gd` asks for the limbs now.
+- Next: the owner reads docs/ACTS.md and decides the three questions at its end. Then docs/GIVING_BACK.md.
+
+### The seventh play-through
+
+- Left button also meant "finish him", and the Mantis Elbow stuns: so hammering it choked people. No key has a second meaning now.
+- He was pulled through the ridge of a roof by a straight tween to somebody on the other slope. Move people over
+  the ground with `Player.slide_to`.
+- The knee of a raised leg pointed sideways, because the pole of the leg stayed where it was. Look at motions as
+  bones from the side: it takes a second, where a picture takes minutes.
+- A lambda in GDScript copies the numbers it uses: every row of the page of moves was drawn on the first.
+- Between being caught and waking up the game did not know that his things were locked up, and a mission ended itself.
+- The pistol said to be lost could not be lost in eighteen tries. Both guns came back empty, though. `Rifle.never_lost` rules it out.
+- Four builders on four cores: tests run out of time and nothing is wrong with them.
+
+### Four parts built side by side, and what was found by playing meanwhile
+
+- Acts 1 and 2 (`game/acts*`), horses (`animals/`, `game/riding/`, `people/ride.gd`), and a second place
+  (`places/`, docs/PLACES.md) were built in four folders and merged one after another. Nobody has played them by hand.
+- The hours of a mission were words in the help, and nothing kept them. `Missions.shut` does, and any new step
+  with `open` is tried by `game_hours.gd`. A test that goes to somebody has to go at the right hour.
+- One star came from the talk he was told to listen to: whoever stood within 9 m was a stranger to be questioned,
+  and the talkers broke off. And a guard whose partner was dead went looking for him every four minutes for ever.
+- Two mouths meet when they are moved together by what is measured on the heads, not by a distance in a table.
+- When a label changes, look for it in tests of the other folders too.
+- Next: the story of Act 3 at Last Well (`"land": "border"`, opened by the fact `place.border.open`), then Acts 4
+  and 5, then docs/GIVING_BACK.md.
+
+### Act 3 and Yunjing merged
+
+- A rule that keeps him from walking into a man also pushed him back while he slipped past one, and a guard who had lost sight
+  of him turned round within a third of a second. Moves that promise something have to be measured where both stand afterwards.
+- `Watch.heat()` is what is shown and `_raw()` what is so. Name no function `ease`: GDScript has one.
+- Next: Act 4 at Yunjing (`"land": "capital"`), the palace of Act 5, then docs/GIVING_BACK.md.
+
+### Act 4, the palace, and the end of this session
+
+- [docs/HANDOVER.md](docs/HANDOVER.md) says where everything stands and what comes next.
+- Captain Kou left with the grain and stood there again with a fresh clock, when the once-a-second look for stages came between his leaving and the
+  mission noticing it. `Scenes.needed` now waits four seconds after an end.
+- A terrace that stairs lead up to counted as a roof, and a servant on the way to the Emperor was attacked for standing on one. `disguise.gd` now asks
+  `climbs.way_to`. A test had always gone round it by way of somebody who has moved: when people move, look at what their place was the way to.

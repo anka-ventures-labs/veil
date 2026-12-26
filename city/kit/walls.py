@@ -7,7 +7,7 @@ from mesh import unit
 from parts import *
 from roof import Roof, Section, Style
 
-TYPES = ["yard_wall", "yard_wall_end", "yard_corner", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "city_corner", "city_ramp", "city_gate", "water_gate"]
+TYPES = ["yard_wall", "yard_wall_end", "yard_corner", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "city_corner", "city_ramp", "city_gate", "water_gate", "water_gate_2"]
 
 
 def coping(k, L, y, t, style, over=.17, raise_=.62, ends=(0, 0), end_look=None):
@@ -360,9 +360,46 @@ def gate_walk(k, a, z1, z0, lean):
     with k.at(0, 0, 0, np.pi): low_kerb(k, -a, a, -z0 - lean)
 
 
+def gate_tower(k):
+    """What stands on a gate block 30 m by 14, its walk at WALK."""
+    from palace import hip_roof, top_hall
+    m = k.m
+    # The tower: brick storey inside a veranda, skirt roof, timber storey, hip-and-gable roof.
+    k.far = True
+    col, bm = OXBLOOD.tinted(.9), DARK
+    y0 = WALK + .40; X, Z = [-9.6, -5.6, -2.0, 2.0, 5.6, 9.6], [-4.3, 4.3]; H = 3.5
+    from palace import beams, four
+    m.block((-10.5, WALK, -5.2), (10.5, y0, 5.2), SLAB, skip="y", cell=1.2); k.solid((-10.5, WALK, -5.2), (10.5, y0, 5.2))
+    k.ramp(-1.6, 1.6, -5.9, -5.2, WALK, y0, under=WALK - .1); k.ramp(-1.6, 1.6, 5.9, 5.2, WALK, y0, under=WALK - .1)
+    for z in (5.55, -5.55): m.box((-1.6, WALK - .02, z - .35), (1.6, WALK + .2, z + .35), SLAB, bevel=.02, skip="y")
+    for x in X:
+        for z in Z: column(k, x, y0, y0 + H, z, .32, col, base=.18, n=10)
+    for x in (X[0], X[-1]): column(k, x, y0, y0 + H, 0, .32, col, base=.18, n=10)
+    def fr(i, h, z):
+        c = X if i % 2 == 0 else [Z[0], 0, Z[1]]
+        beams(k, c, z, y0 + H, .32, .20, bm, i)
+        m.box((-h - .25, y0 + H, z - .12), (h + .25, y0 + H + .18, z + .12), bm, bevel=.015, axis=0)
+        for p, q in zip(c[:-1], c[1:]): apron(k, p + .17, q - .17, y0 + H - .32, z, col, .26)
+    four(k, X[-1], Z[-1], fr)
+    A, B = 7.9, 2.7                                   # the brick storey
+    for s in (0, np.pi):
+        with k.at(0, 0, 0, s):
+            wall(k, (-A, B - .3), (A, B - .3), y0, y0 + H + 1.4, .6, GREY_BRICK, holes=[(c + A - u, c + A + u, y0 + v, y0 + 2.6, "arch") for c, u, v in ((-4.6, .75, .9), (0, .95, 0), (4.6, .75, .9))], solid=False, foot=(y0 + .8, .05, DADO))
+            for c, u in ((-4.6, .8), (0, 1.), (4.6, .8)):
+                m.panel((c - u, y0, B - .42), (2 * u, 0, 0), (0, 2.7, 0), DOOR.tinted(.8))
+                for q in np.linspace(-u, u, 7)[1:-1]: m.box((c + q - .012, y0, B - .425), (c + q + .012, y0 + 2.65, B - .41), DARK, seg=1)
+    for s in (1, -1):
+        with k.at(0, 0, 0, s * np.pi / 2): wall(k, (-B, A - .3), (B, A - .3), y0, y0 + H + 1.4, .6, GREY_BRICK, solid=False, foot=(y0 + .8, .05, DADO))
+    k.solid((-A, y0, -B), (A, y0 + H + 1.4, B)); k.box((-A, y0, -B), (A, y0 + H, B))
+    st = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.10, gap=2.6, fine=False, length=.5, pan=.55, ridge_h=.30, ridge_w=.22, end=GREEN_END)
+    hip_roof(k, X[-1], Z[-1], y0 + H + .18, 1.0, (.55,), st, depth=2.9, beasts=2)
+    top_hall(k, [-7.3, -4.4, -1.6, 1.6, 4.4, 7.3], [-2.3, 2.3], y0 + H + 1.25, .3, 2.5, .30, .075, (.52, .85), col, bm, dict(end=GREEN_END, spread=.18), "太平", kind="hipgable", over=1.0, lat="grid", trim=OXBLOOD)
+    k.far = False
+
+
 def city_gate(k):
     """Gate block with one vaulted way, 5 m wide, iron-bound leaves, and a two-storeyed tower on top."""
-    from palace import gate_leaf, hip_roof, top_hall
+    from palace import gate_leaf
     m = k.m; a, z1, lean, w, hh = 15., 7., .34, 5., 6.1
     r = w / 2; sp = hh - r
     for s in (0, np.pi):                              # faces with the way cut through
@@ -396,37 +433,7 @@ def city_gate(k):
     k.box((-a, 0, -z1), (-r, WALK, z1)); k.box((r, 0, -z1), (a, WALK, z1)); k.box((-r, hh, -z1), (r, WALK, z1))
     m.panel((-a, WALK, z1 - lean), (2 * a, 0, 0), (0, 0, -2 * (z1 - lean)), PAVING, cell=1.1)
     gate_walk(k, a, z1, -z1, lean)
-    # The tower: brick storey inside a veranda, skirt roof, timber storey, hip-and-gable roof.
-    k.far = True
-    col, bm = OXBLOOD.tinted(.9), DARK
-    y0 = WALK + .40; X, Z = [-9.6, -5.6, -2.0, 2.0, 5.6, 9.6], [-4.3, 4.3]; H = 3.5
-    from palace import beams, four
-    m.block((-10.5, WALK, -5.2), (10.5, y0, 5.2), SLAB, skip="y", cell=1.2); k.solid((-10.5, WALK, -5.2), (10.5, y0, 5.2))
-    k.ramp(-1.6, 1.6, -5.9, -5.2, WALK, y0, under=WALK - .1); k.ramp(-1.6, 1.6, 5.9, 5.2, WALK, y0, under=WALK - .1)
-    for z in (5.55, -5.55): m.box((-1.6, WALK - .02, z - .35), (1.6, WALK + .2, z + .35), SLAB, bevel=.02, skip="y")
-    for x in X:
-        for z in Z: column(k, x, y0, y0 + H, z, .32, col, base=.18, n=10)
-    for x in (X[0], X[-1]): column(k, x, y0, y0 + H, 0, .32, col, base=.18, n=10)
-    def fr(i, h, z):
-        c = X if i % 2 == 0 else [Z[0], 0, Z[1]]
-        beams(k, c, z, y0 + H, .32, .20, bm, i)
-        m.box((-h - .25, y0 + H, z - .12), (h + .25, y0 + H + .18, z + .12), bm, bevel=.015, axis=0)
-        for p, q in zip(c[:-1], c[1:]): apron(k, p + .17, q - .17, y0 + H - .32, z, col, .26)
-    four(k, X[-1], Z[-1], fr)
-    A, B = 7.9, 2.7                                   # the brick storey
-    for s in (0, np.pi):
-        with k.at(0, 0, 0, s):
-            wall(k, (-A, B - .3), (A, B - .3), y0, y0 + H + 1.4, .6, GREY_BRICK, holes=[(c + A - u, c + A + u, y0 + v, y0 + 2.6, "arch") for c, u, v in ((-4.6, .75, .9), (0, .95, 0), (4.6, .75, .9))], solid=False, foot=(y0 + .8, .05, DADO))
-            for c, u in ((-4.6, .8), (0, 1.), (4.6, .8)):
-                m.panel((c - u, y0, B - .42), (2 * u, 0, 0), (0, 2.7, 0), DOOR.tinted(.8))
-                for q in np.linspace(-u, u, 7)[1:-1]: m.box((c + q - .012, y0, B - .425), (c + q + .012, y0 + 2.65, B - .41), DARK, seg=1)
-    for s in (1, -1):
-        with k.at(0, 0, 0, s * np.pi / 2): wall(k, (-B, A - .3), (B, A - .3), y0, y0 + H + 1.4, .6, GREY_BRICK, solid=False, foot=(y0 + .8, .05, DADO))
-    k.solid((-A, y0, -B), (A, y0 + H + 1.4, B)); k.box((-A, y0, -B), (A, y0 + H, B))
-    st = Style(wood=bm, fly=GREENBLACK, rafter=bm, edge=OXBLOOD, dia=.10, gap=2.6, fine=False, length=.5, pan=.55, ridge_h=.30, ridge_w=.22, end=GREEN_END)
-    hip_roof(k, X[-1], Z[-1], y0 + H + .18, 1.0, (.55,), st, depth=2.9, beasts=2)
-    top_hall(k, [-7.3, -4.4, -1.6, 1.6, 4.4, 7.3], [-2.3, 2.3], y0 + H + 1.25, .3, 2.5, .30, .075, (.52, .85), col, bm, dict(end=GREEN_END, spread=.18), "太平", kind="hipgable", over=1.0, lat="grid", trim=OXBLOOD)
-    k.far = False
+    gate_tower(k)
     k.mark("post", 3.4, 0, z1 + 1.2); k.mark("post", -3.4, 0, z1 + 1.2); k.mark("post", 3.4, 0, -z1 - 1.2, np.pi); k.mark("post", -6, WALK, 6.0); k.mark("post", 6, WALK, 6.0)
 
 
@@ -471,7 +478,7 @@ def tunnel(k, r, sp, z0, z1, look=None):
     k.m.grid(np.stack([np.cos(T) * r, sp + np.sin(T) * r, Z], -1), look, np.stack([Z, T * r], -1), n=np.stack([-np.cos(T), -np.sin(T), 0 * T], -1), tint=(1 - .35 * np.sin(T) ** 3)[..., None] * np.ones(3))
 
 
-def water_gate(k):
+def water_gate(k, open_=False):
     """Where the canal passes under the wall: vault 12 m wide, timber grille. 30 m long, to meet the next lengths of wall."""
     m = k.m; a, z1, lean, r, sp = 15., 3.5, .34, 6., 1.35
     for s in (0, np.pi):
@@ -485,14 +492,20 @@ def water_gate(k):
     m.panel((-a, WALK, z1 - lean), (2 * a, 0, 0), (0, 0, -2 * (z1 - lean)), PAVING, cell=1.1)
     crenels(k, -a, a, z1 - lean + .06)
     with k.at(0, 0, 0, np.pi): low_kerb(k, -a, a, z1 - lean)
-    # Grille of squared timbers shod with iron.
-    zz = .4
-    for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, -2.7, zz - .07), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, zz + .07), DARK, skip="yY", seg=8, axis=1)
-    for y in (-.55, 1.0, 2.7, 4.5): q = np.sqrt(max(r * r - max(y - sp, 0) ** 2, 0)); m.box((-q, y, zz + .06), (q, y + .20, zz + .20), DARK, bevel=.012, skip="xX", seg=12, axis=0); m.box((-q, y + .06, zz + .20), (q, y + .14, zz + .215), IRON, skip="xXz", axis=0)
-    k.solid((-r, -3, zz - .1), (r, sp + r, zz + .2))
+    # Grille of squared timbers shod with iron. Drawn up, only its teeth hang in the arch.
+    if not open_:
+        zz = .4
+        for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, -2.7, zz - .07), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, zz + .07), DARK, skip="yY", seg=8, axis=1)
+        for y in (-.55, 1.0, 2.7, 4.5): q = np.sqrt(max(r * r - max(y - sp, 0) ** 2, 0)); m.box((-q, y, zz + .06), (q, y + .20, zz + .20), DARK, bevel=.012, skip="xX", seg=12, axis=0); m.box((-q, y + .06, zz + .20), (q, y + .14, zz + .215), IRON, skip="xXz", axis=0)
+        k.solid((-r, -3, zz - .1), (r, sp + r, zz + .2))
+    else:
+        for x in np.linspace(-r + .3, r - .3, 25): m.box((x - .07, sp + np.sqrt(r * r - x * x) - .55, .33), (x + .07, sp + np.sqrt(max(r * r - x * x, 0)) + .05, .47), DARK, seg=1)
     for s in (-1, 1): k.solid((s * r, -3.2, -z1), (s * a, WALK, z1)); k.box((s * r, 0, -z1), (s * a, WALK, z1))
     n = 6; g = np.linspace(-r, r, n + 1); hi = np.sqrt(np.maximum(r * r - g * g, 0)) + sp
     for i in range(n):
         lo = np.array([(g[i], hi[i], z1), (g[i + 1], hi[i + 1], z1), (g[i + 1], hi[i + 1], -z1), (g[i], hi[i], -z1)]); up = lo.copy(); up[:, 1] = WALK; k.hull(lo, up)
     k.box((-r, sp + r * .6, -z1), (r, WALK, z1))
     k.mark("post", 8, WALK, 1.6)
+
+
+def water_gate_2(k): water_gate(k, True)

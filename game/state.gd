@@ -2,22 +2,44 @@ extends RefCounted
 ## One campaign: everything that is true about the player and the city apart
 ## from where people stand. All of it goes into a save.
 
-const VERSION := 1
+const Places := preload("res://places/places.gd")
+const VERSION := 8
+## Health of a man in one piece. More than anybody else here has.
+const FULL := 150.0
+## And what is a whole man for him who has trained for it.
+func full() -> float:
+	return FULL + 15.0 * int(training.get("body", 0))
+
+
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
-	"Archive Ward", "Red Barracks", "Jade Palace"]
+	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "difficulty", "found"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards", "training", "place", "reached", "elsewhere"]
+## What belongs to one place: it stays there when he goes to another, and is
+## there when he comes back. In `elsewhere`, by place, with whatever else
+## main.gd wants kept of it.
+const LOCAL := ["base", "tier", "emptied", "stashes", "evidence", "found", "later", "tracked"]
 
 var day := 1
-var hour := 16.5
+var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
-var health := 100.0
-var bag := {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1}
+var health := FULL
+## What is left in the plates of the vest, 0 to 100.
+var armor := 0.0
+## The crossbow is wound and has a bolt in it.
+var wound := false
+## What lies in his safehouses: number of the chest -> {item: count}.
+var stashes := {}
+var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0, "bun": 0, "ration": 0, "medkit": 0, "flash": 0, "smoke": 0, "spear": 0, "sword": 0, "crossbow": 0, "bolt": 0}
 ## Rounds in the rifle.
 var loaded := 5
-var clothes: Array = ["field"]
-var worn := "field"
+## And in the pistol. Neither gun is there before its fact, `has.rifle` or `has.pistol`.
+var sidearm := 15
+## The gun last in the hands.
+var weapon := "rifle"
+var clothes: Array = ["townsman"]
+var worn := "townsman"
 ## What has been learnt or done, by name.
 var facts := {}
 ## How an office fell vacant: dead, exposed, persuaded, ransomed or warned.
@@ -33,13 +55,50 @@ var base := -1
 var tier := 0
 ## Chest number to the second at which it is full again.
 var emptied := {}
+## What the watch took and where it lies: {place, name, at, items}.
+var evidence := {}
 var tracked := ""
 var tally := {"killed": 0, "guards": 0, "knocked": 0, "shots": 0, "raised": 0, "taken": 0, "helped": 0, "nights": 0}
 var difficulty := "marksman"
+## Missions under way with the number of their step, those done, the act
+## reached, and the one that is followed on the screen. acts.gd adds its own.
+var missions := {"at": {}, "done": [], "act": 0, "followed": ""}
+## How fond somebody is of the player, 0 to 10.
+var bonds := {}
+## When he last talked with, gave to, courted: id -> {what: seconds played}.
+var regards := {}
+## Levels of qigong, and when he last had a lesson. See player/training.gd.
+var training := {}
+var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
+## What will happen by itself: [hour count, result].
+var later: Array = []
+## When something last happened to him in the street, by its name.
+var met_with := {}
+
+
+## Which place he is in, where he has been, and what is left of his in each.
+var place: String = Places.first()
+var reached := {place: true}
+var elsewhere := {}
 
 
 func _init() -> void:
 	for ward in WARDS: trust[ward] = 0
+
+
+## From one place to another. `left` stays with what was his there. Returns
+## what was left where he now is, or {} if he has never been.
+func move_to(to: String, left: Dictionary) -> Dictionary:
+	var stays := left.duplicate(true)
+	for key: String in LOCAL: stays[key] = get(key)
+	elsewhere[place] = stays
+	var was: Dictionary = elsewhere.get(to, {})
+	elsewhere.erase(to)
+	var fresh: RefCounted = get_script().new()
+	for key: String in LOCAL: set(key, was[key] if was.has(key) else fresh.get(key))
+	place = to
+	reached[to] = true
+	return was
 
 
 func has(item: String, count := 1) -> bool:
@@ -86,4 +145,7 @@ func pack() -> Dictionary:
 
 func unpack(data: Dictionary) -> void:
 	for key: String in KEPT:
-		if data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])
+		if data.has(key) and key == "bag":
+			# What an older save had never heard of he has none of.
+			for item: String in data.bag: bag[item] = data.bag[item]
+		elif data.has(key): set(key, data[key].duplicate(true) if data[key] is Array or data[key] is Dictionary else data[key])

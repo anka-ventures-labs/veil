@@ -35,6 +35,15 @@ Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
 | --- | --- | --- |
 | Ground heights behind `art/hills`, zoom 12 round 36.549 N 113.663 E | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, made by Tilezen (Mapzen); here they carry NASA SRTM, courtesy of the U.S. Geological Survey. [Attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | public domain |
 
+## Stones outside the walls
+
+| What | From | Licence |
+| --- | --- | --- |
+| `art/stones` | Poly Haven `boulder_01` (Rico Cilliers), `namaqualand_boulder_03` and `_05` (Dario Barresi, Jenelle van Heerden), `_04` (Jenelle van Heerden), `_06` (Greg Zaal, Jenelle van Heerden), thinned and packed by Atum World | CC0 |
+
+The shape of Cloud Mountain is ours: drawn, then worn by a simulation in
+`city/country.py`. No survey is in it.
+
 ## The rifle
 
 | What | From | Licence |
@@ -42,4 +51,15 @@ Wikimedia Commons (CC BY-SA). The lions in the game were sculpted here.
 | `art/rifle` | "Sniper Rifle" by [awakov_dawid](https://sketchfab.com/awakov_dawid), <https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a>. Changed: scaled, levelled, regrouped, brands removed, repainted, suppressor added; here also packed as WebP, and a light version cut from it | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 **The game must show this credit:** "Sniper Rifle" by awakov_dawid, licensed
+under CC BY 4.0, changed.
+
+## The pistol
+
+| What | From | Licence |
+| --- | --- | --- |
+| `art/pistol` | "Beretta M9A1" by [Hung Do](https://sketchfab.com/hungdo), <https://sketchfab.com/3d-models/beretta-m9a1-94b88255551048d7990252946b5195be>, the copy in Objaverse, checked by its SHA-256. Changed: scaled, parts regrouped, hammer cocked, brands removed, lamp left out, a suppressor added by `props/make/pistol.py` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Its maker calls it "a little project done in my free time", with renders of it
+on his own page; Atum World's `tools/weapons/models.json` counts its origin as
+clear. **The game must show this credit:** "Beretta M9A1" by Hung Do, licensed
 under CC BY 4.0, changed.

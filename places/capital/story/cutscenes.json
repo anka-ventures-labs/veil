@@ -1,0 +1,4795 @@
+{
+ "arrive_capital": {
+  "place": "ship_stop",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "c": {
+    "role": "farmer",
+    "seed": 411,
+    "name": "The skipper"
+   }
+  },
+  "shots": [
+   {
+    "fade": "in",
+    "time": 5.0,
+    "text": "Yunjing\nThe capital",
+    "put": [
+     [
+      "me",
+      [
+       0,
+       4
+      ],
+      180,
+      "idle"
+     ],
+     [
+      "c",
+      [
+       -1.2,
+       1.6
+      ],
+      20,
+      "idle"
+     ]
+    ],
+    "cam": {
+     "from": [
+      16,
+      9,
+      34
+     ],
+     "to": [
+      10,
+      8,
+      28
+     ],
+     "look": [
+      20,
+      8,
+      -70
+     ],
+     "fov": 46
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.5,
+      1.7,
+      3.0
+     ],
+     "look": "c",
+     "fov": 32
+    },
+    "says": [
+     [
+      "c",
+      "Yunjing. Follow the crowd through the south gate. That avenue runs straight to the palace."
+     ]
+    ]
+   },
+   {
+    "time": 4.8,
+    "cam": {
+     "from": [
+      34,
+      34,
+      -24
+     ],
+     "to": [
+      34,
+      37,
+      -56
+     ],
+     "look": [
+      34,
+      20,
+      -290
+     ],
+     "fov": 44
+    },
+    "says": [
+     [
+      "c",
+      "They shut the gates at seven in the evening. If you need a bed, ask for the ferryman, in the Reeds."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.0,
+    "go": [
+     [
+      "me",
+      [
+       0,
+       -2
+      ],
+      1.2
+     ]
+    ],
+    "cam": {
+     "from": [
+      2.2,
+      2.0,
+      7.5
+     ],
+     "look": "me",
+     "fov": 40
+    }
+   }
+  ]
+ },
+ "pike_found": {
+  "place": "ship_grain_004",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "pike": {
+    "who": "pike"
+   }
+  },
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "pike",
+      [
+       0.2,
+       0.4
+      ],
+      200,
+      "work"
+     ],
+     [
+      "me",
+      [
+       0.0,
+       2.6
+      ],
+      180,
+      "idle"
+     ]
+    ],
+    "time": 4.0,
+    "go": [
+     [
+      "me",
+      [
+       0.0,
+       1.9
+      ],
+      0.5
+     ]
+    ],
+    "cam": {
+     "from": [
+      -4.2,
+      1.7,
+      3.0
+     ],
+     "to": [
+      -3.9,
+      1.7,
+      2.6
+     ],
+     "look": [
+      0.1,
+      1.2,
+      1.2
+     ],
+     "fov": 40
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -1.0,
+      1.6,
+      2.0
+     ],
+     "look": "pike",
+     "fov": 30
+    },
+    "says": [
+     [
+      "pike",
+      "Not on the barrels. Put it down by the."
+     ]
+    ],
+    "time": 3.2
+   },
+   {
+    "cam": {
+     "from": [
+      0.9,
+      1.6,
+      0.2
+     ],
+     "look": "me",
+     "fov": 28
+    },
+    "says": [
+     [
+      "me",
+      "Hey, Pike."
+     ]
+    ],
+    "time": 2.8
+   }
+  ]
+ },
+ "theatre_play": {
+  "place": "opera_stage",
+  "cast": {
+   "f": {
+    "role": "feng",
+    "seed": 1,
+    "name": "Sai Feng",
+    "hold": "spear"
+   },
+   "a": {
+    "role": "guard",
+    "seed": 611,
+    "name": "An actor",
+    "hold": "spear"
+   },
+   "b": {
+    "role": "guard",
+    "seed": 612,
+    "name": "An actor",
+    "hold": "spear"
+   },
+   "c": {
+    "role": "trader",
+    "seed": 613,
+    "name": "An actor",
+    "hold": "sword"
+   },
+   "d": {
+    "role": "farmer",
+    "seed": 614,
+    "name": "An actor",
+    "hold": "sword"
+   }
+  },
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "f",
+      [
+       0,
+       2.2
+      ],
+      0,
+      "ready"
+     ],
+     [
+      "a",
+      [
+       -3.2,
+       2.8
+      ],
+      100,
+      "ready"
+     ],
+     [
+      "b",
+      [
+       3.2,
+       2.8
+      ],
+      -100,
+      "ready"
+     ],
+     [
+      "c",
+      [
+       -2.2,
+       0.6
+      ],
+      50,
+      "ready"
+     ],
+     [
+      "d",
+      [
+       2.2,
+       0.6
+      ],
+      -50,
+      "ready"
+     ]
+    ],
+    "time": 4.6,
+    "text": "The Lightning Ghost\nA play in three acts",
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.5,
+      "drum"
+     ],
+     [
+      2.4,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      0,
+      2.2,
+      15.5
+     ],
+     "to": [
+      0,
+      2.2,
+      12.8
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 44
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      0.9,
+      1.5,
+      4.2
+     ],
+     "look": "f",
+     "fov": 32
+    },
+    "says": [
+     [
+      "f",
+      "Four of you, for one woman with a stick? Then somebody is afraid of me!"
+     ]
+    ]
+   },
+   {
+    "time": 3.6,
+    "go": [
+     [
+      "a",
+      [
+       -1.1,
+       2.4
+      ],
+      3.0
+     ],
+     [
+      "b",
+      [
+       1.1,
+       2.4
+      ],
+      3.0
+     ]
+    ],
+    "act": [
+     [
+      0.7,
+      "a",
+      "thrust"
+     ],
+     [
+      1.1,
+      "f",
+      "spin"
+     ],
+     [
+      1.9,
+      "b",
+      "thrust"
+     ],
+     [
+      2.3,
+      "f",
+      "kick"
+     ]
+    ],
+    "fall": [
+     [
+      1.7,
+      "a"
+     ],
+     [
+      2.9,
+      "b"
+     ]
+    ],
+    "cue": [
+     [
+      1.6,
+      "hit"
+     ],
+     [
+      2.8,
+      "hit"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -4.6,
+      2.0,
+      7.4
+     ],
+     "to": [
+      -3.4,
+      1.9,
+      6.6
+     ],
+     "look": [
+      0,
+      1.2,
+      0.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "go": [
+     [
+      "c",
+      [
+       -0.9,
+       1.4
+      ],
+      3.0
+     ],
+     [
+      "d",
+      [
+       0.9,
+       1.4
+      ],
+      3.0
+     ]
+    ],
+    "act": [
+     [
+      0.9,
+      "f",
+      "sweep_low"
+     ]
+    ],
+    "fall": [
+     [
+      1.4,
+      "c"
+     ],
+     [
+      1.6,
+      "d"
+     ]
+    ],
+    "cue": [
+     [
+      1.4,
+      "hit"
+     ],
+     [
+      2.2,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.8,
+      2.4,
+      9.0
+     ],
+     "to": [
+      4.6,
+      2.8,
+      10.4
+     ],
+     "look": [
+      0,
+      1.2,
+      0
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "stage_begins": {
+  "place": "opera_stage",
+  "cast": {
+   "cao": {
+    "who": "cao"
+   },
+   "x": {
+    "role": "cao",
+    "seed": 1,
+    "name": "A man in the same robe"
+   },
+   "y": {
+    "role": "cao",
+    "seed": 1,
+    "name": "A man in the same robe"
+   },
+   "me": {
+    "me": true
+   }
+  },
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "cao",
+      [
+       0,
+       0.8
+      ],
+      0,
+      "idle"
+     ],
+     [
+      "x",
+      [
+       -3.0,
+       0.6
+      ],
+      10,
+      "idle"
+     ],
+     [
+      "y",
+      [
+       3.0,
+       0.6
+      ],
+      -10,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       0,
+       3.2
+      ],
+      180,
+      "idle"
+     ]
+    ],
+    "time": 4.2,
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.7,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      2.0,
+      2.6,
+      13.4
+     ],
+     "to": [
+      1.6,
+      2.3,
+      11.6
+     ],
+     "look": [
+      0,
+      1.4,
+      0.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -1.09,
+      1.55,
+      2.42
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "says": [
+     [
+      "cao",
+      "The Ghost, on my old stage. You have three hundred people here who paid for this. I hope that you know how to die loudly."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.09,
+      1.55,
+      2.38
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "You wrote every one of those orders."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.09,
+      1.55,
+      2.42
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "says": [
+     [
+      "cao",
+      "I did. In very good handwriting. If you win, I give up my seal in front of all of them. If you lose, they clap, and they go home."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 2.6,
+    "cam": {
+     "from": [
+      -4.8,
+      1.8,
+      5.2
+     ],
+     "to": [
+      -4.2,
+      1.8,
+      4.8
+     ],
+     "look": [
+      0,
+      1.3,
+      0.6
+     ],
+     "fov": 42
+    },
+    "says": [
+     [
+      "cao",
+      "Now. Which one of us are you going to hit?"
+     ]
+    ]
+   }
+  ]
+ },
+ "end_green_flag": {
+  "ends": "green_flag",
+  "place": "hideout",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "ferryman": {
+    "who": "ferryman"
+   }
+  },
+  "hour": 18.2,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       5.2
+      ],
+      180.0,
+      "idle"
+     ],
+     [
+      "ferryman",
+      [
+       1.0,
+       3.6
+      ],
+      0.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      5.01,
+      1.8,
+      3.16
+     ],
+     "to": [
+      4.36,
+      1.6,
+      3.89
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.4
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "Nobody saw you come in. And if they did, they saw my cousin."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.09,
+      1.55,
+      3.58
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "How many cousins do you have?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "This winter? Eleven."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.09,
+      1.55,
+      3.58
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "How does Cao send his orders? I didn't see one messenger on the street."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "Because they aren't on the street. Look up. Something runs over these roofs every morning, and it isn't a cat."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.36,
+      1.7,
+      4.91
+     ],
+     "to": [
+      5.42,
+      2.4,
+      6.27
+     ],
+     "look": [
+      1.0,
+      1.25,
+      4.4
+     ],
+     "fov": 38
+    }
+   }
+  ]
+ },
+ "end_roof_runner": {
+  "ends": "roof_runner",
+  "place": "reeds_square",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "yan": {
+    "who": "yan"
+   }
+  },
+  "hour": 16.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -4.0,
+       4.4
+      ],
+      -125.54,
+      "idle"
+     ],
+     [
+      "yan",
+      [
+       -5.4,
+       3.4
+      ],
+      54.46,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      -3.38,
+      1.8,
+      -0.09
+     ],
+     "to": [
+      -3.16,
+      1.6,
+      0.87
+     ],
+     "look": [
+      -4.7,
+      1.3,
+      3.9
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "So the merchants meet him at the theatre. And there's a ship that nobody may go near with a lamp."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.68,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "I know somebody who makes things like that. If he's alive, he's on it."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "You can't just walk up to it. In this city everybody watches everybody."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.68,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Then I need people who watch for me."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "Three. A blind man, a cook, and a woman who writes too well. I'll tell them that you're coming."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      -2.33,
+      1.7,
+      1.46
+     ],
+     "to": [
+      -0.61,
+      2.4,
+      1.39
+     ],
+     "look": [
+      -4.7,
+      1.25,
+      3.9
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!yan.dead"
+  ]
+ },
+ "end_ears": {
+  "ends": "ears",
+  "place": "teahouse",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "wen": {
+    "who": "wen"
+   }
+  },
+  "hour": 20.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       2.0,
+       9.4
+      ],
+      135.0,
+      "idle"
+     ],
+     [
+      "wen",
+      [
+       3.2,
+       8.2
+      ],
+      -45.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      6.31,
+      1.8,
+      10.76
+     ],
+     "to": [
+      5.34,
+      1.6,
+      10.82
+     ],
+     "look": [
+      2.6,
+      1.3,
+      8.8
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "You have a man who hears, a woman who opens a door, and me. That's more than the Grand Steward has. He only has people who are afraid of him."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Will you be all right?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "I'll go back tomorrow and write very neatly, as always. Please go to my teacher. She works late, and she thinks that nobody would dare."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.62,
+      1.7,
+      11.54
+     ],
+     "to": [
+      4.4,
+      2.4,
+      13.25
+     ],
+     "look": [
+      2.6,
+      1.25,
+      8.8
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!wen.dead"
+  ]
+ },
+ "end_reader_warned": {
+  "ends": "reader",
+  "when": [
+   "fate lin warned"
+  ],
+  "place": "harbour",
+  "cast": {
+   "lin": {
+    "who": "lin"
+   },
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 18.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "lin",
+      [
+       -29.0,
+       1.6
+      ],
+      60,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       -27.6,
+       2.6
+      ],
+      -125,
+      "idle"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -24.63,
+      2.6,
+      7.34
+     ],
+     "to": [
+      -25.32,
+      2.0,
+      6.36
+     ],
+     "look": [
+      -28.3,
+      1.25,
+      2.1
+     ],
+     "fov": 44
+    },
+    "time": 3.8
+   },
+   {
+    "cam": {
+     "from": [
+      -28.21,
+      1.55,
+      3.38
+     ],
+     "look": "lin",
+     "fov": 29
+    },
+    "says": [
+     [
+      "lin",
+      "Eleven years of paper. It burned for less than an hour."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -28.3,
+      1.55,
+      0.78
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "What was in the letter on your desk?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -28.21,
+      1.55,
+      3.38
+     ],
+     "look": "lin",
+     "fov": 29
+    },
+    "says": [
+     [
+      "lin",
+      "His handwriting. He writes every order, and he keeps a powder maker on a ship. I sent him one question too many."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -28.21,
+      1.55,
+      3.38
+     ],
+     "look": "lin",
+     "fov": 29
+    },
+    "says": [
+     [
+      "lin",
+      "But look at the marks, if you ever hold one of his orders. He writes them. Somebody else signs them. I never dared to ask who."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.8,
+    "cam": {
+     "from": [
+      -24.8,
+      2.0,
+      6.4
+     ],
+     "to": [
+      -23.4,
+      3.4,
+      8.4
+     ],
+     "look": [
+      -28.3,
+      1.3,
+      2.1
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_reader_dead": {
+  "ends": "reader",
+  "place": "teahouse",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "wen": {
+    "who": "wen"
+   }
+  },
+  "hour": 19.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       2.0,
+       9.4
+      ],
+      135.0,
+      "idle"
+     ],
+     [
+      "wen",
+      [
+       3.2,
+       8.2
+      ],
+      -45.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      6.31,
+      1.8,
+      10.76
+     ],
+     "to": [
+      5.34,
+      1.6,
+      10.82
+     ],
+     "look": [
+      2.6,
+      1.3,
+      8.8
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "She's dead. They say that it was the Ghost. Please tell me that they're lying."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "The letter on her desk is from Cao. He writes the lists, and he keeps a powder maker on a ship."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "That isn't what I asked you."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "I know."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.62,
+      1.7,
+      11.54
+     ],
+     "to": [
+      4.4,
+      2.4,
+      13.25
+     ],
+     "look": [
+      2.6,
+      1.25,
+      8.8
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "fate lin dead",
+   "!wen.dead"
+  ]
+ },
+ "end_reader_taken": {
+  "ends": "reader",
+  "place": "teahouse",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "wen": {
+    "who": "wen"
+   }
+  },
+  "hour": 19.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       2.0,
+       9.4
+      ],
+      135.0,
+      "idle"
+     ],
+     [
+      "wen",
+      [
+       3.2,
+       8.2
+      ],
+      -45.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      6.31,
+      1.8,
+      10.76
+     ],
+     "to": [
+      5.34,
+      1.6,
+      10.82
+     ],
+     "look": [
+      2.6,
+      1.3,
+      8.8
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "They came for her last night. I heard it in the archive, and I went on writing. I didn't even stop."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "There was a letter on her desk. It's from Cao himself. He keeps a powder maker on a ship in the harbour."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "Then stop him. Stop him soon. I've written forty orders this week, and I can't write slowly enough."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.62,
+      1.7,
+      11.54
+     ],
+     "to": [
+      4.4,
+      2.4,
+      13.25
+     ],
+     "look": [
+      2.6,
+      1.25,
+      8.8
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "fate lin taken",
+   "!wen.dead"
+  ]
+ },
+ "end_reader_alone": {
+  "ends": "reader",
+  "when": [
+   "wen.dead"
+  ],
+  "place": "harbour",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 18.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -28,
+       2.4
+      ],
+      180,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.96,
+      1.75,
+      -1.12
+     ],
+     "to": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -27.21,
+      1.55,
+      0.62
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "It's Cao who writes the lists. And he keeps a powder maker on a ship."
+     ],
+     [
+      "me",
+      "That can only be Pike."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "to": [
+      -32.3,
+      3.2,
+      -1.78
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_thunder_master_with": {
+  "ends": "thunder_master",
+  "when": [
+   "pike.with",
+   "!pike.dead"
+  ],
+  "place": "hideout",
+  "cast": {
+   "pike": {
+    "who": "pike"
+   },
+   "ferryman": {
+    "who": "ferryman"
+   },
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 8.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "pike",
+      [
+       -2.8,
+       4.0
+      ],
+      71.57,
+      "idle"
+     ],
+     [
+      "ferryman",
+      [
+       -1.1,
+       3.6
+      ],
+      -48.81,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       -1.9,
+       5.4
+      ],
+      180.0,
+      "idle"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -8.1,
+      2.6,
+      4.3
+     ],
+     "to": [
+      -6.9,
+      2.0,
+      4.3
+     ],
+     "look": [
+      -1.9,
+      1.25,
+      4.3
+     ],
+     "fov": 44
+    },
+    "time": 3.8
+   },
+   {
+    "cam": {
+     "from": [
+      -2.97,
+      1.55,
+      3.04
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "I found him in the river, as we agreed. He sank twice, and he apologised both times."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.99,
+      1.55,
+      5.06
+     ],
+     "look": "pike",
+     "fov": 29
+    },
+    "says": [
+     [
+      "pike",
+      "I made powder for them for forty days. I kept telling myself that somebody would come."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.32,
+      1.55,
+      4.25
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Somebody came. How much did you make?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.99,
+      1.55,
+      5.06
+     ],
+     "look": "pike",
+     "fov": 29
+    },
+    "says": [
+     [
+      "pike",
+      "Enough for a wall. He never told me which one. But he goes to the theatre every week, and he comes back with silver."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      -7.2,
+      1.9,
+      4.5
+     ],
+     "to": [
+      -9.4,
+      2.9,
+      4.7
+     ],
+     "look": [
+      -1.9,
+      1.2,
+      4.3
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_thunder_master_against": {
+  "ends": "thunder_master",
+  "when": [
+   "pike.against",
+   "!pike.dead"
+  ],
+  "place": "harbour",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 18.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -28,
+       2.4
+      ],
+      180,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.96,
+      1.75,
+      -1.12
+     ],
+     "to": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -27.21,
+      1.55,
+      0.62
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "He's alive, and he made powder for them. I couldn't look at him."
+     ],
+     [
+      "me",
+      "The powder is wet. Now I'll find out who pays for all this."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "to": [
+      -32.3,
+      3.2,
+      -1.78
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_thunder_master": {
+  "ends": "thunder_master",
+  "place": "harbour",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 18.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -28,
+       2.4
+      ],
+      180,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.96,
+      1.75,
+      -1.12
+     ],
+     "to": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -27.21,
+      1.55,
+      0.62
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Owens. Now Pike."
+     ],
+     [
+      "me",
+      "There were five of us in that truck. I'm going to finish this."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      -30.15,
+      1.7,
+      -0.74
+     ],
+     "to": [
+      -32.3,
+      3.2,
+      -1.78
+     ],
+     "look": [
+      -28,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_curtain": {
+  "ends": "curtain",
+  "place": "opera_back",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "feng": {
+    "who": "feng"
+   }
+  },
+  "hour": 22.8,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       0.1,
+       0.2
+      ],
+      66.8,
+      "idle"
+     ],
+     [
+      "feng",
+      [
+       1.5,
+       0.8
+      ],
+      -113.2,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      0.36,
+      1.8,
+      4.68
+     ],
+     "to": [
+      -0.06,
+      1.6,
+      3.79
+     ],
+     "look": [
+      0.8,
+      1.3,
+      0.5
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      0.44,
+      1.55,
+      -0.84
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "So that's what they were laughing about. 400 silver a month, so that people go hungry."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.16,
+      1.55,
+      1.84
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "His guards aren't paid. His books are at home. And you say that he can't say no to a stage."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.44,
+      1.55,
+      -0.84
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "You're making a list. My teacher did that too, before a fight."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.16,
+      1.55,
+      1.84
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Which way would you take?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.44,
+      1.55,
+      -0.84
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "I'm an actress. I'd take the one that people will still talk about in a hundred years. But look at him first. There's a fire tower at the end of his street."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      -0.99,
+      1.7,
+      3.39
+     ],
+     "to": [
+      -2.66,
+      2.4,
+      3.83
+     ],
+     "look": [
+      0.8,
+      1.25,
+      0.5
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!feng.dead"
+  ]
+ },
+ "end_curtain_alone": {
+  "ends": "curtain",
+  "when": [
+   "feng.dead"
+  ],
+  "place": "opera_back",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 22.8,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       0.6
+      ],
+      20,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      4.99,
+      2.2,
+      2.89
+     ],
+     "to": [
+      4.09,
+      1.9,
+      2.81
+     ],
+     "look": [
+      1.0,
+      1.3,
+      0.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      0.86,
+      1.55,
+      2.55
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "400 silver a month, so that people go hungry. It's all in this book."
+     ],
+     [
+      "me",
+      "Now for the man who takes the money."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      4.09,
+      1.9,
+      2.81
+     ],
+     "to": [
+      6.47,
+      3.2,
+      3.06
+     ],
+     "look": [
+      1.0,
+      1.3,
+      0.6
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_steward_dead": {
+  "ends": "steward",
+  "when": [
+   "fate cao dead"
+  ],
+  "place": "steward_gate",
+  "cast": {
+   "rong": {
+    "role": "guard_captain",
+    "seed": 640,
+    "name": "Captain Rong"
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 11.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "rong",
+      [
+       0.2,
+       4.2
+      ],
+      -6.34,
+      "idle"
+     ],
+     [
+      "p",
+      [
+       -1.9,
+       6.0
+      ],
+      90.0,
+      "listen"
+     ],
+     [
+      "w",
+      [
+       1.9,
+       6.4
+      ],
+      -101.89,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       -0.3,
+       7.6
+      ],
+      169.38,
+      "listen"
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.21,
+      3.2,
+      12.89
+     ],
+     "to": [
+      2.54,
+      2.3,
+      11.44
+     ],
+     "look": [
+      0,
+      1.25,
+      6
+     ],
+     "fov": 44
+    },
+    "time": 4.4,
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.7,
+      "drum"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.97,
+      1.55,
+      5.57
+     ],
+     "look": "rong",
+     "fov": 29
+    },
+    "says": [
+     [
+      "rong",
+      "Go home. The Grand Steward is dead. There is nobody here who can take your papers."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.65,
+      1.55,
+      5.11
+     ],
+     "look": "w",
+     "fov": 29
+    },
+    "says": [
+     [
+      "w",
+      "Then who says when the granary opens?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.97,
+      1.55,
+      5.57
+     ],
+     "look": "rong",
+     "fov": 29
+    },
+    "says": [
+     [
+      "rong",
+      "I don't know. Nobody has ever asked me that."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.97,
+      1.55,
+      6.12
+     ],
+     "look": "o",
+     "fov": 29
+    },
+    "says": [
+     [
+      "o",
+      "The key hangs in the gatehouse. I made that lock. I could find it, if you all looked the other way."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.0,
+    "cam": {
+     "from": [
+      3.0,
+      2.2,
+      12.0
+     ],
+     "to": [
+      4.4,
+      4.6,
+      15.6
+     ],
+     "look": [
+      0,
+      1.4,
+      6
+     ],
+     "fov": 44
+    }
+   }
+  ],
+  "next": [
+   "end_act_4",
+   "end_act_4_wen",
+   "end_act_4_alone",
+   "end_act_4_gate"
+  ]
+ },
+ "end_steward_beaten": {
+  "ends": "steward",
+  "when": [
+   "fate cao beaten"
+  ],
+  "place": "opera_stage",
+  "cast": {
+   "cao": {
+    "role": "cao",
+    "seed": 1,
+    "name": "Grand Steward Cao"
+   },
+   "feng": {
+    "who": "feng"
+   },
+   "me": {
+    "me": true
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 21.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "cao",
+      [
+       0.9,
+       1.2
+      ],
+      -60,
+      "kneel"
+     ],
+     [
+      "feng",
+      [
+       -0.6,
+       1.8
+      ],
+      115,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       2.6,
+       2.6
+      ],
+      -120,
+      "idle"
+     ],
+     [
+      "p",
+      [
+       -3.2,
+       8.6
+      ],
+      165,
+      "listen"
+     ],
+     [
+      "w",
+      [
+       0.6,
+       9.0
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       3.2,
+       8.6
+      ],
+      195,
+      "listen"
+     ]
+    ],
+    "time": 4.4,
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.7,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -4.6,
+      2.2,
+      12.6
+     ],
+     "to": [
+      -3.2,
+      2.0,
+      11.0
+     ],
+     "look": [
+      0.4,
+      1.2,
+      2.2
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -1.19,
+      1.55,
+      1.05
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "says": [
+     [
+      "cao",
+      "The seal of the Grand Steward. It is heavier than it looks. I always liked that about it."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.33,
+      1.55,
+      2.11
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "You fell on the left side. Our teacher would have been pleased."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.19,
+      1.55,
+      1.05
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "says": [
+     [
+      "cao",
+      "He told me to stay on the stage. He said that out there I would do harm. It was the only thing that he was ever right about."
+     ]
+    ]
+   },
+   {
+    "time": 3.6,
+    "cam": {
+     "from": [
+      0.6,
+      1.8,
+      5.0
+     ],
+     "to": [
+      0.6,
+      1.8,
+      5.6
+     ],
+     "look": [
+      0.3,
+      1.3,
+      9.0
+     ],
+     "fov": 44
+    },
+    "says": [
+     [
+      "o",
+      "Is that still the play?"
+     ],
+     [
+      "w",
+      "No. That's really him."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.0,
+    "cue": [
+     [
+      0.4,
+      "drum"
+     ],
+     [
+      1.2,
+      "drum"
+     ],
+     [
+      2.0,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.6,
+      2.6,
+      12.0
+     ],
+     "to": [
+      5.0,
+      4.4,
+      15.0
+     ],
+     "look": [
+      0.4,
+      1.4,
+      2.0
+     ],
+     "fov": 44
+    }
+   }
+  ],
+  "next": [
+   "end_act_4",
+   "end_act_4_wen",
+   "end_act_4_alone",
+   "end_act_4_gate"
+  ]
+ },
+ "end_steward_exposed": {
+  "ends": "steward",
+  "when": [
+   "fate cao exposed"
+  ],
+  "place": "steward_gate",
+  "cast": {
+   "cao": {
+    "who": "cao"
+   },
+   "rong": {
+    "role": "guard_captain",
+    "seed": 640,
+    "name": "Captain Rong"
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 7.3,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "cao",
+      [
+       0.5,
+       3.6
+      ],
+      -14.04,
+      "idle"
+     ],
+     [
+      "rong",
+      [
+       -0.9,
+       3.4
+      ],
+      22.25,
+      "idle"
+     ],
+     [
+      "p",
+      [
+       -2.2,
+       6.4
+      ],
+      109.98,
+      "listen"
+     ],
+     [
+      "w",
+      [
+       2.2,
+       6.2
+      ],
+      -105.26,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       0.0,
+       7.9
+      ],
+      180.0,
+      "listen"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -3.66,
+      3.0,
+      12.49
+     ],
+     "to": [
+      -2.91,
+      2.2,
+      11.07
+     ],
+     "look": [
+      0,
+      1.25,
+      5.6
+     ],
+     "fov": 44
+    },
+    "time": 4.4
+   },
+   {
+    "cam": {
+     "from": [
+      1.09,
+      1.55,
+      6.28
+     ],
+     "look": "o",
+     "fov": 29
+    },
+    "says": [
+     [
+      "o",
+      "Here it says: Reeds, eleven houses, no rice, to save 40 silver. I live in one of those houses."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.95,
+      1.55,
+      4.9
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "says": [
+     [
+      "cao",
+      "That is a private book. Take it down. Take all of them down."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.3,
+      1.55,
+      5.31
+     ],
+     "look": "rong",
+     "fov": 29
+    },
+    "says": [
+     [
+      "rong",
+      "There are four hundred, Excellency. There's one on your own door."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.93,
+      1.55,
+      4.72
+     ],
+     "look": "w",
+     "fov": 29
+    },
+    "says": [
+     [
+      "w",
+      "Read the next line, old man. Louder."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.3,
+      1.55,
+      5.31
+     ],
+     "look": "rong",
+     "fov": 29
+    },
+    "says": [
+     [
+      "rong",
+      "Come with me, please. It will be an honour."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.0,
+    "cam": {
+     "from": [
+      -3.4,
+      2.2,
+      11.6
+     ],
+     "to": [
+      -4.8,
+      4.6,
+      15.0
+     ],
+     "look": [
+      0,
+      1.4,
+      5.6
+     ],
+     "fov": 44
+    }
+   }
+  ],
+  "next": [
+   "end_act_4",
+   "end_act_4_wen",
+   "end_act_4_alone",
+   "end_act_4_gate"
+  ]
+ },
+ "end_steward_taken": {
+  "ends": "steward",
+  "when": [
+   "fate cao taken"
+  ],
+  "place": "palace_square",
+  "cast": {
+   "cao": {
+    "who": "cao"
+   },
+   "me": {
+    "me": true
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 8.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "cao",
+      [
+       0,
+       -4.0
+      ],
+      0,
+      "idle"
+     ],
+     [
+      "w",
+      [
+       2.6,
+       4.0
+      ],
+      200,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       -2.6,
+       4.2
+      ],
+      160,
+      "listen"
+     ],
+     [
+      "p",
+      [
+       0.6,
+       5.8
+      ],
+      185,
+      "listen"
+     ],
+     [
+      "me",
+      [
+       -5.6,
+       2.0
+      ],
+      110,
+      "idle"
+     ]
+    ],
+    "time": 5.0,
+    "go": [
+     [
+      "cao",
+      [
+       0,
+       0.6
+      ],
+      0.9
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.6,
+      2.0,
+      10.2
+     ],
+     "to": [
+      3.0,
+      1.9,
+      9.0
+     ],
+     "look": [
+      0,
+      1.3,
+      -0.6
+     ],
+     "fov": 40
+    },
+    "says": [
+     [
+      "cao",
+      "Rice, nine thousand one hundred bushels. Reported to the Emperor: none."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.2,
+      1.55,
+      2.6
+     ],
+     "look": "cao",
+     "fov": 29
+    },
+    "put": [
+     [
+      "cao",
+      [
+       0,
+       0.6
+      ],
+      0,
+      "idle"
+     ]
+    ],
+    "says": [
+     [
+      "cao",
+      "Wheat, three thousand and forty. Reported: none. General Wu, nine letters. Answered: none."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.4,
+      1.55,
+      2.2
+     ],
+     "look": "o",
+     "fov": 29
+    },
+    "says": [
+     [
+      "o",
+      "He reads it nicely."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.6,
+      1.55,
+      3.8
+     ],
+     "look": "p",
+     "fov": 29
+    },
+    "says": [
+     [
+      "p",
+      "He ought to. He wrote it."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.2,
+    "cam": {
+     "from": [
+      -3.4,
+      2.2,
+      9.0
+     ],
+     "to": [
+      -4.8,
+      4.6,
+      12.4
+     ],
+     "look": [
+      0,
+      1.4,
+      1.4
+     ],
+     "fov": 44
+    }
+   }
+  ],
+  "next": [
+   "end_act_4",
+   "end_act_4_wen",
+   "end_act_4_alone",
+   "end_act_4_gate"
+  ]
+ },
+ "end_act_4": {
+  "ends": "",
+  "when": [
+   "!wen.dead",
+   "!yan.dead"
+  ],
+  "place": "hideout",
+  "cast": {
+   "wen": {
+    "who": "wen"
+   },
+   "yan": {
+    "who": "yan"
+   },
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 17.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "wen",
+      [
+       0.2,
+       3.6
+      ],
+      45.0,
+      "idle"
+     ],
+     [
+      "yan",
+      [
+       1.9,
+       4.0
+      ],
+      -73.3,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       0.6,
+       5.4
+      ],
+      164.74,
+      "idle"
+     ]
+    ],
+    "cam": {
+     "from": [
+      7.5,
+      2.8,
+      4.3
+     ],
+     "to": [
+      6.1,
+      2.0,
+      4.3
+     ],
+     "look": [
+      0.9,
+      1.25,
+      4.3
+     ],
+     "fov": 44
+    },
+    "time": 4.4
+   },
+   {
+    "cam": {
+     "from": [
+      -0.37,
+      1.55,
+      5.46
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "I've read all of it. Every order in eleven years. The lists, the grain, the army, the powder. He wrote each one himself."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.37,
+      1.55,
+      5.46
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "But look at the red mark at the end. He never signed. He couldn't. An order without that mark is only paper."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.47,
+      1.55,
+      4.84
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "And whose mark is it?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.37,
+      1.55,
+      5.46
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "It's the same hand on every page. It's the Emperor's."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.48,
+      1.55,
+      2.66
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "The Emperor? He's a man on a coin. I didn't think that he had hands."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.47,
+      1.55,
+      4.84
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Somebody put that paper in front of him four thousand times. I want to know if he ever read one."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.8,
+    "cam": {
+     "from": [
+      6.3,
+      2.0,
+      4.4
+     ],
+     "to": [
+      9.0,
+      3.0,
+      4.6
+     ],
+     "look": [
+      0.9,
+      1.2,
+      4.3
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_act_4_wen": {
+  "ends": "",
+  "place": "hideout",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "wen": {
+    "who": "wen"
+   }
+  },
+  "hour": 17.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       5.2
+      ],
+      180.0,
+      "idle"
+     ],
+     [
+      "wen",
+      [
+       1.0,
+       3.6
+      ],
+      0.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      5.01,
+      1.8,
+      3.16
+     ],
+     "to": [
+      4.36,
+      1.6,
+      3.89
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.4
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "I've read all of it. Every order in eleven years. The lists, the grain, the army, the powder. He wrote each one himself."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "But look at the red mark at the end. He never signed. He couldn't. An order without that mark is only paper."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.09,
+      1.55,
+      3.58
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "And whose mark is it?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "It's the same hand on every page. It's the Emperor's."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.09,
+      1.55,
+      3.58
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Somebody put that paper in front of him four thousand times. I want to know if he ever read one."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.36,
+      1.7,
+      4.91
+     ],
+     "to": [
+      5.42,
+      2.4,
+      6.27
+     ],
+     "look": [
+      1.0,
+      1.25,
+      4.4
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!wen.dead",
+   "yan.dead"
+  ]
+ },
+ "end_act_4_alone": {
+  "ends": "",
+  "when": [
+   "wen.dead"
+  ],
+  "place": "hideout",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 17.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       4.6
+      ],
+      55,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      5.58,
+      2.2,
+      4.19
+     ],
+     "to": [
+      4.8,
+      1.9,
+      4.64
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      2.0,
+      1.55,
+      6.27
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Every order in eleven years. Cao wrote all of them himself."
+     ],
+     [
+      "me",
+      "But he never signed one. The red mark at the end is always the same, and it isn't his. It's the Emperor's."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      4.8,
+      1.9,
+      4.64
+     ],
+     "to": [
+      6.89,
+      3.2,
+      3.47
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.6
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_act_4_gate": {
+  "ends": "",
+  "place": "palace_square",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   },
+   "g": {
+    "role": "imperial",
+    "seed": 644,
+    "name": "A palace guard",
+    "hold": "spear"
+   },
+   "e0": {
+    "role": "townswoman",
+    "seed": 650,
+    "name": ""
+   },
+   "e1": {
+    "role": "townsman",
+    "seed": 651,
+    "name": ""
+   },
+   "e2": {
+    "role": "farmer",
+    "seed": 652,
+    "name": ""
+   },
+   "e3": {
+    "role": "elder",
+    "seed": 653,
+    "name": ""
+   },
+   "e4": {
+    "role": "townswoman",
+    "seed": 654,
+    "name": ""
+   },
+   "e5": {
+    "role": "servant",
+    "seed": 655,
+    "name": ""
+   },
+   "e6": {
+    "role": "townsman",
+    "seed": 656,
+    "name": ""
+   },
+   "e7": {
+    "role": "farmer",
+    "seed": 657,
+    "name": ""
+   }
+  },
+  "hour": 9.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "w",
+      [
+       -1.8,
+       1.0
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       0.2,
+       1.8
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "p",
+      [
+       2.0,
+       0.9
+      ],
+      185,
+      "listen"
+     ],
+     [
+      "me",
+      [
+       -0.6,
+       4.2
+      ],
+      180,
+      "idle"
+     ],
+     [
+      "g",
+      [
+       3.8,
+       -1.6
+      ],
+      10,
+      "guard"
+     ],
+     [
+      "e0",
+      [
+       -9.5,
+       3.0
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e1",
+      [
+       -6.8,
+       4.8
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e2",
+      [
+       -4.1,
+       6.6
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e3",
+      [
+       -1.3999999999999986,
+       3.9
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e4",
+      [
+       1.3000000000000007,
+       5.7
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e5",
+      [
+       4.0,
+       3.0
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e6",
+      [
+       6.700000000000003,
+       4.8
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "e7",
+      [
+       9.400000000000002,
+       6.6
+      ],
+      180,
+      "listen"
+     ]
+    ],
+    "time": 5.4,
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.7,
+      "drum"
+     ],
+     [
+      3.1,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      5.2,
+      2.0,
+      11.6
+     ],
+     "to": [
+      4.2,
+      3.0,
+      10.2
+     ],
+     "look": [
+      0,
+      4.5,
+      -34
+     ],
+     "fov": 50
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.47,
+      1.55,
+      -0.03
+     ],
+     "look": "o",
+     "fov": 29
+    },
+    "says": [
+     [
+      "o",
+      "The palace gate. It's open. I'm seventy-one, and I've never seen what is behind it."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -2.47,
+      1.55,
+      -0.83
+     ],
+     "look": "w",
+     "fov": 29
+    },
+    "says": [
+     [
+      "w",
+      "Is he coming out?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.46,
+      1.55,
+      0.32
+     ],
+     "look": "g",
+     "fov": 29
+    },
+    "says": [
+     [
+      "g",
+      "There's nobody to come out. His Majesty has been in Lingzhou since the autumn. It's warmer there."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.4,
+      1.55,
+      2.6
+     ],
+     "look": "me",
+     "fov": 28
+    },
+    "says": [
+     [
+      "me",
+      "Lingzhou. I've been looking at his wall since the first day."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 5.0,
+    "cam": {
+     "from": [
+      -2.0,
+      2.2,
+      9.0
+     ],
+     "to": [
+      -1.0,
+      7.0,
+      14.0
+     ],
+     "look": [
+      0,
+      3.0,
+      -30
+     ],
+     "fov": 48
+    }
+   }
+  ]
+ },
+ "end_capital_home": {
+  "ends": "capital_home",
+  "place": "hideout",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 17.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       4.6
+      ],
+      55,
+      "idle"
+     ]
+    ],
+    "time": 3.4,
+    "cam": {
+     "from": [
+      5.58,
+      2.2,
+      4.19
+     ],
+     "to": [
+      4.8,
+      1.9,
+      4.64
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      2.0,
+      1.55,
+      6.27
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Four walls, a stove, and a green flag."
+     ],
+     [
+      "me",
+      "It's the first place in this city where nobody has written down my name."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      4.8,
+      1.9,
+      4.64
+     ],
+     "to": [
+      6.89,
+      3.2,
+      3.47
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.6
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_grain_ship": {
+  "ends": "grain_ship",
+  "place": "hideout",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "ferryman": {
+    "who": "ferryman"
+   }
+  },
+  "hour": 18.2,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       1.0,
+       5.2
+      ],
+      180.0,
+      "idle"
+     ],
+     [
+      "ferryman",
+      [
+       1.0,
+       3.6
+      ],
+      0.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      5.01,
+      1.8,
+      3.16
+     ],
+     "to": [
+      4.36,
+      1.6,
+      3.89
+     ],
+     "look": [
+      1.0,
+      1.3,
+      4.4
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "Do you smell that? That's rice. I'd forgotten that a whole street can smell of rice."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      2.09,
+      1.55,
+      3.58
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Won't they look for it?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.09,
+      1.55,
+      5.22
+     ],
+     "look": "ferryman",
+     "fov": 29
+    },
+    "says": [
+     [
+      "ferryman",
+      "They'd have to look in 160 pots. And by tomorrow it will all be gone. Here, sit down. There's a bowl for you too."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.36,
+      1.7,
+      4.91
+     ],
+     "to": [
+      5.42,
+      2.4,
+      6.27
+     ],
+     "look": [
+      1.0,
+      1.25,
+      4.4
+     ],
+     "fov": 38
+    }
+   }
+  ]
+ },
+ "end_swallow_race": {
+  "ends": "swallow_race",
+  "place": "reeds_square",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "yan": {
+    "who": "yan"
+   }
+  },
+  "hour": 17.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -4.0,
+       4.4
+      ],
+      -125.54,
+      "idle"
+     ],
+     [
+      "yan",
+      [
+       -5.4,
+       3.4
+      ],
+      54.46,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      -3.38,
+      1.8,
+      -0.09
+     ],
+     "to": [
+      -3.16,
+      1.6,
+      0.87
+     ],
+     "look": [
+      -4.7,
+      1.3,
+      3.9
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "My knee hurts. Does your knee hurt?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.68,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Both of them."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "Good. I thought that I was getting old. I'm glad you don't give up. Most people wave from the first roof and go home."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.68,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Do you ever stop?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -4.72,
+      1.55,
+      5.23
+     ],
+     "look": "yan",
+     "fov": 29
+    },
+    "says": [
+     [
+      "yan",
+      "In the evening I sit at the teahouse with Wen. She talks, and I eat. Come by some time."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      -2.33,
+      1.7,
+      1.46
+     ],
+     "to": [
+      -0.61,
+      2.4,
+      1.39
+     ],
+     "look": [
+      -4.7,
+      1.25,
+      3.9
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!yan.dead"
+  ]
+ },
+ "end_teachers_box": {
+  "ends": "teachers_box",
+  "place": "teahouse",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "wen": {
+    "who": "wen"
+   }
+  },
+  "hour": 20.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       2.0,
+       9.4
+      ],
+      135.0,
+      "idle"
+     ],
+     [
+      "wen",
+      [
+       3.2,
+       8.2
+      ],
+      -45.0,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      6.31,
+      1.8,
+      10.76
+     ],
+     "to": [
+      5.34,
+      1.6,
+      10.82
+     ],
+     "look": [
+      2.6,
+      1.3,
+      8.8
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "There's a note at the bottom. It says: Wen, stop copying, and write something."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Will you?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.29,
+      1.55,
+      8.57
+     ],
+     "look": "wen",
+     "fov": 29
+    },
+    "says": [
+     [
+      "wen",
+      "I've been trying since you sat down. I've got one line. It's about a man who comes to a teahouse and never drinks his tea."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      4.62,
+      1.7,
+      11.54
+     ],
+     "to": [
+      4.4,
+      2.4,
+      13.25
+     ],
+     "look": [
+      2.6,
+      1.25,
+      8.8
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!wen.dead"
+  ]
+ },
+ "end_stage_lessons": {
+  "ends": "stage_lessons",
+  "place": "opera_back",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "feng": {
+    "who": "feng"
+   }
+  },
+  "hour": 16.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       0.1,
+       0.2
+      ],
+      66.8,
+      "idle"
+     ],
+     [
+      "feng",
+      [
+       1.5,
+       0.8
+      ],
+      -113.2,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      0.36,
+      1.8,
+      4.68
+     ],
+     "to": [
+      -0.06,
+      1.6,
+      3.79
+     ],
+     "look": [
+      0.8,
+      1.3,
+      0.5
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      0.44,
+      1.55,
+      -0.84
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "My teacher said that there are only two kinds of fights. The ones that people watch, and the ones that nobody should have to."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      1.16,
+      1.55,
+      1.84
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Which kind are mine?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      0.44,
+      1.55,
+      -0.84
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "I haven't decided. But if you ever get tired of the second kind, I've got a robe in your size."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.6,
+    "cam": {
+     "from": [
+      -0.99,
+      1.7,
+      3.39
+     ],
+     "to": [
+      -2.66,
+      2.4,
+      3.83
+     ],
+     "look": [
+      0.8,
+      1.25,
+      0.5
+     ],
+     "fov": 38
+    }
+   }
+  ],
+  "when": [
+   "!feng.dead"
+  ]
+ },
+ "end_stage_part": {
+  "ends": "stage_part",
+  "when": [
+   "!feng.dead"
+  ],
+  "place": "opera_stage",
+  "cast": {
+   "feng": {
+    "who": "feng"
+   },
+   "me": {
+    "me": true
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 21.8,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "feng",
+      [
+       -0.8,
+       2.4
+      ],
+      10,
+      "idle"
+     ],
+     [
+      "me",
+      [
+       0.8,
+       2.4
+      ],
+      -10,
+      "idle"
+     ],
+     [
+      "p",
+      [
+       -2.4,
+       8.8
+      ],
+      175,
+      "listen"
+     ],
+     [
+      "w",
+      [
+       0.2,
+       9.4
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       2.6,
+       8.8
+      ],
+      185,
+      "listen"
+     ]
+    ],
+    "time": 4.2,
+    "act": [
+     [
+      1.4,
+      "feng",
+      "bow"
+     ],
+     [
+      1.7,
+      "me",
+      "bow"
+     ]
+    ],
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.1,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.4,
+      2.0,
+      12.8
+     ],
+     "to": [
+      2.6,
+      1.9,
+      11.4
+     ],
+     "look": [
+      0,
+      1.3,
+      2.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.47,
+      1.55,
+      7.57
+     ],
+     "look": "w",
+     "fov": 29
+    },
+    "says": [
+     [
+      "w",
+      "He was so angry! Where did they find him?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.59,
+      1.55,
+      4.18
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "Bow again. They'll stop when you look bored."
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -0.55,
+      1.55,
+      3.8
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "How long do I have to stand here?"
+     ]
+    ]
+   },
+   {
+    "cam": {
+     "from": [
+      -1.59,
+      1.55,
+      4.18
+     ],
+     "look": "feng",
+     "fov": 29
+    },
+    "says": [
+     [
+      "feng",
+      "I've been standing here for eighteen years."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.8,
+    "cam": {
+     "from": [
+      -2.8,
+      2.0,
+      11.0
+     ],
+     "to": [
+      -4.2,
+      3.6,
+      13.6
+     ],
+     "look": [
+      0,
+      1.3,
+      2.4
+     ],
+     "fov": 42
+    }
+   }
+  ]
+ }
+}

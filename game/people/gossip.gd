@@ -7,31 +7,100 @@ const EARSHOT := 9.0
 const SET_UP := 48.0
 
 var game: Node3D
+## What can be overheard in this place.
+var rows: Array = []
 var _scenes: Array[Dictionary] = []
 var _clock := 2.0
 var _street := 12.0
+## Where each exchange belongs. Found once: asking the map costs a millisecond.
+var _places := {}
+var _after := {}
+var _kept: Variant = null
+## How far he had heard one that broke off: they take it up again from there.
+var _reached := {}
 
 
 func setup(of: Node3D) -> void:
 	game = of
+	rows = game.story.here(game.story.gossip)
+	for x: Dictionary in rows:
+		if x.has("place"): _places[x.id] = game.spot(x.place, x.get("off", [0, 0, 0]))
 
 
 func tick(dt: float) -> void:
 	_clock -= dt
 	_street -= dt
+	# When it is what he has been sent for, nobody keeps him waiting.
+	if _street > 1.0 and game.missions.now(game.missions.followed().get("id", "")).get("mark", {}).has("talkers"): _street = 1.0
 	if _clock <= 0.0:
 		_clock = 1.0
 		_seek()
 	for s in _scenes.duplicate(): _play(s, dt)
 
 
+## What a mission waits for is there whenever he comes, however he comes, unless
+## he is being chased.
+func _needed() -> void:
+	var at: Vector3 = game.player.global_position
+	for x: Dictionary in rows:
+		if not x.has("must") or x.id in game.state.heard or not game.story.holds(x.when): continue
+		var d: float = _places[x.id].distance_to(at)
+		if d > 70.0 or d < 3.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		# Where somebody was just frightened off, others come after a while.
+		if game.state.elapsed < float(_after.get(x.id, 0.0)): continue
+		_stage(x, _places[x.id])
+
+
+func place_of(id: String) -> Variant:
+	for s in _scenes: if s.x.id == id and is_instance_valid(s.who[0]): return (s.who[0].global_position + s.who[1].global_position) * 0.5
+	return _places.get(id)
+
+
+## Two who talk, or who stand as if they might, near enough to walk to.
+func nearest_talk() -> Variant:
+	var at: Vector3 = game.player.global_position
+	var best: Variant = null
+	var least := 90.0
+	for s in _scenes:
+		if is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(at) < least:
+			least = s.who[0].global_position.distance_to(at)
+			best = s.who[0].global_position
+	if best != null: return best
+	# The same as before for as long as they stand there.
+	if is_instance_valid(_kept) and _kept.up() and _kept.mood == _kept.Mood.BUSY and _kept.global_position.distance_to(at) < 60.0: return _kept.global_position
+	_kept = null
+	for p: Node3D in game.crowd.people:
+		if p.up() and p.mood == p.Mood.BUSY and p.stall.is_empty() and p.global_position.distance_to(at) < least and game.around(p.global_position, 3.4).any(func(o: Node3D) -> bool: return o != p and o.up() and o.is_in_group("townsfolk")):
+			least = p.global_position.distance_to(at)
+			best = p.global_position
+			_kept = p
+	return best
+
+
+## The talk that he is near, for the screen: {line, of, part, away, reach, must}.
+func hearing() -> Dictionary:
+	var at: Vector3 = game.player.global_position
+	for s in _scenes:
+		if not is_instance_valid(s.who[0]): continue
+		var d: float = s.who[0].global_position.distance_to(at)
+		if d < EARSHOT + 14.0 and s.x.has("must") or d < EARSHOT and s.line >= 0:
+			return {"line": maxi(0, s.line), "of": s.x.lines.size(), "away": d, "reach": EARSHOT, "must": s.x.has("must")}
+	return {}
+
+
+## Does he stand by some who talk about what he has been sent to hear?
+func listens() -> bool:
+	return _scenes.any(func(s: Dictionary) -> bool: return s.x.has("must") and is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(game.player.global_position) < EARSHOT + 4.0)
+
+
 func _seek() -> void:
+	_needed()
 	if _scenes.size() >= 2 or not game.watch.calm(): return
 	var at: Vector3 = game.player.global_position
-	for x: Dictionary in game.story.gossip:
-		if x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+	for x: Dictionary in rows:
+		if x.has("must") or x.id in game.state.heard or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
 		if x.has("place"):
-			var spot: Vector3 = game.spot(x.place, x.get("off", [0, 0, 0]))
+			var spot: Vector3 = _places[x.id]
 			var d := spot.distance_to(at)
 			if d > SET_UP or d < 13.0 or not game.story.holds(x.when): continue
 			if d < 30.0 and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
@@ -40,7 +109,7 @@ func _seek() -> void:
 	if _street > 0.0: return
 	var pair := _two_near(at)
 	if pair.is_empty(): return
-	for x: Dictionary in game.story.gossip:
+	for x: Dictionary in rows:
 		if x.has("place") or x.id in game.state.heard or not game.story.holds(x.when): continue
 		_street = 40.0
 		_scenes.append({"x": x, "who": pair, "line": -1, "left": 0.0, "lost": 0.0, "own": false})
@@ -52,9 +121,10 @@ func _seek() -> void:
 
 func _stage(x: Dictionary, spot: Vector3) -> void:
 	var who: Array[Node3D] = []
-	for i in 2:
+	var many: int = x.who.size()
+	for i in many:
 		var role: String = x.who[i]
-		var at: Vector3 = game.ways.nearest(spot + Vector3(0.65 if i else -0.65, 0, 0))
+		var at: Vector3 = game.ways.nearest(spot + Vector3(-0.65, 0, 0).rotated(Vector3.UP, TAU * i / many) * (1.0 if many < 3 else 1.25))
 		var p: Node3D
 		if role in ["guard", "guard_captain", "imperial"]:
 			p = game.watch._enlist({"kind": "post", "at": at, "yaw": 0.0}, at, false, role == "guard_captain")
@@ -66,7 +136,7 @@ func _stage(x: Dictionary, spot: Vector3) -> void:
 			p.add_to_group("townsfolk")
 			p.mood = p.Mood.CHAT
 		who.append(p)
-	_scenes.append({"x": x, "who": who, "line": -1, "left": 0.0, "lost": 0.0, "own": true})
+	_scenes.append({"x": x, "who": who, "line": int(_reached.get(x.id, 0)) - 1, "left": 0.0, "lost": 0.0, "own": true})
 
 
 func _two_near(at: Vector3) -> Array:
@@ -78,13 +148,13 @@ func _two_near(at: Vector3) -> Array:
 
 
 func _play(s: Dictionary, dt: float) -> void:
-	var a: Variant = s.who[0]
-	var b: Variant = s.who[1]
-	if not is_instance_valid(a) or not is_instance_valid(b) or not a.up() or not b.up() or _upset(a) or _upset(b):
+	if s.who.any(func(p: Variant) -> bool: return not is_instance_valid(p) or not p.up() or _upset(p)):
 		_end(s)
 		return
-	a.face(b.global_position)
-	b.face(a.global_position)
+	for p: Node3D in s.who: if p.is_in_group("watch"): p.engrossed = true
+	var a: Node3D = s.who[0]
+	for p: Node3D in s.who.slice(1): p.face(a.global_position)
+	a.face(s.who[1].global_position)
 	var d: float = a.global_position.distance_to(game.player.global_position)
 	if d > 75.0:
 		_end(s)
@@ -99,29 +169,34 @@ func _play(s: Dictionary, dt: float) -> void:
 	s.line += 1
 	if s.line >= s.x.lines.size():
 		game.state.heard.append(s.x.id)
+		game.state.facts["did.listened"] = true
 		game.story.apply(s.x.get("gives", []))
 		_end(s)
 		return
 	var line: Array = s.x.lines[s.line]
 	var who: Node3D = s.who[int(line[0])]
 	who.pose("talk")
-	s.who[1 - int(line[0])].pose("listen")
+	for p: Node3D in s.who:
+		if p != who: p.pose("listen")
 	game.say(who, line[1], EARSHOT + 3.0)
 	game.cues.play("murmur", who.eye())
 	s.left = 1.3 + line[1].length() * 0.052
 
 
 static func _upset(p: Node3D) -> bool:
-	if p.is_in_group("watch"): return p.active()
-	return p.mood in [p.Mood.FLEE, p.Mood.TELL]
+	if p.is_in_group("watch"): return p.mind in [p.Mind.HUNT, p.Mind.SEARCH, p.Mind.CHALLENGE]
+	return p.mood in [p.Mood.FLEE, p.Mood.TELL, p.Mood.BRAWL]
 
 
 func _end(s: Dictionary) -> void:
 	_scenes.erase(s)
+	_after[s.get("x", {}).get("id", "")] = game.state.elapsed + 12.0
+	_reached[s.get("x", {}).get("id", "")] = maxi(0, int(s.get("line", 0)))
 	for p: Variant in s.who:
 		if not is_instance_valid(p) or not p.up(): continue
 		p.pose("idle")
 		p.face(null)
 		if p.is_in_group("watch"):
+			p.engrossed = false
 			if s.own and not p.active(): p.duty = {"kind": "reserve"}
 		elif not _upset(p): p.leave()

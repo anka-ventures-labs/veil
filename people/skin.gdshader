@@ -4,16 +4,17 @@ shader_type spatial;
 // R open sky, G how sharply the surface curves, B eye, A mouth.
 #include "light.gdshaderinc"
 
+#include "res://people/per_mesh.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
 // Hands keep only their light and dark, as the root of a quarter.
 uniform bool is_ratio = false;
-instance uniform vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
+PER_MESH vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
 // Dyes come in linear light. a: how grey
-instance uniform vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
+PER_MESH vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
 // x ruddiness, y stubble, z dirt, w seed
-instance uniform vec4 looks = vec4(0.3, 0.0, 0.2, 0.0);
+PER_MESH vec4 looks = vec4(0.3, 0.0, 0.2, 0.0);
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

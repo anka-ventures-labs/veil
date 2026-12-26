@@ -3,16 +3,22 @@ extends Node3D
 ## what hides what, doors, and the places inside that mean something.
 
 const Kit := preload("res://world/kit.gd")
+const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const CELL := 48.0
 # How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
 const DETAIL := 0.45
 # Runs of one module, drawn many at a time.
-const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps"]
+const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "city_wall", "city_wall_open", "city_bastion", "quay", "quay_steps",
+	"fort_wall", "fort_wall_open", "fort_bastion", "earth_wall", "earth_corner", "long_wall", "tent", "flat_shop",
+	"mud_wall", "mud_corner", "haystack", "corn_rack", "grave", "house_poor", "tenement", "roof_plank", "pier", "covered_way", "palace_row", "drain_cover"]
 # Open underneath, so the ground below them keeps some of its sky.
-const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well"]
-const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well"]
-const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse"]
+const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "landing", "corn_rack", "ruin", "stable_row", "smithy", "reed_shade", "tent", "tent_big",
+	"opera_stage", "opera_side", "roof_plank", "roof_deck", "pier", "harbour_crane", "covered_way", "drain_cover"]
+const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "kiln", "ruin", "cave", "grave", "drain_wall", "drain_cover", "drain_steps"]
+const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse", "mud_wall", "mud_corner", "farmhouse", "farm_gate",
+	"fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "fort_gate", "earth_wall", "earth_corner", "earth_gate", "long_wall", "beacon", "cells",
+	"flat_house", "flat_shop", "flat_tall", "flat_row", "stable_row", "smithy", "archive_hall", "tenement", "palace_row", "palace_door", "sky_tower"]
 
 var places := {}
 var marks: Array[Dictionary] = []
@@ -22,12 +28,21 @@ var lamps: Array[Dictionary] = []
 var solids := {}
 var missing := {}
 var _rooms := {}
+## Past so many metres a whole block of CELL is drawn as one plain mesh, in
+## the same surfaces: city/kit/plain.py. 0: never. What stands higher than TALL
+## is seen over the roofs from everywhere, and stays what it is.
+const TALL := 13.5
+var plain_from := 0.0
+## Block -> its plain mesh, whose presence hides everything in _show and _run.
+var _plain := {}
+static var _forms := {}
 
 
 func build(buildings: Array, field: Field) -> void:
 	var runs := {}
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
+	if plain_from > 0.0: _plainly(buildings)
 	for b: Dictionary in buildings:
 		if not Kit.has(b.type):
 			missing[b.type] = missing.get(b.type, 0) + 1
@@ -43,7 +58,7 @@ func build(buildings: Array, field: Field) -> void:
 			if not runs.has(key): runs[key] = []
 			runs[key].append(at)
 		else:
-			_show(p.mesh, at)
+			_show(p.mesh, at, _far_of(cell, p))
 		var stuff := "stone" if base in STONE else ("brick" if base in BRICK else "wood")
 		var where := [cell, stuff]
 		if not contact.has(where): contact[where] = PackedVector3Array()
@@ -51,7 +66,7 @@ func build(buildings: Array, field: Field) -> void:
 		field.add_occluder(p.solid, at, Field.OPEN if base in OPEN else Field.SOLID)
 		_occlude(p.info.get("boxes", []), at, hidden)
 		_furnish(b, p, turn, origin)
-	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key])
+	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key], _far_of(key[0], Kit.piece(key[1])))
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
 
@@ -67,14 +82,71 @@ static func _base(kind: String) -> String:
 	return kind.left(kind.rfind("_")) if kind.right(1).is_valid_int() else kind
 
 
-func _show(mesh: Mesh, at: Transform3D) -> void:
+func _far_of(cell: Vector2i, p: Kit.Piece) -> GeometryInstance3D:
+	return null if p.info.high[1] > TALL else _plain.get(cell)
+
+
+## Joins the plain forms of each block. One draw then stands for some hundred.
+func _plainly(buildings: Array) -> void:
+	if _forms.is_empty():
+		_forms = JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
+		var raw := FileAccess.get_file_as_bytes("res://art/far/plain.bin").decompress(int(_forms.count) * int(_forms.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
+		for kind: String in _forms.rows: _forms.rows[kind] = _form(raw, int(_forms.rows[kind][0]), int(_forms.rows[kind][1]), int(_forms.floats))
+	var blocks := {}
+	for b: Dictionary in buildings:
+		if not _forms.rows.has(b.type) or not Kit.has(b.type) or Kit.piece(b.type).info.high[1] > TALL: continue
+		var cell := Vector2i(floori(b.at[0] / CELL), floori(b.at[2] / CELL))
+		if not blocks.has(cell): blocks[cell] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
+		var turn := Transform3D(Basis(Vector3.UP, b.yaw), Vector3.ZERO)
+		var into: Array = blocks[cell]
+		var form: Array = _forms.rows[b.type]
+		into[0].append_array(Transform3D(turn.basis * Basis.from_scale(Vector3(b.stretch, 1, 1)), Vector3(b.at[0], b.at[1], b.at[2])) * (form[0] as PackedVector3Array))
+		into[1].append_array(turn * (form[1] as PackedVector3Array))
+		for i in 3: into[2 + i].append_array(form[2 + i])
+	for cell: Vector2i in blocks:
+		if blocks[cell][0].is_empty(): continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		for i in 5: arrays[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR][i]] = blocks[cell][i]
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.generate_tangents()
+		tool.index()
+		var mesh := tool.commit()
+		mesh.surface_set_material(0, Materials.surface())
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		node.visibility_range_begin = plain_from
+		add_child(node)
+		_plain[cell] = node
+
+
+static func _form(raw: PackedFloat32Array, first: int, many: int, floats: int) -> Array:
+	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
+	for i in range(first * floats, (first + many) * floats, floats):
+		out[0].append(Vector3(raw[i], raw[i + 1], raw[i + 2]))
+		out[1].append(Vector3(raw[i + 3], raw[i + 4], raw[i + 5]))
+		out[2].append(Vector2(raw[i + 6], raw[i + 7]))
+		out[3].append(Vector2(raw[i + 8], raw[i + 9]))
+		out[4].append(Color(raw[i + 10], raw[i + 11], raw[i + 12], raw[i + 13]))
+	return out
+
+
+## Through a scope the plain forms begin farther off.
+func zoom(factor: float) -> void:
+	for cell: Vector2i in _plain: _plain[cell].visibility_range_begin = plain_from * factor
+
+
+func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.transform = at
-	_stand(node)
+	_stand(node, far)
 
 
-func _run(mesh: Mesh, all: Array) -> void:
+func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = mesh
@@ -82,12 +154,12 @@ func _run(mesh: Mesh, all: Array) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	_stand(node)
+	_stand(node, far)
 
 
 ## The sun draws everything again for each of its four shadow maps, where a
 ## roof tile is less than a texel. A coarser copy casts the shadow.
-func _stand(node: GeometryInstance3D) -> void:
+func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = DETAIL
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -96,6 +168,8 @@ func _stand(node: GeometryInstance3D) -> void:
 	shade.lod_bias = DETAIL * 0.2
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
+	if far:
+		for each: GeometryInstance3D in [node, shade]: each.visibility_parent = each.get_path_to(far)
 
 
 func _touch(faces: PackedVector3Array, stuff: String) -> void:
@@ -167,6 +241,8 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 		node.mesh = leaf.mesh
 		node.transform = at * (leaf.at as Transform3D)
 		add_child(node)
+		var far := _far_of(Vector2i(floori(origin.x / CELL), floori(origin.z / CELL)), p)
+		if far: node.visibility_parent = node.get_path_to(far)
 		if not made.has(leaf.door): made[leaf.door] = []
 		made[leaf.door].append(node)
 	var listed: Array = info.get("doors", [])

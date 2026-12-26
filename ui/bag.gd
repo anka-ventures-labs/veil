@@ -1,0 +1,293 @@
+extends "res://ui/ink.gd"
+## The inventory: how the player is, everything he carries as tiles, and what
+## can be done with the one that is chosen.
+
+const Controls := preload("res://game/controls.gd")
+const Icons := preload("res://ui/icons.gd")
+const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health", "Training"]
+const TILE := 104.0
+const GAP := 10.0
+const ACROSS := 5
+
+var leaf := 0
+var at := 0
+var top := 0
+var _tabs: Array[Rect2] = []
+var _boxes: Array[Rect2] = []
+var _button := Rect2()
+
+
+func open(on := 0) -> void:
+	leaf = on
+	at = 0
+	top = 0
+
+
+func _process(_dt: float) -> void:
+	if visible: queue_redraw()
+
+
+# ------------------------------------------------------------- what there is
+
+## {id, icon, kind, name, count, line, on, act, does, off, needs}
+func things() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var state: RefCounted = game.state
+	var items: Dictionary = game.story.goods.items
+	if leaf in [0, 1]:
+		for id: String in ["rifle", "pistol", "knife"]:
+			if id == "knife":
+				if game.has_hand(id): out.append({"icon": id, "name": "Tactical knife", "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id), "line": "Fast and quiet. Kills in two or three blows, or in one from behind."})
+			elif game.rifle.have(id): out.append({"icon": id, "name": game.rifle.GUNS[id].name, "count": -1, "on": game.in_hand() == id, "does": "Equip", "act": game.equip.bind(id),
+				"line": {"rifle": "A bolt-action sniper rifle with a scope. Very accurate and very loud: people hear it all over the city.", "pistol": "A quiet pistol for short distances. Only people within about 18 metres hear it."}[id],
+				"facts": [["Loaded", str(game.rifle.arms[id].gun.count())], ["Spare rounds", str(state.bag.get(game.rifle.GUNS[id].bag, 0))]]})
+		for id: String in ["sword", "spear", "crossbow", "flash", "smoke", "stone", "cracker", "thunder"]:
+			if state.has(id): out.append(_item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id))
+		# What the guards took is still his, and it says where it is.
+		for id: String in ["rifle", "pistol", "sword", "spear", "crossbow"]:
+			if game.watch.seized(id) and not game.has_hand(id): out.append({"icon": id, "hue": MUTE, "name": game.rifle.GUNS[id].name if id in ["rifle", "pistol"] else items[id].name, "count": -1, "off": true, "does": "Locked up",
+				"line": "The guards took this. It is in the evidence chest in %s. Follow the mission \"Get Your Weapons Back\"." % state.evidence.name})
+	if leaf in [0, 2]:
+		if state.know("has.vest"): out.append({"icon": "armor", "name": "Body armor", "count": int(state.armor), "line": "Takes most of the damage for you until it is used up. Repair it under Crafting.", "does": ""})
+		if state.know("has.glass"): out.append({"icon": "glass", "name": "Binoculars", "count": -1, "line": "Look at a guard for a moment to mark him. He then shows on your map and through walls.", "does": "Use", "act": game._raise_glass})
+		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "on": false, "line": "Lets you see in the dark.", "does": "Take off" if game.goggles.on else "Put on", "act": func() -> void: game.goggles.on = not game.goggles.on})
+	if leaf in [0, 2, 5]:
+		for id: String in ["medkit", "medicine", "ration", "bun"]:
+			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.full()))
+	if leaf == 5 and state.has("haws"): out.append(_item("haws", items.haws, "Eat", game.healing.use.bind("haws"), false, state.health >= state.full()))
+	if leaf in [0, 2]:
+		for id: String in ["rounds", "pistol", "bolt", "coin", "timber", "salvage", "hook", "haws", "strings", "ribbon", "hairpin"]:
+			if state.has(id): out.append(_item(id, items[id]))
+	if leaf in [0, 3]:
+		for id: String in state.clothes:
+			var c: Dictionary = game.story.goods.clothes[id]
+			var known: bool = game.disguise.described.get(id, 0.0) > state.elapsed
+			out.append({"icon": "coat", "hue": {"field": Color("8d8a6a"), "townsman": Color("6d8796"), "servant": Color("a9a9a4"), "monk": Color("c98a4a"), "watchman": Color("b0564a")}.get(id, GOLD), "name": c.name, "count": -1,
+				"on": state.worn == id, "does": "Wear", "act": game.change_clothes.bind(id), "line": c.line + (" The guards are looking for these clothes right now." if known else "")})
+	if leaf == 4:
+		for r: Dictionary in game.story.goods.recipes:
+			var shop: bool = int(r.get("tier", 0)) > 0 and not (game.at_home() and state.tier >= int(r.tier))
+			var gives: String = r.gives.keys()[0]
+			out.append({"icon": "small" if gives == "pistol" else gives, "name": r.name, "count": -1, "does": "Make", "off": shop or not game.economy.can_make(r) or false, "act": func() -> void:
+				if game.economy.make(r): game.cues.play("build"),
+				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": game.economy.cost(r)})
+	return out
+
+
+func _item(id: String, row: Dictionary, does := "", act := Callable(), on := false, off := false) -> Dictionary:
+	return {"icon": {"pistol": "small", "bolt": "bolt_ammo"}.get(id, id), "name": row.name, "count": int(game.state.bag[id]), "line": row.get("line", "Money. Buy supplies from Ma Kuan in the market."), "does": does, "act": act, "on": on, "off": off}
+
+
+# ------------------------------------------------------------------- input
+
+func move(way: Vector2i) -> void:
+	var n := things().size()
+	if n == 0: return
+	at = clampi(at + way.x + way.y * ACROSS, 0, n - 1)
+	game.cues.play("focus")
+
+
+func turn_leaf(way: int) -> void:
+	leaf = posmod(leaf + way, LEAVES.size())
+	at = 0
+	top = 0
+	game.cues.play("paper")
+
+
+func choose() -> void:
+	var all := things()
+	if at >= all.size(): return
+	var t := all[at]
+	if t.does == "" or t.get("off", false) or t.get("on", false):
+		game.cues.play("refuse")
+		return
+	game.cues.play("choose")
+	# What the hands have to do is done back in the world.
+	if t.does != "Make": game.open("")
+	t.act.call()
+
+
+func number(i: int) -> void:
+	if i < LEAVES.size(): turn_leaf(i - leaf)
+
+
+func back() -> void: game.open("")
+func let_go() -> void: pass
+func wheel(way: int) -> void: move(Vector2i(0, way))
+
+
+func point(p: Vector2, _by: Vector2, _held: bool) -> void:
+	for i in _boxes.size():
+		if _boxes[i].has_point(p): at = i + top
+
+
+func click(p: Vector2) -> void:
+	for i in _tabs.size():
+		if _tabs[i].has_point(p): turn_leaf(i - leaf)
+	# One click chooses, a second on the same tile, or one on the button, does it.
+	if _button.has_point(p): choose()
+
+
+# ----------------------------------------------------------------- drawing
+
+func _bar(p: Vector2, wide: float, icon: String, label: String, much: float, shown: String, hue: Color) -> void:
+	Icons.draw(self, icon, p + Vector2(12, 14), 12, hue)
+	txt(p + Vector2(34, 19), label, 16, PAPER, BOLD)
+	txt(p + Vector2(wide, 19), shown, 16, PAPER, BOLD, 2)
+	draw_rect(Rect2(p + Vector2(0, 32), Vector2(wide, 12)), Color(1, 1, 1, 0.10))
+	draw_rect(Rect2(p + Vector2(0, 32), Vector2(wide * clampf(much, 0.0, 1.0), 12)), hue)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.78))
+	var wide := minf(1300.0, size.x - 60)
+	var high := minf(690.0, size.y - 50)
+	var o := ((size - Vector2(wide, high)) * 0.5).round()
+	draw_rect(Rect2(o, Vector2(wide, high)), Color("0c151b"))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	txt(o + Vector2(36, 62), "Inventory", 36, PAPER, SERIF)
+	_tabs.clear()
+	var x := o.x + 316
+	for i in LEAVES.size():
+		var w := width(LEAVES[i], 18, BOLD)
+		txt(Vector2(x, o.y + 58), LEAVES[i], 18, GOLD if i == leaf else Color(PAPER, 0.55), BOLD)
+		if i == leaf: draw_rect(Rect2(x, o.y + 70, w, 3), GOLD)
+		_tabs.append(Rect2(x - 10, o.y + 30, w + 20, 48))
+		x += w + 34
+	rule(o + Vector2(36, 86), o + Vector2(wide - 36, 86))
+	_self(o + Vector2(36, 112), 240.0)
+	var all := things()
+	at = clampi(at, 0, maxi(0, all.size() - 1))
+	if leaf == 6: _moves(o + Vector2(316, 112), wide - 352)
+	else: _tiles(o + Vector2(316, 112), high - 190, all)
+	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
+	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
+	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
+	rule(o + Vector2(36, high - 56), o + Vector2(wide - 36, high - 56))
+	txt(o + Vector2(36, high - 24), "LB, RB  other pages     A  use     B  close" if Controls.pad else "Arrows or mouse  choose     Enter  use     Q, E  other pages     Escape  close", 14, MUTE, BOLD)
+
+
+## How he is, and what others see in him.
+func _self(p: Vector2, wide: float) -> void:
+	var state: RefCounted = game.state
+	_bar(p, wide, "heart", "Health", state.health / state.full(), "%d / %d" % [ceili(state.health), int(state.full())], RED if state.health < state.full() * 0.3 else Color("8fc98a"))
+	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / %d" % [roundi(game.player.stamina * 100 * game.training.wind()), roundi(100 * game.training.wind())], Color("7fb4d8"))
+	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
+	var y := p.y + 196
+	var hand: String = game.in_hand()
+	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", {"": "Nothing", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
+		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]]]:
+		txt(Vector2(p.x, y), row[0], 13, MUTE, BOLD)
+		txt(Vector2(p.x, y + 22), row[1], 17, PAPER, BOLD)
+		y += 52
+
+
+## Everything that makes him well again, and whether he can have it now.
+func _ways(p: Vector2, wide: float) -> void:
+	txt(p + Vector2(0, 14), "Other ways to heal", 17, GOLD, BOLD)
+	var y := p.y + 34
+	var known := func(fact: String) -> bool: return game.state.know(fact)
+	for row: Array in [["Wait", "Two thirds of your health return once you are safe.", true], ["Sit down", "On any bench: about 4 health a second.", true],
+		["Sleep", "Farmhouse or hideout. Four hours heal everything.", known.call("zhou.fed")], ["Ask Lan", "She bandages your wounds. Full health.", known.call("lan.met")],
+		["Ask Auntie Zhou", "A hot meal. 80 health.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
+		if not row[2]: continue
+		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
+		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))
+		y += 25
+
+
+## What he can do with his hands, and what he could learn, and from whom.
+func _moves(p: Vector2, wide: float) -> void:
+	_boxes.clear()
+	var fire := Controls.hint("fire")
+	var rows: Array = [["Strike", [fire], "Steer with movement. Press once on the beat for double points.", true, ""],
+		["Arm trap", [Controls.hint("takedown")], "Mid-combo, grab and follow with a light, heavy, cut or throw.", true, ""],
+		["Heavy kick", [Controls.hint("reload")], "Break a block or interrupt a windup.", true, ""],
+		["Knife cut", [Controls.hint("kill")], "A quick, lethal cut. Deaths draw more guards.", true, ""],
+		["Counter", [Controls.hint("counter")], "Tap to counter. Hold to guard. A late counter breaks balance.", true, ""],
+		["Dodge", [Controls.hint("jump")], "Dodge red attacks late, then strike back for a riposte.", true, ""],
+		["Finish", [Controls.hint("use")], "Stagger a foe or fill eight bars. A finisher restores 12 health.", true, ""]]
+	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where])
+	for i in rows.size(): _move(Rect2(p.x, p.y + i * 28, wide, 26), rows[i])
+	var y := p.y + rows.size() * 28 + 6
+	txt(Vector2(p.x, y + 14), "Qigong", 17, GOLD, SERIF)
+	txt(Vector2(p.x + 90, y + 14), "Master Hong teaches a new level of each in every Act.", 14, MUTE)
+	y += 24
+	for t: Dictionary in game.training.book:
+		var n: int = game.training.level(t.id)
+		var box := Rect2(p.x, y, wide, 30)
+		draw_rect(box, Color(1, 1, 1, 0.07 if n > 0 else 0.025))
+		draw_rect(Rect2(box.position, Vector2(4, 30)), GOLD if n > 0 else MUTE)
+		txt(box.position + Vector2(18, 23), t.name, 17, PAPER if n > 0 else MUTE, BOLD)
+		txt(box.position + Vector2(200, 23), "%s   %s per level" % [t.line, t.gain], 14, Color("d5dcda") if n > 0 else MUTE)
+		for k in int(t.most): diamond(Vector2(box.end.x - 24 - (int(t.most) - 1 - k) * 22, y + 17), 6, GOLD if k < n else MUTE, k < n)
+		y += 32
+
+
+func _move(box: Rect2, row: Array) -> void:
+	var has: bool = row[3]
+	var o := box.position
+	draw_rect(box, Color(1, 1, 1, 0.07 if has else 0.025))
+	draw_rect(Rect2(o, Vector2(4, box.size.y)), GOLD if has else MUTE)
+	txt(o + Vector2(18, 19), row[0], 17, PAPER if has else MUTE, BOLD)
+	txt(o + Vector2(200, 19), row[2], 14, Color("d5dcda") if has else MUTE)
+	if has: caps(Vector2(box.end.x - caps_wide(row[1], 12) - 14, o.y + 3), row[1], 12)
+	else: txt(Vector2(box.end.x - 14, o.y + 19), row[4], 14, GOLD, BOLD, 2)
+
+
+func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
+	_boxes.clear()
+	if all.is_empty():
+		txt(p + Vector2(0, 24), "Nothing here yet.", 17, MUTE)
+		return
+	var rows := int(high / (TILE + GAP))
+	var line := at / ACROSS
+	var first := top / ACROSS
+	first = clampi(first, line - rows + 1, line)
+	top = maxi(0, first) * ACROSS
+	for i in mini(rows * ACROSS, all.size() - top):
+		var t := all[i + top]
+		var box := Rect2(p + Vector2(i % ACROSS, i / ACROSS) * (TILE + GAP), Vector2(TILE, TILE))
+		_boxes.append(box)
+		var on := i + top == at
+		draw_rect(box, Color(1, 1, 1, 0.13 if on else 0.05))
+		if on: draw_rect(box, GOLD, false, 2.5)
+		var hue: Color = Color(t.get("hue", PAPER), 0.35 if t.get("off", false) and leaf == 4 else 1.0)
+		var mid := box.position + Vector2(TILE * 0.5, TILE * 0.40)
+		if t.icon in ["rounds", "small"]: Icons.rounds(self, mid, 26, hue, t.icon == "small")
+		else: Icons.draw(self, t.icon, mid, 26, hue)
+		var s := 12.0
+		while s > 9.0 and width(t.name, s, BOLD) > TILE - 8: s -= 0.5
+		if width(t.name, s, BOLD) <= TILE - 8: txt(box.position + Vector2(TILE * 0.5, TILE - 11), t.name, s, PAPER, BOLD, 1)
+		else: draw_multiline_string(BOLD, box.position + Vector2(4, TILE - 25), t.name, HORIZONTAL_ALIGNMENT_CENTER, TILE - 8, 12, 2, PAPER)
+		if t.count >= 0: txt(box.position + Vector2(TILE - 8, 20), str(t.count), 15, GOLD, BOLD, 2)
+		if t.get("on", false):
+			draw_circle(box.position + Vector2(14, 14), 6, JADE)
+
+
+func _about(p: Vector2, wide: float, t: Dictionary) -> void:
+	_button = Rect2()
+	if t.is_empty(): return
+	draw_rect(Rect2(p, Vector2(wide, 118)), Color(1, 1, 1, 0.05))
+	var mid := p + Vector2(wide * 0.5, 60)
+	if t.icon in ["rounds", "small"]: Icons.rounds(self, mid, 40, t.get("hue", PAPER), t.icon == "small")
+	else: Icons.draw(self, t.icon, mid, 40, t.get("hue", PAPER))
+	var y := p.y + 136
+	y += passage(Vector2(p.x, y), t.name, wide, 23, PAPER, BOLD) + 6
+	y += passage(Vector2(p.x, y), t.line, wide, 16, Color("d5dcda")) + 14
+	for f: Array in t.get("facts", []):
+		txt(Vector2(p.x, y + 14), f[0], 15, MUTE, BOLD)
+		txt(Vector2(p.x + wide, y + 14), f[1], 15, PAPER, BOLD, 2)
+		y += 26
+	for need: String in t.get("needs", {}):
+		var has: int = game.state.bag.get(need, 0)
+		txt(Vector2(p.x, y + 14), game.story.goods.items[need].name, 15, MUTE, BOLD)
+		txt(Vector2(p.x + wide, y + 14), "%d of %d" % [has, int(t.needs[need])], 15, JADE if has >= int(t.needs[need]) else RED, BOLD, 2)
+		y += 26
+	if t.does == "": return
+	y += 10
+	_button = Rect2(p.x, y, wide, 46)
+	var off: bool = t.get("off", false) or t.get("on", false)
+	draw_rect(_button, Color(1, 1, 1, 0.10) if off else Color("ecc47f"))
+	var words: String = ("Wearing" if t.does == "Wear" else "Equipped") if t.get("on", false) else t.does
+	txt(_button.get_center() + Vector2(0, 7), words, 18, Color(PAPER, 0.6) if off else INK, BOLD, 1)

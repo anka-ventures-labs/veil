@@ -27,9 +27,15 @@ func tick(dt: float) -> void:
 		b.left -= dt
 		b.v.y -= 9.8 * dt
 		var next: Vector3 = b.at + b.v * dt
-		var hit: Dictionary = game.ray(b.at, next, 1 | 4)
+		var hit: Dictionary = game.ray(b.at, next, 1 | 4 | 16)
 		if hit:
-			if hit.collider == game.player: game.player.hurt(30.0, b.at)
+			var shield: Node3D = game.player.holding
+			if hit.collider == game.player and shield and (b.at - game.player.global_position).normalized().dot(game.player.forward()) > 0.2:
+				game.cues.play("impact_body", hit.position)
+				game.reach.grab.lost()
+				game.killed(shield, b.v.normalized(), "bolt")
+			elif hit.collider == game.player: _at_player(b.at)
+			elif hit.collider.has_meta("horse"): game.riding.shot(hit.collider.get_meta("horse"), 30.0, b.at, hit.position)
 			else: game.cues.play("bolt_hit", hit.position)
 		if hit or b.left <= 0.0:
 			_air.erase(b)
@@ -43,3 +49,9 @@ func tick(dt: float) -> void:
 func clear() -> void:
 	for b in _air: b.node.queue_free()
 	_air.clear()
+
+
+## A step aside at the right moment is enough. Bare hands stop no bolt.
+func _at_player(from: Vector3) -> void:
+	if game.fight.safe(): game.cues.play("swing", from)
+	else: game.player.hurt(30.0, from)

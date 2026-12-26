@@ -34,6 +34,7 @@ const HAIR := ["342b26", "3a2f28", "2d2624"]
 const IRON := "8a8782"
 const BRASS := "b08d4f"
 
+const Fight := preload("res://people/fight.gd")
 static var facts: Dictionary
 static var motions: AnimationLibrary
 static var cloth: ShaderMaterial
@@ -51,6 +52,9 @@ static func open() -> void:
 	if cloth: return
 	facts = load(ART + "facts.res").get_meta("facts")
 	motions = load(ART + "motion.res")
+	Fight.teach(motions, skeleton("m"), facts.hands)
+	facts.motion.crouch_walk = {"speed": 2.0 * Fight.STEP / Fight.LOW_ROUND, "length": Fight.LOW_ROUND, "phase": 0.0}
+	facts.motion.erase("crouch")
 	cloth = ShaderMaterial.new()
 	cloth.shader = load("res://people/dress.gdshader")
 	# The shaders' noise: chance on a grid, smooth enough to take slopes of.
@@ -85,6 +89,19 @@ static func bind(tell: Callable) -> void:
 	tell.call(hair)
 	tell.call(hair_far)
 	for m: ShaderMaterial in _heads.values(): tell.call(m)
+
+
+## One value of one mesh. A browser holds them for 256 meshes only, so there
+## each mesh wears a copy of the material instead.
+static func tint(m: MeshInstance3D, key: String, value: Variant) -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		m.set_instance_shader_parameter(key, value)
+		return
+	if not m.has_meta("own"):
+		m.set_meta("own", true)
+		m.material_override = m.material_override.duplicate()
+		_tell(m.material_override)
+	m.material_override.set_shader_parameter(key, value)
 
 
 static func _tell(m: ShaderMaterial) -> void:
@@ -223,6 +240,7 @@ static func body(role: String, seed: int) -> Dictionary:
 	var beards := ["", "", "", "gear_moustache", "gear_beard_short", "gear_beard_mid"]
 	match role:
 		"player": b.head = "m1"; b.height = 1.78; b.wide = 1.0; beards = [""]
+		"soldier": b.height = clampf(b.height + 0.09, 1.72, 1.86); b.wide = rng.randf_range(1.02, 1.08); beards = ["", "gear_beard_short"]
 		"guard": b.height += 0.03; beards = ["", "", "gear_moustache", "gear_beard_short"]
 		"guard_captain": b.height += 0.04; b.wide = 1.06; beards = ["gear_beard_full", "gear_beard_short"]
 		"imperial": b.height = rng.randf_range(1.73, 1.79); beards = ["", "gear_moustache"]
@@ -240,6 +258,30 @@ static func body(role: String, seed: int) -> Dictionary:
 		"noble_3": b.head = "m11"; b.height = 1.78; b.wide = 1.08; beards = ["gear_beard_full"]
 		"noble_4": b.sex = "f"; b.head = "f4"; b.height = 1.63; b.wide = 1.0; beards = [""]
 		"noble_5": b.head = "m2"; b.height = 1.74; b.wide = 1.05; beards = ["gear_beard_mid"]
+		# People of the story. All of them are grown: Lan is 26, Wu Qing 28.
+		"zhou": b.sex = "f"; b.head = "f7"; b.height = 1.53; b.wide = 1.05; beards = [""]; b.old = true
+		"tian": b.old = true; b.head = OLD[0]; b.height = 1.62; b.wide = 0.98; beards = ["gear_beard_mid"]
+		"lan": b.sex = "f"; b.head = "f2"; b.height = 1.61; b.wide = 1.0; beards = [""]
+		"su": b.sex = "f"; b.head = "f5"; b.height = 1.60; b.wide = 1.0; beards = [""]
+		"qing": b.sex = "f"; b.head = "f3"; b.height = 1.64; b.wide = 1.0; beards = [""]
+		# Mei is 29, Hua 31, Yun 28.
+		"mei": b.sex = "f"; b.head = "f1"; b.height = 1.58; b.wide = 1.0; beards = [""]
+		"hua": b.sex = "f"; b.head = "f4"; b.height = 1.62; b.wide = 1.0; beards = [""]
+		"yun": b.sex = "f"; b.head = "f6"; b.height = 1.60; b.wide = 1.01; beards = [""]
+		# Fen is 30, Zhen 27. There are eight faces of women: they share theirs with Yun and Mei.
+		"fen": b.sex = "f"; b.head = "f6"; b.height = 1.57; b.wide = 1.05; beards = [""]
+		"zhen": b.sex = "f"; b.head = "f1"; b.height = 1.63; b.wide = 0.98; beards = [""]
+		# Roshan is 31, Nara 28, Doctor Ning 33.
+		"roshan": b.sex = "f"; b.head = "f4"; b.height = 1.66; b.wide = 1.01; beards = [""]
+		"nara": b.sex = "f"; b.head = "f3"; b.height = 1.60; b.wide = 1.02; beards = [""]
+		"ning": b.sex = "f"; b.head = "f5"; b.height = 1.62; b.wide = 0.99; beards = [""]
+		# Yan is 26, Wen 29, Sai Feng 35.
+		"yan": b.sex = "f"; b.head = "f2"; b.height = 1.61; b.wide = 0.96; beards = [""]
+		"wen": b.sex = "f"; b.head = "f1"; b.height = 1.59; b.wide = 0.97; beards = [""]
+		"feng": b.sex = "f"; b.head = "f8"; b.height = 1.69; b.wide = 1.01; beards = [""]
+		"vega": b.sex = "f"; b.head = "f8"; b.height = 1.63; b.wide = 1.02; beards = [""]
+		"pike": b.head = "m9"; b.height = 1.77; b.wide = 1.06; beards = ["gear_beard_short"]
+		"cao": b.old = true; b.head = OLD[-1]; b.height = 1.66; b.wide = 1.04; beards = [""]
 	b.beard = one(rng, beards)
 	b.grey = float(facts["head_" + b.head].grey)
 	if b.sex == "m": b.stubble = rng.randf_range(0.0, 0.6) if b.beard == "" else 1.0
@@ -265,7 +307,7 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		w.trim = dye(rng, ["indigo", "black", "red"]); w.metal = Color(BRASS); w.hat = dye(rng, ["indigo", "brown", "hemp"])
 		hats = ["f_high", "f_low", "f_mid", "f_scarf"] if not b.old else ["f_low", "f_scarf"]
 	match outfit:
-		"player":
+		"player", "soldier":
 			w.merge({"dress": "player", "main": Color("7c7965"), "under": Color("3a3a35"), "trim": Color("4d4a3c"), "sash": Color("a3201a"), "legs": Color("857d62"),
 				"shoe": Color("2b2721"), "metal": Color("3a3b3c"), "extra": Color("6f684f"), "hat": Color("7c7965"), "band": Color("26251f"), "worn": 0.25, "dirt": 0.35, "hands": false}, true)
 			hats = ["hood"]
@@ -309,6 +351,25 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		"noble_3": w.merge({"dress": "general", "main": Color("2b2f3a"), "extra": Color("6d1d18"), "trim": Color("7a1f1a"), "sash": Color("8a241c"), "metal": Color("a3926c"), "legs": Color("2a2624"), "band": Color("7a1f1a"), "worn": 0.15, "dirt": 0.2}, true); hats = ["helmet_general"]
 		"noble_4": w.merge({"dress": "censor", "main": Color("24405a"), "trim": Color("24405a"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 1, "worn": 0.05, "dirt": 0.05}, true); hats = ["f_winged"]
 		"noble_5": w.merge({"dress": "emperor", "main": Color("c9a336"), "trim": Color("c9a336"), "sash": Color("5a1a14"), "metal": Color("c4a86e"), "hat": Color("171517"), "badge": 2, "worn": 0.0, "dirt": 0.0}, true); hats = ["crown"]
+		"zhou": w.merge({"main": Color("5c4a3a"), "trim": Color("2f3540"), "legs": Color("3c3a3c"), "sash": Color("6b5a48"), "worn": 0.9, "dirt": 0.4}, true); hats = ["f_scarf"]; w.hat = Color("6e675c")
+		"tian": w.merge({"dress": "padded", "main": Color("6d6048"), "extra": Color("4a4238"), "legs": Color("5a5140"), "worn": 1.0, "dirt": 0.75}, true); hats = ["felt"]
+		"lan": w.merge({"main": Color("3d5a74"), "trim": Color("a8483a"), "legs": Color("6a5a48"), "sash": Color("a8483a"), "worn": 0.7, "dirt": 0.35}, true); hats = ["f_low"]
+		"su": w.merge({"main": Color("5a3348"), "trim": Color("1f1d22"), "legs": Color("2b2a33"), "sash": Color("b08a4a"), "worn": 0.12, "dirt": 0.05}, true); hats = ["f_high"]
+		"qing": w.merge({"main": Color("28393a"), "trim": Color("7a2a22"), "legs": Color("2a2c30"), "sash": Color("7a2a22"), "worn": 0.35, "dirt": 0.25}, true); hats = ["f_mid"]
+		"mei": w.merge({"main": Color("3f6b5c"), "trim": Color("d9c9a2"), "legs": Color("2f3a3a"), "sash": Color("c0703a"), "worn": 0.05, "dirt": 0.05}, true); hats = ["f_mid"]
+		"hua": w.merge({"main": Color("8c2f3c"), "trim": Color("2a1c24"), "legs": Color("3a2430"), "sash": Color("d0a24c"), "worn": 0.05, "dirt": 0.03}, true); hats = ["f_high"]
+		"yun": w.merge({"main": Color("6f7f86"), "trim": Color("3a4850"), "legs": Color("4a4a48"), "sash": Color("a85a34"), "worn": 0.7, "dirt": 0.35}, true); hats = ["f_low"]
+		"fen": w.merge({"main": Color("8a5236"), "trim": Color("3a2a22"), "legs": Color("4a3c34"), "sash": Color("d8c49a"), "worn": 0.75, "dirt": 0.6}, true); hats = ["f_scarf"]; w.hat = Color("b08a5a")
+		"zhen": w.merge({"main": Color("5f7a4a"), "trim": Color("2f3a2a"), "legs": Color("6a604a"), "sash": Color("a08a4c"), "worn": 0.8, "dirt": 0.45}, true); hats = ["f_low"]
+		"roshan": w.merge({"main": Color("a4602a"), "trim": Color("1f3b4a"), "legs": Color("2a3438"), "sash": Color("2f7a86"), "worn": 0.45, "dirt": 0.45}, true); hats = ["f_scarf"]; w.hat = Color("2f6f7c")
+		"nara": w.merge({"main": Color("5a3a2a"), "trim": Color("c9a24c"), "legs": Color("3a322a"), "sash": Color("8a2f26"), "worn": 0.7, "dirt": 0.5}, true); hats = ["f_low"]
+		"ning": w.merge({"main": Color("8a93a0"), "trim": Color("2c3440"), "legs": Color("3c444c"), "sash": Color("d8d2c2"), "worn": 0.35, "dirt": 0.12}, true); hats = ["f_mid"]
+		"yan": w.merge({"main": Color("3a4148"), "trim": Color("b5532e"), "legs": Color("2b2d31"), "sash": Color("b5532e"), "worn": 0.7, "dirt": 0.45}, true); hats = ["f_low"]
+		"wen": w.merge({"main": Color("7f8f7a"), "trim": Color("e3dcc8"), "legs": Color("4c5348"), "sash": Color("2f3b46"), "worn": 0.25, "dirt": 0.05}, true); hats = ["f_mid"]
+		"feng": w.merge({"main": Color("6b1f2a"), "trim": Color("d2a548"), "legs": Color("1f1c20"), "sash": Color("1f1c20"), "worn": 0.15, "dirt": 0.05}, true); hats = ["f_high"]
+		"vega": w.merge({"main": Color("7b776f"), "trim": Color("55504a"), "legs": Color("5d5850"), "sash": Color("8d8473"), "worn": 0.6, "dirt": 0.35}, true); hats = ["f_scarf"]; w.hat = Color("85806f")
+		"pike": w.merge({"dress": "labour", "main": Color("3e3a35"), "legs": Color("33302c"), "sash": Color("241d18"), "worn": 0.7, "dirt": 0.9}, true); hats = ["scarf"]; w.hat = Color("2a2826")
+		"cao": w.merge({"dress": "official", "main": Color("2c2a3a"), "trim": Color("1d1c26"), "sash": Color("7d6a3a"), "metal": Color(BRASS), "badge": 1, "worn": 0.0, "dirt": 0.0}, true); hats = ["winged"]
 	if not hats.is_empty(): w.gear.append("gear_" + one(rng, hats))
 	if w.gear.has("gear_straw"): w.hat = Color("b59a62"); w.band = Color("4a3a28")
 	if w.gear.has("gear_furhat"): w.band = Color(one(rng, ["4a3424", "2c241f", "6a5238"]))

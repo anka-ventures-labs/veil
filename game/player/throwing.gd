@@ -2,18 +2,29 @@ extends Node3D
 ## Stones, firecrackers and thunder charges, thrown along an arc that is shown
 ## while the arm is back.
 
-const KINDS := ["stone", "cracker", "thunder"]
-const NAMES := {"stone": "Stone", "cracker": "Firecrackers", "thunder": "Thunder charge"}
-const SPEED := {"stone": 15.0, "cracker": 13.0, "thunder": 12.0}
+const KINDS := ["stone", "cracker", "thunder", "flash", "smoke"]
+const NAMES := {"stone": "Stone", "cracker": "Firecrackers", "thunder": "Thunder charge", "flash": "Flashbang", "smoke": "Smoke grenade"}
+const SPEED := {"stone": 15.0, "cracker": 13.0, "thunder": 12.0, "flash": 15.0, "smoke": 15.0}
+## Metres and seconds of a flash, and of a cloud.
+const GLARE := 9.0
+const BLIND := 5.0
+const CLOUD := 4.6
+const LASTS := 15.0
 const DOWN := 9.8
+## Metres within which a thunder charge kills.
+const REACH := 6.5
 
 var game: Node3D
 var kind := "stone"
 var aiming := false
+## Held in the hand, so that the fire button throws it.
+var held := false
 var _air: Array[Dictionary] = []
 var _arc := MeshInstance3D.new()
 var _line := ImmediateMesh.new()
 var _lit: Array[Dictionary] = []
+## Smoke that hangs: {at, left, node}
+var clouds: Array[Dictionary] = []
 
 
 func setup(of: Node3D) -> void:
@@ -38,6 +49,7 @@ func begin() -> void:
 	if p.doing != "" or p.carrying or p.scoped: return
 	if not game.state.has(kind):
 		game.note("No %s left." % NAMES[kind].to_lower())
+		held = false
 		return
 	aiming = true
 
@@ -60,6 +72,7 @@ func release() -> void:
 	if not aiming: return
 	cancel()
 	game.state.give(kind, -1)
+	if not game.state.has(kind): held = false
 	if not game.player.armed: game.player.person.act("throw")
 	game.cues.play("throw", start())
 	launch(kind, start(), speed())
@@ -104,6 +117,14 @@ func tick(dt: float) -> void:
 		if f.left <= 0.0:
 			_lit.erase(f)
 			if f.kind == "thunder": blast(f.at)
+			elif f.kind == "flash": _flash(f.at)
+			elif f.kind == "smoke": _smoke(f.at)
+	for c in clouds.duplicate():
+		c.left -= dt
+		if c.left < 3.0: c.node.emitting = false
+		if c.left <= 0.0:
+			clouds.erase(c)
+			c.node.queue_free()
 
 
 func _lands(t: Dictionary, hit: Dictionary) -> void:
@@ -111,17 +132,82 @@ func _lands(t: Dictionary, hit: Dictionary) -> void:
 		game.cues.play("stone", hit.position)
 		game.watch.noise(hit.position, 17.0, "stone")
 		return
-	_lit.append({"kind": t.kind, "at": hit.position + hit.normal * 0.1, "left": 1.8 if t.kind == "thunder" else 5.0, "next": 0.0 if t.kind == "cracker" else 9.0})
+	_lit.append({"kind": t.kind, "at": hit.position + hit.normal * 0.1, "left": {"thunder": 1.8, "flash": 0.7, "smoke": 0.5}.get(t.kind, 5.0), "next": 0.0 if t.kind == "cracker" else 9.0})
 	if t.kind == "cracker": game.cues.play("cracker", hit.position)
+
+
+## White, and a bang. Whoever has it before his eyes sees nothing for a while.
+func _flash(at: Vector3) -> void:
+	game.cues.play("boom", at, 12.0)
+	game.fx.blast(at)
+	game.watch.noise(at, 70.0, "boom")
+	for who: Node3D in game.around(at, GLARE):
+		if who.is_in_group("watch") and who.up() and game.clear(at + Vector3(0, 0.6, 0), who.eye()): who.stun(BLIND * (1.0 - 0.4 * who.global_position.distance_to(at) / GLARE))
+	var p: Node3D = game.player
+	var d: float = p.eye().distance_to(at)
+	if d < GLARE and game.clear(at + Vector3(0, 0.6, 0), p.eye()):
+		var facing: float = clampf((at - p.eye()).normalized().dot(p.forward()) + 0.35, 0.15, 1.0)
+		game.ui.hud.dazzle((1.0 - d / GLARE) * facing)
+
+
+## A cloud where it is, for so many seconds.
+func _smoke(at: Vector3, lasts := LASTS) -> void:
+	game.cues.play("cracker", at, 16.0)
+	game.watch.noise(at, 14.0, "stone")
+	var puffs := CPUParticles3D.new()
+	var card := QuadMesh.new()
+	card.size = Vector2(3.4, 3.4)
+	var soft := GradientTexture2D.new()
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.80, 0.81, 0.82, 0.62))
+	g.set_color(1, Color(0.80, 0.81, 0.82, 0.0))
+	soft.gradient = g
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = soft
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.proximity_fade_enabled = true
+	m.proximity_fade_distance = 0.8
+	card.material = m
+	puffs.mesh = card
+	puffs.amount = 90
+	puffs.lifetime = 5.0
+	puffs.explosiveness = 0.12
+	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	puffs.emission_sphere_radius = CLOUD * 0.55
+	puffs.direction = Vector3.UP
+	puffs.spread = 180.0
+	puffs.gravity = Vector3(0, 0.06, 0)
+	puffs.initial_velocity_min = 0.3
+	puffs.initial_velocity_max = 1.0
+	puffs.damping_min = 0.4
+	puffs.damping_max = 0.8
+	puffs.scale_amount_min = 0.8
+	puffs.scale_amount_max = 1.5
+	add_child(puffs)
+	puffs.global_position = at + Vector3(0, 1.3, 0)
+	clouds.append({"at": at + Vector3(0, 1.3, 0), "left": lasts, "node": puffs})
+
+
+## Whether smoke hangs between two points.
+func veiled(from: Vector3, to: Vector3) -> bool:
+	for c in clouds:
+		if c.left < 1.5: continue
+		if Geometry3D.get_closest_point_to_segment(c.at, from, to).distance_to(c.at) < CLOUD * 0.8: return true
+	return false
 
 
 func blast(at: Vector3) -> void:
 	game.cues.play("boom", at)
 	game.fx.blast(at)
-	game.view.jolt(clampf(30.0 / maxf(at.distance_to(game.player.global_position), 3.0), 0.0, 2.5))
+	game.view.blast(at, REACH * 2.0)
 	game.watch.noise(at, 260.0, "boom")
 	game.crowd.fright(at, 60.0, true)
-	for who: Node3D in game.around(at, 6.5):
+	for who: Node3D in game.around(at, REACH):
 		if who.up() and (who.global_position.distance_to(at) < 1.5 or game.clear(at + Vector3(0, 0.3, 0), who.eye())):
 			game.killed(who, (who.global_position - at).normalized() * 5.0, "blast")
 	var d: float = game.player.chest().distance_to(at)

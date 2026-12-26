@@ -1,0 +1,97 @@
+extends Node3D
+## What stands round the walkable land of a place out to where the air ends it:
+## a sheet of rings and bearings whose heights are in <folder>horizon.bin, made
+## by the place's own land script. Its book may name another shader than dry country's. It meets the land at its edge a little below
+## it and under it, so no crack shows. nature/hills.gd does the same for the
+## first country, with fields and woods on it.
+
+const Materials := preload("res://world/materials.gd")
+const Trees := preload("res://nature/trees.gd")
+const SHADER := "res://world/horizon.gdshader"
+
+static var _books := {}
+var material: ShaderMaterial
+var rig: Node
+var _with: Array[ShaderMaterial] = []
+
+
+static func book(folder: String) -> Dictionary:
+	if not _books.has(folder): _books[folder] = JSON.parse_string(FileAccess.get_file_as_string(folder + "horizon.json"))
+	return _books[folder]
+
+
+## How high the land stands before the sky toward a direction, in radians.
+static func skyline(toward: Vector3, folder: String) -> float:
+	var line: Array = book(folder).skyline
+	var bearing := fposmod(rad_to_deg(atan2(toward.x, -toward.z)), 360.0)
+	var i := int(bearing)
+	return deg_to_rad(lerpf(line[i % 360], line[(i + 1) % 360], bearing - i))
+
+
+static func make(folder: String) -> Node3D:
+	var made: Node3D = (load("res://world/horizon.gd") as GDScript).new()
+	made.name = "horizon"
+	made._make(folder)
+	return made
+
+
+func _make(folder: String) -> void:
+	var row := book(folder)
+	material = Materials.dress(load(row.get("shader", SHADER)))
+	material.set_shader_parameter("rock", float(Materials.slice("rock")))
+	var n: int = row.bearings
+	var m: int = row.rings
+	var points := FileAccess.get_file_as_bytes(folder + "horizon.bin").decompress(n * m * 24, FileAccess.COMPRESSION_GZIP).to_float32_array()
+	# x, y, z and the way it faces, ring by ring from the inside.
+	var parts := 12
+	var each := n / parts
+	for p in parts:
+		var at := PackedVector3Array()
+		var up := PackedVector3Array()
+		var index := PackedInt32Array()
+		for k in m:
+			for i in each + 1:
+				var q := (k * n + (p * each + i) % n) * 6
+				at.append(Vector3(points[q], points[q + 1], points[q + 2]))
+				up.append(Vector3(points[q + 3], points[q + 4], points[q + 5]))
+		var wide := each + 1
+		for k in m - 1:
+			for i in each:
+				var a := k * wide + i
+				index.append_array([a, a + wide, a + 1, a + 1, a + wide, a + wide + 1])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = at
+		arrays[Mesh.ARRAY_NORMAL] = up
+		arrays[Mesh.ARRAY_INDEX] = index
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, material)
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		add_child(node)
+
+
+## The sky, the air and the sun's colour, from the world's light rig.
+func bind(to: Node, with: Array = []) -> void:
+	rig = to
+	_with.assign([material] + with)
+	for each in _with: rig.bind(each)
+	rig.bind(Trees.far_out())
+	rig.update_sky()
+	_process(0.0)
+
+
+func _process(_delta: float) -> void:
+	if rig == null or rig.environment == null: return
+	var density: float = rig.environment.fog_density
+	# Dry air is clear, and sand keeps to the ground until much of it flies.
+	var air := Vector2(density * 0.28, 45.0 + 260.0 * smoothstep(0.0015, 0.005, density))
+	var sand: Color = rig.environment.fog_light_color.srgb_to_linear()
+	var much: float = (1.0 - rig.environment.fog_aerial_perspective) * 2.0
+	for each in _with:
+		each.set_shader_parameter("lying_haze", air)
+		each.set_shader_parameter("flying_sand", Vector4(sand.r, sand.g, sand.b, much))
+	Trees.far_out().set_shader_parameter("lying_haze", air)

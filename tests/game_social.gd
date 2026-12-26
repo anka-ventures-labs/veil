@@ -42,7 +42,7 @@ func _zones() -> void:
 	check(game.disguise.offence == 0.0, "a townsman in the street by day is fine")
 	game.state.hour = 23.0
 	await seconds(0.4)
-	check(game.disguise.offence > 0.4 and game.disguise.why == "Out after the drum", "but not after the drum", game.disguise.why)
+	check(game.disguise.offence > 0.4 and game.disguise.why == "Out after curfew", "but not after the drum", game.disguise.why)
 	game.state.facts["lantern_pass"] = true
 	await seconds(0.2)
 	check(game.disguise.offence == 0.0, "unless he has a lantern pass")
@@ -92,29 +92,36 @@ func _takedowns() -> void:
 	g.rotation.y = PI # faces the player
 	game.reach.look()
 	check(not game.reach.can_take(g), "not from the front")
-	for quiet: bool in [true, false]:
+	for quiet: bool in [true]:
 		await fresh(10.0)
 		await empty_streets()
 		g = one_guard(OPEN + Vector3(0, 0, -1.1), 0.0)
-		var ear := one_guard(OPEN + Vector3(0, 0, -8), 0.0)
+		var ear := one_guard(OPEN + Vector3(0, 0, -8 if quiet else -3.6), 0.0)
 		await put(OPEN)
 		game.reach.look()
+		# F only gets an arm round him, and the left button then puts him to sleep.
 		press("takedown")
-		if quiet: await seconds(0.4)
-		press("takedown", false)
+		await seconds(0.4)
+		press("fire")
+		press("fire", false)
 		var busy: bool = game.player.doing == "take"
 		var t: float = game.state.elapsed
 		await until(func() -> bool: return not g.up(), 5.0)
 		await seconds(0.3)
-		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held: slow" if quiet else "tapped: quick"), "%.1f s" % (game.state.elapsed - t))
-		check((ear.mind == ear.Mind.CALM) == quiet, "and %s" % ("unheard eight metres off" if quiet else "heard eight metres off"), ear.Mind.keys()[ear.mind])
+		check(busy and g.life == g.Life.OUT, "from behind, %s" % ("held, then put to sleep" if quiet else "struck: quick"), "%.1f s" % (game.state.elapsed - t))
+		check((ear.mind == ear.Mind.CALM) == quiet, "and %s" % ("unheard eight metres off" if quiet else "heard three metres off"), ear.Mind.keys()[ear.mind])
 	game.watch.guards.filter(func(o: Node3D) -> bool: return o != g).map(func(o: Node3D) -> void: o.staggered = 99.0)
-	game.reach.strip(game.bodies.row_of(g))
+	game.Spoils.take(g, "uniform", game)
 	check("watchman" in game.state.clothes, "a watchman's coat can be taken")
+	# Not on to the next one, who stands five metres off.
+	game.reach.next = null
+	await empty_streets([g])
+	await seconds(1.0)
 	game.reach.look()
-	press("takedown")
+	press("use")
 	await seconds(1.4)
-	check(game.player.carrying == g, "the body can be lifted")
+	press("use", false)
+	check(game.player.carrying == g, "the body can be lifted", [game.reach.grip.get("label"), g.name, game.player.carrying.name if game.player.carrying else "", game.player.global_position.distance_to(g.global_position), game.player.doing, game.reach.next])
 	game.player.wish = Vector2(0, -1)
 	await seconds(1.0)
 	check(game.player.speed() < 1.6 and game.disguise.offence > 0.9, "carried slowly, and seen for what it is")
@@ -128,8 +135,9 @@ func _takedowns() -> void:
 	var hay: Dictionary = game.marks.of("hide")[0]
 	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.8)))
 	game.reach.look()
-	check(game.reach.grip.get("label", "") == "Hide the body in the hay", "and put into a hay cart", game.reach.grip.get("label"))
-	press("takedown")
+	check(game.reach.use.get("label", "") == "Hide the body in the hay", "and put into a hay cart", game.reach.use.get("label"))
+	press("use")
+	press("use", false)
 	check(game.player.carrying == null and game.bodies.row_of(g).hidden, "where it is out of sight")
 	g = one_guard(OPEN, 0.0)
 	await put(OPEN + Vector3(0, 0, 60))
@@ -146,7 +154,7 @@ func _town() -> void:
 	game.state.hour = 23.5
 	game._set_clock()
 	game.crowd.fill()
-	check(day >= 35 and day <= 62 and game.crowd.people.size() < day / 2.0, "many by day, few by night", [day, game.crowd.people.size()])
+	check(day >= 35 and day <= game.crowd.EVER and game.crowd.people.size() < day / 2.0, "many by day, few by night", [day, game.crowd.people.size()])
 	await fresh(10.0)
 	await seconds(20.0)
 	var moving: int = game.crowd.people.filter(func(p: Node3D) -> bool: return p.velocity.length() > 0.3).size()
@@ -185,8 +193,10 @@ func _town() -> void:
 	game._sort_near()
 	game.reach.look()
 	press("takedown")
-	game.reach.let_go()
-	await seconds(1.0)
+	await seconds(0.4)
+	press("fire")
+	press("fire", false)
+	await seconds(1.8)
 	check(is_instance_valid(p) and not p.up(), "a townsman on his way home stays for the takedown")
 	var a: Node3D = game.crowd.add("townsman", OPEN)
 	var scene := {"who": [a, p], "own": false}

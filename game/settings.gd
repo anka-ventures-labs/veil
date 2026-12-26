@@ -6,16 +6,18 @@ const FILE := "user://settings.cfg"
 const TIERS := ["Low", "Medium", "High", "Ultra"]
 const BUSES := ["World", "Voices", "Interface"]
 const LEVELS := {
-	## How fast a watcher is sure of you, what a hit takes, and how long they look.
-	"traveller": {"name": "Traveller", "sight": 0.65, "harm": 0.6, "patience": 0.7},
-	"marksman": {"name": "Marksman", "sight": 1.0, "harm": 1.0, "patience": 1.0},
-	"ghost": {"name": "Ghost", "sight": 1.4, "harm": 1.5, "patience": 1.4},
+	## How fast a watcher is sure of you, what a hit takes, how long
+	## they look, and how many strike at the same time.
+	"traveller": {"name": "Traveller", "sight": 0.65, "harm": 0.6, "patience": 0.7, "crowd": 1},
+	"marksman": {"name": "Marksman", "sight": 1.0, "harm": 1.0, "patience": 1.0, "crowd": 1},
+	"ghost": {"name": "Ghost", "sight": 1.4, "harm": 1.5, "patience": 1.4, "crowd": 2},
 }
 
 var values := {
 	"quality": "High", "scale": 1.0, "fov": 64.0, "sensitivity": 1.0, "scope_sensitivity": 1.0, "invert": false, "fullscreen": false,
 	"Master": 0.9, "World": 1.0, "Voices": 1.0, "Interface": 0.8, "subtitles": true, "text": 1.0,
 	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
+	"lessons": true, "strip": true, "minimap": true, "tracker": true, "trail": true, "beacon": true, "blood": true, "slow": true, "fight_light": true, "closeup": true, "fight_view": true,
 }
 
 

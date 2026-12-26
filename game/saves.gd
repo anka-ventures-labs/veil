@@ -52,8 +52,9 @@ static func _prototype(old: Dictionary) -> Dictionary:
 	for key in ["health", "coins", "timber", "scrap", "rounds", "reserve", "charges", "tier", "camp_index", "tracking", "favor", "time"]:
 		if typeof(old.get(key, 0)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(old.get(key, 0)): return {}
 	var s := State.new()
-	s.health = clampf(old.health, 1, 100)
+	s.health = clampf(old.health, 1, 100) * State.FULL / 100.0
 	s.loaded = clampi(old.rounds, 0, 5)
+	s.facts["has.rifle"] = true
 	s.bag.merge({"coin": old.coins, "timber": old.timber, "salvage": old.scrap, "rounds": old.reserve, "thunder": old.charges}, true)
 	s.hour = fposmod(12.0 + fposmod(old.get("time", 0.0), 420.0) * 24.0 / 420.0, 24.0)
 	if old.tier > 0 and old.camp_index in [0, 1, 2]:
@@ -77,12 +78,164 @@ static func read(slot: String) -> Dictionary:
 
 ## Brings an older save up to today's shape, one version at a time.
 static func bring_up(data: Dictionary, today: int) -> Dictionary:
-	return data if data.get("version", today + 1) <= today else {}
+	if data.get("version", today + 1) > today: return {}
+	if data.version < 2: _to_campaign(data)
+	if data.version < 3: _to_kit(data)
+	if data.version < 4:
+		# Health went to a hundred.
+		data.version = 4
+		data.state.health = float(data.state.get("health", 100.0)) * State.FULL / 100.0
+	if data.version < 5: _to_acts(data)
+	if data.version < 6: _to_border(data)
+	if data.version < 7: _to_capital(data)
+	# A save with the new missions must not open in a build without them.
+	if data.version < 8: data.version = 8
+	return data
+
+
+## Before the campaign there was a city and no story. Whoever played in it has
+## the rifle and knows the streets: they join at the second ledger.
+static func _to_campaign(data: Dictionary) -> void:
+	data.version = 2
+	if data.has("headline"): data.headline.old = true
+	var s: Dictionary = data.state
+	s.trust["Stone Ford"] = 0
+	for fact in ["has.rifle", "levy.over", "levy.left", "tian.after", "zhou.met", "zhou.fed", "water.given", "tian.met", "lan.met", "lan.shrine", "su.met", "su.deal", "slept"]: s.facts[fact] = true
+	s.missions = {"at": {"second_column": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse"], "act": 2, "told": 2, "followed": "second_column"}
+	if "townsman" not in s.clothes: s.clothes.append("townsman")
+	s.bag["hook"] = 1
+
+
+## The case at the shrine came to hold more than a rifle. Whoever had opened it
+## already finds the rest in his bag.
+static func _to_kit(data: Dictionary) -> void:
+	data.version = 3
+	var s: Dictionary = data.state
+	if not s.facts.get("has.rifle", false): return
+	for fact in ["has.pistol", "has.knife", "has.glass", "has.goggles", "has.vest"]: s.facts[fact] = true
+	if "short_iron" in s.missions.get("done", []): s.facts["owens.pack"] = true
+	s.armor = 100.0
+	for row: Array in [["rounds", 30], ["pistol", 60], ["flash", 3], ["smoke", 3], ["medkit", 2], ["ration", 3]]: s.bag[row[0]] = s.bag.get(row[0], 0) + row[1]
+
+
+## Vega and the abbess came after Jin Luo and in the third Act. Now they come
+## before him, in the second. Whatever is under way goes on as it is; missions.gd
+## (`lead_on`) then sends him to what he has not done yet.
+static func _to_acts(data: Dictionary) -> void:
+	data.version = 5
+	var m: Dictionary = data.state.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	# The captain is looked for first: a step more, before the one with him.
+	if int(at.get("thunder", 0)) > 0: at.thunder = int(at.thunder) + 1
+	var closed: Array = []
+	var second: bool = not at.has("knot") and not at.has("names") and "names" in done and "only_door" in done
+	if "thunder" in done: closed.append(1)
+	if second: closed.append(2)
+	elif int(m.get("act", 0)) == 3:
+		m.act = 2
+		m.told = 2
+	if "nine_letters" in done: closed.append(3)
+	if "steward" in done: closed.append(4)
+	m.closed = closed
+
+
+## The third Act went to a place of its own, and the censor out of it into the
+## fourth. Whoever had dealt with General Wu in the city has that Act behind him,
+## and can go and look at the town. Whoever had not goes there next.
+static func _to_border(data: Dictionary) -> void:
+	data.version = 6
+	var m: Dictionary = data.state.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	var closed: Array = m.get("closed", [])
+	if "nine_letters" in done or data.state.get("fates", {}).has("wu"):
+		var was: bool = at.has("nine_letters")
+		at.erase("nine_letters")
+		for id: String in ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]: if not id in done: done.append(id)
+		data.state.facts["place.border.open"] = true
+		if not 3 in closed: closed.append(3)
+		if was: m.next = "thunder_master"
+	elif int(m.get("act", 0)) >= 3:
+		# The title of the new Act is still to be shown.
+		m.act = 3
+		m.told = 2
+		if at.has("nine_letters"):
+			at.erase("nine_letters")
+			m.next = "border_road"
+	m.closed = closed
+
+
+## The fourth Act went to the capital, and what is left to do in the first city's
+## palace came after it, into the fifth. Whoever was in the middle of the old one
+## travels there next; what he knows, whom he has won and whom he has dealt with
+## stays as it is. Whoever waits for the storm already has all of it behind him.
+static func _to_capital(data: Dictionary) -> void:
+	data.version = 7
+	# The same names now belong to the capital. A film already earned in
+	# Lingzhou keeps its original location, cast and outcome on reload.
+	var pending: Array = data.get("pending_story", [])
+	for i in pending.size():
+		var id: String = pending[i]
+		if id == "end_reader" or id.begins_with("end_thunder_master") or id.begins_with("end_steward_"):
+			pending[i] = "end_legacy_" + id.trim_prefix("end_")
+	var s: Dictionary = data.state
+	var m: Dictionary = s.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	if at.has("weather") or "weather" in done:
+		# The boat was part of the old main story. Do not send a second one.
+		if "steward" in done and not "six_chests" in done: done.append("six_chests")
+		for id: String in ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]: if not id in done: done.append(id)
+		s.facts["place.capital.open"] = true
+		s.facts["place.palace.open"] = true
+		return
+	var on_boat: bool = at.has("steward") and s.facts.get("count.copied", false)
+	var was := false
+	for id: String in ["reader", "thunder_master", "empty_granary", "chair", "steward"]:
+		if at.has(id): was = true
+		at.erase(id)
+		if id == "steward": done.erase(id)
+	# A save from the public count may already be part-way through the
+	# pursuit. Keep the original sailing time, route and guards at the ferry.
+	if on_boat:
+		at.six_chests = 1
+		s.facts["cargo.checked"] = true
+		for how: String in ["gone", "taken", "dead"]:
+			if s.facts.get("cao." + how, false): s.facts["purser." + how] = true
+		for event: Array in s.get("later", []):
+			if event[1] == "fact cao.gone": event[1] = "fact purser.gone"
+		if m.get("ways", {}).has("steward"):
+			m.ways.six_chests = m.ways.steward
+			m.ways.erase("steward")
+	else:
+		for fact: String in ["landing.over", "landing.seen"]: s.facts.erase(fact)
+	for fact: String in ["cao.out", "cao.gone"]: s.facts.erase(fact)
+	s.later = s.get("later", []).filter(func(l: Array) -> bool: return not l[1] in ["fate lin taken", "fact cao.gone"])
+	if s.get("fates", {}).has("lin") and not "reader" in done: done.append("reader")
+	if not was and not m.has("next") and int(m.get("act", 0)) < 4: return
+	if not "nine_letters" in done:
+		# With the censor before he ever was at the border.
+		if was: m.next = "border_road"
+		return
+	# The title of the new Act is still to be shown.
+	m.act = 3
+	m.told = 3
+	m.closed = m.get("closed", []).filter(func(n: Variant) -> bool: return int(n) < 4)
+	m.next = "river_road"
 
 
 static func headline(slot: String) -> Dictionary:
 	var data := read(slot)
 	return data.get("headline", {})
+
+
+## Whether a slot was written before the campaign existed.
+static func before_story(slot: String) -> bool:
+	return bool(headline(slot).get("old", slot == "prototype"))
 
 
 static func newest() -> String:

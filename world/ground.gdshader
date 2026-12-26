@@ -2,55 +2,43 @@ shader_type spatial;
 // The town's ground: five scanned surfaces laid by art/ground/cover.png, each
 // breaking into the next where its joints and hollows are deepest.
 #include "res://world/surface.gdshaderinc"
+#include "res://world/loess.gdshaderinc"
 
 // r street slabs, g courtyard brick, b alley brick, a leaf litter, rest earth
 uniform sampler2D cover : filter_linear_mipmap, repeat_disable;
 // Slices of street, court, alley, trodden earth, leaves, dried mud.
 uniform float lay[6];
+// Metres that the cover picture is wide.
+uniform float span = 400.0;
 
 void vertex() {
 	SURFACE_VERTEX
 }
 
-struct Lay { vec3 albedo; vec4 relief; };
-
-Lay read(float which, vec2 p, vec2 dx, vec2 dy) {
-	float metres = surface_table[int(which)].x;
-	Lay l;
-	l.albedo = textureGrad(surface_albedo, vec3(p / metres, which), dx / metres, dy / metres).rgb;
-	l.relief = textureGrad(surface_relief, vec3(p / metres, which), dx / metres, dy / metres);
-	return l;
-}
-
 void fragment() {
 	vec2 p = at.xz;
 	vec2 dx = dFdx(p), dy = dFdy(p);
-	vec4 c = texture(cover, p / 400.0 + 0.5);
-	float inside = step(abs(p.x), 199.0) * step(abs(p.y), 199.0);
+	vec4 c = texture(cover, p / span + 0.5);
+	float inside = step(abs(p.x), span * 0.5 - 1.0) * step(abs(p.y), span * 0.5 - 1.0);
 	c *= inside;
+	// The upright bank of a cut: along it and up it, or the scan would be drawn out into stripes.
+	vec2 along = vec2(dot(at.xz, vec2(-facing.z, facing.x)), at.y);
+	vec2 ax = dFdx(along), ay = dFdy(along);
+	if (abs(facing.y) < 0.3) { p = along; dx = ax; dy = ay; }
 	float fine = surface_cloud(p * 1.3);
 	float broad = surface_cloud(p * 0.11 + 5.0);
 	// Ragged edges, as slabs and bricks go missing one by one.
 	vec3 pave = clamp((c.rgb - 0.5 + (fine - 0.5) * 0.7) * 4.0 + 0.5, 0.0, 1.0);
 
-	// Trodden loess at two sizes that never line up, cracked where rain stood.
-	Lay earth = read(lay[3], p, dx, dy);
-	mat2 turn = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
-	Lay wide = read(lay[3], turn * p * 0.31 + 7.0, turn * dx * 0.31, turn * dy * 0.31);
-	vec3 albedo = mix(earth.albedo, wide.albedo, 0.5) * mix(0.72, 1.12, broad);
-	// The scan is a yellower clay than Shanxi loess, near 10YR 5/3 dry.
-	albedo = mix(vec3(dot(albedo, vec3(0.3, 0.6, 0.1))), albedo, 0.55) * vec3(0.80, 0.80, 0.84);
-	vec4 relief = mix(earth.relief, wide.relief, 0.5);
-	Lay mud = read(lay[5], p * 1.7, dx * 1.7, dy * 1.7);
-	float dried = smoothstep(0.52, 0.66, surface_cloud(p * 0.31 + 40.0)) * 0.6;
-	albedo = mix(albedo, mix(vec3(dot(mud.albedo, vec3(0.3, 0.6, 0.1))), mud.albedo, 0.6) * 0.72, dried);
-	relief = mix(relief, mud.relief, dried);
+	Lay bare = loess(lay[3], lay[5], p, dx, dy, broad);
+	vec3 albedo = bare.albedo;
+	vec4 relief = bare.relief;
 
 	float hard = 0.0;
 	for (int i = 0; i < 3; i++) {
 		float w = pave[2 - i];
 		if (w < 0.01) continue;
-		Lay l = read(lay[2 - i], p, dx, dy);
+		Lay l = lay_read(lay[2 - i], p, dx, dy);
 		// Earth fills the joints, more of it toward the edge of the paving.
 		float show = smoothstep(0.0, 0.35, w * 1.35 - (1.0 - l.relief.a) * 0.55 - (1.0 - w) * 0.35);
 		vec3 dusted = mix(l.albedo, albedo, 0.10 + 0.22 * smoothstep(0.45, 0.8, fine) * (1.0 - c.r * 0.6));
@@ -59,7 +47,7 @@ void fragment() {
 		hard = max(hard, show);
 	}
 	if (c.a > 0.02) {
-		Lay l = read(lay[4], p, dx, dy);
+		Lay l = lay_read(lay[4], p, dx, dy);
 		float w = smoothstep(0.35, 0.62, c.a * 0.9 + (l.relief.a - 0.6) * 0.5 + (fine - 0.5) * 0.45);
 		albedo = mix(albedo, l.albedo, w);
 		relief = mix(relief, l.relief, w);

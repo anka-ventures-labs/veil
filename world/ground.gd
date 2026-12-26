@@ -5,6 +5,7 @@ extends Node3D
 const Materials := preload("res://world/materials.gd")
 const BED := -2.6
 const WATER := -1.1
+## Of the first city. Another place hands its own to of().
 const REACH := Rect2(-190, -210, 380, 420)
 # x0, z0, x1, z1 and the run of the bank: 0 is an upright wall.
 const CUTS := [
@@ -19,14 +20,32 @@ var material: ShaderMaterial
 var water: ShaderMaterial
 var mesh: ArrayMesh
 var _cuts: Array
+var _reach := REACH
+var _own: Array = CUTS
+var _cover := "res://art/ground/cover.png"
+## Metres of ground that the picture of the paving covers, its middle at 0.
+var _span := 400.0
+## Still water past the edge of this ground, where the land goes on under it.
+var _beyond: Array = []
+
+
+## {reach: [x, z, width, depth], cuts, cover, span, beyond}, all or none.
+func of(site: Dictionary) -> void:
+	if site.is_empty(): return
+	_reach = Rect2(site.reach[0], site.reach[1], site.reach[2], site.reach[3])
+	_own = site.cuts
+	_cover = site.cover
+	_span = site.span
+	_beyond = site.get("beyond", [])
 
 
 func build(ponds: Array) -> void:
-	_cuts = CUTS.duplicate()
+	_cuts = _own.duplicate()
 	for p in ponds: _cuts.append([p[0], p[1], p[2], p[3], 1.2])
 	mesh = _land()
 	material = Materials.dress(preload("res://world/ground.gdshader"))
-	material.set_shader_parameter("cover", load("res://art/ground/cover.png"))
+	material.set_shader_parameter("cover", load(_cover))
+	material.set_shader_parameter("span", _span)
 	var lay := PackedFloat32Array()
 	for name in ["stone", "court", "alley", "rammed", "leaves", "earth"]: lay.append(Materials.slice(name))
 	material.set_shader_parameter("lay", lay)
@@ -54,8 +73,8 @@ func over_water(p: Vector3) -> bool:
 
 
 func _land() -> ArrayMesh:
-	var xs := [REACH.position.x, REACH.end.x]
-	var zs := [REACH.position.y, REACH.end.y]
+	var xs := [_reach.position.x, _reach.end.x]
+	var zs := [_reach.position.y, _reach.end.y]
 	for c in _cuts:
 		for x in [c[0], c[2]]: if not xs.has(x): xs.append(x)
 		for z in [c[1], c[3]]: if not zs.has(z): zs.append(z)
@@ -120,7 +139,7 @@ func _water() -> void:
 	water.set_shader_parameter("ripples", ripples)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c in _cuts:
+	for c in _cuts + _beyond:
 		var a := Vector3(c[0], WATER, c[1])
 		var b := Vector3(c[2], WATER, c[1])
 		var d := Vector3(c[2], WATER, c[3])

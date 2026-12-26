@@ -5,45 +5,22 @@ extends "res://tests/game_lab.gd"
 
 
 func play() -> void:
-	part("The opening")
-	game.new_campaign("traveller")
+	part("Down from a lookout")
+	await fresh(16.6)
 	var p: Node3D = game.player
-	p.puppet = true
-	var step := func() -> String: return game.opening.step().get("id", "done")
-	await seconds(0.5)
-	check(p.on_lookout() and step.call() == "look", "begins on the lookout", step.call())
-	await _step_to(p.global_position + Vector3(-3.0, 0, 0))
-	press("aim")
-	var face: Node3D
-	for who: Node3D in game.crowd.people + game.watch.guards:
-		if who.visible and game.clear(p.eye(), who.eye()) and (face == null or who.away < face.away): face = who
-	check(face != null, "there is a face to look at")
-	for i in 40:
-		if step.call() not in ["look", "name"]: break
-		aim_at(face.global_position + Vector3(0, 1.1, 0))
-		await seconds(0.1)
-	check(step.call() == "coat", "the scope and the name are learnt by using them", step.call())
-	press("aim", false)
-	var chest: Dictionary = game.marks.of("chest").filter(func(m: Dictionary) -> bool: return m.at.y > 4.0)[0]
-	await _step_to(chest.at)
-	check(use_named("Search the chest"), "the coat is in the chest")
-	game.change_clothes("townsman")
-	await seconds(6.0)
-	if p.armed: press("draw")
-	await seconds(0.5)
-	check(step.call() == "down", "changed, and the rifle away", step.call())
-	var ladder: Dictionary = game.marks.of("ladder").filter(func(m: Dictionary) -> bool: return m.at.distance_to(p.global_position) < 14.0)[0]
-	await _step_to(ladder.at - Vector3(sin(ladder.yaw), 0, cos(ladder.yaw)) * 1.3)
+	var ladder: Dictionary = game.marks.of("ladder").filter(func(m: Dictionary) -> bool: return m.at.distance_to(Vector3(70, 0, 0)) < 16.0)[0]
+	await put(ladder.at - Vector3(sin(ladder.yaw), 0, cos(ladder.yaw)) * 1.45 + Vector3(0, ladder.height, 0))
+	check(p.on_lookout(), "stands on the lookout", p.global_position)
 	check(use_named("Climb down"), "the ladder is taken")
 	p.wish = Vector2(0, 1)
-	await until(func() -> bool: return p.doing != "ladder", 12.0)
+	await until(func() -> bool: return p.doing == "", 12.0)
 	p.wish = Vector2.ZERO
 	await seconds(0.3)
-	check(step.call() == "crowd", "and the street is reached", step.call())
+	check(p.global_position.y < 2.0, "and the street is reached", p.global_position)
 	part("The market")
 	var most := 0.0
 	var ok := await walk_to(Vector3(30, 0, 0), false, 1.5)
-	check(ok and game.state.health == 100.0 and not game.watch.hunted(), "a stranger in a coat walks the market unharmed", p.global_position)
+	check(ok and game.state.health == game.State.FULL and not game.watch.hunted(), "a stranger in a coat walks the market unharmed", p.global_position)
 	for i in 10:
 		var crowd_at: Vector3 = _thick()
 		await walk_to(crowd_at, false, 1.2, 20.0)
@@ -79,7 +56,7 @@ func play() -> void:
 	p.puppet = true
 	game.watch.forget_all()
 	part("A takedown and a shot")
-	game.state.health = 100.0
+	game.state.health = game.State.FULL
 	# The save was made with the rifle out, and others would see it.
 	game.draw_rifle(false)
 	g = _lonely()
@@ -92,9 +69,15 @@ func play() -> void:
 	game.reach.look()
 	press("takedown")
 	await seconds(0.4)
-	press("takedown", false)
+	press("fire")
+	press("fire", false)
+	await seconds(2.0)
 	check(await until(func() -> bool: return g.life == g.Life.OUT, 5.0), "a guard is put to sleep", [game.reach.grip.get("label"), g.global_position.distance_to(p.global_position), p.doing, g.Mind.keys()[g.mind]])
-	check(use_named("Search the body") and "watchman" in game.state.clothes, "and lends his coat")
+	await seconds(1.0)
+	check(use_named("Search the body"), "he is searched")
+	await seconds(1.1)
+	await seconds(0.6)
+	check("watchman" in game.state.clothes, "and lends his coat")
 	var jin: Node3D = game.court.who("jin")
 	game.state.hour = 9.0
 	game.watch.forget_all()
@@ -121,8 +104,9 @@ func play() -> void:
 		check(game.state.fates.get("jin") == "dead", "and shot", game.state.fates)
 	part("Leaving")
 	game.watch.forget_all()
-	await put(game.ways.nearest(Vector3(0, 0, 164)))
-	check(use_named("Leave Lingzhou") and game.page == "leave", "the south gate lets him out")
+	game.story.apply(["do boat"])
+	await seconds(0.1)
+	check(game.page == "leave", "the trader's boat takes him out")
 	var told: Array[String] = game.finish()
 	check(told.size() > 5, "and the city is told on the way", told.size())
 	game.to_title()

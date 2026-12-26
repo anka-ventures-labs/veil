@@ -14,16 +14,32 @@ plain boxes, until then.
 |---|---|
 | `game/main.gd` | Puts it together: campaign, frame order, pages, talk, and what follows from a death |
 | `game/state.gd` | Everything a campaign remembers |
-| `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose |
+| `game/story.gd`, `game/story/*.json` | Conditions and results in short words, and all the prose. See [STORY.md](STORY.md) |
+| `game/missions.gd` | Which missions are open, their steps, what follows |
+| `game/acts.gd`, `ui/act_card.gd` | Acts: how far one is, who their boss is, how one ends, and the title and card of each |
+| `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
+| `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
+| `places/` | The places, one folder of data each, and `travel.gd`, which goes from one to another. See [PLACES.md](PLACES.md) |
+| `game/legend.gd` | How feared and how known the Ghost is |
 | `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
 | `game/controls.gd`, `settings.gd` | Actions, keys, gamepad, rebinding. Picture, sound, difficulty |
 | `game/cues.gd` | Every sound by name. Plays `sound/sound.gd` when its recordings exist, rough synthetic ones until then |
 | `game/marks.gd`, `zones.gd` | Places to use, and what ground is open to whom at what hour |
 | `game/disguise.gd` | How wrong the player looks, 0 to 1, and why |
 | `game/economy.gd` | Prices and recipes from `goods.json` |
-| `game/player/` | Body, camera, rifle, throwing, hands, first-person view |
-| `game/people/` | Walkers and their paths, townspeople, the six and three friends, overheard talk, bodies |
-| `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts |
+| `game/player/` | Body, camera, the two guns (`rifle.gd`), the hands and models that hold them (`held.gd`), throwing, reach |
+| `game/people/` | Walkers and their paths, townspeople, the six and the friends, overheard talk, remarks, bodies |
+| `game/watch/` | Eyes and ears as numbers, one guard's mind, the watch as a whole, crossbow bolts. `climbs.gd`: ways up a ladder or onto a low roof and who may take them. `hunt.gd`: the search after a shot, and places remembered |
+| `game/player/bow.gd` | The crossbow, its bolts, and the knife when it is thrown |
+| `game/chests.gd` | Chests that can be carried, hide a body, or be made a safehouse with a stash |
+| `game/story/options.json` | Every way to deal with somebody, step by step |
+| `game/riding/` | Horses. `riding.gd` getting on and off, the keys in the saddle, stealing, the whistle, saves. `steed.gd` one horse: ground, walls, fright, breath. `stalls.gd` stables and travel. `road.gd` those who ride past, and mounted guards. `company.gd` somebody of the story who rides along. `cart.gd`. `places.json` where all of it stands |
+| `people/ride.gd` | How one sits on a horse and gets on it, worked out from its saddle, stirrups and reins |
+| `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
+| `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
+| `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
+| `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
+| `ui/stealth.gd` | Light and the last footstep, on the screen |
 | `ui/interface.gd` | Which page is up, and input to it |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
 
@@ -46,13 +62,32 @@ frames.
   the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
   the barracks makes it the whole city, 260 s. Nobody hunting the player within
   16 m turns away to run.
+- **Up after him.** `guard.go()` finds out by itself that a place needs
+  climbing. Two may be on their way up one ladder, one on the rungs; blades wait
+  4.5 m from its foot, bows 9 to 13 m off with the top in view. Roofs up to
+  4.4 m over the ground are climbed with a leg up. The shops' upper roofs are not.
+- **After a shot.** Up to twelve of those who heard it go back along its line in
+  twos and threes, one stretch of 35 m after another, out to 450 m. The line is
+  5 to 14 degrees wrong, and better with each round from the same place. Where the
+  walkable map ends they look out from its edge and go on. Two uses of a
+  perch within a day or so put two men by it, taken off the nearest rounds.
+- **Being taken.** `watch.taken()` holds the rules. `state.evidence` says what lies
+  in which strongroom; `watch.seized("rifle")` is asked before it is drawn.
+- **Time.** `watch.pass_hours()` runs the drum, the wariness of a ward
+  (`unrest`, in hours) and remembered perches down by the clock, and lets bodies be
+  found. `forget_all()` wipes the hunt and is for tests.
+- **People.** At most 64 of the streets, plus overheard talk, 70 in all. Fields near the player
+  are served first and fuller. Most stand in groups. `disguise.degree` is how
+  well he goes under, 0 to 1; from 0.6 on he is `blended`.
+- **Talk of the ghost.** Everything in `watch/` asks `watch.legend("fear")` and
+  `("known")`, which are 0 where there is no `game.legend`.
 - **Hours.** One second is one minute. Curfew 19 to 5. Yamen yard open 14 to 17,
   the temple's east court and the gardens 5 to 19.
 
 ## Story data
 
 The words for conditions and results are listed at the top of `game/story.gd`.
-A fact is any string. Code itself sets `did.*` (the opening), `seen.<who>`,
+A fact is any string. Code itself sets `did.*`, `seen.<who>`,
 `captive.<who>`, `cut.<drum>`, `key.<ground>`, `tally.clean`, `tally.many`,
 `cracked`, `boat.leaving` and `lantern_pass`.
 
@@ -78,12 +113,204 @@ Measured in the greybox, headless, on a busy M2: 1.4 to 1.6 ms a frame on
 average with 61 to 66 of the watch and 58 townspeople, against a budget of
 4 ms. The worst single frames took 8 to 22 ms. Why has not been traced.
 
+## Hands
+
+The input timings live in `game/player/fight.gd`. The suites `fight`, `street`
+and `revision` exercise hand combat, grabs and the transition into encounters.
+
+| Input with empty hands | Action |
+| --- | --- |
+| Left mouse | Strike in the movement direction. Each buffered press retains the direction it had when pressed. Aim away from a lock to switch targets. |
+| R | Kick through a guard or complete a learned combination. |
+| Q | Make a quick cut with the knife. This can kill. Follow with R for a shoulder strike. |
+| C (LT) | Tap to counter an ordinary blow. Hold to guard and release to recover balance. On Ghost one press can turn aside two blows in range. A counter in the last 0.30 seconds breaks balance. |
+| Space (A) | Step aside or vault past an opponent. Dodge red attacks. The final 0.34 seconds open a 0.95 second opportunity to strike back. A riposte can drive the attacker into a wall or another guard. |
+| E | Finish a staggered opponent. Eight charge points allow a standing finisher. A completed knockout restores 12 health. |
+| F | During a combo, trap the arm. Follow with left mouse for an elbow, R for a knee, Q for a cut or F for a hip throw. From rest, approach from behind for a reliable hold. |
+
+A missed counter keeps your feet on the ground. Right mouse still aims or
+guards. Crouch with Option on macOS or Alt on other keyboards. You can change
+the bindings in Settings.
+
+After two points, time a single press in the last 0.10 seconds of recovery
+or the next 0.24 seconds to earn double points. At three points, lunges
+can cover up to six additional metres. Missing, taking a hit or waiting three
+seconds breaks the chain. Some recovery time is still required between blows.
+A finisher only spends its charge when the selected target is hit.
+
+The crowd camera pulls back as additional attackers approach. The shapes over
+the guards warn of a strike. The button and countdown appear as soon as you
+can respond. `Fight.read_attack` uses the same rules as the button press.
+It sets `fight.cue` for both the HUD and the slowdown. Turning slow motion
+off leaves the button and countdown visible. Fight lighting can be disabled independently. The windows above use game time.
+
+## Hours
+
+A step with `open` can be done in those hours only. `Missions.shut` is true until 90 minutes before: no marker,
+no way, and the first choice of waiting is until then. Whoever is to be met is not there outside of them
+(`folk.json`, `away`), and stages are taken down (`Scenes.dismiss`). `tests/game_hours.gd` tries them all.
+
+## One star
+
+`heat()` says why. A search has a `cause` and counts only if it is `about_him`: a guard who misses his partner looks for
+him once and is no suspicion. Guards who are listened to for a mission are `engrossed`, and nobody questions
+somebody who stands and listens (`Gossip.listens`).
+
+## Stars that go out
+
+`Watch._raw` says how bad it is, `heat()` what is shown: from the moment they lose him the stars go out one by one with the bar
+(`_peak`, `_whole`), and with each the farthest searchers go home. `cooling()` is how fast: 2 when nobody's eyes are on him, 3 in hay,
+barrel or chest, 4 at home. Hidden, Z works while they still hunt, and its first row waits until it is over.
+
+## Two whistles
+
+H calls the horse, L lures a guard. In a walled court the horse comes in to the nearest open ground; it never enters a house.
+A watchtower has one way up, its ladder (`Player.only_by_ladder`).
+
+## Lying low
+
+`Watch.sheltered`: in the trunk of a safehouse, at the hideout or with the Tians, and nobody who looks for
+him has it in mind. Then all of it runs out four times as fast. Who saw him climb in comes and pulls him out.
+Taken, he wakes at whichever of farm, hideout and safehouses is nearest.
+
+## Bodies that are found
+
+`Bodies.find` takes all within 25 m as one find. It is news, with stars, a runner and a
+wary ward, only if that body was not there yet when they last found one in the ward and has
+lain for less than 300 s. Sleepers are shaken awake; the dead are carried away 60 s later, out of the
+player's sight. People of the story are left lying, because of what they carry.
+
+## Horses
+
+- **On it.** `player.doing` is `"ride"` and `riding.ride()` takes the place of his legs. `player.global_position` hangs
+  0.93 m under the pelvis, so whatever asks for his eye or his chest is right without knowing about horses. `player.able()` says
+  that the hands are free, on foot or in the saddle.
+- **The pose** is not a motion. `person.seat` is a function that says for every picture where pelvis, wrists and ankles are in
+  the world, and `person._sits` lays the bones along it. `Ride.climb` is getting on, and the same backwards is getting off.
+- **Ground.** A steed stands on two pillars that hang 0.55 m over the ground, and its height is asked with rays. `_see_ahead`
+  looks for walls, edges, water and porches, and it brakes by itself; `_way_round` takes it round a trunk or a post.
+  `reset()` puts it back where it last stood free; the pause page has it too.
+- **Fright** is loudness less nerve. Nerve is the kind's own and 0.55 of trust. Trust grows with metres ridden, food and grooming.
+- **Theft.** `riding.theft` tells the watch and whoever stands by. `known_at` is when the brand is known; from then on
+  `disguise.reasons` names it, until the smith of a stable has been paid.
+- **On foot against a rider.** Guards run to where he will be, set their spears when he comes at them, and pull him down if he
+  stands still and is hit twice. After nine seconds of a chase two mounted men come (`road.posse`).
+- **Walkers on horses** are walkers: `riding.seat(who, steed)` puts the horse under them and `steed.paces` turns a pace on foot into a gait.
+- **For missions:** a step may have `horse` {name, kind, at}, which is then his, and `rides` {who, kind, from, to, race} or
+  {who, stand}. Marks are `{"horse": true}` and `{"stable": id}`. Deeds: `do horse gift pony stable_ford Cloud`, `do horse off`.
+- **Pictures:** `tests/riding_views.gd`. **Played with the keys:** `tests/game_riding.gd`, some of it by name: `-- world _gaits _arms`.
+
+## How a mission ends
+
+A step with a `milestone` queues an outcome scene when that step begins.
+Completion uses the mission id in the same lookup. `Cinema.ending` selects
+the first matching `ends` entry with a valid cast and follows its `next` chain.
+The player must be clear of pursuit for the queue to run. Saved games retain
+pending scene ids. A tale with `epilogue` opens the consequences on its last page.
+
+## How an Act ends
+
+An Act is over when its last main mission is done, whichever that was. After the ending of the mission come the scenes
+that `ends` "act 1", then the card, then the title of the next Act. `acts.closing()` lists them, also after loading if
+the card was never turned. In an ending `next` is one scene or page, or a list; each comes if its `when` holds.
+
+- **A boss** is an actor with `boss` and `grit` in `scenes.json`: his strength is shown at the top, and half beaten he
+  pulls himself together once and calls for the others. `acts` in `missions.json` says how he can end, for the
+  card that comes at once ("won" or "lost").
+- **Ways** in `options.json` go by `mission/step` for somebody who only stands on a stage. `tag` in a mark means one of
+  that stage, `past` makes a step unnecessary, and `leaves` on a stage puts the time that is left on the screen.
+- **Order.** `begin` in the data goes through `Missions.lead_on`: whoever has a main mission of an earlier Act still to do, or has done
+  the next one already, is sent to the first that is left. `tests/game_acts.gd` plays old saves through to the storm.
+- **On a stage** (`scenes.json`) an actor may also have: `role`, his looks. `steed`, the horse he sits on. `alone`: the watch has nothing to
+  do with him, so that robbers and duels bring no stars. `attacks`: from so many metres he comes by himself. `by`: he only stands there. `as`: he takes the
+  place of somebody of the story, who is then nowhere else. `then` {dead, out}: what follows when he falls. A stage may have `flees`, a way for whoever `runs`,
+  `meets`, a scene when one comes near, and `straw`: a blade from the saddle breaks it.
+- **In another place** a mission begins when he gets there: what its step sets going waits in `missions.waits`.
+- **`horse`** on a step with `bring`: it stands there wherever he left it. `off` and `turn` are in the frame of `at`, a stable or any place.
+- **Friends.** `friends` in a `place.json` says from when on nobody minds him on whose ground.
+- **Scenes in a real place.** Whoever stands before the camera and is not in the scene is out of sight until it is over
+  (`Cinema._step_aside`). `game_endings.gd` holds that nobody of the cast hides the one who speaks.
+
+## What people think of him
+
+`game/people/regard.gd` and `game/story/regards.json`: -5 to 10 for everybody with a name,
+kept in `state.bonds`. In a talk it is the choice "(Personal)". One present, one talk and
+one flirt in 480 seconds each. He may be with several; one who hears of another from
+somebody else takes it badly, one who hears it from him does not. `after` names the mission that comes before courting and before
+what she does for him. Killing somebody
+innocent costs one with everybody he has met.
+
 ## Known gaps
 
-- Not yet run on the real city: its models and walkable map did not exist.
-- Nobody has played it by hand with a mouse or gamepad. Balance is a first guess.
-- `sound/sound.gd` has not been heard from the game: its recordings were not
-  there. Tests run without sound.
-- The rifle in the hands is a box until `props/rifle.gd` and `people/arms.gd` exist.
+- Only the owner has played it by hand, on an M2 laptop. Balance is a first guess.
+- New people speak in subtitles over a murmur. There are no recordings of them.
+- `tests/game_campaign.gd` plays every main mission, but takes the shortest way through
+  acts 2 to 4. That each place can be got into is held by `tests/game_breakin.gd`.
 - Bodies are hidden in hay, chests and the canal. "Behind a door" only works as
   any wall does: out of sight.
+
+## The guns
+
+`game.rifle` is whichever gun is in hand: `which` is `rifle` or `pistol`, and `gun`,
+`aim`, `sheet`, `kick` are that one's. All numbers are in `GUNS` of `game/player/rifle.gd`,
+laid over Atum World's data sheets.
+
+- **Having them.** Neither is there until the facts `has.rifle` and `has.pistol`.
+  Rounds lie in the bag as `rounds` and `pistol`, those in the guns are `state.loaded`
+  and `state.sidearm`. A campaign saved before there were two guns gets `has.rifle`.
+- **Trigger.** `pull()` and `let_go()`; `fire()` is both. The bolt is worked 0.22 s after
+  the trigger is let go, so one can hold it and watch the hit through the scope.
+- **Rest.** Something solid 0.1 to 0.65 m below the eye, just ahead, steadies the gun.
+- **Used on the very spot.** Whatever is sat on, climbed, searched or prayed at goes through
+  `Player.step_to`: he walks the last step, turns, and only then does it. `Player.heading` keeps the body
+  there while the view goes round. On a ladder the motion goes by the height above its foot (`rung_from`),
+  not by the clock. `guide_views.gd places` draws it from the side.
+- **Climbing.** `_free_way` asks whether there is room over his head all the way up and over. Without it one
+  climbs through vaults.
+- **Who saw it.** `Watch.witnessed` runs at every kill and blow. A guard who saw it comes at once and counts
+  three or four stars. People run, or run to a guard (`tellers`), and only when one gets there is it two.
+  `Watch.eyes` counts who can see the player now.
+- **Where to.** Everything that shows the way asks `Missions.now` and not `step_of`: it knows the way that was
+  chosen in `options.json`, and where one has to stand (`stand`, `vantage`). `vantage <perch> <whom>` holds
+  on the very spot or with a clear line. Four metres off Kiln Knoll the city wall is in the way.
+  `Guide.objects` is what gets an edge of gold and brackets.
+- **Sounds.** A cue that is not in `sound/cues.json` was silence. Such cues are made in `cues.gd`, and
+  `game_street.gd` checks that there are no others.
+- **Trouble.** `Disguise.verdict` says what a guard would do who saw the player now: nothing, look twice,
+  stop him, attack. `reasons` holds why and what helps. `Watch.heat` is how hard they are after him, 0 to 5
+  stars, and how long until it is over. `ui/trouble.gd` draws both, and ? and ! over the guards' heads.
+- **Combat inputs** are listed under [Hands](#hands). Live targets use `reach.grip`.
+  Body interactions use `reach.use` and disappear during nearby pursuit.
+- **The view of a fight.** `View._brawl` stands `ASIDE` off the line between the two, so that nobody hides
+  the other. `guide_views.gd strip` draws a fight ten times a second: look at it after touching any of this.
+- **Health.** `State.FULL` is 150. Two thirds come back by themselves. How many guards strike at the same
+  time is `crowd` in `Settings.LEVELS`.
+- **Uniforms.** A guard's coat is never the one they look for: `Disguise.describe` passes over it. Other
+  clothes are known for four minutes, or a day after a beating, and for no longer than the next night's sleep.
+- **What is lost.** A beating costs guns, blades, ammunition and grenades, and half the coin over five. The
+  knife, binoculars, food and medicine stay. `taken_back` is then followed by itself, and afterwards
+  whichever mission was followed before.
+- **Missions against the clock.** `limit` names the row in `state.later` that ends a mission; `open` on a
+  step gives the hours it can be done in. `Missions.clock` puts both into words for the tracker and the log.
+- **Seen.** `shows()` is the distance in metres at which somebody sees that he is
+  armed: 0 with empty hands, INF with the rifle, 9 with the pistol lowered, 25 aimed.
+- **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half
+  that through a wall. Its first round in the body only staggers one of the watch.
+- **Pictures** without a graphics card: `tests/arms_views.gd`.
+
+## Where a mission goes on
+
+`Guide.goal` says the very spot, what is done there and from how near; `game/beacon.gd` stands a light and a
+ring on it, gold, and green once he is inside; `Reach.wanted` puts that before a bench or a gate beside it.
+`tests/game_ways.gd` goes to every spot, of every step, of every way of every mission, and does what is asked.
+It must pass whenever a mission is written: a mark is a `who`, `paper`, `listen` (an exchange of
+`gossip.json`), `stage`, `group`, `talkers`, `home`, `hideout`, `notice` or `evidence` before it is a `place`,
+since the middle of a building is nowhere. Steps with nowhere to go to say `free`.
+
+## Yunjing: what is new for the hands
+
+- **Over the roofs.** A stage whose `flees` is "over" runs along the way that the plan knows. Laid hold of, she gives up. With `race` she waits for nobody.
+- **Those who listen.** A fact can make the watch give up faster (`helpers`), or leave a door open (`left_open`), in `place.json`.
+- **A boss who is three.** `shades`, `swaps` and `late` in `scenes.json`: at so much of his strength there is smoke, and they change places. The bar at the top is that of the real one.
+- **Hip Throw** (R, left): over the hip and into his friends. **Dragon's Tail** (left, left, left, R). **Two Swords** (left, left, R), with a sword in the hand and a second one carried. Sai Feng teaches them for 8 coins each.
+- **A silk robe** passes in the guild and the galleries by day.

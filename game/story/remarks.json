@@ -1,0 +1,22 @@
+[
+{"when":["armed"],"lines":["Put that thing away!","Eyes down. Keep walking.","What's he carrying? I've never seen anything like it."]},
+{"when":["wears field"],"lines":["Where did he get those boots?","Is there a play in town?","Don't stare at the foreigner."]},
+{"when":["running"],"lines":["Mind the baskets!","You're going to knock someone over!","Who are you running from?"]},
+{"when":["bumped"],"lines":["Watch where you're going!","That was my good foot.","Plenty of room on the other side."]},
+{"when":["creeping"],"lines":["Did you lose something?","He's trying to hide. Should we tell him?","My uncle walks like that when his knees go."]},
+{"when":["hour 17-19"],"lines":["Last chance before the gates close.","If I'm late again I'll be sleeping outside.","The drum was early yesterday. I'm leaving now."]},
+{"when":["raining"],"lines":["Rain in December. The grain will rot.","There goes my last dry pair of shoes.","Let me under that awning a minute."]},
+{"when":["fate jin any"],"lines":["Taste it first. Clean salt, I promise.","Two bags for six coins!"]},
+{"when":["fate shen dead"],"lines":["Nobody came for the levy. I keep waiting for the knock.","My brother took the south road. Has anyone heard from the patrol?"]},
+{"when":["fate shen living"],"lines":["I saw Shen's accounts. I made them read me the figures twice."]},
+{"when":["fate qiao taken"],"lines":["Since they took Qiao, we've had nowhere to take the sick."]},
+{"when":["fate lin taken"],"lines":["The new clerks at the archive write down every name they hear."]},
+{"when":["fate zhao persuaded"],"lines":["They opened the granary. Bring a sack!"]},
+{"when":["fate zhao dead"],"lines":["Whose flag is that over the gate?","Spend those coins while people still take them."]},
+{"when":["legend 3"],"lines":["Something moved on the roof. Get inside.","The Ghost paid the exchange a visit. Try the scales now."]},
+{"when":["legend 2"],"lines":["Nine feet tall, my cousin swears it.","I left the Ghost an egg at the shrine.","They've drawn horns on his poster.","My boy wants to be the Ghost. I told him to finish his millet first."]},
+{"when":["legend 1"],"lines":["Thunder in a clear sky. Right over Stone Ford.","Heard the crack all the way across the river."]},
+{"when":["trust here 2"],"lines":["The watch can ask all day. I was looking the other way.","Two guards around that corner. Take the next street."]},
+{"when":["!trust here -1"],"lines":["Get the children inside.","Keep away from my stall.","We remember what you did here."]},
+{"when":[],"lines":["Nine coins for salt!","Whose barrow is blocking the lane?","Two bowls of soup, please.","She promised she'd be here by noon.","I've seen bigger cabbages on a copper coin.","My brother says the wall's sinking again.","Have you eaten yet?","Watch the puddle by the step.","If he tries another sample I'm charging him.","They're counting households again. Get your papers.","Hold this while I tie my shoe.","That goose followed me all the way from the farm."]}
+]

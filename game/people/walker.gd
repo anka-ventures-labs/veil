@@ -6,6 +6,12 @@ enum Life { UP, OUT, DEAD }
 
 const LAYER := 2
 const FAR := 90.0
+## From this pace on it is running, for how many seconds, and the pace after it.
+const RUNNING := 3.0
+const RUNS := 11.0
+const SPENT := 1.9
+## Metres from the player within which bodies fall by themselves.
+const TUMBLES := 90.0
 
 var game: Node3D
 var id := 0
@@ -14,8 +20,18 @@ var title := "Townsman"
 var person: Node3D
 var body := StaticBody3D.new()
 var life := Life.UP
-## Set while on a ladder.
+## Set while on a ladder, and which.
 var climbing: Tween
+var rungs := {}
+## In somebody's grip, with an arm round his neck.
+var held_by: Node3D
+## The horse he sits on, and how much higher that has him. See riding.gd.
+var steed: Node3D
+var raised := 0.0
+## Where the last blow or bullet went in.
+var struck_on := Vector3.INF
+## He has told what he knows. Nobody tells it twice.
+var asked := false
 var pace := 1.3
 var velocity := Vector3.ZERO
 var crouched := false
@@ -31,11 +47,17 @@ var _track := Vector3.ZERO
 var _aside := Vector3.ZERO
 var _waiting := false
 var _speed := 0.0
+## Knocked back, metres a second, and soon over.
+var _shove := Vector3.ZERO
+## Breath left, 0 to 1. Who has none walks until he has got some back.
+var breath := 1.0
+var winded := false
 var _drop := 0.0
 var _blocked := 0.0
 var _owed := 0.0
 var _look: Variant = null
 var _face: Variant = null
+var _sidestepping := false
 
 
 func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> void:
@@ -61,7 +83,7 @@ func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> vo
 
 
 func eye() -> Vector3:
-	return global_position + Vector3(0, 1.0 if crouched else 1.55, 0)
+	return global_position + Vector3(0, (1.0 if crouched else 1.55) + raised, 0)
 
 
 func forward() -> Vector3:
@@ -94,6 +116,10 @@ func halt() -> void:
 	_path.clear()
 
 
+func speed_now() -> float:
+	return _speed
+
+
 func walking() -> bool:
 	return _waiting or _leg < _path.size()
 
@@ -104,6 +130,10 @@ func bound_for() -> Vector3:
 
 
 func jump_to(at: Vector3) -> void:
+	if climbing:
+		climbing.kill()
+		climbing = null
+		rungs = {}
 	halt()
 	global_position = at
 	_track = at
@@ -116,8 +146,8 @@ func pose(to: String) -> void:
 	person.pose(to)
 
 
-func act(what: String) -> float:
-	busy = maxf(person.act(what), 0.2)
+func act(what: String, quick := 1.0) -> float:
+	busy = maxf(person.act(what, quick), 0.2)
 	return busy
 
 
@@ -134,16 +164,30 @@ func face(p: Variant) -> void:
 ## Moves along the way. Far off, several frames are taken in one.
 func stride(dt: float) -> void:
 	# The fallen lie where they are, or where they are carried.
-	if life != Life.UP or climbing: return
+	if life != Life.UP or climbing or held_by: return
 	busy = maxf(0.0, busy - dt)
 	_owed += dt
 	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
 	dt = _owed
 	_owed = 0.0
-	var want := pace if _leg < _path.size() and busy <= 0.0 else 0.0
+	var most := minf(pace, SPENT) if winded else pace
+	# Four legs under him: as fast as that horse goes at such a pace.
+	if is_instance_valid(steed): most = steed.paces(pace)
+	elif _speed > RUNNING:
+		breath = maxf(0.0, breath - dt / RUNS)
+		if breath <= 0.0: winded = true
+	else:
+		breath = minf(1.0, breath + dt / 9.0)
+		if breath > 0.45: winded = false
+	var want := most if _leg < _path.size() and busy <= 0.0 else 0.0
 	if want > 0.0 and away < 40.0: want *= _room(dt)
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before := global_position
+	if _shove.length() > 0.05:
+		# Not through a wall, and not off a roof.
+		var to := _track + _shove * dt
+		if game.clear(global_position + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.9, 0) + _shove.normalized() * 0.45) and not game.ray(to + Vector3(0, 0.6, 0), to - Vector3(0, 0.9, 0), 1).is_empty(): _track = to
+		_shove = _shove.move_toward(Vector3.ZERO, dt * 7.0)
 	var left := _speed * dt
 	while left > 0.0 and _leg < _path.size():
 		var to := _path[_leg]
@@ -162,7 +206,7 @@ func stride(dt: float) -> void:
 	velocity = (at - before) / dt
 	var heading := velocity
 	heading.y = 0.0
-	if _face != null and _speed < 0.4: heading = (_face as Vector3) - global_position
+	if _face != null and (_speed < 0.4 or _sidestepping): heading = (_face as Vector3) - global_position
 	if Vector2(heading.x, heading.z).length() > 0.25:
 		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z), 1.0 - exp(-8.0 * dt))
 	person.move(velocity, crouched)
@@ -205,39 +249,59 @@ func _floor(at: Vector3) -> float:
 
 # --------------------------------------------------------------------- harm
 
-## Struck down for good or for a while. The body stays where it fell.
 ## Up a ladder, or down it, and then what follows.
 func climb(ladder: Dictionary, up: bool, after: Callable) -> void:
 	halt()
 	face(null)
+	rungs = ladder
 	var out := Vector3(sin(ladder.yaw), 0, cos(ladder.yaw))
 	var top: Vector3 = ladder.at + Vector3(0, ladder.height, 0)
 	rotation.y = ladder.yaw
 	pose("ladder")
+	person.rung_from = ladder.at.y if ladder.get("lean", 0.0) > 0.0 else INF
+	# On the rungs all the way, which lean.
+	top -= out * float(ladder.get("lean", 0.0)) * float(ladder.height)
 	climbing = create_tween()
-	if not up: climbing.tween_property(self, "global_position", top, 0.4)
+	if not up: climbing.tween_property(self, "global_position", top, maxf(0.4, global_position.distance_to(top) / 2.5))
+	else: climbing.tween_property(self, "global_position", ladder.at, 0.3)
 	climbing.tween_property(self, "global_position", top if up else ladder.at, absf(ladder.height) / 1.6)
 	if up: climbing.tween_property(self, "global_position", top - out * 1.45, 0.7)
 	climbing.tween_callback(func() -> void:
 		climbing = null
+		rungs = {}
+		person.rung_from = INF
 		jump_to(global_position)
 		after.call())
 
 
+## Struck down for good or for a while. The body stays where it fell.
 func go_down(dead: bool, push: Vector3) -> void:
 	if life == Life.DEAD or (life == Life.OUT and not dead): return
+	if is_instance_valid(steed): game.riding.unseat(self)
 	life = Life.DEAD if dead else Life.OUT
+	held_by = null
 	if climbing:
 		climbing.kill()
 		climbing = null
+		rungs = {}
 		var foot: Dictionary = game.ray(global_position, global_position - Vector3(0, 12, 0), 1)
 		if foot: create_tween().tween_property(self, "global_position", foot.position, sqrt(2.0 * global_position.distance_to(foot.position) / 9.8)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	halt()
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
 	watch_point(null)
-	person.fall(push)
+	# A blow with a force behind it throws him; one laid down sinks.
+	if push.length() > 0.7 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), velocity)
+	else: person.fall(push)
+	struck_on = Vector3.INF
 	game.bodies.add(self)
+
+
+## The body has come to rest somewhere else than where it was hit.
+func laid(at: Vector3) -> void:
+	if game.player.carrying == self: return
+	global_position = at
+	_track = at
 
 
 func wake() -> void:
@@ -252,10 +316,11 @@ func wake() -> void:
 
 
 func pack() -> Dictionary:
-	return {"id": id, "at": global_position, "turn": rotation.y, "life": life}
+	return {"id": id, "at": global_position, "turn": rotation.y, "life": life, "asked": asked}
 
 
 func unpack(data: Dictionary) -> void:
 	jump_to(data.at)
 	rotation.y = data.turn
+	asked = data.get("asked", false)
 	if data.life != Life.UP: go_down(data.life == Life.DEAD, forward())

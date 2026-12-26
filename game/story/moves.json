@@ -1,0 +1,9 @@
+[
+{"id":"elbow","move":"elbow","name":"Mantis Elbow","keys":"LH","line":"Follow a jab with an elbow that stuns your opponent.","where":"Master Hong, Bell Temple","coin":0},
+{"id":"sweep","move":"sweep_low","name":"Sweeping Leg","keys":"HH","line":"Sweep the legs of everyone within reach.","where":"Master Hong, Bell Temple","coin":8},
+{"id":"palm","move":"palm","name":"Tiger's Palm","keys":"LLH","line":"Drive an opponent back into a wall or another guard.","where":"Sergeant Hu, Last Well","coin":8},
+{"id":"shoulder","move":"shoulder","name":"Iron Shoulder","keys":"H","run":true,"line":"Sprint into a shoulder charge to close the gap.","where":"Sergeant Hu, Last Well","coin":8},
+{"id":"throw","move":"hip_throw","name":"Hip Throw","keys":"HL","line":"Lift a guard over your hip and throw him into the men behind you.","where":"Sai Feng, Yunjing","coin":8},
+{"id":"spin","move":"spin","name":"Dragon's Tail","keys":"LLLH","line":"Break out of a crowd with a spinning kick.","where":"Sai Feng in Yunjing or Master Hong after learning Tiger's Palm in Act IV","coin":8},
+{"id":"twin","move":"twin","name":"Two Swords","keys":"LLH","with":"sword","many":2,"line":"Draw one sword and carry a spare. Sweep both blades around you.","where":"Sai Feng, Yunjing","coin":8}
+]

@@ -1,9 +1,24 @@
 extends Node3D
 ## Fills the streets by the hour: how many in each field of the plan, who they
-## are, where they come from, and what they do when something happens.
+## are, where they come from, and what they do when something happens. There
+## are only so many people, so most of them are where the player is. They stand
+## together, at stalls and in queues and in talk, with room between.
 
+const Doors := preload("res://game/doors.gd")
 const Townsman := preload("res://game/people/townsman.gd")
-const MOST := 58
+const Sites := preload("res://game/people/sites.gd")
+## Those of the streets, and what two overheard talks may add to them.
+const MOST := 64
+const EVER := 70
+## How full a field is by how far off the player is: [metres, share]. The one
+## he stands in is as full as such a street gets.
+const NEAR := [[12.0, 1.6], [45.0, 1.1], [90.0, 0.6], [150.0, 0.3], [9999.0, 0.12]]
+## Fewer than this round the player would not hide anybody, and on a long quay
+## they are further apart.
+const COMPANY := [11, 16]
+const LONG := 80.0
+## Of ten, so many keep together. The others go about alone.
+const TOGETHER := 0.86
 ## Share of a field's fullest hour, by what brings people there: [hour, share].
 const HOURS := {
 	"market": [[0, 0.0], [5.5, 0.1], [8, 0.8], [12, 1.0], [14, 0.75], [16.5, 1.0], [18.6, 0.8], [19.3, 0.08], [21, 0.0], [24, 0.0]],
@@ -27,13 +42,21 @@ var _next_id := 5000
 var _clock := 0.0
 var _turn := 0
 var _worry := 0.0
+## By field: the places people could gather, those in use now, and a file of porters.
+var _sites := {}
+var _open := {}
+var _files := {}
+var _warned := -99.0
+## Nobody comes out, until the next hour that is slept or waited through.
+var shut := false
 
 
 func setup(of: Node3D) -> void:
 	game = of
-	fields = game.world.areas("crowd")
+	fields = game.world.areas("crowd").filter(func(f: Dictionary) -> bool: return not Doors.shut_off(game, Vector3(f.box[0], 0, f.box[1])))
 	for d: Dictionary in game.world.doors:
-		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in ["residential", "south"]: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)
+		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in game.world.site.homes: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)
+	for m: Dictionary in game.world.marks("home"): if not Doors.shut_off(game, m.at): _homes.append(m.at)
 	if _homes.is_empty():
 		for m: Dictionary in game.marks.of("chest"):
 			if m.at.y < 1.0: _homes.append(m.at)
@@ -43,7 +66,17 @@ func setup(of: Node3D) -> void:
 		if of_.begins_with("stall") or of_.begins_with("shop"): _stalls.append({"at": m.at, "yaw": m.yaw + PI})
 	if _stalls.is_empty(): _stalls = game.marks.of("stall")
 	_stalls.shuffle()
+	for f: Dictionary in fields: _sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game)
 	fill()
+
+
+## Sealed ground has been opened: those who work there are there now.
+func people_opened() -> void:
+	for f: Dictionary in game.world.areas("crowd"):
+		if fields.has(f) or Doors.shut_off(game, Vector3(f.box[0], 0, f.box[1])): continue
+		fields.append(f)
+		_sites[f.id] = Sites.of_field(f, game.marks.of("stall"), game)
+	for m: Dictionary in game.world.marks("home"): if not m.at in _homes and not Doors.shut_off(game, m.at): _homes.append(m.at)
 
 
 static func share(what: String, hour: float) -> float:
@@ -53,21 +86,67 @@ static func share(what: String, hour: float) -> float:
 	return 0.0
 
 
-## How many belong in a field now. Fear and closed doors thin them.
+## How many the hour would bring to a field. Fear and closed doors thin them.
 func wanted(field: Dictionary) -> int:
+	return roundi(_by_hour(field))
+
+
+func _by_hour(field: Dictionary) -> float:
 	var n: float = field.most * share(field.what, game.state.hour)
 	if game.watch.alarmed_anywhere(): n *= 0.35
 	if field.what == "pray" and game.state.fates.get("qiao", "") == "dead": n *= 0.3
 	if game.state.fates.get("zhao", "") == "dead": n *= 0.6
-	return roundi(n * (1.0 - 0.35 * game.world.rain))
+	return n * (1.0 - 0.35 * game.world.rain)
+
+
+## Three people in a hamlet are three people.
+func _in_town(field: Dictionary) -> bool:
+	var b: Array = game.world.site.inside
+	return field.box[0] > b[0] and field.box[2] < b[2] and field.box[1] > b[1]
+
+
+static func _long(field: Dictionary) -> float:
+	return maxf(field.box[2] - field.box[0], field.box[3] - field.box[1])
+
+
+## What each field gets of the people there are, the nearest served first.
+func shares() -> Dictionary:
+	var at: Vector3 = game.player.global_position
+	var rows: Array = fields.map(func(f: Dictionary) -> Array:
+		var b: Array = f.box
+		return [Vector2(maxf(maxf(b[0] - at.x, at.x - b[2]), 0.0), maxf(maxf(b[1] - at.z, at.z - b[3]), 0.0)).length(), f])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var left := MOST
+	var out := {}
+	for row: Array in rows:
+		var base := _by_hour(row[1])
+		var n := 0.0
+		for step: Array in NEAR:
+			if row[0] <= step[0]:
+				n = base * step[1]
+				break
+		if row[0] <= NEAR[0][0] and _in_town(row[1]) and share(row[1].what, game.state.hour) > 0.3 and not game.watch.alarmed_anywhere(): n = maxf(n, COMPANY[int(_long(row[1]) > LONG)])
+		out[row[1].id] = mini(left, roundi(n))
+		left -= out[row[1].id]
+	# Whoever is over goes where the hour would have them: from a lookout one
+	# sees a long way.
+	for row: Array in rows:
+		var more := clampi(roundi(_by_hour(row[1])) - int(out[row[1].id]), 0, left)
+		out[row[1].id] += more
+		left -= more
+	return out
 
 
 ## Puts everybody straight where they belong, for a new hour.
 func fill() -> void:
+	game.brawls.reset()
+	shut = false
 	for p in people.duplicate():
 		if p.up() and not p.mood == p.Mood.CHAT: dismiss(p)
+	var each := shares()
 	for f: Dictionary in fields:
-		for i in wanted(f): _bring(f, true)
+		_open_sites(f, each[f.id])
+		for i in each[f.id]: _bring(f, true)
 
 
 func _count(field: Dictionary) -> int:
@@ -77,17 +156,145 @@ func _count(field: Dictionary) -> int:
 	return n
 
 
+## As many places to gather as there are people for, those by the player first.
+func _open_sites(field: Dictionary, many: int) -> void:
+	var open: Array = _open.get(field.id, [])
+	var want := ceili(many * TOGETHER / 4.4)
+	var porters: bool = field.what != "pray" and _in_town(field) and many >= 9
+	if porters and _long(field) < LONG: want -= 1
+	if porters and not _files.has(field.id): _files[field.id] = _file(field)
+	elif not porters: _files.erase(field.id)
+	var spare: Array = _sites[field.id].filter(func(s: Dictionary) -> bool: return not s in open)
+	var at: Vector3 = game.player.global_position
+	while open.size() > maxi(0, want):
+		open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(at) < b.at.distance_to(at))
+		open.pop_back()
+	while open.size() < want and not spare.is_empty():
+		var best: Dictionary = {}
+		var least := 1e9
+		for s: Dictionary in spare:
+			# Close to him, but not on top of another group.
+			var cost: float = s.at.distance_to(at) * 0.5 + randf() * 22.0
+			for o: Dictionary in open: cost += maxf(0.0, 9.0 - o.at.distance_to(s.at)) * 6.0
+			if s.kind == "teller" and open.any(func(o: Dictionary) -> bool: return o.kind == "teller"): cost += 200.0
+			if cost < least:
+				least = cost
+				best = s
+		spare.erase(best)
+		if least > 200.0: break
+		best.who = []
+		best.who.resize(best.slots.size())
+		open.append(best)
+	_open[field.id] = open
+
+
+## Three men with poles who go up and down a street one behind the other.
+func _file(field: Dictionary) -> Dictionary:
+	var b: Array = field.box
+	var along_x: bool = b[2] - b[0] > b[3] - b[1]
+	var me: Vector3 = game.player.global_position
+	var ends: Array = []
+	for i in 2:
+		var u := lerpf(b[0] if along_x else b[1], b[2] if along_x else b[3], 0.08 + 0.84 * i)
+		var by: float = me.x if along_x else me.z
+		u = clampf(u, by - 28.0, by + 28.0) if game.zones.inside(b, me, 12.0) else u
+		var v: float = ((b[1] + b[3]) if along_x else (b[0] + b[2])) * 0.5
+		ends.append(on_street(u, v) if along_x else on_street(v, u))
+	return {"kind": "file", "ends": ends, "leg": 0, "who": [null, null, null], "rest": 4.0}
+
+
+## The walkable place at a point of the map, whatever the lie of the land.
+func on_street(x: float, z: float) -> Vector3:
+	return game.ways.nearest(Vector3(x, -game.over(Vector3(x, 0, z)), z))
+
+
+## Where the i-th man of a file stands when it has come to its end.
+func file_place(file: Dictionary, i: int) -> Vector3:
+	var to: Vector3 = file.ends[file.leg]
+	var back: Vector3 = (file.ends[1 - file.leg] - to).normalized()
+	return game.ways.nearest(to + back * Sites.APART * (i if file.leg == 0 else 2 - i))
+
+
+func _tick_files(dt: float) -> void:
+	for id: String in _files:
+		var f: Dictionary = _files[id]
+		var men: Array = f.who.filter(func(p: Variant) -> bool: return is_instance_valid(p) and p.up() and is_same(p.site, f))
+		if men.is_empty() or men.any(func(p: Node3D) -> bool: return p.walking()): continue
+		f.rest -= dt
+		if f.rest > 0.0: continue
+		f.rest = randf_range(5.0, 11.0)
+		f.leg = 1 - f.leg
+		for i in 3:
+			var p: Variant = f.who[i]
+			if is_instance_valid(p) and p in men:
+				p.pose("carry_pole")
+				p.face(null)
+				p.go(file_place(f, i), 1.12)
+
+
+static func _taken(site: Dictionary, i: int) -> bool:
+	var who: Variant = site.who[i]
+	return is_instance_valid(who) and who.up() and is_same(who.site, site)
+
+
+## A place among others for somebody, or {} if all are full: groups that have
+## begun are filled up before the next is started.
+func place_for(who: Node3D, field: Dictionary) -> bool:
+	who.site = {}
+	if _files.has(field.get("id", "")) and who.kind == "farmer":
+		var f: Dictionary = _files[field.id]
+		for i in 3:
+			if not _taken(f, i): return _give(who, f, i)
+	var best := {}
+	var score := -1
+	for s: Dictionary in _open.get(field.get("id", ""), []):
+		var n := range(s.slots.size()).filter(func(i: int) -> bool: return _taken(s, i)).size()
+		var most: int = mini(s.slots.size(), 4 if s.kind in ["stall", "talk"] else 5)
+		if n >= most: continue
+		var good := n + 3 if n in [1, 2] else (2 if n == 0 else 1)
+		if good > score:
+			score = good
+			best = s
+	if best.is_empty(): return false
+	for i in best.slots.size():
+		if not _taken(best, i): return _give(who, best, i)
+	return false
+
+
+func _give(who: Node3D, site: Dictionary, i: int) -> bool:
+	site.who[i] = who
+	who.site = site
+	who.slot = i
+	return true
+
+
+## A queue closes up when the first has been served.
+func _shuffle_up() -> void:
+	for id: String in _open:
+		for s: Dictionary in _open[id]:
+			if s.kind != "queue": continue
+			for i in range(1, s.slots.size()):
+				if _taken(s, i) and not _taken(s, i - 1) and s.who[i].mood == s.who[i].Mood.BUSY:
+					var p: Node3D = s.who[i]
+					s.who[i] = null
+					_give(p, s, i - 1)
+					p.go(s.slots[i - 1].at, 0.9)
+					break
+
+
 func _bring(field: Dictionary, now: bool) -> Node3D:
 	var alive := 0
 	for p in people: alive += int(p.up())
 	if alive >= MOST: return null
 	var kinds: Array = KINDS.get(field.what, KINDS.walk)
 	var stall := {}
-	if field.what == "market" and randf() < 0.5:
+	if field.what == "market" and randf() < 0.22:
 		for s: Dictionary in _stalls:
 			if game.zones.inside(field.box, s.at, 3.0) and not people.any(func(p: Node3D) -> bool: return p.stall == s): stall = s
 	var from := _home_near(field)
-	var who := add("merchant" if not stall.is_empty() else kinds[randi() % kinds.size()], from)
+	var kind: String = "merchant" if not stall.is_empty() else kinds[randi() % kinds.size()]
+	if _files.has(field.id) and range(3).any(func(i: int) -> bool: return not _taken(_files[field.id], i)): kind = "farmer"
+	var who := add(kind, from)
 	who.stall = stall
 	who.errands = randi_range(2, 6)
 	who.begin(field, from, now)
@@ -117,6 +324,22 @@ func _home_near(field: Dictionary) -> Vector3:
 	return best
 
 
+## Reserve space for a drinking party within the usual crowd budget.
+## Only replace distant extras who are off camera and have no scene to play.
+func room_for_party(count: int) -> bool:
+	var need := people.size() + count - MOST
+	if need <= 0: return true
+	var spare: Array[Node3D] = []
+	for who in people:
+		if not who.up() or who.held_by or who.away < 35.0 or who.has_meta("runs"): continue
+		if who.mood not in [who.Mood.OUT, who.Mood.BUSY, who.Mood.HOME] or in_view(who.global_position): continue
+		spare.append(who)
+		if spare.size() == need:
+			for extra in spare: dismiss(extra)
+			return true
+	return false
+
+
 func dismiss(who: Node3D) -> void:
 	people.erase(who)
 	game.ways.forget(who)
@@ -143,51 +366,130 @@ func tick(dt: float) -> void:
 		if (_turn + p.id) % every == 0: p.think(every * dt)
 	_clock -= dt
 	if _clock <= 0.0:
-		_clock = 1.6
-		var gap := 0
-		var where := {}
-		for f: Dictionary in fields:
-			var short := wanted(f) - _count(f)
-			if short > gap:
-				gap = short
-				where = f
-			elif short < -1:
-				for p in people:
-					if p.up() and p.field.get("id", "") == f.id and p.mood == p.Mood.BUSY:
-						p.leave()
-						break
-		if gap > 0: _bring(where, false)
+		_clock = 1.0
+		_tick_files(1.0)
+		_shuffle_up()
+		_even_out()
 	_worry -= dt
 	if _worry <= 0.0:
 		_worry = 0.4
 		_notice()
 
 
+## Fields that are short are filled, two at a time if need be, and fields with
+## too many let them go. Out of his sight it takes no time.
+func _even_out() -> void:
+	if shut: return
+	var each := shares()
+	var gap := 0
+	var where := {}
+	var over := false
+	for f: Dictionary in fields:
+		_open_sites(f, each[f.id])
+		var short: int = each[f.id] - _count(f)
+		if short > gap:
+			gap = short
+			where = f
+		elif short < -1:
+			over = true
+			for p in people.duplicate():
+				if not p.up() or p.field.get("id", "") != f.id or not p.mood in [p.Mood.BUSY, p.Mood.OUT]: continue
+				if p.away > 60.0 and not in_view(p.global_position):
+					dismiss(p)
+					short += 1
+					if short >= 0: break
+				elif p.mood == p.Mood.BUSY and p.site.is_empty():
+					p.leave()
+					break
+	for i in mini(gap, 3): _bring(where, false)
+
+
+## Would he see somebody appear there?
+func in_view(at: Vector3) -> bool:
+	var far := at.distance_to(game.player.global_position)
+	return not game.player.gone and far < (400.0 if game.player.scoped else 90.0) and (far < 14.0 or game.clear(game.player.eye(), at + Vector3(0, 1.3, 0)))
+
+
+## How this ward stands to him, -3 to 3.
+##   3  they send the watch the wrong way    -1  they tell more often
+##   2  they warn him, and never tell        -2  they will not talk or stand near
+##   1  they look away                       -3  they fetch the watch at sight of him
+func standing(at: Vector3) -> int:
+	return clampi(game.state.trust.get(game.world.district(at), 0), -3, 3)
+
+
 ## What the player does in plain view, and bodies left lying.
 func _notice() -> void:
 	var p: Node3D = game.player
-	var open: bool = (p.armed or p.carrying or p.taking) and not p.gone
-	for who: Node3D in game.around(p.global_position, 16.0):
-		if not open: break
-		if who.up() and who.is_in_group("townsfolk") and who.forward().dot((p.global_position - who.global_position).normalized()) > 0.0 and game.clear(who.eye(), p.chest()):
+	var here := standing(p.global_position)
+	var far := 16.0 if p.carrying or p.taking else minf(16.0, game.disguise.shown())
+	var seen_one := false
+	for who: Node3D in game.around(p.global_position, 16.0) if not p.gone and not p.hidden else []:
+		if not who.up() or not who.is_in_group("townsfolk") or who.held_by or who.is_in_group("brawlers"): continue
+		if who.forward().dot((p.global_position - who.global_position).normalized()) <= 0.0 or not game.clear(who.eye(), p.chest()): continue
+		if who.away < far:
+			if here >= 1 and randf() < here * 0.5:
+				_look_away(who)
+				continue
 			who.fright(p.global_position, true)
 			game.cues.play("scream", who.eye())
 			game.watch.noise(who.global_position, 22.0, "scream")
+		elif here == -3 and who.away < 6.0 and not game.disguise.blended and _warned < game.state.elapsed - 60.0 and nearest_guard(who.global_position):
+			_warned = game.state.elapsed
+			game.watch.call_out(who, "accuse")
+			who.tell(p.global_position)
+		elif here >= 2 and who.away < 8.0 and not seen_one:
+			seen_one = true
+			_speak_up(who)
+	if here >= 3: _mislead()
 	for r: Dictionary in game.bodies.rows:
-		if r.hidden or r.found: continue
+		if r.hidden or r.found or r.who.life == r.who.Life.OUT and game.culprit(r.who): continue
 		var at: Vector3 = r.who.global_position
-		for who: Node3D in game.around(at, 9.0):
+		# A dark corner keeps it longer than a lit street.
+		for who: Node3D in game.around(at, lerpf(3.0, 9.0, clampf(game.light_at(at + Vector3(0, 0.4, 0)) * 1.6, 0.0, 1.0))):
 			if who.up() and who.is_in_group("townsfolk") and game.clear(who.eye(), at + Vector3(0, 0.4, 0)):
-				r.found = true
+				game.bodies.find(r)
 				game.cues.play("scream", who.eye())
 				game.watch.noise(at, 32.0, "scream")
 				fright(at, 16.0, false)
 				break
 
 
+func _look_away(who: Node3D) -> void:
+	if who.mood == who.Mood.CHAT: return
+	who.halt()
+	who.face(who.global_position * 2.0 - game.player.global_position)
+	who._rest = maxf(who._rest, 6.0)
+	if randf() < 0.3: game.watch.call_out(who, "look_away")
+
+
+## A neighbour says that the watch is near, once in a while.
+func _speak_up(who: Node3D) -> void:
+	if _warned > game.state.elapsed - 40.0: return
+	for g: Node3D in game.watch.guards:
+		if g.up() and g.visible and g.away > 7.0 and g.away < 32.0 and g.mind != g.Mind.HUNT and (g.active() or game.disguise.offence > 0.2 and g.velocity.dot(game.player.global_position - g.global_position) > 0.0):
+			_warned = game.state.elapsed
+			game.watch.call_out(who, "warn")
+			return
+
+
+## Men who are looking for him are shown where he did not go.
+func _mislead() -> void:
+	for g: Node3D in game.watch.guards:
+		if g.mind != g.Mind.SEARCH or not g.up() or g.away > 60.0 or g.away < 6.0 or g.has_meta("misled") and g.get_meta("misled") > game.state.elapsed: continue
+		for who: Node3D in game.around(g.global_position, 5.0):
+			if not who.up() or not who.is_in_group("townsfolk") or who.held_by or who.is_in_group("brawlers"): continue
+			g.set_meta("misled", game.state.elapsed + 60.0)
+			who.act("point")
+			game.watch.call_out(who, "wrong_way")
+			var off: Vector3 = (g.global_position - game.player.global_position).normalized() * 45.0
+			g.search_at(game.ways.nearest(g.global_position + off), 30.0)
+			break
+
+
 func fright(at: Vector3, reach: float, saw: bool) -> void:
 	for who: Node3D in game.around(at, reach):
-		if who.is_in_group("townsfolk"): who.fright(at, saw and game.clear(who.eye(), game.player.chest()))
+		if who.is_in_group("townsfolk") and not who.held_by: who.fright(at, saw and game.clear(who.eye(), game.player.chest()))
 
 
 ## Everybody under the bullet's way hears it. Few know where from.

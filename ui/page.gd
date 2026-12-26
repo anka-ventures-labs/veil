@@ -5,6 +5,10 @@ extends "res://ui/ink.gd"
 
 const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
+const Icons := preload("res://ui/icons.gd")
+const ActCard := preload("res://ui/act_card.gd")
+## Shorter words than those of the settings, where there is less room.
+const SAID := {"reload": "Reload / heavy strike", "use": "Interact / finish / hold to carry", "run": "Run / steady aim", "takedown": "Grab / throw", "kill": "Quick knife cut", "zoom_in": "Zoom in / previous weapon", "zoom_out": "Zoom out / next weapon", "draw": "Draw / put away gun", "throw": "Quick throw (hold)", "aim": "Aim / guard", "counter": "Counter / hold guard", "fire": "Fire / throw / strike", "jump": "Jump / climb / dodge", "glass": "Binoculars / zoom"}
 
 var kind := ""
 var pages: RefCounted
@@ -94,6 +98,12 @@ func back() -> void:
 	pages.back(kind)
 
 
+## The words on a sheet have just changed.
+func aged() -> void:
+	_age = 0.0
+	refresh()
+
+
 func turn_leaf(_way: int) -> void:
 	pass
 
@@ -148,7 +158,10 @@ func catch(e: InputEvent) -> void:
 func _draw() -> void:
 	if kind == "title": _title()
 	elif kind in ["epilogue", "read"]: _sheet()
+	elif kind == "tale": _tale()
+	elif kind == "scene": _scene()
 	elif kind == "talk": _talk()
+	elif kind == "controls": _controls()
 	else: _panel()
 
 
@@ -176,7 +189,13 @@ func _list(x: float, y: float, wide: float, high: float, dark := false) -> void:
 			draw_rect(Rect2(x - 6, box.position.y, 3, row_h), Color("da553a"))
 		elif not dark: draw_rect(box, Color(1, 1, 1, 0.045))
 		var ink := INK if on and not off else (Color(PAPER, 0.4) if off else PAPER)
-		txt(Vector2(x + 20, base), row.label, 17, ink, BOLD)
+		var in_by := 20.0
+		if row.has("icon"):
+			in_by = 58.0
+			var where := Vector2(x + 32, box.position.y + row_h * 0.5)
+			if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
+			else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
+		txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
 		if row.has("level"):
 			var a := Vector2(box.end.x - 190, box.position.y + row_h * 0.5)
 			var b := Vector2(box.end.x - 24, a.y)
@@ -199,14 +218,14 @@ func _title() -> void:
 	fade(Rect2(0, size.y - 170, size.x, 170), Color(INK, 0.0), Color(INK, 0.8), false)
 	var x := size.x * 0.073
 	draw_texture_rect(SEAL, Rect2(x, 104, 38, 38), false)
-	txt(Vector2(x + 54, 129), "A stranger above Lingzhou, the first week of December", 15, GOLD, BOLD)
+	txt(Vector2(x + 54, 129), "A soldier who is not from here, and a city that is", 15, GOLD, BOLD)
 	txt(Vector2(x - 6, 262), "Veil", 138, PAPER, SERIF)
 	txt(Vector2(x, 326), "of the Mandate", 46, PAPER, SERIF)
 	draw_line(Vector2(x, 356), Vector2(x + 170, 356), GOLD)
 	diamond(Vector2(x + 184, 356), 6, GOLD, true)
 	draw_line(Vector2(x + 198, 356), Vector2(x + 368, 356), GOLD)
-	txt(Vector2(x, 398), "Six people hold this city up. You have one rifle,", 18)
-	txt(Vector2(x, 398 + pt(18) + 8), "eleven rounds, and nobody waiting for you.", 18)
+	txt(Vector2(x, 398), "They think it is thunder. It has a name by now,", 18)
+	txt(Vector2(x, 398 + pt(18) + 8), "and a house at the foot of a mountain.", 18)
 	_list(x, 458, 390, size.y - 458 - 74, true)
 	_foot(Vector2(x, size.y - 34))
 
@@ -254,6 +273,40 @@ func _side(p: Vector2, wide: float) -> float:
 			txt(p + Vector2(wide, pt(15)), part.pair[1], 15, PAPER, BOLD, 2)
 			p.y += pt(15) + 12
 	return p.y - from
+
+
+## Every key there is, in four columns.
+func _controls() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.72))
+	var wide := minf(1330.0, size.x - 50)
+	var line := pt(15) + 21.0
+	var most := 0
+	for g: Array in Controls.GROUPS: most = maxi(most, g[1].size())
+	var high := 178.0 + most * line + 128.0
+	var o := ((size - Vector2(wide, high)) * 0.5).round()
+	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
+	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
+	txt(o + Vector2(40, 70), "Controls", 38, PAPER, SERIF)
+	txt(o + Vector2(wide - 40, 66), "Look around with the mouse or the arrow keys", 16, MUTE, BOLD, 2)
+	rule(o + Vector2(40, 96), o + Vector2(wide - 40, 96))
+	var column := (wide - 80) / Controls.GROUPS.size()
+	for i in Controls.GROUPS.size():
+		var x := o.x + 40 + i * column
+		txt(Vector2(x, o.y + 134), Controls.GROUPS[i][0], 18, GOLD, BOLD)
+		var y := o.y + 156
+		for action: String in Controls.GROUPS[i][1]:
+			var w := caps(Vector2(x, y), [Controls.hint(action)], 14)
+			var label: String = SAID.get(action, Controls.ACTIONS[action][0])
+			var room := column - maxf(w, 46.0) - 24
+			var s := 15.0
+			while s > 11.0 and width(label, s) > room: s -= 0.5
+			txt(Vector2(x + maxf(w, 46.0) + 10, y + pt(14) * 0.86 + 5), label, s, PAPER)
+			y += line
+	_list(o.x + 40, o.y + high - 112, 300, 2.0 * (pt(17) + 27.0) + 2.0)
+	var k := func(action: String) -> String: return Controls.hint(action)
+	txt(o + Vector2(380, high - 88), "On a horse", 16, GOLD, BOLD)
+	txt(o + Vector2(380, high - 64), "%s %s %s %s ride and turn    %s gallop    %s jump    %s walk    %s get on and off    %s drag a rider down    %s call your horse" % ["forward", "left", "back", "right", "run", "jump", "crouch", "use", "takedown", "horse"].map(k), 14, PAPER)
+	_foot(o + Vector2(380, high - 32))
 
 
 ## Talk keeps to the lower part, so that the face stays in view.
@@ -307,6 +360,82 @@ func _sheet() -> void:
 	passage(o + Vector2(56, 124), doc.text, inner, 19, ink)
 	draw_texture_rect(SEAL, Rect2(o + Vector2(wide - 92, high - 88), Vector2(38, 38)), false, Color(1, 1, 1, 0.85))
 	_foot_middle("Put it away")
+
+
+## A page of the story: a voice in a storm, a line on black, the name of an act.
+func _tale() -> void:
+	_boxes.clear()
+	if game.telling.is_empty(): return
+	var tale: Dictionary = game.story.tales[game.telling.id]
+	var line: Dictionary = tale.lines[mini(int(game.telling.at), tale.lines.size() - 1)]
+	var a := clampf(_age / 0.9, 0.0, 1.0)
+	if tale.look == "storm": _sand()
+	else: draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.028, 0.9 if tale.look == "act" else 1.0))
+	var middle := Vector2(size.x * 0.5, size.y * 0.47)
+	if tale.look == "act": ActCard.title(self, game.acts.row(tale.act), a)
+	elif tale.look == "closed": ActCard.closed(self, game.acts.summary(tale.act), a)
+	else:
+		var wide := minf(760.0, size.x - 120)
+		var high := passage_high(line.text, wide, 27, SERIF)
+		if line.has("who"): txt(Vector2(middle.x - wide * 0.5, middle.y - high * 0.5 - 18), line.who, 16, Color(GOLD, a), BOLD)
+		passage(Vector2(middle.x - wide * 0.5, middle.y - high * 0.5), line.text, wide, 27, Color(PAPER, a), SERIF)
+	_foot_middle("Go on")
+
+
+## Over a scene that is watched: bars, the words, and how to go on.
+func _scene() -> void:
+	var c: Node3D = game.cinema
+	var bar: float = size.y * c.BAR * clampf(_age / 0.4, 0.0, 1.0)
+	draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
+	draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
+	if c.black > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf(c.black, 0.0, 1.0)))
+	if c.title: _name_card()
+	elif c.caption != "":
+		var a := clampf(minf(c._time - 0.8, c._remaining(c.book[c.id].shots[c._shot]) - 0.4), 0.0, 1.0) if c.id != "" else 0.0
+		draw_rect(Rect2(64, bar + 42, 3, 56), Color(GOLD, a))
+		var lines: PackedStringArray = c.caption.split("\n")
+		txt(Vector2(82, bar + 66), lines[0], 27, Color(PAPER, a), BOLD, 0, true)
+		if lines.size() > 1: txt(Vector2(82, bar + 92), lines[1], 19, Color(PAPER, a), BOLD, 0, true)
+	_boxes.clear()
+	_boxes.append(Rect2(Vector2.ZERO, size))
+	if c.words != "" and game.settings.of("subtitles"):
+		var wide := minf(820.0, size.x - 100)
+		var high := passage_high(c.words, wide, 21)
+		var one := width(c.words, 21) < wide
+		var x := size.x * 0.5 - (width(c.words, 21) if one else wide) * 0.5
+		var y := size.y - bar - high - 22
+		if c.speaker != "": txt(Vector2(size.x * 0.5, y - 8), c.speaker, 14, GOLD, BOLD, 1, true)
+		for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1, 1)]: passage(Vector2(x, y) + off, c.words, wide, 21, Color(0, 0, 0, 0.7))
+		passage(Vector2(x, y), c.words, wide, 21, PAPER)
+	var skip := "B" if Controls.pad else "Escape"
+	if c.asks(): txt(Vector2(size.x - 40, size.y - bar * 0.4), "Press %s again to skip this scene" % skip, 15, GOLD, BOLD, 2)
+	elif _age < 8.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "%s  next line      %s  skip scene" % ["A" if Controls.pad else "Enter", skip], 13, Color(MUTE, clampf(8.0 - _age, 0.0, 0.9)), BOLD, 2)
+
+
+## The name of the game, once, when the story has begun.
+func _name_card() -> void:
+	var c: Node3D = game.cinema
+	var a := clampf(minf((c._time - 0.5) / 1.2, (c._long - c._time) / 0.8), 0.0, 1.0)
+	var m := size * 0.5
+	draw_texture_rect(SEAL, Rect2(m.x - 24, m.y - 176, 48, 48), false, Color(1, 1, 1, a))
+	txt(Vector2(m.x, m.y + 6), "Veil", 132, Color(PAPER, a), SERIF, 1)
+	txt(Vector2(m.x, m.y + 70), "of the Mandate", 44, Color(PAPER, a), SERIF, 1)
+	draw_line(m + Vector2(-190 * a, 104), m + Vector2(190 * a, 104), Color(GOLD, a), 1.4)
+
+
+## Blown sand: streaks that never stop, thick and brown.
+func _sand() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("2a1c10"))
+	for i in 9:
+		var y := size.y * (0.5 + 0.5 * sin(_age * 0.7 + i * 1.9))
+		fade(Rect2(0, y - 160, size.x, 160), Color("8a5a2c", 0.0), Color("8a5a2c", 0.10), false)
+		fade(Rect2(0, y, size.x, 160), Color("8a5a2c", 0.10), Color("8a5a2c", 0.0), false)
+	if game.settings.of("shake") <= 0.0: return
+	for i in 260:
+		var fast := 900.0 + float((i * 7919) % 1100)
+		var x := fposmod(float((i * 104729) % 4093) * 0.71 + _age * fast, size.x + 300.0) - 150.0
+		var y := fposmod(float((i * 15485863) % 2039) * 0.63 + sin(_age * 2.0 + i) * 14.0, size.y)
+		draw_line(Vector2(x, y), Vector2(x - 40 - fast * 0.05, y - 5), Color(0.93, 0.74, 0.48, 0.05 + 0.10 * float(i % 5) / 5.0), 1.0 + float(i % 3))
 
 
 func _foot_middle(words: String) -> void:

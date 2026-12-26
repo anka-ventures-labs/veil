@@ -75,6 +75,13 @@ func setup(of: Node) -> void:
 	town.setup(self)
 
 
+## The world is taken down. Another is found, or handed over, later.
+func leave_world() -> void:
+	world = null
+	if town: town.queue_free()
+	town = null
+
+
 ## `eye` is where the player's head is. Everything is placed against it.
 func update(eye: Transform3D, delta: float) -> void:
 	if bank == null: return
@@ -152,7 +159,8 @@ func say(kind: String, at: Variant = null, who := -1, woman := false, loudness: 
 	if bank == null: return {}
 	var set: Dictionary = table.barks.get(kind, {})
 	if set.is_empty():
-		push_warning("Nobody can say " + kind)
+		# Not recorded: the words are on the screen all the same.
+		print_verbose("Nobody can say " + kind)
 		return {}
 	var lines: Array = set.lines.filter(func(id: String) -> bool: return table.speech[id].get("woman", false) == woman)
 	if lines.is_empty(): lines = set.lines

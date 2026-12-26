@@ -7,6 +7,13 @@ extends Node
 
 const BANK := "res://sound/sound.gd"
 const RECORDINGS := "res://sound/town.bin"
+const Report := preload("res://addons/anka_world/weapons/report.gd")
+const Shots := preload("res://addons/anka_world/audio/bank.gd")
+const GUNS := "res://sound/guns/sounds"
+## dB. Report takes 31 off for a suppressor and has no crack in one's own shot.
+## With 6 back the rifle measured -19 dB over its loudest eighth of a second, a
+## powder charge at 12 m -18, the pistol -27 and a shout at 6 m the same.
+const GUNS_UP := 6.0
 ## name: [level, bus, stand-in, pitch]
 const CUES := {
 	"step_stone": [50, "World", "step", 1.0], "step_earth": [46, "World", "step", 0.8], "step_wood": [54, "World", "step", 1.3],
@@ -14,7 +21,10 @@ const CUES := {
 	"land_low": [56, "World", "step", 0.8], "land_mid": [62, "World", "thud", 1.0], "land_high": [70, "World", "thud", 0.8], "tile_slip": [62, "World", "tick", 0.7],
 	"door_shut": [64, "World", "thud", 1.2], "bow_draw": [50, "World", "creak", 1.8], "sword_draw": [66, "World", "clang", 1.6], "spear": [60, "World", "cloth", 1.5],
 	"splash": [70, "World", "splash", 0.7], "climb": [48, "World", "cloth", 0.9], "ladder": [52, "World", "step", 1.4], "cloth": [44, "World", "cloth", 1.0],
-	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "reload": [64, "World", "bolt", 0.8],
+	"shot": [118, "World", "shot", 1.0], "crack": [115, "World", "crack", 1.0], "bolt": [66, "World", "bolt", 1.0], "bolt_open": [62, "World", "bolt", 1.1],
+	"mag_out": [60, "World", "tick", 0.8], "mag_in": [62, "World", "tick", 1.0], "slide": [62, "World", "bolt", 1.4], "casing": [56, "World", "tick", 1.9],
+	"impact_stone": [80, "World", "thud", 1.7], "impact_brick": [80, "World", "thud", 1.6], "impact_tile": [80, "World", "thud", 1.9], "impact_wood": [78, "World", "thud", 1.3],
+	"impact_earth": [74, "World", "thud", 0.9], "impact_water": [74, "World", "splash", 1.4], "impact_cloth": [64, "World", "cloth", 1.3],
 	"click": [48, "World", "tick", 1.0], "zero": [42, "Interface", "tick", 1.4], "impact": [80, "World", "thud", 1.7], "impact_body": [72, "World", "thud", 0.8],
 	"draw_rifle": [52, "World", "cloth", 0.8], "breath_in": [40, "Interface", "breath", 1.1], "breath_out": [42, "Interface", "breath", 0.8],
 	"boom": [125, "World", "boom", 1.0], "cracker": [100, "World", "crackers", 1.0], "stone": [68, "World", "tick", 0.6], "throw": [46, "World", "cloth", 1.3],
@@ -23,20 +33,32 @@ const CUES := {
 	"body_fall": [64, "World", "thud", 0.7], "body_lift": [50, "World", "cloth", 0.6], "hay": [52, "World", "cloth", 0.8],
 	"door": [60, "World", "creak", 1.0], "gate": [70, "World", "creak", 0.6], "lamp_out": [44, "World", "breath", 1.5],
 	"drum": [105, "World", "drum", 1.0], "dawn_drum": [80, "World", "drum", 0.8], "bell": [90, "World", "bell", 1.0], "watch_beat": [78, "World", "tick", 0.4],
+	"whistle": [72, "World", "whistle", 1.0],
 	"shout": [84, "Voices", "voice", 1.0], "call": [76, "Voices", "voice", 0.9], "mutter": [58, "Voices", "voice", 0.7], "scream": [90, "Voices", "voice", 1.6],
 	"murmur": [56, "Voices", "voice", 0.8], "coin": [54, "Interface", "coin", 1.0], "paper": [44, "Interface", "cloth", 1.5], "pick": [50, "Interface", "cloth", 1.2],
 	"chest": [58, "World", "creak", 1.4], "build": [66, "World", "thud", 1.4], "focus": [38, "Interface", "tick", 1.8], "choose": [44, "Interface", "tick", 1.1],
 	"refuse": [44, "Interface", "thud", 1.3], "learnt": [48, "Interface", "bell", 2.4], "spotted": [60, "Interface", "drum", 1.7], "lost": [50, "Interface", "bell", 1.6],
+	"eat": [48, "World", "cloth", 1.6], "cart": [64, "World", "creak", 0.7],
+	"hoof_stone": [66, "World", "hoof", 1.15], "hoof_earth": [60, "World", "hoof_soft", 1.0], "neigh": [84, "World", "neigh", 1.0], "snort": [58, "World", "snort", 1.0],
+	"saddle": [50, "World", "creak", 1.7], "creak_cart": [54, "World", "creak", 0.8], "whistle_call": [76, "World", "whistle_call", 1.0],
 }
 const RATE := 22050
 
+## What each thing sounds like when a bullet meets it.
+const HITS := {"stone": "impact_stone", "rock": "impact_stone", "brick": "impact_brick", "roof": "impact_tile", "tile": "impact_tile", "wood": "impact_wood", "lattice": "impact_wood",
+	"earth": "impact_earth", "leaves": "impact_earth", "snow": "impact_earth", "gravel": "impact_earth", "straw": "impact_cloth", "water": "impact_water", "cloth": "impact_cloth", "paper": "impact_cloth"}
+
 var sound: Node
+## The guns' own sounds, near and from afar.
+var guns: Node
 var quiet := false
 var played := {}
 var _made := {}
 var _flat: Array[AudioStreamPlayer] = []
 var _placed: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _own := AudioStreamPlayer.new()
+var _weight: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -48,17 +70,50 @@ func _ready() -> void:
 		if script and script.can_instantiate():
 			sound = script.new()
 			add_child(sound)
-			return
+	_open_guns()
+	add_child(_own)
+	# Some for what is made here and has a place, beside the recordings.
+	for i in 8 if sound else 0: _placed_one()
+	if sound: return
 	for i in 6:
 		_flat.append(AudioStreamPlayer.new())
 		add_child(_flat[i])
-	for i in 20:
-		var p := AudioStreamPlayer3D.new()
-		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		p.unit_size = 4.0
-		p.max_distance = 260.0
-		_placed.append(p)
-		add_child(p)
+	for i in 20: _placed_one()
+
+
+## A short, damped body resonance under the recorded contact. Build it
+## once and vary the mass with the hit, independently of the game clock.
+func thump(force: float) -> void:
+	if quiet: return
+	if not _weight:
+		_weight = AudioStreamPlayer.new()
+		_weight.bus = &"Interface"
+		var wave := AudioStreamWAV.new()
+		wave.mix_rate = 24000
+		wave.format = AudioStreamWAV.FORMAT_16_BITS
+		var pcm := PackedByteArray()
+		pcm.resize(7200)
+		for i in 3600:
+			var t := float(i) / wave.mix_rate
+			var phase := TAU * (63.0 * t + 1.7 * (1.0 - exp(-65.0 * t)))
+			var env := smoothstep(0.0, 0.003, t) * exp(-32.0 * t) * (1.0 - smoothstep(0.10, 0.15, t))
+			pcm.encode_s16(2 * i, roundi(24000.0 * env * (sin(phase) + 0.28 * sin(phase * 2.16))))
+		wave.data = pcm
+		_weight.stream = wave
+		add_child(_weight)
+	var amount := smoothstep(0.68, 2.08, force)
+	_weight.volume_db = lerpf(-18.0, -7.5, amount)
+	_weight.pitch_scale = lerpf(1.38, 0.86, amount)
+	_weight.play()
+
+
+func _placed_one() -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.unit_size = 4.0
+	p.max_distance = 260.0
+	_placed.append(p)
+	add_child(p)
 
 
 ## `at` is a Vector3, or null for something heard without a place.
@@ -67,10 +122,18 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	assert(CUES.has(cue), "No cue called " + cue)
 	if quiet: return
 	var row: Array = CUES[cue]
-	if sound:
+	if sound and sound.table.cues.has(cue):
 		sound.play(cue, at, row[0] - softer)
 		return
+	if sound and at == null:
+		# Not among the recordings: made here. Without this it would be silence.
+		_own.stream = _stand_in(row[2])
+		_own.bus = row[1]
+		_own.volume_db = clampf((row[0] - softer - 80.0) * 0.55, -36.0, 6.0)
+		_own.play()
+		return
 	_next += 1
+	if at == null and _flat.is_empty(): return
 	var player: Node = _flat[_next % _flat.size()] if at == null else _placed[_next % _placed.size()]
 	player.stream = _stand_in(row[2])
 	player.bus = row[1]
@@ -80,11 +143,64 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	player.play()
 
 
+func _open_guns() -> void:
+	guns = Report.new()
+	add_child(guns)
+	guns.setup(Shots.open(GUNS + ".json", GUNS + ".bin"))
+	# sound.gd has its own way of being deaf for a moment, and it knows the city's
+	# beds. Two of them would add up.
+	guns.ducking = 0.0
+	guns.walls = func(at: Vector3) -> float: return 0.6 if sound and sound.behind_wall(at) else 0.0
+
+
+## Works out while loading what would hold up the first shot.
+func ready_guns(sheets: Array, air: Dictionary) -> void:
+	if guns == null: return
+	guns.air = air
+	for s: Dictionary in sheets: guns.prepare(s)
+
+
+## The player's own shot.
+func shot(sheet: Dictionary, at: Vector3, way: Vector3) -> void:
+	played["shot"] = played.get("shot", 0) + 1
+	if guns == null: return
+	guns.shot(sheet, at, way, true)
+	if sound and sheet.load.speed > guns.air.sound: sound.stunned = maxf(sound.stunned, 9.0)
+
+
+## The crack of a bullet that is thrown back from where it ended.
+func crack(bullet: Dictionary, at: Vector3, seconds: float) -> void:
+	played["crack"] = played.get("crack", 0) + 1
+	if guns: guns.crack(bullet, at, seconds)
+
+
+func hit(stuff: String, at: Vector3) -> void:
+	played["impact"] = played.get("impact", 0) + 1
+	play(HITS.get(stuff, "impact_brick"), at)
+
+
+func _process(_dt: float) -> void:
+	if guns == null: return
+	var camera := get_viewport().get_camera_3d()
+	if camera: guns.listen(camera.global_transform)
+	if sound and absf(guns.room - sound.walled * 0.6) > 0.03: guns.room = sound.walled * 0.6
+	# They go to Master beside the World, and as loud as the World is set.
+	var to := AudioServer.get_bus_index(Report.ROOM)
+	var world := AudioServer.get_bus_index(&"World")
+	AudioServer.set_bus_volume_db(to, AudioServer.get_bus_volume_db(world) + GUNS_UP)
+	AudioServer.set_bus_mute(to, AudioServer.is_bus_mute(world))
+
+
 ## Says a line of a kind from sound/cues.json in Mandarin. Returns what it
 ## means, or "" where nobody recorded one or it is too far to be heard.
 func speak(kind: String, at: Vector3, who := -1) -> String:
 	if sound == null or not sound.has_method("say"): return ""
 	return sound.say(kind, at, who).get("english", "")
+
+
+## The place that is heard is about to go. The next is found when it stands.
+func leave_world() -> void:
+	if sound and sound.has_method("leave_world"): sound.leave_world()
 
 
 func ambience(hour: float, night: float, rain: float, district: String) -> void:
@@ -110,13 +226,14 @@ func stop() -> void:
 
 func _stand_in(kind: String) -> AudioStreamWAV:
 	if _made.has(kind): return _made[kind]
-	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6}.get(kind, 0.35)
+	var length: float = {"shot": 1.2, "crack": 0.5, "boom": 1.8, "crackers": 1.6, "drum": 1.4, "bell": 2.4, "creak": 0.7, "voice": 0.5, "breath": 0.8, "splash": 0.6, "whistle": 0.85, "whistle_call": 1.1, "neigh": 1.5, "snort": 0.6, "hoof": 0.16, "hoof_soft": 0.18}.get(kind, 0.35)
 	var data := PackedByteArray()
 	var count := int(length * RATE)
 	data.resize(count * 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
 	var low := 0.0
+	var turn := 0.0
 	for i in count:
 		var t := float(i) / RATE
 		var hiss := rng.randf_range(-1.0, 1.0)
@@ -140,6 +257,28 @@ func _stand_in(kind: String) -> AudioStreamWAV:
 			"drum": s = (sin(TAU * 72 * t - 3 * exp(-20 * t)) * 0.9 + low * 0.7 * exp(-20 * t)) * exp(-3.6 * t)
 			"bell": s = (sin(TAU * 220 * t) + 0.6 * sin(TAU * 583 * t) + 0.3 * sin(TAU * 1170 * t)) * exp(-2.1 * t) * 0.3
 			"voice": s = (sin(TAU * 150 * t + 2.4 * sin(TAU * 5 * t)) + 0.5 * sin(TAU * 460 * t) + low * 0.5) * sin(PI * t / length) * 0.2
+			# Two notes through the fingers: up, and a longer one that falls off.
+			"whistle":
+				var second := t > 0.30
+				var u := t - 0.30 if second else t
+				var f := 2350.0 - 380.0 * u if second else 1500.0 + 2300.0 * u
+				turn += TAU * f / RATE
+				s = (sin(turn) * 0.42 + sin(turn * 2.0) * 0.05 + hiss * 0.03) * (smoothstep(0.0, 0.03, u) * smoothstep(0.55 if second else 0.27, 0.42 if second else 0.22, u))
+			# Four notes that rise to the last, for one's own horse.
+			"whistle_call":
+				var n := mini(int(t / 0.24), 3)
+				var u := t - n * 0.24
+				turn += TAU * ([1700.0, 1700.0, 2050.0, 2500.0][n] - (200.0 * u if n == 3 else 0.0)) / RATE
+				s = (sin(turn) * 0.42 + sin(turn * 2.0) * 0.05 + hiss * 0.03) * smoothstep(0.0, 0.02, u) * smoothstep(0.23 if n < 3 else 0.38, 0.16 if n < 3 else 0.2, u)
+			# A shell of horn on stone: a knock with a hollow in it. And on earth, dull.
+			"hoof": s = (sin(TAU * 780 * t) * 0.35 + sin(TAU * 1310 * t) * 0.18 + low * 1.2 + hiss * 0.12) * exp(-46 * t)
+			"hoof_soft": s = (sin(TAU * 95 * t) * 0.5 + low * 2.2) * exp(-34 * t)
+			# A cry that climbs, then shakes on its way down.
+			"neigh":
+				var f := lerpf(700.0, 1250.0, smoothstep(0.0, 0.18, t)) * lerpf(1.0, 0.45, smoothstep(0.25, 1.5, t)) * (1.0 + 0.055 * sin(TAU * 11.0 * t) * smoothstep(0.2, 0.5, t))
+				turn += TAU * f / RATE
+				s = (sin(turn) * 0.5 + sin(turn * 2.0) * 0.34 + sin(turn * 3.0) * 0.2 + low * 0.5) * (0.62 + 0.38 * sin(TAU * 11.0 * t + 1.0)) * smoothstep(0.0, 0.05, t) * smoothstep(1.5, 0.9, t) * 0.55
+			"snort": s = (low * 2.0 + hiss * 0.16) * (0.55 + 0.45 * sin(TAU * 26.0 * t)) * smoothstep(0.0, 0.04, t) * smoothstep(0.6, 0.15, t)
 			"breath": s = hiss * 0.09 * sin(PI * t / length)
 		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 32000))
 	var wave := AudioStreamWAV.new()

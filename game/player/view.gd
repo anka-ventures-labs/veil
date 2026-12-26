@@ -1,50 +1,189 @@
 extends Camera3D
-## Over the shoulder with the rifle away, through the eye with it drawn, and
-## through the scope. The scope moves with breath and pulse, and what it points
-## at is what gets hit.
+## Over the shoulder with the guns away, through the eye with one drawn, and
+## through the scope. What moves the gun, and the eye behind it, is rifle.gd's.
 
 const Boom := preload("res://addons/anka_world/camera/boom.gd")
-const ZOOMS := [4.0, 8.0, 12.0]
+const Jolt := preload("res://addons/anka_world/weapons/jolt.gd")
+
+## In a fight the view stands this far off the line to the other man, radians.
+const ASIDE := 0.88
 
 var game: Node3D
-var zoom := 0
-## Where the sway has carried the view, radians.
+## How far the gun points beside where the player looks, radians to the left and up.
 var sway := Vector2.ZERO
+## What a blast or a blow does to the head.
+var body := Jolt.new()
 ## What the middle of the view rests on.
 var aim: Dictionary = {}
 var _boom := Boom.new()
 var _time := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _fov := 64.0
-var _shake := 0.0
 var _third := true
+var _yaw := 0.0
+var _pitch := 0.0
 ## How far to the side of the player's head the talk is seen from.
 var _beside := 0.56
+var _near_by := 0.0
+## How long an arrow key has been down, to 1.
+var _held := 0.0
+var _punch := 0.0
+var _focus := 0.0
+var _warm := 0.0
+var _partner := Vector3.ZERO
+var _push_in := 0.0
+var _beat := 0.0
+var _contact := Vector3.ZERO
+var _force := Vector2.ZERO
+var _age := 1.0
+## Thrown to a side by a hit, x to the right and y back, and dying away.
+var _knock := Vector2.ZERO
+## How far the camera has gone over to a fight, and seconds since the hand last turned it.
+var _fighting := 0.0
+var _crowded := 0.0
+var _centre := Vector3.ZERO
+var _pan := Vector3.ZERO
+var _framed: Node3D
+var _switch := 0.0
+var _left_alone := 9.0
+var _side := 0.0
+var _from_yaw := 0.0
+## How far the camera has gone back for a horse.
+var _riding := 0.0
 
 
 func setup(of: Node3D) -> void:
 	game = of
-	near = 0.05
+	# The stock is 7 cm from the eye.
+	near = 0.02
 	far = 6000.0
 	var ball := SphereShape3D.new()
 	ball.radius = 0.19
 	_probe.shape = ball
 	_probe.collision_mask = 1
 	current = true
+	game.player.struck.connect(_struck)
+
+
+## The follow-through travels in the direction of the actual blow. A hook
+## rolls across the picture, a rising knee lifts it. Never turn the controls.
+func contact(at: Vector3, impulse: Vector3, force: float) -> void:
+	_contact = at
+	var v := global_basis.inverse() * impulse.normalized()
+	_force = Vector2(v.x, v.y)
+	_beat = lerpf(0.26, 1.0, smoothstep(0.65, 2.05, force))
+	_age = 0.0
+
+
+func reset_beat() -> void:
+	_focus = 0.0
+	_push_in = 0.0
+	_age = 1.0
+	_beat = 0.0
+	_punch = 0.0
+	if is_instance_valid(game) and is_instance_valid(game.ui): game.ui.lighting.hide()
+
+
+## Called on the physics clock. The camera can travel through a held pose
+## without moving the feet or advancing a second strike.
+func _beat_tick(p: Node3D, real_dt: float) -> void:
+	if game.page != "" or game.wheel_up or p.armed or p.drawn or p.gone or p.doing != "" or game.glass_up > 0:
+		reset_beat()
+		return
+	_age += real_dt
+	var f: Node = game.fight
+	var target: Node3D = f.cue
+	var read: bool = is_instance_valid(target) and game.settings.of("slow")
+	if read:
+		_partner = target.global_position + Vector3.UP * 1.15
+		_warm = 1.0 if target.red else 0.0
+	_focus = move_toward(_focus, 1.0 if read else 0.0, real_dt * (7.0 if read else 4.8))
+	var close := 0.0
+	if f.striking() and is_instance_valid(f._whom) and f._whom.global_position.distance_to(p.global_position) < 2.35:
+		if f._countering or f._reply or f._finisher: close = 1.0
+		elif f._heavy: close = 0.48
+	# Keep space for the other guard while the player must make a decision.
+	if read or not game.settings.of("fight_view"): close = 0.0
+	_push_in = lerpf(_push_in, close, 1.0 - exp(-real_dt * (9.5 if close > _push_in else 4.2)))
+
+
+func _light(p: Node3D) -> void:
+	var layer: ColorRect = game.ui.lighting
+	var hit := _beat * (1.0 - smoothstep(0.018, 0.195, _age))
+	layer.visible = game.settings.of("fight_light") and game.settings.of("slow") and (hit > 0.001 or _focus > 0.001)
+	if not layer.visible: return
+	var mat: ShaderMaterial = layer.material
+	var size := get_viewport().get_visible_rect().size
+	var lead := unproject_position(p.global_position + Vector3.UP * 1.15) / size
+	var other := unproject_position(_partner) / size if _focus > 0.0 and not is_position_behind(_partner) else lead
+	mat.set_shader_parameter("lead", lead)
+	mat.set_shader_parameter("opponent", other)
+	mat.set_shader_parameter("focus", smoothstep(0.0, 1.0, _focus))
+	mat.set_shader_parameter("warmth", _warm)
+	mat.set_shader_parameter("contact", unproject_position(_contact) / size if hit > 0.0 and not is_position_behind(_contact) else lead)
+	mat.set_shader_parameter("hit", hit)
 
 
 func jolt(much: float) -> void:
-	_shake = maxf(_shake, much * float(game.settings.of("shake")))
+	body.shake = maxf(body.shake, much)
+
+
+## A blow that lands draws the picture in for an instant. Squared, so that light
+## ones hardly show and heavy ones do.
+func punch(much: float) -> void:
+	_punch = maxf(_punch, much * much)
+
+
+## Hit from there: the picture is thrown away from it, so that one feels the side.
+func knock(from: Vector3, much: float) -> void:
+	var way := (global_basis.inverse() * (global_position - from)) * Vector3(1, 0, 1)
+	if way.length() > 0.01: _knock = Vector2(way.x, way.z).normalized() * much
+
+
+## Something goes off that harms within `reach` metres. Felt when the wave arrives.
+func blast(at: Vector3, reach: float) -> void:
+	body.blast(global_position.distance_to(at), reach)
+
+
+func _struck(from: Vector3) -> void:
+	if from != Vector3.INF: body.knock(60.0, global_basis.inverse() * (global_position - from).normalized())
+
+
+## The head as the player points it, before anything shakes it.
+func head() -> Transform3D:
+	var p: Node3D = game.player
+	var at: Vector3 = p.eye()
+	if p.speed() > 0.5 and not p.scoped: at.y += sin(_time * 9.0) * 0.008 * p.speed()
+	return Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, -p.lean * 0.16)), at)
 
 
 func turn(by: Vector2) -> void:
 	var p: Node3D = game.player
 	var ease_ := 1.0
-	if p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) / ZOOMS[zoom]
+	# As fast on the picture whatever the power.
+	if game.glass_up > 0: ease_ = tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
+	elif p.drawn and game.bow.near > 0.0: ease_ = lerpf(1.0, tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5) * 1.4, game.bow.near)
+	elif p.scoped: ease_ = float(game.settings.of("scope_sensitivity")) * tan(deg_to_rad(fov) * 0.5) / tan(deg_to_rad(float(game.settings.of("fov"))) * 0.5)
 	by *= ease_ * float(game.settings.of("sensitivity"))
 	if game.settings.of("invert"): by.y = -by.y
+	if by.length() > 0.002: _left_alone = 0.0
 	p.yaw = wrapf(p.yaw - by.x, -PI, PI)
 	p.pitch = clampf(p.pitch - by.y, -1.4, 1.35)
+
+
+## The arrow keys look about as the mouse does: a touch for a little, held for
+## more. The weapon wheel slows the world, but not the hand.
+func _by_keys(dt: float) -> void:
+	var way := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	_held = minf(1.0, _held + dt / 0.35) if way.length() > 0.1 else 0.0
+	if _held <= 0.0: return
+	if game.wheel_up: game.wheel_at = (game.wheel_at + way * 420.0 * dt / maxf(Engine.time_scale, 0.05)).limit_length(120.0)
+	else: turn(way * Vector2(2.6, 1.5) * lerpf(0.25, 1.0, _held) * dt)
+
+
+## The view stands behind him, whatever he has in his hands.
+func third() -> bool:
+	return _third
 
 
 func _fits(at: Vector3) -> bool:
@@ -61,35 +200,167 @@ func tick(dt: float) -> void:
 	if game.page == "talk" and game.talking.get("who") and is_instance_valid(game.talking.who):
 		_converse(p, game.talking.who, dt)
 		return
-	var kick: RefCounted = game.rifle.kick
 	if p.puppet == false:
 		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 		if stick.length() > 0.14: turn(stick * stick.length() * 3.0 * dt)
-	_breathe(dt)
-	_shake = maxf(0.0, _shake - dt * 1.6)
-	var rattle := Vector2(sin(_time * 61.0), sin(_time * 47.0 + 1.0)) * _shake * 0.012
-	var look := Basis.from_euler(Vector3(p.pitch, p.yaw, 0))
+		_by_keys(dt)
+	body.strength = game.settings.of("shake")
+	body.tick(dt)
+	_beat_tick(p, 1.0 / Engine.physics_ticks_per_second if dt > 0.0 else 0.0)
 	var base: float = game.settings.of("fov")
-	if p.armed:
+	if p.armed and not (p.doing == "ride" and not p.scoped):
+		if _third:
+			_yaw = p.yaw
+			_pitch = p.pitch
 		_third = false
-		global_position = p.eye()
-		if p.speed() > 0.5 and not p.scoped: global_position.y += sin(_time * 9.0) * 0.008 * p.speed()
-		rotation = Vector3(p.pitch + sway.y + kick.rise + rattle.y, p.yaw + sway.x - kick.turn + rattle.x, -p.lean * 0.16)
-		_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(32.0)) / ZOOMS[zoom])) if p.scoped else lerpf(_fov, base, 1.0 - exp(-14.0 * dt))
+		if dt > 0.0:
+			game.rifle.hold(dt, Vector2(-wrapf(p.yaw - _yaw, -PI, PI), p.pitch - _pitch))
+			_yaw = p.yaw
+			_pitch = p.pitch
+		game.rifle.look(self, head(), dt)
+		var bore: Vector3 = -game.rifle.aim.gun().basis.z
+		sway = Vector2(atan2(-bore.x, -bore.z), asin(bore.y))
+		_fov = fov
 	else:
 		if not _third: _boom.reset()
 		_third = true
-		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else 1.52, 0)
-		var most := 2.6 if p.low() else 3.1
-		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, 0.68, dt)
-		global_position = eye + Vector3(0, 0.12, 0)
-		rotation = Vector3(p.pitch + rattle.y, p.yaw + rattle.x, 0)
+		sway = Vector2.ZERO
+		game.rifle.ease_off(dt)
+		_brawl(p, dt)
+		var w_ := smoothstep(0.0, 1.0, _fighting)
+		# Lower the camera on a committed exchange. Let the existing boom
+		# collision checks place the lens rather than clipping through a wall.
+		var low := minf(0.135, maxf(0.0, -p.pitch - 0.16)) * _push_in
+		var look := Basis.from_euler(Vector3(p.pitch + low, p.yaw, 0))
+		base -= minf(7.5, maxf(0.0, base - 50.0)) * w_
+		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else lerpf(1.52, 1.08 + 0.08 * _crowded, w_), 0)
+		focus += (_centre - p.global_position).limit_length(1.05) * w_
+		if _focus > 0.0:
+			var line := _partner - (p.global_position + Vector3.UP * 1.15)
+			focus += line.limit_length(2.6) * (0.145 * _focus * w_)
+		var most := 2.6 if p.low() else lerpf(3.1, 3.72 + 1.52 * _crowded, w_)
+		var eye: Vector3 = _boom.place(_fits, focus, look.z, most, look.x, lerpf(0.68, 0.38 - 0.32 * _crowded, w_), dt)
+		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
+		if p.doing == "ride":
+			# Farther back and higher, the more the faster it goes.
+			var fast := clampf(p.speed() / 13.0, 0.0, 1.0)
+			_riding = move_toward(_riding, 1.0, dt * 1.4)
+			focus = p.global_position + Vector3(0, 1.62 + 0.25 * fast, 0)
+			eye = _boom.place(_fits, focus, look.z, lerpf(3.4, lerpf(4.7, 6.6, fast), smoothstep(0.0, 1.0, _riding)), look.x, 0.42 if p.armed or p.drawn else 0.0, 0.0)
+			global_position = eye + Vector3(0, 0.25 + 0.2 * fast, 0)
+			base += 9.0 * fast
+		else: _riding = 0.0
 		_fov = lerpf(_fov, base + (5.0 if p.running else 0.0), 1.0 - exp(-7.0 * dt))
-	fov = clampf(_fov, 1.0, 110.0)
+		if p.drawn:
+			# Close over the shoulder, to see along the bolt.
+			var w: float = game.bow.up
+			global_position = global_position.lerp(_boom_near(p, look), smoothstep(0.0, 1.0, w))
+			_fov = lerpf(lerpf(base, 38.0, smoothstep(0.0, 1.0, w)), 14.0, smoothstep(0.0, 1.0, game.bow.near) * w)
+		_closeup(p, dt)
+		_punch *= exp(-9.0 * dt)
+		# Offset the lens once. Feeding the kick into next frame's base zoom
+		# compounds it on fast displays and during the final slow-motion hit.
+		var kick := minf(_fov * 0.10, 5.5) * _punch
+		if game.settings.of("fight_view") and _boom.length > 2.4:
+			var recoil := _beat * smoothstep(0.0, 0.045, _age) * (1.0 - smoothstep(0.045, 0.30, _age))
+			var sway_ := recoil * float(game.settings.of("shake"))
+			var tilt := Vector3(_force.y * 0.029, -_force.x * 0.024, -_force.x * 0.026)
+			global_transform.basis = global_basis * Basis.from_euler(tilt * sway_)
+			kick += minf(_fov * 0.14, 6.5) * _push_in + 2.8 * recoil
+		if game.glass_up > 0:
+			# From the eye itself, with the shake of two hands in it.
+			_fov = game.GLASS[game.glass_up - 1]
+			var shake := Vector3(sin(_time * 1.1) + sin(_time * 2.7 + 1.0) * 0.5, sin(_time * 0.8 + 2.0) + sin(_time * 3.1) * 0.4, 0) * 0.0011
+			global_transform = Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, 0) + shake), p.eye())
+		fov = clampf(_fov - (kick if game.glass_up == 0 else 0.0), 1.0, 110.0)
+	_knock *= exp(-7.0 * dt)
+	if _knock.length() > 0.01:
+		var strong: float = game.settings.of("shake")
+		global_transform = global_transform * Transform3D(Basis.from_euler(Vector3(0.035 * _knock.y, 0, -0.06 * _knock.x) * strong), Vector3(0.05 * _knock.x, 0, 0) * strong)
+	if body.busy(): global_transform = global_transform * body.view()
+	_light(p)
+	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
-	p.person.visible = _third and _boom.length > 0.7 and not p.hidden
+	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
+
+
+## In a fight the camera goes back and up a little, and round to the side, so
+## that he does not stand before the man he fights. It gives way to the hand.
+func _brawl(p: Node3D, dt: float) -> void:
+	_left_alone += dt
+	var foe: Node3D = game.fight.next_foe()
+	if not foe and is_instance_valid(game.fight.before): foe = game.fight.before
+	var on: bool = foe != null and foe.up() and game.settings.of("fight_view") and not p.holding and not p.drawn and p.doing in ["", "take"]
+	# Hold the viewing axis through a switch. The previous and next
+	# opponents stay on the same sides of the frame while the player turns.
+	_switch = maxf(0.0, _switch - dt)
+	if on:
+		if is_instance_valid(_framed) and foe != _framed and game.fight.flow > 0:
+			_switch = 0.44
+		_framed = foe
+	elif _fighting <= 0.0: _framed = null
+	var switching := smoothstep(0.0, 0.28, _switch)
+	var room := maxf(float(game.fight.pressure), switching * 0.8) if on else 0.0
+	_crowded = lerpf(_crowded, room, 1.0 - exp(-3.0 * dt))
+	_fighting = move_toward(_fighting, 1.0 if on else 0.0, dt * (2.2 if on else 1.2))
+	# Follow the crossing in world space. A quick change of targets pans
+	# toward the new pair without swinging the camera behind the player.
+	var to: Vector3 = (foe.global_position - p.global_position) if on else Vector3.ZERO
+	to.y = 0.0
+	var centre: Vector3 = p.global_position + to.limit_length(3.4) * 0.32
+	if _fighting <= 0.0 or _centre.distance_to(centre) > 6.0:
+		_centre = p.global_position
+		_pan = Vector3.ZERO
+	# Critically damp the focus, including through changes in hit-stop.
+	var frequency := lerpf(26.0, 18.0, switching)
+	var offset := _centre - centre
+	var drift := (_pan + frequency * offset) * dt
+	var fade := exp(-frequency * dt)
+	_centre = centre + (offset + drift) * fade
+	_pan = (_pan - frequency * drift) * fade
+	if not on or _left_alone < 0.6 or to.length() > 4.5: return
+	if p.wish.length() > 0.5 and not game.fight.locked: return
+	var line := atan2(-to.x, -to.z)
+	var angle := angle_difference(p.yaw, line + ASIDE)
+	var crowd := smoothstep(0.0, 0.65, _crowded)
+	var speed := lerpf(3.2, 0.45, crowd)
+	var limit := lerpf(2.6, 0.38, crowd) * dt * (1.0 - switching)
+	p.yaw = wrapf(p.yaw + clampf(angle * (1.0 - exp(-speed * dt)), -limit, limit), -PI, PI)
+	p.pitch = lerpf(p.pitch, -0.31 - 0.20 * _crowded, 1.0 - exp(-3.0 * dt))
+
+
+func _boom_near(p: Node3D, look: Basis) -> Vector3:
+	var at: Vector3 = p.eye() + look.x * 0.46 + look.z * 1.05 + Vector3(0, 0.08, 0)
+	return at if _fits(at) else p.eye() + look.x * 0.2 + look.z * 0.3
+
+
+## A takedown is watched from the side, as close as there is room for.
+func _closeup(p: Node3D, dt: float) -> void:
+	var on: bool = p.taking and p.doing == "take" and game.settings.of("closeup")
+	_near_by = move_toward(_near_by, 1.0 if on else 0.0, dt * (4.5 if on else 3.0))
+	if on and _side == 0.0:
+		_side = 1.0
+		_from_yaw = p.yaw
+		for s: float in [1.0, -1.0]:
+			if _fits(_beside_him(p, s)) and game.clear(p.chest(), _beside_him(p, s)):
+				_side = s
+				break
+	if _near_by <= 0.0:
+		_side = 0.0
+		return
+	var to := _beside_him(p, _side)
+	if not _fits(to) or not game.clear(p.chest(), to): return
+	var w := smoothstep(0.0, 1.0, _near_by)
+	var mark: Vector3 = p.global_position + Vector3(0, 1.18, 0) + Basis(Vector3.UP, _from_yaw) * Vector3(0, 0, -0.25)
+	var goal := Transform3D(Basis.looking_at(mark - to), to)
+	global_transform = global_transform.interpolate_with(goal, w)
+	_fov = lerpf(_fov, 46.0, w)
+
+
+func _beside_him(p: Node3D, side: float) -> Vector3:
+	return p.global_position + Basis(Vector3.UP, _from_yaw) * Vector3(1.75 * side, 1.45, -1.05)
 
 
 ## Behind the title: the market from the lookout, breathing a little.
@@ -134,19 +405,6 @@ func _clear(from: Vector3, who: Node3D) -> bool:
 			var head: Vector3 = w.eye()
 			if Geometry3D.get_closest_point_to_segment(head, from, face).distance_to(head) < 0.3: return false
 	return true
-
-
-## Standing, a marksman's cross-hairs wander about a milliradian. Crouched, half
-## that. A held breath stills it for some seconds and is paid for after.
-func _breathe(_dt: float) -> void:
-	var p: Node3D = game.player
-	var much := 0.0011
-	if p.crouched: much = 0.00055
-	much *= 1.0 + p.speed() * 1.6 + (1.0 - p.stamina) * 2.2 + (1.0 - game.state.health / 100.0) * 0.8
-	if p.holding_breath: much *= 0.16
-	elif p.breath < 0.35: much *= 2.0
-	var t := _time
-	sway = Vector2(sin(t * 0.83) + 0.5 * sin(t * 1.7 + 1.3) + 0.16 * sin(t * 7.4), sin(t * 1.21 + 0.6) + 0.4 * sin(t * 2.3) + 0.2 * sin(t * 7.4 + 0.8)) * much
 
 
 func who_in_sight() -> Node3D:

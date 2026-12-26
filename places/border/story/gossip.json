@@ -1,0 +1,281 @@
+[
+ {
+  "id": "border_pay",
+  "place": "granary",
+  "off": [
+   3,
+   0,
+   9
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "Three months without wages. Wu says the silver's on the road."
+   ],
+   [
+    1,
+    "You guard that road. Have you seen a pay cart?"
+   ],
+   [
+    0,
+    "I've seen two weddings and a very slow goat."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_wall",
+  "place": "well_square",
+  "off": [
+   -3,
+   0,
+   8
+  ],
+  "who": [
+   "farmer",
+   "townsman"
+  ],
+  "when": [
+   "hour 6-19"
+  ],
+  "lines": [
+   [
+    0,
+    "I bring straw to the fort every morning. Anyone can walk up the main street in daylight."
+   ],
+   [
+    1,
+    "How do I get round the back?"
+   ],
+   [
+    0,
+    "Take the north lane by the wall. The sentries watch the gate."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_beacon",
+  "place": "inn_yard",
+  "off": [
+   -6,
+   0,
+   -6
+  ],
+  "who": [
+   "merchant",
+   "merchant"
+  ],
+  "when": [
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "Did you see smoke from the beacons on the way in?"
+   ],
+   [
+    1,
+    "Two towers didn't even have men on them."
+   ],
+   [
+    0,
+    "Where did the sentries go?"
+   ],
+   [
+    1,
+    "Try the camp. They're calling everybody back."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_camp",
+  "place": "camp",
+  "off": [
+   10,
+   0,
+   34
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "hour 17-7",
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "They sent me here for a fortnight. My son's two months old now."
+   ],
+   [
+    1,
+    "What's keeping us here?"
+   ],
+   [
+    0,
+    "Wu hasn't told us which way we're marching."
+   ],
+   [
+    1,
+    "There's only one road with food at the end of it."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "border_shrine",
+  "place": "temple_hall",
+  "off": [
+   8,
+   0,
+   14
+  ],
+  "who": [
+   "monk",
+   "elder"
+  ],
+  "when": [
+   "hour 5-19",
+   "!fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "He was back at the shrine last night. Stayed till dawn."
+   ],
+   [
+    1,
+    "General Wu? What did he pray for?"
+   ],
+   [
+    0,
+    "I heard him reading the names of the dead. He knew which ones had children."
+   ]
+  ],
+  "gives": []
+ },
+ {
+  "id": "march_talk",
+  "place": "well_square",
+  "off": [
+   -6,
+   0,
+   3
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "doing last_well",
+   "!march.heard"
+  ],
+  "lines": [
+   [
+    0,
+    "My wife wants to know when I'm coming home."
+   ],
+   [
+    1,
+    "Soon. We're marching on Lingzhou."
+   ],
+   [
+    0,
+    "My family lives there. Why would we attack our own city?"
+   ],
+   [
+    1,
+    "They have grain. We haven't eaten in two days."
+   ],
+   [
+    0,
+    "Then why does the notice at the inn say we're hunting a ghost?"
+   ]
+  ],
+  "gives": [
+   "fact march.heard"
+  ],
+  "must": true
+ },
+ {
+  "id": "pei_talk",
+  "place": "south_gate",
+  "off": [
+   5,
+   0,
+   8
+  ],
+  "who": [
+   "guard",
+   "guard"
+  ],
+  "when": [
+   "doing held_letters",
+   "!paper held_letters"
+  ],
+  "lines": [
+   [
+    0,
+    "Why does Inspector Pei need two men to guard a bundle of letters?"
+   ],
+   [
+    1,
+    "He feeds us meat. You fancy going back to gruel?"
+   ],
+   [
+    0,
+    "All nine have Wu's seal. Pei was supposed to send them south."
+   ],
+   [
+    1,
+    "Keep your voice down. Leave them on the table in the officers' tent by the camp entrance."
+   ]
+  ],
+  "gives": [
+   "fact pei.heard",
+   "note The letters are on the table in the officers' tent, at the entrance of the camp."
+  ],
+  "must": true
+ },
+ {
+  "id": "border_after",
+  "place": "inn_yard",
+  "off": [
+   -6,
+   0,
+   4
+  ],
+  "who": [
+   "merchant",
+   "farmer"
+  ],
+  "when": [
+   "fate wu any"
+  ],
+  "lines": [
+   [
+    0,
+    "A whole company passed me on the road this morning. Singing, would you believe it?"
+   ],
+   [
+    1,
+    "Did they take anything?"
+   ],
+   [
+    0,
+    "One asked me for directions. Four years on the frontier and he'd forgotten the way home."
+   ]
+  ],
+  "gives": []
+ }
+]

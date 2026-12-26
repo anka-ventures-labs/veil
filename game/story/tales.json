@@ -1,0 +1,27 @@
+{
+"radio":{"look":"black","lines":[
+ {"text":"You try the convoy, the airfield and the emergency channel."},
+ {"text":"All you hear is static. Then the receiver light blinks."},
+ {"text":"Three clicks. The signal Dolan asked for just before the crash."},
+ {"text":"A scream comes from the farm below."}]},
+"first_night":{"look":"black","lines":[
+ {"text":"Zhou gives you the warm end of the brick bed. Lan stays up mending sacks."},
+ {"text":"You ask why she sews the corners in red. “So we can tell our seed from the grain we sell.”"},
+ {"text":"“How did Kou know which ones to take?” She pulls the thread tight. “That's what I want to know.”"}]},
+"ghost":{"look":"black","lines":[
+ {"text":"A new drawing goes up at the city gates. The watch has given you horns."},
+ {"text":"In Su Yin's teahouse, a boy stands on a stool and tells the story of Stone Ford."},
+ {"text":"His mother pulls him down when a patrol walks in. One of the guards asks how the story ends."},
+ {"text":"The boy grins. “The Lightning Ghost gets away.”"}]},
+"taken":{"look":"black","lines":[
+ {"text":"The watch came for Abbess Qiao after dark. They had the names and bed numbers of everyone they wanted."},
+ {"text":"Vega got six patients over the roof before the soldiers reached the ward."},
+ {"text":"Nine others couldn't walk."}]},
+"wind":{"look":"storm","lines":[
+ {"text":"The western sky turns the colour of the road the day you lost the truck."},
+ {"text":"You turn on your radio. Three clicks, the last one cut short."},
+ {"text":"This time a voice follows. “Tang, it's Dolan. If you're out there, move toward my voice.”"}]},
+"home":{"look":"black","epilogue":true,"lines":[{"text":"Dolan drives. For eleven hours, you tell him everything you remember about Stone Ford."},{"text":"At the airfield he hands you a piece of red thread. It was caught in the buckle of your seat belt."}]},
+"stay":{"look":"black","epilogue":true,"lines":[{"text":"The dust settles on the empty road. You wait until the receiver light goes out."},{"text":"Down in the yard, a wheel comes off the barrow. Tian shouts up the hill for his nephew. You go home."}]},
+"kit":{"look":"black","lines":[
+ {"text":"The case is dry. Your weapons, optics, armour and medical supplies survived. Check your inventory before you leave."}]}}

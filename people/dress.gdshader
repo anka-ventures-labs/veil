@@ -6,6 +6,7 @@ render_mode cull_disabled;
 // the vertices: R open sky, G distance from an edge (1 = 8 cm), B sway.
 #include "light.gdshaderinc"
 
+#include "res://people/per_mesh.gdshaderinc"
 uniform sampler2DArray weave : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D badges : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // By stuff: metres a tile, roughness, fuzz, light let through
@@ -13,21 +14,21 @@ uniform vec4 stuffs[20];
 // By stuff: strength of relief, metal, tint of the pattern, darkening in gaps
 uniform vec4 habits[20];
 global uniform vec4 veil_wind;
-instance uniform vec4 dye_main = vec4(0.12, 0.16, 0.24, 1.0);
-instance uniform vec4 dye_under = vec4(0.72, 0.68, 0.58, 1.0);
-instance uniform vec4 dye_trim = vec4(0.05, 0.05, 0.08, 1.0);
-instance uniform vec4 dye_sash = vec4(0.30, 0.07, 0.05, 1.0);
-instance uniform vec4 dye_legs = vec4(0.25, 0.22, 0.17, 1.0);
-instance uniform vec4 dye_shoe = vec4(0.02, 0.02, 0.022, 1.0);
-instance uniform vec4 dye_metal = vec4(0.50, 0.49, 0.47, 1.0);
-instance uniform vec4 dye_extra = vec4(0.20, 0.10, 0.05, 1.0);
-instance uniform vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
-instance uniform vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
-instance uniform vec4 dye_hat = vec4(0.02, 0.02, 0.022, 1.0);
-instance uniform vec4 dye_band = vec4(0.02, 0.02, 0.022, 1.0);
+PER_MESH vec4 dye_main = vec4(0.12, 0.16, 0.24, 1.0);
+PER_MESH vec4 dye_under = vec4(0.72, 0.68, 0.58, 1.0);
+PER_MESH vec4 dye_trim = vec4(0.05, 0.05, 0.08, 1.0);
+PER_MESH vec4 dye_sash = vec4(0.30, 0.07, 0.05, 1.0);
+PER_MESH vec4 dye_legs = vec4(0.25, 0.22, 0.17, 1.0);
+PER_MESH vec4 dye_shoe = vec4(0.02, 0.02, 0.022, 1.0);
+PER_MESH vec4 dye_metal = vec4(0.50, 0.49, 0.47, 1.0);
+PER_MESH vec4 dye_extra = vec4(0.20, 0.10, 0.05, 1.0);
+PER_MESH vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
+PER_MESH vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
+PER_MESH vec4 dye_hat = vec4(0.02, 0.02, 0.022, 1.0);
+PER_MESH vec4 dye_band = vec4(0.02, 0.02, 0.022, 1.0);
 // x fading and wear, y dirt at the hem, z which badge, w seed
-instance uniform vec4 worn = vec4(0.3, 0.3, 0.0, 0.0);
-instance uniform float lit_paper = 0.0;
+PER_MESH vec4 worn = vec4(0.3, 0.3, 0.0, 0.0);
+PER_MESH float lit_paper = 0.0;
 
 varying flat float code;
 varying flat float mark;

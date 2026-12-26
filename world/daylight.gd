@@ -35,6 +35,14 @@ const AIR := {
 }
 const MOON := Color(0.62, 0.74, 1.0)
 
+## What sets the air of one place off from AIR and forecast(), from its folder:
+##   light {}   values of AIR, colours as "#rrggbb"
+##   clear      share of the clouds that never come     dry  share of the rain
+##   smoke      haze of fires, 1 as in a town           thin haze that never lifts
+##   dust       0 to 1: how much sand the wind brings, on the hours it blows
+var climate := {}
+## How high the land stands before the sky toward a direction, in radians.
+var ridge: Callable = Hills.skyline
 var latitude := 37.2
 var declination := -21.8
 var rig := Rig.new()
@@ -50,6 +58,8 @@ var haze := 0.0
 var wet := 0.0
 ## How many stoves are lit: the morning meal and the evening one.
 var stoves := 0.0
+## Sand in the wind.
+var blowing := 0.0
 
 var _noise := FastNoiseLite.new()
 var _sky_clock := 9.0
@@ -58,7 +68,11 @@ var _drawn_hour := -99.0
 
 func setup() -> void:
 	add_child(rig)
-	rig.setup(AIR)
+	var air := AIR.duplicate(true)
+	for key: String in climate.get("light", {}):
+		var value: Variant = climate.light[key]
+		air[key] = Color(value) if value is String else ((air[key] as Dictionary).merged(value, true) if value is Dictionary else value)
+	rig.setup(air)
 	rig.set_clouds(load("res://art/sky/low.webp"), load("res://art/sky/high.webp"))
 	rig.set_overcast(load("res://art/sky/overcast.webp"), Vector3(0.5, 0.01538, 0.6268))
 	environment = rig.environment
@@ -115,7 +129,21 @@ func forecast(days: float) -> Vector3:
 	var h := fposmod(hours, 24.0)
 	# Smoke of the morning and evening fires lies under the inversion.
 	var smoke := exp(-pow((h - 7.4) / 1.5, 2.0)) * 0.8 + exp(-pow((h - 17.8) / 1.7, 2.0)) * 0.55 + 0.14
+	clouds *= 1.0 - float(climate.get("clear", 0.0))
+	fall *= 1.0 - float(climate.get("dry", 0.0))
+	smoke = smoke * float(climate.get("smoke", 1.0)) + float(climate.get("thin", 0.0))
 	return Vector3(clouds, fall, clampf(smoke * (1.0 - fall), 0.0, 1.0))
+
+
+## Sand that the wind carries, 0 to 1: a few hours of it every other day, most
+## of it in the afternoon, when the ground has warmed.
+func sand(days: float) -> float:
+	var most: float = climate.get("dust", 0.0)
+	if most <= 0.0: return 0.0
+	var hours := days * 24.0
+	var h := fposmod(hours, 24.0)
+	var wave := _noise.get_noise_1d(hours * 1.3 + 900.0) * 0.5 + 0.5
+	return most * clampf(smoothstep(0.5, 0.68, wave) * (0.35 + 0.65 * smoothstep(9.0, 13.0, h) * (1.0 - smoothstep(18.5, 21.0, h))) + 0.06, 0.0, 1.0)
 
 
 ## days: whole days and the part of one, from the midnight before the story.
@@ -125,6 +153,8 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	cover = sky.x
 	rain = sky.y
 	haze = sky.z
+	blowing = sand(days)
+	haze = maxf(haze, blowing * 0.9)
 	stoves = maxf(exp(-pow((hour - 6.9) / 1.0, 2.0)), exp(-pow((hour - 17.3) / 1.5, 2.0)))
 	# Paving dries over an hour or two.
 	wet = maxf(rain, move_toward(wet, rain, delta * 0.012))
@@ -134,14 +164,19 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	rig.time = seconds
 	rig.local_level = local
 	# The town loses the sun when the real ridges take it, not at the horizon.
-	var ridge := Hills.skyline(rig.sun_direction)
-	rig.sun_access = smoothstep(ridge - 0.004, ridge + 0.012, asin(clampf(rig.sun_direction.y, -1.0, 1.0)))
+	var high: float = ridge.call(rig.sun_direction)
+	rig.sun_access = smoothstep(high - 0.004, high + 0.012, asin(clampf(rig.sun_direction.y, -1.0, 1.0)))
 	rig.update_light()
 	night = 1.0 - rig.day
 	var moonlit := smoothstep(0.55, 1.0, night) * (1.0 - cover * 0.85)
 	moon.visible = moonlit > 0.01 and rig.sun_energy < 0.01
 	moon.light_energy = 0.3 * moonlit
-	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain
+	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain + 0.0045 * blowing
+	if climate.has("dust"):
+		# Lit sand hides what is behind it in its own colour, and not in the sky's.
+		environment.fog_aerial_perspective = 1.0 - 0.45 * smoothstep(0.1, 0.7, blowing)
+		var lit := (rig.sun_light() * 0.5 * maxf(rig.sun_direction.y + 0.1, 0.0) + rig.sky_light() * 0.9) * Vector3(0.62, 0.47, 0.32)
+		environment.fog_light_color = Color(lit.x, lit.y, lit.z).linear_to_srgb()
 	# Orange sun and lamps on blue sky light make violet paving on film. An eye
 	# that has stood in it sees less of that.
 	var dusk := exp(-pow((rad_to_deg(asin(rig.sun_direction.y)) - 1.0) / 4.0, 2.0))

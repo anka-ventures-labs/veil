@@ -1,0 +1,337 @@
+{
+ "roads": {
+  "lingzhou": "east_road",
+  "border": "caravan_road"
+ },
+ "stables": [
+  {
+   "id": "stable_ford",
+   "name": "Stone Ford stable",
+   "place": "hamlet",
+   "off": [
+    34.0,
+    0.48,
+    -3.5
+   ],
+   "yaw": 0.0,
+   "keeper": {
+    "name": "Old Ren",
+    "role": "farmer",
+    "seed": 31
+   },
+   "sells": [
+    "pony",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "pony",
+     "seed": 5,
+     "slot": 0
+    },
+    {
+     "kind": "mule",
+     "seed": 8,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_east",
+   "name": "East Gate stable",
+   "place": "levy_post",
+   "off": [
+    16.5,
+    0.11,
+    7.0
+   ],
+   "yaw": -1.5708,
+   "keeper": {
+    "name": "Ren Bo",
+    "role": "servant",
+    "seed": 52
+   },
+   "sells": [
+    "pony",
+    "mule",
+    "courier"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 12,
+     "slot": 0
+    },
+    {
+     "kind": "pony",
+     "seed": 21,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_market",
+   "name": "Exchange stable",
+   "place": "exchange_gate",
+   "off": [
+    14.0,
+    0.0,
+    10.5
+   ],
+   "yaw": -3.1416,
+   "keeper": {
+    "name": "Widow Gao",
+    "role": "townswoman",
+    "seed": 17
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "war"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 33,
+     "slot": 0
+    },
+    {
+     "kind": "mule",
+     "seed": 41,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_town",
+   "land": "border",
+   "name": "Last Well stable",
+   "place": "horse_yard",
+   "off": [
+    0.0,
+    0.0,
+    7.5
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "the stable hand",
+    "role": "servant",
+    "seed": 63
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "war",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 14,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_camp",
+   "land": "border",
+   "name": "Herders' horses",
+   "place": "herders",
+   "off": [
+    10.0,
+    0.0,
+    6.0
+   ],
+   "yaw": 0.0,
+   "keeper": {
+    "name": "an old herder",
+    "role": "elder",
+    "seed": 77
+   },
+   "sells": [
+    "pony",
+    "courier"
+   ],
+   "horses": [
+    {
+     "kind": "pony",
+     "seed": 23,
+     "slot": 0
+    },
+    {
+     "kind": "pony",
+     "seed": 27,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_road",
+   "land": "border",
+   "name": "Caravan stop stable",
+   "place": "caravan_stop",
+   "off": [
+    12.0,
+    0.0,
+    2.0
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "a caravan hand",
+    "role": "farmer",
+    "seed": 35
+   },
+   "sells": [
+    "pony",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "mule",
+     "seed": 44,
+     "slot": 0
+    }
+   ]
+  },
+  {
+   "id": "stable_harbour",
+   "land": "capital",
+   "name": "Harbour stables",
+   "place": "horse_yard",
+   "off": [
+    14.0,
+    0.0,
+    5.0
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "a stable boy of Old Shu",
+    "role": "servant",
+    "seed": 83
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 18,
+     "slot": 0
+    },
+    {
+     "kind": "mule",
+     "seed": 47,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_west",
+   "land": "capital",
+   "name": "West road stable",
+   "place": "west_stop",
+   "off": [
+    -7.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 1.5708,
+   "keeper": {
+    "name": "a stable hand",
+    "role": "farmer",
+    "seed": 85
+   },
+   "sells": [
+    "pony",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "pony",
+     "seed": 29,
+     "slot": 0
+    }
+   ]
+  }
+ ],
+ "tethers": [
+  {
+   "kind": "courier",
+   "seed": 61,
+   "whose": "a guest of the inn",
+   "place": "inn",
+   "off": [
+    14.0,
+    0.0,
+    1.0
+   ],
+   "yaw": -3.1416
+  },
+  {
+   "kind": "war",
+   "seed": 71,
+   "whose": "the tax officers",
+   "place": "levy_post",
+   "off": [
+    -8.0,
+    -0.0,
+    -9.0
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "kind": "ox",
+   "seed": 81,
+   "whose": "a farmer",
+   "cart": "cart",
+   "place": "hamlet",
+   "off": [
+    11.0,
+    -1.3,
+    25.5
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "kind": "mule",
+   "seed": 91,
+   "whose": "a salt merchant",
+   "cart": "carriage",
+   "place": "exchange_gate",
+   "off": [
+    -8.0,
+    0.0,
+    8.5
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "land": "border",
+   "kind": "war",
+   "seed": 72,
+   "whose": "the general's riders",
+   "place": "fort_east_gate",
+   "off": [
+    9.0,
+    0.0,
+    14.0
+   ],
+   "yaw": 3.1416
+  },
+  {
+   "land": "border",
+   "kind": "courier",
+   "seed": 62,
+   "whose": "a merchant at the inn",
+   "place": "inn_yard",
+   "off": [
+    -10.0,
+    0.0,
+    -10.0
+   ],
+   "yaw": 0.0
+  }
+ ]
+}

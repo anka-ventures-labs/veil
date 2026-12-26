@@ -9,13 +9,15 @@ cd "$(dirname "$0")/.."
 mkdir -p .godot
 home="$(mktemp -d "${TMPDIR:-/tmp}/veil-test.XXXXXX")"
 trap 'rm -r "$home"' EXIT INT TERM
-mkdir -p "$home/Library/Application Support" "$home/.config" "$home/.local/share"
-suites="${*:-place body watch social story saves craft slice budget}"
+suites="${*:-place country body arms watch ghost social story campaign guide fight flow brawls revision street places regard hours acts act3 act4 endings breakin riding saves craft slice budget}"
 bad=0
 for suite in $suites; do
 	echo "== $suite"
 	log="$home/$suite.log"
-	HOME="$home" XDG_DATA_HOME="$home/.local/share" XDG_CONFIG_HOME="$home/.config" \
+	# A home of its own: what one suite saves is not there for the next.
+	own="$home/$suite"
+	mkdir -p "$own/Library/Application Support" "$own/.config" "$own/.local/share"
+	HOME="$own" XDG_DATA_HOME="$own/.local/share" XDG_CONFIG_HOME="$own/.config" \
 		bash tools/godot.sh --headless --fixed-fps 60 --script "res://tests/game_$suite.gd" -- ${PLACE:-} >"$log" 2>&1
 	code=$?
 	grep -v -e '^Godot Engine' -e '^$' "$log" | head -200

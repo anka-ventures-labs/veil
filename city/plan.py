@@ -16,10 +16,12 @@ import random
 import sys
 from pathlib import Path
 
+import country
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
+LAND = country.Height()
 S, N, E, W = 0.0, math.pi, math.pi / 2, -math.pi / 2
 # Footprints, frontage by depth, as in docs/ARCHITECTURE.md.
 SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), house_main=(11, 7.5), house_wing=(9, 5),
@@ -28,8 +30,9 @@ SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), 
             warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
             stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
             water_gate=(30, 6), city_wall_open=(10, 6), shelter_1=(5.2, 4.2), shelter_2=(9.9, 7.5), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
-            yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6))
-LINEAR = {"yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
+            yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6),
+            farmhouse=(10.2, 6.2), mud_wall=(4, .5), mud_corner=(.7, .7), farm_gate=(4, 1.2), field_shrine=(1.9, 1.6), levy_bar=(6, 1), haystack=(3, 3), corn_rack=(3.6, .8), grave=(3.1, 3.6), grave_posts=(4, .3), ruin=(8.2, 6.2), kiln=(8, 5), landing=(3, 7), cave=(10.5, 8))
+LINEAR = {"grave_posts", "mud_wall", "mud_corner", "levy_bar", "yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "quay", "quay_steps", "city_wall", "city_wall_open", "city_bastion", "city_ramp"}
 # How many trees of a species were grown, art/nature/trees.json.
 FORMS = dict(pine=3, scholar=3, elm=2, willow=3, ginkgo=2, persimmon=2, juniper=2, bamboo=3, plum=2)
 STREET = 8.0      # half width of the market street
@@ -111,7 +114,7 @@ def compound(x0, z0, x1, z1, gate, tag, kind="yard_wall", gate_kind="house_gate"
             m = at - (a if key in "ns" else b)
             gaps = [(m - half, m + half)]
         wall(a, b, c, d, kind, tag, gaps)
-    corner = "palace_corner" if kind == "palace_wall" else "yard_corner"
+    corner = dict(palace_wall="palace_corner", mud_wall="mud_corner").get(kind, "yard_corner")
     for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)): put(corner, x, z, tag=tag)
     x, z = (at, z1 if side == "s" else z0) if side in "ns" else (x0 if side == "w" else x1, at)
     put(gate_kind, x, z, face if gate_yaw is None else gate_yaw, tag=tag, id=tag + "_gate")
@@ -497,6 +500,212 @@ def crowd():
     field("east", [80, -5, 130, 5], 6, "walk")
 
 
+# ----------------------------------------------------------- outside the walls
+spots = []
+
+
+def spot(id, x, z, yaw=0.0, tag="country", size=(4, 3, 4)):
+    """A place that is no building: the game finds it as world.place(id)."""
+    spots.append(dict(id=id, at=[round(x, 2), round(LAND(x, z), 2), round(z, 2)], yaw=round(yaw, 4), tag=tag, size=list(size)))
+
+
+def outside():
+    """The farm, the hamlet, the roads and the ledges. Everything stands on
+    city/country.py's ground, and draws on dice of its own, so that the town
+    inside the walls stays as it was."""
+    global rng
+    was, rng = rng, random.Random(4242)
+    y = LAND
+    def house_(kind, x, z, yaw=0.0, tag="hamlet", id=None): return put(kind, x, z, yaw, y(x, z), tag, id=id)
+    def lay(name, x, z, yaw=0.0, up=0.0): thing(name, x, z, yaw, y(x, z) + up)
+    first = len(items)
+
+    # The He family's farm. The yard is swept earth, the gate looks south to the road.
+    t = "farm"
+    level = y(431, 60)
+    compound(417, 47, 445, 73, ("s", 437.0), t, "mud_wall", "farm_gate")
+    put("farmhouse", 427, 51.2, S, level, t, id="farm_house")
+    put("house_poor", 420.4, 60, E, level, t, id="farm_store")
+    put("well", 440, 63, S, level, t, id="farm_well")
+    for it in items[first:]: it["at"][1] = round(level, 3)
+    for it in items[first:]: it["at"][1] = round(level, 3)
+    spot("farm_yard", 431, 59.5, S, t, (28, 3, 26)); spot("farm_field", 452, 104, S, t, (38, 1, 18))
+    for name, x, z, yaw in (("firewood", 443.9, 51, 0), ("firewood", 443.9, 58.6, .06), ("log", 438.4, 50.2, .4), ("axe", 437.8, 51, 0), ("vat", 433.6, 52.3, 0), ("vat_lidded", 433.7, 51.2, 1), ("vat_water", 422.9, 54.6, 0),
+                            ("clothes_line", 422.8, 66, E), ("cart_hand", 442.5, 70, 2.8), ("basket_lidded", 430.9, 54.9, 0), ("basket_flat", 431.6, 55.1, 0), ("broom", 425.0, 54.5, 0),
+                            ("stool_rough", 429.6, 54.9, 0), ("bench", 425.4, 55.0, 0), ("sacks", 424.6, 61.4, .2), ("ladder", 444.2, 66, W), ("trough", 443.4, 60.5, E), ("yoke", 423.6, 56.6, E), ("spade", 423.9, 60, 0),
+                            ("bucket", 441.3, 64.4, 0), ("jar_small", 433.4, 53.2, 0)): lay(name, x, z, yaw)
+    for x, z, s in ((424.6, 71, .9), (440, 77.5, .95), (415, 70, .9), (449, 52, 1.0), (411, 58, .9)): tree("persimmon", x, z, s)
+    put("haystack", 420.4, 69.2, 0, level, t); put("corn_rack", 441.6, 55.2, E, level, t)
+    tree("scholar", 443, 79.5, .9); tree("elm", 413, 78, .9); tree("elm", 420, 44, .85)
+    mark("chest", 424.4, 54.6, E, level)
+
+    # Stone Ford: six houses, a well under a tree, a god of the soil.
+    for key, turn in (("a", S), ("b", S), ("c", -2.6), ("d", N), ("e", N), ("f", -2.6)):
+        x, z = country.PADS["cottage_" + key][:2]; house_("house_poor", x, z, turn)
+        lay(rng.choice(["firewood", "jar_large", "wooden_barrel"]), x + 5.0 * math.cos(turn), z - 5.0 * math.sin(turn), turn)
+        lay(rng.choice(["clothes_line", "basket_lidded", "trough"]), x + math.sin(turn) * 5 - math.cos(turn) * 2.5, z + math.cos(turn) * 5 + math.sin(turn) * 2.5, turn)
+    house_("well", 336, 29.5, S, id="hamlet_well")
+    spot("hamlet", 330, 24.5, S, "hamlet", (56, 3, 44))
+    tree("scholar", 339, 32, 1.05); tree("elm", 318, 13.5, .95); tree("persimmon", 344, 6, .9); tree("persimmon", 320, 41, .9); tree("elm", 362, 30, .9)
+    house_("field_shrine", 326, 28.6, S); house_("haystack", 352, 45, 0); house_("haystack", 306, 41, 0); house_("corn_rack", 338.5, 44.5, 0); house_("corn_rack", 318.5, 2.5, .1)
+    lay("bench", 334, 33, .4)
+
+    # A pole across the east road, and those who sit by it.
+    spot("levy_post", 215, 0, W, "levy", (8, 3, 10))
+    for name, x, z, yaw in (("bench", 214, -5.4, .1), ("tea_table", 215.6, -5.2, 0), ("brazier_watch", 213.2, -3.9, 0), ("sacks", 212.4, -6.4, .3), ("sacks", 211, -5.2, 1.4), ("banner", 218.4, -5.6, W), ("weapon_rack", 216, -7.4, 0), ("lantern_post", 214.2, 6.4, N), ("cart_hand", 220.5, 7.6, 1.2)): lay(name, x, z, yaw)
+    house_("levy_bar", 216.4, -1.2, E, "levy")      # and room to lead a cart past its end
+    x, z = country.PADS["shrine"][:2]
+    put("field_shrine", x, z, S, y(x, z), "country", id="roadside_shrine")
+    spot("south_road", -3, 250, S, "country", (6, 3, 40))
+    put("landing", 183.6, 90, W, 0, "country", id="ferry_landing"); x, z = country.PADS["kiln"][:2]; put("kiln", x, z, E, y(x, z), "country", id="kiln")
+    spot("ferry", 188, 90, W, "country", (6, 2, 12))
+    props.append(dict(name="sampan", at=[178.6, -1.1, 87.4], yaw=.06, float=True)); props.append(dict(name="sampan", at=[179.4, -1.1, 97.5], yaw=3.0, float=True))
+    spot("storm_field", 544, 141, 2.2, "country", (9, 5, 30))
+    x, z = country.PADS["hermitage"][:2]
+    spot("hermitage", x, z + 4, E, "mountain", (16, 4, 9))
+    put("cave", country.CAVE[0], country.CAVE[1], E, y(x, z), "mountain", id="hermitage_cave"); put("ruin", x + 2, z - 5.4, S, y(x, z), "mountain", id="hermitage_ruin")
+    mark("hideout", x - 6.6, z + 4.4, E, y(x, z), id=3, name="hermitage", place="hermitage")
+    # The dead of Stone Ford lie past the farm, on the way to the gully.
+    x, z = country.PADS["graves"][:2]
+    spot("graves", x, z, S, "country", (16, 2, 15)); put("grave_posts", x, z - .4, S, y(x, z), "country", id="grave_posts")
+    for dx, dz, turn in ((-5.2, -2.4, .1), (-2.0, -4.6, -.08), (1.9, -4.2, .05), (5.4, -2.6, -.12)): house_("grave", x + dx, z + dz, turn, "country")
+    for dx, dz, s in ((-7, -6, .95), (.2, -7.2, 1.05), (7.2, -5.6, .9)): tree("juniper", x + dx, z + dz, s)
+    # Older ones, whom nobody remembers, on the hill by the south road.
+    x, z = country.PADS["old_graves"][:2]
+    for dx, dz in ((-8, -6), (-3, -8), (4, -8), (9, -5), (-9, -2), (11, -1)): tree("juniper", x + dx, z + dz, .95)
+    for dx, dz, turn in ((-6, -4, .1), (-1.5, -5, -.05), (3.5, -4.6, .05), (8, -3.6, -.1), (-3.6, .2, .12)): house_("grave", x + dx, z + dz, turn, "country")
+    for id, name in PERCH.items():
+        x, z, _, _, yaw, _ = country.PADS[id]; x, z = x + math.sin(yaw) * .6, z + math.cos(yaw) * .6
+        mark("perch", x, z, yaw, y(x, z), id=id, name=name); spot(id, x, z, yaw, "perch", (2.6, 2, 2.6))
+
+    for t in trees[TOWN_TREES:]: t["at"][1] = round(y(t["at"][0], t["at"][2]) - .06, 2)
+    def field(id, box, most, what): areas.append(dict(kind="crowd", id=id, box=box, most=most, what=what))
+    field("hamlet", [318, 17, 345, 32], 3, "walk")
+    field("east_road", [226, -1, 296, 11], 4, "walk")
+    field("farm_field", [436, 97, 468, 111], 2, "work")
+    rng = was
+
+
+def wild():
+    """What grows and lies outside: a wood of pine and arborvitae on the hill,
+    rows and single trees in the fields, low plants by the ways, and stones
+    under the cliffs. Nothing stands on a way or between a ledge and what is
+    watched from it."""
+    dice = random.Random(77)
+    y = LAND
+    ways = json.loads((country.OUT / "ways.json").read_text())
+    cover = np.asarray(Image.open(country.OUT / "cover.webp").convert("RGBA"), np.float32) / 255
+    ground = np.asarray(Image.open(country.OUT / "land.webp").convert("RGBA"), np.float32) / 255
+    def at(a, x, z): return a[min(max(int(round(z)) - country.Z0, 0), a.shape[0] - 1), min(max(int(round(x)) - country.X0, 0), a.shape[1] - 1)]
+    near = np.full(cover.shape[:2], 99.0, np.float32)          # metres to a way's edge
+    from scipy.spatial import cKDTree
+    P = np.array([(p[0], p[2]) for w in ways.values() for p in w["points"]]); R = np.array([w["half"] for w in ways.values() for _ in w["points"]])
+    gz, gx = np.mgrid[0:near.shape[0], 0:near.shape[1]]
+    d, i = cKDTree(P).query(np.stack([gx.ravel() + country.X0, gz.ravel() + country.Z0], 1), distance_upper_bound=60); near = np.where(np.isfinite(d), d - R[np.minimum(i, len(R) - 1)], 99).reshape(near.shape)
+    pads = [(px, pz, a, b, math.cos(t), math.sin(t)) for px, pz, a, b, t, _ in country.PADS.values()]
+    def off_pads(x, z): return min(math.hypot(max(abs((x - px) * c - (z - pz) * s) - a, 0), max(abs((x - px) * s + (z - pz) * c) - b, 0)) for px, pz, a, b, c, s in pads)
+    houses = [(it, corners(it, .8)) for it in items[TOWN_ITEMS:]]
+    def free(x, z, r):
+        if abs(x) < 192 + r and abs(z) < 212 + r or not (country.X0 + 4 < x < country.X1 - 4 and country.Z0 + 4 < z < country.Z1 - 4): return False
+        return not any(abs(it["at"][0] - x) < 9 + r and abs(it["at"][2] - z) < 9 + r and overlap([(x - r, z - r), (x + r, z - r), (x + r, z + r), (x - r, z + r)], q) for it, q in houses)
+    # Lines of sight: from a ledge to what it is there for, and a wedge about it.
+    by = {it["id"]: it for it in items}; by.update({s["id"]: s for s in spots})
+    def frame(id, off):
+        p = by[id]; c, s = math.cos(p["yaw"]), math.sin(p["yaw"]); return (p["at"][0] + off[0] * c + off[2] * s, p["at"][1] + off[1], p["at"][2] - off[0] * s + off[2] * c)
+    views = dict(thunder_rock=[frame("throne", (0, 1, 28)), (161, 1, 0), (0, 1, 0), (120, 1, -95), (0, 1, 60)], eagle_ledge=[frame("command_hall", (0, 1, 15)), (150, 11, 20), (150, 11, 60), (100, 1, -120), (107, 1, -70)],
+                 farm_ledge=[frame("farm_yard", (0, 1, 0)), frame("farm_yard", (-10, 1, 8)), frame("farm_yard", (10, 1, 8)), frame("farm_gate", (0, 1, 6)), frame("farm_gate", (-12, 1, 14)), frame("farm_gate", (14, 1, 14))],
+                 kiln_knoll=[frame("salt_store_111", (0, 1, 7.5)), (215, 1, 0), (161, 1, 0), (240, 1, 3), (190, 1, 0)], west_wood=[frame("pond_pavilion", (0, 1, 0)), frame("temple_gate", (0, 1, 3.5)), (-100, 1, -90)],
+                 grave_hill=[(0, 1, 181), (0, 1, 112), (0, 1, 215), (-30, 1, 200)])
+    lines = []
+    for id, all_ in views.items():
+        m = by[id]["at"]
+        for t in all_: lines.append((m[0], m[1] + .8, m[2], *t))
+    def seen(x, z, tall, wide):
+        """Would this crown stand in a line of sight?"""
+        for ax, ay, az, bx, by_, bz in lines:
+            dx, dz = bx - ax, bz - az; t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)
+            if 0 < t < 1 and math.hypot(x - ax - dx * t, z - az - dz * t) < wide + 1.2 + 6 * t and y(x, z) + tall > ay + (by_ - ay) * t - 1.5: return True
+        return False
+    HIGH = {k: (v["height"], v["spread"]) for k, v in json.loads((ROOT / "art/nature/trees.json").read_text()).items()}
+
+    # The wood, by a loose grid.
+    wood = {}; step = 4.7; n = 0
+    for j in range(int((country.Z1 - country.Z0) / step)):
+        for i in range(int((country.X1 - country.X0) / step)):
+            x, z = country.X0 + (i + dice.random()) * step, country.Z0 + (j + dice.random()) * step
+            much = float(at(cover, x, z)[0]); rock = float(at(ground, x, z)[3])
+            if dice.random() > max(much * .95, .10 if rock > .5 and y(x, z) > 25 else 0) or at(near, x, z) < 1.9 or off_pads(x, z) < 3 or not free(x, z, .6): continue
+            lean = y.slope(x, z)
+            if lean > 1.25: continue
+            h = y(x, z); shade = y(x, z - 2) < y(x, z + 2)            # falls to the north
+            pine = dice.random() < (.62 if h > 45 or shade else .34) and rock < .5
+            kind = "pine" if pine else "juniper"; v = dice.choice((2, 2, 1, 1, 1, 3) if pine else (1, 2, 2))
+            size = dice.uniform(.52, .92) * (.8 if rock > .3 or lean > .8 else 1); tall, wide = HIGH[f"{kind}_{v}"]
+            if seen(x, z, tall * size, wide * size * .5): continue
+            wood.setdefault(kind, []).append([round(x, 1), round(h - .08 - .22 * lean, 2), round(z, 1), round(dice.uniform(0, 6.283), 2), round(size, 2), v]); n += 1
+
+    # In the fields: what nature/make/hills.py planted there, on this ground; elms and willows by the ways.
+    book = json.loads((ROOT / "art/hills/hills.json").read_text())
+    def single(kind, x, z, size):
+        if at(near, x, z) < 1.2 or off_pads(x, z) < 2.5 or not free(x, z, 1.5) or at(cover, x, z)[0] > .3 or y.slope(x, z) > .5: return
+        if any(math.hypot(x - t["at"][0], z - t["at"][2]) < 4.5 for t in trees[TOWN_TREES:]): return
+        v = 1 + dice.randrange(3) % FORMS[kind]; tall, wide = HIGH[f"{kind}_{v}"]
+        if seen(x, z, tall * size, wide * size * .5): return
+        trees.append(dict(species=kind, at=[round(x, 2), round(y(x, z) - .08, 2), round(z, 2)], yaw=round(dice.uniform(0, 6.283), 3), size=round(size, 3), variant=v))
+    for k, v, x, _, z, s in book["trees"]:
+        if country.X0 < x < country.X1 and country.Z0 < z < country.Z1: single(book["kinds"][k], x, z, s * .95)
+    for name, kinds, gap, side in (("moat_track", ("willow", "willow", "elm"), 17, 1), ("east_road", ("elm", "scholar", "persimmon"), 23, 0), ("south_road", ("willow", "elm", "elm"), 19, 0), ("west_lane", ("elm", "persimmon"), 34, 0)):
+        p = ways[name]["points"]; half = ways[name]["half"]; k = 3.0
+        while k < len(p) - 3:
+            (ax, _, az), (bx, _, bz) = p[int(k) - 1], p[int(k) + 1]; l = math.hypot(bx - ax, bz - az) + 1e-6; s = dice.choice((-1, 1)) if not side else (1 if (ax * (bz - az) - az * (bx - ax)) > 0 else -1)
+            o = half + dice.uniform(1.6, 2.6); x, z = p[int(k)][0] + s * (bz - az) / l * o, p[int(k)][2] - s * (bx - ax) / l * o
+            if dice.random() < .72: single(dice.choice(kinds), x, z, dice.uniform(.7, 1.05))
+            k += gap / 2 * dice.uniform(.7, 1.3)
+
+    # Low plants where one walks.
+    low = 0
+    for _ in range(160000):
+        k = dice.randrange(len(P)); a = dice.uniform(0, 6.283); r = R[k] + abs(dice.gauss(0, 9)) + .25; x, z = P[k][0] + math.cos(a) * r, P[k][1] + math.sin(a) * r
+        if not (country.X0 + 2 < x < country.X1 - 2 and country.Z0 + 2 < z < country.Z1 - 2) or abs(x) < 191 and abs(z) < 211: continue
+        w, f, t, _ = at(cover, x, z); g = float(at(near, x, z))
+        if g < .2 or t > .55 or f > .5 and g > 2.2 and dice.random() > .10: continue
+        if math.sin(x * .41 + 1.7) + math.sin(z * .47) + math.sin((x + z) * .19) < dice.uniform(-1.6, 1.8) or not free(x, z, .1): continue
+        lean = y.slope(x, z)
+        if lean > 1.1: continue
+        scrub = f < .4 and dice.random() < .30; kind = "weed" if scrub else dice.choices(("grass", "grass_low", "weed", "rosette"), (5, 5, 1.2, .5 if lean < .15 else 0))[0]
+        PLANTS[kind].append([round(x, 2), round(y(x, z) - .02 - .05 * lean, 2), round(z, 2), round(dice.uniform(0, 6.283), 2), round(dice.uniform(1.5, 2.6) if scrub else dice.uniform(.8, 1.35), 2)]); low += 1
+        if low > 24000: break
+
+    # Stones: [x, z, length, breadth, height out of the ground, turn], as addons/anka_world/stones takes them.
+    stones = []
+    def stone(x, z, length, turn=None, flat=None): stones.append([round(x, 2), round(z, 2), round(length, 2), round(length * dice.uniform(.55, .85), 2), round(length * (dice.uniform(.32, .62) if flat is None else flat), 2), round(dice.uniform(0, 6.283) if turn is None else turn, 2)])
+    for _ in range(60000):
+        x, z = dice.uniform(country.X0 + 6, country.X1 - 6), dice.uniform(country.Z0 + 6, country.Z1 - 6); g = float(at(near, x, z)); c = at(cover, x, z)
+        much = float(c[3]) * (.9 if g < 30 else .30) + float(c[0]) * (.10 if g < 30 else .03)
+        if dice.random() > much or off_pads(x, z) < 1.5: continue
+        length = min(.45 + dice.expovariate(1 / (.75 if g < 14 else 1.5)), 4.6)
+        if g < length * .6 + .9 or not free(x, z, length * .5) or y.slope(x, z) > 1.3 or seen(x, z, length * .7, length * .5): continue
+        if any(math.hypot(x - q[0], z - q[1]) < (length + q[2]) * .42 for q in stones): continue
+        stone(x, z, length)
+        if len(stones) >= 1150: break
+    for id in PERCH:                                          # a flat one to rest a rifle on, and cover at the sides
+        x, _, z = by[id]["at"]; t = by[id]["yaw"]; fx, fz = math.sin(t), math.cos(t); rx, rz = fz, -fx
+        stone(x + fx * .80 + rx * .30, z + fz * .80 + rz * .30, 1.05, math.atan2(rz, rx), .30)
+        for s, l, o, b in ((-1, 1.9, 1.95, .25), (1, 1.5, 1.95, .25), (1, 1.2, 2.7, -.9), (-1, 1.3, 2.6, -1.2)):
+            u, v = x + rx * s * o + fx * b, z + rz * s * o + fz * b
+            if float(at(near, u, v)) > l * .5 + .7: stone(u, v, l, None, .62)      # but the path stays open
+    h = by["hermitage_cave"]["at"]
+    for dx, dz, l in ((4.3, -3.7, 1.9), (4.1, 3.9, 2.2), (5.6, -4.3, 1.1), (5.4, 4.0, .9)): stone(h[0] + dx, h[2] + dz, l)
+    print("outside:", n, "trees in the wood,", len(trees) - TOWN_TREES, "in the fields,", low, "low plants,", len(stones), "stones")
+    return wood, stones
+
+
+PLANTS = {}
+TOWN_ITEMS = 0
+PERCH = dict(thunder_rock="Thunder Rock", eagle_ledge="Eagle Ledge", farm_ledge="The ledge over the farm", kiln_knoll="Kiln Knoll", west_wood="The west wood", grave_hill="Grave Hill")
+TOWN_TREES = 0
+
+
 # ------------------------------------------------------------------ checks
 def corners(it, grow=0.0):
     kind = it["type"].rsplit("_", 1)[0] if it["type"][-1].isdigit() and it["type"].rsplit("_", 1)[0] in SIZE else it["type"]
@@ -520,8 +729,8 @@ def overlap(p, q):
     return True
 
 
-def check():
-    solid = [(it, corners(it, -.12)) for it in items if it["type"] not in LINEAR]
+def check(some=None):
+    solid = [(it, corners(it, -.12)) for it in (some or items) if it["type"] not in LINEAR]
     bad = 0
     for i, (a, p) in enumerate(solid):
         for b, q in solid[i + 1:]:
@@ -529,7 +738,7 @@ def check():
             if overlap(p, q):
                 bad += 1
                 print("overlap", a["id"], b["id"], a["at"], b["at"])
-    boxes = [(it, corners(it)) for it in items if it["type"] not in LINEAR and it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower", "bridge_arch", "bridge_flat")]
+    boxes = [(it, corners(it)) for it in (some or items) if it["type"] not in LINEAR and it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower", "bridge_arch", "bridge_flat")]
     for t in list(trees):
         x, _, z = t["at"]
         r = 1.1
@@ -541,6 +750,7 @@ def check():
                 if overlap([(x - .4, z - .4), (x + .4, z - .4), (x + .4, z + .4), (x - .4, z + .4)], q):
                     bad += 1
                     print("inside", m["kind"], m["at"], it["id"])
+    if some: return bad
     # A beat must not walk through a wall, except by a gate, an arch or a bridge.
     passable = {"lookout", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat", "house_gate", "palace_gate", "city_gate", "stall_a", "stall_b", "stall_c", "quay", "quay_steps"}
     stands = [(it, corners(it, .35)) for it in items if it["type"] not in passable]
@@ -730,11 +940,17 @@ def main():
     bad = check()
     cover(ROOT / "art/ground/cover.png")
     plants = grow()
+    global TOWN_TREES, TOWN_ITEMS, PLANTS
+    TOWN_TREES, TOWN_ITEMS, PLANTS = len(trees), len(items), plants
+    outside()
+    wood, stones = wild()
+    bad += check(items[TOWN_ITEMS:])
     plan = dict(name="Lingzhou", latitude=37.2, declination=-21.8, bounds=[-150, -170, 150, 170], buildings=items, trees=trees, props=props, plants=plants,
-                marks=marks, routes=routes, areas=areas,
+                marks=marks, spots=spots, wood=wood, stones=stones, routes=routes, areas=areas,
                 districts=[dict(name=n, box=b) for n, b in (("Jade Palace", [-60, -165, 60, -58]), ("Archive Ward", [-150, -165, -73, -44]), ("Red Barracks", [73, -165, 150, -44]),
                            ("Bell Temple", [-150, -44, -63, 44]), ("West Gardens", [-150, 44, -73, 82]), ("The Yamen", [-64, 18, -20, 50]), ("East Exchange", [74, 14, 150, 84]),
-                           ("Grand Canal", [-150, 82, 150, 101]), ("Silk Market", [-63, -18, 150, 18]), ("South Ward", [-150, 101, 150, 175]), ("Old Quarter", [-150, -165, 150, 175]))])
+                           ("Grand Canal", [-150, 82, 150, 101]), ("Silk Market", [-63, -18, 150, 18]), ("South Ward", [-150, 101, 150, 175]), ("Old Quarter", [-150, -165, 150, 175]),
+                           ("Stone Ford", [206, -14, 474, 74]), ("Stone Ford", [300, 74, 640, 180]), ("Cloud Mountain", [204, -420, 640, -14]), ("Cloud Mountain", [474, -14, 640, 74]), ("Cloud Mountain", [-250, -420, 204, -228]))])
     (ROOT / "city/plan.json").write_text(json.dumps(plan, separators=(",", ":")).replace('},{"id"', '},\n{"id"') + "\n")
     if "--picture" in sys.argv: picture(sys.argv[sys.argv.index("--picture") + 1])
     print(len(items), "buildings and pieces,", len(trees), "trees,", len(props), "props,", sum(map(len, plants.values())), "plants,", len(marks), "marks,", bad, "faults")

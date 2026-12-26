@@ -51,14 +51,14 @@ func _climbs() -> void:
 	await put(l.at + out * 0.7)
 	check(use_named("Climb the ladder"), "the ladder can be taken")
 	p.wish = Vector2(0, -1)
-	var up: bool = await until(func() -> bool: return p.doing != "ladder", 12.0)
+	var up: bool = await until(func() -> bool: return p.doing == "", 14.0)
 	p.wish = Vector2.ZERO
 	await seconds(0.5)
 	check(up and p.global_position.y > l.height - 0.5 and p.is_on_floor(), "climbs to the platform and stands on it", p.global_position)
 	check(p.on_lookout(), "and is on the lookout")
 	check(use_named("Climb down"), "the way down is offered")
 	p.wish = Vector2(0, 1)
-	await until(func() -> bool: return p.doing != "ladder", 12.0)
+	await until(func() -> bool: return p.doing == "", 14.0)
 	p.wish = Vector2.ZERO
 	check(p.global_position.y < 0.3, "and comes down again", p.global_position.y)
 	# A box to climb, beside nothing else.
@@ -74,19 +74,19 @@ func _climbs() -> void:
 		await put(OPEN + Vector3(0, 0, -0.4))
 		var got: bool = p.try_mantle()
 		await seconds(1.6)
-		check(got == (rise < 2.3), "%.1f m is %s" % [rise, "climbed" if rise < 2.3 else "too high"])
+		check(got == (rise < 2.95), "%.1f m is %s" % [rise, "climbed" if rise < 2.95 else "too high"])
 		if got: check(p.global_position.y > rise - 0.1, "and stood upon", p.global_position.y)
 		box.free()
 		await seconds(0.8)
 	for drop: Array in [[2.4, 0.0], [6.0, 5.0], [14.0, 60.0]]:
-		game.state.health = 100.0
+		game.state.health = game.State.FULL
 		await put(OPEN + Vector3(0, drop[0], 0))
 		await seconds(2.5)
-		var lost: float = 100.0 - game.state.health
+		var lost: float = game.State.FULL - game.state.health
 		check(lost == 0.0 if drop[1] == 0.0 else lost > drop[1], "a drop of %.1f m costs %d" % [drop[0], int(lost)])
 		p.gone = false
 		game._taken = -1.0
-	game.state.health = 100.0
+	game.state.health = game.State.FULL
 
 
 func _shoots() -> void:

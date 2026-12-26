@@ -1,0 +1,687 @@
+[
+ {
+  "id": "bao",
+  "name": "Bao Lin",
+  "role": "merchant",
+  "talk": "bao",
+  "day": [
+   {
+    "from": 0,
+    "place": "innkeeper",
+    "off": [
+     -1.2,
+     0,
+     -1.0
+    ],
+    "pose": "sit"
+   },
+   {
+    "from": 6,
+    "place": "inn",
+    "off": [
+     3.5,
+     0,
+     8.4
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 12,
+    "place": "inn_yard",
+    "off": [
+     4,
+     0,
+     -4
+    ],
+    "pose": "look_around"
+   },
+   {
+    "from": 14,
+    "place": "inn",
+    "off": [
+     3.5,
+     0,
+     8.4
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 22,
+    "place": "innkeeper",
+    "off": [
+     -1.2,
+     0,
+     -1.0
+    ],
+    "pose": "sit"
+   }
+  ],
+  "refuge": {
+   "place": "innkeeper",
+   "off": [
+    -1.2,
+    0,
+    -1.0
+   ],
+   "pose": "sit"
+  },
+  "death": [
+   "trust Caravan Inn -3",
+   "fact bao.dead",
+   "note Bao Lin is dead. He kept the caravan inn."
+  ]
+ },
+ {
+  "id": "davud",
+  "name": "Davud",
+  "role": "trader",
+  "talk": "davud",
+  "day": [
+   {
+    "from": 0,
+    "place": "inn_rooms_back",
+    "off": [
+     0,
+     0,
+     3.6
+    ],
+    "pose": "sit"
+   },
+   {
+    "from": 7,
+    "place": "",
+    "off": [
+     104,
+     0,
+     3.4
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 18.6,
+    "place": "inn_rooms_back",
+    "off": [
+     0,
+     0,
+     3.6
+    ],
+    "pose": "sit"
+   }
+  ],
+  "refuge": {
+   "place": "inn_rooms_back",
+   "off": [
+    0,
+    0,
+    3.6
+   ],
+   "pose": "sit"
+  },
+  "death": [
+   "trust Market Street -3",
+   "fact davud.dead",
+   "note Davud is dead. Nobody else in this market trades with strangers."
+  ]
+ },
+ {
+  "id": "gan",
+  "name": "Old Gan",
+  "role": "elder",
+  "talk": "gan",
+  "day": [
+   {
+    "from": 0,
+    "place": "stable_master",
+    "off": [
+     0,
+     0,
+     4.6
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 6,
+    "place": "horse_yard",
+    "off": [
+     -3,
+     0,
+     -4
+    ],
+    "pose": "work"
+   },
+   {
+    "from": 11,
+    "place": "horse_yard",
+    "off": [
+     6,
+     0,
+     2
+    ],
+    "pose": "look_around"
+   },
+   {
+    "from": 19,
+    "place": "stable_master",
+    "off": [
+     0,
+     0,
+     4.6
+    ],
+    "pose": "idle"
+   }
+  ],
+  "refuge": {
+   "place": "stable_master",
+   "off": [
+    0,
+    0,
+    4.6
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust The Stables -3",
+   "fact gan.dead",
+   "note Old Gan is dead. He looked after the town stables."
+  ]
+ },
+ {
+  "id": "tie",
+  "name": "Tie the smith",
+  "role": "farmer",
+  "talk": "tie",
+  "day": [
+   {
+    "from": 0,
+    "place": "smith_house",
+    "off": [
+     -1,
+     0,
+     4.4
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 7,
+    "place": "smithy",
+    "off": [
+     -0.4,
+     0,
+     1.5
+    ],
+    "pose": "hammer",
+    "turn": 3.1416
+   },
+   {
+    "from": 18,
+    "place": "smith_house",
+    "off": [
+     -1,
+     0,
+     4.4
+    ],
+    "pose": "idle"
+   }
+  ],
+  "refuge": {
+   "place": "smith_house",
+   "off": [
+    -1,
+    0,
+    4.4
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust The Stables -2",
+   "note The smith is dead."
+  ]
+ },
+ {
+  "id": "ning",
+  "name": "Doctor Ning",
+  "role": "ning",
+  "talk": "ning",
+  "day": [
+   {
+    "from": 0,
+    "place": "healer",
+    "off": [
+     0.6,
+     0,
+     4.6
+    ],
+    "pose": "idle",
+    "away": true
+   },
+   {
+    "from": 8,
+    "place": "healer",
+    "off": [
+     1.8,
+     0,
+     4.8
+    ],
+    "pose": "work"
+   },
+   {
+    "from": 20,
+    "place": "healer",
+    "off": [
+     0.6,
+     0,
+     4.6
+    ],
+    "pose": "idle",
+    "away": true
+   }
+  ],
+  "refuge": {
+   "place": "healer",
+   "off": [
+    0.6,
+    0,
+    4.6
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust Last Well -3",
+   "fact ning.dead",
+   "unfact love.ning",
+   "note Doctor Ning is dead. She was the only doctor in the town."
+  ]
+ },
+ {
+  "id": "keeper",
+  "name": "Brother Shan",
+  "role": "monk",
+  "talk": "keeper",
+  "day": [
+   {
+    "from": 0,
+    "place": "monks_house",
+    "off": [
+     0,
+     0,
+     5
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 5,
+    "place": "temple_hall",
+    "off": [
+     4,
+     0,
+     10
+    ],
+    "pose": "sweep"
+   },
+   {
+    "from": 12,
+    "place": "temple_hall",
+    "off": [
+     -4,
+     0,
+     12
+    ],
+    "pose": "look_around"
+   },
+   {
+    "from": 19,
+    "place": "monks_house",
+    "off": [
+     0,
+     0,
+     5
+    ],
+    "pose": "idle"
+   }
+  ],
+  "refuge": {
+   "place": "monks_house",
+   "off": [
+    0,
+    0,
+    5
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust War God's Shrine -3",
+   "note Brother Shan is dead."
+  ]
+ },
+ {
+  "id": "hu",
+  "name": "Sergeant Hu",
+  "role": "guard_captain",
+  "talk": "hu",
+  "day": [
+   {
+    "from": 0,
+    "place": "stables_back",
+    "off": [
+     4,
+     0,
+     5.6
+    ],
+    "pose": "idle",
+    "away": true
+   },
+   {
+    "from": 6,
+    "place": "horse_yard",
+    "off": [
+     5,
+     0,
+     -3.5
+    ],
+    "pose": "look_around"
+   },
+   {
+    "from": 12,
+    "place": "horse_yard",
+    "off": [
+     5,
+     0,
+     -3.5
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 20,
+    "place": "stables_back",
+    "off": [
+     4,
+     0,
+     5.6
+    ],
+    "pose": "idle",
+    "away": true
+   }
+  ],
+  "refuge": {
+   "from": 0,
+   "place": "stables_back",
+   "off": [
+    4,
+    0,
+    5.6
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust The Stables -2",
+   "fact hu.dead",
+   "note Sergeant Hu is dead. Nobody else in this town teaches riders."
+  ]
+ },
+ {
+  "id": "roshan",
+  "name": "Roshan",
+  "role": "roshan",
+  "talk": "roshan",
+  "day": [
+   {
+    "from": 0,
+    "place": "inn_yard",
+    "off": [
+     7,
+     0,
+     -2
+    ],
+    "pose": "idle",
+    "away": true
+   },
+   {
+    "from": 0,
+    "place": "caravan_stop",
+    "off": [
+     3,
+     0,
+     -4
+    ],
+    "pose": "kneel",
+    "when": [
+     "doing pay_caravan"
+    ]
+   },
+   {
+    "from": 0,
+    "place": "inn_yard",
+    "off": [
+     7,
+     0,
+     -2
+    ],
+    "pose": "idle",
+    "away": true,
+    "when": [
+     "mission pay_caravan"
+    ]
+   },
+   {
+    "from": 7,
+    "place": "inn_yard",
+    "off": [
+     7,
+     0,
+     -2
+    ],
+    "pose": "look_around",
+    "when": [
+     "mission pay_caravan"
+    ]
+   },
+   {
+    "from": 12,
+    "place": "",
+    "off": [
+     60,
+     0,
+     2.4
+    ],
+    "pose": "idle",
+    "when": [
+     "mission pay_caravan"
+    ]
+   },
+   {
+    "from": 17,
+    "place": "inn",
+    "off": [
+     -3.5,
+     0,
+     8.6
+    ],
+    "pose": "idle",
+    "when": [
+     "mission pay_caravan"
+    ]
+   },
+   {
+    "from": 22,
+    "place": "inn_yard",
+    "off": [
+     7,
+     0,
+     -2
+    ],
+    "pose": "idle",
+    "away": true,
+    "when": [
+     "mission pay_caravan"
+    ]
+   }
+  ],
+  "refuge": {
+   "from": 0,
+   "place": "inn_yard",
+   "off": [
+    7,
+    0,
+    -2
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust Caravan Inn -3",
+   "fact roshan.dead",
+   "unfact love.roshan",
+   "note Roshan is dead. Her caravan has nobody to lead it."
+  ]
+ },
+ {
+  "id": "nara",
+  "name": "Nara",
+  "role": "nara",
+  "talk": "nara",
+  "day": [
+   {
+    "from": 0,
+    "place": "herders",
+    "off": [
+     -2,
+     0,
+     3
+    ],
+    "pose": "idle",
+    "away": true
+   },
+   {
+    "from": 6,
+    "place": "herders",
+    "off": [
+     -2,
+     0,
+     3
+    ],
+    "pose": "work"
+   },
+   {
+    "from": 11,
+    "place": "horse_yard",
+    "off": [
+     8,
+     0,
+     -0.8
+    ],
+    "pose": "idle"
+   },
+   {
+    "from": 18,
+    "place": "herders",
+    "off": [
+     -2,
+     0,
+     3
+    ],
+    "pose": "idle",
+    "away": true
+   },
+   {
+    "from": 0,
+    "place": "barbican_gate",
+    "off": [
+     4.5,
+     0,
+     12
+    ],
+    "pose": "look_around",
+    "when": [
+     "doing the_cells"
+    ]
+   },
+   {
+    "from": 18.5,
+    "place": "teahouse",
+    "off": [
+     -3,
+     0,
+     7.6
+    ],
+    "pose": "idle",
+    "when": [
+     "mission the_cells"
+    ]
+   },
+   {
+    "from": 22,
+    "place": "herders",
+    "off": [
+     -2,
+     0,
+     3
+    ],
+    "pose": "idle",
+    "away": true,
+    "when": [
+     "mission the_cells"
+    ]
+   }
+  ],
+  "refuge": {
+   "from": 0,
+   "place": "herders",
+   "off": [
+    -2,
+    0,
+    3
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "trust Last Well -1",
+   "fact nara.dead",
+   "unfact love.nara",
+   "note Nara is dead. The herders have lost their best rider."
+  ]
+ },
+ {
+  "id": "meng",
+  "name": "Captain Meng",
+  "role": "servant",
+  "talk": "meng",
+  "day": [
+   {
+    "from": 0,
+    "place": "prison",
+    "off": [
+     2.3,
+     0,
+     -1.5
+    ],
+    "pose": "sit"
+   },
+   {
+    "from": 0,
+    "place": "old_fort",
+    "off": [
+     5,
+     0,
+     5
+    ],
+    "pose": "idle",
+    "when": [
+     "meng.out"
+    ]
+   }
+  ],
+  "refuge": {
+   "from": 0,
+   "place": "old_fort",
+   "off": [
+    5,
+    0,
+    5
+   ],
+   "pose": "idle"
+  },
+  "death": [
+   "fact meng.dead",
+   "note Captain Meng is dead."
+  ]
+ }
+]

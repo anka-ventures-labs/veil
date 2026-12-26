@@ -1,12 +1,41 @@
 [
  {
-  "head": "The rifle",
+  "head": "The guns",
   "rows": [
    {
     "what": "Sniper Rifle (modified)",
     "by": "awakov_dawid",
     "licence": "CC BY 4.0",
     "page": "https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a"
+   },
+   {
+    "what": "Beretta M9A1 (modified)",
+    "by": "Hung Do",
+    "licence": "CC BY 4.0",
+    "page": "https://sketchfab.com/3d-models/beretta-m9a1-94b88255551048d7990252946b5195be"
+   },
+   {
+    "what": "Gunshot/Gunfire Audio Dataset (cut and levelled)",
+    "by": "Ruksana Kabealo, Steven Wyatt and others",
+    "licence": "CC BY 4.0",
+    "page": "https://zenodo.org/records/7004819"
+   }
+  ]
+ },
+ {
+  "head": "The animals",
+  "rows": [
+   {
+    "what": "FREE Horse 3D model (reshaped, rigged and dressed)",
+    "by": "DinoReplicas",
+    "licence": "CC BY 4.0",
+    "page": "https://sketchfab.com/3d-models/free-horse-3d-model-e4ebd72418bb4256b04d0adca6324cdd"
+   },
+   {
+    "what": "Cow / Vaca (made into an ox)",
+    "by": "felipepresenza",
+    "licence": "CC BY 4.0",
+    "page": "https://sketchfab.com/3d-models/cow-vaca-4fe5e63b33074b9892285f452820307a"
    }
   ]
  },
@@ -342,7 +371,7 @@
   "head": "People",
   "rows": [
    {
-    "what": "Rocketbox avatars and motion",
+    "what": "Rocketbox avatars, arms and motion",
     "by": "Microsoft",
     "licence": "MIT",
     "page": "https://github.com/microsoft/Microsoft-Rocketbox"
@@ -415,145 +444,229 @@
   "head": "Recordings given to everyone (CC0)",
   "rows": [
    {
-    "what": "13FPanska_Prochazkova_Lucie, 13FPanská_Tolar_David, 16coreyn",
+    "what": "13FPanska_Prochazkova_Lucie, 13FPanska_Stewart_Gerron, 13FPanská_Tolar_David",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "abbahoot, Adam_N, Ali_6868",
+    "what": "16coreyn, _stubb, abbahoot",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "Anthousai, AntoineRomo, AugustSandberg",
+    "what": "Adam_N, alegemaate, Ali_6868",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "ayustat2001, Bini_trns, Breviceps",
+    "what": "AnthonyChan0, Anthousai, AntoineRomo",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "brianhanson2nd, bspiller5, Common Voice contributor",
+    "what": "AugustSandberg, Aurelon, ayustat2001",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "craigsmith, Diramus, dragdark",
+    "what": "Bini_trns, BMacZero, Breviceps",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "esperri, felix.blume, FilmmakersManual",
+    "what": "brianhanson2nd, bspiller5, cedarstudios",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "FngerSounds, ftpalad, gpag1",
+    "what": "chestnutjam, Common Voice contributor, craigsmith",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "Halgrimm, iokera, j1987",
+    "what": "Diramus, DLTBGYD, dragdark",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "jackthemurray, jankisjes, JarredGibb",
+    "what": "dwareing, esperri, Evan Cruder",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "jawbutch, jc144940, Juandamb",
+    "what": "felix.blume, FilmmakersManual, FngerSounds",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "kactus23, kermite607, KieranKeegan",
+    "what": "frankelmedico, ftpalad, gevaroy",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "kyles, LampEight, Lenguaverde",
+    "what": "gpag1, Halgrimm, iokera",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "lepolainyann, lipalearning, luckylittleraven",
+    "what": "j1987, jackthemurray, jameswrowles",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "lwdickens, Mista Bumpy, Mjeno",
+    "what": "jankisjes, JarredGibb, jawbutch",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "monte32, moosegravy, mooseranger",
+    "what": "jc144940, jeffdutton10, JohnBuhr",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "MTJohnson, neilsher, newagesoup",
+    "what": "Jon285, Juandamb, kactus23",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "Nightflame, northern87, qubodup",
+    "what": "kermite607, kessir, KieranKeegan",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "rightpurdy, RutgerMuller, Ryujin95",
+    "what": "Kinoton, kyles, LampEight",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "Sheyvan, shnur_, SilverIllusionist",
+    "what": "ldezem, Lenguaverde, leosalom",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "snapcam, SoundsForHim, SpliceSound",
+    "what": "lepolainyann, lipalearning, lmbubec",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "spookymodem, ssierra1202, sturmankin",
+    "what": "luckylittleraven, lwdickens, Mafon2",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "superEGsonic, TheBuilder15, TheFilmLook",
+    "what": "markgia, megashroom, Michael Klier",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
    },
    {
-    "what": "TRP, Vehicle, Vortichez",
+    "what": "michorvath, misosound, Mista Bumpy",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "Mjeno, monte32, moosegravy",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "mooseranger, MTJohnson, neilsher",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "newagesoup, Nightflame, northern87",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "otherthings, Polytest, qubodup",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "rightpurdy, romulofs, RutgerMuller",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "Ryding, Ryujin95, saturdaysoundguy",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "Seth Cooper and Steven Shaw, Sheyvan, shnur_",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "SilverIllusionist, snapcam, SoundEffEcks",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "SoundsAreGr8, SoundsForHim, SpliceSound",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "spookymodem, ssierra1202, straget",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "sturmankin, superEGsonic, TheBuilder15",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "TheFilmLook, thiagoriedel, trip2000",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "TRP, vckhaze, Vehicle",
+    "by": "",
+    "licence": "CC0",
+    "page": "https://freesound.org"
+   },
+   {
+    "what": "vibe_crc, Vortichez, weaveofkev",
     "by": "",
     "licence": "CC0",
     "page": "https://freesound.org"
