@@ -104,6 +104,14 @@ def screen(k, x, z, w, h, y, look=(.10, .22, .26), yaw=0., n=4):
 LACQUER_ = Look(TIMBER, (.16, .05, .035), .5)
 
 
+def hangings(k, y, a, z0, col):
+    """Long silks on the back wall, a gold band at head and foot."""
+    for x in (-a + 5.6, -4.2, 4.6, a - .9, a - 6.6):
+        k.m.panel((x - .55, y + .9, z0 + .02), (1.1, 0, 0), (0, 2.6, 0), cloth(*col), cell=1.2)
+        for q in (y + .9, y + 3.38): k.m.panel((x - .6, q, z0 + .03), (1.2, 0, 0), (0, .14, 0), GOLD.tinted(.55))
+        k.m.panel((x - .28, y + 1.9, z0 + .03), (.56, 0, 0), (0, .56, 0), GOLD.tinted(.35))
+
+
 def audience(k, y, a, z0, z1):
     """Where ministers are heard: a dais, a chair, a screen behind it, desks for those who write it down."""
     m = k.m; carpet(k, -1.6, 1.6, z0 + 2.4, z1, y)
@@ -116,6 +124,7 @@ def audience(k, y, a, z0, z1):
     for s in (-1, 1):
         goods.table(k, s * (a - 3.0), y, z0 + 2.2, 2.0, .8, look=DARK); goods.books(k, s * (a - 3.4), y + .8, z0 + 2.2, 6); goods.stool(k, s * (a - 3.0), y, z0 + 1.4)
         m.lathe((s * 4.4, y, z1 - 1.2), [(.30, 0), (.34, .1), (.16, .22), (.14, .5), (.34, .72), (.36, .95), (.30, 1.0)], BRASS, n=14); k.solid((s * 4.4 - .3, y, z1 - 1.5), (s * 4.4 + .3, y + 1., z1 - .9))
+    hangings(k, y, a, z0, (.36, .07, .05)); lantern(k, -a * .45, y + 3.7, -.8, .26, .55, "palace", drop=.3); lantern(k, a * .45, y + 3.7, -.8, .26, .55, "palace", drop=.3)
     k.mark("chest", a - .8, y, z1 - 1.0, -np.pi / 2); k.mark("post", 5.6, y, z0 + 3.6)
 
 
@@ -135,6 +144,10 @@ def private(k, y, a, z0, z1):
     goods.table(k, a - 3.4, y, z0 + 2.0, 2.4, .95, look=DARK); goods.books(k, a - 4.2, y + .8, z0 + 2.0, 5); goods.books(k, a - 2.8, y + .8, z0 + 1.9, 8); goods.stool(k, a - 3.4, y, z0 + 1.1)
     goods.shelves(k, a - 3.4, y, z0 + .05, 2.4, 2.3, fill="bowls", look=DARK)
     goods.table(k, 3.2, y, z0 + 1.6, 1.3, .9, look=DARK); m.lathe((3.2, y + .8, z0 + 1.6), [(.14, 0), (.17, .05), (.08, .12), (.17, .22), (.15, .32), (0, .33)], BRASS, n=12)
+    carpet(k, -2.6, 3.0, z0 + 3.4, z1 - .5, y, (.30, .22, .10)); hangings(k, y, a, z0, (.10, .20, .26))
+    for x in (-3.6, 5.2):                                          # stands with candles
+        m.lathe((x, y, z1 - .9), [(.22, 0), (.20, .05), (.04, .10), (.035, 1.35), (.16, 1.42), (.16, 1.46), (0, 1.47)], BRASS, n=10); m.tube((x, y + 1.46, z1 - .9), (x, y + 1.72, z1 - .9), .035, .03, cloth(.62, .16, .10), n=6)
+    lantern(k, -a * .45, y + 3.7, -.8, .26, .55, "palace", drop=.3); lantern(k, a * .45, y + 3.7, -.8, .26, .55, "palace", drop=.3)
     k.mark("desk", a - 3.4, y, z0 + 2.8, np.pi); k.mark("chest", -a + .7, y, z1 - 1.0, np.pi / 2); k.mark("seat", 2.0, y, z0 + 1.6, np.pi / 2)
 
 

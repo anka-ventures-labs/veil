@@ -138,13 +138,13 @@ func _rows() -> void:
 	await put(Vector3(53.8, 7.0, -152))
 	var low := 99.0
 	var stuck: Array = []
-	for q: Vector2 in [Vector2(53.8, -166), Vector2(54.7, -171.4), Vector2(57.9, -175.4), Vector2(57.9, -180.6), Vector2(56.2, -184), Vector2(54.2, -186), Vector2(54.2, -204.6), Vector2(58, -206.4), Vector2(58, -230), Vector2(58, -253.6), Vector2(54.2, -257), Vector2(54.2, -303)]:
+	for q: Vector2 in [Vector2(53.8, -166), Vector2(55.8, -170.8), Vector2(57.6, -174), Vector2(57.6, -180), Vector2(55.8, -183.4), Vector2(54.2, -186), Vector2(56.6, -198), Vector2(58, -198), Vector2(58, -230), Vector2(58, -256), Vector2(58, -288), Vector2(55.8, -290), Vector2(54.2, -302)]:
 		var there := await _roof_to(q)
 		low = minf(low, p.global_position.y)
 		if not there:
 			stuck.append([q, p.global_position.snappedf(0.1)])
 			break
-	check(stuck.is_empty() and low > 3.0, "150 m from the great court to the Emperor's side rooms, and never down", [stuck, snappedf(low, 0.1)])
+	check(stuck.is_empty() and low > 3.0, "130 m from the great court to the Emperor's side rooms, and never down", [stuck, snappedf(low, 0.1)])
 
 
 ## As _step_to, but he climbs what is in his way.

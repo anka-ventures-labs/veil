@@ -88,6 +88,9 @@ def water():
     for x, yaw in ((-144, E), (144, W)): bank(x, -356, x, -120, yaw)
     bank(-132, -344, -132, -235.4, W); bank(-132, -232.6, -132, -132, W); bank(132, -344, 132, -132, E)
     bank(-144, -120, 94, -120, N); bank(106, -120, 144, -120, N); bank(-132, -132, 132, -132, S); bank(-144, -356, 144, -356, S); bank(-132, -344, 132, -344, N)
+    # The drain has banks of stone where one sees it: before the wall, and round the pool in the kitchens' yard.
+    for z, yaw in ((-235.2, S), (-232.8, N)): put("quay", -127.5, z, yaw, "canal", 9 / 8)
+    for x, z, yaw, L in ((-85, -237, S, 6), (-85, -231, N, 6), (-82, -234, W, 6), (-88, -236.1, E, 1.8), (-88, -231.9, E, 1.8)): put("quay", x, z, yaw, "canal", L / 8)
     for s in (-1, 1): put("water_gate_2", s * 138, CN, N, "wall"); put("city_wall", s * 154.2, CN, N, "wall", .24); put("city_wall_open", s * 122.4, CN, N, "wall", .24)
     # The harbour's quay: whole along the river, broken where the canal comes out.
     bank(-288, QUAY, 94, QUAY, S, (-222, -76, 8, 128)); bank(106, QUAY, 288, QUAY, S, (188, 252)); bank(-288, 380, 288, 380, N, (0, -120, 190))
