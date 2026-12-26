@@ -86,6 +86,8 @@ const SWIFT := 16.0
 const BEAT := 0.24
 ## A single early press can still be on time. Repeated presses never earn it.
 const EARLY := 0.10
+## Leave room for a jab at the opposite shoulder during a wind-up.
+const DEFENCE_REACH := 3.2
 ## A timed evasion opens the attacker to a follow-up, even after stepping away.
 const EVADE_WINDOW := 0.34
 const REPLY := 0.95
@@ -171,6 +173,8 @@ var _next_heavy := "L"
 var _next_direction := Vector3.ZERO
 var _early := false
 var _direction := Vector3.ZERO
+## The one press the player can make now. The HUD and slowdown share it.
+var cue: Node3D
 var _evaded: Node3D
 var _reply_left := 0.0
 var _reply := false
@@ -999,24 +1003,48 @@ func _more(but: Node3D) -> bool:
 
 # --------------------------------------------------------------- step aside
 
-## Whether Space means to defend himself here rather than a jump.
-func dodge() -> bool:
+## Resolve the input once, using the same priority for the prompt and the
+## actual button. Recheck on press since a weapon can be interrupted.
+func _defence() -> Array:
 	var p: Node3D = game.player
-	if not able() or p.armed or not (locked or _threat()): return false
-	var come := _coming()
+	var nearby: Array = game.around(p.global_position, DEFENCE_REACH)
+	var come := _coming(nearby)
 	# A red wind-up on the far side must not swallow the earlier counter.
 	# If both windows are open, the unblockable still owns the button.
 	var danger: Node3D
-	for g: Node3D in game.around(p.global_position, 3.2):
+	for g: Node3D in nearby:
 		if not hostile(g) or g.get("red") != true or g.using_bow() or g.striking < 0.0 or not _reachable(g): continue
 		if danger == null or g.striking < danger.striking: danger = g
 	if not come.is_empty() and (not danger or danger.striking > EVADE_WINDOW and come[0].striking < danger.striking):
+		return come
+	if danger and danger.striking <= EVADE_WINDOW and _step_left <= 0.0 and p.stamina >= WIND:
+		return [danger]
+	return []
+
+
+func read_attack() -> void:
+	cue = null
+	if not game.watch.swinging or game.wheel_up or game.page != "": return
+	if not able() or game.player.armed or game.riding.on != null: return
+	if not (locked or _threat()): return
+	var live := _defence()
+	if not live.is_empty(): cue = live[0]
+
+
+## Whether the jump button defends him here rather than making him jump.
+func dodge() -> bool:
+	var p: Node3D = game.player
+	if not able() or p.armed or not (locked or _threat()): return false
+	var come := _defence()
+	cue = null
+	if not come.is_empty() and not come[0].red:
 		_counter(come)
 		return true
 	if _step_left > 0.0 or p.stamina < WIND: return true
+	var danger: Node3D = null if come.is_empty() else come[0]
 	var way := _intent()
 	var out := way if way != Vector3.ZERO else Basis(Vector3.UP, p.yaw).z
-	var perfect: bool = danger != null and danger.striking <= EVADE_WINDOW
+	var perfect := danger != null
 	var chain := _at if _since <= STRING else 0
 	_safe = SAFE
 	_cancel()
@@ -1059,9 +1087,8 @@ func dodge() -> bool:
 
 
 ## Answer the first weapon due to land, even if the other is nearer.
-func _coming() -> Array:
-	var p: Node3D = game.player
-	var out: Array = game.around(p.global_position, 3.0).filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY and _reachable(g))
+func _coming(nearby: Array = game.around(game.player.global_position, DEFENCE_REACH)) -> Array:
+	var out: Array = nearby.filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY and _reachable(g))
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.striking < b.striking)
 	return out.slice(0, 3)
 

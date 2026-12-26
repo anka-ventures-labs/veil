@@ -176,7 +176,7 @@ func _two() -> void:
 		most = maxi(most, game.watch.guards.filter(func(g: Node3D) -> bool: return g.striking >= 0.0).size())
 		game.state.health = game.State.FULL
 		await physics_frame
-	check(most in [1, 2], "of five only two strike at a time", most)
+	check(most == 1, "on Marksman five guards share a single attack", most)
 
 
 func _knife() -> void:

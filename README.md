@@ -75,17 +75,21 @@ round. Practice has separate save slots. Return to the title screen to access
 your campaign.
 
 **Pressure practice** pits you against sixteen guards in one fight. Run
-`bash tools/godot.sh -- --spar --pressure`. Six guards start in the market.
+`sh tools/play.sh --spar --pressure`. Six guards start in the market.
 As you drop them, pairs run in from opposite ends of the street. The number
-at the top right includes everyone still to come.
+at the top right includes everyone still to come. The guards surround you,
+but only one starts a melee attack at a time.
 
-Watch the shapes above the guards. Press Space on a circle to counter.
-Two circles in reach can be turned aside with one press. A red diamond
-means dodge. Wait for the Dodge prompt and press Space with a direction,
-or release movement to slip sideways. Tap attack during the step to hit
-back as your foot plants. Steer that tap toward another guard to keep
-moving through the crowd. A counter or a well-timed dodge keeps your
-place in the punching sequence. Taking a hit breaks the combo.
+A circle over a guard means you can counter his blow. A red diamond means
+you need to dodge. When the fight slows, press the button shown near the
+bottom of the screen before the bar runs out. By default, that's **Space**
+on a keyboard or **A** on a controller. The prompt still works if you switch
+off **Slow motion** in the Fighting settings.
+
+For a dodge, hold a direction or release movement to slip sideways. Tap attack
+during the step to hit back as your foot plants. Steer that tap toward
+another guard to keep moving through the crowd. A counter or a well-timed
+dodge keeps your place in the punching sequence. Taking a hit breaks the combo.
 
 With empty hands, tap left mouse for a jab, cross, kick, hook, body shot and
 uppercut. To switch opponents, hold a direction toward the next guard and

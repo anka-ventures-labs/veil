@@ -143,6 +143,8 @@ var _hold := 0.0
 var _linger := 0.0
 var _release := 0.0
 var _rate := 1.0
+var _impact_speed := 1.0
+var _reaction_speed := 1.0
 var wheel_at := Vector2.ZERO
 var _aimed_at := 0.0
 var _hurt_at := -99.0
@@ -312,8 +314,7 @@ func begin(data: Dictionary) -> void:
 	legend = Legend.new(self)
 	guide = Guide.new(self)
 	wheel_up = false
-	_impact_age = -1.0
-	Engine.time_scale = 1.0
+	_reset_combat_time()
 	_hurt_at = -99.0
 	lessons = Lessons.new(self)
 	story.missions = missions
@@ -520,6 +521,8 @@ func _physics_process(dt: float) -> void:
 	if _frame % 6 == 0: _weigh()
 	story.calm = watch.calm()
 	watch.tick(dt)
+	fight.read_attack()
+	_reaction_time(1.0 / Engine.physics_ticks_per_second)
 	if sparring and _pairs_left > 0 and _frame % 6 == 0: _relieve_guards()
 	crowd.tick(dt)
 	court.tick(dt)
@@ -1400,7 +1403,7 @@ func finish() -> Array[String]:
 func open(to: String) -> void:
 	var was := page
 	page = to
-	if to != "": _end_impact()
+	if to != "": _reset_combat_time()
 	if wheel_up: _wheel(false)
 	if to != "":
 		_lower_glass()
@@ -1710,7 +1713,7 @@ func _next_weapon(way: int) -> void:
 func _wheel(on: bool) -> void:
 	if on == wheel_up or (on and (player.gone or player.carrying or player.holding)): return
 	wheel_up = on
-	_end_impact()
+	_reset_combat_time()
 	if not testing: Engine.time_scale = 0.2 if on else 1.0
 	if on:
 		_wheel_pick.clear()
@@ -1864,6 +1867,32 @@ func _care(id: String) -> void:
 
 # ------------------------------------------------------------- how it feels
 
+## Enter only while the indicated defence works. With the ramp, a 600 ms
+## counter lasts about one second and a 340 ms dodge about 850 ms.
+## A hit freeze is allowed to slow the fight further, never to speed it up.
+func _reaction_time(real_dt: float) -> void:
+	if wheel_up: return
+	var target := 1.0
+	if not testing and is_instance_valid(fight.cue) and settings.of("slow"):
+		target = 0.38 if fight.cue.red else 0.58
+	if target == _reaction_speed: return
+	var speed := 8.0 if target < _reaction_speed else 5.0
+	_reaction_speed = move_toward(_reaction_speed, target, speed * real_dt)
+	Engine.time_scale = minf(_reaction_speed, _impact_speed)
+
+
+func _impact_time(speed: float) -> void:
+	_impact_speed = speed
+	Engine.time_scale = minf(_reaction_speed, _impact_speed)
+
+
+func _reset_combat_time() -> void:
+	_impact_age = -1.0
+	_reaction_speed = 1.0
+	_impact_time(1.0)
+	if is_instance_valid(fight): fight.cue = null
+
+
 ## A short compression at contact, then let the recoil play before the
 ## next step. The last knockout is the only one with a sustained slow beat.
 func hit_pulse(weight: float, last := false) -> void:
@@ -1876,7 +1905,7 @@ func hit_pulse(weight: float, last := false) -> void:
 	_linger = 0.115 if last else 0.0
 	_release = 0.31 if last else lerpf(0.043, 0.144, power)
 	_impact_age = 0.0
-	Engine.time_scale = lerpf(0.17, 0.045, power)
+	_impact_time(lerpf(0.17, 0.045, power))
 
 
 func _advance_impact(real_dt: float) -> void:
@@ -1884,21 +1913,16 @@ func _advance_impact(real_dt: float) -> void:
 	if _impact_age < _hold: return
 	var t := _impact_age - _hold - _linger
 	if t >= _release:
-		_end_impact()
+		_impact_age = -1.0
+		_impact_time(1.0)
 	elif t <= 0.0:
-		Engine.time_scale = _rate
+		_impact_time(_rate)
 	else:
-		Engine.time_scale = lerpf(_rate, 1.0, smoothstep(0.0, _release, t))
-
-
-func _end_impact() -> void:
-	if _impact_age < 0.0: return
-	_impact_age = -1.0
-	Engine.time_scale = 1.0
+		_impact_time(lerpf(_rate, 1.0, smoothstep(0.0, _release, t)))
 
 
 func _exit_tree() -> void:
-	_end_impact()
+	_reset_combat_time()
 
 
 ## Hard stops for falls, grabs, and the player's own hit reaction.
@@ -1909,7 +1933,7 @@ func stop_short(seconds: float) -> void:
 	_release = 0.0
 	_rate = 0.04
 	_impact_age = 0.0
-	Engine.time_scale = _rate
+	_impact_time(_rate)
 
 
 func hold_breath(last: bool) -> void:

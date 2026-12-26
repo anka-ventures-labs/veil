@@ -867,6 +867,10 @@ func _my_turn() -> bool:
 	var p: Vector3 = game.player.global_position
 	var watch: Node3D = game.watch
 	var now: float = game.state.elapsed
+	# Reserve one turn across the whole fight, even if the player travels
+	# beyond the original attacker's neighbourhood during the wind-up.
+	var hard: bool = int(game.level().crowd) >= 2
+	if not hard and now < watch.melee_until: return false
 	if now - watch.blow_at < APART or not game.clear(eye(), game.player.chest()): return false
 	var axis := ((global_position - p) * FLAT).normalized()
 	var live: Node3D
@@ -885,23 +889,22 @@ func _my_turn() -> bool:
 	var recent: bool = now - watch.attack_at < RUN_GAP
 	var press: bool = company and game.state.difficulty != "traveller" and not is_instance_valid(steed)
 	if recent and fresh_side and axis.dot(watch.attack_axis) > CROSS_ANGLE: return false
-	if recent and press:
+	if recent and press and hard:
 		# A short breather every third entry. A new attacker can prepare
 		# while a counter lands, but cannot answer on that same beat.
 		var interval := 0.78 if watch.attack_run % 3 == 0 else 0.27
 		if now - watch.attack_at < interval: return false
-	var hard: bool = int(game.level().crowd) >= 2
 	# Captains can change the rhythm, but always leave at least one
 	# ordinary attack between unblockable blows.
 	var normals := 1 if captain and watch.attack_run % 3 != 1 else 2
 	var power: bool = press and recent and watch.since_red >= normals
 	if live:
-		if not press or (not hard and game.fight.flow < 1): return false
+		if not press or not hard: return false
 		# Time by predicted contact, including faster rallied weapons.
 		# A pair of ordinary thrusts can be swept aside together. Mixed
 		# attacks have separate response windows on the same button.
 		var span := _windup(power)
-		var separation := 0.31 if hard or game.fight.flow >= 4 else 0.47
+		var separation := 0.31
 		if live.red or power: separation = MIXED_GAP
 		if span - live.striking < separation: return false
 	elif not press:
@@ -993,6 +996,9 @@ func _strike(dt: float) -> void:
 	watch.attack_run += 1
 	watch.since_red = 0 if red else watch.since_red + 1
 	_swing_span = _windup(red)
+	# Let the player complete the reply. Other guards keep circling.
+	var recovery := 0.34 if game.state.difficulty == "traveller" else 0.18
+	watch.melee_until = maxf(watch.melee_until, watch.attack_at + _swing_span + recovery)
 	striking = _swing_span
 	_committed = Vector3.ZERO
 	_advance = STEP_IN if distance > BLADE_REACH else 0.0

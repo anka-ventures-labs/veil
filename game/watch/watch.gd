@@ -50,6 +50,9 @@ var blow_at := -9.0
 ## This belongs to the encounter, never to a saved guard or a global timer.
 var attack_axis := Vector3.ZERO
 var attack_at := -9.0
+## Reserved through the end of a melee swing, including an interrupted one.
+var melee_until := -9.0
+var swinging := false
 var attack_run := 0
 var since_red := 0
 ## The worst that anybody has told of him or seen: stars, until when, and what it was.
@@ -188,6 +191,7 @@ func by_id(id: int) -> Node3D:
 func tick(dt: float) -> void:
 	_turn += 1
 	watchers.clear()
+	swinging = false
 	for g in guards:
 		if not g.visible: continue
 		g.stride(dt)
@@ -201,6 +205,7 @@ func tick(dt: float) -> void:
 			# One decision can span several different impact speeds.
 			g.think(g.think_time)
 			g.think_time = 0.0
+		if g.striking >= 0.0 and not g.using_bow(): swinging = true
 	_hear(dt)
 	hunt.tick(dt)
 	for w: String in unrest.keys():

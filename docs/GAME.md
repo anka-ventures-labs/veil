@@ -124,7 +124,7 @@ and `revision` exercise hand combat, grabs and the transition into encounters.
 | R | Kick through a guard or complete a learned combination. |
 | Q | Make a quick cut with the knife. This can kill. |
 | Right mouse | Lock and guard. Release to recover balance. |
-| Space | Counter up to three ordinary blows in range. A counter in the last 0.30 seconds breaks balance. With no incoming blow, step away or vault past someone. |
+| Space | Counter an ordinary blow. On Ghost one press can turn aside two blows in range. A counter in the last 0.30 seconds breaks balance. With no incoming blow, step away or vault past someone. |
 | Space against red | Dodge. The final 0.34 seconds open a 0.95 second opportunity to strike back. A riposte can drive the attacker into a wall or another guard. |
 | E | Finish a staggered opponent. Eight charge points allow a standing finisher. A completed knockout restores 12 health. |
 | F | Grab. Approach from behind for the best chance. |
@@ -135,9 +135,11 @@ can cover up to six additional metres. Missing, taking a hit or waiting three
 seconds breaks the chain. Some recovery time is still required between blows.
 A finisher only spends its charge when the selected target is hit.
 
-The crowd camera pulls back as additional attackers approach. Threat labels in
-`ui/trouble.gd` distinguish a red windup from the moment to dodge. The combo
-display in `ui/hud.gd` uses the player's bindings for the next attack.
+The crowd camera pulls back as additional attackers approach. The shapes over
+the guards warn of a strike. The button and countdown appear as soon as you
+can respond. `Fight.read_attack` uses the same rules as the button press.
+It sets `fight.cue` for both the HUD and the slowdown. Turning slow motion
+off leaves the button and countdown visible. The windows above use game time.
 
 ## Hours
 

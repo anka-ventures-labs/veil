@@ -231,9 +231,9 @@ static func heads(hud: Control, game: Node3D) -> void:
 			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= game.fight.PERFECT else Color("7fc4ec"))
 			hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
 			if g.red:
-				var words := "Dodge  " + Controls.hint("jump") if g.striking <= game.fight.EVADE_WINDOW else "Unblockable"
+				var words := "Dodge  " + Controls.hint("jump") if g == game.fight.cue else "Unblockable"
 				_key(hud, on, words, c, hud.PAPER)
-			elif g.striking <= g.PARRY: _key(hud, on, Controls.hint("jump"), c, hud.INK)
+			elif g == game.fight.cue: _key(hud, on, Controls.hint("jump"), c, hud.INK)
 			continue
 		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		if view.is_position_behind(at) or not game.clear(view.global_position, at): continue

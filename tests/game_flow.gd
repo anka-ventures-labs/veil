@@ -23,6 +23,8 @@ func play() -> void:
 	await _mixed()
 	await _entry()
 	await _hit_time()
+	await _decisions()
+	await _market_defence()
 	await _practice()
 	_camera()
 
@@ -519,6 +521,12 @@ func _crossfire() -> void:
 	game.state.difficulty = "traveller"
 	check(not across._my_turn(), "Traveller keeps a single live melee attack")
 	game.state.difficulty = "marksman"
+	check(not across._my_turn(), "Marksman keeps one attacker even during a combo")
+	var left: float = lead.striking
+	lead.striking = -1.0
+	check(not across._my_turn(), "interrupting a blow still leaves time to follow through")
+	lead.striking = left
+	game.state.difficulty = "ghost"
 	spare.jump_to(YARD + Vector3(-1.68, 0, -0.6))
 	check(not spare._my_turn(), "a second weapon cannot enter down the same line")
 	check(across._my_turn(), "the other flank can wind up while the first is live")
@@ -536,8 +544,9 @@ func _crossfire() -> void:
 
 
 func _mixed() -> void:
-	part("Counter, slip, return")
+	part("Counter, slip, return on Ghost")
 	var lead := await ring(1.48)
+	game.state.difficulty = "ghost"
 	var p: Node3D = game.player
 	var f: Node = game.fight
 	p.puppet = true
@@ -585,8 +594,9 @@ func _mixed() -> void:
 
 
 func _entry() -> void:
-	part("A closing step from the flank")
+	part("A closing step from the flank on Ghost")
 	var lead := await ring(1.8)
+	game.state.difficulty = "ghost"
 	var across := one_guard(YARD + Vector3(2.63, 0, 0.0), PI * 0.5)
 	across.turn_to(across.Mind.HUNT)
 	for g: Node3D in [lead, across]:
@@ -635,3 +645,127 @@ func _pincer() -> void:
 	check(game.fight._coming().size() == 2 and game.fight.dodge() and game.fight.flow == 2, "the player can answer both live attacks")
 	await seconds(0.45)
 	check(game.state.health == game.state.full() and game.fight.flow == 2, "no delayed hit after the double counter")
+
+
+func _decisions() -> void:
+	part("Time to act before contact")
+	for red: bool in [false, true]:
+		var g := await ring(1.6)
+		var f: Node = game.fight
+		g._reload = 9.0
+		g.striking = g._windup(red)
+		g._swing_span = g.striking
+		g.red = red
+		game.settings.values.slow = true
+		game.testing = false
+		var window := 0
+		var early := false
+		var valid := true
+		var lowest := 1.0
+		var limit: float = f.EVADE_WINDOW if red else g.PARRY
+		for i in 160:
+			await physics_frame
+			if g.striking < 0.0: break
+			if g.striking > limit:
+				if f.cue or Engine.time_scale < 1.0: early = true
+			else:
+				window += 1
+				lowest = minf(lowest, Engine.time_scale)
+				if f.cue != g: valid = false
+		check(not early and valid and not f.cue, "prompt and slowdown match the actual defence window")
+		check(window >= (45 if red else 56) and window <= (54 if red else 66), "real ticks to dodge" if red else "real ticks to counter", window)
+		check(is_equal_approx(lowest, 0.38 if red else 0.58), "the game slows before the blow", lowest)
+		await seconds(0.35)
+		check(is_equal_approx(Engine.time_scale, 1.0), "a missed opportunity returns to full speed")
+		game.testing = true
+	var flank := await ring(3.14)
+	flank.striking = 0.4
+	game.watch.swinging = true
+	game.fight.read_attack()
+	check(game.fight.cue == flank and game.fight.dodge() and flank.striking < 0.0, "a jab on the other side still leaves the flanker in counter range")
+	var guard := await ring(1.55)
+	guard._reload = 8.0
+	guard.striking = 0.31
+	guard.red = true
+	game.testing = false
+	game.settings.values.slow = false
+	await physics_frame
+	await physics_frame
+	check(game.fight.cue == guard and Engine.time_scale == 1.0, "slow motion off keeps the button prompt")
+	game.player.stamina = 0.0
+	game.fight.read_attack()
+	check(not game.fight.cue, "a dodge that costs more stamina than we have is never offered")
+	game.player.stamina = 1.0
+	game.settings.values.slow = true
+	await seconds(0.12)
+	check(Engine.time_scale < 0.5, "slow motion can be enabled during a tell")
+	game.hit_pulse(1.6)
+	await seconds(0.16)
+	check(Engine.time_scale < 0.5 and game.fight.cue == guard, "impact release respects a live dodge")
+	game._wheel(true)
+	await physics_frame
+	check(not game.fight.cue and is_equal_approx(Engine.time_scale, 0.2), "the weapon wheel owns time and hides the prompt")
+	game._wheel(false)
+	await seconds(0.09)
+	game.open("pause")
+	check(not game.fight.cue and Engine.time_scale == 1.0, "pause clears the prompt and reaction clock")
+	game.open("")
+	guard.striking = -1.0
+	await physics_frame
+	check(not game.fight.cue and Engine.time_scale == 1.0, "no slowdown remains when the threat is gone")
+	game.testing = true
+
+
+func _market_defence() -> void:
+	part("The sixteen-guard fight at human reaction time")
+	var remapped := InputEventKey.new()
+	remapped.physical_keycode = KEY_K
+	Controls.rebind("jump", remapped)
+	Controls.notice(Controls.event("pad:0"))
+	var button := Controls.hint("jump")
+	Controls.notice(remapped)
+	check(button == "A" and Controls.hint("jump") == "K", "defence prompts follow the device and remapped key")
+	seed(420)
+	game.sparring = true
+	game._pressure = true
+	game._market_fight()
+	game.testing = false
+	var arm: float = game.state.armor
+	var health: float = game.state.health
+	var first := -1
+	var most := 0
+	var counters := 0
+	var dodges := 0
+	var good := true
+	var seen := {}
+	for tick in 720:
+		await physics_frame
+		var live := 0
+		for g: Node3D in game.watch.guards:
+			if not g.up() or g.using_bow() or g.striking < 0.0: continue
+			live += 1
+			seen[g] = true
+		most = maxi(most, live)
+		var attacker: Node3D = game.fight.cue
+		if not attacker:
+			first = -1
+			continue
+		if first < 0: first = tick
+		# Allow half a second to read the button, including on a red attack.
+		if tick - first < 30: continue
+		var red: bool = attacker.red
+		key("jump")
+		key("jump", false)
+		if red: dodges += 1
+		else: counters += 1
+		if attacker.striking >= 0.0 or game.fight.cue or (red and game.fight.reply_to() != attacker): good = false
+		first = -1
+	check(most == 1 and seen.size() >= 3, "only one attacker winds up, with different guards taking turns", [most, seen.size()])
+	check(good and counters >= 3 and dodges >= 1, "the displayed button actually counters and dodges", [counters, dodges])
+	check(game.state.armor == arm and game.state.health == health and game.fight.flow >= counters + dodges, "no hidden hit or combo break during the exchange", game.fight.flow)
+	game._market_fight()
+	check(not game.fight.cue and Engine.time_scale == 1.0, "a new round starts at normal speed")
+	Controls.restore()
+	game.testing = true
+	game.sparring = false
+	game._pressure = false

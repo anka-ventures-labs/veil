@@ -113,11 +113,14 @@ line yields. A flanker can close up to 55 cm during the wind-up, checking
 the lane and the ground as he goes. A recovering guard steps out to
 clear that lane. An incoming strike still has to land in reach.
 
-On Traveller, guards take turns. On Marksman, a second guard can prepare
-a strike once the player starts a combo. On Ghost the pair can attack
-from the start. The second guard needs a clear angle at least 66 degrees
-from the first. Every third entry allows a longer pause. Ordinary
-attacks can overlap for a double counter. If either attack is red, the
+On Traveller and Marksman, only one guard can start a melee attack at
+a time. That guard keeps his turn through the planned contact even if
+interrupted. The next attacker waits an extra 340 ms on Traveller or
+180 ms on Marksman. The others can still circle and close the distance.
+
+On Ghost, two guards can wind up together. The second guard needs a clear
+angle at least 66 degrees from the first. Every third entry allows a
+longer pause. One press can counter two ordinary attacks. If either is red, the
 second contact must be at least 620 ms after the first so the player
 can use Space twice. The earlier normal attack can still be countered
 while a later red warning is visible.
@@ -160,7 +163,15 @@ height and leg lengths. On uneven ground the feet can still miss the
 surface of an individual step. A flying kick uses the landing sound when
 the back foot comes down.
 
-**Settings → Fighting → Slow motion** controls the new impact timing.
+**Settings → Fighting → Slow motion** controls both anticipation and impact.
+The button appears when a press will work. A bar under it shows how long
+you have left. The game eases to 58% speed for a counter or 38% for a red
+dodge. That gives you about one second to counter and 0.85 seconds to dodge
+when the attacker stays in reach. Counters and dodges share a 3.2 metre
+reach so a step towards a second guard can still leave you time to respond.
+The prompt follows your bindings and stays visible with slow motion off.
+The move timings above are in game time.
+
 At 60 physics ticks per second, a hit briefly holds near contact for one
 to three ticks, then eases back to full speed. A counter has more weight
 than a jab. Only the last nearby knockout holds at 26% speed for another
@@ -200,7 +211,8 @@ The harness uses temporary save directories and the greybox world by default.
 The flow suite checks limb contact, foot drift, hip movement, paired counters,
 stagger direction, guard spacing, weapon commitment, close-range crossbow
 counters, the return to full speed and practice restarts. It also checks
-the attack limit, flank angles, interruptions, overlapping warnings,
+the attack limit, flank angles, interruptions, overlapping warnings on Ghost,
+a half-second reaction delay with a remapped key in pressure practice,
 the slip into a riposte and the arrival of all five pairs. Its four turn tests
 measure facing on each physics tick, check both hands at contact and track
 how far the camera moves during the switch.

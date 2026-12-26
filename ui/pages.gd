@@ -205,7 +205,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Key hints", "strip", [true, false], ["On", "Off"], "The most useful keys, along the bottom.")
 	out.append({"label": "Fighting", "head": true})
 	_pick(out, "Blood", "blood", [true, false], ["On", "Off"])
-	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "Briefly slow the action on impact. The final knockout lasts a little longer.")
+	_pick(out, "Slow motion", "slow", [true, false], ["On", "Off"], "Slow the fight for counters, dodges and impacts. Button prompts remain visible when this is off.")
 	_pick(out, "Fight camera", "fight_view", [true, false], ["On", "Off"], "Turns the view so that you see who you are fighting.")
 	_pick(out, "Takedown camera", "closeup", [true, false], ["On", "Off"], "Shows takedowns from the side.")
 	out.append({"label": "Mouse and keys", "head": true})
@@ -385,8 +385,8 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"pair": ["Drums raised", str(state.tally.raised)]})
 			out.append({"text": _trust_words(), "size": 16, "ink": Ink.MUTE})
 		"level":
-			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "The story as it was meant.",
-				"ghost": "They notice quickly and look for a long time. The scope gives no distances."}.get(row.get("id", ""), "")})
+			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "Guards flank you and strike one at a time.",
+				"ghost": "Two guards can strike together. They spot you quickly and search longer. The scope gives no distances."}.get(row.get("id", ""), "")})
 		"slots":
 			var h := Saves.headline(row.get("slot", ""))
 			if not h.is_empty():

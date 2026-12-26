@@ -150,7 +150,7 @@ func _behind() -> void:
 		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), warning)
 		txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
 		var prompt := "Dodge" if g.red else "Counter"
-		if g.striking <= (game.fight.EVADE_WINDOW if g.red else g.PARRY): prompt += "  " + Controls.hint("jump")
+		if g == game.fight.cue: prompt += "  " + Controls.hint("jump")
 		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else prompt, 15, PAPER, BOLD, 1, true)
 
 
@@ -225,9 +225,9 @@ func _pressure_round() -> void:
 			draw_circle(q, radius + 2.0, Color(INK, 0.82))
 			draw_arc(q, radius, -PI * 0.5, TAU * left - PI * 0.5, 40, colour, 3.0, true)
 			diamond(q, 6.0, colour, true)
-		if g.striking <= (f.EVADE_WINDOW if g.red else g.PARRY):
-			var action := "Dodge" if g.red else "Counter"
-			txt(q - Vector2(0, 32), action + "  " + Controls.hint("jump"), 16, PAPER, BOLD, 1, true)
+		if g == f.cue:
+			var tip := q - Vector2(0, radius + 9)
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-9, -10), tip + Vector2(9, -10)]), colour)
 	fade(Rect2(0, 0, size.x, 122), Color(INK, 0.66), Color(INK, 0.0), false)
 	txt(Vector2(40, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
 	txt(Vector2(104, 58), "COMBO", 15, GOLD, BOLD, 0, true)
@@ -240,12 +240,58 @@ func _pressure_round() -> void:
 	draw_rect(Rect2(40, size.y - 44, 124, 5), Color(INK, 0.52))
 	draw_rect(Rect2(40, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
 	draw_rect(Rect2(40, size.y - 36, 124 * game.player.stamina, 3), PAPER)
-	var shown := _show("tell", 1.25)
-	if shown > 0.0 and _was.has("tell"):
-		txt(Vector2(size.x * 0.5, size.y - 47), _was.tell, 26, Color(PAPER, shown), BOLD, 1, true)
-	if f.full() and remaining > 0:
-		txt(size - Vector2(40, 40), Controls.hint("use") + "  Finish", 18, GOLD, BOLD, 2, true)
 	_harm(size * 0.5)
+	if game.wheel_up:
+		_wheel(size * 0.5)
+		return
+	var shown := _show("tell", 1.1)
+	if shown > 0.0 and _was.has("tell"):
+		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
+	if game.player.armed: return
+	if game.settings.of("strip"): _practice_keys()
+	if not _defence_prompt() and remaining > 0:
+		if f.reply_to():
+			_combat_key("fire", "Riposte", JADE)
+		elif f.open():
+			_combat_key("use", "Finish", GOLD)
+
+
+## Keep the input in one place even if the attacker crosses the camera.
+## Count down only the part of the wind-up where the button works.
+func _defence_prompt() -> bool:
+	var g: Node3D = game.fight.cue
+	if not is_instance_valid(g) or not g.up() or g.striking < 0.0: return false
+	var duration: float = game.fight.EVADE_WINDOW if g.red else g.PARRY
+	_combat_key("jump", "Dodge" if g.red else "Counter", RED if g.red else _tell_colour(g), clampf(g.striking / duration, 0.0, 1.0))
+	return true
+
+
+func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> void:
+	var key := Controls.hint(action)
+	var cap := maxf(58.0, width(key, 24, BOLD) + 32.0)
+	var wide := cap + width(verb, 25, BOLD) + 58.0
+	var high := pt(25) + 41.0
+	var at := Vector2((size.x - wide) * 0.5, size.y * 0.78 - high * 0.5).round()
+	var plate := Rect2(at, Vector2(wide, high))
+	draw_rect(plate.grow(2), Color(INK, 0.55))
+	draw_rect(plate, Color(INK, 0.94))
+	draw_rect(Rect2(at + Vector2(10, 9), Vector2(cap, high - 22)), colour)
+	var y := at.y + high * 0.5 - 2.0
+	txt(Vector2(at.x + 10 + cap * 0.5, y + pt(24) * 0.36), key, 24, INK, BOLD, 1)
+	txt(Vector2(at.x + cap + 29, y + pt(25) * 0.36), verb, 25, PAPER, BOLD)
+	if left >= 0.0:
+		draw_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide, 4)), RULE)
+		draw_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide * left, 4)), colour)
+
+
+func _practice_keys() -> void:
+	var pairs := [[Controls.hint("fire"), "Strike"], [Controls.hint("reload"), "Heavy"], [Controls.hint("aim"), "Guard"]]
+	var wide := 0.0
+	for pair: Array in pairs: wide += keycap_wide(pair[0], pair[1]) + 30
+	var x := (size.x - wide + 30) * 0.5
+	if x < 180: return
+	for pair: Array in pairs:
+		x += keycap(Vector2(x, size.y - 62), pair[0], pair[1]) + 30
 
 
 func _tell_colour(g: Node3D) -> Color:
@@ -317,6 +363,7 @@ func _draw() -> void:
 	_lines(mid)
 	_harm(mid)
 	if game.wheel_up: _wheel(mid)
+	elif not glass: _defence_prompt()
 	if _white > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
@@ -474,7 +521,7 @@ func _arcs(mid: Vector2) -> void:
 		if g.striking >= 0.0:
 			var near: float = 1.0 - g.striking / g.tell_length()
 			draw_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3, true)
-			if not g.using_bow() and (g.red or g.striking <= g.PARRY):
+			if g == game.fight.cue:
 				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump"), 18, PAPER, BOLD, 1, true)
 
 
