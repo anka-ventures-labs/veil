@@ -53,10 +53,16 @@ func look_closer() -> void:
 	game.cues.play("focus")
 
 
+func _trader() -> String:
+	var raw: String = str(game.world.site.get("trader", "")).get_slice(",", 0).strip_edges()
+	if raw != "" and raw != "Trader": return raw
+	return {"border": "Davud", "capital": "Mrs. Qian"}.get(game.state.place, "Ma Kuan")
+
+
 func wind() -> void:
 	if not held() or game.state.wound or winding >= 0.0: return
 	if not game.state.has("bolt"):
-		game.note("You have no crossbow bolts. Search crossbowmen, or buy some from Ma Kuan.")
+		game.note("You have no crossbow bolts. Search crossbowmen, or buy some from %s." % _trader())
 		return
 	winding = WIND
 	raise(false)

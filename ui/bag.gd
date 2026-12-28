@@ -75,7 +75,7 @@ func things() -> Array[Dictionary]:
 
 
 func _item(id: String, row: Dictionary, does := "", act := Callable(), on := false, off := false) -> Dictionary:
-	return {"icon": {"pistol": "small", "bolt": "bolt_ammo"}.get(id, id), "name": row.name, "count": int(game.state.bag[id]), "line": row.get("line", "Money. Buy supplies from Ma Kuan in the market."), "does": does, "act": act, "on": on, "off": off}
+	return {"icon": {"pistol": "small", "bolt": "bolt_ammo"}.get(id, id), "name": row.name, "count": int(game.state.bag[id]), "line": row.get("line", "Money. Buy supplies from %s in the %smarket." % [game.world.site.trader.get_slice(",", 0), "west " if game.state.place == "capital" else ""]), "does": does, "act": act, "on": on, "off": off}
 
 
 # ------------------------------------------------------------------- input

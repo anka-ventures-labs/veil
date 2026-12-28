@@ -518,6 +518,10 @@ func _struck(shot: Dictionary, hit: Dictionary) -> void:
 		if who.up(): _hurt(who, shot, hit)
 		return
 	var stuff: String = game.fx.struck(hit, game.stuff_of(hit), game.world.surface_at(hit.position))
+	for i in game.world.lamps.size():
+		if game.world.lamps[i].lit and game.world.lamps[i].at.distance_to(hit.position) < 0.85:
+			game.reach.douse(i)
+			break
 	game.cues.hit(stuff, hit.position)
 	# As far as the root of its size: 26 m for the rifle's 5,000 J.
 	game.watch.noise(hit.position, 26.0 * clampf(pow(hit.energy / 5000.0, 1.0 / 3.0), 0.2, 1.0), "impact")
@@ -546,6 +550,7 @@ func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 	if shot.arm == "rifle":
 		who.struck_on = hit.position
 		game.killed(who, hit.direction * 2.4, "shot")
+		_shock_witness(who, shot)
 		return
 	if who.is_in_group("watch") and not in_head(who, hit) and not who.has_meta("winged"):
 		who.set_meta("winged", true)
@@ -556,6 +561,26 @@ func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 		return
 	who.struck_on = hit.position
 	game.killed(who, hit.direction * 1.1, "pistol")
+	_shock_witness(who, shot)
+
+
+func _shock_witness(who: Node3D, shot: Dictionary) -> void:
+	if who.up(): return
+	var kind := ""
+	if shot.arm == "rifle" and shot.muzzle.distance_to(who.global_position) > 20.0:
+		kind = "witchcraft"
+	elif shot.arm == "pistol":
+		kind = "iron_fire"
+	if kind == "": return
+	var best: Node3D
+	var least := 24.0
+	for g: Node3D in game.around(who.global_position, 24.0):
+		if g == who or not g.is_in_group("watch") or not g.up() or not g.visible: continue
+		var d: float = g.global_position.distance_to(who.global_position)
+		if d < least and game.clear(g.eye(), who.eye()):
+			least = d
+			best = g
+	if best: best.react_shock(kind)
 
 
 ## Whether the bullet's way goes through the head, wherever the body holds it.

@@ -32,7 +32,7 @@ func title(kind: String) -> String:
 		"credits": return "Who made what"
 		"slots": return "Continue a campaign" if _slots_for == "load" else "Save the campaign"
 		"level": return "A new campaign"
-		"trade": return "Ma Kuan's caravan"
+		"trade": return "%s's %s" % [game.world.site.trader.get_slice(",", 0), "stall" if game.state.place == "capital" else "caravan"]
 		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
 		"wait": return "Let time pass"

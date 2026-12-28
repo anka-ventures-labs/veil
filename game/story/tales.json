@@ -1,27 +1,27 @@
 {
 "radio":{"look":"black","lines":[
- {"text":"You try the convoy, the airfield and the emergency channel."},
- {"text":"All you hear is static. Then the receiver light blinks."},
- {"text":"Three clicks. The signal Dolan asked for just before the crash."},
- {"text":"A scream comes from the farm below."}]},
+ {"text":"You sweep the convoy frequency, the airfield channel, and emergency guard."},
+ {"text":"Nothing but desert static — then the receiver light blinks."},
+ {"text":"Three sharp clicks. Captain Dolan's signal from before the whiteout."},
+ {"text":"Before you can key back, Auntie Zhou's scream tears up from the farm below."}]},
 "first_night":{"look":"black","lines":[
- {"text":"Zhou gives you the warm end of the brick bed. Lan stays up mending sacks."},
- {"text":"You ask why she sews the corners in red. “So we can tell our seed from the grain we sell.”"},
- {"text":"“How did Kou know which ones to take?” She pulls the thread tight. “That's what I want to know.”"}]},
+ {"text":"Auntie Zhou gives you the warm end of the brick bed while Lan stays up stitching sacks by lamplight."},
+ {"text":"You ask why she sews three red stitches into every corner. “So we know our spring seed from the grain we sell.”"},
+ {"text":"“Then how did Kou ride in a month early with a drawing of my stitches?” She pulls the thread tight. “That's what I want to know.”"}]},
 "ghost":{"look":"black","lines":[
- {"text":"A new drawing goes up at the city gates. The watch has given you horns."},
- {"text":"In Su Yin's teahouse, a boy stands on a stool and tells the story of Stone Ford."},
- {"text":"His mother pulls him down when a patrol walks in. One of the guards asks how the story ends."},
- {"text":"The boy grins. “The Lightning Ghost gets away.”"}]},
+ {"text":"A fresh wanted poster goes up on Lingzhou's gates. Half the watch swears they faced a demon; the artist drew horns."},
+ {"text":"Inside Su Yin's teahouse, a boy climbs onto a stool and mimics Kou's soldiers tripping over their own spears in panic."},
+ {"text":"His mother yanks him down when a watch patrol steps through the door. One guard leans on his spear, pale, and asks how the tale ends."},
+ {"text":"The boy lowers his voice to a whisper. “The Ghost vanishes into the dark.”"}]},
 "taken":{"look":"black","lines":[
- {"text":"The watch came for Abbess Qiao after dark. They had the names and bed numbers of everyone they wanted."},
- {"text":"Vega got six patients over the roof before the soldiers reached the ward."},
+ {"text":"Palace agents hit Bell Temple after dark with every name and bed number written down."},
+ {"text":"Vega hauled six patients across the roof tiles before the watch broke the ward door."},
  {"text":"Nine others couldn't walk."}]},
 "wind":{"look":"storm","lines":[
- {"text":"The western sky turns the colour of the road the day you lost the truck."},
- {"text":"You turn on your radio. Three clicks, the last one cut short."},
- {"text":"This time a voice follows. “Tang, it's Dolan. If you're out there, move toward my voice.”"}]},
-"home":{"look":"black","epilogue":true,"lines":[{"text":"Dolan drives. For eleven hours, you tell him everything you remember about Stone Ford."},{"text":"At the airfield he hands you a piece of red thread. It was caught in the buckle of your seat belt."}]},
-"stay":{"look":"black","epilogue":true,"lines":[{"text":"The dust settles on the empty road. You wait until the receiver light goes out."},{"text":"Down in the yard, a wheel comes off the barrow. Tian shouts up the hill for his nephew. You go home."}]},
+ {"text":"The western sky turns the exact bruised copper of the desert road the day your truck vanished."},
+ {"text":"You thumb the radio on. Three clicks crackle through the dust, the third cut short."},
+ {"text":"Then a voice breaks clear. “Tang, it's Dolan! If you read me, walk toward my voice!”"}]},
+"home":{"look":"black","epilogue":true,"lines":[{"text":"Dolan drives through the dark. For eleven hours you tell him every name and promise you made in Stone Ford."},{"text":"At the airfield he opens your palm and lays a strip of red thread inside it — caught in the buckle of your seat belt."}]},
+"stay":{"look":"black","epilogue":true,"lines":[{"text":"The desert wind dies along the empty track. You watch the radio until the receiver light fades out for good."},{"text":"Down in the yard, a wheel drops off the millet barrow. Old Tian cups his hands and shouts up the hill for his nephew. You head home."}]},
 "kit":{"look":"black","lines":[
- {"text":"The case is dry. Your weapons, optics, armour and medical supplies survived. Check your inventory before you leave."}]}}
+ {"text":"The pelican case stayed dry: rifle, suppressed pistol, combat knife, optics, armor, and med supplies all survived. Check your inventory before heading down."}]}}

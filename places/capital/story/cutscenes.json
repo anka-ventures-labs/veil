@@ -68,7 +68,7 @@
     "says": [
      [
       "c",
-      "Yunjing. Follow the crowd through the south gate. That avenue runs straight to the palace."
+      "Yunjing. Follow the crowd through the south gate — Grand Avenue runs straight north to the palace."
      ]
     ]
    },
@@ -95,7 +95,7 @@
     "says": [
      [
       "c",
-      "They shut the gates at seven in the evening. If you need a bed, ask for the ferryman, in the Reeds."
+      "Gates bolt shut at seven sharp. Need a quiet bed, ask for Ferryman Lu down in the Reeds."
      ]
     ]
    },
@@ -200,7 +200,7 @@
     "says": [
      [
       "pike",
-      "Not on the barrels. Put it down by the."
+      "Three parts saltpeter, keep every lamp off the deck... god, my hands won't stop shaking."
      ]
     ],
     "time": 3.2
@@ -218,7 +218,7 @@
     "says": [
      [
       "me",
-      "Hey, Pike."
+      "Easy, Pike. Don't turn round fast."
      ]
     ],
     "time": 2.8
@@ -310,7 +310,7 @@
      ]
     ],
     "time": 4.6,
-    "text": "The Lightning Ghost\nA play in three acts",
+    "text": "The Ghost of Cloud Mountain\nA play in three acts",
     "cue": [
      [
       0.3,
@@ -357,7 +357,7 @@
     "says": [
      [
       "f",
-      "Four of you, for one woman with a stick? Then somebody is afraid of me!"
+      "Four armed men for one woman with a pole? Somebody's afraid of me!"
      ]
     ]
    },
@@ -615,7 +615,7 @@
     "says": [
      [
       "cao",
-      "The Ghost, on my old stage. You have three hundred people here who paid for this. I hope that you know how to die loudly."
+      "The Ghost of Cloud Mountain, standing on my old stage. Three hundred paying seats out front — I do hope you know how to die loudly."
      ]
     ]
    },
@@ -632,7 +632,7 @@
     "says": [
      [
       "me",
-      "You wrote every one of those orders."
+      "You drafted every single one of those famine orders."
      ]
     ]
    },
@@ -649,7 +649,7 @@
     "says": [
      [
       "cao",
-      "I did. In very good handwriting. If you win, I give up my seal in front of all of them. If you lose, they clap, and they go home."
+      "In immaculate brushwork. Beat me, and I lay down my seal before the whole house. Lose, and they applaud and walk home."
      ]
     ]
    },
@@ -677,7 +677,7 @@
     "says": [
      [
       "cao",
-      "Now. Which one of us are you going to hit?"
+      "Now — pick which one of us is real."
      ]
     ]
    }
@@ -751,7 +751,7 @@
     "says": [
      [
       "ferryman",
-      "Nobody saw you come in. And if they did, they saw my cousin."
+      "Nobody saw you slip in. And if they did, they just saw my cousin."
      ]
     ]
    },
@@ -802,7 +802,7 @@
     "says": [
      [
       "me",
-      "How does Cao send his orders? I didn't see one messenger on the street."
+      "How does Cao move secret dispatches? I haven't spotted one courier on the streets."
      ]
     ]
    },
@@ -819,7 +819,7 @@
     "says": [
      [
       "ferryman",
-      "Because they aren't on the street. Look up. Something runs over these roofs every morning, and it isn't a cat."
+      "Because they don't use the streets. Look up — somebody sprints across these roofs every morning, and it's no alley cat."
      ]
     ]
    },
@@ -915,7 +915,7 @@
     "says": [
      [
       "yan",
-      "So the merchants meet him at the theatre. And there's a ship that nobody may go near with a lamp."
+      "So the Merchant Guild meets Cao at the theatre — and there's a dark ship at the east pier with strict orders: no lamps."
      ]
     ]
    },
@@ -932,7 +932,7 @@
     "says": [
      [
       "me",
-      "I know somebody who makes things like that. If he's alive, he's on it."
+      "I know a powder maker from my squad. If Pike's still alive, he's on that hull."
      ]
     ]
    },
@@ -949,7 +949,7 @@
     "says": [
      [
       "yan",
-      "You can't just walk up to it. In this city everybody watches everybody."
+      "You can't just stroll down that pier. Half of Yunjing is paid to watch the other half."
      ]
     ]
    },
@@ -966,7 +966,7 @@
     "says": [
      [
       "me",
-      "Then I need people who watch for me."
+      "Then I need eyes watching for me."
      ]
     ]
    },
@@ -983,7 +983,7 @@
     "says": [
      [
       "yan",
-      "Three. A blind man, a cook, and a woman who writes too well. I'll tell them that you're coming."
+      "Three insiders: a blind beggar, Cao's cook, and an archive clerk who writes too neatly. I'll send word you're coming."
      ]
     ]
    },
@@ -1012,6 +1012,103 @@
   ],
   "when": [
    "!yan.dead"
+  ]
+ },
+ "end_roof_runner_alone": {
+  "ends": "roof_runner",
+  "when": [
+   "yan.dead"
+  ],
+  "place": "reeds_square",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 15.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       -4.0,
+       4.4
+      ],
+      -152,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      -3.38,
+      1.8,
+      -0.09
+     ],
+     "to": [
+      -3.5,
+      1.6,
+      0.87
+     ],
+     "look": [
+      -4.2,
+      1.35,
+      4.2
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -4.68,
+      1.55,
+      2.57
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Cao meets the Merchant Guild at the theatre — and keeps a dark ship at the east pier with strict orders: no lamps."
+     ],
+     [
+      "me",
+      "If Pike's alive, he's on that hull. First I need eyes of my own inside Yunjing."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.8,
+    "go": [
+     [
+      "me",
+      [
+       1.2,
+       7.4
+      ],
+      1.3
+     ]
+    ],
+    "cam": {
+     "from": [
+      -6.6,
+      1.7,
+      1.4
+     ],
+     "to": [
+      -7.6,
+      2.5,
+      0.6
+     ],
+     "look": "me",
+     "fov": 38
+    }
+   }
   ]
  },
  "end_ears": {
@@ -1082,7 +1179,7 @@
     "says": [
      [
       "wen",
-      "You have a man who hears, a woman who opens a door, and me. That's more than the Grand Steward has. He only has people who are afraid of him."
+      "A blind man who hears every patrol, a cook who leaves Cao's gate unbarred, and me. That's already more loyalty than the Grand Steward owns — all he has is fear."
      ]
     ]
    },
@@ -1099,7 +1196,7 @@
     "says": [
      [
       "me",
-      "Will you be all right?"
+      "Are you going to be safe?"
      ]
     ]
    },
@@ -1116,7 +1213,7 @@
     "says": [
      [
       "wen",
-      "I'll go back tomorrow and write very neatly, as always. Please go to my teacher. She works late, and she thinks that nobody would dare."
+      "I'll go back tomorrow and copy every line cleanly, just like always. Hurry to Censor Lin — she works late, and she never believes Cao would dare touch her."
      ]
     ]
    },
@@ -1125,19 +1222,19 @@
     "time": 3.6,
     "cam": {
      "from": [
-      4.62,
-      1.7,
-      11.54
+      4.7,
+      1.6,
+      10.8
      ],
      "to": [
-      4.4,
-      2.4,
-      13.25
+      5.9,
+      2.2,
+      10.5
      ],
      "look": [
-      2.6,
+      2.5,
       1.25,
-      8.8
+      9.0
      ],
      "fov": 38
     }
@@ -1145,6 +1242,97 @@
   ],
   "when": [
    "!wen.dead"
+  ]
+ },
+ "end_ears_alone": {
+  "ends": "ears",
+  "when": [
+   "wen.dead"
+  ],
+  "place": "teahouse",
+  "cast": {
+   "me": {
+    "me": true
+   }
+  },
+  "hour": 20.0,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "me",
+      [
+       2.0,
+       9.4
+      ],
+      118,
+      "idle"
+     ]
+    ],
+    "time": 3.2,
+    "cam": {
+     "from": [
+      6.31,
+      1.8,
+      10.76
+     ],
+     "to": [
+      5.34,
+      1.6,
+      10.82
+     ],
+     "look": [
+      2.6,
+      1.3,
+      8.8
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      3.91,
+      1.55,
+      9.03
+     ],
+     "look": "me",
+     "fov": 29
+    },
+    "says": [
+     [
+      "me",
+      "Qi's boys cover the patrols, Ping leaves Cao's kitchen gate unbarred, and I've got the undated arrest order for Grand Censor Lin Yue."
+     ],
+     [
+      "me",
+      "She works late in the archive. I need to reach her before Cao's watch fills in the date."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 3.4,
+    "cam": {
+     "from": [
+      4.7,
+      1.6,
+      10.8
+     ],
+     "to": [
+      5.9,
+      2.2,
+      10.5
+     ],
+     "look": [
+      2.5,
+      1.25,
+      9.0
+     ],
+     "fov": 38
+    }
+   }
   ]
  },
  "end_reader_warned": {
@@ -1218,7 +1406,7 @@
     "says": [
      [
       "lin",
-      "Eleven years of paper. It burned for less than an hour."
+      "Eleven years of informers' poison. Reduced to ash in under an hour."
      ]
     ]
    },
@@ -1235,7 +1423,7 @@
     "says": [
      [
       "me",
-      "What was in the letter on your desk?"
+      "What was in that memo on your desk?"
      ]
     ]
    },
@@ -1252,7 +1440,7 @@
     "says": [
      [
       "lin",
-      "His handwriting. He writes every order, and he keeps a powder maker on a ship. I sent him one question too many."
+      "Cao's own hand. He fills in arrest dates himself, and moved a foreign powder maker onto a harbour ship after a fire in Lingzhou."
      ]
     ]
    },
@@ -1269,7 +1457,7 @@
     "says": [
      [
       "lin",
-      "But look at the marks, if you ever hold one of his orders. He writes them. Somebody else signs them. I never dared to ask who."
+      "And if you ever capture his ledger, check the red ink in the margin. Cao drafts the orders — Emperor Zhao's vermilion mark makes them law."
      ]
     ]
    },
@@ -1365,7 +1553,7 @@
     "says": [
      [
       "wen",
-      "She's dead. They say that it was the Ghost. Please tell me that they're lying."
+      "She's dead. The watch is blaming the Ghost. Tell me they're lying."
      ]
     ]
    },
@@ -1382,7 +1570,7 @@
     "says": [
      [
       "me",
-      "The letter on her desk is from Cao. He writes the lists, and he keeps a powder maker on a ship."
+      "Cao's signed memo was on her desk. He sets the arrest dates himself, and moved a foreign powder maker onto a harbour ship."
      ]
     ]
    },
@@ -1399,7 +1587,7 @@
     "says": [
      [
       "wen",
-      "That isn't what I asked you."
+      "That isn't what I asked."
      ]
     ]
    },
@@ -1516,7 +1704,7 @@
     "says": [
      [
       "wen",
-      "They came for her last night. I heard it in the archive, and I went on writing. I didn't even stop."
+      "They dragged her out last night. I heard boots in the hall and kept my head down writing. I didn't even pause."
      ]
     ]
    },
@@ -1533,7 +1721,7 @@
     "says": [
      [
       "me",
-      "There was a letter on her desk. It's from Cao himself. He keeps a powder maker on a ship in the harbour."
+      "Cao left a signed memo on her desk. He keeps a foreign powder maker locked on a ship at the east pier."
      ]
     ]
    },
@@ -1550,7 +1738,7 @@
     "says": [
      [
       "wen",
-      "Then stop him. Stop him soon. I've written forty orders this week, and I can't write slowly enough."
+      "Then bring him down — soon. They've dumped forty arrest warrants on my desk this week, and I can't stall them all."
      ]
     ]
    },
@@ -1641,11 +1829,11 @@
     "says": [
      [
       "me",
-      "It's Cao who writes the lists. And he keeps a powder maker on a ship."
+      "Cao's signed memo confirms it — he runs the arrest lists and moved a foreign powder maker onto a harbour ship."
      ],
      [
       "me",
-      "That can only be Pike."
+      "That has to be Pike. Time to talk to Ferryman Lu."
      ]
     ]
    },
@@ -1757,7 +1945,7 @@
     "says": [
      [
       "ferryman",
-      "I found him in the river, as we agreed. He sank twice, and he apologised both times."
+      "Fished him out of the black water right on schedule. Sank twice and apologised both times."
      ]
     ]
    },
@@ -1774,7 +1962,7 @@
     "says": [
      [
       "pike",
-      "I made powder for them for forty days. I kept telling myself that somebody would come."
+      "Forty days mixing black powder for those bastards. Kept telling myself somebody from the truck would show."
      ]
     ]
    },
@@ -1791,7 +1979,7 @@
     "says": [
      [
       "me",
-      "Somebody came. How much did you make?"
+      "Somebody did. How much did you mix?"
      ]
     ]
    },
@@ -1808,7 +1996,7 @@
     "says": [
      [
       "pike",
-      "Enough for a wall. He never told me which one. But he goes to the theatre every week, and he comes back with silver."
+      "Enough to blow a city gate. Cao never said which one — just that he collects merchant silver at the theatre every week."
      ]
     ]
    },
@@ -1896,11 +2084,11 @@
     "says": [
      [
       "me",
-      "He's alive, and he made powder for them. I couldn't look at him."
+      "He's alive, and he spent forty days building bombs for Cao. I couldn't look at him."
      ],
      [
       "me",
-      "The powder is wet. Now I'll find out who pays for all this."
+      "The powder's ruined. Now I track Cao's money to the theatre."
      ]
     ]
    },
@@ -2084,7 +2272,7 @@
     "says": [
      [
       "feng",
-      "So that's what they were laughing about. 400 silver a month, so that people go hungry."
+      "So that's the joke they were sharing. Four hundred silver a month just to keep the city starving."
      ]
     ]
    },
@@ -2101,7 +2289,7 @@
     "says": [
      [
       "me",
-      "His guards aren't paid. His books are at home. And you say that he can't say no to a stage."
+      "His house guards are unpaid. His private ledger sits in his library. And you say his pride won't let him turn down a stage."
      ]
     ]
    },
@@ -2118,7 +2306,7 @@
     "says": [
      [
       "feng",
-      "You're making a list. My teacher did that too, before a fight."
+      "Counting your angles — my old master used to do that before a bout."
      ]
     ]
    },
@@ -2135,7 +2323,7 @@
     "says": [
      [
       "me",
-      "Which way would you take?"
+      "Which angle would you take?"
      ]
     ]
    },
@@ -2152,7 +2340,7 @@
     "says": [
      [
       "feng",
-      "I'm an actress. I'd take the one that people will still talk about in a hundred years. But look at him first. There's a fire tower at the end of his street."
+      "I'm an actress — I'd pick the one they're still singing about in a hundred years. Scout him first from the fire tower down his street."
      ]
     ]
    },
@@ -2242,11 +2430,11 @@
     "says": [
      [
       "me",
-      "400 silver a month, so that people go hungry. It's all in this book."
+      "Four hundred silver a month to keep Yunjing starving. Every payment's right here in black and white."
      ],
      [
       "me",
-      "Now for the man who takes the money."
+      "Time to scout Cao from the fire tower at the end of his street."
      ]
     ]
    },
@@ -2388,7 +2576,7 @@
     "says": [
      [
       "rong",
-      "Go home. The Grand Steward is dead. There is nobody here who can take your papers."
+      "Clear the gate. Grand Steward Cao is dead — nobody left inside to collect your petitions."
      ]
     ]
    },
@@ -2405,7 +2593,7 @@
     "says": [
      [
       "w",
-      "Then who says when the granary opens?"
+      "Then who gives the order to open the granary?"
      ]
     ]
    },
@@ -2422,7 +2610,7 @@
     "says": [
      [
       "rong",
-      "I don't know. Nobody has ever asked me that."
+      "Beats me. Nobody ever asked a house guard."
      ]
     ]
    },
@@ -2439,7 +2627,7 @@
     "says": [
      [
       "o",
-      "The key hangs in the gatehouse. I made that lock. I could find it, if you all looked the other way."
+      "Key hangs right inside the gatehouse. I forged that bolt — I could fetch it myself if your men happen to blink."
      ]
     ]
    },
@@ -2543,17 +2731,17 @@
      [
       "p",
       [
-       -3.2,
-       8.6
+       -1.7,
+       8.9
       ],
-      165,
+      172,
       "listen"
      ],
      [
       "w",
       [
-       0.6,
-       9.0
+       0.5,
+       9.3
       ],
       180,
       "listen"
@@ -2561,10 +2749,10 @@
      [
       "o",
       [
-       3.2,
-       8.6
+       2.1,
+       8.8
       ],
-      195,
+      190,
       "listen"
      ]
     ],
@@ -2581,39 +2769,44 @@
     ],
     "cam": {
      "from": [
-      -4.6,
-      2.2,
-      12.6
+      -3.4,
+      3.5,
+      9.4
      ],
      "to": [
-      -3.2,
-      2.0,
-      11.0
+      -2.6,
+      3.1,
+      7.6
      ],
      "look": [
-      0.4,
-      1.2,
-      2.2
+      1.4,
+      0.95,
+      1.7
      ],
-     "fov": 42
+     "fov": 38
     }
    },
    {
     "cam": {
      "from": [
-      -1.19,
-      1.55,
-      1.05
+      -0.2,
+      1.2,
+      2.6
      ],
-     "look": "cao",
-     "fov": 29
+     "look": [
+      0.9,
+      0.95,
+      1.2
+     ],
+     "fov": 32
     },
     "says": [
      [
       "cao",
-      "The seal of the Grand Steward. It is heavier than it looks. I always liked that about it."
+      "The Grand Steward's seal. Heavier than it looks — I always liked that about it."
      ]
-    ]
+    ],
+    "still": true
    },
    {
     "cam": {
@@ -2628,43 +2821,48 @@
     "says": [
      [
       "feng",
-      "You fell on the left side. Our teacher would have been pleased."
+      "Clean fall to the left. Our old master would've clapped."
      ]
     ]
    },
    {
     "cam": {
      "from": [
-      -1.19,
-      1.55,
-      1.05
+      -0.2,
+      1.2,
+      2.6
      ],
-     "look": "cao",
-     "fov": 29
+     "look": [
+      0.9,
+      0.95,
+      1.2
+     ],
+     "fov": 32
     },
     "says": [
      [
       "cao",
-      "He told me to stay on the stage. He said that out there I would do harm. It was the only thing that he was ever right about."
+      "He told me never to leave the stage — swore I'd only do harm out in the city. Turns out he was right."
      ]
-    ]
+    ],
+    "still": true
    },
    {
     "time": 3.6,
     "cam": {
      "from": [
-      0.6,
-      1.8,
-      5.0
+      0.3,
+      2.6,
+      4.6
      ],
      "to": [
-      0.6,
-      1.8,
-      5.6
+      0.3,
+      2.4,
+      5.0
      ],
      "look": [
       0.3,
-      1.3,
+      1.25,
       9.0
      ],
      "fov": 44
@@ -2672,11 +2870,11 @@
     "says": [
      [
       "o",
-      "Is that still the play?"
+      "Wait — is that still part of the play?"
      ],
      [
       "w",
-      "No. That's really him."
+      "No. That's really the Grand Steward."
      ]
     ]
    },
@@ -2700,18 +2898,260 @@
     "cam": {
      "from": [
       3.6,
-      2.6,
-      12.0
+      3.7,
+      12.2
      ],
      "to": [
-      5.0,
-      4.4,
-      15.0
+      4.8,
+      5.2,
+      15.2
      ],
      "look": [
-      0.4,
+      0.8,
+      0.9,
+      1.8
+     ],
+     "then": [
+      0.7,
+      0.9,
+      5.6
+     ],
+     "fov": 44
+    }
+   }
+  ],
+  "next": [
+   "end_act_4",
+   "end_act_4_wen",
+   "end_act_4_alone",
+   "end_act_4_gate"
+  ]
+ },
+ "end_steward_beaten_alone": {
+  "ends": "steward",
+  "when": [
+   "fate cao beaten"
+  ],
+  "place": "opera_stage",
+  "cast": {
+   "cao": {
+    "role": "cao",
+    "seed": 1,
+    "name": "Grand Steward Cao"
+   },
+   "me": {
+    "me": true
+   },
+   "p": {
+    "role": "farmer",
+    "seed": 641,
+    "name": "A porter"
+   },
+   "w": {
+    "role": "townswoman",
+    "seed": 642,
+    "name": "A woman with a basket",
+    "hold": "basket"
+   },
+   "o": {
+    "role": "elder",
+    "seed": 643,
+    "name": "An old man"
+   }
+  },
+  "hour": 21.5,
+  "shots": [
+   {
+    "fade": "in",
+    "put": [
+     [
+      "cao",
+      [
+       0.9,
+       1.2
+      ],
+      -60,
+      "kneel"
+     ],
+     [
+      "me",
+      [
+       2.6,
+       2.6
+      ],
+      -120,
+      "idle"
+     ],
+     [
+      "p",
+      [
+       -1.7,
+       8.9
+      ],
+      172,
+      "listen"
+     ],
+     [
+      "w",
+      [
+       0.5,
+       9.3
+      ],
+      180,
+      "listen"
+     ],
+     [
+      "o",
+      [
+       2.1,
+       8.8
+      ],
+      190,
+      "listen"
+     ]
+    ],
+    "time": 4.4,
+    "cue": [
+     [
+      0.3,
+      "drum"
+     ],
+     [
+      1.7,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      -3.4,
+      3.5,
+      9.4
+     ],
+     "to": [
+      -2.6,
+      3.1,
+      7.6
+     ],
+     "look": [
       1.4,
-      2.0
+      0.95,
+      1.7
+     ],
+     "fov": 38
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      -0.2,
+      1.2,
+      2.6
+     ],
+     "look": [
+      0.9,
+      0.95,
+      1.2
+     ],
+     "fov": 32
+    },
+    "says": [
+     [
+      "cao",
+      "The Grand Steward's seal. Heavier than it looks — I always liked that about it."
+     ]
+    ],
+    "still": true
+   },
+   {
+    "cam": {
+     "from": [
+      -0.2,
+      1.2,
+      2.6
+     ],
+     "look": [
+      0.9,
+      0.95,
+      1.2
+     ],
+     "fov": 32
+    },
+    "says": [
+     [
+      "cao",
+      "My old master told me never to leave the stage — swore I'd only do harm out in the city. Turns out he was right."
+     ]
+    ],
+    "still": true
+   },
+   {
+    "time": 3.6,
+    "cam": {
+     "from": [
+      0.3,
+      2.6,
+      4.6
+     ],
+     "to": [
+      0.3,
+      2.4,
+      5.0
+     ],
+     "look": [
+      0.3,
+      1.25,
+      9.0
+     ],
+     "fov": 44
+    },
+    "says": [
+     [
+      "o",
+      "Wait — is that still part of the play?"
+     ],
+     [
+      "w",
+      "No. That's really the Grand Steward."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.0,
+    "cue": [
+     [
+      0.4,
+      "drum"
+     ],
+     [
+      1.2,
+      "drum"
+     ],
+     [
+      2.0,
+      "drum"
+     ]
+    ],
+    "cam": {
+     "from": [
+      3.6,
+      3.7,
+      12.2
+     ],
+     "to": [
+      4.8,
+      5.2,
+      15.2
+     ],
+     "look": [
+      0.8,
+      0.9,
+      1.8
+     ],
+     "then": [
+      0.7,
+      0.9,
+      5.6
      ],
      "fov": 44
     }
@@ -2840,7 +3280,7 @@
     "says": [
      [
       "o",
-      "Here it says: Reeds, eleven houses, no rice, to save 40 silver. I live in one of those houses."
+      "Listen to this line: 'Reeds, eleven houses — cut grain rations, save forty silver.' I live in one of those houses!"
      ]
     ]
    },
@@ -2857,7 +3297,7 @@
     "says": [
      [
       "cao",
-      "That is a private book. Take it down. Take all of them down."
+      "That's a private ledger. Tear it down. Tear every last sheet down!"
      ]
     ]
    },
@@ -2874,7 +3314,7 @@
     "says": [
      [
       "rong",
-      "There are four hundred, Excellency. There's one on your own door."
+      "There are four hundred copies pasted up, Excellency. Including one on your own front door."
      ]
     ]
    },
@@ -2891,7 +3331,7 @@
     "says": [
      [
       "w",
-      "Read the next line, old man. Louder."
+      "Read the next line, grandfather — louder!"
      ]
     ]
    },
@@ -2908,7 +3348,7 @@
     "says": [
      [
       "rong",
-      "Come with me, please. It will be an honour."
+      "Step along with us, Excellency. It'll be an honour."
      ]
     ]
    },
@@ -3055,7 +3495,7 @@
     "says": [
      [
       "cao",
-      "Rice, nine thousand one hundred bushels. Reported to the Emperor: none."
+      "Millet, nine thousand one hundred bushels. Reported to the Emperor: none."
      ]
     ]
    },
@@ -3083,7 +3523,7 @@
     "says": [
      [
       "cao",
-      "Wheat, three thousand and forty. Reported: none. General Wu, nine letters. Answered: none."
+      "Wheat, three thousand and forty bushels. Reported: none. General Wu, nine letters. Answered: none."
      ]
     ]
    },
@@ -3100,7 +3540,7 @@
     "says": [
      [
       "o",
-      "He reads it nicely."
+      "Reads with real polish, doesn't he?"
      ]
     ]
    },
@@ -3117,7 +3557,7 @@
     "says": [
      [
       "p",
-      "He ought to. He wrote it."
+      "Ought to. He drafted every word."
      ]
     ]
    },
@@ -3235,7 +3675,7 @@
     "says": [
      [
       "wen",
-      "I've read all of it. Every order in eleven years. The lists, the grain, the army, the powder. He wrote each one himself."
+      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's starved border, Lin's arrest, the sealed granaries."
      ]
     ]
    },
@@ -3252,7 +3692,7 @@
     "says": [
      [
       "wen",
-      "But look at the red mark at the end. He never signed. He couldn't. An order without that mark is only paper."
+      "Cao drafted every single one. Now look at the vermilion approval mark in the last column — without imperial red ink, a steward's order is scrap paper."
      ]
     ]
    },
@@ -3269,7 +3709,7 @@
     "says": [
      [
       "me",
-      "And whose mark is it?"
+      "Emperor Zhao's red ink."
      ]
     ]
    },
@@ -3286,7 +3726,7 @@
     "says": [
      [
       "wen",
-      "It's the same hand on every page. It's the Emperor's."
+      "On every single page — sent south to Lingzhou and stamped back in Emperor Zhao's own hand."
      ]
     ]
    },
@@ -3303,7 +3743,7 @@
     "says": [
      [
       "yan",
-      "The Emperor? He's a man on a coin. I didn't think that he had hands."
+      "The Emperor? He's just a face on a copper coin — didn't know he actually held a brush."
      ]
     ]
    },
@@ -3320,7 +3760,7 @@
     "says": [
      [
       "me",
-      "Somebody put that paper in front of him four thousand times. I want to know if he ever read one."
+      "Four thousand orders across eleven years. I want to know if he ever read a single one."
      ]
     ]
    },
@@ -3416,7 +3856,7 @@
     "says": [
      [
       "wen",
-      "I've read all of it. Every order in eleven years. The lists, the grain, the army, the powder. He wrote each one himself."
+      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's starved border, Lin's arrest, the sealed granaries."
      ]
     ]
    },
@@ -3433,7 +3873,7 @@
     "says": [
      [
       "wen",
-      "But look at the red mark at the end. He never signed. He couldn't. An order without that mark is only paper."
+      "Cao drafted every single one. Now look at the vermilion approval mark in the last column — without imperial red ink, a steward's order is scrap paper."
      ]
     ]
    },
@@ -3450,7 +3890,7 @@
     "says": [
      [
       "me",
-      "And whose mark is it?"
+      "Emperor Zhao's red ink."
      ]
     ]
    },
@@ -3467,7 +3907,7 @@
     "says": [
      [
       "wen",
-      "It's the same hand on every page. It's the Emperor's."
+      "On every single page — sent south to Lingzhou and stamped back in Emperor Zhao's own hand."
      ]
     ]
    },
@@ -3484,7 +3924,7 @@
     "says": [
      [
       "me",
-      "Somebody put that paper in front of him four thousand times. I want to know if he ever read one."
+      "Four thousand orders across eleven years. I want to know if he ever read a single one."
      ]
     ]
    },
@@ -3575,11 +4015,11 @@
     "says": [
      [
       "me",
-      "Every order in eleven years. Cao wrote all of them himself."
+      "Rong's clerks emptied Cao's library after he fell. Eleven years of famine orders — Stone Ford, Wu's border, Lin's arrest, the sealed granaries — all in Cao's hand."
      ],
      [
       "me",
-      "But he never signed one. The red mark at the end is always the same, and it isn't his. It's the Emperor's."
+      "And on every line sits Emperor Zhao's vermilion approval mark, sent back from Lingzhou."
      ]
     ]
    },
@@ -3847,7 +4287,7 @@
     "says": [
      [
       "o",
-      "The palace gate. It's open. I'm seventy-one, and I've never seen what is behind it."
+      "The palace gate's wide open. Seventy-one years in Yunjing, and I've never seen past those pillars."
      ]
     ]
    },
@@ -3864,7 +4304,7 @@
     "says": [
      [
       "w",
-      "Is he coming out?"
+      "Is anyone even inside?"
      ]
     ]
    },
@@ -3881,7 +4321,7 @@
     "says": [
      [
       "g",
-      "There's nobody to come out. His Majesty has been in Lingzhou since the autumn. It's warmer there."
+      "Empty since autumn, auntie. His Majesty winters south in Lingzhou's Jade Palace — Cao just ran the couriers downriver."
      ]
     ]
    },
@@ -3898,7 +4338,7 @@
     "says": [
      [
       "me",
-      "Lingzhou. I've been looking at his wall since the first day."
+      "Lingzhou's Jade Palace. Every vermilion mark in Cao's ledger came back from behind those walls. Time to go back and ask Zhao the truth."
      ]
     ]
    },
@@ -3982,11 +4422,11 @@
     "says": [
      [
       "me",
-      "Four walls, a stove, and a green flag."
+      "Four walls, a stove, and a green flag out front."
      ],
      [
       "me",
-      "It's the first place in this city where nobody has written down my name."
+      "First room in Yunjing where nobody logged my name."
      ]
     ]
    },
@@ -4082,7 +4522,7 @@
     "says": [
      [
       "ferryman",
-      "Do you smell that? That's rice. I'd forgotten that a whole street can smell of rice."
+      "Smell that? Fresh rice. Forgot a whole street could smell like supper."
      ]
     ]
    },
@@ -4099,7 +4539,7 @@
     "says": [
      [
       "me",
-      "Won't they look for it?"
+      "Won't Cao's watch search the Reeds?"
      ]
     ]
    },
@@ -4116,7 +4556,7 @@
     "says": [
      [
       "ferryman",
-      "They'd have to look in 160 pots. And by tomorrow it will all be gone. Here, sit down. There's a bowl for you too."
+      "They'd have to search 160 cookpots, and by sunrise there won't be a grain left. Pull up a stool — got a hot bowl for you."
      ]
     ]
    },
@@ -4246,7 +4686,7 @@
     "says": [
      [
       "yan",
-      "Good. I thought that I was getting old. I'm glad you don't give up. Most people wave from the first roof and go home."
+      "Good — started worrying I was getting old. Glad you didn't quit; most folks wave from the first roof and climb back down."
      ]
     ]
    },
@@ -4263,7 +4703,7 @@
     "says": [
      [
       "me",
-      "Do you ever stop?"
+      "Do you ever sit still?"
      ]
     ]
    },
@@ -4280,7 +4720,7 @@
     "says": [
      [
       "yan",
-      "In the evening I sit at the teahouse with Wen. She talks, and I eat. Come by some time."
+      "Evenings at the teahouse with Wen. She talks, I eat. Drop by sometime."
      ]
     ]
    },
@@ -4379,7 +4819,7 @@
     "says": [
      [
       "wen",
-      "There's a note at the bottom. It says: Wen, stop copying, and write something."
+      "There was a note at the bottom of the box: 'Wen — stop copying other people's words and write something of your own.'"
      ]
     ]
    },
@@ -4413,7 +4853,7 @@
     "says": [
      [
       "wen",
-      "I've been trying since you sat down. I've got one line. It's about a man who comes to a teahouse and never drinks his tea."
+      "Been trying since you sat down. Got one line so far — about a man who walks into a teahouse and never touches his cup."
      ]
     ]
    },
@@ -4512,7 +4952,7 @@
     "says": [
      [
       "feng",
-      "My teacher said that there are only two kinds of fights. The ones that people watch, and the ones that nobody should have to."
+      "My old master said there are only two kinds of fights: the ones crowds pay to watch, and the ones nobody should ever have to fight."
      ]
     ]
    },
@@ -4546,7 +4986,7 @@
     "says": [
      [
       "feng",
-      "I haven't decided. But if you ever get tired of the second kind, I've got a robe in your size."
+      "Haven't decided. If you ever get tired of the second kind, though, I've got a silk robe in your size."
      ]
     ]
    },
@@ -4713,7 +5153,7 @@
     "says": [
      [
       "w",
-      "He was so angry! Where did they find him?"
+      "He looked furious! Where on earth did they cast him?"
      ]
     ]
    },
@@ -4730,7 +5170,7 @@
     "says": [
      [
       "feng",
-      "Bow again. They'll stop when you look bored."
+      "Bow again. They'll quit cheering once you look bored."
      ]
     ]
    },
@@ -4747,7 +5187,7 @@
     "says": [
      [
       "me",
-      "How long do I have to stand here?"
+      "How long do I have to stand out here?"
      ]
     ]
    },
@@ -4764,7 +5204,7 @@
     "says": [
      [
       "feng",
-      "I've been standing here for eighteen years."
+      "I've been standing up here eighteen years."
      ]
     ]
    },
@@ -4787,6 +5227,207 @@
       1.3,
       2.4
      ],
+     "fov": 42
+    }
+   }
+  ]
+ },
+ "end_kill_box": {
+  "ends": "kill_box",
+  "place": "guild_yard",
+  "cast": {
+   "me": {
+    "me": true
+   },
+   "a": {
+    "role": "guard",
+    "seed": 221,
+    "hold": "spear",
+    "name": ""
+   },
+   "b": {
+    "role": "guard",
+    "seed": 222,
+    "hold": "spear",
+    "name": ""
+   },
+   "d": {
+    "role": "guard",
+    "seed": 223,
+    "hold": "spear",
+    "name": ""
+   },
+   "f": {
+    "role": "guard",
+    "seed": 224,
+    "hold": "spear",
+    "name": ""
+   },
+   "h": {
+    "role": "guard_captain",
+    "seed": 225,
+    "hold": "sword",
+    "name": ""
+   }
+  },
+  "shots": [
+   {
+    "fade": "in",
+    "time": 3.6,
+    "put": [
+     [
+      "me",
+      [
+       0.2,
+       6.4
+      ],
+      16,
+      "idle"
+     ],
+     [
+      "a",
+      [
+       -1.9,
+       4.4
+      ],
+      20,
+      "guard"
+     ],
+     [
+      "b",
+      [
+       2.3,
+       4.9
+      ],
+      -40,
+      "guard"
+     ],
+     [
+      "d",
+      [
+       -3.0,
+       8.0
+      ],
+      110,
+      "guard"
+     ],
+     [
+      "f",
+      [
+       3.8,
+       1.6
+      ],
+      -60,
+      "guard"
+     ],
+     [
+      "h",
+      [
+       0.5,
+       2.6
+      ],
+      0,
+      "guard"
+     ]
+    ],
+    "fall": [
+     [
+      0.0,
+      "a"
+     ],
+     [
+      0.0,
+      "b"
+     ],
+     [
+      0.0,
+      "d"
+     ],
+     [
+      0.7,
+      "f"
+     ],
+     [
+      0.0,
+      "h"
+     ]
+    ],
+    "cam": {
+     "from": [
+      5.4,
+      3.3,
+      12.6
+     ],
+     "to": [
+      4.4,
+      2.5,
+      11.4
+     ],
+     "look": [
+      0.1,
+      0.9,
+      5.6
+     ],
+     "fov": 42
+    }
+   },
+   {
+    "cam": {
+     "from": [
+      1.55,
+      1.55,
+      7.8
+     ],
+     "look": "me",
+     "fov": 30
+    },
+    "says": [
+     [
+      "me",
+      "Eight spears in a walled yard, and they thought locking the gate meant I was trapped."
+     ],
+     [
+      "me",
+      "Fresh magazine seated. These men really have no idea what century they just picked a fight with."
+     ]
+    ]
+   },
+   {
+    "fade": "out",
+    "time": 4.2,
+    "put": [
+     [
+      "me",
+      [
+       0.2,
+       7.0
+      ],
+      0,
+      "idle"
+     ]
+    ],
+    "go": [
+     [
+      "me",
+      [
+       0.0,
+       13.0
+      ],
+      1.4
+     ]
+    ],
+    "cam": {
+     "from": [
+      -2.4,
+      1.5,
+      1.4
+     ],
+     "to": [
+      -2.8,
+      3.0,
+      0.4
+     ],
+     "look": "me",
      "fov": 42
     }
    }

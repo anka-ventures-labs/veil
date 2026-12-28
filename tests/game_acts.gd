@@ -169,7 +169,7 @@ func _the_end_of_the_farm() -> void:
 		check(told.slice(0, 4) == want, "%s: its scene, the road, the card, and the next title" % row[1], told)
 		check("levy_order" in game.state.papers and game.missions.doing("barrow") and game.state.missions.closed == [1], "%s: the orders are in his bag and the road is open" % row[1], game.state.missions)
 		var s: Dictionary = game.acts.summary(1)
-		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [4, 4] and s.sides.open == ["Owens's Pack", "A Maker's Hands"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
+		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [4, 4] and s.sides.open == ["Owens's Pack"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
 		check(s.places.any(func(p: Array) -> bool: return p[0] == "Stone Ford" and (p[1] < 0) == (row[1] == "left")), "%s: and what the village thinks" % row[1], s.places)
 		# What the farm lost is missed at the market.
 		had = game.state.bag.coin

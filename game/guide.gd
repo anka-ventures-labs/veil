@@ -207,11 +207,14 @@ func look() -> void:
 		return
 	var end: Vector3 = game.ways.nearest(to.at)
 	var way: PackedVector3Array = game.ways.find(me, end)
-	# A way that ends far from where it should is worse than none.
-	if way.size() < 2 or way[-1].distance_to(end) > 12.0: return
+	if way.size() < 2: return
+	# For rooftop, tower, or ship targets, still lead to the base if the trail brings us closer.
+	var far: bool = way[-1].distance_to(end) > 12.0
+	if far and way[-1].distance_to(end) >= me.distance_to(end) - 2.0: return
 	route = way
 	metres = 0.0
 	for i in range(1, way.size()): metres += way[i - 1].distance_to(way[i])
+	if far: metres += way[-1].distance_to(to.at)
 
 
 func tick(dt: float) -> void:

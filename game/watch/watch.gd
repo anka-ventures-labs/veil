@@ -333,7 +333,7 @@ func suspicion_of(at: Vector3) -> float:
 
 func lanterns(night: float) -> void:
 	for g in guards:
-		var want: bool = night > 0.5 and g.up() and g.visible and g.away < 70.0 and g.id % 2 == 0
+		var want: bool = night > 0.5 and g.up() and g.visible and g.away < 70.0 and g.id % 2 == 0 and not str(g.get_meta("stage", "")).begins_with("salt_blackout.")
 		if want and g.lantern == null:
 			g.lantern = OmniLight3D.new()
 			g.lantern.position = Vector3(0.35, 1.1, -0.3)

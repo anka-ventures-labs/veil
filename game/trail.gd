@@ -1,7 +1,9 @@
 extends Node3D
 ## Arrowheads on the ground along the way to the target, from a step ahead of
 ## the player to as far as he would look for a path. Can be turned off.
+## Among doubles it ends in the midst of them, and does not say which is the real one.
 
+const ActCard := preload("res://ui/act_card.gd")
 const STEP := 1.5
 const FROM := 2.2
 const TO := 30.0
@@ -42,8 +44,33 @@ func _process(dt: float) -> void:
 	_lay()
 
 
+## Where the mission goes, for the arrows and the small map: guide.gd's target. Of one
+## among doubles it is the middle of them all, and `wide` how far they stand from it.
+static func target(of: Node3D) -> Dictionary:
+	var to: Dictionary = of.guide.target()
+	var same := ActCard.alike(of)
+	if to.is_empty() or same.is_empty() or to.at.distance_to(same[0].global_position) > 1.5: return to
+	to.at = same.reduce(func(sum: Vector3, g: Node3D) -> Vector3: return sum + g.global_position, Vector3.ZERO) / same.size()
+	to.wide = same.reduce(func(most: float, g: Node3D) -> float: return maxf(most, g.global_position.distance_to(to.at)), 0.0) + 1.5
+	return to
+
+
+## The way there. It was found to the one who counts, up to a second ago: among
+## doubles what lies within their ring is left out. Whoever stands in it needs none.
+static func way_to(of: Node3D, to: Dictionary) -> PackedVector3Array:
+	var way: PackedVector3Array = of.guide.route
+	if not to.has("wide"): return way
+	var out := PackedVector3Array()
+	if of.player.global_position.distance_to(to.at) <= to.wide: return out
+	for p in way:
+		if p.distance_to(to.at) <= to.wide: break
+		out.append(p)
+	if not out.is_empty(): out.append(to.at)
+	return out
+
+
 func _lay() -> void:
-	var way: PackedVector3Array = game.guide.route
+	var way := way_to(game, target(game))
 	var n := 0
 	if way.size() > 1 and game.guide.metres > 5.0:
 		var me: Vector3 = game.player.global_position

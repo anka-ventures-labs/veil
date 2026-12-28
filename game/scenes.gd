@@ -511,7 +511,7 @@ func strike(id: String) -> void:
 
 
 ## Main tells of everyone who falls.
-func fell(who: Node3D, dead: bool) -> void:
+func fell(who: Node3D, dead: bool, how := "") -> void:
 	if not who.has_meta("stage"): return
 	var tag: String = who.get_meta("stage")
 	game.state.facts[tag + ".down"] = true
@@ -527,7 +527,8 @@ func fell(who: Node3D, dead: bool) -> void:
 		_finish(id, "clear")
 		_send_off(id, 3.0)
 		return
-	if s.row.get("breaks", "") == tag.get_slice(".", 1) and dead and not game.state.know(id + ".seen"):
+	var loud_or_far: bool = how in ["shot", "blast"] or game.player.global_position.distance_to(who.global_position) >= 18.0
+	if s.row.get("breaks", "") == tag.get_slice(".", 1) and dead and not game.state.know(id + ".seen") and loud_or_far:
 		_finish(id, "ran")
 		for other: Variant in s.who.values():
 			if is_instance_valid(other) and other != who and other.up():

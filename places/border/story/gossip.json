@@ -17,15 +17,15 @@
   "lines": [
    [
     0,
-    "Three months without wages. Wu says the silver's on the road."
+    "Not a copper since the seventh month. Wu swears the silver's on the road."
    ],
    [
     1,
-    "You guard that road. Have you seen a pay cart?"
+    "Three pay caravans rolled through the gate — and vanished inside the fort."
    ],
    [
     0,
-    "I've seen two weddings and a very slow goat."
+    "All I've seen out here is two weddings and a very slow goat."
    ]
   ],
   "gives": []
@@ -48,15 +48,15 @@
   "lines": [
    [
     0,
-    "I bring straw to the fort every morning. Anyone can walk up the main street in daylight."
+    "I haul straw up to the fort every morning. Nobody stops you on the main street in daylight."
    ],
    [
     1,
-    "How do I get round the back?"
+    "How do you slip round the back?"
    ],
    [
     0,
-    "Take the north lane by the wall. The sentries watch the gate."
+    "Take the north lane along the wall. The sentries only watch the front gate."
    ]
   ],
   "gives": []
@@ -79,19 +79,19 @@
   "lines": [
    [
     0,
-    "Did you see smoke from the beacons on the way in?"
+    "See any smoke from the beacon towers on the road in?"
    ],
    [
     1,
-    "Two towers didn't even have men on them."
+    "Two of them didn't even have lookouts on the roof."
    ],
    [
     0,
-    "Where did the sentries go?"
+    "Where'd the garrison pull them?"
    ],
    [
     1,
-    "Try the camp. They're calling everybody back."
+    "Straight into camp. They're mustering every company for a march."
    ]
   ],
   "gives": []
@@ -115,19 +115,19 @@
   "lines": [
    [
     0,
-    "They sent me here for a fortnight. My son's two months old now."
+    "They called me up for a fortnight. My son's two months old now and I've never held him."
    ],
    [
     1,
-    "What's keeping us here?"
+    "No pay since the seventh month, and no leave either."
    ],
    [
     0,
-    "Wu hasn't told us which way we're marching."
+    "Wu still hasn't said which way we're marching."
    ],
    [
     1,
-    "There's only one road with food at the end of it."
+    "Only one road has grain at the end of it — and it leads straight to our own families."
    ]
   ],
   "gives": []
@@ -151,15 +151,15 @@
   "lines": [
    [
     0,
-    "He was back at the shrine last night. Stayed till dawn."
+    "He was back outside the shrine last night. Stood there till dawn."
    ],
    [
     1,
-    "General Wu? What did he pray for?"
+    "General Wu? What does he pray for?"
    ],
    [
     0,
-    "I heard him reading the names of the dead. He knew which ones had children."
+    "He was reading the names of the dead aloud. Knew which ones left children behind."
    ]
   ],
   "gives": []
@@ -183,23 +183,23 @@
   "lines": [
    [
     0,
-    "My wife wants to know when I'm coming home."
+    "My wife wrote asking when I'm coming home."
    ],
    [
     1,
-    "Soon. We're marching on Lingzhou."
+    "Soon enough. Word is we're marching on Lingzhou."
    ],
    [
     0,
-    "My family lives there. Why would we attack our own city?"
+    "My family lives in Lingzhou! Why would we sack our own city?"
    ],
    [
     1,
-    "They have grain. We haven't eaten in two days."
+    "Because we haven't been paid since the seventh month or eaten in two days — and Inspector Pei swears Lingzhou stole our grain."
    ],
    [
     0,
-    "Then why does the notice at the inn say we're hunting a ghost?"
+    "Then why does the notice at the inn blame some outlander Mountain Ghost nobody can even place on a map?"
    ]
   ],
   "gives": [
@@ -226,19 +226,19 @@
   "lines": [
    [
     0,
-    "Why does Inspector Pei need two men to guard a bundle of letters?"
+    "Why does Inspector Pei need two palace guards watching a bundle of old letters?"
    ],
    [
     1,
-    "He feeds us meat. You fancy going back to gruel?"
+    "He feeds us roast meat while the garrison chews gruel. You eager to trade back?"
    ],
    [
     0,
-    "All nine have Wu's seal. Pei was supposed to send them south."
+    "All nine carry General Wu's seal — begging the throne for wages and food. Pei never sent one."
    ],
    [
     1,
-    "Keep your voice down. Leave them on the table in the officers' tent by the camp entrance."
+    "Keep your voice down. Drop them on the table in the officers' tent by the camp entrance."
    ]
   ],
   "gives": [
@@ -265,15 +265,15 @@
   "lines": [
    [
     0,
-    "A whole company passed me on the road this morning. Singing, would you believe it?"
+    "A whole company passed me on the road at sunrise. Singing, would you believe it?"
    ],
    [
     1,
-    "Did they take anything?"
+    "Did they take anything off your cart?"
    ],
    [
     0,
-    "One asked me for directions. Four years on the frontier and he'd forgotten the way home."
+    "Paid in silver, then asked for directions. Four years on the frontier and the poor bastard forgot the way home."
    ]
   ],
   "gives": []

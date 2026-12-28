@@ -1,6 +1,10 @@
 extends "res://ui/ink.gd"
 ## The streets round the player, turned so that ahead is up: houses, walls,
-## water, roads, the way to go in gold, and every guard about.
+## water, roads, the way to go in gold, and every guard about. Among doubles it
+## shows all of them alike, and the way into the midst of them.
+
+const ActCard := preload("res://ui/act_card.gd")
+const Trail := preload("res://game/trail.gd")
 
 ## Pixels a metre, in town and in the open country.
 const NEAR := 1.75
@@ -79,7 +83,8 @@ func _draw() -> void:
 		if HUE.has(a.kind): draw_rect(Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind])
 	for r in _roads: draw_polyline(r, Color("8a7a5c"), 3.0)
 	for h in _close: draw_colored_polygon(h.pts, h.hue)
-	var way: PackedVector3Array = game.guide.route
+	var to: Dictionary = Trail.target(game)
+	var way: PackedVector3Array = Trail.way_to(game, to)
 	if way.size() > 1:
 		var line := PackedVector2Array([me])
 		for i in range(1, way.size()): line.append(Vector2(way[i].x, way[i].z))
@@ -118,14 +123,14 @@ func _draw() -> void:
 	# Whom it is about in the street, and who runs to tell.
 	var others: Array = game.watch.tellers().map(func(w: Node3D) -> Array: return [w, Color("f0a24a")])
 	var one: Dictionary = game.encounters.marked()
-	for o: Node3D in game.guide.objects(): others.append([o, RED if o.get("away") != null and o.is_in_group("watch") else GOLD])
+	for o: Node3D in ActCard.aims(game): others.append([o, RED if o.get("away") != null and o.is_in_group("watch") else GOLD])
 	if not one.is_empty(): others.append([one.who, Color("7fd0e8")])
 	for o: Array in others:
 		var at_: Vector2 = (turn * Vector2(o[0].global_position.x, o[0].global_position.z)).clamp(Vector2(9, 9), size - Vector2(9, 9))
 		draw_circle(at_, 6.5, INK)
 		draw_circle(at_, 5.0, o[1])
-	var to: Dictionary = game.guide.target()
-	if not to.is_empty():
+	# Each of them has his own mark.
+	if not to.is_empty() and not to.has("wide"):
 		var q: Vector2 = turn * Vector2(to.at.x, to.at.z)
 		var edge := Rect2(Vector2.ZERO, size).grow(-11)
 		if not edge.has_point(q):

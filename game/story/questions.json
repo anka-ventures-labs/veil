@@ -1,7 +1,7 @@
 [
 {"who":"watch","when":["doing second_column"],"line":"The yamen has a back door. Lift it by the handle. The bar's broken.","gives":["note Lift the yamen's rear door to get inside."]},
 {"who":"watch","when":["doing only_door"],"line":"Jin watches the scales every morning from nine till noon. Try the middle store.","gives":["fact jin.hours"]},
-{"who":"watch","when":["doing names"],"line":"They collect patients on the first night of the month. Second watch. I only hold the horses.","gives":["fact qiao.listed"]},
+{"who":"watch","when":["doing names"],"line":"They collect the hospice patients on the first night of the month, second watch. The palace clerk left the arrest list in the archive library — I only hold the horses!","gives":["fact qiao.listed"]},
 {"who":"watch","when":["doing nine_letters"],"line":"Ask Wu when we're getting paid. We haven't seen a coin since the seventh month.","gives":["fact wu.unpaid"]},
 {"who":"watch","when":["doing thunder_master"],"line":"The foreigner? On the ship without a lamp! At the last pier! He never stops talking!","gives":["note Pike is on the ship at the pier farthest to the east."]},
 {"who":"watch","when":["doing steward"],"line":"He pays us nothing! Ask Captain Rong, he drinks at the wine house every evening! He'd open the gate for a hot meal!","gives":["note Captain Rong sits outside the wine house on the avenue from 18:00 to 23:00."]},

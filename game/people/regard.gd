@@ -17,6 +17,9 @@ const MOST := 10
 const AGAIN := 480.0
 const ASK := 6
 const WED := 9
+## Weddings are held before the gate of the temple. Where a lane is too narrow for the
+## guests: the place, and how much farther out from it everybody stands.
+const WED_AT := {"capital": ["pagoda", 6.0]}
 const PRESENTS := ["haws", "ribbon", "strings", "bun", "medicine", "hairpin"]
 
 var game: Node3D
@@ -64,7 +67,7 @@ func next(id: String) -> String:
 	if row.get("court", false) and not open(id): return "Help her first: the mission \"%s\"." % game.missions.row(row.after).title
 	if row.get("court", false):
 		if wed(id): return "You are married."
-		if loved(id): return "To marry her: be very close, bring a jade hairpin, and have a workshop at your hideout." if much(id) < WED or not game.state.has("hairpin", 1) or game.state.tier < 2 else "Ask her to marry you."
+		if loved(id): return "To marry her: be very close, bring a jade hairpin, and have a workshop at your hideout." if much(id) < WED or not game.state.has("hairpin", 1) or not _workshop() else "Ask her to marry you."
 		if row.has("mission"): return "Presents and talk bring you closer. Her side missions do the rest."
 		return "Talk, flirt and bring presents. When she is close to you, ask her to be with you." if much(id) < ASK else "Ask her to be with you."
 	return "Talk, and bring a present now and then."
@@ -227,8 +230,13 @@ func _stay(id: String) -> void:
 	game.speak("")
 
 
+## A house to bring her to, in whichever town he built it: `tier` is only of the place he is in.
+func _workshop() -> bool:
+	return game.state.tier >= 2 or game.state.know("has.workshop")
+
+
 func _marry(id: String) -> void:
-	if game.state.tier < 2:
+	if not _workshop():
 		menu(id, "Where would we live? Build us something with a proper roof first.")
 		return
 	if not game.state.has("hairpin", 1):
@@ -306,14 +314,33 @@ func _confidences(scenes: Dictionary, id: String) -> void:
 		var key := "confidence_%s_%d" % [id, (i + 1) * 2]
 		var lines: Array = confidences[id][i]
 		var side := 1.0 if i % 2 == 0 else -1.0
-		# Keep the camera on the same side of the eyeline across the reverse.
+		# From the one side or the other, and closer where there is no room: cinema.gd takes the clearest.
+		var takes: Array = []
+		for near: float in [1.0, 0.8, 0.6]: for s: float in [side, -side]: takes.append(_talk_from(id, lines, s, near))
 		scenes[key] = {"place": "", "quiet": true, "cast": {"me": {"me": true}, id: {"who": id}},
-			"only": ["!" + id + ".dead", "!" + key], "then": ["fact " + key], "shots": [
-			{"time": 1.6, "fade": "in", "put": [["me", [0, 1.2], 180, "idle"], [id, [0, 0], 0, "idle"]],
-				"eyes": [["me", id], [id, "me"]], "cam": {"from": [side * 2.2, 1.6, 1.2], "to": [side * 1.9, 1.5, 1.1], "look": [0, 1.38, 0.6], "fov": 42}},
-			{"cam": {"from": [side * 0.64, 1.56, 1.49], "look": id, "fov": 32}, "says": [[id, lines[0]]]},
-			{"cam": {"from": [side * 0.7, 1.57, -0.28], "look": "me", "fov": 30}, "says": [["me", lines[1]]]},
-			{"time": 2.0, "fade": "out", "cam": {"from": [side * 1.9, 1.6, 0.5], "to": [side * 2.35, 1.65, 0.9], "look": [0, 1.32, 0.6], "fov": 42}}]}
+			"only": ["!" + id + ".dead", "!" + key], "then": ["fact " + key], "takes": takes, "shots": takes[0]}
+
+
+## Two people face to face, seen from one side of them and, by `near`, from less far
+## away with a wider lens. The camera stays on that side of the eyeline throughout.
+func _talk_from(id: String, lines: Array, side: float, near: float) -> Array:
+	var wide := side * near
+	var over := side * lerpf(0.45, 1.0, near)
+	var fov := 42.0 + (1.0 - near) * 42.0
+	return [
+		{"time": 1.6, "fade": "in", "put": [["me", [0, 1.2], 180, "idle"], [id, [0, 0], 0, "idle"]],
+			"eyes": [["me", id], [id, "me"]], "cam": {"from": [wide * 2.2, 1.6, 1.2], "to": [wide * 1.9, 1.5, 1.1], "look": [0, 1.38, 0.6], "fov": fov}},
+		{"cam": {"from": [over * 0.64, 1.56, 1.49], "look": id, "fov": 32}, "says": [[id, lines[0]]]},
+		{"cam": {"from": [over * 0.7, 1.57, -0.28], "look": "me", "fov": 30}, "says": [["me", lines[1]]]},
+		{"time": 2.0, "fade": "out", "cam": {"from": [wide * 1.9, 1.6, 0.5], "to": [wide * 2.35, 1.65, 0.9], "look": [0, 1.32, 0.6], "fov": fov}}]
+
+
+## The same pictures, everybody and the camera so many metres farther out.
+static func _farther(shots: Array, by: float) -> Array:
+	for s: Dictionary in shots:
+		for p: Array in s.get("put", []): p[1][1] += by
+		for point: String in ["from", "to", "look"]: if s.cam.get(point) is Array: s.cam[point][2] += by
+	return shots
 
 
 ## A kiss where they stand, and a wedding in front of the temple.
@@ -339,9 +366,10 @@ func scenes_for(book_: Dictionary) -> void:
 		for i in 6:
 			guests["g%d" % i] = {"role": ["townswoman", "townsman", "farmer", "elder", "townswoman", "servant"][i], "seed": 210 + i, "name": ""}
 			put.append(["g%d" % i, [(-1.0 if i % 2 else 1.0) * (2.0 + 0.35 * (i % 3)), 3.9 + 1.0 * int(i / 2.0)], 90 if i % 2 else 270, "listen"])
-		book_["wed_" + id] = {"place": "temple_gate", "hour": 16.5, "cast": guests, "shots": [
+		var at: Array = WED_AT.get(game.state.place, ["temple_gate", 0.0])
+		book_["wed_" + id] = {"place": at[0], "hour": 16.5, "cast": guests, "shots": _farther([
 			{"fade": "in", "time": 4.5, "put": put, "cue": [[0.4, "drum"]], "cam": {"from": [3.6, 2.4, 10.4], "to": [2.4, 2.0, 9.4], "look": [0, 1.2, 4.8], "fov": 40}},
 			{"cam": {"from": [0.9, 1.55, 5.0], "look": "m", "fov": 30}, "says": [["m", "Bow to heaven and earth."]], "act": [[0.9, "me", "bow"], [0.9, id, "bow"]], "time": 3.2},
 			{"cam": {"from": [-3.2, 1.5, 5.2], "to": [-2.9, 1.5, 5.0], "look": [0, 1.3, 5.2], "fov": 34}, "says": [["m", "Bow to your families, and to those who are not here."]], "act": [[0.9, "me", "bow"], [0.9, id, "bow"]], "time": 3.6},
 			{"put": [["me", [-0.5, 5.4], 90, "idle"], [id, [0.5, 5.4], 270, "idle"]], "cam": {"from": [0.2, 1.5, 7.9], "to": [0.1, 1.5, 7.5], "look": [0, 1.35, 5.4], "fov": 32}, "says": [["m", "And bow to each other. That's it. You're married."]], "act": [[0.9, "me", "bow"], [0.9, id, "bow"]], "time": 4.4},
-			{"fade": "out", "time": 4.4, "put": [["me", [-0.20, 5.4], 90, "hold_her"], [id, [0.20, 5.4], 270, "hold_him"]], "cue": [[0.3, "drum"], [1.1, "drum"], [1.9, "drum"]], "cam": {"from": [0.9, 1.7, 8.2], "to": [2.4, 3.6, 11.4], "look": [0, 1.4, 5.4], "fov": 38}}]}
+			{"fade": "out", "time": 4.4, "put": [["me", [-0.20, 5.4], 90, "hold_her"], [id, [0.20, 5.4], 270, "hold_him"]], "cue": [[0.3, "drum"], [1.1, "drum"], [1.9, "drum"]], "cam": {"from": [0.9, 1.7, 8.2], "to": [2.4, 3.6, 11.4], "look": [0, 1.4, 5.4], "fov": 38}}], at[1])}

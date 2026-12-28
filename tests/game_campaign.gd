@@ -7,7 +7,7 @@ extends "res://tests/game_lab.gd"
 const BY_CODE := ["did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass",
 	# riding.gd says these.
 	"did.mounted", "did.called", "did.stabled", "horse.came", "horse.dead"]
-const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "above", "aboard", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built"]
+const WORDS := ["hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "above", "aboard", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built", "dark", "blackout"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor", "if"]
 
 
@@ -216,7 +216,7 @@ func _condition(line: String, from: String) -> void:
 	elif not w[0] in WORDS: _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["mission", "doing"] and game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 	elif w[0] == "paper" and not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
-	elif w[0] in ["near", "above", "aboard"] and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
+	elif w[0] in ["near", "above", "aboard", "blackout"] and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
 
 
 func _result(line: String, from: String) -> void:

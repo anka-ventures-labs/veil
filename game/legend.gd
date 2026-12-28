@@ -1,12 +1,14 @@
 extends RefCounted
-## What the city believes about the one with the lightning. Two numbers, and
+## What the city believes about the Ghost. Two numbers, and
 ## they pull apart: `fear` grows from what nobody can explain, `known` from
 ## what somebody saw. Fear makes the watch hesitate and keeps men out of dark
 ## lanes. Being known puts up posts, lamps and drawings of a face.
 
-const NAMES := ["Nobody", "Dry Thunder", "The Lightning Ghost", "The Lightning Ghost of Cloud Mountain"]
-const SAID := ["", "In the market they have a word for it now: dry thunder.", "Nobody says \"thunder\" any more. They say \"the Lightning Ghost\", and look at the mountain.",
-	"Mothers use you to get children indoors. Officials use you to explain their honesty."]
+const NAMES := ["Nobody", "The Unseen Curse", "The Ghost", "The Ghost of Cloud Mountain"]
+const SAID := ["",
+	"At the market they whisper about witchcraft at Stone Ford — a man dropped with no arrow and nobody on the ridge.",
+	"Nobody calls it bad luck any more. Guards cross the lane at dusk and whisper about the Ghost.",
+	"Mothers use the Ghost to get children indoors. Corrupt officials check the shadows before they pocket a coin."]
 const FAME := [0.0, 0.10, 0.34, 0.72]
 ## A shot that nobody could place, by whom it struck.
 const UNSEEN := {"watch": 0.03, "figure": 0.12}
@@ -56,8 +58,9 @@ func killed(who: Node3D, how: String) -> void:
 		add("known", 0.05)
 		return
 	var kind := "watch" if who.is_in_group("watch") else ("figure" if who.is_in_group("figures") else "")
-	if kind == "": add("fear", 0.02)
-	else: add("fear", UNSEEN[kind] * (1.0 if how == "shot" else 0.5))
+	var dark := 0.02 if game.world.night > 0.5 and game.light_at(who.global_position) < 0.25 else 0.0
+	if kind == "": add("fear", 0.02 + dark)
+	else: add("fear", UNSEEN[kind] * (1.0 if how == "shot" else 0.5) + dark)
 
 
 ## A shot that struck beside a man and let him live is worth more than one

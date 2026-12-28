@@ -9,6 +9,7 @@ extends RefCounted
 ## Everything is remembered in the campaign, and can be turned off.
 
 const LEAST := 1.6
+const QUICK := 0.25
 
 var game: Node3D
 var rows: Array = []
@@ -21,17 +22,23 @@ var _turned := 0.0
 var _went := 0.0
 var _was := Vector2.ZERO
 var _at := Vector3.ZERO
+var _seeded := false
 var _did := {}
+var _ever := {}
+var _counts := {}
 
 
 func _init(of: Node3D) -> void:
 	game = of
 	rows = game.story.read("lessons")
+	for r: Dictionary in rows:
+		for w: String in r.get("done", []): _counts[w] = int(_counts.get(w, 0)) + 1
 
 
 ## Tells that something was done, by the name of its key.
 func did(what: String) -> void:
 	_did[what] = true
+	_ever[what] = true
 
 
 func knows(id: String) -> bool:
@@ -60,6 +67,12 @@ func _now(word: String) -> bool:
 		"open": return game.fight.open() != null
 		"melee": return game.fight.on() and not p.armed
 		"coming": return game.reach.coming() and not p.armed
+		"red_coming": return game.reach.red_coming() and not p.armed
+		"has_disguise": return game.state.clothes.any(func(c: String) -> bool: return c != "townsman" and c != "field")
+		"drum": return game.marks.of("drum").any(func(m: Dictionary) -> bool: return m.at.distance_to(p.global_position) < 7.0 and not game.state.know("cut." + str(m.at)))
+		"down_near": return not game.fight.hot() and game.bodies.rows.any(func(r: Dictionary) -> bool: return not r.hidden and not r.stripped and is_instance_valid(r.who) and r.who != p.carrying and game.state.elapsed - r.get("since", -9.0) > 1.0 and r.who.global_position.distance_to(p.global_position) < 3.5)
+		"hide_spot": return (_now("watched") or _now("hunted")) and p.doing != "hide" and _near_hide(p.global_position)
+		"has_gadget": return game.state.has("flash") or game.state.has("smoke") or game.state.has("cracker") or game.state.has("thunder") or game.in_hand() in ["flash", "smoke", "thunder", "stone", "cracker"]
 		"night": return game.world.night > 0.6
 		"curfew": return game.curfew()
 		"holding": return p.holding != null
@@ -71,14 +84,29 @@ func _now(word: String) -> bool:
 	return _did.has(word) or game.riding.now(word)
 
 
+func _near_hide(at: Vector3) -> bool:
+	for m: Dictionary in game.marks.of("hide"):
+		if m.at.distance_to(at) < 6.0: return true
+	for m: Dictionary in game.marks.of("barrel"):
+		if m.at.distance_to(at) < 5.0 and game.reach.room_in(m.at, 1): return true
+	for c: Dictionary in game.chests.rows:
+		if game.chests.is_stash(c) and not game.chests.fixed(c) and c.at.distance_to(at) < 5.0: return true
+	return false
+
+
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	var look := Vector2(p.yaw, p.pitch)
-	_turned += absf(wrapf(look.x - _was.x, -PI, PI)) + absf(look.y - _was.y)
-	_was = look
-	var step := p.global_position.distance_to(_at)
-	if step < 2.0: _went += step
-	_at = p.global_position
+	if not _seeded or p.gone:
+		_was = look
+		_at = p.global_position
+		_seeded = not p.gone
+	else:
+		_turned += absf(wrapf(look.x - _was.x, -PI, PI)) + absf(look.y - _was.y)
+		_was = look
+		var step := p.global_position.distance_to(_at)
+		if step < 2.0: _went += step
+		_at = p.global_position
 	if not game.settings.of("lessons") or p.gone:
 		row = {}
 		return
@@ -94,28 +122,43 @@ func tick(dt: float) -> void:
 			over = -1.0
 			_rest = 0.8
 		return
+	var learnt: bool = age >= QUICK and row.get("done", []).any(_now)
+	if learnt:
+		game.state.facts["lesson." + row.id] = true
+		over = 0.9
+		game.cues.play("choose")
+		return
 	if age < LEAST: return
-	var learnt: bool = row.get("done", []).any(_now)
 	# What it is about has gone by: a guard walked on, a rope is out of reach.
 	var past: bool = row.get("while", false) and not row.get("now", []).all(_now)
-	if learnt or (row.has("secs") and age > float(row.secs)):
+	if row.has("secs") and age > float(row.secs):
 		game.state.facts["lesson." + row.id] = true
-		over = 0.9 if learnt else 0.01
-		if learnt: game.cues.play("choose")
+		over = 0.01
 	elif past:
 		row = {}
 		_rest = 2.0
 
 
+func _already_done(r: Dictionary) -> bool:
+	if r.id in ["look", "walk"]: return false
+	for w: String in r.get("done", []):
+		if _ever.has(w) and int(_counts.get(w, 0)) == 1 and not w in ["reload", "kill", "jump"]: return true
+		if not w in ["turned", "walked", "climbed"] and not _did.has(w) and _now(w): return true
+	return false
+
+
 func _next() -> void:
-	_did.clear()
 	for r: Dictionary in rows:
 		if knows(r.id) or (r.has("after") and not knows(r.after)): continue
 		if not game.story.holds(r.get("when", [])) or not r.get("now", []).all(_now): continue
 		# Done already without being told: nothing to teach.
+		if _already_done(r):
+			game.state.facts["lesson." + r.id] = true
+			continue
 		row = r
 		age = 0.0
 		over = -1.0
 		_turned = 0.0
 		_went = 0.0
+		_did.clear()
 		return

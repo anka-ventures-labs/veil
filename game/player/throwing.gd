@@ -141,8 +141,23 @@ func _flash(at: Vector3) -> void:
 	game.cues.play("boom", at, 12.0)
 	game.fx.blast(at)
 	game.watch.noise(at, 70.0, "boom")
+	var nearest: Node3D
+	var least := INF
 	for who: Node3D in game.around(at, GLARE):
-		if who.is_in_group("watch") and who.up() and game.clear(at + Vector3(0, 0.6, 0), who.eye()): who.stun(BLIND * (1.0 - 0.4 * who.global_position.distance_to(at) / GLARE))
+		if who.is_in_group("watch") and who.up() and game.clear(at + Vector3(0, 0.6, 0), who.eye()):
+			var dist: float = who.global_position.distance_to(at)
+			who.stun(BLIND * (1.0 - 0.4 * dist / GLARE))
+			if dist < least:
+				least = dist
+				nearest = who
+	if nearest == null:
+		for who: Node3D in game.around(at, 18.0):
+			if who.is_in_group("watch") and who.up() and game.clear(at + Vector3(0, 0.6, 0), who.eye()):
+				var dist: float = who.global_position.distance_to(at)
+				if dist < least:
+					least = dist
+					nearest = who
+	if nearest: nearest.react_shock("flash")
 	var p: Node3D = game.player
 	var d: float = p.eye().distance_to(at)
 	if d < GLARE and game.clear(at + Vector3(0, 0.6, 0), p.eye()):

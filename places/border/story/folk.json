@@ -68,7 +68,7 @@
   "death": [
    "trust Caravan Inn -3",
    "fact bao.dead",
-   "note Bao Lin is dead. He kept the caravan inn."
+   "note Bao Lin is dead. The caravan inn stands empty behind a bolted door."
   ]
  },
  {
@@ -120,7 +120,7 @@
   "death": [
    "trust Market Street -3",
    "fact davud.dead",
-   "note Davud is dead. Nobody else in this market trades with strangers."
+   "note Davud is dead. Nobody else in Last Well's market trades with strangers."
   ]
  },
  {
@@ -182,7 +182,7 @@
   "death": [
    "trust The Stables -3",
    "fact gan.dead",
-   "note Old Gan is dead. He looked after the town stables."
+   "note Old Gan is dead. The town stables have lost the only man who knew every horse by name."
   ]
  },
  {
@@ -234,7 +234,7 @@
   },
   "death": [
    "trust The Stables -2",
-   "note The smith is dead."
+   "note Tie the smith is dead. His forge has gone cold."
   ]
  },
  {
@@ -289,7 +289,7 @@
    "trust Last Well -3",
    "fact ning.dead",
    "unfact love.ning",
-   "note Doctor Ning is dead. She was the only doctor in the town."
+   "note Doctor Ning is dead. Last Well has lost its only physician."
   ]
  },
  {
@@ -350,7 +350,7 @@
   },
   "death": [
    "trust War God's Shrine -3",
-   "note Brother Shan is dead."
+   "note Brother Shan is dead. The War God's Shrine stands unattended."
   ]
  },
  {
@@ -415,7 +415,7 @@
   "death": [
    "trust The Stables -2",
    "fact hu.dead",
-   "note Sergeant Hu is dead. Nobody else in this town teaches riders."
+   "note Sergeant Hu is dead. Nobody else in Last Well trains cavalry riders."
   ]
  },
  {
@@ -530,7 +530,7 @@
    "trust Caravan Inn -3",
    "fact roshan.dead",
    "unfact love.roshan",
-   "note Roshan is dead. Her caravan has nobody to lead it."
+   "note Roshan is dead. Her caravan waits in the yard without a leader."
   ]
  },
  {
@@ -636,7 +636,7 @@
    "trust Last Well -1",
    "fact nara.dead",
    "unfact love.nara",
-   "note Nara is dead. The herders have lost their best rider."
+   "note Nara is dead. The steppe herders have lost their sharpest scout."
   ]
  },
  {
@@ -681,7 +681,7 @@
   },
   "death": [
    "fact meng.dead",
-   "note Captain Meng is dead."
+   "note Captain Meng is dead. The eleven captains' petition dies with him."
   ]
  }
 ]

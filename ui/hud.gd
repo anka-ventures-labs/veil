@@ -20,6 +20,8 @@ var _ward := ""
 var _hits: Array[Dictionary] = []
 var _fallen := 0.0
 var _meter := 0.0
+## How far down the last notice reached.
+var _told := 0.0
 var _chart := Minimap.new()
 ## How white the flash has left everything.
 var _white := 0.0
@@ -174,8 +176,9 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
+## Not among doubles: the dot on it would say which of them is the real one.
 func _with_map() -> bool:
-	return visible and not (game.sparring and (game._pressure or game._pub)) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
+	return visible and not (game.sparring and (game._pressure or game._pub)) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0 and not (ActCard.boss(game) and not ActCard.alike(game).is_empty())
 
 
 ## The boxes on the screen, as they stood in the last picture. A marker at the edge
@@ -338,6 +341,8 @@ func _draw() -> void:
 		_tracked(size.y * 0.42)
 		_aimed(size.y * 0.44)
 		Trouble.marks(self, game)
+		_lesson(size.y * 0.6)
+		_objective()
 		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
@@ -369,9 +374,7 @@ func _draw() -> void:
 		Trouble.marks(self, game)
 		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
 	Stealth.draw(self, game)
-	if not glass:
-		Trouble.panel(self, game)
-	_lesson()
+	_lesson(size.y * 0.6 if glass else Trouble.panel(self, game))
 	_ward_name()
 	_lines(mid)
 	_harm(mid)
@@ -396,7 +399,7 @@ func _compass(at: Vector2) -> void:
 		else: draw_line(at + Vector2(off, -5), at + Vector2(off, 1), Color(PAPER, a * 0.6), 1.2, true)
 	diamond(at + Vector2(0, 15), 3.5, GOLD, true)
 	txt(at + Vector2(0, 38), _clock_line(), 13, Color(MUTE, 0.9), BOLD, 1, true)
-	var to: Dictionary = game.guide.target()
+	var to := _target()
 	if not to.is_empty():
 		var d: Vector3 = to.at - game.player.global_position
 		var turn := wrapf(atan2(d.x, -d.z) + game.player.yaw, -PI, PI)
@@ -407,12 +410,23 @@ func _clock_line() -> String:
 	return "Day %d    %s%s" % [game.state.day, clock(game.state.hour), "    CURFEW" if game.curfew() else ""]
 
 
+## Where the mission goes. One among doubles is not pointed out: then it is the
+## middle of them all, and `alike` says so.
+func _target() -> Dictionary:
+	var to: Dictionary = game.guide.target()
+	var same := ActCard.alike(game)
+	if to.is_empty() or same.is_empty() or to.at.distance_to(same[0].global_position) > 1.5: return to
+	to.at = same.reduce(func(sum: Vector3, g: Node3D) -> Vector3: return sum + g.global_position, Vector3.ZERO) / same.size()
+	to.alike = true
+	return to
+
+
 ## Brackets round what the mission is about, never so small that they cannot be
 ## seen, with how far it is.
 func _aimed(round_ := 0.0) -> void:
 	var view: Camera3D = game.view
 	var mid := size * 0.5
-	for o: Node3D in game.guide.objects():
+	for o: Node3D in ActCard.aims(game):
 		var tall := 0.42 if o is StaticBody3D else 1.75
 		var far: float = view.global_position.distance_to(o.global_position)
 		if far > 420.0 or o.get("away") != null and far > 60.0 and round_ <= 0.0: continue
@@ -434,10 +448,12 @@ func _aimed(round_ := 0.0) -> void:
 ## at the edge, with an arrow that says which way to turn.
 ## Through a glass it keeps within the round of it: `round_` pixels from the middle.
 func _tracked(round_ := 0.0) -> void:
-	var to: Dictionary = game.guide.target()
+	var to := _target()
 	if to.is_empty() or game.player.gone or (ActCard.boss(game) and not game.player.armed): return
 	var at: Vector3 = to.at + Vector3(0, 2.1, 0)
 	var far: float = game.player.global_position.distance_to(to.at)
+	# Each of them has his own mark.
+	if to.has("alike") and far < 150.0: return
 	var way: float = maxf(far, game.guide.metres)
 	var view: Camera3D = game.view
 	var behind: bool = view.is_position_behind(at)
@@ -445,7 +461,7 @@ func _tracked(round_ := 0.0) -> void:
 	var mid := size * 0.5
 	var room := Rect2(70, 150, size.x - 140, size.y - 400)
 	# Through a glass, and with what he will shoot before him, it is the straight line that counts.
-	var aims: Array = game.guide.objects()
+	var aims: Array = ActCard.aims(game)
 	var words := "%d m" % roundi(far if round_ > 0.0 or not aims.is_empty() else way)
 	if behind or (p.distance_to(mid) > round_ if round_ > 0.0 else not room.has_point(p)):
 		var d: Vector3 = view.global_basis.inverse() * (at - view.global_position)
@@ -470,6 +486,14 @@ func _tracked(round_ := 0.0) -> void:
 	diamond(p, 13 * pulse, Color(INK, 0.85), true)
 	diamond(p, 9.5 * pulse, GOLD, true)
 	diamond(p, 4, INK, true)
+	# On a roof, a tower or a deck, or down below: how much higher or lower.
+	var rise: float = game.beacon.rise(to.at)
+	if rise != 0.0:
+		words += "   %d m %s" % [roundi(absf(rise)), "up" if rise > 0.0 else "down"]
+		var tip := Vector2(0, -5 if rise > 0.0 else 5)
+		for i in 2:
+			var c := p + Vector2(24, (i * 2 - 1) * 5.0)
+			for pass_: Array in [[Color(INK, 0.85), 5.0], [GOLD, 2.4]]: draw_polyline(PackedVector2Array([c + Vector2(-6, 0) - tip * 0.5, c + tip * 0.5, c + Vector2(6, 0) - tip * 0.5]), pass_[0], pass_[1], true)
 	txt(p + Vector2(0, 32), words, 17, PAPER, BOLD, 1, true)
 	var goal: Dictionary = game.beacon.goal
 	var does: String = goal.get("does", to.name) if goal.get("kind", "") in ["use", "paper", "talk", "listen", "chest", "board", "shelter"] or goal.has("sleep") else to.name
@@ -663,14 +687,18 @@ func _lines(mid: Vector2) -> void:
 			txt(Vector2(mid.x, y + 2), line, 18, Color(PAPER, a), SANS, 1)
 			y -= pt(18) + 20
 	# Below the bar of whom he fights.
-	var top := 118.0 if ActCard.boss(game) == null else 172.0
+	var top := 118.0 if ActCard.boss(game) == null else 178.0
 	_objective()
 	if not game.notices.is_empty():
 		var n: Dictionary = game.notices[0]
 		var a := clampf(n.left * 2.0, 0.0, 1.0)
-		var w := width(n.text, 16, BOLD) + 40
-		draw_rect(Rect2(mid.x - w * 0.5, top - 24, w, pt(16) + 20), Color(INK, 0.82 * a))
-		txt(Vector2(mid.x, top), n.text, 16, Color(GOLD, a), BOLD, 1)
+		# Between the lesson on the left and the mission on the right: a long one breaks into lines.
+		var w := minf(width(n.text, 16, BOLD) + 40, size.x - 832.0)
+		var high := passage_high(n.text, w - 36, 16, BOLD)
+		draw_rect(Rect2(mid.x - w * 0.5, top - 24, w, high + 14), Color(INK, 0.82 * a))
+		draw_multiline_string(BOLD, Vector2(mid.x - w * 0.5 + 18, top - 17 + BOLD.get_ascent(pt(16))), n.text, HORIZONTAL_ALIGNMENT_CENTER, w - 36, pt(16), -1, Color(GOLD, a))
+		_told = top - 10 + high
+	else: _told = 0.0
 
 
 ## The mission that is followed, what to do now, how, and how far it is.
@@ -700,6 +728,8 @@ func _objective() -> void:
 		help = "Press {use} to finish." if game.fight.open() == foe else ("Counter with {counter} or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
 		way = ""
 		ways = 0
+		# Nor does this say which of them it is.
+		if game.fight.open() in ActCard.alike(game): help = "Press {use} to finish."
 	text = game.missions.said(text)
 	help = game.missions.said(help)
 	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
@@ -717,7 +747,9 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y), row.title.to_upper(), 13, GOLD, BOLD)
 		y += 10
 		if way != "":
-			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)
+			var big := 14.0
+			while big > 9.0 and width(way, big, BOLD) > wide - 28: big -= 0.5
+			txt(Vector2(x + 18, y + pt(14)), way, big, JADE, BOLD)
 			y += pt(14) + 8
 		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE if not early else MUTE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
@@ -789,7 +821,8 @@ func _flow(mid: Vector2) -> void:
 		draw_rect(Rect2(mid.x - wide * 0.5, bar.position.y, wide, 8), RED if f.strain > 0.66 else GOLD)
 		txt(Vector2(mid.x, bar.position.y - 8), "BALANCE", 12, PAPER, BOLD, 1, true)
 	if f.flow < 2 and f.charge == 0 and not f.reply_to(): return
-	var at := mid + Vector2(size.x * 0.27, -40)
+	# Left of what the mission says, which reaches down here while there are stars.
+	var at := mid + Vector2(minf(size.x * 0.27, size.x * 0.5 - 456.0), -40)
 	var fresh := clampf(1.0 - (game.state.elapsed - f.flow_at) / 0.25, 0.0, 1.0)
 	var c := GOLD if f.full() else PAPER
 	if f.reply_to():
@@ -816,7 +849,8 @@ func _hearing(mid: Vector2) -> void:
 	var near: bool = h.away <= h.reach
 	var words: String = "Listening   %d of %d" % [mini(h.line + 1, h.of), h.of] if near else "Come %d m closer to hear them" % ceili(h.away - h.reach)
 	var wide := maxf(280.0, width(words, 18, BOLD) + 60)
-	var at := Vector2(mid.x - wide * 0.5, 128)
+	# Under what is told just then.
+	var at := Vector2(mid.x - wide * 0.5, maxf(128.0, _told + 8.0))
 	draw_rect(Rect2(at, Vector2(wide, 52)), Color(INK, 0.86))
 	draw_rect(Rect2(at, Vector2(4, 52)), JADE if near else GOLD)
 	txt(Vector2(mid.x, at.y + 26), words, 18, JADE if near else GOLD, BOLD, 1)
@@ -849,33 +883,47 @@ func _card(mid: Vector2) -> void:
 	if c.text: draw_multiline_string(SANS, Vector2(mid.x - 300, y + 122 + SANS.get_ascent(pt(19))), c.text, HORIZONTAL_ALIGNMENT_CENTER, 600, pt(19), -1, Color(Color.WHITE, a))
 
 
-## One thing to learn, with its keys, at the top left.
-func _lesson() -> void:
+## One thing to learn, with its keys, at the top left, under the name of the ward.
+## It ends above `foot`: a long one in large letters gives way a little.
+func _lesson(foot: float) -> void:
 	var l: RefCounted = game.lessons
 	if l.row.is_empty() or game.player.gone: return
 	var a := clampf(l.age / 0.3, 0.0, 1.0) * (1.0 if l.over < 0.0 else clampf(l.over / 0.4, 0.0, 1.0))
 	var wide := 372.0
 	var at := Vector2(40, 118)
-	var high := rich_high(l.row.text, wide - 40, 20) + 32
+	var big := 20.0
+	while big > 14.0 and at.y + rich_high(l.row.text, wide - 40, big) + 44.0 > foot: big -= 1.0
+	var high := rich_high(l.row.text, wide - 40, big) + 32
+	box(Rect2(at, Vector2(wide, high)))
 	var done: bool = l.over >= 0.0
 	draw_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
 	draw_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))
-	rich(at + Vector2(20, 17), l.row.text, wide - 40, 20, Color(JADE if done else Color.WHITE, a))
+	rich(at + Vector2(20, 17), l.row.text, wide - 40, big, Color(JADE if done else Color.WHITE, a))
 
 
 ## The keys that matter now, along the bottom, and the one that shows them all.
 func _strip(mid: Vector2, p: Node3D) -> void:
 	if not game.settings.of("strip") or p.gone: return
 	var rows: Array = _keys_now(p)
-	var wide := -22.0
-	for r: Array in rows: wide += caps_wide(r[0], 13) + 8 + width(r[1], 14, BOLD) + 22
+	# In large letters all of it still has to fit beside the small map.
+	var big := 14.0
+	var wide := _strip_wide(rows, big)
+	while big > 9.0 and wide > size.x - CHART.end.x - 72.0:
+		big -= 0.5
+		wide = _strip_wide(rows, big)
 	var x := maxf(mid.x - wide * 0.5, CHART.end.x + 40.0)
 	var y := size.y - 44.0
-	draw_rect(Rect2(x - 16, y - 6, wide + 32, pt(13) + 24), Color(INK, 0.55))
+	draw_rect(Rect2(x - 16, y - 6, wide + 32, pt(big - 1) + 24), Color(INK, 0.55))
 	for r: Array in rows:
-		x += caps(Vector2(x, y), r[0], 13) + 8
-		txt(Vector2(x, y + pt(13) * 0.5 + 6 + pt(14) * 0.36), r[1], 14, PAPER, BOLD, 0, true)
-		x += width(r[1], 14, BOLD) + 22
+		x += caps(Vector2(x, y), r[0], big - 1) + 8
+		txt(Vector2(x, y + pt(big - 1) * 0.5 + 6 + pt(big) * 0.36), r[1], big, PAPER, BOLD, 0, true)
+		x += width(r[1], big, BOLD) + 22
+
+
+func _strip_wide(rows: Array, big: float) -> float:
+	var wide := -22.0
+	for r: Array in rows: wide += caps_wide(r[0], big - 1) + 8 + width(r[1], big, BOLD) + 22
+	return wide
 
 
 ## Over whoever is fought: what is left in him, and whether the eyes are on
@@ -892,6 +940,8 @@ func _foes() -> void:
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-5, -9), q + Vector2(5, -9), q + Vector2(0, -2)]), hue)
 		txt(q + Vector2(0, -14), "%d m" % int(g.away), 12, PAPER, BOLD, 1, true)
 	var f: Node = game.fight
+	# Among doubles what is left in one would say who he is. The bar at the top moves when the right one is hit.
+	var same := ActCard.alike(game)
 	var shown: Array = []
 	if f.locked: shown.append(f.foe)
 	if f.before and not f.before in shown: shown.append(f.before)
@@ -901,8 +951,9 @@ func _foes() -> void:
 		var at: Vector3 = g.eye() + Vector3(0, 0.42, 0)
 		if view.is_position_behind(at): continue
 		var q := view.unproject_position(at)
-		draw_rect(Rect2(q.x - 42, q.y - 5, 84, 9), Color(INK, 0.85))
-		draw_rect(Rect2(q.x - 40, q.y - 3, 80.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 5), RED if g.staggered <= 0.0 else GOLD)
+		if not g in same:
+			draw_rect(Rect2(q.x - 42, q.y - 5, 84, 9), Color(INK, 0.85))
+			draw_rect(Rect2(q.x - 40, q.y - 3, 80.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 5), RED if g.staggered <= 0.0 else GOLD)
 		# His balance: full, he stands open.
 		draw_rect(Rect2(q.x - 40, q.y + 5, 80, 3), Color(INK, 0.85))
 		draw_rect(Rect2(q.x - 40, q.y + 5, 80.0 * (1.0 if g.staggered > 0.0 else g.sway), 3), GOLD)
@@ -1000,8 +1051,8 @@ func _keys_now(p: Node3D) -> Array:
 	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Lure a guard"], [["throw"], "Throw"], [["map"], "Map"]]
 	else:
 		out = [[["forward", "left", "back", "right"], "Walk"], [["run"], "Run"], [["jump"], "Jump, climb"], [["crouch"], "Crouch"]]
-		if game.in_hand() == "" and not game.sparring and game.around(p.global_position, game.brawls.CHALLENGE).any(func(g: Node3D) -> bool: return g.up() and not game.fight.hostile(g)):
-			out[3] = [["counter", "fire"], "Pick a fight"]
+		# Only once he holds up his guard at somebody. Merely standing by is no reason.
+		if is_instance_valid(game.brawls.marked): out.append([["fire"], "Pick a fight"])
 		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])
 		out.append_array([[["bag"], "Inventory"], [["map"], "Map"]])
 	out.append(all)
@@ -1054,5 +1105,8 @@ func _scope(mid: Vector2) -> void:
 		_meter = minf(1.0, _meter + 0.03) if _was.get("last", -1) == who.id else 0.0
 		_was.last = who.id
 		var a := clampf(_meter * 2.0 - 0.6, 0.0, 1.0)
-		txt(Vector2(mid.x, mid.y + r * 0.4), who.title.left(1).to_upper() + who.title.substr(1), 24, Color(PAPER, a), SERIF, 1, true)
+		# One double is called like the other, and so is he whom they play.
+		var same := ActCard.alike(game)
+		var name_: String = same[-1].title if who in same else who.title
+		txt(Vector2(mid.x, mid.y + r * 0.4), name_.left(1).to_upper() + name_.substr(1), 24, Color(PAPER, a), SERIF, 1, true)
 		if who.is_in_group("figures") and who.row.has("office"): txt(Vector2(mid.x, mid.y + r * 0.4 + 25), who.row.office, 15, Color(GOLD, a), BOLD, 1, true)

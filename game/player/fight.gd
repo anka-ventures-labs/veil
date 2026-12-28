@@ -980,7 +980,7 @@ func _land() -> void:
 			_whom.person.act("drawn", 0.82)
 			game.ui.hud.tell("Arm trapped", false)
 		elif _does.has("aside"):
-			game.ui.hud.tell("Hip throw", false)
+			game.ui.hud.tell("Hip Throw", false)
 			_whom.person.act("over_hip")
 			_drive(_whom, way)
 		else: _react(_whom, blow[0], way, much)
@@ -1015,6 +1015,8 @@ func _land() -> void:
 	else:
 		game.view.jolt(0.05 + 0.085 * much + 0.08 * smoothstep(0.6, 4.0, _travel))
 		game.hit_pulse(force)
+	if _countering or _does.has("trap") or _does.has("aside") or (how == "down" and _whom.is_in_group("watch")):
+		_cqc_shock(_whom)
 	if not street: game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 
 
@@ -1099,10 +1101,26 @@ func _all_round(reach: float, harm: float, _way: Vector3) -> void:
 		g.struck_on = g.global_position + Vector3(0, 1.1, 0)
 		var how: String = g.struck_by_hand(harm * 0.7, true, false, out)
 		_scored(1)
-		if how == "down": game.knocked(g, out * 2.2 + Vector3(0, 0.3, 0))
+		if how == "down":
+			game.knocked(g, out * 2.2 + Vector3(0, 0.3, 0))
+			if g.is_in_group("watch"): _cqc_shock(g)
 		elif how == "hit":
 			_besides(g, out)
 			_react(g, _blow[0], out, 1.4)
+
+
+func _cqc_shock(target: Node3D) -> void:
+	var best: Node3D
+	var least := 12.0
+	for g: Node3D in game.around(game.player.global_position, 12.0):
+		if g == target or not g.is_in_group("watch") or not g.up() or not g.visible: continue
+		var d: float = g.global_position.distance_to(game.player.global_position)
+		if d < least and game.clear(g.eye(), game.player.chest()):
+			least = d
+			best = g
+	if best == null and is_instance_valid(target) and target.is_in_group("watch") and target.up():
+		best = target
+	if best: best.react_shock("cqc_shock")
 
 
 ## Is there anybody else to fight here?

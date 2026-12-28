@@ -69,13 +69,35 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 static func strength(on: Control, game: Node3D) -> void:
 	var g := boss(game)
 	if g:
-		var at := Vector2(on.size.x * 0.5 - 210.0, 100.0)
+		# Clear of the clock under the compass, also in large letters.
+		var at := Vector2(on.size.x * 0.5 - 210.0, 114.0)
+		# The bar is his. Which of them has just staggered it does not tell.
+		var stunned: bool = g.staggered > 0.0 and not g in alike(game)
 		on.draw_rect(Rect2(at - Vector2(16, 24), Vector2(452, 54)), Color(on.INK, 0.8))
 		on.txt(at + Vector2(0, -4), str(g.get_meta("boss")).to_upper(), 16, on.PAPER, on.BOLD)
-		if g.staggered > 0.0: on.txt(at + Vector2(420, -4), "STUNNED", 14, on.GOLD, on.BOLD, 2)
+		if stunned: on.txt(at + Vector2(420, -4), "STUNNED", 14, on.GOLD, on.BOLD, 2)
 		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420, 12)), Color(1, 1, 1, 0.14))
-		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 12)), on.RED if g.staggered <= 0.0 else on.GOLD)
+		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 12)), on.GOLD if stunned else on.RED)
 		if not g.rallied: on.draw_rect(Rect2(at + Vector2(209, 4), Vector2(2, 16)), on.PAPER)
+
+
+## Those who cannot be told apart: one who fights with doubles, and they, as long
+## as any of them stands. The shades of game/scenes.gd. The real one is the first.
+static func alike(game: Node3D) -> Array:
+	for s: Dictionary in game.scenes.stages.values():
+		if s.over or not s.row.has("shades"): continue
+		var lord: Variant = s.who.get(s.row.ends_with)
+		if not is_instance_valid(lord) or not lord.up(): continue
+		var shades: Array = s.row.shades.map(func(tag: String) -> Variant: return s.who.get(tag)).filter(func(w: Variant) -> bool: return is_instance_valid(w) and w.up())
+		if not shades.is_empty(): return [lord] + shades
+	return []
+
+
+## Whom or what the mission is about, as far as the screen may say: among doubles all of them.
+static func aims(game: Node3D) -> Array:
+	var out: Array = game.guide.objects()
+	var same := alike(game)
+	return same if out.any(func(o: Node3D) -> bool: return o in same) else out
 
 
 ## The one a mission ends with, if he is fighting him now.

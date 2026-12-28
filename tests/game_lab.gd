@@ -75,7 +75,7 @@ func fresh(hour := 10.0, clothes := "townsman") -> void:
 	game.state.hour = hour
 	give_guns()
 	game.state.bag = {"coin": 8, "timber": 2, "salvage": 2, "rounds": 6, "stone": 3, "cracker": 1, "thunder": 1, "medicine": 1}
-	if clothes != "field": game.state.clothes.append(clothes)
+	if clothes != "field" and not clothes in game.state.clothes: game.state.clothes.append(clothes)
 	game.state.worn = clothes
 	game.player.dress(clothes)
 	game._set_clock()

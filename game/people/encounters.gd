@@ -28,7 +28,7 @@ func tick(dt: float) -> void:
 	_clock = 4.0
 	if game.player.gone or game.missions.act() < 2 or not game.scenes.along.is_empty() or game.world.district(game.player.global_position) == "Outside the walls": return
 	var hour: float = game.state.day * 24.0 + game.state.hour
-	var fit: Array = rows.filter(func(r: Dictionary) -> bool: return game.story.holds(r.when) and hour - float(game.state.met_with.get(r.id, -999.0)) > AGAIN)
+	var fit: Array = game.story.here(rows).filter(func(r: Dictionary) -> bool: return game.story.holds(r.when) and hour - float(game.state.met_with.get(r.id, -999.0)) > AGAIN)
 	if fit.is_empty(): return
 	var row: Dictionary = fit.pick_random()
 	var at := _round_the_corner(row.get("crowd", false))

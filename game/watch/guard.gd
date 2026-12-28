@@ -9,7 +9,9 @@ const BOW_REACH := 45.0
 const TOUGH := 170.0
 ## A guard reads repeated light strikes from the front. Give him time to forget or change the attack.
 const READ_TIME := 1.25
+const SHOCK_GAP := 12.0
 var _last_light := -9.0
+var _shock_cd := 0.0
 
 var mind := Mind.CALM
 ## Last known position of the player.
@@ -91,6 +93,7 @@ func active() -> bool:
 func think(dt: float) -> void:
 	if not up(): return
 	_clock += dt
+	_shock_cd = maxf(0.0, _shock_cd - dt)
 	staggered = maxf(0.0, staggered - dt)
 	if game.state.elapsed - _swayed_at > 1.6: sway = maxf(0.0, sway - 0.12 * dt)
 	# Left alone he gets his breath back.
@@ -109,6 +112,9 @@ func think(dt: float) -> void:
 	if game.state.elapsed < passed - 0.5: return
 	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
 	_look_for_player(dt)
+	if game.world.night > 0.5 and mind in [Mind.CURIOUS, Mind.SEARCH, Mind.HUNT] and away < 14.0 and not game.player.gone and not game.player.hidden and game.light_at(game.player.chest()) < 0.25:
+		if randf() < (0.18 if game.goggles != null and game.goggles.on else 0.06) * dt:
+			react_shock("dark_demon")
 	if climbing: return
 	_glance -= dt
 	if _glance <= 0.0 and away < 130.0:
@@ -144,6 +150,8 @@ func _look_for_player(dt: float) -> void:
 	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1: wrong = maxf(wrong, 0.3)
 	if quality > 0.0: wrong = maxf(wrong, _stranger())
 	var rate: float = quality * wrong * 2.3 * game.level().sight
+	var pitch_dark: bool = quality > 0.0 and game.light_at(p.chest()) < 0.22
+	if pitch_dark and (p.crouched or p.speed() < 2.2): rate *= 0.72
 	if engrossed and wrong < 0.68: rate = 0.0
 	if rate > 0.03:
 		meter = minf(1.0, meter + rate * dt)
@@ -152,7 +160,7 @@ func _look_for_player(dt: float) -> void:
 			_lead = p.velocity
 			_know(p.global_position)
 	else:
-		meter = maxf(0.0, meter - dt * (0.05 if mind == Mind.HUNT else 0.14))
+		meter = maxf(0.0, meter - dt * (0.05 if mind == Mind.HUNT else (0.18 if game.light_at(p.chest()) < 0.22 else 0.14)))
 	if meter >= 1.0 and mind != Mind.HUNT:
 		if wrong >= 0.68 or mind == Mind.SEARCH: spot()
 		elif mind != Mind.CHALLENGE: turn_to(Mind.CHALLENGE)
@@ -313,6 +321,16 @@ func say(what: String) -> void:
 	# The words of the watch are not his.
 	if alone: return
 	game.watch.call_out(self, what)
+
+
+func react_shock(kind: String) -> void:
+	if alone or not up() or _shock_cd > 0.0: return
+	var now: float = game.state.elapsed
+	var last: float = float(game.watch.get_meta("shock_at", -99.0))
+	if now >= last and now - last < SHOCK_GAP: return
+	_shock_cd = SHOCK_GAP
+	game.watch.set_meta("shock_at", now)
+	say(kind)
 
 
 # ------------------------------------------------------------------ climbing

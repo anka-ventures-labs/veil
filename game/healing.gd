@@ -42,6 +42,12 @@ func best() -> String:
 	return mine[-1]
 
 
+func _trader() -> String:
+	var raw: String = str(game.world.site.get("trader", "")).get_slice(",", 0).strip_edges()
+	if raw != "" and raw != "Trader": return raw
+	return {"border": "Davud", "capital": "Mrs. Qian"}.get(game.state.place, "Ma Kuan")
+
+
 func use(item := "") -> void:
 	var p: Node3D = game.player
 	if item == "": item = best()
@@ -49,15 +55,17 @@ func use(item := "") -> void:
 		game.note("You are at full health.")
 		return
 	if item == "" or not game.state.has(item):
-		game.note("You have no food or medicine. Buy some from Ma Kuan, or rest.")
+		game.note("You have no food or medicine. Buy some from %s, or rest." % _trader())
 		return
 	if game.riding.mounted():
 		# With one hand, while the horse goes on.
+		game.lessons.did("heal")
 		p.person.act("eat")
 		game.cues.play("eat" if item in FOOD else "cloth", p.eye())
 		_used(item)
 		return
 	if p.doing != "" or p.carrying or p.holding: return
+	game.lessons.did("heal")
 	p.scoped = false
 	p.begin("busy", USE[item][1], _used.bind(item))
 	if item in FOOD: p.person.act("eat")

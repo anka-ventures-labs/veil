@@ -57,7 +57,7 @@ const WORLD := "res://world/world.gd"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
 ## Keys that a lesson can end with. See lessons.gd.
-const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "heal", "wheel", "bag", "aim", "goggles", "glass"]
+const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "wheel", "bag", "aim"]
 ## What the hands can take up, in the order of the keys 1 to 6.
 const HANDS := ["", "rifle", "pistol", "knife", "sword", "spear", "crossbow", "flash", "smoke", "thunder", "stone", "cracker"]
 ## The same by the keys 1 to 8, and by the parts of the weapon wheel. A key
@@ -296,6 +296,8 @@ func begin(data: Dictionary) -> void:
 	add_child(stage)
 	state = State.new()
 	if not data.is_empty(): state.unpack(data.state)
+	if state.tier >= 2 or state.elsewhere.values().any(func(d: Dictionary) -> bool: return int(d.get("tier", 0)) >= 2):
+		state.facts["has.workshop"] = true
 	saved_at = state.elapsed
 	if story:
 		# They hold each other, and would never go: ten megabytes a campaign.
@@ -810,7 +812,7 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 	var running: bool = who.is_in_group("watch") and who.runner
 	legend.killed(who, how)
 	who.go_down(true, push)
-	scenes.fell(who, true)
+	scenes.fell(who, true, how)
 	state.tally.killed += 1
 	var where: String = world.district(who.global_position)
 	if who.is_in_group("watch"):
@@ -880,8 +882,9 @@ func _deed(line: String) -> void:
 		"do levy_told": _levy_told()
 		"do gang_told": note("The village boys are safe.")
 		"do court":
-			if state.fates.get("zhao", "") == "persuaded": tales.append("court_opens")
-			elif state.fates.get("zhao", "") == "dead": tales.append("court_falls")
+			var scene := "court_opens" if state.fates.get("zhao", "") == "persuaded" else ("court_falls" if state.fates.get("zhao", "") == "dead" else "")
+			if scene != "" and not scene in cinema.ending("chair") and not scene in endings and not scene in tales:
+				endings.push_front(scene)
 		"do palace_shout":
 			watch.raise("Jade Palace", player.global_position)
 			player.want_run = true
@@ -896,6 +899,13 @@ func _deed(line: String) -> void:
 				"do" when w.size() > 2 and w[1] == "horse": riding.deed(Array(w.slice(2)))
 				"do" when w.size() > 2 and w[1] == "care": call_deferred("_care", w[2])
 				"do" when w.size() > 2 and w[1] == "drill": fight.practise(w[2])
+				"do" when w.size() > 2 and w[1] == "blackout":
+					var spot_info: Dictionary = world.place(w[2])
+					if not spot_info.is_empty():
+						var rad := float(w[3]) if w.size() > 3 else 22.0
+						for i in world.lamps.size():
+							if world.lamps[i].lit and world.lamps[i].at.distance_to(spot_info.at) <= rad: set_lamp(i, false)
+						cues.play("lamp_out", spot_info.at)
 				"scene": scenes.set_up(w[1])
 				"strike": scenes.strike(w[1])
 				"with": scenes.walk_with(w[1])
@@ -993,7 +1003,7 @@ func _levy_told() -> void:
 
 
 ## Answers what the words `near`, `armed`, `scoped`, `alone`, `home`,
-## `indoors` and `low` ask.
+## `indoors`, `low`, `dark` and `blackout` ask.
 func _ask(w: PackedStringArray) -> bool:
 	var at := player.global_position
 	match w[0]:
@@ -1002,6 +1012,17 @@ func _ask(w: PackedStringArray) -> bool:
 		"home": return at_home()
 		"indoors": return world.indoors(at) if world.has_method("indoors") else false
 		"low": return player.low()
+		"dark": return light_at(player.chest()) < 0.25
+		"blackout":
+			if w.size() < 2: return false
+			var place: Dictionary = world.place(w[1])
+			if place.is_empty(): return false
+			var radius := w[2].to_float() if w.size() > 2 else 22.0
+			var lit_count := 0
+			for lamp: Dictionary in world.lamps:
+				if lamp.lit and lamp.at.distance_to(place.at) <= radius:
+					lit_count += 1
+			return lit_count == 0
 		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
 	if player.gone: return false
 	if w.size() == 4 and w[0] == "near": return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
@@ -1301,6 +1322,7 @@ func build() -> bool:
 	state.base = talking.site
 	state.tier += 1
 	state.facts["camp.%d" % state.tier] = true
+	if state.tier >= 2: state.facts["has.workshop"] = true
 	cues.play("build")
 	autosave()
 	open("")
@@ -1414,6 +1436,11 @@ func finish() -> Array[String]:
 # ------------------------------------------------------------- pages and keys
 
 func open(to: String) -> void:
+	if to in ["bag", "clothes"] and state:
+		var unique: Array = []
+		for c: String in state.clothes:
+			if c not in unique: unique.append(c)
+		state.clothes = unique
 	var was := page
 	page = to
 	if to != "":
@@ -1647,7 +1674,9 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("draw"):
 		draw_rifle(not p.armed)
 		if not rifle.choose(): note("You have no gun yet.")
-	elif e.is_action_pressed("swap") and not p.scoped and riding.on == null: rifle.swap()
+	elif e.is_action_pressed("swap") and not p.scoped and riding.on == null:
+		if rifle.have("pistol") and rifle.have("rifle"): lessons.did("swap")
+		rifle.swap()
 	elif e.is_action_pressed("reload"):
 		if p.armed: rifle.reload()
 		elif p.wields == "crossbow": bow.wind()
@@ -1658,14 +1687,17 @@ func _play_key(e: InputEvent) -> void:
 	elif e.is_action_pressed("crouch") and not settings.of("hold_crouch"): p.crouch(not p.crouched)
 	elif e.is_action_pressed("takedown"): _grapple()
 	elif e.is_action_pressed("glass"):
-		lessons.did("glass")
 		_raise_glass()
 	elif e.is_action_pressed("goggles"):
-		if state.know("has.goggles"): goggles.on = not goggles.on
+		if state.know("has.goggles"):
+			lessons.did("goggles")
+			goggles.on = not goggles.on
 		else: note("You do not have your night vision goggles yet.")
 	elif e.is_action_pressed("kill") and not p.scoped:
 		_knife()
-	elif e.is_action_pressed("dress"): open("clothes")
+	elif e.is_action_pressed("dress"):
+		if state.clothes.size() > 1: lessons.did("dress")
+		open("clothes")
 	elif not p.scoped and (e.is_action_pressed("zoom_in") or e.is_action_pressed("zoom_out")): _next_weapon(1 if e.is_action_pressed("zoom_out") else -1)
 	elif e.is_action_pressed("zero_up"): rifle.turn_dial(1)
 	elif e.is_action_pressed("zero_down"): rifle.turn_dial(-1)
@@ -1772,6 +1804,7 @@ func wheel_item(i: int) -> String:
 
 func _from_rack(i: int) -> void:
 	var mine: Array = RACK[i].filter(has_hand)
+	if not mine.is_empty(): lessons.did("slot%d" % (i + 1))
 	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size()])
 
 
@@ -2030,6 +2063,7 @@ func _raise_glass() -> void:
 	if glass_up == GLASS.size(): _lower_glass()
 	elif not state.know("has.glass"): note("You do not have your binoculars yet.")
 	elif glass_up > 0 or (player.doing == "" and not player.carrying and not player.holding):
+		lessons.did("glass")
 		if player.armed: draw_rifle(false)
 		player.scoped = false
 		glass_up += 1
@@ -2113,6 +2147,7 @@ func change_clothes(to: String) -> void:
 				note("Somebody watched you change.")
 				break
 		state.facts["did.changed"] = true
+		lessons.did("dress")
 		if was == "field": state.facts["passed"] = true)
 
 

@@ -20,11 +20,16 @@ extends Node3D
 ## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
 ## `next` are the scenes or pages that follow it, each if it holds itself.
 ## `only`: whatever tells this scene, it is left out unless this holds.
+## `takes`: the same shots filmed from several sides. The one with most room is played.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
 
 const BAR := 0.115
 ## Where sets are put up: over the city, out of everybody's sight.
 const HIGH := 3000.0
+## The lamp beside the camera by day and by night, and how much more it gives then.
+const DAYLIT := Color("fff1e2")
+const LANTERN := Color("ffdcae")
+const BY_NIGHT := 3.2
 
 var game: Node3D
 var id := ""
@@ -70,7 +75,7 @@ func setup(of: Node3D) -> void:
 	_camera.far = 6000.0
 	_camera.add_child(_lamp)
 	_lamp.position = Vector3(-0.7, 0.5, 0.2)
-	_lamp.light_color = Color("fff1e2")
+	_lamp.light_color = DAYLIT
 	_lamp.light_specular = 0.2
 	_lamp.visible = false
 
@@ -127,6 +132,7 @@ func play(name_: String) -> void:
 	_sure = 0.0
 	_frame = Transform3D(Basis(Vector3.UP, place.get("yaw", 0.0)), place.get("at", Vector3.ZERO)) if row.get("place", "") != "" else Transform3D(Basis(Vector3.UP, game.player.yaw + PI), game.player.global_position)
 	if _set: _frame = _set.global_transform
+	if row.has("takes"): row.shots = _clearest(row.takes)
 	for tag: String in row.cast: _cast_one(tag, row.cast[tag])
 	game.player.person.visible = false
 	game.player.scoped = false
@@ -134,6 +140,48 @@ func play(name_: String) -> void:
 	_lamp.visible = true
 	_shot = -1
 	_next_shot()
+
+
+## Of several ways to film the same talk the first with nothing before or behind
+## any of its cameras. Where there is none, he stands on another side of her, by
+## quarters, and at the last it is whichever has the most space.
+func _clearest(takes: Array) -> Array:
+	var best: Array = takes[0]
+	var most := -1.0
+	var first := _frame
+	var stand := _frame
+	for i in 4:
+		_frame = first.rotated_local(Vector3.UP, PI * 0.5 * i)
+		# They stand along the frame, from its middle to its front. Not into a wall.
+		if not game.clear(_frame * Vector3(0, 1.3, 0), _frame * Vector3(0, 1.3, 1.6)): continue
+		for shots: Array in takes:
+			var room := _room(shots)
+			if room <= most + 0.01: continue
+			best = shots
+			most = room
+			stand = _frame
+			if room >= 1.0: return best
+	_frame = stand
+	return best
+
+
+## The part of the way from what they look at to the cameras that is free, for the
+## worst of them. 1 is all of it, and a hand's breadth behind.
+func _room(shots: Array) -> float:
+	var room := 1.0
+	for s: Dictionary in shots:
+		var look: Variant = s.cam.look
+		# Nobody has been put in his place yet.
+		for p: Array in shots[0].put: if look is String and p[0] == look: look = [p[1][0], 1.5, p[1][1]]
+		var at := _point(look)
+		for from: Array in [s.cam.from, s.cam.get("to", s.cam.from)]:
+			var eye := _point(from)
+			var past := eye + (eye - at).normalized() * 0.25
+			var hit: Dictionary = game.ray(at, past, 1)
+			if hit: room = minf(room, at.distance_to(hit.position) / at.distance_to(past))
+			# On top of a table, or with its head in a shelf.
+			if absf(eye.y - _frame.origin.y - from[1]) > 0.5 or not game.clear(eye, eye + Vector3(0, 0.3, 0)): room = minf(room, 0.5)
+	return room
 
 
 func _cast_one(tag: String, c: Dictionary) -> void:
@@ -373,10 +421,14 @@ func _aim(k: float) -> void:
 	var t := _time + _shot * 3.0
 	_camera.global_position = from + Vector3(sin(t * 0.9), sin(t * 1.3 + 1.0), sin(t * 0.7 + 2.0)) * 0.012
 	_camera.look_at(_look, Vector3.UP)
-	# Reaches the faces and no farther, less by day.
+	# Reaches the faces and no farther, less by day. In the dark it is a lantern
+	# held up beside the camera: warmer, and enough to read a face by.
 	var far := _camera.global_position.distance_to(_look)
-	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
-	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(book[id].shots[_shot].get("lamp", 1.0))
+	var much := float(book[id].shots[_shot].get("lamp", 1.0))
+	var dark: float = smoothstep(0.3, 0.9, game.world.night) if _set == null and much > 0.0 else 0.0
+	_lamp.light_color = DAYLIT.lerp(LANTERN, dark)
+	_lamp.omni_range = lerpf(clampf(far * 1.8, 2.0, 7.0), clampf(far * 2.4, 3.0, 11.0), dark)
+	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * maxf(much, BY_NIGHT * dark)
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 
 

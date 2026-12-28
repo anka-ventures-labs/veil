@@ -5,6 +5,7 @@ extends RefCounted
 
 const Controls := preload("res://game/controls.gd")
 const Stealth := preload("res://ui/stealth.gd")
+const ActCard := preload("res://ui/act_card.gd")
 const WIDE := 372.0
 const STARS := 5
 ## What guards would do, by game.disguise.verdict().
@@ -52,9 +53,10 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 
 # --------------------------------------------------------- if a guard sees him
 
-static func panel(hud: Control, game: Node3D) -> void:
+## Returns where it begins, for what stands above.
+static func panel(hud: Control, game: Node3D) -> float:
 	var p: Node3D = game.player
-	if p.gone or p.scoped: return
+	if p.gone or p.scoped: return hud.size.y
 	var d: RefCounted = game.disguise
 	var foot: float = hud.size.y - hud.CHART.position.y - (hud.CHART.size.y + 12 if hud._with_map() else 12.0)
 	var how: int = d.verdict()
@@ -95,7 +97,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 			var fix: String = keyed(r[2])
 			if hud.width(fix, 14, hud.BOLD) <= room: hud.txt(Vector2(from, y + 15), fix, 14, hud.MUTE, hud.BOLD)
 		y += 24
-	if p.hidden: return
+	if p.hidden: return at.y
 	# Whose eyes are on him at this moment. Guards act; people run, or tell.
 	var eyes: Dictionary = game.watch.eyes
 	var x: float = at.x + 18
@@ -127,6 +129,7 @@ static func panel(hud: Control, game: Node3D) -> void:
 	if a > 0.0:
 		var loud: float = game.watch.step_loud
 		hud.txt(Vector2(at.x + WIDE - 12, y + 13), "heard %d m" % roundi(loud), 14, Color(hud.JADE if loud < 3.0 else (hud.GOLD if loud < 7.0 else hud.RED), a), hud.BOLD, 2)
+	return at.y
 
 
 ## {action} becomes the name of its key.
@@ -174,7 +177,7 @@ static func marks(hud: Control, game: Node3D) -> void:
 	var one: Dictionary = game.encounters.marked()
 	if not one.is_empty(): pointer(hud, game, one.who, one.name, Color("7fd0e8"), one.left / one.most)
 	# Each of those whom the mission is about.
-	for o: Node3D in game.guide.objects():
+	for o: Node3D in ActCard.aims(game):
 		if o.get("away") != null and o.away < 160.0: pointer(hud, game, o, "", hud.RED if o.is_in_group("watch") else hud.GOLD)
 	for who: Node3D in game.watch.tellers():
 		if who.away < 70.0: pointer(hud, game, who, "Witness", Color("f0a24a"))
