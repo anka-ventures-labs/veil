@@ -25,6 +25,8 @@ var _told := 0.0
 var _chart := Minimap.new()
 ## How white the flash has left everything.
 var _white := 0.0
+## Whom the reticle of the binoculars is on: how far he is stands under it, and nowhere else.
+var _ranged: Node3D = null
 
 
 func _ready() -> void:
@@ -330,6 +332,7 @@ func _draw() -> void:
 	_touch("rounds", [game.rifle.which, game.rifle.gun.count(), game.rifle.spare(), p.armed])
 	_touch("throw", [game.throwing.kind, state.bag.get(game.throwing.kind, 0)])
 	_touch("clothes", state.worn)
+	_ranged = null
 	var glass: bool = game.rifle.glass() > 0.5
 	if glass:
 		_scope(mid)
@@ -343,6 +346,7 @@ func _draw() -> void:
 		Trouble.marks(self, game)
 		_lesson(size.y * 0.6)
 		_objective()
+		_night_badge()
 		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
@@ -377,6 +381,7 @@ func _draw() -> void:
 	_lesson(size.y * 0.6 if glass else Trouble.panel(self, game))
 	_ward_name()
 	_lines(mid)
+	_night_badge()
 	_harm(mid)
 	if game.wheel_up: _wheel(mid)
 	elif not glass:
@@ -387,6 +392,17 @@ func _draw() -> void:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
 		txt(mid, "Taken", 58, Color(PAPER, k), SERIF, 1)
+
+
+## Night vision is on: up in the corner, through a glass as well.
+func _night_badge() -> void:
+	if not game.goggles.on or game.player.gone: return
+	var c := Color("7dffa6")
+	var plate := Rect2(CHART.position.x, 8, width("NVG", 13, BOLD) + 44, pt(13) + 11)
+	draw_rect(plate, Color(INK, 0.82))
+	draw_rect(plate, Color(c, 0.55), false, 1.2)
+	Icons.draw(self, "goggles", Vector2(plate.position.x + 18, plate.get_center().y), 8, c)
+	txt(Vector2(plate.position.x + 34, plate.get_center().y + pt(13) * 0.36), "NVG", 13, c, BOLD)
 
 
 func _compass(at: Vector2) -> void:
@@ -441,7 +457,7 @@ func _aimed(round_ := 0.0) -> void:
 			for pass_: Array in [[Color(INK, 0.8), 4.5], [GOLD, 2.2]]:
 				draw_line(corner, corner - Vector2(x * wide * 0.5, 0), pass_[0], pass_[1], true)
 				draw_line(corner, corner - Vector2(0, y * half * 0.5), pass_[0], pass_[1], true)
-		txt(q + Vector2(0, half + 18), "%d m" % roundi(game.player.global_position.distance_to(o.global_position)), 14, PAPER, BOLD, 1, true)
+		if o != _ranged: txt(q + Vector2(0, half + 18), "%d m" % roundi(game.player.global_position.distance_to(o.global_position)), 14, PAPER, BOLD, 1, true)
 
 
 ## The marker over the place to go to. When that is out of the picture it waits
@@ -703,7 +719,10 @@ func _lines(mid: Vector2) -> void:
 
 ## The mission that is followed, what to do now, how, and how far it is.
 func _objective() -> void:
-	if game.player.scoped or game.player.gone: return
+	if game.player.gone: return
+	if game.player.scoped:
+		_deadlines()
+		return
 	var heat: int = game.watch.heat().level
 	if heat > int(_was.get("heat", 0)): _until.heat = _time
 	_was.heat = heat
@@ -767,6 +786,24 @@ func _objective() -> void:
 		passage(Vector2(x + 18, y), "Going to: %s" % game.guide.target().get("name", "%s, %s" % [game.court.who(game.state.tracked).title, game.guide.absent(game.state.tracked)] if game.court.who(game.state.tracked) else "nobody there now"), wide - 32, 14, GOLD, BOLD)
 		y += pt(14) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
+
+
+## While he looks through the scope only what runs out is told, in the dark beside it:
+## of the mission that is followed, and of any other whose time is nearly up.
+func _deadlines() -> void:
+	var first: String = game.missions.followed().get("id", "")
+	var y := 40.0
+	for r: Dictionary in game.missions.under_way():
+		# The last of them says between which hours it can be done, and that does not run out.
+		var left: Array = game.missions.clock(r.id)
+		if game.missions.now(r.id).has("open"): left = left.slice(0, -1)
+		for c: Array in left:
+			if r.id != first and not c[1]: continue
+			var wide := width(c[0], 15, BOLD) + 32
+			draw_rect(Rect2(size.x - 40 - wide, y, wide, pt(15) + 16), Color(INK, 0.82))
+			draw_rect(Rect2(size.x - 40 - wide, y, 4, pt(15) + 16), RED if c[1] else GOLD)
+			txt(Vector2(size.x - 54, y + 8 + pt(15) * 0.86), c[0], 15, RED if c[1] else GOLD, BOLD, 2)
+			y += pt(15) + 22
 
 
 ## The keys of a move, as they are pressed one after the other.
@@ -938,7 +975,8 @@ func _foes() -> void:
 		var hue := RED if g.mind == g.Mind.HUNT else GOLD
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-7, -10), q + Vector2(7, -10), q]), Color(INK, 0.8))
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-5, -9), q + Vector2(5, -9), q + Vector2(0, -2)]), hue)
-		txt(q + Vector2(0, -14), "%d m" % int(g.away), 12, PAPER, BOLD, 1, true)
+		# The brackets round whom the mission is about say it already.
+		if g != _ranged and not (game.glass_up > 0 and g in ActCard.aims(game)): txt(q + Vector2(0, -14), "%d m" % int(g.away), 12, PAPER, BOLD, 1, true)
 	var f: Node = game.fight
 	# Among doubles what is left in one would say who he is. The bar at the top moves when the right one is hit.
 	var same := ActCard.alike(game)
@@ -982,14 +1020,32 @@ func _binoculars(mid: Vector2) -> void:
 	draw_line(mid - Vector2(0, 40), mid + Vector2(0, 40), thin, 1.6, true)
 	for i in range(-3, 4): draw_line(mid + Vector2(i * 20, -5), mid + Vector2(i * 20, 5), thin, 1.4, true)
 	var hit: Dictionary = game.view.aim
+	_ranged = _under_reticle(mid)
 	var far := "---" if hit.is_empty() else "%d m" % roundi(game.view.global_position.distance_to(hit.position))
+	if _ranged: far = "%d m" % roundi(game.player.global_position.distance_to(_ranged.global_position))
 	txt(mid + Vector2(0, r * 0.62), far, 25, GOLD, BOLD, 1, true)
 	txt(mid + Vector2(0, r * 0.62 + 26), "%d x" % roundi(tan(deg_to_rad(32.0)) / tan(deg_to_rad(game.GLASS[game.glass_up - 1] * 0.5))), 14, PAPER, BOLD, 1, true)
 	if game._marked_who:
 		draw_arc(mid, 26, -PI * 0.5, -PI * 0.5 + TAU * game._marking / game.MARKING, 32, GOLD, 4.0, true)
-		txt(mid + Vector2(0, -42), "Marking", 14, GOLD, BOLD, 1, true)
+		# Beside the cross, at the end of its scale: over it stands his head.
+		txt(mid + Vector2(86, 5), "Marking", 14, GOLD, BOLD, 0, true)
 	_foes()
 	_strip(mid, game.player)
+
+
+## Him whom the reticle is on, of those who have their distance written at them.
+func _under_reticle(mid: Vector2) -> Node3D:
+	var best: Node3D = null
+	var near := 70.0
+	for o: Variant in ActCard.aims(game) + game.marked.keys():
+		if not is_instance_valid(o) or o.has_method("up") and not o.up(): continue
+		var at: Vector3 = o.global_position + Vector3(0, 0.2 if o is StaticBody3D else 0.9, 0)
+		if game.view.is_position_behind(at): continue
+		var off: float = game.view.unproject_position(at).distance_to(mid)
+		if off < near:
+			near = off
+			best = o
+	return best
 
 
 ## The weapon wheel: what the hands can take up, and what is pointed at.

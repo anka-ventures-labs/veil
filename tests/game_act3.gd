@@ -5,7 +5,7 @@ extends "res://tests/game_riding.gd"
 ## General Wu, man against man. With the keys, in the town itself.
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act3.gd -- world [_caravan _chase _cell _duel _straw _ways_in]
 
-var _mains := ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]
+var _mains := ["border_road", "last_well", "hu_lessons", "pay_caravan", "ning_chest", "held_letters", "the_cells", "nine_letters"]
 
 
 func play() -> void:
@@ -23,7 +23,7 @@ func _at(id: String, step: String, hour := 10.0) -> void:
 	var r: Dictionary = game.missions.row(id)
 	var done: Array = game.missions.rows.filter(func(m: Dictionary) -> bool: return not m.get("side", false) and int(m.act) < 3).map(func(m: Dictionary) -> String: return m.id)
 	if _mains.has(id): done += _mains.slice(0, _mains.find(id))
-	else: done += _mains.slice(0, 5)
+	else: done += _mains.slice(0, _mains.size() - 1)
 	game.state.missions = {"at": {id: 0}, "done": done, "act": 3, "told": 3, "followed": id, "closed": [1, 2]}
 	game.state.facts.merge({"bao.room": id != "last_well", "hu.met": id != "pay_caravan", "has.knife": true}, true)
 	game.court.settle()

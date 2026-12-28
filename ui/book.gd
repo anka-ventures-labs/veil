@@ -674,37 +674,53 @@ func _options(id: String, p: Vector2, wide: float) -> float:
 	rich(p, "Choose how. Press %s or click." % ", ".join(range(1, all.size() + 1).map(func(n: int) -> String: return str(n))), wide, 15, JADE)
 	var y := p.y + 30
 	_ways.clear()
-	# Where all of it does not fit on the page, the others say their name alone.
-	var long := 0.0
-	for o: Dictionary in all:
-		long += pt(17) + 28.0
-		for s: Dictionary in o.steps: long += passage_high(s.text, wide - 60, 14) + 4
-		if o.id == on.id and o.steps[game.missions.wanting(o)].has("help"): long += rich_high(o.steps[game.missions.wanting(o)].help, wide - 60, 14) + 4
-	var short: bool = y + long > _frame().end.y - 50.0
+	# Where all of it does not fit above the keys at the foot of the page, the others
+	# say their name alone. Then he reads only the step he is at, then no help with it, and
+	# in the largest letters only which way he is on.
+	var tight := 0
+	while tight < 4 and y + _ways_high(all, on, wide, tight) > _frame().end.y - 42.0: tight += 1
 	for i in all.size():
 		var o: Dictionary = all[i]
 		var mine: bool = o.id == on.id
 		var at_step: int = game.missions.wanting(o)
-		var high := pt(17) + 20.0
-		var steps: int = o.steps.size() if mine or not short else 0
-		for j in steps: high += passage_high(o.steps[j].text, wide - 60, 14) + 4
-		if steps == 0: high -= 4.0
-		if mine and o.steps[at_step].has("help"): high += rich_high(o.steps[at_step].help, wide - 60, 14) + 4
+		var steps := _way_steps(o, mine, tight)
+		var helps: bool = mine and tight < 3 and o.steps[at_step].has("help")
+		var high := _way_high(o, mine, wide, tight)
 		var box := Rect2(p.x, y, wide, high)
 		draw_rect(box, Color(1, 1, 1, 0.11 if mine else 0.04))
 		draw_rect(Rect2(box.position, Vector2(4, high)), GOLD if mine else Color(PAPER, 0.25))
 		_ways.append([box, id, o.id])
 		txt(Vector2(p.x + 16, y + pt(17) + 6), "%d   %s" % [i + 1, o.name], 17, GOLD if mine else PAPER, BOLD)
 		if mine: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "FOLLOWED", 13, GOLD, BOLD, 2)
-		elif steps == 0: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "%d step%s" % [o.steps.size(), "" if o.steps.size() == 1 else "s"], 13, MUTE, BOLD, 2)
+		elif steps.is_empty(): txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "%d step%s" % [o.steps.size(), "" if o.steps.size() == 1 else "s"], 13, MUTE, BOLD, 2)
 		var line := y + pt(17) + 16
 		for j in steps:
 			var has: bool = game.story.holds(o.steps[j].done)
 			diamond(Vector2(p.x + 34, line + 9), 3.5, JADE if has else (GOLD if j == at_step else MUTE), has)
 			line += passage(Vector2(p.x + 46, line), o.steps[j].text, wide - 60, 14, MUTE if has else PAPER) + 4
-			if mine and j == at_step and o.steps[j].has("help"): line += rich(Vector2(p.x + 46, line), o.steps[j].help, wide - 60, 14, Color("d5dcda")) + 4
+			if helps and j == at_step: line += rich(Vector2(p.x + 46, line), o.steps[j].help, wide - 60, 14, Color("d5dcda")) + 4
 		y += high + 8
 	return y
+
+
+## Which steps of a way are written out, by how tight the page is.
+func _way_steps(o: Dictionary, mine: bool, tight: int) -> Array:
+	if tight >= 4: return []
+	if mine and tight >= 2: return [game.missions.wanting(o)]
+	return range(o.steps.size()) if mine or tight == 0 else []
+
+
+func _way_high(o: Dictionary, mine: bool, wide: float, tight: int) -> float:
+	var steps := _way_steps(o, mine, tight)
+	var high := pt(17) + (16.0 if steps.is_empty() else 20.0)
+	for j: int in steps: high += passage_high(o.steps[j].text, wide - 60, 14) + 4
+	var now: Dictionary = o.steps[game.missions.wanting(o)]
+	if mine and tight < 3 and now.has("help"): high += rich_high(now.help, wide - 60, 14) + 4
+	return high
+
+
+func _ways_high(all: Array, on: Dictionary, wide: float, tight: int) -> float:
+	return all.reduce(func(sum: float, o: Dictionary) -> float: return sum + _way_high(o, o.id == on.id, wide, tight) + 8.0, -8.0)
 
 
 func _take_way(id: String, way: String) -> void:

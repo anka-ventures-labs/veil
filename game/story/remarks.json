@@ -1,6 +1,6 @@
 [
 {"when":["armed"],"lines":["What IS that black iron thing?! Put it away!","Eyes down. Keep walking — that's no bow he's carrying.","What kind of demon weapon is that?! I've never seen metal shaped like that."]},
-{"when":["wears field"],"lines":["What's that jacket made of — neither wool nor silk?","Look at the size of him — and those strange black-soled boots!","Don't stare at the giant foreigner. Half his coat snaps shut without a single tie-cord.","Is he some kind of western soldier? Look at those shoulders."]},
+{"when":["wears field"],"lines":["What's that jacket made of — neither wool nor silk?","Strange cut on that coat — not a single tie-cord on it.","Keep walking. Never seen cloth or buckles like that from any province.","Is he some kind of western soldier? Look at the way he checks the roofs."]},
 {"when":["running"],"lines":["Mind the baskets!","You're going to knock someone over!","Who are you running from?"]},
 {"when":["bumped"],"lines":["Watch where you're going!","That was my good foot.","Plenty of room on the other side."]},
 {"when":["creeping"],"lines":["Did you lose something?","He's trying to hide. Should we tell him?","My uncle walks like that when his knees go."]},
@@ -15,7 +15,7 @@
 {"when":["fate zhao dead"],"lines":["Whose flag is that over the gate?","Spend those coins while people still take them."]},
 {"when":["legend 3"],"lines":["Something moved on the roof — if the lanterns go out, get inside!","The Ghost of Cloud Mountain paid the exchange a visit. Try the scales now.","Half the watch won't patrol after dark anymore. Swear a demon stalks the black alleys."]},
 {"when":["legend 2"],"lines":["Nine feet tall, my cousin swears it — and he sees in pitch black.","They call him the Night Demon now. Put out the lamps and he's already behind you.","They've drawn horns on the Ghost's poster.","A watchman swore he caught a spear bare-handed and fought like a bear."]},
-{"when":["legend 1"],"lines":["No arrow, no bow — Kou's men swore a curse struck Stone Ford!","Something snapped across the valley like a whip and dropped a man flat.","Witchcraft out of Cloud Mountain, they're saying. The tax men ran for their lives."]},
+{"when":["legend 1"],"lines":["Kou's men swore something unnatural hit them at Stone Ford!","No banner, no company — one stranger broke a whole tax levy on his own.","Witchcraft out of Cloud Mountain, they're saying. The tax men ran for their lives."]},
 {"when":["trust here 2"],"lines":["The watch can ask all day. I was looking the other way.","Two guards around that corner. Take the next street."]},
 {"when":["!trust here -1"],"lines":["Get the children inside.","Keep away from my stall.","We remember what you did here."]},
 {"when":[],"lines":["Nine coins for salt, and it stings your mouth!","Whose barrow is blocking the lane?","Two bowls of soup, please.","She promised she'd be here by noon.","I've seen bigger cabbages on a copper coin.","My brother says the wall's sinking again.","Have you eaten yet?","Watch the puddle by the step.","If he tries another sample I'm charging him.","They're counting households again. Get your papers.","Hold this while I tie my shoe.","That goose followed me all the way from the farm."]}

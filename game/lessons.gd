@@ -10,6 +10,7 @@ extends RefCounted
 
 const LEAST := 1.6
 const QUICK := 0.25
+const STALE := 22.0
 
 var game: Node3D
 var rows: Array = []
@@ -107,6 +108,11 @@ func tick(dt: float) -> void:
 		var step := p.global_position.distance_to(_at)
 		if step < 2.0: _went += step
 		_at = p.global_position
+		if p.armed: _ever["armed"] = true
+		if p.scoped: _ever["scoped"] = true
+		if p.holding_breath: _ever["breath"] = true
+		if p.running: _ever["running"] = true
+		if p.crouched: _ever["crouched"] = true
 	if not game.settings.of("lessons") or p.gone:
 		row = {}
 		return
@@ -129,9 +135,12 @@ func tick(dt: float) -> void:
 		game.cues.play("choose")
 		return
 	if age < LEAST: return
-	# What it is about has gone by: a guard walked on, a rope is out of reach.
-	var past: bool = row.get("while", false) and not row.get("now", []).all(_now)
+	# What it is about has gone by: a guard walked on, a rope is out of reach, or the mission moved on.
+	var past: bool = (row.get("while", false) and not row.get("now", []).all(_now)) or (row.has("when") and not game.story.holds(row.when))
 	if row.has("secs") and age > float(row.secs):
+		game.state.facts["lesson." + row.id] = true
+		over = 0.01
+	elif not row.has("secs") and not row.id in ["look", "walk"] and age > STALE:
 		game.state.facts["lesson." + row.id] = true
 		over = 0.01
 	elif past:
@@ -150,6 +159,9 @@ func _already_done(r: Dictionary) -> bool:
 func _next() -> void:
 	for r: Dictionary in rows:
 		if knows(r.id) or (r.has("after") and not knows(r.after)): continue
+		if r.id == "draw" and _now("rifle") and (_ever.has("armed") or _now("armed")):
+			game.state.facts["lesson.draw"] = true
+			continue
 		if not game.story.holds(r.get("when", [])) or not r.get("now", []).all(_now): continue
 		# Done already without being told: nothing to teach.
 		if _already_done(r):

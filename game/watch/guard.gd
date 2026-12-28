@@ -110,7 +110,7 @@ func think(dt: float) -> void:
 		return
 	# Somebody has just slipped past him: he looks where he was, until he turns.
 	if game.state.elapsed < passed - 0.5: return
-	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden: spot()
+	if attacks > 0.0 and mind != Mind.HUNT and away < attacks and not game.player.gone and not game.player.hidden and game.clear(eye(), game.player.chest()): spot()
 	_look_for_player(dt)
 	if game.world.night > 0.5 and mind in [Mind.CURIOUS, Mind.SEARCH, Mind.HUNT] and away < 14.0 and not game.player.gone and not game.player.hidden and game.light_at(game.player.chest()) < 0.25:
 		if randf() < (0.18 if game.goggles != null and game.goggles.on else 0.06) * dt:
@@ -134,7 +134,15 @@ func think(dt: float) -> void:
 			if not walking(): turn_to(Mind.CALM)
 
 
+func _paid_off() -> bool:
+	return not alone and game.scenes.stages.has("palace_ring") and (ward == "Jade Palace" or game.world.district(global_position) == "Jade Palace" or game.zones.at(global_position, game.state.hour).tag == "palace")
+
+
 func _look_for_player(dt: float) -> void:
+	if _paid_off():
+		seen = false
+		meter = 0.0
+		return
 	var p: Node3D = game.player
 	var quality := 0.0
 	seen = false
@@ -185,6 +193,7 @@ func _know(at: Vector3) -> void:
 
 ## Sure of an enemy.
 func spot() -> void:
+	if _paid_off(): return
 	meter = 1.0
 	_know(game.player.global_position)
 	if mind != Mind.HUNT:
@@ -197,9 +206,10 @@ func spot() -> void:
 func _look_round() -> void:
 	# Robbers know who lies there.
 	# Do not break an exchange to revive somebody at the player's feet.
-	if alone or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
+	if alone or _paid_off() or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
 	for r: Dictionary in game.bodies.rows:
 		if r.hidden or r.found or r.who == self: continue
+		if r.who.get("alone") == true and (game.scenes.stages.has("palace_ring") or game.scenes.stages.has("salt_ring") or game.scenes.stages.has("kill_box")): continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
 			game.watch.found_body(self, r)
 			return
@@ -232,7 +242,7 @@ func _makes_out(p: Vector3, reach: float) -> bool:
 
 ## A noise reached him.
 func hear(at: Vector3, how: float, loud: String) -> void:
-	if not up() or runner or mind == Mind.HUNT: return
+	if not up() or runner or _paid_off() or mind == Mind.HUNT: return
 	if engrossed and not loud in ["shot", "boom", "cracker", "shout", "scream"]: return
 	# A cry while the cause of it stands before him: he does not turn his back.
 	if loud in ["scream", "shout"] and _plain_before(game.player):
@@ -324,13 +334,19 @@ func say(what: String) -> void:
 
 
 func react_shock(kind: String) -> void:
-	if alone or not up() or _shock_cd > 0.0: return
+	if not up() or _shock_cd > 0.0: return
 	var now: float = game.state.elapsed
 	var last: float = float(game.watch.get_meta("shock_at", -99.0))
 	if now >= last and now - last < SHOCK_GAP: return
 	_shock_cd = SHOCK_GAP
 	game.watch.set_meta("shock_at", now)
-	say(kind)
+	if alone:
+		var lines: Array = game.watch.calls.get(kind, [])
+		if not lines.is_empty():
+			game.say(self, lines[randi() % lines.size()], 35.0)
+			game.cues.play("shout", eye())
+	else:
+		say(kind)
 
 
 # ------------------------------------------------------------------ climbing

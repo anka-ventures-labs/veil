@@ -3,25 +3,25 @@
   {"id":"kill","name":"Kill him","steps":[
     {"text":"Kill Magistrate Shen Wei.","help":"From 7:30 to 9:30 he walks up the palace avenue with two guards. From 19:30 to 22:00 he sits alone in the inn south of the canal.","mark":{"who":"shen"},"done":["fate shen any"],"deal":true}]},
   {"id":"expose","name":"Expose him in public","suggest":["paper second_ledger"],"steps":[
-    {"text":"Take Shen's second ledger from the magistrate's hall.","help":"The yamen yard is open to petitioners from 14:00 to 17:00, or slip in dressed as a servant before 19:00. After dark, kill the yard lamps ({slot3}) and use night vision ({goggles}).","mark":{"paper":"second_ledger"},"done":["paper second_ledger"]},
+    {"text":"Take Shen's second ledger from the magistrate's hall.","help":"Walk in during public petitions (14:00–17:00), enter in servant's clothes before 19:00, or scale the wall after dark.","mark":{"paper":"second_ledger"},"done":["paper second_ledger"]},
     {"text":"Post the second ledger on a public notice board.","help":"Go to any notice board, press {use}, and pin up Shen's private ledger so the wards see the stolen grain.","mark":{"notice":true},"done":["fate shen exposed"]}]},
   {"id":"persuade","name":"Force him to change","steps":[
     {"text":"Take Shen's second ledger from the magistrate's hall.","help":"The yamen yard is open to petitioners from 14:00 to 17:00, or enter in servant's clothes before 19:00.","mark":{"paper":"second_ledger"},"done":["shen.ledger"]},
-    {"text":"Find Shen's debt notes in Jin Luo's mansion.","help":"They lie on Jin's desk. Walk in wearing servant's clothes before 19:00, or climb the wall at night, shoot out courtyard lamps ({slot3}), and slip past blind guards in night vision ({goggles}).","mark":{"paper":"debt_note"},"done":["shen.debt"]},
+    {"text":"Find Shen's debt notes in Jin Luo's mansion.","help":"They lie on Jin's desk. Enter in servant's clothes before 19:00, or climb the garden wall after dark.","mark":{"paper":"debt_note"},"done":["shen.debt"]},
     {"text":"Confront Shen with his ledger and debt notes.","open":[14,17],"help":"From 14:00 to 17:00 anyone may approach his desk during petition hours. Show him the proof to force the levy down and keep the road patrol funded.","mark":{"who":"shen"},"done":["fate shen persuaded"]}]}],
 "jin":[
   {"id":"kill","name":"Shoot him from Kiln Knoll","steps":[
     {"text":"Take your rifle up to Kiln Knoll.","open":[9,12],"help":"Jin Luo inspects the salt scales from 9:00 to 12:00. Kiln Knoll overlooks the yard from about 200 metres.","mark":{"perch":"kiln_knoll"},"done":["vantage kiln_knoll jin"]},
     {"text":"Shoot Jin Luo.","open":[9,12],"help":"About 200 metres across the rooftops. He stands at the scales from 9:00 to 12:00. Press {wait} if you need to let time pass.","mark":{"who":"jin"},"done":["fate jin any"],"deal":true}]},
   {"id":"close","name":"Kill him up close","steps":[
-    {"text":"Kill Jin Luo.","help":"From 12:00 to 15:00 he eats at the back table of the teahouse. After 20:00 he sits alone in his mansion — shoot out the courtyard lamps ({slot3}), flip on night vision ({goggles}), and move through pitch dark like a ghost.","mark":{"who":"jin"},"done":["fate jin any"],"deal":true}]},
+    {"text":"Kill Jin Luo.","help":"From 12:00 to 15:00 he eats at the teahouse back table. After 20:00 he sits alone in his mansion — put out the yard lamps ({slot3}) and use night vision ({goggles}) to reach him unseen.","mark":{"who":"jin"},"done":["fate jin any"],"deal":true}]},
   {"id":"expose","name":"Expose the lime-cut salt","suggest":["paper salt_sample"],"steps":[
     {"text":"Take a lime-cut salt sample from the middle store.","help":"Slip into the middle salt store and check the bag marked for the South Ward.","mark":{"paper":"salt_sample"},"done":["paper salt_sample"]},
-    {"text":"Collect the porters' tally in the west store.","help":"The tally proves forty sacks go in and fifty come out — matching the one-part-in-five lime mix.","mark":{"paper":"porter_tally"},"done":["paper porter_tally"]},
-    {"text":"Post the salt sample and tally on a notice board.","help":"Go to any notice board, press {use}, and post both papers together to shatter Jin's monopoly in daylight.","mark":{"notice":true},"done":["fate jin exposed"]}]},
+    {"text":"Collect the porters' tally in the west store.","help":"The tally proves forty sacks go in and fifty come out — one part lime to four parts salt.","mark":{"paper":"porter_tally"},"done":["paper porter_tally"]},
+    {"text":"Post the salt sample and tally on a notice board.","help":"Go to any notice board, press {use}, and post both papers together to break Jin's monopoly in daylight.","mark":{"notice":true},"done":["fate jin exposed"]}]},
   {"id":"ransom","name":"Kidnap him for guild ransom","steps":[
     {"text":"Build a shelter to hold Jin Luo.","help":"Find an empty shelter and build a hideout with 4 timber and 2 salvage.","mark":{"shelter":true},"done":["camp.1"]},
-    {"text":"Knock Jin Luo unconscious with your bare hands.","help":"Approach unseen and choke or knock him out bare-handed. He eats at the teahouse from 12:00 to 15:00 and sits alone in his mansion after dark — kill the yard lamps ({slot3}) and use night vision ({goggles}) to take him blind.","mark":{"who":"jin"},"done":["out jin"],"deal":true},
+    {"text":"Knock Jin Luo unconscious with your bare hands.","help":"Approach unseen and knock him out bare-handed. He eats at the teahouse from 12:00 to 15:00 and sits alone in his mansion after 20:00.","mark":{"who":"jin"},"done":["out jin"],"deal":true},
     {"text":"Pick Jin Luo up before he wakes.","help":"Hold {use} beside him to hoist him over your shoulder. Move quickly before he comes round.","mark":{"who":"jin"},"done":["carrying jin"],"deal":true},
     {"text":"Carry Jin Luo to your hideout and set him down.","help":"Press {use} inside your hideout to drop him. Keep out of sight: anyone who sees you carrying a man raises the alarm.","mark":{"home":true},"done":["captive.jin"]},
     {"text":"Ask Ma Kuan to deliver the ransom demand.","help":"Ma Kuan knows the salt guild and works his market stall from 7:30 to 18:00.","open":[7.5,18],"mark":{"who":"ma"},"done":["fate jin ransomed"]}]}],
@@ -32,9 +32,9 @@
   {"id":"persuade","name":"Make her stop trading names","steps":[
     {"text":"Read the hospice register at Bell Temple.","help":"It shows eleven healthy border deserters hidden in beds twelve through twenty-two.","mark":{"paper":"hospice_book"},"done":["qiao.deserters"]},
     {"text":"Find the silver receipt in the gardener's house.","help":"It proves Qiao is melting temple silver to pay Jin Luo's extortionate medicine prices.","mark":{"paper":"silver_receipt"},"done":["paper silver_receipt"]},
-    {"text":"Knock Abbess Qiao unconscious.","help":"She carries an unsent confession admitting she trades informer names to keep inspectors out. Catch her alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["out qiao"],"deal":true,"past":["qiao.informs"]},
+    {"text":"Get Qiao's unsent confession from Novice An (2 medicine) — or lift it from Qiao.","help":"Bring 2 medicine to Novice An at Bell Temple and she will hand over Qiao's unsent confession peacefully. If An isn't available, catch Qiao alone by the great bell after 20:30.","mark":{"who":"qiao"},"done":["out qiao"],"deal":true,"past":["qiao.informs"]},
     {"text":"Search Qiao for her unsent letter.","help":"Press {use} beside her to recover the confession.","mark":{"who":"qiao"},"done":["qiao.informs"],"deal":true},
-    {"text":"Confront Qiao about trading names for medicine.","help":"Let her wake up and return to her routine, then speak to her with the register, receipt, and confession.","mark":{"who":"qiao"},"done":["fate qiao persuaded"]}]},
+    {"text":"Confront Qiao about trading names for medicine.","help":"Speak to Qiao with the register, silver receipt, and her unsent confession to make her end the informer deal.","mark":{"who":"qiao"},"done":["fate qiao persuaded"]}]},
   {"id":"kill","name":"Kill Abbess Qiao","steps":[
     {"text":"Kill Abbess Qiao.","help":"She stands alone beside the great bell after 20:30.","mark":{"who":"qiao"},"done":["fate qiao any"],"deal":true}]}],
 "lin":[
@@ -65,10 +65,10 @@
     {"text":"Shoot Emperor Zhao.","open":[15.5,17.5],"help":"He walks the great courtyard from 15:30 to 17:30. Press {wait} to let time pass.","mark":{"who":"zhao"},"done":["fate zhao any"],"deal":true}]},
   {"id":"persuade","name":"Show him the full granary and clan letters","suggest":["paper granary_count","paper clan_letters"],"steps":[
     {"text":"Count the real winter reserve in the palace granary.","help":"Check the west hall inventory showing 9,100 bushels of millet, 3,040 of wheat, and Stone Ford's red-stitched sacks.","mark":{"paper":"granary_count"},"done":["zhao.granary"]},
-    {"text":"Collect the four Great Clans' letters in Zhao's rooms.","help":"They prove the four clans lobbied Zhao to keep the granary shut until grain prices double.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]},
-    {"text":"Confront Emperor Zhao with the real count and letters.","help":"At night his insomnia makes him send his guards outside; flip on night vision ({goggles}), put out the courtyard lamps ({slot3}), and slip into his rooms unseen.","mark":{"who":"zhao"},"done":["fate zhao persuaded"]}]},
+    {"text":"Collect the four Great Clans' letters in Zhao's rooms.","help":"They prove the four clans privately bid through Cao's office to sell the locked reserve once grain prices double.","mark":{"paper":"clan_letters"},"done":["zhao.clans"]},
+    {"text":"Confront Emperor Zhao with the real count and letters.","help":"At night his insomnia makes him dismiss his guards. Wear servant's clothes or slip over the palace wall to reach his rooms alone.","mark":{"who":"zhao"},"done":["fate zhao persuaded"]}]},
   {"id":"kill","name":"Kill him in his rooms","steps":[
-    {"text":"Kill Emperor Zhao.","help":"At night he sends his guards out of his rooms because he cannot bear to hear them breathing. Use night vision ({goggles}) to cross the palace grounds in pitch black.","mark":{"who":"zhao"},"done":["fate zhao any"],"deal":true}]}],
+    {"text":"Kill Emperor Zhao.","help":"At night he sends his guards out of his rooms because their breathing keeps him awake. Cross the palace grounds after dark and reach him alone.","mark":{"who":"zhao"},"done":["fate zhao any"],"deal":true}]}],
 "cao":[
   {"id":"shoot","name":"Shoot him from the fire tower","steps":[
     {"text":"Climb the fire tower beside Cao's house with your rifle.","help":"The ladder stands at the east end of his street and looks straight into his front courtyard.","open":[7,11],"mark":{"perch":"steward_view"},"done":["vantage steward_view cao"]},
@@ -77,11 +77,11 @@
     {"text":"Ask Sai Feng to summon Cao to the Moon Garden Theatre.","help":"She is backstage from 9:00 until midnight. Cao was her troupe's finest stage swordsman and will never refuse a challenge there.","open":[9,23.9],"mark":{"who":"feng"},"done":["cao.called"]},
     {"text":"Defeat Grand Steward Cao on the stage.","help":"He arrives between 20:00 and 23:00 with two doubles in matching robes who swap places with him in the smoke. Watch the boss bar and counter his rhythm.","open":[20,23],"mark":{"stage":"cao_stage","tag":"cao","place":"opera_stage"},"deal":true,"done":["fate cao any"]}]},
   {"id":"papers","name":"Post his ledger and the guild book across Yunjing","steps":[
-    {"text":"Steal Cao's private ledger from his library.","help":"His library sits behind the garden. Ping leaves the kitchen side gate unlocked from 21:00 to 5:00 — shoot out courtyard lamps ({slot3}) and flip on night vision ({goggles}) to move through pitch darkness unseen.","mark":{"paper":"cao_ledger"},"done":["paper cao_ledger"]},
+    {"text":"Steal Cao's private ledger from his library.","help":"His library sits behind the garden. Ping leaves the kitchen side gate unlocked from 21:00 to 5:00 — put out the garden lamps ({slot3}) and use night vision ({goggles}) to slip inside unseen.","mark":{"paper":"cao_ledger"},"done":["paper cao_ledger"]},
     {"text":"Give Yan the private ledger and guild account book.","help":"From 7:00 to 19:00 she waits by the well square in the Reeds. Wen and her copyists will nail proof to four hundred doors before sunrise.","open":[7,19],"mark":{"who":"yan"},"done":["fate cao any"]}]},
   {"id":"guards","name":"Pay off his unpaid house guards","steps":[
     {"text":"Bribe Captain Rong with 8 coins.","help":"Cao hasn't paid his house guards since autumn. Rong drinks outside the avenue wine house from 18:00 to 23:00.","open":[18,23],"mark":{"who":"rong"},"done":["rong.paid"]},
-    {"text":"Confront Cao inside his own house.","help":"From 21:30 to 5:00 Cao sits in his house behind the main hall, and Rong's men leave the front gate wide open. Bring the guild account book — and if anyone still swings a spear, a flashbang ({slot7}) and silenced pistol ({slot3}) end it fast.","open":[21.5,5],"mark":{"who":"cao"},"done":["fate cao any"]}]}],
+    {"text":"Confront Cao inside his own house.","help":"From 21:30 to 5:00 Cao sits in his house behind the main hall, and Rong's men leave the front gate open. Bring the guild account book.","open":[21.5,5],"mark":{"who":"cao"},"done":["fate cao any"]}]}],
 "thunder/stop":[
   {"id":"shoot","name":"Snipe Kou from the ledge","steps":[
     {"text":"Take position on the ledge above the farm with your rifle.","help":"Drop prone in the grass with {crouch}. Nobody in the yard can see you up here.","mark":{"perch":"farm_ledge"},"done":["vantage farm_ledge levy"],"past":["levy.captain.down"]},

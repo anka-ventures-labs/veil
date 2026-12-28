@@ -160,6 +160,7 @@ var _presses := 0
 var _crit := false
 var _ending := false
 var _ends := 0
+var _counters := 0
 var flow_at := -9.0
 var _streak: MeshInstance3D
 var _swung := 9.0
@@ -379,7 +380,7 @@ func _intent() -> Vector3:
 
 
 func _eligible(g: Variant) -> bool:
-	return hostile(g) and (not game.brawls.active_chain() or after(g))
+	return hostile(g) and (not game.brawls.active_chain() or after(g)) and (not game.scenes.stages.has("palace_ring") or g.get("alone") == true)
 
 
 func _reachable(g: Node3D) -> bool:
@@ -588,7 +589,10 @@ func knows(id: String) -> bool:
 func _taught() -> Dictionary:
 	var best := {}
 	for m: Dictionary in moves:
-		if not knows(m.id) or not _keys.ends_with(m.keys): continue
+		if not knows(m.id): continue
+		if m.get("exact", false):
+			if _keys != m.keys: continue
+		elif not _keys.ends_with(m.keys): continue
 		# Some are done with a blade in the hand, and only then.
 		if m.get("with", "") != "" and (game.player.wields != m.with or int(game.state.bag.get(m.with, 0)) < int(m.get("many", 1))): continue
 		if m.get("run", false) != (game.player.running or _ran > 0.0): continue
@@ -707,7 +711,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 			# and button history. A long approach is never a jab on skates.
 			if redirect and absf(change) > 1.05 and distance <= 3.35 and blow[0] in ["jab", "cross", "hook", "rib"]:
 				blow = ["turn_left" if change > 0.0 else "turn_right", 0.234, 0.40, blow[3], 1.52]
-			elif distance > 3.15 or distance > 2.55 and blow[0] == "kick":
+			elif distance > 2.95 or distance > 2.40 and blow[0] == "kick":
 				blow = ["flying", 0.32, 0.54, blow[3], 1.70]
 			elif _reply or distance > 2.05:
 				blow = ["drive", 0.23, 0.39, blow[3], 1.50]
@@ -756,7 +760,7 @@ func _swing(blow: Array, at_whom: Node3D = null) -> void:
 		_whom.person.strike_frame(Motion.RECEIVES[blow[0]], 0.0)
 	p.person.strike_frame(blow[0], 0.0)
 	game.cues.play("swing", p.global_position)
-	game.watch.noise(p.global_position, 5.0, "struggle")
+	if not (_whom != null and _whom.get("alone") == true): game.watch.noise(p.global_position, 5.0, "struggle")
 
 
 func _speed() -> float:
@@ -959,7 +963,7 @@ func _land() -> void:
 		game.fx.spark(place, 0.25)
 		game.view.jolt(0.14)
 		game.hit_pulse(0.9)
-		if not street: game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+		if not street and not _whom.get("alone"): game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 		return
 	if not _countering: _scored(2 if _crit or _reply else 1)
 	var much: float = feel[1] * (1.25 if _crit or _reply else 1.0)
@@ -984,7 +988,7 @@ func _land() -> void:
 			_whom.person.act("over_hip")
 			_drive(_whom, way)
 		else: _react(_whom, blow[0], way, much)
-		if not _does.has("aside") and (_reply or _does.has("sends")) and _whom.get("grit") != null:
+		if not _does.has("aside") and ((_reply and heavy) or (_does.has("sends") and float(_does.sends) >= 5.0)) and _whom.get("grit") != null:
 			_drive(_whom, way)
 	if _does.has("round"): _all_round(float(_does.round), float(blow[3]), way)
 	if much >= 1.55 or how == "down": _make_room(_whom, way)
@@ -1017,7 +1021,7 @@ func _land() -> void:
 		game.hit_pulse(force)
 	if _countering or _does.has("trap") or _does.has("aside") or (how == "down" and _whom.is_in_group("watch")):
 		_cqc_shock(_whom)
-	if not street: game.watch.noise(p.global_position, 9.0, "struggle", _whom)
+	if not street and not _whom.get("alone"): game.watch.noise(p.global_position, 9.0, "struggle", _whom)
 
 
 ## Impact direction comes from the striking limb. A hook carries the
@@ -1241,8 +1245,12 @@ func _counter(all: Array) -> void:
 	_at = chain
 	var first: Node3D = all[0]
 	var reply := PARRY
-	if first.striking <= PERFECT and p.wields == "" and not is_instance_valid(first.steed):
-		reply = PALM if first.captain else KNEE
+	if p.wields == "" and not is_instance_valid(first.steed):
+		if flow > 0:
+			reply = [KNEE, PALM, PARRY][_counters % 3]
+			_counters += 1
+		elif first.striking <= PERFECT:
+			reply = PALM if first.captain else KNEE
 	# Parry all live weapons now. Only the chosen attacker takes the return
 	# blow, and only when it connects. Defence can interrupt a queued attack.
 	for g: Node3D in all:

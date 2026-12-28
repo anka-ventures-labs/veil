@@ -11,10 +11,18 @@ static func title(on: Control, a: Dictionary, k: float) -> void:
 	on.txt(m, a.title, 66, Color(on.PAPER, k), on.SERIF, 1)
 	on.draw_line(m + Vector2(-130 * k, 30), m + Vector2(130 * k, 30), Color(on.GOLD, k), 1.4)
 	on.txt(m + Vector2(0, 66), a.place, 21, Color(on.PAPER, k), on.BOLD, 1)
-	on.txt(m + Vector2(0, 108), a.line, 20, Color(on.PAPER, k), on.SANS, 1)
+	var foot := m.y + 90.0
+	foot += _middle(on, Vector2(m.x, foot), a.line, 20, Color(on.PAPER, k))
 	if not a.has("new"): return
-	on.txt(m + Vector2(0, 176), "NEW IN THIS ACT", 14, Color(on.GOLD, k), on.BOLD, 1)
-	on.txt(m + Vector2(0, 204), a.new, 17, Color(on.MUTE, k), on.SANS, 1)
+	on.txt(Vector2(m.x, foot + 46), "NEW IN THIS ACT", 14, Color(on.GOLD, k), on.BOLD, 1)
+	_middle(on, Vector2(m.x, foot + 58), a.new, 17, Color(on.MUTE, k))
+
+
+## Lines in the middle of the page, as many as it takes. Returns how high they came out.
+static func _middle(on: Control, top: Vector2, words: String, size_: float, c: Color) -> float:
+	var wide := minf(780.0, on.size.x - 120.0)
+	on.draw_multiline_string(on.SANS, top + Vector2(-wide * 0.5, on.SANS.get_ascent(on.pt(size_))), words, HORIZONTAL_ALIGNMENT_CENTER, wide, on.pt(size_), -1, c)
+	return on.passage_high(words, wide, size_)
 
 
 ## The end: how it went with the boss, what was earned, who thinks otherwise of

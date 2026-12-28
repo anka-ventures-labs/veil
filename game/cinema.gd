@@ -21,6 +21,9 @@ extends Node3D
 ## `next` are the scenes or pages that follow it, each if it holds itself.
 ## `only`: whatever tells this scene, it is left out unless this holds.
 ## `takes`: the same shots filmed from several sides. The one with most room is played.
+## `lamp` of a shot: how much light the camera brings. 0 is none, also at night: then it is as dark as it is.
+## `goggles`: true, the shot is seen through night vision, see game/goggles.gd.
+## `burst`: [[second, [x, y, z]]], dust flies up there, as where a bullet strikes.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
 
 const BAR := 0.115
@@ -40,6 +43,8 @@ var words := ""
 var black := 0.0
 var caption := ""
 var title := false
+## Whether this picture is one through the night vision.
+var goggles_on := false
 
 var _cast := {}
 var _made: Array[Node3D] = []
@@ -238,6 +243,7 @@ func _next_shot() -> void:
 	caption = s.get("text", "")
 	_long = float(s.get("time", 0.0))
 	title = s.get("title", false)
+	goggles_on = s.get("goggles", false)
 	for p: Array in s.get("put", []):
 		if not _cast.has(p[0]): continue
 		var c: Dictionary = _cast[p[0]]
@@ -315,6 +321,7 @@ func _physics_process(dt: float) -> void:
 	_marks(s, "pose", func(row: Array) -> void: _cast[row[1]].person.pose(row[2]), true)
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
+	_marks(s, "burst", func(row: Array) -> void: game.fx.dust(_point(row[1]), Vector3.UP, 1.6), false)
 	_speak(s, dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	_sure = maxf(0.0, _sure - dt)
@@ -377,6 +384,11 @@ func _speak(s: Dictionary, dt: float) -> void:
 	for other: String in _cast:
 		if other != tag and _cast[other].to == null: _cast[other].person.look_at_point(_face(c))
 	if not book[id].get("quiet", false): game.cues.play("murmur", _face(c))
+
+
+## What the camera of the scene sees through: the gain of the goggles, or nothing.
+func lens(gain: CameraAttributes) -> void:
+	_camera.attributes = gain
 
 
 func _face(c: Dictionary) -> Vector3:
@@ -460,6 +472,7 @@ func finish() -> void:
 	words = ""
 	caption = ""
 	title = false
+	goggles_on = false
 	_lamp.visible = false
 	_camera.environment = null
 	if _hour >= 0.0: game.world.hour = _hour

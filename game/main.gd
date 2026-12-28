@@ -748,7 +748,35 @@ func level() -> Dictionary:
 
 
 func curfew() -> bool:
-	return not State.between(state.hour, 5.0, 19.0) and not story.holds(["fate zhao persuaded"])
+	return not State.between(state.hour, 5.0, 19.0) and not story.holds(["fate zhao persuaded", "!zhao.dead"])
+
+
+## Whether an item or gun is locked up in an evidence chest here or in another city.
+func has_confiscated(item: String) -> bool:
+	var key: String = watch.GUN_IN_CHEST.get(item, item) if watch else ("sidearm" if item == "pistol" else item)
+	if state.evidence.get("items", {}).has(key): return true
+	for d: Dictionary in state.elsewhere.values():
+		if d.get("evidence", {}).get("items", {}).has(key): return true
+	return false
+
+
+## Where a confiscated item (or any seized weapon) is locked up.
+func _confiscated_where(item := "") -> String:
+	var key: String = watch.GUN_IN_CHEST.get(item, item) if item != "" and watch else item
+	if not state.evidence.is_empty() and (key == "" or state.evidence.get("items", {}).has(key)):
+		return str(state.evidence.get("name", "the strongroom"))
+	for place_id: String in state.elsewhere:
+		var ev: Dictionary = state.elsewhere[place_id].get("evidence", {})
+		if not ev.is_empty() and (key == "" or ev.get("items", {}).has(key)):
+			return "%s in %s" % [ev.get("name", "the strongroom"), Places.row(place_id).name]
+	return ""
+
+
+## A one-night lantern pass expires whenever campaign time crosses 05:00.
+func _expire_dawn(before: float, after: float) -> void:
+	if not state.know("lantern_pass") or after <= before: return
+	if floorf((before - 5.0 + 1e-4) / 24.0) * 24.0 + 29.0 <= after + 1e-4:
+		state.facts.erase("lantern_pass")
 
 
 ## Where a place in the story data is. With no name, `off` is a point of the city.
@@ -824,7 +852,18 @@ func killed(who: Node3D, push: Vector3, how: String) -> void:
 		state.tally.guards += 1
 		if running: note("You stopped him. No alarm.")
 	elif who.is_in_group("figures"):
-		if court.six.has(who): story.apply(["fate %s dead" % who.row.id])
+		var fid: String = who.row.id
+		var already_dead: bool = state.know("%s.dead" % fid)
+		state.facts["%s.dead" % fid] = true
+		if court.six.has(who):
+			var had_fate: bool = state.fates.has(fid)
+			story.apply(["fate %s dead" % fid])
+			if had_fate and not already_dead and state.fates.get(fid, "") != "dead":
+				var dead_fate: Dictionary = who.row.fates.get("dead", {})
+				if dead_fate.has("note"): note(dead_fate.note)
+				story.apply(dead_fate.get("then", []))
+				if fid in ["zhao", "wu"]: watch.raise_city()
+				if fid == "zhao" and watch._martial_at < 0: watch.martial()
 		story.apply(who.row.get("death", []))
 	else: state.shift_trust(where, -2)
 	if not who.is_in_group("watch") and not court.six.has(who) and not culprit(who): regard.shame()
@@ -865,7 +904,7 @@ func _fated(id: String, how: String) -> void:
 	story.apply(row.fates[how].get("then", []))
 	if state.tracked == id: state.tracked = ""
 	if how == "dead" and id in ["zhao", "wu"]: watch.raise_city()
-	if how == "dead" and id == "zhao": watch.martial()
+	if how == "dead" and id == "zhao" and watch._martial_at < 0: watch.martial()
 	cues.play("learnt")
 	call_deferred("autosave")
 
@@ -887,7 +926,7 @@ func _deed(line: String) -> void:
 		"do levy_told": _levy_told()
 		"do gang_told": note("The village boys are safe.")
 		"do court":
-			var scene := "court_opens" if state.fates.get("zhao", "") == "persuaded" else ("court_falls" if state.fates.get("zhao", "") == "dead" else "")
+			var scene := "court_opens" if story.holds(["fate zhao persuaded", "!zhao.dead"]) else ("court_falls" if state.fates.get("zhao", "") == "dead" or state.know("zhao.dead") else "")
 			if scene != "" and not scene in cinema.ending("chair") and not scene in endings and not scene in tales:
 				endings.push_front(scene)
 		"do palace_shout":
@@ -1004,7 +1043,8 @@ func _grew(who: String, by: int) -> void:
 ## What was done in the farmyard, as the village will tell it.
 func _levy_told() -> void:
 	if state.know("levy.paid"): scenes.leave("levy", 1.3)
-	if state.know("levy.ran"): tales.append("after_shot")
+	if state.know("levy.ran") and state.know("levy.captain.dead"): tales.append("after_shot")
+	elif state.know("levy.spared") and cinema.has("after_spared"): tales.append("after_spared")
 	if state.know("levy.captain.dead"): story.apply(["fear 6", "trust Stone Ford 1"])
 	elif state.know("levy.spared"): story.apply(["fear 8", "trust Stone Ford 2"])
 	elif state.know("levy.clear"): story.apply(["fear 3", "trust Stone Ford 2"])
@@ -1144,10 +1184,13 @@ func errands(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for row: Dictionary in missions.under_way():
 		if not missions.here(row.id): continue
-		for u: Dictionary in missions.step_of(row.id).get("use", []):
+		var step: Dictionary = missions.step_of(row.id)
+		for u: Dictionary in step.get("use", []):
 			var to: Vector3 = spot(u.place, u.get("off", [0, 0, 0]))
 			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
 			if u.has("when") and not story.holds(u.when): continue
+			if u.get("indoors", false) and world.has_method("indoors") and not world.indoors(at): continue
+			if (u.get("sight", false) or (row.id == "lights_out" and step.get("id", "") == "take")) and not clear(at + Vector3(0, 1.4, 0), to + Vector3(0, 1.1, 0)): continue
 			out.append({"label": u.label, "act": _errand.bind(u), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	out.append_array(encounters.offers(at))
 	out.append_array(travel.offers(at))
@@ -1212,8 +1255,10 @@ func read_paper(id: String) -> void:
 ## By boat. It takes half an hour, and nobody looks at the water.
 func sail(place: String, off: Array) -> void:
 	cues.play("splash", player.global_position)
+	var before: float = state.day * 24.0 + state.hour
 	state.elapsed += 30.0
 	state.pass_time(0.5)
+	_expire_dawn(before, state.day * 24.0 + state.hour)
 	_set_clock()
 	player.velocity = Vector3.ZERO
 	player.global_position = ways.nearest(spot(place, off)) + Vector3(0, 0.1, 0)
@@ -1344,9 +1389,10 @@ func build() -> bool:
 
 
 ## Sleeps or waits. Everyone is then where the new hour has them.
-func wait_until(hour: float, asleep: bool) -> void:
-	var hours: float = state.until(hour)
-	if hours < 0.05: hours = 24.0
+func wait_until(hour: float, asleep: bool, full_day := false) -> void:
+	var before: float = state.day * 24.0 + state.hour
+	var hours: float = 24.0 if full_day else state.until(hour)
+	if not full_day and hours <= 0.0005: hours = 24.0
 	if asleep:
 		healing.add(hours * state.full() * 0.25)
 		# By morning nobody goes looking for a coat.
@@ -1355,6 +1401,7 @@ func wait_until(hour: float, asleep: bool) -> void:
 	else: healing.add(hours * Healing.WAITING)
 	state.elapsed += hours * 60.0
 	state.pass_time(hours)
+	_expire_dawn(before, state.day * 24.0 + state.hour)
 	story.run_late()
 	legend.fade(hours)
 	hours_gone(hours)
@@ -1365,6 +1412,8 @@ func wait_until(hour: float, asleep: bool) -> void:
 ## The place after so many hours in which he did nothing to it: the hunt has
 ## gone home and everybody is where the clock has them.
 func hours_gone(hours: float) -> void:
+	var now: float = state.day * 24.0 + state.hour
+	_expire_dawn(now - hours, now)
 	_set_clock()
 	_hour_shown = int(state.hour)
 	watch.pass_hours(hours)
@@ -1390,7 +1439,14 @@ func _captured() -> void:
 
 ## Where he is brought: the nearest of the farm, his hideout and his safehouses.
 func _nearest_bed(from: Vector3) -> Dictionary:
-	var all: Array = [{"at": wake_at().at, "name": "the Tians' farm", "farm": true}]
+	var is_farm: bool = not world.place("farm_house").is_empty()
+	var fallback_name := "the Tians' farm"
+	if not is_farm:
+		match state.place:
+			"border": fallback_name = "the inn"
+			"capital": fallback_name = "the store in the Reeds"
+			_: fallback_name = "the edge of town"
+	var all: Array = [{"at": wake_at().at, "name": fallback_name, "farm": is_farm}]
 	if state.base >= 0: all.append({"at": ways.nearest(home_at() + Vector3(1.6, 0, 1.6)) + Vector3(0, 0.05, 0), "name": "your hideout", "farm": false})
 	for r: Dictionary in chests.rows:
 		if chests.is_stash(r): all.append({"at": _by_the_chest(r.at), "name": "your safehouse in %s" % world.district(r.at), "farm": false})
@@ -1419,7 +1475,7 @@ func _wake_up() -> void:
 	player.global_position = bed.at
 	player.gone = false
 	bolts.clear()
-	wait_until(state.hour, false)
+	wait_until(state.hour, false, true)
 	note("You were beaten and lost %d coins. Somebody carried you to %s." % [_lost.coin, bed.name])
 	if nursed: tales.append("nursed")
 	if _lost.items:
@@ -1764,7 +1820,7 @@ func equip(id: String) -> void:
 	if not riding.handy(id): return
 	if id != "": chests.put_down(true)
 	if not has_hand(id):
-		if watch.seized(id): note("Locked up in %s. Get it back from the evidence chest there." % state.evidence.name)
+		if has_confiscated(id): note("Locked up in %s. Get it back from the evidence chest there." % _confiscated_where(id))
 		else: note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
 		return
 	if id == "knife" and in_hand() != "knife": _before_knife = in_hand()
@@ -1928,7 +1984,7 @@ func _knife() -> void:
 		reach.grab.finish(true)
 		return
 	if not has_hand("knife"):
-		note("Your knife is locked up in %s." % state.evidence.name if watch.seized("knife") else "You do not have your knife.")
+		note("Your knife is locked up in %s." % _confiscated_where("knife") if has_confiscated("knife") else "You do not have your knife.")
 		return
 	# Long things out of the hands first. Bare hands stay bare afterwards.
 	if player.armed or player.wields in ["sword", "spear", "crossbow"] or throwing.held: equip("")
@@ -2126,7 +2182,8 @@ func draw_rifle(on: bool) -> void:
 		riding.handy("rifle")
 		return
 	if on and not rifle.choose():
-		if not state.evidence.is_empty(): note("Your weapons are locked up in %s." % state.evidence.name)
+		var held_at := _confiscated_where()
+		if held_at != "": note("Your weapons are locked up in %s." % held_at)
 		return
 	player.armed = on
 	player.scoped = false

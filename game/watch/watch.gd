@@ -235,7 +235,7 @@ func _roster() -> void:
 		if g.duty.kind != "beat" or not g.up(): continue
 		var on: bool = game.state.between(game.state.hour, g.duty.when[0], g.duty.when[1])
 		# The general took the wards' patrols back to the walls.
-		if g.duty.tag == "city" and game.state.fates.get("wu", "") == "persuaded": on = false
+		if g.duty.tag == "city" and game.state.fates.get("wu", "") == "persuaded" and not game.state.know("wu.dead"): on = false
 		if g.visible == on: continue
 		if g.away > 45.0 and not g.active():
 			g.visible = on
@@ -395,14 +395,25 @@ func shot(from: Vector3, to: Vector3) -> void:
 
 
 ## A lamp on the way of a bullet, or where a stone came down, goes out.
+## Picks the nearest eligible lit lamp along the clipped ray segment.
 func _break_lamp(a: Vector3, b: Vector3, reach: float) -> bool:
 	if game.world.night < 0.05: return false
+	var best := -1
+	var best_t := INF
+	var ab := b - a
+	var len_sq := ab.length_squared()
 	for i in game.world.lamps.size():
 		var lamp: Dictionary = game.world.lamps[i]
-		if lamp.lit and lamp.get("kind", "") != "window" and Geometry3D.get_closest_point_to_segment(lamp.at, a, b).distance_to(lamp.at) < reach:
-			game.reach.douse(i)
-			return true
-	return false
+		if not lamp.lit or lamp.get("kind", "") == "window": continue
+		var near := Geometry3D.get_closest_point_to_segment(lamp.at, a, b)
+		if near.distance_to(lamp.at) >= reach: continue
+		var t := (near - a).dot(ab) / len_sq if len_sq > 1e-6 else near.distance_to(lamp.at)
+		if t < best_t:
+			best_t = t
+			best = i
+	if best < 0: return false
+	game.reach.douse(best)
+	return true
 
 
 ## Draws one or two men who are close and have nothing better to do. The
@@ -548,8 +559,22 @@ func count_eyes() -> void:
 	for who: Node3D in game.around(p.global_position, 40.0):
 		if not who.up() or who.held_by or who.get("alone") == true: continue
 		if who.is_in_group("watch"):
-			if Senses.sight(who.eye(), who.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), 0.0) > 0.02 and game.clear(who.eye(), p.chest()): eyes.guards += 1
+			if Senses.sight(who.eye(), who.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), 0.0) > 0.02 and not game.throwing.veiled(who.eye(), p.chest()) and game.clear(who.eye(), p.chest()): eyes.guards += 1
 		elif who.is_in_group("townsfolk") and who.away < 18.0 and sees(who): eyes.people += 1
+
+
+## Awake guards — including isolated encounter attackers (`alone`) — who have
+## direct sight on the player right now. Used by ui/trouble.gd.
+func hostile_seeing() -> int:
+	var p: Node3D = game.player
+	if p.hidden or p.gone: return 0
+	var n := 0
+	for g in guards:
+		if not g.up() or not g.visible or g.held_by: continue
+		if not (g.seen or g.mind == g.Mind.HUNT): continue
+		if g.away < 70.0 and not game.throwing.veiled(g.eye(), p.chest()) and game.clear(g.eye(), p.chest()):
+			n += 1
+	return n
 
 
 # Shouting carries thirty metres, and a moment passes before anybody moves.
@@ -935,7 +960,7 @@ func strongroom(from: Vector3) -> Dictionary:
 
 ## Is it locked up? Ask before he draws it.
 func seized(what: String) -> bool:
-	return game.state.evidence.get("items", {}).has(GUN_IN_CHEST.get(what, what))
+	return game.has_confiscated(what)
 
 
 ## Everything out of the evidence chest and back where it belongs.
@@ -944,7 +969,12 @@ func recover() -> Array:
 	for what: String in items:
 		if game.state.bag.has(what): game.state.give(what, items[what])
 	game.state.evidence = {}
-	game.state.facts.erase("evidence.held")
+	var more := false
+	for d: Dictionary in game.state.elsewhere.values():
+		if not d.get("evidence", {}).get("items", {}).is_empty():
+			more = true
+			break
+	if not more: game.state.facts.erase("evidence.held")
 	game.rifle.never_lost(true)
 	_keep_places()
 	return items.keys()
@@ -1000,7 +1030,7 @@ func unpack(data: Dictionary) -> void:
 	unrest = data.get("unrest", {}).duplicate()
 	hunt.unpack(data.get("hunt", {}))
 	# Escorts are enlisted first. Extra patrols may follow any number of reserves.
-	if game.world.site.martial and game.state.fates.get("zhao", "") == "dead":
+	if game.world.site.martial and (game.state.fates.get("zhao", "") == "dead" or game.state.know("zhao.dead")):
 		if data.has("martial_at"): _next_id = maxi(_next_id, data.martial_at)
 		else:
 			for d: Dictionary in data.guards:

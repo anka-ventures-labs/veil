@@ -238,7 +238,7 @@ func _two_campaigns() -> void:
 	saved.pending_story = []
 	game.begin(game.Saves.bring_up(saved, game.State.VERSION))
 	check(game.missions.step_of("weather").id == "choose", "a capital save already at the choice skips the new radio step")
-	check(game.acts.mains(4).size() == 8 and game.acts.mains(5).size() == 3, "the theatre, granary, hearing and storm all have a place")
+	check(game.acts.mains(4).size() == 12 and game.acts.mains(5).size() == 4, "the theatre, granary, hearing and storm all have a place")
 
 	# The old version had a timer running on Cao himself. The new version
 	# must keep it separate from the capital's encounter.

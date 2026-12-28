@@ -29,7 +29,8 @@ func _process(_dt: float) -> void:
 
 # ------------------------------------------------------------- what there is
 
-## {id, icon, kind, name, count, line, on, act, does, off, needs}
+## {id, icon, kind, name, count, line, on, lit, act, does, off, needs}. `on`: he has it in
+## hand or on him, and there is nothing to do. `lit`: it is switched on, and can be switched off.
 func things() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var state: RefCounted = game.state
@@ -50,7 +51,7 @@ func things() -> Array[Dictionary]:
 	if leaf in [0, 2]:
 		if state.know("has.vest"): out.append({"icon": "armor", "name": "Body armor", "count": int(state.armor), "line": "Takes most of the damage for you until it is used up. Repair it under Crafting.", "does": ""})
 		if state.know("has.glass"): out.append({"icon": "glass", "name": "Binoculars", "count": -1, "line": "Look at a guard for a moment to mark him. He then shows on your map and through walls.", "does": "Use", "act": game._raise_glass})
-		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "on": false, "line": "Lets you see in the dark.", "does": "Take off" if game.goggles.on else "Put on", "act": func() -> void: game.goggles.on = not game.goggles.on})
+		if state.know("has.goggles"): out.append({"icon": "goggles", "name": "Night vision", "count": -1, "lit": game.goggles.on, "facts": [["Now", "On" if game.goggles.on else "Off"]], "line": "Lets you see in the dark.", "does": "Turn off" if game.goggles.on else "Turn on", "act": _goggles})
 	if leaf in [0, 2, 5]:
 		for id: String in ["medkit", "medicine", "ration", "bun"]:
 			if state.has(id): out.append(_item(id, items[id], "Eat" if id in game.Healing.FOOD else "Use", game.healing.use.bind(id), false, state.health >= state.full()))
@@ -72,6 +73,12 @@ func things() -> Array[Dictionary]:
 				if game.economy.make(r): game.cues.play("build"),
 				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": game.economy.cost(r)})
 	return out
+
+
+## As the key for it does.
+func _goggles() -> void:
+	game.lessons.did("goggles")
+	game.goggles.on = not game.goggles.on
 
 
 func _item(id: String, row: Dictionary, does := "", act := Callable(), on := false, off := false) -> Dictionary:
@@ -261,7 +268,7 @@ func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 		if width(t.name, s, BOLD) <= TILE - 8: txt(box.position + Vector2(TILE * 0.5, TILE - 11), t.name, s, PAPER, BOLD, 1)
 		else: draw_multiline_string(BOLD, box.position + Vector2(4, TILE - 25), t.name, HORIZONTAL_ALIGNMENT_CENTER, TILE - 8, 12, 2, PAPER)
 		if t.count >= 0: txt(box.position + Vector2(TILE - 8, 20), str(t.count), 15, GOLD, BOLD, 2)
-		if t.get("on", false):
+		if t.get("on", false) or t.get("lit", false):
 			draw_circle(box.position + Vector2(14, 14), 6, JADE)
 
 
@@ -277,7 +284,7 @@ func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 	y += passage(Vector2(p.x, y), t.line, wide, 16, Color("d5dcda")) + 14
 	for f: Array in t.get("facts", []):
 		txt(Vector2(p.x, y + 14), f[0], 15, MUTE, BOLD)
-		txt(Vector2(p.x + wide, y + 14), f[1], 15, PAPER, BOLD, 2)
+		txt(Vector2(p.x + wide, y + 14), f[1], 15, JADE if t.get("lit", false) else PAPER, BOLD, 2)
 		y += 26
 	for need: String in t.get("needs", {}):
 		var has: int = game.state.bag.get(need, 0)

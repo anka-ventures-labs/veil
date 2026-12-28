@@ -45,6 +45,7 @@ func weigh(game: Node3D) -> void:
 	var friends: Array = game.world.site.friends.get(zone.tag, [])
 	if friends.is_empty(): friends = game.world.site.friends.get(game.world.district(at), [])
 	if not friends.is_empty() and game.story.holds(friends): passes = true
+	if game.missions.doing("palace_ring") and (zone.tag == "palace" or game.world.district(at) == "Jade Palace"): passes = true
 	var worst := 0.0
 	var all := 1.0
 	why = ""

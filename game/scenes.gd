@@ -90,6 +90,8 @@ func actor(tag: String) -> Node3D:
 ## `here` puts a stage without places of its own where the player happens to be.
 func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 	if stages.has(id): return
+	if id == "porter" and game.state.know("porter.porter.down") and not game.state.know("porter.asked"):
+		game.state.facts["porter.asked"] = true
 	var row: Dictionary = own if not own.is_empty() else _book[id]
 	_here = here
 	var s := {"row": row, "who": {}, "things": {}, "time": 0.0, "said": 0, "over": false}
@@ -517,6 +519,9 @@ func fell(who: Node3D, dead: bool, how := "") -> void:
 	game.state.facts[tag + ".down"] = true
 	if dead: game.state.facts[tag + ".dead"] = true
 	var id := tag.get_slice(".", 0)
+	if id == "porter" and not game.state.know("porter.asked"):
+		game.state.facts["porter.asked"] = true
+		game.note("You examine the porter's field dressing — Vega's unmistakable combat-medic knot.")
 	if not stages.has(id): return
 	var s: Dictionary = stages[id]
 	for a: Dictionary in s.row.get("actors", []):

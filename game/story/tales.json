@@ -1,13 +1,8 @@
 {
-"radio":{"look":"black","lines":[
- {"text":"You sweep the convoy frequency, the airfield channel, and emergency guard."},
- {"text":"Nothing but desert static — then the receiver light blinks."},
- {"text":"Three sharp clicks. Captain Dolan's signal from before the whiteout."},
- {"text":"Before you can key back, Auntie Zhou's scream tears up from the farm below."}]},
 "first_night":{"look":"black","lines":[
  {"text":"Auntie Zhou gives you the warm end of the brick bed while Lan stays up stitching sacks by lamplight."},
- {"text":"You ask why she sews three red stitches into every corner. “So we know our spring seed from the grain we sell.”"},
- {"text":"“Then how did Kou ride in a month early with a drawing of my stitches?” She pulls the thread tight. “That's what I want to know.”"}]},
+ {"text":"You ask about the three red corner stitches. “I taught every widow in Stone Ford to mark spring seed that way, so nobody sells next year's planting.”"},
+ {"text":"“Kou's men took half the village's seed last month — and now he rides back early with a drawing of my stitch.” She pulls the thread tight. “Somebody in Lingzhou copied it.”"}]},
 "ghost":{"look":"black","lines":[
  {"text":"A fresh wanted poster goes up on Lingzhou's gates. Half the watch swears they faced a demon; the artist drew horns."},
  {"text":"Inside Su Yin's teahouse, a boy climbs onto a stool and mimics Kou's soldiers tripping over their own spears in panic."},

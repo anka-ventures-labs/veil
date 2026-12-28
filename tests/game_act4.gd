@@ -5,7 +5,7 @@ extends "res://tests/game_riding.gd"
 ## has won. With the keys, in the city itself.
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act4.gd -- world [_stranger _chase _race _ears _ship _theatre _stage _ends _gate _moves _wagon _seen]
 
-var _mains := ["green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]
+var _mains := ["green_flag", "stage_lessons", "roof_runner", "ears", "swallow_race", "reader", "teachers_box", "kill_box", "thunder_master", "curtain", "steward"]
 
 
 func play() -> void:
@@ -22,7 +22,7 @@ func _at(id: String, step: String, hour := 10.0) -> void:
 	game.gossip.rows.clear()
 	var r: Dictionary = game.missions.row(id)
 	var done: Array = game.missions.rows.filter(func(m: Dictionary) -> bool: return not m.get("side", false) and int(m.act) < 4 or m.id == "river_road").map(func(m: Dictionary) -> String: return m.id)
-	done += _mains.slice(0, _mains.find(id)) if _mains.has(id) else _mains.slice(0, 6)
+	done += _mains.slice(0, _mains.find(id)) if _mains.has(id) else _mains.slice(0, _mains.size() - 1)
 	game.state.missions = {"at": {id: 0}, "done": done, "act": int(r.act), "told": 4, "followed": id, "closed": [1, 2, 3]}
 	for f: String in ["bai.list", "ferryman.bed", "yan.met", "feng.met"]: if id != "green_flag" and (id != "roof_runner" or f != "yan.met"): game.state.facts[f] = true
 	game.state.facts["has.knife"] = true
@@ -106,7 +106,7 @@ func _stranger() -> void:
 		await seconds(0.3)
 		check(await _say(["Then I was", "Thank you"] if step == "inn" else ["That's it", "Thank you"]), "%s: talked to" % step, _words())
 		await seconds(0.5)
-	check(game.missions.done("green_flag") and game.missions.doing("roof_runner"), "with the green flag over him, and on", game.state.missions.at)
+	check(game.missions.done("green_flag") and game.missions.doing("stage_lessons"), "with the green flag over him, and on", game.state.missions.at)
 
 
 ## Up the ladder as a hand on the keys goes.
@@ -210,7 +210,7 @@ func _race() -> void:
 func _ears() -> void:
 	part("What those do for him whom he has won")
 	await _at("ears", "men")
-	check(game.scenes.standing("collectors") == [2, 2], "two men behind the tower")
+	check(game.scenes.standing("collectors") == [4, 4], "four men behind the tower")
 	await put(game.ways.nearest(game.scenes.middle("collectors") + Vector3(3, 0, -4)))
 	await until(func() -> bool: return game.scenes._meant("collectors").any(func(m: Node3D) -> bool: return m.mind == m.Mind.HUNT), 6.0)
 	check(await _beat("collectors", 60.0), "beaten with the hands")

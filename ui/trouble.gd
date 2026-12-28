@@ -101,8 +101,18 @@ static func panel(hud: Control, game: Node3D) -> float:
 	# Whose eyes are on him at this moment. Guards act; people run, or tell.
 	var eyes: Dictionary = game.watch.eyes
 	var x: float = at.x + 18
-	if eyes.guards + eyes.people == 0: hud.txt(Vector2(x, y + 15), "No guard can see you" if game.watch.hunted() else "Nobody can see you", 15, hud.JADE, hud.BOLD)
+	# Those who fight for themselves are not of the watch, and `eyes` leaves them out.
+	var foes: int = game.watch.hostile_seeing() if game.watch.has_method("hostile_seeing") else 0
+	if eyes.guards > 0: foes = 0
+	if eyes.guards + eyes.people + foes == 0: hud.txt(Vector2(x, y + 15), "No guard can see you" if game.watch.wanted() else "Nobody can see you", 15, hud.JADE, hud.BOLD)
 	else:
+		if foes > 0:
+			var words := "%d attacker%s" % [foes, "" if foes == 1 else "s"]
+			hud.txt(Vector2(x, y + 15), words, 15, hud.RED, hud.BOLD)
+			x += hud.width(words, 15, hud.BOLD)
+			if eyes.people > 0:
+				hud.txt(Vector2(x, y + 15), ",  ", 15, hud.MUTE, hud.BOLD)
+				x += hud.width(",  ", 15, hud.BOLD)
 		if eyes.guards > 0:
 			var words := "%d guard%s" % [eyes.guards, "" if eyes.guards == 1 else "s"]
 			hud.txt(Vector2(x, y + 15), words, 15, hud.RED if how > 1 else hud.PAPER, hud.BOLD)

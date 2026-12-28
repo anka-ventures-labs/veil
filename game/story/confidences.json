@@ -3,7 +3,7 @@
     ["I nearly left you in that field. I thought you were one of the soldiers who took my brother.", "You came back. That's the part I'll remember."],
     ["I found a shirt of his today. For a moment I couldn't remember his face.", "Tell me what he looked like. Start with the part that made you laugh."],
     ["When the western wind picks up, I watch your eyes go somewhere past the mountains — somewhere none of our roads reach.", "When it comes, I'll tell you before I take a step."],
-    ["I put the old kitchen door back up today. It still has the marks from those heavy black-soled boots of yours.", "Leave them. One day nobody's going to believe you dragged me all that way."]
+    ["I put the old kitchen door back up today. It still has the scrapes from hauling you across the gravel.", "Leave them. One day nobody's going to believe you dragged me all that way."]
   ],
   "su": [
     ["I hid your cup when the watch came in. You always sit with your back to the wall and your eyes on the street, and I've never once heard where your accent comes from.", "Nowhere they've got a map for. Next time I'll help clear up."],
@@ -12,7 +12,7 @@
     ["I've given you a key. I want one room in this city where you can come through the front door.", "I'll still knock. You deserve a quiet morning once in a while."]
   ],
   "qing": [
-    ["I laid out the wind-drift math on your brass casing with chalk and knotted string, and showed a captain my drawing. He turned it upside down.", "I bet you let him explain it."],
+    ["I laid out my wind-drift notes beside that brass cylinder with chalk and knotted string, and showed a captain my drawing. He turned it upside down.", "I bet you let him explain it."],
     ["I used to think a clean shot settled an argument. Then I had to write the letters home.", "I still remember the first one I wrote."],
     ["If my orders ever name you, I want to hear your account before I read theirs.", "I'll come to the range alone."],
     ["I've started teaching the stable girls to shoot. The youngest beat my score today.", "So when do I get to meet the best shot in the city?"]
@@ -49,7 +49,7 @@
   ],
   "roshan": [
     ["I count the people twice before we move out. The camels look after themselves.", "We did the same thing with trucks."],
-    ["Father gave me the lead rope when I was nineteen. He walked beside me for the first hundred miles.", "Did he ever let go?"],
+    ["Father gave me the lead rope when I was nineteen. He walked beside me for the first hundred li.", "Did he ever let go?"],
     ["I kept the names of every driver we lost. Some nights I read them aloud.", "We had a driver named Daniel. Can I add him?"],
     ["I wrote Daniel at the top of the new page. Come sit with us when we read it.", "I'll tell you about the cake he was going home for."]
   ],
@@ -60,7 +60,7 @@
     ["I slept till sunrise. I can't remember when I last did that.", "You snore a little. Don't tell anyone I told you."]
   ],
   "ning": [
-    ["I learnt three words of the western tongue. All three mean pain — and you still haven't told me where you learned to boil steel and wrap a pressure bandage like that.", "A medic from my squad drilled it into us. She'd have liked trading notes with you."],
+    ["I learnt three words of the western tongue. All three mean pain — though judging by the clean cloth tucked in your pack, your healers care more about clean wounds than fine herbs.", "A medic from my squad drilled that into us. She'd have liked trading notes with you."],
     ["I kept one vial back for myself. Last night I gave it to a stranger.", "What do you need to replace it?"],
     ["I came here for one winter. These days the children I delivered bring me their children.", "Looks like you've put down roots."],
     ["If you ever bring a friend back across the border, there's always a second bed in this house.", "I'll tell them there's a doctor out here who knows when someone needs rest."]
@@ -81,7 +81,7 @@
     ["You kept asking me for a radio in your sleep. I thought it was a kind of soup.", "You'd have made it for me, too."],
     ["My youngest used to scrape the pot clean before it cooled. You do it just like him.", "I hope somebody's feeding him as well as you feed me."],
     ["I keep a list of everyone who eats here. I put your name beside my sons — even if I had to guess the characters from the sound of it.", "Can I write it in my own hand?"],
-    ["I had Lan read the names back tonight. She knew every one.", "I want to learn them, too."]
+    ["I had Lan read the names back tonight. She knew every one.", "Show me how you write them here — my brushwork is rough."]
   ],
   "geng": [
     ["My boy used to sleep through the drum. Couldn't sleep if I missed a beat.", "He knew you were out there."],
@@ -120,7 +120,7 @@
     ["A kid watched me sketching gears and asked me to teach him to build a pump once we're settled back at Stone Ford.", "Then teach him, Pike."]
   ],
   "yan": [
-    ["I thought you’d blow a lung by the second roof — a man your height has no business balancing on slick tiles like that.", "I did. I was hoping you hadn’t noticed."],
+    ["I thought you’d blow a lung by the second roof — nobody new to the Reeds has any business balancing on slick tiles like that.", "I did. I was hoping you hadn’t noticed."],
     ["I used to take the long way over the bakery. The shingles stay warm all night.", "Good place to sleep if the innkeeper asks too many questions."],
     ["Sometimes I stop on a roof just to see if anyone comes looking for me.", "If you see a man struggling up the ladder, give him a hand."],
     ["There’s a loose tile above the bakery. I left you a key under it.", "I’ll put yours by the door. You can come in off the street."]

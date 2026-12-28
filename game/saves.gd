@@ -132,7 +132,9 @@ static func _to_acts(data: Dictionary) -> void:
 	var closed: Array = []
 	var second: bool = not at.has("knot") and not at.has("names") and "names" in done and "only_door" in done
 	if "thunder" in done: closed.append(1)
-	if second: closed.append(2)
+	if second:
+		closed.append(2)
+		for id: String in ["old_master", "first_horse", "measure", "canal_walk", "salt_ring"]: if not id in done: done.append(id)
 	elif int(m.get("act", 0)) == 3:
 		m.act = 2
 		m.told = 2
@@ -154,7 +156,7 @@ static func _to_border(data: Dictionary) -> void:
 	if "nine_letters" in done or data.state.get("fates", {}).has("wu"):
 		var was: bool = at.has("nine_letters")
 		at.erase("nine_letters")
-		for id: String in ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]: if not id in done: done.append(id)
+		for id: String in ["border_road", "last_well", "hu_lessons", "pay_caravan", "ning_chest", "held_letters", "the_cells", "nine_letters"]: if not id in done: done.append(id)
 		data.state.facts["place.border.open"] = true
 		if not 3 in closed: closed.append(3)
 		if was: m.next = "thunder_master"
@@ -189,7 +191,7 @@ static func _to_capital(data: Dictionary) -> void:
 	if at.has("weather") or "weather" in done:
 		# The boat was part of the old main story. Do not send a second one.
 		if "steward" in done and not "six_chests" in done: done.append("six_chests")
-		for id: String in ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]: if not id in done: done.append(id)
+		for id: String in ["old_master", "first_horse", "measure", "canal_walk", "salt_ring", "hu_lessons", "ning_chest", "river_road", "green_flag", "stage_lessons", "roof_runner", "ears", "swallow_race", "reader", "teachers_box", "kill_box", "thunder_master", "curtain", "steward", "palace_ring"]: if not id in done: done.append(id)
 		s.facts["place.capital.open"] = true
 		s.facts["place.palace.open"] = true
 		return

@@ -174,7 +174,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 			if not await _talk(s, goal, way): return "Talked to the end, and none of the answers does it: %s" % [_heard]
 		"look": game.scenes.looked_at(goal.who)
 		"deal", "shoot":
-			for i in 8:
+			for i in 12:
 				if game.page != "": await _through(0.3)
 				var all: Array = game.guide.objects()
 				if all.is_empty() or _over(s, way): break

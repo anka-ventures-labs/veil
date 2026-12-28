@@ -151,7 +151,7 @@ func store() -> void:
 # ------------------------------------------------------------- what he has
 
 func have(id: String) -> bool:
-	return game.state.know(GUNS[id].fact) and not game.watch.seized(id)
+	return game.state.know(GUNS[id].fact) and not game.has_confiscated(id)
 
 
 ## The gun that is out, or "".
@@ -369,7 +369,7 @@ func _shoot() -> void:
 	game.fx.muzzle(shot.muzzle, way)
 	# Hanging lanterns have no solid body. Test the path up to the first obstruction.
 	var reach: Vector3 = from + shot.velocity.normalized() * 700.0
-	var hit: Dictionary = game.ray(from, reach, MASK if which == "pistol" else 1)
+	var hit: Dictionary = game.ray(from, reach, MASK)
 	if which == "pistol":
 		game.watch._break_lamp(from, hit.position if hit else reach, 0.28)
 		_whisper(shot.muzzle)

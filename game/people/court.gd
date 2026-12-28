@@ -39,7 +39,17 @@ func _add(data: Dictionary, number: int) -> Node3D:
 	add_child(f)
 	f.setup(game, number, data.role, game.spot(data.day[0].place, data.day[0].get("off", [0, 0, 0])), number)
 	f.begin(data)
+	if game.state.know("%s.dead" % data.id): _silence_dead(f)
 	return f
+
+
+func _silence_dead(f: Node3D) -> void:
+	f.gone_away = true
+	if f.up(): f.go_down(true, Vector3.ZERO)
+	var r: Dictionary = game.bodies.row_of(f)
+	if not r.is_empty(): game.bodies.hide(r)
+	f.visible = false
+	f.body.collision_layer = 0
 
 
 func who(id: String) -> Node3D:
@@ -58,7 +68,9 @@ func tick(dt: float) -> void:
 ## Straight to where everybody belongs, after sleeping or waiting.
 func settle() -> void:
 	for f in six + folk:
-		if f.up() and not f.gone_away: f.keep_hours(true)
+		if game.state.know("%s.dead" % f.row.id):
+			if f.up(): _silence_dead(f)
+		elif f.up() and not f.gone_away: f.keep_hours(true)
 	for g: Node3D in game.watch.guards:
 		if g.up() and g.duty.kind == "escort" and is_instance_valid(g.duty.of): g.jump_to(game.ways.nearest(g.duty.of.global_position + Vector3(1.2 if g.duty.slot % 2 else -1.2, 0, 1.4)))
 
@@ -115,4 +127,10 @@ func pack() -> Array:
 func unpack(data: Array) -> void:
 	for d: Dictionary in data:
 		var f := who(d.id)
-		if f: f.unpack(d)
+		if f == null: continue
+		if d.life != f.Life.UP:
+			var r: Dictionary = game.bodies.row_of(f)
+			if not r.is_empty(): r.hidden = false
+		f.unpack(d)
+		if game.state.know("%s.dead" % f.row.id) and d.life == f.Life.UP:
+			_silence_dead(f)

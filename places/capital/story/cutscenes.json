@@ -1457,7 +1457,7 @@
     "says": [
      [
       "lin",
-      "And if you ever capture his ledger, check the red ink in the margin. Cao drafts the orders — Emperor Zhao's vermilion mark makes them law."
+      "But don't take him for the whole of it. If you ever hold his ledger, read the last column first."
      ]
     ]
    },
@@ -3675,7 +3675,7 @@
     "says": [
      [
       "wen",
-      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's starved border, Lin's arrest, the sealed granaries."
+      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's border, the sealed granaries."
      ]
     ]
    },
@@ -3692,7 +3692,7 @@
     "says": [
      [
       "wen",
-      "Cao drafted every single one. Now look at the vermilion approval mark in the last column — without imperial red ink, a steward's order is scrap paper."
+      "Cao drafted every one. Now read the last column. Without that mark a steward's order is scrap paper."
      ]
     ]
    },
@@ -3709,7 +3709,7 @@
     "says": [
      [
       "me",
-      "Emperor Zhao's red ink."
+      "Red ink."
      ]
     ]
    },
@@ -3726,7 +3726,7 @@
     "says": [
      [
       "wen",
-      "On every single page — sent south to Lingzhou and stamped back in Emperor Zhao's own hand."
+      "Vermilion. One man in the empire may write with it, and he's stamped every page."
      ]
     ]
    },
@@ -3743,7 +3743,7 @@
     "says": [
      [
       "yan",
-      "The Emperor? He's just a face on a copper coin — didn't know he actually held a brush."
+      "The Emperor? He's a face on a coin. I didn't know he held a brush."
      ]
     ]
    },
@@ -3760,7 +3760,7 @@
     "says": [
      [
       "me",
-      "Four thousand orders across eleven years. I want to know if he ever read a single one."
+      "Four thousand orders. I want to know if he ever read one."
      ]
     ]
    },
@@ -3856,7 +3856,7 @@
     "says": [
      [
       "wen",
-      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's starved border, Lin's arrest, the sealed granaries."
+      "Rong's men opened Cao's library once he fell. Eleven years of orders — Stone Ford's levy, Wu's border, the sealed granaries."
      ]
     ]
    },
@@ -3873,7 +3873,7 @@
     "says": [
      [
       "wen",
-      "Cao drafted every single one. Now look at the vermilion approval mark in the last column — without imperial red ink, a steward's order is scrap paper."
+      "Cao drafted every one. Now read the last column. Without that mark a steward's order is scrap paper."
      ]
     ]
    },
@@ -3890,7 +3890,7 @@
     "says": [
      [
       "me",
-      "Emperor Zhao's red ink."
+      "Red ink."
      ]
     ]
    },
@@ -3907,7 +3907,7 @@
     "says": [
      [
       "wen",
-      "On every single page — sent south to Lingzhou and stamped back in Emperor Zhao's own hand."
+      "Vermilion. One man in the empire may write with it, and he's stamped every page."
      ]
     ]
    },
@@ -3924,7 +3924,7 @@
     "says": [
      [
       "me",
-      "Four thousand orders across eleven years. I want to know if he ever read a single one."
+      "Four thousand orders. I want to know if he ever read one."
      ]
     ]
    },
@@ -4015,11 +4015,11 @@
     "says": [
      [
       "me",
-      "Rong's clerks emptied Cao's library after he fell. Eleven years of famine orders — Stone Ford, Wu's border, Lin's arrest, the sealed granaries — all in Cao's hand."
+      "Rong's clerks emptied Cao's library. Eleven years of famine orders, all of them in his hand."
      ],
      [
       "me",
-      "And on every line sits Emperor Zhao's vermilion approval mark, sent back from Lingzhou."
+      "And in the last column of every page, the Emperor's red mark. I want to know if he ever read one."
      ]
     ]
    },
@@ -4240,7 +4240,7 @@
       "listen"
      ]
     ],
-    "time": 5.4,
+    "time": 5.0,
     "cue": [
      [
       0.3,
@@ -4248,10 +4248,6 @@
      ],
      [
       1.7,
-      "drum"
-     ],
-     [
-      3.1,
       "drum"
      ]
     ],
@@ -4272,39 +4268,11 @@
       -34
      ],
      "fov": 50
-    }
-   },
-   {
-    "cam": {
-     "from": [
-      -0.47,
-      1.55,
-      -0.03
-     ],
-     "look": "o",
-     "fov": 29
     },
     "says": [
      [
       "o",
-      "The palace gate's wide open. Seventy-one years in Yunjing, and I've never seen past those pillars."
-     ]
-    ]
-   },
-   {
-    "cam": {
-     "from": [
-      -2.47,
-      1.55,
-      -0.83
-     ],
-     "look": "w",
-     "fov": 29
-    },
-    "says": [
-     [
-      "w",
-      "Is anyone even inside?"
+      "Seventy-one years, and I've never seen past those doors."
      ]
     ]
    },
@@ -4320,31 +4288,18 @@
     },
     "says": [
      [
-      "g",
-      "Empty since autumn, auntie. His Majesty winters south in Lingzhou's Jade Palace — Cao just ran the couriers downriver."
-     ]
-    ]
-   },
-   {
-    "cam": {
-     "from": [
-      0.4,
-      1.55,
-      2.6
+      "w",
+      "Is anyone even in?"
      ],
-     "look": "me",
-     "fov": 28
-    },
-    "says": [
      [
-      "me",
-      "Lingzhou's Jade Palace. Every vermilion mark in Cao's ledger came back from behind those walls. Time to go back and ask Zhao the truth."
+      "g",
+      "Not since autumn, auntie. His Majesty winters in Lingzhou."
      ]
     ]
    },
    {
     "fade": "out",
-    "time": 5.0,
+    "time": 3.4,
     "cam": {
      "from": [
       -2.0,
@@ -5235,201 +5190,278 @@
  "end_kill_box": {
   "ends": "kill_box",
   "place": "guild_yard",
+  "hour": 19.2,
   "cast": {
    "me": {
     "me": true
    },
+   "w": {
+    "role": "elder",
+    "seed": 229,
+    "hold": "lantern",
+    "name": "The guild's lamplighter"
+   },
+   "h": {
+    "role": "guard_captain",
+    "seed": 221,
+    "name": ""
+   },
    "a": {
     "role": "guard",
-    "seed": 221,
-    "hold": "spear",
+    "seed": 222,
     "name": ""
    },
    "b": {
     "role": "guard",
-    "seed": 222,
-    "hold": "spear",
+    "seed": 223,
     "name": ""
    },
    "d": {
     "role": "guard",
-    "seed": 223,
-    "hold": "spear",
+    "seed": 224,
     "name": ""
    },
    "f": {
     "role": "guard",
-    "seed": 224,
-    "hold": "spear",
+    "seed": 225,
     "name": ""
    },
-   "h": {
-    "role": "guard_captain",
-    "seed": 225,
-    "hold": "sword",
+   "i": {
+    "role": "guard",
+    "seed": 226,
+    "name": ""
+   },
+   "j": {
+    "role": "guard",
+    "seed": 227,
+    "name": ""
+   },
+   "k": {
+    "role": "guard",
+    "seed": 228,
     "name": ""
    }
   },
   "shots": [
    {
     "fade": "in",
-    "time": 3.6,
+    "time": 5.0,
     "put": [
      [
       "me",
       [
        0.2,
-       6.4
+       5.6
       ],
-      16,
+      10,
+      "idle"
+     ],
+     [
+      "w",
+      [
+       -1.7,
+       14.2
+      ],
+      160,
+      "idle"
+     ],
+     [
+      "h",
+      [
+       0.9,
+       2.4
+      ],
+      -150,
       "idle"
      ],
      [
       "a",
       [
-       -1.9,
-       4.4
+       -2.6,
+       3.6
       ],
       20,
-      "guard"
+      "idle"
      ],
      [
       "b",
       [
-       2.3,
-       4.9
+       3.4,
+       4.2
       ],
-      -40,
-      "guard"
+      -65,
+      "idle"
      ],
      [
       "d",
       [
-       -3.0,
-       8.0
+       -5.0,
+       6.6
       ],
       110,
-      "guard"
+      "idle"
      ],
      [
       "f",
       [
-       3.8,
-       1.6
+       5.6,
+       7.4
       ],
-      -60,
-      "guard"
+      150,
+      "idle"
      ],
      [
-      "h",
+      "i",
       [
-       0.5,
-       2.6
+       -3.2,
+       9.6
       ],
-      0,
-      "guard"
+      -40,
+      "idle"
+     ],
+     [
+      "j",
+      [
+       2.2,
+       8.4
+      ],
+      75,
+      "idle"
+     ],
+     [
+      "k",
+      [
+       4.6,
+       11.6
+      ],
+      -120,
+      "idle"
      ]
     ],
     "fall": [
      [
       0.0,
+      "h"
+     ],
+     [
+      0.0,
       "a"
      ],
      [
-      0.0,
+      0.05,
       "b"
      ],
      [
-      0.0,
+      0.1,
       "d"
      ],
      [
-      0.7,
+      0.0,
       "f"
      ],
      [
-      0.0,
-      "h"
+      0.15,
+      "i"
+     ],
+     [
+      0.05,
+      "j"
+     ],
+     [
+      0.1,
+      "k"
      ]
     ],
     "cam": {
      "from": [
-      5.4,
-      3.3,
-      12.6
+      7.4,
+      3.6,
+      14.2
      ],
      "to": [
-      4.4,
-      2.5,
-      11.4
+      6.2,
+      2.9,
+      13.2
      ],
      "look": [
-      0.1,
-      0.9,
-      5.6
+      -0.4,
+      0.6,
+      5.8
      ],
-     "fov": 42
+     "fov": 46
     }
    },
    {
     "cam": {
      "from": [
+      -0.7,
       1.55,
-      1.55,
-      7.8
+      12.4
      ],
-     "look": "me",
-     "fov": 30
+     "look": "w",
+     "fov": 32
     },
     "says": [
      [
-      "me",
-      "Eight spears in a walled yard, and they thought locking the gate meant I was trapped."
-     ],
-     [
-      "me",
-      "Fresh magazine seated. These men really have no idea what century they just picked a fight with."
+      "w",
+      "Eight of them went in. I counted, for the lamps."
      ]
     ]
    },
    {
-    "fade": "out",
-    "time": 4.2,
-    "put": [
-     [
-      "me",
-      [
-       0.2,
-       7.0
-      ],
-      0,
-      "idle"
-     ]
-    ],
+    "time": 6.0,
     "go": [
      [
       "me",
       [
-       0.0,
-       13.0
+       0.6,
+       17.5
       ],
-      1.4
+      1.5
      ]
     ],
     "cam": {
      "from": [
-      -2.4,
-      1.5,
-      1.4
+      -2.9,
+      1.6,
+      13.3
      ],
      "to": [
-      -2.8,
-      3.0,
-      0.4
+      -2.7,
+      1.6,
+      13.1
      ],
-     "look": "me",
-     "fov": 42
+     "look": [
+      0.6,
+      1.0,
+      6.8
+     ],
+     "fov": 46
     }
+   },
+   {
+    "fade": "out",
+    "time": 4.4,
+    "cam": {
+     "from": [
+      -0.7,
+      1.55,
+      12.4
+     ],
+     "to": [
+      -0.6,
+      1.5,
+      12.2
+     ],
+     "look": "w",
+     "fov": 34
+    },
+    "says": [
+     [
+      "w",
+      "He sent the boy out first. Then he wished me a good evening."
+     ]
+    ]
    }
   ]
  }

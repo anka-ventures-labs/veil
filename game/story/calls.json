@@ -10,9 +10,9 @@
 "unreachable":["On the roof!","He's above us!","Find a way up there!"],
 "body":["Man down! Over here!","Get help! He's on the ground!","Somebody check his pulse!"],
 "gate":["Who opened the gate?","This was shut a minute ago."],
-"lamp":["Who snuffed that lamp?! Keep your backs together!","That lantern just died on its own—watch the dark!","Lights out—it's the night demon! Fetch a torch!"],
+"lamp":["Who snuffed that lamp?! Fetch a torch!","The light just died — who's out there?!","That lantern went out on its own! Keep your backs together!"],
 "runner":["I'm going for the drum!","Cover me! I'll sound the alarm!"],
-"report":["He's got some kind of iron weapon!","Over there! Call the watch!","Guards! It's the big foreigner!"],
+"report":["He's got some kind of iron weapon!","Over there! Call the watch!","Guards! It's that outlander!"],
 "afraid":["I'm waiting for help.","Stay with me. He could be anywhere.","You go first. I'll watch behind us."],
 "whisper":["Don't stand in the open—men drop with no arrow in them.","I heard he fights in pitch black like a mountain demon.","Think he can see us right now? Even without a lamp?","Stay under the eaves. If the lanterns go out, run."],
 "spare":["Hold your fire! He's got one of ours!","Let him go!","Easy. Give him room."],
@@ -26,5 +26,5 @@
 "iron_fire":["What IS that iron thing?! He didn't even draw a bow!","Every time it coughs, a man drops!","What kind of demon weapon is that?!","It spits metal without a string—stay back!","Did you hear that hiss?! What IS he holding?!"],
 "flash":["My eyes! Demon fire—I'm blind!","What kind of light is that?! I can't see!","My ears—I'm blind! Witchcraft!","White fire! Where did he go?!","It burned the air white—I can't see a thing!"],
 "dark_demon":["It's pitch black—how can he SEE us?!","Who cut the lanterns?! There's a demon in the dark!","Bring torches! He's fighting in pitch black!","I can't see my own hand—he's right here!","No man sees in this dark! Light a fire!"],
-"cqc_shock":["What school fights like that?! Look at the size of him!","He caught my spear bare-handed—who IS this giant?!","Stand back—he fights like a bear!","That's no sword-form I've ever seen—watch his hands!","How is a man that big moving that fast?!"]
+"cqc_shock":["What school fights like that?! Watch his elbows!","He caught my spear bare-handed—who IS this man?!","Stand back—he fights like a cornered wolf!","That's no sword-form I've ever seen—watch his hands!","How does a man move that fast without a blade?!"]
 }

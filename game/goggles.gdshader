@@ -9,6 +9,6 @@ void fragment() {
 	vec3 c = texture(screen, SCREEN_UV).rgb;
 	float light = dot(c, vec3(0.30, 0.59, 0.11));
 	light = pow(light, 0.72) * 1.15 + (grain(floor(FRAGCOORD.xy / 1.5)) - 0.5) * 0.07;
-	float edge = smoothstep(0.86, 0.50, length(at));
+	float edge = 1.0 - smoothstep(0.50, 0.86, length(at));
 	COLOR = vec4(vec3(0.16, 1.0, 0.42) * light * mix(0.12, 1.0, edge) + vec3(0.6) * smoothstep(0.85, 1.2, light), 1.0);
 }

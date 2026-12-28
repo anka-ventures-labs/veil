@@ -43,12 +43,17 @@ func _hangs_together() -> void:
 	for fact: String in BY_CODE: _made[fact] = true
 	# So Cao ended in campaigns from before the capital was built.
 	for fact: String in ["cao.dead", "cao.taken", "cao.gone"]: _made[fact] = true
-	for id: String in game.regard.book: if game.regard.book[id].get("court", false): _made["love." + id] = true
+	for id: String in game.regard.book:
+		if game.regard.book[id].get("court", false):
+			_made["love." + id] = true
+			_made["wed." + id] = true
 	for id: String in game.Places.all():
 		var more: Variant = game.Places.brings(id, "cutscenes")
 		if more: _scenes.merge(more)
 	for n: Dictionary in story.court: _made["seen." + n.id] = true
-	for p: String in _souls: _made[p + ".rode"] = true
+	for p: String in _souls:
+		_made[p + ".rode"] = true
+		_made[p + ".dead"] = true
 	for id: String in story.read("scenes"):
 		var row: Dictionary = story.read("scenes")[id]
 		for end: String in ["clear", "over", "left", "ran", "seen", "spared", "there", "won"]: _made["%s.%s" % [id, end]] = true
@@ -261,6 +266,9 @@ func speak_to(id: String, picks: Array = []) -> bool:
 	await put(game.ways.nearest(f.global_position + Vector3(0, 0, 1.2)))
 	if not f.visible or f.talk_id() == "": return false
 	game.talk(f)
+	if game.page in ["tale", "scene"]:
+		await turn_pages()
+		if game.page == "" and is_instance_valid(f) and f.visible and f.talk_id() != "": game.talk(f)
 	var left := picks.duplicate()
 	for i in 14:
 		if game.page in ["tale", "scene"]: await turn_pages()
@@ -402,7 +410,7 @@ func _the_rest() -> void:
 	part("Through to the storm")
 	var before := ""
 	var seen: Array = []
-	for i in 120:
+	for i in 240:
 		var now := step()
 		var id := now.get_slice("/", 0)
 		if now == "" or id == "weather" and now.ends_with("choose"): break
@@ -428,10 +436,30 @@ func _the_rest() -> void:
 			"barrow/ma":
 				game.wait_until(10.0, false)
 				await speak_to("ma")
+			"old_master/meet":
+				game.wait_until(10.0, false)
+				await speak_to("hong")
+			"old_master/learn": game.story.apply(["fact move.elbow"])
 			"teahouse/su": await speak_to("su", ["Both", "I'm looking", "Someone who's tired"])
 			"second_column/ledger": game.read_paper("second_ledger")
 			"second_column/wheel": await speak_to("su")
 			"magistrate/decide": game.story.apply(["fate shen exposed"])
+			"first_horse/lan":
+				game.wait_until(10.0, false)
+				await speak_to("lan")
+			"first_horse/mount": await _mount()
+			"first_horse/ride", "first_horse/race": await _ride_to(game.missions.step_of(id).mark)
+			"first_horse/call": game.story.apply(["fact did.called", "fact horse.came"])
+			"first_horse/stable": game.story.apply(["fact did.stabled"])
+			"measure/meet":
+				game.wait_until(10.0, false)
+				await speak_to("qing")
+			"canal_walk/ask":
+				game.wait_until(20.0, false)
+				await speak_to("su")
+			"canal_walk/walk": await _walk_with("su", game.missions.step_of(id).mark)
+			"canal_walk/talk": await speak_to("su")
+			"salt_ring/fight", "kill_box/spring", "palace_ring/fight": await _fell(id)
 			"one_part/ear": await overhear("clerks_lime")
 			"names/ear":
 				game.wait_until(9.0, false)
@@ -463,7 +491,31 @@ func _the_rest() -> void:
 				game.wait_until(10.0, false)
 				await speak_to("bao")
 			"last_well/ear": await overhear("march_talk")
-			"last_well/poster", "the_cells/cell": await do_errand()
+			"last_well/poster", "the_cells/cell", "ning_chest/take", "teachers_box/take": await do_errand()
+			"hu_lessons/palm", "hu_lessons/shoulder": game.story.apply(["fact move.palm", "fact move.shoulder"])
+			"hu_lessons/straw": game.story.apply(["fact straw.clear"])
+			"hu_lessons/back":
+				game.wait_until(10.0, false)
+				await speak_to("hu")
+			"ning_chest/ask", "ning_chest/back":
+				game.wait_until(10.0, false)
+				await speak_to("ning")
+			"stage_lessons/throw", "stage_lessons/spin", "stage_lessons/twin": game.story.apply(["fact move.throw", "fact move.spin", "fact move.twin"])
+			"stage_lessons/back":
+				game.wait_until(12.0, false)
+				await speak_to("feng", ["Thank you"])
+			"swallow_race/ask":
+				game.wait_until(10.0, false)
+				await speak_to("yan", ["Do you want", "I'll be on"])
+			"swallow_race/deck": await put(Vector3(-184, 5.8, 137.1))
+			"swallow_race/race": await put(Vector3(-39.45, 5.8, 210.5))
+			"swallow_race/talk": game.story.apply(["fact yan.raced"])
+			"teachers_box/ask":
+				game.wait_until(19.0, false)
+				await speak_to("wen", ["I'll bring it"])
+			"teachers_box/back":
+				game.wait_until(19.0, false)
+				await speak_to("wen", ["She was proud", "As long as"])
 			"pay_caravan/hu": await speak_to("hu")
 			"pay_caravan/mount": await _mount()
 			"pay_caravan/ride", "the_cells/ride": await _ride_to(game.missions.step_of(id).mark)
@@ -545,7 +597,7 @@ func _the_rest() -> void:
 		await turn_pages()
 		await seconds(0.3)
 	check(step() == "weather/choose", "the campaign reaches the storm", step())
-	check(seen.slice(4, 9) == ["knot", "names", "one_part", "only_door", "border_road"], "Vega and the abbess come before the boss of the second Act", seen)
+	check(seen.find("knot") >= 0 and seen.find("knot") < seen.find("only_door") and seen.find("names") < seen.find("only_door") and seen.find("only_door") < seen.find("border_road"), "Vega and the abbess come before the boss of the second Act", seen)
 	var main: Array = game.missions.rows.filter(func(r: Dictionary) -> bool: return not r.get("side", false) and int(r.act) >= 2).map(func(r: Dictionary) -> String: return r.id)
 	check(main.size() >= 25 and main.all(func(id: String) -> bool: return id in seen), "by all %d main missions after the first act" % main.size(), main.filter(func(id: String) -> bool: return not id in seen))
 	check(game.state.fates.size() == 7 and not game.state.fates.values().has("dead"), "and it can be done without killing one of the great", game.state.fates)

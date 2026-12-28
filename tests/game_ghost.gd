@@ -421,7 +421,7 @@ func _hands() -> void:
 	await _alone(22.0)
 	var lit: Array = game.world.lamps.filter(func(m: Dictionary) -> bool: return m.lit)
 	var lamp: Dictionary = lit[0]
-	game.watch.shot(lamp.at + Vector3(20, 0, 0), lamp.at - Vector3(20, 0, 0))
+	game.watch.shot(lamp.at + Vector3(5, 0, 5), lamp.at - Vector3(5, 0, 5))
 	check(not lamp.lit, "a bullet puts out a lamp")
 	lamp = lit[5]
 	game.throwing.launch("stone", lamp.at + Vector3(0, 0.3, 1.5), Vector3(0, 0.5, -12))

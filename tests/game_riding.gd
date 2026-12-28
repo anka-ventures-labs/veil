@@ -712,6 +712,8 @@ func _first_horse() -> void:
 	await fresh(9.0)
 	await empty_streets()
 	game.missions.state.missions.at.clear()
+	game.state.missions.act = 2
+	game.state.missions.told = 2
 	game.state.facts.merge({"lan.met": true, "zhou.fed": true, "levy.over": true, "paper owens_tag": true, "lan.shrine": true}, true)
 	game.endings_too = true
 	game.missions.begin("first_horse")
