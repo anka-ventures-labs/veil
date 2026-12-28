@@ -3,6 +3,10 @@ extends "res://tests/game_fight.gd"
 
 
 func play() -> void:
+	await _promotions()
+	await _ring()
+	await _inputs()
+	await _courier()
 	await _intent_and_contact()
 	await _answer()
 	await _read_guard()
@@ -14,6 +18,90 @@ func play() -> void:
 	await _two_campaigns()
 	await _six_chests()
 	await _capital_milestones()
+
+
+func _promotions() -> void:
+	part("An older campaign keeps one main mission")
+	await fresh()
+	var old: Dictionary = game.packed()
+	old.version = 8
+	var done := ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse", "second_column", "magistrate", "knot", "names", "one_part", "only_door"]
+	old.state.missions = {"at": {"old_master": 1, "first_horse": 2, "border_road": 0}, "done": done, "act": 3, "told": 3, "followed": "border_road"}
+	game.begin(game.Saves.bring_up(old, game.State.VERSION))
+	var m: RefCounted = game.missions
+	check(m.step_of("first_horse").id == "ride" and m.row("first_horse").side, "the optional ride keeps its progress")
+	m._move("old_master", [])
+	check(game.acts.over(2) and m.doing("border_road") and not m.doing("last_well"), "finishing a former errand cannot fork the story")
+	m._move("border_road", [])
+	m._move("border_road", [])
+	check(m.doing("last_well") and not m.done("hu_lessons"), "continue at the frontier with new lessons still ahead")
+
+
+func _ring() -> void:
+	part("The palace watch looks away only for the fight")
+	await fresh(20.0)
+	game.state.missions.done = game.missions.rows.filter(func(r: Dictionary) -> bool: return r.act < 5 and not r.get("side", false)).map(func(r: Dictionary) -> String: return r.id)
+	game.missions.begin("palace_ring")
+	var palace := one_guard(game.spot("throne", [0, 0, 34]))
+	var outside := one_guard(YARD)
+	var clan: Node3D = game.scenes.actor("palace_ring.one")
+	palace.spot()
+	check(not palace.active() and not game.fight._eligible(palace) and game.fight._eligible(clan), "only the clan guard fights in the palace")
+	check(game.fight._eligible(outside), "a street guard in another ward is still a valid opponent")
+	for who: Node3D in game.scenes._meant("palace_ring"): game.knocked(who, Vector3.ZERO)
+	game.scenes.tick(0.2)
+	game.missions.look()
+	palace.spot()
+	check(game.missions.doing("chair") and palace.active() and game.fight._eligible(palace), "vigilance returns as the hearing begins")
+	game.story.apply(["fate zhao persuaded"])
+	game.killed(game.court.who("zhao"), Vector3.ZERO, "knife")
+	check(game.curfew() and game.state.know("martial") and game.cinema.ending("chair") == ["court_falls"], "a dead ruler cannot open the gates")
+	check(not game.story.holds(game.missions.row("seed_return").needs) and game.finish().any(func(line: String) -> bool: return line.begins_with("Emperor Zhao lived long enough")), "the epilogue remembers the order without starting a new delivery")
+	game.state.hour = 19.0 + 59.0 / 60.0
+	var day: int = game.state.day
+	game.wait_until(20.0, false)
+	check(game.state.day == day and is_equal_approx(game.state.hour, 20.0), "a minute to opening stays a minute")
+	game.state.facts.lantern_pass = true
+	game.state.pass_time(10.0)
+	check(not game.state.know("lantern_pass"), "a journey that skips dawn still expires the pass")
+	game.state.elsewhere.border = {"evidence": {"items": {"sidearm": 1, "rifle": 1}}}
+	check(not game.rifle.have("pistol") and not game.rifle.have("rifle"), "travel cannot release a seized gun")
+
+
+func _inputs() -> void:
+	part("Uppercuts with all techniques learned")
+	await ring(1.5)
+	var f: Node = game.fight
+	for move: Dictionary in f.moves: game.state.facts["move." + move.id] = true
+	for keys: String in ["HL", "LHL", "HHL", "KHL"]:
+		f._cancel()
+		for key_: String in keys: f._go(key_, false)
+		check(f._blow[0] == ("hip_throw" if keys == "HL" else "rising"), keys, f._blow)
+
+
+func _courier() -> void:
+	part("A nonlethal chase still allows Yan's race")
+	land = "capital"
+	await fresh(10.0)
+	game.missions.go("roof_runner", "chase")
+	game.knocked(game.scenes.actor("runner.yan"), Vector3.ZERO)
+	game.missions.look()
+	game.missions.look()
+	game.court.settle()
+	var yan: Node3D = game.court.who("yan")
+	check(game.missions.done("roof_runner") and yan.visible and yan.talk_id() == "yan", "Yan can issue the race challenge after a knockout")
+	game.killed(game.court.who("feng"), Vector3.ZERO, "knife")
+	game.missions.begin("curtain")
+	game.missions.look()
+	var gallery: Vector3 = game.spot("opera_east", [0, 3, 0])
+	game.player.global_position = gallery
+	var offers: Array = game.errands(gallery).filter(func(o: Dictionary) -> bool: return "silk robe" in o.label)
+	check(not offers.is_empty(), "the gallery has a costume if Feng died before giving one")
+	if not offers.is_empty():
+		game.story.apply(game.missions.step_of("curtain").use[0].do)
+		game.missions.look()
+		check(game.missions.step_of("curtain").id == "ear", "the borrowed robe admits him to the play")
+	land = ""
 
 
 func _intent_and_contact() -> void:

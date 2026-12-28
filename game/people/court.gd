@@ -132,5 +132,9 @@ func unpack(data: Array) -> void:
 			var r: Dictionary = game.bodies.row_of(f)
 			if not r.is_empty(): r.hidden = false
 		f.unpack(d)
+		# An earlier save retired the real Yan even for a nonlethal takedown.
+		if d.id == "yan" and f.gone_away and f.up() and not game.state.know("yan.dead"):
+			f.gone_away = false
+			f.keep_hours(true)
 		if game.state.know("%s.dead" % f.row.id) and d.life == f.Life.UP:
 			_silence_dead(f)

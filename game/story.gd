@@ -7,6 +7,7 @@ extends RefCounted
 ##   hour 19-5              between these hours
 ##   day 3                  the third day or later
 ##   fate shen dead         how an office fell vacant: a fate, or `any`, or `living`
+##   fate zhao was persuaded   the original decision, even if he later died
 ##   wears monk             clothes on
 ##   has coin 3             in the bag
 ##   trust South Ward 1     at least this
@@ -115,7 +116,9 @@ func _one(line: String) -> bool:
 		"fate":
 			var how: String = state.fates.get(w[1], "")
 			if w[2] == "any": return how != ""
-			if w[2] == "living": return how != "" and how != "dead" and not state.know(w[1] + ".dead")
+			if w[2] == "was": return how == w[3]
+			if state.know(w[1] + ".dead"): return w[2] == "dead"
+			if w[2] == "living": return how != "" and how != "dead"
 			return how == w[2]
 		"wears": return state.worn == w[1]
 		"has": return state.has(w[1], w[2].to_int() if w.size() > 2 else 1)
@@ -152,12 +155,7 @@ func apply(list: Array) -> void:
 					fated.emit(w[1], w[2])
 			"paper": learn(w[1])
 			"note": noted.emit(rest)
-			"hours":
-				var before: float = state.day * 24.0 + state.hour
-				state.pass_time(w[1].to_float())
-				var after: float = state.day * 24.0 + state.hour
-				if floorf((before - 5.0 + 1e-4) / 24.0) * 24.0 + 29.0 <= after + 1e-4:
-					state.facts.erase("lantern_pass")
+			"hours": state.pass_time(w[1].to_float())
 			"health": state.health = clampf(w[1].to_float() / 100.0, 0.01, 1.0) * state.full()
 			"armor": state.armor = clampf(state.armor + w[1].to_float(), 0.0, 100.0)
 			"begin": missions.lead_on(w[1])

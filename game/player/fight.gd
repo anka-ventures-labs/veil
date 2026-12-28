@@ -63,8 +63,8 @@ const HEAVY := ["kick", 0.30, 0.58, 36.0, 1.75]
 ## until the next, harm, reach]. `sends` metres a second, `stuns` seconds,
 ## `round` all who stand within so many metres and not only one.
 const TAUGHT := {
-	"elbow": [["elbow", 0.20, 0.44, 48.0, 1.45], {"stuns": 1.2}],
-	"sweep_low": [["sweep_low", 0.42, 0.78, 26.0, 1.70], {"stuns": 2.2, "round": 2.0}],
+	"elbow": [["elbow", 0.20, 0.44, 48.0, 1.45], {"stuns": 1.2, "rising": true}],
+	"sweep_low": [["sweep_low", 0.42, 0.78, 26.0, 1.70], {"stuns": 2.2, "round": 2.0, "rising": true}],
 	"palm": [["palm", 0.25, 0.54, 66.0, 1.60], {"sends": 7.5, "stuns": 1.8}],
 	"shoulder": [["shoulder", 0.22, 0.52, 52.0, 1.60], {"sends": 6.0, "stuns": 2.0}],
 	# He is swung round the hip and lands behind the thrower, on whoever stands there.
@@ -380,7 +380,7 @@ func _intent() -> Vector3:
 
 
 func _eligible(g: Variant) -> bool:
-	return hostile(g) and (not game.brawls.active_chain() or after(g)) and (not game.scenes.stages.has("palace_ring") or g.get("alone") == true)
+	return hostile(g) and (not game.brawls.active_chain() or after(g)) and not (g.is_in_group("watch") and g._paid_off())
 
 
 func _reachable(g: Node3D) -> bool:
@@ -519,6 +519,8 @@ func _go(key: String, beat: bool) -> void:
 	if _since > STRING:
 		_at = 0
 		_keys = ""
+	# A learned L-H or H-H consumes its keys but still sets up an uppercut.
+	var follow_up: bool = _since <= STRING and _does.get("rising", false)
 	_keys = (_keys + key).right(4)
 	_does = {}
 	# A second grab aims the throw. A directed punch can still leave the
@@ -574,7 +576,7 @@ func _go(key: String, beat: bool) -> void:
 		_at = 0
 		return
 	var set_: Array = {"knife": KNIFE, "sword": SWORD, "spear": SPEAR}.get(game.player.wields, FISTS)
-	if game.player.wields == "" and _keys.ends_with("HL"):
+	if game.player.wields == "" and (follow_up or _keys.ends_with("HL")):
 		_swing(RISING)
 	else:
 		_swing(set_[_at % set_.size()])
@@ -901,6 +903,7 @@ func _missed() -> void:
 	if drill.is_empty():
 		_keys = ""
 		_at = 0
+		_does = {}
 
 
 func _land() -> void:

@@ -275,7 +275,7 @@ func _plain_before(p: Node3D) -> bool:
 
 
 func search_at(at: Vector3, seconds: float, why := "Guards are searching") -> void:
-	if not up() or runner or held_by: return
+	if not up() or runner or held_by or _paid_off(): return
 	cause = why
 	about_him = true
 	party = {}

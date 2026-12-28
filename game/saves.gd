@@ -90,7 +90,41 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 	if data.version < 7: _to_capital(data)
 	# A save with the new missions must not open in a build without them.
 	if data.version < 8: data.version = 8
+	if data.version < 9: _to_main_chain(data)
 	return data
+
+
+## Former errands may already be under way alongside a later main mission.
+## Keep their steps and rewards without letting them start a second main chain.
+## Credit insertions the old campaign has passed so it never doubles back.
+static func _to_main_chain(data: Dictionary) -> void:
+	data.version = 9
+	var m: Dictionary = data.state.get("missions", {})
+	if m.is_empty(): return
+	var at: Dictionary = m.get("at", {})
+	var done: Array = m.get("done", [])
+	var before := {
+		"teahouse": ["old_master"], "knot": ["first_horse", "measure", "canal_walk"],
+		"only_door": ["salt_ring"], "pay_caravan": ["hu_lessons"], "held_letters": ["ning_chest"],
+		"roof_runner": ["stage_lessons"], "reader": ["swallow_race"],
+		"thunder_master": ["teachers_box", "kill_box"], "chair": ["palace_ring"]
+	}
+	var keep: Array = []
+	for next: String in before:
+		# Earlier saves could have met the censor in Lingzhou.
+		if next in ["reader", "thunder_master"] and "ears" not in done: continue
+		for id: String in before[next]:
+			if at.has(id):
+				keep.append(id)
+				done.erase(id)
+			elif (at.has(next) or next in done) and id not in done:
+				done.append(id)
+	if keep.is_empty(): return
+	# An intermediate build already used these missions as main objectives.
+	# Never demote the only main mission in progress.
+	var rows: Array = preload("res://game/story.gd").read("missions").missions
+	if m.has("next") or "weather" in done or rows.any(func(r: Dictionary) -> bool: return at.has(r.id) and r.id not in keep and not r.get("side", false)):
+		m.legacy_sides = keep
 
 
 ## Before the campaign there was a city and no story. Whoever played in it has

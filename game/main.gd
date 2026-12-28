@@ -772,13 +772,6 @@ func _confiscated_where(item := "") -> String:
 	return ""
 
 
-## A one-night lantern pass expires whenever campaign time crosses 05:00.
-func _expire_dawn(before: float, after: float) -> void:
-	if not state.know("lantern_pass") or after <= before: return
-	if floorf((before - 5.0 + 1e-4) / 24.0) * 24.0 + 29.0 <= after + 1e-4:
-		state.facts.erase("lantern_pass")
-
-
 ## Where a place in the story data is. With no name, `off` is a point of the city.
 func spot(place: String, off: Variant, snap := true) -> Vector3:
 	var at: Vector3
@@ -1255,10 +1248,8 @@ func read_paper(id: String) -> void:
 ## By boat. It takes half an hour, and nobody looks at the water.
 func sail(place: String, off: Array) -> void:
 	cues.play("splash", player.global_position)
-	var before: float = state.day * 24.0 + state.hour
 	state.elapsed += 30.0
 	state.pass_time(0.5)
-	_expire_dawn(before, state.day * 24.0 + state.hour)
 	_set_clock()
 	player.velocity = Vector3.ZERO
 	player.global_position = ways.nearest(spot(place, off)) + Vector3(0, 0.1, 0)
@@ -1390,7 +1381,6 @@ func build() -> bool:
 
 ## Sleeps or waits. Everyone is then where the new hour has them.
 func wait_until(hour: float, asleep: bool, full_day := false) -> void:
-	var before: float = state.day * 24.0 + state.hour
 	var hours: float = 24.0 if full_day else state.until(hour)
 	if not full_day and hours <= 0.0005: hours = 24.0
 	if asleep:
@@ -1401,7 +1391,6 @@ func wait_until(hour: float, asleep: bool, full_day := false) -> void:
 	else: healing.add(hours * Healing.WAITING)
 	state.elapsed += hours * 60.0
 	state.pass_time(hours)
-	_expire_dawn(before, state.day * 24.0 + state.hour)
 	story.run_late()
 	legend.fade(hours)
 	hours_gone(hours)
@@ -1412,8 +1401,6 @@ func wait_until(hour: float, asleep: bool, full_day := false) -> void:
 ## The place after so many hours in which he did nothing to it: the hunt has
 ## gone home and everybody is where the clock has them.
 func hours_gone(hours: float) -> void:
-	var now: float = state.day * 24.0 + state.hour
-	_expire_dawn(now - hours, now)
 	_set_clock()
 	_hour_shown = int(state.hour)
 	watch.pass_hours(hours)

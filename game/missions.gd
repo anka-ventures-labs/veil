@@ -41,6 +41,10 @@ func _init(of: RefCounted) -> void:
 	rows = data.missions
 	acts = data.acts
 	for r: Dictionary in rows: _by[r.id] = r
+	for id: String in state.missions.get("legacy_sides", []):
+		var r: Dictionary = _by[id]
+		r.side = true
+		r.then = r.then.filter(func(line: String) -> bool: return not line.begins_with("begin "))
 	_ways = of.read("options")
 
 
@@ -163,7 +167,7 @@ func begin(id: String) -> void:
 ## sent to the first main mission that is still to do.
 func lead_on(id: String) -> void:
 	var r := row(id)
-	if not r.get("side", false) and (done(id) or rows.any(func(o: Dictionary) -> bool: return not o.get("side", false) and int(o.act) < int(r.act) and not done(o.id))):
+	if id in state.missions.get("legacy_sides", []) or (not r.get("side", false) and (done(id) or rows.any(func(o: Dictionary) -> bool: return not o.get("side", false) and int(o.act) < int(r.act) and not done(o.id)))):
 		var left: Array = rows.filter(func(o: Dictionary) -> bool: return not o.get("side", false) and not done(o.id))
 		if left.is_empty(): return
 		id = left[0].id

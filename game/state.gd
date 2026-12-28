@@ -3,7 +3,7 @@ extends RefCounted
 ## from where people stand. All of it goes into a save.
 
 const Places := preload("res://places/places.gd")
-const VERSION := 8
+const VERSION := 9
 ## Health of a man in one piece. More than anybody else here has.
 const FULL := 150.0
 ## And what is a whole man for him who has trained for it.
@@ -131,6 +131,9 @@ static func between(h: float, from: float, to: float) -> bool:
 
 
 func pass_time(hours: float) -> void:
+	# All journeys and treatments advance this clock, even when no hour is announced.
+	if know("lantern_pass") and hours >= (24.0 if hour == 5.0 else until(5.0)):
+		facts.erase("lantern_pass")
 	hour += hours
 	while hour >= 24.0:
 		hour -= 24.0

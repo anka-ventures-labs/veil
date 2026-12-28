@@ -505,7 +505,15 @@ func cut_down(at: Vector3, reach: float) -> bool:
 func strike(id: String) -> void:
 	if not stages.has(id): return
 	var s: Dictionary = stages[id]
-	for a: Dictionary in s.row.get("actors", []): if a.has("as"): _stands_for(a.as, false)
+	for a: Dictionary in s.row.get("actors", []):
+		if not a.has("as"): continue
+		# A knocked-out courier returns to her schedule. Retire the stand-in
+		# so she cannot also wake on the roof during the next mission.
+		var actor_: Variant = s.who.get(a.tag)
+		if a.is == "folk" and is_instance_valid(actor_) and actor_.life == actor_.Life.OUT:
+			actor_.gone_away = true
+			game.bodies.hide(game.bodies.row_of(actor_))
+		_stands_for(a.as, false)
 	_send_off(id, 1.4)
 	for thing: Variant in s.things.values() + s.get("about", []):
 		if is_instance_valid(thing): thing.queue_free()
@@ -526,7 +534,7 @@ func fell(who: Node3D, dead: bool, how := "") -> void:
 	var s: Dictionary = stages[id]
 	for a: Dictionary in s.row.get("actors", []):
 		if a.tag != tag.get_slice(".", 1): continue
-		if a.has("as") and game.court.who(a.as): game.court.who(a.as).gone_away = true
+		if a.has("as") and (dead or a.is == "watch") and game.court.who(a.as): game.court.who(a.as).gone_away = true
 		if a.has("then"): game.story.apply(a.then.get("dead" if dead else "out", []))
 	if s.row.get("ends_with", "") == tag.get_slice(".", 1):
 		_finish(id, "clear")

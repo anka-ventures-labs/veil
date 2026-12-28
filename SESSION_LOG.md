@@ -305,3 +305,11 @@ Not there: fists against townspeople, and wounds that show.
 - Pistol shots use the watch's existing segment check up to the first obstruction. An impact alone missed hanging lanterns. A headless run in the full city put out all three lights with pistol shots and reached the tally. The master lantern, pending repair and save/reload checks also passed in both worlds.
 - The walk with Lan now requires daylight to advance. The journal map uses the same group target and route as the minimap during Cao's fight. Loading a save with both court scenes queued in reverse order moves the gate opening before the grain handout without inserting a second scene.
 - Regression checks live in the hours, arms, campaign and endings suites. Run them with `sh tests/check.sh hours arms campaign endings`. The court test covers save versions 6 through 8.
+
+## 2026-12-28 — Main campaign review
+
+- Save version 9 keeps already active optional errands from the earlier campaign as side missions. Completing one still awards its rewards but cannot launch a second main mission. New steps behind an old save's current objective count as complete. Earlier builds cannot read version 9 saves.
+- Knocking out the runner no longer removes Yan from the required race. Old saves restore her schedule if she survived. The palace stand-down now applies to the local watch during the ring, leaving other opponents targetable.
+- Learned elbow and sweep combinations still allow the next light uppercut. A fresh heavy and light still give the hip throw. Every advance of the campaign clock checks for expiry of a night pass at dawn.
+- Story conditions use the current fate after a later death. The epilogue can still ask how an office first changed hands with `fate zhao was persuaded`.
+- The focused revision run passed the new progress, combat and costume checks. Repeat with `sh tests/check.sh fight flow hours saves acts revision` after assembly. All 236 tracked JSON files parsed. The 86.66-second prologue `storm` remains the only film over one minute.
