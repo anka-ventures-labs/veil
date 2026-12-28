@@ -13,6 +13,10 @@ progress { appearance:none; border:0; height:4px; width:min(320px,72vw); backgro
 progress::-webkit-progress-bar { background:#374344 }
 progress::-webkit-progress-value { background:#dfb876 }
 progress::-moz-progress-bar { background:#dfb876 }
+@media (prefers-reduced-motion:no-preference) {
+  progress:indeterminate { background:#dfb876; animation:pulse 1.2s ease-in-out infinite alternate }
+  @keyframes pulse { to { opacity:.28 } }
+}
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
 button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
 </style>
@@ -34,7 +38,22 @@ $GODOT_HEAD_INCLUDE
 <script>
 const config = $GODOT_CONFIG
 const wait = document.querySelector('#wait'), bar = wait.querySelector('progress'), label = wait.querySelector('#status')
+// Godot 4.7.2 ignores the promise returned by modern browsers. Keep the
+// canvas unlocked on denial so the next gameplay click can try again.
+const gameCanvas = document.querySelector('#canvas')
+const lock = gameCanvas.requestPointerLock
+if (lock) gameCanvas.requestPointerLock = (...args) =>
+  lock.apply(gameCanvas, args)?.catch(error => console.warn('Pointer lock denied:', error))
 let timer
+// Godot writes multiline warnings and errors to the same stderr stream.
+// Keep the navigation bake diagnostics visible at their original severity.
+let warning = false
+function stderr(line) {
+  if (/^(?:WARNING|.*ERROR):/.test(line)) warning = line.startsWith('WARNING:')
+  if (warning) console.warn(line)
+  else console.error(line)
+  if (/^\s+at:/.test(line)) warning = false
+}
 async function play() {
   const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED })
   if (missing.length) throw new Error('This browser needs ' + missing.join(', '))
@@ -42,12 +61,22 @@ async function play() {
     throw new Error('Game files unavailable. Check the connection and retry.')
   timer = setInterval(() => {
     label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' :
-      bar.value < 1 ? `Loading ${Math.floor(bar.value * 100)}%` : 'Starting…'
+      `Loading ${Math.floor(bar.value * 100)}%`
   }, 150)
-  await new Engine(config).startGame({
+  const engine = new Engine({
+    ...config,
+    onPrintError: stderr,
     onProgress(now, total) { if (total) bar.value = now / total },
     onExit() { location.reload() }
   })
+  // Split Godot's startGame so a frame can paint before synchronous callMain.
+  const pack = config.mainPack || `${config.executable}.pck`
+  await Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)])
+  clearInterval(timer)
+  bar.removeAttribute('value')
+  label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await engine.start({ args: ['--main-pack', pack, ...config.args] })
   wait.remove()
 }
 play().catch(error => {

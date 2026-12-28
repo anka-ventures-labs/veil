@@ -121,7 +121,12 @@ static func name_of(word: String) -> String:
 	match word.get_slice(":", 0):
 		"key" when code.to_int() == KEY_ALT and OS.get_name() == "macOS": return "Option"
 		"key" when code in ["44", "46", "47"]: return {"44": ",", "46": ".", "47": "?"}[code]
-		"key": return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(code.to_int() as Key) if DisplayServer.get_name() != "headless" else code.to_int() as Key)
+		"key":
+			var key := code.to_int() as Key
+			# Web has no keyboard layout lookup. Show the physical binding.
+			if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+				key = DisplayServer.keyboard_get_keycode_from_physical(key)
+			return OS.get_keycode_string(key)
 		"mouse": return {"1": "Left mouse", "2": "Right mouse", "3": "Middle mouse", "4": "Wheel up", "5": "Wheel down"}.get(code, "Mouse " + code)
 		"pad": return PAD_NAMES.get(code.to_int(), "Pad " + code)
 	return AXIS_NAMES.get(code, "Axis " + code)

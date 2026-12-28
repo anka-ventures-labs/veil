@@ -407,3 +407,76 @@ The Mac reached critical swap and disk pressure during graphics diagnostics.
 Stopped the test servers and closed the previews. Recheck the terrain and cold
 start with more headroom before accepting Web visuals; browser movement,
 pointer capture, save/reload and sustained frame times remain unverified.
+
+## 2026-12-28, `claude/gifted-johnson-78beq0`: WebGL countryside and startup
+
+Reproduced the flat grey `found` shot in the previous local Web export on an
+Apple M2. The depth pass succeeded. A lit indexed terrain draw (1,920 triangle
+indices, unsigned short, offset zero) returned 1282. Reading active uniforms
+at that draw showed both `m_dusk_b` and the directional shadow sampler on
+texture unit 13 of 16. BPTC arrays uploaded with mipmaps. Moved the surface
+and land samplers ahead of the sky declarations for both terrain materials.
+The lit program now uses 9 for `dusk_b`, 10 for the sky lookup and 13 for
+directional shadows. No vendor, native graphics quality or texture size changes.
+
+The original launch reached the title in 58.302 s on Chrome/ANGLE Metal.
+187 program links, about 29 s in program queries and 3 s in shader queries,
+zero retries. Did not reproduce the earlier three-minute wait on this GPU.
+The shell now paints a shader preparation message between transfer and Godot's
+synchronous startup. Web skips redundant artwork loads and unsupported renderer
+occluders. The first corrected export exposed 9,057 unsupported keyboard layout
+calls while playing in the farmhouse; Web now uses physical key names. Capture
+is requested on a gameplay click, with denied promises reported as warnings.
+
+`sh tests/check.sh story places guide saves` passed 43 + 51 + 56 + 30 = 180
+checks with zero failures. The four headless processes still reported four
+resources in use each and 12/12/18/12 leaked objects at exit. The Web-only
+HUD and occlusion changes followed the start of these native suites.
+
+`bash tools/workshop/lint.sh` passed (168 scripts). `sh tools/web/build.sh`,
+`node tools/web/test.mjs` and `node tools/web/check-live.mjs` passed. Local
+`~/Veil-browser/Play Veil.command`, `v-6dba2674b8cf`, 625 MiB on disk,
+39,514,754 bytes WASM and 828,054,728 bytes PCK in 50 pieces. Local only.
+
+Chrome 159, ANGLE Metal, M2, 1280×720 DPR 1, localhost: preparation message
+at 18.654 s, first WebGL draw at 43.653 s, title at 47.803 s (187 links).
+Same-profile reload to title: 25.886 s. Fresh profile for the first run;
+driver caches, tracing and concurrent machine load varied. No controlled
+speedup claim. New shader variants still stall on first use. The embedded
+software preview timed out twice; the observations below use headed Chrome.
+
+Played from New campaign through `storm`, the act card, `found`, `wake` and
+Stone Ford. Saw cracked soil, bank detail and shadows in place of flat grey.
+Mouse movement and WASD changed yaw from 3.142 to 2.858 radians and position
+from (427.40, 7.70, 50.60) to (426.88, 7.70, 52.11). F5 wrote 50,300 bytes to
+slot 1 in IndexedDB. Reload, Continue and another save reproduced the exact
+coordinates and yaw. Walked out into the yard. Chrome refused pointer lock
+with WrongDocumentError on the locked desktop, including on a separate test
+page. Capture and release still need verification in an active Mac window.
+
+Ten-second samples of animation frames with WebGL draws, stationary after
+scene entry. The last three used native saves loaded in slot 2 of the disposable
+profile at (38,0,1), (262,-0.26,8) and (336,0.07,14), respectively.
+
+| View | Intervals | FPS | Mean / median / p95 / max (ms) |
+| --- | ---: | ---: | ---: |
+| Stone Ford farmhouse | 191 | 19.0 | 52.5 / 52.3 / 70.5 / 95.1 |
+| Stone Ford yard | 324 | 32.3 | 30.9 / 29.8 / 42.3 / 56.8 |
+| Lingzhou, Silk Market | 189 | 18.8 | 53.1 / 50.5 / 67.6 / 223.1 |
+| Last Well, Caravan Road | 294 | 29.5 | 34.0 / 33.1 / 41.2 / 50.7 |
+| Yunjing, outside the walls | 328 | 32.8 | 30.5 / 29.2 / 41.1 / 49.6 |
+
+Five final loads: 44 terrain program samples, zero observed GL errors,
+`INVALID_OPERATION`, console errors, uncaught exceptions, transfer retries or
+`veilRenderer.strange` matches. 73 warning lines: 37 Chrome audio autoplay,
+one pointer lock denial and five seven-line navigation warnings (11 overlapping
+edges in Lingzhou). No Web keyboard layout errors or occlusion warnings.
+
+Inspected the same scenes in native Forward+ and the opening in Compatibility.
+The Compatibility yard changed from white to shaded earth. Web had darker
+shadows and less haze than Forward+; the terrain detail was present in both.
+No shader compile or script errors. Isolated native runs reported shader cache
+creation and exit cleanup errors, Compatibility also converted BPTC to RGBA8,
+and the extra three-place Metal run reported two fence timeouts assembling
+people. All images were written. Stopped the local test server and Chrome,
+removed disposable profiles and superseded bundles; 6.8 GiB free.

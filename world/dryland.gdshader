@@ -2,10 +2,7 @@ shader_type spatial;
 // The dry country one can walk: gravel plain, sand, red beds, and the trodden
 // clay of a town and its roads. The same picture of heights as in
 // country.gdshader moves the vertices, so every level stands on one land.
-#include "res://nature/air.gdshaderinc"
-#include "res://world/surface.gdshaderinc"
-#include "res://world/loess.gdshaderinc"
-#include "res://world/dry.gdshaderinc"
+#include "res://world/surface_maps.gdshaderinc"
 
 uniform highp sampler2D heights : filter_nearest, repeat_disable;
 // Normal x and z, sky seen, bare rock.
@@ -14,6 +11,12 @@ uniform sampler2D land : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D cover : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D dusk_a : filter_linear, repeat_disable;
 uniform sampler2D dusk_b : filter_linear, repeat_disable;
+// As in country.gdshader, only unused cloud maps may reach shadow unit 13.
+#include "res://nature/air.gdshaderinc"
+#include "res://world/surface.gdshaderinc"
+#include "res://world/loess.gdshaderinc"
+#include "res://world/dry.gdshaderinc"
+
 uniform vec2 corner;
 uniform vec2 far_corner;
 // Rammed earth, dried mud, leaves, rock, gravel.

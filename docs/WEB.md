@@ -53,6 +53,14 @@ interrupted piece up to five times, keeping earlier pieces. WASM streams directl
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
 so failed streams reach the engine's retry logic and eventually the shell's
 Retry button. If the template changes, check this patch before repacking.
+The shell uses the same `init` and `preloadFile` calls as Godot's `startGame`,
+then paints a separate preparation message before `start` calls synchronous
+WebAssembly code. On first launch the browser can spend tens of seconds linking
+the city shaders. The progress percentage measures transfer only. A rising
+`veilSteady.retries` indicates a transfer problem. The Web export skips the
+editor's artwork preflight, which otherwise loads and drops large textures
+before the city loads them again.
+
 `node tools/web/publish.mjs PACKED PAGE --lean` hashes the files, installs
 `v-<hash>` before replacing the root HTML and keeps previous versions for open tabs.
 Remove old version folders only after those tabs are closed. The lean page requires
@@ -65,21 +73,70 @@ Check `veilRenderer` in the console after any engine update: unexpected text
 increments `strange`. No Wanderlust shader recordings are bundled. Veil compiles
 its own shaders on first use, so a cold launch may pause after transfer.
 
+## Terrain texture units
+
+Godot 4.7.2 GLES3 numbers material textures in declaration order, including
+samplers later optimized out by the driver. On a 16-unit WebGL 2 device the
+shadow atlas uses unit 13. In the original export `m_dusk_b` (`sampler2D`)
+and `directional_shadow_atlas` (`sampler2DShadow`) both used 13. Chrome rejected
+the lit terrain's `drawElements(TRIANGLES, 1920, UNSIGNED_SHORT, 0)` with
+`INVALID_OPERATION`. The depth pass could still draw, leaving flat pale ground.
+The BPTC arrays and their mip chains uploaded successfully.
+
+Keep `surface_maps.gdshaderinc` and the five land textures before the air
+include in both `country.gdshader` (Lingzhou and Yunjing) and `dryland.gdshader`
+(Last Well). This puts `dusk_b` on 9 and the sky lookup on 10; the remaining
+three cloud maps are unused by terrain. The sky functions must still precede
+the surface varyings because they share local names. No change to scan sizes,
+light equations or the vendored sky is needed. After an engine upgrade inspect
+the **lit** program's active sampler values with `getUniform` at draw time.
+
 ## Verification
 
 Run `node tools/web/test.mjs` for the pack, HTTP negotiation, ETags, a truncated
-piece retry, byte-for-byte reassembly and WebGL hooks. With the bundle running
+piece retry, byte-for-byte reassembly, startup order, terrain sampler order and
+WebGL hooks. With the bundle running
 on port 8766, `node tools/web/check-live.mjs` checks the published HTML, scripts,
 WASM and every decoded piece against the export manifest. On a machine with a GPU:
 
 ```sh
-bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --script res://tests/game_views.gd -- /tmp/veil-gl world street hunt title
+shots=$(mktemp -d)
+bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --script res://tests/scene_views.gd -- "$shots" world 'found#0'
+bash tools/godot.sh --rendering-method forward_plus --fixed-fps 60 --script res://tests/game_views.gd -- "$shots" world street title
 ```
 
 Check the log for shader and script errors and inspect the stills. For browser
-acceptance open the published root, check the title, enter a campaign, and
-verify pointer capture, movement and a save/reload in the same profile. Check
-the countryside when Lan finds the soldier after the convoy. In the first
-WebGL 2 campaign check this terrain appeared almost uniformly pale. Browser
-visual parity remains open. HTTP and native compatibility checks alone cannot
-establish browser performance.
+acceptance open the published root in a fresh GPU-enabled profile and check the
+title. Start a campaign, skip the convoy with Escape twice, then press Enter at
+the act card. Look for cracked soil, the shaded bank and cast shadows when Lan
+finds the soldier. After waking in Stone Ford, click the game to lock the pointer
+(the scene transition itself has no browser user gesture). Check mouse look and
+WASD, save in the pause menu, allow IndexedDB to sync, reload and choose Continue
+in the same profile and origin. Check the WebGL console and `veilRenderer.strange`.
+Godot sends warnings to stderr; the shell displays them as warnings, including
+the existing Lingzhou navigation mesh overlap diagnostic.
+
+For pointer capture, verify `document.pointerLockElement` is the canvas after
+the click and `null` in the pause menu. Chrome on macOS requires the window to
+be active. A locked desktop can still accept automated input and turn the
+camera without granting capture. A rejected request logs a warning; refocus
+the game and click again. Keyboard prompts use the physical binding on Web,
+where Godot cannot look up the active keyboard layout.
+
+Measure startup from navigation through removal of `#wait`, recording when
+the preparation message first appears. Note whether the profile and driver
+cache are cold. For frame times sample `requestAnimationFrame` intervals with
+new WebGL draws for ten seconds after the scene settles. Record the canvas
+size, location, mean and p95, and report first-use shader stalls separately.
+
+### M2 reference run, 2026-12-28
+
+Chrome 159, ANGLE Metal, 1280×720, local `v-6dba2674b8cf`: preparation at
+18.65 s, title at 47.80 s in a fresh profile, title at 25.89 s on reload.
+The OS shader cache may have been warm. The convoy, roadside rescue, wake,
+farmhouse and yard rendered; the ground had visible texture and shadows in
+all three places. Web was darker than Forward+ in the rescue and market.
+Across five loads, zero WebGL errors, console errors, retries or unexpected
+renderer matches. Mouse look, movement and same-profile save/Continue worked.
+Successful pointer capture still needs a foreground desktop check. See the
+2026-12-28 session log for frame times, warnings and fixture locations.

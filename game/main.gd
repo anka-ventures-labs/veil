@@ -263,6 +263,9 @@ func raise_world(id: String, told := Callable()) -> void:
 ## Started before Godot has imported everything, the game would show an empty
 ## plain and no menu, since the menu's own letters are missing too. Say so.
 func _artwork_ready() -> bool:
+	# The exported pack is already imported. Don't upload and immediately
+	# discard the city's meshes and texture arrays before building the world.
+	if OS.has_feature("web"): return true
 	if NEEDED.all(func(path: String) -> bool: return load(path) != null): return true
 	set_process(false)
 	set_physics_process(false)
@@ -1517,7 +1520,10 @@ func open(to: String) -> void:
 		player.scoped = false
 		throwing.cancel()
 	if DisplayServer.get_name() != "headless" and not testing:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if to == "" else Input.MOUSE_MODE_VISIBLE
+		# A cutscene or load can finish outside a browser user gesture.
+		# On Web the first gameplay click below requests pointer lock.
+		if to != "": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif not OS.has_feature("web"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	ui.show_page(to, was)
 
 

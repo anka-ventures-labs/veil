@@ -8,6 +8,25 @@ import { pack, trackFailures } from './pack.mjs'
 import { publish } from './publish.mjs'
 import { handler } from './serve.mjs'
 
+// Godot GLES3 allocates texture units in declaration order, even for samplers
+// optimized out by the driver. Count guarded includes only once.
+function terrainSamplers(file, seen = new Set()) {
+  if (seen.has(file)) return []
+  seen.add(file)
+  const source = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+  const declarations = /^#include "res:\/\/([^"]+)"|^uniform (?:highp )?sampler\w+ (\w+)/gm
+  return Array.from(source.matchAll(declarations)).flatMap(([, include, name]) =>
+    include ? terrainSamplers(include, seen) : [name])
+}
+for (const file of ['world/country.gdshader', 'world/dryland.gdshader']) {
+  const units = terrainSamplers(file)
+  assert.ok(units.includes('dusk_b') && units.indexOf('dusk_b') < 13, file)
+  // Unit 13 belongs to directional_shadow_atlas. Only inactive sky maps
+  // (the ground samples just the atmospheric LUT) may overlap it.
+  for (const name of units.slice(13))
+    assert.ok(['anka_cloud_map', 'anka_high_map', 'anka_overcast_map'].includes(name), `${file}: ${name}`)
+}
+
 const temp = mkdtempSync(join(tmpdir(), 'veil-test.web-'))
 const page = join(temp, 'page'), packed = join(temp, 'packed')
 const server = createServer()
@@ -69,6 +88,33 @@ try {
   assert.equal(context.veilSteady.waiting, false)
   const shell = readFileSync(new URL('shell.html', import.meta.url), 'utf8')
   assert.ok(shell.indexOf('renderer.js') < shell.indexOf('$GODOT_URL'))
+  const stages = [], warnings = [], errors = []
+  const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
+  const canvas = { requestPointerLock() { return Promise.reject(new Error('inactive document')) } }
+  const wait = { querySelector: name => name === 'progress' ? bar : label, remove: () => stages.push('ready') }
+  class Engine {
+    static getMissingFeatures() { return [] }
+    constructor(options) { this.options = options }
+    init(name) { stages.push(name) }
+    preloadFile(name) { stages.push(name) }
+    start({ args }) {
+      stages.push(...args)
+      for (const line of ['WARNING: navigation', 'details', '   at: bake', 'unclassified', 'SCRIPT ERROR: failed'])
+        this.options.onPrintError(line)
+    }
+  }
+  await runInNewContext(shell.split('<script>')[1].split('</script>')[0], {
+    Engine, $GODOT_CONFIG: { executable: 'index', args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
+    window: { ...context, veilRenderer: {} }, document: { querySelector: name => name === '#canvas' ? canvas : wait },
+    setInterval, clearInterval, requestAnimationFrame(frame) { stages.push('frame'); frame() },
+    console: { warn: line => warnings.push(line), error: line => errors.push(line) }
+  })
+  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', 'frame', '--main-pack', 'index.pck', '--verbose', 'ready'])
+  assert.match(label.textContent, /compiling shaders/)
+  assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
+  assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
+  await canvas.requestPointerLock()
+  assert.equal(warnings.at(-1), 'Pointer lock denied:')
 
   class GL {
     shaderSource(shader, text) { return text }

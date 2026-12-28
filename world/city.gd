@@ -64,7 +64,8 @@ func build(buildings: Array, field: Field) -> void:
 		if not contact.has(where): contact[where] = PackedVector3Array()
 		contact[where].append_array(at * p.faces)
 		field.add_occluder(p.solid, at, Field.OPEN if base in OPEN else Field.SOLID)
-		_occlude(p.info.get("boxes", []), at, hidden)
+		# Godot's Web template omits the renderer's occlusion culler.
+		if not OS.has_feature("web"): _occlude(p.info.get("boxes", []), at, hidden)
 		_furnish(b, p, turn, origin)
 	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key], _far_of(key[0], Kit.piece(key[1])))
 	for key: Array in contact: _touch(contact[key], key[1])
