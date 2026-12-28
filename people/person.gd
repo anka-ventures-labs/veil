@@ -634,6 +634,7 @@ var _v25_face: MeshInstance3D
 var _v25_effort := 0.0
 var _v25_hat := ""
 var _v25_grips := []
+var _groom: MeshInstance3D
 const Grip25 := preload("res://people/v25/grip.gd")
 
 # Preserve individual faces and disguises on the rest of the cast. They
@@ -649,6 +650,9 @@ func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
 	_v25_body = load("res://people/v25/" + id + "_body.res")
 	_v25_head = load("res://people/v25/" + id + "_face.res")
+	if _player.has_animation_library("lead"): _player.remove_animation_library("lead")
+	if id == "lead":
+		_player.add_animation_library("lead", load("res://people/v32/lead_run.res"))
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
 	height = _v25_body.get_meta("height")
@@ -675,6 +679,7 @@ func _dress() -> void:
 func _put_on() -> void:
 	for m in _near: m.queue_free()
 	_near.clear()
+	if _groom: _groom.hide()
 	if _far: _far.queue_free(); _far = null
 	var cloth: Mesh = Stock.mesh("dress_" + _look_.dress)
 	if _v25_body and outfit=="townsman":
@@ -700,6 +705,21 @@ func _put_on() -> void:
 		_flow.body.mat = _v25_head.surface_get_material(0).duplicate()
 		_v25_face.set_surface_override_material(0, _flow.body.mat)
 		_near.append(_v25_face)
+		if _v25_head.get_meta("cast_version", 0) == 32 and _v25_hat.is_empty() and outfit != "monk":
+			# A single rigid frame follows every driver, including falls and seats.
+			if not _groom:
+				var socket := BoneAttachment3D.new()
+				_bones.add_child(socket)
+				socket.bone_name = "Head"
+				_groom = MeshInstance3D.new()
+				_groom.mesh = load("res://people/v32/lead_groom.res")
+				var fibres := ShaderMaterial.new()
+				fibres.shader = preload("res://people/v32/groom.gdshader")
+				_groom.material_override = fibres
+				_groom.layers = _v25_face.layers
+				socket.add_child(_groom)
+			_groom.material_override.set_shader_parameter("wrapped", false)
+			_groom.show()
 	else:
 		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
 		_near[-1].visibility_range_end = STRANDS
@@ -919,7 +939,8 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 	if _player.speed_scale != speed: _player.speed_scale = speed
 	if clip == _clip and _player.is_playing(): return
 	_clip = clip
-	_player.play(clip, blend)
+	var fitted := clip in ["run", "run_fast"] and _player.has_animation_library("lead")
+	_player.play("lead/" + clip if fitted else clip, blend)
 
 
 func _pace() -> float:

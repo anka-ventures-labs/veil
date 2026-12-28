@@ -1,5 +1,30 @@
 # Session log
 
+## 2026-12-29 — private V32 Eli prototype
+
+Owner request: “Wire our characters into the Veil game, starting with Eli
+(which uses the Lead character) … Wire into movement, combat etc. too.”
+Built locally on `t3/v32-eli-character-integration` from `8574b41`. No push,
+PR, build promotion or deployment. [Source, bake and cast budget](docs/ATUM_V32.md).
+Only Lead receives the V32 skin, iris calibration, strand groom and upper
+run cycles. Keep existing wardrobe, story, saves, feet, horse and combat
+contracts. Veil has wading; full swimming and the other 99 conversions are
+outside this prototype. Use the private playtest to judge the visual result.
+
+Godot 4.7.2, isolated profiles: fight 186, flow 374, practice 17, traveller 88,
+eli 3 (all 67 contact poses), body 38, first_light 443 (54 shots, 43 lines,
+0.25 mm max hand error), riding `_on_and_off _gaits _arms` 39. All passed.
+The focused Web export rendered the actual head, body and groom through
+Chromium WebGL 2 with no shader errors. Full Web campaign export untested.
+The headless opening replay still reports one dummy shader RID on exit.
+Workshop lint and Web tooling tests passed. Forward+ and native GL
+Compatibility rendered the five scenes. Inspected all five 1280×720
+Forward+ stills again after fitting the forehead and neck wraps, then
+rechecked the final shader in Chromium. The stills use a dedicated camera,
+an emptied daytime street, the injury wrap, Practice guard pose and a
+seated wake shot. Native renderers still log the existing particle shader
+and RID leak at shutdown; GL also reports AA and BPTC fallbacks.
+
 ## 2026-12-28 — private `web-and-perf`, Freeflow 17 + Act V
 
 Ported the Web delivery, Compatibility fixes and repeated-work reductions

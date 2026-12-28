@@ -1779,7 +1779,7 @@ func _market_fight(after_fall := false) -> void:
 	fight._falls.clear()
 	fight.form = ""
 	fight.landed_form = ""
-	if not player.person._flow: player.person.fit_market_actor("lead", "gear_topknot")
+	if not player.person._flow: player.person.fit_market_actor("lead", "")
 	if _weapon_room != "":
 		player.yaw = PI*.5 if _weapon_room=="bolts" else .24
 		if _weapon_room=="bolts": player.pitch=-.154

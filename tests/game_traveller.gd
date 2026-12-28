@@ -21,6 +21,11 @@ func frames(n: int) -> void:
 	for i in n: await physics_frame
 
 
+func _rotation(clip: Animation, bone: String) -> Quaternion:
+	var track := clip.find_track(NodePath("Skeleton3D:" + bone), Animation.TYPE_ROTATION_3D)
+	return clip.rotation_track_interpolate(track, .25)
+
+
 func journey() -> void:
 	if not OS.get_environment("HOME").contains("veil-test") and not OS.get_user_data_dir().contains("veil-test"):
 		printerr("Use Check.sh with an isolated profile.")
@@ -47,6 +52,16 @@ func journey() -> void:
 	check(p._v25_body != null and p.has_meta("field_wrap"), "same soldier back in play")
 	var driver: RefCounted = p._flow
 	var face: Resource = p._v25_head
+	check(face.get_meta("cast_version", 0) == 32 and p._groom.visible, "Lead wears the fitted V32 groom")
+	check(p._flow.body.mat.get_shader_parameter("pigment").get_size() == Vector2(1280,1280), "Lead pigment atlas")
+	var shapes := []
+	for i in face.get_blend_shape_count(): shapes.append(face.get_blend_shape_name(i))
+	check(shapes == [&"Blink", &"Brace", &"Speech", &"Smile", &"Round"], "dialogue and fight channels")
+	for gait in ["run", "run_fast"]:
+		var clip: Animation = p._player.get_animation("lead/" + gait)
+		var stock: Animation = p.Stock.motions.get_animation(gait)
+		check(clip.length == stock.length and _rotation(clip, "L Thigh").is_equal_approx(_rotation(stock, "L Thigh")), gait + " keeps foot phase")
+		check(not _rotation(clip, "L UpperArm").is_equal_approx(_rotation(stock, "L UpperArm")), gait + " uses the fitted arm swing")
 	var old = p.get_meta("field_wrap", [null])[0]
 	for i in 2:
 		for name_: String in game.story.goods.clothes:
@@ -56,6 +71,7 @@ func journey() -> void:
 			check(driver == p._flow and p._level == 0 and face == p._v25_head, "same face and motion in " + name_)
 			check(p.outfit == game.story.goods.clothes[name_].wear and p._v25_face.mesh == face and p._v25_face.visible, "visible as " + name_)
 			check(p.has_meta("field_wrap") == (name_ == "townsman"), "stitches / disguise " + name_)
+			check(p._groom.visible == (name_ == "townsman"), "groom clears disguise " + name_)
 	check(not is_instance_valid(old), "dressing removed")
 	me.dress("townsman")
 	me.yaw = 1.86
@@ -69,6 +85,7 @@ func journey() -> void:
 	var pike: Node3D = game.make_person("pike", 3)
 	pike.detail(1)
 	check(pike._v25_body != null and pike._level == 0 and "p071" in pike._v25_body.resource_path, "Pike at the pier")
+	check(not pike._groom and not pike._player.has_animation_library("lead"), "Pike keeps his own rig")
 	pike.free()
 	game.beacon.show()
 	game.open("scene")
