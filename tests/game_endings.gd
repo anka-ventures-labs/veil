@@ -16,7 +16,22 @@ func play() -> void:
 		n += await _played(id)
 	land = ""
 	check(n > 60, "%d scenes in all" % n)
+	await _court_order()
 	await _in_its_time()
+
+
+func _court_order() -> void:
+	await fresh()
+	game.state.fates.zhao = "persuaded"
+	var order := ["court_opens", "end_chair_grain"]
+	check(game.cinema.ending("chair") == order, "the court opens before the grain is handed out")
+	game.endings_too = true
+	for version in [6, 7, 8]:
+		var data: Dictionary = game.packed()
+		data.version = version
+		data.pending_story = ["end_chair_grain", "court_opens"]
+		game.begin(game.Saves.bring_up(data, game.State.VERSION))
+		check(game.endings == order, "a pending court ending in save v%d plays in order once" % version, game.endings)
 
 
 func _ends(place: String) -> void:

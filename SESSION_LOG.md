@@ -298,3 +298,10 @@ Not there: fists against townspeople, and wounds that show.
   mission noticing it. `Scenes.needed` now waits four seconds after an end.
 - A terrace that stairs lead up to counted as a roof, and a servant on the way to the Emperor was attacked for standing on one. `disguise.gd` now asks
   `climbs.way_to`. A test had always gone round it by way of somebody who has moved: when people move, look at what their place was the way to.
+
+## 2026-12-28 — Story and gameplay checkpoint
+
+- Lights Out now checks the hours on both interactions. The middle store has one hanging lantern and two indoor lamps within eight metres. The old radius also counted windows and the adjacent stores. Both routes now cancel pending repairs when the blackout takes effect. Ordinary doused lamps can still be relit.
+- Pistol shots use the watch's existing segment check up to the first obstruction. An impact alone missed hanging lanterns. A headless run in the full city put out all three lights with pistol shots and reached the tally. The master lantern, pending repair and save/reload checks also passed in both worlds.
+- The walk with Lan now requires daylight to advance. The journal map uses the same group target and route as the minimap during Cao's fight. Loading a save with both court scenes queued in reverse order moves the gate opening before the grain handout without inserting a second scene.
+- Regression checks live in the hours, arms, campaign and endings suites. Run them with `sh tests/check.sh hours arms campaign endings`. The court test covers save versions 6 through 8.

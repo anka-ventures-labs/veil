@@ -71,6 +71,11 @@ func build() -> void:
 	for s in plan.get("spots", []):
 		_places[s.id] = {"id": s.id, "kind": "spot", "tag": s.tag, "at": _v(s.at), "yaw": s.yaw, "size": _v(s.size)}
 	for p in plan.props: _prop(p)
+	# The hanging lantern and two indoor lamps used by Lights Out.
+	if _places.has("salt_store_111"):
+		var store: Vector3 = _places.salt_store_111.at
+		_lamp(store + Vector3(1.95, 3.74, 5.07), 9.0)
+		for x: float in [-3.8, 3.8]: _lamp(store + Vector3(x, 3.5, 0), 7.0)
 	for t in plan.trees: _put("tree", _v(t.at), 0.0, Vector3(0, 0, 0), Vector3(0.45, 5.0, 0.45) * float(t.size), "wood")
 	_solids()
 	if DisplayServer.get_name() != "headless": _light()

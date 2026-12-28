@@ -351,7 +351,7 @@ func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
 	if kind in ["step", "land"]:
 		step_loud = loud
 		step_at = game.state.elapsed
-	elif kind in ["stone", "impact"]: _break_lamp(at, at, 0.7)
+	elif kind in ["stone", "impact"]: _break_lamp(at, at, 0.85 if kind == "impact" else 0.7)
 	elif kind in ["shot", "boom", "cracker"]: game.riding.heard(at, loud, kind)
 	for g in guards:
 		if g == by or not g.up() or not g.visible: continue
@@ -399,7 +399,7 @@ func _break_lamp(a: Vector3, b: Vector3, reach: float) -> bool:
 	if game.world.night < 0.05: return false
 	for i in game.world.lamps.size():
 		var lamp: Dictionary = game.world.lamps[i]
-		if lamp.lit and Geometry3D.get_closest_point_to_segment(lamp.at, a, b).distance_to(lamp.at) < reach:
+		if lamp.lit and lamp.get("kind", "") != "window" and Geometry3D.get_closest_point_to_segment(lamp.at, a, b).distance_to(lamp.at) < reach:
 			game.reach.douse(i)
 			return true
 	return false

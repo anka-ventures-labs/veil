@@ -56,6 +56,38 @@ func play() -> void:
 				await seconds(0.3)
 				if game.missions.opens_in(r.id) > 0.0 or game.guide.goal().is_empty() and not s.get("mark", {}).has("stage"): bad.append(name_ + " does not open")
 	check(n > 14 and bad.is_empty(), "%d steps with hours" % n, bad)
+	await _yard()
+
+
+func _yard() -> void:
+	part("Lights Out in the Salt Yard")
+	land = ""
+	await fresh(12.0)
+	game.missions.begin("lights_out")
+	var step: Dictionary = game.missions.step_of("lights_out")
+	var at: Vector3 = game.world.place("salt_store_111").at
+	var lamps: Array = game.world.lamps.filter(func(l: Dictionary) -> bool: return l.get("kind", "") != "window" and l.at.distance_to(at) <= 8.0)
+	check(lamps.size() == 3 and not game.missions._met(step), "the middle store starts with its own three lamps")
+	if lamps.is_empty(): return
+	var master: Vector3 = game.find(step.mark)
+	check(not game.errands(master).any(func(o: Dictionary) -> bool: return o.label == step.use[0].label), "the master lantern cannot be snuffed at noon")
+	game.state.hour = 22.0
+	game._set_clock()
+	for l: Dictionary in lamps: game.reach.douse(game.world.lamps.find(l))
+	var repair: Dictionary = game.watch.oddities[-1]
+	game.missions.look()
+	game.watch.put_right(repair)
+	check(game.missions.step_of("lights_out").id == "take" and lamps.all(func(l: Dictionary) -> bool: return not l.lit), "dousing the lamps works and a pending repair cannot undo the blackout")
+	check(game.save("2") and game.load_save("2"), "a blackout can be saved and restored")
+	check(game.scenes.standing("salt_blackout") == [4, 4] and game.story.holds(["blackout salt_store_111 8"]), "four guards return to a dark yard")
+	game.state.hour = 12.0
+	var take: Dictionary = game.missions.step_of("lights_out")
+	check(not game.errands(game.find(take.mark)).any(func(o: Dictionary) -> bool: return o.label == take.use[0].label), "the tally cannot be stolen at noon")
+	await fresh(22.0)
+	game.missions.begin("lights_out")
+	game.story.apply(step.use[0].do)
+	game.missions.look()
+	check(game.story.holds(["blackout salt_store_111 8"]) and game.scenes.standing("salt_blackout") == [4, 4], "the master lantern also blacks out the yard")
 
 
 func _at(r: Dictionary, i: int, way: Dictionary, k: int, hour: float) -> void:

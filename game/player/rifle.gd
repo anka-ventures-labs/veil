@@ -367,12 +367,14 @@ func _shoot() -> void:
 	game.state.tally.shots += 1
 	game.cues.shot(sheet, shot.muzzle, way)
 	game.fx.muzzle(shot.muzzle, way)
+	# Hanging lanterns have no solid body. Test the path up to the first obstruction.
+	var reach: Vector3 = from + shot.velocity.normalized() * 700.0
+	var hit: Dictionary = game.ray(from, reach, MASK if which == "pistol" else 1)
 	if which == "pistol":
+		game.watch._break_lamp(from, hit.position if hit else reach, 0.28)
 		_whisper(shot.muzzle)
 		return
 	game.fx.follow(shot)
-	var reach := from + way * 700.0
-	var hit: Dictionary = game.ray(from, reach, 1)
 	game.watch.shot(from, hit.position if hit else reach)
 	game.crowd.shot(from, hit.position if hit else from + way * 120.0)
 
@@ -518,10 +520,6 @@ func _struck(shot: Dictionary, hit: Dictionary) -> void:
 		if who.up(): _hurt(who, shot, hit)
 		return
 	var stuff: String = game.fx.struck(hit, game.stuff_of(hit), game.world.surface_at(hit.position))
-	for i in game.world.lamps.size():
-		if game.world.lamps[i].lit and game.world.lamps[i].at.distance_to(hit.position) < 0.85:
-			game.reach.douse(i)
-			break
 	game.cues.hit(stuff, hit.position)
 	# As far as the root of its size: 26 m for the rifle's 5,000 J.
 	game.watch.noise(hit.position, 26.0 * clampf(pow(hit.energy / 5000.0, 1.0 / 3.0), 0.2, 1.0), "impact")

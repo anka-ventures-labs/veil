@@ -4,6 +4,7 @@ extends "res://ui/ink.gd"
 ## and every paper that has been read.
 
 const Controls := preload("res://game/controls.gd")
+const Trail := preload("res://game/trail.gd")
 const LEAVES := ["Map", "Missions", "People", "Targets", "Papers"]
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
@@ -504,12 +505,12 @@ func _marks(c: Rect2) -> void:
 		draw_circle(q, 9, INK)
 		draw_circle(q, 7.5, GOLD)
 		txt(q + Vector2(0, 5), "T", 13, INK, BOLD, 1))
-	var way: PackedVector3Array = game.guide.route
+	var to := Trail.target(game)
+	var way := Trail.way_to(game, to)
 	for i in range(1, way.size()):
 		var a := _to(Vector2(way[i - 1].x, way[i - 1].z), c)
 		var b := _to(Vector2(way[i].x, way[i].z), c)
 		if c.has_point(a) and c.has_point(b): draw_line(a, b, GOLD, 3.0, true)
-	var to: Dictionary = game.guide.target()
 	if not to.is_empty(): dot.call(to.at, func(q: Vector2) -> void:
 		diamond(q, 12, INK, true)
 		diamond(q, 9, GOLD, true)

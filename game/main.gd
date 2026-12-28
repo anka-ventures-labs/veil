@@ -291,7 +291,7 @@ func begin(data: Dictionary) -> void:
 	raise_world(data.state.get("place", Places.first()) if data.has("state") else Places.first())
 	ways.forget_all()
 	for i in world.lamps.size():
-		if not world.lamps[i].lit: set_lamp(i, true)
+		if not world.lamps[i].lit and world.lamps[i].get("kind", "") != "window": set_lamp(i, true)
 	stage = Node3D.new()
 	add_child(stage)
 	state = State.new()
@@ -404,6 +404,11 @@ func begin(data: Dictionary) -> void:
 		# Autosaves may land between mission completion and its first shot.
 		for id: String in data.get("pending_story", []):
 			if cinema.has(id) or story.tales.has(id): endings.append(id)
+		# Older saves queued the grain handout before the order to open the gates.
+		var grain := endings.find("end_chair_grain")
+		if grain >= 0 and endings.find("court_opens") > grain:
+			endings.erase("court_opens")
+			endings.insert(grain, "court_opens")
 		for id: String in acts.closing():
 			if id not in endings: endings.append(id)
 	_sort_near()
@@ -904,7 +909,13 @@ func _deed(line: String) -> void:
 					if not spot_info.is_empty():
 						var rad := float(w[3]) if w.size() > 3 else 22.0
 						for i in world.lamps.size():
-							if world.lamps[i].lit and world.lamps[i].at.distance_to(spot_info.at) <= rad: set_lamp(i, false)
+							var lamp: Dictionary = world.lamps[i]
+							if lamp.lit and lamp.get("kind", "") != "window" and lamp.at.distance_to(spot_info.at) <= rad: set_lamp(i, false)
+						# A guard may already be on his way to relight one of these.
+						for o: Dictionary in watch.oddities.duplicate():
+							if o.kind == "lamp" and o.at.distance_to(spot_info.at) <= rad:
+								o.erase("undo")
+								watch.oddities.erase(o)
 						cues.play("lamp_out", spot_info.at)
 				"scene": scenes.set_up(w[1])
 				"strike": scenes.strike(w[1])
@@ -1018,11 +1029,12 @@ func _ask(w: PackedStringArray) -> bool:
 			var place: Dictionary = world.place(w[1])
 			if place.is_empty(): return false
 			var radius := w[2].to_float() if w.size() > 2 else 22.0
-			var lit_count := 0
+			var found := false
 			for lamp: Dictionary in world.lamps:
-				if lamp.lit and lamp.at.distance_to(place.at) <= radius:
-					lit_count += 1
-			return lit_count == 0
+				if lamp.get("kind", "") == "window" or lamp.at.distance_to(place.at) > radius: continue
+				if lamp.lit: return false
+				found = true
+			return found
 		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
 	if player.gone: return false
 	if w.size() == 4 and w[0] == "near": return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()

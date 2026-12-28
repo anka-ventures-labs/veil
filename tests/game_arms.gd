@@ -18,6 +18,7 @@ func play() -> void:
 	await _kept()
 	await _heard()
 	await _harms()
+	await _lantern()
 	await _still()
 	_keys()
 
@@ -305,6 +306,18 @@ func _harms() -> void:
 	game.rifle.fire()
 	await seconds(0.2)
 	check(not jin.up() and not game.state.know("cracked"), "so is one in the body of a man without iron", jin.life)
+
+
+func _lantern() -> void:
+	await fresh(22.0)
+	await empty_streets()
+	var yard: Vector3 = game.world.place("salt_store_111").at
+	var lamp: Dictionary = game.world.lamps.filter(func(l: Dictionary) -> bool: return l.at.distance_to(yard) < 8.0 and l.at.z > yard.z + 5.0)[0]
+	await put(yard + Vector3(1.95, 0, 11))
+	await _aimed("pistol", lamp.at)
+	game.rifle.fire()
+	await seconds(0.2)
+	check(not lamp.lit, "a pistol round through a hanging lantern puts it out")
 
 
 func _still() -> void:

@@ -627,6 +627,10 @@ func _friends() -> void:
 	check(lan.with_me, "she comes along")
 	await go_to({"perch": "farm_ledge"})
 	lan.jump_to(game.ways.nearest(game.player.global_position + Vector3(2, 0, 0)))
+	await seconds(0.5)
+	check(game.missions.step_of("ledge").get("id") == "walk", "arriving before seven waits for daylight")
+	game.state.hour = 7.0
+	game._set_clock()
 	await seconds(1.0)
 	await speak_to("lan", ["Your father's arm", "Sit closer"])
 	check(game.missions.done("ledge") and int(game.state.bonds.lan) >= 6 and not lan.with_me, "they sit on the ledge", game.state.bonds)
