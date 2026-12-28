@@ -15,6 +15,14 @@ export function trackFailures(js) {
   return js.replace(call, '\n\t\t\t\treturn onloadprogress(reader, controller).then(')
 }
 
+// Hand the shell Godot's actual context so it can unlock the mix in the
+// gesture itself, including clicks outside the canvas. Never open a second one.
+export function connectAudio(js) {
+  const init = 'GodotAudio.ctx=ctx;'
+  if (js.split(init).length !== 2) throw new Error('Check the Godot Web AudioContext setup for this template')
+  return js.replace(init, init + 'window.veilAudio(ctx);')
+}
+
 export async function pack(source, page, lean = false) {
   mkdirSync(page, { recursive: true })
   if (readdirSync(page).length) throw new Error('Pack into an empty folder')
@@ -25,8 +33,11 @@ export async function pack(source, page, lean = false) {
       params: { [constants.BROTLI_PARAM_QUALITY]: 4 }
     }))
   }
-  put('index.js', Buffer.from(trackFailures(readFileSync(join(source, 'index.js'), 'utf8'))))
-  for (const name of ['index.html', 'index.wasm', 'index.audio.worklet.js', 'index.audio.position.worklet.js',
+  put('index.js', Buffer.from(connectAudio(trackFailures(readFileSync(join(source, 'index.js'), 'utf8')))))
+  // Wanderlust's single-thread bridge belongs only on the final mix.
+  const mix = 'index.audio.worklet.js'
+  put(mix, Buffer.concat([readFileSync(new URL('bridge.js', import.meta.url)), readFileSync(join(source, mix))]))
+  for (const name of ['index.html', 'index.wasm', 'index.audio.position.worklet.js',
     'index.icon.png', 'index.apple-touch-icon.png', 'index.png']) {
     put(name, readFileSync(join(source, name)))
   }

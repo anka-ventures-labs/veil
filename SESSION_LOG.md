@@ -480,3 +480,62 @@ creation and exit cleanup errors, Compatibility also converted BPTC to RGBA8,
 and the extra three-place Metal run reported two fence timeouts assembling
 people. All images were written. Stopped the local test server and Chrome,
 removed disposable profiles and superseded bundles; 6.8 GiB free.
+
+## 2026-12-28, `claude/gifted-johnson-78beq0`: browser sound and combat practice
+
+Playtest reports: “no sound?” and “no combat practice mode?” on the local
+browser launcher. Starting point `3b47b17`, bundle `v-6dba2674b8cf`. In a
+fresh Chrome 159 profile the title loaded, both versioned worklet modules
+resolved, the output processor registered and the Controls click opened its
+page. The audio clock still read zero, state `suspended`, after both a city
+click and the menu click. Parallel analysers on the two destination inputs
+read silence in 35/35 title windows and 5/5 selection windows. The original
+PCK's town and guns binaries, both indexes and `sound/cues.json` matched
+the source byte for byte. The extra gun globs make inclusion explicit on
+all four presets.
+
+The packed shell now resumes Godot's context during input and displays a
+hint while blocked. Web selects Stream so the Godot mixer and bus effects
+feed the output worklet. Prepended the 32-line Wanderlust bridge to that
+processor only. No vendored engine changes. The title and CLI share the same
+four practice starters. Practice cannot write campaign saves or open the map;
+defeat waits for restart or pause instead of starting a campaign rescue.
+Returning to the title constructs a fresh crowd and restores normal saves.
+
+`node tools/web/test.mjs` passed, including input resume, bridge fade,
+crossfade and stereo tests. `sh tests/check.sh fight flow guide saves`
+exited 0 (fight 165, guide 56, saves 73; the runner truncates flow output
+at 200 lines). The save suite covers all four menu choices, restart, pause
+after defeat, returning to title and an unchanged autosave hash. The visible
+headless exit diagnostics still include four resources in use and 12/18/12
+leaked objects for fight/guide/saves.
+
+`bash tools/workshop/lint.sh`, `sh tools/web/build.sh` and
+`node tools/web/check-live.mjs` passed. Local `~/Veil-browser/Play Veil.command`
+now serves `v-30988d79edfb` (625 MiB, 50 pieces, PCK 828,056,248 bytes).
+Removed the previous version. No push or remote deployment.
+
+Chrome 159, 1280×720, localhost:8766, fresh profiles. A trusted city click
+started the suspended context. An analyser in parallel with the worklet's
+destination measured maximum 8,192-sample RMS 0.02014 at title, 0.02225
+selecting Combat practice, 0.16636 during Surrounded attacks. A temporary
+observer loaded via in-memory `override.cfg` confirmed `town.bin` readable,
+`cues.sound` and `cues.guns` present with 203 and 46 clip groups, Stream
+playback, limiter and reverb. Master, Air, World, Music, Voices and Interface
+all showed signal; the observer played `bolt_open` at pause to test ReportRoom
+(-9.11 dB peak). Six guards, seven moves, first hit health 150 → 143.5, armor
+100 → 80.5. Enter restored both; Escape → Back to title cleared sparring,
+crowd shut and save prefix. No observer files ship.
+
+A separate run using the published page unchanged and Arrow Down as the
+first gesture measured 0.02152 / 0.01881 / 0.15356 RMS for the same stages.
+Zero console or WebGL errors, retries or unexpected renderer matches.
+Modifier keys alone may not activate Chrome. Some silent windows remained
+during scene transitions and long stalls; the bridge is time limited.
+Safari and physical speaker output were not checked.
+
+The embedded preview timed out twice and disk space temporarily fell to
+1.7 GiB under swap pressure. Closed the preview and pruned regenerable
+package, browser and shader caches older than three days. Held the export
+until space recovered. Closed the temporary Chrome profiles; left the
+pre-existing launcher server running.

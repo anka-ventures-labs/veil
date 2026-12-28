@@ -217,12 +217,8 @@ func _ready() -> void:
 		travel.begin_in(Travel.asked())
 		return
 	if not testing and "--spar" in OS.get_cmdline_user_args():
-		sparring = true
-		_surround = "--surround" in OS.get_cmdline_user_args()
-		_pub = "--brawl" in OS.get_cmdline_user_args()
-		_pressure = not _pub and "--pressure" in OS.get_cmdline_user_args()
-		Saves.apart = "spar_"
-		_market_fight()
+		var args := OS.get_cmdline_user_args()
+		start_practice("brawl" if "--brawl" in args else "pressure" if "--pressure" in args else "surround" if "--surround" in args else "market")
 		return
 	begin({})
 	player.gone = true
@@ -448,6 +444,7 @@ func left_here(data: Dictionary) -> Dictionary:
 
 
 func save(slot: String) -> bool:
+	if sparring: return false
 	var well := Saves.write(slot, packed())
 	if well: saved_at = state.elapsed
 	if not well: note("The campaign could not be saved. Is the disk full?")
@@ -1426,6 +1423,9 @@ func hours_gone(hours: float) -> void:
 func _captured() -> void:
 	player.gone = true
 	player.scoped = false
+	if sparring:
+		ui.fall()
+		return
 	_lost = watch.taken("beaten")
 	missions.busted()
 	chests.put_down(true)
@@ -1539,7 +1539,17 @@ func new_campaign(difficulty: String) -> void:
 const MARKET_CENTRE := Vector3(13.15, 0, -1.55)
 
 
-## --spar starts a disposable round with the regular combat controller.
+## Both the title menu and --spar start a disposable round.
+func start_practice(mode: String) -> void:
+	sparring = true
+	_surround = mode == "surround"
+	_pub = mode == "brawl"
+	_pressure = mode == "pressure"
+	Saves.apart = "spar_"
+	await _return_to_lingzhou()
+	_market_fight()
+
+
 ## No scripted attacks, assists or story prerequisites.
 func _market_fight() -> void:
 	begin({})
@@ -1648,16 +1658,20 @@ func to_title() -> void:
 		_pressure = false
 		_pub = false
 		_pairs_left = 0
-		Saves.apart = ""
-	if not testing and world.site.id != Places.first():
-		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
-		open("journey")
-		for i in 3: await get_tree().process_frame
-		await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
-		travel.trip = {}
+		Saves.apart = "test_" if testing else ""
+	await _return_to_lingzhou()
 	begin({})
 	player.gone = true
 	open("title")
+
+
+func _return_to_lingzhou() -> void:
+	if world.site.id == Places.first(): return
+	travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
+	open("journey")
+	for i in 3: await get_tree().process_frame
+	await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
+	travel.trip = {}
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -1676,6 +1690,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if sparring and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		_market_fight()
 		return
+	if sparring and e.is_action_pressed("pause"):
+		open("pause")
+		return
+	if sparring and (e.is_action_pressed("map") or e.is_action_pressed("missions")): return
 	if e is InputEventMouseMotion and wheel_up:
 		wheel_at = (wheel_at + e.relative).limit_length(120.0)
 		return

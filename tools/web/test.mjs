@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
-import { pack, trackFailures } from './pack.mjs'
+import { connectAudio, pack, trackFailures } from './pack.mjs'
 import { publish } from './publish.mjs'
 import { handler } from './serve.mjs'
 
@@ -35,13 +35,21 @@ try {
   data[data.length - 1] = 45
   writeFileSync(join(temp, 'index.pck'), data)
   writeFileSync(join(temp, 'index.html'), '<html><head></head></html>')
-  const wrapper = `new ReadableStream({
+  const wrapper = `GodotAudio.ctx=ctx;
+  new ReadableStream({
     start(controller) {
 				onloadprogress(reader, controller).then(() => controller.close())
     }
   })`
   writeFileSync(join(temp, 'index.js'), wrapper)
-  for (const suffix of ['wasm', 'audio.worklet.js', 'audio.position.worklet.js', 'icon.png', 'apple-touch-icon.png', 'png'])
+  writeFileSync(join(temp, 'index.audio.worklet.js'), `registerProcessor('godot-processor', class {
+    process(inputs, outputs, level) {
+      outputs[0][0].fill(level)
+      outputs[0][1].fill(-level)
+      return true
+    }
+  })`)
+  for (const suffix of ['wasm', 'audio.position.worklet.js', 'icon.png', 'apple-touch-icon.png', 'png'])
     writeFileSync(join(temp, 'index.' + suffix), suffix)
   const pieces = await pack(temp, packed, true)
   assert.deepEqual(pieces, [['index.pck.00', 16777216], ['index.pck.01', 17]])
@@ -54,6 +62,32 @@ try {
   assert.equal(root.headers.get('cache-control'), 'no-cache')
   assert.ok((await root.text()).includes(`<base href="${version}/">`))
   const headers = { 'Accept-Encoding': 'br' }
+  const audio = await fetch(baseURI + 'index.audio.worklet.js', { headers })
+  assert.match(audio.headers.get('content-type'), /^text\/javascript/)
+  let player
+  runInNewContext(await audio.text(), {
+    sampleRate: 48000,
+    registerProcessor(name, Player) {
+      assert.equal(name, 'godot-processor')
+      player = new Player()
+    }
+  })
+  function block(level) {
+    const stereo = [new Float32Array(128), new Float32Array(128)]
+    assert.equal(player.process([], [stereo], level), true)
+    return stereo
+  }
+  assert.ok(block(0)[0].every(v => v === 0))
+  for (let i = 0; i < 70; i++) block(0.5)
+  const gap = block(0)
+  assert.equal(gap[0][0], 0.5)
+  assert.equal(gap[1][0], -0.5)
+  assert.ok(gap[0][127] > 0 && gap[0][127] < 0.5)
+  assert.ok(block(1)[0][0] < 0.5)
+  assert.equal(block(1)[0][127], 1)
+  for (let i = 0; i < 135; i++) block(0)
+  assert.ok(block(0)[0].every(v => v === 0))
+  assert.equal(await (await fetch(baseURI + 'index.audio.position.worklet.js')).text(), 'audio.position.worklet.js')
   for (const [name, type] of [['index.wasm', 'application/wasm'], ['index.js', 'text/javascript'], ['index.pck.00', 'application/octet-stream']]) {
     const r = await fetch(baseURI + name, { headers, method: 'HEAD' })
     assert.equal(r.status, 200)
@@ -67,9 +101,15 @@ try {
   const raw = await fetch(baseURI + 'index.js', { headers: { 'Accept-Encoding': '*;q=1, br;q=0' } })
   assert.equal(raw.headers.get('content-encoding'), null)
   const patched = await raw.text()
-  assert.equal(patched, trackFailures(wrapper))
+  assert.equal(patched, connectAudio(trackFailures(wrapper)))
   assert.throws(() => trackFailures(patched))
-  const stream = runInNewContext(patched, { ReadableStream, reader: {}, async onloadprogress() { throw new Error('interrupted') } })
+  assert.throws(() => connectAudio('unknown template'))
+  const ctx = {}, GodotAudio = {}
+  let linked
+  const stream = runInNewContext(patched, { ctx, GodotAudio, window: { veilAudio(audio) { linked = audio } },
+    ReadableStream, reader: {}, async onloadprogress() { throw new Error('interrupted') } })
+  assert.equal(linked, ctx)
+  assert.equal(GodotAudio.ctx, ctx)
   await assert.rejects(stream.getReader().read(), /interrupted/)
   let attempts = 0
   const context = {
@@ -103,9 +143,11 @@ try {
         this.options.onPrintError(line)
     }
   }
+  const events = {}, hint = {}
+  const window = { ...context, veilRenderer: {}, addEventListener(name, fn) { events[name] = fn } }
   await runInNewContext(shell.split('<script>')[1].split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
-    window: { ...context, veilRenderer: {} }, document: { querySelector: name => name === '#canvas' ? canvas : wait },
+    window, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
     setInterval, clearInterval, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
@@ -115,6 +157,21 @@ try {
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
   await canvas.requestPointerLock()
   assert.equal(warnings.at(-1), 'Pointer lock denied:')
+  let resumes = 0
+  const sound = {
+    state: 'suspended', addEventListener(name, fn) { events[name] = fn },
+    async resume() { resumes++; this.state = 'running'; events.statechange() }
+  }
+  window.veilAudio(sound)
+  for (const event of ['pointerdown', 'keydown', 'touchend', 'click']) {
+    sound.state = 'suspended'
+    events.statechange()
+    assert.equal(hint.hidden, false)
+    events[event]()
+    assert.equal(hint.hidden, true)
+    events[event]()
+  }
+  assert.equal(resumes, 4)
 
   class GL {
     shaderSource(shader, text) { return text }
@@ -136,7 +193,7 @@ frag_color.rgb += additive_light_color;
   assert.equal(gl.vertexAttribPointer(5, 1, gl.BYTE)[1], 1)
   assert.equal(gl.shaderSource(null, shader + shader), shader + shader)
   assert.equal(context.veilRenderer.strange, 1)
-  console.log('Web pack, publish, HTTP, Brotli, cache, retry, reassembly and renderer hooks passed')
+  console.log('Web pack, publish, HTTP, Brotli, cache, retry, reassembly, audio bridge and renderer hooks passed')
 } finally {
   server.close()
   rmSync(temp, { recursive: true })

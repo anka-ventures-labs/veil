@@ -396,7 +396,10 @@ func _draw() -> void:
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
-		txt(mid, "Taken", 58, Color(PAPER, k), SERIF, 1)
+		if game.sparring:
+			txt(mid, "Press Enter to fight again", 32, Color(PAPER, k), SERIF, 1)
+			txt(mid + Vector2(0, 44), "Esc  ·  Pause", 18, Color(GOLD, k), BOLD, 1)
+		else: txt(mid, "Taken", 58, Color(PAPER, k), SERIF, 1)
 
 
 ## Night vision is on: up in the corner, through a glass as well.

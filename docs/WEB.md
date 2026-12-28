@@ -36,6 +36,22 @@ to select the engine binary. Optional private sharing on a configured tailnet:
 `tailscale serve --bg --https=8451 http://127.0.0.1:8766`. This changes the
 browser origin and therefore the save location.
 
+## Sound and combat practice
+
+If the title shows **Click or press a key for sound**, click the city or press
+an arrow key. A fresh browser profile may block audio until that gesture.
+The hint disappears when the game's audio context starts. If it remains
+silent, check the tab's mute setting and Settings → Sound and words.
+
+On Web and desktop, choose **Combat practice** at the title. Market practice
+starts with four guards, Surrounded with six, Endless pressure with six and
+five pairs in reserve, and Market brawl with four street fighters. The existing
+pressure drill ends after the last pair. Each round starts in Lingzhou with all
+seven moves learned. Enter restarts the same drill, even after defeat. Escape
+opens Resume, Restart practice, Controls, Settings and Back to title. Practice
+disables campaign saves, including quicksave and autosave. Back to title
+restores the campaign slots.
+
 ## Delivery
 
 `tools/release.sh web OUT` prepares a disposable project from tracked files.
@@ -73,6 +89,30 @@ Check `veilRenderer` in the console after any engine update: unexpected text
 increments `strange`. No Wanderlust shader recordings are bundled. Veil compiles
 its own shaders on first use, so a cold launch may pause after transfer.
 
+## Audio path
+
+`audio/general/default_playback_type.web=0` selects **Stream** in Godot
+4.7.2's project settings. The default Web value, 1, selects **Sample**, which
+plays buffers through browser nodes separately from the engine mixer. Stream
+keeps the QOA recordings, procedural impacts, reverb and limiter in the same
+Godot mix. Both `index.audio.position.worklet.js` and `index.audio.worklet.js`
+must load as JavaScript under the versioned base URL.
+
+`pack.mjs` exposes the engine's own context to the shell at initialization.
+The shell listens for state changes and calls `resume()` inside the gesture.
+The packer also prepends Wanderlust's `bridge.js` to the output processor only.
+It uses the last 170 ms of audio to cover silent blocks between slow frames,
+fading over 350 ms and crossfading back over 5 ms. This can briefly extend
+a sound into intentional silence. Direct, unpacked Godot exports omit these
+packer hooks. Recheck the JavaScript initialization match when upgrading Godot.
+
+For a browser check, attach an `AnalyserNode` to the `godot-processor`
+worklet in parallel with its destination. In a fresh profile verify that
+`AudioContext.state` changes to `running` after interaction. Inspect
+`getFloatTimeDomainData` for nonzero RMS at the title, on a menu selection
+and when a guard lands a hit. Check for processor errors and failed requests
+as well. A successful HTTP response alone cannot verify playback.
+
 ## Terrain texture units
 
 Godot 4.7.2 GLES3 numbers material textures in declaration order, including
@@ -94,8 +134,8 @@ the **lit** program's active sampler values with `getUniform` at draw time.
 ## Verification
 
 Run `node tools/web/test.mjs` for the pack, HTTP negotiation, ETags, a truncated
-piece retry, byte-for-byte reassembly, startup order, terrain sampler order and
-WebGL hooks. With the bundle running
+piece retry, byte-for-byte reassembly, startup order, gesture resume,
+stereo gap bridging, terrain sampler order and WebGL hooks. With the bundle running
 on port 8766, `node tools/web/check-live.mjs` checks the published HTML, scripts,
 WASM and every decoded piece against the export manifest. On a machine with a GPU:
 

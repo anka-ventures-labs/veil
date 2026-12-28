@@ -80,6 +80,42 @@ func play() -> void:
 	check(game.player.doing == "ladder" and not game.player.gone, "loading halfway down a ladder does not drop the player")
 	await _bodies()
 	_prototype()
+	_practice()
+
+
+func _practice() -> void:
+	part("Practice stays out of the campaign")
+	game.save("auto")
+	var before := FileAccess.get_sha256(Saves.file("auto"))
+	game.to_title()
+	var page: Control = game.ui.page
+	var practice: int = page.rows.find_custom(func(row: Dictionary) -> bool: return row.label == "Combat practice")
+	check(practice >= 0, "practice is available alongside Continue")
+	if practice < 0: return
+	page.number(practice)
+	page.back()
+	check(game.page == "title", "Escape from practice selection goes to title")
+	for i in 4:
+		page.number(practice)
+		check(game.page == "practice" and page.rows.size() == 5, "four rounds and Back")
+		page.number(i)
+		check(game.sparring and game.page == "" and game.crowd.shut and Saves.apart == "spar_", "disposable fight")
+		check(game._surround == (i == 1) and game._pressure == (i == 2) and game._pub == (i == 3), "selected mode")
+		check(game.watch.guards.size() == [4, 6, 6, 0][i] and (i != 3 or game.brawls.fighters.size() == 4), "opponents ready")
+		check(game.fight.moves.all(func(move: Dictionary) -> bool: return game.fight.knows(move.id)), "all moves unlocked")
+		press("map")
+		check(game.page == "" and not game.save("auto"), "no campaign map or saves")
+		press("pause")
+		check(game.page == "pause" and page.rows.map(func(r: Dictionary) -> String: return r.label) == ["Resume", "Restart practice", "Controls", "Settings", "Back to title"], "practice pause menu")
+		var was: Node = game.fight
+		page.number(1)
+		check(game.page == "" and game.fight != was and game.sparring, "restart from pause")
+		game._captured()
+		press("pause")
+		check(game.page == "pause", "pause after defeat")
+		page.number(4)
+		check(game.page == "title" and not game.sparring and not game.crowd.shut and Saves.apart == "test_", "campaign restored")
+	check(FileAccess.get_sha256(Saves.file("auto")) == before, "campaign autosave unchanged")
 
 
 func _bodies() -> void:

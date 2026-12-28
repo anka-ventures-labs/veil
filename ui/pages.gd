@@ -19,7 +19,7 @@ func _init(of: Node3D) -> void:
 
 
 func came_from(was: String) -> void:
-	if was not in ["settings", "sound", "keys", "slots", "level", "read", "credits", "controls"]: _from = was
+	if was not in ["settings", "sound", "keys", "slots", "level", "practice", "read", "credits", "controls"]: _from = was
 
 
 func title(kind: String) -> String:
@@ -32,6 +32,7 @@ func title(kind: String) -> String:
 		"credits": return "Who made what"
 		"slots": return "Continue a campaign" if _slots_for == "load" else "Save the campaign"
 		"level": return "A new campaign"
+		"practice": return "Combat practice"
 		"trade": return "%s's %s" % [game.world.site.trader.get_slice(",", 0), "stall" if game.state.place == "capital" else "caravan"]
 		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
@@ -46,7 +47,7 @@ func title(kind: String) -> String:
 
 
 func corner(kind: String) -> String:
-	if kind in ["settings", "sound", "keys", "level", "credits", "controls"]: return ""
+	if game.sparring or kind in ["settings", "sound", "keys", "level", "practice", "credits", "controls"]: return ""
 	if kind == "slots": return ""
 	return "Day %d    %s    %d coin" % [game.state.day, Ink.clock(game.state.hour), game.state.bag.coin]
 
@@ -55,6 +56,12 @@ func rows(kind: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	match kind:
 		"title": _title(out)
+		"practice":
+			out.append({"label": "Market practice", "note": "Four guards, all moves unlocked", "act": game.start_practice.bind("market")})
+			out.append({"label": "Surrounded", "note": "Six guards closing in", "act": game.start_practice.bind("surround")})
+			out.append({"label": "Endless pressure", "note": "Six guards with reinforcements", "act": game.start_practice.bind("pressure")})
+			out.append({"label": "Market brawl", "note": "Four street fighters, bare hands", "act": game.start_practice.bind("brawl")})
+			out.append({"label": "Back", "act": game.open.bind("title")})
 		"pause": _pause(out)
 		"level":
 			for id: String in Settings.LEVELS: out.append({"label": Settings.LEVELS[id].name, "id": id, "act": game.new_campaign.bind(id)})
@@ -102,7 +109,7 @@ func back(kind: String) -> void:
 		"sound", "keys":
 			game.settings.write(Controls)
 			game.open("settings")
-		"level": game.open("title")
+		"level", "practice": game.open("title")
 		"epilogue": _next_leaf()
 		"tale": game.turn_tale()
 		"scene": game.cinema.skip()
@@ -120,6 +127,7 @@ func _title(out: Array[Dictionary]) -> void:
 	if last != "": out.append({"label": "Continue", "note": _when(last), "act": game.load_save.bind(last)})
 	if not old: out.append({"label": "New campaign", "act": game.open.bind("level")})
 	if last != "": out.append({"label": "Load", "act": _open_slots.bind("load")})
+	out.append({"label": "Combat practice", "act": game.open.bind("practice")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Credits", "act": game.open.bind("credits")})
@@ -133,6 +141,12 @@ func _when(slot: String) -> String:
 
 func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
+	if game.sparring:
+		out.append({"label": "Restart practice", "act": game._market_fight})
+		out.append({"label": "Controls", "act": game.open.bind("controls")})
+		out.append({"label": "Settings", "act": game.open.bind("settings")})
+		out.append({"label": "Back to title", "act": game.to_title})
+		return
 	out.append({"label": "Map and missions", "act": game.open.bind("map")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
@@ -366,6 +380,11 @@ func _next_leaf() -> void:
 func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var state: RefCounted = game.state
+	if kind == "practice" or (kind == "pause" and game.sparring):
+		out.append({"head": "Lingzhou market"})
+		out.append({"text": "All seven moves are unlocked. Practice won’t change your campaign."})
+		out.append({"text": "Enter  ·  Restart practice\nEsc  ·  Pause", "ink": Ink.GOLD})
+		return out
 	match kind:
 		"talk":
 			var said: String = game.talking.get("say", "")
