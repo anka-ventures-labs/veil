@@ -374,3 +374,13 @@ Not there: fists against townspeople, and wounds that show.
   mission noticing it. `Scenes.needed` now waits four seconds after an end.
 - A terrace that stairs lead up to counted as a roof, and a servant on the way to the Emperor was attacked for standing on one. `disguise.gd` now asks
   `climbs.way_to`. A test had always gone round it by way of somebody who has moved: when people move, look at what their place was the way to.
+
+### V25 Freeflow Round 3 checkpoint
+
+- The greybox drum tower pier reached through Blind Qi at local z = 6. Moved the shared origin of
+  `end_ear_qi` two metres toward the street so both actors and the seven camera paths keep their spacing.
+  The existing Act 4 scene check reproduced five blocked shots before the change and passed all 37 scenes
+  afterwards. A headless probe sampled each shot at 101 positions in both the greybox and real Yunjing.
+  The lens stayed on its authored path with clear sightlines to the subjects in both maps.
+- Removed the ambiguous group reference in Jin Luo's fieldbook outcome while keeping the six salt guilds.
+  All 40 story files parsed and the runtime text scan passed. The five voiced sequences kept their timings.
