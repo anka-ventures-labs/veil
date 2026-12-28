@@ -13,6 +13,8 @@ func _trade() -> void:
 	await fresh(10.0)
 	await empty_streets()
 	game.state.bag.coin = 200
+	check(not game.economy.buy("hook") and game.state.bag.coin == 200, "no early hook")
+	game.state.missions.done.append_array(["barrow","borrowed_coat","back_way"])
 	var had: Dictionary = game.state.bag.duplicate()
 	for item: String in game.story.goods.trade:
 		var cost: int = game.economy.price(item, true)

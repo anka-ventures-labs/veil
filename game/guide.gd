@@ -40,6 +40,9 @@ func target() -> Dictionary:
 		return {}
 	var row: Dictionary = game.missions.followed()
 	if row.is_empty() or game.missions.shut(row.id): return {}
+	if row.id == "weather" and game.missions.two_roads() and game.missions.chosen(row.id).is_empty(): return {}
+	if row.id == "bread_money" and game.state.know("bread.alert"):
+		return {"at": game.spot("levy_post", [12, 0, 6]), "name": "Behind the cart", "kind": "mission"}
 	var mark: Dictionary = game.missions.now(row.id).get("mark", {})
 	var to: Variant = _where(row.id, mark)
 	if to == null: return {}
@@ -84,8 +87,11 @@ func goal() -> Dictionary:
 		return out
 	var row: Dictionary = game.missions.followed()
 	if row.is_empty() or game.missions.shut(row.id): return {}
+	if row.id == "weather" and game.missions.two_roads() and game.missions.chosen(row.id).is_empty(): return {}
 	var s: Dictionary = game.missions.now(row.id)
 	var mark: Dictionary = s.get("mark", {})
+	if row.id == "bread_money" and game.state.know("bread.alert"):
+		return {"at": game.spot("levy_post", [12, 0, 6]), "kind": "go", "does": "Crouch behind the cart.", "radius": 3.0}
 	if s.get("look", false) and (mark.has("stage") or mark.has("who")):
 		var whom := objects()
 		if whom.is_empty(): return {}
@@ -93,12 +99,17 @@ func goal() -> Dictionary:
 	# Something that the hands do there says best what it is. The first that may be done.
 	for u: Dictionary in s.get("use", []):
 		if u.has("when") and not game.story.holds(u.when): continue
-		return {"at": game.spot(u.place, u.get("off", [0, 0, 0])), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
+		return {"at": game.task_position(u), "kind": "use", "does": u.label, "radius": float(u.get("reach", 3.0))}
 	var to: Variant = _where(row.id, mark)
 	if to == null: return {}
 	# He is early. She will stand here, and does not yet.
 	if mark.has("who") and game.missions.opens_in(row.id) > 0.0: return {"at": to, "kind": "go", "does": s.text, "radius": 4.0}
-	if mark.has("horse"): return {"at": to, "kind": "use", "does": game.riding.mount_label(game.riding.fav()), "radius": 2.8}
+	if row.id=="ning_chest" and s.id=="bind":
+		return {"at":to,"kind":"go","does":"Bandage Luo’s arm","radius":2.6}
+	if row.id=="sand_school" and s.id=="row" and mark.has("stage"):
+		return {"at":to,"kind":"go","does":"Strike from the saddle","radius":2.0}
+	if s.get("escort",false): return {"at":to, "kind":"go", "does":s.text, "radius":3.0}
+	if mark.has("horse"): return {"at": to, "kind": "use", "does": game.riding.mount_label(game.riding.mission_horse()), "radius": 2.8}
 	if mark.has("stable"): return {"at": to, "kind": "use", "does": game.riding.stable_label(), "radius": 5.0}
 	if mark.has("stop"): return {"at": to, "kind": "use", "does": "Travel", "radius": 4.0}
 	if mark.has("listen"): return {"at": to, "kind": "listen", "does": "Listen", "radius": 9.0}
@@ -122,7 +133,7 @@ func goal() -> Dictionary:
 		var all := objects()
 		if not all.is_empty() and all[0] is StaticBody3D: return {"at": all[0].global_position, "kind": "shoot", "does": s.text, "radius": 0.0}
 		return {"at": to, "kind": "deal" if s.get("deal", false) else "talk", "does": s.text, "radius": 3.0, "who": all[0] if not all.is_empty() else null}
-	return {"at": to, "kind": "go", "does": s.text, "radius": 6.0}
+	return {"at": to, "kind": "go", "does": s.text, "radius": s.get("radius",6.0)}
 
 
 ## What the step is about, as things in the world: jars and weights to be shot,
@@ -200,18 +211,37 @@ func look() -> void:
 	if to.is_empty(): return
 	var me: Vector3 = game.player.global_position
 	metres = me.distance_to(to.at)
-	if metres < 4.0:
-		if game.state.tracked.begins_with(PIN):
+	# The crosshairs should move to the terrace. Never guide the player's
+	# feet over the edge of the shrine to the physical jars below it.
+	if game.state.tracked=="" and game.missions.followed().get("id","")=="butts" and game.missions.frontier and game.missions.frontier.at_line():return
+	if game.state.tracked=="" and game.missions.step_of("back_way").get("id","") in ["box","down"] and game.player.global_position.y > 2.45: return
+	if game.state.tracked=="" and game.missions.followed().get("id","")=="mountain_kept" and game.missions.now("mountain_kept").get("id","")=="zero": return
+	var pin: bool = game.state.tracked.begins_with(PIN)
+	if metres < (4.0 if pin else 1.45):
+		if pin:
 			game.state.tracked = ""
 			game.note("You have reached your waypoint.")
 		return
 	var end: Vector3 = game.ways.nearest(to.at)
 	var way: PackedVector3Array = game.ways.find(me, end)
+	# The shortest foot route clips the outside of the eastern tower.
+	# Lead the rider along Hu's practice road, then rejoin the caravan line.
+	if game.state.place=="border" and game.riding.on and game.state.tracked=="" and game.missions.followed().get("id","")=="pay_caravan" and me.x<181. and end.x>290. and absf(me.z)<90.:
+		var gate:Vector3=game.ways.nearest(Vector3(191,0,6.3))
+		var road:PackedVector3Array=game.ways.find(me,gate)
+		var rest:PackedVector3Array=game.ways.find(gate,end)
+		if road.size()>1 and rest.size()>1 and road[-1].distance_to(gate)<2. and rest[0].distance_to(gate)<2.:
+			road.append_array(rest.slice(1))
+			way = road
 	# A way that ends far from where it should is worse than none.
 	if way.size() < 2 or way[-1].distance_to(end) > 12.0: return
 	route = way
 	metres = 0.0
 	for i in range(1, way.size()): metres += way[i - 1].distance_to(way[i])
+
+
+func refresh() -> void:
+	_clock = 0.0
 
 
 func tick(dt: float) -> void:
@@ -223,6 +253,13 @@ func tick(dt: float) -> void:
 
 
 # -------------------------------------------------------------------- cards
+
+func retire(id: String) -> void:
+	for i in range(cards.size()-1,-1,-1):
+		var c := cards[i]
+		if c.kind=="step" or c.get("mission","")==id and c.kind=="begun":
+			cards.remove_at(i)
+
 
 func card(kind: String, title: String, text := "") -> void:
 	# A step is only worth saying if nothing larger waits to be said.

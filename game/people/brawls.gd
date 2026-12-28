@@ -40,6 +40,20 @@ func _close(who: Node3D, reach: float) -> bool:
 	return available(who) and p.global_position.distance_to(who.global_position) <= reach and game.fight._reachable(who)
 
 
+## During a walk the person beside you isn't a tutorial target.
+## Keep deliberate challenges available even when the hint is quiet.
+func prompt_nearby() -> bool:
+	if not fighters.is_empty() or game.fight.in_exchange(): return false
+	var p: Node3D = game.player
+	for who: Node3D in game.around(p.global_position, CHALLENGE):
+		if not (who.is_in_group("townsfolk") or who.is_in_group("figures") or who.is_in_group("watch")): continue
+		if who.is_in_group("figures") and game.scenes.along.has(who.row.id): continue
+		if not available(who) or game.fight.hostile(who): continue
+		var line: Vector3 = who.global_position - p.global_position
+		if p.forward().angle_to(line * Vector3(1,0,1)) < .72 and _close(who,CHALLENGE): return true
+	return false
+
+
 ## Pick only on a deliberate guard press, with the camera facing the person.
 ## No ambient pedestrian becomes a valid follow-up, even with a full combo.
 func select() -> bool:
@@ -113,10 +127,12 @@ func start(who: Node3D, provoked: bool) -> void:
 
 
 func _join(who: Node3D) -> void:
+	if fighters.is_empty(): _out_of_reach = 0.0
 	if who.is_in_group("townsfolk"):
 		who.site = {}
 		who.stall = {}
 		who.mood = who.Mood.BRAWL
+	if game.player.person._flow: who.person.prepare_combat()
 	who.join_brawl(0.25 + fighters.size() * 0.45)
 	fighters.append(who)
 
@@ -124,6 +140,7 @@ func _join(who: Node3D) -> void:
 ## A warning, a miss or simply holding C never costs anything. A party
 ## incurs one charge, even if the player knocks out every member.
 func contact(who: Node3D, sharp: bool) -> void:
+	if who.has_meta("partner"): return
 	_chain_until = game.state.elapsed + game.fight.COOLS
 	if game.sparring: return
 	if sharp and not _armed:
@@ -211,7 +228,9 @@ func tick(dt: float) -> void:
 			who.box(dt)
 			if who.striking >= 0.0: game.watch.swinging = true
 		_out_of_reach = 0.0 if in_reach else _out_of_reach + dt
-		if _out_of_reach > 3.5: stop()
+		# A street fight ends if the player walks away. In a training ring
+		# the next pair may still be running in when this timer elapses.
+		if not game.ring and _out_of_reach > 3.5: stop()
 	_street_tick -= dt
 	if _street_tick <= 0.0:
 		_street_tick = 0.4
@@ -233,7 +252,7 @@ func party(at: Vector3, to: Vector3, count: int) -> Array[Node3D]:
 		who.mood = who.Mood.DRINK
 		who.go(_place(to, at, i), 1.12)
 		people.append(who)
-	_groups.append({"people": people, "from": at, "to": to, "wait": 3.2, "until": game.state.elapsed + 125.0})
+	if not game.sparring: _groups.append({"people": people, "from": at, "to": to, "wait": 3.2, "until": game.state.elapsed + 125.0})
 	return people
 
 

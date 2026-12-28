@@ -53,6 +53,8 @@ var _look := Vector3.ZERO
 var _aside: Array[Node3D] = []
 ## A place built for one scene, and the hour it borrowed.
 var _set: Node3D
+var _call: Node3D
+var _prologue: Node3D
 var _hour := -1.0
 ## Until when a second press on skip means it.
 var _sure := 0.0
@@ -64,6 +66,11 @@ func setup(of: Node3D) -> void:
 	book.merge(game.story.read("endings"))
 	var own: Variant = game.Places.brings(game.state.place, "cutscenes")
 	if own: book.merge(own)
+	for old: Dictionary in game.missions.earlier:
+		for changed: String in old.omit: book.erase(changed)
+		# Local endings stay on their own map, even in a converted save.
+		for key: String in old.films:
+			if book.has(key): book[key] = old.films[key]
 	game.regard.scenes_for(book)
 	add_child(_camera)
 	_camera.near = 0.05
@@ -113,7 +120,11 @@ func _all_there(row: Dictionary) -> bool:
 
 func play(name_: String) -> void:
 	id = name_
+	game.beacon.hide()
+	game.scenes.hush()
+	game.traces.refresh(id)
 	var row: Dictionary = book[id]
+	if row.has("visit"): game.regard.visits.prepare(row)
 	var place: Dictionary = game.world.place(row.place) if row.get("place", "") != "" else {}
 	if row.has("set"):
 		_set = load("res://game/sets/%s.gd" % row.set).new()
@@ -127,7 +138,18 @@ func play(name_: String) -> void:
 	_sure = 0.0
 	_frame = Transform3D(Basis(Vector3.UP, place.get("yaw", 0.0)), place.get("at", Vector3.ZERO)) if row.get("place", "") != "" else Transform3D(Basis(Vector3.UP, game.player.yaw + PI), game.player.global_position)
 	if _set: _frame = _set.global_transform
+	if row.has("origin"):
+		var anchor:Vector3=_on_ground(row.origin)
+		_frame.origin=anchor
 	for tag: String in row.cast: _cast_one(tag, row.cast[tag])
+	if row.get("opening", false) or row.get("set","") == "storm":
+		_prologue=preload("res://game/sets/first_light.gd").new()
+		add_child(_prologue)
+		_prologue.setup(self)
+	elif row.get("radio_call",false):
+		_call = preload("res://game/sets/last_call.gd").new()
+		add_child(_call)
+		_call.setup(self)
 	game.player.person.visible = false
 	game.player.scoped = false
 	_camera.make_current()
@@ -145,13 +167,19 @@ func _cast_one(tag: String, c: Dictionary) -> void:
 		if f == null or not f.up(): return
 		who = f
 		back = {"at": f.global_position, "turn": f.rotation.y, "held": f.held, "seen": f.visible}
+		if c.has("wear") and f.person.outfit != c.wear:
+			back.outfit = f.person.outfit
+			f.person.wear(c.wear)
 		f.visible = true
 	else:
 		who = Node3D.new()
 		add_child(who)
 		var person: Node3D = game.make_person("player" if c.has("me") else c.role, int(c.get("seed", 1)))
 		who.add_child(person)
-		if c.has("me"): person.wear(c.get("wear", game.story.goods.clothes[game.state.worn].wear))
+		if c.has("me"):
+			var outfit: String = c.get("wear", game.story.goods.clothes[game.state.worn].wear)
+			if book[id].get("opening", false) or book[id].get("set","") == "storm": person.wear(outfit)
+			else: game.dress_tang(person, outfit)
 		elif c.has("wear"): person.wear(c.wear)
 		if c.has("hold"): person.hold(c.hold)
 		who.set_meta("person", person)
@@ -160,7 +188,7 @@ func _cast_one(tag: String, c: Dictionary) -> void:
 
 
 func _name_of(c: Dictionary) -> String:
-	if c.has("me"): return "You"
+	if c.has("me"): return c.get("name","You")
 	if c.has("name"): return c.name
 	return game.court.who(c.who).title if c.has("who") else ""
 
@@ -169,8 +197,12 @@ func _name_of(c: Dictionary) -> String:
 func _on_ground(p: Array) -> Vector3:
 	var at := _frame * Vector3(p[0], 0.0, p[-1])
 	# On a set the height is given, for whoever sits in something.
-	if _set: return at + Vector3(0, p[1] if p.size() > 2 else 0.0, 0)
-	var hit: Dictionary = game.ray(at + Vector3(0, 2.2, 0), at - Vector3(0, 6.0, 0), 1)
+	if _set or (_prologue and _prologue.level): return at + Vector3(0, p[1] if p.size() > 2 else 0.0, 0)
+	# The crown of an arch can be higher than the wall along its
+	# approach. Start above the deck so the ray never hits the bed
+	# of the canal instead. Keep interior shots below the roof.
+	var high := 4.2 if book[id].get("place","")=="great_bridge" else 2.2
+	var hit: Dictionary = game.ray(at + Vector3(0, high, 0), at - Vector3(0, 6.0, 0), 1)
 	return hit.position if hit else at
 
 
@@ -182,8 +214,10 @@ func _next_shot() -> void:
 		return
 	var s: Dictionary = shots[_shot]
 	_time = 0.0
+	if _prologue: _prologue.cut(s)
+	if _call: _call.cut(s)
 	_line = -1
-	_line_left = 0.35 if s.has("says") else 0.0
+	_line_left = float(s.get("lead",.35)) if s.has("says") else 0.0
 	_done_marks = {}
 	speaker = ""
 	words = ""
@@ -198,6 +232,19 @@ func _next_shot() -> void:
 		c.to = null
 		if p.size() > 3: c.person.pose(p[3])
 		c.person.look_at_point(null)
+	if id == "end_night_tea" and _shot == 0 and DisplayServer.get_name() != "headless":
+		var pot := preload("res://game/sets/tea_carrier.gd").new()
+		add_child(pot)
+		_made.append(pot)
+		pot.carry(_cast.me.person)
+	if id == "twelve_cases" and _shot == 0 and DisplayServer.get_name() != "headless":
+		var packet := preload("res://game/sets/parcel.gd").new()
+		add_child(packet)
+		_made.append(packet)
+		var tang: Node3D = _cast.me.node
+		packet.global_transform = Transform3D(_frame.basis.rotated(Vector3.UP, -PI/2.0), tang.global_position + _frame.basis * Vector3(.70,.34,.0))
+		packet.present()
+		_cast.me.person.look_at_point(packet.global_position)
 	for e: Array in s.get("eyes", []):
 		if _cast.has(e[0]) and _cast.has(e[1]): _cast[e[0]].person.look_at_point(_face(_cast[e[1]]))
 	for tag: String in s.get("hide", []): if _cast.has(tag): _cast[tag].node.visible = false
@@ -217,11 +264,15 @@ func _step_aside(cam: Dictionary) -> void:
 	if _set or cam.is_empty(): return
 	var eyes: Array = [_point(cam.from), _point(cam.get("to", cam.from))]
 	var cast: Array = _cast.values().map(func(c: Dictionary) -> Node3D: return c.node)
+	var room: float = book[id].get("clearance", 1.5)
 	for list: Array in [game.court.six, game.court.folk, game.watch.guards, game.crowd.people, game.scenes.people()]:
 		for who: Node3D in list:
 			if not is_instance_valid(who) or not who.visible or who in cast: continue
+			# A long lens can focus on the actors already present in the
+			# world. They are the subject of this shot, not bystanders.
+			if _in_frame(who): continue
 			var at := who.global_position * Vector3(1, 0, 1)
-			var close: bool = who.get_meta("as", "") != "" and book[id].cast.values().any(func(c: Dictionary) -> bool: return c.get("who", "") == who.get_meta("as")) or cast.any(func(n: Node3D) -> bool: return n.visible and (n.global_position * Vector3(1, 0, 1)).distance_to(at) < 1.5)
+			var close: bool = who.get_meta("as", "") != "" and book[id].cast.values().any(func(c: Dictionary) -> bool: return c.get("who", "") == who.get_meta("as")) or cast.any(func(n: Node3D) -> bool: return n.visible and (n.global_position * Vector3(1, 0, 1)).distance_to(at) < room)
 			for from: Vector3 in eyes:
 				var near := Geometry3D.get_closest_point_to_segment(at, from * Vector3(1, 0, 1), _look * Vector3(1, 0, 1))
 				# Nor between the camera and anybody of the scene.
@@ -235,11 +286,18 @@ func _step_aside(cam: Dictionary) -> void:
 ## Everybody is drawn as near as he is to the camera. The game goes by how far
 ## they are from the player, who may be on the other side of the mountain: then
 ## faces come without eyes.
+func _in_frame(who: Node3D) -> bool:
+	var subjects: Array = book[id].get("subjects", [])
+	if subjects.is_empty(): return false
+	if who.get_meta("stage","") in subjects: return true
+	return who.is_in_group("figures") and who.row.id in subjects
+
+
 func _sharpen() -> void:
 	for c: Dictionary in _cast.values(): c.person.detail(0)
 	for list: Array in [game.court.six, game.court.folk, game.watch.guards, game.crowd.people]:
 		for who: Node3D in list:
-			if is_instance_valid(who) and who.visible and who.global_position.distance_to(_camera.global_position) < 24.0: who.person.detail(0)
+			if is_instance_valid(who) and who.visible and (who.global_position.distance_to(_camera.global_position) < 24.0 or _in_frame(who)): who.person.detail(0)
 
 
 ## Two who hold one another are of all heights. He is moved until his mouth is on
@@ -269,6 +327,9 @@ func _physics_process(dt: float) -> void:
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
 	_speak(s, dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
+	if _prologue:
+		_marks(s,"sound",func(row:Array)->void:_prologue.effect(row),false)
+		_prologue.beat(dt)
 	_sure = maxf(0.0, _sure - dt)
 	_aim(clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0))
 	if Engine.get_physics_frames() % 15 == 0: _sharpen()
@@ -295,6 +356,7 @@ static func reading(text: String) -> float:
 
 ## How long the shot will be with all that is said in it.
 func _length(s: Dictionary) -> float:
+	if s.has("voice"): return float(s.time)
 	var said := 0.5
 	for l: Array in s.get("says", []): said += reading(l[1])
 	return maxf(float(s.get("time", 0.0)), said if s.has("says") else 0.0)
@@ -322,9 +384,13 @@ func _speak(s: Dictionary, dt: float) -> void:
 	_line_left = reading(words)
 	speaker = ""
 	if not _cast.has(tag): return
+	if _prologue and s.has("voice"): _line_left=_prologue.say(tag,s.voice)
+	if _call and s.has("voice"): _line_left=_call.say(tag,s.voice)
 	var c: Dictionary = _cast[tag]
 	speaker = c.name
+	if _call: return
 	var still: bool = s.get("still", false) or book[id].get("still", false)
+	if _prologue: return
 	if c.to == null and not still: c.person.pose("talk")
 	for other: String in _cast:
 		if other != tag and _cast[other].to == null: _cast[other].person.look_at_point(_face(c))
@@ -332,7 +398,7 @@ func _speak(s: Dictionary, dt: float) -> void:
 
 
 func _face(c: Dictionary) -> Vector3:
-	return c.node.global_position + Vector3(0, 1.5, 0)
+	return c.node.global_position + Vector3(0, float(book.get(id, {}).get("face", 1.5)), 0)
 
 
 func _walk(c: Dictionary, dt: float) -> void:
@@ -352,6 +418,13 @@ func _walk(c: Dictionary, dt: float) -> void:
 
 
 func _point(what: Variant) -> Vector3:
+	# From a high ledge, a point behind a shoulder must not follow
+	# the cliff. A second named point can be far down in the valley.
+	if what is Dictionary:
+		return game.spot(what.place, what.get("off", [0, 0, 0]), false) + Vector3.UP * float(what.get("height", 0.0))
+	if what is Array and book[id].has("level_with"):
+		var anchor: Node3D = _cast[book[id].level_with].node
+		return anchor.global_position + _frame.basis * Vector3(what[0], what[1], what[2])
 	if what is String: return _face(_cast[what]) if _cast.has(what) else _frame.origin + Vector3(0, 1.5, 0)
 	return _on_ground([what[0], what[2]]) + Vector3(0, what[1], 0)
 
@@ -359,25 +432,51 @@ func _point(what: Variant) -> Vector3:
 ## The camera eases along its way. If a wall has got between it and what it
 ## looks at, it comes forward to this side of the wall.
 func _aim(k: float) -> void:
-	var cam: Dictionary = book[id].shots[_shot].get("cam", {})
+	var shot:Dictionary=book[id].shots[_shot]
+	var cam: Dictionary = shot.get("cam", {})
 	if cam.is_empty(): return
+	if shot.has("insert"):
+		var second:float=shot.insert.at
+		if _time<second: k=clampf(_time/second,0.,1.)
+		else:
+			cam=shot.insert.cam
+			k=clampf((_time-second)/maxf(.01,_length(shot)-second),0.,1.)
 	var ease_ := k * k * (3.0 - 2.0 * k)
 	var from := _point(cam.from)
 	if cam.has("to"): from = from.lerp(_point(cam.to), ease_)
 	_look = _point(cam.look)
 	if cam.has("then"): _look = _look.lerp(_point(cam.then), ease_)
+	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and shot.beat not in ["wheel","gate"]:
+		# The camera rides the same springs as the occupants. Let the
+		# road move in the windows, keeping a little residual shake.
+		var mount:Transform3D=_prologue.car.global_transform*_frame.affine_inverse()
+		from=from.lerp(mount*from,.94)
+		_look=_look.lerp(mount*_look,.94)
+		if shot.beat=="vanish" and _time>.0:
+			var palm:Node3D=_cast.me.person
+			var centre:Vector3=palm._world()*palm._hand("L").origin
+			if centre.distance_to(_look)<.35:_look=_look.lerp(centre,.75*smoothstep(.0,.195,_time))
+	if _prologue and id=="storm" and shot.beat=="gate":
+		_set._wall.visible=cam.get("space","")!="gate"
+	if _prologue and cam.get("space","")=="gate":
+		var tower:Transform3D=_set.convoy.gate.global_transform*_frame.affine_inverse()
+		from=tower*from
+		_look=tower*_look
 	var wall: Dictionary = game.ray(_look, from, 1)
 	if wall and _look.distance_to(wall.position) > 0.9: from = wall.position + (_look - from).normalized() * 0.25
 	if from.distance_to(_look) < 0.05: return
 	# A hand holds it: it is never quite still.
 	var t := _time + _shot * 3.0
-	_camera.global_position = from + Vector3(sin(t * 0.9), sin(t * 1.3 + 1.0), sin(t * 0.7 + 2.0)) * 0.012
+	var drift := float(book[id].get("drift",.012)) if not _prologue else minf(.009,.005*from.distance_to(_look))
+	_camera.global_position = from + Vector3(sin(t * 0.9), sin(t * 1.3 + 1.0), sin(t * 0.7 + 2.0)) * drift
+	if _prologue: _camera.global_position+=_prologue.tremor()
 	_camera.look_at(_look, Vector3.UP)
 	# Reaches the faces and no farther, less by day.
 	var far := _camera.global_position.distance_to(_look)
 	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
 	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(book[id].shots[_shot].get("lamp", 1.0))
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
+	if _prologue: _prologue.lens(far)
 
 
 ## Leaves the whole scene, if it is asked for twice. One key pressed by
@@ -403,6 +502,14 @@ func hurry() -> void:
 func finish() -> void:
 	if id == "": return
 	var row: Dictionary = book[id]
+	if _prologue:
+		_prologue.close()
+		_prologue.queue_free()
+		_prologue=null
+	if _call:
+		_call.close()
+		_call.queue_free()
+		_call = null
 	id = ""
 	black = 0.0
 	words = ""
@@ -419,6 +526,7 @@ func finish() -> void:
 		f.jump_to(c.back.at)
 		f.rotation.y = c.back.turn
 		f.visible = c.back.seen
+		if c.back.has("outfit"): f.person.wear(c.back.outfit)
 		f.held = ""
 		f.pose(c.back.held)
 		f.watch_point(null)
@@ -431,5 +539,7 @@ func finish() -> void:
 	if _set: _set.queue_free()
 	_set = null
 	game.view.make_current()
+	game.traces.refresh()
 	game.story.apply(row.get("then", []))
+	if row.has("visit"): game.regard.visits.remember(row.visit[0], int(row.visit[1]))
 	game.scene_over()

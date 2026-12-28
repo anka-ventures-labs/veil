@@ -16,6 +16,8 @@ var steed: Node3D
 var state := ""
 var _t := 0.0
 var _clock := 0.0
+var _abreast := Vector3.INF
+var _side := 0.0
 
 
 func _init(of: Node3D) -> void:
@@ -30,6 +32,8 @@ func want(next: Dictionary) -> void:
 	var f: Node3D = game.court.who(next.who)
 	if f == null or not f.up(): return
 	row = next
+	_abreast = Vector3.INF
+	_side = 0.0
 	who = f
 	who.with_me = true
 	who.visible = true
@@ -124,6 +128,14 @@ func _along(dt: float) -> void:
 	if who.away > 70.0 and not game.crowd.in_view(who.global_position) and p.global_position.distance_to(to) < who.global_position.distance_to(to):
 		who.jump_to(game.ways.nearest(p.global_position - p.forward() * 9.0))
 		steed.yaw = p.yaw
+	# Two independent shortest paths can go round opposite ends of a
+	# field. During a lesson take the rider's line. In a race take our own.
+	if not row.get("race", false) and game.riding.mounted() and p.global_position.distance_to(to) > 15.0:
+		_ride_beside(game.riding.on)
+		return
+	if _abreast != Vector3.INF:
+		who.halt()
+		_abreast = Vector3.INF
 	# So many metres nearer to where they go than she is.
 	var ahead: float = who.global_position.distance_to(to) - p.global_position.distance_to(to)
 	if ahead < (-15.0 if who.walking() else -7.0):
@@ -133,6 +145,32 @@ func _along(dt: float) -> void:
 	var pace := 1.8 if ahead < -5.0 or p.speed() < 2.4 and ahead < 3.0 else (2.6 if ahead < 2.5 else (3.0 if ahead < 8.0 else 3.6))
 	if row.get("race", false): pace = 3.6 if ahead > -7.0 else 3.0
 	if not who.walking(): who.go(to, pace, true)
+	who.pace = pace
+
+
+func _ride_beside(lead: Node3D) -> void:
+	var dir: Vector3 = lead.forward()
+	var right := Vector3(-dir.z, 0., dir.x)
+	var speed := maxf(lead.speed, 0.)
+	var delta: Vector3 = who.global_position - lead.global_position
+	if _side == 0.: _side = -1. if delta.dot(right) < 0. else 1.
+	var position: Vector3 = lead.global_position + right * _side * 2.6
+	var aim: Vector3 = game.ways.nearest(position + dir * clampf(speed * .85, 0., 8.))
+	# Keep a safe gap in a narrow passage. Rejoin on the original side.
+	if aim.distance_to(position + dir * clampf(speed * .85, 0., 8.)) > 2.:
+		aim = game.ways.nearest(lead.global_position - dir * 3.3)
+	var lag := -delta.dot(dir)
+	var deficit := delta.length() - 3.0
+	if speed < 0.8 and deficit < 1.7:
+		who.halt()
+		who.face(lead.global_position)
+		_abreast = Vector3.INF
+		return
+	var want := speed + clampf(lag * 1.35 + maxf(0.,deficit) * .52, -3., 5.)
+	var pace := 1.8 if want < 2.4 else (2.6 if want < 4.6 else (3.0 if want < 6.3 else 3.6))
+	if not who.walking() or _abreast.distance_squared_to(aim) >= 4.:
+		who.go(aim, pace, true)
+		_abreast = aim
 	who.pace = pace
 
 

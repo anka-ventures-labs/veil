@@ -102,7 +102,7 @@ func caps_wide(keys: Array, size_ := 13.0) -> float:
 
 
 ## Words in which {action} is drawn as its key. Returns how high it came out.
-func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true) -> float:
+func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true, measure_line := false) -> float:
 	var line := pt(size_) * 1.5
 	var x := 0.0
 	var y := 0.0
@@ -121,7 +121,11 @@ func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink :=
 			if cap: caps(at + Vector2(x, y + (line - pt(size_ * 0.8) - 11.0) * 0.5), [key], size_ * 0.8, c.a)
 			if rest: txt(at + Vector2(x + (caps_wide([key], size_ * 0.8) + 1.0 if cap else 0.0), y + line * 0.5 + pt(size_) * 0.36), rest, size_, c)
 		x += w + gap
-	return y + line
+	return maxf(.0, x - gap) if measure_line else y + line
+
+
+func rich_wide(s: String, size_ := 18.0) -> float:
+	return rich(Vector2.ZERO, s, INF, size_, PAPER, false, true)
 
 
 func rich_high(s: String, wide: float, size_ := 18.0) -> float:

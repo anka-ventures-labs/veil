@@ -29,6 +29,7 @@ func play() -> void:
 	await _carts()
 	await _falls_dead()
 	await _passers_by()
+	await _retiring()
 	await _remembers()
 	await _by_road()
 	await _first_horse()
@@ -664,6 +665,32 @@ func _passers_by() -> void:
 	check(any.size() == riders.call().size(), "all in the saddle and on the ground", [any.size(), riders.call().size()])
 
 
+func _retiring() -> void:
+	part("A rider can leave without going through Road")
+	await mounted(ROAD, 0.0)
+	var riders: Array = game.riding.folk
+	var count := riders.size()
+	var f: Node3D = game.riding._person("farmer", 5, game.player.global_position + Vector3.RIGHT * 2.0)
+	f.take_up("rider", "A rider", f.global_position, 0.0)
+	game._sort_near()
+	check(f in riders, "rider in the world")
+	f.queue_free()
+	game._sort_near()
+	game.watch.tellers()
+	check(not f in game.around(game.player.global_position, 6.0), "a departing rider cannot be hit")
+	await process_frame
+	await process_frame
+	check(not is_instance_valid(f) and riders.size() == count, "the registry retires an actor even if another system freed it", [count, riders.size()])
+	var gone := Node3D.new()
+	riders.append(gone)
+	gone.free()
+	game._sort_near()
+	game.watch.tellers()
+	game.riding.tick(0.001)
+	check(riders.all(func(w: Variant) -> bool: return is_instance_valid(w)), "the road also prunes stale references")
+	check(not game.riding.lesson_allows("fight") and not game.riding.lesson_allows("finish") and game.riding.lesson_allows("saddle_fight"), "mounted controls stay in the saddle")
+
+
 func _remembers() -> void:
 	part("Saves")
 	var s: Node3D = await mounted(ROAD, -PI * 0.5, "courier", 0.7)
@@ -712,7 +739,9 @@ func _first_horse() -> void:
 	await fresh(9.0)
 	await empty_streets()
 	game.missions.state.missions.at.clear()
-	game.state.facts.merge({"lan.met": true, "zhou.fed": true, "levy.over": true, "paper owens_tag": true, "lan.shrine": true}, true)
+	game.state.facts.merge({"lan.met": true, "zhou.fed": true, "lan.shrine": true}, true)
+	game.state.missions.done = ["warm_room", "roll_call", "two_of_you"]
+	game.story.learn("owens_tag")
 	game.endings_too = true
 	game.missions.begin("first_horse")
 	game.missions.follow("first_horse")
@@ -754,6 +783,23 @@ func _first_horse() -> void:
 	check(await until(func() -> bool: return game.page == "scene", 5.0) and p.doing == "" and lan.steed == null, "where she found him both get off for a scene", [game.page, p.doing, p.global_position.snappedf(0.1), way[-1].snappedf(0.1)])
 	game.cinema.finish()
 	await seconds(0.5)
+	for stop in ["search", "trace"]:
+		check(step.call() == stop, "the ride stops for " + stop, step.call())
+		if step.call() != stop: return
+		var mark: Dictionary = game.missions.step_of("first_horse").use[0]
+		await put(game.spot(mark.place, mark.off))
+		p.puppet = false
+		await seconds(.32)
+		check(game.riding.hint() == "" and not game.riding.can_ride(s), "the clue comes before remounting")
+		check(use_named(mark.label), "interact at the furrow")
+		await seconds(mark.seconds + .6)
+		if stop == "search":
+			check(game.page == "read" and "torn_webbing" in game.state.papers, "a physical clue in his notes")
+			game.open("")
+		else:
+			check(game.page == "scene" and game.cinema.id == "no_tracks", "they compare what they saw")
+			if game.page == "scene": game.cinema.finish()
+		await seconds(.65)
 	check(step.call() == "call", "he is told to walk away and call", step.call())
 	p.puppet = true
 	await walk_to(game.ways.nearest(p.global_position + (p.global_position - s.global_position).normalized() * 9.0), false, 1.2, 14.0)

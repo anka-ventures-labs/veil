@@ -128,6 +128,7 @@ func tick(dt: float) -> void:
 
 
 func _lands(t: Dictionary, hit: Dictionary) -> void:
+	game.ford.landed(t.kind, hit.position)
 	if t.kind == "stone":
 		game.cues.play("stone", hit.position)
 		game.watch.noise(hit.position, 17.0, "stone")

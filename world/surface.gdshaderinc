@@ -1,10 +1,6 @@
 #ifndef VEIL_SURFACE
 #define VEIL_SURFACE
-#include "res://addons/anka_world/environment/field.gdshaderinc"
-
-uniform sampler2DArray surface_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2DArray surface_relief : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D surface_stain : hint_default_white, repeat_enable, filter_linear_mipmap;
+#include "res://world/surface_maps.gdshaderinc"
 // x metres a tile, y metallic
 uniform vec4 surface_table[24];
 // How strongly dirt climbs from the ground and age shows, one value a place.
@@ -89,8 +85,8 @@ Surface surface_read(vec2 uv, vec2 uv2, vec4 tint, bool front) {
 	s.albedo *= mix(1.0, 0.55, reached * (1.0 - s.metallic) * (1.0 - gloss));
 	s.roughness = mix(s.roughness, 0.14 + 0.2 * r.z, reached * 0.85);
 
-	vec2 cover = anka_field_occlusion(env.x, env.y);
-	s.open = min(cover.x, 1.0) * tint.a * mix(1.0, cavity, 0.8);
+	vec2 occlusion = anka_field_occlusion(env.x, env.y);
+	s.open = min(occlusion.x, 1.0) * tint.a * mix(1.0, cavity, 0.8);
 	return s;
 }
 #endif

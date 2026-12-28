@@ -44,6 +44,8 @@ var state: RefCounted
 var calm := true
 var court: Array = []
 var folk: Array = []
+## Journal entries persist when their actors are in another province.
+var people: Dictionary = {}
 var papers: Dictionary = {}
 var talks: Dictionary = {}
 var gossip: Array = []
@@ -60,6 +62,7 @@ var legend: RefCounted
 func _init() -> void:
 	court = read("court")
 	folk = read("folk")
+	for person: Dictionary in folk: people[person.id] = person
 	for p: Dictionary in read("papers"): papers[p.id] = p
 	talks = read("talks")
 	gossip = read("gossip")
@@ -70,6 +73,8 @@ func _init() -> void:
 	for id: String in Places.all():
 		var more: Variant = Places.brings(id, "talks")
 		if more: talks.merge(more)
+		var local: Variant = Places.brings(id, "folk")
+		if local: for person: Dictionary in local: people[person.id] = person
 
 
 static func read(file: String) -> Variant:
@@ -129,7 +134,7 @@ func _one(line: String) -> bool:
 		"act": return int(state.missions.act) >= w[1].to_int()
 		"bond": return int(state.bonds.get(w[1], 0)) >= w[2].to_int()
 		"legend": return int(state.legend.stage) >= w[1].to_int()
-		"near", "above", "aboard", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
+		"invite", "in_saddle", "astride", "near", "above", "aboard", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
 		"down": return state.know(w[1] + ".down")
 	return state.know(line)
 

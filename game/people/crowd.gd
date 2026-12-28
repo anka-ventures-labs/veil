@@ -301,10 +301,10 @@ func _bring(field: Dictionary, now: bool) -> Node3D:
 	return who
 
 
-func add(kind: String, at: Vector3) -> Node3D:
+func add(kind: String, at: Vector3, appearance := -1) -> Node3D:
 	var who: Node3D = Townsman.new()
 	add_child(who)
-	who.setup(game, _next_id, kind, at, _next_id)
+	who.setup(game, _next_id, kind, at, _next_id if appearance < 0 else appearance)
 	_next_id += 1
 	people.append(who)
 	return who
@@ -360,7 +360,7 @@ func nearest_guard(at: Vector3) -> Node3D:
 
 func tick(dt: float) -> void:
 	_turn += 1
-	for p in people.duplicate():
+	for p: Townsman in people.duplicate():
 		p.stride(dt)
 		var every := 14 if p.away < 60.0 else 50
 		if (_turn + p.id) % every == 0: p.think(every * dt)
@@ -426,6 +426,7 @@ func _notice() -> void:
 	var seen_one := false
 	for who: Node3D in game.around(p.global_position, 16.0) if not p.gone and not p.hidden else []:
 		if not who.up() or not who.is_in_group("townsfolk") or who.held_by or who.is_in_group("brawlers"): continue
+		if who.away >= far and not (here == -3 and who.away < 6.0 or here >= 2 and who.away < 8.0 and not seen_one): continue
 		if who.forward().dot((p.global_position - who.global_position).normalized()) <= 0.0 or not game.clear(who.eye(), p.chest()): continue
 		if who.away < far:
 			if here >= 1 and randf() < here * 0.5:
@@ -443,7 +444,7 @@ func _notice() -> void:
 			_speak_up(who)
 	if here >= 3: _mislead()
 	for r: Dictionary in game.bodies.rows:
-		if r.hidden or r.found or r.who.life == r.who.Life.OUT and game.culprit(r.who): continue
+		if r.hidden or r.found or game.bodies.unreported(r): continue
 		var at: Vector3 = r.who.global_position
 		# A dark corner keeps it longer than a lit street.
 		for who: Node3D in game.around(at, lerpf(3.0, 9.0, clampf(game.light_at(at + Vector3(0, 0.4, 0)) * 1.6, 0.0, 1.0))):

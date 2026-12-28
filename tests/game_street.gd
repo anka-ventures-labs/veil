@@ -460,15 +460,20 @@ func _master() -> void:
 	g = await ring(1.5)
 	var h := one_guard(YARD + Vector3(1.4, 0, 0.6), PI * 0.5)
 	h.spot()
+	var flank := one_guard(YARD + Vector3(.5, 0, 1.45), PI * .5)
+	flank.spot()
+	var untouched: float = flank.grit
 	for n: Dictionary in game.fight.moves: game.state.facts["move." + n.id] = true
 	await press_.call("H")
 	await tap("reload")
-	# Keep the flanker in reach. A position change alone leaves his
-	# navigation track on the old route, which stride restores next frame.
+	# One shin is in the moving boot's path. The original flank is
+	# inside the radius but outside the arc. No invisible splash damage.
 	for i in 14:
-		h.jump_to(game.player.global_position + Vector3(0.4, 0, 1.3))
-		await seconds(0.05)
-	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes all who stand about", [g.staggered, h.staggered])
+		h.jump_to(game.player.global_position + Vector3(-.548, 0, .713))
+		flank.jump_to(game.player.global_position + Vector3(.4, 0, 1.3))
+		await seconds(.05)
+	check(g.staggered > 0.0 and h.staggered > 0.0, "the sweep takes both legs it reaches", [g.staggered, h.staggered])
+	check(flank.staggered <= 0.0 and flank.grit == untouched, "the bystander beyond the boot is unharmed", flank.grit)
 
 
 func _beds() -> void:

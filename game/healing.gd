@@ -19,7 +19,7 @@ const WAITING := 18.0
 const ALONE := 2.0 / 3.0
 const MENDING := 5.0
 ## Who can help, what is asked of them, and hours it takes.
-const CARERS := {"lan": ["I'm hurt. Can you help me?", 1.0], "vega": ["Patch me up, Doc.", 0.5], "zhou": ["Is there something to eat?", 0.3]}
+const CARERS := {"ning": ["Could you have a look at this wound?", 0.5], "lan": ["I'm hurt. Can you help me?", 1.0], "vega": ["Patch me up, Doc.", 0.5], "zhou": ["Is there something to eat?", 0.3]}
 
 var game: Node3D
 var _fed := -99.0
@@ -41,6 +41,29 @@ func best() -> String:
 	for i: String in mine: if USE[i][0] >= missing(): return i
 	return mine[-1]
 
+
+# Separate from using supplies out of the bag. Only the heal
+# action directly beside Ning's patient uses the dressing she provided.
+func at_patient() -> bool:
+	if game.state.place!="border" or not game.missions.doing("ning_chest"): return false
+	if game.state.know("luo.bound") or game.missions.step_of("ning_chest").get("id","")!="bind": return false
+	var driver:Node3D=game.court.who("driver_luo")
+	return is_instance_valid(driver) and driver.up() and driver.visible and not game.riding.mounted() and game.player.global_position.distance_to(driver.global_position)<=2.65
+
+func tend() -> void:
+	var p:Node3D=game.player
+	if p.doing!="" or p.carrying or p.holding:return
+	p.scoped=false
+	game.equip("")
+	p.begin("busy",2.15,_dressed)
+	p.person.pose("bandage")
+	game.cues.play("cloth",p.eye())
+
+func _dressed()->void:
+	if not at_patient():return
+	game.state.facts["luo.bound"]=true
+	game.cues.play("choose")
+	game.note("Luo can move all five fingers.")
 
 func use(item := "") -> void:
 	var p: Node3D = game.player
@@ -101,6 +124,7 @@ func bed(at: Vector3) -> Variant:
 ## What somebody can be asked for by a man who is hurt.
 func offers(id: String) -> Array:
 	if not CARERS.has(id) or missing() < 3.0 or game.watch.hunted(): return []
+	if id=="ning" and not game.missions.done("ning_chest"): return []
 	if id == "lan" and not game.state.know("lan.met") or id == "zhou" and not game.state.know("zhou.fed") or id == "vega" and not game.state.know("vega.met"): return []
 	return [{"say": CARERS[id][0], "do": ["do care " + id], "to": ""}]
 
@@ -113,6 +137,9 @@ func care(id: String) -> void:
 	game.state.pass_time(hours)
 	game._set_clock()
 	match id:
+		"ning":
+			add(game.state.full())
+			game.note("Ning washes the cut and changes the dressing. You are at full health.")
 		"zhou":
 			add(80.0)
 			game.cues.play("eat")

@@ -1,0 +1,265 @@
+Atum World V25  |  Private character and motion study
+
+The original ten characters, project art and their reference panels are from
+the supplied Atum World project. The additional ninety fictional adults use
+generated design portraits created for this study and authored body targets.
+The additional portraits were generated with OpenAI image generation.
+No new actor footage was recorded. Ten existing RAVDESS performances
+provide Take A. A further 100 distinct RAVDESS clips supply Take B.
+Their normalized motion and fitted controls are included with attribution
+in takes25/CREDITS.txt. No RAVDESS audio or source video is bundled.
+The motion review films are silent. Keep recordings, adapted curves and
+performance demonstrations private and noncommercial. See CC BY-NC-SA
+4.0 and the source list for details.
+
+Google GNM v4 and GLR v4 were used for facial landmarks and head fitting.
+Google GNM v4 also supplied a body shape prior. The head surface, including
+the external ear, was fitted, subdivided and adapted to the Atum meshes.
+https://huggingface.co/google/gnm-v4
+https://huggingface.co/google/glr-v4
+https://github.com/google/GNM
+
+Meta MHR v1.2.2, Meta Platforms, Inc. and affiliates, supplied shape and joint
+features and pose-response data. These were resampled, fitted and reduced
+to drive the Atum profiles. The above inputs are under Apache 2.0. A copy
+is included in APACHE-2.0.txt. The original model weights are not bundled.
+https://github.com/facebookresearch/MHR/releases/tag/v1.2.2
+
+The earlier production credits and recording terms follow. Private use
+does not confer permission to ship third-party material commercially.
+
+Atum World V24  |  Private character study
+
+Ten acted speech excerpts were measured from S. R. Livingstone and F. A. Russo (2018),
+The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS).
+Dataset https://doi.org/10.5281/zenodo.1188976
+Paper https://doi.org/10.1371/journal.pone.0196391
+Speech video mirror https://huggingface.co/datasets/PiantoDiGruppo/Ravdess_AML
+CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Changes include face tracking, filtering, fitted expression residuals, inverse jaw and lip corrections, character retargeting, and re-rendering.
+The adapted speech curves and their performance demonstrations are provided
+under the same CC BY-NC-SA 4.0 terms for noncommercial study. All rights in the
+underlying private Atum art remain with their respective holders. Keep this
+review private. Clear or replace the recorded sources for commercial release.
+No original performer video, sound or song is bundled from this dataset.
+
+Role, RAVDESS source identifier and frames at 30000/1001 Hz
+bea          01-01-08-01-01-02-04   100
+cass         01-01-05-02-02-01-10   116
+grant        01-01-07-01-02-01-03   108
+imogen       01-01-06-01-02-02-08   110
+lead         01-01-05-01-01-01-01   115
+lucia        01-01-08-02-01-02-16   106
+mina         01-01-04-01-01-02-06   107
+nell         01-01-03-01-02-01-02   113
+rory         01-01-03-02-01-01-12   125
+vera         01-01-02-01-02-01-14   101
+
+Earlier project credits
+
+Atum World V20 | Asset notes
+
+Nell's appearance comes from the supplied private Atum World reference plates. This build uses the face, hairline and angles references for the head. No third-party character mesh is included.
+
+Facial motion
+The V16 expression layer and earlier facial demonstration use numerical expression and rotation curves from the Face Cap example distributed with three.js. Source https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/facecap.glb
+Face Cap by Bannaflak https://www.bannaflak.com/face-cap/
+The curves were retargeted, filtered and scaled for Nell. The example includes authored blink accents and gaze calibration. It demonstrates the rig and does not document a performance by Nell. Use your own cleared performance for a shipped game. The three.js license is reproduced below.
+
+Environment
+The Blender Sunset world uses Venice Sunset by Greg Zaal from Poly Haven under CC0. https://polyhaven.com/a/venice_sunset
+Harbor uses an original rendered background. The character in both scenes is the articulated Nell mesh.
+
+Tools
+The fitting process uses Google's MediaPipe Face Landmarker. The CSV converter uses only the Python standard library. The local video importer also requires MediaPipe, OpenCV and NumPy.
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+V15 Waterline
+The V14 articulated character and materials are the starting assets. The waterfront geometry, story beat, camera path and gesture curves are new for this project. The source of the voice, harbor ambience and barefoot impacts is OpenAI Sound. One catalog voice performs the original line. The scene uses edited impact timing and a stereo mix. The line, setting and casting are creative choices for this test. The Face Cap example above belongs to the separate legacy studio controls. Waterline uses an original keyframed speech and body performance.
+
+V16 motion
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+CMU Graphics Lab motion capture takes 91_02 (walk and turn), 18_08 (gesture), 90_05 (kick), 87_04 (backflip). BVH conversion by Bruce Hahne. See Gait.md and Flight.md. Commercial products are permitted. Do not resell the motion data itself, including conversions.
+Waterline uses V15's original generated dialogue, harbor ambience and footsteps. No recorded actor performed the Waterline line together with these motion clips.
+
+V17 training
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+The boxing base is CMU 14_03 with a separately controlled training partner, and Flight uses a new stance and response solve on top of the CMU 90_05 kick. See Boxing.md, Flight.md and coach.md. Do not resell the source motion data, including conversions. The training hall, kit, trainer variants and synthesized pad sounds were made for this project. Waterline retains the V16 motion and audio sources.
+
+V18 sparring
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+The arm profiles and footwork cadence were derived from the CMU 14_03 fitted solo boxing take documented in Boxing.md. Do not resell the source motion or its conversions. Both actors run on the project rigs. The exchange, controls, strike responses, muscle approximation and procedural sparring face performance were made for V18. The coach's head-bound groom and prior training scenes are retained. New contact audio in the film is synthesized. Waterline keeps the earlier audio and capture sources described above.
+
+V19 cast and paired performances
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+Carnegie Mellon University Graphics Lab motion capture database, subjects 18 and 19, take 03 (resisted pull), subjects 20 and 21, take 10 (360-degree two-person whip). Bruce Hahne BVH conversion, mirrored at https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871 . Use the motion in products, do not resell the data itself or its conversions. See https://mocap.cs.cmu.edu/ for the database terms.
+The V19 fitted performances add custom skeleton mapping, constraint and gesture work. Movement and floor sounds in the partner film are synthesized. Waterline retains the earlier scene audio. Sparring retains the procedural V18 exchange and impact audio.
+The ten fictional adult characters and their likeness sheets come from the supplied Atum World asset library, anka-ventures-labs/atum-world-assets, revision 7f328b2955bd2427f885567b611eb33de738782c. Reference images and derived assets are for the owner's project review. Check all clearances before release.
+
+
+V20 cast and movement
+All ten fictional Atum characters retain their project reference sources above. New features include a per-actor neutral morph, posed bone dimensions, additional hair, five regional elastic models, and two selectable players in the sparring controller. All film frames were rendered in Godot. The boxing reel uses synthesized impacts, clothing and breath effects timed to controller events.
+
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+The paired arm wrestling recording uses subjects 22 and 23, take 17. It uses the Bruce Hahne conversion from the same pinned mirror credited above. The project adapts it into a standing grip exercise. Body timing, actor offsets, reach, joint axes, balance and hand poses have been filtered or retargeted. The paired capture scenes contain no captured facial, force or individual finger data. The sparring scene uses CMU 14_03 solo strike profiles with two-way game logic. Do not sell the archived motion data or conversions by themselves.
+
+For private Atum project review. Clear all character, motion, software and audio rights before any broader release. Retain these credits with the project and its exports.
+
+The two additional CMU paired recordings from subjects 22 and 23 use takes 12 and 14 from the same mirror and conversion described above. The stumble uses a retargeted walk and recovery. The alternating squat adapts knee bend, foot orientation, squat depth and torso motion to the character rigs.
+
+Additional body calibration and comparisons use the supplied pictures/<character>/swim.png turnarounds in the same private Atum World asset library. The estimates are for this character design review. Reference images remain in the private review outputs. The playable project stores numerical fitting data and derived characters.
+
+V21 • Atum fitting and motion study
+The same private assets and movement sources above were used for the character-specific anatomical fields, attachment paths, rendering, and optional jaw and eye rig. The comparisons use frame-by-frame Godot output. The sparring score follows gameplay logic and the sounds are synthesized effects. The motion study adds no new capture sessions or third-party music. See the companion methods and reference viewer for provenance and measurement limitations.
+
+
+Atum World V25   /   Second performance bank
+
+The 100 silent facial animation curves in takes25 are adaptations of
+Livingstone, S. R. and Russo, F. A. (2018), The Ryerson Audio-Visual
+Database of Emotional Speech and Song (RAVDESS).
+Dataset https://doi.org/10.5281/zenodo.1188976
+Paper https://doi.org/10.1371/journal.pone.0196391
+Speech video mirror https://huggingface.co/datasets/PiantoDiGruppo/Ravdess_AML
+CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+This project uses the audiovisual speech subset only. It extracts motion
+measurements, estimates facial control curves, solves articulated jaw and
+soft tissue movement on each fictional head and replays the result.
+The adaptations of the recordings, including their silent demonstrations,
+are offered under the same CC BY-NC-SA 4.0 terms. Keep the project and
+design references private. Underlying art remains separately licensed.
+No source recording, actor likeness, vocals or song is supplied here.
+
+Each identifier is the exact RAVDESS source file stem. See the companion
+ledger for source video SHA-256 digests and decoded sample counts. Every
+role has its own B performance. The original ten A performances retain
+the separate attribution in takes22/CREDITS.txt.
+
+   Role    RAVDESS source             Samples      Expression
+   lead    01-01-04-01-01-01-01     114            Sad
+   nell    01-01-05-02-02-01-08     108            Angry
+   lucia   01-01-03-01-01-01-22     106            Happy
+   grant   01-01-08-01-02-01-01     105            Surprise
+   bea     01-01-02-01-01-01-24     107            Calm
+   mina    01-01-07-01-02-01-10     116            Disgust
+   imogen  01-01-06-02-01-01-12     111            Fearful
+   cass    01-01-03-01-02-01-16     112            Happy
+   rory    01-01-05-01-01-01-04     111            Angry
+   vera    01-01-01-01-02-01-20     103            Neutral
+   p011    01-01-04-01-01-01-13     107            Sad
+   p012    01-01-08-02-02-01-06      98            Surprise
+   p013    01-01-06-01-01-01-17     103            Fearful
+   p014    01-01-07-01-02-01-18     110            Disgust
+   p015    01-01-02-01-01-01-05     121            Calm
+   p016    01-01-03-01-02-01-14     101            Happy
+   p017    01-01-04-02-01-01-15      97            Sad
+   p018    01-01-05-01-02-01-21     122            Angry
+   p019    01-01-03-01-01-01-02     108            Happy
+   p020    01-01-08-01-02-01-07     103            Surprise
+   p021    01-01-02-01-01-01-08     108            Calm
+   p022    01-01-07-02-02-01-19     146            Disgust
+   p023    01-01-06-01-01-01-22     107            Fearful
+   p024    01-01-03-01-02-01-03     105            Happy
+   p025    01-01-05-01-01-01-24     123            Angry
+   p026    01-01-01-01-02-01-09      99            Neutral
+   p027    01-01-04-02-01-01-10     105            Sad
+   p028    01-01-08-01-02-01-11      95            Surprise
+   p029    01-01-06-01-01-01-23     103            Fearful
+   p030    01-01-07-01-02-01-12     107            Disgust
+   p031    01-01-02-01-01-01-01     105            Calm
+   p032    01-01-03-02-02-01-16     113            Happy
+   p033    01-01-04-01-01-01-04     101            Sad
+   p034    01-01-05-01-02-01-13     108            Angry
+   p035    01-01-03-01-01-01-17     103            Happy
+   p036    01-01-08-01-02-01-05      92            Surprise
+   p037    01-01-02-02-01-01-20     116            Calm
+   p038    01-01-07-01-02-01-15     109            Disgust
+   p039    01-01-06-01-01-01-06     108            Fearful
+   p040    01-01-03-01-02-01-21     111            Happy
+   p041    01-01-05-01-01-01-07     120            Angry
+   p042    01-01-01-01-02-01-18     104            Neutral
+   p043    01-01-04-01-01-01-19     102            Sad
+   p044    01-01-08-01-02-01-14      95            Surprise
+   p045    01-01-06-01-01-01-03     112            Fearful
+   p046    01-01-07-01-02-01-02     116            Disgust
+   p047    01-01-02-02-01-01-09      99            Calm
+   p048    01-01-03-01-02-01-08     104            Happy
+   p049    01-01-04-01-01-01-11     100            Sad
+   p050    01-01-05-01-02-01-22     116            Angry
+   p051    01-01-03-01-01-01-23     100            Happy
+   p052    01-01-08-02-02-01-24     110            Surprise
+   p053    01-01-02-01-01-02-01     107            Calm
+   p054    01-01-07-01-02-02-10     128            Disgust
+   p055    01-01-06-01-01-01-13      94            Fearful
+   p056    01-01-03-01-02-01-12     104            Happy
+   p057    01-01-05-02-01-01-17     104            Angry
+   p058    01-01-01-01-02-01-16     108            Neutral
+   p059    01-01-04-01-01-01-05      98            Sad
+   p060    01-01-08-01-02-01-04     109            Surprise
+   p061    01-01-06-01-01-01-15      98            Fearful
+   p062    01-01-07-02-02-01-20     142            Disgust
+   p063    01-01-02-01-01-01-21     121            Calm
+   p064    01-01-03-01-02-01-06     103            Happy
+   p065    01-01-04-01-01-01-07     106            Sad
+   p066    01-01-05-01-02-01-18     107            Angry
+   p067    01-01-03-02-01-01-19     112            Happy
+   p068    01-01-08-01-02-02-14      98            Surprise
+   p069    01-01-02-01-01-01-03     115            Calm
+   p070    01-01-07-01-02-02-02     115            Disgust
+   p071    01-01-06-01-01-01-09      94            Fearful
+   p072    01-01-03-02-02-01-08     115            Happy
+   p073    01-01-05-01-01-01-11     108            Angry
+   p074    01-01-01-01-02-01-22     108            Neutral
+   p075    01-01-04-01-01-01-23     108            Sad
+   p076    01-01-08-01-02-01-24     101            Surprise
+   p077    01-01-06-02-01-01-01     149            Fearful
+   p078    01-01-07-02-02-01-10     126            Disgust
+   p079    01-01-02-01-01-01-12     115            Calm
+   p080    01-01-03-01-02-01-13      94            Happy
+   p081    01-01-04-01-01-01-17     109            Sad
+   p082    01-01-05-02-02-01-16     114            Angry
+   p083    01-01-03-01-01-01-05     120            Happy
+   p084    01-01-08-01-02-02-04     103            Surprise
+   p085    01-01-02-01-01-01-15     106            Calm
+   p086    01-01-07-01-02-01-20     109            Disgust
+   p087    01-01-06-02-01-01-21     119            Fearful
+   p088    01-01-03-01-02-02-06     102            Happy
+   p089    01-01-05-01-01-02-07     119            Angry
+   p090    01-01-01-01-02-02-18     104            Neutral
+   p091    01-01-04-01-01-02-19     109            Sad
+   p092    01-01-08-02-02-01-14     110            Surprise
+   p093    01-01-06-01-01-02-03     115            Fearful
+   p094    01-01-07-02-02-01-02     120            Disgust
+   p095    01-01-02-01-01-01-09      99            Calm
+   p096    01-01-03-01-02-01-11      95            Happy
+   p097    01-01-04-02-01-01-08     113            Sad
+   p098    01-01-05-01-02-01-23      98            Angry
+   p099    01-01-03-01-01-02-22     103            Happy
+   p100    01-01-08-01-02-02-01      97            Surprise

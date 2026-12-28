@@ -45,7 +45,12 @@ func _needed() -> void:
 	for x: Dictionary in rows:
 		if not x.has("must") or x.id in game.state.heard or not game.story.holds(x.when): continue
 		var d: float = _places[x.id].distance_to(at)
-		if d > 70.0 or d < 3.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		if d > 70.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		if d < 3.0 and not x.has("wait_for"):
+			# A wait or a reload can put him in the circle before the
+			# speakers arrive. Do not make him leave and come back.
+			var tracked: String = game.missions.followed().get("id","")
+			if tracked == "" or game.missions.step_of(tracked).get("mark",{}).get("listen","") != x.id: continue
 		# Where somebody was just frightened off, others come after a while.
 		if game.state.elapsed < float(_after.get(x.id, 0.0)): continue
 		_stage(x, _places[x.id])
@@ -77,11 +82,22 @@ func nearest_talk() -> Variant:
 	return best
 
 
+# The play runs below the gallery. A listener on the ground is within
+# earshot in metres, but cannot sit in on the merchants' business.
+func _invited(s: Dictionary) -> bool:
+	if s.x.id=="guild_talk" and game.missions.capital:
+		if not game.state.know("gallery.seated") or game.state.worn!="silk": return false
+		if absf(game.player.global_position.y-_places[s.x.id].y)>1.1: return false
+		if not game.story.holds(s.x.when): return false
+	return not s.x.has("wait_for") or game.state.know(s.x.wait_for)
+
+
 ## The talk that he is near, for the screen: {line, of, part, away, reach, must}.
 func hearing() -> Dictionary:
 	var at: Vector3 = game.player.global_position
 	for s in _scenes:
 		if not is_instance_valid(s.who[0]): continue
+		if not _invited(s): continue
 		var d: float = s.who[0].global_position.distance_to(at)
 		if d < EARSHOT + 14.0 and s.x.has("must") or d < EARSHOT and s.line >= 0:
 			return {"line": maxi(0, s.line), "of": s.x.lines.size(), "away": d, "reach": EARSHOT, "must": s.x.has("must")}
@@ -90,7 +106,7 @@ func hearing() -> Dictionary:
 
 ## Does he stand by some who talk about what he has been sent to hear?
 func listens() -> bool:
-	return _scenes.any(func(s: Dictionary) -> bool: return s.x.has("must") and is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(game.player.global_position) < EARSHOT + 4.0)
+	return _scenes.any(func(s: Dictionary) -> bool: return s.x.has("must") and _invited(s) and is_instance_valid(s.who[0]) and s.who[0].global_position.distance_to(game.player.global_position) < EARSHOT + 4.0)
 
 
 func _seek() -> void:
@@ -164,6 +180,7 @@ func _play(s: Dictionary, dt: float) -> void:
 		if s.line >= 0 and s.lost > 20.0: _end(s)
 		return
 	s.lost = 0.0
+	if not _invited(s): return
 	s.left -= dt
 	if s.left > 0.0: return
 	s.line += 1

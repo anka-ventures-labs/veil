@@ -34,6 +34,15 @@ func things() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var state: RefCounted = game.state
 	var items: Dictionary = game.story.goods.items
+	# The family's wood is a separate stack, kept out of shop sales,
+	# crafting and robbery. It cannot vanish before the first build.
+	if leaf in [0, 2] and game.has_building_supplies():
+		var checked: bool = state.know("camp.counted")
+		out.append({"name":"Shelter supplies", "icon":"timber", "count":-1,
+			"line":"Four beams for the roof. Two bundles of salvage for hinges and nails. These stay here until you build the shelter.",
+			"facts":[["Timber", "4 / 4"],["Salvage", "2 / 2"]],
+			"does":"Counted" if checked else "Check materials", "off":checked,
+			"act":game.check_building_supplies})
 	if leaf in [0, 1]:
 		for id: String in ["rifle", "pistol", "knife"]:
 			if id == "knife":
@@ -61,15 +70,22 @@ func things() -> Array[Dictionary]:
 	if leaf in [0, 3]:
 		for id: String in state.clothes:
 			var c: Dictionary = game.story.goods.clothes[id]
+			var lesson: String = game.missions.needs_lesson(id)
 			var known: bool = game.disguise.described.get(id, 0.0) > state.elapsed
 			out.append({"icon": "coat", "hue": {"field": Color("8d8a6a"), "townsman": Color("6d8796"), "servant": Color("a9a9a4"), "monk": Color("c98a4a"), "watchman": Color("b0564a")}.get(id, GOLD), "name": c.name, "count": -1,
-				"on": state.worn == id, "does": "Wear", "act": game.change_clothes.bind(id), "line": c.line + (" The guards are looking for these clothes right now." if known else "")})
+				"on": state.worn == id, "does": "Wear" if lesson.is_empty() else "Later", "off": not lesson.is_empty(), "act": game.change_clothes.bind(id), "line": lesson if not lesson.is_empty() else c.line + (" The guards are looking for these clothes right now." if known else "")})
 	if leaf == 4:
 		for r: Dictionary in game.story.goods.recipes:
+			if not game.economy.shown(r): continue
 			var shop: bool = int(r.get("tier", 0)) > 0 and not (game.at_home() and state.tier >= int(r.tier))
 			var gives: String = r.gives.keys()[0]
 			out.append({"icon": "small" if gives == "pistol" else gives, "name": r.name, "count": -1, "does": "Make", "off": shop or not game.economy.can_make(r) or false, "act": func() -> void:
-				if game.economy.make(r): game.cues.play("build"),
+				var first: bool = game.economy.lesson()
+				if not game.economy.make(r): return
+				game.cues.play("build")
+				if first:
+					game.open("")
+					game.ui.hud.tell("Two signals ready. Take them to Lan.", false),
 				"line": "Only at your hideout, once it has a workshop." if shop else ("Restores 60 armor." if gives == "armor" else items[gives].line), "needs": game.economy.cost(r)})
 	return out
 
@@ -175,7 +191,7 @@ func _self(p: Vector2, wide: float) -> void:
 	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
 	var y := p.y + 196
 	var hand: String = game.in_hand()
-	for row: Array in [["Money", "%d coins" % state.bag.coin], ["In your hands", {"": "Nothing", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
+	for row: Array in [["Money", "%d coins" % state.bag.get("coin",0)], ["In your hands", {"": "Nothing", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
 		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]]]:
 		txt(Vector2(p.x, y), row[0], 13, MUTE, BOLD)
 		txt(Vector2(p.x, y + 22), row[1], 17, PAPER, BOLD)
@@ -201,17 +217,18 @@ func _moves(p: Vector2, wide: float) -> void:
 	_boxes.clear()
 	var fire := Controls.hint("fire")
 	var rows: Array = [["Strike", [fire], "Steer with movement. Press once on the beat for double points.", true, ""],
-		["Arm trap", [Controls.hint("takedown")], "Mid-combo, grab and follow with a light, heavy, cut or throw.", true, ""],
-		["Heavy kick", [Controls.hint("reload")], "Break a block or interrupt a windup.", true, ""],
-		["Knife cut", [Controls.hint("kill")], "A quick, lethal cut. Deaths draw more guards.", true, ""],
-		["Counter", [Controls.hint("counter")], "Tap to counter. Hold to guard. A late counter breaks balance.", true, ""],
-		["Dodge", [Controls.hint("jump")], "Dodge red attacks late, then strike back for a riposte.", true, ""],
-		["Finish", [Controls.hint("use")], "Stagger a foe or fill eight bars. A finisher restores 12 health.", true, ""]]
-	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.state.know("move." + m.id), m.where])
-	for i in rows.size(): _move(Rect2(p.x, p.y + i * 28, wide, 26), rows[i])
-	var y := p.y + rows.size() * 28 + 6
+		["Arm trap", [Controls.hint("takedown")], "Hold, steer and release. After a disarm, press %s to catch." % Controls.hint("use"), true, ""],
+		["Heavy kick", [Controls.hint("reload")], "Follow a punch with an elbow. Use a kick to break guard.", true, ""],
+		["Knife cut", [Controls.hint("kill")], "A lethal cut. Chain attacks with a knife, spear or sword.", true, ""],
+		["Counter" if game.fight.can_counter() else "Guard", [Controls.hint("counter")], "Tap as a blow comes in. Hold to guard." if game.fight.can_counter() else "Hold to block. Rest between blows. Bo teaches counters in Act II.", true, ""],
+		["Dodge", [Controls.hint("jump")], "Dodge on red. Slip bolts as the key appears." if game.bolts.learned() else "Dodge on red. Nara teaches bolt dodging in Act III.", true, ""],
+		["Finish", [Controls.hint("use")], "Break their balance or fill eight bars. Get close for the spinning elbow.", true, ""],
+		["Flying kick", [fire], "Strike across a gap. Finishers now include aerial kicks.", game.fight.trained("flight"), "Sai Feng, Act IV"]]
+	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.fight.knows(m.id), m.where])
+	for i in rows.size(): _move(Rect2(p.x, p.y + i * 26, wide, 24), rows[i])
+	var y := p.y + rows.size() * 26 + 6
 	txt(Vector2(p.x, y + 14), "Qigong", 17, GOLD, SERIF)
-	txt(Vector2(p.x + 90, y + 14), "Master Hong teaches a new level of each in every Act.", 14, MUTE)
+	txt(Vector2(p.x + 90, y + 14), "Four timed breaths with Hong. Your gains are permanent and always active.", 14, MUTE)
 	y += 24
 	for t: Dictionary in game.training.book:
 		var n: int = game.training.level(t.id)
@@ -238,7 +255,8 @@ func _move(box: Rect2, row: Array) -> void:
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 	_boxes.clear()
 	if all.is_empty():
-		txt(p + Vector2(0, 24), "Nothing here yet.", 17, MUTE)
+		var tip := "Fen teaches you to make a signal in The Night Watch." if leaf==4 else "Nothing here yet."
+		passage(p + Vector2(0, 8), tip, ACROSS * (TILE + GAP) - GAP, 17, MUTE)
 		return
 	var rows := int(high / (TILE + GAP))
 	var line := at / ACROSS

@@ -15,15 +15,28 @@ var _clock := 0.0
 var _scale := NEAR
 var _guards := {}
 var _time := 0.0
+var _streets := Node2D.new()
+var _centre := Vector2.INF
 
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
+	var paper := ColorRect.new()
+	paper.color = Color("1b262a", 0.88)
+	paper.mouse_filter = MOUSE_FILTER_IGNORE
+	paper.show_behind_parent = true
+	add_child(paper)
+	paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_streets.show_behind_parent = true
+	_streets.draw.connect(_draw_streets)
+	add_child(_streets)
 
 
 func _build() -> void:
 	_of = game.world.site.id
+	_centre = Vector2.INF
+	_guards.clear()
 	_houses.clear()
 	_roads.clear()
 	for b: Dictionary in game.world.plan.buildings:
@@ -45,24 +58,38 @@ func _process(dt: float) -> void:
 	_time += dt
 	_clock -= dt
 	var me: Vector3 = game.player.global_position
-	if _clock <= 0.0:
+	if _clock <= 0.0 or _of != game.world.site.id:
 		_clock = 0.4
 		if _of != game.world.site.id: _build()
 		var at := Vector2(me.x, me.z)
-		_close = _houses.filter(func(h: Dictionary) -> bool: return h.at.distance_squared_to(at) < 26000.0)
+		if at != _centre:
+			_centre = at
+			_close = _houses.filter(func(h: Dictionary) -> bool: return h.at.distance_squared_to(at) < 26000.0)
+			_streets.queue_redraw()
 		_see_guards(me)
 	var out: bool = not game.zones.inside(game.world.site.inside, me, 18.0)
 	_scale = lerpf(_scale, FAR if out else NEAR, 1.0 - exp(-2.0 * dt))
+	var turn := Transform2D(game.player.yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
+	turn.origin = Vector2(size.x * 0.5, size.y * 0.62) - turn.basis_xform(Vector2(me.x, me.z))
+	_streets.transform = turn
 	queue_redraw()
 
 
 ## Every guard about, whether he can be seen or not.
 func _see_guards(me: Vector3) -> void:
-	for g: Node3D in game.around(me, 80.0):
-		if g.is_in_group("watch") and g.up() and g.visible: _guards[g] = _time
+	# Fewer than a hundred guards, versus 41 x 41 spatial buckets.
+	for g: Node3D in game.watch.guards:
+		if g.visible and g.global_position.distance_squared_to(me) <= 6400.0 and g.up(): _guards[g] = _time
 	for g: Variant in game.marked: _guards[g] = _time
 	for g: Variant in _guards.keys():
 		if not is_instance_valid(g) or _time - float(_guards[g]) > 1.0: _guards.erase(g)
+
+
+func _draw_streets() -> void:
+	for a: Dictionary in game.world.plan.areas:
+		if HUE.has(a.kind): _streets.draw_rect(Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind])
+	for r in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
+	for h in _close: _streets.draw_colored_polygon(h.pts, h.hue)
 
 
 func _draw() -> void:
@@ -71,14 +98,8 @@ func _draw() -> void:
 	var p: Node3D = game.player
 	var me := Vector2(p.global_position.x, p.global_position.z)
 	var mid := Vector2(size.x * 0.5, size.y * 0.62)
-	draw_rect(Rect2(Vector2.ZERO, size), Color("1b262a", 0.88))
-	var turn := Transform2D(p.yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
-	turn.origin = mid - turn.basis_xform(me)
+	var turn := _streets.transform
 	draw_set_transform_matrix(turn)
-	for a: Dictionary in game.world.plan.areas:
-		if HUE.has(a.kind): draw_rect(Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind])
-	for r in _roads: draw_polyline(r, Color("8a7a5c"), 3.0)
-	for h in _close: draw_colored_polygon(h.pts, h.hue)
 	var way: PackedVector3Array = game.guide.route
 	if way.size() > 1:
 		var line := PackedVector2Array([me])

@@ -29,12 +29,13 @@ var _sun := DirectionalLight3D.new()
 var _dust := CPUParticles3D.new()
 var _wake := CPUParticles3D.new()
 var _beams: Array[SpotLight3D] = []
-var _wind := AudioStreamPlayer.new()
-var _motor := AudioStreamPlayer.new()
-var _score := AudioStreamPlayer.new()
+var _wind: AudioStreamPlayer
+var _motor: AudioStreamPlayer
+var _score: AudioStreamPlayer
 var _flash := 0.0
 var _next_flash := 1.2
 var _chance := RandomNumberGenerator.new()
+var convoy: RefCounted
 var _paint := StandardMaterial3D.new()
 var _dark := StandardMaterial3D.new()
 var _glass := StandardMaterial3D.new()
@@ -50,6 +51,7 @@ func setup(of: Node3D) -> void:
 	add_child(_car)
 	_humvee()
 	_flying_sand()
+	convoy=preload("res://game/sets/convoy.gd").new(self)
 	if DisplayServer.get_name() != "headless": _sounds()
 	show_shot({}, 0.0, 0.0)
 
@@ -103,16 +105,18 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 		if _next_flash <= 0.0:
 			_next_flash = _chance.randf_range(0.12, 0.2) if _flash <= 0.0 and _chance.randf() < 0.5 else _chance.randf_range(1.1, 2.6)
 			_flash = 1.0
-			if _next_flash > 1.0: game.cues.play("boom", null, 30.0)
+			_flash *= .3
 	environment.fog_light_color = environment.fog_light_color.lerp(Color("cfd6ff"), _flash * 0.75)
 	environment.fog_light_energy += _flash * 1.6
 	_front.set_shader_parameter("flash", _flash)
 	_dust.emitting = storm > 0.45
 	_wake.emitting = _now.speed > 3.0 and storm < 0.7
-	_wind.volume_db = lerpf(-26.0, -5.0, smoothstep(0.0, 0.9, storm))
+	convoy.step(_now,dt)
+	if not _wind: return
+	_wind.volume_db = lerpf(-36.0, -19.0, smoothstep(0.0, 0.9, storm))
 	_wind.pitch_scale = lerpf(0.8, 1.15, storm)
-	_score.volume_db = lerpf(-20.0, -7.0, smoothstep(0.05, 0.8, storm)) if storm < 0.99 or _now.car > 0.5 else -18.0
-	_motor.volume_db = -14.0 if _now.car > 0.5 and _now.speed > 0.5 else -60.0
+	_score.volume_db = lerpf(-39.0, -22.0, smoothstep(0.05, 0.8, storm)) if _now.car > .5 else -46.
+	_motor.volume_db = -36.0 if _now.car > 0.5 and _now.speed > 0.5 else -60.0
 	_motor.pitch_scale = lerpf(0.75, 1.0, rough)
 
 
@@ -185,7 +189,7 @@ func _land() -> void:
 	_scrub.multimesh.instance_count = 420
 	for i in 420:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		_spots.append(Vector3(side * (3.8 + pow(rng.randf(), 2.0) * 90.0), 0.12 + pow(rng.randf(), 3.0) * 0.9, rng.randf() * 240.0))
+		_spots.append(Vector3(side * (7.1 + pow(rng.randf(), 2.0) * 90.0), 0.06 + pow(rng.randf(), 3.0) * 0.92, rng.randf() * 240.0))
 	add_child(_scrub)
 
 
@@ -329,13 +333,10 @@ func _humvee() -> void:
 	_box(Vector3(0.62, 0.42, 2.7), _dark, Vector3(0, 0.76, -0.75))
 	for z: float in [-0.12, -1.02]:
 		for x: float in [-0.66, 0.66]:
-			_box(Vector3(0.48, 0.12, 0.46), _canvas, Vector3(x, 0.80, z))
+			_box(Vector3(0.48, 0.12, 0.46), _canvas, Vector3(x, 0.751, z))
 			_box(Vector3(0.46, 0.52, 0.09), _canvas, Vector3(x, 1.10, z - 0.27), Vector3(-0.14, 0, 0))
 	_box(Vector3(1.9, 0.22, 0.24), _dark, Vector3(0, 1.17, 0.42))
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.17
-	ring.outer_radius = 0.195
-	_put(ring, _dark, Vector3(0.66, 1.20, 0.18), Vector3(1.05, 0, 0))
+
 	for x: float in [-0.94, 0.94]:
 		for z: float in [-hub, hub]: _wheel(Vector3(x, 0.47, z))
 
@@ -418,6 +419,11 @@ func _flying_sand() -> void:
 
 ## Wind and a diesel, made from numbers. Both close on themselves.
 func _sounds() -> void:
+	# The headless opening skips audio. Only allocate these nodes when
+	# the set will attach them and own their lifetime.
+	_wind = AudioStreamPlayer.new()
+	_motor = AudioStreamPlayer.new()
+	_score = AudioStreamPlayer.new()
 	_wind.stream = _loop(4.0, func(i: int, n: int, was: PackedFloat32Array, r: float) -> float:
 		was[0] = lerpf(was[0], r, 0.035)
 		was[1] = lerpf(was[1], was[0], 0.12)

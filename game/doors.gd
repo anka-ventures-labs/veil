@@ -145,10 +145,19 @@ func has_lock(row: Dictionary) -> bool:
 
 ## Quietly, and slowly, with a bent nail.
 func pick(row: Dictionary) -> void:
-	game.reach.at_it(row.at, 0.55, "busy", PICKING, "fiddle", func() -> void:
-		game.watch.noise(row.at, 4.0, "door")
-		use(row))
-	game.cues.play("pick", row.at)
+	var lesson: String = game.missions.needs_lesson("lock")
+	if not lesson.is_empty():
+		game.note(lesson)
+		return
+	work_lock(row.at, func()->void: use(row))
+
+
+## Su's box and a door at night use the same approach, time and noise.
+func work_lock(at: Vector3, open: Callable) -> void:
+	game.reach.at_it(at, 0.55, "busy", PICKING, "fiddle", func() -> void:
+		game.watch.noise(at, 4.0, "door")
+		open.call())
+	game.cues.play("pick", at)
 
 
 func use(row: Dictionary) -> void:

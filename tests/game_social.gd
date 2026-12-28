@@ -52,8 +52,27 @@ func _zones() -> void:
 	check(game.disguise.offence > 0.4, "clothes that were described are no cover", game.disguise.why)
 	game.state.clothes.append("monk")
 	game.change_clothes("monk")
+	check(game.state.worn=="townsman" and game.player.doing!="dress","a costume alone cannot skip Mei")
+	game.state.missions.done.append("borrowed_coat")
+	game.change_clothes("monk")
 	await seconds(6.0)
 	check(game.state.worn == "monk" and game.disguise.offence < 0.1, "others are", [game.state.worn, game.disguise.offence])
+
+
+	game.state.clothes.append("servant")
+	game.player.hide_in(OPEN)
+	game.change_clothes("servant")
+	await seconds(1.)
+	check(game.state.worn=="monk" and game.player.hidden,"changing while hidden still takes time")
+	game.player.stop_doing()
+	await seconds(2.)
+	check(game.state.worn=="monk" and not game.player.hidden,"leaving cover cancels the change")
+	game.player.hide_in(OPEN)
+	game.change_clothes("servant")
+	await seconds(3.0)
+	check(game.state.worn=="servant" and game.player.hidden and not game.player.person.visible,"changed without revealing a position")
+	game.player.stop_doing()
+	check(game.player.person.visible and game.state.worn=="servant","the new coat when he steps out")
 
 
 func _blending() -> void:

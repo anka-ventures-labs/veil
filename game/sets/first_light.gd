@@ -1,0 +1,385 @@
+extends Node3D
+## The opening and the return to the convoy. Dialogue, camera and the
+## actors all run from Cinema's shot clock. A cut or skip owns the audio
+## as well, so a line never trails into the next speaker or a loaded game.
+const Squad:=preload("res://game/sets/squad.gd")
+const Props:=preload("res://game/sets/props.gd")
+const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
+	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.629,.949,-1.013)}
+var cinema
+var level:=false
+var car:Node3D
+var _scene:String
+var _returning:=false
+var _shot:Dictionary
+var _cast:Dictionary
+var _voices:Dictionary
+var _audio:=AudioStreamPlayer.new()
+var _bed:=AudioStreamPlayer.new()
+var _air:Array[AudioStreamPlayer]=[]
+var _saved:Dictionary
+var _speaker:=""
+var _start:=.0
+var _jaw:Array=[]
+var _round:Array=[]
+var _playing:=false
+var _age:=.0
+var _role:=""
+var _action:=.0
+var _scale:=.0
+var _farm:Node3D
+var _actors:Dictionary
+var _sleeves:Dictionary
+var _former_near:=.05
+var _former_far:=6000.
+var _lens:=ShaderMaterial.new()
+var _glass:MeshInstance3D
+var contact:Dictionary={}
+
+func setup(unit:Node) -> void:
+	cinema=unit
+	_returning=cinema.id=="end_weather_home"
+	_scene="storm" if _returning else cinema.id
+	_cast=cinema._cast
+	_voices=cinema.game.story.read("performances")
+	global_transform=cinema._frame
+	_former_near=cinema._camera.near
+	cinema._camera.near=.018
+	_former_far=cinema._camera.far
+	cinema._camera.far=760. if _scene=="storm" else (68. if _scene=="found" else 16.)
+	if DisplayServer.get_name()!="headless":
+		_lens.shader=preload("res://game/sets/glass.gdshader")
+		_lens.render_priority=-121
+		var card:=QuadMesh.new()
+		card.size=Vector2(2.,2.)
+		_glass=MeshInstance3D.new()
+		_glass.mesh=card
+		_glass.material_override=_lens
+		_glass.ignore_occlusion_culling=true
+		_glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glass.extra_cull_margin=10.
+		_glass.position.z=-.4
+		cinema._camera.add_child(_glass)
+	level=true
+	add_child(_audio)
+	add_child(_bed)
+	_audio.bus=&"Voices"
+	_bed.bus=&"World"
+	_audio.volume_db=-1.75
+	_playing=DisplayServer.get_name()!="headless"
+	if _scene=="storm":
+		car=cinema._set._car
+		Squad.rear_belt(car)
+		_breathe("hum",-25. if _returning else -12.)
+	else:
+		_farm=preload("res://game/sets/shelter.gd").new()
+		add_child(_farm)
+		_farm.setup(self,_scene)
+		_breathe("field",-14. if _scene=="found" else -26.)
+	for tag:String in _cast:
+		var p:Node3D=_cast[tag].person
+		_saved[tag]=[p.seat,p.perform]
+		p.detail(0)
+		if _scene=="storm" or tag=="me":
+			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
+		if tag=="zhou" or (tag=="lan" and _scene=="found"):
+			_sleeves[tag]=p._near[0].mesh
+			Squad.cuffs(p,true)
+		p.perform=_face.bind(tag)
+		p.seat=_sit.bind(tag)
+		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}
+
+
+func _sound(cue:String) -> AudioStreamOggVorbis:
+	return load("res://game/sets/lines/%s.ogg"%cue)
+
+
+func _breathe(name_:String,volume:float) -> void:
+	if not _playing:return
+	var stream:AudioStreamOggVorbis=_sound(name_).duplicate()
+	stream.loop=true
+	_bed.stream=stream
+	_bed.volume_db=volume
+	_bed.play()
+
+
+func effect(row:Array) -> void:
+	if not _playing:return
+	var a:=AudioStreamPlayer.new()
+	a.bus=&"World"
+	a.stream=_sound(row[1])
+	a.volume_db=float(row[2]) if row.size()>=3 else -12.
+	a.pitch_scale=float(row[3]) if row.size()>=4 else 1.
+	add_child(a)
+	_air.append(a)
+	a.play()
+
+
+func say(tag:String,key:String) -> float:
+	_start=cinema._time
+	_speaker=tag
+	_jaw=_voices[key][1]
+	_round=_voices[key][2]
+	if _playing:
+		_audio.stream=_sound(key)
+		_audio.play()
+	return minf(_shot.time-_start-.08,_voices[key][0]+.09)
+
+
+func cut(s:Dictionary) -> void:
+	_audio.stop()
+	_shot=s
+	_speaker=""
+	_jaw=[]
+	_round=[]
+	_role=s.get("beat",s.get("voice",""))
+	_scale=.0
+	# A hard cut is allowed within the same ambient take. Drop one-shot
+	# effects whose sources are now far behind us after skipping a shot.
+	for i in range(_air.size()-1,-1,-1):
+		var a:=_air[i]
+		if not a.playing or (s.get("mute",false) and a.stream.resource_path.get_file()!="toll.ogg"):
+			a.stop()
+			a.queue_free()
+			_air.remove_at(i)
+	if _scene=="storm":
+		contact.clear()
+		cinema._set.show_shot(s.get("set",{}),.0,.0)
+	if _farm:
+		contact.clear()
+		_farm.cut(_role)
+
+
+func beat(dt:float) -> void:
+	_age+=dt
+	_scale=clampf(cinema._time/float(_shot.time),0.,1.)
+	if _scene=="storm":
+		if _role=="cake":cinema._set.convoy._visor.visible=cinema._time>=1.68
+		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -14.
+		if _role in ["cross","two","gps"]:goal=-18.
+		if _returning: goal=-25.
+		_bed.volume_db=move_toward(_bed.volume_db,goal,16.*dt)
+	if _farm:_farm.tick(_role,cinema._time,_scale)
+	if _role=="empty" and _cast.has("me"):
+		# Tang's hand was braced against the seat. For the first
+		# instant after the flash there is nothing underneath him.
+		var at:float=cinema._time
+		_cast.me.node.position.y=cinema._frame.origin.y-2.3*pow(maxf(0.,at-.32),2.)
+
+
+func tremor() -> Vector3:
+	if not _scene=="storm" or _shot.get("calm",false):return Vector3.ZERO
+	var t:=_age
+	var weight:float=smoothstep(0.,15.,float(cinema._set._now.speed))*.002
+	if _role in ["brake","stop","ends"]: weight+=.024*exp(-3.8*absf(float(cinema._time)-.45))
+	return Vector3(sin(16.*t),sin(t*9.2)+cos(25.*t),cos(18.*t))*weight*float(cinema.game.settings.of("shake"))
+
+
+func _target(tag:String) -> Vector3:
+	var at:Variant=_shot.get("eyes_on",{}).get(tag,null)
+	if at is String and _cast.has(at):return _cast[at].person.head()
+	if at is Array:return global_transform*Vector3(at[0],at[1],at[2])
+	if _scene!="storm":return _farm.gaze(tag)
+	var hip:Vector3=SEATS[tag]
+	var front:Vector3=hip+Vector3(.014,.656,5.)
+	if _role in ["vanish","eli"]:
+		if tag=="me":front=Vector3(-.339,1.423,-.68)
+		if tag=="vega":front=Vector3(-.5,1.45,-.827)
+	elif _role in ["thread","belt","knife"]:
+		if tag=="pike":front=Vector3(.14,1.294,-.444)
+	elif _role in ["two","third"] and tag=="pike":front=Vector3(2.,1.7,-1.4)
+	elif _role in ["clock","wall","gate","desert"]:front=Vector3(1.8,2.61,6.)
+	return global_transform*front
+
+
+func _face(dt:float,tag:String) -> void:
+	var p:Node3D=_cast[tag].person
+	var target:=_target(tag)
+	p.look_at_point(target if target!=Vector3.INF else null)
+	var mouth:=.0
+	var purse:=.0
+	var smile:=.0
+	if _scene=="storm":
+		if tag=="owens":
+			match _role:
+				"ears","chopper","fridge": smile=.307
+				"why","cake": smile=.548
+				"four","candles": smile=.149
+		elif tag=="me" and _role in ["call","fridge","cake","four","candles"]: smile=.328
+		elif tag=="pike" and _role in ["ears","chopper","why","cake"]: smile=.211
+		elif tag=="dolan" and _role=="cake": smile=.115
+	var state:Dictionary=_actors[tag]
+	if _speaker==tag and not _jaw.is_empty():
+		var elapsed:float=cinema._time-_start
+		var index:=floori(elapsed*30.+.92)
+		if index>=0 and index<_jaw.size():
+			mouth=.0081*_jaw[index]
+			purse=.0058*_round[index]
+	state.mouth=lerpf(state.mouth,mouth,1.-exp(-39.*dt))
+	state.purse=lerpf(state.purse,purse,1.-exp(-29.*dt))
+	state.smile=lerpf(state.smile,smile,1.-exp(-3.8*dt))
+	var gap:float=state.mouth
+	var hinge:=.119
+	if p._v25_face:
+		hinge=p._v25_head.get_meta("hinge")
+		p._v25_face.set_blend_shape_value(2,gap)
+		p._v25_face.set_blend_shape_value(3,state.smile*(1.-gap*.57))
+		p._v25_face.set_blend_shape_value(4,state.purse)
+	p._bones.set_bone_pose_rotation(p._id.MJaw,Quaternion(Vector3.RIGHT,hinge*gap+.003))
+	if tag=="zhou" and _scene=="wake":
+		for s:String in ["L","R"]:
+			var at:Vector3=_farm._bowl.to_global(Vector3(.023,.038,.132 if s=="L" else -.132))
+			contact[s]=Squad.hold(p,s,at,_farm.global_basis.y)
+	if tag=="owens" and _scene=="storm" and car.visible:
+		var wheel:Node3D=cinema._set.convoy.wheel
+		for s:String in ["L","R"]:
+			var grip:=Vector3(.168 if s=="L" else -.168,.054,.0)
+			var shaft:=Vector3(-grip.y,grip.x,0.)
+			contact[s]=Squad.hold(p,s,wheel.to_global(grip),wheel.global_basis*shaft,true)
+	if _scene=="found" and tag=="me":p._lids(.982,.22)
+	if _scene=="found" and tag=="lan" and _role=="feel" and cinema._time>.89:
+		# Take his breathing through the cloth. Follow the chest on
+		# each breath instead of keeping her hand fixed in space.
+		var patient:Node3D=_cast.me.person
+		var sternum:Transform3D=patient._world()*patient._bones.get_bone_global_pose(patient._id.Spine2)
+		var to:=sternum*Vector3(-.083,.061,.203)
+		var here:Vector3=p._world()*p._hand("L").origin
+		contact.pulse=Squad.hold(p,"L",here.lerp(to,smoothstep(.89,1.44,cinema._time)),global_basis.x,true)
+	if _scene=="wake" and tag=="me":
+		if _role=="bowl":p._lids(1.-smoothstep(.74,2.,cinema._time),.04)
+		if _role=="easy":p._lids(.47*exp(-9.*absf(cinema._time-1.08)),.17)
+	if p._v25_face:
+		var stress:=.0
+		if _scene=="storm": stress=cinema._set._now.storm
+		else:stress=.27 if _scene=="wake" else .65
+		p._v25_face.set_blend_shape_value(1,clampf(stress*.39+gap*.128,.0,.87))
+
+
+func _sit(tag:String) -> Dictionary:
+	if _scene!="storm": return _farm.seat(tag)
+	var hip:Vector3=SEATS[tag]
+	var t:=_age+float(SEATS.keys().find(tag))*.37
+	var brake:float=cinema._set._now.get("brake",.0)
+	var lean:=.044+sin(3.14*t)*.012+brake*.34
+	var left:=hip+Vector3(.155,.164,.327)
+	var right:=hip+Vector3(-.14,.12,.329)
+	var lf:=hip+Vector3(.162,-.329,.46)
+	var rf:=hip+Vector3(-.162,-.327,.46)
+	var fist:=.46
+	var twist:=.0
+	var source:Transform3D=car.global_transform
+	match tag:
+		"owens":
+			# Both hands brace on the rim. He resists the brake a
+			# little sooner than the passengers in the rear of the truck.
+			lean-=brake*.147
+			var steering:Node3D=cinema._set.convoy.wheel
+			var turn:Transform3D=source.affine_inverse()*steering.global_transform
+			left=turn*Vector3(.166,.048,-.065)
+			right=turn*Vector3(-.168,.044,-.065)
+			fist=.77
+			rf.z+=.085*(1.-brake)
+		"pike":
+			lean+=.173
+			right=Vector3(-.153,1.166,-1.07)
+			left=Vector3(.294,1.018,-1.099)
+			if _role=="thread":
+				right.x+=sin(_scale*TAU*2.)*.031
+				left.y+=sin(_scale*TAU*2.)*.028
+		"me":
+			if _role in ["knife","belt","thread"]: twist=.298
+			if _role in ["brake","stop","bell","net","signal","keys","eli","vanish","danny","empty"]:
+				left=Vector3(-.283,1.385,-.687)
+				left.x+=.047*sin(_age*2.45)
+				left.y+=.058*sin(_age*2.14)
+				fist=.11
+		"vega":
+			if _role in ["ears","chopper","call","fridge","why","cake","four","candles"]:
+				lean+=.251
+				twist=-.309
+				right=Vector3(.386,1.149,-.677)
+			elif _role in ["gps","two"]:right=hip+Vector3(-.21,.41,.252)
+		"dolan":
+			if _role in ["two","line","net","signal","keys"]:
+				right=hip+Vector3(-.17,.437,.16)
+				fist=.63
+	if _returning:
+		var reach:=1.-smoothstep(1.,3.36,_age)
+		if tag=="me":
+			lean+=reach*.25
+			left=left.lerp(Vector3(-.32,1.327,-.725),reach)
+			fist=.24
+			if _role in ["home_buried","home_promise","home_visit"]:lean+=.105
+		else:
+			# Dolan braces against the empty driver's seat and turns
+			# in the passenger seat, having heard Tang behind him.
+			var away:=.58 if _role=="home_missing" else 1.
+			var turn:=away*smoothstep(.46,2.71,_age)
+			twist=turn*.79
+			lean+=turn*.067
+			left=left.lerp(hip+Vector3(.507,.388,-.119),turn)
+			right=right.lerp(hip+Vector3(-.011,.161,.261),turn)
+			fist=.28
+	if _role in ["danny","empty"]:
+		source=global_transform
+		var gone:float=cinema._time
+		hip+=Vector3(.0,.32,.0)
+		if _role=="empty":
+			hip.y-=minf(.857,.5*9.8*pow(maxf(0.,gone-.31),2.))
+			lean-=minf(.93,gone*.66)
+		left=hip+Vector3(.346,.41,.307)
+		right=hip+Vector3(-.347,.14,.374)
+		lf=hip+Vector3(.221,-.479,.477)
+		rf=hip+Vector3(-.14,-.342,.667)
+	return {"w":1.,"ahead":PI,"hip":source*hip,"lean":lean,"turn":.0,"twist":twist,"fist":fist,
+		"tilt":.026*cos(.93*t),"nod":.016*sin(t*2.32)+_answer(tag),
+		"L":source*left,"R":source*right,"lf":source*lf,"rf":source*rf,
+		"le":Vector3(.38,-.86,-.73),"re":Vector3(-.38,-.86,-.73),"lk":Vector3(.24,.35,1.),"rk":Vector3(-.24,.35,1.)}
+
+
+# Dolan answers the last question with a single deliberate nod.
+func _answer(tag:String) -> float:
+	if tag!="dolan" or _role!="home_answer":return 0.
+	var t:float=cinema._time
+	return .165*(smoothstep(.77,1.19,t)-smoothstep(1.24,1.97,t))
+
+
+func lens(distance:float) -> void:
+	if not _glass: return
+	var cam:Camera3D=cinema._camera
+	var tear:=.0
+	if _role=="vanish" and _cast.has("me"):
+		var p:Node3D=_cast.me.person
+		var at:Vector3=p._world()*p._hand("L").origin
+		if not cam.is_position_behind(at):
+			var uv:Vector2=cam.unproject_position(at)/cam.get_viewport().get_visible_rect().size
+			_lens.set_shader_parameter("hand",uv.clamp(Vector2(.09,.08),Vector2(.91,.92)))
+		tear=smoothstep(.04,1.,_scale)
+	var iris:=lerpf(.98,.17,smoothstep(1.75,9.,distance))
+	if _role in ["cake","candles","clock","thread","gate","bowl","home_promise","home_elapsed","home_visit"]:iris*=.38
+	_lens.set_shader_parameter("focal",maxf(.12,distance-.04))
+	_lens.set_shader_parameter("aperture",iris)
+	_lens.set_shader_parameter("grade",.0 if _scene=="storm" else 1.)
+	_lens.set_shader_parameter("shear",tear)
+	_lens.set_shader_parameter("after_light",.82*(1.-smoothstep(.0,.62,cinema._time)) if _role=="danny" else .0)
+	_lens.set_shader_parameter("clock",_age)
+
+
+func close() -> void:
+	if _glass:
+		_glass.hide()
+		_glass.queue_free()
+	cinema._camera.far=_former_far
+	cinema._camera.near=_former_near
+	for tag:String in _saved:
+		var c:Dictionary=_cast[tag]
+		if is_instance_valid(c.person):
+			if tag in _sleeves: c.person._near[0].mesh=_sleeves[tag]
+			c.person.seat=_saved[tag][0]
+			c.person.perform=_saved[tag][1]
+			c.person.look_at_point(null)
+	_audio.stop()
+	_bed.stop()
+	for a in _air:a.stop()
+	if _farm:_farm.close()
+

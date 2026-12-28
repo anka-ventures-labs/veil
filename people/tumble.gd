@@ -15,6 +15,13 @@ const NAMES := ["Pelvis", "Spine2", "Neck", "Head", "L UpperArm", "R UpperArm", 
 enum { P, C, N, H, SL, SR, EL, ER, WL, WR, HL, HR, KL, KR, AL, AR }
 ## Metres of flesh about each point.
 const THICK := [0.12, 0.13, 0.07, 0.10, 0.08, 0.08, 0.05, 0.05, 0.045, 0.045, 0.10, 0.10, 0.065, 0.065, 0.06, 0.06]
+# The fitted rigs have a longer neck-to-crown offset. The head
+# particle is above the eyes and hands end beyond the wrist particles.
+# Account for this *before* posing the rendered skeleton.
+const FITTED := [.141,.166,.134,.166,.152,.152,.084,.084,.079,.079,.11,.11,.079,.079,.096,.096]
+var fitted:=false
+var drift:=Vector3.ZERO
+var support
 ## What moves less for the same blow.
 const HEAVY := [3.0, 3.0, 1.5, 1.2, 1.6, 1.6, 0.7, 0.7, 0.5, 0.5, 2.2, 2.2, 1.3, 1.3, 0.8, 0.8]
 const STICKS := [[P, C], [C, N], [N, H], [SL, SR], [C, SL], [C, SR], [N, SL], [N, SR], [P, HL], [P, HR], [HL, HR], [C, HL], [C, HR], [SL, HR], [SR, HL], [SL, HL], [SR, HR], [P, SL], [P, SR],
@@ -34,6 +41,7 @@ var _id := PackedInt32Array()
 
 ## `push` metres a second, given most to what is near `where`.
 func _init(bones: Skeleton3D, world: Transform3D, speed: Vector3, push: Vector3, where: Vector3) -> void:
+	drift=speed
 	for n: String in NAMES:
 		var i := bones.find_bone(n)
 		_id.append(i)
@@ -67,7 +75,12 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 			var b: int = STICKS[s][1]
 			_hold(a, b, _long[s])
 		for s: Array in APART:
-			if at[s[0]].distance_to(at[s[1]]) < s[2]: _hold(s[0], s[1], s[2])
+			var separation: float = s[2]
+			if fitted:
+				if s[0] in [SL, SR]: separation = .166
+				if s[0] in [HL, HR]: separation = .261
+			if at[s[0]].distance_to(at[s[1]]) < separation: _hold(s[0], s[1], separation)
+		if support:support.relax(self)
 		_joints()
 	for i in at.size():
 		_meet(i, space)
@@ -91,13 +104,24 @@ func _joints() -> void:
 	var hips := _basis(at[HL] - at[HR], at[C] - at[P])
 	var chest := _basis(at[SL] - at[SR], at[N] - at[C])
 	for row: Array in [[HL, KL, AL, hips.z], [HR, KR, AR, hips.z], [SL, EL, WL, -chest.z], [SR, ER, WR, -chest.z]]:
+		# An elbow in a closed guard can be well in front of the
+		# ribcage. Its hinge follows the humerus, not the chest.
+		if fitted and row[1] in [EL, ER]: continue
 		var on := Geometry3D.get_closest_point_to_segment(at[row[1]], at[row[0]], at[row[2]])
 		var wrong: float = (at[row[1]] - on).dot(row[3])
-		if wrong < 0.0: at[row[1]] -= (row[3] as Vector3) * wrong * 1.2
+		if wrong < 0.0:
+			var adjust := -(row[3] as Vector3) * wrong
+			if fitted:
+				adjust *= .39
+				# A pose correction must not manufacture a velocity.
+				was[row[1]] += adjust
+				at[row[1]] += adjust
+			else:
+				at[row[1]] += adjust * 1.2
 
 
 func _meet(i: int, space: PhysicsDirectSpaceState3D) -> void:
-	var r: float = THICK[i]
+	var r: float = FITTED[i] if fitted else THICK[i]
 	var way := at[i] - was[i]
 	var ask := PhysicsRayQueryParameters3D.create(was[i], at[i] + way.normalized() * r, 1)
 	var hit := space.intersect_ray(ask)
@@ -145,13 +169,15 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 	bones.set_bone_pose_rotation(_id[H], (neck.inverse() * head).get_rotation_quaternion())
 	for row: Array in [["L", SL, EL, WL], ["R", SR, ER, WR]]:
 		var clav := bones.find_bone(row[0] + " Clavicle")
-		var arm := _limb(p[row[1]], p[row[2]], p[row[3]], bones, _id[row[2]], _id[row[3]], -chest.z, Vector3(0, 0, -1))
 		bones.set_bone_pose_rotation(clav, Quaternion.IDENTITY)
+		var upper:Vector3=bones.get_bone_global_pose(_id[row[1]]).origin if fitted else p[row[1]]
+		var arm := _limb(upper, p[row[2]], p[row[3]], bones, _id[row[2]], _id[row[3]], -chest.z, Vector3(0, 0, -1),fitted)
 		bones.set_bone_pose_rotation(_id[row[1]], (chest.inverse() * (arm[0] as Basis)).get_rotation_quaternion())
 		bones.set_bone_pose_rotation(_id[row[2]], ((arm[0] as Basis).inverse() * (arm[1] as Basis)).get_rotation_quaternion())
 		bones.set_bone_pose_rotation(_id[row[3]], Quaternion.IDENTITY)
 	for row: Array in [["L", HL, KL, AL], ["R", HR, KR, AR]]:
-		var leg := _limb(p[row[1]], p[row[2]], p[row[3]], bones, _id[row[2]], _id[row[3]], hips.z, Vector3(0, 0, 1))
+		var thigh:Vector3=bones.get_bone_global_pose(_id[row[1]]).origin if fitted else p[row[1]]
+		var leg := _limb(thigh, p[row[2]], p[row[3]], bones, _id[row[2]], _id[row[3]], hips.z, Vector3(0, 0, 1),fitted)
 		var up := (hips.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
 		var low := ((leg[0] as Basis).inverse() * (leg[1] as Basis)).get_rotation_quaternion()
 		bones.set_bone_pose_rotation(_id[row[1]], up)
@@ -162,13 +188,41 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 			bones.set_bone_pose_rotation(bones.find_bone("Hem " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(low, cloth[1]))
 
 
-static func _limb(a: Vector3, b: Vector3, c: Vector3, bones: Skeleton3D, lower: int, end: int, pole: Vector3, rest_pole: Vector3) -> Array:
+static func _limb(a: Vector3, b: Vector3, c: Vector3, bones: Skeleton3D, lower: int, end: int, pole: Vector3, rest_pole: Vector3, fit:=false) -> Array:
 	var on := Geometry3D.get_closest_point_to_segment(b, a, c)
 	var side := b - on
 	# Straight, it keeps the side the joint has by nature.
 	side = pole.lerp(side.normalized(), clampf(side.length() / 0.05, 0.0, 1.0)) if side.length() > 0.001 else pole
 	var one := bones.get_bone_rest(lower).origin
 	var two := bones.get_bone_rest(end).origin
+	# A shoulder particle follows a rounded outline. The real socket
+	# can be centimetres away. Solve from the rendered socket, keeping
+	# the hand or heel at the point that actually touched the ground.
+	if fit:
+		var axis := a.direction_to(c)
+		var l:=one.length()
+		var m:=two.length()
+		var d:=clampf(c.distance_to(a),absf(l-m)+.02,l+m-.001)
+		var along:=(d*d+l*l-m*m)/(2.*d)
+		var bend:=side.slide(axis)
+		if bend.length_squared()<.0001:bend=pole.slide(axis)
+		var mid:=a+axis*along
+		var r:=sqrt(maxf(.0,l*l-along*along))
+		var at_joint:=mid+bend.normalized()*r
+		if at_joint.y < b.y-.019:
+			# Roll around the shoulder-wrist axis until the elbow
+			# clears the surface its particle landed on.
+			var up:=Vector3.UP.slide(axis)
+			if up.length_squared()>.001:
+				var v:=clampf((b.y-.019-mid.y)/maxf(.001,r*up.length()),-1.,1.)
+				var out:=up.normalized()
+				var across:=axis.cross(out)
+				if across.dot(bend)<.0:across=-across
+				var guide:=out*v+across*sqrt(maxf(.0,1.-v*v))
+				at_joint=mid+guide*r
+				side=guide
+		b=at_joint
+		c=a+axis*d
 	return [_frame(b - a, side) * _frame(one, rest_pole).transposed(), _frame(c - b, side) * _frame(two, rest_pole).transposed()]
 
 

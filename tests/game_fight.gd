@@ -431,6 +431,9 @@ func _bow() -> void:
 	var p: Node3D = game.player
 	game.state.bag.merge({"crossbow": 1, "bolt": 4}, true)
 	game.equip("crossbow")
+	check(game.in_hand()!="crossbow", "finding a crossbow does not teach its use")
+	game.state.missions.done.append("butts")
+	game.equip("crossbow")
 	await seconds(0.2)
 	await tap("reload")
 	await seconds(2.8)

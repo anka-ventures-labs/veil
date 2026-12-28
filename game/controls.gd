@@ -52,6 +52,7 @@ const ACTIONS := {
 	"bag": ["Inventory", ["key:73"], ["pad:13"]],
 	"map": ["Map", ["key:77"], ["pad:4"]],
 	"missions": ["Missions", ["key:74"], []],
+	"manual": ["Lessons", ["key:75"], []],
 	"dress": ["Change clothes", ["key:79"], []],
 	"craft": ["Crafting", ["key:66"], []],
 	"wait": ["Let time pass", ["key:90"], []],
@@ -65,7 +66,7 @@ const GROUPS := [
 	["Move", ["forward", "back", "left", "right", "run", "jump", "crouch", "use", "horse", "whistle", "glass", "goggles", "heal"]],
 	["Shoot", ["aim", "fire", "scope", "zoom_in", "zoom_out", "run", "reload", "lean_left", "lean_right", "zero_up", "zero_down", "throw"]],
 	["Fight and weapons", ["fire", "reload", "counter", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
-	["Menus", ["bag", "map", "missions", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
+	["Menus", ["bag", "map", "missions", "manual", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
 const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}
 
@@ -121,7 +122,12 @@ static func name_of(word: String) -> String:
 	match word.get_slice(":", 0):
 		"key" when code.to_int() == KEY_ALT and OS.get_name() == "macOS": return "Option"
 		"key" when code in ["44", "46", "47"]: return {"44": ",", "46": ".", "47": "?"}[code]
-		"key": return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(code.to_int() as Key) if DisplayServer.get_name() != "headless" else code.to_int() as Key)
+		"key":
+			var key := code.to_int() as Key
+			# Web has no keyboard layout lookup. Show the physical binding.
+			if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+				key = DisplayServer.keyboard_get_keycode_from_physical(key)
+			return OS.get_keycode_string(key)
 		"mouse": return {"1": "Left mouse", "2": "Right mouse", "3": "Middle mouse", "4": "Wheel up", "5": "Wheel down"}.get(code, "Mouse " + code)
 		"pad": return PAD_NAMES.get(code.to_int(), "Pad " + code)
 	return AXIS_NAMES.get(code, "Axis " + code)
@@ -132,6 +138,18 @@ static func hint(action: String) -> String:
 	var list := words(action, 1 if pad else 0)
 	if list.is_empty(): list = words(action, 0)
 	return name_of(list[0]) if not list.is_empty() else "Unbound"
+
+
+## Show the actual movement bindings on an aiming prompt.
+static func movement() -> String:
+	if pad: return "Left stick"
+	var keys := PackedStringArray()
+	for action in ["forward", "left", "back", "right"]:
+		var key := hint(action)
+		if key.length() > 1 and key not in ["Up", "Left", "Down", "Right"]: return "Move"
+		keys.append(key)
+	if keys == PackedStringArray(["Up", "Left", "Down", "Right"]): return "Arrow keys"
+	return "".join(keys)
 
 
 ## Shared bindings are resolved by context, including LT for melee or aiming.

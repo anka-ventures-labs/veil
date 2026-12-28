@@ -5,7 +5,7 @@ extends "res://tests/game_riding.gd"
 ## has won. With the keys, in the city itself.
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act4.gd -- world [_stranger _chase _race _ears _ship _theatre _stage _ends _gate _moves _wagon _seen]
 
-var _mains := ["green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]
+var _mains := ["green_flag", "grain_ship", "roof_runner", "ear_qi", "fish_cart", "ears", "reader", "teachers_box", "thunder_master", "curtain", "long_step", "stage_lessons", "stage_part", "steward"]
 
 
 func play() -> void:
@@ -19,14 +19,15 @@ func _at(id: String, step: String, hour := 10.0) -> void:
 	let_go()
 	await fresh(hour)
 	await empty_streets()
-	game.gossip.rows.clear()
+	if id=="green_flag":game.gossip.rows=game.gossip.rows.filter(func(row:Dictionary)->bool:return row.id=="capital_grain")
+	else: game.gossip.rows.clear()
 	var r: Dictionary = game.missions.row(id)
-	var done: Array = game.missions.rows.filter(func(m: Dictionary) -> bool: return not m.get("side", false) and int(m.act) < 4 or m.id == "river_road").map(func(m: Dictionary) -> String: return m.id)
+	var done: Array = game.missions.rows.filter(func(m: Dictionary) -> bool: return not m.get("side", false) and int(m.act) < 4 or m.id in ["string","river_road","passage"]).map(func(m: Dictionary) -> String: return m.id)
 	done += _mains.slice(0, _mains.find(id)) if _mains.has(id) else _mains.slice(0, 6)
 	game.state.missions = {"at": {id: 0}, "done": done, "act": int(r.act), "told": 4, "followed": id, "closed": [1, 2, 3]}
 	for f: String in ["bai.list", "ferryman.bed", "yan.met", "feng.met"]: if id != "green_flag" and (id != "roof_runner" or f != "yan.met"): game.state.facts[f] = true
 	game.state.facts["has.knife"] = true
-	if not id in ["green_flag", "roof_runner", "ears"]: for f: String in ["ear.qi", "ear.ping", "ear.wen"]: game.state.facts[f] = true
+	if not id in ["green_flag", "roof_runner", "ear_qi","fish_cart","ears"]: for f: String in ["ear.qi", "ear.ping", "ear.wen"]: game.state.facts[f] = true
 	game.court.settle()
 	game.missions.go(id, step)
 	game._second()
@@ -92,21 +93,25 @@ func _stranger() -> void:
 	await _at("green_flag", "inn")
 	var from: Vector3 = game.spot("ship_stop", [0, 0, 2])
 	await put(from)
-	for step: String in ["inn", "lu", "store"]:
+	for step: String in ["inn","weigh", "lu", "store"]:
 		check(now("green_flag") == step, "the next is %s" % step, now("green_flag"))
 		game.guide.look()
 		check(game.guide.route.size() > 2, "%s: a line leads there" % step, [game.guide.metres, game.guide.goal().get("does")])
 		game.player.puppet = true
 		var there: bool = await walk_to(game.ways.nearest(game.guide.goal().at), true, 1.4, 260.0)
+		if step=="weigh":
+			check(await until(func()->bool:return game.state.know("quay.tally"),38.), "hears the discrepancy", game.player.global_position)
+			await seconds(.46)
+			continue
 		if step == "store":
 			await seconds(0.6)
 			break
 		check(there and game.reach.wanted(game.reach.use), "%s: walked, and E is the talk" % step, [game.player.global_position.snappedf(0.1), game.reach.use.get("label", "")])
 		game.reach.use.act.call()
 		await seconds(0.3)
-		check(await _say(["Then I was", "Thank you"] if step == "inn" else ["That's it", "Thank you"]), "%s: talked to" % step, _words())
+		check(await _say(["Then I was", "Thank you", "I might","And if","Keep the page"] if step == "inn" else ["That's it", "What happened","They’re still","Thank you","I’ll find"]), "%s: talked to" % step, _words())
 		await seconds(0.5)
-	check(game.missions.done("green_flag") and game.missions.doing("roof_runner"), "with the green flag over him, and on", game.state.missions.at)
+	check(game.missions.done("green_flag") and game.missions.doing("grain_ship"), "with the green flag over him, and on", game.state.missions.at)
 
 
 ## Up the ladder as a hand on the keys goes.
@@ -168,12 +173,12 @@ func _chase() -> void:
 	check(game.reach.wanted(game.reach.use) and "yan" in str(game.reach.use.get("label", "")).to_lower() or "runner" in game.reach.use.get("label", ""), "E talks to her", game.reach.use.get("label", ""))
 	game.reach.use.act.call()
 	await seconds(0.2)
-	check(await _say(["Whose", "I'm here", "It isn't", "Read the"]), "and she gives the letter", _words())
+	check(await _say(["Whose", "I'm here", "It isn't", "Who signed","Read the"]), "and she gives the letter", _words())
 	await until(func() -> bool: return game.page == "read", 3.0)
 	check(game.reading == "cao_letter", "which is read", game.reading)
 	game.open("")
 	await seconds(0.8)
-	check(game.missions.doing("ears"), "the next mission", game.state.missions.at)
+	check(game.missions.doing("ear_qi"), "the next mission", game.state.missions.at)
 	game.wait_until(10.0, false)
 	await seconds(0.4)
 	yan = game.court.who("yan")
@@ -209,14 +214,14 @@ func _race() -> void:
 
 func _ears() -> void:
 	part("What those do for him whom he has won")
-	await _at("ears", "men")
+	await _at("ear_qi", "men")
 	check(game.scenes.standing("collectors") == [2, 2], "two men behind the tower")
 	await put(game.ways.nearest(game.scenes.middle("collectors") + Vector3(3, 0, -4)))
 	await until(func() -> bool: return game.scenes._meant("collectors").any(func(m: Node3D) -> bool: return m.mind == m.Mind.HUNT), 6.0)
 	check(await _beat("collectors", 60.0), "beaten with the hands")
 	check(game.watch.heat().level == 0, "and no star for it", game.watch.heat())
 	await seconds(0.5)
-	check(now("ears") == "qi_back", "back to Qi", now("ears"))
+	check(now("ear_qi") == "qi_back", "back to Qi", now("ear_qi"))
 	var w: Node = game.watch
 	check(is_equal_approx(w.helped(), 1.0), "as yet nobody helps")
 	game.state.facts["ear.qi"] = true
@@ -307,7 +312,7 @@ func _ship() -> void:
 	for i in 12:
 		await seconds(0.2)
 		if game.page == "talk":
-			for words: String in ["Yes. Go", "Give him", "Owens is dead"]: if await _say([words]): break
+			for words: String in ["Yes. Go", "Keep it.", "Give him", "Owens is dead"]: if await _say([words]): break
 		elif game.page != "" or not game.tales.is_empty(): await see_through()
 		elif not game.state.know("pike.with"): game.talk(pike)
 	await seconds(0.5)
@@ -339,6 +344,8 @@ func _theatre() -> void:
 	check(await walk_to(game.ways.nearest(game.guide.goal().at), false, 1.0, 90.0), "up the stairs on foot", game.player.global_position.snappedf(0.1))
 	await seconds(0.5)
 	check(now("curtain") == "seat", "in a farmer's coat it does not count", now("curtain"))
+	await seconds(5.5)
+	check(game.gossip.hearing().is_empty() and not game.state.know("guild.heard"),"nobody talks business to an uninvited man")
 	game.story.apply(["wear silk"])
 	await seconds(0.5)
 	check(now("curtain") == "ear" and (game.tales.has("theatre_play") or game.cinema.id == "theatre_play"), "in silk the play begins", [now("curtain"), game.tales, game.cinema.id])
@@ -458,24 +465,20 @@ func _gate() -> void:
 func _moves() -> void:
 	part("What Sai Feng teaches")
 	await _at("stage_lessons", "throw", 12.0)
-	game.state.bag.coin = 40
-	for row: Array in [["throw", "Hip"], ["spin", "Dragon"], ["twin", "Two Swords"]]:
-		await put(game.ways.nearest(game.court.who("feng").global_position + Vector3(1.1, 0, 0)))
-		game.talk(game.court.who("feng"))
-		check(await _say(["Teach me", row[1]]), "%s is offered" % row[1], _words())
-		check(game.fight.drill.get("id", "") == row[0], "and begun", [game.fight.drill, game.player.wields])
-		game.player.puppet = false
-		var keys: String = game.fight.moves.filter(func(m: Dictionary) -> bool: return m.id == row[0])[0].keys
-		for k in 6:
-			if game.fight.drill.is_empty(): break
-			await seconds(1.1)
-			for c: String in keys:
-				await tap("fire" if c == "L" else "reload")
-				await until(func() -> bool: return game.fight._wait <= 0.0, 2.0)
-		game.player.puppet = true
-		check(game.state.know("move." + row[0]), "three times, and it is his", game.fight.drill)
-	await seconds(0.6)
-	check(now("stage_lessons") == "back" and int(game.state.bag.sword) >= 2, "all three", [now("stage_lessons"), game.state.bag.get("sword")])
+	game.state.bag.coin=0
+	game.state.facts["move.flight"]=true
+	game.state.facts["move.palm"]=true
+	await put(game.ways.nearest(game.spot("opera_back",[-2,0,-2])))
+	for lesson:Array in [["throw","HL"],["spin","LLLH"],["twin","LLH"]]:
+		if not await learn_part(lesson[0],lesson[1]):return
+	await seconds(2.)
+	check(now("stage_lessons")=="back" and not game.yard.live(),"three real hits and the borrowed weapons go back",[now("stage_lessons"),game.in_hand()])
+	await put(game.ways.nearest(game.court.who("feng").global_position + Vector3(1.1,0,0)))
+	game.talk(game.court.who("feng"))
+	check(await _say(["Thank you"]),"the real pair is a gift",_words())
+	await seconds(.75)
+	await see_through()
+	check(game.state.has("sword",2) and not game.state.has("coin"),"he can afford every lesson",game.state.bag)
 	part("What they do")
 	var p: Node3D = game.player
 	await put(Vector3(58, 0.1, 74))
@@ -509,7 +512,12 @@ func _moves() -> void:
 	part("Her play")
 	await _at("stage_part", "play", 19.5)
 	check(game.scenes.standing("play") == [4, 4], "four actors on the stage", game.scenes.standing("play"))
+	game.state.give("sword",1)
+	game.equip("sword")
 	await put(game.ways.nearest(game.spot("opera_stage", [0, 1.2, 3.0])))
+	await seconds(.25)
+	await tap("slot5")
+	check(game.in_hand()=="" and game.missions.capital.performing(),"weapons remain in the wings",game.in_hand())
 	check(await _beat("play", 90.0), "beaten with the hands, on the stage")
 	await seconds(0.6)
 	check(now("stage_part") == "back" and game.watch.heat().level == 0, "nobody calls the guards", [now("stage_part"), game.watch.heat()])
@@ -530,6 +538,9 @@ func _wagon() -> void:
 	check(game.reach.wanted(game.reach.use), "E opens it", game.reach.use.get("label", ""))
 	var had: int = game.state.bag.coin
 	game.reach.use.act.call()
+	await until(func() -> bool: return game.page=="read",5.)
+	check(game.page=="read" and game.story.holds(["paper wagon_names"]),"read the pay list first",game.page)
+	await see_through()
 	await until(func() -> bool: return now("tax_wagon") == "back", 6.0)
-	check(int(game.state.bag.coin) == had + 40, "40 silver", game.state.bag.coin)
+	check(now("tax_wagon")=="back" and game.state.know("wagon.open") and int(game.state.bag.coin)==had, "the forty silver stay sealed until Nara sees the names", game.state.bag.coin)
 	land = "capital"

@@ -127,22 +127,37 @@ func _confidence() -> void:
 	await put(game.ways.nearest(lan.global_position))
 	game.player.global_position = lan.global_position + Vector3.RIGHT
 	game.endings_too = true
-	game.state.bonds.lan = 4
+	game.state.bonds.lan = 10
+	game.state.facts["lan.met"] = true
+	game.talk(lan)
+	game.speak("")
+	check(game.endings.is_empty() and game.regard.much("lan")==1, "farming points cannot make people close")
 	for level: int in [2, 4]:
 		var name_ := "confidence_lan_%d" % level
+		game.state.day += 1
+		game.state.missions.done.append("first_horse" if level == 2 else "the_threshold")
 		game.talk(lan)
-		game.speak("")
+		var offer: Dictionary = game.regard.visits.offer("lan")
+		game.choose(offer)
+		if level==4: game.choose(game.choices()[0])
 		check(game.endings == [name_] and name_ in game.packed().pending_story, "one earned memory waits for each goodbye", game.endings)
 		await seconds(0.12)
 		check(game.cinema.id == name_, "the memory plays when the conversation closes", game.cinema.id)
 		game.cinema.skip()
 		game.cinema.skip()
 		check(game.state.know(name_) and game.page == "", "skipping still records this conversation")
-	game.regard.goodbye(lan)
+	game.regard.visits.share("lan")
 	check(game.endings.is_empty(), "a third goodbye does not repeat a memory")
 	game.endings_too = false
 	game.talk(game.court.who("qing"))
-	check(game.cinema.id == "measure", "Qing demonstrates the shot when the player actually meets her")
+	check(game.cinema.id != "measure" and not game.state.know("qing.met"),"a passer-by cannot learn her name early")
+	game.speak("")
+	game.state.missions.told=2
+	game.state.missions.act=2
+	game.missions.begin("measure")
+	await seconds(.1)
+	game.talk(game.court.who("qing"))
+	check(game.cinema.id == "measure", "Qing catches the lie when the salt investigation leads to the gate", [game.cinema.id,game.talking,game.tales])
 	game.cinema.finish()
 	check(game.page == "talk" and game.talking.id == "qing", "the conversation resumes after her demonstration")
 	game.speak("")
@@ -159,6 +174,8 @@ func _two_records() -> void:
 	for i in 2:
 		await fresh()
 		var m: RefCounted = game.missions
+		game.state.missions.act = 5
+		game.state.missions.told = 5
 		m.begin("witnesses")
 		await _complete_action(m.step_of("witnesses").use[0])
 		m.choose("witnesses", ["burn", "keep"][i])
@@ -172,9 +189,12 @@ func _two_records() -> void:
 func _return_to_the_farm() -> void:
 	part("Returning the grain and leaving a record")
 	await fresh()
+	game.state.missions.act = 5
+	game.state.missions.told = 5
+	game.state.fates["zhao"] = "persuaded"
 	var m: RefCounted = game.missions
-	for id: String in ["receipts", "seed_return", "owens_letter"]:
-		m.begin(id)
+	for id: String in ["receipts", "owens_letter", "seed_return"]:
+		if not m.doing(id): m.begin(id)
 		for step: Dictionary in m.row(id).steps:
 			await _complete_action(step.use[0])
 		check(m.done(id) and game.cinema.ending(id).size() == 1, "a film closes " + id)
@@ -203,6 +223,8 @@ func _last_call() -> void:
 		check(m.now("weather").use[0] == use, "journal and field agree on " + route)
 		game.endings_too = true
 		game.story.apply(use.do)
+		check(game.page == "crossing" and not m.done("weather"), "a deliberate last choice")
+		m.winter.confirm()
 		m.look()
 		check(m.done("weather") and game.endings == ["end_weather_" + route, route], "the choice queues a film before the last page", game.endings)
 		var saved: Dictionary = game.packed()
@@ -269,6 +291,9 @@ func _six_chests() -> void:
 		game.state.facts["count.copied"] = true
 		game.state.missions.done.append("chair")
 		game.missions.look()
+		check(not game.missions.doing("six_chests"), "Su still needs to hear what happened at the palace")
+		game.state.missions.done.append_array(["first_cart","last_cup"])
+		game.missions.look()
 		var id := "six_chests"
 		check(game.missions.doing(id) and game.missions.time_left(id) <= 0.0, "the boat waits until the notice is read")
 		await _complete_action(game.missions.step_of(id).use[0])
@@ -312,7 +337,9 @@ func _capital_milestones() -> void:
 		game.player.global_position = who.global_position + Vector3.RIGHT
 		game.state.bonds[id] = 8
 		for level in [2, 4, 6, 8]:
-			game.regard.goodbye(who)
+			game.state.day += 1
+			game.state.missions.done.append(game.regard.visits.paths[id].after[int(level / 2.0) - 1])
+			game.regard.visits.share(id)
 			var key := "confidence_%s_%d" % [id, level]
 			check(game.endings == [key] and game.cinema.has(key), "remember " + key, game.endings)
 			game.endings.clear()

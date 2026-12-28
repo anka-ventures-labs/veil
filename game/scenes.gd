@@ -91,6 +91,12 @@ func actor(tag: String) -> Node3D:
 func set_up(id: String, own := {}, here := Vector3.INF) -> void:
 	if stages.has(id): return
 	var row: Dictionary = own if not own.is_empty() else _book[id]
+	if id == "levy" and own.is_empty() and game.ford.modern():
+		row = row.duplicate(true)
+		row.erase("stays")
+		row.erase("leaves")
+		row.erase("says")
+		row.things = [{"tag":"jar", "prop":"wine_jar_one", "place":"farm_yard", "off":[-0.6,0,-0.4]}]
 	_here = here
 	var s := {"row": row, "who": {}, "things": {}, "time": 0.0, "said": 0, "over": false}
 	stages[id] = s
@@ -107,6 +113,9 @@ func _enter(id: String, s: Dictionary, a: Dictionary) -> void:
 	var who := _watchman(a, at) if a.is == "watch" else _somebody(a, at)
 	who.title = a.title
 	who.set_meta("stage", "%s.%s" % [id, a.tag])
+	if s.row.get("guard_post", false): who.set_meta("guard_post", true)
+	if id in ["collectors", "raid", "wolves", "play"] and a.get("alone", false):
+		who.set_meta("bandit", id)
 	s.who[a.tag] = who
 	if a.has("as"):
 		_stands_for(a.as, true)
@@ -183,15 +192,24 @@ func _thing(id: String, t: Dictionary) -> Node3D:
 	body.collision_mask = 0
 	body.set_meta("stuff", "wood")
 	body.set_meta("thing", "%s.%s" % [id, t.tag])
+	if id=="reed_targets":
+		game.missions.frontier.build_target(body)
+		add_child(body)
+		var site:Vector3=game.spot(t.place,t.off,false)
+		site.y-=game.over(site)
+		body.global_position=site
+		return body
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.34, 0.42, 0.34)
+	box.size = Vector3(0.34, 0.42, 0.34) * (2.4 if id == "levy" else 1.0)
 	shape.shape = box
-	shape.position.y = 0.21
+	shape.position.y = box.size.y * 0.5
 	body.add_child(shape)
 	if DisplayServer.get_name() != "headless":
 		var look: Node3D = load("res://props/props.gd").make(t.prop)
-		if look: body.add_child(look)
+		if look:
+			if id == "levy": look.scale *= 2.4
+			body.add_child(look)
 	add_child(body)
 	var at: Vector3 = game.spot(t.place, t.get("off", [0, 0, 0]), false)
 	# On the hills the ground is not where the place is.
@@ -458,6 +476,7 @@ func standing(id: String) -> Array:
 
 ## [words, seconds left] for a stage that leaves by itself and says so.
 func stay(id: String) -> Array:
+	if id == "levy" and game.ford.clock() >= 0.0: return ["Stop Kou in", game.ford.clock()]
 	var s: Dictionary = stages.get(id, {})
 	if s.is_empty() or s.over or not s.row.has("leaves"): return []
 	return [s.row.leaves, maxf(0.0, float(s.row.stays) - s.time)]
@@ -495,9 +514,28 @@ func _meant(id: String) -> Array:
 func cut_down(at: Vector3, reach: float) -> bool:
 	for id: String in stages: for thing: Variant in stages[id].things.values():
 		if not is_instance_valid(thing) or not stages[id].row.get("straw", false) or thing.global_position.distance_to(at) > reach: continue
-		_struck({}, {"collider": thing, "position": thing.global_position + Vector3(0, 1.0, 0)})
+		_struck({"from_saddle":true}, {"collider": thing, "position": thing.global_position + Vector3(0, 1.0, 0)})
 		return true
 	return false
+
+
+## A beaten extortionist can be searched, hidden or carried. When he
+## recovers the street is already won, even if the player hasn't yet
+## reported back. Never restore a guard post or send a watch runner.
+func concede(who: Node3D) -> bool:
+	var id: String = who.get_meta("bandit", "")
+	if id == "" or not game.state.know(id + ".clear"): return false
+	var tag: String = who.get_meta("stage", "").get_slice(".",1)
+	if stages.has(id) and stages[id].who.get(tag) == who:
+		stages[id].who.erase(tag)
+	who.remove_meta("stage")
+	game.watch.guards.erase(who)
+	who.remove_from_group("watch")
+	who.mind = who.Mind.CALM
+	who.attacks = 0.0
+	who.go(game.spot(game.world.site.exit, [0,0,0]), 1.7, true)
+	leaving.append(who)
+	return true
 
 
 func strike(id: String) -> void:
@@ -505,6 +543,8 @@ func strike(id: String) -> void:
 	var s: Dictionary = stages[id]
 	for a: Dictionary in s.row.get("actors", []): if a.has("as"): _stands_for(a.as, false)
 	_send_off(id, 1.4)
+	if id in ["doormen", "collector"]:
+		for who: Variant in s.who.values(): game.ford.withdraw(id, who)
 	for thing: Variant in s.things.values() + s.get("about", []):
 		if is_instance_valid(thing): thing.queue_free()
 	stages.erase(id)
@@ -541,12 +581,24 @@ func _struck(_shot: Dictionary, hit: Dictionary) -> void:
 	var what: Object = hit.collider
 	if what and what.has_meta("thing"):
 		var tag: String = what.get_meta("thing")
+		if tag.begins_with("reed_targets."): return
+		if tag.begins_with("drill_posts."):
+			if not _shot.get("from_saddle",false):
+				game.note("The bolt sticks. Hu wants to see you strike from the saddle.")
+				return
+			game.note("Straw flying. %d of 3." % (4 - stages.drill_posts.things.size()))
 		game.state.facts[tag + ".down"] = true
 		game.fx.dust(hit.position, Vector3.UP, 0.8)
 		what.queue_free()
 		var id := tag.get_slice(".", 0)
 		if stages.has(id):
 			stages[id].things.erase(tag.get_slice(".", 1))
+			if tag == "levy.jar" and not stages[id].over:
+				game.legend.spared()
+				game.state.facts["levy.spared"] = true
+				_finish(id, "ran")
+				_send_off(id, 4.6)
+				return
 			if stages[id].things.is_empty() and stages[id].who.is_empty(): _finish(id, "clear")
 		return
 	if what and what.has_meta("who"): return
@@ -593,7 +645,17 @@ func go_home(id: String) -> void:
 
 ## Two people on a road talk. Each exchange comes once, in its turn, and waits
 ## while they are apart, hunted, or somebody else is speaking.
+func hush() -> void:
+	_talk.clear()
+	_quiet = 3.8
+	game.spoken.clear()
+
+
 func _talk_on_the_way(dt: float) -> void:
+	if not game.tales.is_empty() or not game.endings.is_empty(): return
+	if not _talk.is_empty() and not game.story.holds(_talk.row.when):
+		hush()
+		return
 	_quiet -= dt
 	if _talk.is_empty():
 		if _quiet > 0.0 or along.is_empty(): return

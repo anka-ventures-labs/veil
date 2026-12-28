@@ -48,6 +48,10 @@ var _fighting := 0.0
 var _crowded := 0.0
 var _centre := Vector3.ZERO
 var _pan := Vector3.ZERO
+var _follow_through := Vector3.ZERO
+var _market_lens := false
+var _lights := preload("res://people/v25/light.gd").new()
+var _stage := preload("res://people/v25/camera.gd").new()
 var _framed: Node3D
 var _switch := 0.0
 var _left_alone := 9.0
@@ -86,6 +90,8 @@ func showing_finish() -> bool:
 
 
 func reset_beat() -> void:
+	_lights.disable()
+	_stage.reset()
 	_watching = null
 	_wide = 0.0
 	_peek_left = 0.0
@@ -108,14 +114,25 @@ func _beat_tick(p: Node3D, real_dt: float) -> void:
 	var f: Node = game.fight
 	var target: Node3D = f.cue
 	var read: bool = is_instance_valid(target) and game.settings.of("slow")
-	if read:
+	if game.bolts.can_slip() and game.settings.of("slow"):
+		read=true
+		var incoming:Vector3=game.bolts.cue.at-p.chest()
+		_partner=p.chest()+incoming.limit_length(2.18)
+		_warm=.71
+	elif read:
 		_partner = target.global_position + Vector3.UP * 1.15
 		_warm = 1.0 if target.red else 0.0
-	_focus = move_toward(_focus, 1.0 if read else 0.0, real_dt * (7.0 if read else 4.8))
+	var ending: float = f.finishing_beat() if game.settings.of("slow") else 0.0
+	if not read and ending > 0.0:
+		_partner = f._whom.person.head() - Vector3.UP * .24
+		_warm = .31
+	_focus = move_toward(_focus, 1.0 if read else .61 * ending, real_dt * (7.0 if read else 4.8))
 	var close := 0.0
 	if f.striking() and is_instance_valid(f._whom) and f._whom.global_position.distance_to(p.global_position) < 2.35:
 		if f._countering or f._reply or f._finisher: close = 1.0
 		elif f._heavy: close = 0.48
+		# Hold a little room for both boots at the top of the jump.
+		if f._finisher and f.form in f.Book.LEAP: close *= .58
 	# Keep space for the other guard while the player must make a decision.
 	if read or not game.settings.of("fight_view"): close = 0.0
 	_push_in = lerpf(_push_in, close, 1.0 - exp(-real_dt * (9.5 if close > _push_in else 4.2)))
@@ -136,6 +153,11 @@ func _impact_lens() -> float:
 	var recoil := smoothstep(0.062, 0.118, t) * (1.0 - smoothstep(0.118, 0.216, t))
 	var turn := Vector3(0.037 * _force.y, -0.024 * _force.x, -0.044 * _force.x)
 	var strength := _beat * (1.2 if _finish else 1.0)
+	if _market_lens:
+		# A small return arc follows heavy contacts, easing to a level horizon.
+		var settle := smoothstep(.094, .164, t) * (1. - smoothstep(.164, .32, t))
+		recoil += .87 * power * settle
+		turn.z *= 1.19
 	turn *= (kick - 0.24 * recoil) * strength * weight * float(game.settings.of("shake"))
 	global_transform.basis = global_basis * Basis.from_euler(turn)
 	var zoom := smoothstep(0.0, 0.050, t) * (1.0 - smoothstep(0.060, 0.19 + 0.12 * power, t))
@@ -146,6 +168,9 @@ func _impact_lens() -> float:
 func _light(p: Node3D) -> void:
 	var layer: ColorRect = game.ui.lighting
 	var lit: bool = game.settings.of("fight_light") and game.settings.of("slow")
+	if p.person._flow and DisplayServer.get_name() != "headless":
+		var strength := _fighting if game.settings.of("fight_light") and game.glass_up == 0 else .0
+		_lights.update(self, p, _centre, strength, _focus if lit else .0)
 	var focus := _focus if lit else 0.0
 	var hit := _beat * (1.0 - smoothstep(0.018, 0.195, _age)) if lit else 0.0
 	# The wave follows the real-time impact clock even during hit stop.
@@ -284,14 +309,34 @@ func tick(dt: float) -> void:
 		# collision checks place the lens rather than clipping through a wall.
 		var low := minf(0.135, maxf(0.0, -p.pitch - 0.16)) * _push_in * (1.0 - _wide)
 		var look := Basis.from_euler(Vector3(p.pitch + low, p.yaw, 0))
-		base -= minf(7.5, maxf(0.0, base - 50.0)) * w_ * (1.0 - _wide)
-		base += 3.5 * _wide
+		_market_lens = p.person._flow != null and game.settings.of("fight_view")
+		if _market_lens:
+			# Hold the focal length through a flurry. Use the boom to
+			# make room for a landing or an attacker coming in from behind.
+			base -= minf(12.5, maxf(0., base - 47.5)) * w_
+		else:
+			base -= minf(7.5, maxf(0.0, base - 50.0)) * w_ * (1.0 - _wide)
+			base += 3.5 * _wide
 		var focus: Vector3 = p.global_position + Vector3(0, 1.08 if p.low() else lerpf(1.52, 1.08 + 0.08 * _crowded, w_), 0)
 		focus += (_centre - p.global_position).limit_length(1.05) * w_
 		if _focus > 0.0:
 			var line := _partner - (p.global_position + Vector3.UP * 1.15)
 			focus += line.limit_length(2.6) * (0.145 * _focus * w_)
 		var most := 2.6 if p.low() else lerpf(3.1, 3.72 + 1.52 * _crowded, w_)
+		if _market_lens:
+			# Carry the direction of travel across a target switch without
+			# changing the aiming axis, player input, or threat selection.
+			var commit := w_ * (1.0 - .71 * _wide) * (1.0 - .55 * _focus)
+			var travel := (_pan * Vector3(1,0,1) * .072).limit_length(.315)
+			_follow_through = _follow_through.lerp(travel, 1.0 - exp(-11.0 * dt))
+			focus += _follow_through * commit
+			# Keep the floor, both faces and the breakfall inside the frame.
+			focus.y -= (.286 + .117 * _stage.floor_time - .118 * _stage.air) * w_
+			var distance := 3.58 + .117 * _stage.air + .196 * _crowded + .637 * _stage.clear - .528 * _stage.focus
+			most = lerpf(most, distance, w_)
+			base -= minf(3.61, maxf(.0, base - 42.)) * _stage.focus * w_
+			var drop := minf(.072, maxf(.0, -p.pitch - .107)) * _push_in * (1. - maxf(_stage.horizon,_stage.screen))
+			look = Basis.from_euler(Vector3(p.pitch + drop, p.yaw, 0.))
 		var shoulder := _clear_shoulder(p, focus, look, lerpf(0.68, 0.38 - 0.32 * _crowded, w_), dt)
 		var eye: Vector3 = _boom.place(_fits, focus, look.z, most + 0.46 * _wide, look.x, shoulder, dt)
 		global_transform = Transform3D(look, eye + Vector3(0, 0.12, 0))
@@ -320,7 +365,11 @@ func tick(dt: float) -> void:
 			_fov = game.GLASS[game.glass_up - 1]
 			var shake := Vector3(sin(_time * 1.1) + sin(_time * 2.7 + 1.0) * 0.5, sin(_time * 0.8 + 2.0) + sin(_time * 3.1) * 0.4, 0) * 0.0011
 			global_transform = Transform3D(Basis.from_euler(Vector3(p.pitch, p.yaw, 0) + shake), p.eye())
-		fov = clampf(_fov - (kick if game.glass_up == 0 else 0.0), 1.0, 110.0)
+		var lens := _fov - (kick if game.glass_up == 0 else .0)
+		if _market_lens and game.glass_up == 0 and not p.drawn and p.doing == "":
+			var partner: Node3D = game.fight._whom if game.fight.striking() or game.fight._swung < .164 else null
+			lens = _stage.space(self, p, partner, _watching, lens, 1./Engine.physics_ticks_per_second if dt>0. else .0)
+		fov = clampf(lens, 1.0, 110.0)
 	_knock *= exp(-7.0 * dt)
 	if _knock.length() > 0.01:
 		var strong: float = game.settings.of("shake")
@@ -337,6 +386,7 @@ func tick(dt: float) -> void:
 ## Keep the first committed attack in view before the defence prompt
 ## opens. Once open, use the exact threat chosen by the input resolver.
 func _incoming(p: Node3D, skip: Node3D = null) -> Node3D:
+	if game.fight._finisher and game.fight.safe(): return null
 	if is_instance_valid(game.fight.cue) and game.fight.cue != skip: return game.fight.cue
 	if not game.watch.swinging: return null
 	var first: Node3D
@@ -376,7 +426,11 @@ func _brawl(p: Node3D, dt: float) -> void:
 	var allowed: bool = game.settings.of("fight_view") and not p.holding and not p.drawn and p.doing == "" and game.page == "" and not p.gone and game.glass_up == 0
 	var pending := _incoming(p) if allowed else null
 	if pending and (not foe or not foe.up()): foe = pending
-	var on: bool = allowed and foe != null and foe.up()
+	# Landing feedback owns the two-shot for a few frames. Target
+	# selection can change instantly without dragging the camera away.
+	var tail: bool = allowed and p.person._flow and not pending and not game.fight.pivoting() and not game.fight.striking() and game.fight._swung < .164 and is_instance_valid(game.fight._whom) and game.fight._whom == game.fight.last and _left_alone > .61
+	if tail: foe = game.fight._whom
+	var on: bool = allowed and foe != null and (tail or foe.up())
 	# On Ghost the first weapon may belong to the current opponent.
 	# Keep that cue in focus and leave room for the second weapon too.
 	var second := pending if pending != foe else (_incoming(p, foe) if pending else null)
@@ -400,11 +454,14 @@ func _brawl(p: Node3D, dt: float) -> void:
 	# toward the new pair without swinging the camera behind the player.
 	var to: Vector3 = (foe.global_position - p.global_position) if on else Vector3.ZERO
 	to.y = 0.0
-	var centre: Vector3 = p.global_position + to.limit_length(3.4) * 0.32
+	var centre: Vector3 = p.global_position + to.limit_length(3.4) * (.417 if p.person._flow else .32)
 	# Lead the throw into open space, then give the next attack priority.
 	if second:
 		var opposite: Vector3 = second.global_position - p.global_position
-		centre += (opposite * Vector3(1, 0, 1)).limit_length(3.0) * 0.20
+		if p.person._flow:
+			var middle := (to + opposite) * Vector3(1,0,1)
+			centre = p.global_position + middle.limit_length(3.42) * .357
+		else: centre += (opposite * Vector3(1, 0, 1)).limit_length(3.0) * .20
 	elif landing != Vector3.ZERO:
 		centre += landing * 0.27
 	if _fighting <= 0.0 or _centre.distance_to(centre) > 6.0:
@@ -417,6 +474,9 @@ func _brawl(p: Node3D, dt: float) -> void:
 	var fade := exp(-frequency * dt)
 	_centre = centre + (offset + drift) * fade
 	_pan = (_pan - frequency * drift) * fade
+	if p.person._flow and allowed:
+		_stage.frame(self, p, foe if on else null, pending, landing, dt)
+		return
 	if not on or _left_alone < 0.6 or to.length() > 4.5 or _wide > 0.1: return
 	if p.wish.length() > 0.5 and not game.fight.locked: return
 	var line := atan2(-to.x, -to.z)
@@ -505,4 +565,10 @@ func _clear(from: Vector3, who: Node3D) -> bool:
 
 
 func who_in_sight() -> Node3D:
-	return aim.collider.get_meta("who") if aim and aim.collider.has_meta("who") else null
+	# Physics samples aim before the bullet hits. The target may already
+	# have left the tree by the time the scope draws the next frame.
+	var body: Variant = aim.get("collider")
+	if not is_instance_valid(body) or body.is_queued_for_deletion() or not body.has_meta("who"): return null
+	var person: Variant = body.get_meta("who")
+	if not is_instance_valid(person) or person.is_queued_for_deletion(): return null
+	return person

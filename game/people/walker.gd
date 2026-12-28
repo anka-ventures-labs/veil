@@ -58,6 +58,8 @@ var _shove := Vector3.ZERO:
 var breath := 1.0
 var winded := false
 var _drop := 0.0
+var _last_floor := Vector3.INF
+var _placed_at := -1
 var _blocked := 0.0
 var _owed := 0.0
 var _look: Variant = null
@@ -112,6 +114,10 @@ func take_way(path: PackedVector3Array) -> void:
 	_path = path
 	_leg = 1
 	_track = global_position
+	# The new track starts at the grounded actor. The cached drop was
+	# measured from the old navigation path, which might be much higher.
+	_drop = 0.0
+	_last_floor = Vector3.INF
 	_aside = Vector3.ZERO
 
 
@@ -123,6 +129,15 @@ func halt() -> void:
 
 func speed_now() -> float:
 	return _speed
+
+
+## Pace along the path, independent of people making way and the height
+## adjustments between the navigation grid and the ground underfoot.
+func walking_velocity() -> Vector3:
+	if _leg >= _path.size() or _speed <= .0: return Vector3.ZERO
+	var direction := _path[_leg] - _track
+	direction.y = 0.0
+	return direction.normalized() * _speed
 
 
 func walking() -> bool:
@@ -143,6 +158,9 @@ func jump_to(at: Vector3) -> void:
 	halt()
 	global_position = at
 	_track = at
+	_placed_at = Engine.get_physics_frames()
+	_drop = 0.0
+	_last_floor = Vector3.INF
 	_aside = Vector3.ZERO
 
 
@@ -206,11 +224,11 @@ func stride(dt: float) -> void:
 		_track = to
 		left -= gap
 		_leg += 1
-	if _leg >= _path.size(): _path.clear()
+	if not _path.is_empty() and _leg >= _path.size(): _path.clear()
 	var at := _track + _aside
 	at.y = _track.y - _drop
 	if _speed > 0.01 or away < 40.0: at.y = _floor(at)
-	global_position = at
+	if at != before: global_position = at
 	velocity = (at - before) / dt
 	var heading := velocity
 	heading.y = 0.0
@@ -248,8 +266,14 @@ func _room(dt: float) -> float:
 
 
 func _floor(at: Vector3) -> float:
-	if away > 45.0: return at.y
-	if (Engine.get_physics_frames() + id) % 3 == 0 or _drop == 0.0:
+	# Keep an explicit placement for this physics tick. A newly
+	# placed support may be absent from the previous floor query.
+	if away > 45.0 or Engine.get_physics_frames()==_placed_at: return at.y
+	var origin := Vector3(at.x, _track.y, at.z)
+	# Keep full-rate ground contact for Freeflow. Stationary walkers can
+	# reuse a zero drop between the regular third-frame refreshes.
+	if person._flow and person._flow.active(person) or (Engine.get_physics_frames() + id) % 3 == 0 or (_drop == 0.0 and origin != _last_floor):
+		_last_floor = origin
 		var hit: Dictionary = game.ray(Vector3(at.x, _track.y + 0.7, at.z), Vector3(at.x, _track.y - 1.4, at.z), 1)
 		if hit: _drop = clampf(_track.y - hit.position.y, -0.5, 1.2)
 	return _track.y - _drop
@@ -295,12 +319,13 @@ func go_down(dead: bool, push: Vector3) -> void:
 		rungs = {}
 		var foot: Dictionary = game.ray(global_position, global_position - Vector3(0, 12, 0), 1)
 		if foot: create_tween().tween_property(self, "global_position", foot.position, sqrt(2.0 * global_position.distance_to(foot.position) / 9.8)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var carry:Vector3 = velocity.limit_length(4.)*.405 if person._flow else Vector3.ZERO
 	halt()
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
 	watch_point(null)
 	# A blow with a force behind it throws him; one laid down sinks.
-	if push.length() > 0.7 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), velocity)
+	if push.length() > 0.7 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
 	else: person.fall(push)
 	struck_on = Vector3.INF
 	game.bodies.add(self)

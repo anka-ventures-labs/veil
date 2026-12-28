@@ -1,208 +1,227 @@
-extends "res://tests/game_capital.gd"
-## The palace in Yunjing once it is open: every court on foot, five ways in that
-## each ask for something else, the tower with the whole city under it, roofs
-## that join, and a watch that is another by night.
-
-const GATE := Vector3(0, 0, -106)
-const COURTS := [["the great court", 0, 0, -172], ["the throne hall", 0, 4.66, -221], ["behind the throne", 20, 0, -246], ["the inner court", 24, 0, -282.6], ["the audience hall", 3, 1.5, -268], ["the Emperor's rooms", 0, 1.5, -293.6], ["the eunuchs' rooms", -53, 0.45, -292.6], ["the secretaries' rooms", 53, 0.45, -267],
-	["the palace stores", -92, 0, -172], ["the kitchen yard", -84, 0, -224], ["the kitchens", -94.4, 0.45, -205], ["the ladies' court", -86, 0, -282], ["the ladies' rooms", -96, 0.45, -303.6], ["the lane in the west", -60.5, 0, -250], ["the lane in the east", 60.5, 0, -270],
-	["the guards' yard", 90, 0, -168], ["the palace archive", 95, 0.6, -222], ["the treasury", 94, 1.1, -252.8], ["the garden", 0, 0, -318], ["the garden's west end", -100, 0, -324], ["under the tower", 74, 0, -292], ["the tower's top", 96, 24, -292]]
+extends "res://tests/game_campaign.gd"
+## Act V. Exercise the return, the two kinds of evidence, the gate and
+## the decision in person. Late saves must keep their original steps.
+const FIVE := ["cold_tea","receipts","witnesses","night_tea","empty_granary","chair","first_cart","last_cup","owens_letter","seed_return","supper","weather"]
 
 
 func play() -> void:
-	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("_"))
-	await _come()
-	for name_: String in only if not only.is_empty() else ["_courts", "_walks", "_clothes", "_water", "_along_the_walls", "_paid", "_by_night", "_rows", "_tower", "_hides", "_men"]: await call(name_)
+	var keys := OS.get_cmdline_user_args()
+	if not keys or "return" in keys: await _long_way("cold_tea")
+	if "gate" in keys: await _long_way("night_tea")
+	if "stitch" in keys: await _long_way("first_cart")
+	if not keys or "cross" in keys: await _both()
+	if not keys or "older" in keys: await _original_return()
+	if not keys or "paths" in keys: await _absent()
+	if not keys or "air" in keys: await _transmission()
 
 
-func _come(hour := 10.0) -> void:
-	await fresh(hour)
-	game.state.reached["capital"] = true
-	game.state.facts["place.palace.open"] = true
-	if not await game.travel.go("capital"): check(false, "he gets there", game.travel.refuses("capital"))
-	game.wait_until(hour, false)
-	game.player.puppet = true
-	await seconds(0.2)
-
-
-func _courts() -> void: await _on_the_map(GATE, COURTS)
-
-
-func _walks() -> void:
-	part("On foot")
+func _start(key: String) -> void:
+	land = ""
+	await fresh(14.)
 	await empty_streets()
-	game.gossip.rows.clear()
-	for d: Dictionary in game.doors.rows: if not game.doors.sealed(d): d.want = 1.0
-	await seconds(1.5)
-	await _in_and_out(GATE, COURTS)
+	var prior: Array = []
+	for m: Dictionary in game.missions.rows:
+		if m.id == key: break
+		if not m.get("side",false): prior.append(m.id)
+	game.state.missions = {"done":prior, "act":5, "told":5, "at":{}, "followed":"", "closed":[1,2,3,4]}
+	game.state.fates={"wu":"persuaded","lin":"warned","shen":"exposed","cao":"exposed","jin":"warned","qiao":"warned"}
+	game.story.apply(["fact place.palace.open","fact has.knife","fact su.met","fact su.hand","fact su.deal","fact tian.met","fact tian.after","fact lan.met","fact zhou.fed","fact levy.over","fact levy.spared","fact lu.home","fact pike.tag","fact pike.with","paper owens_tag"])
+	if "empty_granary" in prior: game.story.apply(["fact count.copied","paper granary_count","paper clan_letters","fact zhao.ill"])
+	if "chair" in prior: game.state.fates.zhao="persuaded"
+	if "seed_return" in prior: game.story.apply(["fact seed.sent","fact letter.sealed"])
+	game.missions.begin(key)
+	game.equip("")
+	game.court.settle()
+	await seconds(.7)
+	await turn_pages()
 
 
-func _clothes() -> void:
-	part("In other clothes, by the west gate")
-	await _come(10.0)
-	await empty_streets()
-	var gate: Dictionary = game.doors.rows.filter(func(d: Dictionary) -> bool: return d.id == "palace_west_gate")[0]
-	await seconds(2.0)
-	check(gate.open > 0.5, "it stands open by day", gate.open)
-	await put(game.ways.nearest(Vector3(-149, 0, -174)))
-	check(await walk_to(game.ways.nearest(Vector3(-92, 0, -172)), false, 0.8, 60.0), "and one walks in over its bridge", game.player.global_position.snappedf(0.1))
-	game.disguise.weigh(game)
-	check(game.disguise.zone.rank == 2 and game.disguise.offence > 0.5, "seen in his own clothes he is a stranger there", [game.disguise.zone, game.disguise.why])
-	game.state.facts["zhao.ill"] = true
-	if not "servant" in game.state.clothes: game.state.clothes.append("servant")
-	game.state.worn = "servant"
-	game.disguise.weigh(game)
-	check(game.disguise.offence < 0.2, "in a servant's clothes nobody asks", [game.disguise.offence, game.disguise.why])
+func _long_way(first:String) -> void:
+	await _start(first)
+	var m:RefCounted=game.missions
+	var order: Array = game.acts.mains(5).map(func(q:Dictionary)->String:return q.id)
+	check(order==FIVE,"one return through the city and the farm",order)
+	check(not m.doing("seed_return") and not m.doing("owens_letter"),"no grain or goodbyes before the audience")
+	var prev:=""
+	var seen: Array=[]
+	for i in 54:
+		var now:=step()
+		print("RETURN ",now,"  at ",game.state.day," / %.2f"%game.state.hour)
+		if now.is_empty() or now==prev:
+			check(false,"stuck on "+now,[game.page,game.player.global_position,game.state.worn,game.watch.calm(),game.disguise.why,game.talking])
+			return
+		var id:=now.get_slice("/",0)
+		if not id in seen:seen.append(id)
+		prev=now
+		if now=="weather/choose":break
+		if now=="night_tea/bundle":
+			check(not game.state.know("zhao.ill") and not game.missions.doing("chair"),"no watchword without the watch")
+			check(not game.story.holds(game.story.papers.granary_count.when),"the ledger is out of reach before the gate")
+		if now=="night_tea/pass":
+			game.story.apply(["wear townsman"])
+			await put(Vector3(0,0,-72))
+			await seconds(.7)
+			check(step()==now,"wearing the wrong coat cannot pass the lesson")
+			game.story.apply(["wear servant"])
+		if now=="supper/tian":check(game.state.know("seed.sent") and game.state.know("letter.sealed"),"letter and barrow before supper")
+		if now=="weather/wait":
+			var day:int=game.state.missions.call_day
+			game.save("2")
+			game.load_save("2")
+			await seconds(.5)
+			await turn_pages()
+			var count: int=game.state.later.filter(func(r:Array)->bool:return r[1]=="fact storm.back").size()
+			check(day==game.state.missions.call_day and count==1 and not game.state.know("storm.back"),"one dawn survives a save",[day,count])
+		if not await _palace_step(now):check(false,"no step "+now);return
+		game.watch.forget_all()
+		await seconds(.7)
+		await turn_pages()
+		await seconds(.36)
+	check(seen==order.slice(order.find(first)) and step()=="weather/choose","the two roads are open",seen)
+	check(game.state.know("radio.reached") and game.state.day==game.state.missions.call_day and absf(game.state.hour-5.)<.42,"the call comes at first light or later")
+	check(game.missions.doing("six_chests"),"the player can still follow the ship")
 
 
-func _water() -> void:
-	part("By water, through the kitchens' drain")
-	await _come(23.0)
-	await empty_streets()
-	var p: Node3D = game.player
-	await put(Vector3(-146.6, 0, -234))
-	var stuck: Array = []
-	for q: Vector2 in [Vector2(-138, -234), Vector2(-128, -233.5), Vector2(-118, -233.5), Vector2(-110, -234), Vector2(-86.4, -234), Vector2(-84.4, -235.6), Vector2(-84.4, -229.4)]:
-		if not await _step_to(q, 24.0):
-			stuck.append([q, p.global_position.snappedf(0.1)])
-			break
-		if q.x == -110.0: check(p.global_position.y < -1.5, "he wades under the wall and under the yard", p.global_position.snappedf(0.1))
-	check(stuck.is_empty() and p.global_position.y > -0.2 and game.world.district(p.global_position) == "Palace Kitchens", "and comes up among the pots", [stuck, p.global_position.snappedf(0.1)])
-	check(game.state.health == game.State.FULL, "unhurt", game.state.health)
+func _both() -> void:
+	await _start("weather")
+	var m:RefCounted=game.missions
+	game.story.apply(["fact storm.back","fact storm.listen","fact radio.reached"])
+	m.go("weather","choose")
+	await seconds(.45)
+	check(m.now("weather").get("free",false) and m.chosen("weather").is_empty() and game.guide.target().is_empty() and game.guide.goal().is_empty(),"no automatic vote for leaving")
+	for i in 2:
+		m=game.missions
+		var route:String=["home","stay"][i]
+		if i == 1: m.choose("weather", "home")
+		check(m.chosen("weather").get("id","") == ("" if i == 0 else "home"), "the destination works with or without a different marker", m.chosen("weather"))
+		var u:Dictionary=m.step_of("weather").use[i]
+		await put(game.spot(u.place,[0,0,0]))
+		check(use_named(u.label),"offer the actual destination "+route)
+		await seconds(.35)
+		check(game.page=="crossing" and not m.done("weather"),"confirmation first",game.page)
+		game.ui.page.pages.back("crossing")
+		await seconds(.45)
+		check(game.page=="" and not m.done("weather"),"cancel leaves both roads open")
+		game.endings_too=true
+		check(use_named(u.label),"can choose again")
+		await seconds(.28)
+		game.missions.winter.confirm()
+		check(m.done("weather") and game.state.know(["went.home","stayed"][i]),"make the choice "+route)
+		check(game.endings==["end_weather_"+route,route],"the film and the epilogue",game.endings)
+		game.save("auto")
+		var items:Array[Dictionary]=[]
+		game.ui.page.pages._title(items)
+		check(items[0].label=="Before the last choice" and items[1].label=="Replay the ending","title distinguishes the save from a film",[items[0].label,items[1].label])
+		game.endings_too=false
+		items[0].act.call()
+		await seconds(.5)
+		check(step()=="weather/choose" and not game.state.know("went.home") and not game.state.know("stayed"),"a playable moment with both destinations",step())
 
 
-func _along_the_walls() -> void:
-	part("Over the roofs of the wall")
-	await _come(23.0)
-	await empty_streets()
-	var p: Node3D = game.player
-	await put(Vector3(-200, 10.1, -272))
-	var down: Vector3 = game.ways.nearest(Vector3(-88, 0, -219))
-	var way: PackedVector3Array = game.ways.find(p.global_position, down)
-	check(way.size() > 1 and way[-1].distance_to(down) < 1.2 and Array(way).any(func(q: Vector3) -> bool: return q.y > 9.0 and absf(q.x + 120.0) < 3.0), "from the city's wall one gets onto the palace's", [way.size()])
-	check(await walk_to(down, false, 1.0, 90.0) and p.global_position.y < 1.0, "and down its ramp into the kitchens", p.global_position.snappedf(0.1))
+
+func _original_return() -> void:
+	var saves = preload("res://game/saves.gd")
+	for version: int in [14,15]:
+		for current:String in ["steward","receipts","weather"]:
+			land = "capital" if current=="steward" else ""
+			await fresh(10.)
+			var snap: Dictionary = game.packed().duplicate(true)
+			snap.version = version
+			snap.state.version = version
+			var prior: Array = game.missions.rows.filter(func(r: Dictionary)->bool:return r.act < 5 and not r.get("side",false) and r.id!="steward").map(func(r:Dictionary)->String:return r.id)
+			var choice := current=="weather"
+			if choice: prior.append_array(["steward","empty_granary","chair"])
+			var at: Dictionary = {current: {"steward":0,"receipts":1,"weather":2}[current]}
+			if current=="receipts": at.witnesses=0
+			var m:Dictionary = {"done":prior,"act":5 if choice else 4,"told":5 if choice else 4,"at":at,"followed":current,"closed":[1,2,3,4] if choice else [1,2,3]}
+			snap.state.missions = m
+			var restored:Dictionary = saves.bring_up(snap,game.State.VERSION)
+			game.begin(restored)
+			await seconds(.54)
+			var old:bool=current!="steward"
+			var clue:=str(version)+" "+current
+			check(game.state.missions.get("original_palace",false)==old and game.missions.row("receipts").get("side",false)==old,"a running case retains its status, "+clue)
+			check(game.missions.rows.filter(func(a:Dictionary)->bool:return a.id=="receipts").size()==1 and game.missions.rows.filter(func(a:Dictionary)->bool:return a.id=="witnesses").size()==1,"no duplicate case "+clue)
+			check(game.missions.row("steward").then[-1]==("begin empty_granary" if old else "begin cold_tea"),"the right path home "+clue)
+			if not old:
+				check(game.story.talks.su.nodes.has("winter_paper") and game.cinema.book.has("five_seconds") and game.missions.row("weather").steps[2].use[0].do==["do crossing home"],"an earlier capital still leads to the new finale")
+			else:
+				var want: String = "weather/choose" if choice else "receipts/print"
+				check(step()==want and not game.cinema.book.has("five_seconds"),"keep the previous order "+clue,step())
+				check(game.missions.doing("witnesses"),"the optional investigation remains open")
+				game.save("3")
+				game.load_save("3")
+				await seconds(.64)
+				check(step()==want and not game.missions.two_roads(),"no change at the next save "+clue,step())
+				game.player.puppet = true
+				game.missions.follow("witnesses")
+				await do_errand()
+				game.missions.choose("witnesses","burn")
+				await do_errand()
+				check(game.missions.done("witnesses") and game.state.know("ward.burned") and game.missions.doing(current),"close a side case without moving the original save marker "+clue)
 
 
-func _paid() -> void:
-	part("By the north gate, for money")
-	await _come(23.0)
-	var gate: Dictionary = game.doors.rows.filter(func(d: Dictionary) -> bool: return d.id == "palace_north_gate")[0]
-	var out: Vector3 = gate.at + Vector3(0, 0, -3)
-	await seconds(1.0)
-	check(gate.open < 0.01 and not game.doors.can_open(gate, out), "nobody opens it for nothing", gate.open)
-	game.state.facts["palace.north.paid"] = true
-	check(game.doors.can_open(gate, out), "paid, they leave it off the bar, by night as well")
-	game.doors.use(gate)
-	await seconds(2.0)
-	check(gate.open > 0.5, "and it opens", gate.open)
-	await empty_streets()
-	await put(game.ways.nearest(Vector3(0, 0, -366)))
-	check(await walk_to(game.ways.nearest(Vector3(0, 0, -320)), false, 0.8, 60.0), "over the bridge into the garden", game.player.global_position.snappedf(0.1))
+func _absent() -> void:
+	await _start("first_cart")
+	var c:Node=game.cinema
+	for branch: String in ["guest","friend","love","alone"]:
+		if branch=="friend": game.story.apply(["fact su.friend"])
+		if branch=="love": game.story.apply(["fact love.su"])
+		if branch=="alone": game.story.apply(["fact su.dead"])
+		check(c.ending("last_cup")==["end_last_cup_"+branch],"the right goodbye for "+branch,c.ending("last_cup"))
+	check(c.ending("drivers")==["end_chair_grain"],"a public count",c.ending("drivers"))
+	game.state.fates.zhao="dead"
+	check(c.ending("drivers")==["end_cart_taken"] and c.ending("seed_return")==["end_seed_short"],"the number of sacks depends on the stores opening")
+	game.story.apply(["fact claims.up","fact seed.sent","fact an.dead","fact ward.hidden"])
+	check(c.ending("witnesses")==["end_witnesses_hidden_after"] and c.ending("first_cart")==["end_first_cart_drivers"],"the drivers remember the clerk and the novice")
+	check(game.finish().any(func(t:String)->bool:return t.contains("one cart of seed")),"one cart for the whole village")
+	game.story.apply(["fact zhou.dead","fact farm.broken","fact lan.dead","fact tian.dead"])
+	check(c.ending("owens_letter")==["end_owens_alone"] and c.ending("seed_return")==["end_seed_alone"] and c.ending("supper")==["end_supper_after"],"no one is brought back for supper")
+	game.state.fates.zhao="persuaded"
+	check(c.ending("drivers")==["end_cart_spare"],"Xu can still find the red stitches")
+	game.tales.assign(["stay"])
+	game._next_tale()
+	check(game.page=="tale" and game.telling.id=="stay_after","the wheel comes off at the mill")
+	game.telling={}
+	game.open("")
 
 
-func _by_night() -> void:
-	part("Up the east wall by night")
-	await _come(12.0)
-	var by := func() -> int: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.visible and g.up() and g.global_position.y > 8.0 and absf(g.global_position.x - 120.0) < 6.0 and g.global_position.z < -225.0 and g.global_position.z > -326.0).size()
-	await seconds(3.0)
-	var day: int = by.call()
-	await _come(23.0)
-	await seconds(3.0)
-	check(day > 0 and by.call() < day, "the garden's wall is walked by day and not by night", [day, by.call()])
-	await empty_streets()
-	game.state.give("hook", 1)
-	var p: Node3D = game.player
-	await put(Vector3(146.6, 0, -285))
-	await _step_to(Vector2(132.7, -285), 12.0)
-	check(p.global_position.y < -1.5, "he swims the moat", p.global_position.snappedf(0.1))
-	p.stamina = 1.0
-	p.yaw = PI * 0.5
-	p.jump()
-	await until(func() -> bool: return p.doing == "", 4.0)
-	await _step_to(Vector2(124.3, -285), 6.0)
-	check(p.global_position.y > -0.3, "climbs out on the other side", p.global_position.snappedf(0.1))
-	await put(Vector3(124.3, 0, -285), PI * 0.5)
-	check(use_named("Climb"), "a rope holds", p.global_position)
-	p.wish = Vector2(0, -1)
-	await until(func() -> bool: return p.doing == "", 25.0)
-	p.wish = Vector2.ZERO
-	await seconds(0.4)
-	check(p.global_position.y > 8.5, "and he stands on the wall over the tower garden", p.global_position.snappedf(0.1))
-
-
-func _rows() -> void:
-	part("Roofs that join")
-	await empty_streets()
-	var p: Node3D = game.player
-	# From the side rooms of the great court over a door's roof, along the red wall, to those of the inner court.
-	await put(Vector3(53.8, 7.0, -152))
-	var low := 99.0
-	var stuck: Array = []
-	for q: Vector2 in [Vector2(53.8, -166), Vector2(55.8, -170.8), Vector2(57.6, -174), Vector2(57.6, -180), Vector2(55.8, -183.4), Vector2(54.2, -186), Vector2(56.6, -198), Vector2(58, -198), Vector2(58, -230), Vector2(58, -256), Vector2(58, -288), Vector2(55.8, -290), Vector2(54.2, -302)]:
-		var there := await _roof_to(q)
-		low = minf(low, p.global_position.y)
-		if not there:
-			stuck.append([q, p.global_position.snappedf(0.1)])
-			break
-	check(stuck.is_empty() and low > 3.0, "130 m from the great court to the Emperor's side rooms, and never down", [stuck, snappedf(low, 0.1)])
-
-
-## As _step_to, but he climbs what is in his way.
-func _roof_to(to: Vector2) -> bool:
-	var p: Node3D = game.player
-	for i in 6:
-		if await _step_to(to, 3.0 if i < 5 else 8.0): return true
-		p.stamina = 1.0
-		p.jump()
-		await until(func() -> bool: return p.doing == "" and p.is_on_floor(), 3.0)
-	return false
-
-
-func _tower() -> void:
-	part("The high tower")
-	await empty_streets()
-	var p: Node3D = game.player
-	await put(game.ways.nearest(Vector3(74, 0, -292)))
-	check(await walk_to(game.ways.nearest(Vector3(96, 24, -292)), false, 1.0, 120.0) and p.global_position.y > 23.5, "three stairs lead up it", p.global_position.snappedf(0.1))
-	_see("sky_view", "the whole city", [Vector3(0, 20, 8), Vector3(155, 30, -72), Vector3(-196, 9, -146), Vector3(0, 18, 228), Vector3(-120, 12, 150), Vector3(-34, 12, 320), Vector3(0, 22, -222), Vector3(200, 8, 150)])
-
-
-func _hides() -> void:
-	part("Places to hide")
-	var inside := func(kind: String) -> int: return game.marks.of(kind).filter(func(m: Dictionary) -> bool: return game.zones.inside([-117, -331, 117, -145], m.at)).size()
-	check(inside.call("hide") >= 4 and inside.call("barrel") >= 14, "carts and barrels", [inside.call("hide"), inside.call("barrel")])
-	check(inside.call("drum") >= 5 and inside.call("chest") >= 12, "drums and chests", [inside.call("drum"), inside.call("chest")])
-	var far := 0.0
-	var worst := ""
-	for r: Array in COURTS:
-		var least := 999.0
-		for kind: String in ["hide", "barrel"]:
-			for m: Dictionary in game.marks.of(kind): least = minf(least, m.at.distance_to(Vector3(r[1], r[2], r[3])))
-		if least > far:
-			far = least
-			worst = r[0]
-	check(far < 45.0, "none farther than 45 m from any court", [worst, snappedf(far, 0.1)])
-
-
-func _men() -> void:
-	part("The watch by day and by night")
-	var count := func() -> Array:
-		var out := [0, 0, 0]
-		for g: Node3D in game.watch.guards:
-			if not g.visible or not g.up(): continue
-			var at: Vector3 = g.global_position
-			if game.zones.inside([-58, -309, 58, -250], at): out[2] += 1
-			elif game.zones.inside([-58, -250, 58, -146], at): out[1] += 1
-			elif game.zones.inside([-117, -331, 117, -146], at): out[0] += 1
-		return out
-	await _come(12.0)
-	await seconds(4.0)
-	var day: Array = count.call()
-	await _come(23.0)
-	await seconds(4.0)
-	var night: Array = count.call()
-	check(day[0] >= 6 and day[1] >= 4 and day[2] >= 4, "men in every part by day: yards, great court, inner court", day)
-	check(night[2] > day[2] and night[0] > day[0], "and more by night, most of all in the middle", night)
-	var at := func(x: float, z: float) -> int: return game.zones.at(Vector3(x, 0, z), 12.0).rank
-	check(at.call(-90, -172) == 2 and at.call(0, -172) == 2 and at.call(0, -222) == 3 and at.call(0, -282) == 3 and at.call(90, -240) == 3, "restricted in front, forbidden behind")
-	check("The Emperor's Rooms" in game.world.site.strict and game.world.district(Vector3(0, 0, -295)) == "The Emperor's Rooms", "one drum in the middle wakes the city")
+func _transmission() -> void:
+	await _start("weather")
+	var c: Node=game.cinema
+	var performances:Dictionary=game.story.read("performances")
+	var heard := {}
+	for key:String in ["last_carrier","five_seconds","end_weather_stay"]:
+		game.open("scene")
+		c.play(key)
+		var credits:Node=c._call
+		var last: int=-1
+		var hand := .0
+		var moved := false
+		var quiet := true
+		var initial: float=game.world.hour
+		for i in 3300:
+			await physics_frame
+			if c.id!=key: break
+			var s: Dictionary=c.book[key].shots[c._shot]
+			if c._shot!=last and s.has("voice") and c._line == 0:
+				last=c._shot
+				var clip: AudioStream=load("res://game/sets/lines/"+s.voice+".ogg")
+				var track: Array=performances[s.voice]
+				heard[s.voice]=true
+				check(s.says.size()==1 and credits._speaker==s.says[0][0] and absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005 and absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"complete recording and performance "+s.voice)
+			if c._cast.has("dolan") and c._cast.dolan.node.visible: quiet=false
+			if credits.person:
+				if credits._open>.01: moved=true
+				if credits._age>.54: hand=maxf(hand,credits.contact)
+		check(c.id.is_empty() and not c._call and quiet and game.page=="","the air clears after "+key,[initial,game.world.hour])
+		if key!="last_carrier" and DisplayServer.get_name()!="headless": check(hand<.052 and moved,"the mouth and handset move with Tang",hand)
+	check(heard.size()==17,"all seventeen takes are in the film",heard.size())
+	game.open("scene")
+	c.play("five_seconds")
+	await seconds(1.15)
+	c.skip()
+	check(c.id=="five_seconds","one stray key doesn't silence the call")
+	c.skip()
+	await seconds(.15)
+	check(not c._call and c.id.is_empty() and not c._camera.current and game.page=="","skip releases cast, player and viewpoint")

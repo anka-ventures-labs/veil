@@ -24,32 +24,11 @@ func advance(who: Node3D, dt: float) -> bool:
 	var start := who.global_position
 	var next := maxf(0.0, speed - DRAG * dt)
 	var travel := (speed + next) * 0.5 * minf(dt, speed / DRAG)
-	var stop := travel
-	var wall: Dictionary
-	var low := false
-	# Shoulder and thigh height distinguish a wall from a bench or table.
-	# A stair tread lower than the shin is sampled as floor below.
-	for height: float in [1.16, 0.38]:
-		var from := start + Vector3.UP * height
-		var hit: Dictionary = game.ray(from, from + way * (travel + RADIUS), 1)
-		if hit.is_empty(): continue
-		var room := maxf(0.0, from.distance_to(hit.position) - RADIUS)
-		if room > stop or (not wall.is_empty() and room >= stop - 0.015): continue
-		stop = room
-		wall = hit
-		low = height < 1.0
-	var partner: Node3D
-	for g: Node3D in game.around(start, travel + 1.15):
-		if g == who or not g.up() or g.held_by or g.climbing or is_instance_valid(g.steed): continue
-		var offset := g.global_position - start
-		if absf(offset.y) > 0.72: continue
-		var along := offset.dot(way)
-		var side := (offset * FLAT - way * along).length_squared()
-		if along <= 0.0 or side >= WIDTH * WIDTH: continue
-		var room := maxf(0.0, along - sqrt(WIDTH * WIDTH - side))
-		if room >= stop or not game.clear(who.eye(), g.eye()): continue
-		partner = g
-		stop = room
+	var scan := lane(who, way, travel)
+	var stop: float = scan.distance
+	var wall: Dictionary = scan.wall
+	var low: bool = scan.low
+	var partner: Node3D = scan.partner
 	var to := start + way * stop
 	var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.29, to - Vector3.UP * 0.51, 1)
 	# No pathfinding shortcut over a railing, a pit or a roof edge.
@@ -87,3 +66,57 @@ func _hit(who: Node3D, reaction: String, point: Vector3, normal: Vector3) -> voi
 	# Keep a subsequent player hit or defence cue in control of the lens.
 	if not game.fight.striking() and not is_instance_valid(game.fight.cue) and not game.view.showing_finish():
 		game.view.jolt(0.22)
+
+## A prediction must never stun an onlooker or move either actor.
+static func lane(who: Node3D, way: Vector3, travel: float) -> Dictionary:
+	var game: Node3D = who.game
+	var start := who.global_position
+	var stop := travel
+	var wall: Dictionary
+	var low := false
+	# Shoulder and thigh height distinguish a wall from a bench or table.
+	# A stair tread lower than the shin is sampled as floor below.
+	for height: float in [1.16, 0.38]:
+		var from := start + Vector3.UP * height
+		var hit: Dictionary = game.ray(from, from + way * (travel + RADIUS), 1)
+		if hit.is_empty(): continue
+		var room := maxf(0.0, from.distance_to(hit.position) - RADIUS)
+		if room > stop or (not wall.is_empty() and room >= stop - 0.015): continue
+		stop = room
+		wall = hit
+		low = height < 1.0
+	var partner: Node3D
+	for g: Node3D in game.around(start, travel + 1.15):
+		if g == who or not g.up() or g.held_by or g.climbing or is_instance_valid(g.steed): continue
+		var offset := g.global_position - start
+		if absf(offset.y) > 0.72: continue
+		var along := offset.dot(way)
+		var side := (offset * FLAT - way * along).length_squared()
+		if along <= 0.0 or side >= WIDTH * WIDTH: continue
+		var room := maxf(0.0, along - sqrt(WIDTH * WIDTH - side))
+		if room >= stop or not game.clear(who.eye(), g.eye()): continue
+		partner = g
+		stop = room
+	return {"distance": stop, "wall": wall, "low": low, "partner": partner}
+
+
+static func preview(who: Node3D, way: Vector3, speed: float) -> Dictionary:
+	var origin := who.global_position
+	var path := lane(who, way, speed * speed / (2.0 * DRAG))
+	var length: float = path.distance
+	var end := origin
+	var blocked: bool = not path.wall.is_empty() and path.partner == null
+	for i in range(1, 7):
+		var point := origin + way * (length * float(i) / 6.0)
+		point.y = end.y
+		var floor_hit: Dictionary = who.game.ray(point + Vector3.UP * 0.29, point - Vector3.UP * 0.51, 1)
+		if floor_hit.is_empty() or floor_hit.normal.y < 0.58:
+			blocked = true
+			path.partner = null
+			break
+		end = floor_hit.position
+		if origin.y - end.y >= 0.30:
+			blocked = true
+			path.partner = null
+			break
+	return {"start": origin, "end": end, "way": way, "wall": blocked, "actor": path.partner}

@@ -60,7 +60,13 @@ func _init() -> void:
 	_bare = false
 
 
+var weapon_taken := false
+
+
 func arm(bow: bool, chief: bool) -> void:
+	_bare = false
+	weapon_taken = false
+	person.raise("")
 	ranged = bow
 	captain = chief
 	grit = full_grit()
@@ -77,6 +83,27 @@ func looks_like(role: String, seed_: int) -> void:
 	person.hold("crossbow" if ranged else "sword")
 
 
+# A secured sleeve frees the weapon. A cancelled grab and a blocked
+# strike cannot get here. Keep identity, grit, loot and duty intact.
+func lose_weapon() -> bool:
+	if _bare or ranged or not up() or is_instance_valid(steed) or person._prop not in ["spear","sword"]: return false
+	var away_from: Vector3 = ((global_position - game.player.global_position) * FLAT).normalized()
+	var right: Vector3 = (person.limb("R Hand") - global_position) * FLAT
+	var side := Vector3.UP.cross(away_from)
+	if side.dot(right)<.0: side = -side
+	person.yield_weapon(side + away_from*.27, game.cues.play)
+	_bare = true
+	pose("idle")
+	return true
+
+
+func pose(to: String) -> void:
+	if _bare:
+		person.raise("fists" if mind == Mind.HUNT and to in ["ready","idle"] else "")
+		if to == "ready": to = "idle"
+	super(to)
+
+
 func toughen(much: float) -> void:
 	tough = much
 	grit = much
@@ -89,7 +116,7 @@ func active() -> bool:
 # ---------------------------------------------------------------- noticing
 
 func think(dt: float) -> void:
-	if not up(): return
+	if not up() or get_meta("stage", "") == "toll.sentry": return
 	_clock += dt
 	staggered = maxf(0.0, staggered - dt)
 	if game.state.elapsed - _swayed_at > 1.6: sway = maxf(0.0, sway - 0.12 * dt)
@@ -135,9 +162,12 @@ func _look_for_player(dt: float) -> void:
 	if away < 70.0 and not p.hidden and not p.gone:
 		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
 		if game.state.fates.get("lin", "") == "dead": alert += 0.7
-		quality = Senses.sight(eye(), forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert)
-		if quality > 0.0 and game.throwing.veiled(eye(), p.chest()): quality = 0.0
-		if quality > 0.0: quality *= game.exposure(eye())
+		var from := eye()
+		var chest: Vector3 = p.chest()
+		quality = Senses.sight(from, forward(), chest, game.light_on_player, p.crouched, p.speed(), alert)
+		if quality > 0.0 and game.throwing.veiled(from, chest): quality = 0.0
+		if quality > 0.0: quality *= game.exposure(from)
+	if quality <= 0.0 and meter == 0.0: return
 	var wrong: float = game.disguise.offence_at(away)
 	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
 	# In borrowed uniform, up close, among men who know each other.
@@ -146,7 +176,13 @@ func _look_for_player(dt: float) -> void:
 	var rate: float = quality * wrong * 2.3 * game.level().sight
 	if engrossed and wrong < 0.68: rate = 0.0
 	if rate > 0.03:
-		meter = minf(1.0, meter + rate * dt)
+		# A man running a long way down a public street draws a look.
+		# Footsteps and a face the guard doesn't know can't add up to
+		# proof, even for somebody already checking a noise.
+		var ordinary := wrong < 0.2 and mind != Mind.HUNT
+		var ceiling := 0.53 if ordinary else 1.0
+		if meter > ceiling: meter = maxf(ceiling, meter - dt * 0.14)
+		else: meter = minf(ceiling, meter + rate * dt)
 		if meter > 0.3:
 			seen = meter >= 1.0 or mind == Mind.HUNT
 			_lead = p.velocity
@@ -191,7 +227,7 @@ func _look_round() -> void:
 	# Do not break an exchange to revive somebody at the player's feet.
 	if alone or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
 	for r: Dictionary in game.bodies.rows:
-		if r.hidden or r.found or r.who == self: continue
+		if r.hidden or r.found or r.who == self or game.bodies.unreported(r): continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
 			game.watch.found_body(self, r)
 			return
@@ -217,6 +253,7 @@ func _look_round() -> void:
 
 func _makes_out(p: Vector3, reach: float) -> bool:
 	var d := eye().distance_to(p)
+	if d > reach + 2.0: return false
 	if d > reach * lerpf(0.35, 1.0, game.light_at(p)) + 2.0: return false
 	if d > 2.0 and (p - eye()).normalized().dot(forward()) < 0.35: return false
 	return game.clear(eye(), p)
@@ -224,6 +261,7 @@ func _makes_out(p: Vector3, reach: float) -> bool:
 
 ## A noise reached him.
 func hear(at: Vector3, how: float, loud: String) -> void:
+	if get_meta("stage", "") == "toll.sentry": return
 	if not up() or runner or mind == Mind.HUNT: return
 	if engrossed and not loud in ["shot", "boom", "cracker", "shout", "scream"]: return
 	# A cry while the cause of it stands before him: he does not turn his back.
@@ -238,6 +276,7 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 		meter = maxf(meter, 0.25 + how * 0.3)
 		turn_to(Mind.CURIOUS)
 	elif mind == Mind.CURIOUS and how > 0.25:
+		if loud == "step" and game.disguise.zone.rank == 0 and game.disguise.offence_at(away) < 0.2: return
 		search_at(at, 22.0, "A guard heard something")
 
 
@@ -662,8 +701,11 @@ func _shoot(dt: float) -> void:
 		game.cues.play("bow_draw", global_position)
 	striking -= dt
 	if striking <= 0.0:
+		if not game.bolts.opening(away):
+			striking=.21
+			return
 		striking = -1.0
-		_reload = randf_range(4.2, 5.6)
+		_reload = 1.97 if game.sparring and game._weapon_room=="bolts" else randf_range(4.2, 5.6)
 		act("shoot")
 		pose("ready")
 		game.bolts.loose(self, eye() + forward() * 0.6, game.player.chest(), game.player.velocity)
@@ -677,6 +719,12 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	hurt_at = game.state.elapsed
 	grab_after = hurt_at + 0.4
 	_know(game.player.global_position)
+	# A grab can interrupt a swing, but a guard who has already
+	# read two quick punches can brush away a third reach.
+	if ready and _lights >= 2 and hurt_at-_last_light <= READ_TIME and game.fight.form=="clinch" and game.fight.approaching(self):
+		_lights = 0
+		_shove = push*.6
+		return "blocked"
 	if heavy or sharp or not facing or game.state.elapsed - _last_light > READ_TIME: _lights = 0
 	if not heavy and not sharp and facing:
 		_lights += 1
@@ -706,6 +754,9 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 
 
 func full_grit() -> float:
+	if game and game.sparring and tough <= 0.0:
+		if game._weapon_room != "": return 620.0
+		return 310.0 if captain else 200.0
 	return tough if tough > 0.0 else (TOUGH if captain else GRIT)
 
 
@@ -727,6 +778,7 @@ func _rally(push: Vector3) -> void:
 ## Catch up from the flank with one step, never a longer hitbox. A
 ## guard who cannot see the whole lane uses the ordinary pursuit path.
 func _can_step(distance: float) -> bool:
+	if _bare: return false
 	if distance > BLADE_REACH + STEP_IN or _reload > 0.0 or busy > 0.0 or ranged or is_instance_valid(steed): return false
 	if game.state.difficulty == "traveller" or game.state.elapsed - game.watch.attack_at >= RUN_GAP: return false
 	var p: Vector3 = game.player.global_position
@@ -750,7 +802,7 @@ func _strike(dt: float) -> void:
 		plant()
 		return
 	var distance := global_position.distance_to(game.player.global_position)
-	var pursue := distance > BLADE_REACH and not _can_step(distance)
+	var pursue := distance > (1.35 if _bare else BLADE_REACH) and not _can_step(distance)
 	if away < 1.25 and not is_instance_valid(steed):
 		plant()
 		if away < 0.94 and _shove.length_squared() < 0.25:
@@ -857,7 +909,7 @@ func came_round() -> void:
 func pack() -> Dictionary:
 	var out := super()
 	out.merge({"mind": mind, "meter": meter, "known": known, "known_at": known_at, "step": _step, "left": _left, "runner": runner,
-		"ranged": ranged, "captain": captain, "ward": ward, "reserve": duty.kind == "reserve" or duty.has("extra"), "passed": _passed})
+		"ranged": ranged, "captain": captain, "disarmed": _bare, "weapon_taken": weapon_taken, "ward": ward, "reserve": duty.kind == "reserve" or duty.has("extra"), "passed": _passed})
 	# Between the rungs is no place to come back to.
 	if climbing and rungs.has("at"): out.at = rungs.at
 	if duty.has("was"): out.keeps = {"at": duty.at, "yaw": duty.yaw, "keeps": duty.keeps}
@@ -873,6 +925,13 @@ func unpack(data: Dictionary) -> void:
 		duty.merge(data.keeps)
 		duty.was = was
 	_passed = data.get("passed", -999.0)
+	weapon_taken = data.get("weapon_taken", false)
+	if weapon_taken and has_meta("spoils"):
+		get_meta("spoils").erase("sword")
+		get_meta("spoils").erase("spear")
+	if data.get("disarmed", false) and not ranged:
+		_bare = true
+		person.hold("")
 	if not up(): return
 	known = data.known
 	known_at = data.known_at

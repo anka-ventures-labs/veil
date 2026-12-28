@@ -1,0 +1,22 @@
+Private character fitting study for Veil of the Mandate
+For the project owner's private playtest only. Keep this copy out of the public repository and public releases.
+
+Veil 2909a5ada4cb1995f836ae7ddebb1a743bab4fb6
+Atum World V25.04 at 86fbeb9bd010a00139468c3da1b7508060d027b0
+
+The five derived V25 actor meshes have been fitted to Veil's combat skeleton.
+Their facial, ear, eye, hand, neck and brow data come from the private character
+study. Garments, headwear and the combat clock come from Veil. Combat goals and paired motion are authored for this private fit.
+The study's full credits and the Apache 2.0 text accompany these assets. This
+motion pass uses small derived guard movements from Atum's V25.04 boxing fit
+of CMU take 14_03. The full performance and the source take are not bundled.
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+See the Carnegie Mellon University Graphics Lab Motion Capture Database and
+Bruce Hahne's BVH conversion notes. Do not resell the motion data itself.
+
+The V25.04 bind map in atlas.gd is derived from the Atum study's rest
+skeleton. The fitted hierarchy shares primary joints with the wardrobe.
+response.gd adapts the contractile bundle model in Atum muscle.gd and the
+two-layer patch solver in lamina.gd. The clothed build uses a reduced set
+of visual responses and estimated activation, not anatomical measurements.

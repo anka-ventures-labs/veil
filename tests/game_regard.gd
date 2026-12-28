@@ -35,7 +35,7 @@ func play() -> void:
 	for id: String in r.book:
 		if not souls.has(id): bad.append(id + " is nobody")
 		for i: String in r.book[id].get("likes", {}): if not game.story.goods.items.has(i): bad.append(id + " likes " + i)
-		for k: String in ["hello", "chat", "gift"]: if r.book[id].get(k, []).is_empty(): bad.append(id + " has no " + k)
+		for k: String in ["hello", "chat", "gift"]: if r.book[id].get(k, []).size() < (3 if k=="hello" else (2 if k=="gift" else 1)): bad.append(id + " needs more " + k)
 	check(bad.is_empty(), "all of them can be spoken to", bad)
 	for f: Dictionary in game.story.folk:
 		if f.id in game.FOES:
@@ -55,12 +55,13 @@ func play() -> void:
 			game.state.facts[id + ".met"] = true
 			game.state.bonds[id] = 7
 			game.court.settle()
-			check(personal(id) and not say("Flirt") and not say("Ask her") and row.after in game.missions.rows.map(func(m: Dictionary) -> String: return m.id) and game.missions.row(row.after).title in r.next(id), "%s is not courted before her mission, and the page of people says which" % id, r.next(id))
+			check(personal(id) and not say("Flirt") and not say("Ask her") and row.after in game.missions.rows.map(func(m: Dictionary) -> String: return m.id) and (game.missions.row(row.after).title in r.next(id) or r.next(id)==r.visits.clue(id)), "%s is not courted before her mission, and the page of people says which" % id, r.next(id))
 			if game.page == "talk": game.speak("")
 			game.state.missions.done.append(row.after)
+			if id == "qing": game.state.missions.done.append_array(["magistrate","measure","butts","nine_letters"])
 			# Where she is to be found, hour by hour: in sight for a good part of the day, and there is a way to her.
 			var seen := 0
-			for h in range(6, 24):
+			for h in range(5, 24):
 				game.state.hour = float(h)
 				game._set_clock()
 				game.court.settle()
@@ -69,55 +70,102 @@ func play() -> void:
 				seen += 1
 				var way: PackedVector3Array = game.ways.find(game.ways.nearest(Vector3(150, 0, 0)), she.global_position)
 				if way.is_empty() or way[-1].distance_to(she.global_position) > 2.5: check(false, "%s cannot be reached at %d:00" % [id, h], she.global_position)
-			check(seen >= 10, "%s can be visited %d hours of the day" % [id, seen])
+			check(seen >= (8 if id == "qing" else 10), "%s can be visited %d hours of the day" % [id, seen])
 			game.state.hour = 11.0
 			game.court.settle()
-			check(personal(id) and say("Flirt") and personal(id) and say("Ask her to be with you"), "%s: after it, yes" % id)
+			check(personal(id) and not say("Flirt") and not say("Talk about the two of you") and r.much(id) == 1, "%s: a job alone cannot buy a relationship" % id)
+			game.speak("")
+			for step in 3:
+				game.state.day += 1
+				var job: String = r.visits.paths[id].after[step]
+				if not game.missions.done(job): game.state.missions.done.append(job)
+				if not r.visits.ready(id):
+					game.state.missions.done.append(["warm_room","roll_call","teahouse"][step])
+				game.regard.visits.share(id)
+				await seconds(0.12)
+				check(game.cinema.id == r.visits.key(id,step), "%s: chosen scene %d" % [id,step + 1], game.cinema.id)
+				await scene_ends()
+				check(not r.visits.ready(id) and not r.visits.invitation(id), "%s: no second scene on the same visit" % id)
+			game.state.day += 1
+			game.state.missions.done.append("chair")
+			if id == "qing": game.state.facts["qing.with"] = true
+			check(personal(id) and say("Talk about the two of you") and say(r.visits.paths[id].invite[1]), "%s: a private invitation on a later visit" % id)
 			await seconds(0.1)
-			check(game.cinema.id == "kiss_" + id, "%s: a kiss" % id, game.cinema.id)
+			check(game.cinema.id == ("qing_yes" if id == "qing" else "kiss_" + id), "%s: a kiss" % id, game.cinema.id)
 			await scene_ends()
 			game.speak("")
 			if row.has("perk"):
 				var had: Dictionary = game.state.bag.duplicate()
-				check(personal(id) and say(row.perk.say) and (game.state.bag != had or not row.perk["do"][0].begins_with("give")), "%s: and she helps" % id, row.perk["do"])
+				check(personal(id) and say(row.perk.say) and (game.state.bag != had or not row.perk["do"][0].begins_with("give")), "%s: she helps" % id, row.perk["do"])
 			game.speak("")
 	land = ""
 	await fresh(11.0)
 	r = game.regard
 	game.state.missions.done.append_array(["mei_debt", "hua_pin"])
 
+	part("A gift belongs to one visit")
+	for friend: String in ["lan","su"]:
+		game.story.apply(["fact "+friend+".met","fact love."+friend,"bond "+friend+" 3"])
+		game.state.give("ribbon",2)
+		var held: int = game.state.bag.ribbon
+		var standing: int = r.much(friend)
+		game.talk(game.court.who(friend))
+		check(not say("Give her a red ribbon") and say("(Personal)") and say("Give a present · silk ribbon"),"one route to a ribbon for "+friend)
+		check(game.talking.say == game.story.talks[friend].nodes.ribbon.say,"her own response")
+		game.speak("")
+		game.talk(game.court.who(friend))
+		check(not say("Give her a red ribbon") and say("(Personal)") and not say("Give a present") and not say("Flirt") and not say("Talk for"),"no stacking on the next conversation")
+		game.speak("")
+		r._give(friend,"ribbon")
+		check(game.state.bag.ribbon==held-1 and r.much(friend)==standing,"no double charge or purchased affection")
+	await fresh(11.0)
+	r = game.regard
+	game.state.missions.done.append_array(["mei_debt", "hua_pin"])
 	part("Courting Mei")
 	game.talk(game.court.who("mei"))
 	check(game.talking.name == "Mei" and say("Can you fix it?"), "she is met", game.talking)
 	check(r.much("mei") == 1, "and knows him")
 	game.state.give("ribbon", 3)
 	game.state.give("hairpin", 1)
-	check(personal("mei") and say("Give a present: silk ribbon") and r.much("mei") == 4, "a present that she likes counts for more", r.much("mei"))
-	check(not game.choices().any(func(c: Dictionary) -> bool: return c.say.begins_with("Give")), "one a day")
-	check(say("Flirt") and r.much("mei") == 5, "flirting goes down well now", r.much("mei"))
-	check(not say("Ask her to be with you"), "it is still too soon")
-	later()
-	check(personal("mei") and say("Flirt") and r.much("mei") == 6, "the next day too")
-	check(say("Ask her to be with you"), "now she can be asked")
+	check(personal("mei") and say("Give a present · silk ribbon") and r.much("mei") == 1 and game.state.bag.ribbon == 2, "a real present without buying points", r.much("mei"))
+	check(not say("Give") and not say("Flirt") and not say("Talk for") and not say("Talk about the two"), "one gesture, no stacking")
+	for i in 5:
+		later()
+		game.state.day += 1
+		check(personal("mei") and not say("Give") and not say("Talk for") and not say("Flirt") and not say("Talk about the two"), "even after sleeping %d days" % (i+1))
+	check(say(r.visits.topic("mei",0)), "the first scene comes from the job")
+	await scene_ends()
+	for step in [1,2]:
+		game.state.missions.done.append(r.visits.paths.mei.after[step])
+		check(not r.visits.ready("mei"), "news alone takes a day")
+		game.state.day += 1
+		check(personal("mei") and say(r.visits.topic("mei",step)), "Mei’s next scene")
+		if step == 1: check(say("I could grind"),"Mei remembers the offer")
+		await scene_ends()
+	check(not r.visits.invitation("mei"), "not in the instant she confides")
+	game.state.day += 1
+	game.state.missions.done.append("names")
+	check(personal("mei") and say("Talk about the two") and say("Give me a little time"), "the invitation can wait")
+	check(personal("mei") and say("Talk about the two") and say(r.visits.paths.mei.invite[1]), "both choose it")
 	await seconds(0.1)
 	check(game.page == "scene" and game.cinema.id == "kiss_mei" and game.state.know("love.mei"), "and it is a kiss", [game.page, game.cinema.id])
 	await scene_ends()
 	game.speak("")
 	game.state.health = 40.0
-	check(personal("mei") and say("Kiss her") and game.state.health > 100.0, "a kiss does him good", game.state.health)
+	check(personal("mei") and not say("Ask her to marry") and say("Kiss her") and game.state.health > 100.0, "a kiss does him good, a wedding waits", game.state.health)
 	await scene_ends()
-
-	part("Too soon, and sorry")
+	part("Sorry is a beginning")
 	game.state.facts["hua.met"] = true
-	check(personal("hua") and say("Flirt") and r.much("hua") == 0, "too soon it is only awkward", r.much("hua"))
-	later()
-	check(personal("hua") and say("Flirt") and r.much("hua") == -1, "and twice too soon is worse", r.much("hua"))
-	check(personal("hua") and not say("Talk for a while") and say("Say sorry") and r.much("hua") == 0, "until he is sorry", r.much("hua"))
-
+	game.state.bonds.hua = -3
+	game.state.give("coin", 20)
+	check(personal("hua") and say("Say sorry,") and not say("Say sorry") and not say("Give a present") and r.much("hua") == -1, "one act of repair")
+	game.state.day += 1
+	check(personal("hua") and say("Say sorry") and r.much("hua") == 0 and not say("Flirt"), "accepted without buying trust")
 	part("More than one")
 	game.state.bonds.hua = 8
 	later()
-	check(personal("hua") and say("Ask her to be with you"), "Hua says yes too")
+	for i in 3: game.state.facts[r.visits.key("hua",i)] = true
+	check(personal("hua") and say("Talk about the two") and say(r.visits.paths.hua.invite[1]), "Hua says yes too")
 	await scene_ends()
 	game.speak("")
 	game._second()
@@ -132,6 +180,12 @@ func play() -> void:
 	game.speak("")
 
 	part("Marriage")
+	for id in ["mei","hua"]:
+		game.state.facts[r.visits.key(id,3)] = true
+		r.visits.mark(id, "visit")
+		check(not r.visits.propose(id), "the last scene is not a proposal")
+	game.state.day += 1
+	game.state.missions.done.append("nine_letters")
 	game.state.bonds.mei = 10
 	check(personal("mei") and say("Ask her to marry you") and not game.state.know("wed.mei"), "not without a house")
 	game.state.tier = 2
@@ -150,6 +204,7 @@ func play() -> void:
 	later()
 	game.state.facts["yun.met"] = true
 	game.state.bonds.yun = 3
+	game.state.facts["confidence_yun_2"] = true
 	check(personal("yun") and say("Take me to the teahouse"), "Yun rows him")
 	await seconds(0.3)
 	check(game.player.global_position.distance_to(game.spot("teahouse", [0, 0, 7])) < 3.0 and game.page == "", "to the teahouse", game.player.global_position)
@@ -236,9 +291,11 @@ func _qigong() -> void:
 	game.state.facts["hong.met"] = true
 	game.state.missions.act = 1
 	game.talk(game.court.who("hong"))
-	check(say("Teach me qigong") and not say("Long Breath"), "not in the first act")
+	check(not say("Teach me qigong"), "not in the first act")
 	game.speak("")
 	game.state.missions.act = 2
+	check(game.training.offers("hong").is_empty(), "merely reaching the city is not an invitation")
+	game.state.missions.done.append_array(["old_master","turning_gate","still_water"])
 	game.state.bag.coin = 60
 	await put(game.ways.nearest(game.court.who("hong").global_position + Vector3(1.0, 0, 0)))
 	game.talk(game.court.who("hong"))

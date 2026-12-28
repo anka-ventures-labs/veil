@@ -55,7 +55,7 @@ func seconds(much: float) -> void:
 
 ## Waits until something holds, and says whether it did in time.
 func until(what: Callable, most: float) -> bool:
-	for i in roundi(most * 6.0):
+	for i in ceili(most * 10.0):
 		if what.call(): return true
 		await seconds(0.1)
 	return what.call()
@@ -204,3 +204,28 @@ func use_named(words: String) -> bool:
 			o.act.call()
 			return true
 	return false
+
+# Actual inputs against the company's partner. The same test runs in the
+# packed campaign, in isolation and on the approach to the stage fight.
+func learn_part(move:String, keys:String) -> bool:
+	var y:RefCounted=game.yard
+	var f:Node=game.fight
+	var who:String="hip" if move=="throw" else move
+	if not await until(func()->bool:return y.topic==who and y.live(),4.):
+		check(false,"Jinbao is ready for "+move,[y.topic,game.page,game.player.global_position,game.guide.goal()])
+		return false
+	if not await until(func()->bool:return not f.busy() and f._wait<=.0 and y._wait<=.0 and y.live() and y.partner.global_position.distance_to(game.player.global_position)<1.85,8.):
+		check(false,"he comes back to the mark",[y.topic,game.page])
+		return false
+	var good:bool=true
+	for k:String in keys:
+		var action:String="fire" if k=="L" else "reload"
+		var cue:Array=y.cue()
+		good = good and not cue.is_empty() and cue[0]==action
+		press(action)
+		press(action,false)
+		await seconds(.09)
+		await until(func()->bool:return f._wait<=.065,1.3)
+	var landed:bool=await until(func()->bool:return game.state.know("move."+move),1.4)
+	check(good and landed,move+" follows the prompts and lands",[good,landed,f.form,f.landed_form,f._keys,game.in_hand(),y.topic,f._wait])
+	return landed

@@ -16,7 +16,7 @@ var _earned: Array = []
 func _init(of: Node3D) -> void:
 	game = of
 	var data: Dictionary = game.story.read("missions")
-	rows = data.acts
+	rows = game.missions.acts
 	_earned = data.earned
 	for a: Dictionary in rows:
 		game.story.tales["act_%d" % a.id] = {"look": "act", "act": int(a.id), "lines": [{"who": a.name, "text": a.title}]}
@@ -59,14 +59,23 @@ func final(id: String) -> int:
 
 ## How the boss of an Act ended: {head, text, lost}, or empty as long as he has not.
 func outcome(n: int) -> Dictionary:
-	for e: Dictionary in row(n).get("boss", {}).get("ends", []): if game.story.holds(e.when): return e
+	for e: Dictionary in row(n).get("boss", {}).get("ends", []):
+		if not game.story.holds(e.when): continue
+		if e.has("recap") and game.missions.done(row(n).boss.mission):
+			return e.merged({"text":e.recap}, true)
+		return e
 	return {}
 
 
 ## Whom he may know of: those of the Acts he has reached, and whoever has been
 ## dealt with before his time.
 func targets() -> Array:
-	var out: Array = rows.filter(func(a: Dictionary) -> bool: return a.has("dossier") and int(a.id) <= reached()).map(func(a: Dictionary) -> Dictionary: return a.dossier)
+	var out: Array = []
+	for a: Dictionary in rows:
+		if not a.has("dossier") or int(a.id) > reached(): continue
+		var clue: String = a.dossier.get("learned", "")
+		if clue != "" and reached() == int(a.id) and not game.missions.done(clue) and not game.missions.doing(a.boss.mission): continue
+		out.append(a.dossier)
 	return out + known()
 
 
@@ -136,7 +145,7 @@ func turned(tale: String) -> void:
 
 func _now() -> Dictionary:
 	var s: RefCounted = game.state
-	return {"bonds": s.bonds.duplicate(), "trust": s.trust.duplicate(), "coin": int(s.bag.coin), "fame": int(s.legend.stage), "has": _earned.map(func(e: Array) -> String: return e[0]).filter(s.know)}
+	return {"bonds": s.bonds.duplicate(), "trust": s.trust.duplicate(), "coin": int(s.bag.get("coin", 0)), "fame": int(s.legend.stage), "has": _earned.map(func(e: Array) -> String: return e[0]).filter(s.know)}
 
 
 ## All that the card at the end of an Act says.
@@ -146,7 +155,7 @@ func summary(n: int) -> Dictionary:
 	var was: Dictionary = s.missions.get("from", {}).get(n, {"bonds": {}, "trust": {}, "coin": 0, "fame": 0, "has": []})
 	var out := {"row": row(n), "outcome": outcome(n), "main": progress(n), "earned": [], "people": [], "places": [], "sides": {}}
 	for e: Array in _earned: if s.know(e[0]) and not e[0] in was.has: out.earned.append(e[1])
-	var coin := int(s.bag.coin) - int(was.coin)
+	var coin := int(s.bag.get("coin", 0)) - int(was.coin)
 	if coin > 0: out.earned.append("%d coins" % coin)
 	if int(s.legend.stage) > int(was.fame): out.earned.append("A name: %s" % game.legend.title())
 	for f: Dictionary in game.story.folk:

@@ -192,9 +192,11 @@ func tick(dt: float) -> void:
 		elif s != on: s.tick(dt)
 		if s.cart: s.cart.follow(s, dt)
 		if s.load_on != null: _hang(s)
-	for f in folk.duplicate():
+	# A rider can leave during think(), including on this very tick.
+	for i in range(folk.size() - 1, -1, -1):
+		var f: Variant = folk[i]
 		if not is_instance_valid(f) or f.is_queued_for_deletion():
-			folk.erase(f)
+			folk.remove_at(i)
 			continue
 		f.stride(dt)
 		if (Engine.get_physics_frames() + f.id) % (14 if f.away < 60.0 else 50) == 0: f.think((14 if f.away < 60.0 else 50) * dt)
@@ -240,12 +242,23 @@ func _second() -> void:
 
 ## What the steps under way want of horses is there, whenever they are looked
 ## at: `horse` {name, kind, at} is his, and `rides` somebody beside him.
+func meet(id: String, phase: String) -> void:
+	if not is_inside_tree() or game.riding != self or not game.missions.here(id): return
+	var s: Dictionary = game.missions.step_of(id)
+	if s.get("id","") != phase or not s.has("horse"): return
+	if independent() or id == "first_horse": _lend(s.horse)
+
+
 func _keep_missions() -> void:
 	var rides := {}
 	for r: Dictionary in game.missions.under_way():
 		var s: Dictionary = game.missions.step_of(r.id)
 		if not game.missions.here(r.id): continue
-		if s.has("horse"): _lend(s.horse)
+		if s.has("horse") and (independent() or r.id == "first_horse"):
+			_lend(s.horse)
+			if r.id == "first_horse" and not independent():
+				var cloud := by_name("Cloud")
+				if cloud: favourite = cloud.id
 		if s.has("rides"): rides = s.rides
 	company.want(rides)
 
@@ -264,10 +277,12 @@ func _lend(row: Dictionary) -> void:
 	if from.is_empty(): return
 	var off: Array = row.get("off", [0, 0, 0])
 	var at: Vector3 = game.ways.nearest(from.at + Basis(Vector3.UP, from.yaw) * Vector3(off[0], off[1], off[2]))
-	if have.global_position.distance_to(at) < 60.0 and not in_stall(have) or game.crowd.in_view(at) and at.distance_to(game.player.global_position) < 30.0: return
+	if have.global_position.distance_to(at) < float(row.get("within",60.0)) and not in_stall(have): return
+	if game.crowd.in_view(at) and at.distance_to(game.player.global_position) < 30.0: return
 	have.remove_meta("stall")
 	have.put(at, from.yaw + deg_to_rad(float(row.get("turn", 0.0))))
 	have.mode = have.LOOSE
+	if game.guide: game.guide.refresh()
 	favourite = have.id
 	_last = have.id
 
@@ -278,7 +293,14 @@ func _person(role: String, looks: int, at: Vector3) -> Node3D:
 	f.setup(game, 9000 + _next_id, role, at, looks)
 	_next_id += 1
 	folk.append(f)
+	# Brawls and the crowd can retire these actors independently of Road.
+	# Remove them before their reference becomes invalid for Array[Node3D].
+	f.tree_exiting.connect(_retire.bind(f), CONNECT_ONE_SHOT)
 	return f
+
+
+func _retire(f: Node3D) -> void:
+	folk.erase(f)
 
 
 ## Whoever lost a horse has another a day later, and dead ones are taken away.
@@ -298,6 +320,41 @@ func _stand_again() -> void:
 
 # ------------------------------------------------------------ getting on, off
 
+## The horse is a lesson, not an ambient tutorial. Keep the early
+## world populated. Outside a campaign the free-roam sandbox stays open.
+func independent() -> bool:
+	return game.missions.act() == 0 or game.state.know("horse.trained") or game.state.know("horse.first") or game.missions.done("first_horse")
+
+
+func lesson_step() -> String:
+	return game.missions.step_of("first_horse").get("id", "")
+
+
+func can_ride(s: Node3D) -> bool:
+	if not is_instance_valid(s) or not s.alive(): return false
+	if independent(): return true
+	return lesson_step() in ["mount", "ride", "race", "stable"] and s.mine and s.title == "Cloud" and not s.cart
+
+
+func _can_stable(s: Node3D, y: Dictionary) -> bool:
+	return independent() or lesson_step() == "stable" and y.id == "stable_ford" and can_ride(s)
+
+
+func lesson_allows(id: String) -> bool:
+	if mounted() and id in ["fight", "finish", "behind", "grab", "block", "counter", "body", "throw", "whistle", "clothes", "crouch", "jump", "rope", "lock", "run", "walk"]: return false
+	if id == "gallop" and game.disguise.zone.get("tag", "country") != "country": return false
+	if independent(): return true
+	var step := lesson_step()
+	match id:
+		"mount": return step == "mount"
+		"ride": return step == "ride"
+		"gallop": return step == "race"
+		"dismount": return step == "stable"
+		"call": return step == "call"
+		"steal", "drag", "yard", "saddle_fight", "drive": return false
+	return true
+
+
 ## The words on the prompt. The mission asks for the same.
 func mount_label(s: Node3D) -> String:
 	if s.cart: return "Drive the %s" % Cart.KINDS[s.cart.kind].name.to_lower() if s.mine or s.stolen else "Steal the %s" % Cart.KINDS[s.cart.kind].name.to_lower()
@@ -310,21 +367,23 @@ func mount_label(s: Node3D) -> String:
 func offers(at: Vector3) -> Array:
 	var out: Array = []
 	var p: Node3D = game.player
-	if on != null or p.holding: return out
+	if on != null or p.holding or game.ford.at_cart(): return out
+	if not independent() and lesson_step() in ["","lan","search","trace","call"]: return out
 	for s in steeds:
-		if s.away > 9.0 or not s.alive(): continue
+		if s.away > 9.0 or not can_ride(s): continue
+		if not s.mine and game.ford.step("bread_money") == "return" and not s.stolen: continue
 		if s.spare():
 			var up: float = at.y - s.global_position.y
 			var off := Vector2(s.global_position.x - at.x, s.global_position.z - at.z).length()
-			if up > 1.0 and up < 5.0 and off < 3.0 and p.is_on_floor():
-				out.append({"label": "Jump onto the horse", "act": leap.bind(s), "at": at + Vector3(0, 0.6, 0), "weight": 0.5})
+			if independent() and up > 1.0 and up < 5.0 and off < 3.0 and p.is_on_floor():
+				out.append({"label": "Jump onto the horse" if s.mine or s.stolen else "Jump on and steal the horse", "act": leap.bind(s), "at": at + Vector3(0, 0.6, 0), "weight": 0.5})
 				continue
 			if absf(up) > 1.4: continue
 			var near: Vector3 = _touch(s, at)
 			if near.distance_to(at) < 2.3 and not s.mode in [s.COMING, s.HOME]:
 				var it := {"label": mount_label(s), "act": take.bind(s), "at": near + Vector3(0, 0.6, 0), "weight": 0.8}
 				if s.load_on: it.hold = ["Take the body down", unload.bind(s)]
-				elif s.mine and _feeds(s) != "": it.hold = ["Feed %s" % s.title, feed.bind(s)]
+				elif independent() and s.mine and _feeds(s) != "": it.hold = ["Feed %s" % s.title, feed.bind(s)]
 				out.append(it)
 			if s.cart and s.cart.lying() and s.cart.tail().distance_to(at) < 1.9: out.append({"label": "Take the body out", "act": func() -> void:
 				var who: Node3D = s.cart.lying()
@@ -335,8 +394,8 @@ func offers(at: Vector3) -> Array:
 		var here: float = minf(y.at.distance_to(at), y.post.at.distance_to(at))
 		if here > 6.5: continue
 		var own := _to_stable()
-		if own and not game.watch.hunted(): out.append({"label": stable_label(), "act": put_up.bind(own, y), "at": at + Vector3(0, 0.6, 0) + (y.at - at).limit_length(1.5), "weight": 1.0})
-		if y.post.at.distance_to(at) < 3.6: out.append({"label": "Talk to %s" % y.row.keeper.name, "act": open_yard.bind(y), "at": y.post.at + Vector3(0, 0.6, 0), "weight": 0.55})
+		if own and _can_stable(own, y) and not game.watch.hunted(): out.append({"label": stable_label(), "act": put_up.bind(own, y), "at": at + Vector3(0, 0.6, 0) + (y.at - at).limit_length(1.5), "weight": 1.0})
+		if independent() and y.post.at.distance_to(at) < 3.6: out.append({"label": "Talk to %s" % y.row.keeper.name, "act": open_yard.bind(y), "at": y.post.at + Vector3(0, 0.6, 0), "weight": 0.55})
 	return out
 
 
@@ -353,7 +412,7 @@ func _friends_in() -> void:
 
 ## Gets on it. Somebody else's is untied first, and that is theft.
 func take(s: Node3D) -> void:
-	if not s.spare() or on != null: return
+	if not can_ride(s) or not s.spare() or on != null: return
 	if s.mine or s.stolen or s.cart and s.mode != s.TIED:
 		mount(s)
 		return
@@ -385,6 +444,7 @@ func _stands(at: Vector3, s: Node3D) -> bool:
 
 
 func mount(s: Node3D) -> void:
+	if not can_ride(s): return
 	var p: Node3D = game.player
 	if on != null or not s.alive() or p.gone or not p.doing in ["", "step"]: return
 	if p.armed: game.draw_rifle(false)
@@ -426,6 +486,7 @@ func _up(s: Node3D, way: float) -> void:
 
 ## In one jump from above, onto its back.
 func leap(s: Node3D) -> void:
+	if not independent(): return
 	var p: Node3D = game.player
 	if on != null or not s.spare(): return
 	if not s.mine and not s.stolen: theft(s)
@@ -597,6 +658,9 @@ func _moving(dt: float) -> void:
 		_last = on.id
 		if on.cart: _friends_in()
 		game.state.facts["did.mounted"] = true
+		# The prompt disappears as soon as a mount begins. Credit the
+		# completed animation even if the player pressed E immediately.
+		game.state.facts["lesson.mount"] = true
 		game.cues.play("saddle", p.global_position)
 		if on.title == "" : on.title = NAMES[on.seed % NAMES.size()]
 		if leapt and on.nerve() < 0.7: on.frighten(on.nerve() + 0.3, p.global_position)
@@ -608,6 +672,7 @@ func _moving(dt: float) -> void:
 	p.global_position = at + Vector3(0, 0.05, 0)
 	p._was_floor = true
 	game.state.facts["did.dismounted"] = true
+	game.state.facts["lesson.dismount"] = true
 
 
 ## Left alone for a moment, the view swings round behind the horse. A hand on
@@ -703,6 +768,8 @@ func strike() -> void:
 	if not _swing.is_empty() or on.cart: return
 	var blade: bool = p.wields == "sword"
 	var whom := _within(2.7 if blade else 2.1)
+	if not whom and game.missions.frontier:
+		whom=game.missions.frontier.post_near(4.0)
 	var look := wrapf(p.yaw - on.yaw, -PI, PI)
 	_side = signf((whom.global_position - on.global_position).dot(on.side())) if whom else (-1.0 if look > 0.0 else 1.0)
 	if _side == 0.0: _side = 1.0
@@ -888,6 +955,7 @@ func robbed(at: Vector3, words: String, stars: int) -> bool:
 
 ## Somebody in a saddle beside him who can be pulled out of it, or null.
 func to_drag(at: Vector3) -> Node3D:
+	if not independent(): return null
 	if on != null: return null
 	for s in steeds:
 		if s.rider == null or not is_instance_valid(s.rider) or not s.rider.up() or game.friendly(s.rider) or absf(s.global_position.y - at.y) > 1.3: continue
@@ -897,6 +965,7 @@ func to_drag(at: Vector3) -> Node3D:
 
 ## Out of the saddle with him, and into it.
 func drag(who: Node3D) -> void:
+	if not independent(): return
 	var p: Node3D = game.player
 	var s: Node3D = who.steed
 	if s == null or on != null or p.doing != "": return
@@ -1016,6 +1085,7 @@ func _to_stable() -> Node3D:
 ## Into the stable with it. Whatever it was, it is his now: a stolen one keeps
 ## its brand until a smith has been paid.
 func put_up(s: Node3D, y: Dictionary) -> void:
+	if not _can_stable(s, y): return
 	if s == on or not s.alive(): return
 	if not s.mine:
 		if own().size() >= MOST:
@@ -1071,6 +1141,16 @@ func feed(s: Node3D) -> void:
 
 ## Long and high: his own horse knows it.
 func call_horse() -> void:
+	if not independent():
+		# Only Cloud may be summoned during the supervised ride. Returning
+		# her after an accidental dismount must still be possible.
+		if lesson_step() not in ["call", "ride", "race", "stable"]:
+			if lesson_step() == "": game.note("Lan can teach you to ride in Stone Ford.")
+			return
+		var cloud := by_name("Cloud")
+		if not cloud: return
+		favourite = cloud.id
+		_last = cloud.id
 	var p: Node3D = game.player
 	if p.gone or on != null or not p.doing in ["", "hide"]: return
 	var s := fav()
@@ -1078,7 +1158,10 @@ func call_horse() -> void:
 	# The one he has just got off, if it is his only one or stands nearer.
 	if last and last.alive() and last.rider == null and (s == null or last.mine and last.away < 60.0 and not in_stall(last)): s = last
 	if s == null:
-		game.note("You have no horse yet." if steeds.all(func(h: Node3D) -> bool: return not h.mine) else "No horse of yours can come.")
+		var left: String = game.travel.horses_elsewhere()
+		if not own().is_empty(): game.note("No horse here can come. Try a stable.")
+		elif left != "": game.note(left + " You can hire a local mount at a stable.")
+		else: game.note("You have no horse yet.")
 		return
 	if game.state.elapsed - _called < 1.5: return
 	_called = game.state.elapsed
@@ -1117,7 +1200,8 @@ func call_horse() -> void:
 	var far := _long(way)
 	var secs := clampf((far - COMES_FROM) / 9.0, 1.0, 16.0) * lerpf(1.3, 0.8, s.trust)
 	game.state.facts["did.called"] = true
-	game.note("%s is coming from %s. About %d seconds." % [s.title, y.name, roundi(secs + minf(far, COMES_FROM) / 8.0)])
+	var eta := roundi(secs + minf(far, COMES_FROM) / 8.0)
+	game.note("%s is coming from %s." % [s.title, y.name] + (" About %d seconds." % eta if eta > 2 else ""))
 	_in(secs, _appears.bind(s, y))
 
 
@@ -1211,6 +1295,7 @@ func _come(dt: float) -> void:
 
 ## Where the body on his shoulder can go here, or {}.
 func place_for(at: Vector3) -> Dictionary:
+	if not independent(): return {}
 	for s in steeds:
 		if not s.spare() or s.away > 7.0: continue
 		if s.cart:
@@ -1298,6 +1383,7 @@ var here := {}
 
 
 func open_yard(y: Dictionary) -> void:
+	if not independent(): return
 	if game.watch.hunted():
 		game.note("Not while guards are chasing you.")
 		return
@@ -1361,6 +1447,7 @@ func keys() -> Array:
 ## What calling the horse would do now, in words for a prompt, or "": only where a
 ## mission waits for it, or the first few times.
 func hint() -> String:
+	if not independent() and lesson_step() != "call": return ""
 	var s := fav()
 	if on != null or s == null or s.mode == s.COMING or game.watch.hunted() or game.state.know("horse.came") and not _asked_for(): return ""
 	return "Call %s" % s.title if s.away > (4.0 if _asked_for() else 14.0) and (_asked_for() or not in_stall(s)) else ""
@@ -1392,7 +1479,13 @@ func deed(w: Array) -> void:
 			s.trust = 0.35
 			favourite = s.id
 			_last = s.id
-			if not y.is_empty(): _to_rail(s, y)
+			if y.get("id","")=="stable_ford" and w[3]=="Cloud" and lesson_step()=="mount":
+				# The rental rail faces a barrier. Lan leads the training
+				# mare out first and points her down the open lane.
+				var start := _stand_by(y.at,y.yaw,Vector3(-2.65,0,1.5),PI+.42)
+				s.put(start.at,start.yaw)
+				s.mode = s.LOOSE
+			elif not y.is_empty(): _to_rail(s, y)
 			else:
 				# Where the step leads: beside its mark.
 				var off: Array = w[4] if w.size() > 4 else [0, 0, 0]
@@ -1420,12 +1513,24 @@ func by_name(name_: String) -> Node3D:
 	return null
 
 
-## For a mission's mark {"horse": true}: where the favourite is, or null.
+## A lesson points to the horse named in that lesson. Keep the player's
+## stable favourite intact when Hu lends Sand or a step asks for Thistle.
+func mission_horse() -> Node3D:
+	var row: Dictionary = game.missions.followed()
+	if not row.is_empty() and game.missions.here(row.id):
+		var loan: Dictionary = game.missions.step_of(row.id).get("horse", {})
+		if not loan.is_empty():
+			var s := by_name(loan.name)
+			if s != null or not loan.get("any", false): return s
+	return fav()
+
+
 func mark() -> Variant:
-	if fav() == null: _keep_missions()
-	var s := fav()
-	if s == null: return null
-	return s.global_position
+	var s := mission_horse()
+	if s == null:
+		_keep_missions()
+		s = mission_horse()
+	return s.global_position if s else null
 
 
 ## While he sits: the one thing that E does besides getting off.
@@ -1438,7 +1543,7 @@ func use_now() -> Dictionary:
 
 ## What Space would do now, for a prompt, or "".
 func jump_hint() -> String:
-	return "Jump over it" if mounted() and on._fence > 0.0 and not on.flying and on._leaping <= 0.0 else ""
+	return "Jump over it" if mounted() and on.speed > 2.8 and on._fence > 0.0 and not on.flying and on._leaping <= 0.0 else ""
 
 
 # ------------------------------------------------------------------- saves

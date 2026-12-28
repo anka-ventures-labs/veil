@@ -70,6 +70,8 @@ var _rig := Node3D.new()
 var _bones: Skeleton3D
 var _player := AnimationPlayer.new()
 var _seen := VisibleOnScreenNotifier3D.new()
+static var _headless := DisplayServer.get_name() == "headless"
+var _on_screen := false
 var _near: Array[MeshInstance3D] = []
 var _far: MeshInstance3D
 var _level := 0
@@ -108,6 +110,7 @@ var _from_pose: Array[Quaternion] = []
 var _from_hip := Vector3.ZERO
 var _blend_elapsed := 0.0
 var _blend_span := 0.0
+var _in_combat := false
 # Sample the outgoing motion only on the player. Express the velocity in
 # local space so it stays useful as the entire character changes facing.
 const LINKS := ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head",
@@ -139,6 +142,9 @@ const RUNG := 0.29
 ## On horseback: called for every picture, it says where seat, hands and feet
 ## are. See ride.gd. Without one he stands on his own feet.
 var seat := Callable()
+# A cinematic pose can provide dialogue and eye performance at render
+# rate without changing any combat or locomotion animation.
+var perform := Callable()
 var _rests := {}
 
 var _look = null
@@ -154,6 +160,10 @@ var _time := 0.0
 
 var _prop := ""
 var _prop_node: Node3D
+var _catch_from := Transform3D.IDENTITY
+var _catch_left := .0
+const CATCH_TIME := .155
+
 var _prop_name := ""
 var _sheath: MeshInstance3D
 var _grips := {}
@@ -179,6 +189,22 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
+	if _flow and not dead and _flow.owns(name_):
+		# V25 owns its pose and clock, including recovery. The old whole-body
+		# clip player remains available for ordinary navigation and story use.
+		_turning=turn
+		_turned=0.
+		_leading=0.
+		_partner=null
+		_from_pose.clear()
+		_grounded=false
+		_strike_time=-1.
+		_release=false
+		_over={}
+		_act=name_
+		_clip=name_
+		_act_left=_flow.start(name_,quick,travel,turn)
+		return _act_left
 	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.SLIPS or name_ in Fight.REACTIONS
 	if dead or not (whole or ACTS.has(name_)): return 0.0
 	_spin.clear()
@@ -280,6 +306,16 @@ func strike_frame(clip: String, share: float) -> void:
 	if dead or _act != clip or _clip != clip: return
 	var contact: float = Fight.CONTACT.get(clip, WEAPON_CONTACT.get(clip, 0.0))
 	if contact <= 0.0: return
+	if _flow:
+		_flow.set_phase(self,share)
+		_strike_time=share*contact
+		_act_left=_flow.remaining()
+		if share>=1.:
+			_place()
+			_from_pose.clear()
+			_flow.contact_frame(self)
+			_release=true
+		return
 	_strike_time = share * contact
 	_act_left = (_player.current_animation_length - _strike_time) / _player.speed_scale
 	if share >= 1.0:
@@ -318,7 +354,7 @@ func _adjust_contact() -> void:
 	var contact: float = Fight.CONTACT.get(_clip, WEAPON_CONTACT.get(_clip, 0.0))
 	var t := _player.current_animation_position
 	_feet.pose(_world(), _clip, t, contact, _player.current_animation_length)
-	if not is_instance_valid(_partner) or contact <= 0.0: return
+	if _flow or not is_instance_valid(_partner) or contact <= 0.0: return
 	if _partner._act == Fight.RECEIVES.get(_clip):
 		_grip_at = _partner.limb("R Hand")
 	if _grip_at != Vector3.INF and t < contact + 0.085:
@@ -328,6 +364,7 @@ func _adjust_contact() -> void:
 
 func interrupt_strike() -> void:
 	if _strike_time < 0.0: return
+	if _flow:_flow.interrupt()
 	_partner = null
 	_grounded = false
 	_from_pose.clear()
@@ -358,6 +395,9 @@ func raise(how: String) -> void:
 ## him over it, one from the "side" turns him. `much`: 1 is a good punch.
 func reel(way: Vector3, much: float, where := "head", side := 1.0) -> void:
 	if dead or not is_inside_tree(): return
+	if _flow:
+		_flow.recoil(way, much, where != "body", side)
+		return
 	# Bones look along +Z, people along -Z.
 	var b := global_basis.inverse() * way
 	b = Vector3(-b.x, 0.0, -b.z).normalized()
@@ -442,10 +482,13 @@ func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	knife(false)
 	_still = false
 	_place()
+	if _flow: _lids(.94, .56)
 	_tumble = Tumble.new(_bones, _world(), speed, push, where)
+	if _flow: _flow.release_fall(self, _tumble, push, where)
 
 
 func _tumbling(dt: float) -> void:
+	if _flow and _flow.follow_throw(self, _tumble, dt): return
 	_tumble.tick(dt, get_world_3d().direct_space_state)
 	if _tumble.done:
 		# He now is where he lies.
@@ -458,6 +501,7 @@ func _tumbling(dt: float) -> void:
 		_still = true
 		return
 	_tumble.pose(_bones, _world())
+	if _flow: _flow.fall_frame(dt, _tumble.time)
 
 
 ## `push` points the way the blow goes, world space.
@@ -494,6 +538,7 @@ func limp(on := true) -> void:
 
 
 func detail(level: int) -> void:
+	if _v25_body: level = 0 # The five principals stay fitted throughout the brawl.
 	level = clampi(level, 0, 2)
 	# Through a scope the farthest are as large as people across a street.
 	if level == 2 and is_inside_tree() and get_viewport().get_camera_3d() and get_viewport().get_camera_3d().fov < 30.0: level = 1
@@ -521,7 +566,24 @@ func wear(outfit_: String) -> void:
 
 
 ## "", spear, crossbow, sword, lantern, basket, pole, broom, fan, rifle
+func release_collar() -> void:
+	if _act in ["grab", "grabbed"]:
+		_act_left = .0
+		_act = ""
+		_over.clear()
+
+
+func catch_weapon(from: Transform3D) -> void:
+	release_collar()
+	pose("ready")
+	_catch_from = from
+	_catch_left = CATCH_TIME
+	_show_prop()
+	if _prop_node: _prop_node.global_transform = from
+
+
 func hold(prop: String) -> void:
+	_catch_left = .0
 	_prop = prop
 	if _sheath: _sheath.queue_free(); _sheath = null
 	if prop == "sword":
@@ -564,10 +626,49 @@ func _build() -> void:
 	_advance(0.001)
 
 
+# Fitted bodies keep the garment chains and use the V25 combat driver.
+var _flow
+var _v25_body: ArrayMesh
+var _v25_head: ArrayMesh
+var _v25_face: MeshInstance3D
+var _v25_effort := 0.0
+var _v25_hat := ""
+var _v25_grips := []
+const Grip25 := preload("res://people/v25/grip.gd")
+
+# Preserve individual faces and disguises on the rest of the cast. They
+# receive the combat driver when they actually participate in melee.
+func prepare_combat() -> void:
+	if _flow or dead or seat.is_valid(): return
+	_v25_grips = Grip25.build(_bones)
+	_flow = preload("res://people/v25/motion.gd").new(self)
+	for part in _near: part.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
+
+
+func fit_market_actor(id: String, hat: String) -> void:
+	assert(_me.sex == "m")
+	_v25_body = load("res://people/v25/" + id + "_body.res")
+	_v25_head = load("res://people/v25/" + id + "_face.res")
+	_v25_hat = hat
+	_v25_grips = Grip25.build(_bones)
+	height = _v25_body.get_meta("height")
+	_me.wide = _v25_body.get_meta("girth")
+	_flow = preload("res://people/v25/motion.gd").new(self)
+	_scale = height / 1.81
+	_rig.scale = Vector3(_scale * _me.wide, _scale, _scale * _me.wide)
+	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE / sqrt(_me.wide))
+	_dress()
+
+
 func _dress() -> void:
 	_look_ = Stock.look(outfit, seed, _me)
 	# The camera spends the game behind this robe: a mid indigo shows its folds.
 	if role == "player" and outfit == "townsman": _look_.main = Color("6d8796")
+	if _v25_body:
+		_look_.gear = [] if _v25_hat.is_empty() else [_v25_hat]
+		preload("res://people/v25/tailor.gd").dress(self, _look_)
+		_me.hair = Color("241c18")
+		_me.grey = .42 if _v25_body.get_meta("actor") == "p024" else .025
 	_put_on()
 
 
@@ -575,18 +676,35 @@ func _put_on() -> void:
 	for m in _near: m.queue_free()
 	_near.clear()
 	if _far: _far.queue_free(); _far = null
-	_near.append(_part("dress_" + _look_.dress, Stock.cloth))
+	var cloth: Mesh = Stock.mesh("dress_" + _look_.dress)
+	if _v25_body and outfit=="townsman":
+		cloth = preload("res://people/v25/tailor.gd").cloth(_look_.dress,cloth,Stock.mesh("dress_labour"))
+	_near.append(_put(cloth,Stock.cloth))
+	if _v25_body and _look_.dress in LONG:
+		_near.append(_put(preload("res://people/v25/tailor.gd").under_robe(Stock.mesh("dress_labour")), Stock.cloth))
 	for g: String in _look_.gear:
-		_near.append(_part(g, Stock.cloth))
+		if _v25_body:
+			_near.append(_put(preload("res://people/v25/headwear.gd").mesh_for(g, Stock.mesh(g)), Stock.cloth))
+		else:
+			_near.append(_part(g, Stock.cloth))
 		if Stock.is_beard(g):
 			_near[-1].visibility_range_begin = BEARDS
 			_near.append(_put(Stock.mesh(Stock.beard(g, _look_.head)), Stock.hair_far))
 			_near[-1].visibility_range_begin = STRANDS
 			_near[-1].visibility_range_end = BEARDS
-	_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
-	_near[-1].visibility_range_end = STRANDS
-	_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
-	if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
+	if _v25_body:
+		_near.append(_put(_v25_body, null))
+		_near[-1].skin = _flow.body.skin
+		_v25_face = _put(_v25_head, null)
+		_v25_face.skin = _flow.body.skin
+		_flow.body.mat = _v25_head.surface_get_material(0).duplicate()
+		_v25_face.set_surface_override_material(0, _flow.body.mat)
+		_near.append(_v25_face)
+	else:
+		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
+		_near[-1].visibility_range_end = STRANDS
+		_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
+		if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
 	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_level()
 
@@ -597,12 +715,14 @@ func _part(item: String, material: Material) -> MeshInstance3D:
 
 func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
+	if _flow: m.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
 	m.mesh = mesh
 	m.material_override = material
 	m.custom_aabb = AABB(Vector3(-1.3, -0.4, -1.3), Vector3(2.6, 2.7, 2.6))
 	_bones.add_child(m)
 	m.skeleton = NodePath("..")
 	m.skin = load("res://art/people/meshes/skin_%s.res" % _me.sex)
+	if not material: return m
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
 	return m
@@ -621,6 +741,7 @@ func _colour(m: MeshInstance3D, bare: bool) -> void:
 
 
 func _tone() -> Color:
+	if _v25_body: return _v25_body.get_meta("tone")
 	var t: Array = Stock.facts["head_" + _look_.head].tone
 	return Color(t[0], t[1], t[2])
 
@@ -672,6 +793,7 @@ func _wanted() -> String:
 	if dead or _act in ["grabbed", "slit_by"]: return ""
 	var note: Dictionary = Stock.facts.motion.get(_clip, {})
 	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
+	if _prop in ["sword","spear"] and (_catch_left > .0 or _flow and _flow.active(self)): return _prop
 	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut", "twin", "bound_arm", "opened"] or _clip in Fight.REACTIONS or _over.get("clip", "") in ["draw", "cut", "twin"] else ""
 	if _clip in ["sweep"]: return "broom"
 	return _prop
@@ -688,7 +810,18 @@ func _show_prop() -> void:
 
 
 # Falls from the hand and lies on the ground there, out of the person's reach.
-func _drop_prop() -> void:
+func yield_weapon(out: Vector3, sound: Callable) -> void:
+	# A winded captain has lowered his sword into the scabbard. Pull
+	# that blade free, preserving its world pose rather than spawning two.
+	if _prop_node == null and _prop == "sword" and _sheath and _sheath.get_child_count():
+		_prop_node = _sheath.get_child(0)
+		_prop_node.reparent(_rig)
+		_prop_node.show()
+	_drop_prop(out, sound)
+	hold("")
+
+
+func _drop_prop(out := Vector3.ZERO, sound := Callable()) -> void:
 	if _prop_node == null: return
 	var drop := _prop_node
 	_prop_node = null
@@ -698,6 +831,10 @@ func _drop_prop() -> void:
 	var from := drop.global_transform
 	_rig.remove_child(drop)
 	var home := get_tree().current_scene if get_tree().current_scene else get_tree().root as Node
+	if out.length_squared()>.01:
+		dropped = preload("res://people/v25/drop.gd").cast(home, drop, from, out.normalized(), global_position.y, sound)
+		tree_exiting.connect(dropped.queue_free)
+		return
 	home.add_child(drop)
 	drop.global_transform = from
 	tree_exiting.connect(drop.queue_free)
@@ -715,6 +852,19 @@ func _hand(side: String) -> Transform3D:
 	return _bones.get_bone_global_pose(_id[side + " Hand"]) * Transform3D(h.own, h.palm)
 
 
+func _grip(side: String) -> Transform3D:
+	var palm:=_hand(side)
+	if _flow and _flow.active(self):
+		var axis:Vector3=_flow.reach.mounts[0 if side=="R" else 1]
+		if axis.length_squared()>.01:
+			return preload("res://people/v25/joints.gd").socket(palm,axis)
+	return palm
+
+
+func _knife_hand() -> String:
+	return "L" if _flow and _prop in ["sword","spear"] else "R"
+
+
 func _place() -> void:
 	# Whoever carries stands at the origin of the "carried" motion. The game
 	# puts the carried one at (0.18, 1.15, 0.12) in the carrier's frame, turned
@@ -722,9 +872,11 @@ func _place() -> void:
 	if _limp:
 		var held := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
 		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
-	else: _rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
-	if _blade: _blade.transform = _hand("R") * Knife.GRIP
-	if _other: _other.transform = _hand("L") * Transform3D(Basis(Vector3.FORWARD, PI), Vector3.ZERO)
+	else:
+		var pose_ := Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
+		if _rig.transform != pose_: _rig.transform = pose_
+	if _blade: _blade.transform = _grip(_knife_hand()) * Knife.GRIP
+	if _other: _other.transform = _grip("L") * Transform3D(Basis(Vector3.FORWARD, PI), Vector3.ZERO)
 	for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
 		var hip := _bones.get_bone_global_pose(_id.Pelvis)
@@ -737,6 +889,7 @@ func _place() -> void:
 	var note: Dictionary = Stock.facts.motion.get(_over.get("clip", _clip), {})
 	if not note.has("hand"): note = Stock.facts.motion.get(_clip, {})
 	var by: String = note.get("hand", "R")
+	if _flow and _flow.active(self) and _prop in ["sword","spear"]:by="R"
 	if by == "shoulder":
 		var top := _bones.get_bone_global_pose(_id.Spine2)
 		var rest := Vector3.ZERO
@@ -744,7 +897,16 @@ func _place() -> void:
 		while b >= 0: rest += _bones.get_bone_rest(b).origin; b = _bones.get_bone_parent(b)
 		_prop_node.transform = Transform3D(Basis.IDENTITY, top * (Vector3(0.165, 1.47, 0.0) - rest))
 	else:
-		_prop_node.transform = _hand(by) * Transform3D(Basis.IDENTITY, Vector3(0, -float(note.get("slide", 0.0)), 0))
+		var slide: float=-float(note.get("slide",0.))
+		if _flow and _flow.active(self):slide=_flow.reach.slide_along if _prop=="spear" else .0
+		_prop_node.transform = _grip(by) * Transform3D(Basis.IDENTITY, Vector3(0, slide, 0))
+		if _catch_left > .0 and _prop_name in ["sword","spear"]:
+			# Continue the rotating grip from its last world position.
+			var finish := _world() * _prop_node.transform
+			var u := 1.0 - _catch_left / CATCH_TIME
+			var hand := _catch_from.interpolate_with(finish, smoothstep(.0, 1., u))
+			hand.origin.y += .073 * sin(PI * u)
+			_prop_node.transform = _world().affine_inverse() * hand
 		if _prop_name == "basket":
 			# It hangs level from the fist, whatever the wrist does.
 			var x := _prop_node.basis.y
@@ -754,7 +916,7 @@ func _place() -> void:
 # ------------------------------------------------------------------------ motion
 
 func _play(clip: String, blend: float, speed := 1.0) -> void:
-	_player.speed_scale = speed
+	if _player.speed_scale != speed: _player.speed_scale = speed
 	if clip == _clip and _player.is_playing(): return
 	_clip = clip
 	_player.play(clip, blend)
@@ -792,7 +954,7 @@ func _stand() -> String:
 	if PLAIN.has(_held): return _hers(PLAIN[_held])
 	if _me.sex == "f": return "idle_sleeves_f" if _look_.dress in LONG and seed % 2 == 0 else ["idle_f", "idle_f2"][seed % 2]
 	if _me.old: return "idle_elder"
-	if _look_.dress in LONG and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
+	if not _v25_body and _look_.dress in LONG and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
 	return "idle" if seed % 2 == 0 else "idle_b"
 
 
@@ -835,7 +997,7 @@ func _choose() -> void:
 		_play(best, 0.25, rate)
 		# The same foot stays in front from one gait to the next.
 		_player.seek(fposmod((part if part != -1.0 else 0.0) + note.phase, 1.0) * note.length)
-	else: _player.speed_scale = rate
+	elif _player.speed_scale != rate: _player.speed_scale = rate
 
 
 func _process(delta: float) -> void:
@@ -859,15 +1021,58 @@ func _process(delta: float) -> void:
 		_owed = 0.0
 		return
 	var step: int = EVERY[_level]
-	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN
+	if _flow and (_flow.active(self) or _in_combat):step=1
+	if not _flow:
+		var shown := _headless or _seen.is_on_screen()
+		if not shown: step = UNSEEN
+		elif not _on_screen: step = 1
+		_on_screen = shown
+	if perform.is_valid(): step=1
 	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
 	_advance(minf(_owed, 0.5))
 	_owed = 0.0
 
 
+# AnimationPlayer can crossfade between two clips. A procedural pose
+# has no clip to fade from. Sample it as the outgoing pose once at
+# each boundary with the ordinary navigation and dialogue animations.
+func _change_driver(live:bool) -> void:
+	if live==_in_combat:return
+	_in_combat=live
+	if dead:return
+	_flow.reach.resume()
+	if not live:
+		_flow.interrupt()
+		_flow.previous_form_time=-10.
+	if _act!="":return
+	_from_pose.clear()
+	_spin.clear()
+	_hip_velocity=Vector3.ZERO
+	_blend_elapsed=.0
+	_blend_span=.137 if live else .241
+	_from_hip=_bones.get_bone_pose_position(_id.Pelvis)
+	for i in _bones.get_bone_count():_from_pose.append(_bones.get_bone_pose_rotation(i))
+
+
 func _advance(dt: float) -> void:
+	_catch_left = maxf(.0, _catch_left - dt)
 	_time += dt
 	_step = dt
+	if _flow: _change_driver(not dead and _flow.active(self))
+	if _in_combat:
+		_turned=0.
+		_place()
+		if _act=="":
+			_clip=_stand()
+		_flow.step_clock(self,dt)
+		_flow.perform(self,dt)
+		_carry_pose(dt)
+		_live(dt)
+		_flow.expression(self)
+		Grip25.oppose(_bones,_v25_grips)
+		_show_prop()
+		_place()
+		return
 	_face_way(dt)
 	_choose()
 	if role == "player" and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS) and not dead:
@@ -885,9 +1090,11 @@ func _advance(dt: float) -> void:
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
 	_hands_up(dt)
+	if _v25_body: Grip25.oppose(_bones, _v25_grips)
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
 	if _level < 2 or dead: _live(dt)
+	if perform.is_valid(): perform.call(dt)
 	if not dead: _swayed(dt)
 	if role == "player" and not dead: _pivot_pose()
 	_adjust_contact()
@@ -965,28 +1172,44 @@ func _overlay(dt: float) -> void:
 
 
 # Head, eyes, lids and mouth, on top of the recorded motion.
+func _turn_eyes(q:Quaternion) -> void:
+	for joint:int in [_id.LEye,_id.REye]:
+		_bones.set_bone_pose_rotation(joint,q)
+		if not _v25_body or not _v25_body.has_meta("sight"):continue
+		# The iris is a cap over a fixed curved sclera. Rotate about
+		# its optical centre instead of the stock rig's eyelid pivot.
+		var centre:=Vector3(.027745 if joint==_id.LEye else -.027745,.099646,.087422)
+		var socket:=_bones.get_bone_rest(joint).origin
+		_bones.set_bone_pose_position(joint,centre+q*(socket-centre))
+
+
 func _live(dt: float) -> void:
 	if absf(_turned) > 0.02 and not dead:
 		var back := Quaternion(Vector3.UP, -_turned / 3.0)
 		for b in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[b], back * _bones.get_bone_pose_rotation(_id[b]))
+	if _v25_face:
+		var effort := .0 if dead else (.72 if _act != "" else .23)
+		effort = minf(1., effort + _whip_v.length() * .09)
+		_v25_effort = lerpf(_v25_effort, effort, 1. - exp(-16. * dt))
+		_v25_face.set_blend_shape_value(1, _v25_effort)
 	if dead:
 		_lids(0.62 if not _limp else 0.95, 0.0)
 		_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, 0.10))
 		return
-	var chest := _bones.get_bone_global_pose(_id.Spine2)
-	var neck := _bones.get_bone_pose_rotation(_id.Neck)
-	var top := _bones.get_bone_pose_rotation(_id.Head)
-	var both := neck * top
 	var eye_goal := Vector2.ZERO
 	var free: bool = _act in ["", "point", "shout"] or not _over.is_empty()
 	var want := 1.0 if _look != null and free and is_inside_tree() else 0.0
 	_notice = move_toward(_notice, want, dt * 2.6)
 	if want > 0.0:
+		var chest := _bones.get_bone_global_pose(_id.Spine2)
 		var eyes := _bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.095, 0.05)
 		var to: Vector3 = chest.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - eyes)
 		var goal := Vector2(clampf(atan2(to.x, to.z), -1.25, 1.25), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.6))
 		_gaze = _gaze.lerp(goal, 1.0 - exp(-5.5 * dt))
 	if _notice > 0.001:
+		var neck := _bones.get_bone_pose_rotation(_id.Neck)
+		var top := _bones.get_bone_pose_rotation(_id.Head)
+		var both := neck * top
 		var w := smoothstep(0.0, 1.0, _notice) * 0.88
 		var turn := Quaternion(Vector3.UP, _gaze.x) * Quaternion(Vector3.RIGHT, -_gaze.y)
 		var aim := both.slerp(turn, w)
@@ -1005,12 +1228,20 @@ func _live(dt: float) -> void:
 		var head_ := _bones.get_bone_global_pose(_id.Head)
 		var to: Vector3 = head_.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - head_ * Vector3(0, 0.095, 0.05))
 		eye_goal = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
-	eye_goal += _glance
-	eye_goal = Vector2(clampf(eye_goal.x, -0.55, 0.55), clampf(eye_goal.y, -0.35, 0.28))
+	if _in_combat and _flow and _flow.read_face!=Vector3.INF:
+		var eyes:=_bones.get_bone_global_pose(_id.Head)
+		var to:Vector3=eyes.affine_inverse()*(_world().affine_inverse()*_flow.read_face)-Vector3(.0,.092,.094)
+		var eye_line:=Vector2(atan2(to.x,to.z),atan2(to.y,Vector2(to.x,to.z).length()))
+		eye_goal=eye_goal.lerp(eye_line,smoothstep(.011,.351,to.normalized().z))
+		eye_goal+=_glance*.094
+	else:eye_goal+=_glance
+	if _v25_face:
+		eye_goal = Vector2(clampf(eye_goal.x, -.409, .409), clampf(eye_goal.y, -.206, .137))
+	else:
+		eye_goal = Vector2(clampf(eye_goal.x, -0.55, 0.55), clampf(eye_goal.y, -0.35, 0.28))
 	_aim_eye = _aim_eye.lerp(eye_goal, 1.0 - exp(-32.0 * dt))
 	var q := Quaternion(Vector3.UP, _aim_eye.x) * Quaternion(Vector3.RIGHT, -_aim_eye.y)
-	_bones.set_bone_pose_rotation(_id.REye, q)
-	_bones.set_bone_pose_rotation(_id.LEye, q)
+	_turn_eyes(q)
 	_next_blink -= dt
 	if _next_blink <= 0.0:
 		_blink = 1.0
@@ -1028,10 +1259,13 @@ func _live(dt: float) -> void:
 	elif _clip in ["hit", "startle", "grabbed"]: open = 0.12
 	_jaw = lerpf(_jaw, open, 1.0 - exp(-22.0 * dt))
 	_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, _jaw))
+	if _v25_face and not _in_combat:
+		_v25_face.set_blend_shape_value(2,minf(_jaw*3.6,.61))
 
 
 # 0 open, 1 shut. The lids slide over the ball of the eye.
 func _lids(shut: float, squeeze: float) -> void:
+	if _v25_face: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
 	for s in ["R", "L"]:
 		var ball := _bones.get_bone_rest(_id[s + "Eye"]).origin
 		for row in [["Top", 0.66 * shut], ["Bottom", -0.10 * maxf(shut, 0.0) - 0.04 * squeeze]]:

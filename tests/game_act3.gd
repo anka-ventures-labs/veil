@@ -5,7 +5,7 @@ extends "res://tests/game_riding.gd"
 ## General Wu, man against man. With the keys, in the town itself.
 ##   tools/godot.sh --headless --fixed-fps 60 --script res://tests/game_act3.gd -- world [_caravan _chase _cell _duel _straw _ways_in]
 
-var _mains := ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]
+var _mains := ["butts","border_road","last_well","sand_school","pay_caravan","ning_chest","borrowed_steel","wolf_well","hu_lessons","toll_post","tax_wagon","held_letters","reed_step","the_cells","silver_key","nine_letters"]
 
 
 func play() -> void:
@@ -138,7 +138,7 @@ func _caravan() -> void:
 	check(now("pay_caravan") == "roshan", "beaten from the saddle with W and the left button", "%d blows, %d s, health %d" % [blows, game.state.elapsed - from, game.state.health])
 	check(game.watch.crime.until < game.state.elapsed and not game.watch.alarmed_anywhere(), "and the watch has nothing against him", game.watch.crime)
 	var roshan: Node3D = game.court.who("roshan")
-	check(roshan.visible and game.guide.goal().get("who") == roshan, "Roshan stands by her carts, and the marker on her")
+	check(roshan.visible and roshan.global_position.distance_to(game.spot("caravan_stop", [0,0,0])) < 12.0 and game.guide.goal().get("who") == roshan, "Roshan stands by her carts, and the marker on her")
 	game.riding.deed(["off"])
 	await put(game.ways.nearest(roshan.global_position + Vector3(1.2, 0, 0)))
 	await seconds(0.5)
@@ -175,7 +175,7 @@ func _chase() -> void:
 	check(game.page == "read" and game.reading == "pei_order", "his orders are read", [game.page, game.reading])
 	game.open("")
 	await seconds(0.6)
-	check(game.missions.done("held_letters") and game.missions.doing("the_cells"), "and the next mission begins", game.state.missions.at)
+	check(game.missions.done("held_letters") and game.missions.doing("reed_step"), "the herders teach cover before the rescue", game.state.missions.at)
 	check(game.watch.crime.until < game.state.elapsed, "nobody calls it a crime")
 
 
@@ -188,7 +188,16 @@ func _cell() -> void:
 	await seconds(0.5)
 	check(game.reach.wanted(game.reach.use), "E opens it", game.reach.use.get("label", ""))
 	game.reach.use.act.call()
-	await until(func() -> bool: return now("the_cells") == "out", 6.0)
+	check(await until(func()->bool:return now("the_cells")=="voice",6.),"the lock is open but he needs to know who sent you")
+	await put(game.ways.nearest(meng.global_position+Vector3(0,0,1.2)))
+	check(use_named("Speak to Captain Meng"),"E reaches the captain")
+	for answer in ["Nara","I’ll keep"]:
+		if game.page!="talk":break
+		for choice:Dictionary in game.choices():
+			if choice.say.begins_with(answer):
+				game.choose(choice)
+				break
+	check(await until(func() -> bool: return now("the_cells") == "out", 6.0),"Meng knows who sent us")
 	game.player.puppet = true
 	var to: Vector3 = game.ways.nearest(game.guide.goal().at)
 	var gone := false
@@ -286,7 +295,7 @@ func _duel() -> void:
 				game.turn_tale()
 			elif game.tales.is_empty() and game.endings.is_empty(): break
 		check(told == ["end_nine_letters_" + how, "end_act_3_broken" if how == "dead" else "end_act_3", "act_3_closed", "act_4"], "%s: the camp, the road, the card, the next Act" % how, told)
-		check(game.missions.doing("river_road") and game.missions.now("river_road").text == "Travel to Lingzhou.", "%s: and the marker leads back" % how, game.missions.now("river_road").get("text"))
+		check(game.missions.doing("string") and game.missions.now("string").text == "Travel to Lingzhou.", "%s: and the marker leads back" % how, game.missions.now("string").get("text"))
 		var weighed: float = 0.0
 		await put(game.ways.nearest(game.spot("headquarters", [0, 0, 0])))
 		game._weigh()
@@ -297,17 +306,17 @@ func _duel() -> void:
 
 func _straw() -> void:
 	part("Straw men")
-	await _at("hu_lessons", "straw")
-	check(game.scenes.standing("straw") == [3, 3] and game.riding.by_name("Sand") != null, "three stand by the road, and he has a horse", game.scenes.standing("straw"))
+	await _at("sand_school","row")
+	check(game.scenes.standing("drill_posts") == [3, 3] and game.riding.by_name("Sand") != null, "three stand by the road, and he has a horse", game.scenes.standing("drill_posts"))
 	var s: Node3D = game.riding.by_name("Sand")
-	s.put(game.ways.nearest(game.spot("caravan_stop", [5, 0, -8])), -PI * 0.5)
+	s.put(game.ways.nearest(game.spot("toll", [-5, 0, 8])), -PI * 0.5)
 	game.state.bag.sword = 1
 	await _get_on()
 	game.equip("sword")
 	key("forward")
 	key("run")
 	var from: float = game.state.elapsed
-	while game.state.elapsed - from < 90.0 and now("hu_lessons") == "straw":
+	while game.state.elapsed - from < 90.0 and now("sand_school") == "row":
 		var goal: Dictionary = game.guide.goal()
 		if goal.is_empty(): break
 		var to: Vector3 = goal.at - s.global_position
@@ -315,22 +324,21 @@ func _straw() -> void:
 		if to.length() < 4.0: await tap("fire")
 		await seconds(0.08)
 	let_go()
-	check(now("hu_lessons") == "back", "cut down in riding past", "%d s" % (game.state.elapsed - from))
+	check(now("sand_school") == "return", "cut down in riding past", "%d s" % (game.state.elapsed - from))
 
 
 func _friends_now() -> void:
-	part("Two moves from Sergeant Hu")
-	await _at("hu_lessons", "palm")
-	game.state.bag.coin = 40
-	for id: String in ["palm", "shoulder"]:
-		await put(game.ways.nearest(game.court.who("hu").global_position + Vector3(1.1, 0, 0)))
-		game.talk(game.court.who("hu"))
-		for words: String in ["Teach me", "Tiger" if id == "palm" else "Iron"]:
-			for c: Dictionary in game.choices():
-				if c.say.begins_with(words):
-					game.choose(c)
-					break
-		check(game.fight.drill.get("id", "") == id, "%s is shown" % id, game.fight.drill)
-		while not game.fight.drill.is_empty(): game.fight._practised(id)
-		await seconds(0.6)
-	check(now("hu_lessons") == "straw" and game.state.bag.coin == 24, "both learned, for 16 coins", [now("hu_lessons"), game.state.bag.coin])
+	part("No charge for Iron Shoulder")
+	await _at("hu_lessons","shoulder")
+	game.state.bag.coin=0
+	await put(game.ways.nearest(game.court.who("hu").global_position+Vector3(1.1,0,0)))
+	game.talk(game.court.who("hu"))
+	for words in ["Show me","Start lesson"]:
+		for c:Dictionary in game.choices():
+			if c.say.begins_with(words):
+				game.choose(c)
+				break
+	check(game.fight.drill.get("id","")=="shoulder","Hu teaches the running strike for free",game.fight.drill)
+	for i in 3:game.fight._practised("shoulder")
+	await seconds(.6)
+	check(now("hu_lessons")=="back" and game.state.bag.get("coin",0)==0,"an earned lesson leaves his purse alone")

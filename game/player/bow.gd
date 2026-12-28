@@ -55,7 +55,7 @@ func look_closer() -> void:
 
 func wind() -> void:
 	if not held() or game.state.wound or winding >= 0.0: return
-	if not game.state.has("bolt"):
+	if not game.state.has("bolt") and not game.missions.frontier.at_line():
 		game.note("You have no crossbow bolts. Search crossbowmen, or buy some from Ma Kuan.")
 		return
 	winding = WIND
@@ -72,6 +72,8 @@ func _mark() -> Vector3:
 
 func loose() -> void:
 	if not held() or not game.player.able(): return
+	var padded: bool = game.missions.frontier.padded()
+	if not game.state.has("bolt") and not padded: game.state.wound=false
 	if not game.state.wound:
 		wind()
 		return
@@ -82,12 +84,15 @@ func loose() -> void:
 	if not game.player.drawn: to += Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * from.distance_to(to) * 0.035
 	_fly("bolt", from, to, SPEED)
 	game.state.wound = false
-	game.state.give("bolt", -1)
+	if padded:
+		_air[-1].felt=true
+		_air[-1].sighted=game.player.drawn and up>=.9
+	else: game.state.give("bolt", -1)
 	game.player.person.act("shoot")
 	game.cues.play("twang", from, 6.0)
 	game.view.jolt(0.14)
 	# A string is quiet, but not silent.
-	game.watch.noise(from, 9.0, "swing")
+	if not padded: game.watch.noise(from, 9.0, "swing")
 
 
 func throw_knife() -> void:
@@ -151,6 +156,10 @@ func tick(dt: float) -> void:
 
 
 func _meets(b: Dictionary, hit: Dictionary) -> void:
+	if b.get("felt",false):
+		b.node.queue_free()
+		game.missions.frontier.lands(hit,b)
+		return
 	if hit.collider.has_meta("horse"): game.riding.shot(hit.collider.get_meta("horse"), 38.0, b.at, hit.position)
 	if hit.collider.has_meta("who"):
 		var who: Node3D = hit.collider.get_meta("who")

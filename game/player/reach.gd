@@ -81,6 +81,9 @@ func look() -> void:
 	use = {}
 	grip = {}
 	var p: Node3D = game.player
+	# The tax men are at the gate. E must never swing it shut when the
+	# player is watching for a finisher or a disarm.
+	if game.ford.courtyard(): return
 	if not p.gone and game.riding.mounted():
 		use = game.riding.use_now()
 		return
@@ -93,7 +96,7 @@ func look() -> void:
 	if p.doing == "hide":
 		use = {"label": "Climb out", "act": p.stop_doing, "at": p.hiding_at}
 		for who: Node3D in game.around(p.hiding_at, 2.1):
-			if _can_be_had(who): grip = {"label": "Pull into the hay", "who": who, "how": "hay"}
+			if _can_be_had(who): grip = {"label": "Pull into hiding", "who": who, "how": "hay"}
 		return
 	if not game.chests.borne.is_empty():
 		use = {"label": "Put the chest down", "act": game.chests.put_down, "at": p.global_position}
@@ -114,7 +117,7 @@ func look() -> void:
 		if fights and not o.get("away", AWAY.any(func(w: String) -> bool: return o.label.begins_with(w))): continue
 		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
 		# What the mission waits for comes before a bench or a gate.
-		if wanted(o): d = d * 0.35 - 0.3
+		if wanted(o): d = d * 0.35 - 2.0
 		if d < best:
 			best = d
 			use = o
@@ -127,7 +130,11 @@ func wanted(o: Dictionary) -> bool:
 	match g.kind:
 		"use": return o.label == g.does
 		"paper": return o.label == "Read: " + g.does
-		"talk": return o.label.begins_with("Speak to") and o.at.distance_to(g.at) < 1.6
+		"talk":
+			if not o.label.begins_with("Speak to"): return false
+			if g.has("who") and is_instance_valid(g.who): return o.get("who")==g.who
+			return o.at.distance_to(g.at) < 1.6
+		"deal": return o.has("who") and o.who == g.get("who")
 		"body": return o.label in ["Search the body", "Carry the body"]
 		"chest": return o.label == "Take back what is yours"
 		"board": return o.label == "Read the notice board"
@@ -364,6 +371,10 @@ func whistle() -> void:
 	game.cues.play("whistle", p.eye())
 	if p.doing == "": p.person.act("whistle")
 	var came: int = game.watch.whistle(p.global_position)
+	if game.missions.step_of("red_thread").get("id", "") == "signal" and game.story.holds(["near farm_well 6"]):
+		game.state.facts["ford.signal"] = true
+		game.note("Lan waves back from the field.")
+		if came == 0: return
 	game.ui.hud.whistled(came)
 	if came == 0: game.note("You whistle. No guard is close enough to hear it (14 m).")
 	else: game.note("You whistle. %s coming to look." % ("A guard is" if came == 1 else "%d guards are" % came))
@@ -487,8 +498,12 @@ func _offers() -> Array[Dictionary]:
 	for d: Dictionary in game.doors.rows:
 		if not close.call(d.at, 3.4): continue
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
-		elif game.doors.has_lock(d): out.append({"label": "Pick the lock", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
-		else: out.append({"label": "Barred from inside", "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
+		elif game.doors.has_lock(d): out.append({"label": "Pick the lock" if game.missions.needs_lesson("lock").is_empty() else "Locked", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
+		else:
+			var message:="Barred from inside"
+			if not game.doors.sealed(d) and game.doors._night() and game.doors._keeps_hours(d):
+				message+="  ·  "+game.Controls.hint("wait")+"  Wait for 05:00"
+			out.append({"label":message,"act":func()->void:game.cues.play("refuse"),"at":d.at+low,"weight":1.2})
 	for m: Dictionary in game.marks.of("hide"):
 		if close.call(m.at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
 	for m: Dictionary in game.marks.of("barrel"):
@@ -501,13 +516,14 @@ func _offers() -> Array[Dictionary]:
 		out.append({"label": "Sweep the court", "act": _settle.bind("sweep", "sweep", {"at": at, "yaw": p.yaw}), "at": at + Vector3(0, 0.6, 1.9)})
 	var shelters: Array = game.marks.of("hideout")
 	for i in shelters.size():
-		if close.call(shelters[i].at, 4.0) and game.state.know("has.rifle"): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": shelters[i].at + low})
+		var lesson_site: bool = game.has_building_supplies() and game.state.know("camp.counted") and shelters[i].at.distance_to(game.find({"hideout":"hermitage"})) < 1.0
+		if close.call(shelters[i].at, 4.0) and (lesson_site or game.state.base == i or game.state.know("has.rifle")): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": shelters[i].at + low})
 	for m: Dictionary in game.marks.of("drum"):
 		if close.call(m.at) and not game.state.know("cut." + str(m.at)) and p.crouched:
 			out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("notice"):
 		if close.call(m.at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
-	if game.state.has("hook"):
+	if game.state.has("hook") and game.missions.needs_lesson("hook").is_empty():
 		var line: Dictionary = p.rope()
 		if not line.is_empty(): out.append({"label": "Climb" if line.up else "Climb down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
 	if game.world.night > 0.4: _lamps(out, at)
@@ -539,8 +555,10 @@ func _people(out: Array[Dictionary], at: Vector3) -> void:
 	for who: Node3D in game.around(at, 2.6):
 		if not who.up() or not who.visible: continue
 		if who.is_in_group("watch"):
+			if who.get_meta("stage","") == "bao.bao" and not who.active() and not game.state.missions.get("original_river",false) and game.missions.step_of("mei_debt").get("id","")=="bao":
+				out.append({"label":"Speak to Bao", "who":who, "act":game.talk_about.bind("coat_bao",who), "at":who.global_position + Vector3.UP*.6, "weight":.46})
 			if who.mind == who.Mind.CHALLENGE and game.state.has("coin", 3): out.append({"label": "Press 3 coin into his hand", "act": game.bribe.bind(who), "at": who.global_position + Vector3(0, 0.6, 0), "weight": 0.5})
-		elif who.has_method("talk_id") and who.talk_id() != "": out.append({"label": "Speak to " + who.title, "act": game.talk.bind(who), "at": who.global_position + Vector3(0, 0.6, 0), "weight": 0.7})
+		elif who.has_method("talk_id") and who.talk_id() != "": out.append({"label": "Speak to " + who.title, "who":who, "act": game.talk.bind(who), "at": who.global_position + Vector3(0, 0.6, 0), "weight": 0.7})
 
 
 func douse(i: int) -> void:

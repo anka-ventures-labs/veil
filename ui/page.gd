@@ -34,6 +34,14 @@ func open(what: String, was: String) -> void:
 	top = 0
 	_age = 0.0
 	refresh()
+	# Ma points out the goods he promised. Do this once when the tray
+	# opens, so buying or browsing never pulls the cursor away.
+	if what == "trade":
+		for i in rows.size():
+			if rows[i].get("reserved", false):
+				at = i
+				top = maxi(0, i - 3)
+				break
 	if what in ["pause", "settings", "title"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
 	_step_to_live(1)
 
@@ -218,14 +226,14 @@ func _title() -> void:
 	fade(Rect2(0, size.y - 170, size.x, 170), Color(INK, 0.0), Color(INK, 0.8), false)
 	var x := size.x * 0.073
 	draw_texture_rect(SEAL, Rect2(x, 104, 38, 38), false)
-	txt(Vector2(x + 54, 129), "A soldier who is not from here, and a city that is", 15, GOLD, BOLD)
+	txt(Vector2(x + 54, 129), "STONE FORD     /     THE TWELFTH YEAR OF ZHAO", 15, GOLD, BOLD)
 	txt(Vector2(x - 6, 262), "Veil", 138, PAPER, SERIF)
 	txt(Vector2(x, 326), "of the Mandate", 46, PAPER, SERIF)
 	draw_line(Vector2(x, 356), Vector2(x + 170, 356), GOLD)
 	diamond(Vector2(x + 184, 356), 6, GOLD, true)
 	draw_line(Vector2(x + 198, 356), Vector2(x + 368, 356), GOLD)
-	txt(Vector2(x, 398), "They think it is thunder. It has a name by now,", 18)
-	txt(Vector2(x, 398 + pt(18) + 8), "and a house at the foot of a mountain.", 18)
+	txt(Vector2(x, 398), "Five soldiers drove into a dust storm.", 18)
+	txt(Vector2(x, 398 + pt(18) + 8), "Only one woke up in Stone Ford.", 18)
 	_list(x, 458, 390, size.y - 458 - 74, true)
 	_foot(Vector2(x, size.y - 34))
 
@@ -297,6 +305,8 @@ func _controls() -> void:
 		for action: String in Controls.GROUPS[i][1]:
 			var w := caps(Vector2(x, y), [Controls.hint(action)], 14)
 			var label: String = SAID.get(action, Controls.ACTIONS[action][0])
+			if action == "counter" and game.fight and not game.fight.can_counter(): label = "Hold to guard"
+			if action == "horse" and game.riding and not game.riding.independent() and game.riding.lesson_step() != "call": label = "Learn to ride with Lan"
 			var room := column - maxf(w, 46.0) - 24
 			var s := 15.0
 			while s > 11.0 and width(label, s) > room: s -= 0.5
@@ -304,6 +314,13 @@ func _controls() -> void:
 			y += line
 	_list(o.x + 40, o.y + high - 112, 300, 2.0 * (pt(17) + 27.0) + 2.0)
 	var k := func(action: String) -> String: return Controls.hint(action)
+	if game.riding and not game.riding.independent():
+		txt(o + Vector2(380, high - 88), "Riding with Lan", 16, GOLD, BOLD)
+		var s:Dictionary = game.missions.step_of("first_horse")
+		var phrase:String = game.missions.said(s.text) if not s.is_empty() else "Lan will take you to the field after your visit to the graves."
+		txt(o + Vector2(380, high - 64), phrase, 14, PAPER)
+		_foot(o + Vector2(380, high - 32))
+		return
 	txt(o + Vector2(380, high - 88), "On a horse", 16, GOLD, BOLD)
 	txt(o + Vector2(380, high - 64), "%s %s %s %s ride and turn    %s gallop    %s jump    %s walk    %s get on and off    %s drag a rider down    %s call your horse" % ["forward", "left", "back", "right", "run", "jump", "crouch", "use", "takedown", "horse"].map(k), 14, PAPER)
 	_foot(o + Vector2(380, high - 32))
@@ -392,21 +409,26 @@ func _scene() -> void:
 	if c.title: _name_card()
 	elif c.caption != "":
 		var a := clampf(minf(c._time - 0.8, c._remaining(c.book[c.id].shots[c._shot]) - 0.4), 0.0, 1.0) if c.id != "" else 0.0
-		draw_rect(Rect2(64, bar + 42, 3, 56), Color(GOLD, a))
 		var lines: PackedStringArray = c.caption.split("\n")
+		var needed:float=width(lines[0],27,BOLD)
+		if lines.size()>1: needed=maxf(needed,width(lines[1],19,BOLD))
+		draw_rect(Rect2(55,bar+30,needed+54.,82.),Color(.012,.018,.023,.67*a))
+		draw_rect(Rect2(64, bar + 42, 3, 56), Color(GOLD, a))
 		txt(Vector2(82, bar + 66), lines[0], 27, Color(PAPER, a), BOLD, 0, true)
 		if lines.size() > 1: txt(Vector2(82, bar + 92), lines[1], 19, Color(PAPER, a), BOLD, 0, true)
 	_boxes.clear()
 	_boxes.append(Rect2(Vector2.ZERO, size))
 	if c.words != "" and game.settings.of("subtitles"):
-		var wide := minf(820.0, size.x - 100)
-		var high := passage_high(c.words, wide, 21)
-		var one := width(c.words, 21) < wide
-		var x := size.x * 0.5 - (width(c.words, 21) if one else wide) * 0.5
-		var y := size.y - bar - high - 22
-		if c.speaker != "": txt(Vector2(size.x * 0.5, y - 8), c.speaker, 14, GOLD, BOLD, 1, true)
-		for off: Vector2 in [Vector2(1.5, 1.5), Vector2(-1, 1)]: passage(Vector2(x, y) + off, c.words, wide, 21, Color(0, 0, 0, 0.7))
-		passage(Vector2(x, y), c.words, wide, 21, PAPER)
+		# Keep the dialogue clear against bright sand as well as in a
+		# dark kitchen. The plate grows for larger accessibility text.
+		var wide := minf(1020.0, size.x - 124.)
+		var high := passage_high(c.words,wide,25)
+		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,25))) + 38.
+		var y := size.y - maxf(32.,bar*.67) - high
+		var who := float(pt(17) + 8) if c.speaker != "" else 0.
+		draw_rect(Rect2((size.x-box)*.5, y-who-9., box, high+who+18.),Color(.012,.018,.023,.81))
+		if who>0.: txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
+		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(25))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(25),-1,PAPER)
 	var skip := "B" if Controls.pad else "Escape"
 	if c.asks(): txt(Vector2(size.x - 40, size.y - bar * 0.4), "Press %s again to skip this scene" % skip, 15, GOLD, BOLD, 2)
 	elif _age < 8.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "%s  next line      %s  skip scene" % ["A" if Controls.pad else "Enter", skip], 13, Color(MUTE, clampf(8.0 - _age, 0.0, 0.9)), BOLD, 2)

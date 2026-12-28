@@ -12,7 +12,8 @@ static func title(on: Control, a: Dictionary, k: float) -> void:
 	on.draw_line(m + Vector2(-130 * k, 30), m + Vector2(130 * k, 30), Color(on.GOLD, k), 1.4)
 	on.txt(m + Vector2(0, 66), a.place, 21, Color(on.PAPER, k), on.BOLD, 1)
 	on.txt(m + Vector2(0, 108), a.line, 20, Color(on.PAPER, k), on.SANS, 1)
-	if not a.has("new"): return
+	# The first card closes the rescue. Lessons belong in play.
+	if a.get("id", 0) == 1 or not a.has("new"): return
 	on.txt(m + Vector2(0, 176), "NEW IN THIS ACT", 14, Color(on.GOLD, k), on.BOLD, 1)
 	on.txt(m + Vector2(0, 204), a.new, 17, Color(on.MUTE, k), on.SANS, 1)
 
@@ -40,7 +41,7 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 	line += put.call(Vector2(x[0], line), "%d of %d main missions" % s.main, part, on.PAPER)
 	for e: String in s.earned.slice(0, 11): line += put.call(Vector2(x[0], line), e, part, on.PAPER)
 	line = y + 24.0
-	var who: Array = s.people.map(func(p: Array) -> Array: return [p[0], p[1], "likes you more" if p[1] > 0 else "likes you less"])
+	var who: Array = s.people.map(func(p: Array) -> Array: return [p[0], p[1], p[2]])
 	who.append_array(s.places.map(func(p: Array) -> Array: return [p[0], p[1], "trusts you more" if p[1] > 0 else "trusts you less"]))
 	if who.is_empty(): put.call(Vector2(x[1], line), "Nobody has changed their mind.", part, on.MUTE)
 	for p: Array in who.slice(0, 11):

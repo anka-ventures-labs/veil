@@ -68,7 +68,6 @@ without playing up to it: `sh tools/play.sh place=border` or `place=capital`.
 
 ## Rules of the house
 
-- This repository is public. Nothing from the private `atum-world-assets` may enter it. Outside files only CC0, MIT, CC BY or public domain, in [SOURCES.md](SOURCES.md).
-- The two animal models are CC BY 4.0 and have to be credited in the game (`game/story/credits.json`).
+- Single canonical repository (`anka-ventures-labs/veil`): all V25 Freeflow gameplay, characters, story, Mac native, and browser builds live together here.
 - `tests/check.sh` runs in six parts on every push to the pull request, in the plain boxes and in the real cities. On one's own machine: [tools/workshop](../tools/workshop/README.md).
 - Everything is merged by one person and tested as a whole, in both worlds. Every merge so far broke something that no part had broken alone.

@@ -15,8 +15,9 @@ static func of(who: Node3D) -> Dictionary:
 		if who.ranged:
 			out.crossbow = 1
 			out.bolt = rng.randi_range(5, 9)
-		elif who.captain: out.sword = 1
-		else: out.spear = 1
+		elif not who.weapon_taken:
+			if who.captain: out.sword = 1
+			else: out.spear = 1
 		out.uniform = 1
 		out.coin = rng.randi_range(8, 15) if who.captain else rng.randi_range(2, 5)
 		if who.captain: out.key = 1

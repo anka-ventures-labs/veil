@@ -57,7 +57,7 @@ var _made := {}
 var _flat: Array[AudioStreamPlayer] = []
 var _placed: Array[AudioStreamPlayer3D] = []
 var _next := 0
-var _own := AudioStreamPlayer.new()
+var _own: AudioStreamPlayer
 var _weight: AudioStreamPlayer
 
 
@@ -71,6 +71,7 @@ func _ready() -> void:
 			sound = script.new()
 			add_child(sound)
 	_open_guns()
+	_own = AudioStreamPlayer.new()
 	add_child(_own)
 	# Some for what is made here and has a place, beside the recordings.
 	for i in 8 if sound else 0: _placed_one()
@@ -287,3 +288,48 @@ func _stand_in(kind: String) -> AudioStreamWAV:
 	wave.data = data
 	_made[kind] = wave
 	return wave
+
+
+# Combat cues for the fitted cast. Build only in the private arena.
+var _foley = null
+
+func prepare_combat() -> void:
+	if quiet or _foley: return
+	_foley = preload("res://people/v25/foley.gd").new()
+	_foley.prepare(self)
+
+
+func wind_up(form: String, at: Vector3) -> void:
+	if quiet: return
+	prepare_combat()
+	var soft := form in ["clinch","hip_throw","reap","leg_turn","jab","low_cross","rib"]
+	if not soft: play("swing", at, 3.5 if form in ["parry","cross"] else 0.)
+	_foley.play("cloth", -24.0 if soft else -19.0)
+
+
+func grip(at: Vector3) -> void:
+	if quiet: return
+	prepare_combat()
+	play("takedown", at, 1.5)
+	_foley.play("grip", -11.0)
+
+
+func strike(form: String, at: Vector3, force: float, sharp: bool, down: bool) -> void:
+	if quiet: return
+	prepare_combat()
+	var k := smoothstep(.71,2.16,force)
+	var kind: String = "edge" if sharp else _foley.strike_kind(form)
+	_foley.play(kind, lerpf(-12.7,-7.3,k))
+	play("knife" if sharp else "hit", at, 3.7 if sharp else 7.3-4.2*k)
+	if not sharp: thump(force*.93)
+	play("impact_body", at, 12.0-7.1*k)
+	if down: play("body_fall", at, 5.5)
+
+
+func slam(at: Vector3, force: float) -> void:
+	if quiet: return
+	prepare_combat()
+	play("body_fall", at)
+	play("impact_earth", at, 8.)
+	thump(force)
+	_foley.play("floor", -7.3)

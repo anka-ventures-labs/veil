@@ -2,10 +2,7 @@ shader_type spatial;
 // The ground one can walk outside the walls. Its height is a picture that the
 // vertices read, so every level of detail stands on the same land. By the
 // walls it is the town's own earth, at the outer edge the hills' own fields.
-#include "res://nature/air.gdshaderinc"
-#include "res://world/surface.gdshaderinc"
-#include "res://world/loess.gdshaderinc"
-#include "res://nature/fields.gdshaderinc"
+#include "res://world/surface_maps.gdshaderinc"
 
 // A height a metre, the first at `corner`.
 uniform highp sampler2D heights : filter_nearest, repeat_disable;
@@ -16,6 +13,13 @@ uniform sampler2D cover : filter_linear_mipmap_anisotropic, repeat_disable;
 // The skyline of this ground toward the winter sun, in the bearings of dusk.gdshaderinc.
 uniform sampler2D dusk_a : filter_linear, repeat_disable;
 uniform sampler2D dusk_b : filter_linear, repeat_disable;
+// GLES3 assigns units in declaration order, including unused cloud maps.
+// Keep those last: on 16-unit devices the shadow atlas uses unit 13.
+#include "res://nature/air.gdshaderinc"
+#include "res://world/surface.gdshaderinc"
+#include "res://world/loess.gdshaderinc"
+#include "res://nature/fields.gdshaderinc"
+
 uniform vec2 corner;
 uniform vec2 far_corner;
 // The ground of the town inside this land: x and z, from and to.

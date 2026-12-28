@@ -269,13 +269,14 @@ func surface_at(p: Vector3) -> String:
 func set_quality(tier: String) -> void:
 	var level: int = {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}.get(tier, 2)
 	var env := daylight.environment
-	env.ssao_enabled = level > 0
-	env.ssr_enabled = level > 1
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	env.ssao_enabled = not compatibility and level > 0
+	env.ssr_enabled = not compatibility and level > 1
 	env.ssr_max_steps = 32 if level < 3 else 64
 	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
 	# on, as many samples as settings.gd gives the view.
 	# The browser's renderer divides coverage otherwise, and twigs come out white.
-	Trees.samples(1 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else [1, 1, 2, 4][level])
+	Trees.samples(1 if compatibility else [1, 1, 2, 4][level])
 	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
 	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
 	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

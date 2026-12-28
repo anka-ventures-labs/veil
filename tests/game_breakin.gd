@@ -37,7 +37,29 @@ func _within_reach() -> void:
 	for m: Dictionary in game.story.here(game.missions.rows):
 		for step: Dictionary in m.steps:
 			for u: Dictionary in step.get("use", []):
-				if _walk_gap(game.spot(u.place, u.get("off", [0, 0, 0]))) > float(u.get("reach", 3.0)): bad.append(m.id + " " + u.label)
+				var dest: Vector3 = game.task_position(u)
+				var gap: float
+				if m.id == "back_way" and step.id == "box":
+					# The lock sits on a roof, outside the street mesh.
+					# Reach the wall, then measure from the hook landing.
+					var foot: Vector3 = game.missions.city_lesson.HOOK
+					check(_walk_gap(foot)<1.25,"the marked wall can be reached")
+					await put(foot,PI)
+					await seconds(.36)
+					var rope: Dictionary = game.player.rope()
+					gap = rope.get("land",Vector3.INF).distance_to(dest)
+					if not rope.is_empty():
+						check(absf(rope.land.y-dest.y)<1.15 and game.clear(rope.land+Vector3.UP,dest+Vector3.UP), "the lock is on the same stretch of roof", [rope.land,dest,gap])
+						# Walk the last two steps along the roof.
+						if gap>float(u.reach):
+							await put(rope.land,PI)
+							game.player.wish = Vector2.UP
+							await seconds(.69)
+							game.player.wish = Vector2.ZERO
+							gap = game.player.global_position.distance_to(dest)
+					print("Lock at ",dest," from ",rope," gap ",gap)
+				else: gap = _walk_gap(dest)
+				if gap > float(u.get("reach",3.0)): bad.append(m.id + " " + u.label)
 	for x: Dictionary in game.story.here(game.story.gossip):
 		if x.has("must") and _walk_gap(game.spot(x.place, x.off)) > 6.0: bad.append("overhearing " + x.id)
 	check(bad.is_empty(), "and everything the hands are asked to do", bad)
@@ -109,6 +131,9 @@ func _ropes() -> void:
 		await put(row[1], row[2])
 		check(not use_named("Climb"), "%s: not without one" % row[0])
 		game.state.give("hook", 1)
+		if not game.missions.done("back_way"):
+			check(not use_named("Climb"), "a found hook doesn't skip the lesson")
+			game.state.missions.done.append("back_way")
 		var from: Vector3 = p.global_position
 		check(use_named("Climb"), "with it", [from, p.rope()])
 		p.wish = Vector2(0, -1)
@@ -143,6 +168,8 @@ func _locks() -> void:
 	if shut.is_empty(): return
 	var d: Dictionary = shut[0]
 	await put(game.ways.nearest(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.4))
+	check(not use_named("Pick the lock") and use_named("Locked"), "the roof box teaches the first lock")
+	game.state.missions.done.append("back_way")
 	check(use_named("Pick the lock"), "a door has", d.id)
 	await seconds(2.0)
 	check(d.want < 0.5, "it takes a while")
@@ -165,6 +192,7 @@ func _palace() -> void:
 	part("The palace, as a servant")
 	seed(1)
 	await fresh(18.2, "servant")
+	game.state.missions.done.append("back_way")
 	game.story.apply(["fact zhao.ill"])
 	game.state.missions.act = 4
 	var p: Node3D = game.player

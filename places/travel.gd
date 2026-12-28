@@ -63,6 +63,34 @@ func hours(to: String) -> float:
 	return long + fposmod(MORNING - then, 24.0) if then >= DRUM or then < MORNING else long
 
 
+## Use the same rule for the departure notice and the actual move.
+func _coming(h: Dictionary, all: Dictionary) -> bool:
+	return h.id == all.on or h.id == all.favourite and h.at.distance_to(game.player.global_position) < 30.0
+
+
+func horses_elsewhere() -> String:
+	for away: String in game.state.elsewhere:
+		for h: Dictionary in game.state.elsewhere[away].get("riding", {}).get("own", []):
+			if h.get("mine", false): return "%s is in %s." % [h.title, Places.row(away).name]
+	return ""
+
+
+func leaving() -> String:
+	if not game.riding: return ""
+	var all: Dictionary = game.riding.pack()
+	var names := PackedStringArray()
+	for h: Dictionary in all.own:
+		if _coming(h, all): names.append(h.title)
+	if names.size() == 1: return "%s travels with you." % names[0]
+	if not names.is_empty(): return "%s travel with you." % " and ".join(names)
+	if not game.riding.own().is_empty(): return "Your horses stay here. Mount up or bring your favourite within 30 m to take it along."
+	return horses_elsewhere()
+
+
+static func voyage(from: String, to: String) -> bool:
+	return (from == Places.first() and to == "capital") or (to == Places.first() and from == "capital")
+
+
 ## Where one can set off from here: [{name, at, kind}].
 func stops() -> Array:
 	var out: Array = []
@@ -167,7 +195,8 @@ func _pass(to: String, long: float) -> void:
 	trip = {"from": here(), "to": to, "hours": long, "done": 0.0}
 	var fresh: bool = not game.state.reached.has(to)
 	game.open("journey")
-	game.cues.play("cart")
+	var by_water := voyage(here(), to)
+	if not by_water: game.cues.play("cart")
 	# The card is on the screen before the work begins.
 	if not game.testing: for i in 3: await get_tree().process_frame
 	var data: Dictionary = game.packed()
@@ -193,7 +222,8 @@ func _pass(to: String, long: float) -> void:
 	trip = {}
 	game.open("")
 	game.hours_gone(long)
-	game.note("%s after %d hours on the road. %s" % [Places.row(to).name, roundi(long), Places.row(to).travel.arrive.get("words", "")])
+	var travel_time := "%d hours by boat" if by_water else "%d hours on the road"
+	game.note("%s after %s. %s" % [Places.row(to).name, travel_time % roundi(long), Places.row(to).travel.arrive.get("words", "")])
 	if fresh and game.cinema.has("arrive_" + to) and not game.testing: game.tales.append("arrive_" + to)
 	game.autosave()
 
@@ -203,7 +233,7 @@ func _pass(to: String, long: float) -> void:
 func _horses(data: Dictionary, left: Dictionary, there: Dictionary) -> void:
 	if not data.has("riding"): return
 	var all: Dictionary = data.riding
-	var comes := func(h: Dictionary) -> bool: return h.id == all.on or h.id == all.favourite and h.at.distance_to(game.player.global_position) < 30.0
+	var comes := _coming.bind(all)
 	brought_one = all.own.any(comes)
 	left.riding = all.merged({"on": 0, "own": all.own.filter(func(h: Dictionary) -> bool: return not comes.call(h))}, true)
 	var goes: Dictionary = there.get("riding", {"favourite": 0, "last": 0}).duplicate(true)

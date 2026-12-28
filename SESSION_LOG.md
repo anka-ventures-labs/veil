@@ -1,5 +1,81 @@
 # Session log
 
+## 2026-12-28 — private `web-and-perf`, Freeflow 17 + Act V
+
+Ported the Web delivery, Compatibility fixes and repeated-work reductions
+from `1b598c8`, `3b47b17` and `da78c97` onto private `1a1b1c1`. The project
+is a subdirectory. Both clone and tar release paths use `git ls-files -z -- .`
+from `Veil/`. Stage new files before exporting. Keep the bundle local.
+Godot 4.7.2 reports `Stream,Sample` for `audio/general/default_playback_type`;
+the Web override is **0** for Stream. Practice, Freeflow animation logic,
+actor resources, all five acts (95 missions) and vendored sources are unchanged.
+Kept the private guard suspicion rules, full-rate combat floor checks and
+poses, the guide's route and the ridge camera detail override.
+
+First headless import crashed at the transition from texture arrays to fonts;
+stopped the incomplete baseline attempts. A second `bash tools/godot.sh
+--headless --import` reused the arrays and completed without diagnostics.
+Included the four missing UIDs generated for the existing Act V set files.
+
+On M2, `PLACE=world sh tests/check.sh budget`, then repeat with
+`PLACE="world place=border"` and `PLACE="world place=capital"`. Same imported
+assets, seeded runs, 300 physics frames per cell, matching actor counts.
+Values are mean / p95 milliseconds before → after:
+
+| Place | Calm | Search | Hunt |
+| --- | --- | --- | --- |
+| Lingzhou | 1.59/2.94 → 1.31/2.61 | 1.51/2.42 → 1.29/2.23 | 1.67/4.09 → 1.77/4.19 |
+| Border | 1.66/2.88 → 1.40/2.51 | 1.55/2.46 → 1.54/2.54 | 1.39/2.44 → 1.22/2.28 |
+| Capital | 1.99/3.94 → 1.69/3.64 | 1.75/2.81 → 1.41/2.36 | 1.53/2.51 → 1.34/2.28 |
+
+One pair per place; Lingzhou hunt was slower. Forward+ `tests/game_views.gd`
+(`world street title`, fixed 60 fps) retained 4,444 / 2,250 draws respectively.
+Mean absolute difference per RGB channel below 0.0014/255 across both images.
+This covers those views only. Compatibility loaded 20 character, opening,
+UI, animal and terrain shaders. `tests/scene_views.gd` rendered `found#0`
+without compile errors. Native GL reported unsupported screen-space AA and
+BPTC conversion. Both native renderers reported a particle shader/RID leak
+at exit, also present in the original Forward+ capture.
+
+`bash tools/workshop/lint.sh` and `node tools/web/test.mjs` passed. Added
+`tests/game_practice.gd`: `sh tests/check.sh practice` passed 17 checks
+covering all twelve rooms, Endless on/off, the lead mesh and save isolation.
+`sh tests/check.sh guide saves story watch brawls` passed 59/30/43/52/38.
+Fight (162 passed, 3 failed) and flow (328 passed, 8 failed) remain red.
+Repeated both using an archive of the unmodified private backup project
+with the same imports via `VEIL_GODOT_PROJECT`. All eleven failing checks
+and reported values matched. Fight covers stagger count, Auntie Zhou's help
+dialogue and crossbow access; flow covers buffered finishers, counter
+timing and turning between opponents. Left those existing WIP behaviors
+and assertions intact. The check runner prints only the first 200 lines
+per suite; inspect the full flow log for all eight failures.
+
+`sh tools/web/build.sh` installed `v-ce3507a29997` locally (662 MiB).
+`node tools/web/check-live.mjs` verified the 39,514,754-byte WASM, 53
+pieces totaling 872,931,548 decoded bytes, and private resources in the
+pack directory. Kept the existing loopback listener on 8766, verified the
+launcher in quiet mode and removed `v-30988d79edfb`.
+
+Headed Chrome 159.0.8154.113, ANGLE Metal on M2. Fresh test profile:
+preparing at 14.71 s, loader removed at 34.70 s, same-profile reload 26.32 s.
+Observed all practice entries by scrolling and switched Endless off and on.
+In Finishing moves, the V25 pair had intact clothes, faces and shadows.
+E landed a flying side kick (one knockout), then a new partner took a
+flying knee. Web Audio went from suspended to running after input;
+8,192-sample analyser windows peaked at 0.13994 RMS in combat. No physical
+speaker check. Ten-second samples of animation frames with draws gave
+21.7 fps in the drill at 1280×720 and 16.3 fps in the restored farmhouse
+at 2560×1440. These include diagnostic hooks and concurrent system load.
+
+New campaign showed the convoy, the rescue on textured, shaded ground and
+the Stone Ford farmhouse. F5 wrote 53,324 bytes in IndexedDB. Reload and
+Continue returned to Auntie Zhou. Chrome denied pointer lock on click
+(`WrongDocumentError` warning); successful capture needs a foreground
+desktop check. Across both loads, zero observed WebGL errors, console
+errors, unexpected renderer matches, sampler collisions or transfer retries.
+The lit terrain used unit 9 for `dusk_b` and 13 for directional shadows.
+Closed the disposable browser and removed its profile. No publication or push.
+
 ## 2026-12-23, branch `feat/lingzhou`: from prototype to the full game
 
 Goal: the whole of Veil at the visual level of Wanderlust and Mirasa, on Atum

@@ -33,16 +33,23 @@ func _data() -> void:
 		if all[-1].id != a.boss.mission: bad.append("%s does not end %s" % [a.boss.mission, a.name])
 		if not all[-1].steps.any(func(s: Dictionary) -> bool: return s.id == a.boss.step): bad.append(a.name + " has no step with its boss")
 	check(bad.is_empty(), "the main missions stand in the order of the Acts", bad)
-	for row: Array in [["thunder", "stop", 4], ["only_door", "decide", 4]]:
+	for row: Array in [["thunder", "stop", 2], ["only_door", "decide", 4]]:
 		game.state.missions.at = {row[0]: game.missions.row(row[0]).steps.map(func(s: Dictionary) -> String: return s.id).find(row[1])}
-		check(game.missions.options(row[0]).size() >= 3, "%s can be done in %d ways" % [row[0], game.missions.options(row[0]).size()])
+		check(game.missions.options(row[0]).size() == int(row[2]), "%s can be done in %d ways" % [row[0], game.missions.options(row[0]).size()])
 
 
 ## The farm, with the captain in the yard and the player on the ledge.
 func _yard(step := 2) -> void:
+	# Every pre-expansion response must still work on a continued save.
 	await fresh(9.0)
+	var old: Dictionary = game.packed()
+	old.version = 11
+	old.state.missions.done = ["warm_room", "roll_call", "two_of_you", "first_horse", "red_thread", "open_hand", "mountain_kept"]
+	game.begin(Saves.bring_up(old, game.State.VERSION))
+	game.open("")
+	game.player.puppet = true
 	await empty_streets()
-	game.state.missions = {"at": {"thunder": step}, "done": ["warm_room", "two_of_you", "mountain_kept"], "act": 1, "told": 1, "followed": "thunder", "from": {1: {"bonds": {}, "trust": {"Stone Ford": 0}, "coin": 0, "fame": 0, "has": []}}}
+	game.state.missions = {"original_levy":true,"at": {"thunder": step}, "done": ["warm_room", "roll_call", "two_of_you", "first_horse", "red_thread", "open_hand", "mountain_kept"], "act": 1, "told": 1, "followed": "thunder", "from": {1: {"bonds": {}, "trust": {"Stone Ford": 0}, "coin": 0, "fame": 0, "has": []}}}
 	game.state.facts["has.glass"] = true
 	game.state.facts["lan.shrine"] = true
 	game.state.papers.append("owens_tag")
@@ -169,7 +176,7 @@ func _the_end_of_the_farm() -> void:
 		check(told.slice(0, 4) == want, "%s: its scene, the road, the card, and the next title" % row[1], told)
 		check("levy_order" in game.state.papers and game.missions.doing("barrow") and game.state.missions.closed == [1], "%s: the orders are in his bag and the road is open" % row[1], game.state.missions)
 		var s: Dictionary = game.acts.summary(1)
-		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [4, 4] and s.sides.open == ["Owens's Pack", "A Maker's Hands"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
+		check(s.outcome.get("lost", false) == (row[1] == "left") and s.main == [8, 8] and s.sides.open == ["Owens's Pack", "A Maker's Hands"] and "Sniper rifle" in s.earned, "%s: the card has all of it" % row[1], [s.outcome.head, s.main, s.sides, s.earned])
 		check(s.places.any(func(p: Array) -> bool: return p[0] == "Stone Ford" and (p[1] < 0) == (row[1] == "left")), "%s: and what the village thinks" % row[1], s.places)
 		# What the farm lost is missed at the market.
 		had = game.state.bag.coin
@@ -214,6 +221,12 @@ func _the_end_of_the_city() -> void:
 		game.missions.look()
 		told = await _told()
 		check(told == ["end_only_door_beds", "end_act_2_shot" if how == "dead" else "end_act_2", "act_2_closed", "act_3"], "%s: the receipt leads to the palace and the next act" % how, told)
+		check(game.missions.doing("butts") and not game.missions.doing("border_road"),"the receipt goes to Qing before Tang leaves",game.state.missions.at)
+		game.missions.go("butts","ask")
+		game.story.apply(["fact qing.butts"])
+		game.missions.look()
+		told=await _told()
+		check(game.missions.doing("border_road") and not told.has("end_act_2_road"),"Qing sends Tang to Ma before he sees the road",told)
 		game.story.apply(["fact ma.border"])
 		game.missions.look()
 		told = await _told()
@@ -232,10 +245,13 @@ func _journal() -> void:
 	part("The journal, by Acts")
 	await fresh(10.0)
 	var book: Control = game.ui.book
-	game.state.missions = {"at": {"knot": 1, "short_iron": 0, "stamp": 0}, "done": ["warm_room", "two_of_you", "mountain_kept", "thunder", "barrow", "teahouse"], "act": 2, "told": 2, "followed": "knot"}
+	var first: Array = game.acts.mains(1).map(func(r:Dictionary)->String:return r.id)
+	check(first.size()==16 and first[4]=="bread_money" and first[9]=="the_threshold" and first[15]=="thunder","three separate encounters",first)
+	game.state.missions = {"at":{"knot":1,"stamp":0},"done": first + ["barrow","teahouse"],"act":2,"told":2,"followed":"knot"}
 	var ids: Array = book._journal().map(func(r: Dictionary) -> String: return r.id)
-	check(ids == ["knot", "stamp", "teahouse", "barrow", "short_iron", "thunder", "mountain_kept", "two_of_you", "warm_room"], "the Act he is in first, and in each what is under way before what is done", ids)
-	check(game.acts.progress(2) == [2, 8] and game.acts.progress(1) == [4, 4], "how far he is", [game.acts.progress(1), game.acts.progress(2)])
+	first.reverse()
+	check(ids == ["knot", "stamp", "teahouse", "barrow"] + first,"the current Act first, then the family story in reverse",ids)
+	check(game.acts.progress(2) == [2, 24] and game.acts.progress(1) == [16, 16], "how far he is", [game.acts.progress(1), game.acts.progress(2)])
 	var names := func() -> Array: return game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
 	check(names.call() == ["kou", "shen", "qiao", "jin"], "the targets are those of the Acts he has reached", names.call())
 	check(book._ids() == ["shen", "qiao", "jin", "trader", "hideout"], "and on the map the same", book._ids())
@@ -276,7 +292,10 @@ func _old(at: Dictionary, done: Array, act: int, more := {}, version := 4) -> vo
 ## Goes through every main mission from here on, and says which.
 func _onwards() -> Array:
 	var out: Array = []
-	for i in 80:
+	var budget:=1
+	for r:Dictionary in game.missions.rows:
+		if not r.get("side",false):budget+=r.steps.size()
+	for i in budget:
 		var on: Array = game.missions.under_way().filter(func(r: Dictionary) -> bool: return not r.get("side", false))
 		if on.is_empty(): break
 		if on.size() > 1: out.append("two at a time: %s" % [on.map(func(r: Dictionary) -> String: return r.id)])
@@ -295,19 +314,22 @@ func _old_saves() -> void:
 	var two := one + ["barrow", "teahouse", "second_column", "magistrate"]
 	var border := ["border_road", "last_well", "pay_caravan", "held_letters", "the_cells", "nine_letters"]
 	var capital := ["river_road", "green_flag", "roof_runner", "ears", "reader", "thunder_master", "curtain", "steward"]
-	var after := border + capital + ["empty_granary", "chair", "weather"]
+	var present := ["string","river_road","passage","green_flag","grain_ship","roof_runner","ear_qi","fish_cart","ears","reader","teachers_box","thunder_master","curtain","long_step","stage_lessons","stage_part","steward"]
+	var palace := ["cold_tea","receipts","witnesses","night_tea","empty_granary","chair","first_cart","last_cup","owens_letter","seed_return","supper","weather"]
+	var after := border + present + palace
+	var from_river: Array = ["butts","border_road","last_well","sand_school","pay_caravan","ning_chest","borrowed_steel","wolf_well","hu_lessons","toll_post","tax_wagon","held_letters","reed_step","the_cells","silver_key","nine_letters"] + present + palace
 	for row: Array in [[0, "ledge"], [1, "stop"], [2, "down"], [3, "sleep"]]:
 		await _old({"thunder": row[0]}, ["warm_room", "two_of_you", "mountain_kept"], 1)
 		check(game.missions.step_of("thunder").id == row[1], "the yard, before %s" % row[1], game.state.missions.at)
 	await _old({"magistrate": 0}, two.slice(0, -1), 2)
-	check(await _onwards() == ["magistrate", "knot", "names", "one_part", "only_door"] + after, "with Shen Wei still to do: the new order")
+	check(await _onwards() == ["magistrate", "knot", "names", "one_part", "only_door"] + from_river, "with Shen Wei still to do: the new order")
 	await _old({"one_part": 1}, two, 2)
 	var way: Array = await _onwards()
-	check(way == ["one_part", "only_door", "knot", "names"] + after, "in the middle of the salt: on with Jin Luo, then Vega", way)
+	check(way == ["one_part", "only_door", "knot", "names"] + from_river, "in the middle of the salt: on with Jin Luo, then Vega", way)
 	check(game.missions.done("knot") and game.acts.over(2), "and nothing is left out")
 	await _old({"only_door": 1}, two + ["one_part"], 2, {"fates": {"jin": "dead"}})
 	way = await _onwards()
-	check(way.slice(-after.size() - 2) == ["knot", "names"] + after and game.missions.done("only_door"), "Jin Luo just dead: the same", way)
+	check(way.slice(-from_river.size() - 2) == ["knot", "names"] + from_river and game.missions.done("only_door"), "Jin Luo just dead: the same", way)
 	await _old({"knot": 2}, two + ["one_part", "only_door"], 3, {"fates": {"jin": "dead", "shen": "dead"}})
 	check(game.missions.act() == 2 and game.state.missions.closed == [1], "at Vega's door: she belongs to the second Act now", game.state.missions)
 	way = await _onwards()
@@ -331,7 +353,7 @@ func _old_saves() -> void:
 	check(game.tales.has("act_3") or game.telling.get("id", "") == "act_3", "and the title of the new Act is shown", [game.tales, game.telling])
 	game.tales.clear()
 	way = await _onwards()
-	check(way == border + capital.filter(func(id: String) -> bool: return id != "reader") + after.slice(-3), "the road there first", way)
+	check(way == border + present.filter(func(id: String) -> bool: return id != "reader") + palace, "the road there first", way)
 	await _old({"nine_letters": 1}, past + ["reader"], 3, {"fates": {"wu": "persuaded"}})
 	check(game.missions.doing("river_road") and game.missions.done("nine_letters") and 3 in game.state.missions.closed and game.state.know("place.border.open"), "won over in the city: that Act is behind him, and the town is open", game.state.missions)
 	await _old({"chair": 0}, past + ["reader", "nine_letters", "thunder_master", "empty_granary"], 4, {"fates": {"wu": "dead"}})

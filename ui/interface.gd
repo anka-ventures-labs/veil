@@ -51,7 +51,6 @@ func show_page(to: String, was: String) -> void:
 		return
 	if bag.visible: bag.open({"bag": 0, "craft": 4, "clothes": 3}[to])
 	if to == "map":
-		game.state.facts["did.map"] = true
 		book.open()
 	elif to != "": page.open(to, was)
 
@@ -110,6 +109,21 @@ func input(e: InputEvent) -> void:
 
 func _key(e: InputEventKey, on: Control) -> void:
 	if on == book and book.typed(e): return
+	if not e.echo and (on == book or on == bag):
+		for action: String in ["map","missions","manual"]:
+			if not e.is_action_pressed(action): continue
+			var i: int = {"map":0,"missions":1,"manual":5}[action]
+			if on == book:
+				if book.leaf == i: book.back()
+				else: book.turn_leaf(i-book.leaf)
+			else: game.open_book(i)
+			return
+		for action: String in ["bag","dress","craft"]:
+			if not e.is_action_pressed(action): continue
+			var i: int = {"bag":0,"dress":3,"craft":4}[action]
+			if on == bag and bag.leaf == i: bag.back()
+			else: game.open({"bag":"bag","dress":"clothes","craft":"craft"}[action])
+			return
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	match key:
 		KEY_UP, KEY_W: on.move(Vector2i(0, -1))
@@ -126,7 +140,6 @@ func _key(e: InputEventKey, on: Control) -> void:
 		_:
 			if e.echo: return
 			if key >= KEY_1 and key <= KEY_9: on.number(key - KEY_1)
-			elif (book.visible and (e.is_action_pressed("map") or e.is_action_pressed("missions"))) or (bag.visible and ["bag", "craft", "dress"].any(func(a: String) -> bool: return e.is_action_pressed(a))): on.back()
 
 
 ## A stick moves the choice once, and again while it is held over.

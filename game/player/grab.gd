@@ -168,7 +168,14 @@ func reach_for(whom: Node3D) -> void:
 		if not is_instance_valid(whom) or not whom.up(): return
 		if randf() < odds:
 			whom.striking = -1.0
+			# Keep the original resistance roll. A successful reach from
+			# the front frees the weapon. A quiet hold from behind still
+			# offers questioning immediately and makes no dropped noise.
+			var steel: String = whom.person._prop
+			if game.blade(): game.equip("")
+			var freed: bool = game.in_hand() == "" and whom.lose_weapon()
 			hold(whom)
+			if freed: game.fight.snatch.offer(game.fight, whom, steel, true)
 			# He knows what is happening to him, and works on it.
 			left = 9.0 if not whom.captain else 5.0
 			return

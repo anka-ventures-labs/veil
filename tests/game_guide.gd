@@ -52,7 +52,7 @@ func _opening() -> void:
 		check(game.cinema.id == id, "one press does not lose it")
 		game.cinema.skip()
 		await seconds(0.2)
-		if id == "storm":
+		if id == "wake":
 			check(game.page == "tale" and game.telling.id == "act_1", "then the title of the first Act", [game.page, game.telling])
 			game.turn_tale()
 			await seconds(0.1)
@@ -118,14 +118,23 @@ func _ways() -> void:
 			# Outside its hours nothing leads there: game_hours.gd.
 			game.state.hour = float(s.open[0]) + 0.3 if s.has("open") else 10.0
 			game.court.settle()
-			n += 1
-			if game.guide.target().is_empty():
-				bad.append("%s %s has no mark" % [row.id, s.id])
-				continue
-			await put(game.ways.nearest(Vector3(30, 0, 0)) if row.act > 1 else game.ways.nearest(game.spot("farm_yard", [0, 0, 4])))
-			game.guide.look()
-			if game.guide.metres > 6.0 and game.guide.route.is_empty(): bad.append("%s %s: no way there" % [row.id, s.id])
-	check(bad.is_empty(), "%d steps have a mark and a way to it" % n, bad)
+			var roads: Array = [""]
+			if game.missions.two_roads():
+				# The two destinations are available on foot. No route
+				# should be selected until the player has chosen one.
+				check(game.guide.target().is_empty(),"neither ending is preferred")
+				roads = ["home","stay"]
+			for way: String in roads:
+				if way != "": game.missions.choose(row.id, way)
+				n += 1
+				if game.guide.target().is_empty():
+					bad.append("%s %s has no mark" % [row.id, s.id])
+					continue
+				await put(game.ways.nearest(Vector3(30, 0, 0)) if row.act > 1 else game.ways.nearest(game.spot("farm_yard", [0, 0, 4])))
+				game.guide.look()
+				if game.guide.metres > 6.0 and game.guide.route.is_empty(): bad.append("%s %s: no way there" % [row.id, s.id])
+			if roads.size()>1: game.state.missions.ways.erase("weather")
+	check(bad.is_empty(), "%d routes have a mark and a way to it" % n, bad)
 	land = ""
 	await fresh(10.0)
 	game.state.missions.at = {}
@@ -265,6 +274,9 @@ func _bag() -> void:
 	bag.turn_leaf(3)
 	bag.at = bag.things().map(func(t: Dictionary) -> String: return t.name).find("Servant's clothes")
 	bag.choose()
+	check(game.page == "bag" and game.state.worn=="townsman" and bag.things()[bag.at].off, "the bag waits for Mei’s lesson")
+	game.state.missions.done.append("borrowed_coat")
+	bag.choose()
 	await seconds(3.5)
 	check(game.state.worn == "servant" and game.page == "", "clothes are changed from it", game.state.worn)
 	await tap("craft")
@@ -273,6 +285,8 @@ func _bag() -> void:
 	var had: int = game.state.bag.rounds
 	bag.choose()
 	check(game.state.bag.rounds == had + 5 and game.page == "craft", "and things are made there")
+	await tap("bag")
+	check(game.page == "bag" and bag.leaf == 0, "I switches to all items while crafting")
 	await tap("bag")
 	check(game.page == "", "and closed again")
 

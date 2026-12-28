@@ -52,7 +52,9 @@ static func open() -> void:
 	if cloth: return
 	facts = load(ART + "facts.res").get_meta("facts")
 	motions = load(ART + "motion.res")
-	Fight.teach(motions, skeleton("m"), facts.hands)
+	var template := skeleton("m")
+	Fight.teach(motions, template, facts.hands)
+	template.free()
 	facts.motion.crouch_walk = {"speed": 2.0 * Fight.STEP / Fight.LOW_ROUND, "length": Fight.LOW_ROUND, "phase": 0.0}
 	facts.motion.erase("crouch")
 	cloth = ShaderMaterial.new()

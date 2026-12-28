@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Veil of the Mandate V25 Freeflow</title>
+<style>
+html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#101718; color:#ede5d3 }
+canvas { display:block; outline:none }
+#sound { position:fixed; top:1.5rem; right:1.5rem; padding:.6rem 1rem; background:#101718dd; color:#dfb876; font:15px/1.5 system-ui,sans-serif; pointer-events:none }
+#wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.6rem; text-align:center; background:#101718; font:15px/1.5 system-ui,sans-serif }
+h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.035em }
+progress { appearance:none; border:0; height:4px; width:min(320px,72vw); background:#374344; accent-color:#dfb876 }
+progress::-webkit-progress-bar { background:#374344 }
+progress::-webkit-progress-value { background:#dfb876 }
+progress::-moz-progress-bar { background:#dfb876 }
+@media (prefers-reduced-motion:no-preference) {
+  progress:indeterminate { background:#dfb876; animation:pulse 1.2s ease-in-out infinite alternate }
+  @keyframes pulse { to { opacity:.28 } }
+}
+#status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
+button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="sound" role="status" hidden>Click or press a key for sound</div>
+<main id="wait">
+  <h1>Veil of the Mandate V25 Freeflow</h1>
+  <progress max="1" value="0" aria-label="Loading"></progress>
+  <div id="status" role="status">Loading…</div>
+  <button hidden onclick="location.reload()">Retry</button>
+</main>
+<script src="renderer.js"></script>
+<script src="courier.js"></script>
+<script src="pieces.js"></script>
+<script src="steady.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+const config = $GODOT_CONFIG
+const wait = document.querySelector('#wait'), bar = wait.querySelector('progress'), label = wait.querySelector('#status')
+// Godot 4.7.2 ignores the promise returned by modern browsers. Keep the
+// canvas unlocked on denial so the next gameplay click can try again.
+const gameCanvas = document.querySelector('#canvas')
+window.veilAudio = context => {
+  const hint = document.querySelector('#sound')
+  const update = () => { hint.hidden = context.state === 'running' || context.state === 'closed' }
+  const resume = () => {
+    if (!hint.hidden) context.resume().catch(error => console.warn('Audio resume denied:', error))
+  }
+  context.addEventListener('statechange', update)
+  update()
+  for (const event of ['pointerdown', 'keydown', 'touchend', 'click'])
+    window.addEventListener(event, resume, true)
+}
+const lock = gameCanvas.requestPointerLock
+if (lock) gameCanvas.requestPointerLock = (...args) =>
+  lock.apply(gameCanvas, args)?.catch(error => console.warn('Pointer lock denied:', error))
+let timer
+// Godot writes multiline warnings and errors to the same stderr stream.
+// Keep the navigation bake diagnostics visible at their original severity.
+let warning = false
+function stderr(line) {
+  if (/^(?:WARNING|.*ERROR):/.test(line)) warning = line.startsWith('WARNING:')
+  if (warning) console.warn(line)
+  else console.error(line)
+  if (/^\s+at:/.test(line)) warning = false
+}
+async function play() {
+  const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED })
+  if (missing.length) throw new Error('This browser needs ' + missing.join(', '))
+  if (!window.veilPieces || !window.veilCourier || !window.veilSteady || !window.veilRenderer)
+    throw new Error('Game files unavailable. Check the connection and retry.')
+  timer = setInterval(() => {
+    label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' :
+      `Loading ${Math.floor(bar.value * 100)}%`
+  }, 150)
+  const engine = new Engine({
+    ...config,
+    onPrintError: stderr,
+    onProgress(now, total) { if (total) bar.value = now / total },
+    onExit() { location.reload() }
+  })
+  // Split Godot's startGame so a frame can paint before synchronous callMain.
+  const pack = config.mainPack || `${config.executable}.pck`
+  await Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)])
+  clearInterval(timer)
+  bar.removeAttribute('value')
+  label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await engine.start({ args: ['--main-pack', pack, ...config.args] })
+  wait.remove()
+}
+play().catch(error => {
+  console.error(error)
+  bar.hidden = true
+  label.textContent = error.message || String(error)
+  wait.querySelector('button').hidden = false
+}).finally(() => clearInterval(timer))
+</script>
+</body>
+</html>

@@ -41,7 +41,9 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 		if i < heat.level: star(hud, mid, 15.0 * (1.0 + 0.3 * fresh), Color(c, lit))
 		else: star(hud, mid, 14.0, Color(hud.PAPER, 0.28), false)
 	hud.txt(at + Vector2(16, 33), "WANTED" if heat.level > 1 else "SUSPECTED", 17, c, hud.BOLD)
-	hud.txt(at + Vector2(16, 60), heat.words if not heat.seen or heat.get("why", "") == "" else heat.why, 15, hud.PAPER, hud.BOLD)
+	var reason: String = heat.words if not heat.seen or heat.get("why", "") == "" else heat.why
+	if game.fight.hot() and is_instance_valid(game.fight.cue): reason = "Under attack. Guard or get clear."
+	hud.txt(at + Vector2(16, 60), reason, 15, hud.PAPER, hud.BOLD)
 	if heat.left > 0.0:
 		var bar := Rect2(at + Vector2(16, 72), Vector2(wide - 32, 5))
 		hud.draw_rect(bar, Color(1, 1, 1, 0.14))
@@ -53,11 +55,15 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 # --------------------------------------------------------- if a guard sees him
 
 static func panel(hud: Control, game: Node3D) -> void:
+	if game.ford.courtyard() or game.ford.at_cart() or game.yard.live(): return
 	var p: Node3D = game.player
 	if p.gone or p.scoped: return
 	var d: RefCounted = game.disguise
 	var foot: float = hud.size.y - hud.CHART.position.y - (hud.CHART.size.y + 12 if hud._with_map() else 12.0)
 	var how: int = d.verdict()
+	# Save the explanation of light and sight for a stealth situation.
+	if not game.watch.hunted() and not p.hidden and not p.holding and not game.missions.done("red_thread") and game.missions.act() == 1:
+		if not game.around(p.global_position,24.).any(func(n:Node3D) -> bool: return n.is_in_group("watch") and n.up()): return
 	var c := hue(hud, how)
 	var title: String = WOULD[how]
 	var why: Array = d.reasons.slice(0, 3)

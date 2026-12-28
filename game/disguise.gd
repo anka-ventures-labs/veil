@@ -66,7 +66,7 @@ func weigh(game: Node3D) -> void:
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
 	if p.running and not chases: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
 	reasons.append_array(game.riding.reasons())
-	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "They know these clothes", "{dress} to change"])
+	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "Coat recognised", "Hide, then {dress} to change"])
 	# While they are after him everybody has been told what he looks like now,
 	# whatever it is that he wears. Other clothes, or an end of the hunt, undo it.
 	if wanted_in == state.worn:
@@ -136,15 +136,16 @@ func _blends(game: Node3D, p: Node3D, passes: bool) -> float:
 	var close := 0.0
 	var edge := 0.0
 	var along := 0
-	var going: Vector3 = p.velocity
+	var going: Vector3 = p.velocity * Vector3(1, 0, 1)
 	for who: Node3D in game.around(p.global_position, EDGE):
 		if not who.up() or not who.is_in_group("townsfolk") or who.held_by: continue
 		var much := 1.0
-		if going.length() > 0.5 and who.velocity.length() > 0.5 and going.normalized().dot(who.velocity.normalized()) > 0.75:
+		var stride: Vector3 = who.walking_velocity()
+		if going.length() > 0.5 and stride.length() > 0.5 and going.normalized().dot(stride.normalized()) > 0.75:
 			much = 1.4
 			if who.global_position.distance_to(p.global_position) < 3.2:
 				along += 1
-				company += who.velocity.length()
+				company += stride.length()
 		if who.global_position.distance_to(p.global_position) <= CLOSE: close += much
 		else: edge += 0.6 * much
 	if along > 0: company /= along

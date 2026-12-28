@@ -34,7 +34,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	if game == null: return
-	_marks.visible = game.settings.of("trail") and game.page == "" and not game.player.scoped and not game.player.gone
+	_marks.visible = not game.yard.live() and game.settings.of("trail") and game.page == "" and not game.player.scoped and not game.player.gone
 	if not _marks.visible: return
 	_clock -= dt
 	if _clock > 0.0: return
@@ -45,7 +45,7 @@ func _process(dt: float) -> void:
 func _lay() -> void:
 	var way: PackedVector3Array = game.guide.route
 	var n := 0
-	if way.size() > 1 and game.guide.metres > 5.0:
+	if way.size() > 1 and game.guide.metres > 1.8:
 		var me: Vector3 = game.player.global_position
 		# From where he has got to along it, not from where it was asked for.
 		var gone := 0.0

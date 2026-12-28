@@ -2,6 +2,7 @@ extends "res://ui/ink.gd"
 ## What is on the screen while playing. Each thing shows when it changes or
 ## matters and then goes.
 
+const Book := preload("res://people/v25/repertoire.gd")
 const Controls := preload("res://game/controls.gd")
 const Stealth := preload("res://ui/stealth.gd")
 const Icons := preload("res://ui/icons.gd")
@@ -21,6 +22,7 @@ var _hits: Array[Dictionary] = []
 var _fallen := 0.0
 var _meter := 0.0
 var _chart := Minimap.new()
+var _goods_text := ""
 ## How white the flash has left everything.
 var _white := 0.0
 
@@ -28,6 +30,9 @@ var _white := 0.0
 func _ready() -> void:
 	_chart.game = game
 	add_child(_chart)
+	_chart.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
+	_chart.size = CHART.size
 
 
 ## How strongly to draw something that was last touched at some time.
@@ -117,7 +122,7 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 	var side := way.orthogonal() * 13.0 * much
 	draw_colored_polygon(PackedVector2Array([tip, mid + way * (r + 12.0 * much) + side, mid + way * (r + 12.0 * much) - side]), Color(1.0, 0.20, 0.12, a))
 	# Who it was, if he stands in the picture.
-	if is_instance_valid(h.who) and h.who.up():
+	if is_instance_valid(h.who) and h.who.is_inside_tree() and h.who.up():
 		# In a close fight the marker can cross the camera before the attacker does.
 		var head: Vector3 = h.who.eye() + Vector3.UP * 0.62
 		if game.view.is_position_behind(head): return
@@ -149,7 +154,7 @@ func _behind() -> void:
 		var side := way.orthogonal() * 10.0
 		draw_colored_polygon(PackedVector2Array([q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side]), warning)
 		txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
-		var prompt := "Dodge" if g.red else "Counter"
+		var prompt := "Dodge" if g.red else ("Counter" if game.fight.can_counter() else "Hold")
 		if g == game.fight.cue: prompt += "  " + Controls.hint("jump" if g.red else "counter")
 		txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else prompt, 15, PAPER, BOLD, 1, true)
 
@@ -163,19 +168,35 @@ func reset() -> void:
 	_was.clear()
 	_until.clear()
 	_fallen = 0.0
+	_white = 0.0
+	_meter = 0.0
+	_ward = ""
+	boxes.clear()
+	_boxes_now.clear()
 
 
 func _process(dt: float) -> void:
 	_time += dt
 	_white = maxf(0.0, _white - dt * 0.38)
 	_chart.visible = _with_map()
-	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
-	_chart.size = CHART.size
 	queue_redraw()
 
 
+# First seconds of play. Let the offer of a bowl and the first
+# conversation share the room. Moving away, danger, or another
+# interaction restores every navigational aid immediately.
+func _at_table() -> bool:
+	if not game.missions or game.missions.step_of("warm_room").get("id","") != "rise": return false
+	if game.fight.locked or game.watch.hunted() or game.wheel_up: return false
+	var p: Node3D = game.player
+	if p.armed or p.drawn or p.crouched or p.holding or p.gone or game.glass_up > 0: return false
+	if game.throwing.aiming or game.fight.striking() or game.fight.clinched(): return false
+	var use: Dictionary = game.reach.use
+	return not use.is_empty() and use.get("label","").begins_with("Speak to") and game.reach.wanted(use)
+
+
 func _with_map() -> bool:
-	return visible and not (game.sparring and (game._pressure or game._pub)) and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
+	return visible and not _at_table() and not game.sparring and not game.yard.live() and not game.bolts.lesson.live() and not _studying() and game.settings.of("minimap") and not game.player.gone and game.rifle.glass() <= 0.5 and game.glass_up == 0
 
 
 ## The boxes on the screen, as they stood in the last picture. A marker at the edge
@@ -199,15 +220,17 @@ func beside(p: Vector2, room := 46.0) -> Vector2:
 ## counter, a diamond means a dodge. Neither depends on colour alone.
 func _pressure_round() -> void:
 	var f: Node = game.fight
-	var remaining: int = game._pairs_left * 2
+	var remaining: int = game.round_left()
 	for g: Node3D in game.watch.guards + game.brawls.fighters:
 		if not is_instance_valid(g) or not g.up(): continue
-		remaining += 1
+		if f._finisher and f.safe(): break
 		if g.striking < 0.0 or g.using_bow() or g.away > 3.25: continue
-		var head: Vector3 = g.eye() + Vector3.UP * 0.52
+		var head: Vector3 = (g.person.head() if g.person._flow else g.eye()) + Vector3.UP * .416
+		if g.person._flow and g._attack_form in ["hammer","overhand","cut","cleave","high_lance"]:
+			head.y = maxf(head.y,g.person.limb("R Hand").y + .287)
 		var q: Vector2 = game.view.unproject_position(head)
 		var half := size * 0.5
-		var margin := half - Vector2(62, 95)
+		var margin := half - Vector2(88, 113)
 		var edge: bool = game.view.is_position_behind(head) or not Rect2(half - margin, margin * 2.0).has_point(q)
 		var colour := _tell_colour(g)
 		if edge:
@@ -216,8 +239,22 @@ func _pressure_round() -> void:
 			var side := way.orthogonal() * 7.0
 			draw_colored_polygon(PackedVector2Array([q + way * 40.0, q + way * 29.0 + side, q + way * 29.0 - side]), colour)
 		var left := clampf(g.striking / g.tell_length(), 0.0, 1.0)
-		var radius := 15.0 + 11.0 * left
-		if g.red:
+		# The small tell only forecasts an attack. Reveal the bound key on
+		# the first actionable frame, next to the person who owns the turn.
+		var ready: bool = g == f.cue
+		var radius := 15.0 + 9.0 * left
+		if ready:
+			var key := Controls.hint("jump" if g.red else "counter")
+			var w := maxf(36., width(key, 20, BOLD) + 22.)
+			var h := pt(20) + 14.
+			q.x = clampf(q.x, w*.5 + 7., size.x - w*.5 - 7.)
+			var cap := Rect2(q - Vector2(w, h)*.5, Vector2(w, h))
+			draw_rect(cap.grow(3.), INK)
+			draw_rect(cap, colour)
+			txt(q + Vector2(0., pt(20)*.356), key, 20, INK, BOLD, 1)
+			var tip := Vector2(q.x, cap.end.y + 13.)
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-8, -9), tip + Vector2(8, -9)]), colour)
+		elif g.red:
 			diamond(q, radius + 5, Color(INK, 0.88), true)
 			diamond(q, radius + 2, colour)
 			txt(q + Vector2(0, 7), "!", 20, colour, BOLD, 1)
@@ -225,14 +262,13 @@ func _pressure_round() -> void:
 			draw_circle(q, radius + 2.0, Color(INK, 0.82))
 			draw_arc(q, radius, -PI * 0.5, TAU * left - PI * 0.5, 40, colour, 3.0, true)
 			diamond(q, 6.0, colour, true)
-		if g == f.cue:
-			var tip := q - Vector2(0, radius + 9)
-			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-9, -10), tip + Vector2(9, -10)]), colour)
 	fade(Rect2(0, 0, size.x, 122), Color(INK, 0.66), Color(INK, 0.0), false)
 	txt(Vector2(40, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
-	txt(Vector2(104, 58), "COMBO", 15, GOLD, BOLD, 0, true)
-	txt(Vector2(size.x - 40, 63), "%02d" % remaining, 42, PAPER, SERIF, 2, true)
-	txt(Vector2(size.x - 104, 58), "BRAWLERS" if game._pub else "GUARDS", 15, PAPER, BOLD, 2, true)
+	txt(Vector2(53 + width("%02d" % f.flow, 42, SERIF), 58), "COMBO", 15, GOLD, BOLD, 0, true)
+	var count := "%02d" % (game.ring.beaten if game.ring else remaining)
+	var label := "ENDLESS   ·   BEATEN" if game.ring else ("PARTNER" if game._duel else ("BRAWLERS" if game._pub else "GUARDS"))
+	txt(Vector2(size.x - 40, 63), count, 42, PAPER, SERIF, 2, true)
+	txt(Vector2(size.x - 53 - width(count, 42, SERIF), 58), label, 15, PAPER, BOLD, 2, true)
 	for i in f.FULL:
 		draw_rect(Rect2(41 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
 	fade(Rect2(0, size.y - 114, size.x, 114), Color(INK, 0.0), Color(INK, 0.57), false)
@@ -245,29 +281,51 @@ func _pressure_round() -> void:
 		_wheel(size * 0.5)
 		return
 	var shown := _show("tell", 1.1)
-	if game._pub and remaining == 0:
+	if remaining == 0 and not game.ring:
 		if not game.view.showing_finish():
-			txt(Vector2(size.x * 0.5, 62), "Press Enter to fight again", 22, PAPER, BOLD, 1, true)
-	elif shown > 0.0 and _was.has("tell"):
+			txt(Vector2(size.x * 0.5, 62), "Enter   Fight again      %s   Results" % Controls.hint("pause"), 22, PAPER, BOLD, 1, true)
+	elif shown > 0.0 and _was.has("tell") and (_was.tell_bad or _was.tell in ["Perfect", "Counter", "Perfect counter", "Perfect dodge", "Slipped the bolt", "Riposte"] or _was.tell.begins_with("Guard up")):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
+	elif game._weapon_room != "" and game.settings.of("strip") and remaining > 0:
+		var prompt := _weapon_hint(f)
+		if prompt != "":
+			var points := 19
+			while points > 12 and width(prompt, points, BOLD) > size.x - 532.: points -= 1
+			txt(Vector2(size.x * .5, 62), prompt, points, GOLD, BOLD, 1, true)
 	if game.player.armed: return
-	if game.settings.of("strip"): _practice_keys()
+	if game.settings.of("strip"):
+		_practice_keys()
+		# Keep move names out of the fight itself. Only a confirmed hit
+		# can change this label, including when the next action is queued.
+		if f.flow > 0 and Book.TITLES.has(f.landed_form):
+			var alpha := 1.0 - smoothstep(.71, 1.2, game.state.elapsed - f.hit_at)
+			txt(Vector2(41, 88 + pt(18)), Book.TITLES[f.landed_form], 18, Color(PAPER, alpha), BOLD, 0, true)
 	if not _defence_prompt() and remaining > 0:
 		if f.clinched():
-			_combat_key("takedown", "Aim + throw", GOLD)
+			_throw_hint()
 		elif f.reply_to():
 			_combat_key("fire", "Riposte", JADE)
-		elif f.open():
-			_combat_key("use", "Finish", GOLD)
+		else:
+			var ready: Node3D = f.open()
+			if ready: _combat_key("use", _ending(ready), GOLD)
+
+
+func _ending(target: Node3D) -> String:
+	if game.blade(): return "Kill" if game.sparring else "Kill him"
+	if not game.player.person._flow: return "Finish"
+	return Book.TITLES[game.fight.finish_form(target)]
 
 
 ## Keep the input in one place even if the attacker crosses the camera.
 ## Count down only the part of the wind-up where the button works.
 func _defence_prompt() -> bool:
+	if game.bolts.can_slip():
+		_combat_key("jump","Slip bolt",GOLD,clampf(game.bolts.eta/game.bolts.cue.first,.0,1.))
+		return true
 	var g: Node3D = game.fight.cue
 	if not is_instance_valid(g) or not g.up() or g.striking < 0.0: return false
 	var duration: float = game.fight.EVADE_WINDOW if g.red else g.PARRY
-	_combat_key("jump" if g.red else "counter", "Dodge" if g.red else "Counter", RED if g.red else _tell_colour(g), clampf(g.striking / duration, 0.0, 1.0))
+	_combat_key("jump" if g.red else "counter", "Dodge" if g.red else ("Counter" if game.fight.can_counter() else "Hold to guard"), RED if g.red else _tell_colour(g), clampf(g.striking / duration, 0.0, 1.0))
 	return true
 
 
@@ -277,6 +335,14 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 	var wide := cap + width(verb, 25, BOLD) + 58.0
 	var high := pt(25) + 41.0
 	var at := Vector2((size.x - wide) * 0.5, size.y * 0.78 - high * 0.5).round()
+	if game.sparring:
+		var safe := size.y - (77.0 if game.settings.of("strip") else 34.0)
+		if left < 0.0:
+			# A finisher is optional. Keep its invitation at the side so
+			# the planted foot remains visible in a low two-shot.
+			at = Vector2(size.x - wide - 36., safe - high).round()
+		else:
+			at.y = roundf(safe - high)
 	var plate := Rect2(at, Vector2(wide, high))
 	draw_rect(plate.grow(2), Color(INK, 0.55))
 	draw_rect(plate, Color(INK, 0.94))
@@ -289,11 +355,85 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 		draw_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide * left, 4)), colour)
 
 
+## Only the weapon rooms coach the opening sequence. Actions in the
+## guide and here use the same binding as a live fight.
+func _weapon_hint(f: Node) -> String:
+	var light := Controls.hint("fire")
+	var heavy := Controls.hint("reload")
+	if f.clinched() or f.cue or f._finisher: return ""
+	if game._weapon_room=="bolts":
+		if game.bolts.can_slip(): return ""
+		for g:Node3D in game.watch.guards:
+			if not is_instance_valid(g) or not g.up():continue
+			if g.away<3.4:return "%s   Strike" % light
+			if g._reload>0. and game.bolts.slips>0:return "Move in   ·   %s   Strike" % light
+			return "Wait for release   ·   %s   Slip" % Controls.hint("jump")
+		return ""
+	if game._weapon_room == "disarm":
+		for g in game.watch.guards:
+			if not is_instance_valid(g) or not g.up(): continue
+			if not g._bare: return "%s   Grab his wrist" % Controls.hint("takedown")
+			if g.weapon_taken and game.blade(): return "%s   Strike with the %s" % [light, game.in_hand()]
+			return "Enter   Try again" if not game.ring else "Beat him to try again"
+		return ""
+	if game.in_hand() != game._weapon_room:
+		return "%s   Choose %s" % [Controls.hint("wheel"), game._weapon_room]
+	match game._weapon_room:
+		"knife": return "%s  →  %s    Short elbow" % [light, heavy]
+		"sword": return "%s  ×2  →  %s    Two swords" % [light, heavy]
+		"spear": return "%s   Thrust far, shaft up close" % light
+	return ""
+
+
+## The same grip timer drives the planted stance, input and prompt.
+## A short arc ends at the first wall, person or edge in the throw.
+func _throw_hint() -> void:
+	var f: Node = game.fight
+	var trace: Dictionary = f.throw_preview
+	var tone := GOLD
+	var label := "Throw"
+	if not trace.is_empty():
+		var start: Vector3 = trace.start + Vector3.UP * .13
+		var end: Vector3 = trace.end + Vector3.UP * .13
+		var view: Camera3D = game.view
+		if is_instance_valid(trace.actor):
+			tone = JADE
+			label = "Throw into fighter"
+		elif trace.wall:
+			label = "Throw at barrier"
+		var points := PackedVector2Array()
+		for i in 13:
+			var u := i / 12.0
+			var point := start.lerp(end, u) + Vector3.UP * (.79 * u * (1.0 - u))
+			if view.is_position_behind(point): break
+			points.append(view.unproject_position(point))
+		if points.size() == 13:
+			var tip := points[-1]
+			var forward := (tip - points[0]).normalized()
+			if tip.distance_to(points[0]) > 25.:
+				draw_polyline(points, Color(INK, .75), 7., true)
+				draw_polyline(points, tone, 3., true)
+				var wings := forward.orthogonal() * 10.
+				var chevron := PackedVector2Array([tip - forward * 14. + wings, tip, tip - forward * 14. - wings])
+				draw_polyline(chevron, INK, 9., true)
+				draw_polyline(chevron, tone, 4., true)
+			draw_circle(tip, 5., INK)
+			draw_circle(tip, 3., tone)
+	if f.snatch.ready(f):
+		_combat_key("use", "Catch " + f.snatch.item, JADE, f.snatch.left / f.snatch.WINDOW)
+		return
+	if f.release_to_throw(): label = "Release to throw"
+	_combat_key("takedown", label + "   ·   " + Controls.movement() + " to aim", tone, f._grip_left / f.GRIP_WINDOW)
+
+
 func _practice_keys() -> void:
 	var trapped: bool = game.fight.clinched()
-	var pairs := [[Controls.hint("fire"), "Elbow" if trapped else "Strike"], [Controls.hint("reload"), "Knee" if trapped else "Heavy"],
-		[Controls.hint("kill"), "Cut"], [Controls.hint("takedown"), "Throw" if trapped else "Grab"],
+	var pairs := [[Controls.hint("fire"), "Elbow" if trapped else ("Hip throw" if game.fight.hip_ready() else "Strike")], [Controls.hint("reload"), "Knee" if trapped else "Heavy"],
+		[Controls.hint("kill"), "Cut"], [Controls.hint("takedown"), ("Release to throw" if game.fight.release_to_throw() else "Throw") if trapped else "Grab"],
 		[Controls.hint("counter"), "Counter / hold guard"], [Controls.hint("jump"), "Dodge"]]
+	if game.blade() and not trapped:
+		pairs[0][1] = {"knife": "Knife", "sword": "Sword", "spear": "Spear"}[game.in_hand()]
+		pairs[3][1] = "Stow + grab"
 	if game.reach.grab.on():
 		pairs = [[Controls.hint("fire"), "Knock out"], [Controls.hint("kill"), "Kill"], [Controls.hint("takedown"), "Throw"], [Controls.hint("jump"), "Release"]]
 	var wide := 0.0
@@ -301,10 +441,14 @@ func _practice_keys() -> void:
 	var gap := clampf((size.x - 365.0 - wide) / (pairs.size() - 1), 8.0, 24.0)
 	wide += gap * (pairs.size() - 1)
 	var x := (size.x - wide) * 0.5
-	var y := size.y - (96.0 if x < 180 else 62.0)
+	var y := size.y - 62.0
+	var scale_row := clampf((size.x - 374.)/(wide + 26.), .62, 1.)
+	if scale_row < 1.:
+		draw_set_transform(Vector2(size.x*.5, y) * (1.-scale_row), 0., Vector2.ONE * scale_row)
 	draw_rect(Rect2(x - 13, y - 5, wide + 26, pt(14) + 22), Color(INK, 0.72))
 	for pair: Array in pairs:
 		x += keycap(Vector2(x, y), pair[0], pair[1]) + gap
+	if scale_row < 1.: draw_set_transform(Vector2.ZERO, 0., Vector2.ONE)
 
 
 func _tell_colour(g: Node3D) -> Color:
@@ -312,9 +456,84 @@ func _tell_colour(g: Node3D) -> Color:
 	return GOLD if g.striking <= game.fight.PERFECT else Color("86dafb")
 
 
+# A safe lesson has one instruction and one partner. No map, notices,
+# wanted level, weapon offers or mission cards across the actors.
+func _spar_lesson() -> void:
+	var y: RefCounted = game.yard
+	var mid := size * .5
+	fade(Rect2(0,0,size.x,160),Color(INK,.62),Color(INK,0.),false)
+	fade(Rect2(0,size.y-170,size.x,170),Color(INK,0.),Color(INK,.64),false)
+	var range_lesson:bool=game.bolts.lesson.live()
+	var info: Array = game.bolts.lesson.hint() if range_lesson else y.coach()
+	var origin := Vector2(42,40)
+	var line := 19.
+	var w := minf(size.x*.47,maxf(width(info[0],16,BOLD),width(info[1],line)) + 46.)
+	var wide := w-42.
+	var h := rich_high(info[1],wide,line)+75.
+	draw_rect(Rect2(origin,Vector2(w,h)),Color(INK,.91))
+	txt(origin+Vector2(20,31),info[0],16,GOLD,BOLD)
+	rich(origin+Vector2(20,46),info[1],wide,line,PAPER)
+	var n := maxi(1,int(info[3]))
+	var span := w / n
+	for i in n:
+		draw_rect(Rect2(origin.x+span*i,origin.y+h-4.,span-2.,4.),GOLD if i==int(info[2]) else (JADE if i<int(info[2]) else RULE))
+	if range_lesson:
+		_defence_prompt()
+		return
+	if y.topic in ["guard","balance","break","close","elbow"] and y._exit<=0.:
+		var top:Vector2=origin+Vector2(0,h+9.)
+		var them:bool=y.topic in ["break","close"]
+		var full:float=(1. if y.topic=="close" or y.partner.staggered>0. else y.partner.sway) if them else game.fight.strain
+		var words: String="Wei’s balance" if them else "Your balance"
+		if y.topic=="elbow":
+			words="Connected strikes"
+			full=clampf(float(game.fight.flow)/2.,0.,1.)
+		draw_rect(Rect2(top,Vector2(w,49)),Color(INK,.89))
+		txt(top+Vector2(16,23),words,16,PAPER,BOLD)
+		draw_rect(Rect2(top+Vector2(16,31),Vector2(w-32.,6)),RULE)
+		draw_rect(Rect2(top+Vector2(16,31),Vector2((w-32.)*full,6)),GOLD if full<=.66 else (JADE if them or y.topic=="elbow" else RED))
+	var response:float=_show("tell",.92)
+	if response>.0 and _was.get("tell","") not in ["","Perfect","Riposte"]:
+		txt(Vector2(mid.x,size.y-65.),_was.tell,20,Color(GOLD,response),BOLD,1,true)
+	_behind()
+	if _defence_prompt(): return
+	if game.fight.clinched() or game.fight.snatch.ready(game.fight):
+		_throw_hint()
+	elif y._exit<=.0:
+		var next:Array=y.cue()
+		if not next.is_empty(): _combat_key(next[0],next[1],PAPER if next[0]=="fire" else GOLD)
+
+
+func _studying() -> bool:
+	return game.training.on() or not game.fight.drill.is_empty() and not game.watch.hunted() and game.brawls.fighters.is_empty()
+
+
 func _draw() -> void:
-	if game.sparring and (game._pressure or game._pub) and not game.player.gone:
+	if game.training and not game.player.gone and _studying():
+		boxes.clear()
+		_boxes_now.clear()
+		if game.training.on(): _breath()
+		else: _drill(size*.5)
+		return
+	if game.yard and (game.yard.live() or game.bolts.lesson.live()) and not game.player.gone:
+		boxes.clear()
+		_boxes_now.clear()
+		_spar_lesson()
+		return
+	if game.sparring and not game.player.gone:
 		_pressure_round()
+		return
+	if _at_table():
+		boxes.clear()
+		_boxes_now.clear()
+		var centre := size * .5
+		fade(Rect2(0, size.y - 264, size.x, 264), Color(INK, 0.), Color(INK, .66), false)
+		_prompts(centre, game.player)
+		var lesson: RefCounted = game.lessons
+		if not lesson.row.is_empty() and lesson.row.id in ["look","walk"] and game.settings.of("lessons"):
+			var wide := minf(size.x - 96., rich_wide(lesson.row.text, 16))
+			rich(Vector2(centre.x - wide * .5, size.y - 91.), lesson.row.text, wide + 8., 16, PAPER)
+		_lines(centre, false)
 		return
 	boxes = _boxes_now
 	_boxes_now = []
@@ -323,7 +542,10 @@ func _draw() -> void:
 	var state: RefCounted = game.state
 	var mid := size * 0.5
 	_touch("health", int(state.health))
-	_touch("bag", GOODS.map(func(i: String) -> int: return state.bag.get(i, 0)))
+	var goods := Vector4i(state.bag.get("coin", 0), state.bag.get("timber", 0), state.bag.get("salvage", 0), state.bag.get("medicine", 0))
+	if _was.get("bag") != goods:
+		_touch("bag", goods)
+		_goods_text = "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
 	_touch("rounds", [game.rifle.which, game.rifle.gun.count(), game.rifle.spare(), p.armed])
 	_touch("throw", [game.throwing.kind, state.bag.get(game.throwing.kind, 0)])
 	_touch("clothes", state.worn)
@@ -364,7 +586,6 @@ func _draw() -> void:
 		var told := _show("tell", 1.3)
 		if told > 0.0: txt(mid + Vector2(0, -130), str(_was.get("tell", "")), 22 if _was.get("tell_bad", true) else 30, Color(RED if _was.get("tell_bad", true) else GOLD, told), BOLD if _was.get("tell_bad", true) else SERIF, 1, true)
 		_drill(mid)
-		_breath(mid)
 		Trouble.heads(self, game)
 		Trouble.marks(self, game)
 		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
@@ -373,12 +594,13 @@ func _draw() -> void:
 		Trouble.panel(self, game)
 	_lesson()
 	_ward_name()
+	_farm_signal(mid, glass)
 	_lines(mid)
 	_harm(mid)
 	if game.wheel_up: _wheel(mid)
 	elif not glass:
-		if not _defence_prompt() and game.fight.clinched():
-			_combat_key("takedown", "Aim + throw", GOLD)
+		if not _defence_prompt() and (game.fight.clinched() or game.fight.snatch.ready(game.fight)):
+			_throw_hint()
 	if _white > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
 	if _fallen > 0.0 and p.gone:
 		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
@@ -566,7 +788,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
 	if goods > 0.0:
-		var s := "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
+		var s := _goods_text
 		txt(Vector2(size.x - 40, size.y - 112), s, 14, Color(GOLD, goods), BOLD, 2, true)
 
 
@@ -586,7 +808,10 @@ func _things(state: RefCounted, p: Node3D) -> void:
 		if n == 0 and gun.doing == "": words = "%s to load" % Controls.hint("reload") if rifle.spare() > 0 else "Empty"
 		if words != "": txt(Vector2(right, size.y - 80), words, 14, Color(PAPER, a), BOLD, 2, true)
 		txt(Vector2(right, size.y - 24), "%s    %d in the pouch" % [rifle.arm.row.name, rifle.spare()], 13, Color(MUTE, a), BOLD, 2, true)
-	if p.wields == "crossbow": txt(Vector2(right, size.y - 52), "Crossbow    %s    %d bolts" % ["loaded" if state.wound else "empty", state.bag.bolt - (1 if state.wound else 0)], 14, PAPER, BOLD, 2, true)
+	if p.wields == "crossbow":
+		var supply := "Practice bolts" if game.missions.frontier.padded() else "%d bolts" % maxi(0,int(state.bag.get("bolt",0))-int(state.wound))
+		var charge := "winding" if game.bow.winding >= 0 else ("loaded" if state.wound else "empty")
+		txt(Vector2(right, size.y - 52), "Crossbow    %s    %s" % [charge,supply], 14, PAPER, BOLD, 2, true)
 	elif p.wields != "": txt(Vector2(right, size.y - 52), p.wields.capitalize() + ("    %s to throw" % Controls.hint("throw") if p.knife else ""), 14, PAPER, BOLD, 2, true)
 	a = 1.0 if game.throwing.aiming or game.throwing.held else 0.0
 	if a > 0.0 and not p.armed:
@@ -594,11 +819,13 @@ func _things(state: RefCounted, p: Node3D) -> void:
 
 
 func _prompts(mid: Vector2, p: Node3D) -> void:
-	if p.gone: return
+	if p.gone or game.yard.live() or game.fight.snatch.ready(game.fight) or game.fight.snatch.recovering(): return
 	var rows: Array = []
 	var reach: Node = game.reach
 	var ends: Node3D = game.fight.open()
-	if ends: rows.append([Controls.hint("use"), "Kill him" if game.blade() else "Finish him", true])
+	if ends: rows.append([Controls.hint("use"), _ending(ends), true])
+	elif game.healing.at_patient():
+		if p.doing=="": rows.append([Controls.hint("heal"), "Bandage Luo’s arm", true])
 	# In the saddle it is on the strip below: here only while the horse stands.
 	elif not reach.use.is_empty() and (game.riding.on == null or absf(game.riding.on.speed) < 1.6):
 		if reach.use.has("hold"): rows.append(["Hold " + Controls.hint("use"), reach.use.hold[0]])
@@ -648,7 +875,7 @@ func _ward_name() -> void:
 
 
 ## What is said, what happened, and what to try next.
-func _lines(mid: Vector2) -> void:
+func _lines(mid: Vector2, tracking := true) -> void:
 	var y := size.y - 232.0
 	if game.settings.of("subtitles"):
 		var back: Array = game.spoken.duplicate()
@@ -664,7 +891,7 @@ func _lines(mid: Vector2) -> void:
 			y -= pt(18) + 20
 	# Below the bar of whom he fights.
 	var top := 118.0 if ActCard.boss(game) == null else 172.0
-	_objective()
+	if tracking: _objective()
 	if not game.notices.is_empty():
 		var n: Dictionary = game.notices[0]
 		var a := clampf(n.left * 2.0, 0.0, 1.0)
@@ -697,7 +924,7 @@ func _objective() -> void:
 	var foe := ActCard.boss(game) if not game.player.armed else null
 	if foe:
 		text = "Beat %s." % foe.get_meta("boss")
-		help = "Press {use} to finish." if game.fight.open() == foe else ("Counter with {counter} or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
+		help = "Press {use} to finish." if game.fight.open() == foe else (("Counter with {counter}" if game.fight.can_counter() else "Hold {counter} to block") + " or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
 		way = ""
 		ways = 0
 	text = game.missions.said(text)
@@ -745,23 +972,26 @@ func keys_of(m: Dictionary) -> Array:
 
 
 ## The breath of an exercise: a ring that fills, and what to do now.
-func _breath(mid: Vector2) -> void:
+func _breath() -> void:
 	var t: RefCounted = game.training
 	if not t.on(): return
-	var at := Vector2(mid.x, size.y * 0.60)
-	draw_rect(Rect2(at - Vector2(230, 74), Vector2(460, 262)), Color(INK, 0.86))
-	draw_rect(Rect2(at - Vector2(230, 74), Vector2(460, 3)), GOLD)
-	txt(at + Vector2(0, -42), "%s, level %d" % [t.now.row.name, t.level(t.now.row.id) + 1], 22, GOLD, SERIF, 1)
+	var at := Vector2(size.x - 271., size.y * .49)
+	fade(Rect2(size.x-602,0,602,size.y),Color(INK,0.),Color(INK,.58),true)
+	draw_rect(Rect2(at - Vector2(222, 139), Vector2(444, 351)), Color(INK, .93))
+	draw_rect(Rect2(at - Vector2(222, 139), Vector2(444, 3)), GOLD)
+	txt(at+Vector2(0,-101), "QIGONG    /    LEVEL %d" % (t.level(t.now.row.id)+1),16,GOLD,BOLD,1)
+	txt(at+Vector2(0,-63), t.now.row.name,30,PAPER,SERIF,1)
+	txt(at+Vector2(0,-33), t.now.row.gain + "   ·   Permanent",18,JADE,BOLD,1)
 	var c := at + Vector2(0, 40)
 	draw_arc(c, 50, 0, TAU, 64, Color(1, 1, 1, 0.16), 8, true)
 	var full: float = t.breath()
-	var now: bool = t.now.phase == "in" and t.now.time > t.IN - t.EASY * 0.8
+	var now: bool = t.now.phase == "in" and t.now.time >= t.IN - t.EASY
 	draw_circle(c, 12.0 + 30.0 * full, Color(JADE if now else Color("7fb4d8"), 0.55))
 	if full > 0.0: draw_arc(c, 50, -PI * 0.5, -PI * 0.5 + TAU * full, 64, JADE if now else GOLD, 8, true)
 	var w: float = width(t.says().replace("{use}", Controls.hint("use")), 20) + (16.0 if "{" in t.says() else 0.0)
 	rich(at + Vector2(-w * 0.5, 108), t.says(), 440, 20, JADE if now else PAPER)
 	for i in t.ROUNDS: diamond(at + Vector2((i - (t.ROUNDS - 1) * 0.5) * 24, 152), 6, JADE if i < t.now.done else MUTE, i < t.now.done)
-	txt(at + Vector2(0, 178), t.now.says if t.now.says != "" else "Space to stop", 14, MUTE, BOLD, 1)
+	txt(at + Vector2(0, 189), t.now.says if t.now.says != "" else "%s to stop" % Controls.hint("jump"), 16, MUTE, BOLD, 1)
 
 
 func _drill(mid: Vector2) -> void:
@@ -775,7 +1005,8 @@ func _drill(mid: Vector2) -> void:
 		txt(at + Vector2(230, 34), m.name, 24, GOLD, SERIF, 1)
 		var keys := keys_of(m)
 		caps(Vector2(mid.x - caps_wide(keys, 16) * 0.5, at.y + 46), keys, 16)
-		txt(at + Vector2(230, 92), "%s%d more time%s" % ["Run, then press. " if m.get("run", false) else "One after the other. ", d.left, "" if d.left == 1 else "s"], 14, PAPER, BOLD, 1)
+		var cue:String="Sprint forward, then tap %s" % Controls.hint("reload") if m.get("run",false) else "Press the keys in order"
+		txt(at + Vector2(230,92), "%s    /    %d left" % [cue,d.left], 15, PAPER, BOLD, 1)
 
 
 ## Blows landed without one taken. At the end of it stands a finishing blow.
@@ -788,6 +1019,7 @@ func _flow(mid: Vector2) -> void:
 		var wide: float = bar.size.x * f.strain
 		draw_rect(Rect2(mid.x - wide * 0.5, bar.position.y, wide, 8), RED if f.strain > 0.66 else GOLD)
 		txt(Vector2(mid.x, bar.position.y - 8), "BALANCE", 12, PAPER, BOLD, 1, true)
+	if game.yard.live(): return
 	if f.flow < 2 and f.charge == 0 and not f.reply_to(): return
 	var at := mid + Vector2(size.x * 0.27, -40)
 	var fresh := clampf(1.0 - (game.state.elapsed - f.flow_at) / 0.25, 0.0, 1.0)
@@ -842,7 +1074,7 @@ func _card(mid: Vector2) -> void:
 	fade(Rect2(mid.x, y, wide * 0.5, high), Color(INK, 0.88 * a), Color(INK, 0.0))
 	var head: String = "MISSION COMPLETE" if c.kind == "done" else ("NEW SIDE MISSION" if c.get("side", false) else "NEW MISSION")
 	# The one with the boss of an Act, and how it went with him.
-	if c.has("act"): head = {"begun": "%s: THE LAST MISSION", "won": "%s: YOU WON", "lost": "%s: HE GOT WHAT HE WANTED"}.get(c.kind, "%s") % c.act.to_upper()
+	if c.has("act"): head = c.act.to_upper()
 	txt(Vector2(mid.x, y + 36), head, 16, Color(JADE if c.kind in ["done", "won"] else (RED if c.kind == "lost" else GOLD), a), BOLD, 1)
 	txt(Vector2(mid.x, y + 90), c.title, 46, Color(PAPER, a), SERIF, 1)
 	draw_line(Vector2(mid.x - 90 * a, y + 108), Vector2(mid.x + 90 * a, y + 108), Color(GOLD, a), 1.4)
@@ -887,6 +1119,7 @@ func _foes() -> void:
 		var at: Vector3 = g.global_position + Vector3(0, 2.15, 0)
 		if view.is_position_behind(at): continue
 		var q := view.unproject_position(at)
+		if not q.is_finite() or not Rect2(Vector2.ZERO,size).grow(32.).has_point(q): continue
 		var hue := RED if g.mind == g.Mind.HUNT else GOLD
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-7, -10), q + Vector2(7, -10), q]), Color(INK, 0.8))
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-5, -9), q + Vector2(5, -9), q + Vector2(0, -2)]), hue)
@@ -963,7 +1196,9 @@ func _wheel(mid: Vector2) -> void:
 		Icons.draw(self, id, at - Vector2(0, 8), 25, hue)
 		var n := ""
 		if id in ["rifle", "pistol"]: n = "%d / %d" % [game.rifle.arms[id].gun.count(), game.state.bag.get(game.rifle.GUNS[id].bag, 0)] if mine else ""
-		elif id == "crossbow": n = "%d bolts" % game.state.bag.bolt if mine else ""
+		elif id == "crossbow":
+			n = "%d bolts" % game.state.bag.get("bolt",0) if mine else ""
+			if game.missions.frontier.padded(): n="Practice bolts"
 		elif not id in ["", "knife", "sword", "spear"]: n = "x%d" % game.state.bag.get(id, 0)
 		txt(at + Vector2(0, 38), n, 14, hue, BOLD, 1)
 		# More of the kind behind it.
@@ -979,31 +1214,53 @@ func _keys_now(p: Node3D) -> Array:
 	var h := func(action: String) -> String: return Controls.hint(action)
 	var all: Array = [["help"], "All controls"] if not Controls.pad else [["pause"], "Menu"]
 	var out: Array
-	if p.scoped and game.riding.on: out = [[["fire"], "Fire"], [["aim"], "Stop aiming"], [["forward", "left", "back", "right"], "Ride"], [["reload"], "Reload"]]
+	if p.hidden: out = [[["dress"],"Change clothes"], [["map"],"Map"]]
+	elif p.scoped and game.riding.on: out = [[["fire"], "Fire"], [["aim"], "Stop aiming"], [["forward", "left", "back", "right"], "Ride"], [["reload"], "Reload"]]
 	elif p.scoped: out = [[["fire"], "Fire"], [["scope"], "Zoom"], [["run"], "Hold breath"], [["aim"], "Leave scope"]]
 	elif p.armed: out = [[["aim"], "Aim"], [["scope"], "Scope"], [["fire"], "Fire"], [["reload"], "Reload"], [["draw"], "Put away"]]
 	elif game.riding.mounted(): out = game.riding.keys()
 	elif game.glass_up > 0: out = [[["glass"], "Closer, then put away"], [["forward", "left", "back", "right"], "Walk"]]
 	elif p.wields == "crossbow": out = [[["aim"], "Aim"], [["fire"], "Shoot" if game.state.wound else "Load"], [["scope"], "Zoom"], [["reload"], "Load"], [["wheel"], "Weapons"]]
-	elif game.throwing.held: out = [[["fire"], "Hold to aim, let go to throw"], [["wheel"], "Weapons"]]
-	elif p.holding: out = [[["forward", "left", "back", "right"], "Drag him"], [["fire"], "Knock out"], [["kill"], "Kill"], [["takedown"], "Throw"], [["use"], "Talk, or stuff him away"], [["jump"], "Let go"]]
+	elif game.ford.at_cart():
+		var stage: String = game.ford.step("bread_money")
+		if not p.low(): out = [[["crouch"], "Get low"]]
+		elif game.state.know("bread.alert"): out = [[["forward","left","back","right"], "Back to the cart"]]
+		elif stage == "low": out = [[["forward","left","back","right"], "Crouch to the cart"]]
+		elif stage == "stone" or (game.ford.by_cart() and game.ford._attention <= 0.0):
+			out = [[["throw"], "Hold to aim, release to throw"]] if game.throwing.held else [[["slot8"], "Stone"]]
+		elif stage == "purse": out = [[["forward","left","back","right"], "Stay low"], [["use"], "Take the purse"]]
+		else: out = [[["forward","left","back","right"], "Stay low to the bend"]]
+	elif game.throwing.held:
+		out = [[["throw"], "Hold to aim, release to throw"], [["slot8"], "Switch"]]
+		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])
+	elif p.holding: out = [[["forward", "left", "back", "right"], "Drag him"], [["fire"], "Knock out"], [["kill"], "Kill"], [["takedown"], "Throw"], [["use"], "Catch " + game.fight.snatch.item if game.fight.snatch.ready(game.fight) else "Talk or hide"], [["jump"], "Let go"]]
 	elif game.fight.hot() and not p.carrying and not p.laden():
 		var trapped: bool = game.fight.clinched()
 		var light: String = {"knife": "Stab", "sword": "Slash", "spear": "Stab"}.get(p.wields, "Hit")
 		out = [[["fire"], "Elbow" if trapped else light], [["reload"], "Knee" if trapped else "Heavy"],
-			[["counter"], "Counter / guard"], [["jump"], "Dodge"], [["takedown"], "Throw" if trapped else "Grab"]]
-		if game.has_hand("knife"): out.append([["kill"], "Cut"])
-		out.append_array([[["use"], "Finish"], [["wheel"], "Weapons"]])
+			[["counter"], "Counter / guard" if game.fight.can_counter() else "Hold to guard"], [["jump"], "Dodge"], [["takedown"], ("Release to throw" if game.fight.release_to_throw() else "Throw") if trapped else "Grab"]]
+		if game.has_hand("knife") and not game.yard.live(): out.append([["kill"], "Cut"])
+		if game.blade() and not trapped: out[4][1] = "Stow + grab"
+		var action: String = "Catch " + game.fight.snatch.item if game.fight.snatch.ready(game.fight) else "Finish"
+		if not game.yard.live():
+			if not game.fight.snatch.recovering() and (not game.ford.courtyard() or game.fight.open() or game.fight.snatch.ready(game.fight)): out.append([["use"], action])
+			if not game.ford.courtyard(): out.append([["wheel"], "Weapons"])
 	elif p.laden(): out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put chest down"]]
 	elif p.carrying: out = [[["forward", "left", "back", "right"], "Walk"], [["use"], "Put body down"]]
 	elif p.doing == "ladder": out = [[["forward"], "Up"], [["back"], "Down"]]
+	elif p.crouched and game.ford.step("red_thread") in ["down","knot","signal"]:
+		match game.ford.step("red_thread"):
+			"down": out = [[["forward","left","back","right"], "Stay low to the well"]]
+			"knot": out = [[["use"], "Untie the thread"]]
+			"signal": out = [[["whistle"], "Signal Lan"], [["use"], "Signal by hand"]]
 	elif p.crouched: out = [[["crouch"], "Stand up"], [["whistle"], "Lure a guard"], [["throw"], "Throw"], [["map"], "Map"]]
 	else:
 		out = [[["forward", "left", "back", "right"], "Walk"], [["run"], "Run"], [["jump"], "Jump, climb"], [["crouch"], "Crouch"]]
-		if game.in_hand() == "" and not game.sparring and game.around(p.global_position, game.brawls.CHALLENGE).any(func(g: Node3D) -> bool: return g.up() and not game.fight.hostile(g)):
+		if game.reach.use.is_empty() and game.in_hand() == "" and not game.sparring and game.missions.done("open_hand") and game.brawls.prompt_nearby():
 			out[3] = [["counter", "fire"], "Pick a fight"]
 		if game.state.know("has.rifle"): out.append([["wheel"], "Weapons"])
 		out.append_array([[["bag"], "Inventory"], [["map"], "Map"]])
+		if not Controls.pad: out.append([["manual"],"Lessons"])
 	out.append(all)
 	return out.map(func(r: Array) -> Array: return [r[0].map(h), r[1]])
 
@@ -1028,6 +1285,37 @@ func _harm(mid: Vector2) -> void:
 ## What is written round the picture of the scope. The picture, the cross and its
 ## marks, one every milliradian, are anka_world/weapons/scope.gd. A man of 1.7 m
 ## fills 17 of them at a hundred metres.
+## Keep the deadline and the warning-shot alternative in view even
+## through the scope. Both are part of the shot, not an optional tip.
+func _farm_signal(mid: Vector2, glass: bool) -> void:
+	var left: float = game.ford.clock()
+	if left < 0.0 or game.player.gone: return
+	var hot := Color("ff8e70") if left < 7.0 else Color("ffdf98")
+	var label := "KEEP KOU BACK     %02d" % ceili(left)
+	var task := "{slot4} Rifle    {scope} Sight"
+	if game.player.armed and game.rifle.which == "rifle":
+		task = "{scope} Find Kou in the yard"
+		if glass: task = "{run} Steady    {fire} Shoot the jar or Kou"
+	var w := maxf(300.0, rich_wide(task, 16) + 44.0)
+	var rect := Rect2(roundf(mid.x - w * 0.5), 31.0, w, 80.0)
+	draw_rect(rect, Color(INK, 0.9))
+	txt(Vector2(mid.x, rect.position.y + 29), label, 20, hot, BOLD, 1)
+	rich(Vector2(mid.x - rich_wide(task, 16) * 0.5, rect.position.y + 42), task, w, 16, PAPER)
+	var full := 32.0 if game.state.difficulty == "traveller" else 20.0
+	draw_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x * left / full, 3), hot)
+	if not glass: return
+	var jar: Variant = game.scenes.stages.get("levy", {}).get("things", {}).get("jar")
+	if not is_instance_valid(jar): return
+	var at: Vector3 = jar.global_position + Vector3.UP * 0.49
+	if game.view.is_position_behind(at): return
+	var q: Vector2 = game.view.unproject_position(at)
+	if q.distance_to(mid) > size.y * 0.41: return
+	var edge := Vector2(-1.0, -1.0)
+	var mark := Color("ffdf98")
+	draw_line(q + edge * 13, q + edge * 38, mark, 2.0, true)
+	txt(q + Vector2(-42, -42), "Jar", 16, mark, BOLD, 2, true)
+
+
 func _scope(mid: Vector2) -> void:
 	var r := size.y * 0.465
 	var p: Node3D = game.player

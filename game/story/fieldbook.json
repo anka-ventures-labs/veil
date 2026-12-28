@@ -1,0 +1,1315 @@
+[
+  {
+    "id": "foot",
+    "title": "Look and walk",
+    "group": "Basics",
+    "mission": "warm_room",
+    "where": "Zhou • The farmhouse",
+    "lead": "You wake up in borrowed clothes. Find out who took you in.",
+    "lines": [
+      "Move the mouse or use {look_left} {look_right} {look_up} {look_down} to look around.",
+      "Walk with {forward} {left} {back} {right}. Turning the view changes which way is forward.",
+      "Step up to Auntie Zhou. Press {use} when her name appears. Pick a reply with the arrows and Enter, or click it."
+    ],
+    "tip": "If another name appears, step closer to the person you want. A gold outline marks your current task.",
+    "steps": [
+      "rise",
+      "tian"
+    ],
+    "tags": "talk move speak"
+  },
+  {
+    "id": "trail",
+    "title": "Follow the route",
+    "group": "Basics",
+    "mission": "warm_room",
+    "where": "Tian • The farmyard",
+    "lead": "The bright line on your little map follows a walkable route. The diamond points straight at the destination.",
+    "lines": [
+      "Follow the arrows out to the yard. Hold {run} while moving for a sprint.",
+      "At the well, stop beside the rope and press {use}. Let Tang finish drawing the water.",
+      "Carry it inside through the doorway. Press {use} at the marked spot. The task changes when you put it down."
+    ],
+    "tip": "Lost the line? Open {missions} and select your current task again. Check Map and mission settings in Pause.",
+    "steps": [
+      "draw",
+      "carry"
+    ],
+    "tags": "well bucket water marker path"
+  },
+  {
+    "id": "notes",
+    "title": "The field journal",
+    "group": "Basics",
+    "mission": "roll_call",
+    "where": "Zhou • The torn sleeve",
+    "lead": "Keep the crew list, the village receipt and your own notes together.",
+    "lines": [
+      "Open {map} to see the route. Press {missions} for tasks. Select an active mission with Enter to follow it.",
+      "Click Papers or turn the pages with Q and E. Choose a document to read it again.",
+      "Press {manual} to come here. Use the numbered sections or search for a word. Escape returns to play."
+    ],
+    "tip": "Changing what you track does not cancel other missions. You can return to any open lead.",
+    "steps": [
+      "pocket",
+      "map",
+      "date",
+      "year"
+    ],
+    "tags": "help paper map objectives evidence receipt clue crew"
+  },
+  {
+    "id": "rest",
+    "title": "Saving and settings",
+    "group": "Basics",
+    "mission": "warm_room",
+    "where": "Farmhouse • Next to the bed",
+    "lead": "You can take a break after a conversation or at the end of a fight.",
+    "lines": [
+      "Use {pause} for the pause menu. Choose Save and a numbered slot to keep a separate copy.",
+      "Use {save} to overwrite slot 1 when safe. Continue loads the most recent save. Choose Load for a particular slot.",
+      "{help} shows all controls. Use Settings to rebind them. Press {fullscreen} to switch between windowed and full screen."
+    ],
+    "tip": "Starting a campaign replaces the autosave. Replay opening on the title screen leaves every save alone.",
+    "steps": [
+      "eat"
+    ],
+    "tags": "pause help fullscreen menu options difficulty bind"
+  },
+  {
+    "id": "time",
+    "title": "Time and healing",
+    "group": "Basics",
+    "mission": "zhen_herbs",
+    "where": "Zhen • Below the ridge",
+    "lead": "Rest when you are safe. People change shifts and go home at night.",
+    "lines": [
+      "Open {bag} and look under Health. Use food for a small wound. Save medicine for a bigger one.",
+      "Press {heal} in play to use what you have. You can ask a friend for help or sleep at a bed.",
+      "Press {wait} in a safe place to let time pass. Check when a gate or meeting opens before you wait.",
+      "Medicine restores up to 70 health. A field kit restores up to 150. Use {bag} to pick what to spend. With {heal}, Tang picks the smallest dose that covers the injury if he can.",
+      "In Last Well, help Doctor Ning recover her supplies. Afterward you can ask her for treatment while the streets are calm."
+    ],
+    "tip": "A curfew makes the streets dangerous at night. Check the clock on the map.",
+    "steps": [
+      "bind",
+      "walk"
+    ],
+    "tags": "health medicine bed rest sleep clock hours night"
+  },
+  {
+    "id": "places",
+    "title": "Waypoints and travel",
+    "group": "Basics",
+    "mission": "border_road",
+    "where": "The road • At a travel stop",
+    "lead": "You can mark your own destination and return to a mission later.",
+    "lines": [
+      "On {map} click a spot to set a waypoint. Drag the map to look around. Pinch or use the wheel to zoom.",
+      "Press / on the map and type a name. Select a result to set the route.",
+      "Once a new region opens, choose Travel on the map or speak at a travel stop. Pick a destination and check the cost."
+    ],
+    "tip": "An objective in another region points you to the journey first. Open Missions to return to the trail.",
+    "steps": [
+      "stop"
+    ],
+    "tags": "fast travel pin marker map directions"
+  },
+  {
+    "id": "bonds",
+    "title": "Getting to know people",
+    "group": "Basics",
+    "mission": "two_of_you",
+    "where": "Lan • Stone Ford",
+    "lead": "People remember who showed up when they needed help.",
+    "lines": [
+      "Press {use} with empty hands. Listen first. A friend with urgent news will get to it before anything else.",
+      "After a shared mission, choose a topic by name. Your answer may come up again months later. Come back on another day after you finish a different mission.",
+      "Open {missions} and turn to People. Find the last thing you talked about, a clue for next time and a route to their door."
+    ],
+    "tip": "Talk, flirt or give one present between visits. Gifts can tell you what someone likes. Only time together brings you closer.",
+    "steps": [
+      "lan",
+      "ask"
+    ],
+    "tags": "relationship friend gift trust romance talk"
+  },
+  {
+    "id": "coat",
+    "title": "Change your clothes",
+    "group": "Field",
+    "mission": "red_thread",
+    "where": "The Tians • Before the road",
+    "lead": "The wrong outfit can give you away before you open your mouth.",
+    "lines": [
+      "Press {dress} to see the clothes you own. Read the note on each outfit.",
+      "Choose the farmer’s coat to blend in on the road. Select it with Enter, then close the bag.",
+      "Keep your weapon out of sight. Flashing a rifle in a peaceful crowd draws attention whatever you wear."
+    ],
+    "tip": "You keep your equipment when you change. Clothes affect how people judge you.",
+    "steps": [
+      "meet"
+    ],
+    "tags": "uniform outfit disguise watchman"
+  },
+  {
+    "id": "checkpoint",
+    "title": "Through the city gate",
+    "group": "Field",
+    "mission": "barrow",
+    "where": "Old Tian • The east road",
+    "lead": "You are a farmhand taking millet to market. Give the guards no reason to remember you.",
+    "lines": [
+      "Check your clothes with {dress}. Wear Farmer’s coat. Press {slot1} to empty your hands.",
+      "Walk beside Tian. Wait for him if you get ahead. Follow his barrow through the gate.",
+      "Listen to the queue. Join the crowd when you reach the market. Let people gather around you."
+    ],
+    "tip": "In public, running can draw a look. Sprinting or crouching on restricted ground is more dangerous.",
+    "steps": [
+      "road",
+      "gate"
+    ],
+    "tags": "farm road uniform wear crowd queue"
+  },
+  {
+    "id": "quiet",
+    "title": "Stay out of sight",
+    "group": "Field",
+    "mission": "bread_money",
+    "where": "Lan • Behind the cart",
+    "lead": "Stay low near a patrol. A guard’s view and a guard’s hearing are separate.",
+    "lines": [
+      "Press {crouch} to lower your profile. Walk into shadow and watch the distance beside the light indicator.",
+      "The arc points toward a watcher. Stop crossing open ground while it fills. Move behind a wall until it drains.",
+      "If the alarm sounds, leave their sight. Find a hiding spot, use {use} when offered and wait until the pursuit passes."
+    ],
+    "tip": "The light estimate assumes a guard looking straight at you. Noise and witnesses can still bring trouble.",
+    "steps": [
+      "low"
+    ],
+    "tags": "stealth cover run hide detection escape wanted"
+  },
+  {
+    "id": "lure",
+    "title": "Make a distraction",
+    "group": "Field",
+    "mission": "bread_money",
+    "where": "Lan • The toll post",
+    "lead": "A whistle draws attention to you. A thrown stone draws it somewhere else.",
+    "lines": [
+      "Get low behind the cart with {crouch}. Choose a stone with {slot8}.",
+      "Hold {throw} and move the end of the arc to the road. Release to throw. Watch the sentry move.",
+      "Crouch past the cart. Press {use} at the chest. If you’re spotted, get back to the cart and try again."
+    ],
+    "tip": "At the well you’ll use {whistle} to call Lan. On patrol a whistle draws soldiers to you.",
+    "steps": [
+      "stone",
+      "purse",
+      "clear"
+    ],
+    "tags": "diversion stone throw firecracker noise whistle"
+  },
+  {
+    "id": "seize",
+    "title": "Take someone quietly",
+    "group": "Field",
+    "mission": "the_threshold",
+    "where": "From behind • When the guard turns",
+    "lead": "Being behind someone gives you a quieter option than starting a fight.",
+    "lines": [
+      "Approach low with empty hands. Press {takedown} when the grab is offered from behind.",
+      "Use {fire} to knock them out, {jump} to let go or {takedown} to throw. A knife cut with {kill} can kill.",
+      "Beside the fallen person, tap {use} to search or hold it to carry. At a hiding spot press {use} again."
+    ],
+    "tip": "A witness or a body left in the open can raise the alarm. Do not wait too long in a hold.",
+    "steps": [],
+    "tags": "body loot search stealth takedown carry"
+  },
+  {
+    "id": "gate",
+    "title": "A guard’s uniform",
+    "group": "Field",
+    "mission": "borrowed_coat",
+    "where": "Mei • The cart outside Shen’s gate",
+    "lead": "Mei has sewn you a uniform. You need time and cover to change.",
+    "lines": [
+      "Approach the straw from the east. Press {use} to hide. Press {dress} and choose Guard’s uniform. Wait for Tang to finish before pressing {use} to get out.",
+      "Stow your weapons. Walk between the sentries, leaving room on either side. Stand upright and still until suspicion clears.",
+      "Read the list with {use}. Return to the cart, hide and change into Farmer’s coat. Keep the guard coat for another day."
+    ],
+    "tip": "If you get caught, break sight first. Returning to the cart can replace a confiscated coat while you still need it.",
+    "steps": [
+      "hide",
+      "coat",
+      "street",
+      "gate",
+      "copy",
+      "back",
+      "change",
+      "leave"
+    ],
+    "tags": "watchman uniform guards dress change disguise gate"
+  },
+  {
+    "id": "crowd",
+    "title": "Blend in and listen",
+    "group": "Field",
+    "mission": "barrow",
+    "where": "Market • Beyond the gate",
+    "lead": "Let other people lead you to information you cannot get by asking.",
+    "lines": [
+      "Walk into a group with your hands empty. Stay close until the game shows that you blend in.",
+      "Near a conversation, stop at the marked listening spot. Keep a little distance from the speakers.",
+      "Wait through the exchange. Check {missions} after the new lead appears."
+    ],
+    "tip": "Your next lead may point to a person who has gone home. Check the time before following them.",
+    "steps": [
+      "crowd",
+      "listen"
+    ],
+    "tags": "listen crowd eavesdrop gossip street disguise"
+  },
+  {
+    "id": "fight",
+    "title": "Starting a fight",
+    "group": "Field",
+    "mission": "the_threshold",
+    "where": "At the farm • Kou’s men",
+    "lead": "Picking a fight has consequences. Practice is the only place to spar without them.",
+    "lines": [
+      "With empty hands, face the person you want. Hold {counter} to mark them and check the warning.",
+      "Press {fire} while holding the key to commit. Let go without striking to walk away.",
+      "Watch for friends joining in. Once a fight starts, movement directs your next strike."
+    ],
+    "tip": "Belligerent drunks carry the smallest penalty. Attacking peaceful people, friends or officers can cost trust and draw the watch.",
+    "tags": "assault brawl crowd townsman drunk guards penalty",
+    "steps": [
+      "hold",
+      "kou"
+    ]
+  },
+  {
+    "id": "debt",
+    "title": "A debt and a choice",
+    "group": "Field",
+    "mission": "mei_debt",
+    "where": "Mei • The cloth shop",
+    "lead": "A watchman owes Mei six coins. You can settle it without a fight.",
+    "lines": [
+      "Pick Where is he? to get her bill. Cross the canal. Stand beside Watchman Bao outside the inn.",
+      "Press {use} to talk. Ask for his thumbprint. Take the signed promise back to Mei so she can collect the money on payday.",
+      "You can pay her yourself if you have six coins. Check what you will have left before you agree."
+    ],
+    "tip": "A warning shot or an attack can bring other guards. A signature will do.",
+    "steps": [
+      "ask",
+      "bao",
+      "back"
+    ],
+    "tags": "bao payment coin pay debt guard receipt offer"
+  },
+  {
+    "id": "lock",
+    "title": "Pick a lock",
+    "group": "Field",
+    "mission": "back_way",
+    "where": "Su Yin • Teahouse roof",
+    "lead": "The iron box has the same lock as a private door.",
+    "lines": [
+      "Put your weapon away. From the roof, approach the small box until Pick the lock appears.",
+      "Press {use} once. Keep still for four seconds while Tang works. Listen for the click.",
+      "At night you can open locked doors the same way. A gate barred from inside needs another entrance."
+    ],
+    "tip": "Climbing and picking a lock can draw attention. Try to stay out of sight.",
+    "steps": [
+      "box"
+    ],
+    "tags": "box roof chamber chest door lockpick lock gate key"
+  },
+  {
+    "id": "roof",
+    "title": "Ledges and ladders",
+    "group": "Field",
+    "mission": "mountain_kept",
+    "where": "The shrine • On the path up",
+    "lead": "Look for low ledges, ladders and places to fix a line.",
+    "lines": [
+      "Approach a ledge and press {jump} while moving toward it. Try a lower part if Tang cannot reach.",
+      "At a ladder or climbing point, press {use}. Use {forward} to climb and {back} to descend.",
+      "Approach the foot of a ladder on the ground. When you come back, turn to face the drop before you climb down."
+    ],
+    "tip": "Put your weapon away and free both hands before trying a ladder. Check the landing before you drop.",
+    "steps": [
+      "climb"
+    ],
+    "tags": "hook rope ladder jump mantle vault"
+  },
+  {
+    "id": "hook",
+    "title": "Climbing hook",
+    "group": "Field",
+    "mission": "back_way",
+    "where": "Hong • The teahouse wall",
+    "lead": "Find the low roof beside the teahouse. Hong’s line needs a clear path up and room to land.",
+    "lines": [
+      "Stand about a pace back from the plaster and face south. Press {use} when Climb appears.",
+      "Wait for Tang to catch the line. Hold {forward} until both feet are on the tiles.",
+      "Turn back to the street. At the lip, press {use} when Climb down appears. Hold {back} until your feet touch the street."
+    ],
+    "tip": "If there’s no prompt, square up to the wall. Back away a step to clear the eaves.",
+    "steps": [
+      "wall",
+      "up",
+      "down"
+    ],
+    "tags": "rope climb rooftop descend hook rig line"
+  },
+  {
+    "id": "rhythm",
+    "title": "Build a combination",
+    "group": "Fighting",
+    "mission": "open_hand",
+    "where": "Wei • An Empty Yard",
+    "lead": "Tang already knows how to box. Rhythm lets him link blows and cross the space to his next opponent.",
+    "lines": [
+      "Press {fire} for a light strike. As it lands, press {reload} for the short elbow. Each hit adds to the chain.",
+      "Point your movement at another attacker before the next input. Press once as the last blow lands to earn extra charge.",
+      "Use {reload} to open with a heavy kick. Mix light strikes, kicks, grabs and dodges. Use {kill} only for a lethal cut."
+    ],
+    "tip": "Do not mash. A strike that misses or a long pause ends the chain. Later lessons add moves to these same buttons.",
+    "steps": [
+      "one"
+    ],
+    "tags": "combo chain kick flow punch heavy light elbow"
+  },
+  {
+    "id": "balance",
+    "title": "Guard and balance",
+    "group": "Fighting",
+    "mission": "open_hand",
+    "where": "Wei • In front of the woodpile",
+    "lead": "Balance measures strain on your guard. A growing bar means you are getting closer to a break.",
+    "lines": [
+      "Face the attacker. Hold {counter} through the blow. A block reduces damage and adds strain.",
+      "Release between blows. Your bar shrinks as you recover. If it fills you stagger and the next blow gets through.",
+      "An opponent has a separate bar. Use {reload} against their guard. When their balance breaks, look for {use}."
+    ],
+    "tip": "Red attacks and blows from behind bypass the guard. Move and dodge instead of holding on.",
+    "steps": [
+      "cover",
+      "rest",
+      "break"
+    ],
+    "tags": "block c stagger posture guard parry"
+  },
+  {
+    "id": "dodge",
+    "title": "Dodge and redirect",
+    "group": "Fighting",
+    "mission": "open_hand",
+    "where": "Wei • The red attack",
+    "lead": "The warning belongs to the attacker who has committed. Look for the cue near Tang.",
+    "lines": [
+      "Wait until the red cue names {jump}. Press it while steering sideways to slip past the blow.",
+      "Keep your eyes on the group. Move toward the next opening and press {fire} to resume the chain.",
+      "Use {counter} as a guard for ordinary blows. A timed counter comes later, in Bo’s lesson."
+    ],
+    "tip": "Outside a fight, the dodge key jumps. Nara teaches a separate response to a crossbow in Act III.",
+    "steps": [
+      "move"
+    ],
+    "tags": "evade red sidestep space dodge"
+  },
+  {
+    "id": "cast",
+    "title": "Aim a throw",
+    "group": "Fighting",
+    "mission": "open_hand",
+    "where": "Wei • Throw across the yard",
+    "lead": "Grabbing and throwing are two moments. Wait for Tang to have the sleeve before choosing the direction.",
+    "lines": [
+      "Hold {takedown} at arm’s length. A short strike first helps against resistance. Wait for the aiming arrow.",
+      "Keep holding. Steer with {forward} {left} {back} {right}. Green means another fighter is in the path.",
+      "Release {takedown} during the throw window. Or tap once to grab, steer, then tap again to throw."
+    ],
+    "tip": "Hold to slow the fight as the arrow appears. Release with a direction before the bar runs out. A hit breaks the grip.",
+    "steps": [
+      "throw"
+    ],
+    "tags": "aim throw clinch grab arm trap grapple"
+  },
+  {
+    "id": "finish",
+    "title": "The spinning elbow",
+    "group": "Fighting",
+    "mission": "open_hand",
+    "where": "Wei • At the end of a chain",
+    "lead": "The eight marks count your finishing charge. A stagger can give you an earlier opening.",
+    "lines": [
+      "Use {slot1} to fight empty-handed. Land clean hits or break an opponent’s balance.",
+      "Move close. When the prompt names the spinning elbow, press {use} once. The move is selected by range and your last finish.",
+      "With a full charge you can finish a standing opponent. A finish can restore health. Watch for a captain to get back up."
+    ],
+    "tip": "A finish on a stagger can save your charge. A weapon changes the finish. Later you can finish with a flying kick.",
+    "tags": "finisher execute spinning elbow hammer charge",
+    "steps": [
+      "elbow"
+    ]
+  },
+  {
+    "id": "blades",
+    "title": "Armed combinations",
+    "group": "Fighting",
+    "mission": "borrowed_steel",
+    "where": "Song • The Empty Scabbard",
+    "lead": "The same two attack buttons work with a knife, a sword and a spear.",
+    "lines": [
+      "Choose {slot2} for the knife or {slot5} for a sword or spear you carry. Leave room for the longer weapons.",
+      "Chain {fire} into {reload}. Steer toward your next target. Press {kill} for a quick knife attack if you have one.",
+      "Press {takedown} to put the weapon away and take a grip. To keep fighting unarmed, choose {slot1}."
+    ],
+    "tip": "Practice from the title screen offers armed rounds without risking a life, equipment or a campaign save.",
+    "steps": [
+      "point"
+    ],
+    "tags": "combo sword spear knife strike slash"
+  },
+  {
+    "id": "catch",
+    "title": "Disarm and catch",
+    "group": "Fighting",
+    "mission": "borrowed_steel",
+    "where": "Corporal Song • The yard",
+    "lead": "The instant a sword or spear comes free you have a choice. Take the weapon or finish the throw.",
+    "lines": [
+      "Strike with {fire} and tap {takedown} to grab an armed opponent. A prepared guard can resist a grab from the front.",
+      "Watch the slow moment. Tap {use} when Catch appears. The weapon goes straight into your hand.",
+      "Press {fire} to use it. Missed the catch? Steer your hold and tap {takedown} to throw instead."
+    ],
+    "tip": "Let go of {use} before you grab. An early tap or a held key won’t count. Missed it? Give Song a moment to pick the spear up and try again.",
+    "steps": [
+      "catch"
+    ],
+    "tags": "catch disarm take weapon sword spear timing"
+  },
+  {
+    "id": "kit",
+    "title": "Draw and put away",
+    "group": "Weapons",
+    "mission": "mountain_kept",
+    "where": "Broken shrine • The case",
+    "lead": "Once you recover your kit, use the wheel or number keys to choose what you carry in your hands.",
+    "lines": [
+      "Hold {wheel} and move toward a weapon. Release to take it out. Away from the scope the wheel on your mouse cycles weapons.",
+      "Choose {slot4} for the rifle or {slot3} for a recovered pistol. Switch guns with {swap}. Use {draw} to draw or stow the gun.",
+      "Use {slot1} for empty hands, {slot2} for a knife, {slot5} for a sword or spear and {slot6} for a crossbow."
+    ],
+    "tip": "The last two slots are {slot7} for grenades and {slot8} for distractions. Only recovered or purchased equipment is usable.",
+    "steps": [
+      "case"
+    ],
+    "tags": "swap wheel inventory equipment weapon keys numbers"
+  },
+  {
+    "id": "rifle",
+    "title": "The three jars",
+    "group": "Weapons",
+    "mission": "mountain_kept",
+    "where": "The shrine • On the ledge",
+    "lead": "The three practice jars give you a chance to check the sights before anyone is in danger.",
+    "lines": [
+      "Follow the marker to the clear spot beside the shrine. Stay there. Face the jars, select {slot4} and press {scope} to raise the sight.",
+      "Hold {run} to steady the sight. Put the centre mark on one jar. Press {fire} once and let go to cycle the action.",
+      "Let your breath return. Repeat on the next jar. Press {reload} if the magazine runs low."
+    ],
+    "tip": "Holding {aim} also brings the sight up. On a trackpad you can use the scope key throughout.",
+    "steps": [
+      "zero"
+    ],
+    "tags": "scope shoot zero rifle fire reload aim gun"
+  },
+  {
+    "id": "rescue",
+    "title": "A warning shot",
+    "group": "Weapons",
+    "mission": "thunder",
+    "where": "The ledge • Above the farm",
+    "lead": "Take a breath and find the people in the yard before you fire.",
+    "lines": [
+      "At the ledge, use {slot4} for your rifle. Press {scope} to look through it. Press again to zoom.",
+      "The timer runs while you aim. Hold {run} briefly to steady the sight. Release it to recover.",
+      "Press {fire} to shoot the jar or the ground at Kou’s feet to spare him. A shot to his body can kill him."
+    ],
+    "tip": "If time runs out, retry at the ledge. You won’t need to climb back up.",
+    "steps": [
+      "scout",
+      "stop"
+    ],
+    "tags": "jar rescue farm timer captain kou shoot"
+  },
+  {
+    "id": "sights",
+    "title": "Zoom, lean and range",
+    "group": "Weapons",
+    "mission": "mountain_kept",
+    "where": "Broken shrine • Behind cover",
+    "lead": "The scope has its own controls. They work while looking through the sight.",
+    "lines": [
+      "Use {zoom_in} or {zoom_out} to change magnification. On a laptop tap {scope} to cycle.",
+      "Use {zero_up} to set the sight farther and {zero_down} to set it nearer. Match the range shown before firing.",
+      "Hold {lean_left} or {lean_right} to look around cover. Release to pull back. Hold {run} only as you settle the sight."
+    ],
+    "tip": "Once the scope is down, those lean buttons return to their ordinary uses. Check the range again after a move.",
+    "tags": "zoom scope zero range lean breath Q E"
+  },
+  {
+    "id": "glass",
+    "title": "Look before you act",
+    "group": "Weapons",
+    "mission": "thunder",
+    "where": "The overlook • Above the levy",
+    "lead": "Find the patrol before committing to an approach.",
+    "lines": [
+      "Press {glass} for binoculars. Look at a person long enough to mark them. Press again for a closer view.",
+      "Cycle {glass} until the view returns. At night, toggle {goggles} if you have recovered them.",
+      "Open {missions}. At a choice, inspect each route and its cost. Press the number beside the route to follow it."
+    ],
+    "tip": "Stowing a weapon makes it easier to observe without alarming people. You can scout before you pick a route.",
+    "steps": [
+      "ledge"
+    ],
+    "tags": "binocular goggles night vision mark tag track target"
+  },
+  {
+    "id": "signal",
+    "title": "The night watch",
+    "group": "Weapons",
+    "mission": "night_shift",
+    "where": "Lan • The dark field",
+    "lead": "Goggles help you see without lighting a torch.",
+    "lines": [
+      "Wait with Lan at the gate. Press {goggles} to see in the dark and walk to the fence.",
+      "Press {slot8} until you see Firecrackers. Hold {throw} to aim into the open field. Release to throw.",
+      "Take off the goggles with {goggles}. Hand the watch over with {use} at the gate."
+    ],
+    "tip": "Save the second signal for Lan. She may need it while you’re on the mountain.",
+    "steps": [
+      "lan",
+      "dark",
+      "bed"
+    ],
+    "tags": "goggles dark night vision firecracker signal"
+  },
+  {
+    "id": "pistol",
+    "title": "The sidearm",
+    "group": "Weapons",
+    "mission": "mountain_kept",
+    "where": "The shrine • The pistol case",
+    "lead": "Your sidearm has its own ammunition. You need to find it first.",
+    "lines": [
+      "Once recovered, select {slot3}. Press {aim} to line up the sight. Use {scope} on a trackpad.",
+      "Press {fire} once per shot. Press {reload} to refill from your pistol rounds.",
+      "Press {swap} to go back to the rifle when available. Use {draw} to put the gun away."
+    ],
+    "tip": "The pistol is quieter than the rifle. A witness can still report a shot.",
+    "steps": [
+      "case"
+    ],
+    "tags": "handgun shot gun sidearm"
+  },
+  {
+    "id": "bolts",
+    "title": "Use a crossbow",
+    "group": "Weapons",
+    "mission": "butts",
+    "where": "The range • Sixty Paces",
+    "lead": "Qing’s practice bolts have cloth tips. You can try as often as you like at the shrine.",
+    "lines": [
+      "Stand on the mark. Equip the crossbow with {slot6} and wait for the click.",
+      "Press {scope}. Find one of the three straw discs and press {fire} to loose a bolt.",
+      "Press {reload} to wind again, then {scope} to aim. The red centres and outer rings both count."
+    ],
+    "tip": "Qing gives you six real bolts for the road. You can recover a missed bolt where it landed. Later Nara teaches you to evade one.",
+    "steps": [
+      "stand",
+      "shoot",
+      "ask"
+    ],
+    "tags": "bolt bow crossbow shoot wind"
+  },
+  {
+    "id": "tools",
+    "title": "Quick throws",
+    "group": "Weapons",
+    "mission": "night_shift",
+    "where": "Lan • The fence",
+    "lead": "Check which object is in your hand before you throw.",
+    "lines": [
+      "Choose {slot8} for stones or firecrackers. Use {slot7} for grenades. Press again to change the kind you have selected.",
+      "Hold {throw} to line up the landing point. Raise or lower the view. Release when the landing point is clear.",
+      "With {slot2} equipped, {throw} sends the knife instead. Recover it before using your knife again."
+    ],
+    "tip": "Use smoke to break sight. A firecracker makes noise. An explosive can hurt people standing near the landing point.",
+    "tags": "grenade smoke flash distraction stone throw knife firecracker",
+    "steps": [
+      "sound"
+    ]
+  },
+  {
+    "id": "mount",
+    "title": "Ride with Lan",
+    "group": "Travel",
+    "mission": "first_horse",
+    "where": "Lan • The stable at Stone Ford",
+    "lead": "Let Lan introduce you to Cloud. Once she is saddled, come to the mare’s shoulder.",
+    "lines": [
+      "Press {use} to get on. Wait for both feet to settle. Start with {forward} at a walk.",
+      "Steer with {left} and {right}. Hold {back} to slow down before the gate or a corner.",
+      "Hold {run} on a straight stretch to gallop. Ease off when the blue bar gets low. Stop and press {use} to get down."
+    ],
+    "tip": "From the saddle, {jump} rears at a standstill and jumps at speed. Walk around the first rail.",
+    "steps": [
+      "lan",
+      "mount",
+      "ride"
+    ],
+    "tags": "mount ride gallop turn saddle dismount horse"
+  },
+  {
+    "id": "return",
+    "title": "Call and stable Cloud",
+    "group": "Travel",
+    "mission": "first_horse",
+    "where": "Lan • Near the field",
+    "lead": "Cloud learns your call. It is different from the whistle used as a distraction.",
+    "lines": [
+      "Step away while on foot. Press {horse} and leave Cloud room to approach. Watch for her name.",
+      "At the end of the ride, slow down by the stable rail. Get down with {use}.",
+      "Wait for Stable Cloud and press {use} again. Talk to the keeper when you want to change horses."
+    ],
+    "tip": "Calling the horse does not mount her. Give her time to find a path, especially if you are behind a fence.",
+    "steps": [
+      "search",
+      "call",
+      "race",
+      "stable"
+    ],
+    "tags": "whistle horse stable call cloud"
+  },
+  {
+    "id": "saddle",
+    "title": "Fight from the saddle",
+    "group": "Travel",
+    "mission": "sand_school",
+    "where": "Sand • East of Last Well",
+    "lead": "Pass a target on one side. Keep the horse moving so a pursuer cannot drag you down.",
+    "lines": [
+      "Press {use} beside Sand. Ride at a walk along one side of the straw posts beyond the toll.",
+      "With empty hands, turn toward a post and tap {fire} as your knee comes level. You can also draw a sword with {slot5} and cut from a little farther out.",
+      "Loop round for any post you miss. If you step off, call your horse with {horse} and get back on with {use}."
+    ],
+    "tip": "A bolt can pierce straw. Hu wants to see you keep your seat while you strike.",
+    "steps": [
+      "mount",
+      "row"
+    ],
+    "tags": "mounted combat attack horseback swing"
+  },
+  {
+    "id": "wagon",
+    "title": "Carts and riders",
+    "group": "Travel",
+    "mission": "tax_wagon",
+    "where": "The road • The Tax Wagon",
+    "lead": "Check who is watching before taking a horse or a cart.",
+    "lines": [
+      "Approach the saddle. Use {takedown} when the unseat prompt appears, or {use} if there is no rider.",
+      "Press {forward} to pull a cart. Turn with {left} and {right}. Brake with {back} and leave room for the wheels.",
+      "Stop before you get down. Check the rear of the cart and use {use} when you see an interaction."
+    ],
+    "tip": "The owner may report a theft. A cart takes more room than a horse, especially on a narrow bridge.",
+    "steps": [
+      "rob",
+      "chest"
+    ],
+    "tags": "wagon horse steal cart driver"
+  },
+  {
+    "id": "supplies",
+    "title": "Search for materials",
+    "group": "Travel",
+    "mission": "camp",
+    "where": "The ruined shrine • Supplies",
+    "lead": "Timber gives you wood for a frame. Salvage is usable metal from broken equipment.",
+    "lines": [
+      "Follow the mission marker to the supply chest. Stand by its latch and press {use} when the label appears.",
+      "Open {bag}. Under Supplies, choose Shelter supplies. Press Enter or click Check materials.",
+      "Four timber and two salvage are set aside. For later improvements, search chests or buy materials at a market."
+    ],
+    "tip": "Coins are for trading. Materials are spent when you confirm a build or recipe. Check the cost before you commit.",
+    "steps": [
+      "chest",
+      "count"
+    ],
+    "tags": "chest loot timber salvage resource coin gather"
+  },
+  {
+    "id": "camp",
+    "title": "Build a hideout",
+    "group": "Travel",
+    "mission": "camp",
+    "where": "The ruined shrine • The building site",
+    "lead": "A building site becomes a safe place to return to after you make the first shelter.",
+    "lines": [
+      "Bring four timber and two salvage. Follow the marker to the building site. Approach on foot with empty hands.",
+      "Press {use} to inspect the site. Choose Make it a shelter and check the cost. Confirm with Enter or a click.",
+      "Look for the hideout on your map. Return here to sleep, recover and craft supplies at a lower cost."
+    ],
+    "tip": "You do not need to upgrade everything at once. The next improvement needs another load of materials.",
+    "steps": [
+      "build"
+    ],
+    "tags": "hideout base shelter shrine timber build bench camp"
+  },
+  {
+    "id": "trade",
+    "title": "Trade and craft",
+    "group": "Travel",
+    "mission": "night_shift",
+    "where": "Fen • At the kiln",
+    "lead": "Save your materials for a particular job. Check what is missing before you spend any coin.",
+    "lines": [
+      "Speak to a trader. Look at the price and quantity before you buy. Check your supplies in {bag}.",
+      "Press {craft} to open Crafting. Choose a recipe to see what it needs and what it makes.",
+      "Choose an available recipe with Enter or click it. Check the new count. Craft near your shelter to save supplies."
+    ],
+    "tip": "A recipe may need a hideout upgrade or more progress. The cost does not fall below one of each required material.",
+    "steps": [
+      "make"
+    ],
+    "tags": "craft trade shop economy money salvage rounds armor"
+  },
+  {
+    "id": "account",
+    "title": "A purchase on account",
+    "group": "Travel",
+    "mission": "haws",
+    "where": "Ma Kuan • The market",
+    "lead": "Ma will cover one purchase for a friend.",
+    "lines": [
+      "Talk to Ma in trading hours. Select the candied haws in the Buy list. Look for On Ma’s account.",
+      "Press Enter once. Open {bag} to check what you’re carrying. Take the fruit home to Lan.",
+      "Later, Ma can set aside a set of lute strings for Su Yin on the same terms."
+    ],
+    "tip": "The first set is covered. If you sell it, you have to pay to replace it.",
+    "steps": [
+      "buy",
+      "give"
+    ],
+    "tags": "credit merchant shop haws candied buy sell strings"
+  },
+  {
+    "id": "arrest",
+    "title": "Recover confiscated gear",
+    "group": "Travel",
+    "mission": "taken_back",
+    "where": "After arrest • The evidence chest",
+    "lead": "The watch can take your weapons. Getting away does not put them back in your hands.",
+    "lines": [
+      "Open {missions} and track Get Your Weapons Back. Follow the marker toward the evidence store.",
+      "Get inside quietly. Press {use} at the chest when you see Take back what is yours.",
+      "Leave the search area and let the pursuit end. Check your weapons with {wheel}."
+    ],
+    "tip": "Look at your clothes before returning to a gate. The watch can take a stolen uniform too.",
+    "steps": [
+      "go",
+      "chest"
+    ],
+    "tags": "jail arrest wanted evidence gear confiscated death"
+  },
+  {
+    "id": "elbow",
+    "title": "Mantis Elbow",
+    "group": "Training",
+    "mission": "old_master",
+    "where": "Master Hong • Bell Temple",
+    "lead": "You already know the short elbow. Hong teaches you to stun an opponent with it.",
+    "lines": [
+      "Start with empty hands. Speak to Hong about training, then face the practice target.",
+      "Press {fire} and, as the punch connects, {reload}. Let the short elbow land before moving on.",
+      "Finish his exercise. Check the Training page in {bag}. The learned version uses the same inputs in a fight."
+    ],
+    "tip": "Use the opening for a throw, a follow-up strike or a change of target.",
+    "steps": [
+      "meet",
+      "learn"
+    ],
+    "earned": "move.elbow",
+    "tags": "stun elbow light heavy LH"
+  },
+  {
+    "id": "counter",
+    "title": "Counter and sweep",
+    "group": "Training",
+    "mission": "turning_gate",
+    "where": "Bo • The temple yard",
+    "lead": "Bo teaches you to redirect a blow just before it lands. Holding guard is different.",
+    "lines": [
+      "Wait for the counter prompt. Tap {counter} once and release. On a red warning, dodge with {jump} instead.",
+      "When Bo resets, press {reload} twice in rhythm. The first kick leads into a low sweep.",
+      "Use your counter between attacks, turn toward the next foe, then go straight into the two kicks."
+    ],
+    "tip": "If you hold the button too early, you block. Drop your guard before trying the timing again.",
+    "steps": [
+      "begin",
+      "counter",
+      "sweep"
+    ],
+    "earned": "move.sweep",
+    "tags": "counter sweep parry RR HH block"
+  },
+  {
+    "id": "breath",
+    "title": "Four breaths of qigong",
+    "group": "Training",
+    "mission": "still_water",
+    "where": "Master Hong • Bell Temple",
+    "lead": "The exercise is active. The benefit stays with Tang automatically, even in combat.",
+    "lines": [
+      "Ask Hong for qigong. Choose Long Breath for stamina, Full Lake for health or Iron Shirt for protection.",
+      "Hold {use} as the ring fills. Release when it turns green. Follow the ring through four breaths.",
+      "Check Training in {bag}. Each level adds 12% stamina or 15 health, or reduces damage by 7%, depending on your choice."
+    ],
+    "tip": "The first exercise is free. Later sessions need rest and coin. You never need to cast the effect in a fight.",
+    "steps": [
+      "breathe"
+    ],
+    "earned": "school.breath",
+    "tags": "qi gong qiqong health buff healing stamina meditation"
+  },
+  {
+    "id": "palm",
+    "title": "Tiger’s Palm",
+    "group": "Training",
+    "mission": "borrowed_steel",
+    "where": "Hu and Song • The stable yard",
+    "lead": "Step into two short punches before driving the open hand through the guard.",
+    "lines": [
+      "Use {slot1} for empty hands. Stand a pace away from Song.",
+      "Press {fire} then {fire} again as the first punch lands. Press {reload} on the next beat.",
+      "Watch where Song goes. Line up another attacker or a wall behind him the next time you use it."
+    ],
+    "tip": "With two swords, the same sequence can produce a different attack. Check your hands before starting.",
+    "steps": [
+      "begin",
+      "palm"
+    ],
+    "earned": "move.palm",
+    "tags": "push palm LLH wall"
+  },
+  {
+    "id": "charge",
+    "title": "Iron Shoulder",
+    "group": "Training",
+    "mission": "hu_lessons",
+    "where": "Sergeant Hu • The yard",
+    "lead": "Learn the running strike with Hu. Give yourself a few strides to build up speed.",
+    "lines": [
+      "Move away from the target. Face back toward it and choose {slot1}.",
+      "Hold {forward} and {run} together. Keep going until Tang is sprinting.",
+      "Press {reload} as you close. Let the shoulder land, then use a light strike at close range."
+    ],
+    "tip": "If you get a kick, start farther back. Hu teaches the third pass free too. If interrupted, speak to him to start over.",
+    "steps": [
+      "shoulder"
+    ],
+    "earned": "move.shoulder",
+    "tags": "sprint running shoulder charge"
+  },
+  {
+    "id": "reed",
+    "title": "Slip a bolt",
+    "group": "Training",
+    "mission": "reed_step",
+    "where": "Nara • The padded range",
+    "lead": "Watch the bow. A warning gives you time to look, but the string tells you when to move.",
+    "lines": [
+      "Leave space on both sides. Wait for the Slip bolt prompt as the string snaps forward.",
+      "Tap {jump} once. Steer with {left} or {right} to choose which way to step.",
+      "Repeat on the second bolt. After Nara’s lesson a clean slip can help build your chain in a real fight."
+    ],
+    "tip": "An early jump will not teach the timing. Wait for the next padded shot and try again.",
+    "steps": [
+      "range",
+      "slip",
+      "read"
+    ],
+    "earned": "move.reed",
+    "tags": "arrow dodge slip bolt evasion crossbow"
+  },
+  {
+    "id": "flight",
+    "title": "The flying kick",
+    "group": "Training",
+    "mission": "long_step",
+    "where": "Jinbao • Behind the stage",
+    "lead": "Jinbao wants a kick the last row can see. Give Tang space for the approach.",
+    "lines": [
+      "Step back to the rehearsal mark and face Jinbao with your hands empty.",
+      "Point your movement toward him. Press {fire} from across the gap. Wait for the landing.",
+      "When the finish appears, press {use} to give him the tornado kick. In a fight, the gap changes the finish."
+    ],
+    "tip": "The short elbow remains available up close. This lesson adds flying attacks and aerial finishes.",
+    "steps": [
+      "begin",
+      "flight",
+      "finale"
+    ],
+    "earned": "move.flight",
+    "tags": "leap long flying side kick tornado"
+  },
+  {
+    "id": "hip",
+    "title": "Hip throw and spinning kick",
+    "group": "Training",
+    "mission": "stage_lessons",
+    "where": "Sai Feng • The rehearsal floor",
+    "lead": "At the wedding rehearsal, wait for Jinbao to get up between takes.",
+    "lines": [
+      "With empty hands, press {reload} and then {fire} as the kick lands. The hip throw sends him behind you.",
+      "For Dragon’s Tail, press {fire} three times in rhythm. Look for the kick prompt.",
+      "Press {reload} on the third hit. The spin clears space around you."
+    ],
+    "tip": "For a throw you can aim, use {takedown} instead. Hold a direction, then tap {takedown} again.",
+    "steps": [
+      "begin",
+      "throw",
+      "spin"
+    ],
+    "earned": "move.spin",
+    "tags": "hip throw HL dragon spin LLLH"
+  },
+  {
+    "id": "twin",
+    "title": "Two swords",
+    "group": "Training",
+    "mission": "stage_lessons",
+    "where": "Sai Feng • The rehearsal floor",
+    "lead": "Jinbao lends you two stage swords. Feng offers a real pair when you finish.",
+    "lines": [
+      "Wait for the sword to appear in your hand. Tap {fire} twice.",
+      "Press {reload} as the second cut lands. Tang draws the other blade for the crossing cut.",
+      "Offstage, carry two swords and equip one with {slot5}. Check the name above the slot if you also have a spear."
+    ],
+    "tip": "Walk out of rehearsal to pause. The swords go back to Jinbao until you return.",
+    "steps": [
+      "twin",
+      "back"
+    ],
+    "earned": "move.twin",
+    "tags": "LLH twin two swords dual wield"
+  },
+  {
+    "id": "dressings",
+    "title": "Treat a wound",
+    "group": "Field",
+    "mission": "ning_chest",
+    "where": "Doctor Ning • Last Well",
+    "lead": "Ning has one clean strip left for the driver. You can treat Luo even if you came through the fight unhurt.",
+    "steps": [
+      "wash",
+      "bind",
+      "names"
+    ],
+    "lines": [
+      "Take the chest back to the doctor. Walk to the basin and press {use} to wash Luo’s cut.",
+      "On foot beside him, press {heal}. Leave the dressing in place until he can move his fingers.",
+      "Press {use} to ask what happened. Then visit Ning whenever you need a clean dressing yourself."
+    ],
+    "tip": "Away from Luo, {heal} uses your own provisions. If you’re at full health you keep them.",
+    "tags": "heal health dressing medicine kit treatment wound bandage"
+  },
+  {
+    "id": "deserters",
+    "title": "Bring Thistle home",
+    "group": "Travel",
+    "mission": "wolf_well",
+    "where": "Old Gan • Wolf Well",
+    "lead": "Gan packed enough food for three. The deserters will trade the mare for a meal.",
+    "steps": [
+      "men",
+      "fight",
+      "seal",
+      "mount",
+      "ride"
+    ],
+    "lines": [
+      "Press {use} to get off, then talk. Offer the three field rations. You can also bring six buns or ten coins.",
+      "Search the saddle blanket beside the well. Look for a chestnut with four white feet.",
+      "Press {use} when you see Thistle’s name. Ride east into the town stable yard. Dismount and talk to Gan."
+    ],
+    "tip": "The red wax under the saddle connects a hungry rider to an officer who can give orders.",
+    "tags": "horse peaceful food choice rations trade Thistle"
+  },
+  {
+    "id": "west_gate",
+    "title": "Bring Meng out",
+    "group": "Field",
+    "mission": "the_cells",
+    "where": "Nara • West gate",
+    "lead": "Patrols can see a uniform at close range. Get out on foot before looking for horses.",
+    "steps": [
+      "cell",
+      "voice",
+      "out",
+      "ride",
+      "told",
+      "petition"
+    ],
+    "lines": [
+      "Put on the uniform with {dress}. Find the prison in the fort’s north-west corner. Press {use} to open the door, then speak to Meng.",
+      "Walk ahead. Check that he is still following. A beam across a gate lifts from the inside with {use}.",
+      "Press {use} at Sand’s shoulder. Ride west together. At the ruins get off, talk to Meng and read the petition."
+    ],
+    "tip": "Papers in {missions} keeps all the documents you’ve read. Wu may listen to his captains if you have their signatures.",
+    "tags": "uniform captive petition rescue ride guard gate stealth"
+  },
+  {
+    "id": "options",
+    "title": "Choose how to stop Wu",
+    "group": "Field",
+    "mission": "nine_letters",
+    "where": "Red Bluff • Above the drill yard",
+    "lead": "Check his position before you choose. From 07:00 to 11:30 the red cloak is easy to spot.",
+    "steps": [
+      "look",
+      "wu"
+    ],
+    "lines": [
+      "Use {glass} on the bluff. Keep Wu in the centre. If you miss the morning, use {wait} for the next one.",
+      "Use {missions} to review your choices. Show Wu the letters in person, send Hu with a challenge, arrange an arrest with Meng or use the rifle.",
+      "To see him away from the fort, try the shrine at 21:00. For the arrest, open the chest in camp after Meng has it moved."
+    ],
+    "tip": "In a duel, keep your hands empty if you want to spare him. Hold {counter} to guard. Tap it when the cue appears to counter.",
+    "tags": "challenge boss ways spared arrest silver letters petition alternative"
+  },
+  {
+    "id": "east",
+    "title": "Board the grain ship",
+    "group": "Travel",
+    "mission": "passage",
+    "steps": [
+      "yun",
+      "fare",
+      "pier"
+    ],
+    "where": "Boatwoman Yun • The canal",
+    "lead": "The ferries carrying passengers are being searched. Yun knows a grain captain.",
+    "lines": [
+      "Speak to Yun. When she offers you a berth, sign the ship’s book at the landing with {use}.",
+      "The captain arrives between 18:00 and 22:00. Press {wait} if you are early.",
+      "Cross the landing. Press {use} at the mark, then choose Yunjing from the travel list."
+    ],
+    "tip": "At the harbour, follow the tally clerks to the boat with a green flag.",
+    "tags": "pier travel journey sail boat ferry capital grain"
+  },
+  {
+    "id": "ridgeline",
+    "title": "Catch a rooftop runner",
+    "group": "Travel",
+    "mission": "roof_runner",
+    "steps": [
+      "deck",
+      "chase",
+      "talk"
+    ],
+    "where": "Yan • The Reeds",
+    "lead": "The race starts when your feet are on the tiles.",
+    "lines": [
+      "Empty your hands with {slot1}. Hold {forward} all the way up the ladder by the well.",
+      "Hold {run} on the ridge. Turn the camera towards the next stretch of planking. Cross each plank down the middle.",
+      "Stay close as she slows. When she stops, step alongside her and press {use}."
+    ],
+    "tip": "If you fall, look for a ladder back up. She tires over distance.",
+    "tags": "run race roofs planks ledge catch climb chase ladder"
+  },
+  {
+    "id": "lin_order",
+    "title": "Read an arrest order",
+    "group": "Field",
+    "mission": "reader",
+    "steps": [
+      "lin",
+      "hand"
+    ],
+    "where": "Wen • House of files",
+    "lead": "Wen wrote down the date and time of the arrest. Waiting and travel both use up that time.",
+    "lines": [
+      "Open {missions} and find her order in Papers. Read the hour on the second line of her note.",
+      "Decide how to approach Lin in {missions}. To warn her, meet her in the archive between 14:00 and 02:00.",
+      "Ask about the lists. Give Lin time to speak. Tell her about Lu’s boat if you want her out of the city."
+    ],
+    "tip": "Read the copy again if you’re unsure. The date stays the same when you reload.",
+    "tags": "boat escape arrest time timer due deadline censor order warn"
+  },
+  {
+    "id": "gallery",
+    "title": "Listen in the east gallery",
+    "group": "Field",
+    "mission": "curtain",
+    "steps": [
+      "feng",
+      "seat",
+      "ear",
+      "book"
+    ],
+    "where": "Sai Feng • The Moon Garden",
+    "lead": "The grain merchants rent the upstairs seats. You need a silk robe and the right time.",
+    "lines": [
+      "Talk to Sai Feng behind the stage. Press {dress} and put on the silk robe.",
+      "Arrive between 19:00 and 22:30. Climb the stairs on the right of the yard. Follow the line along the gallery.",
+      "Keep the robe on and listen from the upper floor. When they finish, press {use} at the table to take their book."
+    ],
+    "tip": "The show below is easy to hear from the street. The merchants save their talk for their own company.",
+    "tags": "theatre theater listen eavesdrop overhear silk disguise merchants stair guild"
+  },
+  {
+    "id": "proof",
+    "title": "Publish the accounts",
+    "group": "Field",
+    "mission": "steward",
+    "steps": [
+      "folio",
+      "copies",
+      "well"
+    ],
+    "where": "Yan • The well in the Reeds",
+    "lead": "The merchants’ book and Cao’s private ledger tell the story together.",
+    "lines": [
+      "If Ping owes you a favour, try the kitchen gate after 21:00. Go to the desk in Cao’s library.",
+      "Find Yan by the well between 07:00 and 19:00. Agree to print. Take the originals to the store under the green flag and press {use}.",
+      "Give the writers until the dawn shown in {missions}. Wait with {wait} or come back later. Post your copy by the well with {use}."
+    ],
+    "tip": "Asking Yan for a count is safe. Promising the books commits you to this route.",
+    "tags": "cao print publish well pamphlet handbill books ledger copies evidence kitchen"
+  },
+  {
+    "id": "tower",
+    "title": "Identify Cao",
+    "group": "Field",
+    "mission": "steward",
+    "steps": [
+      "look",
+      "cao"
+    ],
+    "where": "Fire tower • Steward’s house",
+    "lead": "Cao receives visitors across the street from the fire tower between 07:00 and 11:00.",
+    "lines": [
+      "Follow the line to the tower. Climb the ladder on the southeast side with {forward}.",
+      "Use {glass} at the top. Hold the Grand Steward in the centre until he’s identified.",
+      "Review your routes with {missions}. Take his accounts to Yan, call him out onstage, approach his unpaid captain or use the rifle."
+    ],
+    "tip": "The stage fight has three men in matching coats. Only one can lose health from the long bar.",
+    "tags": "boss disguise options decision rifle captain guards match robes tower look target"
+  },
+  {
+    "id": "addresses",
+    "title": "Protect a witness",
+    "group": "Field",
+    "mission": "witnesses",
+    "steps": [
+      "find",
+      "keep"
+    ],
+    "where": "Novice An • The hospice",
+    "lead": "The list of charges is on a different sheet from the patients’ addresses.",
+    "lines": [
+      "At the last sickroom search the boards on the porch with {use}.",
+      "Open {missions}. Choose the temple if you want to burn the addresses. A clerk will still have the charges.",
+      "Choose the tower if you want the clerk to call witnesses. This leaves their addresses in the book. Take the register to the place you chose and press {use}."
+    ],
+    "tip": "You can change the route until you burn or hide the pages.",
+    "tags": "temple spare names register hiding clerk charges sister book witness evidence"
+  },
+  {
+    "id": "laundry",
+    "title": "Enter the palace with tea",
+    "group": "Field",
+    "mission": "night_tea",
+    "steps": [
+      "bundle",
+      "listen",
+      "dress",
+      "pass"
+    ],
+    "where": "Madam Xu • The stone arch",
+    "lead": "The palace watch only lets in the people it expects.",
+    "lines": [
+      "Open the bundle at the stone arch with {use}. Stand to the right of the gates, close enough to hear the two guards. Stay until they finish.",
+      "Change out of sight. Press {dress}, choose Servant’s clothes and wait for the change to finish. Put away weapons with {slot1}.",
+      "Walk through the middle gate and stop on the paving inside. Keep the coat on. Running or crouching makes you stand out."
+    ],
+    "tip": "Lost the coat? Return to the laundry by the arch. If they recognise your clothes, sleep or wait until the search ends.",
+    "tags": "palace grey servant disguise guard coat kitchen pot hear watchword china tea zhao"
+  },
+  {
+    "id": "two_counts",
+    "title": "Read both accounts",
+    "group": "Field",
+    "mission": "empty_granary",
+    "steps": [
+      "count",
+      "clans",
+      "witness"
+    ],
+    "where": "Winter court • The west hall",
+    "lead": "The kitchen slip gives you two addresses. Look for what changed between reports.",
+    "lines": [
+      "Enter by the main gate as a servant. Walk left to the side hall and press {use} by the tally.",
+      "Continue north, past the throne hall to the residence. Read the letters at the desk. Review either paper in {missions}.",
+      "Leave and make a copy at Su’s teahouse by the canal. Come back to see Zhao after dark if you want to speak in private."
+    ],
+    "tip": "The copy stays outside the palace even if the watch takes your gear.",
+    "tags": "Zhao winter palace grain desk inventory court price account hearing evidence"
+  },
+  {
+    "id": "sail_time",
+    "title": "Decide when to give chase",
+    "group": "Travel",
+    "mission": "six_chests",
+    "steps": [
+      "check",
+      "stop"
+    ],
+    "where": "The boatmen • Lingzhou",
+    "lead": "The ferry clock starts when you read the notice. The last call can wait.",
+    "lines": [
+      "Look for Six Chests in {missions}. Follow it to see the route. Make a save at the teahouse if you want to try different approaches.",
+      "Read the shipping notice with {use}. That starts a fourteen-hour deadline. Travel and sleep cost time too.",
+      "Track the paymaster at the ferry or choose a position on Thunder Rock. Check {missions} for what each approach needs."
+    ],
+    "tip": "When you finish, use the journal to follow the next main mission.",
+    "tags": "ship purser ferry wait time deadline chest boat"
+  },
+  {
+    "id": "dawn_call",
+    "title": "Choose a way home",
+    "group": "Travel",
+    "mission": "weather",
+    "steps": [
+      "wait",
+      "signal",
+      "choose"
+    ],
+    "where": "Stone Ford • The farm gate",
+    "lead": "Your first choice of direction only changes the route on your map.",
+    "lines": [
+      "Rest in bed or use {wait} and choose the dawn call. At the farm gate press {use} to tune the radio.",
+      "Open {map} to see both routes. The field leads to the convoy. The mountain shrine leads to a life in Stone Ford. Set a route in {missions}.",
+      "Press {use} when you arrive. You can turn back, visit people or choose the other road. Confirm only when you’re ready for the ending."
+    ],
+    "tip": "After the film, choose Before the last choice on the title screen to walk the other road.",
+    "tags": "radio wind storm final ending home stay owens family convoy ending sleep wait"
+  }
+]

@@ -34,6 +34,9 @@ func keep_hours(at_once: bool) -> void:
 	if wary(): next = row.refuge
 	else: next = _stop_at(game.state.hour)
 	if next == stop and not at_once: return
+	# On a first appearance there is no journey from the invisible
+	# placeholder. Roshan must already be with the caravan, for example.
+	if not visible and stop.get("away", false): at_once = true
 	stop = next
 	_there = false
 	pose("idle")
@@ -69,6 +72,7 @@ func place() -> Vector3:
 
 
 func think(_dt: float) -> void:
+	if game.training and game.training.master==self: return
 	if not up() or gone_away or with_me or is_in_group("brawlers"): return
 	keep_hours(false)
 	if walking() or _there: return

@@ -15,23 +15,26 @@ const LEAST := -5
 const MOST := 10
 ## Seconds of the game's clock until a person can be courted, or given to, again.
 const AGAIN := 480.0
-const ASK := 6
-const WED := 9
 const PRESENTS := ["haws", "ribbon", "strings", "bun", "medicine", "hairpin"]
 
 var game: Node3D
 var book: Dictionary
 var confidences: Dictionary
+var visits: RefCounted
 
 
 func setup(of: Node3D) -> void:
 	game = of
 	book = game.story.read("regards")
 	confidences = game.story.read("confidences")
+	visits = preload("res://game/people/visits.gd").new(game)
 
 
 func much(id: String) -> int:
-	return int(game.state.bonds.get(id, 0))
+	var standing := int(game.state.bonds.get(id, 0))
+	# Help can buy goodwill quickly. Only personal history makes people close.
+	if loved(id) or not visits.paths.has(id): return standing
+	return mini(standing, 1 + 2 * visits.chapter(id))
 
 
 func loved(id: String) -> bool:
@@ -56,18 +59,30 @@ func word(id: String) -> String:
 	return ["knows you", "knows you", "likes you", "likes you", "trusts you", "trusts you", "close", "close", "very close", "very close", "very close"][n]
 
 
-## What would bring him further with her or him, in a sentence.
 func next(id: String) -> String:
-	var row: Dictionary = book.get(id, {})
-	if game.state.know(id + ".dead") or row.is_empty(): return ""
-	if much(id) < 0: return "Say sorry, or bring a present."
-	if row.get("court", false) and not open(id): return "Help her first: the mission \"%s\"." % game.missions.row(row.after).title
-	if row.get("court", false):
-		if wed(id): return "You are married."
-		if loved(id): return "To marry her: be very close, bring a jade hairpin, and have a workshop at your hideout." if much(id) < WED or not game.state.has("hairpin", 1) or game.state.tier < 2 else "Ask her to marry you."
-		if row.has("mission"): return "Presents and talk bring you closer. Her side missions do the rest."
-		return "Talk, flirt and bring presents. When she is close to you, ask her to be with you." if much(id) < ASK else "Ask her to be with you."
-	return "Talk, and bring a present now and then."
+	if id == "wen" and game.state.know("wen.angry"): return "Wen asked for space after Lin’s death."
+	if not book.has(id) or game.state.know(id + ".dead"): return ""
+	if much(id) < 0: return "Make amends in person. It may take more than one visit."
+	var row: Dictionary = book[id]
+	if id == "qing" and game.state.know("qing.against"): return "Her report names you. Give her space."
+	if visits.ready(id): return visits.clue(id)
+	if row.has("after") and not open(id) and row.after == visits.paths[id].after[0]: return "Help first in “%s”." % game.missions.row(row.after).title
+	if wed(id): return "You are married."
+	if loved(id):
+		if visits.chapter(id) < 4: return visits.clue(id)
+		if not visits.propose(id): return visits.later()
+		return "You can propose. Bring a jade hairpin and have a workshop ready at home."
+	if visits.invitation(id):
+		if row.has("mission"):
+			var job: Dictionary = game.missions.row(row.mission)
+			if game.missions.act() < job.act: return "There’ll be time to talk in Act III."
+			if game.missions.doing(row.mission):
+				if id == "su": return "Come by the teahouse after 19:00, before midnight."
+				return "There’s something she wants to ask you. See “%s”." % job.title
+			return "Look for an invitation in “%s”." % job.title
+		if open(id): return "Visit in person. Under Personal you can talk about a future together."
+	if row.get("court", false) and visits.chapter(id) >= 3 and not game.state.know(id + ".friend"): return visits.later()
+	return visits.clue(id)
 
 
 ## Has she got to know him well enough for that? See `after`.
@@ -82,11 +97,15 @@ func _row(id: String) -> Dictionary:
 
 
 func _may(id: String, what: String) -> bool:
+	if what in ["chat","flirt","gift"]: return visits._beyond(id, "gesture")
+	if what in ["perk", "sorry"]: return int(_row(id).get(what + "_day", -1)) != game.state.day
 	return game.state.elapsed - float(_row(id).get(what, -1e9)) > AGAIN
 
 
 func _did(id: String, what: String) -> void:
 	_row(id)[what] = game.state.elapsed
+	if what in ["chat","flirt","gift"]: visits.mark(id, "gesture")
+	if what in ["perk","sorry"]: _row(id)[what + "_day"] = game.state.day
 
 
 func move(id: String, by: int) -> void:
@@ -97,8 +116,11 @@ func move(id: String, by: int) -> void:
 
 ## What he can say beside the story, as one choice more.
 func offers(id: String) -> Array:
+	if id == "wen" and game.state.know("wen.angry"): return []
 	if not book.has(id) or not (game.state.know(id + ".met") or game.state.bonds.has(id)): return []
-	return [{"say": "(Personal)", "act": menu.bind(id, "")}]
+	var out: Array = [{"say": "(Personal)", "act": menu.bind(id, "")}]
+	if visits.ready(id): out.push_front(visits.offer(id))
+	return out
 
 
 ## If she has heard of another from somebody else, that comes first.
@@ -130,21 +152,27 @@ func menu(id: String, line: String) -> void:
 	var out: Array = []
 	var n := much(id)
 	if n < 0:
+		if not _may(id, "sorry"):
+			game.say_own("I heard you. Give me a little time.", [{"say": "Go", "act": game.speak.bind("")}])
+			return
 		out.append({"say": "Say sorry", "act": _sorry.bind(id)})
 		if game.state.has("coin", 5): out.append({"say": "Say sorry, and give 5 coins", "act": _sorry.bind(id, 5)})
 	else:
+		if visits.ready(id): out.append(visits.offer(id))
 		if loved(id): out.append({"say": "Kiss her", "act": _kiss.bind(id)})
 		if loved(id) and may_stay(): out.append({"say": "Stay the night", "act": _stay.bind(id)})
 		if _may(id, "chat"): out.append({"say": "Talk for a while", "act": _chat.bind(id)})
-		if open(id) and not loved(id) and _may(id, "flirt"): out.append({"say": "Flirt", "act": _flirt.bind(id)})
+		if open(id) and not loved(id) and not game.state.know(id + ".friend") and visits.chapter(id) >= 2 and _may(id, "flirt") and not (id == "qing" and not game.state.know("qing.with")): out.append({"say": "Flirt", "act": _flirt.bind(id)})
 		if row.has("perk") and (open(id) or not row.has("after")) and (loved(id) or n >= int(row.perk.get("from", 99))) and _may(id, "perk"): out.append({"say": row.perk.say, "act": _perk.bind(id)})
 		for other: String in loves():
 			if loved(id) and other != id and not game.state.know("told.%s.%s" % [id, other]): out.append({"say": "Tell her about %s" % _name(other), "act": _tell.bind(id, other)})
-		if open(id) and not row.has("mission") and not loved(id) and n >= ASK: out.append({"say": "Ask her to be with you", "act": _ask.bind(id)})
-		if loved(id) and not wed(id) and n >= WED: out.append({"say": "Ask her to marry you", "act": _marry.bind(id)})
-		if row.has("boat") and n >= 2: for place: Array in row.boat: out.append({"say": place[0], "act": _sail.bind(place)})
-	if _may(id, "gift"): for item: String in PRESENTS:
-		if game.state.has(item, 1): out.append({"say": "Give a present: %s" % game.story.goods.items[item].name.to_lower(), "act": _give.bind(id, item)})
+		if open(id) and not row.has("mission") and visits.invitation(id): out.append({"say": "Talk about the two of you", "act": _invite.bind(id)})
+		if visits.propose(id): out.append({"say": "Ask her to marry you", "act": _marry.bind(id)})
+		if row.has("boat") and (n >= 2 or game.missions.done("magistrate")): for place: Array in row.boat: out.append({"say": place[0], "act": _sail.bind(place)})
+	if n >= 0 and _may(id, "gift"): for item: String in PRESENTS:
+		if item == "haws" and game.missions.doing("haws") and not game.state.has(item,2): continue
+		if item == "strings" and game.missions.doing("strings") and not game.state.has(item,2): continue
+		if game.state.has(item, 1): out.append({"say": "Give a present · %s" % game.story.goods.items[item].name.to_lower(), "act": _give.bind(id, item)})
 	out.append({"say": "Go", "act": game.speak.bind("")})
 	game.say_own(line if line != "" else _greets(id), out)
 
@@ -153,39 +181,31 @@ func _greets(id: String) -> String:
 	var n := much(id)
 	if n < 0: return "I have nothing to say to you."
 	if loved(id): return book[id].get("love", "There you are.")
-	return book[id].hello[0 if n < 3 else (1 if n < 6 else 2)]
+	var hello: Array = book[id].hello
+	return hello[mini(hello.size() - 1, 0 if n < 3 else (1 if n < 6 else 2))]
 
 
 func _chat(id: String) -> void:
 	_did(id, "chat")
-	# Talk alone brings two people only so far.
-	if much(id) < 4: move(id, 1)
 	menu(id, book[id].chat[int(_row(id).get("chats", 0)) % book[id].chat.size()])
 	_row(id).chats = int(_row(id).get("chats", 0)) + 1
 
 
-## Too soon it is only awkward, and the second time worse than that.
 func _flirt(id: String) -> void:
 	_did(id, "flirt")
-	var n := much(id)
-	var row: Dictionary = book[id]
-	if n < 2:
-		if _row(id).get("fresh", false): move(id, -1)
-		_row(id).fresh = true
-		menu(id, row.flirt[0])
-		return
-	move(id, 1)
-	menu(id, row.flirt[1 if n < 5 else 2])
+	menu(id, book[id].flirt[2 if visits.chapter(id) >= 3 else 1])
 
 
 func _give(id: String, item: String) -> void:
+	if not _may(id,"gift") or not game.state.has(item): return
 	_did(id, "gift")
 	game.state.give(item, -1)
 	game.cues.play("cloth")
 	var likes: Dictionary = book[id].get("likes", {})
-	move(id, int(likes.get(item, 1)))
 	if likes.has(item): _row(id)["knows_" + item] = true
-	menu(id, book[id].gift[0 if likes.has(item) else 1])
+	if item == "ribbon" and id in ["su","lan"]:
+		menu(id, game.story.talks[id].nodes.ribbon.say)
+	else: menu(id, book[id].gift[0 if likes.has(item) else 1])
 
 
 func _sorry(id: String, coins := 0) -> void:
@@ -194,7 +214,7 @@ func _sorry(id: String, coins := 0) -> void:
 		menu(id, "You said that already. Show me.")
 		return
 	_did(id, "sorry")
-	move(id, 2 if coins > 0 else 1)
+	move(id, mini(-much(id), 2 if coins > 0 else 1))
 	menu(id, "Fine. I heard you." if much(id) >= 0 else "I heard you. It isn't enough yet.")
 
 
@@ -203,11 +223,28 @@ func _tell(id: String, other: String) -> void:
 	menu(id, book[id].other)
 
 
+func _invite(id: String) -> void:
+	if not visits.invitation(id): return
+	var words: Array = visits.paths[id].invite
+	game.say_own(words[0], [
+		{"say": words[1], "act": _ask.bind(id)},
+		{"say": "I want us to stay friends.", "act": _friends.bind(id)},
+		{"say": "Give me a little time.", "act": game.speak.bind("")}])
+
+
+func _friends(id: String) -> void:
+	game.state.facts[id + ".friend"] = true
+	menu(id, "I’m glad you told me. Come back soon.")
+
+
 func _ask(id: String) -> void:
+	if not visits.invitation(id) or not open(id) or not visits.paths[id].has("invite"): return
 	game.state.facts["love." + id] = true
+	visits.mark(id, "commitment")
+	_did(id, "since")
 	move(id, 2)
-	game.tales.append("kiss_" + id)
-	menu(id, book[id].yes)
+	game.tales.append("qing_yes" if id=="qing" else "kiss_" + id)
+	menu(id, visits.paths[id].invite[2])
 
 
 ## She kisses him, and he feels better for it: the better she knows him, the more.
@@ -228,6 +265,7 @@ func _stay(id: String) -> void:
 
 
 func _marry(id: String) -> void:
+	if not visits.propose(id): return
 	if game.state.tier < 2:
 		menu(id, "Where would we live? Build us something with a proper roof first.")
 		return
@@ -251,9 +289,18 @@ func _marry(id: String) -> void:
 
 
 func _perk(id: String) -> void:
+	var help: Dictionary = book[id].perk
+	if help.has("hours") and (not game.story.calm or game.watch.hunted()):
+		menu(id, "The watch is here. Come back later.")
+		return
 	_did(id, "perk")
-	game.story.apply(book[id].perk["do"])
-	menu(id, book[id].perk.line)
+	game.story.apply(help["do"])
+	if help.has("hours"):
+		game.speak("")
+		game.wait_until(game.state.hour + float(help.hours), false)
+		game.note(help.line)
+		return
+	menu(id, help.line)
 
 
 ## By boat, for whoever has a friend with one.
@@ -279,25 +326,15 @@ func shame() -> void:
 
 ## Since when they are together, for those who have not heard of it.
 func tick() -> void:
-	for id: String in loves(): if not _row(id).has("since"): _did(id, "since")
+	for id: String in loves():
+		if _row(id).has("since"): continue
+		_did(id, "since")
+		visits.mark(id, "commitment")
 
 
 # ----------------------------------------------------------------- the scenes
 
-## The four changes of standing in word(). A favour at a distance comes
-## up when the two next meet. Only one conversation per visit, in order.
-func goodbye(who: Node3D) -> void:
-	if not who.is_in_group("figures") or not who.up() or not game.story.calm: return
-	var id: String = who.row.id
-	if not confidences.has(id) or game.state.know(id + ".dead"): return
-	if who.global_position.distance_to(game.player.global_position) > 4.0: return
-	for i in confidences[id].size():
-		var level: int = (i + 1) * 2
-		if much(id) < level: break
-		var key := "confidence_%s_%d" % [id, level]
-		if not game.cinema.has(key) or game.state.know(key): continue
-		if key not in game.endings and key not in game.tales: game.endings.append(key)
-		break
+## Topic chosen by the player. The fact is written only at the end of the scene.
 
 
 func _confidences(scenes: Dictionary, id: String) -> void:
@@ -308,7 +345,7 @@ func _confidences(scenes: Dictionary, id: String) -> void:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		# Keep the camera on the same side of the eyeline across the reverse.
 		scenes[key] = {"place": "", "quiet": true, "cast": {"me": {"me": true}, id: {"who": id}},
-			"only": ["!" + id + ".dead", "!" + key], "then": ["fact " + key], "shots": [
+			"only": ["!" + id + ".dead", "!" + key], "then": ["fact " + key], "visit": [id, i + 1], "shots": [
 			{"time": 1.6, "fade": "in", "put": [["me", [0, 1.2], 180, "idle"], [id, [0, 0], 0, "idle"]],
 				"eyes": [["me", id], [id, "me"]], "cam": {"from": [side * 2.2, 1.6, 1.2], "to": [side * 1.9, 1.5, 1.1], "look": [0, 1.38, 0.6], "fov": 42}},
 			{"cam": {"from": [side * 0.64, 1.56, 1.49], "look": id, "fov": 32}, "says": [[id, lines[0]]]},
@@ -331,7 +368,7 @@ func scenes_for(book_: Dictionary) -> void:
 			{"time": 4.6, "put": [["me", [0, 0.40], 180, "hold_her"], [id, [0, 0], 0, "hold_him"]], "cam": {"from": [-1.35, 1.56, 0.75], "to": [-1.0, 1.55, 0.35], "look": [0, 1.52, 0.2], "fov": 26}, "lamp": 4.6},
 			{"time": 3.4, "fade": "out", "cue": [[1.1, "lamp_out"], [2.0, "door_shut"]], "cam": {"from": [2.2, 1.6, 2.6], "to": [2.5, 2.0, 3.2], "look": [0, 1.5, 0.2], "fov": 34}, "lamp": 2.2}]}
 		book_["morning_" + id] = {"place": "", "quiet": true, "hour": 6.3, "cast": cast, "shots": [
-			{"time": 3.4, "fade": "in", "put": [["me", [0.34, 0.1], 200, "idle"], [id, [-0.34, 0], 165, "idle"]], "cam": {"from": [1.6, 1.6, 2.4], "to": [1.35, 1.58, 2.1], "look": [0, 1.4, 0], "fov": 42}},
+			{"time": 3.4, "fade": "in", "put": [["me", [0.34, 0.1], 200, "idle"], [id, [-0.34, 0], 165, "idle"]], "cam": {"from": [0.92, 1.56, 1.67], "to": [0.86, 1.55, 1.54], "look": [0, 1.41, 0], "fov": 46}},
 			{"put": [["me", [0, 0.62], 180, "idle"], [id, [0, 0], 0, "idle"]], "eyes": [["me", id], [id, "me"]], "cam": {"from": [0.8, 1.6, 1.4], "to": [0.7, 1.58, 1.2], "look": [0, 1.5, 0], "fov": 30}, "says": [[id, book[id].morning]]},
 			{"time": 3.8, "fade": "out", "put": [["me", [0, 0.40], 180, "hold_her"], [id, [0, 0], 0, "hold_him"]], "cam": {"from": [1.35, 1.56, 0.75], "to": [1.7, 1.62, 1.3], "look": [0, 1.5, 0.2], "fov": 30}}]}
 		var guests := {"me": {"me": true}, id: {"who": id}, "m": {"role": "elder", "seed": 201, "name": "The matchmaker"}}

@@ -22,9 +22,19 @@ func price(item: String, buying: bool) -> int:
 	return maxi(1, ceili(worth)) if buying else maxi(1, floori(worth * 0.5))
 
 
+## Ma sets aside the first pair of haws and a set of strings in return
+## for work, even when Tang spent his last coins settling Mei's bill.
+func credited(item: String) -> bool:
+	if item not in ["haws", "strings"] or story.missions == null: return false
+	return not state.missions.get("original_river",false) and story.missions.doing(item) and not state.has(item) and not state.know("paid." + item) and not state.know("su.strings" if item == "strings" else "lan.haws")
+
+
 func buy(item: String) -> bool:
-	var cost := price(item, true)
-	if not state.has("coin", cost): return false
+	if story.missions != null and not story.missions.needs_lesson(item).is_empty(): return false
+	var account := credited(item)
+	var cost := 0 if account else price(item, true)
+	if account: state.facts["paid." + item] = true
+	if cost > 0 and not state.has("coin", cost): return false
 	state.give("coin", -cost)
 	state.give(item, int(story.goods.items[item].lot))
 	return true
@@ -39,7 +49,20 @@ func sell(item: String) -> bool:
 	return true
 
 
+func lesson() -> bool:
+	return story.missions != null and story.missions.doing("night_shift") and story.missions.step_of("night_shift").id == "make" and not state.know("ford.made")
+
+
+func shown(r: Dictionary) -> bool:
+	if lesson(): return r.gives.has("cracker")
+	if story.missions == null or state.missions.get("original_levy", false) or state.missions.get("before_field_ride", false): return true
+	if story.missions.doing("warm_room") or (story.missions.done("warm_room") and not story.missions.done("thunder")):
+		return state.know("ford.made") and r.gives.has("cracker")
+	return true
+
+
 func recipe_open(r: Dictionary) -> bool:
+	if not shown(r): return false
 	return state.tier >= int(r.get("tier", 0)) and story.holds(r.get("when", []))
 
 
@@ -63,6 +86,7 @@ func make(r: Dictionary) -> bool:
 	if not can_make(r): return false
 	var takes := cost(r)
 	for item: String in takes: state.give(item, -takes[item])
+	if r.gives.has("cracker") and lesson(): state.facts["ford.made"] = true
 	for item: String in r.gives:
 		if item == "armor": state.armor = minf(100.0, state.armor + float(r.gives[item]))
 		elif item == "health": state.health = minf(state.full(), state.health + float(r.gives[item]))

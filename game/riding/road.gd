@@ -21,7 +21,7 @@ func traffic(me: Vector3) -> void:
 	if way[at].distance_to(me) > 170.0: return
 	var hour: float = game.state.hour
 	var want := TRAFFIC if game.state.between(hour, 6.0, 18.5) else (1 if game.state.between(hour, 5.0, 21.0) else 0)
-	var have: int = riding.folk.filter(func(f: Node3D) -> bool: return is_instance_valid(f) and f.job == "rider" and f.up()).size()
+	var have: int = riding.folk.filter(func(f: Variant) -> bool: return is_instance_valid(f) and not f.is_queued_for_deletion() and f.job == "rider" and f.up()).size()
 	if have >= want: return
 	# From round a bend, some way ahead or behind.
 	var step: int = riding._rng.randi_range(45, 85) * (1 if riding._rng.randf() < 0.65 else -1)

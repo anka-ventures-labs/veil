@@ -42,4 +42,8 @@ if __name__ == "__main__":
             continue
         name = sheet.relative_to(copy).as_posix()
         cap = next((size for folder, size in CAPS.items() if name.startswith(folder)), 2048)
+        # Unchanged imports keep their cached, copy-on-write textures.
+        with Image.open(sheet.with_suffix("")) as source:
+            if max(source.size) <= cap:
+                continue
         sheet.write_text(re.sub(r"process/size_limit=\d+", f"process/size_limit={cap}", text))

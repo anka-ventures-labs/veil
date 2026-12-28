@@ -473,7 +473,14 @@ func _turnaround() -> void:
 	h.red = false
 	check(f.counter() and h.striking < 0.0 and h.grit == before, "deflect before the returning fist lands")
 	check(f.approaching(h) and not f._next, "counter replaces the old attack and queued input")
-	await seconds(0.24)
+	# A full reversal takes longer than a return to the front. Assert
+	# both sides of the contact frame, regardless of the planted foot.
+	var frames := 0
+	while f._lands > 0.0 and frames < 26:
+		check(h.grit == before and g.grit == g.full_grit(), "no counter damage before contact")
+		await physics_frame
+		frames += 1
+	check(frames > 0 and frames <= 25 and f._lands <= 0.0, "the turning counter lands in time", [frames, f._lands])
 	game.reach.look()
 	check(game.reach.grip.get("who") == h, "the returning strike opens a grab")
 	check(h.grit == before - 26.0 and g.grit == g.full_grit(), "only the attacker takes the counter")
@@ -662,8 +669,14 @@ func _switches() -> void:
 		check(clip == ("turn_left" if total > 0 else "turn_right"), "the outside fist follows the turn", clip)
 		check(swivel < 0.12, "the camera holds its axis during the switch", swivel)
 		var wrist: Vector3 = rig.limb("R Hand" if total > 0 else "L Hand")
-		var miss := wrist.distance_to(h.global_position + Vector3.UP * 1.46)
-		check(f.last == h and h.grit == h.full_grit() - 32.0 and miss < 0.34, "the second punch lands once with its original damage", miss)
+		# A turning guard can have his head 10 cm off the root axis.
+		# Measure both the wrist and the delivered knuckle at the actual
+		# face, including the offset from the knuckle to the jaw.
+		var face: Vector3 = h.person.head() - Vector3.UP * .043
+		var miss := wrist.distance_to(face)
+		var fist: float = h.struck_on.distance_to(face)
+		check(miss < .30 and fist < .20 and fist < miss, "the turning fist meets the moving head", [degrees, miss, fist])
+		check(f.last == h and h.grit == h.full_grit() - 32.0, "the second punch lands once with its original damage", h.grit)
 
 
 func _break_turn() -> void:
@@ -781,8 +794,11 @@ func _hit_time() -> void:
 
 func _footwork() -> void:
 	part("The weight goes through the planted shoe")
-	for kick in [false, true]:
-		var g := await ring(1.46)
+	# Keep the short entry, and also start a kick a full step outside
+	# its fitted reach. At 1.46 m the heel only needs a 19 cm step.
+	for trial: Array in [[false, 1.46], [true, 1.64], [true, 1.46]]:
+		var kick: bool = trial[0]
+		var g := await ring(trial[1])
 		g._reload = 30.0
 		var p: Node3D = game.player
 		var rig: Node3D = p.person
@@ -813,7 +829,12 @@ func _footwork() -> void:
 		# A held guard starts crouched already. Measure the drive from
 		# the lowest point in the step up to the frame of extension.
 		check(hip.y - low > 0.034 and forward > 0.08, "drive up from the loaded legs and over the front foot", [hip.y - low, forward])
-		check(travel < 0.11 and start.distance_to(p.global_position) > 0.28, "movement comes from stepping, with little drift close to the floor", travel)
+		var step_length := start.distance_to(p.global_position)
+		check(travel < 0.11, "little drift close to the floor", travel)
+		if kick and trial[1] < 1.5:
+			check(absf(step_length - (trial[1] - f._spacing)) < .024, "short kick stops at fitted reach", step_length)
+		else:
+			check(step_length > .28, "movement comes from stepping", step_length)
 		if kick: check(rig.limb("R Foot").y - start.y > 0.91, "plant correction leaves the striking leg free")
 		await seconds(0.075)
 		check(rig.limb("L Foot").distance_to(planted) < 0.04, "the support foot holds through recoil")

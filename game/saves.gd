@@ -90,7 +90,93 @@ static func bring_up(data: Dictionary, today: int) -> Dictionary:
 	if data.version < 7: _to_capital(data)
 	# A save with the new missions must not open in a build without them.
 	if data.version < 8: data.version = 8
+	if data.version < 9 and today >= 9: _to_stone_ford(data)
+	if data.version < 10 and today >= 10: _to_schools(data)
+	# Older releases do not understand an in-progress archery lesson.
+	if data.version < 11 and today >= 11:
+		data.version = 11
+		data.state.version = 11
+	if data.version < 12 and today >= 12:
+		data.version = 12
+		data.state.version = 12
+		# A visit to the levy post cannot be inserted after its outcome.
+		# Keep a running story's original route after Cloud's first ride.
+		var m: Dictionary = data.state.get("missions", {})
+		var seen: Array = m.get("done",[]) + m.get("at",{}).keys()
+		if m.get("before_field_ride",false) or int(m.get("act",0)) >= 2 or "first_horse" in m.get("done",[]) or seen.any(func(id:String)->bool:return id in ["red_thread","fen_tools","open_hand","mountain_kept","thunder","barrow","zhen_herbs","short_iron"]):
+			m.original_levy = true
+	if data.version < 13 and today >= 13:
+		data.version = 13
+		data.state.version = 13
+		# Numerical steps in a running case cannot be reinterpreted.
+		# The walk to Lingzhou is unchanged. The new order starts with Su.
+		var m: Dictionary = data.state.get("missions", {})
+		var begun: Array = m.get("done", []) + m.get("at", {}).keys()
+		if int(m.get("act", 1)) > 2 or "barrow" in m.get("done", []) or begun.any(func(id:String)->bool: return id in ["teahouse", "second_column", "magistrate", "knot", "names", "one_part", "only_door", "mei_debt", "old_master", "turning_gate", "still_water", "haws", "ledge", "little_fish", "hua_pin", "measure", "stamp", "third_spear", "strings", "canal_walk"]):
+			m.original_river = true
+	if data.version < 14 and today >= 14:
+		data.version = 14
+		data.state.version = 14
+		var m: Dictionary = data.state.get("missions", {})
+		if int(m.get("act", 1)) >= 3 or "only_door" in m.get("done",[]) or m.get("at",{}).has("border_road"):
+			m.original_frontier = true
+	if data.version < 15 and today >= 15:
+		data.version = 15
+		data.state.version = 15
+		var m: Dictionary = data.state.get("missions", {})
+		# In the old sequence Qing's report could already be running
+		# beside the boat journey. Keep both of those step indices.
+		if int(m.get("act", 1)) >= 4 or "nine_letters" in m.get("done", []) or m.get("at", {}).has("river_road"):
+			m.original_capital = true
+	if data.version < 16 and today >= 16:
+		data.version = 16
+		data.state.version = 16
+		var m: Dictionary = data.state.get("missions", {})
+		# The register and wagon list used to run alongside the capital.
+		# Preserve a live route, its choices and its time at the palace.
+		var seen: Array = m.get("at", {}).keys() + m.get("done", [])
+		if int(m.get("act", 1)) >= 5 or "steward" in m.get("done", []) or seen.any(func(id: String) -> bool: return id in ["receipts","witnesses","seed_return","owens_letter","empty_granary","chair","weather"]):
+			m.original_palace = true
 	return data
+
+
+## Preserve the old counter and paid qigong, without marking the new
+## partner lessons complete. A player can still visit each school.
+static func _to_schools(data: Dictionary) -> void:
+	data.version = 10
+	var s: Dictionary = data.state
+	s.version = 10
+	var facts: Dictionary = s.get("facts", {})
+	if facts.get("move.elbow", false) or "old_master" in s.get("missions", {}).get("done", []):
+		facts["move.counter"] = true
+	for id: String in ["body","iron","breath"]:
+		if int(s.get("training",{}).get(id,0)) > 0: facts["school.breath"] = true
+	s.facts = facts
+
+
+## Keep old campaigns exactly where their owner left them. A scene that
+## has already happened closes the preceding branch of the new opening.
+## Do not invent a discovery, a conversation, or its relationship reward.
+static func _to_stone_ford(data: Dictionary) -> void:
+	data.version = 9
+	var s: Dictionary = data.state
+	s.version = 9
+	var m: Dictionary = s.get("missions", {})
+	if m.is_empty(): return
+	var reached: Array = m.get("at", {}).keys() + m.get("done", [])
+	if m.get("next", "") != "": reached.append(m.next)
+	var past_farm: bool = int(m.get("act", 0)) >= 2 or "thunder" in reached or "mountain_kept" in reached
+	if past_farm or "two_of_you" in reached: m.before_roll_call = true
+	if past_farm:
+		m.before_field_ride = true
+		# Preserve access if the old player already rode a horse, or is
+		# on the frontier where Lan can no longer supervise the first ride.
+		if s.get("facts", {}).get("did.mounted", false) or int(m.get("act", 0)) >= 3:
+			if not s.has("facts"): s.facts = {}
+			s.facts["horse.trained"] = true
+	# The previous call, race and stable steps gained two preceding
+	# stops in the field. A rider already past them resumes the right one.
+	if int(m.get("at", {}).get("first_horse", -1)) >= 3: m.at.first_horse += 2
 
 
 ## Before the campaign there was a city and no story. Whoever played in it has

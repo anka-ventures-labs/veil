@@ -21,9 +21,7 @@ level is y = 0. Colours are linear unless a name says otherwise.
 ## Rules
 
 - Start each visible thing from a photograph, scan, survey, manual or published
-  dimension, and write the source beside the number. Add outside files to
-  `docs/SOURCES.md` with creator, licence and link. CC0, MIT, CC BY and public
-  domain only. No share-alike, non-commercial or unclear terms.
+  dimension, and record outside sources in `docs/SOURCES.md`.
 - A place exists once, in its plan (`city/plan.json`, `places/<id>/plan.json`). Meshes, contact, navigation, map
   and AI all read it.
 - Reusable systems are written so they could move to Atum World: no place

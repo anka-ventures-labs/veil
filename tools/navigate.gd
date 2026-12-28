@@ -54,7 +54,9 @@ func _town(world: Node3D) -> int:
 	mesh.filter_baking_aabb = AABB(Vector3(town.position.x, -1.0 if site.streets else -4.0, town.position.y), Vector3(town.size.x, site.ways_high + 1.0 if site.streets else 17.0, town.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	source.add_faces(world.ground.mesh.get_faces() if site.streets else world.country.around(town.grow(4.0)), Transform3D.IDENTITY)
-	if not site.streets or not site.ground.is_empty(): _stand(world, source, true)
+	# Lingzhou also has collision shapes on its barrels, lamps and gate
+	# lions. Both the gold line and walkers need to go round them.
+	_stand(world, source, true)
 	for stuff: String in world.city.solids: source.add_faces(world.city.solids[stuff], Transform3D.IDENTITY)
 	# Nobody is led onto ground that is sealed for now.
 	for s: Dictionary in site.sealed:
@@ -187,6 +189,15 @@ func _stand(world: Node3D, source: NavigationMeshSourceGeometryData3D, within :=
 		for t: Array in world.plan.wood[kind]:
 			if by_way.has(Vector2i(floori(t[0] / 4.0), floori(t[2] / 4.0))): round_.call(Vector3(t[0], t[1], t[2]), Vector2.ONE * (Trees.solid(kind, int(t[5])).radius + room), 0.0)
 	for s: Vector4 in world.rocks.solids: if town.has_point(Vector2(s.x, s.y)) == within: round_.call(Vector3(s.x, s.w - 0.5, s.y), Vector2.ONE * (s.z + room), 0.4)
+	# Chests are marked separately from scenery. Keep the starting
+	# spaces clear too, including the chest on the way from the
+	# ferry steps to the muster book. Leave a shoulder's width.
+	if within and site.streets:
+		const Chest := preload("res://game/chests.gd")
+		var half:=Vector2(Chest.BOX.x,Chest.BOX.z)*Chest.LARGE*.5+Vector2.ONE*(room+.14)
+		for box:Dictionary in world.marks("chest"):
+			if town.has_point(Vector2(box.at.x,box.at.z)):
+				round_.call(box.at,half,box.yaw)
 	for p: Dictionary in world.plan.props:
 		var name: String = Dressing.ALSO.get(p.name, p.name)
 		if not outside.call(p.at) or p.has("float") or not Props.has(name) or Props.solid(name) == null: continue
@@ -206,4 +217,59 @@ func _bake(mesh: NavigationMesh, source: NavigationMeshSourceGeometryData3D, pat
 	# One map takes meshes of one cell only. The corners lie on both grids.
 	mesh.cell_size = 0.2
 	mesh.agent_radius = 0.4
+	if path == "res://city/navigation.res": _clean_steps(mesh)
 	return ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
+
+
+## At one stair Recast can lay a second surface across a finished one.
+## Only discard a fan if all of its rim edges already meet two other
+## triangles. Collapse coincident samples (a few millimetres apart)
+## before counting. Never remove a lone triangle for being small.
+func _clean_steps(mesh: NavigationMesh) -> void:
+	var points: PackedVector3Array = mesh.vertices
+	var at := {}
+	var index: Array[int] = []
+	var keep := PackedVector3Array()
+	for v: Vector3 in points:
+		var key := Vector3i((v * 100.).floor())
+		if at.has(key) and v.distance_to(keep[at[key]]) < .01:
+			index.append(at[key])
+		else:
+			at[key] = keep.size()
+			index.append(keep.size())
+			keep.append(v)
+	var edges := {}
+	var around := {}
+	var triangles: Array[PackedInt32Array] = []
+	for i in mesh.get_polygon_count():
+		var face: PackedInt32Array = mesh.get_polygon(i)
+		if face.size() != 3: return
+		for k in 3: face[k] = index[face[k]]
+		if face[0] == face[1] or face[1] == face[2] or face[2] == face[0]: continue
+		for k in 3:
+			var a := face[k]
+			var b := face[(k + 1) % 3]
+			var edge := Vector2i(mini(a,b), maxi(a,b))
+			edges[edge] = edges.get(edge, 0) + 1
+			if not around.has(a): around[a] = []
+			around[a].append(triangles.size())
+		triangles.append(face)
+	var omit := {}
+	for centre: int in around:
+		if around[centre].size() < 3: continue
+		var doubled := true
+		for i: int in around[centre]:
+			var face: PackedInt32Array = triangles[i]
+			var k := face.find(centre)
+			var a := face[(k + 1) % 3]
+			var b := face[(k + 2) % 3]
+			if edges[Vector2i(mini(a,b), maxi(a,b))] < 3 or edges[Vector2i(mini(a,centre),maxi(a,centre))] != 2:
+				doubled = false
+				break
+		if doubled:
+			for i: int in around[centre]: omit[i] = true
+	mesh.clear_polygons()
+	mesh.vertices = keep
+	for i in triangles.size():
+		if not omit.has(i): mesh.add_polygon(triangles[i])
+	print("Market walkways: %d coincident points, %d duplicate faces, %d remaining" % [points.size()-keep.size(),omit.size(),mesh.get_polygon_count()])

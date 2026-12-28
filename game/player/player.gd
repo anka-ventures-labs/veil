@@ -120,10 +120,13 @@ func _has_knife() -> bool:
 
 
 ## A blow or a bolt from somebody, which may be blocked or stepped out of.
-func struck_at(amount: float, from: Vector3, red := false, brawl := false) -> bool:
+func struck_at(amount: float, from: Vector3, red := false, brawl := false, zone := "") -> bool:
 	var much: float = game.fight.takes(from, red)
 	if much <= 0.0: return false
-	hurt(amount * much, from, brawl)
+	# The same decision owns the damage, animation and sound. Breaking
+	# through a tired guard (.7) must still read as a clean hit.
+	var guarded: bool = zone != "" and game.fight.absorbed
+	hurt(amount * much, from, brawl, "guard" if guarded else zone)
 	return true
 
 
@@ -131,7 +134,7 @@ func dress(clothes: String) -> void:
 	if person == null:
 		person = game.make_person("player", 1)
 		add_child(person)
-	person.wear(game.story.goods.clothes[clothes].wear)
+	game.dress_tang(person, game.story.goods.clothes[clothes].wear)
 
 
 func eye() -> Vector3:
@@ -317,7 +320,10 @@ func tick(dt: float) -> void:
 				_until -= dt
 				if _until <= 0.0:
 					var after := _then
-					stop_doing()
+					# A timed change of clothes can finish without climbing out.
+					# If he leaves cover early stop_doing cancels the change.
+					if doing=="hide": _then = Callable()
+					else: stop_doing()
 					if after: after.call()
 			elif wish.length() > 0.5 and doing in ["sit", "pray", "sweep"]: stop_doing()
 	_keep_above()
@@ -361,7 +367,9 @@ func _keep_above() -> void:
 
 func _on_foot(dt: float, wading: bool) -> void:
 	var go := wish.limit_length(1.0)
-	var combat_step: bool = game.fight.busy() or game.fight.pivoting()
+	# While the sleeve is in hand, movement chooses where to send him.
+	# Walking and accelerating here can separate the two bodies before F.
+	var combat_step: bool = game.fight.busy() or game.fight.pivoting() or game.fight.clinched()
 	if combat_step: go = Vector2.ZERO
 	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and not laden() and not winded and go.y < 0.35 and not wading and not game.fight.locked
 	stamina = clampf(stamina + (-dt / (RUNS * game.training.wind()) if running else dt / 9.0), 0.0, 1.0)
@@ -555,6 +563,11 @@ func rope() -> Dictionary:
 			# Not through a vault, an eave or the gate over his head.
 			if not _free_way(foot, top.position, 1.7): continue
 			return {"at": foot, "yaw": atan2(out.x, out.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
+	# The roof above the quay has a slot between the eaves and the outer
+	# wall. A hook over the parapet must reach the street, not that slot.
+	if game.missions.city_lesson and game.state.place == "lingzhou":
+		var back: Dictionary = game.missions.city_lesson.return_line(feet,dir)
+		if not back.is_empty(): return back
 	# Nothing to climb, or only a battlement: then over it and down.
 	for off: float in [0.9, 1.5, 2.2]:
 		var over := feet + dir * off
@@ -672,7 +685,7 @@ func dragged_out() -> void:
 	hurt(8.0, global_position)
 
 
-func hurt(amount: float, from: Vector3, brawl := false) -> void:
+func hurt(amount: float, from: Vector3, brawl := false, zone := "") -> void:
 	if gone: return
 	amount *= game.level().harm * game.training.harm()
 	hurt_by = amount
@@ -682,21 +695,31 @@ func hurt(amount: float, from: Vector3, brawl := false) -> void:
 		game.state.armor -= kept
 		amount -= kept
 	game.state.health = maxf(minf(1.0, game.state.health) if brawl else 0.0, game.state.health - amount)
-	if amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
+	if zone == "" and amount > 6.0 and doing == "" and not armed and not game.fight.busy(): person.act("hit")
 	var known := from != Vector3.ZERO and from != Vector3.INF
 	# It is heard on the side that it came from.
-	game.cues.play("hit", global_position + Vector3(0, 1.4, 0) + ((from - global_position) * Vector3(1, 0, 1)).normalized() * 1.2 if known else global_position)
-	if from != Vector3.ZERO and from != Vector3.INF:
+	if zone == "":
+		game.cues.play("hit", global_position + Vector3(0, 1.4, 0) + ((from - global_position) * Vector3(1, 0, 1)).normalized() * 1.2 if known else global_position)
+	if known and zone == "guard":
+		person._flow.block_recoil()
+	elif known and zone != "":
+		person.reel((global_position - from) * Vector3(1, 0, 1), clampf(hurt_by / 15., .69, 1.8), zone)
+		game.view.punch(.64)
+		game.view.knock(from, clampf(hurt_by / 29., .33, 1.32))
+	elif known:
 		person.reel((global_position - from) * Vector3(1, 0, 1), clampf(amount / 14.0, 0.5, 1.8), "side" if randf() < 0.5 else "body")
 		game.view.punch(0.7)
 		game.view.knock(from, clampf(amount / 26.0, 0.4, 1.4))
 		game.stop_short(0.07)
-	game.fight.broken()
+	if zone != "guard": game.fight.broken()
 	if doing == "ride": game.riding.struck(amount, from)
 	if doing in ["dress", "take", "sit", "pray", "sweep"]: stop_doing()
 	if holding: game.reach.grab.let_go()
 	struck.emit(from)
 	if brawl and game.state.health <= 1.0:
+		if game.sparring:
+			fell.emit()
+			return
 		game.brawls.stop()
 		game.note("They leave you bruised and walk away.")
 	elif game.state.health <= 0.0: fell.emit()

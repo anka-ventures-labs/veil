@@ -5,9 +5,11 @@ extends RefCounted
 const Controls := preload("res://game/controls.gd")
 const Saves := preload("res://game/saves.gd")
 const Settings := preload("res://game/settings.gd")
+const Practice := preload("res://ui/practice.gd")
 const Ink := preload("res://ui/ink.gd")
 
 var game: Node3D
+var _moves_from := "pause"
 var closing: Array[String] = []
 var leaf := 0
 var _from := ""
@@ -19,12 +21,15 @@ func _init(of: Node3D) -> void:
 
 
 func came_from(was: String) -> void:
+	if was in ["practice", "pause", ""]: _moves_from = was
 	if was not in ["settings", "sound", "keys", "slots", "level", "read", "credits", "controls"]: _from = was
 
 
 func title(kind: String) -> String:
 	match kind:
-		"pause": return "Paused"
+		"pause": return Practice.summary(game) if game.sparring else "Paused"
+		"practice": return "Combat practice"
+		"forms": return "Fighting moves"
 		"controls": return "Controls"
 		"settings": return "Settings"
 		"sound": return "Sound and words"
@@ -41,13 +46,14 @@ func title(kind: String) -> String:
 		"clothes": return "What to wear"
 		"stable": return game.riding.here.get("name", "Stable")
 		"talk": return game.talking.get("name", "")
+		"crossing": return "Return to the convoy?" if game.missions.winter.leaving() else "Stay in Stone Ford?"
 		"leave": return "The way out"
 	return kind.capitalize()
 
 
 func corner(kind: String) -> String:
 	if kind in ["settings", "sound", "keys", "level", "credits", "controls"]: return ""
-	if kind == "slots": return ""
+	if kind in ["slots", "practice", "forms"] or game.sparring: return ""
 	return "Day %d    %s    %d coin" % [game.state.day, Ink.clock(game.state.hour), game.state.bag.coin]
 
 
@@ -55,7 +61,11 @@ func rows(kind: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	match kind:
 		"title": _title(out)
-		"pause": _pause(out)
+		"pause":
+			if game.sparring: Practice.paused(game, out)
+			else: _pause(out)
+		"practice": Practice.rounds(game, out)
+		"forms": Practice.moves(game, out, _moves_from)
 		"level":
 			for id: String in Settings.LEVELS: out.append({"label": Settings.LEVELS[id].name, "id": id, "act": game.new_campaign.bind(id)})
 		"slots": _slots(out)
@@ -82,6 +92,9 @@ func rows(kind: String) -> Array[Dictionary]:
 				out.append({"label": c.name, "note": "worn" if id == game.state.worn else ("they are looking for this" if seen else ""), "id": id, "act": game.change_clothes.bind(id)})
 		"talk":
 			for c: Dictionary in game.choices(): out.append({"label": c.say, "act": game.choose.bind(c)})
+		"crossing":
+			out.append({"label":"I still have goodbyes to make", "act":game.open.bind("")})
+			out.append({"label":"Return to the convoy" if game.missions.winter.leaving() else "Stay in Stone Ford", "act":game.missions.winter.confirm})
 		"leave":
 			out.append({"label": "Stay a while longer", "act": func() -> void:
 				game.state.facts.erase("boat.leaving")
@@ -103,6 +116,11 @@ func back(kind: String) -> void:
 			game.settings.write(Controls)
 			game.open("settings")
 		"level": game.open("title")
+		"practice": game.open("pause" if game.sparring else "title")
+		"forms": game.open(_moves_from)
+		"pause":
+			if game.sparring and game.player.gone and not game.ring: return
+			game.open("")
 		"epilogue": _next_leaf()
 		"tale": game.turn_tale()
 		"scene": game.cinema.skip()
@@ -117,13 +135,22 @@ func _title(out: Array[Dictionary]) -> void:
 	# A save from before there was a story starts in the middle of one.
 	var old := last != "" and Saves.before_story(last)
 	if old: out.append({"label": "New campaign", "note": "start of the story", "act": game.open.bind("level")})
-	if last != "": out.append({"label": "Continue", "note": _when(last), "act": game.load_save.bind(last)})
+	if last != "":
+		var info := Saves.headline(last)
+		if info.get("ending", false):
+			var stamp: String = info.get("last_call", "")
+			if not stamp.is_empty() and Saves.headline("storm").get("last_call", "") == stamp:
+				out.append({"label":"Before the last choice", "note":_when("storm"), "act":game.load_save.bind("storm")})
+			out.append({"label":"Replay the ending", "note":_when(last), "act":game.load_save.bind(last)})
+		else: out.append({"label":"Continue", "note":_when(last), "act":game.load_save.bind(last)})
 	if not old: out.append({"label": "New campaign", "act": game.open.bind("level")})
+	out.append({"label": "Combat practice", "act": game.open.bind("practice")})
+	out.append({"label": "Replay opening", "note": "keeps your saves", "act": game.replay_opening})
 	if last != "": out.append({"label": "Load", "act": _open_slots.bind("load")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Credits", "act": game.open.bind("credits")})
-	out.append({"label": "Quit", "act": game.close})
+	if not OS.has_feature("web"): out.append({"label": "Quit", "act": game.close})
 
 
 func _when(slot: String) -> String:
@@ -133,7 +160,8 @@ func _when(slot: String) -> String:
 
 func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
-	out.append({"label": "Map and missions", "act": game.open.bind("map")})
+	out.append({"label": "Map and missions", "act": game.open_book.bind(0)})
+	if not game.sparring: out.append({"label": "Lessons", "act": game.open_book.bind(5)})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
 		game.riding.on.reset()
@@ -143,8 +171,9 @@ func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Save and go to the title", "act": func() -> void:
 		if game.save("auto"): game.to_title()})
-	out.append({"label": "Save and quit", "act": func() -> void:
-		if game.save("auto"): game.close()})
+	if not OS.has_feature("web"):
+		out.append({"label": "Save and quit", "act": func() -> void:
+			if game.save("auto"): game.close()})
 
 
 func _open_slots(what: String) -> void:
@@ -194,7 +223,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Quality", "quality", Settings.TIERS, Settings.TIERS, "Shadows, reflections, edges and how many lamps are lit. Medium is meant for a laptop without a fan.", true)
 	_slide(out, "Resolution", "scale", 0.5, 1.0, percent, "Share of the window's resolution the city is drawn at. The words stay sharp.")
 	_slide(out, "Field of view", "fov", 50.0, 90.0, func(v: float) -> String: return "%d°" % roundi(v), "Up and down, with the rifle away or lowered.")
-	_pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
+	if not OS.has_feature("web"): _pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
 	_slide(out, "Camera shake", "shake", 0.0, 1.0, percent)
 	out.append({"label": "Help on the screen", "head": true})
 	_pick(out, "Tutorial", "lessons", [true, false], ["On", "Off"], "Cards that teach each key when you first need it.")
@@ -257,11 +286,13 @@ func _takes(from: Dictionary) -> String:
 func _trade(out: Array[Dictionary]) -> void:
 	out.append({"label": "Buy", "head": true})
 	for item: String in game.story.goods.trade:
+		if not game.missions.needs_lesson(item).is_empty(): continue
 		var row: Dictionary = game.story.goods.items[item]
-		var cost: int = game.economy.price(item, true)
-		out.append({"label": _lot(row), "note": "%d coin" % cost, "item": item, "off": game.state.bag.coin < cost, "act": func() -> void:
+		var paid: bool = game.economy.credited(item)
+		var cost: int = 0 if paid else game.economy.price(item, true)
+		out.append({"label": _lot(row), "reserved": paid, "note": "On Ma’s account" if paid else "%d coin" % cost, "item": item, "off": game.state.bag.get("coin",0) < cost, "act": func() -> void:
 			if game.economy.buy(item): game.cues.play("coin")})
-	if not "servant" in game.state.clothes:
+	if not "servant" in game.state.clothes and game.missions.needs_lesson("servant").is_empty():
 		out.append({"label": "Servant's grey", "note": "6 coin", "item": "servant", "off": game.state.bag.coin < 6, "act": func() -> void:
 			game.state.give("coin", -6)
 			game.state.clothes.append("servant")
@@ -321,7 +352,8 @@ func _hideout(out: Array[Dictionary]) -> void:
 	if tier < 3:
 		var next: Dictionary = game.story.goods.hideout[tier]
 		var can := true
-		for i: String in next.takes: can = can and game.state.has(i, int(next.takes[i]))
+		if not game.has_building_supplies():
+			for i: String in next.takes: can = can and game.state.has(i, int(next.takes[i]))
 		out.append({"label": next.name, "note": _takes(next.takes), "off": not can, "help": next.line, "act": func() -> void: game.build()})
 	if tier > 0:
 		_wait(out, true)
@@ -338,6 +370,17 @@ func _wait(out: Array[Dictionary], sleep: bool) -> void:
 		var hours: float = maxf(1.0, ceilf(hot.left / 60.0))
 		out.append({"label": "Wait until they stop looking for you", "note": "%d hour%s" % [int(hours), "" if hours < 1.5 else "s"], "act": game.wait_until.bind(fmod(game.state.hour + hours, 24.0), false)})
 	var row: Dictionary = game.missions.followed()
+	# For a dated event, skipping to an earlier occurrence of the same
+	# hour strands the player for a whole day. Offer the actual date.
+	var m: Dictionary = game.state.missions
+	var phase: String = game.missions.step_of(row.id).get("id","") if not row.is_empty() else ""
+	var printing: bool = row.get("id","") == "steward" and phase == "copies" and m.has("print_day")
+	var radio: bool = row.get("id","") == "weather" and phase == "wait" and m.has("call_day")
+	if printing or radio:
+		var date: int = m.print_day if printing else m.call_day
+		var at := 6.0 if printing else 5.0
+		var what := "the copies are ready" if printing else "the dawn call"
+		out.append({"label":("Sleep until " if sleep else "Wait until ") + what, "note":"Day %d, %s" % [date, Ink.clock(at)], "off":off, "act":game.wait_until.bind(at,sleep,date)})
 	if not row.is_empty() and game.missions.opens_in(row.id) > 0.0:
 		var from: float = game.missions.now(row.id).open[0]
 		out.append({"label": "%s until %s, for your mission" % ["Sleep" if sleep else "Wait", Ink.clock(from)], "note": row.title, "off": off, "act": game.wait_until.bind(from, sleep)})
@@ -370,7 +413,11 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			var said: String = game.talking.get("say", "")
 			out.append({"text": said, "size": 21})
 			if game.talking.get("id", "") == "street": out.append({"text": _trust_words(), "size": 15, "ink": Ink.MUTE})
+		"practice", "forms": Practice.explain(row, out)
 		"pause":
+			if game.sparring:
+				Practice.score(game, out)
+				return out
 			var on: Dictionary = game.missions.followed()
 			if not on.is_empty():
 				out.append({"head": "Current mission"})
@@ -408,6 +455,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
 		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of %d now." % [ceili(state.health), int(state.full())]})
 		"wait": out.append({"text": "Waiting restores 18 health an hour. " + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
+		"crossing": out.append({"text":"This ends Eli’s story. From the title screen you can replay this ending or return to this moment."})
 		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
 	return out
@@ -418,6 +466,11 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 	if row.has("item") and game.story.goods.items.has(row.item): out.append({"text": game.story.goods.items[row.item].line})
 	elif row.get("item", "") == "servant": out.append({"text": game.story.goods.clothes.servant.line})
 	elif row.has("help"): out.append({"text": row.help})
+	if game.page=="hideout" and game.has_building_supplies():
+		out.append({"head":"Set aside for the shelter"})
+		for item:String in game.story.goods.hideout[0].takes:
+			out.append({"pair":[game.story.goods.items[item].name, str(int(game.story.goods.hideout[0].takes[item]))]})
+		return
 	out.append({"head": "In your bag"})
 	for item: String in ["coin", "timber", "salvage", "rounds", "pistol", "bolt", "medicine", "medkit", "ration", "bun", "stone", "cracker", "flash", "smoke", "thunder", "hook", "haws", "strings", "ribbon", "hairpin"]:
 		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "bolt", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon", "hairpin"]: continue

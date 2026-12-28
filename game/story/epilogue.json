@@ -55,6 +55,7 @@
 {"group":"qing","when":["qing.with","!qing.dead"],"text":"Qing's drawing hung in the barracks for years. Recruits still puzzled over the lines that met in the general's bathhouse."},
 {"group":"qing","when":["qing.dead"],"text":"Qing's string went into a small wooden box. Nobody untied the knots."},
 {"group":"farm","when":["farm.broken"],"text":"No one returned to the farmhouse. In spring a few stalks of millet grew through a crack in the yard."},
+{"group":"farm","when":["seed.sent","fate zhao dead"],"text":"They divided one cart of seed between the farms. Nothing grew on the high ground that spring. In the valley the first row came up by the path to the Tians’ house."},
 {"group":"farm","when":["seed.sent","claims.up"],"text":"The wagon numbers matched the list at the gate. Every family in Stone Ford claimed a sack. Zhou recognised her own red stitching on the first one."},
 {"group":"farm","when":["seed.sent"],"text":"Lan took the first cart to the mill. By noon, farmers were passing the sacks from hand to hand, counting out seed for neighbours who'd lost theirs."},
 {"group":"farm","when":["farm.robbed","!seed.sent"],"text":"The Tians had to borrow seed that spring. It took two harvests to repay their neighbours."},

@@ -21,11 +21,16 @@ func open(to: String) -> void:
 	_shown = 0.0
 	if to == "places":
 		var all: Array = game.travel.known()
-		# The first that is not here.
-		at = 0
-		for i in all.size(): if all[i] != game.travel.here():
-			at = i
-			break
+		# The destination of the tracked job comes first, even on the
+		# second journey out of Lingzhou when both roads are open.
+		var job: Dictionary = game.missions.followed()
+		var destination := Places.of(job) if not job.is_empty() else ""
+		at = all.find(destination)
+		if at < 0 or destination == game.travel.here():
+			at = 0
+			for i in all.size(): if all[i] != game.travel.here():
+				at = i
+				break
 	queue_redraw()
 
 
@@ -169,9 +174,11 @@ func _choice() -> void:
 		var long: float = game.travel.hours(to)
 		var then: float = fposmod(game.state.hour + long, 24.0)
 		var days := int((game.state.hour + long) / 24.0)
-		txt(p + Vector2(0, 18), "Journey: %d hours" % roundi(long), 18, PAPER, BOLD)
+		txt(p + Vector2(0, 18), ("%d hours by boat" if game.travel.voyage(here_,to) else "%d hours by road") % roundi(long), 18, PAPER, BOLD)
 		txt(p + Vector2(0, 44), "You arrive at %s%s" % [clock(then + 0.001), "" if days == 0 else ", tomorrow" if days == 1 else ", in %d days" % days], 16, MUTE)
-		p.y += 70
+		p.y += 60
+		var horses: String = game.travel.leaving()
+		if horses != "": p.y += passage(p, horses, room, 15, PAPER) + 14
 		var why: String = game.travel.refuses(to)
 		if why != "": p.y += passage(p, why, room, 17, RED, BOLD) + 14
 		_go = Rect2(p, Vector2(room, 48))
@@ -199,7 +206,8 @@ func _card() -> void:
 	for id: String in ids: _spot(_on(id, c), Places.row(id).name, Color("b98a4a"), id == trip.to)
 	var to: Dictionary = Places.row(trip.to)
 	var y := c.end.y + 62
-	txt(Vector2(size.x * 0.5, y), "On the road to " + to.name if trip.from != "" else to.name, 32, PAPER, SERIF, 1)
+	var direction := "Sailing to " if game.travel.voyage(trip.from, trip.to) else "On the road to "
+	txt(Vector2(size.x * 0.5, y), direction + to.name if trip.from != "" else to.name, 32, PAPER, SERIF, 1)
 	if trip.from != "": txt(Vector2(size.x * 0.5, y + 34), "%d hours" % roundi(trip.hours), 18, MUTE, BOLD, 1)
 	var bar := Rect2(size.x * 0.5 - 170, y + 58, 340, 4)
 	draw_rect(bar, Color(PAPER, 0.18))

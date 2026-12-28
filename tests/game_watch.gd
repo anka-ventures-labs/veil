@@ -6,6 +6,7 @@ const Senses := preload("res://game/watch/senses.gd")
 
 
 func play() -> void:
+	await _reload()
 	await _eyes()
 	await _ears()
 	await _bodies()
@@ -17,6 +18,18 @@ func play() -> void:
 func _alone(hour := 10.0, clothes := "field") -> void:
 	await fresh(hour, clothes)
 	await empty_streets()
+
+
+func _reload() -> void:
+	await _alone()
+	var save: Dictionary = game.packed()
+	var g := one_guard(OPEN,0.0)
+	game.ui.hud.struck(g.global_position)
+	game.ui.hud.dazzle(.8)
+	check(game.ui.hud._hits[-1].who == g and game.ui.hud._white > 0.0, "a hit arrow identifies this guard")
+	game.begin(save)
+	check(game.ui.hud._hits.is_empty() and is_zero_approx(game.ui.hud._white), "no old hit arrows or glare on a restored frame")
+	await seconds(.25)
 
 
 func _eyes() -> void:

@@ -32,6 +32,11 @@ var _clock := 0.0
 var stays: Callable
 ## Who is to be dealt with -> the ways to do it, step by step: story/options.json.
 var _ways := {}
+var earlier: Array[Dictionary] = []
+var city_lesson: RefCounted
+var frontier: RefCounted
+var capital: RefCounted
+var winter: RefCounted
 
 
 func _init(of: RefCounted) -> void:
@@ -40,8 +45,108 @@ func _init(of: RefCounted) -> void:
 	var data: Dictionary = of.read("missions")
 	rows = data.missions
 	acts = data.acts
-	for r: Dictionary in rows: _by[r.id] = r
 	_ways = of.read("options")
+	var shared: Dictionary = story.talks.duplicate()
+	for book: String in ["palace","capital","frontier","river"]:
+		if not state.missions.get("original_" + book,false): continue
+		var previous: Dictionary = of.read(book + "_legacy")
+		earlier.append(previous)
+		var act_id: int = previous.act.id
+		acts[act_id-1] = previous.act
+		var parts: Array = []
+		for r: Dictionary in rows:
+			if int(r.act) != act_id: parts.append(r)
+			elif r.id == previous.first:
+				# Qing's optional report used to be in Act III. A playthrough
+				# crossing into the new capital must see it exactly once.
+				if book == "capital" and not state.missions.get("original_frontier", false):
+					parts.append(previous.prelude)
+				if book == "palace" and not state.missions.get("original_capital",false):
+					parts.append_array(previous.returns)
+				for saved_row: Dictionary in previous.rows:
+					if book == "capital" and saved_row.id in ["witnesses","receipts"] and not state.missions.get("original_palace", false): continue
+					if saved_row.id == "string" and not state.missions.get("original_capital", false): continue
+					parts.append(saved_row)
+		rows = parts
+		for key: String in previous.talks: story.talks[key] = previous.talks[key]
+		_ways.merge(previous.get("options", {}), true)
+	# An old Lingzhou case can still precede the new crossbow lesson.
+	# Keep Qing's original introduction, but teach the new range.
+	if state.missions.get("original_river",false) and not state.missions.get("original_frontier",false):
+		var master: Dictionary = shared.qing.duplicate(true)
+		for node: String in ["first","simple","carpenter","nail","people"]:
+			if story.talks.qing.nodes.has(node): master.nodes[node] = story.talks.qing.nodes[node]
+		master.nodes.first.when = ["!qing.met","!doing butts"]
+		master.open.erase("passing")
+		story.talks.qing = master
+	if not state.missions.get("original_capital", false):
+		# The city versions of these three people have their own
+		# introductions. Bring only their new return conversations forward.
+		for id: String in ["qing", "su", "yun"]:
+			var prior: Dictionary = story.talks[id]
+			var current: Dictionary = shared[id]
+			if is_same(prior, current): continue
+			if id == "yun": prior.open.erase("ship")
+			for node: String in current.nodes:
+				if node.begins_with("return_") or (id == "su" and node in ["reunion", "back_friend", "hand", "back_late"]):
+					prior.nodes[node] = current.nodes[node]
+			var head: Array = current.open.filter(func(key: String) -> bool: return key.begins_with("return_"))
+			prior.open = head + prior.open
+	if not state.missions.get("original_palace", false):
+		# Someone who met Su in an earlier version can come back to the
+		# new finale. Only add her new conversations to that old history.
+		for id: String in ["su", "tian", "lan", "zhou", "novice", "pike"]:
+			var prior: Dictionary = story.talks[id]
+			var current: Dictionary = shared[id]
+			if is_same(prior, current): continue
+			for node: String in current.nodes:
+				if node.begins_with("winter_"): prior.nodes[node] = current.nodes[node]
+			var head: Array = current.open.filter(func(key: String) -> bool: return key.begins_with("winter_"))
+			prior.open = head + prior.open
+	if state.missions.get("original_levy",false) or state.missions.get("before_field_ride",false):
+		var saved: Dictionary = of.read("ford_legacy")
+		# A separate list keeps numerical step indices stable, even across
+		# a second save and reload. New games always use the current order.
+		var later: Array = rows.filter(func(m: Dictionary)->bool: return m.act > 1 and m.id != "barrow")
+		acts[0] = saved.act
+		rows = saved.first + [saved.barrow,saved.camp] + later
+		_ways["thunder/stop"] = saved.options
+	for r: Dictionary in rows: _by[r.id] = r
+	# Reconnect the next chapter across the boundary of a migrated save.
+	# A running case always keeps its own step numbers.
+	if state.missions.get("original_frontier",false):
+		_by.only_door.then[-1] = "begin border_road"
+	elif state.missions.get("original_river",false):
+		_by.only_door.then[-1] = "begin butts"
+	_by.steward.then[-1] = "begin empty_granary" if state.missions.get("original_palace",false) else "begin cold_tea"
+	_by.nine_letters.then[-1] = "begin river_road" if state.missions.get("original_capital", false) else "begin string"
+	# Each read owns its rows. Only the older campaign keeps Cloud as a
+	# side mission, without sending the player back to the siege.
+	if state.missions.get("before_roll_call", false): rows.erase(_by.roll_call)
+	if state.missions.get("before_field_ride", false):
+		for id in ["red_thread", "open_hand"]: rows.erase(_by[id])
+		var ride: Dictionary = _by.first_horse
+		ride.side = true
+		ride.act = 2
+		ride.needs = ["mission barrow","!lan.dead"]
+		ride.then.erase("begin red_thread")
+
+
+## Acquiring an item early cannot bypass a first lesson. A campaign
+## saved past the old sequence retains its equipment and routes.
+func needs_lesson(item: String) -> String:
+	if item=="crossbow":
+		if state.missions.get("original_frontier",false) or act()==0 or act()>3 or done("butts") or state.know("qing.line"):return ""
+		return "Wu Qing teaches the crossbow in Sixty Paces at the start of Act III."
+	if state.missions.get("original_river",false) or int(state.missions.get("act",1)) > 2: return ""
+	match item:
+		"watchman", "servant", "monk":
+			if not (doing("borrowed_coat") or done("borrowed_coat")): return "Mei shows you how to pass for a guard in A Coat Cut for Bao."
+		"hook":
+			if not (doing("back_way") or done("back_way")): return "Hong gives you a climbing hook after Before His Feet Set."
+		"lock":
+			if not (state.know("line.lock") or done("back_way")): return "Learn to pick a lock on the teahouse roof in The Clerk’s Hiding Place."
+	return ""
 
 
 func row(id: String) -> Dictionary:
@@ -77,7 +182,12 @@ func options(id: String) -> Array:
 	return _ways.get(step_of(id).get("mark", {}).get("who", ""), []) if step_of(id).get("id", "") in ["decide", "qiao", "lin", "wu", "zhao", "cao"] else []
 
 
+func two_roads() -> bool:
+	return step_of("weather").get("id", "") == "choose" and here("weather") and not state.missions.get("original_palace",false)
+
+
 func chosen(id: String) -> Dictionary:
+	if id == "weather" and two_roads() and not state.missions.get("ways", {}).has("weather"): return {}
 	var all := options(id)
 	if all.is_empty(): return {}
 	var want: String = state.missions.get("ways", {}).get(id, "")
@@ -109,6 +219,24 @@ func now(id: String) -> Dictionary:
 		var there: Dictionary = Places.row(Places.of(_by[id]))
 		return {"id": "away", "text": "Travel to %s." % there.name, "help": "Open the map with {map} and press Travel, or set off from a stop.", "mark": {"stop": there.id}}
 	var s := step_of(id)
+	if frontier:
+		if id=="butts": s=frontier.instructions(s)
+		elif act()==3 and not state.missions.get("original_frontier",false):
+			s=frontier.guide(id,s)
+	if capital and int(_by[id].act)==4: s=capital.guide(id,s)
+	if winter and int(_by[id].act) == 5: s = winter.guide(id, s)
+	if city_lesson and id in ["borrowed_coat","back_way","strings","haws","third_spear"]:
+		s = city_lesson.instructions(id, s)
+	if id == "first_horse" and s.id == "lan":
+		if not story.holds(["near stable_ford 12"]):
+			return s.merged({"mark":{"stable":"stable_ford"}},true)
+		return s.merged({"text":"Talk to Lan beside the stable rail.","help":"Let Lan catch up. Press {use} when her name appears."},true)
+	if id == "mountain_kept" and s.id == "zero" and not story.holds(["near 486 -151 2.1"]):
+		return {"id":"firing_line","text":"Find a clear view of the three jars.","help":"Follow the line across the shrine courtyard. Stay on the flat stone.","mark":{"spot":[486,64,-151]},"radius":2.1}
+	if id=="first_horse" and s.id=="stable" and not story.holds(["in_saddle"]):
+		return s.merged({"help":"Stand by the rail at Lan’s stable. Press {use} when you see the prompt to stable Cloud."},true)
+	if id == "roll_call" and s.id == "map":
+		return s.merged({"help": preload("res://game/fieldbook.gd").direction(state)},true)
 	var o := chosen(id)
 	if not o.is_empty():
 		var i := wanting(o)
@@ -179,6 +307,8 @@ func _enter(r: Dictionary, s: Dictionary) -> void:
 		state.missions.waits[r.id] = true
 		return
 	story.apply(s.get("on", []))
+	if capital: capital.entered(r.id, s)
+	if winter: winter.entered(r.id, s)
 
 
 ## Missions in whose last step, the getting away, he was caught.
@@ -214,7 +344,11 @@ func look() -> void:
 	for id: String in state.missions.get("waits", {}).keys():
 		if not here(id): continue
 		state.missions.waits.erase(id)
-		if doing(id): story.apply(step_of(id).get("on", []))
+		if doing(id):
+			var entered := step_of(id)
+			story.apply(entered.get("on", []))
+			if capital: capital.entered(id, entered)
+			if winter: winter.entered(id, entered)
 	for r: Dictionary in rows:
 		if not here(r.id): continue
 		if not doing(r.id) and (not done(r.id) or r.get("again", false)) and r.has("needs") and story.holds(r.needs): begin(r.id)
@@ -238,6 +372,10 @@ func _met(s: Dictionary) -> bool:
 func _move(id: String, results: Array) -> void:
 	var r := row(id)
 	var next := int(state.missions.at[id]) + 1
+	# An alternative route is absent, including its prompts and actors.
+	# Resolve this before signalling a step or writing a checkpoint.
+	while next < r.steps.size() and r.steps[next].has("skip_if") and story.holds(r.steps[next].skip_if):
+		next += 1
 	# Moved on first, so that a save made by a result holds the new step.
 	if next >= r.steps.size():
 		state.missions.at.erase(id)
@@ -321,12 +459,20 @@ static func span(hours: float) -> String:
 
 
 static func _hour(h: float) -> String:
-	return "%d:%02d" % [int(h), int(fmod(h, 1.0) * 60.0)]
+	var minutes := roundi(h * 60.0)
+	return "%d:%02d" % [minutes / 60, minutes % 60]
 
 
 ## After loading: whoever the steps so far have put on a stage, or set walking,
 ## and no step has sent home since.
 func resume() -> void:
+	# Older saves used unrelated street activity for the gate. Keep the
+	# furthest checkpoint reached without granting credit for later work.
+	var market: String = step_of("barrow").get("id","")
+	if market in ["listen","ma"]: state.facts["market.hidden"] = true
+	if market == "ma":
+		state.facts["market.heard"] = true
+		if not "market_queue" in state.heard: state.heard.append("market_queue")
 	# Before the radio scene, step 1 already meant the final choice.
 	if int(state.missions.at.get("weather", -1)) == 1 and not state.know("storm.listen"):
 		go("weather", "choose")

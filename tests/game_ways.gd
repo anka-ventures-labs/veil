@@ -1,4 +1,4 @@
-extends "res://tests/game_lab.gd"
+extends "res://tests/game_river.gd"
 ## Goes where the game says, for every step of every mission, and looks whether
 ## what is asked can be done there. A mark a few metres off is as bad as none.
 
@@ -20,6 +20,12 @@ func play() -> void:
 		if land != land_of(r):
 			land = land_of(r)
 			await fresh(10.0)
+		if r.id in FORD_PRACTICE:
+			if not _took_lesson:await _ford_practice()
+			continue
+		if r.id in ["borrowed_coat","turning_gate","back_way","still_water","butts","sand_school","ning_chest","borrowed_steel","hu_lessons","reed_step","long_step","stage_lessons"]:
+			await _in_sequence(r)
+			continue
 		for i in r.steps.size():
 			game.state.missions = {"at": {r.id: i}, "done": [], "act": int(r.act), "told": int(r.act), "followed": r.id}
 			var ways: Array = game.missions.options(r.id)
@@ -27,6 +33,93 @@ func play() -> void:
 			for o: Dictionary in ways: for k in o.steps.size(): await _step(r, i, o, k)
 	for w in _wrong: print("  WRONG ", w)
 	check(_wrong.is_empty(), "%d steps can be done where they are marked" % _fine, _wrong.size())
+
+
+## Putting a fresh player at the mark halfway through a lesson would
+## leave him outside the cart, without a sparring partner or on the
+## ground below the chest. Track every step while playing it from the
+## first prompt through the last instead.
+
+const FORD_PRACTICE:=["roll_call","first_horse","bread_money","red_thread","open_hand","night_shift","camp"]
+var _took_lesson:=false
+var _ford_marks:Dictionary={}
+
+
+func campaign(hour:=6.4)->void:
+	await super.campaign(hour)
+	game.missions.stepped.connect(_watch_ford)
+
+
+func _watch_ford(r:Dictionary,s:Dictionary)->void:
+	if r.id not in FORD_PRACTICE:return
+	if not r.id in _ford_marks:_ford_marks[r.id]=[]
+	_ford_marks[r.id].append(s.id)
+	_check_point.call_deferred(r,s)
+
+
+func _check_point(r:Dictionary,s:Dictionary)->void:
+	# The map exercise takes place in the book. Look for the prompt
+	# on foot only for steps which guide Tang to a place or a person.
+	if step()!=r.id+"/"+s.id or not s.has("mark") or s.get("free",false):return
+	if game.guide.goal().is_empty() and game.guide.target().is_empty():
+		_wrong.append("%s/%s: no guide to the action"%[r.id,s.id])
+
+
+func _ford_practice()->void:
+	_took_lesson=true
+	await _first_act()
+	if game.missions.stepped.is_connected(_watch_ford):
+		game.missions.stepped.disconnect(_watch_ford)
+	for name_:String in FORD_PRACTICE:
+		var expected:Array=game.missions.row(name_).steps.map(func(s:Dictionary)->String:return s.id)
+		var reached:Array=_ford_marks.get(name_,[])
+		if game.missions.done(name_) and expected==reached:_fine+=reached.size()
+		else:_wrong.append("%s: on foot %s, expected %s"%[name_,reached,expected])
+
+
+func _in_sequence(r: Dictionary) -> void:
+	var seen: Array = []
+	var record := func(row: Dictionary,s: Dictionary)->void:
+		if row.id == r.id: seen.append(s.id)
+	# _start_city creates a new missions object. Attach the observer in
+	# the fixture before the first step is entered.
+	if int(r.act)==4:
+		await fresh(14.)
+		await empty_streets()
+		game.state.missions={"at":{},"done":[],"act":4,"told":4,"closed":[1,2,3],"followed":""}
+		for prev:Dictionary in game.missions.rows:
+			if prev.id==r.id:break
+			if not prev.get("side",false):game.state.missions.done.append(prev.id)
+		game.story.apply(["fact feng.met","fact feng.told","fact move.elbow","fact move.sweep","fact move.palm"])
+		game.missions.stepped.connect(record)
+		game.missions.begin(r.id)
+		await seconds(.7)
+		await turn_pages()
+	elif int(r.act)==3:
+		await _front_start(r.id,land,5.2 if r.id=="butts" else 10.,record)
+	else:
+		await _start_city(r.id,record)
+	for i in 16:
+		var now := step()
+		if not now.begins_with(r.id+"/"): break
+		var goal: Dictionary = game.guide.goal()
+		if goal.is_empty():
+			_wrong.append("%s: no mark at the start of the action" % now)
+			break
+		if not (await _river_step(now) or await _frontier_step(now) or await _east_step(now)):
+			_wrong.append("%s: no way through" % now)
+			break
+		await seconds(.72)
+		await turn_pages()
+		await seconds(.4)
+		if step()==now:
+			_wrong.append("%s: action did not move on" % now)
+			break
+	game.missions.stepped.disconnect(record)
+	var expected: Array = r.steps.map(func(s: Dictionary)->String: return s.id)
+	if not game.missions.done(r.id) or seen != expected:
+		_wrong.append("%s: reached %s, expected %s" % [r.id,seen,expected])
+	else: _fine += seen.size()
 
 
 func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
@@ -45,6 +138,8 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	game.state.missions = {"at": {r.id: i}, "done": [], "act": int(r.act), "told": int(r.act), "followed": r.id}
 	for f: String in _wants(r, i): game.story.apply(["fact " + f])
 	_before(r)
+	if name_=="curtain/ear":game.story.apply(["fact gallery.seated","clothes silk","wear silk"])
+	if name_=="steward/copies":game.missions.capital.entered("steward",s)
 	game.state.evidence = game.watch.strongroom(Vector3.ZERO)
 	game.state.evidence.items = {"rounds": 1}
 	game.state.facts["evidence.held"] = true
@@ -59,7 +154,7 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	# What an earlier mission has brought already need not be done again.
 	if not way.is_empty() and game.missions.wanting(way) > k: return
 	# Whom he has walked with stands where they went.
-	if i > 0 and mark.has("who") and r.steps[i - 1].get("on", []).any(func(l: String) -> bool: return l.begins_with("with ")):
+	if i > 0 and mark.has("who") and r.steps[i - 1].get("on", []).any(func(l: String) -> bool: return l.begins_with("with ") or l.ends_with(": with "+str(mark.who))):
 		var to: Vector3 = game.find(r.steps[i - 1].mark)
 		game.court.who(mark.who).jump_to(game.ways.nearest(to))
 	if mark.has("stage"): game._second()
@@ -111,6 +206,11 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	game.beacon._clock = 0.0
 	game.beacon.tick(0.1)
 	game.reach.look()
+	if name_=="steward/copies":
+		if game.state.missions.get("print_day",0)!=game.state.day+1 or game.state.know("copies.dry"):
+			_wrong.append("the copyists need a full night")
+			return
+		game.wait_until(6.15,false)
 	# On the spot it may already say what to do from there.
 	if goal.kind == "go" and not game.guide.goal().is_empty() and game.guide.goal().kind != "go": goal = game.guide.goal()
 	if goal.kind == "wait":
@@ -121,6 +221,28 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 		game.beacon._clock = 0.0
 		game.beacon.tick(0.1)
 		game.reach.look()
+	# For these three steps the first mark changes as soon as
+	# you mount. Follow both guides with the same mission active.
+	if name_ in ["held_letters/chase","the_cells/ride","wolf_well/ride"]:
+		var who:Node3D=game.riding.mission_horse()
+		if not is_instance_valid(who) or not goal.does.begins_with("Get on") or goal.at.distance_to(who.global_position)>2.5:
+			_wrong.append(name_+": horse was not marked")
+			return
+		await _mount()
+		var next:Dictionary=game.guide.goal()
+		if not game.riding.mounted() or next.is_empty() or next.get("does","").begins_with("Get on"):
+			_wrong.append(name_+": no ride destination")
+			return
+		if r.id=="held_letters":
+			check(next.get("who")==game.scenes.actor("pei.pei") or next.at.distance_to(game.scenes.actor("pei.pei").global_position)<3.,"the guide tracks the rider")
+			game.riding.deed(["off"])
+			await _fell(r.id)
+		else:
+			game.riding.on.put(game.ways.nearest(next.at),game.riding.on.yaw)
+			await seconds(.75)
+		if _over(s,way) or game.missions.done(r.id) or game.missions.step_of(r.id).get("id","")!=s.id:_fine+=1
+		else:_wrong.append(name_+": travel failed, "+str(next))
+		return
 	var labels: Array = game.reach._offers().map(func(o: Dictionary) -> String: return o.label)
 	var ok := false
 	match goal.kind:

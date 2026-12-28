@@ -37,6 +37,12 @@ func row_of(who: Node3D) -> Dictionary:
 	return {}
 
 
+## Self-defence against the extortionists and the highwaymen is
+## lawful. Killing one of them still leaves a body the watch reports.
+func unreported(r: Dictionary) -> bool:
+	return r.who.life == r.who.Life.OUT and (game.culprit(r.who) or r.who.has_meta("bandit"))
+
+
 func nearest(p: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	for r in rows:
@@ -59,9 +65,9 @@ func hide(r: Dictionary) -> void:
 func find(r: Dictionary) -> bool:
 	var ward: String = game.world.district(r.who.global_position)
 	var now: float = game.state.elapsed
-	var news: bool = now - r.since < OLD and r.since > _finds.get(ward, -INF) and not (r.who.life == r.who.Life.OUT and game.culprit(r.who))
+	var news: bool = now - r.since < OLD and r.since > _finds.get(ward, -INF) and not unreported(r)
 	for o in rows:
-		if o.hidden or o.found or o.who == game.player.carrying: continue
+		if o.hidden or o.found or o.who == game.player.carrying or unreported(o): continue
 		if o == r or o.who.global_position.distance_to(r.who.global_position) < AROUND:
 			o.found = true
 			o.at = now
@@ -110,6 +116,7 @@ func tick() -> void:
 func rouse(r: Dictionary) -> void:
 	rows.erase(r)
 	r.who.wake()
+	if r.who.has_meta("bandit") and game.scenes.concede(r.who): return
 	if r.who.has_method("came_round"): r.who.came_round()
 
 

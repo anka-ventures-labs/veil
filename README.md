@@ -28,6 +28,10 @@ It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 
 ## Run it
 
+For the **V25 Freeflow browser build**, run `sh tools/play_web.sh`
+from this directory. See [Browser build](docs/WEB.md) for setup, local
+launch, sound, practice and verification.
+
 1. Install [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/). Other versions are not tested.
 2. Import `project.godot`. The first import takes about ten minutes, most of it compressing textures.
 3. Press F5.
