@@ -187,9 +187,16 @@ func _light(p: Node3D) -> void:
 	else:
 		wave = 0.0
 		hit = 0.0
-	layer.visible = hit > 0.001 or focus > 0.001 or wave > 0.001
-	if not layer.visible: return
+	# The Web depth pass already samples the street. Apply the same impact
+	# there, avoiding a second screen copy. Keep the standalone pass when
+	# there is no depth card (e.g. independent shockwaves).
+	var grading := hit > 0.001 or focus > 0.001 or wave > 0.001
+	var combined: bool = OS.has_feature("web") and _lights.screen != null and _lights.screen.visible
+	if combined: _lights.lens.set_shader_parameter("grade", grading)
+	layer.visible = grading and not combined
+	if not grading: return
 	var mat: ShaderMaterial = layer.material
+	if combined: mat = _lights.lens
 	var lead := unproject_position(p.global_position + Vector3.UP * 1.15) / size
 	var other := unproject_position(_partner) / size if focus > 0.0 and not is_position_behind(_partner) else lead
 	mat.set_shader_parameter("lead", lead)

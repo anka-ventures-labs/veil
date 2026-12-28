@@ -27,11 +27,6 @@ var _last_at := -9.0
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
 var _whistled := -9.0
-var _last_scan_pos := Vector3.INF
-var _last_scan_yaw := -999.0
-var _last_scan_doing := ""
-var _last_scan_armed := false
-var _idle_ticks := 0
 ## After one is down, the next who has noticed nothing, and seconds to go for him.
 var next: Node3D
 var next_left := 0.0
@@ -75,21 +70,7 @@ func tick(dt: float) -> void:
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 0.12
-		var p: Node3D = game.player
-		var at: Vector3 = p.global_position
-		var stationary: bool = (not p.gone and p.doing == _last_scan_doing and p.armed == _last_scan_armed
-			and at.distance_squared_to(_last_scan_pos) < 0.0025 and absf(p.yaw - _last_scan_yaw) < 0.08
-			and not grab.on() and not p.carrying and game.chests.borne.is_empty() and not game.riding.mounted()
-			and not game.fight.on() and not game.fight.busy() and not game.watch.hunted() and game.brawls.fighters.is_empty()
-			and game.around(at, 5.5).is_empty())
-		if stationary and _idle_ticks < 2:
-			_idle_ticks += 1
-			return
-		_idle_ticks = 0
-		_last_scan_pos = at
-		_last_scan_yaw = p.yaw
-		_last_scan_doing = p.doing
-		_last_scan_armed = p.armed
+		# Papers, crouch interactions and doors can change while standing still.
 		look()
 
 

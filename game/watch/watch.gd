@@ -194,11 +194,6 @@ func tick(dt: float) -> void:
 	_turn += 1
 	watchers.clear()
 	swinging = false
-	var hunting := false
-	var any_active := false
-	var p_node: Node3D = game.player
-	var p_aiming: bool = p_node.scoped or p_node.armed
-	var alarmed_any: bool = city > 0.0 or not wards.is_empty()
 	for g: Guard in guards:
 		if not g.visible: continue
 		g.stride(dt)
@@ -206,18 +201,8 @@ func tick(dt: float) -> void:
 		if g._swing_span > 0.0 or g._miss_left > 0.0: g.advance_blow(dt)
 		g.think_time += dt
 		if g.meter > 0.02 and g.away < 90.0: watchers.append(g)
-		var g_mind: int = g.mind
-		if g_mind == Guard.Mind.HUNT:
-			hunting = true
-			any_active = true
-		elif g_mind != Guard.Mind.CALM:
-			any_active = true
-		# Near or active guards think eight times a second; calm distant guards stagger cleanly.
-		var every: int
-		if g_mind == Guard.Mind.CALM and not g.runner and g.meter <= 0.0 and g.away >= 55.0 and not p_aiming and not alarmed_any:
-			every = 24 if g.away < 120.0 else 60
-		else:
-			every = 7 if g.away < 60.0 or g_mind == Guard.Mind.HUNT else (20 if g.away < 130.0 else 55)
+		# A sprint in daylight is visible beyond 55 m even to a calm guard.
+		var every := 7 if g.away < 60.0 or g.mind == Guard.Mind.HUNT else (20 if g.away < 130.0 else 55)
 		if (_turn + g.id) % every == 0:
 			# One decision can span several different impact speeds.
 			g.think(g.think_time)
@@ -234,7 +219,16 @@ func tick(dt: float) -> void:
 		if not _drop_keys.is_empty():
 			for w: String in _drop_keys: unrest.erase(w)
 			_drop_keys.clear()
-	if any_active or alarmed_any or _peak > 0 or _shown > 0 or crime.until > game.state.elapsed:
+	# Think, hearing and pursuit can all change minds within this tick.
+	var hunting := false
+	var active := false
+	for g: Guard in guards:
+		if g.mind == Guard.Mind.CALM or not g.up(): continue
+		active = true
+		if g.mind == Guard.Mind.HUNT:
+			hunting = true
+			break
+	if active or alarmed_anywhere() or _peak > 0 or _shown > 0 or crime.until > game.state.elapsed:
 		_lie_low(dt, hunting)
 	if not hunting:
 		if city > 0.0: city = maxf(0.0, city - dt)
@@ -518,15 +512,13 @@ func whistle(at: Vector3) -> int:
 
 
 func _hear(dt: float) -> void:
-	var i: int = _heard.size() - 1
-	while i >= 0:
-		var row: Array = _heard[i]
+	# Deliver simultaneous sounds in arrival order. Replies wait until next tick.
+	for row: Array in _heard.duplicate():
 		row[0] -= dt
 		if row[0] <= 0.0:
-			_heard.remove_at(i)
+			_heard.erase(row)
 			if is_instance_valid(row[1]) and row[1].up():
 				row[1].hear(game.ways.nearest(row[2]), row[3], row[4])
-		i = mini(i - 1, _heard.size() - 1)
 
 
 ## Words over a man's head and in the ears of his friends.

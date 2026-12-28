@@ -10,7 +10,6 @@
   let cacheWritable = true
 
   function versionedCacheName() {
-    if (typeof caches === 'undefined' || !caches?.open) return null
     const base = typeof document !== 'undefined' ? document.baseURI : ''
     const match = base.match(/\/(v-[0-9a-f]{12})\/$/i)
     return match ? CACHE_PREFIX + match[1].toLowerCase() : null
@@ -20,7 +19,8 @@
     const name = versionedCacheName()
     if (!name) return null
     if (!cachePromise) {
-      cachePromise = caches.open(name).then(cache => {
+      // Sandboxed or storage-blocked pages can throw even on reading caches.
+      cachePromise = Promise.resolve().then(() => caches.open(name)).then(cache => {
         // Prune older Veil piece caches asynchronously so only the live version persists.
         if (typeof caches.keys === 'function') {
           caches.keys().then(keys => Promise.all(
@@ -43,7 +43,7 @@
   }
 
   window.veilCourier = async function (url, size, retry, externalSignal) {
-    const cache = openPieceCache() ? await openPieceCache() : null
+    const cache = await openPieceCache()
     const cacheKey = cache ? cacheKeyFor(url) : null
 
     if (cache && cacheKey) {

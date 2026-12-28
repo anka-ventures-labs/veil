@@ -1,10 +1,11 @@
-// Zero-dependency Chrome CDP browser benchmark harness for Veil Web builds.
+// Chrome CDP benchmark (Node 22+, Python 3 for disposable profile cleanup).
 // Usage:
 //   node tools/web/bench.mjs [URL] [--runs 1] [--calm-sec 10] [--combat-sec 0]
 //     [--width 1280] [--height 720] [--boot-timeout 180] [--headless] [--json]
-//     [--chrome PATH] [--cdp URL] [--snippet]
-import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--capture DIR]
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -104,8 +105,11 @@ export function formatReport(report) {
       `maxStall=${f.maxStallMs}ms  >=100ms:${f.stallsOver100ms}${heap}  strange=${f.veilRenderer?.strange ?? 'n/a'}`
     )
   }
-  if (report.calm) fmtFrames('Calm', report.calm)
-  if (report.combat) fmtFrames('Combat', report.combat)
+  if (report.calm) fmtFrames(report.calm.location ?? 'Calm', report.calm)
+  if (report.practiceEntryMs != null) lines.push(`  Practice entry: ${report.practiceEntryMs}ms`)
+  if (report.combat) fmtFrames(report.practiceEntryMs == null ? 'Manual' : 'Combat', report.combat)
+  if (report.steadyCombat) fmtFrames('After 3s', report.steadyCombat)
+  if (report.diagnostics) lines.push(`  WebGL error=${report.diagnostics.glError}, peak RMS=${report.diagnostics.peakRms ?? 'n/a'}, errors=${report.errors.length}`)
   return lines.join('\n')
 }
 
@@ -138,6 +142,10 @@ async function connectCdp(wsUrl) {
       for (const fn of listeners.get(msg.method) ?? []) fn(msg.params)
     }
   })
+  ws.addEventListener('close', () => {
+    for (const slot of pending.values()) slot.reject(new Error(`Chrome disconnected during ${slot.method}`))
+    pending.clear()
+  })
   return {
     send(method, params = {}) {
       const id = ++seq
@@ -161,21 +169,25 @@ async function launchChrome(chromePath, profileDir, { width, height, headless })
     '--no-first-run',
     '--no-default-browser-check',
     `--window-size=${width},${height}`,
-    '--autoplay-policy=no-user-gesture-required',
-    '--enable-unsafe-webgpu',
-    '--ignore-gpu-blocklist'
+    '--disable-background-networking', 'about:blank'
   ]
   if (headless) args.push('--headless=new')
   const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] })
   const wsUrl = await new Promise((resolve, reject) => {
     let stderr = ''
-    const timer = setTimeout(() => reject(new Error(`Timed out starting Chrome:\n${stderr}`)), 15000)
+    const timer = setTimeout(() => {
+      proc.kill('SIGTERM')
+      reject(new Error(`Timed out starting Chrome:\n${stderr}`))
+    }, 60000)
+    proc.once('error', error => { clearTimeout(timer); reject(error) })
     proc.stderr.on('data', chunk => {
       stderr += chunk.toString()
       const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)
       if (match) {
         clearTimeout(timer)
         resolve(match[1])
+        proc.stderr.removeAllListeners('data')
+        proc.stderr.resume()
       }
     })
     proc.once('exit', code => {
@@ -255,21 +267,45 @@ async function measureBoot(cdp, url, timeoutMs, errors) {
 function parseArgs(argv) {
   const flag = name => argv.includes(name)
   const opt = (name, fallback) => argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback
-  const positional = argv.find(a => !a.startsWith('--') && !['--runs', '--calm-sec', '--combat-sec', '--combat-delay', '--width', '--height', '--boot-timeout', '--chrome', '--cdp'].includes(argv[argv.indexOf(a) - 1]))
+  const positional = argv.find((a, i) => !a.startsWith('--') && !['--runs', '--calm-sec', '--combat-sec', '--combat-delay', '--width', '--height', '--boot-timeout', '--chrome', '--cdp', '--capture'].includes(argv[i - 1]))
   return {
     url: positional || 'http://127.0.0.1:8766/',
     runs: Number(opt('--runs', 1)),
-    calmSec: Number(opt('--calm-sec', 10)),
-    combatSec: Number(opt('--combat-sec', 0)),
+    calmSec: Number(opt('--calm-sec', flag('--practice') ? 0 : 10)),
+    combatSec: Number(opt('--combat-sec', flag('--practice') ? 12 : 0)),
     combatDelay: Number(opt('--combat-delay', 0)),
     width: Number(opt('--width', 1280)),
     height: Number(opt('--height', 720)),
     bootTimeout: Number(opt('--boot-timeout', 180)),
     chrome: opt('--chrome', null),
     cdp: opt('--cdp', null),
+    practice: flag('--practice'),
+    capture: opt('--capture', null),
     headless: flag('--headless'),
     json: flag('--json'),
     snippet: flag('--snippet')
+  }
+}
+
+// Only installed on the disposable benchmark profile. Observe the final mix
+// without changing the output connection or forcing autoplay permission.
+function meter() {
+  const connect = AudioNode.prototype.connect
+  window.peakRms = 0
+  AudioNode.prototype.connect = function (dest, ...args) {
+    if (dest === this.context.destination) {
+      const analyser = this.context.createAnalyser()
+      analyser.fftSize = 8192
+      connect.call(this, analyser)
+      const buf = new Float32Array(analyser.fftSize)
+      setInterval(() => {
+        analyser.getFloatTimeDomainData(buf)
+        let sum = 0
+        for (const x of buf) sum += x * x
+        window.peakRms = Math.max(window.peakRms, Math.sqrt(sum / buf.length))
+      }, 50)
+    }
+    return connect.call(this, dest, ...args)
   }
 }
 
@@ -297,6 +333,18 @@ async function main() {
 
   let profileDir = null, chromeProc = null, cdp = null
   const errors = []
+  if (opts.practice && opts.cdp) throw Error('--practice requires a fresh profile')
+  if (opts.capture) mkdirSync(opts.capture, { recursive: true })
+  const key = async (key, windowsVirtualKeyCode, code = key) => {
+    for (const type of ['keyDown', 'keyUp'])
+      await cdp.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode })
+    await evaluate(cdp, 'new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))')
+  }
+  const capture = async name => {
+    if (!opts.capture) return
+    const { data } = await cdp.send('Page.captureScreenshot')
+    writeFileSync(join(opts.capture, name + '.png'), Buffer.from(data, 'base64'))
+  }
   try {
     let endpoint = opts.cdp
     if (!endpoint) {
@@ -308,6 +356,14 @@ async function main() {
     cdp = await openTarget(endpoint)
     await cdp.send('Page.enable')
     await cdp.send('Runtime.enable')
+    await cdp.send('Log.enable')
+    cdp.on('Log.entryAdded', ({entry}) => {
+      if (entry.level === 'error' || /WebGL: INVALID|GL_INVALID/.test(entry.text)) errors.push(entry.text)
+    })
+    if (opts.practice) {
+      await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${meter})()` })
+    }
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: opts.width,
       height: opts.height,
@@ -339,9 +395,21 @@ async function main() {
       report.warmBoots.push(await measureBoot(cdp, opts.url, opts.bootTimeout * 1000, errors))
     }
 
+    if (opts.practice) {
+      await capture('title')
+      await key('ArrowDown', 40)
+      await key('Enter', 13)
+      await key('ArrowDown', 40)
+      await capture('menu')
+      const start = performance.now()
+      await key('Enter', 13)
+      report.practiceEntryMs = Math.round(performance.now() - start)
+      await capture('entry')
+    }
     if (opts.calmSec > 0) {
       const sample = await evaluate(cdp, frameSamplerScript(opts.calmSec * 1000))
       report.calm = computeFrameStats(sample.deltas, {
+        location: opts.practice ? 'Practice idle' : 'Title',
         ...(sample.mem ?? {}),
         veilRenderer: sample.veilRenderer
       })
@@ -350,19 +418,46 @@ async function main() {
       if (opts.combatDelay > 0) {
         await new Promise(resolve => setTimeout(resolve, opts.combatDelay * 1000))
       }
-      const sample = await evaluate(cdp, frameSamplerScript(opts.combatSec * 1000))
+      if (opts.practice) await evaluate(cdp, 'window.peakRms = 0')
+      const sampling = evaluate(cdp, frameSamplerScript(opts.combatSec * 1000))
+      if (opts.practice) {
+        await evaluate(cdp, 'new Promise(r => requestAnimationFrame(() => r(true)))')
+        for (let i = 0; i < Math.ceil(opts.combatSec / 2); i++) {
+          if (i) await new Promise(r => setTimeout(r, 1700))
+          await key('e', 69, 'KeyE')
+        }
+      }
+      const sample = await sampling
       report.combat = computeFrameStats(sample.deltas, {
         ...(sample.mem ?? {}),
         veilRenderer: sample.veilRenderer
       })
+      if (opts.practice && opts.combatSec > 3) {
+        let elapsed = 0
+        report.steadyCombat = computeFrameStats(sample.deltas.filter(dt => {
+          const after = elapsed >= 3000
+          elapsed += dt
+          return after
+        }))
+      }
     }
+    await capture('end')
+    report.diagnostics = await evaluate(cdp, `({userAgent:navigator.userAgent, base:document.baseURI,
+      canvas:[document.querySelector('canvas').width,document.querySelector('canvas').height], warmed:!!window.veilWarming,
+      peakRms:window.peakRms, glError:document.querySelector('canvas').getContext('webgl2').getError(),
+      strange:window.veilRenderer?.strange})`)
+    report.errors = [...errors]
 
     if (opts.json) console.log(JSON.stringify(report, null, 2))
     else console.log(formatReport(report))
   } finally {
     cdp?.close()
-    if (chromeProc && !chromeProc.killed) chromeProc.kill('SIGTERM')
-    if (profileDir) rmSync(profileDir, { recursive: true, force: true })
+    if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
+      const done = once(chromeProc, 'exit')
+      chromeProc.kill('SIGTERM')
+      await done
+    }
+    if (profileDir) execFileSync('python3', ['-c', 'import shutil,sys; shutil.rmtree(sys.argv[1])', profileDir])
   }
 }
 

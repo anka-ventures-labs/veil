@@ -82,14 +82,15 @@ func refresh() -> void:
 
 func _process(dt: float) -> void:
 	if not visible: return
+	var before := _age
 	_age += dt
 	var animate := kind == "scene"
 	if not animate and kind == "tale":
 		if not game.telling.is_empty() and game.story.tales[game.telling.id].look == "storm":
 			animate = true
-		elif _age <= 0.95:
+		elif before < 0.9:
 			animate = true
-	elif not animate and kind == "epilogue" and _age <= 1.25:
+	elif not animate and kind == "epilogue" and before < 1.2:
 		animate = true
 	if animate:
 		_dirty = false

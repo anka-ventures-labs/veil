@@ -9,12 +9,21 @@ uniform float distance_m = 4.0;
 uniform float sharp = 3.4;
 uniform float amount = 1.0;
 uniform float beat = 0.0;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	#include "res://ui/fight_light.gdshaderinc"
+	uniform bool grade = false;
+#endif
 void vertex(){
 	POSITION=vec4(VERTEX.xy,1.0,1.0);
 }
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
+	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		vec2 aspect = vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0);
+		float crest = 0.0;
+		if (grade) uv = wave_source(uv, aspect, crest);
+	#endif
 	float raw = textureLod(field,uv,0.0).r;
 	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 		vec3 ndc = vec3(uv,raw)*2.0-1.0;
@@ -41,6 +50,9 @@ void fragment() {
 		vec3 haze=OUTPUT_IS_SRGB ? vec3(.48,.528,.581) : vec3(.202,.239,.294);
 		c=mix(c,haze,faraway*(.129+.063*beat)*smoothstep(.0, .079, luma));
 	}
+	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		if (grade) c = fight_colour(c, SCREEN_UV, aspect, crest);
+	#endif
 	ALBEDO=c;
 	ALPHA=1.0;
 }

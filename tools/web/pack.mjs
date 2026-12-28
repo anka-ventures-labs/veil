@@ -67,6 +67,7 @@ export async function pack(source, page, lean = false) {
   const path = join(source, 'index.pck'), size = statSync(path).size
   if (!size) throw new Error('Empty game pack')
   const pieces = [], pending = new Set(), file = await open(path)
+  let failure
   try {
     for (let offset = 0; offset < size;) {
       const name = `index.pck.${String(pieces.length).padStart(2, '0')}`
@@ -80,11 +81,14 @@ export async function pack(source, page, lean = false) {
       }
       pieces.push([name, count])
       offset += count
-      const job = put(name, buffer).finally(() => pending.delete(job))
+      // A write can fail while the next read is pending, before race() sees it.
+      const job = put(name, buffer).catch(error => { failure ??= error }).finally(() => pending.delete(job))
       pending.add(job)
       if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
+      if (failure) throw failure
     }
     await Promise.all(pending)
+    if (failure) throw failure
   } finally { await file.close() }
   await put('pieces.js', `window.veilPieces = ${JSON.stringify(pieces)};\n`)
   return pieces

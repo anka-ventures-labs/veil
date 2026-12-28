@@ -249,6 +249,10 @@ try {
   assert.deepEqual(Buffer.from(healed), Buffer.alloc(16, 9))
   assert.equal(netCalls, 2)
   await assert.rejects(cacheCtx.veilCourier('oversized', 8, false), /oversized piece/)
+  const denied = { ...cacheCtx, get caches() { throw new Error('Storage blocked') } }
+  denied.window = denied
+  runInNewContext(courierSrc, denied)
+  assert.deepEqual(Buffer.from(await denied.veilCourier('index.pck.00', 16, false)), Buffer.alloc(16, 9))
 
   // Shell HTML verification (preload hint, boot milestones, single-frame handoff, audio, stderr).
   const shell = readFileSync(new URL('shell.html', import.meta.url), 'utf8')
@@ -269,6 +273,8 @@ try {
     preloadFile(name) { stages.push(name) }
     start({ args }) {
       stages.push(...args)
+      window.veilWarming = true
+      setTimeout(() => { stages.push('drawn'); window.veilCityReady() }, 1)
       for (const line of ['WARNING: navigation', 'details', '   at: bake', 'unclassified', 'SCRIPT ERROR: failed'])
         this.options.onPrintError(line)
     }
@@ -278,10 +284,10 @@ try {
   await runInNewContext(shell.split('<script>')[1].split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
     window, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
-    performance, setInterval, clearInterval, setTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
+    performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
-  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', '--main-pack', 'index.pck', '--verbose', 'ready'])
+  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', '--main-pack', 'index.pck', '--verbose', 'drawn', 'frame', 'ready'])
   assert.ok(window.veilBoot.start >= 0 && window.veilBoot.loaded >= window.veilBoot.start && window.veilBoot.ready >= window.veilBoot.loaded)
   assert.match(label.textContent, /compiling shaders/)
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])

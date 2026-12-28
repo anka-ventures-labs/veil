@@ -93,7 +93,17 @@ async function play() {
   bar.removeAttribute('value')
   label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+  const city = new Promise(resolve => { window.veilCityReady = resolve })
   await engine.start({ args: ['--main-pack', pack, ...config.args] })
+  if (window.veilWarming) {
+    const deadline = setTimeout(() => {
+      label.textContent = 'Still preparing the city. You can retry if loading has stopped.'
+      wait.querySelector('button').hidden = false
+    }, 120000)
+    await city
+    clearTimeout(deadline)
+    await new Promise(resolve => requestAnimationFrame(resolve))
+  }
   boot.ready = nowMs()
   wait.remove()
 }

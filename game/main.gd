@@ -221,6 +221,7 @@ var _space: PhysicsDirectSpaceState3D
 var _country: Variant = null
 var _inv_tps := 1.0 / 60.0
 var _drop_marked: Array = []
+var _web_materials: Array[Material] = []
 var _frame := 0
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
@@ -296,6 +297,58 @@ func _ready() -> void:
 	begin({})
 	player.gone = true
 	open("title")
+	if OS.has_feature("web") and not testing and world.has_method("show_now"):
+		# Register synchronously with the shell before engine.start returns.
+		JavaScriptBridge.get_interface("window").veilWarming = true
+		_warm_web.call_deferred()
+
+
+func _warm_web() -> void:
+	# Draw real material variants under the loader without entering a round,
+	# advancing the campaign or firing any weapon gameplay callbacks.
+	var mode := process_mode
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var sample := Fx.new()
+	sample.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(sample)
+	var actor := Person.create("player", 1)
+	sample.add_child(actor)
+	actor.fit_market_actor("lead", "gear_topknot")
+	actor.global_position = MARKET_CENTRE
+	# ResourceLoader's cache is weak. Hold the materials, not the skeleton,
+	# through the transition to the first real practice scene.
+	for mesh: ArrayMesh in [actor._v25_body, actor._v25_head]:
+		for i in mesh.get_surface_count(): _web_materials.append(mesh.surface_get_material(i))
+	var at := MARKET_CENTRE + Vector3.UP
+	view.global_position = at + Vector3(0.8, 0.5, 3.5)
+	view.look_at(at)
+	world.hour = 10.15
+	world.show_now(0.0)
+	view._lights.update(view, actor, at, 1.0, 0.5)
+	view._lights.lens.set_shader_parameter("grade", true)
+	cues.prepare_combat()
+	sample.impact_at(at, Vector3.UP, 1.25)
+	sample.blood(at, Vector3.RIGHT, 1.0)
+	var smoke := preload("res://game/player/throwing.gd").smoke_particles()
+	sample.add_child(smoke)
+	smoke.global_position = at
+	smoke.preprocess = 0.2
+	ui.lighting.show()
+	await RenderingServer.frame_post_draw
+	ui.lighting.hide()
+	sample.blast(at)
+	goggles._screen.show()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	goggles._screen.hide()
+	view._lights.disable()
+	sample.free()
+	view._overlook()
+	_set_clock()
+	world.show_now(0.0)
+	process_mode = mode
+	await RenderingServer.frame_post_draw
+	if OS.has_feature("web"): JavaScriptBridge.get_interface("window").veilCityReady()
 
 
 ## Puts a place up, in the stead of the one that stands. With `told` it takes a

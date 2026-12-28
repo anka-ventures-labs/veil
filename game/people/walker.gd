@@ -186,13 +186,12 @@ func face(p: Variant) -> void:
 
 
 ## Moves along the way. Far off, several frames are taken in one.
-func stride(dt: float, step: int = 1) -> void:
+func stride(dt: float) -> void:
 	# The fallen lie where they are, or where they are carried.
 	if life != Life.UP or climbing or held_by: return
 	busy = maxf(0.0, busy - dt)
 	_owed += dt
-	var skip: int = 6 if away > FAR else step
-	if skip > 1 and _flight == null and _shove.length_squared() <= 0.0025 and (Engine.get_physics_frames() + id) % skip != 0: return
+	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
 	dt = _owed
 	_owed = 0.0
 	var most: float = minf(pace, SPENT) if winded else pace
@@ -284,7 +283,7 @@ func _floor(at: Vector3) -> float:
 	if away > 45.0 or frame == _placed_at: return at.y
 	var origin := Vector3(at.x, _track.y, at.z)
 	var moved: bool = origin != _last_floor
-	var refresh: bool = (person._flow != null and person._flow.active(person)) or (_drop == 0.0 and moved) or ((frame + id) % (3 if moved else 15) == 0)
+	var refresh: bool = (person._flow != null and person._flow.active(person)) or (_drop == 0.0 and moved) or ((frame + id) % 3 == 0)
 	# Keep full-rate ground contact for Freeflow. Stationary walkers can
 	# reuse a zero drop between the regular refreshes.
 	if refresh:

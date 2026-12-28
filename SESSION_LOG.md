@@ -1,5 +1,20 @@
 # Session log
 
+## 2026-12-29 — `perf/browser-5x`, browser performance review
+
+Reviewed `8574b41..ae5b720`. Kept the shipped texture resolution and original
+guard, crowd, interaction, pose and contact timing. Fixed HUD initialization,
+map refresh, page fades, blocked storage and asynchronous packing failures.
+Web draws the combat grade in the depth pass when available and warms the
+market and FX before showing the title. See `docs/WEB.md` for reproduction.
+
+Local reference on Chrome 159, 1280×720: 42.04/34.03 s cold/warm, 6.64 s
+practice entry, 10.72 FPS with a 2.07 s maximum stall during 12 seconds of
+Finishing moves. A preliminary Forward+ comparison measured under 0.07/255
+mean absolute error in every RGB channel on street, title and people. The
+Compatibility warm-up reached the title; Web delivery tests passed. This is
+a local review checkpoint; the 5× target requires measured evidence.
+
 ## 2026-12-28 — private `web-and-perf`, Freeflow 17 + Act V
 
 Ported the Web delivery, Compatibility fixes and repeated-work reductions

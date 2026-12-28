@@ -142,16 +142,14 @@ func _dynamic_sig() -> int:
 		var mp: Vector3 = mine.global_position
 		h = h * 31 + roundi(mp.x * 4.0) * 17 + roundi(mp.z * 4.0)
 	var way: PackedVector3Array = game.guide.route
-	h = h * 31 + way.size()
-	if way.size() > 1:
-		var w1 := way[1]
-		var wn := way[way.size() - 1]
-		h = h * 31 + roundi(w1.x * 2.0) + roundi(w1.z * 2.0) * 5 + roundi(wn.x * 2.0) * 11 + roundi(wn.z * 2.0) * 19
+	h = h * 31 + hash(way)
+	for stable: Dictionary in game.riding.stables():
+		h = h * 31 + int(stable.found)
 	var to: Dictionary = game.guide.target()
 	if not to.is_empty():
 		var tp: Vector3 = to.at
 		h = h * 31 + roundi(tp.x * 2.0) * 23 + roundi(tp.z * 2.0) * 29
-	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + game.state.stashes.size() * 3
+	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + hash(game.state.stashes)
 	var tellers: Array = game.watch.tellers()
 	for w: Node3D in tellers:
 		var wp: Vector3 = w.global_position
@@ -202,7 +200,7 @@ func _process(dt: float) -> void:
 	var dscale := absf(_scale - _draw_scale)
 	var resized := size != _draw_size
 	var hot: bool = game.fight.hot() or game.watch.heat().level > 0
-	var need_redraw := _dirty or resized
+	var need_redraw := _dirty or resized or _redraw_accum >= 0.4
 	if not need_redraw:
 		if not _is_web or hot or yaw_rate > 0.8:
 			if moved_sq > 0.0004 or dyaw > 0.002 or dscale > 0.0005:

@@ -64,17 +64,11 @@ const Joints25 := preload("res://people/v25/joints.gd")
 ## Frames between two updates by level, and when nobody can see them.
 const EVERY := [1, 2, 5]
 const UNSEEN := 12
-const UNSEEN_STEP := 7
 ## Metres from the middle of the body within which strands of hair are blended
 ## (lashes, loose hairs, beards), and beards are strands at all.
 const STRANDS := 2.4
 const BEARDS := 9.0
 
-static var _cam_frame: int = -1
-static var _cam: Camera3D = null
-static var _cam_pos: Vector3 = Vector3.ZERO
-static var _cam_zoomed: bool = false
-static var _cinema_active: bool = false
 static var _sheath_xform: Transform3D = _make_sheath_xform()
 
 static func _make_sheath_xform() -> Transform3D:
@@ -197,8 +191,6 @@ var _limp := false
 var _still := false
 var _id := {}
 var _paused_process := false
-var _skip_micro := false
-var _was_far := false
 var _is_male := true
 var _is_old := false
 var _wide := 1.0
@@ -252,22 +244,6 @@ func _wake() -> void:
 	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or _act_left > 0.0 or _tumble != null):
 		_paused_process = false
 		set_process(true)
-
-
-func _sync_frame_cam() -> void:
-	var pf: int = Engine.get_process_frames()
-	if pf == _cam_frame and (_cam == null or is_instance_valid(_cam)): return
-	_cam_frame = pf
-	var vp: Viewport = get_viewport()
-	_cam = vp.get_camera_3d() if vp != null else null
-	if _cam != null:
-		_cam_pos = _cam.global_position
-		_cam_zoomed = _cam.fov < 35.0
-	else:
-		_cam_zoomed = false
-	var tree: SceneTree = get_tree()
-	var cs: Node = tree.current_scene if tree != null else null
-	_cinema_active = cs != null and cs.get("page") == "scene"
 
 
 static func create(role_: String, seed_: int) -> Node3D:
@@ -1203,55 +1179,16 @@ func _process(delta: float) -> void:
 			_paused_process = true
 			set_process(false)
 		return
-	_sync_frame_cam()
-	var flow_live: bool = _flow != null and (_flow.active(self) or _in_combat)
-	var full_rate: bool = (
-		role == "player"
-		or _cinema_active
-		or perform.is_valid()
-		or flow_live
-		or _act != ""
-		or _strike_time >= 0.0
-		or not _from_pose.is_empty()
-		or _grounded
-		or dead
-		or _cam_zoomed
-	)
-	var step: int = 1
-	var skip_micro: bool = false
-	if full_rate:
-		_on_screen = true
-		_was_far = false
-	elif _headless or _cam == null:
-		step = EVERY[_level]
-		_on_screen = true
-		_was_far = false
-	else:
-		var dist_sq: float = global_position.distance_squared_to(_cam_pos)
-		var shown: bool = dist_sq < 16.0 or _seen.is_on_screen()
-		if not shown:
-			step = UNSEEN_STEP
-			skip_micro = true
-			_was_far = true
-		elif dist_sq > 4225.0: # > 65 m
-			step = UNSEEN_STEP
-			skip_micro = true
-			_was_far = true
-		elif dist_sq > 1225.0: # 35-65 m
-			step = 1 if not _on_screen else 3
-			skip_micro = true
-			_was_far = true
-		else:
-			if dist_sq < 900.0 or _v25_body != null or not _on_screen or _was_far:
-				step = 1
-			else:
-				step = 2 if _level >= 1 else 1
-			_was_far = false
+	var step: int = EVERY[_level]
+	if _flow and (_flow.active(self) or _in_combat): step = 1
+	if not _flow:
+		var shown := _headless or _seen.is_on_screen()
+		if not shown: step = UNSEEN
+		elif not _on_screen: step = 1
 		_on_screen = shown
-	if step > 1 and _count % step != 0: return
-	_skip_micro = skip_micro
+	if perform.is_valid(): step = 1
+	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
 	_advance(minf(_owed, 0.5))
-	_skip_micro = false
 	_owed = 0.0
 
 
@@ -1312,15 +1249,10 @@ func _advance(dt: float) -> void:
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
 	_hands_up(dt)
-	if _v25_body and not _skip_micro: Grip25.oppose(_bones, _v25_grips)
+	if _v25_body: Grip25.oppose(_bones, _v25_grips)
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
-	if (_level < 2 and not _skip_micro) or dead: _live(dt)
-	elif absf(_turned) > 0.02 and not dead:
-		var back := Quaternion(Vector3.UP, -_turned / 3.0)
-		_bones.set_bone_pose_rotation(_b_spine, back * _bones.get_bone_pose_rotation(_b_spine))
-		_bones.set_bone_pose_rotation(_b_spine1, back * _bones.get_bone_pose_rotation(_b_spine1))
-		_bones.set_bone_pose_rotation(_b_spine2, back * _bones.get_bone_pose_rotation(_b_spine2))
+	if _level < 2 or dead: _live(dt)
 	if perform.is_valid(): perform.call(dt)
 	if not dead: _swayed(dt)
 	if role == "player" and not dead: _pivot_pose()

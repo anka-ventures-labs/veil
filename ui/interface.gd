@@ -37,9 +37,10 @@ func _ready() -> void:
 	for part: Control in [hud, book, bag, page, roads]:
 		part.game = game
 		part.mouse_filter = MOUSE_FILTER_IGNORE
+		# Visibility callbacks consult gameplay nodes created after the UI.
+		part.hide()
 		add_child(part)
 		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		part.visible = false
 	set_process(false)
 
 

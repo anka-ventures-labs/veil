@@ -1,4 +1,4 @@
-"""Halves and caps the pictures of a COPY of the project, for the browser: tools/lighter.py COPY"""
+"""Resize the Web ground and wall arrays in a COPY: tools/lighter.py COPY."""
 import os
 import re
 import sys
@@ -9,27 +9,12 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = Path(__file__).resolve().parents[1]
-# 2D texture arrays halved per slice for the Web: ground/wall materials (20 slices),
-# distant tree billboards (24 slices), and tiling tree bark (6 slices).
+# Match the shipped Web textures. Copied editor imports used to bypass
+# size_limit, so applying those caps now would downsample close-up detail.
 HALVED = [
     "art/materials/albedo.webp",
     "art/materials/relief.webp",
-    "art/nature/far_albedo.webp",
-    "art/nature/far_relief.webp",
-    "art/nature/bark_albedo.webp",
-    "art/nature/bark_relief.webp",
 ]
-# Longest side in pixels, by prefix (first match wins). Anything else: 2048.
-# Close-up principal faces (art/people) and first-person weapons (art/rifle,
-# art/pistol) stay crisp at 1024 px; wall-print atlas stays 1024 px; individual
-# props/furniture cap to 512 px.
-CAPS = {
-    "art/props/prints_albedo.webp": 1024,
-    "art/props": 512,
-    "art/rifle": 1024,
-    "art/pistol": 1024,
-    "art/people": 1024,
-}
 
 
 def invalidate_cache(copy, import_text):
@@ -52,9 +37,6 @@ def invalidate_cache(copy, import_text):
             for stale in imported_dir.glob(f"{prefix}.*"):
                 stale.unlink(missing_ok=True)
                 removed += 1
-        elif dest.exists():
-            dest.unlink(missing_ok=True)
-            removed += 1
     return removed
 
 
@@ -88,28 +70,12 @@ def lighten(copy):
             imp = Path(f"{path}.import")
             if imp.is_file():
                 invalidated += invalidate_cache(copy, imp.read_text())
-    capped = 0
-    for sheet in sorted(copy.glob("art/**/*.import")):
-        text = sheet.read_text()
-        if 'importer="texture"' not in text:
-            continue
-        name = sheet.relative_to(copy).as_posix()
-        cap = next((size for folder, size in CAPS.items() if name.startswith(folder)), 2048)
-        # Unchanged imports keep their cached, copy-on-write textures.
-        with Image.open(sheet.with_suffix("")) as source:
-            if max(source.size) <= cap:
-                continue
-        updated = re.sub(r"process/size_limit=\d+", f"process/size_limit={cap}", text)
-        if updated != text:
-            sheet.write_text(updated)
-            invalidated += invalidate_cache(copy, text)
-            capped += 1
-    return {"halved": len(halve_paths), "capped": capped, "invalidated": invalidated}
+    return {"halved": len(halve_paths), "invalidated": invalidated}
 
 
 if __name__ == "__main__":
     stats = lighten(sys.argv[1])
     print(
-        f"lighter.py: halved {stats['halved']} arrays, capped {stats['capped']} textures, "
+        f"lighter.py: halved {stats['halved']} arrays, "
         f"invalidated {stats['invalidated']} cached import files"
     )

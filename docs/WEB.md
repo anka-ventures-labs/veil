@@ -57,7 +57,9 @@ a round** and **Return to title**. Practice leaves campaign saves untouched.
 Stage any new assets first. The copy starts at `Veil/project.godot` with
 project-relative paths. It includes the V25 face and body resources, V25
 notices, campaign data and both sound banks. On macOS it uses copy-on-write clones where
-available. `tools/lighter.py` applies the existing Web texture caps only there.
+available. `tools/lighter.py` halves only the two ground and wall arrays,
+invalidating just their copied imports. The previous Mac bundle shipped
+the other textures at full resolution despite the old import-size overrides.
 The source textures, native imports and Forward+ settings stay intact. Allow
 at least 3 GiB free, more on filesystems without cloning or under swap pressure.
 The build removes its work directories on exit.
@@ -65,8 +67,11 @@ The build removes its work directories on exit.
 `node tools/web/pack.mjs OUT PACKED --lean` reads a fresh `index.html` export
 and writes to an empty directory. It splits the pack at 16 MiB, writes the
 decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
-the stream for Godot. `courier.js` verifies each decoded length and retries each
-interrupted piece up to five times, keeping earlier pieces. WASM streams directly.
+the stream for Godot in order, with up to six pieces in flight. `courier.js`
+verifies each decoded length. On immutable versioned URLs it stores decoded
+pieces in Cache Storage (about 833 MiB) and falls back to HTTP if storage is
+blocked or full. The stream retries an interrupted piece up to five times,
+keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
 so failed streams reach the engine's retry logic and eventually the shell's
 Retry button. If the template changes, check this patch before repacking.
@@ -76,7 +81,16 @@ WebAssembly code. On first launch the browser can spend tens of seconds linking
 the city shaders. The progress percentage measures transfer only. A rising
 `veilSteady.retries` indicates a transfer problem. The Web export skips the
 editor's artwork preflight, which otherwise loads and drops large textures
-before the city loads them again.
+before the city loads them again. The normal Web launch draws a temporary
+fitted actor, lights, impact, blood, smoke, blast and night-vision passes in
+the market under `#wait`. The title is drawn again before the shell reveals
+the canvas. Practice entry still includes rebuilding the stage.
+
+On Web, when the depth card is active it also samples the shockwave offset
+and applies the impact grade. Transparent particles draw over that grade.
+The standalone canvas pass handles other hits and native rendering. Both
+use `ui/fight_light.gdshaderinc`. No MSAA, shadow or render-scale reduction
+is required.
 
 `node tools/web/publish.mjs PACKED PAGE --lean` hashes the files, installs
 `v-<hash>` before replacing the root HTML and keeps previous versions for open tabs.
@@ -202,3 +216,18 @@ new WebGL draws for ten seconds after the scene settles. Record the canvas
 size, location, mean and p95, and report first-use shader stalls separately.
 
 See [SESSION_LOG.md](../SESSION_LOG.md) for measurements and caveats.
+
+For repeatable Chrome measurements use Node 22+ (built-in WebSocket) and
+Python 3 for temporary profile cleanup:
+
+```sh
+node tools/web/bench.mjs --practice --runs 1 --combat-sec 12 --capture "$shots" --json
+```
+
+This opens a disposable profile, reloads once, chooses Finishing moves and
+presses E repeatedly. Inspect the menu, entry and end captures for a real
+combo. The full sample includes first-hit stalls; the separate steady sample
+excludes the first three seconds. These are browser animation-frame intervals,
+not GPU timings. Without `--practice` the default sample is the title; manual
+play must be arranged for any other location. Never automate practice in a
+profile with campaign saves.

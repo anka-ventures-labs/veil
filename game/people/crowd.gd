@@ -149,11 +149,8 @@ func shares() -> Dictionary:
 func fill() -> void:
 	game.brawls.reset()
 	shut = false
-	var i: int = people.size() - 1
-	while i >= 0:
-		var p: Node3D = people[i]
+	for p: Node3D in people.duplicate():
 		if p.up() and p.mood != p.Mood.CHAT: dismiss(p)
-		i = mini(i - 1, people.size() - 1)
 	var each := shares()
 	for f: Dictionary in fields:
 		_open_sites(f, each[f.id])
@@ -411,19 +408,12 @@ func nearest_guard(at: Vector3) -> Node3D:
 
 func tick(dt: float) -> void:
 	_turn += 1
-	var i: int = people.size() - 1
-	while i >= 0:
-		var p: Townsman = people[i]
-		var calm_far: bool = p.away > 35.0 and p.mood <= Townsman.Mood.HOME and p.busy <= 0.0 and p.held_by == null
-		p.stride(dt, 3 if calm_far else 1)
-		if p.mood != Townsman.Mood.DRINK and p.mood != Townsman.Mood.BRAWL:
-			p.think_time += dt
-			var every: int = 14 if (p.away < 35.0 or p.mood >= Townsman.Mood.FLEE) else (28 if p.away < 75.0 else 56)
-			if (_turn + p.id) % every == 0:
-				var elapsed: float = p.think_time
-				p.think_time = 0.0
-				p.think(elapsed)
-		i = mini(i - 1, people.size() - 1)
+	# A decision can dismiss a neighbour. Keep the original order and leave
+	# think_time to Civilian's separate brawl clock.
+	for p: Townsman in people.duplicate():
+		p.stride(dt)
+		var every := 14 if p.away < 60.0 else 50
+		if (_turn + p.id) % every == 0: p.think(every * dt)
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 1.0
@@ -451,9 +441,7 @@ func _even_out() -> void:
 			where = f
 		elif short < -1:
 			var fid: String = f.id
-			var idx: int = people.size() - 1
-			while idx >= 0:
-				var p: Node3D = people[idx]
+			for p: Node3D in people.duplicate():
 				if p.up() and p.field.get("id", "") == fid and (p.mood == p.Mood.BUSY or p.mood == p.Mood.OUT):
 					if p.away > 60.0 and not in_view(p.global_position):
 						dismiss(p)
@@ -462,7 +450,6 @@ func _even_out() -> void:
 					elif p.mood == p.Mood.BUSY and p.site.is_empty():
 						p.leave()
 						break
-				idx = mini(idx - 1, people.size() - 1)
 	for _k in mini(gap, 3): _bring(where, false)
 
 
