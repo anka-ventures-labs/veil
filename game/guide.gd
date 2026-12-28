@@ -66,8 +66,38 @@ func absent(id: String) -> String:
 	return "not to be seen"
 
 
+## Those of a stage who look alike, while nobody can tell which of them counts:
+## until one of the others falls, or he is struck or made out through a glass.
+## Empty once he is known, and for any other stage.
+func alike(id: String) -> Array:
+	var s: Dictionary = game.scenes.stages.get(id, {})
+	if s.is_empty() or s.over or not s.row.has("shades") or not s.row.has("ends_with"): return []
+	var lord: Variant = s.who.get(s.row.ends_with)
+	if not is_instance_valid(lord) or not lord.up(): return []
+	if lord.hurt_at > 0.0 or lord.grit < lord.full_grit() or game.state.know("%s.%s.marked" % [id, s.row.ends_with]): return []
+	var all: Array = [lord]
+	for tag: String in s.row.shades:
+		if not s.who.has(tag): continue
+		var other: Variant = s.who[tag]
+		if not is_instance_valid(other) or not other.up(): return []
+		all.append(other)
+	return all if all.size() > 1 else []
+
+
+## Is this one of several who look alike, and is it not known yet who he is?
+func masked(who: Node3D) -> bool:
+	return who.has_meta("stage") and who in alike(str(who.get_meta("stage")).get_slice(".", 0))
+
+
 ## Where it is. Somebody who is not there yet will be where his day has him then.
 func _where(id: String, mark: Dictionary) -> Variant:
+	if mark.has("stage"):
+		# Between them, so that the mark does not give him away.
+		var same := alike(mark.stage)
+		if not same.is_empty():
+			var mid := Vector3.ZERO
+			for w: Node3D in same: mid += w.global_position / same.size()
+			return mid
 	if mark.has("who") and game.missions.opens_in(id) > 0.0:
 		var who: Node3D = game.court.who(mark.who)
 		if who and who.up() and not who.gone_away: return who.place_at(float(game.missions.now(id).open[0]) + 0.1)
@@ -132,7 +162,7 @@ func goal() -> Dictionary:
 	if mark.has("stage"):
 		var all := objects()
 		if not all.is_empty() and all[0] is StaticBody3D: return {"at": all[0].global_position, "kind": "shoot", "does": s.text, "radius": 0.0}
-		return {"at": to, "kind": "deal" if s.get("deal", false) else "talk", "does": s.text, "radius": 3.0, "who": all[0] if not all.is_empty() else null}
+		return {"at": to, "kind": "deal" if s.get("deal", false) else "talk", "does": s.text, "radius": 3.0, "who": all[0] if not all.is_empty() and alike(mark.stage).is_empty() else null}
 	return {"at": to, "kind": "go", "does": s.text, "radius": s.get("radius",6.0)}
 
 
@@ -150,6 +180,8 @@ func objects() -> Array:
 		var stage: Dictionary = game.scenes.stages.get(mark.stage, {})
 		# Only one of them is meant.
 		if mark.has("tag"):
+			var same := alike(mark.stage)
+			if not same.is_empty(): return same
 			var one: Node3D = game.scenes.actor("%s.%s" % [mark.stage, mark.tag])
 			return [one] if one and one.up() else []
 		var things: Array = stage.get("things", {}).values().filter(func(t: Variant) -> bool: return is_instance_valid(t) and t.visible)

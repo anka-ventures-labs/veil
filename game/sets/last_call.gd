@@ -23,6 +23,11 @@ var _hold := .0
 var _age := .0
 var _shot: Dictionary
 var contact := 0.
+## How far the upper lids stay down, and what an open jaw is allowed
+## to do to the corners of the mouth.
+const LIDS := .3
+const LEVEL := -.22
+const SPEECH := .7
 
 
 func setup(c: Node) -> void:
@@ -113,8 +118,15 @@ func _act(dt: float) -> void:
 	var hinge:=.119
 	if p._v25_face:
 		hinge = p._v25_head.get_meta("hinge")
-		p._v25_face.set_blend_shape_value(2,_open)
+		p._v25_face.set_blend_shape_value(2,_open*SPEECH)
 		p._v25_face.set_blend_shape_value(4,_round)
+		# A tired man on a radio, not a startled one. The lids rest on the
+		# iris, the brow lets go, and the corners of the mouth stay level
+		# while the jaw does the talking.
+		var face: MeshInstance3D = p._v25_face
+		face.set_blend_shape_value(0,maxf(face.get_blend_shape_value(0),LIDS))
+		face.set_blend_shape_value(1,0.)
+		face.set_blend_shape_value(3,LEVEL*minf(1.,_open/.05))
 	p._bones.set_bone_pose_rotation(p._id.MJaw,Quaternion(Vector3.RIGHT,hinge*_open+.003))
 	var b := player.global_basis.orthonormalized()
 	var lifted: float = _shot.get("lift",.96 if tx else .64)

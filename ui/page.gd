@@ -7,6 +7,7 @@ const Pages := preload("res://ui/pages.gd")
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 const ActCard := preload("res://ui/act_card.gd")
+const Practice := preload("res://ui/practice.gd")
 ## Shorter words than those of the settings, where there is less room.
 const SAID := {"reload": "Reload / heavy strike", "use": "Interact / finish / hold to carry", "run": "Run / steady aim", "takedown": "Grab / throw", "kill": "Quick knife cut", "zoom_in": "Zoom in / previous weapon", "zoom_out": "Zoom out / next weapon", "draw": "Draw / put away gun", "throw": "Quick throw (hold)", "aim": "Aim / guard", "counter": "Counter / hold guard", "fire": "Fire / throw / strike", "jump": "Jump / climb / dodge", "glass": "Binoculars / zoom"}
 
@@ -42,7 +43,7 @@ func open(what: String, was: String) -> void:
 				at = i
 				top = maxi(0, i - 3)
 				break
-	if what in ["pause", "settings", "title"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
+	if what in ["pause", "settings", "title", "practice"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
 	_step_to_live(1)
 
 
@@ -70,7 +71,10 @@ func _step_to_live(way: int) -> void:
 
 func move(way: Vector2i) -> void:
 	if rows.is_empty(): return
-	if way.y != 0:
+	if kind == "practice":
+		at = Practice.beside(at, way)
+		game.cues.play("focus")
+	elif way.y != 0:
 		at = posmod(at + way.y, rows.size())
 		_step_to_live(way.y)
 		game.cues.play("focus")
@@ -173,47 +177,21 @@ func _draw() -> void:
 	else: _panel()
 
 
-func _list(x: float, y: float, wide: float, high: float, dark := false) -> void:
+## `tight`: rather than scroll, the rows stand closer, as far as they can.
+func _list(x: float, y: float, wide: float, high: float, dark := false, tight := false) -> void:
 	_boxes.clear()
 	var row_h := pt(17) + 22.0
 	var gap := 5.0
+	if tight and rows.size() * (row_h + gap) > high:
+		gap = 3.0
+		row_h = maxf(pt(17) + 11.0, floorf(high / rows.size()) - gap)
 	_fits = maxi(1, int(high / (row_h + gap)))
 	if at < top: top = at
 	if at >= top + _fits: top = at - _fits + 1
 	top = clampi(top, 0, maxi(0, rows.size() - _fits))
 	for k in mini(_fits, rows.size() - top):
-		var row := rows[k + top]
-		var box := Rect2(x, y + k * (row_h + gap), wide, row_h)
-		_boxes.append(box)
-		var base := box.position.y + row_h * 0.5 + pt(17) * 0.36
-		if row.get("head", false):
-			txt(Vector2(x + 2, base + 4), row.label, 14, GOLD, BOLD)
-			rule(Vector2(x, box.end.y), Vector2(x + wide, box.end.y))
-			continue
-		var on := k + top == at
-		var off: bool = row.get("off", false)
-		if on:
-			draw_rect(box, Color("ecc47f") if not off else Color("5a564b"))
-			draw_rect(Rect2(x - 6, box.position.y, 3, row_h), Color("da553a"))
-		elif not dark: draw_rect(box, Color(1, 1, 1, 0.045))
-		var ink := INK if on and not off else (Color(PAPER, 0.4) if off else PAPER)
-		var in_by := 20.0
-		if row.has("icon"):
-			in_by = 58.0
-			var where := Vector2(x + 32, box.position.y + row_h * 0.5)
-			if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
-			else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
-		txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
-		if row.has("level"):
-			var a := Vector2(box.end.x - 190, box.position.y + row_h * 0.5)
-			var b := Vector2(box.end.x - 24, a.y)
-			draw_line(a, b, Color(ink, 0.35), 3.0)
-			draw_line(a, a.lerp(b, row.level), ink, 3.0)
-			draw_circle(a.lerp(b, row.level), 6, ink)
-		elif row.get("note", "") != "":
-			var note: String = row.note
-			if on and row.has("slide"): note = "‹  " + note + "  ›"
-			txt(Vector2(box.end.x - 18, base), note, 14, ink if on else (Color(GOLD, 0.45) if off else GOLD), BOLD, 2)
+		_boxes.append(Rect2(x, y + k * (row_h + gap), wide, row_h))
+		_row(k + top, _boxes[k], dark)
 	if rows.size() > _fits:
 		var full := _fits * (row_h + gap) - gap
 		var part := full * _fits / rows.size()
@@ -221,20 +199,80 @@ func _list(x: float, y: float, wide: float, high: float, dark := false) -> void:
 		draw_rect(Rect2(x + wide + 8, y + full * top / rows.size(), 2, part), GOLD)
 
 
+func _row(i: int, box: Rect2, dark := false) -> void:
+	var row := rows[i]
+	var x := box.position.x
+	var base := box.position.y + box.size.y * 0.5 + pt(17) * 0.36
+	if row.get("head", false):
+		txt(Vector2(x + 2, base + 4), row.label, 14, GOLD, BOLD)
+		rule(Vector2(x, box.end.y), box.end)
+		return
+	var on := i == at
+	var off: bool = row.get("off", false)
+	if on:
+		draw_rect(box, Color("ecc47f") if not off else Color("5a564b"))
+		draw_rect(Rect2(x - 6, box.position.y, 3, box.size.y), Color("da553a"))
+	elif not dark: draw_rect(box, Color(1, 1, 1, 0.045))
+	var ink := INK if on and not off else (Color(PAPER, 0.4) if off else PAPER)
+	var in_by := 20.0
+	if row.has("icon"):
+		in_by = 58.0
+		var where := Vector2(x + 32, box.position.y + box.size.y * 0.5)
+		if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
+		else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
+	txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
+	if row.has("level"):
+		var a := Vector2(box.end.x - 190, box.position.y + box.size.y * 0.5)
+		var b := Vector2(box.end.x - 24, a.y)
+		draw_line(a, b, Color(ink, 0.35), 3.0)
+		draw_line(a, a.lerp(b, row.level), ink, 3.0)
+		draw_circle(a.lerp(b, row.level), 6, ink)
+	elif row.get("note", "") != "":
+		var note: String = row.note
+		if on and row.has("slide"): note = "‹  " + note + "  ›"
+		# In half a line there may be no room for it. The side says it too.
+		if kind == "practice" and in_by + width(row.label, 17, BOLD) + width(note, 14, BOLD) + 34.0 > box.size.x: return
+		txt(Vector2(box.end.x - 18, base), note, 14, ink if on else (Color(GOLD, 0.45) if off else GOLD), BOLD, 2)
+
+
+## The practice rooms, all of them at once: how long a fight goes on and the
+## moves on top, and the rooms below in two columns.
+func _rooms(x: float, y: float, wide: float) -> void:
+	top = 0
+	_fits = rows.size()
+	_boxes.resize(rows.size())
+	var row_h := pt(17) + 22.0
+	var half := (wide - 14.0) * 0.5
+	for line in Practice.LINES.size():
+		if line == 1:
+			txt(Vector2(x + 2, y + pt(14) + 9), "CHOOSE A ROOM", 14, GOLD, BOLD)
+			y += pt(14) + 22.0
+		for column in 2:
+			var i: int = Practice.LINES[line][column]
+			_boxes[i] = Rect2(x + column * (half + 14.0), y, half, row_h)
+			_row(i, _boxes[i])
+		y += row_h + 5.0
+
+
 func _title() -> void:
 	fade(Rect2(0, 0, size.x * 0.72, size.y), Color(INK, 0.95), Color(INK, 0.0))
 	fade(Rect2(0, size.y - 170, size.x, 170), Color(INK, 0.0), Color(INK, 0.8), false)
 	var x := size.x * 0.073
-	draw_texture_rect(SEAL, Rect2(x, 104, 38, 38), false)
-	txt(Vector2(x + 54, 129), "STONE FORD     /     THE TWELFTH YEAR OF ZHAO", 15, GOLD, BOLD)
-	txt(Vector2(x - 6, 262), "Veil", 138, PAPER, SERIF)
-	txt(Vector2(x, 326), "of the Mandate", 46, PAPER, SERIF)
-	draw_line(Vector2(x, 356), Vector2(x + 170, 356), GOLD)
-	diamond(Vector2(x + 184, 356), 6, GOLD, true)
-	draw_line(Vector2(x + 198, 356), Vector2(x + 368, 356), GOLD)
-	txt(Vector2(x, 398), "Five soldiers drove into a dust storm.", 18)
-	txt(Vector2(x, 398 + pt(18) + 8), "Only one woke up in Stone Ford.", 18)
-	_list(x, 458, 390, size.y - 458 - 74, true)
+	# Nothing is ever below the fold: with many rows the name moves up to make
+	# room, and after that the rows stand closer together.
+	var foot := size.y - 62.0
+	var up := clampf(rows.size() * (pt(17) + 27.0) - (foot - 458.0), 0.0, 76.0)
+	draw_texture_rect(SEAL, Rect2(x, 104 - up, 38, 38), false)
+	txt(Vector2(x + 54, 129 - up), "STONE FORD     /     THE TWELFTH YEAR OF ZHAO", 15, GOLD, BOLD)
+	txt(Vector2(x - 6, 262 - up), "Veil", 138, PAPER, SERIF)
+	txt(Vector2(x, 326 - up), "of the Mandate", 46, PAPER, SERIF)
+	draw_line(Vector2(x, 356 - up), Vector2(x + 170, 356 - up), GOLD)
+	diamond(Vector2(x + 184, 356 - up), 6, GOLD, true)
+	draw_line(Vector2(x + 198, 356 - up), Vector2(x + 368, 356 - up), GOLD)
+	txt(Vector2(x, 398 - up), "Five soldiers drove into a dust storm.", 18)
+	txt(Vector2(x, 398 - up + pt(18) + 8), "Only one woke up in Stone Ford.", 18)
+	var from := 458.0 - up + maxf(0.0, pt(18) - 18.0)
+	_list(x, from, 390.0 * lerpf(1.0, scale_text(), 0.5), foot - from, true, true)
 	_foot(Vector2(x, size.y - 34))
 
 
@@ -242,7 +280,7 @@ func _panel() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
 	var wide := minf(1130.0, size.x - 80)
 	# As tall as what is on it. The side is measured as it is drawn.
-	var need := maxf(rows.size() * (pt(17) + 27.0), _side_high)
+	var need := maxf(rows.size() * (pt(17) + 27.0) if kind != "practice" else Practice.LINES.size() * (pt(17) + 27.0) + pt(14) + 22.0, _side_high)
 	var high := clampf(need + 216.0, 400.0, minf(690.0, size.y - 60))
 	var o := ((size - Vector2(wide, high)) * 0.5).round()
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
@@ -257,6 +295,7 @@ func _panel() -> void:
 		txt(o + Vector2(44, 160), "Press a key or button for", 17, MUTE)
 		txt(o + Vector2(44, 205), Controls.ACTIONS[catching][0], 30, PAPER, SERIF)
 		txt(o + Vector2(44, 245), "Escape keeps what it was.", 15, MUTE)
+	elif kind == "practice": _rooms(body.position.x, body.position.y, body.size.x)
 	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
 	var x := o.x + wide - side - 44
 	rule(Vector2(x - 22, o.y + 126), Vector2(x - 22, o.y + high - 70))

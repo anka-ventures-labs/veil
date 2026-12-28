@@ -32,6 +32,10 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 		part.hide()
 		part.queue_free()
 	p.remove_meta("field_wrap")
+	for part:BoneAttachment3D in p.get_meta("field_watch", []):
+		part.hide()
+		part.queue_free()
+	p.remove_meta("field_watch")
 	if p._v25_body:
 		# Do not recreate the movement driver when changing clothes.
 		p._v25_hat=hat
@@ -44,6 +48,11 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 		_clean_dressing(p,head)
 		p.set_meta("field_wrap",[head])
 	elif outfit=="player": cuffs(p,false)
+	# Whatever coat he borrows, the watch stays on. The cuff hides most of it.
+	if outfit!="player":
+		var arm:=_link(p,"L Forearm")
+		_wristwatch(arm)
+		p.set_meta("field_watch",[arm])
 	# The crowd's combined shadow proxy includes old head and hand
 	# shapes. Use the actual fitted silhouette for the lead.
 	p._far.hide()
@@ -56,7 +65,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 		p.outfit="townsman"
 		p.fit_market_actor(CAST[who],"")
 		_bandage(_link(p,"Head"))
-		_collar(_link(p,"Neck"))
+		_collar(_link(p,"Neck"),Color("b9a882"))
 		return
 	if who in CAST: p.fit_market_actor(CAST[who], "")
 	var kit: Dictionary=p._look_
@@ -119,12 +128,33 @@ static func cuffs(p:Node3D,rolled:bool) -> void:
 	coat.mesh=adjusted
 
 
-static func _collar(on:Node3D) -> void:
+## A strip of the household's own undyed cloth, wound twice round the
+## neck and tucked into the collar. It lies on the skin and follows it.
+static func _collar(on:Node3D, cloth:Color) -> void:
 	var g:=Props.new()
-	for layer in 3:
-		var offset:=Vector3(.0,.013+.013*layer,.017)
-		g.disc(offset,.076-layer*.003,.016,"35404a" if layer==0 else "596771",Vector3(.064*layer-.1,0,.033*layer))
-	g.build(on)
+	for layer in 2:
+		var base:int=g._points.size()
+		for i in 49:
+			var phi:=TAU*i/48.
+			var c:=cos(phi)
+			var s:=sin(phi)
+			var n:=Vector3(s,.0,c)
+			# Each turn climbs a little as it goes round, then crosses itself.
+			var h:=-.004+.015*layer+.006*sin(phi+1.9*layer)+.0025*sin(3.*phi+layer)
+			for row in 6:
+				var f:=row/5.
+				var puff:=.0016*sin(f*PI)+.0012*layer
+				var at:=Vector3(s*(.0585+puff),h+lerpf(-.011,.011,f),.012+c*(.063+puff))
+				var fold:=sin(f*PI*3.+phi*2.+layer)
+				g._points.append(at+n*(.0005*fold))
+				g._normals.append((n+Vector3.UP*(f-.5)*.9).normalized())
+				var dye:=cloth.darkened(.05*layer+.045*fold+(.16 if row==0 or row==5 else .0))
+				g._colours.append(dye.srgb_to_linear())
+				if row==5 or i==48: continue
+				var k:=base+i*6+row
+				for tri:int in [k,k+1,k+6,k+6,k+1,k+7]:g._indices.append(tri)
+	var made:=g.build(on)
+	made.mesh.surface_get_material(0).cull_mode=BaseMaterial3D.CULL_DISABLED
 
 
 static func _comms(on:Node3D,who:String) -> void:
@@ -217,6 +247,15 @@ static func _timepiece(on:Node3D) -> void:
 	p.box(Vector3(.004,.036,.033),at+Vector3.RIGHT*.008,"74888b",Vector3(-.206,.0,.064))
 	for z:float in [-.019,.019]:
 		p.cone(at+Vector3(.004,.012,z),at+Vector3(.009,.012,z),.003,LEATHER)
+	p.build(on)
+
+
+static func _wristwatch(on:Node3D) -> void:
+	var p:=Props.new()
+	var at:=Vector3(.02589,-.263322,.05821)*1.13
+	p.disc(at,.0325,.0034,BAND,Vector3(-.206,.0,.064))
+	p.box(Vector3(.006,.03,.028),at+Vector3(.035,.0,.0),PLATE,Vector3(-.206,.0,.064))
+	p.box(Vector3(.0016,.022,.02),at+Vector3(.0385,.0,.0),"74888b",Vector3(-.206,.0,.064))
 	p.build(on)
 
 

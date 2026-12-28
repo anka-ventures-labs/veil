@@ -6,6 +6,9 @@ extends "res://tests/game_fight.gd"
 func play() -> void:
 	await _contacts()
 	await _strings()
+	await _learned_throw()
+	await _counter_forms()
+	await _ripostes()
 	await _mixed_inputs()
 	await _throw_lanes()
 	await _scenery()
@@ -456,6 +459,73 @@ func _strings() -> void:
 	check(f.flow >= 8, "a complete string stays in rhythm", f.flow)
 
 
+func _learned_throw() -> void:
+	part("Hip Throw starts from neutral and stays with the kick")
+	for keys: String in ["HL", "LHL", "HHL", "KHL", "LLHL"]:
+		var g := await ring(1.45)
+		g.grit = 1000.0
+		g._reload = 30.0
+		game.state.facts["move.throw"] = true
+		var f: Node = game.fight
+		for i in keys.length() - 1:
+			if keys[i] == "K": f.slash()
+			else: f.strike(keys[i] == "H")
+			await until(func() -> bool: return not f.busy() and f._wait <= 0.0, 1.2)
+		check(f.hip_ready() == (keys == "HL"), "throw prompt follows the whole string " + keys)
+		f.strike()
+		var wanted := "hip_throw" if keys == "HL" else "rising"
+		check(f.approaching(g) and f._blow[0] == wanted, keys + " selects " + wanted, f._blow)
+	var first := await ring(1.45)
+	var other := one_guard(YARD + Vector3.RIGHT * 1.6, PI * 0.5)
+	first._reload = 30.0
+	other._reload = 30.0
+	game.player.puppet = true
+	game.state.facts["move.throw"] = true
+	game._sort_near()
+	game.fight.strike(true)
+	game.player.wish = Vector2.RIGHT.rotated(game.player.yaw)
+	check(not game.fight.hip_ready(), "redirecting the light drops the throw prompt")
+	game.fight.strike()
+	game.player.wish = Vector2.ZERO
+	await until(func() -> bool: return game.fight.approaching(other), 1.0)
+	check(game.fight.approaching(other) and game.fight._blow[0] == "rising", "the redirected strike leaves the first guard behind", game.fight.form)
+
+
+func _counter_forms() -> void:
+	part("Bare-handed counters answer the incoming form")
+	var g := await ring(1.45)
+	var f: Node = game.fight
+	g.person.prepare_combat()
+	g.lose_weapon()
+	var counters := [
+		["low_cross", "catch_knee"], ["shovel", "catch_knee"], ["short_hook", "catch_knee"],
+		["folding_arm", "catch_knee"], ["palm", "catch_knee"], ["hook", "catch_knee"],
+		["hook", "high_guard"], ["cross", "catch_knee"], ["drive", "catch_elbow"],
+		["jab", "catch_knee"], ["jab", "thread_palm"], ["kick", "leg_turn"], ["shovel", "scoop"]]
+	for pair: Array in counters:
+		g.person._flow.pending_form = pair[0]
+		g.act(f.Book.BASE.get(pair[0], pair[0]))
+		g.striking = 0.48 if pair[1] == "scoop" else 0.18
+		g.red = false
+		f._counter([g])
+		check(f.form == pair[1] and g.striking < 0.0, "%s answered with %s" % pair, f.form)
+		f._cancel()
+
+
+func _ripostes() -> void:
+	part("Only a power return launches the opponent at close range")
+	for heavy: bool in [false, true]:
+		var g := await ring(1.45)
+		var f: Node = game.fight
+		g._reload = 30.0
+		f._evaded = g
+		f._reply_left = f.REPLY
+		f.strike(heavy)
+		check(f._reply and f.form == ("chase" if heavy else "jab"), "keep the selected pace of the riposte", f.form)
+		await until(func() -> bool: return not f.striking(), 0.8)
+		check(g.grit < g.full_grit() and (g._flight != null) == heavy and f.flow == 2, "damage and two links, with launch only on power", [g.grit, f.flow, heavy])
+
+
 func _turnaround() -> void:
 	part("Counter out of an attack")
 	var g := await ring(1.45)
@@ -475,6 +545,7 @@ func _turnaround() -> void:
 	check(f.approaching(h) and not f._next, "counter replaces the old attack and queued input")
 	# A full reversal takes longer than a return to the front. Assert
 	# both sides of the contact frame, regardless of the planted foot.
+	check(f._lands > 0.27, "the off-axis counter includes the turn before contact", f._lands)
 	var frames := 0
 	while f._lands > 0.0 and frames < 26:
 		check(h.grit == before and g.grit == g.full_grit(), "no counter damage before contact")

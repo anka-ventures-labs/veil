@@ -1,11 +1,16 @@
 extends Node3D
 ## The bright spot where the mission goes on: a shaft of light to be seen over
 ## the roofs, and a ring on the ground as wide as one may stand from it. Gold
-## until he is in it, then green. What is done there says the screen.
+## until he is in it, then green. What is done there says the screen. If it is on
+## another floor, chevrons run up or down the shaft and the ring has a hue of its own.
 
 const HIGH := 16.0
 const GOLD := Color(1.0, 0.70, 0.18)
 const GREEN := Color(0.35, 1.0, 0.62)
+const ABOVE := Color(0.42, 0.80, 1.0)
+const BELOW := Color(0.80, 0.56, 1.0)
+## From so many metres on it counts as over him or under him.
+const FLOOR := 2.5
 
 var game: Node3D
 ## What guide.gd says there is to do, and whether he is where it can be done.
@@ -21,6 +26,9 @@ var _asked := Vector3.INF
 var _width := -1.0
 var _colour := Color.TRANSPARENT
 var _strength := -1.0
+var _chevrons: Array[MeshInstance3D] = []
+var _arrow := StandardMaterial3D.new()
+var _drift := 0.0
 
 
 func setup(of: Node3D) -> void:
@@ -47,7 +55,68 @@ func setup(of: Node3D) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(m)
+	_build_chevrons()
 	top_level = true
+
+
+## 1 if a place is over him, -1 if it is under him, 0 on his own level.
+static func storey(up: float) -> int:
+	return 0 if absf(up) <= FLOOR else (1 if up > 0.0 else -1)
+
+
+## Three broad angles that point up, always turned to the eye.
+func _build_chevrons() -> void:
+	var paint := _arrow
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.disable_fog = true
+	paint.disable_receive_shadows = true
+	paint.render_priority = 2
+	# A dark one behind the light one, so that it reads on sky and on wall.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for layer: Array in [[Color("0e161c"), 0.09, -0.01], [Color.WHITE, 0.0, 0.01]]:
+		var g: float = layer[1]
+		var tip := Vector3(0, 0.42 + g * 1.3, layer[2])
+		var notch := Vector3(0, 0.08 - g * 1.3, layer[2])
+		for x: float in [-1.0, 1.0]:
+			var high := Vector3(x * (0.62 + g), -0.06 + g * 0.5, layer[2])
+			var low := Vector3(x * (0.62 + g), -0.40 - g * 1.2, layer[2])
+			for v: Vector3 in [tip, high, low, tip, low, notch]:
+				st.set_color(layer[0])
+				st.add_vertex(v)
+	var mesh := st.commit()
+	mesh.surface_set_material(0, paint)
+	for i in 3:
+		var m := MeshInstance3D.new()
+		m.mesh = mesh
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		m.visible = false
+		add_child(m)
+		_chevrons.append(m)
+
+
+## They run along the shaft at about the height of his eyes, the way he has to go.
+func _run_chevrons(dt: float, way: int, away: float) -> void:
+	for m in _chevrons: m.visible = way != 0 and away < 140.0
+	if way == 0 or away >= 140.0: return
+	_drift = fposmod(_drift + dt * 0.55, 1.0)
+	_arrow.albedo_color = ABOVE if way > 0 else BELOW
+	var big := clampf(0.75 + away * 0.028, 0.9, 3.2)
+	var step := big * 1.25
+	var eye: Vector3 = game.view.global_position
+	var foot := clampf(eye.y - _ground.y - step * (1.0 if way > 0 else 2.6), 0.9, HIGH * 0.55)
+	var turn := atan2(eye.x - _ground.x, eye.z - _ground.z)
+	for i in _chevrons.size():
+		var k := (i + _drift) / _chevrons.size()
+		if way < 0: k = 1.0 - k
+		# They grow out of nothing at one end and go at the other.
+		var full := big * clampf(minf(k, 1.0 - k) * 6.0, 0.05, 1.0)
+		_chevrons[i].position = Vector3(0, foot + k * step * 3.0, 0)
+		_chevrons[i].basis = Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(full, full * way, full))
 
 
 func tick(dt: float) -> void:
@@ -85,7 +154,9 @@ func tick(dt: float) -> void:
 	var thick := clampf(0.42 + away * 0.012, 0.42, 3.4)
 	_shaft.scale = Vector3(thick, 1.0 + away * 0.012, thick)
 	_shaft.position.y = HIGH * 0.5 * _shaft.scale.y
-	var c := GREEN if inside else GOLD
+	var way := 0 if inside else storey(off.y)
+	_run_chevrons(dt, way, away)
+	var c: Color = GREEN if inside else ([GOLD, ABOVE, BELOW][way])
 	if c != _colour:
 		_colour = c
 		_light.set_shader_parameter("hue", c)

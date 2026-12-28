@@ -42,9 +42,10 @@ an arrow key. A fresh browser profile may block audio until that gesture.
 The hint disappears when the game's audio context starts. If it remains
 silent, check the tab's mute setting and Settings → Sound and words.
 
-Choose **Combat practice** at the title. Scroll through the twelve rooms
-to **Endless practice** (on by default) and **Fighting moves**. Up twice
-from the first room selects the toggle. Endless practice replenishes
+Choose **Combat practice** at the title. **Endless practice** (on by default)
+and **Fighting moves** stand at the top of the page, with all twelve rooms
+below them in two columns. Up once from the first room selects the toggle.
+Endless practice replenishes
 opponents and lets you get back up. Turn it off for a single round.
 Try **Finishing moves** and press E at a distance for a flying kick.
 Enter resets the round. Escape opens the practice menu, including **Choose
@@ -160,6 +161,32 @@ WASD, save in the pause menu, allow IndexedDB to sync, reload and choose Continu
 in the same profile and origin. Check the WebGL console and `veilRenderer.strange`.
 Godot sends warnings to stderr; the shell displays them as warnings, including
 the existing Lingzhou navigation mesh overlap diagnostic.
+
+The title, practice list, `found` and `wake` cover none of the renderer's hard
+cases. Check these four in the browser as well, once at Low and once at High
+quality, and compare each with the same still on Forward+:
+
+| Check | How to reach it | What must be true |
+| --- | --- | --- |
+| Night | Walk the Lingzhou canal after 20:00, or watch `end_canal_walk` | Faces and the path can be read beside the lanterns, lantern glow has not turned into white discs, and dark areas show no banding |
+| Fight | Combat practice, **Palace watch**, then **Finishing moves** | Sixteen guards keep the frame time measured below, the depth blur and light pools do not leave a black or frozen frame, and the prompts stay sharp above the ripple |
+| Night vision | Play **The Night Watch** through `first_watch`, then put the goggles on by the gate | The green picture shows the yard and the fence, not a dark frame. Raise the binoculars: the pale reticle and its dark edge are both visible. Take the goggles off beside a lamp and exposure returns to normal |
+| Storm | **Replay opening** at the title, through `storm` | Blown sand, the gate tower in the haze and the faces inside the truck all draw, the grade matches Forward+, and the change to the convoy set leaves no missing material |
+
+For stills of the same scenes without a browser, use the Compatibility renderer:
+
+```sh
+bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --script res://tests/scene_views.gd -- "$shots" world Low storm first_watch end_canal_walk
+bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --audio-driver Dummy --script res://tests/guide_views.gd -- "$shots" world Low fight night
+```
+
+These find missing textures and wrong exposure. They do not replace the browser
+check: `tools/web/renderer.js` changes the exposure lines of the scene shader
+only in the published bundle, and native OpenGL has more texture units.
+
+At Low quality look along a tiled roof and through a lattice window while turning
+slowly. Compatibility has no screen-space AA, so `game/settings.gd` keeps
+MSAA 2× as the floor there. Crawling edges mean that the floor was lost.
 
 For pointer capture, verify `document.pointerLockElement` is the canvas after
 the click and `null` in the pause menu. Chrome on macOS requires the window to

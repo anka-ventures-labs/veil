@@ -18,6 +18,19 @@ const ROUNDS := [
 	["pressure", "Palace watch", "Armed", "Sixteen guards", "Six guards close in. As they fall, fresh pairs take their place. Save room to dodge the heavy blows."],
 ]
 
+## How the page is laid out: the two that are no rooms side by side on top, and
+## below them the rooms, two in a line. By where they stand among the rows.
+const LINES := [[12, 13], [0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11]]
+
+
+## The row beside, above or below another, as they are laid out.
+static func beside(at: int, way: Vector2i) -> int:
+	for y in LINES.size():
+		var x: int = LINES[y].find(at)
+		if x >= 0: return LINES[posmod(y + way.y, LINES.size())][posmod(x + way.x, 2)]
+	return 0
+
+
 static func rounds(game: Node3D, out: Array[Dictionary]) -> void:
 	var endless: bool = game.practice_endless
 	for mode: Array in ROUNDS:
@@ -69,7 +82,7 @@ static func score(game: Node3D, out: Array[Dictionary]) -> void:
 
 static func explain(row: Dictionary, out: Array[Dictionary]) -> void:
 	if not row.has("topic"): return
-	out.append({"head": "Combination" if row.has("follow") else "Market square"})
+	out.append({"head": "Combination" if row.has("follow") else ("Market square   ·   " + row.note if row.has("id") else "Practice")})
 	out.append({"big": row.topic})
 	out.append({"text": row.lesson})
 	out.append({"text": row.get("follow", "All moves are unlocked. Practice leaves your campaign untouched."), "size": 16, "ink": Ink.MUTE})

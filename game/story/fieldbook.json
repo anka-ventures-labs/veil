@@ -1250,7 +1250,7 @@
       "Change out of sight. Press {dress}, choose Servant’s clothes and wait for the change to finish. Put away weapons with {slot1}.",
       "Walk through the middle gate and stop on the paving inside. Keep the coat on. Running or crouching makes you stand out."
     ],
-    "tip": "Lost the coat? Return to the laundry by the arch. If they recognise your clothes, sleep or wait until the search ends.",
+    "tip": "Lost the coat? Check the arch again. After dark, snuff courtyard lamps and toggle {goggles} to cross the yard in pitch black.",
     "tags": "palace grey servant disguise guard coat kitchen pot hear watchword china tea zhao"
   },
   {
@@ -1270,7 +1270,7 @@
       "Continue north, past the throne hall to the residence. Read the letters at the desk. Review either paper in {missions}.",
       "Leave and make a copy at Su’s teahouse by the canal. Come back to see Zhao after dark if you want to speak in private."
     ],
-    "tip": "The copy stays outside the palace even if the watch takes your gear.",
+    "tip": "The copy stays safe outside. At night, snuff yard lamps and toggle {goggles} to slip between the west hall and residence.",
     "tags": "Zhao winter palace grain desk inventory court price account hearing evidence"
   },
   {
@@ -1287,9 +1287,9 @@
     "lines": [
       "Look for Six Chests in {missions}. Follow it to see the route. Make a save at the teahouse if you want to try different approaches.",
       "Read the shipping notice with {use}. That starts a fourteen-hour deadline. Travel and sleep cost time too.",
-      "Track the paymaster at the ferry or choose a position on Thunder Rock. Check {missions} for what each approach needs."
+      "Track the paymaster at the ferry or choose a position on Cloud Crag. Check {missions} for what each approach needs."
     ],
-    "tip": "When you finish, use the journal to follow the next main mission.",
+    "tip": "After dark, snuff the pier lamps and toggle {goggles} to outflank the escort. Follow the next main mission again in {missions}.",
     "tags": "ship purser ferry wait time deadline chest boat"
   },
   {

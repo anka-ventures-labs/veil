@@ -3,7 +3,7 @@
 {"id":"sweep","move":"sweep_low","name":"Sweeping Leg","keys":"HH","line":"Sweep the legs of everyone within reach.","where":"Bo, Act II","coin":8},
 {"id":"palm","move":"palm","name":"Tiger's Palm","keys":"LLH","line":"Drive an opponent into a wall or someone behind him.","where":"Song, Act III","coin":8},
 {"id":"shoulder","move":"shoulder","name":"Iron Shoulder","keys":"H","run":true,"line":"Sprint into a shoulder charge to close the gap.","where":"Hu, Act III","coin":8},
-{"id":"throw","move":"hip_throw","name":"Hip Throw","keys":"HL","line":"Chain a heavy kick straight into a hip throw.","where":"Sai Feng, Act IV","coin":8},
+{"id":"throw","move":"hip_throw","name":"Hip Throw","keys":"HL","exact":true,"line":"Open with a heavy kick, then throw the same opponent.","where":"Sai Feng, Act IV","coin":8},
 {"id":"spin","move":"spin","name":"Dragon's Tail","keys":"LLLH","line":"Break out of a crowd with a spinning kick.","where":"Sai Feng, Act IV","coin":8},
 {"id":"twin","move":"twin","name":"Two Swords","keys":"LLH","with":"sword","many":2,"line":"Equip a sword and carry a spare. Cut with both.","where":"Sai Feng, Act IV","coin":8}
 ]

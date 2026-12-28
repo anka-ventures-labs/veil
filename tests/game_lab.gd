@@ -153,6 +153,7 @@ func put(at: Vector3, yaw := 0.0) -> void:
 	var under: Dictionary = game.ray(at + Vector3(0, 0.6, 0), at - Vector3(0, 0.9, 0), 1)
 	p.global_position = (under.position if under else at) + Vector3(0, 0.05, 0)
 	p.yaw = yaw
+	p.person.rotation.y = yaw
 	p._fall = 0.0
 	await seconds(0.15)
 

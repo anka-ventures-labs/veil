@@ -21,5 +21,10 @@
 "look_away":["I was looking the other way.","You were never here."],
 "warn":["Watch behind you.","Guards coming this way.","Get out of sight. Quick."],
 "wrong_way":["He ran down there!","I saw him turn that corner!","Quick, he's getting away!"],
-"accuse":["That's the one!","There he is! Call the watch!"]
+"accuse":["That's the one!","There he is! Call the watch!"],
+"witchcraft":["Witchcraft! No arrow—nothing hit him!","Get down! That crack dropped him from nowhere!","I didn't see a bow! What struck him?!","A ridge demon! Take cover—now!","He's dead—and there's not a shaft in him!"],
+"iron_fire":["Quiet spit of iron—and he's down!","No bowstring! Look at the hole—there's nothing in it!","What weapon spits iron without a sound?!","He barely made a noise and dropped him cold!","Iron witchcraft! Keep off the open ground!"],
+"flash":["My eyes! White fire—I'm blind!","Who threw the sun?!","I can't hear! My ears are ringing—where is he?!","Heaven's fire! Get back, I can't see a step!","Blinding fire at my feet! Hold the line!"],
+"dark_demon":["Bring a torch—he sees in the dark!","Lanterns up! Don't stand in the black!","How can he move straight through pitch dark?!","He's got owl's eyes! Get fire over here!","A night demon! Stay in the lamplight!"],
+"cqc_shock":["He took my spear right out of my hands!","What school fights like that?! Keep him at reach!","My arm's numb—he didn't even draw a blade!","Close ranks! Don't let him inside your guard!","Who taught him to break a grip like that?!"]
 }

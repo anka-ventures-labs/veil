@@ -182,6 +182,7 @@ func _chase() -> void:
 func _cell() -> void:
 	part("Captain Meng")
 	await _at("the_cells", "cell", 22.0)
+	game.story.apply(["clothes watchman"])
 	var meng: Node3D = game.court.who("meng")
 	check(meng.visible and meng.global_position.distance_to(game.spot("prison", [2.3, 0, -1.5])) < 1.5, "he sits in his cell", meng.global_position.snappedf(0.1))
 	await put(game.ways.nearest(game.guide.goal().at))

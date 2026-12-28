@@ -21,7 +21,6 @@ const View := preload("res://game/player/view.gd")
 const Rifle := preload("res://game/player/rifle.gd")
 const Throwing := preload("res://game/player/throwing.gd")
 const Reach := preload("res://game/player/reach.gd")
-const Watch := preload("res://game/watch/watch.gd")
 const Bolts := preload("res://game/watch/bolts.gd")
 const Training := preload("res://game/player/training.gd")
 const Regard := preload("res://game/people/regard.gd")
@@ -214,6 +213,36 @@ var _hour_shown := -1
 var _after_tale := ""
 
 
+## The watch owns local chests and sound propagation. The campaign connects
+## those to the other cities and to rounds with their own collision trace.
+class CampaignWatch extends "res://game/watch/watch.gd":
+	var _sound_only := false
+	var shock_at := -INF
+
+	func report_shot(from: Vector3, to: Vector3) -> void:
+		_sound_only = true
+		shot(from, to)
+		_sound_only = false
+
+	func report_impact(at: Vector3, loud: float) -> void:
+		_sound_only = true
+		noise(at, loud, "impact")
+		_sound_only = false
+
+	func _break_lamp(a: Vector3, b: Vector3, reach: float) -> bool:
+		return not _sound_only and super(a, b, reach)
+
+	func taken(cause := "beaten") -> Dictionary:
+		var loss := super(cause)
+		game._route_evidence()
+		return loss
+
+	func recover() -> Array:
+		var items := super()
+		game._route_evidence()
+		return items
+
+
 func _ready() -> void:
 	if not _artwork_ready(): return
 	get_tree().auto_accept_quit = false
@@ -339,6 +368,7 @@ func begin(data: Dictionary) -> void:
 	disguise = Disguise.new()
 	bodies = Bodies.new(self)
 	missions = Missions.new(story)
+	_route_evidence()
 	acts = Acts.new(self)
 	legend = Legend.new(self)
 	guide = Guide.new(self)
@@ -366,7 +396,7 @@ func begin(data: Dictionary) -> void:
 	fx = _stage(Fx.new())
 	player = Player.new()
 	doors = Doors.new()
-	watch = Watch.new()
+	watch = CampaignWatch.new()
 	bolts = Bolts.new()
 	crowd = Crowd.new()
 	court = Court.new()
@@ -796,7 +826,9 @@ func light_at(p: Vector3) -> float:
 	var light: float = world.light_at(p)
 	if world.night < 0.4: return light
 	for g: Node3D in around(p, 7.0):
-		if g.is_in_group("watch") and g.lantern and g.lantern.visible: light = maxf(light, 0.9 - g.global_position.distance_to(p) / 8.0)
+		if not g.is_in_group("watch") or not g.lantern or not g.lantern.visible: continue
+		var carried := 0.9 - g.global_position.distance_to(p) / 8.0
+		if carried > light and clear(g.lantern.global_position, p): light = carried
 	return light
 
 
@@ -902,6 +934,7 @@ func note(text: String) -> void:
 
 
 func say(who: Node3D, text: String, carries: float) -> void:
+	if who.is_in_group("watch") and who.shouting_shock: carries = 45.0
 	if player.gone or who.global_position.distance_to(player.global_position) > carries: return
 	spoken = spoken.filter(func(s: Dictionary) -> bool: return s.who != who)
 	spoken.append({"who": who, "text": text, "left": 1.4 + text.length() * 0.055})
@@ -1253,13 +1286,13 @@ func task_position(mark: Dictionary) -> Vector3:
 func errands(at: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for row: Dictionary in missions.under_way():
-		if not missions.here(row.id): continue
+		if not missions.here(row.id) or missions.opens_in(row.id) > 0.0: continue
 		for u: Dictionary in missions.step_of(row.id).get("use", []):
 			var to := task_position(u)
 			if u.get("lock",false) and absf(to.y-at.y)>1.15: continue
 			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
 			if u.has("when") and not story.holds(u.when): continue
-			out.append({"label": u.label, "act": _errand.bind(u), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
+			out.append({"label": u.label, "act": _errand.bind(u, row.id), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	if missions.frontier and missions.frontier.missing_coat():
 		var spare: Dictionary = missions.frontier.COAT
 		if at.distance_to(task_position(spare)) < float(spare.reach):
@@ -1269,7 +1302,8 @@ func errands(at: Vector3) -> Array[Dictionary]:
 	return out
 
 
-func _errand(u: Dictionary) -> void:
+func _errand(u: Dictionary, id := "") -> void:
+	if id != "" and (not missions.doing(id) or missions.opens_in(id) > 0.0): return
 	if u.get("lock",false):
 		doors.work_lock(task_position(u), func() -> void: story.apply(u.do))
 		return
@@ -1335,6 +1369,7 @@ func sail(place: String, off: Array) -> void:
 	cues.play("splash", player.global_position)
 	state.elapsed += 30.0
 	state.pass_time(0.5)
+	_expire_pass(0.5)
 	_set_clock()
 	player.velocity = Vector3.ZERO
 	player.global_position = ways.nearest(spot(place, off)) + Vector3(0, 0.1, 0)
@@ -1506,7 +1541,7 @@ func wait_until(hour: float, asleep: bool, day := 0) -> void:
 		if hours <= 0.0:
 			open("")
 			return
-	elif hours < 0.05: hours = 24.0
+	elif is_zero_approx(hours): hours = 24.0
 	if asleep:
 		healing.add(hours * state.full() * 0.25)
 		# By morning nobody goes looking for a coat.
@@ -1525,6 +1560,7 @@ func wait_until(hour: float, asleep: bool, day := 0) -> void:
 ## The place after so many hours in which he did nothing to it: the hunt has
 ## gone home and everybody is where the clock has them.
 func hours_gone(hours: float) -> void:
+	_expire_pass(hours)
 	_set_clock()
 	_hour_shown = int(state.hour)
 	watch.pass_hours(hours)
@@ -1533,6 +1569,12 @@ func hours_gone(hours: float) -> void:
 	crowd.fill()
 	doors.unpack(doors.rows.map(func(r: Dictionary) -> Array: return [(0.0 if doors._night() else 1.0) if doors._keeps_hours(r) else r.want, false]))
 	watch.settle()
+
+
+## The clock already shows the arrival time. Was the most recent dawn
+## strictly after departure, including on a voyage lasting several days?
+func _expire_pass(hours: float) -> void:
+	if fposmod(state.hour - 5.0, 24.0) < hours: state.facts.erase("lantern_pass")
 
 
 func _captured() -> void:
@@ -2040,6 +2082,32 @@ func in_hand() -> String:
 	return throwing.kind if throwing.held else ""
 
 
+## A gun remains in the city that took it. Pistol ammunition uses "pistol"
+## in a chest, while the pistol itself is filed as "sidearm".
+func evidence_city(id := "") -> String:
+	var item: String = CampaignWatch.GUN_IN_CHEST.get(id, id)
+	if not state.evidence.is_empty() and (id == "" or state.evidence.items.has(item)): return state.place
+	for city: String in state.elsewhere:
+		var chest: Dictionary = state.elsewhere[city].get("evidence", {})
+		if not chest.is_empty() and (id == "" or chest.items.has(item)): return city
+	return ""
+
+
+func _route_evidence() -> void:
+	var city := evidence_city()
+	var previous: String = state.missions.get("evidence_city", "")
+	if city != "":
+		state.facts["evidence.held"] = true
+		if previous != "" and previous != city and missions.doing("taken_back"):
+			state.missions.at.taken_back = 0
+		state.missions.evidence_city = city
+	elif not missions.doing("taken_back"):
+		state.missions.erase("evidence_city")
+		return
+	# The final escape still belongs to the city whose chest was just opened.
+	missions.row("taken_back").land = state.missions.get("evidence_city", state.place)
+
+
 func has_hand(id: String) -> bool:
 	if id == "": return true
 	if id == "knife": return state.know("has.knife") and not bow.knife_out
@@ -2053,7 +2121,8 @@ func equip(id: String) -> void:
 	if not riding.handy(id): return
 	if id != "": chests.put_down(true)
 	if not has_hand(id):
-		if watch.seized(id): note("Locked up in %s. Get it back from the evidence chest there." % state.evidence.name)
+		var city := evidence_city(id)
+		if city != "": note("Locked up in %s. Get it back from the evidence chest there." % (state.evidence.name if city == state.place else Places.row(city).name))
 		else: note({"rifle": "You do not have the rifle yet.", "pistol": "You do not have a pistol yet.", "knife": "You do not have your knife." if state.know("has.knife") else "You do not have your knife yet."}.get(id, "You have none left."))
 		return
 	if id == "knife" and in_hand() != "knife": _before_knife = in_hand()

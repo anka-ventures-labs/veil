@@ -25,6 +25,7 @@ extends Node3D
 const BAR := 0.115
 ## Where sets are put up: over the city, out of everybody's sight.
 const HIGH := 3000.0
+const Rig := preload("res://people/v25/light.gd")
 
 var game: Node3D
 var id := ""
@@ -47,6 +48,13 @@ var _done_marks := {}
 var _camera := Camera3D.new()
 ## A little light from beside the camera, as anybody who films people brings.
 var _lamp := OmniLight3D.new()
+## After dark the cast has a soft key and an edge of its own, as it has in a
+## fight (people/v25/light.gd). They reach the people and nothing else, so
+## the street stays as dark as it is.
+var _key: OmniLight3D
+var _rim: OmniLight3D
+var _dark := false
+var _lit: Array[VisualInstance3D] = []
 var _frame := Transform3D.IDENTITY
 var _look := Vector3.ZERO
 ## Whoever happened to stand in the picture and is not in the scene. Out of sight until it is over.
@@ -80,6 +88,11 @@ func setup(of: Node3D) -> void:
 	_lamp.light_color = Color("fff1e2")
 	_lamp.light_specular = 0.2
 	_lamp.visible = false
+	var rig := Rig.new()
+	_key = rig.light(_camera, Color.WHITE)
+	_rim = rig.light(_camera, Color.WHITE)
+	_key.visible = false
+	_rim.visible = false
 
 
 func has(name_: String) -> bool:
@@ -150,6 +163,7 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
+	_by_night()
 	game.player.person.visible = false
 	game.player.scoped = false
 	_camera.make_current()
@@ -187,8 +201,41 @@ func _cast_one(tag: String, c: Dictionary) -> void:
 	_cast[tag] = {"node": who, "person": who.person if c.has("who") else who.get_meta("person"), "back": back, "to": null, "pace": 0.0, "name": _name_of(c)}
 
 
+## Whether this scene is out under the night, and its people take the lights.
+## A set brings its own, and so do the truck and the radio call.
+func _by_night() -> void:
+	var hour: float = game.world.hour
+	_dark = _set == null and _prologue == null and _call == null and (hour >= 19.0 or hour < 6.0)
+	if not _dark: return
+	for c: Dictionary in _cast.values():
+		for m: Variant in c.person._near:
+			if m is VisualInstance3D and is_instance_valid(m) and not m.layers & Rig.ACTOR_LAYER:
+				m.layers |= Rig.ACTOR_LAYER
+				_lit.append(m)
+
+
+## The key comes from beside the lens and the edge from behind them. Both
+## take the colour of the lanterns once those are lit.
+func _light_cast(amount: float) -> void:
+	var on := _dark and amount > 0.0
+	_key.visible = on
+	_rim.visible = on
+	if not on: return
+	var day: Variant = game.world.get("daylight")
+	var lanterns: float = day.lamplight if day else game.world.night
+	var left := _camera.global_basis.x
+	var back := left.cross(Vector3.UP).normalized()
+	_key.light_color = Color("f3e6d8").lerp(Color("ffc88e"), lanterns)
+	_rim.light_color = Color("c9d6ee").lerp(Color("ffb878"), lanterns * 0.8)
+	_key.global_position = _look + Vector3.UP * 0.8 + back * 3.2 - left * 2.1
+	_rim.global_position = _look + Vector3.UP * 1.3 - back * 3.5 + left * 1.7
+	var w := minf(amount, 1.5)
+	_key.light_energy = 0.95 * w
+	_rim.light_energy = 1.25 * w
+
+
 func _name_of(c: Dictionary) -> String:
-	if c.has("me"): return c.get("name","You")
+	if c.has("me"): return c.get("name","Tang")
 	if c.has("name"): return c.name
 	return game.court.who(c.who).title if c.has("who") else ""
 
@@ -475,6 +522,7 @@ func _aim(k: float) -> void:
 	var far := _camera.global_position.distance_to(_look)
 	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
 	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(book[id].shots[_shot].get("lamp", 1.0))
+	_light_cast(float(book[id].shots[_shot].get("lamp", 1.0)))
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 	if _prologue: _prologue.lens(far)
 
@@ -516,6 +564,10 @@ func finish() -> void:
 	caption = ""
 	title = false
 	_lamp.visible = false
+	_light_cast(0.0)
+	_dark = false
+	for m in _lit: if is_instance_valid(m): m.layers &= ~Rig.ACTOR_LAYER
+	_lit.clear()
 	_camera.environment = null
 	if _hour >= 0.0: game.world.hour = _hour
 	_hour = -1.0

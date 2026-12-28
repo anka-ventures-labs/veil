@@ -9,6 +9,9 @@ const BOW_REACH := 45.0
 const TOUGH := 170.0
 ## A guard reads repeated light strikes from the front. Give him time to forget or change the attack.
 const READ_TIME := 1.25
+const SHOCK_GAP := 12.0
+var _shock_cd := -INF
+var shouting_shock := false
 var _last_light := -9.0
 
 var mind := Mind.CALM
@@ -93,6 +96,7 @@ func lose_weapon() -> bool:
 	if side.dot(right)<.0: side = -side
 	person.yield_weapon(side + away_from*.27, game.cues.play)
 	_bare = true
+	react_shock("cqc_shock")
 	pose("idle")
 	return true
 
@@ -141,6 +145,8 @@ func think(dt: float) -> void:
 	if _glance <= 0.0 and away < 130.0:
 		_glance = 0.5
 		_look_round()
+		if away <= 14.0 and active() and game.world.night > 0.5 and game.light_on_player < 0.25 and not game.player.gone:
+			if game.goggles.on or mind in [Mind.SEARCH, Mind.HUNT] or seen: react_shock("dark_demon")
 	if runner:
 		_run_to_drum(dt)
 		return
@@ -280,7 +286,7 @@ func hear(at: Vector3, how: float, loud: String) -> void:
 		search_at(at, 22.0, "A guard heard something")
 
 
-## At night, alone, with what they say about the lightning: he runs.
+## At night, alone, with what they say about the Ghost: he runs.
 func _bolts() -> bool:
 	if game.world.night < 0.5 or duty.kind == "escort" or has_meta("stage") or randf() > game.watch.legend("fear") * 0.55 - 0.1: return false
 	if game.around(global_position, 9.0).any(func(o: Node3D) -> bool: return o != self and o.is_in_group("watch") and o.up()): return false
@@ -346,6 +352,19 @@ func turn_to(to: Mind) -> void:
 			meter = 0.0
 			say("lost")
 			go(_duty_place(), 1.4)
+
+
+func react_shock(kind: String) -> void:
+	var now: float = game.state.elapsed
+	if alone or not up() or now < _shock_cd or now - game.watch.shock_at < SHOCK_GAP: return
+	_shock_cd = now + 2.0 * SHOCK_GAP
+	game.watch.shock_at = now
+	# A startled cry takes precedence over the routine hunt/search bark
+	# that noticing the very same event may just have produced.
+	game.watch._spoke.erase(id)
+	shouting_shock = true
+	say(kind)
+	shouting_shock = false
 
 
 func say(what: String) -> void:

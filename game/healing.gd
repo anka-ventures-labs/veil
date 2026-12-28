@@ -65,6 +65,10 @@ func _dressed()->void:
 	game.cues.play("choose")
 	game.note("Luo can move all five fingers.")
 
+func _reserved(item: String) -> bool:
+	return item == "haws" and game.missions.doing("haws") and not game.state.has(item, 2)
+
+
 func use(item := "") -> void:
 	var p: Node3D = game.player
 	if item == "": item = best()
@@ -73,6 +77,9 @@ func use(item := "") -> void:
 		return
 	if item == "" or not game.state.has(item):
 		game.note("You have no food or medicine. Buy some from Ma Kuan, or rest.")
+		return
+	if _reserved(item):
+		game.note("Save the last stick of haws for Lan.")
 		return
 	if game.riding.mounted():
 		# With one hand, while the horse goes on.
@@ -89,7 +96,7 @@ func use(item := "") -> void:
 
 
 func _used(item: String) -> void:
-	if not game.state.has(item): return
+	if not game.state.has(item) or _reserved(item): return
 	game.state.give(item, -1)
 	add(USE[item][0])
 

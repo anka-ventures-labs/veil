@@ -172,6 +172,7 @@ static func choose(clip: String, history: String, keys: String, finish: bool, an
 		if incoming in ["thrust","shaft"]:return "pole_check" if clip=="parry" else "pole_elbow"
 		if incoming=="cut":return "sword_bind" if clip=="parry" else "hilt_turn"
 		if incoming=="kick":return "leg_turn" if clip=="hip_throw" else "lift_palm"
+		if clip=="catch_knee":return clip
 		if clip=="hip_throw":return "reap"
 		if incoming in ["jab","guard_palm","backfist"]:return "thread_palm"
 		if clip=="parry" and incoming in ["shovel","low_cross"]:return "scoop"

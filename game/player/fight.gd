@@ -185,6 +185,8 @@ var _follow := 0.0
 var _limb := "R Hand"
 ## The keys of this string so far, "L" and "H", and what the last blow does besides.
 var _keys := ""
+var _hip_target: Node3D
+var _rise_next := false
 var _does := {}
 var _next_heavy := "L"
 # One extra change of technique can be entered during a long recovery.
@@ -265,6 +267,8 @@ func _drop_pivot() -> void:
 
 
 func _cancel() -> void:
+	_hip_target = null
+	_rise_next = false
 	snatch.clear()
 	_arc.clear()
 	if _shown>0. and game.player.person._flow and game.player.wields!="knife":
@@ -609,6 +613,10 @@ func _go(key: String, beat: bool) -> void:
 		_tail = ""
 		return
 	_crit = beat
+	# An elbow or a learned move consumes its recipe, but a light follow-up
+	# still rises out of the heavy beat that ended it.
+	var rising := _rise_next and _since <= STRING
+	_rise_next = false
 	if _since > STRING:
 		_at = 0
 		_keys = ""
@@ -642,6 +650,7 @@ func _go(key: String, beat: bool) -> void:
 	if game.player.wields == "" and _keys.ends_with("LH") and not _keys.ends_with("LLH") and (not knows("elbow") or game.yard.topic == "elbow"):
 		_does = {"close_elbow": true, "stuns": .49}
 		_swing(["elbow", .194, .386, 30.0, 1.45])
+		_rise_next = true
 		_keys = ""
 		_at = 0
 		return
@@ -654,6 +663,7 @@ func _go(key: String, beat: bool) -> void:
 			_shown = 0.0
 		_both = 0.95 if one.move == "twin" else 0.0
 		_swing(TAUGHT[one.move][0])
+		_rise_next = key == "H"
 		_keys = ""
 		_at = 0
 		game.ui.hud.tell(one.name, false)
@@ -675,7 +685,7 @@ func _go(key: String, beat: bool) -> void:
 		_at = 0
 		return
 	var set_: Array = {"knife": KNIFE, "sword": SWORD, "spear": SPEAR}.get(game.player.wields, FISTS)
-	if game.player.wields == "" and _keys.ends_with("HL"):
+	if game.player.wields == "" and (rising or _keys.ends_with("HL")):
 		_swing(RISING)
 	else:
 		_swing(set_[_at % set_.size()])
@@ -695,7 +705,13 @@ func trained(id: String) -> bool:
 ## Match the same heavy-to-light link that _taught will accept, including
 ## the end of a buffered kick. A clinch uses its own elbow instead.
 func hip_ready() -> bool:
-	return _keys.ends_with("H") and knows("throw") and (_since <= STRING or busy()) and not game.player.running and _ran <= 0.0 and not clinched() and not _next
+	return _keys == "H" and knows("throw") and (_since <= STRING or busy()) and not game.player.running and _ran <= 0.0 and not clinched() and not _next and _same_for_throw(_intent())
+
+
+func _same_for_throw(direction: Vector3) -> bool:
+	if not _eligible(_hip_target) or is_instance_valid(_pivot): return false
+	var reach := float(TAUGHT.hip_throw[0][4])
+	return _target(reach + (LEAP if flow >= FREE else LUNGE), direction, reach + LEAP) == _hip_target
 
 
 ## The longest move that the keys so far end in.
@@ -703,6 +719,8 @@ func _taught() -> Dictionary:
 	var best := {}
 	for m: Dictionary in moves:
 		if not knows(m.id) or not _keys.ends_with(m.keys): continue
+		if m.get("exact", false) and _keys != m.keys: continue
+		if m.id == "throw" and not _same_for_throw(_direction): continue
 		# Some are done with a blade in the hand, and only then.
 		if m.get("with", "") != "":
 			if game.player.wields != m.with: continue
@@ -845,6 +863,7 @@ func _swing(blow: Array, at_whom: Node3D = null, finish_choice := "") -> void:
 	if at_whom == null and _eligible(_pivot) and _pivot.global_position.distance_to(p.global_position) <= reach and _reachable(_pivot):
 		at_whom = _pivot
 	_whom = at_whom if at_whom else _target(reach, _direction, float(blow[4]) + LEAP)
+	_hip_target = _whom if _keys == "H" and not _countering and blow[0] == "kick" else null
 	var carry := pivoting() and _whom == _pivot
 	var planned := _pivot_arc if carry else 0.0
 	_entry_rate = _pivot_rate if carry else 0.0
@@ -872,9 +891,9 @@ func _swing(blow: Array, at_whom: Node3D = null, finish_choice := "") -> void:
 			# and button history. A long approach is never a jab on skates.
 			if redirect and absf(change) > 1.05 and distance <= 3.35 and blow[0] in ["jab", "cross", "hook", "rib"]:
 				blow = ["turn_left" if change > 0.0 else "turn_right", 0.234, 0.40, blow[3], 1.52]
-			elif distance > 3.15 or distance > 2.55 and blow[0] == "kick":
+			elif distance > 2.95 or distance > 2.40 and blow[0] == "kick":
 				blow = ["flying", 0.32, 0.54, blow[3], 1.70] if trained("flight") else ["drive", .23, .39, blow[3], 1.50]
-			elif _reply or distance > 2.05:
+			elif distance > 2.05 or (_reply and _heavy):
 				blow = ["drive", 0.23, 0.39, blow[3], 1.50]
 			elif redirect and blow[0] == "jab":
 				blow = ["rib", 0.18, 0.30, blow[3], 1.48]
@@ -1149,6 +1168,8 @@ func after_move(dt: float) -> void:
 
 ## Into the empty air, with somebody there who could have been hit.
 func _missed() -> void:
+	_hip_target = null
+	_rise_next = false
 	if game.player.person._flow: game.player.person._flow.separate()
 	_arc.clear()
 	_release_partner()
@@ -1267,7 +1288,8 @@ func _land() -> void:
 			_whom.person.act("over_hip")
 			_drive(_whom, way)
 		else: _react(_whom, blow[0], way, much)
-		if not _does.has("aside") and (_reply or _does.has("sends")) and _whom.get("grit") != null:
+		var launch := _reply and (_heavy or form in ["drive", "chase", "palm", "shoulder", "flying", "switch_knee"])
+		if not _does.has("aside") and (launch or _does.has("sends")) and _whom.get("grit") != null:
 			_drive(_whom, way)
 		elif p.person._flow and form in ["shaft","guard_palm"] and how=="hit" and _whom.has_method("drive"):
 			# A hilt check creates room to use the edge on the next
@@ -1641,12 +1663,13 @@ func _counter(all: Array) -> void:
 	if p.person._flow and first.person._flow and first._bare and p.wields == "":
 		var incoming: String = first.person._flow.last_form
 		if first.striking <= PERFECT:
-			if incoming in ["low_cross", "shovel","kick"] and trained("sweep"):
+			if incoming == "kick" and trained("sweep"):
 				reply = ["hip_throw", .346, .661, 26., 1.5]
 				var axis: Vector3 = ((first.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 				_does = {"stuns": 1.55, "sends": 2.63, "aside": true, "aim": axis.rotated(Vector3.UP, .374)}
-			elif incoming in ["cross", "drive", "jab"]: reply = PALM
-			elif incoming == "hook": reply = PARRY
+			elif incoming in ["low_cross", "shovel", "short_hook", "folding_arm", "palm"]: reply = KNEE
+			elif incoming in ["cross", "drive", "jab", "hook"]:
+				reply = KNEE if counters % 2 else (PARRY if incoming == "hook" else PALM)
 		elif incoming in ["jab", "folding_arm","kick"]: reply = PALM
 	if reply == PALM and not trained("palm"):
 		reply = KNEE if first._bare and first.striking <= PERFECT else PARRY

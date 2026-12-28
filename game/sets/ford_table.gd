@@ -2,7 +2,10 @@ extends Node3D
 ## Supper and the two stamped orders are filmed at the same table.
 ## Coordinates are local to the table. Nothing here alters world collision.
 const Props := preload("res://game/sets/props.gd")
+const Kit := preload("res://world/kit.gd")
 const TOP := .757
+## Where the farmhouse stands about the table. Its floor is a hand above the yard.
+const HOUSE := Vector3(-.2,-.1,.7)
 var environment := Environment.new()
 var _wick: OmniLight3D
 var _flame: MeshInstance3D
@@ -10,6 +13,7 @@ var _steam := ShaderMaterial.new()
 var _time := 0.0
 var _rice := RandomNumberGenerator.new()
 var _restore: Array[Node] = []
+var _home := false
 
 
 func setup(game: Node3D) -> void:
@@ -30,9 +34,11 @@ func setup(game: Node3D) -> void:
 	_kitchen()
 	_table()
 	_wick = Props.lamp(self,Vector3(-.45,1.24,-.37),"ffb65f",3.35,1.68)
-	Props.lamp(self,Vector3(1.28,2.2,1.1),"ffd2a1",4.75,1.48)
-	Props.lamp(self,Vector3(-1.75,1.81,1.42),"ffe0c1",4.6,.89)
-	Props.lamp(self,Vector3(.21,2.25,-2.15),"8dbadd",4.5,2.23)
+	var fills: Array[OmniLight3D] = [
+		Props.lamp(self,Vector3(1.28,2.2,1.1),"ffd2a1",4.75,1.48),
+		Props.lamp(self,Vector3(-1.75,1.81,1.42),"ffe0c1",4.6,.89),
+		Props.lamp(self,Vector3(.21,2.25,-2.15),"8dbadd",4.5,2.23)]
+	if _home: _evening(fills)
 	var lamp := Props.new()
 	lamp.cone(Vector3.ZERO,.12*Vector3.UP,.053,"563f25",.56,22)
 	lamp.disc(.012*Vector3.UP,.093,.023,"423121")
@@ -80,45 +86,48 @@ func show_shot(_wanted: Dictionary, _k: float, dt: float) -> void:
 	if _steam.shader: _steam.set_shader_parameter("clock",_time)
 
 
+## The Tians' own room: the house as it stands on the farm, with the
+## table carried to the middle of its floor. The stove, the jars and the
+## paper windows are where `wake` showed them.
 func _kitchen() -> void:
-	var p := Props.new()
-	p.box(Vector3(7,.09,6.6),Vector3(0,-.045,0),"584431")
-	p.box(Vector3(7,.24,6.6),Vector3(0,3.12,0),"33231a")
-	for side:float in [-1.,1.]:
-		p.box(Vector3(.18,3,6.6),Vector3(side*3.52,1.48,0),"b08a63")
-		p.box(Vector3(7,3,.18),Vector3(0,1.48,side*3.31),"ac8966")
-		for j in range(-2,3):
-			p.box(Vector3(.16,3,.16),Vector3(1.49*j,1.5,side*3.18),"614126")
-			p.box(Vector3(.16,3,.16),Vector3(side*3.39,1.5,1.55*j),"59391e")
-		for h in [.09,.67,2.62]:
-			p.box(Vector3(7,.11,.11),Vector3(0,h,side*3.16),"715039")
-			p.box(Vector3(.11,.11,6.62),Vector3(side*3.42,h,0),"714728")
-		for j in range(29):
-			p.box(Vector3(.225,.52,.056),Vector3((j-14)*.237,.369,side*3.18),"82583b" if j%3 else "81502f")
-	for i in 13:
-		p.box(Vector3(.065,.21,6.56),Vector3((i-6)*.552,2.91,0),"4d301c")
-	# Paper screens. Cool light behind a dark lattice.
-	for col in [-.76,.76]:
-		p.box(Vector3(1.275,1.37,.07),Vector3(col,1.61,-3.134),"a8bec2")
-		for j in range(-5,6):
-			p.box(Vector3(.029,1.4,.044),Vector3(col+j*.121,1.61,-3.067),"402b1b")
-		for j in range(-3,4):
-			p.box(Vector3(1.26,.035,.056),Vector3(col,1.61+.221*j,-3.067),"503c28")
-		for v in [-.56,.56]: p.box(Vector3(.03,1.38,.038),Vector3(col+v,1.61,-3.03),"55301b")
-	p.build(self)
-	# Crockery on shelves, broken up by colour and height.
-	var shelf := Props.new()
-	for n in range(3):
-		var y := .51+n*.444
-		shelf.box(Vector3(.47,.05,2.31),Vector3(3.13,y,-.35),"704a30")
-		for j in range(5):
-			var at := Vector3(3.125,y+.03,j*.437-1.22)
-			var h := .22+sin(n*2.+j)*.04
-			var glaze:String=["71564d","ada583","4e6255","8c432d"][(j+3*n)%4]
-			shelf.cone(at,at+Vector3.UP*h*.71,.088,glaze,1.54,14)
-			shelf.cone(at+Vector3.UP*h*.71,at+Vector3.UP*h,.137,glaze,.57,14)
-			shelf.disc(at+Vector3.UP*h,.084,.027,"4e3525")
-	shelf.build(self)
+	_home = true
+	var piece := Kit.piece("farmhouse")
+	var house := Node3D.new()
+	house.position = HOUSE
+	add_child(house)
+	var shell := MeshInstance3D.new()
+	shell.mesh = piece.mesh
+	house.add_child(shell)
+	for leaf: Dictionary in piece.leaves:
+		var door := MeshInstance3D.new()
+		door.mesh = leaf.mesh
+		door.transform = leaf.at
+		house.add_child(door)
+	environment.background_color = Color("1b2431")
+	environment.ambient_light_color = Color("8a6f5c")
+	environment.ambient_light_energy = .24
+	environment.ssao_enabled = true
+	environment.ssao_radius = .7
+	environment.ssao_intensity = 1.6
+	# Embers in the stove, and the last of the day in the paper.
+	Props.lamp(house,Vector3(-1.9,.42,-.38),"ff8a3c",2.6,1.25)
+	for x: float in [-2.05,2.1]:
+		Props.lamp(house,Vector3(x,1.62,1.95),"8fb4de",3.4,.48)
+
+
+## The lamp on the table is the key, as it is at the bedside in `wake`.
+func _evening(fills: Array[OmniLight3D]) -> void:
+	_wick.shadow_enabled = true
+	_wick.shadow_bias = .04
+	_wick.shadow_blur = 2.2
+	_wick.omni_range = 4.6
+	_wick.light_color = Color("ffc27a")
+	fills[0].light_energy = .52
+	fills[0].light_color = Color("ffd7a4")
+	fills[1].light_energy = .3
+	fills[2].position = Vector3(.3,2.05,1.9)
+	fills[2].light_color = Color("acdcff")
+	fills[2].light_energy = .38
 
 
 func _table() -> void:

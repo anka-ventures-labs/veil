@@ -69,7 +69,9 @@ func apply(view: Viewport, world: Node) -> void:
 	var fine: float = Dense.plan(Dense._density(view), true, metal).scale if view is Window else 1.0
 	view.scaling_3d_scale = clampf(values.scale * fine, 0.5, 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
-	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][tier]
+	# Compatibility, and so the Web, has no screen-space AA. Without MSAA there
+	# would be none at all, and roof tiles and lattice shimmer.
+	view.msaa_3d = [Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][tier]
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
 	view.positional_shadow_atlas_size = [1024, 2048, 2048, 4096][tier]
 	view.mesh_lod_threshold = [6.0, 4.0, 2.0, 1.0][tier]

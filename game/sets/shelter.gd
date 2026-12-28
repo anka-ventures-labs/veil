@@ -176,6 +176,69 @@ func _field() -> void:
 	for i in patches.size():distant.multimesh.set_instance_transform(i,patches[i])
 
 
+## Zhou's patched quilt, thrown back in a heap: stitched squares of three
+## old dyes that puff between the seams, in a coarse homespun weave.
+func _quilt() -> void:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tints:=[Color("375358"),Color("536969"),Color("575f54"),Color("44595a")]
+	var n:=44
+	for j in n+1:
+		for i in n+1:
+			var u:=i/float(n)*2.-1.
+			var v:=j/float(n)*2.-1.
+			var r:=pow(pow(absf(u),3.2)+pow(absf(v),3.2),1./3.2)
+			var body:=sqrt(maxf(.0,1.-pow(minf(r,1.),2.6)))
+			var x:=u*.47
+			var z:=v*.5
+			var cell:=Vector2(x+.031,z+.017)/.118
+			var seam:=minf(absf(cell.x-roundf(cell.x)),absf(cell.y-roundf(cell.y)))
+			var puff:=smoothstep(.0,.2,seam)
+			var rumple:=.021*sin(x*15.+z*6.)+.014*sin(z*21.-x*8.+1.3)+.03*v
+			var y:=.432+(.262+rumple+.016*puff)*body
+			var patch:=int(absf(floorf(cell.x)*7.+floorf(cell.y)*13.+floorf(cell.x)*floorf(cell.y)))%4
+			st.set_color((tints[patch]*lerpf(.72,1.,puff)).srgb_to_linear())
+			st.set_uv(Vector2(x,z)/.03)
+			st.add_vertex(Vector3(x,y,z))
+	for j in n:
+		for i in n:
+			var k:=j*(n+1)+i
+			for at:int in [k,k+1,k+n+1,k+1,k+n+2,k+n+1]:st.add_index(at)
+	st.generate_normals()
+	st.generate_tangents()
+	# Plain weave, two threads over and under, with its own relief.
+	var cloth:=Image.create(32,32,true,Image.FORMAT_RGB8)
+	for py in 32:
+		for px in 32:
+			var across:=sin(PI*(px%8+.5)/8.)
+			var along:=sin(PI*(py%8+.5)/8.)
+			var over:=(px/8+py/8)%2==0
+			var h:=(across*(.55+.45*along)) if over else (along*(.55+.45*across))*.86
+			cloth.set_pixel(px,py,Color(h,h,h))
+	var relief:=cloth.duplicate() as Image
+	relief.bump_map_to_normal_map(5.)
+	for py in 32:
+		for px in 32:
+			var h:=cloth.get_pixel(px,py).r
+			cloth.set_pixel(px,py,Color.from_hsv(.0,.0,.7+.3*h))
+	cloth.generate_mipmaps()
+	relief.generate_mipmaps(true)
+	var m:=StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo=true
+	m.albedo_texture=ImageTexture.create_from_image(cloth)
+	m.normal_enabled=true
+	m.normal_texture=ImageTexture.create_from_image(relief)
+	m.normal_scale=.8
+	m.roughness=.93
+	m.metallic_specular=.16
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var made:=MeshInstance3D.new()
+	made.mesh=st.commit()
+	made.material_override=m
+	made.position=Vector3(-.473,.0,.141)
+	add_child(made)
+
+
 func _house() -> void:
 	_light=Props.lamp(self,Vector3(.327,1.535,-.232),"ffd7a4",3.4,1.31)
 	Props.lamp(self,Vector3(-.89,1.941,1.75),"acdcff",5.,2.49)
@@ -202,12 +265,7 @@ func _house() -> void:
 	var roll:=Props.new()
 	roll.oval(Vector3.ZERO,Vector3(.39,.154,.228),"8ea2a2")
 	_pillow=roll.build(self,Vector3(-.477,.528,-1.278))
-	var quilt:=Props.new()
-	quilt.oval(Vector3(-.473,.546,.141),Vector3(.462,.201,.489),"375358",Vector3(-.14,0,0),22)
-	for i in 13:
-		var v:=.431*sin(PI*(i+1)/14.)
-		quilt.oval(Vector3(-.471,.552,.15+.063*(i-6)),Vector3(v,.211-.056*absf(i-6)/6.,.074),"536969" if i%3 else "575f54",Vector3(.004,.0,.0))
-	quilt.build(self)
+	_quilt()
 	var cup:=Props.new()
 	cup.cone(Vector3.ZERO,Vector3.UP*.094,.068,"39281f",1.914,28)
 	cup.cone(Vector3.UP*.083,Vector3.UP*.096,.126,"9b825c",1.05,28)

@@ -3,7 +3,7 @@ extends Node3D
 ## while the arm is back.
 
 const KINDS := ["stone", "cracker", "thunder", "flash", "smoke"]
-const NAMES := {"stone": "Stone", "cracker": "Firecrackers", "thunder": "Thunder charge", "flash": "Flashbang", "smoke": "Smoke grenade"}
+const NAMES := {"stone": "Stone", "cracker": "Firecrackers", "thunder": "Powder charge", "flash": "Flashbang", "smoke": "Smoke grenade"}
 const SPEED := {"stone": 15.0, "cracker": 13.0, "thunder": 12.0, "flash": 15.0, "smoke": 15.0}
 ## Metres and seconds of a flash, and of a cloud.
 const GLARE := 9.0
@@ -142,8 +142,19 @@ func _flash(at: Vector3) -> void:
 	game.cues.play("boom", at, 12.0)
 	game.fx.blast(at)
 	game.watch.noise(at, 70.0, "boom")
+	var nearest: Node3D
+	var closest := INF
 	for who: Node3D in game.around(at, GLARE):
-		if who.is_in_group("watch") and who.up() and game.clear(at + Vector3(0, 0.6, 0), who.eye()): who.stun(BLIND * (1.0 - 0.4 * who.global_position.distance_to(at) / GLARE))
+		if not who.is_in_group("watch") or not who.up() or not game.clear(at + Vector3.UP * 0.6, who.eye()): continue
+		var to := at - who.global_position
+		var distance := to.length()
+		to.y = 0.0
+		var exposure := clampf(to.normalized().dot(who.forward()) + 0.65, 0.35, 1.0)
+		who.stun(BLIND * (1.0 - 0.4 * distance / GLARE) * exposure)
+		if not who.alone and distance < closest:
+			closest = distance
+			nearest = who
+	if nearest: nearest.react_shock("flash")
 	var p: Node3D = game.player
 	var d: float = p.eye().distance_to(at)
 	if d < GLARE and game.clear(at + Vector3(0, 0.6, 0), p.eye()):

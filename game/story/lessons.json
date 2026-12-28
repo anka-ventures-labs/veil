@@ -25,7 +25,7 @@
 {"id":"breath","after":"aim","now":["scoped"],"while":true,"text":"Hold {run} to hold your breath. It keeps the rifle steady.","done":["breath"],"at":["mountain_kept/zero"]},
 {"id":"fire","after":"breath","now":["armed"],"while":true,"text":"Press {fire} to shoot. The rifle loads the next round when you let go.","done":["fire"],"at":["mountain_kept/zero"]},
 {"id":"glass","when":["mission mountain_kept"],"text":"Press {glass}. Keep the patrol in the centre of the view until Tang marks them.","done":["glass"],"secs":12,"at":["thunder/scout"]},
-{"id":"ways","text":"Choose how to stop Kou in {missions}. Select a route with 1 to 4, then close the book.","done":["map"],"secs":9,"at":["thunder/stop"]},
+{"id":"ways","text":"Choose how to stop Kou in {missions}. Select a route with 1 or 2, then close the book.","done":["map"],"secs":9,"at":["thunder/stop"]},
 {"id":"goggles","when":["has.goggles"],"now":["night"],"text":"Toggle {goggles} to see in the dark. Turn them off as you approach a light.","done":["goggles"],"secs":10,"at":["second_column/ledger","teahouse/deal"],"while":true},
 {"id":"reload","now":["empty"],"while":true,"text":"Press {reload} to reload.","done":["reload"],"priority":15},
 {"id":"wheel","text":"Hold {wheel}. Point to empty hands and let go to put your weapon away.","done":["wheel"],"secs":12,"at":["thunder/down"],"priority":5},

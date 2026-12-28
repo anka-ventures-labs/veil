@@ -1,11 +1,11 @@
 extends RefCounted
-## What the city believes about the one with the lightning. Two numbers, and
+## What the city believes about the stranger on the ridge. Two numbers, and
 ## they pull apart: `fear` grows from what nobody can explain, `known` from
 ## what somebody saw. Fear makes the watch hesitate and keeps men out of dark
 ## lanes. Being known puts up posts, lamps and drawings of a face.
 
-const NAMES := ["Nobody", "Dry Thunder", "The Lightning Ghost", "The Lightning Ghost of Cloud Mountain"]
-const SAID := ["", "In the market they have a word for it now: dry thunder.", "Nobody says \"thunder\" any more. They say \"the Lightning Ghost\", and look at the mountain.",
+const NAMES := ["Nobody", "The Ridge Demon", "The Ghost", "The Ghost of Cloud Mountain"]
+const SAID := ["", "At the mill they whisper about a demon on the ridge.", "Nobody says \"demon\" any more. They say \"the Ghost\", and look at the mountain.",
 	"Mothers use you to get children indoors. Officials use you to explain their honesty."]
 const FAME := [0.0, 0.10, 0.34, 0.72]
 ## A shot that nobody could place, by whom it struck.
@@ -58,6 +58,7 @@ func killed(who: Node3D, how: String) -> void:
 	var kind := "watch" if who.is_in_group("watch") else ("figure" if who.is_in_group("figures") else "")
 	if kind == "": add("fear", 0.02)
 	else: add("fear", UNSEEN[kind] * (1.0 if how == "shot" else 0.5))
+	if game.world.night > 0.5 and game.light_at(who.global_position) < 0.25: add("fear", 0.02)
 
 
 ## A shot that struck beside a man and let him live is worth more than one

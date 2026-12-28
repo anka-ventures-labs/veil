@@ -58,7 +58,19 @@ var game: Node3D
 var held: Node3D
 var arms := {}
 var which := "rifle"
-var flight := Flight.new()
+## Flight subdivides long frames and clips the last segment at the actual
+## impact. Its acoustic trail omits subsonic rounds, including the pistol.
+class GunFlight extends Flight:
+	signal segment(a: Vector3, b: Vector3)
+
+	func _advance(shot: Dictionary, h: float, space: PhysicsDirectSpaceState3D) -> bool:
+		var from: Vector3 = shot.position
+		var flying := super(shot, h, space)
+		if from != shot.position: segment.emit(from, shot.position)
+		return flying
+
+
+var flight := GunFlight.new()
 var dial := 1
 ## The trigger is back.
 var pulled := false
@@ -98,6 +110,7 @@ func setup(of: Node3D) -> void:
 	flight.air = Flight.air_at(-2.0, 930.0)
 	flight.reach = 1500.0
 	flight.struck.connect(_struck)
+	flight.segment.connect(_lamps)
 	game.fx.cased.connect(func(at: Vector3) -> void: game.cues.play("casing", at))
 	held = Held.of(game)
 	for id: String in GUNS:
@@ -151,7 +164,7 @@ func store() -> void:
 # ------------------------------------------------------------- what he has
 
 func have(id: String) -> bool:
-	return game.state.know(GUNS[id].fact) and not game.watch.seized(id)
+	return game.state.know(GUNS[id].fact) and game.evidence_city(id) == ""
 
 
 ## The gun that is out, or "".
@@ -373,7 +386,7 @@ func _shoot() -> void:
 	game.fx.follow(shot)
 	var reach := from + way * 700.0
 	var hit: Dictionary = game.ray(from, reach, 1)
-	game.watch.shot(from, hit.position if hit else reach)
+	game.watch.report_shot(from, hit.position if hit else reach)
 	game.crowd.shot(from, hit.position if hit else from + way * 120.0)
 
 
@@ -504,6 +517,14 @@ func look(camera: Camera3D, head: Transform3D, dt: float) -> void:
 
 # ------------------------------------------------------------------- what it hits
 
+func _lamps(a: Vector3, b: Vector3) -> void:
+	if game.world.night < 0.05: return
+	for i in game.world.lamps.size():
+		var lamp: Dictionary = game.world.lamps[i]
+		if lamp.lit and Geometry3D.get_closest_point_to_segment(lamp.at, a, b).distance_squared_to(lamp.at) < 0.28 * 0.28:
+			game.reach.douse(i)
+
+
 func _struck(shot: Dictionary, hit: Dictionary) -> void:
 	var what: Node = hit.collider
 	if what.has_meta("horse"):
@@ -520,7 +541,7 @@ func _struck(shot: Dictionary, hit: Dictionary) -> void:
 	var stuff: String = game.fx.struck(hit, game.stuff_of(hit), game.world.surface_at(hit.position))
 	game.cues.hit(stuff, hit.position)
 	# As far as the root of its size: 26 m for the rifle's 5,000 J.
-	game.watch.noise(hit.position, 26.0 * clampf(pow(hit.energy / 5000.0, 1.0 / 3.0), 0.2, 1.0), "impact")
+	game.watch.report_impact(hit.position, 26.0 * clampf(pow(hit.energy / 5000.0, 1.0 / 3.0), 0.2, 1.0))
 	# The crack of a fast one comes back from where it ended.
 	if hit.speed > flight.air.sound and hit.distance > 60.0: game.cues.crack(shot, hit.position, hit.distance / flight.air.sound)
 	if not THIN.has(stuff): return
@@ -536,6 +557,7 @@ func _struck(shot: Dictionary, hit: Dictionary) -> void:
 	var on := flight.fire(beyond, dir, slower, MASK)
 	on.arm = shot.arm
 	on.muzzle = beyond
+	on.origin = shot.get("origin", shot.from)
 	if on.arm == "rifle": game.fx.follow(on)
 	game.fx.struck({"position": beyond - dir * 0.02, "normal": dir, "direction": dir, "energy": hit.energy * 0.3, "collider": what}, stuff)
 
@@ -546,6 +568,8 @@ func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 	if shot.arm == "rifle":
 		who.struck_on = hit.position
 		game.killed(who, hit.direction * 2.4, "shot")
+		var origin: Vector3 = shot.get("origin", shot.get("from", game.player.global_position))
+		if origin.distance_to(hit.position) > 20.0: _witness(who, hit.position, "witchcraft")
 		return
 	if who.is_in_group("watch") and not in_head(who, hit) and not who.has_meta("winged"):
 		who.set_meta("winged", true)
@@ -556,6 +580,20 @@ func _hurt(who: Node3D, shot: Dictionary, hit: Dictionary) -> void:
 		return
 	who.struck_on = hit.position
 	game.killed(who, hit.direction * 1.1, "pistol")
+	_witness(who, hit.position, "iron_fire")
+
+
+func _witness(who: Node3D, at: Vector3, kind: String) -> void:
+	if who.life != who.Life.DEAD: return
+	var nearest: Node3D
+	var best := 24.0 * 24.0
+	for g: Node3D in game.watch.guards:
+		if g == who or not g.up() or g.alone or g.held_by or not g.visible or g.staggered > 0.0: continue
+		var distance := g.global_position.distance_squared_to(who.global_position)
+		if distance > best or not game.clear(g.eye(), at) or game.throwing.veiled(g.eye(), at): continue
+		best = distance
+		nearest = g
+	if nearest: nearest.react_shock(kind)
 
 
 ## Whether the bullet's way goes through the head, wherever the body holds it.

@@ -29,6 +29,8 @@ func play() -> void:
 	await _trouble()
 	await _older()
 	await _picture()
+	await _campaign_edges()
+	await _night_shots()
 
 
 func key(action: String, down := true) -> void:
@@ -267,8 +269,13 @@ func _glass() -> void:
 func _grenades() -> void:
 	part("Flash and smoke")
 	var g: Node3D = await ring(8.0)
+	var away := one_guard(g.global_position + Vector3.RIGHT * 2.2, -PI * 0.5)
+	away.striking = 0.4
+	game._sort_near()
 	game.throwing._flash(g.global_position + Vector3(1.0, 0.1, 0))
 	check(g.staggered > 3.0, "a flash leaves him blind", g.staggered)
+	check(away.staggered > 0.0 and away.staggered < g.staggered and away.striking < 0.0, "looking away shortens the stun but still interrupts the attack")
+	check(g._shock_cd > game.state.elapsed and away._shock_cd < game.state.elapsed, "only the nearest stunned guard cries out")
 	g = await ring(14.0, false)
 	g.rotation.y = -PI * 0.5
 	game.state.worn = "field"
@@ -284,6 +291,91 @@ func _grenades() -> void:
 	game.throwing.clouds.clear()
 	await seconds(2.0)
 	check(g.meter > 0.3 or g.active(), "without it he is", g.meter)
+
+
+func _campaign_edges() -> void:
+	part("Dawn, errands and evidence in more than one city")
+	await fresh()
+	var s: RefCounted = game.state
+	var day: int = s.day
+	s.hour = 5.0 - 2.0 / 60.0
+	s.facts.lantern_pass = true
+	game.wait_until(5.0, false)
+	check(s.day == day and is_equal_approx(s.hour, 5.0) and not s.know("lantern_pass"), "two minutes to dawn do not cost a day")
+	s.facts.lantern_pass = true
+	game.wait_until(s.hour, false)
+	check(s.day == day + 1 and not s.know("lantern_pass"), "detention still lasts one full day")
+	s.hour = 4.8
+	s.facts.lantern_pass = true
+	game.sail("farm_house", [0.4, 0, -0.6])
+	check(not s.know("lantern_pass"), "crossing dawn by boat expires a pass")
+	game.missions.go("haws", "give")
+	s.bag.haws = 2
+	s.health = 50.0
+	game.healing._used("haws")
+	game.healing.use("haws")
+	check(s.bag.haws == 1 and s.health == 65.0 and game.player.doing == "", "only the spare haws can be eaten")
+	game.missions.go("hua_pin", "pin")
+	var task: Dictionary = game.missions.step_of("hua_pin").use[0]
+	var at: Vector3 = game.task_position(task)
+	s.hour = 18.9
+	var offered := func(o: Dictionary) -> bool: return o.label == task.label
+	check(game.errands(at).any(offered), "the hairpin can be sought before closing")
+	s.hour = 23.0
+	check(not game.errands(at).any(offered), "a closed errand offers no interaction")
+	s.missions.at = {}
+	game.watch.taken()
+	game.missions.busted()
+	game.missions.look()
+	var home: String = s.place
+	s.move_to("border", {})
+	game.begin({"state": s.pack()})
+	check(not game.rifle.have("rifle") and not game.rifle.have("pistol") and game.missions.now("taken_back").get("mark", {}).get("stop") == home, "a reload away from the evidence keeps both guns locked up and routes home")
+	game.state.give("sword", 1)
+	var second: Dictionary = game.watch.taken()
+	check(not second.items.has("rifle") and not second.items.has("sidearm") and game.missions.here("taken_back"), "a second arrest opens a local chest without duplicating the guns")
+	game.watch.recover()
+	check(game.state.has("sword") and not game.rifle.have("pistol") and game.missions.now("taken_back").get("mark", {}).get("stop") == home, "the foreign chest returns only its own contents")
+	game.state.move_to(home, {})
+	game.begin({"state": game.state.pack()})
+	game.watch.recover()
+	check(game.rifle.have("pistol") and game.rifle.have("rifle") and not game.state.know("evidence.held"), "the original chest restores both firearms")
+
+
+func _night_shots() -> void:
+	part("Rounds and reports have different paths")
+	await fresh(23.0)
+	await empty_streets()
+	var lamp: Dictionary = game.world.lamps[0]
+	var old: Vector3 = lamp.at
+	var from := YARD + Vector3.UP * 2.0
+	lamp.at = from + Vector3.LEFT * 3.0
+	game.watch.report_shot(from, from + Vector3.LEFT * 8.0)
+	game.watch.report_impact(lamp.at + Vector3.UP * 0.6, 10.0)
+	check(lamp.lit, "neither a sound ray nor a nearby impact puts out a lamp")
+	for gun: String in ["pistol", "rifle"]:
+		game.set_lamp(0, true)
+		var shot: Dictionary = game.rifle.flight.fire(from, Vector3.LEFT, game.rifle.arms[gun].sheet.load, 1)
+		shot.arm = gun
+		shot.muzzle = from
+		game.rifle.flight.tick(1.0 / 60.0, game.get_world_3d().direct_space_state)
+		check(not lamp.lit, gun + " douses an open-air lamp in flight")
+		game.rifle.flight.shots.clear()
+	lamp.at = old
+	game.set_lamp(0, true)
+	var victim := one_guard(YARD + Vector3.LEFT * 3.0)
+	var witness := one_guard(YARD + Vector3.LEFT * 4.5)
+	game._sort_near()
+	game.rifle._hurt(victim, {"arm": "rifle", "from": YARD + Vector3.RIGHT * 24.0}, {"position": victim.eye(), "direction": Vector3.LEFT})
+	check(game.watch._spoke.has("witchcraft"), "a witness sees a distant rifle kill")
+	witness.react_shock("dark_demon")
+	check(not game.watch._spoke.has("dark_demon"), "one guard cannot shout twice about the same shock")
+	var other := one_guard(YARD + Vector3.LEFT * 5.5)
+	other.react_shock("flash")
+	check(not game.watch._spoke.has("flash"), "the watch shares a pause between startled cries")
+	game.state.elapsed += other.SHOCK_GAP + 0.1
+	game.rifle._hurt(witness, {"arm": "pistol"}, {"position": witness.person.head(), "direction": Vector3.LEFT})
+	check(game.watch._spoke.has("iron_fire"), "a later pistol kill gets its own reaction")
 
 
 func _armor() -> void:
@@ -325,6 +417,7 @@ func _healing() -> void:
 	game.wait_until(12.0, false)
 	check(game.state.health > 70.0 and game.state.health < 85.0, "so does waiting", game.state.health)
 	game.state.facts["zhou.fed"] = true
+	game.state.facts["zhou.met"] = true
 	game.state.health = 10.0
 	await put(game.ways.nearest(game.spot("farm_house", [0.8, 0, -0.2])))
 	game.reach.look()
@@ -430,10 +523,12 @@ func _bow() -> void:
 	var g: Node3D = await ring(22.0, false)
 	var p: Node3D = game.player
 	game.state.bag.merge({"crossbow": 1, "bolt": 4}, true)
+	game.state.missions.act = 2
 	game.equip("crossbow")
 	check(game.in_hand()!="crossbow", "finding a crossbow does not teach its use")
 	game.state.missions.done.append("butts")
 	game.equip("crossbow")
+	check(game.in_hand() == "crossbow", "Wu Qing's lesson unlocks the found crossbow")
 	await seconds(0.2)
 	await tap("reload")
 	await seconds(2.8)
@@ -993,11 +1088,12 @@ func _freeflow() -> void:
 	f.flow = 0
 	f.charge = 0
 	var blows := 0
-	while g.staggered <= 0.0 and blows < 12:
-		f.strike(blows % 2 == 1)
-		await seconds(0.62)
+	# Isolate each kick beyond the string window, before sway starts to decay.
+	while g.staggered <= 0.0 and blows < 8:
+		f.strike(true)
+		await seconds(f.STRING + 0.15)
 		blows += 1
-	check(g.staggered > 0.0 and blows in range(3, 9), "blows alone wear his balance down", blows)
+	check(g.staggered > 2.0 and g.sway == 0.0 and blows in range(3, 9), "blows alone wear his balance down", blows)
 
 	part("Eight hits")
 	g = await ring(1.5)

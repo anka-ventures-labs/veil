@@ -428,7 +428,7 @@ func _ends() -> void:
 				game.turn_tale()
 			elif game.tales.is_empty() and game.endings.is_empty(): break
 		check(told == ["end_steward_" + how, "end_act_4", "end_act_4_gate", "act_4_closed", "act_5"], "%s: the street, the papers, the gate, the card, the next Act" % how, told)
-		check(game.missions.doing("empty_granary") and game.missions.now("empty_granary").text == "Travel to Lingzhou.", "%s: and the marker leads to a ship" % how, game.missions.now("empty_granary").get("text"))
+		check(game.missions.doing("cold_tea") and game.missions.now("cold_tea").text == "Travel to Lingzhou.", "%s: and the marker leads to a ship" % how, game.missions.now("cold_tea").get("text"))
 		check(game.state.know("place.palace.open"), "%s: the palace is open" % how)
 	game.endings_too = false
 
