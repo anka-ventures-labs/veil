@@ -192,7 +192,7 @@ func tick(dt: float) -> void:
 	_turn += 1
 	watchers.clear()
 	swinging = false
-	for g in guards:
+	for g: Guard in guards:
 		if not g.visible: continue
 		g.stride(dt)
 		if not g.up(): continue
@@ -206,13 +206,13 @@ func tick(dt: float) -> void:
 			g.think(g.think_time)
 			g.think_time = 0.0
 		if g.striking >= 0.0 and not g.using_bow(): swinging = true
-	_hear(dt)
+	if not _heard.is_empty(): _hear(dt)
 	hunt.tick(dt)
 	for w: String in unrest.keys():
 		unrest[w] -= dt / 60.0
 		if unrest[w] <= 0.0: unrest.erase(w)
-	_lie_low(dt)
 	var hunting := hunted()
+	_lie_low(dt, hunting)
 	if not hunting:
 		city = maxf(0.0, city - dt)
 		for w: String in wards.keys():
@@ -692,16 +692,22 @@ func alarmed_anywhere() -> bool:
 
 
 func hunted() -> bool:
-	return guards.any(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.HUNT)
+	for g: Guard in guards:
+		if g.mind == Guard.Mind.HUNT and g.up(): return true
+	return false
 
 
 ## By the watch, and not only by some who fight for themselves.
 func wanted() -> bool:
-	return guards.any(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.HUNT and not g.alone)
+	for g: Guard in guards:
+		if g.mind == Guard.Mind.HUNT and not g.alone and g.up(): return true
+	return false
 
 
 func searched() -> bool:
-	return guards.any(func(g: Node3D) -> bool: return g.up() and (g.mind == g.Mind.SEARCH and g.about_him or g.mind == g.Mind.CHALLENGE) and g.away < 70.0)
+	for g: Guard in guards:
+		if g.away < 70.0 and (g.mind == Guard.Mind.SEARCH and g.about_him or g.mind == Guard.Mind.CHALLENGE) and g.up(): return true
+	return false
 
 
 ## How hard they are after him, as stars: {level 0 to 5, seen, words, left and
@@ -725,8 +731,8 @@ func sheltered() -> bool:
 	var at: Vector3 = p.global_position
 	var inside: bool = p.hidden and game.chests.rows.any(func(r: Dictionary) -> bool: return game.chests.is_stash(r) and r.at.distance_to(p.hiding_at) < 1.0)
 	if not inside and not game.at_home() and not game.at_the_farm(): return false
-	for g in guards:
-		if not g.up() or g.mind not in [g.Mind.HUNT, g.Mind.SEARCH, g.Mind.CHALLENGE]: continue
+	for g: Guard in guards:
+		if g.mind not in [Guard.Mind.HUNT, Guard.Mind.SEARCH, Guard.Mind.CHALLENGE] or not g.up(): continue
 		if g.seen or game.state.elapsed - g.known_at < 2.0 or g.known.distance_to(at) < 12.0: return false
 	return true
 
@@ -736,8 +742,8 @@ func sheltered() -> bool:
 func cooling() -> float:
 	if sheltered(): return HOME
 	if game.player.gone or eyes.guards + eyes.people > 0: return 1.0
-	for g in guards:
-		if not g.up() or g.mind not in [g.Mind.HUNT, g.Mind.SEARCH, g.Mind.CHALLENGE]: continue
+	for g: Guard in guards:
+		if g.mind not in [Guard.Mind.HUNT, Guard.Mind.SEARCH, Guard.Mind.CHALLENGE] or not g.up(): continue
 		if g.seen or game.state.elapsed - g.known_at < 2.0: return 1.0
 	return HIDDEN if game.player.hidden else UNSEEN
 
@@ -752,14 +758,14 @@ func helped() -> float:
 ## The stars go out one after the other as the time runs down. Seen again, he
 ## has as many as it is worth.
 func _count_down() -> void:
-	var now := _raw()
+	var now := _raw(false)
 	if now.level == 0 or now.seen or now.left <= 0.0:
 		_peak = now.level
 		_whole = 0.0
 	elif _whole <= 0.0 or now.left > _whole + 0.5 or now.level > _peak:
 		_peak = maxi(now.level, _peak if now.left <= _whole + 0.5 else 0)
 		_whole = maxf(now.left, 1.0)
-	var shown: int = heat().level
+	var shown: int = _scaled_heat(now).level
 	# With each star the farthest third of those who search go home.
 	if shown < _shown and shown > 0:
 		var out := guards.filter(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.SEARCH and g.about_him)
@@ -768,23 +774,26 @@ func _count_down() -> void:
 	_shown = shown
 
 
-func _lie_low(dt: float) -> void:
+func _lie_low(dt: float, hunting: bool) -> void:
 	_count_down()
 	var fast := cooling()
 	if fast <= 1.0: return
 	fast *= helped()
 	var more := dt * (fast - 1.0)
-	for g in guards:
+	for g: Guard in guards:
 		if g.mind == g.Mind.HUNT: g.known_at -= more
 		elif g.mind == g.Mind.SEARCH: g._left -= more
 	crime.until -= more
-	if hunted(): return
+	if hunting: return
 	city = maxf(0.0, city - more)
 	for w: String in wards: wards[w] -= more
 
 
 func heat() -> Dictionary:
-	var out := _raw()
+	return _scaled_heat(_raw())
+
+
+func _scaled_heat(out: Dictionary) -> Dictionary:
 	if out.level == 0 or out.seen or out.left <= 0.0: return out
 	if _whole > 0.0 and out.level <= _peak and out.left <= _whole + 0.5:
 		out.most = _whole
@@ -792,7 +801,7 @@ func heat() -> Dictionary:
 	return out
 
 
-func _raw() -> Dictionary:
+func _raw(words := true) -> Dictionary:
 	var hunters := 0
 	var sees := false
 	var asks := false
@@ -800,9 +809,9 @@ func _raw() -> Dictionary:
 	var gap := 1e9
 	var why := ""
 	var left := 0.0
-	for g in guards:
+	for g: Guard in guards:
 		# Robbers and duelists are no matter of the law.
-		if not g.up() or g.alone: continue
+		if g.mind == Guard.Mind.CALM or g.alone or not g.up(): continue
 		match g.mind:
 			g.Mind.HUNT:
 				hunters += 1
@@ -815,7 +824,6 @@ func _raw() -> Dictionary:
 				left = maxf(left, g._left)
 	var out := {"level": 0, "seen": sees, "words": "", "left": 0.0, "most": 1.0}
 	var loud := alarmed(game.ward)
-	var search: float = 50.0 * game.level().patience
 	if hunters > 0: out.level = 2 if hunters < 3 else 3
 	elif asks or looks: out.level = 1
 	if loud: out.level = 5 if city > 0.0 else (4 if hunters > 0 else 3)
@@ -825,8 +833,10 @@ func _raw() -> Dictionary:
 	out.why = crime.words if crime.until > game.state.elapsed else ""
 	if sees: out.words = "They see you. Run or fight."
 	else:
+		var search: float = 50.0 * game.level().patience
 		if hunters > 0: left = maxf(0.0, 14.0 - gap) + search
 		out.left = left + (maxf(city, wards.get(game.ward, 0.0)) if loud else 0.0)
+		if not words: return out
 		out.most = search + 14.0 + ((CITY_ALARM if city > 0.0 else WARD_ALARM) * game.level().patience if loud else 0.0)
 		if asks: out.words = "A guard is coming to question you."
 		elif hunters > 0: out.words = "They lost sight of you. Get away."

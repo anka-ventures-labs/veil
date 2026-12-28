@@ -16,7 +16,15 @@ void vertex() {
 
 void fragment() {
 	vec2 q = UV;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// WebGL 2 has derivatives but no textureQueryLod (as in nature/leaf).
+	vec2 extent = vec2(textureSize(strands, 0));
+	vec2 dx = dFdx(q) * extent;
+	vec2 dy = dFdy(q) * extent;
+	float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8));
+#else
 	float lod = textureQueryLod(strands, q).x;
+#endif
 	vec4 s = texture(strands, vec2(q.x, 1.0 - q.y));
 	float shade = mix(s.r, 0.5, clamp(lod * 0.4, 0.0, 0.8)) * 0.8 + UV2.y * 0.25 + 0.08;
 	vec3 c = mix(dye.rgb, tips.rgb, clamp(UV2.x * 0.9 + (shade - 0.6) * 0.7, 0.0, 1.0)) * (0.55 + 0.8 * shade);

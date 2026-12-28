@@ -149,17 +149,22 @@ func _look_for_player(dt: float) -> void:
 	if away < 70.0 and not p.hidden and not p.gone:
 		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
 		if game.state.fates.get("lin", "") == "dead": alert += 0.7
-		quality = Senses.sight(eye(), forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert)
-		if quality > 0.0 and game.throwing.veiled(eye(), p.chest()): quality = 0.0
-		if quality > 0.0: quality *= game.exposure(eye())
+		var from := eye()
+		var chest: Vector3 = p.chest()
+		quality = Senses.sight(from, forward(), chest, game.light_on_player, p.crouched, p.speed(), alert)
+		if quality > 0.0 and game.throwing.veiled(from, chest): quality = 0.0
+		if quality > 0.0: quality *= game.exposure(from)
+	# Nothing to add and no suspicion to decay: avoid querying light through
+	# roofs and lanterns for every idle guard in the city.
+	if quality <= 0.0 and meter == 0.0: return
 	var wrong: float = game.disguise.offence_at(away)
 	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
 	# In borrowed uniform, up close, among men who know each other.
 	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1: wrong = maxf(wrong, 0.3)
 	if quality > 0.0: wrong = maxf(wrong, _stranger())
 	var rate: float = quality * wrong * 2.3 * game.level().sight
-	var pitch_dark: bool = quality > 0.0 and game.light_at(p.chest()) < 0.22
-	if pitch_dark and (p.crouched or p.speed() < 2.2): rate *= 0.72
+	var pitch_dark: bool = (quality > 0.0 or mind != Mind.HUNT) and game.light_at(p.chest()) < 0.22
+	if quality > 0.0 and pitch_dark and (p.crouched or p.speed() < 2.2): rate *= 0.72
 	if engrossed and wrong < 0.68: rate = 0.0
 	if rate > 0.03:
 		meter = minf(1.0, meter + rate * dt)
@@ -168,7 +173,7 @@ func _look_for_player(dt: float) -> void:
 			_lead = p.velocity
 			_know(p.global_position)
 	else:
-		meter = maxf(0.0, meter - dt * (0.05 if mind == Mind.HUNT else (0.18 if game.light_at(p.chest()) < 0.22 else 0.14)))
+		meter = maxf(0.0, meter - dt * (0.05 if mind == Mind.HUNT else (0.18 if pitch_dark else 0.14)))
 	if meter >= 1.0 and mind != Mind.HUNT:
 		if wrong >= 0.68 or mind == Mind.SEARCH: spot()
 		elif mind != Mind.CHALLENGE: turn_to(Mind.CHALLENGE)
@@ -235,6 +240,7 @@ func _look_round() -> void:
 
 func _makes_out(p: Vector3, reach: float) -> bool:
 	var d := eye().distance_to(p)
+	if d > reach + 2.0: return false
 	if d > reach * lerpf(0.35, 1.0, game.light_at(p)) + 2.0: return false
 	if d > 2.0 and (p - eye()).normalized().dot(forward()) < 0.35: return false
 	return game.clear(eye(), p)

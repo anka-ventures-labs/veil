@@ -24,6 +24,9 @@ var _pen := StandardMaterial3D.new()
 var _clock := 0.0
 var _ground := Vector3.INF
 var _asked := Vector3.INF
+var _width := -1.0
+var _colour := Color.TRANSPARENT
+var _strength := -1.0
 
 
 func setup(of: Node3D) -> void:
@@ -42,6 +45,7 @@ func setup(of: Node3D) -> void:
 	flat.size = Vector2(2, 2)
 	flat.orientation = PlaneMesh.FACE_Y
 	_ring.mesh = flat
+	_ring.position.y = 0.07
 	_paint.shader = load("res://game/beacon_ring.gdshader")
 	_paint.render_priority = 1
 	_ring.material_override = _paint
@@ -101,13 +105,15 @@ func tick(dt: float) -> void:
 		_asked = goal.at
 		var hit: Dictionary = game.ray(goal.at + Vector3(0, 0.5, 0), goal.at - Vector3(0, 2.5, 0), 1)
 		_ground = hit.position if hit else goal.at
-	global_position = _ground
+		global_position = _ground
 	var away: float = game.view.global_position.distance_to(_ground)
 	var wide := clampf(float(goal.radius), 0.7, 9.0)
 	if goal.kind in ["use", "go", "chest", "board", "shelter"]: wide = minf(wide, 2.2)
 	if who != null: wide = 0.8
-	_ring.scale = Vector3(wide, 1, wide)
-	_ring.position.y = 0.07
+	if wide != _width:
+		_width = wide
+		_ring.scale = Vector3(wide, 1, wide)
+		_paint.set_shader_parameter("metres", wide)
 	_ring.visible = away < 90.0
 	# Thicker the farther off, or it would be a hair.
 	var thick := clampf(0.42 + away * 0.012, 0.42, 3.4)
@@ -125,9 +131,13 @@ func tick(dt: float) -> void:
 		var over := 2.6 + away * 0.07
 		var drift := fposmod(Time.get_ticks_msec() * 0.0004, 1.0) * 0.42 * big
 		_climb.position.y = over + drift if up > 0.0 else over + 1.4 * big - drift
+	if c != _colour:
+		_colour = c
 		_pen.albedo_color = Color(c.lerp(Color.WHITE, 0.35), 0.9)
-	_light.set_shader_parameter("hue", c)
-	_paint.set_shader_parameter("hue", c)
-	_paint.set_shader_parameter("metres", wide)
+		_light.set_shader_parameter("hue", c)
+		_paint.set_shader_parameter("hue", c)
 	# He stands in it: the ring is enough, and the shaft would blind.
-	_light.set_shader_parameter("strong", clampf((away - 1.5) / 4.0, 0.0, 1.0) * (0.25 if inside else 1.0))
+	var strength := clampf((away - 1.5) / 4.0, 0.0, 1.0) * (0.25 if inside else 1.0)
+	if _strength != strength:
+		_strength = strength
+		_light.set_shader_parameter("strong", strength)

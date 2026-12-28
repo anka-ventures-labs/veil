@@ -1,0 +1,21 @@
+#!/bin/sh
+# Build only. tools/play_web.sh builds and opens the result.
+set -eu
+cd "$(dirname "$0")/../.."
+bundle=${VEIL_BROWSER:-"$HOME/Veil-browser"}
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/veil-page.XXXXXX")
+trap 'find "$tmp" -depth -delete' EXIT
+df -h "$tmp"
+need=3145728
+if [ "$(uname)" = Darwin ] && [ -d .godot/imported ]; then need=2097152; fi
+if [ "$(df -Pk "$tmp" | awk 'END {print $4}')" -lt "$need" ]; then
+	echo "Allow $((need / 1048576)) GiB free for the Web export." >&2
+	exit 1
+fi
+sh tools/release.sh web "$tmp/export"
+node tools/web/pack.mjs "$tmp/export" "$tmp/packed" --lean
+mkdir -p "$bundle"
+cp tools/web/serve.mjs tools/web/publish.mjs "tools/web/Play Veil.command" "$bundle/"
+chmod +x "$bundle/Play Veil.command"
+node tools/web/publish.mjs "$tmp/packed" "$bundle/page" --lean
+echo "$bundle/Play Veil.command"

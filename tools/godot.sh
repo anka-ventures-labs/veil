@@ -17,4 +17,4 @@ until mkdir "$lock" 2>/dev/null; do
 done
 echo $$ > "$lock/pid"
 trap 'rm -f "$lock/pid"; rmdir "$lock" 2>/dev/null' EXIT INT TERM
-"$GODOT" --path . "$@"
+"$GODOT" --path "${VEIL_GODOT_PROJECT:-.}" "$@"

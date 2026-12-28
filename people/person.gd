@@ -70,6 +70,8 @@ var _rig := Node3D.new()
 var _bones: Skeleton3D
 var _player := AnimationPlayer.new()
 var _seen := VisibleOnScreenNotifier3D.new()
+static var _headless := DisplayServer.get_name() == "headless"
+var _on_screen := false
 var _near: Array[MeshInstance3D] = []
 var _far: MeshInstance3D
 var _level := 0
@@ -575,6 +577,8 @@ func _put_on() -> void:
 	for m in _near: m.queue_free()
 	_near.clear()
 	if _far: _far.queue_free(); _far = null
+	# Keep the independent, precomputed mesh LODs on near clothing. Joining
+	# the surfaces here would discard the smaller index buffers.
 	_near.append(_part("dress_" + _look_.dress, Stock.cloth))
 	for g: String in _look_.gear:
 		_near.append(_part(g, Stock.cloth))
@@ -722,7 +726,9 @@ func _place() -> void:
 	if _limp:
 		var held := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
 		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
-	else: _rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
+	else:
+		var pose_ := Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
+		if _rig.transform != pose_: _rig.transform = pose_
 	if _blade: _blade.transform = _hand("R") * Knife.GRIP
 	if _other: _other.transform = _hand("L") * Transform3D(Basis(Vector3.FORWARD, PI), Vector3.ZERO)
 	for side: String in _grips: _grips[side].transform = _hand(side)
@@ -754,7 +760,7 @@ func _place() -> void:
 # ------------------------------------------------------------------------ motion
 
 func _play(clip: String, blend: float, speed := 1.0) -> void:
-	_player.speed_scale = speed
+	if _player.speed_scale != speed: _player.speed_scale = speed
 	if clip == _clip and _player.is_playing(): return
 	_clip = clip
 	_player.play(clip, blend)
@@ -835,7 +841,7 @@ func _choose() -> void:
 		_play(best, 0.25, rate)
 		# The same foot stays in front from one gait to the next.
 		_player.seek(fposmod((part if part != -1.0 else 0.0) + note.phase, 1.0) * note.length)
-	else: _player.speed_scale = rate
+	elif _player.speed_scale != rate: _player.speed_scale = rate
 
 
 func _process(delta: float) -> void:
@@ -858,8 +864,10 @@ func _process(delta: float) -> void:
 		if _release: _strike_time = -1.0
 		_owed = 0.0
 		return
-	var step: int = EVERY[_level]
-	if not _seen.is_on_screen() and DisplayServer.get_name() != "headless": step = UNSEEN
+	var shown := _headless or _seen.is_on_screen()
+	var step: int = EVERY[_level] if shown else UNSEEN
+	if shown and not _on_screen: step = 1
+	_on_screen = shown
 	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
 	_advance(minf(_owed, 0.5))
 	_owed = 0.0
@@ -973,20 +981,20 @@ func _live(dt: float) -> void:
 		_lids(0.62 if not _limp else 0.95, 0.0)
 		_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, 0.10))
 		return
-	var chest := _bones.get_bone_global_pose(_id.Spine2)
-	var neck := _bones.get_bone_pose_rotation(_id.Neck)
-	var top := _bones.get_bone_pose_rotation(_id.Head)
-	var both := neck * top
 	var eye_goal := Vector2.ZERO
 	var free: bool = _act in ["", "point", "shout"] or not _over.is_empty()
 	var want := 1.0 if _look != null and free and is_inside_tree() else 0.0
 	_notice = move_toward(_notice, want, dt * 2.6)
 	if want > 0.0:
+		var chest := _bones.get_bone_global_pose(_id.Spine2)
 		var eyes := _bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.095, 0.05)
 		var to: Vector3 = chest.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - eyes)
 		var goal := Vector2(clampf(atan2(to.x, to.z), -1.25, 1.25), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.6))
 		_gaze = _gaze.lerp(goal, 1.0 - exp(-5.5 * dt))
 	if _notice > 0.001:
+		var neck := _bones.get_bone_pose_rotation(_id.Neck)
+		var top := _bones.get_bone_pose_rotation(_id.Head)
+		var both := neck * top
 		var w := smoothstep(0.0, 1.0, _notice) * 0.88
 		var turn := Quaternion(Vector3.UP, _gaze.x) * Quaternion(Vector3.RIGHT, -_gaze.y)
 		var aim := both.slerp(turn, w)

@@ -23,6 +23,7 @@ var _meter := 0.0
 ## How far down the last notice reached.
 var _told := 0.0
 var _chart := Minimap.new()
+var _goods_text := ""
 ## How white the flash has left everything.
 var _white := 0.0
 ## Whom the reticle of the binoculars is on: how far he is stands under it, and nowhere else.
@@ -32,6 +33,9 @@ var _ranged: Node3D = null
 func _ready() -> void:
 	_chart.game = game
 	add_child(_chart)
+	_chart.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
+	_chart.size = CHART.size
 
 
 ## How strongly to draw something that was last touched at some time.
@@ -121,7 +125,7 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 	var side := way.orthogonal() * 13.0 * much
 	draw_colored_polygon(PackedVector2Array([tip, mid + way * (r + 12.0 * much) + side, mid + way * (r + 12.0 * much) - side]), Color(1.0, 0.20, 0.12, a))
 	# Who it was, if he stands in the picture.
-	if is_instance_valid(h.who) and h.who.up():
+	if is_instance_valid(h.who) and h.who.is_inside_tree() and h.who.up():
 		# In a close fight the marker can cross the camera before the attacker does.
 		var head: Vector3 = h.who.eye() + Vector3.UP * 0.62
 		if game.view.is_position_behind(head): return
@@ -173,8 +177,6 @@ func _process(dt: float) -> void:
 	_time += dt
 	_white = maxf(0.0, _white - dt * 0.38)
 	_chart.visible = _with_map()
-	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
-	_chart.size = CHART.size
 	queue_redraw()
 
 
@@ -328,7 +330,10 @@ func _draw() -> void:
 	var state: RefCounted = game.state
 	var mid := size * 0.5
 	_touch("health", int(state.health))
-	_touch("bag", GOODS.map(func(i: String) -> int: return state.bag.get(i, 0)))
+	var goods := Vector4i(state.bag.get("coin", 0), state.bag.get("timber", 0), state.bag.get("salvage", 0), state.bag.get("medicine", 0))
+	if _was.get("bag") != goods:
+		_touch("bag", goods)
+		_goods_text = "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
 	_touch("rounds", [game.rifle.which, game.rifle.gun.count(), game.rifle.spare(), p.armed])
 	_touch("throw", [game.throwing.kind, state.bag.get(game.throwing.kind, 0)])
 	_touch("clothes", state.worn)
@@ -606,7 +611,7 @@ func _status(state: RefCounted, p: Node3D) -> void:
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [{"bun": "Eat a bun", "ration": "Eat a ration", "medicine": "Use medicine", "medkit": "Use a med kit"}[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
 	if goods > 0.0:
-		var s := "      ".join(GOODS.map(func(i: String) -> String: return "%d  %s" % [state.bag.get(i, 0), game.story.goods.items[i].name.to_lower()]))
+		var s := _goods_text
 		txt(Vector2(size.x - 40, size.y - 112), s, 14, Color(GOLD, goods), BOLD, 2, true)
 
 

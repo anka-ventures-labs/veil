@@ -313,3 +313,97 @@ Not there: fists against townspeople, and wounds that show.
 - Learned elbow and sweep combinations still allow the next light uppercut. A fresh heavy and light still give the hip throw. Every advance of the campaign clock checks for expiry of a night pass at dawn.
 - Story conditions use the current fate after a later death. The epilogue can still ask how an office first changed hands with `fate zhao was persuaded`.
 - The focused revision run passed the new progress, combat and costume checks. Repeat with `sh tests/check.sh fight flow hours saves acts revision` after assembly. All 236 tracked JSON files parsed. The 86.66-second prologue `storm` remains the only film over one minute.
+
+## 2026-12-28 — Frame costs and desktop WebGL 2
+
+Branch `claude/gifted-johnson-78beq0`, baseline `d3370c6`. Reduced repeated
+watch scans, light and floor queries, spatial lookups, rig updates, HUD text
+work and beacon writes. The minimap retains street drawing commands and moves
+them with the player. Animation detail, guard thinking rates, shadow budgets
+and native texture settings are unchanged. A clothing merge saved 13 draws
+but dropped mesh LODs and added 44,100 triangles, so it was discarded.
+
+Forward+ street/hunt captures: 3,844 → 3,843 and 2,519 → 2,519 draws. Mean
+absolute differences per RGB channel were below 0.18/255 for both scenes and
+0.32/255 for the people capture. Compatibility street, hunt, title and horse
+were inspected on M2. The horse shader now uses derivatives where WebGL lacks
+`textureQueryLod`. The last title PNG failed to write under disk pressure;
+the earlier title and corrected street, hunt and horse stills were available.
+Existing navigation edge, macOS GL texture conversion and exit cleanup warnings
+remain. The isolated 45-frame headless Compatibility boot exited successfully.
+
+`sh tests/check.sh story fight flow watch ghost places guide saves` passed:
+43, 165, 309, 50, 107, 51, 56 and 30 checks respectively. The separate
+flow run supplied the count beyond the wrapper's 200-line cutoff. All 236
+tracked JSON files parsed. `node tools/web/test.mjs` covers the loader,
+stream failures, byte reassembly, HTTP caching, Brotli and WebGL hooks.
+See [WEB.md](docs/WEB.md) for the local build and verification procedure.
+
+`sh tests/check.sh budget` (default, `PLACE=place=border`, `PLACE=place=capital`):
+300 frames per state, mean / p95 / worst in ms. The first full before and
+after runs are below. Every mean rose. All passed the 12 ms shared-machine
+guard; two Last Well means exceeded the 4 ms M2 target.
+
+| City | State | Original | Updated |
+| --- | --- | ---: | ---: |
+| Lingzhou | Calm | 3.02 / 5.14 / 76.91 | 3.62 / 7.31 / 22.71 |
+| | Search | 2.63 / 5.23 / 37.28 | 3.68 / 5.52 / 30.55 |
+| | Hunt | 2.45 / 4.13 / 61.65 | 3.06 / 4.67 / 12.86 |
+| Last Well | Calm | 1.98 / 2.93 / 48.06 | 4.35 / 9.90 / 43.11 |
+| | Search | 1.50 / 2.30 / 4.96 | 4.41 / 9.73 / 64.88 |
+| | Hunt | 1.29 / 2.09 / 2.42 | 1.92 / 3.20 / 7.62 |
+| Yunjing | Calm | 2.41 / 4.77 / 12.02 | 2.54 / 4.80 / 10.81 |
+| | Search | 1.69 / 2.93 / 9.02 | 2.18 / 3.97 / 13.08 |
+| | Hunt | 1.39 / 2.45 / 6.18 | 2.04 / 3.79 / 9.44 |
+
+Concurrent work and swapping affected wall times. Even before the changes,
+Last Well hunt averaged 1.29 ms then 7.64 ms on a repeat.
+`bash tools/godot.sh --script res://tests/people_cost.gd` (70 people, 2×
+MSAA, 1920×1200): scripts and motion 0.80 → 1.86 ms, whole draw 4.76 → 4.54 ms,
+CPU submission 0.18 → 0.41 ms, construction 5,214 → 1,690 ms. Both showed 210
+draws and 1,089,418 triangles. Whole draw is the available proxy on Metal;
+there is no usable GPU clock here.
+
+Repeating the people test with the original `person.gd` then the updated one
+gave 1.99 → 1.98 ms scripts and motion, 4.27 → 4.22 ms whole draw, 0.51 → 0.45 ms
+CPU submission and 1,375 → 1,771 ms construction. Treat this as roughly even;
+the differences are small compared with run-to-run variation.
+
+Second comparison, pairing the original game sources with the updated game
+per city, same imported assets and tests, updated first for Last Well:
+
+| City | State | Original mean / p95 / worst (ms) | Updated mean / p95 / worst (ms) |
+| --- | --- | ---: | ---: |
+| Lingzhou | Calm | 2.20 / 3.43 / 20.66 | 1.94 / 3.51 / 13.18 |
+| | Search | 2.38 / 3.39 / 5.50 | 1.85 / 2.65 / 5.12 |
+| | Hunt | 2.57 / 4.61 / 6.57 | 1.83 / 3.00 / 9.66 |
+| Last Well | Calm | 1.31 / 2.07 / 4.44 | 1.35 / 2.08 / 23.58 |
+| | Search | 1.30 / 1.90 / 4.14 | 1.30 / 1.97 / 4.70 |
+| | Hunt | 1.13 / 1.84 / 3.43 | 1.22 / 2.08 / 14.57 |
+| Yunjing | Calm | 1.97 / 3.62 / 8.96 | 1.29 / 2.56 / 6.91 |
+| | Search | 1.88 / 3.39 / 12.44 | 1.23 / 2.31 / 7.89 |
+| | Hunt | 1.77 / 3.15 / 8.13 | 1.14 / 2.16 / 5.89 |
+
+All nine updated means were under 4 ms in the paired run. Last Well was
+flat or slower, with worse outliers. Recheck on an idle machine before
+attributing a speedup to these changes.
+
+`bash tools/workshop/lint.sh` passed (168 scripts). Installed only the official
+4.7.2 non-threaded Web release template. An early build stopped with 1.1 GiB
+free after import. With space recovered, `sh tools/web/build.sh` produced
+`~/Veil-browser/Play Veil.command` and version `v-a3cb711127aa` (625 MiB on
+disk). The launcher and `node tools/web/check-live.mjs` passed on port 8766:
+39,514,754 bytes WASM, 828,054,080 bytes PCK in 50 pieces. No binaries in git.
+
+An initial localhost preview stayed on “Starting…” for over three minutes.
+The published `http://127.0.0.1:8766/` rendered the title city and opened the
+difficulty menu with Enter, with all 50 pieces loaded and zero retries or
+unexpected shader matches. A separate test origin with console logging reached
+the campaign convoy. The next outdoor scene (`found`) showed nearly uniform
+pale ground. A WebGL `INVALID_OPERATION` was observed; its cause and relation
+to the terrain are unconfirmed. Godot also reported that Web occlusion culling
+is disabled at build time. No shader prewarming data was imported from Wanderlust.
+The Mac reached critical swap and disk pressure during graphics diagnostics.
+Stopped the test servers and closed the previews. Recheck the terrain and cold
+start with more headroom before accepting Web visuals; browser movement,
+pointer capture, save/reload and sustained frame times remain unverified.

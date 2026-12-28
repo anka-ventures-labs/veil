@@ -58,6 +58,7 @@ var _shove := Vector3.ZERO:
 var breath := 1.0
 var winded := false
 var _drop := 0.0
+var _last_floor := Vector3.INF
 var _blocked := 0.0
 var _owed := 0.0
 var _look: Variant = null
@@ -206,11 +207,11 @@ func stride(dt: float) -> void:
 		_track = to
 		left -= gap
 		_leg += 1
-	if _leg >= _path.size(): _path.clear()
+	if not _path.is_empty() and _leg >= _path.size(): _path.clear()
 	var at := _track + _aside
 	at.y = _track.y - _drop
 	if _speed > 0.01 or away < 40.0: at.y = _floor(at)
-	global_position = at
+	if at != before: global_position = at
 	velocity = (at - before) / dt
 	var heading := velocity
 	heading.y = 0.0
@@ -249,7 +250,11 @@ func _room(dt: float) -> float:
 
 func _floor(at: Vector3) -> float:
 	if away > 45.0: return at.y
-	if (Engine.get_physics_frames() + id) % 3 == 0 or _drop == 0.0:
+	var origin := Vector3(at.x, _track.y, at.z)
+	# Zero drop is a valid floor hit. Refresh even stationary feet every
+	# third tick, but do not cast the identical ray on the two in between.
+	if (Engine.get_physics_frames() + id) % 3 == 0 or (_drop == 0.0 and origin != _last_floor):
+		_last_floor = origin
 		var hit: Dictionary = game.ray(Vector3(at.x, _track.y + 0.7, at.z), Vector3(at.x, _track.y - 1.4, at.z), 1)
 		if hit: _drop = clampf(_track.y - hit.position.y, -0.5, 1.2)
 	return _track.y - _drop

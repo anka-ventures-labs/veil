@@ -32,12 +32,25 @@ It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 2. Import `project.godot`. The first import takes about ten minutes, most of it compressing textures.
 3. Press F5.
 
-It needs a graphics card that runs Godot's Forward+ renderer (Vulkan, Metal or Direct3D 12).
+The native game uses Godot's Forward+ renderer (Vulkan, Metal or Direct3D 12).
 It is tuned on an Apple M2 laptop. **Settings, Quality** trades shadows, reflections and lamps
 for speed.
 
 From a terminal use `tools/godot.sh`, which picks the right version and keeps two runs from
 getting in each other's way.
+
+### Play in a browser on a Mac
+
+Double-click **Play Veil.command** inside `~/Veil-browser` with Node.js 20+ installed.
+It starts a local server at `http://127.0.0.1:8766/` and opens the game. Use a
+desktop browser with WebGL 2, keyboard and mouse. Click the game to recapture the
+pointer after Escape. Use the browser's full-screen control. Save before closing
+the tab. Browser saves live in site storage for this address and browser profile;
+clearing site data can erase them. The desktop game keeps separate saves.
+
+To rebuild and launch, install Godot 4.7.2 Standard, its **non-threaded Web release**
+template, Python 3 with Pillow and Node.js 20+, then run `sh tools/play_web.sh`.
+For building only, run `sh tools/web/build.sh`. See [browser packaging and checks](docs/WEB.md).
 
 ## Play
 

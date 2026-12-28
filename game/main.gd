@@ -184,7 +184,8 @@ var endings: Array[String] = []
 var endings_too := false
 var telling := {}
 
-var _near := {}
+var _near: Dictionary[Vector2i, Array] = {}
+const EMPTY_CELL := []
 var _frame := 0
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
@@ -210,7 +211,7 @@ func _ready() -> void:
 	ui = Interface.new()
 	ui.game = self
 	canvas.add_child(ui)
-	if not testing: Settings.Dense.fit(get_window(), Vector2i(1280, 720))
+	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
 		travel.begin_in(Travel.asked())
@@ -565,9 +566,10 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	for s in spoken.duplicate():
+	for i in range(spoken.size() - 1, -1, -1):
+		var s := spoken[i]
 		s.left -= dt
-		if s.left <= 0.0 or not is_instance_valid(s.who): spoken.erase(s)
+		if s.left <= 0.0 or not is_instance_valid(s.who): spoken.remove_at(i)
 	# Nobody reads about a mission while guards are on him: the card waits.
 	if page == "" and guide and not watch.hunted(): guide.turn(dt)
 	if not notices.is_empty() and page != "title":
@@ -624,14 +626,17 @@ func _strike_hour(h: int) -> void:
 func _sort_near() -> void:
 	_near.clear()
 	var at := player.global_position
+	var zoomed: bool = player.scoped or glass_up > 0
+	var phase := int(_frame / 3.0)
 	for list: Array in [watch.guards, crowd.people, court.six, court.folk, scenes.people(), riding.folk]:
 		for who: Node3D in list:
-			who.away = who.global_position.distance_to(at)
+			var pos := who.global_position
+			who.away = pos.distance_to(at)
 			if not who.visible: continue
-			var cell := Vector2i(floori(who.global_position.x / CELL), floori(who.global_position.z / CELL))
+			var cell := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
 			if _near.has(cell): _near[cell].append(who)
 			else: _near[cell] = [who]
-			if (_frame / 3 + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or ((player.scoped or glass_up > 0) and who.away < 130.0) else (1 if who.away < 70.0 else 2))
+			if (phase + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or (zoomed and who.away < 130.0) else (1 if who.away < 70.0 else 2))
 
 
 func _weigh() -> void:
@@ -655,9 +660,11 @@ func _teach() -> void:
 	if state.worn != "field":
 		if not player.armed: did.call("stowed")
 		if disguise.blended: did.call("blended")
-		if disguise.offence < 0.1:
+		if disguise.offence < 0.1 and not state.know("did.passed"):
 			for g: Node3D in around(player.global_position, 7.0):
-				if g.is_in_group("watch") and g.up() and clear(g.eye(), player.chest()): did.call("passed")
+				if g.is_in_group("watch") and g.up() and clear(g.eye(), player.chest()):
+					did.call("passed")
+					break
 	if player.global_position.y < 2.0: did.call("down")
 	if not state.heard.is_empty(): did.call("listened")
 	var stone: Dictionary = world.place("roadside_shrine")
@@ -721,10 +728,12 @@ func around(at: Vector3, reach_: float) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	var n := ceili(reach_ / CELL)
 	var c := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
-	for x in range(-n, n + 1):
-		for z in range(-n, n + 1):
-			for who: Variant in _near.get(c + Vector2i(x, z), []):
-				if is_instance_valid(who) and who.global_position.distance_to(at) <= reach_: out.append(who)
+	# Keep the extra cells: walkers may have moved since the last sort.
+	var squared := reach_ * reach_
+	for x in range(c.x - n, c.x + n + 1):
+		for z in range(c.y - n, c.y + n + 1):
+			for who: Variant in _near.get(Vector2i(x, z), EMPTY_CELL):
+				if is_instance_valid(who) and who.global_position.distance_squared_to(at) <= squared: out.append(who)
 	return out
 
 
@@ -1648,7 +1657,10 @@ func to_title() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if _closing: return
 	Controls.notice(e)
-	if e.is_action_pressed("fullscreen"):
+	if OS.has_feature("web") and page == "" and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if e.is_action_pressed("fullscreen") and not OS.has_feature("web"):
 		settings.change("fullscreen", not settings.of("fullscreen"))
 		settings.apply(get_viewport(), null)
 		return

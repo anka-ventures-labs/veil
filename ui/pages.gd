@@ -123,7 +123,7 @@ func _title(out: Array[Dictionary]) -> void:
 	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Credits", "act": game.open.bind("credits")})
-	out.append({"label": "Quit", "act": game.close})
+	if not OS.has_feature("web"): out.append({"label": "Quit", "act": game.close})
 
 
 func _when(slot: String) -> String:
@@ -143,8 +143,9 @@ func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Save and go to the title", "act": func() -> void:
 		if game.save("auto"): game.to_title()})
-	out.append({"label": "Save and quit", "act": func() -> void:
-		if game.save("auto"): game.close()})
+	if not OS.has_feature("web"):
+		out.append({"label": "Save and quit", "act": func() -> void:
+			if game.save("auto"): game.close()})
 
 
 func _open_slots(what: String) -> void:
@@ -194,7 +195,7 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Quality", "quality", Settings.TIERS, Settings.TIERS, "Shadows, reflections, edges and how many lamps are lit. Medium is meant for a laptop without a fan.", true)
 	_slide(out, "Resolution", "scale", 0.5, 1.0, percent, "Share of the window's resolution the city is drawn at. The words stay sharp.")
 	_slide(out, "Field of view", "fov", 50.0, 90.0, func(v: float) -> String: return "%d°" % roundi(v), "Up and down, with the rifle away or lowered.")
-	_pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
+	if not OS.has_feature("web"): _pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
 	_slide(out, "Camera shake", "shake", 0.0, 1.0, percent)
 	out.append({"label": "Help on the screen", "head": true})
 	_pick(out, "Tutorial", "lessons", [true, false], ["On", "Off"], "Cards that teach each key when you first need it.")
