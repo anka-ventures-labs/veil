@@ -24,6 +24,31 @@ var _fits := 9
 var _age := 0.0
 var _side_high := 0.0
 var _left := {}
+var _dirty := true
+var _draw_kind := ""
+var _draw_at := -1
+var _draw_top := -1
+var _draw_catching := ""
+var _draw_rows := -1
+var _draw_size := Vector2.ZERO
+var _draw_pad := false
+var _draw_say := ""
+var _draw_leaf := -1
+
+
+func _ready() -> void:
+	set_process(visible)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		set_process(visible)
+		if visible:
+			_dirty = true
+			queue_redraw()
+	elif what == NOTIFICATION_RESIZED:
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func open(what: String, was: String) -> void:
@@ -34,6 +59,7 @@ func open(what: String, was: String) -> void:
 	at = 0
 	top = 0
 	_age = 0.0
+	_dirty = true
 	refresh()
 	# Ma points out the goods he promised. Do this once when the tray
 	# opens, so buying or browsing never pulls the cursor away.
@@ -50,12 +76,38 @@ func open(what: String, was: String) -> void:
 func refresh() -> void:
 	rows = pages.rows(kind)
 	at = clampi(at, 0, maxi(0, rows.size() - 1))
+	_dirty = true
 	queue_redraw()
 
 
 func _process(dt: float) -> void:
-	if visible:
-		_age += dt
+	if not visible: return
+	_age += dt
+	var animate := kind == "scene"
+	if not animate and kind == "tale":
+		if not game.telling.is_empty() and game.story.tales[game.telling.id].look == "storm":
+			animate = true
+		elif _age <= 0.95:
+			animate = true
+	elif not animate and kind == "epilogue" and _age <= 1.25:
+		animate = true
+	if animate:
+		_dirty = false
+		queue_redraw()
+		return
+	var say: String = game.talking.get("say", "") if kind == "talk" else ""
+	var pleaf: int = pages.leaf if (kind == "epilogue" and pages != null) else -1
+	if _dirty or kind != _draw_kind or at != _draw_at or top != _draw_top or catching != _draw_catching or rows.size() != _draw_rows or size != _draw_size or Controls.pad != _draw_pad or say != _draw_say or pleaf != _draw_leaf:
+		_dirty = false
+		_draw_kind = kind
+		_draw_at = at
+		_draw_top = top
+		_draw_catching = catching
+		_draw_rows = rows.size()
+		_draw_size = size
+		_draw_pad = Controls.pad
+		_draw_say = say
+		_draw_leaf = pleaf
 		queue_redraw()
 
 
@@ -73,10 +125,14 @@ func move(way: Vector2i) -> void:
 	if rows.is_empty(): return
 	if kind == "practice":
 		at = Practice.beside(at, way)
+		_dirty = true
+		if visible: queue_redraw()
 		game.cues.play("focus")
 	elif way.y != 0:
 		at = posmod(at + way.y, rows.size())
 		_step_to_live(way.y)
+		_dirty = true
+		if visible: queue_redraw()
 		game.cues.play("focus")
 	elif way.x != 0 and rows[at].has("slide"):
 		rows[at].slide.call(way.x)
@@ -125,7 +181,11 @@ func let_go() -> void:
 
 
 func wheel(way: int) -> void:
-	top = clampi(top + way, 0, maxi(0, rows.size() - _fits))
+	var next := clampi(top + way, 0, maxi(0, rows.size() - _fits))
+	if next != top:
+		top = next
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func _hit(p: Vector2) -> int:
@@ -138,6 +198,8 @@ func point(p: Vector2, _by: Vector2, held: bool) -> void:
 	var i := _hit(p)
 	if live(i) and i != at:
 		at = i
+		_dirty = true
+		if visible: queue_redraw()
 		game.cues.play("focus")
 	if held and live(i) and rows[i].has("level"): _slide_to(i, p)
 
@@ -299,7 +361,10 @@ func _panel() -> void:
 	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
 	var x := o.x + wide - side - 44
 	rule(Vector2(x - 22, o.y + 126), Vector2(x - 22, o.y + high - 70))
-	_side_high = _side(Vector2(x, o.y + 126), side)
+	var next_side := _side(Vector2(x, o.y + 126), side)
+	if absf(next_side - _side_high) > 0.5:
+		_side_high = next_side
+		_dirty = true
 	rule(o + Vector2(44, high - 58), o + Vector2(wide - 44, high - 58))
 	_foot(o + Vector2(44, high - 26))
 

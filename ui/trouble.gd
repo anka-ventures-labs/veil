@@ -9,19 +9,46 @@ const WIDE := 372.0
 const STARS := 5
 ## What guards would do, by game.disguise.verdict().
 const WOULD := ["Guards ignore you", "Guards will look twice", "Guards will stop you", "Guards will attack you"]
+const LIGHT_WORDS := ["Dark", "Half light", "In the light"]
+const _KEYED_ACTIONS := ["slot1", "crouch", "dress", "use"]
+const _COL_LOOK := Color("e9dfa6")
+const _COL_STOP := Color("f0a24a")
+const _COL_ENC := Color("7fd0e8")
+const _COL_TELL_BLUE := Color("7fc4ec")
+
+static var _star_unit := PackedVector2Array()
+static var _star_poly := PackedVector2Array()
+static var _star_line := PackedVector2Array()
+static var _tri3 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _ring_cos := PackedFloat32Array()
+static var _ring_sin := PackedFloat32Array()
+static var _keyed_cache := {}
+static var _keyed_pad := false
+static var _keyed_changed_hash := 0
 
 
 static func hue(hud: Control, how: int) -> Color:
-	return [hud.JADE, Color("e9dfa6"), Color("f0a24a"), hud.RED][how]
+	match how:
+		0: return hud.JADE
+		1: return _COL_LOOK
+		2: return _COL_STOP
+		_: return hud.RED
 
 
 static func star(hud: Control, mid: Vector2, r: float, c: Color, full := true) -> void:
-	var pts := PackedVector2Array()
-	for i in 10: pts.append(mid + Vector2.from_angle(-PI * 0.5 + i * PI / 5.0) * (r if i % 2 == 0 else r * 0.44))
-	if full: hud.draw_colored_polygon(pts, c)
+	if _star_unit.is_empty():
+		_star_unit.resize(10)
+		for i in 10:
+			_star_unit[i] = Vector2.from_angle(-PI * 0.5 + i * PI / 5.0) * (1.0 if i % 2 == 0 else 0.44)
+		_star_poly.resize(10)
+		_star_line.resize(11)
+	if full:
+		for i in 10: _star_poly[i] = mid + _star_unit[i] * r
+		hud.draw_colored_polygon(_star_poly, c)
 	else:
-		pts.append(pts[0])
-		hud.draw_polyline(pts, c, 1.4, true)
+		for i in 10: _star_line[i] = mid + _star_unit[i] * r
+		_star_line[10] = _star_line[0]
+		hud.draw_polyline(_star_line, c, 1.4, true)
 
 
 # ------------------------------------------------------------------- stars
@@ -63,7 +90,12 @@ static func panel(hud: Control, game: Node3D) -> void:
 	var how: int = d.verdict()
 	# Save the explanation of light and sight for a stealth situation.
 	if not game.watch.hunted() and not p.hidden and not p.holding and not game.missions.done("red_thread") and game.missions.act() == 1:
-		if not game.around(p.global_position,24.).any(func(n:Node3D) -> bool: return n.is_in_group("watch") and n.up()): return
+		var has_watch := false
+		for n: Node3D in game.around(p.global_position, 24.0):
+			if n.is_in_group("watch") and n.up():
+				has_watch = true
+				break
+		if not has_watch: return
 	var c := hue(hud, how)
 	var title: String = WOULD[how]
 	var why: Array = d.reasons.slice(0, 3)
@@ -123,11 +155,13 @@ static func panel(hud: Control, game: Node3D) -> void:
 	# How far off he is seen, and how far his last step was heard.
 	var light: float = game.light_on_player
 	var now: int = Stealth.step(light)
+	var dot_col: Color = hud.JADE if now == 0 else (hud.GOLD if now == 1 else hud.PAPER)
+	var mute_ring := Color(hud.MUTE, 0.6)
 	for i in 3:
 		var mid := Vector2(at.x + 24 + i * 15, y + 8)
-		if i <= now: hud.draw_circle(mid, 5.0, [hud.JADE, hud.GOLD, hud.PAPER][now])
-		else: hud.draw_arc(mid, 4.5, 0, TAU, 18, Color(hud.MUTE, 0.6), 1.2, true)
-	hud.txt(Vector2(at.x + 76, y + 13), "%s, up to %d m" % [["Dark", "Half light", "In the light"][now], roundi(Stealth.seen_from(light, p.low(), p.speed()))], 14, hud.MUTE, hud.BOLD)
+		if i <= now: hud.draw_circle(mid, 5.0, dot_col)
+		else: hud.draw_arc(mid, 4.5, 0, TAU, 18, mute_ring, 1.2, true)
+	hud.txt(Vector2(at.x + 76, y + 13), "%s, up to %d m" % [LIGHT_WORDS[now], roundi(Stealth.seen_from(light, p.low(), p.speed()))], 14, hud.MUTE, hud.BOLD)
 	var age: float = game.state.elapsed - game.watch.step_at
 	var a := clampf(1.6 - age, 0.0, 1.0)
 	if a > 0.0:
@@ -137,8 +171,19 @@ static func panel(hud: Control, game: Node3D) -> void:
 
 ## {action} becomes the name of its key.
 static func keyed(text: String) -> String:
-	for action: String in ["slot1", "crouch", "dress", "use"]: text = text.replace("{%s}" % action, Controls.hint(action))
-	return text
+	var ch_hash := 0 if Controls.changed.is_empty() else Controls.changed.hash()
+	if Controls.pad != _keyed_pad or ch_hash != _keyed_changed_hash:
+		_keyed_pad = Controls.pad
+		_keyed_changed_hash = ch_hash
+		_keyed_cache.clear()
+	if _keyed_cache.has(text): return _keyed_cache[text]
+	var out := text
+	for action: String in _KEYED_ACTIONS:
+		var token := "{%s}" % action
+		if out.contains(token): out = out.replace(token, Controls.hint(action))
+	if _keyed_cache.size() > 128: _keyed_cache.clear()
+	_keyed_cache[text] = out
+	return out
 
 
 # ------------------------------------------------------ people who matter now
@@ -165,11 +210,20 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 		q = hud.beside(q)
 		var tip := q + dir * 26
 		var side := dir.orthogonal() * 10
-		hud.draw_colored_polygon(PackedVector2Array([tip, q + dir * 12 + side, q + dir * 12 - side]), c)
+		_tri3[0] = tip
+		_tri3[1] = q + dir * 12 + side
+		_tri3[2] = q + dir * 12 - side
+		hud.draw_colored_polygon(_tri3, c)
 		hud.draw_circle(q, 9, c)
 	else:
-		hud.draw_colored_polygon(PackedVector2Array([q + Vector2(-13, -22), q + Vector2(13, -22), q + Vector2(0, 2)]), Color(hud.INK, 0.85))
-		hud.draw_colored_polygon(PackedVector2Array([q + Vector2(-9, -19), q + Vector2(9, -19), q + Vector2(0, -3)]), c)
+		_tri3[0] = q + Vector2(-13, -22)
+		_tri3[1] = q + Vector2(13, -22)
+		_tri3[2] = q + Vector2(0, 2)
+		hud.draw_colored_polygon(_tri3, Color(hud.INK, 0.85))
+		_tri3[0] = q + Vector2(-9, -19)
+		_tri3[1] = q + Vector2(9, -19)
+		_tri3[2] = q + Vector2(0, -3)
+		hud.draw_colored_polygon(_tri3, c)
 	if part >= 0.0: hud.draw_arc(q - Vector2(0, 0 if out else 13), 19, -PI * 0.5, -PI * 0.5 + TAU * part, 32, c, 3.0, true)
 	var words := "%s  %d m" % [name_, roundi(who.away)]
 	var half: float = hud.width(words, 15, hud.BOLD) * 0.5 + 12
@@ -178,32 +232,41 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 
 static func marks(hud: Control, game: Node3D) -> void:
 	var one: Dictionary = game.encounters.marked()
-	if not one.is_empty(): pointer(hud, game, one.who, one.name, Color("7fd0e8"), one.left / one.most)
+	if not one.is_empty(): pointer(hud, game, one.who, one.name, _COL_ENC, one.left / one.most)
 	# Each of those whom the mission is about.
 	for o: Node3D in game.guide.objects():
 		if o.get("away") != null and o.away < 160.0: pointer(hud, game, o, "", hud.RED if o.is_in_group("watch") else hud.GOLD)
 	for who: Node3D in game.watch.tellers():
-		if who.away < 70.0: pointer(hud, game, who, "Witness", Color("f0a24a"))
+		if who.away < 70.0: pointer(hud, game, who, "Witness", _COL_STOP)
 
 
 ## Rings that run out from him, so that it is plain that he whistled, and how far it goes.
 static func whistle(hud: Control, game: Node3D, age: float, heard: int) -> void:
 	if age > 1.4 or age < 0.0: return
+	if _ring_cos.is_empty():
+		_ring_cos.resize(49)
+		_ring_sin.resize(49)
+		for j in 49:
+			var ang := TAU * j / 48.0
+			_ring_cos[j] = cos(ang)
+			_ring_sin[j] = sin(ang)
 	var view: Camera3D = game.view
 	var c: Color = hud.GOLD if heard > 0 else hud.PAPER
 	var from: Vector3 = game.player.global_position + Vector3(0, 0.12, 0)
 	for i in 3:
 		var k := clampf((age - i * 0.16) / 1.0, 0.0, 1.0)
 		if k <= 0.0 or k >= 1.0: continue
+		var rad := 14.0 * k
+		var col := Color(c, 0.75 * (1.0 - k))
 		var pts := PackedVector2Array()
 		for j in 49:
-			var on := from + Vector3(cos(TAU * j / 48.0), 0, sin(TAU * j / 48.0)) * 14.0 * k
+			var on := Vector3(from.x + _ring_cos[j] * rad, from.y, from.z + _ring_sin[j] * rad)
 			if view.is_position_behind(on):
-				if pts.size() > 1: hud.draw_polyline(pts, Color(c, 0.75 * (1.0 - k)), 2.5, true)
-				pts = PackedVector2Array()
+				if pts.size() > 1: hud.draw_polyline(pts, col, 2.5, true)
+				pts.clear()
 				continue
 			pts.append(view.unproject_position(on))
-		if pts.size() > 1: hud.draw_polyline(pts, Color(c, 0.75 * (1.0 - k)), 2.5, true)
+		if pts.size() > 1: hud.draw_polyline(pts, col, 2.5, true)
 
 
 # ------------------------------------------------------------- over their heads
@@ -218,15 +281,19 @@ static func _key(hud: Control, at: Vector2, words: String, ground: Color, ink: C
 ## ? for one who wonders or looks for him, ! for one who is after him.
 static func heads(hud: Control, game: Node3D) -> void:
 	var view: Camera3D = game.view
+	var fight: Node = game.fight
+	var armed: bool = game.player.armed
+	var eye_pos: Vector3 = view.global_position
 	for g: Node3D in game.around(game.player.global_position, 45.0):
-		if not (g.is_in_group("watch") or g.is_in_group("brawlers")) or not g.up() or not g.visible: continue
-		var after: bool = game.fight.after(g)
-		var looks: bool = not after and g.mind in [g.Mind.CURIOUS, g.Mind.SEARCH, g.Mind.CHALLENGE]
+		if not g.visible or not (g.is_in_group("watch") or g.is_in_group("brawlers")) or not g.up(): continue
+		var after: bool = fight.after(g)
+		var m: int = g.mind
+		var looks: bool = not after and (m == g.Mind.CURIOUS or m == g.Mind.SEARCH or m == g.Mind.CHALLENGE)
 		if not after and not looks: continue
 		var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		# Open: the key that ends it stands over him.
 		if g.staggered > 0.0:
-			if g.away < 4.0 and not view.is_position_behind(by) and not game.player.armed: _key(hud, view.unproject_position(by), Controls.hint("use"), hud.GOLD, hud.INK)
+			if g.away < 4.0 and not view.is_position_behind(by) and not armed: _key(hud, view.unproject_position(by), Controls.hint("use"), hud.GOLD, hud.INK)
 			continue
 		# A blow is on its way: what to press, where the eyes are, and a ring that
 		# closes until it lands. Red is for one that can only be stepped out of.
@@ -234,16 +301,15 @@ static func heads(hud: Control, game: Node3D) -> void:
 			if view.is_position_behind(by): continue
 			var on := view.unproject_position(by)
 			var left: float = clampf(g.striking / g.tell_length(), 0.0, 1.0)
-			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= game.fight.PERFECT else Color("7fc4ec"))
+			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= fight.PERFECT else _COL_TELL_BLUE)
 			hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
 			if g.red:
-				var words := "Dodge  " + Controls.hint("jump") if g == game.fight.cue else "Unblockable"
+				var words := "Dodge  " + Controls.hint("jump") if g == fight.cue else "Unblockable"
 				_key(hud, on, words, c, hud.PAPER)
-			elif g == game.fight.cue: _key(hud, on, Controls.hint("counter"), c, hud.INK)
+			elif g == fight.cue: _key(hud, on, Controls.hint("counter"), c, hud.INK)
 			continue
-		var at: Vector3 = g.eye() + Vector3(0, 0.62, 0)
-		if view.is_position_behind(at) or not game.clear(view.global_position, at): continue
-		var q := view.unproject_position(at)
+		if view.is_position_behind(by) or not game.clear(eye_pos, by): continue
+		var q := view.unproject_position(by)
 		var s := clampf(30.0 - g.away * 0.35, 16.0, 28.0)
 		hud.draw_circle(q, s * 0.62, Color(hud.INK, 0.72))
-		hud.txt(q + Vector2(0, s * 0.36), "!" if after else "?", s, hud.RED if after else Color("f0a24a"), hud.BOLD, 1)
+		hud.txt(q + Vector2(0, s * 0.36), "!" if after else "?", s, hud.RED if after else _COL_STOP, hud.BOLD, 1)

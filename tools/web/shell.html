@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Veil of the Mandate V25 Freeflow</title>
+<link rel="preload" as="fetch" href="index.wasm" crossorigin>
 <style>
 html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#101718; color:#ede5d3 }
 canvas { display:block; outline:none }
@@ -40,6 +41,8 @@ $GODOT_HEAD_INCLUDE
 <script>
 const config = $GODOT_CONFIG
 const wait = document.querySelector('#wait'), bar = wait.querySelector('progress'), label = wait.querySelector('#status')
+const nowMs = () => typeof performance !== 'undefined' ? performance.now() : Date.now()
+const boot = window.veilBoot = { start: nowMs(), loaded: null, ready: null }
 // Godot 4.7.2 ignores the promise returned by modern browsers. Keep the
 // canvas unlocked on denial so the next gameplay click can try again.
 const gameCanvas = document.querySelector('#canvas')
@@ -85,11 +88,13 @@ async function play() {
   // Split Godot's startGame so a frame can paint before synchronous callMain.
   const pack = config.mainPack || `${config.executable}.pck`
   await Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)])
+  boot.loaded = nowMs()
   clearInterval(timer)
   bar.removeAttribute('value')
   label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
   await engine.start({ args: ['--main-pack', pack, ...config.args] })
+  boot.ready = nowMs()
   wait.remove()
 }
 play().catch(error => {

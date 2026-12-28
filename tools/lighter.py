@@ -1,4 +1,5 @@
 """Halves and caps the pictures of a COPY of the project, for the browser: tools/lighter.py COPY"""
+import os
 import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -8,10 +9,53 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = Path(__file__).resolve().parents[1]
-# Twenty layers of ground and wall each: half of all bytes.
-HALVED = ["art/materials/albedo.webp", "art/materials/relief.webp"]
-# Longest side in pixels, by folder. Anything else: 2048.
-CAPS = {"art/props": 512, "art/rifle": 1024, "art/pistol": 1024, "art/people": 1024}
+# 2D texture arrays halved per slice for the Web: ground/wall materials (20 slices),
+# distant tree billboards (24 slices), and tiling tree bark (6 slices).
+HALVED = [
+    "art/materials/albedo.webp",
+    "art/materials/relief.webp",
+    "art/nature/far_albedo.webp",
+    "art/nature/far_relief.webp",
+    "art/nature/bark_albedo.webp",
+    "art/nature/bark_relief.webp",
+]
+# Longest side in pixels, by prefix (first match wins). Anything else: 2048.
+# Close-up principal faces (art/people) and first-person weapons (art/rifle,
+# art/pistol) stay crisp at 1024 px; wall-print atlas stays 1024 px; individual
+# props/furniture cap to 512 px.
+CAPS = {
+    "art/props/prints_albedo.webp": 1024,
+    "art/props": 512,
+    "art/rifle": 1024,
+    "art/pistol": 1024,
+    "art/people": 1024,
+}
+
+
+def invalidate_cache(copy, import_text):
+    """Remove copied .godot/imported artifacts and their .md5 sidecars so
+    Godot --headless --import reimports textures whose settings changed.
+    Unchanged textures keep their copy-on-write cached .ctex/.md5 files."""
+    removed = 0
+    imported_dir = copy / ".godot" / "imported"
+    if not imported_dir.is_dir():
+        return 0
+    seen_prefixes = set()
+    for rel in set(re.findall(r'"res://(\.godot/imported/[^"]+)"', import_text)):
+        dest = copy / rel
+        match = re.match(r"^(.+-[0-9a-f]{32})\.", dest.name)
+        if match:
+            prefix = match.group(1)
+            if prefix in seen_prefixes:
+                continue
+            seen_prefixes.add(prefix)
+            for stale in imported_dir.glob(f"{prefix}.*"):
+                stale.unlink(missing_ok=True)
+                removed += 1
+        elif dest.exists():
+            dest.unlink(missing_ok=True)
+            removed += 1
+    return removed
 
 
 def halve(path):
@@ -30,13 +74,22 @@ def halve(path):
     out.save(path, quality=92, method=2, exact=True)
 
 
-if __name__ == "__main__":
-    copy = Path(sys.argv[1]).resolve()
+def lighten(copy):
+    copy = Path(copy).resolve()
     if copy == HERE:
-        sys.exit("This would shrink the originals. Give it a copy.")
-    with ProcessPoolExecutor(2) as pool:
-        list(pool.map(halve, [copy / name for name in HALVED]))
-    for sheet in copy.glob("art/**/*.import"):
+        raise SystemExit("This would shrink the originals. Give it a copy.")
+    halve_paths = [copy / name for name in HALVED if (copy / name).is_file()]
+    invalidated = 0
+    if halve_paths:
+        workers = min(len(halve_paths), max(1, os.cpu_count() or 2))
+        with ProcessPoolExecutor(workers) as pool:
+            list(pool.map(halve, halve_paths))
+        for path in halve_paths:
+            imp = Path(f"{path}.import")
+            if imp.is_file():
+                invalidated += invalidate_cache(copy, imp.read_text())
+    capped = 0
+    for sheet in sorted(copy.glob("art/**/*.import")):
         text = sheet.read_text()
         if 'importer="texture"' not in text:
             continue
@@ -46,4 +99,17 @@ if __name__ == "__main__":
         with Image.open(sheet.with_suffix("")) as source:
             if max(source.size) <= cap:
                 continue
-        sheet.write_text(re.sub(r"process/size_limit=\d+", f"process/size_limit={cap}", text))
+        updated = re.sub(r"process/size_limit=\d+", f"process/size_limit={cap}", text)
+        if updated != text:
+            sheet.write_text(updated)
+            invalidated += invalidate_cache(copy, text)
+            capped += 1
+    return {"halved": len(halve_paths), "capped": capped, "invalidated": invalidated}
+
+
+if __name__ == "__main__":
+    stats = lighten(sys.argv[1])
+    print(
+        f"lighter.py: halved {stats['halved']} arrays, capped {stats['capped']} textures, "
+        f"invalidated {stats['invalidated']} cached import files"
+    )

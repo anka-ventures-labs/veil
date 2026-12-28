@@ -13,6 +13,9 @@ static var _books := {}
 var material: ShaderMaterial
 var rig: Node
 var _with: Array[ShaderMaterial] = []
+var _last_density := -1.0
+var _last_fog_color := Color(-1.0, -1.0, -1.0, -1.0)
+var _last_aerial := -1.0
 
 
 static func book(folder: String) -> Dictionary:
@@ -46,19 +49,34 @@ func _make(folder: String) -> void:
 	var parts := 12
 	var each := n / parts
 	for p in parts:
+		var wide := each + 1
 		var at := PackedVector3Array()
 		var up := PackedVector3Array()
 		var index := PackedInt32Array()
+		at.resize(m * wide)
+		up.resize(m * wide)
+		index.resize((m - 1) * each * 6)
+		var v := 0
 		for k in m:
-			for i in each + 1:
-				var q := (k * n + (p * each + i) % n) * 6
-				at.append(Vector3(points[q], points[q + 1], points[q + 2]))
-				up.append(Vector3(points[q + 3], points[q + 4], points[q + 5]))
-		var wide := each + 1
+			var row_off := k * n
+			var p_off := p * each
+			for i in wide:
+				var q := (row_off + (p_off + i) % n) * 6
+				at[v] = Vector3(points[q], points[q + 1], points[q + 2])
+				up[v] = Vector3(points[q + 3], points[q + 4], points[q + 5])
+				v += 1
+		var idx := 0
 		for k in m - 1:
+			var row_a := k * wide
 			for i in each:
-				var a := k * wide + i
-				index.append_array([a, a + wide, a + 1, a + 1, a + wide, a + wide + 1])
+				var a := row_a + i
+				index[idx] = a
+				index[idx + 1] = a + wide
+				index[idx + 2] = a + 1
+				index[idx + 3] = a + 1
+				index[idx + 4] = a + wide
+				index[idx + 5] = a + wide + 1
+				idx += 6
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = at
@@ -81,17 +99,32 @@ func bind(to: Node, with: Array = []) -> void:
 	for each in _with: rig.bind(each)
 	rig.bind(Trees.far_out())
 	rig.update_sky()
+	_last_density = -1.0
+	_last_fog_color = Color(-1.0, -1.0, -1.0, -1.0)
+	_last_aerial = -1.0
 	_process(0.0)
 
 
 func _process(_delta: float) -> void:
 	if rig == null or rig.environment == null: return
-	var density: float = rig.environment.fog_density
-	# Dry air is clear, and sand keeps to the ground until much of it flies.
-	var air := Vector2(density * 0.28, 45.0 + 260.0 * smoothstep(0.0015, 0.005, density))
-	var sand: Color = rig.environment.fog_light_color.srgb_to_linear()
-	var much: float = (1.0 - rig.environment.fog_aerial_perspective) * 2.0
-	for each in _with:
-		each.set_shader_parameter("lying_haze", air)
-		each.set_shader_parameter("flying_sand", Vector4(sand.r, sand.g, sand.b, much))
-	Trees.far_out().set_shader_parameter("lying_haze", air)
+	var env: Environment = rig.environment
+	var density: float = env.fog_density
+	var col: Color = env.fog_light_color
+	var aerial: float = env.fog_aerial_perspective
+	var haze_dirty := absf(density - _last_density) > 0.00001
+	var sand_dirty := absf(aerial - _last_aerial) > 0.0005 or absf(col.r - _last_fog_color.r) > 0.0005 or absf(col.g - _last_fog_color.g) > 0.0005 or absf(col.b - _last_fog_color.b) > 0.0005
+	if not haze_dirty and not sand_dirty: return
+	if haze_dirty:
+		_last_density = density
+		# Dry air is clear, and sand keeps to the ground until much of it flies.
+		var air := Vector2(density * 0.28, 45.0 + 260.0 * smoothstep(0.0015, 0.005, density))
+		for each: ShaderMaterial in _with:
+			each.set_shader_parameter("lying_haze", air)
+		Trees.far_out().set_shader_parameter("lying_haze", air)
+	if sand_dirty:
+		_last_fog_color = col
+		_last_aerial = aerial
+		var sand: Color = col.srgb_to_linear()
+		var flying := Vector4(sand.r, sand.g, sand.b, (1.0 - aerial) * 2.0)
+		for each: ShaderMaterial in _with:
+			each.set_shader_parameter("flying_sand", flying)

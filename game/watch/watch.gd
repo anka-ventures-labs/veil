@@ -75,6 +75,8 @@ var _turn := 0
 ## Rounds and posts on ground that is still sealed.
 var _behind: Array = []
 var _runner_wait := {}
+var _drop_keys: Array[String] = []
+var _raw_scratch := {"level": 0, "seen": false, "words": "", "left": 0.0, "most": 1.0}
 
 
 func setup(of: Node3D) -> void:
@@ -192,15 +194,30 @@ func tick(dt: float) -> void:
 	_turn += 1
 	watchers.clear()
 	swinging = false
+	var hunting := false
+	var any_active := false
+	var p_node: Node3D = game.player
+	var p_aiming: bool = p_node.scoped or p_node.armed
+	var alarmed_any: bool = city > 0.0 or not wards.is_empty()
 	for g: Guard in guards:
 		if not g.visible: continue
 		g.stride(dt)
 		if not g.up(): continue
-		g.advance_blow(dt)
+		if g._swing_span > 0.0 or g._miss_left > 0.0: g.advance_blow(dt)
 		g.think_time += dt
 		if g.meter > 0.02 and g.away < 90.0: watchers.append(g)
-		# Near ones think eight times a second, far ones once.
-		var every := 7 if g.away < 60.0 or g.mind == g.Mind.HUNT else (20 if g.away < 130.0 else 55)
+		var g_mind: int = g.mind
+		if g_mind == Guard.Mind.HUNT:
+			hunting = true
+			any_active = true
+		elif g_mind != Guard.Mind.CALM:
+			any_active = true
+		# Near or active guards think eight times a second; calm distant guards stagger cleanly.
+		var every: int
+		if g_mind == Guard.Mind.CALM and not g.runner and g.meter <= 0.0 and g.away >= 55.0 and not p_aiming and not alarmed_any:
+			every = 24 if g.away < 120.0 else 60
+		else:
+			every = 7 if g.away < 60.0 or g_mind == Guard.Mind.HUNT else (20 if g.away < 130.0 else 55)
 		if (_turn + g.id) % every == 0:
 			# One decision can span several different impact speeds.
 			g.think(g.think_time)
@@ -208,21 +225,37 @@ func tick(dt: float) -> void:
 		if g.striking >= 0.0 and not g.using_bow(): swinging = true
 	if not _heard.is_empty(): _hear(dt)
 	hunt.tick(dt)
-	for w: String in unrest.keys():
-		unrest[w] -= dt / 60.0
-		if unrest[w] <= 0.0: unrest.erase(w)
-	var hunting := hunted()
-	_lie_low(dt, hunting)
+	if not unrest.is_empty():
+		var dt_hr: float = dt / 60.0
+		for w: String in unrest:
+			var v: float = float(unrest[w]) - dt_hr
+			unrest[w] = v
+			if v <= 0.0: _drop_keys.append(w)
+		if not _drop_keys.is_empty():
+			for w: String in _drop_keys: unrest.erase(w)
+			_drop_keys.clear()
+	if any_active or alarmed_any or _peak > 0 or _shown > 0 or crime.until > game.state.elapsed:
+		_lie_low(dt, hunting)
 	if not hunting:
-		city = maxf(0.0, city - dt)
-		for w: String in wards.keys():
-			wards[w] -= dt
-			if wards[w] <= 0.0:
-				wards.erase(w)
-				if not alarmed_anywhere(): game.note("The alarm is over.")
-	for w: String in _runner_wait.keys():
-		_runner_wait[w] -= dt
-		if _runner_wait[w] <= 0.0: _runner_wait.erase(w)
+		if city > 0.0: city = maxf(0.0, city - dt)
+		if not wards.is_empty():
+			for w: String in wards:
+				var v: float = float(wards[w]) - dt
+				wards[w] = v
+				if v <= 0.0: _drop_keys.append(w)
+			if not _drop_keys.is_empty():
+				for w: String in _drop_keys:
+					wards.erase(w)
+					if not alarmed_anywhere(): game.note("The alarm is over.")
+				_drop_keys.clear()
+	if not _runner_wait.is_empty():
+		for w: String in _runner_wait:
+			var v: float = float(_runner_wait[w]) - dt
+			_runner_wait[w] = v
+			if v <= 0.0: _drop_keys.append(w)
+		if not _drop_keys.is_empty():
+			for w: String in _drop_keys: _runner_wait.erase(w)
+			_drop_keys.clear()
 	if _turn % 60 == 0: _roster()
 	# Story notoriety must never send an extra sentry into a training
 	# roster, or count a distant post as the last enemy in a round.
@@ -252,23 +285,36 @@ func _keep_places() -> void:
 	var want: Array = hunt.to_be_watched()
 	if not game.state.evidence.is_empty(): want.append(game.state.evidence.at)
 	for g in guards:
-		if g.duty.has("was") and not want.any(func(p: Vector3) -> bool: return p.distance_to(g.duty.keeps) < 3.0):
+		if not g.duty.has("was"): continue
+		var keeps: Vector3 = g.duty.keeps
+		var needed := false
+		for p: Vector3 in want:
+			if p.distance_squared_to(keeps) < 9.0:
+				needed = true
+				break
+		if not needed:
 			g.duty = g.duty.was
 			if g.up() and not g.active(): g.halt()
 	for at: Vector3 in want:
-		var have: int = guards.filter(func(g: Node3D) -> bool: return g.up() and g.duty.has("keeps") and g.duty.keeps.distance_to(at) < 3.0).size()
+		var have := 0
+		for g in guards:
+			if g.up() and g.duty.has("keeps") and g.duty.keeps.distance_squared_to(at) < 9.0: have += 1
 		if have >= 2: continue
 		var best: Node3D
+		var best_d2 := INF
 		for g in guards:
 			if not g.up() or not g.visible or g.active() or g.runner or g.has_meta("stage") or g.duty.kind != "beat" or g.duty.tag != "city": continue
-			if best == null or g.global_position.distance_to(at) < best.global_position.distance_to(at): best = g
+			var d2: float = g.global_position.distance_squared_to(at)
+			if d2 < best_d2:
+				best_d2 = d2
+				best = g
 		if best == null: return
 		var way: Dictionary = climbs.way_to(at)
 		var out := Vector3(sin(at.x + have * 2.0), 0, cos(at.x + have * 2.0))
 		# One on it and one under it, or both beside it.
 		var foot: Vector3 = way.at if way.has("at") else at
 		var stand: Vector3 = at if have == 0 and way.has("at") else game.ways.nearest(foot + out * 2.6)
-		if stand.distance_to(foot) > 9.0 and stand != at: return
+		if stand.distance_squared_to(foot) > 81.0 and stand != at: return
 		best.duty = {"kind": "post", "at": stand, "yaw": atan2(out.x, out.z), "keeps": at, "was": best.duty}
 		best.halt()
 
@@ -276,23 +322,38 @@ func _keep_places() -> void:
 ## What talk of a ghost brings: more men about, in threes where there is fear,
 ## and lamps that do not stay out.
 func _answer_talk() -> void:
-	var fear := legend("fear")
-	var known := legend("known")
-	var extra: Array = guards.filter(func(g: Node3D) -> bool: return g.duty.has("extra") and g.up())
-	var posts := roundi(known * 8.0)
+	var fear: float = legend("fear")
+	var known: float = legend("known")
+	var extra: Array[Node3D] = []
+	for g in guards:
+		if g.duty.has("extra") and g.up(): extra.append(g)
+	var posts: int = roundi(known * 8.0)
 	for g: Node3D in extra:
 		if g.duty.kind == "post": posts -= 1
 		if g.away > 50.0 and not g.active() and (fear < 0.2 if g.duty.kind == "beat" else posts < 0): stand_down(g)
 	if posts > 0 and extra.size() < 20:
-		var spots: Array = game.marks.of("post").filter(func(m: Dictionary) -> bool: return m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street" and m.at.distance_to(game.player.global_position) > 50.0)
+		var p_at: Vector3 = game.player.global_position
+		var spots: Array = []
+		for m: Dictionary in game.marks.of("post"):
+			if m.at.y < 2.0 and m.at.distance_squared_to(p_at) > 2500.0 and game.zones.at(m.at, 0.0).tag == "street": spots.append(m)
 		if not spots.is_empty():
 			var m: Dictionary = spots[_rng.randi() % spots.size()]
-			var yaw: float = m.yaw
-			if not guards.any(func(g: Node3D) -> bool: return g.duty.kind == "post" and g.duty.at.distance_to(m.at) < 6.0): _enlist({"kind": "post", "at": m.at, "yaw": yaw, "extra": true}, m.at, false, false)
+			var m_at: Vector3 = m.at
+			var taken_spot := false
+			for g in guards:
+				if g.duty.kind == "post" and g.duty.at.distance_squared_to(m_at) < 36.0:
+					taken_spot = true
+					break
+			if not taken_spot: _enlist({"kind": "post", "at": m_at, "yaw": m.yaw, "extra": true}, m_at, false, false)
 	if fear > 0.4 and extra.size() < 20:
 		for g in guards:
 			if g.duty.kind != "beat" or g.duty.tag != "city" or g.duty.has("extra") or not g.up() or not g.visible or g.away < 50.0 or g.mate == null: continue
-			var threes: bool = guards.any(func(o: Node3D) -> bool: return o.duty.has("extra") and o.duty.kind == "beat" and o.duty.id == g.duty.id)
+			var threes := false
+			var gid: Variant = g.duty.id
+			for o in guards:
+				if o.duty.has("extra") and o.duty.kind == "beat" and o.duty.id == gid:
+					threes = true
+					break
 			if threes: continue
 			var duty: Dictionary = g.duty.duplicate()
 			duty.extra = true
@@ -302,14 +363,16 @@ func _answer_talk() -> void:
 			third.mate = g
 			break
 	if known > 0.3 and game.world.night > 0.4:
+		var r2: float = (40.0 * known) * (40.0 * known)
 		for o: Dictionary in oddities:
 			if o.kind != "lamp" or o.seen: continue
+			var o_at: Vector3 = o.at
 			for g in guards:
-				if g.up() and g.visible and g.mind == g.Mind.CALM and g.duty.kind != "escort" and not g.has_meta("stage") and g.global_position.distance_to(o.at) < 40.0 * known and climbs.way_to(g.global_position).is_empty():
+				if g.up() and g.visible and g.mind == Guard.Mind.CALM and g.duty.kind != "escort" and not g.has_meta("stage") and g.global_position.distance_squared_to(o_at) < r2 and climbs.way_to(g.global_position).is_empty():
 					o.seen = true
-					g._know(game.ways.nearest(o.at))
+					g._know(game.ways.nearest(o_at))
 					g._spot = o
-					g.turn_to(g.Mind.CURIOUS)
+					g.turn_to(Guard.Mind.CURIOUS)
 					return
 
 
@@ -350,18 +413,24 @@ func lanterns(night: float) -> void:
 
 ## `loud` is how many metres it carries over open ground.
 func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
-	if kind in ["step", "land"]:
+	if kind == "step" or kind == "land":
 		step_loud = loud
 		step_at = game.state.elapsed
-	elif kind in ["stone", "impact"]: _break_lamp(at, at, 0.7)
-	elif kind in ["shot", "boom", "cracker"]: game.riding.heard(at, loud, kind)
+	elif kind == "stone" or kind == "impact": _break_lamp(at, at, 0.7)
+	elif kind == "shot" or kind == "boom" or kind == "cracker": game.riding.heard(at, loud, kind)
+	var loud2: float = loud * loud
+	var rain: float = game.world.rain
+	var check_walls: bool = loud < 60.0
+	var at_hi := at + Vector3(0, 0.6, 0)
 	for g in guards:
 		if g == by or not g.up() or not g.visible: continue
-		var d: float = g.global_position.distance_to(at)
-		if d > loud: continue
-		var walls: bool = d > 4.0 and loud < 60.0 and not game.clear(g.eye(), at + Vector3(0, 0.6, 0))
-		var how := Senses.heard(g.eye(), at, loud, walls, game.world.rain)
-		if how > 0.02: _heard.append([d / 340.0, g, Senses.guess(g.global_position, at, 0.08, _rng), how, kind])
+		var g_pos: Vector3 = g.global_position
+		var d2: float = g_pos.distance_squared_to(at)
+		if d2 > loud2: continue
+		var g_eye: Vector3 = g.eye()
+		var walls: bool = d2 > 16.0 and check_walls and not game.clear(g_eye, at_hi)
+		var how: float = Senses.heard(g_eye, at, loud, walls, rain)
+		if how > 0.02: _heard.append([sqrt(d2) / 340.0, g, Senses.guess(g_pos, at, 0.08, _rng), how, kind])
 
 
 ## A supersonic bullet cracks along its whole way. Whoever it passes hears that
@@ -373,35 +442,59 @@ func shot(from: Vector3, to: Vector3) -> void:
 	game.riding.heard(to, 14.0, "crack")
 	var heard: Array = []
 	var near: Variant = null
+	var near_d2 := INF
+	var crier: Node3D
+	var crier_d2 := INF
 	for g in guards:
 		if not g.up() or not g.visible: continue
 		var ear: Vector3 = g.eye()
 		var passed := Geometry3D.get_closest_point_to_segment(ear, from, to)
-		var off := ear.distance_to(passed)
-		var home := ear.distance_to(from)
-		if home < 75.0:
+		var off2: float = ear.distance_squared_to(passed)
+		var home2: float = ear.distance_squared_to(from)
+		if home2 < 5625.0:
 			var guess: Vector3 = hunt.likely(Senses.guess(ear, from, 0.18, _rng))
-			_heard.append([home / 340.0, g, guess, 1.0, "shot"])
+			_heard.append([sqrt(home2) / 340.0, g, guess, 1.0, "shot"])
 			heard.append(g)
 			# The nearest of them is believed.
-			if near == null or guess.distance_to(from) < near.distance_to(from): near = guess
-		elif off < 170.0:
+			var gd2: float = guess.distance_squared_to(from)
+			if gd2 < near_d2:
+				near_d2 = gd2
+				near = guess
+			var cd2: float = g.global_position.distance_squared_to(to)
+			if cd2 < crier_d2:
+				crier_d2 = cd2
+				crier = g
+		elif off2 < 28900.0:
 			heard.append(g)
 			var back := passed.lerp(from, _rng.randf_range(0.25, 0.6))
-			_heard.append([off / 340.0 + 0.15, g, Senses.guess(ear, back, 0.3, _rng), 1.0, "shot"])
+			_heard.append([sqrt(off2) / 340.0 + 0.15, g, Senses.guess(ear, back, 0.3, _rng), 1.0, "shot"])
+			var cd2: float = g.global_position.distance_squared_to(to)
+			if cd2 < crier_d2:
+				crier_d2 = cd2
+				crier = g
 	if heard.is_empty(): return
 	alert_ward(game.world.district(to), "shot")
 	hunt.shot(from, to, heard, near)
-	var crier: Node3D = heard.reduce(func(a: Node3D, b: Node3D) -> Node3D: return a if a.global_position.distance_to(to) < b.global_position.distance_to(to) else b)
 	if heard.size() > 3: send_runner(crier.ward, crier.global_position)
 
 
 ## A lamp on the way of a bullet, or where a stone came down, goes out.
 func _break_lamp(a: Vector3, b: Vector3, reach: float) -> bool:
 	if game.world.night < 0.05: return false
-	for i in game.world.lamps.size():
-		var lamp: Dictionary = game.world.lamps[i]
-		if lamp.lit and Geometry3D.get_closest_point_to_segment(lamp.at, a, b).distance_to(lamp.at) < reach:
+	var min_x: float = minf(a.x, b.x) - reach
+	var max_x: float = maxf(a.x, b.x) + reach
+	var min_y: float = minf(a.y, b.y) - reach
+	var max_y: float = maxf(a.y, b.y) + reach
+	var min_z: float = minf(a.z, b.z) - reach
+	var max_z: float = maxf(a.z, b.z) + reach
+	var reach2: float = reach * reach
+	var lamps: Array = game.world.lamps
+	for i: int in lamps.size():
+		var lamp: Dictionary = lamps[i]
+		if not lamp.lit: continue
+		var lat: Vector3 = lamp.at
+		if lat.x < min_x or lat.x > max_x or lat.z < min_z or lat.z > max_z or lat.y < min_y or lat.y > max_y: continue
+		if Geometry3D.get_closest_point_to_segment(lat, a, b).distance_squared_to(lat) < reach2:
 			game.reach.douse(i)
 			return true
 	return false
@@ -410,8 +503,13 @@ func _break_lamp(a: Vector3, b: Vector3, reach: float) -> bool:
 ## Draws one or two men who are close and have nothing better to do. The
 ## others hear a fellow whistling.
 func whistle(at: Vector3) -> int:
-	var near: Array = guards.filter(func(g: Node3D) -> bool: return g.up() and g.visible and not g.runner and not g.held_by and g.duty.kind != "escort" and g.mind in [g.Mind.CALM, g.Mind.CURIOUS, g.Mind.RETURN] and g.global_position.distance_to(at) < 14.0 and absf(g.global_position.y - at.y) < 4.0)
-	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
+	var near: Array[Node3D] = []
+	for g in guards:
+		if not g.up() or not g.visible or g.runner or g.held_by or g.duty.kind == "escort": continue
+		if g.mind != Guard.Mind.CALM and g.mind != Guard.Mind.CURIOUS and g.mind != Guard.Mind.RETURN: continue
+		var pos: Vector3 = g.global_position
+		if absf(pos.y - at.y) < 4.0 and pos.distance_squared_to(at) < 196.0: near.append(g)
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	# The second only comes if he is of the same round.
 	var come: Array = near.slice(0, 1)
 	if near.size() > 1 and near[1] == near[0].mate: come.append(near[1])
@@ -420,12 +518,15 @@ func whistle(at: Vector3) -> int:
 
 
 func _hear(dt: float) -> void:
-	for row: Array in _heard.duplicate():
+	var i: int = _heard.size() - 1
+	while i >= 0:
+		var row: Array = _heard[i]
 		row[0] -= dt
-		if row[0] > 0.0: continue
-		_heard.erase(row)
-		if is_instance_valid(row[1]) and row[1].up():
-			row[1].hear(game.ways.nearest(row[2]), row[3], row[4])
+		if row[0] <= 0.0:
+			_heard.remove_at(i)
+			if is_instance_valid(row[1]) and row[1].up():
+				row[1].hear(game.ways.nearest(row[2]), row[3], row[4])
+		i = mini(i - 1, _heard.size() - 1)
 
 
 ## Words over a man's head and in the ears of his friends.
@@ -451,8 +552,9 @@ func spotted(g: Node3D) -> void:
 	if g.alone:
 		# Only those who came with him hear of it.
 		game.cues.play("spotted")
+		var g_pos: Vector3 = g.global_position
 		for other in guards:
-			if other != g and other.alone and other.up() and other.mind != other.Mind.HUNT and other.global_position.distance_to(g.global_position) < 40.0: other.spot()
+			if other != g and other.alone and other.up() and other.mind != Guard.Mind.HUNT and other.global_position.distance_squared_to(g_pos) < 1600.0: other.spot()
 		return
 	game.disguise.describe(game.state.worn, game.state.elapsed)
 	game.disguise.wanted_in = game.state.worn
@@ -466,25 +568,30 @@ func found_body(g: Node3D, r: Dictionary) -> void:
 	if game.bodies.unreported(r): return
 	var news: bool = game.bodies.find(r)
 	var at: Vector3 = r.who.global_position
-	var lying: Array = game.bodies.rows.filter(func(o: Dictionary) -> bool: return o.found and not o.hidden and o.who.global_position.distance_to(at) < game.bodies.AROUND)
+	var around2: float = game.bodies.AROUND * game.bodies.AROUND
+	var lying: Array[Dictionary] = []
+	for o: Dictionary in game.bodies.rows:
+		if o.found and not o.hidden and o.who.global_position.distance_squared_to(at) < around2: lying.append(o)
 	g.say("body")
 	# Those who only sleep are shaken awake one after the other.
 	var n := 0
+	var dead := 0
 	for o: Dictionary in lying:
-		if o.who.life != o.who.Life.OUT: continue
-		o.wakes = minf(o.wakes, game.state.elapsed + 6.0 + n * 4.0)
-		n += 1
+		if o.who.life == o.who.Life.OUT:
+			o.wakes = minf(o.wakes, game.state.elapsed + 6.0 + n * 4.0)
+			n += 1
+		elif o.who.life == o.who.Life.DEAD:
+			dead += 1
 	if not news:
 		# He looks about. There is no new alarm for what is known or long past.
-		if g.mind != g.Mind.HUNT: g.search_at(at, 20.0, "A guard found a body")
+		if g.mind != Guard.Mind.HUNT: g.search_at(at, 20.0, "A guard found a body")
 		return
 	# One who is dead they look for whoever did it, harder than for one who sleeps.
-	var dead: int = lying.filter(func(o: Dictionary) -> bool: return o.who.life == o.who.Life.DEAD).size()
 	if dead > 0: _accuse(2, "They found %d bodies." % dead if dead > 1 else ("They found a dead guard." if r.who.is_in_group("watch") else "They found a body."), false)
 	alert_ward(game.world.district(at), "body")
 	_tell(g, at, false)
 	# With the man before him he does not stop to look for him.
-	if g.mind != g.Mind.HUNT: g.search_at(at, 55.0, "A guard found a body")
+	if g.mind != Guard.Mind.HUNT: g.search_at(at, 55.0, "A guard found a body")
 	send_runner(g.ward, at)
 
 
@@ -508,10 +615,14 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 	if not dead and game.culprit(whom) or whom.get("alone") == true: return
 	var watchman: bool = whom.is_in_group("watch")
 	var saw := false
+	var p_chest: Vector3 = p.chest()
+	var p_crouched: bool = p.crouched
+	var p_speed: float = p.speed()
+	var light: float = game.light_on_player
 	for g in guards:
 		if g == whom or not g.up() or not g.visible or g.away > 45.0 or g.held_by or g.alone: continue
-		var alert_ := 0.6
-		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), alert_) < 0.06 or not game.clear(g.eye(), p.chest()): continue
+		var g_eye: Vector3 = g.eye()
+		if Senses.sight(g_eye, g.forward(), p_chest, light, p_crouched, p_speed, 0.6) < 0.06 or not game.clear(g_eye, p_chest): continue
 		saw = true
 		g.spot()
 	var stars: int = (4 if dead else 2) if watchman else (3 if dead and not game.culprit(whom) else 2)
@@ -534,60 +645,80 @@ func reported() -> void:
 ## Is this one of the street looking at the player?
 func sees(who: Node3D) -> bool:
 	var p: Node3D = game.player
-	if p.hidden or p.gone: return false
+	if p.hidden or p.gone or game.light_on_player <= 0.12: return false
 	var to: Vector3 = p.global_position - who.global_position
-	return (to.length() < 1.5 or who.forward().dot(to.normalized()) > 0.1) and game.light_on_player > 0.12 and game.clear(who.eye(), p.chest())
+	var d2: float = to.length_squared()
+	return (d2 < 2.25 or who.forward().dot(to) > 0.1 * sqrt(d2)) and game.clear(who.eye(), p.chest())
 
 
 ## Those of the street who are on their way to a guard.
 func tellers() -> Array:
-	return (game.crowd.people + game.riding.folk).filter(func(w: Variant) -> bool: return is_instance_valid(w) and not w.is_queued_for_deletion() and w.up() and w.mood == w.Mood.TELL)
+	var out: Array = []
+	for w: Variant in game.crowd.people:
+		if is_instance_valid(w) and not w.is_queued_for_deletion() and w.up() and w.mood == w.Mood.TELL: out.append(w)
+	for w: Variant in game.riding.folk:
+		if is_instance_valid(w) and not w.is_queued_for_deletion() and w.up() and w.mood == w.Mood.TELL: out.append(w)
+	return out
 
 
 func count_eyes() -> void:
 	var p: Node3D = game.player
 	eyes = {"guards": 0, "people": 0}
 	if p.hidden or p.gone: return
-	for who: Node3D in game.around(p.global_position, 40.0):
+	var p_pos: Vector3 = p.global_position
+	var p_chest: Vector3 = p.chest()
+	var p_crouched: bool = p.crouched
+	var p_speed: float = p.speed()
+	var light: float = game.light_on_player
+	for who: Node3D in game.around(p_pos, 40.0):
 		if not who.up() or who.held_by or who.get("alone") == true: continue
 		if who.is_in_group("watch"):
-			if Senses.sight(who.eye(), who.forward(), p.chest(), game.light_on_player, p.crouched, p.speed(), 0.0) > 0.02 and game.clear(who.eye(), p.chest()): eyes.guards += 1
+			var w_eye: Vector3 = who.eye()
+			if Senses.sight(w_eye, who.forward(), p_chest, light, p_crouched, p_speed, 0.0) > 0.02 and game.clear(w_eye, p_chest): eyes.guards += 1
 		elif who.is_in_group("townsfolk") and who.away < 18.0 and sees(who): eyes.people += 1
 
 
 # Shouting carries thirty metres, and a moment passes before anybody moves.
 func _tell(g: Node3D, at: Vector3, hunt: bool) -> void:
+	var g_pos: Vector3 = g.global_position
+	var max_d2: float = 1156.0 if hunt else 484.0
 	for other in guards:
 		if other == g or not other.up() or not other.visible: continue
-		var d: float = other.global_position.distance_to(g.global_position)
-		if d < (34.0 if hunt else 22.0): _heard.append([0.5 + d / 60.0, other, at, 1.0, "shout"])
+		var d2: float = other.global_position.distance_squared_to(g_pos)
+		if d2 < max_d2: _heard.append([0.5 + sqrt(d2) / 60.0, other, at, 1.0, "shout"])
 
 
 func lost(g: Node3D) -> void:
 	for other in guards:
-		if other != g and other.mind == other.Mind.HUNT and other.seen: return
+		if other != g and other.mind == Guard.Mind.HUNT and other.seen: return
 	game.cues.play("lost")
 
 
 func drum_of(ward: String) -> Dictionary:
 	var at: Vector3 = _ward_middle.get(ward, Vector3.ZERO)
 	var best: Dictionary = _drums[0]
+	var best_d2: float = best.at.distance_squared_to(at)
 	for d: Dictionary in _drums:
-		if d.at.distance_to(at) < best.at.distance_to(at): best = d
+		var d2: float = d.at.distance_squared_to(at)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = d
 	return best
 
 
 ## A chest was carried somewhere else, and is looked into there.
 func moved(from: Vector3, to: Vector3) -> void:
 	for s: Dictionary in _spots:
-		if s.kind == "chest" and s.at.distance_to(from) < 0.3: s.at = to
+		if s.kind == "chest" and s.at.distance_squared_to(from) < 0.09: s.at = to
 
 
 ## The way up to something that is not on the ground, or nothing.
 func ladder_to(at: Vector3) -> Dictionary:
 	if at.y < 2.0: return {}
 	for l: Dictionary in game.marks.of("ladder"):
-		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < 8.0: return l
+		var dx: float = l.at.x - at.x
+		var dz: float = l.at.z - at.z
+		if dx * dx + dz * dz < 64.0: return l
 	return {}
 
 
@@ -598,6 +729,7 @@ func send_runner(ward: String, near: Vector3) -> void:
 	for g in guards:
 		if g.runner and g.up(): return
 	var drum := drum_of(ward)
+	var drum_at: Vector3 = drum.at
 	var best: Node3D
 	var score := 1e9
 	for g in guards:
@@ -606,11 +738,11 @@ func send_runner(ward: String, near: Vector3) -> void:
 		# to a distant drum takes the objective out of the fight. Other
 		# patrols can still carry the alarm, including when combat starts.
 		if g.has_meta("guard_post") or g.has_meta("stage") and not g.active(): continue
-		var d: float = g.global_position.distance_to(near)
-		if d > 60.0: continue
+		var g_pos: Vector3 = g.global_position
+		if g_pos.distance_squared_to(near) > 3600.0: continue
 		# Nobody turns his back on a blade.
-		if g.mind == g.Mind.HUNT and g.away < 16.0: continue
-		var s: float = g.global_position.distance_to(drum.at) + (60.0 if g.ranged else 0.0)
+		if g.mind == Guard.Mind.HUNT and g.away < 16.0: continue
+		var s: float = g_pos.distance_to(drum_at) + (60.0 if g.ranged else 0.0)
 		if s < score:
 			score = s
 			best = g
@@ -632,7 +764,7 @@ func raise(ward: String, at: Vector3) -> void:
 	if again or ward in game.world.site.strict: raise_city()
 	game.note("Alarm raised: %s." % (game.world.site.whole if city > 0.0 else ward_name(ward)))
 	for g in guards:
-		if g.up() and g.visible and (g.ward == ward or city > 0.0) and g.duty.kind != "escort" and g.global_position.distance_to(at) < 90.0 and not g.active(): g.search_at(at, 40.0)
+		if g.up() and g.visible and (g.ward == ward or city > 0.0) and g.duty.kind != "escort" and g.global_position.distance_squared_to(at) < 8100.0 and not g.active(): g.search_at(at, 40.0)
 	var men := 2 if game.state.fates.has("wu") else 5
 	if city > 0.0: men += 2
 	_turn_out(men, at)
@@ -644,7 +776,9 @@ func raise_city() -> void:
 
 ## Reserves form up in the barracks yard and come through its gate on foot.
 func _turn_out(men: int, at: Vector3) -> void:
-	var out := guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up() and g.visible).size()
+	var out := 0
+	for g in guards:
+		if g.duty.kind == "reserve" and g.up() and g.visible: out += 1
 	var first: Node3D
 	for i in mini(men, RESERVES - out):
 		var g := _enlist({"kind": "reserve"}, game.ways.nearest(barracks + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5)), i % 2 == 0, i == 0)
@@ -709,11 +843,18 @@ func sheltered() -> bool:
 	var p: Node3D = game.player
 	if p.gone: return false
 	var at: Vector3 = p.global_position
-	var inside: bool = p.hidden and game.chests.rows.any(func(r: Dictionary) -> bool: return game.chests.is_stash(r) and r.at.distance_to(p.hiding_at) < 1.0)
+	var inside := false
+	if p.hidden:
+		var hiding_at: Vector3 = p.hiding_at
+		for r: Dictionary in game.chests.rows:
+			if game.chests.is_stash(r) and r.at.distance_squared_to(hiding_at) < 1.0:
+				inside = true
+				break
 	if not inside and not game.at_home() and not game.at_the_farm(): return false
+	var now: float = game.state.elapsed
 	for g: Guard in guards:
-		if g.mind not in [Guard.Mind.HUNT, Guard.Mind.SEARCH, Guard.Mind.CHALLENGE] or not g.up(): continue
-		if g.seen or game.state.elapsed - g.known_at < 2.0 or g.known.distance_to(at) < 12.0: return false
+		if not g.active() or not g.up(): continue
+		if g.seen or now - g.known_at < 2.0 or g.known.distance_squared_to(at) < 144.0: return false
 	return true
 
 
@@ -722,9 +863,10 @@ func sheltered() -> bool:
 func cooling() -> float:
 	if sheltered(): return HOME
 	if game.player.gone or eyes.guards + eyes.people > 0: return 1.0
+	var now: float = game.state.elapsed
 	for g: Guard in guards:
-		if g.mind not in [Guard.Mind.HUNT, Guard.Mind.SEARCH, Guard.Mind.CHALLENGE] or not g.up(): continue
-		if g.seen or game.state.elapsed - g.known_at < 2.0: return 1.0
+		if not g.active() or not g.up(): continue
+		if g.seen or now - g.known_at < 2.0: return 1.0
 	return HIDDEN if game.player.hidden else UNSEEN
 
 
@@ -748,7 +890,9 @@ func _count_down() -> void:
 	var shown: int = _scaled_heat(now).level
 	# With each star the farthest third of those who search go home.
 	if shown < _shown and shown > 0:
-		var out := guards.filter(func(g: Node3D) -> bool: return g.up() and g.mind == g.Mind.SEARCH and g.about_him)
+		var out: Array[Node3D] = []
+		for g: Guard in guards:
+			if g.up() and g.mind == Guard.Mind.SEARCH and g.about_him: out.append(g)
 		out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.away > b.away)
 		for i in int(out.size() / 3.0): out[i]._left = 0.0
 	_shown = shown
@@ -761,8 +905,8 @@ func _lie_low(dt: float, hunting: bool) -> void:
 	fast *= helped()
 	var more := dt * (fast - 1.0)
 	for g: Guard in guards:
-		if g.mind == g.Mind.HUNT: g.known_at -= more
-		elif g.mind == g.Mind.SEARCH: g._left -= more
+		if g.mind == Guard.Mind.HUNT: g.known_at -= more
+		elif g.mind == Guard.Mind.SEARCH: g._left -= more
 	crime.until -= more
 	if hunting: return
 	city = maxf(0.0, city - more)
@@ -789,28 +933,38 @@ func _raw(words := true) -> Dictionary:
 	var gap := 1e9
 	var why := ""
 	var left := 0.0
+	var elapsed: float = game.state.elapsed
 	for g: Guard in guards:
 		# Robbers and duelists are no matter of the law.
 		if g.mind == Guard.Mind.CALM or g.alone or not g.up(): continue
 		match g.mind:
-			g.Mind.HUNT:
+			Guard.Mind.HUNT:
 				hunters += 1
 				sees = sees or g.seen
-				gap = minf(gap, game.state.elapsed - g.known_at)
-			g.Mind.CHALLENGE when g.away < 40.0: asks = true
-			g.Mind.SEARCH when g.away < 70.0 and g.about_him:
+				gap = minf(gap, elapsed - g.known_at)
+			Guard.Mind.CHALLENGE when g.away < 40.0: asks = true
+			Guard.Mind.SEARCH when g.away < 70.0 and g.about_him:
 				looks = true
 				why = g.cause
 				left = maxf(left, g._left)
-	var out := {"level": 0, "seen": sees, "words": "", "left": 0.0, "most": 1.0}
+	var out: Dictionary
+	if words:
+		out = {"level": 0, "seen": sees, "words": "", "left": 0.0, "most": 1.0}
+	else:
+		out = _raw_scratch
+		out.level = 0
+		out.seen = sees
+		out.words = ""
+		out.left = 0.0
+		out.most = 1.0
 	var loud := alarmed(game.ward)
 	if hunters > 0: out.level = 2 if hunters < 3 else 3
 	elif asks or looks: out.level = 1
 	if loud: out.level = 5 if city > 0.0 else (4 if hunters > 0 else 3)
 	# What was seen or told counts for as long as they look for him.
-	if crime.until > game.state.elapsed and (out.level > 0 or hunters > 0): out.level = maxi(out.level, crime.stars)
+	if crime.until > elapsed and (out.level > 0 or hunters > 0): out.level = maxi(out.level, crime.stars)
 	if out.level == 0: return out
-	out.why = crime.words if crime.until > game.state.elapsed else ""
+	out.why = crime.words if crime.until > elapsed else ""
 	if sees: out.words = "They see you. Run or fight."
 	else:
 		var search: float = 50.0 * game.level().patience
@@ -829,7 +983,12 @@ func _raw(words := true) -> Dictionary:
 
 
 func calm() -> bool:
-	return not hunted() and not searched() and not alarmed(game.ward)
+	if city > 0.0 or wards.has(game.ward): return false
+	for g: Guard in guards:
+		if g.mind == Guard.Mind.CALM or not g.up(): continue
+		if g.mind == Guard.Mind.HUNT: return false
+		if g.away < 70.0 and ((g.mind == Guard.Mind.SEARCH and g.about_him) or g.mind == Guard.Mind.CHALLENGE): return false
+	return true
 
 
 ## Hours go by without anybody looking. The hunt goes home. The drum, the
@@ -939,12 +1098,15 @@ func taken(cause := "beaten") -> Dictionary:
 ## The yamen or the barracks, whichever is nearer, and the chest that stands in it.
 func strongroom(from: Vector3) -> Dictionary:
 	var best := {}
-	var least := 1e9
+	var least2 := INF
 	for row: Array in game.world.site.strongrooms:
 		for m: Dictionary in game.marks.of("chest"):
-			if m.at.y > 2.0 or game.zones.at(m.at, 0.0).tag != row[0] or m.at.distance_to(from) >= least: continue
-			least = m.at.distance_to(from)
-			best = {"place": row[0], "name": row[1], "at": m.at, "items": {}}
+			var m_at: Vector3 = m.at
+			if m_at.y > 2.0: continue
+			var d2: float = m_at.distance_squared_to(from)
+			if d2 >= least2 or game.zones.at(m_at, 0.0).tag != row[0]: continue
+			least2 = d2
+			best = {"place": row[0], "name": row[1], "at": m_at, "items": {}}
 	return best if not best.is_empty() else {"place": game.world.site.strongrooms[-1][0], "name": game.world.site.strongrooms[-1][1], "at": game.ways.nearest(barracks), "items": {}}
 
 
@@ -983,11 +1145,13 @@ func next_spot(g: Node3D) -> Dictionary:
 
 ## Somewhere close that the player cannot see, for winding a crossbow.
 func cover_near(g: Node3D) -> Variant:
+	var p_eye: Vector3 = game.player.eye()
+	var g_pos: Vector3 = g.global_position
 	for i in 6:
-		var p: Vector3 = g.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 6.0 + g.id) * 4.5
-		if game.clear(game.player.eye(), p + Vector3(0, 1.2, 0)): continue
+		var p: Vector3 = g_pos + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 6.0 + g.id) * 4.5
+		if game.clear(p_eye, p + Vector3(0, 1.2, 0)): continue
 		var on: Vector3 = game.ways.nearest(p)
-		if on.distance_to(p) < 1.2: return on
+		if on.distance_squared_to(p) < 1.44: return on
 	return null
 
 

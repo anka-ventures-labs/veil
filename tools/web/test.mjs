@@ -4,6 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { join, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
+import { computeFrameStats, formatReport, frameSamplerScript } from './bench.mjs'
 import { connectAudio, pack, trackFailures } from './pack.mjs'
 import { publish } from './publish.mjs'
 import { handler } from './serve.mjs'
@@ -101,6 +102,7 @@ try {
     assert.equal(r.headers.get('content-encoding'), 'br')
     assert.ok(r.headers.get('content-type').startsWith(type))
     assert.ok(r.headers.get('cache-control').includes('immutable'))
+    assert.equal(r.headers.get('vary'), 'Accept-Encoding')
     const again = await fetch(baseURI + name, { headers: { ...headers, 'If-None-Match': r.headers.get('etag') } })
     assert.equal(again.status, 304)
   }
@@ -118,6 +120,11 @@ try {
   assert.equal(linked, ctx)
   assert.equal(GodotAudio.ctx, ctx)
   await assert.rejects(stream.getReader().read(), /interrupted/)
+
+  const courierSrc = await (await fetch(baseURI + 'courier.js')).text()
+  const piecesSrc = await (await fetch(baseURI + 'pieces.js')).text()
+  const steadySrc = await (await fetch(baseURI + 'steady.js')).text()
+
   let attempts = 0
   const context = {
     document: { baseURI }, URL, Response, ReadableStream, AbortController, Uint8Array, clearTimeout, setTimeout,
@@ -127,17 +134,129 @@ try {
     }
   }
   context.window = context
-  for (const name of ['courier.js', 'pieces.js', 'steady.js'])
-    runInNewContext(await (await fetch(baseURI + name)).text(), context)
+  for (const src of [courierSrc, piecesSrc, steadySrc]) runInNewContext(src, context)
   const assembled = await context.fetch('index.pck')
+  assert.equal(assembled.headers.get('content-length'), String(data.length))
   assert.deepEqual(Buffer.from(await assembled.arrayBuffer()), data)
   assert.equal(context.veilSteady.retries, 1)
   assert.equal(context.veilSteady.waiting, false)
+  assert.equal(context.veilSteady.concurrency, 6)
+
+  // Verify 6-way sliding-window prefetch pipeline: bounded concurrency, out-of-order
+  // network completion reassembled strictly in order, and mid-stream retry recovery.
+  const synthCount = 12, synthSize = 64
+  const synthPieces = Array.from({ length: synthCount }, (_, i) => [
+    `index.pck.${String(i).padStart(2, '0')}`,
+    synthSize
+  ])
+  const synthBuffers = synthPieces.map(([, sz], i) => Buffer.alloc(sz, i + 1))
+  let active = 0, maxActive = 0, midFailed = false
+  const pipeCtx = {
+    document: { baseURI }, URL, Response, ReadableStream, AbortController, Uint8Array, clearTimeout,
+    setTimeout(fn, ms) { return setTimeout(fn, Math.min(ms, 5)) },
+    veilPieces: synthPieces,
+    async fetch(name) {
+      const idx = Number(name.split('.').at(-1))
+      active++
+      maxActive = Math.max(maxActive, active)
+      try {
+        // Earlier pieces finish slower than later pieces to force out-of-order completion.
+        await new Promise(resolve => setTimeout(resolve, (synthCount - idx) * 3))
+        if (idx === 7 && !midFailed) {
+          midFailed = true
+          return new Response(Buffer.alloc(10))
+        }
+        return new Response(synthBuffers[idx])
+      } finally {
+        active--
+      }
+    }
+  }
+  pipeCtx.window = pipeCtx
+  runInNewContext(courierSrc, pipeCtx)
+  runInNewContext(steadySrc, pipeCtx)
+  const piped = await pipeCtx.fetch('index.pck')
+  const pipedBytes = Buffer.from(await piped.arrayBuffer())
+  assert.deepEqual(pipedBytes, Buffer.concat(synthBuffers))
+  assert.equal(maxActive, 6, `Expected 6-way bounded concurrency, got ${maxActive}`)
+  assert.equal(pipeCtx.veilSteady.retries, 1)
+  assert.equal(pipeCtx.veilSteady.waiting, false)
+
+  // Verify permanent mid-stream failure propagates cleanly with no unhandled rejections.
+  const failCtx = {
+    document: { baseURI }, URL, Response, ReadableStream, AbortController, Uint8Array, clearTimeout,
+    setTimeout(fn) { return setTimeout(fn, 0) },
+    veilPieces: [['index.pck.00', 8], ['index.pck.01', 8], ['index.pck.02', 8]],
+    fetch(name) {
+      if (name === 'index.pck.01') return Promise.resolve(new Response(null, { status: 503 }))
+      return Promise.resolve(new Response(Buffer.alloc(8, 7)))
+    }
+  }
+  failCtx.window = failCtx
+  runInNewContext(courierSrc, failCtx)
+  runInNewContext(steadySrc, failCtx)
+  const failedRes = await failCtx.fetch('index.pck')
+  await assert.rejects(failedRes.arrayBuffer(), /HTTP 503/)
+  assert.equal(failCtx.veilSteady.retries, 5)
+
+  // Verify Cache Storage fast path, stale-version pruning, corrupt-entry eviction, and oversized guard.
+  const store = new Map([['veil-pck-v-000000000000', new Map()]])
+  const mockCaches = {
+    async open(name) {
+      if (!store.has(name)) store.set(name, new Map())
+      const bucket = store.get(name)
+      return {
+        async match(key) {
+          const buf = bucket.get(key)
+          return buf ? new Response(buf) : undefined
+        },
+        async put(key, response) {
+          bucket.set(key, Buffer.from(await response.arrayBuffer()))
+        },
+        async delete(key) { return bucket.delete(key) }
+      }
+    },
+    async keys() { return Array.from(store.keys()) },
+    async delete(name) { return store.delete(name) }
+  }
+  let netCalls = 0
+  const cacheCtx = {
+    document: { baseURI }, URL, Response, ReadableStream, AbortController, Uint8Array, clearTimeout, setTimeout,
+    caches: mockCaches,
+    fetch(name) {
+      netCalls++
+      if (name === 'oversized') return Promise.resolve(new Response(Buffer.alloc(12, 3)))
+      return Promise.resolve(new Response(Buffer.alloc(16, 9)))
+    }
+  }
+  cacheCtx.window = cacheCtx
+  runInNewContext(courierSrc, cacheCtx)
+  const cold = await cacheCtx.veilCourier('index.pck.00', 16, false)
+  assert.deepEqual(Buffer.from(cold), Buffer.alloc(16, 9))
+  assert.equal(netCalls, 1)
+  assert.equal(cacheCtx.veilCourierStats.misses, 1)
+  // Allow async cache.put and stale-cache pruning to settle.
+  await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(store.has('veil-pck-v-000000000000'), false)
+  const warm = await cacheCtx.veilCourier('index.pck.00', 16, false)
+  assert.deepEqual(Buffer.from(warm), Buffer.alloc(16, 9))
+  assert.equal(netCalls, 1, 'Warm reload must hit Cache Storage without network fetch')
+  assert.equal(cacheCtx.veilCourierStats.hits, 1)
+  // Corrupt cached entry must be evicted and re-fetched cleanly from network.
+  const activeBucket = store.get(`veil-pck-${version}`)
+  activeBucket.set(new URL('index.pck.00', baseURI).href, Buffer.alloc(4))
+  const healed = await cacheCtx.veilCourier('index.pck.00', 16, false)
+  assert.deepEqual(Buffer.from(healed), Buffer.alloc(16, 9))
+  assert.equal(netCalls, 2)
+  await assert.rejects(cacheCtx.veilCourier('oversized', 8, false), /oversized piece/)
+
+  // Shell HTML verification (preload hint, boot milestones, single-frame handoff, audio, stderr).
   const shell = readFileSync(new URL('shell.html', import.meta.url), 'utf8')
   const project = readFileSync(new URL('../../project.godot', import.meta.url), 'utf8')
   const title = `<title>${project.match(/^config\/name="(.+)"$/m)[1]}</title>`
   for (const file of ['shell.html', 'Play Veil.command', 'check-live.mjs'])
     assert.ok(readFileSync(new URL(file, import.meta.url), 'utf8').includes(title), file)
+  assert.ok(shell.includes('<link rel="preload" as="fetch" href="index.wasm" crossorigin>'))
   assert.ok(shell.indexOf('renderer.js') < shell.indexOf('$GODOT_URL'))
   const stages = [], warnings = [], errors = []
   const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
@@ -159,10 +278,11 @@ try {
   await runInNewContext(shell.split('<script>')[1].split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
     window, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
-    setInterval, clearInterval, requestAnimationFrame(frame) { stages.push('frame'); frame() },
+    performance, setInterval, clearInterval, setTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
-  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', 'frame', '--main-pack', 'index.pck', '--verbose', 'ready'])
+  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', '--main-pack', 'index.pck', '--verbose', 'ready'])
+  assert.ok(window.veilBoot.start >= 0 && window.veilBoot.loaded >= window.veilBoot.start && window.veilBoot.ready >= window.veilBoot.loaded)
   assert.match(label.textContent, /compiling shaders/)
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
@@ -184,6 +304,23 @@ try {
   }
   assert.equal(resumes, 4)
 
+  // Verify bench.mjs helpers and sampler script syntax.
+  const stats = computeFrameStats([16, 16, 17, 16, 20, 16, 16, 16, 16, 120], { jsHeapUsedMiB: 256, jsHeapTotalMiB: 512, veilRenderer: { strange: 0 } })
+  assert.equal(stats.frames, 10)
+  assert.equal(stats.maxStallMs, 120)
+  assert.equal(stats.stallsOver100ms, 1)
+  assert.equal(stats.stallsOver50ms, 1)
+  assert.equal(stats.stallsOver500ms, 0)
+  assert.ok(stats.meanFps > 30 && stats.p95Fps > 0)
+  new Function(frameSamplerScript(1000))
+  const summary = formatReport({
+    url, viewport: { width: 1280, height: 720 },
+    coldBoot: { totalMs: 12000, fetchMs: 4000, engineStartMs: 8000, steady: { retries: 0 }, courier: { hits: 0, misses: 34 }, renderer: { strange: 0 }, errors: [] },
+    warmBoots: [{ totalMs: 6000, fetchMs: 400, engineStartMs: 5600, steady: { retries: 0 }, courier: { hits: 34, misses: 0 }, renderer: { strange: 0 }, errors: [] }],
+    calm: stats
+  })
+  assert.ok(summary.includes('Cold boot') && summary.includes('Warm #1') && summary.includes('cache=34/34'))
+
   class GL {
     shaderSource(shader, text) { return text }
     vertexAttribPointer(...args) { return args }
@@ -204,7 +341,7 @@ frag_color.rgb += additive_light_color;
   assert.equal(gl.vertexAttribPointer(5, 1, gl.BYTE)[1], 1)
   assert.equal(gl.shaderSource(null, shader + shader), shader + shader)
   assert.equal(context.veilRenderer.strange, 1)
-  console.log('Web pack, publish, HTTP, Brotli, cache, retry, reassembly, audio bridge and renderer hooks passed')
+  console.log('Web pack, publish, HTTP, Brotli, Cache Storage, 6-way pipeline, retry, reassembly, bench, audio bridge and renderer hooks passed')
 } finally {
   server.close()
   rmSync(temp, { recursive: true })

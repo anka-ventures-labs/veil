@@ -6,20 +6,45 @@ extends "res://ui/ink.gd"
 const NEAR := 1.75
 const FAR := 1.25
 const HUE := {"water": Color("3b6f7f"), "pond": Color("3b6f7f"), "garden": Color("34503f"), "court": Color("454f4c"), "yard": Color("3b4644"), "drill": Color("4d4a3b")}
+const _TELLER_COL := Color("f0a24a")
+const _ENCOUNTER_COL := Color("7fd0e8")
+const _GUARD_CALM_COL := Color("e8ebe6")
+
+static var _guard_cone := PackedVector2Array([Vector2(0, 0), Vector2(-9, -20), Vector2(9, -20)])
 
 var _houses: Array[Dictionary] = []
+var _areas: Array = []
 var _of := ""
 var _close: Array[Dictionary] = []
+var _near_hides := PackedVector2Array()
 var _roads: Array[PackedVector2Array] = []
 var _clock := 0.0
 var _scale := NEAR
 var _guards := {}
+var _stale: Array = []
 var _time := 0.0
 var _streets := Node2D.new()
 var _centre := Vector2.INF
+var _is_web := false
+var _dirty := true
+var _redraw_accum := 0.0
+var _dyn_accum := 0.0
+var _prev_yaw := 0.0
+var _draw_me := Vector2.INF
+var _draw_yaw := INF
+var _draw_scale := -1.0
+var _draw_size := Vector2.ZERO
+var _dyn_sig := 0
+var _out := false
+var _out_pos := Vector2.INF
+var _route_pts := PackedVector2Array()
+var _arrow_size := Vector2.ZERO
+var _arrow_outer := PackedVector2Array()
+var _arrow_inner := PackedVector2Array()
 
 
 func _ready() -> void:
+	_is_web = OS.has_feature("web")
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var paper := ColorRect.new()
@@ -31,46 +56,181 @@ func _ready() -> void:
 	_streets.show_behind_parent = true
 	_streets.draw.connect(_draw_streets)
 	add_child(_streets)
+	set_process(is_visible_in_tree())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		var vis := is_visible_in_tree()
+		set_process(vis)
+		if vis:
+			_dirty = true
+			_clock = 0.0
+			queue_redraw()
+	elif what == NOTIFICATION_RESIZED:
+		_dirty = true
+		queue_redraw()
 
 
 func _build() -> void:
 	_of = game.world.site.id
 	_centre = Vector2.INF
+	_out_pos = Vector2.INF
 	_guards.clear()
 	_houses.clear()
+	_areas.clear()
 	_roads.clear()
+	for a: Dictionary in game.world.plan.areas:
+		if HUE.has(a.kind):
+			_areas.append([Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind]])
 	for b: Dictionary in game.world.plan.buildings:
 		var p: Dictionary = game.world.place(b.id)
 		if p.is_empty(): continue
 		var h := Vector2(p.size.x, p.size.z) * 0.5
 		var pts := PackedVector2Array()
-		for c: Vector2 in [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)]:
-			var q: Vector3 = p.at + Basis(Vector3.UP, p.yaw) * Vector3(c.x, 0, c.y)
-			pts.append(Vector2(q.x, q.z))
+		pts.resize(4)
+		var rot := Basis(Vector3.UP, p.yaw)
+		var q0: Vector3 = p.at + rot * Vector3(-h.x, 0.0, -h.y)
+		var q1: Vector3 = p.at + rot * Vector3(h.x, 0.0, -h.y)
+		var q2: Vector3 = p.at + rot * Vector3(h.x, 0.0, h.y)
+		var q3: Vector3 = p.at + rot * Vector3(-h.x, 0.0, h.y)
+		pts[0] = Vector2(q0.x, q0.z)
+		pts[1] = Vector2(q1.x, q1.z)
+		pts[2] = Vector2(q2.x, q2.z)
+		pts[3] = Vector2(q3.x, q3.z)
 		_houses.append({"pts": pts, "at": Vector2(p.at.x, p.at.z), "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))})
 	var land: Variant = game.world.get("country")
 	if land and land.has_method("ways"):
-		for way: Dictionary in land.ways().values(): _roads.append(PackedVector2Array(way.points.map(func(p: Array) -> Vector2: return Vector2(p[0], p[2]))))
+		for way: Dictionary in land.ways().values():
+			var src: Array = way.points
+			var line := PackedVector2Array()
+			line.resize(src.size())
+			for i in src.size():
+				var pt: Array = src[i]
+				line[i] = Vector2(pt[0], pt[2])
+			_roads.append(line)
+
+
+func _refresh_near(at: Vector2) -> void:
+	_close.clear()
+	for h: Dictionary in _houses:
+		if (h.at as Vector2).distance_squared_to(at) < 26000.0:
+			_close.append(h)
+	_near_hides.clear()
+	var ax := at.x
+	var az := at.y
+	for m: Dictionary in game.marks.of("hide"):
+		var dx: float = m.at.x - ax
+		var dz: float = m.at.z - az
+		if dx * dx + dz * dz < 12100.0:
+			_near_hides.append(Vector2(m.at.x, m.at.z))
+	for m: Dictionary in game.marks.of("barrel"):
+		var dx: float = m.at.x - ax
+		var dz: float = m.at.z - az
+		if dx * dx + dz * dz < 12100.0:
+			_near_hides.append(Vector2(m.at.x, m.at.z))
+
+
+func _dynamic_sig() -> int:
+	var h: int = _guards.size() * 31
+	for g: Variant in _guards:
+		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
+		var gp: Vector3 = g.global_position
+		h = h * 31 + roundi(gp.x * 4.0) * 13 + roundi(gp.z * 4.0) * 7 + roundi(g.rotation.y * 20.0) + int(g.mind) * 3 + (1 if g.meter > 0.3 else 0)
+	var mine: Node3D = game.riding.fav()
+	if mine and mine != game.riding.on:
+		var mp: Vector3 = mine.global_position
+		h = h * 31 + roundi(mp.x * 4.0) * 17 + roundi(mp.z * 4.0)
+	var way: PackedVector3Array = game.guide.route
+	h = h * 31 + way.size()
+	if way.size() > 1:
+		var w1 := way[1]
+		var wn := way[way.size() - 1]
+		h = h * 31 + roundi(w1.x * 2.0) + roundi(w1.z * 2.0) * 5 + roundi(wn.x * 2.0) * 11 + roundi(wn.z * 2.0) * 19
+	var to: Dictionary = game.guide.target()
+	if not to.is_empty():
+		var tp: Vector3 = to.at
+		h = h * 31 + roundi(tp.x * 2.0) * 23 + roundi(tp.z * 2.0) * 29
+	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + game.state.stashes.size() * 3
+	var tellers: Array = game.watch.tellers()
+	for w: Node3D in tellers:
+		var wp: Vector3 = w.global_position
+		h = h * 31 + roundi(wp.x * 2.0) + roundi(wp.z * 2.0) * 7
+	var objs: Array = game.guide.objects()
+	for o: Node3D in objs:
+		var op: Vector3 = o.global_position
+		h = h * 31 + roundi(op.x * 2.0) + roundi(op.z * 2.0) * 11
+	var one: Dictionary = game.encounters.marked()
+	if not one.is_empty():
+		var ep: Vector3 = one.who.global_position
+		h = h * 31 + roundi(ep.x * 2.0) + roundi(ep.z * 2.0) * 13
+	return h
 
 
 func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	_time += dt
 	_clock -= dt
+	_redraw_accum += dt
+	_dyn_accum += dt
 	var me: Vector3 = game.player.global_position
+	var at := Vector2(me.x, me.z)
 	if _clock <= 0.0 or _of != game.world.site.id:
 		_clock = 0.4
-		if _of != game.world.site.id: _build()
-		var at := Vector2(me.x, me.z)
-		if at != _centre:
+		if _of != game.world.site.id:
+			_build()
+			_dirty = true
+		if _centre == Vector2.INF or at.distance_squared_to(_centre) > 16.0:
 			_centre = at
-			_close = _houses.filter(func(h: Dictionary) -> bool: return h.at.distance_squared_to(at) < 26000.0)
+			_refresh_near(at)
 			_streets.queue_redraw()
+			_dirty = true
 		_see_guards(me)
-	var out: bool = not game.zones.inside(game.world.site.inside, me, 18.0)
-	_scale = lerpf(_scale, FAR if out else NEAR, 1.0 - exp(-2.0 * dt))
-	var turn := Transform2D(game.player.yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
-	turn.origin = Vector2(size.x * 0.5, size.y * 0.62) - turn.basis_xform(Vector2(me.x, me.z))
+	if _out_pos == Vector2.INF or at.distance_squared_to(_out_pos) > 0.25:
+		_out_pos = at
+		_out = not game.zones.inside(game.world.site.inside, me, 18.0)
+	var target_scale := FAR if _out else NEAR
+	if absf(_scale - target_scale) > 0.0005:
+		_scale = lerpf(_scale, target_scale, 1.0 - exp(-2.0 * dt))
+	else:
+		_scale = target_scale
+	var yaw: float = game.player.yaw
+	var yaw_rate := absf(yaw - _prev_yaw) / maxf(dt, 0.001)
+	_prev_yaw = yaw
+	var moved_sq := INF if _draw_me == Vector2.INF else at.distance_squared_to(_draw_me)
+	var dyaw := INF if _draw_yaw == INF else absf(yaw - _draw_yaw)
+	var dscale := absf(_scale - _draw_scale)
+	var resized := size != _draw_size
+	var hot: bool = game.fight.hot() or game.watch.heat().level > 0
+	var need_redraw := _dirty or resized
+	if not need_redraw:
+		if not _is_web or hot or yaw_rate > 0.8:
+			if moved_sq > 0.0004 or dyaw > 0.002 or dscale > 0.0005:
+				need_redraw = true
+			elif _dyn_accum >= 0.05:
+				_dyn_accum = 0.0
+				var sig := _dynamic_sig()
+				if sig != _dyn_sig:
+					_dyn_sig = sig
+					need_redraw = true
+		else:
+			if _redraw_accum >= 0.033 and (moved_sq > 0.0225 or dyaw > 0.015 or dscale > 0.002):
+				need_redraw = true
+			elif _dyn_accum >= 0.066:
+				_dyn_accum = 0.0
+				var sig := _dynamic_sig()
+				if sig != _dyn_sig:
+					_dyn_sig = sig
+					need_redraw = true
+	if not need_redraw: return
+	_dirty = false
+	_redraw_accum = 0.0
+	_draw_me = at
+	_draw_yaw = yaw
+	_draw_scale = _scale
+	_draw_size = size
+	var turn := Transform2D(yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
+	turn.origin = Vector2(size.x * 0.5, size.y * 0.62) - turn.basis_xform(at)
 	_streets.transform = turn
 	queue_redraw()
 
@@ -81,15 +241,17 @@ func _see_guards(me: Vector3) -> void:
 	for g: Node3D in game.watch.guards:
 		if g.visible and g.global_position.distance_squared_to(me) <= 6400.0 and g.up(): _guards[g] = _time
 	for g: Variant in game.marked: _guards[g] = _time
-	for g: Variant in _guards.keys():
-		if not is_instance_valid(g) or _time - float(_guards[g]) > 1.0: _guards.erase(g)
+	if _guards.is_empty(): return
+	_stale.clear()
+	for g: Variant in _guards:
+		if not is_instance_valid(g) or _time - float(_guards[g]) > 1.0: _stale.append(g)
+	for g: Variant in _stale: _guards.erase(g)
 
 
 func _draw_streets() -> void:
-	for a: Dictionary in game.world.plan.areas:
-		if HUE.has(a.kind): _streets.draw_rect(Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1]), HUE[a.kind])
-	for r in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
-	for h in _close: _streets.draw_colored_polygon(h.pts, h.hue)
+	for a: Array in _areas: _streets.draw_rect(a[0], a[1])
+	for r: PackedVector2Array in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
+	for h: Dictionary in _close: _streets.draw_colored_polygon(h.pts, h.hue)
 
 
 func _draw() -> void:
@@ -99,68 +261,88 @@ func _draw() -> void:
 	var me := Vector2(p.global_position.x, p.global_position.z)
 	var mid := Vector2(size.x * 0.5, size.y * 0.62)
 	var turn := _streets.transform
-	draw_set_transform_matrix(turn)
 	var way: PackedVector3Array = game.guide.route
 	if way.size() > 1:
-		var line := PackedVector2Array([me])
-		for i in range(1, way.size()): line.append(Vector2(way[i].x, way[i].z))
-		draw_polyline(line, Color(INK, 0.8), 6.0 / _scale)
-		draw_polyline(line, GOLD, 3.4 / _scale)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		draw_set_transform_matrix(turn)
+		var wn := way.size()
+		if _route_pts.size() != wn: _route_pts.resize(wn)
+		_route_pts[0] = me
+		for i in range(1, wn): _route_pts[i] = Vector2(way[i].x, way[i].z)
+		var inv_scale := 1.0 / _scale
+		draw_polyline(_route_pts, Color(INK, 0.8), 6.0 * inv_scale)
+		draw_polyline(_route_pts, GOLD, 3.4 * inv_scale)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for g: Variant in _guards:
 		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
 		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
-		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else Color("e8ebe6"))
+		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else _GUARD_CALM_COL)
 		draw_set_transform(q, p.yaw - g.rotation.y)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(-9, -20), Vector2(9, -20)]), Color(hue, 0.22))
+		draw_colored_polygon(_guard_cone, Color(hue, 0.22))
 		draw_set_transform(Vector2.ZERO)
 		draw_circle(q, 4.2, INK)
 		draw_circle(q, 3.2, hue)
+	var rect_6 := Rect2(6.0, 6.0, size.x - 12.0, size.y - 12.0)
+	var chests_rows: Array = game.chests.rows
+	var chests_n := chests_rows.size()
 	for i: int in game.state.stashes:
-		if i >= game.chests.rows.size(): continue
-		var h: Vector2 = turn * Vector2(game.chests.rows[i].at.x, game.chests.rows[i].at.z)
-		if Rect2(Vector2.ZERO, size).grow(-6).has_point(h): house(h, 6.0)
+		if i >= chests_n: continue
+		var ca: Vector3 = chests_rows[i].at
+		var h: Vector2 = turn * Vector2(ca.x, ca.z)
+		if rect_6.has_point(h): house(h, 6.0)
 	# Where he could hide, close by; larger while they look for him.
 	var wanted: bool = game.watch.heat().level > 0
-	for kind: String in ["hide", "barrel"]:
-		for m: Dictionary in game.marks.of(kind):
-			if Vector2(m.at.x, m.at.z).distance_to(me) > 90.0: continue
-			var h: Vector2 = turn * Vector2(m.at.x, m.at.z)
-			if Rect2(Vector2.ZERO, size).grow(-5).has_point(h): hideaway(h, 5.2 if wanted else 3.4)
+	var hide_r := 5.2 if wanted else 3.4
+	var rect_5 := Rect2(5.0, 5.0, size.x - 10.0, size.y - 10.0)
+	for pt: Vector2 in _near_hides:
+		if pt.distance_squared_to(me) > 8100.0: continue
+		var h: Vector2 = turn * pt
+		if rect_5.has_point(h): hideaway(h, hide_r)
 	# Stables that he knows, and his own horse, at the rim if it is far.
+	var rect_8 := Rect2(8.0, 8.0, size.x - 16.0, size.y - 16.0)
 	for y: Dictionary in game.riding.stables():
 		if not y.found: continue
 		var h: Vector2 = turn * Vector2(y.at.x, y.at.z)
-		if Rect2(Vector2.ZERO, size).grow(-8).has_point(h): horseshoe(h, 6.0, PAPER)
+		if rect_8.has_point(h): horseshoe(h, 6.0, PAPER)
 	var mine: Node3D = game.riding.fav()
 	if mine and mine != game.riding.on:
-		var h: Vector2 = (turn * Vector2(mine.global_position.x, mine.global_position.z)).clamp(Vector2(11, 11), size - Vector2(11, 11))
+		var h: Vector2 = (turn * Vector2(mine.global_position.x, mine.global_position.z)).clamp(Vector2(11.0, 11.0), size - Vector2(11.0, 11.0))
 		horseshoe(h, 6.5, JADE)
 	# Whom it is about in the street, and who runs to tell.
-	var others: Array = game.watch.tellers().map(func(w: Node3D) -> Array: return [w, Color("f0a24a")])
-	var one: Dictionary = game.encounters.marked()
-	for o: Node3D in game.guide.objects(): others.append([o, RED if o.get("away") != null and o.is_in_group("watch") else GOLD])
-	if not one.is_empty(): others.append([one.who, Color("7fd0e8")])
-	for o: Array in others:
-		var at_: Vector2 = (turn * Vector2(o[0].global_position.x, o[0].global_position.z)).clamp(Vector2(9, 9), size - Vector2(9, 9))
+	var clamp_min := Vector2(9.0, 9.0)
+	var clamp_max := size - clamp_min
+	for w: Node3D in game.watch.tellers():
+		var at_: Vector2 = (turn * Vector2(w.global_position.x, w.global_position.z)).clamp(clamp_min, clamp_max)
 		draw_circle(at_, 6.5, INK)
-		draw_circle(at_, 5.0, o[1])
+		draw_circle(at_, 5.0, _TELLER_COL)
+	for o: Node3D in game.guide.objects():
+		var at_: Vector2 = (turn * Vector2(o.global_position.x, o.global_position.z)).clamp(clamp_min, clamp_max)
+		draw_circle(at_, 6.5, INK)
+		draw_circle(at_, 5.0, RED if o.get("away") != null and o.is_in_group("watch") else GOLD)
+	var one: Dictionary = game.encounters.marked()
+	if not one.is_empty():
+		var at_: Vector2 = (turn * Vector2(one.who.global_position.x, one.who.global_position.z)).clamp(clamp_min, clamp_max)
+		draw_circle(at_, 6.5, INK)
+		draw_circle(at_, 5.0, _ENCOUNTER_COL)
 	var to: Dictionary = game.guide.target()
 	if not to.is_empty():
 		var q: Vector2 = turn * Vector2(to.at.x, to.at.z)
-		var edge := Rect2(Vector2.ZERO, size).grow(-11)
+		var edge := Rect2(11.0, 11.0, size.x - 22.0, size.y - 22.0)
 		if not edge.has_point(q):
 			# At the rim, on the line towards it.
 			var d := q - mid
 			var k := INF
-			for i in 2:
-				if absf(d[i]) > 0.01: k = minf(k, ((edge.end[i] if d[i] > 0.0 else edge.position[i]) - mid[i]) / d[i])
+			if absf(d.x) > 0.01: k = minf(k, ((edge.end.x if d.x > 0.0 else edge.position.x) - mid.x) / d.x)
+			if absf(d.y) > 0.01: k = minf(k, ((edge.end.y if d.y > 0.0 else edge.position.y) - mid.y) / d.y)
 			q = mid + d * k
 		diamond(q, 9, INK, true)
 		diamond(q, 7, GOLD, true)
 	# North, at the rim.
-	var n := Vector2(0, -1).rotated(p.yaw)
-	txt(mid + Vector2(n.x * (size.x * 0.5 - 12), n.y * (size.y * 0.36 - 10)).clamp(Vector2(10, 14) - mid, size - mid - Vector2(10, 6)) + Vector2(0, 5), "N", 13, PAPER, BOLD, 1, true)
-	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -10), mid + Vector2(7, 8), mid + Vector2(0, 4), mid + Vector2(-7, 8)]), INK)
-	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -7.5), mid + Vector2(5, 6), mid + Vector2(0, 3), mid + Vector2(-5, 6)]), Color.WHITE)
+	var n := Vector2(0.0, -1.0).rotated(p.yaw)
+	txt(mid + Vector2(n.x * (size.x * 0.5 - 12.0), n.y * (size.y * 0.36 - 10.0)).clamp(Vector2(10.0, 14.0) - mid, size - mid - Vector2(10.0, 6.0)) + Vector2(0.0, 5.0), "N", 13, PAPER, BOLD, 1, true)
+	if size != _arrow_size:
+		_arrow_size = size
+		_arrow_outer = PackedVector2Array([mid + Vector2(0, -10), mid + Vector2(7, 8), mid + Vector2(0, 4), mid + Vector2(-7, 8)])
+		_arrow_inner = PackedVector2Array([mid + Vector2(0, -7.5), mid + Vector2(5, 6), mid + Vector2(0, 3), mid + Vector2(-5, 6)])
+	draw_colored_polygon(_arrow_outer, INK)
+	draw_colored_polygon(_arrow_inner, Color.WHITE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(PAPER, 0.35), false, 2.0)

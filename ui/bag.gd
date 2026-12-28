@@ -15,16 +15,66 @@ var top := 0
 var _tabs: Array[Rect2] = []
 var _boxes: Array[Rect2] = []
 var _button := Rect2()
+var _dirty := true
+var _draw_leaf := -1
+var _draw_at := -1
+var _draw_top := -1
+var _draw_size := Vector2.ZERO
+var _draw_pad := false
+var _draw_hp := -1
+var _draw_armor := -1
+var _draw_worn := ""
+var _draw_hand := ""
+var _draw_coin := -1
+var _draw_min := -1
+
+
+func _ready() -> void:
+	set_process(visible)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		set_process(visible)
+		if visible:
+			_dirty = true
+			queue_redraw()
+	elif what == NOTIFICATION_RESIZED:
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func open(on := 0) -> void:
 	leaf = on
 	at = 0
 	top = 0
+	_dirty = true
+	if visible: queue_redraw()
 
 
 func _process(_dt: float) -> void:
-	if visible: queue_redraw()
+	if not visible: return
+	var state: RefCounted = game.state
+	var hp := ceili(state.health)
+	var arm := int(state.armor)
+	var worn: String = state.worn
+	var hand: String = game.in_hand()
+	var coin: int = state.bag.get("coin", 0)
+	var minute := int(state.hour * 60.0)
+	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or size != _draw_size or Controls.pad != _draw_pad or hp != _draw_hp or arm != _draw_armor or worn != _draw_worn or hand != _draw_hand or coin != _draw_coin or minute != _draw_min:
+		_dirty = false
+		_draw_leaf = leaf
+		_draw_at = at
+		_draw_top = top
+		_draw_size = size
+		_draw_pad = Controls.pad
+		_draw_hp = hp
+		_draw_armor = arm
+		_draw_worn = worn
+		_draw_hand = hand
+		_draw_coin = coin
+		_draw_min = minute
+		queue_redraw()
 
 
 # ------------------------------------------------------------- what there is
@@ -100,6 +150,8 @@ func move(way: Vector2i) -> void:
 	var n := things().size()
 	if n == 0: return
 	at = clampi(at + way.x + way.y * ACROSS, 0, n - 1)
+	_dirty = true
+	if visible: queue_redraw()
 	game.cues.play("focus")
 
 
@@ -107,6 +159,8 @@ func turn_leaf(way: int) -> void:
 	leaf = posmod(leaf + way, LEAVES.size())
 	at = 0
 	top = 0
+	_dirty = true
+	if visible: queue_redraw()
 	game.cues.play("paper")
 
 
@@ -121,6 +175,8 @@ func choose() -> void:
 	# What the hands have to do is done back in the world.
 	if t.does != "Make": game.open("")
 	t.act.call()
+	_dirty = true
+	if visible: queue_redraw()
 
 
 func number(i: int) -> void:
@@ -134,7 +190,13 @@ func wheel(way: int) -> void: move(Vector2i(0, way))
 
 func point(p: Vector2, _by: Vector2, _held: bool) -> void:
 	for i in _boxes.size():
-		if _boxes[i].has_point(p): at = i + top
+		if _boxes[i].has_point(p):
+			var next := i + top
+			if next != at:
+				at = next
+				_dirty = true
+				if visible: queue_redraw()
+			return
 
 
 func click(p: Vector2) -> void:

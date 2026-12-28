@@ -11,6 +11,8 @@ const ABOVE := Color(0.42, 0.80, 1.0)
 const BELOW := Color(0.80, 0.56, 1.0)
 ## From so many metres on it counts as over him or under him.
 const FLOOR := 2.5
+const _HIDE_KINDS := {"shoot": true, "deal": true, "look": true}
+const _NARROW_KINDS := {"use": true, "go": true, "chest": true, "board": true, "shelter": true}
 
 var game: Node3D
 ## What guide.gd says there is to do, and whether he is where it can be done.
@@ -29,6 +31,10 @@ var _strength := -1.0
 var _chevrons: Array[MeshInstance3D] = []
 var _arrow := StandardMaterial3D.new()
 var _drift := 0.0
+var _last_away := -1.0
+var _ring_on := true
+var _chevrons_on := false
+var _chevron_way := 0
 
 
 func setup(of: Node3D) -> void:
@@ -101,22 +107,30 @@ func _build_chevrons() -> void:
 
 ## They run along the shaft at about the height of his eyes, the way he has to go.
 func _run_chevrons(dt: float, way: int, away: float) -> void:
-	for m in _chevrons: m.visible = way != 0 and away < 140.0
-	if way == 0 or away >= 140.0: return
+	var show := way != 0 and away < 140.0
+	if show != _chevrons_on:
+		_chevrons_on = show
+		for m: MeshInstance3D in _chevrons: m.visible = show
+	if not show: return
 	_drift = fposmod(_drift + dt * 0.55, 1.0)
-	_arrow.albedo_color = ABOVE if way > 0 else BELOW
+	if way != _chevron_way:
+		_chevron_way = way
+		_arrow.albedo_color = ABOVE if way > 0 else BELOW
 	var big := clampf(0.75 + away * 0.028, 0.9, 3.2)
 	var step := big * 1.25
 	var eye: Vector3 = game.view.global_position
 	var foot := clampf(eye.y - _ground.y - step * (1.0 if way > 0 else 2.6), 0.9, HIGH * 0.55)
-	var turn := atan2(eye.x - _ground.x, eye.z - _ground.z)
-	for i in _chevrons.size():
-		var k := (i + _drift) / _chevrons.size()
+	var rot := Basis(Vector3.UP, atan2(eye.x - _ground.x, eye.z - _ground.z))
+	var n := _chevrons.size()
+	var inv_n := 1.0 / float(n)
+	for i in n:
+		var k := (i + _drift) * inv_n
 		if way < 0: k = 1.0 - k
 		# They grow out of nothing at one end and go at the other.
 		var full := big * clampf(minf(k, 1.0 - k) * 6.0, 0.05, 1.0)
-		_chevrons[i].position = Vector3(0, foot + k * step * 3.0, 0)
-		_chevrons[i].basis = Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(full, full * way, full))
+		var ch := _chevrons[i]
+		ch.position = Vector3(0.0, foot + k * step * 3.0, 0.0)
+		ch.basis = rot * Basis.from_scale(Vector3(full, full * way, full))
 
 
 func tick(dt: float) -> void:
@@ -126,43 +140,51 @@ func tick(dt: float) -> void:
 		goal = game.guide.goal()
 	var who: Variant = goal.get("who")
 	if who != null and is_instance_valid(who): goal.at = who.global_position
-	var shown: bool = not game.yard.live() and not goal.is_empty() and not goal.kind in ["shoot", "deal", "look"] and game.settings.of("beacon") and not game.player.gone and game.page in ["", "pause"]
-	visible = shown
+	var pg: String = game.page
+	var shown: bool = not game.yard.live() and not goal.is_empty() and not _HIDE_KINDS.has(goal.kind) and game.settings.of("beacon") and not game.player.gone and (pg == "" or pg == "pause")
+	if visible != shown: visible = shown
 	inside = false
 	if goal.is_empty(): return
 	var off: Vector3 = goal.at - game.player.global_position
-	inside = Vector2(off.x, off.z).length() <= maxf(float(goal.radius), 1.2) and absf(off.y) < 3.2
-	if inside and game.missions.step_of("warm_room").get("id","") == "rise" and goal.get("kind","") == "talk":
-		hide()
+	var rad := maxf(float(goal.radius), 1.2)
+	inside = (off.x * off.x + off.z * off.z) <= rad * rad and absf(off.y) < 3.2
+	if inside and goal.get("kind", "") == "talk" and game.missions.step_of("warm_room").get("id", "") == "rise":
+		if visible: hide()
 	if not visible: return
 	# On the floor under it, not on the table where the paper lies.
-	if _asked.distance_to(goal.at) > 0.3:
+	if _asked == Vector3.INF or _asked.distance_squared_to(goal.at) > 0.09:
 		_asked = goal.at
 		var hit: Dictionary = game.ray(goal.at + Vector3(0, 0.5, 0), goal.at - Vector3(0, 2.5, 0), 1)
 		_ground = hit.position if hit else goal.at
 		global_position = _ground
 	var away: float = game.view.global_position.distance_to(_ground)
 	var wide := clampf(float(goal.radius), 0.7, 9.0)
-	if goal.kind in ["use", "go", "chest", "board", "shelter"]: wide = minf(wide, 2.2)
+	if _NARROW_KINDS.has(goal.kind): wide = minf(wide, 2.2)
 	if who != null: wide = 0.8
 	if wide != _width:
 		_width = wide
-		_ring.scale = Vector3(wide, 1, wide)
+		_ring.scale = Vector3(wide, 1.0, wide)
 		_paint.set_shader_parameter("metres", wide)
-	_ring.visible = away < 90.0
+	var ring_on := away < 90.0
+	if ring_on != _ring_on:
+		_ring_on = ring_on
+		_ring.visible = ring_on
 	# Thicker the farther off, or it would be a hair.
-	var thick := clampf(0.42 + away * 0.012, 0.42, 3.4)
-	_shaft.scale = Vector3(thick, 1.0 + away * 0.012, thick)
-	_shaft.position.y = HIGH * 0.5 * _shaft.scale.y
+	if absf(away - _last_away) > 0.02:
+		_last_away = away
+		var thick := clampf(0.42 + away * 0.012, 0.42, 3.4)
+		var sy := 1.0 + away * 0.012
+		_shaft.scale = Vector3(thick, sy, thick)
+		_shaft.position.y = HIGH * 0.5 * sy
 	var way := 0 if inside else storey(off.y)
 	_run_chevrons(dt, way, away)
-	var c: Color = GREEN if inside else ([GOLD, ABOVE, BELOW][way])
+	var c: Color = GREEN if inside else (GOLD if way == 0 else (ABOVE if way > 0 else BELOW))
 	if c != _colour:
 		_colour = c
 		_light.set_shader_parameter("hue", c)
 		_paint.set_shader_parameter("hue", c)
 	# He stands in it: the ring is enough, and the shaft would blind.
 	var strength := clampf((away - 1.5) / 4.0, 0.0, 1.0) * (0.25 if inside else 1.0)
-	if _strength != strength:
+	if absf(_strength - strength) > 0.0005 or (strength == 0.0 and _strength != 0.0) or (strength == 1.0 and _strength != 1.0):
 		_strength = strength
 		_light.set_shader_parameter("strong", strength)

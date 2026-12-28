@@ -13,6 +13,28 @@ var _boxes: Array[Rect2] = []
 var _go := Rect2()
 var _time := 0.0
 var _shown := 0.0
+var _dirty := true
+var _draw_what := ""
+var _draw_at := -1
+var _draw_shown := -1.0
+var _draw_size := Vector2.ZERO
+var _draw_pad := false
+var _draw_to := ""
+
+
+func _ready() -> void:
+	set_process(visible)
+
+
+func _notification(what_: int) -> void:
+	if what_ == NOTIFICATION_VISIBILITY_CHANGED:
+		set_process(visible)
+		if visible:
+			_dirty = true
+			queue_redraw()
+	elif what_ == NOTIFICATION_RESIZED:
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func open(to: String) -> void:
@@ -31,14 +53,25 @@ func open(to: String) -> void:
 			for i in all.size(): if all[i] != game.travel.here():
 				at = i
 				break
+	_dirty = true
 	queue_redraw()
 
 
 func _process(dt: float) -> void:
 	if not visible: return
 	_time += dt
-	if what == "journey": _shown = move_toward(_shown, float(game.travel.trip.get("done", 1.0)), dt * 0.7)
-	queue_redraw()
+	if what == "journey":
+		_shown = move_toward(_shown, float(game.travel.trip.get("done", 1.0)), dt * 0.7)
+	var trip_to: String = game.travel.trip.get("to", "") if what == "journey" else ""
+	if _dirty or what != _draw_what or at != _draw_at or _shown != _draw_shown or size != _draw_size or Controls.pad != _draw_pad or trip_to != _draw_to:
+		_dirty = false
+		_draw_what = what
+		_draw_at = at
+		_draw_shown = _shown
+		_draw_size = size
+		_draw_pad = Controls.pad
+		_draw_to = trip_to
+		queue_redraw()
 
 
 # ------------------------------------------------------------------- the hands
@@ -46,11 +79,16 @@ func _process(dt: float) -> void:
 func move(way: Vector2i) -> void:
 	if what != "places": return
 	at = posmod(at + (way.y if way.y != 0 else way.x), game.travel.known().size())
+	_dirty = true
+	if visible: queue_redraw()
 	game.cues.play("focus")
 
 
 func number(i: int) -> void:
-	if what == "places" and i < game.travel.known().size(): at = i
+	if what == "places" and i < game.travel.known().size():
+		at = i
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func choose() -> void:
@@ -75,7 +113,13 @@ func wheel(way: int) -> void: move(Vector2i(0, way))
 
 
 func point(p: Vector2, _by: Vector2, _held: bool) -> void:
-	for i in _boxes.size(): if _boxes[i].has_point(p): at = i
+	for i in _boxes.size():
+		if _boxes[i].has_point(p):
+			if i != at:
+				at = i
+				_dirty = true
+				if visible: queue_redraw()
+			return
 
 
 func click(p: Vector2) -> void:
@@ -83,7 +127,13 @@ func click(p: Vector2) -> void:
 	if _go.has_point(p):
 		choose()
 		return
-	for i in _boxes.size(): if _boxes[i].has_point(p): at = i
+	for i in _boxes.size():
+		if _boxes[i].has_point(p):
+			if i != at:
+				at = i
+				_dirty = true
+				if visible: queue_redraw()
+			return
 
 
 # --------------------------------------------------------------------- drawing
@@ -114,11 +164,21 @@ func _chart(c: Rect2, ids: Array) -> void:
 	fade(Rect2(c.position, Vector2(c.size.x * 0.5, c.size.y)), Color(0.72, 0.55, 0.33, 0.5), Color(0.72, 0.55, 0.33, 0.0))
 	# Hills in the east and north, as a brush would set them down, and dunes in the west.
 	var brown := Color(0.32, 0.25, 0.18, 0.55)
+	var inner := c.grow(-34)
+	var spots := PackedVector2Array()
+	spots.resize(ids.size())
+	for k in ids.size(): spots[k] = _on(ids[k], c)
 	for i in 26:
 		var u := fposmod(i * 0.381966, 1.0)
 		var v := fposmod(i * 0.754877, 1.0)
 		var q := c.position + Vector2(u, v) * c.size
-		if not c.grow(-34).has_point(q) or ids.any(func(id: String) -> bool: return _on(id, c).distance_to(q) < 64.0): continue
+		if not inner.has_point(q): continue
+		var too_close := false
+		for sp: Vector2 in spots:
+			if sp.distance_squared_to(q) < 4096.0:
+				too_close = true
+				break
+		if too_close: continue
 		if u > 0.5: draw_polyline(PackedVector2Array([q + Vector2(-15, 9), q + Vector2(-4, -9), q + Vector2(2, -2), q + Vector2(8, -13), q + Vector2(20, 9)]), brown, 2.0, true)
 		else:
 			draw_arc(q, 15, PI * 1.12, PI * 1.88, 12, brown, 1.8, true)

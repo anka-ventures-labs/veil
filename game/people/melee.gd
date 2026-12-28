@@ -4,6 +4,8 @@ extends "res://game/people/walker.gd"
 
 const Book := preload("res://people/v25/repertoire.gd")
 const Fight := preload("res://game/player/fight.gd")
+const Encircle := preload("res://game/people/encircle.gd")
+const WIDE_FORMS := {"hook": true, "short_hook": true, "sickle": true, "sweep_low": true, "cut": true, "cleave": true, "shaft": true}
 const BLADE_REACH := 2.2
 const HAND_STEP := 1.972
 const STEP_IN := 0.55
@@ -15,7 +17,7 @@ const DRAW := 1.15
 const PARRY := 0.6
 ## Blows he stands before he goes down, as harm, and a captain's.
 const GRIT := 100.0
-var _ring := preload("res://game/people/encircle.gd").new()
+var _ring := Encircle.new()
 var _lights := 0
 ## Recovery after taking a hit. A second, already telegraphed weapon can
 ## still land. In a group the next approach can start sooner after a miss.
@@ -117,7 +119,7 @@ func brace(at: Vector3) -> void:
 	if game.ray(to + Vector3.UP * 0.28, to - Vector3.UP * 0.30, 1).is_empty(): return
 	for g: Node3D in game.around(to, 0.79):
 		if g != self and g.up(): return
-	if to.distance_to(game.player.global_position) > 0.85: _shove = away_from_hit * 1.92
+	if to.distance_squared_to(game.player.global_position) > 0.7225: _shove = away_from_hit * 1.92
 
 
 ## Keep a clear approach for the next attacker. When two fighters are
@@ -126,58 +128,68 @@ func _circle() -> bool:
 	if busy > 0.0 or climbing or is_instance_valid(steed): return false
 	if person._flow: return _ring.place(self)
 	var p: Vector3 = game.player.global_position
-	var radial := (global_position - p) * Vector3(1, 0, 1)
-	if radial.length() < 0.2: radial = -forward()
-	var side := radial.normalized().cross(Vector3.UP)
+	var from: Vector3 = global_position
+	var radial := Vector3(from.x - p.x, 0.0, from.z - p.z)
+	var r_l2: float = radial.x * radial.x + radial.z * radial.z
+	var r_dir: Vector3 = radial / sqrt(r_l2) if r_l2 >= 0.04 else (-forward() * FLAT).normalized()
+	var side: Vector3 = r_dir.cross(Vector3.UP)
 	var room := 0.0
 	var others := 0
 	var ahead := 0
+	var fight: Node = game.fight
 	for other: Node3D in game.around(p, 4.0):
-		if other == self or not game.fight.after(other) or other.using_bow(): continue
-		var offset: Vector3 = (other.global_position - p) * Vector3(1, 0, 1)
-		if absf(other.global_position.y - p.y) > 1.2: continue
-		room -= offset.normalized().dot(side) / maxf(0.45, global_position.distance_to(other.global_position))
+		if other == self or not fight.after(other) or other.using_bow(): continue
+		var o_pos: Vector3 = other.global_position
+		if absf(o_pos.y - p.y) > 1.2: continue
+		var ox: float = o_pos.x - p.x
+		var oz: float = o_pos.z - p.z
+		var o_len: float = sqrt(ox * ox + oz * oz)
+		if o_len > 1e-6:
+			room -= ((ox * side.x + oz * side.z) / o_len) / maxf(0.45, from.distance_to(o_pos))
 		others += 1
 		if other.staggered > 0.0 or other._sidestepping: continue
-		if other.striking >= 0.0 or game.fight.approaching(other):
+		if other.striking >= 0.0 or fight.approaching(other):
 			ahead += 1
 		elif other._reload < 0.35 and other.away <= away and (other.away < away or other.id < id):
 			ahead += 1
 	if others == 0: return false
 	# Don't send the only available attacker away from an open lane.
-	var leaving: bool = game.state.elapsed < _peel_until
-	var closing := ahead < 2 and _reload <= 0.35 and not leaving
+	var now: float = game.state.elapsed
+	var leaving: bool = now < _peel_until
+	var closing: bool = ahead < 2 and _reload <= 0.35 and not leaving
 	if away > (1.35 if _bare else BLADE_REACH) and closing: return false
 	if _flank_side == 0.0 or absf(room) > 0.48:
 		_flank_side = signf(room) if absf(room) > 0.04 else (1.0 if id % 2 == 0 else -1.0)
-	for sign_ in [_flank_side, -_flank_side]:
+	var across: float = 0.46 if closing else (0.91 if leaving else 0.76)
+	var radius: float = (2.60 if _bare else 3.05) if leaving else ((1.53 if _bare else 1.92) if closing else (2.56 if ahead < 2 else 2.94))
+	for si: int in 2:
+		var sign_: float = _flank_side if si == 0 else -_flank_side
 		# The second fighter steps across the opening, still within reach.
 		# Recovering fighters peel off to leave space for the next entry.
 		# A spent attacker peels diagonally out of reach. The next one
 		# creeps up with a shorter step, leaving the striking lane open.
-		var across := 0.46 if closing else (0.91 if leaving else 0.76)
-		var axis := (radial.normalized() + side * float(sign_) * across).normalized()
-		var radius := 2.56 if ahead < 2 else 2.94
-		if leaving: radius = 2.60 if _bare else 3.05
-		elif closing: radius = 1.53 if _bare else 1.92
+		var axis: Vector3 = (r_dir + side * sign_ * across).normalized()
 		var to: Vector3 = p + axis * radius
-		var from := global_position
 		if not game.clear(from + Vector3.UP, to + Vector3.UP): continue
 		if not game.clear(p + Vector3.UP, to + Vector3.UP): continue
 		var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.55, to - Vector3.UP * 0.5, 1)
 		if floor_hit.is_empty(): continue
 		to.y = floor_hit.position.y
-		var mid := from.lerp(to, 0.5)
+		var mid: Vector3 = from.lerp(to, 0.5)
 		if game.ray(mid + Vector3.UP * 0.55, mid - Vector3.UP * 0.5, 1).is_empty(): continue
 		# Don't sidestep into a neighbour, or through the player.
 		var blocked := false
 		for g: Node3D in game.around(mid, 3.5):
 			if g == self or not g.up(): continue
-			var nearest := Geometry3D.get_closest_point_to_segment(g.global_position, from, to)
-			if g.global_position.distance_to(to) < 1.0 or (nearest != from and nearest.distance_to(g.global_position) < 0.61):
+			var g_pos: Vector3 = g.global_position
+			if g_pos.distance_squared_to(to) < 1.0:
 				blocked = true
 				break
-			if g.get("_sidestepping") == true and g.walking() and g.bound_for().distance_to(to) < 0.95:
+			var nearest: Vector3 = Geometry3D.get_closest_point_to_segment(g_pos, from, to)
+			if nearest != from and nearest.distance_squared_to(g_pos) < 0.3721:
+				blocked = true
+				break
+			if g._sidestepping and g.walking() and g.bound_for().distance_squared_to(to) < 0.9025:
 				blocked = true
 				break
 		if blocked: continue
@@ -185,7 +197,7 @@ func _circle() -> bool:
 		pose("idle" if _bare else "ready")
 		_sidestepping = true
 		_flank_side = sign_
-		_flank_until = game.state.elapsed + (0.36 if closing else 0.72)
+		_flank_until = now + (0.36 if closing else 0.72)
 		pace = 2.65 if leaving else (1.78 if closing else 2.15)
 		_speed = minf(_speed, pace)
 		take_way(PackedVector3Array([from, to]))
@@ -198,13 +210,19 @@ func _circle() -> bool:
 func _ready_across(axis: Vector3, p: Vector3) -> bool:
 	if not seen or busy > 0.0 or _reload > 0.0 or staggered > 0.0 or runner or held_by or climbing: return false
 	if game.state.elapsed < passed - 0.5 or game.fight.approaching(self): return false
-	var line := global_position - p
-	return line.length() <= ((HAND_STEP if person._flow else 1.35) if _bare else BLADE_REACH) and (line * FLAT).normalized().dot(axis) < CROSS_ANGLE and game.clear(eye(), game.player.chest())
+	var line: Vector3 = global_position - p
+	var max_r: float = (HAND_STEP if person._flow else 1.35) if _bare else BLADE_REACH
+	if line.length_squared() > max_r * max_r: return false
+	var fl2: float = line.x * line.x + line.z * line.z
+	if fl2 > 1e-12 and (line.x * axis.x + line.z * axis.z) >= CROSS_ANGLE * sqrt(fl2): return false
+	return game.clear(eye(), game.player.chest())
 
 
 func _my_turn() -> bool:
-	if game.player.person._flow: person.prepare_combat()
-	var p: Vector3 = game.player.global_position
+	var p_node: Node3D = game.player
+	if p_node.person._flow: person.prepare_combat()
+	var p: Vector3 = p_node.global_position
+	var my_pos: Vector3 = global_position
 	var watch: Node3D = game.watch
 	var now: float = game.state.elapsed
 	# Reserve one turn across the whole fight, even if the player travels
@@ -213,27 +231,42 @@ func _my_turn() -> bool:
 	# In the ring everyone follows a single shared attack reservation.
 	var hard: bool = not game.sparring and not _bare and int(game.level().crowd) >= 2
 	if not hard and now < watch.melee_until: return false
-	if now - watch.blow_at < APART or not game.clear(eye(), game.player.chest()): return false
-	var axis := ((global_position - p) * FLAT).normalized()
+	if now - watch.blow_at < APART or not game.clear(eye(), p_node.chest()): return false
+	var axis := Vector3(my_pos.x - p.x, 0.0, my_pos.z - p.z).normalized()
+	var fight: Node = game.fight
 	if person._flow:
 		# Leave the active fighter a clear lane as the ring closes. Nobody
 		# can wind up behind another body or during an unresolved throw.
-		if game.fight.form in ["reap", "hip_throw", "leg_turn"] and (game.fight.striking() or game.fight._swung < .201): return false
-		for g:Node3D in game.around(global_position, 3.3):
+		var f_form: String = fight.form
+		if (f_form == "reap" or f_form == "hip_throw" or f_form == "leg_turn") and (fight.striking() or fight._swung < .201): return false
+		var my_limit: float = my_pos.distance_to(p) - .09
+		for g: Node3D in game.around(my_pos, 3.3):
 			if g == self or not g.up() or g.held_by: continue
-			var off:Vector3=(g.global_position-p)*FLAT
-			if off.dot(axis) > .11 and off.dot(axis) < (global_position-p).length()-.09 and off.slide(axis).length() < .418:
-				return false
+			var g_pos: Vector3 = g.global_position
+			var ox: float = g_pos.x - p.x
+			var oz: float = g_pos.z - p.z
+			var along: float = ox * axis.x + oz * axis.z
+			if along > .11 and along < my_limit:
+				var sx: float = ox - axis.x * along
+				var sz: float = oz - axis.z * along
+				if sx * sx + sz * sz < .174724:
+					return false
 	var live: Node3D
 	var company := false
 	var fresh_side := false
 	for g: Node3D in game.around(p, 5.5):
-		if g == self or not game.fight.after(g) or g.using_bow() or absf(g.global_position.y - p.y) > 1.3: continue
+		if g == self or not fight.after(g) or g.using_bow(): continue
+		var g_pos: Vector3 = g.global_position
+		if absf(g_pos.y - p.y) > 1.3: continue
 		if g.striking >= 0.0:
 			# No third weapon, and no thrust through another attacker's back.
-			if live or axis.dot(((g.global_position - p) * FLAT).normalized()) > CROSS_ANGLE: return false
+			if live: return false
+			var gx: float = g_pos.x - p.x
+			var gz: float = g_pos.z - p.z
+			var gl2: float = gx * gx + gz * gz
+			if gl2 > 1e-12 and (axis.x * gx + axis.z * gz) > CROSS_ANGLE * sqrt(gl2): return false
 			live = g
-		elif g._ready_across(watch.attack_axis, p):
+		elif not fresh_side and g._ready_across(watch.attack_axis, p):
 			fresh_side = true
 		if not g.runner and not g.held_by and g.staggered <= 0.0: company = true
 
@@ -326,9 +359,9 @@ func _begin_blow(distance: float) -> void:
 		# for a crisp release regardless of which difficulty is active.
 		_release_in = clampf(Book.BEATS[_attack_form][0] * .631, .121, .221)
 		_load_until = .594 if red else .45
-		if _attack_form in ["jab","backfist"]: _load_until = .361
-		elif _attack_form in ["sickle","axe_kick"]: _load_until = .643
-		elif _attack_form=="kick": _load_until=.541
+		if _attack_form == "jab" or _attack_form == "backfist": _load_until = .361
+		elif _attack_form == "sickle" or _attack_form == "axe_kick": _load_until = .643
+		elif _attack_form == "kick": _load_until = .541
 	act(_swing_clip)
 	if person._flow:
 		var feel:Array=Book.EFFECT.get(_attack_form, Fight.FEEL[_swing_clip])
@@ -371,60 +404,75 @@ func advance_blow(dt: float) -> void:
 	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
 	_peel_until = game.state.elapsed + 0.88
 	var delta: Vector3 = p.global_position - global_position
-	var flat := delta * Vector3(1, 0, 1)
-	var on_line := _committed.dot(flat.normalized()) > (0.45 if captain else 0.77)
-	var reach := 1.62 if _bare else BLADE_REACH + 0.5
-	if person._flow:
-		reach = _ideal_gap + (.203 if _bare else .315)
-		# The final extension along the committed line cannot home in on
-		# a target that has already stepped completely to the side.
-		var width := .625 if _attack_form in ["hook","short_hook","sickle","sweep_low","cut","cleave","shaft"] else .436
-		if flat.slide(_committed).length() > width: on_line = false
-	if on_line and flat.length() < reach and absf(delta.y) < 1.6 and game.clear(eye(), p.chest()):
-		var harm := (17.0 if red else 10.0) if _bare else (38.0 if red else 26.0)
-		var zone: String = person._flow.last_zone if person._flow and p.person._flow else ""
-		if has_meta("partner"):
-			game.yard.received(self)
-			red = false
-			return
-		if p.struck_at(harm, global_position, red, _bare, zone):
-			game.watch.blow_at = game.state.elapsed
-			if person._flow:
-				var contact:Vector3=person._flow.contact(person._flow.last_limb)
-				var power:=1.7 if red else 1.03
-				if game.fight.absorbed:
-					game.hit_pulse(.73)
-					game.cues.grip(contact)
-					person._flow.landed(_committed,.49)
-					game.view.jolt(.063)
-				else:
-					var stagger: String = "buckle" if red else ("fold" if person._flow.last_zone=="body" else ("reel_right" if person._flow.last_zone=="side" else "flinch"))
-					if p.person._flow and p.able() and not p.gone: p.person.act(stagger)
-					person._flow.landed(_committed,power)
-					game.hit_pulse(power)
-					game.cues.strike(_attack_form, contact, power, not _bare and _attack_form not in ["shaft", "guard_palm"], false)
-					game.fx.impact_at(contact, _committed, power)
+	var reach: float = (_ideal_gap + (.203 if _bare else .315)) if person._flow else (1.62 if _bare else BLADE_REACH + 0.5)
+	var flat_l2: float = delta.x * delta.x + delta.z * delta.z
+	if absf(delta.y) < 1.6 and flat_l2 < reach * reach:
+		var flat := Vector3(delta.x, 0.0, delta.z)
+		var flat_len: float = sqrt(flat_l2)
+		var on_line: bool = (_committed.dot(flat) > (0.45 if captain else 0.77) * flat_len) if flat_len > 1e-6 else false
+		if on_line and person._flow:
+			# The final extension along the committed line cannot home in on
+			# a target that has already stepped completely to the side.
+			var width: float = .625 if WIDE_FORMS.has(_attack_form) else .436
+			if flat.slide(_committed).length_squared() > width * width: on_line = false
+		if on_line and game.clear(eye(), p.chest()):
+			var harm: float = (17.0 if red else 10.0) if _bare else (38.0 if red else 26.0)
+			var zone: String = person._flow.last_zone if person._flow and p.person._flow else ""
+			if has_meta("partner"):
+				game.yard.received(self)
+				red = false
+				return
+			if p.struck_at(harm, global_position, red, _bare, zone):
+				game.watch.blow_at = game.state.elapsed
+				if person._flow:
+					var contact: Vector3 = person._flow.contact(person._flow.last_limb)
+					var power: float = 1.7 if red else 1.03
+					if game.fight.absorbed:
+						game.hit_pulse(.73)
+						game.cues.grip(contact)
+						person._flow.landed(_committed, .49)
+						game.view.jolt(.063)
+					else:
+						var stagger: String = "buckle" if red else ("fold" if person._flow.last_zone == "body" else ("reel_right" if person._flow.last_zone == "side" else "flinch"))
+						if p.person._flow and p.able() and not p.gone: p.person.act(stagger)
+						person._flow.landed(_committed, power)
+						game.hit_pulse(power)
+						game.cues.strike(_attack_form, contact, power, not _bare and _attack_form != "shaft" and _attack_form != "guard_palm", false)
+						game.fx.impact_at(contact, _committed, power)
 	red = false
 
 
 ## Travel only as the front shoe lifts. Recheck the moving lane and
 ## floor. Losing the opening costs the step, even if the weapon misses.
 func _step_in(was: float, left: float) -> void:
-	var start := _swing_span * 0.67
-	var end := _release_in if person._flow else .13
-	var amount := smoothstep(end, start, was) - smoothstep(end, start, left)
+	var start: float = _swing_span * 0.67
+	var end: float = _release_in if person._flow else .13
+	var amount: float = smoothstep(end, start, was) - smoothstep(end, start, left)
 	if amount <= 0.0: return
-	var delta := forward() * (_advance * amount)
+	var my_pos: Vector3 = global_position
+	var p_pos: Vector3 = game.player.global_position
+	var fwd: Vector3 = forward()
+	var delta: Vector3 = fwd * (_advance * amount)
 	if person._flow:
-		var line:Vector3=(game.player.global_position-global_position)*FLAT
-		delta = line.normalized() * minf(_advance*amount, maxf(.0,line.length()-_ideal_gap))
-	var to := global_position + delta
+		var line := Vector3(p_pos.x - my_pos.x, 0.0, p_pos.z - my_pos.z)
+		var line_len: float = sqrt(line.x * line.x + line.z * line.z)
+		if line_len > 1e-6:
+			delta = (line / line_len) * minf(_advance * amount, maxf(.0, line_len - _ideal_gap))
+		else:
+			delta = Vector3.ZERO
+	var to: Vector3 = my_pos + delta
+	var clearance: float = _ideal_gap - .025 if person._flow else 1.42
+	if to.distance_squared_to(p_pos) < clearance * clearance:
+		_advance = 0.0
+		return
 	var floor_hit: Dictionary = game.ray(to + Vector3.UP * 0.32, to - Vector3.UP * 0.36, 1)
-	var blocked: bool = floor_hit.is_empty() or not game.clear(eye(), eye() + forward() * 0.4)
-	for other: Node3D in game.around(to, 0.67):
-		if other != self and other.up(): blocked = true
-	var clearance := _ideal_gap-.025 if person._flow else 1.42
-	if blocked or to.distance_to(game.player.global_position) < clearance:
+	var blocked: bool = floor_hit.is_empty() or not game.clear(eye(), eye() + fwd * 0.4)
+	if not blocked:
+		for other: Node3D in game.around(to, 0.67):
+			if other != self and other.up():
+				blocked = true
+				break
+	if blocked:
 		_advance = 0.0
 		return
 	_track += delta

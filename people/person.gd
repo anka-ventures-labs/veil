@@ -48,13 +48,39 @@ const ARMED := {
 const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
 	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him", "qi": "qi"}
 const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk"]
+const _LONG_SET := {"scholar": true, "official": true, "emperor": true, "coat": true, "censor": true, "abbess": true, "monk": true}
+const _STILL_POSES := {"sit": true, "kneel": true, "sweep": true, "work": true, "search": true, "carried": true, "frisk": true, "lid": true, "bandage": true, "hammer": true, "fiddle": true, "hold_her": true, "hold_him": true, "qi": true}
+const _SIT_CLIPS := {"sit": true, "kneel": true, "sit_f": true}
+const _NO_PROP_CLIPS := {"cut": true, "draw": true, "thrust": true, "shoot": true, "aim": true, "ready": true, "walk_ready": true, "run_ready": true, "level": true}
+const _SWORD_CLIPS := {"sword": true, "draw": true, "cut": true, "twin": true, "bound_arm": true, "opened": true}
+const _GAITS_CROUCH := ["crouch_walk"]
+const _GAITS_HAUL := ["walk_haul"]
+const _GAITS_READY := ["walk_ready", "run_ready"]
+const _GAITS_FEMALE := ["walk_slow_f", "walk_f", "run_f"]
+const _GAITS_ELDER := ["walk_elder", "walk", "run"]
+const _GAITS_MALE := ["walk_slow", "walk", "walk_fast", "run", "run_fast"]
+const _WHOLE_SKIP_OVER := {"mantle": true, "grab": true, "grabbed": true, "slit": true, "slit_by": true, "snap": true, "sit_down": true, "stand_up": true}
+const Joints25 := preload("res://people/v25/joints.gd")
 ## Frames between two updates by level, and when nobody can see them.
 const EVERY := [1, 2, 5]
 const UNSEEN := 12
+const UNSEEN_STEP := 7
 ## Metres from the middle of the body within which strands of hair are blended
 ## (lashes, loose hairs, beards), and beards are strands at all.
 const STRANDS := 2.4
 const BEARDS := 9.0
+
+static var _cam_frame: int = -1
+static var _cam: Camera3D = null
+static var _cam_pos: Vector3 = Vector3.ZERO
+static var _cam_zoomed: bool = false
+static var _cinema_active: bool = false
+static var _sheath_xform: Transform3D = _make_sheath_xform()
+
+static func _make_sheath_xform() -> Transform3D:
+	var hilt := Vector3(-0.06, 0.55, 0.83).normalized()
+	var edge := Vector3(1, 0, 0).cross(hilt).normalized()
+	return Transform3D(Basis(hilt.cross(edge), hilt, edge), Vector3(0.205, 0.10, 0.10))
 
 signal act_done(name: String)
 
@@ -170,6 +196,78 @@ var _grips := {}
 var _limp := false
 var _still := false
 var _id := {}
+var _paused_process := false
+var _skip_micro := false
+var _was_far := false
+var _is_male := true
+var _is_old := false
+var _wide := 1.0
+var _dress_long := false
+var _idle_speed := 1.0
+var _rig_scale_vec := Vector3.ONE
+var _rig_turned := NAN
+var _v25_has_sight := false
+var _hand_xform_l := Transform3D.IDENTITY
+var _hand_xform_r := Transform3D.IDENTITY
+var _spine2_rest_offset := Vector3.ZERO
+var _rest_r_eye := Vector3.ZERO
+var _rest_l_eye := Vector3.ZERO
+var _off_r_blink_top := Vector3.ZERO
+var _off_r_blink_bot := Vector3.ZERO
+var _off_l_blink_top := Vector3.ZERO
+var _off_l_blink_bot := Vector3.ZERO
+var _b_pelvis: int = -1
+var _b_spine: int = -1
+var _b_spine1: int = -1
+var _b_spine2: int = -1
+var _b_neck: int = -1
+var _b_head: int = -1
+var _b_l_upper: int = -1
+var _b_l_fore: int = -1
+var _b_l_hand: int = -1
+var _b_r_hand: int = -1
+var _b_l_foot: int = -1
+var _b_r_foot: int = -1
+var _b_l_calf: int = -1
+var _b_r_calf: int = -1
+var _b_l_eye: int = -1
+var _b_r_eye: int = -1
+var _b_mjaw: int = -1
+var _b_r_blink_top: int = -1
+var _b_r_blink_bot: int = -1
+var _b_l_blink_top: int = -1
+var _b_l_blink_bot: int = -1
+var _b_links: PackedInt32Array = PackedInt32Array()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
+		if _paused_process and is_inside_tree() and is_visible_in_tree() and (not _still or _act_left > 0.0 or _tumble != null):
+			_paused_process = false
+			_on_screen = false
+			set_process(true)
+
+
+func _wake() -> void:
+	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or _act_left > 0.0 or _tumble != null):
+		_paused_process = false
+		set_process(true)
+
+
+func _sync_frame_cam() -> void:
+	var pf: int = Engine.get_process_frames()
+	if pf == _cam_frame and (_cam == null or is_instance_valid(_cam)): return
+	_cam_frame = pf
+	var vp: Viewport = get_viewport()
+	_cam = vp.get_camera_3d() if vp != null else null
+	if _cam != null:
+		_cam_pos = _cam.global_position
+		_cam_zoomed = _cam.fov < 35.0
+	else:
+		_cam_zoomed = false
+	var tree: SceneTree = get_tree()
+	var cs: Node = tree.current_scene if tree != null else null
+	_cinema_active = cs != null and cs.get("page") == "scene"
 
 
 static func create(role_: String, seed_: int) -> Node3D:
@@ -204,6 +302,7 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 		_act=name_
 		_clip=name_
 		_act_left=_flow.start(name_,quick,travel,turn)
+		_wake()
 		return _act_left
 	var whole := Fight.CONTACT.has(name_) or WEAPON_CONTACT.has(name_) or name_ == "dodge" or name_ in Fight.SLIPS or name_ in Fight.REACTIONS
 	if dead or not (whole or ACTS.has(name_)): return 0.0
@@ -212,9 +311,9 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 	_leading = 0.0
 	_turning = turn if role == "player" and Fight.CONTACT.has(name_) else 0.0
 	if role == "player" and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS) and (Fight.CONTACT.has(name_) or name_ in Fight.SLIPS) and _sample_dt > 0.001:
-		_hip_velocity = ((_bones.get_bone_pose_position(_id.Pelvis) - _prior_hip) / _sample_dt).limit_length(1.8)
+		_hip_velocity = ((_bones.get_bone_pose_position(_b_pelvis) - _prior_hip) / _sample_dt).limit_length(1.8)
 		for id: int in _prior:
-			var delta: Quaternion = (_bones.get_bone_pose_rotation(id) * _prior[id].inverse()).normalized()
+			var delta: Quaternion = (_bones.get_bone_pose_rotation(id) * (_prior[id] as Quaternion).inverse()).normalized()
 			if delta.w < 0.0: delta = -delta
 			if delta.w < 0.999999:
 				_spin[id] = delta.get_axis() * minf(11.0, delta.get_angle() / _sample_dt)
@@ -231,8 +330,9 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 	_from_pose.clear()
 	_act = name_
 	_act_left = length
-	if name_ in ["grabbed", "slit_by"]: _drop_prop()
-	if (seat.is_valid() or _pace() > 0.3 and not whole) and not name_ in ["mantle", "grab", "grabbed", "slit", "slit_by", "snap", "sit_down", "stand_up"]:
+	_wake()
+	if name_ == "grabbed" or name_ == "slit_by": _drop_prop()
+	if (seat.is_valid() or _pace() > 0.3 and not whole) and not _WHOLE_SKIP_OVER.has(name_):
 		# On the move the legs go on walking and only the body acts.
 		_over = {"clip": clip, "time": 0.0, "speed": Stock.motions.get_animation(clip).length / length}
 		return length
@@ -245,9 +345,9 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 		elif Fight.RECEIVES.has(name_) or name_ in Fight.RECEIVES.values(): _blend_span = 0.074
 		elif not _spin.is_empty(): _blend_span = lerpf(0.104, 0.132, smoothstep(0.45, 2.4, absf(turn)))
 		else: _blend_span = 0.086 if whole and name_ != "dodge" else 0.115
-		_from_hip = _bones.get_bone_pose_position(_id.Pelvis)
+		_from_hip = _bones.get_bone_pose_position(_b_pelvis)
 		for i in _bones.get_bone_count(): _from_pose.append(_bones.get_bone_pose_rotation(i))
-		_from_pose[_id.Pelvis] = Quaternion(Vector3.UP, _turned) * _from_pose[_id.Pelvis]
+		_from_pose[_b_pelvis] = Quaternion(Vector3.UP, _turned) * _from_pose[_b_pelvis]
 		_turned = 0.0
 		_up = 0.0
 		_owed = 0.0
@@ -259,23 +359,24 @@ func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
 func _carry_pose(dt: float) -> void:
 	if _from_pose.is_empty(): return
 	_blend_elapsed += dt
-	var weight := smoothstep(0.0, _blend_span, _blend_elapsed)
+	var weight: float = smoothstep(0.0, _blend_span, _blend_elapsed)
 	if _strike_time >= 0.0:
 		# A quick reply must still arrive at the exact authored contact pose.
-		var limit := _blend_span
+		var limit: float = _blend_span
 		if not _spin.is_empty(): limit = float(Fight.CONTACT[_act]) * 0.82
 		weight = maxf(weight, smoothstep(0.0, limit, _strike_time))
 	if weight >= 1.0 or dead:
 		_from_pose.clear()
 		return
-	var hip: int = _id.Pelvis
+	var hip: int = _b_pelvis
 	# The first frames still retract the outgoing fist. Fade its velocity
 	# before the next limb extends, without blending away the contact.
-	var carry := 0.048 * (1.0 - exp(-_blend_elapsed / 0.048))
+	var carry: float = 0.048 * (1.0 - exp(-_blend_elapsed / 0.048))
 	_bones.set_bone_pose_position(hip, (_from_hip + _hip_velocity * carry).lerp(_bones.get_bone_pose_position(hip), weight))
+	var has_spin: bool = not _spin.is_empty()
 	for i in _from_pose.size():
-		var source := _from_pose[i]
-		if _spin.has(i):
+		var source: Quaternion = _from_pose[i]
+		if has_spin and _spin.has(i):
 			var speed: Vector3 = _spin[i]
 			source = Quaternion(speed.normalized(), speed.length() * carry) * source
 		_bones.set_bone_pose_rotation(i, source.slerp(_bones.get_bone_pose_rotation(i), weight))
@@ -287,19 +388,19 @@ func lead_turn(angle: float) -> void:
 
 func _pivot_pose() -> void:
 	if not _grounded or not Fight.CONTACT.has(_act) or _act != _clip: return
-	var amount := _leading
+	var amount: float = _leading
 	if _strike_time >= 0.0:
-		var phase: float = _strike_time / Fight.CONTACT[_act]
+		var phase: float = _strike_time / float(Fight.CONTACT[_act])
 		amount = _turning * smoothstep(0.0, 0.34, phase) * (1.0 - smoothstep(0.34, 0.86, phase))
 	if absf(amount) < 0.001: return
 	# Spot the next opponent first. The shoulders trail the pivot briefly
 	# while the knees compress to drive the change of direction.
-	var bias := clampf(amount / 2.3, -1.0, 1.0)
-	var hip: int = _id.Pelvis
-	_bones.set_bone_pose_position(hip, _bones.get_bone_pose_position(hip) + Vector3.DOWN * 0.048 * absf(bias))
-	for part: Array in [["Spine", -0.11], ["Spine1", -0.09], ["Neck", 0.37], ["Head", 0.33]]:
-		var bone: int = _id[part[0]]
-		_bones.set_bone_pose_rotation(bone, Quaternion(Vector3.UP, bias * part[1]) * _bones.get_bone_pose_rotation(bone))
+	var bias: float = clampf(amount / 2.3, -1.0, 1.0)
+	_bones.set_bone_pose_position(_b_pelvis, _bones.get_bone_pose_position(_b_pelvis) + Vector3.DOWN * (0.048 * absf(bias)))
+	_bones.set_bone_pose_rotation(_b_spine, Quaternion(Vector3.UP, bias * -0.11) * _bones.get_bone_pose_rotation(_b_spine))
+	_bones.set_bone_pose_rotation(_b_spine1, Quaternion(Vector3.UP, bias * -0.09) * _bones.get_bone_pose_rotation(_b_spine1))
+	_bones.set_bone_pose_rotation(_b_neck, Quaternion(Vector3.UP, bias * 0.37) * _bones.get_bone_pose_rotation(_b_neck))
+	_bones.set_bone_pose_rotation(_b_head, Quaternion(Vector3.UP, bias * 0.33) * _bones.get_bone_pose_rotation(_b_head))
 
 
 func strike_frame(clip: String, share: float) -> void:
@@ -335,18 +436,18 @@ func pair_with(other: Node3D) -> void:
 ## The hand guides a live wrist. Clamp at the lengths of the two arm
 ## bones, so the link breaks naturally if either fighter moves away.
 func _guide_wrist(target: Vector3, weight: float) -> void:
-	var upper: int = _id["L UpperArm"]
-	var lower: int = _id["L Forearm"]
-	var hand: int = _id["L Hand"]
-	var shoulder := _bones.get_bone_global_pose(upper).origin
-	var wrist := _bones.get_bone_global_pose(hand).origin
-	var goal := _world().affine_inverse() * target
-	if goal.distance_to(shoulder) > 0.88: return
-	var to := wrist.lerp(goal, weight)
-	var parent := _bones.get_bone_global_pose(_bones.get_bone_parent(upper)).basis
-	var arm := Fight._limb(shoulder, to, _bones.get_bone_rest(lower).origin, _bones.get_bone_rest(hand).origin, Vector3(0.76, -1, -0.32), Vector3.FORWARD)
-	_bones.set_bone_pose_rotation(upper, (parent.inverse() * arm[0]).get_rotation_quaternion())
-	_bones.set_bone_pose_rotation(lower, (arm[0].inverse() * arm[1]).get_rotation_quaternion())
+	var upper: int = _b_l_upper
+	var lower: int = _b_l_fore
+	var hand: int = _b_l_hand
+	var shoulder: Vector3 = _bones.get_bone_global_pose(upper).origin
+	var wrist: Vector3 = _bones.get_bone_global_pose(hand).origin
+	var goal: Vector3 = _world().affine_inverse() * target
+	if goal.distance_squared_to(shoulder) > 0.7744: return # 0.88^2
+	var to: Vector3 = wrist.lerp(goal, weight)
+	var parent: Basis = _bones.get_bone_global_pose(_bones.get_bone_parent(upper)).basis
+	var arm: Array = Fight._limb(shoulder, to, _bones.get_bone_rest(lower).origin, _bones.get_bone_rest(hand).origin, Vector3(0.76, -1, -0.32), Vector3.FORWARD)
+	_bones.set_bone_pose_rotation(upper, (parent.inverse() * (arm[0] as Basis)).get_rotation_quaternion())
+	_bones.set_bone_pose_rotation(lower, ((arm[0] as Basis).inverse() * (arm[1] as Basis)).get_rotation_quaternion())
 
 
 func _adjust_contact() -> void:
@@ -416,31 +517,40 @@ func reel(way: Vector3, much: float, where := "head", side := 1.0) -> void:
 
 
 func _swayed(dt: float) -> void:
+	var sq_sum: float = _reel.length_squared() + _reel_v.length_squared() + _whip.length_squared() + _whip_v.length_squared()
+	if sq_sum < 0.000001: return
 	if _reel.length() + _reel_v.length() + _whip.length() + _whip_v.length() < 0.004: return
 	# Two small steps, or a long frame would throw it off its spring.
+	var h: float = minf(dt, 0.05) * 0.5
 	for i in 2:
-		var h := minf(dt, 0.05) * 0.5
 		_reel_v += (-_reel * 150.0 - _reel_v * 15.0) * h
 		_reel += _reel_v * h
 		_whip_v += (-_whip * 230.0 - _whip_v * 16.0) * h
 		_whip += _whip_v * h
 	_reel = _reel.limit_length(0.75)
 	_whip = _whip.limit_length(0.95)
-	var bend := Quaternion(_reel.normalized(), _reel.length() / 3.0) if _reel.length() > 0.001 else Quaternion.IDENTITY
-	for n: String in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[n], bend * _bones.get_bone_pose_rotation(_id[n]))
-	var snap := Quaternion(_whip.normalized(), _whip.length() * 0.5) if _whip.length() > 0.001 else Quaternion.IDENTITY
-	for n: String in ["Neck", "Head"]: _bones.set_bone_pose_rotation(_id[n], snap * _bones.get_bone_pose_rotation(_id[n]))
+	var reel_len: float = _reel.length()
+	if reel_len > 0.001:
+		var bend := Quaternion(_reel / reel_len, reel_len / 3.0)
+		_bones.set_bone_pose_rotation(_b_spine, bend * _bones.get_bone_pose_rotation(_b_spine))
+		_bones.set_bone_pose_rotation(_b_spine1, bend * _bones.get_bone_pose_rotation(_b_spine1))
+		_bones.set_bone_pose_rotation(_b_spine2, bend * _bones.get_bone_pose_rotation(_b_spine2))
+	var whip_len: float = _whip.length()
+	if whip_len > 0.001:
+		var snap := Quaternion(_whip / whip_len, whip_len * 0.5)
+		_bones.set_bone_pose_rotation(_b_neck, snap * _bones.get_bone_pose_rotation(_b_neck))
+		_bones.set_bone_pose_rotation(_b_head, snap * _bones.get_bone_pose_rotation(_b_head))
 
 
 ## Where a hand or a foot is, in the world: "L Hand", "R Foot".
 func limb(name_: String) -> Vector3:
-	return (_world() * _bones.get_bone_global_pose(_id[name_])).origin
+	return (_world() * _bones.get_bone_global_pose(_id[name_] as int)).origin
 
 
 ## Between the lips, in the world. Measured on the heads: where the line of the
 ## mouth lies in the middle of the face, before the bone of the head.
 func mouth() -> Vector3:
-	return (_world() * _bones.get_bone_global_pose(_id.Head)) * (Vector3(0, 0.022, 0.120) if _me.sex == "m" else Vector3(0, 0.024, 0.1145))
+	return (_world() * _bones.get_bone_global_pose(_b_head)) * (Vector3(0, 0.022, 0.120) if _is_male else Vector3(0, 0.024, 0.1145))
 
 
 ## A knife in the right hand, or none.
@@ -485,6 +595,7 @@ func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	if _flow: _lids(.94, .56)
 	_tumble = Tumble.new(_bones, _world(), speed, push, where)
 	if _flow: _flow.release_fall(self, _tumble, push, where)
+	_wake()
 
 
 func _tumbling(dt: float) -> void:
@@ -519,6 +630,7 @@ func fall(push: Vector3) -> void:
 	_play(clip, 0.10, 1.0)
 	_drop_prop()
 	_still = false
+	_wake()
 
 
 ## On: over the shoulder of whoever stands at the point the game carries them
@@ -535,6 +647,7 @@ func limp(on := true) -> void:
 		_play("fall_back" if seed % 2 == 0 else "fall_front", 0.0, 1.0)
 		_player.seek(_player.current_animation_length - 0.02)
 	_place()
+	_wake()
 
 
 func detail(level: int) -> void:
@@ -548,7 +661,7 @@ func detail(level: int) -> void:
 
 
 func head() -> Vector3:
-	return _world() * (_bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.085, 0.02))
+	return _world() * (_bones.get_bone_global_pose(_b_head) * Vector3(0, 0.085, 0.02))
 
 
 func grip(side: String) -> Node3D:
@@ -580,6 +693,7 @@ func catch_weapon(from: Transform3D) -> void:
 	_catch_left = CATCH_TIME
 	_show_prop()
 	if _prop_node: _prop_node.global_transform = from
+	_wake()
 
 
 func hold(prop: String) -> void:
@@ -602,16 +716,61 @@ func _build() -> void:
 	_rng.seed = hash([role, seed, "life"])
 	_me = Stock.body(role, seed)
 	height = _me.height
+	_is_male = _me.sex == "m"
+	_is_old = _me.old
+	_wide = _me.wide
+	_idle_speed = 0.92 + 0.16 * fposmod(seed * 0.37, 1.0)
 	# The recorded bodies stand 1.81 and 1.74 m tall.
-	_scale = height / (1.81 if _me.sex == "m" else 1.74)
+	_scale = height / (1.81 if _is_male else 1.74)
+	_rig_scale_vec = Vector3(_scale * _wide, _scale, _scale * _wide)
 	_rig.rotation.y = PI
-	_rig.scale = Vector3(_scale * _me.wide, _scale, _scale * _me.wide)
+	_rig.scale = _rig_scale_vec
+	_rig_turned = 0.0
 	add_child(_rig)
 	_bones = Stock.skeleton(_me.sex)
 	_rig.add_child(_bones)
 	for b in ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "R Forearm", "L Forearm", "L UpperArm", "R UpperArm", "REye", "LEye", "MJaw", "REyeBlinkTop", "LEyeBlinkTop", "REyeBlinkBottom", "LEyeBlinkBottom", "L Hand", "R Hand", "L Foot", "R Foot", "R Calf", "L Calf", "R Thigh", "L Thigh"]:
 		_id[b] = _bones.find_bone(b)
-	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE * _me.skull)
+	_b_pelvis = _id["Pelvis"]
+	_b_spine = _id["Spine"]
+	_b_spine1 = _id["Spine1"]
+	_b_spine2 = _id["Spine2"]
+	_b_neck = _id["Neck"]
+	_b_head = _id["Head"]
+	_b_l_upper = _id["L UpperArm"]
+	_b_l_fore = _id["L Forearm"]
+	_b_l_hand = _id["L Hand"]
+	_b_r_hand = _id["R Hand"]
+	_b_l_foot = _id["L Foot"]
+	_b_r_foot = _id["R Foot"]
+	_b_l_calf = _id["L Calf"]
+	_b_r_calf = _id["R Calf"]
+	_b_l_eye = _id["LEye"]
+	_b_r_eye = _id["REye"]
+	_b_mjaw = _id["MJaw"]
+	_b_r_blink_top = _id["REyeBlinkTop"]
+	_b_r_blink_bot = _id["REyeBlinkBottom"]
+	_b_l_blink_top = _id["LEyeBlinkTop"]
+	_b_l_blink_bot = _id["LEyeBlinkBottom"]
+	_b_links.resize(LINKS.size())
+	for li in LINKS.size(): _b_links[li] = _id[LINKS[li]]
+	_rest_r_eye = _bones.get_bone_rest(_b_r_eye).origin
+	_rest_l_eye = _bones.get_bone_rest(_b_l_eye).origin
+	_off_r_blink_top = _bones.get_bone_rest(_b_r_blink_top).origin - _rest_r_eye
+	_off_r_blink_bot = _bones.get_bone_rest(_b_r_blink_bot).origin - _rest_r_eye
+	_off_l_blink_top = _bones.get_bone_rest(_b_l_blink_top).origin - _rest_l_eye
+	_off_l_blink_bot = _bones.get_bone_rest(_b_l_blink_bot).origin - _rest_l_eye
+	var hl: Dictionary = Stock.facts.hands["L"]
+	var hr: Dictionary = Stock.facts.hands["R"]
+	_hand_xform_l = Transform3D(hl.own, hl.palm)
+	_hand_xform_r = Transform3D(hr.own, hr.palm)
+	var rest_sum := Vector3.ZERO
+	var sb: int = _b_spine2
+	while sb >= 0:
+		rest_sum += _bones.get_bone_rest(sb).origin
+		sb = _bones.get_bone_parent(sb)
+	_spine2_rest_offset = Vector3(0.165, 1.47, 0.0) - rest_sum
+	_bones.set_bone_pose_scale(_b_head, Vector3.ONE * _me.skull)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.add_animation_library("", Stock.motions)
 	_rig.add_child(_player)
@@ -649,19 +808,24 @@ func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
 	_v25_body = load("res://people/v25/" + id + "_body.res")
 	_v25_head = load("res://people/v25/" + id + "_face.res")
+	_v25_has_sight = _v25_body.has_meta("sight")
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
 	height = _v25_body.get_meta("height")
 	_me.wide = _v25_body.get_meta("girth")
+	_wide = _me.wide
 	_flow = preload("res://people/v25/motion.gd").new(self)
 	_scale = height / 1.81
-	_rig.scale = Vector3(_scale * _me.wide, _scale, _scale * _me.wide)
-	_bones.set_bone_pose_scale(_id.Head, Vector3.ONE / sqrt(_me.wide))
+	_rig_scale_vec = Vector3(_scale * _wide, _scale, _scale * _wide)
+	_rig.scale = _rig_scale_vec
+	_rig_turned = NAN
+	_bones.set_bone_pose_scale(_b_head, Vector3.ONE / sqrt(_wide))
 	_dress()
 
 
 func _dress() -> void:
 	_look_ = Stock.look(outfit, seed, _me)
+	_dress_long = _LONG_SET.has(_look_.dress)
 	# The camera spends the game behind this robe: a mid indigo shows its folds.
 	if role == "player" and outfit == "townsman": _look_.main = Color("6d8796")
 	if _v25_body:
@@ -669,6 +833,7 @@ func _dress() -> void:
 		preload("res://people/v25/tailor.gd").dress(self, _look_)
 		_me.hair = Color("241c18")
 		_me.grey = .42 if _v25_body.get_meta("actor") == "p024" else .025
+		_dress_long = _LONG_SET.has(_look_.dress)
 	_put_on()
 
 
@@ -790,12 +955,19 @@ func _thing(prop: String) -> MeshInstance3D:
 
 # The thing that belongs in the hands now: what is held, or what a pose needs.
 func _wanted() -> String:
-	if dead or _act in ["grabbed", "slit_by"]: return ""
-	var note: Dictionary = Stock.facts.motion.get(_clip, {})
-	if _prop == "": return note.get("prop", "") if not _clip in ["cut", "draw", "thrust", "shoot", "aim", "ready", "walk_ready", "run_ready", "level"] else ""
-	if _prop in ["sword","spear"] and (_catch_left > .0 or _flow and _flow.active(self)): return _prop
-	if _prop == "sword": return "sword" if _clip in ["sword", "draw", "cut", "twin", "bound_arm", "opened"] or _clip in Fight.REACTIONS or _over.get("clip", "") in ["draw", "cut", "twin"] else ""
-	if _clip in ["sweep"]: return "broom"
+	if dead or _act == "grabbed" or _act == "slit_by": return ""
+	if _prop == "":
+		if _NO_PROP_CLIPS.has(_clip): return ""
+		var note: Dictionary = Stock.facts.motion.get(_clip, {})
+		return note.get("prop", "")
+	if (_prop == "sword" or _prop == "spear") and (_catch_left > .0 or (_flow != null and _flow.active(self))): return _prop
+	if _prop == "sword":
+		if _SWORD_CLIPS.has(_clip) or _clip in Fight.REACTIONS: return "sword"
+		if not _over.is_empty():
+			var oc: String = _over.get("clip", "")
+			if oc == "draw" or oc == "cut" or oc == "twin": return "sword"
+		return ""
+	if _clip == "sweep": return "broom"
 	return _prop
 
 
@@ -848,21 +1020,25 @@ func _drop_prop(out := Vector3.ZERO, sound := Callable()) -> void:
 
 
 func _hand(side: String) -> Transform3D:
+	if side == "R":
+		return _bones.get_bone_global_pose(_b_r_hand) * _hand_xform_r
+	if side == "L":
+		return _bones.get_bone_global_pose(_b_l_hand) * _hand_xform_l
 	var h: Dictionary = Stock.facts.hands[side]
-	return _bones.get_bone_global_pose(_id[side + " Hand"]) * Transform3D(h.own, h.palm)
+	return _bones.get_bone_global_pose(_id[side + " Hand"] as int) * Transform3D(h.own, h.palm)
 
 
 func _grip(side: String) -> Transform3D:
-	var palm:=_hand(side)
-	if _flow and _flow.active(self):
-		var axis:Vector3=_flow.reach.mounts[0 if side=="R" else 1]
-		if axis.length_squared()>.01:
-			return preload("res://people/v25/joints.gd").socket(palm,axis)
+	var palm: Transform3D = _hand(side)
+	if _flow != null and _flow.active(self):
+		var axis: Vector3 = _flow.reach.mounts[0 if side == "R" else 1]
+		if axis.length_squared() > .01:
+			return Joints25.socket(palm, axis)
 	return palm
 
 
 func _knife_hand() -> String:
-	return "L" if _flow and _prop in ["sword","spear"] else "R"
+	return "L" if _flow != null and (_prop == "sword" or _prop == "spear") else "R"
 
 
 func _place() -> void:
@@ -872,44 +1048,40 @@ func _place() -> void:
 	if _limp:
 		var held := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.18, 1.15, 0.12))
 		_rig.transform = held.affine_inverse() * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
-	else:
-		var pose_ := Transform3D(Basis(Vector3.UP, PI + _turned).scaled(Vector3(_scale * _me.wide, _scale, _scale * _me.wide)), Vector3.ZERO)
-		if _rig.transform != pose_: _rig.transform = pose_
+		_rig_turned = NAN
+	elif _turned != _rig_turned:
+		_rig_turned = _turned
+		_rig.transform = Transform3D(Basis(Vector3.UP, PI + _turned).scaled(_rig_scale_vec), Vector3.ZERO)
 	if _blade: _blade.transform = _grip(_knife_hand()) * Knife.GRIP
 	if _other: _other.transform = _grip("L") * Transform3D(Basis(Vector3.FORWARD, PI), Vector3.ZERO)
-	for side: String in _grips: _grips[side].transform = _hand(side)
+	if not _grips.is_empty():
+		for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
-		var hip := _bones.get_bone_global_pose(_id.Pelvis)
-		var hilt := Vector3(-0.06, 0.55, 0.83).normalized()
-		var out_ := Vector3(1, 0, 0)
-		var edge := out_.cross(hilt).normalized()
-		_sheath.transform = hip * Transform3D(Basis(hilt.cross(edge), hilt, edge), Vector3(0.205, 0.10, 0.10))
+		_sheath.transform = _bones.get_bone_global_pose(_b_pelvis) * _sheath_xform
 		_sheath.get_child(0).visible = _prop_name != "sword"
 	if _prop_node == null: return
-	var note: Dictionary = Stock.facts.motion.get(_over.get("clip", _clip), {})
-	if not note.has("hand"): note = Stock.facts.motion.get(_clip, {})
-	var by: String = note.get("hand", "R")
-	if _flow and _flow.active(self) and _prop in ["sword","spear"]:by="R"
+	var flow_active: bool = _flow != null and _flow.active(self)
+	var motion_dict: Dictionary = Stock.facts.motion
+	var note: Dictionary = motion_dict.get(_clip, {}) if _over.is_empty() else motion_dict.get(_over.get("clip", _clip), {})
+	if not note.has("hand") and not _over.is_empty(): note = motion_dict.get(_clip, {})
+	var by: String = "R" if (flow_active and (_prop == "sword" or _prop == "spear")) else note.get("hand", "R")
 	if by == "shoulder":
-		var top := _bones.get_bone_global_pose(_id.Spine2)
-		var rest := Vector3.ZERO
-		var b: int = _id.Spine2
-		while b >= 0: rest += _bones.get_bone_rest(b).origin; b = _bones.get_bone_parent(b)
-		_prop_node.transform = Transform3D(Basis.IDENTITY, top * (Vector3(0.165, 1.47, 0.0) - rest))
+		var top: Transform3D = _bones.get_bone_global_pose(_b_spine2)
+		_prop_node.transform = Transform3D(Basis.IDENTITY, top * _spine2_rest_offset)
 	else:
-		var slide: float=-float(note.get("slide",0.))
-		if _flow and _flow.active(self):slide=_flow.reach.slide_along if _prop=="spear" else .0
+		var slide: float = (_flow.reach.slide_along if _prop == "spear" else .0) if flow_active else -float(note.get("slide", 0.))
 		_prop_node.transform = _grip(by) * Transform3D(Basis.IDENTITY, Vector3(0, slide, 0))
-		if _catch_left > .0 and _prop_name in ["sword","spear"]:
+		if _catch_left > .0 and (_prop_name == "sword" or _prop_name == "spear"):
 			# Continue the rotating grip from its last world position.
-			var finish := _world() * _prop_node.transform
-			var u := 1.0 - _catch_left / CATCH_TIME
-			var hand := _catch_from.interpolate_with(finish, smoothstep(.0, 1., u))
-			hand.origin.y += .073 * sin(PI * u)
-			_prop_node.transform = _world().affine_inverse() * hand
+			var w_xform: Transform3D = _world()
+			var finish: Transform3D = w_xform * _prop_node.transform
+			var u: float = 1.0 - _catch_left / CATCH_TIME
+			var hand_t: Transform3D = _catch_from.interpolate_with(finish, smoothstep(.0, 1., u))
+			hand_t.origin.y += .073 * sin(PI * u)
+			_prop_node.transform = w_xform.affine_inverse() * hand_t
 		if _prop_name == "basket":
 			# It hangs level from the fist, whatever the wrist does.
-			var x := _prop_node.basis.y
+			var x: Vector3 = _prop_node.basis.y
 			_prop_node.basis = Basis(Vector3.UP, atan2(-x.z, x.x))
 
 
@@ -923,47 +1095,49 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 
 
 func _pace() -> float:
-	return Vector2(_velocity.x, _velocity.z).length()
+	return sqrt(_velocity.x * _velocity.x + _velocity.z * _velocity.z)
 
 
 func _hers(clip: String) -> String:
-	return clip + "_f" if _me.sex == "f" and Stock.facts.motion.has(clip + "_f") else clip
+	return clip + "_f" if not _is_male and Stock.facts.motion.has(clip + "_f") else clip
 
 
 # Which way of going suits this pace: the one that is stretched least.
 func _gaits() -> Array:
-	if _crouched: return ["crouch_walk"]
-	if _held == "carry_body": return ["walk_haul"]
+	if _crouched: return _GAITS_CROUCH
+	if _held == "carry_body": return _GAITS_HAUL
 	if _held == "carry_pole": return ARMED.pole.gaits
 	if _held == "carry_basket": return [_hers("walk_basket")]
-	if _prop == "" and _held in ["aim", "ready"]: return ["walk_ready", "run_ready"]
-	if ARMED.has(_prop) and ARMED[_prop].has("gaits"): return ARMED[_prop].gaits
-	if _me.sex == "f": return ["walk_slow_f", "walk_f", "run_f"]
-	if _me.old: return ["walk_elder", "walk", "run"]
-	return ["walk_slow", "walk", "walk_fast", "run", "run_fast"]
+	if _prop == "" and (_held == "aim" or _held == "ready"): return _GAITS_READY
+	if _prop != "" and ARMED.has(_prop) and ARMED[_prop].has("gaits"): return ARMED[_prop].gaits
+	if not _is_male: return _GAITS_FEMALE
+	if _is_old: return _GAITS_ELDER
+	return _GAITS_MALE
 
 
 func _stand() -> String:
 	if _held == "winded": return "winded"
-	if _raised in ["block", "fists"] and not _crouched and _held == "idle" and _prop == "": return _raised
-	if _crouched and _held in ["idle", "guard", "ready"]: return "crouch"
-	var arms: Dictionary = ARMED.get(_prop, {})
-	if arms.has(_held): return arms[_held]
+	if (_raised == "block" or _raised == "fists") and not _crouched and _held == "idle" and _prop == "": return _raised
+	if _crouched and (_held == "idle" or _held == "guard" or _held == "ready"): return "crouch"
+	if _prop != "" and ARMED.has(_prop):
+		var arms: Dictionary = ARMED[_prop]
+		if arms.has(_held): return arms[_held]
 	if _held == "sword": return "sword"
-	if _held == "talk": return "talk_f" if _me.sex == "f" else ("talk" if seed % 2 == 0 else "talk_b")
+	if _held == "talk": return "talk_f" if not _is_male else ("talk" if seed % 2 == 0 else "talk_b")
 	if PLAIN.has(_held): return _hers(PLAIN[_held])
-	if _me.sex == "f": return "idle_sleeves_f" if _look_.dress in LONG and seed % 2 == 0 else ["idle_f", "idle_f2"][seed % 2]
-	if _me.old: return "idle_elder"
-	if not _v25_body and _look_.dress in LONG and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
+	if not _is_male: return "idle_sleeves_f" if _dress_long and seed % 2 == 0 else ("idle_f" if seed % 2 == 0 else "idle_f2")
+	if _is_old: return "idle_elder"
+	if _v25_body == null and _dress_long and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
 	return "idle" if seed % 2 == 0 else "idle_b"
 
 
 # Picks the motion for this moment and how fast it runs.
 func _choose() -> void:
-	if dead or _act_left > 0.0 and _over.is_empty(): return
+	if dead or (_act_left > 0.0 and _over.is_empty()): return
+	var motion_dict: Dictionary = Stock.facts.motion
 	if _held == "ladder":
-		var note: Dictionary = Stock.facts.motion.ladder
-		var rate: float = _velocity.y / (note.climb * _scale)
+		var note: Dictionary = motion_dict.ladder
+		var rate: float = _velocity.y / (float(note.climb) * _scale)
 		_settling = 0.3 if _clip != "ladder" else maxf(0.0, _settling - _step)
 		if rung_from != INF and _clip == "ladder" and _settling <= 0.0:
 			var length: float = _player.get_animation("ladder").length
@@ -974,29 +1148,35 @@ func _choose() -> void:
 		# Hanging still would also hold up the blend from the step before.
 		_play("ladder", 0.25, rate if _settling <= 0.0 or absf(rate) > 0.5 else 0.6)
 		return
-	var pace := _pace()
-	var going := pace > (0.12 if Stock.facts.motion.get(_clip, {}).get("speed", 0.0) > 0.0 else 0.22)
-	if _held in ["sit", "kneel", "sweep", "work", "search", "carried", "frisk", "lid", "bandage", "hammer", "fiddle", "hold_her", "hold_him", "qi"] and pace < 0.5: going = false
+	var pace: float = _pace()
+	var clip_speed: float = 0.0
+	if motion_dict.has(_clip):
+		var cm: Dictionary = motion_dict[_clip]
+		if cm.has("speed"): clip_speed = cm.speed
+	var going: bool = pace > (0.12 if clip_speed > 0.0 else 0.22)
+	if going and pace < 0.5 and _STILL_POSES.has(_held): going = false
 	if not going:
-		var clip := _stand()
-		_play(clip, 0.12 if clip in ["block", "fists"] else 0.35 if not _clip in ["sit", "kneel", "sit_f"] and not clip in ["sit", "kneel", "sit_f"] else 0.7, 1.0 if clip in ["aim", "level"] else 0.92 + 0.16 * fposmod(seed * 0.37, 1.0))
+		var clip: String = _stand()
+		var blend_t: float = 0.12 if (clip == "block" or clip == "fists") else (0.7 if (_SIT_CLIPS.has(_clip) or _SIT_CLIPS.has(clip)) else 0.35)
+		_play(clip, blend_t, 1.0 if (clip == "aim" or clip == "level") else _idle_speed)
 		return
-	var best := ""
-	var least := INF
-	var full := pace / _scale
+	var best: String = ""
+	var least: float = INF
+	var full: float = pace / _scale
 	for g: String in _gaits():
-		var stretch: float = absf(log(full / Stock.facts.motion[g].speed))
+		var stretch: float = absf(log(full / float(motion_dict[g].speed)))
 		if g == _clip: stretch *= 0.75
 		if stretch < least: least = stretch; best = g
-	var note: Dictionary = Stock.facts.motion[best]
-	var rate: float = full / note.speed * (-1.0 if _backward else 1.0)
+	var note: Dictionary = motion_dict[best]
+	var rate: float = full / float(note.speed) * (-1.0 if _backward else 1.0)
 	if best != _clip:
-		var was: Dictionary = Stock.facts.motion.get(_clip, {})
-		var part := -1.0
-		if was.has("phase"): part = _player.current_animation_position / maxf(_player.current_animation_length, 0.01) - was.phase
+		var part: float = -1.0
+		if motion_dict.has(_clip):
+			var was: Dictionary = motion_dict[_clip]
+			if was.has("phase"): part = _player.current_animation_position / maxf(_player.current_animation_length, 0.01) - float(was.phase)
 		_play(best, 0.25, rate)
 		# The same foot stays in front from one gait to the next.
-		_player.seek(fposmod((part if part != -1.0 else 0.0) + note.phase, 1.0) * note.length)
+		_player.seek(fposmod((part if part != -1.0 else 0.0) + float(note.phase), 1.0) * float(note.length))
 	elif _player.speed_scale != rate: _player.speed_scale = rate
 
 
@@ -1006,7 +1186,7 @@ func _process(delta: float) -> void:
 	if _act_left > 0.0 and _strike_time < 0.0:
 		_act_left -= delta
 		if _act_left <= 0.0:
-			var done := _act
+			var done: String = _act
 			_act = ""
 			_over = {}
 			if done == "sit_down": _held = "sit"
@@ -1016,70 +1196,112 @@ func _process(delta: float) -> void:
 		_owed = 0.0
 		_tumbling(delta)
 		return
-	if _still or not visible:
+	if _still or not visible or not is_visible_in_tree():
 		if _release: _strike_time = -1.0
 		_owed = 0.0
+		if _act_left <= 0.0 and not _release:
+			_paused_process = true
+			set_process(false)
 		return
-	var step: int = EVERY[_level]
-	if _flow and (_flow.active(self) or _in_combat):step=1
-	if not _flow:
-		var shown := _headless or _seen.is_on_screen()
-		if not shown: step = UNSEEN
-		elif not _on_screen: step = 1
+	_sync_frame_cam()
+	var flow_live: bool = _flow != null and (_flow.active(self) or _in_combat)
+	var full_rate: bool = (
+		role == "player"
+		or _cinema_active
+		or perform.is_valid()
+		or flow_live
+		or _act != ""
+		or _strike_time >= 0.0
+		or not _from_pose.is_empty()
+		or _grounded
+		or dead
+		or _cam_zoomed
+	)
+	var step: int = 1
+	var skip_micro: bool = false
+	if full_rate:
+		_on_screen = true
+		_was_far = false
+	elif _headless or _cam == null:
+		step = EVERY[_level]
+		_on_screen = true
+		_was_far = false
+	else:
+		var dist_sq: float = global_position.distance_squared_to(_cam_pos)
+		var shown: bool = dist_sq < 16.0 or _seen.is_on_screen()
+		if not shown:
+			step = UNSEEN_STEP
+			skip_micro = true
+			_was_far = true
+		elif dist_sq > 4225.0: # > 65 m
+			step = UNSEEN_STEP
+			skip_micro = true
+			_was_far = true
+		elif dist_sq > 1225.0: # 35-65 m
+			step = 1 if not _on_screen else 3
+			skip_micro = true
+			_was_far = true
+		else:
+			if dist_sq < 900.0 or _v25_body != null or not _on_screen or _was_far:
+				step = 1
+			else:
+				step = 2 if _level >= 1 else 1
+			_was_far = false
 		_on_screen = shown
-	if perform.is_valid(): step=1
-	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
+	if step > 1 and _count % step != 0: return
+	_skip_micro = skip_micro
 	_advance(minf(_owed, 0.5))
+	_skip_micro = false
 	_owed = 0.0
 
 
 # AnimationPlayer can crossfade between two clips. A procedural pose
 # has no clip to fade from. Sample it as the outgoing pose once at
 # each boundary with the ordinary navigation and dialogue animations.
-func _change_driver(live:bool) -> void:
-	if live==_in_combat:return
-	_in_combat=live
-	if dead:return
+func _change_driver(live: bool) -> void:
+	if live == _in_combat: return
+	_in_combat = live
+	if dead: return
 	_flow.reach.resume()
 	if not live:
 		_flow.interrupt()
-		_flow.previous_form_time=-10.
-	if _act!="":return
+		_flow.previous_form_time = -10.
+	if _act != "": return
 	_from_pose.clear()
 	_spin.clear()
-	_hip_velocity=Vector3.ZERO
-	_blend_elapsed=.0
-	_blend_span=.137 if live else .241
-	_from_hip=_bones.get_bone_pose_position(_id.Pelvis)
-	for i in _bones.get_bone_count():_from_pose.append(_bones.get_bone_pose_rotation(i))
+	_hip_velocity = Vector3.ZERO
+	_blend_elapsed = .0
+	_blend_span = .137 if live else .241
+	_from_hip = _bones.get_bone_pose_position(_b_pelvis)
+	for i in _bones.get_bone_count(): _from_pose.append(_bones.get_bone_pose_rotation(i))
 
 
 func _advance(dt: float) -> void:
-	_catch_left = maxf(.0, _catch_left - dt)
+	if _catch_left > .0: _catch_left = maxf(.0, _catch_left - dt)
 	_time += dt
 	_step = dt
 	if _flow: _change_driver(not dead and _flow.active(self))
 	if _in_combat:
-		_turned=0.
+		_turned = 0.
 		_place()
-		if _act=="":
-			_clip=_stand()
-		_flow.step_clock(self,dt)
-		_flow.perform(self,dt)
+		if _act == "":
+			_clip = _stand()
+		_flow.step_clock(self, dt)
+		_flow.perform(self, dt)
 		_carry_pose(dt)
 		_live(dt)
 		_flow.expression(self)
-		Grip25.oppose(_bones,_v25_grips)
+		Grip25.oppose(_bones, _v25_grips)
 		_show_prop()
 		_place()
 		return
 	_face_way(dt)
 	_choose()
-	if role == "player" and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS) and not dead:
+	if role == "player" and not dead and (Fight.CONTACT.has(_act) or _act in Fight.SLIPS):
 		_sample_dt = dt
-		_prior_hip = _bones.get_bone_pose_position(_id.Pelvis)
-		for key: String in LINKS:
-			var id: int = _id[key]
+		_prior_hip = _bones.get_bone_pose_position(_b_pelvis)
+		for li in _b_links.size():
+			var id: int = _b_links[li]
 			_prior[id] = _bones.get_bone_pose_rotation(id)
 	_player.advance(dt)
 	if _strike_time >= 0.0:
@@ -1090,10 +1312,15 @@ func _advance(dt: float) -> void:
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
 	_hands_up(dt)
-	if _v25_body: Grip25.oppose(_bones, _v25_grips)
+	if _v25_body and not _skip_micro: Grip25.oppose(_bones, _v25_grips)
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
-	if _level < 2 or dead: _live(dt)
+	if (_level < 2 and not _skip_micro) or dead: _live(dt)
+	elif absf(_turned) > 0.02 and not dead:
+		var back := Quaternion(Vector3.UP, -_turned / 3.0)
+		_bones.set_bone_pose_rotation(_b_spine, back * _bones.get_bone_pose_rotation(_b_spine))
+		_bones.set_bone_pose_rotation(_b_spine1, back * _bones.get_bone_pose_rotation(_b_spine1))
+		_bones.set_bone_pose_rotation(_b_spine2, back * _bones.get_bone_pose_rotation(_b_spine2))
 	if perform.is_valid(): perform.call(dt)
 	if not dead: _swayed(dt)
 	if role == "player" and not dead: _pivot_pose()
@@ -1104,53 +1331,65 @@ func _advance(dt: float) -> void:
 
 # Going sideways or back: the hips turn toward the way, the chest stays.
 func _face_way(dt: float) -> void:
-	var want := 0.0
+	var want: float = 0.0
 	_backward = false
-	if _strike_time >= 0.0 or _act == "dodge" or _act in Fight.SLIPS or _act in Fight.REACTIONS or Fight.CONTACT.has(_act):
+	if _strike_time >= 0.0 or (_act != "" and (_act == "dodge" or _act in Fight.SLIPS or _act in Fight.REACTIONS or Fight.CONTACT.has(_act))):
 		_turned = 0.0
 		return
 	if seat.is_valid():
 		_turned = 0.0
 		return
-	if not dead and _pace() > 0.3 and is_inside_tree() and _held != "ladder":
-		var way := global_basis.inverse() * _velocity
-		var a := atan2(-way.x, -way.z)
+	if not dead and (_velocity.x * _velocity.x + _velocity.z * _velocity.z) > 0.09 and is_inside_tree() and _held != "ladder":
+		var way: Vector3 = global_basis.inverse() * _velocity
+		var a: float = atan2(-way.x, -way.z)
 		if absf(a) > 1.95:
 			_backward = true
 			a -= signf(a) * PI
 		if absf(a) > 0.25: want = clampf(a, -1.35, 1.35)
-	_turned = lerpf(_turned, want, 1.0 - exp(-9.0 * dt))
+	if want == 0.0 and absf(_turned) < 0.0001:
+		_turned = 0.0
+	else:
+		_turned = lerpf(_turned, want, 1.0 - exp(-9.0 * dt))
 
 
 ## Lays the bones along the pose that the seat gives, which is in the world.
 func _sits() -> void:
 	var r: Dictionary = seat.call()
 	if r.is_empty(): return
-	if _rests.is_empty(): for i in _bones.get_bone_count(): _rests[_bones.get_bone_name(i)] = _bones.get_bone_rest(i).origin
-	var into := _world().affine_inverse()
-	var off := wrapf(float(r.ahead) - global_rotation.y, -PI, PI)
+	if _rests.is_empty():
+		for i in _bones.get_bone_count():
+			var bn: String = _bones.get_bone_name(i)
+			_rests[bn] = _bones.get_bone_rest(i).origin
+			if not _id.has(bn): _id[bn] = i
+	var into: Transform3D = _world().affine_inverse()
+	var off: float = wrapf(float(r.ahead) - global_rotation.y, -PI, PI)
 	var p := {"hip": into * (r.hip as Vector3) - (_rests.Pelvis as Vector3), "turn": float(r.turn) + off, "lean": r.lean, "twist": r.twist, "nod": r.nod, "tilt": r.get("tilt", 0.0), "fist": r.get("fist", 0.8), "toes": 0.22, "lt": 0.0, "rt": 0.0}
 	for limb_: String in ["L", "R", "lf", "rf"]: p[limb_] = into * (r[limb_] as Vector3)
-	for pole: String in ["le", "re", "lk", "rk"]: p[pole] = Basis(Vector3.UP, p.turn) * (r[pole] as Vector3)
+	var turn_b := Basis(Vector3.UP, p.turn)
+	for pole: String in ["le", "re", "lk", "rk"]: p[pole] = turn_b * (r[pole] as Vector3)
 	var w: float = r.w
 	var laid: Dictionary = Fight._solve(p, _rests)
-	_bones.set_bone_pose_position(_id.Pelvis, _bones.get_bone_pose_position(_id.Pelvis).lerp(_rests.Pelvis + p.hip, w))
+	_bones.set_bone_pose_position(_b_pelvis, _bones.get_bone_pose_position(_b_pelvis).lerp((_rests.Pelvis as Vector3) + (p.hip as Vector3), w))
 	for n: String in laid:
-		var b: int = _bones.find_bone(n)
+		var b: int = _id.get(n, -1)
 		if b >= 0: _bones.set_bone_pose_rotation(b, _bones.get_bone_pose_rotation(b).slerp(laid[n], w))
 	var upper: String = r.get("upper", "")
 	if upper != "":
 		var a := Stock.motions.get_animation(upper)
-		for row: Array in Stock.upper(upper, _bones): _bones.set_bone_pose_rotation(row[0], a.rotation_track_interpolate(row[1], fposmod(_time, a.length)))
+		var ft: float = fposmod(_time, a.length)
+		for row: Array in Stock.upper(upper, _bones): _bones.set_bone_pose_rotation(row[0], a.rotation_track_interpolate(row[1], ft))
 	var wring: float = r.get("wring", 0.0)
 	if absf(wring) > 0.01:
 		var third := Quaternion(Vector3.UP, wring / 3.0)
-		for n: String in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[n], third * _bones.get_bone_pose_rotation(_id[n]))
+		_bones.set_bone_pose_rotation(_b_spine, third * _bones.get_bone_pose_rotation(_b_spine))
+		_bones.set_bone_pose_rotation(_b_spine1, third * _bones.get_bone_pose_rotation(_b_spine1))
+		_bones.set_bone_pose_rotation(_b_spine2, third * _bones.get_bone_pose_rotation(_b_spine2))
 
 
 func _hands_up(dt: float) -> void:
 	# Low with a crossbow he holds it before him in both hands, as he does standing.
 	var raised: String = _raised if _raised != "" else ("ready" if _crouched and _prop == "crossbow" else "")
+	if raised == "" and _up <= 0.0: return
 	_up = move_toward(_up, 1.0 if raised != "" and not dead and _act == "" and _held != "ladder" else 0.0, dt * 7.0)
 	if _clip == raised and _over.is_empty():
 		_up = 0.0
@@ -1158,7 +1397,7 @@ func _hands_up(dt: float) -> void:
 	if raised != "": _up_as = raised
 	if _up <= 0.0: return
 	var a := Stock.motions.get_animation(_up_as)
-	var t := fposmod(_time, a.length)
+	var t: float = fposmod(_time, a.length)
 	for row: Array in Stock.upper(_up_as, _bones): _bones.set_bone_pose_rotation(row[0], _bones.get_bone_pose_rotation(row[0]).slerp(a.rotation_track_interpolate(row[1], t), _up))
 
 
@@ -1166,56 +1405,68 @@ func _overlay(dt: float) -> void:
 	_over.time += dt * _over.speed
 	var a := Stock.motions.get_animation(_over.clip)
 	var t: float = minf(_over.time, a.length)
-	var w := smoothstep(0.0, 0.18, t) * smoothstep(0.0, 0.2, a.length - t)
+	var w: float = smoothstep(0.0, 0.18, t) * smoothstep(0.0, 0.2, a.length - t)
 	for row: Array in Stock.upper(_over.clip, _bones):
 		_bones.set_bone_pose_rotation(row[0], _bones.get_bone_pose_rotation(row[0]).slerp(a.rotation_track_interpolate(row[1], t), w))
 
 
 # Head, eyes, lids and mouth, on top of the recorded motion.
-func _turn_eyes(q:Quaternion) -> void:
-	for joint:int in [_id.LEye,_id.REye]:
-		_bones.set_bone_pose_rotation(joint,q)
-		if not _v25_body or not _v25_body.has_meta("sight"):continue
-		# The iris is a cap over a fixed curved sclera. Rotate about
-		# its optical centre instead of the stock rig's eyelid pivot.
-		var centre:=Vector3(.027745 if joint==_id.LEye else -.027745,.099646,.087422)
-		var socket:=_bones.get_bone_rest(joint).origin
-		_bones.set_bone_pose_position(joint,centre+q*(socket-centre))
+func _turn_eyes(q: Quaternion) -> void:
+	_bones.set_bone_pose_rotation(_b_l_eye, q)
+	_bones.set_bone_pose_rotation(_b_r_eye, q)
+	if not _v25_has_sight: return
+	# The iris is a cap over a fixed curved sclera. Rotate about
+	# its optical centre instead of the stock rig's eyelid pivot.
+	var c_l := Vector3(.027745, .099646, .087422)
+	var c_r := Vector3(-.027745, .099646, .087422)
+	_bones.set_bone_pose_position(_b_l_eye, c_l + q * (_rest_l_eye - c_l))
+	_bones.set_bone_pose_position(_b_r_eye, c_r + q * (_rest_r_eye - c_r))
 
 
 func _live(dt: float) -> void:
 	if absf(_turned) > 0.02 and not dead:
 		var back := Quaternion(Vector3.UP, -_turned / 3.0)
-		for b in ["Spine", "Spine1", "Spine2"]: _bones.set_bone_pose_rotation(_id[b], back * _bones.get_bone_pose_rotation(_id[b]))
+		_bones.set_bone_pose_rotation(_b_spine, back * _bones.get_bone_pose_rotation(_b_spine))
+		_bones.set_bone_pose_rotation(_b_spine1, back * _bones.get_bone_pose_rotation(_b_spine1))
+		_bones.set_bone_pose_rotation(_b_spine2, back * _bones.get_bone_pose_rotation(_b_spine2))
 	if _v25_face:
-		var effort := .0 if dead else (.72 if _act != "" else .23)
+		var effort: float = .0 if dead else (.72 if _act != "" else .23)
 		effort = minf(1., effort + _whip_v.length() * .09)
 		_v25_effort = lerpf(_v25_effort, effort, 1. - exp(-16. * dt))
 		_v25_face.set_blend_shape_value(1, _v25_effort)
 	if dead:
 		_lids(0.62 if not _limp else 0.95, 0.0)
-		_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, 0.10))
+		_bones.set_bone_pose_rotation(_b_mjaw, Quaternion(Vector3.RIGHT, 0.10))
 		return
 	var eye_goal := Vector2.ZERO
-	var free: bool = _act in ["", "point", "shout"] or not _over.is_empty()
-	var want := 1.0 if _look != null and free and is_inside_tree() else 0.0
+	var free: bool = _act == "" or _act == "point" or _act == "shout" or not _over.is_empty()
+	var want: float = 1.0 if _look != null and free and is_inside_tree() else 0.0
 	_notice = move_toward(_notice, want, dt * 2.6)
+	var head_pose := Transform3D.IDENTITY
+	var has_head := false
+	var world_inv := Transform3D.IDENTITY
+	var has_winv := false
 	if want > 0.0:
-		var chest := _bones.get_bone_global_pose(_id.Spine2)
-		var eyes := _bones.get_bone_global_pose(_id.Head) * Vector3(0, 0.095, 0.05)
-		var to: Vector3 = chest.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - eyes)
-		var goal := Vector2(clampf(atan2(to.x, to.z), -1.25, 1.25), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.6))
+		world_inv = _world().affine_inverse()
+		has_winv = true
+		head_pose = _bones.get_bone_global_pose(_b_head)
+		has_head = true
+		var chest: Transform3D = _bones.get_bone_global_pose(_b_spine2)
+		var eyes: Vector3 = head_pose * Vector3(0, 0.095, 0.05)
+		var to: Vector3 = chest.basis.inverse() * (world_inv * (_look as Vector3) - eyes)
+		var goal := Vector2(clampf(atan2(to.x, to.z), -1.25, 1.25), clampf(atan2(to.y, sqrt(to.x * to.x + to.z * to.z)), -0.7, 0.6))
 		_gaze = _gaze.lerp(goal, 1.0 - exp(-5.5 * dt))
 	if _notice > 0.001:
-		var neck := _bones.get_bone_pose_rotation(_id.Neck)
-		var top := _bones.get_bone_pose_rotation(_id.Head)
-		var both := neck * top
-		var w := smoothstep(0.0, 1.0, _notice) * 0.88
+		var neck: Quaternion = _bones.get_bone_pose_rotation(_b_neck)
+		var top: Quaternion = _bones.get_bone_pose_rotation(_b_head)
+		var both: Quaternion = neck * top
+		var w: float = smoothstep(0.0, 1.0, _notice) * 0.88
 		var turn := Quaternion(Vector3.UP, _gaze.x) * Quaternion(Vector3.RIGHT, -_gaze.y)
-		var aim := both.slerp(turn, w)
+		var aim: Quaternion = both.slerp(turn, w)
 		neck = neck.slerp(turn * top.inverse(), w * 0.42)
-		_bones.set_bone_pose_rotation(_id.Neck, neck)
-		_bones.set_bone_pose_rotation(_id.Head, neck.inverse() * aim)
+		_bones.set_bone_pose_rotation(_b_neck, neck)
+		_bones.set_bone_pose_rotation(_b_head, neck.inverse() * aim)
+		has_head = false
 	else: _gaze = Vector2.ZERO
 	if _level > 0: return
 	# Eyes run ahead of the head, and never quite rest.
@@ -1223,18 +1474,21 @@ func _live(dt: float) -> void:
 	if _dart <= 0.0:
 		_dart = _rng.randf_range(0.35, 2.4)
 		_glance = Vector2(_rng.randfn(0.0, 0.05), _rng.randfn(0.0, 0.03)) if want > 0.0 else Vector2(_rng.randfn(0.0, 0.17), _rng.randfn(-0.05, 0.06))
-		if _glance.length() > 0.22 and _rng.randf() < 0.6: _next_blink = 0.0
+		if _glance.length_squared() > 0.0484 and _rng.randf() < 0.6: _next_blink = 0.0 # 0.22^2
 	if want > 0.0:
-		var head_ := _bones.get_bone_global_pose(_id.Head)
-		var to: Vector3 = head_.basis.inverse() * (_world().affine_inverse() * (_look as Vector3) - head_ * Vector3(0, 0.095, 0.05))
-		eye_goal = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
-	if _in_combat and _flow and _flow.read_face!=Vector3.INF:
-		var eyes:=_bones.get_bone_global_pose(_id.Head)
-		var to:Vector3=eyes.affine_inverse()*(_world().affine_inverse()*_flow.read_face)-Vector3(.0,.092,.094)
-		var eye_line:=Vector2(atan2(to.x,to.z),atan2(to.y,Vector2(to.x,to.z).length()))
-		eye_goal=eye_goal.lerp(eye_line,smoothstep(.011,.351,to.normalized().z))
-		eye_goal+=_glance*.094
-	else:eye_goal+=_glance
+		if not has_head:
+			head_pose = _bones.get_bone_global_pose(_b_head)
+			has_head = true
+		var to: Vector3 = head_pose.basis.inverse() * (world_inv * (_look as Vector3) - head_pose * Vector3(0, 0.095, 0.05))
+		eye_goal = Vector2(atan2(to.x, to.z), atan2(to.y, sqrt(to.x * to.x + to.z * to.z)))
+	if _in_combat and _flow != null and _flow.read_face != Vector3.INF:
+		if not has_head: head_pose = _bones.get_bone_global_pose(_b_head)
+		if not has_winv: world_inv = _world().affine_inverse()
+		var to: Vector3 = head_pose.affine_inverse() * (world_inv * _flow.read_face) - Vector3(.0, .092, .094)
+		var eye_line := Vector2(atan2(to.x, to.z), atan2(to.y, sqrt(to.x * to.x + to.z * to.z)))
+		eye_goal = eye_goal.lerp(eye_line, smoothstep(.011, .351, to.normalized().z))
+		eye_goal += _glance * .094
+	else: eye_goal += _glance
 	if _v25_face:
 		eye_goal = Vector2(clampf(eye_goal.x, -.409, .409), clampf(eye_goal.y, -.206, .137))
 	else:
@@ -1248,31 +1502,34 @@ func _live(dt: float) -> void:
 		_next_blink = _rng.randf_range(1.6, 6.5)
 	_blink = maxf(0.0, _blink - dt / 0.19)
 	# Lids shut in a third of a blink and open in the rest.
-	var shut := smoothstep(1.0, 0.68, _blink) * smoothstep(0.0, 0.6, _blink)
+	var shut: float = smoothstep(1.0, 0.68, _blink) * smoothstep(0.0, 0.6, _blink) if _blink > 0.0 else 0.0
 	# Nobody looks while he kisses.
-	if _held in ["hold_her", "hold_him"]: shut = 0.95
-	_lids(maxf(shut, clampf(-_aim_eye.y * 0.7, -0.15, 0.4) + (0.10 if _me.old else 0.0)), shut)
-	var open := 0.0
-	if _clip == "shout" or _over.get("clip", "") == "shout": open = 0.34 * smoothstep(0.0, 0.2, _act_left) * smoothstep(1.6, 1.3, _act_left)
+	if _held == "hold_her" or _held == "hold_him": shut = 0.95
+	_lids(maxf(shut, clampf(-_aim_eye.y * 0.7, -0.15, 0.4) + (0.10 if _is_old else 0.0)), shut)
+	var open: float = 0.0
+	if _clip == "shout" or (not _over.is_empty() and _over.get("clip", "") == "shout"): open = 0.34 * smoothstep(0.0, 0.2, _act_left) * smoothstep(1.6, 1.3, _act_left)
 	elif _held == "talk" and _act == "":
 		open = 0.11 * maxf(0.0, sin(_time * 9.1) * sin(_time * 5.3 + 1.0) + 0.25) * smoothstep(-0.25, 0.25, sin(_time * 0.9 + seed))
-	elif _clip in ["hit", "startle", "grabbed"]: open = 0.12
+	elif _clip == "hit" or _clip == "startle" or _clip == "grabbed": open = 0.12
 	_jaw = lerpf(_jaw, open, 1.0 - exp(-22.0 * dt))
-	_bones.set_bone_pose_rotation(_id.MJaw, Quaternion(Vector3.RIGHT, _jaw))
+	_bones.set_bone_pose_rotation(_b_mjaw, Quaternion(Vector3.RIGHT, _jaw))
 	if _v25_face and not _in_combat:
-		_v25_face.set_blend_shape_value(2,minf(_jaw*3.6,.61))
+		_v25_face.set_blend_shape_value(2, minf(_jaw * 3.6, .61))
 
 
 # 0 open, 1 shut. The lids slide over the ball of the eye.
 func _lids(shut: float, squeeze: float) -> void:
 	if _v25_face: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
-	for s in ["R", "L"]:
-		var ball := _bones.get_bone_rest(_id[s + "Eye"]).origin
-		for row in [["Top", 0.66 * shut], ["Bottom", -0.10 * maxf(shut, 0.0) - 0.04 * squeeze]]:
-			var b: int = _id[s + "EyeBlink" + row[0]]
-			var turn := Quaternion(Vector3.RIGHT, row[1])
-			_bones.set_bone_pose_rotation(b, turn)
-			_bones.set_bone_pose_position(b, ball + turn * (_bones.get_bone_rest(b).origin - ball))
+	var q_top := Quaternion(Vector3.RIGHT, 0.66 * shut)
+	var q_bot := Quaternion(Vector3.RIGHT, -0.10 * maxf(shut, 0.0) - 0.04 * squeeze)
+	_bones.set_bone_pose_rotation(_b_r_blink_top, q_top)
+	_bones.set_bone_pose_position(_b_r_blink_top, _rest_r_eye + q_top * _off_r_blink_top)
+	_bones.set_bone_pose_rotation(_b_r_blink_bot, q_bot)
+	_bones.set_bone_pose_position(_b_r_blink_bot, _rest_r_eye + q_bot * _off_r_blink_bot)
+	_bones.set_bone_pose_rotation(_b_l_blink_top, q_top)
+	_bones.set_bone_pose_position(_b_l_blink_top, _rest_l_eye + q_top * _off_l_blink_top)
+	_bones.set_bone_pose_rotation(_b_l_blink_bot, q_bot)
+	_bones.set_bone_pose_position(_b_l_blink_bot, _rest_l_eye + q_bot * _off_l_blink_bot)
 
 
 func _world() -> Transform3D:

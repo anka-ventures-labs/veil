@@ -6,6 +6,7 @@ const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const CELL := 48.0
+const INV_CELL := 1.0 / CELL
 # How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
 const DETAIL := 0.45
 # Runs of one module, drawn many at a time.
@@ -19,6 +20,12 @@ const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "c
 const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse", "mud_wall", "mud_corner", "farmhouse", "farm_gate",
 	"fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "fort_gate", "earth_wall", "earth_corner", "earth_gate", "long_wall", "beacon", "cells",
 	"flat_house", "flat_shop", "flat_tall", "flat_row", "stable_row", "smithy", "archive_hall", "tenement", "palace_row", "palace_door", "sky_tower"]
+const _PLAIN_SLOTS := [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]
+
+static var _runs_set := {}
+static var _open_set := {}
+static var _stone_set := {}
+static var _brick_set := {}
 
 var places := {}
 var marks: Array[Dictionary] = []
@@ -35,13 +42,24 @@ const TALL := 13.5
 var plain_from := 0.0
 ## Block -> its plain mesh, whose presence hides everything in _show and _run.
 var _plain := {}
+var _zoom := 1.0
 static var _forms := {}
 
 
+static func _init_sets() -> void:
+	if not _runs_set.is_empty(): return
+	for k: String in RUNS: _runs_set[k] = true
+	for k: String in OPEN: _open_set[k] = true
+	for k: String in STONE: _stone_set[k] = true
+	for k: String in BRICK: _brick_set[k] = true
+
+
 func build(buildings: Array, field: Field) -> void:
+	_init_sets()
 	var runs := {}
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
+	var is_web := OS.has_feature("web")
 	if plain_from > 0.0: _plainly(buildings)
 	for b: Dictionary in buildings:
 		if not Kit.has(b.type):
@@ -52,20 +70,20 @@ func build(buildings: Array, field: Field) -> void:
 		var origin := Vector3(b.at[0], b.at[1], b.at[2])
 		var at := Transform3D(turn * Basis.from_scale(Vector3(b.stretch, 1, 1)), origin)
 		var base := _base(b.type)
-		var cell := Vector2i(floori(origin.x / CELL), floori(origin.z / CELL))
-		if base in RUNS:
+		var cell := Vector2i(floori(origin.x * INV_CELL), floori(origin.z * INV_CELL))
+		if _runs_set.has(base):
 			var key := [cell, b.type]
 			if not runs.has(key): runs[key] = []
 			runs[key].append(at)
 		else:
 			_show(p.mesh, at, _far_of(cell, p))
-		var stuff := "stone" if base in STONE else ("brick" if base in BRICK else "wood")
+		var stuff := "stone" if _stone_set.has(base) else ("brick" if _brick_set.has(base) else "wood")
 		var where := [cell, stuff]
 		if not contact.has(where): contact[where] = PackedVector3Array()
 		contact[where].append_array(at * p.faces)
-		field.add_occluder(p.solid, at, Field.OPEN if base in OPEN else Field.SOLID)
+		field.add_occluder(p.solid, at, Field.OPEN if _open_set.has(base) else Field.SOLID)
 		# Godot's Web template omits the renderer's occlusion culler.
-		if not OS.has_feature("web"): _occlude(p.info.get("boxes", []), at, hidden)
+		if not is_web: _occlude(p.info.get("boxes", []), at, hidden)
 		_furnish(b, p, turn, origin)
 	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key], _far_of(key[0], Kit.piece(key[1])))
 	for key: Array in contact: _touch(contact[key], key[1])
@@ -74,7 +92,9 @@ func build(buildings: Array, field: Field) -> void:
 
 ## The building whose rooms hold a point, or nothing.
 func room_at(p: Vector3) -> String:
-	for r: Array in _rooms.get(Vector2i(floori(p.x / CELL), floori(p.z / CELL)), []):
+	var list: Variant = _rooms.get(Vector2i(floori(p.x * INV_CELL), floori(p.z * INV_CELL)))
+	if list == null: return ""
+	for r: Array in list:
 		if (r[0] as AABB).has_point((r[1] as Transform3D) * p): return r[2]
 	return ""
 
@@ -108,7 +128,7 @@ func _plainly(buildings: Array) -> void:
 		if blocks[cell][0].is_empty(): continue
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		for i in 5: arrays[[Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR][i]] = blocks[cell][i]
+		for i in 5: arrays[_PLAIN_SLOTS[i]] = blocks[cell][i]
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(arrays)
 		tool.generate_tangents()
@@ -125,19 +145,34 @@ func _plainly(buildings: Array) -> void:
 
 
 static func _form(raw: PackedFloat32Array, first: int, many: int, floats: int) -> Array:
-	var out := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
-	for i in range(first * floats, (first + many) * floats, floats):
-		out[0].append(Vector3(raw[i], raw[i + 1], raw[i + 2]))
-		out[1].append(Vector3(raw[i + 3], raw[i + 4], raw[i + 5]))
-		out[2].append(Vector2(raw[i + 6], raw[i + 7]))
-		out[3].append(Vector2(raw[i + 8], raw[i + 9]))
-		out[4].append(Color(raw[i + 10], raw[i + 11], raw[i + 12], raw[i + 13]))
-	return out
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var cols := PackedColorArray()
+	verts.resize(many)
+	norms.resize(many)
+	uvs.resize(many)
+	uv2s.resize(many)
+	cols.resize(many)
+	var base := first * floats
+	for k in many:
+		var i := base + k * floats
+		verts[k] = Vector3(raw[i], raw[i + 1], raw[i + 2])
+		norms[k] = Vector3(raw[i + 3], raw[i + 4], raw[i + 5])
+		uvs[k] = Vector2(raw[i + 6], raw[i + 7])
+		uv2s[k] = Vector2(raw[i + 8], raw[i + 9])
+		cols[k] = Color(raw[i + 10], raw[i + 11], raw[i + 12], raw[i + 13])
+	return [verts, norms, uvs, uv2s, cols]
 
 
 ## Through a scope the plain forms begin farther off.
 func zoom(factor: float) -> void:
-	for cell: Vector2i in _plain: _plain[cell].visibility_range_begin = plain_from * factor
+	if factor == _zoom: return
+	_zoom = factor
+	var dist := plain_from * factor
+	for cell: Vector2i in _plain:
+		(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
 
 
 func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null) -> void:
@@ -170,7 +205,9 @@ func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
 	if far:
-		for each: GeometryInstance3D in [node, shade]: each.visibility_parent = each.get_path_to(far)
+		var path := node.get_path_to(far)
+		node.visibility_parent = path
+		shade.visibility_parent = path
 
 
 func _touch(faces: PackedVector3Array, stuff: String) -> void:

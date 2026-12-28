@@ -58,6 +58,19 @@ var _rooms_ways: Array[RID] = []
 var _seconds := 0.0
 var _indoors := 1.0
 var _zoom := 1.0
+var _last_fov := -1.0
+var _burn := -1.0
+var _rock_wet := -1.0
+var _plant_eye := Vector3.INF
+var _room_eye := Vector3.INF
+var _room_inside := 1.0
+var _weather_active := true
+var _weather_stoves := -1.0
+var _places_cache := {}
+var _places_count := -1
+var _areas_cache := {}
+var _districts: Array = []
+var _ray_query := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -89,6 +102,11 @@ func _steps() -> Array[Callable]:
 func _open() -> void:
 	if site.is_empty(): site = Places.row(Places.first())
 	plan = JSON.parse_string(FileAccess.get_file_as_string(site.plan))
+	_areas_cache.clear()
+	_districts.clear()
+	for d: Dictionary in plan.districts:
+		_districts.append([float(d.box[0]), float(d.box[1]), float(d.box[2]), float(d.box[3]), String(d.name)])
+	_ray_query.collision_mask = 1
 	var used := {}
 	for b: Dictionary in plan.buildings: used[b.type] = true
 	Kit.keep(used)
@@ -184,24 +202,43 @@ func show_now(delta: float) -> void:
 	var eye := from.global_position if from else Vector3(0, 2, 0)
 	var ahead := -from.global_basis.z if from else Vector3.FORWARD
 	_look_through(from.fov if from else 65.0)
-	var inside := 0.3 if city.room_at(eye) else 1.0
+	if delta == 0.0 or _room_eye == Vector3.INF or eye.distance_squared_to(_room_eye) > 0.0025:
+		_room_eye = eye
+		_room_inside = 0.3 if city.room_at(eye) else 1.0
+	var inside := _room_inside
 	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
 	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
 	night = daylight.night
 	rain = daylight.rain
 	lanterns.night = daylight.lamplight
 	lanterns.update(eye, ahead, hour, delta)
-	Props.burn(smoothstep(0.02, 0.3, lanterns.night))
+	var burn := smoothstep(0.02, 0.3, lanterns.night)
+	if delta == 0.0 or absf(burn - _burn) > 0.0005 or (burn == 0.0 and _burn != 0.0) or (burn == 1.0 and _burn != 1.0):
+		_burn = burn
+		Props.burn(burn)
 	dressing.update(eye, _seconds, delta)
-	planting.update(eye)
+	if delta == 0.0 or _plant_eye == Vector3.INF or eye.distance_squared_to(_plant_eye) > 0.04:
+		_plant_eye = eye
+		planting.update(eye)
 	country.update(eye)
-	rocks.weather(daylight.wet)
-	weather.update(eye, rain, daylight.stoves, daylight.blowing)
+	var wet: float = daylight.wet
+	if delta == 0.0 or absf(wet - _rock_wet) > 0.0005 or (wet == 0.0 and _rock_wet != 0.0) or (wet == 1.0 and _rock_wet != 1.0):
+		_rock_wet = wet
+		rocks.weather(wet)
+	var stoves: float = daylight.stoves
+	var blowing: float = daylight.blowing
+	var weather_on := rain > 0.02 or blowing > 0.04
+	if delta == 0.0 or weather_on or _weather_active or absf(stoves - _weather_stoves) > 0.002:
+		weather.update(eye, rain, stoves, blowing)
+		_weather_active = weather_on
+		_weather_stoves = stoves
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 
 
 ## Ranges and levels of detail follow a scope, in whole doublings.
 func _look_through(fov: float) -> void:
+	if fov == _last_fov: return
+	_last_fov = fov
 	var factor := pow(2.0, roundf(log(maxf(1.0, tan(deg_to_rad(32.0)) / tan(deg_to_rad(fov * 0.5)))) / log(2.0)))
 	if factor == _zoom: return
 	_zoom = factor
@@ -222,10 +259,13 @@ func light_at(p: Vector3) -> float:
 	var sky := lerpf(0.75, 0.05, night)
 	var direct := 0.0
 	if space:
-		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.UP * 14.0, 1))
+		_ray_query.from = p
+		_ray_query.to = p + Vector3.UP * 14.0
+		var up := space.intersect_ray(_ray_query)
 		if up: sky *= 0.4
 		var toward: Vector3 = daylight.rig.sun_direction if daylight.rig.sun_energy > 0.01 else (Daylight.AIR.moon_direction as Vector3).normalized()
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + toward * 60.0, 1)):
+		_ray_query.to = p + toward * 60.0
+		if not space.intersect_ray(_ray_query):
 			direct = 0.4 * (1.0 - night) if daylight.rig.sun_energy > 0.01 else 0.13 * (1.0 - daylight.cover)
 	return clampf(sky + direct + lanterns.at_point(p, hour, space) * 0.9, 0.0, 1.0)
 
@@ -239,16 +279,32 @@ func place(id: String) -> Dictionary:
 
 
 func places(tag: String) -> Array:
-	return city.places.values().filter(func(p: Dictionary) -> bool: return p.tag == tag or p.kind == tag)
+	var n := city.places.size()
+	if n != _places_count:
+		_places_cache.clear()
+		_places_count = n
+	if _places_cache.has(tag): return _places_cache[tag]
+	var out: Array = []
+	for p: Dictionary in city.places.values():
+		if p.tag == tag or p.kind == tag: out.append(p)
+	_places_cache[tag] = out
+	return out
 
 
 func areas(kind: String) -> Array:
-	return plan.areas.filter(func(a: Dictionary) -> bool: return a.kind == kind)
+	if _areas_cache.has(kind): return _areas_cache[kind]
+	var out: Array = []
+	for a: Dictionary in plan.areas:
+		if a.kind == kind: out.append(a)
+	_areas_cache[kind] = out
+	return out
 
 
 func district(p: Vector3) -> String:
-	for d: Dictionary in plan.districts:
-		if p.x >= d.box[0] and p.z >= d.box[1] and p.x <= d.box[2] and p.z <= d.box[3]: return d.name
+	var x := p.x
+	var z := p.z
+	for d: Array in _districts:
+		if x >= d[0] and z >= d[1] and x <= d[2] and z <= d[3]: return d[4]
 	return "Outside the walls"
 
 
@@ -262,7 +318,10 @@ func surface_at(p: Vector3) -> String:
 	if country.has(p): return country.surface(p)
 	if p.y > 9.5: return "stone"
 	if p.y > 2.4: return "tile"
-	if site.paved.any(func(b: Array) -> bool: return p.x > b[0] and p.z > b[1] and p.x < b[2] and p.z < b[3]): return "stone"
+	var x := p.x
+	var z := p.z
+	for b: Array in site.paved:
+		if x > b[0] and z > b[1] and x < b[2] and z < b[3]: return "stone"
 	return "earth"
 
 

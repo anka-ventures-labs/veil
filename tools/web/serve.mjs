@@ -5,8 +5,9 @@ import { closeSync, createReadStream, fstatSync, openSync, realpathSync } from '
 import { extname, join, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { pathToFileURL } from 'node:url'
-import { createBrotliDecompress, createBrotliCompress } from 'node:zlib'
+import { constants, createBrotliDecompress, createBrotliCompress } from 'node:zlib'
 
+const STREAM_HIGH_WATER_MARK = 256 * 1024
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.png': 'image/png' }
 function acceptsBr(header = '') {
   const codings = new Map(header.toLowerCase().split(',').map(item => {
@@ -49,13 +50,17 @@ export function handler(folder) {
     if (br) headers['Content-Encoding'] = 'br'
     res.writeHead(200, headers)
     if (req.method === 'HEAD') { closeSync(fd); return res.end() }
-    const transforms = convert ? [br ? createBrotliCompress() : createBrotliDecompress()] : []
-    pipeline([createReadStream(null, { fd }), ...transforms, res], () => {})
+    const transforms = convert
+      ? [br ? createBrotliCompress({ params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }) : createBrotliDecompress()]
+      : []
+    pipeline([createReadStream(null, { fd, highWaterMark: STREAM_HIGH_WATER_MARK }), ...transforms, res], () => {})
   }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const option = (key, fallback) => process.argv.includes(key) ? process.argv[process.argv.indexOf(key) + 1] : fallback
   const port = Number(option('--port', 8766)), host = option('--host', '127.0.0.1')
-  createServer(handler(process.argv[2])).listen(port, host, () => console.log(`http://${host}:${port}/`))
+  const server = createServer(handler(process.argv[2]))
+  server.keepAliveTimeout = 30000
+  server.listen(port, host, () => console.log(`http://${host}:${port}/`))
 }

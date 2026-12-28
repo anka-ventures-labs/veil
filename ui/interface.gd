@@ -8,6 +8,8 @@ const Book := preload("res://ui/book.gd")
 const Bag := preload("res://ui/bag.gd")
 const Roads := preload("res://ui/places.gd")
 const Controls := preload("res://game/controls.gd")
+const _BOOK_KEYS := {"map": 0, "missions": 1, "manual": 5}
+const _BAG_KEYS := {"bag": [0, "bag"], "dress": [3, "clothes"], "craft": [4, "craft"]}
 
 var game: Node3D
 var lighting := ColorRect.new()
@@ -38,21 +40,27 @@ func _ready() -> void:
 		add_child(part)
 		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		part.visible = false
+	set_process(false)
 
 
 func show_page(to: String, was: String) -> void:
-	hud.visible = to == ""
-	book.visible = to == "map"
-	bag.visible = to in ["bag", "craft", "clothes"]
-	roads.visible = to in ["places", "journey"]
-	page.visible = to not in ["", "map", "bag", "craft", "clothes", "places", "journey"]
-	if roads.visible:
+	var show_hud := to == ""
+	var show_book := to == "map"
+	var show_bag := to == "bag" or to == "craft" or to == "clothes"
+	var show_roads := to == "places" or to == "journey"
+	var show_page_ := not (show_hud or show_book or show_bag or show_roads)
+	if hud.visible != show_hud: hud.visible = show_hud
+	if book.visible != show_book: book.visible = show_book
+	if bag.visible != show_bag: bag.visible = show_bag
+	if roads.visible != show_roads: roads.visible = show_roads
+	if page.visible != show_page_: page.visible = show_page_
+	if show_roads:
 		roads.open(to)
 		return
-	if bag.visible: bag.open({"bag": 0, "craft": 4, "clothes": 3}[to])
-	if to == "map":
+	if show_bag: bag.open(0 if to == "bag" else (4 if to == "craft" else 3))
+	if show_book:
 		book.open()
-	elif to != "": page.open(to, was)
+	elif not show_hud and not show_bag: page.open(to, was)
 
 
 func struck(from: Vector3) -> void:
@@ -110,19 +118,19 @@ func input(e: InputEvent) -> void:
 func _key(e: InputEventKey, on: Control) -> void:
 	if on == book and book.typed(e): return
 	if not e.echo and (on == book or on == bag):
-		for action: String in ["map","missions","manual"]:
+		for action: String in _BOOK_KEYS:
 			if not e.is_action_pressed(action): continue
-			var i: int = {"map":0,"missions":1,"manual":5}[action]
+			var i: int = _BOOK_KEYS[action]
 			if on == book:
 				if book.leaf == i: book.back()
-				else: book.turn_leaf(i-book.leaf)
+				else: book.turn_leaf(i - book.leaf)
 			else: game.open_book(i)
 			return
-		for action: String in ["bag","dress","craft"]:
+		for action: String in _BAG_KEYS:
 			if not e.is_action_pressed(action): continue
-			var i: int = {"bag":0,"dress":3,"craft":4}[action]
-			if on == bag and bag.leaf == i: bag.back()
-			else: game.open({"bag":"bag","dress":"clothes","craft":"craft"}[action])
+			var row: Array = _BAG_KEYS[action]
+			if on == bag and bag.leaf == int(row[0]): bag.back()
+			else: game.open(row[1])
 			return
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	match key:
@@ -149,11 +157,15 @@ func _lean(e: InputEventJoypadMotion) -> void:
 	if way == _stick: return
 	_stick = way
 	_again = 0.38
+	set_process(way != Vector2i.ZERO)
 	if way != Vector2i.ZERO: current().move(way)
 
 
 func _process(dt: float) -> void:
-	if _stick == Vector2i.ZERO or game.page == "": return
+	if _stick == Vector2i.ZERO:
+		set_process(false)
+		return
+	if game.page == "": return
 	_again -= dt
 	if _again <= 0.0:
 		_again = 0.13

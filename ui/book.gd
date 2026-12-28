@@ -45,6 +45,37 @@ var _down := Vector2.INF
 var _road := Rect2()
 var _of := ""
 var _dragged := 0.0
+var _dirty := true
+var _draw_leaf := -1
+var _draw_at := -1
+var _draw_top := -1
+var _draw_zoom := -1.0
+var _draw_middle := Vector2.INF
+var _draw_seeking := false
+var _draw_words := ""
+var _draw_pick := -1
+var _draw_blink := false
+var _draw_size := Vector2.ZERO
+var _draw_pad := false
+var _draw_tracked := ""
+var _draw_fsec := -1
+var _draw_fq := ""
+var _draw_ftyping := false
+
+
+func _ready() -> void:
+	set_process(visible)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		set_process(visible)
+		if visible:
+			_dirty = true
+			queue_redraw()
+	elif what == NOTIFICATION_RESIZED:
+		_dirty = true
+		if visible: queue_redraw()
 
 
 func open() -> void:
@@ -60,16 +91,27 @@ func open() -> void:
 		_of = game.world.site.id
 		_places.clear()
 	if _places.is_empty():
+		var chart_walls: Array = game.world.site.chart.get("walls", [])
+		var chart_great: Array = game.world.site.chart.get("great", [])
 		for b: Dictionary in game.world.plan.buildings:
 			var p: Dictionary = game.world.place(b.id)
 			if p.is_empty(): continue
 			var h := Vector2(p.size.x, p.size.z) * 0.5
 			var pts := PackedVector2Array()
-			for c: Vector2 in [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)]:
-				var q: Vector3 = p.at + Basis(Vector3.UP, p.yaw) * Vector3(c.x, 0, c.y)
-				pts.append(Vector2(q.x, q.z))
-			_places.append({"pts": pts, "ward": game.world.district(p.at), "wall": p.kind in ["yard_wall", "palace_wall", "city_wall", "city_bastion", "city_corner", "yard_corner", "palace_corner", "yard_wall_end"] or p.kind in game.world.site.chart.get("walls", []),
-				"great": p.kind in ["hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "market_tower", "palace_gate", "city_gate"] or p.kind in game.world.site.chart.get("great", [])})
+			pts.resize(4)
+			var rot := Basis(Vector3.UP, p.yaw)
+			var q0: Vector3 = p.at + rot * Vector3(-h.x, 0.0, -h.y)
+			var q1: Vector3 = p.at + rot * Vector3(h.x, 0.0, -h.y)
+			var q2: Vector3 = p.at + rot * Vector3(h.x, 0.0, h.y)
+			var q3: Vector3 = p.at + rot * Vector3(-h.x, 0.0, h.y)
+			pts[0] = Vector2(q0.x, q0.z)
+			pts[1] = Vector2(q1.x, q1.z)
+			pts[2] = Vector2(q2.x, q2.z)
+			pts[3] = Vector2(q3.x, q3.z)
+			var is_wall: bool = p.kind in ["yard_wall", "palace_wall", "city_wall", "city_bastion", "city_corner", "yard_corner", "palace_corner", "yard_wall_end"] or p.kind in chart_walls
+			var is_great: bool = p.kind in ["hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "market_tower", "palace_gate", "city_gate"] or p.kind in chart_great
+			var hue := Color("8d9089") if is_wall else (Color("a5543c") if is_great else Color("6d6a5f"))
+			_places.append({"pts": pts, "ward": game.world.district(p.at), "wall": is_wall, "great": is_great, "hue": hue, "hue_dim": Color(hue, 0.28)})
 	game.guide.look()
 	_enter_leaf()
 
@@ -88,11 +130,35 @@ func _enter_leaf() -> void:
 		_papers = game.state.papers.duplicate()
 		_papers.reverse()
 		if game.lessons.notes.learning_book(): at = maxi(0,_papers.find("team_list"))
+	_dirty = true
 	queue_redraw()
 
 
 func _process(_dt: float) -> void:
-	if visible: queue_redraw()
+	if not visible: return
+	var blink := seeking and leaf == 0 and (int(Time.get_ticks_msec() / 500) % 2 == 0)
+	var tracked: String = game.state.tracked
+	var fsec: int = field.section if (leaf == Manual.PAGE and field != null) else -1
+	var fq: String = field.query if (leaf == Manual.PAGE and field != null) else ""
+	var ftyping: bool = field.typing if (leaf == Manual.PAGE and field != null) else false
+	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or zoom != _draw_zoom or middle != _draw_middle or seeking != _draw_seeking or words != _draw_words or pick != _draw_pick or blink != _draw_blink or size != _draw_size or Controls.pad != _draw_pad or tracked != _draw_tracked or fsec != _draw_fsec or fq != _draw_fq or ftyping != _draw_ftyping:
+		_dirty = false
+		_draw_leaf = leaf
+		_draw_at = at
+		_draw_top = top
+		_draw_zoom = zoom
+		_draw_middle = middle
+		_draw_seeking = seeking
+		_draw_words = words
+		_draw_pick = pick
+		_draw_blink = blink
+		_draw_size = size
+		_draw_pad = Controls.pad
+		_draw_tracked = tracked
+		_draw_fsec = fsec
+		_draw_fq = fq
+		_draw_ftyping = ftyping
+		queue_redraw()
 
 
 func _count() -> int:
@@ -152,6 +218,8 @@ func choose() -> void:
 func _track(mission: String) -> void:
 	game.missions.follow(mission)
 	game.state.tracked = ""
+	_dirty = true
+	if visible: queue_redraw()
 	game.cues.play("choose")
 
 
@@ -309,6 +377,8 @@ func let_go() -> void:
 	if _down != Vector2.INF and _dragged < 7.0:
 		var w := middle + (_down - _chart().get_center()) / _scale()
 		game.guide.pin(w.x, w.y)
+		_dirty = true
+		if visible: queue_redraw()
 		game.cues.play("choose")
 	_down = Vector2.INF
 
@@ -319,7 +389,13 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 		_pan(by)
 		return
 	for i in _boxes.size():
-		if _boxes[i].has_point(p): at = i + top
+		if _boxes[i].has_point(p):
+			var next := i + top
+			if next != at:
+				at = next
+				_dirty = true
+				if visible: queue_redraw()
+			return
 
 
 func click(p: Vector2) -> void:
@@ -437,26 +513,33 @@ func _city(f: Rect2) -> void:
 	var c := _chart()
 	draw_rect(c, Color("18242a"))
 	var state: RefCounted = game.state
+	var s := c.size.x / 366.0 * zoom
+	var orig := c.get_center() - middle * s
 	for a: Dictionary in game.world.plan.areas:
 		if not HUE.has(a.kind): continue
 		var known: bool = state.found.has(game.world.district(Vector3((a.box[0] + a.box[2]) * 0.5, 0, (a.box[1] + a.box[3]) * 0.5)))
-		var r := Rect2(_to(Vector2(a.box[0], a.box[1]), c), Vector2(a.box[2] - a.box[0], a.box[3] - a.box[1]) * _scale()).intersection(c)
+		var r := Rect2(orig + Vector2(a.box[0], a.box[1]) * s, Vector2(a.box[2] - a.box[0], a.box[3] - a.box[1]) * s).intersection(c)
 		if r.has_area(): draw_rect(r, Color(HUE[a.kind], 1.0 if known or a.kind == "water" else 0.35))
+	var pts := PackedVector2Array()
+	pts.resize(4)
 	for p: Dictionary in _places:
-		var known: bool = state.found.has(p.ward)
-		var pts := PackedVector2Array()
+		var src: PackedVector2Array = p.pts
 		var out := false
-		for q: Vector2 in p.pts:
-			pts.append(_to(q, c))
-			out = out or not c.has_point(pts[-1])
+		for k in 4:
+			var pt := orig + src[k] * s
+			if not c.has_point(pt):
+				out = true
+				break
+			pts[k] = pt
 		if out: continue
-		var hue := Color("8d9089") if p.wall else (Color("a5543c") if p.great else Color("6d6a5f"))
-		if known: draw_colored_polygon(pts, hue)
-		else: draw_polyline(pts, Color(hue, 0.28), 1.0)
-	_marks(c)
+		if state.found.has(p.ward): draw_colored_polygon(pts, p.hue)
+		else: draw_polyline(pts, p.hue_dim, 1.0)
+	_marks(c, s, orig)
+	var quiet: Array = game.world.site.chart.quiet
+	var label_rect := c.grow(-30)
 	for d: Dictionary in game.world.plan.districts:
-		var at_ := _to(Vector2((d.box[0] + d.box[2]) * 0.5, d.box[1] + 9.0), c)
-		if not d.name in game.world.site.chart.quiet and c.grow(-30).has_point(at_): txt(at_, d.name, 15, Color(PAPER, 1.0 if state.found.has(d.name) else 0.75), BOLD, 1, true)
+		var at_ := orig + Vector2((d.box[0] + d.box[2]) * 0.5, d.box[1] + 9.0) * s
+		if not d.name in quiet and label_rect.has_point(at_): txt(at_, d.name, 15, Color(PAPER, 1.0 if state.found.has(d.name) else 0.75), BOLD, 1, true)
 	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
 	_zooms = [[Rect2(c.end.x - 44, c.position.y + 10, 34, 34), 1.4], [Rect2(c.end.x - 44, c.position.y + 48, 34, 34), 1.0 / 1.4]]
 	for i in 2:
@@ -492,11 +575,15 @@ func _found(p: Vector2, wide: float, most: float) -> void:
 		txt(Vector2(box.end.x - 10, box.position.y + 23), "%s%d m" % [_finds[i][1] + "   " if width(_finds[i][0], 16, BOLD) + width(_finds[i][1], 13, BOLD) < wide - 100 and _finds[i][1] != "" else "", roundi(_finds[i][2].distance_to(me))], 13, ink if i == pick else MUTE, BOLD, 2)
 
 
-func _marks(c: Rect2) -> void:
+func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
+	if scale_ < 0.0:
+		scale_ = c.size.x / 366.0 * zoom
+		orig = c.get_center() - middle * scale_
 	var state: RefCounted = game.state
+	var inner := c.grow(-4)
 	var dot := func(p: Vector3, draw: Callable) -> void:
-		var q := _to(Vector2(p.x, p.z), c)
-		if c.grow(-4).has_point(q): draw.call(q)
+		var q := orig + Vector2(p.x, p.z) * scale_
+		if inner.has_point(q): draw.call(q)
 	for kind: Array in [["hide", JADE], ["barrel", JADE], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
 		var list: Array = game.marks.of(kind[0])
 		for i in list.size():
@@ -557,8 +644,8 @@ func _marks(c: Rect2) -> void:
 		txt(q + Vector2(0, 5), "T", 13, INK, BOLD, 1))
 	var way: PackedVector3Array = game.guide.route
 	for i in range(1, way.size()):
-		var a := _to(Vector2(way[i - 1].x, way[i - 1].z), c)
-		var b := _to(Vector2(way[i].x, way[i].z), c)
+		var a := orig + Vector2(way[i - 1].x, way[i - 1].z) * scale_
+		var b := orig + Vector2(way[i].x, way[i].z) * scale_
 		if c.has_point(a) and c.has_point(b): draw_line(a, b, GOLD, 3.0, true)
 	var to: Dictionary = game.guide.target()
 	if game.missions.two_roads():
@@ -574,7 +661,7 @@ func _marks(c: Rect2) -> void:
 		diamond(q, 9, GOLD, true)
 		txt(q + Vector2(15, 5), to.name if to.name else "Mission", 14, GOLD, BOLD, 0, true))
 	var me: Vector3 = game.player.global_position
-	var q := _to(Vector2(me.x, me.z), c)
+	var q := orig + Vector2(me.x, me.z) * scale_
 	if c.has_point(q):
 		draw_set_transform(q, -game.player.yaw)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -12), Vector2(8, 9), Vector2(0, 5), Vector2(-8, 9)]), Color.WHITE)
@@ -777,6 +864,8 @@ func _take_way(id: String, way: String) -> void:
 	game.missions.follow(id)
 	game.state.tracked = ""
 	game.guide.look()
+	_dirty = true
+	if visible: queue_redraw()
 	game.cues.play("choose")
 
 

@@ -15,53 +15,65 @@ const BANK:={
 	"floor":[.346,41.,52.,.67,.8,.33],
 	"edge":[.098,76.,225.,.43,.16,.28],
 }
-var waves:={}
-var voices: Array[AudioStreamPlayer]=[]
-var turn:=0
+static var _pitches := PackedFloat32Array([1.03, .967, .99, 1.052, .952, 1.0])
+var waves: Dictionary = {}
+var voices: Array[AudioStreamPlayer] = []
+var turn: int = 0
 
 func prepare(owner: Node) -> void:
 	for i in 5:
-		var voice:=AudioStreamPlayer.new()
-		voice.bus=&"World"
+		var voice := AudioStreamPlayer.new()
+		voice.bus = &"World"
 		owner.add_child(voice)
 		voices.append(voice)
-	for key in BANK:
-		waves[key]=make(BANK[key],key.hash())
+	for key: String in BANK:
+		waves[key] = make(BANK[key], key.hash())
 
-func make(row:Array, seed_value:int) -> AudioStreamWAV:
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=seed_value
-	var pcm:=PackedByteArray()
-	var count:=ceili(float(row[0])*RATE)
-	pcm.resize(count*2)
-	var previous:=.0
-	var mid:=.0
-	var ring:=.0
+func make(row: Array, seed_value: int) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var tail: float = row[0]
+	var decay: float = row[1]
+	var freq: float = row[2]
+	var snap_amp: float = row[3]
+	var chest_amp: float = row[4]
+	var cloth_amp: float = float(row[5]) * 2.26
+	var inv_rate: float = 1.0 / float(RATE)
+	var cloth_k: float = -3.8 / tail
+	var thud_k: float = -4.86 / tail
+	var fade_start: float = .691 * tail
+	var count: int = ceili(tail * float(RATE))
+	var pcm := PackedByteArray()
+	pcm.resize(count * 2)
+	var previous: float = .0
+	var mid: float = .0
+	var ring: float = .0
 	for i in count:
-		var t:=float(i)/RATE
-		var n:=rng.randf_range(-1.,1.)
-		var snap:float=(n-.68*previous)*row[3]*exp(-row[1]*t)
-		previous=n
-		mid=lerpf(mid,n,.365)
-		ring=lerpf(ring,mid,.116)
-		var cloth:float=(mid-ring)*row[5]*2.26*exp(-t*3.8/row[0])
-		var phase:float=TAU*(row[2]*t+.78*(1.-exp(-124.*t)))
-		var thud:float=(sin(phase)+.276*sin(phase*2.63)+ring*.54)*row[4]*exp(-4.86*t/row[0])
-		var env:float=smoothstep(.0,.00086,t)*(1.-smoothstep(.691*row[0],row[0],t))
-		pcm.encode_s16(i*2,roundi(28400.*env*tanh(snap+cloth+thud)))
-	var sample:=AudioStreamWAV.new()
-	sample.mix_rate=RATE
-	sample.data=pcm
-	sample.format=AudioStreamWAV.FORMAT_16_BITS
+		var t: float = float(i) * inv_rate
+		var n: float = rng.randf_range(-1., 1.)
+		var snap: float = (n - .68 * previous) * snap_amp * exp(-decay * t)
+		previous = n
+		mid = lerpf(mid, n, .365)
+		ring = lerpf(ring, mid, .116)
+		var cloth: float = (mid - ring) * cloth_amp * exp(cloth_k * t)
+		var phase: float = TAU * (freq * t + .78 * (1. - exp(-124. * t)))
+		var thud: float = (sin(phase) + .276 * sin(phase * 2.63) + ring * .54) * chest_amp * exp(thud_k * t)
+		var env: float = smoothstep(.0, .00086, t) * (1. - smoothstep(fade_start, tail, t))
+		pcm.encode_s16(i * 2, roundi(28400. * env * tanh(snap + cloth + thud)))
+	var sample := AudioStreamWAV.new()
+	sample.mix_rate = RATE
+	sample.data = pcm
+	sample.format = AudioStreamWAV.FORMAT_16_BITS
 	return sample
 
-func play(kind:String,db:float) -> void:
-	if voices.is_empty():return
-	var p:=voices[turn%voices.size()]
-	p.stream=waves[kind]
-	p.volume_db=clampf(db,-28.,-5.)
-	p.pitch_scale=[1.03,.967,.99,1.052,.952,1.0][turn%6]
-	turn+=1
+func play(kind: String, db: float) -> void:
+	var n: int = voices.size()
+	if n == 0: return
+	var p: AudioStreamPlayer = voices[turn % n]
+	p.stream = waves[kind]
+	p.volume_db = clampf(db, -28., -5.)
+	p.pitch_scale = _pitches[turn % 6]
+	turn += 1
 	p.play()
 
 func strike_kind(form:String) -> String:

@@ -1,11 +1,27 @@
 // node pack.mjs EXPORT EMPTY_FOLDER [--lean]
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { open, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { brotliCompressSync, constants } from 'node:zlib'
+import { promisify } from 'node:util'
+import { brotliCompress, constants } from 'node:zlib'
 
 const CHUNK = 16 * 1024 * 1024
+const CHUNK_WORKERS = 4
+const compressBrotli = promisify(brotliCompress)
+
+function brotliOptions(name, byteLength) {
+  const isText = name.endsWith('.js')
+  const highRatio = isText || name.endsWith('.wasm')
+  return {
+    params: {
+      [constants.BROTLI_PARAM_QUALITY]: highRatio ? 6 : 4,
+      [constants.BROTLI_PARAM_SIZE_HINT]: byteLength,
+      [constants.BROTLI_PARAM_MODE]: isText ? constants.BROTLI_MODE_TEXT : constants.BROTLI_MODE_GENERIC
+    }
+  }
+}
+
 // Godot 4.7.2's progress wrapper discards the read promise. A broken stream
 // then leaves startGame pending forever, even when the courier gives up.
 // Returning it lets ReadableStream propagate failures to the engine and shell.
@@ -26,42 +42,51 @@ export function connectAudio(js) {
 export async function pack(source, page, lean = false) {
   mkdirSync(page, { recursive: true })
   if (readdirSync(page).length) throw new Error('Pack into an empty folder')
-  function put(name, bytes) {
+  async function put(name, data) {
+    const bytes = typeof data === 'string' ? Buffer.from(data) : data
     const file = join(page, name)
-    if (!lean || name === 'index.html') writeFileSync(file, bytes)
-    if (name !== 'index.html') writeFileSync(file + '.br', brotliCompressSync(bytes, {
-      params: { [constants.BROTLI_PARAM_QUALITY]: 4 }
-    }))
+    if (!lean || name === 'index.html') await writeFile(file, bytes)
+    if (name !== 'index.html') {
+      const compressed = await compressBrotli(bytes, brotliOptions(name, bytes.byteLength))
+      await writeFile(file + '.br', compressed)
+    }
   }
-  put('index.js', Buffer.from(connectAudio(trackFailures(readFileSync(join(source, 'index.js'), 'utf8')))))
-  // Wanderlust's single-thread bridge belongs only on the final mix.
-  const mix = 'index.audio.worklet.js'
-  put(mix, Buffer.concat([readFileSync(new URL('bridge.js', import.meta.url)), readFileSync(join(source, mix))]))
-  for (const name of ['index.html', 'index.wasm', 'index.audio.position.worklet.js',
-    'index.icon.png', 'index.apple-touch-icon.png', 'index.png']) {
-    put(name, readFileSync(join(source, name)))
-  }
-  for (const name of ['renderer.js', 'courier.js', 'steady.js']) put(name, readFileSync(new URL(name, import.meta.url)))
+  const smallFiles = [
+    ['index.js', Buffer.from(connectAudio(trackFailures(readFileSync(join(source, 'index.js'), 'utf8'))))],
+    // Wanderlust's single-thread bridge belongs only on the final mix.
+    ['index.audio.worklet.js', Buffer.concat([
+      readFileSync(new URL('bridge.js', import.meta.url)),
+      readFileSync(join(source, 'index.audio.worklet.js'))
+    ])],
+    ...['index.html', 'index.wasm', 'index.audio.position.worklet.js',
+      'index.icon.png', 'index.apple-touch-icon.png', 'index.png'].map(name => [name, readFileSync(join(source, name))]),
+    ...['renderer.js', 'courier.js', 'steady.js'].map(name => [name, readFileSync(new URL(name, import.meta.url))])
+  ]
+  await Promise.all(smallFiles.map(([name, bytes]) => put(name, bytes)))
+
   const path = join(source, 'index.pck'), size = statSync(path).size
   if (!size) throw new Error('Empty game pack')
-  const pieces = [], file = await open(path)
+  const pieces = [], pending = new Set(), file = await open(path)
   try {
-    const buffer = Buffer.alloc(CHUNK)
     for (let offset = 0; offset < size;) {
       const name = `index.pck.${String(pieces.length).padStart(2, '0')}`
       const count = Math.min(CHUNK, size - offset)
+      const buffer = Buffer.allocUnsafe(count)
       let got = 0
       while (got < count) {
         const { bytesRead } = await file.read(buffer, got, count - got)
         if (!bytesRead) throw new Error('Truncated game pack')
         got += bytesRead
       }
-      put(name, buffer.subarray(0, count))
       pieces.push([name, count])
       offset += count
+      const job = put(name, buffer).finally(() => pending.delete(job))
+      pending.add(job)
+      if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
     }
+    await Promise.all(pending)
   } finally { await file.close() }
-  put('pieces.js', `window.veilPieces = ${JSON.stringify(pieces)};\n`)
+  await put('pieces.js', `window.veilPieces = ${JSON.stringify(pieces)};\n`)
   return pieces
 }
 

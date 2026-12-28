@@ -51,10 +51,21 @@ const Interface := preload("res://ui/interface.gd")
 const Person := preload("res://people/person.gd")
 const Places := preload("res://places/places.gd")
 const Travel := preload("res://places/travel.gd")
+const Traces := preload("res://game/sets/traces.gd")
+const Yard := preload("res://game/player/yard.gd")
+const StoneFord := preload("res://game/stone_ford.gd")
+const Frontier := preload("res://game/frontier.gd")
+const RiverLessons := preload("res://game/river_lessons.gd")
+const Winter := preload("res://game/winter.gd")
+const Yunjing := preload("res://game/yunjing.gd")
+const Squad := preload("res://game/sets/squad.gd")
 
 const WORLD := "res://world/world.gd"
 const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
+const INV_CELL := 0.25
+const LEARN_KINDS := ["chest", "hide", "barrel", "hideout", "drum", "ladder", "notice", "pray", "trader"]
+const LEARN_PLACES := ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]
 ## Keys that a lesson can end with. See lessons.gd.
 const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "heal", "wheel", "bag", "aim", "goggles", "glass"]
 ## What the hands can take up, in the order of the keys 1 to 6.
@@ -202,8 +213,14 @@ var endings: Array[String] = []
 var endings_too := false
 var telling := {}
 
-var _near: Dictionary[Vector2i, Array] = {}
-const EMPTY_CELL := []
+var _near: Dictionary[int, Array] = {}
+var _near_active: Array[Array] = []
+var _near_pool: Array[Array] = []
+var _ray_query := PhysicsRayQueryParameters3D.new()
+var _space: PhysicsDirectSpaceState3D
+var _country: Variant = null
+var _inv_tps := 1.0 / 60.0
+var _drop_marked: Array = []
 var _frame := 0
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
@@ -245,6 +262,7 @@ class CampaignWatch extends "res://game/watch/watch.gd":
 
 func _ready() -> void:
 	if not _artwork_ready(): return
+	_inv_tps = 1.0 / float(Engine.physics_ticks_per_second)
 	get_tree().auto_accept_quit = false
 	Settings.make_buses()
 	if testing: Saves.apart = "test_"
@@ -291,6 +309,7 @@ func raise_world(id: String, told := Callable()) -> void:
 		cues.leave_world()
 		remove_child(world)
 		world.free()
+		_space = null
 	# Until a place's walkable map has been baked there is only the greybox.
 	var site: Dictionary = Places.row(id)
 	var real: bool = not greybox and site.navigation.all(func(path: String) -> bool: return ResourceLoader.exists(path))
@@ -308,6 +327,7 @@ func raise_world(id: String, told := Callable()) -> void:
 	NavigationServer3D.map_force_update(world.navigation_map)
 	ways = Ways.new(world.navigation_map, Places.box(site.inside))
 	if not greybox and not site.ground.is_empty(): ways.lay_out(load(site.navigation[0]))
+	_country = world.get("country")
 	if ui: settings.apply(get_viewport(), world)
 
 
@@ -390,6 +410,10 @@ func begin(data: Dictionary) -> void:
 	_after_tale = ""
 	spoken.clear()
 	notices.clear()
+	for arr: Array in _near_active:
+		arr.clear()
+		_near_pool.append(arr)
+	_near_active.clear()
 	_near.clear()
 	_taken = -1.0
 	_set_clock()
@@ -407,7 +431,7 @@ func begin(data: Dictionary) -> void:
 	reach = Reach.new()
 	scenes = Scenes.new()
 	cinema = Cinema.new()
-	traces = preload("res://game/sets/traces.gd").new()
+	traces = Traces.new()
 	stage.add_child(traces)
 	traces.game = self
 	remarks = Remarks.new(self)
@@ -429,13 +453,13 @@ func begin(data: Dictionary) -> void:
 	_using = {}
 	healing = Healing.new(self)
 	training = Training.new(self)
-	yard = preload("res://game/player/yard.gd").new(self)
-	ford = preload("res://game/stone_ford.gd").new(self)
-	missions.frontier = preload("res://game/frontier.gd").new(self)
-	missions.city_lesson = preload("res://game/river_lessons.gd").new(self)
-	missions.winter = preload("res://game/winter.gd").new(self)
-	if not state.missions.get("original_capital",false):
-		missions.capital = preload("res://game/yunjing.gd").new(self)
+	yard = Yard.new(self)
+	ford = StoneFord.new(self)
+	missions.frontier = Frontier.new(self)
+	missions.city_lesson = RiverLessons.new(self)
+	missions.winter = Winter.new(self)
+	if not state.missions.get("original_capital", false):
+		missions.capital = Yunjing.new(self)
 	regard = Regard.new()
 	regard.setup(self)
 	goggles = Goggles.new()
@@ -581,11 +605,11 @@ func _physics_process(dt: float) -> void:
 		_act_card += dt
 		if _act_card >= 4.5: turn_tale()
 		return
-	if _impact_age >= 0.0: _advance_impact(1.0 / Engine.physics_ticks_per_second)
+	if _impact_age >= 0.0: _advance_impact(_inv_tps)
 	if page == "talk" and not _closing: view.tick(dt)
 	# Leave room for the landing and for the partner to clear the
 	# marks before an ending replaces them with the cast of the film.
-	if page == "" and not endings.is_empty() and not yard.live() and not bolts.lesson.live() and not fight.busy() and not watch.hunted() and not player.gone and player.doing in ["", "sit", "ride"]:
+	if page == "" and not endings.is_empty() and not yard.live() and not bolts.lesson.live() and not fight.busy() and not watch.hunted() and not player.gone and (player.doing == "" or player.doing == "sit" or player.doing == "ride"):
 		for i in range(endings.size() - 1, -1, -1): tales.push_front(endings[i])
 		endings.clear()
 	# The title of an Act does not come before the end of the last.
@@ -625,7 +649,7 @@ func _physics_process(dt: float) -> void:
 		encounters.tick(dt)
 	doors.tick(dt)
 	bolts.tick(dt)
-	_reaction_time(1.0 / Engine.physics_ticks_per_second)
+	_reaction_time(_inv_tps)
 	rifle.tick(dt)
 	throwing.tick(dt)
 	view.tick(dt)
@@ -715,25 +739,45 @@ func _strike_hour(h: int) -> void:
 		22, 0, 2: cues.play("watch_beat")
 
 
+func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: bool, phase: int) -> void:
+	for who: Variant in list:
+		if not is_instance_valid(who) or who.is_queued_for_deletion(): continue
+		var pos: Vector3 = who.global_position
+		var away: float = pos.distance_to(at)
+		who.away = away
+		if not who.visible: continue
+		var key: int = ((floori(pos.x * INV_CELL) + 32768) << 16) + (floori(pos.z * INV_CELL) + 32768)
+		var bucket: Variant = _near.get(key)
+		if bucket != null:
+			(bucket as Array).append(who)
+		else:
+			var arr: Array = _near_pool.pop_back() if not _near_pool.is_empty() else []
+			arr.append(who)
+			_near[key] = arr
+			_near_active.append(arr)
+		if framed and pos.distance_squared_to(focus) < 64.0:
+			who.person.detail(0)
+		elif (phase + who.id) % 10 == 0:
+			who.person.detail(0 if away < 22.0 or (zoomed and away < 130.0) else (1 if away < 70.0 else 2))
+
+
 func _sort_near() -> void:
+	for arr: Array in _near_active:
+		arr.clear()
+		_near_pool.append(arr)
+	_near_active.clear()
 	_near.clear()
 	var framed: bool = player.scoped and ford != null and ford.on_ridge()
 	var focus: Vector3 = world.place("farm_yard").at if framed else Vector3.ZERO
-	var at := player.global_position
+	var at: Vector3 = player.global_position
 	var zoomed: bool = player.scoped or glass_up > 0
-	var phase := int(_frame / 3.0)
-	for list: Array in [watch.guards, crowd.people, court.six, court.folk, scenes.people(), riding.folk]:
-		for who: Variant in list:
-			if not is_instance_valid(who) or who.is_queued_for_deletion(): continue
-			var pos: Vector3 = who.global_position
-			who.away = pos.distance_to(at)
-			if not who.visible: continue
-			var cell := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
-			if _near.has(cell): _near[cell].append(who)
-			else: _near[cell] = [who]
-			if framed and pos.distance_squared_to(focus) < 64.0:
-				who.person.detail(0)
-			elif (phase + who.id) % 10 == 0: who.person.detail(0 if who.away < 22.0 or (zoomed and who.away < 130.0) else (1 if who.away < 70.0 else 2))
+	var phase: int = int(_frame / 3.0)
+	_sort_list(watch.guards, at, framed, focus, zoomed, phase)
+	_sort_list(crowd.people, at, framed, focus, zoomed, phase)
+	_sort_list(court.six, at, framed, focus, zoomed, phase)
+	_sort_list(court.folk, at, framed, focus, zoomed, phase)
+	_sort_list(scenes.people(), at, framed, focus, zoomed, phase)
+	_sort_list(riding.folk, at, framed, focus, zoomed, phase)
 
 
 func _weigh() -> void:
@@ -745,36 +789,39 @@ func _weigh() -> void:
 
 ## What the opening waits for, written down as it happens.
 func _teach(dt := 0.1) -> void:
+	var p_pos: Vector3 = player.global_position
+	var facts: Dictionary = state.facts
 	# Entering the city once, hearing unrelated chatter or hiding earlier
 	# in a field cannot stand in for either half of the queue lesson.
-	if missions.step_of("barrow").get("id","") == "crowd" and disguise.blended and not player.armed and player.wields == "" and player.velocity.length_squared() < .4 and player.doing == "":
+	if missions.step_of("barrow").get("id", "") == "crowd" and disguise.blended and not player.armed and player.wields == "" and player.velocity.length_squared() < .4 and player.doing == "":
 		var at: Variant = gossip.place_of("market_queue")
-		if at != null and player.global_position.distance_to(at) <= 3.8:
+		if at != null and p_pos.distance_squared_to(at) <= 14.44:
 			_blending += dt
-			if _blending >= 1.4: state.facts["market.hidden"] = true
+			if _blending >= 1.4: facts["market.hidden"] = true
 		else: _blending = 0.0
 	else: _blending = 0.0
-	var did := func(what: String) -> void: state.facts["did." + what] = true
 	if player.scoped:
-		did.call("scoped")
+		facts["did.scoped"] = true
 		var who: Node3D = view.who_in_sight()
 		if who and who.up():
-			did.call("named")
-			if who.is_in_group("figures"): state.facts["seen." + who.row.id] = true
+			facts["did.named"] = true
+			if who.is_in_group("figures"): facts["seen." + who.row.id] = true
 			scenes.looked_at(who)
-	if "townsman" in state.clothes: did.call("coat")
+	if "townsman" in state.clothes: facts["did.coat"] = true
 	if state.worn != "field":
-		if not player.armed: did.call("stowed")
-		if disguise.blended: did.call("blended")
+		if not player.armed: facts["did.stowed"] = true
+		if disguise.blended: facts["did.blended"] = true
 		if disguise.offence < 0.1 and not state.know("did.passed"):
-			for g: Node3D in around(player.global_position, 7.0):
-				if g.is_in_group("watch") and g.up() and clear(g.eye(), player.chest()):
-					did.call("passed")
+			var p_chest: Vector3 = player.chest()
+			for g: Node3D in around(p_pos, 7.0):
+				if g.is_in_group("watch") and g.up() and clear(g.eye(), p_chest):
+					facts["did.passed"] = true
 					break
-	if player.global_position.y < 2.0: did.call("down")
-	if not state.heard.is_empty(): did.call("listened")
-	var stone: Dictionary = world.place("roadside_shrine")
-	if not stone.is_empty() and stone.at.distance_to(player.global_position) < 6.0 and state.know("shrine.told"): state.facts["shrine.found"] = true
+	if p_pos.y < 2.0: facts["did.down"] = true
+	if not state.heard.is_empty(): facts["did.listened"] = true
+	if state.know("shrine.told"):
+		var stone: Dictionary = world.place("roadside_shrine")
+		if not stone.is_empty() and stone.at.distance_squared_to(p_pos) < 36.0: facts["shrine.found"] = true
 
 
 func _learn_places() -> void:
@@ -782,30 +829,36 @@ func _learn_places() -> void:
 	if not state.found.has(ward):
 		state.found[ward] = true
 		ui.enter_ward(ward)
-	var at := player.global_position
-	for kind: String in ["chest", "hide", "barrel", "hideout", "drum", "ladder", "notice", "pray", "trader"]:
+	var at: Vector3 = player.global_position
+	var found: Dictionary = state.found
+	for kind: String in LEARN_KINDS:
 		var list: Array = marks.of(kind)
-		for i in list.size():
-			if list[i].at.distance_to(at) < (45.0 if kind in ["hide", "barrel"] else 22.0): state.found["%s %d" % [kind, i]] = true
+		var r2: float = 2025.0 if (kind == "hide" or kind == "barrel") else 484.0
+		for i: int in list.size():
+			if list[i].at.distance_squared_to(at) < r2: found["%s %d" % [kind, i]] = true
 	for m: Dictionary in marks.of("perch"):
-		if m.at.distance_to(at) < 14.0 and not state.found.has("perch " + str(m.id)):
-			state.found["perch " + str(m.id)] = true
+		if m.at.distance_squared_to(at) < 196.0 and not found.has("perch " + str(m.id)):
+			found["perch " + str(m.id)] = true
 			note("Sniping spot found: %s. It is on your map." % m.name)
-	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
+	for id: String in LEARN_PLACES:
 		var p: Dictionary = world.place(id)
-		if not p.is_empty() and p.at.distance_to(at) < 35.0: state.found["place " + id] = true
+		if not p.is_empty() and p.at.distance_squared_to(at) < 1225.0: found["place " + id] = true
 
 
 # ----------------------------------------------------------- asked for by all
 
 ## Metres over the ground there: the streets lie at 0, the country does not.
 func over(p: Vector3) -> float:
-	var land: Variant = world.get("country")
-	return p.y - (land.height(p.x, p.z) if land else 0.0)
+	return p.y - (_country.height(p.x, p.z) if _country else 0.0)
 
 
 func ray(a: Vector3, b: Vector3, mask: int) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, mask))
+	if _space == null:
+		_space = get_world_3d().direct_space_state
+	_ray_query.from = a
+	_ray_query.to = b
+	_ray_query.collision_mask = mask
+	return _space.intersect_ray(_ray_query)
 
 
 func clear(a: Vector3, b: Vector3) -> bool:
@@ -814,7 +867,7 @@ func clear(a: Vector3, b: Vector3) -> bool:
 
 ## Share of the player that can be seen from a point.
 func exposure(from: Vector3) -> float:
-	var at := player.global_position
+	var at: Vector3 = player.global_position
 	var much := 0.0
 	if clear(from, player.eye()): much += 0.4
 	if clear(from, player.chest()): much += 0.4
@@ -824,23 +877,35 @@ func exposure(from: Vector3) -> float:
 
 func light_at(p: Vector3) -> float:
 	var light: float = world.light_at(p)
-	if world.night < 0.4: return light
-	for g: Node3D in around(p, 7.0):
+	if world.night < 0.4 or light >= 0.9: return light
+	var max_d: float = minf(7.0, (0.9 - light) * 8.0)
+	if max_d <= 0.0: return light
+	var max_d2: float = max_d * max_d
+	for g: Node3D in around(p, max_d):
 		if not g.is_in_group("watch") or not g.lantern or not g.lantern.visible: continue
-		var carried := 0.9 - g.global_position.distance_to(p) / 8.0
-		if carried > light and clear(g.lantern.global_position, p): light = carried
+		var d2: float = g.global_position.distance_squared_to(p)
+		if d2 >= max_d2: continue
+		var carried: float = 0.9 - sqrt(d2) * 0.125
+		if carried > light and clear(g.lantern.global_position, p):
+			light = carried
+			max_d = (0.9 - light) * 8.0
+			max_d2 = max_d * max_d
 	return light
 
 
 func around(at: Vector3, reach_: float) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	var n := ceili(reach_ / CELL)
-	var c := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+	var n: int = ceili(reach_ * INV_CELL)
+	var cx: int = floori(at.x * INV_CELL) + 32768
+	var cz: int = floori(at.z * INV_CELL) + 32768
 	# Keep the extra cells: walkers may have moved since the last sort.
-	var squared := reach_ * reach_
-	for x in range(c.x - n, c.x + n + 1):
-		for z in range(c.y - n, c.y + n + 1):
-			for who: Variant in _near.get(Vector2i(x, z), EMPTY_CELL):
+	var squared: float = reach_ * reach_
+	for x: int in range(cx - n, cx + n + 1):
+		var row_key: int = x << 16
+		for z: int in range(cz - n, cz + n + 1):
+			var bucket: Variant = _near.get(row_key + z)
+			if bucket == null: continue
+			for who: Variant in (bucket as Array):
 				if is_instance_valid(who) and not who.is_queued_for_deletion() and who.global_position.distance_squared_to(at) <= squared: out.append(who)
 	return out
 
@@ -866,8 +931,8 @@ func dress_tang(p: Node3D, outfit: String) -> void:
 		p.wear(outfit)
 		return
 	var m: Dictionary = state.missions
-	var wrapped: bool = not m.get("before_field_ride",false) and not missions.done("open_hand") and not state.know("has.rifle") and not missions.done("thunder")
-	preload("res://game/sets/squad.gd").on_road(p, outfit, wrapped)
+	var wrapped: bool = not m.get("before_field_ride", false) and not missions.done("open_hand") and not state.know("has.rifle") and not missions.done("thunder")
+	Squad.on_road(p, outfit, wrapped)
 
 
 func set_lamp(i: int, lit: bool) -> void:
@@ -916,11 +981,11 @@ func home_at() -> Vector3:
 ## Among the Tians, in the yard or in the house.
 func at_the_farm() -> bool:
 	var yard: Dictionary = world.place("farm_yard")
-	return not yard.is_empty() and not state.know("farm.broken") and player.global_position.distance_to(yard.at) < 18.0
+	return not yard.is_empty() and not state.know("farm.broken") and player.global_position.distance_squared_to(yard.at) < 324.0
 
 
 func at_home() -> bool:
-	return state.base >= 0 and player.global_position.distance_to(home_at()) < 7.0
+	return state.base >= 0 and player.global_position.distance_squared_to(home_at()) < 49.0
 
 
 func note(text: String) -> void:
@@ -928,15 +993,17 @@ func note(text: String) -> void:
 		for action: String in Controls.ACTIONS:
 			if "{" + action + "}" in text:
 				text = text.replace("{" + action + "}", Controls.hint(action))
-	if notices.any(func(n: Dictionary) -> bool: return n.text == text): return
+	for n: Dictionary in notices:
+		if n.text == text: return
 	notices.append({"text": text, "left": 2.4 + text.length() * 0.035})
 	if notices.size() > 10: notices.pop_front()
 
 
 func say(who: Node3D, text: String, carries: float) -> void:
 	if who.is_in_group("watch") and who.shouting_shock: carries = 45.0
-	if player.gone or who.global_position.distance_to(player.global_position) > carries: return
-	spoken = spoken.filter(func(s: Dictionary) -> bool: return s.who != who)
+	if player.gone or who.global_position.distance_squared_to(player.global_position) > carries * carries: return
+	for i in range(spoken.size() - 1, -1, -1):
+		if spoken[i].who == who: spoken.remove_at(i)
 	spoken.append({"who": who, "text": text, "left": 1.4 + text.length() * 0.055})
 	if spoken.size() > 3: spoken.pop_front()
 
@@ -1166,27 +1233,40 @@ func _ask(w: PackedStringArray) -> bool:
 		"home": return at_home()
 		"indoors": return world.indoors(at) if world.has_method("indoors") else false
 		"low": return player.low()
-		"alone": return not around(at, 25.0).any(func(o: Node3D) -> bool: return o.up())
+		"alone":
+			for o: Node3D in around(at, 25.0):
+				if o.up(): return false
+			return true
 	if player.gone: return false
-	if w.size() == 4 and w[0] == "near": return Vector2(at.x - w[1].to_float(), at.z - w[2].to_float()).length() < w[3].to_float()
+	if w.size() == 4 and w[0] == "near":
+		var dx: float = at.x - w[1].to_float()
+		var dz: float = at.z - w[2].to_float()
+		var r: float = w[3].to_float()
+		return dx * dx + dz * dz < r * r
 	if w[1] == "evidence":
 		var chest: Variant = find({"evidence": true})
-		return chest != null and at.distance_to(chest) < w[2].to_float()
+		var r: float = w[2].to_float()
+		return chest != null and at.distance_squared_to(chest) < r * r
 	if w[0] == "vantage": return _overlooks(w[1], w[2])
-	if w[0] in ["above", "aboard"]:
+	if w[0] == "above" or w[0] == "aboard":
 		var under: Dictionary = world.place(w[1])
 		if under.is_empty(): return false
 		if w[0] == "above" and w[1] == "roof_deck_1" and missions.capital and not missions.capital.on_deck(): return false
-		if w[0] == "above": return Vector2(at.x - under.at.x, at.z - under.at.z).length() < w[2].to_float() and at.y - under.at.y > 2.4
+		if w[0] == "above":
+			var dx: float = at.x - under.at.x
+			var dz: float = at.z - under.at.z
+			var r: float = w[2].to_float()
+			return dx * dx + dz * dz < r * r and at.y - under.at.y > 2.4
 		var on: Vector3 = Basis(Vector3.UP, under.yaw).inverse() * (at - under.at)
 		return absf(on.x) < 1.9 and absf(on.z) < 8.0 and at.y > -0.8 and at.y < 2.6
 	# Knocked out and not awake again, on his shoulder, or his captive already.
-	if w[0] in ["out", "carrying"]:
+	if w[0] == "out" or w[0] == "carrying":
 		var whom: Node3D = court.who(w[1])
 		if whom == null: return false
 		return state.know("captive." + w[1]) or player.carrying == whom or w[0] == "out" and whom.life == whom.Life.OUT
 	var to: Variant = find({"who": w[1]} if court.who(w[1]) else ({"perch": w[1]} if not perch(w[1]).is_empty() else {"place": w[1]}))
-	return to != null and at.distance_to(to) < w[2].to_float()
+	var r_to: float = w[2].to_float()
+	return to != null and at.distance_squared_to(to) < r_to * r_to
 
 
 func perch(id: String) -> Dictionary:
@@ -1199,15 +1279,20 @@ func perch(id: String) -> Dictionary:
 func _company(many: int) -> Variant:
 	var best: Variant = null
 	var least := INF
+	var p_pos: Vector3 = player.global_position
 	for who: Node3D in crowd.people:
 		if not who.up() or who.walking(): continue
-		var by: Array = around(who.global_position, 3.0).filter(func(o: Node3D) -> bool: return o.up() and o.is_in_group("townsfolk") and not o.walking())
-		if by.size() < many: continue
+		var count := 0
 		var mid := Vector3.ZERO
-		for o: Node3D in by: mid += o.global_position / by.size()
-		var d: float = mid.distance_to(player.global_position)
+		for o: Node3D in around(who.global_position, 3.0):
+			if o.up() and o.is_in_group("townsfolk") and not o.walking():
+				count += 1
+				mid += o.global_position
+		if count < many: continue
+		mid /= float(count)
+		var d: float = mid.distance_to(p_pos)
 		# Not from one to the next all the time.
-		if _last_company != Vector3.INF and mid.distance_to(_last_company) < 4.0: d -= 15.0
+		if _last_company != Vector3.INF and mid.distance_squared_to(_last_company) < 16.0: d -= 15.0
 		if d < least:
 			least = d
 			best = mid
@@ -1220,18 +1305,30 @@ func _company(many: int) -> Variant:
 ## to what is meant? A few steps off, a wall may be in the way.
 func _overlooks(from: String, whom: String) -> bool:
 	var spot_: Dictionary = perch(from)
-	if not spot_.is_empty() and player.global_position.distance_to(spot_.at) < 3.0: return true
-	var there: Array = []
+	if not spot_.is_empty() and player.global_position.distance_squared_to(spot_.at) < 9.0: return true
+	var p_eye: Vector3 = player.eye()
 	var who: Node3D = court.who(whom)
-	if who and who.up() and who.visible: there.append(who.global_position + Vector3(0, 1.3, 0))
-	for w: Variant in scenes.stages.get(whom, {}).get("who", {}).values(): if is_instance_valid(w) and w.up(): there.append(w.global_position + Vector3(0, 1.3, 0))
-	for t: Variant in scenes.stages.get(whom, {}).get("things", {}).values(): if is_instance_valid(t): there.append(t.global_position + Vector3(0, 0.3, 0))
-	return there.any(func(at: Vector3) -> bool: return at.distance_to(player.eye()) < 320.0 and at.distance_to(player.eye()) > 25.0 and _open_line(at))
+	if who and who.up() and who.visible:
+		var at: Vector3 = who.global_position + Vector3(0, 1.3, 0)
+		var d2: float = at.distance_squared_to(p_eye)
+		if d2 < 102400.0 and d2 > 625.0 and _open_line(at): return true
+	var stage_row: Dictionary = scenes.stages.get(whom, {})
+	for w: Variant in stage_row.get("who", {}).values():
+		if is_instance_valid(w) and w.up():
+			var at: Vector3 = w.global_position + Vector3(0, 1.3, 0)
+			var d2: float = at.distance_squared_to(p_eye)
+			if d2 < 102400.0 and d2 > 625.0 and _open_line(at): return true
+	for t: Variant in stage_row.get("things", {}).values():
+		if is_instance_valid(t):
+			var at: Vector3 = t.global_position + Vector3(0, 0.3, 0)
+			var d2: float = at.distance_squared_to(p_eye)
+			if d2 < 102400.0 and d2 > 625.0 and _open_line(at): return true
+	return false
 
 
 func _open_line(at: Vector3) -> bool:
 	var hit := ray(player.eye(), at, 1)
-	return hit.is_empty() or hit.position.distance_to(at) < 0.6
+	return hit.is_empty() or hit.position.distance_squared_to(at) < 0.36
 
 
 func find(mark: Dictionary) -> Variant:
@@ -1254,8 +1351,13 @@ func find(mark: Dictionary) -> Variant:
 	if mark.has("notice"):
 		# The nearest of them.
 		var best: Variant = null
+		var best_d2 := INF
+		var p_pos: Vector3 = player.global_position
 		for m: Dictionary in marks.of("notice"):
-			if best == null or m.at.distance_to(player.global_position) < best.distance_to(player.global_position): best = m.at
+			var d2: float = m.at.distance_squared_to(p_pos)
+			if d2 < best_d2:
+				best_d2 = d2
+				best = m.at
 		return best
 	if mark.has("evidence"): return state.evidence.get("at")
 	if mark.has("perch"): return perch(mark.perch).get("at")
@@ -1288,15 +1390,19 @@ func errands(at: Vector3) -> Array[Dictionary]:
 	for row: Dictionary in missions.under_way():
 		if not missions.here(row.id) or missions.opens_in(row.id) > 0.0: continue
 		for u: Dictionary in missions.step_of(row.id).get("use", []):
-			var to := task_position(u)
-			if u.get("lock",false) and absf(to.y-at.y)>1.15: continue
-			if Vector2(to.x - at.x, to.z - at.z).length() > float(u.get("reach", 3.0)) or absf(to.y - at.y) > 3.0: continue
+			var to: Vector3 = task_position(u)
+			if u.get("lock", false) and absf(to.y - at.y) > 1.15: continue
+			var reach_r: float = float(u.get("reach", 3.0))
+			var dx: float = to.x - at.x
+			var dz: float = to.z - at.z
+			if dx * dx + dz * dz > reach_r * reach_r or absf(to.y - at.y) > 3.0: continue
 			if u.has("when") and not story.holds(u.when): continue
 			out.append({"label": u.label, "act": _errand.bind(u, row.id), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	if missions.frontier and missions.frontier.missing_coat():
 		var spare: Dictionary = missions.frontier.COAT
-		if at.distance_to(task_position(spare)) < float(spare.reach):
-			out.append({"label":spare.label, "act":_errand.bind(spare), "at":at + Vector3.UP * .6, "weight":.6})
+		var r: float = float(spare.reach)
+		if at.distance_squared_to(task_position(spare)) < r * r:
+			out.append({"label": spare.label, "act": _errand.bind(spare), "at": at + Vector3.UP * .6, "weight": .6})
 	out.append_array(encounters.offers(at))
 	out.append_array(travel.offers(at))
 	return out
@@ -2471,22 +2577,32 @@ func _lower_glass() -> void:
 ## Whoever stands in the middle of the glass for a moment is marked: he shows
 ## on the map and through walls until he is down.
 func _look_through(dt: float) -> void:
-	for who: Variant in marked.keys():
-		if not is_instance_valid(who) or not who.up(): marked.erase(who)
+	if not marked.is_empty():
+		for who: Variant in marked:
+			if not is_instance_valid(who) or not who.up(): _drop_marked.append(who)
+		if not _drop_marked.is_empty():
+			for who: Variant in _drop_marked: marked.erase(who)
+			_drop_marked.clear()
 	if glass_up == 0: return
 	if player.armed or player.doing != "" or player.gone or player.running:
 		_lower_glass()
 		return
 	var best: Node3D
 	var least := deg_to_rad(0.9)
-	for g: Node3D in watch.guards + court.six:
-		if not g.up() or not g.visible or marked.has(g) or g.is_in_group("figures") and state.know("seen." + g.row.id): continue
-		var to: Vector3 = g.global_position + Vector3(0, 1.1, 0) - view.global_position
-		if to.length() > 420.0: continue
-		var off := (-view.global_basis.z).angle_to(to)
-		if off < maxf(least, 0.9 / to.length()) and clear(view.global_position, g.global_position + Vector3(0, 1.4, 0)):
-			best = g
-			least = off
+	var v_pos: Vector3 = view.global_position
+	var v_fwd: Vector3 = -view.global_basis.z
+	for list_idx: int in 2:
+		var list: Array = watch.guards if list_idx == 0 else court.six
+		for g: Node3D in list:
+			if not g.up() or not g.visible or marked.has(g) or (list_idx == 1 and g.is_in_group("figures") and state.know("seen." + g.row.id)): continue
+			var g_pos: Vector3 = g.global_position
+			var to: Vector3 = g_pos + Vector3(0, 1.1, 0) - v_pos
+			var d2: float = to.length_squared()
+			if d2 > 176400.0: continue
+			var off: float = v_fwd.angle_to(to)
+			if off < maxf(least, 0.9 / sqrt(d2)) and clear(v_pos, g_pos + Vector3(0, 1.4, 0)):
+				best = g
+				least = off
 	if best == null or best != _marked_who: _marking = 0.0
 	_marked_who = best
 	if best == null: return

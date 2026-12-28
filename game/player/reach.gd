@@ -27,6 +27,11 @@ var _last_at := -9.0
 var _clock := 0.0
 var _papers: Array[Dictionary] = []
 var _whistled := -9.0
+var _last_scan_pos := Vector3.INF
+var _last_scan_yaw := -999.0
+var _last_scan_doing := ""
+var _last_scan_armed := false
+var _idle_ticks := 0
 ## After one is down, the next who has noticed nothing, and seconds to go for him.
 var next: Node3D
 var next_left := 0.0
@@ -70,11 +75,36 @@ func tick(dt: float) -> void:
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 0.12
+		var p: Node3D = game.player
+		var at: Vector3 = p.global_position
+		var stationary: bool = (not p.gone and p.doing == _last_scan_doing and p.armed == _last_scan_armed
+			and at.distance_squared_to(_last_scan_pos) < 0.0025 and absf(p.yaw - _last_scan_yaw) < 0.08
+			and not grab.on() and not p.carrying and game.chests.borne.is_empty() and not game.riding.mounted()
+			and not game.fight.on() and not game.fight.busy() and not game.watch.hunted() and game.brawls.fighters.is_empty()
+			and game.around(at, 5.5).is_empty())
+		if stationary and _idle_ticks < 2:
+			_idle_ticks += 1
+			return
+		_idle_ticks = 0
+		_last_scan_pos = at
+		_last_scan_yaw = p.yaw
+		_last_scan_doing = p.doing
+		_last_scan_armed = p.armed
 		look()
 
 
 ## What E still does while somebody fights him.
 const AWAY := ["Climb", "Open the gate", "Shut the gate", "Hide in the", "Jump onto", "Get on", "Untie", "Steal the", "Drive the"]
+
+
+static func _is_away_label(label: String) -> bool:
+	for w: String in AWAY:
+		if label.begins_with(w): return true
+	return false
+
+
+static func _close(q: Vector3, at: Vector3, r: float = 3.0) -> bool:
+	return absf(q.x - at.x) < r and absf(q.z - at.z) < r and absf(q.y - at.y) < r
 
 
 func look() -> void:
@@ -113,9 +143,10 @@ func look() -> void:
 	# In a fight E finishes. Beside that it only gets him away: nobody pays,
 	# reads or sits down with a man's fist in his face.
 	var fights: bool = game.fight.on()
+	var p_mid: Vector3 = p.global_position + Vector3(0, 0.6, 0)
 	for o in _offers():
-		if fights and not o.get("away", AWAY.any(func(w: String) -> bool: return o.label.begins_with(w))): continue
-		var d: float = o.at.distance_to(p.global_position + Vector3(0, 0.6, 0)) * o.get("weight", 1.0)
+		if fights and not o.get("away", _is_away_label(o.label)): continue
+		var d: float = o.at.distance_to(p_mid) * float(o.get("weight", 1.0))
 		# What the mission waits for comes before a bench or a gate.
 		if wanted(o): d = d * 0.35 - 2.0
 		if d < best:
@@ -132,10 +163,10 @@ func wanted(o: Dictionary) -> bool:
 		"paper": return o.label == "Read: " + g.does
 		"talk":
 			if not o.label.begins_with("Speak to"): return false
-			if g.has("who") and is_instance_valid(g.who): return o.get("who")==g.who
-			return o.at.distance_to(g.at) < 1.6
+			if g.has("who") and is_instance_valid(g.who): return o.get("who") == g.who
+			return o.at.distance_squared_to(g.at) < 2.56
 		"deal": return o.has("who") and o.who == g.get("who")
-		"body": return o.label in ["Search the body", "Carry the body"]
+		"body": return o.label == "Search the body" or o.label == "Carry the body"
 		"chest": return o.label == "Take back what is yours"
 		"board": return o.label == "Read the notice board"
 		"shelter": return "place" in o.label or "shelter" in o.label or "hideout" in o.label
@@ -153,25 +184,38 @@ func _find_grip() -> void:
 	if climber:
 		grip = {"label": "Kick him off, to his death" if climber.global_position.y - climber.rungs.at.y > DEADLY else "Kick him off the ladder", "who": climber, "how": "ladder"}
 		return
-	for who: Node3D in game.around(at, 5.5):
-		# Under a ledge, with his back or his thoughts elsewhere.
-		var under: float = at.y - who.global_position.y
-		if under > 1.6 and under < 5.0 and Vector2(who.global_position.x - at.x, who.global_position.z - at.z).length() < 1.9 and p.is_on_floor() and _can_be_had(who) and game.clear(p.chest() + (who.global_position - at) * Vector3(1, 0, 1), who.eye()):
-			grip = {"label": "Drop on him", "who": who, "how": "ledge"}
-			return
-	for who: Node3D in game.around(at, 3.0):
-		if who.global_position.distance_to(at) > (3.0 if who.get("staggered") else 2.15) or not who.up() or not who.visible or absf(who.global_position.y - at.y) > 1.2: continue
+	var near: Array[Node3D] = game.around(at, 5.5)
+	var on_floor: bool = p.is_on_floor()
+	var p_chest: Vector3 = p.chest()
+	if on_floor:
+		for who: Node3D in near:
+			# Under a ledge, with his back or his thoughts elsewhere.
+			var w_pos: Vector3 = who.global_position
+			var under: float = at.y - w_pos.y
+			if under > 1.6 and under < 5.0:
+				var dx: float = w_pos.x - at.x
+				var dz: float = w_pos.z - at.z
+				if dx * dx + dz * dz < 3.61 and _can_be_had(who) and game.clear(p_chest + Vector3(dx, 0.0, dz), who.eye()):
+					grip = {"label": "Drop on him", "who": who, "how": "ledge"}
+					return
+	var elapsed: float = game.state.elapsed
+	for who: Node3D in near:
+		if not who.up() or not who.visible: continue
+		var w_pos: Vector3 = who.global_position
+		if absf(w_pos.y - at.y) > 1.2: continue
+		var max_r2: float = 9.0 if who.get("staggered") else 4.6225
+		if w_pos.distance_squared_to(at) > max_r2: continue
 		# A perfect counter opens the grip during the last part of the return.
 		# Keep that prompt out of ordinary attack strings.
 		if who.is_in_group("watch") and who.mind == who.Mind.HUNT and who.staggered > 0.0:
 			if game.fight.approaching(who) and not game.fight.counter_open(who): continue
-			if game.state.elapsed < who.grab_after: continue
-		if can_take(who) and who.steed == null and game.clear(p.chest(), who.eye()):
+			if elapsed < who.grab_after: continue
+		if can_take(who) and who.steed == null and game.clear(p_chest, who.eye()):
 			grip = {"label": "", "who": who, "how": ""}
 			_last = grip
-			_last_at = game.state.elapsed
+			_last_at = elapsed
 			return
-	if game.state.elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and can_take(_last.who) and _last.who.global_position.distance_to(at) < 2.4 and game.clear(p.chest(), _last.who.eye()): grip = _last
+	if elapsed - _last_at < LINGERS and is_instance_valid(_last.who) and _can_be_had(_last.who) and can_take(_last.who) and _last.who.global_position.distance_squared_to(at) < 5.76 and game.clear(p_chest, _last.who.eye()): grip = _last
 
 
 func _can_be_had(who: Node3D) -> bool:
@@ -218,7 +262,7 @@ func _take(who: Variant, how: String, kill: bool, quietly: bool) -> void:
 		_from_elsewhere(who, how, kill, quietly)
 		return
 	# What was offered is done, though he has begun to turn since.
-	if not who.up() or not (_can_be_had(who) or can_take(who)) or who.global_position.distance_to(game.player.global_position) > 2.6: return
+	if not who.up() or not (_can_be_had(who) or can_take(who)) or who.global_position.distance_squared_to(game.player.global_position) > 6.76: return
 	if quietly and not kill:
 		grab.hold(who)
 		look()
@@ -269,13 +313,16 @@ func _finish(who: Variant, kill: bool, quietly: bool) -> void:
 ## Somebody within a few steps who has noticed nothing: straight on to him.
 func _look_for_next(after: Node3D) -> void:
 	next = null
-	var least := 6.5
-	for g: Node3D in game.around(after.global_position, 6.5):
+	var least2 := 42.25
+	var after_pos: Vector3 = after.global_position
+	var p_chest: Vector3 = game.player.chest()
+	for g: Node3D in game.around(after_pos, 6.5):
 		# He may be turning round by now. He has not yet struck.
 		if g == after or not g.is_in_group("watch") or not g.up() or not g.visible or g.climbing or g.held_by or g.striking >= 0.0: continue
-		var d: float = g.global_position.distance_to(after.global_position)
-		if d < least and absf(g.global_position.y - after.global_position.y) < 1.2 and game.clear(game.player.chest(), g.global_position + Vector3(0, 1.2, 0)):
-			least = d
+		var g_pos: Vector3 = g.global_position
+		var d2: float = g_pos.distance_squared_to(after_pos)
+		if d2 < least2 and absf(g_pos.y - after_pos.y) < 1.2 and game.clear(p_chest, g_pos + Vector3(0, 1.2, 0)):
+			least2 = d2
 			next = g
 	if next: next_left = 2.2
 
@@ -341,7 +388,7 @@ func _from_elsewhere(who: Node3D, how: String, kill: bool, quietly: bool) -> voi
 			else: game.knocked(who, out * 1.5)
 			game.cues.play("body_fall", way.at)
 		"hay":
-			if not p.hidden or who.global_position.distance_to(p.hiding_at) > 2.6: return
+			if not p.hidden or who.global_position.distance_squared_to(p.hiding_at) > 6.76: return
 			game.cues.play("hay", p.hiding_at)
 			game.watch.noise(p.hiding_at, 5.0, "struggle", who)
 			if kill: game.killed(who, Vector3.ZERO, "knife")
@@ -429,22 +476,31 @@ func put_down() -> void:
 ## oneself, if nobody is in it yet, and any water.
 func _stash(at: Vector3) -> Dictionary:
 	for m: Dictionary in game.marks.of("hide"):
-		if m.at.distance_to(at) < 2.6 and room_in(m.at, 2): return {"label": "Hide the body in the hay", "at": m.at, "what": "hay"}
+		if m.at.distance_squared_to(at) < 6.76 and room_in(m.at, 2): return {"label": "Hide the body in the hay", "at": m.at, "what": "hay"}
 	var chest: Dictionary = game.chests.nearest(at, 2.0)
 	if not chest.is_empty() and chest.body == null and not game.chests.fixed(chest) and not game.chests.is_stash(chest): return {"label": "Hide the body in the chest", "at": chest.at, "chest": chest, "what": "chest"}
 	for m: Dictionary in game.marks.of("barrel"):
-		if m.at.distance_to(at) < 1.9 and room_in(m.at, 1): return {"label": "Hide the body in the barrel", "at": m.at, "what": "barrel"}
-	for a: Dictionary in game.world.areas("water") + game.world.areas("pond"):
-		if game.zones.inside(a.box, at, 2.2) and at.y < 1.0: return {"label": "Drop the body into the water", "at": Vector3(clampf(at.x, a.box[0] + 1.0, a.box[2] - 1.0), -1.8, clampf(at.z, a.box[1] + 1.0, a.box[3] - 1.0)), "drown": true}
+		if m.at.distance_squared_to(at) < 3.61 and room_in(m.at, 1): return {"label": "Hide the body in the barrel", "at": m.at, "what": "barrel"}
+	if at.y < 1.0:
+		for a: Dictionary in game.world.areas("water"):
+			if game.zones.inside(a.box, at, 2.2): return {"label": "Drop the body into the water", "at": Vector3(clampf(at.x, a.box[0] + 1.0, a.box[2] - 1.0), -1.8, clampf(at.z, a.box[1] + 1.0, a.box[3] - 1.0)), "drown": true}
+		for a: Dictionary in game.world.areas("pond"):
+			if game.zones.inside(a.box, at, 2.2): return {"label": "Drop the body into the water", "at": Vector3(clampf(at.x, a.box[0] + 1.0, a.box[2] - 1.0), -1.8, clampf(at.z, a.box[1] + 1.0, a.box[3] - 1.0)), "drown": true}
 	return {}
 
 
 func room_in(at: Vector3, most: int) -> bool:
-	return game.bodies.rows.filter(func(r: Dictionary) -> bool: return r.hidden and not r.get("cleared", false) and is_instance_valid(r.who) and r.who.global_position.distance_to(at) < 0.6).size() < most
+	var n := 0
+	for r: Dictionary in game.bodies.rows:
+		if r.hidden and not r.get("cleared", false) and is_instance_valid(r.who) and r.who.global_position.distance_squared_to(at) < 0.36:
+			n += 1
+			if n >= most: return false
+	return true
 
 
 func water_at(at: Vector3) -> bool:
-	for a: Dictionary in game.world.areas("water") + game.world.areas("pond"): if game.zones.inside(a.box, at): return true
+	for a: Dictionary in game.world.areas("water"): if game.zones.inside(a.box, at): return true
+	for a: Dictionary in game.world.areas("pond"): if game.zones.inside(a.box, at): return true
 	return false
 
 
@@ -473,56 +529,62 @@ func _offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var p: Node3D = game.player
 	var at: Vector3 = p.global_position
-	var close := func(q: Vector3, r := 3.0) -> bool: return absf(q.x - at.x) < r and absf(q.z - at.z) < r and absf(q.y - at.y) < r
 	var low := Vector3(0, 0.6, 0)
 	for row in _papers:
-		if row.has("node"): row.node.visible = not row.id in game.state.papers and game.story.holds(row.when)
-		if close.call(row.at) and not row.id in game.state.papers and game.story.holds(row.when):
+		var show_paper: bool = not row.id in game.state.papers and game.story.holds(row.when)
+		if row.has("node"): row.node.visible = show_paper
+		if show_paper and _close(row.at, at):
 			out.append({"label": "Read: " + game.story.papers[row.id].title, "act": game.read_paper.bind(row.id), "at": row.at, "weight": 0.5})
-	for i in chests.size():
+	var elapsed: float = game.state.elapsed
+	for i: int in chests.size():
 		var c: Dictionary = chests[i]
-		if not close.call(c.at) or game.chests.fixed(c): continue
+		if not _close(c.at, at) or game.chests.fixed(c): continue
 		if game.chests.is_stash(c):
 			out.append({"label": "Open your safehouse", "act": _open_chest.bind(c), "hold": ["Hide inside", game.chests.climb_in.bind(c)], "at": c.at + low})
 			continue
 		var it := {"label": "Open the chest", "act": _open_chest.bind(c), "hold": ["Carry the chest", game.chests.lift.bind(c)], "at": c.at + low}
 		if c.body != null: it.merge({"label": "Take the body out", "act": game.chests.take_out.bind(c)}, true)
-		elif game.state.emptied.get(i, 0.0) <= game.state.elapsed: it.merge({"label": "Search the chest", "act": loot.bind(i)}, true)
+		elif game.state.emptied.get(i, 0.0) <= elapsed: it.merge({"label": "Search the chest", "act": loot.bind(i)}, true)
 		out.append(it)
 	var kept: Dictionary = game.state.evidence
-	if not kept.is_empty() and close.call(kept.at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
+	if not kept.is_empty() and _close(kept.at, at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
 	for l: Dictionary in game.marks.of("ladder"):
-		if close.call(l.at): out.append({"label": "Climb the ladder", "act": p.take_ladder.bind(l), "at": l.at + low})
-		var top: Vector3 = l.at - Vector3(sin(l.yaw), 0, cos(l.yaw)) * 1.2 + Vector3(0, l.height, 0)
-		if close.call(top): out.append({"label": "Climb down", "act": p.take_ladder.bind(l), "at": top + low})
+		var lat: Vector3 = l.at
+		if absf(lat.x - at.x) >= 4.5 or absf(lat.z - at.z) >= 4.5: continue
+		if _close(lat, at): out.append({"label": "Climb the ladder", "act": p.take_ladder.bind(l), "at": lat + low})
+		var top: Vector3 = lat - Vector3(sin(l.yaw), 0, cos(l.yaw)) * 1.2 + Vector3(0, l.height, 0)
+		if _close(top, at): out.append({"label": "Climb down", "act": p.take_ladder.bind(l), "at": top + low})
 	for d: Dictionary in game.doors.rows:
-		if not close.call(d.at, 3.4): continue
+		if not _close(d.at, at, 3.4): continue
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
 		elif game.doors.has_lock(d): out.append({"label": "Pick the lock" if game.missions.needs_lesson("lock").is_empty() else "Locked", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
 		else:
-			var message:="Barred from inside"
+			var message := "Barred from inside"
 			if not game.doors.sealed(d) and game.doors._night() and game.doors._keeps_hours(d):
-				message+="  ·  "+game.Controls.hint("wait")+"  Wait for 05:00"
-			out.append({"label":message,"act":func()->void:game.cues.play("refuse"),"at":d.at+low,"weight":1.2})
+				message += "  ·  " + game.Controls.hint("wait") + "  Wait for 05:00"
+			out.append({"label": message, "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
 	for m: Dictionary in game.marks.of("hide"):
-		if close.call(m.at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
+		if _close(m.at, at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
 	for m: Dictionary in game.marks.of("barrel"):
-		if close.call(m.at, 1.6) and room_in(m.at, 1): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
+		if _close(m.at, at, 1.6) and room_in(m.at, 1): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
 	for m: Dictionary in game.marks.of("pray"):
-		if close.call(m.at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
+		if _close(m.at, at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("seat"):
-		if close.call(m.at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
-	if game.state.worn in ["servant", "monk"] and game.disguise.zone.rank > 0:
+		if _close(m.at, at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
+	if (game.state.worn == "servant" or game.state.worn == "monk") and game.disguise.zone.rank > 0:
 		out.append({"label": "Sweep the court", "act": _settle.bind("sweep", "sweep", {"at": at, "yaw": p.yaw}), "at": at + Vector3(0, 0.6, 1.9)})
 	var shelters: Array = game.marks.of("hideout")
-	for i in shelters.size():
-		var lesson_site: bool = game.has_building_supplies() and game.state.know("camp.counted") and shelters[i].at.distance_to(game.find({"hideout":"hermitage"})) < 1.0
-		if close.call(shelters[i].at, 4.0) and (lesson_site or game.state.base == i or game.state.know("has.rifle")): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": shelters[i].at + low})
-	for m: Dictionary in game.marks.of("drum"):
-		if close.call(m.at) and not game.state.know("cut." + str(m.at)) and p.crouched:
-			out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
+	for i: int in shelters.size():
+		var s_at: Vector3 = shelters[i].at
+		if not _close(s_at, at, 4.0): continue
+		var lesson_site: bool = game.has_building_supplies() and game.state.know("camp.counted") and s_at.distance_squared_to(game.find({"hideout": "hermitage"})) < 1.0
+		if lesson_site or game.state.base == i or game.state.know("has.rifle"): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": s_at + low})
+	if p.crouched:
+		for m: Dictionary in game.marks.of("drum"):
+			if _close(m.at, at) and not game.state.know("cut." + str(m.at)):
+				out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("notice"):
-		if close.call(m.at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
+		if _close(m.at, at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
 	if game.state.has("hook") and game.missions.needs_lesson("hook").is_empty():
 		var line: Dictionary = p.rope()
 		if not line.is_empty(): out.append({"label": "Climb" if line.up else "Climb down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
@@ -535,7 +597,7 @@ func _offers() -> Array[Dictionary]:
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8) if not game.fight.hot() else {}
 	# Not while he is still falling.
-	if not down.is_empty() and game.state.elapsed - down.get("since", -9.0) > 1.0:
+	if not down.is_empty() and elapsed - down.get("since", -9.0) > 1.0:
 		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": down.who.global_position + low, "weight": 0.8}
 		if not down.stripped: it.merge({"label": "Search the body", "act": strip.bind(down), "hold": [it.label, it.act]}, true)
 		out.append(it)
@@ -543,11 +605,17 @@ func _offers() -> Array[Dictionary]:
 
 
 func _lamps(out: Array[Dictionary], at: Vector3) -> void:
-	for i in game.world.lamps.size():
-		var lamp: Dictionary = game.world.lamps[i]
-		var up: float = lamp.at.y - at.y
-		if lamp.lit and up > 0.0 and up < 3.0 and Vector2(lamp.at.x - at.x, lamp.at.z - at.z).length() < 1.6:
-			out.append({"label": "Put out the lamp", "at": Vector3(lamp.at.x, at.y + 0.6, lamp.at.z), "act": douse.bind(i)})
+	var lamps: Array = game.world.lamps
+	for i: int in lamps.size():
+		var lamp: Dictionary = lamps[i]
+		if not lamp.lit: continue
+		var lat: Vector3 = lamp.at
+		var up: float = lat.y - at.y
+		if up <= 0.0 or up >= 3.0: continue
+		var dx: float = lat.x - at.x
+		var dz: float = lat.z - at.z
+		if dx * dx + dz * dz < 2.56:
+			out.append({"label": "Put out the lamp", "at": Vector3(lat.x, at.y + 0.6, lat.z), "act": douse.bind(i)})
 
 
 func _people(out: Array[Dictionary], at: Vector3) -> void:

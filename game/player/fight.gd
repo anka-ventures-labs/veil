@@ -22,7 +22,16 @@ extends Node
 const Book := preload("res://people/v25/repertoire.gd")
 const Motion := preload("res://people/fight.gd")
 const Flight := preload("res://game/people/knockback.gd")
-var snatch := preload("res://game/player/weapon_catch.gd").new()
+const WeaponCatch := preload("res://game/player/weapon_catch.gd")
+const Sweep := preload("res://people/v25/sweep.gd")
+const Story := preload("res://game/story.gd")
+const Controls := preload("res://game/controls.gd")
+const LONG_WIELDS := {"sword": true, "spear": true, "crossbow": true}
+const LOW_ARRIVE := {"kick": true, "spin": true, "sweep_low": true, "catch_knee": true, "knee": true}
+const KNIFE_FORMS := {"slash": true, "stab": true, "return_cut": true, "off_cut": true, "off_stab": true}
+const SMEAR_LEN := {"knife": 0.24, "sword": 0.85, "spear": 0.9}
+const NO_SMEAR_FORMS := {"reap": true, "leg_turn": true, "lift_palm": true}
+var snatch := WeaponCatch.new()
 const GRIP_WINDOW := 1.0
 const THROW_SPEED := 5.17
 const Streak := preload("res://game/player/streak.gd")
@@ -176,7 +185,7 @@ var _feel: Array = []
 var _whistle := false
 var _crossing := 0.0
 var _falls: Array[Dictionary] = []
-var _arc := preload("res://people/v25/sweep.gd").new()
+var _arc := Sweep.new()
 var _swung := 9.0
 var _plant_at := INF
 var _landing := false
@@ -231,7 +240,7 @@ func setup(of: Node3D) -> void:
 
 
 func _ready() -> void:
-	moves = preload("res://game/story.gd").read("moves")
+	moves = Story.read("moves")
 	_streak = Streak.new()
 	add_child(_streak)
 
@@ -347,13 +356,17 @@ static func after(who: Variant) -> bool:
 ## Is somebody after him close by? Then the hands are for fighting, and nobody
 ## picks up a body instead.
 func hot() -> bool:
-	return on() or game.around(game.player.global_position, 12.0).any(func(g: Node3D) -> bool: return after(g))
+	if on(): return true
+	for g: Node3D in game.around(game.player.global_position, 12.0):
+		if after(g): return true
+	return false
 
 
 func on() -> bool:
 	if locked and hostile(foe): return true
-	if game.state.elapsed - hit_at < 4.0 and hostile(last) and last.global_position.distance_to(game.player.global_position) < 6.0: return true
-	for g: Node3D in game.around(game.player.global_position, 5.0):
+	var p_pos: Vector3 = game.player.global_position
+	if game.state.elapsed - hit_at < 4.0 and hostile(last) and last.global_position.distance_squared_to(p_pos) < 36.0: return true
+	for g: Node3D in game.around(p_pos, 5.0):
 		if after(g) and not g.using_bow(): return true
 	return false
 
@@ -439,33 +452,40 @@ func pick(reach := 3.4) -> Node3D:
 
 func _target(reach: float, direction: Vector3, reply_reach := 0.0) -> Node3D:
 	var p: Node3D = game.player
+	var p_pos: Vector3 = p.global_position
 	if direction != Vector3.ZERO:
 		var meant := _along(direction, reach, 0.95, 0.35, 2.6)
 		if meant: return meant
 	var answer := reply_to()
-	if answer and p.global_position.distance_to(answer.global_position) <= maxf(reach, reply_reach) and _reachable(answer): return answer
-	if locked and _eligible(foe) and foe.global_position.distance_to(p.global_position) <= reach and _reachable(foe): return foe
+	var answer_r: float = maxf(reach, reply_reach)
+	if answer and p_pos.distance_squared_to(answer.global_position) <= answer_r * answer_r and _reachable(answer): return answer
+	if locked and _eligible(foe) and foe.global_position.distance_squared_to(p_pos) <= reach * reach and _reachable(foe): return foe
 	# Keep an unsteered follow-up on a living opponent. After a knockout
 	# the next nearby attacker can be behind the player.
-	if flow > 0 and _eligible(last) and last.global_position.distance_to(p.global_position) <= minf(reach, 2.8) and _reachable(last): return last
-	var front := _along(p.forward(), reach, 1.9, 1.0, 1.1)
+	var last_r: float = minf(reach, 2.8)
+	if flow > 0 and _eligible(last) and last.global_position.distance_squared_to(p_pos) <= last_r * last_r and _reachable(last): return last
+	var fwd: Vector3 = p.forward()
+	var front := _along(fwd, reach, 1.9, 1.0, 1.1)
 	if front or flow < FREE: return front
-	return _along(p.forward(), minf(reach, 4.5), PI, 1.0, 0.3)
+	return _along(fwd, minf(reach, 4.5), PI, 1.0, 0.3)
 
 
 ## The best of those within an angle of a way: how much metres count, and how much radians.
 func _along(way: Vector3, reach: float, wide: float, metres: float, radians: float) -> Node3D:
 	var p: Node3D = game.player
+	var p_pos: Vector3 = p.global_position
 	var best: Node3D
 	var least := INF
-	for g: Node3D in game.around(p.global_position, reach):
-		if not _eligible(g) or absf(g.global_position.y - p.global_position.y) > 1.3: continue
-		var to: Vector3 = g.global_position - p.global_position
-		to.y = 0.0
-		var off := maxf(way.angle_to(to), 0.0)
-		if off > wide and (wide < 1.0 or to.length() > 1.4): continue
+	for g: Node3D in game.around(p_pos, reach):
+		if not _eligible(g): continue
+		var g_pos: Vector3 = g.global_position
+		if absf(g_pos.y - p_pos.y) > 1.3: continue
+		var to := Vector3(g_pos.x - p_pos.x, 0.0, g_pos.z - p_pos.z)
+		var to_l2: float = to.x * to.x + to.z * to.z
+		var off: float = maxf(way.angle_to(to), 0.0)
+		if off > wide and (wide < 1.0 or to_l2 > 1.96): continue
 		if not _reachable(g): continue
-		var score := to.length() * metres + off * radians
+		var score: float = sqrt(to_l2) * metres + off * radians
 		if score < least:
 			least = score
 			best = g
@@ -475,11 +495,11 @@ func _along(way: Vector3, reach: float, wide: float, metres: float, radians: flo
 ## Is there something to run on all the way?
 func _ground_to(at: Vector3) -> bool:
 	var from: Vector3 = game.player.global_position
-	if from.distance_to(at) < 2.4: return true
-	for k: float in [0.33, 0.66]:
-		var on := from.lerp(at, k)
-		if game.ray(on + Vector3(0, 0.9, 0), on - Vector3(0, 1.1, 0), 1).is_empty(): return false
-	return true
+	if from.distance_squared_to(at) < 5.76: return true
+	var on1: Vector3 = from.lerp(at, 0.33)
+	if game.ray(on1 + Vector3(0, 0.9, 0), on1 - Vector3(0, 1.1, 0), 1).is_empty(): return false
+	var on2: Vector3 = from.lerp(at, 0.66)
+	return not game.ray(on2 + Vector3(0, 0.9, 0), on2 - Vector3(0, 1.1, 0), 1).is_empty()
 
 
 func lock(on_: bool) -> void:
@@ -812,13 +832,16 @@ func open() -> Node3D:
 	var p: Node3D = game.player
 	if not able() or p.armed or busy() or snatch.recovering() or snatch.ready(self): return null
 	if p.person._flow and (not _falls.is_empty() or _next and _wait > 0.0): return null
+	var p_pos: Vector3 = p.global_position
 	var best: Node3D
-	var least := 3.2
-	for g: Node3D in game.around(p.global_position, 3.2):
+	var least2 := 10.24
+	for g: Node3D in game.around(p_pos, 3.2):
 		if not _eligible(g) or not (g.is_in_group("watch") or g.is_in_group("brawlers")): continue
-		if g.staggered <= 0.0 or absf(g.global_position.y - p.global_position.y) > 1.3: continue
-		if g.global_position.distance_to(p.global_position) < least and _reachable(g):
-			least = g.global_position.distance_to(p.global_position)
+		var g_pos: Vector3 = g.global_position
+		if g.staggered <= 0.0 or absf(g_pos.y - p_pos.y) > 1.3: continue
+		var d2: float = g_pos.distance_squared_to(p_pos)
+		if d2 < least2 and _reachable(g):
+			least2 = d2
 			best = g
 	if best or not full() or not on(): return best
 	var aimed := pick(LEAP)
@@ -860,7 +883,7 @@ func _swing(blow: Array, at_whom: Node3D = null, finish_choice := "") -> void:
 	var reach := float(blow[4]) + (LEAP if flow >= FREE else LUNGE)
 	# A new arrival cannot steal an already steered press. A departing
 	# target still has to pass the normal distance, floor and wall checks.
-	if at_whom == null and _eligible(_pivot) and _pivot.global_position.distance_to(p.global_position) <= reach and _reachable(_pivot):
+	if at_whom == null and _eligible(_pivot) and _pivot.global_position.distance_squared_to(p.global_position) <= reach * reach and _reachable(_pivot):
 		at_whom = _pivot
 	_whom = at_whom if at_whom else _target(reach, _direction, float(blow[4]) + LEAP)
 	_hip_target = _whom if _keys == "H" and not _countering and blow[0] == "kick" else null
@@ -1105,21 +1128,26 @@ func _approach(dt: float) -> void:
 		if correction * _entry_rate < 0.0 and absf(correction) < 0.045:
 			p.facing = p.person.rotation.y
 	if p.person._flow and not _countering:
-		aim+=_coast(_whom,_lands)*(1.-smoothstep(.52,.93,t))
-	var advance := aim.length() - _spacing
+		aim += _coast(_whom, _lands) * (1.0 - smoothstep(.52, .93, t))
+	var aim_len: float = sqrt(aim.x * aim.x + aim.z * aim.z)
+	var aim_dir: Vector3 = aim / aim_len if aim_len > 1e-6 else Vector3.ZERO
+	var advance: float = aim_len - _spacing
 	# Transfer from the back shoe, cover the ground, then punch from a
 	# planted lead leg. A flying kick carries momentum all the way in.
 	var arrive := 0.82
-	if _blow[0] in ["kick", "spin", "sweep_low", "catch_knee", "knee"]: arrive = 0.62
-	if _blow[0] == "drive" or _travel > 0.85: arrive = 0.94
-	if _blow[0] == "flying": arrive = 1.0
-	var u := smoothstep(0.075 if _entry_velocity == Vector3.ZERO else 0.0, arrive, t)
-	var step := _start + aim.normalized() * advance * u + _bend * (4.0 * u * (1.0 - u)) - p.global_position
-	var v := minf(t / arrive, 1.0)
-	step += _entry_velocity * _duration * arrive * v * (1.0 - v) * (1.0 - v)
+	var blow_name: String = _blow[0]
+	if LOW_ARRIVE.has(blow_name): arrive = 0.62
+	if blow_name == "drive" or _travel > 0.85: arrive = 0.94
+	if blow_name == "flying": arrive = 1.0
+	var u: float = smoothstep(0.075 if _entry_velocity == Vector3.ZERO else 0.0, arrive, t)
+	var step: Vector3 = _start + aim_dir * (advance * u) + _bend * (4.0 * u * (1.0 - u)) - p.global_position
+	var v: float = minf(t / arrive, 1.0)
+	step += _entry_velocity * (_duration * arrive * v * (1.0 - v) * (1.0 - v))
 	step.y = 0.0
 	if t >= 0.85:
-		var settle := to.normalized() * (to.length() - _spacing) * (dt / maxf(dt, _lands + dt))
+		var to_len: float = sqrt(to.x * to.x + to.z * to.z)
+		var to_dir: Vector3 = to / to_len if to_len > 1e-6 else Vector3.ZERO
+		var settle: Vector3 = to_dir * ((to_len - _spacing) * (dt / maxf(dt, _lands + dt)))
 		step = step.lerp(settle, smoothstep(0.85, 1.0, t))
 	# Never cross a pit or use a mantle to reach a target. Sliding checks walls.
 	if step.length_squared() > 0.000001:
@@ -1138,8 +1166,12 @@ func after_move(dt: float) -> void:
 		_cancel()
 		return
 	if _lands <= 0.0 and hostile(_whom) and _after < 0.12:
-		var gap: float = ((_whom.global_position - p.global_position) * Vector3(1, 0, 1)).length()
-		if gap > _spacing + 0.12 and gap < _spacing + 1.4 and _reachable(_whom):
+		var dx: float = _whom.global_position.x - p.global_position.x
+		var dz: float = _whom.global_position.z - p.global_position.z
+		var gap2: float = dx * dx + dz * dz
+		var lo: float = _spacing + 0.12
+		var hi: float = _spacing + 1.4
+		if gap2 > lo * lo and gap2 < hi * hi and _reachable(_whom):
 			_after += dt
 			_lands = dt
 			_wait += dt
@@ -1192,7 +1224,7 @@ func _land() -> void:
 		return
 	var to: Vector3 = _whom.global_position - p.global_position
 	var limit: float = _spacing + 0.19 if SPACING.has(blow[0]) else float(blow[4]) + 0.20
-	if Vector2(to.x, to.z).length() > limit or absf(to.y) > 1.05:
+	if to.x * to.x + to.z * to.z > limit * limit or absf(to.y) > 1.05:
 		_missed()
 		return
 	last = _whom
@@ -1243,7 +1275,7 @@ func _land() -> void:
 		return
 	if how == "blocked":
 		_whom.unbalance(0.24)
-		game.ui.hud.tell("Guard up · " + preload("res://game/controls.gd").hint("reload") + " to break it", false)
+		game.ui.hud.tell("Guard up · " + Controls.hint("reload") + " to break it", false)
 		_whom.person.reel(way, 0.4, "body")
 		game.cues.play("parry", _whom.eye())
 		game.fx.spark(place, 0.25)
@@ -1438,16 +1470,20 @@ func _drive(who: Node3D, way: Vector3) -> void:
 func _make_room(who: Node3D, way: Vector3) -> void:
 	if who.has_meta("partner"): return
 	var nearest: Node3D
-	var distance := 2.55
-	for g: Node3D in game.around(who.global_position, distance):
+	var dist2 := 6.5025
+	var w_pos: Vector3 = who.global_position
+	var w_eye: Vector3 = who.eye()
+	for g: Node3D in game.around(w_pos, 2.55):
 		if g == who or not after(g) or not g.can_brace(): continue
-		var line: Vector3 = g.global_position - who.global_position
-		if line.length() >= distance or absf(line.y) > 0.9: continue
-		if line.dot(way) > 0.0 and line.slide(way).length() < 0.78: continue
-		if not game.clear(who.eye(), g.eye()): continue
+		var line: Vector3 = g.global_position - w_pos
+		if absf(line.y) > 0.9: continue
+		var l2: float = line.length_squared()
+		if l2 >= dist2: continue
+		if line.dot(way) > 0.0 and line.slide(way).length_squared() < 0.6084: continue
+		if not game.clear(w_eye, g.eye()): continue
 		nearest = g
-		distance = line.length()
-	if nearest: nearest.brace(who.global_position)
+		dist2 = l2
+	if nearest: nearest.brace(w_pos)
 
 
 ## What a taught move does to him who is still on his feet.
@@ -1476,7 +1512,9 @@ func _all_round(reach: float, harm: float, _way: Vector3) -> void:
 
 ## Is there anybody else to fight here?
 func _more(but: Node3D) -> bool:
-	return game.around(game.player.global_position, 9.0).any(func(g: Node3D) -> bool: return g != but and after(g))
+	for g: Node3D in game.around(game.player.global_position, 9.0):
+		if g != but and after(g): return true
+	return false
 
 
 # --------------------------------------------------------------- step aside
@@ -1638,9 +1676,22 @@ func dodge() -> bool:
 
 ## Answer the first weapon due to land, even if the other is nearer.
 func _coming(nearby: Array = game.around(game.player.global_position, DEFENCE_REACH)) -> Array:
-	var out: Array = nearby.filter(func(g: Node3D) -> bool: return hostile(g) and g.get("striking") != null and not g.using_bow() and not g.red and g.striking >= 0.0 and g.striking <= g.PARRY and _reachable(g))
-	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.striking < b.striking)
-	return out.slice(0, 3)
+	var out: Array[Node3D] = []
+	for g: Node3D in nearby:
+		if not hostile(g) or g.get("striking") == null or g.using_bow() or g.red: continue
+		var s: float = g.striking
+		if s < 0.0 or s > g.PARRY or not _reachable(g): continue
+		var inserted := false
+		for i: int in out.size():
+			if s < out[i].striking:
+				out.insert(i, g)
+				inserted = true
+				break
+		if not inserted:
+			if out.size() < 3: out.append(g)
+		elif out.size() > 3:
+			out.pop_back()
+	return out
 
 
 ## All of them with one press. He turns to the first and answers him.
@@ -1755,28 +1806,30 @@ func tick(dt: float) -> void:
 		_landing = false
 		if p.person._act == "flying": p.plant_step(true)
 	_ran = 0.35 if p.running else maxf(0.0, _ran - dt)
-	if not drill.is_empty() and p.global_position.distance_to(drill.at) > 25.0:
+	if not drill.is_empty() and p.global_position.distance_squared_to(drill.at) > 625.0:
 		if drill.coin > 0: game.state.give("coin", drill.coin)
 		drill = {}
 		game.note("You left before the lesson was over.")
 	if _shown > 0.0:
-		if p.person._flow and striking() and form in ["slash","stab","return_cut","off_cut","off_stab"]:
-			_shown=maxf(.119,_shown-dt)
-		else:_shown -= dt
+		if p.person._flow and striking() and KNIFE_FORMS.has(form):
+			_shown = maxf(.119, _shown - dt)
+		else: _shown -= dt
 		if _shown <= 0.0 and p.wields != "knife": p.person.knife(false)
 	if _both > 0.0:
 		_both = 0.0 if p.wields != "sword" else _both - dt
 		if _both <= 0.0: p.person.second(false)
 	if _blow.is_empty() and _wait <= 0.0: _idle += dt
-	if game.state.elapsed - flow_at > COOLS: flow = 0
-	if game.state.elapsed - flow_at > 12.0 and not on(): charge = 0
+	var elapsed: float = game.state.elapsed
+	if flow > 0 and elapsed - flow_at > COOLS: flow = 0
+	var fighting: bool = on()
+	if charge > 0 and elapsed - flow_at > 12.0 and not fighting: charge = 0
 	if not blocking(): strain = maxf(0.0, strain - 0.14 * dt * game.training.wind())
 	_smear(dt)
 	if not is_instance_valid(foe): foe = null
 	_look -= dt
 	if _blow.is_empty() and (_look <= 0.0 or before != null and not hostile(before)):
 		_look = 0.12
-		before = foe if locked else (pick(4.5) if on() and not p.armed and not p.running and not p.drawn else null)
+		before = foe if locked else (pick(4.5) if fighting and not p.armed and not p.running and not p.drawn else null)
 		pressure = 0.0
 		if before and not p.armed:
 			for g: Node3D in game.around(p.global_position, 6.0):
@@ -1790,28 +1843,31 @@ func tick(dt: float) -> void:
 	_safe = maxf(0.0, _safe - dt)
 	_step_left = maxf(0.0, _step_left - dt)
 	p.push = Vector3.ZERO
-	if locked and (not hostile(foe) or foe.global_position.distance_to(p.global_position) > LOCK + 3.0 or p.armed or not p.doing in ["", "take"]): lock(p.doing == "" and not p.armed)
+	if locked and (not hostile(foe) or foe.global_position.distance_squared_to(p.global_position) > (LOCK + 3.0) * (LOCK + 3.0) or p.armed or (p.doing != "" and p.doing != "take")):
+		lock(p.doing == "" and not p.armed)
+		fighting = on()
 	if locked and not game.settings.of("fight_view"):
 		var to: Vector3 = foe.eye() - Vector3(0, 0.35, 0) - p.eye()
 		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
-		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, Vector2(to.x, to.z).length() + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
-	if p.wields in ["sword", "spear", "crossbow"] and p.doing == "" and not p.drawn: p.person.pose("ready" if on() else "idle")
+		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, sqrt(to.x * to.x + to.z * to.z) + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
+	var long_wield: bool = LONG_WIELDS.has(p.wields)
+	if long_wield and p.doing == "" and not p.drawn: p.person.pose("ready" if fighting else "idle")
 	if p.laden():
 		p.person.raise("box")
 		p.person.look_at_point(null)
 		return
-	var guard_up := on()
+	var guard_up := fighting
 	if p.person._flow:
 		# A KO may take the only nearby target out of the focus list.
 		# Keep the measuring hand up for the next entry.
-		guard_up = guard_up or (flow>0 and _since<1.23) or (game.sparring and game._pairs_left>0)
-	p.person.raise("" if p.wields in ["sword", "spear", "crossbow"] or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if guard_up else "")))
+		guard_up = guard_up or (flow > 0 and _since < 1.23) or (game.sparring and game._pairs_left > 0)
+	p.person.raise("" if long_wield or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if guard_up else "")))
 	p.person.look_at_point(foe.eye() if locked else null)
 	_round = maxf(0.0, _round - dt)
 	# Launch the buffered reply as the outside foot catches our weight.
 	# Vaults still have to clear the other body before turning back.
 	if _next and _round <= 0.0 and _step_left > 0.0 and _step_left <= 0.12 and (reply_to() or _bolt_step): _step_left = 0.0
-	if _step_left<=.0:_bolt_step=false
+	if _step_left <= .0: _bolt_step = false
 	if _step_left > 0.0:
 		_evade(dt)
 		return
@@ -1825,7 +1881,7 @@ func tick(dt: float) -> void:
 		_next = false
 		_direction = _next_direction
 		if _next_heavy == "E":
-			if hostile(_whom) and _whom.staggered > 0.0 and p.global_position.distance_to(_whom.global_position) <= 3.2:
+			if hostile(_whom) and _whom.staggered > 0.0 and p.global_position.distance_squared_to(_whom.global_position) <= 10.24:
 				finish(_whom, game.blade())
 		else:
 			_go(_next_heavy, _early and flow >= 2)
@@ -1839,13 +1895,13 @@ func tick(dt: float) -> void:
 		_approach(dt)
 	elif _round > 0.0 or pivoting(): return
 	elif hostile(before) and p.doing == "" and not p.armed:
-		var off: Vector3 = p.global_position - before.global_position
-		off.y = 0.0
+		var off := Vector3(p.global_position.x - before.global_position.x, 0.0, p.global_position.z - before.global_position.z)
 		# Whoever walks at him comes to stand before him, and not inside him.
 		var goes := Basis(Vector3.UP, p.yaw) * Vector3(p.wish.x, 0, p.wish.y)
-		if goes.length() >= 0.2 and goes.dot(-off) <= 0.0: return
+		if goes.length_squared() >= 0.04 and goes.dot(-off) <= 0.0: return
 		if p.person._flow and clinched(): return
-		if _swung > 0.115 and off.length() < ROOM - 0.1 and off.length() > 0.05: p.push = off.normalized() * 1.6
+		var off_l2: float = off.x * off.x + off.z * off.z
+		if _swung > 0.115 and off_l2 < (ROOM - 0.1) * (ROOM - 0.1) and off_l2 > 0.0025: p.push = off * (1.6 / sqrt(off_l2))
 
 
 func _smear(dt: float) -> void:
@@ -1856,10 +1912,10 @@ func _smear(dt: float) -> void:
 		var hand: Vector3 = p.person._flow.contact(limb) if p.person._flow else p.person.limb(limb)
 		var from: Vector3 = p.chest() if not limb.ends_with("Foot") else p.global_position + Vector3(0, 0.9, 0)
 		var along := (hand - from).normalized()
-		var long: float = 0.24 if _shown > 0.0 else {"knife": 0.24, "sword": 0.85, "spear": 0.9}.get(p.wields, 0.07)
+		var long: float = 0.24 if _shown > 0.0 else float(SMEAR_LEN.get(p.wields, 0.07))
 		if p.person._flow:
 			if form in Book.STEEL: _streak.add(p.person.limb(limb).lerp(hand, .58), hand)
-			elif form not in Book.TRAPS and form not in ["reap","leg_turn","lift_palm"]: _streak.add(hand - along * .058, hand + along * .036)
+			elif not (form in Book.TRAPS) and not NO_SMEAR_FORMS.has(form): _streak.add(hand - along * .058, hand + along * .036)
 		else: _streak.add(hand - along * .07, hand + along * long)
 	_streak.tick(dt, Color(0.9, 0.95, 1.0, 0.55) if p.wields != "" else Color(1.0, 0.96, 0.88, 0.34))
 

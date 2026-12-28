@@ -186,79 +186,91 @@ func face(p: Variant) -> void:
 
 
 ## Moves along the way. Far off, several frames are taken in one.
-func stride(dt: float) -> void:
+func stride(dt: float, step: int = 1) -> void:
 	# The fallen lie where they are, or where they are carried.
 	if life != Life.UP or climbing or held_by: return
 	busy = maxf(0.0, busy - dt)
 	_owed += dt
-	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
+	var skip: int = 6 if away > FAR else step
+	if skip > 1 and _flight == null and _shove.length_squared() <= 0.0025 and (Engine.get_physics_frames() + id) % skip != 0: return
 	dt = _owed
 	_owed = 0.0
-	var most := minf(pace, SPENT) if winded else pace
+	var most: float = minf(pace, SPENT) if winded else pace
 	# Four legs under him: as fast as that horse goes at such a pace.
 	if is_instance_valid(steed): most = steed.paces(pace)
 	elif _speed > RUNNING:
 		breath = maxf(0.0, breath - dt / RUNS)
 		if breath <= 0.0: winded = true
-	else:
+	elif breath < 1.0:
 		breath = minf(1.0, breath + dt / 9.0)
 		if breath > 0.45: winded = false
-	var want := most if _leg < _path.size() and busy <= 0.0 else 0.0
+	var path_size: int = _path.size()
+	var want: float = most if _leg < path_size and busy <= 0.0 else 0.0
 	if want > 0.0 and away < 40.0: want *= _room(dt)
 	_speed = move_toward(_speed, want, dt * 5.0)
-	var before := global_position
+	var before: Vector3 = global_position
 	if _flight:
 		if not _flight.advance(self, dt): _flight = null
-	elif _shove.length() > 0.05:
+	elif _shove.length_squared() > 0.0025:
 		# Not through a wall, and not off a roof.
-		var to := _track + _shove * dt
-		if game.clear(global_position + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.9, 0) + _shove.normalized() * 0.45) and not game.ray(to + Vector3(0, 0.6, 0), to - Vector3(0, 0.9, 0), 1).is_empty(): _track = to
+		var to: Vector3 = _track + _shove * dt
+		var chest: Vector3 = before + Vector3(0, 0.9, 0)
+		if game.clear(chest, chest + _shove.normalized() * 0.45) and not game.ray(to + Vector3(0, 0.6, 0), to - Vector3(0, 0.9, 0), 1).is_empty(): _track = to
 		_shove = _shove.move_toward(Vector3.ZERO, dt * 7.0)
-	var left := _speed * dt
-	while left > 0.0 and _leg < _path.size():
-		var to := _path[_leg]
-		var gap := _track.distance_to(to)
-		if gap > left:
-			_track = _track.move_toward(to, left)
+	var left: float = _speed * dt
+	while left > 0.0 and _leg < path_size:
+		var to: Vector3 = _path[_leg]
+		var diff: Vector3 = to - _track
+		var gap2: float = diff.length_squared()
+		if gap2 > left * left:
+			_track += diff * (left / sqrt(gap2))
 			break
 		_track = to
-		left -= gap
+		left -= sqrt(gap2)
 		_leg += 1
-	if not _path.is_empty() and _leg >= _path.size(): _path.clear()
-	var at := _track + _aside
+	if path_size > 0 and _leg >= path_size: _path.clear()
+	var at: Vector3 = _track + _aside
 	at.y = _track.y - _drop
 	if _speed > 0.01 or away < 40.0: at.y = _floor(at)
 	if at != before: global_position = at
 	velocity = (at - before) / dt
-	var heading := velocity
-	heading.y = 0.0
-	if _face != null and (_speed < 0.4 or _sidestepping): heading = (_face as Vector3) - global_position
-	if Vector2(heading.x, heading.z).length() > 0.25:
-		rotation.y = lerp_angle(rotation.y, atan2(-heading.x, -heading.z), 1.0 - exp(-8.0 * dt))
+	var hx: float = velocity.x
+	var hz: float = velocity.z
+	if _face != null and (_speed < 0.4 or _sidestepping):
+		var face_pos: Vector3 = _face as Vector3
+		hx = face_pos.x - at.x
+		hz = face_pos.z - at.z
+	if hx * hx + hz * hz > 0.0625:
+		rotation.y = lerp_angle(rotation.y, atan2(-hx, -hz), 1.0 - exp(-8.0 * dt))
 	person.move(velocity, crouched)
 
 
 # How much of the pace there is room for, and which way to give.
 func _room(dt: float) -> float:
-	var dir := (_path[_leg] - global_position)
-	dir.y = 0.0
-	dir = dir.normalized()
-	var right := Vector3(-dir.z, 0, dir.x)
+	var pos: Vector3 = global_position
+	var leg_pt: Vector3 = _path[_leg]
+	var dir := Vector3(leg_pt.x - pos.x, 0.0, leg_pt.z - pos.z)
+	var dir_l2: float = dir.x * dir.x + dir.z * dir.z
+	if dir_l2 > 1e-12: dir /= sqrt(dir_l2)
+	var right := Vector3(-dir.z, 0.0, dir.x)
 	var want := Vector3.ZERO
 	var slow := 1.0
-	for other: Node3D in game.around(global_position, 1.7):
+	for other: Node3D in game.around(pos, 1.7):
 		if other == self: continue
-		var gap := other.global_position - global_position
-		gap.y = 0.0
-		var ahead := gap.dot(dir)
+		var o_pos: Vector3 = other.global_position
+		var gx: float = o_pos.x - pos.x
+		var gz: float = o_pos.z - pos.z
+		var ahead: float = gx * dir.x + gz * dir.z
 		if ahead < -0.2: continue
-		var side := gap.dot(right)
+		var side: float = gx * right.x + gz * right.z
 		want += right * (-0.55 if side > 0.05 else 0.55)
 		if ahead < 0.8 and absf(side) < 0.45: slow = minf(slow, 0.35)
-	var me: Vector3 = game.player.global_position - global_position
-	if absf(me.y) < 1.5 and me.length() < 1.5 and me.dot(dir) > 0.0:
-		want += right * (-0.6 if me.dot(right) > 0.0 else 0.6)
-		if me.length() < 0.9: slow = 0.0
+	var me: Vector3 = game.player.global_position - pos
+	if absf(me.y) < 1.5:
+		var me_d2: float = me.length_squared()
+		if me_d2 < 2.25 and (me.x * dir.x + me.z * dir.z) > 0.0:
+			want += right * (-0.6 if (me.x * right.x + me.z * right.z) > 0.0 else 0.6)
+			if me_d2 < 0.81: slow = 0.0
 	_blocked = _blocked + dt if slow < 0.4 else 0.0
 	if _blocked > 1.5: slow = 0.6
 	_aside = _aside.move_toward(want.limit_length(0.6), dt * 1.1)
@@ -268,11 +280,14 @@ func _room(dt: float) -> float:
 func _floor(at: Vector3) -> float:
 	# Keep an explicit placement for this physics tick. A newly
 	# placed support may be absent from the previous floor query.
-	if away > 45.0 or Engine.get_physics_frames()==_placed_at: return at.y
+	var frame: int = Engine.get_physics_frames()
+	if away > 45.0 or frame == _placed_at: return at.y
 	var origin := Vector3(at.x, _track.y, at.z)
+	var moved: bool = origin != _last_floor
+	var refresh: bool = (person._flow != null and person._flow.active(person)) or (_drop == 0.0 and moved) or ((frame + id) % (3 if moved else 15) == 0)
 	# Keep full-rate ground contact for Freeflow. Stationary walkers can
-	# reuse a zero drop between the regular third-frame refreshes.
-	if person._flow and person._flow.active(person) or (Engine.get_physics_frames() + id) % 3 == 0 or (_drop == 0.0 and origin != _last_floor):
+	# reuse a zero drop between the regular refreshes.
+	if refresh:
 		_last_floor = origin
 		var hit: Dictionary = game.ray(Vector3(at.x, _track.y + 0.7, at.z), Vector3(at.x, _track.y - 1.4, at.z), 1)
 		if hit: _drop = clampf(_track.y - hit.position.y, -0.5, 1.2)
@@ -325,7 +340,7 @@ func go_down(dead: bool, push: Vector3) -> void:
 	body.collision_layer = 0
 	watch_point(null)
 	# A blow with a force behind it throws him; one laid down sinks.
-	if push.length() > 0.7 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
+	if push.length_squared() > 0.49 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
 	else: person.fall(push)
 	struck_on = Vector3.INF
 	game.bodies.add(self)
