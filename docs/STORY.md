@@ -58,6 +58,17 @@ After the censor and the powder ship, the player can return to Lingzhou to recov
 
 **Six Chests.** After the hearing, check the sailing notice by the teahouse where Tang left the count. That starts a fourteen-hour pursuit. Cao's paymaster has the original ledgers at the ferry. He can surrender, die or escape. The timer, the escorted landing and the payoff are independent of Cao's four verdicts in Yunjing.
 
+## Hero's Journey & Playable Show mapping
+
+`game/story/episodes.json` maps the five acts onto a six-episode, twelve-stage Hero's Journey mini-series arc so linear episode scripts and playable game sandboxes stay locked to the same facts, cast and non-spoiler order:
+
+- **Stages 1–5 (Ep 1 · *Three Red Stitches*, Stone Ford):** Chalk Two storm (`storm`) → Tian kitchen & Owens's grave (`wake`, `two_of_you`) → Eli's explicit refusal to get involved (`four_places`) → Cloud Mountain `EMER 1` & Kou's raid (`mountain_kept`, `compare_seals`) → warning shot / threshold (`thunder`, `end_thunder_road`).
+- **Stages 6–7a (Eps 2–4 · Lingzhou & Last Well):** Escalating allies, mentors and moral grayness (Shen, Vega, Qiao, Jin, Wu, Pei).
+- **Stages 7b–9 (Ep 5 · *The Actor on the Stage*, Yunjing):** Pike as Eli's dark mirror (`end_thunder_master_with`), Cao on stage, and the Ordeal valley of the Emperor's hooked red stroke (`end_act_4*`, `end_act_4_gate`).
+- **Stages 10–12 (Ep 6 · *Five Seconds*, Lingzhou & Stone Ford):** The road back, full-repertoire Act V combat routes (`six_chests/stop` `brawl` against the boss-grit ferry escort and `zhao` `storm_gate`), Emperor Zhao's hearing, and the irreversible `five_seconds` / `weather` radio choice.
+
+Verify episode references against game data with `python3 tools/check_episodes.py`.
+
 ## Rules for writing it
 
 - **Nobody is only a villain.** Shen steals and guards the road with it. Jin is the only door
