@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { constants, createBrotliDecompress, createBrotliCompress } from 'node:zlib'
 
 const STREAM_HIGH_WATER_MARK = 256 * 1024
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.png': 'image/png' }
+const mime = { '.zip': 'application/zip', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.png': 'image/png' }
 function acceptsBr(header = '') {
   const codings = new Map(header.toLowerCase().split(',').map(item => {
     const [name, q = '1'] = item.trim().split(/\s*;\s*q\s*=\s*/)
@@ -30,11 +30,12 @@ export function handler(folder) {
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
     const path = req.url.split('?')[0]
     const entry = path === '/' || path === '/index.html'
-    if (!entry && !/^\/v-[0-9a-f]{12}\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return res.writeHead(404).end()
+    const cast = /^\/cast\/[a-z0-9]+-[0-9a-f]{12}\.zip$/.test(path)
+    if (!entry && !cast && !/^\/v-[0-9a-f]{12}\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return res.writeHead(404).end()
     const name = entry ? 'index.html' : path.slice(1)
-    const br = acceptsBr(req.headers['accept-encoding'])
+    const br = !cast && acceptsBr(req.headers['accept-encoding'])
     let fd = br ? open(name + '.br') : open(name)
-    const convert = fd === null
+    const convert = !cast && fd === null
     if (convert) fd = open(br ? name : name + '.br')
     if (fd === null) return res.writeHead(404).end()
     const stat = fstatSync(fd)
@@ -42,7 +43,7 @@ export function handler(folder) {
     const etag = `"${stat.ino}-${stat.mtimeMs}-${stat.size}-${br ? 'br' : 'raw'}"`
     const headers = {
       'Content-Type': mime[extname(name)] ?? 'application/octet-stream',
-      'Cache-Control': entry ? 'no-cache' : 'public, max-age=31536000, immutable',
+      'Cache-Control': entry ? 'no-cache' : (cast ? 'private' : 'public') + ', max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding', ETag: etag
     }
     if (req.headers['if-none-match'] === etag) { closeSync(fd); return res.writeHead(304, headers).end() }

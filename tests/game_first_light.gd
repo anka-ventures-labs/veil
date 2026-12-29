@@ -137,7 +137,11 @@ func play() -> void:
 	check(driver_gone,"steering ends at the flash")
 	check(pulse_gap<.01 and pulse_frames>40,"rescue through breathing %.1f mm / %s frames"%[pulse_gap*1000.,pulse_frames])
 	check(turns>7000 and grips<.01,"steering wheel and bowl %.1f mm"%(grips*1000.))
-	check(traces.size()==4,"speech shapes on all four fitted performers")
+	var speakers := ["me", "owens", "dolan", "pike"]
+	if not preload("res://people/v32/manifest.gd").packs.is_empty():
+		speakers.append_array(["vega", "lan", "tian", "zhou"])
+	check(traces.size() == speakers.size() and speakers.all(func(id): return traces.has(id)),
+		"speech shapes on every fitted speaker")
 	check(game.page=="title" and not game.replaying and game.player.gone and saves.apart==saved,"title restored")
 	for i in 3:await process_frame
 	check(not is_instance_valid(old_camera) and game.view.current,"replay set removed")

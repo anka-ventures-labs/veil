@@ -46,6 +46,9 @@ fi
 	exit 1
 }
 [ $kind = mac ] && sed -i.old 's/import_etc2_astc=false/import_etc2_astc=true/' "$copy/project.godot"
+if [ "$kind" = web ] && [ -n "${VEIL_CAST_DIR:-}" ]; then
+	cp "$VEIL_CAST_DIR/index.json" "$copy/people/v32/installed.json"
+fi
 [ $kind = web ] && python3 "$here/tools/lighter.py" "$copy"
 export VEIL_GODOT_PROJECT="$copy"
 bash "$here/tools/godot.sh" --headless --import > "$copy/import.log" 2>&1 || { tail -20 "$copy/import.log"; exit 1; }

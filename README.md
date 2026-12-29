@@ -28,6 +28,10 @@ It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 
 ## Run it
 
+For the **private Atum V32 cast**, see [the setup guide](docs/ATUM_V32.md).
+Run `sh tools/play_cast.sh` for desktop or `sh tools/play_cast.sh --web`
+for the local browser build. Both require access to Atum World Assets on first use.
+
 For the **V25 Freeflow browser build**, run `sh tools/play_web.sh`
 from this directory. See [Browser build](docs/WEB.md) for setup, local
 launch, sound, practice and verification.

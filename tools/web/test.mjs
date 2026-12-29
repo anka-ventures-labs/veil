@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import './visibility.test.mjs'
 import { createServer } from 'node:http'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
@@ -71,6 +71,17 @@ try {
   assert.equal(root.headers.get('cache-control'), 'no-cache')
   assert.ok((await root.text()).includes(`<base href="${version}/">`))
   const headers = { 'Accept-Encoding': 'br' }
+  mkdirSync(join(page, 'cast'))
+  const actor = 'cast/p016-123456abcdef.zip'
+  writeFileSync(join(page, actor), 'actor')
+  writeFileSync(join(page, 'cast/index.json'), 'private')
+  const costume = await fetch(url + actor, { headers })
+  assert.equal(costume.headers.get('content-type'), 'application/zip')
+  assert.equal(costume.headers.get('content-encoding'), null)
+  assert.match(costume.headers.get('cache-control'), /^private,/i)
+  assert.equal(await costume.text(), 'actor')
+  for (const name of ['cast/index.json', actor + '.tmp', 'cast/unknown.zip', 'cast/%2findex.html'])
+    assert.equal((await fetch(url + name)).status, 404)
   const audio = await fetch(baseURI + 'index.audio.worklet.js', { headers })
   assert.match(audio.headers.get('content-type'), /^text\/javascript/)
   let player

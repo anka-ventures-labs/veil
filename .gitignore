@@ -4,3 +4,4 @@ build/
 art/.src/
 __pycache__/
 *.pyc
+people/v32/installed.json

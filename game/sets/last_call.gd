@@ -117,7 +117,7 @@ func _act(dt: float) -> void:
 	_round = lerpf(_round,purse,1.-exp(-29.*dt))
 	var hinge:=.119
 	if p._v25_face:
-		hinge = p._v25_head.get_meta("hinge")
+		hinge = p._v25_face.mesh.get_meta("hinge", .119)
 		p._v25_face.set_blend_shape_value(2,_open*SPEECH)
 		p._v25_face.set_blend_shape_value(4,_round)
 		# A tired man on a radio, not a startled one. The lids rest on the

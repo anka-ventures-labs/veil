@@ -1,8 +1,42 @@
-# Eli / Atum Training Hall V32
+# Atum World V32 cast in Veil
 
-Single canonical repository (`anka-ventures-labs/veil`, `main`). Source credits
+Source credits
 and notices live in `people/v25/CREDITS.txt`, `NOTICE.txt`, and `APACHE-2.0.txt`.
 No raw takes, reference photos, or workshop binaries ship here.
+
+## Play privately
+
+Eli ships with the game. The other 99 performers are an optional local install.
+Use Python 3.9+, Git LFS, Godot 4.7.2 Standard and a GitHub login with HTTPS
+Git access to `anka-ventures-labs/atum-world-assets`. Allow several GiB of
+free space for the temporary studio, imports and local game. The first run can
+take several minutes. Run these from the Veil checkout.
+
+| Command | Result |
+|---|---|
+| `sh tools/play_cast.sh` | Prepare and play the campaign or practice on desktop |
+| `sh tools/play_cast.sh --web` | Build and open the [browser game](WEB.md) on a Mac |
+| `sh tools/play_cast.sh --prepare` | Install or verify the private files without launching |
+| `sh tests/check.sh cast32 first_light` | Check the packs, costumes, rig, speech and campaign opening |
+
+The Web build also needs the matching export templates, Pillow and Node.js.
+Reopen `~/Veil-cast-browser/Play Veil.command` after the first Web build.
+It uses loopback port 8767 and a separate browser save origin. The original
+launcher stays on 8766. Run the build command again after updating the code.
+
+The installer downloads only the required LFS volumes at the commit below.
+Set `ATUM_SOURCE` to use a local checkout of that commit with those volumes
+already pulled. Set `GODOT` to the executable if necessary. By default the
+installer writes `build/cast32/packs` and `people/v32/installed.json`.
+Both are ignored by Git. For a custom location export `VEIL_CAST_DIR` as
+an absolute path when installing, playing and testing. The installer verifies
+each ZIP on reuse. Run `python3 -B tools/workshop/cast32/build.py --rebuild`
+to repair a damaged cache or to rebuild after changing the fit or shaders.
+
+Keep the generated files and browser bundle private and noncommercial.
+Ordinary release builds use tracked files and exclude the local cast. To return
+to the base desktop cast, move the generated installed.json out of the checkout.
+The installer can restore it from the local cache.
 
 ## Source and reproduction
 
@@ -59,7 +93,7 @@ the takes. No raw motion for resale. See the snapshot's `app/CREDITS.txt`,
   `game/sets/squad.gd:on_road` → `people/person.gd:fit_market_actor`.
   Practice selects the uncovered Lead. `game/cinema.gd` uses the same
   wardrobe for doubles. `first_light.gd` uses `Squad.dress` for convoy and
-  wake. Only Lead receives the extra animation library and groom. Save IDs,
+  wake. Only Lead receives the strand groom. Save IDs,
   roles and clothing keys stay unchanged. `--legacy-moves` still bypasses
   fitting on the road.
 * The Training Hall is a Linux single-precision lab with native motor and
@@ -95,36 +129,32 @@ the takes. No raw motion for resale. See the snapshot's `app/CREDITS.txt`,
   the wristwatch, sleeves, helmets and garment weights under `Squad` and
   `people/v25/tailor.gd` control.
 
-## Rollout budget (proposed, before adding any more actors)
+## Optional performers
 
-1. Use the snapshot's `.agents/skills/atum-cast/SKILL.md`, `pipeline/batches.json`
-   and `tests/batches` receipts. Start with the remaining Veil-priority
-   performers, five per batch (last partial). Record numeric ID, role, source
-   hashes, master, lengths, eye and jaw calibration, groom, compatible outfit
-   and licence status. Validate identities against the directory and reject
-   unapproved substitutions. The current fitted path asserts a male skeleton;
-   build and test the female wardrobe/bind mapping before assigning those roles.
-2. Share the animation masters, materials and guide families. Bake actor
-   differences offline; deduplicate neutral topology and common rig data before
-   scaling up. Keep ordinary crowds on Stock LODs. Use a measured budget of
-   at most two detailed speakers on Web initially; start with 512² background
-   atlases, 1024² population leads and 1280² principals. Measure actual
-   GPU memory, peak WASM heap and frame time before raising concurrency.
-3. Eli's four resources total 10,491,407 bytes versus 8,480,674 before.
-   At this size 99 more would add roughly 991 MiB. Cap additional base Web
-   PCK growth at 5 MiB for roster metadata and shared assets. Keep optional
-   character packs outside `res://` during the base export (`all_resources`
-   otherwise includes every `.res`). Target ≤10 MiB per detailed character
-   and ≤20 MiB per district download, measured after packing. Veil's existing
-   16 MiB HTTP pieces alone do not provide demand loading.
-4. Export non-overlapping, versioned supplemental PCKs. Fetch only required
-   packs before entering a district or scene, verify manifest digests, mount
-   with `ProjectSettings.load_resource_pack(path, false)` and use stable
-   actor-specific paths. Release scene resource references at transitions;
-   mounted packs persist for the process. Keep a bounded download cache and
-   test memory after repeated travel. Preserve old roles on missing packs;
-   require the correct actor for review, never silently sign off a fallback.
-5. Gate each batch on both renderers: profile, eyelids, speech, grip, stair
-   and saddle contacts, kicks, throws, reactions, outfit swaps and save reload.
-   Capture actual PCK deltas and worst-case frame times. Keep release rights,
-   Web gameplay testing and art approval separate from numerical fit receipts.
+The installer checks all 20 upstream batch receipts and uses the pinned LFS
+object hashes and final source manifest. It applies the overlays needed by the
+offline fitter to the studio scene. It does not run the Training Hall simulation.
+The fitter transfers faces, eyes, skin, necks and hands to Veil’s male and
+female bind positions. Clothing and period hairstyles stay with Veil. The three
+run masters supply the upper body tracks. Each actor receives the run matching
+its transfer record. The combat controller and hit timings stay in Veil.
+
+`people/v32/cast.gd` maps 48 story identities, including squad members, and
+reserves p095 for practice. The remaining 50 performers form two stable pools
+for speaking or fighting extras. The director uses the camera, distance and
+speech to select up to two additional close performers on Web or six on
+desktop. Characters outside that selection use the existing base appearance.
+The player keeps Eli regardless of the selection. Save IDs are unchanged.
+
+Only the digest index goes into the private Web PCK. The first full bake
+produced about 388 MB of separate ZIPs with a 10 MiB cap per actor. The server
+allows only versioned actor URLs. The client verifies length and SHA-256
+before loading resources, then removes temporary files. It caches three
+recent packs on Web and eight on desktop. Missing or damaged downloads leave
+the base costume visible. Native resources and the index must come from a
+trusted build. There is no public distribution of these new packs.
+
+The cast suite checks identity coverage, facial channels, iris materials,
+run clips, actor selection, clothing changes and restoration. It cannot
+assess art quality or frame time on a target device. Check dialogue, eyelids,
+wardrobe and contact poses in motion before broader release.

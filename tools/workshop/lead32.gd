@@ -107,10 +107,10 @@ func _groom() -> ArrayMesh:
 	return mesh
 
 
-func _run() -> AnimationLibrary:
+func _run(master := "lead") -> AnimationLibrary:
 	# DY27 world rotations relative to rest, as in atum_motion/performance.gd.
 	# Keep Veil's lower tracks, hip translation, sleeves and finger channels.
-	var file := FileAccess.open(app + "/kinetics27/performances/lead-run.dyn", FileAccess.READ)
+	var file := FileAccess.open(app + "/kinetics27/performances/" + master + "-run.dyn", FileAccess.READ)
 	var magic := file.get_buffer(4).get_string_from_ascii()
 	var version := file.get_32()
 	var frames := file.get_32()

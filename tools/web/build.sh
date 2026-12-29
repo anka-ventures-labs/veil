@@ -17,5 +17,8 @@ node tools/web/pack.mjs "$tmp/export" "$tmp/packed" --lean
 mkdir -p "$bundle"
 cp tools/web/serve.mjs tools/web/publish.mjs "tools/web/Play Veil.command" "$bundle/"
 chmod +x "$bundle/Play Veil.command"
+if [ -n "${VEIL_CAST_DIR:-}" ]; then
+	python3 -B tools/workshop/cast32/build.py --stage "$bundle/page"
+fi
 node tools/web/publish.mjs "$tmp/packed" "$bundle/page" --lean
 echo "$bundle/Play Veil.command"

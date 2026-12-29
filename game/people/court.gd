@@ -38,6 +38,10 @@ func _add(data: Dictionary, number: int) -> Node3D:
 	var f: Node3D = Figure.new()
 	add_child(f)
 	f.setup(game, number, data.role, game.spot(data.day[0].place, data.day[0].get("off", [0, 0, 0])), number)
+	var cast := preload("res://people/v32/cast.gd")
+	if data.id in cast.PRINCIPALS:
+		cast.assign(f.person, cast.PRINCIPALS[data.id])
+		f.person.background_cast = false
 	f.begin(data)
 	return f
 

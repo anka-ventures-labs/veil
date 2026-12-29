@@ -221,7 +221,7 @@ func _face(dt:float,tag:String) -> void:
 	var gap:float=state.mouth
 	var hinge:=.119
 	if p._v25_face:
-		hinge=p._v25_head.get_meta("hinge")
+		hinge=p._v25_face.mesh.get_meta("hinge", .119)
 		p._v25_face.set_blend_shape_value(2,gap)
 		p._v25_face.set_blend_shape_value(3,state.smile*(1.-gap*.57))
 		p._v25_face.set_blend_shape_value(4,state.purse)

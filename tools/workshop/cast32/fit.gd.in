@@ -1,0 +1,390 @@
+# Offline bridge. Run inside the verified Atum authoring project, never inside Veil.
+extends SceneTree
+const MATERIALS=preload("res://dermis25/materials.gd")
+const FACE=preload("res://dermis25/follicles.gd")
+var female: bool
+var veil: String
+var head_shift: Vector3
+var record: Dictionary
+const HEAD_SIZE=Vector3(1.036,1.035,1.01)
+const OFFSET=Vector3(0,.0478,.019)
+var rest=[]
+var destination
+var who
+var main
+var face
+var complexion
+var skin
+var hair
+var ink
+var mouth
+var eye
+var iris
+var teeth
+var lip
+var nail
+var skin_tex
+var source
+var remap={}
+var offsets={}
+func _initialize():call_deferred("work")
+func work():
+ var args = OS.get_cmdline_user_args()
+ veil = args[0]
+ destination = args[1]
+ var cast = JSON.parse_string(FileAccess.get_file_as_string(args[2]))
+ for id in args.slice(3):
+  who=id
+  record=cast[id]
+  female=record.sex=="f"
+  var target=load(veil+"/art/people/meshes/skin_"+record.sex+".res")
+  rest.clear()
+  for i in target.get_bind_count():rest.append(target.get_bind_pose(i).affine_inverse().origin)
+  head_shift=rest[6]-Vector3(-.000001,1.587057,.008143)
+  assert(absf(rest[6].y-(1.522379 if female else 1.587057))<.001)
+  var o=load("res://studio.tscn").instantiate()
+  root.add_child(o)
+  o.select_tab(1);o.select_outfit(1);o.set_process(false);o.set_process_input(false);o.set_process_unhandled_input(false);o.layer.hide();o._process(0.);o.ap.active=false;o.backdrop.hide();o.sunlight();o.groom_override=0
+  var spec=JSON.parse_string(FileAccess.get_file_as_string("res://people25.json"))[who]
+  assert(spec.id==record.id and spec.sex.left(1)==record.sex)
+  var key=spec.base
+  o.set_meta("person25",who);o.set_meta("spec25",spec);o.set_meta("physique_id",key)
+  preload("res://cast.gd").new().apply(o,key)
+  preload("res://sculpt.gd").apply(o,key)
+  FACE.dress(o,who,spec)
+  assert(o.meshes.Head.get_meta("chart25",false))
+  assert(o.meshes.Body.get_blend_shape_value(o.meshes.Body.find_blend_shape_by_name("Contour V25"))==1.)
+  assert(o.meshes.Head.get_blend_shape_value(o.meshes.Head.find_blend_shape_by_name("Identity V20"))==1.)
+  # Build the individual oral cavity and hinge weights before copying
+  # the surfaces. At rest the source Head has no mandibular influence.
+  var jaw=preload("res://cranial.gd").new().assemble(o,key)
+  assert(jaw.joints[0]==7 and jaw.n_skin>1000)
+  source=o.meshes.Body.skin
+  bind_hands()
+  prepare(spec)
+  main=ArrayMesh.new()
+  face=ArrayMesh.new()
+  face.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_RELATIVE
+  face.add_blend_shape("Blink")
+  face.add_blend_shape("Brace")
+  face.add_blend_shape("Speech")
+  face.add_blend_shape("Smile")
+  face.add_blend_shape("Round")
+  face.set_meta("hinge",jaw.profile.angle)
+  # The fitted face, follicles and lash margins use matching deltas.
+  part(o.meshes.Head,0,skin_tex,true)
+  for side in ["L","R"]:
+   part(o.meshes["Pinna_"+side],0,skin)
+   part(o.meshes["Sclera_"+side],0,eye)
+   part(o.meshes["Iris_"+side],0,iris)
+   part(o.meshes["Brow_"+side],0,hair,true)
+   part(o.meshes["Cilia_"+side],0,ink,true)
+   part(o.meshes["Lid upper_"+side],0,lip,true)
+   part(o.meshes["Lid lower_"+side],0,lip,true)
+   part(o.meshes["Tear duct_"+side],0,lip,true)
+  part(o.meshes.Vestibule,0,mouth)
+  part(o.meshes.Tongue,0,mouth)
+  for n in o.meshes:
+   if n in ["Incisor","Incisor_003","Incisor_001","Incisor_004","Incisor lower_003","Incisor lower_004"]:part(o.meshes[n],0,teeth)
+  part(o.meshes.Body,0,skin)
+  part(o.meshes.Body,1,nail)
+  main.set_meta("actor",who)
+  main.set_meta("native_slots",128)
+  main.set_meta("sight",true)
+  main.set_meta("sex",record.sex)
+  main.set_meta("master",record.master)
+  main.set_meta("build",[spec.shoulder,spec.chest,spec.waist,spec.hip,spec.arms,spec.legs])
+  face.set_meta("actor",who)
+  for mesh in [main,face]:
+   mesh.set_meta("cast_version",32)
+   mesh.set_meta("cast_id",record.id)
+  main.set_meta("tone",complexion)
+  main.set_meta("height",spec.height/100.)
+  main.set_meta("girth",clampf(.99+.004*(spec.chest-98)+.003*(spec.waist-78)-.003*(spec.height-178),.94,1.105))
+  print("Cast ",who," ",main.get_aabb()," ",face.get_aabb()," ",main.get_surface_count()," ",face.get_surface_count())
+  for pair in [["body",main],["face",face]]:
+   var err=ResourceSaver.save(pair[1],destination+"/"+who+"_"+pair[0]+".res",ResourceSaver.FLAG_COMPRESS)
+   if err!=OK:push_error("Cannot save "+who);quit(1);return
+  o.free()
+  await process_frame
+ quit()
+func material(color,rough=.61):
+ var m=StandardMaterial3D.new()
+ m.albedo_color=color
+ m.roughness=rough
+ m.metallic_specular=.29
+ m.cull_mode=BaseMaterial3D.CULL_DISABLED
+ return m
+func prepare(spec):
+ var base=MATERIALS.as_vector(JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/colors.json"))[who])
+ var gain=JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/reflectance.json"))[who]
+ complexion=Color(base.x*gain[0],base.y*gain[1],base.z*gain[2])
+ skin=material(complexion)
+ skin_tex=ShaderMaterial.new()
+ var sh=Shader.new()
+ sh.code=FileAccess.get_file_as_string(veil+"/people/v32/skin.gdshader")
+ skin_tex.shader=sh
+ var maps=[]
+ for original in MATERIALS.maps(who):
+  var texture=PortableCompressedTexture2D.new()
+  texture.keep_compressed_buffer=true
+  texture.create_from_image(original.get_image(),PortableCompressedTexture2D.COMPRESSION_MODE_LOSSLESS)
+  maps.append(texture)
+ assert(maps.size()==2)
+ skin_tex.set_shader_parameter("correction",Vector3.ONE)
+ skin_tex.set_shader_parameter("two_channels",maps[1].get_image().get_format()==Image.FORMAT_RG8)
+ skin_tex.set_shader_parameter("pigment",maps[0])
+ skin_tex.set_shader_parameter("detail",maps[1])
+ skin_tex.set_shader_parameter("tone",complexion)
+ skin_tex.set_shader_parameter("gain",Vector3(gain[0],gain[1],gain[2]))
+ hair=material(Color("332522") if who!="p024" else Color("453935"),.72)
+ ink=material(Color("291e1d"))
+ mouth=material(Color("4a2221"))
+ eye=material(Color("cdc2b3"),.3)
+ iris=material(Color(spec.eye).darkened(.20),.14)
+ teeth=material(Color("d4c4ab"))
+ lip=material(complexion.lerp(Color("863933"),.42))
+ nail=material(complexion.lightened(.085))
+func bind_hands():
+ # V25 stores the forearm twist and thumb pad separately. Veil drives
+ # these through the wrist. Align each knuckle to its own rest position.
+ for s in [0,1]:
+  var start=13+s*34
+  var to=17+s*19
+  for k in range(-1,26):
+   var b=to
+   var anchor=start
+   if k>=1 and k<=15:
+    b=to+1+((k+2)%15)
+    anchor=start+k
+   elif k in [-1,18,19,20,22,23,24,25]:b=to-1
+   elif k==16:b=to+1;anchor=start+13
+   remap[start+k]=b
+   var shift=rest[to]-source.get_bind_pose(start).affine_inverse().origin
+   if anchor!=start:shift=rest[b]-source.get_bind_pose(anchor).affine_inverse().origin
+   offsets[start+k]=shift
+func shape_array(vertices,normals):
+ var result=[]
+ result.resize(Mesh.ARRAY_MAX)
+ result[Mesh.ARRAY_VERTEX]=vertices
+ result[Mesh.ARRAY_NORMAL]=normals
+ return result
+func part(m,surface,mat,expressive=false):
+ var a=m.mesh.surface_get_arrays(surface)
+ var targets=m.mesh.surface_get_blend_shape_arrays(surface)
+ var p:PackedVector3Array=a[0].duplicate()
+ var n:PackedVector3Array=a[1].duplicate()
+ var blink=PackedVector3Array()
+ var tense=PackedVector3Array()
+ var shaping=[
+  {"Jaw open":1.,"Lower lip drop":.81,"Upper lip lift":.53,"Lip fullness":.056},
+  {"Corner pull.L":.93,"Corner pull.R":.798,"Dimple.L":.408,"Dimple.R":.365,
+   "Upper lip lift":.183,"Cheek lift.L":.54,"Cheek lift.R":.49,"Squint.R":.14,"Squint.L":.17},
+  {"Lip purse":.887,"Funnel":.74,"Jaw forward":.12,"Upper roll":-.097,"Lower roll":.15}]
+ var offsets3=[]
+ for s in shaping:
+  var pts=PackedVector3Array()
+  pts.resize(p.size())
+  offsets3.append(pts)
+ blink.resize(p.size());tense.resize(p.size())
+ for i in targets.size():
+  var shape=String(m.mesh.get_blend_shape_name(i))
+  var w=m.get_blend_shape_value(i)
+  var shut=float(shape in ["Close","Blink.L","Blink.R"])
+  var brace=0.
+  if shape.begins_with("Brow pinch"):brace=.68
+  if shape.begins_with("Squint"):brace=.52
+  if shape in ["Cheek lift.L","Cheek lift.R","Lift"]:brace=.24
+  if shape=="Brow centre":brace=-.31
+  var factors=Vector3(shaping[0].get(shape,0.),shaping[1].get(shape,0.),shaping[2].get(shape,0.))
+  if abs(w)<.0001 and shut==0 and brace==0 and (not expressive or factors==Vector3.ZERO):continue
+  var v:PackedVector3Array=targets[i][0]
+  var norm:PackedVector3Array=targets[i][1]
+  var base:PackedVector3Array=a[0]
+  var bn:PackedVector3Array=a[1]
+  for j in p.size():
+   var delta=v[j]-base[j]
+   if abs(w)>.0001:
+    p[j]+=delta*w
+    n[j]+=(norm[j]-bn[j])*w
+   if shut:blink[j]+=delta*shut
+   if brace:tense[j]+=delta*brace
+   if expressive:
+    for ix in 3:
+     if factors[ix]!=.0:offsets3[ix][j]+=delta*factors[ix]
+ var out=PackedVector3Array()
+ var normals=PackedVector3Array()
+ var bones=PackedInt32Array()
+ var weights=PackedFloat32Array()
+ var uv=PackedVector2Array()
+ var cheeks=PackedColorArray()
+ var ids=PackedInt32Array()
+ var closed=PackedVector3Array()
+ var braced=PackedVector3Array()
+ var newidx=PackedInt32Array()
+ newidx.resize(p.size());newidx.fill(-1)
+ var body=m.name=="Body"
+ var eye_part=String(m.name).begins_with("Iris")
+ var ob:PackedInt32Array=a[Mesh.ARRAY_BONES]
+ var ow:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+ for j in p.size():
+  var q=p[j]
+  var hand=body and absf(q.x)>.19 and q.y>.64 and q.y<1.055
+  # On fuller builds the hip can cross the wrist box. Only keep
+  # vertices belonging to the hand and forearm chains.
+  if hand:
+   for k in 4:
+    if ow[j*4+k]>.0001 and not offsets.has(ob[j*4+k]):
+     hand=false
+     break
+  if body and !hand and (q.y<1.342 or absf(q.x)>.107):continue
+  var v=q*HEAD_SIZE+OFFSET
+  var ids4=PackedInt32Array([6,0,0,0])
+  var ws=PackedFloat32Array([1.,0.,0.,0.])
+  if hand:
+   v=q
+   for k in 4:
+    var b=ob[j*4+k]
+    var w=ow[j*4+k]
+    ids4[k]=b # keep native carpus, palm and twist weights
+    ws[k]=w
+    if b not in offsets and w>.0001:push_error("Missing bind "+str(b))
+    v+=offsets.get(b,Vector3.ZERO)*w
+   # Apply the cuff profile relative to each rig's wrist.
+   var wrist=rest[17 if q.x>0 else 36]-Vector3(.315242*signf(q.x),.89012,.032822)
+   v-=wrist
+   # Gather the forearm under the cloth as the sleeve widens.
+   var cuff=smoothstep(.886,1.025,v.y)
+   var center=Vector3(signf(q.x)*.309,v.y,.026)
+   v=v.lerp(center,.43*cuff)
+   v.z-=.031*cuff
+   # Match the exposed end of the sleeve along Veil's elbow axis.
+   var reach=clampf((v.y-.89)/.15,0.,1.)
+   var axis=signf(q.x)*(.315-.013*reach)
+   v.x+=signf(q.x)*(.046*reach+.006*sin(PI*reach))
+   v.x=lerpf(v.x,axis,.31*reach)
+   v.z=lerpf(v.z,.033-.043*reach,.32*reach)
+   v+=wrist
+  elif body:
+   # Hide the torso under the overlapping V of the inner collar.
+   var below=1.-smoothstep(1.425,1.555,v.y)
+   var inside=1.-smoothstep(1.43,1.523,v.y)
+   v.x*=1.-.54*below
+   v.x=clampf(v.x,-.06,.06)*(1.-.13*(1.-smoothstep(1.50,1.565,v.y)))
+   v.z=v.z*(1.-.48*inside)-.013*below
+   v.z=clampf(v.z,-.061,.071)-.006*(1.-smoothstep(1.478,1.549,v.y))
+   # The back of the mandible is narrower than the Atlas neck at rest.
+   # Hide the ring inside his chin as the head swivels to the side.
+   var jawline=smoothstep(1.527,1.594,v.y)
+   v.z-=jawline*smoothstep(.015,.07,v.z)*.024
+   v.x*=1.-jawline*.12
+   var top=smoothstep(1.485,1.586,v.y)
+   var bottom=1.-smoothstep(1.432,1.535,v.y)
+   ids4=PackedInt32Array([6,5,4,0])
+   ws=PackedFloat32Array([top,1.-top-bottom,bottom,0.])
+  elif String(m.name).begins_with("Incisor lower"):
+   ids4[0]=7
+  elif eye_part:
+   ids4[0]=8 if q.x>0 else 9
+  elif m.name=="Head" or m.name=="Tongue" or m.name=="Vestibule":
+   var jaw=0.
+   for k in 4:
+    if ob[j*4+k]==7:jaw+=ow[j*4+k]
+   var neck=(1.-smoothstep(1.535,1.61,v.y))*(1.-smoothstep(.016,.081,v.z))
+   ids4=PackedInt32Array([6,7,5,0])
+   ws=PackedFloat32Array([(1.-jaw)*(1.-neck),jaw,(1.-jaw)*neck,0.])
+  if not hand: v+=head_shift
+  newidx[j]=out.size()
+  out.append(v);normals.append(n[j].normalized())
+  bones.append_array(ids4);weights.append_array(ws)
+  if m.name=="Head":
+   uv.append(a[Mesh.ARRAY_TEX_UV][j])
+   var zone=Vector3(absf(v.x)-.061,v.y-head_shift.y-1.646,v.z-head_shift.z-.081)
+   var cheek=exp(-zone.length_squared()/.0019)*smoothstep(.025,.059,absf(v.x))*(1.-smoothstep(1.658,1.676,v.y-head_shift.y))
+   cheeks.append(Color(cheek if v.x>0 else 0.,cheek if v.x<0 else 0.,0.,1.))
+  if expressive:
+   closed.append(blink[j]*HEAD_SIZE)
+   braced.append(tense[j]*HEAD_SIZE)
+   for ix in 3:offsets3[ix][j]=offsets3[ix][j]*HEAD_SIZE
+ var old:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ for k in range(0,old.size(),3):
+  var i0=newidx[old[k]]
+  var i1=newidx[old[k+1]]
+  var i2=newidx[old[k+2]]
+  if mini(i0,mini(i1,i2))<0:continue
+  ids.append(i0);ids.append(i1);ids.append(i2)
+ if ids.size()==0:return
+ var dst=face if expressive else main
+ var data=shape_array(out,normals)
+ data[Mesh.ARRAY_BONES]=bones
+ data[Mesh.ARRAY_WEIGHTS]=weights
+ data[Mesh.ARRAY_INDEX]=ids
+ if cheeks.size():data[Mesh.ARRAY_COLOR]=cheeks
+ if !uv.is_empty():data[Mesh.ARRAY_TEX_UV]=uv
+ var bs=[]
+ if expressive:
+  var delta_normals=PackedVector3Array()
+  delta_normals.resize(out.size())
+  bs=[shape_array(closed,delta_normals),shape_array(braced,delta_normals)]
+  for s in offsets3:bs.append(shape_array(s,delta_normals))
+ if eye_part or String(m.name).begins_with("Sclera_"):
+  mat=optics(data,mat,eye_part)
+ dst.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,bs)
+ dst.surface_set_material(dst.get_surface_count()-1,mat)
+ dst.surface_set_name(dst.get_surface_count()-1,str(m.name)+str(surface))
+ if who=="lead": print("mapped ",m.name,surface," ",out.size()," ",dst.get_aabb())
+
+func optics(a:Array,source:StandardMaterial3D,iris:bool) -> Material:
+ var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+ var colours:=PackedColorArray()
+ colours.resize(v.size())
+ var side:=signf(v[0].x)
+ var head:=Vector3(-.000001,1.587057,.008143)
+ var pivot:=head+head_shift+Vector3(0,.099646,.087422)+Vector3.RIGHT*side*.027745
+ var box:=AABB(v[0],Vector3.ZERO)
+ for pt in v:box=box.expand(pt)
+ var half:=box.size*.5
+ var centre:=box.get_center()
+ var chart:=PackedVector2Array()
+ for j in v.size():
+  var point:=v[j]
+  if iris:
+   var xy:=Vector2((point.x-centre.x)/half.x,(point.y-centre.y)/half.y)
+   var r:=xy.length()
+   var base:=Vector3(side*.00361,.00067,sqrt(.01483*.01483-.00361*.00361)).normalized()
+   var h:=Vector3.UP.cross(base).normalized()
+   var t:=base.cross(h)
+   var off:=(h*xy.x+t*xy.y)*.006222
+   var ridge:=.01486+.000102*(1.-smoothstep(.24,.98,r))
+   var radius:=sqrt(ridge*ridge-off.length_squared())
+   v[j]=pivot+base*radius+off
+   n[j]=(v[j]-pivot).normalized()
+   chart.append(xy*.5+Vector2(.5,.5))
+  else:
+   var rel:=point-pivot
+   var radius:=Vector2(rel.x,rel.y).length()
+   var ease:=1.-smoothstep(.01089,.01326,radius)
+   var z:=sqrt(maxf(.000001,.014325*.014325-radius*radius))
+   v[j].z=lerpf(point.z,pivot.z+z,ease)
+   n[j]=n[j].lerp((v[j]-pivot).normalized(),ease).normalized()
+   var shade:=smoothstep(.001,.007,rel.y)+.52*smoothstep(.005,.017,absf(point.x-centre.x))
+   colours[j]=Color("c5b7a8").lerp(Color("67524c"),minf(.89,shade*.612))
+ a[Mesh.ARRAY_VERTEX]=v
+ a[Mesh.ARRAY_NORMAL]=n
+ a[Mesh.ARRAY_COLOR]=colours
+ if iris:
+  a[Mesh.ARRAY_TEX_UV]=chart
+  var disc:=ShaderMaterial.new()
+  var shader:=Shader.new()
+  shader.code=FileAccess.get_file_as_string(veil+"/people/v32/iris.gdshader")
+  disc.shader=shader
+  disc.set_shader_parameter("dye",MATERIALS.as_vector(JSON.parse_string(FileAccess.get_file_as_string("res://dermis25/pigment.json"))[who]))
+  return disc
+ var material:StandardMaterial3D=source.duplicate()
+ material.vertex_color_use_as_albedo=true
+ material.vertex_color_is_srgb=true
+ material.albedo_color=Color.WHITE
+ material.roughness=.189 if iris else .348
+ material.metallic_specular=.486 if iris else .147
+ return material

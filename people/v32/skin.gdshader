@@ -7,6 +7,8 @@ uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tone : source_color;
 uniform vec3 gain;
+uniform vec3 correction = vec3(.997, 1.023, 1.017);
+uniform bool two_channels = false;
 uniform vec2 compression;
 uniform vec2 flush;
 varying float warmth;
@@ -20,11 +22,11 @@ void fragment() {
 	vec4 field = texture(detail, UV);
 	float mask = 1.0 - smoothstep(.985, 1., UV.x);
 	vec3 skin = texture(pigment, UV).rgb * pow(gain, vec3(OUTPUT_IS_SRGB ? 1. : 2.2));
-	float cavity = field.a * mask;
-	float access = field.b * mask;
+	float cavity = two_channels ? 0. : field.a * mask;
+	float access = two_channels ? 0. : field.b * mask;
 	float fold = clamp(.48 * cavity + .22 * access, 0., .62);
 	// Lead's training-room colour correction, applied before scene lighting.
-	skin *= pow(vec3(.997, 1.023, 1.017), vec3(OUTPUT_IS_SRGB ? 1. : 2.2));
+	skin *= pow(correction, vec3(OUTPUT_IS_SRGB ? 1. : 2.2));
 	ALBEDO = mix(tone.rgb, skin, mask) * (1. - .45 * fold);
 	ALBEDO *= vec3(1. + .13 * warmth, 1. - .16 * warmth, 1. - .18 * warmth);
 	AO = 1. - fold;

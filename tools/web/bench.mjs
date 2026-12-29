@@ -483,6 +483,10 @@ async function main() {
         return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
       })(),
       peakRms:window.peakRms, glError:document.querySelector('canvas').getContext('webgl2').getError(),
+      castDownloads:performance.getEntriesByType('resource')
+        .filter(r => new URL(r.name).pathname.startsWith('/cast/'))
+        .map(r => ({actor:new URL(r.name).pathname.split('/').pop().split('-')[0],
+          bytes:r.decodedBodySize, durationMs:Math.round(r.duration), status:r.responseStatus})),
       strange:window.veilRenderer?.strange})`)
     report.errors = [...errors]
 

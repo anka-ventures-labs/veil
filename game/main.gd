@@ -263,6 +263,7 @@ class CampaignWatch extends "res://game/watch/watch.gd":
 
 func _ready() -> void:
 	if not _artwork_ready(): return
+	add_child(preload("res://people/v32/cast.gd").new())
 	_inv_tps = 1.0 / float(Engine.physics_ticks_per_second)
 	get_tree().auto_accept_quit = false
 	Settings.make_buses()
@@ -993,6 +994,7 @@ func stuff_of(hit: Dictionary) -> String:
 
 func make_person(role: String, seed_: int) -> Node3D:
 	var p: Node3D = Person.create(role, seed_)
+	preload("res://people/v32/cast.gd").role_for(p)
 	# Recognise the man from the back seat when he turns up downriver.
 	if role == "pike" and "--legacy-moves" not in OS.get_cmdline_user_args():
 		p.fit_market_actor("p071", "gear_scarf")

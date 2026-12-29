@@ -762,6 +762,76 @@ func _build() -> void:
 
 
 # Fitted bodies keep the garment chains and use the V25 combat driver.
+# The fitted face and hands sit on the existing skeleton. Keep the original
+# pieces nearby for LOD transitions, preserving garments, props and cutscene IK.
+var cast_key := ""
+var background_cast := false
+var cast_mesh: ArrayMesh
+var _cast_parts: Array[MeshInstance3D] = []
+var _base_parts: Array[MeshInstance3D] = []
+var _base_face: MeshInstance3D
+var _crown := {}
+var _cast_pair: Array = []
+var _cast_skin: Skin
+
+func apply_cast(pair: Array) -> void:
+	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
+	if cast_mesh: remove_cast()
+	for style in ["gear_f_low", "gear_f_mid", "gear_f_high"]:
+		if style not in _look_.gear: continue
+		for m in _near:
+			if m.mesh == Stock.mesh(style) or m.mesh == Stock.strands(_look_.head, _look_.gear):
+				_crown[m] = m.mesh
+				m.mesh = preload("res://people/v25/headwear.gd").crown(m.mesh, style)
+	_cast_pair = pair
+	cast_mesh = pair[0]
+	# Keep the eye colour per actor, share the same compiled iris program.
+	for i in cast_mesh.get_surface_count():
+		var mat := cast_mesh.surface_get_material(i) as ShaderMaterial
+		if mat and mat.shader.is_built_in():
+			var iris := preload("res://people/v32/iris.gdshader")
+			if mat.shader.code == iris.code: mat.shader = iris
+	_base_face = _v25_face
+	if not _cast_skin:
+		_cast_skin = _flow.body.skin if _flow else preload("res://people/v25/anatomy.gd").new(self).skin
+	var coat := _near[0]
+	var body := _put(cast_mesh, null)
+	_v25_face = _put(pair[1], null)
+	_cast_parts.assign([body, _v25_face])
+	for part in _cast_parts:
+		part.skin = _cast_skin
+		part.layers = coat.layers
+		part.cast_shadow = coat.cast_shadow
+		_near.append(part)
+	var face := _face_material(pair[1].surface_get_material(0), true)
+	_v25_face.set_surface_override_material(0, face)
+	if _flow: _flow.body.mat = face
+	_v25_has_sight = true
+	if not _player.has_animation_library("cast"):
+		_player.add_animation_library("cast", pair[2])
+	_show_level()
+
+
+func remove_cast() -> void:
+	if not cast_mesh: return
+	for part in _cast_parts:
+		_near.erase(part)
+		part.hide()
+		part.queue_free()
+	for m: MeshInstance3D in _crown: m.mesh = _crown[m]
+	_crown.clear()
+	_cast_parts.clear()
+	_cast_pair = []
+	cast_mesh = null
+	_v25_face = _base_face
+	_v25_has_sight = _v25_body != null and _v25_body.has_meta("sight")
+	if _flow: _flow.body.mat = _base_face.get_surface_override_material(0) if _base_face else null
+	# Avoid interrupting a run mid-stride. Drop the shared library on the next clip.
+	if not _player.current_animation.begins_with("cast/") and _player.has_animation_library("cast"):
+		_player.remove_animation_library("cast")
+	_show_level()
+
+
 var _flow
 var _v25_body: ArrayMesh
 var _v25_head: ArrayMesh
@@ -778,11 +848,16 @@ func prepare_combat() -> void:
 	if _flow or dead or seat.is_valid(): return
 	_v25_grips = Grip25.build(_bones)
 	_flow = preload("res://people/v25/motion.gd").new(self)
+	if cast_mesh: _flow.body.mat = _v25_face.get_surface_override_material(0)
 	for part in _near: part.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
 
 
 func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
+	if cast_mesh: remove_cast()
+	if id != "lead":
+		preload("res://people/v32/cast.gd").assign(self, id)
+		background_cast = false
 	_v25_body = load("res://people/v25/" + id + "_body.res")
 	_v25_head = load("res://people/v25/" + id + "_face.res")
 	_v25_has_sight = _v25_body.has_meta("sight")
@@ -834,6 +909,9 @@ static func _face_material(source: ShaderMaterial, share: bool) -> ShaderMateria
 
 
 func _put_on() -> void:
+	var restore := _cast_pair
+	if cast_mesh: remove_cast()
+	_base_parts.clear()
 	for m in _near: m.queue_free()
 	_near.clear()
 	if _groom: _groom.hide()
@@ -862,7 +940,8 @@ func _put_on() -> void:
 		_flow.body.mat = _face_material(_v25_head.surface_get_material(0), OS.has_feature("web"))
 		_v25_face.set_surface_override_material(0, _flow.body.mat)
 		_near.append(_v25_face)
-		if _v25_head.get_meta("cast_version", 0) == 32 and _v25_hat.is_empty() and outfit != "monk":
+		_base_parts.assign([_near[-2], _v25_face])
+		if _v25_body.get_meta("actor") == "lead" and _v25_head.get_meta("cast_version", 0) == 32 and _v25_hat.is_empty() and outfit != "monk":
 			# A single rigid frame follows every driver, including falls and seats.
 			if not _groom:
 				var socket := BoneAttachment3D.new()
@@ -881,9 +960,13 @@ func _put_on() -> void:
 		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
 		_near[-1].visibility_range_end = STRANDS
 		_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
-		if _look_.hands: _near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
+		_base_parts.append(_near[-1])
+		if _look_.hands:
+			_near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
+			_base_parts.append(_near[-1])
 	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_level()
+	if not restore.is_empty(): apply_cast(restore)
 
 
 func _part(item: String, material: Material) -> MeshInstance3D:
@@ -924,7 +1007,7 @@ func _tone() -> Color:
 
 
 func _show_level() -> void:
-	for m in _near: m.visible = _level == 0
+	for m in _near: m.visible = _level == 0 and (not cast_mesh or not _base_parts.has(m))
 	var items: Array = ["dress_" + _look_.dress] + _look_.gear + ["head_" + _look_.head]
 	if _look_.hands: items.append("hands_" + _me.sex)
 	if _far == null: _far = _put(null, Stock.cloth)
@@ -1103,8 +1186,12 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 	if _player.speed_scale != speed: _player.speed_scale = speed
 	if clip == _clip and _player.is_playing(): return
 	_clip = clip
-	var fitted := clip in ["run", "run_fast"] and _player.has_animation_library("lead")
-	_player.play("lead/" + clip if fitted else clip, blend)
+	var prefix := ""
+	if clip in ["run", "run_fast"]:
+		if cast_mesh: prefix = "cast/"
+		elif _player.has_animation_library("lead"): prefix = "lead/"
+	_player.play(prefix + clip, blend)
+	if not cast_mesh and _player.has_animation_library("cast"): _player.remove_animation_library("cast")
 
 
 func _pace() -> float:

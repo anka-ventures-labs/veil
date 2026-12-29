@@ -1,0 +1,149 @@
+extends Node
+## Only the closest performers need the detailed face. The same story ID
+## can play several roles or change clothes, so never cast by outfit.
+const Index := preload("res://people/v32/manifest.gd")
+const PRINCIPALS := {
+	"lan":"p037", "su":"p056", "qing":"p039", "vega":"p016", "feng":"p086",
+	"pike":"p071", "owens":"p028", "dolan":"p024", "tian":"p100", "zhou":"p054",
+	"hong":"p035", "ma":"p031", "an":"p041", "geng":"p047", "purser":"p043",
+	"mei":"p078", "hua":"p082", "yun":"p042", "fen":"p084", "zhen":"p092",
+	"shen":"p040", "qiao":"p019", "jin":"p057", "wu":"p069", "lin":"p050",
+	"zhao":"p081", "cao":"p093", "bao":"p017", "davud":"p018", "gan":"p077",
+	"tie":"p029", "ning":"p023", "keeper":"p036", "hu":"p022", "roshan":"p027",
+	"nara":"p062", "meng":"p026", "driver_luo":"p053", "bai":"p073", "qian":"p055",
+	"fang":"p012", "shu":"p013", "ferryman":"p063", "qi":"p065", "ping":"p046",
+	"wen":"p021", "yan":"p014", "rong":"p080"
+}
+const CROWD := {"m": ["p034", "p051", "p067", "p049", "grant", "p011", "p015", "p020", "p038", "p045", "p059", "p061", "p075", "p083", "p085", "p087", "p089", "p091", "p096", "p098"], "f": ["p097", "nell", "lucia", "bea", "mina", "imogen", "cass", "rory", "vera", "p025", "p030", "p032", "p033", "p044", "p048", "p052", "p058", "p060", "p064", "p066", "p068", "p070", "p072", "p074", "p076", "p079", "p088", "p090", "p094", "p099"]}
+const GROUP := &"atum_performers"
+var _live: Array[WeakRef] = []
+var _cache := {}
+var _failed := {}
+var _loading := false
+var _clock := 0.0
+
+static func assign(actor: Node3D, key: String) -> void:
+	if not Index.packs.has(key) or "--legacy-moves" in OS.get_cmdline_user_args(): return
+	if actor._me.sex != Index.packs[key].sex: return
+	actor.cast_key = key
+	if not actor.is_in_group(GROUP): actor.add_to_group(GROUP)
+
+
+static func role_for(actor: Node3D) -> void:
+	if Index.packs.is_empty(): return
+	if actor.role in PRINCIPALS:
+		assign(actor, PRINCIPALS[actor.role])
+	elif actor.role in ["townsman", "townswoman", "guard", "soldier"]:
+		var pool: Array = CROWD[actor._me.sex]
+		if pool.is_empty(): return
+		assign(actor, pool[posmod(actor.seed, pool.size())])
+		actor.background_cast = true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if Index.packs.is_empty(): set_process(false)
+
+
+func _process(dt: float) -> void:
+	_clock -= dt
+	if _clock > 0.0: return
+	_clock = 0.2
+	var camera := get_viewport().get_camera_3d()
+	if not camera: return
+	var selected: Array[Node3D] = []
+	var scores := {}
+	for actor: Node3D in get_tree().get_nodes_in_group(GROUP):
+		if not actor.is_visible_in_tree() or actor._level != 0 or actor.cast_key in _failed: continue
+		if actor.background_cast and actor._held != "talk" and not actor._in_combat: continue
+		var point := actor.global_position + Vector3.UP * 1.35
+		var distance := point.distance_to(camera.global_position)
+		if distance > 22.0 or not camera.is_position_in_frustum(point): continue
+		scores[actor] = distance - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0)
+		selected.append(actor)
+	selected.sort_custom(func(a, b): return scores[a] < scores[b])
+	selected.resize(mini(selected.size(), 2 if OS.has_feature("web") else 6))
+	for ref in _live:
+		var actor = ref.get_ref()
+		if actor and not selected.has(actor): actor.remove_cast()
+	_live.clear()
+	for actor in selected:
+		_live.append(weakref(actor))
+		var key: String = actor.cast_key
+		if actor.cast_mesh: continue
+		if _cache.has(key):
+			var pair: Array = _cache[key]
+			_cache.erase(key)
+			_cache[key] = pair
+			actor.apply_cast(pair)
+		elif not _loading and not _failed.has(key):
+			_request(key)
+
+
+func _request(key: String) -> void:
+	_loading = true
+	var row: Dictionary = Index.packs[key]
+	var file := key + "-" + str(row.sha256).left(12) + ".zip"
+	var bytes: PackedByteArray
+	if OS.has_feature("web"):
+		var request := HTTPRequest.new()
+		request.body_size_limit = int(row.bytes)
+		request.timeout = 30
+		add_child(request)
+		var url: String = JavaScriptBridge.eval("location.origin") + "/cast/" + file
+		if request.request(url) == OK:
+			var response: Array = await request.request_completed
+			if response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200:
+				bytes = response[3]
+		request.queue_free()
+	else:
+		var dir := OS.get_environment("VEIL_CAST_DIR")
+		if dir.is_empty(): dir = "res://build/cast32/packs"
+		var path := dir.path_join(file)
+		if FileAccess.file_exists(path): bytes = FileAccess.get_file_as_bytes(path)
+	var pair := unpack(key, bytes)
+	if pair.is_empty():
+		_failed[key] = true
+		push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
+	else:
+		_cache[key] = pair
+		if _cache.size() > (3 if OS.has_feature("web") else 8): _cache.erase(_cache.keys()[0])
+	_loading = false
+
+
+# PCK mounts persist for the process. Read the three resources out of a
+# digest-pinned ZIP instead, then unlink the temporary bytes immediately.
+static func unpack(key: String, bytes: PackedByteArray) -> Array:
+	if not Index.packs.has(key): return []
+	var row: Dictionary = Index.packs[key]
+	if bytes.size() != row.bytes: return []
+	var sha := HashingContext.new()
+	sha.start(HashingContext.HASH_SHA256)
+	sha.update(bytes)
+	if sha.finish().hex_encode() != row.sha256: return []
+	var path := "user://cast-" + key + "-" + str(Time.get_ticks_usec())
+	var zip := ZIPReader.new()
+	if not _write(path + ".zip", bytes): return []
+	var err := zip.open(path + ".zip")
+	var items := []
+	if err == OK:
+		for name in ["body", "face", "run"]:
+			var temp: String = path + "-" + name + ".res"
+			if not _write(temp, zip.read_file(name + ".res")): break
+			items.append(ResourceLoader.load(temp, "", ResourceLoader.CACHE_MODE_IGNORE))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
+		zip.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ".zip"))
+	if items.size() != 3 or not items[0] is ArrayMesh or not items[1] is ArrayMesh or not items[2] is AnimationLibrary: return []
+	for mesh in [items[0], items[1]]:
+		if mesh.get_meta("actor", "") != key or mesh.get_meta("cast_version", 0) != 32: return []
+	if items[0].get_meta("sex") != row.sex or items[1].get_blend_shape_count() != 5: return []
+	return items
+
+
+static func _write(path: String, data: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file: return false
+	var ok := file.store_buffer(data)
+	file.close()
+	return ok
