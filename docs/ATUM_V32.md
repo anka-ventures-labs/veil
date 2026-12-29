@@ -149,8 +149,9 @@ The player keeps Eli regardless of the selection. Save IDs are unchanged.
 Only the digest index goes into the private Web PCK. The first full bake
 produced about 388 MB of separate ZIPs with a 10 MiB cap per actor. The server
 allows only versioned actor URLs. The client verifies length and SHA-256
-before loading resources, then removes temporary files. It caches three
-recent packs on Web and eight on desktop. Missing or damaged downloads leave
+before loading resources, then removes temporary files. It caches four
+recent packs on Web and eight on desktop. Opening the browser practice menu
+starts warming the four rotating partner packs, one at a time. Missing or damaged downloads leave
 the base costume visible. Native resources and the index must come from a
 trusted build. There is no public distribution of these new packs.
 

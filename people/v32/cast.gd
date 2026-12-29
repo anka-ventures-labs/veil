@@ -20,6 +20,7 @@ var _live: Array[WeakRef] = []
 var _cache := {}
 var _failed := {}
 var _loading := false
+var _warm: Array[String] = []
 var _clock := 0.0
 
 static func assign(actor: Node3D, key: String) -> void:
@@ -45,10 +46,26 @@ func _ready() -> void:
 	if Index.packs.is_empty(): set_process(false)
 
 
+# Practice rotates four rigs. Decode them while the player chooses a
+# drill, one at a time. Bail out of speculative work on leaving the menu.
+func prepare_practice(keys: Array) -> void:
+	_warm.clear()
+	if not OS.has_feature("web") or "--legacy-moves" in OS.get_cmdline_user_args(): return
+	for key: String in keys:
+		if key in Index.packs: _warm.append(key)
+
+
 func _process(dt: float) -> void:
 	_clock -= dt
 	if _clock > 0.0: return
 	_clock = 0.2
+	if not _warm.is_empty():
+		if _loading: return
+		while not _warm.is_empty():
+			var id: String = _warm.pop_front()
+			if not _cache.has(id) and not _failed.has(id):
+				_request(id)
+				return
 	var camera := get_viewport().get_camera_3d()
 	if not camera: return
 	var selected: Array[Node3D] = []
@@ -107,7 +124,7 @@ func _request(key: String) -> void:
 		push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
 	else:
 		_cache[key] = pair
-		if _cache.size() > (3 if OS.has_feature("web") else 8): _cache.erase(_cache.keys()[0])
+		if _cache.size() > (4 if OS.has_feature("web") else 8): _cache.erase(_cache.keys()[0])
 	_loading = false
 
 

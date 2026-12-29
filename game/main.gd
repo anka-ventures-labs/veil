@@ -108,6 +108,8 @@ var _previous_saves := ""
 var replaying := false
 var _act_card := 0.0
 var _gauntlet := false
+const Performers := preload("res://people/v32/cast.gd")
+var _performers: Performers
 var _cast_at := 0
 const SPAR_PARTS := ["p095", "p028", "p024", "p071"]
 const SPAR_HATS := ["gear_scarf", "gear_sixcap", "gear_topknot", "gear_felt"]
@@ -263,7 +265,8 @@ class CampaignWatch extends "res://game/watch/watch.gd":
 
 func _ready() -> void:
 	if not _artwork_ready(): return
-	add_child(preload("res://people/v32/cast.gd").new())
+	_performers = Performers.new()
+	add_child(_performers)
 	_inv_tps = 1.0 / float(Engine.physics_ticks_per_second)
 	get_tree().auto_accept_quit = false
 	Settings.make_buses()
@@ -994,7 +997,7 @@ func stuff_of(hit: Dictionary) -> String:
 
 func make_person(role: String, seed_: int) -> Node3D:
 	var p: Node3D = Person.create(role, seed_)
-	preload("res://people/v32/cast.gd").role_for(p)
+	Performers.role_for(p)
 	# Recognise the man from the back seat when he turns up downriver.
 	if role == "pike" and "--legacy-moves" not in OS.get_cmdline_user_args():
 		p.fit_market_actor("p071", "gear_scarf")
@@ -1844,6 +1847,8 @@ func open_book(leaf: int) -> void:
 func open(to: String) -> void:
 	var was := page
 	page = to
+	if to == "practice" or was == "practice":
+		_performers.prepare_practice(SPAR_PARTS if to == "practice" else [])
 	# Cinematics and conversations pause the tick that normally updates
 	# the objective. Remove the light before the very first cut.
 	if beacon and to != "" and to != "pause": beacon.hide()
