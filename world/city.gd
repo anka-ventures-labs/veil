@@ -5,7 +5,7 @@ extends Node3D
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
-const CELL := 48.0
+const CELL := 64.0
 const INV_CELL := 1.0 / CELL
 # How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
 const DETAIL := 0.45
@@ -33,6 +33,8 @@ var doors: Array[Dictionary] = []
 var lamps: Array[Dictionary] = []
 ## Drawn faces of every solid, for navigation. stuff -> PackedVector3Array
 var solids := {}
+## Only populate solids when offline navigation baking asks for them.
+var keep_solids := false
 var missing := {}
 var _rooms := {}
 ## Past so many metres a whole block of CELL is drawn as one plain mesh, in
@@ -71,12 +73,9 @@ func build(buildings: Array, field: Field) -> void:
 		var at := Transform3D(turn * Basis.from_scale(Vector3(b.stretch, 1, 1)), origin)
 		var base := _base(b.type)
 		var cell := Vector2i(floori(origin.x * INV_CELL), floori(origin.z * INV_CELL))
-		if _runs_set.has(base):
-			var key := [cell, b.type]
-			if not runs.has(key): runs[key] = []
-			runs[key].append(at)
-		else:
-			_show(p.mesh, at, _far_of(cell, p))
+		var key := [cell, b.type]
+		if not runs.has(key): runs[key] = []
+		runs[key].append(at)
 		var stuff := "stone" if _stone_set.has(base) else ("brick" if _brick_set.has(base) else "wood")
 		var where := [cell, stuff]
 		if not contact.has(where): contact[where] = PackedVector3Array()
@@ -85,7 +84,12 @@ func build(buildings: Array, field: Field) -> void:
 		# Godot's Web template omits the renderer's occlusion culler.
 		if not is_web: _occlude(p.info.get("boxes", []), at, hidden)
 		_furnish(b, p, turn, origin)
-	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key], _far_of(key[0], Kit.piece(key[1])))
+	for key: Array in runs:
+		var list: Array = runs[key]
+		var piece := Kit.piece(key[1])
+		var far := _far_of(key[0], piece)
+		if list.size() == 1: _show(piece.mesh, list[0], far)
+		else: _run(piece.mesh, list, far)
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
 
@@ -116,7 +120,7 @@ func _plainly(buildings: Array) -> void:
 	var blocks := {}
 	for b: Dictionary in buildings:
 		if not _forms.rows.has(b.type) or not Kit.has(b.type) or Kit.piece(b.type).info.high[1] > TALL: continue
-		var cell := Vector2i(floori(b.at[0] / CELL), floori(b.at[2] / CELL))
+		var cell := Vector2i(floori(b.at[0] * INV_CELL), floori(b.at[2] * INV_CELL))
 		if not blocks.has(cell): blocks[cell] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var turn := Transform3D(Basis(Vector3.UP, b.yaw), Vector3.ZERO)
 		var into: Array = blocks[cell]
@@ -203,6 +207,8 @@ func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
 	var shade := node.duplicate() as GeometryInstance3D
 	shade.lod_bias = DETAIL * 0.2
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# Match directional_shadow_max_distance (160 m) plus cell radius margin.
+	shade.visibility_range_end = 165.0 + CELL * 0.75
 	add_child(shade)
 	if far:
 		var path := node.get_path_to(far)
@@ -221,8 +227,9 @@ func _touch(faces: PackedVector3Array, stuff: String) -> void:
 	body.set_meta("stuff", stuff)
 	body.add_child(holder)
 	add_child(body)
-	if not solids.has(stuff): solids[stuff] = PackedVector3Array()
-	solids[stuff].append_array(faces)
+	if keep_solids:
+		if not solids.has(stuff): solids[stuff] = PackedVector3Array()
+		solids[stuff].append_array(faces)
 
 
 func _occlude(boxes: Array, at: Transform3D, into: Dictionary) -> void:
@@ -266,7 +273,7 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 		for i in panes:
 			var x := c.x + s.x * ((i + 0.5) / panes - 0.5)
 			lamps.append({"at": at * Vector3(x, c.y - s.y * 0.5 + minf(1.9, s.y * 0.6), c.z + s.z * 0.5 - 1.1), "lit": false, "reach": s.z + 3.0, "kind": "window", "tag": b.tag, "place": b.id})
-		var cell := Vector2i(floori(origin.x / CELL), floori(origin.z / CELL))
+		var cell := Vector2i(floori(origin.x * INV_CELL), floori(origin.z * INV_CELL))
 		var row := [AABB(c - s * 0.5, s), at.affine_inverse(), b.id]
 		for dx in 3:
 			for dz in 3:
@@ -278,8 +285,9 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 		var node := MeshInstance3D.new()
 		node.mesh = leaf.mesh
 		node.transform = at * (leaf.at as Transform3D)
+		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(node)
-		var far := _far_of(Vector2i(floori(origin.x / CELL), floori(origin.z / CELL)), p)
+		var far := _far_of(Vector2i(floori(origin.x * INV_CELL), floori(origin.z * INV_CELL)), p)
 		if far: node.visibility_parent = node.get_path_to(far)
 		if not made.has(leaf.door): made[leaf.door] = []
 		made[leaf.door].append(node)

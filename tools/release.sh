@@ -40,6 +40,10 @@ for folder, files in itertools.groupby(sys.stdin.buffer.read().decode().strip("\
 	fi
 else
 	(cd "$here" && git ls-files -z -- . | tar -cf - --null -T -) | tar -xf - -C "$copy"
+	if [ "$kind" = web ] && [ -d "$here/.godot/imported" ]; then
+		mkdir -p "$copy/.godot"
+		cp -r --reflink=auto "$here/.godot/imported" "$copy/.godot/"
+	fi
 fi
 [ -f "$copy/project.godot" ] && [ -f "$copy/people/v25/lead_body.res" ] || {
 	echo "Missing tracked project files in release copy" >&2

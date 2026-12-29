@@ -364,10 +364,12 @@ func _lips(k: float) -> float:
 
 # ---------------------------------------------------------------- every frame
 
+static var _headless := DisplayServer.get_name() == "headless"
+
 func _process(dt: float) -> void:
 	_owed += dt
 	_count += 1
-	var every: int = UNSEEN if is_inside_tree() and not _seen.is_on_screen() and DisplayServer.get_name() != "headless" else EVERY[_level]
+	var every: int = UNSEEN if is_inside_tree() and not _seen.is_on_screen() and not _headless else EVERY[_level]
 	if _count % every: return
 	_place(_owed)
 	_owed = 0.0

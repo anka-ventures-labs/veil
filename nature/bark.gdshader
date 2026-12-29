@@ -55,7 +55,6 @@ void fragment() {
 		open *= mix(1.0, r.w, 0.85);
 	} else if (kind < 6.5) {
 		// A persimmon: waxy orange, paler shoulder, brown calyx.
-		float up = UV.y / max(fwidth(UV.y), 1e-5) > 0.0 ? UV.y : 0.0;
 		colour = mix(vec3(0.62, 0.17, 0.014), vec3(0.55, 0.09, 0.010), tone);
 		rough = 0.38;
 	} else {

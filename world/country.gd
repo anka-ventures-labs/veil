@@ -176,7 +176,9 @@ func update(eye: Vector3) -> void:
 		if piece[3]: level = mini(level, 1)
 		if level == piece[2]: continue
 		piece[2] = level
-		(piece[0] as MeshInstance3D).mesh = _levels[level]
+		var node := piece[0] as MeshInstance3D
+		node.mesh = _levels[level]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level <= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func zoom(factor: float) -> void:

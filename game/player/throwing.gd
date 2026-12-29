@@ -91,40 +91,43 @@ func launch(what: String, from: Vector3, v: Vector3) -> void:
 
 func tick(dt: float) -> void:
 	if aiming: _draw_arc()
-	for t in _air.duplicate():
-		t.v.y -= DOWN * dt
-		t.left -= dt
-		var next: Vector3 = t.at + t.v * dt
-		var hit: Dictionary = game.ray(t.at, next, 3)
-		if hit:
-			if t.bounces == 0: _lands(t, hit)
-			t.bounces += 1
-			t.v = t.v.bounce(hit.normal) * 0.32
-			t.at = hit.position + hit.normal * 0.05
-			if t.bounces > 3 or t.kind != "stone": t.left = 0.0
-		else: t.at = next
-		t.node.global_position = t.at
-		if t.left <= 0.0:
-			_air.erase(t)
-			t.node.queue_free()
-	for f in _lit.duplicate():
-		f.left -= dt
-		f.next -= dt
-		if f.next <= 0.0 and f.kind == "cracker":
-			f.next = 0.55
-			game.watch.noise(f.at, 48.0, "cracker")
-			game.fx.spark(f.at, 0.4)
-		if f.left <= 0.0:
-			_lit.erase(f)
-			if f.kind == "thunder": blast(f.at)
-			elif f.kind == "flash": _flash(f.at)
-			elif f.kind == "smoke": _smoke(f.at)
-	for c in clouds.duplicate():
-		c.left -= dt
-		if c.left < 3.0: c.node.emitting = false
-		if c.left <= 0.0:
-			clouds.erase(c)
-			c.node.queue_free()
+	if not _air.is_empty():
+		for t in _air.duplicate():
+			t.v.y -= DOWN * dt
+			t.left -= dt
+			var next: Vector3 = t.at + t.v * dt
+			var hit: Dictionary = game.ray(t.at, next, 3)
+			if hit:
+				if t.bounces == 0: _lands(t, hit)
+				t.bounces += 1
+				t.v = t.v.bounce(hit.normal) * 0.32
+				t.at = hit.position + hit.normal * 0.05
+				if t.bounces > 3 or t.kind != "stone": t.left = 0.0
+			else: t.at = next
+			t.node.global_position = t.at
+			if t.left <= 0.0:
+				_air.erase(t)
+				t.node.queue_free()
+	if not _lit.is_empty():
+		for f in _lit.duplicate():
+			f.left -= dt
+			f.next -= dt
+			if f.next <= 0.0 and f.kind == "cracker":
+				f.next = 0.55
+				game.watch.noise(f.at, 48.0, "cracker")
+				game.fx.spark(f.at, 0.4)
+			if f.left <= 0.0:
+				_lit.erase(f)
+				if f.kind == "thunder": blast(f.at)
+				elif f.kind == "flash": _flash(f.at)
+				elif f.kind == "smoke": _smoke(f.at)
+	if not clouds.is_empty():
+		for c in clouds.duplicate():
+			c.left -= dt
+			if c.left < 3.0: c.node.emitting = false
+			if c.left <= 0.0:
+				clouds.erase(c)
+				c.node.queue_free()
 
 
 func _lands(t: Dictionary, hit: Dictionary) -> void:
@@ -172,27 +175,33 @@ func _smoke(at: Vector3, lasts := LASTS) -> void:
 	clouds.append({"at": at + Vector3(0, 1.3, 0), "left": lasts, "node": puffs})
 
 
+static var _smoke_card: QuadMesh
+
 static func smoke_particles() -> CPUParticles3D:
+	if _smoke_card == null:
+		var card := QuadMesh.new()
+		card.size = Vector2(3.4, 3.4)
+		var soft := GradientTexture2D.new()
+		soft.fill = GradientTexture2D.FILL_RADIAL
+		soft.fill_from = Vector2(0.5, 0.5)
+		soft.fill_to = Vector2(0.5, 0.0)
+		var g := Gradient.new()
+		g.set_color(0, Color(0.80, 0.81, 0.82, 0.62))
+		g.set_color(1, Color(0.80, 0.81, 0.82, 0.0))
+		soft.gradient = g
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = soft
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			m.proximity_fade_enabled = true
+			m.proximity_fade_distance = 0.8
+		card.material = m
+		_smoke_card = card
 	var puffs := CPUParticles3D.new()
-	var card := QuadMesh.new()
-	card.size = Vector2(3.4, 3.4)
-	var soft := GradientTexture2D.new()
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.0)
-	var g := Gradient.new()
-	g.set_color(0, Color(0.80, 0.81, 0.82, 0.62))
-	g.set_color(1, Color(0.80, 0.81, 0.82, 0.0))
-	soft.gradient = g
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = soft
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.proximity_fade_enabled = true
-	m.proximity_fade_distance = 0.8
-	card.material = m
-	puffs.mesh = card
+	puffs.mesh = _smoke_card
+	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	puffs.amount = 90
 	puffs.lifetime = 5.0
 	puffs.explosiveness = 0.12

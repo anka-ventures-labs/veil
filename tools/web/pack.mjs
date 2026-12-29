@@ -15,7 +15,7 @@ function brotliOptions(name, byteLength) {
   const highRatio = isText || name.endsWith('.wasm')
   return {
     params: {
-      [constants.BROTLI_PARAM_QUALITY]: highRatio ? 6 : 4,
+      [constants.BROTLI_PARAM_QUALITY]: highRatio ? 9 : 5,
       [constants.BROTLI_PARAM_SIZE_HINT]: byteLength,
       [constants.BROTLI_PARAM_MODE]: isText ? constants.BROTLI_MODE_TEXT : constants.BROTLI_MODE_GENERIC
     }

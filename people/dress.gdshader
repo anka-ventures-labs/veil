@@ -38,9 +38,11 @@ void vertex() {
 	code = UV2.x;
 	mark = UV2.y;
 	// Loose ends stir in the wind.
-	vec3 w = (inverse(MODEL_MATRIX) * vec4(veil_wind.xyz, 0.0)).xyz;
-	float t = TIME * 2.3 + worn.w * 7.0 + VERTEX.y * 5.0 + VERTEX.x * 3.0;
-	VERTEX += (w * (0.010 + 0.012 * sin(t)) + NORMAL * 0.006 * sin(t * 1.7 + 1.0)) * COLOR.b * COLOR.b * veil_wind.w * 0.6;
+	if (COLOR.b > 0.0001) {
+		vec3 w = (inverse(MODEL_MATRIX) * vec4(veil_wind.xyz, 0.0)).xyz;
+		float t = TIME * 2.3 + worn.w * 7.0 + VERTEX.y * 5.0 + VERTEX.x * 3.0;
+		VERTEX += (w * (0.010 + 0.012 * sin(t)) + NORMAL * 0.006 * sin(t * 1.7 + 1.0)) * COLOR.b * COLOR.b * veil_wind.w * 0.6;
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	rest_at = VERTEX;
 }

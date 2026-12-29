@@ -5,7 +5,7 @@ extends Node3D
 const Props := preload("res://props/props.gd")
 const Float := preload("res://addons/anka_world/water/float.gd")
 const Materials := preload("res://world/materials.gd")
-const CELL := 48.0
+const CELL := 64.0
 const WATER := -1.1
 # What the plan calls a thing, where the catalogue has another word.
 const ALSO := {"stone_lion_l": "lion_female", "stone_lion_r": "lion_male", "bronze_vat": "vat_bronze", "stone_lantern": "lantern_stone",
@@ -28,11 +28,12 @@ var _boats: Array[Dictionary] = []
 func build(list: Array) -> void:
 	var runs := {}
 	var bodies := {}
+	var cords := {}
 	for p: Dictionary in list:
 		var name: String = ALSO.get(p.name, p.name)
 		var at := Transform3D(Basis(Vector3.UP, p.yaw), Vector3(p.at[0], p.at[1], p.at[2]))
 		if name == "lantern_string":
-			_string(at.origin, Vector3(p.to[0], p.to[1], p.to[2]), runs)
+			_string(at.origin, Vector3(p.to[0], p.to[1], p.to[2]), runs, cords)
 			continue
 		if not Props.has(name):
 			missing[name] = missing.get(name, 0) + 1
@@ -55,6 +56,14 @@ func build(list: Array) -> void:
 		holder.transform = at.translated_local(Props.solid_offset(name))
 		bodies[where].add_child(holder)
 	for key: Array in runs: _run(key[1], runs[key])
+	for cell: Vector2i in cords:
+		var cord := MeshInstance3D.new()
+		cord.mesh = (cords[cell] as SurfaceTool).commit()
+		cord.material_override = Materials.surface()
+		cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cord.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		cord.visibility_range_end = 70.0 + CELL * 0.5
+		add_child(cord)
 
 
 ## Furniture for the marks: rows like the plan's own props.
@@ -100,12 +109,16 @@ func _run(name: String, all: Array) -> void:
 
 
 ## A cord across the street, sagging as a chain does, with a lantern a pace.
-func _string(from: Vector3, to: Vector3, runs: Dictionary) -> void:
+func _string(from: Vector3, to: Vector3, runs: Dictionary, cords: Dictionary) -> void:
 	var span := from.distance_to(to)
 	var sag := span * 0.045
 	var on := func(t: float) -> Vector3: return from.lerp(to, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cell := _cell((from + to) * 0.5)
+	var tool: SurfaceTool = cords.get(cell)
+	if tool == null:
+		tool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		cords[cell] = tool
 	var cloth := float(Materials.slice("cloth"))
 	for i in 24:
 		var a: Vector3 = on.call(i / 24.0)
@@ -123,12 +136,6 @@ func _string(from: Vector3, to: Vector3, runs: Dictionary) -> void:
 				tool.set_color(Color(0.16, 0.12, 0.08, 1))
 				tool.set_tangent(Plane((b - a).normalized(), 1.0))
 				tool.add_vertex(v[0])
-	var cord := MeshInstance3D.new()
-	cord.mesh = tool.commit()
-	cord.material_override = Materials.surface()
-	cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cord.visibility_range_end = 70.0
-	add_child(cord)
 	var hung := maxi(3, roundi(span / 2.6))
 	for i in hung:
 		var t := (i + 0.5) / hung
@@ -152,10 +159,14 @@ func zoom(factor: float) -> void:
 	for node: GeometryInstance3D in _spans: node.visibility_range_end = _spans[node] * factor
 
 
+static func _ripple(x: float, z: float, t: float) -> float:
+	return 0.012 * sin(x * 0.9 + t * 1.1) + 0.009 * sin(z * 1.4 - t * 1.7) + 0.006 * sin((x + z) * 2.1 + t * 2.3)
+
+
 ## Moored boats, which answer ripples a hand high at most.
 func update(eye: Vector3, seconds: float, delta: float) -> void:
+	if _boats.is_empty(): return
+	var surface := _ripple
 	for b in _boats:
-		if eye.distance_to((b.node as Node3D).global_position) > 90.0: continue
-		var surface := func(x: float, z: float, t: float) -> float:
-			return 0.012 * sin(x * 0.9 + t * 1.1) + 0.009 * sin(z * 1.4 - t * 1.7) + 0.006 * sin((x + z) * 2.1 + t * 2.3)
+		if eye.distance_squared_to((b.node as Node3D).global_position) > 8100.0: continue
 		(b.node as Node3D).transform = (b.hull as Float).ride(surface, b.at, b.yaw, 0.0, WATER - 0.22, seconds, delta)

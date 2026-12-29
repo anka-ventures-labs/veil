@@ -38,6 +38,7 @@ func setup() -> void:
 	rain.draw_pass_1 = streak
 	rain.visibility_aabb = AABB(Vector3(-AROUND, -20, -AROUND), Vector3(AROUND, 24, AROUND) * 2.0)
 	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	rain.emitting = false
 	add_child(rain)
 	roofs.size = Vector3(AROUND * 1.3, 40.0, AROUND * 1.3)
@@ -61,6 +62,7 @@ func add_smoke(at: Vector3, seed_value: int) -> void:
 	node.process_material = _smoke[0].process_material if _smoke else _rise()
 	node.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(22, 14, 14))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.visibility_range_end = 170.0
 	node.visibility_range_end_margin = 30.0
 	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -142,12 +144,26 @@ func _dress_smoke() -> void:
 	noise.frequency = 0.012
 	noise.fractal_octaves = 4
 	var size := 128
-	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var half := size * 0.5
+	var inv_half := 1.0 / half
+	var data := PackedByteArray()
+	data.resize(size * size * 4)
+	var idx := 0
 	for y in size:
+		var dy := (y - half) * inv_half
+		var dy2 := dy * dy
+		var ny := y * 2.2
 		for x in size:
-			var d := Vector2(x - size * 0.5, y - size * 0.5).length() / (size * 0.5)
-			var n := noise.get_noise_2d(x * 2.2, y * 2.2) * 0.5 + 0.5
-			image.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.25, 0.75, n + 0.2 * (1.0 - d)), 0, 1)))
+			var dx := (x - half) * inv_half
+			var d := sqrt(dx * dx + dy2)
+			var n := noise.get_noise_2d(x * 2.2, ny) * 0.5 + 0.5
+			var a := clampf((1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.25, 0.75, n + 0.2 * (1.0 - d)), 0.0, 1.0)
+			data[idx] = 255
+			data[idx + 1] = 255
+			data[idx + 2] = 255
+			data[idx + 3] = int(roundf(a * 255.0))
+			idx += 4
+	var image := Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, data)
 	image.generate_mipmaps()
 	_haze.albedo_texture = ImageTexture.create_from_image(image)
 	_haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -157,8 +173,11 @@ func _dress_smoke() -> void:
 	_haze.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	_haze.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	_haze.albedo_color = Color(0.9, 0.9, 0.93)
-	_haze.proximity_fade_enabled = true
-	_haze.proximity_fade_distance = 1.2
+	# Proximity fade triggers a full-screen MSAA depth resolve in WebGL 2; chimney
+	# plumes rise in open air above rooftops where soft depth fade is unneeded.
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		_haze.proximity_fade_enabled = true
+		_haze.proximity_fade_distance = 1.2
 
 
 func _puff() -> QuadMesh:

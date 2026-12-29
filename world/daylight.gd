@@ -76,6 +76,8 @@ func setup() -> void:
 	rig.set_clouds(load("res://art/sky/low.webp"), load("res://art/sky/high.webp"))
 	rig.set_overcast(load("res://art/sky/overcast.webp"), Vector3(0.5, 0.01538, 0.6268))
 	environment = rig.environment
+	if environment.sky:
+		environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	var holder := WorldEnvironment.new()
 	holder.environment = environment
 	add_child(holder)
@@ -187,7 +189,10 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	RenderingServer.global_shader_parameter_set("veil_night", lamplight)
 	RenderingServer.global_shader_parameter_set("veil_wet", wet)
 	_sky_clock += delta
-	if _sky_clock > 0.5 or absf(hour - _drawn_hour) > 0.05:
+	var jumped := delta == 0.0 or absf(hour - _drawn_hour) > 0.05
+	if environment.sky:
+		environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME if jumped else Sky.PROCESS_MODE_INCREMENTAL
+	if _sky_clock > 0.5 or jumped:
 		_sky_clock = 0.0
 		_drawn_hour = hour
 		rig.update_sky()

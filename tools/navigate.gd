@@ -30,6 +30,7 @@ func _run() -> void:
 	town = Places.box(site.baked)
 	var world: Node3D = load("res://world/world.gd").new()
 	world.site = site
+	world.keep_solids = true
 	root.add_child(world)
 	world.set_process(false)
 	if world.city.missing: push_warning("Not built yet: %s" % world.city.missing)

@@ -313,12 +313,24 @@ func _warm_web() -> void:
 	add_child(sample)
 	var actor := Person.create("player", 1)
 	sample.add_child(actor)
-	actor.fit_market_actor("lead", "gear_topknot")
+	# Empty hat builds the V32 groom shader (people/v32/groom.gdshader) used in Practice.
+	actor.fit_market_actor("lead", "")
 	actor.global_position = MARKET_CENTRE
-	# ResourceLoader's cache is weak. Hold the materials, not the skeleton,
+	var foe := Person.create("guard", 2)
+	sample.add_child(foe)
+	foe.fit_market_actor("p095", "gear_topknot")
+	foe.global_position = MARKET_CENTRE + Vector3(-1.2, 0.0, 0.35)
+	# ResourceLoader's cache is weak. Hold the materials, not the skeletons,
 	# through the transition to the first real practice scene.
-	for mesh: ArrayMesh in [actor._v25_body, actor._v25_head]:
-		for i in mesh.get_surface_count(): _web_materials.append(mesh.surface_get_material(i))
+	for who: Node3D in [actor, foe]:
+		for mesh: ArrayMesh in [who._v25_body, who._v25_head]:
+			if mesh:
+				for i in mesh.get_surface_count(): _web_materials.append(mesh.surface_get_material(i))
+		if who._groom and who._groom.material_override:
+			_web_materials.append(who._groom.material_override)
+	var pad_mesh: Mesh = preload("res://people/v25/ground.gd").sheet()
+	if pad_mesh and pad_mesh.get_surface_count() > 0:
+		_web_materials.append(pad_mesh.surface_get_material(0))
 	var at := MARKET_CENTRE + Vector3.UP
 	view.global_position = at + Vector3(0.8, 0.5, 3.5)
 	view.look_at(at)

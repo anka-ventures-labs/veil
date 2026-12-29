@@ -28,7 +28,6 @@ void vertex() {
 void fragment() {
 	if (span_hides(FRAGCOORD.xy, root, eye)) { discard; }
 	vec4 a = texture(sprig_albedo, UV);
-	vec4 r = texture(sprig_relief, UV);
 	float level;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	// WebGL has no textureQueryLod.
@@ -50,6 +49,7 @@ void fragment() {
 #else
 	if (cover_share(a.a, level, gain) <= noise) { discard; }
 #endif
+	vec4 r = texture(sprig_relief, UV);
 	// The normals were bent to the crown's own shape; keep them on both sides.
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	// A bent normal may point away from the eye, where every surface shines.

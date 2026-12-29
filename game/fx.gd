@@ -54,6 +54,32 @@ var wake: Node3D
 var _brass := {}
 var _pool: Array[CPUParticles3D] = []
 var _next := 0
+static var _puff_tex: GradientTexture2D
+static var _quad_lit: QuadMesh
+static var _quad_glow: QuadMesh
+
+
+static func _ensure_quads() -> void:
+	if _quad_lit != null: return
+	_puff_tex = _puff()
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var m_lit := StandardMaterial3D.new()
+	m_lit.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Without this every speck is a metre across.
+	m_lit.billboard_keep_scale = true
+	m_lit.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m_lit.vertex_color_use_as_albedo = true
+	m_lit.albedo_texture = _puff_tex
+	m_lit.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	if not compat:
+		m_lit.proximity_fade_enabled = true
+		m_lit.proximity_fade_distance = 0.3
+	_quad_lit = QuadMesh.new()
+	_quad_lit.material = m_lit
+	var m_glow := m_lit.duplicate() as StandardMaterial3D
+	m_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_quad_glow = QuadMesh.new()
+	_quad_glow.material = m_glow
 
 
 func _ready() -> void:
@@ -68,22 +94,16 @@ func _ready() -> void:
 	wake = Wake.new()
 	add_child(wake)
 	if quiet: return
+	_ensure_quads()
 	for i in 14:
 		var p := CPUParticles3D.new()
 		p.emitting = false
 		p.one_shot = true
-		var quad := QuadMesh.new()
-		var m := StandardMaterial3D.new()
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		# Without this every speck is a metre across.
-		m.billboard_keep_scale = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = _puff()
-		m.proximity_fade_enabled = true
-		m.proximity_fade_distance = 0.3
-		quad.material = m
-		p.mesh = quad
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.mesh = _quad_lit
+		var ramp := Gradient.new()
+		ramp.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		p.color_ramp = ramp
 		add_child(p)
 		_pool.append(p)
 
@@ -118,10 +138,11 @@ func _burst(at: Vector3, way: Vector3, count: int, size: float, life: float, spe
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.4
 	p.color = color
-	var ramp := Gradient.new()
-	ramp.colors = PackedColorArray([color, Color(color, 0.0)])
-	p.color_ramp = ramp
-	(p.mesh as QuadMesh).material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	var ramp := p.color_ramp
+	ramp.set_color(0, color)
+	ramp.set_color(1, Color(color, 0.0))
+	var want_mesh := _quad_glow if glow else _quad_lit
+	if p.mesh != want_mesh: p.mesh = want_mesh
 	p.restart()
 
 

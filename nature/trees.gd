@@ -14,7 +14,9 @@ const MIDDLE := Vector2(90.0, 115.0)
 ## How far shadows of crowns are drawn, and low plants.
 const SHADE := 120.0
 const LOW := Vector2(46.0, 62.0)
-const CELL := 28.0
+const CELL := 48.0
+const CELL_MID := 80.0
+const CELL_PLANT := 64.0
 ## In a wood one tree hides the next, so each gives way sooner. Levels of
 ## detail for it have names of their own, "near_wood" and so on.
 const WOOD_NEAR := Vector2(13.0, 18.0)
@@ -300,6 +302,7 @@ static func _many(shape: Mesh, places: Array, custom := []) -> MultiMeshInstance
 		if many.use_custom_data: many.set_instance_custom_data(i, custom[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return node
 
 ## Layer, half the side of the square it was photographed in, warmth, tone.
@@ -325,42 +328,61 @@ static func distant(parent: Node3D, records: Array) -> void:
 static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "planting"
-	var groups := {}
+	var near_groups := {}
+	var mid_groups := {}
+	var plant_groups := {}
 	var photos := {}
 	for r: Dictionary in records:
 		var at: Vector3 = r.at
-		var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
 		var place := _place(r)
 		if PLANTS.has(r.kind):
-			var id := [r.kind, 0, cell]
-			if not groups.has(id): groups[id] = []
-			groups[id].append(place)
+			var pcell := Vector2i(floori(at.x / CELL_PLANT), floori(at.z / CELL_PLANT))
+			var pid := [r.kind, pcell]
+			if not plant_groups.has(pid): plant_groups[pid] = []
+			plant_groups[pid].append(place)
 			continue
-		var id := [r.kind, int(r.get("variant", 1)), cell]
-		if not groups.has(id): groups[id] = []
-		groups[id].append(place)
-		var wide := Vector2i(cell.x >> 2, cell.y >> 2)
+		var variant := int(r.get("variant", 1))
+		var ncell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+		var nid := [r.kind, variant, ncell]
+		if not near_groups.has(nid): near_groups[nid] = []
+		near_groups[nid].append(place)
+		var mcell := Vector2i(floori(at.x / CELL_MID), floori(at.z / CELL_MID))
+		var mid_id := [r.kind, variant, mcell]
+		if not mid_groups.has(mid_id): mid_groups[mid_id] = []
+		mid_groups[mid_id].append(place)
+		var wide := Vector2i(floori(at.x / 160.0), floori(at.z / 160.0))
 		if not photos.has(wide): photos[wide] = [[], []]
 		photos[wide][0].append(place)
 		var photo := _photo(r)
 		if wood: photo.a = WOOD_TONE
 		photos[wide][1].append(photo)
-	for id: Array in groups:
-		var places: Array = groups[id]
-		if PLANTS.has(id[0]):
-			var node := _many(plant(id[0]), places)
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_ranged_node(node, (LOW.y * 2.6 if float(PLANTS[id[0]].get("far", 1.0)) > 1.0 else LOW.y) + CELL * 0.7)
-			holder.add_child(node)
-			continue
-		for level: String in ["near", "mid", "shade"]:
-			var node := _many(mesh(id[0], id[1], "near" if level == "near" else "mid", level + ("_wood" if wood else "")), places)
-			node.name = "%s_%d_%s_%d_%d" % [id[0], id[1], level, id[2].x, id[2].y]
+	var suffix := "_wood" if wood else ""
+	var near_end := (WOOD_NEAR.y if wood else NEAR.y) + CELL * 0.75
+	var mid_end := (WOOD_MIDDLE.y if wood else MIDDLE.y) + CELL_MID * 0.75
+	var shade_end := (WOOD_SHADE if wood else SHADE) + CELL_MID * 0.75
+	var mid_begin := maxf((WOOD_NEAR.x if wood else NEAR.x) - CELL_MID * 0.75, 0.0)
+	for pid: Array in plant_groups:
+		var node := _many(plant(pid[0]), plant_groups[pid])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ranged_node(node, (LOW.y * 2.6 if float(PLANTS[pid[0]].get("far", 1.0)) > 1.0 else LOW.y) + CELL_PLANT * 0.75)
+		holder.add_child(node)
+	for nid: Array in near_groups:
+		var node := _many(mesh(nid[0], nid[1], "near", "near" + suffix), near_groups[nid])
+		node.name = "%s_%d_near_%d_%d" % [nid[0], nid[1], nid[2].x, nid[2].y]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 1.5
+		_ranged_node(node, near_end)
+		holder.add_child(node)
+	for mid_id: Array in mid_groups:
+		var places: Array = mid_groups[mid_id]
+		for level: String in ["mid", "shade"]:
+			var node := _many(mesh(mid_id[0], mid_id[1], "mid", level + suffix), places)
+			node.name = "%s_%d_%s_%d_%d" % [mid_id[0], mid_id[1], level, mid_id[2].x, mid_id[2].y]
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level == "shade" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Twigs give way in the wind: leave room round the still shape.
 			node.extra_cull_margin = 1.5
-			_ranged_node(node, ({"near": WOOD_NEAR.y, "mid": WOOD_MIDDLE.y, "shade": WOOD_SHADE} if wood else {"near": NEAR.y, "mid": MIDDLE.y, "shade": SHADE})[level] + CELL * 0.7)
-			if level == "mid": node.visibility_range_begin = maxf((WOOD_NEAR.x if wood else NEAR.x) - CELL * 0.75, 0.0)
+			_ranged_node(node, mid_end if level == "mid" else shade_end)
+			if level == "mid" and mid_begin > 0.0: node.visibility_range_begin = mid_begin
 			holder.add_child(node)
 	for wide: Vector2i in photos:
 		var node := _many(_card(false, wood), photos[wide][0], photos[wide][1])

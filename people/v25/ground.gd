@@ -44,6 +44,8 @@ func _init() -> void:
 	multimesh.instance_count = 8
 	multimesh.visible_instance_count = 0
 
+var _inv_xform := Transform3D.IDENTITY
+
 func cast(at: Vector3, axis: Vector3, radius: Vector2, press: float, free: float, amount: float) -> void:
 	ray.from = at + Vector3.UP * .133
 	ray.to = at - Vector3.UP * free
@@ -61,7 +63,7 @@ func cast(at: Vector3, axis: Vector3, radius: Vector2, press: float, free: float
 	side = side.normalized()
 	var frame := Basis(side*wide.x, up, side.cross(up)*wide.y)
 	var contact := Transform3D(frame,start + .009 * up)
-	multimesh.set_instance_transform(count,global_transform.affine_inverse()*contact)
+	multimesh.set_instance_transform(count,_inv_xform*contact)
 	multimesh.set_instance_color(count,Color(.0,.0,.0,a))
 	count+=1
 
@@ -71,13 +73,18 @@ func _process(_dt: float) -> void:
 	if not camera or not person.is_visible_in_tree() or not (person._in_combat or person._v25_body or person._tumble or person.dead):
 		visible = false
 		return
+	var cam_pos := camera.global_position
+	if person.global_position.distance_squared_to(cam_pos) > 225.:
+		visible = false
+		return
 	var hips:Vector3 = person.limb("Pelvis")
-	var off := hips-camera.global_position
+	var off := hips-cam_pos
 	if off.length_squared()>144.:
 		visible = false
 		return
 	var chest:Vector3 = person.limb("Spine2")
 	space = get_world_3d().direct_space_state
+	_inv_xform = global_transform.affine_inverse()
 	count = 0
 	scale_ = person.height/1.81
 	# Broad falloff from the torso. As the body drops, separate it
@@ -86,9 +93,10 @@ func _process(_dt: float) -> void:
 	if chest.y-person.global_position.y<.929:
 		cast(chest,chest-hips,Vector2(.373,.461),.18,.91,.593)
 		cast(person.head(),chest-hips,Vector2(.212,.238),.12,.507,.52)
+	var world_xform: Transform3D = person._world()
 	for side in ["L","R"]:
 		var ankle:Vector3 = person.limb(side+" Foot")
-		var toe:Vector3 = person._world() * person._bones.get_bone_global_pose(person._flow.ids[side+" Toe0"]).origin
+		var toe:Vector3 = world_xform * person._bones.get_bone_global_pose(person._flow.ids[side+" Toe0"]).origin
 		cast(ankle.lerp(toe,.477),toe-ankle,Vector2(.143,.241),.079,.371,.59)
 		var knee:Vector3 = person.limb(side+" Calf")
 		if knee.y-person.global_position.y<.428:
