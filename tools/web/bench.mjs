@@ -173,6 +173,9 @@ async function launchChrome(chromePath, profileDir, { width, height, headless })
   ]
   if (headless) args.push('--headless=new')
   const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+  // macOS Crashpad can inherit this pipe and outlive the browser. Keep
+  // draining diagnostics, but only the browser itself should hold Node open.
+  proc.stderr.unref()
   const wsUrl = await new Promise((resolve, reject) => {
     let stderr = ''
     const timer = setTimeout(() => {
