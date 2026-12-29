@@ -57,7 +57,7 @@ static func summary(game: Node3D) -> String:
 static func paused(game: Node3D, out: Array[Dictionary]) -> void:
 	if game.ring or (not game.player.gone and game.round_left() > 0):
 		out.append({"label": "Resume", "act": game.open.bind("")})
-	out.append({"label": "Reset practice" if game.ring else "Fight again", "note": "Enter", "act": game._market_fight})
+	out.append({"label": "Reset practice" if game.ring else "Fight again", "note": "" if Controls.touch else "Enter", "act": game._market_fight})
 	out.append({"label": "Choose a round", "act": game.open.bind("practice")})
 	out.append({"label": "Fighting moves", "act": game.open.bind("forms")})
 	out.append({"label": "Controls", "act": game.open.bind("controls")})

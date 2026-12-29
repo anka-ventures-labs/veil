@@ -11,8 +11,8 @@ const TOOLS := [
 ]
 const MENU := {"_back": KEY_ESCAPE, "_ok": KEY_ENTER, "_up": KEY_UP, "_down": KEY_DOWN,
 	"_prev": KEY_Q, "_next": KEY_E, "_travel": KEY_T, "_again": KEY_ENTER, "_skip": KEY_ESCAPE, "_left": KEY_LEFT, "_right": KEY_RIGHT}
-const LABELS := {"_back":"Back","_ok":"OK","_up":"↑","_down":"↓","_prev":"Prev",
-	"_next":"Next","_travel":"Travel","_again":"Again","_skip":"Skip","_left":"←","_right":"→","_more":"Tools","_close":"Close"}
+const LABELS := {"_back":"Back","_ok":"OK","_up":"Up","_down":"Down","_prev":"Prev",
+	"_next":"Next","_travel":"Travel","_again":"Again","_skip":"Skip","_left":"Left","_right":"Right","_more":"Tools","_close":"Close"}
 const PANEL := Color("0d191de0")
 const EDGE := Color("dec69894")
 var game: Node
