@@ -118,11 +118,17 @@ func setup(of: Node3D) -> void:
 		a.id = id
 		a.row = GUNS[id]
 		a.sheet = read(id)
-		var thing: Dictionary = held.thing(id, a.row, a.sheet)
-		a.aim = Aim.new(a.sheet, thing.model)
-		a.aim.hip.z += thing.nearer
+		if game.needs_pack("campaign"):
+			# Title and melee practice still simulate breathing and recoil.
+			# Neither equips firearms. Campaign begin() rebuilds with the
+			# real grip, eye and muzzle markers after the pack is mounted.
+			a.aim = Aim.new(a.sheet, held)
+		else:
+			var thing: Dictionary = held.thing(id, a.row, a.sheet)
+			a.aim = Aim.new(a.sheet, thing.model)
+			a.aim.hip.z += thing.nearer
+			a.scope = thing.scope
 		a.feel = a.aim.feel
-		a.scope = thing.scope
 		a.zero = flight.zero(a.sheet.load, a.sheet.body.zero, a.sheet.body.sight)
 		arms[id] = a
 		_load(a, game.state.get(a.row.kept))

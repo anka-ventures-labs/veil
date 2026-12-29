@@ -47,9 +47,14 @@ var _plain := {}
 var _zoom := 1.0
 # The web template omits Godot's native occluder. Only the static colour
 # meshes participate here. Their shadow siblings and all doors stay live.
+var _web_sections := PackedFloat32Array()
 var _web_blocks: JavaScriptObject
 var _web_visuals: Array[GeometryInstance3D] = []
+var _web_clip := ""
 var _web_eye := Vector3.INF
+var _web_runs := {}
+var _web_owner := PackedInt32Array()
+var _web_slot := PackedInt32Array()
 static var _forms := {}
 
 
@@ -67,7 +72,6 @@ func build(buildings: Array, field: Field) -> void:
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
 	var is_web := OS.has_feature("web")
-	var walls := PackedFloat32Array()
 	if plain_from > 0.0: _plainly(buildings)
 	for b: Dictionary in buildings:
 		if not Kit.has(b.type):
@@ -89,7 +93,7 @@ func build(buildings: Array, field: Field) -> void:
 		field.add_occluder(p.solid, at, Field.OPEN if _open_set.has(base) else Field.SOLID)
 		# Godot's Web template omits the renderer's occlusion culler.
 		if not is_web: _occlude(p.info.get("boxes", []), at, hidden)
-		elif plain_from == 0.0: _web_walls(p.info.get("boxes", []), at, walls)
+		elif plain_from == 0.0: _web_walls(p.info.get("boxes", []), at, _web_sections)
 		_furnish(b, p, turn, origin)
 	for key: Array in runs:
 		var list: Array = runs[key]
@@ -99,7 +103,6 @@ func build(buildings: Array, field: Field) -> void:
 		else: _run(piece.mesh, list, far)
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
-	if not walls.is_empty(): _prepare_web(walls)
 
 
 # Cross sections through the centres of solid boxes in world X and Z.
@@ -116,16 +119,46 @@ func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> voi
 			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
 
 
-func _prepare_web(walls: PackedFloat32Array) -> void:
+# The city and dressing share local coordinates and one visibility mask.
+func prepare_web(dressing: Node3D) -> void:
+	if _web_sections.is_empty(): return
 	var api := JavaScriptBridge.get_interface("veilOcclusion")
 	if not api: return
+	dressing.add_static_batches(_web_visuals)
 	var bounds := PackedFloat32Array()
-	for node in _web_visuals:
-		var box := (node.transform * node.get_aabb()).grow(0.15)
-		bounds.append_array(PackedFloat32Array([box.position.x, box.position.y, box.position.z,
-			box.end.x, box.end.y, box.end.z]))
-	_web_blocks = api.create(JSON.stringify([walls, bounds]))
+	for id in _web_visuals.size():
+		var node := _web_visuals[id]
+		if node is MultiMeshInstance3D and node.multimesh.instance_count > 1:
+			# The shadow duplicate keeps the complete original batch. Its
+			# colour sibling only submits the instances the camera can see.
+			var source: MultiMesh = node.multimesh
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = source.mesh
+			batch.instance_count = source.instance_count
+			batch.buffer = source.buffer
+			batch.custom_aabb = source.get_aabb()
+			node.multimesh = batch
+			var keep := PackedByteArray()
+			keep.resize(batch.instance_count)
+			keep.fill(1)
+			_web_runs[id] = {"source":source, "batch":batch, "keep":keep}
+			for i in source.instance_count:
+				var at := node.transform * source.get_instance_transform(i)
+				_web_bound(bounds, id, i, at * source.mesh.get_aabb())
+		else:
+			_web_bound(bounds, id, -1, node.transform * node.get_aabb())
+	_web_blocks = api.create(JSON.stringify([_web_sections, bounds]))
+	_web_sections.clear()
 	RenderingServer.frame_pre_draw.connect(_cull_web)
+
+
+func _web_bound(bounds: PackedFloat32Array, id: int, slot: int, raw: AABB) -> void:
+	var box := raw.grow(.15)
+	_web_owner.append(id)
+	_web_slot.append(slot)
+	bounds.append_array(PackedFloat32Array([box.position.x, box.position.y, box.position.z,
+		box.end.x, box.end.y, box.end.z]))
 
 
 func _cull_web() -> void:
@@ -133,13 +166,40 @@ func _cull_web() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var active := camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.near <= 0.1
 	var eye := camera.get_camera_transform().origin if active else Vector3.INF
-	if eye == _web_eye: return
+	var clip := ""
+	if active:
+		var planes := PackedFloat32Array()
+		for plane: Plane in camera.get_frustum():
+			planes.append_array(PackedFloat32Array([plane.normal.x, plane.normal.y, plane.normal.z, plane.d]))
+		clip = JSON.stringify(planes)
+	if eye == _web_eye and clip == _web_clip: return
 	_web_eye = eye
+	_web_clip = clip
 	if not active: eye = Vector3.ZERO
-	var changed: String = _web_blocks.update(eye.x, eye.y, eye.z, active)
+	var changed: String = _web_blocks.update(eye.x, eye.y, eye.z, active, clip)
 	if changed.is_empty(): return
-	for id in changed.split_floats(",", false):
-		_web_visuals[absi(int(id)) - 1].visible = id > 0
+	var dirty := {}
+	for key in changed.split_floats(",", false):
+		var index := absi(int(key)) - 1
+		var id := _web_owner[index]
+		var slot := _web_slot[index]
+		if slot == -1: _web_visuals[id].visible = key > 0
+		else:
+			var row: Dictionary = _web_runs[id]
+			row.keep[slot] = int(key > 0)
+			dirty[id] = row
+	for id: int in dirty:
+		var row: Dictionary = dirty[id]
+		var keep: PackedByteArray = row.keep
+		var batch: MultiMesh = row.batch
+		var source: MultiMesh = row.source
+		var n := 0
+		for i in keep.size():
+			if keep[i] == 0: continue
+			batch.set_instance_transform(n, source.get_instance_transform(i))
+			n += 1
+		batch.visible_instance_count = n
+		_web_visuals[id].visible = n > 0
 
 
 ## The building whose rooms hold a point, or nothing.

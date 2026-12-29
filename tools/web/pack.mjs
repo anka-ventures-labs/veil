@@ -1,4 +1,5 @@
 // node pack.mjs EXPORT EMPTY_FOLDER [--lean]
+import { blocks, volumes } from './regions.mjs'
 import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { open, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -45,7 +46,7 @@ export function connectAudio(js) {
 export function ownPack(js) {
   const call = 'FS.writeFile(path,new Uint8Array(buffer))'
   if (js.split(call).length !== 2) throw new Error('Check the Godot Web filesystem bridge for this template')
-  const whole = 'path==="index.pck"&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
+  const whole = '(path==="index.pck"||/^\\/tmp\\/veil-(campaign|regions|capital|border)\\.pck$/.test(path))&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
   return js.replace(call, '(' + whole + '?FS.writeFile(path,buffer,{canOwn:true}):' + call + ')')
 }
 
@@ -76,31 +77,27 @@ export async function pack(source, page, lean = false) {
 
   const path = join(source, 'index.pck'), size = statSync(path).size
   if (!size) throw new Error('Empty game pack')
-  const pieces = [], pending = new Set(), file = await open(path)
+  const manifest = {}, pending = new Set(), file = await open(path)
   let failure
   try {
-    for (let offset = 0; offset < size;) {
-      const name = `index.pck.${String(pieces.length).padStart(2, '0')}`
-      const count = Math.min(CHUNK, size - offset)
-      const buffer = Buffer.allocUnsafe(count)
-      let got = 0
-      while (got < count) {
-        const { bytesRead } = await file.read(buffer, got, count - got)
-        if (!bytesRead) throw new Error('Truncated game pack')
-        got += bytesRead
+    for (const volume of await volumes(file, size)) {
+      const pieces = manifest[volume.id] = []
+      for await (const buffer of blocks(file, volume, CHUNK)) {
+        const name = `${volume.id}.pck.${String(pieces.length).padStart(2, '0')}`
+        pieces.push([name, buffer.length])
+        // A write can fail while the next read is pending, before race() sees it.
+        const job = put(name, buffer).catch(error => { failure ??= error }).finally(() => pending.delete(job))
+        pending.add(job)
+        if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
+        if (failure) throw failure
       }
-      pieces.push([name, count])
-      offset += count
-      // A write can fail while the next read is pending, before race() sees it.
-      const job = put(name, buffer).catch(error => { failure ??= error }).finally(() => pending.delete(job))
-      pending.add(job)
-      if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
-      if (failure) throw failure
     }
     await Promise.all(pending)
     if (failure) throw failure
   } finally { await file.close() }
-  await put('pieces.js', `window.veilPieces = ${JSON.stringify(pieces)};\n`)
+  const pieces = manifest.index
+  delete manifest.index
+  await put('pieces.js', `window.veilPieces = ${JSON.stringify(pieces)};\nwindow.veilVolumes = ${JSON.stringify(manifest)};\n`)
   return pieces
 }
 

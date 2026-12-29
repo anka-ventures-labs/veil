@@ -2,8 +2,8 @@
 
 The Web preset uses Godot 4.7.2's single-threaded WebAssembly engine and WebGL 2.
 It needs no cross-origin isolation. The default build uses desktop GPU textures.
-Use the mobile export below for phones and tablets. The browser downloads all
-three cities before play, so allow several GiB of memory and free disk space.
+Use the mobile export below for phones and tablets. The opening city and
+practice arenas load first. Allow several GiB of memory and free disk space.
 Close other game tabs on devices with limited memory.
 
 ## Build and run
@@ -37,8 +37,9 @@ browser profile, hostname or port changes the save location.
 ## Playing on a phone or tablet
 
 Use a recent WebGL 2 browser with ASTC and ETC2 support and a reliable Wi-Fi
-connection. The full game still needs about 600 MB of initial transfer, plus
-on-demand performers. Devices with limited RAM may close the tab. The mobile
+connection. The private V32 phone build transfers about 516 MB initially,
+plus on-demand performers. Entering the campaign adds about 53 MB. The
+border and capital add about 33 MB in total on the first visit. Devices with limited RAM may close the tab. The mobile
 build keeps the original texture dimensions, character rigs and anti-aliasing.
 On high-density screens it targets roughly 1440 × 810 pixels for the 3D scene,
 with a minimum scale of 50%. Text and touch controls stay at panel resolution.
@@ -75,6 +76,28 @@ For a reproducible layout check on a computer with desktop GPU textures, use
 `node tools/web/bench.mjs --page "$HOME/Veil-cast-browser/page" --touch --width 844 --height 390 --practice --runs 0 --capture build/phone`.
 This emulates touch and screen size. Measure performance on the target device.
 
+### One private address for both GPU formats
+
+After preparing both private exports, link the published directories under
+one folder outside the repository. The server checks WebGL 2 texture support
+and selects the matching package. Both routes share the same origin for saves
+and `/cast/`. Keep the listener private. The root enables the FPS counter
+by default. Use `/?fps=0` to hide it.
+
+```sh
+root="$HOME/Veil-dual"
+mkdir -p "$root"
+ln -s "$HOME/Veil-cast-browser/page" "$root/desktop"
+ln -s "$HOME/Veil-mobile-cast-browser/page" "$root/mobile"
+python3 -B tools/workshop/cast32/build.py --stage "$root"
+node tools/web/dual.mjs "$root" --port 8768
+```
+
+If this Mac is already connected to Tailscale, run
+`tailscale serve --bg --https=8451 http://127.0.0.1:8768` in another terminal
+and use the printed HTTPS address on the same tailnet. To stop that route
+run `tailscale serve --https=8451 off`.
+
 ## Sound and combat practice
 
 If the title shows **Click or press a key for sound**, click the city or press
@@ -107,14 +130,24 @@ at least 3 GiB free, more on filesystems without cloning or under swap pressure.
 The build removes its work directories on exit.
 
 `node tools/web/pack.mjs OUT PACKED --lean` reads a fresh `index.html` export
-and writes to an empty directory. It splits the pack at 16 MiB, writes the
+and writes to an empty directory. The packer preserves resource data, paths,
+flags and checksums. It writes separate Godot packs for campaign weapons,
+shared regional buildings, the capital and the border. The shell fetches
+each pack only when requested and offers a retry before the game changes
+the current campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
+the original layout. To compare all packed files with a fresh export, run
+`node tools/web/verify-volumes.mjs OUT/index.pck PACKED`. To check a
+running dual server, run `node tools/web/check-live.mjs http://127.0.0.1:8768/mobile/`
+and repeat for `desktop/`.
+
+The packer splits each volume at 16 MiB, writes the
 decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
 the stream in order, with up to six pieces in flight. The mobile export uses
 8 MiB pieces and touch devices request two at once. The shell fills a single
 buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
-complete index.pck. Other file writes retain their usual copying behavior. `courier.js`
+complete index.pck or a complete deferred pack. Other writes retain their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
-pieces in Cache Storage (about 833 MiB) and falls back to HTTP if storage is
+pieces in Cache Storage (about 605 MiB initially) and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,
 keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
@@ -315,8 +348,10 @@ fragment cost on immediate-mode GPUs when profiling other devices.
 
 For cities without distant block replacements, a horizontal visibility
 mask projects inset cross sections of the existing solid occluder boxes.
-Only static colour meshes whose full bounds lie behind covered bins can
-be hidden. Shadow casters and doors remain independent. Run
+The camera pass tests individual instances against the frustum and mask.
+It hides only static geometry with full bounds outside the view or behind
+covered bins. The original batch bounds preserve mesh detail. Shadow casters,
+doors, boats and wind-driven props remain independent. Run
 `node tools/web/visibility.test.mjs` for deterministic ray checks.
 
 The loading screen exercises the lead, a partner, a swing, light and impact

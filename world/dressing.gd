@@ -108,6 +108,26 @@ func _run(name: String, all: Array) -> void:
 	add_child(node)
 
 
+## Keep the full original set of shadow casters, including range and scope
+## settings. Only rigid props have bounds that stay valid in a gust of wind.
+func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	for node: MultiMeshInstance3D in _spans.keys():
+		var mesh := node.multimesh.mesh
+		var rigid := true
+		for i in mesh.get_surface_count():
+			var material := mesh.surface_get_material(i) as ShaderMaterial
+			if not material or material.shader not in [preload("res://props/made.gdshader"), preload("res://props/prop.gdshader")]:
+				rigid = false
+				break
+		if not rigid: continue
+		var shade := node.duplicate() as MultiMeshInstance3D
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_spans[shade] = _spans[node]
+		add_child(shade)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visuals.append(node)
+
+
 ## A cord across the street, sagging as a chain does, with a lantern a pace.
 func _string(from: Vector3, to: Vector3, runs: Dictionary, cords: Dictionary) -> void:
 	var span := from.distance_to(to)

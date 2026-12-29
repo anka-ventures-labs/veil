@@ -5,8 +5,8 @@
 window.veilOcclusion = {
   create(source) {
     const [walls, bounds] = JSON.parse(source)
-    const width = 256
-    const ranges = [12, 24, 48, 96]
+    const width = 512
+    const ranges = [5, 9, 12, 16, 20, 24, 32, 40, 48, 64, 96, 144, 192]
     const stride = 4 * width
     const top = new Float64Array(stride * ranges.length)
     const bottom = new Float64Array(top.length)
@@ -49,7 +49,10 @@ window.veilOcclusion = {
     }
 
     return {
-      update(x, y, z, active) {
+      update(x, y, z, active, planes = '') {
+        // Godot supplies outward planes in world space. Only reject when
+        // the *closest* corner is outside a plane. Keep intersecting boxes.
+        const clip = active && planes ? JSON.parse(planes) : null
         const changes = []
         if (active) {
           top.fill(0)
@@ -66,7 +69,19 @@ window.veilOcclusion = {
           const x0 = bounds[i] - x, x1 = bounds[i + 3] - x
           const z0 = bounds[i + 2] - z, z1 = bounds[i + 5] - z
           const low = bounds[i + 1] - y, high = bounds[i + 4] - y
-          const hide = active && covered(0, x0, x1, z0, z1, low, high)
+          let outside = false
+          if (clip) {
+            for (let p = 0; p < clip.length; p += 4) {
+              const a = clip[p], b = clip[p+1], c = clip[p+2]
+              if (a * bounds[i + (a < 0 ? 3 : 0)] +
+                  b * bounds[i + (b < 0 ? 4 : 1)] +
+                  c * bounds[i + (c < 0 ? 5 : 2)] > clip[p+3] + .05) {
+                outside = true
+                break
+              }
+            }
+          }
+          const hide = outside || active && covered(0, x0, x1, z0, z1, low, high)
             && covered(1, x0, x1, -z1, -z0, low, high)
             && covered(2, z0, z1, x0, x1, low, high)
             && covered(3, z0, z1, -x1, -x0, low, high)

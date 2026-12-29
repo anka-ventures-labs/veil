@@ -158,6 +158,7 @@ func _things() -> void:
 	add_child(dressing)
 	# Chests can be carried about: game/chests.gd stands them where they are.
 	dressing.build(plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest")))
+	if OS.has_feature("web"): city.prepare_web(dressing)
 	Props.bind(field.bind)
 	Stock.bind(field.bind)
 

@@ -111,3 +111,9 @@ assert.equal(gl.deleted, 2)
 page.veilTrace.reset()
 assert.equal(page.veilTrace.read().frames.length, 0)
 console.log('Verified', tested, 'occluded rays, camera cuts, gaps, cube seams and WebGL counters')
+
+// A visible instance in a batch cannot conceal another when the camera turns.
+const row = create([], [[-3,0,10,-2,2,11],[2,0,10,3,2,11],[-1,0,10,1,2,11]])
+assert.equal(row.update(0, 2, 0, true, '[1,0,0,0]'), '-2')
+assert.equal(row.update(0, 2, 0, true, '[-1,0,0,0]'), '-1,2')
+assert.equal(row.update(0, 2, 0, false), '1')

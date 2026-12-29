@@ -157,7 +157,7 @@ func _hit(at: Vector2) -> String:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
 	get_viewport().set_input_as_handled()
-	if size.x < size.y: return
+	if size.x < size.y or game.downloading: return
 	Keys.pad = false
 	_layout()
 	var id: int = event.index

@@ -93,9 +93,43 @@ async function play() {
   })
   // Split Godot's startGame so a frame can paint before synchronous callMain.
   const pack = config.mainPack || `${config.executable}.pck`
+  const total = pieces => pieces.reduce((sum, [, n]) => sum + n, 0)
+  const volumes = window.veilVolumes || {}
+  const copied = new Set()
+  const retry = wait.querySelector('button')
+  let fetching = ''
+  // Called by the game only at a menu or a journey, before mutating a save.
+  window.veilHasVolume = id => !!volumes[id]
+  window.veilFetchVolume = id => {
+    if (copied.has(id)) return true
+    if (fetching || !volumes[id]) return false
+    fetching = id
+    const parts = volumes[id]
+    const title = {campaign:'Campaign equipment', regions:'Travel', border:'Border', capital:'Capital'}[id]
+    document.body.append(wait)
+    retry.hidden = true
+    bar.value = 0
+    const show = fraction => {
+      bar.value = fraction
+      label.textContent = title + ' · ' + Math.floor(fraction * 100) + '%'
+    }
+    show(0)
+    window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => {
+      engine.copyToFS('/tmp/veil-' + id + '.pck', new Uint8Array(buffer))
+      copied.add(id)
+      fetching = ''
+      wait.remove()
+    }).catch(error => {
+      console.error(error)
+      label.textContent = 'Could not load ' + title + '. Check your connection.'
+      retry.hidden = false
+      retry.onclick = () => { fetching = ''; window.veilFetchVolume(id) }
+    })
+    return false
+  }
   const init = engine.init(config.executable)
   const load = window.veilSteady.readPack
-    ? window.veilSteady.readPack(pack, config.fileSizes[pack], fraction => { bar.value = fraction })
+    ? window.veilSteady.readPack(pack, window.veilPieces?.length ? total(window.veilPieces) : config.fileSizes[pack], fraction => { bar.value = fraction })
       .then(bytes => engine.preloadFile(bytes, pack))
     : engine.preloadFile(pack, pack)
   await Promise.all([init, load])

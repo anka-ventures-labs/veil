@@ -628,21 +628,60 @@ func save(slot: String) -> bool:
 	return well
 
 
+# Web builds keep unaltered first-person models and region-specific city
+# meshes outside the opening pack. No simulation advances into a missing area.
+var _mounted := {}
+var downloading := false
+
+
+func needs_pack(id: String) -> bool:
+	if not OS.has_feature("web") or _mounted.has(id): return false
+	return JavaScriptBridge.get_interface("window").veilHasVolume(id)
+
+
+func prepare_packs(place: String) -> bool:
+	if not OS.has_feature("web"): return true
+	if downloading: return false
+	var window = JavaScriptBridge.get_interface("window")
+	var ids := ["campaign"]
+	if place != Places.first(): ids.append_array(["regions", place])
+	downloading = true
+	for id: String in ids:
+		if not needs_pack(id): continue
+		while not window.veilFetchVolume(id): await get_tree().process_frame
+		if not ProjectSettings.load_resource_pack("/tmp/veil-" + id + ".pck", false):
+			downloading = false
+			note("Unable to open the downloaded " + id + " pack. Reload to retry.")
+			return false
+		_mounted[id] = true
+	downloading = false
+	return true
+
+
 func load_save(slot: String) -> bool:
 	var data := Saves.bring_up(Saves.read(slot), State.VERSION)
 	if data.is_empty(): return false
 	var there: String = data.state.get("place", Places.first())
-	if not testing and world.site.id != there:
+	if downloading: return false
+	if not testing and (world.site.id != there or needs_pack("campaign")):
 		_load_there(data, there)
 		return true
+	_resume_here(data)
+	return true
+
+
+func _resume_here(data: Dictionary) -> void:
 	begin(data)
 	rifle.never_lost()
 	open("")
-	return true
 
 
 ## A save that lies in another place: it is put up behind a card, as on a journey.
 func _load_there(data: Dictionary, there: String) -> void:
+	if not await prepare_packs(there): return
+	if world.site.id == there:
+		_resume_here(data)
+		return
 	travel.trip = {"from": "", "to": there, "hours": 0.0, "done": 0.0}
 	open("journey")
 	for i in 3: await get_tree().process_frame
@@ -1882,6 +1921,7 @@ func replay_opening() -> void:
 
 
 func new_campaign(difficulty: String, preview := false) -> void:
+	if not await prepare_packs(Places.first()): return
 	replaying = preview
 	begin({})
 	state.difficulty = difficulty
@@ -2120,7 +2160,7 @@ func to_title() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _closing: return
+	if _closing or downloading: return
 	Controls.notice(e)
 	if OS.has_feature("web") and page == "" and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

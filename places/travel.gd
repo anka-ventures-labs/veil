@@ -186,6 +186,7 @@ func go(to: String) -> bool:
 		game.note(why)
 		game.cues.play("refuse")
 		return false
+	if not await game.prepare_packs(to): return false
 	await _pass(to, hours(to))
 	return true
 

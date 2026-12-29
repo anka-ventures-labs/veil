@@ -10,10 +10,10 @@
   if (!window.veilPieces?.length) return
   // Fill one pre-sized allocation. Response.arrayBuffer() can keep every
   // chunk live until a second, contiguous buffer is available.
-  state.readPack = async (path, size, progress) => {
+  state.readPack = async (path, size, progress, parts = null) => {
     if (!Number.isSafeInteger(size) || size <= 0) throw new Error('Missing game pack size')
     const pack = new Uint8Array(size)
-    const reader = (await window.fetch(path)).body.getReader()
+    const reader = (parts ? response(parts) : await window.fetch(path)).body.getReader()
     let offset = 0
     try {
       for (;;) {
@@ -34,7 +34,9 @@
   window.fetch = (request, options) => {
     if (typeof request !== 'string' || new URL(request, document.baseURI).href !== new URL('index.pck', document.baseURI).href)
       return plain(request, options)
-    const pieces = window.veilPieces
+    return Promise.resolve(response(window.veilPieces))
+  }
+  function response(pieces) {
     const total = pieces.reduce((sum, [, size]) => sum + size, 0)
     const abort = typeof AbortController === 'function' ? new AbortController() : null
     let next = 0, started = 0, retrying = 0, stopped = false
@@ -104,11 +106,11 @@
         inflight.clear()
       }
     }, { highWaterMark: 0 })
-    return Promise.resolve(new Response(stream, {
+    return new Response(stream, {
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Length': String(total)
       }
-    }))
+    })
   }
 })()

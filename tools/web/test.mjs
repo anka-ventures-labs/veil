@@ -9,6 +9,8 @@ import { computeFrameStats, formatReport, frameSamplerScript } from './bench.mjs
 import { connectAudio, ownPack, pack, trackFailures } from './pack.mjs'
 import { publish } from './publish.mjs'
 import { handler } from './serve.mjs'
+import { choosePack } from './dual.mjs'
+import { volumes, blocks } from './regions.mjs'
 
 // Godot GLES3 allocates texture units in declaration order, even for samplers
 // optimized out by the driver. Count guarded includes only once.
@@ -33,6 +35,60 @@ for (const dir of ['people', 'people/v25', 'game/sets', 'ui']) {
     if (!file.endsWith('.gdshader')) continue
     const units = samplers(`${dir}/${file}`)
     assert.ok(units.length <= 13, `${dir}/${file}: ${units.join(', ')}`)
+  }
+}
+
+const gpu = features => ({getExtension: ext => features.includes(ext)})
+const phoneGPU = ['WEBGL_compressed_texture_astc','WEBGL_compressed_texture_etc']
+const laptopGPU = ['EXT_texture_compression_bptc','WEBGL_compressed_texture_s3tc']
+assert.equal(choosePack(null, true), '')
+assert.equal(choosePack(gpu(phoneGPU), false), 'mobile')
+assert.equal(choosePack(gpu(laptopGPU), true), 'desktop')
+assert.equal(choosePack(gpu([...phoneGPU,...laptopGPU]), true), 'mobile')
+assert.equal(choosePack(gpu([...phoneGPU,...laptopGPU]), false), 'desktop')
+
+// A small standalone v4 export. Interleaved payloads and tiny chunks force
+// the packer to cross both directory and resource boundaries.
+if (process.env.VEIL_WEB_SINGLE !== '1') {
+  const names = ['people/v32/lead_run.res', '.godot/imported/pistol.gltf-abcd.scn',
+    'project.binary', '.godot/imported/chassis_rifle_normal.webp-dead.ctex']
+  const header = Buffer.alloc(112), count = Buffer.alloc(4)
+  header.write('GDPC')
+  header.writeUInt32LE(4, 4)
+  header.writeUInt32LE(2, 20)
+  header.writeBigUInt64LE(112n, 24)
+  header.writeBigUInt64LE(176n, 32)
+  count.writeUInt32LE(names.length)
+  const data = names.map((_, i) => Buffer.alloc(16, i + 1))
+  const directory = names.map((name, i) => {
+    const padded = Math.ceil(name.length / 4) * 4, entry = Buffer.alloc(padded + 40)
+    entry.writeUInt32LE(padded)
+    entry.write(name, 4)
+    entry.writeBigUInt64LE(BigInt(i * 16), padded + 4)
+    entry.writeBigUInt64LE(13n, padded + 12)
+    return entry
+  })
+  const bytes = Buffer.concat([header, ...data, count, ...directory])
+  const file = { async read(out, dest, n, start) {
+    return { bytesRead: bytes.copy(out, dest, start, start + Math.min(n, 5)) }
+  } }
+  const split = await volumes(file, bytes.length)
+  assert.deepEqual(split.map(v => v.id), ['index', 'campaign'])
+  for (const [i, volume] of split.entries()) {
+    const output = []
+    for await (const part of blocks(file, volume, 17)) output.push(part)
+    const b = Buffer.concat(output)
+    assert.equal(b.readBigUInt64LE(32), 144n)
+    assert.deepEqual(b.subarray(112, 144), Buffer.concat([data[i], data[i+2]]))
+    assert.equal(b.readUInt32LE(144), 2)
+    let offset = 148
+    for (const index of [i, i+2]) {
+      const entry = Buffer.from(directory[index])
+      entry.writeBigUInt64LE(index === i ? 0n : 16n, entry.length - 36)
+      assert.deepEqual(b.subarray(offset, offset + entry.length), entry)
+      offset += entry.length
+    }
+    assert.equal(offset, b.length)
   }
 }
 
@@ -315,7 +371,9 @@ try {
   const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
   const canvas = { requestPointerLock() { return Promise.reject(new Error('inactive document')) } }
   const wait = { querySelector: name => name === 'progress' ? bar : label, remove: () => stages.push('ready') }
+  const mounts = []
   class Engine {
+    copyToFS(path, bytes) { mounts.push([path, Buffer.from(bytes)]) }
     static getMissingFeatures() { return [] }
     constructor(options) { this.options = options }
     init(name) { stages.push(name) }
@@ -332,10 +390,10 @@ try {
     }
   }
   const events = {}, hint = {}
-  const window = { ...context, veilSteady: phone.veilSteady, veilRenderer: {}, addEventListener(name, fn) { events[name] = fn } }
+  const window = { ...context, veilVolumes: {campaign: [['campaign.pck.02', synthSize]]}, veilPieces: synthPieces, veilSteady: phone.veilSteady, veilRenderer: {}, addEventListener(name, fn) { events[name] = fn } }
   await runInNewContext(shell.split('<script>').at(-1).split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', fileSizes: { 'index.pck': totalBytes }, args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
-    window, veilSteady: window.veilSteady, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
+    window, veilSteady: window.veilSteady, document: { body: { append: el => assert.equal(el, wait) }, querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
     performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
@@ -344,6 +402,17 @@ try {
   assert.match(label.textContent, /compiling shaders/)
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
+  // Campaign requests may be polled every frame. Mount the actual volume
+  // once, after startup, without refetching the much larger opening pack.
+  assert.deepEqual(mounts, [])
+  assert.equal(window.veilHasVolume('campaign'), true)
+  assert.equal(window.veilHasVolume('unknown'), false)
+  assert.equal(window.veilFetchVolume('campaign'), false)
+  assert.equal(window.veilFetchVolume('campaign'), false)
+  for (let i = 0; i < 100 && !mounts.length; i++) await new Promise(r => setTimeout(r, 5))
+  assert.equal(window.veilFetchVolume('campaign'), true)
+  assert.deepEqual(mounts, [['/tmp/veil-campaign.pck', synthBuffers[2]]])
+  assert.equal(bar.value, 1)
   await canvas.requestPointerLock()
   assert.equal(warnings.at(-1), 'Pointer lock denied:')
   let resumes = 0

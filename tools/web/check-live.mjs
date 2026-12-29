@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 
-const origin = 'http://127.0.0.1:8766/'
+const origin = process.argv[2] || 'http://127.0.0.1:8766/'
 async function check(url, mime) {
   const r = await fetch(url, { headers: { 'Accept-Encoding': 'br' } })
   assert.equal(r.status, 200, url)
@@ -25,35 +25,46 @@ const wasm = await (await check(base + 'index.wasm', 'application/wasm')).arrayB
 assert.equal(wasm.byteLength, config.fileSizes['index.wasm'])
 assert.ok(WebAssembly.validate(wasm))
 const manifest = await (await check(base + 'pieces.js', 'text/javascript')).text()
-const pieces = JSON.parse(manifest.match(/^window\.veilPieces = (.*);/)[1])
-let size = 0
-let directoryOffset
-const directory = []
-for (const [i, [name, count]] of pieces.entries()) {
-  assert.equal(name, `index.pck.${String(i).padStart(2, '0')}`)
-  assert.equal(count, Math.min(16 * 1024 * 1024, config.fileSizes['index.pck'] - size))
-  const bytes = Buffer.from(await (await check(base + name, 'application/octet-stream')).arrayBuffer())
-  assert.equal(bytes.length, count, name)
-  if (i === 0) {
-    assert.equal(bytes.toString('ascii', 0, 4), 'GDPC')
-    assert.equal(bytes.readUInt32LE(4), 4, 'Check the PCK directory layout after upgrading Godot')
-    directoryOffset = Number(bytes.readBigUInt64LE(32))
-    assert.ok(directoryOffset > 0 && directoryOffset < config.fileSizes['index.pck'])
-  }
-  if (size + count > directoryOffset) directory.push(bytes.subarray(Math.max(0, directoryOffset - size)))
-  size += count
-}
-assert.equal(size, config.fileSizes['index.pck'])
-// Godot 4.7.2 writes the directory at the end. Check that the published
-// version includes the private cast, practice code, story and raw sound data.
-const index = Buffer.concat(directory)
+const initial = JSON.parse(manifest.match(/^window\.veilPieces = (.*);/)[1])
+const volumes = JSON.parse(manifest.match(/^window\.veilVolumes = (.*);/m)?.[1] || '{}')
+const chunk = initial[0][1]
+assert.ok([8, 16].includes(chunk / (1024 * 1024)))
 const files = new Set()
-let offset = 4
-for (let i = 0; i < index.readUInt32LE(0); i++) {
-  const length = index.readUInt32LE(offset)
-  offset += 4
-  files.add(index.toString('utf8', offset, offset + length).replace(/\0+$/, ''))
-  offset += length + 36 // payload offset, size, digest, flags
+for (const [id, pieces] of Object.entries({index: initial, ...volumes})) {
+  const expected = pieces.reduce((sum, [, n]) => sum + n, 0)
+  if (!Object.keys(volumes).length) assert.equal(expected, config.fileSizes['index.pck'])
+  let size = 0
+  let directoryOffset
+  const directory = []
+  for (const [i, [name, count]] of pieces.entries()) {
+    assert.equal(name, `${id}.pck.${String(i).padStart(2, '0')}`)
+    assert.equal(count, Math.min(chunk, expected - size))
+    const bytes = Buffer.from(await (await check(base + name, 'application/octet-stream')).arrayBuffer())
+    assert.equal(bytes.length, count, name)
+    if (i === 0) {
+      assert.equal(bytes.toString('ascii', 0, 4), 'GDPC')
+      assert.equal(bytes.readUInt32LE(4), 4, 'Check the PCK directory layout after upgrading Godot')
+      directoryOffset = Number(bytes.readBigUInt64LE(32))
+      assert.ok(directoryOffset > 0 && directoryOffset < expected)
+    }
+    if (size + count > directoryOffset) directory.push(bytes.subarray(Math.max(0, directoryOffset - size)))
+    size += count
+  }
+  assert.equal(size, expected)
+  // Godot 4.7.2 writes the directory at the end. Check that the published
+  // version includes the private cast, practice code, story and raw sound data.
+  const index = Buffer.concat(directory)
+  let offset = 4
+  for (let i = 0; i < index.readUInt32LE(0); i++) {
+    const length = index.readUInt32LE(offset)
+    offset += 4
+    const path = index.toString('utf8', offset, offset + length).replace(/\0+$/, '')
+    assert.ok(!files.has(path), 'Duplicate resource: ' + path)
+    files.add(path)
+    offset += length + 36 // payload offset, size, digest, flags
+  }
+  assert.equal(offset, index.length)
+  console.log(id, pieces.length, 'pieces', size, 'bytes')
 }
 const cast = readdirSync(new URL('../../people/v25/', import.meta.url)).filter(f => /\.(res|txt)$/.test(f))
 assert.ok(cast.includes('lead_body.res'))
@@ -62,4 +73,4 @@ for (const name of [...cast.map(f => `people/v25/${f}`), 'people/v32/lead_groom.
   'game/story/missions.json', 'sound/guns/sounds.bin', 'sound/guns/sounds.json']) {
   assert.ok(files.has(name) || files.has(name + '.remap'), `Missing ${name}`)
 }
-console.log(`${base} HTTP, Brotli, JS, WASM (${wasm.byteLength} bytes), ${pieces.length} pieces (${size} bytes) passed`)
+console.log(`${base} HTTP, Brotli, JS, WASM (${wasm.byteLength} bytes), ${files.size} resources passed`)
