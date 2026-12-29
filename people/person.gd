@@ -773,6 +773,8 @@ var _base_face: MeshInstance3D
 var _crown := {}
 var _cast_pair: Array = []
 var _cast_skin: Skin
+var _run_library := ""
+var _lead_run := false
 
 func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
@@ -807,8 +809,12 @@ func apply_cast(pair: Array) -> void:
 	_v25_face.set_surface_override_material(0, face)
 	if _flow: _flow.body.mat = face
 	_v25_has_sight = true
-	if not _player.has_animation_library("cast"):
-		_player.add_animation_library("cast", pair[2])
+	# Keep only the small run clips on the actor when its face leaves the
+	# camera. AnimationPlayer can still be blending from a previous clip.
+	# Removing a library during play invalidates playback before gait seek.
+	_run_library = "fit_" + cast_key
+	if not _player.has_animation_library(_run_library):
+		_player.add_animation_library(_run_library, pair[2])
 	_show_level()
 
 
@@ -826,9 +832,7 @@ func remove_cast() -> void:
 	_v25_face = _base_face
 	_v25_has_sight = _v25_body != null and _v25_body.has_meta("sight")
 	if _flow: _flow.body.mat = _base_face.get_surface_override_material(0) if _base_face else null
-	# Avoid interrupting a run mid-stride. Drop the shared library on the next clip.
-	if not _player.current_animation.begins_with("cast/") and _player.has_animation_library("cast"):
-		_player.remove_animation_library("cast")
+	_run_library = ""
 	_show_level()
 
 
@@ -861,8 +865,8 @@ func fit_market_actor(id: String, hat: String) -> void:
 	_v25_body = load("res://people/v25/" + id + "_body.res")
 	_v25_head = load("res://people/v25/" + id + "_face.res")
 	_v25_has_sight = _v25_body.has_meta("sight")
-	if _player.has_animation_library("lead"): _player.remove_animation_library("lead")
-	if id == "lead":
+	_lead_run = id == "lead"
+	if _lead_run and not _player.has_animation_library("lead"):
 		_player.add_animation_library("lead", load("res://people/v32/lead_run.res"))
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
@@ -1188,10 +1192,9 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 	_clip = clip
 	var prefix := ""
 	if clip in ["run", "run_fast"]:
-		if cast_mesh: prefix = "cast/"
-		elif _player.has_animation_library("lead"): prefix = "lead/"
+		if cast_mesh: prefix = _run_library + "/"
+		elif _lead_run: prefix = "lead/"
 	_player.play(prefix + clip, blend)
-	if not cast_mesh and _player.has_animation_library("cast"): _player.remove_animation_library("cast")
 
 
 func _pace() -> float:

@@ -87,8 +87,18 @@ func check_cast() -> void:
 			p._advance(0.02)
 			check(p.cast_mesh.get_meta("actor") == p.cast_key and p._bones == bones, "Wear " + role)
 			check(p._flow.body.mat == p._v25_face.get_surface_override_material(0), "Combat " + role)
+			# Cross the LOD cutoff at a run and seek into the next gait while
+			# the V32 animation is still in the blend (caravan escort).
+			var lib: String = p._run_library
+			p._play("run", .25)
+			p._player.advance(.05)
+			check(p._player.current_animation == lib + "/run", "Fitted run " + role)
 			p.hide()
 			loader._process(0.25)
+			p._play("walk", .25)
+			p._player.seek(.1)
+			p._player.advance(.05)
+			check(p._player.has_animation_library(lib) and p._player.current_animation == "walk", "Gait after streaming " + role)
 			check(not p.cast_mesh and (p._v25_face != null) == (original != null), "Fallback " + role)
 		p.free()
 		await process_frame
