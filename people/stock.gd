@@ -43,13 +43,17 @@ static var hair_far: ShaderMaterial
 static var _heads := {}
 static var _dots: ImageTexture
 static var _listeners: Array[Callable] = []
+static var _web_copies: Array[WeakRef] = []
+static var _is_compat := false
 static var _joined := {}
 static var _meshes := {}
 static var _upper := {}
+const _FIELD_KEYS := ["anka_field_sun", "anka_field_near", "anka_field_near_frame", "anka_field_far", "anka_field_far_frame"]
 
 
 static func open() -> void:
 	if cloth: return
+	_is_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	facts = load(ART + "facts.res").get_meta("facts")
 	motions = load(ART + "motion.res")
 	var template := skeleton("m")
@@ -60,10 +64,13 @@ static func open() -> void:
 	cloth = ShaderMaterial.new()
 	cloth.shader = load("res://people/dress.gdshader")
 	# The shaders' noise: chance on a grid, smooth enough to take slopes of.
-	var chance := Image.create_empty(256, 256, false, Image.FORMAT_RH)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	for y in 256: for x in 256: chance.set_pixel(x, y, Color(rng.randf(), 0, 0))
+	var vals := PackedFloat32Array()
+	vals.resize(256 * 256)
+	for i in 256 * 256: vals[i] = rng.randf()
+	var chance := Image.create_from_data(256, 256, false, Image.FORMAT_RF, vals.to_byte_array())
+	chance.convert(Image.FORMAT_RH)
 	_dots = ImageTexture.create_from_image(chance)
 	hair = ShaderMaterial.new()
 	hair.shader = load("res://people/hair.gdshader")
@@ -91,19 +98,43 @@ static func bind(tell: Callable) -> void:
 	tell.call(hair)
 	tell.call(hair_far)
 	for m: ShaderMaterial in _heads.values(): tell.call(m)
+	sync_web_copies()
 
 
 ## One value of one mesh. A browser holds them for 256 meshes only, so there
-## each mesh wears a copy of the material instead.
+## each mesh wears a copy of the material instead. Keep WeakRefs so freed
+## characters release their copies instead of leaking in field._followers.
 static func tint(m: MeshInstance3D, key: String, value: Variant) -> void:
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+	if not _is_compat:
 		m.set_instance_shader_parameter(key, value)
 		return
 	if not m.has_meta("own"):
 		m.set_meta("own", true)
-		m.material_override = m.material_override.duplicate()
-		_tell(m.material_override)
+		var copy: ShaderMaterial = m.material_override.duplicate()
+		m.material_override = copy
+		copy.set_shader_parameter("dots", _dots)
+		if cloth:
+			copy.set_shader_parameter("anka_field_contact", cloth.get_shader_parameter("anka_field_contact"))
+			for fk: String in _FIELD_KEYS:
+				copy.set_shader_parameter(fk, cloth.get_shader_parameter(fk))
+		_web_copies.append(weakref(copy))
 	m.material_override.set_shader_parameter(key, value)
+
+
+## Keeps live WebGL 2 per-mesh material copies in step with the light field
+## without holding strong references to freed characters.
+static func sync_web_copies() -> void:
+	if not _is_compat or cloth == null or _web_copies.is_empty(): return
+	var vals: Array = []
+	for fk: String in _FIELD_KEYS: vals.append(cloth.get_shader_parameter(fk))
+	var keep: Array[WeakRef] = []
+	for w: WeakRef in _web_copies:
+		var mat: ShaderMaterial = w.get_ref()
+		if mat == null: continue
+		for i in _FIELD_KEYS.size():
+			mat.set_shader_parameter(_FIELD_KEYS[i], vals[i])
+		keep.append(w)
+	_web_copies = keep
 
 
 static func _tell(m: ShaderMaterial) -> void:

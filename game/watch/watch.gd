@@ -92,6 +92,7 @@ func setup(of: Node3D) -> void:
 		for m: Dictionary in game.marks.of(kind):
 			if game.over(m.at) < 2.0: _spots.append({"at": m.at, "kind": kind, "looked": -999.0})
 	for d: Dictionary in game.world.plan.districts: _ward_middle[d.name] = Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5)
+	if game.sparring: return
 	for r: Dictionary in game.world.plan.routes:
 		if _shut_off(Vector3(r.points[0][0], 0, r.points[0][2])): _behind.append(r)
 		else: _beat(r)

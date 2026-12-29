@@ -53,6 +53,9 @@ var shut := false
 
 func setup(of: Node3D) -> void:
 	game = of
+	if game.sparring:
+		shut = true
+		return
 	fields = game.world.areas("crowd").filter(func(f: Dictionary) -> bool: return not Doors.shut_off(game, Vector3(f.box[0], 0, f.box[1])))
 	for d: Dictionary in game.world.doors:
 		if game.world.place(d.get("place", d.id)).get("kind", "") == "house_gate" and d.tag in game.world.site.homes: _homes.append(d.at + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 1.5)

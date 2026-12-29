@@ -179,7 +179,8 @@ func drawn() -> bool:
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
 	if on != null and (not is_instance_valid(on) or p.gone or p.doing != "ride" and _move.is_empty() and p.doing != "step"): _loose()
-	for s in steeds.duplicate():
+	for i in range(steeds.size() - 1, -1, -1):
+		var s: Node3D = steeds[i]
 		s.away = s.global_position.distance_to(p.global_position)
 		if s.rider != null:
 			if not is_instance_valid(s.rider) or s.rider.is_queued_for_deletion():
@@ -200,11 +201,12 @@ func tick(dt: float) -> void:
 			continue
 		f.stride(dt)
 		if (Engine.get_physics_frames() + f.id) % (14 if f.away < 60.0 else 50) == 0: f.think((14 if f.away < 60.0 else 50) * dt)
-	for row: Array in _late.duplicate():
-		row[0] -= dt
-		if row[0] <= 0.0:
-			_late.erase(row)
-			row[1].call()
+	if not _late.is_empty():
+		for row: Array in _late.duplicate():
+			row[0] -= dt
+			if row[0] <= 0.0:
+				_late.erase(row)
+				row[1].call()
 	_come(dt)
 	_blade(dt)
 	company.tick(dt)

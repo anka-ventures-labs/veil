@@ -180,16 +180,31 @@ func hit(stuff: String, at: Vector3) -> void:
 	play(HITS.get(stuff, "impact_brick"), at)
 
 
+var _room_bus := -1
+var _world_bus := -1
+var _last_world_db := -INF
+var _last_world_mute := false
+var _bus_synced := false
+
+
 func _process(_dt: float) -> void:
 	if guns == null: return
 	var camera := get_viewport().get_camera_3d()
 	if camera: guns.listen(camera.global_transform)
 	if sound and absf(guns.room - sound.walled * 0.6) > 0.03: guns.room = sound.walled * 0.6
 	# They go to Master beside the World, and as loud as the World is set.
-	var to := AudioServer.get_bus_index(Report.ROOM)
-	var world := AudioServer.get_bus_index(&"World")
-	AudioServer.set_bus_volume_db(to, AudioServer.get_bus_volume_db(world) + GUNS_UP)
-	AudioServer.set_bus_mute(to, AudioServer.is_bus_mute(world))
+	if _room_bus < 0: _room_bus = AudioServer.get_bus_index(Report.ROOM)
+	if _world_bus < 0: _world_bus = AudioServer.get_bus_index(&"World")
+	if _room_bus >= 0 and _world_bus >= 0:
+		var db := AudioServer.get_bus_volume_db(_world_bus)
+		var muted := AudioServer.is_bus_mute(_world_bus)
+		if not _bus_synced or db != _last_world_db:
+			_last_world_db = db
+			AudioServer.set_bus_volume_db(_room_bus, db + GUNS_UP)
+		if not _bus_synced or muted != _last_world_mute:
+			_last_world_mute = muted
+			AudioServer.set_bus_mute(_room_bus, muted)
+		_bus_synced = true
 
 
 ## Says a line of a kind from sound/cues.json in Mandarin. Returns what it

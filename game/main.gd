@@ -328,6 +328,7 @@ func _warm_web() -> void:
 	_web_meshes.assign([actor._v25_body, actor._v25_head,
 		partner._v25_body, partner._v25_head])
 	if actor._groom: _web_meshes.append(actor._groom.mesh)
+	_web_meshes.append(preload("res://people/v25/ground.gd").sheet())
 	var at := MARKET_CENTRE + Vector3.UP
 	view.global_position = at + Vector3(0.8, 0.5, 3.5)
 	view.look_at(at)

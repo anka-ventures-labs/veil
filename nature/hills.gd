@@ -72,11 +72,15 @@ func bind(to: Node, with: Array = []) -> void:
 	rig.update_sky()
 	_process(0.0)
 
+var _last_density := -1.0
+
 func _process(_delta: float) -> void:
 	if rig == null or rig.environment == null: return
 	# The town's fog and this haze are one: density over the ground is the
 	# same, but outside it thins with height. Rain fills it to the cloud.
 	var density: float = rig.environment.fog_density
+	if absf(density - _last_density) < 1e-6: return
+	_last_density = density
 	var air := Vector2(density * 0.28, 70.0 + 500.0 * smoothstep(0.002, 0.005, density))
 	for each in _with: each.set_shader_parameter("lying_haze", air)
 	Trees.far_out().set_shader_parameter("lying_haze", air)

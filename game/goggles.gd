@@ -20,10 +20,15 @@ func _ready() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen)
 	_screen.hide()
+	set_process(on)
 
 
 func _switch(to: bool) -> void:
 	on = to
+	set_process(on)
+	if not on:
+		_screen.hide()
+		if game and game.view: game.view.attributes = null
 	if game: game.cues.play("click")
 
 

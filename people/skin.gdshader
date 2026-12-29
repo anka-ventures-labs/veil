@@ -26,7 +26,7 @@ void fragment() {
 	float eye = smoothstep(0.4, 0.6, COLOR.b);
 	float hair = is_ratio ? 0.0 : base.a * (1.0 - eye) * (1.0 - COLOR.a);
 	if (is_ratio) {
-		vec3 q = texture(picture, UV).rgb;
+		vec3 q = base.rgb;
 		// The picture is read as a colour; undo that.
 		q = mix(q * 12.92, 1.055 * pow(q, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, q));
 		q = q * q * 4.0;
@@ -57,11 +57,15 @@ void fragment() {
 		c *= vec3(1.0) + vec3(0.05, -0.07, -0.08) * blood * 1.6 * skin;
 	}
 	// Pores and fine lines, for the closest looks.
-	vec4 pore = texture(weave, vec3(even * 9.0, 17.0));
-	vec4 fine = texture(weave, vec3(even.yx * 23.0, 17.0));
-	vec2 dents = (pore.rg - 0.5) * 0.75 + (fine.gr - 0.5) * 0.65;
-	NORMAL = normalize(NORMAL + (TANGENT * dents.x + BINORMAL * dents.y) * skin);
-	c *= 1.0 + (pore.a - 0.5) * 0.16 * skin;
+	float pore_a = 0.5;
+	if (skin > 0.001) {
+		vec4 pore = texture(weave, vec3(even * 9.0, 17.0));
+		vec4 fine = texture(weave, vec3(even.yx * 23.0, 17.0));
+		vec2 dents = (pore.rg - 0.5) * 0.75 + (fine.gr - 0.5) * 0.65;
+		NORMAL = normalize(NORMAL + (TANGENT * dents.x + BINORMAL * dents.y) * skin);
+		c *= 1.0 + (pore.a - 0.5) * 0.16 * skin;
+		pore_a = pore.a;
+	}
 	// Beard: hairs under and just out of the skin, one by one near by and a
 	// cool shade from farther off; thin on the cheeks as beards here are.
 	if (!is_ratio && looks.y > 0.0) {
@@ -117,12 +121,13 @@ void fragment() {
 	flat_n = smooth_normal;
 	strand = normalize(BINORMAL + TANGENT * (UV.x - 0.5) * 1.4);
 	part = vec4(skin, hair, eye, 0.0);
-	misc = vec4(mix(COLOR.r, 1.0, eye), (texture(weave, vec3(UV * 5.0, 16.0)).a - 0.5) * 2.0, 0.0, 0.0);
+	float hair_var = hair > 0.01 ? (texture(weave, vec3(UV * 5.0, 16.0)).a - 0.5) * 2.0 : 0.0;
+	misc = vec4(mix(COLOR.r, 1.0, eye), hair_var, 0.0, 0.0);
 	wrap = clamp(FREE_PATH * max(COLOR.g * 200.0 * (1.0 - eye), 14.0), vec3(0.0), vec3(is_ratio ? 0.16 : 0.55));
 	LIGHT_VERTEX = VERTEX + smooth_normal * 0.010;
 	METALLIC = 0.0;
 	SPECULAR = 0.418 * skin + 0.3 * hair + 0.395 * eye;
-	ROUGHNESS = clamp(mix(0.60, 0.38, smoothstep(0.02, 0.5, r.b)) + (pore.a - 0.5) * 0.14, 0.2, 0.8) * skin + 0.5 * hair + 0.09 * eye;
+	ROUGHNESS = clamp(mix(0.60, 0.38, smoothstep(0.02, 0.5, r.b)) + (pore_a - 0.5) * 0.14, 0.2, 0.8) * skin + 0.5 * hair + 0.09 * eye;
 	ROUGHNESS = mix(ROUGHNESS, 0.22, veil_wet * 0.6 * skin);
 
 	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

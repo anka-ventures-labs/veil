@@ -15,6 +15,7 @@ const FOLDER := "res://art/props/"
 static var _table: Dictionary
 static var _meshes := {}
 static var _materials := {}
+static var _solids := {}
 static var _binders: Array[Callable] = []
 
 static func table() -> Dictionary:
@@ -66,28 +67,31 @@ static func mesh(name: String) -> Mesh:
 	_meshes[name] = made
 	return made
 
-## Boxes and cylinders, built once a call so a caller may own them.
+## Boxes, cylinders and hulls, cached per prop name and shared by CollisionShape3D holders.
 static func solid(name: String) -> Shape3D:
+	if _solids.has(name): return _solids[name]
 	var row: Dictionary = table().get(name, {})
 	var s := size(name)
+	var made: Shape3D = null
 	match row.get("solid", "none"):
 		"box":
 			var box := BoxShape3D.new()
 			box.size = s
-			return box
+			made = box
 		"cylinder":
 			var round_ := CylinderShape3D.new()
 			round_.radius = maxf(s.x, s.z) * 0.5
 			round_.height = s.y
-			return round_
+			made = round_
 		"post":
 			var stem := CylinderShape3D.new()
 			stem.radius = row.stem
 			stem.height = s.y
-			return stem
+			made = stem
 		"hull":
-			return mesh(name).create_convex_shape(true, true)
-	return null
+			made = mesh(name).create_convex_shape(true, true)
+	_solids[name] = made
+	return made
 
 ## Solid shapes are centred: this is where their middle stands over the base.
 static func solid_offset(name: String) -> Vector3:

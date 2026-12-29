@@ -11,6 +11,8 @@ const Outdoors := preload("res://addons/anka_world/audio/outdoors.gd")
 ## Raised voices, dB(A) at a metre. In a crowd one in three is talking.
 const TALK := 63.0
 const STRIDE := 0.74
+const _BUSY_ROWS := [[0.0, 0.0], [4.8, 0.02], [6.0, 0.35], [8.0, 0.8], [12.0, 1.0], [14.0, 0.75], [16.5, 1.0], [18.6, 0.8], [19.4, 0.2], [21.0, 0.06], [24.0, 0.0]]
+const _ALL_DAY := [0.0, 24.0]
 
 ## Set by sound.gd from the game: rested, watched, hunted, done.
 var mood := "calm"
@@ -28,6 +30,7 @@ var _sources: Array[Dictionary] = []
 var _calls: Array[Dictionary] = []
 var _crowd: Bed
 var _crowd_level := 0.0
+var _crowd_areas: Array[Dictionary] = []
 var _feet := {}
 var _clock := 0.0
 var _turn := 0
@@ -37,6 +40,9 @@ var _music: AudioStreamPlayer
 var _quiet_for := 90.0
 var _last_mood := "calm"
 var _trees: Array[Vector3] = []
+var _game: Node
+var _game_checked := false
+var _folk_buf: Array = []
 
 
 func setup(of: Node) -> void:
@@ -60,6 +66,7 @@ func setup(of: Node) -> void:
 	var plan: Dictionary = sound.world.get("plan")
 	for a: Dictionary in plan.get("areas", []):
 		if a.kind == "water" and _source(sound.table.water, Vector3.ZERO): _sources[-1].box = a.box
+		elif a.kind == "crowd": _crowd_areas.append(a)
 	for i in 2:
 		if _source(sound.table.lamp, Vector3(0, -900, 0)): _sources[-1].lamp = i
 	for t: Dictionary in plan.get("trees", []):
@@ -99,7 +106,21 @@ static func _v(a: Variant) -> Vector3:
 
 func _source(row: Dictionary, at: Vector3) -> bool:
 	if not sound.bank.clips.has(row.clip): return false
-	_sources.append({"row": row, "at": at, "bed": null, "behind": false})
+	var reach: float = float(row.reach)
+	_sources.append({
+		"row": row,
+		"at": at,
+		"bed": null,
+		"behind": false,
+		"reach": reach,
+		"reach_sq": reach * reach,
+		"hours": row.get("hours", _ALL_DAY),
+		"dry": float(row.get("dry", 2.0)),
+		"size": float(row.get("size", 1.0)),
+		"wind": float(row.get("wind", 0.0)),
+		"wall": float(row.get("wall", 9.0)),
+		"outdoors": bool(row.get("outdoors", true)),
+	})
 	return true
 
 
@@ -119,17 +140,19 @@ func tick(delta: float) -> void:
 	var ear: Vector3 = sound.ear
 	var up := clampf((ear.y - 3.0) / 9.0, 0.0, 1.0)
 	var busy := _busy(hour) * (1.0 - 0.5 * rain)
-	var out := {
-		"wind": lerpf(29.0, 47.0, up) + 13.0 * (wind - 0.4),
-		"wind_wall": lerpf(6.0, 51.0, up) + 16.0 * (wind - 0.4),
-		"town": 20.0 + 25.0 * busy - 14.0 * smoothstep(90.0, 230.0, Vector2(ear.x, ear.z).length()),
-		"night": 27.0 * night,
-		"rain_light": 30.0 + 24.0 * smoothstep(0.02, 0.35, rain) - 6.0 * smoothstep(0.5, 0.9, rain) if rain > 0.02 else Bank.SILENT,
-		"rain_heavy": 28.0 + 35.0 * smoothstep(0.35, 1.0, rain) if rain > 0.35 else Bank.SILENT,
-		"rain_roof": 30.0 + 22.0 * smoothstep(0.02, 0.8, rain) if rain > 0.02 and sound.inside else Bank.SILENT,
-		"drips": 26.0 + 18.0 * wet if wet > 0.06 and rain < 0.4 else Bank.SILENT,
-	}
-	for name: String in _around: _around[name].set_level(out.get(name, Bank.SILENT) - sound.stunned, delta, 1.2)
+	var stunned: float = sound.stunned
+	for name: String in _around:
+		var lvl := Bank.SILENT
+		match name:
+			"wind": lvl = lerpf(29.0, 47.0, up) + 13.0 * (wind - 0.4)
+			"wind_wall": lvl = lerpf(6.0, 51.0, up) + 16.0 * (wind - 0.4)
+			"town": lvl = 20.0 + 25.0 * busy - 14.0 * smoothstep(90.0, 230.0, sqrt(ear.x * ear.x + ear.z * ear.z))
+			"night": lvl = 27.0 * night
+			"rain_light": lvl = 30.0 + 24.0 * smoothstep(0.02, 0.35, rain) - 6.0 * smoothstep(0.5, 0.9, rain) if rain > 0.02 else Bank.SILENT
+			"rain_heavy": lvl = 28.0 + 35.0 * smoothstep(0.35, 1.0, rain) if rain > 0.35 else Bank.SILENT
+			"rain_roof": lvl = 30.0 + 22.0 * smoothstep(0.02, 0.8, rain) if rain > 0.02 and sound.inside else Bank.SILENT
+			"drips": lvl = 26.0 + 18.0 * wet if wet > 0.06 and rain < 0.4 else Bank.SILENT
+		_around[name].set_level(lvl - stunned, delta, 1.2)
 	_steady(hour, rain, delta)
 	_call(hour, rain, delta)
 	_people(busy, delta)
@@ -138,9 +161,8 @@ func tick(delta: float) -> void:
 
 ## 0 at dead of night, 1 when the market is full.
 static func _busy(hour: float) -> float:
-	var rows := [[0, 0.0], [4.8, 0.02], [6, 0.35], [8, 0.8], [12, 1.0], [14, 0.75], [16.5, 1.0], [18.6, 0.8], [19.4, 0.2], [21, 0.06], [24, 0.0]]
-	for i in rows.size() - 1:
-		if hour <= rows[i + 1][0]: return lerpf(rows[i][1], rows[i + 1][1], inverse_lerp(rows[i][0], rows[i + 1][0], hour))
+	for i in _BUSY_ROWS.size() - 1:
+		if hour <= _BUSY_ROWS[i + 1][0]: return lerpf(_BUSY_ROWS[i][1], _BUSY_ROWS[i + 1][1], inverse_lerp(_BUSY_ROWS[i][0], _BUSY_ROWS[i + 1][0], hour))
 	return 0.0
 
 
@@ -153,28 +175,42 @@ static func _open(hours: Array, hour: float) -> bool:
 func _steady(hour: float, rain: float, delta: float) -> void:
 	var ear: Vector3 = sound.ear
 	if _turn % 30 == 0: _nearest_lamps(ear, hour)
-	for i in _sources.size():
+	var count := _sources.size()
+	if count == 0:
+		_turn += 1
+		return
+	var ray_i := _turn % count
+	var stunned: float = sound.stunned
+	var inside: bool = sound.inside
+	for i in count:
 		var s := _sources[i]
-		if s.has("box"): s.at = Vector3(clampf(ear.x, s.box[0], s.box[2]), -1.2, clampf(ear.z, s.box[1], s.box[3]))
-		var row: Dictionary = s.row
-		var away := ear.distance_to(s.at)
+		if s.has("box"):
+			var b: Array = s.box
+			s.at = Vector3(clampf(ear.x, b[0], b[2]), -1.2, clampf(ear.z, b[1], b[3]))
+		var away_sq := ear.distance_squared_to(s.at)
 		var level := Bank.SILENT
-		if away < row.reach and _open(row.get("hours", [0, 24]), hour) and rain < row.get("dry", 2.0):
-			level = row.level - Bank.spread(maxf(away, row.get("size", 1.0))) + row.get("wind", 0.0) * (wind - 0.45)
-			# It fades out at its reach instead of stopping there.
-			level -= 14.0 * smoothstep(0.6, 1.0, away / row.reach)
-			if s.behind: level -= row.get("wall", 9.0)
+		var away := -1.0
+		if away_sq < s.reach_sq:
+			if _open(s.hours, hour) and rain < s.dry:
+				away = sqrt(away_sq)
+				var row: Dictionary = s.row
+				level = row.level - Bank.spread(maxf(away, s.size)) + s.wind * (wind - 0.45)
+				# It fades out at its reach instead of stopping there.
+				level -= 14.0 * smoothstep(0.6, 1.0, away / s.reach)
+				if s.behind: level -= s.wall
+		elif s.bed == null:
+			continue
 		if level > 8.0 and s.bed == null:
 			var player: AudioStreamPlayer3D = sound.placed_player()
 			add_child(player)
-			s.bed = Bed.new(sound.bank, row.clip, player)
+			s.bed = Bed.new(sound.bank, s.row.clip, player)
 		if s.bed == null: continue
-		if i == _turn % _sources.size() and away > 1.5: s.behind = sound.behind_wall(s.at)
+		if i == ray_i and away_sq > 2.25: s.behind = sound.behind_wall(s.at)
 		var player: AudioStreamPlayer3D = s.bed.player
 		player.global_position = s.at
-		player.bus = &"Blocked" if s.behind else (Outdoors.BUS if sound.inside and row.get("outdoors", true) else &"World")
-		s.bed.set_level(level - sound.stunned, delta, 2.5)
-		if s.bed.level == 0.0 and away > row.reach:
+		player.bus = &"Blocked" if s.behind else (Outdoors.BUS if inside and s.outdoors else &"World")
+		s.bed.set_level(level - stunned, delta, 2.5)
+		if s.bed.level == 0.0 and away_sq > s.reach_sq:
 			player.queue_free()
 			s.bed = null
 	_turn += 1
@@ -186,10 +222,25 @@ func _nearest_lamps(ear: Vector3, hour: float) -> void:
 	var lamps: Variant = sound.world.get("lamps")
 	var lights: Variant = sound.world.get("lanterns")
 	if not lamps is Array or not lights is Object: return
-	var near: Array = lamps.filter(func(l: Dictionary) -> bool: return l.at.distance_to(ear) < sound.table.lamp.reach and lights.burning(l, hour) > 0.5)
-	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(ear) < b.at.distance_squared_to(ear))
+	var reach: float = sound.table.lamp.reach
+	var reach_sq := reach * reach
+	var best0_sq := reach_sq
+	var best1_sq := reach_sq
+	var at0 := Vector3(0, -900, 0)
+	var at1 := Vector3(0, -900, 0)
+	for l: Dictionary in lamps:
+		var d2: float = (l.at as Vector3).distance_squared_to(ear)
+		if d2 >= best1_sq or lights.burning(l, hour) <= 0.5: continue
+		if d2 < best0_sq:
+			best1_sq = best0_sq
+			at1 = at0
+			best0_sq = d2
+			at0 = l.at
+		else:
+			best1_sq = d2
+			at1 = l.at
 	for s in _sources:
-		if s.has("lamp"): s.at = near[s.lamp].at if s.lamp < near.size() else Vector3(0, -900, 0)
+		if s.has("lamp"): s.at = at0 if s.lamp == 0 else at1
 
 
 # Birds, dogs, a donkey, a hammer: now and then, never twice from one spot.
@@ -207,7 +258,13 @@ func _call(hour: float, rain: float, delta: float) -> void:
 			at = Vector3(ear.x + sin(way) * far, c.get("high", 1.0), ear.z + cos(way) * far)
 		else:
 			var from: Array = _trees if c.get("trees", false) else c.spots
-			var near := from.filter(func(p: Vector3) -> bool: return p.distance_to(ear) < c.reach and p.distance_to(ear) > c.get("shy", 0.0))
+			var reach_sq: float = float(c.reach) * float(c.reach)
+			var shy: float = float(c.get("shy", 0.0))
+			var shy_sq := shy * shy
+			var near: Array[Vector3] = []
+			for p: Vector3 in from:
+				var d2 := p.distance_squared_to(ear)
+				if d2 < reach_sq and d2 > shy_sq: near.append(p)
 			if near.is_empty(): continue
 			at = near[_random.randi() % near.size()] + Vector3(0, c.get("high", 1.0), 0)
 		sound.play(c.cue, at)
@@ -221,8 +278,7 @@ func _people(busy: float, delta: float) -> void:
 	var middle := Vector3.ZERO
 	if folk.is_empty():
 		# Nobody to count: the plan says where people gather and how many.
-		for a: Dictionary in sound.world.plan.get("areas", []):
-			if a.kind != "crowd": continue
+		for a: Dictionary in _crowd_areas:
 			var p := Vector3(clampf(ear.x, a.box[0], a.box[2]), 1.6, clampf(ear.z, a.box[1], a.box[3]))
 			var here: float = a.most * busy * pow(10.0, (TALK - Bank.spread(maxf(p.distance_to(ear), 5.0))) / 10.0) / 3.0
 			power += here
@@ -230,11 +286,12 @@ func _people(busy: float, delta: float) -> void:
 	else:
 		for who: Node3D in folk:
 			if not who.visible: continue
-			var away := who.global_position.distance_to(ear)
-			if away > 60.0 or who.is_in_group("watch"): continue
-			var here := pow(10.0, (TALK - Bank.spread(maxf(away, 2.5))) / 10.0) / 3.0
+			var pos := who.global_position
+			var d2 := pos.distance_squared_to(ear)
+			if d2 > 3600.0 or who.is_in_group("watch"): continue
+			var here := pow(10.0, (TALK - Bank.spread(maxf(sqrt(d2), 2.5))) / 10.0) / 3.0
 			power += here
-			middle += (who.global_position + Vector3(0, 1.6, 0)) * here
+			middle += (pos + Vector3(0, 1.6, 0)) * here
 		if walkers: _step_all(folk, ear)
 	var level := 10.0 * log(power) / log(10.0) if power > 1.0 else Bank.SILENT
 	# One or two people do not make a crowd.
@@ -246,15 +303,28 @@ func _people(busy: float, delta: float) -> void:
 
 
 func _folk() -> Array:
-	var game: Node = sound.world.get_parent()
-	while game and game.get("crowd") == null: game = game.get_parent()
-	if game == null: return []
-	var out := []
-	for pair: Array in [["watch", "guards"], ["crowd", "people"], ["court", "folk"], ["court", "six"]]:
-		var holder: Variant = game.get(pair[0])
-		var list: Variant = holder.get(pair[1]) if holder is Object else null
-		if list is Array: out.append_array(list.filter(func(p: Variant) -> bool: return is_instance_valid(p) and p is Node3D and p.is_inside_tree()))
-	return out
+	if not _game_checked:
+		_game_checked = true
+		var g: Node = sound.world.get_parent()
+		while g and g.get("crowd") == null: g = g.get_parent()
+		_game = g
+	if _game == null or not is_instance_valid(_game): return []
+	_folk_buf.clear()
+	var watch_obj: Variant = _game.get("watch")
+	if watch_obj is Object:
+		for p: Variant in watch_obj.get("guards"):
+			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
+	var crowd_obj: Variant = _game.get("crowd")
+	if crowd_obj is Object:
+		for p: Variant in crowd_obj.get("people"):
+			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
+	var court_obj: Variant = _game.get("court")
+	if court_obj is Object:
+		for p: Variant in court_obj.get("folk"):
+			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
+		for p: Variant in court_obj.get("six"):
+			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
+	return _folk_buf
 
 
 # Feet of everyone near enough to hear, a step for each stride walked.
@@ -262,17 +332,19 @@ func _step_all(folk: Array, ear: Vector3) -> void:
 	for who: Node3D in folk:
 		var id := who.get_instance_id()
 		var at := who.global_position
-		if at.distance_to(ear) > 22.0 or not who.visible:
+		if not who.visible or at.distance_squared_to(ear) > 484.0:
 			_feet.erase(id)
 			continue
 		if not _feet.has(id):
 			_feet[id] = [at, 0.0, _clock]
 			continue
 		var foot: Array = _feet[id]
-		var gone := Vector2(at.x - foot[0].x, at.z - foot[0].z).length()
+		var dx: float = at.x - foot[0].x
+		var dz: float = at.z - foot[0].z
+		var gone_sq := dx * dx + dz * dz
 		foot[0] = at
-		if gone > 1.0: continue
-		foot[1] += gone
+		if gone_sq > 1.0 or gone_sq < 1e-6: continue
+		foot[1] += sqrt(gone_sq)
 		if foot[1] < STRIDE: continue
 		foot[1] = 0.0
 		var pace: float = STRIDE / maxf(_clock - foot[2], 0.2)

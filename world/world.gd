@@ -22,6 +22,7 @@ const Field := preload("res://addons/anka_world/environment/field.gd")
 const Rocks := preload("res://world/rocks.gd")
 const Horizon := preload("res://world/horizon.gd")
 const Places := preload("res://places/places.gd")
+const Stock := preload("res://people/stock.gd")
 
 ## Hours since midnight, and whole days since the story began.
 var hour := 16.4
@@ -33,6 +34,8 @@ var plan: Dictionary
 var site: Dictionary
 ## Set where somebody else calls build_by_steps().
 var waits := false
+## Keep city collision face copies in RAM (only needed by offline tools/navigate.gd).
+var keep_solids := false
 ## Whose eyes the town is lit and kept for. Without one, the viewport's camera.
 var camera: Camera3D
 var navigation_map: RID
@@ -71,6 +74,8 @@ var _places_count := -1
 var _areas_cache := {}
 var _districts: Array = []
 var _ray_query := PhysicsRayQueryParameters3D.new()
+var _last_field_resolves := -1
+var _last_field_sun := -1.0
 
 
 func _ready() -> void:
@@ -111,7 +116,9 @@ func _open() -> void:
 	for b: Dictionary in plan.buildings: used[b.type] = true
 	Kit.keep(used)
 	add_child(field)
-	field.setup({"floor": -32.0})
+	var field_cfg := {"floor": -32.0, "sun_step": 0.025}
+	if OS.has_feature("web"): field_cfg["resolve_budget"] = 65536
+	field.setup(field_cfg)
 	daylight.latitude = plan.latitude
 	daylight.declination = plan.declination
 	daylight.climate = site.air
@@ -134,6 +141,7 @@ func _land() -> void:
 
 func _buildings() -> void:
 	add_child(city)
+	city.keep_solids = keep_solids
 	city.plain_from = site.plain_from
 	city.build(plan.buildings, field)
 	doors = city.doors
@@ -151,7 +159,7 @@ func _things() -> void:
 	# Chests can be carried about: game/chests.gd stands them where they are.
 	dressing.build(plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest")))
 	Props.bind(field.bind)
-	load("res://people/stock.gd").bind(field.bind)
+	Stock.bind(field.bind)
 
 
 func _growth() -> void:
@@ -233,6 +241,10 @@ func show_now(delta: float) -> void:
 		_weather_active = weather_on
 		_weather_stoves = stoves
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
+	if field.resolves != _last_field_resolves or field._sun_weight != _last_field_sun:
+		_last_field_resolves = field.resolves
+		_last_field_sun = field._sun_weight
+		Stock.sync_web_copies()
 
 
 ## Ranges and levels of detail follow a scope, in whole doublings.

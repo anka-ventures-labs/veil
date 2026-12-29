@@ -50,6 +50,9 @@ var _since := 0.0
 var _driven := -9
 var _last_said := {}
 var _random := RandomNumberGenerator.new()
+var _ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
+var _air_bus := -1
+var _echo_on := false
 
 
 func _ready() -> void:
@@ -60,9 +63,11 @@ func _ready() -> void:
 	make_buses()
 	_voices.setup(bank, 26)
 	add_child(_voices)
-	# Read it all now, 27 MB, so that no sound is ever late.
-	for name: String in bank.clips:
-		for i in bank.clips[name].size(): bank.stream(name, i)
+	# On desktop, read all 27 MB now so disk latency never delays a cue.
+	# On Web, town.bin already lives in Emscripten MEMFS RAM; load streams on demand.
+	if not OS.has_feature("web"):
+		for name: String in bank.clips:
+			for i in bank.clips[name].size(): bank.stream(name, i)
 
 
 ## Call once the world is built.
@@ -92,11 +97,12 @@ func update(eye: Transform3D, delta: float) -> void:
 	stunned = move_toward(stunned, 0.0, delta * 7.0)
 	Outdoors.muffle(0.62 if inside else 0.0, delta, 5.0)
 	_listen_to_walls(delta)
-	for row: Array in _later.duplicate():
-		row[0] -= delta
-		if row[0] > 0.0: continue
-		_later.erase(row)
-		_sound(row[1], row[2], row[3], row[4])
+	if not _later.is_empty():
+		for row: Array in _later.duplicate():
+			row[0] -= delta
+			if row[0] > 0.0: continue
+			_later.erase(row)
+			_sound(row[1], row[2], row[3], row[4])
 	for name: String in _held: _held[name].bed.set_level(_held[name].level - stunned, delta, 5.0)
 	if town: town.tick(delta)
 
@@ -285,8 +291,11 @@ func behind_wall(at: Vector3) -> bool:
 	var space := _space()
 	if space == null: return false
 	var way := at - ear
-	if way.length() < 1.2: return false
-	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(ear, at - way.normalized() * 0.6, 1)).is_empty()
+	var dist_sq := way.length_squared()
+	if dist_sq < 1.44: return false
+	_ray.from = ear
+	_ray.to = at - way * (0.6 / sqrt(dist_sq))
+	return not space.intersect_ray(_ray).is_empty()
 
 
 func _space() -> PhysicsDirectSpaceState3D:
@@ -310,7 +319,9 @@ func _listen_to_walls(delta: float) -> void:
 		var space := _space()
 		if space:
 			var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * _turn / _around.size())
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ear, ear + way * 30.0, 1))
+			_ray.from = ear
+			_ray.to = ear + way * 30.0
+			var hit := space.intersect_ray(_ray)
 			_around[_turn] = ear.distance_to(hit.position) if hit else 30.0
 	var close := 0.0
 	var wide := 0.0
@@ -326,14 +337,17 @@ func _listen_to_walls(delta: float) -> void:
 	_echo.damping = lerpf(_echo.damping, want[1], ease_)
 	_echo.wet = lerpf(_echo.wet, wet, ease_)
 	_echo.predelay_msec = maxf(20.0, want[3] * 1000.0)
-	var air := AudioServer.get_bus_index(&"Air")
-	if air > 0 and AudioServer.is_bus_effect_enabled(air, 0) != (_echo.wet > 0.004): AudioServer.set_bus_effect_enabled(air, 0, _echo.wet > 0.004)
+	var want_echo := _echo.wet > 0.004
+	if _air_bus > 0 and _echo_on != want_echo:
+		_echo_on = want_echo
+		AudioServer.set_bus_effect_enabled(_air_bus, 0, want_echo)
 
 
 # Master < Air (echo) < World, Voices < what is outside or behind a wall.
 # Interface and Music go straight to Master.
 func make_buses() -> void:
-	if AudioServer.get_bus_index(&"Air") < 0:
+	_air_bus = AudioServer.get_bus_index(&"Air")
+	if _air_bus < 0:
 		AudioServer.add_bus(1)
 		AudioServer.set_bus_name(1, &"Air")
 		AudioServer.set_bus_send(1, &"Master")
@@ -342,7 +356,11 @@ func make_buses() -> void:
 		_echo.hipass = 0.12
 		_echo.spread = 0.8
 		AudioServer.add_bus_effect(1, _echo)
-	else: _echo = AudioServer.get_bus_effect(AudioServer.get_bus_index(&"Air"), 0)
+		_air_bus = 1
+		_echo_on = true
+	else:
+		_echo = AudioServer.get_bus_effect(_air_bus, 0)
+		_echo_on = AudioServer.is_bus_effect_enabled(_air_bus, 0)
 	for name: String in BUSES:
 		if AudioServer.get_bus_index(name) < 0:
 			AudioServer.add_bus()

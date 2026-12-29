@@ -13,7 +13,7 @@ const CELL := 64.0
 ## `own` may name other tones and another reach than the first country has.
 func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 	if rows.is_empty() or not open(PACK): return
-	lay(rows, country.height, {"tones": own.tones.map(func(c: String) -> Color: return Color(c)) if own.has("tones") else TONES, "hue": 0.22, "cell": 52.0, "reach": 340.0, "detail": 0.25})
+	lay(rows, country.height, {"tones": own.tones.map(func(c: String) -> Color: return Color(c)) if own.has("tones") else TONES, "hue": 0.22, "cell": 80.0, "reach": 340.0, "detail": 0.25})
 	for material in materials: field.bind(material)
 	var hulls := {}
 	var bodies := {}

@@ -19,9 +19,11 @@ varying vec4 room;
 varying float roof;
 
 void vertex() {
-	vec3 w = (inverse(MODEL_MATRIX) * vec4(veil_wind.xyz, 0.0)).xyz;
-	float t = TIME * 2.1 + VERTEX.y * 9.0 + UV2.x * 2.0;
-	VERTEX += w * (0.006 + 0.008 * sin(t)) * COLOR.b * COLOR.b * veil_wind.w;
+	if (COLOR.b > 0.0001) {
+		vec3 w = (inverse(MODEL_MATRIX) * vec4(veil_wind.xyz, 0.0)).xyz;
+		float t = TIME * 2.1 + VERTEX.y * 9.0 + UV2.x * 2.0;
+		VERTEX += w * (0.006 + 0.008 * sin(t)) * COLOR.b * COLOR.b * veil_wind.w;
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 out_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec2 env = anka_field_surface(place, out_normal);
