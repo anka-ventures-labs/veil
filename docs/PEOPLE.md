@@ -1,5 +1,9 @@
 # People
 
+For Eli's fitted character, motion bake and the remaining cast plan, see
+[Atum Training Hall V32](ATUM_V32.md). The crowd measurements below predate
+the fitted principals.
+
 Everyone in the city goes through `people/person.gd`. Nothing else in the game
 knows how a body is made, so the bodies can be replaced (see the end).
 

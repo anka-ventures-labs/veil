@@ -1,4 +1,16 @@
 Private character fitting study for Veil of the Mandate
+
+Eli update: Atum World Assets studio/restore-v32
+a15490a649915a899644043464cea5a6bdea7335. Veil's Lead body and face
+retain their fitted geometry. V32 supplies the updated skin, eye pigment,
+short groom and running upper-body motion. The run is derived from Atum's
+V27 per-rig edit, inherited by V32. The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. CMU-Mocap-SOMA conversion by tensimiku (2026):
+https://github.com/tensimiku/CMU-Mocap-SOMA
+https://huggingface.co/datasets/kakakim/CMU-Mocap-SOMA
+revision 9ce6c8b80e8d213b0531faab788366c02363062f. No raw motion for
+resale. Existing private-use and recording restrictions remain in force.
 For the project owner's private playtest only. Keep this copy out of the public repository and public releases.
 
 Veil 2909a5ada4cb1995f836ae7ddebb1a743bab4fb6

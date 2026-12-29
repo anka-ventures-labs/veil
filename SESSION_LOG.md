@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-29 — `main` reconciliation: `perf/browser-5x` + Atum-World V32 Lead (Eli)
+
+Reconciled and merged `perf/browser-5x` (`5441472`) and `t3/v32-eli-character-integration` (`1ce9606`) cleanly onto single canonical repo `main` (`anka-ventures-labs/veil`), with cloud-session handoff in [docs/HANDOFF_CLOUD.md](docs/HANDOFF_CLOUD.md).
+
 ## 2026-12-29 — `perf/browser-5x`, browser performance review
 
 Reviewed `8574b41..ae5b720`. Kept the shipped texture resolution and original
@@ -14,6 +18,31 @@ Finishing moves. A preliminary Forward+ comparison measured under 0.07/255
 mean absolute error in every RGB channel on street, title and people. The
 Compatibility warm-up reached the title; Web delivery tests passed. This is
 a local review checkpoint; the 5× target requires measured evidence.
+
+## 2026-12-29 — V32 Eli character integration
+
+Owner request: “Wire our characters into the Veil game, starting with Eli
+(which uses the Lead character) … Wire into movement, combat etc. too.”
+Built on `t3/v32-eli-character-integration` (`1ce9606`) from `8574b41` and
+merged into `main`. [Source, bake and cast budget](docs/ATUM_V32.md).
+Only Lead receives the V32 skin, iris calibration, strand groom and upper
+run cycles. Keep existing wardrobe, story, saves, feet, horse and combat
+contracts. Veil has wading; full swimming and the other 99 conversions are
+outside this prototype.
+
+Godot 4.7.2, isolated profiles: fight 186, flow 374, practice 17, traveller 88,
+eli 3 (all 67 contact poses), body 38, first_light 443 (54 shots, 43 lines,
+0.25 mm max hand error), riding `_on_and_off _gaits _arms` 39. All passed.
+The focused Web export rendered the actual head, body and groom through
+Chromium WebGL 2 with no shader errors. Full Web campaign export untested.
+The headless opening replay still reports one dummy shader RID on exit.
+Workshop lint and Web tooling tests passed. Forward+ and native GL
+Compatibility rendered the five scenes. Inspected all five 1280×720
+Forward+ stills again after fitting the forehead and neck wraps, then
+rechecked the final shader in Chromium. The stills use a dedicated camera,
+an emptied daytime street, the injury wrap, Practice guard pose and a
+seated wake shot. Native renderers still log the existing particle shader
+and RID leak at shutdown; GL also reports AA and BPTC fallbacks.
 
 ## 2026-12-28 — private `web-and-perf`, Freeflow 17 + Act V
 

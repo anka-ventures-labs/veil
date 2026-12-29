@@ -46,6 +46,7 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 	if injured:
 		var head:=_link(p,"Head")
 		_clean_dressing(p,head)
+		if p._groom: p._groom.material_override.set_shader_parameter("wrapped", true)
 		p.set_meta("field_wrap",[head])
 	elif outfit=="player": cuffs(p,false)
 	# Whatever coat he borrows, the watch stays on. The cuff hides most of it.
@@ -64,8 +65,12 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	if sleeping:
 		p.outfit="townsman"
 		p.fit_market_actor(CAST[who],"")
-		_bandage(_link(p,"Head"))
-		_collar(_link(p,"Neck"),Color("b9a882"))
+		if p._groom:
+			_clean_dressing(p,_link(p,"Head"))
+			p._groom.material_override.set_shader_parameter("wrapped", true)
+		else:
+			_bandage(_link(p,"Head"))
+		_collar(_link(p,"Neck"),Color("b9a882"),who=="me")
 		return
 	if who in CAST: p.fit_market_actor(CAST[who], "")
 	var kit: Dictionary=p._look_
@@ -79,6 +84,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	kit.trim=Color(TRIM[who])
 	kit.band=Color("282a21")
 	p._put_on()
+	if p._groom: p._groom.hide() # Helmet and ear seals enclose the crown.
 	cuffs(p,false)
 	for m:MeshInstance3D in p._near:
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -130,7 +136,7 @@ static func cuffs(p:Node3D,rolled:bool) -> void:
 
 ## A strip of the household's own undyed cloth, wound twice round the
 ## neck and tucked into the collar. It lies on the skin and follows it.
-static func _collar(on:Node3D, cloth:Color) -> void:
+static func _collar(on:Node3D, cloth:Color, lead:bool) -> void:
 	var g:=Props.new()
 	for layer in 2:
 		var base:int=g._points.size()
@@ -154,6 +160,7 @@ static func _collar(on:Node3D, cloth:Color) -> void:
 				var k:=base+i*6+row
 				for tri:int in [k,k+1,k+6,k+6,k+1,k+7]:g._indices.append(tri)
 	var made:=g.build(on)
+	if lead: made.scale=Vector3(1.26,1.,1.19)
 	made.mesh.surface_get_material(0).cull_mode=BaseMaterial3D.CULL_DISABLED
 
 

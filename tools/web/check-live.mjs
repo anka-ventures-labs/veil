@@ -57,7 +57,8 @@ for (let i = 0; i < index.readUInt32LE(0); i++) {
 }
 const cast = readdirSync(new URL('../../people/v25/', import.meta.url)).filter(f => /\.(res|txt)$/.test(f))
 assert.ok(cast.includes('lead_body.res'))
-for (const name of [...cast.map(f => `people/v25/${f}`), 'ui/practice.gdc', 'game/people/practice_ring.gdc',
+for (const name of [...cast.map(f => `people/v25/${f}`), 'people/v32/lead_groom.res', 'people/v32/lead_run.res',
+  'ui/practice.gdc', 'game/people/practice_ring.gdc',
   'game/story/missions.json', 'sound/guns/sounds.bin', 'sound/guns/sounds.json']) {
   assert.ok(files.has(name) || files.has(name + '.remap'), `Missing ${name}`)
 }
