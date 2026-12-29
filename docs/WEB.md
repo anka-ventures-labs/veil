@@ -1,11 +1,10 @@
 # Browser build: Veil of the Mandate V25 Freeflow
 
 The Web preset uses Godot 4.7.2's single-threaded WebAssembly engine and WebGL 2.
-It needs no cross-origin isolation. This is a desktop browser game with a locked
-viewport. The mobile viewport rules do not add touch controls or mobile texture
-exports. Keep several GiB of memory and free disk space available: the browser
-downloads the entire game before play, including all three cities. Close other
-game tabs before launching on a memory-constrained Mac.
+It needs no cross-origin isolation. The default build uses desktop GPU textures.
+Use the mobile export below for phones and tablets. The browser downloads all
+three cities before play, so allow several GiB of memory and free disk space.
+Close other game tabs on devices with limited memory.
 
 ## Build and run
 
@@ -35,6 +34,47 @@ the same port. Use `VEIL_BROWSER` to change the output directory and `GODOT`
 to select the engine binary. Keep the V25 bundle on loopback. Changing the
 browser profile, hostname or port changes the save location.
 
+## Playing on a phone or tablet
+
+Use a recent WebGL 2 browser with ASTC and ETC2 support and a reliable Wi-Fi
+connection. The full game still needs about 600 MB of initial transfer, plus
+on-demand performers. Devices with limited RAM may close the tab. The mobile
+build keeps the original texture dimensions, character rigs and anti-aliasing.
+On high-density screens it targets roughly 1440 × 810 pixels for the 3D scene,
+with a minimum scale of 50%. Text and touch controls stay at panel resolution.
+
+From a Mac on a **trusted private network**, choose one command. The address
+on en0 must be the Mac's Wi-Fi address. These servers have no authentication.
+Keep the private cast off public networks and stop the server with Ctrl+C.
+
+```sh
+VEIL_HOST="$(ipconfig getifaddr en0)" sh tools/play_cast.sh --web --mobile
+VEIL_HOST="$(ipconfig getifaddr en0)" sh tools/play_web.sh --mobile
+```
+
+The first command uses the [private V32 installation](ATUM_V32.md). The
+second uses the bundled cast. Open the printed address on the phone and
+rotate to landscape. Without VEIL_HOST both commands serve only on loopback.
+To start the existing private build again without re-exporting, run
+
+```sh
+cd "$HOME/Veil-mobile-cast-browser"
+node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
+```
+
+- Move with the left stick, push past the ring to sprint, and swipe the open
+  area to look. Tap Guard to counter or hold to block. Dodge also jumps outside combat.
+- Hold Wheel and drag to choose. Tools opens inventory shortcuts, map, equipment
+  and lessons. Tap a menu item to choose it or use the arrows and OK.
+- Tap a cinematic to advance one line. Skip asks twice. Rotating to portrait
+  pauses active gameplay. The overlay appears automatically for coarse touch
+  pointers. Developers can also pass `-- --touch` to Godot.
+
+Append `?fps=1` to the game URL to see the browser frame rate during play.
+For a reproducible layout check on a computer with desktop GPU textures, use
+`node tools/web/bench.mjs --page "$HOME/Veil-cast-browser/page" --touch --width 844 --height 390 --practice --runs 0 --capture build/phone`.
+This emulates touch and screen size. Measure performance on the target device.
+
 ## Sound and combat practice
 
 If the title shows **Click or press a key for sound**, click the city or press
@@ -58,8 +98,10 @@ Stage any new assets first. The copy starts at `Veil/project.godot` with
 project-relative paths. It includes the V25 face and body resources, V25
 notices, campaign data and both sound banks. On macOS it uses copy-on-write clones where
 available. `tools/lighter.py` halves only the two ground and wall arrays,
-invalidating just their copied imports. The previous Mac bundle shipped
-the other textures at full resolution despite the old import-size overrides.
+invalidating just their copied imports. The Web export also omits unreferenced
+props. Desktop builds retain BPTC by default. Set VEIL_WEB_COMPACT=1 only
+for an experimental smaller desktop build that trades some texture quality
+for S3TC compression.
 The source textures, native imports and Forward+ settings stay intact. Allow
 at least 3 GiB free, more on filesystems without cloning or under swap pressure.
 The build removes its work directories on exit.
@@ -67,7 +109,10 @@ The build removes its work directories on exit.
 `node tools/web/pack.mjs OUT PACKED --lean` reads a fresh `index.html` export
 and writes to an empty directory. It splits the pack at 16 MiB, writes the
 decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
-the stream for Godot in order, with up to six pieces in flight. `courier.js`
+the stream in order, with up to six pieces in flight. The mobile export uses
+8 MiB pieces and touch devices request two at once. The shell fills a single
+buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
+complete index.pck. Other file writes retain their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
 pieces in Cache Storage (about 833 MiB) and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,

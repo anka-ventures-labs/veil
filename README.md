@@ -31,6 +31,8 @@ It began as a [low-polygon prototype](docs/pictures/prototype.jpg).
 For the **private Atum V32 cast**, see [the setup guide](docs/ATUM_V32.md).
 Run `sh tools/play_cast.sh` for desktop or `sh tools/play_cast.sh --web`
 for the local browser build. Both require access to Atum World Assets on first use.
+For [touch controls and the phone build](docs/WEB.md#playing-on-a-phone-or-tablet),
+use `sh tools/play_cast.sh --web --mobile`. Add `?fps=1` to a game URL to see frame rate.
 
 For the **V25 Freeflow browser build**, run `sh tools/play_web.sh`
 from this directory. See [Browser build](docs/WEB.md) for setup, local

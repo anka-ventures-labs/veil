@@ -523,7 +523,7 @@ func _pressure_round() -> void:
 			txt(Vector2(size.x * .5, 62), prompt, points, GOLD, BOLD, 1, true)
 	if game.player.armed: return
 	if game.settings.of("strip"):
-		_practice_keys()
+		if not Controls.touch: _practice_keys()
 		# Keep move names out of the fight itself. Only a confirmed hit
 		# can change this label, including when the next action is queued.
 		if f.flow > 0 and Book.TITLES.has(f.landed_form):
@@ -612,7 +612,7 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 	var wide := cap + width(verb, 25, BOLD) + 58.0
 	var high := pt(25) + 41.0
 	var at := Vector2((size.x - wide) * 0.5, size.y * 0.78 - high * 0.5).round()
-	if game.sparring:
+	if game.sparring and not Controls.touch:
 		var safe := size.y - (77.0 if game.settings.of("strip") else 34.0)
 		if left < 0.0:
 			# A finisher is optional. Keep its invitation at the side so

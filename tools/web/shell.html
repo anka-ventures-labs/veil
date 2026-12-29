@@ -28,11 +28,16 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="sound" role="status" hidden>Click or press a key for sound</div>
 <main id="wait">
-  <h1>Veil of the Mandate V25 Freeflow</h1>
+  <h1>Veil of the Mandate</h1>
   <progress max="1" value="0" aria-label="Loading"></progress>
   <div id="status" role="status">Loading…</div>
   <button hidden onclick="location.reload()">Retry</button>
 </main>
+<script>
+// Coarse primary pointer avoids replacing the mouse on touch-capable laptops.
+window.veilMobile = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
+if (window.veilMobile) document.getElementById('sound').textContent = 'Tap for sound'
+</script>
 <script src="occlusion.js"></script>
 <script src="renderer.js"></script>
 <script src="courier.js"></script>
@@ -83,12 +88,17 @@ async function play() {
   const engine = new Engine({
     ...config,
     onPrintError: stderr,
-    onProgress(now, total) { if (total) bar.value = now / total },
+    onProgress(now, total) { if (!window.veilSteady.readPack && total) bar.value = now / total },
     onExit() { location.reload() }
   })
   // Split Godot's startGame so a frame can paint before synchronous callMain.
   const pack = config.mainPack || `${config.executable}.pck`
-  await Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)])
+  const init = engine.init(config.executable)
+  const load = window.veilSteady.readPack
+    ? window.veilSteady.readPack(pack, config.fileSizes[pack], fraction => { bar.value = fraction })
+      .then(bytes => engine.preloadFile(bytes, pack))
+    : engine.preloadFile(pack, pack)
+  await Promise.all([init, load])
   boot.loaded = nowMs()
   clearInterval(timer)
   bar.removeAttribute('value')
@@ -107,6 +117,22 @@ async function play() {
   }
   boot.ready = nowMs()
   wait.remove()
+  if (window.location && new URLSearchParams(window.location.search).get('fps') === '1') {
+    const meter = document.createElement('output')
+    meter.style.cssText = 'position:fixed;left:25%;top:1rem;pointer-events:none;color:white;background:#101718dd;padding:4px 8px;font:14px monospace'
+    document.body.append(meter)
+    let start = nowMs(), frames = 0
+    function sample(now) {
+      frames++
+      if (now - start >= 1000) {
+        meter.textContent = (1000 * frames / (now - start)).toFixed(1) + ' FPS'
+        start = now
+        frames = 0
+      }
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  }
 }
 play().catch(error => {
   console.error(error)

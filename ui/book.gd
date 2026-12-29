@@ -495,6 +495,10 @@ func _draw() -> void:
 	if leaf == 4 and not Controls.pad: words = "Q, E  other pages     Enter  read selected paper     Escape  close"
 	if leaf == Manual.PAGE:
 		words = "LB, RB  pages     Left, right  sections     Up, down  lessons     B  back" if Controls.pad else "1–6  sections     Up, down  lessons     /  search     Q, E  pages     Escape  back"
+	if Controls.touch and not Controls.pad:
+		words = "Prev and Next turn pages     Tap to choose     Back to close"
+		if leaf == 0: words = "Drag to move     Tap to mark a waypoint     Prev and Next turn pages"
+		if leaf == Manual.PAGE: words = "Left and right change sections     Up and down select lessons     Back to close"
 	if game.lessons.notes.learning_book():
 		var n := Manual.position(game.state)
 		var tip := Manual.direction(game.state,true)

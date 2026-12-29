@@ -2,7 +2,7 @@
 // Usage:
 //   node tools/web/bench.mjs [URL | --page DIR] [--runs 1] [--calm-sec 10] [--combat-sec 0]
 //     [--width 1280] [--height 720] [--boot-timeout 180] [--headless] [--json]
-//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--capture DIR] [--profile --json]
+//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--touch] [--capture DIR] [--profile --json]
 import { createServer } from 'node:http'
 import { handler } from './serve.mjs'
 import { installProfiler } from './profile.mjs'
@@ -296,6 +296,7 @@ function parseArgs(argv) {
     cdp: opt('--cdp', null),
     profile: flag('--profile'),
     practice: flag('--practice'),
+    touch: flag('--touch'),
     capture: opt('--capture', null),
     headless: flag('--headless'),
     json: flag('--json'),
@@ -350,6 +351,7 @@ async function main() {
   let profileDir = null, chromeProc = null, cdp = null, server = null
   const errors = []
   if (opts.profile && (!opts.json || opts.cdp)) throw Error('--profile requires --json and a fresh profile')
+  if (opts.touch && opts.cdp) throw Error('--touch requires a fresh profile')
   if (opts.practice && opts.cdp) throw Error('--practice requires a fresh profile')
   if (opts.capture) mkdirSync(opts.capture, { recursive: true })
   const key = async (key, windowsVirtualKeyCode, code = key) => {
@@ -399,8 +401,9 @@ async function main() {
       width: opts.width,
       height: opts.height,
       deviceScaleFactor: 1,
-      mobile: false
+      mobile: opts.touch
     })
+    if (opts.touch) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
     cdp.on('Runtime.consoleAPICalled', params => {
       if (params.type === 'error') {
         errors.push(params.args.map(a => a.value ?? a.description ?? '').join(' '))
@@ -476,7 +479,7 @@ async function main() {
     }
     await capture('end')
     report.diagnostics = await evaluate(cdp, `({userAgent:navigator.userAgent, base:document.baseURI,
-      canvas:[document.querySelector('canvas').width,document.querySelector('canvas').height], warmed:!!window.veilWarming,
+      touch:!!window.veilMobile, canvas:[document.querySelector('canvas').width,document.querySelector('canvas').height], warmed:!!window.veilWarming,
       gpu:(() => {
         const gl = document.getElementById('canvas').getContext('webgl2')
         const info = gl.getExtension('WEBGL_debug_renderer_info')

@@ -1,13 +1,36 @@
 // As in Wanderlust, intercept only Godot's pack. Resolve pieces against the
 // published <base>. Leave streaming WASM compilation and other fetches native.
-// Stream pieces through a bounded 6-way sliding window while delivering them
+// Stream pieces through a bounded sliding window while delivering them
 // strictly in order to Godot's ReadableStream.
 (() => {
-  const CONCURRENCY = 6
+  const CONCURRENCY = window.veilMobile ? 2 : 6
   const MAX_RETRIES = 5
   const plain = window.fetch.bind(window)
   const state = window.veilSteady = { waiting: false, retries: 0, concurrency: CONCURRENCY }
   if (!window.veilPieces?.length) return
+  // Fill one pre-sized allocation. Response.arrayBuffer() can keep every
+  // chunk live until a second, contiguous buffer is available.
+  state.readPack = async (path, size, progress) => {
+    if (!Number.isSafeInteger(size) || size <= 0) throw new Error('Missing game pack size')
+    const pack = new Uint8Array(size)
+    const reader = (await window.fetch(path)).body.getReader()
+    let offset = 0
+    try {
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        if (value.length > size - offset) throw new Error('Oversized game pack')
+        pack.set(value, offset)
+        offset += value.length
+        progress(offset / size)
+      }
+      if (offset !== size) throw new Error('Truncated game pack')
+      return pack.buffer
+    } catch (error) {
+      await reader.cancel().catch(() => {})
+      throw error
+    }
+  }
   window.fetch = (request, options) => {
     if (typeof request !== 'string' || new URL(request, document.baseURI).href !== new URL('index.pck', document.baseURI).href)
       return plain(request, options)

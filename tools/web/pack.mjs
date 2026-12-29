@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
 
-const CHUNK = 16 * 1024 * 1024
+const CHUNK = (process.env.VEIL_WEB_MOBILE === '1' ? 8 : 16) * 1024 * 1024
 const CHUNK_WORKERS = 4
 const compressBrotli = promisify(brotliCompress)
 
@@ -39,6 +39,16 @@ export function connectAudio(js) {
   return js.replace(init, init + 'window.veilAudio(ctx);')
 }
 
+// The preloader hands MEMFS a complete, private Uint8Array. Let it take
+// ownership of that one file instead of cloning the city twice at startup.
+// Save files, partial views and writes from the WASM heap retain copy semantics.
+export function ownPack(js) {
+  const call = 'FS.writeFile(path,new Uint8Array(buffer))'
+  if (js.split(call).length !== 2) throw new Error('Check the Godot Web filesystem bridge for this template')
+  const whole = 'path==="index.pck"&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
+  return js.replace(call, '(' + whole + '?FS.writeFile(path,buffer,{canOwn:true}):' + call + ')')
+}
+
 export async function pack(source, page, lean = false) {
   mkdirSync(page, { recursive: true })
   if (readdirSync(page).length) throw new Error('Pack into an empty folder')
@@ -52,7 +62,7 @@ export async function pack(source, page, lean = false) {
     }
   }
   const smallFiles = [
-    ['index.js', Buffer.from(connectAudio(trackFailures(readFileSync(join(source, 'index.js'), 'utf8'))))],
+    ['index.js', Buffer.from(ownPack(connectAudio(trackFailures(readFileSync(join(source, 'index.js'), 'utf8')))))],
     // Wanderlust's single-thread bridge belongs only on the final mix.
     ['index.audio.worklet.js', Buffer.concat([
       readFileSync(new URL('bridge.js', import.meta.url)),

@@ -6,7 +6,7 @@ import { join, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
 import { computeFrameStats, formatReport, frameSamplerScript } from './bench.mjs'
-import { connectAudio, pack, trackFailures } from './pack.mjs'
+import { connectAudio, ownPack, pack, trackFailures } from './pack.mjs'
 import { publish } from './publish.mjs'
 import { handler } from './serve.mjs'
 
@@ -45,6 +45,7 @@ try {
   writeFileSync(join(temp, 'index.pck'), data)
   writeFileSync(join(temp, 'index.html'), '<html><head></head></html>')
   const wrapper = `GodotAudio.ctx=ctx;
+  function writeFile(path, buffer) { FS.writeFile(path,new Uint8Array(buffer)) }
   new ReadableStream({
     start(controller) {
 				onloadprogress(reader, controller).then(() => controller.close())
@@ -122,7 +123,18 @@ try {
   const raw = await fetch(baseURI + 'index.js', { headers: { 'Accept-Encoding': '*;q=1, br;q=0' } })
   assert.equal(raw.headers.get('content-encoding'), null)
   const patched = await raw.text()
-  assert.equal(patched, connectAudio(trackFailures(wrapper)))
+  assert.equal(patched, ownPack(connectAudio(trackFailures(wrapper))))
+  assert.throws(() => ownPack('unknown template'))
+  const writes = []
+  const write = new Function('FS', 'HEAPU8', 'path', 'buffer', ownPack('FS.writeFile(path,new Uint8Array(buffer))'))
+  const fs = { writeFile(...args) { writes.push(args) } }
+  const heap = new Uint8Array(16), city = new Uint8Array(10)
+  write(fs, heap, 'index.pck', city)
+  write(fs, heap, 'index.pck', heap)
+  write(fs, heap, 'index.pck', city.subarray(1))
+  write(fs, heap, 'save', city)
+  assert.equal(writes[0][1], city)
+  assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false])
   assert.throws(() => trackFailures(patched))
   assert.throws(() => connectAudio('unknown template'))
   const ctx = {}, GodotAudio = {}
@@ -184,6 +196,8 @@ try {
       }
     }
   }
+  const phone = { ...pipeCtx, veilMobile: true }
+  phone.window = phone
   pipeCtx.window = pipeCtx
   runInNewContext(courierSrc, pipeCtx)
   runInNewContext(steadySrc, pipeCtx)
@@ -193,6 +207,16 @@ try {
   assert.equal(maxActive, 6, `Expected 6-way bounded concurrency, got ${maxActive}`)
   assert.equal(pipeCtx.veilSteady.retries, 1)
   assert.equal(pipeCtx.veilSteady.waiting, false)
+  maxActive = 0
+  runInNewContext(courierSrc, phone)
+  runInNewContext(steadySrc, phone)
+  const progress = [], totalBytes = synthCount * synthSize
+  const read = n => phone.veilSteady.readPack('index.pck', n, fraction => progress.push(fraction))
+  assert.deepEqual(Buffer.from(await read(totalBytes)), Buffer.concat(synthBuffers))
+  assert.equal(maxActive, 2)
+  assert.equal(progress.at(-1), 1)
+  await assert.rejects(read(totalBytes + 1), /Truncated/)
+  await assert.rejects(read(totalBytes - 1), /Oversized/)
 
   // Verify permanent mid-stream failure propagates cleanly with no unhandled rejections.
   const failCtx = {
@@ -268,6 +292,14 @@ try {
 
   // Shell HTML verification (preload hint, boot milestones, single-frame handoff, audio, stderr).
   const shell = readFileSync(new URL('shell.html', import.meta.url), 'utf8')
+  const detectPointer = shell.split('<script>')[1].split('</script>')[0]
+  for (const [coarse, points, expected] of [[true, 5, true], [true, 0, false], [false, 10, false]]) {
+    const screen = { window: {}, navigator: { maxTouchPoints: points },
+      matchMedia: query => ({ matches: coarse && query === '(pointer: coarse)' }),
+      document: { getElementById: () => ({}) } }
+    runInNewContext(detectPointer, screen)
+    assert.equal(screen.window.veilMobile, expected)
+  }
   const project = readFileSync(new URL('../../project.godot', import.meta.url), 'utf8')
   const title = `<title>${project.match(/^config\/name="(.+)"$/m)[1]}</title>`
   for (const file of ['shell.html', 'Play Veil.command', 'check-live.mjs'])
@@ -287,7 +319,10 @@ try {
     static getMissingFeatures() { return [] }
     constructor(options) { this.options = options }
     init(name) { stages.push(name) }
-    preloadFile(name) { stages.push(name) }
+    preloadFile(bytes, name) {
+      assert.deepEqual(Buffer.from(bytes), Buffer.concat(synthBuffers))
+      stages.push(name)
+    }
     start({ args }) {
       stages.push(...args)
       window.veilWarming = true
@@ -297,10 +332,10 @@ try {
     }
   }
   const events = {}, hint = {}
-  const window = { ...context, veilRenderer: {}, addEventListener(name, fn) { events[name] = fn } }
-  await runInNewContext(shell.split('<script>')[1].split('</script>')[0], {
-    Engine, $GODOT_CONFIG: { executable: 'index', args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
-    window, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
+  const window = { ...context, veilSteady: phone.veilSteady, veilRenderer: {}, addEventListener(name, fn) { events[name] = fn } }
+  await runInNewContext(shell.split('<script>').at(-1).split('</script>')[0], {
+    Engine, $GODOT_CONFIG: { executable: 'index', fileSizes: { 'index.pck': totalBytes }, args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
+    window, veilSteady: window.veilSteady, document: { querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
     performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
@@ -371,7 +406,7 @@ frag_color.rgb += additive_light_color;
   assert.equal(gl.vertexAttribPointer(5, 1, gl.BYTE)[1], 1)
   assert.equal(gl.shaderSource(null, shader + shader), shader + shader)
   assert.equal(context.veilRenderer.strange, 1)
-  console.log('Web pack, publish, HTTP, Brotli, Cache Storage, 6-way pipeline, retry, reassembly, bench, audio bridge and renderer hooks passed')
+  console.log('Web pack, publish, HTTP, Brotli, Cache Storage, desktop and mobile pipelines, retry, reassembly, bench, audio bridge and renderer hooks passed')
 } finally {
   server.close()
   rmSync(temp, { recursive: true })

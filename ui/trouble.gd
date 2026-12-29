@@ -285,11 +285,15 @@ static func heads(hud: Control, game: Node3D) -> void:
 	var armed: bool = game.player.armed
 	var eye_pos: Vector3 = view.global_position
 	for g: Node3D in game.around(game.player.global_position, 45.0):
-		if not g.visible or not (g.is_in_group("watch") or g.is_in_group("brawlers")) or not g.up(): continue
+		if not g.visible: continue
+		var guard := g.is_in_group("watch")
+		if not (guard or g.is_in_group("brawlers")) or not g.up(): continue
 		var after: bool = fight.after(g)
-		var m: int = g.mind
-		var looks: bool = not after and (m == g.Mind.CURIOUS or m == g.Mind.SEARCH or m == g.Mind.CHALLENGE)
-		if not after and not looks: continue
+		if not after:
+			# Townspeople fight too, but only the watch has alert states.
+			if not guard: continue
+			var m: int = g.mind
+			if m != g.Mind.CURIOUS and m != g.Mind.SEARCH and m != g.Mind.CHALLENGE: continue
 		var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
 		# Open: the key that ends it stands over him.
 		if g.staggered > 0.0:

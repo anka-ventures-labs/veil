@@ -282,6 +282,10 @@ func _ready() -> void:
 	ui = Interface.new()
 	ui.game = self
 	canvas.add_child(ui)
+	if not testing and preload("res://ui/touch.gd").wanted():
+		var touch := preload("res://ui/touch.gd").new()
+		touch.game = self
+		canvas.add_child(touch)
 	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:

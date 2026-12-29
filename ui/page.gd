@@ -451,6 +451,9 @@ func _talk() -> void:
 func _foot(p: Vector2) -> void:
 	var words := "Up and down to move     A to choose     B to go back" if Controls.pad else "Arrows or mouse to move     Enter to choose     Escape to go back"
 	if kind in ["settings", "sound"]: words = words.replace("move  ", "move     Left and right to change  ")
+	if Controls.touch and not Controls.pad:
+		words = "Tap to choose     Swipe to scroll     Back to return"
+		if kind in ["settings", "sound"]: words = "Tap or drag to adjust     Back to return"
 	txt(p, words, 13, MUTE, BOLD)
 
 
@@ -534,6 +537,10 @@ func _scene() -> void:
 		draw_rect(Rect2((size.x-box)*.5, y-who-9., box, high+who+18.),Color(.012,.018,.023,.81))
 		if who>0.: txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
 		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(25))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(25),-1,PAPER)
+	if Controls.touch and not Controls.pad:
+		if c.asks() or _age < 8.:
+			txt(Vector2(44, size.y - 23), "Tap Skip again to skip this scene" if c.asks() else "Tap to advance", 17, GOLD, BOLD)
+		return
 	var skip := "B" if Controls.pad else "Escape"
 	if c.asks(): txt(Vector2(size.x - 40, size.y - bar * 0.4), "Press %s again to skip this scene" % skip, 15, GOLD, BOLD, 2)
 	elif _age < 8.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "%s  next line      %s  skip scene" % ["A" if Controls.pad else "Enter", skip], 13, Color(MUTE, clampf(8.0 - _age, 0.0, 0.9)), BOLD, 2)
@@ -566,6 +573,7 @@ func _sand() -> void:
 
 
 func _foot_middle(words: String) -> void:
-	var w := keycap_wide("A" if Controls.pad else "Enter", words)
-	keycap(Vector2((size.x - w) * 0.5, size.y - 46), "A" if Controls.pad else "Enter", words)
+	var key := "A" if Controls.pad else ("Tap" if Controls.touch else "Enter")
+	var w := keycap_wide(key, words)
+	keycap(Vector2((size.x - w) * 0.5, size.y - 46), key, words)
 	_boxes.append(Rect2(Vector2.ZERO, size))

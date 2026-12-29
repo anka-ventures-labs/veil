@@ -242,7 +242,7 @@ func _draw() -> void:
 	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
 	rule(o + Vector2(36, high - 56), o + Vector2(wide - 36, high - 56))
-	txt(o + Vector2(36, high - 24), "LB, RB  other pages     A  use     B  close" if Controls.pad else "Arrows or mouse  choose     Enter  use     Q, E  other pages     Escape  close", 14, MUTE, BOLD)
+	txt(o + Vector2(36, high - 24), "LB, RB  other pages     A  use     B  close" if Controls.pad else ("Tap to use     Prev and Next turn pages     Back to close" if Controls.touch else "Arrows or mouse  choose     Enter  use     Q, E  other pages     Escape  close"), 14, MUTE, BOLD)
 
 
 ## How he is, and what others see in him.

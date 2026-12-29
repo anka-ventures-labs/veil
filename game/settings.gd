@@ -67,6 +67,9 @@ func apply(view: Viewport, world: Node) -> void:
 	var device := RenderingServer.get_rendering_device()
 	var metal := device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
 	var fine: float = Dense.plan(Dense._density(view), true, metal).scale if view is Window else 1.0
+	# On dense phone screens keep the HUD at panel resolution. Limit only
+	# the 3D buffer, with the same MSAA, texture detail and character rigs.
+	if view is Window and preload("res://game/controls.gd").touch: fine = minf(fine, mobile_scale(view.size))
 	view.scaling_3d_scale = clampf(values.scale * fine, 0.5, 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
 	# Compatibility, and so the Web, has no screen-space AA. Without MSAA there
@@ -85,3 +88,7 @@ func apply(view: Viewport, world: Node) -> void:
 	if OS.has_feature("web"): return
 	var want := Window.MODE_FULLSCREEN if values.fullscreen else Window.MODE_WINDOWED
 	if view is Window and view.mode != want: view.mode = want
+
+
+static func mobile_scale(pixels: Vector2i) -> float:
+	return clampf(sqrt(1440. * 810. / maxf(float(pixels.x) * pixels.y, 1.)), .5, 1.)

@@ -53,6 +53,12 @@ fi
 if [ "$kind" = web ] && [ -n "${VEIL_CAST_DIR:-}" ]; then
 	cp "$VEIL_CAST_DIR/index.json" "$copy/people/v32/installed.json"
 fi
+if [ "$kind" = web ] && [ "${VEIL_WEB_MOBILE:-}" = 1 ]; then
+	# Export one GPU texture family per pack. A phone should never have to
+	# download the desktop version of every texture as well as its own.
+	sed -i.old 's/import_etc2_astc=false/import_etc2_astc=true/' "$copy/project.godot"
+	sed -i.old 's|for_desktop=true|for_desktop=false|;s|for_mobile=false|for_mobile=true|' "$copy/export_presets.cfg"
+fi
 [ $kind = web ] && python3 "$here/tools/lighter.py" "$copy"
 export VEIL_GODOT_PROJECT="$copy"
 bash "$here/tools/godot.sh" --headless --import > "$copy/import.log" 2>&1 || { tail -20 "$copy/import.log"; exit 1; }

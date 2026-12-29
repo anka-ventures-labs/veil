@@ -74,6 +74,19 @@ const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick",
 static var changed := {}
 ## The last thing touched was a gamepad.
 static var pad := false
+static var touch := false
+const TOUCH := {
+	"forward":"Stick up", "back":"Stick down", "left":"Stick left", "right":"Stick right",
+	"look_up":"Swipe up","look_down":"Swipe down","look_left":"Swipe left","look_right":"Swipe right",
+	"run":"Run","jump":"Dodge","crouch":"Crouch","counter":"Guard","use":"Use","takedown":"Grab",
+	"kill":"Cut","horse":"Horse","whistle":"Whistle","heal":"Heal","aim":"Aim","fire":"Strike",
+	"scope":"Scope","zoom_in":"Zoom +","zoom_out":"Zoom −","reload":"Heavy","wheel":"Wheel",
+	"slot1":"Fists","slot2":"Knife","slot3":"Pistol","slot4":"Rifle","slot5":"Blade","slot6":"Bow",
+	"slot7":"Bombs","slot8":"Lures","glass":"Glass","goggles":"Night","draw":"Gun","swap":"Swap",
+	"throw":"Throw","lean_left":"Lean L","lean_right":"Lean R","zero_up":"Zero +","zero_down":"Zero −",
+	"bag":"Bag","map":"Map","missions":"Tasks","manual":"Lessons","dress":"Dress","craft":"Craft",
+	"wait":"Wait","help":"Help","pause":"Pause","save":"Save","fullscreen":"Full screen"
+}
 
 
 static func install() -> void:
@@ -135,6 +148,7 @@ static func name_of(word: String) -> String:
 
 ## What to press for an action, on the device in use.
 static func hint(action: String) -> String:
+	if touch and not pad: return TOUCH.get(action, action.capitalize())
 	var list := words(action, 1 if pad else 0)
 	if list.is_empty(): list = words(action, 0)
 	return name_of(list[0]) if not list.is_empty() else "Unbound"
@@ -142,6 +156,7 @@ static func hint(action: String) -> String:
 
 ## Show the actual movement bindings on an aiming prompt.
 static func movement() -> String:
+	if touch and not pad: return "Stick"
 	if pad: return "Left stick"
 	var keys := PackedStringArray()
 	for action in ["forward", "left", "back", "right"]:
