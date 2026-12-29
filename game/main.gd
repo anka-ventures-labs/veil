@@ -221,7 +221,7 @@ var _space: PhysicsDirectSpaceState3D
 var _country: Variant = null
 var _inv_tps := 1.0 / 60.0
 var _drop_marked: Array = []
-var _web_materials: Array[Material] = []
+var _web_meshes: Array[Mesh] = []
 var _frame := 0
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
@@ -313,12 +313,17 @@ func _warm_web() -> void:
 	add_child(sample)
 	var actor := Person.create("player", 1)
 	sample.add_child(actor)
-	actor.fit_market_actor("lead", "gear_topknot")
+	# Use the real uncovered V32 head and an actual V25 partner. Keep the
+	# resources alive across the stage rebuild, but never retain either rig.
+	actor.fit_market_actor("lead", "")
 	actor.global_position = MARKET_CENTRE
-	# ResourceLoader's cache is weak. Hold the materials, not the skeleton,
-	# through the transition to the first real practice scene.
-	for mesh: ArrayMesh in [actor._v25_body, actor._v25_head]:
-		for i in mesh.get_surface_count(): _web_materials.append(mesh.surface_get_material(i))
+	var partner := Person.create("townsman", 2)
+	sample.add_child(partner)
+	partner.fit_market_actor(SPAR_PARTS[0], SPAR_HATS[0])
+	partner.global_position = MARKET_CENTRE + Vector3.LEFT * 1.6
+	_web_meshes.assign([actor._v25_body, actor._v25_head,
+		partner._v25_body, partner._v25_head])
+	if actor._groom: _web_meshes.append(actor._groom.mesh)
 	var at := MARKET_CENTRE + Vector3.UP
 	view.global_position = at + Vector3(0.8, 0.5, 3.5)
 	view.look_at(at)
@@ -327,6 +332,18 @@ func _warm_web() -> void:
 	view._lights.update(view, actor, at, 1.0, 0.5)
 	view._lights.lens.set_shader_parameter("grade", true)
 	cues.prepare_combat()
+	# Window light only fades in once the clock advances. Exercise its
+	# shadowed omni pass and the first swing without ticking the real world.
+	var window := OmniLight3D.new()
+	sample.add_child(window)
+	window.global_position = at
+	window.omni_range = 9.0
+	window.shadow_enabled = true
+	var streak := preload("res://game/player/streak.gd").new()
+	sample.add_child(streak)
+	streak.add(at, at + Vector3.UP)
+	streak.add(at + Vector3.LEFT, at + Vector3.LEFT + Vector3.UP)
+	streak.tick(0.0, Color.WHITE)
 	sample.impact_at(at, Vector3.UP, 1.25)
 	sample.blood(at, Vector3.RIGHT, 1.0)
 	var smoke := preload("res://game/player/throwing.gd").smoke_particles()
@@ -336,10 +353,15 @@ func _warm_web() -> void:
 	ui.lighting.show()
 	await RenderingServer.frame_post_draw
 	ui.lighting.hide()
+	window.hide()
 	sample.blast(at)
 	goggles._screen.show()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	# Cover the opposite approach and the actual practice yaw in the two
+	# existing warm-up frames so turning the camera needs fewer new variants.
+	for yaw: float in [-1.35, 0.78]:
+		view.global_position = at + Vector3(0, 1.0, 3.5).rotated(Vector3.UP, yaw)
+		view.look_at(at)
+		await RenderingServer.frame_post_draw
 	goggles._screen.hide()
 	view._lights.disable()
 	sample.free()

@@ -54,6 +54,11 @@ var wake: Node3D
 var _brass := {}
 var _pool: Array[CPUParticles3D] = []
 var _next := 0
+# Changing shading_mode on a pooled particle can evict the last live shader
+# of that type. Share the two immutable quads across warm-up and real hits.
+# Each emitter still owns its colour, ramp and simulation.
+static var _lit: QuadMesh
+static var _flash: QuadMesh
 
 
 func _ready() -> void:
@@ -68,24 +73,33 @@ func _ready() -> void:
 	wake = Wake.new()
 	add_child(wake)
 	if quiet: return
+	if not _lit:
+		_lit = _particle_quad()
+		_flash = _particle_quad()
+		_flash.material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in 14:
 		var p := CPUParticles3D.new()
 		p.emitting = false
 		p.one_shot = true
-		var quad := QuadMesh.new()
-		var m := StandardMaterial3D.new()
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		# Without this every speck is a metre across.
-		m.billboard_keep_scale = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = _puff()
-		m.proximity_fade_enabled = true
-		m.proximity_fade_distance = 0.3
-		quad.material = m
-		p.mesh = quad
+		p.mesh = _lit
 		add_child(p)
 		_pool.append(p)
+
+
+static func _particle_quad() -> QuadMesh:
+	var quad := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Without this every speck is a metre across.
+	m.billboard_keep_scale = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _puff()
+	m.proximity_fade_enabled = true
+	m.proximity_fade_distance = 0.3
+	quad.material = m
+	return quad
 
 
 static func _puff() -> GradientTexture2D:
@@ -121,7 +135,7 @@ func _burst(at: Vector3, way: Vector3, count: int, size: float, life: float, spe
 	var ramp := Gradient.new()
 	ramp.colors = PackedColorArray([color, Color(color, 0.0)])
 	p.color_ramp = ramp
-	(p.mesh as QuadMesh).material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	p.mesh = _flash if glow else _lit
 	p.restart()
 
 

@@ -60,7 +60,7 @@ export async function pack(source, page, lean = false) {
     ])],
     ...['index.html', 'index.wasm', 'index.audio.position.worklet.js',
       'index.icon.png', 'index.apple-touch-icon.png', 'index.png'].map(name => [name, readFileSync(join(source, name))]),
-    ...['renderer.js', 'courier.js', 'steady.js'].map(name => [name, readFileSync(new URL(name, import.meta.url))])
+    ...['renderer.js', 'occlusion.js', 'courier.js', 'steady.js'].map(name => [name, readFileSync(new URL(name, import.meta.url))])
   ]
   await Promise.all(smallFiles.map(([name, bytes]) => put(name, bytes)))
 

@@ -1,8 +1,11 @@
 // Chrome CDP benchmark (Node 22+, Python 3 for disposable profile cleanup).
 // Usage:
-//   node tools/web/bench.mjs [URL] [--runs 1] [--calm-sec 10] [--combat-sec 0]
+//   node tools/web/bench.mjs [URL | --page DIR] [--runs 1] [--calm-sec 10] [--combat-sec 0]
 //     [--width 1280] [--height 720] [--boot-timeout 180] [--headless] [--json]
-//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--capture DIR]
+//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--capture DIR] [--profile --json]
+import { createServer } from 'node:http'
+import { handler } from './serve.mjs'
+import { installProfiler } from './profile.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
@@ -57,7 +60,11 @@ export function frameSamplerScript(durationMs = 10000) {
     await new Promise(resolve => {
       let start = null, last = null;
       function step(now) {
-        if (start === null) { start = now; last = now; }
+        if (start === null) {
+          window.veilTrace?.reset();
+          start = now;
+          last = now;
+        }
         else {
           deltas.push(now - last);
           last = now;
@@ -74,6 +81,7 @@ export function frameSamplerScript(durationMs = 10000) {
     } : null;
     return {
       deltas,
+      profile: window.veilTrace?.read(),
       mem,
       veilRenderer: window.veilRenderer ? { ...window.veilRenderer } : null,
       veilSteady: window.veilSteady ? { ...window.veilSteady } : null,
@@ -109,6 +117,7 @@ export function formatReport(report) {
   if (report.practiceEntryMs != null) lines.push(`  Practice entry: ${report.practiceEntryMs}ms`)
   if (report.combat) fmtFrames(report.practiceEntryMs == null ? 'Manual' : 'Combat', report.combat)
   if (report.steadyCombat) fmtFrames('After 3s', report.steadyCombat)
+  if (report.diagnostics?.gpu) lines.push(`  ${report.diagnostics.canvas.join('x')}  ${report.diagnostics.gpu}`)
   if (report.diagnostics) lines.push(`  WebGL error=${report.diagnostics.glError}, peak RMS=${report.diagnostics.peakRms ?? 'n/a'}, errors=${report.errors.length}`)
   return lines.join('\n')
 }
@@ -270,8 +279,11 @@ async function measureBoot(cdp, url, timeoutMs, errors) {
 function parseArgs(argv) {
   const flag = name => argv.includes(name)
   const opt = (name, fallback) => argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback
-  const positional = argv.find((a, i) => !a.startsWith('--') && !['--runs', '--calm-sec', '--combat-sec', '--combat-delay', '--width', '--height', '--boot-timeout', '--chrome', '--cdp', '--capture'].includes(argv[i - 1]))
+  const positional = argv.find((a, i) => !a.startsWith('--') && !['--runs', '--calm-sec', '--combat-sec', '--combat-delay', '--width', '--height', '--boot-timeout', '--chrome', '--cdp', '--capture', '--page'].includes(argv[i - 1]))
+  if (flag('--page') && (positional || !opt('--page') || opt('--page').startsWith('--')))
+    throw Error('Pass either a URL or --page DIR')
   return {
+    page: opt('--page', null),
     url: positional || 'http://127.0.0.1:8766/',
     runs: Number(opt('--runs', 1)),
     calmSec: Number(opt('--calm-sec', flag('--practice') ? 0 : 10)),
@@ -282,6 +294,7 @@ function parseArgs(argv) {
     bootTimeout: Number(opt('--boot-timeout', 180)),
     chrome: opt('--chrome', null),
     cdp: opt('--cdp', null),
+    profile: flag('--profile'),
     practice: flag('--practice'),
     capture: opt('--capture', null),
     headless: flag('--headless'),
@@ -334,8 +347,9 @@ async function main() {
     return
   }
 
-  let profileDir = null, chromeProc = null, cdp = null
+  let profileDir = null, chromeProc = null, cdp = null, server = null
   const errors = []
+  if (opts.profile && (!opts.json || opts.cdp)) throw Error('--profile requires --json and a fresh profile')
   if (opts.practice && opts.cdp) throw Error('--practice requires a fresh profile')
   if (opts.capture) mkdirSync(opts.capture, { recursive: true })
   const key = async (key, windowsVirtualKeyCode, code = key) => {
@@ -349,6 +363,14 @@ async function main() {
     writeFileSync(join(opts.capture, name + '.png'), Buffer.from(data, 'base64'))
   }
   try {
+    // A unique loopback origin prevents an old launcher or cached bundle
+    // from serving another revision. Never touch the player's save origin.
+    if (opts.page) {
+      server = createServer(handler(opts.page))
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      opts.url = 'http://127.0.0.1:' + server.address().port + '/'
+    }
     let endpoint = opts.cdp
     if (!endpoint) {
       profileDir = mkdtempSync(join(tmpdir(), 'veil-bench-'))
@@ -357,12 +379,18 @@ async function main() {
       endpoint = launched.origin
     }
     cdp = await openTarget(endpoint)
+    cdp.on('Inspector.targetCrashed', () => {
+      console.error('Chrome renderer crashed. Close other game tabs and check available memory.')
+      cdp.close()
+    })
+    await cdp.send('Inspector.enable')
     await cdp.send('Page.enable')
     await cdp.send('Runtime.enable')
     await cdp.send('Log.enable')
     cdp.on('Log.entryAdded', ({entry}) => {
       if (entry.level === 'error' || /WebGL: INVALID|GL_INVALID/.test(entry.text)) errors.push(entry.text)
     })
+    if (opts.profile) await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${installProfiler})()` })
     if (opts.practice) {
       await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
       await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${meter})()` })
@@ -411,6 +439,7 @@ async function main() {
     }
     if (opts.calmSec > 0) {
       const sample = await evaluate(cdp, frameSamplerScript(opts.calmSec * 1000))
+      if (opts.profile) report.calmProfile = sample.profile
       report.calm = computeFrameStats(sample.deltas, {
         location: opts.practice ? 'Practice idle' : 'Title',
         ...(sample.mem ?? {}),
@@ -431,6 +460,7 @@ async function main() {
         }
       }
       const sample = await sampling
+      if (opts.profile) report.profile = sample.profile
       report.combat = computeFrameStats(sample.deltas, {
         ...(sample.mem ?? {}),
         veilRenderer: sample.veilRenderer
@@ -447,6 +477,11 @@ async function main() {
     await capture('end')
     report.diagnostics = await evaluate(cdp, `({userAgent:navigator.userAgent, base:document.baseURI,
       canvas:[document.querySelector('canvas').width,document.querySelector('canvas').height], warmed:!!window.veilWarming,
+      gpu:(() => {
+        const gl = document.getElementById('canvas').getContext('webgl2')
+        const info = gl.getExtension('WEBGL_debug_renderer_info')
+        return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
+      })(),
       peakRms:window.peakRms, glError:document.querySelector('canvas').getContext('webgl2').getError(),
       strange:window.veilRenderer?.strange})`)
     report.errors = [...errors]
@@ -454,6 +489,8 @@ async function main() {
     if (opts.json) console.log(JSON.stringify(report, null, 2))
     else console.log(formatReport(report))
   } finally {
+    server?.close()
+    server?.closeAllConnections()
     cdp?.close()
     if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
       const done = once(chromeProc, 'exit')

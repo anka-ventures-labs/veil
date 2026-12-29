@@ -31,3 +31,20 @@ func play() -> void:
 				bad.append(form + ": " + bones.get_bone_name(i))
 				break
 	check(bad.is_empty(), "%d Freeflow contact poses have finite bones" % Book.BEATS.size(), bad)
+	_face_programs()
+
+
+func _face_programs() -> void:
+	# Simulate the Web cache even when running the suite on desktop.
+	var person := preload("res://people/person.gd")
+	var first: ShaderMaterial
+	for id: String in ["p095", "p028", "p024", "p071", "lead"]:
+		var mesh := load("res://people/v25/" + id + "_face.res") as ArrayMesh
+		var source := mesh.surface_get_material(0) as ShaderMaterial
+		var face: ShaderMaterial = person._face_material(source, true)
+		if first == null: first = face
+		check((face.shader == first.shader) == (id != "lead"), "Only identical partner programs are shared " + id)
+		var same := face != source and face.shader.code == source.shader.code
+		for param: Dictionary in source.shader.get_shader_uniform_list():
+			same = same and face.get_shader_parameter(param.name) == source.get_shader_parameter(param.name)
+		check(same, "Separate face with original shader inputs " + id)

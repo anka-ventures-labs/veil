@@ -43,6 +43,11 @@ var plain_from := 0.0
 ## Block -> its plain mesh, whose presence hides everything in _show and _run.
 var _plain := {}
 var _zoom := 1.0
+# The web template omits Godot's native occluder. Only the static colour
+# meshes participate here. Their shadow siblings and all doors stay live.
+var _web_blocks: JavaScriptObject
+var _web_visuals: Array[GeometryInstance3D] = []
+var _web_eye := Vector3.INF
 static var _forms := {}
 
 
@@ -60,6 +65,7 @@ func build(buildings: Array, field: Field) -> void:
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
 	var is_web := OS.has_feature("web")
+	var walls := PackedFloat32Array()
 	if plain_from > 0.0: _plainly(buildings)
 	for b: Dictionary in buildings:
 		if not Kit.has(b.type):
@@ -84,10 +90,52 @@ func build(buildings: Array, field: Field) -> void:
 		field.add_occluder(p.solid, at, Field.OPEN if _open_set.has(base) else Field.SOLID)
 		# Godot's Web template omits the renderer's occlusion culler.
 		if not is_web: _occlude(p.info.get("boxes", []), at, hidden)
+		elif plain_from == 0.0: _web_walls(p.info.get("boxes", []), at, walls)
 		_furnish(b, p, turn, origin)
 	for key: Array in runs: _run(Kit.piece(key[1]).mesh, runs[key], _far_of(key[0], Kit.piece(key[1])))
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
+	if not walls.is_empty(): _prepare_web(walls)
+
+
+# Cross sections through the centres of solid boxes in world X and Z.
+# Inset the occluders and expand the bounds to err towards drawing.
+func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> void:
+	var inv := at.basis.inverse()
+	var side := inv.x.abs().max(Vector3.ONE * 0.000001)
+	var front := inv.z.abs().max(Vector3.ONE * 0.000001)
+	for box: Dictionary in boxes:
+		var c := at * Vector3(box.at[0], box.at[1], box.at[2])
+		var h := Vector3(box.size[0], box.size[1], box.size[2]) * 0.5 - Vector3.ONE * 0.08
+		if h[h.min_axis_index()] <= 0.0: continue
+		walls.append_array(PackedFloat32Array([c.x, c.y - h.y, c.z,
+			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
+
+
+func _prepare_web(walls: PackedFloat32Array) -> void:
+	var api := JavaScriptBridge.get_interface("veilOcclusion")
+	if not api: return
+	var bounds := PackedFloat32Array()
+	for node in _web_visuals:
+		var box := (node.transform * node.get_aabb()).grow(0.15)
+		bounds.append_array(PackedFloat32Array([box.position.x, box.position.y, box.position.z,
+			box.end.x, box.end.y, box.end.z]))
+	_web_blocks = api.create(JSON.stringify([walls, bounds]))
+	RenderingServer.frame_pre_draw.connect(_cull_web)
+
+
+func _cull_web() -> void:
+	if not is_inside_tree(): return
+	var camera := get_viewport().get_camera_3d()
+	var active := camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.near <= 0.1
+	var eye := camera.get_camera_transform().origin if active else Vector3.INF
+	if eye == _web_eye: return
+	_web_eye = eye
+	if not active: eye = Vector3.ZERO
+	var changed: String = _web_blocks.update(eye.x, eye.y, eye.z, active)
+	if changed.is_empty(): return
+	for id in changed.split_floats(",", false):
+		_web_visuals[absi(int(id)) - 1].visible = id > 0
 
 
 ## The building whose rooms hold a point, or nothing.
@@ -200,6 +248,8 @@ func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
 	node.lod_bias = DETAIL
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	if OS.has_feature("web") and plain_from == 0.0 and node.get_aabb().has_volume():
+		_web_visuals.append(node)
 	var shade := node.duplicate() as GeometryInstance3D
 	shade.lod_bias = DETAIL * 0.2
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

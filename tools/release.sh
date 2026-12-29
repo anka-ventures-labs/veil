@@ -60,7 +60,7 @@ bash "$here/tools/godot.sh" --headless --export-release "$preset" "$out/$file" >
 # Godot may end well without having written anything.
 [ -s "$out/$file" ] || { grep -A6 ERROR "$copy/export.log"; exit 1; }
 if [ "$kind" = web ]; then
-	for script in renderer courier steady; do cp "$here/tools/web/$script.js" "$out/"; done
+	for script in renderer occlusion courier steady; do cp "$here/tools/web/$script.js" "$out/"; done
 	# Direct exports can be served uncompressed, before pack.mjs splits the PCK.
 	echo "window.veilPieces = [];" > "$out/pieces.js"
 fi

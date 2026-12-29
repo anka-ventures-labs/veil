@@ -231,3 +231,50 @@ excludes the first three seconds. These are browser animation-frame intervals,
 not GPU timings. Without `--practice` the default sample is the title; manual
 play must be arranged for any other location. Never automate practice in a
 profile with campaign saves.
+
+### Benchmark a checkout on the Mac
+
+From the checkout with the Web template installed, run
+
+```sh
+sh tools/play_web.sh --benchmark --runs 0 --combat-sec 20
+```
+
+The benchmark builds into `build/web-benchmark`, uses a temporary loopback
+port and Chrome profile, and closes both at the end. The regular launcher
+and its saves stay separate. Use the same Chrome version, hardware, window
+size and game settings on both revisions. Leave Chrome in the foreground.
+Check the reported adapter and canvas size. At 1280×720 the frame budgets
+are 22.22 ms for 45 FPS and 16.67 ms for 60 FPS. Inspect p95 and the worst
+stall alongside the combat mean.
+
+To inspect an existing benchmark build without another export, run
+
+```sh
+node tools/web/bench.mjs --page build/web-benchmark/page --practice --runs 0 --profile --json > trace.json
+```
+
+`--profile` adds instrumentation to the disposable browser only. Use the
+ordinary run for FPS. The diagnostic run groups WebGL commands by viewport
+size in `profile.frames` (or `calmProfile.frames` for idle sampling). It
+counts instanced triangles, draws and program links. Equal-sized passes
+share a bucket. `beforeDrawMs` and `callbackMs` are wall times and can
+include driver stalls. `gpuMs` is available only for completed, valid timer
+queries on supported devices. The profiler keeps at most 3,600 draw frames.
+
+### Web rendering changes
+
+Web skips the separate opaque depth prepass. Depth testing, shadow maps,
+MSAA, resolution and mesh LOD settings stay in effect. Watch for extra
+fragment cost on immediate-mode GPUs when profiling other devices.
+
+For cities without distant block replacements, a horizontal visibility
+mask projects inset cross sections of the existing solid occluder boxes.
+Only static colour meshes whose full bounds lie behind covered bins can
+be hidden. Shadow casters and doors remain independent. Run
+`node tools/web/visibility.test.mjs` for deterministic ray checks.
+
+The loading screen exercises the lead, a partner, a swing, light and impact
+variants. The particle pool keeps both shading modes live. Identical embedded
+face shaders share code while each face retains its own texture and uniform
+values. Monitor both boot time and first-hit stalls after changing the cast.

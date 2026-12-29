@@ -817,6 +817,22 @@ func _dress() -> void:
 	_put_on()
 
 
+# The V25 faces embed separate copies of the same shader. On Web each
+# resource links a fresh family of programs when its fighter first appears.
+# Keep only matching code shared. The texture bindings and impact parameters
+# belong to each face, and Eli's separate V32 skin is never substituted.
+static var _face_programs: Dictionary[String, Shader] = {}
+
+
+static func _face_material(source: ShaderMaterial, share: bool) -> ShaderMaterial:
+	var face := source.duplicate() as ShaderMaterial
+	if share and face.shader.is_built_in():
+		var code := face.shader.code
+		if not _face_programs.has(code): _face_programs[code] = face.shader
+		elif _face_programs[code] != face.shader: face.shader = _face_programs[code]
+	return face
+
+
 func _put_on() -> void:
 	for m in _near: m.queue_free()
 	_near.clear()
@@ -843,7 +859,7 @@ func _put_on() -> void:
 		_near[-1].skin = _flow.body.skin
 		_v25_face = _put(_v25_head, null)
 		_v25_face.skin = _flow.body.skin
-		_flow.body.mat = _v25_head.surface_get_material(0).duplicate()
+		_flow.body.mat = _face_material(_v25_head.surface_get_material(0), OS.has_feature("web"))
 		_v25_face.set_surface_override_material(0, _flow.body.mat)
 		_near.append(_v25_face)
 		if _v25_head.get_meta("cast_version", 0) == 32 and _v25_hat.is_empty() and outfit != "monk":

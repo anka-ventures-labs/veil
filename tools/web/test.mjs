@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import './visibility.test.mjs'
 import { createServer } from 'node:http'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
@@ -261,6 +262,11 @@ try {
   for (const file of ['shell.html', 'Play Veil.command', 'check-live.mjs'])
     assert.ok(readFileSync(new URL(file, import.meta.url), 'utf8').includes(title), file)
   assert.ok(shell.includes('<link rel="preload" as="fetch" href="index.wasm" crossorigin>'))
+  assert.ok(shell.includes('<script src="occlusion.js"></script>'))
+  assert.ok(shell.indexOf('occlusion.js') < shell.indexOf('$GODOT_URL'))
+  const api = { window: {} }
+  runInNewContext(await (await fetch(baseURI + 'occlusion.js')).text(), api)
+  assert.equal(typeof api.window.veilOcclusion.create, 'function')
   assert.ok(shell.indexOf('renderer.js') < shell.indexOf('$GODOT_URL'))
   const stages = [], warnings = [], errors = []
   const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
@@ -318,7 +324,14 @@ try {
   assert.equal(stats.stallsOver50ms, 1)
   assert.equal(stats.stallsOver500ms, 0)
   assert.ok(stats.meanFps > 30 && stats.p95Fps > 0)
-  new Function(frameSamplerScript(1000))
+  let stamp = 0, resets = 0
+  const sample = await runInNewContext(frameSamplerScript(100), {
+    performance: {}, requestAnimationFrame(cb) { cb(stamp += 20) },
+    window: { veilTrace: { reset() { resets++ }, read() { return { end: stamp } } } }
+  })
+  assert.equal(resets, 1)
+  assert.equal(sample.profile.end, 120)
+  assert.equal(sample.deltas.length, 5)
   const summary = formatReport({
     url, viewport: { width: 1280, height: 720 },
     coldBoot: { totalMs: 12000, fetchMs: 4000, engineStartMs: 8000, steady: { retries: 0 }, courier: { hits: 0, misses: 34 }, renderer: { strange: 0 }, errors: [] },
