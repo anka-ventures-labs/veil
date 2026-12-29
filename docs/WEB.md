@@ -98,6 +98,52 @@ If this Mac is already connected to Tailscale, run
 and use the printed HTTPS address on the same tailnet. To stop that route
 run `tailscale serve --https=8451 off`.
 
+### Private device measurements
+
+To enable the optional playtest screen, start the dual server with a
+dedicated log directory outside the web root and repository. In another
+terminal, watch reports from the most recent session.
+
+```sh
+node tools/web/dual.mjs "$HOME/Veil-dual" --port 8768 --records "$HOME/Veil-Performance"
+node tools/web/report.mjs "$HOME/Veil-Performance" --watch
+```
+
+Choose **Start performance test**. A small POST checks upload access before
+any game assets transfer. **Live** indicates an acknowledged upload. If
+upload fails, the meter shows **Offline** and retries. If the initial check
+fails, **Record locally** keeps the measurements on the device. Tapping the
+meter stops measurement and downloads a JSON copy (last 1,440 windows).
+Open a downloaded file with `node tools/web/report.mjs FILE.json`.
+**Play without sharing** opens the unchanged game without the profiler.
+No measurements are enabled without the server flag.
+
+The server accepts only the listed numeric counters, a random per-launch
+session key, phase and graphics pack. It timestamps each record and limits
+storage to 8 MiB per UTC day. It removes logs older than seven calendar days
+on startup and hourly while running. The collector has no read endpoint.
+Keep it behind the same private access controls as the game.
+
+Interpret five-second windows using the following conventions.
+
+- Only animation callbacks submitting draws contribute to the frame rate.
+  Backgrounding the browser resets the interval. A 45 FPS frame has a
+  22.2 ms budget. The 60 FPS budget is 16.7 ms. Look at p95, the worst
+  interval and the number over 50 ms alongside the average.
+- `cpu95` covers wall time inside the rendering callback including driver
+  stalls. `before95` ends at the first draw and `submit95` starts there.
+  These percentiles need not refer to the same frame. GPU samples cover
+  the first draw through the end of the callback on browsers with
+  disjoint timer queries. Missing samples mean unknown GPU time.
+- Draws and triangles are per-frame means. `auxTriangles` is a heuristic
+  for square and 2:1 offscreen targets. It cannot isolate every shadow pass.
+  Link counts, slow assets and long tasks can explain individual hitches.
+  JS heap measurements exclude some WebAssembly and graphics allocations.
+- The play phase includes the title, menus and fighting. Travel covers
+  the equipment and region download screen. Boot and load times, decoded
+  bytes, cache hits, retries, pack and cast request counts are cumulative.
+  A session with just a connection record never reached the game script.
+
 ## Sound and combat practice
 
 If the title shows **Click or press a key for sound**, click the city or press

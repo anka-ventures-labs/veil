@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import './visibility.test.mjs'
+import './measure.test.mjs'
 import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
