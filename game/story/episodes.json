@@ -1,0 +1,244 @@
+{
+  "series": "Veil of the Mandate",
+  "format": "playable-show-v1",
+  "framework": "heros-journey-12",
+  "episodes": [
+    {
+      "episode": 1,
+      "id": "ep01_three_red_stitches",
+      "title": "Three Red Stitches",
+      "acts": [1],
+      "place": "lingzhou",
+      "district": "Stone Ford",
+      "stages": [
+        "1. Ordinary World",
+        "2. Call to Adventure",
+        "3. Refusal of the Call",
+        "4. Meeting the Mentor",
+        "5. Crossing the First Threshold"
+      ],
+      "logline": "A 2026 sniper wakes eleven centuries early on a winter farm where the family that saved him is being robbed of its spring seed grain under orders sketched with their own red thread.",
+      "canonical_route": {
+        "thunder": "scare",
+        "verdict": "levy.spared"
+      },
+      "cutscenes": [
+        "storm",
+        "found",
+        "wake",
+        "four_places",
+        "first_watch",
+        "ridge_signal",
+        "compare_seals"
+      ],
+      "endings": [
+        "end_warm_room",
+        "end_two_of_you",
+        "end_four_bowls",
+        "end_the_threshold",
+        "end_mountain_kept",
+        "end_ford_alive",
+        "end_thunder_road"
+      ],
+      "missions": [
+        "warm_room",
+        "roll_call",
+        "two_of_you",
+        "first_horse",
+        "bread_money",
+        "four_bowls",
+        "red_thread",
+        "open_hand",
+        "the_threshold",
+        "short_iron",
+        "night_shift",
+        "camp",
+        "mountain_kept",
+        "thunder"
+      ],
+      "voiced_audio_refs": [
+        "chopper.ogg",
+        "cake.ogg",
+        "fridge.ogg",
+        "wall.ogg",
+        "signal.ogg",
+        "danny.ogg",
+        "easy.ogg",
+        "breakfast.ogg",
+        "bowl.ogg",
+        "name.ogg",
+        "ford_farm.ogg",
+        "ford_mountain.ogg",
+        "ford_captain.ogg",
+        "ford_stay.ogg"
+      ],
+      "jump_ins": [
+        {
+          "beat": "Ordinary World -> Call",
+          "mission": "two_of_you",
+          "label": "Walk Stone Ford and repair Danny Owens's grave marker with Lan"
+        },
+        {
+          "beat": "Refusal of the Call",
+          "mission": "four_bowls",
+          "label": "Sit at the Tians' table and decide whether to stay hidden or step in"
+        },
+        {
+          "beat": "Meeting the Mentors",
+          "mission": "open_hand",
+          "label": "Spar with Wei in the yard and hold the threshold against Kou"
+        },
+        {
+          "beat": "Crossing the Threshold",
+          "mission": "thunder",
+          "label": "Take the snowy ridge over Stone Ford — spare Kou, shoot him, or fight in the yard"
+        }
+      ],
+      "must_not_spoil": ["cao", "pike", "zhao", "yunjing"]
+    },
+    {
+      "episode": 2,
+      "id": "ep02_two_columns",
+      "title": "Two Columns",
+      "acts": [2],
+      "place": "lingzhou",
+      "district": "Lingzhou · South & Market Wards",
+      "stages": ["6. Tests, Allies, and Enemies (Part I)"],
+      "logline": "Inside walled Lingzhou as Tian's 'nephew', Eli traces Shen Wei's double-column tax books and learns that even a crooked magistrate is keeping a road alive.",
+      "canonical_route": {
+        "magistrate": "expose"
+      },
+      "cutscenes": ["city", "teahouse"],
+      "endings": ["end_barrow", "end_teahouse", "end_second_column", "end_magistrate_exposed"],
+      "missions": ["barrow", "teahouse", "second_column", "magistrate"],
+      "jump_ins": [
+        {
+          "beat": "First City Investigation",
+          "mission": "magistrate",
+          "label": "Infiltrate the yamen — expose Shen's books, persuade him, or kill him"
+        }
+      ],
+      "must_not_spoil": ["cao", "pike", "zhao"]
+    },
+    {
+      "episode": 3,
+      "id": "ep03_one_part_in_five",
+      "title": "One Part in Five",
+      "acts": [2],
+      "place": "lingzhou",
+      "district": "Lingzhou · Hospice & Salt Wharf",
+      "stages": ["6. Tests, Allies, and Enemies (Part II)"],
+      "logline": "Eli finds Chalk Two's medic Vega keeping twenty-two beds alive against lime-cut salt—and uncovers a carter's parcel stitched with Zhou's red thread from a border fort it never reached.",
+      "canonical_route": {
+        "names": "warn",
+        "only_door": "expose"
+      },
+      "cutscenes": ["reunion", "beds", "jin_scales"],
+      "endings": ["end_names_warned", "end_one_part", "end_only_door_exposed", "end_only_door_beds", "end_act_2", "end_act_2_road"],
+      "missions": ["names", "one_part", "only_door"],
+      "jump_ins": [
+        {
+          "beat": "The Hospice Clock",
+          "mission": "names",
+          "label": "Beat the arrest clock at Abbess Qiao's hospice"
+        },
+        {
+          "beat": "The Salt Monopoly",
+          "mission": "only_door",
+          "label": "Break Jin Luo's salt warehouse — expose, ransom, or eliminate him"
+        }
+      ],
+      "must_not_spoil": ["cao", "pike", "zhao"]
+    },
+    {
+      "episode": 4,
+      "id": "ep04_nine_unanswered_letters",
+      "title": "Nine Unanswered Letters",
+      "acts": [3],
+      "place": "border",
+      "district": "Last Well & Caravan Road",
+      "stages": ["6. Tests, Allies, and Enemies (Part III)", "7. Approach to the Inmost Cave (Part I)"],
+      "logline": "On the desert frontier, a starving general prepares to march on Lingzhou while Inspector Pei hides nine unanswered pleas under an unsigned palace seal.",
+      "canonical_route": {
+        "nine_letters": "persuade"
+      },
+      "cutscenes": [],
+      "endings": [],
+      "missions": ["nine_letters"],
+      "jump_ins": [
+        {
+          "beat": "The Frontier Garrison",
+          "mission": "nine_letters",
+          "label": "Ride the caravan road and resolve General Wu's march four ways"
+        }
+      ],
+      "must_not_spoil": ["zhao"]
+    },
+    {
+      "episode": 5,
+      "id": "ep05_the_hooked_stroke",
+      "title": "The Hooked Stroke",
+      "acts": [4],
+      "place": "capital",
+      "district": "Yunjing · River Harbour & Moon Garden",
+      "stages": ["7. Approach to the Inmost Cave (Part II)", "8. The Ordeal", "9. Reward (Seizing the Sword)"],
+      "logline": "In the sprawling capital, Eli finds his own squad's engineer building powder for Grand Steward Cao—and defeats the mastermind only to learn the Emperor signed every order himself from Lingzhou.",
+      "canonical_route": {
+        "thunder_master": "rescue",
+        "steward": "beaten"
+      },
+      "cutscenes": ["twelve_cases"],
+      "endings": [],
+      "missions": ["string", "river_road", "passage", "green_flag", "roof_runner", "reader", "thunder_master", "curtain", "steward"],
+      "jump_ins": [
+        {
+          "beat": "The Dark Mirror",
+          "mission": "thunder_master",
+          "label": "Board the powder ship on Yunjing harbour and decide Pike's fate"
+        },
+        {
+          "beat": "The Ordeal",
+          "mission": "steward",
+          "label": "Confront Grand Steward Cao and his doubles on the Moon Garden stage"
+        }
+      ],
+      "must_not_spoil": []
+    },
+    {
+      "episode": 6,
+      "id": "ep06_nineteen_minutes",
+      "title": "Nineteen Minutes",
+      "acts": [5],
+      "place": "lingzhou",
+      "district": "Lingzhou Winter Court & Stone Ford",
+      "stages": ["10. The Road Back", "11. Resurrection", "12. Return with the Elixir"],
+      "logline": "Returning to the wall he walked past all winter, Eli audits the full granary, confronts Emperor Zhao and the steward's guard, and answers Dolan's radio call—where a winter has lasted nineteen minutes.",
+      "canonical_route": {
+        "chair": "persuade",
+        "six_chests": "brawl",
+        "weather": "player_choice"
+      },
+      "cutscenes": ["cart_seventeen", "last_carrier", "five_seconds"],
+      "endings": ["end_empty_granary", "end_chair_open", "end_chair_grain", "end_cargo_taken", "end_weather_home", "end_weather_stay"],
+      "missions": ["cold_tea", "receipts", "witnesses", "night_tea", "empty_granary", "chair", "first_cart", "last_cup", "six_chests", "owens_letter", "seed_return", "supper", "weather"],
+      "jump_ins": [
+        {
+          "beat": "Resurrection (Physical)",
+          "mission": "six_chests",
+          "label": "Break the steward's six-man imperial escort at the ferry with your full martial repertoire"
+        },
+        {
+          "beat": "Resurrection (Political)",
+          "mission": "chair",
+          "label": "Face Emperor Zhao with both halves of the page—or fight through the winter watch"
+        },
+        {
+          "beat": "Return with the Elixir",
+          "mission": "weather",
+          "label": "Tune the radio at Stone Ford's gate: walk back into the storm, or stay"
+        }
+      ],
+      "must_not_spoil": []
+    }
+  ]
+}
