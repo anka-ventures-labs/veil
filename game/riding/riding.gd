@@ -99,9 +99,36 @@ func setup(of: Node3D) -> void:
 		stalls.post(at)
 		_put_out(r, {"at": at + Basis(Vector3.UP, from.yaw + float(r.yaw)) * Vector3(0, 0, 1.15), "yaw": from.yaw + float(r.yaw)}, r.whose)
 	var land: Variant = game.world.get("country")
-	if land and land.has_method("ways"):
-		var way: Dictionary = land.ways().get(data.roads.get(game.state.place, ""), {})
-		for p: Array in way.get("points", []): road.way.append(Vector3(p[0], p[1], p[2]))
+	var road_spec: Variant = data.roads.get(game.state.place, "")
+	var road_list: Array = road_spec if road_spec is Array else ([road_spec] if road_spec is String and road_spec != "" else [])
+	for entry: Variant in road_list:
+		var pts := PackedVector3Array()
+		if entry is String:
+			if land and land.has_method("ways"):
+				var way: Dictionary = land.ways().get(entry, {})
+				for p: Array in way.get("points", []): pts.append(Vector3(p[0], p[1], p[2]))
+		elif entry is Dictionary and entry.has("line"):
+			pts = _sample_road(entry.line)
+		road.add_way(pts)
+	_mark_known_stables()
+
+
+func _sample_road(knots: Array) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	if knots.size() < 2: return pts
+	for i in knots.size() - 1:
+		var a := Vector3(float(knots[i][0]), float(knots[i][1]), float(knots[i][2]))
+		var b := Vector3(float(knots[i + 1][0]), float(knots[i + 1][1]), float(knots[i + 1][2]))
+		var steps := maxi(1, int(floorf(a.distance_to(b) / 2.0)))
+		for s in range(0 if i == 0 else 1, steps + 1):
+			pts.append(_ground(a.lerp(b, float(s) / float(steps))))
+	return pts
+
+
+func _mark_known_stables() -> void:
+	for y in yards:
+		if y.row.get("known", false):
+			game.state.found["stable " + y.id] = true
 
 
 func _ground(at: Vector3) -> Vector3:
@@ -236,6 +263,7 @@ func _in(seconds: float, what: Callable) -> void:
 
 
 func _second() -> void:
+	_mark_known_stables()
 	var me: Vector3 = game.player.global_position
 	for y in yards:
 		if not game.player.gone and y.at.distance_to(me) < FINDS and not game.state.found.has("stable " + y.id):
@@ -1230,7 +1258,7 @@ func call_horse() -> void:
 	if s == null:
 		var left: String = game.travel.horses_elsewhere()
 		if not own().is_empty(): game.note("No horse here can come. Try a stable.")
-		elif left != "": game.note(left + " You can hire a local mount at a stable.")
+		elif left != "": game.note(left + " Send for it at any stable, or buy a local mount.")
 		else: game.note("You have no horse yet.")
 		return
 	if game.state.elapsed - _called < 1.5: return
@@ -1578,6 +1606,81 @@ func deed(w: Array) -> void:
 		_: push_error("Unknown deed of horses: " + " ".join(PackedStringArray(w)))
 
 
+## Owned horses currently left in other cities, favourites & Cloud first.
+func away_horses() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for away: String in game.state.elsewhere:
+		var r: Dictionary = game.state.elsewhere[away].get("riding", {})
+		var fav_id: int = int(r.get("favourite", 0))
+		var place_name: String = game.Places.row(away).name
+		for h: Dictionary in r.get("own", []):
+			if not h.get("mine", false): continue
+			out.append({
+				"place": away,
+				"place_name": place_name,
+				"id": int(h.get("id", 0)),
+				"title": str(h.get("title", "Horse")),
+				"kind": str(h.get("kind", "pony")),
+				"favourite": int(h.get("id", 0)) == fav_id or str(h.get("title", "")) == "Cloud",
+			})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.favourite != b.favourite: return a.favourite
+		return a.title < b.title)
+	return out
+
+
+func _elsewhere_has_cloud() -> bool:
+	for away: String in game.state.elsewhere:
+		for h: Dictionary in game.state.elsewhere[away].get("riding", {}).get("own", []):
+			if h.get("mine", false) and str(h.get("title", "")) == "Cloud": return true
+	return false
+
+
+## Brings an owned horse from another city cleanly into this stable's rail,
+## removing it from game.state.elsewhere so no duplicate ever exists.
+func recall_from(away: String, horse_id: int, y: Dictionary) -> Node3D:
+	if y.is_empty() or own().size() >= MOST: return null
+	var there: Dictionary = game.state.elsewhere.get(away, {})
+	var r: Dictionary = there.get("riding", {})
+	var list: Array = r.get("own", [])
+	var found_idx := -1
+	for i in list.size():
+		var row: Dictionary = list[i]
+		if row.get("mine", false) and int(row.get("id", 0)) == horse_id:
+			found_idx = i
+			break
+	if found_idx < 0: return null
+	var d: Dictionary = list[found_idx].duplicate(true)
+	list.remove_at(found_idx)
+	var was_fav: bool = int(r.get("favourite", 0)) == horse_id
+	if was_fav:
+		var next_fav := 0
+		for row: Dictionary in list:
+			if row.get("mine", false):
+				next_fav = int(row.get("id", 0))
+				break
+		r["favourite"] = next_fav
+	if int(r.get("last", 0)) == horse_id:
+		r["last"] = int(r.get("favourite", 0))
+	var s := add(str(d.get("kind", "pony")), int(d.get("seed", 1)))
+	var fresh_id: int = s.id
+	s.unpack(d)
+	s.id = fresh_id
+	s.gear = d.get("gear", {}).duplicate(true)
+	s.mine = true
+	s.owner_of = ""
+	if str(d.get("cart", "")) != "":
+		game.state.facts["own." + str(d.get("cart", ""))] = true
+	_to_rail(s, y)
+	if fav() == null or s.title == "Cloud" or was_fav:
+		favourite = s.id
+	_last = s.id
+	game.state.facts["own.horse"] = true
+	game.cues.play("neigh", y.at)
+	game.note("%s has arrived from %s and stands at the rail." % [s.title, game.Places.row(away).name])
+	return s
+
+
 func by_name(name_: String) -> Node3D:
 	for s in steeds: if s.title == name_ and s.mine and s.alive(): return s
 	return null
@@ -1640,9 +1743,10 @@ func unpack(data: Dictionary) -> void:
 	_next_id = maxi(_next_id, int(data.next))
 	favourite = data.favourite
 	_last = data.last
+	_mark_known_stables()
 	# Meta-persistent Cloud: if a save already earned Cloud and lost her before,
 	# put Cloud back at a stable so she is never permanently missing.
-	if game.state.place == "lingzhou" and (game.state.know("horse.first") or game.state.know("horse.trained") or game.missions.done("first_horse")) and by_name("Cloud") == null and not yards.is_empty():
+	if game.state.place == "lingzhou" and (game.state.know("horse.first") or game.state.know("horse.trained") or game.missions.done("first_horse")) and by_name("Cloud") == null and not _elsewhere_has_cloud() and not yards.is_empty():
 		var y := _cloud_stable(game.player.global_position)
 		if not y.is_empty():
 			var back := add("pony", hash("Cloud") % 900)

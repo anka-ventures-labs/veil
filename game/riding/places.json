@@ -1,7 +1,28 @@
 {
  "roads": {
   "lingzhou": "east_road",
-  "border": "caravan_road"
+  "border": "caravan_road",
+  "capital": [
+   {
+    "line": [
+     [0.0, 0.0, 214.0],
+     [0.0, 0.0, -104.0]
+    ]
+   },
+   {
+    "line": [
+     [-222.0, 0.0, 8.0],
+     [222.0, 0.0, 8.0]
+    ]
+   },
+   {
+    "line": [
+     [-220.0, 0.0, 288.0],
+     [220.0, 0.0, 288.0]
+    ]
+   },
+   "ring_east"
+  ]
  },
  "stables": [
   {
@@ -105,6 +126,7 @@
   {
    "id": "stable_town",
    "land": "border",
+   "known": true,
    "name": "Last Well stable",
    "place": "horse_yard",
    "off": [
@@ -196,6 +218,7 @@
   {
    "id": "stable_harbour",
    "land": "capital",
+   "known": true,
    "name": "Harbour stables",
    "place": "horse_yard",
    "off": [
@@ -228,16 +251,92 @@
    ]
   },
   {
+   "id": "stable_avenue",
+   "land": "capital",
+   "known": true,
+   "name": "Grand Avenue stable",
+   "place": "south_gate",
+   "off": [
+    -23.5,
+    0.0,
+    -9.0
+   ],
+   "yaw": 3.1416,
+   "keeper": {
+    "name": "Old Chen",
+    "role": "servant",
+    "seed": 87
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "war",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "courier",
+     "seed": 19,
+     "slot": 0
+    },
+    {
+     "kind": "war",
+     "seed": 38,
+     "slot": 1
+    },
+    {
+     "kind": "pony",
+     "seed": 26,
+     "slot": 3
+    }
+   ]
+  },
+  {
+   "id": "stable_north",
+   "land": "capital",
+   "name": "North Avenue stable",
+   "place": "barracks_gate",
+   "off": [
+    -16.0,
+    0.0,
+    10.5
+   ],
+   "yaw": 0.0,
+   "keeper": {
+    "name": "a garrison groom",
+    "role": "servant",
+    "seed": 89
+   },
+   "sells": [
+    "pony",
+    "courier",
+    "war",
+    "mule"
+   ],
+   "horses": [
+    {
+     "kind": "war",
+     "seed": 42,
+     "slot": 0
+    },
+    {
+     "kind": "courier",
+     "seed": 54,
+     "slot": 3
+    }
+   ]
+  },
+  {
    "id": "stable_west",
    "land": "capital",
    "name": "West road stable",
    "place": "west_stop",
    "off": [
-    -7.0,
+    6.0,
     0.0,
-    0.0
+    -8.0
    ],
-   "yaw": 1.5708,
+   "yaw": -1.5708,
    "keeper": {
     "name": "a stable hand",
     "role": "farmer",
@@ -330,6 +429,99 @@
     -10.0,
     0.0,
     -10.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "land": "capital",
+   "kind": "courier",
+   "seed": 63,
+   "whose": "a guest of the inn",
+   "place": "inn",
+   "off": [
+    0.0,
+    0.0,
+    9.5
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "land": "capital",
+   "kind": "pony",
+   "seed": 64,
+   "whose": "a tea merchant",
+   "place": "drum_tower",
+   "off": [
+    -11.0,
+    0.0,
+    -4.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "land": "capital",
+   "kind": "mule",
+   "seed": 82,
+   "whose": "a market merchant",
+   "cart": "cart",
+   "place": "west_market",
+   "off": [
+    18.0,
+    0.0,
+    29.0
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "land": "capital",
+   "kind": "mule",
+   "seed": 92,
+   "whose": "a theatre patron",
+   "cart": "carriage",
+   "place": "opera_gate",
+   "off": [
+    -8.0,
+    0.0,
+    3.8
+   ],
+   "yaw": -1.5708
+  },
+  {
+   "land": "capital",
+   "kind": "courier",
+   "seed": 65,
+   "whose": "a city courier",
+   "place": "south_gate",
+   "off": [
+    10.5,
+    0.0,
+    14.0
+   ],
+   "yaw": 3.1416
+  },
+  {
+   "land": "capital",
+   "kind": "war",
+   "seed": 73,
+   "whose": "the guard barracks",
+   "place": "barracks_gate",
+   "off": [
+    8.0,
+    0.0,
+    5.0
+   ],
+   "yaw": 1.5708
+  },
+  {
+   "land": "capital",
+   "kind": "courier",
+   "seed": 66,
+   "whose": "a post rider",
+   "place": "east_gate",
+   "off": [
+    5.0,
+    0.0,
+    15.0
    ],
    "yaw": 0.0
   }

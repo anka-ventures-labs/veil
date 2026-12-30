@@ -128,6 +128,18 @@ func page(out: Array[Dictionary]) -> void:
 				riding.remove(s)
 				if riding.favourite == s.id: riding.favourite = riding.own()[0].id
 				game.cues.play("coin")})
+	var away: Array[Dictionary] = riding.away_horses()
+	if not away.is_empty():
+		out.append({"label": "In other cities", "head": true})
+		for h: Dictionary in away:
+			var full: bool = mine.size() >= riding.MOST
+			out.append({
+				"label": "Send for %s (from %s)" % [h.title, h.place_name],
+				"note": Steed.KINDS[h.kind].name,
+				"off": full,
+				"help": "Your stable here is full." if full else "Bring %s here from %s. It will stand at the rail." % [h.title, h.place_name],
+				"act": func() -> void: riding.recall_from(h.place, h.id, riding.here),
+			})
 	out.append({"label": "Buy", "head": true})
 	for kind: String in riding.here.row.sells:
 		var k: Dictionary = Steed.KINDS[kind]

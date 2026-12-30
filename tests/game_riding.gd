@@ -33,6 +33,8 @@ func play() -> void:
 	await _remembers()
 	await _by_road()
 	await _first_horse()
+	await _recall()
+	await _yunjing()
 
 
 func key(action: String, down := true) -> void:
@@ -855,3 +857,106 @@ func _first_horse() -> void:
 	await seconds(3.0)
 	check(lan.steed == null and not lan.with_me and not lan.person.seat.is_valid(), "Lan goes back to her day")
 	game.endings_too = false
+
+
+func _recall() -> void:
+	part("Cross-city horse recall")
+	var cloud: Node3D = await ground(YARD, PI * 0.5, "pony", 0.78)
+	cloud.title = "Cloud"
+	cloud.gear["shoes"] = true
+	cloud.gear["saddle"] = true
+	game.state.facts["horse.trained"] = true
+	game.riding.put_up(cloud, game.riding.yard("stable_ford"))
+	await put(game.ways.nearest(ROAD))
+	game.state.reached["capital"] = true
+	check(await game.travel.go("capital"), "travels to Yunjing without Cloud", game.travel.refuses("capital"))
+	game.wait_until(10.0, false)
+	await seconds(0.3)
+	var r: Node3D = game.riding
+	check(r.by_name("Cloud") == null and r.away_horses().size() == 1 and r.away_horses()[0].title == "Cloud", "Cloud stayed behind in Lingzhou", [r.by_name("Cloud"), r.away_horses()])
+	var y: Dictionary = r.yard("stable_avenue")
+	check(not y.is_empty(), "Grand Avenue stable exists in Yunjing")
+	r.open_yard(y)
+	var out: Array[Dictionary] = []
+	r.page(out)
+	var row: Array = out.filter(func(o: Dictionary) -> bool: return o.label == "Send for Cloud (from Lingzhou)")
+	check(row.size() == 1 and not row[0].get("off", false), "stable offers to send for Cloud from Lingzhou", out.map(func(o: Dictionary) -> String: return o.label))
+	if not row.is_empty(): row[0].act.call()
+	game.open("")
+	await seconds(0.2)
+	var back: Node3D = r.by_name("Cloud")
+	var ling_own: Array = game.state.elsewhere.get("lingzhou", {}).get("riding", {}).get("own", [])
+	check(back != null and r.in_stall(back) and r.fav() == back, "Cloud arrives at the rail as favourite", [back, r.fav()])
+	check(back != null and absf(back.trust - 0.78) < 0.01 and back.gear.has("shoes") and back.gear.has("saddle"), "Cloud keeps trust and gear intact")
+	check(ling_own.is_empty() and r.away_horses().is_empty(), "removed from Lingzhou with zero duplication", [ling_own, r.away_horses()])
+	# Travel back to Lingzhou without Cloud: Lingzhou must not duplicate Cloud.
+	await put(game.ways.nearest(Vector3(0, 0, 60)))
+	check(await game.travel.go("lingzhou"), "returns to Lingzhou without Cloud", game.travel.refuses("lingzhou"))
+	game.wait_until(10.0, false)
+	await seconds(0.3)
+	check(game.riding.by_name("Cloud") == null and game.riding.away_horses().size() == 1 and game.riding.away_horses()[0].place == "capital", "no duplicate Cloud spawns in Lingzhou", [game.riding.by_name("Cloud"), game.riding.away_horses()])
+
+
+func _yunjing() -> void:
+	part("Yunjing stables, street tethers and riders")
+	if game.state.place != "capital":
+		await fresh(10.0)
+		game.state.reached["capital"] = true
+		check(await game.travel.go("capital"), "arrives in Yunjing", game.travel.refuses("capital"))
+	game.wait_until(10.0, false)
+	await seconds(0.5)
+	var r: Node3D = game.riding
+	check(r.yards.size() >= 3, "Yunjing has at least 3 stables", r.yards.size())
+	var known: Array = r.stables().filter(func(o: Dictionary) -> bool: return o.found).map(func(o: Dictionary) -> String: return o.id)
+	check("stable_harbour" in known and "stable_avenue" in known, "Harbour and Grand Avenue stables are immediately known on the map", known)
+	var bad_stables: Array = []
+	for y: Dictionary in r.yards:
+		for pair: Array in [["yard", y.at], ["keeper", y.post.at]]:
+			var pt: Vector3 = pair[1]
+			var near: Vector3 = game.ways.nearest(pt)
+			if near.distance_to(pt) > 0.8 or pt.y < -0.2:
+				bad_stables.append([y.id, pair[0], pt.snappedf(0.1), near.distance_to(pt)])
+		for i in y.rail.size():
+			var pt: Vector3 = y.rail[i].at
+			var near: Vector3 = game.ways.nearest(pt)
+			if near.distance_to(pt) > 0.8 or pt.y < -0.2:
+				bad_stables.append([y.id, "rail_%d" % i, pt.snappedf(0.1), near.distance_to(pt)])
+		var rail_horses: Array = r.steeds.filter(func(s: Node3D) -> bool: return s.alive() and s.global_position.distance_to(y.at) < 8.0)
+		if rail_horses.is_empty():
+			bad_stables.append([y.id, "no_rail_horses"])
+		for s: Node3D in rail_horses:
+			if not s._fits(s.global_position, s.yaw):
+				bad_stables.append([y.id, "horse_blocked", s.kind, s.global_position.snappedf(0.1)])
+	check(bad_stables.is_empty(), "all Yunjing stables, keepers and rails sit cleanly on walkable ground", bad_stables)
+	var tethers: Array = r.steeds.filter(func(s: Node3D) -> bool:
+		if not s.alive() or s.mine or not s.has_meta("stands"): return false
+		return not r.yards.any(func(y: Dictionary) -> bool: return y.at.distance_to(s.global_position) < 8.0))
+	check(tethers.size() >= 6, "Yunjing has at least 6 tethered street horses/carriages", tethers.size())
+	var bad_tethers: Array = []
+	for s: Node3D in tethers:
+		var pt: Vector3 = s.global_position
+		var near: Vector3 = game.ways.nearest(pt)
+		if near.distance_to(pt) > 0.8 or pt.y < -0.2 or not s._fits(pt, s.yaw):
+			bad_tethers.append([s.owner_of, s.kind, pt.snappedf(0.1), snappedf(near.distance_to(pt), 0.02), s._fits(pt, s.yaw)])
+		if s.cart and not s.cart._free(s.cart.global_position):
+			bad_tethers.append([s.owner_of, s.cart.kind, "cart_blocked", s.cart.global_position.snappedf(0.1)])
+	check(bad_tethers.is_empty(), "all Yunjing street tethers and carts sit cleanly on walkable streets", bad_tethers)
+	# Passing riders on Yunjing's avenues.
+	await put(game.ways.nearest(Vector3(0, 0, 60)))
+	game.crowd.shut = false
+	var riders := func() -> Array: return r.folk.filter(func(f: Node3D) -> bool: return is_instance_valid(f) and f.job == "rider" and f.up())
+	check(await until(func() -> bool: return riders.call().size() >= 2, 22.0), "passing riders spawn cleanly on Yunjing's Grand Avenue", riders.call().size())
+	await seconds(2.0)
+	var live: Array = riders.call()
+	var grounded: Array = live.filter(func(f: Node3D) -> bool: return f.steed != null and absf(f.global_position.y - game.ways.nearest(f.global_position).y) < 1.0 and f.velocity.length() > 0.4)
+	check(not live.is_empty() and grounded.size() == live.size(), "Yunjing riders sit in the saddle and ride cleanly", [grounded.size(), live.size()])
+	# Verify every configured Yunjing road route has an unbroken navigable path end-to-end.
+	var bad_roads: Array = []
+	for i in r.road.ways.size():
+		var w: PackedVector3Array = r.road.ways[i]
+		var a: Vector3 = game.ways.nearest(w[2])
+		var b: Vector3 = game.ways.nearest(w[w.size() - 3])
+		var path: PackedVector3Array = game.ways.find(a, b)
+		if path.size() < 2 or path[-1].distance_to(b) > 8.0:
+			bad_roads.append([i, a.snappedf(0.1), b.snappedf(0.1), path.size()])
+	check(r.road.ways.size() >= 3 and bad_roads.is_empty(), "all Yunjing riding roads are navigable end-to-end", bad_roads)
