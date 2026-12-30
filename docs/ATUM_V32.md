@@ -114,6 +114,10 @@ the takes. No raw motion for resale. See the snapshot's `app/CREDITS.txt`,
   floor contacts, hit and recovery clocks. A laboratory kick has no Veil
   partner, interrupt, weapon or 64-move contact contract. No DY27 clip
   replaces a gameplay attack. Gun and first-person arm rigs stay separate.
+* A sword or spear is in that driver only while the pose is `ready`, `sword`
+  or `winded`. `idle` is a weapon carried in peace: the recorded gaits move
+  Eli and `people/v25/carry.gd` closes his fist and keeps the blade on its
+  line. `game/player/fight.gd` chooses between `ready` and `idle`.
 * `people/v25/lead_body.res` retains eyes, teeth, ears, neck and hands.
   The iris caps get disc UVs in bind space and Lead's calibrated stroma dye.
   `lead_face.res` retains Blink, Brace, Speech, Smile, Round in that order,

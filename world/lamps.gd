@@ -7,6 +7,13 @@ const FLAME := Color(1.0, 0.56, 0.22)
 # Sky and sunlit street through window paper.
 const WINDOW := Color(1.0, 0.95, 0.86)
 const CELL := 12.0
+## How bright a lamp is drawn, and how much farther than its `reach` the last
+## of its light falls. `reach` alone says where the watch sees somebody by it.
+const POWER := 1.8
+const SPILL := 1.35
+## The render layer of lanterns with a flame inside. A lamp that throws shadows
+## passes it over, or the paper round the flame would keep all of the light in.
+const SHELL := 1 << 9
 
 var records: Array[Dictionary] = []
 ## Lights in use, and how many of those throw shadows.
@@ -57,12 +64,13 @@ func add(record: Dictionary) -> void:
 
 
 ## How many lamps burn at this hour, 0 to 1: indoor lamps before sunset,
-## street lanterns at dusk, and most of them out after the third watch.
+## street lanterns at dusk. After the third watch half the rooms are dark, and
+## one lantern in five has burned down.
 func burning(lamp: Dictionary, hour: float) -> float:
 	if lamp.get("kind", "") == "window": return 1.0 - smoothstep(0.0, 0.8, night)
 	if not lamp.lit: return 0.0
 	var late := hour > 23.2 or hour < 5.2
-	if late and not lamp.get("tag", "") in ["palace", "wall", "barracks", "yamen"] and hash(lamp.at) % 10 < 5: return 0.0
+	if late and not lamp.get("tag", "") in ["palace", "wall", "barracks", "yamen"] and hash(lamp.at) % 10 < (5 if lamp.get("kind", "") == "lamps" else 2): return 0.0
 	return 1.0
 
 
@@ -81,6 +89,7 @@ func reset(count: int, with_shadow: int, soft := true) -> void:
 		light.light_specular = 0.5
 		light.light_size = 0.12 if soft else 0.0
 		light.shadow_enabled = i < shadowed
+		light.shadow_caster_mask &= ~SHELL
 		light.shadow_bias = 0.06
 		light.visible = false
 		add_child(light)
@@ -105,7 +114,7 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 			want = burning(lamp, hour) * (1.0 if window else smoothstep(0.02, 0.3, night)) * (1.0 - smoothstep(62.0, 78.0, far))
 			# A flame in a paper lantern breathes; it does not flicker.
 			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
-			want *= 1.5 * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
+			want *= (1.5 if window else POWER) * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
 		light.light_energy = move_toward(light.light_energy, want, delta * 3.0)
 		light.visible = light.light_energy > 0.004
 		if k < 0 and not light.visible: continue
@@ -142,8 +151,10 @@ func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 		var i: int = free.pop_front()
 		_holds[i] = k
 		_pool[i].position = records[k].at
-		_pool[i].light_color = WINDOW if records[k].get("kind", "") == "window" else FLAME
-		_pool[i].omni_range = records[k].reach
+		var kind: String = records[k].get("kind", "")
+		_pool[i].light_color = WINDOW if kind == "window" else FLAME
+		# Few lights throw shadows: one in a room that spilled would come through its walls.
+		_pool[i].omni_range = float(records[k].reach) * (SPILL if kind == "lanterns" else 1.0)
 
 
 ## Light from lamps at a point, 0 to 1. space: to ask what stands between.

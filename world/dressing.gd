@@ -5,6 +5,7 @@ extends Node3D
 const Props := preload("res://props/props.gd")
 const Float := preload("res://addons/anka_world/water/float.gd")
 const Materials := preload("res://world/materials.gd")
+const Lamps := preload("res://world/lamps.gd")
 const CELL := 64.0
 const WATER := -1.1
 # What the plan calls a thing, where the catalogue has another word.
@@ -99,6 +100,9 @@ func _run(name: String, all: Array) -> void:
 	node.multimesh = many
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = 0.5
+	var row: Dictionary = Props.table()[name]
+	# The sun and the moon still throw their shadows.
+	if row.kind == "lantern" and float(row.get("lit", 0.0)) > 0.0 and row.get("solid", "") != "cylinder": node.layers = Lamps.SHELL
 	# A bucket is a few pixels at 90 m, a drum at 250.
 	var size := Props.size(name)
 	var span := clampf(maxf(size.x, maxf(size.y, size.z)) * 130.0, 60.0, 420.0)

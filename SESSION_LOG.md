@@ -1,5 +1,33 @@
 # Session log
 
+## 2026-12-30 — Nights one can see in
+
+Playtest report: the dark is too dark without the goggles.
+
+- `world/daylight.gd`: moon 0.3 to 0.75 and bluer, moonlit sky 0.075 to 0.14, night fill 0.14 to 0.30.
+  Noon is the same to the pixel, and every value of the rig from 7:15 to 16:45.
+- `world/lamps.gd`: `POWER` 1.5 to 1.8. Lanterns are drawn 1.35 times as far as their `reach` (`SPILL`);
+  `light_at()` still goes by `reach`. After 23:12 one lantern in five is out, not every second one, so
+  late streets are brighter for the watch as well. Indoor lamps keep to one in two.
+- A lamp with shadows was shut in by the paper of its own lantern. Lit lantern props are now on a render
+  layer (`SHELL`) that such lamps pass over. Lanterns modelled into a building still have that fault.
+- `city/plan.py` hangs nine `lantern_small` by the doors of Stone Ford and at the farm gate, last in `props`,
+  so the lamp numbers in saves hold. Window paper glows 1.4 times as bright by night. Goggles gain 5.5 to 3.8.
+- `hours` and one check of `ghost` ("a stranger alone is stopped") fail with and without this.
+
+## 2026-12-30 — Eli walks with a spear or a sword
+
+Playtest report: walking with a spear or a sword looks broken.
+
+- `people/v25/motion.gd` also took the pose `idle` for the combat driver when the body was fitted. So Eli
+  shuffled in a fencing stance at any speed with nobody near. Now only `ready`, `sword` and `winded` do that.
+- The spear has gaits of its own, as the watch. The sword had none: it swung with the arm and went
+  through his neck at a run. `people/v25/carry.gd` holds the fist, the wrist and the line of the blade, also for
+  a spear carried crouched, and hands the weapon to the guard from where it is seen.
+- `game/player/fight.gd` keeps `ready` for 1.23 s after a blow, as the bare fists already did.
+- The watch moves as before, bone for bone. New checks in `tests/game_eli.gd`.
+- Known: sprinting away within 5 m of an enemy still uses the combat steps, as with bare hands.
+
 ## 2026-12-30 — Four tall watchtowers in the corners of Lingzhou
 
 Owner request: hidden perches to shoot from, at least twice the height of the

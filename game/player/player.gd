@@ -16,7 +16,7 @@ const SCRAMBLE := 2.95
 ## A sill or a step is walked up, not jumped. The highest here is 0.55 m.
 const STEP := 0.6
 ## The longest rope anybody carries, and the least wall that is worth it.
-const ROPE := 11.8
+const ROPE := 19.5
 const WORTH := 2.4
 const STAND := 1.78
 const LOW := 1.15
@@ -548,23 +548,35 @@ func _free_way(from: Vector3, on: Vector3, over := 0.0) -> bool:
 
 
 ## Where a rope with a hook would hold: a ladder that is there for one climb.
-## Up a wall in front of him, or down from the edge he stands at.
+## Up a house, wall or tower in front of him, or down from the edge he stands at.
 func rope() -> Dictionary:
 	if not is_on_floor() or doing != "" or carrying or holding: return {}
 	var dir := forward()
 	var feet := global_position
-	var wall: Dictionary = game.ray(feet + Vector3(0, 1.3, 0), feet + Vector3(0, 1.3, 0) + dir * 1.8, 1)
-	if wall and absf(wall.normal.y) < 0.3:
-		var out := Vector3(wall.normal.x, 0, wall.normal.z).normalized()
-		var foot := Vector3(wall.position.x, feet.y, wall.position.z) + out * 0.35
-		for off: float in [0.5, 0.9, 1.4, 2.0, 2.7]:
-			var over: Vector3 = foot - out * (0.35 + off)
+	# Standing directly under a low ceiling or vault: no room to swing a hook overhead.
+	var can_up: bool = game.clear(feet + Vector3(0, 0.9, 0), feet + Vector3(0, 4.0, 0))
+	if can_up:
+		var wall: Dictionary = game.ray(feet + Vector3(0, 1.3, 0), feet + Vector3(0, 1.3, 0) + dir * 3.2, 1)
+		if wall and absf(wall.normal.y) < 0.3:
+			var out := Vector3(wall.normal.x, 0, wall.normal.z).normalized()
+			# Try right by the wall first, then slightly farther back to clear overhanging eaves.
+			for standoff: float in [0.35, 1.0, 1.6]:
+				var foot := Vector3(wall.position.x, feet.y, wall.position.z) + out * standoff
+				if standoff > 0.4 and (not game.clear(feet + Vector3(0, 0.9, 0), foot + Vector3(0, 0.9, 0)) or not _room(foot + Vector3(0, 0.05, 0), STAND)): continue
+				for off: float in [0.5, 0.9, 1.4, 2.0, 2.7, 3.5]:
+					var over: Vector3 = Vector3(wall.position.x, feet.y, wall.position.z) - out * off
+					var top: Dictionary = game.ray(over + Vector3(0, ROPE + 0.4, 0), over + Vector3(0, WORTH, 0), 1)
+					if not top or top.normal.y < 0.55 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
+					# Not through a vault, an eave or the gate over his head.
+					if not _free_way(foot, top.position, 1.7): continue
+					return {"at": foot, "yaw": atan2(out.x, out.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
+		# Open-legged towers or eaves high above chest level: probe forward under open sky.
+		for off: float in [1.4, 2.2, 3.0, 3.8]:
+			var over := feet + dir * off
 			var top: Dictionary = game.ray(over + Vector3(0, ROPE + 0.4, 0), over + Vector3(0, WORTH, 0), 1)
-			if top and only_by_ladder(feet, top.position): continue
-			if not top or top.normal.y < 0.7 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
-			# Not through a vault, an eave or the gate over his head.
-			if not _free_way(foot, top.position, 1.7): continue
-			return {"at": foot, "yaw": atan2(out.x, out.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
+			if not top or top.normal.y < 0.55 or top.position.y - feet.y > ROPE or not _room(top.position + Vector3(0, 0.03, 0), STAND): continue
+			if not _free_way(feet, top.position, 1.7): continue
+			return {"at": feet, "yaw": atan2(-dir.x, -dir.z), "height": top.position.y - feet.y, "land": top.position + Vector3(0, 0.05, 0), "up": true}
 	# The roof above the quay has a slot between the eaves and the outer
 	# wall. A hook over the parapet must reach the street, not that slot.
 	if game.missions.city_lesson and game.state.place == "lingzhou":

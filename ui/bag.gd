@@ -15,6 +15,7 @@ var top := 0
 var _tabs: Array[Rect2] = []
 var _boxes: Array[Rect2] = []
 var _button := Rect2()
+var _drop_button := Rect2()
 var _dirty := true
 var _draw_leaf := -1
 var _draw_at := -1
@@ -101,7 +102,11 @@ func things() -> Array[Dictionary]:
 				"line": {"rifle": "A bolt-action sniper rifle with a scope. Very accurate and very loud: people hear it all over the city.", "pistol": "A quiet pistol for short distances. Only people within about 18 metres hear it."}[id],
 				"facts": [["Loaded", str(game.rifle.arms[id].gun.count())], ["Spare rounds", str(state.bag.get(game.rifle.GUNS[id].bag, 0))]]})
 		for id: String in ["sword", "spear", "crossbow", "flash", "smoke", "stone", "cracker", "thunder"]:
-			if state.has(id): out.append(_item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id))
+			if state.has(id):
+				var entry := _item(id, items[id], "Equip", game.equip.bind(id), game.in_hand() == id)
+				if id in ["sword", "spear", "crossbow"]:
+					entry["drop"] = game.drop_weapon.bind(id)
+				out.append(entry)
 		# What the guards took is still his, and it says where it is.
 		for id: String in ["rifle", "pistol", "sword", "spear", "crossbow"]:
 			if game.watch.seized(id) and not game.has_hand(id): out.append({"icon": id, "hue": MUTE, "name": game.rifle.GUNS[id].name if id in ["rifle", "pistol"] else items[id].name, "count": -1, "off": true, "does": "Locked up",
@@ -168,6 +173,13 @@ func choose() -> void:
 	var all := things()
 	if at >= all.size(): return
 	var t := all[at]
+	if t.get("on", false) and t.does == "Equip":
+		game.cues.play("choose")
+		game.open("")
+		game.equip("")
+		_dirty = true
+		if visible: queue_redraw()
+		return
 	if t.does == "" or t.get("off", false) or t.get("on", false):
 		game.cues.play("refuse")
 		return
@@ -175,6 +187,16 @@ func choose() -> void:
 	# What the hands have to do is done back in the world.
 	if t.does != "Make": game.open("")
 	t.act.call()
+	_dirty = true
+	if visible: queue_redraw()
+
+
+func drop_selected() -> void:
+	var all := things()
+	if at >= all.size(): return
+	var t := all[at]
+	if not t.has("drop"): return
+	t.drop.call()
 	_dirty = true
 	if visible: queue_redraw()
 
@@ -204,6 +226,7 @@ func click(p: Vector2) -> void:
 		if _tabs[i].has_point(p): turn_leaf(i - leaf)
 	# One click chooses, a second on the same tile, or one on the button, does it.
 	if _button.has_point(p): choose()
+	elif _drop_button.has_point(p): drop_selected()
 
 
 # ----------------------------------------------------------------- drawing
@@ -352,6 +375,7 @@ func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 
 func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 	_button = Rect2()
+	_drop_button = Rect2()
 	if t.is_empty(): return
 	draw_rect(Rect2(p, Vector2(wide, 118)), Color(1, 1, 1, 0.05))
 	var mid := p + Vector2(wide * 0.5, 60)
@@ -372,7 +396,13 @@ func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 	if t.does == "": return
 	y += 10
 	_button = Rect2(p.x, y, wide, 46)
-	var off: bool = t.get("off", false) or t.get("on", false)
+	var can_put_away: bool = t.get("on", false) and t.does == "Equip"
+	var off: bool = t.get("off", false) or (t.get("on", false) and not can_put_away)
 	draw_rect(_button, Color(1, 1, 1, 0.10) if off else Color("ecc47f"))
-	var words: String = ("Wearing" if t.does == "Wear" else "Equipped") if t.get("on", false) else t.does
+	var words: String = "Put away" if can_put_away else (("Wearing" if t.does == "Wear" else "Equipped") if t.get("on", false) else t.does)
 	txt(_button.get_center() + Vector2(0, 7), words, 18, Color(PAPER, 0.6) if off else INK, BOLD, 1)
+	if t.has("drop"):
+		_drop_button = Rect2(p.x, y + 54, wide, 38)
+		draw_rect(_drop_button, Color(RED, 0.18))
+		draw_rect(_drop_button, Color(RED, 0.65), false, 1.5)
+		txt(_drop_button.get_center() + Vector2(0, 6), "Drop", 16, PAPER, BOLD, 1)

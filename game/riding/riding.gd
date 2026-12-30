@@ -946,6 +946,22 @@ func _recover_cloud(s: Node3D, make_fav: bool) -> void:
 	game.note("Cloud went down, but recovered at %s. Collect Cloud there or from any stable." % y.name)
 
 
+## Returns Cloud cleanly back to a stable (unstuck and healed) after capture,
+## sleeping, or finishing a mission while not riding or beside Cloud.
+func return_cloud_to_stable(force := false) -> bool:
+	var cloud := by_name("Cloud")
+	if cloud == null or cloud == on or in_stall(cloud): return false
+	if not force:
+		if not independent(): return false
+		var fits: bool = cloud._fits(cloud.global_position, cloud.yaw)
+		if cloud.away < 20.0 and fits: return false
+	var y := _cloud_stable(cloud.global_position)
+	if y.is_empty(): return false
+	if cloud.load_on: _lay_down(cloud)
+	_to_rail(cloud, y)
+	return true
+
+
 ## A bullet or a bolt that met a horse. rifle.gd, bow.gd and bolts.gd ask.
 func shot(s: Node3D, much: float, from: Vector3, at: Vector3) -> void:
 	if not s.alive(): return

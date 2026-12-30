@@ -23,7 +23,9 @@ const AIR := {
 	"haze_extinction": 0.16,
 	"haze_height": 0.3,
 	"sun_disc": 26.0,
-	"moon_sky": 0.075,
+	# A night to find one's way in: an eye used to the dark reads the ground,
+	# the walls and the ridge by the moon. By day none of this counts.
+	"moon_sky": 0.14,
 	"moon_direction": Vector3(-0.42, 0.66, 0.62),
 	# A dull noon in winter has a tenth of the sun's light. A camera opens up to
 	# it by a stop and more, and so does an eye.
@@ -31,9 +33,13 @@ const AIR := {
 	"overcast_tint": Color(0.86, 0.92, 1.0),
 	# Light off loess and grey brick.
 	"bounce_day": Color("e6cda6"),
-	"bounce_night": Color("93a8d6"),
+	"bounce_night": Color("8aa6de"),
+	# The fill by day and by night: what is left in the shade of the moon.
+	"bounce_energy": Vector2(0.3, 0.2),
 }
-const MOON := Color(0.62, 0.74, 1.0)
+const MOON := Color(0.56, 0.72, 1.0)
+## Of a full moon in a clear sky.
+const MOONLIGHT := 0.75
 
 ## What sets the air of one place off from AIR and forecast(), from its folder:
 ##   light {}   values of AIR, colours as "#rrggbb"
@@ -172,7 +178,7 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	night = 1.0 - rig.day
 	var moonlit := smoothstep(0.55, 1.0, night) * (1.0 - cover * 0.85)
 	moon.visible = moonlit > 0.01 and rig.sun_energy < 0.01
-	moon.light_energy = 0.3 * moonlit
+	moon.light_energy = MOONLIGHT * moonlit
 	environment.fog_density = 0.00035 + 0.0016 * haze + 0.004 * rain + 0.0045 * blowing
 	if climate.has("dust"):
 		# Lit sand hides what is behind it in its own colour, and not in the sky's.

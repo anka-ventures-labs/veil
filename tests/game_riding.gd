@@ -643,6 +643,10 @@ func _falls_dead() -> void:
 	await seconds(2.5)
 	var recovered: Node3D = game.riding.by_name("Cloud")
 	check(cloud.mode == cloud.DEAD and recovered != null and recovered != cloud and recovered.alive() and game.riding.in_stall(recovered) and recovered.gear.has("shoes") and absf(recovered.trust - 0.72) < 0.01, "Cloud recovers at a stable with trust and gear intact", [recovered, recovered.get_meta("stall", "") if recovered else ""])
+	# Returning Cloud to a stable after capture / transition resets a loose Cloud cleanly to the rail.
+	game.riding.bring_out(recovered, game.riding.yards[0])
+	recovered.put(ROAD, 0.0)
+	check(not game.riding.in_stall(recovered) and game.riding.return_cloud_to_stable(true) and game.riding.in_stall(recovered), "Cloud returns cleanly to a stable on reset")
 	await tap("horse")
 	var from: Vector3 = game.player.global_position
 	key("forward")

@@ -37,6 +37,9 @@ var actual_contact:=.0
 var track_motion:=Vector3.ZERO
 var roll_history:=[.0,.0]
 var clearance:=preload("res://people/v25/clearance.gd").new()
+# The line of a weapon carried in peace, in the world, for the first pose.
+var handed:=Vector3.ZERO
+var handed_slide:=.35
 
 
 func _init(sk: Skeleton3D,keys: Dictionary,lengths: Dictionary):
@@ -248,6 +251,13 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 		hips=Vector3.INF
 		shoes=[Vector3.INF,Vector3.INF]
 		velocity=Vector3.ZERO
+	if handed!=Vector3.ZERO:
+		# The guard takes the weapon from where it is seen.
+		haft.seen=handed
+		haft.last=handed
+		haft.held=who._prop
+		haft.travel=handed_slide
+		handed=Vector3.ZERO
 	gait.prepare(who,world,p,dt)
 	var stepping:bool=gait.footfall(who,world,p)
 	var bound:bool=gait.striding(who)

@@ -88,7 +88,12 @@ func page(out: Array[Dictionary]) -> void:
 		if riding.in_stall(s) and (s.get_meta("stall") != riding.here.id or s.away > 20.0): out.append({"label": "Bring %s out" % s.title, "help": about, "act": func() -> void:
 			riding.bring_out(s, riding.here)
 			close.call()})
-		elif not riding.in_stall(s): out.append({"label": "Stable %s here" % s.title, "help": about, "act": func() -> void: riding.put_up(s, riding.here)})
+		elif not riding.in_stall(s):
+			if s != riding.on and s.away > 20.0:
+				out.append({"label": "Bring %s out" % s.title, "help": about, "act": func() -> void:
+					riding.bring_out(s, riding.here)
+					close.call()})
+			out.append({"label": "Stable %s here" % s.title, "help": about, "act": func() -> void: riding.put_up(s, riding.here)})
 		if s.id != riding.favourite: out.append({"label": "Make %s your favourite" % s.title, "help": "Your favourite comes when you call.", "act": func() -> void:
 			riding.favourite = s.id
 			game.cues.play("choose")})

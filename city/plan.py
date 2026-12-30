@@ -521,6 +521,10 @@ def spot(id, x, z, yaw=0.0, tag="country", size=(4, 3, 4)):
     spots.append(dict(id=id, at=[round(x, 2), round(LAND(x, z), 2), round(z, 2)], yaw=round(yaw, 4), tag=tag, size=list(size)))
 
 
+# Where a lantern_small hangs from the front of a country house: x, foot, z.
+EAVES = dict(house_poor=(.75, 1.90, 2.35), farmhouse=(1.15, 1.93, 2.95), farm_gate=(1.5, 1.58, .6))
+
+
 def outside():
     """The farm, the hamlet, the roads and the ledges. Everything stands on
     city/country.py's ground, and draws on dice of its own, so that the town
@@ -595,6 +599,12 @@ def outside():
     field("hamlet", [318, 17, 345, 32], 3, "walk")
     field("east_road", [226, -1, 296, 11], 4, "walk")
     field("farm_field", [436, 97, 468, 111], 2, "work")
+    # A small lantern under the eaves by each door, and one at the farm's gate. Last of
+    # all things: a save knows the lamps that are out by their numbers.
+    for it in items[first:]:
+        if it["type"] not in EAVES: continue
+        dx, up, dz = EAVES[it["type"]]; (x, high, z), yaw = it["at"], it["yaw"]
+        thing("lantern_small", round(x + dx * math.cos(yaw) + dz * math.sin(yaw), 3), round(z - dx * math.sin(yaw) + dz * math.cos(yaw), 3), yaw, round(high + up, 3))
     rng = was
 
 

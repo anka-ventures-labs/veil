@@ -695,12 +695,10 @@ func _towers() -> void:
 				p.doing = ""
 				p.move_and_slide()
 				tried += 1
-				var line: Dictionary = p.rope()
-				if not line.is_empty() and line.up and p._by_tower(line.land): up.append([t.id, "hook", at.snappedf(0.1)])
 				if p.try_mantle():
 					if p._by_tower(p._mantle.to) and game.over(p._mantle.to) > 1.0: up.append([t.id, "hands", at.snappedf(0.1), p._mantle.to.snappedf(0.1)])
 					p.doing = ""
-	check(up.is_empty() and tried > 300, "%d towers, from %d places round them: neither hands nor hook" % [towers.size(), tried], up.slice(0, 6))
+	check(up.is_empty() and tried > 300, "%d towers, from %d places round them: bare hands still need the ladder or hook" % [towers.size(), tried], up.slice(0, 6))
 	print("  roofs beside a tower: ", near.slice(0, 8))
 	for l: Dictionary in game.marks.of("ladder"):
 		await put(l.at)
@@ -806,8 +804,20 @@ func _rest_and_su_closet() -> void:
 		check(menu_rows.any(func(r: Dictionary) -> bool: return r.label == "Hide inside"), "ordinary chest menu offers Hide inside without being a safehouse", menu_rows.map(func(r: Dictionary) -> String: return r.label))
 		game.chests.climb_in(plain)
 		await seconds(0.1)
+		game.reach.look()
 		check(game.player.hidden and not game.chests.is_stash(plain), "can hide inside an ordinary chest")
-		game.player.stop_doing()
+		# Hold E while hidden in a chest must sleep safely via the real use-hold handler.
+		s.energy = 20.0
+		key("use")
+		await seconds(0.45)
+		key("use", false)
+		check(s.energy >= 75.0 and game.player.hidden, "holding E while hidden in a chest sleeps and restores energy", [s.energy, game.player.hidden])
+		# Tap E while hidden in a chest must climb out via the real use-tap handler.
+		key("use")
+		await seconds(0.08)
+		key("use", false)
+		await seconds(0.1)
+		check(not game.player.hidden and game.player.doing == "", "tapping E while hidden in a chest climbs out", [game.player.hidden, game.player.doing])
 		# Under alert, approaching an ordinary chest offers Hide in the chest directly.
 		var chest_pos: Vector3 = game.ways.nearest(plain.at + Vector3(0, 0, 1.3))
 		await put(chest_pos)
@@ -822,3 +832,14 @@ func _rest_and_su_closet() -> void:
 	await put(YARD)
 	check(game.lessons._now("unaware_guard") and game.lessons.rows.any(func(r: Dictionary) -> bool: return r.id == "stealth_takedown"), "stealth knockout / grab-kill lesson is registered and detects unaware guards")
 	game.watch.stand_down(ug)
+	# 10. Spear/sword catching & equipping are gated until Act III (borrowed_steel), and grabbed weapons can be dropped.
+	s.missions.act = 2
+	s.missions.done.erase("borrowed_steel")
+	s.facts.erase("school.caught")
+	check(not game.missions.needs_lesson("spear").is_empty() and not game.missions.needs_lesson("sword").is_empty(), "spear and sword require the Act III lesson before Act III")
+	s.missions.act = 0
+	s.bag.spear = 1
+	game.equip("spear")
+	check(game.in_hand() == "spear", "spear can be equipped once allowed")
+	game.drop_weapon("spear")
+	check(game.in_hand() == "" and not s.has("spear"), "drop_weapon unequips and removes spear from bag", [game.in_hand(), s.bag.spear])

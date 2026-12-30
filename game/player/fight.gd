@@ -729,6 +729,9 @@ func hip_ready() -> bool:
 
 
 func _same_for_throw(direction: Vector3) -> bool:
+	# Master Hong's solo form drill has no live opponent in the yard; let H -> L
+	# run in the air just like the other taught drills when nobody is fighting.
+	if drill.get("id", "") == "throw" and not on(): return true
 	if not _eligible(_hip_target) or is_instance_valid(_pivot): return false
 	var reach := float(TAUGHT.hip_throw[0][4])
 	return _target(reach + (LEAP if flow >= FREE else LUNGE), direction, reach + LEAP) == _hip_target
@@ -739,7 +742,7 @@ func _taught() -> Dictionary:
 	var best := {}
 	for m: Dictionary in moves:
 		if not knows(m.id) or not _keys.ends_with(m.keys): continue
-		if m.get("exact", false) and _keys != m.keys: continue
+		if m.get("exact", false) and _keys != m.keys and drill.get("id", "") != m.id: continue
 		if m.id == "throw" and not _same_for_throw(_direction): continue
 		# Some are done with a blade in the hand, and only then.
 		if m.get("with", "") != "":
@@ -1851,16 +1854,17 @@ func tick(dt: float) -> void:
 		p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), 1.0 - exp(-9.0 * dt))
 		p.pitch = lerpf(p.pitch, clampf(atan2(to.y + 0.35, sqrt(to.x * to.x + to.z * to.z) + 2.5) - 0.06, -0.35, 0.35), 1.0 - exp(-6.0 * dt))
 	var long_wield: bool = LONG_WIELDS.has(p.wields)
-	if long_wield and p.doing == "" and not p.drawn: p.person.pose("ready" if fighting else "idle")
-	if p.laden():
-		p.person.raise("box")
-		p.person.look_at_point(null)
-		return
 	var guard_up := fighting
 	if p.person._flow:
 		# A KO may take the only nearby target out of the focus list.
 		# Keep the measuring hand up for the next entry.
 		guard_up = guard_up or (flow > 0 and _since < 1.23) or (game.sparring and game._pairs_left > 0)
+	# With a blade in hand "idle" is a stroll, so the guard has to last as long as with fists.
+	if long_wield and p.doing == "" and not p.drawn: p.person.pose("ready" if guard_up else "idle")
+	if p.laden():
+		p.person.raise("box")
+		p.person.look_at_point(null)
+		return
 	p.person.raise("" if long_wield or p.armed or p.carrying or p.holding or p.doing != "" else ("block" if blocking() else ("fists" if guard_up else "")))
 	p.person.look_at_point(foe.eye() if locked else null)
 	_round = maxf(0.0, _round - dt)

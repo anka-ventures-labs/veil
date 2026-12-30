@@ -1108,3 +1108,18 @@ func _freeflow() -> void:
 	await tap("use")
 	await seconds(0.9)
 	check(not g.up() and f.charge < f.FULL and game.state.health > 65.0, "once, and it does him good", [g.up(), f.charge, game.state.health])
+
+	part("Hip Throw solo drill")
+	await fresh(10.0)
+	await empty_streets()
+	await put(YARD)
+	game.state.bag.coin = 20
+	game.state.facts.erase("move.throw")
+	game.fight.practise("throw")
+	check(game.fight.drill.get("id", "") == "throw" and game.fight.drill.left == 3, "Master Hong starts the Hip Throw drill", game.fight.drill)
+	for i in 3:
+		game.fight.strike(true)
+		await seconds(0.35)
+		game.fight.strike(false)
+		await seconds(1.0)
+	check(game.fight.drill.is_empty() and game.state.know("move.throw"), "Hip Throw drill completes solo in three H->L reps", [game.fight.drill, game.state.know("move.throw")])

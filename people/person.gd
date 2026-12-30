@@ -844,6 +844,7 @@ var _v25_hat := ""
 var _v25_grips := []
 var _groom: MeshInstance3D
 const Grip25 := preload("res://people/v25/grip.gd")
+var _carry := preload("res://people/v25/carry.gd").new()
 
 # Preserve individual faces and disguises on the rest of the cast. They
 # receive the combat driver when they actually participate in melee.
@@ -1083,6 +1084,12 @@ func _thing(prop: String) -> MeshInstance3D:
 	return m
 
 
+# Eli keeps a drawn sword or a spear in hand while he goes about in peace.
+# The watch has its swords in the scabbard then.
+func _carries() -> bool:
+	return _v25_body != null and (_prop == "sword" or _prop == "spear") and _held == "idle" and _act == "" and not dead and not seat.is_valid()
+
+
 # The thing that belongs in the hands now: what is held, or what a pose needs.
 func _wanted() -> String:
 	if dead or _act == "grabbed" or _act == "slit_by": return ""
@@ -1092,6 +1099,7 @@ func _wanted() -> String:
 		return note.get("prop", "")
 	if (_prop == "sword" or _prop == "spear") and (_catch_left > .0 or (_flow != null and _flow.active(self))): return _prop
 	if _prop == "sword":
+		if _carries(): return "sword"
 		if _SWORD_CLIPS.has(_clip) or _clip in Fight.REACTIONS: return "sword"
 		if not _over.is_empty():
 			var oc: String = _over.get("clip", "")
@@ -1164,6 +1172,7 @@ func _grip(side: String) -> Transform3D:
 		var axis: Vector3 = _flow.reach.mounts[0 if side == "R" else 1]
 		if axis.length_squared() > .01:
 			return Joints25.socket(palm, axis)
+	elif side == "R" and _carry.axis != Vector3.ZERO: return Joints25.socket(palm, _carry.axis)
 	return palm
 
 
@@ -1200,6 +1209,7 @@ func _place() -> void:
 		_prop_node.transform = Transform3D(Basis.IDENTITY, top * _spine2_rest_offset)
 	else:
 		var slide: float = (_flow.reach.slide_along if _prop == "spear" else .0) if flow_active else -float(note.get("slide", 0.))
+		if _prop == "spear" and _v25_body and not flow_active: slide = _carry.slide
 		_prop_node.transform = _grip(by) * Transform3D(Basis.IDENTITY, Vector3(0, slide, 0))
 		if _catch_left > .0 and (_prop_name == "sword" or _prop_name == "spear"):
 			# Continue the rotating grip from its last world position.
@@ -1359,7 +1369,10 @@ func _change_driver(live: bool) -> void:
 	_in_combat = live
 	if dead: return
 	_flow.reach.resume()
-	if not live:
+	if live:
+		if _v25_body: _carry.hand_over(self)
+	else:
+		if _v25_body: _carry.slide = _flow.reach.slide_along
 		_flow.interrupt()
 		_flow.previous_form_time = -10.
 	if _act != "": return
@@ -1415,6 +1428,7 @@ func _advance(dt: float) -> void:
 	if perform.is_valid(): perform.call(dt)
 	if not dead: _swayed(dt)
 	if role == "player" and not dead: _pivot_pose()
+	if _v25_body: _carry.pose(self, dt)
 	_adjust_contact()
 	_show_prop()
 	_place()

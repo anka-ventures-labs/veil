@@ -103,6 +103,7 @@ quality tier. Medium is the first choice on graphics that share memory.
 - **Lamps** (`world/lamps.gd`): 0.3 ms for each light in view at night. Lanterns
   on one string or house front share a light; the nearest 20 (Medium) burn.
   By day the same pool stands in for light from the windows of rooms at hand.
+  A lamp's `reach` is where the watch sees by it; `SPILL` only draws it farther.
 - **Bare twigs** (`nature/twig.gdshader`): drawn by the sample from High up, 7 ms
   on an avenue. Below that, by noise.
 - **Sun shadow**: two splits below High.

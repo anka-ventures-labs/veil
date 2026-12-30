@@ -602,8 +602,8 @@ func _remember(dt: float, go: float) -> void:
 			_good.append(Transform3D(Basis(Vector3.UP, yaw), global_position))
 			if _good.size() > 12: _good.pop_front()
 	# Wedged so that it can neither go nor turn: out of it, without being asked.
-	_stuck = _stuck + dt if absf(go) > 0.5 and absf(speed) < 0.12 and not _fits(global_position, yaw) else 0.0
-	if _stuck > 1.2: reset()
+	_stuck = _stuck + dt if not _fits(global_position, yaw) and (absf(go) > 0.2 or absf(speed) < 0.25) else 0.0
+	if _stuck > 1.0: reset()
 
 
 ## Out of whatever it has got into.
@@ -689,7 +689,14 @@ func _follow(dt: float) -> void:
 	speed = move_toward(speed, want, dt * (4.0 if want > speed else 7.0))
 	spin = clampf(turn * 3.0, -_turns() * 1.3, _turns() * 1.3)
 	yaw = wrapf(yaw + spin * dt, -PI, PI)
-	global_position += forward() * speed * dt
+	var step_to := global_position + forward() * speed * dt
+	if _fits(step_to, yaw):
+		global_position = step_to
+	else:
+		# Curve clipped a wall or corner: slide along the navigation mesh cleanly without dropping _way.
+		var safe: Vector3 = game.ways.nearest(step_to)
+		var slide: Vector3 = safe if safe.distance_to(step_to) < 3.5 else game.ways.nearest(goal)
+		global_position = global_position.move_toward(Vector3(slide.x, global_position.y, slide.z), maxf(speed, 2.5) * dt)
 	_settle(dt)
 	if flying and mode != RIDDEN and lift < -6.0:
 		# Not off a quay by itself.

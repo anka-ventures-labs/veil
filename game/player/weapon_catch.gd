@@ -25,6 +25,7 @@ func clear() -> void:
 func offer(fight: Node, guard: Node3D, kind: String, front_hold := false) -> void:
 	clear()
 	if kind not in ["sword","spear"] or fight._next or fight._countering: return
+	if not fight.game.missions.needs_lesson(kind).is_empty(): return
 	if guard.weapon_taken or fight.game.in_hand() != "": return
 	if not (front_hold or fight.clinched()): return
 	if not is_instance_valid(guard.person.dropped) or not guard.person.dropped is RigidBody3D: return

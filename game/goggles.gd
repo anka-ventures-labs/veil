@@ -2,7 +2,8 @@ extends CanvasLayer
 ## Night vision: what little light there is, many times over, on a green
 ## screen with its grain. By day it only dazzles.
 
-const GAIN := 5.5
+# Under the moon it stays short of white; in a dark room it still finds the walls.
+const GAIN := 3.8
 
 var game: Node3D
 var on := false: set = _switch

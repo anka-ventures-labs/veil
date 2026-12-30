@@ -1305,6 +1305,7 @@ func _mission_stepped(row: Dictionary, step: Dictionary) -> void:
 ## has brought.
 func _mission_ended(row: Dictionary) -> void:
 	if row.id == "open_hand": player.dress(state.worn)
+	if riding: riding.return_cloud_to_stable(false)
 	guide.retire(row.id)
 	var got := _brought(row.get("then", []))
 	if missions.caught.erase(row.id): got = "They caught you on the way out, but the work is done." + ("   ·   " + got if got != "" else "")
@@ -1545,7 +1546,7 @@ func errands(at: Vector3) -> Array[Dictionary]:
 			var dx: float = to.x - at.x
 			var dz: float = to.z - at.z
 			if dx * dx + dz * dz > reach_r * reach_r or absf(to.y - at.y) > 3.0: continue
-			if not u.get("lock", false) and not reach.can_reach(to, 0.45): continue
+			if not u.get("lock", false) and at.distance_squared_to(player.global_position) < 4.0 and not reach.can_reach(to, 0.45): continue
 			if u.has("when") and not story.holds(u.when): continue
 			out.append({"label": u.label, "act": _errand.bind(u, row.id), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	if missions.frontier and missions.frontier.missing_coat():
@@ -1829,6 +1830,7 @@ func hours_gone(hours: float) -> void:
 	crowd.fill()
 	doors.unpack(doors.rows.map(func(r: Dictionary) -> Array: return [(0.0 if doors._night() else 1.0) if doors._keeps_hours(r) else r.want, false]))
 	watch.settle()
+	if riding and hours >= 1.0: riding.return_cloud_to_stable(false)
 
 
 ## The clock already shows the arrival time. Was the most recent dawn
@@ -1893,6 +1895,7 @@ func _wake_up() -> void:
 	disguise.clear_wanted()
 	disguise.described.clear()
 	watch.forget_all()
+	if riding: riding.return_cloud_to_stable(true)
 	note("You were beaten and lost %d coins. Somebody carried you to %s." % [_lost.coin, bed.name])
 	if nursed: tales.append("nursed")
 	if _lost.items:
@@ -2333,7 +2336,7 @@ func _use(act: Callable) -> void:
 func _keep_using(dt: float) -> void:
 	if _using.is_empty(): return
 	_using.time += dt
-	if player.gone or not player.able() or page != "": _using = {}
+	if player.gone or (not player.able() and player.doing != "hide") or page != "": _using = {}
 	elif _using.time >= reach.HOLD: _use(_using.long)
 
 
@@ -2385,7 +2388,7 @@ func has_hand(id: String) -> bool:
 
 
 func equip(id: String) -> void:
-	if id=="crossbow" and not missions.needs_lesson(id).is_empty():
+	if id in ["crossbow", "spear", "sword"] and not missions.needs_lesson(id).is_empty():
 		note(missions.needs_lesson(id))
 		return
 	if not riding.handy(id): return
@@ -2704,6 +2707,15 @@ func loot(who: Node3D) -> void:
 	cues.play("pick")
 
 
+func drop_weapon(id: String) -> void:
+	if id not in ["sword", "spear", "crossbow"] or not state.has(id): return
+	if player.wields == id: equip("")
+	state.give(id, -1)
+	if id == "crossbow" and not state.has("crossbow"): state.wound = false
+	cues.play("cloth")
+	note("Dropped %s." % story.goods.items[id].name.to_lower())
+
+
 ## One thing, or with "" all of it.
 func take_spoils(item := "") -> void:
 	if looting == null or not is_instance_valid(looting): return
@@ -2711,6 +2723,9 @@ func take_spoils(item := "") -> void:
 	var got: Array = []
 	var arms: Array = []
 	for i: String in ([item] if item != "" else all.keys()):
+		if i in ["sword", "spear", "crossbow"] and not missions.needs_lesson(i).is_empty():
+			all.erase(i)
+			continue
 		if i in ["sword", "spear", "crossbow"] and not state.has(i): arms.append("%s: press %s." % [Spoils.title(i, story.goods), Controls.hint("slot6" if i == "crossbow" else "slot5")])
 		got.append(Spoils.title(i, story.goods) + (" x%d" % all[i] if int(all[i]) > 1 else ""))
 		Spoils.take(looting, i, self)

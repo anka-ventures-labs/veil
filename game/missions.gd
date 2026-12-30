@@ -135,9 +135,12 @@ func _init(of: RefCounted) -> void:
 ## Acquiring an item early cannot bypass a first lesson. A campaign
 ## saved past the old sequence retains its equipment and routes.
 func needs_lesson(item: String) -> String:
-	if item=="crossbow":
-		if state.missions.get("original_frontier",false) or act()==0 or act()>3 or done("butts") or state.know("qing.line"):return ""
+	if item == "crossbow":
+		if state.missions.get("original_frontier", false) or act() == 0 or act() > 3 or done("butts") or state.know("qing.line"): return ""
 		return "Wu Qing teaches the crossbow in Sixty Paces at the start of Act III."
+	if item in ["spear", "sword"]:
+		if state.missions.get("original_frontier", false) or act() == 0 or act() > 3 or doing("borrowed_steel") or done("borrowed_steel") or state.know("school.caught"): return ""
+		return "Sergeant Hu and Corporal Song teach you to disarm and fight with a spear or sword in Act III."
 	if state.missions.get("original_river",false) or int(state.missions.get("act",1)) > 2: return ""
 	match item:
 		"watchman", "servant", "monk":

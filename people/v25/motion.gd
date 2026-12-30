@@ -149,8 +149,9 @@ func active(who) -> bool:
 	if r == "fists" or r == "block": return true
 	var pr: String = who._prop
 	if pr == "sword" or pr == "spear":
+		# "idle" is a weapon carried in peace: the recorded gaits have that.
 		var h: String = who._held
-		return h == "ready" or h == "sword" or h == "winded" or (who._v25_body != null and h == "idle")
+		return h == "ready" or h == "sword" or h == "winded"
 	return false
 
 func start(id: String, quick: float, step: float, delta: float) -> float:

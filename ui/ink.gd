@@ -64,6 +64,7 @@ func rule(a: Vector2, b: Vector2, c := RULE) -> void:
 
 ## Ink that thins out from one side to the other.
 func fade(area: Rect2, from: Color, to: Color, across := true) -> void:
+	if area.size.x <= 0.0 or area.size.y <= 0.0: return
 	var a := area.position
 	var b := area.end
 	var corners := PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])

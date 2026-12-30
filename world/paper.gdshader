@@ -10,7 +10,7 @@ shader_type spatial;
 global uniform float veil_night;
 uniform sampler2D noise : hint_default_white, repeat_enable, filter_linear_mipmap;
 // Radiance of a well lit pane. A paper window by oil lamp is dim: far below the lamp.
-uniform float glow = 1.0;
+uniform float glow = 1.4;
 
 varying flat vec3 pane;
 
