@@ -105,6 +105,12 @@ func back() -> void:
 	if what == "places": game.open("")
 
 
+## What is said of the work he would leave behind here, or "".
+func waiting() -> String:
+	var left: bool = game.missions.under_way().any(func(r: Dictionary) -> bool: return game.missions.here(r.id))
+	return "Active missions wait here until you return." if left else ""
+
+
 func turn_leaf(_way: int) -> void: pass
 func let_go() -> void: pass
 
@@ -237,6 +243,8 @@ func _choice() -> void:
 		txt(p + Vector2(0, 18), ("%d hours by boat" if game.travel.voyage(here_,to) else "%d hours by road") % roundi(long), 18, PAPER, BOLD)
 		txt(p + Vector2(0, 44), "You arrive at %s%s" % [clock(then + 0.001), "" if days == 0 else ", tomorrow" if days == 1 else ", in %d days" % days], 16, MUTE)
 		p.y += 60
+		var left: String = waiting()
+		if left != "": p.y += passage(p, left, room, 15, PAPER) + 14
 		var horses: String = game.travel.leaving()
 		if horses != "": p.y += passage(p, horses, room, 15, PAPER) + 14
 		var why: String = game.travel.refuses(to)

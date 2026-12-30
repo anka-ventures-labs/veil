@@ -6,6 +6,8 @@ extends "res://tests/game_lab.gd"
 const Saves := preload("res://game/saves.gd")
 const FIRST := "lingzhou"
 const NEXT := "border"
+const LAST := "capital"
+const Places := preload("res://places/places.gd")
 
 
 func play() -> void:
@@ -20,6 +22,7 @@ func play() -> void:
 	await _saved()
 	await _back()
 	await _missions()
+	await _roam()
 	await _asked()
 	await _often()
 
@@ -74,7 +77,10 @@ func _there() -> void:
 	game.state.facts["place.border.open"] = true
 	check(game.travel.known() == [FIRST, NEXT], "a fact opens it")
 	await put(game.ways.nearest(Vector3(0, 0, 40)))
-	check(not await _goes(NEXT), "the first time not from anywhere, but from a stop", game.travel.refuses(NEXT))
+	check(game.travel.at_stop().is_empty() and game.travel.refuses(NEXT) == "", "even the first time he may set off from anywhere", game.travel.refuses(NEXT))
+	game.open("map")
+	check(game.ui.book.typed(_key(KEY_T)) and game.page == "places", "the map leads to the page of places", game.page)
+	game.open("")
 	var stop: Dictionary = game.travel.stops()[0]
 	await put(stop.at)
 	check(game.travel.offers(game.player.global_position).size() == 1, "which offers it", stop.name)
@@ -134,7 +140,7 @@ func _refused() -> void:
 	game.reach.put_down()
 	await seconds(0.2)
 	game.bodies.hide(game.bodies.row_of(g))
-	check(game.travel.refuses(FIRST) == "", "and otherwise he may, from anywhere once he has been to both", game.travel.refuses(FIRST))
+	check(game.travel.refuses(FIRST) == "", "and otherwise he may, from anywhere", game.travel.refuses(FIRST))
 
 
 func _saved() -> void:
@@ -205,6 +211,54 @@ func _missions() -> void:
 	await _goes(NEXT)
 	game._second()
 	check(game.state.know("later.done"), "and is made up for when he comes back")
+
+
+## In the second Act, with the work of one place half done, he may see the others.
+func _roam() -> void:
+	part("Coming and going in the second Act")
+	await fresh(9.0)
+	check(game.travel.known() == [FIRST], "in the first Act the roads are shut", game.travel.known())
+	game.missions.begin("barrow")
+	await seconds(0.5)
+	check(game.travel.known() == Places.all(), "the second Act opens them all", game.travel.known())
+	check(game.travel.refuses(NEXT).contains("walking with you"), "but not with Old Tian beside him", game.travel.refuses(NEXT))
+	await fresh(9.0)
+	game.missions.begin("teahouse")
+	game.missions.go("teahouse", "deal")
+	var step: int = game.state.missions.at.teahouse
+	var under: Array = game.state.missions.at.keys()
+	check(game.ui.roads.waiting() != "", "the page says that the work waits", game.ui.roads.waiting())
+	await put(game.ways.nearest(Vector3(0, 0, 40)))
+	game.open("map")
+	# The book opens where it was last left.
+	game.ui.book.leaf = 0
+	check(game.ui.book.typed(_key(KEY_T)) and game.page == "places", "the map's Travel key opens the page", game.page)
+	game.ui.roads.at = game.travel.known().find(NEXT)
+	game.ui.roads.choose()
+	await until(func() -> bool: return game.page == "" and game.travel.trip.is_empty(), 20.0)
+	check(game.state.place == NEXT, "from the map to a place never seen", game.state.place)
+	for to: String in [NEXT, LAST, FIRST]:
+		if game.state.place != to: check(await _goes(to), "on to " + to, game.travel.refuses(to))
+		await seconds(2.0)
+		check(game.state.missions.at.keys() == under and game.state.missions.at.teahouse == step, "%s: the work stands as he left it" % to, game.state.missions.at)
+		if to != FIRST: await _welcomed(to)
+	check(not game.missions.done("border_road") and not game.missions.done("passage") and not game.state.know("place.border.open") and not game.state.know("place.capital.open"), "and nothing of the story has been passed over")
+	game.story.apply(["fact su.deal"])
+	await seconds(1.0)
+	check(game.missions.done("teahouse"), "back home it can be finished")
+
+
+## The scene of a first arrival plays out and tells the story nothing.
+func _welcomed(to: String) -> void:
+	var before := [game.state.facts.duplicate(), game.state.missions.duplicate(true)]
+	game.tales.append("arrive_" + to)
+	await seconds(0.3)
+	var played: bool = game.page == "scene"
+	for shot: Dictionary in game.cinema.book["arrive_" + to].shots:
+		await seconds(0.1)
+		game.cinema._next_shot()
+	await seconds(0.3)
+	check(played and game.page == "" and before == [game.state.facts, game.state.missions], "%s: the arrival is seen and changes nothing" % to, [played, game.page])
 
 
 ## Everybody in the plan's people can be reached and nobody stands in a wall.

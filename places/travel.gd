@@ -1,9 +1,10 @@
 extends Node
 ## Going from one place to another. A place says in its place.json where one
 ## sets off (`leave`), where one arrives, how many hours the road takes and
-## which facts open it (`open`). One sets off from a stop, or from the map once
-## he has been to both. The game stands still behind a card meanwhile: this
-## place is taken down, the other put up, and nothing of either is lost.
+## which facts open it (`open`). From the second Act every place is open. One
+## sets off from a stop or from the map. The game stands still behind a card
+## meanwhile: this place is taken down, the other put up, and nothing of either
+## is lost. A mission under way waits where it belongs.
 
 const Places := preload("res://places/places.gd")
 ## Metres round a stop within which it can be used.
@@ -37,9 +38,11 @@ func here() -> String:
 	return game.state.place
 
 
-## Somebody has shown him the way, or he has been there.
+## Once he has left the farm for the wider world, or somebody has shown him the
+## way, or he has been there.
 func open_to(id: String) -> bool:
 	if id == Places.first() or game.state.reached.has(id): return true
+	if game.missions.act() >= 2 or game.missions.done("barrow"): return true
 	var asks: Array = Places.row(id).travel.open
 	return not asks.is_empty() and game.story.holds(asks)
 
@@ -164,7 +167,6 @@ func refuses(to := "") -> String:
 	if not game.scenes.along.is_empty(): return "Somebody is walking with you. Finish that first."
 	if to == "" or to == here(): return ""
 	if not open_to(to): return "You do not know the way."
-	if not game.state.reached.has(to) and at_stop().is_empty(): return "Go to a stop to make this journey for the first time."
 	return ""
 
 
