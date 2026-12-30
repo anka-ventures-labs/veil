@@ -1,5 +1,45 @@
 # Session log
 
+## 2026-12-30 — Visual artifact copywriting, mainline tactical kit, and time-traveler identity
+
+Completed Wave 2B on `feat/narrative-master-architecture` from `037aac3`.
+
+- **60/60 visual artifacts (`game/story/papers.json`):** Rewrote every paper to
+  Opus's three-voice `ui/artifact.gd` schema (`about` off-sheet context, pure
+  in-world `text` + structured `columns`/`rows` tables + explicit `kind`,
+  `heading`, `seal`, `visual`, `labels`, `thumbprint`, `sign`, `stock`,
+  `ribbon`, `burnt`, and Eli's separate `eli` deduction box below). Removed all
+  narrated descriptions of drawn seals, thumbprints, stitches, ducks, and
+  blank lines, plus all in-sheet "What this proves:" / "Note (Eli):" leaks.
+- **Mainline spine & modern tactical kit (`game/story/missions.json`):**
+  Audited all 99 missions. All 85 mainline missions across Acts I–V already
+  carry every move-learning, mechanics-intro, and key relationship arc (16 / 24
+  / 16 / 17 / 12, matching `ford`, `river`, `frontier`, `east`, `palace`, and
+  `acts`); kept the 14 optional errands, extra hideouts, romance invites, and
+  bounty/showcase encounters on `side: true` and fixed `salt_ring`'s broken
+  prerequisite (`mission salt_yards` → `mission one_part`). Grounded all 5 Act
+  summaries in Eli's personal stakes and surfaced suppressed pistol, sniper
+  rifle, flashbangs/smoke, and night-vision goggles across mainline mission
+  briefs and hints.
+- **Time-traveler believability, Palace Master barks & grab resistance:**
+  Updated `game/story/talks.json`, `game/story/cutscenes.json`,
+  `game/story/endings.json`, `places/border/story/{talks,cutscenes}.json`, and
+  `places/capital/story/{talks,cutscenes}.json` so Mei, Hong, Wei, Wu Qing,
+  Sergeant Hu, General Wu, Sai Feng, Cao, and Emperor Zhao visibly react to
+  Eli's tall/broad modern build, strange laced boots, non-Jianghu Army CQC, and
+  modern kit ("unseen thunder", "blinding sun-powder", "green ghost-eyes").
+  Rewrote `arrive_capital` so it reads naturally on both early free travel and
+  the Act IV story boat. Polished `master_challenge`, `master_hunt`, and
+  `master_turned` barks in `game/story/calls.json`, and added
+  `if whom.get("master"): odds *= 0.6` in `game/player/grab.gd`.
+
+Verification: all 14 story JSON files parse cleanly; 15 headless test suites
+passed with 0 failures (`story` 43, `guide` 65, `saves` 30, `fieldbook` 486,
+`border` 105, `east` 107, `frontier` 119, `places` 67, `acts` 120, `regard`
+185, `endings` 9, `act4` 132, `watch` 85, `fight` 177, `social` 56). Known
+gaps: visual Metal rendering of the 60 rewritten papers and live playthrough
+pacing were not manually re-inspected in-window.
+
 ## 2026-12-30 — Papers look like what they are
 
 The player found every note hard to follow because what is written on it, what

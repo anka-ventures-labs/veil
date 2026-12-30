@@ -158,6 +158,7 @@ func reach_for(whom: Node3D) -> void:
 	if who != null or not game.fight.able() or p.doing != "": return
 	var odds: float = 0.35 + 0.5 * (1.0 - clampf(whom.grit / whom.full_grit(), 0.0, 1.0)) + 0.05 * game.fight.flow
 	if whom.captain: odds *= 0.6
+	if whom.get("master"): odds *= 0.6
 	if whom.staggered > 0.0: odds = 1.0
 	var to: Vector3 = whom.global_position - p.global_position
 	to.y = 0.0
