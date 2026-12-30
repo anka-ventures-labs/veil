@@ -4,6 +4,7 @@ extends RefCounted
 ## sleep, let go or killed.
 
 ## Seconds until he twists loose. A captain takes half as long.
+const Flight := preload("res://game/people/knockback.gd")
 const LONG := 24.0
 const BEFORE := 0.42
 
@@ -208,19 +209,33 @@ func shove() -> void:
 	whom.person.reel(way, 1.6, "body")
 	game.view.punch(0.6)
 	if not whom.is_in_group("watch"):
+		var civ_edge := Flight.edge_drop(game, whom.global_position, way, 2.4)
+		if not civ_edge.is_empty():
+			Flight.launch_over(game, whom, way, civ_edge)
+			return
 		whom.fright(p.global_position, true)
 		return
+	var origin: Vector3 = whom.global_position
+	var edge := Flight.edge_drop(game, origin, way, 2.4)
 	whom.staggered = 2.4
 	whom._shove = way * 7.0
-	whom._know(p.global_position)
-	whom.spot()
-	var chest: Vector3 = whom.global_position + Vector3(0, 1.0, 0)
-	var wall: Dictionary = game.ray(chest, chest + way * 2.4, 1)
-	var on: Vector3 = whom.global_position + way * 2.2
-	var ground: Dictionary = game.ray(on + Vector3(0, 0.6, 0), on - Vector3(0, 12.0, 0), 1)
-	var drop: float = on.y - ground.position.y if ground else 12.0
-	game.get_tree().create_timer(0.22 if not wall else clampf(chest.distance_to(wall.position) / 7.0, 0.05, 0.4)).timeout.connect(func() -> void:
+	if edge.is_empty():
+		whom._know(p.global_position)
+		whom.spot()
+	var chest: Vector3 = origin + Vector3(0, 1.0, 0)
+	var wall: Dictionary = {} if not edge.is_empty() else game.ray(chest, chest + way * 2.4, 1)
+	var on: Vector3 = origin + way * 2.2
+	var delay := 0.22
+	if not edge.is_empty():
+		var dist := float(edge.wall_dist) if float(edge.wall_dist) >= 0.0 else 1.4
+		delay = clampf(dist / 7.0, 0.08, 0.28)
+	elif wall:
+		delay = clampf(chest.distance_to(wall.position) / 7.0, 0.05, 0.4)
+	game.get_tree().create_timer(delay).timeout.connect(func() -> void:
 		if not is_instance_valid(whom) or not whom.up(): return
+		if not edge.is_empty():
+			Flight.launch_over(game, whom, way, edge)
+			return
 		if wall:
 			game.cues.play("impact_body", whom.global_position)
 			game.fx.dust(wall.position, wall.normal, 0.8)
@@ -232,10 +247,6 @@ func shove() -> void:
 			game.cues.play("splash", on)
 			game.knocked(whom, way)
 			game.reach.put_away(whom, {"at": Vector3(on.x, -1.8, on.z), "drown": true})
-			return
-		if drop > 2.2:
-			if drop > game.reach.DEADLY: game.killed(whom, way * 2.4, "fall")
-			else: game.knocked(whom, way * 2.4)
 			return
 		for g: Node3D in game.around(whom.global_position, 1.7):
 			if g == whom or not g.is_in_group("watch") or not g.up(): continue

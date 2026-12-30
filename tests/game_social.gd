@@ -8,6 +8,7 @@ func play() -> void:
 	await _zones()
 	await _blending()
 	await _takedowns()
+	await _wall_push()
 	await _town()
 
 
@@ -233,6 +234,73 @@ func _takedowns() -> void:
 	check(game.reach.grip.get("how") != "ledge", "solid wall blocks Drop takedown", game.reach.grip)
 	wall.queue_free()
 	shelf.queue_free()
+
+
+func _wall_push() -> void:
+	part("Castle wall parapet push-off")
+	const Flight := preload("res://game/people/knockback.gd")
+	await fresh(10.0)
+	await empty_streets()
+	# Build a 10 m high castle wall rampart with a 1.05 m waist-high parapet on the -Z edge.
+	var deck := StaticBody3D.new()
+	var d_col := CollisionShape3D.new()
+	d_col.shape = BoxShape3D.new()
+	d_col.shape.size = Vector3(8.0, 0.4, 5.0)
+	deck.add_child(d_col)
+	game.add_child(deck)
+	deck.global_position = OPEN + Vector3(0.0, 9.8, 0.0)
+	var parapet := StaticBody3D.new()
+	var p_col := CollisionShape3D.new()
+	p_col.shape = BoxShape3D.new()
+	p_col.shape.size = Vector3(8.0, 1.05, 0.45)
+	parapet.add_child(p_col)
+	game.add_child(parapet)
+	parapet.global_position = OPEN + Vector3(0.0, 10.525, -2.25)
+	await physics_frame
+	await physics_frame
+	# 1) Grab + shove over the parapet kills the guard and drops his body at the foot of the wall,
+	#    where a ground-level guard discovers it.
+	var ground_guard := one_guard(OPEN + Vector3(0.0, 0.0, -7.5), PI)
+	ground_guard.duty.at = ground_guard.global_position
+	var wall_guard := one_guard(OPEN + Vector3(0.0, 10.05, -1.45), 0.0)
+	wall_guard.duty.at = wall_guard.global_position
+	await put(OPEN + Vector3(0.0, 10.05, -0.95), 0.0)
+	game.reach.grab.hold(wall_guard)
+	await seconds(0.1)
+	game.reach.grab.shove()
+	await seconds(0.6)
+	var row: Dictionary = game.bodies.row_of(wall_guard)
+	check(wall_guard.life == wall_guard.Life.DEAD, "shoving a guard over a castle wall parapet kills him from the fall", wall_guard.life)
+	check(wall_guard.global_position.y < 1.0 and wall_guard.global_position.z < OPEN.z - 2.6, "his body lands cleanly at the foot of the wall", wall_guard.global_position)
+	check(not row.is_empty(), "the fallen guard is recorded as a discoverable body")
+	var found: bool = await until(func() -> bool: return game.bodies.row_of(wall_guard).get("found", false), 8.0)
+	check(found and ground_guard.mind != ground_guard.Mind.CALM, "a ground-level guard discovers the fallen body at the foot of the wall", [found, ground_guard.Mind.keys()[ground_guard.mind]])
+	# 2) Knockback / clinch throw over the parapet previews cleanly and launches to death.
+	var wall_guard2 := one_guard(OPEN + Vector3(2.0, 10.05, -1.1), 0.0)
+	wall_guard2.duty.at = wall_guard2.global_position
+	wall_guard2.spot()
+	var trace: Dictionary = Flight.preview(wall_guard2, Vector3.FORWARD, game.fight.THROW_SPEED)
+	check(not trace.wall and float(trace.get("drop", 0.0)) > game.reach.DEADLY, "throw preview over a deadly parapet is not falsely marked blocked", trace)
+	wall_guard2.drive(Vector3.FORWARD, game.fight.THROW_SPEED)
+	await seconds(0.9)
+	check(wall_guard2.life == wall_guard2.Life.DEAD and wall_guard2.global_position.y < 1.0, "throwing a guard over a castle wall parapet kills him and settles him below", [wall_guard2.life, wall_guard2.global_position])
+	# 3) A full-height solid wall (2.6 m) is NOT treated as a parapet drop-off.
+	var tall := StaticBody3D.new()
+	var t_col := CollisionShape3D.new()
+	t_col.shape = BoxShape3D.new()
+	t_col.shape.size = Vector3(8.0, 2.6, 0.45)
+	tall.add_child(t_col)
+	game.add_child(tall)
+	tall.global_position = OPEN + Vector3(0.0, 11.3, -2.25)
+	await physics_frame
+	await physics_frame
+	var wall_guard3 := one_guard(OPEN + Vector3(-2.0, 10.05, -1.2), 0.0)
+	var blocked_edge: Dictionary = Flight.edge_drop(game, wall_guard3.global_position, Vector3.FORWARD, 2.4)
+	var blocked_trace: Dictionary = Flight.preview(wall_guard3, Vector3.FORWARD, game.fight.THROW_SPEED)
+	check(blocked_edge.is_empty() and blocked_trace.wall, "a full-height wall blocks over-the-edge launches", [blocked_edge, blocked_trace])
+	tall.queue_free()
+	parapet.queue_free()
+	deck.queue_free()
 
 
 func _town() -> void:

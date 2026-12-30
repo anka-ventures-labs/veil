@@ -182,7 +182,6 @@ func _hurts(who: Node3D, b: Dictionary, hit: Dictionary) -> void:
 	game.cues.play("impact_body", hit.position)
 	if game.settings.of("blood"): game.fx.blood(hit.position, way, 1.2)
 	who.struck_on = hit.position
-	if game.friendly(who): return
 	var awake: bool = who.is_in_group("watch") and who.mind == who.Mind.HUNT
 	var head: bool = hit.position.y > who.eye().y - 0.16
 	if not awake or head:

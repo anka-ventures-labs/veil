@@ -45,7 +45,17 @@ func setup(of: Node3D) -> void:
 	chests = game.chests.rows
 	for id: String in game.story.papers:
 		var p: Dictionary = game.story.papers[id]
-		if p.has("place") and game.Places.of(p) == game.state.place: _papers.append({"id": id, "at": game.spot(p.place, p.get("off", [0, 0, 0]), false), "when": p.get("when", [])})
+		if p.has("place") and game.Places.of(p) == game.state.place:
+			var spot_at: Vector3 = game.spot(p.place, p.get("off", [0, 0, 0]), false)
+			var pl: Dictionary = game.world.place(p.place)
+			var off: Variant = p.get("off", [0, 0, 0])
+			if not pl.is_empty() and off is Array and off.size() >= 3:
+				var raw: Vector3 = pl.at + Basis(Vector3.UP, pl.yaw) * Vector3(off[0], off[1], off[2])
+				# A low ceiling/roof within 1.7 m above an upper-floor table can catch spot()'s downward ray.
+				if spot_at.y > raw.y + 0.6:
+					var under: Dictionary = game.ray(raw + Vector3(0, 0.35, 0), raw - Vector3(0, 0.6, 0), 1)
+					spot_at = under.position + Vector3(0, 0.02, 0) if under else raw
+			_papers.append({"id": id, "at": spot_at, "when": p.get("when", [])})
 	if DisplayServer.get_name() != "headless":
 		for row in _papers:
 			var sheet := MeshInstance3D.new()
@@ -177,6 +187,7 @@ func look() -> void:
 
 ## Is this what the followed mission waits for?
 func wanted(o: Dictionary) -> bool:
+	if o.is_empty() or not o.has("label"): return false
 	var g: Dictionary = game.beacon.goal
 	if g.is_empty() or not game.beacon.inside: return false
 	match g.kind:
@@ -671,7 +682,7 @@ func _lamps(out: Array[Dictionary], at: Vector3) -> void:
 func _people(out: Array[Dictionary], at: Vector3) -> void:
 	if game.player.armed or game.watch.hunted(): return
 	for who: Node3D in game.around(at, 2.6):
-		if not who.up() or not who.visible or not can_reach(who.global_position): continue
+		if not who.up() or not who.visible or not can_reach(who.global_position + Vector3(0, 1.15, 0)): continue
 		if who.is_in_group("watch"):
 			if who.get_meta("stage","") == "bao.bao" and not who.active() and not game.state.missions.get("original_river",false) and game.missions.step_of("mei_debt").get("id","")=="bao":
 				out.append({"label":"Speak to Bao", "who":who, "act":game.talk_about.bind("coat_bao",who), "at":who.global_position + Vector3.UP*.6, "weight":.46})

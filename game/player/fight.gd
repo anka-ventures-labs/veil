@@ -632,6 +632,10 @@ func _go(key: String, beat: bool) -> void:
 		_drop_pivot()
 		_tail = ""
 		return
+	if key in ["L", "H", "K"] and not game.sparring and game.brawls.fighters.is_empty() and not in_exchange() and _target(4.1, _direction) == null:
+		var victim: Node3D = game.brawls.direct_target()
+		if victim != null and not victim.is_in_group("watch"):
+			game.brawls.start(victim, true)
 	_crit = beat
 	# An elbow or a learned move consumes its recipe, but a light follow-up
 	# still rises out of the heavy beat that ended it.
@@ -1239,9 +1243,6 @@ func _land() -> void:
 	var sharp: bool = blow[0] in ["slash", "stab", "cut", "thrust", "twin"] and form not in ["shaft","guard_palm"]
 	var heavy := _heavy
 	var street := _whom.is_in_group("brawlers")
-	if sharp and game.friendly(_whom):
-		_missed()
-		return
 	if _does.has("aside"):
 		var aim: Vector3 = _does.get("aim", Vector3.ZERO)
 		way = aim if aim.length_squared() > 0.01 else (-way).rotated(Vector3.UP, 0.7)

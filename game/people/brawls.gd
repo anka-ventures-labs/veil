@@ -54,6 +54,30 @@ func prompt_nearby() -> bool:
 	return false
 
 
+## Pick a standing, non-hostile person directly in front of the player for a
+## direct punch or slash, excluding walking companions and Act I intro visitors.
+func direct_target(reach := CHALLENGE) -> Node3D:
+	if game.sparring or game.yard.live() or not game.fight.drill.is_empty(): return null
+	var p: Node3D = game.player
+	var least := INF
+	var candidate: Node3D
+	for who: Node3D in game.around(p.global_position, reach):
+		if not (who.is_in_group("townsfolk") or who.is_in_group("figures") or who.is_in_group("watch") or who in game.riding.folk): continue
+		if who.is_in_group("figures") and game.scenes.along.has(who.row.id): continue
+		if game.ford.visitor(who): continue
+		if not _close(who, reach): continue
+		var flat: Vector3 = (who.global_position - p.global_position) * Vector3(1, 0, 1)
+		var dist: float = flat.length()
+		var angle: float = 0.0 if dist < 0.001 else p.forward().angle_to(flat)
+		if angle >= 0.72: continue
+		var score: float = dist + angle * 2.4
+		if score < least:
+			candidate = who
+			least = score
+	if not candidate or game.fight.hostile(candidate): return null
+	return candidate
+
+
 ## Pick only on a deliberate guard press, with the camera facing the person.
 ## No ambient pedestrian becomes a valid follow-up, even with a full combo.
 func select() -> bool:

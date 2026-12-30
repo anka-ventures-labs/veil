@@ -33,9 +33,6 @@ func _challenge() -> void:
 	var other := _local(Vector3.RIGHT * 1.4)
 	var ward: String = game.world.district(who.global_position)
 	var trust: Dictionary = game.state.trust.duplicate()
-	await tap("fire")
-	await seconds(1.1)
-	check(game.brawls.fighters.is_empty() and who.up(), "An ordinary click leaves both pedestrians alone")
 	key("counter")
 	check(game.brawls.marked == who, "C selects the person in front, even with someone closer behind")
 	game.state.bag.coin = 1
@@ -45,11 +42,9 @@ func _challenge() -> void:
 	check(game.brawls.marked == null and game.state.bag.coin == 8, "Releasing C backs out for free")
 	var guard := one_guard(game.MARKET_CENTRE + Vector3.BACK * 6)
 	await seconds(0.15)
-	key("counter")
 	await tap("fire")
-	key("counter", false)
 	await seconds(0.42)
-	check(game.brawls.fighters == [who] and who.grit < who.full_grit(), "A deliberate strike starts a one-on-one fight", who.grit)
+	check(game.brawls.fighters == [who] and who.grit < who.full_grit(), "A direct punch starts a fight right away", who.grit)
 	check(game.state.bag.coin == 5 and game.state.trust.get(ward) == trust.get(ward, 0) - 1, "Three coins and one point of local trust", [ward, game.state.bag.coin])
 	check(guard.active() and game.watch.crime.stars == 1, "A guard who sees the first punch investigates", game.watch.crime)
 	check(not game.fight.hostile(other) and not game.fight._eligible(guard), "Neither an onlooker nor an investigating guard is a combo target")
@@ -116,6 +111,14 @@ func _weapons() -> void:
 	await seconds(0.45)
 	check(who.grit < 58 and game.watch.crime.stars >= 2 and guard.active(), "Even in self-defence a witnessed cut triggers the armed assault rules", [who.grit, game.watch.crime])
 	check(game.state.bag.coin == 8, "The street fine is not stacked on the weapon offence")
+	await _street()
+	game.state.facts["has.knife"] = true
+	var bystander := _local(Vector3.LEFT * 1.4)
+	var witness := one_guard(game.MARKET_CENTRE + Vector3.BACK * 5.0)
+	await seconds(0.1)
+	await tap("kill")
+	await seconds(0.45)
+	check((not bystander.up() or bystander.grit < bystander.full_grit()) and game.watch.crime.stars >= 2 and witness.active(), "A direct knife slash connects on a civilian and alerts the watch", [bystander.up(), bystander.grit, game.watch.crime])
 
 
 func _friend() -> void:
@@ -131,13 +134,19 @@ func _friend() -> void:
 	key("counter", false)
 	await seconds(0.5)
 	check(friend in game.brawls.fighters and friend.grit < friend.full_grit(), "A named friend can fight back")
+	game.knocked(friend, Vector3.LEFT)
+	check(friend.up() and not game.fight.hostile(friend) and friend.talk_id() != "", "An unarmed knockout makes a friend yield and stay available to talk")
 	game.state.facts["has.knife"] = true
+	await seconds(0.6)
+	friend.jump_to(game.player.global_position + game.player.forward() * 1.4)
+	game._sort_near()
 	var left: float = friend.grit
 	await tap("kill")
 	await seconds(0.55)
-	check(friend.up() and friend.grit == left, "Challenging a friend does not disable blade protection")
-	game.knocked(friend, Vector3.LEFT)
-	check(friend.up() and not game.fight.hostile(friend) and friend.talk_id() != "", "The same person is available to talk afterwards")
+	check(not friend.up() or friend.grit < left, "A direct blade hit connects freely on a named friend", [friend.up(), friend.grit, left])
+	if friend.up():
+		game.bow._hurts(friend, {"kind": "bolt", "v": Vector3.LEFT * 50.0}, {"position": friend.eye()})
+	check(not friend.up(), "Crossbow bolts hit and kill named friends freely without friendly protection")
 	var keeper: Node3D = game.riding._person("townsman", 19, game.MARKET_CENTRE + Vector3.RIGHT)
 	keeper.take_up("keeper", "Stablekeeper", keeper.global_position, 0.0)
 	game.brawls.start(keeper, true)
