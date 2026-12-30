@@ -20,6 +20,7 @@ var _hours_rows: Array[Dictionary] = []
 var _sealed_rows: Array[Dictionary] = []
 var _moving: Array[Dictionary] = []
 var _grid: Dictionary[int, Array] = {}
+var _max_reach := 2.0
 
 
 func setup(of: Node3D) -> void:
@@ -55,7 +56,9 @@ func setup(of: Node3D) -> void:
 		row.merge({
 			"open": 1.0, "want": 1.0, "block": block, "mine": false, "wait": 0.0, "shape": shape,
 			"keeps_hours": kh, "sealed_untils": s_untils, "sealed_left": sealed_left.has(row.id), "moving": false,
+			"player_shut": false, "nx": sin(d.yaw), "nz": cos(d.yaw),
 		})
+		_max_reach = maxf(_max_reach, float(d.width) * 0.5 + 0.5)
 		rows.append(row)
 		if kh: _hours_rows.append(row)
 		if not s_untils.is_empty(): _sealed_rows.append(row)
@@ -94,6 +97,81 @@ func near(at: Vector3, radius: float) -> Array:
 				if absf(rat.x - at.x) < radius and absf(rat.z - at.z) < radius and absf(rat.y - at.y) < radius:
 					out.append(r)
 	return out
+
+
+## Returns the closed door row (open < 0.45) if moving from `from` to `to`
+## crosses or enters within `pad` of the door plane inside its width/height.
+func closed_between(from: Vector3, to: Vector3, pad := 0.32) -> Dictionary:
+	if _grid.is_empty(): return {}
+	var reach: float = _max_reach + pad
+	var x0: int = floori((minf(from.x, to.x) - reach) * _INV_CELL) + 32768
+	var x1: int = floori((maxf(from.x, to.x) + reach) * _INV_CELL) + 32768
+	var z0: int = floori((minf(from.z, to.z) - reach) * _INV_CELL) + 32768
+	var z1: int = floori((maxf(from.z, to.z) + reach) * _INV_CELL) + 32768
+	var y_lo: float = minf(from.y, to.y)
+	var y_hi: float = maxf(from.y, to.y)
+	for cx in range(x0, x1 + 1):
+		var row_key: int = cx << 16
+		for cz in range(z0, z1 + 1):
+			var bucket: Variant = _grid.get(row_key + cz)
+			if bucket == null: continue
+			for r: Dictionary in (bucket as Array):
+				if float(r.open) >= 0.45: continue
+				var rat: Vector3 = r.at
+				var h: float = float(r.height)
+				if y_hi + 1.5 < rat.y or y_lo + 0.2 > rat.y + h: continue
+				var nx: float = float(r.nx)
+				var nz: float = float(r.nz)
+				var tx: float = nz
+				var tz: float = -nx
+				var d0x: float = from.x - rat.x
+				var d0z: float = from.z - rat.z
+				var d1x: float = to.x - rat.x
+				var d1z: float = to.z - rat.z
+				var v0: float = d0x * nx + d0z * nz
+				var v1: float = d1x * nx + d1z * nz
+				var half_w: float = float(r.width) * 0.5 + 0.18
+				if (v0 > 0.0 and v1 <= 0.0) or (v0 < 0.0 and v1 >= 0.0):
+					var denom: float = v0 - v1
+					var t: float = v0 / denom if absf(denom) > 1e-6 else 0.5
+					var u0: float = d0x * tx + d0z * tz
+					var u1: float = d1x * tx + d1z * tz
+					if absf(lerpf(u0, u1, t)) <= half_w: return r
+				elif absf(v1) < pad and (absf(v1) < absf(v0) or absf(v1) < 0.14):
+					var u1: float = d1x * tx + d1z * tz
+					if absf(u1) <= half_w: return r
+	return {}
+
+
+## Whether an NPC is allowed to open a closed door, swinging it open if so.
+func try_npc_open(row: Dictionary, who: Node3D) -> bool:
+	if sealed(row): return false
+	var is_hours: bool = row.get("keeps_hours", _keeps_hours(row))
+	var p_shut: bool = row.get("player_shut", false)
+	if p_shut or not is_hours:
+		var hunting := false
+		if who != null and who.is_in_group("watch"):
+			var mind_val: Variant = who.get("mind")
+			if mind_val != null and int(mind_val) == who.Mind.HUNT:
+				var is_seen: bool = who.get("seen") == true
+				var known_val: Variant = who.get("known_at")
+				var known_at: float = float(known_val) if known_val != null else -999.0
+				hunting = is_seen or (game.state.elapsed - known_at < 3.0)
+		if not hunting or not can_open(row, who.global_position): return false
+		row.want = 1.0
+		row.player_shut = false
+		row.wait = maxf(float(row.wait), 3.0)
+		_mark_moving(row)
+		return true
+	if _shut:
+		row.want = 1.0
+		row.wait = maxf(float(row.wait), 2.5)
+		_mark_moving(row)
+		return true
+	if float(row.want) > 0.5:
+		_mark_moving(row)
+		return true
+	return false
 
 
 ## Whether a spot lies on ground that nobody gets into yet.
@@ -162,6 +240,8 @@ func tick(dt: float) -> void:
 	if night != _shut:
 		_shut = night
 		var target := 0.0 if night else 1.0
+		for row in rows:
+			row.player_shut = false
 		for row in _hours_rows:
 			row.want = target
 			_mark_moving(row)
@@ -175,6 +255,9 @@ func tick(dt: float) -> void:
 		var i := (12 - phase) % 12
 		while i < n:
 			var row := _hours_rows[i]
+			if sealed(row) or row.get("player_shut", false):
+				i += 12
+				continue
 			# Anybody of the house is let through and it is shut after them.
 			var through := false
 			for who: Node3D in game.around(row.at, 2.6):
@@ -254,6 +337,7 @@ func work_lock(at: Vector3, open: Callable) -> void:
 
 func use(row: Dictionary) -> void:
 	row.want = 0.0 if row.want > 0.5 else 1.0
+	row.player_shut = row.want < 0.5
 	row.mine = row.want > 0.5 and _shut
 	_mark_moving(row)
 	game.watch.noise(row.at, 6.0, "door")
@@ -275,7 +359,9 @@ func pack() -> Array:
 func unpack(data: Array) -> void:
 	_shut = _night()
 	_moving.clear()
-	for r in rows: r.moving = false
+	for r in rows:
+		r.moving = false
+		r.player_shut = false
 	for i in mini(data.size(), rows.size()):
 		rows[i].want = data[i][0]
 		rows[i].mine = data[i][1]

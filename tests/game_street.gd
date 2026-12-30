@@ -613,7 +613,7 @@ func _lying_low() -> void:
 	var from: float = game.watch.city
 	await seconds(1.0)
 	check(slow < 2.2 and absf(from - game.watch.city - 4.0) < 0.3, "and the alarm runs out four times as fast", [slow, from - game.watch.city])
-	var g := one_guard(chest.at + Vector3(3.0, 0, 0), PI * 0.5)
+	var g := one_guard(game.ways.nearest(chest.at + Vector3(0, 0, 3.0)), 0.0)
 	g._know(chest.at)
 	g.turn_to(g.Mind.HUNT)
 	check(not game.watch.sheltered(), "not if somebody saw him climb in")
@@ -799,7 +799,16 @@ func _rest_and_su_closet() -> void:
 	var lost: Dictionary = h.sleep_on_street(true)
 	check(not lost.is_empty() and s.energy >= 60.0, "street sleep restores energy and loses some non-weapon items", [lost, s.energy])
 	check(s.bag.sword == 1 and s.bag.spear == 1 and s.bag.crossbow == 1 and s.bag.rounds == 12 and s.know("has.rifle") and s.know("has.knife"), "street sleep never loses weapons or ammo", lost)
-	# 7. Map search includes Teahouse, Inn, Food store, and Su Yin's safehouse.
+	# 7. Map search includes Teahouse, Inn, Food store, and Su Yin's safehouse, and minimap service markers render cleanly.
+	check(h.tea_at() != null and h.inn_at() != null and h.food_store_at() != null, "Teahouse, Inn, and Food store positions are present in Lingzhou", [h.tea_at(), h.inn_at(), h.food_store_at()])
+	var mm: Control = game.ui.hud._chart
+	mm.visible = true
+	mm.size = Vector2(248, 168)
+	mm._dirty = true
+	mm._process(0.1)
+	mm.queue_redraw()
+	await seconds(0.15)
+	check(mm._dynamic_sig() != 0, "minimap service markers update and render cleanly", mm._dynamic_sig())
 	var names: Array = game.ui.book.index().map(func(r: Array) -> String: return r[0])
 	check("Teahouse" in names and "Inn" in names and "Food store" in names and "Su Yin's safehouse" in names, "all rest/food/tea/safehouse spots are indexed on the map", names.filter(func(n: String) -> bool: return n in ["Teahouse", "Inn", "Food store", "Su Yin's safehouse"]))
 	# 8. Ordinary (non-safehouse) empty chests can be hidden in, both from the chest menu and directly during an alert.

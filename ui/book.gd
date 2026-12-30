@@ -674,21 +674,29 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 				draw_circle(q, 3, JADE)
 				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
 				txt(q + Vector2(8, 5), label, 12, PAPER, SANS, 0, true)
+	var in_town: bool = game.zones.inside(game.world.site.inside, game.player.global_position, 18.0)
+	var entered_city: bool = in_town or _city_spots() or game.missions.act() >= 2
+	if not entered_city:
+		for d: Dictionary in game.world.plan.districts:
+			if d.name != "Outside the walls" and state.found.has(d.name):
+				entered_city = true
+				break
 	var service_spots: Array = [
-		[game.healing.tea_at(), "Teahouse", "teahouse", Color("e5be6b")],
-		[game.healing.inn_at(), "Inn", "inn", Color("9fd0e8")],
-		[game.healing.food_store_at(), "Food store", "shop_a_001", Color("e6a063")]
+		[game.healing.tea_at(), "Teahouse", "T", Color("e5be6b")],
+		[game.healing.inn_at(), "Inn", "I", Color("9fd0e8")],
+		[game.healing.food_store_at(), "Food store", "F", Color("e6a063")]
 	]
 	for svc: Array in service_spots:
 		var sat: Variant = svc[0]
 		if sat == null: continue
-		var known_svc: bool = state.found.has("place " + svc[2]) or state.found.has(game.world.district(sat)) or game.missions.act() >= 2
-		if not known_svc: continue
+		if not entered_city and not state.found.has(game.world.district(sat)): continue
 		var q := Vector2(orig.x + sat.x * scale_, orig.y + sat.z * scale_)
 		if inner.has_point(q):
-			draw_circle(q, 5.5, INK)
-			draw_circle(q, 4.0, svc[3])
-			txt(q + Vector2(8, 4), svc[1], 12, svc[3], BOLD, 0, true)
+			var col: Color = svc[3]
+			draw_circle(q, 8.0, Color(INK, 0.94))
+			draw_arc(q, 8.0, 0.0, TAU, 24, col, 1.8, true)
+			txt(q + Vector2(0.0, 4.5), svc[2], 12.0, col, BOLD, 1)
+			txt(q + Vector2(11.0, 4.5), svc[1], 12.0, col, BOLD, 0, true)
 	for y: Dictionary in game.riding.stables():
 		if y.found:
 			var q := Vector2(orig.x + y.at.x * scale_, orig.y + y.at.z * scale_)
@@ -785,6 +793,11 @@ func _choices(p: Vector2, wide: float) -> void:
 	for row: Array in [["Hiding place", Color("8fe0c2")], ["Chest", GOLD], ["War drum", RED], ["Ladder", PAPER], ["Shelter / Safehouse", JADE], ["Tea / Inn / Food", Color("e5be6b")]]:
 		if row[0] == "Hiding place": hideaway(Vector2(p.x + 6, key), 5.0)
 		elif row[0] == "Shelter / Safehouse": diamond(Vector2(p.x + 6, key), 5.5, JADE, true)
+		elif row[0] == "Tea / Inn / Food":
+			var lp := Vector2(p.x + 6, key)
+			draw_circle(lp, 6.5, Color(INK, 0.94))
+			draw_arc(lp, 6.5, 0.0, TAU, 20, row[1], 1.6, true)
+			txt(lp + Vector2(0.0, 4.0), "T", 12.0, row[1], BOLD, 1)
 		else: draw_circle(Vector2(p.x + 6, key), 4, row[1])
 		txt(Vector2(p.x + 20, key + 5), row[0], 13, MUTE, BOLD)
 		key += 21

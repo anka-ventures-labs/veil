@@ -59,7 +59,13 @@ func _name_of(at: Vector3) -> String:
 
 
 ## Outwards over the roof to its edge, where the ground is near enough below.
+## Only succeeds for open exterior low roofs — never indoor 2nd-floor rooms or
+## roofed balconies/galleries under eaves.
 func _leg_up(at: Vector3, key: String) -> Dictionary:
+	if game.world.has_method("indoors") and game.world.indoors(at + Vector3(0, 1.0, 0)):
+		return {"key": "none"}
+	if not game.clear(at + Vector3(0, 0.8, 0), at + Vector3(0, 6.0, 0)):
+		return {"key": "none"}
 	var best := {"key": "none"}
 	var least := 99.0
 	for i in 12:
@@ -75,6 +81,12 @@ func _leg_up(at: Vector3, key: String) -> Dictionary:
 			var foot: Vector3 = game.ways.nearest(hit.position + out * 0.3)
 			var rise: float = edge - hit.position.y
 			if absf(foot.y - hit.position.y) < 0.9 and game.over(foot) < 1.5 and Vector2(foot.x - hit.position.x, foot.z - hit.position.z).length() < 1.0 and rise < LEG_UP and k < least:
+				var top_edge := Vector3(foot.x, hit.position.y + rise + 0.45, foot.z)
+				var landing := Vector3(foot.x, hit.position.y + rise, foot.z) - out * 1.45
+				if game.world.has_method("indoors") and game.world.indoors(landing + Vector3(0, 1.0, 0)): break
+				if not game.clear(foot + Vector3(0, 0.8, 0), top_edge): break
+				if not game.clear(top_edge, landing + Vector3(0, 0.8, 0)): break
+				if not game.clear(landing + Vector3(0, 0.8, 0), landing + Vector3(0, 6.0, 0)): break
 				least = k
 				best = {"key": key, "at": Vector3(foot.x, hit.position.y, foot.z), "yaw": atan2(out.x, out.z), "height": rise}
 			break

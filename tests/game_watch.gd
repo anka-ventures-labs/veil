@@ -14,6 +14,7 @@ func play() -> void:
 	await _fight()
 	await _hiding()
 	await _spawning()
+	await _closed_doors()
 	await _wanted_expiry()
 
 
@@ -301,6 +302,117 @@ func _spawning() -> void:
 		await put(start_pt, 0.0)
 		game.watch._roster()
 		check(not beat_g.visible, "roster defers spawning a shift patrol at the player's feet")
+	# Indoor buildings (including those whose room AABB starts above y=0) never pass can_spawn_at().
+	if game.world.has_method("indoors"):
+		await put(Vector3(0, 0, 140), 0.0)
+		var checked_in := 0
+		var bad_in: Array = []
+		for b: Dictionary in game.world.plan.buildings:
+			var t: String = b.type
+			if not (t.begins_with("barracks") or t.begins_with("farm_house") or t.begins_with("flat_house") or t.begins_with("shop_a")): continue
+			var pt := Vector3(b.at[0], 0.0, b.at[2])
+			if pt.distance_to(game.player.global_position) < 40.0: continue
+			if not game.world.indoors(pt + Vector3(0, 1.0, 0)): continue
+			checked_in += 1
+			if game.watch.can_spawn_at(pt, 30.0): bad_in.append([b.id, t, pt])
+			if checked_in >= 12: break
+		check(checked_in > 0 and bad_in.is_empty(), "can_spawn_at forbids spawning indoors even when room AABB starts above y=0", [checked_in, bad_in])
+	# Climbs must never return a _leg_up onto a roofed balcony or indoor 2nd-floor room.
+	var balcony_parts: Array[StaticBody3D] = []
+	for spec: Array in [[OPEN + Vector3(0, 3.3, -6), Vector3(4, 0.2, 4)], [OPEN + Vector3(0, 6.0, -6), Vector3(4, 0.2, 4)]]:
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[1]
+		col.shape = box
+		body.add_child(col)
+		game.add_child(body)
+		body.global_position = spec[0]
+		balcony_parts.append(body)
+	await seconds(0.1)
+	game.watch.climbs._ways.clear()
+	var roofed_way: Dictionary = game.watch.climbs._leg_up(OPEN + Vector3(0, 3.5, -6), "roofed_balcony")
+	check(roofed_way.get("key", "") == "none", "climbs._leg_up rejects roofed 2nd-floor balconies", roofed_way)
+	for bp in balcony_parts: bp.free()
+	if game.world.has_method("indoors"):
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null:
+			var indoor_way: Dictionary = game.watch.climbs._leg_up(closet, "indoor_upper")
+			check(indoor_way.get("key", "") == "none", "climbs._leg_up rejects indoor 2nd-floor rooms", indoor_way)
+
+
+func _closed_doors() -> void:
+	part("Closed doors block guards")
+	# 1. Daytime player-shut door: calm guard stops outside and never phases through; hunting guard opens and waits.
+	await _alone(10.0, "townsman")
+	var pick_door := func(want_hours: bool) -> Dictionary:
+		for d: Dictionary in game.doors.rows:
+			if d.at.y > 1.0 or game.doors.sealed(d): continue
+			if want_hours and not d.get("keeps_hours", false): continue
+			var out := Vector3(sin(d.yaw), 0, cos(d.yaw))
+			var outside_pt: Vector3 = game.ways.nearest(d.at + out * 2.0)
+			var inside_pt: Vector3 = game.ways.nearest(d.at - out * 2.0)
+			if outside_pt.distance_to(d.at + out * 2.0) > 1.2 or inside_pt.distance_to(d.at - out * 2.0) > 1.2: continue
+			if (outside_pt - d.at).dot(out) > 0.8 and (inside_pt - d.at).dot(out) < -0.8:
+				var path: PackedVector3Array = game.ways.find(outside_pt, inside_pt)
+				if not path.is_empty() and path[-1].distance_to(inside_pt) < 1.2:
+					return {"door": d, "out": out, "outside": outside_pt, "inside": inside_pt}
+		return {}
+	var day_pick: Dictionary = pick_door.call(false)
+	check(not day_pick.is_empty(), "found a navigable daytime door")
+	if not day_pick.is_empty():
+		var d: Dictionary = day_pick.door
+		var out: Vector3 = day_pick.out
+		await put(game.ways.nearest(OPEN + Vector3(0, 0, 80)), 0.0)
+		game.doors.use(d)
+		check(d.get("player_shut", false) == true, "shutting a daytime door marks it player_shut")
+		await until(func() -> bool: return float(d.open) < 0.05, 3.0)
+		var g := one_guard(day_pick.outside, 0.0)
+		g.go(day_pick.inside, 3.0, true)
+		var phased := false
+		for _i in 120:
+			await physics_frame
+			if float(d.open) < 0.45 and (g.global_position - d.at).dot(out) <= 0.0:
+				phased = true
+				break
+		check(not phased and float(d.open) < 0.45 and (g.global_position - d.at).dot(out) > 0.1, "calm guard cannot open or phase through a player-shut daytime door", [phased, d.open, (g.global_position - d.at).dot(out)])
+		# Actively hunting guard opens the unlocked player-shut door, waits until open >= 0.45, then enters.
+		g.mind = g.Mind.HUNT
+		g.seen = true
+		g.known_at = game.state.elapsed
+		g.go(day_pick.inside, 3.0, true)
+		var hunt_phased := false
+		for _i in 180:
+			await physics_frame
+			g.seen = true
+			g.known_at = game.state.elapsed
+			if float(d.open) < 0.45 and (g.global_position - d.at).dot(out) <= 0.0:
+				hunt_phased = true
+				break
+			if (g.global_position - d.at).dot(out) < -0.5: break
+		check(not hunt_phased and float(d.open) >= 0.45, "hunting guard waits for door to swing open instead of phasing through", [hunt_phased, d.open])
+	# 2. Nighttime closed door: guard never phases through while closed; opens gate and waits for swing.
+	await _alone(23.0, "townsman")
+	var night_pick: Dictionary = pick_door.call(true)
+	check(not night_pick.is_empty(), "found a navigable nighttime hours door")
+	if not night_pick.is_empty():
+		var nd: Dictionary = night_pick.door
+		var nout: Vector3 = night_pick.out
+		await put(game.ways.nearest(OPEN + Vector3(0, 0, 80)), 0.0)
+		nd.want = 0.0
+		nd.open = 0.0
+		nd.player_shut = false
+		game.doors._place(nd)
+		var ng := one_guard(night_pick.outside, 0.0)
+		ng.go(night_pick.inside, 3.0, true)
+		var night_phased := false
+		for _i in 180:
+			await physics_frame
+			if float(nd.open) < 0.45 and (ng.global_position - nd.at).dot(nout) <= 0.0:
+				night_phased = true
+				break
+			if (ng.global_position - nd.at).dot(nout) < -0.5: break
+		check(not night_phased and float(nd.open) >= 0.45, "guard waits for nighttime door to open and never phases while closed", [night_phased, nd.open])
 
 
 func _wanted_expiry() -> void:

@@ -40,22 +40,32 @@ func tick(dt: float) -> void:
 			if i < _scenes.size(): _play(_scenes[i], dt)
 
 
+func _has_watch(x: Dictionary) -> bool:
+	for role: Variant in x.get("who", []):
+		if role in ["guard", "guard_captain", "imperial"]: return true
+	return false
+
+
 ## What a mission waits for is there whenever he comes, however he comes, unless
 ## he is being chased.
 func _needed() -> void:
 	var at: Vector3 = game.player.global_position
+	var me_room: String = game.watch._room_of(at)
 	for x: Dictionary in rows:
 		if not x.has("must") or x.id in game.state.heard or not game.story.holds(x.when): continue
-		var d: float = _places[x.id].distance_to(at)
+		var spot: Vector3 = _places[x.id]
+		var d: float = spot.distance_to(at)
 		if d > 70.0 or _scenes.any(func(s: Dictionary) -> bool: return s.x.id == x.id): continue
+		var tracked: String = game.missions.followed().get("id", "")
+		var is_tracked: bool = tracked != "" and game.missions.step_of(tracked).get("mark", {}).get("listen", "") == x.id
 		if d < 3.0 and not x.has("wait_for"):
 			# A wait or a reload can put him in the circle before the
 			# speakers arrive. Do not make him leave and come back.
-			var tracked: String = game.missions.followed().get("id","")
-			if tracked == "" or game.missions.step_of(tracked).get("mark",{}).get("listen","") != x.id: continue
+			if not is_tracked: continue
+		if _has_watch(x) and not is_tracked and me_room != "" and game.watch._room_of(spot) == me_room: continue
 		# Where somebody was just frightened off, others come after a while.
 		if game.state.elapsed < float(_after.get(x.id, 0.0)): continue
-		_stage(x, _places[x.id])
+		_stage(x, spot)
 
 
 func place_of(id: String) -> Variant:
@@ -122,6 +132,7 @@ func _seek() -> void:
 			var d := spot.distance_to(at)
 			if d > SET_UP or d < 13.0 or not game.story.holds(x.when): continue
 			if d < 30.0 and game.clear(game.player.eye(), spot + Vector3(0, 1.5, 0)): continue
+			if _has_watch(x) and not game.watch.can_spawn_at(spot, 18.0): continue
 			_stage(x, spot)
 			return
 	if _street > 0.0: return

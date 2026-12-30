@@ -235,7 +235,12 @@ func food_store_at() -> Variant:
 	_check_world_cache()
 	if not _food_cached:
 		_food_cached = true
-		_food_val = game.spot("shop_a_001", [0.0, 0.36, 1.8], false) if not game.world.place("shop_a_001").is_empty() else null
+		if not game.world.place("shop_a_001").is_empty():
+			_food_val = game.spot("shop_a_001", [0.0, 0.36, 1.8], false)
+		elif not game.world.place("flat_shop_001").is_empty():
+			_food_val = game.spot("flat_shop_001", [0.0, 0.36, 1.8], false)
+		else:
+			_food_val = null
 	return _food_val
 
 

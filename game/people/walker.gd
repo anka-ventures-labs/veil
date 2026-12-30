@@ -262,6 +262,7 @@ func stride(dt: float) -> void:
 		want *= _room_slow
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before: Vector3 = global_position
+	var prev_leg: int = _leg
 	if _flight:
 		if not _flight.advance(self, dt): _flight = null
 	elif _shove.length_squared() > 0.0025:
@@ -281,10 +282,45 @@ func stride(dt: float) -> void:
 		_track = to
 		left -= sqrt(gap2)
 		_leg += 1
-	if path_size > 0 and _leg >= path_size: _path.clear()
+	if _aside.length_squared() > 0.0004:
+		var side_y: float = before.y + 1.0
+		if not game.clear(Vector3(_track.x, side_y, _track.z), Vector3(_track.x + _aside.x, side_y, _track.z + _aside.z)):
+			_aside = Vector3.ZERO
 	var at: Vector3 = _track + _aside
 	at.y = _track.y - _drop
 	if _speed > 0.01 or _last_floor == Vector3.INF or (away < 28.0 and _flight != null): at.y = _floor(at)
+	var step_h2: float = (at.x - before.x) * (at.x - before.x) + (at.z - before.z) * (at.z - before.z)
+	var door_paused := false
+	if step_h2 > 1e-6:
+		var blocked_door: Dictionary = game.doors.closed_between(before, at) if game.doors != null else {}
+		if not blocked_door.is_empty():
+			if game.doors.try_npc_open(blocked_door, self):
+				_track = before
+				_leg = prev_leg
+				_aside = Vector3.ZERO
+				_speed = 0.0
+				at = before
+				door_paused = true
+			else:
+				_track = before
+				_aside = Vector3.ZERO
+				_speed = 0.0
+				at = before
+				halt()
+		elif not has_steed and _flight == null and step_h2 > 0.0004 and away < 70.0:
+			var hit: Dictionary = game.ray(before + Vector3(0, 1.0, 0), at + Vector3(0, 1.0, 0), 1)
+			if not hit.is_empty() and absf(hit.normal.y) < 0.5 and not hit.collider.has_meta("prop"):
+				if _aside != Vector3.ZERO:
+					_aside = Vector3.ZERO
+					at = Vector3(_track.x, at.y, _track.z)
+					hit = game.ray(before + Vector3(0, 1.0, 0), at + Vector3(0, 1.0, 0), 1)
+				if not hit.is_empty() and absf(hit.normal.y) < 0.5 and not hit.collider.has_meta("prop"):
+					_track = before
+					_aside = Vector3.ZERO
+					_speed = 0.0
+					at = before
+					halt()
+	if not door_paused and path_size > 0 and _leg >= path_size: _path.clear()
 	if at != before: global_position = at
 	velocity = (at - before) / dt
 	var hx: float = velocity.x

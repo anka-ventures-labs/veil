@@ -177,6 +177,7 @@ func _dynamic_sig() -> int:
 		var tp: Vector3 = to.at
 		h = h * 31 + roundi(tp.x * 2.0) * 23 + roundi(tp.z * 2.0) * 29
 	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + game.state.stashes.size() * 37 + (1 if game.healing.su_closet_open() else 0)
+	h = h * 31 + (1 if game.healing.tea_at() != null else 0) + (2 if game.healing.inn_at() != null else 0) + (4 if game.healing.food_store_at() != null else 0) + (8 if _out else 0)
 	var tellers: Array = game.watch.tellers()
 	for w: Node3D in tellers:
 		var wp: Vector3 = w.global_position
@@ -320,24 +321,11 @@ func _draw() -> void:
 		if closet != null:
 			var ch: Vector2 = turn * Vector2(closet.x, closet.z)
 			if rect_6.has_point(ch): house(ch, 6.5)
-	var tea_at: Variant = game.healing.tea_at()
-	if tea_at != null:
-		var sh: Vector2 = turn * Vector2(tea_at.x, tea_at.z)
-		if rect_6.has_point(sh):
-			draw_circle(sh, 4.6, INK)
-			draw_circle(sh, 3.3, _TEA_COL)
-	var inn_at: Variant = game.healing.inn_at()
-	if inn_at != null:
-		var sh: Vector2 = turn * Vector2(inn_at.x, inn_at.z)
-		if rect_6.has_point(sh):
-			draw_circle(sh, 4.6, INK)
-			draw_circle(sh, 3.3, _INN_COL)
-	var food_at: Variant = game.healing.food_store_at()
-	if food_at != null:
-		var sh: Vector2 = turn * Vector2(food_at.x, food_at.z)
-		if rect_6.has_point(sh):
-			draw_circle(sh, 4.6, INK)
-			draw_circle(sh, 3.3, _FOOD_COL)
+	var svc_edge := Rect2(10.0, 10.0, size.x - 20.0, size.y - 20.0)
+	var in_town := not _out
+	_service_badge(game.healing.tea_at(), "T", _TEA_COL, me, mid, turn, svc_edge, in_town)
+	_service_badge(game.healing.inn_at(), "I", _INN_COL, me, mid, turn, svc_edge, in_town)
+	_service_badge(game.healing.food_store_at(), "F", _FOOD_COL, me, mid, turn, svc_edge, in_town)
 	# Where he could hide, close by; larger while they look for him.
 	var wanted: bool = game.watch.heat().level > 0
 	var hide_r := 5.2 if wanted else 3.4
@@ -395,3 +383,23 @@ func _draw() -> void:
 	draw_colored_polygon(_arrow_outer, INK)
 	draw_colored_polygon(_arrow_inner, Color.WHITE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(PAPER, 0.35), false, 2.0)
+
+
+func _service_badge(at: Variant, letter: String, hue: Color, me: Vector2, mid: Vector2, turn: Transform2D, edge: Rect2, in_town: bool) -> void:
+	if at == null: return
+	var wp := Vector2(at.x, at.z)
+	if not in_town and wp.distance_squared_to(me) > 78400.0: return
+	var q: Vector2 = turn * wp
+	var inside := edge.has_point(q)
+	if not inside:
+		var d := q - mid
+		var k := INF
+		if absf(d.x) > 0.01: k = minf(k, ((edge.end.x if d.x > 0.0 else edge.position.x) - mid.x) / d.x)
+		if absf(d.y) > 0.01: k = minf(k, ((edge.end.y if d.y > 0.0 else edge.position.y) - mid.y) / d.y)
+		q = mid + d * k
+	var r := 7.5 if inside else 6.0
+	var alpha := 1.0 if inside else 0.85
+	var col := Color(hue, alpha)
+	draw_circle(q, r, Color(INK, alpha * 0.94))
+	draw_arc(q, r, 0.0, TAU, 24, col, 1.8 if inside else 1.5, true)
+	txt(q + Vector2(0.0, 4.2), letter, 12.0, col, BOLD, 1)

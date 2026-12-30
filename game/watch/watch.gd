@@ -124,18 +124,19 @@ func setup(of: Node3D) -> void:
 func _shut_off(at: Vector3) -> bool: return Doors.shut_off(game, at)
 
 
-## Whether a spot is safely outside the player's immediate reach, closed room,
-## isolated tower, and current field of vision so a guard never pops in.
-func can_spawn_at(at: Vector3, min_dist := 30.0) -> bool:
+func _is_indoors(at: Vector3) -> bool:
+	return game.world.has_method("indoors") and (game.world.indoors(at + Vector3(0, 1.0, 0)) or game.world.indoors(at + Vector3(0, 0.35, 0)))
+
+
+func _room_of(at: Vector3) -> String:
+	if not game.world.has_method("indoors") or game.world.get("city") == null: return ""
+	var r: String = game.world.city.room_at(at + Vector3(0, 1.0, 0))
+	return r if r != "" else game.world.city.room_at(at + Vector3(0, 0.35, 0))
+
+
+func _in_view(at: Vector3) -> bool:
 	var p: Node3D = game.player
-	if p == null or p.gone: return true
-	var me: Vector3 = p.global_position
-	var d2: float = at.distance_squared_to(me)
-	if d2 < min_dist * min_dist: return false
-	# Never spawn onto an elevated roof or guard tower near the player.
-	if game.over(at) > 2.2 and (d2 < 3600.0 or (game.over(me) > 2.2 and climbs.same_top(me, at))): return false
-	# Never spawn inside a closed-door room near the player.
-	if game.world.has_method("indoors") and game.world.indoors(at) and d2 < 2500.0: return false
+	if p == null or p.gone: return false
 	var target: Vector3 = at + Vector3(0, 1.3, 0)
 	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var origin: Vector3 = cam.global_position if cam != null else p.eye()
@@ -145,7 +146,22 @@ func can_spawn_at(at: Vector3, min_dist := 30.0) -> bool:
 	var to: Vector3 = target - origin
 	var vis_d2: float = to.length_squared()
 	if vis_d2 < max_vis * max_vis and vis_d2 > 1e-6:
-		if view_fwd.dot(to / sqrt(vis_d2)) > fov_cos and game.clear(origin, target): return false
+		if view_fwd.dot(to / sqrt(vis_d2)) > fov_cos and game.clear(origin, target): return true
+	return false
+
+
+## Whether a spot is safely outside the player's immediate reach, closed room,
+## isolated tower, and current field of vision so a guard never pops in.
+func can_spawn_at(at: Vector3, min_dist := 30.0) -> bool:
+	if _is_indoors(at): return false
+	var p: Node3D = game.player
+	if p == null or p.gone: return true
+	var me: Vector3 = p.global_position
+	var d2: float = at.distance_squared_to(me)
+	if d2 < min_dist * min_dist: return false
+	# Never spawn onto an elevated roof, balcony, 2nd floor, or guard tower near the player.
+	if (game.over(at) > 2.2 or at.y > 2.2) and (d2 < 3600.0 or ((game.over(me) > 2.2 or me.y > 2.2) and climbs.same_top(me, at))): return false
+	if _in_view(at): return false
 	return true
 
 
@@ -215,13 +231,17 @@ func silence(drum: Dictionary) -> void:
 func settle() -> void:
 	var p: Node3D = game.player
 	var me: Vector3 = p.global_position if p != null and not p.gone else Vector3.INF
+	var me_room: String = _room_of(me) if me != Vector3.INF else ""
 	for g in guards:
 		if g.up() and g.visible and g.duty.kind in ["beat", "post"]:
 			var dest: Vector3 = game.ways.nearest(g._duty_place())
 			if me != Vector3.INF:
-				var close: bool = dest.distance_squared_to(me) < 196.0
+				var d2: float = dest.distance_squared_to(me)
+				var close: bool = d2 < 196.0
 				var same_tower: bool = game.over(dest) > 2.2 and game.over(me) > 2.2 and climbs.same_top(dest, me)
-				if close or same_tower: continue
+				var dest_in: bool = _is_indoors(dest)
+				var same_room: bool = dest_in and me_room != "" and _room_of(dest) == me_room
+				if close or same_tower or (dest_in and (d2 < 1600.0 or same_room or _in_view(dest))) or (not dest_in and not can_spawn_at(dest, 18.0)): continue
 			g.jump_to(dest)
 	_roster()
 
@@ -383,7 +403,7 @@ func _answer_talk() -> void:
 	if posts > 0 and extra.size() < 20:
 		var spots: Array = []
 		for m: Dictionary in game.marks.of("post"):
-			if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street" and can_spawn_at(m.at, 45.0): spots.append(m)
+			if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street" and not _is_indoors(m.at) and can_spawn_at(m.at, 45.0): spots.append(m)
 		if not spots.is_empty():
 			var m: Dictionary = spots[_rng.randi() % spots.size()]
 			var m_at: Vector3 = m.at
@@ -397,7 +417,7 @@ func _answer_talk() -> void:
 		for g in guards:
 			if g.duty.kind != "beat" or g.duty.tag != "city" or g.duty.has("extra") or not g.up() or not g.visible or g.mate == null: continue
 			var spawn_at: Vector3 = game.ways.nearest(g.global_position + Vector3(0.8, 0, 0.8))
-			if not can_spawn_at(spawn_at, 45.0): continue
+			if _is_indoors(spawn_at) or not can_spawn_at(spawn_at, 45.0): continue
 			var threes := false
 			var gid: Variant = g.duty.id
 			for o in guards:
@@ -833,7 +853,7 @@ func raise_city() -> void:
 ## of materializing beside the player. Prefers the barracks when out of view.
 func _reserve_origin(target: Vector3) -> Variant:
 	var home: Vector3 = game.ways.nearest(barracks)
-	if game.over(home) < 2.0 and not _shut_off(home) and can_spawn_at(home, 32.0):
+	if game.over(home) < 2.0 and not _shut_off(home) and not _is_indoors(home) and can_spawn_at(home, 32.0):
 		return home
 	var best: Variant = null
 	var best_score := INF
@@ -846,7 +866,7 @@ func _reserve_origin(target: Vector3) -> Variant:
 		if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street": candidates.append(m.at)
 	for raw: Vector3 in candidates:
 		var spot: Vector3 = game.ways.nearest(raw)
-		if game.over(spot) >= 1.8 or _shut_off(spot): continue
+		if game.over(spot) >= 1.8 or _shut_off(spot) or _is_indoors(spot): continue
 		if not can_spawn_at(spot, 36.0): continue
 		var d: float = spot.distance_to(target)
 		if d < 28.0: continue
@@ -873,7 +893,7 @@ func _turn_out(men: int, at: Vector3) -> void:
 	var actively_hunted: bool = hunted()
 	for i in need:
 		var slot: Vector3 = game.ways.nearest(base + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5))
-		if game.over(slot) >= 2.0 or not can_spawn_at(slot, 30.0): slot = base
+		if game.over(slot) >= 2.0 or _is_indoors(slot) or not can_spawn_at(slot, 30.0): slot = base
 		var g := _enlist({"kind": "reserve"}, slot, i % 2 == 0, i == 0)
 		if first == null: first = g
 		else: g.mate = first
