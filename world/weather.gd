@@ -9,6 +9,9 @@ var roofs := GPUParticlesCollisionHeightField3D.new()
 var _smoke: Array[GPUParticles3D] = []
 var _haze := StandardMaterial3D.new()
 var _sand: GPUParticles3D
+var _smoke_range := 110.0
+var _smoke_eye := Vector3.INF
+var _smoke_stoves := -1.0
 
 
 func setup() -> void:
@@ -32,7 +35,7 @@ func setup() -> void:
 	water.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	streak.material = water
-	rain.amount = 8000
+	rain.amount = 3500
 	rain.lifetime = 2.4
 	rain.process_material = fall
 	rain.draw_pass_1 = streak
@@ -42,7 +45,7 @@ func setup() -> void:
 	rain.emitting = false
 	add_child(rain)
 	roofs.size = Vector3(AROUND * 1.3, 40.0, AROUND * 1.3)
-	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
 	roofs.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	roofs.visible = false
 	add_child(roofs)
@@ -52,7 +55,7 @@ func setup() -> void:
 func add_smoke(at: Vector3, seed_value: int) -> void:
 	if _smoke.is_empty(): _dress_smoke()
 	var node := GPUParticles3D.new()
-	node.amount = 22
+	node.amount = 14
 	node.lifetime = 11.0
 	node.preprocess = 11.0
 	node.use_fixed_seed = true
@@ -63,9 +66,11 @@ func add_smoke(at: Vector3, seed_value: int) -> void:
 	node.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(22, 14, 14))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	node.visibility_range_end = 170.0
-	node.visibility_range_end_margin = 30.0
+	node.visibility_range_end = _smoke_range
+	node.visibility_range_end_margin = 20.0
 	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	node.emitting = false
+	node.visible = false
 	add_child(node)
 	_smoke.append(node)
 
@@ -117,6 +122,15 @@ func dust(most: float) -> void:
 	add_child(_sand)
 
 
+func set_quality(level: int) -> void:
+	rain.amount = [2000, 3500, 6000, 8000][level]
+	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256 if level < 2 else GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	_smoke_range = [80.0, 110.0, 145.0, 170.0][level]
+	for node in _smoke:
+		node.visibility_range_end = _smoke_range
+	_smoke_eye = Vector3.INF
+
+
 func update(eye: Vector3, amount: float, stoves: float, blowing := 0.0) -> void:
 	if _sand:
 		_sand.emitting = blowing > 0.08
@@ -134,9 +148,18 @@ func update(eye: Vector3, amount: float, stoves: float, blowing := 0.0) -> void:
 		# Moved in steps, for each move draws the roofs again.
 		var step := (eye / 6.0).round() * 6.0
 		if not roofs.global_position.is_equal_approx(step): roofs.global_position = step
-	for node in _smoke:
-		node.visible = stoves > 0.05
-		node.amount_ratio = clampf(stoves, 0.1, 1.0)
+	if _smoke.is_empty(): return
+	var stoves_on := stoves > 0.05
+	if _smoke_eye == Vector3.INF or eye.distance_squared_to(_smoke_eye) > 36.0 or absf(stoves - _smoke_stoves) > 0.01 or (not stoves_on and _smoke_stoves > 0.05):
+		_smoke_eye = eye
+		_smoke_stoves = stoves
+		var max_d2 := (_smoke_range + 22.0) * (_smoke_range + 22.0)
+		var ratio := clampf(stoves, 0.1, 1.0)
+		for node in _smoke:
+			var near := stoves_on and eye.distance_squared_to(node.position) <= max_d2
+			node.visible = near
+			node.emitting = near
+			if near: node.amount_ratio = ratio
 
 
 func _dress_smoke() -> void:
@@ -173,11 +196,8 @@ func _dress_smoke() -> void:
 	_haze.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	_haze.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	_haze.albedo_color = Color(0.9, 0.9, 0.93)
-	# Proximity fade triggers a full-screen MSAA depth resolve in WebGL 2; chimney
-	# plumes rise in open air above rooftops where soft depth fade is unneeded.
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		_haze.proximity_fade_enabled = true
-		_haze.proximity_fade_distance = 1.2
+	# Proximity fade triggers a full-screen depth texture resolve; chimney plumes
+	# rise in open air above rooftops where soft depth fade is unneeded.
 
 
 func _puff() -> QuadMesh:

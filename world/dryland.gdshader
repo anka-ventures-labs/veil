@@ -100,9 +100,11 @@ void fragment() {
 
 	// Clay where water has stood: paler, cracked.
 	float pan = smoothstep(0.45, 0.8, c.g + (mid - 0.5) * 0.5);
-	Lay crack = lay_read(lay[1], p * 1.7, dx * 1.7, dy * 1.7);
-	albedo = mix(albedo, DRY_CLAY * 1.12 * grey(crack.albedo) / 0.170, pan * 0.40);
-	bump = mix(bump, vec3(crack.relief.x * 2.0 - 1.0, 0.0, 1.0 - crack.relief.y * 2.0), pan);
+	if (pan > 0.005) {
+		Lay crack = lay_read(lay[1], p * 1.7, dx * 1.7, dy * 1.7);
+		albedo = mix(albedo, DRY_CLAY * 1.12 * grey(crack.albedo) / 0.170, pan * 0.40);
+		bump = mix(bump, vec3(crack.relief.x * 2.0 - 1.0, 0.0, 1.0 - crack.relief.y * 2.0), pan);
+	}
 
 	// The bed of the river: washed stones, grey and round.
 	if (c.a > 0.03) {
@@ -116,16 +118,18 @@ void fragment() {
 	}
 
 	// Feet, hooves and wheels: dust, and two ruts where a road is.
-	Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
 	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.35 + (mid - 0.5) * 0.2);
-	vec3 dust = mix(DRY_CLAY, vec3(grey(DRY_CLAY)), 0.18) * 1.04 * grey(bare.albedo) / 0.135 * mix(0.9, 1.1, wide);
-	// Darker where beasts have stood and water was thrown, with chaff and small stones trodden in.
-	float stale = smoothstep(0.46, 0.68, surface_cloud(p * 0.075 + 51.0) * 0.6 + broad * 0.4);
-	dust *= mix(vec3(1.0), vec3(0.70, 0.67, 0.64), stale * 0.8);
-	dust = mix(dust, DRY_STONES * grey(path.albedo) / 0.190 * 1.15, pebble * 0.45 * (1.0 - smoothstep(0.02, 0.1, grain)) * smoothstep(0.4, 0.6, mid));
-	dust = mix(dust, vec3(0.42, 0.33, 0.17), smoothstep(0.70, 0.80, surface_noise(p * 11.0)) * smoothstep(0.52, 0.66, surface_cloud(p * 0.19 + 70.0)) * 0.35 * (1.0 - smoothstep(0.01, 0.05, grain)));
-	albedo = mix(albedo, dust, trod);
-	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod);
+	if (trod > 0.005) {
+		Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
+		vec3 dust = mix(DRY_CLAY, vec3(grey(DRY_CLAY)), 0.18) * 1.04 * grey(bare.albedo) / 0.135 * mix(0.9, 1.1, wide);
+		// Darker where beasts have stood and water was thrown, with chaff and small stones trodden in.
+		float stale = smoothstep(0.46, 0.68, surface_cloud(p * 0.075 + 51.0) * 0.6 + broad * 0.4);
+		dust *= mix(vec3(1.0), vec3(0.70, 0.67, 0.64), stale * 0.8);
+		dust = mix(dust, DRY_STONES * grey(path.albedo) / 0.190 * 1.15, pebble * 0.45 * (1.0 - smoothstep(0.02, 0.1, grain)) * smoothstep(0.4, 0.6, mid));
+		dust = mix(dust, vec3(0.42, 0.33, 0.17), smoothstep(0.70, 0.80, surface_noise(p * 11.0)) * smoothstep(0.52, 0.66, surface_cloud(p * 0.19 + 70.0)) * 0.35 * (1.0 - smoothstep(0.01, 0.05, grain)));
+		albedo = mix(albedo, dust, trod);
+		bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod);
+	}
 
 	// Sand, thin in the lee of every stone and deep on the dunes.
 	float deep = smoothstep(0.30, 0.75, c.r + (mid - 0.5) * 0.35 + (fine - 0.5) * 0.25 - (path.relief.a - 0.6) * 0.35 * (1.0 - smoothstep(0.7, 0.95, c.r))) * (1.0 - trod * 0.8);

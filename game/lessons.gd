@@ -62,13 +62,20 @@ func _now(word: String) -> bool:
 		"running": return p.running
 		"climbed": return p.doing == "mantle" or _did.has("jump")
 		"empty": return p.armed and game.rifle.gun.count() <= 2 and game.rifle.spare() > 0
-		"watched": return game.watch.watchers.any(func(g: Node3D) -> bool: return is_instance_valid(g) and g.up() and g.meter > 0.08)
+		"watched":
+			for g: Node3D in game.watch.watchers:
+				if is_instance_valid(g) and g.up() and g.meter > 0.08: return true
+			return false
 		"hunted": return game.watch.hunted()
 		"behind":
 			var grip: Dictionary = game.reach.grip
 			return grip.has("who") and is_instance_valid(grip.who) and grip.who.is_in_group("watch") and grip.get("how","")=="" and not game.watch.hunted()
 		"unaware_guard":
-			return not game.watch.hunted() and game.around(p.global_position, 18.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up() and not o.active())
+			if game.watch.hunted(): return false
+			var pp: Vector3 = p.global_position
+			for g: Node3D in game.watch.guards:
+				if g.visible and g.up() and not g.active() and g.global_position.distance_squared_to(pp) <= 324.0: return true
+			return false
 		"offer": return not game.reach.use.is_empty()
 		"hurt": return game.state.health < game.state.full() * 0.6 and game.healing.best() != ""
 		"open": return game.fight.open() != null
@@ -83,7 +90,11 @@ func _now(word: String) -> bool:
 		"lock": return game.reach.use.get("label", "") == "Pick the lock"
 		"down_body": return game.reach.use.get("label", "") == "Search the body"
 		"body": return p.carrying != null
-		"guard": return game.around(p.global_position, 16.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up())
+		"guard":
+			var pp: Vector3 = p.global_position
+			for g: Node3D in game.watch.guards:
+				if g.visible and g.up() and g.global_position.distance_squared_to(pp) <= 256.0: return true
+			return false
 		"target": return not game.guide.target().is_empty()
 	return _did.has(word) or game.riding.now(word)
 

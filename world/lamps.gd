@@ -17,15 +17,20 @@ const SHELL := 1 << 9
 
 var records: Array[Dictionary] = []
 ## Lights in use, and how many of those throw shadows.
-var most := 40
-var shadowed := 8
+var most := 12
+var shadowed := 2
 var night := 0.0
+var _fade_near := 44.0
+var _fade_far := 58.0
 
 var _grid := {}
 var _pool: Array[OmniLight3D] = []
 var _holds: Array[int] = []
 var _clock := 0.0
 var _time := 0.0
+var _deal_eye := Vector3.INF
+var _deal_hour := -99.0
+var _deal_night := -1.0
 
 
 ## Lanterns this near one another on one string or house front share a light.
@@ -75,9 +80,14 @@ func burning(lamp: Dictionary, hour: float) -> float:
 
 
 ## soft: shadows widen with distance, as a lantern's do, for 3 ms on a laptop.
-func reset(count: int, with_shadow: int, soft := true) -> void:
+func reset(count: int, with_shadow: int, soft := false, reach_scale := 1.0) -> void:
 	most = count
 	shadowed = with_shadow
+	_fade_near = 44.0 * reach_scale
+	_fade_far = 58.0 * reach_scale
+	_deal_eye = Vector3.INF
+	_deal_hour = -99.0
+	_deal_night = -1.0
 	for light in _pool: light.queue_free()
 	_pool.clear()
 	_holds.clear()
@@ -88,7 +98,8 @@ func reset(count: int, with_shadow: int, soft := true) -> void:
 		light.omni_attenuation = 1.25
 		light.light_specular = 0.5
 		light.light_size = 0.12 if soft else 0.0
-		light.shadow_enabled = i < shadowed
+		light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		light.shadow_enabled = false
 		light.shadow_caster_mask &= ~SHELL
 		light.shadow_bias = 0.06
 		light.visible = false
@@ -100,24 +111,30 @@ func reset(count: int, with_shadow: int, soft := true) -> void:
 func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 	_time += delta
 	_clock -= delta
-	if _clock <= 0.0:
-		_clock = 0.2
-		_deal(eye, ahead, hour)
+	if _clock <= 0.0 or delta == 0.0:
+		_clock = 0.25
+		if delta == 0.0 or night > 0.02 or _deal_night > 0.02 or eye.distance_squared_to(_deal_eye) > 9.0 or absf(hour - _deal_hour) > 0.05:
+			_deal_eye = eye
+			_deal_hour = hour
+			_deal_night = night
+			_deal(eye, ahead, hour)
+	var flame_on := smoothstep(0.02, 0.3, night)
+	var step := delta * 3.0
 	for i in _pool.size():
 		var light := _pool[i]
 		var k := _holds[i]
+		if k < 0 and not light.visible: continue
 		var want := 0.0
 		if k >= 0:
 			var lamp := records[k]
 			var far := eye.distance_to(lamp.at)
 			var window: bool = lamp.get("kind", "") == "window"
-			want = burning(lamp, hour) * (1.0 if window else smoothstep(0.02, 0.3, night)) * (1.0 - smoothstep(62.0, 78.0, far))
+			want = burning(lamp, hour) * (1.0 if window else flame_on) * (1.0 - smoothstep(_fade_near, _fade_far, far))
 			# A flame in a paper lantern breathes; it does not flicker.
 			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
 			want *= (1.5 if window else POWER) * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
-		light.light_energy = move_toward(light.light_energy, want, delta * 3.0)
+		light.light_energy = want if delta == 0.0 else move_toward(light.light_energy, want, step)
 		light.visible = light.light_energy > 0.004
-		if k < 0 and not light.visible: continue
 
 
 func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
@@ -152,7 +169,11 @@ func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 		_holds[i] = k
 		_pool[i].position = records[k].at
 		var kind: String = records[k].get("kind", "")
-		_pool[i].light_color = WINDOW if kind == "window" else FLAME
+		var is_window := kind == "window"
+		_pool[i].light_color = WINDOW if is_window else FLAME
+		# Diffuse daylight through window paper needs no dynamic shadow map;
+		# reserve shadowed slots for flame lanterns/lamps.
+		_pool[i].shadow_enabled = i < shadowed and not is_window
 		# Few lights throw shadows: one in a room that spilled would come through its walls.
 		_pool[i].omni_range = float(records[k].reach) * (SPILL if kind == "lanterns" else 1.0)
 

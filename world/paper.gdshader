@@ -47,19 +47,23 @@ void fragment() {
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.0;
 	// Light through from behind: day sky is little, a lamp is warm and falls off up the pane.
-	float level = fract(seed * 91.7);
-	bool dark = lamp <= 0.0 && !silk && fract(seed * 47.3) < 0.38;
-	float lit = silk ? 0.42 + 0.16 * level : lamp > 0.0 ? 0.34 + 0.12 * level : (dark ? 0.008 : 0.05 + 0.27 * level * level);
-	vec3 warm = mix(vec3(1.0, 0.36, 0.075), vec3(1.0, 0.47, 0.15), fract(seed * 13.1));
-	if (silk) warm = vec3(1.0, 0.13, 0.035);
-	float shade = 1.0;
-	if (!silk) {
-		// What stands behind: soft uprights and a shelf line, one sill to look over.
-		float things = smoothstep(0.42, 0.62, cloud(vec2(UV.x * 1.9 + seed * 60.0, UV.y * 0.55 + seed * 9.0)));
-		shade = mix(1.0, 0.42, things * (lamp > 0.0 ? 0.0 : 1.0));
-		shade *= 0.72 + 0.5 * cloud(vec2(UV.x * 0.8 + seed * 20.0, UV.y * 1.1));
+	if (veil_night > 0.001) {
+		float level = fract(seed * 91.7);
+		bool dark = lamp <= 0.0 && !silk && fract(seed * 47.3) < 0.38;
+		float lit = silk ? 0.42 + 0.16 * level : lamp > 0.0 ? 0.34 + 0.12 * level : (dark ? 0.008 : 0.05 + 0.27 * level * level);
+		vec3 warm = mix(vec3(1.0, 0.36, 0.075), vec3(1.0, 0.47, 0.15), fract(seed * 13.1));
+		if (silk) warm = vec3(1.0, 0.13, 0.035);
+		float shade = 1.0;
+		if (!silk) {
+			// What stands behind: soft uprights and a shelf line, one sill to look over.
+			float things = smoothstep(0.42, 0.62, cloud(vec2(UV.x * 1.9 + seed * 60.0, UV.y * 0.55 + seed * 9.0)));
+			shade = mix(1.0, 0.42, things * (lamp > 0.0 ? 0.0 : 1.0));
+			shade *= 0.72 + 0.5 * cloud(vec2(UV.x * 0.8 + seed * 20.0, UV.y * 1.1));
+		}
+		shade *= 0.82 + 0.3 * fibre;
+		EMISSION = warm * lit * shade * glow * veil_night;
+	} else {
+		EMISSION = vec3(0.0);
 	}
-	shade *= 0.82 + 0.3 * fibre;
-	EMISSION = warm * lit * shade * glow * veil_night;
 	BACKLIGHT = silk ? vec3(0.10, 0.008, 0.004) : vec3(0.10, 0.075, 0.045);
 }

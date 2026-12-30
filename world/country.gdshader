@@ -118,7 +118,6 @@ void fragment() {
 	float close = 1.0 - smoothstep(3.0, 34.0, out_ + (broad - 0.5) * 16.0);
 
 	Lay bare = loess(lay[0], lay[1], p, dx, dy, broad);
-	vec3 street = bare.albedo * mix(0.86, 1.1, surface_cloud(p * 0.45 + 17.0));
 	float rubbed = grey(bare.albedo) / 0.150;
 	vec3 bump = vec3((bare.relief.x * 2.0 - 1.0), 0.0, -(bare.relief.y * 2.0 - 1.0));
 	float roughness = bare.relief.z;
@@ -126,9 +125,12 @@ void fragment() {
 
 	// Dry grass and earth, as it lies where nobody ploughs.
 	vec3 albedo = vec3(0.205, 0.163, 0.114) * mix(0.78, 1.18, wide) * mix(0.9, 1.1, mid) * mix(1.0, rubbed, 0.8);
-	vec3 straw = vec3(0.215, 0.172, 0.102) * mix(0.72, 1.2, specks) * mix(0.75, 1.15, surface_noise(p * 9.0));
+	vec3 straw = vec3(0.215, 0.172, 0.102) * mix(0.72, 1.2, specks);
 	float grassy = smoothstep(0.36, 0.62, mid * 0.6 + fine * 0.4) * (1.0 - c.b);
-	albedo = mix(albedo, straw, grassy * 0.7);
+	if (grassy > 0.005) {
+		straw *= mix(0.75, 1.15, surface_noise(p * 9.0));
+		albedo = mix(albedo, straw, grassy * 0.7);
+	}
 
 	// Ploughland, its strips the same as those of the hills beyond.
 	float held = smoothstep(0.35, 0.65, c.g + (mid - 0.5) * 0.4);
@@ -234,11 +236,14 @@ void fragment() {
 
 	// Feet and wheels: pale dust, hard and bare.
 	float trod = smoothstep(0.30, 0.62, c.b + (fine - 0.5) * 0.45 + (mid - 0.5) * 0.2) * (1.0 - smoothstep(0.6, 1.1, upright));
-	vec3 dust = street * mix(1.0, 1.16, c.b);
-	albedo = mix(albedo, dust, trod * (1.0 - rock * 0.6));
-	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod * (1.0 - rock));
-	albedo = mix(albedo, street, close * (1.0 - rock));
-	bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), close * (1.0 - rock));
+	if (trod > 0.005 || close > 0.005) {
+		vec3 street = bare.albedo * mix(0.86, 1.1, surface_cloud(p * 0.45 + 17.0));
+		vec3 dust = street * mix(1.0, 1.16, c.b);
+		albedo = mix(albedo, dust, trod * (1.0 - rock * 0.6));
+		bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), trod * (1.0 - rock));
+		albedo = mix(albedo, street, close * (1.0 - rock));
+		bump = mix(bump, vec3(bare.relief.x * 2.0 - 1.0, 0.0, 1.0 - bare.relief.y * 2.0), close * (1.0 - rock));
+	}
 
 	vec4 env = anka_field(at);
 	float nook = 1.0 - smoothstep(0.35, 0.8, env.x);

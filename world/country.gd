@@ -31,7 +31,13 @@ var _pieces: Array = []
 var _levels: Array[ArrayMesh] = []
 var _from := Vector3.INF
 var _zoom := 1.0
+var _near: Array[float] = [48.0, 150.0, 380.0]
+var _shadow_dist := 110.0
 static var _read := {}
+
+
+static func clear_cache() -> void:
+	_read.clear()
 
 
 ## Another land than the first: {folder, reach, town, shader}, boxes as x, z, width, depth.
@@ -154,9 +160,21 @@ func _draw() -> void:
 		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
 		var square := Rect2(corner, Vector2(SIDE, SIDE))
-		_pieces.append([node, square, -1, square.intersects(town)])
+		_pieces.append([node, square, -1, square.intersects(town), false])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
+
+
+func set_quality(level: int, shadow_dist: float) -> void:
+	_shadow_dist = shadow_dist
+	const TIERS := [
+		[32.0, 95.0, 240.0],
+		[40.0, 125.0, 300.0],
+		[48.0, 150.0, 380.0],
+		[56.0, 180.0, 420.0],
+	]
+	_near.assign(TIERS[level])
+	_from = Vector3.INF
 
 
 ## One square of ground: the eye's distance picks how fine.
@@ -169,16 +187,20 @@ func update(eye: Vector3) -> void:
 		var away := q.distance_to(q.clamp(box.position, box.end)) / _zoom
 		var level := 3
 		for k in 3:
-			if away < NEAR[k]:
+			if away < _near[k]:
 				level = k
 				break
 		# The town's edge lies on the grid of two metres and not on that of four.
 		if piece[3]: level = mini(level, 1)
-		if level == piece[2]: continue
-		piece[2] = level
+		var want_shadow := level <= 1 and away < _shadow_dist
+		if level == piece[2] and want_shadow == piece[4]: continue
 		var node := piece[0] as MeshInstance3D
-		node.mesh = _levels[level]
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level <= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if level != piece[2]:
+			piece[2] = level
+			node.mesh = _levels[level]
+		if want_shadow != piece[4]:
+			piece[4] = want_shadow
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func zoom(factor: float) -> void:

@@ -47,6 +47,8 @@ var _sites := {}
 var _open := {}
 var _files := {}
 var _warned := -99.0
+var _tick_buf: Array[Node3D] = []
+var _field_counts := {}
 ## Nobody comes out, until the next hour that is slept or waited through.
 var shut := false
 
@@ -411,12 +413,15 @@ func nearest_guard(at: Vector3) -> Node3D:
 
 func tick(dt: float) -> void:
 	_turn += 1
-	# A decision can dismiss a neighbour. Keep the original order and leave
-	# think_time to Civilian's separate brawl clock.
-	for p: Townsman in people.duplicate():
+	# A decision can dismiss a neighbour. Reuse a scratch array to preserve
+	# iteration order without a per-frame heap copy.
+	_tick_buf.assign(people)
+	for p: Townsman in _tick_buf:
+		if not is_instance_valid(p) or p.is_queued_for_deletion(): continue
 		p.stride(dt)
-		var every := 14 if p.away < 60.0 else 50
+		var every: int = 18 if p.away < 45.0 else (45 if p.away < 95.0 else 90)
 		if (_turn + p.id) % every == 0: p.think(every * dt)
+	_tick_buf.clear()
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 1.0
@@ -434,23 +439,29 @@ func tick(dt: float) -> void:
 func _even_out() -> void:
 	if shut: return
 	var each := shares()
+	_field_counts.clear()
+	for p: Townsman in people:
+		if p.up() and (p.mood == Townsman.Mood.OUT or p.mood == Townsman.Mood.BUSY):
+			var pfid: String = p.field.get("id", "")
+			if pfid != "": _field_counts[pfid] = int(_field_counts.get(pfid, 0)) + 1
 	var gap := 0
 	var where := {}
 	for f: Dictionary in fields:
-		_open_sites(f, each[f.id])
-		var short: int = each[f.id] - _count(f)
+		var fid: String = f.id
+		_open_sites(f, each[fid])
+		var short: int = int(each[fid]) - int(_field_counts.get(fid, 0))
 		if short > gap:
 			gap = short
 			where = f
 		elif short < -1:
-			var fid: String = f.id
-			for p: Node3D in people.duplicate():
-				if p.up() and p.field.get("id", "") == fid and (p.mood == p.Mood.BUSY or p.mood == p.Mood.OUT):
+			for i in range(people.size() - 1, -1, -1):
+				var p: Townsman = people[i]
+				if p.up() and p.field.get("id", "") == fid and (p.mood == Townsman.Mood.BUSY or p.mood == Townsman.Mood.OUT):
 					if p.away > 60.0 and not in_view(p.global_position):
 						dismiss(p)
 						short += 1
 						if short >= 0: break
-					elif p.mood == p.Mood.BUSY and p.site.is_empty():
+					elif p.mood == Townsman.Mood.BUSY and p.site.is_empty():
 						p.leave()
 						break
 	for _k in mini(gap, 3): _bring(where, false)
@@ -478,6 +489,8 @@ func _notice() -> void:
 	var p: Node3D = game.player
 	var p_pos: Vector3 = p.global_position
 	var here: int = standing(p_pos)
+	var bodies_rows: Array = game.bodies.rows
+	if (p.gone or p.hidden) and here < 3 and bodies_rows.is_empty(): return
 	if not p.gone and not p.hidden:
 		var far: float = 16.0 if p.carrying or p.taking else minf(16.0, game.disguise.shown())
 		var seen_one := false

@@ -9,6 +9,9 @@ const DENSE := ["pine", "juniper", "bamboo"]
 
 var leaves: MultiMeshInstance3D
 var _country: Country
+var _shadow_nodes: Array = []
+var _plant_nodes: Array = []
+var _quality := 2
 
 
 func build(plan: Dictionary, field: Field, country: Country) -> void:
@@ -19,15 +22,19 @@ func build(plan: Dictionary, field: Field, country: Country) -> void:
 	var body := StaticBody3D.new()
 	body.collision_mask = 0
 	body.set_meta("stuff", "wood")
+	var stems := {}
 	for t: Dictionary in plan.trees:
 		var at := Vector3(t.at[0], t.at[1], t.at[2])
-		records.append({"kind": t.species, "variant": int(t.variant), "at": at, "yaw": t.yaw, "scale": t.size})
+		var v := int(t.variant)
+		records.append({"kind": t.species, "variant": v, "at": at, "yaw": t.yaw, "scale": t.size})
+		var which := Trees.key(t.species, v)
+		if not stems.has(which): stems[which] = Trees.solid(t.species, v)
 		var stem := CollisionShape3D.new()
-		stem.shape = Trees.solid(t.species, int(t.variant))
+		stem.shape = stems[which]
 		stem.position = at + Vector3.UP * 1.2
 		body.add_child(stem)
 		if t.species in DENSE:
-			var row := Trees.row(t.species, int(t.variant))
+			var row := Trees.row(t.species, v)
 			var tall: float = row.height * t.size
 			crowns.append_array([at.x, at.y + tall * (0.12 if t.species != "pine" else 0.45), at.z, at.y + tall, row.spread * t.size * 0.42])
 	add_child(body)
@@ -42,6 +49,36 @@ func build(plan: Dictionary, field: Field, country: Country) -> void:
 	Trees.scatter(self, records)
 	leaves = Trees.drift()
 	add_child(leaves)
+	_index_nodes()
+
+
+func _index_nodes() -> void:
+	_shadow_nodes.clear()
+	_plant_nodes.clear()
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children(): stack.append(c)
+		if not (n is MultiMeshInstance3D) or n == leaves: continue
+		var mm := n as MultiMeshInstance3D
+		if mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			_shadow_nodes.append([mm, mm.visibility_range_end])
+		elif mm.visibility_range_end > 0.0 and mm.name.begins_with("@"):
+			_plant_nodes.append([mm, mm.visibility_range_end])
+
+
+func set_quality(level: int, shadow_dist: float) -> void:
+	_quality = level
+	var shade_cap := shadow_dist + 32.0
+	for entry: Array in _shadow_nodes:
+		var mm: MultiMeshInstance3D = entry[0]
+		mm.visibility_range_end = minf(float(entry[1]), shade_cap)
+	var plant_scale: float = [0.60, 0.80, 1.0, 1.15][level]
+	for entry: Array in _plant_nodes:
+		var mm: MultiMeshInstance3D = entry[0]
+		mm.visibility_range_end = float(entry[1]) * plant_scale
+	if leaves:
+		leaves.visible = level > 0
 
 
 ## The wood on the hill: [x, y, z, yaw, size, variant] by species. A body
@@ -75,7 +112,11 @@ func _wood(wood: Dictionary, crowns: PackedFloat32Array) -> void:
 
 ## Leaves blow about the eye, on the ground under it.
 func update(eye: Vector3) -> void:
+	if _quality == 0:
+		if leaves: leaves.visible = false
+		return
 	var floor_ := _country.height(eye.x, eye.z)
 	leaves.visible = eye.y - floor_ < 9.0
+	if not leaves.visible: return
 	var n := _country.normal(eye.x, eye.z, 3.0)
 	Trees.gather(leaves, Vector3(eye.x, floor_, eye.z), Vector2(-n.x, -n.z) / n.y)

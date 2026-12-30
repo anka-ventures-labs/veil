@@ -87,11 +87,19 @@ static func top(way: Dictionary) -> Vector3:
 
 ## May this man go up, or are enough on their way?
 func claim(g: Node3D, way: Dictionary) -> bool:
-	var men: Array = _claims.get(way.key, []).filter(func(o: Variant) -> bool: return is_instance_valid(o) and o != g and o.up() and (o.bound_up(way.key) or (o.active() and way_to(o.global_position).get("key", "") == way.key)))
+	var raw: Array = _claims.get(way.key, [])
+	var men: Array = []
+	for o: Variant in raw:
+		if is_instance_valid(o) and o != g and o.up() and (o.bound_up(way.key) or (o.active() and way_to(o.global_position).get("key", "") == way.key)):
+			men.append(o)
 	_claims[way.key] = men
 	if men.size() >= PARTY: return false
 	# Bowmen are worth more below, while there is a blade to send.
-	if g.ranged and game.watch.guards.any(func(o: Node3D) -> bool: return o != g and not o.ranged and o.up() and o.visible and o.active() and o.global_position.distance_to(way.at) < 45.0): return false
+	if g.ranged:
+		var wat: Vector3 = way.at
+		for o: Node3D in game.watch.guards:
+			if o != g and not o.ranged and o.up() and o.visible and o.active() and o.global_position.distance_squared_to(wat) < 2025.0:
+				return false
 	men.append(g)
 	return true
 
@@ -100,8 +108,14 @@ func claim(g: Node3D, way: Dictionary) -> bool:
 func clear_for(g: Node3D, way: Dictionary) -> bool:
 	if _rest.get(str(way.at.round()), 0.0) > game.state.elapsed: return false
 	var p: Node3D = game.player
-	if p.doing == "ladder" and Vector2(p.global_position.x - way.at.x, p.global_position.z - way.at.z).length() < 2.0: return false
-	return not game.watch.guards.any(func(o: Node3D) -> bool: return o != g and o.climbing != null and not o.rungs.is_empty() and o.rungs.at.distance_to(way.at) < 1.5)
+	var wat: Vector3 = way.at
+	var dx: float = p.global_position.x - wat.x
+	var dz: float = p.global_position.z - wat.z
+	if p.doing == "ladder" and dx * dx + dz * dz < 4.0: return false
+	for o: Node3D in game.watch.guards:
+		if o != g and o.climbing != null and not o.rungs.is_empty() and o.rungs.at.distance_squared_to(wat) < 2.25:
+			return false
+	return true
 
 
 func fell(way: Dictionary) -> void:

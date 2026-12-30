@@ -53,6 +53,11 @@ var _random := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
 var _air_bus := -1
 var _echo_on := false
+var _wall_dirs: Array[Vector3] = []
+var _was_muted := false
+var _evict_clock := 0.0
+var _echo_dirty := true
+var _last_muffle := -1.0
 
 
 func _ready() -> void:
@@ -63,11 +68,11 @@ func _ready() -> void:
 	make_buses()
 	_voices.setup(bank, 26)
 	add_child(_voices)
-	# On desktop, read all 27 MB now so disk latency never delays a cue.
-	# On Web, town.bin already lives in Emscripten MEMFS RAM; load streams on demand.
-	if not OS.has_feature("web"):
-		for name: String in bank.clips:
-			for i in bank.clips[name].size(): bank.stream(name, i)
+	_wall_dirs.resize(8)
+	for i in 8:
+		_wall_dirs[i] = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 30.0
+	# Streams are loaded lazily on demand from the open town.bin handle on both
+	# desktop and web, saving ~28 MB RAM and startup I/O stalls.
 
 
 ## Call once the world is built.
@@ -85,6 +90,7 @@ func leave_world() -> void:
 	world = null
 	if town: town.queue_free()
 	town = null
+	_evict_unused_streams(true)
 
 
 ## `eye` is where the player's head is. Everything is placed against it.
@@ -93,18 +99,83 @@ func update(eye: Transform3D, delta: float) -> void:
 	_driven = Engine.get_process_frames()
 	ear = eye.origin
 	_voices.listener = ear
+	var muted := AudioServer.is_bus_mute(0)
+	if muted:
+		if not _was_muted:
+			_was_muted = true
+			if _air_bus > 0 and _echo_on:
+				_echo_on = false
+				AudioServer.set_bus_effect_enabled(_air_bus, 0, false)
+			for name: String in _held: _held[name].bed.stop()
+			if town: town.silence()
+		if not _later.is_empty():
+			var i := _later.size() - 1
+			while i >= 0:
+				_later[i][0] -= delta
+				if _later[i][0] <= 0.0: _later.remove_at(i)
+				i -= 1
+		return
+	if _was_muted:
+		_was_muted = false
+		_echo_dirty = true
 	inside = world != null and world.has_method("indoors") and world.indoors(ear)
-	stunned = move_toward(stunned, 0.0, delta * 7.0)
-	Outdoors.muffle(0.62 if inside else 0.0, delta, 5.0)
+	if stunned > 0.0: stunned = move_toward(stunned, 0.0, delta * 7.0)
+	var want_muffle := 0.62 if inside else 0.0
+	if absf(want_muffle - _last_muffle) > 0.001 or _last_muffle < 0.0:
+		Outdoors.muffle(want_muffle, delta, 5.0)
+		_last_muffle = lerpf(_last_muffle if _last_muffle >= 0.0 else want_muffle, want_muffle, 1.0 - exp(-delta * 5.0))
 	_listen_to_walls(delta)
 	if not _later.is_empty():
-		for row: Array in _later.duplicate():
+		var i := _later.size() - 1
+		while i >= 0:
+			var row := _later[i]
 			row[0] -= delta
-			if row[0] > 0.0: continue
-			_later.erase(row)
-			_sound(row[1], row[2], row[3], row[4])
-	for name: String in _held: _held[name].bed.set_level(_held[name].level - stunned, delta, 5.0)
+			if row[0] <= 0.0:
+				_later.remove_at(i)
+				_sound(row[1], row[2], row[3], row[4])
+			i -= 1
+	if not _held.is_empty():
+		for name: String in _held: _held[name].bed.set_level(_held[name].level - stunned, delta, 5.0)
 	if town: town.tick(delta)
+	_evict_clock += delta
+	if _evict_clock >= 30.0:
+		_evict_clock = 0.0
+		_evict_unused_streams(false)
+
+
+## Releases decoded QOA buffers for large non-playing clips to keep audio RAM low.
+func _evict_unused_streams(aggressive: bool) -> void:
+	if bank == null: return
+	var streams: Dictionary = bank._streams
+	if not aggressive and streams.size() <= 48: return
+	var in_use := {}
+	for p: AudioStreamPlayer in _voices._near:
+		if p.playing and p.stream != null: in_use[p.stream] = true
+	for p: AudioStreamPlayer3D in _voices._placed:
+		if p.playing and p.stream != null: in_use[p.stream] = true
+	for name: String in _held:
+		var st: AudioStream = _held[name].bed.player.stream
+		if st != null: in_use[st] = true
+	if town != null:
+		for name: String in town._around:
+			town._around[name].release_if_silent()
+			var st: AudioStream = town._around[name].player.stream
+			if st != null: in_use[st] = true
+		if town._crowd != null:
+			town._crowd.release_if_silent()
+			if town._crowd.player.stream != null: in_use[town._crowd.player.stream] = true
+		if town._music != null and town._music.playing and town._music.stream != null:
+			in_use[town._music.stream] = true
+		for s: Dictionary in town._active_beds:
+			if s.bed != null and s.bed.player.stream != null: in_use[s.bed.player.stream] = true
+	var min_bytes := 0 if aggressive else 65536
+	var drop: Array[String] = []
+	for key: String in streams:
+		var wav: AudioStreamWAV = streams[key]
+		if in_use.has(wav): continue
+		if wav.data.size() >= min_bytes: drop.append(key)
+	for key: String in drop:
+		streams.erase(key)
 
 
 func _process(delta: float) -> void:
@@ -168,7 +239,9 @@ func say(kind: String, at: Variant = null, who := -1, woman := false, loudness: 
 		# Not recorded: the words are on the screen all the same.
 		print_verbose("Nobody can say " + kind)
 		return {}
-	var lines: Array = set.lines.filter(func(id: String) -> bool: return table.speech[id].get("woman", false) == woman)
+	var lines: Array = []
+	for lid: String in set.lines:
+		if table.speech[lid].get("woman", false) == woman: lines.append(lid)
 	if lines.is_empty(): lines = set.lines
 	var id: String = lines[_random.randi() % lines.size()]
 	if lines.size() > 1 and id == _last_said.get(kind, ""): id = lines[(lines.find(id) + 1) % lines.size()]
@@ -252,7 +325,10 @@ func _usual_place(row: Dictionary) -> Variant:
 func _watch_beats(row: Dictionary) -> Array:
 	var hour: float = world.hour if world else 0.0
 	var watch := clampi(floori(fposmod(hour - 19.0, 24.0) / 2.0) + 1, 1, 5)
-	return range(watch).map(func(i: int) -> float: return row.count_watch * i)
+	var out: Array = []
+	var step: float = float(row.count_watch)
+	for i in watch: out.append(step * i)
+	return out
 
 
 func _begin(row: Dictionary, wait: float, at: Variant, level: float) -> Dictionary:
@@ -312,24 +388,36 @@ static func placed_player() -> AudioStreamPlayer3D:
 
 # Feels for walls in eight directions, one ray at a time, and sets the echo.
 func _listen_to_walls(delta: float) -> void:
+	if ear.y > 500.0:
+		if _air_bus > 0 and _echo_on:
+			_echo_on = false
+			_echo.wet = 0.0
+			AudioServer.set_bus_effect_enabled(_air_bus, 0, false)
+		return
 	_since += delta
+	var sampled := false
 	if _since > 0.07:
 		_since = 0.0
-		_turn = (_turn + 1) % _around.size()
+		_turn = (_turn + 1) & 7
 		var space := _space()
 		if space:
-			var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * _turn / _around.size())
 			_ray.from = ear
-			_ray.to = ear + way * 30.0
+			_ray.to = ear + _wall_dirs[_turn]
 			var hit := space.intersect_ray(_ray)
-			_around[_turn] = ear.distance_to(hit.position) if hit else 30.0
+			var dist := ear.distance_to(hit.position) if hit else 30.0
+			if absf(dist - _around[_turn]) > 0.05:
+				_around[_turn] = dist
+				_echo_dirty = true
+			sampled = true
+	if not sampled and not _echo_dirty: return
 	var close := 0.0
 	var wide := 0.0
 	for d in _around:
 		close += smoothstep(26.0, 7.0, d)
 		wide += minf(d, 30.0)
-	walled = lerpf(walled, close / _around.size(), 1.0 - exp(-delta * 2.0))
-	_room = "hall" if inside and wide / _around.size() > 3.6 else ("street" if walled > 0.45 or inside else "open")
+	var target_walled := close * 0.125
+	walled = lerpf(walled, target_walled, 1.0 - exp(-delta * 2.0))
+	_room = "hall" if inside and wide * 0.125 > 3.6 else ("street" if walled > 0.45 or inside else "open")
 	var want: Array = ROOMS[_room]
 	var wet: float = want[2] * (0.5 if inside and _room == "street" else 1.0)
 	var ease_ := 1.0 - exp(-delta * 2.5)
@@ -341,6 +429,10 @@ func _listen_to_walls(delta: float) -> void:
 	if _air_bus > 0 and _echo_on != want_echo:
 		_echo_on = want_echo
 		AudioServer.set_bus_effect_enabled(_air_bus, 0, want_echo)
+	if absf(walled - target_walled) < 0.002 and absf(_echo.wet - wet) < 0.001 and absf(_echo.room_size - want[0]) < 0.002:
+		_echo_dirty = false
+	else:
+		_echo_dirty = true
 
 
 # Master < Air (echo) < World, Voices < what is outside or behind a wall.

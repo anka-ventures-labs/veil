@@ -109,11 +109,23 @@ func weigh(game: Node3D) -> void:
 	_unarmed = offence
 	# With a weapon it is the same for whoever is near enough to make it out.
 	if _shown > 0.0: reasons.append([1.0, {"knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(p.wields, "Gun") + (" in hand" if _shown == INF else " in hand, within %d m" % roundi(_shown)), "{slot1} to put away"])
-	reasons.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	if reasons.size() > 1: reasons.sort_custom(_cmp_reason)
 	# A weapon only counts with those near enough to see it.
-	if _shown > 0.0 and (_shown == INF or game.around(p.global_position, _shown).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up() and o.visible)):
-		offence = 1.0
-		why = "Weapon in hand" if game.rifle.has_method("shows") else "Rifle in hand"
+	if _shown > 0.0:
+		var seen_weapon := _shown == INF
+		if not seen_weapon:
+			var shown_sq := _shown * _shown
+			for g: Node3D in game.watch.guards:
+				if g.visible and g.up() and g.global_position.distance_squared_to(at) <= shown_sq:
+					seen_weapon = true
+					break
+		if seen_weapon:
+			offence = 1.0
+			why = "Weapon in hand" if game.rifle.has_method("shows") else "Rifle in hand"
+
+
+static func _cmp_reason(a: Array, b: Array) -> bool:
+	return a[0] > b[0]
 
 
 ## The same as one of them sees it who is so far away.
@@ -156,26 +168,36 @@ func _blends(game: Node3D, p: Node3D, passes: bool) -> float:
 	company = 0.0
 	if _shown > 10.0 or p.carrying or p.running or p.crouched or p.taking or game.state.worn == "field": return 0.0
 	if zone.rank > 0 and not passes: return 0.0
-	if p.doing in ["sit", "pray", "sweep"]: return 1.0
+	if p.doing == "sit" or p.doing == "pray" or p.doing == "sweep": return 1.0
 	var close := 0.0
 	var edge := 0.0
 	var along := 0
-	var going: Vector3 = p.velocity * Vector3(1, 0, 1)
-	for who: Node3D in game.around(p.global_position, EDGE):
+	var p_pos: Vector3 = p.global_position
+	var going := Vector3(p.velocity.x, 0.0, p.velocity.z)
+	var going_len_sq := going.length_squared()
+	var going_moving := going_len_sq > 0.25
+	var going_dir := going / sqrt(going_len_sq) if going_moving else Vector3.ZERO
+	const CLOSE_SQ := CLOSE * CLOSE
+	for who: Node3D in game.around(p_pos, EDGE):
 		if not who.up() or not who.is_in_group("townsfolk") or who.held_by: continue
+		var d2: float = who.global_position.distance_squared_to(p_pos)
 		var much := 1.0
-		var stride: Vector3 = who.walking_velocity()
-		if going.length() > 0.5 and stride.length() > 0.5 and going.normalized().dot(stride.normalized()) > 0.75:
-			much = 1.4
-			if who.global_position.distance_to(p.global_position) < 3.2:
-				along += 1
-				company += stride.length()
-		if who.global_position.distance_to(p.global_position) <= CLOSE: close += much
+		if going_moving:
+			var stride: Vector3 = who.walking_velocity()
+			var s_len_sq := stride.length_squared()
+			if s_len_sq > 0.25:
+				var s_len := sqrt(s_len_sq)
+				if going_dir.dot(stride / s_len) > 0.75:
+					much = 1.4
+					if d2 < 10.24:
+						along += 1
+						company += s_len
+		if d2 <= CLOSE_SQ: close += much
 		else: edge += 0.6 * much
 	if along > 0: company /= along
 	var all := close + minf(edge, 1.8)
 	# Where they cannot bear him they do not stand close.
-	if game.crowd.standing(p.global_position) <= -2: all *= 0.6
+	if game.crowd.standing(p_pos) <= -2: all *= 0.6
 	return clampf((all - 0.75) / 2.25, 0.0, 1.0)
 
 

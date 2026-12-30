@@ -1,5 +1,12 @@
 # Session log
 
+## 2026-12-30 — Neon integration gate
+
+Combined GPU/world 6a7268f, people/watch/riding a85315a and gameplay/UI/audio
+c4df9b5 on 78bc71c. The three full patches against the base match the staged
+merge byte for byte across 59 disjoint files. No conflicts or whitespace errors.
+Reviewing lifecycle, gameplay and frame timing together before handoff.
+
 ## 2026-12-30 — Nights one can see in
 
 Playtest report: the dark is too dark without the goggles.

@@ -7,6 +7,8 @@ const Figure := preload("res://game/people/figure.gd")
 var game: Node3D
 var six: Array[Node3D] = []
 var folk: Array[Node3D] = []
+var _all: Array[Node3D] = []
+var _by_id: Dictionary = {}
 var _turn := 0
 
 
@@ -22,6 +24,8 @@ func setup(of: Node3D) -> void:
 			continue
 		var f := _add(data, number)
 		six.append(f)
+		_all.append(f)
+		_by_id[data.id] = f
 		if data.get("escort", 0) > 0: game.watch.escort(f, int(data.escort))
 		number += 1
 	for data: Dictionary in game.story.folk:
@@ -29,7 +33,10 @@ func setup(of: Node3D) -> void:
 		if not game.Places.of(data) == game.state.place:
 			number += 1
 			continue
-		folk.append(_add(data, number))
+		var f := _add(data, number)
+		folk.append(f)
+		_all.append(f)
+		_by_id[data.id] = f
 		number += 1
 	game.story.fated.connect(_fated)
 
@@ -47,21 +54,20 @@ func _add(data: Dictionary, number: int) -> Node3D:
 
 
 func who(id: String) -> Node3D:
-	for f in six + folk:
-		if f.row.id == id: return f
-	return null
+	return _by_id.get(id, null)
 
 
 func tick(dt: float) -> void:
 	_turn += 1
-	for f in six + folk:
-		f.stride(dt)
-		if (_turn + f.id) % 24 == 0: f.think(24 * dt)
+	for f: Node3D in _all:
+		if f.visible or f.walking(): f.stride(dt)
+		var every: int = 24 if f.away < 50.0 else 60
+		if (_turn + f.id) % every == 0: f.think(every * dt)
 
 
 ## Straight to where everybody belongs, after sleeping or waiting.
 func settle() -> void:
-	for f in six + folk:
+	for f in _all:
 		if f.up() and not f.gone_away: f.keep_hours(true)
 	for g: Node3D in game.watch.guards:
 		if g.up() and g.duty.kind == "escort" and is_instance_valid(g.duty.of): g.jump_to(game.ways.nearest(g.duty.of.global_position + Vector3(1.2 if g.duty.slot % 2 else -1.2, 0, 1.4)))
@@ -113,7 +119,7 @@ func tidy() -> void:
 
 
 func pack() -> Array:
-	return (six + folk).map(func(f: Node3D) -> Dictionary: return f.pack())
+	return _all.map(func(f: Node3D) -> Dictionary: return f.pack())
 
 
 func unpack(data: Array) -> void:

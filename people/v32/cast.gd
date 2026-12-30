@@ -68,15 +68,16 @@ func _process(dt: float) -> void:
 				return
 	var camera := get_viewport().get_camera_3d()
 	if not camera: return
+	var cam_pos := camera.global_position
 	var selected: Array[Node3D] = []
 	var scores := {}
 	for actor: Node3D in get_tree().get_nodes_in_group(GROUP):
 		if not actor.is_visible_in_tree() or actor._level != 0 or actor.cast_key in _failed: continue
 		if actor.background_cast and actor._held != "talk" and not actor._in_combat: continue
 		var point := actor.global_position + Vector3.UP * 1.35
-		var distance := point.distance_to(camera.global_position)
-		if distance > 22.0 or not camera.is_position_in_frustum(point): continue
-		scores[actor] = distance - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0)
+		var dist2 := point.distance_squared_to(cam_pos)
+		if dist2 > 484.0 or camera.is_position_behind(point) or not camera.is_position_in_frustum(point): continue
+		scores[actor] = sqrt(dist2) - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0)
 		selected.append(actor)
 	selected.sort_custom(func(a, b): return scores[a] < scores[b])
 	selected.resize(mini(selected.size(), 2 if OS.has_feature("web") else 6))

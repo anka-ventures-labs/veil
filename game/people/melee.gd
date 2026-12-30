@@ -17,7 +17,7 @@ const DRAW := 1.15
 const PARRY := 0.6
 ## Blows he stands before he goes down, as harm, and a captain's.
 const GRIT := 100.0
-var _ring := Encircle.new()
+var _ring: Encircle = null
 var _lights := 0
 ## Recovery after taking a hit. A second, already telegraphed weapon can
 ## still land. In a group the next approach can start sooner after a miss.
@@ -126,7 +126,9 @@ func brace(at: Vector3) -> void:
 ## already in position the others work around the outside, facing in.
 func _circle() -> bool:
 	if busy > 0.0 or climbing or is_instance_valid(steed): return false
-	if person._flow: return _ring.place(self)
+	if person._flow:
+		if _ring == null: _ring = Encircle.new()
+		return _ring.place(self)
 	var p: Vector3 = game.player.global_position
 	var from: Vector3 = global_position
 	var radial := Vector3(from.x - p.x, 0.0, from.z - p.z)

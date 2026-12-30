@@ -6,6 +6,8 @@ const WINDOW := .274
 const FLAT := Vector3(1,0,1)
 const RangeLesson := preload("res://game/watch/bolt_trial.gd")
 
+static var _bolt_mesh: BoxMesh = null
+
 var game: Node3D
 var _air: Array[Dictionary] = []
 var lesson: RefCounted
@@ -26,9 +28,10 @@ func loose(by: Node3D, from: Vector3, at: Vector3, moving: Vector3, padded:=fals
 	if not padded:
 		aim += Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * from.distance_to(at) * 0.008 / game.level().sight
 	var node := MeshInstance3D.new()
-	var shaft := BoxMesh.new()
-	shaft.size = Vector3(0.018, 0.018, 0.42)
-	node.mesh = shaft
+	if _bolt_mesh == null:
+		_bolt_mesh = BoxMesh.new()
+		_bolt_mesh.size = Vector3(0.018, 0.018, 0.42)
+	node.mesh = _bolt_mesh
 	add_child(node)
 	node.global_position = from
 	var v:Vector3=(aim-from).normalized()*SPEED
@@ -50,7 +53,14 @@ func opening(distance:float) -> bool:
 
 
 func tick(dt: float) -> void:
-	for b in _air.duplicate():
+	if _air.is_empty():
+		if not cue.is_empty():
+			cue = {}
+			eta = 0.0
+			_sides.clear()
+		return
+	for i in range(_air.size() - 1, -1, -1):
+		var b: Dictionary = _air[i]
 		b.left -= dt
 		b.v.y -= 9.8 * dt
 		var next: Vector3 = b.at + b.v * dt

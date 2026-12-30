@@ -70,6 +70,10 @@ var blowing := 0.0
 var _noise := FastNoiseLite.new()
 var _sky_clock := 9.0
 var _drawn_hour := -99.0
+var _drawn_cover := -1.0
+var _drawn_haze := -1.0
+var _last_night_param := -1.0
+var _last_wet_param := -1.0
 
 
 func setup() -> void:
@@ -84,15 +88,16 @@ func setup() -> void:
 	environment = rig.environment
 	if environment.sky:
 		environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+		environment.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	var holder := WorldEnvironment.new()
 	holder.environment = environment
 	add_child(holder)
 	var sun := rig.sun
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_blend_splits = true
-	sun.directional_shadow_max_distance = 160.0
-	sun.directional_shadow_split_1 = 0.06
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits = false
+	sun.directional_shadow_max_distance = 85.0
+	sun.directional_shadow_split_1 = 0.22
 	sun.directional_shadow_split_2 = 0.17
 	sun.directional_shadow_split_3 = 0.42
 	sun.shadow_normal_bias = 1.2
@@ -100,8 +105,9 @@ func setup() -> void:
 	sun.shadow_blur = 1.2
 	moon.light_color = MOON
 	moon.shadow_enabled = true
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	moon.directional_shadow_max_distance = 110.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	moon.directional_shadow_blend_splits = false
+	moon.directional_shadow_max_distance = 65.0
 	moon.shadow_normal_bias = 1.2
 	moon.shadow_blur = 1.6
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -192,15 +198,22 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	environment.adjustment_saturation = 1.0 - 0.3 * dusk
 	environment.glow_intensity = lerpf(0.35, 0.7, night)
 	lamplight = 1.0 - smoothstep(-0.05, 0.05, rig.sun_direction.y)
-	RenderingServer.global_shader_parameter_set("veil_night", lamplight)
-	RenderingServer.global_shader_parameter_set("veil_wet", wet)
+	if delta == 0.0 or absf(lamplight - _last_night_param) > 0.0005 or (lamplight == 0.0 and _last_night_param != 0.0) or (lamplight == 1.0 and _last_night_param != 1.0):
+		_last_night_param = lamplight
+		RenderingServer.global_shader_parameter_set("veil_night", lamplight)
+	if delta == 0.0 or absf(wet - _last_wet_param) > 0.0005 or (wet == 0.0 and _last_wet_param != 0.0) or (wet == 1.0 and _last_wet_param != 1.0):
+		_last_wet_param = wet
+		RenderingServer.global_shader_parameter_set("veil_wet", wet)
 	_sky_clock += delta
 	var jumped := delta == 0.0 or absf(hour - _drawn_hour) > 0.05
 	if environment.sky:
 		environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME if jumped else Sky.PROCESS_MODE_INCREMENTAL
-	if _sky_clock > 0.5 or jumped:
+	var sky_changed := absf(hour - _drawn_hour) > 0.008 or absf(cover - _drawn_cover) > 0.01 or absf(haze - _drawn_haze) > 0.01
+	if jumped or (_sky_clock >= 2.0 and sky_changed) or _sky_clock >= 4.0:
 		_sky_clock = 0.0
 		_drawn_hour = hour
+		_drawn_cover = cover
+		_drawn_haze = haze
 		rig.update_sky()
 		# What lies past the last hill: bare loess in the same light.
 		var land := (rig.sun_light() * maxf(rig.sun_direction.y, 0.0) + rig.sky_light()) * Vector3(0.21, 0.17, 0.125)

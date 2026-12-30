@@ -47,6 +47,8 @@ static var _web_copies: Array[WeakRef] = []
 static var _is_compat := false
 static var _joined := {}
 static var _meshes := {}
+static var _skins := {}
+static var _rig_rests := {}
 static var _upper := {}
 const _FIELD_KEYS := ["anka_field_sun", "anka_field_near", "anka_field_near_frame", "anka_field_far", "anka_field_far_frame"]
 
@@ -148,6 +150,14 @@ static func mesh(item: String) -> Mesh:
 	return _meshes[item]
 
 
+static func skin_res(sex: String) -> Skin:
+	var s: Variant = _skins.get(sex)
+	if s == null:
+		s = load(ART + "meshes/skin_%s.res" % sex)
+		_skins[sex] = s
+	return s
+
+
 ## Skin of one face, or of bare hands ("hands_m").
 static func skin(of: String) -> ShaderMaterial:
 	if not _heads.has(of):
@@ -208,13 +218,22 @@ static func joined(items: Array, level: int) -> Mesh:
 
 static func skeleton(sex: String) -> Skeleton3D:
 	var rig: Dictionary = facts["rig_" + sex]
+	var rests: Array = _rig_rests.get(sex, [])
+	if rests.is_empty():
+		var count: int = rig.names.size()
+		rests.resize(count)
+		for i in count:
+			# The motions give the hips' height from the ground, so the root stays there.
+			rests[i] = Transform3D.IDENTITY if i == 0 else (Transform3D(Basis.IDENTITY, rig.rests[0].origin + rig.rests[1].origin) if i == 1 else rig.rests[i])
+		_rig_rests[sex] = rests
 	var s := Skeleton3D.new()
 	s.name = "Skeleton3D"
-	for i in rig.names.size():
-		s.add_bone(rig.names[i])
-		s.set_bone_parent(i, rig.parents[i])
-		# The motions give the hips' height from the ground, so the root stays there.
-		s.set_bone_rest(i, Transform3D.IDENTITY if i == 0 else (Transform3D(Basis.IDENTITY, rig.rests[0].origin + rig.rests[1].origin) if i == 1 else rig.rests[i]))
+	var names: Array = rig.names
+	var parents: Array = rig.parents
+	for i in names.size():
+		s.add_bone(names[i])
+		s.set_bone_parent(i, parents[i])
+		s.set_bone_rest(i, rests[i])
 	s.reset_bone_poses()
 	# Steps are recorded for the men's hips; hers stand a little differently.
 	s.motion_scale = rig.rests[0].origin.y / facts.rig_m.rests[0].origin.y

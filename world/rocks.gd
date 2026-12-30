@@ -32,3 +32,23 @@ func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 		var holder: int = bodies[cell].create_shape_owner(self)
 		bodies[cell].shape_owner_add_shape(holder, shape)
 		bodies[cell].shape_owner_set_transform(holder, Transform3D(Basis.IDENTITY, at.origin))
+	laid.clear()
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			(child as MultiMeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+
+func set_quality(level: int) -> void:
+	var reach: float = [140.0, 210.0, 280.0, 340.0][level]
+	var lod: float = [0.14, 0.20, 0.25, 0.35][level]
+	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			var mm := child as MultiMeshInstance3D
+			mm.visibility_range_end = reach
+			mm.lod_bias = lod
+			mm.cast_shadow = shadow
+
+
+static func clear_cache() -> void:
+	_read.clear()

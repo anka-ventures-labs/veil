@@ -83,11 +83,19 @@ var wild := 0.0
 ## What it would not do just now, for the screen: "wall", "edge", "spears" or "".
 var refuses := ""
 
+static var _pillar_shape: CapsuleShape3D = null
+static var _man_shape: CapsuleShape3D = null
+static var _probe_shape: CapsuleShape3D = null
+
 var _long := 0.65
 var _fore := CollisionShape3D.new()
 var _hind := CollisionShape3D.new()
 var _man := CollisionShape3D.new()
 var _probe := PhysicsShapeQueryParameters3D.new()
+var _settled := false
+var _dressed_static := false
+var _body_paused := false
+var _body_lod := -1
 var _ahead := 99.0
 var _look := 0.0
 ## Which way it would go round what stands before it: 1 left, -1 right, 0 straight on.
@@ -130,26 +138,37 @@ func setup(of: Node3D, number: int, what: String, looks: int) -> void:
 	add_child(body)
 	if body.has_signal("hoof"): body.hoof.connect(_hoof_down)
 	_long = clampf(float(body.size.length) * 0.5 - THICK - 0.04, 0.35, 0.8)
-	var pillar := CapsuleShape3D.new()
-	pillar.radius = THICK
-	pillar.height = 1.0
+	if _pillar_shape == null:
+		_pillar_shape = CapsuleShape3D.new()
+		_pillar_shape.radius = THICK
+		_pillar_shape.height = 1.0
 	for row: Array in [[_fore, -_long], [_hind, _long]]:
-		row[0].shape = pillar
+		row[0].shape = _pillar_shape
 		row[0].position = Vector3(0, HANGS + 0.5, row[1])
 		add_child(row[0])
-	var man := CapsuleShape3D.new()
-	man.radius = 0.24
-	man.height = 0.95
-	_man.shape = man
+	if _man_shape == null:
+		_man_shape = CapsuleShape3D.new()
+		_man_shape.radius = 0.24
+		_man_shape.height = 0.95
+	_man.shape = _man_shape
 	# He bends his head under a lintel.
 	_man.position = Vector3(0, 1.56, 0.05)
 	_man.disabled = true
 	add_child(_man)
-	var probe := CapsuleShape3D.new()
-	probe.radius = THICK - 0.05
-	probe.height = 0.9
-	_probe.shape = probe
+	if _probe_shape == null:
+		_probe_shape = CapsuleShape3D.new()
+		_probe_shape.radius = THICK - 0.05
+		_probe_shape.height = 0.9
+	_probe.shape = _probe_shape
 	_probe.collision_mask = 1
+
+
+func _set_body_active(active: bool) -> void:
+	var paused: bool = not active
+	if paused == _body_paused: return
+	_body_paused = paused
+	if is_instance_valid(body):
+		body.set_process(active)
 
 
 # ----------------------------------------------------------- what it can do
@@ -415,6 +434,9 @@ func _spears() -> bool:
 ## One frame under the player. `go` 1 on, -1 slower and then back; `turn` 1 is
 ## to the left; `fast` for all it has.
 func drive(dt: float, go: float, turn: float, fast: bool, walks: bool) -> void:
+	_set_body_active(true)
+	_settled = false
+	_dressed_static = false
 	refuses = ""
 	_look -= dt
 	if _look <= 0.0:
@@ -625,6 +647,9 @@ func reset() -> void:
 
 ## Straight to a place, on its feet.
 func put(at: Vector3, to: float) -> void:
+	_set_body_active(true)
+	_settled = false
+	_dressed_static = false
 	_way.clear()
 	speed = 0.0
 	spin = 0.0
@@ -659,6 +684,9 @@ func _dress() -> void:
 
 ## On its own along the ways, to somebody or away from something.
 func send(way: PackedVector3Array, pace: float, as_: int) -> void:
+	_set_body_active(true)
+	_settled = false
+	_dressed_static = false
 	_way = way
 	_leg = 1
 	_pace = pace
@@ -713,6 +741,9 @@ static func _flat(v: Vector3) -> Vector3:
 
 ## Under somebody who walks as walkers do: his way is its way.
 func carry(who: Node3D, dt: float) -> void:
+	_set_body_active(away < 120.0)
+	_settled = false
+	_dressed_static = false
 	global_position = who.global_position
 	var v: Vector3 = who.velocity
 	v.y = 0.0
@@ -734,22 +765,61 @@ func carry(who: Node3D, dt: float) -> void:
 
 ## Every frame in which nobody rides it.
 func tick(dt: float) -> void:
-	visible = away < 420.0
-	if (Engine.get_physics_frames() + id) % 20 == 0: body.detail(0 if away < 25.0 else (1 if away < 80.0 else 2))
-	if mode == DEAD: return
-	_busy = maxf(0.0, _busy - dt)
-	if mode in [COMING, HOME, BOLTING] and walking():
+	var frame: int = Engine.get_physics_frames()
+	if mode == DEAD:
+		visible = away < 420.0
+		if _body_lod != 2 and away >= 80.0:
+			_body_lod = 2
+			body.detail(2)
+		if (away > 90.0 or body._fallen) and not flying:
+			_set_body_active(false)
+		return
+	if _busy > 0.0: _busy = maxf(0.0, _busy - dt)
+	if (mode == COMING or mode == HOME or mode == BOLTING) and walking():
+		visible = away < 420.0
+		_set_body_active(away < 150.0)
+		_settled = false
+		_dressed_static = false
+		if (frame + id) % 20 == 0:
+			var nl: int = 0 if away < 20.0 else (1 if away < 60.0 else 2)
+			if nl != _body_lod:
+				_body_lod = nl
+				body.detail(nl)
 		_follow(dt)
 		return
-	speed = move_toward(speed, 0.0, dt * 6.0)
-	wind = minf(1.0, wind + dt / 14.0)
-	if wind > 0.35: blown = false
 	if mode == BOLTING: mode = LOOSE
-	if flying or (Engine.get_physics_frames() + id) % 30 == 0: _settle(dt)
+	if speed > 0.0:
+		speed = move_toward(speed, 0.0, dt * 6.0)
+		_settled = false
+		_dressed_static = false
+	if wind < 1.0:
+		wind = minf(1.0, wind + dt / 14.0)
+		if wind > 0.35: blown = false
+	# Sleep out-of-range stationary horses (including their procedural IK child).
+	if away > 90.0 and not flying and speed == 0.0 and _busy <= 0.0:
+		if (frame + id) % 30 == 0:
+			visible = away < 420.0
+			if _body_lod != 2:
+				_body_lod = 2
+				body.detail(2)
+		_set_body_active(false)
+		return
+	visible = true
+	_set_body_active(true)
+	if (frame + id) % 20 == 0:
+		var nl: int = 0 if away < 20.0 else (1 if away < 60.0 else 2)
+		if nl != _body_lod:
+			_body_lod = nl
+			body.detail(nl)
+	if flying or not _settled:
+		_settle(dt)
+		if not flying and speed == 0.0: _settled = true
+		_dressed_static = false
 	spin = 0.0
 	velocity = Vector3.ZERO
-	if away > 90.0: return
-	_dress()
+	if not _dressed_static or speed > 0.0:
+		_dress()
+		if speed == 0.0 and not flying: _dressed_static = true
 	_idle -= dt
 	if _idle > 0.0 or _busy > 0.0: return
 	_idle = _rng.randf_range(6.0, 16.0)
@@ -771,6 +841,9 @@ func hurt(much: float, from: Vector3) -> void:
 
 
 func _die() -> void:
+	_set_body_active(true)
+	_settled = false
+	_dressed_static = false
 	health = 0.0
 	mode = DEAD
 	speed = 0.0
@@ -789,6 +862,9 @@ func _die() -> void:
 ## Something loud or bright. `much` 0 to 1; what is over its nerve is fear.
 func frighten(much: float, from: Vector3) -> void:
 	if mode == DEAD or _busy > 0.0: return
+	_set_body_active(true)
+	_settled = false
+	_dressed_static = false
 	var fear := much - nerve() + _rng.randf_range(-0.08, 0.08)
 	if fear <= 0.0:
 		body.look_at_point(from)

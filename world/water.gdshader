@@ -23,8 +23,11 @@ void fragment() {
 	float slope = anka_water_slope(wind) * mix(0.18, 0.75, smoothstep(0.35, 0.65, gust));
 	vec2 a = texture(ripples, at.xz / 2.3 + vec2(TIME * 0.021, TIME * 0.013)).xy * 2.0 - 1.0;
 	vec2 b = texture(ripples, at.xz.yx / 0.83 - vec2(TIME * 0.034, TIME * -0.027)).xy * 2.0 - 1.0;
-	vec2 rainy = texture(ripples, at.xz / 0.31 + fract(TIME * vec2(3.1, 1.7))).xy * 2.0 - 1.0;
-	vec2 tilt = (a + b * 0.7) * slope * 1.6 + rainy * 0.16 * veil_wet;
+	vec2 tilt = (a + b * 0.7) * slope * 1.6;
+	if (veil_wet > 0.001) {
+		vec2 rainy = texture(ripples, at.xz / 0.31 + fract(TIME * vec2(3.1, 1.7))).xy * 2.0 - 1.0;
+		tilt += rainy * 0.16 * veil_wet;
+	}
 	float span = max(length(dFdx(at)), length(dFdy(at)));
 	float hidden = anka_water_hidden(slope, span);
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - at);
