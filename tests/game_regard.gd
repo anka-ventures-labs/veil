@@ -73,7 +73,7 @@ func play() -> void:
 			check(seen >= (8 if id == "qing" else 10), "%s can be visited %d hours of the day" % [id, seen])
 			game.state.hour = 11.0
 			game.court.settle()
-			check(personal(id) and not say("Flirt") and not say("Talk about the two of you") and r.much(id) == 1, "%s: a job alone cannot buy a relationship" % id)
+			check(personal(id) and (not say("Flirt") if id == "qing" else (say("Flirt") and game.talking.say == row.flirt[0])) and not say("Talk about the two of you") and r.much(id) == 1, "%s: early banter is open without buying a relationship" % id)
 			game.speak("")
 			for step in 3:
 				game.state.day += 1
@@ -128,24 +128,28 @@ func play() -> void:
 	game.state.give("ribbon", 3)
 	game.state.give("hairpin", 1)
 	check(personal("mei") and say("Give a present · silk ribbon") and r.much("mei") == 1 and game.state.bag.ribbon == 2, "a real present without buying points", r.much("mei"))
-	check(not say("Give") and not say("Flirt") and not say("Talk for") and not say("Talk about the two"), "one gesture, no stacking")
+	check(not say("Give") and not say("Talk for") and not say("Talk about the two"), "one gesture, no stacking")
+	check(say("Flirt") and game.talking.say == r.book.mei.flirt[0] and r.much("mei") == 1 and not say("Flirt"), "flirt stays open after a gift, uses tier 0, and cools down per day")
 	for i in 5:
 		later()
 		game.state.day += 1
-		check(personal("mei") and not say("Give") and not say("Talk for") and not say("Flirt") and not say("Talk about the two"), "even after sleeping %d days" % (i+1))
+		check(personal("mei") and not say("Give") and not say("Talk for") and not say("Talk about the two") and say("Flirt") and r.much("mei") == 1, "even after sleeping %d days" % (i+1))
 	check(say(r.visits.topic("mei",0)), "the first scene comes from the job")
 	await scene_ends()
 	for step in [1,2]:
 		game.state.missions.done.append(r.visits.paths.mei.after[step])
 		check(not r.visits.ready("mei"), "news alone takes a day")
 		game.state.day += 1
-		check(personal("mei") and say(r.visits.topic("mei",step)), "Mei’s next scene")
+		check(personal("mei"), "Mei’s personal menu")
+		if step == 1: check(say("Flirt") and game.talking.say == r.book.mei.flirt[1] and r.much("mei") == 3, "chapter 1 flirt uses tier 1 and bumps bond within cap", r.much("mei"))
+		check(say(r.visits.topic("mei",step)), "Mei’s next scene")
 		if step == 1: check(say("I could grind"),"Mei remembers the offer")
 		await scene_ends()
 	check(not r.visits.invitation("mei"), "not in the instant she confides")
 	game.state.day += 1
 	game.state.missions.done.append("names")
-	check(personal("mei") and say("Talk about the two") and say("Give me a little time"), "the invitation can wait")
+	check(personal("mei") and say("Flirt") and game.talking.say == r.book.mei.flirt[2] and r.much("mei") == 7, "chapter 3 flirt uses tier 2 and respects chapter cap", r.much("mei"))
+	check(say("Talk about the two") and say("Give me a little time"), "the invitation can wait")
 	check(personal("mei") and say("Talk about the two") and say(r.visits.paths.mei.invite[1]), "both choose it")
 	await seconds(0.1)
 	check(game.page == "scene" and game.cinema.id == "kiss_mei" and game.state.know("love.mei"), "and it is a kiss", [game.page, game.cinema.id])
@@ -160,7 +164,8 @@ func play() -> void:
 	game.state.give("coin", 20)
 	check(personal("hua") and say("Say sorry,") and not say("Say sorry") and not say("Give a present") and r.much("hua") == -1, "one act of repair")
 	game.state.day += 1
-	check(personal("hua") and say("Say sorry") and r.much("hua") == 0 and not say("Flirt"), "accepted without buying trust")
+	check(personal("hua") and say("Say sorry") and r.much("hua") == 0, "accepted without buying trust")
+	check(say("Flirt") and game.talking.say == r.book.hua.flirt[0] and r.much("hua") == 1 and not say("Flirt"), "early flirt bumps 0 to 1 once a day", r.much("hua"))
 	part("More than one")
 	game.state.bonds.hua = 8
 	later()

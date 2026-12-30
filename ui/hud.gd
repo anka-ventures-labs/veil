@@ -1279,7 +1279,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		var reels: bool = reach.grip.who.get("staggered") != null and reach.grip.who.staggered > 0.0
 		if reach.grip.how == "ladder": rows.append([Controls.hint("fire"), reach.grip.label])
 		if not reels or reach.grip.how == "": rows.append([Controls.hint("takedown"), {"ladder": "Haul him up"}.get(reach.grip.how, reach.grip.label if reach.grip.label != "" else "Grab him")])
-	elif reach.next and is_instance_valid(reach.next): rows = [[Controls.hint("takedown"), "Next guard: " + ("kill" if game.blade() else "knock out")]]
+	elif reach.next and is_instance_valid(reach.next): rows.append([Controls.hint("takedown"), "Chain takedown: " + ("kill" if game.blade() else "knock out")])
 	if game.riding.jump_hint() != "": rows.append([Controls.hint("jump"), game.riding.jump_hint()])
 	var calls: String = game.riding.hint()
 	if calls != "": rows.append([Controls.hint("horse"), calls])

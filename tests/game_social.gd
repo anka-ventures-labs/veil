@@ -164,6 +164,75 @@ func _takedowns() -> void:
 	game.bodies.row_of(g).wakes = game.state.elapsed + 1.0
 	await seconds(3.0)
 	check(g.up() and g.mind == g.Mind.SEARCH, "someone knocked out comes round and remembers")
+	# Chain takedown only targets truly unaware guards and clears when conditions break.
+	await fresh(10.0)
+	await empty_streets()
+	await put(OPEN)
+	var first := one_guard(OPEN + Vector3(0, 0, -1.2), 0.0)
+	var second := one_guard(OPEN + Vector3(2.5, 0, -1.2), 0.0)
+	game._sort_near()
+	second.mind = second.Mind.HUNT
+	second.seen = false
+	second.meter = 0.0
+	game.reach._look_for_next(first)
+	check(game.reach.next == null, "a hunting guard is not offered for chain takedown", game.reach.next)
+	second.mind = second.Mind.CALM
+	second.seen = true
+	game.reach._look_for_next(first)
+	check(game.reach.next == null, "a guard who already sees you is not offered for chain takedown")
+	second.seen = false
+	second.meter = 0.8
+	game.reach._look_for_next(first)
+	check(game.reach.next == null, "a nearly alerted guard is not offered for chain takedown")
+	second.meter = 0.2
+	game.reach._look_for_next(first)
+	check(game.reach.next == second, "an unaware nearby guard is offered for chain takedown", game.reach.next)
+	game.player.armed = true
+	game.reach.tick(0.02)
+	check(game.reach.next == null, "drawing a weapon clears chain takedown")
+	game.player.armed = false
+	game.reach._look_for_next(first)
+	second.seen = true
+	game.reach.tick(0.02)
+	check(game.reach.next == null, "being spotted clears chain takedown")
+	second.seen = false
+	game.reach._look_for_next(first)
+	second.mind = second.Mind.HUNT
+	game.reach.tick(0.02)
+	check(game.reach.next == null, "guard entering hunt clears chain takedown")
+	second.mind = second.Mind.CALM
+	game.reach._look_for_next(first)
+	second.jump_to(OPEN + Vector3(10.0, 0, -1.2))
+	game.reach.tick(0.02)
+	check(game.reach.next == null, "moving out of range clears chain takedown")
+	# Drop takedown requires clear horizontal, vertical, and diagonal paths.
+	await empty_streets()
+	var shelf := StaticBody3D.new()
+	var s_col := CollisionShape3D.new()
+	s_col.shape = BoxShape3D.new()
+	s_col.shape.size = Vector3(2.0, 0.2, 2.0)
+	shelf.add_child(s_col)
+	game.add_child(shelf)
+	shelf.global_position = OPEN + Vector3(0, 3.4, 0)
+	var below := one_guard(OPEN + Vector3(0, 0, -1.5), 0.0)
+	below.duty.at = below.global_position
+	game.player.global_position = OPEN + Vector3(0, 3.55, -0.7)
+	game.player.velocity = Vector3.ZERO
+	await seconds(0.4)
+	game.reach.look()
+	check(game.reach.grip.get("how") == "ledge" and game.reach.grip.get("label") == "Drop takedown", "clear ledge offers Drop takedown", game.reach.grip)
+	var wall := StaticBody3D.new()
+	var w_col := CollisionShape3D.new()
+	w_col.shape = BoxShape3D.new()
+	w_col.shape.size = Vector3(2.5, 2.5, 0.2)
+	wall.add_child(w_col)
+	game.add_child(wall)
+	wall.global_position = OPEN + Vector3(0, 4.6, -1.05)
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.grip.get("how") != "ledge", "solid wall blocks Drop takedown", game.reach.grip)
+	wall.queue_free()
+	shelf.queue_free()
 
 
 func _town() -> void:

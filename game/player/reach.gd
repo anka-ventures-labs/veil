@@ -79,7 +79,7 @@ func tick(dt: float) -> void:
 	grab.tick(dt)
 	_stones_at_lamps()
 	next_left = maxf(0.0, next_left - dt)
-	if next and (next_left <= 0.0 or not is_instance_valid(next) or not next.up()): next = null
+	if next and (next_left <= 0.0 or not is_instance_valid(next) or not next.up() or game.player.armed or game.player.gone or next.mind == next.Mind.HUNT or next.seen or next.global_position.distance_squared_to(game.player.global_position) > 64.0): next = null
 	_clock -= dt
 	if _clock <= 0.0:
 		_clock = 0.12
@@ -209,6 +209,8 @@ func _find_grip() -> void:
 	var on_floor: bool = p.is_on_floor()
 	var p_chest: Vector3 = p.chest()
 	if on_floor:
+		var p_eye: Vector3 = p.eye()
+		var p_in: bool = game.world != null and game.world.has_method("indoors") and game.world.indoors(p_eye)
 		for who: Node3D in near:
 			# Under a ledge, with his back or his thoughts elsewhere.
 			var w_pos: Vector3 = who.global_position
@@ -216,9 +218,13 @@ func _find_grip() -> void:
 			if under > 1.6 and under < 5.0:
 				var dx: float = w_pos.x - at.x
 				var dz: float = w_pos.z - at.z
-				if dx * dx + dz * dz < 3.61 and _can_be_had(who) and game.clear(p_chest + Vector3(dx, 0.0, dz), who.eye()):
-					grip = {"label": "Drop on him", "who": who, "how": "ledge"}
-					return
+				if dx * dx + dz * dz < 3.61 and _can_be_had(who):
+					var w_eye: Vector3 = who.eye()
+					if p_in and not game.world.indoors(w_eye): continue
+					var drop_top: Vector3 = p_chest + Vector3(dx, 0.0, dz)
+					if game.clear(p_chest, drop_top) and game.clear(drop_top, w_eye) and game.clear(p_eye, w_eye):
+						grip = {"label": "Drop takedown", "who": who, "how": "ledge"}
+						return
 	var elapsed: float = game.state.elapsed
 	for who: Node3D in near:
 		if not who.up() or not who.visible: continue
@@ -338,8 +344,8 @@ func _look_for_next(after: Node3D) -> void:
 	var after_pos: Vector3 = after.global_position
 	var p_chest: Vector3 = game.player.chest()
 	for g: Node3D in game.around(after_pos, 6.5):
-		# He may be turning round by now. He has not yet struck.
 		if g == after or not g.is_in_group("watch") or not g.up() or not g.visible or g.climbing or g.held_by or g.striking >= 0.0: continue
+		if g.mind not in [g.Mind.CALM, g.Mind.CURIOUS, g.Mind.RETURN] or g.seen or g.meter >= 0.75: continue
 		var g_pos: Vector3 = g.global_position
 		var d2: float = g_pos.distance_squared_to(after_pos)
 		if d2 < least2 and absf(g_pos.y - after_pos.y) < 1.2 and game.clear(p_chest, g_pos + Vector3(0, 1.2, 0)):
