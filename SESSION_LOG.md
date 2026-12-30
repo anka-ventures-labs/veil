@@ -1,5 +1,36 @@
 # Session log
 
+## 2026-12-30 — Papers look like what they are
+
+The player found every note hard to follow because what is written on it, what
+it looks like and what Eli thinks of it stood as one text on one sheet.
+`ui/artifact.gd` now draws six kinds of thing (field notebook, official sheet,
+account book, contract, drawing or object, folded letter), with seals, a
+thumbprint, tables, crossed-out rows and fourteen drawings, all as strokes. The
+reader (`ui/page.gd`) and the leaf of papers (`ui/book.gd`) both use it. Name and
+place found stand above the thing, Eli's words in a box of his own below it.
+
+- No story text was changed. `Artifact.view` takes the old rows apart as they
+  are, and a table there gives each a look. The fields for writing them
+  properly are listed at the head of the file and in `docs/GAME.md`.
+- The seals are drawn from a small table of strokes, because the fonts here
+  have no Chinese characters.
+- A paper widens, then its words get smaller, and past that it scrolls (arrows,
+  wheel, swipe). In the leaf of papers the wheel scrolls it under the pointer.
+- Long names in the lists of the book are written smaller instead of over what
+  is beside them.
+- `game/main.gd` was left alone: the box below the paper is enough, and no
+  spoken remark after closing was added.
+
+Verification: story, guide, saves, fieldbook and craft pass. `tests/game_guide.gd`
+opens every paper, seal and drawing. All 60 papers were rendered in Metal at
+1280x720 in the reader and looked at, and samples of every kind in the leaf of
+papers, at 4:3 and with the largest text.
+
+Known gaps: some papers still describe in words what is now drawn (the thumb on
+the indenture, the duck). That is for the rewrite of `papers.json`. Not tried on
+a phone.
+
 ## 2026-12-30 — Palace masters, a denser Yunjing, fewer crossbows
 
 The player likes guards who fight hand to hand and not crossbows, and found

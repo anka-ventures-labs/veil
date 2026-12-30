@@ -16,6 +16,7 @@ func play() -> void:
 	await _bag()
 	await _health()
 	await _pages()
+	await _papers()
 
 
 func key(action: String, down := true) -> void:
@@ -306,6 +307,52 @@ func _health() -> void:
 	await seconds(2.2)
 	check(game.state.health == game.State.FULL and not game.state.has("medicine"), "medicine does the rest", game.state.health)
 	game.player.puppet = true
+
+
+## Every paper is a thing of its own, and Eli's words are not on it.
+func _papers() -> void:
+	part("Papers")
+	const Artifact := preload("res://ui/artifact.gd")
+	var page: Control = game.ui.page
+	var bad: Array = []
+	var kinds := {}
+	for id: String in game.story.papers:
+		var doc: Dictionary = game.story.papers[id]
+		var v := Artifact.view(doc)
+		kinds[v.kind] = true
+		if not (doc.has("kind") or Artifact.GUESS.has(id)): bad.append(id + " has no kind")
+		if doc.has("kind") and not (Artifact.KINDS.has(doc.kind) or Artifact.ALSO.has(doc.kind)): bad.append("%s is a %s" % [id, doc.kind])
+		if doc.get("visual", "") != "" and v.visual == "": bad.append("%s shows %s" % [id, doc.visual])
+		if doc.get("seal", "") is String and doc.get("seal", "") != "" and v.seal != doc.seal: bad.append("%s is sealed %s" % [id, doc.seal])
+		if v.text == "" and v.rows.is_empty() and v.visual == "": bad.append(id + " is blank")
+		if v.text.contains("What this proves") or v.text.contains("Note (Eli)"): bad.append(id + " has Eli's words on it")
+		for r: Variant in v.rows:
+			var cells: Array = r.get("cells", []) if r is Dictionary else (r if r is Array else [r])
+			if not v.columns.is_empty() and cells.size() != v.columns.size(): bad.append("%s: %d cells under %d heads" % [id, cells.size(), v.columns.size()])
+		game.reading = id
+		game.open("read")
+		await process_frame
+		await process_frame
+		if not page.art.visible or page.art._v.get("id", "") != id or page.art._card.size.y < 100.0: bad.append(id + " is not drawn")
+	check(bad.is_empty(), "%d papers, each drawn as what it is" % game.story.papers.size(), bad)
+	check(kinds.size() == Artifact.KINDS.size(), "of all six kinds", kinds.keys())
+	var v := Artifact.view({"id": "old", "text": "Kept in a drawer:\n\nTen sacks.\n\nWhat this proves: Two books."})
+	check([v.about, v.text, v.eli] == ["Kept in a drawer.", "Ten sacks.", "Two books."], "what Eli thinks and where it lay are apart from the page", v)
+	check(Artifact.view({"id": "x", "kind": "note", "text": "a", "eli": "b"}).eli == "b" and Artifact.view({"id": "x", "title": "Notice"}).kind == "edict", "a paper can say what it is, or its title does")
+	# Everything that can be on one, and a table longer than the page.
+	for id: String in Artifact.VISUALS:
+		page.art.show_in(Artifact.view({"id": id, "kind": "diagram", "visual": id, "text": "a"}), Rect2(0, 0, 700, 400))
+		await process_frame
+	for seal: String in Artifact.SEALS:
+		page.art.show_in(Artifact.view({"id": seal, "kind": "contract", "seal": seal, "thumbprint": true, "sign": "a", "burnt": true, "text": "a"}), Rect2(0, 0, 700, 400))
+		await process_frame
+	var rows: Array = [["a", "1"], {"cells": ["b", "2"], "struck": true, "mark": true}]
+	for i in 30: rows.append(["c", "3"])
+	page.art.show_in(Artifact.view({"id": "long", "kind": "ledger", "columns": ["A", "B"], "rows": rows}), Rect2(0, 0, 700, 400))
+	await process_frame
+	check(page.art.most > 0.0 and page.art.scroll(1) and page.art.top > 0.0 and page.art.scroll(-1) and not page.art.scroll(-1), "a long one scrolls and stops at its ends", [page.art.most, page.art.top])
+	game.open("")
+	check(not page.is_visible_in_tree(), "and it is put away")
 
 
 func _pages() -> void:

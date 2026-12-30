@@ -8,6 +8,7 @@ const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 const ActCard := preload("res://ui/act_card.gd")
 const Practice := preload("res://ui/practice.gd")
+const Artifact := preload("res://ui/artifact.gd")
 ## Shorter words than those of the settings, where there is less room.
 const SAID := {"reload": "Reload / heavy strike", "use": "Interact / finish / hold to carry", "run": "Run / steady aim", "takedown": "Grab / throw", "kill": "Quick knife cut", "zoom_in": "Zoom in / previous weapon", "zoom_out": "Zoom out / next weapon", "draw": "Draw / put away gun", "throw": "Quick throw (hold)", "aim": "Aim / guard", "counter": "Counter / hold guard", "fire": "Fire / throw / strike", "jump": "Jump / climb / dodge", "glass": "Binoculars / zoom"}
 
@@ -34,9 +35,14 @@ var _draw_size := Vector2.ZERO
 var _draw_pad := false
 var _draw_say := ""
 var _draw_leaf := -1
+## The paper that is being read.
+var art: Control = Artifact.new()
 
 
 func _ready() -> void:
+	art.game = game
+	art.hide()
+	add_child(art)
 	set_process(visible)
 
 
@@ -60,6 +66,7 @@ func open(what: String, was: String) -> void:
 	top = 0
 	_age = 0.0
 	_dirty = true
+	art.top = 0.0
 	refresh()
 	# Ma points out the goods he promised. Do this once when the tray
 	# opens, so buying or browsing never pulls the cursor away.
@@ -124,7 +131,9 @@ func _step_to_live(way: int) -> void:
 
 func move(way: Vector2i) -> void:
 	if rows.is_empty(): return
-	if kind == "practice":
+	if kind == "read":
+		art.scroll(way.y)
+	elif kind == "practice":
 		at = Practice.beside(at, way)
 		_dirty = true
 		if visible: queue_redraw()
@@ -182,6 +191,9 @@ func let_go() -> void:
 
 
 func wheel(way: int) -> void:
+	if kind == "read":
+		art.scroll(way)
+		return
 	var next := clampi(top + way, 0, maxi(0, rows.size() - _fits))
 	if next != top:
 		top = next
@@ -231,6 +243,7 @@ func catch(e: InputEvent) -> void:
 # ------------------------------------------------------------------- drawing
 
 func _draw() -> void:
+	art.visible = kind == "read"
 	if kind == "title": _title()
 	elif kind in ["epilogue", "read"]: _sheet()
 	elif kind == "tale": _tale()
@@ -499,19 +512,25 @@ func _sheet() -> void:
 		txt(Vector2(size.x * 0.5, size.y - 60), "%d of %d" % [k + 1, words.size()], 13, MUTE, BOLD, 1)
 		_foot_middle("Go on")
 		return
-	var doc: Dictionary = game.story.papers[game.reading]
-	var wide := 600.0
-	var inner := wide - 112
-	var high := maxf(380.0, passage_high(doc.text, inner, 19) + 190)
-	var o := ((size - Vector2(wide, high)) * 0.5).round()
-	draw_rect(Rect2(o + Vector2(7, 9), Vector2(wide, high)), Color(0, 0, 0, 0.4))
-	draw_rect(Rect2(o, Vector2(wide, high)), Color("e9dcbd"))
-	draw_rect(Rect2(o + Vector2(20, 20), Vector2(wide - 40, high - 40)), Color("b9a57c"), false, 1.0)
-	var ink := Color("2a211b")
-	passage(o + Vector2(56, 46), doc.title, inner, 29, ink, SERIF)
-	draw_line(o + Vector2(56, 104), o + Vector2(wide - 56, 104), Color("a83a24"), 1.5)
-	passage(o + Vector2(56, 124), doc.text, inner, 19, ink)
-	draw_texture_rect(SEAL, Rect2(o + Vector2(wide - 92, high - 88), Vector2(38, 38)), false, Color(1, 1, 1, 0.85))
+	# What it is called above, the thing itself, and below it what Eli thinks.
+	var v := Artifact.view(game.story.papers[game.reading])
+	var most := minf(980.0, size.x - 80)
+	var y := 20.0
+	txt(Vector2(size.x * 0.5, y + pt(27)), v.title, 27, PAPER, SERIF, 1)
+	y += pt(27) + 12.0
+	if v.about:
+		draw_multiline_string(SANS, Vector2((size.x - most) * 0.5, y + SANS.get_ascent(pt(15))), v.about, HORIZONTAL_ALIGNMENT_CENTER, most, pt(15), -1, MUTE)
+		y += passage_high(v.about, most, 15)
+	y += 8.0
+	var end := size.y - 60.0
+	if v.eli:
+		var s := 18.0
+		while s > 14.0 and thought_high(v.eli, most, s) > size.y * 0.27: s -= 1.0
+		var high := thought_high(v.eli, most, s)
+		thought(Rect2((size.x - most) * 0.5, end - high, most, high), v.eli, s)
+		end -= high + 6.0
+	art.show_in(v, Rect2(20, y, size.x - 40, end - y))
+	if art.most > 0.0: txt(Vector2(size.x - 40, size.y - 26), "Swipe to scroll" if Controls.touch and not Controls.pad else "Up and down to scroll", 13, MUTE, BOLD, 2)
 	_foot_middle("Put it away")
 
 

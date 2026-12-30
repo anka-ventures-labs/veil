@@ -6,6 +6,7 @@ extends "res://ui/ink.gd"
 const Controls := preload("res://game/controls.gd")
 const LEAVES := ["Map", "Missions", "People", "Targets", "Papers", "Lessons"]
 const Manual := preload("res://game/fieldbook.gd")
+const Artifact := preload("res://ui/artifact.gd")
 var field: RefCounted
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
@@ -61,9 +62,14 @@ var _draw_tracked := ""
 var _draw_fsec := -1
 var _draw_fq := ""
 var _draw_ftyping := false
+## The paper that is chosen, on the leaf of papers.
+var art: Control = Artifact.new()
 
 
 func _ready() -> void:
+	art.game = game
+	art.hide()
+	add_child(art)
 	set_process(visible)
 
 
@@ -374,6 +380,7 @@ func swipe(by: Vector2) -> void:
 func wheel(way: int) -> void:
 	if seeking: pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
 	elif leaf == 0: _zoom_at(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
+	elif leaf == 4 and art.visible and art.get_rect().has_point(get_local_mouse_position()) and art.most > 0.0: art.scroll(way)
 	else: at = clampi(at + way, 0, _count() - 1)
 	_pan(Vector2.ZERO)
 
@@ -480,6 +487,7 @@ func _scale() -> float:
 
 
 func _draw() -> void:
+	art.visible = leaf == 4 and not game.state.papers.is_empty()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.8))
 	var f := _frame()
 	draw_rect(f, Color("0c151b"))
@@ -764,7 +772,11 @@ func _row(i: int, box: Rect2, label: String, note: String, dead := false) -> voi
 		draw_rect(Rect2(box.position.x - 6, box.position.y, 3, box.size.y), Color("da553a"))
 	else: draw_rect(box, Color(1, 1, 1, 0.04))
 	var base := box.position.y + box.size.y * 0.5 + pt(16) * 0.36
-	txt(Vector2(box.position.x + 14, base), label, 16, INK if on else Color(PAPER, 0.45 if dead else 1.0), BOLD)
+	# A long name is written smaller rather than over what is beside it.
+	var room := box.size.x - 26.0 - (width(note, 13, BOLD) + 12.0 if note else 0.0)
+	var s := 16.0
+	while s > 11.0 and width(label, s, BOLD) > room: s -= 0.5
+	txt(Vector2(box.position.x + 14, base), label, s, INK if on else Color(PAPER, 0.45 if dead else 1.0), BOLD)
 	txt(Vector2(box.end.x - 12, base), note, 13, INK if on else GOLD, BOLD, 2)
 
 
@@ -1128,8 +1140,16 @@ func _paper_list(f: Rect2) -> void:
 	var fits := int((f.size.y - 170) / (h + 4))
 	top = clampi(top, maxi(0, at - fits + 1), at)
 	for i in mini(fits, _papers.size() - top): _row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), game.story.papers[_papers[i + top]].title, "")
-	var x := o.x + 432
-	var wide := f.end.x - x - 40
-	var doc: Dictionary = game.story.papers[_papers[clampi(at, 0, _papers.size() - 1)]]
-	txt(Vector2(x, o.y + 28), doc.title, 30, PAPER, SERIF)
-	passage(Vector2(x, o.y + 52), doc.text, wide, 17, PAPER)
+	var x := o.x + 418
+	var wide := f.end.x - x - 30
+	var v := Artifact.view(game.story.papers[_papers[clampi(at, 0, _papers.size() - 1)]])
+	var y := o.y - 4.0
+	if v.about: y += passage(Vector2(x + 4, y), v.about, wide - 8, 14, MUTE) + 4.0
+	var end := f.end.y - 58.0
+	if v.eli:
+		var s := 16.0
+		while s > 13.0 and thought_high(v.eli, wide, s) > f.size.y * 0.24: s -= 1.0
+		var high := thought_high(v.eli, wide, s)
+		thought(Rect2(x, end - high, wide, high), v.eli, s)
+		end -= high + 4.0
+	art.show_in(v, Rect2(x, y, wide, end - y), 1.0)
