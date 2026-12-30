@@ -29,6 +29,8 @@ var known_at := -999.0
 var seen := false
 var ranged := false
 var captain := false
+## A master of the inner court. He is a captain in all else, and better with a sword.
+var master := false
 var runner := false
 ## Seconds to the blow or the shot. Below zero, none is coming.
 var striking := -1.0
@@ -128,7 +130,10 @@ func _circle() -> bool:
 	if busy > 0.0 or climbing or is_instance_valid(steed): return false
 	if person._flow:
 		if _ring == null: _ring = Encircle.new()
-		return _ring.place(self)
+		if _ring.place(self): return true
+		# Nobody is beside him to make room for. A master still will not stand
+		# square to a blade while he gets his breath: he walks round it.
+		if not master or _reload <= 0.42: return false
 	var p: Vector3 = game.player.global_position
 	var from: Vector3 = global_position
 	var radial := Vector3(from.x - p.x, 0.0, from.z - p.z)
@@ -154,7 +159,7 @@ func _circle() -> bool:
 			ahead += 1
 		elif other._reload < 0.35 and other.away <= away and (other.away < away or other.id < id):
 			ahead += 1
-	if others == 0: return false
+	if others == 0 and not master: return false
 	# Don't send the only available attacker away from an open lane.
 	var now: float = game.state.elapsed
 	var leaving: bool = now < _peel_until
@@ -201,6 +206,7 @@ func _circle() -> bool:
 		_flank_side = sign_
 		_flank_until = now + (0.36 if closing else 0.72)
 		pace = 2.65 if leaving else (1.78 if closing else 2.15)
+		if master: pace += 0.6
 		_speed = minf(_speed, pace)
 		take_way(PackedVector3Array([from, to]))
 		return true
@@ -282,12 +288,12 @@ func _my_turn() -> bool:
 		if now - watch.attack_at < interval: return false
 	# Captains can change the rhythm, but always leave at least one
 	# ordinary attack between unblockable blows.
-	var normals := 1 if captain and watch.attack_run % 3 != 1 else 2
+	var normals := 1 if master or captain and watch.attack_run % 3 != 1 else 2
 	var power: bool = press and recent and watch.since_red >= normals
 	if person._flow and press:
 		# In the practice ring a long throw or crossing should not reset
 		# the number of ordinary attacks since the last red attack.
-		power = watch.since_red >= 2
+		power = watch.since_red >= (1 if master else 2)
 	if live:
 		if not press or not hard or live._bare: return false
 		# Time by predicted contact, including faster rallied weapons.
@@ -298,7 +304,10 @@ func _my_turn() -> bool:
 		if live.red or power: separation = MIXED_GAP
 		if span - live.striking < separation: return false
 	elif not press:
-		power = randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
+		# Alone he does not wait for others to open the way, but there is
+		# always a stroke that can be turned between two that cannot.
+		if master: power = watch.since_red >= 1 and randf() < 0.55
+		else: power = randf() < (0.4 if captain else (0.14 if game.fight.flow >= 4 else 0.0))
 	red = power and not game.view.is_position_behind(eye())
 	return true
 
@@ -403,7 +412,7 @@ func advance_blow(dt: float) -> void:
 	if striking > 0.0: return
 	striking = -1.0
 	_swing_span = 0.0
-	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0)
+	_reload = randf_range(1.1, 1.9) * (0.65 if rallied else 1.0) * (0.75 if master else 1.0)
 	_peel_until = game.state.elapsed + 0.88
 	var delta: Vector3 = p.global_position - global_position
 	var reach: float = (_ideal_gap + (.203 if _bare else .315)) if person._flow else (1.62 if _bare else BLADE_REACH + 0.5)

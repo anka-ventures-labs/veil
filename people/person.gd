@@ -25,7 +25,7 @@ const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
 const Footwork := preload("res://people/footwork.gd")
-const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "monk", "merchant", "trader",
+const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "palace_master", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
 	"zhou", "tian", "lan", "su", "qing", "vega", "pike", "cao", "mei", "hua", "yun", "fen", "zhen", "roshan", "nara", "ning", "yan", "wen", "feng"]
@@ -1132,6 +1132,12 @@ func _thing(prop: String) -> MeshInstance3D:
 	Stock.tint(m, "dye_metal", Stock.linear(Color(Stock.IRON if not prop in ["scabbard"] else Stock.BRASS)))
 	Stock.tint(m, "dye_shoe", Stock.linear(Color("242321")))
 	Stock.tint(m, "worn", Vector4(0.4, 0.1, 0, seed % 97 / 9.7))
+	if role == "palace_master" and prop in ["sword", "scabbard"]:
+		# Polished steel, gilt mounts, crimson grip and tassel, a lacquered scabbard.
+		Stock.tint(m, "dye_metal", Stock.linear(Color("e2dccb" if prop == "sword" else "d0a552")))
+		Stock.tint(m, "dye_sash", Stock.linear(Color("b3221f")))
+		Stock.tint(m, "dye_shoe", Stock.linear(Color("6a1519")))
+		Stock.tint(m, "worn", Vector4(0.0, 0.0, 0, seed % 97 / 9.7))
 	if prop.begins_with("lantern"):
 		Stock.tint(m, "dye_under", Stock.linear(Color("c9a870")))
 		Stock.tint(m, "lit_paper", 3.0)

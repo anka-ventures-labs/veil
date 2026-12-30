@@ -63,7 +63,7 @@ p.detail(level: int)                               # 0 near, 1, 2 far
 p.head() -> Vector3
 ```
 
-Roles: player, guard, guard_captain, imperial, monk, merchant, trader,
+Roles: player, guard, guard_captain, imperial, palace_master, monk, merchant, trader,
 servant, farmer, townsman, townswoman, elder, noble_0 to noble_5.
 
 ## Animals (animals/horse.gd)

@@ -8,6 +8,12 @@ const LOUD_CRIES := {"shot": true, "boom": true, "cracker": true, "shout": true,
 
 const BOW_REACH := 45.0
 const TOUGH := 170.0
+## One of the masters who keep the inner court, and how he answers a stroke he
+## has read: seconds until his own may begin. It lands after the man he pushed
+## off has his feet again, so it can be parried like any other.
+const MASTER_GRIT := 250.0
+const MASTER_PACE := 5.6
+const ANSWER := 0.35
 ## A guard reads repeated light strikes from the front. Give him time to forget or change the attack.
 const READ_TIME := 1.25
 const SHOCK_GAP := 12.0
@@ -73,14 +79,19 @@ func _init() -> void:
 var weapon_taken := false
 
 
-func arm(bow: bool, chief: bool) -> void:
+func arm(bow: bool, chief: bool, elite := false) -> void:
+	master = elite
+	if master:
+		# No master was ever seen with a crossbow.
+		bow = false
+		chief = true
 	_bare = false
 	weapon_taken = false
 	person.raise("")
 	ranged = bow
 	captain = chief
 	grit = full_grit()
-	title = "Captain of the watch" if chief else ("Crossbowman" if bow else "Watchman")
+	title = "Inner-Court Master" if master else "Captain of the watch" if chief else ("Crossbowman" if bow else "Watchman")
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
 
 
@@ -96,6 +107,8 @@ func looks_like(role: String, seed_: int) -> void:
 # A secured sleeve frees the weapon. A cancelled grab and a blocked
 # strike cannot get here. Keep identity, grit, loot and duty intact.
 func lose_weapon() -> bool:
+	# A master lets go of his sword when he reels, or is half beaten.
+	if master and staggered <= 0.0 and grit > full_grit() * 0.5: return false
 	if _bare or ranged or not up() or is_instance_valid(steed) or (person._prop != "spear" and person._prop != "sword"): return false
 	var away_from: Vector3 = ((global_position - game.player.global_position) * FLAT).normalized()
 	var right: Vector3 = (person.limb("R Hand") - global_position) * FLAT
@@ -402,6 +415,7 @@ func react_shock(kind: String) -> void:
 func say(what: String) -> void:
 	# The words of the watch are not his.
 	if alone: return
+	if master and game.watch.calls.has("master_" + what): what = "master_" + what
 	game.watch.call_out(self, what)
 
 
@@ -774,17 +788,23 @@ func struck_by_hand(harm: float, heavy: bool, sharp: bool, push: Vector3) -> Str
 	_know(game.player.global_position)
 	# A grab can interrupt a swing, but a guard who has already
 	# read two quick punches can brush away a third reach.
-	if ready and _lights >= 2 and hurt_at-_last_light <= READ_TIME and game.fight.form=="clinch" and game.fight.approaching(self):
+	# A master brushes off the first one too, until he is half beaten. A
+	# heavy blow or a parry opens him to it like anybody else.
+	var reads: bool = _lights >= 2 and hurt_at-_last_light <= READ_TIME or master and grit > full_grit() * 0.5
+	if ready and reads and game.fight.form=="clinch" and game.fight.approaching(self):
 		_lights = 0
 		_shove = push*.6
 		return "blocked"
-	if heavy or sharp or not facing or game.state.elapsed - _last_light > READ_TIME: _lights = 0
-	if not heavy and not sharp and facing:
+	# Steel is quicker than most can read. Not than a master.
+	var plain: bool = not heavy and (not sharp or master)
+	if not plain or not facing or game.state.elapsed - _last_light > READ_TIME: _lights = 0
+	if plain and facing:
 		_lights += 1
 		_last_light = game.state.elapsed
 	if ready and _lights >= (2 if captain or tough > 0.0 else 3):
 		_lights = 0
 		_shove = push * 0.6
+		if master: _turn_aside(push)
 		return "blocked"
 	# Whoever had no idea takes it worse.
 	grit -= harm * (1.0 if active() else 2.0)
@@ -810,7 +830,20 @@ func full_grit() -> float:
 	if game and game.sparring and tough <= 0.0:
 		if game._weapon_room != "": return 620.0
 		return 310.0 if captain else 200.0
-	return tough if tough > 0.0 else (TOUGH if captain else GRIT)
+	return tough if tough > 0.0 else (MASTER_GRIT if master else (TOUGH if captain else GRIT))
+
+
+## A master has read the stroke: steel on steel, and the other goes back a step.
+func _turn_aside(push: Vector3) -> void:
+	_shove = push * 0.25
+	person.act("brace")
+	busy = 0.2
+	_reload = ANSWER
+	game.fight.shoved(-push.normalized())
+	if not _bare:
+		game.fx.spark(eye().lerp(game.player.chest(), 0.45), 0.8)
+		game.cues.play("sword_draw", eye())
+	say("turned")
 
 
 ## He throws off whoever is at him, and whoever came with him joins in.
@@ -868,7 +901,7 @@ func _strike(dt: float) -> void:
 		var there := _ahead_of_him()
 		if there != known: there = game.ways.nearest(there)
 		var repath2: float = 1.44 if _route.is_empty() else 6.25
-		if not walking() or bound_for().distance_squared_to(there) > repath2: go(there, 4.7 if not captain else 5.2, true)
+		if not walking() or bound_for().distance_squared_to(there) > repath2: go(there, MASTER_PACE if master else (5.2 if captain else 4.7), true)
 		if (waiting_below() or not walking()) and _clock > 4.0:
 			_clock = 0.0
 			say("unreachable")
@@ -877,7 +910,7 @@ func _strike(dt: float) -> void:
 	if is_instance_valid(steed): super.go(game.ways.nearest(_ahead_of_him()), 5.0, true)
 	elif not _sidestepping: halt()
 	if _reload > 0.0:
-		if _reload > 0.4 and away > 1.4 and game.fight.before != self: _circle()
+		if _reload > 0.4 and away > 1.4 and (master or game.fight.before != self): _circle()
 		return
 	if busy > 0.0: return
 	if striking < 0.0 and not _my_turn():
@@ -953,7 +986,7 @@ func go_down(dead: bool, push: Vector3) -> void:
 
 ## Awake again after a blow on the head, and he knows who gave it.
 func came_round() -> void:
-	arm(ranged, captain)
+	arm(ranged, captain, master)
 	mind = Mind.CALM
 	game.disguise.describe(game.state.worn, game.state.elapsed)
 	say("woke")
@@ -964,7 +997,7 @@ func came_round() -> void:
 func pack() -> Dictionary:
 	var out := super()
 	out.merge({"mind": mind, "meter": meter, "known": known, "known_at": known_at, "step": _step, "left": _left, "runner": runner,
-		"ranged": ranged, "captain": captain, "disarmed": _bare, "weapon_taken": weapon_taken, "ward": ward, "reserve": duty.kind == "reserve" or duty.has("extra"), "passed": _passed})
+		"ranged": ranged, "captain": captain, "master": master, "disarmed": _bare, "weapon_taken": weapon_taken, "ward": ward, "reserve": duty.kind == "reserve" or duty.has("extra"), "passed": _passed})
 	# Between the rungs is no place to come back to.
 	if climbing and rungs.has("at"): out.at = rungs.at
 	if duty.has("was"): out.keeps = {"at": duty.at, "yaw": duty.yaw, "keeps": duty.keeps}

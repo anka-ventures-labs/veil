@@ -6,6 +6,7 @@ extends RefCounted
 const ART := "res://art/people/"
 const MEN := ["m1", "m2", "m3", "m4", "m7", "m8", "m9", "m10", "m12"]
 const OLD := ["m5", "m6", "m11"]
+const MASTERS := ["m3", "m7", "m9", "m10", "m5", "m11"]
 const SHAVED := ["s1", "s2", "s3", "s4"]
 const WOMEN := ["f1", "f2", "f3", "f4", "f5", "f6", "f8"]
 
@@ -296,6 +297,10 @@ static func body(role: String, seed: int) -> Dictionary:
 		"guard": b.height += 0.03; beards = ["", "", "gear_moustache", "gear_beard_short"]
 		"guard_captain": b.height += 0.04; b.wide = 1.06; beards = ["gear_beard_full", "gear_beard_short"]
 		"imperial": b.height = rng.randf_range(1.73, 1.79); beards = ["", "gear_moustache"]
+		# Taller than the men he leads, straight-backed, and one in three is grey.
+		"palace_master":
+			b.head = one(rng, MASTERS); b.height = rng.randf_range(1.79, 1.84); b.wide = rng.randf_range(1.01, 1.05)
+			beards = ["gear_beard_long", "gear_beard_mid"] if b.head in OLD else ["", "gear_moustache", "gear_beard_mid"]
 		"monk": b.head = one(rng, SHAVED); beards = [""]
 		"merchant": b.wide = rng.randf_range(1.02, 1.1); beards = ["gear_moustache", "gear_beard_mid", "gear_beard_short", ""]
 		"servant": b.height -= 0.02; beards = ["", "", "", "gear_moustache"]
@@ -397,6 +402,12 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		"imperial":
 			w.merge({"dress": "imperial", "main": Color("7d2a22"), "extra": Color("3a2a22"), "trim": Color("6e1f1a"), "sash": Color("7d221c"), "metal": Color("a3946c"), "legs": Color("32291f"), "shoe": Color("1a1817"), "band": Color("6e1f1a"), "worn": 0.1, "dirt": 0.08}, true)
 			hats = ["helmet_captain"]
+		# The inner court's own: a robe black as lacquer over crimson, beasts in
+		# gold thread, a gilt belt and the tall cap. No armour, no helmet.
+		"palace_master":
+			w.merge({"dress": "emperor", "main": Color("1f1114"), "under": Color("8a1c20"), "extra": Color("6a1519"), "trim": Color("8a1c20"), "sash": Color("6a1519"), "metal": Color("d0a552"), "legs": Color("181416"), "shoe": Color("121012"),
+				"hat": Color("141114"), "band": Color("c0913c"), "badge": 2, "worn": 0.0, "dirt": 0.02}, true)
+			hats = ["scholar"]
 		"noble_0": w.merge({"dress": "official", "main": Color("7a201c"), "trim": Color("7a201c"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 3, "worn": 0.05, "dirt": 0.05}, true); hats = ["winged"]
 		"noble_1": w.merge({"dress": "abbess", "main": Color("6c6760"), "trim": Color("55504a"), "sash": Color("35221a"), "hat": Color("5b5650"), "worn": 0.35, "dirt": 0.1}, true); hats = ["f_cap"]
 		"noble_2": w.merge({"dress": "coat", "main": Color("5a4a22"), "extra": Color("2d2430"), "trim": Color("4a3626"), "hat": Color("1c1a1e"), "band": Color("4a3020"), "metal": Color(BRASS), "worn": 0.05, "dirt": 0.05}, true); hats = ["furhat"]

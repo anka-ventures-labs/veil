@@ -41,6 +41,7 @@ ignored.
 | guard | studded brigandine over a robe, helmet with neck flaps |
 | guard_captain | dark lamellar, shoulder plates, cloak |
 | imperial | gilt lamellar, shoulder plates |
+| palace_master | black robe with gold roundels over crimson, gilt belt, tall court cap; a sword with gilt mounts and a crimson grip |
 | monk | robe, patched kasaya, beads |
 | merchant, trader, townsman, elder | long robe, knee robe or quilted vest over a robe; caps, felt, fur, scarves, topknots |
 | servant, farmer | short jacket, bound shins; straw hat, scarf |
