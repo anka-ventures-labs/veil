@@ -59,8 +59,8 @@ ground for Act 4.
 5. **Ways.** `tools/godot.sh --headless --script res://tools/navigate.gd -- place=<id>`.
    4 seconds. Again after every change of land, plan or kit.
 6. **`place.json` and `places.json`.** Give `travel.open` a fact that nothing sets yet.
-   Until then nobody can come there by accident, and nothing in the game says that
-   there is such a place.
+   It keeps the place shut in the first Act only: from the second Act every place in
+   `places.json` is open, so do not list one there before it can be visited.
 7. **The greybox.** New types need their size in `tests/greybox.gd`, or it cannot be tested
    without its meshes.
 8. **Tests.** Copy `tests/game_border.gd`: a list of yards, halls and rooms walked into and out
@@ -87,19 +87,21 @@ ground for Act 4.
 
 ## Travel
 
-Offered at a stop (`travel.leave`) once some other place is open, and from the map
-(T) once he has been to both. Not while he is hunted or searched for, not with a body or a
+Every place is open from the second Act (`barrow` begun or done), whatever the
+story has asked of him there. Travel is offered at a stop (`travel.leave`) and from
+the map (T), for a first journey too. Missions under way wait in their own place,
+and the page of places says so. Not while he is hunted or searched for, not with a body or a
 chest in his arms, not with a friend at his side. A card shows the road while the one
 place is taken down and the other built, some hours pass, and he stands on the spot that
 `travel.arrive` names. Whoever would come after dark camps on the way and comes at 6:00.
 
-Last Well is closed until the fact `place.border.open` is set. "The Border Road", the first mission of Act 3, does it.
+Before the second Act a place is shut until its `travel.open` fact is set. For Last Well that
+is `place.border.open`, which "The Border Road", the first mission of Act 3, still sets.
 
 The missions of a place stand in `game/story/missions.json` with `"land"`, their stages in `scenes.json`, their ways in `options.json`.
 What is said and shown there, endings too, lies in the place's own `story` folder. Stables and horses are rows of `game/riding/places.json` with `"land"`.
 
-Yunjing is closed until `place.capital.open` is set. "The Ship to Yunjing", the first mission of
-Act 4, does it. Its palace opens with `place.palace.open`, which the end of Act 4 sets.
+Yunjing's fact is `place.capital.open`, which "A Cargo of Rice" in Act 4 still sets. Its palace opens with `place.palace.open`, which the end of Act 4 sets.
 
 Three keys of `place.json` came with Act 4. `left_open`: a door, and the conditions under which
 somebody leaves it unbarred. `helpers`: a fact, and how much faster the watch gives up while it

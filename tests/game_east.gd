@@ -82,15 +82,15 @@ func _home() -> void:
 	await do_errand()
 	check("tea_bill" in game.state.papers and step()=="passage/yun","Su keeps the bill",step())
 	await speak_to("yun",["Would he","Thank you","An empty","I’ll keep"])
-	check(step()=="passage/fare" and not game.travel.open_to("capital"),"Yun needs time to find a captain",step())
+	check(step()=="passage/fare" and not game.state.know("place.capital.open"),"Yun needs time to find a captain",step())
 	await do_errand()
-	check(step()=="passage/pier" and not game.travel.open_to("capital") and game.missions.opens_in("passage")>0,"the ship comes in at dusk",step())
+	check(step()=="passage/pier" and not game.state.know("place.capital.open") and game.missions.opens_in("passage")>0,"the ship comes in at dusk",step())
 	var u: Dictionary = game.missions.step_of("passage").use[0]
 	await put(game.spot(u.place,u.off))
 	check(not use_named(u.label),"no morning boarding")
 	game.wait_until(19.,false)
 	await do_errand()
-	check(step()=="green_flag/inn" and game.travel.open_to("capital"),"the map and the destination agree", step())
+	check(step()=="green_flag/inn" and game.state.know("place.capital.open"),"the map and the destination agree", step())
 
 
 func _ford() -> void:

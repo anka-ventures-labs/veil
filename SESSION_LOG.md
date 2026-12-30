@@ -1,5 +1,22 @@
 # Session log
 
+## 2026-12-30 — Free travel between places from Act II
+
+The player asked to move between cities with missions unfinished. From Act II
+(`barrow` begun or done) Lingzhou, Last Well and Yunjing are all open, from the
+map as well as from a stop, first journey included. Act I is unchanged. Chase,
+search, a body or chest in the arms, a mid-action pose and a walking companion
+still block leaving. Story facts that open a place are still set by the same
+missions, and the Travel page says that active missions wait.
+
+Verification: places, story, guide, saves, border, east, frontier and acts
+pass. capital (7), act3 (3) and act4 (2) fail the same named checks as clean
+`origin/main` c1ac90a. Not run: the full campaign suite; no visual check.
+
+Known gaps: the arrival scenes were written for the story's first visit
+(Yunjing's captain mentions Lu), and an early visitor can reach people before
+their Act. Attacking them early is untested.
+
 ## 2026-12-30 — Acts II-V narrative clarity pass
 
 Story JSON only, 13 files under `game/story` and the border and capital
