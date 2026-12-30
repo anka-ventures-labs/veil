@@ -330,6 +330,9 @@ func tick() -> void:
 		if _row(id).has("since"): continue
 		_did(id, "since")
 		visits.mark(id, "commitment")
+	if not game.state.know("su.dead") and not game.state.know("su.closet") and (much("su") >= game.healing.SU_CLOSET_BOND or loved("su")):
+		game.state.facts["su.closet"] = true
+		game.note("Su Yin trusts you with the upstairs linen closet at her teahouse. You can hide, stash gear, or sleep there — marked on your map.")
 
 
 # ----------------------------------------------------------------- the scenes

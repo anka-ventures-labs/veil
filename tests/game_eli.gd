@@ -10,7 +10,7 @@ func play() -> void:
 	for speed: float in [3., 6.]:
 		p.move(Vector3.FORWARD * speed)
 		p._advance(.03)
-		check(p._player.current_animation == "lead/" + p._clip, "Lead running at %s m/s" % speed)
+		check(p._clip in ["run", "run_fast"] and p._player.current_animation == p._clip, "Lead runs on the whole stock clip at %s m/s" % speed)
 	p.move(Vector3.ZERO)
 	p._advance(.1)
 	var bad := []

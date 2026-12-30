@@ -243,6 +243,26 @@ func _draw() -> void:
 ## `tight`: rather than scroll, the rows stand closer, as far as they can.
 func _list(x: float, y: float, wide: float, high: float, dark := false, tight := false) -> void:
 	_boxes.clear()
+	if kind == "talk":
+		var gap := 6.0
+		var heights: Array[float] = []
+		for r: Dictionary in rows:
+			var th := passage_high(r.label, wide - 38.0, 17, BOLD)
+			heights.append(maxf(pt(17) + 22.0, th + 16.0))
+		top = clampi(top, 0, maxi(0, rows.size() - 1))
+		if at < top: top = at
+		var cy := y
+		_fits = 0
+		for k in range(top, rows.size()):
+			if _fits > 0 and cy + heights[k] > y + high: break
+			_boxes.append(Rect2(x, cy, wide, heights[k]))
+			_row(k, _boxes[-1], dark)
+			cy += heights[k] + gap
+			_fits += 1
+		if at >= top + _fits and _fits > 0:
+			top = clampi(at - _fits + 1, 0, maxi(0, rows.size() - 1))
+			_dirty = true
+		return
 	var row_h := pt(17) + 22.0
 	var gap := 5.0
 	if tight and rows.size() * (row_h + gap) > high:
@@ -283,7 +303,12 @@ func _row(i: int, box: Rect2, dark := false) -> void:
 		var where := Vector2(x + 32, box.position.y + box.size.y * 0.5)
 		if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
 		else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
-	txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
+	var avail := box.size.x - in_by - 18.0
+	if kind == "talk" or (not row.has("level") and row.get("note", "") == "" and width(row.label, 17, BOLD) > avail):
+		var th := passage_high(row.label, avail, 17, BOLD)
+		passage(Vector2(x + in_by, box.position.y + maxf(6.0, (box.size.y - th) * 0.5)), row.label, avail, 17, ink, BOLD)
+	else:
+		txt(Vector2(x + in_by, base), row.label, 17, ink, BOLD)
 	if row.has("level"):
 		var a := Vector2(box.end.x - 190, box.position.y + box.size.y * 0.5)
 		var b := Vector2(box.end.x - 24, a.y)
@@ -436,8 +461,11 @@ func _talk() -> void:
 	var said: String = game.talking.get("say", "")
 	var wide := minf(1130.0, size.x - 80)
 	var half := wide * 0.5 - 66
-	var need := maxf(passage_high(said, half, 21), rows.size() * (pt(17) + 27.0))
-	var high := clampf(need + 128.0, 230.0, 400.0)
+	var list_h := 0.0
+	for r: Dictionary in rows:
+		list_h += maxf(pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
+	var need := maxf(passage_high(said, half, 21), list_h)
+	var high := clampf(need + 128.0, 230.0, minf(480.0, size.y - 120.0))
 	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
 	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))

@@ -215,11 +215,11 @@
     "group": "Field",
     "mission": "the_threshold",
     "where": "From behind • When the guard turns",
-    "lead": "Being behind someone gives you a quieter option than starting a fight.",
+    "lead": "Sneaking behind an unaware guard lets you knock him out or kill him silently without raising the street.",
     "lines": [
-      "Approach low with empty hands. Press {takedown} when the grab is offered from behind.",
-      "Use {fire} to knock them out, {jump} to let go or {takedown} to throw. A knife cut with {kill} can kill.",
-      "Beside the fallen person, tap {use} to search or hold it to carry. At a hiding spot press {use} again."
+      "Approach from behind with {crouch} and press {takedown} to grab him silently.",
+      "Once you hold him, press {fire} to knock him out, {kill} for a silent lethal knife kill, {use} to interrogate or stuff him into cover, or {jump} to let go.",
+      "Beside a fallen guard, tap {use} to search (you can take a guard's uniform) or hold {use} to carry him into a chest or hay cart."
     ],
     "tip": "A witness or a body left in the open can raise the alarm. Do not wait too long in a hold.",
     "steps": [],

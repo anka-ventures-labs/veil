@@ -1,5 +1,26 @@
 # Session log
 
+## 2026-12-30 — Four tall watchtowers in the corners of Lingzhou
+
+Owner request: hidden perches to shoot from, at least twice the height of the
+lookouts, in the four corners of the town.
+
+- New kit type `watchtower` (`city/kit/towers.py`): deck 18.0 m, 22.7 m in all
+  (lookout 8.0 and 10.8), 14 thousand triangles. One ladder from the ground, a boarded
+  parapet, all four corners open to shoot from. No drum, no post, no lantern.
+- `city/plan.py` places `watchtower_nw/ne/sw/se` at (±139, ±163), behind the last
+  yards. They are placed after all else, so `plan.json` gains four rows and no
+  other row changes. `cover.png` is the same to the byte.
+- Lingzhou's `ways_high` is now 20 and `city/navigation.res` is baked again; the outside map
+  is as it was. Without that the watch took a man on the deck to be on foot.
+- The outer half of each deck lies over the strip where `zones.gd` forbids whatever is
+  higher than 4 m, as the wall. A new zone rule `perches` in `place.json` excepts them.
+- `tests/game_perches.gd` finds, climbs, circles and leaves each tower, in the
+  greybox and with `PLACE=world`.
+- Lingzhou's building files are now 188.73 MB of the 188.74 that `kit_test.gd` allows. The next
+  new type there has to take the place of something.
+- `art/far/plain.bin` was not built again: what is over 13.5 m is never drawn plain.
+
 ## 2026-12-29 — `main` reconciliation: `perf/browser-5x` + Atum-World V32 Lead (Eli)
 
 Reconciled and merged `perf/browser-5x` (`5441472`) and `t3/v32-eli-character-integration` (`1ce9606`) cleanly onto single canonical repo `main` (`anka-ventures-labs/veil`), with cloud-session handoff in [docs/HANDOFF_CLOUD.md](docs/HANDOFF_CLOUD.md).

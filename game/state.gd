@@ -13,8 +13,8 @@ func full() -> float:
 
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
-const KEPT := ["day", "hour", "elapsed", "health", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "regards", "training", "place", "reached", "elsewhere"]
+const KEPT := ["day", "hour", "elapsed", "health", "energy", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "su_stash", "regards", "training", "place", "reached", "elsewhere"]
 ## What belongs to one place: it stays there when he goes to another, and is
 ## there when he comes back. In `elsewhere`, by place, with whatever else
 ## main.gd wants kept of it.
@@ -25,12 +25,16 @@ var hour := 6.4
 ## Seconds played.
 var elapsed := 0.0
 var health := FULL
+## Waking energy, 0 to 100. Drains through the day; restored by sleep or tea.
+var energy := 100.0
 ## What is left in the plates of the vest, 0 to 100.
 var armor := 0.0
 ## The crossbow is wound and has a bolt in it.
 var wound := false
 ## What lies in his safehouses: number of the chest -> {item: count}.
 var stashes := {}
+## What lies in Su Yin's upstairs closet safehouse at the teahouse.
+var su_stash := {}
 var bag := {"coin": 0, "timber": 0, "salvage": 0, "rounds": 0, "stone": 0, "cracker": 0, "thunder": 0, "medicine": 0, "pistol": 0, "bun": 0, "ration": 0, "medkit": 0, "flash": 0, "smoke": 0, "spear": 0, "sword": 0, "crossbow": 0, "bolt": 0}
 ## Rounds in the rifle.
 var loaded := 5

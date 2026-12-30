@@ -4,10 +4,12 @@
 "plan": "res://city/plan.json",
 "navigation": ["res://city/navigation.res"],
 "outside": "res://city/navigation_outside.res",
+"ways_high": 20.0,
 "zones": {
 	"country": [-162, -182, 162, 182], "wall": [-145, -163, 145, 163], "high": 4.0,
 	"open": [["temple", 5.0, 19.0, [-114, -36, -66, 24]], ["yamen", 14.0, 17.0, null], ["gardens", 5.0, 19.0, null]],
-	"more": [{"tag": "exchange", "box": [79, 61, 142, 82]}]},
+	"more": [{"tag": "exchange", "box": [79, 61, 142, 82]}],
+	"perches": [[-142.7, -166.7, -134, -159.3], [134, -166.7, 142.7, -159.3], [-142.7, 159.3, -134, 166.7], [134, 159.3, 142.7, 166.7]]},
 "barracks": [108, 0, -132],
 "strongrooms": [["yamen", "the yamen"], ["barracks", "the barracks"]],
 "open_house": ["farm", "hamlet", "country", "mountain", "levy", "shelter"],

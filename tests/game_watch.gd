@@ -13,6 +13,8 @@ func play() -> void:
 	await _drum()
 	await _fight()
 	await _hiding()
+	await _spawning()
+	await _wanted_expiry()
 
 
 func _alone(hour := 10.0, clothes := "field") -> void:
@@ -255,3 +257,85 @@ func _hiding() -> void:
 	g.search_at(hay.at, 60.0)
 	check(await until(func() -> bool: return not game.player.hidden, 60.0), "until somebody searches it")
 	check(g.mind == g.Mind.HUNT, "and then it is a bad place to be")
+
+
+func _spawning() -> void:
+	part("Safe guard spawning")
+	await fresh(10.0, "field")
+	# Standing right in the barracks yard: reserves must spawn out of sight, not beside the player.
+	var yard: Vector3 = game.ways.nearest(game.watch.barracks)
+	await put(yard, 0.0)
+	game.watch._turn_out(3, yard)
+	var reserves: Array = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up())
+	check(reserves.size() >= 1 and reserves.all(func(g: Node3D) -> bool: return g.global_position.distance_to(yard) >= 30.0 and game.over(g.global_position) < 2.0), "reserves spawn away from a watched barracks on ground level", reserves.map(func(g: Node3D) -> float: return g.global_position.distance_to(yard)))
+	# Standing up on an isolated lookout tower: settle must never teleport a tower post guard onto the player.
+	var tower_post: Variant = null
+	for g: Node3D in game.watch.guards:
+		if g.up() and g.visible and g.duty.kind == "post" and game.over(g.duty.at) > 5.0:
+			tower_post = g
+			break
+	if tower_post != null:
+		var top: Vector3 = tower_post.duty.at
+		tower_post.jump_to(game.ways.nearest(Vector3(0, 0, 40)))
+		await put(top, 0.0)
+		game.watch.settle()
+		check(tower_post.global_position.distance_to(top) > 10.0, "settle never teleports a guard onto an occupied guard tower", tower_post.global_position.distance_to(top))
+	# Shift-start roster must never pop a patrol onto its start point while the player stands there.
+	var beat_g: Variant = null
+	for g: Node3D in game.watch.guards:
+		if g.up() and g.duty.kind == "beat":
+			beat_g = g
+			break
+	if beat_g != null:
+		var start_pt: Vector3 = game.ways.nearest(beat_g.duty.points[0])
+		beat_g.visible = false
+		beat_g.body.collision_layer = 0
+		beat_g.jump_to(start_pt + Vector3(80, 0, 80))
+		await put(start_pt, 0.0)
+		game.watch._roster()
+		check(not beat_g.visible, "roster defers spawning a shift patrol at the player's feet")
+
+
+func _wanted_expiry() -> void:
+	part("Wanted expiry")
+	await _alone(10.0, "townsman")
+	# Act I leaves "Wanted: they know you" off completely.
+	game.state.missions.act = 1
+	game.state.clothes = ["townsman"]
+	var g := one_guard(OPEN + Vector3(0, 0, -10), PI)
+	await put(OPEN)
+	game.watch.spotted(g)
+	game.watch.wards[game.ward] = 100.0
+	game._weigh()
+	check(game.disguise.wanted_in == "", "Act I does not trigger 'Wanted: they know you'", game.disguise.wanted_in)
+	# Early Act II (without guard uniform / spare disguise): turns on, expires quickly while hidden.
+	game.state.missions.act = 2
+	game.watch.spotted(g)
+	game._weigh()
+	var wanted_row: Array = []
+	for r: Array in game.disguise.reasons:
+		if r[1] == "Wanted: they know you": wanted_row = r
+	check(not wanted_row.is_empty() and "stay out of sight" in wanted_row[2], "early Act II wanted tells player to lay low when no spare disguise is owned", wanted_row)
+	var early_left: float = game.disguise.wanted_until - game.state.elapsed
+	# Move away and hide out of sight: wanted status must expire while ward alarm is still running.
+	game.watch.stand_down(g)
+	var hay: Dictionary = game.marks.of("hide")[0]
+	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.5)))
+	game.player.hide_in(hay.at)
+	var cleared: bool = await until(func() -> bool:
+		game._weigh()
+		return game.disguise.wanted_in == "", 22.0)
+	check(cleared and game.watch.heat().level >= 2, "early 'they know you' expires while hidden even before district alarm ends", [game.disguise.wanted_in, game.watch.heat()])
+	game.player.stop_doing()
+	# Later stage with guard uniform + spare disguise has a longer window and mentions changing clothes.
+	game.state.clothes = ["townsman", "watchman", "merchant"]
+	game.disguise.mark_wanted("townsman", game.state)
+	var late_left: float = game.disguise.wanted_until - game.state.elapsed
+	game._weigh()
+	wanted_row = []
+	for r: Array in game.disguise.reasons:
+		if r[1] == "Wanted: they know you": wanted_row = r
+	check(late_left > early_left + 30.0 and not wanted_row.is_empty() and "{dress}" in wanted_row[2], "later stage with disguises keeps longer wanted timer and prompts to change", [early_left, late_left, wanted_row])
+	# Being taken resets wanted status completely.
+	game.watch.taken("beaten")
+	check(game.disguise.wanted_in == "" and game.disguise.wanted_until == 0.0, "being taken clears wanted status immediately", [game.disguise.wanted_in, game.disguise.wanted_until])

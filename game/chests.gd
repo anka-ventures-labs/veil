@@ -144,8 +144,11 @@ func _grow(r: Dictionary) -> void:
 	if look: look.scale = much
 
 
-## Into the trunk and the lid down.
+## Into the trunk and the lid down. Works on any empty chest, safehouse or not.
 func climb_in(r: Dictionary) -> void:
+	if r.body != null:
+		game.note("There is already a body inside this chest.")
+		return
 	game.open("")
 	game.reach._hide(r.at)
 	game.cues.play("chest", r.at)

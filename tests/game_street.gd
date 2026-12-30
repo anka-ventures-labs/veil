@@ -18,6 +18,7 @@ func play() -> void:
 	await _the_way()
 	await _map()
 	await _master()
+	await _rest_and_su_closet()
 	await _beds()
 	await _hit_from()
 	await _ridge()
@@ -589,7 +590,13 @@ func _lying_low() -> void:
 	game.chests.found_house(chest)
 	await seconds(0.5)
 	check(chest.solid.shape.size.x > 1.35 and chest.solid.shape.size.y > 0.85 and chest.solid.shape.size.z > 0.8 and small.x < 1.1, "a safehouse is a trunk that a man fits into", chest.solid.shape.size)
+	# Across the yard wall: must not reach the chest through the masonry.
 	await put(game.ways.nearest(chest.at + Vector3(1.6, 0, 0)))
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "") != "Open your safehouse", "cannot reach the safehouse chest through a wall", game.reach.use.get("label"))
+	# Standing on the same side of the wall in the lane: open and hide work normally.
+	await put(game.ways.nearest(chest.at + Vector3(0, 0, 1.6)))
 	await seconds(0.2)
 	game.reach.look()
 	check(game.reach.use.get("label", "") == "Open your safehouse" and game.reach.use.hold[0] == "Hide inside", "and it can be hidden in", game.reach.use.get("label"))
@@ -704,3 +711,114 @@ func _towers() -> void:
 		p.wish = Vector2.ZERO
 		if game.over(p.global_position) < 7.0: up.append(l.at.snappedf(0.1))
 	check(up.is_empty(), "and the ladder goes up each of them", up)
+
+
+func _rest_and_su_closet() -> void:
+	part("Energy, tea, food, sleep, and Su Yin's safehouse")
+	await fresh(10.0)
+	await empty_streets()
+	var s: RefCounted = game.state
+	var h: RefCounted = game.healing
+	# 1. Su Yin's upstairs closet unlocks when relationship reaches trust (bond >= 4) or love.
+	s.bonds["su"] = 2
+	s.facts.erase("su.closet")
+	check(not h.su_closet_open(), "Su Yin's closet stays locked before she trusts you")
+	s.bonds["su"] = 5
+	s.facts["love.su"] = true
+	game.regard.tick()
+	check(h.su_closet_open() and s.know("su.closet"), "Su Yin's closet unlocks once close")
+	var closet: Vector3 = h.su_closet_at()
+	await put(closet + Vector3(0, 0, 1.0))
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "") == "Su Yin's closet", "Su Yin's closet is interactive upstairs at her teahouse", game.reach.use)
+	s.bag.coin = 12
+	h.su_closet_move("coin", true)
+	check(s.bag.coin == 0 and int(s.su_stash.get("coin", 0)) == 12, "items can be stashed in Su Yin's closet")
+	h.su_closet_move("coin", false)
+	check(s.bag.coin == 12 and s.su_stash.is_empty(), "and taken back out")
+	game.reach._hide(closet)
+	await seconds(0.1)
+	check(game.player.hidden and game.watch.sheltered(), "hiding in Su Yin's closet counts as sheltered")
+	game.player.stop_doing()
+	# 2. Energy drains and tea at Su Yin's restores energy (free once close).
+	s.energy = 20.0
+	check(h.tired() and h.stamina_rate() < 0.7, "low energy makes you tired and slows stamina recovery")
+	var coins_before: int = s.bag.coin
+	check(h.drink_tea(true) and s.energy > 60.0 and s.bag.coin == coins_before, "Su Yin pours tea on the house and restores energy", [s.energy, s.bag.coin])
+	# 3. Buying food at the food store recovers health and boosts energy.
+	s.health = 50.0
+	s.energy = 40.0
+	var food_at: Vector3 = h.food_store_at()
+	await put(food_at + Vector3(0, 0, 1.0))
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "") == "Buy food", "food store counter offers Buy food", game.reach.use)
+	check(h.buy_meal() and s.health >= 110.0 and s.energy >= 58.0, "buying a meal recovers health and energy", [s.health, s.energy])
+	# 4. Inn room rental opens sleep and restores full energy.
+	s.energy = 30.0
+	s.bag.coin = 10
+	h.rent_inn()
+	check(game.page == "sleep" and s.bag.coin == 8, "renting an inn room takes 2 coins and opens sleep", [game.page, s.bag.coin])
+	game.wait_until(fmod(s.hour + 4.0, 24.0), true)
+	check(s.energy >= 99.0, "sleeping 4 hours at the inn restores full energy", s.energy)
+	# 5. Sleeping in a hiding place restores energy safely with zero items lost.
+	var hay: Dictionary = game.marks.of("hide")[0]
+	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.5)))
+	await seconds(0.2)
+	game.reach.look()
+	check(game.reach.use.get("label", "") == "Hide in the hay", "haystack/hay cart offers Hide in the hay", game.reach.use)
+	game.player.hide_in(hay.at)
+	s.energy = 15.0
+	s.bag.coin = 10
+	s.bag.bun = 3
+	h.sleep_in_hiding()
+	check(s.energy >= 75.0 and s.bag.coin == 10 and s.bag.bun == 3, "sleeping in a hiding place is safe and restores energy", [s.energy, s.bag.coin, s.bag.bun])
+	game.player.stop_doing()
+	# 6. Falling asleep on the street loses some coin/supplies, NEVER weapons.
+	await put(YARD)
+	s.energy = 10.0
+	s.bag.coin = 10
+	s.bag.bun = 3
+	s.bag.timber = 4
+	s.bag.sword = 1
+	s.bag.spear = 1
+	s.bag.crossbow = 1
+	s.bag.rounds = 12
+	s.facts["has.rifle"] = true
+	s.facts["has.knife"] = true
+	var lost: Dictionary = h.sleep_on_street(true)
+	check(not lost.is_empty() and s.energy >= 60.0, "street sleep restores energy and loses some non-weapon items", [lost, s.energy])
+	check(s.bag.sword == 1 and s.bag.spear == 1 and s.bag.crossbow == 1 and s.bag.rounds == 12 and s.know("has.rifle") and s.know("has.knife"), "street sleep never loses weapons or ammo", lost)
+	# 7. Map search includes Teahouse, Inn, Food store, and Su Yin's safehouse.
+	var names: Array = game.ui.book.index().map(func(r: Array) -> String: return r[0])
+	check("Teahouse" in names and "Inn" in names and "Food store" in names and "Su Yin's safehouse" in names, "all rest/food/tea/safehouse spots are indexed on the map", names.filter(func(n: String) -> bool: return n in ["Teahouse", "Inn", "Food store", "Su Yin's safehouse"]))
+	# 8. Ordinary (non-safehouse) empty chests can be hidden in, both from the chest menu and directly during an alert.
+	var plain: Dictionary = {}
+	for r: Dictionary in game.chests.rows:
+		if r.body == null and not game.chests.fixed(r) and not game.chests.is_stash(r) and r.at.y < 1.0:
+			plain = r
+			break
+	check(not plain.is_empty(), "found an ordinary empty chest")
+	if not plain.is_empty():
+		game.chest_open = plain
+		var menu_rows: Array = game.ui.page.pages.rows("chest")
+		check(menu_rows.any(func(r: Dictionary) -> bool: return r.label == "Hide inside"), "ordinary chest menu offers Hide inside without being a safehouse", menu_rows.map(func(r: Dictionary) -> String: return r.label))
+		game.chests.climb_in(plain)
+		await seconds(0.1)
+		check(game.player.hidden and not game.chests.is_stash(plain), "can hide inside an ordinary chest")
+		game.player.stop_doing()
+		# Under alert, approaching an ordinary chest offers Hide in the chest directly.
+		var chest_pos: Vector3 = game.ways.nearest(plain.at + Vector3(0, 0, 1.3))
+		await put(chest_pos)
+		game.watch.wards[game.ward] = 30.0
+		game.reach.look()
+		check(game.reach.use.get("label", "") == "Hide in the chest" or game.reach.can_reach(plain.at, 0.28, plain.get("node")) == false, "under alert, an ordinary chest offers Hide in the chest directly", game.reach.use)
+		game.watch.wards.clear()
+	# 9. Stealth takedown lesson triggers near an unaware guard in Act II.
+	s.missions.act = 2
+	s.facts.erase("lesson.stealth_takedown")
+	var ug := one_guard(YARD + Vector3(6, 0, 0), 0.0)
+	await put(YARD)
+	check(game.lessons._now("unaware_guard") and game.lessons.rows.any(func(r: Dictionary) -> bool: return r.id == "stealth_takedown"), "stealth knockout / grab-kill lesson is registered and detects unaware guards")
+	game.watch.stand_down(ug)

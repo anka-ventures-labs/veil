@@ -66,7 +66,9 @@ func _now(word: String) -> bool:
 		"hunted": return game.watch.hunted()
 		"behind":
 			var grip: Dictionary = game.reach.grip
-			return grip.has("who") and is_instance_valid(grip.who) and grip.who.is_in_group("watch") and grip.get("how","")=="" and p.crouched and not game.watch.hunted()
+			return grip.has("who") and is_instance_valid(grip.who) and grip.who.is_in_group("watch") and grip.get("how","")=="" and not game.watch.hunted()
+		"unaware_guard":
+			return not game.watch.hunted() and game.around(p.global_position, 18.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up() and not o.active())
 		"offer": return not game.reach.use.is_empty()
 		"hurt": return game.state.health < game.state.full() * 0.6 and game.healing.best() != ""
 		"open": return game.fight.open() != null
@@ -76,7 +78,10 @@ func _now(word: String) -> bool:
 		"curfew": return game.curfew()
 		"holding": return p.holding != null
 		"rope": return game.reach.use.get("label", "") in ["Climb", "Climb down"] and game.state.has("hook")
+		"ladder": return game.reach.use.get("label", "") in ["Climb the ladder", "Climb down"]
+		"knife": return p.knife
 		"lock": return game.reach.use.get("label", "") == "Pick the lock"
+		"down_body": return game.reach.use.get("label", "") == "Search the body"
 		"body": return p.carrying != null
 		"guard": return game.around(p.global_position, 16.0).any(func(o: Node3D) -> bool: return o.is_in_group("watch") and o.up())
 		"target": return not game.guide.target().is_empty()
@@ -154,11 +159,11 @@ func _applies(r: Dictionary) -> bool:
 	# If our mount is in a mixed stable, a stolen animal is not
 	# the one indicated by the story. Keep the two actions distinct.
 	if r.id in ["steal","drag"] and _step in ["sand_school/mount","sand_school/row","pay_caravan/mount","pay_caravan/ride","held_letters/chase","wolf_well/mount","wolf_well/ride","the_cells/ride"]: return false
-	if _step.begins_with("bread_money/") and r.id in ["steal", "drag", "yard", "whistle", "throw", "weapons", "behind", "watched", "pin"]: return false
+	if _step.begins_with("bread_money/") and r.id in ["steal", "drag", "yard", "whistle", "throw", "weapons", "behind", "stealth_takedown", "watched", "pin"]: return false
 	# These encounters ask the player to stand their ground.
 	if r.id in ["hunted", "watched"] and _step in ["pay_caravan/raid", "the_threshold/hold", "the_threshold/kou"]: return false
 	if r.id == "counter" and not game.fight.can_counter(): return false
-	if _step.begins_with("barrow/") and r.id in ["behind","throw","whistle","weapons","pin","regard"]: return false
+	if _step.begins_with("barrow/") and r.id in ["behind","stealth_takedown","throw","whistle","weapons","pin","regard"]: return false
 	return game.story.holds(r.get("when", []))
 
 

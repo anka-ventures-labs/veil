@@ -65,7 +65,7 @@ const GREYBOX := "res://tests/greybox.gd"
 const CELL := 4.0
 const INV_CELL := 0.25
 const LEARN_KINDS := ["chest", "hide", "barrel", "hideout", "drum", "ladder", "notice", "pray", "trader"]
-const LEARN_PLACES := ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]
+const LEARN_PLACES := ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves", "teahouse", "inn", "shop_a_001"]
 ## Keys that a lesson can end with. See lessons.gd.
 const TAUGHT := ["use", "jump", "fire", "reload", "whistle", "throw", "takedown", "kill", "scope", "heal", "wheel", "bag", "aim", "goggles", "glass"]
 ## What the hands can take up, in the order of the keys 1 to 6.
@@ -693,6 +693,7 @@ func _load_there(data: Dictionary, there: String) -> void:
 
 func _restore(data: Dictionary) -> void:
 	disguise.described = data.get("described", {})
+	disguise.clear_wanted()
 	# Somebody who comes for the first time finds nothing of his.
 	if not data.has("watch"):
 		if data.has("player"): player.unpack(data.player)
@@ -1216,7 +1217,7 @@ func _deed(line: String) -> void:
 		"do travel": call_deferred("open", "places")
 		"do coats":
 			disguise.described.clear()
-			disguise.wanted_in = ""
+			disguise.clear_wanted()
 		"do evening": ford.evening()
 		"do levy_told": _levy_told()
 		"do gang_told": note("The village boys are safe.")
@@ -1237,6 +1238,18 @@ func _deed(line: String) -> void:
 				"do" when w.size() > 2 and w[1] == "horse": riding.deed(Array(w.slice(2)))
 				"do" when w.size() > 2 and w[1] == "care": call_deferred("_care", w[2])
 				"do" when w.size() > 2 and w[1] == "drill": fight.practise(w[2], w.size() > 3 and w[3] == "free")
+				"do" when w.size() > 2 and w[1] == "blackout":
+					var spot_info: Dictionary = world.place(w[2])
+					if not spot_info.is_empty():
+						var rad := float(w[3]) if w.size() > 3 else 22.0
+						for i in world.lamps.size():
+							var lamp: Dictionary = world.lamps[i]
+							if lamp.lit and lamp.get("kind", "") != "window" and lamp.at.distance_to(spot_info.at) <= rad: set_lamp(i, false)
+						for o: Dictionary in watch.oddities.duplicate():
+							if o.kind == "lamp" and o.at.distance_to(spot_info.at) <= rad:
+								o.erase("undo")
+								watch.oddities.erase(o)
+						cues.play("lamp_out", spot_info.at)
 				"scene": scenes.set_up(w[1])
 				"strike": scenes.strike(w[1])
 				"with": scenes.walk_with(w[1])
@@ -1357,6 +1370,18 @@ func _ask(w: PackedStringArray) -> bool:
 		"home": return at_home()
 		"indoors": return world.indoors(at) if world.has_method("indoors") else false
 		"low": return player.low()
+		"dark": return light_at(player.chest()) < 0.25
+		"blackout":
+			if w.size() < 2: return false
+			var place: Dictionary = world.place(w[1])
+			if place.is_empty(): return false
+			var radius := w[2].to_float() if w.size() > 2 else 22.0
+			var found := false
+			for lamp: Dictionary in world.lamps:
+				if lamp.get("kind", "") == "window" or lamp.at.distance_to(place.at) > radius: continue
+				if lamp.lit: return false
+				found = true
+			return found
 		"alone":
 			for o: Node3D in around(at, 25.0):
 				if o.up(): return false
@@ -1520,6 +1545,7 @@ func errands(at: Vector3) -> Array[Dictionary]:
 			var dx: float = to.x - at.x
 			var dz: float = to.z - at.z
 			if dx * dx + dz * dz > reach_r * reach_r or absf(to.y - at.y) > 3.0: continue
+			if not u.get("lock", false) and not reach.can_reach(to, 0.45): continue
 			if u.has("when") and not story.holds(u.when): continue
 			out.append({"label": u.label, "act": _errand.bind(u, row.id), "at": at + Vector3(0, 0.6, 0), "weight": 0.6})
 	if missions.frontier and missions.frontier.missing_coat():
@@ -1774,10 +1800,14 @@ func wait_until(hour: float, asleep: bool, day := 0) -> void:
 	elif is_zero_approx(hours): hours = 24.0
 	if asleep:
 		healing.add(hours * state.full() * 0.25)
+		healing.add_energy(hours * 25.0)
 		# By morning nobody goes looking for a coat.
 		disguise.described.clear()
+		disguise.clear_wanted()
 		state.tally.nights += 1
-	else: healing.add(hours * Healing.WAITING)
+	else:
+		healing.add(hours * Healing.WAITING)
+		state.energy = maxf(5.0, state.energy - hours * 2.5)
 	state.elapsed += hours * 60.0
 	state.pass_time(hours)
 	story.run_late()
@@ -1830,6 +1860,9 @@ func _nearest_bed(from: Vector3) -> Dictionary:
 	if state.base >= 0: all.append({"at": ways.nearest(home_at() + Vector3(1.6, 0, 1.6)) + Vector3(0, 0.05, 0), "name": "your hideout", "farm": false})
 	for r: Dictionary in chests.rows:
 		if chests.is_stash(r): all.append({"at": _by_the_chest(r.at), "name": "your safehouse in %s" % world.district(r.at), "farm": false})
+	if healing.su_closet_open():
+		var closet: Variant = healing.su_closet_at()
+		if closet != null: all.append({"at": _by_the_chest(closet), "name": "Su Yin's teahouse", "farm": false})
 	var best: Dictionary = all[0]
 	for b: Dictionary in all: if b.at.distance_to(from) < best.at.distance_to(from): best = b
 	return best
@@ -1856,6 +1889,10 @@ func _wake_up() -> void:
 	player.gone = false
 	bolts.clear()
 	wait_until(state.hour, false)
+	state.energy = 80.0
+	disguise.clear_wanted()
+	disguise.described.clear()
+	watch.forget_all()
 	note("You were beaten and lost %d coins. Somebody carried you to %s." % [_lost.coin, bed.name])
 	if nursed: tales.append("nursed")
 	if _lost.items:

@@ -8,7 +8,7 @@ const SIZE := {  # footprints the plan counts on, frontage by depth
 	"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
 	"house_gate": [4, 4], "house_poor": [8, 5], "hall_yamen": [20, 12], "hall_temple": [22, 15], "bell_pavilion": [8, 8], "pagoda": [16, 16],
 	"hall_throne": [56, 40], "palace_side": [24, 10], "palace_gate": [26, 12], "library": [19, 11], "barracks": [26, 8], "mansion": [19, 11],
-	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
+	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "watchtower": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
 	"stele": [1.6, 1], "city_wall": [10, 6], "city_wall_open": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
 	"water_gate": [30, 7], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],

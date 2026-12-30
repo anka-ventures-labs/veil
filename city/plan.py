@@ -27,7 +27,7 @@ S, N, E, W = 0.0, math.pi, math.pi / 2, -math.pi / 2
 SIZE = dict(shop_a=(10.5, 8), shop_b=(10.5, 9), shop_c=(17, 10), shop_d=(5, 9), house_main=(11, 7.5), house_wing=(9, 5),
             house_gate=(4, 4), house_poor=(8, 5), hall_yamen=(20, 12), hall_temple=(22, 15), bell_pavilion=(8, 8), pagoda=(16, 16),
             hall_throne=(56, 40), palace_side=(24, 10), palace_gate=(26, 12), library=(19, 11), barracks=(26, 8), mansion=(19, 11),
-            warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
+            warehouse=(18, 10), market_tower=(14, 14), lookout=(6.6, 6.6), watchtower=(6.6, 6.6), stall_a=(4, 2), stall_b=(4, 2), stall_c=(4, 2), well=(2, 2),
             stele=(1.6, 1), city_wall=(10, 6), city_bastion=(12, 6), city_corner=(14, 14), city_gate=(30, 14), city_ramp=(24, 4),
             water_gate=(30, 6), city_wall_open=(10, 6), shelter_1=(5.2, 4.2), shelter_2=(9.9, 7.5), arch_wood=(18, 3), arch_stone=(10, 2), bridge_arch=(14, 24), bridge_flat=(4, 16), quay=(8, 1), quay_steps=(8, 3),
             yard_wall=(4, .5), palace_wall=(8, 1.2), palace_corner=(1.4, 1.4), yard_corner=(.6, .6), yard_wall_end=(.6, .6),
@@ -459,6 +459,18 @@ def lookouts():
     thing("hand_cart", 62.5, 4.2, 2.2)
 
 
+def watchtowers():
+    """Four tall ones that nobody mans, each in the notch between a corner
+    bastion and the wall, over the lane behind the last yards. The ladder faces
+    along the lane, toward the middle of the town. They come last, after
+    every other throw of the dice, so that the rest of the town stays as it was."""
+    for s in (-1, 1):
+        for e in (-1, 1):
+            x, z = e * 139.0, s * 163.0
+            it = put("watchtower", x, z, W if e > 0 else E, tag="lookout", id="watchtower_" + ("n" if s < 0 else "s") + ("e" if e > 0 else "w"))
+            for other in items[:-1]: assert not overlap(corners(it, .35), corners(other)), (it["id"], "stands in", other["id"])
+
+
 def watch():
     """Beats. A loop comes back to its first point. `when` is the hours it is walked."""
     def beat(id, points, men=2, when=(0, 24), loop=True, tag="city"):
@@ -734,11 +746,11 @@ def check(some=None):
     bad = 0
     for i, (a, p) in enumerate(solid):
         for b, q in solid[i + 1:]:
-            if {a["type"], b["type"]} & {"lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat"}: continue
+            if {a["type"], b["type"]} & {"lookout", "watchtower", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat"}: continue
             if overlap(p, q):
                 bad += 1
                 print("overlap", a["id"], b["id"], a["at"], b["at"])
-    boxes = [(it, corners(it)) for it in (some or items) if it["type"] not in LINEAR and it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower", "bridge_arch", "bridge_flat")]
+    boxes = [(it, corners(it)) for it in (some or items) if it["type"] not in LINEAR and it["type"] not in ("arch_wood", "arch_stone", "lookout", "watchtower", "market_tower", "bridge_arch", "bridge_flat")]
     for t in list(trees):
         x, _, z = t["at"]
         r = 1.1
@@ -752,7 +764,7 @@ def check(some=None):
                     print("inside", m["kind"], m["at"], it["id"])
     if some: return bad
     # A beat must not walk through a wall, except by a gate, an arch or a bridge.
-    passable = {"lookout", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat", "house_gate", "palace_gate", "city_gate", "stall_a", "stall_b", "stall_c", "quay", "quay_steps"}
+    passable = {"lookout", "watchtower", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat", "house_gate", "palace_gate", "city_gate", "stall_a", "stall_b", "stall_c", "quay", "quay_steps"}
     stands = [(it, corners(it, .35)) for it in items if it["type"] not in passable]
     for r in routes:
         if r["points"][0][1] > 5: continue
@@ -778,7 +790,7 @@ def grow():
     built = Image.new("L", (400 * px, 420 * px))
     d = ImageDraw.Draw(built)
     for it in items:
-        if it["type"] not in ("arch_wood", "arch_stone", "lookout", "market_tower"):
+        if it["type"] not in ("arch_wood", "arch_stone", "lookout", "watchtower", "market_tower"):
             d.polygon([((x + off) * px, (z + 210) * px) for x, z in corners(it, .12)], fill=255)
     for a in areas:
         if a["kind"] in ("water", "pond"): d.rectangle([(a["box"][0] + off) * px, (a["box"][1] + 210) * px, (a["box"][2] + off) * px, (a["box"][3] + 210) * px], fill=255)
@@ -897,7 +909,7 @@ def cover(path):
     solid = Image.new("L", (big, big))
     d = ImageDraw.Draw(solid)
     for it in items:
-        if it["type"] not in ("lookout", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat"):
+        if it["type"] not in ("lookout", "watchtower", "arch_wood", "arch_stone", "market_tower", "bridge_arch", "bridge_flat"):
             d.polygon([(at(x), at(z)) for x, z in corners(it)], fill=255)
     near = np.asarray(solid.filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
     leaf = np.clip(leaf * (.45 + near * 1.3) + near * .22, 0, 1)
@@ -936,7 +948,7 @@ def picture(path):
 
 
 def main():
-    for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd, goods): step()
+    for step in (fortify, palace, temple, archive, barracks, yamen, exchange, streets, blocks, garden, canal, lookouts, watch, crowd, goods, watchtowers): step()
     bad = check()
     cover(ROOT / "art/ground/cover.png")
     plants = grow()

@@ -37,6 +37,7 @@ var crouched := false
 var running := false
 var hidden := false
 var hiding_at := Vector3.ZERO
+var _hide_from := Vector3.INF
 ## Taken by the watch, or out of the story.
 var gone := false
 ## Hands on someone.
@@ -245,7 +246,8 @@ func stop_doing() -> void:
 	if was == "hide":
 		hidden = false
 		person.visible = true
-		global_position = game.ways.nearest(hiding_at + Vector3(0, 0, 1.6)) + Vector3(0, 0.05, 0)
+		global_position = _unhide_at()
+		_hide_from = Vector3.INF
 	person.pose("idle")
 	person.rung_from = INF
 	var was_heading := heading
@@ -372,7 +374,7 @@ func _on_foot(dt: float, wading: bool) -> void:
 	var combat_step: bool = game.fight.busy() or game.fight.pivoting() or game.fight.clinched()
 	if combat_step: go = Vector2.ZERO
 	running = want_run and go.length() > 0.6 and not crouched and not scoped and not carrying and not holding and not laden() and not winded and go.y < 0.35 and not wading and not game.fight.locked
-	stamina = clampf(stamina + (-dt / (RUNS * game.training.wind()) if running else dt / 9.0), 0.0, 1.0)
+	stamina = clampf(stamina + (-dt / (RUNS * game.training.wind()) if running else dt / 9.0 * game.healing.stamina_rate()), 0.0, 1.0)
 	# Out of breath he walks until a third of it is back.
 	if stamina <= 0.0: winded = true
 	elif stamina > 0.34: winded = false
@@ -668,9 +670,25 @@ func _lean_room() -> bool:
 
 # --------------------------------------------------------------------- body
 
+func _unhide_at() -> Vector3:
+	# Prefer the exact spot the player climbed in from (stays on the same deck/floor).
+	if _hide_from != Vector3.INF and absf(_hide_from.y - hiding_at.y) < 1.2 and _hide_from.distance_squared_to(hiding_at) < 20.25:
+		return _hide_from + Vector3(0, 0.05, 0)
+	# Otherwise pick a nearby floor spot at the same elevation (never snapping up onto a roof).
+	for off: Vector3 in [Vector3(0, 0, 1.4), Vector3(1.4, 0, 0), Vector3(-1.4, 0, 0), Vector3(0, 0, -1.4)]:
+		var cand: Vector3 = hiding_at + off
+		var hit: Dictionary = game.ray(cand + Vector3(0, 1.1, 0), cand - Vector3(0, 1.2, 0), 1)
+		if not hit.is_empty() and absf(hit.position.y - hiding_at.y) < 0.8:
+			return hit.position + Vector3(0, 0.05, 0)
+	var near: Vector3 = game.ways.nearest(hiding_at + Vector3(0, 0, 1.6))
+	if absf(near.y - hiding_at.y) < 1.0: return near + Vector3(0, 0.05, 0)
+	return hiding_at + Vector3(0, 0.05, 0)
+
+
 func hide_in(at: Vector3) -> void:
 	armed = false
 	scoped = false
+	_hide_from = global_position
 	hiding_at = at
 	global_position = at + Vector3(0, 0.3, 0)
 	velocity = Vector3.ZERO

@@ -880,7 +880,7 @@ func _threw(why: String, s: Node3D) -> void:
 	p.doing = "thrown"
 	p._until = 0.0
 	game.cues.play("cloth", from)
-	game.ui.hud.tell({"spears": "%s will not go into the spears", "hands": "They pulled you off %s", "dead": "%s is dead"}.get(why, "%s threw you off") % s.title)
+	game.ui.hud.tell({"spears": "%s will not go into the spears", "hands": "They pulled you off %s", "dead": "%s is dead", "cloud_down": "%s went down"}.get(why, "%s threw you off") % s.title)
 	var t := p.create_tween()
 	t.tween_method(func(k: float) -> void: p.global_position = from.lerp(at, k) + Vector3(0, 0.5 * sin(PI * k), 0), 0.0, 1.0, 0.45)
 	t.tween_callback(func() -> void:
@@ -898,16 +898,52 @@ func _threw(why: String, s: Node3D) -> void:
 
 
 func _died(s: Node3D) -> void:
-	if s == on: _threw("dead", s)
-	if s.mine: game.note("%s is dead." % s.title)
+	var was_mine: bool = s.mine
+	var is_cloud: bool = was_mine and s.title == "Cloud"
+	if s == on: _threw("cloud_down" if is_cloud else "dead", s)
 	if s.rider: unseat(s.rider)
 	if s.load_on: _lay_down(s)
 	if s.cart: _unharness(s)
-	if s.id == favourite:
+	var was_fav: bool = s.id == favourite
+	s.mine = false
+	if is_cloud:
+		_recover_cloud(s, was_fav)
+		return
+	if was_mine: game.note("%s is dead." % s.title)
+	if was_fav:
 		var left := own()
 		favourite = left[0].id if not left.is_empty() else 0
 	if own().is_empty(): game.state.facts["horse.dead"] = true
-	s.mine = false
+
+
+func _cloud_stable(near: Vector3) -> Dictionary:
+	var y := nearest_yard(near, true)
+	if not y.is_empty(): return y
+	y = yard("stable_ford")
+	if not y.is_empty(): return y
+	y = nearest_yard(near, false)
+	if not y.is_empty(): return y
+	return yards[0] if not yards.is_empty() else {}
+
+
+## Cloud is meta-persistent: if felled, Cloud recovers back at a stable with
+## trust and gear intact so the player can never permanently lose Cloud.
+func _recover_cloud(s: Node3D, make_fav: bool) -> void:
+	var y := _cloud_stable(s.global_position)
+	if y.is_empty(): return
+	var back := add(s.kind, s.seed)
+	adopt(back, "Cloud")
+	back.trust = s.trust
+	back.gear = s.gear.duplicate()
+	back.fed_on = s.fed_on
+	back.groomed_on = s.groomed_on
+	_to_rail(back, y)
+	game.state.found["stable " + y.id] = true
+	game.state.facts.erase("horse.dead")
+	if make_fav or fav() == null:
+		favourite = back.id
+		_last = back.id
+	game.note("Cloud went down, but recovered at %s. Collect Cloud there or from any stable." % y.name)
 
 
 ## A bullet or a bolt that met a horse. rifle.gd, bow.gd and bolts.gd ask.
@@ -1572,6 +1608,18 @@ func unpack(data: Dictionary) -> void:
 	_next_id = maxi(_next_id, int(data.next))
 	favourite = data.favourite
 	_last = data.last
+	# Meta-persistent Cloud: if a save already earned Cloud and lost her before,
+	# put Cloud back at a stable so she is never permanently missing.
+	if game.state.place == "lingzhou" and (game.state.know("horse.first") or game.state.know("horse.trained") or game.missions.done("first_horse")) and by_name("Cloud") == null and not yards.is_empty():
+		var y := _cloud_stable(game.player.global_position)
+		if not y.is_empty():
+			var back := add("pony", hash("Cloud") % 900)
+			adopt(back, "Cloud")
+			back.trust = 0.35
+			_to_rail(back, y)
+			game.state.found["stable " + y.id] = true
+			game.state.facts.erase("horse.dead")
+			if fav() == null: favourite = back.id
 	var up := by_id(data.on)
 	if up == null: return
 	on = up

@@ -1138,6 +1138,13 @@ func _status(state: RefCounted, p: Node3D) -> void:
 	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
 	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
 	if p.winded: txt(Vector2(left + CHART.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
+	var en: float = clampf(state.energy / 100.0, 0.0, 1.0)
+	var en_col := RED if game.healing.exhausted() else (Color("d98a5b") if game.healing.tired() else Color("e5be6b"))
+	Icons.draw(self, "energy", Vector2(left - 13, foot + 40), 7, en_col)
+	draw_rect(Rect2(left, foot + 37, CHART.size.x, 6), Color(INK, 0.6))
+	draw_rect(Rect2(left, foot + 37, CHART.size.x * en, 6), en_col)
+	if game.healing.exhausted(): txt(Vector2(left + CHART.size.x + 14, foot + 44), "Exhausted", 13, RED, BOLD, 0, true)
+	elif game.healing.tired(): txt(Vector2(left + CHART.size.x + 14, foot + 44), "Tired", 13, Color("d98a5b"), BOLD, 0, true)
 	if state.health < state.full() * 0.7 and not p.gone and p.able():
 		var with: String = game.healing.best()
 		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [_HEAL_NAMES[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)

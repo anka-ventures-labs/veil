@@ -35,7 +35,8 @@ ground for Act 4.
   night either. The palace in Yunjing has three such rows.
 - `zones`: whose ground is what. `more` adds areas, an area may name its own `rank`
   (0 anybody's, 3 forbidden), `open` opens a tag for some hours, `walls` are the boxes
-  whose walk is forbidden, `roofs` where nobody minds people on them. Use the tags that clothes in `goods.json` already know
+  whose walk is forbidden, `roofs` where nobody minds people on them,
+  `perches` what stands against the wall but is no part of it (the four watchtowers of Lingzhou). Use the tags that clothes in `goods.json` already know
   (`barracks`, `temple`, `yamen`), and disguises work without another line.
 - `travel`: where it lies on the chart, which facts open it, hours to the others,
   where one arrives and from where one sets off.

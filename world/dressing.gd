@@ -49,6 +49,7 @@ func build(list: Array) -> void:
 			var body := StaticBody3D.new()
 			body.collision_mask = 0
 			body.set_meta("stuff", where[1])
+			body.set_meta("prop", true)
 			add_child(body)
 			bodies[where] = body
 		var holder := CollisionShape3D.new()

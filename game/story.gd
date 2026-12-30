@@ -134,7 +134,7 @@ func _one(line: String) -> bool:
 		"act": return int(state.missions.act) >= w[1].to_int()
 		"bond": return int(state.bonds.get(w[1], 0)) >= w[2].to_int()
 		"legend": return int(state.legend.stage) >= w[1].to_int()
-		"invite", "in_saddle", "astride", "near", "above", "aboard", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low": return bool(ask.call(w)) if ask.is_valid() else false
+		"invite", "in_saddle", "astride", "near", "above", "aboard", "vantage", "out", "carrying", "armed", "scoped", "alone", "home", "indoors", "low", "dark", "blackout": return bool(ask.call(w)) if ask.is_valid() else false
 		"down": return state.know(w[1] + ".down")
 	return state.know(line)
 
@@ -158,7 +158,10 @@ func apply(list: Array) -> void:
 			"paper": learn(w[1])
 			"note": noted.emit(rest)
 			"hours": state.pass_time(w[1].to_float())
-			"health": state.health = clampf(w[1].to_float() / 100.0, 0.01, 1.0) * state.full()
+			"health":
+				var pct: float = clampf(w[1].to_float() / 100.0, 0.01, 1.0)
+				state.health = pct * state.full()
+				if pct >= 0.99: state.energy = 100.0
 			"armor": state.armor = clampf(state.armor + w[1].to_float(), 0.0, 100.0)
 			"begin": missions.lead_on(w[1])
 			"bond":

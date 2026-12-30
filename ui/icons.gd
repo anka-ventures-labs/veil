@@ -130,6 +130,11 @@ static func draw(on: CanvasItem, id: String, at: Vector2, r: float, c: Color) ->
 		"heart":
 			fill.call([[0.0, 0.72], [-0.72, 0.0], [-0.72, -0.32], [-0.52, -0.56], [-0.24, -0.56], [0.0, -0.30], [0.24, -0.56], [0.52, -0.56], [0.72, -0.32], [0.72, 0.0]], c)
 		"bolt": fill.call([[0.12, -0.85], [-0.52, 0.12], [-0.06, 0.12], [-0.16, 0.85], [0.52, -0.18], [0.06, -0.18]], c)
+		"energy":
+			on.draw_circle(at, 0.44 * r, c)
+			for i in 8:
+				var dir := Vector2.from_angle(i * TAU / 8.0)
+				on.draw_line(at + dir * 0.62 * r, at + dir * 0.90 * r, c, 0.14 * r, true)
 		_:
 			# Clothes: a coat, crossed at the breast.
 			fill.call([[-0.30, -0.70], [0.30, -0.70], [0.95, -0.35], [0.80, 0.05], [0.50, -0.10], [0.56, 0.78], [-0.56, 0.78], [-0.50, -0.10], [-0.80, 0.05], [-0.95, -0.35]], c)

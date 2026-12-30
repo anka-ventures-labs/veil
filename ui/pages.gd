@@ -43,6 +43,8 @@ func title(kind: String) -> String:
 		"wait": return "Let time pass"
 		"sleep": return "Sleep"
 		"chest": return "Your safehouse" if game.chests.is_stash(game.chest_open) else "Chest"
+		"su_closet": return "Su Yin's closet"
+		"food": return "Food store"
 		"clothes": return "What to wear"
 		"stable": return game.riding.here.get("name", "Stable")
 		"talk": return game.talking.get("name", "")
@@ -80,6 +82,8 @@ func rows(kind: String) -> Array[Dictionary]:
 		"craft": _craft(out)
 		"hideout": _hideout(out)
 		"chest": _chest(out)
+		"su_closet": _su_closet(out)
+		"food": _food(out)
 		"stable": game.riding.page(out)
 		"wait": _wait(out, false)
 		"sleep":
@@ -322,9 +326,11 @@ func _chest(out: Array[Dictionary]) -> void:
 	var c: Dictionary = game.chest_open
 	if c.is_empty(): return
 	if not game.chests.is_stash(c):
+		if c.body == null:
+			out.append({"label": "Hide inside", "help": "Slip inside the chest out of sight. Guards who did not see you climb in will not find you, and the search cools three times as fast.", "act": func() -> void: game.chests.climb_in(c)})
 		var need: Dictionary = game.chests.FOUND
 		var can: bool = need.keys().all(func(i: String) -> bool: return game.state.has(i, need[i])) and game.state.stashes.size() < game.chests.MOST
-		out.append({"label": "Make this a safehouse", "note": _takes(need), "off": not can, "help": "A stash the guards do not know about, and a place to sleep and change clothes. You can have %d. The chest then stays here." % game.chests.MOST, "act": func() -> void: game.chests.found_house(c)})
+		out.append({"label": "Make this a safehouse", "note": _takes(need), "off": not can, "help": "Upgrade into a stash the guards do not know about, with faster cooling, sleep and changing clothes. You can have %d. The chest then stays here." % game.chests.MOST, "act": func() -> void: game.chests.found_house(c)})
 		out.append({"label": "Carry the chest", "act": func() -> void:
 			game.open("")
 			game.chests.lift(c)})
@@ -345,6 +351,43 @@ func _chest(out: Array[Dictionary]) -> void:
 		out.append({"label": "Put everything in", "act": func() -> void: for i: String in carried: game.chests.move(c, i, true)})
 		for i: String in carried: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % (int(game.state.bag.get(i, 0)) if i != "uniform" else 1), "icon": i, "act": game.chests.move.bind(c, i, true)})
 	out.append({"label": "Close", "act": game.open.bind("")})
+
+
+func _su_closet(out: Array[Dictionary]) -> void:
+	var kept: Dictionary = game.state.su_stash
+	var closet: Variant = game.healing.su_closet_at()
+	if closet != null:
+		out.append({"label": "Hide inside", "help": "Guards who did not see you slip in will not find you, and they give up four times as fast.", "act": func() -> void:
+			game.open("")
+			game.reach._hide(closet)})
+	out.append({"label": "Sleep here", "off": not game.watch.calm(), "help": "Rest safely upstairs at Su Yin's teahouse. Restores full health and energy.", "act": game.open.bind("sleep")})
+	out.append({"label": "Change clothes", "act": game.open.bind("clothes")})
+	var carried: Array = game.chests.KEEPS.filter(func(i: String) -> bool: return game.state.has(i))
+	if "watchman" in game.state.clothes and game.state.worn != "watchman": carried.append("uniform")
+	if not kept.is_empty():
+		out.append({"label": "In the closet", "head": true})
+		out.append({"label": "Take everything", "act": func() -> void: for i: String in kept.keys(): game.healing.su_closet_move(i, false)})
+		for i: String in kept: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % int(kept[i]), "icon": i, "act": game.healing.su_closet_move.bind(i, false)})
+	if not carried.is_empty():
+		out.append({"label": "On you", "head": true})
+		out.append({"label": "Put everything in", "act": func() -> void: for i: String in carried: game.healing.su_closet_move(i, true)})
+		for i: String in carried: out.append({"label": game.Spoils.title(i, game.story.goods), "note": "x%d" % (int(game.state.bag.get(i, 0)) if i != "uniform" else 1), "icon": i, "act": game.healing.su_closet_move.bind(i, true)})
+	out.append({"label": "Close", "act": game.open.bind("")})
+
+
+func _food(out: Array[Dictionary]) -> void:
+	out.append({"label": "Eat here", "head": true})
+	out.append({"label": "Hot noodles and broth", "note": "%d coins" % game.healing.MEAL_COST, "help": "Eat at the counter right away. Restores 65 health and 20 energy.", "off": not game.state.has("coin", game.healing.MEAL_COST), "act": func() -> void:
+		if game.healing.buy_meal(): game.open("")})
+	out.append({"label": "Hot tea", "note": "%d coin" % game.healing.TEA_COST, "help": "Drink a cup of strong tea to boost energy (+40 energy, +10 health).", "off": not game.state.has("coin", game.healing.TEA_COST), "act": func() -> void:
+		if game.healing.drink_tea(false): game.open("")})
+	out.append({"label": "Buy for the road", "head": true})
+	for item: String in ["bun", "haws", "ration"]:
+		var row: Dictionary = game.story.goods.items[item]
+		var cost: int = game.economy.price(item, true)
+		out.append({"label": row.name, "note": "%d coin%s" % [cost, "" if cost == 1 else "s"], "item": item, "off": game.state.bag.get("coin", 0) < cost, "act": func() -> void:
+			if game.economy.buy(item): game.cues.play("coin")})
+	out.append({"label": "That's all", "act": game.open.bind("")})
 
 
 func _hideout(out: Array[Dictionary]) -> void:
@@ -369,6 +412,10 @@ func _wait(out: Array[Dictionary], sleep: bool) -> void:
 	if not sleep and hot.level > 0 and lost:
 		var hours: float = maxf(1.0, ceilf(hot.left / 60.0))
 		out.append({"label": "Wait until they stop looking for you", "note": "%d hour%s" % [int(hours), "" if hours < 1.5 else "s"], "act": game.wait_until.bind(fmod(game.state.hour + hours, 24.0), false)})
+	if not sleep and game.player.hidden:
+		out.append({"label": "Sleep in this hiding place", "note": "3 hours · safe", "off": off, "help": "Catch three hours of sleep while hidden. Safe from pickpockets; restores energy and health.", "act": game.healing.sleep_in_hiding})
+	elif not sleep and not game.at_home() and not game.at_the_farm() and not game.healing.at_su_closet():
+		out.append({"label": "Sleep here in the street", "note": "4 hours · unsafe", "off": not game.watch.calm(), "help": "Restores energy and health, but someone may go through your pockets while you sleep. Weapons are never taken.", "act": game.healing.sleep_on_street.bind(false)})
 	var row: Dictionary = game.missions.followed()
 	# For a dated event, skipping to an earlier occurrence of the same
 	# hour strands the player for a whole day. Offer the actual date.
@@ -453,8 +500,12 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 				out.append({"text": game.story.goods.clothes[row.id].line})
 			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
-		"sleep": out.append({"text": "Four hours of sleep restore all of your health.\n\nYou have %d of %d now." % [ceili(state.health), int(state.full())]})
-		"wait": out.append({"text": "Waiting restores 18 health an hour. " + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
+		"sleep": out.append({"text": "Four hours of sleep restore all of your health and energy.\n\nHealth: %d of %d\nEnergy: %d%%" % [ceili(state.health), int(state.full()), roundi(state.energy)]})
+		"wait": out.append({"text": "Waiting restores 18 health an hour, but does not restore energy. Drink tea or find a place to sleep when tired.\n\nEnergy: %d%%\n\n" % roundi(state.energy) + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
+		"su_closet":
+			out.append({"text": row.get("help", "Su Yin's upstairs linen closet. Hide from the watch, stash gear, change clothes, or sleep safely here.")})
+			out.append({"pair": ["Health", "%d of %d" % [ceili(state.health), int(state.full())]]})
+			out.append({"pair": ["Energy", "%d%%" % roundi(state.energy)]})
 		"crossing": out.append({"text":"This ends Eli’s story. From the title screen you can replay this ending or return to this moment."})
 		"leave": out.append({"text": "The boat goes before light. It does not come back. What you did here stays done, and what you left alone stays as it was."})
 		_: _bag(out, row)
@@ -476,6 +527,7 @@ func _bag(out: Array[Dictionary], row: Dictionary) -> void:
 		if int(state.bag.get(item, 0)) == 0 and item in ["pistol", "bolt", "medkit", "ration", "bun", "flash", "smoke", "hook", "haws", "strings", "ribbon", "hairpin"]: continue
 		out.append({"pair": [game.story.goods.items[item].name, str(state.bag.get(item, 0))]})
 	out.append({"pair": ["Health", "%d of %d" % [ceili(state.health), int(state.full())]]})
+	out.append({"pair": ["Energy", "%d%%" % roundi(state.energy)]})
 
 
 func _trust_words() -> String:

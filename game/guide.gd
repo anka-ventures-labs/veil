@@ -31,7 +31,12 @@ func target() -> Dictionary:
 		var p: PackedStringArray = id.substr(1).split(",")
 		var at := Vector3(p[0].to_float(), 0.0, p[1].to_float())
 		return {"at": game.ways.nearest(at + Vector3(0, _height(at), 0)), "name": "Waypoint", "kind": "pin"}
-	if id == "trader": return {"at": game.marks.of("trader")[0].at, "name": game.world.site.trader, "kind": "person"} if not game.marks.of("trader").is_empty() else {}
+	if id == "trader":
+		if game.state.place == "lingzhou" and int(game.state.missions.get("act", 1)) < 2 and not game.state.know("ma.met"):
+			game.state.tracked = ""
+			id = ""
+		else:
+			return {"at": game.marks.of("trader")[0].at, "name": game.world.site.trader, "kind": "person"} if not game.marks.of("trader").is_empty() else {}
 	if id == "hideout": return {"at": _shelter(), "name": "Shelter", "kind": "pin"}
 	if id != "":
 		var who: Node3D = game.court.who(id)
@@ -109,6 +114,8 @@ func _where(id: String, mark: Dictionary) -> Variant:
 ## done, who}. Kinds: talk, deal, shoot, look, listen, use, paper, chest, board,
 ## shelter, go. Empty where there is nothing to go to.
 func goal() -> Dictionary:
+	if game.state.tracked == "trader" and game.state.place == "lingzhou" and int(game.state.missions.get("act", 1)) < 2 and not game.state.know("ma.met"):
+		game.state.tracked = ""
 	if game.state.tracked != "":
 		var t := target()
 		if t.is_empty(): return {}

@@ -116,11 +116,37 @@ func setup(of: Node3D) -> void:
 func _shut_off(at: Vector3) -> bool: return Doors.shut_off(game, at)
 
 
+## Whether a spot is safely outside the player's immediate reach, closed room,
+## isolated tower, and current field of vision so a guard never pops in.
+func can_spawn_at(at: Vector3, min_dist := 30.0) -> bool:
+	var p: Node3D = game.player
+	if p == null or p.gone: return true
+	var me: Vector3 = p.global_position
+	var d2: float = at.distance_squared_to(me)
+	if d2 < min_dist * min_dist: return false
+	# Never spawn onto an elevated roof or guard tower near the player.
+	if game.over(at) > 2.2 and (d2 < 3600.0 or (game.over(me) > 2.2 and climbs.same_top(me, at))): return false
+	# Never spawn inside a closed-door room near the player.
+	if game.world.has_method("indoors") and game.world.indoors(at) and d2 < 2500.0: return false
+	var target: Vector3 = at + Vector3(0, 1.3, 0)
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var origin: Vector3 = cam.global_position if cam != null else p.eye()
+	var view_fwd: Vector3 = -cam.global_basis.z if cam != null else p.forward()
+	var fov_cos: float = cos(deg_to_rad(cam.fov * 0.65 + 15.0)) if cam != null else 0.25
+	var max_vis: float = 400.0 if p.scoped else 110.0
+	var to: Vector3 = target - origin
+	var vis_d2: float = to.length_squared()
+	if vis_d2 < max_vis * max_vis and vis_d2 > 1e-6:
+		if view_fwd.dot(to / sqrt(vis_d2)) > fov_cos and game.clear(origin, target): return false
+	return true
+
+
 func man_opened() -> void:
 	var waiting := _behind
 	_behind = []
 	for r: Dictionary in waiting:
-		if _shut_off(r.at if r.has("at") else Vector3(r.points[0][0], 0, r.points[0][2])): _behind.append(r)
+		var at: Vector3 = r.at if r.has("at") else Vector3(r.points[0][0], 0, r.points[0][2])
+		if _shut_off(at) or not can_spawn_at(at, 18.0): _behind.append(r)
 		elif r.has("points"): _beat(r)
 		else: _enlist({"kind": "post", "at": r.at, "yaw": r.yaw}, r.at, guards.size() % 3 == 0, false)
 
@@ -176,10 +202,19 @@ func silence(drum: Dictionary) -> void:
 				g.search_at(g.known, 30.0)
 
 
-## Everyone back on his beat, for a new hour.
+## Everyone back on his beat, for a new hour — never teleported next to the
+## player, into a closed room they occupy, or onto their guard tower.
 func settle() -> void:
+	var p: Node3D = game.player
+	var me: Vector3 = p.global_position if p != null and not p.gone else Vector3.INF
 	for g in guards:
-		if g.up() and g.visible and g.duty.kind in ["beat", "post"]: g.jump_to(game.ways.nearest(g._duty_place()))
+		if g.up() and g.visible and g.duty.kind in ["beat", "post"]:
+			var dest: Vector3 = game.ways.nearest(g._duty_place())
+			if me != Vector3.INF:
+				var close: bool = dest.distance_squared_to(me) < 196.0
+				var same_tower: bool = game.over(dest) > 2.2 and game.over(me) > 2.2 and climbs.same_top(dest, me)
+				if close or same_tower: continue
+			g.jump_to(dest)
 	_roster()
 
 
@@ -261,16 +296,19 @@ func tick(dt: float) -> void:
 
 ## Men whose hours are over go in, others come out, both out of sight.
 func _roster() -> void:
+	if not _behind.is_empty(): man_opened()
 	for g in guards:
 		if g.duty.kind != "beat" or not g.up(): continue
 		var on: bool = game.state.between(game.state.hour, g.duty.when[0], g.duty.when[1])
 		# The general took the wards' patrols back to the walls.
 		if g.duty.tag == "city" and game.state.fates.get("wu", "") == "persuaded": on = false
 		if g.visible == on: continue
-		if g.away > 45.0 and not g.active():
+		if g.active(): continue
+		var check_at: Vector3 = game.ways.nearest(g.duty.points[0]) if on else g.global_position
+		if can_spawn_at(check_at, 35.0):
 			g.visible = on
 			g.body.collision_layer = g.LAYER if on else 0
-			if on: g.jump_to(g.duty.points[0])
+			if on: g.jump_to(check_at)
 			else: g.halt()
 
 
@@ -325,12 +363,11 @@ func _answer_talk() -> void:
 	var posts: int = roundi(known * 8.0)
 	for g: Node3D in extra:
 		if g.duty.kind == "post": posts -= 1
-		if g.away > 50.0 and not g.active() and (fear < 0.2 if g.duty.kind == "beat" else posts < 0): stand_down(g)
+		if not g.active() and can_spawn_at(g.global_position, 45.0) and (fear < 0.2 if g.duty.kind == "beat" else posts < 0): stand_down(g)
 	if posts > 0 and extra.size() < 20:
-		var p_at: Vector3 = game.player.global_position
 		var spots: Array = []
 		for m: Dictionary in game.marks.of("post"):
-			if m.at.y < 2.0 and m.at.distance_squared_to(p_at) > 2500.0 and game.zones.at(m.at, 0.0).tag == "street": spots.append(m)
+			if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street" and can_spawn_at(m.at, 45.0): spots.append(m)
 		if not spots.is_empty():
 			var m: Dictionary = spots[_rng.randi() % spots.size()]
 			var m_at: Vector3 = m.at
@@ -342,7 +379,9 @@ func _answer_talk() -> void:
 			if not taken_spot: _enlist({"kind": "post", "at": m_at, "yaw": m.yaw, "extra": true}, m_at, false, false)
 	if fear > 0.4 and extra.size() < 20:
 		for g in guards:
-			if g.duty.kind != "beat" or g.duty.tag != "city" or g.duty.has("extra") or not g.up() or not g.visible or g.away < 50.0 or g.mate == null: continue
+			if g.duty.kind != "beat" or g.duty.tag != "city" or g.duty.has("extra") or not g.up() or not g.visible or g.mate == null: continue
+			var spawn_at: Vector3 = game.ways.nearest(g.global_position + Vector3(0.8, 0, 0.8))
+			if not can_spawn_at(spawn_at, 45.0): continue
 			var threes := false
 			var gid: Variant = g.duty.id
 			for o in guards:
@@ -353,7 +392,7 @@ func _answer_talk() -> void:
 			var duty: Dictionary = g.duty.duplicate()
 			duty.extra = true
 			duty.off = Vector3(0, 0, 1.2)
-			var third := _enlist(duty, game.ways.nearest(g.global_position + Vector3(0.8, 0, 0.8)), false, false)
+			var third := _enlist(duty, spawn_at, false, false)
 			third._step = g._step
 			third.mate = g
 			break
@@ -549,8 +588,8 @@ func spotted(g: Node3D) -> void:
 		for other in guards:
 			if other != g and other.alone and other.up() and other.mind != Guard.Mind.HUNT and other.global_position.distance_squared_to(g_pos) < 1600.0: other.spot()
 		return
-	game.disguise.describe(game.state.worn, game.state.elapsed)
-	game.disguise.wanted_in = game.state.worn
+	game.disguise.describe(game.state.worn, game.state.elapsed, game.disguise.remember_secs(game.state))
+	game.disguise.mark_wanted(game.state.worn, game.state)
 	game.cues.play("spotted")
 	game.crowd.fright(g.global_position, 18.0, false)
 	_tell(g, g.known, true)
@@ -625,7 +664,7 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 
 
 func _accuse(stars: int, words: String, knows := true) -> void:
-	if knows: game.disguise.wanted_in = game.state.worn
+	if knows: game.disguise.mark_wanted(game.state.worn, game.state)
 	if stars >= int(crime.stars) or crime.until < game.state.elapsed: crime = {"stars": stars, "until": game.state.elapsed + 75.0 * game.level().patience, "words": words}
 
 
@@ -767,17 +806,57 @@ func raise_city() -> void:
 	city = CITY_ALARM * game.level().patience
 
 
-## Reserves form up in the barracks yard and come through its gate on foot.
+## Picks a ground-level spawn origin outside the player's immediate field of
+## vision and closed rooms/towers so reserves run in from off-screen instead
+## of materializing beside the player. Prefers the barracks when out of view.
+func _reserve_origin(target: Vector3) -> Variant:
+	var home: Vector3 = game.ways.nearest(barracks)
+	if game.over(home) < 2.0 and not _shut_off(home) and can_spawn_at(home, 32.0):
+		return home
+	var best: Variant = null
+	var best_score := INF
+	var candidates: Array[Vector3] = []
+	for r: Dictionary in game.world.plan.routes:
+		if r.get("tag", "") == "wall" or r.points.is_empty(): continue
+		var pt := Vector3(r.points[0][0], r.points[0][1], r.points[0][2])
+		if pt.y < 2.0: candidates.append(pt)
+	for m: Dictionary in game.marks.of("post"):
+		if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street": candidates.append(m.at)
+	for raw: Vector3 in candidates:
+		var spot: Vector3 = game.ways.nearest(raw)
+		if game.over(spot) >= 1.8 or _shut_off(spot): continue
+		if not can_spawn_at(spot, 36.0): continue
+		var d: float = spot.distance_to(target)
+		if d < 28.0: continue
+		# Prefer a close off-screen street/gate approach (roughly 45–130 m) so reserves run in promptly.
+		var score: float = absf(d - 65.0)
+		if score < best_score:
+			best_score = score
+			best = spot
+	return best
+
+
+## Reserves form up out of sight (barracks yard by default, or an off-screen
+## street approach if the player is watching the barracks) and run in on foot.
 func _turn_out(men: int, at: Vector3) -> void:
 	var out := 0
 	for g in guards:
 		if g.duty.kind == "reserve" and g.up() and g.visible: out += 1
+	var need: int = mini(men, RESERVES - out)
+	if need <= 0: return
+	var origin: Variant = _reserve_origin(at)
+	if origin == null: return
+	var base: Vector3 = origin
 	var first: Node3D
-	for i in mini(men, RESERVES - out):
-		var g := _enlist({"kind": "reserve"}, game.ways.nearest(barracks + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5)), i % 2 == 0, i == 0)
+	var actively_hunted: bool = hunted()
+	for i in need:
+		var slot: Vector3 = game.ways.nearest(base + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5))
+		if game.over(slot) >= 2.0 or not can_spawn_at(slot, 30.0): slot = base
+		var g := _enlist({"kind": "reserve"}, slot, i % 2 == 0, i == 0)
 		if first == null: first = g
 		else: g.mate = first
 		g.search_at(at, 70.0)
+		if actively_hunted: g.go(at, 3.6, true)
 
 
 func stand_down(g: Node3D) -> void:
@@ -843,7 +922,11 @@ func sheltered() -> bool:
 			if game.chests.is_stash(r) and r.at.distance_squared_to(hiding_at) < 1.0:
 				inside = true
 				break
-	if not inside and not game.at_home() and not game.at_the_farm(): return false
+		if not inside and game.healing.su_closet_open():
+			var closet: Variant = game.healing.su_closet_at()
+			if closet != null and closet.distance_squared_to(hiding_at) < 2.25:
+				inside = true
+	if not inside and not game.at_home() and not game.at_the_farm() and not game.healing.at_su_closet(): return false
 	var now: float = game.state.elapsed
 	for g: Guard in guards:
 		if not g.active() or not g.up(): continue
@@ -901,9 +984,16 @@ func _lie_low(dt: float, hunting: bool) -> void:
 		if g.mind == Guard.Mind.HUNT: g.known_at -= more
 		elif g.mind == Guard.Mind.SEARCH: g._left -= more
 	crime.until -= more
+	if game.disguise.wanted_until > 0.0:
+		game.disguise.wanted_until = maxf(0.0, game.disguise.wanted_until - more)
 	if hunting: return
 	city = maxf(0.0, city - more)
 	for w: String in wards: wards[w] -= more
+	var now: float = game.state.elapsed
+	for k: String in game.disguise.described.keys():
+		var left: float = float(game.disguise.described[k]) - now
+		if left > 0.0 and left <= game.disguise.REMEMBERED + 1.0:
+			game.disguise.described[k] = maxf(now, float(game.disguise.described[k]) - more)
 
 
 func heat() -> Dictionary:
@@ -1039,6 +1129,7 @@ func chance_found(at: Vector3) -> float:
 
 func forget_all() -> void:
 	hunt.call_off()
+	game.disguise.clear_wanted()
 	wards.clear()
 	city = 0.0
 	_heard.clear()
@@ -1083,6 +1174,7 @@ func taken(cause := "beaten") -> Dictionary:
 	if state.worn == "watchman":
 		state.worn = "townsman" if "townsman" in state.clothes else "field"
 		game.player.dress(state.worn)
+	game.disguise.clear_wanted()
 	crime = {"stars": 0, "until": -1.0, "words": ""}
 	return {"uniform": coat, "cause": cause, "place": state.evidence.get("place", ""), "name": state.evidence.get("name", ""), "items": items, "coin": coin, "hours": 24.0,
 		"clothes": state.worn if state.worn != "field" else "", "days": KNOWN_DAYS}

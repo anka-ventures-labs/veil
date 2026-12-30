@@ -14,7 +14,7 @@ const RUNS := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "pala
 	"fort_wall", "fort_wall_open", "fort_bastion", "earth_wall", "earth_corner", "long_wall", "tent", "flat_shop",
 	"mud_wall", "mud_corner", "haystack", "corn_rack", "grave", "house_poor", "tenement", "roof_plank", "pier", "covered_way", "palace_row", "drain_cover"]
 # Open underneath, so the ground below them keeps some of its sky.
-const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "landing", "corn_rack", "ruin", "stable_row", "smithy", "reed_shade", "tent", "tent_big",
+const OPEN := ["stall_a", "stall_b", "stall_c", "lookout", "watchtower", "arch_wood", "arch_stone", "bridge_arch", "bridge_flat", "market_tower", "bell_pavilion", "well", "farm_gate", "levy_bar", "landing", "corn_rack", "ruin", "stable_row", "smithy", "reed_shade", "tent", "tent_big",
 	"opera_stage", "opera_side", "roof_plank", "roof_deck", "pier", "harbour_crane", "covered_way", "drain_cover"]
 const STONE := ["city_wall", "city_wall_open", "city_bastion", "city_corner", "city_gate", "city_ramp", "water_gate", "quay", "quay_steps", "bridge_arch", "arch_stone", "stele", "well", "field_shrine", "kiln", "ruin", "cave", "grave", "drain_wall", "drain_cover", "drain_steps"]
 const BRICK := ["yard_wall", "yard_corner", "yard_wall_end", "palace_wall", "palace_corner", "palace_gate", "warehouse", "mud_wall", "mud_corner", "farmhouse", "farm_gate",
@@ -86,7 +86,7 @@ func build(buildings: Array, field: Field) -> void:
 		var key := [cell, b.type]
 		if not runs.has(key): runs[key] = []
 		runs[key].append(at)
-		var stuff := "stone" if _stone_set.has(base) else ("brick" if _brick_set.has(base) else "wood")
+		var stuff := "straw" if base == "haystack" else ("stone" if _stone_set.has(base) else ("brick" if _brick_set.has(base) else "wood"))
 		var where := [cell, stuff]
 		if not contact.has(where): contact[where] = PackedVector3Array()
 		contact[where].append_array(at * p.faces)

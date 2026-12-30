@@ -774,7 +774,6 @@ var _crown := {}
 var _cast_pair: Array = []
 var _cast_skin: Skin
 var _run_library := ""
-var _lead_run := false
 
 func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
@@ -865,9 +864,6 @@ func fit_market_actor(id: String, hat: String) -> void:
 	_v25_body = load("res://people/v25/" + id + "_body.res")
 	_v25_head = load("res://people/v25/" + id + "_face.res")
 	_v25_has_sight = _v25_body.has_meta("sight")
-	_lead_run = id == "lead"
-	if _lead_run and not _player.has_animation_library("lead"):
-		_player.add_animation_library("lead", load("res://people/v32/lead_run.res"))
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
 	height = _v25_body.get_meta("height")
@@ -958,6 +954,7 @@ func _put_on() -> void:
 				_groom.material_override = fibres
 				_groom.layers = _v25_face.layers
 				socket.add_child(_groom)
+				_groom.add_child(_scalp())
 			_groom.material_override.set_shader_parameter("wrapped", false)
 			_groom.show()
 	else:
@@ -971,6 +968,40 @@ func _put_on() -> void:
 	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_level()
 	if not restore.is_empty(): apply_cast(restore)
+
+
+## The strands alone leave bare skin at the crown. Lay a dark copy of
+## the scalp just over his own, in the frame of the Head bone.
+func _scalp() -> MeshInstance3D:
+	var skin: Skin = _flow.body.skin
+	var local := Transform3D()
+	for i in skin.get_bind_count():
+		if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
+	var a := _v25_head.surface_get_arrays(0)
+	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		normals[i] = (local.basis * normals[i]).normalized()
+		points[i] = local * points[i] + normals[i] * .0012
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var index := PackedInt32Array()
+	var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in range(0, tris.size(), 3):
+		if maxf(points[tris[i]].y, maxf(points[tris[i + 1]].y, points[tris[i + 2]].y)) < .03: continue
+		for k in 3: index.append(tris[i + k])
+	arrays[Mesh.ARRAY_INDEX] = index
+	var cap := MeshInstance3D.new()
+	cap.mesh = ArrayMesh.new()
+	cap.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var dye := ShaderMaterial.new()
+	dye.shader = preload("res://people/v32/scalp.gdshader")
+	cap.material_override = dye
+	cap.layers = _v25_face.layers
+	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return cap
 
 
 func _part(item: String, material: Material) -> MeshInstance3D:
@@ -1192,8 +1223,9 @@ func _play(clip: String, blend: float, speed := 1.0) -> void:
 	_clip = clip
 	var prefix := ""
 	if clip in ["run", "run_fast"]:
-		if cast_mesh: prefix = _run_library + "/"
-		elif _lead_run: prefix = "lead/"
+		# Eli runs on the whole stock clip. V32's upper body over its legs
+		# held the forearms still and set the shoulders 26 degrees off.
+		if cast_mesh and cast_key != "lead": prefix = _run_library + "/"
 	_player.play(prefix + clip, blend)
 
 

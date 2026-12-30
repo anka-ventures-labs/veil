@@ -116,12 +116,13 @@ func page(out: Array[Dictionary]) -> void:
 			game.state.facts["own." + s.cart.kind] = true
 			riding._unharness(s)})
 		else: for c: String in Cart.KINDS: if game.state.know("own." + c) and not riding.steeds.any(func(o: Node3D) -> bool: return o.mine and o.cart and o.cart.kind == c): out.append({"label": "Harness %s to the %s" % [s.title, Cart.KINDS[c].name.to_lower()], "off": riding.in_stall(s) and s.get_meta("stall") != riding.here.id, "act": func() -> void: riding._harness(s, c)})
-		out.append({"label": "Sell %s" % s.title, "note": "+%d coin" % (Steed.KINDS[s.kind].coin / 3), "off": mine.size() < 2 or s == riding.on, "help": "You cannot sell your only horse.", "act": func() -> void:
-			game.state.give("coin", Steed.KINDS[s.kind].coin / 3)
-			s.mine = false
-			riding.remove(s)
-			if riding.favourite == s.id: riding.favourite = riding.own()[0].id
-			game.cues.play("coin")})
+		if s.title != "Cloud":
+			out.append({"label": "Sell %s" % s.title, "note": "+%d coin" % (Steed.KINDS[s.kind].coin / 3), "off": mine.size() < 2 or s == riding.on, "help": "You cannot sell your only horse.", "act": func() -> void:
+				game.state.give("coin", Steed.KINDS[s.kind].coin / 3)
+				s.mine = false
+				riding.remove(s)
+				if riding.favourite == s.id: riding.favourite = riding.own()[0].id
+				game.cues.play("coin")})
 	out.append({"label": "Buy", "head": true})
 	for kind: String in riding.here.row.sells:
 		var k: Dictionary = Steed.KINDS[kind]

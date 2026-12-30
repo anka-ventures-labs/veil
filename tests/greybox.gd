@@ -6,7 +6,7 @@ extends Node3D
 const SIZE := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5],
 	"house_gate": [4, 4], "house_poor": [8, 5], "hall_yamen": [20, 12], "hall_temple": [22, 15], "bell_pavilion": [8, 8], "pagoda": [16, 16],
 	"hall_throne": [56, 40], "palace_side": [24, 10], "palace_gate": [26, 12], "library": [19, 11], "barracks": [26, 8], "mansion": [19, 11],
-	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
+	"warehouse": [18, 10], "market_tower": [14, 14], "lookout": [6.6, 6.6], "watchtower": [6.6, 6.6], "stall_a": [4, 2], "stall_b": [4, 2], "stall_c": [4, 2], "well": [2, 2],
 	"stele": [1.6, 1], "city_wall": [10, 6], "city_bastion": [12, 6], "city_corner": [14, 14], "city_gate": [30, 14], "city_ramp": [24, 4],
 	"water_gate": [30, 6], "city_wall_open": [10, 6], "shelter_1": [5.2, 4.2], "shelter_2": [9.9, 7.5], "arch_wood": [18, 3], "arch_stone": [10, 2], "bridge_arch": [14, 24], "bridge_flat": [4, 16], "quay": [8, 1], "quay_steps": [8, 3],
 	"yard_wall": [4, 0.5], "palace_wall": [8, 1.2], "palace_corner": [1.4, 1.4], "yard_corner": [0.6, 0.6], "yard_wall_end": [0.6, 0.6],
@@ -47,6 +47,8 @@ var _places := {}
 var _marks := {}
 var _boxes: Array[Dictionary] = []
 var _lamp_grid := {}
+## The highest platform on a ladder: the map of ways has to reach it.
+var _decks := 0.0
 var _sun := DirectionalLight3D.new()
 var _env := Environment.new()
 var _regions: Array[RID] = []
@@ -421,6 +423,9 @@ func _building(b: Dictionary) -> void:
 				tall = 24.0
 				put.call(Vector3.ZERO, Vector3(12, tall, 12), "wood")
 			"lookout": _lookout(b, put)
+			"watchtower":
+				tall = 22.0
+				_lookout(b, put, 18.0)
 			"bell_pavilion":
 				for x in [-1, 1]:
 					for z in [-1, 1]: put.call(Vector3(x * 3, 0, z * 3), Vector3(0.4, 3.4, 0.4), "wood")
@@ -470,18 +475,19 @@ func _house(put: Callable, w: float, d: float, tall: float, gap: float) -> void:
 	put.call(Vector3(0, tall, 0), Vector3(w + 0.8, 0.35, d + 0.8), "roof")
 
 
-func _lookout(b: Dictionary, put: Callable) -> void:
+func _lookout(b: Dictionary, put: Callable, high := 8.0) -> void:
+	_decks = maxf(_decks, high)
 	for x in [-1, 1]:
-		for z in [-1, 1]: put.call(Vector3(x * 2.9, 0, z * 2.9), Vector3(0.35, 11, 0.35), "wood")
-	put.call(Vector3(0, 7.75, 0), Vector3(6.4, 0.25, 6.4), "wood")
-	put.call(Vector3(0, 8, -3.1), Vector3(6.4, 0.9, 0.12), "wood")
+		for z in [-1, 1]: put.call(Vector3(x * 2.9, 0, z * 2.9), Vector3(0.35, high + 3.0, 0.35), "wood")
+	put.call(Vector3(0, high - 0.25, 0), Vector3(6.4, 0.25, 6.4), "wood")
+	put.call(Vector3(0, high, -3.1), Vector3(6.4, 0.9, 0.12), "wood")
 	for s in [-1, 1]:
-		put.call(Vector3(s * 3.1, 8, 0), Vector3(0.12, 0.9, 6.2), "wood")
-		put.call(Vector3(s * 2.0, 8, 3.1), Vector3(2.3, 0.9, 0.12), "wood")
-	put.call(Vector3(0, 11, 0), Vector3(7.4, 0.3, 7.4), "roof")
+		put.call(Vector3(s * 3.1, high, 0), Vector3(0.12, 0.9, 6.2), "wood")
+		put.call(Vector3(s * 2.0, high, 3.1), Vector3(2.3, 0.9, 0.12), "wood")
+	put.call(Vector3(0, high + 3.0, 0), Vector3(7.4, 0.3, 7.4), "roof")
 	var turn := Basis(Vector3.UP, b.yaw)
-	_mark("ladder", _v(b.at) + turn * Vector3(0, 0, 3.55), b.yaw, {"height": 8.0, "place": b.id})
-	put.call(Vector3(0, 0, 3.22), Vector3(0.6, 8.0, 0.06), "wood")
+	_mark("ladder", _v(b.at) + turn * Vector3(0, 0, 3.55), b.yaw, {"height": high, "place": b.id})
+	put.call(Vector3(0, 0, 3.22), Vector3(0.6, high, 0.06), "wood")
 
 
 func _door(b: Dictionary, width: float, height: float) -> void:
@@ -615,7 +621,7 @@ func _bake() -> void:
 	mesh.region_min_size = 20.0
 	# As far as the town's own map goes, see tools/navigate.gd.
 	var within: Rect2 = Places.box(site.baked)
-	mesh.filter_baking_aabb = AABB(Vector3(within.position.x, -2.2, within.position.y), Vector3(within.size.x, 14.5, within.size.y))
+	mesh.filter_baking_aabb = AABB(Vector3(within.position.x, -2.2, within.position.y), Vector3(within.size.x, maxf(14.5, _decks + 4.2), within.size.y))
 	var source := NavigationMeshSourceGeometryData3D.new()
 	for b in _boxes: source.add_faces(_faces(b.size), b.at)
 	if not site.streets: source.add_faces(country.around(within.grow(6.0)), Transform3D.IDENTITY)

@@ -249,29 +249,34 @@ func _draw() -> void:
 func _self(p: Vector2, wide: float) -> void:
 	var state: RefCounted = game.state
 	_bar(p, wide, "heart", "Health", state.health / state.full(), "%d / %d" % [ceili(state.health), int(state.full())], RED if state.health < state.full() * 0.3 else Color("8fc98a"))
-	_bar(p + Vector2(0, 62), wide, "bolt", "Stamina", game.player.stamina, "%d / %d" % [roundi(game.player.stamina * 100 * game.training.wind()), roundi(100 * game.training.wind())], Color("7fb4d8"))
-	_bar(p + Vector2(0, 124), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
-	var y := p.y + 196
+	_bar(p + Vector2(0, 54), wide, "bolt", "Stamina", game.player.stamina, "%d / %d" % [roundi(game.player.stamina * 100 * game.training.wind()), roundi(100 * game.training.wind())], Color("7fb4d8"))
+	var en_col := RED if game.healing.exhausted() else (Color("d98a5b") if game.healing.tired() else Color("e5be6b"))
+	_bar(p + Vector2(0, 108), wide, "energy", "Energy", clampf(state.energy / 100.0, 0.0, 1.0), "%d%%" % roundi(state.energy), en_col)
+	_bar(p + Vector2(0, 162), wide, "armor", "Armor", state.armor / 100.0, "%d / 100" % int(state.armor) if state.know("has.vest") else "none", Color("8aa0c8"))
+	var y := p.y + 226
 	var hand: String = game.in_hand()
 	for row: Array in [["Money", "%d coins" % state.bag.get("coin",0)], ["In your hands", {"": "Nothing", "knife": "Knife", "sword": "Sword", "spear": "Spear", "crossbow": "Crossbow"}.get(hand, game.rifle.GUNS[hand].name if hand in ["rifle", "pistol"] else game.throwing.NAMES.get(hand, ""))],
 		["Wearing", game.story.goods.clothes[state.worn].name], ["Known as", game.legend.title()], ["Time", "Day %d, %s" % [state.day, clock(state.hour)]]]:
 		txt(Vector2(p.x, y), row[0], 13, MUTE, BOLD)
-		txt(Vector2(p.x, y + 22), row[1], 17, PAPER, BOLD)
-		y += 52
+		txt(Vector2(p.x, y + 20), row[1], 17, PAPER, BOLD)
+		y += 46
 
 
 ## Everything that makes him well again, and whether he can have it now.
 func _ways(p: Vector2, wide: float) -> void:
-	txt(p + Vector2(0, 14), "Other ways to heal", 17, GOLD, BOLD)
+	txt(p + Vector2(0, 14), "Health, food and rest", 17, GOLD, BOLD)
 	var y := p.y + 34
 	var known := func(fact: String) -> bool: return game.state.know(fact)
-	for row: Array in [["Wait", "Two thirds of your health return once you are safe.", true], ["Sit down", "On any bench: about 4 health a second.", true],
-		["Sleep", "Farmhouse or hideout. Four hours heal everything.", known.call("zhou.fed")], ["Ask Lan", "She bandages your wounds. Full health.", known.call("lan.met")],
-		["Ask Auntie Zhou", "A hot meal. 80 health.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
+	for row: Array in [["Food & tea", "Buy food at the market stall for health; drink tea at a teahouse for energy.", true],
+		["Sleep", "Inn, Tians' farm, hideout, Su Yin's closet, or a hiding place when tired.", true],
+		["Street sleep", "Possible if exhausted, but pickpockets take coin or supplies (never weapons).", true],
+		["Sit down", "On any bench: restores health and catches your breath.", true],
+		["Ask Lan", "She bandages your wounds. Full health.", known.call("lan.met")],
+		["Ask Auntie Zhou", "A hot meal. 80 health and energy.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
 		if not row[2]: continue
 		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
 		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))
-		y += 25
+		y += 24
 
 
 ## What he can do with his hands, and what he could learn, and from whom.

@@ -4,6 +4,11 @@ extends RefCounted
 
 ## Seconds a described face stays in the watch's mind.
 const REMEMBERED := 240.0
+## Shorter recognition & wanted windows early on, before the player has a guard
+## uniform or spare disguises to change into.
+const REMEMBERED_EARLY := 75.0
+const WANTED_EARLY := 45.0
+const WANTED_LATE := 110.0
 const GOES_UNDER := 0.6
 const CLOSE := 4.5
 const EDGE := 7.0
@@ -24,8 +29,9 @@ var company := 0.0
 var curfew := false
 ## Clothes the watch is looking for, and until when.
 var described := {}
-## What he wore when they last went for him.
+## What he wore when they last went for him, and until when (if out of sight).
 var wanted_in := ""
+var wanted_until := 0.0
 
 ## Metres from which the weapon in his hands is seen for what it is. 0: none,
 ## INF: as far as anybody sees.
@@ -66,12 +72,30 @@ func weigh(game: Node3D) -> void:
 	if p.crouched and not p.hidden: reasons.append([0.24, "Crouching", "{crouch} to stand up"])
 	if p.running and not chases: reasons.append([0.3 if zone.rank or curfew else 0.14, "Running", "walk"])
 	reasons.append_array(game.riding.reasons())
-	if described.get(state.worn, 0.0) > state.elapsed: reasons.append([0.55, "Coat recognised", "Hide, then {dress} to change"])
+	var can_swap := has_spare_disguise(state)
+	if described.get(state.worn, 0.0) > state.elapsed:
+		reasons.append([0.55, "Coat recognised", "Hide, then {dress} to change" if can_swap else "Stay out of sight until it passes"])
 	# While they are after him everybody has been told what he looks like now,
-	# whatever it is that he wears. Other clothes, or an end of the hunt, undo it.
-	if wanted_in == state.worn:
-		if game.watch.heat().level >= 2: reasons.append([0.92, "Wanted: they know you", "hide, or {dress} to change"])
-		else: wanted_in = ""
+	# whatever it is that he wears. Left to Act II onward (never in Act I);
+	# other clothes, an end of the hunt, or staying out of sight undo it.
+	if int(state.missions.get("act", 0)) == 1:
+		if wanted_in != "": clear_wanted()
+	elif wanted_in == state.worn:
+		var hot: Dictionary = game.watch.heat()
+		if hot.level >= 2:
+			var secs: float = WANTED_EARLY if early_wanted(state) else WANTED_LATE
+			if hot.seen or game.watch.eyes.guards > 0:
+				wanted_until = maxf(wanted_until, state.elapsed + secs)
+			elif wanted_until <= 0.0:
+				wanted_until = state.elapsed + secs
+			if wanted_until > state.elapsed:
+				reasons.append([0.92, "Wanted: they know you", "hide, or {dress} to change" if can_swap else "stay out of sight until they lose you"])
+			else:
+				clear_wanted()
+		else:
+			clear_wanted()
+	elif wanted_in != "" and game.watch.heat().level < 2:
+		clear_wanted()
 	for r: Array in reasons:
 		all *= 1.0 - r[0]
 		if r[0] > worst:
@@ -153,6 +177,33 @@ func _blends(game: Node3D, p: Node3D, passes: bool) -> float:
 	# Where they cannot bear him they do not stand close.
 	if game.crowd.standing(p.global_position) <= -2: all *= 0.6
 	return clampf((all - 0.75) / 2.25, 0.0, 1.0)
+
+
+func has_spare_disguise(state: RefCounted) -> bool:
+	for id: String in state.clothes:
+		if id != state.worn and id != "field": return true
+	return false
+
+
+func early_wanted(state: RefCounted) -> bool:
+	return int(state.missions.get("act", 0)) < 2 or "watchman" not in state.clothes or not has_spare_disguise(state)
+
+
+func remember_secs(state: RefCounted) -> float:
+	return REMEMBERED_EARLY if early_wanted(state) else REMEMBERED
+
+
+func mark_wanted(clothes: String, state: RefCounted) -> void:
+	# Leave "Wanted: they know you" to Act II onward (not Act I).
+	if int(state.missions.get("act", 0)) == 1: return
+	wanted_in = clothes
+	var secs: float = WANTED_EARLY if early_wanted(state) else WANTED_LATE
+	wanted_until = maxf(wanted_until, state.elapsed + secs)
+
+
+func clear_wanted() -> void:
+	wanted_in = ""
+	wanted_until = 0.0
 
 
 func describe(clothes: String, now: float, seconds := REMEMBERED) -> void:

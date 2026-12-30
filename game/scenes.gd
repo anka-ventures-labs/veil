@@ -698,13 +698,19 @@ func _walk(id: String, _dt: float) -> void:
 	# On a horse beside him: riding/company.gd.
 	if row.has("ride"): return
 	if row.has("to"):
-		if f.global_position.distance_to(row.to) < 2.5:
+		var f_dist: float = f.global_position.distance_to(row.to)
+		var me_dist: float = me.distance_to(row.to)
+		var player_ahead: bool = me_dist < f_dist + 4.0
+		if f_dist < 2.5:
 			game.state.facts[id + ".led"] = true
 			f.face(me)
-		elif f.away > 14.0:
+		elif not player_ahead and f.away > 14.0:
 			if f.walking(): f.halt()
 			f.face(me)
-		elif not f.walking() and f.away < 9.0: f.go(row.to, 1.55, true)
+		else:
+			var pace: float = clampf(1.55 + maxf(0.0, f.away - 8.0) * 0.14, 1.55, 3.4) if player_ahead else 1.55
+			if not f.walking() or absf(f.pace - pace) > 0.45:
+				f.go(row.to, pace, true)
 		return
 	# Beside him, a little behind. Close enough is close enough.
 	if f.away > 60.0 and not game.clear(game.player.eye(), f.eye()): f.jump_to(game.ways.nearest(me - game.player.forward() * 6.0))

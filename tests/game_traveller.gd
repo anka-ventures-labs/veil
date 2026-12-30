@@ -21,9 +21,6 @@ func frames(n: int) -> void:
 	for i in n: await physics_frame
 
 
-func _rotation(clip: Animation, bone: String) -> Quaternion:
-	var track := clip.find_track(NodePath("Skeleton3D:" + bone), Animation.TYPE_ROTATION_3D)
-	return clip.rotation_track_interpolate(track, .25)
 
 
 func journey() -> void:
@@ -57,11 +54,8 @@ func journey() -> void:
 	var shapes := []
 	for i in face.get_blend_shape_count(): shapes.append(face.get_blend_shape_name(i))
 	check(shapes == [&"Blink", &"Brace", &"Speech", &"Smile", &"Round"], "dialogue and fight channels")
-	for gait in ["run", "run_fast"]:
-		var clip: Animation = p._player.get_animation("lead/" + gait)
-		var stock: Animation = p.Stock.motions.get_animation(gait)
-		check(clip.length == stock.length and _rotation(clip, "L Thigh").is_equal_approx(_rotation(stock, "L Thigh")), gait + " keeps foot phase")
-		check(not _rotation(clip, "L UpperArm").is_equal_approx(_rotation(stock, "L UpperArm")), gait + " uses the fitted arm swing")
+	check(not p._player.has_animation_library("lead"), "no second upper body over the stock run")
+	check(p._groom.get_child_count() == 1 and p._groom.get_child(0).is_visible_in_tree(), "dark scalp under the strands")
 	var old = p.get_meta("field_wrap", [null])[0]
 	for i in 2:
 		for name_: String in game.story.goods.clothes:

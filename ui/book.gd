@@ -11,7 +11,7 @@ const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], 
 	"house_poor": [8, 5]}
 ## What stands where, in plain words, for the search.
 const PLACES := [["The Tians' farm", "farm_house"], ["The well at the farm", "farm_well"], ["Broken shrine", "hermitage"], ["Stone Ford", "hamlet"], ["Levy post", "levy_post"], ["Ferry", "ferry"], ["Roadside shrine", "roadside_shrine"], ["Graves", "graves"],
-	["Teahouse", "teahouse"], ["Inn", "inn"], ["Magistrate's hall", "yamen_hall"], ["Magistrate's gate", "yamen_gate"], ["Jin Luo's mansion", "mansion"], ["Middle salt store", "salt_store_111"], ["West salt store", "salt_store_90"], ["East salt store", "salt_store_132"],
+	["Magistrate's hall", "yamen_hall"], ["Magistrate's gate", "yamen_gate"], ["Jin Luo's mansion", "mansion"], ["Middle salt store", "salt_store_111"], ["West salt store", "salt_store_90"], ["East salt store", "salt_store_132"],
 	["Archive library", "library"], ["Archive gate", "archive_gate"], ["Lin Yue's house", "censor_house"], ["Pond pavilion", "pond_pavilion"], ["Command hall", "command_hall"], ["Armoury", "armoury"], ["Barracks gate", "barracks_gate"],
 	["Temple hall", "temple_hall"], ["Temple gate", "temple_gate"], ["Temple hospital", "hospice_1"], ["Last sickroom", "hospice_3"], ["Great bell", "bell"], ["Gardener's house", "gardener"], ["Throne hall", "throne"], ["The Emperor's rooms", "residence"], ["Palace, west side hall", "palace_side_001"],
 	["Market tower", "market_tower"], ["Great bridge", "great_bridge"]]
@@ -163,7 +163,7 @@ func _process(_dt: float) -> void:
 
 func _count() -> int:
 	if leaf == Manual.PAGE: return maxi(1,field.rows.size())
-	return [_ids().size(), maxi(1, _journal().size()), maxi(1, _friends().size()), maxi(1, game.acts.targets().size()), maxi(1, game.state.papers.size())][leaf]
+	return [maxi(1, _ids().size()), maxi(1, _journal().size()), maxi(1, _friends().size()), maxi(1, game.acts.targets().size()), maxi(1, game.state.papers.size())][leaf]
 
 
 func move(way: Vector2i) -> void:
@@ -268,6 +268,12 @@ func index() -> Array:
 	for y: Dictionary in game.riding.stables(): if y.found: put.call(y.name, "stable", y.at)
 	if game.riding.fav(): put.call(game.riding.fav().title, "your horse", game.riding.fav().global_position)
 	for i: int in game.state.stashes: put.call("Safehouse", "yours", game.chests.rows[i].at)
+	if game.healing.su_closet_open():
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null: put.call("Su Yin's safehouse", "hide · sleep · stash", closet)
+	if game.healing.tea_at() != null: put.call("Teahouse", "tea · energy", game.healing.tea_at())
+	if game.healing.inn_at() != null: put.call("Inn", "sleep · food", game.healing.inn_at())
+	if game.healing.food_store_at() != null: put.call("Food store", "food · health", game.healing.food_store_at())
 	if game.state.base >= 0: put.call("Hideout", "yours", game.home_at())
 	for s: Dictionary in game.travel.stops() if game.travel.anywhere() else []: put.call(s.name, "travel", s.at)
 	for r: Dictionary in game.missions.under_way():
@@ -445,8 +451,14 @@ func _pan(by: Vector2) -> void:
 	middle = middle.clamp(Vector2(most[0], most[1]), Vector2(most[2], most[3]))
 
 
+func _city_spots() -> bool:
+	return game.state.place != "lingzhou" or int(game.state.missions.get("act", 1)) >= 2 or game.state.know("ma.met") or game.state.base >= 0
+
+
 func _ids() -> Array:
-	return game.acts.known().map(func(n: Dictionary) -> String: return n.id) + ["trader", "hideout"]
+	var out: Array = game.acts.known().map(func(n: Dictionary) -> String: return n.id)
+	if _city_spots(): out.append_array(["trader", "hideout"])
+	return out
 
 
 # ------------------------------------------------------------------- drawing
@@ -600,6 +612,11 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 	var boxes: Array = game.chests.rows
 	for i: int in state.stashes:
 		if i < boxes.size(): dot.call(boxes[i].at, func(q: Vector2) -> void: house(q, 7.0))
+	if game.healing.su_closet_open():
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null: dot.call(closet, func(q: Vector2) -> void:
+			house(q, 7.5)
+			txt(q + Vector2(10, 5), "Su Yin's safehouse", 12, JADE, BOLD, 0, true))
 	for i in boxes.size():
 		if state.stashes.has(i): continue
 		if state.found.has("chest %d" % i): dot.call(boxes[i].at, func(q: Vector2) -> void: draw_rect(Rect2(q - Vector2(3, 2.4), Vector2(6, 4.8)), GOLD if state.emptied.get(i, 0.0) <= state.elapsed else Color(GOLD, 0.4)))
@@ -611,10 +628,11 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 	for i in shelters.size():
 		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)): dot.call(shelters[i].at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
 	var ids := _ids()
-	var many := ids.size() - 2
-	for i in many + 1:
+	for i in ids.size():
+		if ids[i] == "hideout": continue
+		var is_trader: bool = ids[i] == "trader"
 		var p: Vector3
-		if i == many:
+		if is_trader:
 			if game.marks.of("trader").is_empty(): continue
 			p = game.marks.of("trader")[0].at
 		else:
@@ -622,7 +640,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			if who == null or not state.know("seen." + ids[i]) or not who.up() or who.gone_away: continue
 			p = who.global_position
 		dot.call(p, func(q: Vector2) -> void:
-			draw_circle(q, 10, Color("ab3927") if i < many else Color("27735b"))
+			draw_circle(q, 10, Color("27735b") if is_trader else Color("ab3927"))
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
 			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1))
 	for m: Dictionary in game.marks.of("perch"):
@@ -633,7 +651,22 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		var p: Dictionary = game.world.place(id)
 		if not p.is_empty() and state.found.has("place " + id): dot.call(p.at, func(q: Vector2) -> void:
 			draw_circle(q, 3, JADE)
-			txt(q + Vector2(8, 5), {"farm_house": "The Tians", "hermitage": "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id], 12, PAPER, SANS, 0, true))
+			var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
+			txt(q + Vector2(8, 5), label, 12, PAPER, SANS, 0, true))
+	var service_spots: Array = [
+		[game.healing.tea_at(), "Teahouse", "teahouse", Color("e5be6b")],
+		[game.healing.inn_at(), "Inn", "inn", Color("9fd0e8")],
+		[game.healing.food_store_at(), "Food store", "shop_a_001", Color("e6a063")]
+	]
+	for svc: Array in service_spots:
+		var sat: Variant = svc[0]
+		if sat == null: continue
+		var known_svc: bool = state.found.has("place " + svc[2]) or state.found.has(game.world.district(sat)) or game.missions.act() >= 2
+		if not known_svc: continue
+		dot.call(sat, func(q: Vector2) -> void:
+			draw_circle(q, 5.5, INK)
+			draw_circle(q, 4.0, svc[3])
+			txt(q + Vector2(8, 4), svc[1], 12, svc[3], BOLD, 0, true))
 	for y: Dictionary in game.riding.stables():
 		if y.found: dot.call(y.at, func(q: Vector2) -> void:
 			horseshoe(q, 7.0, PAPER)
@@ -651,6 +684,14 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		var a := orig + Vector2(way[i - 1].x, way[i - 1].z) * scale_
 		var b := orig + Vector2(way[i].x, way[i].z) * scale_
 		if c.has_point(a) and c.has_point(b): draw_line(a, b, GOLD, 3.0, true)
+	for cid: String in game.scenes.along:
+		var comp: Node3D = game.court.who(cid)
+		if comp == null or not comp.up() or comp.gone_away: continue
+		dot.call(comp.global_position, func(q: Vector2) -> void:
+			draw_circle(q, 8, INK)
+			draw_circle(q, 6.5, JADE)
+			draw_arc(q, 11, 0, TAU, 24, GOLD, 1.6, true)
+			txt(q + Vector2(13, 5), comp.title, 13, JADE, BOLD, 0, true))
 	var to: Dictionary = game.guide.target()
 	if game.missions.two_roads():
 		for opt: Dictionary in game.missions.options("weather"):
@@ -696,7 +737,9 @@ func _choices(p: Vector2, wide: float) -> void:
 		_row(i, Rect2(p.x, p.y + i * (h + 4), wide, h), "%d   %s" % [i + 1, name_], note, fate != "")
 	var y := p.y + ids.size() * (h + 4) + 16
 	var words := ""
-	if at < n:
+	if ids.is_empty():
+		words = "Click the map to place a waypoint. Follow the gold line for your current mission."
+	elif at < n:
 		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
 	elif at == n: words = game.world.site.trader_words
 	else: words = "A site to build on. For cover, use / and search for a barrel or hay."
@@ -704,9 +747,9 @@ func _choices(p: Vector2, wide: float) -> void:
 	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name
 	passage(Vector2(p.x, y), words, wide, 16, PAPER)
 	var key := y + 96
-	for row: Array in [["Hiding place", Color("8fe0c2")], ["Chest", GOLD], ["War drum", RED], ["Ladder", PAPER], ["Shelter", JADE]]:
+	for row: Array in [["Hiding place", Color("8fe0c2")], ["Chest", GOLD], ["War drum", RED], ["Ladder", PAPER], ["Shelter / Safehouse", JADE], ["Tea / Inn / Food", Color("e5be6b")]]:
 		if row[0] == "Hiding place": hideaway(Vector2(p.x + 6, key), 5.0)
-		elif row[0] == "Shelter": diamond(Vector2(p.x + 6, key), 5.5, JADE, true)
+		elif row[0] == "Shelter / Safehouse": diamond(Vector2(p.x + 6, key), 5.5, JADE, true)
 		else: draw_circle(Vector2(p.x + 6, key), 4, row[1])
 		txt(Vector2(p.x + 20, key + 5), row[0], 13, MUTE, BOLD)
 		key += 21

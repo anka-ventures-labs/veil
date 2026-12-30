@@ -634,6 +634,15 @@ func _falls_dead() -> void:
 	await seconds(3.0)
 	check(s.mode == s.DEAD and game.riding.on == null and game.player.doing == "" and game.player.is_on_floor(), "throws him, and the game goes on", [s.mode, game.player.doing])
 	check(game.riding.fav() == null and game.riding.own().is_empty(), "and is nobody's favourite any more")
+	# Cloud is meta-persistent: felled on the road, Cloud recovers back at a stable with trust and gear intact.
+	var cloud: Node3D = await mounted(ROAD, -PI * 0.5)
+	cloud.title = "Cloud"
+	cloud.trust = 0.72
+	cloud.gear["shoes"] = true
+	cloud.hurt(500.0, cloud.global_position + Vector3(3, 1, 0))
+	await seconds(2.5)
+	var recovered: Node3D = game.riding.by_name("Cloud")
+	check(cloud.mode == cloud.DEAD and recovered != null and recovered != cloud and recovered.alive() and game.riding.in_stall(recovered) and recovered.gear.has("shoes") and absf(recovered.trust - 0.72) < 0.01, "Cloud recovers at a stable with trust and gear intact", [recovered, recovered.get_meta("stall", "") if recovered else ""])
 	await tap("horse")
 	var from: Vector3 = game.player.global_position
 	key("forward")

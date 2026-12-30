@@ -138,25 +138,68 @@ func tick(delta: float) -> void:
 	wet = maxf(rain, move_toward(wet, 0.0, delta / 100.0))
 	wind = clampf(0.42 + 0.55 * _noise.get_noise_1d(_clock) + 0.3 * cover, 0.0, 1.0)
 	var ear: Vector3 = sound.ear
-	var up := clampf((ear.y - 3.0) / 9.0, 0.0, 1.0)
+	var cut := _cutscene_state(ear)
+	var stage: bool = cut.stage
+	var hush_town: bool = stage or cut.quiet
+	var near_town := 0.0 if hush_town else _town_near(ear)
+	var up := 0.0 if stage else clampf((ear.y - 3.0) / 9.0, 0.0, 1.0)
 	var busy := _busy(hour) * (1.0 - 0.5 * rain)
 	var stunned: float = sound.stunned
 	for name: String in _around:
 		var lvl := Bank.SILENT
 		match name:
-			"wind": lvl = lerpf(29.0, 47.0, up) + 13.0 * (wind - 0.4)
-			"wind_wall": lvl = lerpf(6.0, 51.0, up) + 16.0 * (wind - 0.4)
-			"town": lvl = 20.0 + 25.0 * busy - 14.0 * smoothstep(90.0, 230.0, sqrt(ear.x * ear.x + ear.z * ear.z))
-			"night": lvl = 27.0 * night
-			"rain_light": lvl = 30.0 + 24.0 * smoothstep(0.02, 0.35, rain) - 6.0 * smoothstep(0.5, 0.9, rain) if rain > 0.02 else Bank.SILENT
-			"rain_heavy": lvl = 28.0 + 35.0 * smoothstep(0.35, 1.0, rain) if rain > 0.35 else Bank.SILENT
-			"rain_roof": lvl = 30.0 + 22.0 * smoothstep(0.02, 0.8, rain) if rain > 0.02 and sound.inside else Bank.SILENT
-			"drips": lvl = 26.0 + 18.0 * wet if wet > 0.06 and rain < 0.4 else Bank.SILENT
+			"wind":
+				if not stage: lvl = lerpf(29.0, 47.0, up) + 13.0 * (wind - 0.4)
+			"wind_wall":
+				if not stage: lvl = lerpf(6.0, 51.0, up) + 16.0 * (wind - 0.4)
+			"town":
+				if near_town > 0.001:
+					lvl = (20.0 + 25.0 * busy) - 34.0 * (1.0 - near_town) - (8.0 if sound.inside else 0.0)
+			"night": lvl = 27.0 * night if not stage else Bank.SILENT
+			"rain_light": lvl = 30.0 + 24.0 * smoothstep(0.02, 0.35, rain) - 6.0 * smoothstep(0.5, 0.9, rain) if rain > 0.02 and not stage else Bank.SILENT
+			"rain_heavy": lvl = 28.0 + 35.0 * smoothstep(0.35, 1.0, rain) if rain > 0.35 and not stage else Bank.SILENT
+			"rain_roof": lvl = 30.0 + 22.0 * smoothstep(0.02, 0.8, rain) if rain > 0.02 and sound.inside and not stage else Bank.SILENT
+			"drips": lvl = 26.0 + 18.0 * wet if wet > 0.06 and rain < 0.4 and not stage else Bank.SILENT
 		_around[name].set_level(lvl - stunned, delta, 1.2)
 	_steady(hour, rain, delta)
-	_call(hour, rain, delta)
-	_people(busy, delta)
+	if not stage: _call(hour, rain, delta, near_town, hush_town)
+	_people(busy, delta, hush_town)
 	_play_music(delta)
+
+
+## 1.0 inside the walled town / market districts, fading smoothly to 0.0 outside
+## the walls so Stone Ford, country fields, and ridges have zero market hubbub.
+func _town_near(ear: Vector3) -> float:
+	var best := INF
+	var has_urban := false
+	for a: Dictionary in _crowd_areas:
+		if float(a.get("most", 0)) < 5.0: continue
+		has_urban = true
+		var b: Array = a.box
+		var px := clampf(ear.x, float(b[0]), float(b[2]))
+		var pz := clampf(ear.z, float(b[1]), float(b[3]))
+		var d := Vector2(ear.x - px, ear.z - pz).length()
+		if d < best: best = d
+	if not has_urban:
+		return 1.0 - smoothstep(90.0, 210.0, sqrt(ear.x * ear.x + ear.z * ear.z))
+	return 1.0 - smoothstep(35.0, 145.0, best)
+
+
+## Detects floating cutscene stages (placed high above the map, e.g. home dinner
+## at ford_table or the truck/radio sets) and quiet intimate cutscenes.
+func _cutscene_state(ear: Vector3) -> Dictionary:
+	var stage := ear.y > 500.0
+	var quiet := false
+	var g := _game_node()
+	if g != null:
+		var cin: Variant = g.get("cinema")
+		if cin is Object and str(cin.get("id")) != "":
+			if cin.get("_set") != null: stage = true
+			var book: Variant = cin.get("book")
+			if book is Dictionary:
+				var row: Dictionary = book.get(cin.get("id"), {})
+				if row.get("quiet", false): quiet = true
+	return {"stage": stage, "quiet": quiet}
 
 
 ## 0 at dead of night, 1 when the market is full.
@@ -244,12 +287,14 @@ func _nearest_lamps(ear: Vector3, hour: float) -> void:
 
 
 # Birds, dogs, a donkey, a hammer: now and then, never twice from one spot.
-func _call(hour: float, rain: float, delta: float) -> void:
+func _call(hour: float, rain: float, delta: float, near_town := 1.0, hush_town := false) -> void:
 	for c in _calls:
 		c.next -= delta
 		if c.next > 0.0: continue
 		c.next = _random.randf_range(c.every[0], c.every[1])
 		if not _open(c.hours, hour) or rain > c.get("dry", 0.5): continue
+		if hush_town and c.cue in ["cart", "hammer", "saw", "smith", "broom"]: continue
+		if c.cue == "cart" and near_town < 0.25: continue
 		var ear: Vector3 = sound.ear
 		var at := Vector3.ZERO
 		if c.has("roams"):
@@ -271,7 +316,10 @@ func _call(hour: float, rain: float, delta: float) -> void:
 
 
 # The murmur is the sum of who is really there, from where they are.
-func _people(busy: float, delta: float) -> void:
+func _people(busy: float, delta: float, hush_town := false) -> void:
+	if hush_town:
+		if _crowd != null: _crowd.set_level(Bank.SILENT, delta, 2.0)
+		return
 	var ear: Vector3 = sound.ear
 	var folk := _folk()
 	var power := 0.0
@@ -284,15 +332,19 @@ func _people(busy: float, delta: float) -> void:
 			power += here
 			middle += p * here
 	else:
+		var nearby := 0
 		for who: Node3D in folk:
 			if not who.visible: continue
 			var pos := who.global_position
 			var d2 := pos.distance_squared_to(ear)
 			if d2 > 3600.0 or who.is_in_group("watch"): continue
+			nearby += 1
 			var here := pow(10.0, (TALK - Bank.spread(maxf(sqrt(d2), 2.5))) / 10.0) / 3.0
 			power += here
 			middle += (pos + Vector3(0, 1.6, 0)) * here
 		if walkers: _step_all(folk, ear)
+		# One, two or three people (like the Tian family at home) do not make a crowd.
+		if nearby < 4: power = 0.0
 	var level := 10.0 * log(power) / log(10.0) if power > 1.0 else Bank.SILENT
 	# One or two people do not make a crowd.
 	if level < 26.0: level = Bank.SILENT
@@ -302,23 +354,28 @@ func _people(busy: float, delta: float) -> void:
 	_crowd.set_level(level - (6.0 if sound.inside else 0.0) - sound.stunned, delta, 1.5)
 
 
-func _folk() -> Array:
+func _game_node() -> Node:
 	if not _game_checked:
 		_game_checked = true
 		var g: Node = sound.world.get_parent()
 		while g and g.get("crowd") == null: g = g.get_parent()
 		_game = g
-	if _game == null or not is_instance_valid(_game): return []
+	return _game if _game != null and is_instance_valid(_game) else null
+
+
+func _folk() -> Array:
+	var g := _game_node()
+	if g == null: return []
 	_folk_buf.clear()
-	var watch_obj: Variant = _game.get("watch")
+	var watch_obj: Variant = g.get("watch")
 	if watch_obj is Object:
 		for p: Variant in watch_obj.get("guards"):
 			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
-	var crowd_obj: Variant = _game.get("crowd")
+	var crowd_obj: Variant = g.get("crowd")
 	if crowd_obj is Object:
 		for p: Variant in crowd_obj.get("people"):
 			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)
-	var court_obj: Variant = _game.get("court")
+	var court_obj: Variant = g.get("court")
 	if court_obj is Object:
 		for p: Variant in court_obj.get("folk"):
 			if is_instance_valid(p) and p is Node3D and p.is_inside_tree(): _folk_buf.append(p)

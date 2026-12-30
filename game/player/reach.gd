@@ -2,6 +2,7 @@ extends Node
 ## What the hands can do here: one thing to use, one person to take hold of.
 
 const Grab := preload("res://game/player/grab.gd")
+const Props := preload("res://props/props.gd")
 const NEAR := 2.4
 ## Metres of a fall that nobody gets up from.
 const DEADLY := 5.0
@@ -54,6 +55,18 @@ func setup(of: Node3D) -> void:
 			add_child(sheet)
 			sheet.global_position = row.at
 			row.node = sheet
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null:
+			var cab: MeshInstance3D = Props.make("cabinet")
+			add_child(cab)
+			cab.global_position = closet
+			cab.rotation.y = float(game.world.place("teahouse").get("yaw", 0.0))
+		var food_spot: Variant = game.healing.food_store_at()
+		if food_spot != null:
+			var pots: MeshInstance3D = Props.make("steamers")
+			add_child(pots)
+			pots.global_position = food_spot
+			pots.rotation.y = float(game.world.place("shop_a_001").get("yaw", 0.0))
 
 
 func paper_at(id: String) -> Vector3:
@@ -88,6 +101,26 @@ static func _close(q: Vector3, at: Vector3, r: float = 3.0) -> bool:
 	return absf(q.x - at.x) < r and absf(q.z - at.z) < r and absf(q.y - at.y) < r
 
 
+## True when no solid wall or closed door stands between the player and `target`.
+## Aims slightly above furniture height so desks/chests never block themselves,
+## while rejecting items on the far side of a wall (especially across an
+## indoors/outdoors boundary near the corner of a house).
+func can_reach(target: Vector3, margin := 0.28, own: Object = null) -> bool:
+	var p: Node3D = game.player
+	var aim := Vector3(target.x, maxf(target.y + 0.35, p.global_position.y + 1.05), target.z)
+	var same_side: bool = true
+	if game.world != null and game.world.has_method("indoors"):
+		same_side = game.world.indoors(p.eye()) == game.world.indoors(aim)
+	for origin: Vector3 in [p.eye(), p.chest()]:
+		var hit: Dictionary = game.ray(origin, aim, 1)
+		if hit.is_empty(): return true
+		var col: Variant = hit.get("collider")
+		if own != null and (col == own or (own is Node and col is Node and own.is_ancestor_of(col))): return true
+		var is_prop: bool = col is Object and (col.get_meta("prop", false) or col.get_meta("stuff", "") == "straw")
+		if same_side and hit.position.distance_to(aim) <= (maxf(margin, 1.9) if is_prop else margin): return true
+	return false
+
+
 func look() -> void:
 	use = {}
 	grip = {}
@@ -106,6 +139,8 @@ func look() -> void:
 		return
 	if p.doing == "hide":
 		use = {"label": "Climb out", "act": p.stop_doing, "at": p.hiding_at}
+		if not game.watch.hunted() or game.watch.cooling() >= game.watch.HIDDEN:
+			use["hold"] = ["Sleep here", game.healing.sleep_in_hiding]
 		for who: Node3D in game.around(p.hiding_at, 2.1):
 			if _can_be_had(who): grip = {"label": "Pull into hiding", "who": who, "how": "hay"}
 		return
@@ -514,21 +549,22 @@ func _offers() -> Array[Dictionary]:
 	for row in _papers:
 		var show_paper: bool = not row.id in game.state.papers and game.story.holds(row.when)
 		if row.has("node"): row.node.visible = show_paper
-		if show_paper and _close(row.at, at):
+		if show_paper and _close(row.at, at) and can_reach(row.at):
 			out.append({"label": "Read: " + game.story.papers[row.id].title, "act": game.read_paper.bind(row.id), "at": row.at, "weight": 0.5})
 	var elapsed: float = game.state.elapsed
 	for i: int in chests.size():
 		var c: Dictionary = chests[i]
-		if not _close(c.at, at) or game.chests.fixed(c): continue
+		if not _close(c.at, at) or game.chests.fixed(c) or not can_reach(c.at, 0.28, c.get("node")): continue
 		if game.chests.is_stash(c):
 			out.append({"label": "Open your safehouse", "act": _open_chest.bind(c), "hold": ["Hide inside", game.chests.climb_in.bind(c)], "at": c.at + low})
 			continue
 		var it := {"label": "Open the chest", "act": _open_chest.bind(c), "hold": ["Carry the chest", game.chests.lift.bind(c)], "at": c.at + low}
 		if c.body != null: it.merge({"label": "Take the body out", "act": game.chests.take_out.bind(c)}, true)
+		elif game.fight.on() or game.watch.heat().level > 0: it.merge({"label": "Hide in the chest", "act": game.chests.climb_in.bind(c)}, true)
 		elif game.state.emptied.get(i, 0.0) <= elapsed: it.merge({"label": "Search the chest", "act": loot.bind(i)}, true)
 		out.append(it)
 	var kept: Dictionary = game.state.evidence
-	if not kept.is_empty() and _close(kept.at, at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
+	if not kept.is_empty() and _close(kept.at, at) and can_reach(kept.at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
 	for l: Dictionary in game.marks.of("ladder"):
 		var lat: Vector3 = l.at
 		if absf(lat.x - at.x) >= 4.5 or absf(lat.z - at.z) >= 4.5: continue
@@ -545,13 +581,13 @@ func _offers() -> Array[Dictionary]:
 				message += "  ·  " + game.Controls.hint("wait") + "  Wait for 05:00"
 			out.append({"label": message, "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
 	for m: Dictionary in game.marks.of("hide"):
-		if _close(m.at, at, 3.6): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
+		if _close(m.at, at, 3.6) and can_reach(m.at, 0.45): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
 	for m: Dictionary in game.marks.of("barrel"):
-		if _close(m.at, at, 1.6) and room_in(m.at, 1): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
+		if _close(m.at, at, 1.6) and room_in(m.at, 1) and can_reach(m.at, 0.45): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
 	for m: Dictionary in game.marks.of("pray"):
-		if _close(m.at, at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
+		if _close(m.at, at) and can_reach(m.at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("seat"):
-		if _close(m.at, at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
+		if _close(m.at, at) and can_reach(m.at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
 	if (game.state.worn == "servant" or game.state.worn == "monk") and game.disguise.zone.rank > 0:
 		out.append({"label": "Sweep the court", "act": _settle.bind("sweep", "sweep", {"at": at, "yaw": p.yaw}), "at": at + Vector3(0, 0.6, 1.9)})
 	var shelters: Array = game.marks.of("hideout")
@@ -565,7 +601,7 @@ func _offers() -> Array[Dictionary]:
 			if _close(m.at, at) and not game.state.know("cut." + str(m.at)):
 				out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
 	for m: Dictionary in game.marks.of("notice"):
-		if _close(m.at, at): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
+		if _close(m.at, at) and can_reach(m.at, 0.45): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
 	if game.state.has("hook") and game.missions.needs_lesson("hook").is_empty():
 		var line: Dictionary = p.rope()
 		if not line.is_empty(): out.append({"label": "Climb" if line.up else "Climb down", "act": p.take_rope.bind(line), "at": at + low, "weight": 2.4})
@@ -574,11 +610,27 @@ func _offers() -> Array[Dictionary]:
 	out.append_array(game.bow.offers(at))
 	out.append_array(game.riding.offers(at))
 	var bed: Variant = game.healing.bed(at)
-	if bed != null and not game.watch.hunted(): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
+	if bed != null and not game.watch.hunted() and not game.healing.at_su_closet() and can_reach(bed, 0.45): out.append({"label": "Sleep", "act": game.open.bind("sleep"), "at": bed + low, "weight": 1.1})
+	if game.healing.su_closet_open():
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null and _close(closet, at) and can_reach(closet, 0.45):
+			out.append({"label": "Su Yin's closet", "act": game.open.bind("su_closet"), "hold": ["Hide inside", _hide.bind(closet)], "at": closet + low, "weight": 0.65})
+	if not game.watch.hunted():
+		var tea_spot: Variant = game.healing.tea_at()
+		if tea_spot != null and _close(tea_spot, at, 3.0) and can_reach(tea_spot, 0.45):
+			var at_su: bool = game.state.place == "lingzhou" and not game.state.know("su.dead")
+			var free_cup: bool = at_su and (game.healing.su_closet_open() or game.regard.much("su") >= 3)
+			out.append({"label": "Drink tea (free)" if free_cup else "Drink tea (%d coin)" % game.healing.TEA_COST, "act": game.healing.drink_tea.bind(at_su), "at": tea_spot + low, "weight": 0.85})
+		var inn_spot: Variant = game.healing.inn_at()
+		if inn_spot != null and _close(inn_spot, at, 3.2) and can_reach(inn_spot, 0.45):
+			out.append({"label": "Sleep at the inn (%d coins)" % game.healing.INN_COST, "act": game.healing.rent_inn, "hold": ["Buy food", game.open.bind("food")], "at": inn_spot + low, "weight": 0.85})
+		var food_spot: Variant = game.healing.food_store_at()
+		if food_spot != null and _close(food_spot, at, 3.2) and can_reach(food_spot, 0.45):
+			out.append({"label": "Buy food", "act": game.open.bind("food"), "at": food_spot + low, "weight": 0.8})
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8) if not game.fight.hot() else {}
 	# Not while he is still falling.
-	if not down.is_empty() and elapsed - down.get("since", -9.0) > 1.0:
+	if not down.is_empty() and elapsed - down.get("since", -9.0) > 1.0 and can_reach(down.who.global_position):
 		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": down.who.global_position + low, "weight": 0.8}
 		if not down.stripped: it.merge({"label": "Search the body", "act": strip.bind(down), "hold": [it.label, it.act]}, true)
 		out.append(it)
@@ -595,14 +647,14 @@ func _lamps(out: Array[Dictionary], at: Vector3) -> void:
 		if up <= 0.0 or up >= 3.0: continue
 		var dx: float = lat.x - at.x
 		var dz: float = lat.z - at.z
-		if dx * dx + dz * dz < 2.56:
+		if dx * dx + dz * dz < 2.56 and can_reach(Vector3(lat.x, at.y + 0.6, lat.z), 0.45):
 			out.append({"label": "Put out the lamp", "at": Vector3(lat.x, at.y + 0.6, lat.z), "act": douse.bind(i)})
 
 
 func _people(out: Array[Dictionary], at: Vector3) -> void:
 	if game.player.armed or game.watch.hunted(): return
 	for who: Node3D in game.around(at, 2.6):
-		if not who.up() or not who.visible: continue
+		if not who.up() or not who.visible or not can_reach(who.global_position): continue
 		if who.is_in_group("watch"):
 			if who.get_meta("stage","") == "bao.bao" and not who.active() and not game.state.missions.get("original_river",false) and game.missions.step_of("mei_debt").get("id","")=="bao":
 				out.append({"label":"Speak to Bao", "who":who, "act":game.talk_about.bind("coat_bao",who), "at":who.global_position + Vector3.UP*.6, "weight":.46})

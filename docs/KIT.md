@@ -33,7 +33,7 @@ JSON and `.import` together with the source that made them.
 | `houses.py` | shops with one and two storeys, dwellings |
 | `halls.py` | yamen, library, barracks, mansion, teahouse (`shop_c`), warehouse, house gate, poor house |
 | `palace.py` | temple, throne hall, palace gate and side hall, bell pavilion |
-| `pagoda.py`, `towers.py` | pagoda; market tower, lookout |
+| `pagoda.py`, `towers.py` | pagoda; market tower, lookout, watchtower |
 | `walls.py` | yard, palace and city walls, bastion, corner, ramp, gate, water gate |
 | `farm.py` | the farmhouse one can enter, earth walls, farm gate, field shrine, levy pole, straw stack, maize rack, graves, ruined shrine and its half-cave |
 | `fort.py` | the dry frontier: rammed earth walls, bastion, corner, horse ramp and gate of the fort, the plain earth wall and gate of its town, flat-roofed houses, shops, rooms in a row, stalls, smithy, prison, signal tower, tents, the old reed wall. 26 types, sources of the numbers at its head |
@@ -66,7 +66,8 @@ what a tile and a rafter cost, `k.shut` is a house nobody enters.
   mark still says where people come out.
 - **Marks**: bed, bell, cabinet, chair, chest, desk, door, drum, fire, hideout,
   incense, ladder, notice, post, pray, seat, stall, table, throne, trader,
-  wash, weapon_rack, well. A ladder also has `height`. Movable furniture is a
+  wash, weapon_rack, well. A ladder also has `height`, and `lean`
+  (metres it comes in by, for each metre up) where that is not the 0.035 of the lookout. Movable furniture is a
   mark only; the kit draws what is built in (altars, counters, shelves, the
   teahouse's tables, the throne).
 - **Normals** are normalised bytes. The files name `KHR_mesh_quantization` under
@@ -82,6 +83,11 @@ what a tile and a rafter cost, `k.shut` is a house nobody enters.
 - `city_wall_open` is `city_wall` without battlements, for the modules behind a
   bastion, so that its top can be reached from the walk.
 - `water_gate` is 30 m long and fills the gap from z = 75 to 105 by itself.
+- `watchtower` is the lookout carried up to a deck at 18 m, 22.7 m in all. It has no drum, `post`
+  or lantern, so the watch leaves it alone and it is dark by night. One can walk through under it. Its ladder
+  faces +Z, foot 4.12 m out. Tag it `lookout`: the rule that only the ladder leads up then holds for it, and
+  `game/chests.gd` puts a chest on it. A place that has one needs `ways_high` 20, or the deck is off
+  the map of ways and hunters take whoever is on it to be on the ground.
 - `quay` kerbs stand 5 cm above the street; water is at y = −1.1.
 
 ## Numbers and where they come from
@@ -121,7 +127,7 @@ Triangles before Godot's own levels of detail. Bold is over the budget
 | mansion | 144 | bridge_arch | 29 |
 | shop_c (teahouse) | 141 | city_bastion | 21 |
 | palace_gate, _side | 132, 131 | stall_a, _b, _c | 20, 9, 11 |
-| barracks | 93 | lookout | 17 |
+| barracks | 93 | lookout, watchtower | 17, 14 |
 | warehouse | 87 | water_gate, shelter_1 | 11, 10 |
 | **shop_b, _2, _3** | 87, 91, 83 | city_ramp, bridge_flat | 9, 9 |
 | arch_wood | 84 | walls, quays, stele, well | 1 to 7 |

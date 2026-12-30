@@ -149,7 +149,7 @@ func _dynamic_sig() -> int:
 	if not to.is_empty():
 		var tp: Vector3 = to.at
 		h = h * 31 + roundi(tp.x * 2.0) * 23 + roundi(tp.z * 2.0) * 29
-	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + hash(game.state.stashes)
+	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + hash(game.state.stashes) + (1 if game.healing.su_closet_open() else 0)
 	var tellers: Array = game.watch.tellers()
 	for w: Node3D in tellers:
 		var wp: Vector3 = w.global_position
@@ -287,6 +287,18 @@ func _draw() -> void:
 		var ca: Vector3 = chests_rows[i].at
 		var h: Vector2 = turn * Vector2(ca.x, ca.z)
 		if rect_6.has_point(h): house(h, 6.0)
+	if game.healing.su_closet_open():
+		var closet: Variant = game.healing.su_closet_at()
+		if closet != null:
+			var ch: Vector2 = turn * Vector2(closet.x, closet.z)
+			if rect_6.has_point(ch): house(ch, 6.5)
+	for svc: Array in [[game.healing.tea_at(), Color("e5be6b")], [game.healing.inn_at(), Color("9fd0e8")], [game.healing.food_store_at(), Color("e6a063")]]:
+		var sat: Variant = svc[0]
+		if sat == null: continue
+		var sh: Vector2 = turn * Vector2(sat.x, sat.z)
+		if rect_6.has_point(sh):
+			draw_circle(sh, 4.6, INK)
+			draw_circle(sh, 3.3, svc[1])
 	# Where he could hide, close by; larger while they look for him.
 	var wanted: bool = game.watch.heat().level > 0
 	var hide_r := 5.2 if wanted else 3.4
