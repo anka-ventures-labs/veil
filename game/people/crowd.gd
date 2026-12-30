@@ -401,9 +401,9 @@ func dismiss(who: Node3D) -> void:
 
 func nearest_guard(at: Vector3) -> Node3D:
 	var best: Node3D
-	var reach2 := 8100.0
+	var reach2 := 14400.0
 	for g: Node3D in game.watch.guards:
-		if not g.up() or not g.visible: continue
+		if not g.up() or not g.visible or g.alone or game.over(g.global_position) > 2.5: continue
 		var d2: float = g.global_position.distance_squared_to(at)
 		if d2 < reach2:
 			reach2 = d2

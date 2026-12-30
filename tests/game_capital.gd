@@ -155,7 +155,7 @@ func _manned() -> void:
 	var all: Array = game.watch.guards
 	# The plain model has the rounds and the plan's own posts, and few of the buildings'.
 	var plain: bool = game.greybox
-	check(all.size() >= (95 if plain else 140) and all.size() <= 175, "some hundred and fifty keep the city while the palace is shut", all.size())
+	check(all.size() >= (115 if plain else 160) and all.size() <= 195, "some hundred and seventy-five keep the city while the palace is shut", all.size())
 	check(all.filter(func(g: Node3D) -> bool: return g.ranged).size() * 4 <= all.size(), "not one in four has a crossbow", all.filter(func(g: Node3D) -> bool: return g.ranged).size())
 	var masters := func() -> int: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.master).size()
 	check(masters.call() >= (3 if plain else 6), "masters lead a few of the rounds and stand with the steward", masters.call())

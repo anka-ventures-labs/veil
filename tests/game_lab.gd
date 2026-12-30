@@ -100,6 +100,10 @@ func empty_streets(but: Array = []) -> void:
 			game.watch.guards.erase(g)
 			game.ways.forget(g)
 			g.free()
+	if but.is_empty():
+		game.watch._alarm_at_time = -999.0
+		game.watch._report_at = -999.0
+		game.watch._wave_cd = 0.0
 	for p: Node3D in game.crowd.people.duplicate():
 		if not p in but: game.crowd.dismiss(p)
 	game._near.clear()

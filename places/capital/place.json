@@ -22,7 +22,7 @@
 "barracks": [190, 0, -116],
 "strongrooms": [["barracks", "the guard barracks"], ["yamen", "the customs house"]],
 "posts": {"city_bastion": 9, "city_corner": 4, "city_gate": 2, "water_gate": 2, "pier": 4, "lookout": 2, "market_tower": 2, "hall_throne": 2, "palace_door": 4, "palace_hall": 1, "palace_rooms": 1, "palace_row": 5, "sky_tower": 1, "hall_yamen": 2, "archive_hall": 1, "library": 2, "pagoda": 1, "opera_side": 0, "barracks": 4, "cells": 1, "ship_river": 0},
-"masters": {"posts": {"throne": 2, "inner_gate": 2, "audience_hall": 2, "emperor_rooms": 2, "treasury": 1, "palace_archive_door": 1, "steward_hall": 2, "archive": 1}, "routes": ["palace_day_court", "palace_inner_day", "palace_inner_night", "avenue_north", "steward_court", "archive"]},
+"masters": {"posts": {"throne": 2, "inner_gate": 2, "audience_hall": 2, "emperor_rooms": 2, "treasury": 1, "palace_archive_door": 1, "steward_hall": 2, "archive": 1}, "routes": ["palace_day_court", "palace_inner_day", "palace_inner_night", "avenue_north", "avenue_mid", "steward_court", "archive"]},
 "homes": ["residential", "south"],
 "open_house": ["inn", "market", "avenue", "opera", "harbour", "stables", "gardens", "street"],
 "exit": "harbour_square",

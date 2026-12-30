@@ -111,12 +111,13 @@ func think(dt: float) -> void:
 			if g.global_position.distance_to(global_position) < 4.0:
 				act("point")
 				game.watch.call_out(self, "report")
-				game.watch.reported()
-				g.search_at(saw_at, 40.0)
-				g._know(saw_at)
+				game.watch.reported(saw_at, g)
+				if g.mind != g.Mind.HUNT:
+					g.search_at(saw_at, 40.0)
+					g._know(saw_at)
 				game.disguise.describe(game.state.worn, game.state.elapsed)
 				leave()
-			elif not walking(): go(g.global_position, 3.0, true)
+			elif not walking() or bound_for().distance_squared_to(g.global_position) > 16.0: go(g.global_position, 3.4, true)
 
 
 ## What one does in a group: look where the others look.

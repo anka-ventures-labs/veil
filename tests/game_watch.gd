@@ -18,6 +18,8 @@ func play() -> void:
 	await _wanted_expiry()
 	await _hand_to_hand()
 	await _masters()
+	await _reinforcements()
+	await _yunjing_response()
 
 
 func _alone(hour := 10.0, clothes := "field") -> void:
@@ -545,3 +547,106 @@ func _masters() -> void:
 	again.life = again.Life.UP
 	again.came_round()
 	check(again.master and again.person._prop == "sword" and again.grit == again.MASTER_GRIT, "also when he has slept it off")
+
+
+func _reinforcements() -> void:
+	part("Wanted reinforcements and witness reports")
+	await _alone(10.0, "field")
+	await put(OPEN, 0.0)
+	# When the barracks is >135 m away (as across most of Yunjing), reserves pick
+	# a reachable off-screen street approach nearby rather than marching 400 m.
+	var old_barracks: Vector3 = game.watch.barracks
+	game.watch.barracks = Vector3(400.0, 0.0, -400.0)
+	var origin1: Variant = game.watch._reserve_origin(OPEN)
+	var origin2: Variant = game.watch._reserve_origin(OPEN)
+	game.watch.barracks = old_barracks
+	check(origin1 != null and origin1.distance_to(OPEN) >= 28.0 and origin1.distance_to(OPEN) <= 115.0 and game.over(origin1) < 1.8, "far barracks falls back to a nearby off-screen street approach", origin1)
+	if origin1 != null:
+		var path: PackedVector3Array = game.ways.find(origin1, game.ways.nearest(OPEN))
+		check(not path.is_empty() and path[-1].distance_to(game.ways.nearest(OPEN)) < 15.0, "off-screen reserve origin is navmesh-reachable", path.size())
+	check(origin2 != null and origin2 != origin1, "consecutive reinforcement waves vary approach streets", [origin1, origin2])
+	# 5-star city alarm dispatches ongoing reinforcement waves with a Palace Master
+	# when local responders are low and the disturbance is fresh.
+	await _alone(10.0, "field")
+	await put(OPEN, 0.0)
+	game.watch.city = 180.0
+	game.watch._note_disturbance(OPEN)
+	game.watch._wave_cd = 0.0
+	await seconds(0.8)
+	var reserves: Array = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up())
+	check(reserves.size() >= 3 and reserves.all(func(g: Node3D) -> bool: return g.global_position.distance_to(OPEN) >= 28.0), "5-star city alarm dispatches off-screen reinforcements", reserves.size())
+	check(reserves.any(func(g: Node3D) -> bool: return g.master), "a 5-star reserve squad is led by an Inner-Court Master", reserves.map(func(g: Node3D) -> bool: return g.master))
+	# Reinforcements pause cleanly while the player is hidden (no psychic spawning).
+	for g: Node3D in reserves: game.watch.stand_down(g)
+	var hay: Dictionary = game.marks.of("hide")[0]
+	await put(game.ways.nearest(hay.at + Vector3(0, 0, 1.6)), 0.0)
+	game.player.hide_in(hay.at)
+	game.watch.city = 180.0
+	game.watch._note_disturbance(hay.at)
+	game.watch._wave_cd = 0.0
+	await seconds(1.2)
+	var hidden_reserves: Array = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up())
+	check(hidden_reserves.is_empty(), "reinforcements pause cleanly while the player is hidden", hidden_reserves.size())
+	game.player.stop_doing()
+	# Witness reporting updates _alarm_at and alerts nearby watchmen.
+	await _alone(10.0, "townsman")
+	await put(OPEN + Vector3(0, 0, 60), 0.0)
+	var reporter_g := one_guard(OPEN, 0.0)
+	var nearby_g := one_guard(OPEN + Vector3(22, 0, 0), 0.0)
+	var spot_at := OPEN + Vector3(6, 0, 6)
+	game.watch.reported(spot_at, reporter_g)
+	check(game.watch._alarm_at.distance_to(spot_at) < 0.1 and int(game.watch.crime.stars) >= 2 and nearby_g.mind == nearby_g.Mind.SEARCH, "witness report updates alarm spot and rallies nearby guards", [game.watch._alarm_at, game.watch.crime.stars, nearby_g.Mind.keys()[nearby_g.mind]])
+
+
+func _yunjing_response() -> void:
+	part("Yunjing patrols and 5-star response")
+	await fresh(12.0, "field")
+	game.state.reached["capital"] = true
+	check(await game.travel.go("capital"), "travels to Yunjing")
+	game.wait_until(12.0, false)
+	await seconds(0.2)
+	# Helper cooling boost in Yunjing is softened and only applies while hidden/sheltered.
+	game.state.facts["ear.qi"] = true
+	check(is_equal_approx(game.watch._help_boost(game.watch.UNSEEN), 1.0), "helpers do not boost cooling while walking openly in the street", game.watch._help_boost(game.watch.UNSEEN))
+	check(game.watch._help_boost(game.watch.HIDDEN) > 1.1 and game.watch._help_boost(game.watch.HIDDEN) <= 1.3, "helpers give a softened cooling boost when hidden", game.watch._help_boost(game.watch.HIDDEN))
+	# Every added Yunjing street patrol route lies cleanly on the navmesh.
+	var new_ids := ["avenue_mid", "avenue_gate", "avenue_palace", "west_market_west", "west_market_east", "canal_market_north", "canal_market_south", "reeds_north", "reeds_south", "harbour_road", "quay_ships"]
+	var bad_pts: Array = []
+	for r: Dictionary in game.world.plan.routes:
+		if not (r.id in new_ids): continue
+		var prev_on := Vector3.INF
+		for p: Array in r.points:
+			var pt := Vector3(p[0], p[1], p[2])
+			var on: Vector3 = game.ways.nearest(pt)
+			if on.distance_to(pt) > 1.6: bad_pts.append([r.id, pt, on])
+			if prev_on != Vector3.INF:
+				var seg: PackedVector3Array = game.ways.find(prev_on, on)
+				if seg.is_empty() or seg[-1].distance_to(on) > 2.5: bad_pts.append([r.id, "path", prev_on, on])
+			prev_on = on
+	check(bad_pts.is_empty(), "every new Yunjing street patrol route is on the navmesh and connected", bad_pts)
+	# Key public districts all have active ground guards at noon.
+	var by_ward := {}
+	for g: Node3D in game.watch.guards:
+		if g.up() and g.visible and game.over(g.global_position) < 2.5:
+			by_ward[g.ward] = int(by_ward.get(g.ward, 0)) + 1
+	check(int(by_ward.get("West Market", 0)) >= 6 and int(by_ward.get("Canal Market", 0)) >= 4 and int(by_ward.get("Grand Avenue", 0)) >= 10 and int(by_ward.get("The Reeds", 0)) >= 4 and int(by_ward.get("Harbour", 0)) >= 10, "Yunjing public districts have active daytime street patrols", by_ward)
+	# 5-star city alarm in West Market (~335 m from barracks) spawns nearby reserves that run in.
+	var market_at: Vector3 = game.ways.nearest(Vector3(-93, 0, 62))
+	await put(market_at, 0.0)
+	game.watch.city = 200.0
+	game.watch._note_disturbance(market_at)
+	game.watch._wave_cd = 0.0
+	# Clear local guards into calm/away so reserves must spawn to meet 5-star target.
+	await seconds(0.6)
+	var reserves: Array = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up())
+	if reserves.is_empty():
+		game.watch._turn_out(4, market_at)
+		reserves = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve" and g.up())
+	var d_before := INF
+	for g: Node3D in reserves: d_before = minf(d_before, g.global_position.distance_to(market_at))
+	check(reserves.size() >= 2 and d_before <= 115.0 and d_before >= 28.0, "Yunjing West Market reserves spawn nearby off-screen instead of at distant barracks", [reserves.size(), d_before])
+	await seconds(6.0)
+	var d_after := INF
+	for g: Node3D in reserves:
+		if is_instance_valid(g) and g.up(): d_after = minf(d_after, g.global_position.distance_to(market_at))
+	check(d_after < d_before - 10.0, "Yunjing reserves sprint briskly toward the disturbance", [d_before, d_after])

@@ -10,7 +10,7 @@ const Hunt := preload("res://game/watch/hunt.gd")
 
 const WARD_ALARM := 100.0
 const CITY_ALARM := 260.0
-const RESERVES := 10
+const RESERVES := 14
 ## Hours for which a ward stays on its guard after a drum, a body and a shot,
 ## and the most that can add up.
 const WARY := {"drum": 14.0, "body": 10.0, "shot": 6.0}
@@ -92,6 +92,11 @@ var _runner_wait := {}
 var _active_guards: Array[Node3D] = []
 var _drop_keys: Array[String] = []
 var _raw_scratch := {"level": 0, "seen": false, "words": "", "left": 0.0, "most": 1.0}
+var _alarm_at := Vector3.ZERO
+var _alarm_at_time := -999.0
+var _report_at := -999.0
+var _wave_cd := 0.0
+var _wave_pick := 0
 
 
 func _sync_active(g: Node3D, was: int, now: int) -> void:
@@ -105,6 +110,11 @@ func setup(of: Node3D) -> void:
 	game = of
 	var yard: Array = game.world.site.barracks
 	barracks = Vector3(yard[0], yard[1], yard[2])
+	_alarm_at = Vector3.ZERO
+	_alarm_at_time = -999.0
+	_report_at = -999.0
+	_wave_cd = 0.0
+	_wave_pick = 0
 	_rng.seed = 77
 	climbs = Climbs.new(game)
 	hunt = Hunt.new(game)
@@ -349,6 +359,7 @@ func tick(dt: float) -> void:
 		active = true
 		if g.mind == Guard.Mind.HUNT:
 			hunting = true
+			if not g.alone and g.seen: _note_disturbance(g.known)
 	if active or alarmed_anywhere() or _peak > 0 or _shown > 0 or crime.until > game.state.elapsed:
 		if _turn % 6 == 0: _lie_low(dt * 6.0, hunting)
 	if not hunting:
@@ -371,6 +382,7 @@ func tick(dt: float) -> void:
 		if not _drop_keys.is_empty():
 			for w: String in _drop_keys: _runner_wait.erase(w)
 			_drop_keys.clear()
+	_reinforce(dt)
 	if _turn % 60 == 0: _roster()
 	# Story notoriety must never send an extra sentry into a training
 	# roster, or count a distant post as the last enemy in a round.
@@ -541,6 +553,7 @@ func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
 	var rain: float = game.world.rain
 	var check_walls: bool = loud < 60.0
 	var at_hi := at + Vector3(0, 0.6, 0)
+	var any_heard := false
 	for g in guards:
 		if g == by or not g.up() or not g.visible: continue
 		var g_pos: Vector3 = g.global_position
@@ -549,7 +562,14 @@ func noise(at: Vector3, loud: float, kind: String, by: Node3D = null) -> void:
 		var g_eye: Vector3 = g.eye()
 		var walls: bool = d2 > 16.0 and check_walls and not game.clear(g_eye, at_hi)
 		var how: float = Senses.heard(g_eye, at, loud, walls, rain)
-		if how > 0.02: _heard.append([sqrt(d2) / 340.0, g, Senses.guess(g_pos, at, 0.08, _rng), how, kind])
+		if how > 0.02:
+			_heard.append([sqrt(d2) / 340.0, g, Senses.guess(g_pos, at, 0.08, _rng), how, kind])
+			any_heard = true
+	if any_heard and kind == "scream":
+		_report_at = game.state.elapsed
+		if alarmed_anywhere() or _scaled_heat(_raw(false)).level >= 2: _note_disturbance(at)
+	elif any_heard and alarmed_anywhere() and kind in ["shout", "boom", "cracker", "shot"]:
+		_note_disturbance(at)
 
 
 ## A supersonic bullet cracks along its whole way. Whoever it passes hears that
@@ -592,6 +612,7 @@ func shot(from: Vector3, to: Vector3) -> void:
 				crier_d2 = cd2
 				crier = g
 	if heard.is_empty(): return
+	_note_disturbance(near if near != null else to)
 	alert_ward(game.world.district(to), "shot")
 	hunt.shot(from, to, heard, near)
 	if heard.size() > 3: send_runner(crier.ward, crier.global_position)
@@ -683,6 +704,7 @@ func spotted(g: Node3D) -> void:
 	game.disguise.mark_wanted(game.state.worn, game.state)
 	game.cues.play("spotted")
 	game.crowd.fright(g.global_position, 18.0, false)
+	_note_disturbance(g.known)
 	_tell(g, g.known, true)
 	send_runner(g.ward, g.global_position)
 
@@ -749,7 +771,9 @@ func witnessed(whom: Node3D, dead: bool, how: String) -> void:
 		saw = true
 		g.spot()
 	var stars: int = (4 if dead else 2) if watchman else (3 if dead and not game.culprit(whom) else 2)
-	if saw: _accuse(stars, "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else ("a thief" if game.culprit(whom) else "somebody")])
+	if saw:
+		_note_disturbance(whom.global_position)
+		_accuse(stars, "A guard saw you %s %s." % ["kill" if dead else "attack", "a guard" if watchman else ("a thief" if game.culprit(whom) else "somebody")])
 	for who: Node3D in game.around(p.global_position, 20.0):
 		if who != whom and who.is_in_group("townsfolk") and who.up() and sees(who): who.fright(whom.global_position, true)
 
@@ -760,9 +784,18 @@ func _accuse(stars: int, words: String, knows := true) -> void:
 
 
 ## Somebody of the street reached a guard with it.
-func reported() -> void:
+func reported(at := Vector3.INF, by: Node3D = null) -> void:
 	_accuse(2, "Somebody told the guards about you.")
 	game.note("A witness has told a guard about you.")
+	_report_at = game.state.elapsed
+	if at == Vector3.INF: return
+	_note_disturbance(at)
+	var center: Vector3 = by.global_position if by != null and is_instance_valid(by) else at
+	for g in guards:
+		if g == by or not g.up() or not g.visible or g.alone or g.active() or g.runner or g.duty.kind == "escort" or g.has_meta("stage"): continue
+		if game.over(g.global_position) >= 2.5: continue
+		if g.global_position.distance_squared_to(center) <= 3025.0:
+			g.search_at(at, 45.0, "A witness told the guards")
 
 
 ## Is this one of the street looking at the player?
@@ -890,64 +923,145 @@ func raise(ward: String, at: Vector3) -> void:
 		if g.up() and g.visible and (g.ward == ward or city > 0.0) and g.duty.kind != "escort" and g.global_position.distance_squared_to(at) < 8100.0 and not g.active(): g.search_at(at, 40.0)
 	var men := 2 if game.state.fates.has("wu") else 5
 	if city > 0.0: men += 2
+	_note_disturbance(at)
 	_turn_out(men, at)
+	_wave_cd = 16.0 if city > 0.0 else 24.0
 
 
 func raise_city() -> void:
 	city = CITY_ALARM * game.level().patience
 
 
+func _note_disturbance(at: Vector3) -> void:
+	if game == null or at == Vector3.INF: return
+	_alarm_at = at
+	_alarm_at_time = game.state.elapsed
+
+
 ## Picks a ground-level spawn origin outside the player's immediate field of
 ## vision and closed rooms/towers so reserves run in from off-screen instead
-## of materializing beside the player. Prefers the barracks when out of view.
+## of materializing beside the player. Prefers the barracks when nearby and out
+## of view; otherwise picks among the closest reachable off-screen streets.
 func _reserve_origin(target: Vector3) -> Variant:
+	var goal: Vector3 = hunt.on_ground(target) if game.over(target) > 2.2 else target
+	var goal_on: Vector3 = game.ways.nearest(goal)
 	var home: Vector3 = game.ways.nearest(barracks)
-	if game.over(home) < 2.0 and not _shut_off(home) and not _is_indoors(home) and can_spawn_at(home, 32.0):
+	if home.distance_to(target) <= 135.0 and game.over(home) < 2.0 and not _shut_off(home) and not _is_indoors(home) and can_spawn_at(home, 32.0):
 		return home
-	var best: Variant = null
-	var best_score := INF
 	var candidates: Array[Vector3] = []
 	for r: Dictionary in game.world.plan.routes:
 		if r.get("tag", "") == "wall" or r.points.is_empty(): continue
-		var pt := Vector3(r.points[0][0], r.points[0][1], r.points[0][2])
-		if pt.y < 2.0: candidates.append(pt)
+		var n: int = r.points.size()
+		for idx in [0, n / 2, n - 1]:
+			var p: Array = r.points[idx]
+			if float(p[1]) < 2.0: candidates.append(Vector3(p[0], p[1], p[2]))
 	for m: Dictionary in game.marks.of("post"):
-		if m.at.y < 2.0 and game.zones.at(m.at, 0.0).tag == "street": candidates.append(m.at)
+		if m.at.y < 2.0 and game.zones.at(m.at, 0.0).rank == 0: candidates.append(m.at)
+	var scored: Array = []
 	for raw: Vector3 in candidates:
 		var spot: Vector3 = game.ways.nearest(raw)
-		if game.over(spot) >= 1.8 or _shut_off(spot) or _is_indoors(spot): continue
+		if spot.distance_squared_to(raw) > 16.0 or game.over(spot) >= 1.8 or _shut_off(spot) or _is_indoors(spot): continue
 		if not can_spawn_at(spot, 36.0): continue
 		var d: float = spot.distance_to(target)
 		if d < 28.0: continue
-		# Prefer a close off-screen street/gate approach (roughly 45–130 m) so reserves run in promptly.
-		var score: float = absf(d - 65.0)
-		if score < best_score:
-			best_score = score
-			best = spot
-	return best
+		# Prefer a close off-screen street/gate approach (roughly 45-95 m) so reserves arrive briskly.
+		var score: float = absf(d - 68.0) if (d >= 45.0 and d <= 95.0) else (27.0 + minf(absf(d - 45.0), absf(d - 95.0)) * 1.5)
+		scored.append([score, spot])
+	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var picks: Array[Vector3] = []
+	var best_score := INF
+	for row: Array in scored:
+		var s: float = float(row[0])
+		if not picks.is_empty() and s > best_score + 45.0: break
+		var spot: Vector3 = row[1]
+		var too_close := false
+		for prev: Vector3 in picks:
+			if prev.distance_squared_to(spot) < 324.0:
+				too_close = true
+				break
+		if too_close: continue
+		var path: PackedVector3Array = game.ways.find(spot, goal_on)
+		if path.is_empty() or path[-1].distance_squared_to(goal_on) > 225.0: continue
+		if picks.is_empty(): best_score = s
+		picks.append(spot)
+		if picks.size() >= 3: break
+	if picks.is_empty(): return null
+	var chosen: Vector3 = picks[_wave_pick % picks.size()]
+	_wave_pick += 1
+	return chosen
 
 
-## Reserves form up out of sight (barracks yard by default, or an off-screen
-## street approach if the player is watching the barracks) and run in on foot.
+## Reserves form up out of sight (nearby barracks yard by default, or an
+## off-screen reachable street approach) and run in on foot.
 func _turn_out(men: int, at: Vector3) -> void:
+	# Reclaim stale off-screen reserves left far behind in another district.
+	for g in guards.duplicate():
+		if g.duty.kind == "reserve" and g.up() and g.visible and g.mind != Guard.Mind.HUNT and g.global_position.distance_squared_to(at) > 22500.0 and can_spawn_at(g.global_position, 60.0):
+			stand_down(g)
 	var out := 0
+	var reserve_masters := 0
 	for g in guards:
-		if g.duty.kind == "reserve" and g.up() and g.visible: out += 1
+		if g.duty.kind == "reserve" and g.up() and g.visible:
+			out += 1
+			if g.master: reserve_masters += 1
 	var need: int = mini(men, RESERVES - out)
 	if need <= 0: return
 	var origin: Variant = _reserve_origin(at)
 	if origin == null: return
 	var base: Vector3 = origin
 	var first: Node3D
-	var actively_hunted: bool = hunted()
+	var brisk: bool = hunted() or alarmed_anywhere()
+	var travel_secs: float = maxf(75.0, base.distance_to(at) / 2.6 + 35.0)
 	for i in need:
 		var slot: Vector3 = game.ways.nearest(base + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5))
 		if game.over(slot) >= 2.0 or _is_indoors(slot) or not can_spawn_at(slot, 30.0): slot = base
-		var g := _enlist({"kind": "reserve"}, slot, i % 5 == 3, i == 0)
+		var elite: bool = i == 0 and city > 0.0 and not game.sparring and reserve_masters < 2
+		var bow: bool = not elite and i % 5 == 3
+		var g := _enlist({"kind": "reserve"}, slot, bow, i == 0, elite)
+		if elite: reserve_masters += 1
 		if first == null: first = g
 		else: g.mate = first
-		g.search_at(at, 70.0)
-		if actively_hunted: g.go(at, 3.6, true)
+		g.search_at(at, travel_secs)
+		if brisk: g.go(at, 4.4 if elite else (4.1 if i == 0 else 3.8), true)
+
+
+## Dispatches ongoing reinforcement waves toward the last reported disturbance
+## during active alarms or open trouble, pausing cleanly while hidden/sheltered.
+func _reinforce(dt: float) -> void:
+	if _wave_cd > 0.0: _wave_cd = maxf(0.0, _wave_cd - dt)
+	if game.sparring or game.player == null or game.player.gone: return
+	if _alarm_at_time < -100.0 or game.state.elapsed - _alarm_at_time > 35.0: return
+	if cooling() >= HIDDEN or sheltered(): return
+	if _wave_cd > 0.0: return
+	var level: int = _scaled_heat(_raw(false)).level
+	var target := 0
+	if city > 0.0 or level >= 5: target = 10
+	elif level >= 4: target = 7
+	elif not wards.is_empty() or level >= 3: target = 5
+	elif level >= 2 and (game.state.elapsed - _report_at <= 25.0 or not tellers().is_empty()): target = 4
+	if target <= 0: return
+	var local_active := 0
+	var idle_near: Array = []
+	for g in guards:
+		if not g.up() or not g.visible or g.alone or g.duty.kind == "escort": continue
+		var d2: float = g.global_position.distance_squared_to(_alarm_at)
+		if d2 <= 12100.0 and (g.mind == Guard.Mind.HUNT or g.mind == Guard.Mind.SEARCH):
+			local_active += 1
+		elif d2 <= 13225.0 and not g.active() and not g.runner and not g.has_meta("stage") and not g.has_meta("guard_post") and game.over(g.global_position) < 2.2:
+			idle_near.append([d2, g])
+	if local_active >= target:
+		_wave_cd = 4.0
+		return
+	idle_near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for row: Array in idle_near:
+		if local_active >= target: break
+		var g: Node3D = row[1]
+		g.search_at(_alarm_at, 55.0)
+		g.go(_alarm_at, 3.8, true)
+		local_active += 1
+	if local_active < target:
+		_turn_out(mini(4, target - local_active), _alarm_at)
+	_wave_cd = 16.0 if city > 0.0 else 24.0
 
 
 ## A departing scene actor can stay on screen after leaving the watch.
@@ -1051,6 +1165,14 @@ func helped() -> float:
 	return out
 
 
+## Effective cooling boost from allies: only applies while actually hidden or
+## sheltered (not walking openly in the street) and softened for high-heat chases.
+func _help_boost(fast: float) -> float:
+	if fast < HIDDEN: return 1.0
+	var h: float = helped()
+	return 1.0 + (h - 1.0) * 0.5 if h > 1.0 else 1.0
+
+
 ## The stars go out one after the other as the time runs down. Seen again, he
 ## has as many as it is worth.
 func _count_down() -> void:
@@ -1076,7 +1198,7 @@ func _lie_low(dt: float, hunting: bool) -> void:
 	_count_down()
 	var fast := cooling()
 	if fast <= 1.0: return
-	fast *= helped()
+	fast *= _help_boost(fast)
 	var more := dt * (fast - 1.0)
 	for g: Variant in _active_guards:
 		if not is_instance_valid(g): continue
@@ -1160,7 +1282,8 @@ func _raw(words := true) -> Dictionary:
 		else: out.words = "%s alarm. Stay out of sight." % ("City" if city > 0.0 else "District")
 		var fast := cooling()
 		if fast > 1.0 and not asks: out.words = {HOME: "Nobody knows you are here. Cooling 4x as fast.", HIDDEN: "Hidden. Cooling 3x as fast."}.get(fast, "Nobody sees you. Cooling 2x as fast.")
-		if fast > 1.0 and not asks and helped() > 1.0: out.words = out.words.get_slice(".", 0) + ". Your friends lead them the wrong way: %dx as fast." % roundi(fast * helped())
+		var help_boost := _help_boost(fast)
+		if fast > 1.0 and not asks and help_boost > 1.0: out.words = out.words.get_slice(".", 0) + ". Your friends lead them the wrong way: %dx as fast." % roundi(fast * help_boost)
 	return out
 
 
@@ -1232,6 +1355,10 @@ func forget_all() -> void:
 	wards.clear()
 	city = 0.0
 	_heard.clear()
+	_alarm_at = Vector3.ZERO
+	_alarm_at_time = -999.0
+	_report_at = -999.0
+	_wave_cd = 0.0
 	for g in guards.duplicate():
 		if g.duty.kind == "reserve" and g.up(): stand_down(g)
 		elif g.up():
@@ -1361,6 +1488,10 @@ func unpack(data: Dictionary) -> void:
 	wards = data.wards.duplicate()
 	city = data.city
 	unrest = data.get("unrest", {}).duplicate()
+	_alarm_at = Vector3.ZERO
+	_alarm_at_time = -999.0
+	_report_at = -999.0
+	_wave_cd = 0.0
 	hunt.unpack(data.get("hunt", {}))
 	# Escorts are enlisted first. Extra patrols may follow any number of reserves.
 	if game.world.site.martial and game.state.fates.get("zhao", "") == "dead":
