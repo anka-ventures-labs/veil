@@ -22,7 +22,11 @@ static func has(kind: String) -> bool:
 
 
 static func piece(kind: String) -> Piece:
-	if _pieces.has(kind): return _pieces[kind]
+	if _pieces.has(kind):
+		var cached: Piece = _pieces[kind]
+		if cached.faces.is_empty() and cached.solid != null:
+			cached.faces = cached.solid.get_faces()
+		return cached
 	var p := Piece.new()
 	p.name = kind
 	p.info = JSON.parse_string(FileAccess.get_file_as_string(Dir + kind + ".json"))
@@ -42,6 +46,18 @@ static func piece(kind: String) -> Piece:
 	if not p.mesh or not p.solid: push_error("%s.glb lacks mesh or solid" % kind)
 	_pieces[kind] = p
 	return p
+
+
+## Drops raw collision face arrays once ConcavePolygonShape3Ds have been built.
+static func clear_faces() -> void:
+	for p: Piece in _pieces.values():
+		p.faces = PackedVector3Array()
+
+
+## Releases all cached building meshes and solid hulls on world teardown.
+static func clear() -> void:
+	_pieces.clear()
+	_paper = null
 
 
 ## Lets go of all but these, when another place is put up: a town's meshes

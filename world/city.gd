@@ -44,6 +44,12 @@ const TALL := 13.5
 var plain_from := 0.0
 ## Block -> its plain mesh, whose presence hides everything in _show and _run.
 var _plain := {}
+var _plain_types := {}
+var _base_plain_from := 0.0
+var _visuals: Array[GeometryInstance3D] = []
+var _shades: Array[GeometryInstance3D] = []
+var _door_meshes: Array[MeshInstance3D] = []
+var _door_range := 85.0
 var _zoom := 1.0
 # The web template omits Godot's native occluder. Only the static colour
 # meshes participate here. Their shadow siblings and all doors stay live.
@@ -72,6 +78,9 @@ func build(buildings: Array, field: Field) -> void:
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
 	var is_web := OS.has_feature("web")
+	if plain_from <= 0.0 and not is_web and FileAccess.file_exists("res://art/far/plain.json"):
+		plain_from = 110.0
+	_base_plain_from = plain_from
 	if plain_from > 0.0: _plainly(buildings)
 	for b: Dictionary in buildings:
 		if not Kit.has(b.type):
@@ -103,6 +112,7 @@ func build(buildings: Array, field: Field) -> void:
 		else: _run(piece.mesh, list, far)
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
+	Kit.clear_faces()
 
 
 # Cross sections through the centres of solid boxes in world X and Z.
@@ -216,18 +226,28 @@ static func _base(kind: String) -> String:
 
 
 func _far_of(cell: Vector2i, p: Kit.Piece) -> GeometryInstance3D:
-	return null if p.info.high[1] > TALL else _plain.get(cell)
+	return null if p.info.high[1] > TALL or not _plain_types.has(p.name) else _plain.get(cell)
 
 
 ## Joins the plain forms of each block. One draw then stands for some hundred.
 func _plainly(buildings: Array) -> void:
+	var used := {}
+	for b: Dictionary in buildings: used[b.type] = true
 	if _forms.is_empty():
-		_forms = JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
-		var raw := FileAccess.get_file_as_bytes("res://art/far/plain.bin").decompress(int(_forms.count) * int(_forms.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
-		for kind: String in _forms.rows: _forms.rows[kind] = _form(raw, int(_forms.rows[kind][0]), int(_forms.rows[kind][1]), int(_forms.floats))
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
+		var raw := FileAccess.get_file_as_bytes("res://art/far/plain.bin").decompress(int(meta.count) * int(meta.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
+		var floats := int(meta.floats)
+		var rows := {}
+		for kind: String in used:
+			if meta.rows.has(kind):
+				var entry: Array = meta.rows[kind]
+				rows[kind] = _form(raw, int(entry[0]), int(entry[1]), floats)
+		_forms = {"rows": rows}
+	_plain_types.clear()
 	var blocks := {}
 	for b: Dictionary in buildings:
 		if not _forms.rows.has(b.type) or not Kit.has(b.type) or Kit.piece(b.type).info.high[1] > TALL: continue
+		_plain_types[b.type] = true
 		var cell := Vector2i(floori(b.at[0] * INV_CELL), floori(b.at[2] * INV_CELL))
 		if not blocks.has(cell): blocks[cell] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var turn := Transform3D(Basis(Vector3.UP, b.yaw), Vector3.ZERO)
@@ -244,7 +264,6 @@ func _plainly(buildings: Array) -> void:
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(arrays)
 		tool.generate_tangents()
-		tool.index()
 		var mesh := tool.commit()
 		mesh.surface_set_material(0, Materials.surface())
 		var node := MeshInstance3D.new()
@@ -254,6 +273,11 @@ func _plainly(buildings: Array) -> void:
 		node.visibility_range_begin = plain_from
 		add_child(node)
 		_plain[cell] = node
+	_forms.clear()
+
+
+static func clear_cache() -> void:
+	_forms.clear()
 
 
 static func _form(raw: PackedFloat32Array, first: int, many: int, floats: int) -> Array:
@@ -282,9 +306,33 @@ static func _form(raw: PackedFloat32Array, first: int, many: int, floats: int) -
 func zoom(factor: float) -> void:
 	if factor == _zoom: return
 	_zoom = factor
-	var dist := plain_from * factor
+	var dist := _base_plain_from * factor
 	for cell: Vector2i in _plain:
 		(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
+	var door_dist := _door_range * factor
+	for d: MeshInstance3D in _door_meshes:
+		d.visibility_range_end = door_dist
+
+
+func set_quality(level: int, shadow_dist: float) -> void:
+	var detail: float = [0.30, 0.42, 0.48, 0.65][level]
+	var shade_detail: float = [0.04, 0.06, 0.09, 0.14][level]
+	var shade_end := shadow_dist + CELL * 0.6
+	for v: GeometryInstance3D in _visuals:
+		v.lod_bias = detail
+	for s: GeometryInstance3D in _shades:
+		s.lod_bias = shade_detail
+		s.visibility_range_end = shade_end
+	if not _plain.is_empty():
+		_base_plain_from = [75.0, 95.0, 130.0, 175.0][level]
+		var dist := _base_plain_from * _zoom
+		for cell: Vector2i in _plain:
+			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
+	_door_range = [55.0, 75.0, 95.0, 130.0][level]
+	var door_dist := _door_range * _zoom
+	for d: MeshInstance3D in _door_meshes:
+		d.lod_bias = detail
+		d.visibility_range_end = door_dist
 
 
 func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null) -> void:
@@ -312,14 +360,15 @@ func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
 	node.lod_bias = DETAIL
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	_visuals.append(node)
 	if OS.has_feature("web") and plain_from == 0.0 and node.get_aabb().has_volume():
 		_web_visuals.append(node)
 	var shade := node.duplicate() as GeometryInstance3D
-	shade.lod_bias = DETAIL * 0.2
+	shade.lod_bias = DETAIL * 0.16
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	# Match directional_shadow_max_distance (160 m) plus cell radius margin.
-	shade.visibility_range_end = 165.0 + CELL * 0.75
+	shade.visibility_range_end = 115.0 + CELL * 0.6
 	add_child(shade)
+	_shades.append(shade)
 	if far:
 		var path := node.get_path_to(far)
 		node.visibility_parent = path
@@ -396,7 +445,11 @@ func _furnish(b: Dictionary, p: Kit.Piece, turn: Basis, origin: Vector3) -> void
 		node.mesh = leaf.mesh
 		node.transform = at * (leaf.at as Transform3D)
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.lod_bias = DETAIL
+		node.visibility_range_end = _door_range
 		add_child(node)
+		_door_meshes.append(node)
 		var far := _far_of(Vector2i(floori(origin.x * INV_CELL), floori(origin.z * INV_CELL)), p)
 		if far: node.visibility_parent = node.get_path_to(far)
 		if not made.has(leaf.door): made[leaf.door] = []

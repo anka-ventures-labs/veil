@@ -23,6 +23,10 @@ static func book(folder: String) -> Dictionary:
 	return _books[folder]
 
 
+static func clear_cache() -> void:
+	_books.clear()
+
+
 ## How high the land stands before the sky toward a direction, in radians.
 static func skyline(toward: Vector3, folder: String) -> float:
 	var line: Array = book(folder).skyline

@@ -70,21 +70,24 @@ func apply(view: Viewport, world: Node) -> void:
 	# On dense phone screens keep the HUD at panel resolution. Limit only
 	# the 3D buffer, with the same MSAA, texture detail and character rigs.
 	if view is Window and preload("res://game/controls.gd").touch: fine = minf(fine, mobile_scale(view.size))
-	view.scaling_3d_scale = clampf(values.scale * fine, 0.5, 1.0)
+	var tier_scale: float = [0.75, 0.85, 0.92, 1.0][tier]
+	view.scaling_3d_scale = clampf(values.scale * fine * tier_scale, 0.5, 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
 	# Compatibility, and so the Web, has no screen-space AA. Without MSAA there
 	# would be none at all, and roof tiles and lattice shimmer.
-	view.msaa_3d = [Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][tier]
-	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
-	view.positional_shadow_atlas_size = [1024, 2048, 2048, 4096][tier]
-	view.mesh_lod_threshold = [6.0, 4.0, 2.0, 1.0][tier]
+	view.msaa_3d = [Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X][tier]
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
+	view.positional_shadow_atlas_size = [512, 1024, 1536, 2048][tier]
+	view.mesh_lod_threshold = [5.5, 3.8, 2.2, 1.0][tier]
 	view.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tier]
-	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][tier], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][tier])
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 3072, 4096][tier], true)
+	var shadow_q: int = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][tier]
+	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_q)
+	RenderingServer.positional_soft_shadow_filter_set_quality(shadow_q)
 	if not compatibility:
-		RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][tier],
-			tier < 3, 0.5, 2, 50.0, 300.0)
+		RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM][tier],
+			true, 0.5, 2, 40.0, 200.0)
 	if OS.has_feature("web"): return
 	var want := Window.MODE_FULLSCREEN if values.fullscreen else Window.MODE_WINDOWED
 	if view is Window and view.mode != want: view.mode = want

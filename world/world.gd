@@ -69,6 +69,7 @@ var _room_eye := Vector3.INF
 var _room_inside := 1.0
 var _weather_active := true
 var _weather_stoves := -1.0
+var _weather_eye := Vector3.INF
 var _places_cache := {}
 var _places_count := -1
 var _areas_cache := {}
@@ -116,8 +117,15 @@ func _open() -> void:
 	for b: Dictionary in plan.buildings: used[b.type] = true
 	Kit.keep(used)
 	add_child(field)
-	var field_cfg := {"floor": -32.0, "sun_step": 0.025}
-	if OS.has_feature("web"): field_cfg["resolve_budget"] = 65536
+	var field_cfg := {
+		"floor": -32.0,
+		"sun_step": 0.025,
+		"levels": [
+			{"extent": 192.0, "size": 384, "snap": 24.0},
+			{"extent": 1024.0, "size": 192, "snap": 96.0},
+		],
+		"resolve_budget": 65536,
+	}
 	field.setup(field_cfg)
 	daylight.latitude = plan.latitude
 	daylight.declination = plan.declination
@@ -180,7 +188,7 @@ func _lights() -> void:
 	add_child(lanterns)
 	lanterns.hang(city.lamps + dressing.lamps)
 	lamps = lanterns.records
-	lanterns.reset(40, 8)
+	lanterns.reset(12, 2, false)
 	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water, country.material]:
 		if material: field.bind(material)
 	add_child(weather)
@@ -237,10 +245,12 @@ func show_now(delta: float) -> void:
 	var stoves: float = daylight.stoves
 	var blowing: float = daylight.blowing
 	var weather_on := rain > 0.02 or blowing > 0.04
-	if delta == 0.0 or weather_on or _weather_active or absf(stoves - _weather_stoves) > 0.002:
+	var smoke_moved := stoves > 0.05 and (_weather_eye == Vector3.INF or eye.distance_squared_to(_weather_eye) > 36.0)
+	if delta == 0.0 or weather_on or _weather_active or smoke_moved or absf(stoves - _weather_stoves) > 0.002:
 		weather.update(eye, rain, stoves, blowing)
 		_weather_active = weather_on
 		_weather_stoves = stoves
+		_weather_eye = eye
 	field.update(eye, daylight.rig.sun_direction, daylight.rig.sun_access * (1.0 - daylight.cover))
 	if field.resolves != _last_field_resolves or field._sun_weight != _last_field_sun:
 		_last_field_resolves = field.resolves
@@ -342,18 +352,34 @@ func set_quality(tier: String) -> void:
 	var level: int = {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}.get(tier, 2)
 	var env := daylight.environment
 	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
-	env.ssao_enabled = not compatibility and level > 0
-	env.ssr_enabled = not compatibility and level > 1
-	env.ssr_max_steps = 32 if level < 3 else 64
+	env.ssao_enabled = not compatibility and level > 1
+	env.ssr_enabled = not compatibility and level > 2
+	env.ssr_max_steps = 32
+	env.glow_enabled = level > 0
+	if env.sky:
+		env.sky.radiance_size = Sky.RADIANCE_SIZE_64 if level < 2 else Sky.RADIANCE_SIZE_128
 	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
 	# on, as many samples as settings.gd gives the view.
 	# The browser's renderer divides coverage otherwise, and twigs come out white.
-	Trees.samples(1 if compatibility else [1, 1, 2, 4][level])
-	lanterns.reset([14, 20, 40, 64][level], [2, 3, 8, 14][level], level > 1)
-	daylight.rig.sun.directional_shadow_max_distance = [70.0, 110.0, 160.0, 220.0][level]
-	daylight.rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	daylight.rig.sun.directional_shadow_split_1 = 0.2 if level < 2 else 0.06
-	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][level], true)
+	Trees.samples(1 if compatibility else [1, 1, 1, 2][level])
+	lanterns.reset([8, 12, 18, 32][level], [1, 2, 3, 6][level], level > 2, [0.75, 0.95, 1.15, 1.35][level])
+	var sun_dist: float = [55.0, 85.0, 125.0, 180.0][level]
+	daylight.rig.sun.directional_shadow_max_distance = sun_dist
+	daylight.rig.sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level]
+	daylight.rig.sun.directional_shadow_blend_splits = level >= 3
+	daylight.rig.sun.directional_shadow_split_1 = 0.22 if level < 3 else 0.06
+	var moon_dist: float = [45.0, 65.0, 85.0, 110.0][level]
+	daylight.moon.directional_shadow_max_distance = moon_dist
+	daylight.moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	daylight.moon.directional_shadow_blend_splits = false
+	daylight.moon.shadow_blur = 1.1 if level < 3 else 1.5
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 3072, 4096][level], true)
+	city.set_quality(level, sun_dist)
+	dressing.set_quality(level)
+	planting.set_quality(level, sun_dist)
+	country.set_quality(level, sun_dist)
+	rocks.set_quality(level)
+	weather.set_quality(level)
 
 
 # ----------------------------------------------------------------- building
@@ -393,3 +419,11 @@ func _exit_tree() -> void:
 		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()
+	Kit.clear()
+	City.clear_cache()
+	Props.clear_cache()
+	Country.clear_cache()
+	Rocks.clear_cache()
+	Horizon.clear_cache()
+	Materials.clear_cache()
+	if plan: plan.clear()

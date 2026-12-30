@@ -104,6 +104,13 @@ static func bind(binder: Callable) -> void:
 	_binders.append(binder)
 	for key in _materials: binder.call(_materials[key])
 
+## Releases cached prop meshes, materials, and shapes when tearing down a place.
+static func clear_cache() -> void:
+	_meshes.clear()
+	_materials.clear()
+	_solids.clear()
+	_binders.clear()
+
 ## How brightly the lit lanterns and braziers burn, 0 to 1.
 static func burn(level: float) -> void:
 	for key: String in _materials:

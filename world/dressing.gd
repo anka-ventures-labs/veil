@@ -23,7 +23,10 @@ const AT := {"desk": "desk", "chair": "armchair", "table": "tea_table", "weapon_
 var lamps: Array[Dictionary] = []
 var missing := {}
 var _spans := {}
+var _casters: Array = []
 var _boats: Array[Dictionary] = []
+var _quality := 2
+var _zoom := 1.0
 
 
 func build(list: Array) -> void:
@@ -99,16 +102,22 @@ func _run(name: String, all: Array) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	node.lod_bias = 0.5
+	node.lod_bias = 0.35
 	var row: Dictionary = Props.table()[name]
 	# The sun and the moon still throw their shadows.
 	if row.kind == "lantern" and float(row.get("lit", 0.0)) > 0.0 and row.get("solid", "") != "cylinder": node.layers = Lamps.SHELL
-	# A bucket is a few pixels at 90 m, a drum at 250.
 	var size := Props.size(name)
-	var span := clampf(maxf(size.x, maxf(size.y, size.z)) * 130.0, 60.0, 420.0)
-	_spans[node] = span + CELL
-	node.visibility_range_end = span + CELL
-	node.visibility_range_end_margin = 12.0
+	var big := maxf(size.x, maxf(size.y, size.z))
+	var casts: bool = big >= 0.85 and not (row.kind in ["food", "table", "picture", "carry"]) and (row.get("solid", "none") != "none" or row.kind in ["sign", "lantern", "watch"])
+	if not casts:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_casters.append([node, big])
+	# Cull small clutter tightly; large stalls, carts and banners stay visible farther off.
+	var span := clampf(big * 55.0, 28.0, 180.0) + CELL * 0.55
+	_spans[node] = span
+	node.visibility_range_end = span
+	node.visibility_range_end_margin = 8.0
 	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(node)
 
@@ -181,7 +190,27 @@ func _launch(name: String, at: Transform3D) -> void:
 
 ## A scope brings small things near enough to be seen from farther off.
 func zoom(factor: float) -> void:
-	for node: GeometryInstance3D in _spans: node.visibility_range_end = _spans[node] * factor
+	_zoom = factor
+	_apply_ranges()
+
+
+func set_quality(level: int) -> void:
+	_quality = level
+	var lod: float = [0.22, 0.32, 0.45, 0.65][level]
+	for node: GeometryInstance3D in _spans:
+		node.lod_bias = lod
+	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
+	for entry: Array in _casters:
+		var node: MultiMeshInstance3D = entry[0]
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if float(entry[1]) >= min_shadow_size else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_apply_ranges()
+
+
+func _apply_ranges() -> void:
+	var mult: float = [0.68, 0.85, 1.0, 1.25][_quality] * _zoom
+	for node: GeometryInstance3D in _spans:
+		node.visibility_range_end = _spans[node] * mult
 
 
 static func _ripple(x: float, z: float, t: float) -> float:
