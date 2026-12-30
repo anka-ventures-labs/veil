@@ -16,6 +16,8 @@ func play() -> void:
 	await _spawning()
 	await _closed_doors()
 	await _wanted_expiry()
+	await _hand_to_hand()
+	await _masters()
 
 
 func _alone(hour := 10.0, clothes := "field") -> void:
@@ -458,3 +460,88 @@ func _wanted_expiry() -> void:
 	# Being taken resets wanted status completely.
 	game.watch.taken("beaten")
 	check(game.disguise.wanted_in == "" and game.disguise.wanted_until == 0.0, "being taken clears wanted status immediately", [game.disguise.wanted_in, game.disguise.wanted_until])
+
+
+## Most of the watch comes with a spear or a sword.
+func _hand_to_hand() -> void:
+	part("Few crossbows")
+	await fresh(10.0)
+	var all: Array = game.watch.guards
+	var bows: Array = all.filter(func(g: Node3D) -> bool: return g.ranged)
+	check(bows.size() > 0 and bows.size() * 4 <= all.size(), "at most one in four of the watch has a crossbow", [bows.size(), all.size()])
+	var rounds := {}
+	for g: Node3D in all:
+		if g.duty.kind != "beat": continue
+		if not rounds.has(g.duty.id): rounds[g.duty.id] = [0, 0, g.duty.tag]
+		rounds[g.duty.id][0] += 1
+		if g.ranged: rounds[g.duty.id][1] += 1
+	check(rounds.values().all(func(r: Array) -> bool: return r[1] <= 1 and (r[1] == 0 or r[0] > 2 or r[2] == "wall")), "two in the street have none, and no round has two", rounds)
+	check(all.all(func(g: Node3D) -> bool: return not (g.master and g.ranged)), "a master never has one")
+	await empty_streets()
+	await put(OPEN)
+	game.watch._turn_out(5, OPEN)
+	var called: Array = game.watch.guards.filter(func(g: Node3D) -> bool: return g.duty.kind == "reserve")
+	check(called.size() == 5 and called.filter(func(g: Node3D) -> bool: return g.ranged).size() == 1, "of five who are called out one has a crossbow", called.size())
+
+
+func _masters() -> void:
+	part("Masters of the inner court")
+	await fresh(10.0)
+	# The plain model of the city has the rounds, and none of the halls.
+	var few: int = game.watch.guards.filter(func(g: Node3D) -> bool: return g.master).size()
+	check(few == (1 if game.greybox else 3), "Lingzhou has three, about the palace and the yamen", few)
+	await _alone()
+	await put(OPEN)
+	var at := OPEN + Vector3(0, 0, -1.6)
+	var g: Node3D = game.watch._enlist({"kind": "post", "at": at, "yaw": 0.0}, at, true, false, true)
+	g.rotation.y = PI
+	check(g.master and g.captain and not g.ranged and g.person._prop == "sword" and g.kind == "palace_master" and g.grit == g.MASTER_GRIT, "he has a sword and more in him than a captain, whatever was asked for", [g.grit, g.person._prop])
+	g.spot()
+	g._reload = 30.0
+	await seconds(0.1)
+	var hits := []
+	for i in 2:
+		g.busy = 0.0
+		g.striking = -1.0
+		hits.append(g.struck_by_hand(20.0, false, i == 1, Vector3.FORWARD))
+	check(hits == ["hit", "blocked"], "he reads the second light stroke, steel or not", hits)
+	check(game.fight._wait > 0.5 and g._reload < 0.5 and g.WINDUP * 0.88 + g._reload > game.fight._wait, "pushes the other off, and answers when he has his feet again", [game.fight._wait, g._reload])
+	g.busy = 0.0
+	var before: float = g.grit
+	check(g.struck_by_hand(30.0, true, false, Vector3.FORWARD) == "hit" and g.grit < before, "a heavy one goes through")
+	g.busy = 0.0
+	g.staggered = 1.0
+	check(g.struck_by_hand(20.0, false, false, Vector3.FORWARD) == "hit" and g.struck_by_hand(20.0, false, false, Vector3.FORWARD) == "hit", "and while he reels so does everything")
+	g.staggered = 0.0
+	g.grit = g.MASTER_GRIT
+	check(not g.lose_weapon() and g.person._prop == "sword", "nobody takes the sword from a fresh one")
+	g.parried()
+	check(g.staggered > 1.0 and g.lose_weapon(), "a parry opens him to it")
+	g.arm(false, true, true)
+	g.staggered = 0.0
+	# A duel with somebody who only stands there.
+	g._reload = 0.0
+	game.watch.since_red = 0
+	var blows := []
+	var live := false
+	for i in 60 * 30:
+		await seconds(1.0 / 60.0)
+		game.state.health = 100.0
+		if g.striking >= 0.0 and not live: blows.append("red" if g.red else "plain")
+		live = g.striking >= 0.0
+	var twice := false
+	for i in range(1, blows.size()): twice = twice or blows[i] == "red" and blows[i - 1] == "red"
+	check(blows.size() >= 6 and "red" in blows and not twice, "a stroke that can be turned comes between two that cannot", blows)
+	var kept: Dictionary = g.pack()
+	check(kept.master, "a save knows him for one")
+	var id: int = g.id
+	var save: Dictionary = game.packed()
+	game.begin(save)
+	await seconds(0.2)
+	var again: Node3D = game.watch.by_id(id)
+	check(again != null and again.master and again.kind == "palace_master" and not again.ranged and again.full_grit() == again.MASTER_GRIT, "and he comes back as one")
+	if again == null: return
+	again.go_down(false, Vector3.ZERO)
+	again.life = again.Life.UP
+	again.came_round()
+	check(again.master and again.person._prop == "sword" and again.grit == again.MASTER_GRIT, "also when he has slept it off")

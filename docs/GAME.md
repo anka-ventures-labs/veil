@@ -62,6 +62,18 @@ frames.
   the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
   the barracks makes it the whole city, 260 s. Nobody hunting the player within
   16 m turns away to run.
+- **Who carries what.** Most of the watch fights hand to hand. A crossbow goes
+  to one in three of those who stand higher than 3.5 m, one in six of the posts
+  on the ground, the third man of a round, the second of two on a wall, and one
+  in five of those called out (`BOWS_UP`, `BOWS_BELOW`, `_beat`, `_turn_out`).
+- **Masters of the inner court.** `guard.master`, role `palace_master`. Grit 250
+  (a guard has 100, a captain 170), never a crossbow, 5.6 m/s when he closes in,
+  three quarters of the usual wait between strokes. He turns the second light
+  stroke, steel too, pushes the player back and answers. Half his strokes may be
+  red, never two in a row. Above half his grit he brushes off a clinch and keeps
+  his sword. A heavy blow, a parry, a throw while he reels, a wall, a hand from
+  behind and a gun all work on him as on a captain. Where they stand: `masters`
+  in `place.json`, or `MASTERS` in `watch.gd`.
 - **Up after him.** `guard.go()` finds out by itself that a place needs
   climbing. Two may be on their way up one ladder, one on the rungs; blades wait
   4.5 m from its foot, bows 9 to 13 m off with the top in view. Roofs up to

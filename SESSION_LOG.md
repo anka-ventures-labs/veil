@@ -1,5 +1,40 @@
 # Session log
 
+## 2026-12-30 — Palace masters, a denser Yunjing, fewer crossbows
+
+The player likes guards who fight hand to hand and not crossbows, and found
+Yunjing thin.
+
+| Enlisted at noon | Before | After | Crossbows before | after |
+| --- | --- | --- | --- | --- |
+| Lingzhou | 87 | 87 | 32 (37%) | 17 (20%) |
+| Last Well | 82 | 82 | 31 (38%) | 15 (18%) |
+| Yunjing, palace shut | 111 | 155 | 40 (36%) | 33 (21%) |
+| Yunjing, palace open | 157 | 222 | 57 (36%) | 43 (19%) |
+
+- Who has a bow is settled in `watch.gd`: `BOWS_UP`, `BOWS_BELOW`, `_beat`,
+  `_turn_out`. Escorts at court are as they were.
+- New elite `palace_master` (`guard.master`), 3 in Lingzhou, 2 in Last Well, 6
+  in Yunjing and 19 once its palace opens. Rules in docs/GAME.md, the
+  `masters` key in docs/PLACES.md. Their lines (`master_*` in `calls.json`)
+  are not recorded and have had no copy pass.
+- `man_opened()` now mans indoor posts too, 40 m or more from the player and
+  out of view. Before, an indoor post of the palace stayed empty.
+
+Verification, on an M2. Pass: watch, fight, body, arms, revision, flow,
+border, palace, story, practice, reed, places, breakin, brawls, saves and
+`tests/people.gd`; in the real city budget and watch. Yunjing's budget: mean
+1.20 ms shut, 1.44 ms open, 95th at most 3.4, limit 12. act3 (3) and act4 (2)
+fail the same checks on clean ff1e15a, and capital the same 7. Looks were
+checked in renders, front, three quarters, back and beside a guard and a
+captain. Not run: the campaign and endings suites, and nobody has played a
+fight with a master by hand.
+
+Known gaps: `plan.py` still has the old numbers of men per round, so a
+regenerated `plan.json` loses the new ones. A save made before this finds
+its guards by number in a new roster, so posts can differ from what it left. `grab.gd`
+knows a master only as a captain: his odds against E from the front are the same.
+
 ## 2026-12-30 — Free travel between places from Act II
 
 The player asked to move between cities with missions unfinished. From Act II

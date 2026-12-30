@@ -24,6 +24,18 @@ const GUN_IN_CHEST := {"rifle": "rifle", "pistol": "sidearm"}
 ## Of the places to stand that a kind of building offers, one in how many is
 ## manned. What is not named here is not.
 const POSTS := {"hall_throne": 1, "hall_yamen": 2, "palace_side": 2, "pagoda": 1, "lookout": 2, "city_bastion": 5, "city_corner": 4}
+## The watch fights hand to hand. A crossbow goes to one in three of those who
+## stand over the heads of people, and to one in six of those on the ground.
+const HIGH := 3.5
+const BOWS_UP := 3
+const BOWS_BELOW := 6
+## Where masters of the inner court stand: a building -> how many of its posts
+## they keep, whatever POSTS says, and the rounds that one of them leads. A
+## place can name its own under `masters`.
+const MASTERS := {
+	"lingzhou": {"posts": {"throne": 1, "yamen_hall": 1}, "routes": ["palace_rear"]},
+	"border": {"posts": {"command_hall": 1}, "routes": ["headquarters"]},
+}
 
 var game: Node3D
 var guards: Array[Node3D] = []
@@ -65,6 +77,8 @@ var told: RefCounted
 var _drums: Array = []
 var _spots: Array = []
 var _offered := {}
+var _kept := {}
+var _sentries := {true: 0, false: 0}
 var _ward_middle := {}
 var _next_id := 1000
 var _martial_at := -1
@@ -112,11 +126,34 @@ func setup(of: Node3D) -> void:
 		if m.has("in"):
 			var one_in: int = game.world.site.posts.get(m.in, POSTS.get(m.in, 0))
 			_offered[m.in] = _offered.get(m.in, -1) + 1
-			if one_in == 0 or _offered[m.in] % one_in != 0: continue
-		if _shut_off(m.at):
-			_behind.append(m)
-			continue
-		_enlist({"kind": "post", "at": m.at, "yaw": m.yaw}, m.at, guards.size() % 3 == 0, false)
+			if not _for_master(m.place) and (one_in == 0 or _offered[m.in] % one_in != 0): continue
+		_post(m)
+
+
+## Who will stand there is settled at once, also where nobody can go yet.
+func _post(m: Dictionary) -> void:
+	var elite: bool = m.has("in") and _for_master(m.place)
+	if elite: _kept[m.place] = _kept.get(m.place, 0) + 1
+	var bow := false
+	if not elite:
+		var high: bool = game.over(m.at) > HIGH
+		bow = _sentries[high] % (BOWS_UP if high else BOWS_BELOW) == 0
+		_sentries[high] += 1
+	var row := {"at": m.at, "yaw": m.yaw, "bow": bow, "elite": elite, "in": m.get("in", "")}
+	if _shut_off(m.at): _behind.append(row)
+	else: _man(row)
+
+
+func _man(row: Dictionary) -> void:
+	_enlist({"kind": "post", "at": row.at, "yaw": row.yaw}, row.at, row.bow, false, row.elite)
+
+
+func _masters() -> Dictionary:
+	return game.world.site.get("masters", MASTERS.get(game.state.place, {}))
+
+
+func _for_master(place: String) -> bool:
+	return _kept.get(place, 0) < int(_masters().get("posts", {}).get(place, 0))
 
 
 ## Ground that nobody gets into yet needs no men. They come when it opens,
@@ -170,31 +207,43 @@ func man_opened() -> void:
 	_behind = []
 	for r: Dictionary in waiting:
 		var at: Vector3 = r.at if r.has("at") else Vector3(r.points[0][0], 0, r.points[0][2])
-		if _shut_off(at) or not can_spawn_at(at, 18.0): _behind.append(r)
+		if _shut_off(at) or not _can_man(at): _behind.append(r)
 		elif r.has("points"): _beat(r)
-		else: _enlist({"kind": "post", "at": r.at, "yaw": r.yaw}, r.at, guards.size() % 3 == 0, false)
+		else: _man(r)
+
+
+## Nobody appears in a room the player is near or can see into. Any other
+## room can have its men, as in settle().
+func _can_man(at: Vector3) -> bool:
+	if not _is_indoors(at): return can_spawn_at(at, 18.0)
+	var p: Node3D = game.player
+	return p == null or p.gone or at.distance_squared_to(p.global_position) >= 1600.0 and not _in_view(at)
 
 
 func _beat(r: Dictionary) -> void:
 	var points: Array = r.points.map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
 	var first: Node3D
-	for i in int(r.men):
+	var men := int(r.men)
+	var led: bool = men > 1 and r.id in _masters().get("routes", [])
+	for i in men:
+		# The third man has the bow, and on a wall the second of two.
+		var bow: bool = i == 2 or r.tag == "wall" and men == 2 and i == 1
 		var off := Vector3(0.7 if i % 2 else -0.7, 0, 0.5 * i)
-		var g := _enlist({"kind": "beat", "points": points, "loop": r.loop, "off": off, "id": r.id, "when": r.when, "tag": r.tag}, points[0] + off, i % 2 == 1, i == 0 and r.men > 2)
+		var g := _enlist({"kind": "beat", "points": points, "loop": r.loop, "off": off, "id": r.id, "when": r.when, "tag": r.tag}, points[0] + off, bow, i == 0 and men > 2, i == 0 and led)
 		if first == null: first = g
 		else:
 			g.mate = first
 			first.mate = g
 
 
-func _enlist(duty: Dictionary, at: Vector3, bow: bool, chief: bool) -> Node3D:
+func _enlist(duty: Dictionary, at: Vector3, bow: bool, chief: bool, elite := false) -> Node3D:
 	var g: Node3D = Guard.new()
 	add_child(g)
 	var tag: String = game.zones.at(at, 0.0).tag
-	g.setup(game, _next_id, "guard_captain" if chief else ("imperial" if tag == "palace" else "guard"), at, _next_id)
+	g.setup(game, _next_id, "palace_master" if elite else "guard_captain" if chief else ("imperial" if tag == "palace" else "guard"), at, _next_id)
 	_next_id += 1
 	g.duty = duty
-	g.arm(bow, chief)
+	g.arm(bow, chief, elite)
 	g.ward = game.world.district(at)
 	g.add_to_group("watch")
 	guards.append(g)
@@ -611,7 +660,7 @@ func call_out(g: Node3D, what: String) -> void:
 	_spoke[g.id] = now
 	var lines: Array = calls.get(what, [])
 	if lines.is_empty(): return
-	var loud := what in ["hunt", "body", "challenge", "unreachable", "woke"]
+	var loud := what.trim_prefix("master_") in ["hunt", "body", "challenge", "unreachable", "woke"]
 	# What is read is what was said, where there is a recording of it.
 	var said: String = game.cues.speak(what, g.eye(), hash(g.id))
 	if said == "":
@@ -816,7 +865,7 @@ func send_runner(ward: String, near: Vector3) -> void:
 		if g_pos.distance_squared_to(near) > 3600.0: continue
 		# Nobody turns his back on a blade.
 		if g.mind == Guard.Mind.HUNT and g.away < 16.0: continue
-		var s: float = g_pos.distance_to(drum_at) + (60.0 if g.ranged else 0.0)
+		var s: float = g_pos.distance_to(drum_at) + (60.0 if g.ranged or g.master else 0.0)
 		if s < score:
 			score = s
 			best = g
@@ -894,7 +943,7 @@ func _turn_out(men: int, at: Vector3) -> void:
 	for i in need:
 		var slot: Vector3 = game.ways.nearest(base + Vector3(i % 3 * 1.5, 0, int(i / 3.0) * 1.5))
 		if game.over(slot) >= 2.0 or _is_indoors(slot) or not can_spawn_at(slot, 30.0): slot = base
-		var g := _enlist({"kind": "reserve"}, slot, i % 2 == 0, i == 0)
+		var g := _enlist({"kind": "reserve"}, slot, i % 5 == 3, i == 0)
 		if first == null: first = g
 		else: g.mate = first
 		g.search_at(at, 70.0)
@@ -1326,7 +1375,7 @@ func unpack(data: Dictionary) -> void:
 		var g := by_id(d.id)
 		if g == null:
 			# A guard brought in for an overheard conversation can go home too.
-			g = _enlist({"kind": "reserve"}, d.at, d.ranged, d.captain)
+			g = _enlist({"kind": "reserve"}, d.at, d.ranged, d.captain, d.get("master", false))
 			g.id = d.id
 			_next_id = maxi(_next_id, d.id + 1)
 		g.unpack(d)

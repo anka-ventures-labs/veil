@@ -18,7 +18,7 @@ const VIEWS := ["steward_view", "harbour_view", "market_view", "granary_view", "
 func play() -> void:
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("_"))
 	await _come()
-	for name_: String in only if not only.is_empty() else ["_map", "_legs", "_ground", "_over", "_ships", "_ladders", "_walls", "_shut", "_ledges", "_whose", "_life", "_lively", "_sleep"]: await call(name_)
+	for name_: String in only if not only.is_empty() else ["_map", "_legs", "_ground", "_over", "_ships", "_ladders", "_walls", "_manned", "_shut", "_ledges", "_whose", "_life", "_lively", "_sleep"]: await call(name_)
 
 
 func _come(hour := 10.0) -> void:
@@ -146,6 +146,24 @@ func _walls() -> void:
 	for row: Array in [["south", Vector3(20, 0, 220), Vector3(20, 10, 228)], ["east", Vector3(228, 0, 60), Vector3(240, 10, 90)], ["west", Vector3(-230, 0, -54), Vector3(-240, 10, -100)]]:
 		await put(game.ways.nearest(row[1]))
 		check(await walk_to(game.ways.nearest(row[2]), false, 1.0, 60.0) and game.player.global_position.y > 8.6, "the %s ramp leads up to the walk" % row[0], game.player.global_position.snappedf(0.1))
+
+
+## The capital is the best guarded of the three, and by hand.
+func _manned() -> void:
+	part("Its watch")
+	await _come()
+	var all: Array = game.watch.guards
+	# The plain model has the rounds and the plan's own posts, and few of the buildings'.
+	var plain: bool = game.greybox
+	check(all.size() >= (95 if plain else 140) and all.size() <= 175, "some hundred and fifty keep the city while the palace is shut", all.size())
+	check(all.filter(func(g: Node3D) -> bool: return g.ranged).size() * 4 <= all.size(), "not one in four has a crossbow", all.filter(func(g: Node3D) -> bool: return g.ranged).size())
+	var masters := func() -> int: return game.watch.guards.filter(func(g: Node3D) -> bool: return g.master).size()
+	check(masters.call() >= (3 if plain else 6), "masters lead a few of the rounds and stand with the steward", masters.call())
+	game.state.facts["place.palace.open"] = true
+	await seconds(3.0)
+	check(masters.call() >= (6 if plain else 15) and game.watch._behind.is_empty(), "and most of them are in the palace, inside its halls too", [masters.call(), game.watch._behind.size()])
+	game.state.facts.erase("place.palace.open")
+	await _come()
 
 
 func _shut() -> void:
