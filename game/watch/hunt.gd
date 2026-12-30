@@ -94,7 +94,8 @@ func tick(dt: float) -> void:
 	_clock -= dt
 	if _clock > 0.0: return
 	_clock = 0.5
-	for p in parties.duplicate(): _lead(p)
+	for i in range(parties.size() - 1, -1, -1):
+		if i < parties.size(): _lead(parties[i])
 	if parties.is_empty() or line.left <= 0.0: call_off()
 
 
@@ -165,14 +166,23 @@ func _next(p: Dictionary) -> void:
 
 
 func _lead(p: Dictionary) -> void:
-	p.men = p.men.filter(func(g: Variant) -> bool: return is_instance_valid(g) and g.up() and g.mind == g.Mind.SEARCH and is_same(g.party, p))
-	if p.men.is_empty():
+	var men: Array = p.men
+	for i in range(men.size() - 1, -1, -1):
+		var g: Variant = men[i]
+		if not is_instance_valid(g) or not g.up() or g.mind != g.Mind.SEARCH or not is_same(g.party, p):
+			men.remove_at(i)
+	if men.is_empty():
 		if p.sector and not p.sector.done: p.sector.by = null
 		parties.erase(p)
 		return
 	if p.going:
 		p.lost += 0.5
-		var there: bool = p.men.any(func(g: Node3D) -> bool: return g.global_position.distance_to(p.at) < 7.0)
+		var there := false
+		var pat: Vector3 = p.at
+		for g: Node3D in men:
+			if g.global_position.distance_squared_to(pat) < 49.0:
+				there = true
+				break
 		if there or p.lost > 220.0:
 			p.going = false
 			p.look = 24.0 if p.sector.high != null else 10.0

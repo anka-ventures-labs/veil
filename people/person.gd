@@ -89,11 +89,26 @@ var _look_: Dictionary
 var _rig := Node3D.new()
 var _bones: Skeleton3D
 var _player := AnimationPlayer.new()
-var _seen := VisibleOnScreenNotifier3D.new()
-static var _headless := DisplayServer.get_name() == "headless"
+## Optional initial LOD level hint for distant spawned NPCs (reset after create()).
+static var initial_level := 0
+static var _cam_frame: int = -1
+static var _cam_ref: Camera3D = null
+static var _cam_pos: Vector3 = Vector3.ZERO
+static var _cam_fwd: Vector3 = Vector3.FORWARD
+static var _cam_right: Vector3 = Vector3.RIGHT
+static var _cam_up: Vector3 = Vector3.UP
+static var _cam_tan_v: float = 0.7
+static var _cam_tan_h: float = 1.2
+static var _cam_zoomed: bool = false
+static var _cam_turn_id: int = 1
+static var _cam_mark_pos: Vector3 = Vector3(1e9, 1e9, 1e9)
+static var _cam_mark_fwd: Vector3 = Vector3.FORWARD
 var _on_screen := false
+var _off_cam_id: int = -1
+var _cam_d2 := 0.0
 var _near: Array[MeshInstance3D] = []
 var _far: MeshInstance3D
+var _far_mesh_key := ""
 var _level := 0
 var _scale := 1.0
 
@@ -199,6 +214,11 @@ var _idle_speed := 1.0
 var _rig_scale_vec := Vector3.ONE
 var _rig_turned := NAN
 var _v25_has_sight := false
+var _chosen_held := ""
+var _chosen_crouched := false
+var _chosen_raised := ""
+var _chosen_prop := ""
+var _prop_checked_clip := ""
 var _hand_xform_l := Transform3D.IDENTITY
 var _hand_xform_r := Transform3D.IDENTITY
 var _spine2_rest_offset := Vector3.ZERO
@@ -252,6 +272,8 @@ static func create(role_: String, seed_: int) -> Node3D:
 	p.role = role_ if role_ in ROLES else "townsman"
 	p.outfit = p.role
 	p.seed = seed_
+	p._level = clampi(initial_level, 0, 2) if p.role != "player" else 0
+	initial_level = 0
 	p._build()
 	return p
 
@@ -630,7 +652,9 @@ func detail(level: int) -> void:
 	if _v25_body: level = 0 # The five principals stay fitted throughout the brawl.
 	level = clampi(level, 0, 2)
 	# Through a scope the farthest are as large as people across a street.
-	if level == 2 and is_inside_tree() and get_viewport().get_camera_3d() and get_viewport().get_camera_3d().fov < 30.0: level = 1
+	if level == 2 and is_inside_tree():
+		_refresh_cam(self)
+		if _cam_zoomed: level = 1
 	if level == _level and (_far != null or level == 0): return
 	_level = level
 	_show_level()
@@ -675,6 +699,8 @@ func catch_weapon(from: Transform3D) -> void:
 func hold(prop: String) -> void:
 	_catch_left = .0
 	_prop = prop
+	_chosen_held = ""
+	_prop_checked_clip = ""
 	if _sheath: _sheath.queue_free(); _sheath = null
 	if prop == "sword":
 		_sheath = _thing("scabbard")
@@ -750,8 +776,6 @@ func _build() -> void:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.add_animation_library("", Stock.motions)
 	_rig.add_child(_player)
-	_seen.aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 2.6, 2.4))
-	add_child(_seen)
 	_next_blink = _rng.randf_range(0.3, 4.0)
 	_time = _rng.randf() * 50.0
 	_count = _rng.randi() % 60
@@ -778,6 +802,7 @@ var _run_library := ""
 func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
 	if cast_mesh: remove_cast()
+	if _near.is_empty(): _build_near()
 	for style in ["gear_f_low", "gear_f_mid", "gear_f_high"]:
 		if style not in _look_.gear: continue
 		for m in _near:
@@ -844,12 +869,14 @@ var _v25_hat := ""
 var _v25_grips := []
 var _groom: MeshInstance3D
 const Grip25 := preload("res://people/v25/grip.gd")
-var _carry := preload("res://people/v25/carry.gd").new()
+const Carry25 := preload("res://people/v25/carry.gd")
+var _carry: RefCounted = null
 
 # Preserve individual faces and disguises on the rest of the cast. They
 # receive the combat driver when they actually participate in melee.
 func prepare_combat() -> void:
 	if _flow or dead or seat.is_valid(): return
+	if _near.is_empty(): _build_near()
 	_v25_grips = Grip25.build(_bones)
 	_flow = preload("res://people/v25/motion.gd").new(self)
 	if cast_mesh: _flow.body.mat = _v25_face.get_surface_override_material(0)
@@ -859,6 +886,8 @@ func prepare_combat() -> void:
 func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
 	if cast_mesh: remove_cast()
+	if _carry == null: _carry = Carry25.new()
+	_level = 0
 	if id != "lead":
 		preload("res://people/v32/cast.gd").assign(self, id)
 		background_cast = false
@@ -880,6 +909,8 @@ func fit_market_actor(id: String, hat: String) -> void:
 
 
 func _dress() -> void:
+	_chosen_held = ""
+	_prop_checked_clip = ""
 	_look_ = Stock.look(outfit, seed, _me)
 	_dress_long = _LONG_SET.has(_look_.dress)
 	# The camera spends the game behind this robe: a mid indigo shows its folds.
@@ -909,14 +940,15 @@ static func _face_material(source: ShaderMaterial, share: bool) -> ShaderMateria
 	return face
 
 
-func _put_on() -> void:
-	var restore := _cast_pair
-	if cast_mesh: remove_cast()
+func _clear_near() -> void:
+	if _near.is_empty(): return
 	_base_parts.clear()
 	for m in _near: m.queue_free()
 	_near.clear()
-	if _groom: _groom.hide()
-	if _far: _far.queue_free(); _far = null
+
+
+func _build_near() -> void:
+	if not _near.is_empty(): return
 	var cloth: Mesh = Stock.mesh("dress_" + _look_.dress)
 	if _v25_body and outfit=="townsman":
 		cloth = preload("res://people/v25/tailor.gd").cloth(_look_.dress,cloth,Stock.mesh("dress_labour"))
@@ -967,6 +999,17 @@ func _put_on() -> void:
 			_near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
 			_base_parts.append(_near[-1])
 	for m in _near: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _put_on() -> void:
+	var restore := _cast_pair
+	if cast_mesh: remove_cast()
+	_clear_near()
+	if _groom: _groom.hide()
+	if _far: _far.queue_free(); _far = null
+	_far_mesh_key = ""
+	if _level == 0 or _v25_body != null or not restore.is_empty():
+		_build_near()
 	_show_level()
 	if not restore.is_empty(): apply_cast(restore)
 
@@ -1017,7 +1060,7 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	m.custom_aabb = AABB(Vector3(-1.3, -0.4, -1.3), Vector3(2.6, 2.7, 2.6))
 	_bones.add_child(m)
 	m.skeleton = NodePath("..")
-	m.skin = load("res://art/people/meshes/skin_%s.res" % _me.sex)
+	m.skin = Stock.skin_res(_me.sex)
 	if not material: return m
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
@@ -1043,13 +1086,32 @@ func _tone() -> Color:
 
 
 func _show_level() -> void:
-	for m in _near: m.visible = _level == 0 and (not cast_mesh or not _base_parts.has(m))
-	var items: Array = ["dress_" + _look_.dress] + _look_.gear + ["head_" + _look_.head]
+	if _level == 0:
+		if _near.is_empty(): _build_near()
+		for m in _near: m.visible = not cast_mesh or not _base_parts.has(m)
+	elif _v25_body == null and cast_mesh == null:
+		_clear_near()
+	else:
+		for m in _near: m.visible = false
+	var far_lvl: int = maxi(_level, 1)
+	# At LOD 2 (>70 m) or shadow-only (_level == 0), canonicalize the low-poly head
+	# silhouette by sex/shaved so Stock._joined shares far meshes across all NPCs.
+	var head_id: String = _look_.head
+	if _level != 1:
+		head_id = "f1" if not _is_male else ("s1" if head_id.begins_with("s") else "m1")
+	var items: Array = ["dress_" + _look_.dress]
+	for g: String in _look_.gear:
+		if _level == 2 and g == "gear_moustache": continue
+		items.append(g)
+	items.append("head_" + head_id)
 	if _look_.hands: items.append("hands_" + _me.sex)
 	if _far == null: _far = _put(null, Stock.cloth)
 	# Near by, the joined mesh throws the shadow: one draw instead of six in
 	# every cascade.
-	_far.mesh = Stock.joined(items, maxi(_level, 1))
+	var key := "%d %s" % [far_lvl, " ".join(items)]
+	if key != _far_mesh_key:
+		_far_mesh_key = key
+		_far.mesh = Stock.joined(items, far_lvl)
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -1110,6 +1172,9 @@ func _wanted() -> String:
 
 
 func _show_prop() -> void:
+	if _prop == "" and _prop_name == "" and not dead and _clip == _prop_checked_clip and _over.is_empty():
+		return
+	_prop_checked_clip = _clip
 	var want := _wanted()
 	if want == _prop_name: return
 	if _prop_node: _prop_node.queue_free(); _prop_node = null
@@ -1172,7 +1237,7 @@ func _grip(side: String) -> Transform3D:
 		var axis: Vector3 = _flow.reach.mounts[0 if side == "R" else 1]
 		if axis.length_squared() > .01:
 			return Joints25.socket(palm, axis)
-	elif side == "R" and _carry.axis != Vector3.ZERO: return Joints25.socket(palm, _carry.axis)
+	elif side == "R" and _carry != null and _carry.axis != Vector3.ZERO: return Joints25.socket(palm, _carry.axis)
 	return palm
 
 
@@ -1181,6 +1246,8 @@ func _knife_hand() -> String:
 
 
 func _place() -> void:
+	if not _limp and _turned == _rig_turned and _blade == null and _other == null and _grips.is_empty() and _sheath == null and _prop_node == null:
+		return
 	# Whoever carries stands at the origin of the "carried" motion. The game
 	# puts the carried one at (0.18, 1.15, 0.12) in the carrier's frame, turned
 	# a quarter; undo that here (game/player/player.gd, _haul).
@@ -1279,8 +1346,11 @@ func _stand() -> String:
 # Picks the motion for this moment and how fast it runs.
 func _choose() -> void:
 	if dead or (_act_left > 0.0 and _over.is_empty()): return
+	if _velocity.x == 0.0 and _velocity.z == 0.0 and _held != "ladder" and _clip != "" and _held == _chosen_held and _crouched == _chosen_crouched and _raised == _chosen_raised and _prop == _chosen_prop and _player.is_playing():
+		return
 	var motion_dict: Dictionary = Stock.facts.motion
 	if _held == "ladder":
+		_chosen_held = ""
 		var note: Dictionary = motion_dict.ladder
 		var rate: float = _velocity.y / (float(note.climb) * _scale)
 		_settling = 0.3 if _clip != "ladder" else maxf(0.0, _settling - _step)
@@ -1304,7 +1374,12 @@ func _choose() -> void:
 		var clip: String = _stand()
 		var blend_t: float = 0.12 if (clip == "block" or clip == "fists") else (0.7 if (_SIT_CLIPS.has(_clip) or _SIT_CLIPS.has(clip)) else 0.35)
 		_play(clip, blend_t, 1.0 if (clip == "aim" or clip == "level") else _idle_speed)
+		_chosen_held = _held
+		_chosen_crouched = _crouched
+		_chosen_raised = _raised
+		_chosen_prop = _prop
 		return
+	_chosen_held = ""
 	var best: String = ""
 	var least: float = INF
 	var full: float = pace / _scale
@@ -1323,6 +1398,37 @@ func _choose() -> void:
 		# The same foot stays in front from one gait to the next.
 		_player.seek(fposmod((part if part != -1.0 else 0.0) + float(note.phase), 1.0) * float(note.length))
 	elif _player.speed_scale != rate: _player.speed_scale = rate
+
+
+static func _refresh_cam(node: Node3D) -> void:
+	var f: int = Engine.get_process_frames()
+	if f == _cam_frame and (_cam_ref == null or is_instance_valid(_cam_ref)):
+		return
+	_cam_frame = f
+	var vp: Viewport = node.get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	_cam_ref = cam
+	if cam != null:
+		var b: Basis = cam.global_basis
+		_cam_pos = cam.global_position
+		_cam_fwd = -b.z
+		_cam_right = b.x
+		_cam_up = b.y
+		var zoomed: bool = cam.fov < 30.0
+		if zoomed != _cam_zoomed or _cam_pos.distance_squared_to(_cam_mark_pos) > 0.16 or _cam_fwd.dot(_cam_mark_fwd) < 0.997:
+			_cam_turn_id += 1
+			_cam_mark_pos = _cam_pos
+			_cam_mark_fwd = _cam_fwd
+		_cam_zoomed = zoomed
+		var tan_v: float = tan(deg_to_rad(cam.fov * 0.5))
+		var aspect: float = 1.78
+		if vp != null:
+			var sz: Vector2 = vp.get_visible_rect().size
+			if sz.y > 0.0: aspect = sz.x / sz.y
+		_cam_tan_v = tan_v * 1.15
+		_cam_tan_h = tan_v * aspect * 1.15
+	else:
+		_cam_zoomed = false
 
 
 func _process(delta: float) -> void:
@@ -1348,15 +1454,80 @@ func _process(delta: float) -> void:
 			_paused_process = true
 			set_process(false)
 		return
-	var step: int = EVERY[_level]
-	if _flow and (_flow.active(self) or _in_combat): step = 1
-	if not _flow:
-		var shown := _headless or _seen.is_on_screen()
-		if not shown: step = UNSEEN
-		elif not _on_screen: step = 1
-		_on_screen = shown
-	if perform.is_valid(): step = 1
-	if _count % step != 0 and _strike_time < 0.0 and _from_pose.is_empty(): return
+	# Player, active combat, strikes, cutscenes, and riding run at full 60 Hz.
+	var hot: bool = role == "player" or _in_combat or (_flow != null and _flow.active(self)) or _strike_time >= 0.0 or not _from_pose.is_empty() or _catch_left > 0.0 or perform.is_valid() or seat.is_valid()
+	if hot:
+		_off_cam_id = -1
+		_cam_d2 = 0.0
+		_advance(minf(_owed, 0.5))
+		_owed = 0.0
+		return
+	if is_inside_tree(): _refresh_cam(self)
+	if _cam_ref == null:
+		_cam_d2 = 0.0
+		var step_no_cam: int = 1 if (_act_left > 0.0 or not _over.is_empty()) else EVERY[_level]
+		if _count % step_no_cam != 0: return
+		_advance(minf(_owed, 0.5))
+		_owed = 0.0
+		return
+	var idle_now: bool = _velocity.x == 0.0 and _velocity.z == 0.0
+	# Fast-path: stationary distant NPCs already known off-screen skip transform & frustum math
+	# until the camera moves/rotates or the NPC starts moving.
+	if _off_cam_id == _cam_turn_id and idle_now and not dead:
+		if _owed > 0.25: _owed = 0.25
+		return
+	var pos: Vector3 = global_position
+	var tx: float = pos.x - _cam_pos.x
+	var ty: float = pos.y + 0.9 - _cam_pos.y
+	var tz: float = pos.z - _cam_pos.z
+	var d2: float = tx * tx + ty * ty + tz * tz
+	_cam_d2 = d2
+	if dead:
+		var dstep: int = 1 if d2 < 400.0 else 4
+		if _count % dstep != 0: return
+		_advance(minf(_owed, 0.5))
+		_owed = 0.0
+		return
+	var fwd_d: float = tx * _cam_fwd.x + ty * _cam_fwd.y + tz * _cam_fwd.z
+	var shown: bool = false
+	if fwd_d >= -1.5 and d2 < 176400.0:
+		if d2 <= 25.0:
+			shown = true
+		else:
+			var side_d: float = absf(tx * _cam_right.x + ty * _cam_right.y + tz * _cam_right.z)
+			if side_d <= fwd_d * _cam_tan_h + 1.8:
+				var up_d: float = absf(tx * _cam_up.x + ty * _cam_up.y + tz * _cam_up.z)
+				if up_d <= fwd_d * _cam_tan_v + 2.0:
+					shown = true
+	if not shown:
+		_on_screen = false
+		# Freeze distant off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
+		if d2 > 400.0:
+			if idle_now: _off_cam_id = _cam_turn_id
+			if _owed > 0.25: _owed = 0.25
+			return
+		_off_cam_id = -1
+		if _count % 20 != 0: return
+		_advance(minf(_owed, 0.5))
+		_owed = 0.0
+		return
+	_off_cam_id = -1
+	var step: int
+	if not _on_screen:
+		_on_screen = true
+		step = 1
+	elif _cam_zoomed:
+		step = 1 if d2 < 3600.0 else (4 if d2 < 14400.0 else 10)
+	elif d2 < 400.0:
+		step = 1
+	elif _act_left > 0.0 or not _over.is_empty():
+		step = 3 if d2 < 1225.0 else (8 if d2 < 4900.0 else 16)
+	else:
+		if d2 < 1600.0: step = 8 if idle_now else 5
+		elif d2 < 4900.0: step = 18 if idle_now else 10
+		elif d2 < 12100.0: step = 30 if idle_now else 15
+		else: step = 45 if idle_now else 24
+	if _count % step != 0: return
 	_advance(minf(_owed, 0.5))
 	_owed = 0.0
 
@@ -1420,22 +1591,24 @@ func _advance(dt: float) -> void:
 	if _held == "qi" and _clip == "qi" and _share >= 0.0: _player.seek(_share * _player.current_animation_length, true)
 	if seat.is_valid() and not dead: _sits()
 	if not _over.is_empty(): _overlay(dt)
-	_hands_up(dt)
+	if _raised != "" or _up > 0.0 or (_crouched and _prop == "crossbow"): _hands_up(dt)
 	if _v25_body: Grip25.oppose(_bones, _v25_grips)
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
-	if _level < 2 or dead: _live(dt)
+	if _level == 0 or dead or _turned != 0.0 or _notice > 0.0 or _look != null or _v25_face != null: _live(dt)
 	if perform.is_valid(): perform.call(dt)
-	if not dead: _swayed(dt)
+	if not dead and (_reel != Vector3.ZERO or _reel_v != Vector3.ZERO or _whip != Vector3.ZERO or _whip_v != Vector3.ZERO): _swayed(dt)
 	if role == "player" and not dead: _pivot_pose()
 	if _v25_body: _carry.pose(self, dt)
-	_adjust_contact()
+	if _grounded: _adjust_contact()
 	_show_prop()
 	_place()
 
 
 # Going sideways or back: the hips turn toward the way, the chest stays.
 func _face_way(dt: float) -> void:
+	if _velocity.x == 0.0 and _velocity.z == 0.0 and _turned == 0.0 and not _backward:
+		return
 	var want: float = 0.0
 	_backward = false
 	if _strike_time >= 0.0 or (_act != "" and (_act == "dodge" or _act in Fight.SLIPS or _act in Fight.REACTIONS or Fight.CONTACT.has(_act))):
@@ -1574,6 +1747,7 @@ func _live(dt: float) -> void:
 		has_head = false
 	else: _gaze = Vector2.ZERO
 	if _level > 0: return
+	if _cam_d2 > 144.0 and not _cam_zoomed and _v25_face == null and not perform.is_valid(): return
 	# Eyes run ahead of the head, and never quite rest.
 	_dart -= dt
 	if _dart <= 0.0:

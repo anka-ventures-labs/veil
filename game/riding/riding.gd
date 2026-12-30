@@ -62,6 +62,7 @@ var _pistol: Node3D
 var _late: Array = []
 var _follow_look := 0.0
 var _rode := 0.0
+var _last_page := ""
 ## Dice of its own, so that nothing else in the game rolls differently for it.
 var _rng := RandomNumberGenerator.new()
 
@@ -161,8 +162,13 @@ func remove(s: Node3D) -> void:
 # -------------------------------------------------------------------- frame
 
 func _process(_dt: float) -> void:
-	# In a scene somebody plays them who can speak.
-	for y in yards: if is_instance_valid(y.keeper): y.keeper.visible = game.page != "scene"
+	# In a scene somebody plays them who can speak. Only toggle when page changes.
+	var pg: String = game.page
+	if pg == _last_page: return
+	_last_page = pg
+	var show_k: bool = pg != "scene"
+	for y in yards:
+		if is_instance_valid(y.keeper): y.keeper.visible = show_k
 
 
 
@@ -178,10 +184,12 @@ func drawn() -> bool:
 
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
+	var p_pos: Vector3 = p.global_position
+	var frame: int = Engine.get_physics_frames()
 	if on != null and (not is_instance_valid(on) or p.gone or p.doing != "ride" and _move.is_empty() and p.doing != "step"): _loose()
 	for i in range(steeds.size() - 1, -1, -1):
 		var s: Node3D = steeds[i]
-		s.away = s.global_position.distance_to(p.global_position)
+		s.away = s.global_position.distance_to(p_pos)
 		if s.rider != null:
 			if not is_instance_valid(s.rider) or s.rider.is_queued_for_deletion():
 				s.rider = null
@@ -200,13 +208,20 @@ func tick(dt: float) -> void:
 			folk.remove_at(i)
 			continue
 		f.stride(dt)
-		if (Engine.get_physics_frames() + f.id) % (14 if f.away < 60.0 else 50) == 0: f.think((14 if f.away < 60.0 else 50) * dt)
+		var f_every: int = 18 if f.away < 45.0 else (45 if f.away < 95.0 else 90)
+		if (frame + f.id) % f_every == 0: f.think(f_every * dt)
 	if not _late.is_empty():
-		for row: Array in _late.duplicate():
+		var li := 0
+		var ln: int = _late.size()
+		while li < ln:
+			var row: Array = _late[li]
 			row[0] -= dt
 			if row[0] <= 0.0:
-				_late.erase(row)
+				_late.remove_at(li)
+				ln -= 1
 				row[1].call()
+			else:
+				li += 1
 	_come(dt)
 	_blade(dt)
 	company.tick(dt)
@@ -307,7 +322,8 @@ func _retire(f: Node3D) -> void:
 
 ## Whoever lost a horse has another a day later, and dead ones are taken away.
 func _stand_again() -> void:
-	for s in steeds.duplicate():
+	for i in range(steeds.size() - 1, -1, -1):
+		var s: Node3D = steeds[i]
 		if s.mode == s.DEAD and s.away > 70.0 and s != on: remove(s)
 		elif not s.mine and not s.has_meta("keeps") and s.mode == s.LOOSE and s.away > 160.0 and s.owner_of != "":
 			if s.has_meta("stands") and not game.crowd.in_view(s.get_meta("stands")[0]):

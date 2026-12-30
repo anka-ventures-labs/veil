@@ -32,8 +32,11 @@ func tick(dt: float) -> void:
 	if _clock > 0.0: return
 	_clock = randf_range(EVERY.x, EVERY.y)
 	if game.watch.hunted() or not game.spoken.is_empty(): return
-	var near: Array = game.around(p.global_position, 5.0).filter(func(o: Node3D) -> bool: return o.is_in_group("townsfolk") and o.up() and o.mood in [o.Mood.OUT, o.Mood.BUSY])
-	if not near.is_empty(): _say(near.pick_random(), false)
+	var near: Array[Node3D] = []
+	for o: Node3D in game.around(p.global_position, 5.0):
+		if o.is_in_group("townsfolk") and o.up() and (o.mood == o.Mood.OUT or o.mood == o.Mood.BUSY):
+			near.append(o)
+	if not near.is_empty(): _say(near[randi() % near.size()], false)
 
 
 func _say(who: Node3D, bumped: bool) -> void:

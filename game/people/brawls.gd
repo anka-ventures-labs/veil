@@ -269,7 +269,8 @@ func _street() -> void:
 			and game.fight.able() and game.watch.calm() and fighters.is_empty()
 			and game.encounters.now.is_empty() and game.scenes.along.is_empty())
 	var near: Node3D
-	for group: Dictionary in _groups.duplicate():
+	for gi in range(_groups.size() - 1, -1, -1):
+		var group: Dictionary = _groups[gi]
 		var walking := false
 		var alive := 0
 		# A pedestrian may have gone home since the last street tick.
@@ -283,7 +284,7 @@ func _street() -> void:
 			walking = walking or who.walking()
 			if free and _close(who, 2.85) and (not near or who.away < near.away): near = who
 		if not alive:
-			_groups.erase(group)
+			_groups.remove_at(gi)
 			continue
 		if walking or (near and near in group.people): continue
 		group.wait -= 0.4

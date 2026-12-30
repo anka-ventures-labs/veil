@@ -21,6 +21,8 @@ var inside: Array[Node3D] = []
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _wheels: Array[Node3D] = []
 var _rolled := 0.0
+var _stood_pos := Vector3.INF
+var _stood_yaw := NAN
 
 
 func setup(of: Node3D, what: String) -> void:
@@ -123,6 +125,8 @@ func top() -> float:
 func hitch(to: Node3D) -> void:
 	yaw = to.yaw
 	_stand(to, _hip(to) - to.forward() * float(KINDS[kind].far))
+	_stood_pos = to.global_position
+	_stood_yaw = to.yaw
 
 
 func _hip(h: Node3D) -> Vector3:
@@ -152,13 +156,25 @@ func allows(h: Node3D, dt: float) -> bool:
 
 ## After it has.
 func follow(h: Node3D, dt: float) -> void:
+	var h_pos: Vector3 = h.global_position
+	if h.speed == 0.0 and h.spin == 0.0 and not h.flying and _stood_pos == h_pos and _stood_yaw == h.yaw:
+		if not inside.is_empty():
+			for i in range(inside.size() - 1, -1, -1):
+				var who: Variant = inside[i]
+				if not is_instance_valid(who) or who.up() and who.get("with_me") != true: inside.remove_at(i)
+				else: who.global_position = global_position
+		return
 	var was := global_position
 	_stand(h, _axle(global_position, h.yaw, _hip(h)))
+	_stood_pos = h_pos
+	_stood_yaw = h.yaw
 	_rolled += (global_position - was).dot(-global_basis.z) / 0.62
 	for w in _wheels: w.rotation.x = -_rolled
-	for who in inside.duplicate():
-		if not is_instance_valid(who) or who.up() and who.get("with_me") != true: inside.erase(who)
-		else: who.global_position = global_position
+	if not inside.is_empty():
+		for i in range(inside.size() - 1, -1, -1):
+			var who: Variant = inside[i]
+			if not is_instance_valid(who) or who.up() and who.get("with_me") != true: inside.remove_at(i)
+			else: who.global_position = global_position
 	if absf(h.speed) > 1.0 and Engine.get_physics_frames() % maxi(8, int(70.0 / absf(h.speed))) == 0: game.cues.play("creak_cart", global_position, 6.0)
 
 

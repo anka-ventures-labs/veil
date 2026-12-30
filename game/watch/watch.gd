@@ -75,8 +75,16 @@ var _turn := 0
 ## Rounds and posts on ground that is still sealed.
 var _behind: Array = []
 var _runner_wait := {}
+var _active_guards: Array[Node3D] = []
 var _drop_keys: Array[String] = []
 var _raw_scratch := {"level": 0, "seen": false, "words": "", "left": 0.0, "most": 1.0}
+
+
+func _sync_active(g: Node3D, was: int, now: int) -> void:
+	if now != Guard.Mind.CALM and g.up():
+		if not _active_guards.has(g): _active_guards.append(g)
+	elif was != Guard.Mind.CALM and now == Guard.Mind.CALM:
+		_active_guards.erase(g)
 
 
 func setup(of: Node3D) -> void:
@@ -237,8 +245,14 @@ func tick(dt: float) -> void:
 		if g._swing_span > 0.0 or g._miss_left > 0.0: g.advance_blow(dt)
 		g.think_time += dt
 		if g.meter > 0.02 and g.away < 90.0: watchers.append(g)
-		# A sprint in daylight is visible beyond 55 m even to a calm guard.
-		var every := 7 if g.away < 60.0 or g.mind == Guard.Mind.HUNT else (20 if g.away < 130.0 else 55)
+		# Stagger AI sight & patrol ticks by distance and alertness; close combat runs at 10 Hz.
+		var every: int
+		if g.mind == Guard.Mind.HUNT:
+			every = 6 if g.away < 20.0 else (10 if g.away < 45.0 else 18)
+		elif g.away < 28.0 or g.mind == Guard.Mind.CHALLENGE or g.meter > 0.05 or g.runner: every = 8
+		elif g.away < 60.0: every = 16 if g.mind == Guard.Mind.CALM else 12
+		elif g.away < 120.0: every = 36
+		else: every = 72
 		if (_turn + g.id) % every == 0:
 			# One decision can span several different impact speeds.
 			g.think(g.think_time)
@@ -258,14 +272,16 @@ func tick(dt: float) -> void:
 	# Think, hearing and pursuit can all change minds within this tick.
 	var hunting := false
 	var active := false
-	for g: Guard in guards:
-		if g.mind == Guard.Mind.CALM or not g.up(): continue
+	for i in range(_active_guards.size() - 1, -1, -1):
+		var g: Variant = _active_guards[i]
+		if not is_instance_valid(g) or g.is_queued_for_deletion() or g.mind == Guard.Mind.CALM or not g.up():
+			_active_guards.remove_at(i)
+			continue
 		active = true
 		if g.mind == Guard.Mind.HUNT:
 			hunting = true
-			break
 	if active or alarmed_anywhere() or _peak > 0 or _shown > 0 or crime.until > game.state.elapsed:
-		_lie_low(dt, hunting)
+		if _turn % 6 == 0: _lie_low(dt * 6.0, hunting)
 	if not hunting:
 		if city > 0.0: city = maxf(0.0, city - dt)
 		if not wards.is_empty():
@@ -553,12 +569,18 @@ func whistle(at: Vector3) -> int:
 
 func _hear(dt: float) -> void:
 	# Deliver simultaneous sounds in arrival order. Replies wait until next tick.
-	for row: Array in _heard.duplicate():
+	var n: int = _heard.size()
+	var i := 0
+	while i < n:
+		var row: Array = _heard[i]
 		row[0] -= dt
 		if row[0] <= 0.0:
-			_heard.erase(row)
+			_heard.remove_at(i)
+			n -= 1
 			if is_instance_valid(row[1]) and row[1].up():
 				row[1].hear(game.ways.nearest(row[2]), row[3], row[4])
+		else:
+			i += 1
 
 
 ## Words over a man's head and in the ears of his friends.
@@ -721,8 +743,8 @@ func _tell(g: Node3D, at: Vector3, hunt: bool) -> void:
 
 
 func lost(g: Node3D) -> void:
-	for other in guards:
-		if other != g and other.mind == Guard.Mind.HUNT and other.seen: return
+	for other: Variant in _active_guards:
+		if is_instance_valid(other) and other != g and other.mind == Guard.Mind.HUNT and other.seen: return
 	game.cues.play("lost")
 
 
@@ -861,6 +883,7 @@ func _turn_out(men: int, at: Vector3) -> void:
 
 func stand_down(g: Node3D) -> void:
 	guards.erase(g)
+	_active_guards.erase(g)
 	game.ways.forget(g)
 	g.queue_free()
 
@@ -878,21 +901,21 @@ func alarmed_anywhere() -> bool:
 
 
 func hunted() -> bool:
-	for g: Guard in guards:
-		if g.mind == Guard.Mind.HUNT and g.up(): return true
+	for g: Variant in _active_guards:
+		if is_instance_valid(g) and g.mind == Guard.Mind.HUNT and g.up(): return true
 	return false
 
 
 ## By the watch, and not only by some who fight for themselves.
 func wanted() -> bool:
-	for g: Guard in guards:
-		if g.mind == Guard.Mind.HUNT and not g.alone and g.up(): return true
+	for g: Variant in _active_guards:
+		if is_instance_valid(g) and g.mind == Guard.Mind.HUNT and not g.alone and g.up(): return true
 	return false
 
 
 func searched() -> bool:
-	for g: Guard in guards:
-		if g.away < 70.0 and (g.mind == Guard.Mind.SEARCH and g.about_him or g.mind == Guard.Mind.CHALLENGE) and g.up(): return true
+	for g: Variant in _active_guards:
+		if is_instance_valid(g) and g.away < 70.0 and (g.mind == Guard.Mind.SEARCH and g.about_him or g.mind == Guard.Mind.CHALLENGE) and g.up(): return true
 	return false
 
 
@@ -928,8 +951,8 @@ func sheltered() -> bool:
 				inside = true
 	if not inside and not game.at_home() and not game.at_the_farm() and not game.healing.at_su_closet(): return false
 	var now: float = game.state.elapsed
-	for g: Guard in guards:
-		if not g.active() or not g.up(): continue
+	for g: Variant in _active_guards:
+		if not is_instance_valid(g) or not g.active() or not g.up(): continue
 		if g.seen or now - g.known_at < 2.0 or g.known.distance_squared_to(at) < 144.0: return false
 	return true
 
@@ -940,8 +963,8 @@ func cooling() -> float:
 	if sheltered(): return HOME
 	if game.player.gone or eyes.guards + eyes.people > 0: return 1.0
 	var now: float = game.state.elapsed
-	for g: Guard in guards:
-		if not g.active() or not g.up(): continue
+	for g: Variant in _active_guards:
+		if not is_instance_valid(g) or not g.active() or not g.up(): continue
 		if g.seen or now - g.known_at < 2.0: return 1.0
 	return HIDDEN if game.player.hidden else UNSEEN
 
@@ -967,8 +990,8 @@ func _count_down() -> void:
 	# With each star the farthest third of those who search go home.
 	if shown < _shown and shown > 0:
 		var out: Array[Node3D] = []
-		for g: Guard in guards:
-			if g.up() and g.mind == Guard.Mind.SEARCH and g.about_him: out.append(g)
+		for g: Variant in _active_guards:
+			if is_instance_valid(g) and g.up() and g.mind == Guard.Mind.SEARCH and g.about_him: out.append(g)
 		out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.away > b.away)
 		for i in int(out.size() / 3.0): out[i]._left = 0.0
 	_shown = shown
@@ -980,7 +1003,8 @@ func _lie_low(dt: float, hunting: bool) -> void:
 	if fast <= 1.0: return
 	fast *= helped()
 	var more := dt * (fast - 1.0)
-	for g: Guard in guards:
+	for g: Variant in _active_guards:
+		if not is_instance_valid(g): continue
 		if g.mind == Guard.Mind.HUNT: g.known_at -= more
 		elif g.mind == Guard.Mind.SEARCH: g._left -= more
 	crime.until -= more
@@ -1017,9 +1041,9 @@ func _raw(words := true) -> Dictionary:
 	var why := ""
 	var left := 0.0
 	var elapsed: float = game.state.elapsed
-	for g: Guard in guards:
+	for g: Variant in _active_guards:
 		# Robbers and duelists are no matter of the law.
-		if g.mind == Guard.Mind.CALM or g.alone or not g.up(): continue
+		if not is_instance_valid(g) or g.mind == Guard.Mind.CALM or g.alone or not g.up(): continue
 		match g.mind:
 			Guard.Mind.HUNT:
 				hunters += 1
@@ -1067,8 +1091,8 @@ func _raw(words := true) -> Dictionary:
 
 func calm() -> bool:
 	if city > 0.0 or wards.has(game.ward): return false
-	for g: Guard in guards:
-		if g.mind == Guard.Mind.CALM or not g.up(): continue
+	for g: Variant in _active_guards:
+		if not is_instance_valid(g) or g.mind == Guard.Mind.CALM or not g.up(): continue
 		if g.mind == Guard.Mind.HUNT: return false
 		if g.away < 70.0 and ((g.mind == Guard.Mind.SEARCH and g.about_him) or g.mind == Guard.Mind.CHALLENGE): return false
 	return true

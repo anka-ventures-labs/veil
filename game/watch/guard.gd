@@ -15,7 +15,13 @@ var _shock_cd := -INF
 var shouting_shock := false
 var _last_light := -9.0
 
-var mind := Mind.CALM
+var mind := Mind.CALM:
+	set(value):
+		if mind == value: return
+		var was := mind
+		mind = value
+		if game != null and game.watch != null:
+			game.watch._sync_active(self, was, value)
 ## Last known position of the player.
 var known := Vector3.ZERO
 ## beat {points, loop, slot}, post {at, yaw}, escort {of, slot} or reserve {}.
@@ -146,7 +152,7 @@ func think(dt: float) -> void:
 	if climbing: return
 	_glance -= dt
 	if _glance <= 0.0 and away < 130.0:
-		_glance = 0.5
+		_glance = 0.5 if away < 45.0 else 1.5
 		_look_round()
 		if away <= 14.0 and active() and game.world.night > 0.5 and game.light_on_player < 0.25 and not game.player.gone:
 			if game.goggles.on or mind == Mind.SEARCH or mind == Mind.HUNT or seen: react_shock("dark_demon")
@@ -168,21 +174,37 @@ func _look_for_player(dt: float) -> void:
 	var p: Node3D = game.player
 	var quality := 0.0
 	seen = false
-	if away < 70.0 and not p.hidden and not p.gone:
-		alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
-		if game.state.fates.get("lin", "") == "dead": alert += 0.7
-		var from: Vector3 = eye()
-		var chest: Vector3 = p.chest()
-		quality = Senses.sight(from, forward(), chest, game.light_on_player, p.crouched, p.speed(), alert)
-		if quality > 0.0 and game.throwing.veiled(from, chest): quality = 0.0
-		if quality > 0.0: quality *= game.exposure(from)
-	if quality <= 0.0 and meter == 0.0: return
+	var can_see_env: bool = away < 70.0 and not p.hidden and not p.gone
+	if not can_see_env and meter == 0.0: return
 	var wrong: float = game.disguise.offence_at(away)
-	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0: wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
+	if mind == Mind.HUNT and game.state.elapsed - known_at < 20.0:
+		wrong = maxf(wrong, lerpf(0.8, 0.3, game.disguise.degree) if game.disguise.degree < 0.6 else 0.3)
 	# In borrowed uniform, up close, among men who know each other.
-	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1: wrong = maxf(wrong, 0.3)
-	if quality > 0.0: wrong = maxf(wrong, _stranger())
-	var rate: float = quality * wrong * 2.3 * game.level().sight
+	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1:
+		wrong = maxf(wrong, 0.3)
+	var sight_scale: float = 2.3 * game.level().sight
+	if can_see_env:
+		var max_wrong: float = maxf(wrong, _stranger()) if away <= 9.0 else wrong
+		# Skip sight math, smoke checks, and 3x exposure raycasts when offence cannot exceed detection threshold.
+		if not (engrossed and max_wrong < 0.68) and max_wrong * sight_scale > 0.03:
+			alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
+			if game.state.fates.get("lin", "") == "dead": alert += 0.7
+			var from: Vector3 = eye()
+			var chest: Vector3 = p.chest()
+			quality = Senses.sight(from, forward(), chest, game.light_on_player, p.crouched, p.speed(), alert)
+			if quality * max_wrong * sight_scale <= 0.03:
+				quality = 0.0
+			else:
+				if game.throwing.veiled(from, chest): quality = 0.0
+				if quality > 0.0:
+					# Already-hunting guards at range only need 1 chest raycast when clear instead of 3.
+					if mind == Mind.HUNT and meter >= 1.0 and away > 15.0 and game.clear(from, chest):
+						wrong = max_wrong
+					else:
+						quality *= game.exposure(from)
+						if quality > 0.0: wrong = max_wrong
+	if quality <= 0.0 and meter == 0.0: return
+	var rate: float = quality * wrong * sight_scale
 	if engrossed and wrong < 0.68: rate = 0.0
 	if rate > 0.03:
 		# A man running a long way down a public street draws a look.
@@ -235,7 +257,10 @@ func _look_round() -> void:
 	# Robbers know who lies there.
 	# Do not break an exchange to revive somebody at the player's feet.
 	if alone or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
-	for r: Dictionary in game.bodies.rows:
+	var bodies_rows: Array = game.bodies.rows
+	if bodies_rows.is_empty() and (mind != Mind.CALM or (game.watch.oddities.is_empty() and (mate == null or mate.up()))):
+		return
+	for r: Dictionary in bodies_rows:
 		if r.hidden or r.found or r.who == self or game.bodies.unreported(r): continue
 		if _makes_out(r.who.global_position + Vector3(0, 0.3, 0), 24.0):
 			game.watch.found_body(self, r)
@@ -498,9 +523,10 @@ func _on_duty(dt: float) -> void:
 				if not walking(): go(duty.at, 1.4)
 			elif not walking():
 				pose("guard")
-				var out := Vector3(sin(duty.yaw), 0, cos(duty.yaw))
-				# Eyes left and right now and then. It is a long watch.
-				face(global_position + out.rotated(Vector3.UP, sin(_clock * 0.23 + id) * 0.8) * 5.0)
+				if away < 50.0:
+					var out := Vector3(sin(duty.yaw), 0, cos(duty.yaw))
+					# Eyes left and right now and then. It is a long watch.
+					face(global_position + out.rotated(Vector3.UP, sin(_clock * 0.23 + id) * 0.8) * 5.0)
 		"beat":
 			if walking(): return
 			_rest -= dt
@@ -925,6 +951,7 @@ func go_down(dead: bool, push: Vector3) -> void:
 	party = {}
 	if climbing: game.watch.climbs.fell(rungs)
 	super(dead, push)
+	if game != null and game.watch != null: game.watch._active_guards.erase(self)
 	if lantern: lantern.visible = false
 
 

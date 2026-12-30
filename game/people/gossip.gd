@@ -35,7 +35,9 @@ func tick(dt: float) -> void:
 	if _clock <= 0.0:
 		_clock = 1.0
 		_seek()
-	for s in _scenes.duplicate(): _play(s, dt)
+	if not _scenes.is_empty():
+		for i in range(_scenes.size() - 1, -1, -1):
+			if i < _scenes.size(): _play(_scenes[i], dt)
 
 
 ## What a mission waits for is there whenever he comes, however he comes, unless

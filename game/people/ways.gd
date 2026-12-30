@@ -19,7 +19,10 @@ var _got := NavigationPathQueryResult3D.new()
 ## The regions of the map, the smaller ones first: [[RID, AABB], ...].
 var _regions: Array = []
 var _town: RID
+var _within_town: Array[RID] = []
+var _within_empty: Array[RID] = []
 const SQUARE := 24.0
+const INV_SQUARE := 1.0 / 24.0
 const AROUND: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 var _index: RID
 var _squares := {}
@@ -34,6 +37,7 @@ func _init(on: RID, within: Rect2) -> void:
 	for row: Array in _regions:
 		var box: AABB = row[1]
 		if not _town.is_valid() and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).encloses(town): _town = row[0]
+	if _town.is_valid(): _within_town = [_town]
 	_ask.map = map
 	# Four thousand by default, which does not reach across the city.
 	_ask.path_search_max_polygons = 0
@@ -42,9 +46,10 @@ func _init(on: RID, within: Rect2) -> void:
 func find(from: Vector3, to: Vector3) -> PackedVector3Array:
 	_ask.start_position = from
 	_ask.target_position = to
-	var within: Array[RID] = []
-	if _town.is_valid() and town.has_point(Vector2(from.x, from.z)) and town.has_point(Vector2(to.x, to.z)): within.append(_town)
-	_ask.included_regions = within
+	if _town.is_valid() and town.has_point(Vector2(from.x, from.z)) and town.has_point(Vector2(to.x, to.z)):
+		_ask.included_regions = _within_town
+	else:
+		_ask.included_regions = _within_empty
 	NavigationServer3D.query_path(_ask, _got)
 	return _got.path
 
@@ -59,7 +64,9 @@ func ask(walker: Node3D, to: Vector3, urgent: bool) -> void:
 
 
 func forget(walker: Node3D) -> void:
-	_queue = _queue.filter(func(row: Array) -> bool: return row[0] != walker)
+	for i in range(_queue.size() - 1, -1, -1):
+		if _queue[i][0] == walker:
+			_queue.remove_at(i)
 
 
 func forget_all() -> void:
@@ -123,16 +130,19 @@ func _notification(what: int) -> void:
 
 
 func _by_squares(p: Vector3) -> Vector3:
-	var cell := Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE))
+	var cell := Vector2i(floori(p.x * INV_SQUARE), floori(p.z * INV_SQUARE))
 	var best := Vector3.INF
 	var least := INF
 	for i in AROUND.size():
 		var q: Vector2i = cell + AROUND[i]
-		if not _squares.has(q): continue
+		var reg: Variant = _squares.get(q)
+		if reg == null: continue
 		# How far off that square begins. Polygons hang over its edge by a few metres at most.
-		var gap := Vector2(maxf(maxf(q.x * SQUARE - p.x, p.x - (q.x + 1) * SQUARE), 0.0), maxf(maxf(q.y * SQUARE - p.z, p.z - (q.y + 1) * SQUARE), 0.0)).length()
+		var gx: float = maxf(maxf(q.x * SQUARE - p.x, p.x - (q.x + 1) * SQUARE), 0.0)
+		var gz: float = maxf(maxf(q.y * SQUARE - p.z, p.z - (q.y + 1) * SQUARE), 0.0)
+		var gap: float = sqrt(gx * gx + gz * gz)
 		if gap - 8.0 > least: continue
-		var on := NavigationServer3D.region_get_closest_point(_squares[q], p)
+		var on := NavigationServer3D.region_get_closest_point(reg, p)
 		var far := on.distance_to(p)
 		if far < least:
 			least = far

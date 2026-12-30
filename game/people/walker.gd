@@ -5,6 +5,7 @@ extends Node3D
 enum Life { UP, OUT, DEAD }
 
 const Knockback := preload("res://game/people/knockback.gd")
+const PersonScript := preload("res://people/person.gd")
 const LAYER := 2
 const FAR := 90.0
 ## From this pace on it is running, for how many seconds, and the pace after it.
@@ -13,6 +14,8 @@ const RUNS := 11.0
 const SPENT := 1.9
 ## Metres from the player within which bodies fall by themselves.
 const TUMBLES := 90.0
+
+static var _shared_capsule: CapsuleShape3D = null
 
 var game: Node3D
 var id := 0
@@ -64,7 +67,10 @@ var _blocked := 0.0
 var _owed := 0.0
 var _look: Variant = null
 var _face: Variant = null
+var _face_settled := false
 var _sidestepping := false
+var _room_slow := 1.0
+var _room_frame := -999
 
 
 func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> void:
@@ -74,15 +80,19 @@ func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> vo
 	name = "%s_%d" % [role, number]
 	position = at
 	_track = at
+	if game.player != null:
+		away = at.distance_to(game.player.global_position)
+		PersonScript.initial_level = 0 if away < 22.0 else (1 if away < 70.0 else 2)
 	person = game.make_person(role, seed_)
 	add_child(person)
 	body.collision_layer = LAYER
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.3
-	capsule.height = 1.74
-	shape.shape = capsule
+	if _shared_capsule == null:
+		_shared_capsule = CapsuleShape3D.new()
+		_shared_capsule.radius = 0.3
+		_shared_capsule.height = 1.74
+	shape.shape = _shared_capsule
 	shape.position.y = 0.87
 	body.add_child(shape)
 	body.set_meta("who", self)
@@ -182,30 +192,72 @@ func watch_point(p: Variant) -> void:
 
 
 func face(p: Variant) -> void:
-	_face = p
+	if _face != p:
+		_face = p
+		_face_settled = false
 
 
 ## Moves along the way. Far off, several frames are taken in one.
 func stride(dt: float) -> void:
 	# The fallen lie where they are, or where they are carried.
 	if life != Life.UP or climbing or held_by: return
-	busy = maxf(0.0, busy - dt)
+	if busy > 0.0: busy = maxf(0.0, busy - dt)
+	var path_size: int = _path.size()
+	var has_steed: bool = is_instance_valid(steed)
+	# Stationary fast-path: skip physics floor raycasts, avoidance, and trig for idle NPCs.
+	if _leg >= path_size and _speed <= 0.0 and _flight == null and not has_steed and busy <= 0.0 and breath >= 1.0 and _shove.length_squared() <= 0.0025 and _aside == Vector3.ZERO:
+		if _last_floor != Vector3.INF or away > 45.0:
+			if velocity != Vector3.ZERO:
+				velocity = Vector3.ZERO
+				person.move(Vector3.ZERO, crouched)
+			if _face == null or _face_settled:
+				_owed = 0.0
+				return
+			var frame_f: int = Engine.get_physics_frames()
+			_owed += dt
+			if away > 35.0 and (frame_f + id) % 6 != 0: return
+			var step_dt: float = _owed
+			_owed = 0.0
+			var pos_f: Vector3 = global_position
+			var fp: Vector3 = _face as Vector3
+			var hx_f: float = fp.x - pos_f.x
+			var hz_f: float = fp.z - pos_f.z
+			if hx_f * hx_f + hz_f * hz_f > 0.0625:
+				var want_yaw: float = atan2(-hx_f, -hz_f)
+				if absf(angle_difference(rotation.y, want_yaw)) < 0.015:
+					rotation.y = want_yaw
+					_face_settled = true
+				else:
+					rotation.y = lerp_angle(rotation.y, want_yaw, 1.0 - exp(-8.0 * step_dt))
+			else:
+				_face_settled = true
+			return
 	_owed += dt
-	if away > FAR and (Engine.get_physics_frames() + id) % 6 != 0: return
+	var frame: int = Engine.get_physics_frames()
+	if away > 120.0:
+		if (frame + id) % 12 != 0: return
+	elif away > 65.0:
+		if (frame + id) % 6 != 0: return
+	elif away > 35.0 and not _sidestepping and _flight == null and _shove == Vector3.ZERO:
+		if (frame + id) % 2 != 0: return
 	dt = _owed
 	_owed = 0.0
 	var most: float = minf(pace, SPENT) if winded else pace
 	# Four legs under him: as fast as that horse goes at such a pace.
-	if is_instance_valid(steed): most = steed.paces(pace)
+	if has_steed: most = steed.paces(pace)
 	elif _speed > RUNNING:
 		breath = maxf(0.0, breath - dt / RUNS)
 		if breath <= 0.0: winded = true
 	elif breath < 1.0:
 		breath = minf(1.0, breath + dt / 9.0)
 		if breath > 0.45: winded = false
-	var path_size: int = _path.size()
 	var want: float = most if _leg < path_size and busy <= 0.0 else 0.0
-	if want > 0.0 and away < 40.0: want *= _room(dt)
+	if want > 0.0 and away < 26.0:
+		var room_every: int = 3 if away < 16.0 else 6
+		if frame - _room_frame >= room_every:
+			_room_frame = frame
+			_room_slow = _room(dt * float(room_every))
+		want *= _room_slow
 	_speed = move_toward(_speed, want, dt * 5.0)
 	var before: Vector3 = global_position
 	if _flight:
@@ -230,7 +282,7 @@ func stride(dt: float) -> void:
 	if path_size > 0 and _leg >= path_size: _path.clear()
 	var at: Vector3 = _track + _aside
 	at.y = _track.y - _drop
-	if _speed > 0.01 or away < 40.0: at.y = _floor(at)
+	if _speed > 0.01 or _last_floor == Vector3.INF or (away < 28.0 and _flight != null): at.y = _floor(at)
 	if at != before: global_position = at
 	velocity = (at - before) / dt
 	var hx: float = velocity.x
@@ -280,12 +332,16 @@ func _floor(at: Vector3) -> float:
 	# Keep an explicit placement for this physics tick. A newly
 	# placed support may be absent from the previous floor query.
 	var frame: int = Engine.get_physics_frames()
-	if away > 45.0 or frame == _placed_at: return at.y
+	if away > 28.0 or frame == _placed_at: return at.y
 	var origin := Vector3(at.x, _track.y, at.z)
 	var moved: bool = origin != _last_floor
-	var refresh: bool = (person._flow != null and person._flow.active(person)) or (_drop == 0.0 and moved) or ((frame + id) % 3 == 0)
-	# Keep full-rate ground contact for Freeflow. Stationary walkers can
-	# reuse a zero drop between the regular refreshes.
+	var flow_on: bool = person._flow != null and person._flow.active(person)
+	if not moved and _last_floor != Vector3.INF and not flow_on:
+		return _track.y - _drop
+	var every: int = 3 if away < 16.0 else 8
+	var refresh: bool = flow_on or _last_floor == Vector3.INF or (_drop == 0.0 and moved) or ((frame + id) % every == 0)
+	# Keep full-rate ground contact for Freeflow. Stationary walkers reuse
+	# their settled ground height without per-frame physics raycasts.
 	if refresh:
 		_last_floor = origin
 		var hit: Dictionary = game.ray(Vector3(at.x, _track.y + 0.7, at.z), Vector3(at.x, _track.y - 1.4, at.z), 1)
