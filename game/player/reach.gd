@@ -491,12 +491,12 @@ func put_down() -> void:
 ## Where somebody can be put out of sight here: whatever one could hide in
 ## oneself, if nobody is in it yet, and any water.
 func _stash(at: Vector3) -> Dictionary:
-	for m: Dictionary in game.marks.of("hide"):
-		if m.at.distance_squared_to(at) < 6.76 and room_in(m.at, 2): return {"label": "Hide the body in the hay", "at": m.at, "what": "hay"}
+	for m: Dictionary in game.marks.near("hide", at, 2.6):
+		if (m.at as Vector3).distance_squared_to(at) < 6.76 and room_in(m.at, 2): return {"label": "Hide the body in the hay", "at": m.at, "what": "hay"}
 	var chest: Dictionary = game.chests.nearest(at, 2.0)
 	if not chest.is_empty() and chest.body == null and not game.chests.fixed(chest) and not game.chests.is_stash(chest): return {"label": "Hide the body in the chest", "at": chest.at, "chest": chest, "what": "chest"}
-	for m: Dictionary in game.marks.of("barrel"):
-		if m.at.distance_squared_to(at) < 3.61 and room_in(m.at, 1): return {"label": "Hide the body in the barrel", "at": m.at, "what": "barrel"}
+	for m: Dictionary in game.marks.near("barrel", at, 1.9):
+		if (m.at as Vector3).distance_squared_to(at) < 3.61 and room_in(m.at, 1): return {"label": "Hide the body in the barrel", "at": m.at, "what": "barrel"}
 	if at.y < 1.0:
 		for a: Dictionary in game.world.areas("water"):
 			if game.zones.inside(a.box, at, 2.2): return {"label": "Drop the body into the water", "at": Vector3(clampf(at.x, a.box[0] + 1.0, a.box[2] - 1.0), -1.8, clampf(at.z, a.box[1] + 1.0, a.box[3] - 1.0)), "drown": true}
@@ -547,13 +547,18 @@ func _offers() -> Array[Dictionary]:
 	var at: Vector3 = p.global_position
 	var low := Vector3(0, 0.6, 0)
 	for row in _papers:
-		var show_paper: bool = not row.id in game.state.papers and game.story.holds(row.when)
-		if row.has("node"): row.node.visible = show_paper
-		if show_paper and _close(row.at, at) and can_reach(row.at):
+		if row.id in game.state.papers:
+			if row.has("node") and row.node.visible: row.node.visible = false
+			continue
+		var near_paper := _close(row.at, at)
+		if not near_paper and not row.has("node"): continue
+		var show_paper: bool = game.story.holds(row.when)
+		if row.has("node") and row.node.visible != show_paper: row.node.visible = show_paper
+		if show_paper and near_paper and can_reach(row.at):
 			out.append({"label": "Read: " + game.story.papers[row.id].title, "act": game.read_paper.bind(row.id), "at": row.at, "weight": 0.5})
 	var elapsed: float = game.state.elapsed
-	for i: int in chests.size():
-		var c: Dictionary = chests[i]
+	for c: Dictionary in game.chests.near(at, 3.0):
+		var i: int = game.chests.number(c)
 		if not _close(c.at, at) or game.chests.fixed(c) or not can_reach(c.at, 0.28, c.get("node")): continue
 		if game.chests.is_stash(c):
 			out.append({"label": "Open your safehouse", "act": _open_chest.bind(c), "hold": ["Hide inside", game.chests.climb_in.bind(c)], "at": c.at + low})
@@ -565,14 +570,13 @@ func _offers() -> Array[Dictionary]:
 		out.append(it)
 	var kept: Dictionary = game.state.evidence
 	if not kept.is_empty() and _close(kept.at, at) and can_reach(kept.at): out.append({"label": "Take back what is yours", "act": _take_back, "at": kept.at + low, "weight": 0.5})
-	for l: Dictionary in game.marks.of("ladder"):
+	for l: Dictionary in game.marks.near("ladder", at, 6.4):
 		var lat: Vector3 = l.at
 		if absf(lat.x - at.x) >= 4.5 or absf(lat.z - at.z) >= 4.5: continue
 		if _close(lat, at): out.append({"label": "Climb the ladder", "act": p.take_ladder.bind(l), "at": lat + low})
 		var top: Vector3 = lat - Vector3(sin(l.yaw), 0, cos(l.yaw)) * 1.2 + Vector3(0, l.height, 0)
 		if _close(top, at): out.append({"label": "Climb down", "act": p.take_ladder.bind(l), "at": top + low})
-	for d: Dictionary in game.doors.rows:
-		if not _close(d.at, at, 3.4): continue
+	for d: Dictionary in game.doors.near(at, 3.4):
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
 		elif game.doors.has_lock(d): out.append({"label": "Pick the lock" if game.missions.needs_lesson("lock").is_empty() else "Locked", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
 		else:
@@ -580,27 +584,27 @@ func _offers() -> Array[Dictionary]:
 			if not game.doors.sealed(d) and game.doors._night() and game.doors._keeps_hours(d):
 				message += "  ·  " + game.Controls.hint("wait") + "  Wait for 05:00"
 			out.append({"label": message, "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
-	for m: Dictionary in game.marks.of("hide"):
+	for m: Dictionary in game.marks.near("hide", at, 5.15):
 		if _close(m.at, at, 3.6) and can_reach(m.at, 0.45): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
-	for m: Dictionary in game.marks.of("barrel"):
+	for m: Dictionary in game.marks.near("barrel", at, 2.3):
 		if _close(m.at, at, 1.6) and room_in(m.at, 1) and can_reach(m.at, 0.45): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
-	for m: Dictionary in game.marks.of("pray"):
+	for m: Dictionary in game.marks.near("pray", at, 4.3):
 		if _close(m.at, at) and can_reach(m.at): out.append({"label": "Pray at the burner", "act": _settle.bind("pray", "kneel", m), "at": m.at + low})
-	for m: Dictionary in game.marks.of("seat"):
+	for m: Dictionary in game.marks.near("seat", at, 4.3):
 		if _close(m.at, at) and can_reach(m.at): out.append({"label": "Sit", "act": _settle.bind("sit", "sit", m), "at": m.at + low, "weight": 1.3})
 	if (game.state.worn == "servant" or game.state.worn == "monk") and game.disguise.zone.rank > 0:
 		out.append({"label": "Sweep the court", "act": _settle.bind("sweep", "sweep", {"at": at, "yaw": p.yaw}), "at": at + Vector3(0, 0.6, 1.9)})
 	var shelters: Array = game.marks.of("hideout")
-	for i: int in shelters.size():
+	for i: int in game.marks.near_indices("hideout", at, 7.0):
 		var s_at: Vector3 = shelters[i].at
 		if not _close(s_at, at, 4.0): continue
 		var lesson_site: bool = game.has_building_supplies() and game.state.know("camp.counted") and s_at.distance_squared_to(game.find({"hideout": "hermitage"})) < 1.0
 		if lesson_site or game.state.base == i or game.state.know("has.rifle"): out.append({"label": "Go into the hideout" if game.state.base == i else ("Look over this place" if game.state.base < 0 else "An empty shelter"), "act": game.open_hideout.bind(i), "at": s_at + low})
 	if p.crouched:
-		for m: Dictionary in game.marks.of("drum"):
+		for m: Dictionary in game.marks.near("drum", at, 4.3):
 			if _close(m.at, at) and not game.state.know("cut." + str(m.at)):
 				out.append({"label": "Slit the drum skin", "act": game.cut_drum.bind(m), "at": m.at + low})
-	for m: Dictionary in game.marks.of("notice"):
+	for m: Dictionary in game.marks.near("notice", at, 4.3):
 		if _close(m.at, at) and can_reach(m.at, 0.45): out.append({"label": "Read the notice board", "act": game.read_board, "at": m.at + low})
 	if game.state.has("hook") and game.missions.needs_lesson("hook").is_empty():
 		var line: Dictionary = p.rope()
@@ -639,7 +643,7 @@ func _offers() -> Array[Dictionary]:
 
 func _lamps(out: Array[Dictionary], at: Vector3) -> void:
 	var lamps: Array = game.world.lamps
-	for i: int in lamps.size():
+	for i: int in game.lamps_near(at, 2.0):
 		var lamp: Dictionary = lamps[i]
 		if not lamp.lit: continue
 		var lat: Vector3 = lamp.at

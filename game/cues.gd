@@ -64,13 +64,16 @@ var _weight: AudioStreamPlayer
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	quiet = quiet or DisplayServer.get_name() == "headless"
-	if quiet: return
+	if quiet:
+		set_process(false)
+		return
 	if ResourceLoader.exists(BANK) and FileAccess.file_exists(RECORDINGS):
 		var script: GDScript = load(BANK)
 		if script and script.can_instantiate():
 			sound = script.new()
 			add_child(sound)
 	_open_guns()
+	set_process(guns != null)
 	_own = AudioStreamPlayer.new()
 	add_child(_own)
 	# Some for what is made here and has a place, beside the recordings.
@@ -189,6 +192,7 @@ var _bus_synced := false
 
 func _process(_dt: float) -> void:
 	if guns == null: return
+	if AudioServer.is_bus_mute(0) and _bus_synced: return
 	var camera := get_viewport().get_camera_3d()
 	if camera: guns.listen(camera.global_transform)
 	if sound and absf(guns.room - sound.walled * 0.6) > 0.03: guns.room = sound.walled * 0.6

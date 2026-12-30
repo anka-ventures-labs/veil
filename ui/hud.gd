@@ -71,6 +71,24 @@ var _last_r_spare := -1
 var _last_r_armed := false
 var _last_t_kind := ""
 var _last_t_cnt := -1
+var _frame_target: Dictionary = {}
+var _frame_objects: Array = []
+var _idle_accum := 0.0
+var _hud_sig := 0
+var _hud_pos := Vector3.INF
+var _hud_yaw := INF
+var _hud_pitch := INF
+var _hud_size := Vector2.ZERO
+var _hit_poly := PackedVector2Array()
+var _wheel_ring := PackedVector2Array()
+var _throw_pts := PackedVector2Array()
+var _throw_chev := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _obj_cache_time := -9.0
+var _obj_cache_key := ""
+var _obj_cache: Dictionary = {}
+var _strip_sig := -1
+var _strip_pad := false
+var _strip_ch_hash := 0
 
 
 func _ready() -> void:
@@ -254,21 +272,23 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 	var r := 196.0 + 26.0 * smoothstep(0.86, 1.0, k)
 	var half := 0.42 * much
 	# Thick in the middle and thin at the ends, on black, so that it reads on any ground.
+	if _hit_poly.size() != 50: _hit_poly.resize(50)
 	for pass_: Array in [[Color(0, 0, 0, 0.5 * a), 7.0], [Color(1.0, 0.20, 0.12, a), 0.0]]:
-		var outer := PackedVector2Array()
-		var inner := PackedVector2Array()
+		var pad: float = pass_[1]
+		var span: float = half + pad * 0.004
 		for i in 25:
 			var t := i / 24.0 * 2.0 - 1.0
-			var thick: float = (20.0 * much * (1.0 - t * t) + 2.0 + pass_[1]) * 0.5
-			var dir := Vector2.from_angle(angle + t * (half + pass_[1] * 0.004))
-			outer.append(mid + dir * (r + thick))
-			inner.append(mid + dir * (r - thick))
-		inner.reverse()
-		outer.append_array(inner)
-		draw_colored_polygon(outer, pass_[0])
+			var thick: float = (20.0 * much * (1.0 - t * t) + 2.0 + pad) * 0.5
+			var dir := Vector2.from_angle(angle + t * span)
+			_hit_poly[i] = mid + dir * (r + thick)
+			_hit_poly[49 - i] = mid + dir * (r - thick)
+		draw_colored_polygon(_hit_poly, pass_[0])
 	var tip := mid + way * (r + 34.0 * much)
 	var side := way.orthogonal() * 13.0 * much
-	draw_colored_polygon(PackedVector2Array([tip, mid + way * (r + 12.0 * much) + side, mid + way * (r + 12.0 * much) - side]), Color(1.0, 0.20, 0.12, a))
+	_tri3[0] = tip
+	_tri3[1] = mid + way * (r + 12.0 * much) + side
+	_tri3[2] = mid + way * (r + 12.0 * much) - side
+	draw_colored_polygon(_tri3, Color(1.0, 0.20, 0.12, a))
 	# Who it was, if he stands in the picture.
 	if is_instance_valid(h.who) and h.who.is_inside_tree() and h.who.up():
 		# In a close fight the marker can cross the camera before the attacker does.
@@ -276,8 +296,10 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 		if game.view.is_position_behind(head): return
 		var q: Vector2 = game.view.unproject_position(head)
 		if not q.is_finite() or not Rect2(Vector2.ZERO, size).grow(20.0).has_point(q): return
-		draw_colored_polygon(PackedVector2Array([q + Vector2(-15, -20), q + Vector2(15, -20), q + Vector2(0, 2)]), Color(INK, 0.8 * a))
-		draw_colored_polygon(PackedVector2Array([q + Vector2(-11, -17), q + Vector2(11, -17), q + Vector2(0, -2)]), Color(1.0, 0.20, 0.12, a))
+		_tri3[0] = q + Vector2(-15, -20); _tri3[1] = q + Vector2(15, -20); _tri3[2] = q + Vector2(0, 2)
+		draw_colored_polygon(_tri3, Color(INK, 0.8 * a))
+		_tri3[0] = q + Vector2(-11, -17); _tri3[1] = q + Vector2(11, -17); _tri3[2] = q + Vector2(0, -2)
+		draw_colored_polygon(_tri3, Color(1.0, 0.20, 0.12, a))
 
 
 ## Those who are about to strike or shoot and cannot be seen: at the edge of the
@@ -335,6 +357,55 @@ func reset() -> void:
 	_clock_day = -1
 	_last_r_cnt = -1
 	_last_t_cnt = -1
+	_hud_pos = Vector3.INF
+	_hud_yaw = INF
+	_hud_pitch = INF
+	_hud_sig = 0
+	_obj_cache_time = -9.0
+	_obj_cache_key = ""
+	_strip_sig = -1
+
+
+func _hud_animated() -> bool:
+	if not _hits.is_empty() or _white > 0.0: return true
+	var p: Node3D = game.player
+	if p.gone or p.armed or p.scoped or p.holding or p.drawn or p.doing != "" or game.glass_up > 0 or game.wheel_up: return true
+	if game.sparring or game.yard.live() or game.bolts.lesson.live() or _studying(): return true
+	var f: Node = game.fight
+	if f.hot() or f.on() or f.busy() or f.strain > 0.02 or f.flow >= 2 or f.charge > 0 or f.cue != null or f.clinched(): return true
+	if game.throwing.aiming or game.watch.heat().level > 0 or game.ford.clock() >= 0.0: return true
+	if not game.guide.cards.is_empty(): return true
+	if not game.notices.is_empty() and game.notices[0].left <= 0.55: return true
+	if not game.spoken.is_empty():
+		for s: Dictionary in game.spoken:
+			if s.left <= 0.55: return true
+	if not game.lessons.row.is_empty() and (game.lessons.age < 0.35 or game.lessons.over >= 0.0): return true
+	if game.state.health < game.state.full() * 0.3: return true
+	var ward_age := _time - float(_until.get("ward", -99.0))
+	if (ward_age >= 0.0 and ward_age < 0.95) or (ward_age >= 4.15 and ward_age <= 5.1): return true
+	var tell_age := _time - float(_until.get("tell", -99.0))
+	if tell_age >= 0.45 and tell_age <= 1.4: return true
+	var bag_age := _time - float(_until.get("bag", -99.0))
+	if bag_age >= 4.15 and bag_age <= 5.1: return true
+	if _time - float(_until.get("whistle", -99.0)) < 1.45: return true
+	if _time - float(_until.get("objective", -99.0)) < 6.05: return true
+	if not game.brawls.fighters.is_empty() or game.brawls.marked != null: return true
+	return false
+
+
+func _hud_state_sig() -> int:
+	var p: Node3D = game.player
+	var st: RefCounted = game.state
+	var d: RefCounted = game.disguise
+	var eyes: Dictionary = game.watch.eyes
+	var h: int = roundi(st.health * 2.0) * 31 + roundi(st.armor) * 17 + roundi(p.stamina * 100.0) * 13 + roundi(st.energy * 2.0) * 7
+	h = h * 31 + int(st.hour * 60.0) + st.day * 1440 + (1 if p.crouched else 0) * 3 + (1 if p.winded else 0) * 5 + (1 if p.hidden else 0) * 11
+	h = h * 31 + d.verdict() * 7 + d.reasons.size() * 19 + (1 if d.blended else 0) * 23 + int(game.light_on_player * 20.0)
+	h = h * 31 + int(eyes.guards) * 13 + int(eyes.people) * 29 + int(st.bag.get("coin", 0)) * 3 + int(st.bag.get("medicine", 0)) * 11
+	h = h * 31 + hash(game.reach.use.get("label", "")) + (1 if game.reach.grip.has("who") else 0) * 41
+	h = h * 31 + hash(st.worn) + hash(p.wields) + hash(st.tracked) + (1 if Controls.pad else 0) * 53
+	if game.riding.on != null: h = h * 31 + roundi(game.riding.on.wind * 50.0)
+	return h
 
 
 func _process(dt: float) -> void:
@@ -346,7 +417,29 @@ func _process(dt: float) -> void:
 	if _white > 0.0: _white = maxf(0.0, _white - dt * 0.38)
 	var want_map := _with_map()
 	if _chart.visible != want_map: _chart.visible = want_map
-	queue_redraw()
+	if _hud_animated():
+		_idle_accum = 0.0
+		queue_redraw()
+		return
+	var p: Node3D = game.player
+	var pos: Vector3 = p.global_position
+	var yaw: float = p.yaw
+	var pitch: float = p.pitch
+	if size != _hud_size or pos.distance_squared_to(_hud_pos) > 0.0001 or absf(yaw - _hud_yaw) > 0.0004 or absf(pitch - _hud_pitch) > 0.0004:
+		_hud_size = size
+		_hud_pos = pos
+		_hud_yaw = yaw
+		_hud_pitch = pitch
+		_idle_accum = 0.0
+		queue_redraw()
+		return
+	_idle_accum += dt
+	if _idle_accum >= 0.10:
+		_idle_accum = 0.0
+		var sig := _hud_state_sig()
+		if sig != _hud_sig or not game.guide.target().is_empty() or game.reach.wanted(game.reach.use):
+			_hud_sig = sig
+			queue_redraw()
 
 
 # First seconds of play. Let the offer of a bowl and the first
@@ -429,7 +522,7 @@ func _name_labels() -> void:
 		if w.away < 70.0: _push_name_label(w, "Witness", room, view, line_h)
 	var one: Dictionary = game.encounters.marked()
 	if not one.is_empty(): _push_name_label(one.who, one.name, room, view, line_h)
-	for o: Node3D in game.guide.objects():
+	for o: Node3D in _frame_objects:
 		if o.get("away") != null and o.away < 160.0: _push_name_label(o, "", room, view, line_h)
 
 
@@ -458,9 +551,11 @@ func _distance(at: Vector2, metres: float, up: float, size_: float) -> void:
 	var hue: Color = Beacon.ABOVE if way > 0 else Beacon.BELOW
 	txt(Vector2(x, at.y), words, size_, PAPER, BOLD, 0, true)
 	var c := Vector2(x + a + 13.0 + r, at.y - pt(size_) * 0.36)
-	for pass_: Array in [[INK, r + 3.0], [hue, r]]:
-		var k: float = pass_[1]
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * way), c + Vector2(k, k * 0.8 * way), c + Vector2(-k, k * 0.8 * way)]), pass_[0])
+	var k0 := r + 3.0
+	_tri3[0] = c + Vector2(0, -k0 * way); _tri3[1] = c + Vector2(k0, k0 * 0.8 * way); _tri3[2] = c + Vector2(-k0, k0 * 0.8 * way)
+	draw_colored_polygon(_tri3, INK)
+	_tri3[0] = c + Vector2(0, -r * way); _tri3[1] = c + Vector2(r, r * 0.8 * way); _tri3[2] = c + Vector2(-r, r * 0.8 * way)
+	draw_colored_polygon(_tri3, hue)
 	txt(Vector2(c.x + r + 7.0, at.y), more, size_, hue, BOLD, 0, true)
 
 
@@ -823,6 +918,8 @@ func _draw() -> void:
 	box(Rect2(CHART.position.x, size.y - CHART.position.y - CHART.size.y, CHART.size.x, CHART.size.y))
 	_hot = game.fight.hot()
 	_slot = 24.0
+	_frame_target = game.guide.target()
+	_frame_objects = game.guide.objects()
 	_name_labels()
 	var p: Node3D = game.player
 	var state: RefCounted = game.state
@@ -859,12 +956,12 @@ func _draw() -> void:
 		_scope(mid)
 		_tracked(size.y * 0.43)
 		_aimed(size.y * 0.44)
-		Trouble.marks(self, game)
+		Trouble.marks(self, game, _frame_objects)
 	elif game.glass_up > 0:
 		_binoculars(mid)
 		_tracked(size.y * 0.42)
 		_aimed(size.y * 0.44)
-		Trouble.marks(self, game)
+		Trouble.marks(self, game, _frame_objects)
 		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
@@ -896,7 +993,7 @@ func _draw() -> void:
 		if told > 0.0: txt(mid + Vector2(0, -130), str(_was.get("tell", "")), 22 if _was.get("tell_bad", true) else 30, Color(RED if _was.get("tell_bad", true) else GOLD, told), BOLD if _was.get("tell_bad", true) else SERIF, 1, true)
 		_drill(mid)
 		Trouble.heads(self, game)
-		Trouble.marks(self, game)
+		Trouble.marks(self, game, _frame_objects)
 		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
 	Stealth.draw(self, game)
 	if not glass:
@@ -935,7 +1032,7 @@ func _compass(at: Vector2) -> void:
 		else: draw_line(at + Vector2(off, -5), at + Vector2(off, 1), Color(PAPER, a * 0.6), 1.2, true)
 	diamond(at + Vector2(0, 15), 3.5, GOLD, true)
 	txt(at + Vector2(0, 27 + p13 * 0.86), _clock_line(), 13, PAPER, BOLD, 1, true)
-	var to: Dictionary = game.guide.target()
+	var to: Dictionary = _frame_target
 	if not to.is_empty():
 		var d: Vector3 = to.at - game.player.global_position
 		var turn := wrapf(atan2(d.x, -d.z) + game.player.yaw, -PI, PI)
@@ -958,7 +1055,7 @@ func _clock_line() -> String:
 ## Brackets round what the mission is about, never so small that they cannot be
 ## seen, with how far it is.
 func _aimed(round_ := 0.0) -> void:
-	var objs: Array = game.guide.objects()
+	var objs: Array = _frame_objects
 	if objs.is_empty(): return
 	var view: Camera3D = game.view
 	var view_pos: Vector3 = view.global_position
@@ -997,7 +1094,7 @@ func _aimed(round_ := 0.0) -> void:
 ## at the edge, with an arrow that says which way to turn.
 ## Through a glass it keeps within the round of it: `round_` pixels from the middle.
 func _tracked(round_ := 0.0) -> void:
-	var to: Dictionary = game.guide.target()
+	var to: Dictionary = _frame_target
 	if to.is_empty() or game.player.gone or (ActCard.boss(game) and not game.player.armed): return
 	var at: Vector3 = to.at + Vector3(0, 2.1, 0)
 	var far: float = game.player.global_position.distance_to(to.at)
@@ -1008,7 +1105,7 @@ func _tracked(round_ := 0.0) -> void:
 	var mid := size * 0.5
 	var room := Rect2(70, 150, size.x - 140, size.y - 400)
 	# Through a glass, and with what he will shoot before him, it is the straight line that counts.
-	var aims: Array = game.guide.objects()
+	var aims: Array = _frame_objects
 	var metres: float = far if round_ > 0.0 or not aims.is_empty() else way
 	var up: float = to.at.y - game.player.global_position.y
 	var out: bool = behind or (p.distance_squared_to(mid) > round_ * round_ if round_ > 0.0 else not room.has_point(p))
@@ -1289,34 +1386,48 @@ func _objective() -> void:
 	if row.is_empty() and not pinned: return
 	var fresh := clampf((float(_until.get("objective", -99.0)) + 6.0 - _time) / 1.5, 0.0, 1.0)
 	var x := size.x - 40 - wide
-	var step: Dictionary = game.missions.now(row.id) if not row.is_empty() else {}
-	var way: String = "%s   (step %d of %d)" % [step.way, step.n, step.of] if step.has("way") else ""
-	var ways: int = game.missions.options(row.id).size() if way != "" else 0
-	var help: String = step.get("help", "")
-	var text: String = step.get("text", "")
-	# Hand to hand with him there is one thing to do, whatever way was planned.
 	var foe := ActCard.boss(game) if not game.player.armed else null
-	if foe:
-		text = "Beat %s." % foe.get_meta("boss")
-		help = "Press {use} to finish." if game.fight.open() == foe else (("Counter with {counter}" if game.fight.can_counter() else "Hold {counter} to block") + " or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
-		way = ""
-		ways = 0
-	text = game.missions.said(text)
-	help = game.missions.said(help)
-	var clock_: Array = game.missions.clock(row.id) if not row.is_empty() else []
-	var under_way_n: int = game.missions.under_way().size()
-	# Too early: how to it is of no use yet, and waiting is what there is to do.
-	var early: bool = not row.is_empty() and game.missions.opens_in(row.id) > 0.0
-	if early: help = "{wait} Wait until %s" % clock(game.missions.now(row.id).open[0]) + (". Or do another mission first." if under_way_n > 1 else "")
-	var others: int = under_way_n - 1
-	var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") and not step.mark.has("tag") else [0, 0]
-	var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
+	var row_id: String = row.id if not row.is_empty() else ""
+	var step: Dictionary = game.missions.now(row_id) if row_id != "" else {}
+	var step_id: String = step.get("id", "")
+	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str(Controls.pad), roundi(wide)]
+	if obj_key != _obj_cache_key or _time - _obj_cache_time >= 0.20:
+		_obj_cache_key = obj_key
+		_obj_cache_time = _time
+		var way: String = "%s   (step %d of %d)" % [step.way, step.n, step.of] if step.has("way") else ""
+		var ways: int = game.missions.options(row_id).size() if way != "" else 0
+		var help: String = step.get("help", "")
+		var text: String = step.get("text", "")
+		if foe:
+			text = "Beat %s." % foe.get_meta("boss")
+			help = "Press {use} to finish." if game.fight.open() == foe else (("Counter with {counter}" if game.fight.can_counter() else "Hold {counter} to block") + " or break his guard with {reload}. Press {use} when he staggers." if foe.rallied else "Strike with {fire}. Dodge red attacks with {jump}. At half health he calls for help.")
+			way = ""
+			ways = 0
+		text = game.missions.said(text)
+		help = game.missions.said(help)
+		var clock_: Array = game.missions.clock(row_id) if row_id != "" else []
+		var under_way_n: int = game.missions.under_way().size()
+		var early: bool = row_id != "" and game.missions.opens_in(row_id) > 0.0
+		if early: help = "{wait} Wait until %s" % clock(step.open[0]) + (". Or do another mission first." if under_way_n > 1 else "")
+		var others: int = under_way_n - 1
+		var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") and not step.mark.has("tag") else [0, 0]
+		var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
+		_obj_cache = {"way": way, "ways": ways, "help": help, "text": text, "clock": clock_, "early": early, "others": others, "left": left, "high": high, "title": row.title.to_upper() if row_id != "" else ""}
+	var way: String = _obj_cache.way
+	var ways: int = _obj_cache.ways
+	var help: String = _obj_cache.help
+	var text: String = _obj_cache.text
+	var clock_: Array = _obj_cache.clock
+	var early: bool = _obj_cache.early
+	var others: int = _obj_cache.others
+	var left: Array = _obj_cache.left
+	var high: float = _obj_cache.high
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	box(Rect2(x, y, wide, high))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
-	if not row.is_empty():
-		txt(Vector2(x + 18, y), row.title.to_upper(), 13, GOLD, BOLD)
+	if row_id != "":
+		txt(Vector2(x + 18, y), _obj_cache.title, 13, GOLD, BOLD)
 		y += 10
 		if way != "":
 			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)
@@ -1334,7 +1445,7 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y + pt(14)), c[0], 14, RED if c[1] else GOLD, BOLD)
 		y += pt(14) + 8
 	if pinned:
-		passage(Vector2(x + 18, y), "Going to: %s" % game.guide.target().get("name", "%s, %s" % [game.court.who(game.state.tracked).title, game.guide.absent(game.state.tracked)] if game.court.who(game.state.tracked) else "nobody there now"), wide - 32, 14, GOLD, BOLD)
+		passage(Vector2(x + 18, y), "Going to: %s" % _frame_target.get("name", "%s, %s" % [game.court.who(game.state.tracked).title, game.guide.absent(game.state.tracked)] if game.court.who(game.state.tracked) else "nobody there now"), wide - 32, 14, GOLD, BOLD)
 		y += pt(14) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
 
@@ -1484,22 +1595,44 @@ func _lesson() -> void:
 	rich(at + Vector2(20, 17), l.row.text, wide - 40, 20, Color(JADE if done else Color.WHITE, a))
 
 
+func _keys_sig(p: Node3D) -> int:
+	var st: RefCounted = game.state
+	var f: Node = game.fight
+	var h: int = (1 if p.hidden else 0) | ((1 if p.scoped else 0) << 1) | ((1 if p.armed else 0) << 2)
+	h |= ((1 if game.riding.mounted() else 0) << 3) | ((1 if game.glass_up > 0 else 0) << 4)
+	h |= ((1 if p.wields == "crossbow" else 0) << 5) | ((1 if st.wound else 0) << 6)
+	h |= ((1 if game.throwing.held else 0) << 7) | ((1 if p.holding != null else 0) << 8)
+	h |= ((1 if f.hot() else 0) << 9) | ((1 if f.clinched() else 0) << 10) | ((1 if p.carrying != null else 0) << 11)
+	h |= ((1 if p.laden() else 0) << 12) | ((1 if p.crouched else 0) << 13) | ((1 if p.doing == "ladder" else 0) << 14)
+	h |= ((1 if st.know("has.rifle") else 0) << 15) | ((1 if game.reach.use.is_empty() else 0) << 16)
+	h |= ((1 if game.ford.at_cart() else 0) << 17) | ((1 if f.snatch.ready(f) else 0) << 18)
+	h |= ((1 if game.riding.on != null else 0) << 19) | ((1 if game.brawls.prompt_nearby() else 0) << 20)
+	h = h * 31 + hash(p.wields) + (1 if game.has_hand("knife") else 0) * 7
+	if game.ford.at_cart() or p.crouched:
+		h = h * 31 + hash(game.ford.step("bread_money")) + hash(game.ford.step("red_thread")) + (1 if st.know("bread.alert") else 0) * 13 + (1 if p.low() else 0) * 17
+	if game.riding.mounted(): h = h * 31 + hash(game.riding.keys())
+	if f.hot(): h = h * 31 + (1 if f.can_counter() else 0) * 3 + (1 if f.release_to_throw() else 0) * 5 + (1 if f.open() != null else 0) * 11
+	return h
+
+
 ## The keys that matter now, along the bottom, and the one that shows them all.
 func _strip(mid: Vector2, p: Node3D) -> void:
 	if not game.settings.of("strip") or p.gone: return
-	var raw: Array = _keys_now(p)
-	# Between the small map, with the bars under it, and the edge or what the
-	# weapon says. The last one, which shows all the others, always stays.
 	var left := CHART.end.x + 40.0 if game.glass_up == 0 else 56.0
 	var right := size.x - 40.0 - _corner
 	var ts := scale_text()
-	if raw != _strip_raw or left != _strip_left or right != _strip_right or mid.x != _strip_mid_x or ts != _strip_ts:
-		_strip_raw = raw
+	var ch_hash := 0 if Controls.changed.is_empty() else Controls.changed.hash()
+	var sig := _keys_sig(p)
+	if sig != _strip_sig or Controls.pad != _strip_pad or ch_hash != _strip_ch_hash or left != _strip_left or right != _strip_right or mid.x != _strip_mid_x or ts != _strip_ts:
+		_strip_sig = sig
+		_strip_pad = Controls.pad
+		_strip_ch_hash = ch_hash
+		_strip_raw = _keys_now(p)
 		_strip_left = left
 		_strip_right = right
 		_strip_mid_x = mid.x
 		_strip_ts = ts
-		var rows: Array = raw.duplicate()
+		var rows: Array = _strip_raw.duplicate()
 		var gap := 22.0
 		var wide := _strip_wide(rows, gap)
 		if wide > right - left:
@@ -1638,6 +1771,7 @@ func _wheel(mid: Vector2) -> void:
 	if pointed < 0: for i in all.size(): if game.in_hand() in all[i]: pointed = i
 	var part := TAU / all.size()
 	var pointed_more := false
+	if _wheel_ring.size() != 34: _wheel_ring.resize(34)
 	for i in all.size():
 		var id: String = game.wheel_item(i)
 		var own: Array = all[i].filter(game.has_hand)
@@ -1645,11 +1779,9 @@ func _wheel(mid: Vector2) -> void:
 		if i == pointed: pointed_more = own.size() > 1
 		var a := i * part - PI * 0.5
 		var on := i == pointed
-		var ring := PackedVector2Array()
-		ring.resize(34)
-		for k in 17: ring[k] = mid + Vector2.from_angle(a - part * 0.48 + part * 0.96 * k / 16.0) * 262.0
-		for k in 17: ring[17 + k] = mid + Vector2.from_angle(a + part * 0.47 - part * 0.94 * k / 16.0) * 122.0
-		draw_colored_polygon(ring, Color(GOLD, 0.92) if on and mine else Color(INK, 0.86))
+		for k in 17: _wheel_ring[k] = mid + Vector2.from_angle(a - part * 0.48 + part * 0.96 * k / 16.0) * 262.0
+		for k in 17: _wheel_ring[17 + k] = mid + Vector2.from_angle(a + part * 0.47 - part * 0.94 * k / 16.0) * 122.0
+		draw_colored_polygon(_wheel_ring, Color(GOLD, 0.92) if on and mine else Color(INK, 0.86))
 		var at := mid + Vector2.from_angle(a) * 194.0
 		var hue := INK if on and mine else Color(PAPER, 1.0 if mine else 0.22)
 		Icons.draw(self, id, at - Vector2(0, 8), 25, hue)

@@ -5,14 +5,19 @@ extends "res://ui/ink.gd"
 ## Pixels a metre, in town and in the open country.
 const NEAR := 1.75
 const FAR := 1.25
+const _INV_HOUSE_CELL := 1.0 / 128.0
 const HUE := {"water": Color("3b6f7f"), "pond": Color("3b6f7f"), "garden": Color("34503f"), "court": Color("454f4c"), "yard": Color("3b4644"), "drill": Color("4d4a3b")}
 const _TELLER_COL := Color("f0a24a")
 const _ENCOUNTER_COL := Color("7fd0e8")
 const _GUARD_CALM_COL := Color("e8ebe6")
+const _TEA_COL := Color("e5be6b")
+const _INN_COL := Color("9fd0e8")
+const _FOOD_COL := Color("e6a063")
 
 static var _guard_cone := PackedVector2Array([Vector2(0, 0), Vector2(-9, -20), Vector2(9, -20)])
 
 var _houses: Array[Dictionary] = []
+var _house_grid: Dictionary[int, Array] = {}
 var _areas: Array = []
 var _of := ""
 var _close: Array[Dictionary] = []
@@ -78,6 +83,7 @@ func _build() -> void:
 	_out_pos = Vector2.INF
 	_guards.clear()
 	_houses.clear()
+	_house_grid.clear()
 	_areas.clear()
 	_roads.clear()
 	for a: Dictionary in game.world.plan.areas:
@@ -98,7 +104,13 @@ func _build() -> void:
 		pts[1] = Vector2(q1.x, q1.z)
 		pts[2] = Vector2(q2.x, q2.z)
 		pts[3] = Vector2(q3.x, q3.z)
-		_houses.append({"pts": pts, "at": Vector2(p.at.x, p.at.z), "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))})
+		var h_at := Vector2(p.at.x, p.at.z)
+		var entry := {"pts": pts, "at": h_at, "hue": Color("9b9d95") if "wall" in p.kind or "corner" in p.kind or "bastion" in p.kind else (Color("b3674f") if "gate" in p.kind or "hall" in p.kind else Color("7d7a6e"))}
+		_houses.append(entry)
+		var key: int = ((floori(h_at.x * _INV_HOUSE_CELL) + 32768) << 16) + (floori(h_at.y * _INV_HOUSE_CELL) + 32768)
+		var bucket: Variant = _house_grid.get(key)
+		if bucket != null: (bucket as Array).append(entry)
+		else: _house_grid[key] = [entry]
 	var land: Variant = game.world.get("country")
 	if land and land.has_method("ways"):
 		for way: Dictionary in land.ways().values():
@@ -113,22 +125,33 @@ func _build() -> void:
 
 func _refresh_near(at: Vector2) -> void:
 	_close.clear()
-	for h: Dictionary in _houses:
-		if (h.at as Vector2).distance_squared_to(at) < 26000.0:
-			_close.append(h)
-	_near_hides.clear()
 	var ax := at.x
 	var az := at.y
+	var x0: int = floori((ax - 162.0) * _INV_HOUSE_CELL) + 32768
+	var x1: int = floori((ax + 162.0) * _INV_HOUSE_CELL) + 32768
+	var z0: int = floori((az - 162.0) * _INV_HOUSE_CELL) + 32768
+	var z1: int = floori((az + 162.0) * _INV_HOUSE_CELL) + 32768
+	for cx in range(x0, x1 + 1):
+		var row_key: int = cx << 16
+		for cz in range(z0, z1 + 1):
+			var bucket: Variant = _house_grid.get(row_key + cz)
+			if bucket == null: continue
+			for h: Dictionary in (bucket as Array):
+				if (h.at as Vector2).distance_squared_to(at) < 26000.0:
+					_close.append(h)
+	_near_hides.clear()
 	for m: Dictionary in game.marks.of("hide"):
-		var dx: float = m.at.x - ax
-		var dz: float = m.at.z - az
+		var mat: Vector3 = m.at
+		var dx := mat.x - ax
+		var dz := mat.z - az
 		if dx * dx + dz * dz < 12100.0:
-			_near_hides.append(Vector2(m.at.x, m.at.z))
+			_near_hides.append(Vector2(mat.x, mat.z))
 	for m: Dictionary in game.marks.of("barrel"):
-		var dx: float = m.at.x - ax
-		var dz: float = m.at.z - az
+		var mat: Vector3 = m.at
+		var dx := mat.x - ax
+		var dz := mat.z - az
 		if dx * dx + dz * dz < 12100.0:
-			_near_hides.append(Vector2(m.at.x, m.at.z))
+			_near_hides.append(Vector2(mat.x, mat.z))
 
 
 func _dynamic_sig() -> int:
@@ -142,14 +165,18 @@ func _dynamic_sig() -> int:
 		var mp: Vector3 = mine.global_position
 		h = h * 31 + roundi(mp.x * 4.0) * 17 + roundi(mp.z * 4.0)
 	var way: PackedVector3Array = game.guide.route
-	h = h * 31 + hash(way)
+	var wn := way.size()
+	h = h * 31 + wn
+	if wn > 1:
+		var wlast := way[wn - 1]
+		h = h * 31 + roundi(wlast.x * 2.0) * 19 + roundi(wlast.z * 2.0)
 	for stable: Dictionary in game.riding.stables():
 		h = h * 31 + int(stable.found)
 	var to: Dictionary = game.guide.target()
 	if not to.is_empty():
 		var tp: Vector3 = to.at
 		h = h * 31 + roundi(tp.x * 2.0) * 23 + roundi(tp.z * 2.0) * 29
-	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + hash(game.state.stashes) + (1 if game.healing.su_closet_open() else 0)
+	h = h * 31 + (1 if game.watch.heat().level > 0 else 0) + game.state.stashes.size() * 37 + (1 if game.healing.su_closet_open() else 0)
 	var tellers: Array = game.watch.tellers()
 	for w: Node3D in tellers:
 		var wp: Vector3 = w.global_position
@@ -200,21 +227,22 @@ func _process(dt: float) -> void:
 	var dscale := absf(_scale - _draw_scale)
 	var resized := size != _draw_size
 	var hot: bool = game.fight.hot() or game.watch.heat().level > 0
-	var need_redraw := _dirty or resized or _redraw_accum >= 0.4
+	var need_redraw := _dirty or resized
 	if not need_redraw:
-		if not _is_web or hot or yaw_rate > 0.8:
-			if moved_sq > 0.0004 or dyaw > 0.002 or dscale > 0.0005:
+		var fast := hot or yaw_rate > 1.8
+		if fast:
+			if moved_sq > 0.0016 or dyaw > 0.004 or dscale > 0.001:
 				need_redraw = true
-			elif _dyn_accum >= 0.05:
+			elif _dyn_accum >= 0.066:
 				_dyn_accum = 0.0
 				var sig := _dynamic_sig()
 				if sig != _dyn_sig:
 					_dyn_sig = sig
 					need_redraw = true
 		else:
-			if _redraw_accum >= 0.033 and (moved_sq > 0.0225 or dyaw > 0.015 or dscale > 0.002):
+			if _redraw_accum >= 0.032 and (moved_sq > 0.01 or dyaw > 0.008 or dscale > 0.0015):
 				need_redraw = true
-			elif _dyn_accum >= 0.066:
+			elif _dyn_accum >= 0.12:
 				_dyn_accum = 0.0
 				var sig := _dynamic_sig()
 				if sig != _dyn_sig:
@@ -292,13 +320,24 @@ func _draw() -> void:
 		if closet != null:
 			var ch: Vector2 = turn * Vector2(closet.x, closet.z)
 			if rect_6.has_point(ch): house(ch, 6.5)
-	for svc: Array in [[game.healing.tea_at(), Color("e5be6b")], [game.healing.inn_at(), Color("9fd0e8")], [game.healing.food_store_at(), Color("e6a063")]]:
-		var sat: Variant = svc[0]
-		if sat == null: continue
-		var sh: Vector2 = turn * Vector2(sat.x, sat.z)
+	var tea_at: Variant = game.healing.tea_at()
+	if tea_at != null:
+		var sh: Vector2 = turn * Vector2(tea_at.x, tea_at.z)
 		if rect_6.has_point(sh):
 			draw_circle(sh, 4.6, INK)
-			draw_circle(sh, 3.3, svc[1])
+			draw_circle(sh, 3.3, _TEA_COL)
+	var inn_at: Variant = game.healing.inn_at()
+	if inn_at != null:
+		var sh: Vector2 = turn * Vector2(inn_at.x, inn_at.z)
+		if rect_6.has_point(sh):
+			draw_circle(sh, 4.6, INK)
+			draw_circle(sh, 3.3, _INN_COL)
+	var food_at: Variant = game.healing.food_store_at()
+	if food_at != null:
+		var sh: Vector2 = turn * Vector2(food_at.x, food_at.z)
+		if rect_6.has_point(sh):
+			draw_circle(sh, 4.6, INK)
+			draw_circle(sh, 3.3, _FOOD_COL)
 	# Where he could hide, close by; larger while they look for him.
 	var wanted: bool = game.watch.heat().level > 0
 	var hide_r := 5.2 if wanted else 3.4

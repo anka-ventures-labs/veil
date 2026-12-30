@@ -217,6 +217,8 @@ var telling := {}
 
 var _near: Dictionary[int, Array] = {}
 var _near_active: Array[Array] = []
+var _near_cx := PackedInt32Array()
+var _near_cz := PackedInt32Array()
 var _near_pool: Array[Array] = []
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _space: PhysicsDirectSpaceState3D
@@ -231,6 +233,10 @@ var _lost := {}
 var _closing := false
 var _hour_shown := -1
 var _after_tale := ""
+var _learn_at := Vector3.INF
+var _learn_ward := ""
+var _lamp_grid_world: Node3D
+var _lamp_grid: Dictionary[int, PackedInt32Array] = {}
 
 
 ## The watch owns local chests and sound propagation. The campaign connects
@@ -391,6 +397,15 @@ func raise_world(id: String, told := Callable()) -> void:
 		if stage: stage.process_mode = Node.PROCESS_MODE_DISABLED
 		if stage: stage.visible = false
 		cues.leave_world()
+		for arr: Array in _near_active:
+			arr.clear()
+			_near_pool.append(arr)
+		_near_active.clear()
+		_near_cx.clear()
+		_near_cz.clear()
+		_near.clear()
+		_lamp_grid.clear()
+		_lamp_grid_world = null
 		remove_child(world)
 		world.free()
 		_space = null
@@ -498,7 +513,16 @@ func begin(data: Dictionary) -> void:
 		arr.clear()
 		_near_pool.append(arr)
 	_near_active.clear()
+	_near_cx.clear()
+	_near_cz.clear()
 	_near.clear()
+	chest_open = {}
+	talking = {}
+	reading = ""
+	_marked_who = null
+	_drop_marked.clear()
+	_learn_at = Vector3.INF
+	_learn_ward = ""
 	_taken = -1.0
 	_set_clock()
 	fx = _stage(Fx.new())
@@ -608,8 +632,11 @@ func _stage(node: Node3D) -> Node3D:
 ## Everything there is to know of this moment.
 func packed() -> Dictionary:
 	rifle.store()
+	var unlit: Array = []
+	for i in world.lamps.size():
+		if not world.lamps[i].lit: unlit.append(i)
 	return {"version": State.VERSION, "pending_story": endings + tales, "state": state.pack(), "player": player.pack(), "watch": watch.pack(), "court": court.pack(), "bodies": bodies.pack(),
-		"doors": doors.pack(), "lamps": range(world.lamps.size()).filter(func(i: int) -> bool: return not world.lamps[i].lit), "described": disguise.described, "chests": chests.pack(), "riding": riding.pack(),
+		"doors": doors.pack(), "lamps": unlit, "described": disguise.described, "chests": chests.pack(), "riding": riding.pack(),
 		"headline": {"ending": missions.done("weather"), "last_call": state.missions.get("last_call", ""), "day": state.day, "hour": state.hour, "ward": ward, "elapsed": state.elapsed, "vacant": state.fates.size(), "written": Time.get_unix_time_from_system()}}
 
 
@@ -870,7 +897,9 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 		var away: float = pos.distance_to(at)
 		who.away = away
 		if not who.visible: continue
-		var key: int = ((floori(pos.x * INV_CELL) + 32768) << 16) + (floori(pos.z * INV_CELL) + 32768)
+		var cx: int = floori(pos.x * INV_CELL) + 32768
+		var cz: int = floori(pos.z * INV_CELL) + 32768
+		var key: int = (cx << 16) + cz
 		var bucket: Variant = _near.get(key)
 		if bucket != null:
 			(bucket as Array).append(who)
@@ -879,6 +908,8 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 			arr.append(who)
 			_near[key] = arr
 			_near_active.append(arr)
+			_near_cx.append(cx)
+			_near_cz.append(cz)
 		if framed and pos.distance_squared_to(focus) < 64.0:
 			who.person.detail(0)
 		elif (phase + who.id) % 10 == 0:
@@ -890,18 +921,22 @@ func _sort_near() -> void:
 		arr.clear()
 		_near_pool.append(arr)
 	_near_active.clear()
+	_near_cx.clear()
+	_near_cz.clear()
 	_near.clear()
 	var framed: bool = player.scoped and ford != null and ford.on_ridge()
 	var focus: Vector3 = world.place("farm_yard").at if framed else Vector3.ZERO
 	var at: Vector3 = player.global_position
 	var zoomed: bool = player.scoped or glass_up > 0
-	var phase: int = int(_frame / 3.0)
+	var phase: int = _frame / 3
 	_sort_list(watch.guards, at, framed, focus, zoomed, phase)
 	_sort_list(crowd.people, at, framed, focus, zoomed, phase)
 	_sort_list(court.six, at, framed, focus, zoomed, phase)
 	_sort_list(court.folk, at, framed, focus, zoomed, phase)
-	_sort_list(scenes.people(), at, framed, focus, zoomed, phase)
-	_sort_list(riding.folk, at, framed, focus, zoomed, phase)
+	if not scenes.stages.is_empty() or not scenes.leaving.is_empty():
+		_sort_list(scenes.people(), at, framed, focus, zoomed, phase)
+	if not riding.folk.is_empty():
+		_sort_list(riding.folk, at, framed, focus, zoomed, phase)
 
 
 func _weigh() -> void:
@@ -950,23 +985,32 @@ func _teach(dt := 0.1) -> void:
 
 func _learn_places() -> void:
 	if player.gone: return
-	if not state.found.has(ward):
-		state.found[ward] = true
+	var found: Dictionary = state.found
+	if not found.has(ward):
+		found[ward] = true
 		ui.enter_ward(ward)
 	var at: Vector3 = player.global_position
-	var found: Dictionary = state.found
+	if ward == _learn_ward and _learn_at != Vector3.INF and at.distance_squared_to(_learn_at) < 4.0:
+		return
+	_learn_ward = ward
+	_learn_at = at
 	for kind: String in LEARN_KINDS:
-		var list: Array = marks.of(kind)
-		var r2: float = 2025.0 if (kind == "hide" or kind == "barrel") else 484.0
-		for i: int in list.size():
-			if list[i].at.distance_squared_to(at) < r2: found["%s %d" % [kind, i]] = true
-	for m: Dictionary in marks.of("perch"):
-		if m.at.distance_squared_to(at) < 196.0 and not found.has("perch " + str(m.id)):
-			found["perch " + str(m.id)] = true
-			note("Sniping spot found: %s. It is on your map." % m.name)
+		var r: float = 45.0 if (kind == "hide" or kind == "barrel") else 22.0
+		var near_idx: PackedInt32Array = marks.near_indices(kind, at, r)
+		for idx: int in near_idx:
+			var k := "%s %d" % [kind, idx]
+			if not found.has(k): found[k] = true
+	for m: Dictionary in marks.near("perch", at, 14.0):
+		if (m.at as Vector3).distance_squared_to(at) < 196.0:
+			var pk := "perch " + str(m.id)
+			if not found.has(pk):
+				found[pk] = true
+				note("Sniping spot found: %s. It is on your map." % m.name)
 	for id: String in LEARN_PLACES:
+		var pk := "place " + id
+		if found.has(pk): continue
 		var p: Dictionary = world.place(id)
-		if not p.is_empty() and p.at.distance_squared_to(at) < 1225.0: found["place " + id] = true
+		if not p.is_empty() and (p.at as Vector3).distance_squared_to(at) < 1225.0: found[pk] = true
 
 
 # ----------------------------------------------------------- asked for by all
@@ -1019,11 +1063,20 @@ func light_at(p: Vector3) -> float:
 
 func around(at: Vector3, reach_: float) -> Array[Node3D]:
 	var out: Array[Node3D] = []
+	var active_n := _near_active.size()
+	if active_n == 0: return out
 	var n: int = ceili(reach_ * INV_CELL)
 	var cx: int = floori(at.x * INV_CELL) + 32768
 	var cz: int = floori(at.z * INV_CELL) + 32768
 	# Keep the extra cells: walkers may have moved since the last sort.
 	var squared: float = reach_ * reach_
+	var span := 2 * n + 1
+	if span * span > active_n:
+		for i in active_n:
+			if absi(_near_cx[i] - cx) > n or absi(_near_cz[i] - cz) > n: continue
+			for who: Variant in _near_active[i]:
+				if is_instance_valid(who) and not who.is_queued_for_deletion() and who.global_position.distance_squared_to(at) <= squared: out.append(who)
+		return out
 	for x: int in range(cx - n, cx + n + 1):
 		var row_key: int = x << 16
 		for z: int in range(cz - n, cz + n + 1):
@@ -1031,6 +1084,31 @@ func around(at: Vector3, reach_: float) -> Array[Node3D]:
 			if bucket == null: continue
 			for who: Variant in (bucket as Array):
 				if is_instance_valid(who) and not who.is_queued_for_deletion() and who.global_position.distance_squared_to(at) <= squared: out.append(who)
+	return out
+
+
+func lamps_near(at: Vector3, radius: float) -> PackedInt32Array:
+	if _lamp_grid_world != world:
+		_lamp_grid_world = world
+		_lamp_grid.clear()
+		var lamps: Array = world.lamps
+		for i in lamps.size():
+			var lat: Vector3 = lamps[i].at
+			var key: int = ((floori(lat.x * 0.0625) + 32768) << 16) + (floori(lat.z * 0.0625) + 32768)
+			var arr: PackedInt32Array = _lamp_grid.get(key, PackedInt32Array())
+			arr.append(i)
+			_lamp_grid[key] = arr
+	var out := PackedInt32Array()
+	var x0: int = floori((at.x - radius) * 0.0625) + 32768
+	var x1: int = floori((at.x + radius) * 0.0625) + 32768
+	var z0: int = floori((at.z - radius) * 0.0625) + 32768
+	var z1: int = floori((at.z + radius) * 0.0625) + 32768
+	for cx in range(x0, x1 + 1):
+		var row_key: int = cx << 16
+		for cz in range(z0, z1 + 1):
+			var bucket: Variant = _lamp_grid.get(row_key + cz)
+			if bucket == null: continue
+			out.append_array(bucket as PackedInt32Array)
 	return out
 
 

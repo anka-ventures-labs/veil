@@ -597,36 +597,50 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		orig = c.get_center() - middle * scale_
 	var state: RefCounted = game.state
 	var inner := c.grow(-4)
-	var dot := func(p: Vector3, draw: Callable) -> void:
-		var q := orig + Vector2(p.x, p.z) * scale_
-		if inner.has_point(q): draw.call(q)
 	for kind: Array in [["hide", JADE], ["barrel", JADE], ["drum", RED], ["ladder", PAPER], ["notice", PAPER]]:
-		var list: Array = game.marks.of(kind[0])
+		var kname: String = kind[0]
+		var list: Array = game.marks.of(kname)
 		for i in list.size():
-			if not state.found.has("%s %d" % [kind[0], i]): continue
-			dot.call(list[i].at, func(q: Vector2) -> void:
-				if kind[0] == "drum": draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
-				elif kind[0] == "ladder": draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
-				elif kind[0] in ["hide", "barrel"]: hideaway(q, 4.6)
-				else: draw_circle(q, 2.4, kind[1]))
+			if not state.found.has("%s %d" % [kname, i]): continue
+			var p: Vector3 = list[i].at
+			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+			if not inner.has_point(q): continue
+			if kname == "drum": draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
+			elif kname == "ladder": draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
+			elif kname == "hide" or kname == "barrel": hideaway(q, 4.6)
+			else: draw_circle(q, 2.4, kind[1])
 	var boxes: Array = game.chests.rows
 	for i: int in state.stashes:
-		if i < boxes.size(): dot.call(boxes[i].at, func(q: Vector2) -> void: house(q, 7.0))
+		if i < boxes.size():
+			var p: Vector3 = boxes[i].at
+			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+			if inner.has_point(q): house(q, 7.0)
 	if game.healing.su_closet_open():
 		var closet: Variant = game.healing.su_closet_at()
-		if closet != null: dot.call(closet, func(q: Vector2) -> void:
-			house(q, 7.5)
-			txt(q + Vector2(10, 5), "Su Yin's safehouse", 12, JADE, BOLD, 0, true))
+		if closet != null:
+			var q := Vector2(orig.x + closet.x * scale_, orig.y + closet.z * scale_)
+			if inner.has_point(q):
+				house(q, 7.5)
+				txt(q + Vector2(10, 5), "Su Yin's safehouse", 12, JADE, BOLD, 0, true)
 	for i in boxes.size():
-		if state.stashes.has(i): continue
-		if state.found.has("chest %d" % i): dot.call(boxes[i].at, func(q: Vector2) -> void: draw_rect(Rect2(q - Vector2(3, 2.4), Vector2(6, 4.8)), GOLD if state.emptied.get(i, 0.0) <= state.elapsed else Color(GOLD, 0.4)))
+		if state.stashes.has(i) or not state.found.has("chest %d" % i): continue
+		var p: Vector3 = boxes[i].at
+		var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+		if inner.has_point(q):
+			draw_rect(Rect2(q - Vector2(3, 2.4), Vector2(6, 4.8)), GOLD if state.emptied.get(i, 0.0) <= state.elapsed else Color(GOLD, 0.4))
 	for g: Node3D in game.watch.guards:
-		if g.up() and g.visible: dot.call(g.global_position, func(q: Vector2) -> void:
+		if not g.visible or not g.up(): continue
+		var p := g.global_position
+		var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+		if inner.has_point(q):
 			draw_circle(q, 3.6, INK)
-			draw_circle(q, 2.6, RED if g.active() else Color("e8ebe6")))
+			draw_circle(q, 2.6, RED if g.active() else Color("e8ebe6"))
 	var shelters: Array = game.marks.of("hideout")
 	for i in shelters.size():
-		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)): dot.call(shelters[i].at, func(q: Vector2) -> void: diamond(q, 6, JADE, state.base >= 0))
+		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)):
+			var p: Vector3 = shelters[i].at
+			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+			if inner.has_point(q): diamond(q, 6, JADE, state.base >= 0)
 	var ids := _ids()
 	for i in ids.size():
 		if ids[i] == "hideout": continue
@@ -639,20 +653,27 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			var who: Node3D = game.court.who(ids[i])
 			if who == null or not state.know("seen." + ids[i]) or not who.up() or who.gone_away: continue
 			p = who.global_position
-		dot.call(p, func(q: Vector2) -> void:
+		var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+		if inner.has_point(q):
 			draw_circle(q, 10, Color("27735b") if is_trader else Color("ab3927"))
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
-			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1))
+			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
 	for m: Dictionary in game.marks.of("perch"):
-		if state.found.has("perch " + str(m.id)): dot.call(m.at, func(q: Vector2) -> void:
-			draw_polyline(PackedVector2Array([q + Vector2(-6, 5), q + Vector2(0, -6), q + Vector2(6, 5)]), GOLD, 2.0, true)
-			txt(q + Vector2(9, 5), m.name, 12, PAPER, SANS, 0, true))
+		if state.found.has("perch " + str(m.id)):
+			var p: Vector3 = m.at
+			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
+			if inner.has_point(q):
+				draw_polyline(PackedVector2Array([q + Vector2(-6, 5), q + Vector2(0, -6), q + Vector2(6, 5)]), GOLD, 2.0, true)
+				txt(q + Vector2(9, 5), m.name, 12, PAPER, SANS, 0, true)
 	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
 		var p: Dictionary = game.world.place(id)
-		if not p.is_empty() and state.found.has("place " + id): dot.call(p.at, func(q: Vector2) -> void:
-			draw_circle(q, 3, JADE)
-			var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
-			txt(q + Vector2(8, 5), label, 12, PAPER, SANS, 0, true))
+		if not p.is_empty() and state.found.has("place " + id):
+			var at_: Vector3 = p.at
+			var q := Vector2(orig.x + at_.x * scale_, orig.y + at_.z * scale_)
+			if inner.has_point(q):
+				draw_circle(q, 3, JADE)
+				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
+				txt(q + Vector2(8, 5), label, 12, PAPER, SANS, 0, true)
 	var service_spots: Array = [
 		[game.healing.tea_at(), "Teahouse", "teahouse", Color("e5be6b")],
 		[game.healing.inn_at(), "Inn", "inn", Color("9fd0e8")],
@@ -663,22 +684,31 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		if sat == null: continue
 		var known_svc: bool = state.found.has("place " + svc[2]) or state.found.has(game.world.district(sat)) or game.missions.act() >= 2
 		if not known_svc: continue
-		dot.call(sat, func(q: Vector2) -> void:
+		var q := Vector2(orig.x + sat.x * scale_, orig.y + sat.z * scale_)
+		if inner.has_point(q):
 			draw_circle(q, 5.5, INK)
 			draw_circle(q, 4.0, svc[3])
-			txt(q + Vector2(8, 4), svc[1], 12, svc[3], BOLD, 0, true))
+			txt(q + Vector2(8, 4), svc[1], 12, svc[3], BOLD, 0, true)
 	for y: Dictionary in game.riding.stables():
-		if y.found: dot.call(y.at, func(q: Vector2) -> void:
-			horseshoe(q, 7.0, PAPER)
-			txt(q + Vector2(12, 5), y.name, 12, PAPER, SANS, 0, true))
+		if y.found:
+			var q := Vector2(orig.x + y.at.x * scale_, orig.y + y.at.z * scale_)
+			if inner.has_point(q):
+				horseshoe(q, 7.0, PAPER)
+				txt(q + Vector2(12, 5), y.name, 12, PAPER, SANS, 0, true)
 	var mine: Node3D = game.riding.fav()
-	if mine and mine != game.riding.on: dot.call(mine.global_position, func(q: Vector2) -> void:
-		horseshoe(q - Vector2(0, 14), 8.0, JADE)
-		txt(q + Vector2(12, -9), mine.title, 13, JADE, BOLD, 0, true))
-	for s: Dictionary in game.travel.stops() if game.travel.anywhere() else []: dot.call(s.at, func(q: Vector2) -> void:
-		draw_circle(q, 9, INK)
-		draw_circle(q, 7.5, GOLD)
-		txt(q + Vector2(0, 5), "T", 13, INK, BOLD, 1))
+	if mine and mine != game.riding.on:
+		var mp := mine.global_position
+		var q := Vector2(orig.x + mp.x * scale_, orig.y + mp.z * scale_)
+		if inner.has_point(q):
+			horseshoe(q - Vector2(0, 14), 8.0, JADE)
+			txt(q + Vector2(12, -9), mine.title, 13, JADE, BOLD, 0, true)
+	if game.travel.anywhere():
+		for s: Dictionary in game.travel.stops():
+			var q := Vector2(orig.x + s.at.x * scale_, orig.y + s.at.z * scale_)
+			if inner.has_point(q):
+				draw_circle(q, 9, INK)
+				draw_circle(q, 7.5, GOLD)
+				txt(q + Vector2(0, 5), "T", 13, INK, BOLD, 1)
 	var way: PackedVector3Array = game.guide.route
 	for i in range(1, way.size()):
 		var a := orig + Vector2(way[i - 1].x, way[i - 1].z) * scale_
@@ -687,24 +717,29 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 	for cid: String in game.scenes.along:
 		var comp: Node3D = game.court.who(cid)
 		if comp == null or not comp.up() or comp.gone_away: continue
-		dot.call(comp.global_position, func(q: Vector2) -> void:
+		var cp := comp.global_position
+		var q := Vector2(orig.x + cp.x * scale_, orig.y + cp.z * scale_)
+		if inner.has_point(q):
 			draw_circle(q, 8, INK)
 			draw_circle(q, 6.5, JADE)
 			draw_arc(q, 11, 0, TAU, 24, GOLD, 1.6, true)
-			txt(q + Vector2(13, 5), comp.title, 13, JADE, BOLD, 0, true))
+			txt(q + Vector2(13, 5), comp.title, 13, JADE, BOLD, 0, true)
 	var to: Dictionary = game.guide.target()
 	if game.missions.two_roads():
 		for opt: Dictionary in game.missions.options("weather"):
 			var goal: Vector3 = game.find(opt.steps[0].mark)
 			var label: String = "Convoy" if opt.id == "home" else "Stone Ford"
-			dot.call(goal, func(q: Vector2) -> void:
+			var q := Vector2(orig.x + goal.x * scale_, orig.y + goal.z * scale_)
+			if inner.has_point(q):
 				diamond(q, 12, INK, true)
 				diamond(q, 9, GOLD, true)
-				txt(q + Vector2(13, 4), label, 14, GOLD, BOLD, 0, true))
-	if not to.is_empty() and not (game.missions.two_roads() and to.kind=="mission" and game.missions.followed().get("id","")=="weather"): dot.call(to.at, func(q: Vector2) -> void:
-		diamond(q, 12, INK, true)
-		diamond(q, 9, GOLD, true)
-		txt(q + Vector2(15, 5), to.name if to.name else "Mission", 14, GOLD, BOLD, 0, true))
+				txt(q + Vector2(13, 4), label, 14, GOLD, BOLD, 0, true)
+	if not to.is_empty() and not (game.missions.two_roads() and to.kind=="mission" and game.missions.followed().get("id","")=="weather"):
+		var q := Vector2(orig.x + to.at.x * scale_, orig.y + to.at.z * scale_)
+		if inner.has_point(q):
+			diamond(q, 12, INK, true)
+			diamond(q, 9, GOLD, true)
+			txt(q + Vector2(15, 5), to.name if to.name else "Mission", 14, GOLD, BOLD, 0, true)
 	var me: Vector3 = game.player.global_position
 	var q := orig + Vector2(me.x, me.z) * scale_
 	if c.has_point(q):

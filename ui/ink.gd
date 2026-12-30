@@ -19,6 +19,15 @@ const RULE := Color("48504e")
 
 var game: Node3D
 
+static var _diam4 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _diam5 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _fade_pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _fade_cols := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+static var _hide_unit := PackedVector2Array()
+static var _hide_lid := PackedVector2Array()
+static var _house_bg := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _house_roof := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+
 
 func scale_text() -> float:
 	return game.settings.of("text")
@@ -51,11 +60,19 @@ func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> f
 
 
 func diamond(at: Vector2, r: float, c: Color, fill := false) -> void:
-	var p := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
-	if fill: draw_colored_polygon(p, c)
+	if fill:
+		_diam4[0] = Vector2(at.x, at.y - r)
+		_diam4[1] = Vector2(at.x + r, at.y)
+		_diam4[2] = Vector2(at.x, at.y + r)
+		_diam4[3] = Vector2(at.x - r, at.y)
+		draw_colored_polygon(_diam4, c)
 	else:
-		p.append(p[0])
-		draw_polyline(p, c, 1.6, true)
+		_diam5[0] = Vector2(at.x, at.y - r)
+		_diam5[1] = Vector2(at.x + r, at.y)
+		_diam5[2] = Vector2(at.x, at.y + r)
+		_diam5[3] = Vector2(at.x - r, at.y)
+		_diam5[4] = _diam5[0]
+		draw_polyline(_diam5, c, 1.6, true)
 
 
 func rule(a: Vector2, b: Vector2, c := RULE) -> void:
@@ -67,8 +84,15 @@ func fade(area: Rect2, from: Color, to: Color, across := true) -> void:
 	if area.size.x <= 0.0 or area.size.y <= 0.0: return
 	var a := area.position
 	var b := area.end
-	var corners := PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
-	draw_polygon(corners, PackedColorArray([from, to, to, from] if across else [from, from, to, to]))
+	_fade_pts[0] = a
+	_fade_pts[1] = Vector2(b.x, a.y)
+	_fade_pts[2] = b
+	_fade_pts[3] = Vector2(a.x, b.y)
+	if across:
+		_fade_cols[0] = from; _fade_cols[1] = to; _fade_cols[2] = to; _fade_cols[3] = from
+	else:
+		_fade_cols[0] = from; _fade_cols[1] = from; _fade_cols[2] = to; _fade_cols[3] = to
+	draw_polygon(_fade_pts, _fade_cols)
 
 
 ## A key and what it does, one after another. Returns the width drawn.
@@ -88,23 +112,35 @@ func keycap_wide(key: String, label: String) -> float:
 ## Some caps side by side, for one meaning. Returns the width drawn.
 func caps(at: Vector2, keys: Array, size_ := 13.0, alpha := 1.0) -> float:
 	var x := at.x
+	var ps := float(pt(size_))
+	var h := ps + 11.0
+	var ty := at.y + ps * 0.86 + 5.0
+	var col_bg := Color(GOLD, alpha)
+	var col_fg := Color(INK, alpha)
 	for k: String in keys:
-		var w := maxf(pt(size_) + 11.0, width(k, size_, BOLD) + 12.0)
-		draw_rect(Rect2(x, at.y, w, pt(size_) + 11.0), Color(GOLD, alpha))
-		txt(Vector2(x + w * 0.5, at.y + pt(size_) * 0.86 + 5.0), k, size_, Color(INK, alpha), BOLD, 1)
-		x += w + 3
-	return x - at.x - 3
+		var w := maxf(h, width(k, size_, BOLD) + 12.0)
+		draw_rect(Rect2(x, at.y, w, h), col_bg)
+		txt(Vector2(x + w * 0.5, ty), k, size_, col_fg, BOLD, 1)
+		x += w + 3.0
+	return x - at.x - 3.0
 
 
 func caps_wide(keys: Array, size_ := 13.0) -> float:
+	var h := float(pt(size_)) + 11.0
 	var x := 0.0
-	for k: String in keys: x += maxf(pt(size_) + 11.0, width(k, size_, BOLD) + 12.0) + 3
-	return x - 3
+	for k: String in keys: x += maxf(h, width(k, size_, BOLD) + 12.0) + 3.0
+	return x - 3.0
 
 
 ## Words in which {action} is drawn as its key. Returns how high it came out.
 func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true, measure_line := false) -> float:
-	var line := pt(size_) * 1.5
+	var ps := float(pt(size_))
+	var line := ps * 1.5
+	var cap_size := size_ * 0.8
+	var cap_ps := float(pt(cap_size))
+	var cap_h := cap_ps + 11.0
+	var cap_y_off := (line - cap_h) * 0.5
+	var text_y_off := line * 0.5 + ps * 0.36
 	var x := 0.0
 	var y := 0.0
 	var gap := width(" ", size_)
@@ -114,13 +150,18 @@ func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink :=
 		var cap: bool = a == 0 and b > 0
 		var key: String = Keys.hint(word.substr(1, b - 1)) if cap else ""
 		var rest := word.substr(b + 1) if cap else word
-		var w := (caps_wide([key], size_ * 0.8) if cap else 0.0) + (width(rest, size_) if rest else 0.0)
+		var cap_w := maxf(cap_h, width(key, cap_size, BOLD) + 12.0) if cap else 0.0
+		var w := cap_w + (width(rest, size_) if rest else 0.0)
 		if x > 0.0 and x + w > wide:
 			x = 0.0
 			y += line
 		if ink:
-			if cap: caps(at + Vector2(x, y + (line - pt(size_ * 0.8) - 11.0) * 0.5), [key], size_ * 0.8, c.a)
-			if rest: txt(at + Vector2(x + (caps_wide([key], size_ * 0.8) + 1.0 if cap else 0.0), y + line * 0.5 + pt(size_) * 0.36), rest, size_, c)
+			if cap:
+				var cx := at.x + x
+				var cy := at.y + y + cap_y_off
+				draw_rect(Rect2(cx, cy, cap_w, cap_h), Color(GOLD, c.a))
+				txt(Vector2(cx + cap_w * 0.5, cy + cap_ps * 0.86 + 5.0), key, cap_size, Color(INK, c.a), BOLD, 1)
+			if rest: txt(Vector2(at.x + x + (cap_w + 1.0 if cap else 0.0), at.y + y + text_y_off), rest, size_, c)
 		x += w + gap
 	return maxf(.0, x - gap) if measure_line else y + line
 
@@ -139,20 +180,38 @@ static func clock(hour: float) -> String:
 
 ## A lid with a gap under it, and somebody in there: here he can hide.
 func hideaway(at: Vector2, r: float) -> void:
-	var c := Color("8fe0c2")
+	if _hide_unit.is_empty():
+		_hide_unit.resize(13)
+		_hide_lid.resize(13)
+		for i in 13:
+			_hide_unit[i] = Vector2(-1.0, -0.05).rotated(PI * i / 12.0)
+	const c := Color("8fe0c2")
 	draw_circle(at, r + 1.8, INK)
-	var lid := PackedVector2Array()
-	for i in 13: lid.append(at + Vector2(-r, -r * 0.05).rotated(PI * i / 12.0))
-	draw_colored_polygon(lid, c)
-	draw_circle(at + Vector2(0, r * 0.48), r * 0.34, c)
+	for i in 13:
+		_hide_lid[i] = at + _hide_unit[i] * r
+	draw_colored_polygon(_hide_lid, c)
+	draw_circle(Vector2(at.x, at.y + r * 0.48), r * 0.34, c)
 
 
 ## A small green house: a place of his own.
 func house(at: Vector2, r: float) -> void:
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0), at + Vector2(r, 0), at + Vector2(r, r * 1.2), at + Vector2(-r, r * 1.2), at + Vector2(-r, 0)]), INK)
+	var r135 := r * 1.35
+	var r12 := r * 1.2
+	_house_bg[0] = Vector2(at.x - r135, at.y)
+	_house_bg[1] = Vector2(at.x, at.y - r135)
+	_house_bg[2] = Vector2(at.x + r135, at.y)
+	_house_bg[3] = Vector2(at.x + r, at.y)
+	_house_bg[4] = Vector2(at.x + r, at.y + r12)
+	_house_bg[5] = Vector2(at.x - r, at.y + r12)
+	_house_bg[6] = Vector2(at.x - r, at.y)
+	draw_colored_polygon(_house_bg, INK)
 	r *= 0.72
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.35, 0), at + Vector2(0, -r * 1.35), at + Vector2(r * 1.35, 0)]), JADE)
-	draw_rect(Rect2(at + Vector2(-r, 0), Vector2(r * 2, r * 1.2)), JADE)
+	r135 = r * 1.35
+	_house_roof[0] = Vector2(at.x - r135, at.y)
+	_house_roof[1] = Vector2(at.x, at.y - r135)
+	_house_roof[2] = Vector2(at.x + r135, at.y)
+	draw_colored_polygon(_house_roof, JADE)
+	draw_rect(Rect2(at.x - r, at.y, r * 2.0, r * 1.2), JADE)
 
 
 ## A horseshoe: a stable, or a horse of his own.

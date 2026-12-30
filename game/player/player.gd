@@ -89,6 +89,13 @@ var _was_floor := true
 var _look := Vector3.ZERO
 ## Metres that the eye has yet to come up after a step.
 var _behind := 0.0
+var _room_probe := CapsuleShape3D.new()
+var _room_ask := PhysicsShapeQueryParameters3D.new()
+var _step_col := KinematicCollision3D.new()
+var _tower_world: Node3D
+var _tower_pos := PackedVector3Array()
+
+const _ABOVE_DOING := {"": true, "take": true, "reach": true, "busy": true, "step": true}
 
 
 func setup(of: Node3D) -> void:
@@ -103,6 +110,9 @@ func setup(of: Node3D) -> void:
 	_shape.shape = _capsule
 	add_child(_shape)
 	_size(STAND)
+	_room_probe.radius = 0.27
+	_room_ask.shape = _room_probe
+	_room_ask.collision_mask = 1
 	dress(game.state.worn)
 
 
@@ -148,12 +158,12 @@ func chest() -> Vector3:
 
 
 func low() -> bool:
-	return crouched or doing in ["sit", "pray", "hide"]
+	return crouched or doing == "sit" or doing == "pray" or doing == "hide"
 
 
 ## His hands are free, on his feet or in the saddle.
 func able() -> bool:
-	return doing in ["", "ride"]
+	return doing == "" or doing == "ride"
 
 
 func speed() -> float:
@@ -178,8 +188,13 @@ func on_lookout() -> bool:
 
 
 func _by_tower(at: Vector3) -> bool:
-	for p: Dictionary in game.world.places("lookout"):
-		if absf(p.at.x - at.x) < 4.2 and absf(p.at.z - at.z) < 4.2: return true
+	if _tower_world != game.world:
+		_tower_world = game.world
+		_tower_pos.clear()
+		for p: Dictionary in game.world.places("lookout"):
+			_tower_pos.append(p.at)
+	for tp: Vector3 in _tower_pos:
+		if absf(tp.x - at.x) < 4.2 and absf(tp.z - at.z) < 4.2: return true
 	return false
 
 
@@ -358,7 +373,7 @@ var _above := Vector3.INF
 func _keep_above() -> void:
 	var was := _above
 	_above = global_position
-	if was == Vector3.INF or not doing in ["", "take", "reach", "busy", "step"] or global_position.y >= was.y or was.distance_to(global_position) > 2.5: return
+	if was == Vector3.INF or not _ABOVE_DOING.has(doing) or global_position.y >= was.y or was.distance_squared_to(global_position) > 6.25: return
 	var hit: Dictionary = game.ray(was + Vector3(0, 0.9, 0), global_position + Vector3(0, 0.25, 0), 1)
 	if hit.is_empty() or hit.normal.y < 0.35 or hit.position.y < global_position.y + 0.25: return
 	global_position.y = hit.position.y + 0.03
@@ -432,11 +447,10 @@ func _step_up(dir: Vector3) -> void:
 	# As short a step as will stand. On a bare edge the round foot slides off.
 	for far: float in [0.16, 0.3]:
 		if test_move(over, dir * far): return
-		var on := KinematicCollision3D.new()
-		if not test_move(over.translated(dir * far), -up, on): return
-		var rise := STEP - on.get_travel().length()
+		if not test_move(over.translated(dir * far), -up, _step_col): return
+		var rise := STEP - _step_col.get_travel().length()
 		if rise < 0.04: return
-		if on.get_normal().y < 0.62: continue
+		if _step_col.get_normal().y < 0.62: continue
 		global_position += dir * far + Vector3(0, rise, 0)
 		_behind += rise
 		return
@@ -518,14 +532,9 @@ func _on_mantle(dt: float) -> void:
 
 
 func _room(at: Vector3, tall: float) -> bool:
-	var probe := CapsuleShape3D.new()
-	probe.radius = 0.27
-	probe.height = tall - 0.12
-	var ask := PhysicsShapeQueryParameters3D.new()
-	ask.shape = probe
-	ask.transform = Transform3D(Basis.IDENTITY, at + Vector3(0, tall * 0.5 + 0.06, 0))
-	ask.collision_mask = 1
-	return get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty()
+	_room_probe.height = tall - 0.12
+	_room_ask.transform = Transform3D(Basis.IDENTITY, at + Vector3(0, tall * 0.5 + 0.06, 0))
+	return get_world_3d().direct_space_state.intersect_shape(_room_ask, 1).is_empty()
 
 
 ## Is there nothing over his head all the way up from `from` to the height of

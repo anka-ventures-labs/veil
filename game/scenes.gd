@@ -46,6 +46,7 @@ var _banter: Array = []
 ## The talk on the way: {row, line, left}.
 var _talk := {}
 var _quiet := 4.0
+var _people_buf: Array[Node3D] = []
 
 
 func setup(of: Node3D) -> void:
@@ -57,25 +58,34 @@ func setup(of: Node3D) -> void:
 
 ## Everybody here who is not kept in the lists of the watch or the court.
 func people() -> Array[Node3D]:
-	var out: Array[Node3D] = leaving.duplicate()
+	_people_buf.clear()
+	if leaving.is_empty() and stages.is_empty(): return _people_buf
+	_people_buf.append_array(leaving)
 	for s: Dictionary in stages.values():
 		for who: Node3D in s.who.values():
-			if is_instance_valid(who) and not who.is_in_group("watch"): out.append(who)
-	return out
+			if is_instance_valid(who) and not who.is_in_group("watch"): _people_buf.append(who)
+	return _people_buf
 
 
 func tick(dt: float) -> void:
-	for id: String in stages.keys(): _play(id, stages[id], dt)
-	for who in leaving.duplicate():
-		if not is_instance_valid(who) or not who.up():
-			leaving.erase(who)
-			continue
-		who.stride(dt)
-		if not who.walking() and (who.away > 25.0 or not game.clear(game.player.eye(), who.eye())) or who.away > 150.0:
-			leaving.erase(who)
-			game.ways.forget(who)
-			who.queue_free()
-	for id: String in along.keys(): _walk(id, dt)
+	if not stages.is_empty():
+		for id: String in stages.keys(): _play(id, stages[id], dt)
+	if not leaving.is_empty():
+		var i := leaving.size() - 1
+		while i >= 0:
+			var who := leaving[i]
+			if not is_instance_valid(who) or not who.up():
+				leaving.remove_at(i)
+				i -= 1
+				continue
+			who.stride(dt)
+			if not who.walking() and (who.away > 25.0 or not game.clear(game.player.eye(), who.eye())) or who.away > 150.0:
+				leaving.remove_at(i)
+				game.ways.forget(who)
+				who.queue_free()
+			i -= 1
+	if not along.is_empty():
+		for id: String in along.keys(): _walk(id, dt)
 	_talk_on_the_way(dt)
 
 
@@ -273,7 +283,9 @@ func _play(id: String, s: Dictionary, dt: float) -> void:
 
 ## Does he only stand by?
 static func _by(row: Dictionary, tag: String) -> bool:
-	return row.actors.any(func(a: Dictionary) -> bool: return a.tag == tag and a.get("by", false))
+	for a: Dictionary in row.actors:
+		if a.tag == tag and a.get("by", false): return true
+	return false
 
 
 ## From one point of the way to the next, on a horse if he has one. He sets off
@@ -468,7 +480,9 @@ func dismiss(id: String) -> void:
 func standing(id: String) -> Array:
 	if not stages.has(id): return [0, 0]
 	var row: Dictionary = stages[id].row
-	var all: int = row.get("actors", []).filter(func(a: Dictionary) -> bool: return not a.get("by", false)).size() + row.get("things", []).size()
+	var all: int = row.get("things", []).size()
+	for a: Dictionary in row.get("actors", []):
+		if not a.get("by", false): all += 1
 	var n := 0
 	for who: Variant in _meant(id): if is_instance_valid(who) and (not who.has_method("up") or who.up()): n += 1
 	return [n, all]
@@ -507,7 +521,12 @@ func middle(id: String) -> Variant:
 ## Those on a stage whom it is about.
 func _meant(id: String) -> Array:
 	var s: Dictionary = stages[id]
-	return s.who.keys().filter(func(t: String) -> bool: return not _by(s.row, t)).map(func(t: String) -> Variant: return s.who[t]) + s.things.values()
+	var out: Array = []
+	for t: String in s.who:
+		if not _by(s.row, t): out.append(s.who[t])
+	for thing: Variant in s.things.values():
+		out.append(thing)
+	return out
 
 
 ## A blade or a foot from the saddle against what stands there to be hit.

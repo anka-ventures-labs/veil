@@ -22,6 +22,7 @@ static var _star_line := PackedVector2Array()
 static var _tri3 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 static var _ring_cos := PackedFloat32Array()
 static var _ring_sin := PackedFloat32Array()
+static var _whistle_pts := PackedVector2Array()
 static var _keyed_cache := {}
 static var _keyed_pad := false
 static var _keyed_changed_hash := 0
@@ -91,8 +92,8 @@ static func panel(hud: Control, game: Node3D) -> void:
 	# Save the explanation of light and sight for a stealth situation.
 	if not game.watch.hunted() and not p.hidden and not p.holding and not game.missions.done("red_thread") and game.missions.act() == 1:
 		var has_watch := false
-		for n: Node3D in game.around(p.global_position, 24.0):
-			if n.is_in_group("watch") and n.up():
+		for n: Node3D in game.watch.guards:
+			if n.visible and n.away <= 24.0 and n.up():
 				has_watch = true
 				break
 		if not has_watch: return
@@ -230,11 +231,12 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 	hud.txt(Vector2(clampf(q.x, half, hud.size.x - half), q.y + (-34 if not out else 36)), words, 15, hud.PAPER, hud.BOLD, 1, true)
 
 
-static func marks(hud: Control, game: Node3D) -> void:
+static func marks(hud: Control, game: Node3D, objs: Variant = null) -> void:
 	var one: Dictionary = game.encounters.marked()
 	if not one.is_empty(): pointer(hud, game, one.who, one.name, _COL_ENC, one.left / one.most)
 	# Each of those whom the mission is about.
-	for o: Node3D in game.guide.objects():
+	var list: Array = objs if objs != null else game.guide.objects()
+	for o: Node3D in list:
 		if o.get("away") != null and o.away < 160.0: pointer(hud, game, o, "", hud.RED if o.is_in_group("watch") else hud.GOLD)
 	for who: Node3D in game.watch.tellers():
 		if who.away < 70.0: pointer(hud, game, who, "Witness", _COL_STOP)
@@ -258,15 +260,15 @@ static func whistle(hud: Control, game: Node3D, age: float, heard: int) -> void:
 		if k <= 0.0 or k >= 1.0: continue
 		var rad := 14.0 * k
 		var col := Color(c, 0.75 * (1.0 - k))
-		var pts := PackedVector2Array()
+		_whistle_pts.clear()
 		for j in 49:
 			var on := Vector3(from.x + _ring_cos[j] * rad, from.y, from.z + _ring_sin[j] * rad)
 			if view.is_position_behind(on):
-				if pts.size() > 1: hud.draw_polyline(pts, col, 2.5, true)
-				pts.clear()
+				if _whistle_pts.size() > 1: hud.draw_polyline(_whistle_pts, col, 2.5, true)
+				_whistle_pts.clear()
 				continue
-			pts.append(view.unproject_position(on))
-		if pts.size() > 1: hud.draw_polyline(pts, col, 2.5, true)
+			_whistle_pts.append(view.unproject_position(on))
+		if _whistle_pts.size() > 1: hud.draw_polyline(_whistle_pts, col, 2.5, true)
 
 
 # ------------------------------------------------------------- over their heads
@@ -278,42 +280,47 @@ static func _key(hud: Control, at: Vector2, words: String, ground: Color, ink: C
 	hud.txt(at + Vector2(0, 6), words, 18, ink, hud.BOLD, 1)
 
 
+static func _head_one(hud: Control, game: Node3D, g: Node3D, guard: bool, view: Camera3D, fight: Node, armed: bool, eye_pos: Vector3) -> void:
+	if not g.visible or g.away > 45.0 or not g.up(): return
+	var after: bool = fight.after(g)
+	if not after:
+		# Townspeople fight too, but only the watch has alert states.
+		if not guard: return
+		var m: int = g.mind
+		if m != g.Mind.CURIOUS and m != g.Mind.SEARCH and m != g.Mind.CHALLENGE: return
+	var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
+	# Open: the key that ends it stands over him.
+	if g.staggered > 0.0:
+		if g.away < 4.0 and not view.is_position_behind(by) and not armed: _key(hud, view.unproject_position(by), Controls.hint("use"), hud.GOLD, hud.INK)
+		return
+	# A blow is on its way: what to press, where the eyes are, and a ring that
+	# closes until it lands. Red is for one that can only be stepped out of.
+	if g.striking >= 0.0 and not g.using_bow() and g.away < 4.0:
+		if view.is_position_behind(by): return
+		var on := view.unproject_position(by)
+		var left: float = clampf(g.striking / g.tell_length(), 0.0, 1.0)
+		var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= fight.PERFECT else _COL_TELL_BLUE)
+		hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
+		if g.red:
+			var words := "Dodge  " + Controls.hint("jump") if g == fight.cue else "Unblockable"
+			_key(hud, on, words, c, hud.PAPER)
+		elif g == fight.cue: _key(hud, on, Controls.hint("counter"), c, hud.INK)
+		return
+	if view.is_position_behind(by) or not game.clear(eye_pos, by): return
+	var q := view.unproject_position(by)
+	var s := clampf(30.0 - g.away * 0.35, 16.0, 28.0)
+	hud.draw_circle(q, s * 0.62, Color(hud.INK, 0.72))
+	hud.txt(q + Vector2(0, s * 0.36), "!" if after else "?", s, hud.RED if after else _COL_STOP, hud.BOLD, 1)
+
+
 ## ? for one who wonders or looks for him, ! for one who is after him.
 static func heads(hud: Control, game: Node3D) -> void:
 	var view: Camera3D = game.view
 	var fight: Node = game.fight
 	var armed: bool = game.player.armed
 	var eye_pos: Vector3 = view.global_position
-	for g: Node3D in game.around(game.player.global_position, 45.0):
-		if not g.visible: continue
-		var guard := g.is_in_group("watch")
-		if not (guard or g.is_in_group("brawlers")) or not g.up(): continue
-		var after: bool = fight.after(g)
-		if not after:
-			# Townspeople fight too, but only the watch has alert states.
-			if not guard: continue
-			var m: int = g.mind
-			if m != g.Mind.CURIOUS and m != g.Mind.SEARCH and m != g.Mind.CHALLENGE: continue
-		var by: Vector3 = g.eye() + Vector3(0, 0.62, 0)
-		# Open: the key that ends it stands over him.
-		if g.staggered > 0.0:
-			if g.away < 4.0 and not view.is_position_behind(by) and not armed: _key(hud, view.unproject_position(by), Controls.hint("use"), hud.GOLD, hud.INK)
-			continue
-		# A blow is on its way: what to press, where the eyes are, and a ring that
-		# closes until it lands. Red is for one that can only be stepped out of.
-		if g.striking >= 0.0 and not g.using_bow() and g.away < 4.0:
-			if view.is_position_behind(by): continue
-			var on := view.unproject_position(by)
-			var left: float = clampf(g.striking / g.tell_length(), 0.0, 1.0)
-			var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= fight.PERFECT else _COL_TELL_BLUE)
-			hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
-			if g.red:
-				var words := "Dodge  " + Controls.hint("jump") if g == fight.cue else "Unblockable"
-				_key(hud, on, words, c, hud.PAPER)
-			elif g == fight.cue: _key(hud, on, Controls.hint("counter"), c, hud.INK)
-			continue
-		if view.is_position_behind(by) or not game.clear(eye_pos, by): continue
-		var q := view.unproject_position(by)
-		var s := clampf(30.0 - g.away * 0.35, 16.0, 28.0)
-		hud.draw_circle(q, s * 0.62, Color(hud.INK, 0.72))
-		hud.txt(q + Vector2(0, s * 0.36), "!" if after else "?", s, hud.RED if after else _COL_STOP, hud.BOLD, 1)
+	for g: Node3D in game.watch.guards:
+		_head_one(hud, game, g, true, view, fight, armed, eye_pos)
+	for g: Node3D in game.brawls.fighters:
+		if is_instance_valid(g) and not g.is_in_group("watch"):
+			_head_one(hud, game, g, false, view, fight, armed, eye_pos)

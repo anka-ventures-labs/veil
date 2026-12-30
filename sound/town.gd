@@ -11,6 +11,8 @@ const Outdoors := preload("res://addons/anka_world/audio/outdoors.gd")
 ## Raised voices, dB(A) at a metre. In a crowd one in three is talking.
 const TALK := 63.0
 const STRIDE := 0.74
+const _SRC_CELL := 32.0
+const _INV_SRC_CELL := 1.0 / 32.0
 const _BUSY_ROWS := [[0.0, 0.0], [4.8, 0.02], [6.0, 0.35], [8.0, 0.8], [12.0, 1.0], [14.0, 0.75], [16.5, 1.0], [18.6, 0.8], [19.4, 0.2], [21.0, 0.06], [24.0, 0.0]]
 const _ALL_DAY := [0.0, 24.0]
 
@@ -27,9 +29,19 @@ var wet := 0.0
 
 var _around := {} # flat beds: name -> Bed
 var _sources: Array[Dictionary] = []
+var _always_sources: Array[Dictionary] = []
+var _source_grid: Dictionary[int, Array] = {}
+var _nearby_sources: Array[Dictionary] = []
+var _active_beds: Array[Dictionary] = []
+var _src_ear := Vector3.INF
 var _calls: Array[Dictionary] = []
-var _crowd: Bed
+var _crowd: LazyBed
 var _crowd_level := 0.0
+var _crowd_target_lvl := Bank.SILENT
+var _crowd_target_mid := Vector3.ZERO
+var _crowd_has_mid := false
+var _crowd_clock := 0.1
+var _step_clock := 0.0
 var _crowd_areas: Array[Dictionary] = []
 var _feet := {}
 var _clock := 0.0
@@ -43,6 +55,44 @@ var _trees: Array[Vector3] = []
 var _game: Node
 var _game_checked := false
 var _folk_buf: Array = []
+var _town_near_ear := Vector3.INF
+var _town_near_val := 0.0
+var _cut_stage := false
+var _cut_quiet := false
+
+
+## Lazy wrapper around Bed: loads the clip from town.bin only when the bed
+## actually becomes audible, keeping silent weather/night loops out of RAM.
+class LazyBed extends RefCounted:
+	var player: Node
+	var level := 0.0
+	var _bank: Bank
+	var _clip: String
+	var _bed: Bed
+
+	func _init(bank: Bank, clip: String, on: Node) -> void:
+		_bank = bank
+		_clip = clip
+		player = on
+
+	func set_level(loudness: float, dt: float, rate := 7.0, pitch := 1.0) -> void:
+		if _bed == null:
+			var target := db_to_linear(Bank.gain(loudness))
+			if target < 0.0005:
+				level = 0.0
+				return
+			_bed = Bed.new(_bank, _clip, player)
+		_bed.set_level(loudness, dt, rate, pitch)
+		level = _bed.level
+
+	func stop() -> void:
+		level = 0.0
+		if _bed != null: _bed.stop()
+
+	func release_if_silent() -> void:
+		if _bed != null and level == 0.0 and not player.playing:
+			player.stream = null
+			_bed = null
 
 
 func setup(of: Node) -> void:
@@ -54,21 +104,21 @@ func setup(of: Node) -> void:
 		var player := AudioStreamPlayer.new()
 		player.bus = Outdoors.BUS if row.get("outdoors", true) else &"World"
 		add_child(player)
-		_around[name] = Bed.new(sound.bank, row.clip, player)
+		_around[name] = LazyBed.new(sound.bank, row.clip, player)
 	if sound.bank.clips.has("crowd_near"):
 		var player: AudioStreamPlayer3D = sound.placed_player()
 		player.panning_strength = 0.45
 		add_child(player)
-		_crowd = Bed.new(sound.bank, "crowd_near", player)
+		_crowd = LazyBed.new(sound.bank, "crowd_near", player)
 	_music = AudioStreamPlayer.new()
 	_music.bus = &"Music"
 	add_child(_music)
 	var plan: Dictionary = sound.world.get("plan")
 	for a: Dictionary in plan.get("areas", []):
-		if a.kind == "water" and _source(sound.table.water, Vector3.ZERO): _sources[-1].box = a.box
+		if a.kind == "water" and _source(sound.table.water, Vector3.ZERO, true): _sources[-1].box = a.box
 		elif a.kind == "crowd": _crowd_areas.append(a)
 	for i in 2:
-		if _source(sound.table.lamp, Vector3(0, -900, 0)): _sources[-1].lamp = i
+		if _source(sound.table.lamp, Vector3(0, -900, 0), true): _sources[-1].lamp = i
 	for t: Dictionary in plan.get("trees", []):
 		var at := _v(t.at) + Vector3(0, 4.5, 0)
 		_trees.append(at)
@@ -104,10 +154,10 @@ static func _v(a: Variant) -> Vector3:
 	return a if a is Vector3 else Vector3(a[0], a[1], a[2])
 
 
-func _source(row: Dictionary, at: Vector3) -> bool:
+func _source(row: Dictionary, at: Vector3, dynamic := false) -> bool:
 	if not sound.bank.clips.has(row.clip): return false
 	var reach: float = float(row.reach)
-	_sources.append({
+	var s := {
 		"row": row,
 		"at": at,
 		"bed": null,
@@ -120,7 +170,23 @@ func _source(row: Dictionary, at: Vector3) -> bool:
 		"wind": float(row.get("wind", 0.0)),
 		"wall": float(row.get("wall", 9.0)),
 		"outdoors": bool(row.get("outdoors", true)),
-	})
+	}
+	_sources.append(s)
+	if dynamic:
+		_always_sources.append(s)
+	else:
+		var r := reach + 4.0
+		var x0: int = floori((at.x - r) * _INV_SRC_CELL) + 32768
+		var x1: int = floori((at.x + r) * _INV_SRC_CELL) + 32768
+		var z0: int = floori((at.z - r) * _INV_SRC_CELL) + 32768
+		var z1: int = floori((at.z + r) * _INV_SRC_CELL) + 32768
+		for cx in range(x0, x1 + 1):
+			var row_key: int = cx << 16
+			for cz in range(z0, z1 + 1):
+				var key := row_key + cz
+				var bucket: Variant = _source_grid.get(key)
+				if bucket != null: (bucket as Array).append(s)
+				else: _source_grid[key] = [s]
 	return true
 
 
@@ -135,17 +201,18 @@ func tick(delta: float) -> void:
 	var sky: Object = world.get("daylight")
 	var cover: float = sky.get("cover") if sky else 0.0
 	# Stone stays wet for a while after the rain.
-	wet = maxf(rain, move_toward(wet, 0.0, delta / 100.0))
+	if rain > 0.0 or wet > 0.0: wet = maxf(rain, move_toward(wet, 0.0, delta / 100.0))
 	wind = clampf(0.42 + 0.55 * _noise.get_noise_1d(_clock) + 0.3 * cover, 0.0, 1.0)
 	var ear: Vector3 = sound.ear
-	var cut := _cutscene_state(ear)
-	var stage: bool = cut.stage
-	var hush_town: bool = stage or cut.quiet
+	_update_cutscene_state(ear)
+	var stage: bool = _cut_stage
+	var hush_town: bool = stage or _cut_quiet
 	var near_town := 0.0 if hush_town else _town_near(ear)
 	var up := 0.0 if stage else clampf((ear.y - 3.0) / 9.0, 0.0, 1.0)
 	var busy := _busy(hour) * (1.0 - 0.5 * rain)
 	var stunned: float = sound.stunned
 	for name: String in _around:
+		var bed: LazyBed = _around[name]
 		var lvl := Bank.SILENT
 		match name:
 			"wind":
@@ -160,8 +227,9 @@ func tick(delta: float) -> void:
 			"rain_heavy": lvl = 28.0 + 35.0 * smoothstep(0.35, 1.0, rain) if rain > 0.35 and not stage else Bank.SILENT
 			"rain_roof": lvl = 30.0 + 22.0 * smoothstep(0.02, 0.8, rain) if rain > 0.02 and sound.inside and not stage else Bank.SILENT
 			"drips": lvl = 26.0 + 18.0 * wet if wet > 0.06 and rain < 0.4 and not stage else Bank.SILENT
-		_around[name].set_level(lvl - stunned, delta, 1.2)
-	_steady(hour, rain, delta)
+		if lvl <= Bank.SILENT and bed.level == 0.0 and not bed.player.playing: continue
+		bed.set_level(lvl - stunned, delta, 1.2)
+	_steady(hour, rain, delta, stage)
 	if not stage: _call(hour, rain, delta, near_town, hush_town)
 	_people(busy, delta, hush_town)
 	_play_music(delta)
@@ -170,7 +238,10 @@ func tick(delta: float) -> void:
 ## 1.0 inside the walled town / market districts, fading smoothly to 0.0 outside
 ## the walls so Stone Ford, country fields, and ridges have zero market hubbub.
 func _town_near(ear: Vector3) -> float:
-	var best := INF
+	if _town_near_ear != Vector3.INF and ear.distance_squared_to(_town_near_ear) < 4.0:
+		return _town_near_val
+	_town_near_ear = ear
+	var best_sq := INF
 	var has_urban := false
 	for a: Dictionary in _crowd_areas:
 		if float(a.get("most", 0)) < 5.0: continue
@@ -178,16 +249,20 @@ func _town_near(ear: Vector3) -> float:
 		var b: Array = a.box
 		var px := clampf(ear.x, float(b[0]), float(b[2]))
 		var pz := clampf(ear.z, float(b[1]), float(b[3]))
-		var d := Vector2(ear.x - px, ear.z - pz).length()
-		if d < best: best = d
+		var dx := ear.x - px
+		var dz := ear.z - pz
+		var d2 := dx * dx + dz * dz
+		if d2 < best_sq: best_sq = d2
 	if not has_urban:
-		return 1.0 - smoothstep(90.0, 210.0, sqrt(ear.x * ear.x + ear.z * ear.z))
-	return 1.0 - smoothstep(35.0, 145.0, best)
+		_town_near_val = 1.0 - smoothstep(90.0, 210.0, sqrt(ear.x * ear.x + ear.z * ear.z))
+	else:
+		_town_near_val = 1.0 - smoothstep(35.0, 145.0, sqrt(best_sq))
+	return _town_near_val
 
 
 ## Detects floating cutscene stages (placed high above the map, e.g. home dinner
 ## at ford_table or the truck/radio sets) and quiet intimate cutscenes.
-func _cutscene_state(ear: Vector3) -> Dictionary:
+func _update_cutscene_state(ear: Vector3) -> void:
 	var stage := ear.y > 500.0
 	var quiet := false
 	var g := _game_node()
@@ -199,7 +274,8 @@ func _cutscene_state(ear: Vector3) -> Dictionary:
 			if book is Dictionary:
 				var row: Dictionary = book.get(cin.get("id"), {})
 				if row.get("quiet", false): quiet = true
-	return {"stage": stage, "quiet": quiet}
+	_cut_stage = stage
+	_cut_quiet = quiet
 
 
 ## 0 at dead of night, 1 when the market is full.
@@ -215,10 +291,32 @@ static func _open(hours: Array, hour: float) -> bool:
 
 # Fires, leaves, water, trades. A player exists only while something can be
 # heard, and one ray a frame asks whether a wall is in the way.
-func _steady(hour: float, rain: float, delta: float) -> void:
+func _steady(hour: float, rain: float, delta: float, stage := false) -> void:
 	var ear: Vector3 = sound.ear
+	if stage:
+		if not _active_beds.is_empty():
+			var k := _active_beds.size() - 1
+			while k >= 0:
+				var s := _active_beds[k]
+				s.bed.set_level(Bank.SILENT, delta, 2.5)
+				if s.bed.level == 0.0:
+					s.bed.player.queue_free()
+					s.bed = null
+					_active_beds.remove_at(k)
+				k -= 1
+		return
 	if _turn % 30 == 0: _nearest_lamps(ear, hour)
-	var count := _sources.size()
+	if _src_ear == Vector3.INF or ear.distance_squared_to(_src_ear) > 9.0:
+		_src_ear = ear
+		_nearby_sources.clear()
+		_nearby_sources.append_array(_always_sources)
+		var key: int = ((floori(ear.x * _INV_SRC_CELL) + 32768) << 16) + (floori(ear.z * _INV_SRC_CELL) + 32768)
+		var bucket: Variant = _source_grid.get(key)
+		if bucket != null:
+			for s: Dictionary in (bucket as Array): _nearby_sources.append(s)
+		for s: Dictionary in _active_beds:
+			if not _nearby_sources.has(s): _nearby_sources.append(s)
+	var count := _nearby_sources.size()
 	if count == 0:
 		_turn += 1
 		return
@@ -226,7 +324,7 @@ func _steady(hour: float, rain: float, delta: float) -> void:
 	var stunned: float = sound.stunned
 	var inside: bool = sound.inside
 	for i in count:
-		var s := _sources[i]
+		var s := _nearby_sources[i]
 		if s.has("box"):
 			var b: Array = s.box
 			s.at = Vector3(clampf(ear.x, b[0], b[2]), -1.2, clampf(ear.z, b[1], b[3]))
@@ -247,6 +345,7 @@ func _steady(hour: float, rain: float, delta: float) -> void:
 			var player: AudioStreamPlayer3D = sound.placed_player()
 			add_child(player)
 			s.bed = Bed.new(sound.bank, s.row.clip, player)
+			if not _active_beds.has(s): _active_beds.append(s)
 		if s.bed == null: continue
 		if i == ray_i and away_sq > 2.25: s.behind = sound.behind_wall(s.at)
 		var player: AudioStreamPlayer3D = s.bed.player
@@ -256,6 +355,7 @@ func _steady(hour: float, rain: float, delta: float) -> void:
 		if s.bed.level == 0.0 and away_sq > s.reach_sq:
 			player.queue_free()
 			s.bed = null
+			_active_beds.erase(s)
 	_turn += 1
 
 
@@ -271,18 +371,33 @@ func _nearest_lamps(ear: Vector3, hour: float) -> void:
 	var best1_sq := reach_sq
 	var at0 := Vector3(0, -900, 0)
 	var at1 := Vector3(0, -900, 0)
-	for l: Dictionary in lamps:
-		var d2: float = (l.at as Vector3).distance_squared_to(ear)
-		if d2 >= best1_sq or lights.burning(l, hour) <= 0.5: continue
-		if d2 < best0_sq:
-			best1_sq = best0_sq
-			at1 = at0
-			best0_sq = d2
-			at0 = l.at
-		else:
-			best1_sq = d2
-			at1 = l.at
-	for s in _sources:
+	var g := _game_node()
+	if g != null and g.has_method("lamps_near"):
+		for idx: int in g.lamps_near(ear, reach):
+			var l: Dictionary = lamps[idx]
+			var d2: float = (l.at as Vector3).distance_squared_to(ear)
+			if d2 >= best1_sq or lights.burning(l, hour) <= 0.5: continue
+			if d2 < best0_sq:
+				best1_sq = best0_sq
+				at1 = at0
+				best0_sq = d2
+				at0 = l.at
+			else:
+				best1_sq = d2
+				at1 = l.at
+	else:
+		for l: Dictionary in lamps:
+			var d2: float = (l.at as Vector3).distance_squared_to(ear)
+			if d2 >= best1_sq or lights.burning(l, hour) <= 0.5: continue
+			if d2 < best0_sq:
+				best1_sq = best0_sq
+				at1 = at0
+				best0_sq = d2
+				at0 = l.at
+			else:
+				best1_sq = d2
+				at1 = l.at
+	for s in _always_sources:
 		if s.has("lamp"): s.at = at0 if s.lamp == 0 else at1
 
 
@@ -318,40 +433,69 @@ func _call(hour: float, rain: float, delta: float, near_town := 1.0, hush_town :
 # The murmur is the sum of who is really there, from where they are.
 func _people(busy: float, delta: float, hush_town := false) -> void:
 	if hush_town:
-		if _crowd != null: _crowd.set_level(Bank.SILENT, delta, 2.0)
+		if _crowd != null and (_crowd.level > 0.0 or _crowd.player.playing): _crowd.set_level(Bank.SILENT, delta, 2.0)
 		return
 	var ear: Vector3 = sound.ear
-	var folk := _folk()
-	var power := 0.0
-	var middle := Vector3.ZERO
-	if folk.is_empty():
-		# Nobody to count: the plan says where people gather and how many.
-		for a: Dictionary in _crowd_areas:
-			var p := Vector3(clampf(ear.x, a.box[0], a.box[2]), 1.6, clampf(ear.z, a.box[1], a.box[3]))
-			var here: float = a.most * busy * pow(10.0, (TALK - Bank.spread(maxf(p.distance_to(ear), 5.0))) / 10.0) / 3.0
-			power += here
-			middle += p * here
-	else:
-		var nearby := 0
-		for who: Node3D in folk:
-			if not who.visible: continue
-			var pos := who.global_position
-			var d2 := pos.distance_squared_to(ear)
-			if d2 > 3600.0 or who.is_in_group("watch"): continue
-			nearby += 1
-			var here := pow(10.0, (TALK - Bank.spread(maxf(sqrt(d2), 2.5))) / 10.0) / 3.0
-			power += here
-			middle += (pos + Vector3(0, 1.6, 0)) * here
-		if walkers: _step_all(folk, ear)
-		# One, two or three people (like the Tian family at home) do not make a crowd.
-		if nearby < 4: power = 0.0
-	var level := 10.0 * log(power) / log(10.0) if power > 1.0 else Bank.SILENT
-	# One or two people do not make a crowd.
-	if level < 26.0: level = Bank.SILENT
+	var g := _game_node()
+	_crowd_clock += delta
+	if _crowd_clock >= 0.10:
+		_crowd_clock = 0.0
+		var power := 0.0
+		var middle := Vector3.ZERO
+		if g != null and g.has_method("around"):
+			var nearby := 0
+			for who: Node3D in g.around(ear, 60.0):
+				if not who.visible or who.is_in_group("watch"): continue
+				var pos := who.global_position
+				var d2 := pos.distance_squared_to(ear)
+				if d2 > 3600.0: continue
+				nearby += 1
+				var here := pow(10.0, (TALK - Bank.spread(maxf(sqrt(d2), 2.5))) / 10.0) / 3.0
+				power += here
+				middle += (pos + Vector3(0, 1.6, 0)) * here
+			# One, two or three people (like the Tian family at home) do not make a crowd.
+			if nearby < 4: power = 0.0
+		else:
+			var folk := _folk()
+			if folk.is_empty():
+				# Nobody to count: the plan says where people gather and how many.
+				for a: Dictionary in _crowd_areas:
+					var p := Vector3(clampf(ear.x, a.box[0], a.box[2]), 1.6, clampf(ear.z, a.box[1], a.box[3]))
+					var here: float = a.most * busy * pow(10.0, (TALK - Bank.spread(maxf(p.distance_to(ear), 5.0))) / 10.0) / 3.0
+					power += here
+					middle += p * here
+			else:
+				var nearby := 0
+				for who: Node3D in folk:
+					if not who.visible or who.is_in_group("watch"): continue
+					var pos := who.global_position
+					var d2 := pos.distance_squared_to(ear)
+					if d2 > 3600.0: continue
+					nearby += 1
+					var here := pow(10.0, (TALK - Bank.spread(maxf(sqrt(d2), 2.5))) / 10.0) / 3.0
+					power += here
+					middle += (pos + Vector3(0, 1.6, 0)) * here
+				if nearby < 4: power = 0.0
+		var level := 10.0 * log(power) / log(10.0) if power > 1.0 else Bank.SILENT
+		# One or two people do not make a crowd.
+		if level < 26.0: level = Bank.SILENT
+		_crowd_target_lvl = level
+		_crowd_has_mid = power > 1.0
+		if _crowd_has_mid: _crowd_target_mid = middle / power
+	if walkers:
+		_step_clock += delta
+		if _step_clock >= 0.05:
+			_step_clock = 0.0
+			if g != null and g.has_method("around"):
+				_step_all(g.around(ear, 22.0), ear)
+			else:
+				var folk := _folk()
+				if not folk.is_empty(): _step_all(folk, ear)
 	if _crowd == null: return
-	if power > 1.0: _crowd.player.global_position = _crowd.player.global_position.lerp(middle / power, 1.0 - exp(-delta * 2.0))
+	if _crowd_target_lvl <= Bank.SILENT and _crowd.level == 0.0 and not _crowd.player.playing: return
+	if _crowd_has_mid: _crowd.player.global_position = _crowd.player.global_position.lerp(_crowd_target_mid, 1.0 - exp(-delta * 2.0))
 	_crowd.player.bus = Outdoors.BUS if sound.inside else &"World"
-	_crowd.set_level(level - (6.0 if sound.inside else 0.0) - sound.stunned, delta, 1.5)
+	_crowd.set_level(_crowd_target_lvl - (6.0 if sound.inside else 0.0) - sound.stunned, delta, 1.5)
 
 
 func _game_node() -> Node:
@@ -411,6 +555,12 @@ func _step_all(folk: Array, ear: Vector3) -> void:
 		var cue := ("boot_" if boots else "step_") + under
 		if not sound.table.cues.has(cue): cue = "boot_stone" if boots else "step_stone"
 		sound.play(cue, at, sound.table.cues[cue].level - 5.0 + 5.0 * clampf(pace - 1.0, 0.0, 2.0))
+	if _feet.size() > 32 and _turn % 60 == 0:
+		var stale: Array = []
+		for id: int in _feet:
+			if not is_instance_id_valid(id) or (Vector3(_feet[id][0]).distance_squared_to(ear) > 625.0):
+				stale.append(id)
+		for id: int in stale: _feet.erase(id)
 
 
 # Almost always nothing. A phrase when the mood turns, and in calm hours one

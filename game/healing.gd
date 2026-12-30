@@ -38,10 +38,32 @@ const CARERS := {"ning": ["Could you have a look at this wound?", 0.5], "lan": [
 var game: Node3D
 var _fed := -99.0
 var _tired_warned := 0
+var _spot_world: Node3D
+var _su_closet_cached := false
+var _su_closet_val: Variant = null
+var _tea_cached := false
+var _tea_val: Variant = null
+var _inn_cached := false
+var _inn_val: Variant = null
+var _food_cached := false
+var _food_val: Variant = null
+var _bed_cached := false
+var _bed_farm := false
+var _bed_val: Variant = null
 
 
 func _init(of: Node3D) -> void:
 	game = of
+
+
+func _check_world_cache() -> void:
+	if _spot_world == game.world: return
+	_spot_world = game.world
+	_su_closet_cached = false
+	_tea_cached = false
+	_inn_cached = false
+	_food_cached = false
+	_bed_cached = false
 
 
 func missing() -> float:
@@ -51,10 +73,13 @@ func missing() -> float:
 ## What the quick key uses: the least that makes him whole, or else the most.
 ## Presents are only eaten by choice.
 func best() -> String:
-	var mine: Array = ["bun", "ration", "medicine", "medkit"].filter(func(i: String) -> bool: return game.state.has(i))
-	if mine.is_empty(): return ""
-	for i: String in mine: if USE[i][0] >= missing(): return i
-	return mine[-1]
+	var need := missing()
+	var last := ""
+	for i: String in ["bun", "ration", "medicine", "medkit"]:
+		if not game.state.has(i): continue
+		if USE[i][0] >= need: return i
+		last = i
+	return last
 
 
 # Separate from using supplies out of the bag. Only the heal
@@ -149,8 +174,12 @@ func su_closet_open() -> bool:
 
 ## Upstairs quiet corner against the back wall of Su Yin's teahouse.
 func su_closet_at() -> Variant:
-	if game.state.place != "lingzhou" or game.world.place("teahouse").is_empty(): return null
-	return game.spot("teahouse", [-5.2, 3.9, -3.3], false)
+	_check_world_cache()
+	if not _su_closet_cached:
+		_su_closet_cached = true
+		if game.state.place != "lingzhou" or game.world.place("teahouse").is_empty(): _su_closet_val = null
+		else: _su_closet_val = game.spot("teahouse", [-5.2, 3.9, -3.3], false)
+	return _su_closet_val
 
 
 func at_su_closet() -> bool:
@@ -182,23 +211,32 @@ func su_closet_move(item: String, into: bool) -> void:
 
 
 func tea_at() -> Variant:
-	if not game.world.place("teahouse").is_empty():
-		return game.spot("teahouse", [0.0, 0.36, -1.8], false)
-	if not game.world.place("tea_rooms").is_empty():
-		return game.spot("tea_rooms", [0.0, 0.36, 0.0], false)
-	return null
+	_check_world_cache()
+	if not _tea_cached:
+		_tea_cached = true
+		if not game.world.place("teahouse").is_empty():
+			_tea_val = game.spot("teahouse", [0.0, 0.36, -1.8], false)
+		elif not game.world.place("tea_rooms").is_empty():
+			_tea_val = game.spot("tea_rooms", [0.0, 0.36, 0.0], false)
+		else:
+			_tea_val = null
+	return _tea_val
 
 
 func inn_at() -> Variant:
-	if not game.world.place("inn").is_empty():
-		return game.spot("inn", [0.0, 0.36, -1.8], false)
-	return null
+	_check_world_cache()
+	if not _inn_cached:
+		_inn_cached = true
+		_inn_val = game.spot("inn", [0.0, 0.36, -1.8], false) if not game.world.place("inn").is_empty() else null
+	return _inn_val
 
 
 func food_store_at() -> Variant:
-	if not game.world.place("shop_a_001").is_empty():
-		return game.spot("shop_a_001", [0.0, 0.36, 1.8], false)
-	return null
+	_check_world_cache()
+	if not _food_cached:
+		_food_cached = true
+		_food_val = game.spot("shop_a_001", [0.0, 0.36, 1.8], false) if not game.world.place("shop_a_001").is_empty() else null
+	return _food_val
 
 
 func drink_tea(at_su := false) -> bool:
@@ -350,17 +388,29 @@ func bed(at: Vector3) -> Variant:
 	if game.at_home() and game.state.tier > 0: return game.home_at()
 	if su_closet_open():
 		var closet: Variant = su_closet_at()
-		if closet != null and absf(closet.y - at.y) < 1.5 and Vector2(closet.x - at.x, closet.z - at.z).length() < 2.6: return closet
-	var farm: Dictionary = game.world.place("farm_house")
-	if farm.is_empty():
-		# Elsewhere it is the bed that he woke in, if the place gives him one.
-		var own: Dictionary = game.world.site.get("bed", {})
-		if own.is_empty(): return null
-		var there: Vector3 = game.spot(own.place, own.off)
-		return there if absf(there.y - at.y) < 1.5 and Vector2(there.x - at.x, there.z - at.z).length() < 2.6 else null
-	if not game.state.know("zhou.fed"): return null
-	var kang: Vector3 = game.spot("farm_house", [1.6, 0, -0.6])
-	return kang if absf(kang.y - at.y) < 1.5 and Vector2(kang.x - at.x, kang.z - at.z).length() < 2.6 else null
+		if closet != null and absf(closet.y - at.y) < 1.5:
+			var cdx: float = closet.x - at.x
+			var cdz: float = closet.z - at.z
+			if cdx * cdx + cdz * cdz < 6.76: return closet
+	_check_world_cache()
+	if not _bed_cached:
+		_bed_cached = true
+		var farm: Dictionary = game.world.place("farm_house")
+		if farm.is_empty():
+			_bed_farm = false
+			var own: Dictionary = game.world.site.get("bed", {})
+			_bed_val = game.spot(own.place, own.off) if not own.is_empty() else null
+		else:
+			_bed_farm = true
+			_bed_val = game.spot("farm_house", [1.6, 0, -0.6])
+	if _bed_val == null: return null
+	if _bed_farm and not game.state.know("zhou.fed"): return null
+	var there: Vector3 = _bed_val
+	if absf(there.y - at.y) < 1.5:
+		var dx: float = there.x - at.x
+		var dz: float = there.z - at.z
+		if dx * dx + dz * dz < 6.76: return there
+	return null
 
 
 ## What somebody can be asked for by a man who is hurt or needs tea.

@@ -14,6 +14,7 @@ const HOUSE := Vector3(1.62, 1.50, 1.70)
 const LIFT := 0.7
 const BEFORE := 0.52
 const HIGH := 0.72
+const _INV_CELL := 1.0 / 16.0
 
 var game: Node3D
 ## {at, yaw, body: who lies in it or null, node, solid}. The first are those of
@@ -21,6 +22,9 @@ var game: Node3D
 var rows: Array[Dictionary] = []
 ## The one in his arms.
 var borne := {}
+var _grid: Dictionary[int, Array] = {}
+var _with_body: Array[Dictionary] = []
+var _last_stashes := -1
 
 
 func setup(of: Node3D) -> void:
@@ -31,7 +35,32 @@ func setup(of: Node3D) -> void:
 		if l.get("bare", false): continue
 		var out := Vector3(sin(l.yaw), 0, cos(l.yaw))
 		var at: Vector3 = l.at - out * 5.9 + Vector3(out.z, 0, -out.x) * 1.7 + Vector3(0, l.height, 0)
-		if not rows.any(func(r: Dictionary) -> bool: return r.at.distance_to(at) < 5.0): _add(at, l.yaw)
+		var clash := false
+		for r: Dictionary in rows:
+			if (r.at as Vector3).distance_squared_to(at) < 25.0:
+				clash = true
+				break
+		if not clash: _add(at, l.yaw)
+
+
+func _cell_key(at: Vector3) -> int:
+	return ((floori(at.x * _INV_CELL) + 32768) << 16) + (floori(at.z * _INV_CELL) + 32768)
+
+
+func _grid_add(r: Dictionary) -> void:
+	var key := _cell_key(r.at)
+	r.cell = key
+	var bucket: Variant = _grid.get(key)
+	if bucket != null: (bucket as Array).append(r)
+	else: _grid[key] = [r]
+
+
+func _grid_move(r: Dictionary, old_key: int) -> void:
+	var new_key := _cell_key(r.at)
+	if new_key == old_key: return
+	var old_b: Variant = _grid.get(old_key)
+	if old_b != null: (old_b as Array).erase(r)
+	_grid_add(r)
 
 
 func _add(at: Vector3, yaw: float) -> void:
@@ -55,13 +84,17 @@ func _add(at: Vector3, yaw: float) -> void:
 		look.scale = Vector3.ONE * LARGE
 		look.name = "look"
 		node.add_child(look)
-	rows.append({"at": at, "yaw": yaw, "body": null, "node": node, "solid": shape, "house": false})
+	var row := {"at": at, "yaw": yaw, "body": null, "node": node, "solid": shape, "house": false, "idx": rows.size(), "cell": 0}
+	rows.append(row)
+	_grid_add(row)
 
 
 func _put(r: Dictionary, at: Vector3, yaw: float) -> void:
 	var was: Vector3 = r.at
+	var old_key: int = int(r.cell)
 	r.at = at
 	r.yaw = yaw
+	_grid_move(r, old_key)
 	r.node.transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	if is_instance_valid(r.body): r.body.global_position = at
 	game.watch.moved(was, at)
@@ -70,16 +103,35 @@ func _put(r: Dictionary, at: Vector3, yaw: float) -> void:
 ## The evidence of the watch stays where it is.
 func fixed(r: Dictionary) -> bool:
 	var kept: Dictionary = game.state.evidence
-	return not kept.is_empty() and kept.at.distance_to(r.at) < 1.0
+	return not kept.is_empty() and (kept.at as Vector3).distance_squared_to(r.at) < 1.0
+
+
+func near(at: Vector3, radius: float) -> Array:
+	var out: Array = []
+	var x0: int = floori((at.x - radius) * _INV_CELL) + 32768
+	var x1: int = floori((at.x + radius) * _INV_CELL) + 32768
+	var z0: int = floori((at.z - radius) * _INV_CELL) + 32768
+	var z1: int = floori((at.z + radius) * _INV_CELL) + 32768
+	for cx in range(x0, x1 + 1):
+		var row_key: int = cx << 16
+		for cz in range(z0, z1 + 1):
+			var bucket: Variant = _grid.get(row_key + cz)
+			if bucket == null: continue
+			for r: Dictionary in (bucket as Array):
+				var rat: Vector3 = r.at
+				if absf(rat.x - at.x) < radius and absf(rat.z - at.z) < radius and absf(rat.y - at.y) < radius:
+					out.append(r)
+	return out
 
 
 func nearest(at: Vector3, reach: float) -> Dictionary:
 	var best := {}
-	for r in rows:
+	var best_sq := reach * reach
+	for r: Dictionary in near(at, reach):
 		if is_same(r, borne): continue
-		var d: float = r.at.distance_to(at)
-		if d < reach:
-			reach = d
+		var d2: float = (r.at as Vector3).distance_squared_to(at)
+		if d2 < best_sq:
+			best_sq = d2
 			best = r
 	return best
 
@@ -155,12 +207,21 @@ func climb_in(r: Dictionary) -> void:
 
 
 func tick() -> void:
-	if Engine.get_physics_frames() % 20 == 0: for r in rows: _grow(r)
-	for r in rows:
-		if r.body != null and (not is_instance_valid(r.body) or r.body.up()): r.body = null
+	var stashes_n: int = game.state.stashes.size()
+	if stashes_n != _last_stashes:
+		_last_stashes = stashes_n
+		for r in rows: _grow(r)
+	if not _with_body.is_empty():
+		var k := _with_body.size() - 1
+		while k >= 0:
+			var r := _with_body[k]
+			if r.body == null or not is_instance_valid(r.body) or r.body.up():
+				r.body = null
+				_with_body.remove_at(k)
+			k -= 1
 	if borne.is_empty(): return
 	var p: Node3D = game.player
-	if p.gone or not p.doing in ["", "lift"]:
+	if p.gone or not (p.doing == "" or p.doing == "lift"):
 		put_down(true)
 		return
 	var yaw: float = p.person.global_rotation.y
@@ -171,12 +232,14 @@ func tick() -> void:
 
 func stow(r: Dictionary, who: Node3D) -> void:
 	r.body = who
+	if not _with_body.has(r): _with_body.append(r)
 	who.global_position = r.at
 
 
 func take_out(r: Dictionary) -> void:
 	var who: Variant = r.body
 	r.body = null
+	_with_body.erase(r)
 	if not is_instance_valid(who): return
 	var row: Dictionary = game.bodies.row_of(who)
 	if not row.is_empty(): row.hidden = false
@@ -197,6 +260,7 @@ const KEEPS := ["rounds", "pistol", "bolt", "sword", "spear", "crossbow", "flash
 
 
 func number(r: Dictionary) -> int:
+	if r.has("idx"): return int(r.idx)
 	for i in rows.size(): if is_same(rows[i], r): return i
 	return -1
 
@@ -210,6 +274,8 @@ func found_house(r: Dictionary) -> bool:
 	for item: String in FOUND: if not game.state.has(item, FOUND[item]): return false
 	for item: String in FOUND: game.state.give(item, -FOUND[item])
 	game.state.stashes[number(r)] = {}
+	_grow(r)
+	_last_stashes = game.state.stashes.size()
 	game.cues.play("build")
 	game.note("Safehouse ready. It is marked with a green house on your maps.")
 	return true
@@ -241,10 +307,19 @@ func move(r: Dictionary, item: String, into: bool) -> void:
 # --------------------------------------------------------------------- saves
 
 func pack() -> Array:
-	return rows.map(func(r: Dictionary) -> Array: return [r.at if not is_same(r, borne) else game.player.global_position, r.yaw, r.body.id if is_instance_valid(r.body) else -1])
+	var out: Array = []
+	out.resize(rows.size())
+	for i in rows.size():
+		var r := rows[i]
+		out[i] = [r.at if not is_same(r, borne) else game.player.global_position, r.yaw, r.body.id if is_instance_valid(r.body) else -1]
+	return out
 
 
 func unpack(data: Array, people: Dictionary) -> void:
+	_with_body.clear()
 	for i in mini(data.size(), rows.size()):
-		if rows[i].at.distance_to(data[i][0]) > 0.05: _put(rows[i], data[i][0], data[i][1])
-		rows[i].body = people.get(data[i][2])
+		if (rows[i].at as Vector3).distance_squared_to(data[i][0]) > 0.0025: _put(rows[i], data[i][0], data[i][1])
+		var who: Variant = people.get(data[i][2])
+		rows[i].body = who
+		if who != null: _with_body.append(rows[i])
+	_last_stashes = -1
