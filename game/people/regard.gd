@@ -97,15 +97,15 @@ func _row(id: String) -> Dictionary:
 
 
 func _may(id: String, what: String) -> bool:
-	if what in ["chat","flirt","gift"]: return visits._beyond(id, "gesture")
-	if what in ["perk", "sorry"]: return int(_row(id).get(what + "_day", -1)) != game.state.day
+	if what in ["chat", "gift"]: return visits._beyond(id, "gesture")
+	if what in ["flirt", "perk", "sorry"]: return int(_row(id).get(what + "_day", -1)) != game.state.day
 	return game.state.elapsed - float(_row(id).get(what, -1e9)) > AGAIN
 
 
 func _did(id: String, what: String) -> void:
 	_row(id)[what] = game.state.elapsed
-	if what in ["chat","flirt","gift"]: visits.mark(id, "gesture")
-	if what in ["perk","sorry"]: _row(id)[what + "_day"] = game.state.day
+	if what in ["chat", "gift"]: visits.mark(id, "gesture")
+	if what in ["flirt", "perk", "sorry"]: _row(id)[what + "_day"] = game.state.day
 
 
 func move(id: String, by: int) -> void:
@@ -162,7 +162,7 @@ func menu(id: String, line: String) -> void:
 		if loved(id): out.append({"say": "Kiss her", "act": _kiss.bind(id)})
 		if loved(id) and may_stay(): out.append({"say": "Stay the night", "act": _stay.bind(id)})
 		if _may(id, "chat"): out.append({"say": "Talk for a while", "act": _chat.bind(id)})
-		if open(id) and not loved(id) and not game.state.know(id + ".friend") and visits.chapter(id) >= 2 and _may(id, "flirt") and not (id == "qing" and not game.state.know("qing.with")): out.append({"say": "Flirt", "act": _flirt.bind(id)})
+		if open(id) and not loved(id) and not game.state.know(id + ".friend") and _may(id, "flirt") and not (id == "qing" and not game.state.know("qing.with")): out.append({"say": "Flirt", "act": _flirt.bind(id)})
 		if row.has("perk") and (open(id) or not row.has("after")) and (loved(id) or n >= int(row.perk.get("from", 99))) and _may(id, "perk"): out.append({"say": row.perk.say, "act": _perk.bind(id)})
 		for other: String in loves():
 			if loved(id) and other != id and not game.state.know("told.%s.%s" % [id, other]): out.append({"say": "Tell her about %s" % _name(other), "act": _tell.bind(id, other)})
@@ -193,7 +193,11 @@ func _chat(id: String) -> void:
 
 func _flirt(id: String) -> void:
 	_did(id, "flirt")
-	menu(id, book[id].flirt[2 if visits.chapter(id) >= 3 else 1])
+	var ch: int = visits.chapter(id)
+	if much(id) < 1 + 2 * ch: move(id, 1)
+	var lines: Array = book[id].flirt
+	var tier: int = 0 if ch == 0 else (2 if ch >= 3 else 1)
+	menu(id, lines[mini(tier, lines.size() - 1)])
 
 
 func _give(id: String, item: String) -> void:
