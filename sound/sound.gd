@@ -57,7 +57,6 @@ var _wall_dirs: Array[Vector3] = []
 var _was_muted := false
 var _evict_clock := 0.0
 var _echo_dirty := true
-var _last_muffle := -1.0
 
 
 func _ready() -> void:
@@ -120,10 +119,7 @@ func update(eye: Transform3D, delta: float) -> void:
 		_echo_dirty = true
 	inside = world != null and world.has_method("indoors") and world.indoors(ear)
 	if stunned > 0.0: stunned = move_toward(stunned, 0.0, delta * 7.0)
-	var want_muffle := 0.62 if inside else 0.0
-	if absf(want_muffle - _last_muffle) > 0.001 or _last_muffle < 0.0:
-		Outdoors.muffle(want_muffle, delta, 5.0)
-		_last_muffle = lerpf(_last_muffle if _last_muffle >= 0.0 else want_muffle, want_muffle, 1.0 - exp(-delta * 5.0))
+	Outdoors.muffle(0.62 if inside else 0.0, delta, 5.0)
 	_listen_to_walls(delta)
 	if not _later.is_empty():
 		var i := _later.size() - 1

@@ -1,11 +1,116 @@
 # Session log
 
-## 2026-12-30 — Neon integration gate
+## 2026-12-30 — Neon integration fixes and verification
 
-Combined GPU/world 6a7268f, people/watch/riding a85315a and gameplay/UI/audio
-c4df9b5 on 78bc71c. The three full patches against the base match the staged
-merge byte for byte across 59 disjoint files. No conflicts or whitespace errors.
-Reviewing lifecycle, gameplay and frame timing together before handoff.
+Merged 6a7268f, a85315a and c4df9b5 on 78bc71c in f685cd5. The three
+patches matched the staged merge byte for byte across 59 disjoint files.
+The coordinator owns promotion to main.
+
+- World. A first Metal comparison showed dimmer market shops with the smaller
+  light pool. Restored 14/20/40/64 lights and the 62–78 m fade, keeping the
+  smaller shadow budget and dual paraboloids. Moon, fill, lantern power,
+  shell mask, Stone Ford placements, gameplay reach and goggles retain their
+  existing values. A sky time jump uses Quality because Realtime forces a
+  256 px radiance map. Corrected the initial terrain shadow state. Only use
+  desktop plain meshes when both files exist. The four tall corner towers
+  stay on their original meshes. Door and collision nodes remain separate.
+  The kit drops face arrays after building shapes and can regenerate them
+  from solid meshes. Teardown clears cached meshes and materials.
+- People. Dismissal removes the guard from both lists and the watch group
+  before an actor walks away. A mind change cannot re-enlist that actor.
+  Kept full exposure tests during a hunt and regular checks for a downed
+  partner. Refresh facing on new paths and jumps, refresh held poses across
+  actions, and recheck stationary offscreen actors every 12 frames. Let
+  reverse speed settle after dismount and let distant horses finish falling.
+- Game, UI and sound. Discovery now skips only an unchanged position. Keep
+  idle HUD refresh bounded to 0.1 s plus frame rounding and compare the
+  actual prompt list. Refresh combat objectives immediately and keep the
+  minimap's periodic refresh. Let indoor muffling interpolate each frame.
+  Tests exercise dismissal, distant falls, reverse movement and live access
+  to the cached teahouse room by bond or love.
+
+### Apple M2, Godot 4.7.2 Forward+ Metal 4
+
+Two local source snapshots, same imported assets, real Lingzhou, seed 821,
+87 guards and 64 civilians at entry. Fixed 60 Hz simulation with VSync off,
+1280×720 window, 0.5 internal scale, Dummy audio. Lessons off. Market near
+(38, 0, 1), yaw π/2. After 6.5 simulated seconds, 84 warmup and 180 measured
+frames per view. Night at 22h and the NW tower use Medium. Headless tests
+also ran on this fanless machine. Timings are directional single runs.
+Wall time includes presentation. Primitive counts are Godot totals, a
+proxy for triangle load. VRAM is Godot video memory on unified memory.
+
+| View | Wall ms/frame | Draws/frame | Primitives M | Video MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Medium | 18.00 → 10.87 | 2271 → 1811 | 4.85 → 3.24 | 1910 → 1495 |
+| High | 25.59 → 15.75 | 3046 → 1963 | 9.60 → 4.13 | 1925 → 1530 |
+| Low | 12.81 → 8.95 | 2135 → 1616 | 4.00 → 2.02 | 1889 → 1486 |
+| Night | 24.94 → 14.08 | 2802 → 1939 | 7.71 → 4.04 | 1931 → 1509 |
+| NW tower | 9.04 → 5.11 | 678 → 623 | 1.34 → 1.09 | 1938 → 1497 |
+
+Medium averages in ms per frame. TIME_PROCESS 17.04 → 16.91, viewport
+render CPU 1.64 → 1.19. Microsecond timers wrapped main physics
+1.72 → 1.14 and all Person processing 1.04 → 1.03 (combined 2.75 → 2.16).
+Watch 0.272 → 0.196 and crowd 0.297 → 0.116 are inside physics.
+Sound process 0.488 → 0.154. HUD and minimap draw signals per 180 idle
+frames went from 180/59 to 26/23. AudioStreamWAV data held in the bank
+fell from 26.44 MiB to zero on entry and to 6.25 MiB in the market.
+
+First scene ready 9.450 → 9.825 s. The second build in the same process
+cost 7.585 → 9.469 s as the assets are now released. Both builds drew
+Lingzhou with no missing city meshes. After leaving audio, freeing world
+and scene and waiting 20 frames, video memory was 1403 → 543 MiB
+(first cycle) and 1430 → 561 MiB (second cycle). Medium MEMORY_STATIC
+505.7 → 463.9 MiB. Peak RSS over both cycles via /usr/bin/time -l was
+1661 → 1662 MiB. No Metal fence timeouts. Both revisions emitted the
+same one ParticlesShaderRD and shader RID diagnostic on engine shutdown.
+
+The table uses the final source and a repeat of the baseline. An earlier
+pair before the cart reach fix measured Medium wall time 20.39 → 16.67 ms,
+video memory 1906 → 1492 MiB and peak RSS 1362 → 1318 MiB. Display pacing,
+system memory pressure and concurrent tests varied. Avoid projecting
+precise speedups or resident-memory savings from these samples.
+
+Godot's viewport reported zero GPU time and RenderingDevice exposed no
+usable GPU timestamp pairs. An Instruments trace could not be exported
+under local disk pressure. GPU-only latency remains unmeasured. The
+wall times above include CPU time and display pacing.
+
+### Street failures and verification
+
+A focused reproduction on 78bc71c gave the same three real-city street
+failures as the first merged run. The closet test approached from outside
+the teahouse. Use the building's local direction to approach from inside.
+The chest test snapped back to the near side of the wall. Stand 2.2 m
+away without snapping and require an actual obstruction in use range.
+On the real map both eye and chest rays hit the wall at x=42.18, while
+both lane-side rays were clear. No change to wall blocking.
+
+The cart itself intercepted the hay ray over 2 m from the mark. At the
+rear the player stood 2.53 m from its centre, past the 2.4 m selection
+limit. Tag just the matching collision shape in a batch of props and
+adjust selection weight only for hay carts. Both maps now test the prompt.
+The kit test also freed an unused ground shape on each water crossing,
+eliminating five leaked Jolt shapes.
+
+- Greybox via tests/check.sh, including corrected watch and street reruns.
+  Place 4 checks, slice 17, watch 62, street 125, budget 3, eli 33,
+  traveller 86, body 38, fight 188, riding 163, social 39, flow 374,
+  guide 59, saves 30, regard 180, breakin 33, arms 57, practice 17,
+  perches 64. The first watch run had a new test dismiss the guard before
+  checking its hit arrow. The final order checks the arrow first.
+- Real world via PLACE=world passed place 4 checks, watch 65, street 125,
+  budget 3 and perches 64.
+  Extra game_places scenarios _there, _refused, _saved and _back passed
+  32 checks, including place-specific save data and extinguished lamps.
+- Standalone headless kit_test 116 types, people OK, sound_town 39 checks
+  including live-bed continuity, idle effect eviction and byte-identical
+  reload. Stone Ford and dinner quieting passed. These are automated
+  audio checks, without a subjective listening pass.
+- Real-world headless runs still report one dummy shader RID at shutdown,
+  also present in the baseline probe. No script exceptions in the final
+  suites. The separate hours, ghost and campaign known failures were
+  outside this run. Hosted checks run on PR or manual dispatch.
 
 ## 2026-12-30 — Nights one can see in
 

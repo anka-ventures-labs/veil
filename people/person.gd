@@ -285,6 +285,7 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
+	_chosen_held = ""
 	if _flow and not dead and _flow.owns(name_):
 		# V25 owns its pose and clock, including recovery. The old whole-body
 		# clip player remains available for ordinary navigation and story use.
@@ -1437,6 +1438,7 @@ func _process(delta: float) -> void:
 	if _act_left > 0.0 and _strike_time < 0.0:
 		_act_left -= delta
 		if _act_left <= 0.0:
+			_chosen_held = ""
 			var done: String = _act
 			_act = ""
 			_over = {}
@@ -1473,7 +1475,8 @@ func _process(delta: float) -> void:
 	var idle_now: bool = _velocity.x == 0.0 and _velocity.z == 0.0
 	# Fast-path: stationary distant NPCs already known off-screen skip transform & frustum math
 	# until the camera moves/rotates or the NPC starts moving.
-	if _off_cam_id == _cam_turn_id and idle_now and not dead:
+	# Recheck stationary actors after a teleport, a resize or a change of lens.
+	if _off_cam_id == _cam_turn_id and idle_now and not dead and _count % 12 != 0:
 		if _owed > 0.25: _owed = 0.25
 		return
 	var pos: Vector3 = global_position

@@ -188,7 +188,7 @@ func _lights() -> void:
 	add_child(lanterns)
 	lanterns.hang(city.lamps + dressing.lamps)
 	lamps = lanterns.records
-	lanterns.reset(12, 2, false)
+	lanterns.reset(40, 3, false)
 	for material: ShaderMaterial in [Materials.surface(), Kit.paper() if Kit.has("shop_a") else null, ground.material, ground.water, country.material]:
 		if material: field.bind(material)
 	add_child(weather)
@@ -362,7 +362,8 @@ func set_quality(tier: String) -> void:
 	# on, as many samples as settings.gd gives the view.
 	# The browser's renderer divides coverage otherwise, and twigs come out white.
 	Trees.samples(1 if compatibility else [1, 1, 1, 2][level])
-	lanterns.reset([8, 12, 18, 32][level], [1, 2, 3, 6][level], level > 2, [0.75, 0.95, 1.15, 1.35][level])
+	# Keep the market lit at every tier. Only the shadow budget changes.
+	lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
 	var sun_dist: float = [55.0, 85.0, 125.0, 180.0][level]
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
 	daylight.rig.sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level]

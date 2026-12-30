@@ -29,6 +29,13 @@ func _reload() -> void:
 	game.ui.hud.struck(g.global_position)
 	game.ui.hud.dazzle(.8)
 	check(game.ui.hud._hits[-1].who == g and game.ui.hud._white > 0.0, "a hit arrow identifies this guard")
+	g.mind = g.Mind.HUNT
+	check(game.watch.hunted(), "direct alert is immediately visible to the watch")
+	game.watch.dismiss(g)
+	check(not game.watch.hunted() and not g.is_in_group("watch"), "an actor walking off stage stops the hunt immediately")
+	g.mind = g.Mind.SEARCH
+	g.mind = g.Mind.HUNT
+	check(not game.watch.hunted(), "a dismissed actor cannot rejoin the chase by changing mind")
 	game.begin(save)
 	check(game.ui.hud._hits.is_empty() and is_zero_approx(game.ui.hud._white), "no old hit arrows or glare on a restored frame")
 	await seconds(.25)

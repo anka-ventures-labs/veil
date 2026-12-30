@@ -591,8 +591,12 @@ func _lying_low() -> void:
 	await seconds(0.5)
 	check(chest.solid.shape.size.x > 1.35 and chest.solid.shape.size.y > 0.85 and chest.solid.shape.size.z > 0.8 and small.x < 1.1, "a safehouse is a trunk that a man fits into", chest.solid.shape.size)
 	# Across the yard wall: must not reach the chest through the masonry.
-	await put(game.ways.nearest(chest.at + Vector3(1.6, 0, 0)))
+	# Snapping to navigation can return the player to the trunk's side.
+	await put(chest.at + Vector3(2.2, 0, 0))
 	await seconds(0.2)
+	var player_at: Vector3 = game.player.global_position
+	var wall: Dictionary = game.ray(game.player.eye(), chest.at + Vector3.UP * 1.05, 1)
+	check(game.reach._close(chest.at, player_at) and not wall.is_empty() and wall.collider != chest.node, "wall separates player and trunk within use range", [player_at, chest.at, wall.get("position")])
 	game.reach.look()
 	check(game.reach.use.get("label", "") != "Open your safehouse", "cannot reach the safehouse chest through a wall", game.reach.use.get("label"))
 	# Standing on the same side of the wall in the lane: open and hide work normally.
@@ -721,12 +725,19 @@ func _rest_and_su_closet() -> void:
 	s.bonds["su"] = 2
 	s.facts.erase("su.closet")
 	check(not h.su_closet_open(), "Su Yin's closet stays locked before she trusts you")
-	s.bonds["su"] = 5
+	var closet: Vector3 = h.su_closet_at()
+	check(h.bed(closet) == null, "knowing the room does not open the bed")
+	s.facts["confidence_su_2"] = true
+	s.facts["confidence_su_4"] = true
+	s.bonds["su"] = 4
+	check(h.bed(closet) == closet, "bond four opens the cached room immediately")
+	s.bonds["su"] = 2
 	s.facts["love.su"] = true
+	check(h.bed(closet) == closet, "love also opens it before the next tick")
 	game.regard.tick()
 	check(h.su_closet_open() and s.know("su.closet"), "Su Yin's closet unlocks once close")
-	var closet: Vector3 = h.su_closet_at()
-	await put(closet + Vector3(0, 0, 1.0))
+	# Walk up from inside the room in the teahouse's local coordinates.
+	await put(closet + Vector3.BACK.rotated(Vector3.UP, game.world.place("teahouse").yaw))
 	await seconds(0.2)
 	game.reach.look()
 	check(game.reach.use.get("label", "") == "Su Yin's closet", "Su Yin's closet is interactive upstairs at her teahouse", game.reach.use)

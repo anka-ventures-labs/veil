@@ -227,7 +227,7 @@ func _process(dt: float) -> void:
 	var dscale := absf(_scale - _draw_scale)
 	var resized := size != _draw_size
 	var hot: bool = game.fight.hot() or game.watch.heat().level > 0
-	var need_redraw := _dirty or resized
+	var need_redraw := _dirty or resized or _redraw_accum >= 0.4
 	if not need_redraw:
 		var fast := hot or yaw_rate > 1.8
 		if fast:

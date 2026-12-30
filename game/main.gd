@@ -990,7 +990,7 @@ func _learn_places() -> void:
 		found[ward] = true
 		ui.enter_ward(ward)
 	var at: Vector3 = player.global_position
-	if ward == _learn_ward and _learn_at != Vector3.INF and at.distance_squared_to(_learn_at) < 4.0:
+	if ward == _learn_ward and _learn_at != Vector3.INF and at == _learn_at:
 		return
 	_learn_ward = ward
 	_learn_at = at

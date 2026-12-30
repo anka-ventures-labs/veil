@@ -17,11 +17,9 @@ const SHELL := 1 << 9
 
 var records: Array[Dictionary] = []
 ## Lights in use, and how many of those throw shadows.
-var most := 12
-var shadowed := 2
+var most := 40
+var shadowed := 3
 var night := 0.0
-var _fade_near := 44.0
-var _fade_far := 58.0
 
 var _grid := {}
 var _pool: Array[OmniLight3D] = []
@@ -80,11 +78,9 @@ func burning(lamp: Dictionary, hour: float) -> float:
 
 
 ## soft: shadows widen with distance, as a lantern's do, for 3 ms on a laptop.
-func reset(count: int, with_shadow: int, soft := false, reach_scale := 1.0) -> void:
+func reset(count: int, with_shadow: int, soft := false) -> void:
 	most = count
 	shadowed = with_shadow
-	_fade_near = 44.0 * reach_scale
-	_fade_far = 58.0 * reach_scale
 	_deal_eye = Vector3.INF
 	_deal_hour = -99.0
 	_deal_night = -1.0
@@ -129,7 +125,7 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 			var lamp := records[k]
 			var far := eye.distance_to(lamp.at)
 			var window: bool = lamp.get("kind", "") == "window"
-			want = burning(lamp, hour) * (1.0 if window else flame_on) * (1.0 - smoothstep(_fade_near, _fade_far, far))
+			want = burning(lamp, hour) * (1.0 if window else flame_on) * (1.0 - smoothstep(62.0, 78.0, far))
 			# A flame in a paper lantern breathes; it does not flicker.
 			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
 			want *= (1.5 if window else POWER) * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)

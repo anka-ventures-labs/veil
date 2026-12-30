@@ -58,6 +58,8 @@ func build(list: Array) -> void:
 			bodies[where] = body
 		var holder := CollisionShape3D.new()
 		holder.shape = shape
+		# Several props share a body. Identify only the cart at this hide mark.
+		if name == "cart_hay": holder.set_meta("hay_at", at.origin)
 		holder.transform = at.translated_local(Props.solid_offset(name))
 		bodies[where].add_child(holder)
 	for key: Array in runs: _run(key[1], runs[key])

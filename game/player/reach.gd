@@ -116,6 +116,11 @@ func can_reach(target: Vector3, margin := 0.28, own: Object = null) -> bool:
 		if hit.is_empty(): return true
 		var col: Variant = hit.get("collider")
 		if own != null and (col == own or (own is Node and col is Node and own.is_ancestor_of(col))): return true
+		# A long cart can be over two metres from its centre at the tail.
+		# Match the hit shape, never the entire batch of wooden props.
+		if same_side and col is CollisionObject3D and col.get_meta("prop", false):
+			var holder: Object = col.shape_owner_get_owner(col.shape_find_owner(hit.shape))
+			if holder and holder.has_meta("hay_at") and target.is_equal_approx(holder.get_meta("hay_at")): return true
 		var is_prop: bool = col is Object and (col.get_meta("prop", false) or col.get_meta("stuff", "") == "straw")
 		if same_side and hit.position.distance_to(aim) <= (maxf(margin, 1.9) if is_prop else margin): return true
 	return false
@@ -585,7 +590,9 @@ func _offers() -> Array[Dictionary]:
 				message += "  ·  " + game.Controls.hint("wait") + "  Wait for 05:00"
 			out.append({"label": message, "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
 	for m: Dictionary in game.marks.near("hide", at, 5.15):
-		if _close(m.at, at, 3.6) and can_reach(m.at, 0.45): out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low})
+		if _close(m.at, at, 3.6) and can_reach(m.at, 0.45):
+			# The cart's tail and the player's capsule can put its centre beyond NEAR.
+			out.append({"label": "Hide in the hay", "act": _hide.bind(m.at), "at": m.at + low, "weight": 0.85 if m.get("what") == "hay_cart" else 1.0})
 	for m: Dictionary in game.marks.near("barrel", at, 2.3):
 		if _close(m.at, at, 1.6) and room_in(m.at, 1) and can_reach(m.at, 0.45): out.append({"label": "Hide in the barrel", "act": _hide.bind(m.at), "at": m.at + low, "weight": 1.5})
 	for m: Dictionary in game.marks.near("pray", at, 4.3):

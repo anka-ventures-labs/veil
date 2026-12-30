@@ -160,7 +160,7 @@ func _draw() -> void:
 		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
 		var square := Rect2(corner, Vector2(SIDE, SIDE))
-		_pieces.append([node, square, -1, square.intersects(town), false])
+		_pieces.append([node, square, -1, square.intersects(town), true])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
 

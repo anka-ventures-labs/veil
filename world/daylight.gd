@@ -207,7 +207,8 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 	_sky_clock += delta
 	var jumped := delta == 0.0 or absf(hour - _drawn_hour) > 0.05
 	if environment.sky:
-		environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME if jumped else Sky.PROCESS_MODE_INCREMENTAL
+		# Rebuild in one frame on a time jump. Realtime forces a 256px map.
+		environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY if jumped else Sky.PROCESS_MODE_INCREMENTAL
 	var sky_changed := absf(hour - _drawn_hour) > 0.008 or absf(cover - _drawn_cover) > 0.01 or absf(haze - _drawn_haze) > 0.01
 	if jumped or (_sky_clock >= 2.0 and sky_changed) or _sky_clock >= 4.0:
 		_sky_clock = 0.0

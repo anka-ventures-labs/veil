@@ -37,6 +37,20 @@ func _run() -> void:
 	await _stand("market_11h", 11.0, Vector3(30, 1.6, 0))
 	check(sound.town._crowd.level > 0.05, "no crowd in the market")
 	check(sound.town._around["town"].level > 0.05, "no town hum in the market")
+	# Exercise the periodic sweep while a bed is playing and a large effect
+	# is idle. The next request must read that effect from the still-open bank.
+	var hum: AudioStreamPlayer = town._around["town"].player
+	var playing := hum.stream
+	var idle: AudioStreamWAV = sound.bank.stream("boom_far")
+	for clip: String in sound.bank.clips:
+		if sound.bank._streams.size() > 48: break
+		sound.bank.stream(clip)
+	sound._evict_clock = 29.99
+	sound.update(camera.global_transform, 0.02)
+	check(hum.playing and hum.stream == playing, "the sweep interrupted a playing bed")
+	check(not sound.bank._streams.has("boom_far/0"), "idle boom was not evicted")
+	var again: AudioStreamWAV = sound.bank.stream("boom_far")
+	check(again != idle and again.data == idle.data, "evicted recording did not reload intact")
 	await _stand("farm_11h", 11.0, _v(world.place("farm_house").at) + Vector3(0, 1.6, 0))
 	check(sound.town._around["town"].level < 0.01, "town hum reaches Stone Ford farm")
 	await _stand("dinner_stage", 11.0, Vector3(0, 3000.0, 0))

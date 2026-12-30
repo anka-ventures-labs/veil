@@ -439,8 +439,7 @@ func _send_off(id: String, pace: float) -> void:
 			if who.is_in_group("watch"): who.duty = {"kind": "reserve"}
 			continue
 		if who.is_in_group("watch"):
-			game.watch.guards.erase(who)
-			who.remove_from_group("watch")
+			game.watch.dismiss(who)
 		who.pose("idle")
 		who.face(null)
 		who.go(game.spot(exit[0], exit[1]), pace, true)
@@ -548,8 +547,7 @@ func concede(who: Node3D) -> bool:
 	if stages.has(id) and stages[id].who.get(tag) == who:
 		stages[id].who.erase(tag)
 	who.remove_meta("stage")
-	game.watch.guards.erase(who)
-	who.remove_from_group("watch")
+	game.watch.dismiss(who)
 	who.mind = who.Mind.CALM
 	who.attacks = 0.0
 	who.go(game.spot(game.world.site.exit, [0,0,0]), 1.7, true)

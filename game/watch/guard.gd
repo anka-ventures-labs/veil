@@ -152,7 +152,7 @@ func think(dt: float) -> void:
 	if climbing: return
 	_glance -= dt
 	if _glance <= 0.0 and away < 130.0:
-		_glance = 0.5 if away < 45.0 else 1.5
+		_glance = 0.5 if away < 45.0 or (mate and not mate.up()) else 1.5
 		_look_round()
 		if away <= 14.0 and active() and game.world.night > 0.5 and game.light_on_player < 0.25 and not game.player.gone:
 			if game.goggles.on or mind == Mind.SEARCH or mind == Mind.HUNT or seen: react_shock("dark_demon")
@@ -197,12 +197,8 @@ func _look_for_player(dt: float) -> void:
 			else:
 				if game.throwing.veiled(from, chest): quality = 0.0
 				if quality > 0.0:
-					# Already-hunting guards at range only need 1 chest raycast when clear instead of 3.
-					if mind == Mind.HUNT and meter >= 1.0 and away > 15.0 and game.clear(from, chest):
-						wrong = max_wrong
-					else:
-						quality *= game.exposure(from)
-						if quality > 0.0: wrong = max_wrong
+					quality *= game.exposure(from)
+					if quality > 0.0: wrong = max_wrong
 	if quality <= 0.0 and meter == 0.0: return
 	var rate: float = quality * wrong * sight_scale
 	if engrossed and wrong < 0.68: rate = 0.0
@@ -258,7 +254,7 @@ func _look_round() -> void:
 	# Do not break an exchange to revive somebody at the player's feet.
 	if alone or game.sparring or (mind == Mind.HUNT and away < 6.0 and seen): return
 	var bodies_rows: Array = game.bodies.rows
-	if bodies_rows.is_empty() and (mind != Mind.CALM or (game.watch.oddities.is_empty() and (mate == null or mate.up()))):
+	if bodies_rows.is_empty() and (mind != Mind.CALM or (game.watch.oddities.is_empty() and (not mate or mate.up()))):
 		return
 	for r: Dictionary in bodies_rows:
 		if r.hidden or r.found or r.who == self or game.bodies.unreported(r): continue

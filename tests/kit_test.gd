@@ -143,6 +143,7 @@ func check(type: String):
 	var floor_ := CollisionShape3D.new(); var slab := BoxShape3D.new(); slab.size = Vector3(200, 1, 200); floor_.shape = slab; floor_.position.y = -0.5
 	if not (type.begins_with("quay") or type.begins_with("bridge") or type == "water_gate"): body.add_child(floor_)
 	else:
+		floor_.free()
 		for s in [-1, 1]:                             # banks either side of the water
 			if type.begins_with("quay") and s > 0: continue
 			var land := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(200, 1, 40); land.shape = b; land.position = Vector3(0, -0.5, s * (20 + (0 if type.begins_with("quay") else 6))); body.add_child(land)

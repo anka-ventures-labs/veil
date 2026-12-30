@@ -78,7 +78,7 @@ func build(buildings: Array, field: Field) -> void:
 	var contact := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
 	var is_web := OS.has_feature("web")
-	if plain_from <= 0.0 and not is_web and FileAccess.file_exists("res://art/far/plain.json"):
+	if plain_from <= 0.0 and not is_web and FileAccess.file_exists("res://art/far/plain.json") and FileAccess.file_exists("res://art/far/plain.bin"):
 		plain_from = 110.0
 	_base_plain_from = plain_from
 	if plain_from > 0.0: _plainly(buildings)

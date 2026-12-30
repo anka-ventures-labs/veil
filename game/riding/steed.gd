@@ -771,8 +771,8 @@ func tick(dt: float) -> void:
 		if _body_lod != 2 and away >= 80.0:
 			_body_lod = 2
 			body.detail(2)
-		if (away > 90.0 or body._fallen) and not flying:
-			_set_body_active(false)
+		# The horse advances its own fall clock, even beyond the idle radius.
+		_set_body_active(not body._fallen)
 		return
 	if _busy > 0.0: _busy = maxf(0.0, _busy - dt)
 	if (mode == COMING or mode == HOME or mode == BOLTING) and walking():
@@ -788,7 +788,7 @@ func tick(dt: float) -> void:
 		_follow(dt)
 		return
 	if mode == BOLTING: mode = LOOSE
-	if speed > 0.0:
+	if speed != 0.0:
 		speed = move_toward(speed, 0.0, dt * 6.0)
 		_settled = false
 		_dressed_static = false

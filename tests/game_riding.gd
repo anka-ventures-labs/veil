@@ -626,6 +626,18 @@ func _carts() -> void:
 
 func _falls_dead() -> void:
 	part("A dead horse")
+	var loose := await ground()
+	loose.speed = -0.5
+	for i in 8: loose.tick(1.0 / 60.0)
+	check(is_zero_approx(loose.speed), "a horse backing up comes to rest after dismount")
+	loose.away = 120.0
+	loose.tick(1.0 / 60.0)
+	check(not loose.body.is_processing(), "a distant stationary horse rests")
+	loose.hurt(500.0, Vector3.INF)
+	loose.tick(1.0 / 60.0)
+	check(loose.body.is_processing(), "even a distant horse finishes falling")
+	await seconds(3.0)
+	check(loose.body._fallen and not loose.body.is_processing(), "the fallen horse sleeps once down")
 	var s: Node3D = await mounted(ROAD, -PI * 0.5)
 	key("forward")
 	await seconds(1.5)

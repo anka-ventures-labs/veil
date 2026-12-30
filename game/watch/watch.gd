@@ -81,7 +81,7 @@ var _raw_scratch := {"level": 0, "seen": false, "words": "", "left": 0.0, "most"
 
 
 func _sync_active(g: Node3D, was: int, now: int) -> void:
-	if now != Guard.Mind.CALM and g.up():
+	if now != Guard.Mind.CALM and g.up() and guards.has(g):
 		if not _active_guards.has(g): _active_guards.append(g)
 	elif was != Guard.Mind.CALM and now == Guard.Mind.CALM:
 		_active_guards.erase(g)
@@ -881,9 +881,15 @@ func _turn_out(men: int, at: Vector3) -> void:
 		if actively_hunted: g.go(at, 3.6, true)
 
 
-func stand_down(g: Node3D) -> void:
+## A departing scene actor can stay on screen after leaving the watch.
+func dismiss(g: Node3D) -> void:
 	guards.erase(g)
 	_active_guards.erase(g)
+	g.remove_from_group("watch")
+
+
+func stand_down(g: Node3D) -> void:
+	dismiss(g)
 	game.ways.forget(g)
 	g.queue_free()
 

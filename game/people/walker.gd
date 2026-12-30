@@ -124,6 +124,7 @@ func take_way(path: PackedVector3Array) -> void:
 	_path = path
 	_leg = 1
 	_track = global_position
+	_face_settled = false
 	# The new track starts at the grounded actor. The cached drop was
 	# measured from the old navigation path, which might be much higher.
 	_drop = 0.0
@@ -168,6 +169,7 @@ func jump_to(at: Vector3) -> void:
 	halt()
 	global_position = at
 	_track = at
+	_face_settled = false
 	_placed_at = Engine.get_physics_frames()
 	_drop = 0.0
 	_last_floor = Vector3.INF

@@ -74,7 +74,6 @@ var _last_t_cnt := -1
 var _frame_target: Dictionary = {}
 var _frame_objects: Array = []
 var _idle_accum := 0.0
-var _hud_sig := 0
 var _hud_pos := Vector3.INF
 var _hud_yaw := INF
 var _hud_pitch := INF
@@ -86,9 +85,6 @@ var _throw_chev := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _obj_cache_time := -9.0
 var _obj_cache_key := ""
 var _obj_cache: Dictionary = {}
-var _strip_sig := -1
-var _strip_pad := false
-var _strip_ch_hash := 0
 
 
 func _ready() -> void:
@@ -360,10 +356,8 @@ func reset() -> void:
 	_hud_pos = Vector3.INF
 	_hud_yaw = INF
 	_hud_pitch = INF
-	_hud_sig = 0
 	_obj_cache_time = -9.0
 	_obj_cache_key = ""
-	_strip_sig = -1
 
 
 func _hud_animated() -> bool:
@@ -391,21 +385,6 @@ func _hud_animated() -> bool:
 	if _time - float(_until.get("objective", -99.0)) < 6.05: return true
 	if not game.brawls.fighters.is_empty() or game.brawls.marked != null: return true
 	return false
-
-
-func _hud_state_sig() -> int:
-	var p: Node3D = game.player
-	var st: RefCounted = game.state
-	var d: RefCounted = game.disguise
-	var eyes: Dictionary = game.watch.eyes
-	var h: int = roundi(st.health * 2.0) * 31 + roundi(st.armor) * 17 + roundi(p.stamina * 100.0) * 13 + roundi(st.energy * 2.0) * 7
-	h = h * 31 + int(st.hour * 60.0) + st.day * 1440 + (1 if p.crouched else 0) * 3 + (1 if p.winded else 0) * 5 + (1 if p.hidden else 0) * 11
-	h = h * 31 + d.verdict() * 7 + d.reasons.size() * 19 + (1 if d.blended else 0) * 23 + int(game.light_on_player * 20.0)
-	h = h * 31 + int(eyes.guards) * 13 + int(eyes.people) * 29 + int(st.bag.get("coin", 0)) * 3 + int(st.bag.get("medicine", 0)) * 11
-	h = h * 31 + hash(game.reach.use.get("label", "")) + (1 if game.reach.grip.has("who") else 0) * 41
-	h = h * 31 + hash(st.worn) + hash(p.wields) + hash(st.tracked) + (1 if Controls.pad else 0) * 53
-	if game.riding.on != null: h = h * 31 + roundi(game.riding.on.wind * 50.0)
-	return h
 
 
 func _process(dt: float) -> void:
@@ -436,10 +415,8 @@ func _process(dt: float) -> void:
 	_idle_accum += dt
 	if _idle_accum >= 0.10:
 		_idle_accum = 0.0
-		var sig := _hud_state_sig()
-		if sig != _hud_sig or not game.guide.target().is_empty() or game.reach.wanted(game.reach.use):
-			_hud_sig = sig
-			queue_redraw()
+		# Text, nearby actors and prompt availability can change while standing still.
+		queue_redraw()
 
 
 # First seconds of play. Let the offer of a bowl and the first
@@ -1391,7 +1368,7 @@ func _objective() -> void:
 	var step: Dictionary = game.missions.now(row_id) if row_id != "" else {}
 	var step_id: String = step.get("id", "")
 	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str(Controls.pad), roundi(wide)]
-	if obj_key != _obj_cache_key or _time - _obj_cache_time >= 0.20:
+	if foe or obj_key != _obj_cache_key or _time - _obj_cache_time >= 0.20:
 		_obj_cache_key = obj_key
 		_obj_cache_time = _time
 		var way: String = "%s   (step %d of %d)" % [step.way, step.n, step.of] if step.has("way") else ""
@@ -1595,44 +1572,22 @@ func _lesson() -> void:
 	rich(at + Vector2(20, 17), l.row.text, wide - 40, 20, Color(JADE if done else Color.WHITE, a))
 
 
-func _keys_sig(p: Node3D) -> int:
-	var st: RefCounted = game.state
-	var f: Node = game.fight
-	var h: int = (1 if p.hidden else 0) | ((1 if p.scoped else 0) << 1) | ((1 if p.armed else 0) << 2)
-	h |= ((1 if game.riding.mounted() else 0) << 3) | ((1 if game.glass_up > 0 else 0) << 4)
-	h |= ((1 if p.wields == "crossbow" else 0) << 5) | ((1 if st.wound else 0) << 6)
-	h |= ((1 if game.throwing.held else 0) << 7) | ((1 if p.holding != null else 0) << 8)
-	h |= ((1 if f.hot() else 0) << 9) | ((1 if f.clinched() else 0) << 10) | ((1 if p.carrying != null else 0) << 11)
-	h |= ((1 if p.laden() else 0) << 12) | ((1 if p.crouched else 0) << 13) | ((1 if p.doing == "ladder" else 0) << 14)
-	h |= ((1 if st.know("has.rifle") else 0) << 15) | ((1 if game.reach.use.is_empty() else 0) << 16)
-	h |= ((1 if game.ford.at_cart() else 0) << 17) | ((1 if f.snatch.ready(f) else 0) << 18)
-	h |= ((1 if game.riding.on != null else 0) << 19) | ((1 if game.brawls.prompt_nearby() else 0) << 20)
-	h = h * 31 + hash(p.wields) + (1 if game.has_hand("knife") else 0) * 7
-	if game.ford.at_cart() or p.crouched:
-		h = h * 31 + hash(game.ford.step("bread_money")) + hash(game.ford.step("red_thread")) + (1 if st.know("bread.alert") else 0) * 13 + (1 if p.low() else 0) * 17
-	if game.riding.mounted(): h = h * 31 + hash(game.riding.keys())
-	if f.hot(): h = h * 31 + (1 if f.can_counter() else 0) * 3 + (1 if f.release_to_throw() else 0) * 5 + (1 if f.open() != null else 0) * 11
-	return h
-
-
 ## The keys that matter now, along the bottom, and the one that shows them all.
 func _strip(mid: Vector2, p: Node3D) -> void:
 	if not game.settings.of("strip") or p.gone: return
+	var raw: Array = _keys_now(p)
+	# Between the small map, with the bars under it, and the edge or what the
+	# weapon says. The last one, which shows all the others, always stays.
 	var left := CHART.end.x + 40.0 if game.glass_up == 0 else 56.0
 	var right := size.x - 40.0 - _corner
 	var ts := scale_text()
-	var ch_hash := 0 if Controls.changed.is_empty() else Controls.changed.hash()
-	var sig := _keys_sig(p)
-	if sig != _strip_sig or Controls.pad != _strip_pad or ch_hash != _strip_ch_hash or left != _strip_left or right != _strip_right or mid.x != _strip_mid_x or ts != _strip_ts:
-		_strip_sig = sig
-		_strip_pad = Controls.pad
-		_strip_ch_hash = ch_hash
-		_strip_raw = _keys_now(p)
+	if raw != _strip_raw or left != _strip_left or right != _strip_right or mid.x != _strip_mid_x or ts != _strip_ts:
+		_strip_raw = raw
 		_strip_left = left
 		_strip_right = right
 		_strip_mid_x = mid.x
 		_strip_ts = ts
-		var rows: Array = _strip_raw.duplicate()
+		var rows: Array = raw.duplicate()
 		var gap := 22.0
 		var wide := _strip_wide(rows, gap)
 		if wide > right - left:

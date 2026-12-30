@@ -177,8 +177,7 @@ func withdraw(_id: String, who: Node3D) -> void:
 	# The soldiers take their own men home. They mustn't wake on their old
 	# duty stations, remain lootable or be counted twice in a save.
 	game.bodies.rows.erase(game.bodies.row_of(who))
-	game.watch.guards.erase(who)
-	who.remove_from_group("watch")
+	game.watch.dismiss(who)
 	who.visible = false
 	who.queue_free()
 
