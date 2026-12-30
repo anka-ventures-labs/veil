@@ -79,19 +79,19 @@
   "lines": [
    [
     0,
-    "Did you see smoke from the beacons on the way in?"
+    "Did you see that weird copper haze hanging over the western pass again?"
    ],
    [
     1,
-    "Two towers didn't even have men on them."
+    "Horses still shy away from the ridge where that yellow-green squall hit—my cousin found a strip of tough black webbing and bent steel out there."
    ],
    [
     0,
-    "Where did the sentries go?"
+    "And two beacon towers don't even have sentries on them."
    ],
    [
     1,
-    "Try the camp. They're calling everybody back."
+    "They're pulling everyone back into camp. Word is General Wu's about to march."
    ]
   ],
   "gives": []
@@ -226,15 +226,15 @@
   "lines": [
    [
     0,
-    "Why does Inspector Pei need two men to guard a bundle of letters?"
+    "Why does Inspector Pei need two men guarding a bundle of opened letters?"
    ],
    [
     1,
-    "He feeds us meat. You fancy going back to gruel?"
+    "He feeds us meat—same as the escort that hauled that strange foreign powder-maker east to Yunjing."
    ],
    [
     0,
-    "All nine have Wu's seal. Pei was supposed to send them south."
+    "All nine letters have Wu's seal. Pei was supposed to send them to the capital."
    ],
    [
     1,

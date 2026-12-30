@@ -1,5 +1,16 @@
 # Session log
 
+## 2026-12-30 — Acts II-V narrative clarity pass
+
+Story JSON only, 13 files under `game/story` and the border and capital
+`story` folders. Plainer English, cutscenes that connect the plot, an Act III
+Pike and storm thread, and a larger Vega arc. No code changes.
+
+Verification: all 13 files parse. story, border, guide, saves, regard,
+endings, fieldbook and acts pass (0 failures). act3 (3), act4 (2) and capital
+(7) fail the same named checks on clean `origin/main` c1ac90a, so they predate
+this change and are still open.
+
 ## 2026-12-30 — Neon integration fixes and verification
 
 Merged 6a7268f, a85315a and c4df9b5 on 78bc71c in f685cd5. The three
