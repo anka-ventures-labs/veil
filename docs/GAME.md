@@ -41,6 +41,7 @@ plain boxes, until then.
 | `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
 | `ui/stealth.gd` | Light and the last footstep, on the screen |
 | `ui/interface.gd` | Which page is up, and input to it |
+| `ui/artifact.gd` | A paper as the thing it is: notebook, edict, ledger, contract, drawing or letter, for the reader and the leaf of papers |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
 
 ## How it runs
@@ -94,6 +95,16 @@ A fact is any string. Code itself sets `did.*`, `seen.<who>`,
 In a talk the first of `open` whose `when` holds is used, so a line without a
 condition belongs last. In `epilogue.json` the first that holds in each group
 is told.
+
+### Papers
+
+A row of `papers.json` keeps three voices apart: `text` is only what is written on the thing, `about`
+says where it was found and is shown above it, and `eli` is what he makes of it, in his own box below.
+`kind`, `visual`, `labels`, `seal`, `thumbprint`, `sign`, `columns`, `rows`, `heading`, `stock`, `ribbon` and
+`burnt` say how it looks; the head of `ui/artifact.gd` lists what each may be. A row without `kind`
+is dressed by `GUESS` there; once a row has `kind`, nothing more is guessed about its look, so it names
+its seal and drawing too. A row without `eli` has the words after "What this proves:" or "Note (Eli):"
+taken for his. `tests/game_guide.gd` draws every one.
 
 ## Tests
 

@@ -219,3 +219,222 @@ func horseshoe(at: Vector2, r: float, c: Color) -> void:
 	draw_circle(at, r + 4.0, Color(INK, 0.9))
 	draw_arc(at, r * 0.78, PI * 0.5 + 0.62, PI * 2.5 - 0.62, 22, c, maxf(2.2, r * 0.42), true)
 	for x: float in [-1.0, 1.0]: draw_line(at + Vector2(x * r * 0.46, r * 0.62), at + Vector2(x * r * 0.40, r * 0.98), c, maxf(2.0, r * 0.40), true)
+
+
+# ----------------------------------------------------- old paper and red ink
+
+const CINNABAR := Color("b22a1b")
+## Characters as strokes on a field ten wide and ten high. The fonts here have
+## none, and a cut seal should not depend on what the machine has installed.
+const GLYPHS := {
+	"印": [[4.4, 0.9, 1.3, 2.0, 1.3, 8.6, 4.5, 7.8], [1.3, 4.9, 4.3, 4.9], [5.8, 1.6, 8.8, 1.6, 8.8, 6.8, 7.3, 6.8], [5.8, 1.6, 5.8, 9.4]],
+	"州": [[2.4, 1.0, 2.4, 7.6, 1.2, 9.2], [5.3, 1.0, 5.3, 9.0], [8.4, 1.0, 8.4, 9.3], [0.7, 3.6, 1.1, 5.4], [3.7, 3.4, 4.1, 5.2], [6.6, 3.4, 7.0, 5.2]],
+	"司": [[1.0, 1.4, 9.0, 1.4, 9.0, 9.2, 7.2, 9.2], [1.4, 3.8, 6.8, 3.8], [1.8, 5.8, 6.4, 5.8, 6.4, 8.6, 1.8, 8.6, 1.8, 5.8]],
+	"之": [[4.8, 0.8, 5.4, 2.2], [1.6, 3.4, 8.0, 3.4, 2.4, 8.0], [1.0, 7.2, 2.6, 8.4, 9.2, 9.0]],
+	"天": [[2.0, 1.6, 8.0, 1.6], [1.0, 4.6, 9.0, 4.6], [5.0, 1.6, 5.0, 4.6, 1.2, 9.2], [5.0, 4.6, 8.8, 9.2]],
+	"下": [[1.0, 1.6, 9.0, 1.6], [5.0, 1.6, 5.0, 9.4], [5.4, 4.2, 8.0, 5.8]],
+	"軍": [[1.0, 2.6, 1.0, 1.0, 9.0, 1.0, 9.0, 2.6], [2.2, 2.6, 7.8, 2.6], [2.4, 4.0, 7.6, 4.0, 7.6, 6.6, 2.4, 6.6, 2.4, 4.0], [2.4, 5.3, 7.6, 5.3], [0.8, 8.0, 9.2, 8.0], [5.0, 1.8, 5.0, 9.7]],
+	"行": [[3.6, 0.8, 1.0, 3.2], [3.9, 3.2, 1.0, 5.8], [2.6, 4.8, 2.6, 9.4], [5.2, 1.8, 9.0, 1.8], [4.6, 4.6, 9.4, 4.6], [7.4, 4.6, 7.4, 9.2, 6.0, 8.6]],
+	"公": [[3.8, 1.0, 1.0, 4.6], [6.0, 1.0, 9.0, 4.4], [4.8, 4.6, 2.2, 8.6, 7.8, 8.2], [6.4, 6.4, 8.4, 9.2]],
+	"文": [[4.8, 0.6, 5.4, 2.0], [1.0, 3.0, 9.0, 3.0], [7.0, 3.0, 5.4, 6.6, 1.0, 9.4], [3.0, 3.0, 4.8, 6.6, 9.0, 9.4]],
+	"告": [[3.0, 0.8, 2.0, 3.0], [2.4, 2.4, 8.0, 2.4], [5.2, 0.6, 5.2, 4.6], [0.8, 4.6, 9.2, 4.6], [2.4, 6.2, 7.8, 6.2, 7.8, 9.4, 2.4, 9.4, 2.4, 6.2]],
+	"示": [[2.4, 1.4, 7.6, 1.4], [0.9, 4.0, 9.1, 4.0], [5.0, 4.0, 5.0, 9.4, 3.8, 8.7], [3.0, 5.6, 1.2, 8.2], [7.0, 5.6, 8.9, 8.2]],
+}
+## What is cut into each seal, column by column from the right as it is read.
+const SEALS := {"official": ["州司", "之印"], "palace": ["天下", "之印"], "army": ["軍印"], "guild": ["行印"], "personal": ["印"], "broken": ["州司", "之印"], "forged": ["州司", "之印"]}
+
+static var _slant: FontVariation
+
+
+## The plain face, leaning: what somebody thinks, or writes by hand.
+static func slant() -> Font:
+	if _slant == null:
+		_slant = FontVariation.new()
+		_slant.base_font = SANS
+		_slant.variation_transform = Transform2D(Vector2(1.0, 0.18), Vector2(0.0, 1.0), Vector2.ZERO)
+	return _slant
+
+
+## Chance that is the same at every drawing: 0 to 1.
+static func grain(n: int) -> float:
+	return fposmod(sin(n * 12.9898) * 43758.5453, 1.0)
+
+
+static func smooth(p: PackedVector2Array, parts := 8) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in p.size() - 1:
+		for k in parts: out.append(p[i].cubic_interpolate(p[i + 1], p[maxi(0, i - 1)], p[mini(p.size() - 1, i + 2)], float(k) / parts))
+	out.append(p[-1])
+	return out
+
+
+## One stroke with round ends.
+func stroke(p: PackedVector2Array, wide: float, c: Color) -> void:
+	draw_polyline(p, c, wide, true)
+	if wide > 2.5 and c.a > 0.95:
+		draw_circle(p[0], wide * 0.5, c, true, -1.0, true)
+		draw_circle(p[-1], wide * 0.5, c, true, -1.0, true)
+
+
+func glyph(which: String, box: Rect2, wide: float, c: Color) -> void:
+	for s: Array in GLYPHS[which]:
+		var p := PackedVector2Array()
+		for i in range(0, s.size(), 2): p.append(box.position + Vector2(s[i], s[i + 1]) * 0.1 * box.size)
+		stroke(p, wide, c)
+
+
+## A red seal pressed on `ground`. `r` is half of its height.
+func stamp(at: Vector2, r: float, style := "official", ground := Color("f1e6c8"), tilt := -0.04) -> void:
+	if style == "forged":
+		# Pressed twice, and the hand slipped.
+		_impression(at + Vector2(r * 0.13, r * 0.09), r, style, ground, tilt + 0.07, Color(CINNABAR, 0.30))
+	_impression(at, r, style, ground, tilt, CINNABAR)
+
+
+func _impression(at: Vector2, r: float, style: String, ground: Color, tilt: float, c: Color) -> void:
+	var cut: Array = SEALS.get(style, SEALS.official)
+	var many: int = cut[0].length()
+	var half := Vector2(r * (float(cut.size()) / many if many > 1 else 0.72), r)
+	draw_set_transform(at, tilt)
+	var line := maxf(1.4, r * 0.085)
+	if style == "personal":
+		var oval := PackedVector2Array()
+		for i in 37: oval.append(Vector2.from_angle(TAU * i / 36.0) * half)
+		draw_colored_polygon(oval.slice(0, 36), Color(c, 0.08 * c.a))
+		draw_polyline(oval, c, line, true)
+		glyph("印", Rect2(-half * 0.56, half * 1.12), line, c)
+	else:
+		draw_rect(Rect2(-half, half * 2.0), Color(c, 0.07 * c.a))
+		draw_rect(Rect2(-half, half * 2.0), c, false, line * (1.25 if style != "forged" else 0.8))
+		if style == "palace": draw_rect(Rect2(-half * 1.13, half * 2.26), c, false, maxf(1.0, line * 0.45))
+		var inside := Rect2(-half * 0.86, half * 1.72)
+		var cell := Vector2(inside.size.x / cut.size(), inside.size.y / many)
+		for x in cut.size():
+			for y in many:
+				var box := Rect2(inside.position + cell * Vector2(cut.size() - 1 - x, y), cell).grow(-r * 0.045)
+				glyph(cut[x][y], box, line * 0.92, c)
+	# Where the paste did not take.
+	for i in 46:
+		var p := Vector2(grain(i * 3 + 1) * 2.0 - 1.0, grain(i * 7 + 2) * 2.0 - 1.0) * half
+		draw_circle(p, r * (0.012 + 0.024 * grain(i * 5 + 3)), Color(ground, 0.75))
+	if style == "broken":
+		# A corner of the block is gone.
+		var a := Vector2(-half.x, half.y)
+		var chip := PackedVector2Array([a + Vector2(-3, 3), a + Vector2(-3, -r * 0.62), a + Vector2(r * 0.12, -r * 0.50), a + Vector2(r * 0.20, -r * 0.30), a + Vector2(r * 0.44, -r * 0.22), a + Vector2(r * 0.60, 3)])
+		draw_colored_polygon(chip, ground)
+	elif style == "forged":
+		# The last stroke of the copy is split, and the edge has cracked.
+		var foot := Vector2(-half.x * 0.86, half.y * 0.86) + Vector2(half.x * 0.50, -r * 0.05)
+		draw_line(foot + Vector2(-r * 0.12, -r * 0.20), foot + Vector2(r * 0.14, -r * 0.30), ground, line * 0.9)
+		draw_line(Vector2(half.x * 0.30, -half.y * 1.06), Vector2(half.x * 0.42, -half.y * 0.72), ground, line * 0.8)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The ball of a thumb in red paste: ridges round a core, worn through in places.
+func thumb(at: Vector2, r: float, c := CINNABAR, seed_ := 1) -> void:
+	draw_set_transform(at, 0.16)
+	var pad := PackedVector2Array()
+	for i in 32: pad.append(Vector2.from_angle(TAU * i / 32.0) * Vector2(r * 0.76, r * 1.02))
+	draw_colored_polygon(pad, Color(c, 0.13))
+	var line := maxf(1.2, r * 0.058)
+	for ring in range(1, 11):
+		var t := ring / 10.0
+		var core := Vector2(r * 0.05 * (1.0 - t), -r * 0.16 * (1.0 - t))
+		var part := PackedVector2Array()
+		var n := 14 + ring * 4
+		for i in n + 1:
+			var a := TAU * i / n + 1.1
+			var bump := 1.0 + 0.035 * sin(a * 3.0 + ring) + 0.02 * sin(a * 7.0 + seed_)
+			# Below the core the ridges flatten out into arches.
+			var p := core + Vector2(cos(a) * r * 0.74 * t, sin(a) * r * t) * bump
+			if sin(a) > 0.0: p.y -= r * 0.10 * sin(a) * (1.0 - t)
+			part.append(p)
+			if grain(seed_ * 97 + ring * 41 + i) > 0.90 or i == n:
+				if part.size() > 1: draw_polyline(part, Color(c, c.a * (0.62 + 0.36 * grain(ring * 13 + i))), line, true)
+				part = PackedVector2Array()
+	draw_set_transform(Vector2.ZERO)
+
+
+## A sheet with its shadow, uneven edge, fibres and dirt. With `burnt` the lower
+## right corner has been in the fire. Returns the outline.
+func paper(box: Rect2, c: Color, seed_ := 1, rough := 1.2, burnt := false) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+	var bite := Vector2(minf(150.0, box.size.x * 0.27), minf(92.0, box.size.y * 0.28))
+	var char_from := 0
+	var char_to := 0
+	for side in 4:
+		var a: Vector2 = corners[side]
+		var b: Vector2 = corners[(side + 1) % 4]
+		if burnt and side == 1: b.y -= bite.y
+		if burnt and side == 2:
+			char_from = p.size()
+			for i in 13:
+				var t := i / 12.0
+				var eaten := box.end - Vector2(bite.x * t, bite.y * (1.0 - t)) - Vector2(bite.x, bite.y) * 0.42 * sin(PI * t) * (0.8 + 0.2 * grain(i))
+				p.append(eaten + Vector2(grain(i * 3 + 5) - 0.5, grain(i * 5 + 9) - 0.5) * 13.0 * sin(PI * t))
+			char_to = p.size()
+			a.x -= bite.x
+		var n := maxi(4, int(a.distance_to(b) / 17.0))
+		for i in range(1 if burnt and side == 2 else 0, n): p.append(a.lerp(b, float(i) / n) + Vector2(grain(seed_ + side * 101 + i) - 0.5, grain(seed_ * 3 + side * 57 + i) - 0.5) * 2.0 * rough)
+	draw_set_transform(Vector2(5, 8))
+	draw_colored_polygon(p, Color(0, 0, 0, 0.38))
+	draw_set_transform(Vector2.ZERO)
+	draw_colored_polygon(p, c)
+	var dirt := c.darkened(0.45)
+	var hairs := PackedVector2Array()
+	for i in int(box.get_area() / 3600.0):
+		var at := box.position + Vector2(6, 6) + Vector2(grain(seed_ + i * 7), grain(seed_ + i * 11 + 3)) * (box.size - Vector2(24, 12))
+		if burnt and at.x > box.end.x - bite.x * 1.5 and at.y > box.end.y - bite.y * 1.6: continue
+		hairs.append(at)
+		hairs.append(at + Vector2.from_angle((grain(i + seed_) - 0.5) * 2.2) * (4.0 + 11.0 * grain(i * 3)))
+	if hairs.size() > 1: draw_multiline(hairs, Color(dirt, 0.13), 1.3)
+	var d := 30.0
+	var in_ := box.grow(-rough)
+	fade(Rect2(in_.position, Vector2(in_.size.x, d)), Color(dirt, 0.18), Color(dirt, 0.0), false)
+	fade(Rect2(in_.position, Vector2(d, in_.size.y)), Color(dirt, 0.18), Color(dirt, 0.0))
+	# The very edge is a little darker, so that no light rim is left round it.
+	var rim := p.slice(char_to) + p.slice(0, char_from) if burnt else p.duplicate()
+	if not burnt: rim.append(p[0])
+	draw_polyline(rim, c.darkened(0.26), 2.0, true)
+	if burnt:
+		var edge := p.slice(char_from, char_to)
+		for w: Array in [[30.0, 0.10], [18.0, 0.22], [10.0, 0.45], [5.0, 0.95]]: draw_polyline(edge, Color(Color("1c0f08"), w[1]), w[0], true)
+	else:
+		fade(Rect2(in_.position.x, in_.end.y - d, in_.size.x, d), Color(dirt, 0.0), Color(dirt, 0.20), false)
+		fade(Rect2(in_.end.x - d, in_.position.y, d, in_.size.y), Color(dirt, 0.0), Color(dirt, 0.18))
+	return p
+
+
+## Where a sheet has been folded: one side of the line takes the light.
+func crease(a: Vector2, b: Vector2, c: Color) -> void:
+	var off := Vector2(0, 1) if absf(a.y - b.y) < absf(a.x - b.x) else Vector2(1, 0)
+	var dark := c.darkened(0.5)
+	var d := 13.0
+	if off.y > 0.0: fade(Rect2(a, Vector2(b.x - a.x, d)), Color(dark, 0.13), Color(dark, 0.0), false)
+	else: fade(Rect2(a, Vector2(d, b.y - a.y)), Color(dark, 0.13), Color(dark, 0.0))
+	draw_line(a, b, Color(dark, 0.24), 1.3)
+	draw_line(a - off, b - off, Color(1, 1, 1, 0.30), 1.3)
+
+
+# ---------------------------------------------------------- what Eli makes of it
+
+## The words of Eli, apart from whatever he is reading. `thought_high` says how
+## much room they need at a width.
+func thought_high(words: String, wide: float, size_ := 18.0) -> float:
+	return maxf(passage_high(words, wide - _thought_in(), size_, slant()), pt(14) + 12.0) + 26.0
+
+
+func _thought_in() -> float:
+	return width("Eli", 15, BOLD) + 22.0 + 22.0 + 18.0 + 24.0
+
+
+func thought(box: Rect2, words: String, size_ := 18.0) -> void:
+	draw_rect(box, Color(0.035, 0.062, 0.078, 0.95))
+	draw_rect(box, Color(JADE, 0.20), false, 1.0)
+	draw_rect(Rect2(box.position, Vector2(4, box.size.y)), JADE)
+	var badge := Rect2(box.position + Vector2(22, 13), Vector2(width("Eli", 15, BOLD) + 22.0, pt(15) + 11.0))
+	draw_rect(badge, JADE)
+	txt(Vector2(badge.get_center().x, badge.position.y + badge.size.y * 0.5 + pt(15) * 0.36), "Eli", 15, INK, BOLD, 1)
+	var x := box.position.x + _thought_in() - 24.0
+	passage(Vector2(x, box.position.y + 13), words, box.end.x - 24.0 - x, size_, PAPER, slant())
