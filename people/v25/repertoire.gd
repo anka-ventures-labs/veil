@@ -3,10 +3,26 @@ extends RefCounted
 ## input buffering and scoring). Forms describe what the two bodies do.
 ## Each row gives seconds to contact, recovery until the next input, and
 ## horizontal distance between the two roots at contact, in metres.
-const FINISHES := ["flying_side","tornado","turning_elbow"]
+const FINISHES := ["flying_side","tornado","turning_elbow","whirlwind_slash","crescent_cut","swallow_cut","vault_spear","dragon_spin","crescent_drop"]
+# What E does with a long weapon in the hand, in the order they rotate.
+const ARMED := {
+	"sword":["whirlwind_slash","crescent_cut","swallow_cut"],
+	"spear":["vault_spear","dragon_spin","crescent_drop"],
+}
+# Air above the ground each needs, open ground all round, and the stretch
+# behind the other man that a pass-through runs out into. In metres.
+const ROOM := {
+	"whirlwind_slash":[3.3,1.15,.0], "crescent_cut":[2.35,1.15,.0], "swallow_cut":[2.1,.62,1.3],
+	"vault_spear":[3.4,1.15,.0], "dragon_spin":[2.95,.78,.0], "crescent_drop":[3.4,1.3,.0],
+}
+# The share of the way in at which the weapon knocks the guard aside, and
+# how the other man takes that.
+const OPENS := {"crescent_cut":[.6,"reel_left"], "dragon_spin":[.52,"rock"], "crescent_drop":[.34,"buckle"]}
 const BEATS := {
 	"flying_side":[.412,.319,1.342], "tornado":[.461,.329,1.259],
 	"turning_elbow":[.349,.242,.816],
+	"whirlwind_slash":[.80,.46,1.38], "crescent_cut":[.68,.44,1.24], "swallow_cut":[.58,.50,1.40],
+	"vault_spear":[.94,.50,1.36], "dragon_spin":[.92,.44,2.16], "crescent_drop":[.96,.50,2.02],
 	"jab": [.149,.144,1.129], "cross": [.187,.165,1.13],
 	"hook":[.227,.190,.875], "rib":[.173,.154,1.037],
 	"rising":[.242,.212,.86], "drive":[.236,.183,1.197],
@@ -45,6 +61,8 @@ const BEATS := {
 # Reuse saved/training IDs for moves with new staging or follow-through.
 const BASE := {
 	"flying_side":"flying", "tornado":"flying", "turning_elbow":"elbow",
+	"whirlwind_slash":"cut", "crescent_cut":"cut", "swallow_cut":"cut",
+	"vault_spear":"thrust", "dragon_spin":"thrust", "crescent_drop":"thrust",
 	"backfist":"jab", "folding_arm":"cross", "reverse_elbow":"elbow", "chase":"drive",
 	"double_palm":"palm", "overhand":"smash", "sickle":"kick", "side_kick":"kick",
 	"short_hook":"hook", "return_cut":"slash", "long_palm":"drive", "reap":"hip_throw",
@@ -65,14 +83,20 @@ const REACTION := {
 	"lifted":.642, "fold":.554, "buckle":.748, "brace":.44,
 	"over_hip":.89, "hit":.48, "slip_left":.445, "slip_right":.445, "dodge":.432,
 }
-const LEAP := ["flying","switch_knee","flying_side","tornado"]
+const LEAP := ["flying","switch_knee","flying_side","tornado","whirlwind_slash","vault_spear","crescent_drop"]
 const LEG := ["flying_side","tornado","kick","stamp","switch_knee","flying","spin","sweep_low","knee","catch_knee","sickle","side_kick","axe_kick"]
-const STEEL := ["slash","stab","cut","thrust","twin","return_cut","shaft","high_lance","guard_palm","cleave","off_cut","off_stab"]
+const STEEL := ["slash","stab","cut","thrust","twin","return_cut","shaft","high_lance","guard_palm","cleave","off_cut","off_stab","whirlwind_slash","crescent_cut","swallow_cut","vault_spear","dragon_spin","crescent_drop"]
 const TRAPS := ["clinch","hip_throw","catch_knee","knee","wrist_palm","parry"]
 const EFFECT := { # override the anatomical point, weight, striking joint and trail
 	"flying_side":["body",2.42,"R Foot",.128],
 	"tornado":["side",2.31,"L Foot",.134],
 	"turning_elbow":["side",2.17,"R Forearm",.098],
+	"whirlwind_slash":["side",2.34,"R Hand",.24],
+	"crescent_cut":["side",2.16,"R Hand",.22],
+	"swallow_cut":["side",2.12,"R Hand",.24],
+	"vault_spear":["body",2.4,"R Hand",.12],
+	"dragon_spin":["body",2.36,"R Hand",.14],
+	"crescent_drop":["head",2.42,"R Hand",.22],
 	"folding_arm":["side",1.28,"R Hand",.061],
 	"backfist":["side",1.30,"L Hand",.075],
 	"reverse_elbow":["side",1.71,"R Forearm",.084],
@@ -112,6 +136,8 @@ const EFFECT := { # override the anatomical point, weight, striking joint and tr
 }
 const TITLES := {
 	"flying_side":"Flying side kick", "tornado":"Tornado kick", "turning_elbow":"Spinning elbow",
+	"whirlwind_slash":"Whirlwind slash", "crescent_cut":"Crescent cut", "swallow_cut":"Swallow cut",
+	"vault_spear":"Vaulting thrust", "dragon_spin":"Whirling thrust", "crescent_drop":"Sweep and drop",
 	"jab":"Lead straight", "cross":"Cross", "hook":"Round fist", "rib":"Short rib punch",
 	"rising":"Rising fist", "drive":"Stepping cross", "smash":"Hammer fist", "palm":"Tiger’s palm",
 	"elbow":"Mantis elbow", "shoulder":"Iron shoulder", "turn_left":"Turning fist", "turn_right":"Turning fist",
@@ -144,6 +170,29 @@ static func finish_move(distance: float, previous: String) -> String:
 		if previous != "tornado": return "tornado"
 		return "turning_elbow" if distance < 1.181 else "flying_side"
 	return "flying_side" if previous != "flying_side" else "tornado"
+
+static func is_armed(form: String) -> bool:
+	return ROOM.has(form)
+
+# Each of the three in turn. Fresh out of the scabbard the distance picks,
+# and a turn that suits neither the distance nor the room is passed over.
+static func armed_finish(weapon: String, distance: float, previous: String, fits: Callable) -> String:
+	var row: Array=ARMED[weapon]
+	var from:=row.find(previous)+1
+	if from==0:
+		if weapon=="sword":from=1 if distance<1.3 else (0 if distance<2.35 else 2)
+		else:from=1 if distance<1.75 else (2 if distance<2.35 else 0)
+	var spare:=""
+	for i in 3:
+		var id: String=row[(from+i)%3]
+		if not fits.call(id):continue
+		# The low turn is a poor way to cross a street and a long
+		# running cut has no room to start chest to chest.
+		if id=="crescent_cut" and distance>2.9 or id=="swallow_cut" and distance<1.05:
+			if spare=="":spare=id
+			continue
+		return id
+	return spare if spare!="" else "thrust"
 
 # Leave enough room for a full length blade. Inside the point
 # the shaft or the free palm arrives first, never a backwards thrust.

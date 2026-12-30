@@ -215,6 +215,17 @@ var _evaded: Node3D
 var _reply_left := 0.0
 var _reply := false
 var _finisher := false
+## The armed endings: whether the guard was knocked aside yet, when the feet come
+## down, and the way he runs out past a man he has cut.
+var _opened := false
+var _airborne := false
+var _dust_at := INF
+var _pass_age := -1.0
+var _pass_from := Vector3.ZERO
+var _pass_by := Vector3.ZERO
+var _pass_to := Vector3.ZERO
+var _pass_facing := 0.0
+var _edge_was := Vector3.ZERO
 var _spend := false
 ## Smoothed by the view so a flanking attacker widens the shot gradually.
 var pressure := 0.0
@@ -242,6 +253,8 @@ func setup(of: Node3D) -> void:
 func _ready() -> void:
 	moves = Story.read("moves")
 	_streak = Streak.new()
+	# After every body, which run at the usual priority.
+	process_priority = 20
 	add_child(_streak)
 
 
@@ -305,6 +318,10 @@ func _cancel() -> void:
 	_blow = []
 	_ending = false
 	_finisher = false
+	_opened = false
+	_airborne = false
+	_dust_at = INF
+	_pass_age = -1.0
 	_spend = false
 	_crit = false
 	_reply = false
@@ -790,7 +807,7 @@ func _practised(id: String) -> void:
 func finishing_beat() -> float:
 	if not _finisher or not _ending or not hostile(_whom): return 0.0
 	var airborne := form in Book.LEAP
-	return 1.0 - smoothstep(.029, .154 if airborne else .11, _lands)
+	return 1.0 - smoothstep(.029, .19 if Book.is_armed(form) else (.154 if airborne else .11), _lands)
 
 
 func finish_form(who: Node3D) -> String:
@@ -807,6 +824,47 @@ func finish_form(who: Node3D) -> String:
 	return Book.finish_move(gap, last_finish)
 
 
+## With a long weapon out: the next of its three that the place has room for.
+## With no room for any of them it is the plain thrust.
+func armed_form(who: Node3D) -> String:
+	var offset: Vector3 = who.global_position - game.player.global_position
+	return Book.armed_finish(game.player.wields, Vector2(offset.x, offset.z).length(), last_finish, func(id: String) -> bool: return room_for(id, who))
+
+
+## The body leaves the ground and the capsule does not, so nothing else would
+## stop a leap under a beam or a wheel with a wall at the elbow.
+func room_for(id: String, who: Node3D) -> bool:
+	var need: Array = Book.ROOM[id]
+	var from: Vector3 = game.player.global_position
+	var to: Vector3 = (who.global_position - from) * Vector3(1, 0, 1)
+	var way := to.normalized()
+	var at := from + way * maxf(0.0, to.length() - float(Book.BEATS[id][2]))
+	at.y = who.global_position.y
+	for spot: Vector3 in [from, from.lerp(at, 0.5), at]:
+		for off: Vector3 in [Vector3.ZERO, way * 0.4, -way * 0.4]:
+			if not game.clear(spot + off + Vector3.UP * 0.9, spot + off + Vector3.UP * float(need[0])): return false
+	var heights := [1.1, 2.0] if id in Book.LEAP else [1.1]
+	for high: float in heights:
+		var mid := at + Vector3.UP * high
+		for i in 8:
+			if not game.clear(mid, mid + way.rotated(Vector3.UP, TAU * i / 8.0) * float(need[1])): return false
+	return need[2] <= 0.0 or _run_out(at, who.global_position, way, float(need[2])) != Vector3.INF
+
+
+## Where a pass by the shoulder ends, or INF with a wall or a drop in the way.
+func _run_out(from: Vector3, by: Vector3, way: Vector3, far: float) -> Vector3:
+	# The other man stays on the side of the sword.
+	var side := Vector3.UP.cross(way) * 0.95
+	var beside := by + side
+	var to := beside + way * far
+	var up := Vector3.UP * 0.9
+	if not game.clear(from + up, beside + up) or not game.clear(beside + up, to + up + way * 0.35): return Vector3.INF
+	for spot: Vector3 in [beside, to]:
+		var floor_: Dictionary = game.ray(spot + up, spot - Vector3.UP * 0.5, 1)
+		if floor_.is_empty() or absf(floor_.position.y - from.y) > 0.4: return Vector3.INF
+	return to
+
+
 ## A stagger or a full bar opens E. Commit to the move before taking a step.
 func finish(who: Node3D, sharp: bool) -> void:
 	if not able() or busy() or not hostile(who) or _getting_up(who) or not _reachable(who): return
@@ -817,8 +875,16 @@ func finish(who: Node3D, sharp: bool) -> void:
 	_ending = not (float(who.tough) > 0.0 and not who.rallied)
 	var final: Array
 	var choice := ""
+	var long: String = game.player.wields
 	if sharp and game.player.knife: final = KNIFE[1]
-	elif game.player.wields == "sword": final = SWORD[2]
+	elif Book.ARMED.has(long):
+		final = SWORD[2] if long == "sword" else SPEAR[0]
+		if game.player.person._flow:
+			choice = armed_form(who)
+			if Book.is_armed(choice):
+				var beat: Array = Book.BEATS[choice]
+				final = [Book.BASE[choice], beat[0], beat[0] + beat[1], final[3], final[4]]
+			else: choice = ""
 	elif sharp: final = SPEAR[0]
 	elif game.player.person._flow:
 		choice = finish_form(who)
@@ -829,7 +895,7 @@ func finish(who: Node3D, sharp: bool) -> void:
 		final = endings[_ends % endings.size()]
 		_ends += 1
 	_swing(final, who, choice)
-	_safe = _lands + 0.35
+	_safe = _lands + (0.45 if Book.is_armed(choice) else 0.35)
 
 
 ## Whom E would finish now: one who has lost his balance, or with the bar full
@@ -1037,7 +1103,8 @@ func _swing(blow: Array, at_whom: Node3D = null, finish_choice := "") -> void:
 		p.person._flow.accent = _finisher or _crit or _countering
 		p.person._flow.meet(_whom.person if is_instance_valid(_whom) else null, touch[2], touch[0])
 		p.person._flow.aim_throw(_does.get("aim", Vector3.ZERO))
-		if _whom: p.person._flow.reach.gait.approach(p.person, _whom.global_position+_coast(_whom,_duration), _spacing)
+		# These bring their own feet. A long dash still takes real strides.
+		if _whom and (not Book.is_armed(form) or form == "swallow_cut"): p.person._flow.reach.gait.approach(p.person, _whom.global_position+_coast(_whom,_duration), _spacing)
 	if _does.has("aim") or (p.person._flow and blow[0]=="hip_throw" and is_instance_valid(_whom)):
 		_whom.person.act("tipped")
 		_whom.person.strike_frame("tipped", 0.0)
@@ -1146,7 +1213,12 @@ func _approach(dt: float) -> void:
 	if LOW_ARRIVE.has(blow_name): arrive = 0.62
 	if blow_name == "drive" or _travel > 0.85: arrive = 0.94
 	if blow_name == "flying": arrive = 1.0
-	var u: float = smoothstep(0.075 if _entry_velocity == Vector3.ZERO else 0.0, arrive, t)
+	var leave := 0.075 if _entry_velocity == Vector3.ZERO else 0.0
+	if Book.is_armed(form):
+		# Gather first, then cover the ground in the air or in the turn.
+		leave = 0.14
+		arrive = 0.96
+	var u: float = smoothstep(leave, arrive, t)
 	var step: Vector3 = _start + aim_dir * (advance * u) + _bend * (4.0 * u * (1.0 - u)) - p.global_position
 	var v: float = minf(t / arrive, 1.0)
 	step += _entry_velocity * (_duration * arrive * v * (1.0 - v) * (1.0 - v))
@@ -1194,6 +1266,7 @@ func after_move(dt: float) -> void:
 	if (_countering or _does.has("aim") or (p.person._flow and _blow[0]=="hip_throw")) and hostile(_whom):
 		_whom.person.strike_frame(Motion.RECEIVES[_blow[0]], phase)
 	p.person.strike_frame(_blow[0], phase)
+	if Book.is_armed(form): _on_the_way(phase)
 	if _lands > 0.0: return
 	_landing = _blow[0] == "flying"
 	_land()
@@ -1203,6 +1276,48 @@ func after_move(dt: float) -> void:
 	_bend = Vector3.ZERO
 	p.push = Vector3.ZERO
 	p.velocity *= Vector3(0.06, 1.0, 0.06)
+
+
+## What is seen and heard of an armed ending before it lands: the feet leaving
+## the ground, and the first turn of the weapon taking the guard out of the way.
+## Nobody is harmed by it. That waits for the contact.
+func _on_the_way(phase: float) -> void:
+	var p: Node3D = game.player
+	if not _airborne and form in Book.LEAP and phase >= (.56 if form == "crescent_drop" else .25):
+		_airborne = true
+		_dust_at = Book.BEATS[form][1] * .25
+		game.fx.dust(p.global_position + Vector3.UP * .05, Vector3.UP, .4)
+		game.cues.play("swing", p.global_position, 2.0)
+	if _opened or not Book.OPENS.has(form) or phase < Book.OPENS[form][0]: return
+	_opened = true
+	if not hostile(_whom) or _whom.has_meta("partner"): return
+	var way: Vector3 = ((_whom.global_position - p.global_position) * Vector3(1, 0, 1))
+	if way.length() > float(Book.BEATS[form][2]) + 1.1: return
+	if _whom.get("striking") != null: _whom.striking = -1.0
+	if _whom.person._flow: _whom.person.act(Book.OPENS[form][1])
+	var at: Vector3 = _whom.global_position - way.normalized() * .34 + Vector3.UP * (.35 if form == "crescent_drop" else 1.2)
+	if _whom.person._prop != "":
+		game.fx.spark(at, .45)
+		game.cues.play("parry", at)
+	else: game.cues.play("hit", at, 6.0)
+	game.view.jolt(.12)
+
+
+func _run_past(dt: float) -> void:
+	var p: Node3D = game.player
+	_pass_age += dt
+	p.facing = _pass_facing
+	var t := minf(_pass_age / .36, 1.0)
+	if t >= 1.0:
+		# Stand with the back to him for half a beat.
+		if _pass_age > .62: _pass_age = -1.0
+		return
+	var s := 1.0 - (1.0 - t) * (1.0 - t)
+	var step: Vector3 = _pass_from.lerp(_pass_by, s).lerp(_pass_by.lerp(_pass_to, s), s) - p.global_position
+	step.y = 0.0
+	step = step.limit_length(13.0 * dt)
+	var at: Vector3 = p.global_position + step
+	if not game.ray(at + Vector3.UP * 0.5, at - Vector3.UP * 0.65, 1).is_empty(): p.push = step / dt
 
 
 ## Into the empty air, with somebody there who could have been hit.
@@ -1293,6 +1408,13 @@ func _land() -> void:
 		disarmed = _whom.lose_weapon()
 	landed_form = form
 	if _whom.has_meta("partner"): game.yard.hit(self, blow[0])
+	if form == "swallow_cut" and not _whom.has_meta("partner"):
+		_pass_to = _run_out(p.global_position, _whom.global_position, way, Book.ROOM[form][2])
+		if _pass_to != Vector3.INF:
+			_pass_from = p.global_position
+			_pass_by = _pass_from.lerp(_whom.global_position, .4) + Vector3.UP.cross(way) * 1.25
+			_pass_facing = atan2(-way.x, -way.z)
+			_pass_age = 0.0
 	if not _whom.has_meta("partner") and (form in Book.FINISHES or last_one and form == "hammer"): last_finish = form
 	if game.sparring: contacts[form] = int(contacts.get(form, 0)) + 1
 	if not _countering: _scored(2 if _crit or _reply else 1)
@@ -1364,6 +1486,7 @@ func _land() -> void:
 		if how == "down": force = 2.15 if last_one else 1.84
 		game.fx.impact_at(place, push.normalized(), much)
 		if sharp: game.fx.blood(place, way, 1.0 if how != "down" else 1.6)
+		if Book.is_armed(form): game.fx.spark(place, .3)
 		if p.person._flow: game.cues.strike(form, place, force, sharp, how == "down")
 		else:
 			if not sharp and blow[0] != "clinch": game.cues.thump(force)
@@ -1428,6 +1551,12 @@ func _impulse(clip: String, way: Vector3, power: float, finish: bool) -> Vector3
 		"tornado": side = -.97; rise = .72
 		"turning_elbow": side = .86; rise = -.36
 		"stamp": side = -.418; rise = -.65
+		"whirlwind_slash": side = .52; rise = -.7
+		"crescent_cut": side = .78; rise = .35
+		"swallow_cut": side = -.86; rise = -.2
+		"vault_spear": return way * 2.1 + Vector3.DOWN * 1.3
+		"dragon_spin": return way * 5.3 + Vector3.UP * .95
+		"crescent_drop": return way * 1.5 + Vector3.DOWN * 1.8
 		"sweep_low": side = 0.65; rise = -0.34
 	return (way + Vector3.UP.cross(way) * side).normalized() * (3.4 if finish else clampf(power * 1.5, 1.4, 3.3)) + Vector3.UP * rise
 
@@ -1442,11 +1571,11 @@ func _react(who: Node3D, clip: String, way: Vector3, power: float) -> void:
 	match clip:
 		"jab","centre_left": stagger = "flinch"
 		"rising", "wrist_palm", "shovel", "chase", "scoop", "thread_palm": stagger = "lifted"
-		"smash", "sweep_low", "stamp", "hammer", "axe_kick": stagger = "buckle"
-		"hook", "slash", "turn_right", "short_hook", "reverse_elbow", "pole_elbow", "short_elbow":
+		"smash", "sweep_low", "stamp", "hammer", "axe_kick", "crescent_drop": stagger = "buckle"
+		"hook", "slash", "turn_right", "short_hook", "reverse_elbow", "pole_elbow", "short_elbow", "swallow_cut":
 			stagger = "reel_right"
 			side = -1.0
-		"spin", "elbow", "cut", "turn_left", "catch_elbow", "hilt_turn", "sickle", "overhand", "backfist", "return_cut", "off_cut":
+		"spin", "elbow", "cut", "turn_left", "catch_elbow", "hilt_turn", "sickle", "overhand", "backfist", "return_cut", "off_cut", "whirlwind_slash", "crescent_cut":
 			stagger = "reel_left"
 			place = "side"
 		_:
@@ -1828,7 +1957,11 @@ func tick(dt: float) -> void:
 	var fighting: bool = on()
 	if charge > 0 and elapsed - flow_at > 12.0 and not fighting: charge = 0
 	if not blocking(): strain = maxf(0.0, strain - 0.14 * dt * game.training.wind())
-	_smear(dt)
+	if not Book.is_armed(form): _smear(dt)
+	if _swung >= _dust_at and _blow.is_empty():
+		_dust_at = INF
+		p.plant_step(true)
+		game.fx.dust(p.global_position + Vector3.UP * .05, Vector3.UP, .6)
 	if not is_instance_valid(foe): foe = null
 	_look -= dt
 	if _blow.is_empty() and (_look <= 0.0 or before != null and not hostile(before)):
@@ -1876,6 +2009,11 @@ func tick(dt: float) -> void:
 	if _step_left > 0.0:
 		_evade(dt)
 		return
+	if _pass_age >= 0.0 and _blow.is_empty():
+		if _next and _wait <= 0.0: _pass_age = -1.0
+		else:
+			_run_past(dt)
+			return
 	if _next and _blow.is_empty(): _wind_into_next(dt)
 	if _next and _wait <= 0.0 and _blow.is_empty() and _getting_up(last):
 		# Redirect immediately to an available opponent. In a duel keep
@@ -1909,10 +2047,31 @@ func tick(dt: float) -> void:
 		if _swung > 0.115 and off_l2 < (ROOM - 0.1) * (ROOM - 0.1) and off_l2 > 0.0025: p.push = off * (1.6 / sqrt(off_l2))
 
 
+## A turning weapon is drawn after the body has taken its new pose. From the
+## physics tick the arc would trail a whole frame behind the steel.
+func _process(dt: float) -> void:
+	if game.player and Book.is_armed(form): _smear(dt)
+
+
 func _smear(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var p: Node3D = game.player
-	if not _blow.is_empty() and _lands < 0.11 or _blow.is_empty() and _swung < _follow and not _streak._edge.is_empty():
+	var long_arc: bool = Book.is_armed(form)
+	var lead := _duration * .84 if long_arc else 0.11
+	var drawn: bool = not _blow.is_empty() and _lands < lead or _blow.is_empty() and _swung < _follow and not _streak._edge.is_empty()
+	if not drawn: _edge_was = Vector3.ZERO
+	if drawn and long_arc and p.person._flow:
+		# A full turn covers a hand's breadth of degrees in every frame. Fill
+		# the arc between two of them, or it is seen as a row of slats.
+		var held: Vector3 = p.person.limb("R Hand")
+		var edge: Vector3 = p.person._flow.contact("R Hand") - held
+		if _edge_was != Vector3.ZERO and _edge_was.angle_to(edge) < 2.6:
+			for k: float in [.25, .5, .75]:
+				var part: Vector3 = _edge_was.slerp(edge, k)
+				_streak.add(held + part * .62, held + part)
+		_streak.add(held + edge * .62, held + edge)
+		_edge_was = edge
+	elif drawn:
 		var limb: String = _feel[2] if not _blow.is_empty() else _limb
 		var hand: Vector3 = p.person._flow.contact(limb) if p.person._flow else p.person.limb(limb)
 		var from: Vector3 = p.chest() if not limb.ends_with("Foot") else p.global_position + Vector3(0, 0.9, 0)
@@ -1922,7 +2081,7 @@ func _smear(dt: float) -> void:
 			if form in Book.STEEL: _streak.add(p.person.limb(limb).lerp(hand, .58), hand)
 			elif not (form in Book.TRAPS) and not NO_SMEAR_FORMS.has(form): _streak.add(hand - along * .058, hand + along * .036)
 		else: _streak.add(hand - along * .07, hand + along * long)
-	_streak.tick(dt, Color(0.9, 0.95, 1.0, 0.55) if p.wields != "" else Color(1.0, 0.96, 0.88, 0.34))
+	_streak.tick(dt, Color(0.9, 0.95, 1.0, 0.72 if long_arc else 0.55) if p.wields != "" else Color(1.0, 0.96, 0.88, 0.34))
 
 
 var absorbed := false

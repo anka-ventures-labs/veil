@@ -128,6 +128,11 @@ and `revision` exercise hand combat, grabs and the transition into encounters.
 | E | Finish a staggered opponent. Eight charge points allow a standing finisher. A completed knockout restores 12 health. |
 | F | During a combo, trap the arm. Follow with left mouse for an elbow, R for a knee, Q for a cut or F for a hip throw. From rest, approach from behind for a reliable hold. |
 
+With a sword or a spear in the hand, E plays one of three finishers for that
+weapon. Distance picks the first and they rotate after that. A leap needs about
+3.4 m of headroom and a turn about 1.2 m on every side. Where neither fits, he
+ends it with a plain thrust.
+
 A missed counter keeps your feet on the ground. Right mouse still aims or
 guards. Crouch with Option on macOS or Alt on other keyboards. You can change
 the bindings in Settings.

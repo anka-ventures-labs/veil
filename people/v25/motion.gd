@@ -70,6 +70,10 @@ var transition:=0.
 var drift:=Vector3.ZERO
 var grounded_time:=.0
 var previous_form_time:=-10.
+# How freely a weapon turns in the fist, and how far along the shaft it is
+# held. Only the armed finishers set these. NAN leaves the grip alone.
+var whirl:=.0
+var choke:=NAN
 
 
 # The three masses in Atum's boxer move in world space, even if the actor
@@ -89,11 +93,11 @@ static var _spring_damp2 := PackedFloat32Array([
 ])
 static var _spring_lim := PackedFloat32Array([.108, .085, .079, .085])
 static var _spring_lim2 := PackedFloat32Array([.108 * .108, .085 * .085, .079 * .079, .085 * .085])
-const _FINISHES_SET := {"flying_side": true, "tornado": true, "turning_elbow": true}
+const _FINISHES_SET := {"flying_side": true, "tornado": true, "turning_elbow": true, "whirlwind_slash": true, "crescent_cut": true, "swallow_cut": true, "vault_spear": true, "dragon_spin": true, "crescent_drop": true}
 const _LEG_SET := {"flying_side": true, "tornado": true, "kick": true, "stamp": true, "switch_knee": true, "flying": true, "spin": true, "sweep_low": true, "knee": true, "catch_knee": true, "sickle": true, "side_kick": true, "axe_kick": true}
-const _STEEL_SET := {"slash": true, "stab": true, "cut": true, "thrust": true, "twin": true, "return_cut": true, "shaft": true, "high_lance": true, "guard_palm": true, "cleave": true, "off_cut": true, "off_stab": true}
-const _LOW_EXTRA_SET := {"flying_side": true, "flying": true, "switch_knee": true, "kick": true, "knee": true, "catch_knee": true, "side_kick": true, "stab": true, "off_stab": true, "thrust": true, "high_lance": true, "shaft": true}
-const _CORE_EXTRA_SET := {"flying_side": true, "kick": true, "side_kick": true, "knee": true, "catch_knee": true, "flying": true, "thrust": true, "stab": true, "off_stab": true, "shaft": true, "high_lance": true}
+const _STEEL_SET := {"slash": true, "stab": true, "cut": true, "thrust": true, "twin": true, "return_cut": true, "shaft": true, "high_lance": true, "guard_palm": true, "cleave": true, "off_cut": true, "off_stab": true, "whirlwind_slash": true, "crescent_cut": true, "swallow_cut": true, "vault_spear": true, "dragon_spin": true, "crescent_drop": true}
+const _LOW_EXTRA_SET := {"flying_side": true, "flying": true, "switch_knee": true, "kick": true, "knee": true, "catch_knee": true, "side_kick": true, "stab": true, "off_stab": true, "thrust": true, "high_lance": true, "shaft": true, "vault_spear": true, "dragon_spin": true}
+const _CORE_EXTRA_SET := {"flying_side": true, "kick": true, "side_kick": true, "knee": true, "catch_knee": true, "flying": true, "thrust": true, "stab": true, "off_stab": true, "shaft": true, "high_lance": true, "vault_spear": true, "dragon_spin": true}
 const _SHORT_BLADE_SET := {"slash": true, "stab": true, "return_cut": true, "off_cut": true, "off_stab": true}
 const _SPOT_TURN_SET := {"shoulder": true, "hip_throw": true, "reap": true}
 const _SPOT_CLOSE_SET := {"knee": true, "clinch": true, "catch_knee": true, "double_palm": true}
@@ -576,6 +580,8 @@ func perform(who, dt: float) -> bool:
 	p.reset()
 	p.form = form
 	p.turn = turn
+	whirl = .0
+	choke = NAN
 	var prop: String = who._prop
 	var armed_prop: bool = prop == "sword" or prop == "spear"
 	if not (attack or reaction or pair):

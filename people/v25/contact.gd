@@ -106,7 +106,7 @@ func chain(a: String,b: String,c: String,goal: Vector3,hint: Vector3,arm: bool,d
 		old=(basis.transposed()*rays[a]).normalized()
 		pole=(basis.transposed()*poles[a]).normalized()
 		if dt>0.:
-			var rate:float=(28. if arm else 23.) + 7.*smoothstep(.19,.628,distance)
+			var rate:float=(28. if arm else 23.) + 26.*haft.free + 7.*smoothstep(.19,.628,distance)
 			# Before contact, gradually give control to the actual
 			# endpoint. A hard angular cap until the final physics frame
 			# lets the end of a fast cross get stuck behind the shoulder.
@@ -124,7 +124,7 @@ func chain(a: String,b: String,c: String,goal: Vector3,hint: Vector3,arm: bool,d
 	side=side.normalized()
 	if carry:
 		var angle:=pole.signed_angle_to(side,axis)
-		var limit:=35. if arm else 18.
+		var limit:=(35. if arm else 18.)+30.*haft.free
 		# A short reach cannot rotate the arm across the chest in a
 		# single frame. At full extension prioritise the striking joint.
 		if grip>.01:limit+=14.*grip
@@ -281,6 +281,9 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 	# Rise out of a low sweep through the arm already on the ground.
 	# Release the posted palm before chambering the following strike.
 	var pace:=lerpf(18.,37.,smoothstep(.0,.15,phase))
+	var whirl:float=who._flow.whirl
+	pace=lerpf(pace,88.,whirl)
+	haft.free=whirl
 	if lifting_off:
 		pace=lerpf(3.6,pace,smoothstep(.0,.126,phase))
 	var blend:=lerpf(1.-exp(-dt*pace),1.,match_pose)
@@ -344,9 +347,9 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 				# off. Preserve the snap of a fully extended kicking leg.
 				var carried:Vector3=shoes[i]
 				var catch:=smoothstep(.642,.885,gait.progress) if gathering else smoothstep(.22,.912,phase_hit)
-				if p.form in ["axe_kick","flying","switch_knee","flying_side","tornado"] or bound or gathering:carried+=track_motion
+				if whirl>.0 or p.form in ["axe_kick","flying","switch_knee","flying_side","tornado"] or bound or gathering:carried+=track_motion
 				var distance:float=carried.distance_to(sole)
-				var peak:float=dt*(13.6 if bound else (14.25 if p.form=="axe_kick" else 9.5))
+				var peak:float=dt*maxf(17.5*whirl,13.6 if bound else (14.25 if p.form=="axe_kick" else 9.5))
 				if distance>peak:
 					sole=carried.lerp(sole,lerpf(peak/distance,1.,catch))
 			var pivot:bool=p.support==i and p.swivel>.001 and p.grounded and not p.raised[i] and not p.on_floor and p.locked<.01
@@ -575,7 +578,7 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 		# The projected thumb can cross the wrap at +/- PI. Never
 		# let that flip the forearm inside its sleeve on one tick.
 		var last:float=roll_history[i]
-		roll=move_toward(last,roll,dt*16.4)
+		roll=move_toward(last,roll,dt*(16.4+20.*whirl))
 		if dt>0.:roll_history[i]=roll
 		var share:=Basis(axis,roll)
 		rot(fore,rig.get_bone_pose_rotation(ids[fore])*share.get_rotation_quaternion())
@@ -612,7 +615,7 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 		# the actual 1.422 m forward half of the mesh and its butt.
 		var thrust:=.35
 		if p.blade_goal!=Vector3.INF:
-			thrust=clampf(rear.origin.distance_to(p.blade_goal)-1.422-.163,.19,.714)
+			thrust=clampf(rear.origin.distance_to(p.blade_goal)-1.422-.163,lerpf(.19,-.36,whirl),.714)
 		slide_along=lerpf(haft.spare,thrust,phase_hit)
 	else:slide_along=haft.spare
 	if who._prop=="spear" and mounts[0]!=Vector3.ZERO:
@@ -637,7 +640,7 @@ func pose(who,p,dt: float,phase_hit: float) -> void:
 		# The shaft extends 1.18 m behind the mesh origin. Keep the
 		# butt above the paving when the wrist lowers during a fall.
 		if pitch>.09:
-			var minimum:=clampf(1.18-(height-.043)/pitch,.0,1.123)
+			var minimum:=clampf(1.18-(height-.043)/pitch,-.5*whirl,1.123)
 			slide_along=maxf(slide_along,minimum)
 	elif who._prop=="sword" and mounts[0]!=Vector3.ZERO and p.form=="spin":
 		mounts[0]=haft.outside(self,who,world,who._hand("R").origin,mounts[0],.0,dt)

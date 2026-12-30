@@ -8,6 +8,8 @@ var spare:=.35
 var grip:=1.
 var travel:=.35
 var seen:=Vector3.ZERO
+# A finisher may roll the weapon over the wrist faster than a guard can.
+var free:=.0
 const TURN=preload("res://people/v25/joints.gd")
 
 # After a one-handed technique the open palm finds the pole over
@@ -27,7 +29,7 @@ func support(p,dt:float,impact:float) -> float:
 func arc(world:Transform3D,goal:Vector3,dt:float,pole:bool,sharp:float) -> Vector3:
 	if seen==Vector3.ZERO:return goal
 	var src:Vector3=(world.basis.inverse()*seen).normalized()
-	var cut:=dt*(13.81 if pole else 22.68)
+	var cut:=dt*lerpf(13.81 if pole else 22.68,58.,free)
 	var room:=lerpf(cut,PI,sharp*sharp)
 	if room>PI-.0001 or src.dot(goal)>cos(room):return goal
 	return TURN.around(src,goal,Y if absf(src.y)<.866 else Vector3.RIGHT,room).normalized()
@@ -59,15 +61,16 @@ func solve(who,p,world:Transform3D,hand:Vector3,axis:Vector3,dt:float,hit:float)
 	var pole:bool=who._prop=="spear"
 	var inv:=world.affine_inverse()
 	var aim:Vector3=axis
-	var protect:=1.-hit if p.blade_goal!=Vector3.INF or p.form=="shaft" else 1.
-	var ignore_head:=hit if p.slice!=.0 else .0
+	var protect:=(1.-hit)*(1.-free) if p.blade_goal!=Vector3.INF or p.form=="shaft" else 1.
+	var ignore_head:=maxf(hit if p.slice!=.0 else .0,free)
 	var butt:=.35
 	if pole:
 		# Slide the grip toward the butt as the free hand comes off.
 		# The heel of a long staff must not trail through a raised leg.
 		var sweet:=.35 if p.foregrip else (.953 if p.form=="spin" else .704)
-		butt=move_toward(travel,sweet,dt*2.38)
-		if not p.foregrip:butt=maxf(butt,lerpf(.35,1.004,1.-smoothstep(.1,1.026,hand.y)))
+		if not is_nan(who._flow.choke):sweet=who._flow.choke
+		butt=move_toward(travel,sweet,dt*lerpf(2.38,6.4,free))
+		if not p.foregrip and free<.5:butt=maxf(butt,lerpf(.35,1.004,1.-smoothstep(.1,1.026,hand.y)))
 	var lo:float=butt-1.18 if pole else -.243
 	var hi:float=1.422+butt if pole else .775
 	var m=who._flow
@@ -103,7 +106,7 @@ func solve(who,p,world:Transform3D,hand:Vector3,axis:Vector3,dt:float,hit:float)
 	if held==who._prop and last!=Vector3.ZERO and hit<.998:
 		var from:Vector3=(inv.basis*last).normalized()
 		var angle:=from.angle_to(aim)
-		var cap:=maxf(.0,dt)*(12.71 if pole else 24.73)+hit*hit*.876
+		var cap:=maxf(.0,dt)*lerpf(12.71 if pole else 24.73,58.,free)+hit*hit*.876
 		if angle>cap+.00001:aim=from.slerp(aim,cap/angle).normalized()
 	# The hilt may lie along the inside of a bent arm on contact.
 	# Preserve the edge line while the tip is crossing its mark.

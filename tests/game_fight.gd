@@ -12,6 +12,7 @@ func play() -> void:
 	await _defence()
 	await _two()
 	await _freeflow()
+	await _steel_endings()
 	await _knife()
 	await _kit()
 	await _glass()
@@ -1123,3 +1124,112 @@ func _freeflow() -> void:
 		game.fight.strike(false)
 		await seconds(1.0)
 	check(game.fight.drill.is_empty() and game.state.know("move.throw"), "Hip Throw drill completes solo in three H->L reps", [game.fight.drill, game.state.know("move.throw")])
+
+
+## One long weapon in the hand and a staggered man on open ground.
+func _before_steel(arm: String, far := 2.2) -> Node3D:
+	var g := await ring(far)
+	game.state.bag.merge({"sword": 1, "spear": 1}, true)
+	game.equip(arm)
+	g.staggered = 60.0
+	await seconds(0.3)
+	return g
+
+
+## A slab for the test to stand under or beside.
+func _slab(size: Vector3, at: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	game.add_child(body)
+	body.global_position = at
+	return body
+
+
+func _steel_endings() -> void:
+	part("Sword and spear finishers")
+	var f: Node = game.fight
+	var book: GDScript = f.Book
+	for arm: String in ["sword", "spear"]:
+		var seen := []
+		f.last_finish = ""
+		for turn in 4:
+			var g := await _before_steel(arm)
+			f = game.fight
+			if turn > 0: f.last_finish = seen[-1]
+			check(game.ui.hud._ending(g) == arm.capitalize() + " finish", "the prompt names the %s" % arm, game.ui.hud._ending(g))
+			var start: float = game.player.global_position.y
+			var life: float = game.state.health
+			f.finish(g, true)
+			var form: String = f.form
+			seen.append(form)
+			var top := 0.0
+			var low := 9.0
+			var safe := true
+			while f._lands > 0.0 and not f._blow.is_empty():
+				await physics_frame
+				top = maxf(top, game.player.person.limb("Pelvis").y - start)
+				low = minf(low, game.player.person._flow.contact("R Hand").y - start)
+				safe = safe and f.safe()
+			check(form in book.ARMED[arm] and not g.up(), "%s lands and ends it" % form, [form, g.up()])
+			check(safe and game.state.health >= life, "%s cannot be broken into" % form)
+			var jump: bool = form in book.LEAP
+			check(top > 1.5 if jump else top < 1.1, "%s %s the ground" % [form, "leaves" if jump else "keeps to"], top)
+			# The steel stays above the paving and he comes down on his feet.
+			for i in 70:
+				await physics_frame
+				if f.form == form: low = minf(low, game.player.person._flow.contact("R Hand").y - start)
+			check(low > -0.06, "%s keeps the point out of the paving" % form, low)
+			check(absf(game.player.global_position.y - start) < 0.1 and not f.busy(), "%s ends on the ground, ready again" % form, game.player.global_position.y - start)
+		check(seen[0] != seen[1] and seen[1] != seen[2] and seen[0] != seen[2] and seen[3] == seen[0], "three %s finishers take turns" % arm, seen)
+	# Too close and across the street.
+	for arm: String in ["sword", "spear"]:
+		for far: float in [1.2, 3.2]:
+			for last: String in book.ARMED[arm]:
+				var g := await _before_steel(arm, far)
+				game.fight.last_finish = last
+				game.fight.finish(g, true)
+				var form: String = game.fight.form
+				await seconds(1.3)
+				check(form != last and form in book.ARMED[arm] and not g.up(), "%s reaches from %.1f m" % [form, far], [last, g.up()])
+	# A beam overhead takes the leaps away, a passage all of them.
+	for arm: String in ["sword", "spear"]:
+		for last: String in book.ARMED[arm]:
+			var g := await _before_steel(arm)
+			var beam := _slab(Vector3(9, 0.2, 9), YARD + Vector3(-1, 3.2, 0))
+			await physics_frame
+			await physics_frame
+			game.fight.last_finish = last
+			game.fight.finish(g, true)
+			var form: String = game.fight.form
+			var top := 0.0
+			for i in 80:
+				await physics_frame
+				top = maxf(top, game.player.person.limb("Head").y)
+				if game.player.wields == arm and game.fight.form == form: top = maxf(top, game.player.person._flow.contact("R Hand").y)
+			check(not form in book.LEAP and not g.up(), "no leap under a beam: %s after %s" % [form, last], [form, g.up()])
+			check(top < YARD.y + 3.1, "%s stays clear of the beam" % form, top)
+			beam.free()
+		var g := await _before_steel(arm)
+		var walls := [_slab(Vector3(9, 4, 0.2), YARD + Vector3(-1, 2, 0.62)), _slab(Vector3(9, 4, 0.2), YARD + Vector3(-1, 2, -0.62)), _slab(Vector3(9, 0.2, 9), YARD + Vector3(-1, 2.3, 0))]
+		await physics_frame
+		await physics_frame
+		game.fight.finish(g, true)
+		var plain: String = game.fight.form
+		await seconds(1.4)
+		check(not book.is_armed(plain) and not g.up(), "in a low passage the %s ends it with a plain blow" % arm, [plain, g.up()])
+		for wall: Node in walls: wall.free()
+	# A pass by the shoulder stops for a wall behind him.
+	var back := await _before_steel("sword")
+	check(game.fight.room_for("swallow_cut", back), "open ground has room to run past him")
+	var stop := _slab(Vector3(0.2, 4, 9), YARD + Vector3(-3.3, 2, 0))
+	await physics_frame
+	await physics_frame
+	check(not game.fight.room_for("swallow_cut", back), "a wall behind him does not")
+	stop.free()
+	# The knife keeps its own words.
+	back = await _before_steel("sword")
+	game.equip("knife")
+	check(game.ui.hud._ending(back) == "Kill him", "the knife still says what it does", game.ui.hud._ending(back))

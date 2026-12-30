@@ -133,6 +133,8 @@ func _beat_tick(p: Node3D, real_dt: float) -> void:
 		elif f._heavy: close = 0.48
 		# Hold a little room for both boots at the top of the jump.
 		if f._finisher and f.form in f.Book.LEAP: close *= .58
+		# The reach of a blade or a shaft is half the picture.
+		if f._finisher and f.Book.is_armed(f.form): close *= .15
 	# Keep space for the other guard while the player must make a decision.
 	if read or not game.settings.of("fight_view"): close = 0.0
 	_push_in = lerpf(_push_in, close, 1.0 - exp(-real_dt * (9.5 if close > _push_in else 4.2)))
@@ -338,8 +340,9 @@ func tick(dt: float) -> void:
 			_follow_through = _follow_through.lerp(travel, 1.0 - exp(-11.0 * dt))
 			focus += _follow_through * commit
 			# Keep the floor, both faces and the breakfall inside the frame.
-			focus.y -= (.286 + .117 * _stage.floor_time - .118 * _stage.air) * w_
+			focus.y -= (.286 + .117 * _stage.floor_time - .118 * _stage.air - (.11 + .66 * _stage.air) * _stage.wide) * w_
 			var distance := 3.58 + .117 * _stage.air + .196 * _crowded + .637 * _stage.clear - .528 * _stage.focus
+			distance += (1.02 + .34 * _stage.air + .528 * _stage.focus) * _stage.wide
 			most = lerpf(most, distance, w_)
 			base -= minf(3.61, maxf(.0, base - 42.)) * _stage.focus * w_
 			var drop := minf(.072, maxf(.0, -p.pitch - .107)) * _push_in * (1. - maxf(_stage.horizon,_stage.screen))

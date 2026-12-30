@@ -612,6 +612,8 @@ func _pressure_round() -> void:
 
 
 func _ending(target: Node3D) -> String:
+	var arm: String = game.player.wields
+	if Book.ARMED.has(arm): return arm.capitalize() + " finish"
 	if game.blade(): return "Kill" if game.sparring else "Kill him"
 	if not game.player.person._flow: return "Finish"
 	return Book.TITLES[game.fight.finish_form(target)]

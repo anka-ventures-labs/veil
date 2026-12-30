@@ -1,5 +1,39 @@
 # Session log
 
+## 2026-12-30 — Sword and spear finishers
+
+E with a sword or spear in the hand now plays one of six endings in place of a
+single cut or thrust. Sword: whirlwind slash (leap, full turn in the air, cleave
+on the way down), crescent cut (low pivot, rising cut, overhead flourish),
+swallow cut (long step, draw cut, run out past the shoulder). Spear: vaulting
+thrust (butt planted, turn in the air, plunge), whirling thrust (two rolls of
+the shaft, lunge that throws the man back), sweep and drop (low sweep, leap,
+overhead crash). The poses are keyframe tables in `people/v25/finishes.gd`;
+timing, room and rotation are in `people/v25/repertoire.gd`.
+
+- Choice. Distance picks the first, then the three rotate. `fight.room_for`
+  measures headroom, elbow room and the run-out by ray, because the capsule
+  stays on the ground in a leap. There was no such check before. With no room
+  for any of the three the plain thrust is used.
+- Timing. Contact comes at 0.58–0.96 s against 0.35–0.46 s for the hand
+  finishers. He is safe until 0.45 s after contact.
+- Camera. `camera.gd` has a `wide` value for these six. It stands back and
+  lifts the frame with the jump. The push-in is mostly off.
+- Trail. The arc of a long weapon is drawn in `fight._process`, after the pose,
+  since the physics tick showed it one frame behind the steel.
+- Prompt. "Sword finish" or "Spear finish". The knife and the stealth prompts
+  are unchanged.
+
+Verification: fight, flow, arms, practice, eli, traveller and body pass. New
+checks in `tests/game_fight.gd` cover rotation, kill, safety, reach at 1.2 and
+3.2 m, a beam at 3.1 m, a low passage, a wall behind the man and the prompt.
+All six were rendered in Metal against a guard at 2.2 m from the side, and with
+the game camera at 1.2, 2.2 and 3.4 m, and looked at frame by frame.
+
+Known gaps: at the top of the vault and of the drop the last hand of the
+spearhead can leave a 4:3 frame. Uneven ground and a finisher with a second
+guard close by were not rendered. Only the ordinary guard was filmed.
+
 ## 2026-12-30 — Free travel between places from Act II
 
 The player asked to move between cities with missions unfinished. From Act II

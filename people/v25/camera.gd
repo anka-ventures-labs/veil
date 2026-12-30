@@ -21,6 +21,9 @@ var screen:=.0
 var leading:=false
 var air:=.0
 var incline:=.0
+# Stand back for a turning weapon. Held through the landing.
+var wide:=.0
+var hold:=.0
 
 func reset() -> void:
 	turn=0.
@@ -38,6 +41,8 @@ func reset() -> void:
 	obstruction=.0
 	screen=.0
 	incline=.0
+	wide=.0
+	hold=.0
 	current=null
 
 func score(yaw:float,radial:Vector3,extras:Array[Vector3],landing:Vector3) -> float:
@@ -149,6 +154,9 @@ func frame(view,p,foe:Node3D,pending:Node3D,landing:Vector3,dt:float) -> void:
 	var vault:bool=fight._finisher and fight.form in fight.Book.LEAP and not manual and not pending
 	var rising:=smoothstep(.086,.618,p.person._flow.phase) if vault else .0
 	air=lerpf(air,rising,1.-exp(-real_dt*(15.6 if rising>air else 4.86)))
+	var armed:bool=fight.Book.is_armed(fight.form) and (fight._finisher or fight._swung<.4) and not manual and not pending
+	hold=.24 if armed else maxf(.0,hold-real_dt)
+	wide=lerpf(wide,1. if hold>.0 else .0,1.-exp(-real_dt*(9.2 if hold>.0 else 3.4)))
 	floor_time=move_toward(floor_time,1. if floor_focus else .0,pace*5.9)
 	var pair:bool=fight.striking() or fight.clinched() or fight._swung<.322 or floor_focus
 	silhouette=Vector3.ZERO
@@ -171,7 +179,7 @@ func frame(view,p,foe:Node3D,pending:Node3D,landing:Vector3,dt:float) -> void:
 		open=maxf(open,.5 if pending and pending!=stage else .0)
 		if close>.0:close*=.84+.16*angle
 	if not active and not pending:close=.0
-	leading=vault or fight.form in ["spin","sickle","side_kick","kick","flying","sweep_low","axe_kick","leg_turn","hip_throw"]
+	leading=vault or armed or fight.form in ["spin","sickle","side_kick","kick","flying","sweep_low","axe_kick","leg_turn","hip_throw"]
 	var danger:=crossing(view,p,stage,line) if is_instance_valid(stage) and not manual else .0
 	screen=lerpf(screen,danger,1.-exp(-real_dt*(14.1 if danger>screen else 4.91)))
 	var occluded:=maxf(screen,maxf(obstruction,1.-smoothstep(.102,.802 if leading else .665,angle)))
