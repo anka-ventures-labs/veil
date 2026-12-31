@@ -1,5 +1,40 @@
 # Session log
 
+## 2026-12-31 — Street map, phone layout and frame time
+
+After the first hub review, the map now fills the window below the tabs.
+It opens around the player, folds the legend and search independently,
+and prioritizes current work, useful contacts, services and named places.
+The Field filter and explicit searches show the nearest of each repeated
+object. Name placement tests actual ink bounds plus padding. The retained
+street geometry moves by transform. The opaque map suspends rendering of
+the world until the next page, preserving an already disabled viewport.
+
+You holds the player's reputation. The character sheet now pairs a larger
+portrait with what is known, current business and directions. Missions show
+checked steps, the objective's local map and reliable coin rewards. Details
+and the lesson page scroll independently. Touch uses the header and lists
+directly, with larger type, fewer rows and no duplicate navigation rail.
+Ward headings have shade. Routine map notices yield to combat, and a phone
+lesson and notice no longer compete for the middle.
+
+The first Metal capture pass covered all 39 requested states. The review
+caught a truncated Available button, and the result ranking needed to prefer
+a known contact over a same-name shop. Both were corrected before the final
+map and mission pictures. The capture harness checks visible label pairs
+and phone hit areas. Earlier steps remain below the current objective when
+the history grows long.
+
+The Medium trial uses a 1920×1080 SubViewport, fixed 60 Hz simulation,
+uncapped presentation, seed 821 and the engine's Pace.measure with 20 warmup
+frames and 60 samples per view. Compare against the performance branch, using
+the same camera yaw sweep in the market and the same pan/zoom path. Forward+
+in the full city measured 25.46 → 20.96 ms mean HUD and 22.20 → 7.54 ms mean
+map. Median HUD was 19.66 → 19.64 ms. The before run had a 262 ms outlier.
+The Mac restarted while the full-city compatibility trial was running. After
+texture conversion and shader instance-limit warnings, both compatibility
+samples use the greybox to avoid repeating that memory pressure.
+
 ## 2026-12-31 — Campaign pause hub, discovery-aware map, controls and HUD
 
 Local branch `t3/menu-hud-and-map-overhaul-with` started at `8c99c47` and
