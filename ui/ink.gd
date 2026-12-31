@@ -456,7 +456,7 @@ func hub_header(f: Rect2) -> void:
 	draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, 18), Vector2(44, 44)), false)
 	nav.tabs.clear()
 	var x := f.position.x + 82.
-	var step := (f.size.x - 176.) / nav.TABS.size()
+	var step: float = (f.size.x - 176.) / nav.TABS.size()
 	for i in nav.TABS.size():
 		var r := Rect2(x + i * step, f.position.y, step, 80.)
 		nav.tabs.append(r)

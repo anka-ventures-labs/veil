@@ -23,3 +23,11 @@ The map takes a single discovery snapshot per visit. Search lists known places, 
 All · Places · People · Missions · Services · Search the map · Clear marker · Travel · lookout · Hiding place · Hay · Hiding place · Barrel · Space · Del · OK
 
 WASD   Pan · + / −   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   Clear · Drag to move · Pinch to zoom · Tap to mark
+
+## Missions, People and Inventory
+
+All · Active · Available · Done · No missions here yet. · Completed · Tracking · Track mission · Show on map · Show on map   ·   %d m · Status · Track · Next way · Choose a way · Tap a name for details · View targets · Back to people · Stop tracking · Open business   ·   %s
+
+Quick slot · In hand   ·   %s · %d loaded · First in slot %d · Use first in slot %d
+
+Available means an untracked first step already opened by the mission engine. Section and choice changes do not unlock missions. A single still viewport uses the same role and seed as the named actor. Quick preferences use the existing wheel sectors and do not change the default order until chosen. Initial tests caught two inference errors and a stale return annotation, corrected before the second batch.

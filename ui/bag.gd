@@ -16,6 +16,7 @@ var _tabs: Array[Rect2] = []
 var _boxes: Array[Rect2] = []
 var _button := Rect2()
 var _drop_button := Rect2()
+var _quick := Rect2()
 var _dirty := true
 var _draw_leaf := -1
 var _draw_at := -1
@@ -191,6 +192,27 @@ func choose() -> void:
 	if visible: queue_redraw()
 
 
+func _slot(t: Dictionary) -> int:
+	if t.get("does", "") == "Equip":
+		for i in game.RACK.size():
+			if t.icon in game.RACK[i]: return i
+	return -1
+
+
+func prefer() -> void:
+	var all := things()
+	if at >= all.size(): return
+	var t := all[at]
+	var slot := _slot(t)
+	if slot < 0 or game.RACK[slot].size() < 2: return
+	var picks: Dictionary = game.settings.of("quick")
+	if picks.get(slot, "") == t.icon: picks.erase(slot)
+	else: picks[slot] = t.icon
+	game.settings.write(Controls)
+	game.cues.play("choose")
+	_dirty = true
+
+
 func drop_selected() -> void:
 	var all := things()
 	if at >= all.size(): return
@@ -223,8 +245,16 @@ func point(p: Vector2, _by: Vector2, _held: bool) -> void:
 
 func click(p: Vector2) -> void:
 	for i in _tabs.size():
-		if _tabs[i].has_point(p): turn_leaf(i - leaf)
-	# One click chooses, a second on the same tile, or one on the button, does it.
+		if _tabs[i].has_point(p):
+			turn_leaf(i - leaf)
+			return
+	for i in _boxes.size():
+		if _boxes[i].has_point(p):
+			at = top + i
+			return
+	if _quick.has_point(p):
+		prefer()
+		return
 	if _button.has_point(p): choose()
 	elif _drop_button.has_point(p): drop_selected()
 
@@ -258,12 +288,12 @@ func _draw() -> void:
 	_self(o + Vector2(36, 112), 240.0)
 	var all := things()
 	at = clampi(at, 0, maxi(0, all.size() - 1))
-	if leaf == 6: _moves(o + Vector2(316, 112), wide - 352)
+	if leaf == 6: _moves(o + Vector2(316, 102), wide - 352)
 	else: _tiles(o + Vector2(316, 112), high - 190, all)
 	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
 	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
-	hub_foot(frame, "X   Category     A   Use     Y   Drop" if Controls.pad else ("Tap an item to inspect it" if Controls.touch else "Tab   Category     Enter   Use     Delete   Drop"))
+	hub_foot(frame, "X   Category     A   Use     Y   Drop     R3   Quick slot" if Controls.pad else ("Tap an item to inspect it" if Controls.touch else "Tab   Category     Enter   Use     Delete   Drop     P   Quick slot"))
 
 
 ## How he is, and what others see in him.
@@ -296,8 +326,7 @@ func _ways(p: Vector2, wide: float) -> void:
 		["Ask Auntie Zhou", "A hot meal. 80 health and energy.", known.call("zhou.fed")], ["Ask Vega", "She is a medic. Full health.", known.call("vega.met")]]:
 		if not row[2]: continue
 		txt(Vector2(p.x, y + 14), row[0], 15, PAPER, BOLD)
-		txt(Vector2(p.x + 138, y + 14), row[1], 15, Color("d5dcda"))
-		y += 24
+		y += maxf(26., passage(Vector2(p.x + 138, y), row[1], wide - 138, 14, Color("d5dcda")) + 6.)
 
 
 ## What he can do with his hands, and what he could learn, and from whom.
@@ -374,12 +403,13 @@ func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 	_button = Rect2()
 	_drop_button = Rect2()
+	_quick = Rect2()
 	if t.is_empty(): return
-	draw_rect(Rect2(p, Vector2(wide, 118)), Color(1, 1, 1, 0.05))
-	var mid := p + Vector2(wide * 0.5, 60)
+	draw_rect(Rect2(p, Vector2(wide, 98)), Color(1, 1, 1, 0.05))
+	var mid := p + Vector2(wide * 0.5, 49)
 	if t.icon in ["rounds", "small"]: Icons.rounds(self, mid, 40, t.get("hue", PAPER), t.icon == "small")
 	else: Icons.draw(self, t.icon, mid, 40, t.get("hue", PAPER))
-	var y := p.y + 136
+	var y := p.y + 110
 	y += passage(Vector2(p.x, y), t.name, wide, 23, PAPER, BOLD) + 6
 	y += passage(Vector2(p.x, y), t.line, wide, 16, Color("d5dcda")) + 14
 	for f: Array in t.get("facts", []):
@@ -393,14 +423,27 @@ func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 		y += 26
 	if t.does == "": return
 	y += 10
-	_button = Rect2(p.x, y, wide, 46)
+	var slot := _slot(t)
+	if slot >= 0:
+		var current: String = game.in_hand()
+		var equipped: String = game.ui.hud._WHEEL_NAMES.get(current, current.capitalize())
+		var msg := "In hand   ·   " + equipped
+		if current in ["pistol", "rifle"]: msg += "   ·   %d loaded" % game.rifle.gun.count()
+		y += passage(Vector2(p.x, y), msg, wide, 15, JADE, BOLD) + 12
+		if game.RACK[slot].size() > 1:
+			_quick = Rect2(p.x, y, wide, 42)
+			draw_rect(_quick, Color("304247"))
+			var text := "First in slot %d" if game.settings.of("quick").get(slot, "") == t.icon else "Use first in slot %d"
+			txt(_quick.get_center() + Vector2(0, 6), text % (slot + 1) + "   ·   " + Controls.hint("slot%d" % (slot + 1)), 15, PAPER, BOLD, 1)
+			y += 50
+	_button = Rect2(p.x, y, wide - 118 if t.has("drop") else wide, 46)
 	var can_put_away: bool = t.get("on", false) and t.does == "Equip"
 	var off: bool = t.get("off", false) or (t.get("on", false) and not can_put_away)
 	draw_rect(_button, Color(1, 1, 1, 0.10) if off else Color("ecc47f"))
 	var words: String = "Put away" if can_put_away else (("Wearing" if t.does == "Wear" else "Equipped") if t.get("on", false) else t.does)
 	txt(_button.get_center() + Vector2(0, 7), words, 18, Color(PAPER, 0.6) if off else INK, BOLD, 1)
 	if t.has("drop"):
-		_drop_button = Rect2(p.x, y + 54, wide, 38)
+		_drop_button = Rect2(p.x + wide - 110, y, 110, 46)
 		draw_rect(_drop_button, Color(RED, 0.18))
 		draw_rect(_drop_button, Color(RED, 0.65), false, 1.5)
 		txt(_drop_button.get_center() + Vector2(0, 6), "Drop", 16, PAPER, BOLD, 1)

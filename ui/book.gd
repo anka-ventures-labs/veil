@@ -49,6 +49,12 @@ var _pan_keys := {}
 var _stick_pan := Vector2.ZERO
 var _trigger := Vector2.ZERO
 var _return_leaf := -1
+var _show_box := Rect2()
+var _switch_box := Rect2()
+var _mission_tabs: Array[Rect2] = []
+var _section := 0
+var _portrait: SubViewport
+const SECTIONS := ["All", "Active", "Available", "Done"]
 var _find_boxes: Array[Rect2] = []
 var _go_box := Rect2()
 var _seek_box := Rect2()
@@ -102,6 +108,7 @@ func _notification(what: int) -> void:
 
 
 func reset_view() -> void:
+	_section = 0
 	_of = ""
 	filter = 0
 	_return_leaf = -1
@@ -158,6 +165,8 @@ func _enter_leaf() -> void:
 	_boxes.clear()
 	_ways.clear()
 	_go_box = Rect2()
+	_show_box = Rect2()
+	_switch_box = Rect2()
 	game.lessons.notes.view(leaf)
 	if leaf == Manual.PAGE:
 		if not field: field = preload("res://ui/lesson_page.gd").new(self)
@@ -222,6 +231,7 @@ func move(way: Vector2i) -> void:
 		else: pick = clampi(pick + way.y, 0, maxi(0, _finds.size() - 1))
 	elif leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
 	elif way.y != 0: at = posmod(at + way.y, _count())
+	elif way.x != 0 and leaf == 1: section(posmod(_section + way.x, SECTIONS.size()))
 	elif way.x != 0 and leaf in [2, 3]: game.open_book(5 - leaf)
 	elif way.x != 0: game.ui.cycle(way.x)
 	game.cues.play("focus")
@@ -398,6 +408,9 @@ func _look_up() -> void:
 
 ## Letters while the map is searched. Returns whether the key was for that.
 func typed(e: InputEventKey) -> bool:
+	if leaf in [1, 2] and (e.physical_keycode == KEY_SPACE or e.keycode == KEY_SPACE):
+		show_on_map()
+		return true
 	if leaf == Manual.PAGE: return field.key(e)
 	if leaf != 0: return false
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
@@ -542,6 +555,20 @@ func click(p: Vector2) -> void:
 	if leaf == Manual.PAGE:
 		field.click(p)
 		return
+	if _switch_box.has_point(p):
+		game.open_book(5 - leaf)
+		return
+	if _show_box.has_point(p):
+		show_on_map()
+		return
+	if leaf == 1:
+		for i in _mission_tabs.size():
+			if _mission_tabs[i].has_point(p):
+				section(i)
+				return
+		if _go_box.has_point(p):
+			choose()
+			return
 	if leaf == 2:
 		# One click shows somebody, the button leads there.
 		for i in _boxes.size(): if _boxes[i].has_point(p): at = i + top
@@ -579,7 +606,7 @@ func click(p: Vector2) -> void:
 	for i in _boxes.size():
 		if _boxes[i].has_point(p):
 			at = i + top
-			choose()
+			if leaf != 1: choose()
 
 
 func _pan(by: Vector2) -> void:
@@ -631,6 +658,10 @@ func _draw() -> void:
 	elif Controls.touch: help = "Tap to choose     Swipe to scroll"
 	if leaf == 0:
 		help = "Stick   Pan    LT / RT   Zoom    X   Search    D-pad   Browse    A   Go    R3   Mark    L3   Clear" if Controls.pad else ("Drag to move     Pinch to zoom     Tap to mark" if Controls.touch else "WASD   Pan     + / −   Zoom     Arrows   Browse     /   Search     Space   Mark     Delete   Clear")
+	if leaf == 1: help = "Left / Right   Status     Enter   Track     Space   Show on map     1–4   Choose a way"
+	if leaf in [1, 2] and Controls.pad: help = "A   Track     X   Show on map     Left / Right   Browse" + ("     Y   Next way" if leaf == 1 else "")
+	elif leaf in [1, 2] and Controls.touch: help = "Tap a name for details"
+	elif leaf == 2: help = "Enter   Track     Space   Show on map     Left / Right   Targets"
 	if keyboard(): _draw_keys(f)
 	if game.lessons.notes.learning_book():
 		var n := Manual.position(game.state)
@@ -1070,7 +1101,53 @@ func _journal() -> Array:
 	for n in range(game.acts.rows.size(), 0, -1):
 		out.append_array((rows_of(false) + rows_of(true)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
 		out.append_array(past.map(func(id: String) -> Dictionary: return game.missions.row(id)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
-	return out
+	if _section == 0: return out
+	return out.filter(func(row: Dictionary) -> bool: return _status_of(row.id) == _section)
+
+
+# The mission engine starts eligible work automatically. An untouched,
+# untracked first step is an offer. Never read forward into locked work.
+func _status_of(id: String) -> int:
+	if game.missions.done(id): return 3
+	if game.state.missions.at.get(id, 0) == 0 and id != game.missions.followed().get("id", ""): return 2
+	return 1
+
+
+func section(i: int) -> void:
+	_section = i
+	at = 0
+	top = 0
+	_dirty = true
+
+
+func next_way() -> void:
+	var rows := _journal()
+	if at >= rows.size(): return
+	var id: String = rows[at].id
+	var options: Array = game.missions.options(id)
+	if not options.is_empty(): number((options.find(game.missions.chosen(id)) + 1) % options.size())
+
+
+func show_on_map() -> void:
+	var from := leaf
+	var to: Variant
+	if leaf == 1:
+		var rows := _journal()
+		if at >= rows.size(): return
+		var id: String = rows[at].id
+		if not game.missions.doing(id) or game.missions.shut(id): return
+		to = game.find(game.missions.now(id).get("mark", {}))
+		if to != null: _track(id)
+	elif leaf == 2:
+		var people := _friends()
+		if at >= people.size() or not _can_go_to(people[at].id): return
+		game.state.tracked = people[at].id
+		to = game.court.who(people[at].id).global_position
+	if to == null: return
+	filter = 0
+	game.open_book(0)
+	jump(to)
+	_return_leaf = from
 
 
 func rows_of(side: bool) -> Array:
@@ -1098,7 +1175,7 @@ func _list(rows: Array, o: Vector2, end: float, h: float) -> void:
 			y += head
 		if y + h > end: return _more(rows.size() - i, o.x, end)
 		var done: bool = game.missions.done(r.id)
-		_row(i, Rect2(o.x, y, 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else ("side" if r.get("side", false) else ("last" if game.acts.final(r.id) else "main"))) + _hurry(r.id)), done)
+		_row(i, Rect2(o.x, y, 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else SECTIONS[_status_of(r.id)]) + _hurry(r.id)), done)
 		y += h + 4
 
 
@@ -1132,84 +1209,73 @@ func _hurry(id: String) -> String:
 func _journal_leaf(f: Rect2) -> void:
 	var o := f.position + Vector2(36, 98)
 	var rows := _journal()
+	_mission_tabs.clear()
+	_go_box = Rect2()
+	_show_box = Rect2()
+	for i in SECTIONS.size():
+		var box := Rect2(o + Vector2(i * 99, 0), Vector2(95, 44))
+		_mission_tabs.append(box)
+		_chip(box, SECTIONS[i], i == _section)
 	if rows.is_empty():
-		passage(o, "No missions right now.", 520, 18, MUTE)
+		passage(o + Vector2(0, 74), "No missions here yet.", 390, 18, MUTE)
 		return
-	var h := pt(16) + 18.0
 	at = clampi(at, 0, rows.size() - 1)
-	_list(rows, o, f.end.y - 66, h)
-	var first: String = game.missions.followed().get("id", "")
+	_list(rows, o + Vector2(0, 64), f.end.y - 80, pt(16) + 26.)
 	var row: Dictionary = rows[at]
 	var x := o.x + 432
 	var wide := f.end.x - x - 40
-	txt(Vector2(x, o.y + 28), row.title, 32, PAPER, SERIF)
+	var y := o.y
 	var a: Dictionary = game.acts.row(int(row.act))
-	txt(Vector2(x, o.y + 54), "%s: %s" % [a.name, a.title] + ("    The last mission of this Act" if game.acts.final(row.id) else ""), 14, GOLD, BOLD)
-	var y := o.y + 74
-	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 17, PAPER) + 14
-	if game.missions.doing(row.id):
-		for c: Array in game.missions.clock(row.id):
-			txt(Vector2(x, y + 14), c[0], 16, RED if c[1] else GOLD, BOLD)
-			y += 26
-		var to: Variant = game.find(game.missions.now(row.id).get("mark", {}))
-		if to != null:
-			txt(Vector2(x, y + 14), ("%d m away" if game.missions.here(row.id) else "Travel stop   ·   %d m away") % int(game.player.global_position.distance_to(to)), 16, MUTE, BOLD)
-			y += 26
-		if row.id == first: txt(Vector2(x, y + 14), "Tracked: the map, the arrows and the marker lead you there.", 15, JADE, BOLD)
-		else: rich(Vector2(x, y - 4), "Click or press Enter to track this mission.", wide, 15, JADE)
-		y += 34
-	var now := int(game.state.missions.at.get(row.id, 999))
-	for i in row.steps.size():
-		if i > now: break
-		var s: Dictionary = row.steps[i]
-		var past: bool = i < now
-		var away: bool = not past and not game.missions.here(row.id)
-		if away: s = game.missions.now(row.id)
-		diamond(Vector2(x + 6, y + 11), 4, JADE if past else GOLD, past)
-		y += passage(Vector2(x + 22, y), game.missions.said(s.text), wide - 22, 16, MUTE if past else PAPER) + 6
-		if not past and not away and not game.missions.options(row.id).is_empty(): y = _options(row.id, Vector2(x + 22, y + 4), wide - 22)
-		elif not past and s.get("help", "") != "": y += rich(Vector2(x + 22, y), game.missions.said(s.help), wide - 22, 15, Color("d5dcda")) + 6
+	txt(Vector2(x, y + 22), "%s   /   %s" % [a.name, a.title], 15, GOLD, BOLD)
+	y += 36
+	y += passage(Vector2(x, y), row.title, wide, 34, PAPER, SERIF) + 12
+	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 17, MUTE) + 22
+	if game.missions.done(row.id):
+		txt(Vector2(x, y + 18), "Completed", 17, JADE, BOLD)
+		y += 42
+		for i in range(row.steps.size() - 1, -1, -1):
+			var line: String = game.missions.said(row.steps[i].text)
+			if y + passage_high(line, wide, 16) > f.end.y - 64: break
+			y += passage(Vector2(x, y), line, wide, 16, PAPER) + 8
+		return
+	var step: Dictionary = game.missions.now(row.id)
+	for c: Array in game.missions.clock(row.id):
+		txt(Vector2(x, y + 14), c[0], 16, RED if c[1] else GOLD, BOLD)
+		y += 28
+	diamond(Vector2(x + 8, y + 14), 7, GOLD, true)
+	y += rich(Vector2(x + 30, y), game.missions.said(step.get("text", "")), wide - 30, 20) + 10
+	if step.get("help", "") != "":
+		y += rich(Vector2(x + 30, y), game.missions.said(step.help), wide - 30, 16, MUTE) + 12
+	var tracked: bool = game.missions.followed().get("id", "") == row.id and game.state.tracked == ""
+	_go_box = Rect2(x, y, 202, 46)
+	_chip(_go_box, "Tracking" if tracked else "Track mission", true)
+	var to: Variant = null if game.missions.shut(row.id) else game.find(step.get("mark", {}))
+	if to != null:
+		_show_box = Rect2(x + 214, y, 252, 46)
+		_chip(_show_box, "Show on map   ·   %d m" % int(game.player.global_position.distance_to(to)))
+	if not game.missions.options(row.id).is_empty(): _options(row.id, Vector2(x, y + 65), wide)
+
+
+func _chip(rect: Rect2, label: String, active := false) -> void:
+	draw_rect(rect, GOLD if active else Color("304247"))
+	var sz := 16.
+	while sz > 10. and width(label, sz, BOLD) > rect.size.x - 12: sz -= 1.
+	txt(rect.get_center() + Vector2(0, pt(sz) * .35), label, sz, INK if active else PAPER, BOLD, 1)
 
 
 ## Every way to deal with him, with what is done and what is still wanting. One
 ## of them is followed: a click, or its number, takes another.
-func _options(id: String, p: Vector2, wide: float) -> float:
+func _options(id: String, p: Vector2, wide: float) -> void:
 	var all: Array = game.missions.options(id)
 	var on: Dictionary = game.missions.chosen(id)
-	rich(p, "Choose how. Press %s or click." % ", ".join(range(1, all.size() + 1).map(func(n: int) -> String: return str(n))), wide, 15, JADE)
-	var y := p.y + 30
 	_ways.clear()
-	# Where all of it does not fit on the page, the others say their name alone.
-	var long := 0.0
-	for o: Dictionary in all:
-		long += pt(17) + 28.0
-		for s: Dictionary in o.steps: long += passage_high(s.text, wide - 60, 14) + 4
-		if o.id == on.get("id", "") and o.steps[game.missions.wanting(o)].has("help"): long += rich_high(o.steps[game.missions.wanting(o)].help, wide - 60, 14) + 4
-	var short: bool = y + long > _frame().end.y - 50.0
+	var across := 2 if all.size() > 2 else 1
+	var step := wide / across
 	for i in all.size():
 		var o: Dictionary = all[i]
-		var mine: bool = o.id == on.get("id","")
-		var at_step: int = game.missions.wanting(o)
-		var high := pt(17) + 20.0
-		var steps: int = o.steps.size() if mine or not short else 0
-		for j in steps: high += passage_high(o.steps[j].text, wide - 60, 14) + 4
-		if steps == 0: high -= 4.0
-		if mine and o.steps[at_step].has("help"): high += rich_high(o.steps[at_step].help, wide - 60, 14) + 4
-		var box := Rect2(p.x, y, wide, high)
-		draw_rect(box, Color(1, 1, 1, 0.11 if mine else 0.04))
-		draw_rect(Rect2(box.position, Vector2(4, high)), GOLD if mine else Color(PAPER, 0.25))
+		var box := Rect2(p + Vector2(i % across * step, floori(float(i) / across) * 52), Vector2(step - 8, 46))
 		_ways.append([box, id, o.id])
-		txt(Vector2(p.x + 16, y + pt(17) + 6), "%d   %s" % [i + 1, o.name], 17, GOLD if mine else PAPER, BOLD)
-		if mine: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "FOLLOWED", 13, GOLD, BOLD, 2)
-		elif steps == 0: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "%d step%s" % [o.steps.size(), "" if o.steps.size() == 1 else "s"], 13, MUTE, BOLD, 2)
-		var line := y + pt(17) + 16
-		for j in steps:
-			var has: bool = game.story.holds(o.steps[j].done)
-			diamond(Vector2(p.x + 34, line + 9), 3.5, JADE if has else (GOLD if j == at_step else MUTE), has)
-			line += passage(Vector2(p.x + 46, line), o.steps[j].text, wide - 60, 14, MUTE if has else PAPER) + 4
-			if mine and j == at_step and o.steps[j].has("help"): line += rich(Vector2(p.x + 46, line), o.steps[j].help, wide - 60, 14, Color("d5dcda")) + 4
-		y += high + 8
-	return y
+		_chip(box, "%d   %s" % [i + 1, o.name], o.id == on.get("id", ""))
 
 
 func _take_way(id: String, way: String) -> void:
@@ -1229,11 +1295,14 @@ func _friends() -> Array:
 
 func _people(f: Rect2) -> void:
 	var o := f.position + Vector2(36, 98)
+	_switch_box = Rect2(o, Vector2(390, 44))
+	_chip(_switch_box, "View targets")
+	o.y += 58
 	var rows := _friends()
-	var h := pt(16) + 16.0
+	var h := pt(16) + 25.0
 	at = clampi(at, 0, maxi(0, rows.size() - 1))
 	if rows.is_empty(): passage(o + Vector2(0, 24), "You have not met anybody yet.", 380, 17, MUTE)
-	var fits := maxi(1, int((f.size.y - 180.) / (h + 4)))
+	var fits := maxi(1, int((f.size.y - 240.) / (h + 4)))
 	top = clampi(top, maxi(0, at - fits + 1), mini(at, maxi(0, rows.size() - fits)))
 	for i in range(top, mini(rows.size(), top + fits)):
 		var p: Dictionary = rows[i]
@@ -1243,8 +1312,22 @@ func _people(f: Rect2) -> void:
 		txt(Vector2(o.x, o.y + fits * (h + 4) + 16), "↑  ↓     " + readout, 13, MUTE, BOLD)
 	var x := o.x + 432
 	var wide := f.end.x - x - 40
-	var y := o.y
-	if not rows.is_empty(): y = _person(rows[at], Vector2(x, y), wide) + 26
+	var y := o.y - 58
+	if not rows.is_empty():
+		var person: Dictionary = rows[at]
+		if DisplayServer.get_name() != "headless":
+			if not _portrait:
+				_portrait = preload("res://ui/portrait.gd").new()
+				add_child(_portrait)
+			_portrait.sit(game, person)
+			draw_texture_rect(_portrait.get_texture(), Rect2(x, y, 136, 148), false)
+			draw_rect(Rect2(x, y, 136, 148), Color(GOLD, .6), false, 1.5)
+		y = maxf(y + 148., _person(person, Vector2(x + 158, y), wide - 158)) + 20
+		for row: Dictionary in game.missions.under_way():
+			var step: Dictionary = game.missions.now(row.id)
+			if step.get("mark", {}).get("who", "") == person.id or person.name in step.get("text", ""):
+				y += passage(Vector2(x, y), "Open business   ·   " + row.title, wide, 16, GOLD, BOLD) + 8
+	if y + 120. + ceilf(game.state.trust.size() * .5) * 25 > f.end.y - 52: return
 	txt(Vector2(x, y + 22), "How the wards think of you", 21, PAPER, SERIF)
 	y += 40
 	# Two columns of them.
@@ -1293,13 +1376,14 @@ func _person(p: Dictionary, o: Vector2, wide: float) -> float:
 	if not f and not game.state.know(p.id + ".dead") and game.Places.of(p) != game.state.place:
 		y += passage(Vector2(o.x, y), "In " + game.Places.row(game.Places.of(p)).name, wide, 15, GOLD) + 8
 	if f and f.up(): y += passage(Vector2(o.x, y), "Now: %s" % (game.world.district(f.global_position) if f.visible else game.guide.absent(p.id)), wide, 15, GOLD) + 8
+	_go_box = Rect2()
+	_show_box = Rect2()
 	if _can_go_to(p.id):
-		var words := "Take the marker away" if game.state.tracked == p.id else "Show me the way"
-		_go_box = Rect2(o.x, y, keycap_wide("Enter", words) + 26, 34)
-		draw_rect(_go_box, Color(GOLD, 0.16))
-		keycap(Vector2(o.x + 12, y + 5), "Enter", words)
-		y += 40
-	else: _go_box = Rect2()
+		_go_box = Rect2(o.x, y, 182, 45)
+		_chip(_go_box, "Stop tracking" if game.state.tracked == p.id else "Track", true)
+		_show_box = Rect2(o.x + 194, y, 192, 45)
+		_chip(_show_box, "Show on map")
+		y += 48
 	return y
 
 
@@ -1322,6 +1406,9 @@ func _between(id: String) -> String:
 func _targets(f: Rect2) -> void:
 	var o := f.position + Vector2(36, 98)
 	var h := pt(16) + 26.0
+	_switch_box = Rect2(o, Vector2(330, 44))
+	_chip(_switch_box, "Back to people")
+	o.y += 56
 	var all: Array = game.acts.targets()
 	if all.is_empty():
 		txt(o + Vector2(0, 42), "When you learn a name, you can look up the evidence here.", 18, MUTE, SANS)

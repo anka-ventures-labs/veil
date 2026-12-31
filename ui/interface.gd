@@ -177,7 +177,7 @@ func input(e: InputEvent) -> void:
 		elif absf(e.delta.y) > 0.35: on.wheel(int(signf(e.delta.y)))
 	elif e is InputEventJoypadMotion:
 		if tab == 0 and not book.keyboard():
-			var amount := e.axis_value if absf(e.axis_value) > .18 else 0.
+			var amount: float = e.axis_value if absf(e.axis_value) > .18 else 0.
 			match e.axis:
 				JOY_AXIS_LEFT_X: book._stick_pan.x = amount
 				JOY_AXIS_LEFT_Y: book._stick_pan.y = amount
@@ -188,6 +188,8 @@ func input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed: _key(e, on)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
+			JOY_BUTTON_X when tab in [1, 3]: book.show_on_map()
+			JOY_BUTTON_Y when tab == 1: book.next_way()
 			JOY_BUTTON_X when on == book and book.leaf == 0:
 				if book.seeking: book.seeking = false
 				else: book.seek()
@@ -195,6 +197,7 @@ func input(e: InputEvent) -> void:
 			JOY_BUTTON_RIGHT_STICK when tab == 0: book.mark_centre()
 			JOY_BUTTON_LEFT_STICK when tab == 0: book.clear_pin()
 			JOY_BUTTON_X when on == bag: on.turn_leaf(1)
+			JOY_BUTTON_RIGHT_STICK when on == bag: bag.prefer()
 			JOY_BUTTON_Y when on == bag: on.drop_selected()
 			JOY_BUTTON_A: on.choose()
 			JOY_BUTTON_B, JOY_BUTTON_START: on.back()
@@ -235,6 +238,7 @@ func _key(e: InputEventKey, on: Control) -> void:
 		KEY_DOWN, KEY_S: on.move(Vector2i(0, 1))
 		KEY_LEFT, KEY_A: on.move(Vector2i(-1, 0))
 		KEY_RIGHT, KEY_D: on.move(Vector2i(1, 0))
+		KEY_P when on == bag: bag.prefer()
 		KEY_DELETE when on == bag: bag.drop_selected()
 		KEY_TAB when on == bag: bag.turn_leaf(-1 if e.shift_pressed else 1)
 		KEY_Q: cycle(-1)

@@ -2357,7 +2357,7 @@ func _play_key(e: InputEvent) -> void:
 		var by := 1 if e.is_action_pressed("zoom_out") else (-1 if e.is_action_pressed("zoom_in") else 0)
 		var part := wheel_choice()
 		if by != 0 and part >= 0:
-			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(in_hand())))) + by
+			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(wheel_item(part))))) + by
 			cues.play("focus")
 		return
 	if riding.key(e): return
@@ -2526,16 +2526,21 @@ func _wheel(on: bool) -> void:
 
 ## What a part of the wheel offers: what was chosen with the mouse wheel, or
 ## the first of its kind that he has.
+func rack_first(i: int, mine: Array) -> int:
+	var preferred: String = settings.of("quick").get(i, "")
+	return maxi(0, mine.find(preferred))
+
+
 func wheel_item(i: int) -> String:
 	var kind: Array = RACK[i]
 	var mine: Array = kind.filter(has_hand)
 	if mine.is_empty(): return kind[0]
-	return mine[posmod(int(_wheel_pick.get(i, maxi(0, mine.find(in_hand())))), mine.size())]
+	return mine[posmod(int(_wheel_pick.get(i, mine.find(in_hand()) if in_hand() in mine else rack_first(i, mine))), mine.size())]
 
 
 func _from_rack(i: int) -> void:
 	var mine: Array = RACK[i].filter(has_hand)
-	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size()])
+	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size() if in_hand() in mine else rack_first(i, mine)])
 
 
 ## Which part of the wheel the hand points at, or -1 while it has not moved.
