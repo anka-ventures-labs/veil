@@ -6,7 +6,7 @@
     ["I made Father leave the scuffs on the handcart boards. Those are your boots. The little ones are mine.","I should have helped with the pushing."]
   ],
   "su": [
-    ["I hid your cup when the watch came in. They count the places at every table.","Next time I'll help clear up."],
+    ["I hid your cup when the guards came in. They count the places at every table.","Next time I'll help clear up."],
     ["My husband used to buy a second pot for the drivers who couldn't pay. I've kept it going.","Put tomorrow's on my tab."],
     ["On the bridge I kept thinking about one thing. When the chairs go up at night there’s nobody to tell about my day.","You can start at breakfast. I’ve got the evening."],
     ["I've given you a key. I want one room in this city where you can come through the front door.","I'll still knock. You deserve a quiet morning once in a while."]
@@ -14,7 +14,7 @@
   "qing": [
     ["I showed a captain my first drawing. He turned it upside down.","I bet you let him explain it."],
     ["I used to think a clean shot settled an argument. Then I had to write the letters home.","I still remember the first one I wrote."],
-    ["I left your name off the copy I sent to the watch. I kept it on mine.","If there’s a family I ought to see, tell me where to find them."],
+    ["I left your name off the copy I sent to the guards. I kept it on mine.","If there’s a family I ought to see, tell me where to find them."],
     ["I've started teaching the stable girls to shoot. The youngest beat my score today.","So when do I get to meet the best shot in the city?"]
   ],
   "mei": [
@@ -56,7 +56,7 @@
   "nara": [
     ["Most men tell me what they saw. You ask what I saw first.","You were on the ridge. I was in the dust."],
     ["I was the one who taught Pei's men the back way into camp.","You couldn't have known what they'd use it for."],
-    ["Every time I pass that trail I count the hoofprints. I still expect a patrol.","I'll take the next watch."],
+    ["Every time I pass that trail I count the hoofprints. I still expect a patrol.","I'll keep watch next."],
     ["I slept till sunrise. I can't remember when I last did that.","You snore a little. Don't tell anyone I told you."]
   ],
   "ning": [
@@ -99,7 +99,7 @@
     ["I thought you were here to inspect the kitchens.","I was hoping for a bowl."],
     ["I remember the faces of people who come for food. I'm afraid to write down their names.","Then we'll count bowls."],
     ["We put a second table out in the lane. Nobody has to wait at the gate now.","I'll help bring it in at dusk."],
-    ["Someone left a whole sack of millet on the step. No name.","I know a family who does that."]
+    ["Someone left a whole sack of rice on the step. No name.","I know a family who does that."]
   ],
   "hong": [
     ["You hold your breath before you strike. I can hear you coming.","How do I fix it?"],
@@ -147,7 +147,7 @@
     ["My son cut a notch for every sack we moved. I used to check his sums.","Was he ever wrong?"],
     ["There’s one deep cut here. That was the day he unloaded his first boat by himself.","You kept the stick all this time."],
     ["I don’t mind rowing alone. It’s tying up at the end of the day that gets me.","Throw me the rope next time you come in."],
-    ["I saw you waiting on the quay in the rain. You could have waited in the shed.","I told you I’d be there to take the rope."]
+    ["I saw you waiting on the pier in the rain. You could have waited in the shed.","I told you I’d be there to take the rope."]
   ],
   "qi": [
     ["You always stop about three steps away. Afraid I’ll bite?","I was waiting for you to finish listening."],
