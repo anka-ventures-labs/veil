@@ -59,16 +59,14 @@ for try in 1 2; do
 	"$godot" --headless --path . --import > .godot/play.log 2>&1
 	imported=1
 done
-# Skip redundant re-import when nothing relevant has changed since the last clean import.
-needs_import=0
-if [ "$imported" = 0 ]; then
-	if [ ! -f .godot/import.stamp ] || [ ! -f .godot/global_script_class_cache.cfg ]; then
-		needs_import=1
-	elif [ -n "$(find . -maxdepth 4 -not -path './.godot/*' -not -path './.git/*' \( -name '*.import' -o -name '*.gd' -o -name '*.gdshader' -o -name '*.gdshaderinc' -o -name 'project.godot' \) -newer .godot/import.stamp -print -quit 2>/dev/null)" ]; then
-		needs_import=1
-	fi
-fi
-if [ "$needs_import" = 1 ]; then
+# Quick when nothing has changed since: the stamp names the commit and the edits by hand that were prepared last.
+state() {
+	git rev-parse HEAD
+	git diff HEAD
+	git ls-files -o --exclude-standard -z | xargs -0 ls -lT 2>/dev/null
+}
+stamp() { state | cksum; }
+if [ "$imported" = 0 ] && [ "$(stamp)" != "$(cat .godot/import.stamp 2>/dev/null)" ]; then
 	"$godot" --headless --path . --import > .godot/play.log 2>&1
 	imported=1
 fi
@@ -80,7 +78,7 @@ if [ "$left" != 0 ]; then
 	tail -15 .godot/play.log
 	exit 1
 fi
-[ "$imported" = 1 ] && touch .godot/import.stamp
+[ "$imported" = 1 ] && stamp > .godot/import.stamp
 echo "All artwork is ready."
 [ "${1:-}" = check ] && exit 0
 [ "${1:-}" = stay ] && shift

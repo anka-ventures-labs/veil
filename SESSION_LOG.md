@@ -1,5 +1,11 @@
 # Session log
 
+## 2026-12-31 — Launcher re-prepares artwork after an update
+
+`tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.
+
+Verified on the Mac mini: first run prepares (23 s), second skips (7 s). All 73 pictures of `storm`, `found`, `wake` and `end_thunder_road` were drawn before and after the performance work below and compared: no loss seen. One picture of `end_thunder_road` came out with black shadows while the Mac was out of memory; drawn again it matched.
+
 ## 2026-12-31 — Stage 4 Perf Worker 1: Desktop Metal, Cutscenes, Shaders, World Load & PSO Compilation
 
 Optimized the Desktop Metal photoreal cutscene pipeline, Track B lens dissolve & night face fill, world load/travel/rebuild caching, and Metal PSO (`MTLCompilerService`) startup compilation on `perf/stage4-desktop-cutscenes` from `8c99c47` with **zero visual quality loss** (verified across 7 BEFORE vs AFTER Metal frames).
