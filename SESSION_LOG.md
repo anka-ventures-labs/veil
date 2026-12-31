@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Update breakin _palace setup for Act V Emperor Zhao and night_tea
+
+`tests/game_breakin.gd`: `_palace` (runs only in `PLACE=world`) still set `game.state.missions.act = 4` and omitted `night_tea` from `done`. Commit `ec5ef8e` gated Emperor Zhao's active schedule in `game/story/court.json` behind `when: ["act 5"]` (defaulting to `away: true` earlier, so `zhao.visible` was `false`), and commit `dda275f` gated `clan_letters` in `game/winter.gd` behind `when: ["mission night_tea"]`. In real play, entering the palace as a servant happens in Act V (`cold_tea` sets `act = 5`) and walking through the gate finishes `night_tea`, so a player meets both conditions. Updated `_palace` to set `act = 5`, `night_tea` done, and `court.settle()`. Verified `PLACE=world sh tests/check.sh breakin`: 43 held, 0 failed.
+
 ## 2026-12-31 — Do not charge horse theft for outlaw mounts or lone-outlaw witnesses
 
 `game/riding/riding.gd`, `tests/game_riding.gd`: in `_caravan` (`pay_caravan` raid), when dismounted near a fallen robber's staged horse (`owner_of == "nobody"`, `staged == true`), pressing E mounted the robber's horse and triggered `theft()` + `robbed()`, where a lone robber (`g.alone == true` in `watch.guards`) accused the player to the city watch ("A guard saw you steal a horse.", 2 stars). Added `_owned_by_other(s)` so unowned/outlaw mounts (`owner_of == ""` or `"nobody"`) are not treated as stolen property across `mount_label`, `offers`, `take`, `leap`, `shot`, and `theft`, and skipped `g.alone` in `robbed()` so outlaws never report crimes to the watch. Added checks in `tests/game_riding.gd` `_steals` for both rules. Verified `PLACE=world sh tests/check.sh act3` (69 held, 0 failed) and `sh tests/check.sh riding` (184 held, 0 failed).
