@@ -179,9 +179,9 @@ func seat(tag:String) -> Dictionary:
 				if scene._cut!="":return _sit(c.node,Vector3(-.33,.33,.41) if scene._cut!="cover" else Vector3(-.27,.32,.35),Vector3(-.60,.42,.10),Vector3(-.06,.42,.0),Vector3(-.604,.101,.80),Vector3(-.147,.125,.26),.86,-.10)
 				return _sit(c.node,Vector3(-.388,.375,.520),Vector3(-.52,.42,.22),Vector3(-.10,.42,.04),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),.42+.02*sin(_time*1.3),-.10)
 			var down:=smoothstep(.0,.84,clock) if role=="feel" else 1.
-			var bow:float=.13+(.741 if role=="feel" else .21)
+			var bow:float=.13+(.80 if role=="feel" else .21)
 			var feel:=1. if role=="feel" else 1.-smoothstep(.0,1.,clock) if role=="boots" else .0
-			return _sit(c.node,Vector3(-.408,.407-.087*feel,.598-.099*feel),Vector3(-.56,.394,.22).lerp(Vector3(-.418,.318,.094),feel),Vector3(-.181,.399,.28),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),bow,.0,down)
+			return _sit(c.node,Vector3(-.408+.02*feel,.407-.100*feel,.598-.130*feel),Vector3(-.56,.394,.22).lerp(Vector3(-.418,.318,.094),feel),Vector3(-.181,.399,.28),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),bow,.0,down)
 		return {}
 	if tag=="me":
 		var up:=_sitting_up()

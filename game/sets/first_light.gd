@@ -324,8 +324,9 @@ func _hands(p:Node3D,tag:String) -> void:
 		elif tag=="me":
 			# One hand on his thigh, short of the quilt. When he is told to hide
 			# the light the other one draws the sleeve over it, and stays there.
-			Hands.lap(p,"L",memo,.40+.17*_farm._reach())
-			Hands.ease(p,"L",.55)
+			# The son's trousers stand off the leg.
+			Hands.lap(p,"L",memo,.40+.17*_farm._reach(),.112)
+			Hands.ease(p,"L",.18)
 			var over:float=_farm.covered()
 			p._near[0].set_blend_shape_value(0,over)
 			_shade(p,over)
@@ -355,7 +356,7 @@ func _hands(p:Node3D,tag:String) -> void:
 			var patient:Node3D=_cast.me.person
 			var chest:Transform3D=patient._world()*patient._bones.get_bone_global_pose(patient._id.Spine2)
 			var b:=chest.basis.orthonormalized()
-			var to:=chest*Vector3(.012,.050,.172)
+			var to:=chest*Vector3(-.022,.050,.226)
 			var out:=b*Vector3(0,.11,1.)
 			var w:=smoothstep(.55,1.40,cinema._time)
 			var gap:float=Hands.lay(p,"L",to,out,b*Vector3(.90,.30,0),Hands.flat(to,out),.30,Vector3(.62,-.35,-.7),memo,w)

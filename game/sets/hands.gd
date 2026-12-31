@@ -135,14 +135,14 @@ static func lay(p: Node3D, side: String, at: Vector3, out: Vector3, along: Vecto
 
 
 ## On his own thigh, as people sit.
-static func lap(p: Node3D, side: String, memo: Dictionary, far := .70) -> void:
+static func lap(p: Node3D, side: String, memo: Dictionary, far := .70, thick := .088) -> void:
 	var s: Skeleton3D = p._bones
 	var to: Transform3D = p._world()
 	var hip: Vector3 = to * s.get_bone_global_pose(s.find_bone(side + " Thigh")).origin
 	var knee: Vector3 = to * s.get_bone_global_pose(s.find_bone(side + " Calf")).origin
 	var way := (knee - hip).normalized()
 	var over := Vector3.UP.slide(way).normalized()
-	var r: float = .088 * to.basis.get_scale().y
+	var r: float = thick * to.basis.get_scale().y
 	var on := hip.lerp(knee, far)
 	var out := (over + to.basis.x.normalized() * (.22 if side == "L" else -.22)).normalized()
 	var across := to.basis.x.normalized() * (-.26 if side == "L" else .26)
