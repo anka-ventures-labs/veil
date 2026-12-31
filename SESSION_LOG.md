@@ -1,5 +1,11 @@
 # Session log
 
+## 2027-01-01 — Route animal `.glb` imports to `campaign` before building mesh fallback (`perf/neon-cuts`)
+
+- Fixed volume routing precedence in `tools/web/regions.mjs` so `isBorder`/`isCapital`/`isCampaign`
+  run before the generic `*.glb-*.scn` building fallback, ensuring `art/animals/{pony,mule,ox,war,courier}.glb`
+  route to `campaign` instead of evictable `lingzhou` (caught by `diag2/campaign` Chrome diagnostic).
+
 ## 2027-01-01 — Performer surface merging, dead-face blend baking and synchronous MEMFS ArrayBuffer detach (`perf/neon-cuts`)
 
 Step 5 of streamlining on `perf/neon-cuts` (driven by the first WebGL 2 diagnostic on `diag/practice`).

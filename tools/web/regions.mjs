@@ -25,12 +25,12 @@ function destinations(impMap) {
   return name => {
     if (name.endsWith('.import') || name.endsWith('.remap')) return 'index'
     const src = impMap.get(name) || name
-    const mesh = /^\.godot\/imported\/([^/]+)\.glb-[a-f0-9]+\.scn$/.exec(name)
-    if (mesh) return byMesh.get(mesh[1]) || 'lingzhou'
     if (/^\.godot\/imported\/(?:chassis_rifle|pistol)(?:_|\.gltf-)/.test(name)) return 'campaign'
     if (isBorder.test(src)) return 'border'
     if (isCapital.test(src)) return 'capital'
     if (isCampaign.test(src)) return 'campaign'
+    const mesh = /^\.godot\/imported\/([^/]+)\.glb-[a-f0-9]+\.scn$/.exec(name)
+    if (mesh) return byMesh.get(mesh[1]) || 'lingzhou'
     if (!src.endsWith('.json') && isLingzhou.test(src)) return 'lingzhou'
     return 'index'
   }
