@@ -25,6 +25,7 @@ var missing := {}
 var _spans := {}
 var _casters: Array = []
 var _boats: Array[Dictionary] = []
+var _deferred: Array[Dictionary] = []
 var _quality := 2
 var _zoom := 1.0
 
@@ -41,6 +42,9 @@ func build(list: Array) -> void:
 			continue
 		if not Props.has(name):
 			missing[name] = missing.get(name, 0) + 1
+			continue
+		if not Props.available(name):
+			_deferred.append(p)
 			continue
 		if p.get("float", false):
 			_launch(name, at)
@@ -76,6 +80,15 @@ func build(list: Array) -> void:
 		cord.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		cord.visibility_range_end = 70.0 + CELL * 0.5
 		add_child(cord)
+
+
+## Instantiates indoor props deferred until a Web campaign pack is mounted.
+func populate_deferred() -> void:
+	if _deferred.is_empty(): return
+	var pending := _deferred
+	_deferred = []
+	build(pending)
+	set_quality(_quality)
 
 
 ## Furniture for the marks: rows like the plan's own props.

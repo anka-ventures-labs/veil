@@ -1,5 +1,35 @@
 # Session log
 
+## 2027-01-01 — Browser download, MEMFS pack eviction and deferred volumes (`perf/neon-cuts`)
+
+Step 1 of browser and mobile streamlining on `perf/neon-cuts` (from `0ab3fa4`).
+No visible quality reduction, no texture downscaling, no private performers.
+
+- **Pruned unused/duplicate Web export assets (`tools/lighter.py`, `people/stock.gd`):**
+  Replaced the naive `.gd` literal grep in `prune_unused_props()` with an exact
+  scan of `city/plan.json`, `places/*/plan.json`, `places/*/place.json`, story
+  JSONs, and runtime prop callers. Drops 6 proven dead props (`boulder`, `hearth`,
+  `lantern_hand`, `rock_a`, `rock_c`, `papers`, 13.82 MiB), deduplicates
+  `f19_relief.webp` (byte-identical to `f25_relief.webp`, 1.33 MiB), and drops
+  desktop-only `art/far/plain.*` on Web (0.26 MiB).
+- **Split deferred packs by `.import` source map (`tools/web/regions.mjs`):**
+  Moved region-only assets (`art/border/*`, `art/capital/*`, region plans and
+  navmeshes, `brazier_kettle`, border/capital story women `f18`–`f23`) into
+  `border` and `capital` volumes, and moved campaign-only assets not used on
+  Title or Practice (`art/rifle/*` textures, `art/hands/*`, `sound/guns/*`,
+  `game/sets/lines/*`, `art/animals/*`, `chest_iron`, indoor-only furniture
+  `cabinet`/`armchair`/`daybed`/`stool`, Lingzhou story women `f9`–`f17`, and
+  court/palace dresses/gear) into `campaign`. Added lazy initialization for
+  guns (`game/cues.gd`, `game/player/rifle.gd`, `game/player/held.gd`),
+  deferred indoor props (`props/props.gd`, `world/dressing.gd`), and campaign
+  skip guards on Title/Practice (`court.gd`, `riding.gd`, `chests.gd`, `watch.gd`).
+- **MEMFS eviction for boot-cached Lingzhou assets (`tools/web/pack.mjs`, `tools/web/shell.html`, `game/main.gd`, `places/travel.gd`, `world/materials.gd`, `world/daylight.gd`):**
+  Grouped static Lingzhou world assets (buildings, nature, pinned materials/sky,
+  hills, country, ground, stones, street props, cloth/hair/motion) into an
+  evictable `lingzhou` volume mounted before `raise_world()` and unlinked from
+  MEMFS (`FS.unlink`) once cached in Godot; re-hydrated from Cache Storage on
+  travel. Permanent MEMFS `index.pck` shrinks from 722.03 MiB to ~220 MiB.
+
 ## 2027-01-01 — Browser pack ownership, street shadows and measured frame costs
 
 Compared the bundled cast on `58294fc` and the revised release with Chrome 159,

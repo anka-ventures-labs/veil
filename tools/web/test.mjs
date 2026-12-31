@@ -182,9 +182,9 @@ try {
   const patched = await raw.text()
   assert.equal(patched, ownPack(connectAudio(trackFailures(wrapper))))
   assert.throws(() => ownPack('unknown template'))
-  const writes = []
+  const writes = [], unlinked = []
   const write = new Function('FS', 'HEAPU8', 'path', 'buffer', ownPack('FS.writeFile(path,new Uint8Array(buffer))'))
-  const fs = { writeFile(...args) { writes.push(args) } }
+  const fs = { writeFile(...args) { writes.push(args) }, unlink(p) { unlinked.push(p) } }
   const heap = new Uint8Array(16), city = new Uint8Array(10)
   write(fs, heap, 'index.pck', city)
   write(fs, heap, 'index.pck', heap)
@@ -192,8 +192,12 @@ try {
   write(fs, heap, 'save', city)
   write(fs, heap, 'index.pck', heap.buffer)
   write(fs, heap, 'save', city.buffer)
+  write(fs, heap, '/tmp/veil-lingzhou.pck', city)
+  write(fs, heap, '/tmp/veil-lingzhou.pck', null)
+  write(fs, heap, 'save', null)
   assert.equal(writes[0][1], city)
-  assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false, false, false])
+  assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false, false, false, true, false])
+  assert.deepEqual(unlinked, ['/tmp/veil-lingzhou.pck'])
   assert.throws(() => trackFailures(patched))
   assert.throws(() => connectAudio('unknown template'))
   const ctx = {}, GodotAudio = {}
@@ -376,7 +380,7 @@ try {
   const wait = { querySelector: name => name === 'progress' ? bar : label, remove: () => stages.push('ready') }
   const mounts = []
   class Engine {
-    copyToFS(path, bytes) { mounts.push([path, Buffer.from(bytes)]) }
+    copyToFS(path, bytes) { mounts.push([path, bytes === null ? null : Buffer.from(bytes)]) }
     static getMissingFeatures() { return [] }
     constructor(options) { this.options = options }
     init(name) { stages.push(name) }
@@ -419,6 +423,12 @@ try {
   for (let i = 0; i < 100 && !mounts.length; i++) await new Promise(r => setTimeout(r, 5))
   assert.equal(window.veilFetchVolume('campaign'), true)
   assert.deepEqual(mounts, [['/tmp/veil-campaign.pck', synthBuffers[2]]])
+  window.veilEvictVolume('campaign')
+  assert.deepEqual(mounts.at(-1), ['/tmp/veil-campaign.pck', null])
+  assert.equal(window.veilFetchVolume('campaign'), false)
+  for (let i = 0; i < 100 && mounts.length < 3; i++) await new Promise(r => setTimeout(r, 5))
+  assert.equal(window.veilFetchVolume('campaign'), true)
+  assert.deepEqual(mounts.at(-1), ['/tmp/veil-campaign.pck', synthBuffers[2]])
   assert.equal(bar.value, 1)
   await canvas.requestPointerLock()
   assert.equal(warnings.at(-1), 'Pointer lock denied:')

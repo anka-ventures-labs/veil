@@ -225,7 +225,9 @@ static func skin(of: String) -> ShaderMaterial:
 		var hands := of.begins_with("hands")
 		m.shader = load("res://people/skin.gdshader")
 		m.set_shader_parameter("picture", load(ART + ("skin/%s_color.webp" if hands else "heads/%s_color.webp") % of))
-		m.set_shader_parameter("relief", load(ART + ("skin/%s_relief.webp" if hands else "heads/%s_relief.webp") % of))
+		# f19 and f25 share identical relief maps; reuse f25_relief so exports don't ship two copies.
+		var relief_of := "f25" if of == "f19" else of
+		m.set_shader_parameter("relief", load(ART + ("skin/%s_relief.webp" if hands else "heads/%s_relief.webp") % relief_of))
 		m.set_shader_parameter("weave", load(ART + "cloth/weave.webp"))
 		m.set_shader_parameter("is_ratio", hands)
 		_tell(m)

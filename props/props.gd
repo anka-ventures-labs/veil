@@ -26,6 +26,13 @@ static func table() -> Dictionary:
 static func has(name: String) -> bool:
 	return table().has(name)
 
+## False when a prop belongs to a deferred Web pack that is not mounted yet.
+static func available(name: String) -> bool:
+	var row: Dictionary = table().get(name, {})
+	if row.is_empty(): return false
+	var file: String = row.get("mesh", name)
+	return ResourceLoader.exists(FOLDER + file + ".res")
+
 static func names(kind := "") -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: String in table():

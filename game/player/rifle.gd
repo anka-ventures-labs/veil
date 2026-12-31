@@ -135,7 +135,9 @@ func setup(of: Node3D) -> void:
 	if arms.rifle.scope: arms.rifle.scope.up = 0.0
 	which = game.state.weapon if GUNS.has(game.state.weapon) else "rifle"
 	choose()
-	game.cues.ready_guns(arms.values().map(func(a: Arm) -> Dictionary: return a.sheet), flight.air)
+	if not game.needs_pack("campaign"):
+		game.cues.open_guns()
+		game.cues.ready_guns(arms.values().map(func(a: Arm) -> Dictionary: return a.sheet), flight.air)
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.3, 0.55, 0.5)
 	_rest_box.shape = box

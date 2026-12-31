@@ -100,12 +100,17 @@ async function play() {
   let fetching = ''
   // Called by the game only at a menu or a journey, before mutating a save.
   window.veilHasVolume = id => !!volumes[id]
+  window.veilEvictVolume = id => {
+    if (!copied.has(id)) return
+    engine.copyToFS('/tmp/veil-' + id + '.pck', null)
+    copied.delete(id)
+  }
   window.veilFetchVolume = id => {
     if (copied.has(id)) return true
     if (fetching || !volumes[id]) return false
     fetching = id
     const parts = volumes[id]
-    const title = {campaign:'Campaign equipment', regions:'Travel', border:'Border', capital:'Capital'}[id]
+    const title = {lingzhou:'Stone Ford', campaign:'Campaign equipment', regions:'Travel', border:'Border', capital:'Capital'}[id]
     document.body.append(wait)
     retry.hidden = true
     bar.value = 0
@@ -128,9 +133,21 @@ async function play() {
     return false
   }
   const init = engine.init(config.executable)
+  const indexSize = window.veilPieces?.length ? total(window.veilPieces) : config.fileSizes[pack]
+  const bootVolume = volumes.lingzhou
+  const bootSize = bootVolume ? total(bootVolume) : 0
+  const fullSize = indexSize + bootSize
   const load = window.veilSteady.readPack
-    ? window.veilSteady.readPack(pack, window.veilPieces?.length ? total(window.veilPieces) : config.fileSizes[pack], fraction => { bar.value = fraction })
-      .then(bytes => engine.preloadFile(bytes, pack))
+    ? (async () => {
+        const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => { bar.value = (fraction * indexSize) / fullSize })
+        engine.preloadFile(bytes, pack)
+        if (bootVolume) {
+          const extra = await window.veilSteady.readPack('lingzhou', bootSize, fraction => { bar.value = (indexSize + fraction * bootSize) / fullSize }, bootVolume)
+          await init
+          engine.copyToFS('/tmp/veil-lingzhou.pck', new Uint8Array(extra))
+          copied.add('lingzhou')
+        }
+      })()
     : engine.preloadFile(pack, pack)
   await Promise.all([init, load])
   boot.loaded = nowMs()

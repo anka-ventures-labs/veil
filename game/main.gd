@@ -279,6 +279,8 @@ func _ready() -> void:
 	if testing: Saves.apart = "test_"
 	else: settings.read(Controls)
 	Controls.install()
+	if OS.has_feature("web") and not testing:
+		_mount_boot_packs()
 	raise_world(Travel.asked() if Travel.asked() and not testing else Places.first())
 	add_child(cues)
 	add_child(travel)
@@ -385,6 +387,7 @@ func _warm_web() -> void:
 	world.show_now(0.0)
 	process_mode = mode
 	await RenderingServer.frame_post_draw
+	evict_world_packs()
 	if OS.has_feature("web"): JavaScriptBridge.get_interface("window").veilCityReady()
 
 
@@ -664,6 +667,23 @@ var _mounted := {}
 var downloading := false
 
 
+func _mount_boot_packs() -> void:
+	if not OS.has_feature("web") or _mounted.has("lingzhou"): return
+	var path := "/tmp/veil-lingzhou.pck"
+	if FileAccess.file_exists(path) and ProjectSettings.load_resource_pack(path, false):
+		_mounted["lingzhou"] = true
+
+
+## Releases static world packs from Emscripten MEMFS once their meshes and
+## textures are cached in Godot. Re-hydrated from Cache Storage on travel.
+func evict_world_packs() -> void:
+	if not OS.has_feature("web") or testing: return
+	var window = JavaScriptBridge.get_interface("window")
+	if not window or not window.veilEvictVolume: return
+	for id: String in ["lingzhou", "regions", "border", "capital"]:
+		if _mounted.has(id): window.veilEvictVolume(id)
+
+
 func needs_pack(id: String) -> bool:
 	if not OS.has_feature("web") or _mounted.has(id): return false
 	return JavaScriptBridge.get_interface("window").veilHasVolume(id)
@@ -673,18 +693,31 @@ func prepare_packs(place: String) -> bool:
 	if not OS.has_feature("web"): return true
 	if downloading: return false
 	var window = JavaScriptBridge.get_interface("window")
-	var ids := ["campaign"]
-	if place != Places.first(): ids.append_array(["regions", place])
+	var ids: Array[String] = []
+	if needs_pack("campaign"): ids.append("campaign")
+	var switching: bool = world == null or world.site.id != place
+	if switching:
+		if window.veilHasVolume("lingzhou"): ids.append("lingzhou")
+		if place != Places.first():
+			if window.veilHasVolume("regions"): ids.append("regions")
+			if window.veilHasVolume(place): ids.append(place)
+	if ids.is_empty(): return true
 	downloading = true
+	var mounted_campaign := false
 	for id: String in ids:
-		if not needs_pack(id): continue
 		while not window.veilFetchVolume(id): await get_tree().process_frame
-		if not ProjectSettings.load_resource_pack("/tmp/veil-" + id + ".pck", false):
-			downloading = false
-			note("Unable to open the downloaded " + id + " pack. Reload to retry.")
-			return false
-		_mounted[id] = true
+		if not _mounted.has(id):
+			if not ProjectSettings.load_resource_pack("/tmp/veil-" + id + ".pck", false):
+				downloading = false
+				note("Unable to open the downloaded " + id + " pack. Reload to retry.")
+				return false
+			_mounted[id] = true
+			if id == "campaign": mounted_campaign = true
 	downloading = false
+	if mounted_campaign:
+		cues.open_guns()
+		if world and world.get("dressing") and world.dressing.has_method("populate_deferred"):
+			world.dressing.populate_deferred()
 	return true
 
 
@@ -717,6 +750,7 @@ func _load_there(data: Dictionary, there: String) -> void:
 	for i in 3: await get_tree().process_frame
 	await raise_world(there, func(much: float) -> void: travel.trip.done = much)
 	begin(data)
+	evict_world_packs()
 	travel.trip = {}
 	open("")
 
@@ -2193,6 +2227,7 @@ func _market_fight(after_fall := false) -> void:
 		_market_guard(at, row[4], row[2], row[3])
 	if ring: ring.start()
 	_sort_near()
+	evict_world_packs()
 	open("")
 	var mode := "Sixteen fighters" if _gauntlet else ("Market brawl" if _pub else "Market practice")
 	if _duel: mode = "Finishing moves" if _finish_drill else "Duel"
@@ -2278,12 +2313,14 @@ func to_title() -> void:
 		_weapon_room = ""
 		Saves.apart = _previous_saves
 	if not testing and world.site.id != Places.first():
+		if not await prepare_packs(Places.first()): return
 		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
 		open("journey")
 		for i in 3: await get_tree().process_frame
 		await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
 		travel.trip = {}
 	begin({})
+	evict_world_packs()
 	player.gone = true
 	open("title")
 

@@ -43,13 +43,17 @@ export function connectAudio(js) {
 // 4.7.2 forwards the original ArrayBuffer from preloadFile, while deferred
 // volumes arrive as Uint8Array. Wrap the former here: passing a typed array
 // to preloadFile itself stringifies the whole pack in config.fileSizes[file].
+// Passing null for a temporary volume unlinks it from MEMFS once read.
 // Save files, partial views and writes from the WASM heap retain copy semantics.
 export function ownPack(js) {
   const call = 'FS.writeFile(path,new Uint8Array(buffer))'
   if (js.split(call).length !== 2) throw new Error('Check the Godot Web filesystem bridge for this template')
-  const whole = '(path==="index.pck"||/^\\/tmp\\/veil-(campaign|regions|capital|border)\\.pck$/.test(path))&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
+  const volPath = '/^\\/tmp\\/veil-(lingzhou|campaign|regions|capital|border)\\.pck$/.test(path)'
+  const evict = 'buffer===null&&' + volPath
+  const whole = '(path==="index.pck"||' + volPath + ')&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
   const initial = 'path==="index.pck"&&buffer instanceof ArrayBuffer&&buffer!==HEAPU8.buffer'
-  return js.replace(call, '(' + initial + '?FS.writeFile(path,new Uint8Array(buffer),{canOwn:true}):' +
+  return js.replace(call, '(' + evict + '?(()=>{try{FS.unlink(path)}catch(_){}})():' +
+    initial + '?FS.writeFile(path,new Uint8Array(buffer),{canOwn:true}):' +
     whole + '?FS.writeFile(path,buffer,{canOwn:true}):' + call + ')')
 }
 

@@ -6,6 +6,7 @@ const TABLE := "res://art/materials/materials.json"
 static var _surface: ShaderMaterial
 static var _table: Array
 static var _rows: PackedVector4Array
+static var _pinned: Array[Resource] = []
 
 static func table() -> Array:
 	if _table.is_empty():
@@ -30,9 +31,14 @@ static func clear_cache() -> void:
 static func dress(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter("surface_albedo", load("res://art/materials/albedo.webp"))
-	material.set_shader_parameter("surface_relief", load("res://art/materials/relief.webp"))
-	material.set_shader_parameter("surface_stain", load("res://art/materials/cloud.png"))
+	var albedo: Resource = load("res://art/materials/albedo.webp")
+	var relief: Resource = load("res://art/materials/relief.webp")
+	var stain: Resource = load("res://art/materials/cloud.png")
+	if _pinned.is_empty() and OS.has_feature("web"):
+		_pinned.assign([albedo, relief, stain])
+	material.set_shader_parameter("surface_albedo", albedo)
+	material.set_shader_parameter("surface_relief", relief)
+	material.set_shader_parameter("surface_stain", stain)
 	if _rows.is_empty():
 		for row in table(): _rows.append(Vector4(row.metres, row.metallic, 0, 0))
 		_rows.resize(24)

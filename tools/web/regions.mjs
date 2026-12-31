@@ -4,19 +4,34 @@
 import { readFileSync } from 'node:fs'
 
 const plan = name => JSON.parse(readFileSync(new URL('../../' + name, import.meta.url))).buildings
-function destinations() {
+const BORDER_RE = /^(?:art\/border\/|places\/border\/(?:plan\.json|navigation.*\.res)$|art\/props\/brazier_kettle(?:\.res|_(?:albedo|relief)\.webp)$|art\/people\/heads\/f(?:18|19|23)_|art\/people\/meshes\/(?:head|hair_own)_f(?:18|19|23)(?:_|\.))/.source
+const CAPITAL_RE = /^(?:art\/capital\/|places\/capital\/(?:plan\.json|navigation.*\.res)$|art\/people\/heads\/f(?:20|21|22)_|art\/people\/meshes\/(?:head|hair_own)_f(?:20|21|22)(?:_|\.))/.source
+const CAMPAIGN_RE = /^(?:art\/(?:rifle|pistol|hands|animals)\/|sound\/guns\/|game\/sets\/lines\/|art\/props\/(?:chest_iron|cabinet|armchair|daybed|stool|case_300|stall|ginger|target_butt)(?:\.res|_(?:albedo|relief)\.webp)$|art\/people\/heads\/f(?:9|1[0-7])_|art\/people\/meshes\/(?:(?:head|hair_own)_f(?:9|1[0-7])|dress_(?:emperor|censor|general|abbess|official|master|imperial|rider_f)|gear_(?:crown|f_winged|helmet_general|f_cap|winged|f_waves|f_plaits)|hair_(?:f_waves|f_plaits))(?:_|\.))/.source
+const LINGZHOU_RE = /^(?:art\/(?:nature|materials|hills|sky|country|ground|stones|props|people\/cloth|people\/hair)\/|art\/people\/motion\.res$)/.source
+const isBorder = new RegExp(BORDER_RE)
+const isCapital = new RegExp(CAPITAL_RE)
+const isCampaign = new RegExp(CAMPAIGN_RE)
+const isLingzhou = new RegExp(LINGZHOU_RE)
+
+function destinations(impMap) {
   const byMesh = new Map()
-  for (const [id, file] of [['index','city/plan.json'], ['border','places/border/plan.json'], ['capital','places/capital/plan.json']]) {
+  for (const [id, file] of [['lingzhou','city/plan.json'], ['border','places/border/plan.json'], ['capital','places/capital/plan.json']]) {
     for (const {type} of plan(file)) {
       const previous = byMesh.get(type)
       if (!previous) byMesh.set(type, id)
-      else if (previous !== 'index' && previous !== id) byMesh.set(type, 'regions')
+      else if (previous !== 'lingzhou' && previous !== id) byMesh.set(type, 'regions')
     }
   }
   return name => {
+    if (name.endsWith('.import') || name.endsWith('.remap')) return 'index'
+    const src = impMap.get(name) || name
     const mesh = /^\.godot\/imported\/([^/]+)\.glb-[a-f0-9]+\.scn$/.exec(name)
-    if (mesh) return byMesh.get(mesh[1]) || 'index'
+    if (mesh) return byMesh.get(mesh[1]) || 'lingzhou'
     if (/^\.godot\/imported\/(?:chassis_rifle|pistol)(?:_|\.gltf-)/.test(name)) return 'campaign'
+    if (isBorder.test(src)) return 'border'
+    if (isCapital.test(src)) return 'capital'
+    if (isCampaign.test(src)) return 'campaign'
+    if (!src.endsWith('.json') && isLingzhou.test(src)) return 'lingzhou'
     return 'index'
   }
 }
@@ -42,7 +57,7 @@ export async function volumes(file, size) {
   if (offset < 112 || offset > size - 4 || size-offset > 16777216) throw Error('Invalid PCK directory')
   const dir = Buffer.alloc(size - offset)
   await read(file, dir, 0, dir.length, offset)
-  const group = destinations(), groups = new Map()
+  const items = [], impMap = new Map()
   let at = 4
   for (let i = 0; i < dir.readUInt32LE(0); i++) {
     const nameSize = dir.readUInt32LE(at)
@@ -50,14 +65,27 @@ export async function volumes(file, size) {
     const name = dir.toString('utf8', at+4, field).replace(/\0+$/, '')
     const start = Number(dir.readBigUInt64LE(field)) + 112
     const length = Number(dir.readBigUInt64LE(field+8))
-    const id = group(name)
     if (start < 112 || start+length > offset || dir.readUInt32LE(field+32) !== 0)
       throw Error('Unexpected PCK entry: ' + name)
-    if (!groups.has(id)) groups.set(id, [])
-    groups.get(id).push({start, length, entry:dir.subarray(at,field+36), field:field-at})
+    items.push({name, start, length, entry:dir.subarray(at,field+36), field:field-at})
     at = field+36
   }
-  if (at !== dir.length || !groups.has('index')) throw Error('Unexpected PCK directory length')
+  if (at !== dir.length) throw Error('Unexpected PCK directory length')
+  for (const item of items) {
+    if (!item.name.endsWith('.import') || item.length === 0 || item.length > 65536) continue
+    const buf = Buffer.allocUnsafe(item.length)
+    await read(file, buf, 0, item.length, item.start)
+    const src = item.name.slice(0, -7)
+    for (const m of buf.toString('utf8').matchAll(/"res:\/\/(\.godot\/imported\/[^"]+)"/g))
+      impMap.set(m[1], src)
+  }
+  const group = destinations(impMap), groups = new Map()
+  for (const item of items) {
+    const id = group(item.name)
+    if (!groups.has(id)) groups.set(id, [])
+    groups.get(id).push(item)
+  }
+  if (!groups.has('index')) throw Error('Unexpected PCK directory length')
   return [...groups].map(([id, files]) => {
     const h = Buffer.from(header), count = Buffer.alloc(4)
     count.writeUInt32LE(files.length)
