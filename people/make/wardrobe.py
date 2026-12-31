@@ -10,8 +10,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
 from cloth import Body, Sheets, dense, hang, inside
@@ -410,6 +409,14 @@ def shell(cut, slot, stuff, hem=True, skirt=True, hidden=None, uvscale=1.0, slee
         index = index[keep]
     uv = np.stack([s.cut[:, 0], s.cut[:, 1]], 1) * uvscale
     return Piece(at, index, uv, w, slot, stuff, edge=np.clip(edge, 0, 1), sway=sway, normal=cut.normal)
+
+
+def rimmed(piece):
+    """With every open border counted as an edge, a neckline as much as a hem."""
+    e = np.sort(np.concatenate([piece.index[:, [0, 1]], piece.index[:, [1, 2]], piece.index[:, [2, 0]]]), 1)
+    e, many = np.unique(e, axis=0, return_counts=True)
+    piece.edge = np.minimum(piece.edge, cKDTree(piece.at[e[many == 1]].mean(1)).query(piece.at)[0])
+    return piece
 
 
 def ribbon(rows, slot, stuff, weights, along=None, sway=None, closed=False, edge=True):
@@ -892,6 +899,41 @@ def beneath(piece, outer, deep=0.010, margin=0.045, cut=True, follow=(0.005, 0.0
     return piece
 
 
+def drawn_in(skirt, coat, room=0.018, flare=0.30):
+    """Keeps a skirt inside the hem of the coat over it and lets it widen
+    only slowly below. A skirt tucked in at the hem alone springs out under
+    it in spikes."""
+    low = np.where(coat.edge < 0.012)[0]
+    low = low[coat.at[low][:, 1] < coat.at[:, 1].min() + 0.14]
+    c = coat.at[low].mean(0) * [1, 0, 1]
+    polar = lambda q: (np.arctan2(q[:, 0] - c[0], q[:, 2] - c[2]), np.hypot(q[:, 0] - c[0], q[:, 2] - c[2]))
+    n = 48
+    around = lambda a: ((a / (2 * np.pi) + 0.5) * n)
+    a, r = polar(coat.at[low])
+    grid = np.arange(n) + 0.5
+    near = lambda b, x: np.abs((b - x + n / 2) % n - n / 2) < 2.5
+    hem = np.array([[np.median(r[m]), np.median(coat.at[low][m, 1])] if (m := near(around(a), g)).any() else [np.nan, np.nan] for g in grid])
+    ok = ~np.isnan(hem[:, 0])
+    hem = np.stack([np.interp(grid, np.r_[grid[ok] - n, grid[ok], grid[ok] + n], np.tile(hem[ok, k], 3)) for k in (0, 1)], 1)
+    a, r = polar(skirt.at)
+    y = skirt.at[:, 1]
+    high = hem[:, 1].mean() + 0.16
+    rows = np.linspace(y.min(), high, 14)
+    wide = np.array([[np.percentile(r[m], 92) if (m := near(around(a), g) & (np.abs(y - h) < 0.03)).any() else 0.0 for g in grid] for h in rows])
+    wide = gaussian_filter(wide, (1.0, 1.5), mode=("nearest", "wrap"))
+    at = lambda table, row: map_coordinates(table, np.stack([row, around(a) - 0.5]), order=1, mode="grid-wrap")
+    row = np.clip((y - rows[0]) / (rows[1] - rows[0]), 0, len(rows) - 1.001)
+    full = np.maximum(at(wide, row), 1e-3)
+    edge = at(np.tile(hem[:, 1], (len(rows), 1)), row)
+    may = at(np.tile(hem[:, 0], (len(rows), 1)), row) - room + flare * np.maximum(edge - y, 0)
+    k = np.minimum(1.0, may / full)
+    k = 1 - (1 - k) * step(high - y, 0.0, 0.14)
+    skirt.at = skirt.at.copy()
+    skirt.at[:, 0] = c[0] + (skirt.at[:, 0] - c[0]) * k
+    skirt.at[:, 2] = c[2] + (skirt.at[:, 2] - c[2]) * k
+    return skirt
+
+
 def armless(robe, vest, low, centre=0.0):
     """The robe's body is hidden under a closed vest, from `low` up to the
     armholes. Without it nothing can be dragged out by a raised arm. Taken
@@ -948,6 +990,45 @@ def front_edges(cut, slot, stuff=SILK, wide=0.034, low=None, gap=0.0):
         for _ in range(2):
             g[1:-1] = 0.5 * g[1:-1] + 0.25 * (g[:-2] + g[2:])
         out.append(facing(ribbon(g, slot, stuff, hold), np.array([0, 1.0, -0.05])))
+    return out
+
+
+def borders(cut, slot, stuff=SILK, wide=0.034, lift=0.0):
+    """One band round the whole opening of an open coat: down from the nape
+    along the neckline and on to the hem."""
+    i, fig = cut.info, cut.fig
+    hold = lambda p: fig.skirt(p, 0.8 * fig.trunk(p) + 0.2 * fig.like_body(p))
+    top, neck, vee = i["top"], i["neck"], i["vee"]
+    out, lay = [], ((-0.10, -0.003), (-0.06, 0.003), (0.10, 0.0065), (0.5, 0.0075), (0.90, 0.0055), (1.0, 0.0))
+    for sx in (1, -1):
+        path = np.concatenate([dense([(neck, top), (0.0, top - vee)], 0.013), dense([(0.0, top - vee), (0.0, i["hem"])], 0.014)[1:]])
+        way = np.gradient(gaussian_filter1d(path, 3.0, axis=0, mode="nearest"), axis=0)
+        way = unit(np.stack([-way[:, 1], way[:, 0]], 1))
+        # Over the shoulder it runs into the band round the nape.
+        turn_ = step(np.arange(len(path)), 0, 7)[:, None]
+        way = unit(way * turn_ + np.array([1.0, 0]) * (1 - turn_))
+        rows = []
+        for t, h in lay:
+            q = path + way * (t * wide)
+            q[:, 1] = np.minimum(q[:, 1], top)
+            q[:, 0] = np.maximum(q[:, 0], 0.001)
+            p, n = cut.place(q * [sx, 1], 1)
+            rows.append(p + n * (h + lift * (0 < t < 1)))
+        g = np.stack(rows, 1)
+        for _ in range(4):
+            g[1:-1] = 0.5 * g[1:-1] + 0.25 * (g[:-2] + g[2:])
+        out.append(facing(ribbon(g, slot, stuff, hold), np.array([0, 1.0, -0.05])))
+    q = dense(i["nape"], 0.010)
+    aside = np.abs(q[:, 0]) / neck
+    way = unit(np.stack([np.sign(q[:, 0]) * step(aside, 0.55, 1.0), -(1 - step(aside, 0.75, 1.0)) - 1e-6], 1))
+    rows = []
+    for t, h in lay:
+        p, n = cut.place(q + way * (t * wide), -1)
+        rows.append(p + n * (h + 0.002))
+    g = np.stack(rows, 1)
+    for _ in range(4):
+        g[1:-1] = 0.5 * g[1:-1] + 0.25 * (g[:-2] + g[2:])
+    out.append(facing(ribbon(g, slot, stuff, hold), np.array([0, 1.0, 0.0])))
     return out
 
 
@@ -1167,9 +1248,10 @@ def vambrace(fig, side, slot, stuff, gap=0.016):
     return tube(fig, rings, slot, stuff, lambda p: fig.all_on(p, side + " Forearm"), centre=(a + b) / 2)
 
 
-def pleated(fig, length_low=0.135, slot=LEGS, stuff=PLEAT, hem_half=0.68, waist_half=0.36):
-    """A skirt gathered to a waistband, long enough to brush the shoes."""
-    top = fig.waist + 0.05
+def pleated(fig, length_low=0.135, slot=LEGS, stuff=PLEAT, hem_half=0.68, waist_half=0.36, top=None):
+    """A skirt gathered to a waistband, long enough to brush the shoes. top:
+    where it is tied, under the bust for the high-waisted ones."""
+    top = top or fig.waist + 0.05
     s = Sheets([(-hem_half, length_low), (hem_half, length_low), (waist_half, top), (-waist_half, top)], lambda p: ~(p[:, 1] < length_low + 1e-6) & ~(p[:, 1] > top - 1e-6), None, None, 0.0165)
     x, y = s.cut.T
     hw = np.interp(y, [length_low, top], [hem_half, waist_half])
@@ -1263,6 +1345,8 @@ def build(work, want):
         coat = shell(v, EXTRA, DAMASK)
         fur = front_edges(v, TRIM, FUR, wide=0.075)
         stow(work, "coat", m, [beneath(shell(c, MAIN, SILK), coat, margin=0.10), coat] + collar(c, drop=0.34) + fur + [lapel(v)] + shoes(m))
+    if any(do(n) for n in ("ruqun", "beizi", "robe_f", "vest_f", "rider_f")):
+        women(work, fig("f"), do, shoes, boots)
     if do("jacket_f") or do("abbess") or do("lady"):
         f = fig("f")
         if do("jacket_f"):
@@ -1277,6 +1361,61 @@ def build(work, want):
         if do("lady"):
             c = tcut(f, "lady", span=0.95, arm=0.29, mid=0.42, cuff=0.40, hem=0.215, hem_half=0.56, waist=0.34, round_=True, belt=0.045, bend=2.0e-3)
             stow(work, "censor", f, [shell(c, MAIN, DAMASK)] + ring_collar(c, slot=MAIN) + hoop_belt(f, [c.trunk], f.waist + 0.015) + badge(c, size=0.235) + shoes(f))
+
+
+def women(work, f, do, shoes, boots):
+    """What her figure shows in: a skirt tied under the bust, a long robe
+    drawn in at the waist, an open coat over a slim dress, a vest over jacket
+    and skirt, and a coat to ride in."""
+    slim = f.waist + 0.055      # the narrowest part of her, by the body itself
+
+    def topped(skirt, top):
+        """The skirt as what lies under it should see it, ending at its band."""
+        q = join([skirt])
+        q.edge = np.minimum(q.edge, np.maximum(top - q.uv[:, 1], 0))
+        return q
+    if do("ruqun") or do("beizi"):
+        c = tcut(f, "short jacket", span=0.80, arm=0.24, mid=0.25, cuff=0.24, chest=0.285, waist=0.27, hem=0.92, hem_half=0.29, vee=0.150, neck=0.080, belt=0.004, belt_y=1.175, bend=1.1e-3)
+        out_ = lambda q: (setattr(q, "at", f.out_of_body(q.at, 0.007)), q)[1]
+        blouse = lambda: out_(beneath(shell(c, MAIN, SILK), topped(sk, 1.205), deep=0.010, margin=0.09))
+        if do("ruqun"):
+            k, sk = pleated(f, 0.150, hem_half=0.72, waist_half=0.33, top=1.205)
+            stow(work, "ruqun", f, [blouse(), sk] + collar(c, wide=0.046, drop=0.255) + sash(f, [k.trunk], 1.180, tall=0.050, wraps=2, tails=0.66, tail_wide=0.034, knot=(0.0, 1.0)) + shoes(f))
+        if do("beizi"):
+            k, sk = pleated(f, 0.150, hem_half=0.56, waist_half=0.30, top=1.205)
+            v = tcut(f, "open coat", span=0.715, arm=0.255, mid=0.25, cuff=0.24, chest=0.30, waist=0.30, hem_half=0.47, hem=0.30, vee=0.44, neck=0.122, gap=0.026, belt=0, bend=6e-4, open_front=True)
+            coat = rimmed(shell(v, EXTRA, DAMASK))
+
+            def slit(pieces):
+                """Only as much of the belt as the open front shows."""
+                for q in pieces:
+                    c = q.at[q.index].mean(1)
+                    q.index = q.index[(np.abs(c[:, 0]) < 0.034) & (c[:, 2] > 0)]
+                return pieces
+
+            # Its sleeves cover those of the jacket, of which only the breast shows.
+            inner = armless(blouse(), coat, 3.0)
+            inner.index = inner.index[np.abs(inner.uv[inner.index][:, :, 0]).max(1) < 0.185]
+            stow(work, "beizi", f, [beneath(inner, coat, margin=0.07), beneath(drawn_in(sk, coat), coat, deep=0.026, margin=0.16, follow=(0.0, 0.05)), coat] + collar(c, wide=0.036, drop=0.245) + borders(v, TRIM, SILK, wide=0.036) + slit(sash(f, [k.trunk], 1.180, tall=0.038, wraps=2, tails=0.10, tail_wide=0.016, knot=(0.0, 1.0))) + shoes(f))
+    if do("robe_f"):
+        c = tcut(f, "long robe", span=0.735, arm=0.25, mid=0.27, cuff=0.31, chest=0.285, waist=0.265, hem=0.165, hem_half=0.56, vee=0.155, neck=0.080, belt=0.004, belt_y=slim, belt_h=0.030, bend=1.4e-3)
+        stow(work, "robe_f", f, [shell(c, MAIN, DAMASK)] + collar(c, wide=0.056) + sash(f, [c.trunk], slim, tall=0.078, wraps=2, tails=0, stuff=SILK) + sash(f, [c.trunk], slim - 0.006, tall=0.020, slot=TRIM, wraps=1, tails=0.60, tail_wide=0.020, knot=(0.018, 1.0), thick=0.011) + shoes(f))
+    if do("vest_f"):
+        c = tcut(f, "jacket", span=0.77, arm=0.25, mid=0.24, cuff=0.20, hem=0.80, hem_half=0.33, chest=0.29, waist=0.28, belt=0.006, belt_y=slim, bend=1.1e-3)
+        k, sk = pleated(f, 0.145, hem_half=0.60, waist_half=0.32)
+        v = tcut(f, "long vest", sleeveless=True, arm=0.245, chest=0.300, waist=0.285, hem_half=0.42, hem=0.52, vee=0.37, neck=0.116, gap=0.024, belt=0, bend=4e-4, open_front=True)
+        vest = shell(v, EXTRA, DAMASK)
+        jacket = armless(beneath(shell(c, MAIN, COTTON), vest, margin=0.13), vest, 0.86, centre=0.10)
+        stow(work, "vest_f", f, [jacket, beneath(drawn_in(sk, vest), vest, deep=0.030, margin=0.16, follow=(0.0, 0.05)), vest] + collar(c, wide=0.038, drop=0.245) + borders(v, TRIM, SILK, wide=0.027, lift=0.004) + shoes(f))
+    if do("rider_f"):
+        c = tcut(f, "riding coat", span=0.700, arm=0.235, mid=0.180, cuff=0.135, chest=0.285, waist=0.262, hem=0.50, hem_half=0.44, vee=0.135, neck=0.078, belt=0.004, belt_y=slim, belt_h=0.034, bend=1.0e-3)
+        t, legs = trousers(f, bound=False, width=0.150)
+        boot_in(legs[0], 0.315)
+        legs[0].index = legs[0].index[(legs[0].at[legs[0].index][:, :, 1].min(1) < 0.66)]
+        coat = strapped(shell(c, MAIN, DAMASK))
+        guards = [vambrace(f, s, SHOE, LEATHER, gap=0.024) for s in "LR"]
+        stow(work, "rider_f", f, [coat, beneath(legs[0], shell(c, MAIN, DAMASK), cut=False, deep=0.024, follow=(0.03, 0.34))] + collar(c, wide=0.046, stuff=SILK)
+             + sash(f, [c.trunk], slim, tall=0.072, wraps=2, tails=0.40, tail_wide=0.045) + sash(f, [c.trunk], slim, tall=0.026, slot=SHOE, stuff=LEATHER, wraps=1, tails=0, thick=0.012) + boots(f, high=0.34) + guards)
 
 
 def lapel(cut):

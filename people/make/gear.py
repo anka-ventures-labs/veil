@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
 import hair as strand
+import tresses
 from out import open_sky, write
 from raw import Raw
 from rig import turn, unit
@@ -246,7 +247,7 @@ def combed(h, goal, puff=0.008, low=None, n=120, rows=13, part=0.0, seed=3, slot
     return p
 
 
-def loose(work, name, h, goal, puff, low, knot, size, seed=1, locks=84, fly=60):
+def loose(work, name, h, goal, puff, low, knot, size, seed=1, locks=84, fly=60, more=None):
     """Strands over the combed shell of hair: locks that hide where it begins,
     single hairs standing off it, and hairs that slipped from the knot."""
     c = strand.Cards(seed)
@@ -287,7 +288,16 @@ def loose(work, name, h, goal, puff, low, knot, size, seed=1, locks=84, fly=60):
             d = u * np.cos(a)[:, None] + w * np.sin(a)[:, None]
             grow_ = size * r.uniform(0.95, 1.10) + 0.010 * r.random() * np.linspace(0, 1, 5) ** 2
             lay(knot + d * grow_[:, None], d, 0.007, strand.WISP, 1.0, 0.6, 2)
-    write(Path(work) / "out" / f"hair_{name}", {"kind": "hair", "rig": h.sex, "bones": h.bones}, **c.done())
+    # Locks that hang (tresses.py), and who carries them.
+    for path, across, wide in more[0] if more else ():
+        d = unit(np.cross(unit(np.gradient(path, axis=0)), across))
+        if (d * (path - h.c) * [1, 0, 1]).sum() < 0:
+            d = -d
+        c.add(path, across, d, wide * (1 - 0.35 * np.linspace(0, 1, len(path))), strand.LOCK, root, sky=0.9, thin=r.uniform(0.7, 1.0), key=3, sway=0.5)
+    a = c.done()
+    if more:
+        a["joint"], a["weight"] = more[1](a["at"])
+    write(Path(work) / "out" / f"hair_{name}", {"kind": "hair", "rig": h.sex, "bones": h.bones}, **a)
 
 
 def bun(at, axis, size, slot=MAIN, turns=2.0, seed=5, tall=1.0, n=40):
@@ -1016,6 +1026,7 @@ def main():
         loose(work, "f_low", f, (np.pi, 0.10), 0.013, None, kf(np.pi, 0.10, 0.026), 0.044, 3)
     if do("f_mid"):
         loose(work, "f_mid", f, (np.pi, 0.75), 0.012, None, kf(np.pi, 0.75, 0.030), 0.042, 4)
+    tresses.styles(work, f, sys.modules[__name__], do)
     props = {"spear": spear, "crossbow": crossbow, "sword": sword, "scabbard": scabbard, "broom": broom, "basket": basket, "pole": shoulder_pole, "fan": fan, "rifle": rifle}
     for n, make in props.items():
         if do(n):

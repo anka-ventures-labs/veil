@@ -47,8 +47,8 @@ const ARMED := {
 }
 const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
 	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him", "qi": "qi"}
-const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk"]
-const _LONG_SET := {"scholar": true, "official": true, "emperor": true, "coat": true, "censor": true, "abbess": true, "monk": true}
+const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk", "robe_f"]
+const _LONG_SET := {"scholar": true, "official": true, "emperor": true, "coat": true, "censor": true, "abbess": true, "monk": true, "robe_f": true}
 const _STILL_POSES := {"sit": true, "kneel": true, "sweep": true, "work": true, "search": true, "carried": true, "frisk": true, "lid": true, "bandage": true, "hammer": true, "fiddle": true, "hold_her": true, "hold_him": true, "qi": true}
 const _SIT_CLIPS := {"sit": true, "kneel": true, "sit_f": true}
 const _NO_PROP_CLIPS := {"cut": true, "draw": true, "thrust": true, "shoot": true, "aim": true, "ready": true, "walk_ready": true, "run_ready": true, "level": true}
@@ -774,6 +774,7 @@ func _build() -> void:
 		sb = _bones.get_bone_parent(sb)
 	_spine2_rest_offset = Vector3(0.165, 1.47, 0.0) - rest_sum
 	_bones.set_bone_pose_scale(_b_head, Vector3.ONE * _me.skull)
+	_frame()
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.add_animation_library("", Stock.motions)
 	_rig.add_child(_player)
@@ -804,8 +805,8 @@ func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
 	if cast_mesh: remove_cast()
 	if _near.is_empty(): _build_near()
-	for style in ["gear_f_low", "gear_f_mid", "gear_f_high"]:
-		if style not in _look_.gear: continue
+	for style: String in _look_.gear:
+		if not style.begins_with("gear_f_") or style in ["gear_f_scarf", "gear_f_cap", "gear_f_winged"]: continue
 		for m in _near:
 			if m.mesh == Stock.mesh(style) or m.mesh == Stock.strands(_look_.head, _look_.gear):
 				_crown[m] = m.mesh
@@ -830,6 +831,7 @@ func apply_cast(pair: Array) -> void:
 		part.layers = coat.layers
 		part.cast_shadow = coat.cast_shadow
 		_near.append(part)
+	if not _v25_body: _shape(coat)
 	var face := _face_material(pair[1].surface_get_material(0), true)
 	_v25_face.set_surface_override_material(0, face)
 	if _flow: _flow.body.mat = face
@@ -854,6 +856,7 @@ func remove_cast() -> void:
 	_cast_parts.clear()
 	_cast_pair = []
 	cast_mesh = null
+	if not _v25_body and not _near.is_empty(): _shape(_near[0])
 	_v25_face = _base_face
 	_v25_has_sight = _v25_body != null and _v25_body.has_meta("sight")
 	if _flow: _flow.body.mat = _base_face.get_surface_override_material(0) if _base_face else null
@@ -1049,6 +1052,34 @@ func _scalp() -> MeshInstance3D:
 	return cap
 
 
+## Shoulders and neck of this one person. The motions only turn these bones, so
+## moving where they hang needs no motions of its own.
+func _frame() -> void:
+	var broad: float = Stock.FIGURES[_me.figure].get("shoulder", 1.0)
+	for b: int in [_id["L UpperArm"], _id["R UpperArm"]]:
+		var rest := _bones.get_bone_rest(b)
+		rest.origin.x *= 1.0 + (broad - 1.0) * 1.8
+		_bones.set_bone_rest(b, rest)
+		_bones.set_bone_pose_position(b, rest.origin)
+	var neck := _bones.get_bone_rest(_b_head)
+	neck.origin.y += float(_me.neck)
+	_bones.set_bone_rest(_b_head, neck)
+	_bones.set_bone_pose_position(_b_head, neck.origin)
+
+
+## Sets the shapes a mesh has to this one's figure or face. A performer's own
+## body fills the clothes as they were cut, so there they are not drawn in.
+func _shape(m: MeshInstance3D) -> void:
+	var shapes := m.mesh as ArrayMesh
+	if shapes == null: return
+	var figure: Dictionary = Stock.FIGURES[_me.figure]
+	for i in shapes.get_blend_shape_count():
+		var part := String(shapes.get_blend_shape_name(i))
+		var share: float = _me.face.get(part, 0.0) if part in ["jaw", "long", "nose", "lips"] else figure.get(part, 0.0)
+		if cast_mesh and part in figure: share = maxf(share, 0.0) if part != "waist" else minf(share, 0.0)
+		m.set_blend_shape_value(i, share)
+
+
 func _part(item: String, material: Material) -> MeshInstance3D:
 	return _put(Stock.mesh(item), material)
 
@@ -1063,6 +1094,7 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	m.skeleton = NodePath("..")
 	m.skin = Stock.skin_res(_me.sex)
 	if not material: return m
+	if not _v25_body: _shape(m)
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
 	return m
@@ -1070,10 +1102,14 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 
 func _colour(m: MeshInstance3D, bare: bool) -> void:
 	var tone := Color(_tone())
-	Stock.tint(m, "dye_skin", Stock.linear(tone))
+	# As four numbers: the engine takes a Color for sRGB and would make it linear
+	# a second time, which left hands and every far face dark and red.
+	var skin := Stock.linear(tone)
+	Stock.tint(m, "dye_skin", Vector4(skin.r, skin.g, skin.b, 1.0))
 	Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	if bare:
 		Stock.tint(m, "looks", Vector4(_me.red, _me.stubble, _look_.dirt * 0.6, seed % 97))
+		Stock.tint(m, "paint", _me.paint)
 		return
 	for k in ["main", "under", "trim", "sash", "legs", "shoe", "metal", "extra", "hat", "band"]:
 		Stock.tint(m, "dye_" + k, Stock.linear(_look_[k]))
@@ -1109,10 +1145,10 @@ func _show_level() -> void:
 	if _far == null: _far = _put(null, Stock.cloth)
 	# Near by, the joined mesh throws the shadow: one draw instead of six in
 	# every cascade.
-	var key := "%d %s" % [far_lvl, " ".join(items)]
+	var key := "%d %s %s" % [far_lvl, " ".join(items), _me.figure if far_lvl == 1 and not _v25_body else ""]
 	if key != _far_mesh_key:
 		_far_mesh_key = key
-		_far.mesh = Stock.joined(items, far_lvl)
+		_far.mesh = Stock.joined(items, far_lvl, _me.figure if not _v25_body else "")
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 

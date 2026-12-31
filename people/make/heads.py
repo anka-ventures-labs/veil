@@ -24,10 +24,16 @@ from rig import Rig
 SIZE, SRC = 1024, 2048
 FILES = {"m008": "Business_Male_02", "m017": "Male_Adult_09", "m024": "Male_Adult_10", "sm024": "Military_Male_02",
          "f003": "Female_Adult_03", "f011": "Female_Adult_11", "f013": "Sports_Female_02", "f152": "Medical_Female_01",
+         "f202": "Female_Adult_06", "f007": "Female_Adult_07", "f201": "Female_Adult_10", "f022": "Female_Party_02", "f018": "Female_Adult_15", "f153": "Medical_Female_02",
+         "f014": "Business_Female_01", "f006": "Female_Adult_17", "f017": "Female_Adult_14", "m003": "Male_Adult_02", "m013": "Male_Adult_07", "m014": "Male_Adult_08",
          # Only for a clean skull and for the lines of age, never as a face.
          "m015": "Business_Male_04", "m018": "Business_Male_07"}
-# Faces are mixed only from the avatars drawn from East and Southeast Asian
-# people. name: sources with shares, skin as sRGB on the cheek, what is done to
+# The first faces are mixed only from the avatars drawn from East and Southeast
+# Asian people. There are four such women and two share a face, so from f9 on
+# others lend their skin, brows and lips; shape.py still gives every head the
+# measures of the city, but for Vega, who is not from there, and Roshan and Nara,
+# who came down the road. f9 to f23 belong to one woman of the story each, and
+# nobody in the street wears them (Stock.body). name: sources with shares, skin as sRGB on the cheek, what is done to
 # the picture, and how the person differs from the mean face of the city, in
 # standard deviations (shape.MEAN).
 # Reflectance of East Asian faces averages near L* 62, a* 10, b* 18 (Xiao et
@@ -45,19 +51,53 @@ PEOPLE = {
     "m10": ([("sm024", 0.35), ("m008", 0.65)], (160, 117, 88), {}, dict(face=0.4, jaw=1.1, long=0.2, nose=1.0, root=-0.6, brow=0.5, open=-0.6, lid=-1.3)),
     "m11": ([("sm024", 0.45), ("m017", 0.55)], (150, 108, 81), {"grey": 0.45, "old": 0.6}, dict(face=0.6, jaw=0.8, long=0.6, nose=0.7, brow=0.8, cheek=0.6, open=-0.8, lid=-0.4, old=0.6)),
     "m12": ([("m017", 0.75), ("m008", 0.25)], (180, 138, 112), {"grey": 0.1}, dict(face=1.4, jaw=1.4, long=-0.3, nose=0.7, root=-0.5, tilt=-0.5, open=-0.5, lid=-0.6, full=2.4)),
+    "m13": ([("m003", 0.45), ("m008", 0.55)], (186, 145, 119), {}, dict(face=-0.8, jaw=-0.4, long=0.5, nose=-0.3, tip=0.8, root=0.9, open=0.6, lid=0.8, chin=0.3, full=-0.4)),
+    "m14": ([("m013", 0.5), ("m017", 0.5)], (166, 124, 96), {}, dict(face=0.3, jaw=0.8, long=0.7, nose=0.2, root=0.4, brow=0.7, cheek=0.8, tilt=0.4, lid=-0.4, full=-0.9)),
+    "m15": ([("m014", 0.45), ("m024", 0.55)], (157, 114, 86), {}, dict(face=0.7, jaw=0.4, long=-0.8, nose=0.7, tip=-0.3, brow=0.6, open=-0.3, tilt=-0.7, lid=-0.9, lips=0.8, full=0.9)),
+    "m16": ([("m003", 0.4), ("m024", 0.6)], (176, 134, 107), {}, dict(face=-0.2, jaw=0.0, long=1.1, nose=0.1, tip=0.4, root=0.5, cheek=1.2, tilt=0.9, lid=-0.6, full=-1.4)),
+    "m17": ([("m013", 0.45), ("m008", 0.55)], (170, 127, 99), {}, dict(face=1.1, jaw=0.2, long=-0.9, nose=0.4, root=-0.4, open=0.6, lid=0.4, mouth=0.8, full=1.2)),
+    "m18": ([("m014", 0.4), ("m017", 0.6)], (180, 137, 111), {}, dict(face=-0.5, jaw=0.9, long=0.2, nose=0.0, tip=0.5, root=0.8, brow=0.4, cheek=0.3, tilt=0.6, lid=0.1, chin=-0.6)),
     "f1": ([("f003", 1)], (191, 151, 127), {}, dict(face=-0.4, jaw=-0.8, long=0.2, tip=-0.5, root=-0.8, tilt=0.4, lid=0.4)),
-    "f2": ([("f011", 1)], (179, 137, 110), {}, dict(face=0.4, long=-0.1, nose=0.3, cheek=0.5, lid=-1.3)),
+    "f2": ([("f011", 1)], (179, 137, 110), {}, dict(face=0.3, jaw=-0.6, long=-0.1, nose=0.2, cheek=0.5, lid=-0.6, open=0.6, mouth=0.4)),
     "f3": ([("f013", 1)], (187, 146, 121), {}, dict(face=0.6, jaw=-0.2, long=-0.4, root=-0.4, open=0.2, lid=0.7, full=0.8)),
-    "f4": ([("f152", 1)], (177, 135, 109), {}, dict(face=0.0, jaw=0.2, long=0.7, tip=0.4, root=0.4, cheek=0.4, tilt=0.6, lid=-0.2)),
-    "f5": ([("f003", 0.5), ("f011", 0.5)], (177, 135, 109), {}, dict(face=-0.8, jaw=-0.6, long=0.5, nose=-0.3, tilt=-0.3, lid=0.9)),
-    "f6": ([("f013", 0.5), ("f152", 0.5)], (170, 127, 100), {}, dict(face=0.9, jaw=0.8, long=-0.5, nose=0.8, root=-0.8, cheek=0.8, open=-0.6, lid=-1.5, full=0.4)),
+    "f4": ([("f152", 1)], (177, 135, 109), {}, dict(face=0.0, jaw=-0.4, long=0.7, tip=0.4, root=0.4, cheek=0.4, tilt=0.6, lid=0.2, open=0.5, mouth=0.3)),
+    "f5": ([("f003", 0.5), ("f011", 0.5)], (177, 135, 109), {}, dict(face=-0.8, jaw=-1.2, long=0.5, nose=-0.5, tilt=-0.3, lid=0.9, open=0.4, chin=0.6)),
+    "f6": ([("f013", 0.5), ("f152", 0.5)], (170, 127, 100), {}, dict(face=0.9, jaw=0.2, long=-0.7, nose=0.6, root=-0.8, cheek=0.8, open=0.2, lid=-1.2, full=0.8, mouth=0.4)),
     "f7": ([("f011", 0.55), ("f152", 0.45)], (167, 124, 98), {"old": 0.9, "grey": 0.7}, dict(face=0.3, long=0.1, nose=0.8, open=-1.2, lid=-1.2, cheek=0.6, old=1.0)),
-    "f8": ([("f152", 0.5), ("f003", 0.5)], (161, 118, 91), {"old": 0.3}, dict(face=0.2, jaw=0.6, long=0.3, nose=0.6, open=-0.8, lid=-1.0, cheek=0.9, old=0.3, full=-0.6)),
+    "f8": ([("f152", 0.5), ("f003", 0.5)], (161, 118, 91), {"old": 0.3}, dict(face=0.2, jaw=0.2, long=0.5, nose=0.5, open=-0.2, lid=-0.6, cheek=1.0, old=0.25, full=-0.6, mouth=0.5)),
+    # Lan, Su Yin, Wu Qing, Vega, Mei
+    "f9": ([("f011", 0.55), ("f022", 0.45)], (196, 151, 123), {}, dict(face=0.1, jaw=-1.2, long=-0.5, nose=-0.5, tip=-0.2, root=0.2, cheek=0.8, open=1.5, outer=0.6, lid=1.0, mouth=0.8, chin=0.6, full=0.5)),
+    "f10": ([("f003", 0.6), ("f201", 0.4)], (209, 172, 150), {}, dict(face=-1.0, jaw=-2.0, long=0.5, nose=-1.1, tip=0.2, root=0.8, cheek=0.7, open=0.7, outer=1.0, tilt=1.3, lid=0.8, mouth=0.6, chin=1.5, full=-0.5, brow=-0.4)),
+    "f11": ([("f013", 0.55), ("f202", 0.45)], (187, 146, 120), {}, dict(face=0.0, jaw=-0.5, long=0.4, nose=-0.4, tip=0.5, root=1.0, cheek=1.6, open=0.3, outer=0.5, tilt=1.8, lid=0.2, mouth=0.4, chin=0.4, full=-1.2, brow=0.3)),
+    "f12": ([("f018", 0.65), ("f014", 0.35)], (178, 131, 103), {}, dict(face=-0.4, jaw=-0.5, long=0.4, nose=-0.5, tip=2.2, root=2.6, cheek=0.7, open=1.2, outer=0.4, inner=-1.0, tilt=-0.4, lid=2.2, mouth=1.6, brow=1.2, full=-0.4)),
+    "f13": ([("f152", 0.5), ("f007", 0.5)], (205, 163, 139), {}, dict(face=0.5, jaw=-1.6, long=-1.2, nose=-0.9, tip=-0.5, root=-0.2, cheek=0.4, open=1.8, outer=0.9, tilt=0.0, lid=1.4, mouth=0.9, chin=1.0, full=1.1)),
+    # Hua, Yun, Fen, Zhen
+    "f14": ([("f003", 0.45), ("f006", 0.55)], (201, 159, 134), {}, dict(face=-0.1, jaw=-1.2, long=0.2, nose=-0.6, tip=0.6, root=1.0, cheek=1.3, open=1.0, outer=1.3, tilt=0.9, lid=1.4, lips=0.6, mouth=1.8, chin=0.5)),
+    "f15": ([("f013", 0.5), ("f022", 0.5)], (191, 149, 123), {}, dict(face=-0.4, jaw=-0.9, long=0.6, nose=-0.2, root=0.1, open=0.8, outer=0.3, tilt=-1.0, lid=-0.3, mouth=0.3, chin=0.2, full=0.3)),
+    "f16": ([("f011", 0.55), ("f017", 0.45)], (179, 134, 106), {}, dict(face=1.1, jaw=0.0, long=-0.5, nose=0.3, tip=-0.3, cheek=1.3, open=0.7, tilt=0.3, lid=0.4, lips=1.4, mouth=1.0, full=1.3)),
+    "f17": ([("f202", 0.45), ("f152", 0.55)], (194, 151, 125), {}, dict(face=0.2, jaw=-1.9, long=-0.8, nose=-0.4, tip=0.3, root=-0.4, open=1.3, outer=0.2, tilt=0.8, lid=0.0, lips=-0.4, mouth=0.6, chin=1.6, full=0.2)),
+    # Roshan, Nara, Wen, Yan, Feng, Ning
+    "f18": ([("f201", 0.55), ("f153", 0.45)], (185, 140, 111), {}, dict(face=-0.6, jaw=-0.8, long=0.9, nose=-0.6, tip=2.6, root=3.4, brow=1.8, cheek=0.9, open=1.5, outer=0.9, inner=-1.0, tilt=0.4, lid=2.6, mouth=1.2, chin=0.6, full=-0.6)),
+    "f19": ([("f013", 0.55), ("f014", 0.45)], (174, 126, 97), {}, dict(face=1.5, jaw=-0.3, long=0.2, nose=0.1, tip=-0.2, root=-0.4, cheek=2.0, open=0.4, outer=0.9, tilt=1.4, lid=-0.8, lips=0.7, mouth=0.9)),
+    "f20": ([("f153", 0.5), ("f011", 0.5)], (203, 164, 141), {}, dict(face=-1.2, jaw=-1.6, long=0.9, nose=-0.8, root=0.5, tip=0.2, cheek=0.2, open=0.5, tilt=-0.3, lid=0.5, lips=-0.8, mouth=0.1, chin=1.0, full=-0.5)),
+    "f21": ([("f017", 0.4), ("f013", 0.6)], (181, 137, 110), {}, dict(face=-0.2, jaw=-0.7, long=-0.4, nose=0.0, tip=1.0, root=0.3, cheek=0.7, open=0.8, tilt=1.2, lid=1.2, lips=0.3, mouth=0.2, chin=1.2, full=-0.6)),
+    "f22": ([("f006", 0.45), ("f011", 0.55)], (189, 146, 120), {}, dict(face=0.1, jaw=-0.1, long=1.1, nose=-0.3, tip=0.5, root=1.2, cheek=1.5, open=0.2, outer=0.8, tilt=1.3, lid=0.6, lips=0.5, mouth=1.1, full=-1.1)),
+    "f23": ([("f022", 0.45), ("f003", 0.55)], (197, 156, 132), {}, dict(face=-0.3, jaw=-1.0, long=0.7, nose=-0.3, tip=0.3, root=0.6, cheek=0.5, open=0.3, tilt=0.2, lid=0.9, lips=0.2, mouth=0.4, chin=0.3)),
+    # More of the women in the street.
+    "f24": ([("f007", 0.55), ("f152", 0.45)], (199, 157, 132), {}, dict(face=0.7, jaw=-1.0, long=-0.8, nose=-0.2, tip=-0.4, open=1.2, tilt=-0.4, lid=0.8, mouth=0.4, full=1.0)),
+    "f25": ([("f014", 0.45), ("f013", 0.55)], (172, 128, 100), {}, dict(face=0.4, jaw=-0.6, long=0.3, nose=0.4, cheek=1.2, open=0.6, tilt=0.8, lid=-0.6, lips=0.7, mouth=0.9)),
+    "f26": ([("f018", 0.5), ("f011", 0.5)], (187, 144, 117), {}, dict(face=-0.7, jaw=-1.0, long=0.9, nose=-0.4, tip=0.6, root=0.7, open=0.7, tilt=0.2, lid=1.0, mouth=0.2, chin=0.6, full=-0.6)),
+    "f27": ([("f202", 0.5), ("f003", 0.5)], (194, 154, 130), {}, dict(face=0.0, jaw=-1.6, long=-0.2, nose=-0.6, open=0.6, outer=0.6, tilt=1.4, lid=-0.8, mouth=0.5, chin=1.4)),
+    "f28": ([("f006", 0.5), ("f013", 0.5)], (182, 139, 113), {}, dict(face=1.0, jaw=0.1, long=0.0, nose=0.2, cheek=0.8, open=0.4, tilt=-0.2, lid=0.2, lips=1.0, mouth=0.6, full=0.7)),
+    "f29": ([("f201", 0.45), ("f011", 0.55)], (178, 134, 107), {}, dict(face=-0.3, jaw=-0.4, long=0.6, nose=0.1, tip=0.4, root=0.4, cheek=1.0, open=0.5, tilt=0.9, lid=0.4, mouth=1.0, full=-0.8)),
     "s1": ([("m017", 0.4), ("m024", 0.6)], (174, 132, 105), {"shaved": True}, dict(face=0.3, long=0.3, cheek=0.5, lid=-1.2, full=-0.6)),
     "s2": ([("m017", 0.5), ("m008", 0.5)], (170, 127, 100), {"shaved": True, "old": 0.6}, dict(face=0.9, jaw=0.6, nose=0.6, open=-0.9, lid=-0.9, full=1.4, old=0.6)),
     "s3": ([("m017", 0.6), ("sm024", 0.4)], (165, 122, 95), {"shaved": True}, dict(face=0.4, jaw=0.4, long=-0.6, nose=0.6, root=-0.6, tilt=0.6, lid=-1.4)),
     "s4": ([("m008", 0.8), ("m017", 0.2)], (180, 139, 113), {"shaved": True}, dict(face=-0.5, jaw=-0.6, long=0.3, lid=0.4)),
 }
+BRIGHT = ("f202", "f007", "f201", "f022", "f018", "f153", "f014", "f006", "f017", "m003", "m013", "m014")
+# Those worn by one person each, or by few: they need no shapes to differ by.
+OWN = ["f7"] + [f"f{k}" for k in range(9, 24)] + ["m5", "m6", "m11", "s1", "s2", "s3", "s4"]
 U = ([0, 0.18, 0.82, 1], [0, 0.09, 0.91, 1])
 V = ([0, 0.08, 0.50, 0.82], [0, 0.05, 0.72, 0.82])
 EYE = ((0.2, 0.868, 0.327, 0.996), (0.2, 0.834, 0.36, 0.995))
@@ -132,7 +172,7 @@ class Source:
         self.rig = Rig(work / "raw" / FILES[name])
         self.part = self.rig.part("head")
         self.kind = kind_of(self.part)
-        pick = lambda p: np.asarray(Image.open(work / "tex" / f"{name}_head_{p}.webp").convert("RGB")).astype(float)
+        pick = lambda p: np.asarray(Image.open(work / "tex" / f"{name}_head_{p}.webp").convert("RGB")).astype(np.float32)
         self.color = pick("color")
         self.normal = pick("normal") / 127.5 - 1
         self.gloss = pick("specular").max(-1) / 255
@@ -184,9 +224,11 @@ def fit(base, source):
         if k == 2:  # both eyes share one patch, so tell them apart by side
             for side in (-1, 1):
                 ss, bb = s[at[s][:, 0] * side > 0], b[base["at"][b][:, 0] * side > 0]
-                d, i = cKDTree(uv[ss]).query(base["uv"][bb])
+                # By place on the ball: Female_Adult_10 has one eye's sheet turned over.
+                mid = lambda p: (p.min(0) + p.max(0)) / 2
+                d, i = cKDTree(at[ss] - mid(at[ss])).query(base["at"][bb] - mid(base["at"][bb]))
                 move[bb] = at[ss[i]] - base["at"][bb]
-                sure[bb] = d < 3e-3
+                sure[bb] = 1
             continue
         d, i = cKDTree(uv[s]).query(base["uv"][b])
         move[b] = at[s[i]] - base["at"][b]
@@ -247,6 +289,9 @@ def picture(sources, shares, tone, how, skull, crown, elder):
         if s.name in ("f003", "f013"):
             # Their hair and its shadow lie over the forehead and temples.
             own = np.maximum(own, 1 - step(y, 0.185, 0.215) * (1 - step(np.abs(x - 0.5) - 0.10 * step(y, 0.27, 0.33), 0.092, 0.116)))
+        if s.name in BRIGHT:
+            # Hair that is not black tells nothing by its colour. Keep the face alone.
+            own = np.maximum(own, 1 - step(y, 0.165, 0.20) * (1 - step(np.abs(x - 0.5) - 0.09 * step(y, 0.26, 0.34), 0.100, 0.128)))
         if s.name in ("sm024", "m024", "m008"):
             own = np.maximum(own, step(0.125 - y, 0, 0.03))
         c = toned(s)
@@ -431,7 +476,9 @@ def main():
     only = sys.argv[3].split(",") if len(sys.argv) > 3 and sys.argv[3] else None
     bare = "bare" in sys.argv        # shapes only, leaving the pictures
     (art / "heads").mkdir(parents=True, exist_ok=True)
-    src = {k: Source(work, k) for k in FILES}
+    todo = {n: v for n, v in PEOPLE.items() if not only or n in only}
+    need = {"m008", "m015", "m017", "m018", "f011"} | {k for v in todo.values() for k, _ in v[0]}
+    src = {k: Source(work, k) for k in FILES if k in need}
     EYES = src["m008"].color
     bases = {"m": base_mesh(src["m015"]), "f": base_mesh(src["f011"])}
     moves = {}
@@ -445,9 +492,11 @@ def main():
             if (sex, k) not in moves:
                 moves[sex, k] = fit(base, src[k])
             at += w * moves[sex, k]
+        _, apart = shape.shapes(at, sex, base["kind"], base["uv"], who)
         at, want = shape.shaped(at, sex, base["kind"], base["uv"], who)
         eyes = base["kind"] == 2
         c0 = at[eyes].mean(0)
+        ground = at
         mesh = dict(base, at=at)
         size = shape.SHOWN[sex]
         ahead = lambda m: (m - c0) @ [0, 0, 1.0] > -0.035
@@ -476,6 +525,19 @@ def main():
             Image.fromarray(np.clip(nm * 255, 0, 255).round().astype(np.uint8)).save(art / "heads" / f"{name}_relief.webp", quality=92, method=6)
         n = normals(at, mesh["index"])
         eye = mesh["kind"] == 2
+        # The shapes were found on the coarse head: carry them to the fine one.
+        carried = {}
+        for k in (0, 1, 2):
+            to, of = mesh["kind"] == k, np.where(base["kind"] == k)[0]
+            d, i = cKDTree(ground[of]).query(at[to], 6)
+            w = 1 / np.maximum(d, 2e-4) ** 2
+            w /= w.sum(1, keepdims=True)
+            for (label, _), move in zip(shape.SHAPES, apart):
+                carried.setdefault(label, np.zeros_like(at))[to] = (move[of][i] * w[..., None]).sum(1)
+        blends = {}
+        for label, move in carried.items() if name not in OWN else ():
+            blends["by_" + label] = move
+            blends["turn_" + label] = normals(at + move, mesh["index"]) - n
         bend = curvature(at, n, mesh["index"])
         sky = open_sky(at, n, [(at, mesh["index"])], reach=0.12, cell=0.003, bias=0.004)
         # The ball of the eye carries the shade of the upper lid and, in place of
@@ -487,8 +549,8 @@ def main():
         # Iris: the front of the eyeball, in the new layout.
         front = np.where(eye)[0][np.argmax(at[eye][:, 2])]
         rig = src[mix[0][0]].rig
-        write(work / "out" / f"head_{name}", {"kind": "head", "rig": sex, "iris": [float(uv[front][0]), float(uv[front][1])], "grey": how.get("grey", 0.0), "shaved": bool(how.get("shaved")), "bones": rig.names},
-              at=at, normal=n, uv=uv, index=mesh["index"], joint=mesh["bones"], weight=mesh["weights"],
+        write(work / "out" / f"head_{name}", {"kind": "head", "rig": sex, "iris": [float(uv[front][0]), float(uv[front][1])], "grey": how.get("grey", 0.0), "shaved": bool(how.get("shaved")), "bones": rig.names, "blends": [] if name in OWN else [b for b, _ in shape.SHAPES]},
+              at=at, normal=n, uv=uv, index=mesh["index"], joint=mesh["bones"], weight=mesh["weights"], **blends,
               color=np.stack([sky, np.clip(bend / 200, 0, 1), eye.astype(float), (mesh["kind"] == 1).astype(float)], 1))
         if bare:
             a = np.asarray(Image.open(art / "heads" / f"{name}_color.webp").convert("RGBA"))[..., 3:] / 255.0

@@ -147,7 +147,10 @@ its transfer record. The combat controller and hit timings stay in Veil.
 reserves p095 for practice. The remaining 50 performers form two stable pools
 for speaking or fighting extras. The director uses the camera, distance and
 speech to select up to two additional close performers on Web or six on
-desktop. Characters outside that selection use the existing base appearance.
+desktop. On desktop at most two of the
+six may be people merely walking by, within 10 m and in view (kept to 13 m),
+after whoever talks or fights. Characters outside that selection use the existing
+base appearance.
 The player keeps Eli regardless of the selection. Save IDs are unchanged.
 
 Only the digest index goes into the private Web PCK. The first full bake

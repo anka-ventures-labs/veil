@@ -170,6 +170,105 @@
     "head_specular",
     "opacity_color"
    ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_07",
+   "prefix": "f007",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_10",
+   "prefix": "f201",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Party_02",
+   "prefix": "f022",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_15",
+   "prefix": "f018",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Medical_Female_02",
+   "prefix": "f153",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Professions/Business_Female_01",
+   "prefix": "f014",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_17",
+   "prefix": "f006",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Female_Adult_14",
+   "prefix": "f017",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_02",
+   "prefix": "m003",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_07",
+   "prefix": "m013",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
+  },
+  {
+   "avatar": "Adults/Male_Adult_08",
+   "prefix": "m014",
+   "maps": [
+    "head_color",
+    "head_normal",
+    "head_specular"
+   ]
   }
  ],
  "clips": [

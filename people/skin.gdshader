@@ -15,6 +15,9 @@ PER_MESH vec4 dye_skin = vec4(0.62, 0.44, 0.33, 1.0);
 PER_MESH vec4 dye_hair = vec4(0.028, 0.022, 0.02, 0.0);
 // x ruddiness, y stubble, z dirt, w seed
 PER_MESH vec4 looks = vec4(0.3, 0.0, 0.2, 0.0);
+// How she makes herself up: x lips, y how red, z brows and the line of the
+// lid. w: how light the eyes are, for anyone.
+PER_MESH vec4 paint = vec4(0.0);
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -31,8 +34,12 @@ void fragment() {
 		q = mix(q * 12.92, 1.055 * pow(q, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, q));
 		q = q * q * 4.0;
 		// The reds of the photographed palms are stronger than a face's.
-		base.rgb = dye_skin.rgb * 1.28 * mix(vec3(dot(q, vec3(0.3, 0.5, 0.2))), q, 0.2);
-		base.rgb = mix(base.rgb, dot(base.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.08, 1.0, 0.86), 0.22);
+		base.rgb = dye_skin.rgb * 1.08 * mix(vec3(dot(q, vec3(0.3, 0.5, 0.2))), q, 0.2);
+		base.rgb = mix(base.rgb, dot(base.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.08, 1.0, 0.86), 0.10);
+	}
+	if (paint.z > 0.0 && !is_ratio) {
+		float brow = smoothstep(0.060, 0.045, abs(abs(UV.x - 0.5) - 0.088)) * smoothstep(0.028, 0.016, abs(UV.y - 0.306));
+		hair = mix(hair, smoothstep(0.06, 0.55, hair), brow * paint.z);
 	}
 	vec3 n = vec3(r.rg * 2.0 - 1.0, 0.0);
 	n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
@@ -55,6 +62,16 @@ void fragment() {
 		// Blood shows unevenly, in spots of a centimetre and of a few millimetres.
 		float blood = person_noise(even * 38.0 + looks.w * 1.7) * 0.6 + person_noise(even * 105.0 + looks.w) * 0.4 - 0.5;
 		c *= vec3(1.0) + vec3(0.05, -0.07, -0.08) * blood * 1.6 * skin;
+	}
+	float lips = 0.0;
+	if (paint.x > 0.0 && !is_ratio) {
+		vec2 m = vec2(abs(UV.x - 0.5) / 0.068, UV.y);
+		float above = mix(0.5385, 0.5600, m.x * m.x) + 0.0030 * exp(-m.x * m.x * 60.0);
+		float below = mix(0.5885, 0.5610, m.x * m.x);
+		lips = smoothstep(above - 0.003, above + 0.004, m.y) * smoothstep(below + 0.003, below - 0.005, m.y) * smoothstep(0.98, 0.74, m.x) * (1.0 - COLOR.a) * paint.x;
+		float light = dot(c, vec3(0.35, 0.5, 0.15));
+		vec3 rouge = mix(vec3(1.42, 0.66, 0.60), vec3(1.55, 0.34, 0.33), paint.y) * light;
+		c = mix(c, rouge, lips * 0.78);
 	}
 	// Pores and fine lines, for the closest looks.
 	float pore_a = 0.5;
@@ -105,6 +122,7 @@ void fragment() {
 		// Iris: nearly black at its rim, brown and streaked toward the pupil.
 		float streak = person_noise(vec2(turn * 11.0, r_ * 0.10 + 3.0)) * 0.6 + person_noise(vec2(turn * 26.0, r_ * 0.25)) * 0.4;
 		vec3 brown = mix(vec3(0.050, 0.022, 0.009), vec3(0.018, 0.008, 0.004), smoothstep(8.0, 17.0, r_)) * (0.50 + 1.0 * streak);
+		brown = mix(brown, brown * vec3(3.2, 4.2, 4.0) + vec3(0.016, 0.020, 0.009) * (0.4 + streak), paint.w);
 		brown *= mix(1.0, 0.25, smoothstep(14.5, 18.5, r_));
 		brown = mix(vec3(0.0015), brown, smoothstep(5.6, 6.6, r_));
 		// Light entering the cornea gathers on the far side of the iris.
@@ -128,6 +146,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.418 * skin + 0.3 * hair + 0.395 * eye;
 	ROUGHNESS = clamp(mix(0.60, 0.38, smoothstep(0.02, 0.5, r.b)) + (pore_a - 0.5) * 0.14, 0.2, 0.8) * skin + 0.5 * hair + 0.09 * eye;
+	ROUGHNESS = mix(ROUGHNESS, 0.34, lips);
 	ROUGHNESS = mix(ROUGHNESS, 0.22, veil_wet * 0.6 * skin);
 
 	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

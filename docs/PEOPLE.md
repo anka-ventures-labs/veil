@@ -45,7 +45,8 @@ ignored.
 | monk | robe, patched kasaya, beads |
 | merchant, trader, townsman, elder | long robe, knee robe or quilted vest over a robe; caps, felt, fur, scarves, topknots |
 | servant, farmer | short jacket, bound shins; straw hat, scarf |
-| townswoman (and some elders) | jacket and pleated skirt, dressed hair or scarf |
+| townswoman (and some elders) | one of five dresses: jacket and pleated skirt, skirt tied under the bust, open coat over a slim dress, long robe, long vest; one of nine ways to dress the hair, or a scarf |
+| lan, su, qing, vega, mei, hua, yun, fen, zhen, ning, roshan, nara, wen, yan, feng | each her own face, body, hair, dress and colours (`STORY` and `COLOURS` in `stock.gd`), worn by nobody in the street |
 | noble_0 | official: round collar, rank badge, winged hat |
 | noble_1 | abbess |
 | noble_2 | rich merchant in a fur-edged coat |
@@ -55,6 +56,21 @@ ignored.
 
 The seed sets head, height, build, age, beard, dress, dyes, hat, wear and dirt.
 The same role and seed give the same person every time.
+
+### Who looks like whom
+
+- **Faces.** 51 heads. The street draws on 13 for women and 15 for men, and each
+  face is varied again by four shapes (`jaw`, `long`, `nose`, `lips`), so two
+  people with one head are not twins. `f9` to `f23` belong to the women of the
+  story. Bearded men keep the head as it is, for the beard is fitted to it.
+- **Bodies.** `FIGURES` names twelve builds as shares of four shapes of the
+  garments (`bust`, `waist`, `hip`, `full`) and a width of shoulder. The engine
+  blends them at level 0; for level 1, which also throws the shadow, `Stock.worn()`
+  makes each dress and build once. Shoulders and neck are moved in the skeleton's
+  rest, so hands, collar and clips still meet.
+- **Paint.** `paint` in `STORY`: lips, how red, brows, how light the eyes are.
+- To change a woman of the story, change her line in `STORY` and look with
+  `busts:lan,su:sun` and `line:lan,su:sun`.
 
 ### Placing two people
 
@@ -88,6 +104,8 @@ every material people wear, now and later. **Not yet called from
   1 and 2: one joined mesh each. The level 1 mesh also throws the shadow at
   level 0. Level 2 is only good when tiny, so `detail(2)` gives level 1 while the
   camera's field of view is under 30 degrees (the scope).
+  Skin far off is a tone at each point (`settle.py`). `dye_skin` must be passed
+  as four numbers, not a `Color`, or the engine makes it linear a second time.
 - **Pace.** Level 0 is posed every frame, 1 every second, 2 every fifth, and
   someone off screen every twelfth.
 - **Skeleton.** Rocketbox's, with every bone unturned in the neutral stand. 60
@@ -99,8 +117,9 @@ every material people wear, now and later. **Not yet called from
   the ground at the clip's own speed.
 - **Faces.** `shape.py` brings every head to the mean measures of Chinese men or
   women and then lets this one person differ, in standard deviations: the last
-  column of `PEOPLE` in `heads.py`. A new face is a new line there. Only avatars
-  that look East Asian are mixed.
+  column of `PEOPLE` in `heads.py`. A new face is a new line there. Avatars that
+  look East Asian are mixed, and for more variety others lend a share of their
+  skin, brows and lips; Roshan and Vega are mostly the latter.
 - **Eyes** are drawn by `skin.gdshader`, not pictured: iris, vessels, the shade
   of the lid, the wet line. The colours on the eyeball's points say how far each
   lid is.
@@ -111,6 +130,9 @@ every material people wear, now and later. **Not yet called from
   `hair_topknot` and so on for each way to dress the head. Within 2.4 m they are
   blended, from there to 9 m cut out, beyond that a beard is a plain mesh
   (`STRANDS` and `BEARDS` in `person.gd`). Grey comes hair by hair.
+- **Long hair** (`tresses.py`) lies on whichever dress stands out farthest and is
+  carried by the back below the collar, by the head above it. Ribbons and flowers
+  take the dye `band`.
 - **Hands.** +Y runs toward the thumb, +Z along the fingers. Props stand with the
   grip at the origin, long axis +Y, working side +Z.
 - **Dress mesh.** UV is metres on the flat pattern. UV2 is
@@ -137,6 +159,12 @@ python3 people/make/settle.py WORK art/people
 tools/godot.sh --headless --script res://people/make/pack.gd -- WORK/pack WORK/out
 python3 people/make/imports.py art/people     # after new pictures
 ```
+
+Keep to that order: `gear.py` fits hats to the heads and, through `tresses.py`,
+long hair to the women's dresses. Run `heads.py` once at a time, for it needs
+some 3 GB. `pack.gd` takes names after the two folders to pack only those, and
+gives clothes the shapes of `FIGURES` through `figures.gd`, which also runs alone
+over clothes already packed.
 
 Clothes are cut flat, sewn and hung on the body by a small cloth solver
 (`cloth.c`, driven by `cloth.py`), then bound to the skeleton. `weave.py` wants
@@ -170,7 +198,9 @@ Three runs at 2x, two at 4x. The engine has no GPU clock on Metal, so the drawin
 figure is the time of a frame with the people less one without. The goal was
 3 ms for the CPU and 5 ms for the GPU: met at 2x, missed by about 0.6 ms at 4x.
 They draw in 210 calls and 1.06 million triangles, shadows included. Making 70
-people takes 0.4 to 2.8 s, so make them while loading. `art/people` is 35 MB.
+people takes 0.4 to 2.8 s, so make them while loading. `art/people` is 83 MB, up
+from 35 MB before the 27 newer faces, the dresses and hair of women and the
+shapes of bodies.
 
 The new faces were measured against the old ones in turns, five runs each at 2x:
 4.21 ms and 4.25 ms, so no difference in a street. In that street nobody stands

@@ -4,8 +4,13 @@ extends SceneTree
 ## Each thing gets a near mesh with the engine's own distance levels inside,
 ## and two thinner ones (_1, _2) that person.gd joins into a single mesh.
 const ART := "res://art/people/"
+const Figures := preload("res://people/make/figures.gd")
 const MID := {"dress": 3500, "head": 1100, "gear": 800, "hands": 360, "prop": 500}
 const FAR := {"dress": 620, "head": 230, "gear": 220, "hands": 60, "prop": 110}
+
+var _facts: Dictionary
+## The points thin() kept last, by their old numbers.
+var _order: PackedInt32Array
 
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
@@ -23,6 +28,7 @@ func _initialize() -> void:
 			rests.append(frame(rig.local[i]))
 		ResourceSaver.save(skin, ART + "meshes/skin_%s.res" % sex, ResourceSaver.FLAG_COMPRESS)
 		facts["rig_" + sex] = {"names": PackedStringArray(rig.names), "parents": PackedInt32Array(rig.parents), "rests": rests}
+	_facts = facts
 	var total := 0
 	for file in DirAccess.get_files_at(from):
 		if not file.ends_with(".json"): continue
@@ -33,7 +39,7 @@ func _initialize() -> void:
 			total += strands(item, info, FileAccess.get_file_as_bytes(from.path_join(item + ".bin")))
 			continue
 		var made := pack(item, info, FileAccess.get_file_as_bytes(from.path_join(item + ".bin")))
-		info.erase("arrays"); info.erase("bones")
+		info.erase("arrays"); info.erase("bones"); info.erase("blends")
 		facts[item] = info
 		total += made[0]
 		print("%s %d %d %d" % [item, made[0], made[1], made[2]])
@@ -94,10 +100,9 @@ func pack(item: String, info: Dictionary, blob: PackedByteArray) -> Array:
 	if kind == "head" or kind == "hands":
 		a[Mesh.ARRAY_TANGENT] = tangents(p3, n3, t2, index)
 	var near := thin(a, index, int(info.get("near", 1 << 30)))
-	var full := ImporterMesh.new()
-	full.add_surface(Mesh.PRIMITIVE_TRIANGLES, near)
-	full.generate_lods(25.0, 60.0, [])
-	save(full.get_mesh(), item)
+	var fits: bool = kind == "dress" and item not in Figures.PLAIN
+	if fits: save(Figures.fitted(near, _facts["rig_" + info.rig], info.rig, true), item)
+	else: save(Figures.with_shapes(near, info.get("blends", []), faces(info, blob, near, _order), true), item)
 	var plain: Array = near.duplicate()
 	plain[Mesh.ARRAY_TANGENT] = null
 	if kind == "head" or kind == "hands":
@@ -112,9 +117,29 @@ func pack(item: String, info: Dictionary, blob: PackedByteArray) -> Array:
 	var far := thin(mid, mid[Mesh.ARRAY_INDEX], FAR[kind])
 	for k in 2:
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, [mid, far][k])
+		if fits and k == 0: m = Figures.fitted(mid, _facts["rig_" + info.rig], info.rig, false)
+		else: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, [mid, far][k])
 		save(m, item + "_%d" % (k + 1))
 	return [near[Mesh.ARRAY_INDEX].size() / 3, mid[Mesh.ARRAY_INDEX].size() / 3, far[Mesh.ARRAY_INDEX].size() / 3]
+
+## How this head may differ (shape.py, SHAPES), for the points that are left.
+func faces(info: Dictionary, blob: PackedByteArray, near: Array, order: PackedInt32Array) -> Array[Array]:
+	var out: Array[Array] = []
+	for label: String in info.get("blends", []):
+		var by := floats(info, blob, "by_" + label)
+		var turned := floats(info, blob, "turn_" + label)
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		var p: PackedVector3Array = near[Mesh.ARRAY_VERTEX].duplicate()
+		var n: PackedVector3Array = near[Mesh.ARRAY_NORMAL].duplicate()
+		for i in order.size():
+			var k := order[i] * 3
+			p[i] += Vector3(by[k], by[k + 1], by[k + 2])
+			n[i] = (n[i] + Vector3(turned[k], turned[k + 1], turned[k + 2])).normalized()
+		b[Mesh.ARRAY_VERTEX] = p; b[Mesh.ARRAY_NORMAL] = n
+		if near[Mesh.ARRAY_TANGENT] != null: b[Mesh.ARRAY_TANGENT] = near[Mesh.ARRAY_TANGENT]
+		out.append(b)
+	return out
 
 ## Cards of hair keep their order, which is the order they are blended in, and
 ## have no far levels: person.gd shows them only near.
@@ -180,6 +205,7 @@ func thin(a: Array, index: PackedInt32Array, target: int) -> Array:
 		if not to.has(v):
 			to[v] = order.size(); order.append(v)
 		fresh[i] = to[v]
+	_order = order
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	for k in Mesh.ARRAY_MAX:

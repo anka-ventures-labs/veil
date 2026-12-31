@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from PIL import Image
 
 import heads
@@ -82,9 +83,14 @@ def main():
         a, info = r.a, {k: v for k, v in r.info.items() if k != "arrays"}
         fig, to = rigs[info["rig"]]
         at, normal = a["at"].astype(float), a["normal"].astype(float)
+        moves = {}
         if kind != "dress":
             local, root = standing(fig.rig, 0.0)
+            was, bent = at, normal
             at, normal = fig.rig.skin(at, a["joint"], a["weight"], local, root, normal)
+            for k in info.get("blends", []):
+                by, turned = fig.rig.skin(was + a["by_" + k], a["joint"], a["weight"], local, root, bent + a["turn_" + k])
+                moves["by_" + k], moves["turn_" + k] = by - at, turned - unit(normal)
         joint, weight = fold(a["joint"], a["weight"].astype(float), to)
         info.pop("bones", None)
         b = {k: a[k] for k in ("uv", "index", "color")}
@@ -110,11 +116,21 @@ def main():
             u = np.clip((a["uv"] * s).astype(int), 2, s - 3)
             lum = np.mean([lin[u[:, 1] + dy, u[:, 0] + dx] for dx in (-2, 0, 2) for dy in (-2, 0, 2)], 0) / base
             hair = np.mean([i[u[:, 1] + dy, u[:, 0] + dx, 3] for dx in (-2, 0, 2) for dy in (-2, 0, 2)], 0)
+            if kind == "head":
+                # The points crowd round the lids, and the few that are left far
+                # off spread that dark over the whole face. Give each the
+                # light of the 2 cm about it, and as much of its own.
+                bare = (1 - i[..., 3]) * (lin > 0.004)
+                wide = gaussian_filter(lin * bare, 18) / np.maximum(gaussian_filter(bare, 18), 0.02)
+                around = wide[u[:, 1], u[:, 0]] / base
+                lum = np.where(a["color"][:, 2] > 0.5, lum, lum * 0.55 + np.clip(around, 0.7, 1.3) * 0.45)
             # A hairy spot is darkened by its hair, not by its skin; and one
             # point stands for much of a face, so eyes and nostrils are lifted.
             lum = np.where(hair > 0.12, np.maximum(lum, 0.62), np.clip(lum, 0.42, 1.5)) * (1.0 if kind == "head" else 1.2)
+            if kind == "head":      # eyes read as dark from afar
+                hair = np.where(a["color"][:, 2] > 0.5, 0.8, hair)
             b["far"] = np.stack([hair, lum], 1)
-        write(work / "pack" / p.stem, info, at=at, normal=unit(normal), joint=joint, weight=weight, **b)
+        write(work / "pack" / p.stem, info, at=at, normal=unit(normal), joint=joint, weight=weight, **b, **moves)
     for p in sorted((work / "out").glob("prop_*.json")):
         r = Raw(p.with_suffix(""))
         write(work / "pack" / p.stem, {k: v for k, v in r.info.items() if k != "arrays"}, **r.a)
