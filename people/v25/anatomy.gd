@@ -17,7 +17,8 @@ var mat: ShaderMaterial
 func _init(who):
 	rig = who._bones
 	if who._v25_body:
-		build = Atlas.BUILD[who._v25_body.get_meta("actor")]
+		var actor: String = who._v25_body.get_meta("actor")
+		build = Atlas.BUILD[actor] if Atlas.BUILD.has(actor) else who._v25_body.get_meta("build")
 	else:
 		# Stock characters keep their own weights. Derive stance width
 		# from their frame and evaluate the same effort/impact curves.

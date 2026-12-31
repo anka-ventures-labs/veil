@@ -21,6 +21,138 @@ On `t3/fix-the-fallen-guard-floating-sword`, from `38d3f37`. The owner reported 
 
 `missions.json`, `confidences.json` and the border `gossip.json` had been written out again in another layout with the opening rewrite. They are back in the original one with the same content (compared as parsed data), so that the eleven changed texts can be read and merged.
 
+## 2026-12-31 — New faces for Eli's squad
+
+The owner chose who plays the squad: Owens p011, Pike p045, Captain Dolan p013, Vega lucia; Eli keeps `lead`. They are private Atum performers, installed on the Mac as ignored files by `sh tools/play_cast.sh --squad`; without them the game shows the faces it ships with. How it works is in `docs/ATUM_V32.md`, "The squad's faces".
+
+- `people/v32/cast.gd`: one table, `SQUAD`, read by the truck and by the city. `own` reads a pack at once and keeps it. Old Shu, who had p013, is p024 now; p028 and p071 joined the crowd. All 99 still have one part each.
+- `people/person.gd`, `game/sets/squad.gd`: the men are the performer himself, wherever they turn up. `game/main.gd` still asks for "p071" for Pike on the pier; `fit_market_actor` gives him his own face by his role. Vega wears hers over Veil's frame, with a braid.
+- `tools/workshop/cast32/build.py`: `--squad` fits and installs only the four, `--from DIR` installs packs made before.
+- Found while looking, and put right for every performer: expressions with zero normals turned the face to glass as the mouth opened; the eyes turned about a fixed point although heads hang at different heights, so irises went under the white.
+- For the squad only: two stray lower teeth are left out, Owens's neck and hands match his face, Dolan sits 3.4 cm lower, Vega's hairline comes down to her own and her hair is closed above the ears.
+
+Skipped: a new fit with those things right in the packs themselves. It needs the 1.4 GB studio again, and correcting them on reading costs about 36 ms for each face. Vega keeps Veil's height of 1.71 m; lucia is 1.55 m, and her clothes and seat are made for the former.
+
+Verified on the Mac mini (M2, Metal, other work running beside it):
+
+- `squad32` 259/0 and `cast32` 4 packs, 0 failures, with the squad installed. `squad32` also takes the files away and gives a list with no files behind it. Left for GitHub, where there are no private files: `first_light`, `eli`, `body`, `story`, `endings`, `practice`, `traveller`.
+- `sh tools/play.sh` in a fresh clone: the shipped faces without the files, the new ones after `--squad --from`, and still there, byte for byte, after it updated itself. The four fitted packs are 16 MB. `--squad` with the download was run step by step, not as one command.
+- Pictures looked at, close and in the shot, speaking and still: `storm` 3, 10, 13, 22, 28, `reunion` 1, `end_thunder_master_with` 2, `end_weather_home` 1 and 3. No fence timeouts in the set kept.
+- Frame at 1080p, old and new in turn, two runs of each: `storm` 3 from 26.2 to 27.6 ms, `storm` 22 from 27.3 to 27.9 ms, 0.13 to 0.15M more primitives.
+- Hands against where each shot wants them, all of `storm` and `end_weather_home`: Owens stays on the wheel, Pike differs from his stand-in by up to 3.1 mm, Dolan by up to 0.6 mm, Vega and Eli not at all.
+
+Next: run the suites above on GitHub, then install in the owner's checkout.
+
+## 2026-12-31 — Immediate Map to Missions taps
+
+The Linux touch failure on 3960b9e exposed a practice-only guard added after
+the earlier local result. The fixture explicitly opened Map while sparring.
+The headerless practice path swallowed Next. Practice now allows the map and
+journal pair when a scenario explicitly opens them, without exposing the rest
+of a campaign from the practice manual. A campaign tap recomputes the header
+hit boxes from the current page geometry so a tap after a resize never uses
+the previous draw.
+
+`tests/game_touch.gd` keeps the original practice case, then checks the
+campaign tabs at 844×390 and 1280×720. It pushes pixel events through a
+stretched SubViewport, switches size after opening Map, and presses Missions
+and Back with no intervening frame. Five alternating cycles per size passed
+in each of three independent runs (55 checks, 0 failures each). That is
+15 immediate round trips per size. Hub passed 61 and fieldbook 486. Guide
+initially failed on its fixed 40-point map offset. With street-scale zoom it
+can fall inside the 4 m arrival radius after snapping. Its fixture now
+projects a point 25 m east, checks that the map is exposed there, verifies
+the precise saved coordinates and taps again to clear. Guide passed 67.
+
+## 2026-12-31 — Street map, phone layout and frame time
+
+After the first hub review, the map now fills the window below the tabs.
+It opens around the player, folds the legend and search independently,
+and prioritizes current work, useful contacts, services and named places.
+The Field filter and explicit searches show the nearest of each repeated
+object. Name placement tests actual ink bounds plus padding. The retained
+street geometry moves by transform. The opaque map suspends rendering of
+the world until the next page, preserving an already disabled viewport.
+
+The You entry holds the player's reputation. The character sheet now pairs a larger
+portrait with what is known, current business and directions. Missions show
+checked steps, the objective's local map and reliable coin rewards. Details
+and the lesson page scroll independently. Touch uses the header and lists
+directly, with larger type, fewer rows and no duplicate navigation rail.
+Ward headings have shade. Routine map notices yield to combat, and a phone
+lesson and notice no longer compete for the middle.
+
+The first Metal pass covered all 39 requested states. Play and combat were
+recaptured at every size after minimap batching and visually rechecked. The review
+caught a truncated Available button, and the result ranking needed to prefer
+a known contact over a same-name shop. Both were corrected before the final
+map and mission pictures. The capture harness checks visible label pairs
+and phone hit areas. Reviewed all 43 JPEGs, 2,837,254 bytes total. The extra
+views show the folded map, the legend, the Field filter and You. Checked
+label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain
+below the current objective when the history grows long.
+
+The Medium trial uses a 1920×1080 SubViewport, fixed 60 Hz simulation,
+uncapped presentation, seed 821 and the engine's Pace.measure with 20 warmup
+frames and 60 samples per view. Compare against the performance branch, using
+the same camera yaw sweep in the market and the same pan/zoom path. Forward+
+in the full city measured 25.46 → 20.96 ms mean HUD and 22.20 → 7.54 ms mean
+map. Median HUD was 19.66 → 19.64 ms. The before run had a 262 ms outlier.
+The Mac restarted while the full-city compatibility trial was running. After
+texture conversion and shader instance-limit warnings, both compatibility
+samples use the greybox to avoid repeating that memory pressure.
+
+Compatibility HUD mean initially rose from 39.95 to 47.48 ms (including a
+514 ms frame). A longer test still showed 36.06 → 39.52 ms. The minimap now
+submits nearby building quads in one triangle array per neighbourhood.
+It culls off-screen guards, and HUD type measurements share a cached text
+scale. The final 240-frame compatibility run gave 35.96 ms in play and
+10.37 ms on the map. Sampled draw calls in play dropped from 1,729 to 766.
+With the same batching, final Forward+ means were 19.09 ms in play and 6.28 ms
+on the moving map. See the [frame study](docs/GAME.md#frame-study) for median,
+95th percentile, sample counts, runner commands and limitations.
+This is the desktop OpenGL compatibility backend, without a browser or
+physical mobile device. The map and guide still use the original save format.
+
+## 2026-12-31 — Campaign pause hub, discovery-aware map, controls and HUD
+
+Local branch `t3/menu-hud-and-map-overhaul-with` started at `8c99c47` and
+merged `origin/fix/perf-merge` through `6ec4853`. The merge adds `hub` to
+GitHub's boxes 3 suite list. No push, CI launch or PR from this worktree.
+
+- One campaign hub remembers its tab and selection. Q/E, bumpers and touch
+  switch tabs. Targets sits inside People, crafting and clothes inside
+  Inventory. Shortcuts and the tutorial's old page ids are preserved. Papers
+  returns from the original artifact reader. Title and practice remain separate.
+- Map search uses only discovered sites, public services visible on the map,
+  met people, identified targets present now and eligible mission marks.
+  Map panning transforms recorded geometry. The controller and touch share
+  a letter grid. Desktop uses a themed LineEdit. Waypoints use the existing
+  Guide, with journey eligibility still decided by Travel.
+- People renders one still per selection using the existing actors and seeds.
+  Missions labels an untouched, unfollowed open step Available. Quick choices
+  can reorder a shared wheel sector but cannot bypass ownership or training.
+- The controls editor previews conflicts and can reclaim defaults per action or
+  globally. Escape is always available. A round trip caught Godot serializing
+  Resource.changed instead of the key dictionary. Settings now calls an explicit
+  getter. Legacy files with that signal keep all other settings and use defaults
+  for unavailable bindings. HUD and subtitle size are independent of save slots.
+- The touch layout reserves the stick, action buttons and marker labels. Alert
+  and objective detail recede in combat. Subtitles wrap over a dark background.
+  Reviewing the phone frames led to a shorter System summary and inset witnesses.
+- Verification during assembly, zero failed checks in each completed suite:
+  hub 48, guide 65, fieldbook 486, touch 31 and craft 49. The coordinator
+  moved the remaining checks to GitHub because the 8 GB host was under pressure.
+  Street was stopped mid-run. Flow, saves, visits, places, practice, first_light,
+  acts, regard, body, arms, fight and workshop are for GitHub. The street search
+  fixture now records the lookout and market before searching for them.
+- [All 39 JPEGs](docs/GAME.md#ui-captures) were checked in Metal at 1280×720,
+  1920×1080 and 844×390, including play, alert combat, dialogue and a subtitled
+  cutscene. A GPU fence timeout interrupted the last phone frame. A separate
+  phone capture completed. Metal reported a particle shader RID at shutdown.
+  Controller and touch input used Godot events. No physical device, WebGL2
+  frame-time or comparative GPU measurements. [Copy list](docs/UI_COPY.md).
+
 ## 2026-12-31 — Grant clothes from completed prior missions in ways _past_one (held_letters, the_cells)
 
 `tests/game_ways.gd`: Act II main mission `mei_debt` grants `"clothes watchman"` in `m.then` (and `mountain_kept` / `night_tea` grant `"clothes field"` / `"clothes servant"` in single-`use` `do`). Because `_past_one()` did not apply `clothes` from completed prior missions, Act III steps `held_letters/letters` and `the_cells/cell` started without `"watchman"` in `state.clothes`, triggering `frontier.missing_coat()` and redirecting both steps to Nara's spare-coat recovery lead (`"Undo Nara’s red cords"`). Updated `_past_one()` to apply `clothes` lines from prior missions' `then` and single-`use` `do`. Verified `tests/game_ways.gd -- world only=ledge,night_tea,weather,palace_ring,held_letters,the_cells`: 22 steps can be done where they are marked (0 wrong; 6 held, 0 did not; previously 14 fine, 8 wrong).

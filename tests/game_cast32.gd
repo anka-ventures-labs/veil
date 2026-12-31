@@ -1,5 +1,6 @@
 extends SceneTree
-## Run after tools/play_cast.sh --prepare. This test requires private packs.
+## Run after tools/play_cast.sh --prepare, or after --squad for the four of the
+## squad alone. This test requires private packs.
 const Cast := preload("res://people/v32/cast.gd")
 const Person := preload("res://people/person.gd")
 var failures := 0
@@ -16,8 +17,9 @@ func check(ok: bool, what: String) -> void:
 
 func check_cast() -> void:
 	var index := Cast.Index.packs
-	if index.size() != 99:
-		printerr("Prepare all 99 packs before running this suite.")
+	var whole := index.size() == 99
+	if not whole and not (index.size() == 4 and index.has_all(Cast.SQUAD.values())):
+		printerr("Prepare all 99 packs, or the squad's four, before running this suite.")
 		quit(1)
 		return
 	var loader := Cast.new()
@@ -41,15 +43,16 @@ func check_cast() -> void:
 		check(body.get_meta("cast_id") == row.id and face.get_meta("cast_id") == row.id, "ID " + key)
 		check(body.get_meta("master") == row.master and body.get_meta("native_slots") == 128, "Rig " + key)
 		check(body.surface_get_material(2) is ShaderMaterial and body.surface_get_material(5) is ShaderMaterial, "Iris " + key)
-		check(face.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE, "Expressions " + key)
+		check(face.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED, "Expressions " + key)
 		for i in 5:
 			check(face.get_blend_shape_name(i) == ["Blink","Brace","Speech","Smile","Round"][i], "Channel " + key)
 		check(pair[2].has_animation("run") and pair[2].has_animation("run_fast"), "Runs " + key)
-	check(loader._cache.size() == 8, "Desktop cache limit")
+	check(loader._cache.size() == mini(index.size(), 8), "Desktop cache limit")
 	var invalid := PackedByteArray()
-	check(Cast.unpack("nell", invalid).is_empty(), "Empty pack")
-	invalid.resize(int(index.nell.bytes))
-	check(Cast.unpack("nell", invalid).is_empty(), "Invalid digest")
+	var some: String = index.keys()[0]
+	check(Cast.unpack(some, invalid).is_empty(), "Empty pack")
+	invalid.resize(int(index[some].bytes))
+	check(Cast.unpack(some, invalid).is_empty(), "Invalid digest")
 
 	var read := func(path: String): return JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 	var home: Array = read.call("res://game/story/court") + read.call("res://game/story/folk")
@@ -62,18 +65,17 @@ func check_cast() -> void:
 				var p := Person.create(data.role, number)
 				check(data.id in Cast.PRINCIPALS, "Principal " + data.id)
 				Cast.assign(p, Cast.PRINCIPALS[data.id])
-				check(p.cast_key == Cast.PRINCIPALS[data.id], "Role fit " + data.id + " " + str(number))
+				check(p.cast_key == (Cast.PRINCIPALS[data.id] if whole or data.id in Cast.SQUAD else ""), "Role fit " + data.id + " " + str(number))
 				p.free()
 			number += 1
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.position = Vector3(0, 1.35, 3)
-	for role in ["lan", "su", "qing", "vega", "feng", "tian", "pike", "townsman"]:
+	for role in ["lan", "su", "qing", "vega", "feng", "tian", "townsman"] if whole else ["vega"]:
 		var p := Person.create(role, 111)
 		root.add_child(p)
 		Cast.role_for(p)
-		if role in ["pike", "townsman"]:
-			p.fit_market_actor("p071" if role == "pike" else "p095", "gear_scarf")
+		if role == "townsman": p.fit_market_actor("p095", "gear_scarf")
 		var original = p._v25_face
 		var bones = p._bones
 		var dress = p._near[0]
@@ -102,5 +104,20 @@ func check_cast() -> void:
 			check(not p.cast_mesh and (p._v25_face != null) == (original != null), "Fallback " + role)
 		p.free()
 		await process_frame
+	# The men of the squad are not dressed by distance. They have their faces on
+	# from the start, and keep them out of sight.
+	for role: String in ["owens", "pike", "dolan"]:
+		var p := Person.create("pike" if role == "pike" else "soldier", 15)
+		root.add_child(p)
+		Cast.role_for(p)
+		p.fit_market_actor(Cast.SQUAD[role], "gear_scarf")
+		loader._process(0.25)
+		check(p.cast_mesh == null and p._v25_body.get_meta("actor") == Cast.SQUAD[role], "Himself from the start " + role)
+		check(not p.is_in_group(Cast.GROUP) and p._v25_face.mesh.get_blend_shape_count() == 5, "Left alone by the loader " + role)
+		check(is_equal_approx(p.height, p._v25_body.get_meta("height")) and p._flow.body.build.size() == 6, "Own frame " + role)
+		p.prepare_combat()
+		p._play("run", .25)
+		p._advance(.05)
+		p.free()
 	print(ids.size(), " packs checked, ", failures, " failures")
 	quit(int(failures != 0))

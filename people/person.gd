@@ -230,6 +230,8 @@ var _idle_speed := 1.0
 var _rig_scale_vec := Vector3.ONE
 var _rig_turned := NAN
 var _v25_has_sight := false
+## The middle of a performer's left eyeball, in the frame of this one's head.
+var _eyeball := Vector3.ZERO
 var _chosen_held := ""
 var _chosen_crouched := false
 var _chosen_raised := ""
@@ -895,7 +897,7 @@ func apply_cast(pair: Array) -> void:
 		for m in _near:
 			if m.mesh == Stock.mesh(style) or m.mesh == Stock.strands(_look_.head, _look_.gear):
 				_crown[m] = m.mesh
-				m.mesh = preload("res://people/v25/headwear.gd").crown(m.mesh, style)
+				m.mesh = preload("res://people/v25/headwear.gd").crown(m.mesh, style, cast_key == Cast32.SQUAD.vega)
 	_cast_pair = pair
 	cast_mesh = pair[0]
 	# Keep the eye colour per actor, share the same compiled iris program.
@@ -921,6 +923,9 @@ func apply_cast(pair: Array) -> void:
 	_v25_face.set_surface_override_material(0, face)
 	if _flow: _flow.body.mat = face
 	_v25_has_sight = true
+	_find_eyes()
+	# Veil's combs were cut for a narrower head: her own hair fills in above the ears.
+	if cast_key == Cast32.SQUAD.vega: _show_nape()
 	# Keep only the small run clips on the actor when its face leaves the
 	# camera. AnimationPlayer can still be blending from a previous clip.
 	# Removing a library during play invalidates playback before gait seek.
@@ -940,6 +945,7 @@ func remove_cast() -> void:
 	_crown.clear()
 	_cast_parts.clear()
 	_cast_pair = []
+	if _nape and not _v25_body: _nape.hide()
 	cast_mesh = null
 	if not _v25_body and not _near.is_empty(): _shape(_near[0])
 	_v25_face = _base_face
@@ -959,6 +965,7 @@ var _v25_grips := []
 var _groom: MeshInstance3D
 var _nape: MeshInstance3D
 var _filmed := false
+const Cast32 := preload("res://people/v32/cast.gd")
 const Grip25 := preload("res://people/v25/grip.gd")
 const Carry25 := preload("res://people/v25/carry.gd")
 var _carry: RefCounted = null
@@ -987,12 +994,22 @@ func fit_market_actor(id: String, hat: String) -> void:
 	if cast_mesh: remove_cast()
 	if _carry == null: _carry = Carry25.new()
 	_level = 0
-	if id != "lead":
-		preload("res://people/v32/cast.gd").assign(self, id)
-		background_cast = false
-	_v25_body = load("res://people/v25/" + id + "_body.res")
-	_v25_head = load("res://people/v25/" + id + "_face.res")
+	# One of the squad is himself wherever he turns up, whichever face is asked for.
+	if Cast32.SQUAD.has(role): id = Cast32.SQUAD[role]
+	var own: Array = Cast32.own(id) if id != "lead" else []
+	if own.is_empty():
+		if id != "lead":
+			Cast32.assign(self, id)
+			background_cast = false
+		id = Cast32.STAND_INS.get(id, id)
+		_v25_body = load("res://people/v25/" + id + "_body.res")
+		_v25_head = load("res://people/v25/" + id + "_face.res")
+	else:
+		Cast32.release(self)
+		_v25_body = own[0]
+		_v25_head = own[1]
 	_v25_has_sight = _v25_body.has_meta("sight")
+	_find_eyes()
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
 	height = _v25_body.get_meta("height")
@@ -1007,6 +1024,15 @@ func fit_market_actor(id: String, hat: String) -> void:
 	_dress()
 
 
+## Vega in the truck: the new face at once, over the frame and clothes she has.
+func wear_own(key: String) -> void:
+	var own: Array = Cast32.own(key)
+	if own.is_empty(): return
+	Cast32.release(self)
+	cast_key = key
+	apply_cast(own)
+
+
 func _dress() -> void:
 	_chosen_held = ""
 	_prop_checked_clip = ""
@@ -1017,9 +1043,17 @@ func _dress() -> void:
 	if _v25_body:
 		_look_.gear = [] if _v25_hat.is_empty() else [_v25_hat]
 		preload("res://people/v25/tailor.gd").dress(self, _look_)
+		var actor: String = _v25_body.get_meta("actor")
 		_me.hair = Color("241c18")
-		_me.grey = .42 if _v25_body.get_meta("actor") == "p024" else .025
+		_me.grey = .42 if actor == "p024" else .025
+		if Cast32.HAIR.has(actor):
+			_me.hair = Color(Cast32.HAIR[actor][0]).lerp(Color(Cast32.HAIR[actor][1]), .5)
+			_me.grey = Cast32.HAIR[actor][2]
 		_dress_long = _LONG_SET.has(_look_.dress)
+	elif role == "vega" and Cast32.ready(Cast32.SQUAD.vega):
+		# With the new face goes its braid, in its own colour.
+		_me.hair = Color(Cast32.HAIR.lucia[0]).lerp(Color(Cast32.HAIR.lucia[1]), .5)
+		if outfit == "vega": _look_.gear = ["gear_f_plait"]
 	_put_on()
 
 
@@ -1118,7 +1152,7 @@ func _put_on() -> void:
 ## Under a headcloth his hair still shows at the temples and the nape.
 func _show_nape() -> void:
 	if not _nape:
-		var skin: Skin = _flow.body.skin
+		var skin: Skin = _v25_face.skin
 		var local := Transform3D()
 		for i in skin.get_bind_count():
 			if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
@@ -1126,7 +1160,8 @@ func _show_nape() -> void:
 		_bones.add_child(socket)
 		socket.bone_name = "Head"
 		_nape = MeshInstance3D.new()
-		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_head, local)
+		var actor: String = (cast_mesh if cast_mesh else _v25_body).get_meta("actor")
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_face.mesh, local, Cast32.HAIR.get(actor, []), _me.sex == "m")
 		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		socket.add_child(_nape)
 	_nape.layers = _v25_face.layers
@@ -1953,6 +1988,13 @@ func _overlay(dt: float) -> void:
 		_bones.set_bone_pose_rotation(row[0], _bones.get_bone_pose_rotation(row[0]).slerp(a.rotation_track_interpolate(row[1], t), w))
 
 
+## The performers' eyes are all in one place, but the heads they are put on hang
+## a little higher or lower. A few millimetres off, and the iris goes under the
+## white as soon as he looks down.
+func _find_eyes() -> void:
+	_eyeball = (Vector3(.028, 1.6866, .0936) if _me.sex == "m" else Vector3(.028, 1.622, .0294)) - _bones.get_bone_global_rest(_b_head).origin
+
+
 # Head, eyes, lids and mouth, on top of the recorded motion.
 func _turn_eyes(q: Quaternion) -> void:
 	_bones.set_bone_pose_rotation(_b_l_eye, q)
@@ -1960,10 +2002,12 @@ func _turn_eyes(q: Quaternion) -> void:
 	if not _v25_has_sight: return
 	# The iris is a cap over a fixed curved sclera. Rotate about
 	# its optical centre instead of the stock rig's eyelid pivot.
-	var c_l := Vector3(.027745, .099646, .087422)
-	var c_r := Vector3(-.027745, .099646, .087422)
-	_bones.set_bone_pose_position(_b_l_eye, c_l + q * (_rest_l_eye - c_l))
-	_bones.set_bone_pose_position(_b_r_eye, c_r + q * (_rest_r_eye - c_r))
+	var c_l := _eyeball
+	var c_r := c_l * Vector3(-1, 1, 1)
+	# A hair's breadth forward, for eyeballs that bulge beside it.
+	var proud := Vector3(0, 0, .0003)
+	_bones.set_bone_pose_position(_b_l_eye, c_l + q * (_rest_l_eye + proud - c_l))
+	_bones.set_bone_pose_position(_b_r_eye, c_r + q * (_rest_r_eye + proud - c_r))
 
 
 func _live(dt: float) -> void:
