@@ -1214,5 +1214,6 @@ Not there: fists against townspeople, and wounds that show.
 
 - **What:**
   - Added `game/story/cards.json` with 60 spoiler-free character intro cards (age and <= 4-word first-meeting role) covering every named character across all scenes, talks, and missions, matching exact speaker display names.
+  - Plain-words pass on core story JSONs (`papers.json`, `cutscenes.json`, `endings.json`, `epilogue.json`, `tales.json`, `episodes.json`, `court.json`, `goods.json`), replacing millet->rice, police watch->guards, carabiner->key clip, Observer->Sniper, and archaic/army jargon while leaving all 7 voiced scenes untouched.
 - **Why:** Make every character's identity immediately readable on first appearance and replace cryptic historical/military wording across the entire game with plain spoken English.
 - **How verified:** Validated JSON structure and checked all 60 card names, family age math, and spoiler-free first-meeting roles against `docs/STORY.md`, `docs/PEOPLE.md`, `people/stock.gd`, and all story data files.

@@ -138,7 +138,7 @@
         {
           "beat": "First City Investigation",
           "mission": "magistrate",
-          "label": "Infiltrate the yamen — expose Shen's books, persuade him, or kill him"
+          "label": "Sneak into the tax office — expose Shen's books, persuade him, or kill him"
         }
       ],
       "must_not_spoil": [
@@ -155,11 +155,11 @@
         2
       ],
       "place": "lingzhou",
-      "district": "Lingzhou · Hospice & Salt Wharf",
+      "district": "Lingzhou · Clinic & Salt Wharf",
       "stages": [
         "6. Tests, Allies, and Enemies (Part II)"
       ],
-      "logline": "Eli finds Chalk Two's medic Vega keeping twenty-two beds alive against lime-cut salt—and uncovers a carter's parcel stitched with Zhou's red thread from a border fort it never reached.",
+      "logline": "Eli finds his squad's medic Vega keeping twenty-two beds alive against lime-cut salt—and uncovers a driver's parcel stitched with Zhou's red thread from a border fort it never reached.",
       "canonical_route": {
         "names": "warn",
         "only_door": "expose"
@@ -192,9 +192,9 @@
       ],
       "jump_ins": [
         {
-          "beat": "The Hospice Clock",
+          "beat": "The Clinic Clock",
           "mission": "names",
-          "label": "Beat the arrest clock at Abbess Qiao's hospice"
+          "label": "Beat the arrest clock at Abbess Qiao's clinic"
         },
         {
           "beat": "The Salt Monopoly",
@@ -366,7 +366,7 @@
         "11. Resurrection",
         "12. Return with the Elixir"
       ],
-      "logline": "Returning to the wall he walked past all winter, Eli audits the full granary, confronts Emperor Zhao and the steward's guard, and answers Dolan's radio call—where a winter has lasted nineteen minutes.",
+      "logline": "Returning to the wall he walked past all winter, Eli checks the full grain store, confronts Emperor Zhao and the steward's guard, and answers Dolan's radio call—where a winter has lasted nineteen minutes.",
       "canonical_route": {
         "chair": "persuade",
         "six_chests": "brawl",
@@ -421,7 +421,7 @@
         {
           "beat": "Resurrection (Political)",
           "mission": "chair",
-          "label": "Face Emperor Zhao with both halves of the page—or fight through the winter watch"
+          "label": "Face Emperor Zhao with both halves of the page—or fight through the palace guards"
         },
         {
           "beat": "Return with the Elixir",
