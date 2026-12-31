@@ -84,7 +84,7 @@ func rows(kind: String) -> Array[Dictionary]:
 			_wait(out, true)
 			out.append({"label": "Get up", "act": game.open.bind("")})
 		"talk":
-			for c: Dictionary in game.choices(): out.append({"label": c.say, "act": game.choose.bind(c)})
+			for c: Dictionary in game.choices(): out.append({"label": Controls.expand(c.say), "act": game.choose.bind(c)})
 		"crossing":
 			out.append({"label":"I still have goodbyes to make", "act":game.open.bind("")})
 			out.append({"label":"Return to the convoy" if game.missions.winter.leaving() else "Stay in Stone Ford", "act":game.missions.winter.confirm})
@@ -105,14 +105,12 @@ func back(kind: String) -> void:
 		"title": return
 		"read": game.ui.put_away()
 		"settings":
-			game.settings.write(Controls)
 			if game.player.gone and not game.sparring: game.open("title")
 			elif _from in ["map", "bag", "craft", "clothes"]: game.open("")
 			else: game.open("pause")
 		"slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
 		"controls": game.open("title" if game.player.gone and not game.sparring else "")
 		"sound", "keys":
-			game.settings.write(Controls)
 			game.open("settings")
 		"level": game.open("title")
 		"practice": game.open("pause" if game.sparring else "title")
@@ -451,7 +449,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 				out.append({"head": "Current mission"})
 				out.append({"big": on.title})
 				out.append({"text": game.missions.said(on.why), "size": 16})
-				out.append({"text": game.missions.said(game.missions.step_of(on.id).text), "size": 16, "ink": Ink.GOLD})
+				out.append({"text": Controls.expand(game.missions.said(game.missions.now(on.id).get("text", ""))), "size": 16, "ink": Ink.GOLD})
 			out.append({"head": "Progress"})
 			out.append({"big": game.legend.title()})
 			out.append({"pair": [game.acts.row(game.acts.reached()).name, "%s, %d of %d" % ([game.acts.row(game.acts.reached()).title] + game.acts.progress(game.acts.reached()))]})

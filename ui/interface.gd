@@ -114,6 +114,7 @@ func show_page(to: String, was: String) -> void:
 		elif to in ["clothes", "craft"]: tab = 2
 		else: tab = DEST.find(to)
 		if tab >= 0: last = tab
+		if to in ["bag", "craft", "controls"]: game.lessons.did("help" if to == "controls" else to)
 	_stick = Vector2i.ZERO
 	set_process(false)
 	var show_hud := to == ""

@@ -34,6 +34,12 @@ func open() -> void:
 
 func _refresh() -> void:
 	rows = notes.chapters(section, query)
+	if not query.strip_edges().is_empty():
+		var ask := query.strip_edges().to_lower()
+		for r: Dictionary in notes.all:
+			if r in rows: continue
+			var body := " ".join([r.lead, r.tip, " ".join(r.lines)])
+			if ask in Controls.expand(Controls.instructions(body)).to_lower(): rows.append(r)
 	b.at = 0
 	b.top = 0
 	b._boxes.clear()

@@ -65,3 +65,9 @@ controller and touch editions of lesson text also use these substitutions.
 - Gamepad and touch lesson actions use X   Find a lesson and Tap   Follow %s.
 - The weapon counter reads %d / %d, × %d, or %d bolts. Passing voices use
   %s   ·   %s. No dialogue or story files changed.
+
+- Restored. Moved %s from %s. · Swipe to look around. · Tap a reply. ·
+  Use the D-pad and A to reply. · Back returns to play. · B returns to play.
+- Tap Wear. · Tap OK once. · Tap to confirm. · Tap Track mission to follow it.
+  · Tap a route · Tap Check materials · Pinch to zoom.
+- Press R3 to set a waypoint. Move the left stick to pan. Zoom with the triggers.

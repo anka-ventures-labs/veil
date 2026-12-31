@@ -264,9 +264,17 @@ func listen(action: String) -> void:
 
 
 func reset_key(all: bool) -> void:
-	if all: Controls.restore()
-	else: Controls.reset_action(rows[at].id)
-	_reset_notice = "All controls restored." if all else "Default controls restored for this action."
+	if all:
+		Controls.restore()
+		_reset_notice = "All controls restored."
+	else:
+		var id: String = rows[at].id
+		var moved := PackedStringArray()
+		for word: String in Controls.ACTIONS[id][1] + Controls.ACTIONS[id][2]:
+			for other: String in Controls.conflicts(id, word):
+				moved.append("%s from %s" % [Controls.name_of(word), SAID.get(other, Controls.ACTIONS[other][0])])
+		Controls.reset_action(id)
+		_reset_notice = "Default controls restored for this action." if moved.is_empty() else "Restored. Moved " + ", ".join(moved) + "."
 	game.settings.write(Controls)
 	refresh()
 
@@ -554,7 +562,9 @@ func _controls() -> void:
 	if _reset_notice != "": passage(Vector2(x, y), _reset_notice, side, 15, JADE)
 	var help := "A   Change     X   Reset action     Y   Reset all     B   Back" if Controls.pad else "Enter   Change     Delete   Reset action     Home   Reset all     Escape   Back"
 	if Controls.touch and not Controls.pad: help = "Tap an action to change it     Swipe to scroll"
-	if catching != "": help = "B   Cancel" if Controls.pad else "Escape   Cancel"
+	if catching != "":
+		help = "B   Cancel" if Controls.pad else "Escape   Cancel"
+		if pending != "": help = ("A   Move binding     " if Controls.pad else "Enter   Move binding     ") + help
 	if game.ui.tab == 6: hub_foot(f, help)
 	else: txt(Vector2(o.x, f.end.y - 24), help, 15, MUTE, BOLD)
 

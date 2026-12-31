@@ -228,9 +228,20 @@ static func instructions(line: String) -> String:
 	if "arrow keys" in line:
 		line = line.replace("the arrow keys", "{look_left} {look_right} {look_up} {look_down}")
 	if touch and not pad:
-		line = line.replace("Click Papers or turn the pages with Q and E", "Tap Papers").replace("Click Papers or turn the pages with E", "Tap Papers").replace("Close with Escape", "Tap Back").replace("Press Enter or click", "Tap").replace("with Enter or click it", "by tapping it").replace("with Enter", "by tapping it").replace("Press Enter", "Tap OK")
+		line = line.replace("Move the mouse or use {look_left} {look_right} {look_up} {look_down}", "Swipe").replace("Look around with the mouse or {look_left} {look_right} {look_up} {look_down}.", "Swipe to look around.")
+		line = line.replace("Pick a reply with the arrows and Enter, or click it.", "Tap a reply.")
+		line = line.replace("Click Papers or turn the pages with Q and E", "Tap Papers").replace("Click Papers or turn the pages with E", "Tap Papers")
+		line = line.replace("Close with Escape", "Tap Back").replace("Escape returns to play", "Back returns to play")
+		line = line.replace("Press Enter or click", "Tap").replace("with Enter or click it", "by tapping it").replace("Confirm with Enter or a click", "Tap to confirm")
+		line = line.replace("Select it with Enter, then close the bag.", "Tap Wear.").replace("Press Enter once.", "Tap OK once.").replace("then press Enter", "then tap Check materials")
+		line = line.replace("Select an active mission with Enter to follow it.", "Tap Track mission to follow it.").replace("Select a route with 1 or 2", "Tap a route")
+		line = line.replace("click a spot", "tap a spot").replace("Pinch or use the wheel to zoom", "Pinch to zoom")
 	elif pad:
-		line = line.replace("Click Papers or turn the pages with Q and E", "Turn to Papers with RB").replace("Enter or click", "A to choose").replace("Enter", "A").replace("with 1 or 2", "with Y")
+		line = line.replace("Pick a reply with the arrows and Enter, or click it.", "Use the D-pad and A to reply.")
+		line = line.replace("Click Papers or turn the pages with Q and E", "Turn to Papers with RB").replace("Escape returns to play", "B returns to play")
+		line = line.replace("with Enter or click it", "with A").replace("with Enter or a click", "with A").replace("Enter or click", "A to choose")
+		line = line.replace("with Enter", "with A").replace("Press Enter", "Press A").replace("press Enter", "press A").replace("with 1 or 2", "with Y")
+		line = line.replace("click a spot to set a waypoint. Drag the map to look around. Pinch or use the wheel to zoom.", "press R3 to set a waypoint. Move the left stick to pan. Zoom with the triggers.")
 	return line
 
 
