@@ -8,11 +8,19 @@ The owner chose who plays the squad: Owens p011, Pike p045, Captain Dolan p013, 
 - `people/person.gd`, `game/sets/squad.gd`: the men are the performer himself, wherever they turn up. `game/main.gd` still asks for "p071" for Pike on the pier; `fit_market_actor` gives him his own face by his role. Vega wears hers over Veil's frame, with a braid.
 - `tools/workshop/cast32/build.py`: `--squad` fits and installs only the four, `--from DIR` installs packs made before.
 - Found while looking, and put right for every performer: expressions with zero normals turned the face to glass as the mouth opened; the eyes turned about a fixed point although heads hang at different heights, so irises went under the white.
-- For the squad only: two stray lower teeth are left out, Owens's neck and hands match his face, Dolan sits 3.4 cm lower.
+- For the squad only: two stray lower teeth are left out, Owens's neck and hands match his face, Dolan sits 3.4 cm lower, Vega's hairline comes down to her own and her hair is closed above the ears.
 
 Skipped: a new fit with those things right in the packs themselves. It needs the 1.4 GB studio again, and correcting them on reading costs about 36 ms for each face. Vega keeps Veil's height of 1.71 m; lucia is 1.55 m, and her clothes and seat are made for the former.
 
-VERIFICATION_PLACEHOLDER
+Verified on the Mac mini (M2, Metal, other work running beside it):
+
+- `squad32` 259/0 and `cast32` 4 packs, 0 failures, with the squad installed. `squad32` also takes the files away and gives a list with no files behind it. Left for GitHub, where there are no private files: `first_light`, `eli`, `body`, `story`, `endings`, `practice`, `traveller`.
+- `sh tools/play.sh` in a fresh clone: the shipped faces without the files, the new ones after `--squad --from`, and still there, byte for byte, after it updated itself. The four fitted packs are 16 MB. `--squad` with the download was run step by step, not as one command.
+- Pictures looked at, close and in the shot, speaking and still: `storm` 3, 10, 13, 22, 28, `reunion` 1, `end_thunder_master_with` 2, `end_weather_home` 1 and 3. No fence timeouts in the set kept.
+- Frame at 1080p, old and new in turn, two runs of each: `storm` 3 from 26.2 to 27.6 ms, `storm` 22 from 27.3 to 27.9 ms, 0.13 to 0.15M more primitives.
+- Hands against where each shot wants them, all of `storm` and `end_weather_home`: Owens stays on the wheel, Pike differs from his stand-in by up to 3.1 mm, Dolan by up to 0.6 mm, Vega and Eli not at all.
+
+Next: run the suites above on GitHub, then install in the owner's checkout.
 
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 

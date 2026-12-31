@@ -60,7 +60,7 @@ static func crown(source: ArrayMesh, style: String, low := false) -> ArrayMesh:
 # nape, round the ears and down to the sideburns. Grown out of his own scalp,
 # in the frame of the Head bone, and sunk into it along the hairline and again
 # where the cloth is wound.
-static func nape(head: ArrayMesh, local: Transform3D, tones: Array = []) -> ArrayMesh:
+static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sideburns := true) -> ArrayMesh:
 	var key := [head, "nape"]
 	if fitted.has(key): return fitted[key]
 	var arr := head.surface_get_arrays(0)
@@ -81,7 +81,7 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = []) -> Arra
 		var behind := 1.0 - smoothstep(-.034, .006, v.z)
 		# Low on the nape, up over the ear, down again before it.
 		var border := lerpf(.096, .020, behind) + .044 * smoothstep(.046, .079, v.z)
-		border -= .034 * (1.0 - smoothstep(.006, .021, absf(v.z - .040)))
+		if sideburns: border -= .034 * (1.0 - smoothstep(.006, .021, absf(v.z - .040)))
 		border += .003 * sin(v.x * 310.0) + rng.randf_range(-.002, .002)
 		var above := v.y - border
 		if above < -.012: continue

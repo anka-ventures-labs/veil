@@ -54,6 +54,9 @@ before need no new fit:
   open mouth. The squad has none.
 * `SKIN`: Owens's plain neck, ears and hands were lighter than his painted face.
 
+Veil's combs were cut for a narrower head. `headwear.gd:crown(.., low)` brings
+Vega's hairline down to her own, and `nape` closes her hair above the ears.
+
 `person.gd:_find_eyes` finds the middle of the eyeball for the eyes to turn
 about. The performers' eyes are all in one place, but each head they are put on
 hangs a few millimetres higher or lower. With one fixed point Vega's irises went

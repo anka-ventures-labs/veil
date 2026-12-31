@@ -839,6 +839,8 @@ func apply_cast(pair: Array) -> void:
 	if _flow: _flow.body.mat = face
 	_v25_has_sight = true
 	_find_eyes()
+	# Veil's combs were cut for a narrower head: her own hair fills in above the ears.
+	if cast_key == Cast32.SQUAD.vega: _show_nape()
 	# Keep only the small run clips on the actor when its face leaves the
 	# camera. AnimationPlayer can still be blending from a previous clip.
 	# Removing a library during play invalidates playback before gait seek.
@@ -858,6 +860,7 @@ func remove_cast() -> void:
 	_crown.clear()
 	_cast_parts.clear()
 	_cast_pair = []
+	if _nape and not _v25_body: _nape.hide()
 	cast_mesh = null
 	if not _v25_body and not _near.is_empty(): _shape(_near[0])
 	_v25_face = _base_face
@@ -1064,7 +1067,7 @@ func _put_on() -> void:
 ## Under a headcloth his hair still shows at the temples and the nape.
 func _show_nape() -> void:
 	if not _nape:
-		var skin: Skin = _flow.body.skin
+		var skin: Skin = _v25_face.skin
 		var local := Transform3D()
 		for i in skin.get_bind_count():
 			if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
@@ -1072,7 +1075,8 @@ func _show_nape() -> void:
 		_bones.add_child(socket)
 		socket.bone_name = "Head"
 		_nape = MeshInstance3D.new()
-		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_head, local, Cast32.HAIR.get(_v25_body.get_meta("actor"), []))
+		var actor: String = (cast_mesh if cast_mesh else _v25_body).get_meta("actor")
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_face.mesh, local, Cast32.HAIR.get(actor, []), _me.sex == "m")
 		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		socket.add_child(_nape)
 	_nape.layers = _v25_face.layers
