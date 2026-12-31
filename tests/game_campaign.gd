@@ -1006,7 +1006,7 @@ func _palace_step(now: String) -> bool:
 		"chair/zhao":
 			game.wait_until(22.4,false)
 			game.court.settle()
-			check(await speak_to("zhao", ["Your granary", "You signed both", "Read the letters", "A woman", "Zhou", "All of them"]), "Zhao reads the count before he agrees")
+			check(await speak_to("zhao", ["Your grain store", "You signed both", "Read the letters", "A woman", "Zhou", "All of them"]), "Zhao reads the count before he agrees")
 		"chair/clear": await go_to({"spot":[0,0,-31]})
 		"supper/tian":await speak_to("tian")
 		"weather/wait":
