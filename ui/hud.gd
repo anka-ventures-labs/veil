@@ -99,7 +99,7 @@ func _ready() -> void:
 
 
 func scale_text() -> float:
-	return clampf(float(game.settings.of("text")) * float(game.settings.of("hud_size")), .85, 1.35)
+	return clampf(super.scale_text() * float(game.settings.of("hud_size")), .85, 1.35)
 
 
 func _layout() -> void:
@@ -1643,7 +1643,7 @@ func _lesson() -> void:
 
 ## The keys that matter now, along the bottom, and the one that shows them all.
 func _strip(mid: Vector2, p: Node3D) -> void:
-	if not game.settings.of("strip") or p.gone or Controls.touch: return
+	if not game.settings.of("strip") or p.gone or Controls.touch or game.watch.hunted(): return
 	if _time > 9. and not _hot and game.in_hand() == "" and not p.hidden and not game.riding.mounted() and game.glass_up == 0 and p.doing == "" and game.lessons.row.is_empty(): return
 	var raw: Array = _keys_now(p)
 	# Between the small map, with the bars under it, and the edge or what the

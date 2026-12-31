@@ -25,6 +25,11 @@ var zoom := 1.0
 var middle := Vector2.ZERO
 
 var _places: Array[Dictionary] = []
+var _backdrop := Node2D.new()
+var _clip := ColorRect.new()
+var _ground := Node2D.new()
+var _discovery := -1
+var _search := LineEdit.new()
 var _boxes: Array[Rect2] = []
 
 var _papers: Array = []
@@ -75,7 +80,6 @@ var _draw_middle := Vector2.INF
 var _draw_seeking := false
 var _draw_words := ""
 var _draw_pick := -1
-var _draw_blink := false
 var _draw_size := Vector2.ZERO
 var _draw_pad := false
 var _draw_tracked := ""
@@ -90,10 +94,66 @@ var _taken: Array[Rect2] = []
 
 
 func _ready() -> void:
+	_backdrop.show_behind_parent = true
+	_backdrop.draw.connect(_draw_backdrop)
+	add_child(_backdrop)
+	_clip.show_behind_parent = true
+	_clip.clip_contents = true
+	_clip.color = Color("18242a")
+	_clip.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_clip)
+	_clip.add_child(_ground)
+	_ground.draw.connect(_draw_ground)
+	_clip.hide()
+	_search.hide()
+	_search.max_length = 36
+	_search.virtual_keyboard_enabled = false
+	_search.theme = Theme.new()
+	_search.theme.default_font = BOLD
+	_search.theme.default_font_size = 18
+	_search.add_theme_color_override("font_color", PAPER)
+	_search.add_theme_color_override("caret_color", GOLD)
+	_search.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	_search.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_search.text_changed.connect(_query)
+	_search.text_submitted.connect(func(_text: String) -> void: _go_to(pick))
+	_search.gui_input.connect(_search_key)
+	add_child(_search)
 	art.game = game
 	art.hide()
 	add_child(art)
 	set_process(visible)
+
+
+func _query(text: String) -> void:
+	words = text
+	pick = 0
+	_look_up()
+
+
+func _search_key(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_UP, KEY_DOWN, KEY_ESCAPE]:
+		typed(e)
+		_search.accept_event()
+
+
+func _draw_backdrop() -> void:
+	_backdrop.draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
+	_backdrop.draw_rect(_frame(), Color("101d23"))
+
+
+# Geometry is recorded once per city/discovery state. While panning
+# the renderer only changes the transform of this clipped canvas item.
+func _draw_ground() -> void:
+	for a: Dictionary in game.world.plan.areas:
+		if not HUE.has(a.kind): continue
+		var r := Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1])
+		var at_ := r.get_center()
+		var known := state_known(game.world.district(Vector3(at_.x, 0, at_.y)))
+		_ground.draw_rect(r, Color(HUE[a.kind], 1. if known or a.kind == "water" else .35))
+	for building: Dictionary in _places:
+		if state_known(building.ward): _ground.draw_colored_polygon(building.pts, building.hue)
+		else: _ground.draw_polyline(building.pts, building.hue_dim, -1.)
 
 
 func _notification(what: int) -> void:
@@ -103,6 +163,7 @@ func _notification(what: int) -> void:
 			_dirty = true
 			queue_redraw()
 	elif what == NOTIFICATION_RESIZED:
+		_backdrop.queue_redraw()
 		_dirty = true
 		if visible: queue_redraw()
 
@@ -117,6 +178,7 @@ func reset_view() -> void:
 func open() -> void:
 	at = 0
 	top = 0
+	_backdrop.queue_redraw()
 	if _of != game.world.site.id:
 		var me: Vector3 = game.player.global_position
 		var chart: Dictionary = game.world.site.chart
@@ -124,8 +186,9 @@ func open() -> void:
 		zoom = chart.wide[2] if out else chart.zoom
 		middle = Vector2(chart.wide[0], chart.wide[1]) if out else Vector2(chart.middle[0], chart.middle[1])
 		_of = game.world.site.id
+		_discovery = -1
 		_places.clear()
-	if _places.is_empty():
+	if leaf == 0 and _places.is_empty():
 		var chart_walls: Array = game.world.site.chart.get("walls", [])
 		var chart_great: Array = game.world.site.chart.get("great", [])
 		for b: Dictionary in game.world.plan.buildings:
@@ -147,7 +210,7 @@ func open() -> void:
 			var is_great: bool = p.kind in ["hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "market_tower", "palace_gate", "city_gate"] or p.kind in chart_great
 			var hue := Color("8d9089") if is_wall else (Color("a5543c") if is_great else Color("6d6a5f"))
 			_places.append({"pts": pts, "ward": game.world.district(p.at), "wall": is_wall, "great": is_great, "hue": hue, "hue_dim": Color(hue, 0.28)})
-	game.guide.look()
+	if leaf == 0: game.guide.look()
 	_enter_leaf()
 
 
@@ -159,6 +222,10 @@ func _enter_leaf() -> void:
 	_return_leaf = -1
 	seeking = false
 	if leaf == 0:
+		var discovery: int = game.state.found.hash()
+		if discovery != _discovery:
+			_discovery = discovery
+			_ground.queue_redraw()
 		_catalog = index()
 		seek(false)
 	_down = Vector2.INF
@@ -192,12 +259,11 @@ func _process(dt: float) -> void:
 				next = _zoom_goal
 				_zoom_goal = 0.
 			_zoom_at(next / zoom, _anchor)
-	var blink := seeking and leaf == 0 and (int(Time.get_ticks_msec() / 500) % 2 == 0)
 	var tracked: String = game.state.tracked
 	var fsec: int = field.section if (leaf == Manual.PAGE and field != null) else -1
 	var fq: String = field.query if (leaf == Manual.PAGE and field != null) else ""
 	var ftyping: bool = field.typing if (leaf == Manual.PAGE and field != null) else false
-	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or zoom != _draw_zoom or middle != _draw_middle or seeking != _draw_seeking or words != _draw_words or pick != _draw_pick or blink != _draw_blink or size != _draw_size or Controls.pad != _draw_pad or tracked != _draw_tracked or fsec != _draw_fsec or fq != _draw_fq or ftyping != _draw_ftyping:
+	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or zoom != _draw_zoom or middle != _draw_middle or seeking != _draw_seeking or words != _draw_words or pick != _draw_pick or size != _draw_size or Controls.pad != _draw_pad or tracked != _draw_tracked or fsec != _draw_fsec or fq != _draw_fq or ftyping != _draw_ftyping:
 		_dirty = false
 		_draw_leaf = leaf
 		_draw_at = at
@@ -207,7 +273,6 @@ func _process(dt: float) -> void:
 		_draw_seeking = seeking
 		_draw_words = words
 		_draw_pick = pick
-		_draw_blink = blink
 		_draw_size = size
 		_draw_pad = Controls.pad
 		_draw_tracked = tracked
@@ -218,8 +283,13 @@ func _process(dt: float) -> void:
 
 
 func _count() -> int:
-	if leaf == Manual.PAGE: return maxi(1,field.rows.size())
-	return [maxi(1, _ids().size()), maxi(1, _journal().size()), maxi(1, _friends().size()), maxi(1, game.acts.targets().size()), maxi(1, game.state.papers.size())][leaf]
+	match leaf:
+		0: return maxi(1, _finds.size())
+		1: return maxi(1, _journal().size())
+		2: return maxi(1, _friends().size())
+		3: return maxi(1, game.acts.targets().size())
+		4: return maxi(1, game.state.papers.size())
+		_: return maxi(1, field.rows.size())
 
 
 func move(way: Vector2i) -> void:
@@ -238,10 +308,7 @@ func move(way: Vector2i) -> void:
 
 
 func turn_leaf(way: int) -> void:
-	leaf = posmod(leaf + way, LEAVES.size())
-	at = 0
-	top = 0
-	_enter_leaf()
+	game.open_book(posmod(leaf + way, LEAVES.size()))
 	game.cues.play("paper")
 
 
@@ -306,7 +373,7 @@ func number(i: int) -> void:
 
 func back() -> void:
 	if leaf == Manual.PAGE and field.cancel(): return
-	if seeking or (leaf == 0 and words != ""):
+	if leaf == 0 and (seeking or words != ""):
 		seek(false)
 		return
 	if leaf == 0 and _return_leaf >= 0:
@@ -388,6 +455,10 @@ func set_filter(i: int) -> void:
 
 func seek(on := true) -> void:
 	seeking = on
+	_search.text = ""
+	_stick_pan = Vector2.ZERO
+	_trigger = Vector2.ZERO
+	if not on: _search.hide()
 	_pan_keys.clear()
 	_dirty = true
 	words = ""
@@ -504,7 +575,9 @@ func _zoom_at(by: float, on: Vector2) -> void:
 
 ## Two fingers on a trackpad: together they move the map, apart they bring it nearer.
 func pinch(by: float, on: Vector2) -> void:
-	if leaf == 0: _zoom_at(by, on)
+	if leaf == 0:
+		_zoom_goal = 0.
+		_zoom_at(by, on)
 
 
 func swipe(by: Vector2) -> void:
@@ -522,7 +595,7 @@ func wheel(way: int) -> void:
 
 func let_go() -> void:
 	# Pressed and let go in one place: a waypoint. Dragged: only the map moved.
-	if _down != Vector2.INF and _dragged < 7.0:
+	if leaf == 0 and _down != Vector2.INF and _dragged < 7.0:
 		var w := middle + (_down - _chart().get_center()) / _scale()
 		game.guide.pin(w.x, w.y)
 		_dirty = true
@@ -580,7 +653,7 @@ func click(p: Vector2) -> void:
 			game.open("places")
 			return
 		if _seek_box.has_point(p):
-			seek(not seeking)
+			seek(not seeking and words.is_empty())
 			return
 		if _clear.has_point(p):
 			clear_pin()
@@ -643,7 +716,9 @@ func _scale() -> float:
 func _draw() -> void:
 	art.visible = leaf == 4 and not game.state.papers.is_empty()
 	var f := _frame()
-	hub_header(f)
+	hub_header(f, false)
+	_clip.visible = leaf == 0
+	if leaf != 0 or not seeking or keyboard(): _search.hide()
 	_boxes.clear()
 	_ways.clear()
 	match leaf:
@@ -679,29 +754,12 @@ func _to(p: Vector2, c: Rect2) -> Vector2:
 
 func _city(f: Rect2) -> void:
 	var c := _chart()
-	draw_rect(c, Color("18242a"))
-	var state: RefCounted = game.state
-	var s := c.size.y / 366.0 * zoom
+	var s := _scale()
 	var orig := c.get_center() - middle * s
-	for a: Dictionary in game.world.plan.areas:
-		if not HUE.has(a.kind): continue
-		var known: bool = state.found.has(game.world.district(Vector3((a.box[0] + a.box[2]) * 0.5, 0, (a.box[1] + a.box[3]) * 0.5)))
-		var r := Rect2(orig + Vector2(a.box[0], a.box[1]) * s, Vector2(a.box[2] - a.box[0], a.box[3] - a.box[1]) * s).intersection(c)
-		if r.has_area(): draw_rect(r, Color(HUE[a.kind], 1.0 if known or a.kind == "water" else 0.35))
-	var pts := PackedVector2Array()
-	pts.resize(4)
-	for p: Dictionary in _places:
-		var src: PackedVector2Array = p.pts
-		var out := false
-		for k in 4:
-			var pt := orig + src[k] * s
-			if not c.has_point(pt):
-				out = true
-				break
-			pts[k] = pt
-		if out: continue
-		if state.found.has(p.ward): draw_colored_polygon(pts, p.hue)
-		else: draw_polyline(pts, p.hue_dim, 1.0)
+	_clip.position = c.position
+	_clip.size = c.size
+	_ground.position = orig - c.position
+	_ground.scale = Vector2.ONE * s
 	_names.clear()
 	_taken.assign([Rect2(c.end.x - 48, c.position.y + 6, 42, 80), Rect2(c.position + Vector2(6, 6), Vector2(24, 24))])
 	if game.travel.anywhere(): _taken.append(Rect2(c.end.x - 164, c.end.y - 50, 158, 44))
@@ -735,8 +793,19 @@ func _city(f: Rect2) -> void:
 	_seek_box = right
 	draw_rect(right, Color("27383d"))
 	draw_rect(right, GOLD if seeking else RULE, false, 1.5)
-	var label := words + ("|" if _draw_blink else "") if seeking or words != "" else ("Search the map" if Controls.touch else "Search the map     " + ("X" if Controls.pad else "/"))
-	txt(right.position + Vector2(14, 31), label, 18, PAPER if seeking else MUTE, BOLD)
+	var label := words + ("|" if seeking else "") if seeking or words != "" else ("Search the map" if Controls.touch else "Search the map     " + ("X" if Controls.pad else "/"))
+	if seeking and not keyboard():
+		_search.position = right.position + Vector2(14, 0)
+		_search.size = right.size - Vector2(28, 0)
+		if _search.text != words:
+			_search.text = words
+			_search.caret_column = words.length()
+		if not _search.visible:
+			_search.show()
+			_search.grab_focus()
+	else:
+		while label.length() > 1 and width(label, 18, BOLD) > right.size.x - 28: label = label.substr(1)
+		txt(right.position + Vector2(14, 31), label, 18, PAPER if seeking else MUTE, BOLD)
 	_filters.clear()
 	for i in FILTERS.size():
 		var step := right.size.x / 5.
@@ -856,8 +925,10 @@ func _found(p: Vector2, wide: float, most: float) -> void:
 		draw_rect(box, Color("38453f") if i == pick else Color("192930"))
 		if i == pick: draw_rect(Rect2(box.position, Vector2(4, 45)), GOLD)
 		var sz := 16.
-		while sz > 10. and width(row[0], sz, BOLD) > wide - 118: sz -= 1.
-		txt(box.position + Vector2(14, 29), row[0], sz, PAPER, BOLD)
+		var label: String = row[0]
+		while sz > 11. and width(label, sz, BOLD) > wide - 118: sz -= 1.
+		while label.length() > 2 and width(label, sz, BOLD) > wide - 100: label = label.left(-2) + "…"
+		txt(box.position + Vector2(14, 29), label, sz, PAPER, BOLD)
 		txt(Vector2(box.end.x - 12, box.position.y + 29), "%d m" % roundi(row[2].distance_to(me)), 14, GOLD, BOLD, 2)
 	if _finds.size() > count:
 		var span := count * 49.

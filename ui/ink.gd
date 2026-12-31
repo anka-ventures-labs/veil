@@ -30,7 +30,7 @@ static var _house_roof := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector
 
 
 func scale_text() -> float:
-	return game.settings.of("text")
+	return maxf(1.2, game.settings.of("text")) if Keys.touch else game.settings.of("text")
 
 
 func pt(size_: float) -> int:
@@ -449,10 +449,14 @@ func hub_frame() -> Rect2:
 	return Rect2(Vector2(roundf((size.x - wide) * .5), 18. if Keys.touch else roundf((size.y - high) * .5)), Vector2(wide, high))
 
 
-func hub_header(f: Rect2) -> void:
+func hub_header(f: Rect2, backdrop := true) -> void:
 	var nav: Control = game.ui
-	draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
-	draw_rect(f, Color("101d23"))
+	if backdrop:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
+		draw_rect(f, Color("101d23"))
+	if nav.tab < 0:
+		txt(f.position + Vector2(36, 52), "Combat practice", 28, GOLD, SERIF)
+		return
 	fade(Rect2(f.position, Vector2(f.size.x, 80)), Color("233334"), Color("101c24"))
 	draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, 18), Vector2(44, 44)), false)
 	nav.tabs.clear()
@@ -478,6 +482,7 @@ func hub_foot(f: Rect2, help: String) -> void:
 	rule(Vector2(f.position.x + 30, f.end.y - 50), f.end - Vector2(30, 50))
 	var device := "LB / RB   Tabs" if Keys.pad else "Q / E   Tabs"
 	if Keys.touch and not Keys.pad: device = "Tap a tab"
+	if game.ui.tab < 0: device = "Back" if Keys.touch else ("B   Back" if Keys.pad else "Escape   Back")
 	txt(Vector2(f.position.x + 36, f.end.y - 19), device, 15, GOLD, BOLD)
 	var info := "Day %d    %s" % [game.state.day, clock(game.state.hour)]
 	txt(f.end - Vector2(36, 19), info, 15, GOLD, BOLD, 2)

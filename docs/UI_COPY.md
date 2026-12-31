@@ -4,7 +4,7 @@ The hub keeps the campaign's numerical book leaves for the fieldbook lesson. The
 system tab is the first pause destination, then Pause returns to the last tab.
 The picture reader returns to Papers when opened there. Practice and the title
 keep their restricted menus. Keyboard tab changes use Q and E, or the bumpers
-on a controller. The checks for fieldbook, touch and crafting are queued.
+on a controller. The fieldbook, touch and crafting checks passed.
 
 ## Navigation
 
@@ -53,3 +53,15 @@ The saved key pairs keep the old format. The look_bindings flag distinguishes in
 HUD size · Size of the minimap, status bars and prompts. · Subtitle size · Conversations, passing voices and scenes. · Loading · Empty · Reload · Winding · Loaded · Throw · Nobody there now · %d / %d · %s   ·   %d m
 
 The first Metal contact sheet exposed overlap between the touch stick and map and between touch actions and ammunition. The map now sits above the stick and the weapon readout is inset. Settings reload exposed a name collision with Godot Resource.changed. Save through saved_keys() and ignore the old signal value while keeping valid machine settings. The first captures are being replaced after inspection.
+
+## Device-specific wording
+
+The on-screen keyboard shows A–Z, Space, apostrophe, Del and OK. The
+controller and touch editions of lesson text also use these substitutions.
+
+- Tap Papers · Tap Back · Tap · Tap OK · by tapping it
+- Turn to Papers with RB · A to choose · with Y
+- Look around with the mouse or {look_left} {look_right} {look_up} {look_down}.
+- Gamepad and touch lesson actions use X   Find a lesson and Tap   Follow %s.
+- The weapon counter reads %d / %d, × %d, or %d bolts. Passing voices use
+  %s   ·   %s. No dialogue or story files changed.

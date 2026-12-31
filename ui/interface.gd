@@ -62,6 +62,7 @@ func resume_hub() -> void:
 
 func switch(i: int) -> void:
 	var dest: Variant = DEST[posmod(i, TABS.size())]
+	if game.sparring: return
 	if dest is int: game.open_book(dest)
 	else: game.open(dest)
 	game.cues.play("paper")
@@ -69,12 +70,14 @@ func switch(i: int) -> void:
 
 func cycle(by: int) -> void:
 	if tab >= 0: switch(tab + by)
-	else: current().turn_leaf(by)
+	elif not game.sparring or current() != book: current().turn_leaf(by)
 
 
 func header_click(p: Vector2) -> bool:
 	if tab < 0: return false
-	if page.visible and page.catching != "": return false
+	if page.visible and page.catching != "":
+		if close_box.has_point(p): page.back()
+		return close_box.has_point(p)
 	if close_box.has_point(p):
 		current().back()
 		return true
@@ -222,12 +225,13 @@ func input(e: InputEvent) -> void:
 
 func _key(e: InputEventKey, on: Control) -> void:
 	if on == book and book.typed(e): return
-	if not e.echo and tab >= 0:
-		if e.is_action_pressed("help"):
+	if not e.echo and (tab >= 0 or (game.sparring and on in [book, bag])):
+		if e.is_action_pressed("help") and not game.sparring:
 			if tab == 6: on.back()
 			else: switch(6)
 			return
 		for action: String in _BOOK_KEYS:
+			if game.sparring and action != "manual": continue
 			if not e.is_action_pressed(action): continue
 			var i: int = _BOOK_KEYS[action]
 			if on == book:
@@ -236,6 +240,7 @@ func _key(e: InputEventKey, on: Control) -> void:
 			else: game.open_book(i)
 			return
 		for action: String in _BAG_KEYS:
+			if game.sparring and action != "bag": continue
 			if not e.is_action_pressed(action): continue
 			var row: Array = _BAG_KEYS[action]
 			if on == bag and bag.leaf == int(row[0]): bag.back()

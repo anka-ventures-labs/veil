@@ -44,6 +44,70 @@ plain boxes, until then.
 | `ui/artifact.gd` | A paper as the thing it is: notebook, edict, ledger, contract, drawing or letter, for the reader and the leaf of papers |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
 
+## The pause hub
+
+In a campaign, Pause opens System the first time and then the most recent tab.
+Q and E, LB and RB, or the tab names move between Map, Missions, Inventory,
+People, Papers, Lessons, Controls, Settings and System. Right click, Escape,
+B or Back step out. The shortcuts M, J, I, O, B, K and ? still open the map,
+journal, bag, clothes, crafting, lessons and controls directly. These are
+defaults. Field actions can be reassigned. Menu navigation stays fixed, so a
+lost binding cannot lock the player out. The title and practice menus keep
+their own, smaller set of choices.
+
+- **Map.** Drag, use WASD or move the left stick. Zoom at the pointer with the
+  wheel, use + and −, pinch or use the triggers. Search with /, X or a tap.
+  Arrow keys or the D-pad browse results and filters. Enter or A jumps to the
+  selected result. Click, tap, Space or R3 marks a spot. Delete, L3 or Clear
+  marker goes back to the mission. Travel opens the existing journey picker
+  with T, Y or a tap. The same stops, costs and refusals apply.
+- **Missions.** Active includes the followed mission and work already underway.
+  Available lists other eligible missions still at their first step. The
+  engine starts these automatically. Done is the journal of completed work.
+  Choose a way by number, with Y or by selecting its button. Show on map
+  follows the current step, accounting for the chosen way, hours and travel.
+- **Inventory.** Tab, X or a category name changes category. Select a tile to
+  compare it with the current equipment. Enter or A uses it. Delete or Y
+  drops a droppable weapon. P, R3 or the slot button makes a blade, grenade
+  or lure first in its existing sector. Repeated presses still cycle through
+  owned items. The preference is per machine.
+- **People.** Names appear after meeting someone or forming a bond. A still
+  portrait uses the actor's role and seed. The dossier lists regard, known
+  interests, recent conversation and relevant business. Show on map follows
+  the person while present. Targets keeps the evidence for each known case.
+- **Papers and Lessons.** Papers opens the same artifact reader used in the
+  street. Closing a paper returns to its row. Lessons keeps the original six
+  sections and search. Only visits to the required pages advance the fieldbook
+  lesson. The old book indices are deliberately separate from tab order.
+- **Controls.** Select one action and press a new keyboard, mouse or gamepad
+  input. If another action uses it, review the conflict and either move it or
+  cancel. Existing intentional pairs, such as aim and counter, keep sharing.
+  Reset one action with Delete or X, or all actions with Home or Y. Escape
+  remains a pause binding. The two binding lists, look migration flag, quick
+  slots, HUD and subtitle sizes live in `user://settings.cfg`. An old file
+  without a value keeps the default. Campaign saves use the original tracking
+  fields and require no migration.
+- **HUD.** The minimap moves above the left thumb on touch screens. Nearby
+  speech wraps on a dark plate. Settings offers HUD and subtitle sizes under
+  Help on the screen. Sound and words keeps the subtitle switch.
+
+`ui/interface.gd` owns navigation and the selected row. `ui/book.gd` snapshots
+searchable entries on map entry and retains the clipped ground drawing until
+the place or discovery set changes. Only its transform moves during a pan.
+The route, markers and minimap all use `game.guide`. `ui/portrait.gd` draws
+once per change of sitter. `game/controls.gd` installs InputMap actions and
+formats help. `InputView` in main keeps the original analogue stick response
+until a camera axis is edited, then uses the mapped look actions.
+
+Run `sh tests/check.sh hub guide fieldbook touch` for focused checks. For the
+visual matrix, run the following with the project Godot wrapper.
+
+    bash tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/ui_views.gd -- "$PWD/docs/pictures/ui" world
+
+Add `wide` after `world` and use a temporary output directory for the 1440p
+and ultrawide checks. Portrait phones retain the game's rotate-to-landscape
+screen.
+
 ## How it runs
 
 Everything that decides or moves runs in `_physics_process` of `main.gd`, in
@@ -158,7 +222,7 @@ ends it with a plain thrust.
 
 A missed counter keeps your feet on the ground. Right mouse still aims or
 guards. Crouch with Option on macOS or Alt on other keyboards. You can change
-the bindings in Settings.
+the bindings in Controls.
 
 After two points, time a single press in the last 0.10 seconds of recovery
 or the next 0.24 seconds to earn double points. At three points, lunges

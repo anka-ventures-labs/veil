@@ -68,11 +68,16 @@ func _begin() -> void:
 	game.tales.append("wake")
 	await until(func() -> bool: return game.page == "scene" and game.cinema.words != "" and game.cinema.black <= 0., 25.)
 	await capture("scene")
+	game.cinema.abort()
+	screen.queue_free()
+	for i in 4: await process_frame
 	quit()
 
 
 func capture(label: String) -> void:
-	for dim: Vector2i in [Vector2i(1280,720), Vector2i(1920,1080), Vector2i(844,390)]:
+	var sizes := [Vector2i(1280,720), Vector2i(1920,1080), Vector2i(844,390)]
+	if "wide" in OS.get_cmdline_user_args(): sizes = [Vector2i(2560,1440), Vector2i(2520,1080)]
+	for dim: Vector2i in sizes:
 		screen.size = dim
 		screen.size_2d_override = Vector2i(roundi(810. * dim.x / dim.y), 810)
 		if dim.x == 844:

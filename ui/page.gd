@@ -206,14 +206,13 @@ func wheel(way: int) -> void:
 	if kind == "read":
 		art.scroll(way)
 		return
-	if kind in ["keys", "controls", "settings", "sound"]:
-		move(Vector2i(0, way))
-		return
-	var next := clampi(top + way, 0, maxi(0, rows.size() - _fits))
-	if next != top:
-		top = next
+	if rows.size() <= _fits: return
+	var next := clampi(at + way, 0, rows.size() - 1)
+	while next >= 0 and next < rows.size() and not live(next): next += way
+	if live(next):
+		at = next
+		top = clampi(top + way, 0, maxi(0, rows.size() - _fits))
 		_dirty = true
-		if visible: queue_redraw()
 
 
 func _hit(p: Vector2) -> int:

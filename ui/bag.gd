@@ -375,7 +375,7 @@ func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 		var tip := "Fen teaches you to make a signal in The Night Watch." if leaf==4 else "Nothing here yet."
 		passage(p + Vector2(0, 8), tip, ACROSS * (TILE + GAP) - GAP, 17, MUTE)
 		return
-	var rows := int(high / (TILE + GAP))
+	var rows := maxi(1, int((high + GAP) / (TILE + GAP)))
 	var line := at / ACROSS
 	var first := top / ACROSS
 	first = clampi(first, line - rows + 1, line)

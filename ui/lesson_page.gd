@@ -193,11 +193,11 @@ func _card(r: Dictionary, o: Vector2, w: float, end: float) -> void:
 	var can := available(r)
 	var font := 18.
 	while font > 11.:
-		var height: float = b.passage_high(r.lead,w,font)+b.rich_high(r.tip,w-36.,font-2.)+79.+(42. if can else 0.)
+		var height: float = b.rich_high(r.lead,w,font)+b.rich_high(r.tip,w-36.,font-2.)+79.+(42. if can else 0.)
 		for line: String in r.lines: height+=b.rich_high(line,w-55.,font)
 		if y+height<=end: break
 		font-=.5
-	y+=b.passage(Vector2(x,y),r.lead,w,font,Color("d4dfda"))+17.
+	y+=b.rich(Vector2(x,y),r.lead,w,font,Color("d4dfda"))+17.
 	for i in r.lines.size():
 		var row := Vector2(x+15.,y+b.pt(font)*.76)
 		b.draw_circle(row,13.,Color("443b2e"))
@@ -210,7 +210,7 @@ func _card(r: Dictionary, o: Vector2, w: float, end: float) -> void:
 	b.rich(Vector2(x+18.,y+13.),r.tip,w-36.,font-2.,Color("cae7de"))
 	y+=high+8.
 	if can:
-		var label: String = ("A" if Controls.pad else "Enter") + "    Follow " + b.game.missions.row(r.mission).title
+		var label: String = ("A" if Controls.pad else ("Tap" if Controls.touch else "Enter")) + "    Follow " + b.game.missions.row(r.mission).title
 		action=Rect2(x,y+5.,minf(w,b.width(label,14,b.BOLD)+32.),33.)
 		b.draw_rect(action,Color("433829"))
 		b.txt(action.position+Vector2(16.,22.),label,14,b.GOLD,b.BOLD)

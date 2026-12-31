@@ -205,7 +205,8 @@ func _input(event: InputEvent) -> void:
 						return
 					finger.at = at
 					screen.point(at, event.relative, true)
-				elif _page in ["settings", "sound"]: screen.point(at, event.relative, true)
+				elif _page in ["settings", "sound"] and absf(at.x - finger.start.x) > absf(at.y - finger.start.y):
+					screen.point(at, event.relative, true)
 				else:
 					finger.scroll += event.relative.y
 					if absf(finger.scroll) > 68.:
@@ -284,6 +285,7 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	elif action == "_more" or action == "_close": more = action == "_more"
 	elif MENU.has(action) and _hit(at) == action:
 		if game.ui.tab >= 0:
+			if game.ui.page.visible and game.ui.page.catching != "" and action != "_back": return
 			match action:
 				"_back": game.ui.current().back()
 				"_prev": game.ui.cycle(-1)
