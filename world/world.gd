@@ -380,6 +380,7 @@ func set_quality(tier: String) -> void:
 	# Keep the market lit at every tier. Only the shadow budget changes.
 	lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
 	var sun_dist: float = [55.0, 85.0, 125.0, 180.0][level]
+	preload("res://people/person.gd").cull_rig_d2 = (sun_dist + 12.0) * (sun_dist + 12.0)
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
 	daylight.rig.sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level]
 	daylight.rig.sun.directional_shadow_blend_splits = level >= 3

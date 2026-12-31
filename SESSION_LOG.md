@@ -1,5 +1,30 @@
 # Session log
 
+## 2027-01-01 — Constant blend-shape baking and zero-loss GPU cuts (`perf/neon-cuts`)
+
+Step 3 of streamlining on `perf/neon-cuts`. Addresses `review/graphics-cost.md` Finding 1
+(skinning/blend-shape passes taking ~5 ms of combat frames) and zero-visible-loss GPU waste.
+Helps both WebGL 2 and Mac Forward+ with zero visual change.
+
+- **Constant blend-shape baking (`people/blend_bake.gd`, `people/person.gd`, `game/sets/lips.gd`):**
+  Added reusable `BlendBake` helper (zero Veil-specific names, ready for `atum-world`)
+  that caches sparse non-zero blend-shape deltas per source `ArrayMesh`, bakes constant
+  figure/face shape weights once into a 0-blend-shape `ArrayMesh`, shares results via a
+  `WeakRef` cache (auto-freed when unreferenced), and tracks extra memory via `BlendBake.stats()`.
+  Wired into `person._shape()` and `_put()` (stripping 0-weight blend shapes on stock coats/gear
+  worn by V25/V32 performers as well), preserving live performer expressions (`blink`, `jaw`,
+  `effort`, `lips.gd` speech) and restoring `apply_cast()` crown matching via `base_mesh` metadata.
+  Parity verified against Godot's blend-shape formula: max vertex error `0.000007 m`, max normal
+  error `0.000148`, 30 mixed near NPCs add ~24.9 MiB live and evict cleanly to 0 bytes on free.
+- **Off-screen rig culling and clean GPU cuts (`people/person.gd`, `world/world.gd`, `game/cinema.gd`, `game/sets/storm.gd`, `game/sets/convoy.gd`, `game/sets/squad.gd`, `props/prop.gdshader`, `ui/book.gd`, `game/player/reach.gd`):**
+  - Hide `_rig` on distant off-screen NPCs beyond `sun_dist + 12 m` when not zoomed to skip GPU skinning.
+  - Hide and pause `game.world` during isolated high-altitude cinema sets (`storm`).
+  - Disable shadow casting on 0-pixel/microscopic/distant cinema geometry (`_groom`, `_wristwatch`, `_linen`, distant desert `land`/`_wall`), hide 0-energy `_beams`/`_glint`, and exclude distant desert layers from 6 m cabin spotlights.
+  - Guard `inverse(MODEL_MATRIX)` in `props/prop.gdshader` behind `if (paper > 0.0)`.
+  - Batch map ground polygons and outlines in `ui/book.gd`.
+  - Guard `reach.gd:setup()` deferred indoor props (`cabinet`/`steamers`) on Title/Practice and share one `BoxMesh` for paper sheets.
+- **Verified:** `test_blend_bake.gd` (parity + leak-free eviction), `sh tests/check.sh body` (101/101), `lipsync` (611/611), `practice` (17/17), `first_light` (646/646).
+
 ## 2027-01-01 — Startup physics, title stage deferral and practice/farmhouse pre-warming (`perf/neon-cuts`)
 
 Step 2 of streamlining on `perf/neon-cuts`. Helps both Mac and Web with zero visible change.

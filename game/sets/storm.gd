@@ -12,6 +12,8 @@ extends Node3D
 const Props := preload("res://game/sets/props.gd")
 const Stones := preload("res://addons/anka_world/stones/stones.gd")
 const WHEELBASE := 3.3
+## Distant desert geometry excluded from the 6 m cabin spotlights.
+const DESERT_LAYER := 1 << 10
 
 var environment := Environment.new()
 var game: Node3D
@@ -107,7 +109,9 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	_front.set_shader_parameter("near", inside)
 	environment.fog_sky_affect = lerpf(0.0, 1.0, smoothstep(0.45, 0.75, storm))
 	_sun.light_energy = lerpf(2.6, 0.0, smoothstep(0.35, 0.7, storm))
-	for b in _beams: b.light_energy = 14.0 * smoothstep(0.35, 0.6, storm) * _now.car
+	for b in _beams:
+		b.light_energy = 14.0 * smoothstep(0.35, 0.6, storm) * _now.car
+		b.visible = b.light_energy > 0.001
 	_lamp.emission_energy_multiplier = lerpf(1.0, 9.0, smoothstep(0.35, 0.6, storm))
 	# Dry lightning inside it: a flicker, and the roll a moment later.
 	_flash = maxf(0.0, _flash - dt * 5.0)
@@ -274,6 +278,7 @@ func _land() -> void:
 	var land := MeshInstance3D.new()
 	land.mesh = plane
 	land.material_override = _ground
+	land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(land)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -290,6 +295,7 @@ func _land() -> void:
 	_wall.mesh = cliff
 	_wall.material_override = _front
 	_wall.rotation.y = PI
+	_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wall.extra_cull_margin = 4000.0
 	add_child(_wall)
 	for name_: String in ["surface_albedo", "surface_relief"]: _ground.set_shader_parameter(name_, load("res://art/materials/%s.webp" % name_.trim_prefix("surface_")))
@@ -316,6 +322,7 @@ func _litter() -> void:
 		if child is MultiMeshInstance3D:
 			var sm := child as MultiMeshInstance3D
 			sm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			sm.layers = DESERT_LAYER
 			if absf(sm.position.x) > 36.0:
 				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pebble := SphereMesh.new()
@@ -367,6 +374,7 @@ func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size
 		node.multimesh = many
 		node.material_override = of
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		node.layers = DESERT_LAYER
 		node.visibility_range_end = reach
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.z == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_field.add_child(node)

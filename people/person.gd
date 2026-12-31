@@ -21,6 +21,7 @@ extends Node3D
 ## that keep pace with the ground, and heads, eyes and lids that live.
 
 const Stock := preload("res://people/stock.gd")
+const BlendBake := preload("res://people/blend_bake.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
@@ -117,6 +118,8 @@ static var _cam_zoomed: bool = false
 static var _cam_turn_id: int = 1
 static var _cam_mark_pos: Vector3 = Vector3(1e9, 1e9, 1e9)
 static var _cam_mark_fwd: Vector3 = Vector3.FORWARD
+## Squared distance beyond which off-screen NPC rigs hide to skip GPU skinning.
+static var cull_rig_d2: float = 18225.0
 var _on_screen := false
 var _off_cam_id: int = -1
 var _cam_d2 := 0.0
@@ -891,7 +894,8 @@ func apply_cast(pair: Array) -> void:
 	for style: String in _look_.gear:
 		if not style.begins_with("gear_f_") or style in ["gear_f_scarf", "gear_f_cap", "gear_f_winged"]: continue
 		for m in _near:
-			if m.mesh == Stock.mesh(style) or m.mesh == Stock.strands(_look_.head, _look_.gear):
+			var orig: Mesh = m.get_meta("base_mesh", m.mesh)
+			if orig == Stock.mesh(style) or orig == Stock.strands(_look_.head, _look_.gear):
 				_crown[m] = m.mesh
 				m.mesh = preload("res://people/v25/headwear.gd").crown(m.mesh, style, cast_key == Cast32.SQUAD.vega)
 	_cast_pair = pair
@@ -1116,6 +1120,7 @@ func _build_near() -> void:
 				fibres.shader = preload("res://people/v32/groom.gdshader")
 				_groom.material_override = fibres
 				_groom.layers = _v25_face.layers
+				_groom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				socket.add_child(_groom)
 				_groom.add_child(_scalp())
 			_groom.material_override.set_shader_parameter("wrapped", false)
@@ -1125,6 +1130,7 @@ func _build_near() -> void:
 		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
 		_near[-1].visibility_range_end = STRANDS
 		_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
+		_near[-1].set_meta("head", true)
 		_base_parts.append(_near[-1])
 		if _look_.hands:
 			_near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
@@ -1223,17 +1229,20 @@ func _frame() -> void:
 	_bones.set_bone_pose_position(_b_head, neck.origin)
 
 
-## Sets the shapes a mesh has to this one's figure or face. A performer's own
-## body fills the clothes as they were cut, so there they are not drawn in.
+## Bakes the constant figure or face shape weights once into a shared 0-blend-shape
+## mesh so neither WebGL 2 nor Forward+ re-blends static shapes every frame.
 func _shape(m: MeshInstance3D) -> void:
-	var shapes := m.mesh as ArrayMesh
-	if shapes == null: return
+	var base: ArrayMesh = m.get_meta("base_mesh", m.mesh) as ArrayMesh
+	if base == null or base.get_blend_shape_count() == 0: return
+	if not m.has_meta("base_mesh"): m.set_meta("base_mesh", base)
 	var figure: Dictionary = Stock.FIGURES[_me.figure]
-	for i in shapes.get_blend_shape_count():
-		var part := String(shapes.get_blend_shape_name(i))
+	var weights := {}
+	for i in base.get_blend_shape_count():
+		var part := String(base.get_blend_shape_name(i))
 		var share: float = _me.face.get(part, 0.0) if part in ["jaw", "long", "nose", "lips"] else figure.get(part, 0.0)
 		if cast_mesh and part in figure: share = maxf(share, 0.0) if part != "waist" else minf(share, 0.0)
-		m.set_blend_shape_value(i, share)
+		if absf(share) >= 0.0001: weights[part] = share
+	m.mesh = BlendBake.bake(base, weights)
 
 
 func _part(item: String, material: Material) -> MeshInstance3D:
@@ -1250,7 +1259,12 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	m.skeleton = NodePath("..")
 	m.skin = Stock.skin_res(_me.sex)
 	if not material: return m
-	if not _v25_body: _shape(m)
+	if _v25_body:
+		if mesh is ArrayMesh and (mesh as ArrayMesh).get_blend_shape_count() > 0:
+			m.set_meta("base_mesh", mesh)
+			m.mesh = BlendBake.bake(mesh as ArrayMesh, {})
+	else:
+		_shape(m)
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
 	return m
@@ -1760,6 +1774,7 @@ func _process(delta: float) -> void:
 	# Player, active combat, strikes, cutscenes, and riding run at full 60 Hz.
 	var hot: bool = role == "player" or _in_combat or (_flow != null and _flow.active(self)) or _strike_time >= 0.0 or not _from_pose.is_empty() or _catch_left > 0.0 or perform.is_valid() or seat.is_valid()
 	if hot:
+		if not _rig.visible: _rig.visible = true
 		_off_cam_id = -1
 		_cam_d2 = 0.0
 		_advance(minf(_owed, 0.5))
@@ -1767,6 +1782,7 @@ func _process(delta: float) -> void:
 		return
 	if is_inside_tree(): _refresh_cam(self)
 	if _cam_ref == null:
+		if not _rig.visible: _rig.visible = true
 		_cam_d2 = 0.0
 		var step_no_cam: int = 1 if (_act_left > 0.0 or not _over.is_empty()) else EVERY[_level]
 		if _count % step_no_cam != 0: return
@@ -1787,6 +1803,7 @@ func _process(delta: float) -> void:
 	var d2: float = tx * tx + ty * ty + tz * tz
 	_cam_d2 = d2
 	if dead:
+		if not _rig.visible: _rig.visible = true
 		var dstep: int = 1 if d2 < 400.0 else 4
 		if _count % dstep != 0: return
 		_advance(minf(_owed, 0.5))
@@ -1805,6 +1822,8 @@ func _process(delta: float) -> void:
 					shown = true
 	if not shown:
 		_on_screen = false
+		var hide_rig: bool = not _cam_zoomed and d2 > cull_rig_d2
+		if _rig.visible == hide_rig: _rig.visible = not hide_rig
 		# Freeze distant off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
 		if d2 > 400.0:
 			if idle_now: _off_cam_id = _cam_turn_id
@@ -1815,6 +1834,7 @@ func _process(delta: float) -> void:
 		_advance(minf(_owed, 0.5))
 		_owed = 0.0
 		return
+	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
 	var step: int
 	if not _on_screen:

@@ -546,7 +546,7 @@ static func _timepiece(on:Node3D,clock:String,bare:=false) -> void:
 	p.of="moulded"
 	for z:float in [-.019,.019]:
 		p.cone(at+Vector3(.004,.012,z),at+Vector3(.007 if bare else .009,.012,z),.003,LEATHER)
-	p.build(on)
+	p.build(on).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _dials.has(clock):_dials[clock]=_lit_dial(clock)
 	var face:=MeshInstance3D.new()
 	face.mesh=_dials[clock]
@@ -589,7 +589,7 @@ static func _wristwatch(on:Node3D) -> void:
 	p.disc(at,.0325,.0034,BAND,Vector3(-.206,.0,.064))
 	p.box(Vector3(.006,.03,.028),at+Vector3(.035,.0,.0),PLATE,Vector3(-.206,.0,.064))
 	p.box(Vector3(.0016,.022,.02),at+Vector3(.0385,.0,.0),"74888b",Vector3(-.206,.0,.064))
-	p.build(on)
+	p.build(on).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Solve each hand around the thing it is holding. A rotated palm
@@ -675,6 +675,7 @@ static func _clean_dressing(p:Node3D, head:Node3D) -> void:
 		_linen.surface_get_material(0).cull_mode=BaseMaterial3D.CULL_DISABLED
 	var made:=MeshInstance3D.new()
 	made.mesh=_linen
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(made)
 
 

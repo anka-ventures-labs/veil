@@ -35,8 +35,8 @@ static var _wet: ShaderMaterial
 static func face(p: Node3D) -> MeshInstance3D:
 	if p._v25_face: return p._v25_face
 	for m: MeshInstance3D in p._near:
-		# One that has his lips already is a mesh of its own, without a file.
-		if m.has_meta("lips") or m.mesh and m.mesh.resource_path.get_file().begins_with("head_"): return m
+		# One that has his lips or baked face shape already is a mesh of its own, without a file.
+		if m.has_meta("lips") or m.has_meta("head") or (m.mesh and m.mesh.resource_path.get_file().begins_with("head_")): return m
 	return null
 
 

@@ -164,9 +164,41 @@ func _draw_ground() -> void:
 		var at_ := r.get_center()
 		var known := state_known(game.world.district(Vector3(at_.x, 0, at_.y)))
 		_ground.draw_rect(r, Color(HUE[a.kind], 1. if known or a.kind == "water" else .35))
+	var known_count := 0
+	var dim_lines := {}
 	for building: Dictionary in _places:
-		if state_known(building.ward): _ground.draw_colored_polygon(building.pts, building.hue)
-		else: _ground.draw_polyline(building.pts, building.hue_dim, -1.)
+		if state_known(building.ward):
+			known_count += 1
+		else:
+			var col: Color = building.hue_dim
+			var segs: PackedVector2Array = dim_lines.get(col, PackedVector2Array())
+			var pts: PackedVector2Array = building.pts
+			segs.append(pts[0]); segs.append(pts[1])
+			segs.append(pts[1]); segs.append(pts[2])
+			segs.append(pts[2]); segs.append(pts[3])
+			dim_lines[col] = segs
+	if known_count > 0:
+		var vertices := PackedVector2Array()
+		var colors := PackedColorArray()
+		var indices := PackedInt32Array()
+		vertices.resize(4 * known_count)
+		colors.resize(4 * known_count)
+		indices.resize(6 * known_count)
+		const ORDER := [0, 1, 2, 0, 2, 3]
+		var idx := 0
+		for building: Dictionary in _places:
+			if not state_known(building.ward): continue
+			var base := idx * 4
+			var pts: PackedVector2Array = building.pts
+			var hue: Color = building.hue
+			for j in 4:
+				vertices[base + j] = pts[j]
+				colors[base + j] = hue
+			for j in 6: indices[idx * 6 + j] = base + ORDER[j]
+			idx += 1
+		RenderingServer.canvas_item_add_triangle_array(_ground.get_canvas_item(), indices, vertices, colors)
+	for col: Color in dim_lines:
+		_ground.draw_multiline(dim_lines[col], col, -1.)
 
 
 func _notification(what: int) -> void:

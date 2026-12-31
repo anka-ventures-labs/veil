@@ -75,6 +75,8 @@ var _prologue: Node3D
 var _mime: Node
 var _film: Node3D
 var _hour := -1.0
+var _world_hidden := false
+var _world_mode := Node.PROCESS_MODE_INHERIT
 ## Until when a second press on skip means it.
 var _sure := 0.0
 
@@ -156,6 +158,11 @@ func play(name_: String) -> void:
 		_set.global_position = Vector3(0, HIGH, 0)
 		_set.setup(game)
 		_camera.environment = _set.environment
+		if game.world and is_instance_valid(game.world) and game.world.visible:
+			_world_hidden = true
+			_world_mode = game.world.process_mode
+			game.world.visible = false
+			game.world.process_mode = Node.PROCESS_MODE_DISABLED
 	if row.has("hour"):
 		_hour = game.world.hour
 		game.world.hour = float(row.hour)
@@ -643,6 +650,11 @@ func abort() -> void:
 	_made.clear()
 	if is_instance_valid(_set): _set.queue_free()
 	_set = null
+	if _world_hidden:
+		_world_hidden = false
+		if game != null and is_instance_valid(game.world):
+			game.world.visible = true
+			game.world.process_mode = _world_mode
 	if game != null and is_instance_valid(game.view): game.view.make_current()
 	if game != null and game.traces != null: game.traces.refresh()
 
