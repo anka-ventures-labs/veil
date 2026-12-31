@@ -128,6 +128,45 @@ one or more labels such as `system combat scene` to limit output. Portrait
 phones retain the game's rotate-to-landscape screen. The GitHub boxes 3 job
 includes the hub suite alongside the fieldbook and touch checks.
 
+### Frame study
+
+Apple M2, 8 GB, desktop Medium, 1920×1080 SubViewport with normal Medium 3D
+resolution scaling. Times in milliseconds per frame, lower is better.
+Each arrow compares `6ec4853` with the revised HUD and minimap (`4f11016`).
+The game and benchmark were rendered, with no vsync. The full city uses
+Forward+ via Metal. The OpenGL comparison uses the same greybox for both
+revisions. See the limits below before comparing rows.
+
+| Scene and renderer | View | Mean | Median | 95th percentile |
+| --- | --- | --- | --- | --- |
+| City, Forward+ | In play | 25.46 → 19.09 | 19.66 → 18.43 | 32.62 → 20.24 |
+| City, Forward+ | Map pan and zoom | 22.20 → 6.28 | 20.57 → 6.39 | 27.70 → 7.15 |
+| Greybox, gl_compatibility | In play | 36.06 → 35.96 | 34.79 → 34.55 | 41.43 → 41.95 |
+| Greybox, gl_compatibility | Map pan and zoom | 45.74 → 10.37 | 43.84 → 10.24 | 57.43 → 11.65 |
+
+The script uses the same seed, market camera yaw sweep and map transforms on
+both revisions. Use the absolute path of the current `tests/ui_pace.gd` for
+both runs. Set `VEIL_GODOT_PROJECT` to the prepared baseline project to time
+the previous version, and leave it unset to time this branch.
+
+    bash tools/godot.sh --rendering-method forward_plus --fixed-fps 60 --audio-driver Dummy --script "$PWD/tests/ui_pace.gd"
+    bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --audio-driver Dummy --script "$PWD/tests/ui_pace.gd" -- greybox steady
+
+Forward+ measured 60 frames after 20 warmup frames. The original city result
+included a 262 ms frame in play. A first 60-frame OpenGL run on the greybox
+recorded a 514 ms hitch in play, so both sides were measured with `steady`
+(90 warmup frames and 240 measured). The compatibility HUD means are close,
+with a slightly slower 95th percentile. Small differences on the shared host
+may be noise. The map skips rendering the hidden 3D city, and the minimap
+batches its projected buildings into one draw command per neighbourhood.
+
+The full-city OpenGL baseline produced texture conversion and shader instance
+limit errors before the host restarted. Its timing was unavailable. OpenGL
+numbers cover the desktop compatibility backend with real game logic and
+characters on simplified scenery. Browser WebGL2, phones and the full city on
+OpenGL remain unmeasured. Metal logged a particle shader RID at shutdown on
+both revisions.
+
 ### UI captures
 
 Each row links the same view at 1280×720, 1920×1080 and 844×390. The phone

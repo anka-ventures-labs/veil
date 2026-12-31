@@ -39,11 +39,12 @@ directly, with larger type, fewer rows and no duplicate navigation rail.
 Ward headings have shade. Routine map notices yield to combat, and a phone
 lesson and notice no longer compete for the middle.
 
-The first Metal capture pass covered all 39 requested states. The review
+The first Metal pass covered all 39 requested states. Play and combat were
+recaptured at every size after minimap batching and visually rechecked. The review
 caught a truncated Available button, and the result ranking needed to prefer
 a known contact over a same-name shop. Both were corrected before the final
 map and mission pictures. The capture harness checks visible label pairs
-and phone hit areas. Reviewed all 43 JPEGs, 2,834,755 bytes total. The extra
+and phone hit areas. Reviewed all 43 JPEGs, 2,837,254 bytes total. The extra
 views show the folded map, the legend, the Field filter and You. Checked
 label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain
 below the current objective when the history grows long.
@@ -64,6 +65,9 @@ submits nearby building quads in one triangle array per neighbourhood.
 It culls off-screen guards, and HUD type measurements share a cached text
 scale. The final 240-frame compatibility run gave 35.96 ms in play and
 10.37 ms on the map. Sampled draw calls in play dropped from 1,729 to 766.
+With the same batching, final Forward+ means were 19.09 ms in play and 6.28 ms
+on the moving map. See the [frame study](docs/GAME.md#frame-study) for median,
+95th percentile, sample counts, runner commands and limitations.
 This is the desktop OpenGL compatibility backend, without a browser or
 physical mobile device. The map and guide still use the original save format.
 
