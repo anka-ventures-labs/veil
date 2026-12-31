@@ -448,7 +448,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			if not on.is_empty():
 				out.append({"head": "Current mission"})
 				out.append({"big": on.title})
-				out.append({"text": game.missions.said(on.why), "size": 16})
+				if not Controls.touch and game.settings.of("text") < 1.25: out.append({"text": game.missions.said(on.why), "size": 16})
 				out.append({"text": Controls.expand(game.missions.said(game.missions.now(on.id).get("text", ""))), "size": 16, "ink": Ink.GOLD})
 			out.append({"head": "Progress"})
 			out.append({"big": game.legend.title()})

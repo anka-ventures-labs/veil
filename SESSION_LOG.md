@@ -1,5 +1,44 @@
 # Session log
 
+## 2026-12-31 — Campaign pause hub, discovery-aware map, controls and HUD
+
+Local branch `t3/menu-hud-and-map-overhaul-with` started at `8c99c47` and
+merged `origin/fix/perf-merge` through `6ec4853`. The merge adds `hub` to
+GitHub's boxes 3 suite list. No push, CI launch or PR from this worktree.
+
+- One campaign hub remembers its tab and selection. Q/E, bumpers and touch
+  switch tabs. Targets sits inside People, crafting and clothes inside
+  Inventory. Shortcuts and the tutorial's old page ids are preserved. Papers
+  returns from the original artifact reader. Title and practice remain separate.
+- Map search uses only discovered sites, public services visible on the map,
+  met people, identified targets present now and eligible mission marks.
+  Map panning transforms recorded geometry. The controller and touch share
+  a letter grid. Desktop uses a themed LineEdit. Waypoints use the existing
+  Guide, with journey eligibility still decided by Travel.
+- People renders one still per selection using the existing actors and seeds.
+  Missions labels an untouched, unfollowed open step Available. Quick choices
+  can reorder a shared wheel sector but cannot bypass ownership or training.
+- The controls editor previews conflicts and can reclaim defaults per action or
+  globally. Escape is always available. A round trip caught Godot serializing
+  Resource.changed instead of the key dictionary. Settings now calls an explicit
+  getter. Legacy files with that signal keep all other settings and use defaults
+  for unavailable bindings. HUD and subtitle size are independent of save slots.
+- The touch layout reserves the stick, action buttons and marker labels. Alert
+  and objective detail recede in combat. Subtitles wrap over a dark background.
+  Reviewing the phone frames led to a shorter System summary and inset witnesses.
+- Verification during assembly, zero failed checks in each completed suite:
+  hub 48, guide 65, fieldbook 486, touch 31 and craft 49. The coordinator
+  moved the remaining checks to GitHub because the 8 GB host was under pressure.
+  Street was stopped mid-run. Flow, saves, visits, places, practice, first_light,
+  acts, regard, body, arms, fight and workshop are for GitHub. The street search
+  fixture now records the lookout and market before searching for them.
+- [All 39 JPEGs](docs/GAME.md#ui-captures) were checked in Metal at 1280×720,
+  1920×1080 and 844×390, including play, alert combat, dialogue and a subtitled
+  cutscene. A GPU fence timeout interrupted the last phone frame. A separate
+  phone capture completed. Metal reported a particle shader RID at shutdown.
+  Controller and touch input used Godot events. No physical device, WebGL2
+  frame-time or comparative GPU measurements. [Copy list](docs/UI_COPY.md).
+
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.

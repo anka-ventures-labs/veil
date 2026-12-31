@@ -473,6 +473,12 @@ var _labels: Array[Rect2] = []
 ## The nearest place for a marker that no box covers, towards the middle, and
 ## clear of the words of every other marker. It is taken from then on.
 func beside(p: Vector2, room := 46.0) -> Vector2:
+	if Controls.touch:
+		# Off-screen witnesses carry a two-line label below the pointer.
+		# Keep the entire callout on the inside of the thumb controls.
+		var safe := clampf((size.x - 1440.) * .2, 20., 112.)
+		if p.y > size.y - 500.:
+			p.x = clampf(p.x, safe + 370., size.x - safe - 480.)
 	for r: Rect2 in boxes:
 		if r.grow(room).has_point(p): p.x = r.end.x + room if r.get_center().x < size.x * 0.5 else r.position.x - room
 	# A marker, its arrow, and the words over or under it.

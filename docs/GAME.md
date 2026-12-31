@@ -105,8 +105,31 @@ visual matrix, run the following with the project Godot wrapper.
     bash tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/ui_views.gd -- "$PWD/docs/pictures/ui" world
 
 Add `wide` after `world` and use a temporary output directory for the 1440p
-and ultrawide checks. Portrait phones retain the game's rotate-to-landscape
-screen.
+and ultrawide checks. Use `phone` to draw only the touch viewport, and append
+one or more labels such as `system combat scene` to limit output. Portrait
+phones retain the game's rotate-to-landscape screen. The GitHub boxes 3 job
+includes the hub suite alongside the fieldbook and touch checks.
+
+### UI captures
+
+Each row links the same view at 1280×720, 1920×1080 and 844×390. The phone
+uses the landscape touch layer. The captures use Low quality in the real city.
+
+| View | 720p | 1080p | Phone |
+| --- | --- | --- | --- |
+| Map | [1280](pictures/ui/1280-map.jpg) | [1920](pictures/ui/1920-map.jpg) | [844](pictures/ui/844-map.jpg) |
+| Missions | [1280](pictures/ui/1280-missions.jpg) | [1920](pictures/ui/1920-missions.jpg) | [844](pictures/ui/844-missions.jpg) |
+| Inventory | [1280](pictures/ui/1280-inventory.jpg) | [1920](pictures/ui/1920-inventory.jpg) | [844](pictures/ui/844-inventory.jpg) |
+| People | [1280](pictures/ui/1280-people.jpg) | [1920](pictures/ui/1920-people.jpg) | [844](pictures/ui/844-people.jpg) |
+| Papers | [1280](pictures/ui/1280-papers.jpg) | [1920](pictures/ui/1920-papers.jpg) | [844](pictures/ui/844-papers.jpg) |
+| Lessons | [1280](pictures/ui/1280-lessons.jpg) | [1920](pictures/ui/1920-lessons.jpg) | [844](pictures/ui/844-lessons.jpg) |
+| Controls | [1280](pictures/ui/1280-controls.jpg) | [1920](pictures/ui/1920-controls.jpg) | [844](pictures/ui/844-controls.jpg) |
+| Settings | [1280](pictures/ui/1280-settings.jpg) | [1920](pictures/ui/1920-settings.jpg) | [844](pictures/ui/844-settings.jpg) |
+| System | [1280](pictures/ui/1280-system.jpg) | [1920](pictures/ui/1920-system.jpg) | [844](pictures/ui/844-system.jpg) |
+| Play | [1280](pictures/ui/1280-play.jpg) | [1920](pictures/ui/1920-play.jpg) | [844](pictures/ui/844-play.jpg) |
+| Combat | [1280](pictures/ui/1280-combat.jpg) | [1920](pictures/ui/1920-combat.jpg) | [844](pictures/ui/844-combat.jpg) |
+| Dialogue | [1280](pictures/ui/1280-dialogue.jpg) | [1920](pictures/ui/1920-dialogue.jpg) | [844](pictures/ui/844-dialogue.jpg) |
+| Scene | [1280](pictures/ui/1280-scene.jpg) | [1920](pictures/ui/1920-scene.jpg) | [844](pictures/ui/844-scene.jpg) |
 
 ## How it runs
 
@@ -406,5 +429,3 @@ since the middle of a building is nowhere. Steps with nowhere to go to say `free
 - **A boss who is three.** `shades`, `swaps` and `late` in `scenes.json`: at so much of his strength there is smoke, and they change places. The bar at the top is that of the real one.
 - **Hip Throw** (R, left): over the hip and into his friends. **Dragon's Tail** (left, left, left, R). **Two Swords** (left, left, R), with a sword in the hand and a second one carried. Sai Feng teaches them for 8 coins each.
 - **A silk robe** passes in the guild and the galleries by day.
-
-The GitHub boxes 3 job includes the hub suite alongside the fieldbook and touch checks.

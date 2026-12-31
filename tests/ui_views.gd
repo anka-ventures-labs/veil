@@ -4,16 +4,20 @@ const Touch := preload("res://ui/touch.gd")
 var screen := SubViewport.new()
 var out := ""
 var touch: Control
+var phone := false
+var only: Array = []
 
 
 func _begin() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0]
+	phone = "phone" in args
+	only = Array(args.slice(1)).filter(func(a: String) -> bool: return a not in ["world", "phone", "wide"])
 	DirAccess.make_dir_recursive_absolute(out)
 	RenderingServer.render_loop_enabled = false
 	seed(821)
-	screen.size = Vector2i(1280, 720)
-	screen.size_2d_override = Vector2i(1440, 810)
+	screen.size = Vector2i(844,390) if phone else Vector2i(1280, 720)
+	screen.size_2d_override = Vector2i(1753, 810) if phone else Vector2i(1440, 810)
 	screen.size_2d_override_stretch = true
 	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	root.add_child(screen)
@@ -43,8 +47,10 @@ func _begin() -> void:
 	game.guide.cards.clear()
 	game.lessons.row = {}
 	for i in game.ui.TABS.size():
-		game.ui.switch(i)
-		await capture(game.ui.TABS[i].to_lower())
+		var tab: String = game.ui.TABS[i].to_lower()
+		if only.is_empty() or tab in only:
+			game.ui.switch(i)
+			await capture(tab)
 	game.open("")
 	game.guide.pin(-46, 14)
 	game.note("Your waypoint is marked.")
@@ -56,6 +62,9 @@ func _begin() -> void:
 	game.player.hurt(20., guard.global_position)
 	await seconds(.22)
 	await capture("combat")
+	if not only.is_empty() and not "dialogue" in only and not "scene" in only:
+		await _finish()
+		return
 	await fresh(14.)
 	var ma: Node3D = game.court.who("ma")
 	await put(game.ways.nearest(ma.global_position + Vector3(-1.4, 0, 1.0)))
@@ -64,11 +73,18 @@ func _begin() -> void:
 	game.talk(ma)
 	await seconds(1.2)
 	await capture("dialogue")
+	if not only.is_empty() and not "scene" in only:
+		await _finish()
+		return
 	await fresh(10.)
 	game.tales.append("wake")
 	await until(func() -> bool: return game.page == "scene" and game.cinema.words != "" and game.cinema.black <= 0., 25.)
 	await capture("scene")
 	game.cinema.abort()
+	await _finish()
+
+
+func _finish() -> void:
 	screen.queue_free()
 	for i in 4: await process_frame
 	quit()
@@ -76,7 +92,9 @@ func _begin() -> void:
 
 func capture(label: String) -> void:
 	var sizes := [Vector2i(1280,720), Vector2i(1920,1080), Vector2i(844,390)]
+	if phone: sizes = [Vector2i(844,390)]
 	if "wide" in OS.get_cmdline_user_args(): sizes = [Vector2i(2560,1440), Vector2i(2520,1080)]
+	if not only.is_empty() and not label in only: return
 	for dim: Vector2i in sizes:
 		screen.size = dim
 		screen.size_2d_override = Vector2i(roundi(810. * dim.x / dim.y), 810)
