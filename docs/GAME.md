@@ -406,3 +406,5 @@ since the middle of a building is nowhere. Steps with nowhere to go to say `free
 - **A boss who is three.** `shades`, `swaps` and `late` in `scenes.json`: at so much of his strength there is smoke, and they change places. The bar at the top is that of the real one.
 - **Hip Throw** (R, left): over the hip and into his friends. **Dragon's Tail** (left, left, left, R). **Two Swords** (left, left, R), with a sword in the hand and a second one carried. Sai Feng teaches them for 8 coins each.
 - **A silk robe** passes in the guild and the galleries by day.
+
+The GitHub boxes 3 job includes the hub suite alongside the fieldbook and touch checks.

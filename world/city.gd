@@ -233,26 +233,39 @@ func _far_of(cell: Vector2i, p: Kit.Piece) -> GeometryInstance3D:
 func _plainly(buildings: Array) -> void:
 	var used := {}
 	for b: Dictionary in buildings: used[b.type] = true
-	if _forms.is_empty():
-		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
+	var need_load := _forms.is_empty()
+	if not need_load:
+		var cached_rows: Dictionary = _forms.rows
+		var meta_rows: Dictionary = _forms.meta.rows
+		for kind: String in used:
+			if meta_rows.has(kind) and not cached_rows.has(kind):
+				need_load = true
+				break
+	if need_load:
+		var meta: Dictionary = _forms.meta if _forms.has("meta") else JSON.parse_string(FileAccess.get_file_as_string("res://art/far/plain.json"))
 		var raw := FileAccess.get_file_as_bytes("res://art/far/plain.bin").decompress(int(meta.count) * int(meta.floats) * 4, FileAccess.COMPRESSION_GZIP).to_float32_array()
 		var floats := int(meta.floats)
-		var rows := {}
+		var rows: Dictionary = _forms.rows if _forms.has("rows") else {}
 		for kind: String in used:
-			if meta.rows.has(kind):
+			if meta.rows.has(kind) and not rows.has(kind):
 				var entry: Array = meta.rows[kind]
 				rows[kind] = _form(raw, int(entry[0]), int(entry[1]), floats)
-		_forms = {"rows": rows}
+		_forms = {"meta": meta, "rows": rows}
 	_plain_types.clear()
+	var eligible := {}
+	for kind: String in used:
+		if _forms.rows.has(kind) and Kit.has(kind) and Kit.piece(kind).info.high[1] <= TALL:
+			eligible[kind] = true
+			_plain_types[kind] = true
 	var blocks := {}
+	var form_rows: Dictionary = _forms.rows
 	for b: Dictionary in buildings:
-		if not _forms.rows.has(b.type) or not Kit.has(b.type) or Kit.piece(b.type).info.high[1] > TALL: continue
-		_plain_types[b.type] = true
+		if not eligible.has(b.type): continue
 		var cell := Vector2i(floori(b.at[0] * INV_CELL), floori(b.at[2] * INV_CELL))
 		if not blocks.has(cell): blocks[cell] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var turn := Transform3D(Basis(Vector3.UP, b.yaw), Vector3.ZERO)
 		var into: Array = blocks[cell]
-		var form: Array = _forms.rows[b.type]
+		var form: Array = form_rows[b.type]
 		into[0].append_array(Transform3D(turn.basis * Basis.from_scale(Vector3(b.stretch, 1, 1)), Vector3(b.at[0], b.at[1], b.at[2])) * (form[0] as PackedVector3Array))
 		into[1].append_array(turn * (form[1] as PackedVector3Array))
 		for i in 3: into[2 + i].append_array(form[2 + i])
@@ -273,7 +286,6 @@ func _plainly(buildings: Array) -> void:
 		node.visibility_range_begin = plain_from
 		add_child(node)
 		_plain[cell] = node
-	_forms.clear()
 
 
 static func clear_cache() -> void:

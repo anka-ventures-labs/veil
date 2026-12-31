@@ -52,6 +52,11 @@ var _follow_through := Vector3.ZERO
 var _market_lens := false
 var _fill: OmniLight3D
 var _filled := 0.0
+var _fill_who: Node3D
+var _fill_scan := 0.0
+var _fill_scan_at := Vector3.INF
+var _last_part := Vector4(-1.0, -1.0, -1.0, -1.0)
+var _last_fill_energy := -1.0
 var _lights := preload("res://people/v25/light.gd").new()
 var _stage := preload("res://people/v25/camera.gd").new()
 var _framed: Node3D
@@ -97,11 +102,16 @@ func showing_finish() -> bool:
 func _night_fill(p: Node3D, who: Node3D, dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var dark: float = game.world.night if game.world.get("night") != null else 0.0
+	if dark <= 0.05 and _filled <= 0.001:
+		if _fill and _fill.visible: _fill.hide()
+		_fill_who = null
+		return
 	var on: bool = _third and game.glass_up == 0 and not p.hidden and dark > 0.05
 	var want := smoothstep(0.1, 0.7, dark) * (1.0 - smoothstep(0.0, 0.5, _fighting)) if on else 0.0
 	_filled = move_toward(_filled, want, dt * 2.0)
 	if _filled <= 0.001:
-		if _fill: _fill.hide()
+		if _fill and _fill.visible: _fill.hide()
+		_fill_who = null
 		return
 	if not _fill:
 		_fill = OmniLight3D.new()
@@ -116,36 +126,59 @@ func _night_fill(p: Node3D, who: Node3D, dt: float) -> void:
 		_fill.top_level = true
 		add_child(_fill)
 	if who == null:
-		for g: Node3D in game.around(p.global_position, 3.4):
-			if g.get("person") and is_instance_valid(g.person):
-				g.person.filmed()
-				if who == null or g.global_position.distance_squared_to(p.global_position) < who.global_position.distance_squared_to(p.global_position): who = g
+		_fill_scan -= dt
+		var p_pos := p.global_position
+		if _fill_scan <= 0.0 or p_pos.distance_squared_to(_fill_scan_at) > 0.0625 or (_fill_who != null and not is_instance_valid(_fill_who)):
+			_fill_scan = 0.1
+			_fill_scan_at = p_pos
+			_fill_who = null
+			var best_d2 := INF
+			for g: Node3D in game.around(p_pos, 3.4):
+				if g.get("person") and is_instance_valid(g.person):
+					g.person.filmed()
+					var d2 := g.global_position.distance_squared_to(p_pos)
+					if d2 < best_d2:
+						best_d2 = d2
+						_fill_who = g
+		who = _fill_who
 	elif who.get("person") and is_instance_valid(who.person): who.person.filmed()
 	p.person.filmed()
 	var face: Vector3 = p.eye()
-	if who: face = who.eye() if game.page == "talk" else face.lerp(who.eye(), 0.5)
+	if who and is_instance_valid(who): face = who.eye() if game.page == "talk" else face.lerp(who.eye(), 0.5)
 	var back := global_basis.z * Vector3(1, 0, 1)
 	back = back.normalized() if back.length() > 0.05 else Vector3.BACK
-	_fill.show()
+	if not _fill.visible: _fill.show()
 	_fill.global_position = face + back * 1.55 + back.cross(Vector3.UP) * 0.75 + Vector3.UP * 0.35
-	_fill.light_energy = _filled * (0.54 if game.page == "talk" else 0.42)
+	var energy := _filled * (0.54 if game.page == "talk" else 0.42)
+	if absf(energy - _last_fill_energy) > 0.0005:
+		_last_fill_energy = energy
+		_fill.light_energy = energy
 
 
 ## Whatever hangs over the street gives way to the lens, and in a fight to the
 ## line from it to the player. Through his own eye, a scope or a film nothing does.
+func _set_part(next: Vector4) -> void:
+	if next.is_equal_approx(_last_part): return
+	_last_part = next
+	RenderingServer.global_shader_parameter_set("veil_part", next)
+
+
 func _part_props(p: Node3D) -> void:
-	var how := 0.0
-	if _third and game.glass_up == 0: how = 1.0 + smoothstep(0.0, 0.6, _fighting)
+	if not _third or game.glass_up != 0:
+		_set_part(Vector4.ZERO)
+		return
+	var how := 1.0 + smoothstep(0.0, 0.6, _fighting)
 	var middle: Vector3 = p.person.limb("Pelvis") + Vector3.UP * 0.25
-	RenderingServer.global_shader_parameter_set("veil_part", Vector4(middle.x, middle.y, middle.z, how))
+	_set_part(Vector4(middle.x, middle.y, middle.z, how))
 
 
 func _process(_dt: float) -> void:
 	if current: return
 	# A film brings its own light and its own lens.
-	RenderingServer.global_shader_parameter_set("veil_part", Vector4.ZERO)
+	_set_part(Vector4.ZERO)
 	_filled = 0.0
-	if _fill: _fill.hide()
+	_fill_who = null
+	if _fill and _fill.visible: _fill.hide()
 
 
 func reset_beat() -> void:

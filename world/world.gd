@@ -34,6 +34,8 @@ var plan: Dictionary
 var site: Dictionary
 ## Set where somebody else calls build_by_steps().
 var waits := false
+## Set by main.gd when replacing one world with another so shared assets stay warm.
+var switching := false
 ## Keep city collision face copies in RAM (only needed by offline tools/navigate.gd).
 var keep_solids := false
 ## Whose eyes the town is lit and kept for. Without one, the viewport's camera.
@@ -116,6 +118,7 @@ func _open() -> void:
 	var used := {}
 	for b: Dictionary in plan.buildings: used[b.type] = true
 	Kit.keep(used)
+	Country.keep(site.land.folder)
 	add_child(field)
 	var field_cfg := {
 		"floor": -32.0,
@@ -165,7 +168,17 @@ func _buildings() -> void:
 func _things() -> void:
 	add_child(dressing)
 	# Chests can be carried about: game/chests.gd stands them where they are.
-	dressing.build(plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest")))
+	var items: Array = plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest"))
+	var used_props := {}
+	for p: Dictionary in items:
+		var pname: String = Dressing.ALSO.get(p.name, p.name)
+		if pname == "lantern_string":
+			used_props["lantern_medium"] = true
+			used_props["lantern_small"] = true
+		else:
+			used_props[pname] = true
+	Props.keep(used_props)
+	dressing.build(items)
 	if OS.has_feature("web"): city.prepare_web(dressing)
 	Props.bind(field.bind)
 	Stock.bind(field.bind)
@@ -175,7 +188,9 @@ func _growth() -> void:
 	add_child(planting)
 	planting.build(plan, field, country)
 	add_child(rocks)
-	rocks.build(plan.get("stones", []), country, field, site.land.rocks)
+	var stones_list: Array = plan.get("stones", [])
+	if stones_list.is_empty(): Rocks.clear_cache()
+	rocks.build(stones_list, country, field, site.land.rocks)
 
 
 func _far() -> void:
@@ -420,11 +435,12 @@ func _exit_tree() -> void:
 		for rid in _regions + _rooms_ways: NavigationServer3D.free_rid(rid)
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()
-	Kit.clear()
-	City.clear_cache()
-	Props.clear_cache()
-	Country.clear_cache()
-	Rocks.clear_cache()
-	Horizon.clear_cache()
-	Materials.clear_cache()
+	if not switching:
+		Kit.clear()
+		City.clear_cache()
+		Props.clear_cache()
+		Country.clear_cache()
+		Rocks.clear_cache()
+		Horizon.clear_cache()
+		Materials.clear_cache()
 	if plan: plan.clear()

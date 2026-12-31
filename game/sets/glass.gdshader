@@ -35,15 +35,13 @@ float noise(vec2 p){
 	return fract((v.x+v.y)*v.z);
 }
 
-float depth_at(vec2 uv, mat4 back){
+float depth_at(vec2 uv, vec2 inv2_zw, vec2 inv3_zw){
 	float raw = textureLod(field,uv,0.).r;
 	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-		vec3 ndc=vec3(uv,raw)*2.-1.;
-	#else
-		vec3 ndc=vec3(uv*2.-1.,raw);
+		raw = raw * 2. - 1.;
 	#endif
-	vec4 view=back*vec4(ndc,1.);
-	return -view.z/max(.00001,view.w);
+	vec2 zw = inv2_zw * raw + inv3_zw;
+	return -zw.x/max(.00001,zw.y);
 }
 
 // The circle a point is spread to, 0 to 1. Faces have depth: what lies
@@ -56,15 +54,25 @@ float spread(float z){
 
 void fragment(){
 	vec2 uv = SCREEN_UV;
-	vec2 ray = (uv-hand)*vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.);
-	float dist = length(ray);
-	float slip=smoothstep(.0,.49,shear)*(1.-smoothstep(.57,1.16,shear));
-	float q=dist-.016-.845*shear;
-	// Torn along its length: the ring is not a circle but a crack that runs round.
-	float crack=.5*noise(floor(vec2(atan(ray.y,ray.x)*23.,clock*19.)))+.5*noise(floor(vec2(atan(ray.y,ray.x)*71.,clock*31.)));
-	float rift=exp(-48.*abs(q+(crack-.5)*.035*slip))*.88*slip;
-	vec2 src=uv+ray*(.047*rift+.024*slip);
-	float z=depth_at(uv,INV_PROJECTION_MATRIX);
+	vec2 inv2_zw = INV_PROJECTION_MATRIX[2].zw;
+	vec2 inv3_zw = INV_PROJECTION_MATRIX[3].zw;
+	float dist = 0.;
+	float slip = 0.;
+	float crack = 0.;
+	float rift = 0.;
+	vec2 src = uv;
+	if(shear > .0001){
+		vec2 ray = (uv-hand)*vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.);
+		dist = length(ray);
+		slip = smoothstep(.0,.49,shear)*(1.-smoothstep(.57,1.16,shear));
+		float q = dist-.016-.845*shear;
+		// Torn along its length: the ring is not a circle but a crack that runs round.
+		float ang = atan(ray.y,ray.x);
+		crack = .5*noise(floor(vec2(ang*23.,clock*19.)))+.5*noise(floor(vec2(ang*71.,clock*31.)));
+		rift = exp(-48.*abs(q+(crack-.5)*.035*slip))*.88*slip;
+		src = uv+ray*(.047*rift+.024*slip);
+	}
+	float z=depth_at(uv,inv2_zw,inv3_zw);
 	float blur=spread(z);
 	vec3 c=textureLod(plate,src,0.).rgb;
 	vec2 px=1./VIEWPORT_SIZE;
@@ -75,41 +83,53 @@ void fragment(){
 		float all=1.;
 		float turn=noise(FRAGCOORD.xy)*6.2831;
 		float widest=0.;
+		float inv_rays=1./float(rays);
+		float inv_ap=1./max(aperture,.001);
+		vec2 tap_scale=vec2(.90,1.06)*reach*px;
+		float a0=turn*.18;
+		vec2 dir=vec2(cos(a0),sin(a0));
+		const mat2 GOLDEN_ROT=mat2(vec2(-.73736667,.67549270),vec2(-.67549270,-.73736667));
+		float z_near=z-.06*z;
 		for(int i=0;i<rays;i++){
-			float r=sqrt((float(i)+.5)/float(rays));
-			float a=float(i)*2.39996+turn*.18;
-			vec2 off=vec2(cos(a),sin(a))*r;
-			vec2 at=src+off*vec2(.90,1.06)*reach*px;
-			float zz=depth_at(at,INV_PROJECTION_MATRIX);
+			float r=sqrt((float(i)+.5)*inv_rays);
+			vec2 at=src+dir*r*tap_scale;
+			dir=GOLDEN_ROT*dir;
+			float zz=depth_at(at,inv2_zw,inv3_zw);
 			float s=spread(zz);
 			// A sharp face does not bleed into what lies behind it. Whatever is
 			// soft and nearer is spread over what is behind.
-			float own=zz>z-.06*z ? min(s,blur) : s;
-			float covers=smoothstep(r-.16,r+.02,own/max(aperture,.001));
-			vec3 t=min(textureLod(plate,at,0.).rgb,vec3(2.2));
-			covers*=1.+.5*smoothstep(1.,2.2,dot(t,vec3(.33)));
-			sum+=t*covers;
-			all+=covers;
-			widest=max(widest,covers);
-			// Sharp here, and nothing soft round it: the rest would add nothing.
-			if(i==5&&blur<.015&&widest<.02){break;}
+			float own=zz>z_near ? min(s,blur) : s;
+			float covers=smoothstep(r-.16,r+.02,own*inv_ap);
+			if(covers>.0001){
+				vec3 t=min(textureLod(plate,at,0.).rgb,vec3(2.2));
+				covers*=1.+.5*smoothstep(1.,2.2,dot(t,vec3(.33)));
+				sum+=t*covers;
+				all+=covers;
+				widest=max(widest,covers);
+			}
+			// Sharp here, and nothing soft in any quadrant round it: the rest would add nothing.
+			if(i==3&&blur<.015&&widest<.02){break;}
 		}
-		c=mix(c,sum/all,clamp(max(blur*3.,widest*.9),0.,1.));
+		if(widest>.0001||blur>.0001){
+			c=mix(c,sum/all,clamp(max(blur*3.,widest*.9),0.,1.));
+		}
 	}
 	float sharp=1.-smoothstep(.02,.16,blur);
 	vec2 edge=uv-.5;
 	float rr=dot(edge,edge);
-	if(fringe>0.){
-		// Red and blue part a little toward the corners.
-		vec2 split=edge*rr*.0075*fringe*(1.+slip*9.);
-		c.r=mix(c.r,textureLod(plate,src+split,0.).r,sharp);
-		c.b=mix(c.b,textureLod(plate,src-split,0.).b,sharp);
-	}
-	if(bite>0.){
-		// The eyes and the pores of whoever is in focus.
-		vec3 around=textureLod(plate,src+vec2(px.x,0.),0.).rgb+textureLod(plate,src-vec2(px.x,0.),0.).rgb+textureLod(plate,src+vec2(0.,px.y),0.).rgb+textureLod(plate,src-vec2(0.,px.y),0.).rgb;
-		vec3 more=clamp((c*4.-around)*bite,-c*.22,c*.22);
-		c+=more*sharp;
+	if(sharp>.001){
+		if(fringe>0.){
+			// Red and blue part a little toward the corners.
+			vec2 split=edge*rr*.0075*fringe*(1.+slip*9.);
+			c.r=mix(c.r,textureLod(plate,src+split,0.).r,sharp);
+			c.b=mix(c.b,textureLod(plate,src-split,0.).b,sharp);
+		}
+		if(bite>0.){
+			// The eyes and the pores of whoever is in focus.
+			vec3 around=textureLod(plate,src+vec2(px.x,0.),0.).rgb+textureLod(plate,src-vec2(px.x,0.),0.).rgb+textureLod(plate,src+vec2(0.,px.y),0.).rgb+textureLod(plate,src-vec2(0.,px.y),0.).rgb;
+			vec3 more=clamp((c*4.-around)*bite,-c*.22,c*.22);
+			c+=more*sharp;
+		}
 	}
 	if(halation>0.){
 		// Light that goes through the film, off its back, and comes again red.
@@ -121,9 +141,8 @@ void fragment(){
 	}
 	if(OUTPUT_IS_SRGB)c=pow(max(c,vec3(.0)),vec3(2.2));
 	c*=gain;
-	// The curve of the print, in light and not in code values.
-	c=.18*pow(max(c,vec3(1e-5))/.18,vec3(contrast));
-	c=pow(c,vec3(.4545));
+	// The curve of the print, in light and not in code values (fused gamma + contrast).
+	c=.45864604*pow(max(c,vec3(1e-5))*5.5555556,vec3(contrast*.4545));
 	float y=dot(c,vec3(.2126,.7152,.0722));
 	c=mix(vec3(y),c,.94*saturation);
 	float cold=1.-smoothstep(.03,.42,y);
@@ -132,12 +151,14 @@ void fragment(){
 	c+=cold*vec3(.006,.007,.009);
 	c*=mix(vec3(1.),light_tint,hot*mix(1.,.6,grade));
 	c*=1.-vignette*smoothstep(.02,.62,rr*1.25);
-	float skin=exp(-17.*dist)*smoothstep(.01,.43,shear);
-	float arc=rift*(.42+.5*crack)+skin*.95;
-	c+=vec3(.30,.70,.95)*arc;
-	c+=.089*slip*vec3(.30,.70,1.0);
-	float bleach=max(after_light,smoothstep(.74,1.03,shear));
-	c=mix(c,vec3(.91,.958,.986),bleach);
+	if(shear>.0001||after_light>.0001){
+		float skin=exp(-17.*dist)*smoothstep(.01,.43,shear);
+		float arc=rift*(.42+.5*crack)+skin*.95;
+		c+=vec3(.30,.70,.95)*arc;
+		c+=.089*slip*vec3(.30,.70,1.0);
+		float bleach=max(after_light,smoothstep(.74,1.03,shear));
+		c=mix(c,vec3(.91,.958,.986),bleach);
+	}
 	// Grain sits in the middle tones, two pixels wide on a large screen.
 	float g=noise(floor(uv*VIEWPORT_SIZE/max(1.,unit*1.2))+floor(clock*24.)*7.31)-.5;
 	c+=g*.022*(1.-smoothstep(.45,1.,y))*smoothstep(.0,.12,y);

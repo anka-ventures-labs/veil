@@ -19,7 +19,7 @@ func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 	var bodies := {}
 	for stone: Array in laid:
 		var at: Transform3D = stone[0]
-		if not hulls.has(stone[1]): hulls[stone[1]] = mesh(stone[1]).create_convex_shape(true, true).points
+		if not hulls.has(stone[1]): hulls[stone[1]] = _kinds[stone[1]].hull
 		var cell := Vector2i(floori(at.origin.x / CELL), floori(at.origin.z / CELL))
 		if not bodies.has(cell):
 			var body := StaticBody3D.new()

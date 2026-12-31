@@ -66,6 +66,10 @@ var _clock := 0.0
 var _cut := 0
 var _air_colour := Color.WHITE
 var _cinema
+var _reproj := true
+var _last_focal := -1.0
+var _last_aperture := -1.0
+static var _soft_dot: GradientTexture2D
 
 
 ## The pane every graded scene is seen through. It lies before everything that
@@ -82,6 +86,7 @@ static func pane(camera: Camera3D, quality: String) -> MeshInstance3D:
 	glass.material_override = made
 	glass.ignore_occlusion_culling = true
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	glass.extra_cull_margin = 10.0
 	glass.position.z = -0.4
 	camera.add_child(glass)
@@ -109,11 +114,13 @@ func setup(cinema, wanted: Variant, lens := true) -> void:
 		_screen = pane(_camera, quality)
 		material = _screen.material_override
 		grade(material)
+		material.set_shader_parameter("grade", 1.0)
 	_env = cinema._set.environment if cinema._set else (game.world.daylight.environment if game.world.get("daylight") else null)
 	if game.world.get("daylight"): _sun = game.world.daylight.rig.sun
 	var forward := RenderingServer.get_current_rendering_method() == "forward_plus" and quality != "Low"
 	if _env and forward:
 		for key: String in KEPT: _was[key] = _env.get(key)
+		_reproj = bool(_env.volumetric_fog_temporal_reprojection_enabled)
 		_was.sun = _sun.light_volumetric_fog_energy if _sun else 1.0
 		_env.ssao_enabled = true
 		_env.ssao_light_affect = 0.12
@@ -197,8 +204,11 @@ static func _thin(shot: Dictionary) -> float:
 func look(point: Vector3, dt: float) -> void:
 	_clock += dt
 	if _was.has("volumetric_fog_enabled"):
-		_env.volumetric_fog_temporal_reprojection_enabled = _cut <= 0
-		_cut -= 1
+		var want_reproj := _cut <= 0
+		if want_reproj != _reproj:
+			_reproj = want_reproj
+			_env.volumetric_fog_temporal_reprojection_enabled = want_reproj
+		if _cut > 0: _cut -= 1
 	if _air: _air.global_position = _camera.global_position - _camera.global_basis.z * float(_air.get_meta("ahead"))
 	if _wall:
 		_wall.global_position = _camera.global_position * Vector3(1, 0, 1) + _wall.global_basis.z * -760.0 + Vector3.UP * (_camera.global_position.y - 30.0)
@@ -208,10 +218,14 @@ func look(point: Vector3, dt: float) -> void:
 	var d := _camera.global_position.distance_to(point)
 	# An open lens close to a face, stopped down as the picture widens.
 	var iris := lerpf(0.92, 0.10, smoothstep(1.6, 11.0, d)) * float(mood.get("iris", 1.0))
-	iris *= clampf(36.0 / _camera.fov, 0.6, 1.25)
-	material.set_shader_parameter("focal", maxf(0.2, d - 0.06))
-	material.set_shader_parameter("aperture", clampf(iris, 0.0, 1.0))
-	material.set_shader_parameter("grade", 1.0)
+	iris = clampf(iris * clampf(36.0 / _camera.fov, 0.6, 1.25), 0.0, 1.0)
+	var focal := maxf(0.2, d - 0.06)
+	if absf(focal - _last_focal) > 0.0005:
+		_last_focal = focal
+		material.set_shader_parameter("focal", focal)
+	if absf(iris - _last_aperture) > 0.0005:
+		_last_aperture = iris
+		material.set_shader_parameter("aperture", iris)
 	material.set_shader_parameter("clock", _clock)
 
 
@@ -228,6 +242,7 @@ func close() -> void:
 # ----------------------------------------------------------------- the air
 
 func _soft() -> GradientTexture2D:
+	if _soft_dot: return _soft_dot
 	var dot := GradientTexture2D.new()
 	dot.width = 48
 	dot.height = 48
@@ -239,6 +254,7 @@ func _soft() -> GradientTexture2D:
 	g.set_color(1, Color(1, 1, 1, 0))
 	g.add_point(0.45, Color(1, 1, 1, 0.42))
 	dot.gradient = g
+	_soft_dot = dot
 	return dot
 
 
@@ -310,6 +326,7 @@ func _raise(cinema) -> void:
 	_wall.mesh = cliff
 	_wall.material_override = _front
 	_wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wall.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_wall.ignore_occlusion_culling = true
 	add_child(_wall)
 	_wall.global_basis = Basis(Vector3.UP, cinema._frame.basis.get_euler().y + deg_to_rad(float(mood.get("bearing", 0.0))))
