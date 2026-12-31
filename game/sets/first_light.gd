@@ -103,7 +103,7 @@ func setup(unit:Node) -> void:
 			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
 		if tag=="zhou" or (tag=="lan" and _scene=="found"):
 			_sleeves[tag]=p._near[0].mesh
-			Squad.cuffs(p,true,true)
+			Squad.cuffs(p,true,true,.074 if tag=="zhou" else .055)
 		p.perform=_face.bind(tag)
 		p.seat=_sit.bind(tag)
 		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}

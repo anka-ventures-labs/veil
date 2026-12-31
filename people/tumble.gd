@@ -24,6 +24,8 @@ var drift:=Vector3.ZERO
 var support
 ## Where somebody stands whom he falls against and not through, or INF.
 var beside := Vector3.INF
+## Let down and not struck: he goes slack at full length, not in a heap.
+var slack := false
 ## What moves less for the same blow.
 const HEAVY := [3.0, 3.0, 1.5, 1.2, 1.6, 1.6, 0.7, 0.7, 0.5, 0.5, 2.2, 2.2, 1.3, 1.3, 0.8, 0.8]
 const STICKS := [[P, C], [C, N], [N, H], [SL, SR], [C, SL], [C, SR], [N, SL], [N, SR], [P, HL], [P, HR], [HL, HR], [C, HL], [C, HR], [SL, HR], [SR, HL], [SL, HL], [SR, HR], [P, SL], [P, SR],
@@ -93,6 +95,8 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 		v = v.limit_length(14.0 * STEP)
 		was[i] = at[i]
 		at[i] += v + Vector3(0, -9.8 * STEP * STEP, 0)
+	# Hips and knees open while he sinks, and never all at once.
+	var open := smoothstep(0.1, 1.1, time) if slack else 0.0
 	for k in TURNS:
 		for s in STICKS.size():
 			var a: int = STICKS[s][0]
@@ -103,6 +107,8 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 			if fitted:
 				if s[0] in [SL, SR]: separation = .166
 				if s[0] in [HL, HR]: separation = .261
+				if s[0] in [KL, KR] and s[1] == C: separation = lerpf(.40, (_long[11] + _long[23]) * .87, open)
+				if s[1] in [AL, AR] and s[0] in [HL, HR]: separation = lerpf(.261, (_long[23] + _long[25]) * .8, open)
 			if at[s[0]].distance_to(at[s[1]]) < separation: _hold(s[0], s[1], separation)
 		if fitted:
 			for s: Array in CLEAR:
@@ -115,11 +121,11 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 	for i in at.size():
 		if beside != Vector3.INF:
 			var off := (at[i] - beside) * Vector3(1, 0, 1)
-			if off.length() < 0.36 and off.length() > 0.001: at[i] += off.normalized() * minf(0.36 - off.length(), 0.03)
+			if off.length() < 0.28 and off.length() > 0.001: at[i] += off.normalized() * minf(0.28 - off.length(), 0.03)
 		_meet(i, space)
 		most = maxf(most, at[i].distance_to(was[i]) / STEP)
 	_quiet = _quiet + STEP if most < STILL * 6.0 and time > 0.5 else 0.0
-	if _quiet > 0.35 or time > MOST: done = true
+	if (_quiet > 0.35 and (not slack or open >= 1.0)) or time > MOST: done = true
 
 
 func _hold(a: int, b: int, long: float) -> void:
@@ -262,9 +268,12 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 		bones.set_bone_pose_rotation(_id[row[1]], high)
 		bones.set_bone_pose_rotation(_id[row[2]], low)
 		bones.set_bone_pose_rotation(_id[row[3]], Quaternion(Vector3.RIGHT, 0.45))
+		# Cloth goes with a shin that lies, and does not stand up with one that
+		# points into the air.
+		var falls := 1.0 - smoothstep(0.1, 0.6, p[row[2]].direction_to(p[row[3]]).dot(up))
 		for cloth: Array in [["F", 0.9], ["B", 0.7]]:
 			bones.set_bone_pose_rotation(bones.find_bone("Skirt " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(high, cloth[1]))
-			bones.set_bone_pose_rotation(bones.find_bone("Hem " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(low, cloth[1]))
+			bones.set_bone_pose_rotation(bones.find_bone("Hem " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(low, cloth[1] * falls))
 
 
 ## A cloak falls along the back, and past the hips onto the ground. Kept as it

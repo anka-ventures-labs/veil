@@ -441,10 +441,12 @@ func go_down(dead: bool, push: Vector3) -> void:
 		thrown = true
 		let_down = true
 		var off: Vector3 = (global_position - game.player.global_position) * Vector3(1, 0, 1)
-		push = off.normalized() if off.length() < 1.2 and off.length() > 0.01 else push.normalized()
-	if thrown and is_inside_tree() and away < TUMBLES: person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
+		push = person.way_down(off if off.length() < 1.2 and off.length() > 0.01 else push)
+	if thrown and is_inside_tree() and away < TUMBLES: person.tumble(push * (2.4 if let_down else 1.5), struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
 	else: person.fall(push)
-	if let_down and person._tumble: person._tumble.beside = game.player.global_position
+	if let_down and person._tumble:
+		person._tumble.beside = game.player.global_position
+		person._tumble.slack = true
 	struck_on = Vector3.INF
 	game.bodies.add(self)
 

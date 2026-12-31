@@ -666,15 +666,27 @@ func _rough(clip: String) -> bool:
 	if clip.begins_with("fall_front"): way = -way
 	elif clip.begins_with("fall_right"): way = global_basis.x
 	elif clip.begins_with("fall_left"): way = -global_basis.x
+	return not _lies_level(way)
+
+
+## The way nearest to `push` in which there is level ground to come to lie on.
+func way_down(push: Vector3) -> Vector3:
+	var way := (push * Vector3(1, 0, 1)).normalized()
+	for turn: float in [0.0, 0.8, -0.8, 1.57, -1.57]:
+		if _lies_level(way.rotated(Vector3.UP, turn)): return way.rotated(Vector3.UP, turn)
+	return way
+
+
+func _lies_level(way: Vector3) -> bool:
 	var space := get_world_3d().direct_space_state
 	var at := global_position
 	for high: float in [0.25, 0.7]:
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * high, at + Vector3.UP * high + way * 1.95, 1)): return true
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * high, at + Vector3.UP * high + way * 1.95, 1)): return false
 	var side := way.cross(Vector3.UP) * 0.3
 	for off: Vector3 in [Vector3.ZERO, way * 0.45, way * 0.9 + side, way * 0.9 - side, way * 1.35, way * 1.75]:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + off + Vector3.UP * 0.6, at + off - Vector3.UP * 0.6, 1))
-		if hit.is_empty() or absf(hit.position.y - at.y) > 0.075: return true
-	return false
+		if hit.is_empty() or absf(hit.position.y - at.y) > 0.075: return false
+	return true
 
 
 ## From the pose he has now, down onto whatever is under him.

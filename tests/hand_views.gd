@@ -19,6 +19,9 @@ func _begin() -> void:
 	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	root.add_child(screen)
 	game = load("res://main.tscn").instantiate()
+	if not game.has_method("open"): # a script did not load
+		quit(1)
+		return
 	game.greybox = not "world" in args
 	game.testing = true
 	screen.add_child(game)

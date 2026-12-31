@@ -168,7 +168,7 @@ static func _outside(p: Node3D, side: String, thing: Dictionary, how: float) -> 
 	var tip := s.get_bone_rest(id + 2).origin.normalized() * .024
 	var best := how
 	var most := -INF
-	while how > -.6:
+	while how > (.0 if thing.kind == 0 else -.3):
 		_thumb(p, side, how)
 		var one: Vector3 = to * s.get_bone_global_pose(id + 1).origin
 		var two: Vector3 = to * s.get_bone_global_pose(id + 2).origin
