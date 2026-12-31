@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — The opening filmed in the real world
+
+The coordinator filmed `found` and `wake` again with `world` (`tests/scene_film.gd -- world found wake`): without it the farmhouse is a bare room, since the walls belong to the town. Film scenes that stand in the town with `world`. The four `.uid` notes that Godot made for the new menu files are in the repository now. No fence timeouts; every shot looked at.
+
 ## 2026-12-31 — The wall is a moment, Eli calls every name, and cards say who is who
 
 After the owner had watched the films. The opening has 49 lines now (74 with Act V); 16 are new or new read (`game/sets/lines`), all from the final recordings; `clock` and `nowhere` are the second readings (`take` in `CUT`).
