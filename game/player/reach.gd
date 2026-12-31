@@ -621,7 +621,9 @@ func _offers() -> Array[Dictionary]:
 		if _close(top, at): out.append({"label": "Climb down", "act": p.take_ladder.bind(l), "at": top + low})
 	for d: Dictionary in game.doors.near(at, 3.4):
 		if game.doors.can_open(d, at): out.append({"label": "Shut the gate" if d.want > 0.5 else "Open the gate", "act": game.doors.use.bind(d), "at": d.at + low, "weight": 1.2})
-		elif game.doors.has_lock(d): out.append({"label": "Pick the lock" if game.missions.needs_lesson("lock").is_empty() else "Locked", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
+		elif game.doors.has_lock(d):
+			if game.doors._story_locked(d): out.append({"label": "Locked", "act": func() -> void: game.cues.play("refuse"), "at": d.at + low, "weight": 1.2})
+			else: out.append({"label": "Pick the lock" if game.missions.needs_lesson("lock").is_empty() else "Locked", "act": game.doors.pick.bind(d), "at": d.at + low, "weight": 1.2})
 		else:
 			var message := "Barred from inside"
 			if not game.doors.sealed(d) and game.doors._night() and game.doors._keeps_hours(d):

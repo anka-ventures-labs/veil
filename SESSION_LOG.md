@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Open Meng's real cell door and story-unlocked doors
+
+`game/doors.gd`, `game/player/reach.gd`, `tests/game_act3.gd`: `the_cells` step `cell` ("Open the cell") only set `meng.freed` and played `cue door`, leaving the real `prison_2` door in Last Well shut and locked at night so `reach.gd` offered "Pick the lock" and `can_reach` blocked speaking to Captain Meng. `doors.gd` now tracks story-opened doors (`STORY_OPEN` for `border/prison_2` on `meng.freed`), unlocks and swings the real door open on mission step / tick / save-load (`setup`, `unpack`, `tick`, `can_open`), and keeps it closed and non-pickable beforehand. Also fixed two matching story-door mismatches found in the audit: Yunjing's `hideout` (`tag == "shelter"`, Act IV Lu's store) no longer locks at night in `_keeps_hours`, and Lingzhou's `palace_gate` (Act V `night_tea`) lets a servant with `zhao.ill` open it at night. Added checks in `tests/game_act3.gd` `_cell` verifying the real door opens, "Pick the lock" is gone, and the door stays open after a mid-mission save/reload (`_cell` in `PLACE=world`: 14 held, 0 failed).
+
 ## 2026-12-31 — Checks show why a long suite failed
 
 `tests/check.sh` printed only the first 200 lines of a suite, so `ways` failed in the real town without a word about where. After those lines it now also prints the late failures and the count of a suite that did not pass. `.github/workflows/checks.yml` plays `ways` in a part of its own, `city 5`, beside the others instead of after them.
