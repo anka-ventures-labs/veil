@@ -176,14 +176,12 @@ def prune_unused_props(copy):
 
 
 def prune_web_unused(copy):
-    """Drop duplicate textures (f19_relief == f25_relief) and desktop-only far
-    proxies (art/far/plain.*) that Web builds never read."""
+    """Drop byte-identical duplicate textures (f19_relief == f25_relief, redirected
+    in people/stock.gd). Keep art/far/plain.* because Capital uses plain_from=150."""
     removed = 0
     invalidated = 0
     targets = [
         copy / "art" / "people" / "heads" / "f19_relief.webp",
-        copy / "art" / "far" / "plain.bin",
-        copy / "art" / "far" / "plain.json",
     ]
     for asset in targets:
         imp = Path(f"{asset}.import")

@@ -1,5 +1,19 @@
 # Session log
 
+## 2027-01-01 — Keep Capital `art/far/plain.*` and region `ways.json`/`horizon.json` accessible after pack eviction (`perf/neon-cuts`)
+
+Caught by end-to-end Web travel verification (Lingzhou → Border → Lingzhou → Capital → Lingzhou):
+
+- **Restored `art/far/plain.{bin,json}` for Capital (`tools/lighter.py`, `tools/web/regions.mjs`):**
+  Capital uses `plain_from = 150` (`places/capital/place.json`), so `world/city.gd:_plainly()`
+  reads `res://art/far/plain.{json,bin}`. Stopped pruning `art/far/plain.*` in
+  `tools/lighter.py` and routed both files into the deferred `capital` volume.
+- **Kept `art/{border,capital}/{ways,horizon}.json` in `index` (`tools/web/regions.mjs`):**
+  `ui/minimap.gd:_build()` reads `country.ways()` on the first HUD frame after travel
+  completes (after `evict_world_packs()` unlinks `/tmp/veil-{border,capital}.pck`).
+  Keeping those small JSON files (~25 KiB) in `index` eliminates the post-eviction
+  `FileAccessPack` read errors on Border and Capital arrival.
+
 ## 2027-01-01 — Night market CPU, country Web occlusion and behind-camera rig culling (`perf/neon-cuts`)
 
 - **Country terrain Web occlusion (`world/country.gd`, `world/city.gd`, `world/world.gd`):**
