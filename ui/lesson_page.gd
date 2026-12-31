@@ -232,5 +232,5 @@ func _card(r: Dictionary, o: Vector2, w: float, end: float) -> void:
 	used_bottom=y
 	b.detail_end(y, end)
 	if b._detail_top > 0.:
-		b.draw_rect(Rect2(o.x - 10.,f.position.y+84.,w+16.,o.y-f.position.y-86.),Color("101d23"))
+		b.draw_rect(Rect2(o.x - 10., 0, w + 16., o.y - 2.), Color("101d23"))
 	clipped=y>end+1. and b._detail_max == 0.

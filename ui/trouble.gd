@@ -71,7 +71,7 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 	hud.txt(at + Vector2(16, 33), "WANTED" if heat.level > 1 else "SUSPECTED", 17, c, hud.BOLD)
 	var reason: String = heat.words if not heat.seen or heat.get("why", "") == "" else heat.why
 	if game.fight.hot() and is_instance_valid(game.fight.cue): reason = "Under attack. Guard or get clear."
-	hud.txt(at + Vector2(16, 60), reason, 15, hud.PAPER, hud.BOLD)
+	hud.txt(at + Vector2(16, 60), hud.fit_label(reason, wide - 32, 15) if Controls.touch else reason, 15, hud.PAPER, hud.BOLD)
 	if heat.left > 0.0:
 		var bar := Rect2(at + Vector2(16, 72), Vector2(wide - 32, 5))
 		hud.draw_rect(bar, Color(1, 1, 1, 0.14))

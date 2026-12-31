@@ -58,12 +58,19 @@ their own, smaller set of choices.
 - **Map.** Drag, use WASD or move the left stick. Zoom at the pointer with the
   wheel, use + and −, pinch or use the triggers. Search with /, X or a tap.
   Arrow keys or the D-pad browse results and filters. Enter or A jumps to the
-  selected result. Click, tap, Space or R3 marks a spot. Delete, L3 or Clear
-  marker goes back to the mission. Travel opens the existing journey picker
+  selected result. Click, tap, Space or R3 marks a spot. Delete or Clear
+  marker goes back to the mission. Tab, L3 or the close button folds the
+  search panel away. L or Legend reveals the symbols. With the list folded,
+  D-pad up opens the legend and Down clears the marker. Field lists nearby
+  cover, drums and ladders. Searching for them works in All too. Equal names
+  share one result at the nearest known position. Travel opens the existing journey picker
   with T, Y or a tap. The same stops, costs and refusals apply.
 - **Missions.** Active includes the followed mission and work already underway.
   Available lists other eligible missions still at their first step. The
   engine starts these automatically. Done is the journal of completed work.
+  A tick marks each finished step. The next stop shows the current objective,
+  the district and the person if already met. Only explicit, unconditional
+  coin payouts appear. Choices with a possible deduction omit the amount.
   Choose a way by number, with Y or by selecting its button. Show on map
   follows the current step, accounting for the chosen way, hours and travel.
 - **Inventory.** Tab, X or a category name changes category. Select a tile to
@@ -71,7 +78,7 @@ their own, smaller set of choices.
   drops a droppable weapon. P, R3 or the slot button makes a blade, grenade
   or lure first in its existing sector. Repeated presses still cycle through
   owned items. The preference is per machine.
-- **People.** Names appear after meeting someone or forming a bond. A still
+- **People.** You holds the player’s standing, fear and renown. Other names appear after meeting someone or forming a bond. A still
   portrait uses the actor's role and seed. The dossier lists regard, known
   interests, recent conversation and relevant business. Show on map follows
   the person while present. Targets keeps the evidence for each known case.
@@ -89,7 +96,18 @@ their own, smaller set of choices.
   fields and require no migration.
 - **HUD.** The minimap moves above the left thumb on touch screens. Nearby
   speech wraps on a dark plate. Settings offers HUD and subtitle sizes under
-  Help on the screen. Sound and words keeps the subtitle switch.
+  Help on the screen. Sound and words keeps the subtitle switch. The district
+  name has its own shade, a fight suppresses waypoint notices and touch
+  lessons take precedence over notices.
+
+The full map opens at street level on the player. Returning to a tab without
+walking away keeps its view. The map temporarily disables the 3D viewport
+underneath its opaque surface. Every exit restores the previous drawing mode.
+Label placement reserves the floating panels, icons and the full ascent and
+descent of each name. On touch, tap a tab or swipe a list directly. At
+844×390 the landscape canvas uses at least 25 design points for type and
+92 for touch targets in the hub. For longer descriptions use the wheel,
+Page Up / Page Down, the right stick or a vertical swipe in the detail column.
 
 `ui/interface.gd` owns navigation and the selected row. `ui/book.gd` snapshots
 searchable entries on map entry and retains the clipped ground drawing until

@@ -22,7 +22,7 @@ The map takes a single discovery snapshot per visit. Search lists known places, 
 
 All · Places · People · Missions · Services · Search the map · Clear marker · Travel · lookout · Hiding place · Hay · Hiding place · Barrel · Space · Del · OK
 
-WASD   Pan · + / −   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   Clear · Drag to move · Pinch to zoom · Tap to mark
+WASD   Pan · + / −   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   List · Drag to move · Pinch to zoom · Tap to mark
 
 ## Missions, People and Inventory
 
@@ -86,6 +86,4 @@ keeps How the wards think of you, Feared and Known. Missions uses Next stop
 and Reward · %d coins. Phone controls use Tap an action, then use a keyboard,
 mouse or gamepad.
 
-A desktop Medium comparison against 6ec4853 is underway with the same
-1080p SubViewport and frame timing harness on both branches. The compatibility
-run on this Mac reports compressed texture conversion and instance limits.
+Longer missions use Earlier steps for the checked history below the current goal.

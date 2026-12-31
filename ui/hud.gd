@@ -98,6 +98,10 @@ func _ready() -> void:
 	set_process(visible)
 
 
+func pt(size_: float) -> int:
+	return maxi(25, super.pt(size_)) if Controls.touch else super.pt(size_)
+
+
 func scale_text() -> float:
 	return clampf(super.scale_text() * float(game.settings.of("hud_size")), .85, 1.35)
 
@@ -570,7 +574,7 @@ func _distance_wide(metres: float, up: float, size_: float) -> float:
 
 ## Something as wide as this at the usual size of the words, a little wider with larger ones.
 func _grown(wide: float) -> float:
-	return wide * lerpf(1.0, scale_text(), 0.35)
+	return maxf(wide * lerpf(1.0, scale_text(), 0.35), 468. if Controls.touch else 0.)
 
 
 ## How wide a thing in the middle may be and still stand clear of the tracker.
@@ -1448,7 +1452,7 @@ func _objective() -> void:
 		var under_way_n: int = game.missions.under_way().size()
 		var early: bool = row_id != "" and game.missions.opens_in(row_id) > 0.0
 		if early: help = "{wait} Wait until %s" % clock(step.open[0]) + (". Or do another mission first." if under_way_n > 1 else "")
-		var others: int = under_way_n - 1
+		var others: int = 0 if Controls.touch else under_way_n - 1
 		var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") and not step.mark.has("tag") else [0, 0]
 		var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 		_obj_cache = {"way": way, "ways": ways, "help": help, "text": text, "clock": clock_, "early": early, "others": others, "left": left, "high": high, "title": row.title.to_upper() if row_id != "" else ""}
@@ -1474,7 +1478,7 @@ func _objective() -> void:
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
 	if row_id != "":
-		txt(Vector2(x + 18, y), _obj_cache.title, 13, GOLD, BOLD)
+		txt(Vector2(x + 18, y), fit_label(_obj_cache.title, wide - 34, 13) if Controls.touch else _obj_cache.title, 13, GOLD, BOLD)
 		y += 10
 		if way != "":
 			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)

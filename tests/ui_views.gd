@@ -53,6 +53,34 @@ func _begin() -> void:
 			if tab == "people":
 				game.ui.book.at = 1
 			await capture(tab)
+	# Keep the extra phone examples together with the three main sizes.
+	if only.is_empty() or "examples" in only:
+		var full_matrix := not phone
+		phone = true
+		game.open_book(2)
+		game.ui.book.at = 0
+		await capture("standing")
+		game.open_book(0)
+		var book: Control = game.ui.book
+		for level: float in [.34, .65, 1., 1.45, 2., 2.8, 3.65, 4.5, 6.]:
+			book.zoom = level
+			book.queue_redraw()
+			await process_frame
+			await process_frame
+			for i in book._label_boxes.size():
+				for k in i: assert(not book._label_boxes[i].intersects(book._label_boxes[k]))
+		book.zoom = 1.15
+		if book.panel_open: book.toggle_panel()
+		await capture("town")
+		book.toggle_legend()
+		await capture("legend")
+		book.toggle_legend()
+		book.set_filter(5)
+		await capture("field")
+		phone = not full_matrix
+	if not only.is_empty() and not only.any(func(a: String) -> bool: return a in ["play", "combat", "dialogue", "scene"]):
+		await _finish()
+		return
 	game.open("")
 	game.guide.pin(-46, 14)
 	game.note("Your waypoint is marked.")
@@ -96,7 +124,7 @@ func capture(label: String) -> void:
 	var sizes := [Vector2i(1280,720), Vector2i(1920,1080), Vector2i(844,390)]
 	if phone: sizes = [Vector2i(844,390)]
 	if "wide" in OS.get_cmdline_user_args(): sizes = [Vector2i(2560,1440), Vector2i(2520,1080)]
-	if not only.is_empty() and not label in only: return
+	if not only.is_empty() and not label in only and not ("examples" in only and label in ["standing", "town", "legend", "field"]): return
 	for dim: Vector2i in sizes:
 		screen.size = dim
 		screen.size_2d_override = Vector2i(roundi(810. * dim.x / dim.y), 810)
@@ -110,6 +138,13 @@ func capture(label: String) -> void:
 		for i in (5 if label in ["people","play","combat","dialogue","scene"] else 3):
 			await process_frame
 			RenderingServer.force_draw(false)
+		if label == "map":
+			var labels: Array = game.ui.book._label_boxes
+			for i in labels.size():
+				for k in i: assert(not labels[i].intersects(labels[k]))
+		if dim.x == 844 and game.ui.tab >= 0:
+			for rect: Rect2 in game.ui.tabs + game.ui.current()._boxes:
+				assert(minf(rect.size.x, rect.size.y) >= 92., label + " has a small touch target")
 		var image := screen.get_texture().get_image()
 		image.save_jpg("%s/%d-%s.jpg" % [out, dim.x, label], .47)
 		print(dim.x, " ", label, " ", game.page)

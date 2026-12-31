@@ -55,6 +55,7 @@ var _detail_key := ""
 var scroll_axis := 0.
 var filter := 0
 var _catalog: Array = []
+var _contacts := {}
 var _filters: Array[Rect2] = []
 var _clear := Rect2()
 var _first := 0
@@ -247,6 +248,9 @@ func _enter_leaf() -> void:
 			_discovery = discovery
 			_ground.queue_redraw()
 		_catalog = index()
+		_contacts.clear()
+		for row: Array in _catalog:
+			if row[3] == 2 and not business(row[4], row[0]).is_empty(): _contacts[row[4]] = row
 		seek(false)
 	_down = Vector2.INF
 	_boxes.clear()
@@ -341,7 +345,8 @@ func choose() -> void:
 		_type_letter(_letter)
 		return
 	if leaf == 0:
-		if not panel_open: mark_centre()
+		if legend_open: toggle_legend()
+		elif not panel_open: mark_centre()
 		else: _go_to(pick)
 		return
 	if leaf == Manual.PAGE:
@@ -526,16 +531,17 @@ func _look_up() -> void:
 		if ask == "" and row[3] == 5 and filter != 5: continue
 		if ask != "" and ask not in title and ask not in row[1].to_lower(): continue
 		var distance: float = row[2].distance_to(me)
-		if best.has(title) and best[title][2].distance_to(me) <= distance: continue
 		var priority := 6
 		match row[3]:
 			3: priority = 0 if row[4] == tracked else 1
-			2: priority = 2 if not business(row[4], row[0]).is_empty() else 6
+			2: priority = 2 if _contacts.has(row[4]) else 6
 			4: priority = 4 if row[1] == "travel" else 3
 			1: priority = 5
 		if ask != "": priority = 0 if title.begins_with(ask) else 1
+		var score := priority * 100000. + distance
+		if rank.has(title) and rank[title] <= score: continue
 		best[title] = row
-		rank[title] = priority * 100000. + distance
+		rank[title] = score
 	_finds = best.values()
 	_finds.sort_custom(func(a: Array, b: Array) -> bool: return rank[a[0].to_lower()] < rank[b[0].to_lower()])
 	pick = clampi(pick, 0, maxi(0, _finds.size() - 1))
@@ -752,7 +758,8 @@ func click(p: Vector2) -> void:
 		return
 	if leaf == 0:
 		if _panel_button.has_point(p):
-			toggle_panel()
+			if legend_open: toggle_legend()
+			else: toggle_panel()
 			return
 		if _legend_button.has_point(p):
 			toggle_legend()
@@ -920,6 +927,8 @@ func _city(f: Rect2) -> void:
 	if legend_open:
 		_search.hide()
 		txt(o + Vector2(24, h * .68), "Map symbols", 25, GOLD, SERIF)
+		_chip(Rect2(o.x + wide - h, o.y, h, h), "×")
+		_panel_button = Rect2(o.x + wide - h, o.y, h, h)
 		_legend(o + Vector2(32, h + 32), wide - 54.)
 		return
 	_chip(_panel_button, "×" if panel_open else "Search map")
@@ -1138,7 +1147,15 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			draw_circle(q, 10, Color("27735b") if is_trader else Color("ab3927"))
 			_sign(q, 10.0)
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
-			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
+			if not phone_hub(): txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
+	for id: String in _contacts:
+		var row: Array = _contacts[id]
+		var q := orig + Vector2(row[2].x, row[2].z) * scale_
+		if inner.has_point(q) and zoom >= 1.6:
+			draw_circle(q, 9., INK)
+			draw_circle(q, 6., JADE)
+			_sign(q, 9.)
+			_name(1., q, row[0], 17, JADE, BOLD, 13.)
 	for m: Dictionary in game.marks.of("perch"):
 		if state.found.has("perch " + str(m.id)):
 			var p: Vector3 = m.at
@@ -1417,8 +1434,11 @@ func _journal_leaf(f: Rect2) -> void:
 	_mission_tabs.clear()
 	_go_box = Rect2()
 	_show_box = Rect2()
+	var tab_x := o.x
 	for i in SECTIONS.size():
-		var box := Rect2(o + Vector2(i * (129 if phone_hub() else 99), 0), Vector2(124, 94) if phone_hub() else Vector2(95, 49))
+		var w: float = [98., 122., 166., 106.][i] if phone_hub() else 95.
+		var box := Rect2(tab_x, o.y, w, 94 if phone_hub() else 49)
+		tab_x += w + 5
 		_mission_tabs.append(box)
 		_chip(box, SECTIONS[i], i == _section)
 	if rows.is_empty():
@@ -1439,7 +1459,8 @@ func _journal_leaf(f: Rect2) -> void:
 	y += passage(Vector2(x, y), row.title, wide, 40, PAPER, SERIF) + 8.
 	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 19, MUTE) + 20.
 	var progress: int = row.steps.size() if done else int(game.state.missions.at.get(row.id, 0))
-	for i in progress:
+	var first := 0 if done else maxi(0, progress - 2)
+	for i in range(first, progress):
 		var line: String = game.missions.said(row.steps[i].text)
 		draw_polyline(PackedVector2Array([Vector2(x, y + 13), Vector2(x + 7, y + 20), Vector2(x + 21, y + 4)]), JADE, 3., true)
 		y += rich(Vector2(x + 36, y), line, wide - 36., 18, MUTE) + 8.
@@ -1454,7 +1475,7 @@ func _journal_leaf(f: Rect2) -> void:
 			y += rich(Vector2(x + 36, y), game.missions.said(step.help), wide - 36, 18, MUTE) + 12
 		if to != null:
 			var card := Rect2(x, y + 5, wide, 134 if phone_hub() else 142)
-			_preview(card, to, step.get("mark", {}))
+			_preview(card, to, step)
 			y = card.end.y + 14
 		var tracked: bool = game.missions.followed().get("id", "") == row.id and game.state.tracked == ""
 		var h := 94 if phone_hub() else 52
@@ -1469,6 +1490,11 @@ func _journal_leaf(f: Rect2) -> void:
 			if not _ways.is_empty(): y = _ways[-1][0].end.y + 12
 	var reward := reward_text(row)
 	if reward != "": y += passage(Vector2(x, y), reward, wide, 18, JADE, BOLD)
+	if first > 0:
+		y += passage(Vector2(x, y), "Earlier steps", wide, 19, GOLD, BOLD) + 8
+		for i in first:
+			draw_polyline(PackedVector2Array([Vector2(x, y + 13), Vector2(x + 7, y + 20), Vector2(x + 21, y + 4)]), JADE, 3., true)
+			y += rich(Vector2(x + 36, y), game.missions.said(row.steps[i].text), wide - 36., 18, MUTE) + 8.
 	detail_end(y, f.end.y - (24 if phone_hub() else 66))
 
 
@@ -1482,7 +1508,7 @@ func reward_text(row: Dictionary) -> String:
 	return "Reward   ·   %d coins" % count if count > 0 else ""
 
 
-func _preview(card: Rect2, to: Vector3, mark: Dictionary) -> void:
+func _preview(card: Rect2, to: Vector3, step: Dictionary) -> void:
 	draw_rect(card, Color("203238"))
 	var map := Rect2(card.position, Vector2(card.size.x * .42, card.size.y))
 	draw_rect(map, Color("16272d"))
@@ -1498,9 +1524,10 @@ func _preview(card: Rect2, to: Vector3, mark: Dictionary) -> void:
 		if corners.size() == 4: draw_colored_polygon(corners, building.hue if state_known(building.ward) else Color("354449"))
 	diamond(map.get_center(), 15, INK, true)
 	diamond(map.get_center(), 11, GOLD, true)
-	var who: String = mark.get("who", "")
+	var who: String = step.get("mark", {}).get("who", "")
 	var person: Dictionary = game.story.people.get(who, {})
-	var name_: String = person.get("name", "") if game.state.know(who + ".met") or game.state.bonds.has(who) else ""
+	var name_: String = person.get("name", "")
+	if not (game.state.know(who + ".met") or game.state.bonds.has(who) or name_ in step.get("text", "")): name_ = ""
 	var loc: String = game.world.district(to)
 	var start := Vector2(map.end.x + 24., card.position.y + 22.)
 	var room := card.size.x - map.size.x - 44.

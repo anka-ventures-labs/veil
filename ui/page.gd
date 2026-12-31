@@ -43,6 +43,11 @@ var _draw_leaf := -1
 var art: Control = Artifact.new()
 
 
+func pt(size_: float) -> int:
+	if Controls.touch and kind in ["talk", "scene"]: return maxi(25, super.pt(size_))
+	return super.pt(size_)
+
+
 func _ready() -> void:
 	art.game = game
 	art.hide()
@@ -333,7 +338,7 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 		var heights: Array[float] = []
 		for r: Dictionary in rows:
 			var th := passage_high(r.label, wide - 38.0, 17, BOLD)
-			heights.append(maxf(pt(17) + 22.0, th + 16.0))
+			heights.append(maxf(94. if Controls.touch else pt(17) + 22.0, th + 16.0))
 		top = clampi(top, 0, maxi(0, rows.size() - 1))
 		if at < top: top = at
 		var cy := y
@@ -577,7 +582,7 @@ func _talk() -> void:
 	var half := wide * 0.5 - 66
 	var list_h := 0.0
 	for r: Dictionary in rows:
-		list_h += maxf(pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
+		list_h += maxf(94. if Controls.touch else pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
 		while speech > 16. and passage_high(said, half, speech) > 390.: speech -= 1.
 	var need := maxf(passage_high(said, half, speech), list_h)
 	var high := clampf(need + 128.0, 230.0, minf(528.0, size.y - 120.0))

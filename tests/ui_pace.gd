@@ -17,7 +17,7 @@ func _begin() -> void:
 	root.add_child(screen)
 	game = load("res://main.tscn").instantiate()
 	game.testing = true
-	game.greybox = false
+	game.greybox = "greybox" in OS.get_cmdline_user_args()
 	screen.add_child(game)
 	game.settings.change("quality", "Medium")
 	game.settings.apply(screen, game.world)
@@ -29,7 +29,7 @@ func _begin() -> void:
 	game.guide.pin(-46, 14)
 	await seconds(2.)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	print("UI PACE ", RenderingServer.get_current_rendering_method(), " ", screen.size, " ", game.settings.of("quality"))
+	print("UI PACE ", "greybox " if game.greybox else "city ", RenderingServer.get_current_rendering_method(), " ", screen.size, " ", game.settings.of("quality"))
 	await _sample("hud", _look)
 	game.open_book(0)
 	tick = 0
