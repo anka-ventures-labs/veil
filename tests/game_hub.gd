@@ -3,7 +3,7 @@ extends "res://tests/game_lab.gd"
 const Keys := preload("res://game/controls.gd")
 
 
-func press(word: String) -> void:
+func stroke_word(word: String) -> void:
 	var event := Keys.event(word)
 	event.pressed = true
 	game._unhandled_input(event)
@@ -18,21 +18,21 @@ func play() -> void:
 	game.open_book(0)
 	for i in 9:
 		check(ui.tab == i, "Tab %s" % ui.TABS[i], ui.tab)
-		press("key:69")
+		stroke_word("key:69")
 	check(ui.tab == 0, "Forward wrap")
-	press("pad:9")
+	stroke_word("pad:9")
 	check(ui.tab == 8, "Bumper wraps back")
-	press("pad:10")
+	stroke_word("pad:10")
 	check(ui.tab == 0, "Bumper wraps forward")
 	game.open_book(4)
 	game.story.learn("second_ledger")
 	game.open_book(4)
 	b.choose()
 	check(game.page == "read", "Opens artifact")
-	press("pad:1")
+	stroke_word("pad:1")
 	check(ui.tab == 4, "Returns to Papers")
 	game.open("")
-	press("key:4194305")
+	stroke_word("key:4194305")
 	check(ui.tab == 4, "Pause recalls the last tab")
 	game.state.found.clear()
 	game.state.missions.act = 1
@@ -76,3 +76,44 @@ func play() -> void:
 	game.open_book(0)
 	b.set_filter(3)
 	check(b._finds.any(func(row: Array) -> bool: return row[0] == game.missions.row("warm_room").title), "Active mission by title")
+	game.open("controls")
+	var page: Control = ui.page
+	Keys.pad = false
+	Keys.restore()
+	page.listen("reload")
+	stroke_word("key:69")
+	check(page.pending == "key:69" and Keys.hint("use") == "E", "Warn before moving an occupied key")
+	stroke_word(Keys.ESCAPE)
+	check(page.catching == "" and Keys.hint("use") == "E", "Escape cancels a conflict")
+	page.listen("reload")
+	stroke_word("key:69")
+	stroke_word("key:4194309")
+	check(Keys.hint("reload") == "E" and Keys.words("use", 0).is_empty(), "Confirm moves only that binding")
+	Keys.reset_action("use")
+	check(Keys.hint("use") == "E" and Keys.words("reload", 0).is_empty(), "Reset one reclaims its defaults")
+	Keys.restore()
+	Keys.rebind("pause", Keys.event("key:80"))
+	check(not Keys.rebind("use", Keys.event(Keys.ESCAPE)) and InputMap.event_is_action(Keys.event(Keys.ESCAPE), "pause"), "Escape is permanent")
+	Keys.rebind("jump", Keys.event("mouse:3"))
+	Keys.rebind("jump", Keys.event("pad:15"))
+	Keys.rebind("look_left", Keys.event("axis:0-"))
+	check(Keys.custom_look and InputMap.event_is_action(Keys.event("axis:0-"), "look_left"), "Controller look axis uses InputMap")
+	game.settings.write(Keys)
+	Keys.restore()
+	var loaded := preload("res://game/settings.gd").new()
+	loaded.read(Keys)
+	Keys.install()
+	Keys.pad = false
+	check(Keys.expand("Press {jump}") == "Press Middle mouse", "Mouse prompt survives a settings reload")
+	Keys.pad = true
+	check(Keys.hint("jump") == Keys.name_of("pad:15"), "Controller prompt survives a settings reload")
+	Keys.restore()
+	check(Keys.hint("jump") == "A" and not Keys.custom_look, "Reset all restores the default gamepad")
+	Keys.pad = false
+	check(Keys.hint("jump") == "Space", "Reset all restores the default keyboard")
+	game.open("bag")
+	var bag: Control = ui.bag
+	bag.at = bag.things().map(func(row: Dictionary) -> String: return row.icon).find("cracker")
+	bag.prefer()
+	check(game.wheel_item(7) == "cracker", "Preferred member of a shared slot")
+	game.open("")

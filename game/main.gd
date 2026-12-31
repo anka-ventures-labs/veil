@@ -535,7 +535,7 @@ func begin(data: Dictionary) -> void:
 	crowd = Crowd.new()
 	court = Court.new()
 	gossip = Gossip.new()
-	view = View.new()
+	view = InputView.new()
 	rifle = Rifle.new()
 	throwing = Throwing.new()
 	reach = Reach.new()
@@ -2201,7 +2201,7 @@ func _market_fight(after_fall := false) -> void:
 	if ring and _gauntlet: mode = "Market gauntlet"
 	if after_fall: return
 	elif ring: note(mode + "  ·  Endless  ·  %s  Fighting moves" % Controls.hint("help"))
-	else: note(mode + "  ·  Press Enter to restart")
+	else: note(mode + "  ·  " + ("Tap Again to restart" if Controls.touch else ("Press A to restart" if Controls.pad else "Press Enter to restart")))
 
 
 func _market_floor(nav_point: Vector3) -> Vector3:
@@ -2290,17 +2290,20 @@ func to_title() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if _closing or downloading: return
 	Controls.notice(e)
+	if page != "" and ui.page.visible and ui.page.catching != "":
+		ui.input(e)
+		return
 	if OS.has_feature("web") and page == "" and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
-	if e.is_action_pressed("fullscreen") and not OS.has_feature("web"):
+	if e.is_action_pressed("fullscreen") and page == "" and not OS.has_feature("web"):
 		settings.change("fullscreen", not settings.of("fullscreen"))
 		settings.apply(get_viewport(), null)
 		return
 	if page != "":
 		ui.input(e)
 		return
-	if sparring and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	if sparring and ((e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]) or (player.gone and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A)):
 		_market_fight()
 		return
 	if e is InputEventMouseMotion and wheel_up:
@@ -2958,3 +2961,21 @@ func close() -> void:
 	cues.stop()
 	await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+## View reads the original right stick directly before calling _by_keys.
+## With an edited stick, InputMap supplies all four directions there instead.
+class InputView extends View:
+	var _direct_stick := false
+
+	func tick(dt: float) -> void:
+		_direct_stick = Controls.custom_look
+		super.tick(dt)
+		_direct_stick = false
+
+	func turn(by: Vector2) -> void:
+		if not _direct_stick: super.turn(by)
+
+	func _by_keys(dt: float) -> void:
+		_direct_stick = false
+		super._by_keys(dt)

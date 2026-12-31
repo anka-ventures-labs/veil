@@ -584,7 +584,7 @@ func _pressure_round() -> void:
 	var shown := _show("tell", 1.1)
 	if remaining == 0 and not game.ring:
 		if not game.view.showing_finish():
-			txt(Vector2(size.x * 0.5, 62), "Enter   Fight again      %s   Results" % Controls.hint("pause"), 22, PAPER, BOLD, 1, true)
+			txt(Vector2(size.x * 0.5, 62), "%s   Fight again      %s   Results" % [("A" if Controls.pad else ("Again" if Controls.touch else "Enter")), Controls.hint("pause")], 22, PAPER, BOLD, 1, true)
 	elif shown > 0.0 and _was.has("tell") and (_was.tell_bad or _was.tell in ["Perfect", "Counter", "Perfect counter", "Perfect dodge", "Slipped the bolt", "Riposte"] or _was.tell.begins_with("Guard up")):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	elif game._weapon_room != "" and game.settings.of("strip") and remaining > 0:
@@ -725,7 +725,7 @@ func _weapon_hint(f: Node) -> String:
 			if not is_instance_valid(g) or not g.up(): continue
 			if not g._bare: return "%s   Grab his wrist" % Controls.hint("takedown")
 			if g.weapon_taken and game.blade(): return "%s   Strike with the %s" % [light, game.in_hand()]
-			return "Enter   Try again" if not game.ring else "Beat him to try again"
+			return ("A   Try again" if Controls.pad else ("Again   Try again" if Controls.touch else "Enter   Try again")) if not game.ring else "Beat him to try again"
 		return ""
 	if game.in_hand() != game._weapon_room:
 		return "%s   Choose %s" % [Controls.hint("wheel"), game._weapon_room]
@@ -1772,7 +1772,7 @@ func _wheel(mid: Vector2) -> void:
 		if own.size() > 1: for k in own.size(): draw_circle(at + Vector2((k - (own.size() - 1) * 0.5) * 11, 50), 3.2, Color(hue, 1.0 if own[k] == id else 0.35))
 	var id: String = game.wheel_item(pointed)
 	txt(mid + Vector2(0, 2), _WHEEL_NAMES[id], 21, PAPER, BOLD, 1, true)
-	txt(mid + Vector2(0, 26), "" if game.has_hand(id) and not pointed_more else ("mouse wheel: next" if pointed_more else "you have none"), 14, MUTE, BOLD, 1, true)
+	txt(mid + Vector2(0, 26), "" if game.has_hand(id) and not pointed_more else (Controls.hint("zoom_out") + "   Next" if pointed_more else "you have none"), 14, MUTE, BOLD, 1, true)
 
 
 func _keys_now(p: Node3D) -> Array:

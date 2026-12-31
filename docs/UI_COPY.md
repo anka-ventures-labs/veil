@@ -31,3 +31,19 @@ All · Active · Available · Done · No missions here yet. · Completed · Trac
 Quick slot · In hand   ·   %s · %d loaded · First in slot %d · Use first in slot %d
 
 Available means an untracked first step already opened by the mission engine. Section and choice changes do not unlock missions. A single still viewport uses the same role and seed as the named actor. Quick preferences use the existing wheel sectors and do not change the default order until chosen. Initial tests caught two inference errors and a stale return annotation, corrected before the second batch.
+
+## Controls
+
+Action · Keyboard / mouse · Gamepad · Change binding · Reset action · Reset all · Move binding · Cancel · All controls restored. · Default controls restored for this action.
+
+Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu.
+
+Press the new key, mouse button or gamepad control. Escape or B cancels.
+
+%s is used for %s. Move it here? The old action will lose this binding.
+
+Enter / A   Change · Delete / X   Reset action · Home / Y   Reset all · Escape / B   Cancel · Tap an action to change it · Swipe to scroll
+
+LS left · LS right · LS up · LS down · RS left · RS right · RS up · RS down · Find a lesson · Choose an action to change it. · quick slots · {zoom_in} and {zoom_out} cycle weapons · Next · Fight again · Results · Try again · Tap Again to restart · Press A to restart
+
+The saved key pairs keep the old format. The look_bindings flag distinguishes intentional removal from old implicit right-stick defaults. The original curve stays active until look is remapped. Touch and fieldbook passed 31 and 486 checks, crafting 49. The street search fixture now visits the two sites it expects to find.

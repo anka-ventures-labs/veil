@@ -74,6 +74,7 @@ func cycle(by: int) -> void:
 
 func header_click(p: Vector2) -> bool:
 	if tab < 0: return false
+	if page.visible and page.catching != "": return false
 	if close_box.has_point(p):
 		current().back()
 		return true
@@ -97,6 +98,7 @@ func put_away() -> void:
 
 
 func show_page(to: String, was: String) -> void:
+	if was in ["settings", "sound"]: game.settings.write(Controls)
 	if tab >= 0:
 		_selection[tab] = current().at
 		if tab == 2: _category = bag.leaf
@@ -160,6 +162,13 @@ func input(e: InputEvent) -> void:
 	if page.visible and page.catching != "":
 		page.catch(e)
 		return
+	if on == page and page.kind in ["keys", "controls"] and e.is_pressed() and not e.is_echo():
+		if Controls.word_of(e) in ["pad:2", "key:%d" % KEY_DELETE]:
+			page.reset_key(false)
+			return
+		if Controls.word_of(e) in ["pad:3", "key:%d" % KEY_HOME]:
+			page.reset_key(true)
+			return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT and header_click(e.position): return
 		if e.button_index == MOUSE_BUTTON_RIGHT:
@@ -268,7 +277,7 @@ func _process(dt: float) -> void:
 	if _stick == Vector2i.ZERO:
 		set_process(false)
 		return
-	if game.page == "": return
+	if game.page == "" or (page.visible and page.catching != ""): return
 	_again -= dt
 	if _again <= 0.0:
 		_again = 0.13

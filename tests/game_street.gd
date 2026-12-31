@@ -387,6 +387,9 @@ func _the_way() -> void:
 func _map() -> void:
 	part("The map")
 	await fresh(10.0)
+	# Only previously visited lookouts and districts are searchable.
+	game.state.found["perch kiln_knoll"] = true
+	game.state.found["Silk Market"] = true
 	game.open("map")
 	var b: Control = game.ui.book
 	b.leaf = 0

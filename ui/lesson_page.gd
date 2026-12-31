@@ -143,7 +143,7 @@ func draw(f: Rect2) -> void:
 	find_box = Rect2(x+nav*6.+7.,y,w-nav*6.-7.,36.)
 	b.draw_rect(find_box,Color("10191f"))
 	b.draw_rect(find_box,b.GOLD if typing or query!="" else Color("465055"),false,1.)
-	var search_text := (query + ("|" if typing else "")) if typing or query!="" else "/   Find a lesson"
+	var search_text := (query + ("|" if typing else "")) if typing or query!="" else ("Find a lesson" if Controls.touch else ("X   Find a lesson" if Controls.pad else "/   Find a lesson"))
 	while b.width(search_text,14) > find_box.size.x - 18. and search_text.length() > 1: search_text=search_text.substr(1)
 	b.txt(find_box.position+Vector2(10,23),search_text,14,b.PAPER if typing else b.MUTE)
 	y += 59.

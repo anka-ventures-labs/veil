@@ -73,10 +73,7 @@ func rows(kind: String) -> Array[Dictionary]:
 		"slots": _slots(out)
 		"settings": _settings(out)
 		"sound": _sound(out)
-		"keys": _keys(out)
-		"controls":
-			out.append({"label": "Back", "act": back.bind("controls")})
-			out.append({"label": "Change keys", "act": game.open.bind("keys")})
+		"keys", "controls": _keys(out)
 		"credits": _credits(out)
 		"trade": _trade(out)
 		"craft": _craft(out)
@@ -115,8 +112,13 @@ func back(kind: String) -> void:
 	match kind:
 		"title": return
 		"read": game.ui.put_away()
-		"settings", "slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
-		"controls": game.open(_from if _from in ["pause", "title"] else "")
+		"settings":
+			game.settings.write(Controls)
+			if game.player.gone and not game.sparring: game.open("title")
+			elif _from in ["map", "bag", "craft", "clothes"]: game.open("")
+			else: game.open("pause")
+		"slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
+		"controls": game.open("title" if game.player.gone and not game.sparring else "")
 		"sound", "keys":
 			game.settings.write(Controls)
 			game.open("settings")
@@ -264,11 +266,7 @@ func _sound(out: Array[Dictionary]) -> void:
 
 func _keys(out: Array[Dictionary]) -> void:
 	for action: String in Controls.ACTIONS:
-		var here: Array = Controls.words(action, 0) + Controls.words(action, 1)
-		out.append({"label": Controls.ACTIONS[action][0], "note": ",  ".join(here.map(Controls.name_of)), "act": func() -> void: game.ui.page.catching = action})
-	out.append({"label": "Put everything back", "act": func() -> void:
-		Controls.restore()
-		game.settings.write(Controls)})
+		out.append({"id": action, "label": Controls.ACTIONS[action][0], "act": game.ui.page.listen.bind(action)})
 
 
 func _credits(out: Array[Dictionary]) -> void:
@@ -490,7 +488,6 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 		"settings", "sound":
 			if row.has("level"): out.append({"big": row.note})
 			out.append({"text": row.get("help", ""), "ink": Ink.MUTE})
-		"keys": out.append({"text": "Choose a line, then press the new key or button. If something else had it, that loses it.", "ink": Ink.MUTE})
 		"clothes":
 			if row.has("id"):
 				out.append({"big": game.story.goods.clothes[row.id].name})

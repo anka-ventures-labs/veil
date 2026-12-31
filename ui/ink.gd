@@ -134,6 +134,7 @@ func caps_wide(keys: Array, size_ := 13.0) -> float:
 
 ## Words in which {action} is drawn as its key. Returns how high it came out.
 func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true, measure_line := false) -> float:
+	s = Keys.instructions(s)
 	var ps := float(pt(size_))
 	var line := ps * 1.5
 	var cap_size := size_ * 0.8

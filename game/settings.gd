@@ -37,13 +37,16 @@ func read(controls: GDScript) -> void:
 		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
 		return
 	for key: String in values: values[key] = file.get_value("settings", key, values[key])
-	controls.take(file.get_value("settings", "keys", {}))
+	var keys: Dictionary = file.get_value("settings", "keys", {})
+	if file.get_value("settings", "look_bindings", false): keys["_look_saved"] = true
+	controls.take(keys)
 
 
 func write(controls: GDScript) -> void:
 	var file := ConfigFile.new()
 	for key: String in values: file.set_value("settings", key, values[key])
 	file.set_value("settings", "keys", controls.changed)
+	file.set_value("settings", "look_bindings", true)
 	file.save(FILE)
 
 
