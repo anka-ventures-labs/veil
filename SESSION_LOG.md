@@ -1,5 +1,31 @@
 # Session log
 
+## 2027-01-01 — Performer surface merging, dead-face blend baking and synchronous MEMFS ArrayBuffer detach (`perf/neon-cuts`)
+
+Step 5 of streamlining on `perf/neon-cuts` (driven by the first WebGL 2 diagnostic on `diag/practice`).
+Zero visible quality change; helps both WebGL 2 and Mac Forward+.
+
+- **Synchronous MEMFS ArrayBuffer release (`tools/web/pack.mjs`, `tools/web/shell.html`, `game/main.gd`, `tools/web/test.mjs`):**
+  First Chrome diagnostic showed `backingStorageSize = 602.4 MiB` after boot because
+  `FS.unlink()` alone left the 367 MiB `lingzhou` `ArrayBuffer` waiting for V8 GC (and
+  `game/main.gd` guarded `window.veilEvictVolume` as a property check). Now `ownPack()`
+  looks up `FS.lookupPath(path).node.contents.buffer`, unlinks the file, and calls
+  `b.transfer(0)` to synchronously detach and release the OS backing store immediately;
+  `shell.html` also calls `window.veilEvictVolume('lingzhou')` right after `veilCityReady`.
+  Verified `world.buffer.byteLength === 0` in `node tools/web/test.mjs`.
+- **Merge identical-material surfaces on V25/V32 performers (`people/blend_bake.gd`, `people/person.gd`, `game/main.gd`):**
+  Auditing `combat-3` XFB draws and V25 `.res` resources revealed that each performer face
+  has 11 surfaces (10 eye/brow/lash/lid/tear surfaces sharing 3 identical materials) and each
+  body has 16 surfaces (including 6 separate incisor surfaces, paired ears/sclera/iris/mouth
+  sharing 6 materials). Added general `BlendBake.merge_surfaces(source, keep_first)` (preserving
+  surface 0 on faces, all blend shapes, and metadata, WeakRef-cached without mutating source `.res`),
+  collapsing every performer from **27 surfaces → 10 surfaces** (`face 11 → 4`, `body 16 → 6`,
+  **-63% XFB, main, and shadow draw calls per character**). Pre-warmed in `_warm_practice()`.
+- **Freeze blend shapes on settled dead/knocked-out performers (`people/person.gd`, `people/v25/motion.gd`):**
+  When a V25/V32 actor settles (`dead` + `_still`), `_freeze_dead_face()` bakes its resting
+  blend-shape weights once via `BlendBake.bake()` so fallen bodies run 0 blend-shape XFB passes
+  (eliminating ~110k–160k XFB vertices per fallen body on the ground).
+
 ## 2027-01-01 — Web occlusion caching, minimap batching and dead shader removal (`perf/neon-cuts`)
 
 Step 4 of streamlining on `perf/neon-cuts`. Zero visual change.

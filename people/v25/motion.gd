@@ -661,7 +661,7 @@ func expression(who) -> void:
 	var jaw: float = maxf(who._jaw, .029 + .022 * tired + .117 * exhale)
 	rig.set_bone_pose_rotation(_b_mjaw, Quaternion(Vector3.RIGHT, jaw))
 	var face: MeshInstance3D = who._v25_face
-	if not face: return
+	if not face or face.get_blend_shape_count() < 3: return
 	face.set_blend_shape_value(0, maxf(face.get_blend_shape_value(0), close_eyes))
 	face.set_blend_shape_value(2, minf(jaw * 2.6, .42))
 	face.set_blend_shape_value(1, clampf(.19 + .63 * strain + .15 * cover + .17 * exhale, 0., 1.))

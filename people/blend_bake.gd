@@ -15,6 +15,7 @@ class _Prepared:
 
 static var _prepared: Dictionary = {} # int(instance_id) -> _Prepared
 static var _cache: Dictionary = {}    # String -> WeakRef(ArrayMesh)
+static var _merged: Dictionary = {}   # String -> WeakRef(ArrayMesh)
 static var _bytes: Dictionary = {}    # String -> int
 static var _builds := 0
 static var _hits := 0
@@ -57,6 +58,8 @@ static func bake(source: ArrayMesh, weights: Dictionary) -> ArrayMesh:
 		_evicted += 1
 
 	var out := ArrayMesh.new()
+	for mk: StringName in source.get_meta_list():
+		out.set_meta(mk, source.get_meta(mk))
 	var total_bytes := 0
 	for surf: Dictionary in prep.surfaces:
 		var base_arr: Array = surf.base
@@ -123,6 +126,147 @@ static func stats() -> Dictionary:
 
 static func clear_prepared() -> void:
 	_prepared.clear()
+
+
+## Merges surfaces of an ArrayMesh that share an identical material, primitive
+## type and vertex attribute layout (preserving all blend shapes and metadata).
+## When `keep_first` is true, surface 0 stays separate at index 0 for callers
+## that override or read surface 0 directly. Shares results via WeakRef.
+static func merge_surfaces(source: ArrayMesh, keep_first: bool = false) -> ArrayMesh:
+	if source == null: return null
+	var scount := source.get_surface_count()
+	if scount <= (2 if keep_first else 1): return source
+	var key := "%d:%d" % [source.get_instance_id(), 1 if keep_first else 0]
+	var wr: WeakRef = _merged.get(key)
+	if wr != null:
+		var existing: ArrayMesh = wr.get_ref()
+		if existing != null: return existing
+		_merged.erase(key)
+
+	var order: Array[String] = []
+	var groups: Dictionary = {} # sig -> Array[int]
+	var any_merged := false
+	for s in scount:
+		var prim := source.surface_get_primitive_type(s)
+		var arr := source.surface_get_arrays(s)
+		var sig: String
+		if (keep_first and s == 0) or prim != Mesh.PRIMITIVE_TRIANGLES or arr[Mesh.ARRAY_INDEX] == null:
+			sig = "__solo_%d" % s
+		else:
+			var mask := 0
+			for slot in Mesh.ARRAY_MAX:
+				if arr[slot] != null: mask |= (1 << slot)
+			sig = "%d|%s" % [mask, _mat_sig(source.surface_get_material(s))]
+		if not groups.has(sig):
+			groups[sig] = []
+			order.append(sig)
+		else:
+			any_merged = true
+		(groups[sig] as Array).append(s)
+
+	if not any_merged:
+		_merged[key] = weakref(source)
+		return source
+
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = source.blend_shape_mode
+	var bs_count := source.get_blend_shape_count()
+	for k in bs_count:
+		out.add_blend_shape(source.get_blend_shape_name(k))
+	for mk: StringName in source.get_meta_list():
+		out.set_meta(mk, source.get_meta(mk))
+
+	for sig in order:
+		var slist: Array = groups[sig]
+		var first_s: int = slist[0]
+		if slist.size() == 1:
+			var a := source.surface_get_arrays(first_s)
+			if bs_count > 0:
+				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a, source.surface_get_blend_shape_arrays(first_s))
+			else:
+				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a)
+		else:
+			var merged_a: Array = []
+			merged_a.resize(Mesh.ARRAY_MAX)
+			var merged_bs: Array[Array] = []
+			if bs_count > 0:
+				merged_bs.resize(bs_count)
+				for k in bs_count:
+					var ba: Array = []
+					ba.resize(Mesh.ARRAY_MAX)
+					merged_bs[k] = ba
+			var base_v := 0
+			for s_idx: int in slist:
+				var a := source.surface_get_arrays(s_idx)
+				var vcount := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				for slot in Mesh.ARRAY_MAX:
+					if a[slot] == null: continue
+					if slot == Mesh.ARRAY_INDEX:
+						var src_i: PackedInt32Array = a[slot]
+						var dst_i: PackedInt32Array = merged_a[slot] if merged_a[slot] != null else PackedInt32Array()
+						var old_n := dst_i.size()
+						dst_i.resize(old_n + src_i.size())
+						for j in src_i.size():
+							dst_i[old_n + j] = src_i[j] + base_v
+						merged_a[slot] = dst_i
+					else:
+						if merged_a[slot] == null:
+							merged_a[slot] = a[slot].duplicate()
+						else:
+							merged_a[slot].append_array(a[slot])
+				if bs_count > 0:
+					var bs := source.surface_get_blend_shape_arrays(s_idx)
+					for k in bs_count:
+						var src_b: Array = bs[k]
+						var dst_b: Array = merged_bs[k]
+						for slot in Mesh.ARRAY_MAX:
+							if src_b[slot] == null: continue
+							if dst_b[slot] == null:
+								dst_b[slot] = src_b[slot].duplicate()
+							else:
+								dst_b[slot].append_array(src_b[slot])
+				base_v += vcount
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged_a, merged_bs)
+		var out_s := out.get_surface_count() - 1
+		var mat := source.surface_get_material(first_s)
+		if mat != null: out.surface_set_material(out_s, mat)
+		var sname := source.surface_get_name(first_s)
+		if sname != "": out.surface_set_name(out_s, sname)
+
+	_merged[key] = weakref(out)
+	return out
+
+
+static func _mat_sig(mat: Material) -> String:
+	if mat == null: return "null"
+	if mat is StandardMaterial3D:
+		var m := mat as StandardMaterial3D
+		return "STD|%s|%.4f|%.4f|%.4f|%d|%.4f|%d|%d|%d|%d|%d|%d|%d|%d|%.4f|%d|%d|%d|%d|%d|%d|%s|%d|%s|%d|%.4f|%s|%s|%d|%d" % [
+			m.albedo_color, m.roughness, m.metallic, m.metallic_specular,
+			m.transparency, m.alpha_scissor_threshold, m.cull_mode, m.shading_mode,
+			m.diffuse_mode, m.specular_mode, 1 if m.vertex_color_use_as_albedo else 0,
+			m.albedo_texture.get_instance_id() if m.albedo_texture else 0,
+			1 if m.normal_enabled else 0,
+			m.normal_texture.get_instance_id() if m.normal_texture else 0, m.normal_scale,
+			m.roughness_texture.get_instance_id() if m.roughness_texture else 0, m.roughness_texture_channel,
+			m.metallic_texture.get_instance_id() if m.metallic_texture else 0,
+			1 if m.ao_enabled else 0, m.ao_texture.get_instance_id() if m.ao_texture else 0,
+			1 if m.emission_enabled else 0, m.emission,
+			1 if m.backlight_enabled else 0, m.backlight,
+			1 if m.subsurf_scatter_enabled else 0, m.subsurf_scatter_strength,
+			m.uv1_scale, m.uv1_offset, 1 if m.rim_enabled else 0, 1 if m.clearcoat_enabled else 0
+		]
+	if mat is ShaderMaterial:
+		var sm := mat as ShaderMaterial
+		if sm.shader == null: return "SHD|null"
+		var sid := "code:%d" % hash(sm.shader.code) if sm.shader.is_built_in() else str(sm.shader.get_instance_id())
+		var parts := PackedStringArray(["SHD", sid])
+		for u: Dictionary in sm.shader.get_shader_uniform_list():
+			var uname: String = u.name
+			var val: Variant = sm.get_shader_parameter(uname)
+			parts.append("%s=%s" % [uname, str(val.get_instance_id()) if val is Object else str(val)])
+		return "|".join(parts)
+	return "MAT|%d" % mat.get_instance_id()
 
 
 static func _prune() -> void:

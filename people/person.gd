@@ -631,6 +631,7 @@ func _tumbling(dt: float) -> void:
 		_place()
 		_tumble = null
 		_still = true
+		_freeze_dead_face()
 		return
 	_tumble.pose(_bones, _world())
 	if _flow: _flow.fall_frame(dt, _tumble.time)
@@ -910,8 +911,8 @@ func apply_cast(pair: Array) -> void:
 	if not _cast_skin:
 		_cast_skin = _flow.body.skin if _flow else preload("res://people/v25/anatomy.gd").new(self).skin
 	var coat := _near[0]
-	var body := _put(cast_mesh, null)
-	_v25_face = _put(pair[1], null)
+	var body := _put(BlendBake.merge_surfaces(cast_mesh, false), null)
+	_v25_face = _put(BlendBake.merge_surfaces(pair[1], true), null)
 	_cast_parts.assign([body, _v25_face])
 	for part in _cast_parts:
 		part.skin = _cast_skin
@@ -1100,9 +1101,9 @@ func _build_near() -> void:
 			_near[-1].visibility_range_begin = STRANDS
 			_near[-1].visibility_range_end = BEARDS
 	if _v25_body:
-		_near.append(_put(_v25_body, null))
+		_near.append(_put(BlendBake.merge_surfaces(_v25_body, false), null))
 		_near[-1].skin = _flow.body.skin
-		_v25_face = _put(_v25_head, null)
+		_v25_face = _put(BlendBake.merge_surfaces(_v25_head, true), null)
 		_v25_face.skin = _flow.body.skin
 		_flow.body.mat = _face_material(_v25_head.surface_get_material(0), OS.has_feature("web"))
 		_v25_face.set_surface_override_material(0, _flow.body.mat)
@@ -1921,6 +1922,7 @@ func _advance(dt: float) -> void:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9:
 			_still = true
 			if not _limp: _laid()
+			_freeze_dead_face()
 	if _level == 0 or dead or _turned != 0.0 or _notice > 0.0 or _look != null or _v25_face != null: _live(dt)
 	if perform.is_valid(): perform.call(dt)
 	if not dead and (_reel != Vector3.ZERO or _reel_v != Vector3.ZERO or _whip != Vector3.ZERO or _whip_v != Vector3.ZERO): _swayed(dt)
@@ -2042,7 +2044,7 @@ func _live(dt: float) -> void:
 		_bones.set_bone_pose_rotation(_b_spine, back * _bones.get_bone_pose_rotation(_b_spine))
 		_bones.set_bone_pose_rotation(_b_spine1, back * _bones.get_bone_pose_rotation(_b_spine1))
 		_bones.set_bone_pose_rotation(_b_spine2, back * _bones.get_bone_pose_rotation(_b_spine2))
-	if _v25_face:
+	if _v25_face and _v25_face.get_blend_shape_count() > 1:
 		var effort: float = .0 if dead else (.72 if _act != "" else .23)
 		effort = minf(1., effort + _whip_v.length() * .09)
 		_v25_effort = lerpf(_v25_effort, effort, 1. - exp(-16. * dt))
@@ -2127,13 +2129,26 @@ func _live(dt: float) -> void:
 	elif _clip == "hit" or _clip == "startle" or _clip == "grabbed": open = 0.12
 	_jaw = lerpf(_jaw, open, 1.0 - exp(-22.0 * dt))
 	_bones.set_bone_pose_rotation(_b_mjaw, Quaternion(Vector3.RIGHT, _jaw))
-	if _v25_face and not _in_combat:
+	if _v25_face and not _in_combat and _v25_face.get_blend_shape_count() > 2:
 		_v25_face.set_blend_shape_value(2, minf(_jaw * 3.6, .61))
+
+
+func _freeze_dead_face() -> void:
+	if _v25_face == null or not dead: return
+	var m := _v25_face.mesh as ArrayMesh
+	if m == null or m.get_blend_shape_count() == 0: return
+	var weights := {}
+	for i in m.get_blend_shape_count():
+		var w := snappedf(_v25_face.get_blend_shape_value(i), 0.05)
+		if absf(w) >= 0.0001:
+			weights[String(m.get_blend_shape_name(i))] = w
+	_v25_face.set_meta("live_face", m)
+	_v25_face.mesh = BlendBake.bake(m, weights)
 
 
 # 0 open, 1 shut. The lids slide over the ball of the eye.
 func _lids(shut: float, squeeze: float) -> void:
-	if _v25_face: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
+	if _v25_face and _v25_face.get_blend_shape_count() > 0: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
 	var q_top := Quaternion(Vector3.RIGHT, 0.66 * shut)
 	var q_bot := Quaternion(Vector3.RIGHT, -0.10 * maxf(shut, 0.0) - 0.04 * squeeze)
 	_bones.set_bone_pose_rotation(_b_r_blink_top, q_top)

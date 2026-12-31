@@ -52,7 +52,8 @@ export function ownPack(js) {
   const evict = 'buffer===null&&' + volPath
   const whole = '(path==="index.pck"||' + volPath + ')&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
   const initial = 'path==="index.pck"&&buffer instanceof ArrayBuffer&&buffer!==HEAPU8.buffer'
-  return js.replace(call, '(' + evict + '?(()=>{try{FS.unlink(path)}catch(_){}})():' +
+  const drop = '(()=>{try{const n=FS.lookupPath(path).node,b=n&&n.contents&&n.contents.buffer;FS.unlink(path);if(b&&b!==HEAPU8.buffer&&b.transfer)b.transfer(0)}catch(_){}})()'
+  return js.replace(call, '(' + evict + '?' + drop + ':' +
     initial + '?FS.writeFile(path,new Uint8Array(buffer),{canOwn:true}):' +
     whole + '?FS.writeFile(path,buffer,{canOwn:true}):' + call + ')')
 }

@@ -182,22 +182,27 @@ try {
   const patched = await raw.text()
   assert.equal(patched, ownPack(connectAudio(trackFailures(wrapper))))
   assert.throws(() => ownPack('unknown template'))
-  const writes = [], unlinked = []
+  const writes = [], unlinked = [], memfs = {}
   const write = new Function('FS', 'HEAPU8', 'path', 'buffer', ownPack('FS.writeFile(path,new Uint8Array(buffer))'))
-  const fs = { writeFile(...args) { writes.push(args) }, unlink(p) { unlinked.push(p) } }
-  const heap = new Uint8Array(16), city = new Uint8Array(10)
+  const fs = {
+    writeFile(...args) { writes.push(args); memfs[args[0]] = { contents: args[1] } },
+    lookupPath(p) { return { node: memfs[p] } },
+    unlink(p) { unlinked.push(p); delete memfs[p] }
+  }
+  const heap = new Uint8Array(16), city = new Uint8Array(10), world = new Uint8Array(12)
   write(fs, heap, 'index.pck', city)
   write(fs, heap, 'index.pck', heap)
   write(fs, heap, 'index.pck', city.subarray(1))
   write(fs, heap, 'save', city)
   write(fs, heap, 'index.pck', heap.buffer)
   write(fs, heap, 'save', city.buffer)
-  write(fs, heap, '/tmp/veil-lingzhou.pck', city)
+  write(fs, heap, '/tmp/veil-lingzhou.pck', world)
   write(fs, heap, '/tmp/veil-lingzhou.pck', null)
   write(fs, heap, 'save', null)
   assert.equal(writes[0][1], city)
   assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false, false, false, true, false])
   assert.deepEqual(unlinked, ['/tmp/veil-lingzhou.pck'])
+  assert.equal(world.buffer.byteLength, 0)
   assert.throws(() => trackFailures(patched))
   assert.throws(() => connectAudio('unknown template'))
   const ctx = {}, GodotAudio = {}

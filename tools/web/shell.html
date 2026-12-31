@@ -164,6 +164,7 @@ async function play() {
     }, 120000)
     await city
     clearTimeout(deadline)
+    window.veilEvictVolume('lingzhou')
     await new Promise(resolve => requestAnimationFrame(resolve))
   }
   boot.ready = nowMs()

@@ -698,7 +698,7 @@ func _mount_boot_packs() -> void:
 func evict_world_packs() -> void:
 	if not OS.has_feature("web") or testing: return
 	var window = JavaScriptBridge.get_interface("window")
-	if not window or not window.veilEvictVolume: return
+	if not window: return
 	for id: String in ["lingzhou", "regions", "border", "capital"]:
 		if _mounted.has(id): window.veilEvictVolume(id)
 
@@ -2328,6 +2328,7 @@ func _warm_practice() -> void:
 	var Tailor := preload("res://people/v25/tailor.gd")
 	var Headwear := preload("res://people/v25/headwear.gd")
 	var Cast32 := preload("res://people/v32/cast.gd")
+	var BlendBake := preload("res://people/blend_bake.gd")
 	var work := Stock.mesh("dress_labour") as ArrayMesh
 	for style: String in ["labour", "padded", "towns"]:
 		Tailor.cloth(style, Stock.mesh("dress_" + style) as ArrayMesh, work)
@@ -2341,6 +2342,9 @@ func _warm_practice() -> void:
 			if skin.get_bind_bone(i) == head_id:
 				head_local = skin.get_bind_pose(i)
 				break
+	if player and player.person:
+		if player.person._v25_body: _spar_pinned.append(BlendBake.merge_surfaces(player.person._v25_body, false))
+		if player.person._v25_head: _spar_pinned.append(BlendBake.merge_surfaces(player.person._v25_head, true))
 	for part_id: String in SPAR_PARTS:
 		var own: Array = Cast32.own(part_id)
 		var body_mesh: ArrayMesh
@@ -2352,9 +2356,12 @@ func _warm_practice() -> void:
 		else:
 			body_mesh = own[0]
 			face_mesh = own[1]
-		if body_mesh: _spar_pinned.append(body_mesh)
+		if body_mesh:
+			_spar_pinned.append(body_mesh)
+			_spar_pinned.append(BlendBake.merge_surfaces(body_mesh, false))
 		if face_mesh:
 			_spar_pinned.append(face_mesh)
+			_spar_pinned.append(BlendBake.merge_surfaces(face_mesh, true))
 			if head_local != Transform3D():
 				var actor: String = body_mesh.get_meta("actor", part_id) if body_mesh else part_id
 				Headwear.nape(face_mesh, head_local, Cast32.HAIR.get(actor, []), true)
