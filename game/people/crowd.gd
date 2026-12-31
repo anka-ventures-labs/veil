@@ -177,13 +177,19 @@ func _open_sites(field: Dictionary, many: int) -> void:
 	var porters: bool = field.what != "pray" and _in_town(field) and many >= 9
 	if porters and _long(field) < LONG: want -= 1
 	if porters and not _files.has(field.id): _files[field.id] = _file(field)
-	elif not porters: _files.erase(field.id)
+	elif not porters and _files.has(field.id):
+		var closed_file: Dictionary = _files[field.id]
+		_files.erase(field.id)
+		for p: Variant in closed_file.who:
+			if is_instance_valid(p) and is_same(p.site, closed_file): p.site = {}
 	var at: Vector3 = game.player.global_position
 	var want_clamped: int = maxi(0, want)
 	if open.size() > want_clamped:
 		open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(at) < b.at.distance_squared_to(at))
 		while open.size() > want_clamped:
-			open.pop_back()
+			var closed: Dictionary = open.pop_back()
+			for p: Variant in closed.get("who", []):
+				if is_instance_valid(p) and is_same(p.site, closed): p.site = {}
 	if open.size() < want_clamped:
 		var spare: Array = []
 		for s: Dictionary in _sites[field.id]:
@@ -453,7 +459,7 @@ func _even_out() -> void:
 		if short > gap:
 			gap = short
 			where = f
-		elif short < -1:
+		elif short < 0:
 			for i in range(people.size() - 1, -1, -1):
 				var p: Townsman = people[i]
 				if p.up() and p.field.get("id", "") == fid and (p.mood == Townsman.Mood.BUSY or p.mood == Townsman.Mood.OUT):
@@ -461,7 +467,7 @@ func _even_out() -> void:
 						dismiss(p)
 						short += 1
 						if short >= 0: break
-					elif p.mood == Townsman.Mood.BUSY and p.site.is_empty():
+					elif short < -1 and p.mood == Townsman.Mood.BUSY and p.site.is_empty():
 						p.leave()
 						break
 	for _k in mini(gap, 3): _bring(where, false)

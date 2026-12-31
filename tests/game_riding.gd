@@ -284,6 +284,45 @@ func _steals() -> void:
 	s.known_at = INF
 	await seconds(0.3)
 	check(not game.disguise.reasons.any(func(r: Array) -> bool: return "Stolen horse" in r[1]), "as long as nobody misses it, it is a horse like any other")
+	# Mounting a robber's unowned horse (owner_of == "nobody") is not theft, even before a guard.
+	game.riding.deed(["off"])
+	game.riding.remove(s)
+	game.watch.forget_all()
+	game.disguise.described.clear()
+	game.disguise.clear_wanted()
+	var outlaw_mount: Node3D = game.riding.add("courier", 6)
+	outlaw_mount.owner_of = "nobody"
+	outlaw_mount.set_meta("staged", true)
+	outlaw_mount.put(YARD, PI * 0.5)
+	outlaw_mount.mode = outlaw_mount.LOOSE
+	await put(YARD + Vector3(0, 0, 1.6), 0.0)
+	var wg := one_guard(YARD + Vector3(-9, 0, 0), -PI * 0.5)
+	await seconds(0.3)
+	game.reach.look()
+	check(game.reach.use.get("label", "") == "Get on the horse", "a robber's unowned horse is not called stolen", game.reach.use.get("label", ""))
+	await tap("use")
+	await until(func() -> bool: return game.riding.mounted(), 6.0)
+	check(game.riding.on == outlaw_mount and not outlaw_mount.stolen and wg.mind == wg.Mind.CALM and game.watch.crime.until < game.state.elapsed, "mounting a robber's horse leaves no crime with the watch", [outlaw_mount.stolen, wg.mind, game.watch.crime])
+	game.riding.deed(["off"])
+	game.riding.remove(outlaw_mount)
+	game.watch.guards.erase(wg)
+	wg.free()
+	# A lone outlaw (alone == true) never accuses the player to the city watch.
+	var other: Node3D = game.riding.add("courier", 8)
+	other.owner_of = "somebody"
+	other.put(YARD, PI * 0.5)
+	other.mode = other.LOOSE
+	await put(YARD + Vector3(0, 0, 1.6), 0.0)
+	var robber := one_guard(YARD + Vector3(-9, 0, 0), -PI * 0.5)
+	robber.alone = true
+	await seconds(0.3)
+	await tap("use")
+	await until(func() -> bool: return game.riding.mounted(), 6.0)
+	check(other.stolen and game.watch.crime.until < game.state.elapsed and game.watch.heat().level == 0, "a lone outlaw does not report horse theft to the watch", [other.stolen, game.watch.crime, game.watch.heat()])
+	game.riding.deed(["off"])
+	game.riding.remove(other)
+	game.watch.guards.erase(robber)
+	robber.free()
 
 
 func _drags() -> void:
