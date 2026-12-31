@@ -367,8 +367,17 @@ func _pages() -> void:
 	game.open("")
 	await tap("map")
 	var c: Rect2 = game.ui.book._chart()
-	game.ui.book.click(c.get_center() + Vector2(40, 0))
-	game.ui.book.let_go()
-	check(game.state.tracked.begins_with("@"), "a click on the map sets a waypoint", game.state.tracked)
+	# Measure in metres. At the new street zoom a fixed 40-point offset
+	# can snap to the same doorway, inside Guide's arrival radius.
+	var book: Control = game.ui.book
+	var east: Vector2 = book.middle + Vector2(25, 0)
+	var click: Vector2 = book._to(east, c)
+	check(c.has_point(click) and not book.panel_at(click), "Waypoint is on exposed ground", click)
+	book.click(click)
+	book.let_go()
+	check(game.state.tracked == "@%.1f,%.1f" % [east.x, east.y], "a click on the map sets the selected waypoint", game.state.tracked)
+	book.click(click)
+	book.let_go()
+	check(game.state.tracked == "", "a second click clears the marker")
 	game.open("")
 	game.player.puppet = true

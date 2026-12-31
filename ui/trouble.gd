@@ -71,7 +71,7 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 	hud.txt(at + Vector2(16, 33), "WANTED" if heat.level > 1 else "SUSPECTED", 17, c, hud.BOLD)
 	var reason: String = heat.words if not heat.seen or heat.get("why", "") == "" else heat.why
 	if game.fight.hot() and is_instance_valid(game.fight.cue): reason = "Under attack. Guard or get clear."
-	hud.txt(at + Vector2(16, 60), reason, 15, hud.PAPER, hud.BOLD)
+	hud.txt(at + Vector2(16, 60), hud.fit_label(reason, wide - 32, 15) if Controls.touch else reason, 15, hud.PAPER, hud.BOLD)
 	if heat.left > 0.0:
 		var bar := Rect2(at + Vector2(16, 72), Vector2(wide - 32, 5))
 		hud.draw_rect(bar, Color(1, 1, 1, 0.14))
@@ -87,8 +87,9 @@ static func panel(hud: Control, game: Node3D) -> void:
 	var p: Node3D = game.player
 	if p.gone or p.scoped: return
 	var d: RefCounted = game.disguise
-	var foot: float = hud.size.y - hud.CHART.position.y - (hud.CHART.size.y + 12 if hud._with_map() else 12.0)
+	var foot: float = hud.size.y - hud.chart.position.y - (hud.chart.size.y + 12 if hud._with_map() else 12.0)
 	var how: int = d.verdict()
+	if not game.watch.hunted() and not p.hidden and not p.holding and not p.crouched and how == 0 and not d.blended: return
 	# Save the explanation of light and sight for a stealth situation.
 	if not game.watch.hunted() and not p.hidden and not p.holding and not game.missions.done("red_thread") and game.missions.act() == 1:
 		var has_watch := false
@@ -115,9 +116,16 @@ static func panel(hud: Control, game: Node3D) -> void:
 	elif d.blended and how < 3:
 		title = "Blending in with the crowd"
 		c = hud.JADE
+	if Controls.touch or game.fight.hot():
+		if game.watch.hunted(): return # The alert strip already gives the cause.
+		var token := Rect2(hud.chart.position.x, hud._chart.get_rect().end.y + 60. if Controls.touch else foot - 44., WIDE, 40.)
+		hud.draw_rect(token, Color(hud.INK, .85))
+		hud.txt(token.position + Vector2(14, 26), title, 16, c, hud.BOLD)
+		hud.box(token)
+		return
 	var lines := why.size()
 	var high := (86.0 if not p.hidden else 62.0) + lines * 24.0
-	var at := Vector2(hud.CHART.position.x, foot - high)
+	var at := Vector2(hud.chart.position.x, foot - high)
 	hud.draw_rect(Rect2(at, Vector2(WIDE, high)), Color(hud.INK, 0.74))
 	hud.box(Rect2(at, Vector2(WIDE, high)))
 	hud.draw_rect(Rect2(at, Vector2(5, high)), c)

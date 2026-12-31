@@ -102,7 +102,9 @@ func choose() -> void:
 
 
 func back() -> void:
-	if what == "places": game.open("")
+	if what == "places":
+		if game.ui.travel_from_map: game.open_book(0)
+		else: game.open("")
 
 
 ## What is said of the work he would leave behind here, or "".
