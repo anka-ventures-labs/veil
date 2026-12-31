@@ -111,6 +111,28 @@ static func clear_cache() -> void:
 	_solids.clear()
 	_binders.clear()
 
+
+## Keeps cached props used by the next place and drops the rest on travel.
+static func keep(names_: Dictionary) -> void:
+	for k: String in _meshes.keys():
+		if not names_.has(k): _meshes.erase(k)
+	for k: String in _solids.keys():
+		if not names_.has(k): _solids.erase(k)
+	const SHARED := {"surface": true, "flag": true, "lit:ember": true, "print": true}
+	for k: String in _materials.keys():
+		if SHARED.has(k) or k.begins_with("res://"): continue
+		var base := k.trim_prefix("lit:").trim_prefix("out:").trim_suffix(":pane")
+		if not names_.has(base): _materials.erase(k)
+
+
+static func surface_material() -> ShaderMaterial:
+	if not _materials.has("surface"):
+		var plain := Materials.dress(preload("res://props/made.gdshader"))
+		# Mud splashed up a wall does not belong on every teacup.
+		plain.set_shader_parameter("wear", 0.2)
+		_keep("surface", plain)
+	return _materials.surface
+
 ## How brightly the lit lanterns and braziers burn, 0 to 1.
 static func burn(level: float) -> void:
 	for key: String in _materials:
@@ -120,7 +142,9 @@ static func burn(level: float) -> void:
 
 static func _keep(key: String, material: ShaderMaterial) -> ShaderMaterial:
 	_materials[key] = material
-	for binder in _binders: binder.call(material)
+	# A world that was left may still be listed until the next one binds.
+	for binder in _binders:
+		if binder.is_valid(): binder.call(material)
 	return material
 
 ## The material of a scan by the path its two pictures share.
@@ -136,12 +160,7 @@ static func scanned(path: String) -> ShaderMaterial:
 static func _material(name: String, file: String, part: String, row: Dictionary) -> ShaderMaterial:
 	match part:
 		"surface":
-			if not _materials.has("surface"):
-				var plain := Materials.dress(preload("res://props/made.gdshader"))
-				# Mud splashed up a wall does not belong on every teacup.
-				plain.set_shader_parameter("wear", 0.2)
-				_keep("surface", plain)
-			return _materials.surface
+			return surface_material()
 		"glass":
 			var on: float = row.get("lit", 0.0)
 			var key := ("lit:" if on > 0.0 else "out:") + name + ":pane"

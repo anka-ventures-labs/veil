@@ -63,7 +63,9 @@ func build(list: Array) -> void:
 		holder.transform = at.translated_local(Props.solid_offset(name))
 		bodies[where].add_child(holder)
 	for key: Array in runs: _run(key[1], runs[key])
-	var hung := Materials.dress(preload("res://props/cord.gdshader")) if not cords.is_empty() else null
+	# Share props/made.gdshader with the rest of street props instead of compiling
+	# a separate cord shader; vertex color is pre-encoded for made_read().
+	var hung := Props.surface_material() if not cords.is_empty() else null
 	for cell: Vector2i in cords:
 		var cord := MeshInstance3D.new()
 		cord.mesh = (cords[cell] as SurfaceTool).commit()
@@ -172,7 +174,7 @@ func _string(from: Vector3, to: Vector3, runs: Dictionary, cords: Dictionary) ->
 				tool.set_normal((v[1] as Vector3).normalized())
 				tool.set_uv(Vector2((v[0] as Vector3).distance_to(from) * 2.0, k * 0.02))
 				tool.set_uv2(Vector2(cloth, 0))
-				tool.set_color(Color(0.16, 0.12, 0.08, 1))
+				tool.set_color(Color(0.1633, 0.1414, 0.1155, 1))
 				tool.set_tangent(Plane((b - a).normalized(), 1.0))
 				tool.add_vertex(v[0])
 	var hung := maxi(3, roundi(span / 2.6))

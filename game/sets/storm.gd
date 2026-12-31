@@ -51,6 +51,8 @@ var _motes := CPUParticles3D.new()
 ## Light that stands in the dust. Only where the renderer has it.
 var misty := false
 var _lamp := StandardMaterial3D.new()
+static var _lump_tex: ImageTexture
+static var _wav_cache: Array[AudioStreamWAV] = []
 
 
 func setup(of: Node3D) -> void:
@@ -89,6 +91,7 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	var inside := smoothstep(0.5, 0.95, storm)
 	_gone += _now.speed * dt
 	_ground.set_shader_parameter("gone", _gone)
+	_field.visible = storm < 0.88
 	_field.position.z = -fposmod(_gone, ROUND)
 	for w in _wheels: w.rotate_object_local(Vector3.RIGHT, _now.speed * dt / 0.47)
 	_car.visible = _now.car > 0.5
@@ -100,11 +103,7 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	_wall.position = Vector3(0, 0, lerpf(1500.0, 26.0, smoothstep(0.0, 0.62, storm)))
 	_wall.visible = storm < 0.8
 	_front.set_shader_parameter("near", inside)
-	environment.fog_density = lerpf(0.0016, 0.13, inside * inside) + 0.004 * smoothstep(0.2, 0.5, storm)
-	environment.fog_light_color = Color("d9a56c").lerp(Color("7a4a24"), smoothstep(0.2, 1.0, storm))
-	environment.fog_light_energy = lerpf(0.9, 0.5, smoothstep(0.3, 1.0, storm))
 	environment.fog_sky_affect = lerpf(0.0, 1.0, smoothstep(0.45, 0.75, storm))
-	environment.ambient_light_energy = lerpf(0.75, 0.5, inside)
 	_sun.light_energy = lerpf(2.6, 0.0, smoothstep(0.35, 0.7, storm))
 	for b in _beams: b.light_energy = 14.0 * smoothstep(0.35, 0.6, storm) * _now.car
 	_lamp.emission_energy_multiplier = lerpf(1.0, 9.0, smoothstep(0.35, 0.6, storm))
@@ -116,8 +115,6 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 			_next_flash = _chance.randf_range(0.12, 0.2) if _flash <= 0.0 and _chance.randf() < 0.5 else _chance.randf_range(1.1, 2.6)
 			_flash = 1.0
 			_flash *= .3
-	environment.fog_light_color = environment.fog_light_color.lerp(Color("cfd6ff"), _flash * 0.75)
-	environment.fog_light_energy += _flash * 1.6
 	_front.set_shader_parameter("flash", _flash)
 	_dust.emitting = storm > 0.45
 	_veils.emitting = storm > 0.5
@@ -223,7 +220,13 @@ func _litter() -> void:
 		var out := 6.6 + pow(rng.randf(), 1.7) * 74.0
 		var size := 0.09 + pow(rng.randf(), 3.4) * (1.5 if out > 14.0 else 0.4)
 		for turn_ in 2: rows.append([side * out - 1.84, float(i) / 250.0 * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
-	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 260.0, "detail": 0.3})
+	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 260.0, "detail": 0.2})
+	for child in stones.get_children():
+		if child is MultiMeshInstance3D:
+			var sm := child as MultiMeshInstance3D
+			sm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			if absf(sm.position.x) > 36.0:
+				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pebble := SphereMesh.new()
 	pebble.radius = 0.5
 	pebble.height = 0.62
@@ -247,20 +250,35 @@ func _litter() -> void:
 
 
 func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float) -> void:
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = mesh
-	many.instance_count = count * 2
+	# Split left/right of the road and into 60 m Z strips so chunks never wrap
+	# the Humvee cabin spotlights and frustum-cull cleanly behind the camera.
+	var buckets := {}
 	for i in count:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var at := Vector3(side * (from + pow(rng.randf(), 1.8) * wide) - 1.84, -sunk, rng.randf() * ROUND - 40.0)
+		var dist := from + pow(rng.randf(), 1.8) * wide
+		var at := Vector3(side * dist - 1.84, -sunk, rng.randf() * ROUND - 40.0)
 		var pose := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * float(size.call()))
-		for turn_ in 2: many.set_instance_transform(i + turn_ * count, Transform3D(pose, at + Vector3(0, 0, turn_ * ROUND)))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = many
-	node.material_override = of
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if sunk > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_field.add_child(node)
+		var near_road := 1 if (sunk <= 0.0 and dist <= 36.0) else 0
+		for turn_ in 2:
+			var pos := at + Vector3(0, 0, turn_ * ROUND)
+			var key := Vector3i(1 if side > 0.0 else -1, floori(pos.z / 60.0), near_road)
+			if not buckets.has(key): buckets[key] = []
+			buckets[key].append(Transform3D(pose, pos))
+	var reach := 55.0 if sunk > 0.0 else 160.0
+	for key: Vector3i in buckets:
+		var list: Array = buckets[key]
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = mesh
+		many.instance_count = list.size()
+		for i in list.size(): many.set_instance_transform(i, list[i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.material_override = of
+		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		node.visibility_range_end = reach
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.z == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_field.add_child(node)
 
 
 func _materials() -> void:
@@ -281,6 +299,7 @@ func _put(mesh: Mesh, of: Material, at: Vector3, turn := Vector3.ZERO, on: Node3
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = of
+	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	m.position = at
 	m.rotation = turn
 	(on if on else _car).add_child(m)
@@ -473,6 +492,7 @@ func _tyre() -> ArrayMesh:
 
 ## A soft lump of dust, ragged at its edge.
 static func _lump(edge: float) -> ImageTexture:
+	if _lump_tex: return _lump_tex
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.021
 	noise.fractal_octaves = 5
@@ -485,7 +505,8 @@ static func _lump(edge: float) -> ImageTexture:
 			var light := 0.72 + 0.42 * (noise.get_noise_2d(x + 5.0, y + 9.0) - noise.get_noise_2d(x, y)) * 4.0
 			img.set_pixel(x, y, Color(light, light, light, smoothstep(1.0, edge, d + (n - 0.5) * 0.7) * smoothstep(0.25, 0.75, n) * smoothstep(1.0, 0.86, d)))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	_lump_tex = ImageTexture.create_from_image(img)
+	return _lump_tex
 
 
 static func _airborne(of: Color, picture: Texture2D, near_: Vector2) -> StandardMaterial3D:
@@ -612,47 +633,27 @@ func _sounds() -> void:
 	_wind = AudioStreamPlayer.new()
 	_motor = AudioStreamPlayer.new()
 	_score = AudioStreamPlayer.new()
-	_wind.stream = _loop(4.0, func(i: int, n: int, was: PackedFloat32Array, r: float) -> float:
-		was[0] = lerpf(was[0], r, 0.035)
-		was[1] = lerpf(was[1], was[0], 0.12)
-		return was[1] * 5.5 * (0.7 + 0.3 * sin(TAU * 2.0 * i / n) * sin(TAU * 3.0 * i / n + 1.0)))
-	_motor.stream = _loop(1.0, func(i: int, n: int, was: PackedFloat32Array, r: float) -> float:
-		was[0] = lerpf(was[0], r, 0.08)
-		var beat := TAU * i / n
-		return (sin(beat * 38.0) * 0.32 + sin(beat * 76.0) * 0.18 + sin(beat * 114.0 + 0.6) * 0.10) * (0.8 + 0.2 * sin(beat * 19.0)) + was[0] * 0.5)
-	# Three low strings and one that will not agree with them, breathing slowly.
-	_score.stream = _loop(12.0, func(i: int, n: int, _was: PackedFloat32Array, _r: float) -> float:
-		var t := 12.0 * i / n
-		var out := 0.0
-		# Whole turns in twelve seconds, so that it closes on itself.
-		for v: Array in [[880, 0.30, 0.0], [883, 0.22, 1.0], [1320, 0.16, 2.0], [1398, 0.12, 4.0], [440, 0.34, 0.5]]:
-			var swell := 0.55 + 0.45 * sin(TAU * t / 12.0 * (1.0 + fmod(v[2], 2.0)) + v[2])
-			var a: float = TAU * v[0] * i / n
-			out += (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * v[1] * swell
-		# A drum, twice in the loop.
-		var beat := fmod(t, 6.0)
-		return out * 0.45 + sin(TAU * 46.0 * beat - 3.0 * exp(-14.0 * beat)) * exp(-2.6 * beat) * 0.5)
+	if _wav_cache.is_empty():
+		_wav_cache = [_make_wind(), _make_motor(), _make_score()]
+	_wind.stream = _wav_cache[0]
+	_motor.stream = _wav_cache[1]
+	_score.stream = _wav_cache[2]
 	for p: AudioStreamPlayer in [_wind, _motor, _score]:
 		p.bus = &"World"
 		add_child(p)
 		p.play()
 
 
-static func _loop(long: float, wave: Callable) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(rate * long)
+static func _pack_loop(raw: PackedFloat32Array, n: int, rate: int) -> AudioStreamWAV:
 	var over := rate / 4
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	var was := PackedFloat32Array([0.0, 0.0])
-	var raw := PackedFloat32Array()
-	for i in n + over: raw.append(wave.call(i, n, was, rng.randf_range(-1.0, 1.0)))
+	var inv_over := 1.0 / float(over)
 	var data := PackedByteArray()
 	data.resize(n * 2)
-	for i in n:
-		# The end runs over into the beginning.
-		var v := raw[i] if i >= over else lerpf(raw[n + i], raw[i], float(i) / over)
+	for i in over:
+		var v := lerpf(raw[n + i], raw[i], float(i) * inv_over)
 		data.encode_s16(i * 2, int(clampf(v, -0.98, 0.98) * 32000.0))
+	for i in range(over, n):
+		data.encode_s16(i * 2, int(clampf(raw[i], -0.98, 0.98) * 32000.0))
 	var out := AudioStreamWAV.new()
 	out.format = AudioStreamWAV.FORMAT_16_BITS
 	out.mix_rate = rate
@@ -660,3 +661,71 @@ static func _loop(long: float, wave: Callable) -> AudioStreamWAV:
 	out.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	out.loop_end = n
 	return out
+
+
+static func _make_wind() -> AudioStreamWAV:
+	var rate := 22050
+	var n := rate * 4
+	var total := n + rate / 4
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var w0 := 0.0
+	var w1 := 0.0
+	var k2 := TAU * 2.0 / float(n)
+	var k3 := TAU * 3.0 / float(n)
+	var raw := PackedFloat32Array()
+	raw.resize(total)
+	for i in total:
+		w0 = lerpf(w0, rng.randf_range(-1.0, 1.0), 0.035)
+		w1 = lerpf(w1, w0, 0.12)
+		raw[i] = w1 * 5.5 * (0.7 + 0.3 * sin(k2 * i) * sin(k3 * i + 1.0))
+	return _pack_loop(raw, n, rate)
+
+
+static func _make_motor() -> AudioStreamWAV:
+	var rate := 22050
+	var n := rate
+	var total := n + rate / 4
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var w0 := 0.0
+	var inv_n := TAU / float(n)
+	var raw := PackedFloat32Array()
+	raw.resize(total)
+	for i in total:
+		w0 = lerpf(w0, rng.randf_range(-1.0, 1.0), 0.08)
+		var beat := inv_n * i
+		raw[i] = (sin(beat * 38.0) * 0.32 + sin(beat * 76.0) * 0.18 + sin(beat * 114.0 + 0.6) * 0.10) * (0.8 + 0.2 * sin(beat * 19.0)) + w0 * 0.5
+	return _pack_loop(raw, n, rate)
+
+
+static func _make_score() -> AudioStreamWAV:
+	var rate := 22050
+	var n := rate * 12
+	var total := n + rate / 4
+	var inv_n := 1.0 / float(n)
+	var raw := PackedFloat32Array()
+	raw.resize(total)
+	var w_a := TAU * 880.0 * inv_n
+	var w_b := TAU * 883.0 * inv_n
+	var w_c := TAU * 1320.0 * inv_n
+	var w_d := TAU * 1398.0 * inv_n
+	var w_e := TAU * 440.0 * inv_n
+	var sw1 := TAU * inv_n
+	var sw2 := TAU * 2.0 * inv_n
+	var sw15 := TAU * 1.5 * inv_n
+	var dt_step := 12.0 * inv_n
+	for i in total:
+		var a := w_a * i
+		var out := (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * 0.30 * (0.55 + 0.45 * sin(sw1 * i))
+		a = w_b * i
+		out += (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * 0.22 * (0.55 + 0.45 * sin(sw2 * i + 1.0))
+		a = w_c * i
+		out += (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * 0.16 * (0.55 + 0.45 * sin(sw1 * i + 2.0))
+		a = w_d * i
+		out += (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * 0.12 * (0.55 + 0.45 * sin(sw1 * i + 4.0))
+		a = w_e * i
+		out += (sin(a) + 0.35 * sin(a * 2.0) + 0.16 * sin(a * 3.0)) * 0.34 * (0.55 + 0.45 * sin(sw15 * i + 0.5))
+		var beat := fmod(dt_step * i, 6.0)
+		raw[i] = out * 0.45 + sin(TAU * 46.0 * beat - 3.0 * exp(-14.0 * beat)) * exp(-2.6 * beat) * 0.5
+	return _pack_loop(raw, n, rate)
