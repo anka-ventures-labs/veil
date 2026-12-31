@@ -23,7 +23,10 @@ const SQUAD := {"owens":"p011", "pike":"p045", "dolan":"p013", "vega":"lucia"}
 const STAND_INS := {"p011":"p028", "p045":"p071", "p013":"p024"}
 ## What is left of each one's own hair beside a helmet or a headcloth: the dark
 ## of it, the light, and how grey.
-const HAIR := {"p011":["171210", "2f2521", .0], "p045":["7a5a37", "ae8759", .0], "p013":["54453a", "8f7b69", .2], "lucia":["261c18", "3d2f29", .0]}
+const HAIR := {"p011":["171210", "2f2521", .0], "p045":["5f4229", "8f6a45", .0], "p013":["54453a", "8f7b69", .2], "lucia":["261c18", "3d2f29", .0]}
+## The plain skin of neck, ears and hands, where the measured tone is lighter
+## than the painted face above it.
+const SKIN := {"p011":"7b594b"}
 ## How many people merely walking by may wear a performer at once.
 const PASSING := 2
 const GROUP := &"atum_performers"
@@ -70,8 +73,31 @@ static func own(key: String) -> Array:
 				if not mat: continue
 				for shader: Shader in [preload("res://people/v32/skin.gdshader"), preload("res://people/v32/iris.gdshader")]:
 					if mat.shader.code == shader.code: mat.shader = shader
+		_retouch(key, pair)
 	_kept[key] = pair
 	return pair
+
+
+static func _retouch(key: String, pair: Array) -> void:
+	if SKIN.has(key): _match_skin(pair, Color(SKIN[key]))
+	_clear_mouth(pair[0])
+
+
+## Of the lower teeth the fitting kept only two, one of them far to the side.
+## They stand apart as white blocks in an open mouth: better none.
+static func _clear_mouth(body: ArrayMesh) -> void:
+	for i in range(body.get_surface_count() - 1, -1, -1):
+		var mat := body.surface_get_material(i) as StandardMaterial3D
+		if mat and mat.albedo_color.is_equal_approx(Color("d4c4ab")) and body.surface_get_arrays(i)[Mesh.ARRAY_BONES][0] == 7: body.surface_remove(i)
+
+
+static func _match_skin(pair: Array, colour: Color) -> void:
+	var tone: Color = pair[0].get_meta("tone")
+	for i in pair[0].get_surface_count():
+		var mat := pair[0].surface_get_material(i) as StandardMaterial3D
+		if mat and mat.albedo_color.is_equal_approx(tone): mat.albedo_color = colour
+	# The painted face runs out into the same tone at its edge.
+	pair[1].surface_get_material(0).set_shader_parameter("tone", colour)
 
 
 ## Whether this one can be had at all, asked before anything is read.
@@ -173,7 +199,9 @@ func _request(key: String) -> void:
 		request.queue_free()
 	elif pair.is_empty():
 		bytes = _read(key)
-	if pair.is_empty(): pair = unpack(key, bytes)
+	if pair.is_empty():
+		pair = unpack(key, bytes)
+		if key in SQUAD.values() and not pair.is_empty(): _retouch(key, pair)
 	if pair.is_empty():
 		_failed[key] = true
 		push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
@@ -221,7 +249,34 @@ static func unpack(key: String, bytes: PackedByteArray) -> Array:
 	for mesh in [items[0], items[1]]:
 		if mesh.get_meta("actor", "") != key or mesh.get_meta("cast_version", 0) != 32: return []
 	if items[0].get_meta("sex") != row.sex or items[1].get_blend_shape_count() != 5: return []
+	if items[1].blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE: items[1] = _whole_shapes(items[1])
 	return items
+
+
+## The packs keep each expression as a difference, its normals all zero. Godot
+## cannot store a normal of no length: it comes back with length one, and the
+## face turned to glass as its mouth opened. Whole positions beside the normals
+## of the face at rest give the same movement and the right light.
+static func _whole_shapes(face: ArrayMesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for i in face.get_blend_shape_count(): out.add_blend_shape(face.get_blend_shape_name(i))
+	for s in face.get_surface_count():
+		var a := face.surface_get_arrays(s)
+		var rest: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var shapes: Array[Array] = []
+		for shape: Array in face.surface_get_blend_shape_arrays(s):
+			var moved: PackedVector3Array = shape[Mesh.ARRAY_VERTEX]
+			for j in moved.size(): moved[j] += rest[j]
+			var row := []
+			row.resize(Mesh.ARRAY_MAX)
+			row[Mesh.ARRAY_VERTEX] = moved
+			row[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]
+			shapes.append(row)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes)
+		out.surface_set_material(s, face.surface_get_material(s))
+	for tag in face.get_meta_list(): out.set_meta(tag, face.get_meta(tag))
+	return out
 
 
 static func _write(path: String, data: PackedByteArray) -> bool:

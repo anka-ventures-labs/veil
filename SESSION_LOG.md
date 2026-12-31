@@ -1,5 +1,19 @@
 # Session log
 
+## 2026-12-31 — New faces for Eli's squad
+
+The owner chose who plays the squad: Owens p011, Pike p045, Captain Dolan p013, Vega lucia; Eli keeps `lead`. They are private Atum performers, installed on the Mac as ignored files by `sh tools/play_cast.sh --squad`; without them the game shows the faces it ships with. How it works is in `docs/ATUM_V32.md`, "The squad's faces".
+
+- `people/v32/cast.gd`: one table, `SQUAD`, read by the truck and by the city. `own` reads a pack at once and keeps it. Old Shu, who had p013, is p024 now; p028 and p071 joined the crowd. All 99 still have one part each.
+- `people/person.gd`, `game/sets/squad.gd`: the men are the performer himself, wherever they turn up. `game/main.gd` still asks for "p071" for Pike on the pier; `fit_market_actor` gives him his own face by his role. Vega wears hers over Veil's frame, with a braid.
+- `tools/workshop/cast32/build.py`: `--squad` fits and installs only the four, `--from DIR` installs packs made before.
+- Found while looking, and put right for every performer: expressions with zero normals turned the face to glass as the mouth opened; the eyes turned about a fixed point although heads hang at different heights, so irises went under the white.
+- For the squad only: two stray lower teeth are left out, Owens's neck and hands match his face, Dolan sits 3.4 cm lower.
+
+Skipped: a new fit with those things right in the packs themselves. It needs the 1.4 GB studio again, and correcting them on reading costs about 36 ms for each face. Vega keeps Veil's height of 1.71 m; lucia is 1.55 m, and her clothes and seat are made for the former.
+
+VERIFICATION_PLACEHOLDER
+
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.

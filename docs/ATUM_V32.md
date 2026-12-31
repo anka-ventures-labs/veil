@@ -44,6 +44,29 @@ frame in the truck and through every cut. With it goes a braid; under the helmet
 `squad.gd:_braid` leaves only the part below the rim. She wears no glasses. In
 the browser the four are sent for like the others, over the stand-ins.
 
+Three things are put right as a pack is read, in `cast.gd`, so packs made
+before need no new fit:
+
+* `_whole_shapes`: the packs keep expressions as differences with zero normals,
+  which Godot cannot store. The face went grey and glossy as the mouth opened.
+  This one is for every performer.
+* `_clear_mouth`: the fit kept two of the lower teeth, which stood alone in the
+  open mouth. The squad has none.
+* `SKIN`: Owens's plain neck, ears and hands were lighter than his painted face.
+
+`person.gd:_find_eyes` finds the middle of the eyeball for the eyes to turn
+about. The performers' eyes are all in one place, but each head they are put on
+hangs a few millimetres higher or lower. With one fixed point Vega's irises went
+under the white when she looked down. This one is for every performer too.
+Dolan is 14 cm taller than his stand-in; `first_light.gd:_sit` lowers his hips
+by 3.4 cm and leaves his hands and boots where they were.
+
+To see them, drawn off screen with what a frame costs:
+
+```sh
+sh tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/squad_views.gd -- OUT storm#3 storm#22
+```
+
 ## Play privately
 
 Eli ships with the game. The other 99 performers are an optional local install.

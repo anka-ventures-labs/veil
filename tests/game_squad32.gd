@@ -43,9 +43,54 @@ func five() -> Dictionary:
 	for who: String in SEEDS:
 		var p := seated(who)
 		out[who] = face_of(p)
+		if p._v25_has_sight:
+			var out_by := iris_out(p)
+			check(out_by > 0.0, "%s can look down and aside" % who, "%.2f mm" % out_by)
 		check(p._near.all(func(m: MeshInstance3D) -> bool: return m.mesh != null), "every part of %s is there" % who)
 		p.free()
 	return out
+
+
+## Where a surface of the body lies in the frame of the head, bones and all.
+func laid(p: Node3D, mesh: ArrayMesh, skin: Skin, surface: int, step: int) -> PackedVector3Array:
+	var a := mesh.surface_get_arrays(surface)
+	var into: Transform3D = p._bones.get_bone_global_pose(p._b_head).affine_inverse()
+	var out := PackedVector3Array()
+	for j in range(0, a[Mesh.ARRAY_VERTEX].size(), step):
+		var b: int = a[Mesh.ARRAY_BONES][j * 4]
+		var bone := skin.get_bind_bone(b)
+		if bone < 0: bone = p._bones.find_bone(skin.get_bind_name(b))
+		out.append(into * p._bones.get_bone_global_pose(bone) * skin.get_bind_pose(b) * a[Mesh.ARRAY_VERTEX][j])
+	return out
+
+
+## The least that the iris stands out of the eyeball, in millimetres, wherever
+## this one looks.
+func iris_out(p: Node3D) -> float:
+	var mesh: ArrayMesh = p.cast_mesh if p.cast_mesh else p._v25_body
+	var skin: Skin = p._v25_face.skin
+	var least := 99.0
+	for turn: Vector2 in [Vector2.ZERO, Vector2(8, -10), Vector2(12, 0), Vector2(8, 23), Vector2(-8, 0), Vector2(0, -23)]:
+		p._turn_eyes(Quaternion.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), 0)))
+		var ball := laid(p, mesh, skin, 1, 1)
+		var middle: Vector3 = p._eyeball * Vector3(signf(ball[0].x), 1, 1)
+		var iris := laid(p, mesh, skin, 2, 30)
+		var pupil := Vector3.ZERO
+		for v in iris: pupil += v / iris.size()
+		for v in iris:
+			# Its rim is under the lids.
+			if v.distance_to(pupil) > .0035: continue
+			var way := (v - middle).normalized()
+			var near := -1.0
+			var white := 0.0
+			for w in ball:
+				var along := (w - middle).normalized().dot(way)
+				if along > near:
+					near = along
+					white = (w - middle).length()
+			least = minf(least, ((v - middle).length() - white) * 1000.0)
+	p._turn_eyes(Quaternion.IDENTITY)
+	return least
 
 
 func play() -> void:
@@ -87,6 +132,22 @@ func play() -> void:
 		var wanted: Dictionary = Cast.SQUAD.duplicate()
 		wanted.me = "lead"
 		check(wanted.keys().all(func(w: String) -> bool: return seen[w] == wanted[w]), "the chosen faces", seen)
+		for key: String in Cast.SQUAD.values():
+			var body: ArrayMesh = Cast.own(key)[0]
+			var skins := []
+			var teeth := 0
+			for i in body.get_surface_count():
+				var mat := body.surface_get_material(i) as StandardMaterial3D
+				if mat and mat.albedo_color.is_equal_approx(Color(Cast.SKIN.get(key, body.get_meta("tone")))): skins.append(i)
+				if mat and mat.albedo_color.is_equal_approx(Color("d4c4ab")) and body.surface_get_arrays(i)[Mesh.ARRAY_BONES][0] == 7: teeth += 1
+			var face: ArrayMesh = Cast.own(key)[1]
+			var still := true
+			for i in face.get_surface_count():
+				var rest: PackedVector3Array = face.surface_get_arrays(i)[Mesh.ARRAY_NORMAL]
+				for shape: Array in face.surface_get_blend_shape_arrays(i):
+					for j in range(0, rest.size(), 97): still = still and rest[j].dot(shape[Mesh.ARRAY_NORMAL][j]) > .99
+			check(still, "the light on the face stays as he speaks: " + key)
+			check(skins.size() == 3 and teeth == 0, "neck, ears and hands of one skin, no loose teeth: " + key, [skins.size(), teeth])
 		pier = Person.create("pike", 3)
 		Cast.role_for(pier)
 		pier.fit_market_actor("p071", "gear_scarf")

@@ -43,7 +43,7 @@ func check_cast() -> void:
 		check(body.get_meta("cast_id") == row.id and face.get_meta("cast_id") == row.id, "ID " + key)
 		check(body.get_meta("master") == row.master and body.get_meta("native_slots") == 128, "Rig " + key)
 		check(body.surface_get_material(2) is ShaderMaterial and body.surface_get_material(5) is ShaderMaterial, "Iris " + key)
-		check(face.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE, "Expressions " + key)
+		check(face.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED, "Expressions " + key)
 		for i in 5:
 			check(face.get_blend_shape_name(i) == ["Blink","Brace","Speech","Smile","Round"][i], "Channel " + key)
 		check(pair[2].has_animation("run") and pair[2].has_animation("run_fast"), "Runs " + key)

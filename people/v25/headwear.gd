@@ -31,8 +31,9 @@ static func mesh_for(id: String, source: ArrayMesh) -> ArrayMesh:
 
 # The women's period combs and their strand cards share the same crown.
 # Expand both over the Atum skull without moving the pins at the back.
-static func crown(source: ArrayMesh, style: String) -> ArrayMesh:
-	var key := [source, style]
+# `low` brings the hairline over the brow down to where the performer's own was.
+static func crown(source: ArrayMesh, style: String, low := false) -> ArrayMesh:
+	var key := [source, style, low]
 	if fitted.has(key): return fitted[key]
 	var result := ArrayMesh.new()
 	for s in source.get_surface_count():
@@ -45,6 +46,9 @@ static func crown(source: ArrayMesh, style: String) -> ArrayMesh:
 			p.z += top * front * (.024 if style == "gear_f_low" else .014)
 			p.y += top * (.012 if style == "gear_f_low" else .008)
 			p.x *= 1.0 + .065 * top
+			if low:
+				var rim := smoothstep(.0, .03, p.z) * (1.0 - smoothstep(1.712, 1.745, p.y)) * (1.0 - smoothstep(.038, .064, absf(p.x)))
+				p += Vector3(0, -.019, .013) * rim
 			points[i] = p
 		arr[Mesh.ARRAY_VERTEX] = points
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -107,6 +111,10 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = []) -> Arra
 		hair.vertex_color_use_as_albedo = true
 		hair.roughness = .72
 		hair.metallic_specular = .32
+		if tones:
+			# Close-cropped. A light behind him would silver it like satin.
+			hair.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+			hair.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		result.surface_set_material(0, hair)
 	fitted[key] = result
 	return result
