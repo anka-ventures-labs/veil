@@ -12,6 +12,12 @@ def main() -> int:
     missions = {m["id"]: m for m in json.loads((ROOT / "game/story/missions.json").read_text(encoding="utf-8"))["missions"]}
     cutscenes = json.loads((ROOT / "game/story/cutscenes.json").read_text(encoding="utf-8"))
     endings = json.loads((ROOT / "game/story/endings.json").read_text(encoding="utf-8"))
+    for region in ("border", "capital"):
+        reg_path = ROOT / f"places/{region}/story/cutscenes.json"
+        if reg_path.is_file():
+            reg_scenes = json.loads(reg_path.read_text(encoding="utf-8"))
+            cutscenes.update(reg_scenes)
+            endings.update(reg_scenes)
     lines_dir = ROOT / "game/sets/lines"
 
     errors = []

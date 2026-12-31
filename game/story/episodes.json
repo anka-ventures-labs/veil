@@ -162,9 +162,21 @@
       "canonical_route": {
         "nine_letters": "persuade"
       },
-      "cutscenes": [],
-      "endings": [],
-      "missions": ["nine_letters"],
+      "cutscenes": ["arrive_border", "raid_begins", "duel_begins", "try_borrowed_steel", "reed_demo"],
+      "endings": [
+        "end_last_well",
+        "end_pay_caravan",
+        "end_held_letters",
+        "end_the_cells",
+        "end_nine_letters_persuaded",
+        "end_nine_letters_beaten",
+        "end_nine_letters_arrested",
+        "end_nine_letters_dead",
+        "end_act_3",
+        "end_act_3_broken",
+        "end_act_3_alone"
+      ],
+      "missions": ["butts", "border_road", "last_well", "sand_school", "pay_caravan", "ning_chest", "borrowed_steel", "wolf_well", "hu_lessons", "toll_post", "tax_wagon", "held_letters", "reed_step", "the_cells", "silver_key", "nine_letters"],
       "jump_ins": [
         {
           "beat": "The Frontier Garrison",
@@ -187,8 +199,24 @@
         "thunder_master": "rescue",
         "steward": "beaten"
       },
-      "cutscenes": ["twelve_cases"],
-      "endings": [],
+      "cutscenes": ["twelve_cases", "arrive_capital", "pike_found", "theatre_play", "stage_begins", "forty_hands"],
+      "endings": [
+        "end_green_flag",
+        "end_roof_runner",
+        "end_ears",
+        "end_reader_warned",
+        "end_thunder_master_with",
+        "end_curtain",
+        "end_steward_beaten",
+        "end_steward_dead",
+        "end_steward_exposed",
+        "end_steward_taken",
+        "end_act_4",
+        "end_act_4_wen",
+        "end_act_4_alone",
+        "end_act_4_gate",
+        "end_act_4_pike"
+      ],
       "missions": ["string", "river_road", "passage", "green_flag", "roof_runner", "reader", "thunder_master", "curtain", "steward"],
       "jump_ins": [
         {
@@ -218,8 +246,8 @@
         "six_chests": "brawl",
         "weather": "player_choice"
       },
-      "cutscenes": ["cart_seventeen", "last_carrier", "five_seconds"],
-      "endings": ["end_empty_granary", "end_chair_open", "end_chair_grain", "end_cargo_taken", "end_weather_home", "end_weather_stay"],
+      "cutscenes": ["cart_seventeen", "court_opens", "court_falls", "boat", "cao_walks", "storm_back", "last_carrier", "five_seconds"],
+      "endings": ["end_empty_granary", "end_chair_open", "end_chair_drum", "end_chair", "end_chair_grain", "end_cargo_taken", "end_cargo_dead", "end_cargo_gone", "end_owens_letter", "end_seed_return", "end_supper", "end_weather_home", "end_weather_stay"],
       "missions": ["cold_tea", "receipts", "witnesses", "night_tea", "empty_granary", "chair", "first_cart", "last_cup", "six_chests", "owens_letter", "seed_return", "supper", "weather"],
       "jump_ins": [
         {
