@@ -458,6 +458,7 @@ func _artwork_ready() -> bool:
 
 ## Sets the stage for a new campaign, or for the one in a save.
 func begin(data: Dictionary) -> void:
+	if ui: ui.reset_hub()
 	if cinema != null and is_instance_valid(cinema): cinema.abort()
 	if stage:
 		# A damage arrow can still point at a living guard in the old
@@ -2320,7 +2321,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if training.on():
 		training.input(e)
 		return
-	if e.is_action_pressed("pause"): open("pause")
+	if e.is_action_pressed("pause"): ui.resume_hub()
 	elif e.is_action_pressed("map"): open_book(0)
 	elif e.is_action_pressed("missions"): open_book(1)
 	elif e.is_action_pressed("manual"): open_book(5)

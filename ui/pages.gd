@@ -107,13 +107,14 @@ func rows(kind: String) -> Array[Dictionary]:
 		"epilogue": out.append({"label": "Go on", "act": _next_leaf})
 		"tale": out.append({"label": "Go on", "act": game.turn_tale})
 		"scene": out.append({"label": "Go on", "act": game.cinema.hurry})
-		"read": out.append({"label": "Put it away", "act": func() -> void: game.open("")})
+		"read": out.append({"label": "Put it away", "act": game.ui.put_away})
 	return out
 
 
 func back(kind: String) -> void:
 	match kind:
 		"title": return
+		"read": game.ui.put_away()
 		"settings", "slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
 		"controls": game.open(_from if _from in ["pause", "title"] else "")
 		"sound", "keys":
@@ -164,15 +165,11 @@ func _when(slot: String) -> String:
 
 func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
-	out.append({"label": "Map and missions", "act": game.open_book.bind(0)})
-	if not game.sparring: out.append({"label": "Lessons", "act": game.open_book.bind(5)})
-	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
 		game.riding.on.reset()
 		game.open("")})
 	out.append({"label": "Save", "act": _open_slots.bind("save"), "off": game.watch.hunted() or game.player.gone})
 	out.append({"label": "Load", "act": _open_slots.bind("load")})
-	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Save and go to the title", "act": func() -> void:
 		if game.save("auto"): game.to_title()})
 	if not OS.has_feature("web"):

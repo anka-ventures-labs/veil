@@ -21,6 +21,7 @@ var fingers := {}
 var stick := Vector2.ZERO
 var knob := Vector2.ZERO
 var more := false
+var _last_tab := -1
 var _last := -1
 var _plain := StyleBoxFlat.new()
 var _pressed := StyleBoxFlat.new()
@@ -95,7 +96,8 @@ func _button(id: String, centre: Vector2, w := 1.0) -> void:
 
 
 func _layout() -> void:
-	if _page != game.page:
+	if _page != game.page or _last_tab != game.ui.tab:
+		_last_tab = game.ui.tab
 		reset()
 		_page = game.page
 	var scoped: bool = game.player != null and game.player.scoped
@@ -109,6 +111,12 @@ func _layout() -> void:
 	var right := size.x - _safe.x - _span / 2.
 	var bottom := size.y - _safe.y - _span / 2.
 	if _page != "":
+		if game.ui.tab >= 0:
+			var y := size.y - 46.
+			for i in 5:
+				var x := size.x * .5 + (i - 2) * 158.
+				boxes[["_back", "_prev", "_next", "_up", "_down"][i]] = Rect2(x - 74, y - 38, 148, 76)
+			return
 		# Leave the picture and subtitles clear in cinematics.
 		if _page == "scene":
 			_button("_skip", Vector2(right, 59.), 1.24)
@@ -257,6 +265,7 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	elif action == "_page":
 		var screen: Control = game.ui.current()
 		if not finger.drag:
+			if game.ui.header_click(at): return
 			if _page == "scene": screen.choose()
 			else:
 				screen.point(at, Vector2.ZERO, false)
@@ -264,6 +273,14 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 		screen.let_go()
 	elif action == "_more" or action == "_close": more = action == "_more"
 	elif MENU.has(action) and _hit(at) == action:
+		if game.ui.tab >= 0:
+			match action:
+				"_back": game.ui.current().back()
+				"_prev": game.ui.cycle(-1)
+				"_next": game.ui.cycle(1)
+				"_up", "_down": game.ui.current().move(Vector2i(0, -1 if action == "_up" else 1))
+			_layout()
+			return
 		var e := InputEventKey.new()
 		e.keycode = MENU[action]
 		e.physical_keycode = e.keycode

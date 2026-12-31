@@ -20,6 +20,16 @@ var bag: Control = Bag.new()
 ## Travel from one place to another.
 var roads: Control = Roads.new()
 
+# Stable book indices are part of the tutorial and save progression.
+const TABS := ["Map", "Missions", "Inventory", "People", "Papers", "Lessons", "Controls", "Settings", "System"]
+const DEST := [0, 1, "bag", 2, 4, 5, "controls", "settings", "pause"]
+var tab := -1
+var last := 8
+var tabs: Array[Rect2] = []
+var close_box := Rect2()
+var _selection := {}
+var _category := 0
+var _return_paper := false
 var _stick := Vector2i.ZERO
 var _again := 0.0
 
@@ -44,7 +54,61 @@ func _ready() -> void:
 	set_process(false)
 
 
+func resume_hub() -> void:
+	if game.sparring: game.open("pause")
+	else: switch(last)
+
+
+func switch(i: int) -> void:
+	var dest: Variant = DEST[posmod(i, TABS.size())]
+	if dest is int: game.open_book(dest)
+	else: game.open(dest)
+	game.cues.play("paper")
+
+
+func cycle(by: int) -> void:
+	if tab >= 0: switch(tab + by)
+	else: current().turn_leaf(by)
+
+
+func header_click(p: Vector2) -> bool:
+	if tab < 0: return false
+	if close_box.has_point(p):
+		current().back()
+		return true
+	for i in tabs.size():
+		if tabs[i].has_point(p):
+			switch(i)
+			return true
+	return false
+
+
+func reset_hub() -> void:
+	last = 8
+	_selection.clear()
+	_category = 0
+	book.reset_view()
+
+
+func put_away() -> void:
+	if _return_paper: game.open_book(4)
+	else: game.open("")
+
+
 func show_page(to: String, was: String) -> void:
+	if tab >= 0:
+		_selection[tab] = current().at
+		if tab == 2: _category = bag.leaf
+	_return_paper = to == "read" and tab == 4
+	tab = -1
+	tabs.clear()
+	if not game.sparring and not game.player.gone:
+		if to == "map": tab = [0, 1, 3, 3, 4, 5][book.leaf]
+		elif to in ["clothes", "craft"]: tab = 2
+		else: tab = DEST.find(to)
+		if tab >= 0: last = tab
+	_stick = Vector2i.ZERO
+	set_process(false)
 	var show_hud := to == ""
 	var show_book := to == "map"
 	var show_bag := to == "bag" or to == "craft" or to == "clothes"
@@ -58,9 +122,13 @@ func show_page(to: String, was: String) -> void:
 	if show_roads:
 		roads.open(to)
 		return
-	if show_bag: bag.open(0 if to == "bag" else (4 if to == "craft" else 3))
+	if show_bag:
+		bag.open(_category if to == "bag" and was not in ["bag", "craft", "clothes"] else (4 if to == "craft" else (3 if to == "clothes" else 0)))
+		if bag.leaf == _category: bag.at = _selection.get(2, 0)
 	if show_book:
 		book.open()
+		if tab in [1, 3, 4] and book.leaf != 3 and not game.lessons.notes.learning_book():
+			book.at = clampi(_selection.get(tab, 0), 0, book._count() - 1)
 	elif not show_hud and not show_bag: page.open(to, was)
 
 
@@ -90,6 +158,11 @@ func input(e: InputEvent) -> void:
 	if page.visible and page.catching != "":
 		page.catch(e)
 		return
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_LEFT and header_click(e.position): return
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			on.back()
+			return
 	if e is InputEventMouseMotion: on.point(e.position, e.relative, bool(e.button_mask & MOUSE_BUTTON_MASK_LEFT))
 	elif e is InputEventMouseButton:
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT: on.click(e.position)
@@ -104,6 +177,8 @@ func input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed: _key(e, on)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
+			JOY_BUTTON_X when on == bag: on.turn_leaf(1)
+			JOY_BUTTON_Y when on == bag: on.drop_selected()
 			JOY_BUTTON_A: on.choose()
 			JOY_BUTTON_B, JOY_BUTTON_START: on.back()
 			JOY_BUTTON_BACK: on.back()
@@ -112,19 +187,23 @@ func input(e: InputEvent) -> void:
 			JOY_BUTTON_DPAD_DOWN: on.move(Vector2i(0, 1))
 			JOY_BUTTON_DPAD_LEFT: on.move(Vector2i(-1, 0))
 			JOY_BUTTON_DPAD_RIGHT: on.move(Vector2i(1, 0))
-			JOY_BUTTON_LEFT_SHOULDER: on.turn_leaf(-1)
-			JOY_BUTTON_RIGHT_SHOULDER: on.turn_leaf(1)
+			JOY_BUTTON_LEFT_SHOULDER: cycle(-1)
+			JOY_BUTTON_RIGHT_SHOULDER: cycle(1)
 
 
 func _key(e: InputEventKey, on: Control) -> void:
 	if on == book and book.typed(e): return
-	if not e.echo and (on == book or on == bag):
+	if not e.echo and tab >= 0:
+		if e.is_action_pressed("help"):
+			if tab == 6: on.back()
+			else: switch(6)
+			return
 		for action: String in _BOOK_KEYS:
 			if not e.is_action_pressed(action): continue
 			var i: int = _BOOK_KEYS[action]
 			if on == book:
 				if book.leaf == i: book.back()
-				else: book.turn_leaf(i - book.leaf)
+				else: game.open_book(i)
 			else: game.open_book(i)
 			return
 		for action: String in _BAG_KEYS:
@@ -139,9 +218,11 @@ func _key(e: InputEventKey, on: Control) -> void:
 		KEY_DOWN, KEY_S: on.move(Vector2i(0, 1))
 		KEY_LEFT, KEY_A: on.move(Vector2i(-1, 0))
 		KEY_RIGHT, KEY_D: on.move(Vector2i(1, 0))
-		KEY_Q: on.turn_leaf(-1)
+		KEY_DELETE when on == bag: bag.drop_selected()
+		KEY_TAB when on == bag: bag.turn_leaf(-1 if e.shift_pressed else 1)
+		KEY_Q: cycle(-1)
 		KEY_E:
-			if not e.echo: on.turn_leaf(1)
+			if not e.echo: cycle(1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if not e.echo: on.choose()
 		KEY_ESCAPE:

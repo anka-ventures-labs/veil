@@ -26,7 +26,7 @@ var middle := Vector2.ZERO
 
 var _places: Array[Dictionary] = []
 var _boxes: Array[Rect2] = []
-var _tabs: Array[Rect2] = []
+
 var _papers: Array = []
 ## [box, mission, way] of the choices on the page of a mission.
 var _ways: Array = []
@@ -87,16 +87,19 @@ func _notification(what: int) -> void:
 		if visible: queue_redraw()
 
 
+func reset_view() -> void:
+	_of = ""
+
+
 func open() -> void:
 	at = 0
 	top = 0
-	# The town, or all the land where the player is out in it.
-	var me: Vector3 = game.player.global_position
-	var chart: Dictionary = game.world.site.chart
-	var out: bool = chart.has("wide") and not game.zones.inside(chart.town, me)
-	zoom = chart.wide[2] if out else chart.zoom
-	middle = Vector2(chart.wide[0], chart.wide[1]) if out else Vector2(chart.middle[0], chart.middle[1])
 	if _of != game.world.site.id:
+		var me: Vector3 = game.player.global_position
+		var chart: Dictionary = game.world.site.chart
+		var out: bool = chart.has("wide") and not game.zones.inside(chart.town, me)
+		zoom = chart.wide[2] if out else chart.zoom
+		middle = Vector2(chart.wide[0], chart.wide[1]) if out else Vector2(chart.middle[0], chart.middle[1])
 		_of = game.world.site.id
 		_places.clear()
 	if _places.is_empty():
@@ -179,7 +182,8 @@ func move(way: Vector2i) -> void:
 	if leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
 	elif leaf == 0 and zoom > 1.0 and Controls.pad: _pan(Vector2(way) * -24.0)
 	elif way.y != 0: at = posmod(at + way.y, _count())
-	elif way.x != 0: turn_leaf(way.x)
+	elif way.x != 0 and leaf in [2, 3]: game.open_book(5 - leaf)
+	elif way.x != 0: game.ui.cycle(way.x)
 	game.cues.play("focus")
 
 
@@ -415,10 +419,6 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
-	for i in _tabs.size():
-		if _tabs[i].has_point(p):
-			turn_leaf(i - leaf)
-			return
 	if leaf == Manual.PAGE:
 		field.click(p)
 		return
@@ -474,9 +474,7 @@ func _ids() -> Array:
 # ------------------------------------------------------------------- drawing
 
 func _frame() -> Rect2:
-	var wide := minf(1240.0, size.x - 60)
-	var high := minf(740.0, size.y - 44)
-	return Rect2(((size - Vector2(wide, high)) * 0.5).round(), Vector2(wide, high))
+	return hub_frame()
 
 
 func _chart() -> Rect2:
@@ -491,20 +489,8 @@ func _scale() -> float:
 
 func _draw() -> void:
 	art.visible = leaf == 4 and not game.state.papers.is_empty()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.8))
 	var f := _frame()
-	draw_rect(f, Color("0c151b"))
-	draw_rect(Rect2(f.position, Vector2(f.size.x, 2)), GOLD)
-	_tabs.clear()
-	var x := f.position.x + 36
-	var sz := 24. if f.size.x > 1120 else 21.
-	for i in LEAVES.size():
-		var w := width(LEAVES[i], sz, SERIF)
-		txt(Vector2(x, f.position.y + 58), LEAVES[i], sz, PAPER if i == leaf else Color(PAPER, 0.42), SERIF)
-		if i == leaf: draw_line(Vector2(x, f.position.y + 72), Vector2(x + w, f.position.y + 72), GOLD, 2)
-		_tabs.append(Rect2(x - 8, f.position.y + 22, w + 16, 56))
-		x += w + 31
-	txt(Vector2(f.end.x - 36, f.position.y + 54), "Day %d    %s    %s" % [game.state.day, clock(game.state.hour), game.ward], 14, GOLD, BOLD, 2)
+	hub_header(f)
 	_boxes.clear()
 	_ways.clear()
 	match leaf:
@@ -514,14 +500,9 @@ func _draw() -> void:
 		3: _targets(f)
 		4: _paper_list(f)
 		Manual.PAGE: field.draw(f)
-	var words: String = ("LB, RB to turn the page     A to choose     B to close" + ("     Y  travel" if leaf == 0 and game.travel.anywhere() else "")) if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close", "Q, E  other pages     Enter  show me the way     Escape  close"][mini(leaf, 2)]
-	if leaf == 4 and not Controls.pad: words = "Q, E  other pages     Enter  read selected paper     Escape  close"
-	if leaf == Manual.PAGE:
-		words = "LB, RB  pages     Left, right  sections     Up, down  lessons     B  back" if Controls.pad else "1–6  sections     Up, down  lessons     /  search     Q, E  pages     Escape  back"
-	if Controls.touch and not Controls.pad:
-		words = "Prev and Next turn pages     Tap to choose     Back to close"
-		if leaf == 0: words = "Drag to move     Tap to mark a waypoint     Prev and Next turn pages"
-		if leaf == Manual.PAGE: words = "Left and right change sections     Up and down select lessons     Back to close"
+	var help := ["Drag to move     Click to mark     + / −   Zoom     /   Search", "Enter   Track     1–4   Choose a way", "Enter   Track     Left / Right   Targets", "Left / Right   People", "Enter   Read paper", "Left / Right   Sections     /   Search"][leaf] as String
+	if Controls.pad: help = "A   Select     B   Back"
+	elif Controls.touch: help = "Tap to choose     Swipe to scroll"
 	if game.lessons.notes.learning_book():
 		var n := Manual.position(game.state)
 		var tip := Manual.direction(game.state,true)
@@ -529,7 +510,7 @@ func _draw() -> void:
 		draw_rect(band,Color("263533"))
 		for i in 4: diamond(band.position+Vector2(20.+i*17.,21.),5.,JADE if i<n else PAPER,i<n)
 		rich(band.position+Vector2(99.,8.),tip,band.size.x-109.,15)
-	else: txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
+	else: hub_foot(f, help)
 
 
 func _to(p: Vector2, c: Rect2) -> Vector2:

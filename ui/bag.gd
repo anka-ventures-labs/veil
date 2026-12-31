@@ -240,21 +240,20 @@ func _bar(p: Vector2, wide: float, icon: String, label: String, much: float, sho
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.78))
-	var wide := minf(1300.0, size.x - 60)
-	var high := minf(690.0, size.y - 50)
-	var o := ((size - Vector2(wide, high)) * 0.5).round()
-	draw_rect(Rect2(o, Vector2(wide, high)), Color("0c151b"))
-	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
-	txt(o + Vector2(36, 62), "Inventory", 36, PAPER, SERIF)
+	var frame := hub_frame()
+	hub_header(frame)
+	var wide := frame.size.x
+	var high := frame.size.y - 78
+	var o := frame.position + Vector2(0, 78)
+	txt(o + Vector2(36, 57), "Inventory", 31, PAPER, SERIF)
 	_tabs.clear()
 	var x := o.x + 316
 	for i in LEAVES.size():
-		var w := width(LEAVES[i], 18, BOLD)
-		txt(Vector2(x, o.y + 58), LEAVES[i], 18, GOLD if i == leaf else Color(PAPER, 0.55), BOLD)
+		var w := width(LEAVES[i], 16, BOLD)
+		txt(Vector2(x, o.y + 58), LEAVES[i], 16, GOLD if i == leaf else Color(PAPER, 0.55), BOLD)
 		if i == leaf: draw_rect(Rect2(x, o.y + 70, w, 3), GOLD)
 		_tabs.append(Rect2(x - 10, o.y + 30, w + 20, 48))
-		x += w + 34
+		x += w + 26
 	rule(o + Vector2(36, 86), o + Vector2(wide - 36, 86))
 	_self(o + Vector2(36, 112), 240.0)
 	var all := things()
@@ -264,8 +263,7 @@ func _draw() -> void:
 	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
 	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
-	rule(o + Vector2(36, high - 56), o + Vector2(wide - 36, high - 56))
-	txt(o + Vector2(36, high - 24), "LB, RB  other pages     A  use     B  close" if Controls.pad else ("Tap to use     Prev and Next turn pages     Back to close" if Controls.touch else "Arrows or mouse  choose     Enter  use     Q, E  other pages     Escape  close"), 14, MUTE, BOLD)
+	hub_foot(frame, "X   Category     A   Use     Y   Drop" if Controls.pad else ("Tap an item to inspect it" if Controls.touch else "Tab   Category     Enter   Use     Delete   Drop"))
 
 
 ## How he is, and what others see in him.

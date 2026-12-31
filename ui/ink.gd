@@ -438,3 +438,48 @@ func thought(box: Rect2, words: String, size_ := 18.0) -> void:
 	txt(Vector2(badge.get_center().x, badge.position.y + badge.size.y * 0.5 + pt(15) * 0.36), "Eli", 15, INK, BOLD, 1)
 	var x := box.position.x + _thought_in() - 24.0
 	passage(Vector2(x, box.position.y + 13), words, box.end.x - 24.0 - x, size_, PAPER, slant())
+
+
+## A single canvas in design points. The window's expand mode preserves
+## the minimum width even on a phone. Touch has its own bottom rail.
+func hub_frame() -> Rect2:
+	var wide := minf(1640., size.x - 88.)
+	var high := minf(850., size.y - (112. if Keys.touch else 48.))
+	return Rect2(Vector2(roundf((size.x - wide) * .5), 18. if Keys.touch else roundf((size.y - high) * .5)), Vector2(wide, high))
+
+
+func hub_header(f: Rect2) -> void:
+	var nav: Control = game.ui
+	draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
+	draw_rect(f, Color("101d23"))
+	fade(Rect2(f.position, Vector2(f.size.x, 80)), Color("233334"), Color("101c24"))
+	draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, 18), Vector2(44, 44)), false)
+	nav.tabs.clear()
+	var x := f.position.x + 82.
+	var step := (f.size.x - 176.) / nav.TABS.size()
+	for i in nav.TABS.size():
+		var r := Rect2(x + i * step, f.position.y, step, 80.)
+		nav.tabs.append(r)
+		var active: bool = nav.tab == i
+		if active:
+			draw_rect(r, Color("983929"))
+			draw_rect(Rect2(r.position.x, r.end.y - 4, step, 4), GOLD)
+		var label: String = nav.TABS[i]
+		var sz := 22.
+		while sz > 12. and width(label, sz, SERIF) > step - 12.: sz -= 1.
+		txt(r.get_center() + Vector2(0, pt(sz) * .34), label, sz, PAPER if active else Color("d6dcd6"), SERIF, 1)
+	nav.close_box = Rect2(f.end.x - 90, f.position.y, 90, 80)
+	txt(nav.close_box.get_center() + Vector2(0, 6), "Back", 16, GOLD, BOLD, 1)
+	rule(f.position + Vector2(0, 80), Vector2(f.end.x, f.position.y + 80))
+
+
+func hub_foot(f: Rect2, help: String) -> void:
+	rule(Vector2(f.position.x + 30, f.end.y - 50), f.end - Vector2(30, 50))
+	var device := "LB / RB   Tabs" if Keys.pad else "Q / E   Tabs"
+	if Keys.touch and not Keys.pad: device = "Tap a tab"
+	txt(Vector2(f.position.x + 36, f.end.y - 19), device, 15, GOLD, BOLD)
+	var info := "Day %d    %s" % [game.state.day, clock(game.state.hour)]
+	txt(f.end - Vector2(36, 19), info, 15, GOLD, BOLD, 2)
+	var sz := 15.
+	while sz > 11. and width(help, sz, BOLD) > f.size.x - 390.: sz -= 1.
+	txt(Vector2(f.get_center().x, f.end.y - 19), help, sz, MUTE, BOLD, 1)

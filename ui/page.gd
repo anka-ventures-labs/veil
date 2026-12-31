@@ -378,6 +378,17 @@ func _title() -> void:
 
 
 func _panel() -> void:
+	if game.ui.tab >= 0:
+		var frame := hub_frame()
+		hub_header(frame)
+		var o := frame.position + Vector2(38, 118)
+		var left := frame.size.x * .53
+		var high := frame.size.y - 188.
+		_list(o.x, o.y, left, high)
+		rule(o + Vector2(left + 32, 0), o + Vector2(left + 32, high))
+		_side(o + Vector2(left + 64, 0), frame.size.x - left - 142)
+		hub_foot(frame, "A   Select     B   Back" if Controls.pad else ("Tap to choose     Swipe to scroll" if Controls.touch else "Arrows   Move or adjust     Enter   Choose     Escape   Back"))
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
 	var wide := minf(1130.0, size.x - 80)
 	# As tall as what is on it. The side is measured as it is drawn.
