@@ -29,8 +29,75 @@ func play() -> void:
 		await _hang(id, rows)
 	for key: String in rows: _judge(key, rows[key])
 	check(rows.size() == 72, "all the lines are there", rows.size())
+	await _unheard()
+	_touch()
 	print("worst: lips %.0f ms from an m, b or p; begins %.0f ms, ends %.0f ms from the sound; %.0f ms apart after hanging" % [worst.shut * 1000., worst.on * 1000., worst.off * 1000., worst.drift * 1000.])
 	await _pause()
+
+
+## The squad where nobody is recorded: every line has a mouth made from its
+## words, it is shut on every m, b and p, and done before the words go.
+func _unheard() -> void:
+	var tracks: Dictionary = game.story.read("mimed")
+	var lines := 0
+	var none := []
+	for id: String in c.book:
+		if c.book[id].has("cast") and c.Mime.fits(c.book[id]):
+			for s: Dictionary in c.book[id].shots:
+				for l: Array in s.get("says", []):
+					lines += 1
+					if not tracks.has(l[1]) or float(tracks[l[1]][-1].off) > c.reading(l[1]): none.append(l[1])
+	check(lines > 30 and none.is_empty(), "every line of the squad without a recording has its mouth, and time for it", none if none else lines)
+	for id: String in ["reunion", "end_legacy_thunder_master_with"]:
+		game.court.who("vega" if id == "reunion" else "pike").visible = true
+		c.play(id)
+		game.open("scene")
+		var speech: Node = c._mime.speech
+		var seen := {}
+		var idle := 0.
+		var frames := 0
+		while c.id == id and frames < 9000:
+			await physics_frame
+			frames += 1
+			if c.id != id or speech.now == null: continue
+			for tag: String in c._cast:
+				if c._cast[tag].node.global_position.distance_to(c._camera.global_position) > 30.: continue
+				var state := _mouth(c._cast[tag].person)
+				if speech.now.tag == tag: seen.get_or_add(speech.now, []).append([speech.now.age + speech.AHEAD] + state)
+				else: idle = maxf(idle, state[2])
+		var far := 0.
+		var count := 0
+		for line: RefCounted in seen:
+			for a: Array in tracks[line.key][-1].shut:
+				count += 1
+				var best := 9.
+				for f: Array in seen[line]:
+					if f[1] < .10 and f[2] > .8: best = minf(best, maxf(0., maxf(float(a[0]) - f[0], f[0] - float(a[1]))))
+				far = maxf(far, best)
+		check(count > 3 and far <= NEAR, "%s: lips shut on every m, b and p of %d lines" % [id, seen.size()], [count, snappedf(far, .001)])
+		check(idle < .03, id + ": and nobody else's mouth moves", snappedf(idle, .001))
+
+
+## The numbers above say what a face was told. This is what it does: millimetres
+## between the lips, by the points of the head itself, before they are drawn.
+func _touch() -> void:
+	var done := {}
+	for one: Array in [["storm", ["me", "owens", "dolan", "pike", "vega"]], ["wake", ["lan", "tian", "zhou"]]]:
+		_start(one[0])
+		for tag: String in one[1]:
+			var p: Node3D = c._cast[tag].person
+			var seen := []
+			# m at rest, between two oo, between two ee; then the sounds that open.
+			for s: Array in [[0., 0., 0., 1., 0.], [0., 1., 0., 1., 0.], [0., 0., 1., 1., 0.], [.2, 0., .1, 0., 1.], [.3, 1., 0., 0., 0.], [.3, 0., 1., 0., 0.], [1., 0., 0., 0., 0.]]:
+				Lips.shape(p, s[0], s[1], s[2], s[3], s[4], 0.)
+				seen.append(snappedf(Lips.apart(p), .1))
+			var teeth: String = "own face" if p._v25_body and p._v25_body.get_meta("actor", "") in p.Cast32.SQUAD.values() or p.cast_mesh else "as shipped"
+			print("%-6s %-11s mm between the lips: m %.1f  m in oo %.1f  m in ee %.1f   f %.1f  oo %.1f  ee %.1f  ah %.1f" % ([tag, teeth] + seen))
+			check(maxf(seen[0], maxf(seen[1], seen[2])) < 0., tag + ": the lips touch in every m, b and p")
+			check(seen[4] > 1.5 and seen[5] > 1.5 and seen[6] > 6., tag + ": and part for the vowels")
+			done[tag] = true
+	check(done.size() == 8, "all eight mouths are measured")
+	c.abort()
 
 
 func _ear(line: RefCounted) -> float:
@@ -61,7 +128,7 @@ func _mouth(p: Node3D) -> Array:
 	var m := Lips.face(p)
 	var n := m.get_blend_shape_count()
 	var open := Lips.gap(p)
-	var press := m.get_blend_shape_value(n - 2)
+	var press := Lips.shut(p)
 	return [open, press, maxf(maxf(open, m.get_blend_shape_value(n - 4)), maxf(maxf(m.get_blend_shape_value(n - 3), press), m.get_blend_shape_value(n - 1)))]
 
 

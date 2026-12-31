@@ -13,6 +13,7 @@ This sheet lists every spoken line in *Veil of the Mandate* (47 lines in the ope
   uv run tools/install_opening_voices.py path/to/recordings cake why   # these alone
   python3 tools/install_opening_voices.py --check path/to/recordings   # what is missing
   uv run tools/install_opening_voices.py --report                      # how each installed line is timed
+  uv run tools/install_opening_voices.py --words                       # mouths for the squad's lines without recordings
   sh tests/check.sh lipsync                                            # faces against sound, line by line
   ```
   `uv` fetches PocketSphinx, NumPy and soundfile by itself; the game needs none of them. Import the new `.ogg` files afterwards (`tools/play.sh` does it).
@@ -27,7 +28,16 @@ This sheet lists every spoken line in *Veil of the Mandate* (47 lines in the ope
 
 ### How it is played
 
-`game/sets/speech.gd` serves `first_light.gd` and `last_call.gd` alike. The mouth reads its place from the sound that has left the loudspeaker, and after a hitch the picture and the words below follow the voice, not the other way round. `game/sets/lips.gd` adds the mouth shapes the heads lack (wide, pressed, lip under the teeth) when a scene is set up; no head has to be made again for it. Pictures of every mouth: `tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/mouth_views.gd -- OUT`.
+`game/sets/speech.gd` serves `first_light.gd` and `last_call.gd` alike. The mouth reads its place from the sound that has left the loudspeaker, and after a hitch the picture and the words below follow the voice, not the other way round. `game/sets/lips.gd` works out what the heads lack when a scene is set up, for the squad's own performers, for the faces that ship in their place and for the stock heads alike; no head has to be made again for it:
+
+- lips that pass each other by about a millimetre on m, b and p, drawn wide, parted to an o, the lower one under the teeth. The line between the lips is found on every head, so a new face needs no numbers of its own.
+- the inside of the mouth. The fitted heads run on behind their lips in the plain colour of the skin; that part becomes a red lining, darker farther in. The lamps of a film throw no shadows, so what is in a mouth is turned to the front and is lit from there only. The stray lower teeth of the fitted bodies are taken out (`_clear_mouth` in `people/v32/cast.gd`).
+
+### Where nobody is recorded
+
+Vega in `reunion` and the infirmary, Pike at the powder, and what the two of them confide have words below the picture and no voice. `game/sets/mime.gd` moves their lips and Tang's to those words, from `game/story/mimed.json`. That file is made from the words alone and is found by them: after a change to such a line run the installer with `--words`. A line that is not in it keeps the simple talking jaw everybody in the street has, and `lipsync` says so.
+
+Pictures of every mouth: `tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/mouth_views.gd -- OUT`.
 
 ## Cast Guide (Consistent Across Opening & Act V)
 

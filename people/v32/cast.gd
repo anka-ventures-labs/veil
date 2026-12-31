@@ -84,11 +84,16 @@ static func _retouch(key: String, pair: Array) -> void:
 
 
 ## Of the lower teeth the fitting kept only two, one of them far to the side.
-## They stand apart as white blocks in an open mouth: better none.
+## They stand apart as white blocks in an open mouth: better none. Palate and
+## tongue are matt: they shone with the lamp behind the head.
 static func _clear_mouth(body: ArrayMesh) -> void:
 	for i in range(body.get_surface_count() - 1, -1, -1):
 		var mat := body.surface_get_material(i) as StandardMaterial3D
-		if mat and mat.albedo_color.is_equal_approx(Color("d4c4ab")) and body.surface_get_arrays(i)[Mesh.ARRAY_BONES][0] == 7: body.surface_remove(i)
+		if not mat: continue
+		if mat.albedo_color.is_equal_approx(Color("4a2221")):
+			mat.roughness = .95
+			mat.metallic_specular = .08
+		elif mat.albedo_color.is_equal_approx(Color("d4c4ab")) and body.surface_get_arrays(i)[Mesh.ARRAY_BONES][0] == 7: body.surface_remove(i)
 
 
 static func _match_skin(pair: Array, colour: Color) -> void:

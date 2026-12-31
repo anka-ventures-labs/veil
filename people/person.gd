@@ -918,6 +918,7 @@ func fit_market_actor(id: String, hat: String) -> void:
 			background_cast = false
 		id = Cast32.STAND_INS.get(id, id)
 		_v25_body = load("res://people/v25/" + id + "_body.res")
+		Cast32._clear_mouth(_v25_body)
 		_v25_head = load("res://people/v25/" + id + "_face.res")
 	else:
 		Cast32.release(self)

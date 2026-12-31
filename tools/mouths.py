@@ -27,6 +27,8 @@ TRACKS = ("open", "round", "wide", "press", "tuck")
 SPOKEN = {
     "carabiner's": "K EH R AH B IY N ER Z", "handcart": "HH AE N D K AA R T",
     "collar's": "K AA L ER Z", "clasps": "K L AE S P S", "tang": "T AE NG",
+    "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
+    "jin's": "JH IH N Z", "lingzhou": "L IH NG JH OW", "practising": "P R AE K T IH S IH NG",
 }
 
 # open, round, wide. A diphthong goes from the first to the second.

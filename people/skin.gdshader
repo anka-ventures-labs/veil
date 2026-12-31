@@ -134,6 +134,10 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(mix(smooth_normal, normalize(smooth_normal + up * 0.9), wet));
 	}
+	// In the mouth there is no relief, and little light gets in.
+	float mouth = is_ratio ? 0.0 : COLOR.a * (1.0 - eye);
+	c *= mix(1.0, COLOR.r * 2.0, mouth);
+	NORMAL = mix(NORMAL, smooth_normal, mouth);
 	ALBEDO = c;
 
 	flat_n = smooth_normal;

@@ -1,5 +1,19 @@
 # Session log
 
+## 2026-12-31 — Lips that touch, and mouths that are dark inside
+
+The owner's four new performers speak as well as Tang does, and nobody's mouth shows pale scraps any more. No head or character file was changed; everything is worked out in `game/sets/lips.gd` when a scene is set up.
+
+- Shut lips: they had stood 0.3 mm (fitted heads) to 1 mm (stock heads) apart on m, b and p, with a thread of teeth between them, because the jaw never quite closed and an ee lifts the upper lip. Now they pass each other by 0.8 mm and more. The line between the lips is found on each head, so it also holds for faces to come. An oo is parted in the middle.
+- Pale flaps in the fitted mouths (Tang, Owens, Dolan, Pike, Vega and the stand-ins): the inside of the lips is part of the face and wore the plain colour of the skin. It is a surface of its own now, red and darker farther in. On Pike it also hung over two teeth. The two stray lower teeth are taken out of `lead` and the stand-ins as they were for the new performers (`_clear_mouth`).
+- White bits in the stock mouths (Lan, Tian, Zhou): a hole to the sky at the corner, torn by the wide shape of the last change, which moved the lips and left their lining behind; and the lamps of a film, which throw no shadows and shone through the head from behind. What is in a mouth now looks to the front, and `people/skin.gdshader` takes the colour of whatever is in it down by the openness already baked into the heads. That line is for every head in the street, too.
+- `game/sets/mime.gd` and `game/story/mimed.json` (new, `tools/install_opening_voices.py --words`): Vega in `reunion` and the infirmary, Pike at the powder and what both confide have no recordings. Their lips and Tang's follow the words; it was a random jaw before.
+- `tests/game_lipsync.gd` also measures the millimetres between the lips on all eight faces and goes through the unrecorded scenes. `tests/mouth_views.gd` takes `scene=reunion`.
+
+Verified on the Mac mini with the private performers installed: `lipsync` 492/0, `squad32` 259/0, `first_light` 494/0, `palace` 129/0, `traveller` 86/0, `story` 49/0, `cast32` 4 packs. Without them: `lipsync` 492/0, `first_light` 494/0. All five shapes of all eight speakers were drawn from the scenes themselves and looked at, and Vega's and Tang's in `reunion`. Cost: a fitted head is worked out in 55 ms when a scene is set up (65 before), a stock head in 5 (9); one more small surface for each fitted face in a film; nothing more per frame.
+
+Known: Lan, Tian and Zhou have teeth and tongue in one small picture; they are plain from very near. The fitted heads have four upper teeth and no lower ones. The films were not made again: another branch still changes hands and poses.
+
 ## 2026-12-31 — The timed mouths and the squad's new faces on one branch
 
 `feat/squad-faces` (1a4abc1, with main and the new menus) is merged into `feat/opening-lip-sync`. The only conflicts were in `.github/workflows/checks.yml` and here; both sides are kept. With the four private performers installed `lipsync` holds 470/0 and `palace`, not run before for the changes in `game_palace.gd`, 129/0.

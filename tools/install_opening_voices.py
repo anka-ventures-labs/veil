@@ -9,6 +9,7 @@
     uv run tools/install_opening_voices.py FOLDER ears why   these lines alone
     python3 tools/install_opening_voices.py --check [FOLDER] what is installed and what is missing
     uv run tools/install_opening_voices.py --report          how well each installed line is timed
+    uv run tools/install_opening_voices.py --words           mouths for the squad where nobody is recorded
 
 `uv` (brew install uv) fetches what it needs by itself; ffmpeg has to be there.
 FOLDER holds <line id>.wav, .mp3 or .m4a. The ids, words and directions are in
@@ -25,6 +26,9 @@ game/story/cutscenes.json and endings.json. For every line it
     after the next recording.
 
 Nothing else in the JSON files is touched; they keep their layout.
+`--words` is for the scenes of the squad that have no recordings (Vega at the
+gate and in the infirmary, Pike at the powder, what they confide): it writes game/story/mimed.json
+from the words alone, by those words. Run it again when they change.
 Rhubarb Lip Sync 1.14 was tried on all 72 lines and kept only as a second opinion:
 it guesses the sounds instead of being told them, and closes the lips more than
 60 ms away from where the voice stops at 41 of the 101 m, b and p.
@@ -41,6 +45,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CUTSCENES_PATH = ROOT / "game/story/cutscenes.json"
 ENDINGS_PATH = ROOT / "game/story/endings.json"
 PERFORMANCES_PATH = ROOT / "game/story/performances.json"
+CONFIDENCES_PATH = ROOT / "game/story/confidences.json"
+MIMED_PATH = ROOT / "game/story/mimed.json"
+SCENE_FILES = (CUTSCENES_PATH, ENDINGS_PATH)
 LINES_DIR = ROOT / "game/sets/lines"
 VOICE_SCENES = (
     ("opening", CUTSCENES_PATH, ("storm", "found", "wake")),
@@ -359,13 +366,38 @@ def report(rows) -> int:
     return 0
 
 
+def mime() -> int:
+    """The squad's lines that nobody has recorded. They stand below the picture for
+    1.3 s and 56 ms a letter (cinema.gd, reading): said within that time."""
+    import mouths
+    said = [words for who in ("vega", "pike", "owens", "dolan")
+            for talk in json.loads(CONFIDENCES_PATH.read_text(encoding="utf-8")).get(who, []) for words in talk]
+    for path in SCENE_FILES:
+        for scene in json.loads(path.read_text(encoding="utf-8")).values():
+            if not isinstance(scene, dict) or not {"vega", "pike", "owens", "dolan"} & {c.get("who") for c in scene.get("cast", {}).values()}:
+                continue
+            for shot in scene["shots"]:
+                said += [words for _, words in shot.get("says", []) if "voice" not in shot]
+    out = {}
+    for words in said:
+        seconds = min(.25 + .062 * len(words), 1.0 + .056 * len(words))
+        out[words] = mouths.perform(mouths.guess(words, seconds), seconds)
+    text = ",\n".join(json.dumps(k, ensure_ascii=False) + ":" + json.dumps(v, separators=(",", ":"), ensure_ascii=False) for k, v in out.items())
+    MIMED_PATH.write_text("{" + text + "}\n", encoding="utf-8")
+    print(f"{len(out)} lines, {MIMED_PATH.stat().st_size // 1024} kB")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", nargs="?", type=Path)
     parser.add_argument("only", nargs="*")
     parser.add_argument("--check", action="store_true", help="say what is installed and change nothing")
     parser.add_argument("--report", action="store_true", help="compare the installed sound with its tracks")
+    parser.add_argument("--words", action="store_true", help="make the mouths of the squad's lines without recordings")
     args = parser.parse_args()
+    if args.words:
+        return mime()
     rows, scenes = load_voice_lines()
     if args.report:
         return report(rows)

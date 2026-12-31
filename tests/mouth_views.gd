@@ -4,6 +4,8 @@ extends "res://tests/game_lab.gd"
 ##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/mouth_views.gd -- OUT [speaker ...]
 ## or picture by picture round one moment of a line:
 ##   ... -- OUT line=brake:0.02:0.30
+## or a scene of the squad without recordings (game/sets/mime.gd):
+##   ... -- OUT scene=reunion
 const Lips := preload("res://game/sets/lips.gd")
 const SCENES := ["storm", "found", "wake", "end_weather_home"]
 ## Which track of performances.json has its height in each.
@@ -37,6 +39,11 @@ func _begin() -> void:
 	lens.fov = 28.
 	lens.near = .01
 	var tracks: Dictionary = game.story.read("performances")
+	for a: String in args.slice(1):
+		if a.begins_with("scene="):
+			await _unheard(a.get_slice("=", 1))
+			quit()
+			return
 	var line := ""
 	var span := Vector2()
 	var only := []
@@ -99,6 +106,28 @@ func _begin() -> void:
 					hold = -1.
 			if c.id == id and c._shot == at: c._next_shot()
 	quit()
+
+
+## The first clear one of each sound, by everybody who speaks.
+func _unheard(id: String) -> void:
+	game.court.who("vega" if id != "end_legacy_thunder_master_with" else "pike").visible = true
+	game.open("scene")
+	c.play(id)
+	var speech: Node = c._mime.speech
+	var done := {}
+	while c.id == id:
+		await physics_frame
+		if c.id != id or speech.now == null: continue
+		for sound: String in SOUNDS:
+			var key: String = id + "_" + speech.now.tag + "_" + sound
+			if done.has(key) or speech.now.read(SOUNDS[sound] - 1, speech.now.age) < (.8 if sound in ["m", "f"] else .7): continue
+			done[key] = true
+			hold = speech.now.age
+			speech.ear = func(_l: RefCounted) -> float: return hold
+			for k in 3: await physics_frame
+			await _draw(speech.now.tag, key)
+			speech.now.age = hold
+			speech.ear = Callable()
 
 
 func _draw(tag: String, name_: String) -> void:

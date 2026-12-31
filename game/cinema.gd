@@ -29,6 +29,7 @@ const BAR := 0.115
 ## Where sets are put up: over the city, out of everybody's sight.
 const HIGH := 3000.0
 const Rig := preload("res://people/v25/light.gd")
+const Mime := preload("res://game/sets/mime.gd")
 
 var game: Node3D
 var id := ""
@@ -66,6 +67,8 @@ var _aside: Array[Node3D] = []
 var _set: Node3D
 var _call: Node3D
 var _prologue: Node3D
+## Mouths by the words alone, for the squad where nobody is recorded.
+var _mime: Node
 var _film: Node3D
 var _hour := -1.0
 ## Until when a second press on skip means it.
@@ -167,6 +170,10 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
+	elif Mime.fits(row):
+		_mime = Mime.new()
+		add_child(_mime)
+		_mime.setup(self)
 	if row.has("mood"):
 		_film = preload("res://game/sets/film.gd").new()
 		add_child(_film)
@@ -275,6 +282,7 @@ func _next_shot() -> void:
 	_time = 0.0
 	if _prologue: _prologue.cut(s)
 	if _call: _call.cut(s)
+	if _mime: _mime.cut(s)
 	if _film: _film.cut()
 	_line = -1
 	_line_left = float(s.get("lead",.35)) if s.has("says") else 0.0
@@ -385,6 +393,7 @@ func _physics_process(dt: float) -> void:
 	var slip := 0.0
 	if _prologue: slip = _prologue.speech.step(dt)
 	elif _call: slip = _call.speech.step(dt)
+	elif _mime: _mime.speech.step(dt)
 	_time += slip
 	for tag: String in _cast: _walk(_cast[tag], dt)
 	_marks(s, "act", func(row: Array) -> void: _cast[row[1]].person.act(row[2]), true)
@@ -458,6 +467,7 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if _call: return
 	var still: bool = s.get("still", false) or book[id].get("still", false)
 	if _prologue: return
+	if _mime: _mime.say(tag, words)
 	if c.to == null and not still: c.person.pose("talk")
 	for other: String in _cast:
 		if other != tag and _cast[other].to == null: _cast[other].person.look_at_point(_face(c))
@@ -584,6 +594,10 @@ func abort() -> void:
 		_call.close()
 		_call.queue_free()
 		_call = null
+	if _mime:
+		_mime.close()
+		_mime.queue_free()
+		_mime = null
 	if _film:
 		_film.close()
 		_film.queue_free()
