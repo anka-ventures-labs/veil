@@ -9,7 +9,8 @@ extends Node3D
 ##   storm  0 clear evening, 0.5 the front stands over the car, 1 inside it
 ##   speed  metres a second      car, screen  0 takes away the car, or its windscreen
 
-const PAINT := Color("8d7450")
+const Props := preload("res://game/sets/props.gd")
+const Stones := preload("res://addons/anka_world/stones/stones.gd")
 const WHEELBASE := 3.3
 
 var environment := Environment.new()
@@ -20,8 +21,9 @@ var _time := 0.0
 var _car := Node3D.new()
 var _wheels: Array[Node3D] = []
 var _screen: Array[Node3D] = []
-var _scrub: MultiMeshInstance3D
-var _spots: Array[Vector3] = []
+## The desert floor comes round again every so many metres.
+const ROUND := 240.0
+var _field := Node3D.new()
 var _ground := ShaderMaterial.new()
 var _front := ShaderMaterial.new()
 var _wall := MeshInstance3D.new()
@@ -36,11 +38,19 @@ var _flash := 0.0
 var _next_flash := 1.2
 var _chance := RandomNumberGenerator.new()
 var convoy: RefCounted
-var _paint := StandardMaterial3D.new()
-var _dark := StandardMaterial3D.new()
-var _glass := StandardMaterial3D.new()
+## What the car is made of, and in which colour. Parts named so go into one mesh.
+var _paint := "paint:9a7f59"
+var _dark := "steel:2a2823"
+var _canvas := "cloth:6b6046"
+var _shell := Props.new()
+var _glass := ShaderMaterial.new()
+var shell_mesh: ArrayMesh
+var wheel_mesh: ArrayMesh
+var _veils := CPUParticles3D.new()
+var _motes := CPUParticles3D.new()
+## Light that stands in the dust. Only where the renderer has it.
+var misty := false
 var _lamp := StandardMaterial3D.new()
-var _canvas := StandardMaterial3D.new()
 
 
 func setup(of: Node3D) -> void:
@@ -50,6 +60,9 @@ func setup(of: Node3D) -> void:
 	_materials()
 	add_child(_car)
 	_humvee()
+	_shell.dusty = .5
+	shell_mesh = _shell.mesh()
+	_put(shell_mesh, null, Vector3.ZERO)
 	_flying_sand()
 	convoy=preload("res://game/sets/convoy.gd").new(self)
 	if DisplayServer.get_name() != "headless": _sounds()
@@ -76,10 +89,7 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	var inside := smoothstep(0.5, 0.95, storm)
 	_gone += _now.speed * dt
 	_ground.set_shader_parameter("gone", _gone)
-	for i in _spots.size():
-		var p := _spots[i]
-		p.z = fposmod(p.z - _gone + 60.0, 240.0) - 60.0
-		_scrub.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, p.x * 3.0).scaled(Vector3.ONE * p.y), Vector3(p.x, 0.0, p.z)))
+	_field.position.z = -fposmod(_gone, ROUND)
 	for w in _wheels: w.rotate_object_local(Vector3.RIGHT, _now.speed * dt / 0.47)
 	_car.visible = _now.car > 0.5
 	for m in _screen: m.visible = _now.screen > 0.5
@@ -110,6 +120,8 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	environment.fog_light_energy += _flash * 1.6
 	_front.set_shader_parameter("flash", _flash)
 	_dust.emitting = storm > 0.45
+	_veils.emitting = storm > 0.5
+	_motes.emitting = _now.car > 0.5
 	_wake.emitting = _now.speed > 3.0 and storm < 0.7
 	convoy.step(_now,dt)
 	if not _wind: return
@@ -136,8 +148,29 @@ func _air() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.fog_enabled = true
+	environment.tonemap_agx_contrast = 1.32
 	environment.glow_enabled = true
-	environment.glow_bloom = 0.04
+	environment.glow_bloom = 0.03
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	environment.glow_hdr_threshold = 1.0
+	environment.glow_intensity = 0.62
+	var forward := RenderingServer.get_current_rendering_method() == "forward_plus" and DisplayServer.get_name() != "headless"
+	var level: String = game.settings.values.quality
+	misty = forward and level != "Low"
+	environment.ssao_enabled = misty
+	environment.ssao_radius = 0.42
+	environment.ssao_intensity = 2.6
+	environment.ssao_power = 1.5
+	environment.ssao_light_affect = 0.22
+	environment.ssil_enabled = forward and level in ["High", "Ultra"]
+	environment.ssil_radius = 1.6
+	environment.ssil_intensity = 0.8
+	environment.volumetric_fog_enabled = misty
+	environment.volumetric_fog_length = 46.0
+	environment.volumetric_fog_detail_spread = 1.6
+	environment.volumetric_fog_anisotropy = 0.62
+	environment.volumetric_fog_ambient_inject = 0.35
+	environment.volumetric_fog_temporal_reprojection_amount = 0.82
 	_sun.light_color = Color("ffc48a")
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 40.0
@@ -171,56 +204,77 @@ func _land() -> void:
 	_wall.rotation.y = PI
 	_wall.extra_cull_margin = 4000.0
 	add_child(_wall)
+	for name_: String in ["surface_albedo", "surface_relief"]: _ground.set_shader_parameter(name_, load("res://art/materials/%s.webp" % name_.trim_prefix("surface_")))
+	add_child(_field)
+	if DisplayServer.get_name() != "headless": _litter()
+
+
+## Scanned boulders, gravel, and dry thorn that has caught the sand. The same
+## ground lies there twice, so that its end is never seen.
+func _litter() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var stone := SphereMesh.new()
-	stone.radius = 0.5
-	stone.height = 0.55
-	stone.radial_segments = 7
-	stone.rings = 3
-	var hue := StandardMaterial3D.new()
-	hue.albedo_color = Color("6e5236")
-	hue.roughness = 0.95
-	stone.material = hue
-	_scrub = MultiMeshInstance3D.new()
-	_scrub.multimesh = MultiMesh.new()
-	_scrub.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_scrub.multimesh.mesh = stone
-	_scrub.multimesh.instance_count = 420
-	for i in 420:
+	var stones := Stones.new()
+	_field.add_child(stones)
+	stones.open("res://art/stones")
+	var rows := []
+	for i in 250:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		_spots.append(Vector3(side * (7.1 + pow(rng.randf(), 2.0) * 90.0), 0.06 + pow(rng.randf(), 3.0) * 0.92, rng.randf() * 240.0))
-	add_child(_scrub)
+		var out := 6.6 + pow(rng.randf(), 1.7) * 74.0
+		var size := 0.09 + pow(rng.randf(), 3.4) * (1.5 if out > 14.0 else 0.4)
+		for turn_ in 2: rows.append([side * out - 1.84, float(i) / 250.0 * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
+	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 260.0, "detail": 0.3})
+	var pebble := SphereMesh.new()
+	pebble.radius = 0.5
+	pebble.height = 0.62
+	pebble.radial_segments = 8
+	pebble.rings = 4
+	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
+	var thorn := Props.new()
+	thorn.of = "wood"
+	thorn.dusty = 0.45
+	for i in 46:
+		var a := rng.randf() * TAU
+		var lean := rng.randf_range(0.25, 1.15)
+		var way := Vector3(cos(a) * lean, 1.0, sin(a) * lean).normalized()
+		var from := Vector3(cos(a), 0.0, sin(a)) * 0.05
+		var mid := from + way * rng.randf_range(0.16, 0.34)
+		thorn.cone(from, mid, 0.006, "6d5636", 0.7, 4)
+		for j in 3:
+			var tip := mid + (way + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.7, 0.7))).normalized() * rng.randf_range(0.10, 0.24)
+			thorn.cone(mid, tip, 0.0042, "84693f" if j else "93794a", 0.2, 3)
+	_strew(thorn.mesh(), null, 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
+
+
+func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = count * 2
+	for i in count:
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var at := Vector3(side * (from + pow(rng.randf(), 1.8) * wide) - 1.84, -sunk, rng.randf() * ROUND - 40.0)
+		var pose := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * float(size.call()))
+		for turn_ in 2: many.set_instance_transform(i + turn_ * count, Transform3D(pose, at + Vector3(0, 0, turn_ * ROUND)))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.material_override = of
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if sunk > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_field.add_child(node)
 
 
 func _materials() -> void:
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.012
-	noise.fractal_octaves = 5
-	var dust := NoiseTexture2D.new()
-	dust.noise = noise
-	dust.seamless = true
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.72, 0.70, 0.66))
-	ramp.set_color(1, Color(1.08, 1.04, 0.98))
-	dust.color_ramp = ramp
-	for m: StandardMaterial3D in [_paint, _dark, _canvas]:
-		m.albedo_texture = dust
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.6
-	_paint.albedo_color = PAINT
-	_paint.roughness = 0.72
-	_dark.albedo_color = Color("26241f")
-	_dark.roughness = 0.85
-	_canvas.albedo_color = Color("5c5440")
-	_canvas.roughness = 0.95
-	_glass.albedo_color = Color(0.35, 0.36, 0.32, 0.16)
-	_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glass.roughness = 0.12
-	_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glass.shader = load("res://game/sets/pane.gdshader")
+	_glass.set_shader_parameter("stain", load("res://art/materials/cloud.png"))
 	_lamp.albedo_color = Color("fff3d8")
 	_lamp.emission_enabled = true
 	_lamp.emission = Color("ffe9bd")
+
+
+## Into the one mesh of the car, if it is named by what it is made of.
+func _into(mesh: Mesh, of: String, at: Vector3, turn: Vector3) -> void:
+	_shell.of = of.get_slice(":", 0)
+	_shell._append(mesh, at, of.get_slice(":", 1), Basis.from_euler(turn))
 
 
 func _put(mesh: Mesh, of: Material, at: Vector3, turn := Vector3.ZERO, on: Node3D = null) -> MeshInstance3D:
@@ -233,45 +287,53 @@ func _put(mesh: Mesh, of: Material, at: Vector3, turn := Vector3.ZERO, on: Node3
 	return m
 
 
-func _box(size: Vector3, of: Material, at: Vector3, turn := Vector3.ZERO) -> MeshInstance3D:
+func _box(size: Vector3, of: Variant, at: Vector3, turn := Vector3.ZERO) -> MeshInstance3D:
 	var b := BoxMesh.new()
 	b.size = size
-	return _put(b, of, at, turn)
+	if of is Material: return _put(b, of, at, turn)
+	_into(b, of, at, turn)
+	return null
 
 
-func _tube(r: float, long: float, of: Material, at: Vector3, turn := Vector3.ZERO, sides := 16) -> MeshInstance3D:
+func _tube(r: float, long: float, of: Variant, at: Vector3, turn := Vector3.ZERO, sides := 16) -> MeshInstance3D:
 	var c := CylinderMesh.new()
 	c.top_radius = r
 	c.bottom_radius = r
 	c.height = long
 	c.radial_segments = sides
 	c.rings = 1
-	return _put(c, of, at, turn)
+	if of is Material: return _put(c, of, at, turn)
+	_into(c, of, at, turn)
+	return null
 
 
 ## A side view, [z, y] going round, made as wide as from x0 to x1. `lean` draws
 ## the points above 1.27 m in towards the middle, as the cabin does.
-func _slab(outline: Array, x0: float, x1: float, of: Material, lean := 0.0) -> void:
+func _slab(outline: Array, x0: float, x1: float, of: String, lean := 0.0) -> void:
 	var pts := PackedVector2Array()
 	for p: Array in outline: pts.append(Vector2(p[0], p[1]))
 	if not Geometry2D.is_polygon_clockwise(pts): pts.reverse()
-	var s := SurfaceTool.new()
-	s.begin(Mesh.PRIMITIVE_TRIANGLES)
-	s.set_smooth_group(-1)
+	_shell.of = of.get_slice(":", 0)
+	var tint := Color(of.get_slice(":", 1))
 	var at := func(p: Vector2, x: float) -> Vector3: return Vector3(x - signf(x) * maxf(0.0, p.y - 1.27) * lean, p.y, p.x)
+	var middle := (x0 + x1) * 0.5
+	var face := func(corners: Array, away: Vector3) -> void:
+		var n: Vector3 = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+		if n.dot(away) < 0.0: n = -n
+		for c: Vector3 in corners:
+			_shell._indices.append(_shell._points.size())
+			_shell.point(c, n, tint)
 	var tri := Geometry2D.triangulate_polygon(pts)
 	for i in range(0, tri.size(), 3):
-		for k: int in [0, 1, 2]: s.add_vertex(at.call(pts[tri[i + k]], x1))
-		for k: int in [2, 1, 0]: s.add_vertex(at.call(pts[tri[i + k]], x0))
+		for x: float in [x0, x1]: face.call([at.call(pts[tri[i]], x), at.call(pts[tri[i + 1]], x), at.call(pts[tri[i + 2]], x)], Vector3(x - middle, 0, 0))
 	for i in pts.size():
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
-		for v: Vector3 in [at.call(a, x0), at.call(b, x1), at.call(a, x1), at.call(a, x0), at.call(b, x0), at.call(b, x1)]: s.add_vertex(v)
-	s.generate_normals()
-	# Whichever way the outline ran, both sides are drawn.
-	var m: StandardMaterial3D = of.duplicate()
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_put(s.commit(), m, Vector3.ZERO)
+		var aside := (b - a).orthogonal().normalized()
+		if Geometry2D.is_point_in_polygon((a + b) * 0.5 + aside * 0.004, pts): aside = -aside
+		var out := Vector3(0, aside.y, aside.x)
+		face.call([at.call(a, x0), at.call(b, x1), at.call(a, x1)], out)
+		face.call([at.call(a, x0), at.call(b, x0), at.call(b, x1)], out)
 
 
 func _humvee() -> void:
@@ -292,8 +354,13 @@ func _humvee() -> void:
 	_slab([[0.40, 1.84], [0.30, 1.92], [-1.44, 1.92], [-1.54, 1.84]], -0.99, 0.99, _paint)
 	_slab([[-1.50, 1.86], [-1.44, 1.90], [-2.40, 1.26], [-2.38, 1.20]], -0.97, 0.97, _paint)
 	_box(Vector3(2.0, 0.52, 0.05), _paint, Vector3(0, 0.96, -2.38))
-	_screen.append(_box(Vector3(0.07, 0.62, 0.09), _paint, Vector3(0, 1.55, 0.42), Vector3(-0.29, 0, 0)))
+	var post := Props.new()
+	post.of = "paint"
+	post.box(Vector3(0.07, 0.62, 0.09), Vector3.ZERO, "9a7f59")
+	for y: float in [-0.285, 0.285]: post.box(Vector3(1.86, 0.05, 0.06), Vector3(0, y, 0), "9a7f59")
+	_screen.append(post.build(_car, Vector3(0, 1.55, 0.42), Vector3(-0.29, 0, 0)))
 	for x: float in [-0.5, 0.5]: _screen.append(_box(Vector3(0.86, 0.54, 0.012), _glass, Vector3(x, 1.55, 0.42), Vector3(-0.29, 0, 0)))
+	_windows()
 	# Ring and hatch on the roof.
 	_tube(0.46, 0.09, _dark, Vector3(0, 1.95, -0.5), Vector3.ZERO, 28)
 	_tube(0.40, 0.12, _paint, Vector3(0, 1.95, -0.5), Vector3.ZERO, 28)
@@ -341,37 +408,120 @@ func _humvee() -> void:
 		for z: float in [-hub, hub]: _wheel(Vector3(x, 0.47, z))
 
 
+## Side windows: armoured panes in a steel frame, with the day's dust on them.
+func _windows() -> void:
+	for x: float in [-1.0, 1.0]:
+		for span: Array in [[-0.36, 0.33], [-1.36, -0.50]]:
+			var long: float = span[1] - span[0]
+			var mid: float = (span[0] + span[1]) * 0.5
+			var pane := QuadMesh.new()
+			pane.size = Vector2(long, 0.56)
+			var made := _put(pane, _glass, Vector3(x * 0.992, 1.555, mid), Vector3(0, x * PI * 0.5, 0))
+			made.rotation.z = 0.0
+			made.basis = Basis(Vector3.BACK, x * 0.139) * Basis(Vector3.UP, x * PI * 0.5)
+			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _wheel(at: Vector3) -> void:
+	if wheel_mesh == null: wheel_mesh = _tyre()
 	var w := Node3D.new()
 	w.position = at
 	_car.add_child(w)
 	_wheels.append(w)
-	var flat := Vector3(0, 0, PI * 0.5)
-	for row: Array in [[0.47, 0.22, _dark], [0.445, 0.31, _dark], [0.24, 0.325, _paint], [0.09, 0.345, _dark]]:
-		var c := CylinderMesh.new()
-		c.top_radius = row[0]
-		c.bottom_radius = row[0]
-		c.height = row[1]
-		c.radial_segments = 28
-		_put(c, row[2], Vector3.ZERO, flat, w)
-	var lug := BoxMesh.new()
-	lug.size = Vector3(0.30, 0.03, 0.06)
-	for i in 24:
-		var a := TAU * i / 24.0
-		_put(lug, _dark, Vector3(0, sin(a) * 0.47, cos(a) * 0.47), Vector3(-a + PI * 0.5, 0, 0), w)
+	_put(wheel_mesh, null, Vector3.ZERO, Vector3(0, 0.0 if at.x > 0.0 else PI, 0), w)
+
+
+## 37 x 12.5 on a beadlock rim: a bulging sidewall with its ribs and letters,
+## lugs in staggered rows, a dished steel disc and every one of its bolts.
+func _tyre() -> ArrayMesh:
+	var p := Props.new()
+	p.dusty = 0.55
+	var turned := Basis(Vector3.BACK, -PI * 0.5)
+	p.of = "rubber"
+	p.lathe([[0.228, 0.118], [0.262, 0.146], [0.330, 0.163], [0.392, 0.158], [0.432, 0.139], [0.448, 0.116], [0.451, 0.0], [0.448, -0.116], [0.432, -0.139], [0.392, -0.158], [0.330, -0.163], [0.262, -0.146], [0.228, -0.118]], Vector3.ZERO, "33302b", turned, 56)
+	for row: Array in [[0.285, 0.155], [0.372, 0.162]]:
+		for s: float in [-1.0, 1.0]: p.disc(Vector3(row[1] * s, 0, 0), row[0], 0.0042, "2c2a26", Vector3(0, 0, PI * 0.5))
+	for i in 30:
+		var a := TAU * i / 30.0
+		for s: float in [-1.0, 1.0]:
+			var b := a + (TAU / 60.0 if s > 0.0 else 0.0)
+			var r := Vector3(0, sin(b), cos(b))
+			var turn := Vector3(-b + PI * 0.5, 0, 0)
+			var pose := Basis.from_euler(turn)
+			var lug := BoxMesh.new()
+			lug.size = Vector3(0.112, 0.030, 0.052)
+			p._append(lug, r * 0.459 + Vector3(s * 0.070, 0, 0), "35322c", pose * Basis(Vector3.UP, s * 0.34))
+			lug = BoxMesh.new()
+			lug.size = Vector3(0.022, 0.062, 0.044)
+			p._append(lug, r * 0.432 + Vector3(s * 0.142, 0, 0), "35322c", pose)
+			if i % 2 == 0:
+				lug = BoxMesh.new()
+				lug.size = Vector3(0.005, 0.030, 0.012)
+				p._append(lug, r * 0.33 + Vector3(s * 0.165, 0, 0), "2c2a26", pose)
+	p.of = "paint"
+	p.lathe([[0.232, 0.126], [0.240, 0.134], [0.226, 0.138], [0.208, 0.120], [0.200, 0.068], [0.186, 0.050], [0.132, 0.058], [0.116, 0.072], [0.104, 0.112], [0.086, 0.121], [0.0, 0.121]], Vector3.ZERO, "8a7150", turned, 40)
+	p.lathe([[0.0, -0.10], [0.20, -0.10], [0.232, -0.126]], Vector3.ZERO, "5c4c36", turned, 28)
+	p.of = "bare"
+	for i in 16:
+		var a := TAU * i / 16.0
+		p.cone(Vector3(0.122, sin(a) * 0.222, cos(a) * 0.222), Vector3(0.144, sin(a) * 0.222, cos(a) * 0.222), 0.0075, "6d675c", 1.0, 6)
+		if i % 2 == 0: p.cone(Vector3(0.05, sin(a) * 0.158, cos(a) * 0.158), Vector3(0.074, sin(a) * 0.158, cos(a) * 0.158), 0.0125, "5d584f", 1.0, 6)
+	p.cone(Vector3(0.118, 0, 0), Vector3(0.129, 0, 0), 0.047, "4b463d", 1.0, 20)
+	for i in 4: p.cone(Vector3(0.118, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), Vector3(0.127, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), 0.008, "6d675c", 1.0, 6)
+	return p.mesh()
+
+
+## A soft lump of dust, ragged at its edge.
+static func _lump(edge: float) -> ImageTexture:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.021
+	noise.fractal_octaves = 5
+	noise.seed = 9
+	var img := Image.create(128, 128, true, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var d := Vector2(x - 63.5, y - 63.5).length() / 63.5
+			var n := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var light := 0.72 + 0.42 * (noise.get_noise_2d(x + 5.0, y + 9.0) - noise.get_noise_2d(x, y)) * 4.0
+			img.set_pixel(x, y, Color(light, light, light, smoothstep(1.0, edge, d + (n - 0.5) * 0.7) * smoothstep(0.25, 0.75, n) * smoothstep(1.0, 0.86, d)))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+static func _airborne(of: Color, picture: Texture2D, near_: Vector2) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = of
+	m.albedo_texture = picture
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	# Not in the face of the camera, nor inside the car with it.
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = near_.x
+	m.distance_fade_max_distance = near_.y
+	return m
 
 
 func _flying_sand() -> void:
+	var lump := _lump(0.1) if DisplayServer.get_name() != "headless" else null
+	var streak := GradientTexture2D.new()
+	streak.width = 16
+	streak.height = 64
+	streak.fill = GradientTexture2D.FILL_RADIAL
+	streak.fill_from = Vector2(0.5, 0.5)
+	streak.fill_to = Vector2(0.5, 0.0)
+	var soft := Gradient.new()
+	soft.set_color(0, Color.WHITE)
+	soft.set_color(1, Color(1, 1, 1, 0))
+	streak.gradient = soft
 	var grain := QuadMesh.new()
-	grain.size = Vector2(0.012, 0.5)
-	var hue := StandardMaterial3D.new()
-	hue.albedo_color = Color(0.86, 0.66, 0.42, 0.34)
-	hue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hue.cull_mode = BaseMaterial3D.CULL_DISABLED
-	grain.material = hue
+	grain.size = Vector2(0.009, 0.24)
+	grain.material = _airborne(Color(0.72, 0.47, 0.28, 0.26), streak, Vector2(1.3, 2.6))
 	_dust.mesh = grain
-	_dust.amount = 900
+	_dust.amount = 1500
+	_dust.scale_amount_min = 0.4
+	_dust.scale_amount_max = 1.3
 	_dust.lifetime = 0.9
 	_dust.preprocess = 1.0
 	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -385,25 +535,62 @@ func _flying_sand() -> void:
 	_dust.particle_flag_align_y = true
 	add_child(_dust)
 	var cloud := QuadMesh.new()
-	cloud.size = Vector2(1.6, 1.6)
-	var soft := GradientTexture2D.new()
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.02)
-	var g := Gradient.new()
-	g.set_color(0, Color(0.80, 0.60, 0.40, 0.16))
-	g.set_color(1, Color(0.80, 0.60, 0.40, 0.0))
-	soft.gradient = g
-	var puff := StandardMaterial3D.new()
-	puff.albedo_texture = soft
-	puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud.size = Vector2(1.7, 1.7)
+	var puff := _airborne(Color(0.78, 0.58, 0.40, 0.26), lump, Vector2(1.6, 4.0))
 	puff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	puff.vertex_color_use_as_albedo = true
 	cloud.material = puff
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.16, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	# Whole sheets of it go by between the lens and the lamps.
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(6.4, 4.2)
+	var thick := _airborne(Color(0.62, 0.36, 0.20, 0.30), lump, Vector2(2.0, 5.0))
+	thick.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	thick.proximity_fade_enabled = true
+	thick.proximity_fade_distance = 1.4
+	sheet.material = thick
+	_veils.mesh = sheet
+	_veils.amount = 54
+	_veils.lifetime = 3.2
+	_veils.preprocess = 3.2
+	_veils.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_veils.emission_box_extents = Vector3(9, 2.0, 15)
+	_veils.position = Vector3(11, 1.8, 3)
+	_veils.direction = Vector3(-1, 0.02, -0.4)
+	_veils.spread = 9.0
+	_veils.gravity = Vector3.ZERO
+	_veils.initial_velocity_min = 5.0
+	_veils.initial_velocity_max = 11.0
+	_veils.angle_max = 360.0
+	_veils.angular_velocity_max = 14.0
+	_veils.scale_amount_min = 0.6
+	_veils.scale_amount_max = 1.7
+	_veils.color_ramp = fade
+	add_child(_veils)
+	# And what hangs in the sun inside the cabin.
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.0042, 0.0042)
+	var speck := _airborne(Color(1.0, 0.84, 0.62, 0.5), streak, Vector2(0.10, 0.32))
+	speck.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mote.material = speck
+	_motes.mesh = mote
+	_motes.amount = 90
+	_motes.lifetime = 6.0
+	_motes.preprocess = 6.0
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_motes.emission_box_extents = Vector3(0.85, 0.30, 0.85)
+	_motes.position = Vector3(0, 1.52, -0.45)
+	_motes.gravity = Vector3.ZERO
+	_motes.initial_velocity_max = 0.05
+	_motes.scale_amount_min = 0.3
+	_motes.color_ramp = fade
+	_car.add_child(_motes)
+	_wake.color_ramp = fade
 	_wake.mesh = cloud
-	_wake.amount = 130
-	_wake.lifetime = 2.4
-	_wake.preprocess = 2.4
+	_wake.amount = 150
+	_wake.lifetime = 2.6
+	_wake.preprocess = 2.6
 	_wake.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_wake.emission_box_extents = Vector3(1.0, 0.1, 0.3)
 	_wake.position = Vector3(0, 0.35, -2.2)
@@ -413,7 +600,8 @@ func _flying_sand() -> void:
 	_wake.initial_velocity_min = 8.0
 	_wake.initial_velocity_max = 14.0
 	_wake.scale_amount_min = 0.7
-	_wake.scale_amount_max = 2.6
+	_wake.scale_amount_max = 3.0
+	_wake.angle_max = 360.0
 	add_child(_wake)
 
 

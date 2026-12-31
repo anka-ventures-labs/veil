@@ -274,3 +274,18 @@ These unvoiced shots have zero lip-sync bindings and are ideal for optional pre-
 ### C. Optional Full Voiceover Upgrade Path (Act I–V Finales)
 - All 43 opening clips + 25 Act V radio/ending clips (`68` total in `performances.json`) already have 30 Hz jaw/round lip-sync tracks. Replacing any of those `.ogg` files requires keeping `lead + clip_length <= shot.time` and updating `performances.json[key]` (`[duration, jaw_30fps[], round_30fps[]]`).
 - The **new/upgraded Act I–IV finale scenes** (`end_ford_*`, `end_thunder_road`, `end_only_door_beds`, `end_act_2*`, `end_nine_letters_*`, `end_act_3*`, `end_steward_*`, `end_act_4*`, `end_act_4_pike`, `storm_back`) currently use Cinema's dynamic `murmur` + subtitle reading clock — so Gemini TTS voice stems can be attached cleanly in a future audio pass without breaking any existing performance tracks.
+
+## As built: `mood`
+
+Each directed scene has a `mood` in its JSON row, read by `game/sets/film.gd`.
+It is the name of a row of `MOODS` (`morning`, `farewell`, `vigil`, `shadow`,
+`desert`, `court`, `empty`, `harbour`, `river`, `lantern`, `copper`, and
+`field` / `hearth` for the opening), or an object with what is different:
+
+```json
+"mood": {"of": "copper", "bearing": 90, "print": {"gain": 1.3}}
+```
+
+`print` holds uniforms of `glass.gdshader`; `key` and `rim` are light on the
+cast alone; `haze` is density, colour and how much of the sun stands in it.
+Look at a scene with `tests/scene_views.gd` (always pass `world`).

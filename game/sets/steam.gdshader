@@ -1,20 +1,39 @@
 shader_type spatial;
 render_mode cull_disabled,depth_draw_never,unshaded,fog_disabled,shadows_disabled;
-// Follow the bowl with two curls of vapour. The still air near the
-// surface moves slowly; the column fans out as it cools.
+// Vapour off the bowl, lit from behind by the window. It lies on the surface
+// first, then goes up in sheets that fold over one another and thin out.
 uniform float clock;
+
+float chance(vec2 p){
+	vec3 v=fract(vec3(p.xyx)*.1031);
+	v+=dot(v,v.yzx+33.33);
+	return fract((v.x+v.y)*v.z);
+}
+float puff(vec2 p){
+	vec2 i=floor(p);
+	vec2 f=fract(p);
+	f=f*f*f*(f*(f*6.-15.)+10.);
+	return mix(mix(chance(i),chance(i+vec2(1.,0.)),f.x),mix(chance(i+vec2(0.,1.)),chance(i+1.),f.x),f.y);
+}
+float folds(vec2 p){
+	return puff(p)*.5+puff(p*2.07+vec2(3.1,7.7))*.29+puff(p*4.3+vec2(9.2,1.4))*.14+puff(p*8.9)*.07;
+}
 void vertex(){
-	MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0],INV_VIEW_MATRIX[1],INV_VIEW_MATRIX[2],MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0],vec4(0.,1.,0.,0.),INV_VIEW_MATRIX[2],MODEL_MATRIX[3]);
 }
 void fragment(){
 	float h=1.-UV.y;
-	float t=h*7.1-clock*2.18;
-	float a=.083*sin(t*1.18)+.068*cos(t*.76+clock);
-	float b=.056*cos(t*.96+.77)+.069*sin(t*.64-clock);
-	float u=(UV.x-.433+a*sqrt(h))/(.021+h*.105);
-	float v=(UV.x-.577+b*sqrt(h))/(.017+h*.094);
-	float streak=exp(-u*u)*(.72-.3*sin(t*1.633))+.6*exp(-v*v)*(.74+.24*sin(t*1.87));
-	float strength=smoothstep(.01,.13,h)*(1.-smoothstep(.16,.92,h));
-	ALBEDO=vec3(.97,.902,.736);
-	ALPHA=.135*strength*streak;
+	float x=(UV.x-.5)*.46;
+	vec2 p=vec2(x*13.,h*2.9-clock*.42);
+	vec2 bend=vec2(folds(p*.8+vec2(clock*.13,0.)),folds(p*.8+vec2(5.2,-clock*.2)))-.5;
+	float d=folds(p+bend*2.0*(.3+h));
+	// Sheets are bright where they turn their edge to the eye.
+	float sheet=1.-abs(d*2.-1.02);
+	sheet=smoothstep(.45,1.,sheet)*.55+smoothstep(.25,.85,d)*.45;
+	float wide=.052+.10*h;
+	float sway=.035*h*sin(clock*.7+h*4.);
+	float body=exp(-pow((x-sway)/wide,2.));
+	float strength=smoothstep(.0,.09,h)*pow(1.-smoothstep(.1,1.,h),1.35);
+	ALBEDO=mix(vec3(1.,.90,.76),vec3(.92,.95,1.),h);
+	ALPHA=clamp(.24*strength*body*sheet,0.,.5);
 }

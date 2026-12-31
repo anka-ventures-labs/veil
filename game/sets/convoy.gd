@@ -3,7 +3,7 @@ extends RefCounted
 const Props := preload("res://game/sets/props.gd")
 const WHEEL := Vector3(.66,1.225,.172)
 const TURN := .55
-const SOIL := "8d684c"
+const SOIL := "8f7452"
 const ASH := "222a28"
 const STEEL := "7d8783"
 const MIL := "545741"
@@ -27,6 +27,10 @@ var _hazard:Node3D
 var _hauls:Array[Node3D]=[]
 var _glint:OmniLight3D
 var _frame:=.0
+var _far_wheels:Array[Node3D]=[]
+## The light that comes in by the windscreen, with the shadows of its posts.
+var _window:SpotLight3D
+var _shaft:SpotLight3D
 
 func _init(stage:Node3D) -> void:
 	road=stage
@@ -34,7 +38,7 @@ func _init(stage:Node3D) -> void:
 	sky.shader=preload("res://game/sets/road_sky.gdshader")
 	road.environment.sky.sky_material=sky
 	road.environment.sky.process_mode=Sky.PROCESS_MODE_REALTIME
-	road.environment.sky.radiance_size=Sky.RADIANCE_SIZE_64
+	road.environment.sky.radiance_size=Sky.RADIANCE_SIZE_64 if road.misty else Sky.RADIANCE_SIZE_32
 	road.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	road.environment.ambient_light_color=Color("e2e7f3")
 	road._sun.look_at_from_position(Vector3(-6.,1.77,-8.25),Vector3.ZERO)
@@ -49,6 +53,8 @@ func _init(stage:Node3D) -> void:
 	_pass()
 	inside()
 	_art()
+	_window=_beam(Vector3(.62,2.02,2.9),Vector3(-.05,1.46,-.7),34.,6.4)
+	_shaft=_beam(Vector3(-3.1,2.9,-.9),Vector3(.1,1.45,-.55),24.,6.)
 
 
 ## Build three irregular sedimentary ridges. Broader hills in silhouette,
@@ -61,8 +67,8 @@ func _ridge_mesh(layer:int) -> void:
 	wind.seed=339+layer*201
 	wind.fractal_octaves=5
 	wind.frequency=.056
-	var circum:=345
-	var pitch:=11
+	var circum:=460
+	var pitch:=15
 	for i in range(circum+1):
 		var az:=TAU*i/circum
 		var dir:=Vector3(sin(az),0.,cos(az))
@@ -93,6 +99,7 @@ func _ridge_mesh(layer:int) -> void:
 	var m:=ShaderMaterial.new()
 	m.shader=preload("res://game/sets/strata.gdshader")
 	m.set_shader_parameter("layer",float(layer))
+	for name_:String in ["surface_albedo","surface_relief"]:m.set_shader_parameter(name_,load("res://art/materials/%s.webp"%name_.trim_prefix("surface_")))
 	road._put(s.commit(),m,Vector3.ZERO,Vector3.ZERO,_ridge).cast_shadow=0
 
 
@@ -103,8 +110,10 @@ func _horizon() -> void:
 	for j in 3:_ridge_mesh(j)
 	for j in range(-3,6):
 		var post:=Props.new()
+		post.of="wood"
 		post.cone(Vector3.ZERO,Vector3(0,5.6,0),.084,"66543b",.74)
 		post.box(Vector3(1.5,.11,.09),Vector3(0,5.2,0),"514a40")
+		post.of="moulded"
 		for s:float in [-.6,.6]:
 			post.cone(Vector3(s,5.18,0),Vector3(s,5.39,0),.061,"808478")
 			var pt:=Vector3(s,5.4,0)
@@ -117,6 +126,7 @@ func _horizon() -> void:
 	_dust=Node3D.new()
 	road.add_child(_dust)
 	var post:=Props.new()
+	post.of="steel"
 	for i in range(-5,10):
 		for s:float in [-1.,1.]:
 			var loc:=Vector3(-1.8+4.7*s,.0,i*11.)
@@ -127,31 +137,33 @@ func _horizon() -> void:
 
 
 func _convoy() -> void:
-	# A second vehicle is a silhouette, with rolling hubs, whip aerials,
-	# lit headlamps and its own trail of dust.
+	# The trucks behind are the same truck, to its last bolt, with lit
+	# headlamps, dark glass and a trail of dust of their own.
+	var night:=StandardMaterial3D.new()
+	night.albedo_color=Color("14181a")
+	night.roughness=.08
+	night.metallic_specular=.8
 	for i in 2:
-		var p:=Props.new()
-		p.box(Vector3(2.13,.61,4.85),Vector3(0,.828,0),"906e44")
-		p.box(Vector3(2.08,.65,2.63),Vector3(0,1.455,-.48),"242629")
-		p.box(Vector3(2.128,.15,2.8),Vector3(0,1.804,-.5),"b79360")
-		p.box(Vector3(2.03,.36,1.64),Vector3(0,1.068,1.55),"a88452")
-		p.box(Vector3(1.42,.30,.1),Vector3(0,.855,2.46),"322922")
-		p.box(Vector3(2.09,.17,.17),Vector3(0,.564,2.52),ASH)
-		p.cone(Vector3(0,1.81,-.5),Vector3(0,2.1,-.5),.44,"7a694a")
-		p.box(Vector3(.084,.91,.1),Vector3(0,1.41,.855),"b89359")
-		for s:float in [-1.,1.]:
-			p.cone(Vector3(s*.9,1.2,-1.98),Vector3(s,.39+3.,-2.38),.016,ASH)
+		var car:=Node3D.new()
+		car.position=Vector3(.1,0.,-16.-22.*i)
+		vans.add_child(car)
+		road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
+		for x:float in [-.94,.94]:
 			for z:float in [-1.65,1.65]:
-				p.cone(Vector3(s*.8,.47,z),Vector3(s*1.15,.47,z),.462,"191916",1.,24)
-			for z:float in [-1.46,-.35,.77]:
-				p.box(Vector3(.11,.7,.14),Vector3(s,1.462,z),"a58452")
-		var car:=p.build(vans,Vector3(.1,0.,-16.-22.*i))
+				var w:Node3D=road._put(road.wheel_mesh,null,Vector3(x,.47,z),Vector3(0,0. if x>0. else PI,0),car)
+				_far_wheels.append(w)
+		var pane:=QuadMesh.new()
+		pane.size=Vector2(1.84,.58)
+		road._put(pane,night,Vector3(0,1.55,.42),Vector3(-.29,0,0),car)
+		var side:=QuadMesh.new()
+		side.size=Vector2(1.8,.55)
+		for x:float in [-1.,1.]:road._put(side,night,Vector3(x*.985,1.55,-.5),Vector3(0,x*PI*.5,0),car)
 		var b:=SphereMesh.new()
-		b.radius=.115
-		b.height=.211
-		for s:float in [-1.,1.]:road._put(b,road._lamp,Vector3(s*.81,.87,2.41),Vector3.ZERO,car)
+		b.radius=.1
+		b.height=.19
+		for s:float in [-1.,1.]:road._put(b,road._lamp,Vector3(s*.74,.86,2.40),Vector3.ZERO,car)
 		var tail:CPUParticles3D=road._wake.duplicate()
-		tail.amount=62
+		tail.amount=70
 		tail.emitting=true
 		car.add_child(tail)
 
@@ -244,6 +256,7 @@ func _pass() -> void:
 	var castle:MeshInstance3D=p.build(gate)
 	_stone.shader=preload("res://game/sets/fort.gdshader")
 	castle.material_override=_stone
+	for name_:String in ["surface_albedo","surface_relief"]:_stone.set_shader_parameter(name_,load("res://art/materials/%s.webp"%name_.trim_prefix("surface_")))
 	gate.rotation.y=.28
 	_watch=road.game.make_person("guard",734)
 	gate.add_child(_watch)
@@ -282,6 +295,7 @@ func inside() -> void:
 	wheel.rotation.x=-TURN
 	interior.add_child(wheel)
 	var steering:=Props.new()
+	steering.of="moulded"
 	steering.disc(Vector3.ZERO,.178,.016,ASH,Vector3(PI*.5,0,0))
 	for s in [PI*.5,-PI*.5,PI]:
 		steering.bar(Vector3.ZERO,Vector3(sin(s)*.17,cos(s)*.17,0.),.036,.022,"373932")
@@ -289,22 +303,41 @@ func inside() -> void:
 	steering.cone(Vector3(0,0,-.034),Vector3(0,0,-.039),.042,"6e7066",1.,18)
 	steering.build(wheel)
 	var p:=Props.new()
+	p.of="steel"
+	p.dusty=.4
 	p.cone(WHEEL+Vector3(0,0,.02),Vector3(.66,1.05,.42),.042,ASH)
 	p.box(Vector3(1.94,.079,.24),Vector3(0,1.265,.394),ASH)
 	for x:float in [-.66,.66]:
 		for z:float in [-.104,-1.004]:
-			p.box(Vector3(.50,.58,.09),Vector3(x,1.186,z-.32),MIL,Vector3(-.13,0,0))
-			p.box(Vector3(.39,.103,.101),Vector3(x,1.47,z-.36),MIL,Vector3(-.13,0,0))
+			_seat(p,Vector3(x,1.186,z-.32))
+		p.of="paint"
 		p.box(Vector3(.12,.62,.15),Vector3(signf(x)*.995,1.53,-.43),"574f3d")
 		p.box(Vector3(.15,.045,1.94),Vector3(signf(x)*.95,1.24,-.43),"62553f")
-		p.box(Vector3(.83,.02,1.1),Vector3(x*.81,1.831,-.44),"5e4c30")
+		# Quilted liner under the roof, stitched in squares.
+		p.of="cloth"
+		for i in 4:
+			for j in 6:p.box(Vector3(.205,.026,.178),Vector3(x*.81+(i-1.5)*.212,1.826,-.44+(j-2.5)*.184),"554c38")
+		p.of="steel"
 		p.box(Vector3(.07,.064,1.84),Vector3(x*1.34,1.781,-.53),ASH)
 		p.box(Vector3(.092,.062,1.84),Vector3(x*.46,1.78,-.53),MIL)
 		for z:float in [-1.14,-.165]:
 			var loc:=Vector3(signf(x)*.947,1.12,z)
+			p.of="web"
+			for i in 5:p.box(Vector3(.016,.028,.52),loc+Vector3(-signf(x)*.022,-.085+i*.046,0),"57503c")
+			p.of="cloth"
+			p.box(Vector3(.052,.15,.17),loc+Vector3(-signf(x)*.03,-.05,-.13),"5f573f")
+			p.box(Vector3(.058,.055,.176),loc+Vector3(-signf(x)*.03,.012,-.13),"6d6448")
+			p.of="steel"
 			p.box(Vector3(.04,.23,.54),loc,"443e31")
 			p.box(Vector3(.036,.047,.24),loc+Vector3(-signf(x)*.036,.034,.04),"201f19")
 			p.box(Vector3(.021,.036,.09),loc+Vector3(-signf(x)*.054,.033,.039),STEEL)
+	# Drain holes, rivets and a seam along the sills and the roof ribs.
+	p.of="bare"
+	for x:float in [-1.,1.]:
+		for i in 14:
+			p.cone(Vector3(x*.872,1.264,.47-i*.142),Vector3(x*.872,1.268,.47-i*.142),.0058,"6d675a",.8,8)
+			if i<12:p.cone(Vector3(x*.31,1.747,.33-i*.15),Vector3(x*.31,1.743,.33-i*.15),.0062,"6d675a",.8,8)
+	p.of="moulded"
 	# Instrument cluster, map screen, radio, cable and heat shielding.
 	p.box(Vector3(.47,.074,1.53),Vector3(0.,.997,-.491),"454335")
 	p.box(Vector3(.37,.18,.42),Vector3(0.,1.106,-.18),"2e3329")
@@ -322,6 +355,16 @@ func inside() -> void:
 		for j in range(8):
 			var a:=j*.62+.69
 			p.box(Vector3(.006,.006,.003),at+Vector3(cos(a)*.037,-sin(a)*.037,-.029),"fff1d1")
+	# A ruggedised set: rubber corners, keys down both sides, and its screws.
+	for sx:float in [-1.,1.]:
+		for sy:float in [-1.,1.]:
+			p.of="rubber"
+			p.box(Vector3(.038,.038,.05),Vector3(sx*.146,1.224+sy*.107,.166),"1c1b18")
+			p.of="bare"
+			p.cone(Vector3(sx*.146,1.224+sy*.107,.141),Vector3(sx*.146,1.224+sy*.107,.138),.0052,"8d8a80",1.,6)
+		p.of="moulded"
+		for i in 6:p.box(Vector3(.012,.017,.010),Vector3(sx*.1435,1.166+i*.0232,.139),"3a3d38" if i%3 else "7d3b22")
+	p.of="moulded"
 	for i in range(27):
 		var a:=i*.018
 		p.disc(Vector3(-.21-.093*sin(a*7),1.227-.31*sin(a*5.93),.25-a*.96),.013,.0037,ASH,Vector3(PI*.5,0,0))
@@ -349,7 +392,23 @@ func inside() -> void:
 	_glint=Props.lamp(interior,Vector3(-.3,1.26,-.52),"d5faff",1.44,0.)
 
 
+## A slung seat: canvas in five sewn rolls, on a tube, with its belt.
+func _seat(p:RefCounted,at:Vector3) -> void:
+	var lean:=Basis(Vector3.RIGHT,-.13)
+	p.of="cloth"
+	for i in 5:p.oval(at+lean*Vector3((i-2)*.094,0,.012),Vector3(.054,.292,.052),MIL,Vector3(-.13,0,0),14)
+	p.box(Vector3(.44,.50,.05),at+lean*Vector3(0,0,-.018),"474a37",Vector3(-.13,0,0))
+	p.oval(at+lean*Vector3(0,.300,.0),Vector3(.196,.060,.054),"5d5f48",Vector3(-.13,0,0),16)
+	p.of="web"
+	for s:float in [-1.,1.]:p.bar(at+lean*Vector3(s*.115,.30,.052),at+lean*Vector3(s*.150,-.27,.074),.046,.004,"4a4734")
+	p.of="bare"
+	for s:float in [-1.,1.]:p.cone(at+lean*Vector3(s*.252,-.28,-.02),at+lean*Vector3(s*.252,.29,-.02),.0125,"4d4c44",1.,12)
+	p.cone(at+lean*Vector3(-.252,.29,-.02),at+lean*Vector3(.252,.29,-.02),.0125,"4d4c44",1.,12)
+	p.of="steel"
+
+
 func _front_detail(p:RefCounted) -> void:
+	p.of="paint"
 	for s:float in [-1.,1.]:
 		for i in range(15):
 			p.box(Vector3(.304,.023,.038),Vector3(s*.47,1.238-.0049*i,.86+i*.049),"302c23",Vector3(.09,0,0))
@@ -396,6 +455,8 @@ func _legend(on:Node3D,words:String,at:Vector3,colour:String,h:float) -> void:
 ## marks, fold and crayon are actual geometry, readable in the insert.
 func _art() -> void:
 	var g:=Props.new()
+	g.of="paper"
+	g.dusty=.06
 	g.box(Vector3(.214,.136,.003),Vector3.ZERO,"fff1cd")
 	g.box(Vector3(.002,.135,.001),Vector3(.03,0,.0015),"dbc8a7")
 	for s:float in [-1.,1.]:
@@ -440,8 +501,25 @@ func _art() -> void:
 	Props.ink(page,"G R A C E",Vector3(-.065,-.053,.003),"874635",.014)
 	Props.ink(page,"4",Vector3(.083,-.018,.003),"b5392b",.021)
 	var holder:=Props.new()
+	holder.of="cloth"
 	holder.box(Vector3(.313,.164,.023),Vector3.ZERO,"3f4532")
 	holder.build(_visor,Vector3(.265,1.69,.309),Vector3(-.13,PI,-.045))
+
+
+func _beam(from:Vector3,to:Vector3,angle:float,reach:float) -> SpotLight3D:
+	var l:=SpotLight3D.new()
+	l.spot_angle=angle
+	l.spot_range=reach
+	l.spot_attenuation=.7
+	l.spot_angle_attenuation=.6
+	l.shadow_enabled=true
+	l.shadow_bias=.03
+	l.shadow_blur=2.2
+	l.light_specular=.55
+	interior.add_child(l)
+	l.position=from
+	l.basis=Basis.looking_at(to-from,Vector3.UP)
+	return l
 
 
 func _pencil(g:RefCounted,points:Array,tint:String) -> void:
@@ -461,26 +539,54 @@ func step(now:Dictionary,dt:float) -> void:
 	wheel.rotation=Vector3(-TURN,0,0)
 	turn=.041*sin(_frame*2.18)+.032*sin(_frame*.79)+brake*.26
 	wheel.rotate_object_local(Vector3.BACK,turn)
-	sky.set_shader_parameter("veil",dim)
 	var drop:float=now.get("end",1100.)
 	road._ground.set_shader_parameter("road_end",drop)
 	road._ground.set_shader_parameter("stubble",float(now.get("grain",0.)))
-	road.environment.fog_density=.0015+.0016*night+.085*dim*dim
-	road.environment.ambient_light_energy=lerpf(.41,.247,night)
-	road.environment.fog_light_color=Color("e4ba86").lerp(Color("895037"),dim).lerp(Color("96bdd9"),.66*road._flash)
-	road.environment.fog_light_energy=lerpf(1.16,.63,night)+.67*road._flash
-	road.environment.tonemap_exposure=1.1
-	road._sun.light_energy=lerpf(2.51,.55,night)
-	road._wall.visible=wind>.115 and wind<.811
+	road._ground.set_shader_parameter("drift",smoothstep(.16,.56,wind))
+	var env:Environment=road.environment
+	var deep:=smoothstep(.66,.95,wind)
+	env.fog_density=.0013+.0016*night+(.030+.022*deep if road.misty else .085)*dim*dim
+	env.ambient_light_energy=lerpf(.52,.30,night)
+	env.ambient_light_color=Color("e6dfd6").lerp(Color("d49a72"),dim)
+	env.fog_light_color=Color("e4ba86").lerp(Color("8d5032"),dim).lerp(Color("5e3324"),deep*.7).lerp(Color("9cc0e6"),.72*road._flash)
+	env.fog_light_energy=lerpf(1.10,.56,night)+.9*road._flash
+	env.tonemap_exposure=1.12
+	if road.misty:
+		env.volumetric_fog_density=lerpf(.0035,.012,night)+.050*dim+.022*deep
+		env.volumetric_fog_albedo=Color("f2d3a8").lerp(Color("c98154"),dim)
+		env.volumetric_fog_emission=Color("a9572c").lerp(Color("b9d4ff"),road._flash)
+		env.volumetric_fog_emission_energy=.012*dim+.35*road._flash
+		env.volumetric_fog_ambient_inject=lerpf(.3,.8,dim)
+	# What the unlit distance is lost in is the very colour of the fog.
+	var air:=(env.fog_light_color.srgb_to_linear()*env.fog_light_energy).linear_to_srgb()
+	sky.set_shader_parameter("veil",dim)
+	sky.set_shader_parameter("air",air)
+	road._front.set_shader_parameter("air",air)
+	road._front.set_shader_parameter("clock",_frame)
+	road._glass.set_shader_parameter("air",Color("e2b684").lerp(Color("8f5232"),dim))
+	road._sun.light_energy=lerpf(3.1,.35,night)
+	road._sun.light_volumetric_fog_energy=1.4
+	road._wall.visible=wind>.115 and wind<.72
 	road._wall.position.z=lerpf(1100.,15.,smoothstep(.18,.671,wind))
+	for b in road._beams:b.light_volumetric_fog_energy=.9*dim
+	# Poles and dust go by between the sun and the glass; the storm eats it,
+	# and what is left comes from the ring in the air.
+	var passing:float=1.-.26*smoothstep(.72,.98,sin(_frame*2.4)*.5+.5)*(1.-dim)
+	var alone:float=now.get("shine",.0)
+	_window.light_color=Color("ffe3bd").lerp(Color("e58a50"),night).lerp(Color("c77a50"),dim).lerp(Color("9fd0ff"),clampf(alone*.32+road._flash,0.,1.))
+	_window.light_energy=(lerpf(1.25,1.0,night)+.25*sin(_frame*1.7)*dim)*passing+2.6*road._flash
+	_shaft.light_color=Color("ffc07a").lerp(Color("d9713a"),night)
+	_shaft.light_energy=lerpf(2.6,.35,night)*passing
+	_shaft.light_volumetric_fog_energy=2.2
 	var rear:float=now.get("convoy",.0)
 	vans.visible=rear<.994
 	vans.position=Vector3(.52*sin(_frame*.37)+.07,0.,-rear*rear*356.)
-	_ridge.visible=wind<.79
+	_ridge.visible=wind<.70
 	for j in _ridge.get_child_count():
 		var slope:MeshInstance3D=_ridge.get_child(j)
 		slope.position.z=-minf(road._gone/(26.+9.*j),48.)
-		slope.material_override.set_shader_parameter("veil",smoothstep(.18,.79,wind))
+		slope.material_override.set_shader_parameter("veil",smoothstep(.18,.64,wind))
+		slope.material_override.set_shader_parameter("air",air)
 	for j in _hauls.size():
 		var p:Node3D=_hauls[j]
 		p.position.z=fposmod(45.*j-road._gone+12.,405.)-132.
@@ -502,8 +608,9 @@ func step(now:Dictionary,dt:float) -> void:
 		var l:=_practicals[j]
 		var flicker:=.045*sin(_frame*5.+j)+.024*sin(_frame*9.6)
 		l.light_color=Color(["fff4dc","ffdaa8","aecffa","e4f5fc"][j]).lerp(Color(["f58652","fd8747","83cae3","a9d1e5"][j]),night)
-		l.light_energy=([.813,.65,.51,.43][j]+flicker)*lerpf(.87,.47,night)
-	_glint.light_energy=now.get("shine",0.)*.81+road._flash*.15
+		l.light_energy=([.30,.30,.28,.22][j]+flicker*.6)*lerpf(.9,.62,night)
+	_glint.light_energy=alone*.62+road._flash*.15
+	for w in _far_wheels:w.rotate_object_local(Vector3.RIGHT,(1. if absf(w.rotation.y)<1. else -1.)*now.speed*dt/.47)
 	if wind>.56:
 		road._car.rotation.x=-.041*brake
 		road._car.position.y-=.024*brake

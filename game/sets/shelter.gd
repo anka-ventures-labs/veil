@@ -8,7 +8,8 @@ var where:=""
 var role:=""
 var clock:=.0
 var fraction:=.0
-var _light:OmniLight3D
+var _light:Light3D
+var _window:SpotLight3D
 var _bowl:Node3D
 var _grain:MultiMeshInstance3D
 var _stalks:Array[Transform3D]=[]
@@ -51,7 +52,10 @@ func tick(beat:String,t:float,s:float)->void:
 				soil.basis=Basis(Vector3.BACK,arc)*soil.basis
 				_grain.multimesh.set_instance_transform(i,soil)
 	else:
-		_light.light_energy=.946+.041*cos(_time*5.62)+.025*sin(_time*17.16)
+		# A fire of straw: slow swells, and now and then a stalk that catches.
+		var lick:=.5*sin(_time*5.62)+.3*sin(_time*11.3+1.)+.2*sin(_time*17.16)
+		_light.light_energy=3.6*(1.+.10*lick)
+		_light.position.x=1.75+.02*lick
 		var up:=_sitting_up()
 		var lifted:=smoothstep(.0,1.,_serve())
 		var target:=Vector3(.277,.726,-.514).lerp(Vector3(.066,.861,-.497),lifted)
@@ -121,59 +125,157 @@ func seat(tag:String) -> Dictionary:
 	return {}
 
 
+## A leaf of millet: a long blade that rises, folds over and hangs.
+func _blade(g:Props,from:Vector3,round_:float,long:float,wide:float,rise:float,tint:Color,steps:=9) -> void:
+	var way:=Vector3(cos(round_),0,sin(round_))
+	var side:=way.cross(Vector3.UP)
+	var start:int=g._points.size()
+	for i in steps+1:
+		var t:=i/float(steps)
+		var at:=from+way*long*(t-.18*t*t)+Vector3.UP*(rise*t-(rise+long*.62)*pow(t,2.4))
+		at+=side*.05*long*sin(t*5.+round_*3.)
+		var w:=wide*pow(sin(PI*clampf(.12+t*.88,0.,1.)),.6)*(1. if t<.995 else .05)
+		var up:=(Vector3.UP*(1.-t*.4)+way*t*1.1).normalized()
+		var dye:=tint.darkened(.24*t).lerp(Color("5f4a2a"),.45*smoothstep(.72,1.,t))
+		for j in 3:
+			var v:=j-1.
+			# A gutter runs along the middle of it.
+			g.point(at+side*w*v+up*absf(v)*w*.42,(up+side*v*-.45).normalized(),dye if j!=1 else dye.lightened(.16))
+			if i==steps or j==2:continue
+			var k:=start+i*3+j
+			for n:int in [k,k+1,k+3,k+3,k+1,k+4]:g._indices.append(n)
+
+
+## One stalk, as it stands dry in the first week of winter. The near ones have
+## every seed and drops of dew; those beyond the focus have neither.
+func _millet(kind:int,near:bool) -> ArrayMesh:
+	var g:=Props.new()
+	g.dusty=.08
+	g.of="straw"
+	var chance:=RandomNumberGenerator.new()
+	chance.seed=41+kind
+	var tall:=chance.randf_range(.74,1.02)
+	var lean:=Vector3(chance.randf_range(-.11,.11),0,chance.randf_range(-.11,.11))
+	var stem:=Color(["8f7c4f","998455","7d6d49"][kind%3])
+	var last:=Vector3.ZERO
+	var joints:=5
+	for i in joints:
+		var t:=(i+1.)/joints
+		var next:=lean*t*t+Vector3.UP*tall*t+Vector3(.008*sin(i*2.1),0,.008*cos(i*1.7))
+		g.cone(last,next,.0050*(1.-.12*i),stem.to_html(false),.9,7 if near else 4)
+		if near:g.oval(next,Vector3(.0058,.004,.0058)*(1.-.1*i),stem.darkened(.25).to_html(false),Vector3.ZERO,7)
+		if i<4:_blade(g,last.lerp(next,.55),chance.randf()*TAU,chance.randf_range(.20,.34),chance.randf_range(.0055,.0095),chance.randf_range(.05,.13),Color(["9c8a59","a8945f","86764e","8d8a5b"][(i+kind)%4]),9 if near else 4)
+		last=next
+	# The ear bows over with its own weight.
+	var hang:=(lean.normalized() if lean.length()>.03 else Vector3.RIGHT)
+	var at:=last
+	var n:=9 if near else 8
+	for i in n:
+		var t:=(i+.5)/n
+		var dir:=(Vector3.UP*(1.-1.7*t)+hang*(.35+.8*t)).normalized()
+		var to:=at+dir*.155/n
+		if near:
+			for j in 11:
+				var a:=j*2.4+i*1.1
+				var side:=dir.cross(Vector3(.3,.2,.9)).normalized()
+				var out:=(side*cos(a)+dir.cross(side)*sin(a))*(.0105*sin(PI*(.18+.72*t))+.001*(j%3))
+				g.oval(at.lerp(to,j/11.)+out,Vector3(.0037,.0045,.0037),["a98f58","bca267","8b7343","9b8350"][(i+j)%4],Vector3(a,0,0),6)
+		else:g.oval(at.lerp(to,.5),Vector3(.0125,.027,.0125)*sin(PI*(.22+.66*t)),"a48b56" if i%2 else "8f7747",Vector3(0,0,-hang.x*t),6)
+		at=to
+	if near:
+		# Dew on the undersides, one drop and another.
+		g.of="screen"
+		for i in 16:
+			var p:Vector3=g._points[chance.randi_range(0,g._points.size()-1)]
+			if p.y<.12:continue
+			var r:=chance.randf_range(.0013,.0024)
+			g.oval(p-Vector3.UP*r*.8,Vector3(r,r*1.15,r),"e9efec",Vector3.ZERO,7)
+	return g.mesh()
+
+
+func _beam(from:Vector3,to:Vector3,tint:String,power:float,angle:float,reach:float,fog:float) -> SpotLight3D:
+	var l:=SpotLight3D.new()
+	l.spot_angle=angle
+	l.spot_range=reach
+	l.spot_attenuation=.75
+	l.spot_angle_attenuation=.8
+	l.light_color=Color(tint)
+	l.light_energy=power
+	l.light_specular=.6
+	l.light_size=.12
+	l.shadow_enabled=true
+	l.shadow_bias=.025
+	l.shadow_blur=2.
+	l.light_volumetric_fog_energy=fog
+	add_child(l)
+	l.position=from
+	l.basis=Basis.looking_at(to-from,Vector3.UP)
+	return l
+
+
+## What lies under him: broken clods, chaff, stalks trodden flat.
+func _ground() -> void:
+	var soil:=Props.new()
+	soil.dusty=.12
+	soil.of="soil"
+	for i in 420:
+		var x:=_rng.randf_range(-1.7,1.9)
+		var z:=_rng.randf_range(-1.35,1.25)
+		var r:=_rng.randf_range(.006,.032)*(.6+.7*_rng.randf())
+		soil.oval(Vector3(x,x*.042-.004+r*.15,z),Vector3(r*_rng.randf_range(.8,1.5),r*_rng.randf_range(.5,.85),r),["66503a","735b41","584531","7d6448"][i%4],Vector3(_rng.randf()*TAU,_rng.randf()*TAU,0),7)
+	soil.of="straw"
+	for i in 330:
+		var x:=_rng.randf_range(-1.6,1.8)
+		var z:=_rng.randf_range(-1.25,1.2)
+		var a:=_rng.randf()*TAU
+		var long:=_rng.randf_range(.03,.17)
+		var at:=Vector3(x,x*.042+.008+_rng.randf()*.010,z)
+		if i%3==0:_blade(soil,at,a,long*1.5,_rng.randf_range(.004,.008),.02,Color(["9b8757","85744a","a99462"][i%3]),5)
+		else:soil.cone(at,at+Vector3(cos(a)*long,_rng.randf_range(-.004,.016),sin(a)*long),_rng.randf_range(.0014,.0036),["a08c5d","8b7a50","b09c6c"][i%3],.8,5)
+	soil.build(self)
+
+
 func _field() -> void:
-	_light=Props.lamp(self,Vector3(-1.04,1.381,-.584),"fff0c9",3.6,1.57)
-	Props.lamp(self,Vector3(.416,2.22,.779),"ffba6f",4.3,1.44)
-	Props.lamp(self,Vector3(.512,1.85,-.267),"fff2cf",3.57,1.14)
-	# Dry millet, broken down under the two people in the hollow.
-	var stalk:=Props.new()
-	var base:=Vector3.ZERO
-	var top:=Vector3(-.072,.804,-.042)
-	stalk.cone(base,top,.0064,"aa863b",.41,5)
-	stalk.cone(top,top+Vector3(-.02,.162,0),.019,"bb893c",.32,6)
-	for i in 4:
-		var foot:=base.lerp(top,.115+.19*i)
-		var end:=foot+Vector3(.184*(1. if i%2==1 else -1.),.146,.037)
-		stalk.cone(foot,end,.01,"b6a04e",.64,5)
-		stalk.cone(end,end+Vector3(.052*(1. if i%2==1 else -1.),-.081,.012),.0066,"918444",.14,4)
-	for i in range(27):
-		var at:=top+Vector3(.019*cos(i*2.4),.154*i/27.,.019*sin(i*2.4))
-		stalk.oval(at,Vector3(.006,.014,.006),"dbaf55" if i%4 else "805326",Vector3.ZERO,5)
+	# The sun comes low through the stalks, behind whoever kneels. The bounce
+	# off the bank is all there is on this side of a face.
+	_light=Props.lamp(self,Vector3(-1.5,1.35,-1.1),"ffecd6",3.6,1.05)
+	_beam(Vector3(3.3,2.05,3.1),Vector3(-.25,.62,.2),"ffcf96",4.4,30.,9.,.5)
+	_beam(Vector3(-3.4,1.75,2.7),Vector3(.2,.8,.4),"ffdfb8",1.9,30.,8.,.2)
+	Props.lamp(self,Vector3(.3,1.75,-.75),"fff0dc",2.6,.60)
+	_ground()
 	_grain=MultiMeshInstance3D.new()
 	_grain.multimesh=MultiMesh.new()
 	_grain.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	_grain.multimesh.mesh=stalk.mesh()
+	_grain.multimesh.mesh=_millet(0,true)
 	add_child(_grain)
 	# Use a much cheaper stalk beyond camera focus.
-	var far:=Props.new()
-	far.cone(base,top,.006,"a88437",.45,5)
-	for j in 5:
-		var pt:=top+Vector3(-.009*j,.028*j,.004*j)
-		var r:=.013+.005*cos((j-1)*.81)
-		far.oval(pt,Vector3(r,.034,r),"ceac64" if j%2 else "b18e49",Vector3(.0,.0,.27),6)
-	far.cone(top,top+Vector3(-.065,.214,.006),.0021,"caa75d",.04,5)
-	for i in range(3):
-		var a:=base.lerp(top,.16+.225*i)
-		far.cone(a,a+Vector3(.16*(1 if i%2 else -1),.109,.014),.011,"958437",.15,5)
 	var distant:=MultiMeshInstance3D.new()
 	distant.multimesh=MultiMesh.new()
 	distant.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	distant.multimesh.mesh=far.mesh()
+	distant.multimesh.mesh=_millet(1,false)
 	add_child(distant)
+	var other:=MultiMeshInstance3D.new()
+	other.multimesh=MultiMesh.new()
+	other.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+	other.multimesh.mesh=_millet(5,false)
+	add_child(other)
 	var patches:Array[Transform3D]=[]
-	for i in range(804):
-		var x:=_rng.randf_range(-4.6,4.6)
-		var z:=_rng.randf_range(-1.81,2.17)
+	for i in range(1500):
+		var x:=_rng.randf_range(-5.2,5.2)
+		var z:=_rng.randf_range(-1.81,3.6)
 		if absf(x)<1.59 and z<1.08: continue
 		if absf(x)<2.63 and z<-.67:continue
 		var at:=Vector3(x,-.016+x*.042,z)
-		var cross:=Basis(Vector3.UP,_rng.randf()*TAU).scaled(Vector3.ONE*_rng.randf_range(.634,1.273))
+		var cross:=(Basis(Vector3(cos(x*9.),0,sin(x*9.)),_rng.randf_range(-.16,.16))*Basis(Vector3.UP,_rng.randf()*TAU)).scaled(Vector3.ONE*_rng.randf_range(.634,1.273))
 		if _stalks.size()<69 and absf(x)<2.49:_stalks.append(Transform3D(cross,at))
 		else:patches.append(Transform3D(cross,at))
 	_grain.multimesh.instance_count=_stalks.size()
 	for i in _stalks.size():_grain.multimesh.set_instance_transform(i,_stalks[i])
-	distant.multimesh.instance_count=patches.size()
-	for i in patches.size():distant.multimesh.set_instance_transform(i,patches[i])
+	distant.multimesh.instance_count=patches.size()/2
+	other.multimesh.instance_count=patches.size()-patches.size()/2
+	for i in patches.size():
+		if i<patches.size()/2:distant.multimesh.set_instance_transform(i,patches[i])
+		else:other.multimesh.set_instance_transform(i-patches.size()/2,patches[i])
 
 
 ## Zhou's patched quilt, thrown back in a heap: stitched squares of three
@@ -240,63 +342,82 @@ func _quilt() -> void:
 
 
 func _house() -> void:
-	_light=Props.lamp(self,Vector3(.327,1.535,-.232),"ffd7a4",3.4,1.31)
-	Props.lamp(self,Vector3(-.89,1.941,1.75),"acdcff",5.,2.49)
-	Props.lamp(self,Vector3(-1.23,1.597,-1.314),"f6a858",2.9,1.61)
+	# Fire low on one side, the first of the day in at the window on the other.
+	_light=_beam(Vector3(1.75,1.15,-1.75),Vector3(-.35,1.02,-.45),"ffb87c",3.6,44.,5.4,.25)
+	_window=_beam(Vector3(-2.2,2.75,.15),Vector3(-.1,.78,-.62),"e4e8f2",3.4,24.,6.2,.9)
+	Props.lamp(self,Vector3(-.2,1.75,1.55),"dfe6f2",4.2,.85)
+	Props.lamp(self,Vector3(.95,.42,-1.25),"ffa160",2.4,.4)
+	Props.lamp(self,Vector3(.25,1.3,.35),"ffe6cc",2.9,.95)
 	var warm:=Props.new()
-	warm.box(Vector3(1.024,.076,2.07),Vector3(-.477,.227,-.53),"653e22")
-	warm.box(Vector3(.985,.112,2.018),Vector3(-.477,.315,-.53),"716147")
-	warm.box(Vector3(.958,.102,1.94),Vector3(-.477,.383,-.53),"ad8a49")
+	warm.dusty=.18
+	warm.of="wood"
+	warm.box(Vector3(1.024,.076,2.07),Vector3(-.477,.227,-.53),"6d4a2e")
+	warm.of="straw"
+	warm.box(Vector3(.985,.112,2.018),Vector3(-.477,.315,-.53),"8f7d55")
+	warm.of="web"
+	warm.box(Vector3(.958,.102,1.94),Vector3(-.477,.383,-.53),"a8946a")
+	warm.of="wood"
 	for x:float in [-.92,-.024]:
 		for z:float in [.44,-1.496]:
-			warm.box(Vector3(.097,.327,.091),Vector3(x,.165,z),"573b24")
-		warm.box(Vector3(.07,.067,1.97),Vector3(x,.285,-.53),"825230")
+			warm.box(Vector3(.097,.327,.091),Vector3(x,.165,z),"5d422c")
+		warm.box(Vector3(.07,.067,1.97),Vector3(x,.285,-.53),"7a5436")
 	# The door was used as the stretcher. Leave its strap hinges and
 	# the pin holes visible at the foot of the makeshift bed.
 	for i in range(7):
-		warm.box(Vector3(.124,.034,2.119),Vector3(-.853+.126*i,.263,-.502),"835432" if i%2 else "895936")
+		warm.box(Vector3(.124,.034,2.119),Vector3(-.853+.126*i,.263,-.502),"7d5638" if i%2 else "855d3d")
+	warm.of="bare"
 	for z:float in [-1.284,.367]:
-		warm.box(Vector3(.367,.048,.069),Vector3(-.865,.263,z),"34352c")
+		warm.box(Vector3(.367,.048,.069),Vector3(-.865,.263,z),"3a3a35")
+	warm.of="wood"
 	for i in range(3):
 		var off:=Vector3(.68,.142,-.58)
-		warm.box(Vector3(.25,.064,.38),off+Vector3(.0,.133,0.),"542f16")
-		warm.box(Vector3(.06,.228,.068),off+Vector3(-.037,0,.144*(1.-i)),"5a3219")
+		warm.box(Vector3(.25,.064,.38),off+Vector3(.0,.133,0.),"604026")
+		warm.box(Vector3(.06,.228,.068),off+Vector3(-.037,0,.144*(1.-i)),"5e3f27")
 	warm.build(self)
 	var roll:=Props.new()
-	roll.oval(Vector3.ZERO,Vector3(.39,.154,.228),"8ea2a2")
+	roll.of="web"
+	roll.dusty=.1
+	roll.oval(Vector3.ZERO,Vector3(.39,.154,.228),"7e8c8b",Vector3.ZERO,36)
 	_pillow=roll.build(self,Vector3(-.477,.528,-1.278))
 	_quilt()
+	# A deep bowl in the brown glaze of the country kilns, bare at the foot,
+	# where the potter's fingers held it as it was dipped.
 	var cup:=Props.new()
-	cup.cone(Vector3.ZERO,Vector3.UP*.094,.068,"39281f",1.914,28)
-	cup.cone(Vector3.UP*.083,Vector3.UP*.096,.126,"9b825c",1.05,28)
-	cup.disc(Vector3.UP*.095,.134,.007,"cfb08b")
-	cup.cone(Vector3.UP*.095,Vector3.UP*.0965,.126,"c6a778",1.,32)
-	cup.disc(Vector3.UP*.015,.075,.005,"27261e")
-	# A little millet from the same field, with chopped spring onions.
-	for i in 412:
+	cup.dusty=.05
+	cup.of="soil"
+	cup.lathe([[.0,-.002],[.046,-.002],[.052,.0],[.053,.012],[.050,.016]],Vector3.ZERO,"8a6446",Basis.IDENTITY,40)
+	cup.of="glaze"
+	cup.lathe([[.050,.014],[.068,.022],[.092,.041],[.112,.066],[.1235,.092],[.1265,.103],[.1262,.1062],[.1240,.1072],[.1222,.1055]],Vector3.ZERO,"3d2415",Basis.IDENTITY,56)
+	cup.lathe([[.1262,.1050],[.1252,.1078],[.1228,.1074]],Vector3.UP*.0004,"a9784a",Basis.IDENTITY,56)
+	cup.lathe([[.1228,.1062],[.1205,.098],[.115,.082]],Vector3.ZERO,"5a3a22",Basis.IDENTITY,56)
+	# Millet porridge: a skin that has begun to set, thick with grain, a ring
+	# of thin liquor at the wall, and chopped spring onions.
+	var rings:=[[.0,.0958],[.02,.0966],[.045,.0955],[.07,.0962],[.095,.0950],[.110,.0944],[.1170,.0952],[.1192,.0965]]
+	var skin:=[]
+	for r:Array in rings:skin.push_front(r)
+	cup.of="glaze"
+	cup.lathe(skin,Vector3.ZERO,"c9a35c",Basis.IDENTITY,48)
+	for i in 760:
 		var az:=_rng.randf_range(.0,TAU)
-		var r:=sqrt(_rng.randf())*.116
-		var at:=Vector3(cos(az)*r,.0967+_rng.randf_range(-.0007,.00049),sin(az)*r)
-		if i%16==0:
-			var tint:String="748341" if i%32 else "4b5b2c"
-			cup.box(Vector3(.0037,.0012,.012),at+Vector3.UP*.0011,tint,Vector3(.16,az,.2))
+		var r:=sqrt(_rng.randf())*.113
+		var at:=Vector3(cos(az)*r,.0957+_rng.randf_range(-.0006,.0007),sin(az)*r)
+		if i%30==0:
+			cup.of="straw"
+			cup.disc(at+Vector3.UP*.0014,_rng.randf_range(.0028,.0042),.0009,"66803a" if i%60 else "4d6630",Vector3(_rng.randf_range(-.4,.4),0,_rng.randf_range(-.4,.4)))
 		else:
-			cup.oval(at,Vector3(.00217,.00151,.00413),["e5c681","f3dda2","eed8aa","ae8e55"][i%4],Vector3(0.,az*.51+i,.0),5)
-	cup.disc(Vector3.UP*.098,.12,.00145,"efcf8b")
-	for i in 3:
-		var y:=.07+i*.006
-		cup.disc(Vector3.UP*y,.068+.632*y,.00191,"966241")
+			cup.of="glaze"
+			var q:=_rng.randf_range(.0013,.0019)
+			cup.oval(at,Vector3(q*1.12,q*.72,q),["d2ab60","dcb972","c79c50","e2c485"][i%4],Vector3(0.,az,.0),6)
 	_bowl=cup.build(self,Vector3(.277,.726,-.514))
 	var steam:=MeshInstance3D.new()
 	var curtain:=QuadMesh.new()
-	curtain.size=Vector2(.294,.28)
+	curtain.size=Vector2(.46,.52)
 	steam.mesh=curtain
 	_steam.shader=preload("res://game/sets/steam.gdshader")
 	steam.material_override=_steam
 	steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	steam.position=Vector3(.0,.225,.0)
+	steam.position=Vector3(.0,.345,.0)
 	_bowl.add_child(steam)
-	Props.lamp(self,Vector3(-.142,.98,-.145),"ffda9c",1.04,.132)
 
 
 func close()->void:
