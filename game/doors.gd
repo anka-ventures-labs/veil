@@ -295,12 +295,13 @@ func tick(dt: float) -> void:
 			if _story_open(row): continue
 			row.want = target
 			_mark_moving(row)
-	for row in _sealed_rows:
-		if row.want > 0.0 and sealed(row):
-			row.want = 0.0
-			_mark_moving(row)
-	if not _story_rows.is_empty():
-		_sync_story(false)
+	if frame % 15 == 0:
+		for row in _sealed_rows:
+			if row.want > 0.0 and sealed(row):
+				row.want = 0.0
+				_mark_moving(row)
+		if not _story_rows.is_empty():
+			_sync_story(false)
 	if _shut:
 		var phase := frame % 12
 		var n := _hours_rows.size()

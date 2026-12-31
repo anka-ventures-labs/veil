@@ -134,12 +134,14 @@ func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> voi
 			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
 
 
-# The city and dressing share local coordinates and one visibility mask.
-func prepare_web(dressing: Node3D) -> void:
+# The city, dressing and country share local coordinates and one visibility mask.
+func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
 	if _web_sections.is_empty(): return
 	var api := JavaScriptBridge.get_interface("veilOcclusion")
 	if not api: return
 	dressing.add_static_batches(_web_visuals)
+	if country != null and country.has_method("add_static_batches"):
+		country.add_static_batches(_web_visuals)
 	var bounds := PackedFloat32Array()
 	for id in _web_visuals.size():
 		var node := _web_visuals[id]

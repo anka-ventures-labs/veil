@@ -31,10 +31,10 @@ func setup(of: Node3D) -> void:
 func tick(dt: float) -> void:
 	_clock -= dt
 	_street -= dt
-	# When it is what he has been sent for, nobody keeps him waiting.
-	if _street > 1.0 and game.missions.now(game.missions.followed().get("id", "")).get("mark", {}).has("talkers"): _street = 1.0
 	if _clock <= 0.0:
 		_clock = 1.0
+		# When it is what he has been sent for, nobody keeps him waiting.
+		if _street > 1.0 and game.missions.now(game.missions.followed().get("id", "")).get("mark", {}).has("talkers"): _street = 1.0
 		_seek()
 	if not _scenes.is_empty():
 		for i in range(_scenes.size() - 1, -1, -1):

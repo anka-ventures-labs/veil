@@ -213,6 +213,13 @@ func zoom(factor: float) -> void:
 	_from = Vector3.INF
 
 
+## Register country terrain chunks for Web horizontal occlusion behind city walls.
+## `update()` never changes `node.visible`, and `custom_aabb` pads heights by +6 m.
+func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	for piece: Array in _pieces:
+		visuals.append(piece[0] as GeometryInstance3D)
+
+
 ## A flat square with a hem that hangs down behind its edges, where a finer
 ## neighbour would show a crack.
 func _square(step: int) -> ArrayMesh:

@@ -1847,10 +1847,10 @@ func _process(delta: float) -> void:
 					shown = true
 	if not shown:
 		_on_screen = false
-		var hide_rig: bool = not _cam_zoomed and d2 > cull_rig_d2
+		var hide_rig: bool = not _cam_zoomed and (d2 > cull_rig_d2 or fwd_d < -18.0)
 		if _rig.visible == hide_rig: _rig.visible = not hide_rig
-		# Freeze distant off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
-		if d2 > 400.0:
+		# Freeze distant or hidden off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
+		if d2 > 400.0 or hide_rig:
 			if idle_now: _off_cam_id = _cam_turn_id
 			if _owed > 0.25: _owed = 0.25
 			return

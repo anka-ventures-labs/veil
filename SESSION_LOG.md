@@ -1,5 +1,24 @@
 # Session log
 
+## 2027-01-01 — Night market CPU, country Web occlusion and behind-camera rig culling (`perf/neon-cuts`)
+
+- **Country terrain Web occlusion (`world/country.gd`, `world/city.gd`, `world/world.gd`):**
+  Registered `country`'s 231 terrain chunks (`add_static_batches()`) into `city.prepare_web()`
+  so `veilOcclusion` hides terrain chunks completely occluded behind Lingzhou's city walls
+  in street/night-market views (previously 68 chunks drew behind walls). `country.update()`
+  never alters `visible` and `custom_aabb` pads heights by +6 m.
+- **Behind-camera & night shadow-range rig culling (`people/person.gd`, `world/world.gd`):**
+  Hide off-screen `_rig` when `fwd_d < -18.0` (more than 18 m behind the camera, outside
+  any possible shadow projection into the view) and switch `Person.cull_rig_d2` to
+  `(moon_shadow_dist + 12)^2` at night (`night > 0.99`). Cuts visible off-screen skinned
+  rigs in Night Market from 44 → 29 (-34%) and active watch/crowd shadow surfaces 42 → 20.
+- **Main-thread script cuts (`game/player/view.gd`, `game/people/gossip.gd`, `game/doors.gd`):**
+  Made `view.aim` a lazy per-physics-frame getter so the 700 m Jolt physics raycast only
+  runs when actually read (scope, binoculars, rifle, bow), moved `gossip.tick()` mission
+  lookup to its 1 Hz `_clock` cadence (`0.065 → 0.026 ms` native), and throttled
+  `doors.tick()` `_sealed_rows`/`_sync_story(false)` polling to 4 Hz.
+- **Verified:** `sh tests/check.sh country place`.
+
 ## 2027-01-01 — Stop skeletal skinning on settled bodies and drop non-casting Web prop shadow copies (`perf/neon-cuts`)
 
 - **Stop skeletal skinning on settled bodies (`people/blend_bake.gd`, `people/person.gd`, `game/main.gd`):**
