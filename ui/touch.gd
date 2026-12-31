@@ -180,8 +180,8 @@ func _input(event: InputEvent) -> void:
 			elif more: action = "_close"
 			elif at.x < size.x * .4 and at.y > size.y * .44: action = "_move"
 			else: action = "_look"
-		if _owns(action): return
-		fingers[id] = {"action":action, "start":at, "drag":false, "scroll":0.}
+		if _owns(action) and action != "_page": return
+		fingers[id] = {"action":action, "start":at, "at":at, "drag":false, "scroll":0.}
 		if action == "_move": _move(at)
 		elif not action.begins_with("_"): _send(action, true)
 		queue_redraw()
@@ -195,12 +195,22 @@ func _input(event: InputEvent) -> void:
 				else: game.view.turn(event.relative * .0021)
 			"_page":
 				var screen: Control = game.ui.current()
-				if screen == game.ui.book and screen.leaf == 0: screen.point(at, event.relative, true)
+				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start):
+					for other: Dictionary in fingers.values():
+						if is_same(other, finger) or other.action != "_page": continue
+						other.drag = true
+						finger.drag = true
+						screen.pinch(at.distance_to(other.at) / maxf(1., finger.at.distance_to(other.at)), (at + other.at) * .5)
+						finger.at = at
+						return
+					finger.at = at
+					screen.point(at, event.relative, true)
 				elif _page in ["settings", "sound"]: screen.point(at, event.relative, true)
 				else:
 					finger.scroll += event.relative.y
 					if absf(finger.scroll) > 68.:
-						screen.wheel(-int(signf(finger.scroll)))
+						if game.ui.tab == 0: screen.move(Vector2i(0, -int(signf(finger.scroll))))
+						else: screen.wheel(-int(signf(finger.scroll)))
 						finger.scroll = 0.
 
 

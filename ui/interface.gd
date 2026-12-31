@@ -30,6 +30,7 @@ var close_box := Rect2()
 var _selection := {}
 var _category := 0
 var _return_paper := false
+var travel_from_map := false
 var _stick := Vector2i.ZERO
 var _again := 0.0
 
@@ -99,6 +100,7 @@ func show_page(to: String, was: String) -> void:
 	if tab >= 0:
 		_selection[tab] = current().at
 		if tab == 2: _category = bag.leaf
+	travel_from_map = to == "places" and tab == 0
 	_return_paper = to == "read" and tab == 4
 	tab = -1
 	tabs.clear()
@@ -173,16 +175,31 @@ func input(e: InputEvent) -> void:
 	elif e is InputEventPanGesture:
 		if on.has_method("swipe"): on.swipe(e.delta)
 		elif absf(e.delta.y) > 0.35: on.wheel(int(signf(e.delta.y)))
-	elif e is InputEventJoypadMotion: _lean(e)
+	elif e is InputEventJoypadMotion:
+		if tab == 0 and not book.keyboard():
+			var amount := e.axis_value if absf(e.axis_value) > .18 else 0.
+			match e.axis:
+				JOY_AXIS_LEFT_X: book._stick_pan.x = amount
+				JOY_AXIS_LEFT_Y: book._stick_pan.y = amount
+				JOY_AXIS_TRIGGER_LEFT: book._trigger.x = amount
+				JOY_AXIS_TRIGGER_RIGHT: book._trigger.y = amount
+		else: _lean(e)
+	elif e is InputEventKey and not e.pressed: book._pan_keys.erase(e.physical_keycode if e.physical_keycode else e.keycode)
 	elif e is InputEventKey and e.pressed: _key(e, on)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
+			JOY_BUTTON_X when on == book and book.leaf == 0:
+				if book.seeking: book.seeking = false
+				else: book.seek()
+			JOY_BUTTON_X when on == book and book.leaf == 5: book.field.search(not book.field.typing)
+			JOY_BUTTON_RIGHT_STICK when tab == 0: book.mark_centre()
+			JOY_BUTTON_LEFT_STICK when tab == 0: book.clear_pin()
 			JOY_BUTTON_X when on == bag: on.turn_leaf(1)
 			JOY_BUTTON_Y when on == bag: on.drop_selected()
 			JOY_BUTTON_A: on.choose()
 			JOY_BUTTON_B, JOY_BUTTON_START: on.back()
 			JOY_BUTTON_BACK: on.back()
-			JOY_BUTTON_Y when on == book and game.travel.anywhere(): game.open("places")
+			JOY_BUTTON_Y when tab == 0 and game.travel.anywhere(): game.open("places")
 			JOY_BUTTON_DPAD_UP: on.move(Vector2i(0, -1))
 			JOY_BUTTON_DPAD_DOWN: on.move(Vector2i(0, 1))
 			JOY_BUTTON_DPAD_LEFT: on.move(Vector2i(-1, 0))

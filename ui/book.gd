@@ -35,6 +35,20 @@ var seeking := false
 var words := ""
 var pick := 0
 var _finds: Array = []
+const FILTERS := ["All", "Places", "People", "Missions", "Services"]
+var filter := 0
+var _catalog: Array = []
+var _filters: Array[Rect2] = []
+var _clear := Rect2()
+var _first := 0
+var _key_boxes: Array[Rect2] = []
+var _letter := 0
+var _zoom_goal := 0.
+var _anchor := Vector2.ZERO
+var _pan_keys := {}
+var _stick_pan := Vector2.ZERO
+var _trigger := Vector2.ZERO
+var _return_leaf := -1
 var _find_boxes: Array[Rect2] = []
 var _go_box := Rect2()
 var _seek_box := Rect2()
@@ -89,6 +103,8 @@ func _notification(what: int) -> void:
 
 func reset_view() -> void:
 	_of = ""
+	filter = 0
+	_return_leaf = -1
 
 
 func open() -> void:
@@ -129,7 +145,15 @@ func open() -> void:
 
 
 func _enter_leaf() -> void:
+	_zoom_goal = 0.
+	_stick_pan = Vector2.ZERO
+	_trigger = Vector2.ZERO
+	_pan_keys.clear()
+	_return_leaf = -1
 	seeking = false
+	if leaf == 0:
+		_catalog = index()
+		seek(false)
 	_down = Vector2.INF
 	_boxes.clear()
 	_ways.clear()
@@ -146,8 +170,19 @@ func _enter_leaf() -> void:
 	queue_redraw()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not visible: return
+	if leaf == 0:
+		var dir := _stick_pan
+		for key: int in _pan_keys: dir += _pan_keys[key]
+		if not dir.is_zero_approx(): _pan(-dir.limit_length() * dt * 530.)
+		if not _trigger.is_zero_approx(): _zoom_at(exp((_trigger.y - _trigger.x) * dt * 1.8), _chart().get_center())
+		if _zoom_goal > 0.:
+			var next := lerpf(zoom, _zoom_goal, 1. - exp(-dt * 21.))
+			if absf(next - _zoom_goal) < .002:
+				next = _zoom_goal
+				_zoom_goal = 0.
+			_zoom_at(next / zoom, _anchor)
 	var blink := seeking and leaf == 0 and (int(Time.get_ticks_msec() / 500) % 2 == 0)
 	var tracked: String = game.state.tracked
 	var fsec: int = field.section if (leaf == Manual.PAGE and field != null) else -1
@@ -179,8 +214,13 @@ func _count() -> int:
 
 
 func move(way: Vector2i) -> void:
-	if leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
-	elif leaf == 0 and zoom > 1.0 and Controls.pad: _pan(Vector2(way) * -24.0)
+	if keyboard():
+		_letter = posmod(_letter + way.x + way.y * 10, 30)
+		_dirty = true
+	elif leaf == 0:
+		if way.x: set_filter(posmod(filter + way.x, FILTERS.size()))
+		else: pick = clampi(pick + way.y, 0, maxi(0, _finds.size() - 1))
+	elif leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
 	elif way.y != 0: at = posmod(at + way.y, _count())
 	elif way.x != 0 and leaf in [2, 3]: game.open_book(5 - leaf)
 	elif way.x != 0: game.ui.cycle(way.x)
@@ -196,6 +236,12 @@ func turn_leaf(way: int) -> void:
 
 
 func choose() -> void:
+	if keyboard():
+		_type_letter(_letter)
+		return
+	if leaf == 0:
+		_go_to(pick)
+		return
 	if leaf == Manual.PAGE:
 		field.choose()
 		return
@@ -217,7 +263,7 @@ func choose() -> void:
 			game.reading = _papers[at]
 			game.open("read")
 		return
-	var all: Array = _ids() if leaf == 0 else game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
+	var all: Array = game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
 	if at >= all.size(): return
 	var id: String = all[at]
 	# He only stands where his mission puts him: to track him is to follow that.
@@ -244,63 +290,96 @@ func number(i: int) -> void:
 		var rows := _journal()
 		if at < rows.size() and i < game.missions.options(rows[at].id).size(): _take_way(rows[at].id, game.missions.options(rows[at].id)[i].id)
 		return
-	if i < _count(): at = i
+	if leaf == 0 and i < FILTERS.size(): set_filter(i)
+	elif i < _count(): at = i
 
 
 func back() -> void:
 	if leaf == Manual.PAGE and field.cancel(): return
-	if seeking:
-		seeking = false
+	if seeking or (leaf == 0 and words != ""):
+		seek(false)
+		return
+	if leaf == 0 and _return_leaf >= 0:
+		game.open_book(_return_leaf)
+		return
+	if leaf == 3:
+		game.open_book(2)
 		return
 	game.open("")
 
 
 # ------------------------------------------------------------------- finding
 
-## Everything that has a name a player could look for: [name, kind, place].
+## Snapshot only what the campaign has disclosed. Rebuild on entry,
+## never for each letter or frame of a pan.
 func index() -> Array:
 	var out: Array = []
-	var put := func(name_: String, kind: String, at_: Variant) -> void:
-		if at_ is Vector3: out.append([name_, kind, at_])
+	var found: Dictionary = game.state.found
+	var put := func(label: String, kind: String, at_: Variant, group := 4, id := "") -> void:
+		if at_ is Vector3: out.append([label, kind, at_, group, id])
 	for row: Array in PLACES if game.world.site.chart.names.is_empty() else game.world.site.chart.names:
 		var p: Dictionary = game.world.place(row[1])
-		if not p.is_empty(): put.call(row[0], "place", p.at)
-	for d: Dictionary in game.world.plan.districts: put.call(d.name, "district", Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5))
-	for m: Dictionary in game.marks.of("perch"): put.call(m.name, "sniper spot", m.at)
-	for n: Dictionary in game.story.court:
-		var who: Node3D = game.court.who(n.id)
-		if who and who.up() and not who.gone_away: put.call(n.name, n.office, who.global_position)
+		if p.is_empty(): continue
+		if found.has("place " + row[1]) or (row[1] not in game.LEARN_PLACES and found.has(game.world.district(p.at))):
+			put.call(row[0], "place", p.at, 1)
+	var districts := {}
+	for d: Dictionary in game.world.plan.districts:
+		if not found.has(d.name) or districts.has(d.name): continue
+		districts[d.name] = true
+		put.call(d.name, "district", Vector3((d.box[0] + d.box[2]) * .5, 0, (d.box[1] + d.box[3]) * .5), 1)
+	for m: Dictionary in game.marks.of("perch"):
+		if found.has("perch " + str(m.id)): put.call(m.name, "lookout", m.at, 1)
 	for f: Dictionary in _friends():
-		var who: Node3D = game.court.who(f.id)
-		if who and who.up() and not who.gone_away: put.call(f.name, "person", who.global_position)
-	for t: Dictionary in game.marks.of("trader").slice(0, 1): put.call(game.world.site.trader.get_slice(",", 0), "trader", t.at)
-	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower ladder"], ["hide", "Hiding place: hay"], ["barrel", "Hiding place: barrel"], ["drum", "War drum"]]:
-		var near: Array = game.marks.of(kind[0]).duplicate()
-		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(game.player.global_position) < b.at.distance_to(game.player.global_position))
-		for i in mini(3, near.size()): put.call(kind[1], "nearest" if i == 0 else "", near[i].at)
-	for y: Dictionary in game.riding.stables(): if y.found: put.call(y.name, "stable", y.at)
+		if _can_go_to(f.id): put.call(f.name, "person", game.court.who(f.id).global_position, 2, f.id)
+	for n: Dictionary in game.acts.known():
+		if game.state.know("seen." + n.id) and _can_go_to(n.id):
+			put.call(n.name, n.office, game.court.who(n.id).global_position, 2, n.id)
+	if _city_spots():
+		for t: Dictionary in game.marks.of("trader").slice(0, 1): put.call(game.world.site.trader.get_slice(",", 0), "trader", t.at)
+	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower ladder"], ["hide", "Hiding place · Hay"], ["barrel", "Hiding place · Barrel"], ["drum", "War drum"]]:
+		var marks: Array = game.marks.of(kind[0])
+		for i in marks.size():
+			if found.has("%s %d" % [kind[0], i]): put.call(kind[1], "place", marks[i].at, 1)
+	for y: Dictionary in game.riding.stables():
+		if y.found: put.call(y.name, "stable", y.at)
 	if game.riding.fav(): put.call(game.riding.fav().title, "your horse", game.riding.fav().global_position)
-	for i: int in game.state.stashes: put.call("Safehouse", "yours", game.chests.rows[i].at)
-	if game.healing.su_closet_open():
-		var closet: Variant = game.healing.su_closet_at()
-		if closet != null: put.call("Su Yin's safehouse", "hide · sleep · stash", closet)
-	if game.healing.tea_at() != null: put.call("Teahouse", "tea · energy", game.healing.tea_at())
-	if game.healing.inn_at() != null: put.call("Inn", "sleep · food", game.healing.inn_at())
-	if game.healing.food_store_at() != null: put.call("Food store", "food · health", game.healing.food_store_at())
+	for i: int in game.state.stashes:
+		if i < game.chests.rows.size(): put.call("Safehouse", "yours", game.chests.rows[i].at)
+	if game.healing.su_closet_open(): put.call("Su Yin's safehouse", "hide · sleep · stash", game.healing.su_closet_at())
+	if _services_known():
+		put.call("Teahouse", "tea · energy", game.healing.tea_at())
+		put.call("Inn", "sleep · food", game.healing.inn_at())
+		put.call("Food store", "food · health", game.healing.food_store_at())
 	if game.state.base >= 0: put.call("Hideout", "yours", game.home_at())
 	for s: Dictionary in game.travel.stops() if game.travel.anywhere() else []: put.call(s.name, "travel", s.at)
 	for r: Dictionary in game.missions.under_way():
+		if game.missions.shut(r.id): continue
 		if r.id == "weather" and game.missions.two_roads():
 			for opt: Dictionary in game.missions.options("weather"):
-				put.call(opt.name, "mission", game.find(opt.steps[0].mark))
+				put.call(opt.name, "mission", game.find(opt.steps[0].mark), 3)
 			continue
-		var to: Variant = game.find(game.missions.now(r.id).get("mark", {}))
-		put.call(r.title, "mission", to)
+		put.call(r.title, "mission", game.find(game.missions.now(r.id).get("mark", {})), 3, r.id)
 	return out
+
+
+func _services_known() -> bool:
+	if _city_spots() or game.zones.inside(game.world.site.inside, game.player.global_position, 18.): return true
+	for d: Dictionary in game.world.plan.districts:
+		if d.name != "Outside the walls" and game.state.found.has(d.name): return true
+	return false
+
+
+func set_filter(i: int) -> void:
+	filter = i
+	pick = 0
+	_look_up()
+	_dirty = true
 
 
 func seek(on := true) -> void:
 	seeking = on
+	_pan_keys.clear()
+	_dirty = true
 	words = ""
 	pick = 0
 	_look_up()
@@ -309,7 +388,7 @@ func seek(on := true) -> void:
 func _look_up() -> void:
 	var ask := words.to_lower().strip_edges()
 	var me: Vector3 = game.player.global_position
-	_finds = index().filter(func(r: Array) -> bool: return ask == "" or ask in r[0].to_lower() or ask in r[1].to_lower())
+	_finds = _catalog.filter(func(r: Array) -> bool: return (not filter or filter == r[3]) and (ask == "" or ask in r[0].to_lower() or ask in r[1].to_lower()))
 	_finds.sort_custom(func(a: Array, b: Array) -> bool:
 		var x: bool = a[0].to_lower().begins_with(ask)
 		var y: bool = b[0].to_lower().begins_with(ask)
@@ -323,6 +402,15 @@ func typed(e: InputEventKey) -> bool:
 	if leaf != 0: return false
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	if not seeking:
+		if key in [KEY_W, KEY_A, KEY_S, KEY_D]:
+			_pan_keys[key] = {KEY_W: Vector2.UP, KEY_S: Vector2.DOWN, KEY_A: Vector2.LEFT, KEY_D: Vector2.RIGHT}[key]
+			return true
+		if key == KEY_SPACE:
+			mark_centre()
+			return true
+		if key == KEY_DELETE:
+			clear_pin()
+			return true
 		if key == KEY_T and game.travel.anywhere():
 			game.open("places")
 			return true
@@ -330,14 +418,14 @@ func typed(e: InputEventKey) -> bool:
 			seek()
 			return true
 		if key in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
-			_zoom_at(1.25, _chart().get_center())
+			scroll_zoom(1.25, _chart().get_center())
 			return true
 		if key in [KEY_MINUS, KEY_KP_SUBTRACT]:
-			_zoom_at(0.8, _chart().get_center())
+			scroll_zoom(0.8, _chart().get_center())
 			return true
 		return false
 	match key:
-		KEY_ESCAPE: seeking = false
+		KEY_ESCAPE: seek(false)
 		KEY_ENTER, KEY_KP_ENTER: _go_to(pick)
 		KEY_UP: pick = maxi(0, pick - 1)
 		KEY_DOWN: pick = mini(maxi(0, _finds.size() - 1), pick + 1)
@@ -356,13 +444,40 @@ func typed(e: InputEventKey) -> bool:
 func _go_to(i: int) -> void:
 	if i < 0 or i >= _finds.size(): return
 	var to: Vector3 = _finds[i][2]
-	middle = Vector2(to.x, to.z)
-	zoom = maxf(zoom, 2.2)
+	jump(to)
 	seeking = false
+	if _finds[i][4] != "":
+		if _finds[i][3] == 2: game.state.tracked = _finds[i][4]
+		else: _track(_finds[i][4])
+		game.guide.look()
+		return
 	if not game.state.tracked.begins_with("@") or game.guide.target().is_empty() or Vector2(game.guide.target().at.x - to.x, game.guide.target().at.z - to.z).length() > 3.0:
 		game.state.tracked = ""
 		game.guide.pin(to.x, to.z)
 	game.cues.play("choose")
+
+
+func jump(to: Vector3) -> void:
+	middle = Vector2(to.x, to.z)
+	_zoom_goal = 0.
+	zoom = maxf(zoom, 2.2)
+	_dirty = true
+
+
+func mark_centre() -> void:
+	game.guide.pin(middle.x, middle.y)
+	_dirty = true
+
+
+func clear_pin() -> void:
+	game.state.tracked = ""
+	game.guide.look()
+	_dirty = true
+
+
+func scroll_zoom(by: float, on: Vector2) -> void:
+	_anchor = on
+	_zoom_goal = clampf((_zoom_goal if _zoom_goal > 0. else zoom) * by, .34, 6.)
 
 
 func _zoom_at(by: float, on: Vector2) -> void:
@@ -385,8 +500,8 @@ func swipe(by: Vector2) -> void:
 
 
 func wheel(way: int) -> void:
-	if seeking: pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
-	elif leaf == 0: _zoom_at(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
+	if leaf == 0 and (seeking or not _chart().has_point(get_local_mouse_position())): pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
+	elif leaf == 0: scroll_zoom(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
 	elif leaf == 4 and art.visible and art.get_rect().has_point(get_local_mouse_position()) and art.most > 0.0: art.scroll(way)
 	else: at = clampi(at + way, 0, _count() - 1)
 	_pan(Vector2.ZERO)
@@ -419,6 +534,11 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
+	if keyboard():
+		for i in _key_boxes.size():
+			if _key_boxes[i].has_point(p):
+				_type_letter(i)
+				return
 	if leaf == Manual.PAGE:
 		field.click(p)
 		return
@@ -435,13 +555,20 @@ func click(p: Vector2) -> void:
 		if _seek_box.has_point(p):
 			seek(not seeking)
 			return
-		if seeking: for i in _find_boxes.size():
+		if _clear.has_point(p):
+			clear_pin()
+			return
+		for i in _filters.size():
+			if _filters[i].has_point(p):
+				set_filter(i)
+				return
+		for i in _find_boxes.size():
 			if _find_boxes[i].has_point(p):
-				_go_to(i)
+				_go_to(i + _first)
 				return
 		for z: Array in _zooms:
 			if z[0].has_point(p):
-				_zoom_at(z[1], _chart().get_center())
+				scroll_zoom(z[1], _chart().get_center())
 				return
 	if leaf == 1: for w: Array in _ways:
 		if w[0].has_point(p):
@@ -479,12 +606,11 @@ func _frame() -> Rect2:
 
 func _chart() -> Rect2:
 	var f := _frame()
-	var side := f.size.y - 154
-	return Rect2(f.position + Vector2(36, 94), Vector2(side, side))
+	return Rect2(f.position + Vector2(22, 98), Vector2(f.size.x - 518, f.size.y - 166))
 
 
 func _scale() -> float:
-	return _chart().size.x / 366.0 * zoom
+	return _chart().size.y / 366.0 * zoom
 
 
 func _draw() -> void:
@@ -503,6 +629,9 @@ func _draw() -> void:
 	var help := ["Drag to move     Click to mark     + / −   Zoom     /   Search", "Enter   Track     1–4   Choose a way", "Enter   Track     Left / Right   Targets", "Left / Right   People", "Enter   Read paper", "Left / Right   Sections     /   Search"][leaf] as String
 	if Controls.pad: help = "A   Select     B   Back"
 	elif Controls.touch: help = "Tap to choose     Swipe to scroll"
+	if leaf == 0:
+		help = "Stick   Pan    LT / RT   Zoom    X   Search    D-pad   Browse    A   Go    R3   Mark    L3   Clear" if Controls.pad else ("Drag to move     Pinch to zoom     Tap to mark" if Controls.touch else "WASD   Pan     + / −   Zoom     Arrows   Browse     /   Search     Space   Mark     Delete   Clear")
+	if keyboard(): _draw_keys(f)
 	if game.lessons.notes.learning_book():
 		var n := Manual.position(game.state)
 		var tip := Manual.direction(game.state,true)
@@ -521,7 +650,7 @@ func _city(f: Rect2) -> void:
 	var c := _chart()
 	draw_rect(c, Color("18242a"))
 	var state: RefCounted = game.state
-	var s := c.size.x / 366.0 * zoom
+	var s := c.size.y / 366.0 * zoom
 	var orig := c.get_center() - middle * s
 	for a: Dictionary in game.world.plan.areas:
 		if not HUE.has(a.kind): continue
@@ -545,8 +674,16 @@ func _city(f: Rect2) -> void:
 	_names.clear()
 	_taken.assign([Rect2(c.end.x - 48, c.position.y + 6, 42, 80), Rect2(c.position + Vector2(6, 6), Vector2(24, 24))])
 	if game.travel.anywhere(): _taken.append(Rect2(c.end.x - 164, c.end.y - 50, 158, 44))
-	_marks(c, s, orig)
-	_wards(c, s, orig)
+	if filter == 0: _marks(c, s, orig)
+	else:
+		for row: Array in _finds:
+			var q := orig + Vector2(row[2].x, row[2].z) * s
+			if c.grow(-10).has_point(q):
+				diamond(q, 6, JADE if filter == 2 else GOLD, true)
+				_sign(q, 7)
+				_name(2., q, row[0], 14, PAPER, BOLD)
+		_player_mark(c, s, orig)
+	if filter in [0, 1]: _wards(c, s, orig)
 	_write_names(c)
 	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
 	_zooms = [[Rect2(c.end.x - 44, c.position.y + 10, 34, 34), 1.4], [Rect2(c.end.x - 44, c.position.y + 48, 34, 34), 1.0 / 1.4]]
@@ -559,14 +696,62 @@ func _city(f: Rect2) -> void:
 	if game.travel.anywhere():
 		_road = Rect2(c.end.x - 160, c.end.y - 46, 150, 36)
 		draw_rect(_road, Color(GOLD, 0.95))
-		txt(_road.get_center() + Vector2(0, 6), "Travel   ( T )", 16, INK, BOLD, 1)
-	var right := Rect2(c.end.x + 34, c.position.y, f.end.x - c.end.x - 70, 38)
+		txt(_road.get_center() + Vector2(0, 6), "Travel" if Controls.touch else ("Travel   Y" if Controls.pad else "Travel   T"), 16, INK, BOLD, 1)
+	var mid := c.get_center()
+	for dir: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		draw_line(mid + dir * 6, mid + dir * 14, PAPER, 2.)
+	var right := Rect2(c.end.x + 24, c.position.y, f.end.x - c.end.x - 48, 48)
 	_seek_box = right
-	draw_rect(right, Color(1, 1, 1, 0.13 if seeking else 0.07))
-	draw_rect(right, GOLD if seeking else Color(PAPER, 0.25), false, 1.5)
-	txt(right.position + Vector2(14, 25), (words + ("|" if fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else "")) if seeking else "Search the map    ( / )", 16, PAPER if seeking else MUTE, BOLD)
-	if seeking: _found(right.position + Vector2(0, 46), right.size.x, c.end.y)
-	else: _choices(right.position + Vector2(0, 50), right.size.x)
+	draw_rect(right, Color("27383d"))
+	draw_rect(right, GOLD if seeking else RULE, false, 1.5)
+	var label := words + ("|" if _draw_blink else "") if seeking or words != "" else ("Search the map" if Controls.touch else "Search the map     " + ("X" if Controls.pad else "/"))
+	txt(right.position + Vector2(14, 31), label, 18, PAPER if seeking else MUTE, BOLD)
+	_filters.clear()
+	for i in FILTERS.size():
+		var step := right.size.x / 5.
+		var box := Rect2(right.position + Vector2(step * i, 57), Vector2(step - 3, 44))
+		_filters.append(box)
+		draw_rect(box, GOLD if filter == i else Color("203137"))
+		txt(box.get_center() + Vector2(0, 5), FILTERS[i], 13 if scale_text() < 1.2 else 11, INK if filter == i else PAPER, BOLD, 1)
+	var end := c.end.y - 7 * (pt(13) + 10) - 22
+	if seeking or words != "": end = c.end.y
+	else: _legend(Vector2(right.position.x, end + 26), right.size.x)
+	_found(right.position + Vector2(0, 114), right.size.x, end)
+	_clear = Rect2()
+	if game.state.tracked != "":
+		_clear = Rect2(c.position.x + 12, c.end.y - 56, 184, 44)
+		draw_rect(_clear, INK)
+		txt(_clear.get_center() + Vector2(0, 6), "Clear marker", 16, GOLD, BOLD, 1)
+
+
+## Shared text entry on a controller or a touchscreen, including web builds
+## without a native soft keyboard. Hardware keyboards still use typed().
+func keyboard() -> bool:
+	return (Controls.pad or Controls.touch) and ((leaf == 0 and seeking) or (leaf == 5 and field and field.typing))
+
+
+func _type_letter(i: int) -> void:
+	var e := InputEventKey.new()
+	e.pressed = true
+	if i == 29: e.keycode = KEY_ENTER
+	elif i == 28: e.keycode = KEY_BACKSPACE
+	else: e.unicode = "ABCDEFGHIJKLMNOPQRSTUVWXYZ '" .unicode_at(i)
+	if i == 29 and leaf == 0: seeking = false
+	else: typed(e)
+	_dirty = true
+
+
+func _draw_keys(f: Rect2) -> void:
+	var o := f.position + Vector2(46, 238)
+	_key_boxes.clear()
+	draw_rect(Rect2(o - Vector2(16, 16), Vector2(712, 224)), INK)
+	for i in 30:
+		var box := Rect2(o + Vector2(i % 10 * 68, i / 10 * 64), Vector2(63, 59))
+		_key_boxes.append(box)
+		var here := Controls.pad and i == _letter
+		draw_rect(box, GOLD if here else Color("30424a"))
+		var label: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i] if i < 26 else ["Space", "'", "Del", "OK"][i - 26]
+		txt(box.get_center() + Vector2(0, 7), label, 19 if i < 26 else 13, INK if here else PAPER, BOLD, 1)
 
 
 ## A name for something on the map. Lower numbers choose first; `spot` is how
@@ -588,7 +773,7 @@ func _wards(c: Rect2, s: float, orig: Vector2) -> void:
 	var quiet: Array = game.world.site.chart.quiet
 	var most := {}
 	for d: Dictionary in game.world.plan.districts:
-		if d.name in quiet: continue
+		if d.name in quiet or not state_known(d.name): continue
 		var box := Rect2(orig + Vector2(d.box[0], d.box[1]) * s, Vector2(d.box[2] - d.box[0], d.box[3] - d.box[1]) * s)
 		var seen := box.intersection(c)
 		if seen.get_area() > most.get(d.name, {"seen": Rect2()}).seen.get_area(): most[d.name] = {"box": box, "seen": seen}
@@ -631,19 +816,26 @@ func _found(p: Vector2, wide: float, most: float) -> void:
 	_find_boxes.clear()
 	var me: Vector3 = game.player.global_position
 	if _finds.is_empty(): txt(p + Vector2(4, 24), "Nothing by that name.", 16, MUTE)
-	for i in _finds.size():
-		var box := Rect2(p + Vector2(0, i * 38), Vector2(wide, 34))
-		if box.end.y > most: break
+	var count := maxi(1, int((most - p.y) / 49.))
+	_first = clampi(pick - count + 1, 0, maxi(0, _finds.size() - count))
+	for i in range(_first, mini(_first + count, _finds.size())):
+		var box := Rect2(p + Vector2(0, (i - _first) * 49), Vector2(wide, 45))
 		_find_boxes.append(box)
-		draw_rect(box, Color(GOLD, 0.92) if i == pick else Color(1, 1, 1, 0.05))
-		var ink := INK if i == pick else PAPER
-		txt(box.position + Vector2(12, 23), _finds[i][0], 16, ink, BOLD)
-		txt(Vector2(box.end.x - 10, box.position.y + 23), "%s%d m" % [_finds[i][1] + "   " if width(_finds[i][0], 16, BOLD) + width(_finds[i][1], 13, BOLD) < wide - 100 and _finds[i][1] != "" else "", roundi(_finds[i][2].distance_to(me))], 13, ink if i == pick else MUTE, BOLD, 2)
+		var row: Array = _finds[i]
+		draw_rect(box, Color("38453f") if i == pick else Color("192930"))
+		if i == pick: draw_rect(Rect2(box.position, Vector2(4, 45)), GOLD)
+		var sz := 16.
+		while sz > 10. and width(row[0], sz, BOLD) > wide - 118: sz -= 1.
+		txt(box.position + Vector2(14, 29), row[0], sz, PAPER, BOLD)
+		txt(Vector2(box.end.x - 12, box.position.y + 29), "%d m" % roundi(row[2].distance_to(me)), 14, GOLD, BOLD, 2)
+	if _finds.size() > count:
+		var span := count * 49.
+		draw_rect(Rect2(p.x + wide + 5, p.y + span * _first / _finds.size(), 3, span * count / _finds.size()), GOLD)
 
 
 func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 	if scale_ < 0.0:
-		scale_ = c.size.x / 366.0 * zoom
+		scale_ = c.size.y / 366.0 * zoom
 		orig = c.get_center() - middle * scale_
 	var state: RefCounted = game.state
 	var inner := c.grow(-4)
@@ -729,13 +921,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 				draw_circle(q, 3, JADE)
 				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
 				_name(5.0, q, label, 12, PAPER, SANS, 8.0)
-	var in_town: bool = game.zones.inside(game.world.site.inside, game.player.global_position, 18.0)
-	var entered_city: bool = in_town or _city_spots() or game.missions.act() >= 2
-	if not entered_city:
-		for d: Dictionary in game.world.plan.districts:
-			if d.name != "Outside the walls" and state.found.has(d.name):
-				entered_city = true
-				break
+	var entered_city := _services_known()
 	var service_spots: Array = [
 		[game.healing.tea_at(), "Teahouse", "T", Color("e5be6b")],
 		[game.healing.inn_at(), "Inn", "I", Color("9fd0e8")],
@@ -810,6 +996,10 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			diamond(q, 9, GOLD, true)
 			_sign(q, 10.0)
 			_name(0.0, q, to.name if to.name else "Mission", 14, GOLD, BOLD, 15.0)
+	_player_mark(c, scale_, orig)
+
+
+func _player_mark(c: Rect2, scale_: float, orig: Vector2) -> void:
 	var me: Vector3 = game.player.global_position
 	var q := orig + Vector2(me.x, me.z) * scale_
 	if c.has_point(q):
@@ -833,30 +1023,6 @@ func _row(i: int, box: Rect2, label: String, note: String, dead := false) -> voi
 	while s > 11.0 and width(label, s, BOLD) > room: s -= 0.5
 	txt(Vector2(box.position.x + 14, base), label, s, INK if on else Color(PAPER, 0.45 if dead else 1.0), BOLD)
 	txt(Vector2(box.end.x - 12, base), note, 13, INK if on else GOLD, BOLD, 2)
-
-
-func _choices(p: Vector2, wide: float) -> void:
-	var ids := _ids()
-	var h := pt(16) + 18.0
-	var on: Array = game.acts.known()
-	var n := on.size()
-	for i in ids.size():
-		var name_: String = on[i].name if i < n else [game.world.site.trader, "Shelter site"][i - n]
-		var fate: String = game.state.fates.get(ids[i], "")
-		var note: String = fate if fate != "" else ("tracked" if game.state.tracked == ids[i] else (on[i].office if i < n else ""))
-		_row(i, Rect2(p.x, p.y + i * (h + 4), wide, h), "%d   %s" % [i + 1, name_], note, fate != "")
-	var y := p.y + ids.size() * (h + 4) + 16
-	var words := ""
-	if ids.is_empty():
-		words = "Click the map to place a waypoint. Follow the gold line for your current mission."
-	elif at < n:
-		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
-	elif at == n: words = game.world.site.trader_words
-	else: words = "A site to build on. For cover, use / and search for a barrel or hay."
-	# Whoever is at home in another place is not to be looked for here.
-	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name
-	y += maxf(passage(Vector2(p.x, y), words, wide, 16, PAPER) + 22.0, 62.0)
-	_legend(Vector2(p.x, y), wide)
 
 
 ## Every sign on the map as it is drawn there, in two columns.
@@ -1144,7 +1310,7 @@ func state_known(ward: String) -> bool:
 ## Somebody who is alive and has not left for good.
 func _can_go_to(id: String) -> bool:
 	var f: Node3D = game.court.who(id)
-	return f != null and f.up() and not f.gone_away
+	return f != null and f.up() and not f.gone_away and (f.visible or (f.away > 300. and not f.stop.get("away", false)))
 
 
 func _between(id: String) -> String:

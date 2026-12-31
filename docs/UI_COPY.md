@@ -15,3 +15,11 @@ Swipe to scroll · Tap an item to inspect it · Category · Use · Drop ·
 Arrows   Move or adjust · Enter   Choose · Escape   Back · A   Select · B   Back
 
 Papers uses Read paper. Lessons uses Sections and Search. Inventory uses Tab or X for Category and Delete or Y for Drop.
+
+## Map and search
+
+The map takes a single discovery snapshot per visit. Search lists known places, people on duty, objectives open now, and unlocked services. Selecting a person or mission follows it. A static place uses the existing Guide waypoint. Travel still asks Travel.refuses.
+
+All · Places · People · Missions · Services · Search the map · Clear marker · Travel · lookout · Hiding place · Hay · Hiding place · Barrel · Space · Del · OK
+
+WASD   Pan · + / −   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   Clear · Drag to move · Pinch to zoom · Tap to mark
