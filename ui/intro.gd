@@ -32,6 +32,7 @@ var _open := {}
 var _told := false
 var _wait := 0.0
 var _eye := Vector3.INF
+var _ahead := Vector3.BACK
 var _talk: Node3D
 
 
@@ -142,12 +143,14 @@ func _watch(dt: float) -> void:
 	# A cut, to another shot or inside one. He is not in the next picture: it goes
 	# with him, and if it was hardly up it may come again.
 	var eye := _camera()
-	if eye and eye.global_position.distance_to(_eye) > .25:
+	if eye and cut(eye):
 		_side = -1
 		if not now.is_empty() and not _in(now.person):
 			if now.age < 1.1: _back(now.name)
 			_drop()
-	if eye: _eye = eye.global_position
+	if eye:
+		_eye = eye.global_position
+		_ahead = eye.global_basis.z
 	if _open.is_empty() or not now.is_empty() or film.black > .15 or film.title: return
 	_wait += dt
 	var s: Dictionary = film.book[_scene].shots[_shot]
@@ -167,6 +170,11 @@ func _watch(dt: float) -> void:
 			continue
 		_open.erase(tag)
 		return
+
+
+## Another picture than the last: the camera is elsewhere, or has turned at once.
+func cut(eye: Camera3D) -> bool:
+	return eye.global_position.distance_to(_eye) > .25 or eye.global_basis.z.dot(_ahead) < .985
 
 
 func _back(name_: String) -> void:
@@ -258,7 +266,7 @@ func _place() -> Rect2:
 func _follow(dt: float) -> void:
 	var was := _side
 	var to := _place()
-	if to.size == Vector2.ZERO:
+	if to.size == Vector2.ZERO or not Rect2(Vector2.ZERO, size).has_point(face(now.person).get_center()):
 		# Nowhere at all: it does not lie on a face to stay.
 		if _side >= 0: now.age = maxf(now.age, LONG - OUT)
 		return

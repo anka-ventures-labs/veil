@@ -5,6 +5,9 @@ extends "res://tests/game_lab.gd"
 ##   ffmpeg -ss FROM -to TO -i FILM.avi -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k FILM.mp4
 
 
+const INTRODUCED := {"storm": ["Danny Owens", "Vega", "Eli Tang", "Captain Dolan", "Pike"], "found": ["Tian Lan", "Old Tian"], "wake": ["Auntie Zhou"]}
+
+
 func _begin() -> void:
 	seed(821)
 	var args := OS.get_cmdline_user_args()
@@ -21,6 +24,10 @@ func _begin() -> void:
 		if id == "world": continue
 		await fresh(10.)
 		var c: Node = game.cinema
+		# Whoever the scenes before this one have introduced gets no second card.
+		for before: String in INTRODUCED:
+			if before == id: break
+			for name_: String in INTRODUCED[before]: if id in INTRODUCED: game.state.introduced[name_] = true
 		game.open("scene")
 		c.play(id)
 		await physics_frame

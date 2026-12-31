@@ -15,6 +15,12 @@ After the owner had watched the films. The opening has 49 lines now (74 with Act
 - `tests/scene_film.gd` draws for itself: with its window covered it had filmed one still picture.
 - Two shots of the truck went for it: `wheel` is `driver` (Owens' face, so that he can be introduced), and Dolan has one before Pike's joke.
 
+Verified on the Mac mini with the private performers installed: `lipsync` 506/0, `first_light` 641/0, `cards` 47/0, `story` 49/0, `traveller` 86/0, `body` 101/0, `palace` 129/0. All three scenes were filmed with sound and looked at from end to end; the cards at 1280x720, ultrawide and phone. The scenes last 123, 49 and 63 s (97, 49 and 63 before): the wall takes 29 s, the drop 8.
+
+Cost: one more blend shape on the five fitted heads, only in films; a few projections of heads a frame while a card is up or somebody new can still appear, nothing otherwise.
+
+Known: the stable keepers have cards that are never shown, because their page covers the picture. The stock heads (Lan, Tian, Zhou) have no brows to raise.
+
 ## 2026-12-31 — Hands, close views and mouths on one branch
 
 `fix/fallen-guard-and-hands` (c1f3a0b) is merged into `feat/opening-lip-sync`. `cinema.gd` takes its cameras from `cutaways.gd`, which now also knows the way back to the speaker (`insert.to`); in `first_light.gd` the mouth comes from `speech.gd` and the hands from `hands.gd`. Pike looks up for his joke again: the look had been tied to the name of the recording, not of the shot. `first_light` 512/0, `lipsync` without a failure, `body` 101/0.

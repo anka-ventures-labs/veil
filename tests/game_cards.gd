@@ -104,7 +104,8 @@ func _opening(shape: Array) -> void:
 			long[n] = long.get(n, 0) + 1
 			var r: Rect2 = card.spot
 			# On the very picture of a cut it has not been placed yet.
-			if card.now.age > card.LONG - card.OUT or c._shot != shot or card._camera().global_position.distance_to(card._eye) > .25: continue
+			if card.now.age > card.LONG - card.OUT or c._shot != shot or card.cut(card._camera()): continue
+			if not Rect2(Vector2.ZERO, card.size).has_point(card.face(card.now.person).get_center()): wrong[n + " is not in the picture"] = [card.face(card.now.person), c._shot]
 			if not card._room().grow(1.).encloses(r): wrong[n + " leaves the picture"] = [r, c._shot]
 			for tag: String in c._cast:
 				var f: Rect2 = card.face(c._cast[tag].person)
