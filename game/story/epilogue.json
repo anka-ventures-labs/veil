@@ -68,7 +68,7 @@
 {"group":"farm","when":["seed.sent"],"text":"Lan took the first cart to the mill. By noon, farmers were passing the sacks from hand to hand, counting out seed for neighbours who'd lost theirs."},
 {"group":"farm","when":["farm.robbed","!seed.sent"],"text":"The Tians had to borrow seed that spring. It took two harvests to repay their neighbours."},
 {"group":"farm","when":["mission thunder"],"text":"Old Tian planted the low field in spring. He insisted on doing the first row himself."},
-{"group":"love_lan","when":["love.lan","went.home"],"text":"For a week Lan set a second bowl out at breakfast. On the eighth day she planted flowers beside the door that had carried you home."},
+{"group":"love_lan","when":["love.lan","went.home"],"text":"For a week Lan set a second bowl out at breakfast. On the eighth day she planted flowers beside the gate where the handcart brought you home."},
 {"group":"love_lan","when":["love.lan"],"text":"In the morning Lan asked if you wanted to stay another day. This time you asked her first."},
 {"group":"love_su","when":["love.su","went.home"],"text":"Su Yin began playing after closing time again. One song tells of a man who came in with the weather and left the same way."},
 {"group":"love_su","when":["love.su"],"text":"A second chair appeared behind the teahouse counter. From there, you can see both doors."},

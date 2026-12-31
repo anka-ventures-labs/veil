@@ -891,3 +891,31 @@ Not there: fists against townspeople, and wounds that show.
   The lens stayed on its authored path with clear sightlines to the subjects in both maps.
 - Removed the ambiguous group reference in Jin Luo's fieldbook outcome while keeping the six salt guilds.
   All 40 story files parsed and the runtime text scan passed. The five voiced sequences kept their timings.
+
+### Opening script rewrite, strange-clothes wonder, and silent opening voices
+
+- **What:** Rewrote `storm`, `found`, and `wake` in `game/story/cutscenes.json` and updated every downstream story,
+  legacy, regional, and doc reference (`papers.json`, `missions.json`, `talks.json`, `banter.json`, `confidences.json`,
+  `visits.json`, `endings.json`, `epilogue.json`, `episodes.json`, `*_legacy.json`, `places/border/story/gossip.json`,
+  `places/capital/story/cutscenes.json`, `docs/STORY.md`).
+  - `found` and `wake` now center on the Tians' genuine shock at Eli's impossible synthetic cloth, clasps, helmet, zipper,
+    and glowing wrist-light, with zero "army boots" or "deserter" recognition.
+  - Removed all kitchen-door carrying, hinge-prying, hammer, door-mark, and frost-on-door beats across the campaign;
+    Tian and Lan haul Eli home in the farm's handcart, and `four_bowls/door` is now fixing the sticking front-door latch
+    with Fen's spare iron catch (paying off `ledge`).
+  - Replaced Pike's orange thread/belt/knife motif everywhere with one consistent token: Pike's sand-jammed steel carabiner
+    holding his truck key and sister's house key, planted in `storm` (`pliers`/`house_key`/`jammed`) and paid off in
+    `found_here`, `torn_webbing`, `pike_found`, `talks.json` (`pike`), and `end_act_4_pike`.
+  - Silenced synthetic speech in the opening by removing only the 43 synthetic opening voice `.ogg`/`.ogg.import` pairs
+    from `game/sets/lines/` (keeping all 12 SFX/ambient beds and all 25 Act V `home_*`/`ford_*` clips intact) and adding
+    an existence guard in `game/sets/first_light.gd` `say()` so real recordings dropped in later play automatically.
+  - Reset opening spoken shot lengths to comfortable reading pace (14–16 chars/s, >= 1.6 s speech + breath) and
+    regenerated 30 fps text-driven lip-sync tracks in `game/story/performances.json`.
+  - Added `docs/OPENING_VOICE_SHEET.md` (all 47 opening lines + 12 SFX upgrade notes) and
+    `tools/install_opening_voices.py` (ffmpeg Vorbis converter with loudness normalization, timing/lip-sync updater, and `--check`).
+- **Why:** Fulfill the owner's long-standing story revisions (lost across branches and previously blocked by treating the
+  synthetic opening audio as locked) while keeping real-voice drop-in frictionless.
+- **How verified:** `first_light` (630/0), `story` with new live-story canon guard (49/0), `traveller` (86/0), `acts`
+  (120/0), `act3` (65/0), `act4` (134/0), `python3 tools/check_episodes.py` (6/6 OK), `python3 tools/install_opening_voices.py --check`
+  (0/47 installed, 47 missing reported cleanly) plus a temporary ffmpeg conversion smoke test, and repo-wide grep audits.
+  Remaining suites (`endings`, `campaign`, `border`, `palace`, `saves`) deferred for GitHub CI per coordinator instruction.

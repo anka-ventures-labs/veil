@@ -139,12 +139,19 @@ func _mix(goal:float,rate:float,dt:float) -> void:
 func say(tag:String,key:String) -> float:
 	_start=cinema._time
 	_speaker=tag
-	_jaw=_voices[key][1]
-	_round=_voices[key][2]
+	var track:Array=_voices.get(key,[])
+	_jaw=track[1] if track.size()>=3 else []
+	_round=track[2] if track.size()>=3 else []
 	if _playing:
-		_audio.stream=_sound(key)
-		_audio.play()
-	return minf(_shot.time-_start-.08,_voices[key][0]+.09)
+		var path:="res://game/sets/lines/%s.ogg"%key
+		if ResourceLoader.exists(path):
+			_audio.stream=load(path)
+			_audio.play()
+		elif FileAccess.file_exists(path):
+			_audio.stream=AudioStreamOggVorbis.load_from_file(path)
+			_audio.play()
+	var span:float=float(track[0]) if track.size()>=1 else maxf(.2,_shot.time-_start-.12)
+	return minf(_shot.time-_start-.08,span+.09)
 
 
 func cut(s:Dictionary) -> void:
