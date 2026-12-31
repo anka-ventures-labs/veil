@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Filter conditional tell lines in ways _step (ledge/talk)
+
+`tests/game_ways.gd`: `ledge/talk` has `on: ["if !lan.dead: tell ledge"]`, the only conditional `tell` in `missions.json`. `_step()` only filtered `not l.begins_with("tell")`, so `tell ledge` slipped through, opened `cinema.play("ledge")` (`page = "scene"`), and froze `_physics_process` / `_sort_near()` while `_step()` checked offers at `(494.7, 38.8, -44.7)`. Playing `ledge` from step 0 in `PLACE=world` confirmed the real game works: after the cutscene ends, `Speak to Tian Lan` is offered on `farm_ledge` and the mission completes. Updated the filter to exclude `: tell ` as well.
+
 ## 2026-12-31 — Reclaim distant zero-share crowd stragglers in crowd.gd
 
 `game/people/crowd.gd`: `_even_out()` checked `elif short < -1:`, so whenever a distant field's target share dropped to `0` while `1` person remained (`short == -1`), that straggler was never dismissed. In Yunjing (`tests/game_capital.gd` `_lively`), arriving at the harbour populated 7 far-away fields (`rope_lane`, `reeds_square`, `reeds_0/2/3/5`, `ferry`) with 1 person each; moving to the cross street permanently leaked those 7 slots out of `MOST = 64` and starved `street_w2` from 22 down to 16–17. Also cleared `p.site` on occupants when `_open_sites()` closes a site or porter file so nearby excess crowds can actually leave. `_even_out()` now dismisses out-of-view distant stragglers (`away > 60 m`) whenever `short < 0` while keeping `short < -1` for nearby `p.leave()`. `MOST` stays 64 and `_lively`'s threshold stays 18. Verified in `PLACE=world`: all 7 quarters of `_lively` pass (`the cross street`: 30 of 64; seeds 1–4: 30, 29, 29, 30 of 64 with 0 leaked distant fields).

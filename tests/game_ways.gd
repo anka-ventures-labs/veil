@@ -145,7 +145,7 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	game.state.facts["evidence.held"] = true
 	game.missions._clock = 999.0
 	game.tales.clear()
-	game.story.apply(s.get("on", []).filter(func(l: String) -> bool: return not l.begins_with("tell")))
+	game.story.apply(s.get("on", []).filter(func(l: String) -> bool: return not l.begins_with("tell ") and not ": tell " in l))
 	if not way.is_empty():
 		game.missions.choose(r.id, way.id)
 	game.court.settle()
