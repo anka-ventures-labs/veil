@@ -1220,4 +1220,9 @@ Not there: fists against townspeople, and wounds that show.
   - Plain-words pass on player-visible strings in GDScript (`game/`, `ui/`), `docs/STORY.md`, `docs/UI_COPY.md`, `docs/GAME.md`, and `tests/game_story.gd`; regenerated `game/story/mimed.json` via `uv run tools/install_opening_voices.py --words`.
   - Refined `game/story/cards.json` (64 spoiler-free cards including the 4 named stable keepers) and updated `tests/game_campaign.gd` (`"Your granary"` -> `"Your grain store"`) to match the updated dialogue choice.
 - **Why:** Make every character's identity immediately readable on first appearance and replace cryptic historical/military wording across the entire game with plain spoken English.
-- **How verified:** Validated JSON structure and checked all 60 card names, family age math, and spoiler-free first-meeting roles against `docs/STORY.md`, `docs/PEOPLE.md`, `people/stock.gd`, and all story data files.
+- **How verified:**
+  - Structural & ID diff against base `3e9871f` with all visible strings blanked: 0 ID, key, fact, or condition changes across all 36 modified JSON files (687 text entries updated), plus `game/story/cards.json` (64 cards) and regenerated `game/story/mimed.json` (52 lines via `uv run tools/install_opening_voices.py --words`).
+  - All 7 voiced scenes (`storm`, `found`, `wake`, `last_carrier`, `five_seconds` in `game/story/cutscenes.json`, and `end_weather_home`, `end_weather_stay` in `game/story/endings.json`, plus `palace_legacy.json:end_weather_stay`) verified identical to `3e9871f`.
+  - Remaining visible `millet` / `watch` / `watchman` / `carabiner` audit across all JSON files: 0 unintended hits (only untouched voiced scenes, wristwatch references, plain-English `keep watch` / `watcher`, and the verb `watch`).
+  - `python3 tools/check_episodes.py`: 6/6 OK.
+  - Headless Godot suites (`export GODOT=~/.local/bin/veil-godot`): `story` 49/0, `campaign` pass (0 failures / 0 script errors), `guide` 67/0, `hub` 61/0, `endings` 9/0, `fieldbook` 486/0 (53 actions / 68 topics), `lipsync` 492/0 (including all 58 mimed squad lines).
