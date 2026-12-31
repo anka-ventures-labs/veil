@@ -432,11 +432,11 @@ func go_down(dead: bool, push: Vector3) -> void:
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
 	watch_point(null)
-	# A blow with a force behind it throws him; one laid down sinks, if there
-	# is level ground to sink on.
+	# A blow with a force behind it throws him; one laid down sinks. The
+	# recorded falls end stiff, as they were caught: near by he is let down.
 	var thrown := push.length_squared() > 0.49
 	var let_down := false
-	if not thrown and is_inside_tree() and away < TUMBLES and person.rough(push):
+	if not thrown and is_inside_tree() and away < TUMBLES:
 		# Whoever let him down is not in his way.
 		thrown = true
 		let_down = true

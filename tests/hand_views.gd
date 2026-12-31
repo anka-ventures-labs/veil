@@ -2,8 +2,9 @@ extends "res://tests/scene_views.gd"
 ## Every hand that is in the picture in a watched scene, close up, at several
 ## moments of every shot: the whole frame first, then each hand from where the
 ## camera stands, without its lens.
-##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/hand_views.gd -- OUT [world] [at=0.12,0.5,0.9] [side] scene[#shot[+shot...]] ...
-## "side" adds the same hand from a quarter to the left.
+##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/hand_views.gd -- OUT [world] [at=0.12,0.5,0.9] [side] [frames] scene[#shot[+shot...]] ...
+## "side" adds the same hand from a quarter to the left; "frames" leaves out the
+## hands. A shot with close views inside it (cutaways.gd) gives each of them.
 
 var _near_by := Camera3D.new()
 
@@ -33,7 +34,7 @@ func _begin() -> void:
 	var moments: Array = [0.12, 0.5, 0.9]
 	for a: String in args.slice(1):
 		if a.begins_with("at="): moments = Array(a.trim_prefix("at=").split(",")).map(func(t: String) -> float: return t.to_float())
-		if a in ["world", "side"] or a.contains("="): continue
+		if a in ["world", "side", "frames"] or a.contains("="): continue
 		await fresh(10.0)
 		var id := a.get_slice("#", 0)
 		var only: Array = Array(a.get_slice("#", 1).split("+")).map(func(t: String) -> int: return t.to_int()) if "#" in a else []
@@ -46,24 +47,27 @@ func _begin() -> void:
 				film._next_shot()
 				continue
 			var long: float = film._length(s)
-			var parts: Array = [[0.0, long, ""]]
-			if s.has("insert"): parts = [[0.0, float(s.insert.at), ""], [float(s.insert.at), long, "i"]]
+			var parts: Array = preload("res://game/sets/cutaways.gd").parts(id, s, long)
+			for k in parts.size():
+				# A second camera without a name is the shot's own.
+				if parts[k][2] == "" and k > 0: parts[k][2] = "i" if k == 1 else "i%d" % k
 			for part: Array in parts:
 				for k in moments.size():
 					var at: float = lerpf(part[0], part[1], moments[k])
 					await seconds(maxf(0.017, at - film._time))
 					if film.id != id or film._shot != i: break
 					Engine.time_scale = 0.0001
-					await _hands(screen, "%s/%s_%02d%s_%d" % [args[0], id, i, part[2], k], "side" in args)
+					await _hands(screen, "%s/%s_%02d%s_%d" % [args[0], id, i, part[2], k], "side" in args, not "frames" in args)
 					Engine.time_scale = 1.0
 			if film.id == id and film._shot == i: film._next_shot()
 		if game.page == "scene": film.finish()
 	quit()
 
 
-func _hands(screen: SubViewport, file: String, beside: bool) -> void:
+func _hands(screen: SubViewport, file: String, beside: bool, hands := true) -> void:
 	var film: Node3D = game.cinema
 	await _keep(screen, file + ".jpg", 8)
+	if not hands: return
 	var eye: Camera3D = film._camera
 	var pane: Variant = film._prologue._glass if film._prologue else null
 	if pane: pane.hide()

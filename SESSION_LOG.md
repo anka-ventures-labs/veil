@@ -1,5 +1,10 @@
 # Session log
 
+
+## 2026-12-31 — The opening shows what its new words say (wip)
+
+- Pike's carabiner (game/sets/token.gd) in the storm, in the field and in the notebook; close views inside a shot (game/sets/cutaways.gd); a plank bed; Tang's lit watch and the sleeve over it. In progress: see the entry that replaces this one.
+
 ## 2026-12-31 — The fallen, their weapons, and hands in the opening
 
 On `t3/fix-the-fallen-guard-floating-sword`, from `38d3f37`. The owner reported a sword hanging in the air when the guard of the Inner Court goes down, that he could not be searched, that he lay awkwardly, and hands "messed up" in the opening.

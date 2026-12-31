@@ -5,6 +5,7 @@ extends Node3D
 const Squad:=preload("res://game/sets/squad.gd")
 const Props:=preload("res://game/sets/props.gd")
 const Hands:=preload("res://game/sets/hands.gd")
+const Cutaways:=preload("res://game/sets/cutaways.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
 	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.655,.858,-1.02)}
 ## The upright of the front passenger seat that whoever sits behind it holds on
@@ -38,6 +39,9 @@ var _round:Array=[]
 var _playing:=false
 var _age:=.0
 var _role:=""
+## The close view that is on the screen, by its name in cutaways.gd, and since when.
+var _cut:=""
+var _cut_for:=.0
 var _action:=.0
 var _scale:=.0
 var _farm:Node3D
@@ -79,11 +83,11 @@ func setup(unit:Node) -> void:
 	_playing=DisplayServer.get_name()!="headless"
 	if _scene=="storm":
 		car=cinema._set._car
-		Squad.rear_belt(car)
 		_breathe("hum",-25. if _returning else -12.)
 		if cinema._set.convoy._watch:
 			# The man on the wall has his left hand under the stock, not beside it.
 			var watch:Node3D=cinema._set.convoy._watch
+			Squad.tuck(watch)
 			watch.perform=func(_dt:float) -> void:
 				if watch._prop_node==null or not watch.is_visible_in_tree():return
 				var bow:Transform3D=watch._prop_node.global_transform.orthonormalized()
@@ -101,9 +105,11 @@ func setup(unit:Node) -> void:
 		p.detail(0)
 		if _scene=="storm" or tag=="me":
 			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
-		if tag=="zhou" or (tag=="lan" and _scene=="found"):
-			_sleeves[tag]=p._near[0].mesh
-			Squad.cuffs(p,true,true,.074 if tag=="zhou" else .055)
+		if tag=="zhou" or (tag=="lan" and _scene=="found") or (tag=="me" and _scene=="wake"):
+			_sleeves[tag]=p._near.map(func(m:MeshInstance3D)->Array:return [m,m.mesh])
+			# Tang's is a borrowed one: short of the watch, until he pulls it over.
+			if tag=="me":Squad.cuffs(p,true,true,.054,.70,.96,.047)
+			else:Squad.cuffs(p,true,true,.058 if tag=="zhou" else .055)
 		p.perform=_face.bind(tag)
 		p.seat=_sit.bind(tag)
 		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}
@@ -182,6 +188,8 @@ func cut(s:Dictionary) -> void:
 	_round=[]
 	_role=s.get("beat",s.get("voice",""))
 	_scale=.0
+	_cut=""
+	_cut_for=.0
 	# A hard cut is allowed within the same ambient take. Drop one-shot
 	# effects whose sources are now far behind us after skipping a shot.
 	for i in range(_air.size()-1,-1,-1):
@@ -200,6 +208,9 @@ func cut(s:Dictionary) -> void:
 func beat(dt:float) -> void:
 	_age+=dt
 	_scale=clampf(cinema._time/float(_shot.time),0.,1.)
+	var now:String=Cutaways.at(cinema.id,_shot,cinema._time,cinema._length(_shot)).name
+	_cut_for=_cut_for+dt if now==_cut else 0.
+	_cut=now
 	if _scene=="storm":
 		if _role=="cake":cinema._set.convoy._visor.visible=cinema._time>=1.68
 		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -14.
@@ -213,6 +224,15 @@ func beat(dt:float) -> void:
 		# instant after the flash there is nothing underneath him.
 		var at:float=cinema._time
 		_cast.me.node.position.y=cinema._frame.origin.y-2.3*pow(maxf(0.,at-.32),2.)
+
+
+## Where the things are that the close views are of. The storm is filmed from
+## the frame of the truck, which rides its springs.
+func thing(name_:String) -> Vector3:
+	if _scene!="storm":return _farm.thing(name_)
+	var p:Node3D=_cast.pike.person
+	var at:Vector3=p._world()*p._bones.get_bone_global_pose(p._id.Spine2)*Squad.CLIP
+	return cinema._frame*(car.global_transform.affine_inverse()*at)
 
 
 func tremor() -> Vector3:
@@ -302,13 +322,33 @@ func _hands(p:Node3D,tag:String) -> void:
 				var out:=Vector3(.25,0,z*.968)*.46+Vector3.DOWN*.89
 				contact[s]=Hands.lay(p,s,bowl*at,bowl.basis*out,bowl.basis*Vector3(-.66,-.05,-.62*z),Hands.bowl(bowl),1.,Vector3(z*.62,-.7,-.45),memo)
 		elif tag=="me":
-			# One hand on his thigh, short of the quilt.
-			Hands.lap(p,"L",memo,.40)
-			Hands.ease(p,"R")
+			# One hand on his thigh, short of the quilt. When he is told to hide
+			# the light the other one draws the sleeve over it, and stays there.
+			Hands.lap(p,"L",memo,.40+.17*_farm._reach())
+			Hands.ease(p,"L",.55)
+			var over:float=_farm.covered()
+			p._near[0].set_blend_shape_value(0,over)
+			_shade(p,over)
+			if _role=="watch":
+				var arm:Transform3D=p._world()*p._bones.get_bone_global_pose(p._id["L Forearm"])
+				var b:=arm.basis.orthonormalized()
+				var down:=(b*Vector3(.0958,-.9729,.2151)).normalized()
+				var at:=arm.origin+down*lerpf(.165,.225,over)
+				# From above, across the arm, the thumb on this side of it.
+				var out:=(Vector3(0,.35,0)+global_basis*Vector3(-.15,.55,.75)).slide(down).normalized()
+				var gap:float=Hands.lay(p,"R",at+out*.052,out,(global_basis*Vector3(1.,-.05,-.25)).slide(out),Hands.rod(at,down,.050),.72,Vector3(-.9,-.35,.45),memo,smoothstep(.02,.10,_farm.fraction))
+				if _farm.fraction>.12:contact.cuff=gap
+			else:Hands.ease(p,"R")
 		return
 	if _scene=="found":
 		if tag=="me":
-			for s:String in ["L","R"]:Hands.ease(p,s,.9)
+			# His left hand lies where he pressed it, on his belly, with the watch up.
+			var trunk:Transform3D=p._world()*p._bones.get_bone_global_pose(p._id.Spine1)
+			var b:=trunk.basis.orthonormalized()
+			var on:=trunk*Vector3(.030,-.075,.135)
+			var out:=b*Vector3(.20,-.10,1.)
+			Hands.lay(p,"L",on,out,b*Vector3(-1.,-.22,0),Hands.rod(on-out.normalized()*.16,b.y,.16),.7,Vector3(.8,-.3,-.5),memo)
+			Hands.ease(p,"R",.9)
 		if tag=="lan" and _role=="feel":
 			# Her palm on his breastbone, over the cloth. It follows the chest on
 			# each breath instead of keeping still in space.
@@ -322,6 +362,8 @@ func _hands(p:Node3D,tag:String) -> void:
 			if w<=.5:Hands.ease(p,"L",.8)
 			if w>=1.:contact.pulse=gap
 			Hands.ease(p,"R")
+		if tag=="lan" and _role in ["wrist","omen"]:_wonder(p,memo)
+		if tag=="tian" and _farm._knees()>.0:_finger(p,memo)
 		return
 	Hands.sleeves(p)
 	if not car.visible or _role in ["danny","empty"]:
@@ -358,15 +400,71 @@ func _hands(p:Node3D,tag:String) -> void:
 			elif _role=="vanish":Hands.ease(p,"L",.45)
 			else:Hands.lap(p,"L",memo)
 		"pike":
-			# Both hands on the box in front of him, the left one at the buckle of
-			# the belt that has caught him.
+			# Both hands on the box in front of him. When he shows the carabiner the
+			# keys lie in his left one, and the right has hold of the collar.
 			for s:String in ["L","R"]:
-				var on:=cab*Vector3(.222 if s=="L" else -.17,1.036,-1.105 if s=="L" else -1.135)+cab.basis*Vector3(0,0,(.010*sin(_scale*TAU*2.) if _role=="thread" and s=="L" else 0.))
-				Hands.lay(p,s,on,cab.basis.y,cab.basis*Vector3(.12,0,1.),Hands.flat(on,cab.basis.y),.5,Vector3(.7 if s=="L" else -.7,-.5,-.5),memo)
+				var on:=cab*Vector3(.222 if s=="L" else -.17,1.036,-1.105 if s=="L" else -1.135)
+				if _role=="thread" and s=="L":
+					var clip:Transform3D=p._world()*p._bones.get_bone_global_pose(p._id.Spine2)
+					var c:=clip.basis.orthonormalized()
+					var under:=clip*(Squad.CLIP+Vector3(.022,-.112,.002+.004*sin(_scale*TAU*2.)))
+					Hands.lay(p,s,under,c*Vector3(.10,-1.,.16),c*Vector3(-1.,.10,.55),Hands.flat(under,c*Vector3(.10,-1.,.16)),.35,Vector3(.75,-.6,-.3),memo)
+				else:Hands.lay(p,s,on,cab.basis.y,cab.basis*Vector3(.12,0,1.),Hands.flat(on,cab.basis.y),.5,Vector3(.7 if s=="L" else -.7,-.5,-.5),memo)
 		"vega":
 			Hands.lap(p,"L",memo)
 			if _role in ["ears","chopper","call","fridge","why","cake","four","candles","gps","two"]:Hands.ease(p,"R")
 			else:Hands.lap(p,"R",memo)
+
+
+## Lan at the light and at the shell: her fingers go toward them, stop short and
+## draw back. She has never seen a light that is not warm. In the end she shuts
+## her hand on it.
+func _wonder(p:Node3D,memo:Dictionary) -> void:
+	var b:=_cast.me.person.global_basis.orthonormalized() as Basis
+	var up:=global_basis.y
+	var watch:Vector3=_farm.thing("watch")
+	var shy:=.5+.5*sin(_age*1.9)
+	if _cut=="cover":
+		var shut:=smoothstep(.0,.55,_cut_for)
+		var on:=watch+up*lerpf(.075,.010,shut)
+		Hands.lay(p,"R",on,up,global_basis*Vector3(-.10,0,-1.),Hands.rod(watch-up*.040,global_basis*Vector3(1.,0,.25),.045),lerpf(.35,.8,shut),Vector3(-.7,-.6,.2),memo)
+	elif _cut=="shell":
+		Hands.ease(p,"R",.8)
+		var shell:Vector3=_farm.thing("shell")
+		var from:=global_basis*Vector3(.12,.35,1.).normalized()
+		Hands.lay(p,"L",shell+from*(.135+.030*shy)+global_basis*Vector3(.03,0,0),from,global_basis*Vector3(-.10,.12,-1.),Hands.flat(shell,from),.22,Vector3(.7,-.5,-.3),memo)
+	else:
+		var on:=watch+up*(.078+.028*shy)+global_basis*Vector3(-.02,0,.045)
+		Hands.lay(p,"R",on,up,global_basis*Vector3(.16,-.10,-1.),Hands.flat(watch+up*.03,up),.26,Vector3(-.7,-.6,.2),memo)
+	if _cut!="shell":Hands.ease(p,"L",.8)
+
+
+## Old Tian and the cloth: he has the sleeve between thumb and fingers and rubs
+## it as he would a bolt at the market. Then the clasps, that he only points at
+## before he dares. When he takes fright he lets go of it at once.
+func _finger(p:Node3D,memo:Dictionary) -> void:
+	var x:=global_basis
+	var grip:=1.
+	if _role=="omen":grip=1.-smoothstep(.40,.62,cinema._time)
+	if _cut=="clasps":
+		var clasp:Vector3=_farm.thing("clasp")
+		var push:=smoothstep(.35,.9,_cut_for)-.55*smoothstep(1.5,1.75,_cut_for)+.55*smoothstep(2.3,2.8,_cut_for)
+		var out:=x*Vector3(.25,1.,.35).normalized()
+		Hands.lay(p,"L",clasp+out*lerpf(.055,.022,push)+x*Vector3(.055,0,.035),out,x*Vector3(-.85,-.12,-.45),Hands.flat(clasp,out),.42,Vector3(.7,-.6,-.2),memo)
+	elif grip>.0:
+		var rub:=.006*sin(_age*5.2)
+		var sleeve:Vector3=_farm.thing("cloth")
+		var arm:Vector3=_cast.me.person._world().basis.orthonormalized()*Vector3(0,-1.,0)
+		var out:=x*Vector3(.0,1.,.45).normalized()
+		Hands.lay(p,"L",sleeve+out*.016+arm*rub,out,x*Vector3(-.35,-.10,-1.),Hands.rod(sleeve-out*.012,arm,.018),.85,Vector3(.7,-.6,-.2),memo,grip)
+	else:Hands.ease(p,"L")
+	Hands.ease(p,"R",.8)
+
+
+## The sleeve is over the watch: nothing of it is to be seen.
+func _shade(p:Node3D,over:float) -> void:
+	var dial:Node3D=p._bones.find_child("Watch",true,false)
+	if dial:dial.visible=over<.8
 
 
 func _sit(tag:String) -> Dictionary:
@@ -470,7 +568,7 @@ func lens(distance:float) -> void:
 			_lens.set_shader_parameter("hand",uv.clamp(Vector2(.09,.08),Vector2(.91,.92)))
 		tear=smoothstep(.04,1.,_scale)
 	var iris:=lerpf(.98,.17,smoothstep(1.75,9.,distance))
-	if _role in ["cake","candles","clock","thread","gate","bowl","home_promise","home_elapsed","home_visit"]:iris*=.38
+	if _cut!="" or _role in ["cake","candles","clock","thread","gate","bowl","home_promise","home_elapsed","home_visit"]:iris*=.38
 	var focal := maxf(.12,distance-.04)
 	var grade_val := .0 if _scene=="storm" else 1.
 	var after_val := .82*(1.-smoothstep(.0,.62,cinema._time)) if _role=="danny" else .0
@@ -501,7 +599,8 @@ func close() -> void:
 	for tag:String in _saved:
 		var c:Dictionary=_cast[tag]
 		if is_instance_valid(c.person):
-			if tag in _sleeves: c.person._near[0].mesh=_sleeves[tag]
+			for was:Array in _sleeves.get(tag,[]):
+				if is_instance_valid(was[0]):was[0].mesh=was[1]
 			c.person.seat=_saved[tag][0]
 			c.person.perform=_saved[tag][1]
 			c.person.look_at_point(null)

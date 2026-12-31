@@ -1,0 +1,66 @@
+extends RefCounted
+## The second pictures of the opening: close views of a thing inside a shot of
+## a face. cutscenes.json keeps the words, the time of each shot and its own
+## cameras; here is only where else the camera goes meanwhile.
+##
+##   cam     takes the place of the shot's first camera
+##   insert  takes the place of its `insert.cam`, at the second given there
+##   cuts    [name, from, till, camera], both as a share (0..1) of the shot,
+##           so a shot that gets longer or shorter keeps its pictures in step
+##
+## `on` in a camera names a thing (first_light.gd, `thing`): from, to, look and
+## then are metres from that thing, along the axes of the scene. "@" and a name in
+## the place of a point is that thing itself. The figures ask for the name of the
+## cut to know what their hands are at (`_cut`).
+const VIEWS := {
+	"storm": {
+		# Pike shows it: the ring, the collar full of sand, the two keys.
+		"thread": {"cam": {"on": "clip", "from": [-.05, .125, .44], "to": [-.035, .085, .35], "look": [.012, -.022, 0], "then": [.008, -.026, 0], "fov": 32}},
+	},
+	"found": {
+		# The whole of her hand on his breath.
+		"feel": {"insert": {"from": [-1.02, .80, -.62], "to": [-.98, .78, -.58], "look": [-.36, .36, .10], "fov": 36}},
+		# He is down beside the man now, with the cloth between his fingers.
+		"boots": {"cam": {"from": [-.10, .80, -1.42], "to": [-.08, .76, -1.30], "look": [-.04, .66, .40], "fov": 38}, "cuts": [
+			["cloth", .22, .50, {"on": "cloth", "from": [.20, .46, -.20], "to": [.17, .43, -.18], "look": [-.01, .03, .01], "fov": 32}],
+			["clasps", .50, 1., {"on": "clasp", "from": [-.10, .34, -.36], "to": [-.08, .30, -.31], "look": [.02, 0, .01], "fov": 30}]]},
+		"wrist": {"cuts": [
+			["light", .13, .52, {"on": "watch", "from": [-.40, .34, -.20], "to": [-.35, .30, -.17], "look": [.0, .035, .02], "fov": 32}],
+			["shell", .52, .87, {"on": "shell", "from": [.17, .34, -.52], "to": [.14, .30, -.47], "look": [.02, 0, 0], "fov": 34}]]},
+		# He lets go of it, gets up, looks for the road; she shuts her hand on the light.
+		"omen": {"cam": {"from": [-.58, .66, -.92], "to": [-.66, .82, -.66], "look": "@tian", "fov": 30}, "cuts": [
+			["cover", .42, .70, {"on": "watch", "from": [-.40, .36, -.14], "to": [-.36, .33, -.13], "look": [.0, .03, .02], "fov": 32}]]},
+	},
+	"wake": {
+		"clothes": {"cuts": [["shears", .40, .82, {"on": "shears", "from": [.31, .27, .27], "to": [.26, .23, .22], "look": [.02, .02, .0], "fov": 34}]]},
+		"watch": {"cuts": [["sleeve", .07, .42, {"on": "watch", "from": [.10, .34, .46], "to": [.08, .30, .40], "look": [0, 0, 0], "fov": 32}]]},
+		"breakfast": {"cuts": [["bowl", .70, 1., {"on": "bowl", "from": [-.42, .42, .22], "to": [-.36, .36, .19], "look": [0, .06, 0], "fov": 36}]]},
+	},
+}
+
+
+## What the camera shows at `t` seconds of a shot that is `long`: the camera,
+## how far along its way it is (0..1), and the name of the cut, if it is one.
+static func at(id: String, shot: Dictionary, t: float, long: float) -> Dictionary:
+	var own: Dictionary = VIEWS.get(id, {}).get(shot.get("beat", ""), {})
+	var share := t / maxf(long, .01)
+	for c: Array in own.get("cuts", []):
+		if share >= c[1] and share < c[2] or c[2] == 1. and share >= 1.:
+			return {"cam": c[3], "k": clampf((share - c[1]) / (c[2] - c[1]), 0., 1.), "name": c[0]}
+	if shot.has("insert"):
+		var second: float = shot.insert.at
+		if t >= second: return {"cam": own.get("insert", shot.insert.cam), "k": clampf((t - second) / maxf(.01, long - second), 0., 1.), "name": ""}
+		return {"cam": own.get("cam", shot.get("cam", {})), "k": clampf(t / second, 0., 1.), "name": ""}
+	return {"cam": own.get("cam", shot.get("cam", {})), "k": clampf(share, 0., 1.), "name": ""}
+
+
+## Every picture of a shot in turn: [from, till, name] in seconds.
+static func parts(id: String, shot: Dictionary, long: float) -> Array:
+	var edges := [0., long]
+	if shot.has("insert"): edges.append(float(shot.insert.at))
+	for c: Array in VIEWS.get(id, {}).get(shot.get("beat", ""), {}).get("cuts", []): edges.append_array([c[1] * long, c[2] * long])
+	edges.sort()
+	var out := []
+	for i in edges.size() - 1:
+		if edges[i + 1] - edges[i] > .02: out.append([edges[i], edges[i + 1], at(id, shot, edges[i] + .01, long).name])
+	return out
