@@ -13,6 +13,7 @@ func play() -> void:
 	await _shoots()
 	await _throws()
 	await _fallen()
+	await _taken_away()
 	await _keys()
 
 
@@ -247,6 +248,78 @@ func _fallen() -> void:
 		if steps: steps.free()
 		await fresh()
 		await empty_streets()
+
+
+# Riders and men on foot who are taken away while they still fall, at every
+# stage of it, with the horse gone before them, with them or after them. And
+# the rider's own horse, dead under him and cleared away.
+func _taken_away() -> void:
+	part("Taken away in the middle of a fall")
+	await fresh()
+	await empty_streets()
+	var said := 0
+	var left := []
+	var turn := 0
+	for wait: int in [0, 1, 2, 5, 12, 30, 75, 170]:
+		var men: Array[Node3D] = []
+		var horses: Array = []
+		for i in 4:
+			var at := OPEN + Vector3(i * 3.0 - 4.5, 0, -3)
+			var g: Node3D = game.watch._enlist({"kind": "post", "at": at, "yaw": 0.0}, at, false, i == 1, false)
+			men.append(g)
+			horses.append(null)
+			if i % 2 == 0:
+				horses[i] = game.riding.add("war", i)
+				game.riding.seat(g, horses[i])
+		await put(OPEN)
+		await seconds(0.1)
+		for i in 4:
+			men[i].away = 3.0
+			men[i].struck_on = men[i].global_position + Vector3(0, 1.45, 0)
+			men[i].person.reel(Vector3(1, 0, 0), 1.8, "side")
+			if i < 2: game.killed(men[i], Vector3(2.6, 0, 0), "sword")
+			else: game.knocked(men[i], Vector3(2.2, 0, 0))
+		said += int(men.all(func(m: Node3D) -> bool: return not m.up() and m.steed == null))
+		for i in wait: await physics_frame
+		for i in 4:
+			if horses[i] and turn % 3 == 0: game.riding.remove(horses[i])
+			if turn % 3 == 1: await physics_frame
+			var things: Array = [weakref(men[i]), weakref(men[i].person)]
+			if is_instance_valid(men[i].person.dropped): things.append(weakref(men[i].person.dropped))
+			left.append_array(things)
+			game.bodies.rows.erase(game.bodies.row_of(men[i]))
+			game.watch.stand_down(men[i])
+			if horses[i] and turn % 3 != 0: game.riding.remove(horses[i])
+		turn += 1
+		await seconds(0.3)
+	check(said == 8, "mounted or not, they are out of the saddle and down", said)
+	left = left.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	check(left.is_empty(), "nothing of them is left behind, no weapon either", left.size())
+	var mine: Node3D = game.riding.add("war", 7)
+	mine.put(OPEN + Vector3(1.2, 0, 0), 0.0)
+	game.riding.adopt(mine)
+	await put(mine.beside(-1.0, 1.0))
+	game.player.puppet = false
+	game.riding.mount(mine)
+	await until(func() -> bool: return game.riding.mounted(), 4.0)
+	mine.hurt(1000.0, mine.global_position)
+	check(await until(func() -> bool: return game.riding.on == null and game.player.doing == "", 6.0), "his horse dies under him, and he gets up beside it", game.player.doing)
+	game.player.puppet = true
+	await put(OPEN + Vector3(0, 0, 90))
+	var gone: WeakRef = weakref(mine)
+	mine = null
+	check(await until(func() -> bool: return gone.get_ref() == null, 6.0) and game.riding.steeds.all(func(s: Variant) -> bool: return is_instance_valid(s)), "it is cleared away behind his back, and nobody holds on to it")
+	# And all at once, with the world.
+	for i in 3:
+		var at := OPEN + Vector3(i * 2.0 - 2.0, 0, -3)
+		var g: Node3D = game.watch._enlist({"kind": "post", "at": at, "yaw": 0.0}, at, false, false, false)
+		game.riding.seat(g, game.riding.add("war", i))
+		g.away = 3.0
+		game.killed(g, Vector3(0, 0, -3), "sword")
+	await seconds(0.2)
+	await fresh()
+	await empty_streets()
+	check(game.bodies.rows.is_empty(), "begun again while they fall", game.bodies.rows.size())
 
 
 # Seven steps up behind whoever stands at OPEN.

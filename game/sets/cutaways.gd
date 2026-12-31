@@ -15,7 +15,7 @@ extends RefCounted
 const VIEWS := {
 	"storm": {
 		# Pike shows it: the ring, the collar full of sand, the two keys.
-		"thread": {"cam": {"on": "clip", "from": [-.05, .125, .44], "to": [-.035, .085, .35], "look": [.012, -.022, 0], "then": [.008, -.026, 0], "fov": 32}},
+		"thread": {"cam": {"on": "clip", "from": [-.05, .125, .44], "to": [-.035, .085, .35], "look": [.012, -.036, 0], "then": [.008, -.040, 0], "fov": 36}},
 	},
 	"found": {
 		# The whole of her hand on his breath.
@@ -30,6 +30,8 @@ const VIEWS := {
 		# He lets go of it, gets up, looks for the road; she shuts her hand on the light.
 		"omen": {"cam": {"from": [-.58, .66, -.92], "to": [-.66, .82, -.66], "look": "@tian", "fov": 30}, "cuts": [
 			["cover", .42, .70, {"on": "watch", "from": [-.40, .36, -.14], "to": [-.36, .33, -.13], "look": [.0, .03, .02], "fov": 32}]]},
+		# As it draws back his hat stays in the picture.
+		"door": {"cam": {"from": [.319, 1.21, -.989], "look": [.742, 1.5, .754], "fov": 38, "to": [.052, .89, -1.43], "then": [.3, 1.13, .5]}},
 	},
 	"wake": {
 		"clothes": {"cuts": [["shears", .40, .82, {"on": "shears", "from": [.31, .27, .27], "to": [.26, .23, .22], "look": [.02, .02, .0], "fov": 34}]]},

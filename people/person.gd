@@ -657,12 +657,8 @@ func _falls_as(push: Vector3) -> String:
 	return clip
 
 
-## Would he, laid down by `push`, come to lie on steps, over an edge, through a
-## wall or a bench? The recorded falls know level ground and nothing else.
-func rough(push: Vector3) -> bool:
-	return is_inside_tree() and _rough(_falls_as(push))
-
-
+## Would he come to lie on steps, over an edge, through a wall or a bench? The
+## recorded falls know level ground and nothing else.
 func _rough(clip: String) -> bool:
 	var way := global_basis.z
 	if clip.begins_with("fall_front"): way = -way

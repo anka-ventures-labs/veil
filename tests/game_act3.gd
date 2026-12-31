@@ -67,6 +67,17 @@ func _toward(s: Node3D, to: Vector3) -> void:
 	if not Input.is_action_pressed("forward"): key("forward")
 
 
+## Eight metres from `to` and facing past it, where a horse can stand.
+func _ride_up(s: Node3D, to: Vector3) -> void:
+	for i in 12:
+		var way := Vector3(0, 0, 1).rotated(Vector3.UP, i * TAU / 12.0)
+		var at: Vector3 = game.riding._ground(to - way * 8.0 + way.cross(Vector3.UP) * 1.1)
+		var yaw := atan2(-way.x, -way.z)
+		if absf(at.y - to.y) > 0.8 or not s._fits(at, yaw) or not game.clear(at + Vector3.UP, to + Vector3.UP): continue
+		s.put(at, yaw)
+		return
+
+
 func _first_steps() -> void:
 	part("A stranger in the town finds his way by what the screen says")
 	await _at("last_well", "inn")
@@ -110,10 +121,15 @@ func _caravan() -> void:
 	game.state.bag.sword = 1
 	game.equip("sword")
 	var blows := 0
+	var past := 0
 	var from: float = game.state.elapsed
 	var struck := false
 	while game.state.elapsed - from < 150.0 and now("pay_caravan") == "raid" and not p.gone:
 		game.state.health = maxf(game.state.health, 60.0)
+		# Four men can kill a horse that stands among them. A dead one is cleared
+		# away behind his back, and a call on what is freed ends the engine.
+		if not is_instance_valid(sand) or not sand.alive(): break
+		sand.health = maxf(sand.health, 60.0)
 		if game.page != "": await see_through()
 		var left: Array = game.scenes._meant("raid").filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.up())
 		if left.is_empty():
@@ -122,12 +138,19 @@ func _caravan() -> void:
 		left.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.away < b.away)
 		struck = struck or left[0].mind == left[0].Mind.HUNT
 		if not game.riding.mounted():
-			if p.doing == "": await _get_on() if sand.alive() and not p.gone else await seconds(0.2)
+			if p.doing == "": await _get_on()
 			await seconds(0.2)
 			continue
 		# Past him, a little to the side, and the blade as he comes level.
 		var to: Vector3 = left[0].global_position - sand.global_position
 		p.yaw = atan2(-to.x, -to.z)
+		# A pass that is over, or that a cart stopped, is ridden again from a
+		# little way off. Left to luck, he rides out into the desert with one of
+		# them behind him, or stands at a cart until the horse is killed.
+		past = past + 1 if sand.speed < 0.5 or to.normalized().dot(sand.forward()) < 0.2 else 0
+		if past > 8 or to.length() > 14.0:
+			past = 0
+			_ride_up(sand, left[0].global_position)
 		if not Input.is_action_pressed("forward"): key("forward")
 		if to.length() < 4.2:
 			await tap("fire")
@@ -135,6 +158,7 @@ func _caravan() -> void:
 		await seconds(0.12)
 	let_go()
 	check(struck, "they come at him by themselves")
+	check(is_instance_valid(sand) and sand.alive(), "Sand is alive after it")
 	check(now("pay_caravan") == "roshan", "beaten from the saddle with W and the left button", "%d blows, %d s, health %d" % [blows, game.state.elapsed - from, game.state.health])
 	check(game.watch.crime.until < game.state.elapsed and not game.watch.alarmed_anywhere(), "and the watch has nothing against him", game.watch.crime)
 	var roshan: Node3D = game.court.who("roshan")
