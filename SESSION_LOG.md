@@ -1,5 +1,11 @@
 # Session log
 
+## 2027-01-01 — Merge `origin/review/browser-speed` (`66f1163`) into `perf/neon-cuts`
+
+- Merged `66f1163` (missing-glyph fixes in `ui/book.gd`, `hud.gd`, `practice.gd`,
+  `artifact.gd`, `controls.gd`, `brawls.gd`, new `glyphs` suite, and review numbers
+  in `docs/WEB.md`), keeping both sides.
+
 ## 2027-01-01 — Route animal `.glb` imports to `campaign` before building mesh fallback (`perf/neon-cuts`)
 
 - Fixed volume routing precedence in `tools/web/regions.mjs` so `isBorder`/`isCapital`/`isCampaign`
@@ -123,6 +129,53 @@ No visible quality reduction, no texture downscaling, no private performers.
   evictable `lingzhou` volume mounted before `raise_world()` and unlinked from
   MEMFS (`FS.unlink`) once cached in Godot; re-hydrated from Cache Storage on
   travel. Permanent MEMFS `index.pck` shrinks from 722.03 MiB to ~220 MiB.
+
+## 2027-01-01 — Review of the browser speed work, and characters the fonts lack
+
+Branch `review/browser-speed`, on `0ab3fa4` (`perf/browser-phone-memory`).
+One pass by a second reviewer with the right to fix. Numbers, method and
+tables: [the review](docs/WEB.md#review-of-the-study-1-january-2027).
+
+- **The diff holds.** No wrong picture, crash, leak or broken rule found.
+  Checked: every prop built on `gl_compatibility` headless (154 materials, 76
+  loose copies, each surface with the same shader and values and the street
+  fade off, `keep` and `burn` reach the copies; 0 mismatches), the pack
+  ownership against the exported engine's `copy_to_fs`, the occlusion tiers and
+  the nape map by reading. The browser log went from 3,256 to 9,152 errors a
+  run to none.
+- **Combat does not hitch more.** Four alternating pairs: p95 38.9 ms before
+  (31.4 to 51.9), 30.65 ms after (30.0 to 31.4). The 30.3 → 39.6 was noise.
+- **Farmhouse.** Four pairs gave 90.9 FPS before and 69.3 after, a fifth the
+  opposite; the worst frame is the same. A 9 ms frame on a 100 Hz screen
+  shows as 10 or 20 ms as the machine's load goes. Steady, the new build runs
+  at 99 FPS, and the lamp shadow pass costs 0.15 ms. Nothing to fix.
+- **Where a frame goes** was measured by switching one kind of draw off at a
+  time in the page. Blend shapes and skinning take 5.1 ms of an 18.3 ms combat
+  frame, 4.3 of it for figure and face shapes that never change. Not built here.
+- **Pictures.** 697 pictures of the untouched build, none white, black or
+  flat, hair and hats on every head. The white screen and floating hair seen in
+  a Chrome window were the probe switching passes off.
+- **Fixed: empty boxes in the browser.** The fonts have no "−" and no arrow,
+  and a browser has no system font to borrow from. Minus is now "–" (map zoom
+  button and help, key names, the brawl result), the three key hints say
+  "then" like their neighbours, and the arrow in three ledger cells is drawn
+  (`ui/artifact.gd`, `_arrowed`). No words of the story changed.
+  New suite `glyphs` (in the default list) fails on any shown character that a
+  font lacks; it was seen to fail with one put back.
+
+Open, none of it from this diff: on the web every rigid prop batch gets a
+shadow copy, also 107 batches in Lingzhou (33 at the border, 268 in the
+capital) that cast nothing on a desktop, and the Low and Medium limits for
+small casters do not reach those copies. Baking the constant shapes is the
+next gain (the parallel branch `perf/neon-cuts` builds it). The night market
+was sampled weakly: the save ends in an arrest. Thrown and carried bodies
+were not in the pictures. No phone was measured.
+
+Verified: `node tools/web/test.mjs`; `sh tests/check.sh place practice budget
+touch fight brawls fieldbook glyphs`, no script error; the web build rebuilt
+and all resources matched by verify-volumes; one browser picture of the map
+and native pictures of the three ledgers looked at. Not pushed; no pull
+request. Private reports are under `/Volumes/My Book/veil-web-work/review`.
 
 ## 2027-01-01 — Browser pack ownership, street shadows and measured frame costs
 

@@ -84,10 +84,10 @@ const TOUCH := {
 	"look_up":"Swipe up","look_down":"Swipe down","look_left":"Swipe left","look_right":"Swipe right",
 	"run":"Run","jump":"Dodge","crouch":"Crouch","counter":"Guard","use":"Use","takedown":"Grab",
 	"kill":"Cut","horse":"Horse","whistle":"Whistle","heal":"Heal","aim":"Aim","fire":"Strike",
-	"scope":"Scope","zoom_in":"Zoom +","zoom_out":"Zoom −","reload":"Heavy","wheel":"Wheel",
+	"scope":"Scope","zoom_in":"Zoom +","zoom_out":"Zoom –","reload":"Heavy","wheel":"Wheel",
 	"slot1":"Fists","slot2":"Knife","slot3":"Pistol","slot4":"Rifle","slot5":"Blade","slot6":"Bow",
 	"slot7":"Bombs","slot8":"Lures","glass":"Glass","goggles":"Night","draw":"Gun","swap":"Swap",
-	"throw":"Throw","lean_left":"Lean L","lean_right":"Lean R","zero_up":"Zero +","zero_down":"Zero −",
+	"throw":"Throw","lean_left":"Lean L","lean_right":"Lean R","zero_up":"Zero +","zero_down":"Zero –",
 	"bag":"Bag","map":"Map","missions":"Tasks","manual":"Lessons","dress":"Dress","craft":"Craft",
 	"wait":"Wait","help":"Help","pause":"Pause","save":"Save","fullscreen":"Full screen"
 }

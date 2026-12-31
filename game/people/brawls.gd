@@ -180,8 +180,8 @@ func contact(who: Node3D, sharp: bool) -> void:
 	var distrust := _loses_trust(who, ward)
 	if distrust: game.state.shift_trust(ward, -1)
 	var words := "Street brawl" if cheap else "You started a fight"
-	if fine: words += "  ·  −%d coin%s" % [fine, "" if fine == 1 else "s"]
-	if distrust: words += "  ·  −1 trust in " + ward
+	if fine: words += "  ·  –%d coin%s" % [fine, "" if fine == 1 else "s"]
+	if distrust: words += "  ·  –1 trust in " + ward
 	game.note(words)
 	if not cheap: game.watch.street_assault(who)
 
