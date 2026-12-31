@@ -11,7 +11,7 @@ All 72 lines of `storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_w
 - `game/cinema.gd`: an `insert` can go back to the speaker (`to`). Used in the slow lines of the old people.
 - Tests: `tests/game_lipsync.gd` (new, also on GitHub) holds each face against its sound; `tests/mouth_views.gd` draws the mouths; `tests/scene_film.gd` films a scene with its sound.
 
-Verified headless on the Mac mini: `lipsync` 470/0 over all 72 lines (closed on every m, b and p; mouth begins at most 34 ms and ends at most 30 ms from the sound; nobody else's mouth moves; together again after the picture has hung for 0.5 s), `first_light` 494/0, the opening runs 213 s with the act card, 9 s less than before.
+Verified headless on the Mac mini: `lipsync` 470/0 over all 72 lines (closed on every m, b and p; mouth begins at most 34 ms and ends at most 30 ms from the sound; nobody else's mouth moves; together again after the picture has hung for 0.5 s), `first_light` 494/0, the opening runs 213 s with the act card, 12.6 s less than before (`storm` 106.8 to 96.5 s, `found` 49.0 as before, `wake` 64.8 to 62.5 s).
 
 ## 2026-12-31 — Story files kept in their own layout
 

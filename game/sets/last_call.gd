@@ -137,4 +137,5 @@ func close() -> void:
 		person.perform = _old
 		person.look_at_point(null)
 		Lips.undo(person)
+		Lips.forget()
 	hide()

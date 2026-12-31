@@ -116,7 +116,7 @@ static func _made(from: ArrayMesh) -> ArrayMesh:
 		for i in v.size():
 			if skin[i] or absf(v[i].y - meet.x) > .022: continue
 			var deep := smoothstep(.012, .024, meet.y - v[i].z + .35 * absf(v[i].x))
-			normals[i] = normals[i].lerp(Vector3(0., -.35, -.94), deep).normalized()
+			normals[i] = normals[i].lerp(Vector3(0., -.98, -.2), deep).normalized()
 	var made := _shapes(v, low, skin, meet, HALF[0 if fitted else 1], not fitted)
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = from.blend_shape_mode

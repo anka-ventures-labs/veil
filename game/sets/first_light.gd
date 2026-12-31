@@ -192,6 +192,8 @@ func tremor() -> Vector3:
 
 func _target(tag:String) -> Vector3:
 	var at:Variant=_shot.get("eyes_on",{}).get(tag,null)
+	# Pike gives up on the clip, and looks up at Tang for the joke.
+	if _role=="jammed" and tag=="pike" and cinema._time>float(_shot.insert.at)-.55:at=[-.42,2.05,-.42]
 	if at is String and _cast.has(at):return _cast[at].person.head()
 	if at is Array:return global_transform*Vector3(at[0],at[1],at[2])
 	if _scene!="storm":return _farm.gaze(tag)
@@ -394,6 +396,7 @@ func close() -> void:
 			c.person.perform=_saved[tag][1]
 			c.person.look_at_point(null)
 			Lips.undo(c.person)
+	Lips.forget()
 	speech.close()
 	_bed.stop()
 	for a in _air+_dying:a.stop()
