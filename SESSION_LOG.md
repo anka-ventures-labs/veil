@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Story files kept in their own layout
+
+`missions.json`, `confidences.json` and the border `gossip.json` had been written out again in another layout with the opening rewrite. They are back in the original one with the same content (compared as parsed data), so that the eleven changed texts can be read and merged.
+
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.
