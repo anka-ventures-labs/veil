@@ -1,5 +1,24 @@
 # Session log
 
+## 2027-01-01 — Final 3-way vsync-off verification, Web lifecycle proof, 10 picture pairs and docs (`perf/neon-cuts`)
+
+Completed final verification and documentation for the `perf/neon-cuts` streamlining pass
+(published Web bundle `v-9c23cecda642` from `d665851`, verified byte-for-byte across all
+2,318 resources with `verify-volumes.mjs` and `check-live.mjs`):
+
+- **3-way interleaved vsync-off benchmarks (`n = 3` per build per route, 27 runs total, 0 fence timeouts, Chrome 159 on shared 8 GB M2 mini, 1280 × 720):**
+  - Finishing moves combat: `43.75` (`main`) / `44.78` (`0ab3fa4`) → **`65.64 FPS`** (65.35–65.76, p50 `14.30 ms`, worst `84.0 ms`, **0** frames ≥ 100 ms); steady combat `42.43` / `42.98` → **`62.84 FPS`** (62.40–63.02).
+  - Opening film: `50.08` / `49.88` → **`71.46 FPS`** (70.96–71.65, p50 `14.20 ms`, p95 `15.80 ms`).
+  - Farmhouse (with full cube lamp shadows, 0 GL errors): `92.97` (`main`, 7,832–9,472 GL errors) / `83.63` (`0ab3fa4`) → **`100.29 FPS`** (64.48–102.54, p50 `8.80 ms`).
+  - Map: `117.17` / `124.10` → **`461.40 FPS`** (391.53–468.70, p50 `2.10 ms`).
+  - Night market (`dusk.save`): `38.70` / `38.65` → **`42.85 FPS`** (40.41–47.03, p50 `21.30 ms`, p95 `30.70 ms`).
+  - Warm reload to title: `24.17 s` / `24.26 s` → **`18.46 s`** (18.00–18.57).
+  - `--profile` memory & download: initial HTTP transfer `596.54 / 596.52 MB` → **`491.28 MB`** (−17.6%), backing storage at title / after practice `1,488.75 / 723.17` (`main`) & `736.79 / 723.17` (`0ab3fa4`) → **`236.87 / 238.65 MiB`** (−67.0%), WASM capacity after practice `387.25` → **`322.44 MiB`**, JS heap after full 3-region travel `892` → **`459 MiB`** (−48.5%).
+- **Web lifecycle & resilience (`verify_lifecycle.mjs`):** Passed all 3 phases with 0 unexpected errors (slow Title → Campaign, Save → reload → Continue, Campaign → Practice → Title → Continue, cut HTTP 503 during deferred `campaign` pack showing plain message + Retry in 7.84 s and recovering cleanly on Retry, Lingzhou ↔ Border ↔ Capital travel).
+- **Visual parity:** Captured and inspected all 10 same-camera before/after picture pairs (`title`, `truck`, `wall`, `farmhouse`, `face_speech`, `night_market`, `combat_bodies`, `map`, `border`, `capital`) under `/Volumes/My Book/veil-web-work/neon/pairs/`.
+- **Docs & foundation lessons:** Updated `docs/WEB.md` and `/Volumes/My Book/veil-web-work/lessons/neon.md`.
+- **Final suites on HEAD (`d665851`):** `node tools/web/test.mjs`, `glyphs` (5/5), `lipsync` (611/611), `first_light` (646/646), `fight`, `flow` all passed.
+
 ## 2027-01-01 — Keep Capital `art/far/plain.*` and region `ways.json`/`horizon.json` accessible after pack eviction (`perf/neon-cuts`)
 
 Caught by end-to-end Web travel verification (Lingzhou → Border → Lingzhou → Capital → Lingzhou):

@@ -177,10 +177,17 @@ The build removes its work directories on exit.
 
 `node tools/web/pack.mjs OUT PACKED --lean` reads a fresh `index.html` export
 and writes to an empty directory. The packer preserves resource data, paths,
-flags and checksums. It writes separate Godot packs for campaign weapons,
-shared regional buildings, the capital and the border. The shell fetches
-each pack only when requested and offers a retry before the game changes
-the current campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
+flags and checksums. It parses each `.import` file in the PCK to route assets
+into separate Godot packs: `index` (permanent MEMFS core: scripts, UI, V25
+performers, stock gear, sound banks, region `ways.json`/`horizon.json`),
+`lingzhou` (boot-cached Lingzhou world meshes/textures/nature/props, mounted
+for `raise_world()` and evicted from Emscripten MEMFS with `FS.unlink` plus
+`ArrayBuffer.transfer(0)` once cached in Godot; re-hydrated from Cache Storage
+on travel), `campaign` (campaign weapons, animals, voices, indoor props, court
+outfits/heads), `regions` (shared regional buildings), `border` and `capital`
+(including `art/far/plain.*`). The shell fetches each deferred pack only when
+requested and offers a plain message with Retry on connection failure before
+changing the campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
 the original layout. To compare all packed files with a fresh export, run
 `node tools/web/verify-volumes.mjs OUT/index.pck PACKED`. To check a
 running dual server, run `node tools/web/check-live.mjs http://127.0.0.1:8768/mobile/`
@@ -194,10 +201,13 @@ buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
 complete index.pck or a complete deferred pack. Godot forwards the initial
 ArrayBuffer unchanged. Wrap it in a Uint8Array at the filesystem write.
 Passing that view to `preloadFile` instead makes Godot use its entire contents
-as a string key. Deferred packs already arrive as views. Other writes retain
+as a string key. Deferred packs already arrive as views. Evicting a temporary
+`/tmp/veil-*.pck` unlinks the file and calls `ArrayBuffer.transfer(0)` so the
+backing store releases immediately instead of waiting for GC. Other writes retain
 their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
-pieces in Cache Storage (about 722 MiB initially for the bundled desktop cast) and falls back to HTTP if storage is
+pieces in Cache Storage (about 220 MiB permanent `index` plus 363 MiB evictable
+`lingzhou` at first visit for the bundled desktop cast) and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,
 keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
@@ -415,24 +425,33 @@ MSAA, resolution and mesh LOD settings stay in effect. Watch for extra
 fragment cost on immediate-mode GPUs when profiling other devices.
 
 For cities without distant block replacements, a horizontal visibility
-mask projects inset cross sections of the existing solid occluder boxes.
-The camera pass tests individual instances against the frustum and mask.
-It hides only static geometry with full bounds outside the view or behind
+mask projects inset cross sections of the existing solid occluder boxes
+and caches the 4-face cube horizon per camera position `(x, y, z)` so pure
+rotation runs only frustum plane checks. The camera pass tests city meshes,
+rigid prop instances and surrounding country chunks against the frustum and
+mask, hiding only static geometry with full bounds outside the view or behind
 covered bins. The original batch bounds preserve mesh detail. Shadow casters,
 doors, boats and wind-driven props remain independent. Run
 `node tools/web/visibility.test.mjs` for deterministic ray checks.
 
-The loading screen exercises the lead, a partner, a swing, light and impact
-variants. The particle pool keeps both shading modes live. Identical embedded
-face shaders share code while each face retains its own texture and uniform
-values. Monitor both boot time and first-hit stalls after changing the cast.
+The loading screen exercises the lead, a partner, a swing, light, impact, and
+dawn farmhouse variants. The particle pool keeps both shading modes live.
+Identical embedded face shaders share code while each face retains its own
+texture and uniform values. `people/blend_bake.gd` bakes constant figure and
+face blend shapes once into WeakRef-shared 0-blend-shape meshes, merges
+identical-material performer surfaces (`27 → 10` surfaces per character), and
+on `gl_compatibility` amortizes static pose baking on settled fallen bodies
+(1 part/frame) so motionless bodies run zero skinning or blend-shape passes
+until carried, searched, struck, LOD-changed or recast. Monitor both boot time
+and first-hit stalls after changing the cast.
 
 On Compatibility the shared street materials carry the camera fade flag.
 Loose props share overrides with the flag cleared, including when the
 same mesh also stands in the street. This avoids exhausting the renderer's
 instance uniform buffer. Lanterns use cube shadows on GLES because it
-rejects dual paraboloids. The full rigid prop batch owns its shadows even
-when changing quality. Its camera subset only draws colour.
+rejects dual paraboloids. Only shadow-casting rigid prop batches get a
+shadow-only sibling, and quality small-caster limits apply to that sibling
+while its camera subset only draws colour.
 
 ### Bundled cast study, 1 January 2027
 
@@ -595,3 +614,63 @@ hold (load 6.0): Finishing moves after reload 45.16 FPS, p95 30.8 ms, worst
 209.2 ms against 44.92, 30.7 and 180.1. Its campaign route: film 50.08 FPS,
 farmhouse 82.91 FPS with p95 20.1 ms, map 100 FPS, no error in the log, and
 the map shows "–" on the zoom button and in its help line.
+
+### Streamlining pass (`perf/neon-cuts`), 1 January 2027
+
+Three-way alternating comparison (Latin-square interleaved, `n = 3` per build
+per route, 27 runs total, zero `"timeout waiting for fence"`), Chrome 159 on
+the same shared 8 GB M2 Mac mini, 1280 × 720, default desktop BPTC settings,
+**vsync off** (`--disable-gpu-vsync --disable-frame-rate-limit`) so frames near
+the 100 Hz display boundary are not quantized to 10/20/30 ms. Machine load and
+swap across runs: Practice load 4.10–6.95, swap 3,684–4,849 MiB; Campaign load
+4.66–8.43, swap 3,675–5,113 MiB; Night market (`dusk.save`, calm 18:52, 10 s
+sample) load 3.95–10.26, swap 3,645–5,104 MiB. These are desktop Mac numbers;
+they do not measure a physical phone's GPU, RAM or thermal limits.
+
+| Measurement, median (range), n = 3 | `main` (`58294fc`) | `0ab3fa4` | `perf/neon-cuts` (`d665851`) |
+| --- | ---: | ---: | ---: |
+| Finishing moves combat, FPS | 43.75 (42.23–44.34) | 44.78 (44.57–45.61) | **65.64 (65.35–65.76)** |
+| Finishing moves combat, p50 / worst ms | 21.30 / 305.4 | 21.00 / 174.3 | **14.30 / 84.0** |
+| Finishing moves combat, frames ≥ 100 ms | 3 (3–9) | 2 (2–3) | **0 (0–0)** |
+| Steady combat (after 3 s), FPS | 42.43 (42.25–42.75) | 42.98 (42.69–43.75) | **62.84 (62.40–63.02)** |
+| Steady combat, p50 / worst ms | 22.00 / 166.4 | 22.00 / 130.5 | **15.00 / 70.1** |
+| Practice entry after reload, ms | 876 (592–1,182) | 583 (507–756) | 770 (753–984) |
+| Opening film, FPS | 50.08 (49.87–50.49) | 49.88 (49.87–49.95) | **71.46 (70.96–71.65)** |
+| Opening film, p50 / p95 ms | 19.80 / 32.30 | 19.90 / 31.60 | **14.20 / 15.80** |
+| Farmhouse, FPS | 92.97 (64.70–102.98)\* | 83.63 (50.11–86.99) | **100.29 (64.48–102.54)** |
+| Farmhouse, p50 / p95 ms | 9.80 / 16.30 | 10.60 / 18.60 | **8.80 / 16.50** |
+| Map, FPS (p50 ms) | 117.17 (8.20) | 124.10 (7.90) | **461.40 (2.10)** |
+| Night market (`dusk.save`), FPS | 38.70 (33.91–40.25)\* | 38.65 (36.98–41.27) | **42.85 (40.41–47.03)** |
+| Night market, p50 / p95 ms | 23.20 / 38.80 | 24.00 / 33.40 | **21.30 / 30.70** |
+| Warm reload to title, s (practice) | 24.17 (23.58–27.45) | 24.26 (21.95–26.80) | **18.46 (18.00–18.57)** |
+| Cold boot to title, s (practice / campaign / market) | 36.29 / 33.32 / 34.82 | 27.75 / 30.39 / 29.82 | **29.89 / 28.09 / 28.54** |
+| Browser / WebGL console errors | 3,266–9,472 | 0 | **0** |
+
+\*`main` (`58294fc`) threw thousands of `GL_INVALID_OPERATION` errors per run
+because WebGL 2 rejected dual-paraboloid omni shadows; `0ab3fa4` and
+`perf/neon-cuts` render full cube-map lamp shadows with zero errors.
+
+Single-run `--profile` diagnostics on `perf/neon-cuts` (`d665851`, `errors = 0`,
+`strange = 0`, `glError = 0`):
+
+- **Download & MEMFS:** Initial HTTP transfer **491.28 MB** (down from 596.54 MB
+  on `main` and 596.52 MB on `0ab3fa4`, **−105.2 MB / −17.6%**); permanent
+  `index.pck` held in MEMFS **219.8 MiB** decoded (down from 722.0 MiB, **−69.6%**);
+  Chrome backing storage at title / after practice **236.87 / 238.65 MiB** (down
+  from 1,488.75 / 723.17 MiB on `main` and 736.79 / 723.17 MiB on `0ab3fa4`,
+  **−67.0%** after practice); WASM linear memory after practice **322.44 MiB**
+  (down from 387.25 MiB, **−64.8 MiB**); after Lingzhou → Border → Capital → Lingzhou
+  travel, V8/browser JS heap **459 MiB** vs **892 MiB** on `0ab3fa4` (**−48.5%**).
+- **Draws & CPU:** Combat draws **739.5/frame** (vs 969 on `0ab3fa4`), `1280×720`
+  XFB+UI bucket **128.7** (vs 257, **−50%**), main-thread CPU **7.25 ms/frame**
+  (vs 10.01 ms, **−27.6%**). Opening film main-thread CPU **5.49 ms** (vs 6.99 ms).
+  Farmhouse main-thread CPU **5.08 ms** (vs 6.57 ms). Night market draws
+  **1,225.8/frame** (vs 1,375–1,391), `1280×720` XFB+UI **156.5** (vs 339, **−53.8%**).
+- **Lifecycle & resilience (`verify_lifecycle.mjs`):** Verified Title → Campaign
+  over throttled network, Save → page reload → Continue, Campaign → Practice
+  (Fighting) → Title → Continue, Lingzhou ↔ Border ↔ Capital travel (zero errors,
+  all packs verified byte-for-byte across 2,318 resources), and cut connection
+  (HTTP 503) during deferred `campaign` pack download: plain message (`"Could not
+  load Campaign equipment. Check your connection."`) + Retry appeared in 7.84 s,
+  and clicking Retry after restoring the connection completed cleanly with zero
+  post-retry errors.
