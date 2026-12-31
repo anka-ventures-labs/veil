@@ -1209,3 +1209,10 @@ Not there: fists against townspeople, and wounds that show.
 - **How verified:** `first_light` (630/0), `traveller` (94/0, 1872 frames, 8 spoken lines), `python3 tools/check_episodes.py`
   (6/6 OK), `python3 tools/install_opening_voices.py --check` (0/72 installed, 72 missing across all 7 scenes), and
   zero remaining references to deleted `ford_*`/`home_*` `.ogg` files. Remaining suites deferred to GitHub CI.
+
+### Plain-words editorial pass & character intro cards (`feat/plain-words`)
+
+- **What:**
+  - Added `game/story/cards.json` with 60 spoiler-free character intro cards (age and <= 4-word first-meeting role) covering every named character across all scenes, talks, and missions, matching exact speaker display names.
+- **Why:** Make every character's identity immediately readable on first appearance and replace cryptic historical/military wording across the entire game with plain spoken English.
+- **How verified:** Validated JSON structure and checked all 60 card names, family age math, and spoiler-free first-meeting roles against `docs/STORY.md`, `docs/PEOPLE.md`, `people/stock.gd`, and all story data files.
