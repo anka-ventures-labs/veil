@@ -14,6 +14,8 @@ Verified on the Mac mini with the private performers installed: `lipsync` 492/0,
 
 Known: Lan, Tian and Zhou have teeth and tongue in one small picture; they are plain from very near. The fitted heads have four upper teeth and no lower ones. The films were not made again: another branch still changes hands and poses.
 
+Review by the coordinator: all 455 changed phrases read; one leftover "granary" in `missions.json` changed to "grain store".
+
 ## 2026-12-31 — The timed mouths and the squad's new faces on one branch
 
 `feat/squad-faces` (1a4abc1, with main and the new menus) is merged into `feat/opening-lip-sync`. The only conflicts were in `.github/workflows/checks.yml` and here; both sides are kept. With the four private performers installed `lipsync` holds 470/0 and `palace`, not run before for the changes in `game_palace.gd`, 129/0.
