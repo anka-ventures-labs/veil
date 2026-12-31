@@ -136,8 +136,8 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 		game.crowd.fill()
 		await seconds(2.0)
 	game.state.missions = {"at": {r.id: i}, "done": [], "act": int(r.act), "told": int(r.act), "followed": r.id}
-	for f: String in _wants(r, i): game.story.apply(["fact " + f])
 	_before(r)
+	for f: String in _wants(r, i): game.story.apply(["fact " + f])
 	if name_=="curtain/ear":game.story.apply(["fact gallery.seated","clothes silk","wear silk"])
 	if name_=="steward/copies":game.missions.capital.entered("steward",s)
 	game.state.evidence = game.watch.strongroom(Vector3.ZERO)
@@ -382,8 +382,15 @@ func _talk(s: Dictionary, goal: Dictionary, way: Dictionary) -> bool:
 ## What earlier steps would have brought.
 func _wants(r: Dictionary, i: int) -> Array:
 	for j in i:
-		_had(r.steps[j])
-		for l: String in r.steps[j].get("then", []): if l.begins_with("fact "): game.story.apply([l])
+		var prev: Dictionary = r.steps[j]
+		_had(prev)
+		for l: String in prev.get("then", []): if l.begins_with("fact ") or l.begins_with("clothes "): game.story.apply([l])
+		if prev.get("use", []).size() == 1:
+			for l: String in prev.use[0].get("do", []): if l.begins_with("fact ") or l.begins_with("clothes "): game.story.apply([l])
+		for c: String in prev.get("done", []):
+			if c.begins_with("wears "):
+				var coat := c.get_slice(" ", 1)
+				game.story.apply(["clothes " + coat, "wear " + coat])
 	return ["has.rifle", "zhou.fed"]
 
 

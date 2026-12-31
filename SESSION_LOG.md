@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Carry single-use facts, clothes, and wears across steps in ways (night_tea)
+
+`tests/game_ways.gd`: `_wants()` only applied `done` facts/items/papers and `then` facts from earlier steps of the current mission. In `night_tea`, step `bundle`'s single `use` action runs `clothes servant` and `fact pot.linen` (required by `palace_guard`'s `when` in `game/winter.gd:19`), and step `dress` requires `done: ["wears servant"]` (required by `night_tea/pass` in `game/winter.gd:77`). Playing `night_tea` from step 0 in `PLACE=world` confirmed all four steps (`bundle`, `listen`, `dress`, `pass`) complete cleanly for a real player. Updated `_step()` to run `_before(r)` before `_wants(r, i)` and updated `_wants()` to apply `fact`/`clothes` from single-`use` `do` and `wears <outfit>` from earlier steps' `done`.
+
 ## 2026-12-31 — Filter conditional tell lines in ways _step (ledge/talk)
 
 `tests/game_ways.gd`: `ledge/talk` has `on: ["if !lan.dead: tell ledge"]`, the only conditional `tell` in `missions.json`. `_step()` only filtered `not l.begins_with("tell")`, so `tell ledge` slipped through, opened `cinema.play("ledge")` (`page = "scene"`), and froze `_physics_process` / `_sort_near()` while `_step()` checked offers at `(494.7, 38.8, -44.7)`. Playing `ledge` from step 0 in `PLACE=world` confirmed the real game works: after the cutscene ends, `Speak to Tian Lan` is offered on `farm_ledge` and the mission completes. Updated the filter to exclude `: tell ` as well.
