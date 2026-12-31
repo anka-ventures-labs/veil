@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Convert and install real voice recordings for the opening cutscenes.
+"""Convert and install real voice recordings for the opening and Act V cutscenes.
 
-Reads spoken line IDs from game/story/cutscenes.json (storm, found, wake),
-converts matching .wav/.mp3/.m4a files from an input folder into 32 kHz mono
-Ogg Vorbis (-18 LUFS) inside game/sets/lines/, updates shot durations in
-game/story/cutscenes.json and 30 fps lip-sync tracks in
-game/story/performances.json, and reports what is installed or missing.
+Reads spoken line IDs from game/story/cutscenes.json (storm, found, wake,
+last_carrier, five_seconds) and game/story/endings.json (end_weather_home,
+end_weather_stay), converts matching .wav/.mp3/.m4a files from an input folder
+into 32 kHz Ogg Vorbis (-18 LUFS) inside game/sets/lines/, updates shot
+durations in place (without re-serialising unrelated scenes) and 30 fps
+lip-sync tracks in game/story/performances.json, and reports what is installed
+or missing.
 
 Usage:
     python3 tools/install_opening_voices.py --check [recordings_dir]
@@ -14,6 +16,7 @@ Usage:
 import argparse
 import json
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -22,35 +25,50 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CUTSCENES_PATH = ROOT / "game/story/cutscenes.json"
+ENDINGS_PATH = ROOT / "game/story/endings.json"
 PERFORMANCES_PATH = ROOT / "game/story/performances.json"
 LINES_DIR = ROOT / "game/sets/lines"
-OPENING_SCENES = ("storm", "found", "wake")
+VOICE_SCENES = (
+    ("opening", CUTSCENES_PATH, ("storm", "found", "wake")),
+    ("act5", CUTSCENES_PATH, ("last_carrier", "five_seconds")),
+    ("act5", ENDINGS_PATH, ("end_weather_home", "end_weather_stay")),
+)
 AUDIO_EXTS = (".wav", ".mp3", ".m4a")
 TARGET_LUFS = -18.0
 DEFAULT_TAIL = 0.35
 MIN_SPEECH_SEC = 1.60
 
 
-def load_opening_lines(cutscenes: dict) -> list[dict]:
+def load_voice_lines() -> tuple[list[dict], list[str]]:
+    cache = {
+        CUTSCENES_PATH: json.loads(CUTSCENES_PATH.read_text(encoding="utf-8")),
+        ENDINGS_PATH: json.loads(ENDINGS_PATH.read_text(encoding="utf-8")),
+    }
     rows = []
-    for scene in OPENING_SCENES:
-        for idx, shot in enumerate(cutscenes[scene]["shots"]):
-            vid = shot.get("voice")
-            if not vid:
-                continue
-            speaker, text = shot["says"][0]
-            rows.append({
-                "scene": scene,
-                "shot_index": idx,
-                "beat": shot.get("beat", vid),
-                "id": vid,
-                "speaker": speaker,
-                "text": text,
-                "lead": float(shot.get("lead", 0.14)),
-                "time": float(shot["time"]),
-                "shot": shot,
-            })
-    return rows
+    scene_order = []
+    for group, path, scenes in VOICE_SCENES:
+        book = cache[path]
+        for scene in scenes:
+            scene_order.append(scene)
+            for idx, shot in enumerate(book[scene]["shots"]):
+                vid = shot.get("voice")
+                if not vid:
+                    continue
+                speaker, text = shot["says"][0]
+                rows.append({
+                    "group": group,
+                    "path": path,
+                    "scene": scene,
+                    "shot_index": idx,
+                    "beat": shot.get("beat", vid),
+                    "id": vid,
+                    "speaker": speaker,
+                    "text": text,
+                    "lead": float(shot.get("lead", 0.14)),
+                    "time": float(shot["time"]),
+                    "shot": shot,
+                })
+    return rows, scene_order
 
 
 def find_recordings(folder: Path) -> dict[str, Path]:
@@ -58,11 +76,8 @@ def find_recordings(folder: Path) -> dict[str, Path]:
     for p in sorted(folder.iterdir()):
         if not p.is_file():
             continue
-        ext = p.suffix.lower()
-        if ext in AUDIO_EXTS:
-            stem = p.stem
-            if stem not in found:
-                found[stem] = p
+        if p.suffix.lower() in AUDIO_EXTS and p.stem not in found:
+            found[p.stem] = p
     return found
 
 
@@ -130,22 +145,68 @@ def extract_lipsync(ogg_path: Path, dur: float) -> list:
     return [round(dur, 3), jaw, rnd]
 
 
-def save_cutscenes(cutscenes: dict) -> None:
-    lines = ["{"]
-    keys = list(cutscenes.keys())
-    for i, k in enumerate(keys):
-        comma = "," if i < len(keys) - 1 else ""
-        lines.append(
-            f'{json.dumps(k, ensure_ascii=False)}:'
-            f'{json.dumps(cutscenes[k], ensure_ascii=False, separators=(",", ":"))}{comma}'
-        )
-    lines.append("}")
-    CUTSCENES_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _update_shot_time_in_place(path: Path, voice_id: str, new_time: float, new_insert_at: float | None) -> None:
+    """Edit only the target shot's time (and optional insert.at) in place."""
+    raw = path.read_text(encoding="utf-8")
+    token = f'"voice":"{voice_id}"'
+    pos = raw.find(token)
+    if pos < 0:
+        raise ValueError(f"{voice_id} not found in {path}")
+    # Find enclosing shot object boundaries on the same line.
+    line_start = raw.rfind("\n", 0, pos) + 1
+    line_end = raw.find("\n", pos)
+    if line_end < 0:
+        line_end = len(raw)
+    line = raw[line_start:line_end]
+    rel = pos - line_start
+    depth = 0
+    shot_start = rel
+    while shot_start > 0:
+        ch = line[shot_start]
+        if ch == "}":
+            depth += 1
+        elif ch == "{":
+            if depth == 0:
+                break
+            depth -= 1
+        shot_start -= 1
+    depth = 0
+    shot_end = rel
+    while shot_end < len(line):
+        ch = line[shot_end]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            if depth == 0:
+                shot_end += 1
+                break
+            depth -= 1
+        shot_end += 1
+    shot_str = line[shot_start:shot_end]
+    updated, count = re.subn(r'"time":[0-9.]+', f'"time":{new_time}', shot_str, count=1)
+    if count != 1:
+        raise ValueError(f"could not update time for {voice_id} in {path}")
+    if new_insert_at is not None:
+        updated, _ = re.subn(r'("insert":\{"at":)[0-9.]+', rf'\g<1>{new_insert_at}', updated, count=1)
+    new_raw = raw[:line_start] + line[:shot_start] + updated + line[shot_end:] + raw[line_end:]
+    json.loads(new_raw)
+    path.write_text(new_raw, encoding="utf-8")
+
+
+def _update_performance_in_place(voice_id: str, track: list) -> None:
+    raw = PERFORMANCES_PATH.read_text(encoding="utf-8")
+    track_json = json.dumps(track, separators=(",", ":"))
+    pat = re.compile(r'"' + re.escape(voice_id) + r'":\[[0-9.]+,\[[0-9,]+\],\[[0-9,]+\]\]')
+    new_raw, count = pat.subn(f'"{voice_id}":{track_json}', raw, count=1)
+    if count != 1:
+        new_raw = raw[:-1] + f',"{voice_id}":{track_json}}}'
+    json.loads(new_raw)
+    PERFORMANCES_PATH.write_text(new_raw, encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Install or check real opening voice recordings for Veil of the Mandate."
+        description="Install or check real voice recordings (opening + Act V) for Veil of the Mandate."
     )
     parser.add_argument(
         "folder", nargs="?", type=Path,
@@ -163,8 +224,7 @@ def main() -> int:
         print(f"ERROR: folder not found: {args.folder}", file=sys.stderr)
         return 2
 
-    cutscenes = json.loads(CUTSCENES_PATH.read_text(encoding="utf-8"))
-    rows = load_opening_lines(cutscenes)
+    rows, scene_order = load_voice_lines()
     expected_ids = {r["id"] for r in rows}
     sources = find_recordings(args.folder) if args.folder else {}
     unmatched = sorted(set(sources) - expected_ids)
@@ -176,13 +236,15 @@ def main() -> int:
             r for r in rows
             if not (LINES_DIR / f"{r['id']}.ogg").is_file() and r["id"] not in sources
         ]
-        print(f"Opening voice lines: {len(rows)} total")
+        opening_n = sum(1 for r in rows if r["group"] == "opening")
+        act5_n = sum(1 for r in rows if r["group"] == "act5")
+        print(f"Voice lines: {len(rows)} total (opening: {opening_n}, Act V: {act5_n})")
         print(f"  Installed in game/sets/lines/: {len(installed)}/{len(rows)}")
         if args.folder:
             print(f"  Ready in {args.folder}: {len(ready)}/{len(rows)}")
         if missing:
             print(f"  Missing ({len(missing)}):")
-            for scene in OPENING_SCENES:
+            for scene in scene_order:
                 ids = [r["id"] for r in missing if r["scene"] == scene]
                 if ids:
                     print(f"    {scene} ({len(ids)}): {', '.join(ids)}")
@@ -197,7 +259,6 @@ def main() -> int:
             print(f"ERROR: {tool} not found on PATH", file=sys.stderr)
             return 2
 
-    performances = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8"))
     installed_now = []
     for r in rows:
         src = sources.get(r["id"])
@@ -205,27 +266,21 @@ def main() -> int:
             continue
         dst = LINES_DIR / f"{r['id']}.ogg"
         dur = convert_to_ogg(src, dst)
-        performances[r["id"]] = extract_lipsync(dst, dur)
+        _update_performance_in_place(r["id"], extract_lipsync(dst, dur))
         shot = r["shot"]
         lead = float(shot.get("lead", 0.14))
         new_time = round(max(lead + dur + DEFAULT_TAIL, lead + MIN_SPEECH_SEC + 0.2), 3)
-        # Preserve sound cues and visor reveal thresholds.
         for sfx in shot.get("sound", []):
             new_time = max(new_time, round(float(sfx[0]) + 0.25, 3))
         if r["beat"] == "cake":
             new_time = max(new_time, 2.60)
+        new_insert_at = None
         if "insert" in shot and r["beat"] != "cake":
             ins = float(shot["insert"]["at"])
             if ins >= new_time - 0.25:
-                shot["insert"]["at"] = round(max(0.25, new_time * 0.52), 3)
-        shot["time"] = new_time
+                new_insert_at = round(max(0.25, new_time * 0.52), 3)
+        _update_shot_time_in_place(r["path"], r["id"], new_time, new_insert_at)
         installed_now.append((r["id"], dur, new_time))
-
-    if installed_now:
-        save_cutscenes(cutscenes)
-        PERFORMANCES_PATH.write_text(
-            json.dumps(performances, separators=(",", ":")), encoding="utf-8"
-        )
 
     missing = [r["id"] for r in rows if not (LINES_DIR / f"{r['id']}.ogg").is_file()]
     print(f"Installed {len(installed_now)} recording(s) into game/sets/lines/.")

@@ -1,25 +1,27 @@
-# Opening Voice Sheet (`storm`, `found`, `wake`)
+# Voice Sheet — Opening & Act V Finale (`storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`)
 
-This sheet lists every spoken line in the three opening cutscenes of *Veil of the Mandate* in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
+This sheet lists every spoken line in *Veil of the Mandate* (47 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 72 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
 
 ## Recording & Installation Workflow
 
 - **File naming:** Save one file per line named `<id>.wav`, `<id>.mp3`, or `<id>.m4a` (matching the `ID` column below).
-- **Recording specs:** Clean, dry room (minimal reverb), mono preferred, 44.1 kHz or 48 kHz WAV/FLAC/M4A/MP3. Leave ~0.1–0.2 s of clean room silence at the start and end; do not hard-clip shouts.
+- **Recording specs:** Clean, dry room (minimal reverb), mono preferred, 44.1 kHz or 48 kHz WAV/FLAC/M4A/MP3. Leave ~0.1–0.2 s of clean room silence at the start and end; do not hard-clip shouts. For Dolan's radio lines in `last_carrier` and `five_seconds`, record clean (any radio-filter EQ can be applied in post or left crisp).
 - **Installing into the game:** Put your recordings in a folder and run:
   ```bash
   python3 tools/install_opening_voices.py --check path/to/recordings
   python3 tools/install_opening_voices.py path/to/recordings
   ```
-  The script normalizes loudness (`-18 LUFS`), converts to 32 kHz mono Ogg Vorbis in `game/sets/lines/<id>.ogg`, updates shot lengths in `game/story/cutscenes.json`, regenerates 30 fps lip-sync tracks in `game/story/performances.json`, and reports any missing lines. `game/sets/first_light.gd` automatically plays any installed `.ogg` with no code change.
+  The script normalizes loudness (`-18 LUFS`), converts to 32 kHz Ogg Vorbis in `game/sets/lines/<id>.ogg`, updates shot lengths in place in `game/story/cutscenes.json` and `game/story/endings.json`, regenerates 30 fps lip-sync tracks in `game/story/performances.json`, and reports any missing lines across both the opening and Act V. `game/sets/first_light.gd` and `game/sets/last_call.gd` automatically play any installed `.ogg` with no code change.
 
-## Cast Guide
+## Cast Guide (Consistent Across Opening & Act V)
+
+Keep the exact same voice actor, age, accent, and vocal colour for `me` (Eli Tang) and `dolan` (Captain Dolan) across both the opening (`storm`, `wake`) and Act V (`last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`).
 
 | Tag | Character | Age | Accent / Voice | Character Note |
 |---|---|---|---|---|
-| `me` | Sgt. Eli Tang | Early 30s | General American (Chinese-American, grew up hearing Chinese at home) | Calm, observant, dry; rarely wastes words. |
+| `me` | Sgt. Eli Tang | Early 30s | General American (Chinese-American, grew up hearing Chinese at home) | Calm, observant, dry; rarely wastes words. In Act V he has lived through a full winter—quieter, steadier, carrying the weight of the people he saved. |
 | `owens` | Sgt. Danny Owens | Early 30s | Warm American (Midwest / Southwest) | Driver, easy laugh, doting dad to 4-year-old Grace. |
-| `dolan` | Capt. Dolan | Early 40s | Crisp General American | Team lead; steady authority that snaps tight when things go wrong. |
+| `dolan` | Capt. Dolan | Early 40s | Crisp General American | Team lead; steady authority that snaps tight when things go wrong. In Act V only minutes have passed for him—relieved, urgently grounding Eli, then quietly rocked when he learns about Danny. |
 | `vega` | Cpl. Maya Vega | Late 20s / early 30s | American (El Paso / Southwest) | Squad medic; sharp, understated warmth, quick under pressure. |
 | `pike` | Spc. R. Pike | Late 20s | American (working-class / slightly raspy) | Demolitions; dry humour, restless hands. |
 | `lan` | Tian Lan | 26 | Natural English (slight warmth, rural northern poise — never caricatured) | Practical, stubborn, tender underneath; misses her brother at the northern wall. |
@@ -99,6 +101,67 @@ Context: Early morning by a straw-fed hearth. Warm firelight, steaming millet po
 | 45 | `name` | `zhou` (Zhou) | What's your name, nephew? | 1.7 s | Mid-50s, warm, dry smile in the voice—adopting the cover story on the spot as she lifts the porridge bowl. |
 | 46 | `name2` | `me` (Eli) | Tang. Eli Tang. | 1.6 s | Early 30s, General American, quiet, grounded, accepting their kindness. |
 | 47 | `breakfast` | `zhou` (Zhou) | Well, Eli Tang. Eat some millet before you try to explain the rest. | 4.6 s | Mid-50s, warm, wry, hospitable—offering the steaming bowl. Ends the opening on domestic warmth and earned mystery. |
+
+---
+
+## Scene 4 (Act V): `last_carrier` (Radio Breaking Through the Static — 4 Lines)
+
+Context: Months later, back in Stone Ford as the copper wind returns. Eli's PRC radio crackles to life on `EMER 1` with Captain Dolan answering the question Eli asked back in Act I (*"Who put the phone in the fridge?"*). Same voices as `storm`—Dolan is speaking over radio static from just moments after the storm hit.
+
+| # | ID | Speaker | Exact Words | Target Length | Delivery Note |
+|---|---|---|---|---|---|
+| 48 | `ford_grace` | `dolan` (Dolan · Radio) | Grace. | 1.6 s | Early 40s, crisp General American, soft relief cutting through radio hiss—answering Eli's identity-check question plainly and steadily. |
+| 49 | `ford_cake` | `dolan` (Dolan · Radio) | It was Grace, Eli. She wanted him to see his piece of cake. | 4.1 s | Early 40s, crisp General American, warm, steady reassurance over the net—proving it's really Dolan on the other end. Medium radio volume. |
+| 50 | `ford_captain` | `me` (Eli) | Captain. | 1.6 s | Early 30s, General American, breath caught—months of winter releasing in one quiet, stunned word into the handset. |
+| 51 | `ford_heard` | `dolan` (Dolan · Radio) | I’m here. I heard your question. Why’d you cut out? | 3.5 s | Early 40s, crisp General American, alert team-lead cadence—relieved to hear Eli, mildly puzzled why transmission dropped five seconds earlier. |
+
+---
+
+## Scene 5 (Act V): `five_seconds` (Farm Gate Radio Exchange — 9 Lines)
+
+Context: Morning at Stone Ford's farm gate (`hour 8.3`). Eli stands in the cold wind holding the handset while Dolan sits in the stalled Humvee on the desert highway—where only seconds have elapsed since Eli's mountain radio call. Quiet, eerie, intimate.
+
+| # | ID | Speaker | Exact Words | Target Length | Delivery Note |
+|---|---|---|---|---|---|
+| 52 | `ford_mountain` | `me` (Eli) | I was on the mountain when I asked you that. | 3.1 s | Early 30s, General American, quiet disbelief—low, steady voice into the handset, still wrapping his head around the gap in time. |
+| 53 | `ford_city` | `me` (Eli) | I hadn’t even been to the city yet. | 2.5 s | Early 30s, General American, hushed, reflective—an entire winter of people and choices compressed into a single plain sentence. |
+| 54 | `ford_five` | `dolan` (Dolan · Radio) | Eli, you asked me five seconds ago. | 2.5 s | Early 40s, crisp General American, bewildered concern—firm, grounding, thinking Eli may be concussed. |
+| 55 | `ford_sight` | `me` (Eli) | What can you see, sir? | 1.6 s | Early 30s, General American, calm and focused—checking what's on the other side of the copper haze. Quiet outdoor handset level. |
+| 56 | `ford_farm` | `dolan` (Dolan · Radio) | There’s a farmhouse in the middle of the road. | 3.2 s | Early 40s, crisp General American, startled quiet—peering through thinning dust at something that shouldn't exist on a desert highway. |
+| 57 | `ford_figure` | `dolan` (Dolan · Radio) | Someone’s standing at the gate. | 2.2 s | Early 40s, crisp General American, hushed, squinting forward into the haze—recognition dawning. |
+| 58 | `ford_here` | `me` (Eli) | That’s me. | 1.6 s | Early 30s, General American, quiet, level, completely present. Low volume into the handset. |
+| 59 | `ford_see` | `dolan` (Dolan · Radio) | I can see you. | 1.6 s | Early 40s, crisp General American, relieved exhale—quiet, warm, certain. |
+| 60 | `ford_follow` | `dolan` (Dolan · Radio) | Walk out into the field. Just follow my voice. | 3.2 s | Early 40s, crisp General American, steady, gentle command—guiding his man home through the clearing storm. |
+
+---
+
+## Scene 6 (Act V — Home Ending): `end_weather_home` (Back Inside Chalk Two's Truck — 8 Lines)
+
+Context: Eli chose to walk back through the storm. He is sitting in the rear seat of the stalled Humvee again beside Dolan; the driver's seat is empty. Outside, the dust is finally clearing. Same voices and cabin intimacy as `storm`, but hushed and heavy with grief and nineteen minutes vs. a whole winter.
+
+| # | ID | Speaker | Exact Words | Target Length | Delivery Note |
+|---|---|---|---|---|---|
+| 61 | `home_check_in` | `dolan` (Dolan) | Eli, look at me. Are you hit? | 2.1 s | Early 40s, crisp General American, urgent but controlled—turned back from the passenger seat checking Eli over in the dim cabin. Medium volume. |
+| 62 | `home_elapsed` | `me` (Eli) | How long was I gone? | 1.6 s | Early 30s, General American, quiet, slightly hoarse—testing the weight of the moment, low volume. |
+| 63 | `home_minutes` | `dolan` (Dolan) | Nineteen minutes. I heard you on the radio. | 3.1 s | Early 40s, crisp General American, baffled relief—still holding the handset, watching Eli closely. |
+| 64 | `home_missing` | `dolan` (Dolan) | Where’s Danny? Did you see him? | 2.2 s | Early 40s, crisp General American, voice tightening—glancing at the empty driver's seat, bracing for the answer. |
+| 65 | `home_buried` | `me` (Eli) | He’s buried at Stone Ford. | 1.9 s | Early 30s, General American, quiet, plain, no drama—letting the truth sit cleanly in the silence. |
+| 66 | `home_ford` | `dolan` (Dolan) | Where’s Stone Ford? | 1.6 s | Early 40s, crisp General American, hushed, off-balance—trying to place a name that isn't on any map he knows. |
+| 67 | `home_promise` | `me` (Eli) | I promised I’d tell his little girl. | 2.5 s | Early 30s, General American, quiet, steady resolve—eyes on Grace's crayon drawing still clipped to the sun visor. |
+| 68 | `home_visit` | `me` (Eli) | Will you come with me? | 1.6 s | Early 30s, General American, soft, vulnerable—quietest line of the scene. Dolan answers with a single silent nod. |
+
+---
+
+## Scene 7 (Act V — Stay Ending): `end_weather_stay` (Cloud Mountain Hermitage — 4 Lines)
+
+Context: Eli chose to stay in Stone Ford. Early morning (`hour 7.45`) on the ridge overlooking the valley. Cold wind in the grass. Eli keys his radio one last time to give Dolan closure for Grace before letting the storm close.
+
+| # | ID | Speaker | Exact Words | Target Length | Delivery Note |
+|---|---|---|---|---|---|
+| 69 | `ford_found` | `me` (Eli) | Captain, this is Tang. I found Owens. | 2.6 s | Early 30s, General American, calm, clear radio discipline softened by grief—speaking into the handset on a cold ridge. |
+| 70 | `ford_girl` | `me` (Eli) | Tell his little girl we look after him here. | 3.1 s | Early 30s, General American, warm, steady, deeply sincere—"we" includes Lan and the Tians. |
+| 71 | `ford_stay` | `me` (Eli) | I’m staying, sir. | 1.6 s | Early 30s, General American, quiet peace, zero hesitation—his mind is made up. |
+| 72 | `ford_out` | `me` (Eli) | Tang out. | 1.6 s | Early 30s, General American, crisp, gentle finality—lowers the handset and watches the valley. |
 
 ---
 

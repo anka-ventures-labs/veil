@@ -976,3 +976,27 @@ Not there: fists against townspeople, and wounds that show.
   (120/0), `act3` (65/0), `act4` (134/0), `python3 tools/check_episodes.py` (6/6 OK), `python3 tools/install_opening_voices.py --check`
   (0/47 installed, 47 missing reported cleanly) plus a temporary ffmpeg conversion smoke test, and repo-wide grep audits.
   Remaining suites (`endings`, `campaign`, `border`, `palace`, `saves`) deferred for GitHub CI per coordinator instruction.
+
+### Act V synthetic voices silenced & unified voice sheet/installer
+
+- **What:** Silenced all 25 Act V synthetic speech clips (`17` `ford_*.ogg` + `8` `home_*.ogg` and their `.ogg.import`
+  sidecars, `50` files total) in `game/sets/lines/`, keeping all `12` SFX/ambient beds (`bowl`, `buckle`, `crossing`,
+  `diesel`, `fall`, `field`, `halt`, `hum`, `keys`, `radio`, `rustle`, `toll`) untouched.
+  - Added the same existence guard in `game/sets/last_call.gd` `say()` as `game/sets/first_light.gd`, so real Act V
+    recordings dropped into `game/sets/lines/` play automatically without code changes.
+  - Audited all 25 Act V lines (`last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`) for canon fit
+    with the new opening (no old beats remained), updated their shot durations in place in `game/story/cutscenes.json`,
+    `game/story/endings.json`, and `game/story/episodes.json` (14–15 chars/s, >= 1.6 s speech + breath, no JSON
+    re-serialisation), and updated their 25 lip-sync entries in place in `game/story/performances.json`.
+  - Extended `docs/OPENING_VOICE_SHEET.md` and `tools/install_opening_voices.py` to cover all 72 spoken lines (47 opening
+    + 25 Act V) with consistent character voice direction and in-place JSON duration updates.
+  - Audited the full repo for any other synthetic speech: `sound/town.bin` holds 86 real Mozilla Common Voice (CC0)
+    Mandarin clips + Freesound crowd ambience; `game/cues.gd` `_stand_in("voice")` is only a fallback when `town.bin`
+    is absent; `game/sets/field_radio.gd` is static noise only. Zero synthetic TTS speech remains anywhere.
+  - Updated `tests/game_traveller.gd` and `tests/game_palace.gd` to verify silent playback, timings, and lip-sync when
+    Act V `.ogg` files are absent (and real clip lengths once installed).
+- **Why:** Eliminate the remaining synthetic TTS voice lines in Act V so the whole game follows one consistent
+  silent-until-recorded rule and one voice sheet/installer.
+- **How verified:** `first_light` (630/0), `traveller` (94/0, 1872 frames, 8 spoken lines), `python3 tools/check_episodes.py`
+  (6/6 OK), `python3 tools/install_opening_voices.py --check` (0/72 installed, 72 missing across all 7 scenes), and
+  zero remaining references to deleted `ford_*`/`home_*` `.ogg` files. Remaining suites deferred to GitHub CI.

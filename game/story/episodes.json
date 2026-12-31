@@ -62,11 +62,7 @@
         "thunder"
       ],
       "voiced_audio_refs": [
-        "bowl.ogg",
-        "ford_farm.ogg",
-        "ford_mountain.ogg",
-        "ford_captain.ogg",
-        "ford_stay.ogg"
+        "bowl.ogg"
       ],
       "jump_ins": [
         {
