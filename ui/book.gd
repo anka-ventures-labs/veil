@@ -64,6 +64,9 @@ var _draw_fq := ""
 var _draw_ftyping := false
 ## The paper that is chosen, on the leaf of papers.
 var art: Control = Artifact.new()
+## Names waiting for a place on the map, and what no name may be written over.
+var _names: Array[Dictionary] = []
+var _taken: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -558,12 +561,12 @@ func _city(f: Rect2) -> void:
 		if out: continue
 		if state.found.has(p.ward): draw_colored_polygon(pts, p.hue)
 		else: draw_polyline(pts, p.hue_dim, 1.0)
+	_names.clear()
+	_taken.assign([Rect2(c.end.x - 48, c.position.y + 6, 42, 80), Rect2(c.position + Vector2(6, 6), Vector2(24, 24))])
+	if game.travel.anywhere(): _taken.append(Rect2(c.end.x - 164, c.end.y - 50, 158, 44))
 	_marks(c, s, orig)
-	var quiet: Array = game.world.site.chart.quiet
-	var label_rect := c.grow(-30)
-	for d: Dictionary in game.world.plan.districts:
-		var at_ := orig + Vector2((d.box[0] + d.box[2]) * 0.5, d.box[1] + 9.0) * s
-		if not d.name in quiet and label_rect.has_point(at_): txt(at_, d.name, 15, Color(PAPER, 1.0 if state.found.has(d.name) else 0.75), BOLD, 1, true)
+	_wards(c, s, orig)
+	_write_names(c)
 	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
 	_zooms = [[Rect2(c.end.x - 44, c.position.y + 10, 34, 34), 1.4], [Rect2(c.end.x - 44, c.position.y + 48, 34, 34), 1.0 / 1.4]]
 	for i in 2:
@@ -583,6 +586,64 @@ func _city(f: Rect2) -> void:
 	txt(right.position + Vector2(14, 25), (words + ("|" if fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else "")) if seeking else "Search the map    ( / )", 16, PAPER if seeking else MUTE, BOLD)
 	if seeking: _found(right.position + Vector2(0, 46), right.size.x, c.end.y)
 	else: _choices(right.position + Vector2(0, 50), right.size.x)
+
+
+## A name for something on the map. Lower numbers choose first; `spot` is how
+## far round its sign a name must keep, and a ward's name, which has no sign,
+## stands on the middle of its place instead of beside it.
+func _name(rank: float, at_: Vector2, s: String, size_: float, c: Color, font: Font = SANS, spot := 9.0) -> void:
+	_names.append({"rank": rank, "at": at_, "text": s, "size": size_, "ink": c, "font": font, "spot": spot})
+
+
+## A sign that a name may not cover.
+func _sign(at_: Vector2, r: float) -> void:
+	_taken.append(Rect2(at_ - Vector2(r, r), Vector2(r, r) * 2.0))
+
+
+## The wards, the wide before the narrow. One that is laid out in more boxes
+## than one is named once, in the box that shows most; one that is much narrower
+## on the page than its name waits until he looks closer.
+func _wards(c: Rect2, s: float, orig: Vector2) -> void:
+	var quiet: Array = game.world.site.chart.quiet
+	var most := {}
+	for d: Dictionary in game.world.plan.districts:
+		if d.name in quiet: continue
+		var box := Rect2(orig + Vector2(d.box[0], d.box[1]) * s, Vector2(d.box[2] - d.box[0], d.box[3] - d.box[1]) * s)
+		var seen := box.intersection(c)
+		if seen.get_area() > most.get(d.name, {"seen": Rect2()}).seen.get_area(): most[d.name] = {"box": box, "seen": seen}
+	for name_: String in most:
+		var box: Rect2 = most[name_].box
+		var at_ := Vector2(box.get_center().x, box.position.y + 9.0 * s)
+		if box.size.x * 1.9 < width(name_, 15, BOLD) or not c.grow(-14).has_point(at_): continue
+		_name(4.0 - minf(0.9, box.get_area() / 1e7), at_, name_, 15, Color(PAPER, 1.0 if game.state.found.has(name_) else 0.75), BOLD, 0.0)
+
+
+## Each name where it fits: beside its sign, or on the other side, or over or
+## under it. Where there is no room the sign stands alone, and a name that is on
+## the map already is not written again.
+func _write_names(c: Rect2) -> void:
+	_names.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank < b.rank)
+	var room := c.grow(-5)
+	var said := {}
+	for n: Dictionary in _names:
+		if said.has(n.text): continue
+		var font: Font = n.font
+		var w := width(n.text, n.size, font)
+		var up := font.get_ascent(pt(n.size)) * 0.82
+		var high := up + 4.0
+		var spot: float = n.spot
+		var tries: Array[Vector2] = []
+		if spot <= 0.0: for dy: float in [0.0, high, -high, high * 2.0]: tries.append(Vector2(-w * 0.5, dy))
+		else: tries.assign([Vector2(spot, up * 0.5), Vector2(-spot - w, up * 0.5), Vector2(-w * 0.5, spot + up), Vector2(-w * 0.5, -spot - 3.0)])
+		for way: Vector2 in tries:
+			var from: Vector2 = n.at + way
+			if spot <= 0.0: from.x = clampf(from.x, room.position.x, maxf(room.position.x, room.end.x - w))
+			var box := Rect2(from - Vector2(2, up + 1), Vector2(w + 4, high + 2))
+			if not room.encloses(box) or _taken.any(func(b: Rect2) -> bool: return b.intersects(box)): continue
+			_taken.append(box)
+			said[n.text] = true
+			txt(from, n.text, n.size, n.ink, font, 0, true)
+			break
 
 
 func _found(p: Vector2, wide: float, most: float) -> void:
@@ -629,7 +690,8 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			var q := Vector2(orig.x + closet.x * scale_, orig.y + closet.z * scale_)
 			if inner.has_point(q):
 				house(q, 7.5)
-				txt(q + Vector2(10, 5), "Su Yin's safehouse", 12, JADE, BOLD, 0, true)
+				_sign(q, 7.0)
+				_name(2.0, q, "Su Yin's safehouse", 12, JADE, BOLD, 10.0)
 	for i in boxes.size():
 		if state.stashes.has(i) or not state.found.has("chest %d" % i): continue
 		var p: Vector3 = boxes[i].at
@@ -648,7 +710,9 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		if state.base == i or (state.base < 0 and state.found.has("hideout %d" % i)):
 			var p: Vector3 = shelters[i].at
 			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
-			if inner.has_point(q): diamond(q, 6, JADE, state.base >= 0)
+			if inner.has_point(q):
+				_sign(q, 6.0)
+				diamond(q, 6, JADE, state.base >= 0)
 	var ids := _ids()
 	for i in ids.size():
 		if ids[i] == "hideout": continue
@@ -664,6 +728,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 		var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
 		if inner.has_point(q):
 			draw_circle(q, 10, Color("27735b") if is_trader else Color("ab3927"))
+			_sign(q, 10.0)
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
 			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
 	for m: Dictionary in game.marks.of("perch"):
@@ -672,7 +737,8 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			var q := Vector2(orig.x + p.x * scale_, orig.y + p.z * scale_)
 			if inner.has_point(q):
 				draw_polyline(PackedVector2Array([q + Vector2(-6, 5), q + Vector2(0, -6), q + Vector2(6, 5)]), GOLD, 2.0, true)
-				txt(q + Vector2(9, 5), m.name, 12, PAPER, SANS, 0, true)
+				_sign(q, 6.0)
+				if zoom >= 0.7: _name(7.0, q, m.name, 12, PAPER, SANS, 9.0)
 	for id: String in ["farm_house", "hermitage", "hamlet", "levy_post", "ferry", "roadside_shrine", "graves"]:
 		var p: Dictionary = game.world.place(id)
 		if not p.is_empty() and state.found.has("place " + id):
@@ -681,7 +747,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			if inner.has_point(q):
 				draw_circle(q, 3, JADE)
 				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
-				txt(q + Vector2(8, 5), label, 12, PAPER, SANS, 0, true)
+				_name(5.0, q, label, 12, PAPER, SANS, 8.0)
 	var in_town: bool = game.zones.inside(game.world.site.inside, game.player.global_position, 18.0)
 	var entered_city: bool = in_town or _city_spots() or game.missions.act() >= 2
 	if not entered_city:
@@ -704,26 +770,30 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			draw_circle(q, 8.0, Color(INK, 0.94))
 			draw_arc(q, 8.0, 0.0, TAU, 24, col, 1.8, true)
 			txt(q + Vector2(0.0, 4.5), svc[2], 12.0, col, BOLD, 1)
-			txt(q + Vector2(11.0, 4.5), svc[1], 12.0, col, BOLD, 0, true)
+			_sign(q, 8.0)
+			if zoom >= 0.45: _name(4.5, q, svc[1], 12.0, col, BOLD, 11.0)
 	for y: Dictionary in game.riding.stables():
 		if y.found:
 			var q := Vector2(orig.x + y.at.x * scale_, orig.y + y.at.z * scale_)
 			if inner.has_point(q):
 				horseshoe(q, 7.0, PAPER)
-				txt(q + Vector2(12, 5), y.name, 12, PAPER, SANS, 0, true)
+				_sign(q, 9.0)
+				if zoom >= 0.45: _name(6.0, q, y.name, 12, PAPER, SANS, 12.0)
 	var mine: Node3D = game.riding.fav()
 	if mine and mine != game.riding.on:
 		var mp := mine.global_position
 		var q := Vector2(orig.x + mp.x * scale_, orig.y + mp.z * scale_)
 		if inner.has_point(q):
 			horseshoe(q - Vector2(0, 14), 8.0, JADE)
-			txt(q + Vector2(12, -9), mine.title, 13, JADE, BOLD, 0, true)
+			_sign(q - Vector2(0, 14), 10.0)
+			_name(3.0, q - Vector2(0, 14), mine.title, 13, JADE, BOLD, 12.0)
 	if game.travel.anywhere():
 		for s: Dictionary in game.travel.stops():
 			var q := Vector2(orig.x + s.at.x * scale_, orig.y + s.at.z * scale_)
 			if inner.has_point(q):
 				draw_circle(q, 9, INK)
 				draw_circle(q, 7.5, GOLD)
+				_sign(q, 8.0)
 				txt(q + Vector2(0, 5), "T", 13, INK, BOLD, 1)
 	var way: PackedVector3Array = game.guide.route
 	for i in range(1, way.size()):
@@ -739,7 +809,8 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			draw_circle(q, 8, INK)
 			draw_circle(q, 6.5, JADE)
 			draw_arc(q, 11, 0, TAU, 24, GOLD, 1.6, true)
-			txt(q + Vector2(13, 5), comp.title, 13, JADE, BOLD, 0, true)
+			_sign(q, 10.0)
+			_name(1.0, q, comp.title, 13, JADE, BOLD, 13.0)
 	var to: Dictionary = game.guide.target()
 	if game.missions.two_roads():
 		for opt: Dictionary in game.missions.options("weather"):
@@ -749,16 +820,19 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			if inner.has_point(q):
 				diamond(q, 12, INK, true)
 				diamond(q, 9, GOLD, true)
-				txt(q + Vector2(13, 4), label, 14, GOLD, BOLD, 0, true)
+				_sign(q, 10.0)
+				_name(0.0, q, label, 14, GOLD, BOLD, 13.0)
 	if not to.is_empty() and not (game.missions.two_roads() and to.kind=="mission" and game.missions.followed().get("id","")=="weather"):
 		var q := Vector2(orig.x + to.at.x * scale_, orig.y + to.at.z * scale_)
 		if inner.has_point(q):
 			diamond(q, 12, INK, true)
 			diamond(q, 9, GOLD, true)
-			txt(q + Vector2(15, 5), to.name if to.name else "Mission", 14, GOLD, BOLD, 0, true)
+			_sign(q, 10.0)
+			_name(0.0, q, to.name if to.name else "Mission", 14, GOLD, BOLD, 15.0)
 	var me: Vector3 = game.player.global_position
 	var q := orig + Vector2(me.x, me.z) * scale_
 	if c.has_point(q):
+		_sign(q, 10.0)
 		draw_set_transform(q, -game.player.yaw)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -12), Vector2(8, 9), Vector2(0, 5), Vector2(-8, 9)]), Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
@@ -800,19 +874,44 @@ func _choices(p: Vector2, wide: float) -> void:
 	else: words = "A site to build on. For cover, use / and search for a barrel or hay."
 	# Whoever is at home in another place is not to be looked for here.
 	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name
-	passage(Vector2(p.x, y), words, wide, 16, PAPER)
-	var key := y + 96
-	for row: Array in [["Hiding place", Color("8fe0c2")], ["Chest", GOLD], ["War drum", RED], ["Ladder", PAPER], ["Shelter / Safehouse", JADE], ["Tea / Inn / Food", Color("e5be6b")]]:
-		if row[0] == "Hiding place": hideaway(Vector2(p.x + 6, key), 5.0)
-		elif row[0] == "Shelter / Safehouse": diamond(Vector2(p.x + 6, key), 5.5, JADE, true)
-		elif row[0] == "Tea / Inn / Food":
-			var lp := Vector2(p.x + 6, key)
-			draw_circle(lp, 6.5, Color(INK, 0.94))
-			draw_arc(lp, 6.5, 0.0, TAU, 20, row[1], 1.6, true)
-			txt(lp + Vector2(0.0, 4.0), "T", 12.0, row[1], BOLD, 1)
-		else: draw_circle(Vector2(p.x + 6, key), 4, row[1])
-		txt(Vector2(p.x + 20, key + 5), row[0], 13, MUTE, BOLD)
-		key += 21
+	y += maxf(passage(Vector2(p.x, y), words, wide, 16, PAPER) + 22.0, 62.0)
+	_legend(Vector2(p.x, y), wide)
+
+
+## Every sign on the map as it is drawn there, in two columns.
+func _legend(p: Vector2, wide: float) -> void:
+	var rows := ["Mission", "Target", "Companion", "Trader", "Guard, alert", "Stable", "Travel stop", "Lookout", "Shelter / Safehouse", "Tea / Inn / Food", "Hiding place", "Chest", "War drum", "Ladder"]
+	var half := ceili(rows.size() * 0.5)
+	var step := pt(13) + 9.0
+	for i in rows.size():
+		var q := p + Vector2(8.0 + (wide * 0.5 if i >= half else 0.0), i % half * step + 6.0)
+		match i:
+			0:
+				diamond(q, 7.5, GOLD, true)
+			1, 3:
+				draw_circle(q, 8.0, Color("ab3927") if i == 1 else Color("27735b"))
+				txt(q + Vector2(0, 4), "1", 11, PAPER, BOLD, 1)
+			2:
+				draw_circle(q, 5.0, JADE)
+				draw_arc(q, 7.5, 0, TAU, 24, GOLD, 1.5, true)
+			4:
+				draw_circle(q - Vector2(4, 0), 2.8, Color("e8ebe6"))
+				draw_circle(q + Vector2(4, 0), 2.8, RED)
+			5: horseshoe(q, 5.0, PAPER)
+			6:
+				draw_circle(q, 7.0, GOLD)
+				txt(q + Vector2(0, 4), "T", 12, INK, BOLD, 1)
+			7: draw_polyline(PackedVector2Array([q + Vector2(-5, 4), q + Vector2(0, -5), q + Vector2(5, 4)]), GOLD, 2.0, true)
+			8: diamond(q, 5.5, JADE, true)
+			9:
+				draw_circle(q, 7.0, Color(INK, 0.94))
+				draw_arc(q, 7.0, 0.0, TAU, 20, Color("e5be6b"), 1.6, true)
+				txt(q + Vector2(0, 4), "T", 12, Color("e5be6b"), BOLD, 1)
+			10: hideaway(q, 5.0)
+			11: draw_rect(Rect2(q - Vector2(4, 3.2), Vector2(8, 6.4)), GOLD)
+			12: draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
+			13: draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
+		txt(q + Vector2(16, 5), rows[i], 13, MUTE, BOLD)
 
 
 ## Act by Act, the one he is in first. In each: under way, the story before what

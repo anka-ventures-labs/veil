@@ -50,3 +50,61 @@ static func crown(source: ArrayMesh, style: String) -> ArrayMesh:
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	fitted[key] = result
 	return result
+
+
+# What shows of a man's own hair under a headcloth: clipped short over the
+# nape, round the ears and down to the sideburns. Grown out of his own scalp,
+# in the frame of the Head bone, and sunk into it along the hairline and again
+# where the cloth is wound.
+static func nape(head: ArrayMesh, local: Transform3D) -> ArrayMesh:
+	var key := [head, "nape"]
+	if fitted.has(key): return fitted[key]
+	var arr := head.surface_get_arrays(0)
+	var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var tris: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var added := {}
+	var out := PackedVector3Array()
+	var out_n := PackedVector3Array()
+	var dyes := PackedColorArray()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 92
+	for i in points.size():
+		var v := local * points[i]
+		if v.y < -.01 or v.y > .158: continue
+		var behind := 1.0 - smoothstep(-.034, .006, v.z)
+		# Low on the nape, up over the ear, down again before it.
+		var border := lerpf(.096, .020, behind) + .044 * smoothstep(.046, .079, v.z)
+		border -= .034 * (1.0 - smoothstep(.006, .021, absf(v.z - .040)))
+		border += .003 * sin(v.x * 310.0) + rng.randf_range(-.002, .002)
+		var above := v.y - border
+		if above < -.012: continue
+		var normal: Vector3 = (local.basis * normals[i]).normalized()
+		var grown := smoothstep(-.008, .024, above) * (1.0 - smoothstep(.118, .150, v.y))
+		var part := (v.x + .129 * (v.y - .1)) * .5 + v.z * .047
+		var lock := sin(part * 726.0) * .56 + sin(part * 1398.0 + .8) * .32
+		var noise := rng.randf_range(-.44, .46)
+		added[i] = out.size()
+		out.append(v + normal * (lerpf(-.0035, .0052, grown) + .0007 * (noise + lock) * grown))
+		out_n.append((normal + Vector3((noise + lock) * .18, 0.0, noise * .18)).normalized())
+		dyes.append(Color("1d1612").lerp(Color("3f2e24"), clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear())
+	var index := PackedInt32Array()
+	for i in range(0, tris.size(), 3):
+		if added.has(tris[i]) and added.has(tris[i + 1]) and added.has(tris[i + 2]):
+			for k in 3: index.append(added[tris[i + k]])
+	var result := ArrayMesh.new()
+	if not index.is_empty():
+		var made := []
+		made.resize(Mesh.ARRAY_MAX)
+		made[Mesh.ARRAY_VERTEX] = out
+		made[Mesh.ARRAY_NORMAL] = out_n
+		made[Mesh.ARRAY_COLOR] = dyes
+		made[Mesh.ARRAY_INDEX] = index
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
+		var hair := StandardMaterial3D.new()
+		hair.vertex_color_use_as_albedo = true
+		hair.roughness = .72
+		hair.metallic_specular = .32
+		result.surface_set_material(0, hair)
+	fitted[key] = result
+	return result

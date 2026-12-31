@@ -50,6 +50,8 @@ var _centre := Vector3.ZERO
 var _pan := Vector3.ZERO
 var _follow_through := Vector3.ZERO
 var _market_lens := false
+var _fill: OmniLight3D
+var _filled := 0.0
 var _lights := preload("res://people/v25/light.gd").new()
 var _stage := preload("res://people/v25/camera.gd").new()
 var _framed: Node3D
@@ -87,6 +89,63 @@ func contact(at: Vector3, impulse: Vector3, force: float, finish := false) -> vo
 
 func showing_finish() -> bool:
 	return _finish and _age < 0.75
+
+
+## After dark a street lantern leaves faces black on the side one sees. A soft
+## light the strength of a candle at arm's length stands a little beside the
+## lens, for the player and whoever he is with; walls and paving take none of it.
+func _night_fill(p: Node3D, who: Node3D, dt: float) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var dark: float = game.world.night if game.world.get("night") != null else 0.0
+	var on: bool = _third and game.glass_up == 0 and not p.hidden and dark > 0.05
+	var want := smoothstep(0.1, 0.7, dark) * (1.0 - smoothstep(0.0, 0.5, _fighting)) if on else 0.0
+	_filled = move_toward(_filled, want, dt * 2.0)
+	if _filled <= 0.001:
+		if _fill: _fill.hide()
+		return
+	if not _fill:
+		_fill = OmniLight3D.new()
+		_fill.light_cull_mask = preload("res://people/v25/light.gd").ACTOR_LAYER
+		_fill.light_color = Color("ffd2a6")
+		_fill.omni_range = 5.0
+		_fill.omni_attenuation = 0.7
+		_fill.light_specular = 0.12
+		_fill.light_indirect_energy = 0.0
+		_fill.light_volumetric_fog_energy = 0.0
+		_fill.shadow_enabled = false
+		_fill.top_level = true
+		add_child(_fill)
+	if who == null:
+		for g: Node3D in game.around(p.global_position, 3.4):
+			if g.get("person") and is_instance_valid(g.person):
+				g.person.filmed()
+				if who == null or g.global_position.distance_squared_to(p.global_position) < who.global_position.distance_squared_to(p.global_position): who = g
+	elif who.get("person") and is_instance_valid(who.person): who.person.filmed()
+	p.person.filmed()
+	var face: Vector3 = p.eye()
+	if who: face = who.eye() if game.page == "talk" else face.lerp(who.eye(), 0.5)
+	var back := global_basis.z * Vector3(1, 0, 1)
+	back = back.normalized() if back.length() > 0.05 else Vector3.BACK
+	_fill.show()
+	_fill.global_position = face + back * 1.55 + back.cross(Vector3.UP) * 0.75 + Vector3.UP * 0.35
+	_fill.light_energy = _filled * (0.54 if game.page == "talk" else 0.42)
+
+
+## Whatever hangs over the street gives way to the lens, and in a fight to the
+## line from it to the player. Through his own eye, a scope or a film nothing does.
+func _part_props(p: Node3D) -> void:
+	var how := 0.0
+	if _third and game.glass_up == 0: how = 1.0 + smoothstep(0.0, 0.6, _fighting)
+	var middle: Vector3 = p.person.limb("Pelvis") + Vector3.UP * 0.25
+	RenderingServer.global_shader_parameter_set("veil_part", Vector4(middle.x, middle.y, middle.z, how))
+
+
+func _process(_dt: float) -> void:
+	if current: return
+	# A film brings its own light and its own lens.
+	RenderingServer.global_shader_parameter_set("veil_part", Vector4.ZERO)
+	_filled = 0.0
+	if _fill: _fill.hide()
 
 
 func reset_beat() -> void:
@@ -388,6 +447,8 @@ func tick(dt: float) -> void:
 	_light(p)
 	game.rifle.held.follow(dt, head())
 	if game.world.has_method("part_trunks"): game.world.part_trunks(1.1 if _third else 0.0)
+	_part_props(p)
+	_night_fill(p, null, dt)
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
 	var from := global_position
 	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
@@ -557,6 +618,8 @@ func _converse(p: Node3D, who: Node3D, dt: float) -> void:
 	var ease_ := 1.0 - exp(-7.0 * dt)
 	global_position = global_position.lerp(from, ease_)
 	global_basis = global_basis.orthonormalized().slerp(Basis.looking_at(mark - from), ease_)
+	_part_props(p)
+	_night_fill(p, who, dt)
 	_fov = lerpf(_fov, 34.0, ease_)
 	fov = _fov
 	p.person.visible = true

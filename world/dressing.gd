@@ -63,10 +63,12 @@ func build(list: Array) -> void:
 		holder.transform = at.translated_local(Props.solid_offset(name))
 		bodies[where].add_child(holder)
 	for key: Array in runs: _run(key[1], runs[key])
+	var hung := Materials.dress(preload("res://props/cord.gdshader")) if not cords.is_empty() else null
 	for cell: Vector2i in cords:
 		var cord := MeshInstance3D.new()
 		cord.mesh = (cords[cell] as SurfaceTool).commit()
-		cord.material_override = Materials.surface()
+		cord.material_override = hung
+		cord.set_instance_shader_parameter("street", 1.0)
 		cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cord.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		cord.visibility_range_end = 70.0 + CELL * 0.5
@@ -103,6 +105,7 @@ func _run(name: String, all: Array) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
+	node.set_instance_shader_parameter("street", 1.0)
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = 0.35
 	var row: Dictionary = Props.table()[name]

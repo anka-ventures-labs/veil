@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 // Ink on silk or paper: hanging scrolls, screens, written sheets, notices.
 // One atlas, art/props/prints_albedo.webp. UV in the atlas, UV2 metres.
+#include "res://props/part.gdshaderinc"
 #include "res://world/surface.gdshaderinc"
 uniform sampler2D prints : source_color, filter_linear_mipmap_anisotropic;
 global uniform vec4 veil_wind;
@@ -15,6 +16,7 @@ void vertex() {
 }
 
 void fragment() {
+	PART
 	vec3 ink = texture(prints, UV).rgb;
 	vec4 weave = texture(surface_relief, vec3(UV2 * 6.0, 15.0));
 	float broad = surface_cloud(UV2 * 3.0);

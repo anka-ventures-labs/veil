@@ -98,12 +98,23 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 
 ## Keep the medic's chin out of the collar as she checks the GPS.
 ## A rolled cuff exposes the fingers around the bowl and at Tang's pulse.
-static func cuffs(p:Node3D,rolled:bool) -> void:
+## Sleeves `pushed` up to the middle of the forearm: Lan has come from the
+## field, and her hand has to be seen at the collar of a man on his back.
+static func cuffs(p:Node3D,rolled:bool,pushed:=false) -> void:
 	var coat:MeshInstance3D=p._near[0]
 	var a:=coat.mesh.surface_get_arrays(0)
+	if pushed:
+		var bind:Skin=coat.skin
+		var at:={}
+		for i in bind.get_bind_count():at[bind.get_bind_bone(i) if bind.get_bind_bone(i)>=0 else p._bones.find_bone(bind.get_bind_name(i))]=[i,bind.get_bind_pose(i).affine_inverse().origin]
+		for s:String in ["L","R"]:
+			var row:=[]
+			for part:String in [s+" UpperArm",s+" Forearm","Sleeve "+s,"Cuff "+s]:row.append(at[p._bones.find_bone(part)])
+			var wrist:Vector3=at[p._bones.find_bone(s+" Hand")][1]
+			preload("res://people/v25/tailor.gd").gather(a,row[1][1],wrist,row.map(func(r:Array)->int:return r[0]),.58,.070,.055)
 	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var dye:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
-	for i in v.size():
+	for i in (0 if pushed else v.size()):
 		var at:=v[i]
 		if rolled:
 			if roundi(dye[i].x)!=16 or absf(at.x)<.17 or at.y<.61 or at.y>1.14:continue

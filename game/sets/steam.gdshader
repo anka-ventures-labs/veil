@@ -3,6 +3,9 @@ render_mode cull_disabled,depth_draw_never,unshaded,fog_disabled,shadows_disable
 // Vapour off the bowl, lit from behind by the window. It lies on the surface
 // first, then goes up in sheets that fold over one another and thin out.
 uniform float clock;
+// Share of the usual density, and of the height it climbs to.
+uniform float thick = 1.;
+uniform float rise = 1.;
 
 float chance(vec2 p){
 	vec3 v=fract(vec3(p.xyx)*.1031);
@@ -33,7 +36,7 @@ void fragment(){
 	float wide=.052+.10*h;
 	float sway=.035*h*sin(clock*.7+h*4.);
 	float body=exp(-pow((x-sway)/wide,2.));
-	float strength=smoothstep(.0,.09,h)*pow(1.-smoothstep(.1,1.,h),1.35);
-	ALBEDO=mix(vec3(1.,.90,.76),vec3(.92,.95,1.),h);
+	float strength=smoothstep(.0,.09,h)*pow(1.-smoothstep(.1,1.,h/rise),1.35)*thick;
+	ALBEDO=mix(vec3(1.,.90,.76),vec3(.95,.93,.90),h);
 	ALPHA=clamp(.24*strength*body*sheet,0.,.5);
 }

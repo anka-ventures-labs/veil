@@ -220,6 +220,10 @@ func shove() -> void:
 	var edge := Flight.edge_drop(game, origin, way, 2.4)
 	whom.staggered = 2.4
 	whom._shove = way * 7.0
+	if not edge.is_empty():
+		# Towards the opening, which may be a step along the wall.
+		var gate: Vector3 = (edge.gate - origin) * Vector3(1, 0, 1)
+		whom._shove = gate.normalized() * 7.0 if gate.length() > 0.12 else Vector3.ZERO
 	if edge.is_empty():
 		whom._know(p.global_position)
 		whom.spot()
@@ -228,8 +232,8 @@ func shove() -> void:
 	var on: Vector3 = origin + way * 2.2
 	var delay := 0.22
 	if not edge.is_empty():
-		var dist := float(edge.wall_dist) if float(edge.wall_dist) >= 0.0 else 1.4
-		delay = clampf(dist / 7.0, 0.08, 0.28)
+		# The foot arrives, he is driven to the wall, and goes over it.
+		delay = clampf(((edge.gate - origin) * Vector3(1, 0, 1)).length() / 7.0, 0.08, 0.22)
 	elif wall:
 		delay = clampf(chest.distance_to(wall.position) / 7.0, 0.05, 0.4)
 	game.get_tree().create_timer(delay).timeout.connect(func() -> void:

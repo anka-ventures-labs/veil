@@ -43,5 +43,6 @@ mesh_lod/lod_change/threshold_pixels=2.0
 [shader_globals]
 anka_cloud_clock={"type": "float", "value": 0.0}
 veil_night={"type": "float", "value": 0.0}
+veil_part={"type": "vec4", "value": Vector4(0, 0, 0, 0)}
 veil_wet={"type": "float", "value": 0.0}
 veil_wind={"type": "vec4", "value": Vector4(0.8, 0.0, 0.35, 1.5)}

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://props/part.gdshaderinc"
 #include "res://props/made.gdshaderinc"
 
 void vertex() {
@@ -6,6 +7,7 @@ void vertex() {
 }
 
 void fragment() {
+	PART
 	Surface s = made_read(UV, UV2, COLOR, FRONT_FACING);
 	ALBEDO = min(s.albedo, vec3(0.92));
 	ROUGHNESS = s.roughness;

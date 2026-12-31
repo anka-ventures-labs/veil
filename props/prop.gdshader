@@ -1,5 +1,6 @@
 shader_type spatial;
 // A scanned prop: two textures of its own.
+#include "res://props/part.gdshaderinc"
 #include "res://addons/anka_world/environment/field.gdshaderinc"
 
 // rgb colour, a metallic
@@ -33,6 +34,7 @@ void vertex() {
 }
 
 void fragment() {
+	PART
 	vec4 a = texture(albedo_map, UV);
 	vec4 r = texture(relief_map, UV);
 	vec3 n = normalize(facing);

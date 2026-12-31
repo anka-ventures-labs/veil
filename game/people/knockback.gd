@@ -111,19 +111,64 @@ static func lane(who: Node3D, way: Vector3, travel: float) -> Dictionary:
 	return {"distance": stop, "wall": wall, "low": low, "partner": partner}
 
 
+## How far to either side of the push an opening is looked for, and how often.
+## Battlements stand two metres apart with half a metre between them.
+const SIDEWAYS := 1.4
+const SIDE_STEP := 0.1
+## Half of the opening a body needs, and the hips over the ground and the sill.
+const SHOULDERS := 0.2
+const HIPS := 0.95
+const OVER_SILL := 0.36
+
+
 ## Detect a drop (> 2.2 m) past an open edge or waist-high parapet/railing/kerb.
-## Rejects full-height solid walls (blocked at y + 1.55).
+## Rejects full-height solid walls (blocked at y + 1.55). A push against a
+## merlon is steered to the nearest embrasure beside it, straight out of the wall.
 static func edge_drop(game: Node3D, origin: Vector3, way: Vector3, reach := 2.4) -> Dictionary:
 	var dir := (way * FLAT).normalized()
 	if dir.length_squared() < 0.01: return {}
+	var straight := _over_at(game, origin, dir, 0.0, reach)
+	# Whatever stands in the way at the shins is the wall itself, not the side
+	# of a merlon. A slanting push goes out square to it.
+	var foot: Dictionary = game.ray(origin + Vector3.UP * 0.3, origin + Vector3.UP * 0.3 + dir * reach, 1)
+	var out := dir
+	if not foot.is_empty() and absf(foot.normal.y) < 0.35:
+		var square: Vector3 = (-foot.normal * FLAT).normalized()
+		if square.dot(dir) > 0.5: out = square
+	if not straight.is_empty() and (foot.is_empty() or _fits(game, origin, dir, straight)): return straight
+	if foot.is_empty(): return {}
+	var right := out.cross(Vector3.UP)
+	var waist := origin + Vector3.UP * 1.0
+	for i in range(0, roundi(SIDEWAYS / SIDE_STEP) + 1):
+		for hand: float in ([0.0] if i == 0 else [1.0, -1.0]):
+			var side := hand * i * SIDE_STEP
+			if side != 0.0 and not game.clear(waist, waist + right * side): continue
+			var found := _over_at(game, origin, out, side, reach)
+			if not found.is_empty() and _fits(game, origin + right * side, out, found): return found
+	return straight
+
+
+## Room for both shoulders over the sill.
+static func _fits(game: Node3D, from: Vector3, dir: Vector3, info: Dictionary) -> bool:
+	var right := dir.cross(Vector3.UP)
+	var far: float = maxf(float(info.wall_dist), 0.0) + 1.1
+	for height: float in [1.25, 1.55]:
+		for hand: float in [-SHOULDERS, SHOULDERS]:
+			var at := from + Vector3.UP * height + right * hand
+			if not game.clear(at, at + dir * far): return false
+	return true
+
+
+static func _over_at(game: Node3D, from: Vector3, dir: Vector3, side: float, reach: float) -> Dictionary:
+	var origin := from + dir.cross(Vector3.UP) * side
 	var top_from := origin + Vector3(0.0, 1.55, 0.0)
 	if not game.clear(top_from, top_from + dir * (reach + 0.4)): return {}
 	var wall_dist := -1.0
 	for h: float in [1.05, 0.90, 0.30]:
-		var from := origin + Vector3(0.0, h, 0.0)
-		var hit: Dictionary = game.ray(from, from + dir * reach, 1)
+		var low := origin + Vector3(0.0, h, 0.0)
+		var hit: Dictionary = game.ray(low, low + dir * reach, 1)
 		if not hit.is_empty():
-			var d: float = from.distance_to(hit.position)
+			var d: float = low.distance_to(hit.position)
 			if wall_dist < 0.0 or d < wall_dist: wall_dist = d
 	var samples: Array[float] = []
 	if wall_dist >= 0.0:
@@ -144,33 +189,113 @@ static func edge_drop(game: Node3D, origin: Vector3, way: Vector3, reach := 2.4)
 			best_pos = over_pos
 			best_ground = ground.position
 	if best_drop <= 2.2: return {}
+	# The top of the sill, where his hips have to pass.
+	var lip := origin + dir * maxf(wall_dist, 0.0)
+	if wall_dist >= 0.0:
+		var inside := lip + dir * 0.2
+		var sill: Dictionary = game.ray(inside + Vector3.UP * 1.5, inside, 1)
+		if not sill.is_empty(): lip = sill.position
 	return {
 		"over": Vector3(best_pos.x, origin.y + 0.35, best_pos.z),
 		"ground": best_ground,
 		"drop": best_drop,
 		"wall_dist": wall_dist,
+		"out": dir,
+		"lip": lip,
+		"gate": origin + dir * maxf(0.0, wall_dist - RADIUS),
 	}
 
 
-## Vault a pushed or thrown person cleanly over a parapet/ledge so the fall kills
-## or knocks them out and the settled body lands at the foot of the wall.
-static func launch_over(game: Node3D, whom: Node3D, way: Vector3, info: Dictionary) -> void:
-	if not is_instance_valid(whom) or not whom.up(): return
-	var dir := (way * FLAT).normalized()
+## A pushed or thrown person goes over the parapet in one arc of a quarter to a
+## third of a second: along the wall to the opening, hips over the sill, head
+## first down the other side. There the body is let go with the speed and the
+## turn it has, and the fall kills him or knocks him out.
+static func launch_over(game: Node3D, whom: Node3D, _way: Vector3, info: Dictionary) -> void:
+	if not is_instance_valid(whom) or not whom.up() or whom.has_meta("vaulting"): return
+	if whom.is_in_group("watch"): whom.stun(1.2)
+	whom.set_meta("vaulting", true)
+	var start: Vector3 = whom.global_position
 	var over: Vector3 = info.over
+	var gate: Vector3 = info.gate
+	gate.y = start.y
+	var first := (gate - start).length()
+	# Already past it, or against the wall.
+	if first < 0.05 or (gate - start).dot(info.out) < -0.05 and first < 0.4:
+		gate = start
+		first = 0.0
+	var second := ((over - gate) * FLAT).length()
+	var whole := first + second
+	var top := maxf(info.lip.y + OVER_SILL, start.y + HIPS + 0.1)
+	var pass_ := clampf((first + ((info.lip - gate) * FLAT).length()) / whole, 0.2, 0.8)
+	var curve := _arc(HIPS + start.y, pass_, top, info.lip.y - 0.15)
+	var long := clampf(whole / 7.0, 0.25, 0.35)
+	var rest: Transform3D = whom.person.transform
+	var state := {"over": false}
+	game.cues.play("takedown", start)
+	var step := func(u: float) -> void:
+		if state.over or not is_instance_valid(whom): return
+		if not whom.up():
+			# Shot out of the air. He still comes down on the far side.
+			state.over = true
+			whom.person.transform = rest
+			whom.remove_meta("vaulting")
+			if game.player.carrying != whom: whom.laid(info.ground)
+			return
+		var along := u * whole
+		var at := Vector3.ZERO
+		# Three points of the bent path make a turn of its corner.
+		for k: Array in [[-0.12, 0.25], [0.0, 0.5], [0.12, 0.25]]:
+			var s := clampf(along + k[0] * sin(PI * u), 0.0, whole)
+			at += (start.lerp(gate, s / first) if s < first else gate.lerp(Vector3(over.x, gate.y, over.z), (s - first) / second)) * float(k[1])
+		at.y = curve.x + curve.y * u + curve.z * u * u
+		whom.jump_to(at - Vector3.UP * HIPS)
+		var turn := Basis(Vector3.UP.cross(info.out).normalized(), 2.5 * smoothstep(0.0, 1.15, u))
+		var hip := Vector3.UP * HIPS
+		var there: Transform3D = whom.global_transform * rest
+		there = Transform3D(turn, at) * Transform3D(Basis.IDENTITY, -hip - whom.global_position) * there
+		whom.person.transform = whom.global_transform.affine_inverse() * there
+		if u >= 1.0:
+			state.over = true
+			whom.remove_meta("vaulting")
+			_let_go(game, whom, info, rest, clampf(whole / long, 2.0, 3.6), (curve.y + 2.0 * curve.z) / long)
+	var tween: Tween = whom.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(step, 0.0, 1.0, long)
+
+
+## Height by the share of the way gone: a parabola from the hips, over the
+## sill at `at`, to `end`.
+static func _arc(begin: float, at: float, top: float, end: float) -> Vector3:
+	var c := ((top - begin) / at - (end - begin)) / (at - 1.0)
+	return Vector3(begin, end - begin - c, c)
+
+
+static func _let_go(game: Node3D, whom: Node3D, info: Dictionary, rest: Transform3D, speed: float, sink: float) -> void:
+	var dir: Vector3 = info.out
 	var ground: Vector3 = info.ground
 	var drop := float(info.drop)
-	whom.jump_to(over)
-	game.cues.play("takedown", over)
+	var push := dir * 2.4 + Vector3.UP * 0.5
 	game.watch.noise(ground, 14.0, "struggle", whom)
-	if drop > game.reach.DEADLY: game.killed(whom, dir * 2.6 + Vector3(0.0, 0.8, 0.0), "fall")
-	else: game.knocked(whom, dir * 2.2 + Vector3(0.0, 0.8, 0.0))
-	if DisplayServer.get_name() == "headless" or whom.person._tumble == null:
-		whom.person._tumble = null
-		whom.person._still = true
+	if drop > game.reach.DEADLY: game.killed(whom, push, "fall")
+	else: game.knocked(whom, push)
+	if not is_instance_valid(whom): return
+	var person: Node3D = whom.person
+	person.transform = rest
+	if whom.up(): return
+	if DisplayServer.get_name() == "headless" or person._tumble == null:
+		person._tumble = null
+		person._still = true
 		whom.laid(ground)
 		game.cues.play("body_fall", ground)
 		return
+	# The points of the body go on along the arc and round the hips.
+	var fall = person._tumble
+	var axis := Vector3.UP.cross(dir).normalized()
+	var on := dir * speed + Vector3.UP * clampf(sink, -4.5, -1.0)
+	fall.support = null
+	fall.drift = on
+	for i in fall.at.size(): fall.was[i] = fall.at[i] - (on + axis.cross(fall.at[i] - fall.at[0]) * 4.2) * fall.STEP
+	fall.pose(person._bones, person._world())
+	if person._flow: person._flow.capture_fall()
 	var fall_time := clampf(sqrt(2.0 * maxf(drop, 1.0) / 9.8) + 0.35, 0.5, 2.2)
 	game.get_tree().create_timer(fall_time).timeout.connect(func() -> void:
 		if not is_instance_valid(whom) or whom.up() or game.player.carrying == whom: return

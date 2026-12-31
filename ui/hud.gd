@@ -887,7 +887,7 @@ func _draw() -> void:
 		if not lesson.row.is_empty() and lesson.row.id in ["look","walk"] and game.settings.of("lessons"):
 			var wide := minf(size.x - 96., rich_wide(lesson.row.text, 16))
 			rich(Vector2(centre.x - wide * .5, size.y - 91.), lesson.row.text, wide + 8., 16, PAPER)
-		_notice(centre)
+		_notice(centre, false)
 		_lines(centre, false)
 		return
 	var prev_boxes := boxes
@@ -1317,13 +1317,24 @@ func _ward_name() -> void:
 
 
 ## What has happened, in a line or two under whatever else stands at the top.
-func _notice(mid: Vector2) -> void:
+func _notice(mid: Vector2, beside := true) -> void:
 	if game.notices.is_empty(): return
 	var n: Dictionary = game.notices[0]
 	var a := clampf(n.left * 2.0, 0.0, 1.0)
 	var room := _aisle() - 40.0
 	var w := minf(width(n.text, 16, BOLD) + 2.0, room)
 	var high := passage_high(n.text, w, 16, BOLD)
+	# The lesson at the left has its place already. What is said goes beside it,
+	# in more lines if need be, and under it where even that leaves no room.
+	var card := _lesson_box() if beside else Rect2()
+	if card.has_area() and card.grow(12.0).intersects(Rect2(mid.x - w * 0.5 - 20.0, _slot, w + 40.0, high + 12.0)):
+		var from := card.end.x + 14.0
+		var clear := mid.x + _aisle() * 0.5 - from - 40.0
+		if clear >= 260.0:
+			w = minf(w, clear)
+			high = passage_high(n.text, w, 16, BOLD)
+			mid.x = maxf(mid.x, from + 20.0 + w * 0.5)
+		else: _slot = card.end.y + 14.0
 	draw_rect(Rect2(mid.x - w * 0.5 - 20.0, _slot, w + 40.0, high + 12.0), Color(INK, 0.82 * a))
 	draw_multiline_string(BOLD, Vector2(mid.x - w * 0.5, _slot + 6.0 + BOLD.get_ascent(pt(16))), n.text, HORIZONTAL_ALIGNMENT_CENTER, w, pt(16), -1, Color(GOLD, a))
 	_slot += high + 22.0
@@ -1560,14 +1571,22 @@ func _teaches() -> bool:
 	return game.lessons.row.get("id", "") in FOR_FIGHT or not game.fight.hot()
 
 
+## Where the lesson stands. Nothing while there is none.
+func _lesson_box() -> Rect2:
+	if game.lessons.row.is_empty() or game.player.gone or not _teaches(): return Rect2()
+	var wide := _grown(372.0)
+	return Rect2(40, 118, wide, rich_high(game.lessons.row.text, wide - 40, 20) + 32)
+
+
 ## One thing to learn, with its keys, at the top left.
 func _lesson() -> void:
 	var l: RefCounted = game.lessons
-	if l.row.is_empty() or game.player.gone or not _teaches(): return
+	var card := _lesson_box()
+	if not card.has_area(): return
 	var a := clampf(l.age / 0.3, 0.0, 1.0) * (1.0 if l.over < 0.0 else clampf(l.over / 0.4, 0.0, 1.0))
-	var wide := _grown(372.0)
-	var at := Vector2(40, 118)
-	var high := rich_high(l.row.text, wide - 40, 20) + 32
+	var at := card.position
+	var wide := card.size.x
+	var high := card.size.y
 	var done: bool = l.over >= 0.0
 	draw_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
 	draw_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))

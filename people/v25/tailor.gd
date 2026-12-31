@@ -206,3 +206,46 @@ static func _fit(a:Array, quilt:bool) -> void:
 	a[Mesh.ARRAY_VERTEX]=v
 	a[Mesh.ARRAY_BONES]=ids
 	a[Mesh.ARRAY_WEIGHTS]=w
+
+
+# Take a hanging sleeve in to the forearm, gathered into a band. `mine` is
+# upper arm, forearm, sleeve and cuff by their number in the clothes' skin.
+# `stop` is how far down the forearm the sleeve ends.
+static func gather(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, stop := .90, wide := .074, tight := .049) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var ids: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var long := elbow.distance_to(wrist)
+	var along := (wrist - elbow) / long
+	var across := Vector3.UP.cross(along).normalized()
+	var other := along.cross(across)
+	var from := stop - .22
+	for i in v.size():
+		var arm := .0
+		for j in 4:
+			if ids[i * 4 + j] in mine: arm += w[i * 4 + j]
+		if arm < .3: continue
+		# Nothing swings: what hung from the wrist lies on the forearm.
+		for j in 4:
+			if ids[i * 4 + j] in [mine[2], mine[3]]: ids[i * 4 + j] = mine[1]
+		var t := (v[i] - elbow).dot(along)
+		var much := smoothstep(-.10, .05, t) * smoothstep(.3, .8, arm)
+		if much <= .0: continue
+		var out := v[i] - elbow - along * t
+		var r := out.length()
+		out /= maxf(r, .0001)
+		var u := clampf(t / long, .0, 1.0)
+		var room := lerpf(wide, tight, smoothstep(.0, stop - .05, u))
+		# Full above the band, which is flat.
+		room *= 1.0 + .16 * smoothstep(from - .18, from, u) * (1.0 - smoothstep(from + .02, from + .08, u))
+		var pleat := 1.0 + .045 * sin(atan2(out.dot(across), out.dot(other)) * 9.0) * (1.0 - smoothstep(from, from + .06, u))
+		var near := room * .62
+		if r > near: r = near + (room * pleat - near) * (1.0 - exp(-(r - near) / (room - near)))
+		if t > long * stop: t = long * stop + .03 * (1.0 - exp(-(t - long * stop) / .10))
+		v[i] = v[i].lerp(elbow + along * t + out * r, much)
+		n[i] = n[i].lerp(out if n[i].dot(out) >= .0 else -out, .75 * much).normalized()
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_BONES] = ids
+	a[Mesh.ARRAY_WEIGHTS] = w

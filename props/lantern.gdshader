@@ -8,6 +8,7 @@ render_mode cull_disabled;
 // Paper has UV2.x = 100. There UV is (ribs round, 0 bottom to 1 top), UV2.y
 // the bay's own number and COLOR.rgb the dye, coded as in made.gdshader. Everything else is as in
 // world/surface.gdshader. CUSTOM0 = (weight in the wind, glow from the flame).
+#include "res://props/part.gdshaderinc"
 #include "res://props/made.gdshaderinc"
 
 // 0 dark, 1 a tallow candle or oil wick at full burn.
@@ -53,6 +54,7 @@ void vertex() {
 }
 
 void fragment() {
+	PART
 	vec3 n = normalize(facing);
 	if (UV2.x > 50.0) {
 		if (!FRONT_FACING) { n = -n; }

@@ -47,8 +47,8 @@ const ARMED := {
 }
 const PLAIN := {"sit": "sit", "kneel": "kneel", "sweep": "sweep", "carry_pole": "pole", "carry_basket": "basket", "carry_body": "haul", "carried": "carried",
 	"aim": "aim", "ready": "ready", "work": "work", "ladder": "ladder", "search": "rummage", "look_around": "look_loop", "listen": "listen", "frisk": "frisk", "lid": "lid", "bandage": "bandage", "hammer": "hammer", "fiddle": "fiddle", "hold_her": "hold_her", "hold_him": "hold_him", "qi": "qi"}
-const LONG := ["scholar", "official", "emperor", "coat", "censor", "abbess", "monk", "robe_f"]
-const _LONG_SET := {"scholar": true, "official": true, "emperor": true, "coat": true, "censor": true, "abbess": true, "monk": true, "robe_f": true}
+const LONG := ["scholar", "official", "emperor", "master", "coat", "censor", "abbess", "monk", "robe_f"]
+const _LONG_SET := {"scholar": true, "official": true, "emperor": true, "master": true, "coat": true, "censor": true, "abbess": true, "monk": true, "robe_f": true}
 const _STILL_POSES := {"sit": true, "kneel": true, "sweep": true, "work": true, "search": true, "carried": true, "frisk": true, "lid": true, "bandage": true, "hammer": true, "fiddle": true, "hold_her": true, "hold_him": true, "qi": true}
 const _SIT_CLIPS := {"sit": true, "kneel": true, "sit_f": true}
 const _NO_PROP_CLIPS := {"cut": true, "draw": true, "thrust": true, "shoot": true, "aim": true, "ready": true, "walk_ready": true, "run_ready": true, "level": true}
@@ -872,12 +872,22 @@ var _v25_effort := 0.0
 var _v25_hat := ""
 var _v25_grips := []
 var _groom: MeshInstance3D
+var _nape: MeshInstance3D
+var _filmed := false
 const Grip25 := preload("res://people/v25/grip.gd")
 const Carry25 := preload("res://people/v25/carry.gd")
 var _carry: RefCounted = null
 
 # Preserve individual faces and disguises on the rest of the cast. They
 # receive the combat driver when they actually participate in melee.
+## Whoever is close enough to be read by the face takes the soft light that
+## goes with the camera after dark (game/player/view.gd), and nothing else does.
+func filmed() -> void:
+	if _filmed: return
+	_filmed = true
+	for part in _near + ([_far] if _far else []): part.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
+
+
 func prepare_combat() -> void:
 	if _flow or dead or seat.is_valid(): return
 	if _near.is_empty(): _build_near()
@@ -994,6 +1004,7 @@ func _build_near() -> void:
 				_groom.add_child(_scalp())
 			_groom.material_override.set_shader_parameter("wrapped", false)
 			_groom.show()
+		elif not _v25_hat.is_empty() and outfit != "monk": _show_nape()
 	else:
 		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
 		_near[-1].visibility_range_end = STRANDS
@@ -1010,12 +1021,31 @@ func _put_on() -> void:
 	if cast_mesh: remove_cast()
 	_clear_near()
 	if _groom: _groom.hide()
+	if _nape: _nape.hide()
 	if _far: _far.queue_free(); _far = null
 	_far_mesh_key = ""
 	if _level == 0 or _v25_body != null or not restore.is_empty():
 		_build_near()
 	_show_level()
 	if not restore.is_empty(): apply_cast(restore)
+
+
+## Under a headcloth his hair still shows at the temples and the nape.
+func _show_nape() -> void:
+	if not _nape:
+		var skin: Skin = _flow.body.skin
+		var local := Transform3D()
+		for i in skin.get_bind_count():
+			if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
+		var socket := BoneAttachment3D.new()
+		_bones.add_child(socket)
+		socket.bone_name = "Head"
+		_nape = MeshInstance3D.new()
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_head, local)
+		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		socket.add_child(_nape)
+	_nape.layers = _v25_face.layers
+	_nape.show()
 
 
 ## The strands alone leave bare skin at the crown. Lay a dark copy of
@@ -1086,7 +1116,7 @@ func _part(item: String, material: Material) -> MeshInstance3D:
 
 func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	if _flow: m.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
+	if _flow or _filmed: m.layers |= preload("res://people/v25/light.gd").ACTOR_LAYER
 	m.mesh = mesh
 	m.material_override = material
 	m.custom_aabb = AABB(Vector3(-1.3, -0.4, -1.3), Vector3(2.6, 2.7, 2.6))
@@ -1382,7 +1412,7 @@ func _stand() -> String:
 	if PLAIN.has(_held): return _hers(PLAIN[_held])
 	if not _is_male: return "idle_sleeves_f" if _dress_long and seed % 2 == 0 else ("idle_f" if seed % 2 == 0 else "idle_f2")
 	if _is_old: return "idle_elder"
-	if _v25_body == null and _dress_long and _look_.dress != "monk" and seed % 3 != 0: return "idle_sleeves"
+	if _v25_body == null and _dress_long and not _look_.dress in ["monk", "master"] and seed % 3 != 0: return "idle_sleeves"
 	return "idle" if seed % 2 == 0 else "idle_b"
 
 

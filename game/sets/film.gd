@@ -7,7 +7,10 @@ extends Node3D
 ##   key, rim    colour, strength of the light on faces and behind heads
 ##   side        -1: the key comes from the left of the picture, 1: from the right
 ##   haze        volumetric fog where the renderer has it: density, colour, and
-##               `shine`, how much of the sun stands in it
+##               `shine`, how much of the sun stands in it. Hills, plains and
+##               the horizon have an air of their own and take none of this, so it
+##               thins as a picture widens (see `_thin`); a shot may set its own
+##               share of it with "haze": 0 to 1
 ##   air         particles: dust, motes, mist, snow, chaff
 ##   print       numbers for glass.gdshader
 ##   storm       0 to 1: the wall of dust over the horizon, from `bearing` degrees
@@ -43,7 +46,7 @@ const MOODS := {
 	"copper": {"key": ["ffb27a", 1.5], "rim": ["ff9550", 3.2], "side": 1, "haze": [0.012, "c98150", 1.8], "air": "dust", "storm": 1.0, "bearing": 0,
 		"print": {"gain": 1.50, "contrast": 1.15, "saturation": 0.95, "shade_tint": "fff2e8", "light_tint": "ffe2bf", "vignette": 0.61, "halation": 0.26}},
 	"field": {"key": ["ffe2ba", 0.0], "rim": ["ffc582", 0.0], "side": 1, "haze": [0.020, "ffe8cc", 0.75], "air": "mist", "print": {"gain": 1.22, "saturation": 1.02}},
-	"hearth": {"key": ["ffd2a0", 0.0], "rim": ["ffb56e", 0.0], "side": -1, "haze": [0.011, "f6e6d2", 1.2], "air": "motes", "print": {"gain": 1.32, "saturation": 0.72, "shade_tint": "eef3ff"}},
+	"hearth": {"key": ["ffd2a0", 0.0], "rim": ["ffb56e", 0.0], "side": -1, "haze": [0.011, "f6e6d2", 1.2], "air": "motes", "print": {"gain": 1.10, "saturation": 0.94, "shade_tint": "f6f5f8", "light_tint": "fff4e6"}},
 }
 const KEPT := ["volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo", "volumetric_fog_emission", "volumetric_fog_emission_energy",
 	"volumetric_fog_length", "volumetric_fog_anisotropy", "volumetric_fog_ambient_inject", "volumetric_fog_detail_spread", "volumetric_fog_sky_affect", "volumetric_fog_gi_inject",
@@ -62,6 +65,7 @@ var _wall: MeshInstance3D
 var _clock := 0.0
 var _cut := 0
 var _air_colour := Color.WHITE
+var _cinema
 
 
 ## The pane every graded scene is seen through. It lies before everything that
@@ -97,6 +101,7 @@ static func read(wanted: Variant) -> Dictionary:
 func setup(cinema, wanted: Variant, lens := true) -> void:
 	mood = read(wanted)
 	_camera = cinema._camera
+	_cinema = cinema
 	if DisplayServer.get_name() == "headless": return
 	var game: Node3D = cinema.game
 	var quality: String = game.settings.values.quality
@@ -163,6 +168,30 @@ func light(key: OmniLight3D, rim: OmniLight3D, look: Vector3, amount: float) -> 
 func cut() -> void:
 	_cut = 2
 	if _air and is_instance_valid(_air): _air.restart()
+	if not _was.has("volumetric_fog_enabled") or not _cinema.book.has(_cinema.id): return
+	var shots: Array = _cinema.book[_cinema.id].shots
+	if _cinema._shot < 0 or _cinema._shot >= shots.size(): return
+	var share := _thin(shots[_cinema._shot])
+	_env.volumetric_fog_density = float(mood.haze[0]) * share
+	if _sun and _set_free(_cinema): _sun.light_volumetric_fog_energy = lerpf(float(_was.sun), mood.haze[2], share)
+
+
+## How much of the haze stands in a shot. It is a thing of rooms and streets: a
+## camera that looks tens of metres off, or down from a roof, sees the bare
+## hills behind whatever stands in it, and houses and trees would be cut out of
+## them in gold. One share for the whole shot, by its widest end, so the air
+## does not clear while the camera moves.
+static func _thin(shot: Dictionary) -> float:
+	if shot.has("haze"): return clampf(float(shot.haze), 0.0, 1.0)
+	var cam: Dictionary = shot.get("cam", {})
+	var wide := 0.0
+	for ends: Array in [["from", "look"], ["to", "then"]]:
+		var at: Variant = cam.get(ends[0], cam.get("from"))
+		if not at is Array or at.size() < 3: continue
+		wide = maxf(wide, (float(at[1]) - 2.0) * 2.4)
+		var to: Variant = cam.get(ends[1], cam.get("look"))
+		if to is Array and to.size() > 2: wide = maxf(wide, Vector3(at[0], at[1], at[2]).distance_to(Vector3(to[0], to[1], to[2])))
+	return 1.0 - 0.97 * smoothstep(12.0, 38.0, wide)
 
 
 func look(point: Vector3, dt: float) -> void:

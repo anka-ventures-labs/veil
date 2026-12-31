@@ -299,6 +299,46 @@ func _wall_push() -> void:
 	var blocked_trace: Dictionary = Flight.preview(wall_guard3, Vector3.FORWARD, game.fight.THROW_SPEED)
 	check(blocked_edge.is_empty() and blocked_trace.wall, "a full-height wall blocks over-the-edge launches", [blocked_edge, blocked_trace])
 	tall.queue_free()
+	await physics_frame
+	# 4) The town's own battlements: merlons over his head on the sill, half a metre between them.
+	#    Pushed at the middle of one he is steered to the gap, and goes over in an arc and not in a frame.
+	var teeth := StaticBody3D.new()
+	for i in 4:
+		var t := CollisionShape3D.new()
+		t.shape = BoxShape3D.new()
+		t.shape.size = Vector3(1.44, 1.0, 0.45)
+		t.position = Vector3(-3.0 + 2.0 * i, 0.0, 0.0)
+		teeth.add_child(t)
+	game.add_child(teeth)
+	teeth.global_position = OPEN + Vector3(0.0, 11.5, -2.25)
+	await physics_frame
+	await physics_frame
+	for x: float in [-1.0, -0.6, 0.0, 0.55, 1.0]:
+		game.bodies.rows.clear()
+		await empty_streets()
+		var g := one_guard(OPEN + Vector3(x, 10.05, -1.45), 0.0)
+		await put(OPEN + Vector3(x, 10.05, -0.95), 0.0)
+		game.reach.grab.hold(g)
+		await seconds(0.1)
+		game.reach.grab.shove()
+		var jump := 0.0
+		var top := 0.0
+		var across := INF
+		var last: Vector3 = g.global_position
+		var frames := 0
+		for i in 45:
+			await physics_frame
+			if not g.up(): break
+			frames += 1
+			var hips: Vector3 = g.person.global_transform * Vector3(0.0, 0.95, 0.0)
+			jump = maxf(jump, last.distance_to(g.global_position))
+			top = maxf(top, hips.y)
+			if across == INF and hips.z < OPEN.z - 2.1: across = absf(absf(fposmod(hips.x - OPEN.x + 1.0, 2.0) - 1.0))
+			last = g.global_position
+		check(g.life == g.Life.DEAD and g.global_position.y < 1.0, "pushed at %.2f of a merlon he goes over" % x, [g.life, g.global_position])
+		check(jump < 0.32 and frames >= 15, "in one arc", [snappedf(jump, 0.01), frames])
+		check(top > OPEN.y + 11.05 and across < 0.12, "over the sill, through the middle of the gap", [snappedf(top - OPEN.y, 0.01), across])
+	teeth.queue_free()
 	parapet.queue_free()
 	deck.queue_free()
 

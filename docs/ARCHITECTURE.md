@@ -94,6 +94,9 @@ knows the plan's `spots`: places that are no building. `marks("perch")` are the 
 `camera` overrides which camera the world is drawn about, for tests with several
 views. `part_trunks(metres)` lets tree trunks beside a camera over the shoulder
 fade out.
+Lanterns, flags and other props do the same for the global `veil_part`, the
+place of the player and how strongly, set by `game/player/view.gd` and read through
+`props/part.gdshaderinc`; the instance uniform `street` marks what hangs over a street.
 
 ## What each part of the picture costs
 

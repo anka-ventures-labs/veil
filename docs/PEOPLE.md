@@ -41,7 +41,7 @@ ignored.
 | guard | studded brigandine over a robe, helmet with neck flaps |
 | guard_captain | dark lamellar, shoulder plates, cloak |
 | imperial | gilt lamellar, shoulder plates |
-| palace_master | black robe with gold roundels over crimson, gilt belt, tall court cap; a sword with gilt mounts and a crimson grip |
+| palace_master | black robe with gold roundels over crimson (`dress_master`: the emperor's robe with its hanging sleeves bound to the forearm), gilt belt, tall court cap; a sword with gilt mounts and a crimson grip |
 | monk | robe, patched kasaya, beads |
 | merchant, trader, townsman, elder | long robe, knee robe or quilted vest over a robe; caps, felt, fur, scarves, topknots |
 | servant, farmer | short jacket, bound shins; straw hat, scarf |
@@ -158,6 +158,7 @@ python3 people/make/motion.py WORK
 python3 people/make/settle.py WORK art/people
 tools/godot.sh --headless --script res://people/make/pack.gd -- WORK/pack WORK/out
 python3 people/make/imports.py art/people     # after new pictures
+tools/godot.sh --headless --script res://people/make/refit.gd   # after pack: riding-coat trousers, dress_master; safe to repeat
 ```
 
 Keep to that order: `gear.py` fits hats to the heads and, through `tresses.py`,

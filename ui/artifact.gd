@@ -376,9 +376,14 @@ func _foot(box: Rect2) -> void:
 		x -= 88.0
 	if _v.sign == null and _v.kind != "contract": return
 	var y := box.end.y - 16.0
-	var end := minf(x - 10.0, box.position.x + 300.0)
+	# As long as the name on it, up to the thumb or the seal; a name that is
+	# longer still is written smaller.
+	var most := x - 10.0
+	var hand := 19.0 * _z
+	while _v.sign and hand > 12.0 and box.position.x + width(str(_v.sign), hand, slant()) + 24.0 > most: hand -= 0.5
+	var end := minf(most, box.position.x + maxf(300.0, width(str(_v.sign), hand, slant()) + 32.0 if _v.sign else 0.0))
 	draw_line(Vector2(box.position.x, y), Vector2(end, y), Color(_dark(), 0.75), 1.4)
-	if _v.sign: txt(Vector2(box.position.x + 8, y - 8), str(_v.sign), 19 * _z, _dark(), slant())
+	if _v.sign: txt(Vector2(box.position.x + 8, y - 8), str(_v.sign), hand, _dark(), slant())
 	else:
 		var a := Vector2(box.position.x + 4, y - 7)
 		for d: float in [-1.0, 1.0]: draw_line(a + Vector2(0, -5 * d), a + Vector2(9, 5 * d), Color(_dark(), 0.6), 1.3, true)
@@ -403,7 +408,8 @@ func _flow(at: Vector2, wide: float, on: bool) -> float:
 	var ratio: float = VISUALS[_v.visual]
 	var shown: bool = _v.kind == "diagram"
 	var gap := 34.0
-	var share := (0.40 if ratio > 1.0 else 0.50) if shown else 0.32
+	# A map with names on it has to be large enough to read them.
+	var share := (0.40 if ratio > 1.0 else 0.50) if shown else (0.42 if _v.visual == "ridge_map" else 0.32)
 	if wide >= (560.0 if shown else (470.0 if _v.rows.is_empty() else 720.0)):
 		# A tall drawing is seen whole.
 		var fig := minf(wide * share, maxf(260.0, size.y - 120.0 - y) / ratio)
@@ -463,6 +469,15 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 	var many: int = _v.columns.size()
 	for r: Dictionary in rows: many = maxi(many, r.get("cells", []).size())
 	if many == 0: return 0.0
+	# A row that somebody ticked is ticked in a margin of its own.
+	var full := wide
+	if rows.any(func(r: Dictionary) -> bool: return r.get("mark", false)): wide -= 30.0
+	# Sums stand at the right of their column, and its name over them. A column
+	# with words in it as well keeps to the left all the way down.
+	var sums: Array[bool] = []
+	for i in many:
+		var said: Array = rows.map(func(r: Dictionary) -> String: return str(r.get("cells", [])[i]).strip_edges() if i < r.get("cells", []).size() else "").filter(func(c: String) -> bool: return c not in ["", "-", "–", "—"])
+		sums.append(i > 0 and not said.is_empty() and said.all(func(c: String) -> bool: return c.left(1).is_valid_int()))
 	# Every column as wide as its longest cell. Where there is no room for that
 	# they give way in proportion, but no word is broken.
 	var w: Array[float] = []
@@ -496,9 +511,9 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 		if on:
 			var x := 0.0
 			for i in many:
-				if i < _v.columns.size(): passage(at + Vector2(x + 12, 2), str(_v.columns[i]), w[i] - 22.0, s * 0.85, Color("8c2a1c"), BOLD)
+				if i < _v.columns.size(): _cell(at + Vector2(x, 2), str(_v.columns[i]), w[i], s * 0.85, Color("8c2a1c"), BOLD, sums[i])
 				x += w[i]
-			for d: float in [0.0, 3.0]: draw_line(at + Vector2(0, y + d), at + Vector2(wide, y + d), Color(CINNABAR, 0.7), 1.2)
+			for d: float in [0.0, 3.0]: draw_line(at + Vector2(0, y + d), at + Vector2(full, y + d), Color(CINNABAR, 0.7), 1.2)
 		y += 3.0
 	var k := 0
 	for r: Dictionary in rows:
@@ -510,28 +525,32 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 			var x := 0.0
 			for i in cells.size():
 				var said := str(cells[i])
-				# Sums stand at the right of their column.
 				var alone := width(said, s)
-				var right: bool = i > 0 and alone < w[i] - 22.0 and said.left(1).is_valid_int()
-				var from := at + Vector2(x + (w[i] - 12.0 - alone if right else 12.0), y + 8.0)
-				passage(from, said, w[i] - 22.0, s, Color(ink, 0.72) if r.get("struck", false) else ink)
+				var from := at + Vector2(x + (maxf(12.0, w[i] - 12.0 - alone) if sums[i] else 12.0), y + 8.0)
+				_cell(at + Vector2(x, y + 8.0), said, w[i], s, Color(ink, 0.72) if r.get("struck", false) else ink, SANS, sums[i])
 				if r.get("struck", false) and said != "":
 					var line := SANS.get_height(pt(s))
 					for l in maxi(1, roundi(passage_high(said, w[i] - 22.0, s) / line)): _scratch(from + Vector2(-5, line * (l + 0.55)), minf(alone, w[i] - 22.0) + 10.0, k * 31 + i * 7 + l)
 				x += w[i]
 			if r.get("mark", false):
-				var m := at + Vector2(wide + 2, y + h * 0.5 - 8.0)
+				var m := at + Vector2(full - 15.0, y + h * 0.5 - 1.0)
 				stroke(smooth(PackedVector2Array([m + Vector2(-13, 5), m + Vector2(-7, 14), m + Vector2(3, -5), m + Vector2(14, -13)])), 3.6, CINNABAR)
-			draw_line(at + Vector2(0, y + h), at + Vector2(wide, y + h), Color(CINNABAR, 0.32), 1.3)
+			draw_line(at + Vector2(0, y + h), at + Vector2(full, y + h), Color(CINNABAR, 0.32), 1.3)
 		y += h
 		k += 1
 	if on:
-		var end := _empty_rows(at.y + y, at.x, at.x + wide, s) if _v.text == "" else at.y + y
+		var end := _empty_rows(at.y + y, at.x, at.x + full, s) if _v.text == "" else at.y + y
 		var x := 0.0
 		for i in many - 1:
 			x += w[i]
 			draw_line(at + Vector2(x, -4), Vector2(at.x + x, end), red, 1.3)
 	return y
+
+
+## What stands in one box of a table, twelve in from the line it keeps to.
+func _cell(at: Vector2, s: String, wide: float, size_: float, c: Color, font: Font, right: bool) -> void:
+	if not right: passage(at + Vector2(12, 0), s, wide - 22.0, size_, c, font)
+	else: draw_multiline_string(font, at + Vector2(10, font.get_ascent(pt(size_))), s, HORIZONTAL_ALIGNMENT_RIGHT, wide - 22.0, pt(size_), -1, c)
 
 
 ## The rest of the page is ruled and nothing has been entered. Returns where
@@ -688,9 +707,17 @@ func _ridge(ink: Color) -> void:
 	_pen([92, 14, 92, 4], 0.7, ink)
 	_fill([92, 1.4, 94, 6, 90, 6], ink)
 	_word(92, 19.6, "N", 5, ink, 1)
-	_word(65, 12, _label(0, ""), 4.6, ink, 1, slant(), 40)
-	_word(16, 32, _label(1, ""), 4.6, ink, 1, slant(), 28)
-	_word(35, 52, _label(2, ""), 4.6, ink, 1, slant(), 30)
+	_name(65, 13.6, _label(0, ""), ink, 1)
+	_name(16, 34.6, _label(1, ""), ink, 1)
+	_name(43, 46.4, _label(2, ""), ink, 0)
+
+
+## A name on a map, with the paper left bare round it.
+func _name(x: float, y: float, s: String, c: Color, align: int) -> void:
+	var px := maxi(13, roundi(6.4 * _u))
+	var from := _at(x, y) - Vector2(BOLD.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * align * 0.5, 0)
+	draw_string_outline(BOLD, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(_ground(), 0.92))
+	draw_string(BOLD, from, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 
 func _brass(ink: Color) -> void:

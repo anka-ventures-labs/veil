@@ -288,4 +288,7 @@ It is the name of a row of `MOODS` (`morning`, `farewell`, `vigil`, `shadow`,
 
 `print` holds uniforms of `glass.gdshader`; `key` and `rim` are light on the
 cast alone; `haze` is density, colour and how much of the sun stands in it.
+Haze thins by itself on wide and high shots, because it ends some way out and
+would cut the hills in two. A shot can say otherwise with `"haze": 0` (none) to
+`1` (all of the mood's).
 Look at a scene with `tests/scene_views.gd` (always pass `world`).

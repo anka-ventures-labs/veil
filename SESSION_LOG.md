@@ -1,5 +1,27 @@
 # Session log
 
+## 2026-12-31 — Audit fixes: visuals, combat effects and UI
+
+Branch `fix/audit-visuals-combat-ui` from `050fb06`. Story JSON, `game/main.gd`, `cinema.gd`, `healing.gd`, `player.gd`, `reach.gd`, `game/watch/*`, riding and travel were left alone; another branch owns them.
+
+- **Haze and hills (`game/sets/film.gd`):** the haze box ends some way out, so on wide shots the hills inside it were pale and those beyond it were not. Haze now thins by how far the shot looks and how high it stands. A shot may set `haze` from 0 to 1 itself. The `hearth` print is less yellow and less hard.
+- **Sets:** `found` has Lan's sleeves gathered at mid-forearm; `storm` seats Vega where her helmet is in frame; `wake` has a face light and porridge that no longer burns out; the field radio is in real materials with dim LEDs, and makes its noise player only when there is a screen (it leaked in headless runs).
+- **Finisher trails (`streak.gd`, `fight.gd`):** the white fan is now a ribbon of the outer quarter of the blade, brightest just inside the edge, fading inward and toward the tail.
+- **Lens (`view.gd`, new `props/part.gdshaderinc`, `props/cord.gdshader`, global `veil_part`):** lanterns, cords, flags, awning posts and other street dressing between the lens and Eli dissolve. Off whenever another camera is current.
+- **Wall push (`knockback.gd`, `grab.gd`):** a push by a merlon looks 1.4 m each way for a gap a body fits, steers to it and carries him over in a short arc before he goes limp.
+- **People:** short hair under the townsman's headcloth; `dress_master` for the palace master; the thighs of the riding coat follow its panels. The meshes come from the new `people/make/refit.gd`.
+- **Faces after dark (`view.gd`, `person.gd`):** one soft unshadowed light by the lens, on the actor layer only, for the player and those within 3.4 m, a little stronger in talk. Not by day, in films, in a scope or in a fight.
+- **Map (`ui/book.gd`):** a name takes the first free place round its sign, important ones first; otherwise the sign stands alone. A ward laid out in several boxes is named once, and narrow wards wait for a closer zoom. The legend shows all fourteen signs as they are drawn.
+- **Papers (`ui/artifact.gd`):** a column of sums has its heading over the numbers; ticks have their own margin; the signing line is as long as the name; the ridge map is larger with readable names.
+- **Notices (`ui/hud.gd`):** a notice stands beside the lesson card, or under it, never on it.
+
+Looked at in Metal before and after, for every item above.
+
+Tests: `first_light` 443, `fight` 179 checks, `social` 71 (15 new, for the merlons), `eli` 33, `traveller` 86, `body` 38, `guide` 65, `endings` 9, `palace` 129, `flow` 184 checks, `watch` 99, `practice` 17, `street` 127, `brawls` 39, `fieldbook` 486, `touch` 31 and `tests/people.gd`: none failed, and no `AudioStreamPlayer` was reported leaked. Along the real east and west walls of Lingzhou 134 of 136 places find an edge, and 33 of 34 pushes went over; the other, at a bastion (x -157.5, z 44.8), knocked the guard down where he stood.
+
+Known: a brown patch behind Eli's ear is in the picture of the face and was left. The frame cost of the face light and of the dissolve was not measured.
+
+
 ## 2026-12-31 — Film direction and photoreal cutscenes (Stage 2B)
 
 Rebuilt the look of the opening (`storm`, `found`, `wake`) and directed the finales of all five Acts on `feat/cutscene-direction-photoreal` from `b784d2f`. No spoken line, title card, voice take or voiced shot length was changed; the script that wrote the JSON compared every `says`, `text`, `voice` and `title` with `b784d2f` before saving.

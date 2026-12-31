@@ -5,7 +5,7 @@ extends Node3D
 const Squad:=preload("res://game/sets/squad.gd")
 const Props:=preload("res://game/sets/props.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
-	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.629,.949,-1.013)}
+	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.655,.858,-1.02)}
 ## Where a noise comes from, in metres of the scene.
 const SOURCES:={"diesel":Vector3(0,.7,1.9),"halt":Vector3(.4,.3,1.6),"buckle":Vector3(.15,1.05,-1.02),
 	"radio":Vector3(-.12,1.2,.62),"keys":Vector3(-.12,1.2,.62),"toll":Vector3(8.,3.,26.),"crossing":Vector3(-.34,1.42,-.69),
@@ -83,7 +83,7 @@ func setup(unit:Node) -> void:
 			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
 		if tag=="zhou" or (tag=="lan" and _scene=="found"):
 			_sleeves[tag]=p._near[0].mesh
-			Squad.cuffs(p,true)
+			Squad.cuffs(p,true,tag=="lan" and _scene=="found")
 		p.perform=_face.bind(tag)
 		p.seat=_sit.bind(tag)
 		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}

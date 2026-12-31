@@ -2053,6 +2053,11 @@ func _process(dt: float) -> void:
 	if game.player and Book.is_armed(form): _smear(dt)
 
 
+## The part of a turning weapon that leaves light behind it: the last quarter.
+const BAND := .76
+var _held_was := Vector3.ZERO
+
+
 func _smear(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var p: Node3D = game.player
@@ -2066,10 +2071,15 @@ func _smear(dt: float) -> void:
 		var held: Vector3 = p.person.limb("R Hand")
 		var edge: Vector3 = p.person._flow.contact("R Hand") - held
 		if _edge_was != Vector3.ZERO and _edge_was.angle_to(edge) < 2.6:
-			for k: float in [.25, .5, .75]:
-				var part: Vector3 = _edge_was.slerp(edge, k)
-				_streak.add(held + part * .62, held + part)
-		_streak.add(held + edge * .62, held + edge)
+			# Three degrees to a piece, so that its outer line is round.
+			var pieces := clampi(ceili(_edge_was.angle_to(edge) / .055), 2, 14)
+			for k in range(1, pieces):
+				var u := float(k) / pieces
+				var part: Vector3 = _edge_was.slerp(edge, u)
+				var hand: Vector3 = _held_was.lerp(held, u)
+				_streak.add(hand + part * BAND, hand + part)
+		_streak.add(held + edge * BAND, held + edge)
+		_held_was = held
 		_edge_was = edge
 	elif drawn:
 		var limb: String = _feel[2] if not _blow.is_empty() else _limb
@@ -2081,7 +2091,7 @@ func _smear(dt: float) -> void:
 			if form in Book.STEEL: _streak.add(p.person.limb(limb).lerp(hand, .58), hand)
 			elif not (form in Book.TRAPS) and not NO_SMEAR_FORMS.has(form): _streak.add(hand - along * .058, hand + along * .036)
 		else: _streak.add(hand - along * .07, hand + along * long)
-	_streak.tick(dt, Color(0.9, 0.95, 1.0, 0.72 if long_arc else 0.55) if p.wields != "" else Color(1.0, 0.96, 0.88, 0.34))
+	_streak.tick(dt, Color(0.80, 0.90, 1.0, 0.56 if long_arc else 0.42) if p.wields != "" else Color(1.0, 0.94, 0.84, 0.22))
 
 
 var absorbed := false

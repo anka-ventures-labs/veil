@@ -515,7 +515,7 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 		# The inner court's own: a robe black as lacquer over crimson, beasts in
 		# gold thread, a gilt belt and the tall cap. No armour, no helmet.
 		"palace_master":
-			w.merge({"dress": "emperor", "main": Color("1f1114"), "under": Color("8a1c20"), "extra": Color("6a1519"), "trim": Color("8a1c20"), "sash": Color("6a1519"), "metal": Color("d0a552"), "legs": Color("181416"), "shoe": Color("121012"),
+			w.merge({"dress": "master", "main": Color("1f1114"), "under": Color("8a1c20"), "extra": Color("6a1519"), "trim": Color("8a1c20"), "sash": Color("6a1519"), "metal": Color("d0a552"), "legs": Color("181416"), "shoe": Color("121012"),
 				"hat": Color("141114"), "band": Color("c0913c"), "badge": 2, "worn": 0.0, "dirt": 0.02}, true)
 			hats = ["scholar"]
 		"noble_0": w.merge({"dress": "official", "main": Color("7a201c"), "trim": Color("7a201c"), "sash": Color("2c1c14"), "metal": Color(BRASS), "badge": 3, "worn": 0.05, "dirt": 0.05}, true); hats = ["winged"]

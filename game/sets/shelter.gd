@@ -344,10 +344,12 @@ func _quilt() -> void:
 func _house() -> void:
 	# Fire low on one side, the first of the day in at the window on the other.
 	_light=_beam(Vector3(1.75,1.15,-1.75),Vector3(-.35,1.02,-.45),"ffb87c",3.6,44.,5.4,.25)
-	_window=_beam(Vector3(-2.2,2.75,.15),Vector3(-.1,.78,-.62),"e4e8f2",3.4,24.,6.2,.9)
-	Props.lamp(self,Vector3(-.2,1.75,1.55),"dfe6f2",4.2,.85)
+	_window=_beam(Vector3(-2.2,2.75,.15),Vector3(-.1,.78,-.62),"ece6de",2.1,24.,6.2,.7)
+	Props.lamp(self,Vector3(-.2,1.75,1.55),"f3e4d2",4.2,.80)
 	Props.lamp(self,Vector3(.95,.42,-1.25),"ffa160",2.4,.4)
-	Props.lamp(self,Vector3(.25,1.3,.35),"ffe6cc",2.9,.95)
+	Props.lamp(self,Vector3(.25,1.3,.35),"ffe2c2",2.9,.90)
+	# What the lamplit wall gives back to a face bent over the bowl.
+	Props.lamp(self,Vector3(-.12,1.42,-.18),"ffbe88",1.15,.42)
 	var warm:=Props.new()
 	warm.dusty=.18
 	warm.of="wood"
@@ -395,8 +397,8 @@ func _house() -> void:
 	var rings:=[[.0,.0958],[.02,.0966],[.045,.0955],[.07,.0962],[.095,.0950],[.110,.0944],[.1170,.0952],[.1192,.0965]]
 	var skin:=[]
 	for r:Array in rings:skin.push_front(r)
-	cup.of="glaze"
-	cup.lathe(skin,Vector3.ZERO,"c9a35c",Basis.IDENTITY,48)
+	cup.of="paper"
+	cup.lathe(skin,Vector3.ZERO,"a98246",Basis.IDENTITY,48)
 	for i in 760:
 		var az:=_rng.randf_range(.0,TAU)
 		var r:=sqrt(_rng.randf())*.113
@@ -405,15 +407,18 @@ func _house() -> void:
 			cup.of="straw"
 			cup.disc(at+Vector3.UP*.0014,_rng.randf_range(.0028,.0042),.0009,"66803a" if i%60 else "4d6630",Vector3(_rng.randf_range(-.4,.4),0,_rng.randf_range(-.4,.4)))
 		else:
-			cup.of="glaze"
+			cup.of="paper"
 			var q:=_rng.randf_range(.0013,.0019)
-			cup.oval(at,Vector3(q*1.12,q*.72,q),["d2ab60","dcb972","c79c50","e2c485"][i%4],Vector3(0.,az,.0),6)
+			cup.oval(at,Vector3(q*1.12,q*.72,q),["b48e4c","bd9a5a","a98341","c4a466"][i%4],Vector3(0.,az,.0),6)
 	_bowl=cup.build(self,Vector3(.277,.726,-.514))
 	var steam:=MeshInstance3D.new()
 	var curtain:=QuadMesh.new()
 	curtain.size=Vector2(.46,.52)
 	steam.mesh=curtain
 	_steam.shader=preload("res://game/sets/steam.gdshader")
+	# Thin, and gone before it reaches her chin: it greys whatever is behind it.
+	_steam.set_shader_parameter("thick",.62)
+	_steam.set_shader_parameter("rise",.62)
 	steam.material_override=_steam
 	steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	steam.position=Vector3(.0,.345,.0)

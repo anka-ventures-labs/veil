@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // A flag that hangs by its pole and streams as far as veil_wind lifts it.
 // The mesh is the cloth laid out; CUSTOM0.xy = metres from the pole and
 // metres under the top edge, and everything else is worked out here.
+#include "res://props/part.gdshaderinc"
 #include "res://props/made.gdshaderinc"
 global uniform vec4 veil_wind;
 
@@ -42,6 +43,7 @@ void vertex() {
 }
 
 void fragment() {
+	PART
 	Surface s = made_read(UV, UV2, COLOR, FRONT_FACING);
 	// Hem, and threads gone along the free edge.
 	if (lie.x > 0.50 && surface_noise(lie * vec2(90.0, 260.0)) + (lie.x - 0.50) * 3.4 > 0.93) { discard; }
