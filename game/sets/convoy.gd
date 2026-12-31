@@ -31,13 +31,14 @@ var _far_wheels:Array[Node3D]=[]
 ## The light that comes in by the windscreen, with the shadows of its posts.
 var _window:SpotLight3D
 var _shaft:SpotLight3D
+var _emissive_mats := {}
 
 func _init(stage:Node3D) -> void:
 	road=stage
 	sky=ShaderMaterial.new()
 	sky.shader=preload("res://game/sets/road_sky.gdshader")
 	road.environment.sky.sky_material=sky
-	road.environment.sky.process_mode=Sky.PROCESS_MODE_REALTIME
+	road.environment.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	road.environment.sky.radiance_size=Sky.RADIANCE_SIZE_64 if road.misty else Sky.RADIANCE_SIZE_32
 	road.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	road.environment.ambient_light_color=Color("e2e7f3")
@@ -284,6 +285,7 @@ func _banner(at:Vector3) -> void:
 	cloth.position=at
 	cloth.material_override=mat
 	cloth.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloth.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	gate.add_child(cloth)
 
 
@@ -438,9 +440,13 @@ func _front_detail(p:RefCounted) -> void:
 
 func _emissive(on:Node3D,at:Vector3,size:Vector2,tint:String,brightness:float,rot:=.0) -> void:
 	var panel:=QuadMesh.new()
-	var m:=StandardMaterial3D.new()
-	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color=Color(tint)*brightness
+	var key := "%s|%.3f" % [tint, brightness]
+	var m: StandardMaterial3D = _emissive_mats.get(key)
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color=Color(tint)*brightness
+		_emissive_mats[key] = m
 	panel.size=size
 	road._put(panel,m,at,Vector3(.0,.0,rot),on).cast_shadow=0
 

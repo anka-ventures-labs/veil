@@ -9,15 +9,25 @@ instance uniform float street = 0.0;
 
 bool part_hides(vec2 pixel, vec3 p, vec3 eye) {
 	if (veil_part.w <= 0.0) { return false; }
-	float seen = smoothstep(0.55, 1.05, distance(p, eye));
-	vec3 to = veil_part.xyz - eye;
-	float t = dot(p - eye, to) / max(dot(to, to), 0.01);
-	if (veil_part.w > 1.0 && t > 0.0 && t < 0.90) {
-		vec3 off = p - eye - to * t;
-		// He is taller than he is wide.
-		off.y *= 0.62;
-		float room = mix(0.24, 0.62, t);
-		seen = min(seen, mix(1.0, smoothstep(room * 0.7, room * 1.25, length(off)), veil_part.w - 1.0));
+	vec3 d = p - eye;
+	float d2 = dot(d, d);
+	if (veil_part.w <= 1.0 && d2 >= 1.1025) { return false; }
+	float seen = d2 < 1.1025 ? smoothstep(0.55, 1.05, sqrt(d2)) : 1.0;
+	if (veil_part.w > 1.0) {
+		vec3 to = veil_part.xyz - eye;
+		float to2 = max(dot(to, to), 0.01);
+		float t = dot(d, to) / to2;
+		if (t > 0.0 && t < 0.90) {
+			vec3 off = d - to * t;
+			// He is taller than he is wide.
+			off.y *= 0.62;
+			float room = mix(0.24, 0.62, t);
+			float r1 = room * 1.25;
+			float o2 = dot(off, off);
+			if (o2 < r1 * r1) {
+				seen = min(seen, mix(1.0, smoothstep(room * 0.7, r1, sqrt(o2)), veil_part.w - 1.0));
+			}
+		}
 	}
 	if (seen >= 1.0) { return false; }
 	// Interleaved noise: even, and steady under the smoothing of edges.

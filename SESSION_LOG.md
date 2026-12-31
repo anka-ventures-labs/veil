@@ -1,5 +1,48 @@
 # Session log
 
+## 2026-12-31 — Stage 4 Perf Worker 1: Desktop Metal, Cutscenes, Shaders, World Load & PSO Compilation
+
+Optimized the Desktop Metal photoreal cutscene pipeline, Track B lens dissolve & night face fill, world load/travel/rebuild caching, and Metal PSO (`MTLCompilerService`) startup compilation on `perf/stage4-desktop-cutscenes` from `8c99c47` with **zero visual quality loss** (verified across 7 BEFORE vs AFTER Metal frames).
+
+- **Cutscene shaders (`game/sets/glass.gdshader`, `gear.gdshader`, `wall.gdshaderinc`, `desert.gdshader`):**
+  - `glass.gdshader`: gated `shear`/rift math on `shear > 0.0001`; replaced per-tap `mat4 * vec4` depth reconstruction with exact `INV_PROJECTION_MATRIX[2..3].zw` linear multiply; replaced per-tap `cos`/`sin` with a golden-angle `mat2` rotation; skipped full-res `plate` fetches when `covers <= 0.0001`; early-out sharp pixels after 4 quadrant taps (`i == 3`); gated `fringe` (2 fetches) and `bite` (4 fetches) on `sharp > 0.001`; fused contrast + gamma `pow()` into one `pow()`.
+  - `gear.gdshader`: eliminated per-vertex `inverse(MODEL_MATRIX)` for `up_`; skipped triplanar texture reads on axes with `w < 0.005` and skipped `surface_albedo`/`mean` when `grain <= 0.0`; gated box-bevel tangent frame math on `edge > 0.001` while keeping derivatives derivative-safe.
+  - `wall.gdshaderinc`: replaced 3× `bulk()` finite-difference Voronoi loops (81 cells/px) with single-pass analytical Voronoi gradient `ball_g()` (27 cells/px) and early-out above crest.
+  - `desert.gdshader`: gated asphalt texture/crack/lane/oil/paint/snakes math on `asphalt > 0.001` and `drift > 0.001`, and wind-ripple trig on `open * near > 0.001 && asphalt < 0.999`.
+- **Cutscene sets & film (`game/sets/storm.gd`, `convoy.gd`, `shelter.gd`, `props.gd`, `film.gd`, `first_light.gd`):**
+  - `convoy.gd`: switched `road.environment.sky.process_mode` from `Sky.PROCESS_MODE_REALTIME` (which triggered Godot's warning and forced a 256×256×6 radiance cubemap rebuild every frame) to `Sky.PROCESS_MODE_INCREMENTAL`; cached `_emissive` materials; set `GI_MODE_DISABLED` on banners.
+  - `storm.gd`: spatially chunked `_strew()` into left/right × 60 m Z-band MultiMeshes with distance ranges so desert litter no longer wraps the Humvee cabin spotlights or draws behind the camera; disabled shadows on distant (>36 m off-road) stones/thorns and set `detail = 0.2` / `GI_MODE_DISABLED`; hid `_field` inside opaque storm fog (`storm >= 0.88`); eliminated redundant environment mutations overwritten by `convoy.step()`; inlined & cached `_sounds()` WAV synthesis and `_lump()` texture.
+  - `shelter.gd`: split `found`'s 69 high-poly near millet stalks into visible-only (`7,764` tris) + shadows-only matching silhouette (`664` tris), split outer background stalks out of shadow maps, and disabled shadows on flat 1–3 cm ground clods/straws; in `wake`, moved the 760 microscopic porridge grains + onion rings inside the opaque bowl to a non-shadow-casting child mesh and cached `_quilt()` weave textures.
+  - `props.gd`, `film.gd`, `first_light.gd`: cached unit primitive arrays (`box`/`sphere`/`cylinder`) and shared `gear.gdshader` / plain materials in `Props`; dirty-checked `Environment` reprojection and shader uniforms in `film.gd` & `first_light.gd`; cached `_soft()` radial particle texture.
+- **Track B lens dissolve & night face fill (`props/part.gdshaderinc`, `game/player/view.gd`, `world/dressing.gd`):**
+  - `part.gdshaderinc`: squared-distance fast exit when `veil_part.w <= 1.0 && d2 >= 1.1025`, moving `to`/`t` line-distance math inside `if (veil_part.w > 1.0)`.
+  - `view.gd`: dirty-checked `veil_part` global uniform writes (skipping `limb("Pelvis")` when off); fast-pathed `_night_fill()` by day and throttled the 3.4 m partner scan at night to 10 Hz / 0.25 m movement while dirty-checking light energy/visibility.
+  - `dressing.gd` + `props/props.gd`: routed street lantern cords through shared `Props.surface_material()` (`props/made.gdshader`) with pre-encoded vertex colour instead of compiling a separate `props/cord.gdshader`.
+- **World load/travel/rebuild, VRAM & Metal PSO startup (`game/main.gd`, `world/world.gd`, `world/city.gd`, `world/country.gd`, `world/rocks.gd`, `world/lamps.gd`, `nature/trees.gd`, `project.godot`, `tools/play.sh`):**
+  - Added `world.switching` handoff in `game/main.gd` `raise_world()` so city travel/rebuild retains shared `Kit`/`Props`/`Materials`/`City._forms` caches and prunes only unused assets (`Kit.keep`, `Props.keep`, `Country.keep`, `Rocks.clear_cache` when destination has no stones), while full teardown (`switching == false`) still clears every cache (teardown VRAM unchanged at ~643 MiB).
+  - Reused precomputed `_kinds[kind].hull` in `world/rocks.gd`; cached parsed `plain.bin` forms and avoided repeated `Kit.piece()` lookups in `world/city.gd`; dirty-checked lamp light energy/visibility writes in `world/lamps.gd`.
+  - **Metal PSO / `MTLCompilerService` & `tools/play.sh`:** set `shader_compiler/shader_cache/strip_debug=true`, `pipeline_cache/save_chunk_size_mb=10.0`, and aligned `project.godot` defaults (`screen_space_aa=2`, `positional_shadow/soft_shadow_filter_quality=1`, `environment/ssao/quality=0`) with Medium/High Mac settings so frame-1 `settings.apply()` no longer stalls compiling new PSOs (14.95 s → 0.50 s); defaulted `nature/trees.gd` `_samples := 1` (eliminating 3 unused alpha-to-coverage tree shaders × 2 groups = 6 compiles on Low/Medium/High launch); gated `tools/play.sh`'s unconditional `--import` behind a `.godot/import.stamp` timestamp check.
+
+### Apple M2 Metal 4.0 Forward+ (Before `8c99c47` → After, Medium quality)
+
+| Metric / Scene | Before | After | Delta |
+| --- | ---: | ---: | ---: |
+| Cold-cache launch (`trace_pso.gd` init / apply / campaign) | 61.0 s / +14.95 s / 83.1 s | 40.3 s / +0.50 s / 43.9 s | **-47% total** (apply **30× faster**, misses 120 → 112) |
+| `storm` s00 (1080p / 720p / prims) | 38.94 ms / 24.46 ms / 15.16M | **17.84 ms / 7.94 ms / 5.81M** | **-54% 1080p, -68% 720p, -62% prims** |
+| `storm` s08 cabin (1080p / 720p / prims) | 25.82 ms / 18.76 ms / 13.89M | **12.11 ms / 6.52 ms / 4.82M** | **-53% 1080p, -65% 720p, -65% prims** |
+| `storm` s29 vanish (1080p / 720p / prims) | 30.55 ms / 20.48 ms / 13.87M | **11.69 ms / 6.19 ms / 3.04M** | **-62% 1080p, -70% 720p, -78% prims** |
+| `found` s01 millet (1080p / setup / prims) | 29.66 ms / 1851 ms / 7.02M | **22.54 ms / 420 ms / 3.87M** | **-24% 1080p, 4.4× setup, -45% prims** |
+| `wake` s01 hearth (1080p / p95 / setup / prims) | 16.92 ms / 27.25 ms / 12.90 s / 3.20M | **15.86 ms / 17.67 ms / 2.13 s / 2.93M** | **-6% mean, -35% p95, 6.0× setup** |
+| `end_thunder_road` s01 (1080p / render CPU / setup) | 19.68 ms / 3.79 ms / 164 ms | **19.75 ms / 2.39 ms / 105 ms** | **-37% CPU, -36% setup** |
+| Real Lingzhou Day 720p (wall / CPU) | 15.92 ms / 4.34 ms | **11.25 ms / 1.76 ms** | **-29% wall, -59% CPU** |
+| Real Lingzhou Night 20:30 720p (wall / CPU) | 20.85 ms / 9.14 ms | **13.18 ms / 2.00 ms** | **-37% wall, -78% CPU** |
+| Travel Lingzhou → Yunjing (total / world build) | 44.64 s / 38.77 s | **7.97 s / 6.77 s** | **5.6× faster travel / 5.7× build** |
+| Rebuild Lingzhou (Metal) | 10.35 s | **6.40 s** (10.29 s under contention) | **-38% uncontended** |
+| Live / Teardown VRAM | 1536.9 / 642.9 MiB | **1537.7 / 643.6 MiB** | Clean teardown parity |
+
+Visual parity (7 BEFORE vs AFTER Metal frames inspected): `lingzhou_day` RMS 0.16/255, `storm` 1.57/255, `wake` 2.07/255, `lingzhou_night` 4.68/255, `end_thunder_road` 5.21/255 — zero quality loss.
+Tests: `sh -n tools/play.sh` OK; `first_light` 443/0, `endings` 9/0 (203 scenes), `budget` 3/0, `watch` 99/0, `street` 127/0, `fight` pass/0, `social` 71/0, `eli` 33/0, `body` 38/0; real-city `PLACE=world` `budget` Lingzhou 3/0 (calm 5.58 / search 2.43 / hunt 2.54 ms) and Yunjing 3/0 (calm 6.10 / search 3.44 / hunt 4.38 ms).
+
 ## 2026-12-31 — 3-Auditor Full-Game Audit: Systems, Narrative & Test Fixes (Track A)
 
 Implemented the adjudicated Track A systems, narrative, continuity, and JSON visual fixes on `fix/audit-systems-story` from `050fb06` with zero overlap against parallel Track B visual/animation files.

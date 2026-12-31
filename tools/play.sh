@@ -51,14 +51,27 @@ missing() {
 }
 
 mkdir -p .godot
+imported=0
 for try in 1 2; do
 	left=$(missing | grep -c .)
 	[ "$left" = 0 ] && [ -f .godot/global_script_class_cache.cfg ] && break
 	echo "Preparing artwork, $left files to go. Close Godot's own window meanwhile. This can take ten minutes or more."
 	"$godot" --headless --path . --import > .godot/play.log 2>&1
+	imported=1
 done
-# Quick when nothing has changed since.
-"$godot" --headless --path . --import > .godot/play.log 2>&1
+# Skip redundant re-import when nothing relevant has changed since the last clean import.
+needs_import=0
+if [ "$imported" = 0 ]; then
+	if [ ! -f .godot/import.stamp ] || [ ! -f .godot/global_script_class_cache.cfg ]; then
+		needs_import=1
+	elif [ -n "$(find . -maxdepth 4 -not -path './.godot/*' -not -path './.git/*' \( -name '*.import' -o -name '*.gd' -o -name '*.gdshader' -o -name '*.gdshaderinc' -o -name 'project.godot' \) -newer .godot/import.stamp -print -quit 2>/dev/null)" ]; then
+		needs_import=1
+	fi
+fi
+if [ "$needs_import" = 1 ]; then
+	"$godot" --headless --path . --import > .godot/play.log 2>&1
+	imported=1
+fi
 left=$(missing | grep -c .)
 if [ "$left" != 0 ]; then
 	echo "$left files could not be prepared:"
@@ -67,6 +80,7 @@ if [ "$left" != 0 ]; then
 	tail -15 .godot/play.log
 	exit 1
 fi
+[ "$imported" = 1 ] && touch .godot/import.stamp
 echo "All artwork is ready."
 [ "${1:-}" = check ] && exit 0
 [ "${1:-}" = stay ] && shift

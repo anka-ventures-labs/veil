@@ -12,6 +12,7 @@ var _light:Light3D
 var _window:SpotLight3D
 var _bowl:Node3D
 var _grain:MultiMeshInstance3D
+var _grain_shadow:MultiMeshInstance3D
 var _stalks:Array[Transform3D]=[]
 var _rise:=.0
 var _time:=.0
@@ -20,6 +21,8 @@ var _sleeper:Node3D
 var _steam:=ShaderMaterial.new()
 var _bed:Node3D
 var _pillow:MeshInstance3D
+static var _quilt_albedo: ImageTexture
+static var _quilt_normal: ImageTexture
 
 func setup(set_:Node3D,place:String) -> void:
 	scene=set_
@@ -51,6 +54,7 @@ func tick(beat:String,t:float,s:float)->void:
 				var arc:=.062*sin(_time*2.6+soil.origin.x*1.48+soil.origin.z*.82)+.036
 				soil.basis=Basis(Vector3.BACK,arc)*soil.basis
 				_grain.multimesh.set_instance_transform(i,soil)
+				if _grain_shadow: _grain_shadow.multimesh.set_instance_transform(i,soil)
 	else:
 		# A fire of straw: slow swells, and now and then a stalk that catches.
 		var lick:=.5*sin(_time*5.62)+.3*sin(_time*11.3+1.)+.2*sin(_time*17.16)
@@ -232,7 +236,7 @@ func _ground() -> void:
 		var at:=Vector3(x,x*.042+.008+_rng.randf()*.010,z)
 		if i%3==0:_blade(soil,at,a,long*1.5,_rng.randf_range(.004,.008),.02,Color(["9b8757","85744a","a99462"][i%3]),5)
 		else:soil.cone(at,at+Vector3(cos(a)*long,_rng.randf_range(-.004,.016),sin(a)*long),_rng.randf_range(.0014,.0036),["a08c5d","8b7a50","b09c6c"][i%3],.8,5)
-	soil.build(self)
+	soil.build(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _field() -> void:
@@ -244,22 +248,30 @@ func _field() -> void:
 	Props.lamp(self,Vector3(.3,1.75,-.75),"fff0dc",2.6,.60)
 	_ground()
 	_grain=MultiMeshInstance3D.new()
+	_grain.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	_grain.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grain.multimesh=MultiMesh.new()
 	_grain.multimesh.transform_format=MultiMesh.TRANSFORM_3D
 	_grain.multimesh.mesh=_millet(0,true)
 	add_child(_grain)
-	# Use a much cheaper stalk beyond camera focus.
-	var distant:=MultiMeshInstance3D.new()
-	distant.multimesh=MultiMesh.new()
-	distant.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	distant.multimesh.mesh=_millet(1,false)
-	add_child(distant)
-	var other:=MultiMeshInstance3D.new()
-	other.multimesh=MultiMesh.new()
-	other.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	other.multimesh.mesh=_millet(5,false)
-	add_child(other)
-	var patches:Array[Transform3D]=[]
+	# Near stalks cast shadows with their matching silhouette mesh so 1.5 mm dew
+	# drops and individual seeds do not inflate four shadow-map passes.
+	_grain_shadow=MultiMeshInstance3D.new()
+	_grain_shadow.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	_grain_shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_grain_shadow.multimesh=MultiMesh.new()
+	_grain_shadow.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+	_grain_shadow.multimesh.mesh=_millet(0,false)
+	add_child(_grain_shadow)
+	# Use a much cheaper stalk beyond camera focus. Split stalks outside the
+	# lit clearing so out-of-range background stalks skip shadow-map passes.
+	var mesh_a := _millet(1,false)
+	var mesh_b := _millet(5,false)
+	var inner_a:Array[Transform3D]=[]
+	var inner_b:Array[Transform3D]=[]
+	var outer_a:Array[Transform3D]=[]
+	var outer_b:Array[Transform3D]=[]
+	var patch_idx := 0
 	for i in range(1500):
 		var x:=_rng.randf_range(-5.2,5.2)
 		var z:=_rng.randf_range(-1.81,3.6)
@@ -268,14 +280,34 @@ func _field() -> void:
 		var at:=Vector3(x,-.016+x*.042,z)
 		var cross:=(Basis(Vector3(cos(x*9.),0,sin(x*9.)),_rng.randf_range(-.16,.16))*Basis(Vector3.UP,_rng.randf()*TAU)).scaled(Vector3.ONE*_rng.randf_range(.634,1.273))
 		if _stalks.size()<69 and absf(x)<2.49:_stalks.append(Transform3D(cross,at))
-		else:patches.append(Transform3D(cross,at))
+		else:
+			var xform := Transform3D(cross,at)
+			var in_lit := absf(x) <= 3.1 and z <= 2.4
+			if (patch_idx & 1) == 0:
+				if in_lit: inner_a.append(xform)
+				else: outer_a.append(xform)
+			else:
+				if in_lit: inner_b.append(xform)
+				else: outer_b.append(xform)
+			patch_idx += 1
 	_grain.multimesh.instance_count=_stalks.size()
-	for i in _stalks.size():_grain.multimesh.set_instance_transform(i,_stalks[i])
-	distant.multimesh.instance_count=patches.size()/2
-	other.multimesh.instance_count=patches.size()-patches.size()/2
-	for i in patches.size():
-		if i<patches.size()/2:distant.multimesh.set_instance_transform(i,patches[i])
-		else:other.multimesh.set_instance_transform(i-patches.size()/2,patches[i])
+	_grain_shadow.multimesh.instance_count=_stalks.size()
+	for i in _stalks.size():
+		_grain.multimesh.set_instance_transform(i,_stalks[i])
+		_grain_shadow.multimesh.set_instance_transform(i,_stalks[i])
+	for batch: Array in [[mesh_a, inner_a, true], [mesh_b, inner_b, true], [mesh_a, outer_a, false], [mesh_b, outer_b, false]]:
+		var list: Array = batch[1]
+		if list.is_empty(): continue
+		var node := MultiMeshInstance3D.new()
+		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = batch[0]
+		mm.instance_count = list.size()
+		for i in list.size(): mm.set_instance_transform(i, list[i])
+		node.multimesh = mm
+		add_child(node)
 
 
 ## Zhou's patched quilt, thrown back in a heap: stitched squares of three
@@ -309,27 +341,30 @@ func _quilt() -> void:
 	st.generate_normals()
 	st.generate_tangents()
 	# Plain weave, two threads over and under, with its own relief.
-	var cloth:=Image.create(32,32,true,Image.FORMAT_RGB8)
-	for py in 32:
-		for px in 32:
-			var across:=sin(PI*(px%8+.5)/8.)
-			var along:=sin(PI*(py%8+.5)/8.)
-			var over:=(px/8+py/8)%2==0
-			var h:=(across*(.55+.45*along)) if over else (along*(.55+.45*across))*.86
-			cloth.set_pixel(px,py,Color(h,h,h))
-	var relief:=cloth.duplicate() as Image
-	relief.bump_map_to_normal_map(5.)
-	for py in 32:
-		for px in 32:
-			var h:=cloth.get_pixel(px,py).r
-			cloth.set_pixel(px,py,Color.from_hsv(.0,.0,.7+.3*h))
-	cloth.generate_mipmaps()
-	relief.generate_mipmaps(true)
+	if _quilt_albedo == null:
+		var cloth:=Image.create(32,32,true,Image.FORMAT_RGB8)
+		for py in 32:
+			for px in 32:
+				var across:=sin(PI*(px%8+.5)/8.)
+				var along:=sin(PI*(py%8+.5)/8.)
+				var over:=(px/8+py/8)%2==0
+				var h:=(across*(.55+.45*along)) if over else (along*(.55+.45*across))*.86
+				cloth.set_pixel(px,py,Color(h,h,h))
+		var relief:=cloth.duplicate() as Image
+		relief.bump_map_to_normal_map(5.)
+		for py in 32:
+			for px in 32:
+				var h:=cloth.get_pixel(px,py).r
+				cloth.set_pixel(px,py,Color.from_hsv(.0,.0,.7+.3*h))
+		cloth.generate_mipmaps()
+		relief.generate_mipmaps(true)
+		_quilt_albedo = ImageTexture.create_from_image(cloth)
+		_quilt_normal = ImageTexture.create_from_image(relief)
 	var m:=StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo=true
-	m.albedo_texture=ImageTexture.create_from_image(cloth)
+	m.albedo_texture=_quilt_albedo
 	m.normal_enabled=true
-	m.normal_texture=ImageTexture.create_from_image(relief)
+	m.normal_texture=_quilt_normal
 	m.normal_scale=.8
 	m.roughness=.93
 	m.metallic_specular=.16
@@ -337,6 +372,7 @@ func _quilt() -> void:
 	var made:=MeshInstance3D.new()
 	made.mesh=st.commit()
 	made.material_override=m
+	made.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	made.position=Vector3(-.473,.0,.141)
 	add_child(made)
 
@@ -399,18 +435,23 @@ func _house() -> void:
 	for r:Array in rings:skin.push_front(r)
 	cup.of="paper"
 	cup.lathe(skin,Vector3.ZERO,"a98246",Basis.IDENTITY,48)
+	_bowl=cup.build(self,Vector3(.277,.726,-.514))
+	# Microscopic grains and spring onions sit inside the opaque ceramic bowl,
+	# so they never cast external shadows into the room lights.
+	var grains:=Props.new()
+	grains.dusty=.05
 	for i in 760:
 		var az:=_rng.randf_range(.0,TAU)
 		var r:=sqrt(_rng.randf())*.113
 		var at:=Vector3(cos(az)*r,.0957+_rng.randf_range(-.0006,.0007),sin(az)*r)
 		if i%30==0:
-			cup.of="straw"
-			cup.disc(at+Vector3.UP*.0014,_rng.randf_range(.0028,.0042),.0009,"66803a" if i%60 else "4d6630",Vector3(_rng.randf_range(-.4,.4),0,_rng.randf_range(-.4,.4)))
+			grains.of="straw"
+			grains.disc(at+Vector3.UP*.0014,_rng.randf_range(.0028,.0042),.0009,"66803a" if i%60 else "4d6630",Vector3(_rng.randf_range(-.4,.4),0,_rng.randf_range(-.4,.4)))
 		else:
-			cup.of="paper"
+			grains.of="paper"
 			var q:=_rng.randf_range(.0013,.0019)
-			cup.oval(at,Vector3(q*1.12,q*.72,q),["b48e4c","bd9a5a","a98341","c4a466"][i%4],Vector3(0.,az,.0),6)
-	_bowl=cup.build(self,Vector3(.277,.726,-.514))
+			grains.oval(at,Vector3(q*1.12,q*.72,q),["b48e4c","bd9a5a","a98341","c4a466"][i%4],Vector3(0.,az,.0),6)
+	grains.build(_bowl).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var steam:=MeshInstance3D.new()
 	var curtain:=QuadMesh.new()
 	curtain.size=Vector2(.46,.52)
@@ -421,6 +462,7 @@ func _house() -> void:
 	_steam.set_shader_parameter("rise",.62)
 	steam.material_override=_steam
 	steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	steam.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	steam.position=Vector3(.0,.345,.0)
 	_bowl.add_child(steam)
 

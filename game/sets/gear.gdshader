@@ -24,7 +24,7 @@ varying flat float kind;
 void vertex() {
 	spot = VERTEX;
 	out_ = NORMAL;
-	up_ = (inverse(MODEL_MATRIX) * vec4(0., 1., 0., 0.)).xyz;
+	up_ = vec3(MODEL_MATRIX[0].y, MODEL_MATRIX[1].y, MODEL_MATRIX[2].y);
 	kind = tint.a > .5 ? stuff : floor(COLOR.a * 16. + .5);
 }
 
@@ -51,22 +51,46 @@ void fragment() {
 	else if (k == 13) { layer = 10.; metres = .5; grain = 1.; relief = 1.; rough = .95; shine = .1; } // clods
 	else if (k == 12) { grain = 0.; relief = 0.; rough = .34; shine = .5; }                 // screens and lenses
 
-	vec3 w = pow(abs(n), vec3(5.));
+	vec3 an = abs(n);
+	vec3 an2 = an * an;
+	vec3 w = an2 * an2 * an;
 	w /= w.x + w.y + w.z;
 	vec3 q = spot / metres;
-	vec3 c = texture(surface_albedo, vec3(q.zy, layer)).rgb * w.x + texture(surface_albedo, vec3(q.xz, layer)).rgb * w.y + texture(surface_albedo, vec3(q.xy, layer)).rgb * w.z;
-	vec3 mean = textureLod(surface_albedo, vec3(.5, .5, layer), 9.).rgb;
-	vec4 rx = texture(surface_relief, vec3(q.zy, layer));
-	vec4 ry = texture(surface_relief, vec3(q.xz, layer));
-	vec4 rz = texture(surface_relief, vec3(q.xy, layer));
-	vec4 r = rx * w.x + ry * w.y + rz * w.z;
-	vec3 bump = vec3(0., rx.y * 2. - 1., rx.x * 2. - 1.) * w.x + vec3(ry.x * 2. - 1., 0., ry.y * 2. - 1.) * w.y + vec3(rz.x * 2. - 1., rz.y * 2. - 1., 0.) * w.z;
-	float lum = dot(c, vec3(.3, .59, .11)) / max(.02, dot(mean, vec3(.3, .59, .11)));
-	vec3 hue = mix(vec3(lum), c / max(mean, vec3(.02)), .5);
-
-	// Stains a hand across, and specks.
-	float broad = cloud(spot.xy * 5.1 + spot.z * 3.3) * w.z + cloud(spot.zy * 5.1 + 9.) * w.x + cloud(spot.xz * 5.1 + 4.) * w.y;
-	float fine = cloud(spot.xy * 41. + spot.z * 13.) * w.z + cloud(spot.zy * 41. + 9.) * w.x + cloud(spot.xz * 41. + 4.) * w.y;
+	vec3 c = vec3(0.);
+	vec4 r = vec4(0.);
+	vec3 bump = vec3(0.);
+	float broad = 0.;
+	float fine = 0.;
+	if (w.x > .005) {
+		if (grain > 0.) { c += texture(surface_albedo, vec3(q.zy, layer)).rgb * w.x; }
+		vec4 rx = texture(surface_relief, vec3(q.zy, layer));
+		r += rx * w.x;
+		bump += vec3(0., rx.y * 2. - 1., rx.x * 2. - 1.) * w.x;
+		broad += cloud(spot.zy * 5.1 + 9.) * w.x;
+		fine += cloud(spot.zy * 41. + 9.) * w.x;
+	}
+	if (w.y > .005) {
+		if (grain > 0.) { c += texture(surface_albedo, vec3(q.xz, layer)).rgb * w.y; }
+		vec4 ry = texture(surface_relief, vec3(q.xz, layer));
+		r += ry * w.y;
+		bump += vec3(ry.x * 2. - 1., 0., ry.y * 2. - 1.) * w.y;
+		broad += cloud(spot.xz * 5.1 + 4.) * w.y;
+		fine += cloud(spot.xz * 41. + 4.) * w.y;
+	}
+	if (w.z > .005) {
+		if (grain > 0.) { c += texture(surface_albedo, vec3(q.xy, layer)).rgb * w.z; }
+		vec4 rz = texture(surface_relief, vec3(q.xy, layer));
+		r += rz * w.z;
+		bump += vec3(rz.x * 2. - 1., rz.y * 2. - 1., 0.) * w.z;
+		broad += cloud(spot.xy * 5.1 + spot.z * 3.3) * w.z;
+		fine += cloud(spot.xy * 41. + spot.z * 13.) * w.z;
+	}
+	vec3 hue = vec3(1.);
+	if (grain > 0.) {
+		vec3 mean = textureLod(surface_albedo, vec3(.5, .5, layer), 9.).rgb;
+		float lum = dot(c, vec3(.3, .59, .11)) / max(.02, dot(mean, vec3(.3, .59, .11)));
+		hue = mix(vec3(lum), c / max(mean, vec3(.02)), .5);
+	}
 
 	if (k == 10) {
 		// Four earth colours over one another, blurred where they were printed.
@@ -81,28 +105,33 @@ void fragment() {
 	// How near the edge of a box this is, and a rounding of that edge.
 	float rubbed = 0.;
 	if (UV2.x > 0.) {
-		vec2 gap = UV2 - abs(UV);
-		float small = min(UV2.x, UV2.y);
-		float width = clamp(small * .22, .0006, .012);
-		vec2 near = 1. - smoothstep(vec2(0.), vec2(width), gap);
 		vec3 px = dFdx(VERTEX);
 		vec3 py = dFdy(VERTEX);
 		vec2 ux = dFdx(UV);
 		vec2 uy = dFdy(UV);
-		vec3 across = cross(py, NORMAL);
-		vec3 along = cross(NORMAL, px);
-		float hand = sign(dot(px, across));
-		vec3 t = (across * ux.x + along * uy.x) * hand;
-		vec3 b = (across * ux.y + along * uy.y) * hand;
-		// Seen from far off an edge is finer than a pixel. Leave it alone there.
-		float seen = 1. - smoothstep(.35, 1.2, length(fwidth(UV)) / width);
-		vec3 lean = normalize(t + 1e-9) * sign(UV.x) * near.x + normalize(b + 1e-9) * sign(UV.y) * near.y;
-		NORMAL = normalize(NORMAL + lean * .75 * seen);
+		vec2 fw = fwidth(UV);
+		vec2 gap = UV2 - abs(UV);
+		float small = min(UV2.x, UV2.y);
+		float width = clamp(small * .22, .0006, .012);
+		vec2 near = 1. - smoothstep(vec2(0.), vec2(width), gap);
 		float edge = max(near.x, near.y);
-		rubbed = edge * smoothstep(.40, .66, fine * .6 + broad * .5) * age;
+		if (edge > .001) {
+			vec3 across = cross(py, NORMAL);
+			vec3 along = cross(NORMAL, px);
+			float hand = sign(dot(px, across));
+			vec3 t = (across * ux.x + along * uy.x) * hand;
+			vec3 b = (across * ux.y + along * uy.y) * hand;
+			// Seen from far off an edge is finer than a pixel. Leave it alone there.
+			float seen = 1. - smoothstep(.35, 1.2, length(fw) / width);
+			vec3 lean = normalize(t + 1e-9) * sign(UV.x) * near.x + normalize(b + 1e-9) * sign(UV.y) * near.y;
+			NORMAL = normalize(NORMAL + lean * .75 * seen);
+			rubbed = edge * smoothstep(.40, .66, fine * .6 + broad * .5) * age;
+		}
 	}
-	vec3 local = normalize(n + bump * relief * .8);
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * (MODEL_MATRIX * vec4(local - n, 0.))).xyz );
+	if (relief > 0.) {
+		vec3 local = normalize(n + bump * relief * .8);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * (MODEL_MATRIX * vec4(local - n, 0.))).xyz);
+	}
 
 	float roughness = clamp(rough + (r.z - .6) * .5 + (fine - .5) * .3, .12, 1.);
 	float metallic = metal;

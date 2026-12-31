@@ -50,7 +50,7 @@ static var _materials := {}
 static var _meshes := {}
 static var _binders: Array[Callable] = []
 static var _zoom := 1.0
-static var _samples := 2
+static var _samples := 1
 static var _part := 0.0
 ## Nodes with a range, so that a scope can widen it: WeakRef -> metres.
 static var _ranged: Array = []

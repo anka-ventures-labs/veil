@@ -406,6 +406,7 @@ func raise_world(id: String, told := Callable()) -> void:
 		_near.clear()
 		_lamp_grid.clear()
 		_lamp_grid_world = null
+		if "switching" in world: world.switching = true
 		remove_child(world)
 		world.free()
 		_space = null
