@@ -35,6 +35,8 @@ for suite in $suites; do
 	code=$?
 	grep -v -e '^Godot Engine' -e '^$' "$log" | head -200
 	if [ $code -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then
+		# A long suite says what went wrong after the 200 lines shown above.
+		grep -v -e '^Godot Engine' -e '^$' "$log" | tail -n +201 | grep -A 4 -E 'FAIL|WRONG|ERROR|[0-9]+ held, ' | head -120
 		echo "== $suite did not pass"
 		bad=1
 	fi

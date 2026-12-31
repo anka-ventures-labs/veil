@@ -43,6 +43,11 @@ var _former_near:=.05
 var _former_far:=6000.
 var _lens:ShaderMaterial
 var _glass:MeshInstance3D
+var _last_focal := -1.0
+var _last_iris := -1.0
+var _last_grade := -1.0
+var _last_shear := -1.0
+var _last_after := -1.0
 var contact:Dictionary={}
 
 func setup(unit:Node) -> void:
@@ -378,11 +383,24 @@ func lens(distance:float) -> void:
 		tear=smoothstep(.04,1.,_scale)
 	var iris:=lerpf(.98,.17,smoothstep(1.75,9.,distance))
 	if _role in ["cake","candles","clock","thread","gate","bowl","home_promise","home_elapsed","home_visit"]:iris*=.38
-	_lens.set_shader_parameter("focal",maxf(.12,distance-.04))
-	_lens.set_shader_parameter("aperture",iris)
-	_lens.set_shader_parameter("grade",.0 if _scene=="storm" else 1.)
-	_lens.set_shader_parameter("shear",tear)
-	_lens.set_shader_parameter("after_light",.82*(1.-smoothstep(.0,.62,cinema._time)) if _role=="danny" else .0)
+	var focal := maxf(.12,distance-.04)
+	var grade_val := .0 if _scene=="storm" else 1.
+	var after_val := .82*(1.-smoothstep(.0,.62,cinema._time)) if _role=="danny" else .0
+	if absf(focal - _last_focal) > 0.0005:
+		_last_focal = focal
+		_lens.set_shader_parameter("focal",focal)
+	if absf(iris - _last_iris) > 0.0005:
+		_last_iris = iris
+		_lens.set_shader_parameter("aperture",iris)
+	if grade_val != _last_grade:
+		_last_grade = grade_val
+		_lens.set_shader_parameter("grade",grade_val)
+	if absf(tear - _last_shear) > 0.0001 or (tear == 0.0 and _last_shear != 0.0):
+		_last_shear = tear
+		_lens.set_shader_parameter("shear",tear)
+	if absf(after_val - _last_after) > 0.0001 or (after_val == 0.0 and _last_after != 0.0):
+		_last_after = after_val
+		_lens.set_shader_parameter("after_light",after_val)
 	_lens.set_shader_parameter("clock",_age)
 
 

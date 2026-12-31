@@ -40,6 +40,11 @@ static func clear_cache() -> void:
 	_read.clear()
 
 
+static func keep(folder_: String) -> void:
+	for k: String in _read.keys():
+		if k != folder_: _read.erase(k)
+
+
 ## Another land than the first: {folder, reach, town, shader}, boxes as x, z, width, depth.
 func of(land: Dictionary) -> void:
 	folder = land.folder

@@ -127,10 +127,13 @@ func update(eye: Vector3, ahead: Vector3, hour: float, delta: float) -> void:
 			var window: bool = lamp.get("kind", "") == "window"
 			want = burning(lamp, hour) * (1.0 if window else flame_on) * (1.0 - smoothstep(62.0, 78.0, far))
 			# A flame in a paper lantern breathes; it does not flicker.
-			if not window: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
+			if not window and want > 0.0: want *= 0.92 + 0.08 * sin(_time * (3.1 + (k % 7) * 0.37) + k)
 			want *= (1.5 if window else POWER) * float(lamp.get("power", 1.0)) * (1.3 if lamp.get("kind", "") == "lamps" else 1.0)
-		light.light_energy = want if delta == 0.0 else move_toward(light.light_energy, want, step)
-		light.visible = light.light_energy > 0.004
+		var next_energy := want if delta == 0.0 else move_toward(light.light_energy, want, step)
+		if absf(next_energy - light.light_energy) > 0.0005 or (next_energy == 0.0 and light.light_energy != 0.0):
+			light.light_energy = next_energy
+		var vis := next_energy > 0.004
+		if light.visible != vis: light.visible = vis
 
 
 func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
