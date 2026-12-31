@@ -54,6 +54,9 @@ var _long := PackedFloat32Array()
 var _owed := 0.0
 var _quiet := 0.0
 var _id := PackedInt32Array()
+## Where the skull was last drawn, and how high the ground is under it.
+var _skull := Vector3.INF
+var _floor := -INF
 
 
 ## `push` metres a second, given most to what is near `where`.
@@ -126,7 +129,11 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 		_joints()
 	if fitted:
 		_arms()
+		_topple()
 		for s: Array in BEAMS: _bridge(s[0], s[1], s[2], space)
+		if _skull != Vector3.INF:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(_skull + Vector3(0, 0.3, 0), _skull - Vector3(0, 0.3, 0), 1))
+			_floor = hit.position.y if hit else -INF
 	for i in at.size():
 		if beside != Vector3.INF:
 			var off := (at[i] - beside) * Vector3(1, 0, 1)
@@ -194,6 +201,18 @@ func _arms() -> void:
 			var by := out * minf(lack * 0.25, 0.02)
 			at[part] += by
 			was[part] += by
+
+
+## Nobody without his senses stays sitting, propped on his own knees.
+func _topple() -> void:
+	if time < 0.7: return
+	var trunk := at[C] - at[P]
+	var upright := smoothstep(0.4, 0.7, trunk.normalized().y)
+	if upright <= 0.0: return
+	var aside := (at[HL] - at[HR]) * Vector3(1, 0, 1)
+	if aside.length() < 0.05: return
+	aside = aside.normalized() * (1.0 if trunk.dot(aside) >= 0.0 else -1.0)
+	for i: int in [C, N, H, SL, SR]: at[i] += aside * 0.0016 * upright
 
 
 ## The edge of a step or a bench holds up what lies across it.
@@ -270,7 +289,15 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 		var skull := bones.get_bone_rest(_id[H]).origin
 		var there: Vector3 = bones.get_bone_global_pose(_id[C]) * bones.get_bone_rest(_id[N]).origin + neck * skull
 		var low := (p[N].lerp(p[H], skull.length() / (skull.length() + 0.16)) - there).dot(up) - SAG
-		if low > 0.0: neck = Basis(Quaternion((neck * skull).normalized(), (neck * skull + up * low).normalized())) * neck
+		if _floor > -INF: low = maxf(low, _floor + 0.09 - (world * there).y)
+		if low > 0.0:
+			# Raised by just so much, the neck being as long as it is.
+			var now := neck * skull
+			var high := minf(now.dot(up) + low, skull.length() * 0.95)
+			var flat := now.slide(up)
+			flat = flat.normalized() if flat.length() > 0.001 else chest.y.slide(up).normalized()
+			neck = Basis(Quaternion(now.normalized(), (flat * sqrt(maxf(0.0, skull.length_squared() - high * high)) + up * high).normalized())) * neck
+		_skull = world * (bones.get_bone_global_pose(_id[C]) * bones.get_bone_rest(_id[N]).origin + neck * skull)
 	bones.set_bone_pose_rotation(_id[N], (chest.inverse() * neck).get_rotation_quaternion())
 	bones.set_bone_pose_rotation(_id[H], (neck.inverse() * head).get_rotation_quaternion())
 	_cloak(bones, chest, up)
