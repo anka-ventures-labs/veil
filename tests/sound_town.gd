@@ -10,8 +10,29 @@ class Game extends Node:
 	var world: Node3D
 
 
+var _wall_start := 0
+
+
+func _check_watchdog() -> void:
+	if Time.get_ticks_msec() - _wall_start > 180000:
+		printerr("FAILED: wall-time watchdog exceeded 180 s")
+		_cleanup()
+		quit(1)
+
+
+func _cleanup() -> void:
+	if sound != null and is_instance_valid(sound): sound.stop()
+	for i in range(AudioServer.get_bus_effect_count(0) - 1, -1, -1):
+		if AudioServer.get_bus_effect(0, i) == capture:
+			AudioServer.remove_bus_effect(0, i)
+	if sound != null and is_instance_valid(sound): sound.queue_free()
+	if world != null and is_instance_valid(world): world.queue_free()
+	if camera != null and is_instance_valid(camera): camera.queue_free()
+
+
 func _run() -> void:
-	create_timer(180.0).timeout.connect(quit.bind(1)) # a script error must not hold the lock
+	_wall_start = Time.get_ticks_msec()
+	process_frame.connect(_check_watchdog)
 	var args := OS.get_cmdline_user_args()
 	if args: folder = args[0]
 	world = World.new()
@@ -76,7 +97,10 @@ func _run() -> void:
 		check(made.get("seconds", 0.0) > 1.0, id + " is silent from the middle of town")
 		await listen(id + "_from_middle", 2.0, Vector3(0, 1.6, 0))
 	print("%d passed, %d failed" % [passed, failed])
-	sound.stop()
+	if process_frame.is_connected(_check_watchdog): process_frame.disconnect(_check_watchdog)
+	_cleanup()
+	if is_instance_valid(game): game.queue_free()
+	await process_frame
 	quit(1 if failed else 0)
 
 

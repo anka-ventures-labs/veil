@@ -523,6 +523,9 @@ func _aim(k: float) -> void:
 		_look=tower*_look
 	var wall: Dictionary = game.ray(_look, from, 1)
 	if wall and _look.distance_to(wall.position) > 0.9: from = wall.position + (_look - from).normalized() * 0.25
+	if _set == null and _prologue == null:
+		var head: Dictionary = game.ray(from + Vector3(0, 0.02, 0), from + Vector3(0, 0.36, 0), 1)
+		if head: from.y = maxf(from.y - 0.45, head.position.y - 0.36)
 	if from.distance_to(_look) < 0.05: return
 	# A hand holds it: it is never quite still.
 	var t := _time + _shot * 3.0
@@ -560,13 +563,12 @@ func hurry() -> void:
 	else: _next_shot()
 
 
-func finish() -> void:
-	if id == "": return
-	var row: Dictionary = book[id]
+## Idempotent visual/env/camera/audio cleanup with zero story or dialogue side effects.
+func abort() -> void:
 	if _prologue:
 		_prologue.close()
 		_prologue.queue_free()
-		_prologue=null
+		_prologue = null
 	if _call:
 		_call.close()
 		_call.queue_free()
@@ -576,21 +578,26 @@ func finish() -> void:
 		_film.queue_free()
 		_film = null
 	id = ""
+	_shot = -1
+	_line = -1
+	_time = 0.0
+	_sure = 0.0
 	black = 0.0
+	speaker = ""
 	words = ""
 	caption = ""
 	title = false
-	_lamp.visible = false
-	_light_cast(0.0)
+	if is_instance_valid(_lamp): _lamp.visible = false
+	if is_instance_valid(_key) and is_instance_valid(_rim): _light_cast(0.0)
 	_dark = false
 	for m in _lit: if is_instance_valid(m): m.layers &= ~Rig.ACTOR_LAYER
 	_lit.clear()
-	_camera.environment = null
-	if _hour >= 0.0: game.world.hour = _hour
+	if is_instance_valid(_camera): _camera.environment = null
+	if _hour >= 0.0 and game != null and is_instance_valid(game.world): game.world.hour = _hour
 	_hour = -1.0
 	for tag: String in _cast:
 		var c: Dictionary = _cast[tag]
-		if c.back.is_empty(): continue
+		if c.back.is_empty() or not is_instance_valid(c.node): continue
 		var f: Node3D = c.node
 		f.jump_to(c.back.at)
 		f.rotation.y = c.back.turn
@@ -603,12 +610,18 @@ func finish() -> void:
 	_cast.clear()
 	for who in _aside: if is_instance_valid(who): who.visible = true
 	_aside.clear()
-	for node in _made: node.queue_free()
+	for node in _made: if is_instance_valid(node): node.queue_free()
 	_made.clear()
-	if _set: _set.queue_free()
+	if is_instance_valid(_set): _set.queue_free()
 	_set = null
-	game.view.make_current()
-	game.traces.refresh()
+	if game != null and is_instance_valid(game.view): game.view.make_current()
+	if game != null and game.traces != null: game.traces.refresh()
+
+
+func finish() -> void:
+	if id == "": return
+	var row: Dictionary = book[id]
+	abort()
 	game.story.apply(row.get("then", []))
 	if row.has("visit"): game.regard.visits.remember(row.visit[0], int(row.visit[1]))
 	game.scene_over()

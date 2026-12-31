@@ -23,7 +23,7 @@ func _init(of: Node3D) -> void:
 			row.gives = ["fact zhao.ill", "note The watch will let a servant through the palace gate."]
 	# It is possible to come to the city before the Emperor does.
 	# The winter court brings its papers with it.
-	for id: String in ["granary_count", "clan_letters"]:
+	for id: String in ["granary_count", "clan_letters", "physician_note"]:
 		game.story.papers[id].when = ["mission night_tea"]
 
 

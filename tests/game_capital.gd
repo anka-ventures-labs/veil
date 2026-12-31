@@ -140,6 +140,7 @@ func _walls() -> void:
 	part("Over the walls")
 	await empty_streets()
 	await _over_walls([["Cao's house, from the lane by the moat", Vector3(-153.1, 0, -220), PI * 0.5, 1.0], ["the archive, from behind", Vector3(-190, 0, -106.9), PI, 1.0], ["the Secretariat, from the avenue's back lane", Vector3(-29.1, 0, -60), PI * 0.5, 1.0], ["the guild", Vector3(27.1, 0, -80), -PI * 0.5, 1.0]])
+	game.state.missions.done.append("back_way")
 	game.state.give("hook", 1)
 	await _by_rope([["the city's wall, from the harbour", Vector3(-85, 0, 232.3), 0.0, 8.5], ["and from the west road", Vector3(-244.3, 0, -40), -PI * 0.5, 8.5]])
 	part("On the city's wall")

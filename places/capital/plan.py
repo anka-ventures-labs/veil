@@ -507,7 +507,7 @@ def poor():
                 for dx, z, yaw in ((-18, za + 1, S), (-8, zb, N), (4, za + 1, S), (15, zb, N)): put("house_poor", mid + dx, z, yaw, t)
                 tree("persimmon", mid + 14, za + 1, .9); tree("elm", mid - 18, zb, .9); lines(["clothes_line", "jar_large", "firewood"], mid - 8, za + 1, 2.4, 0); wall(mid - 2, za - 3, mid - 2, zb + 3, "mud_wall", t); mark("chest", mid - 3.4, za - 2.4, 1); continue
             if what == "shelter": put("shelter_2", mid - 13, za + 3.6, S, "shelter", id="hideout"); mark("hideout", mid - 13, za + 3.6, 0, id=0, name="ferryman's store", place="hideout"); thing("green_flag", mid - 7.4, za + 6); lines(["sacks", "wooden_barrel", "log"], mid - 20, zb + 1, 1.8, 0); wall(mid - 22, zb + 3.4, mid - 1, zb + 3.4, "mud_wall", t); put("house_poor", mid + 6, za + 1, N, t); put("house_poor", mid + 16, za + 1, N, t); put("house_poor", mid + 6, zb, S, t); put("house_poor", mid + 16, zb, S, t); continue
-            if what == "temple": put("hall_temple", mid, (za + zb) / 2 + 1, S, "street", id="reeds_temple"); put("bell_pavilion", mid - 18, (za + zb) / 2, S, "street", id="reeds_pavilion"); tree("ginkgo", mid + 16, za, 1); thing("incense_burner", mid, zb + 8 - 3); continue
+            if what == "temple": put("hall_temple", mid, (za + zb) / 2 + 1, S, "street", id="reeds_temple"); put("bell_pavilion", mid - 18, (za + zb) / 2, S, "street", id="reeds_pavilion"); tree("ginkgo", mid + 16, za, 1); thing("incense_burner", mid + 7.5, zb + 8 - 3); continue
             for side, z, yaw in ((0, za, N), (1, zb, S)):
                 for i in range(n):
                     x = west + 4.55 + 9.15 * i; ladder = dice.random() < .16; put("tenement_2" if ladder else "tenement", x, z, yaw, t); roofs[(b, p, side, i)] = (x, z)
@@ -619,7 +619,7 @@ def high():
     for id, x, z, yaw, tag in (("lookout_1", -148.6, -114, S, "lookout"), ("lookout_2", 174, 107, S, "lookout"), ("lookout_3", -57.2, 94, N, "lookout")): put("lookout", x, z, yaw, tag, id=id)
     for id, name, building, a, b, y, turn in (("steward_view", "Fire tower by the steward's house", "lookout_1", -1.8, .6, 8.05, N), ("harbour_view", "Harbour lookout", "harbour_lookout", 1.4, 1.6, 8.05, 0), ("market_view", "Fire tower by the west market", "lookout_3", 1.4, 1.6, 8.05, 0), ("granary_view", "Fire tower by the granary", "lookout_2", 1.4, 1.6, 8.05, 0)):
         it = from_(building); x, z = of(it, a, b); mark("perch", x, z, it["yaw"] + turn, y=y, id=id, name=name)
-    for id, name, x, z, yaw in (("south_wall", "South wall, over the harbour", -99, CS + 1.4, S), ("west_wall", "West wall, over the archive", CW + 1.2, -89, E), ("east_wall", "East wall, over the granary", CE - 1.2, 171, W)): mark("perch", x, z, yaw, y=10.02, id=id, name=name)
+    for id, name, x, z, yaw in (("south_wall", "South wall, over the harbour", -99, CS + 1.9, S), ("west_wall", "West wall, over the archive", CW + 1.2, -89, E), ("east_wall", "East wall, over the granary", CE - 1.2, 171, W)): mark("perch", x, z, yaw, y=10.02, id=id, name=name)
     mark("perch", 91.6, -288, S, y=24.02, id="sky_view", name="The high tower")
 
 

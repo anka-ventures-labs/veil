@@ -12,7 +12,8 @@ func _init(of: Node3D) -> void:
 func _stamp() -> void:
 	var paper: Dictionary = game.story.papers.arrest_order
 	paper.title = "Wen’s copy of the arrest order"
-	paper.text = "Lin Yue, Grand Censor. For burning reports addressed to the Emperor. Take her alone in the house of files.\n\nIn Wen’s hand below the seal\nDay %d, at 01:00. I copied the orders myself. Please let the bearer help you.\n\nThe ink is still wet." % int(game.state.missions.arrest_day)
+	paper.about = "Copied arrest warrant from the Secretariat records room. The ink is still wet."
+	paper.text = "Target: Lin Yue, Grand Censor.\nCharge: Destroying throne papers without leave.\nOrder: Seize her alone inside the House of Files after nightfall.\n\nDate of execution: Day %d, at 01:00\n\n[In Wen’s hand below the seal: I copied the orders myself. Please let the bearer help you.]" % int(game.state.missions.arrest_day)
 
 
 func entered(id: String, part: Dictionary) -> void:

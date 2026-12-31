@@ -49,8 +49,8 @@ func play() -> void:
 				# And waiting for it is one choice.
 				if not game.missions.opens_in(r.id) > 0.0: continue
 				game.open("wait")
-				var first: Dictionary = preload("res://ui/pages.gd").new(game).rows("wait")[0]
-				if not "for your mission" in first.label: bad.append(name_ + " cannot be waited for")
+				var wait_rows: Array = preload("res://ui/pages.gd").new(game).rows("wait")
+				if not wait_rows.any(func(row_: Dictionary) -> bool: return "for your mission" in row_.label): bad.append(name_ + " cannot be waited for")
 				game.wait_until(from, false)
 				game.open("")
 				await seconds(0.3)

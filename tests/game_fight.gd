@@ -316,12 +316,12 @@ func _campaign_edges() -> void:
 	game.healing._used("haws")
 	game.healing.use("haws")
 	check(s.bag.haws == 1 and s.health == 65.0 and game.player.doing == "", "only the spare haws can be eaten")
-	game.missions.go("hua_pin", "pin")
-	var task: Dictionary = game.missions.step_of("hua_pin").use[0]
+	game.missions.go("passage", "pier")
+	var task: Dictionary = game.missions.step_of("passage").use[0]
 	var at: Vector3 = game.task_position(task)
 	s.hour = 18.9
 	var offered := func(o: Dictionary) -> bool: return o.label == task.label
-	check(game.errands(at).any(offered), "the hairpin can be sought before closing")
+	check(game.errands(at).any(offered), "a timed errand is offered before closing")
 	s.hour = 23.0
 	check(not game.errands(at).any(offered), "a closed errand offers no interaction")
 	s.missions.at = {}

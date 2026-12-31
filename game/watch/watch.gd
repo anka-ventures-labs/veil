@@ -947,7 +947,9 @@ func _reserve_origin(target: Vector3) -> Variant:
 	var goal_on: Vector3 = game.ways.nearest(goal)
 	var home: Vector3 = game.ways.nearest(barracks)
 	if home.distance_to(target) <= 135.0 and game.over(home) < 2.0 and not _shut_off(home) and not _is_indoors(home) and can_spawn_at(home, 32.0):
-		return home
+		var home_path: PackedVector3Array = game.ways.find(home, goal_on)
+		if not home_path.is_empty() and home_path[-1].distance_squared_to(goal_on) <= 225.0:
+			return home
 	var candidates: Array[Vector3] = []
 	for r: Dictionary in game.world.plan.routes:
 		if r.get("tag", "") == "wall" or r.points.is_empty(): continue
@@ -991,13 +993,27 @@ func _reserve_origin(target: Vector3) -> Variant:
 	return chosen
 
 
+func _reclaim_reserves(at: Vector3, include_stale := true) -> void:
+	var now: float = game.state.elapsed
+	for g in guards.duplicate():
+		if g.duty.kind != "reserve" or not g.up() or not g.visible or g.mind == Guard.Mind.HUNT: continue
+		var d2: float = g.global_position.distance_squared_to(at)
+		var stale: bool = include_stale and d2 > 22500.0 and can_spawn_at(g.global_position, 60.0)
+		var stranded := false
+		if not stale and g.has_meta("reserve_at"):
+			var age: float = now - float(g.get_meta("reserve_at"))
+			var start_d: float = float(g.get_meta("reserve_start_d"))
+			var cur_d: float = sqrt(d2)
+			if age > 18.0 and cur_d > 35.0 and (not g.walking() or cur_d >= start_d - 6.0) and can_spawn_at(g.global_position, 32.0):
+				stranded = true
+		if stale or stranded: stand_down(g)
+
+
 ## Reserves form up out of sight (nearby barracks yard by default, or an
 ## off-screen reachable street approach) and run in on foot.
 func _turn_out(men: int, at: Vector3) -> void:
-	# Reclaim stale off-screen reserves left far behind in another district.
-	for g in guards.duplicate():
-		if g.duty.kind == "reserve" and g.up() and g.visible and g.mind != Guard.Mind.HUNT and g.global_position.distance_squared_to(at) > 22500.0 and can_spawn_at(g.global_position, 60.0):
-			stand_down(g)
+	# Reclaim stale or stranded off-screen reserves left far behind or unable to reach the target.
+	_reclaim_reserves(at)
 	var out := 0
 	var reserve_masters := 0
 	for g in guards:
@@ -1018,6 +1034,8 @@ func _turn_out(men: int, at: Vector3) -> void:
 		var elite: bool = i == 0 and city > 0.0 and not game.sparring and reserve_masters < 2
 		var bow: bool = not elite and i % 5 == 3
 		var g := _enlist({"kind": "reserve"}, slot, bow, i == 0, elite)
+		g.set_meta("reserve_at", game.state.elapsed)
+		g.set_meta("reserve_start_d", slot.distance_to(at))
 		if elite: reserve_masters += 1
 		if first == null: first = g
 		else: g.mate = first
@@ -1033,6 +1051,7 @@ func _reinforce(dt: float) -> void:
 	if _alarm_at_time < -100.0 or game.state.elapsed - _alarm_at_time > 35.0: return
 	if cooling() >= HIDDEN or sheltered(): return
 	if _wave_cd > 0.0: return
+	_reclaim_reserves(_alarm_at, false)
 	var level: int = _scaled_heat(_raw(false)).level
 	var target := 0
 	if city > 0.0 or level >= 5: target = 10

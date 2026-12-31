@@ -604,8 +604,8 @@
     "id": "pistol",
     "title": "The sidearm",
     "group": "Weapons",
-    "mission": "mountain_kept",
-    "where": "The shrine • The pistol case",
+    "mission": "short_iron",
+    "where": "Stone Ford • Under the hen house",
     "lead": "Your sidearm has its own ammunition. You need to find it first.",
     "lines": [
       "Once recovered, select {slot3}. Press {aim} to line up the sight. Use {scope} on a trackpad.",
@@ -614,7 +614,7 @@
     ],
     "tip": "The pistol is quieter than the rifle. A witness can still report a shot.",
     "steps": [
-      "case"
+      "dig"
     ],
     "tags": "handgun shot gun sidearm"
   },

@@ -1734,6 +1734,7 @@ func unpack(data: Dictionary) -> void:
 	for d: Dictionary in data.own:
 		var s := add(d.kind, d.seed)
 		s.id = d.id
+		_next_id = maxi(_next_id, int(d.id) + 1)
 		s.unpack(d)
 		s.mine = d.mine
 		if d.stall != "": s.set_meta("stall", d.stall)

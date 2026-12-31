@@ -26,6 +26,7 @@ var took := 0
 var built := 0
 ## A horse has come along.
 var brought_one := false
+var _brought_ids: Array[int] = []
 
 
 func setup(of: Node3D) -> void:
@@ -234,16 +235,38 @@ func _pass(to: String, long: float) -> void:
 ## The horse under him comes along, or his favourite if it stands by. The others
 ## stay where he left them. Nothing of this where there are no horses.
 func _horses(data: Dictionary, left: Dictionary, there: Dictionary) -> void:
+	_brought_ids.clear()
+	brought_one = false
 	if not data.has("riding"): return
 	var all: Dictionary = data.riding
 	var comes := _coming.bind(all)
-	brought_one = all.own.any(comes)
+	var brought: Array = all.own.filter(comes).map(func(h: Dictionary) -> Dictionary: return h.duplicate(true))
+	brought_one = not brought.is_empty()
 	left.riding = all.merged({"on": 0, "own": all.own.filter(func(h: Dictionary) -> bool: return not comes.call(h))}, true)
 	var goes: Dictionary = there.get("riding", {"favourite": 0, "last": 0}).duplicate(true)
-	var brought: Array = all.own.filter(comes)
-	for h: Dictionary in brought: h.stall = ""
-	goes.merge({"on": all.on, "next": all.next, "own": goes.get("own", []) + brought}, true)
-	if not brought.is_empty(): goes.merge({"favourite": all.favourite, "last": brought[0].id}, true)
+	var existing: Array = goes.get("own", [])
+	var used_ids := {}
+	var next_id: int = maxi(int(all.get("next", 1)), int(goes.get("next", 1)))
+	for h: Dictionary in existing:
+		used_ids[int(h.id)] = true
+		next_id = maxi(next_id, int(h.id) + 1)
+	var on_id: int = int(all.get("on", 0))
+	var fav_id: int = int(all.get("favourite", 0))
+	for h: Dictionary in brought:
+		h.stall = ""
+		var hid: int = int(h.id)
+		if used_ids.has(hid):
+			var fresh_id := next_id
+			next_id += 1
+			if on_id == hid: on_id = fresh_id
+			if fav_id == hid: fav_id = fresh_id
+			hid = fresh_id
+			h.id = fresh_id
+		used_ids[hid] = true
+		next_id = maxi(next_id, hid + 1)
+		_brought_ids.append(hid)
+	goes.merge({"on": on_id, "next": next_id, "own": existing + brought}, true)
+	if not brought.is_empty(): goes.merge({"favourite": fav_id, "last": int(brought[0].id)}, true)
 	data.riding = goes
 
 
@@ -259,9 +282,16 @@ func _arrive(_long: float) -> void:
 	p.pitch = 0.0
 	var riding: Variant = game.get("riding")
 	if riding is Object and riding.get("steeds") is Array:
+		var slot := 0
+		var offsets: Array[Vector3] = [Vector3(1.8, 0, 2.4), Vector3(-1.8, 0, 2.4), Vector3(2.8, 0, -1.6), Vector3(-2.8, 0, -1.6)]
 		for s: Node3D in riding.steeds:
-			if s == riding.get("on"): s.put(p.global_position, p.yaw)
-			elif s.get("id") == riding.get("_last") and riding.get("on") == null and brought_one: s.put(game.ways.nearest(p.global_position + Vector3(1.6, 0, 2.2).rotated(Vector3.UP, p.yaw)), p.yaw)
+			if s == riding.get("on"):
+				s.put(p.global_position, p.yaw)
+			elif int(s.get("id")) in _brought_ids:
+				var off: Vector3 = offsets[slot % offsets.size()]
+				slot += 1
+				s.put(game.ways.nearest(p.global_position + off.rotated(Vector3.UP, p.yaw)), p.yaw)
+		_brought_ids.clear()
 	game._sort_near()
 	game._weigh()
 

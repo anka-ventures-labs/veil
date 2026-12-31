@@ -106,7 +106,9 @@ func _stranger() -> void:
 		if step == "store":
 			await seconds(0.6)
 			break
-		check(there and game.reach.wanted(game.reach.use), "%s: walked, and E is the talk" % step, [game.player.global_position.snappedf(0.1), game.reach.use.get("label", "")])
+		var ok_use: bool = there and game.reach.wanted(game.reach.use) and game.reach.use.has("act")
+		check(ok_use, "%s: walked, and E is the talk" % step, [game.player.global_position.snappedf(0.1), game.reach.use.get("label", "")])
+		if not ok_use: return
 		game.reach.use.act.call()
 		await seconds(0.3)
 		check(await _say(["Then I was", "Thank you", "I might","And if","Keep the page"] if step == "inn" else ["That's it", "What happened","They’re still","Thank you","I’ll find"]), "%s: talked to" % step, _words())
@@ -170,7 +172,9 @@ func _chase() -> void:
 	check(game.watch.crime.until < game.state.elapsed, "and nobody calls it a crime", game.watch.crime)
 	await put(yan.global_position + Vector3(0.9, 0.3, 0.0))
 	await seconds(0.5)
-	check(game.reach.wanted(game.reach.use) and "yan" in str(game.reach.use.get("label", "")).to_lower() or "runner" in game.reach.use.get("label", ""), "E talks to her", game.reach.use.get("label", ""))
+	var ok_yan: bool = game.reach.use.has("act") and (game.reach.wanted(game.reach.use) and "yan" in str(game.reach.use.get("label", "")).to_lower() or "runner" in str(game.reach.use.get("label", "")))
+	check(ok_yan, "E talks to her", game.reach.use.get("label", ""))
+	if not ok_yan: return
 	game.reach.use.act.call()
 	await seconds(0.2)
 	check(await _say(["Whose", "I'm here", "It isn't", "Who signed","Read the"]), "and she gives the letter", _words())
@@ -204,6 +208,9 @@ func _race() -> void:
 		var yan: Node3D = game.scenes.actor("race.yan")
 		await put(yan.global_position + Vector3(0.9, 0.3, 0))
 		await seconds(0.5)
+		var ok_race_use: bool = game.reach.use.has("act") and game.reach.wanted(game.reach.use)
+		check(ok_race_use, "E talks to Yan after the race", game.reach.use.get("label", ""))
+		if not ok_race_use: return
 		game.reach.use.act.call()
 		await seconds(0.2)
 		var won: bool = game.state.know("race.won")
@@ -306,7 +313,9 @@ func _ship() -> void:
 	check(absf(p.global_position.x - 145.7) < 1.9 and p.global_position.y > -0.8 and not game.watch.hunted(), "and he steps on board", [p.global_position.snappedf(0.1), game.watch.heat()])
 	await put(pike.global_position + Vector3(0, 0.1, 1.0))
 	await seconds(0.4)
-	check(game.reach.wanted(game.reach.use), "E talks to Pike", game.reach.use.get("label", ""))
+	var ok_pike: bool = game.reach.wanted(game.reach.use) and game.reach.use.has("act")
+	check(ok_pike, "E talks to Pike", game.reach.use.get("label", ""))
+	if not ok_pike: return
 	game.state.papers.append("owens_tag")
 	game.reach.use.act.call()
 	for i in 12:
@@ -319,7 +328,9 @@ func _ship() -> void:
 	check(now("thunder_master") == "wet" and game.state.know("pike.with"), "he comes along", [now("thunder_master"), game.page])
 	await put(game.guide.goal().at + Vector3(0, 0.1, 0.8))
 	await seconds(0.4)
-	check(game.reach.wanted(game.reach.use) and "water" in game.reach.use.get("label", ""), "the powder is at hand", game.reach.use.get("label", ""))
+	var ok_wet: bool = game.reach.wanted(game.reach.use) and "water" in str(game.reach.use.get("label", "")) and game.reach.use.has("act")
+	check(ok_wet, "the powder is at hand", game.reach.use.get("label", ""))
+	if not ok_wet: return
 	game.reach.use.act.call()
 	await until(func() -> bool: return now("thunder_master") == "away", 8.0)
 	check(now("thunder_master") == "away", "and wet", now("thunder_master"))
@@ -427,7 +438,7 @@ func _ends() -> void:
 				if told.is_empty() or told[-1] != game.telling.id: told.append(game.telling.id)
 				game.turn_tale()
 			elif game.tales.is_empty() and game.endings.is_empty(): break
-		check(told == ["end_steward_" + how, "end_act_4", "end_act_4_gate", "act_4_closed", "act_5"], "%s: the street, the papers, the gate, the card, the next Act" % how, told)
+		check(told == ["end_steward_" + how, "end_act_4", "end_act_4_gate", "end_act_4_alone_sail", "act_4_closed", "act_5"], "%s: the street, the papers, the gate, the sail, the card, the next Act" % how, told)
 		check(game.missions.doing("cold_tea") and game.missions.now("cold_tea").text == "Travel to Lingzhou.", "%s: and the marker leads to a ship" % how, game.missions.now("cold_tea").get("text"))
 		check(game.state.know("place.palace.open"), "%s: the palace is open" % how)
 	game.endings_too = false
@@ -449,7 +460,9 @@ func _gate() -> void:
 	game.disguise.weigh(game)
 	check(game.disguise.offence < 0.4, "and no guard would stop him", [game.disguise.offence, game.disguise.why])
 	await seconds(0.4)
-	check(game.reach.wanted(game.reach.use), "E talks to him", game.reach.use.get("label", ""))
+	var ok_cao: bool = game.reach.wanted(game.reach.use) and game.reach.use.has("act")
+	check(ok_cao, "E talks to him", game.reach.use.get("label", ""))
+	if not ok_cao: return
 	game.reach.use.act.call()
 	await seconds(0.2)
 	check(await _say(["8 coins", "What the guild", "Now you'll", "Then your", "Take him"]), "and he gives up", _words())
@@ -535,7 +548,9 @@ func _wagon() -> void:
 	check(now("tax_wagon") == "chest", "beaten, the chest is there", now("tax_wagon"))
 	await put(game.ways.nearest(game.guide.goal().at))
 	await seconds(0.4)
-	check(game.reach.wanted(game.reach.use), "E opens it", game.reach.use.get("label", ""))
+	var ok_chest: bool = game.reach.wanted(game.reach.use) and game.reach.use.has("act")
+	check(ok_chest, "E opens it", game.reach.use.get("label", ""))
+	if not ok_chest: return
 	var had: int = game.state.bag.coin
 	game.reach.use.act.call()
 	await until(func() -> bool: return game.page=="read",5.)

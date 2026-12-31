@@ -70,6 +70,8 @@ var _drumming := 0.0
 var _glance := 0.0
 var _missed := 0.0
 var _lead := Vector3.ZERO
+var _investigated := false
+var _shied := false
 
 
 func _init() -> void:
@@ -196,8 +198,11 @@ func _look_for_player(dt: float) -> void:
 	if game.state.worn == "watchman" and away < 4.0 and game.disguise.zone.rank > 1:
 		wrong = maxf(wrong, 0.3)
 	var sight_scale: float = 2.3 * game.level().sight
+	var stranger := 0.0
+	var base_wrong := wrong
 	if can_see_env:
-		var max_wrong: float = maxf(wrong, _stranger()) if away <= 9.0 else wrong
+		stranger = _stranger() if away <= 9.0 else 0.0
+		var max_wrong: float = maxf(wrong, stranger)
 		# Skip sight math, smoke checks, and 3x exposure raycasts when offence cannot exceed detection threshold.
 		if not (engrossed and max_wrong < 0.68) and max_wrong * sight_scale > 0.03:
 			alert = 1.0 if active() or game.watch.alarmed(ward) else 0.6 * game.watch.wary(ward)
@@ -214,12 +219,12 @@ func _look_for_player(dt: float) -> void:
 					if quality > 0.0: wrong = max_wrong
 	if quality <= 0.0 and meter == 0.0: return
 	var rate: float = quality * wrong * sight_scale
-	if engrossed and wrong < 0.68: rate = 0.0
+	if engrossed and base_wrong < 0.68: rate = 0.0
 	if rate > 0.03:
 		# A man running a long way down a public street draws a look.
 		# Footsteps and a face the guard doesn't know can't add up to
 		# proof, even for somebody already checking a noise.
-		var ordinary := wrong < 0.2 and mind != Mind.HUNT
+		var ordinary := base_wrong < 0.2 and stranger <= 0.0 and mind != Mind.HUNT
 		var ceiling := 0.53 if ordinary else 1.0
 		if meter > ceiling: meter = maxf(ceiling, meter - dt * 0.14)
 		else: meter = minf(ceiling, meter + rate * dt)
@@ -230,7 +235,7 @@ func _look_for_player(dt: float) -> void:
 	else:
 		meter = maxf(0.0, meter - dt * (0.05 if mind == Mind.HUNT else 0.14))
 	if meter >= 1.0 and mind != Mind.HUNT:
-		if wrong >= 0.68 or mind == Mind.SEARCH: spot()
+		if base_wrong >= 0.68 or (mind == Mind.SEARCH and base_wrong >= 0.2): spot()
 		elif mind != Mind.CHALLENGE: turn_to(Mind.CHALLENGE)
 	elif meter > 0.35 and (mind == Mind.CALM or mind == Mind.RETURN):
 		turn_to(Mind.CURIOUS)
@@ -374,6 +379,8 @@ func turn_to(to: Mind) -> void:
 			_spot = {}
 			_rest = 0.0
 		Mind.CURIOUS:
+			_investigated = false
+			_shied = false
 			halt()
 			face(known)
 			watch_point(known + Vector3(0, 1.4, 0))
@@ -547,9 +554,10 @@ func _on_duty(dt: float) -> void:
 			go(duty.points[_step] + duty.off, 1.6 if game.watch.alarmed(ward) else 1.25)
 		"escort":
 			var lord: Node3D = duty.of
-			if not lord.up() or not lord.visible:
+			if not lord.up() or lord.gone_away:
 				duty = {"kind": "post", "at": global_position, "yaw": rotation.y + PI}
 				return
+			if not lord.visible: return
 			# Two behind his shoulders, any others before him.
 			var side := -1.2 if duty.slot % 2 == 0 else 1.2
 			var place: Vector3 = lord.global_position + lord.global_basis * Vector3(side, 0, 1.4 if duty.slot < 2 else -2.2)
@@ -579,9 +587,11 @@ func _wonder(_dt: float) -> void:
 	if _shies():
 		if _clock > 9.0: turn_to(Mind.RETURN)
 		return
-	if _clock < 1.6 and not walking() and global_position.distance_squared_to(known) > 6.25:
-		go(known, 1.55)
-		return
+	if not _investigated:
+		_investigated = true
+		if not walking() and global_position.distance_squared_to(known) > 6.25:
+			go(known, 1.55)
+			return
 	if walking(): return
 	if _clock > 6.0 or global_position.distance_squared_to(known) < 9.0:
 		if not _spot.is_empty():
@@ -601,7 +611,8 @@ func _shies() -> bool:
 	if walking() or game.watch.legend("fear") * 1.2 < fposmod(id * 0.377, 1.0) + 0.2 or global_position.distance_squared_to(known) < 25.0 or game.light_at(known + Vector3(0, 1, 0)) > 0.3: return false
 	for o: Node3D in game.around(global_position, 8.0):
 		if o != self and o.is_in_group("watch") and o.up(): return false
-	if _clock < 1.6:
+	if not _shied:
+		_shied = true
 		say("afraid")
 		for o: Node3D in game.around(global_position, 30.0):
 			if o != self and o.is_in_group("watch") and o.up() and o.mind == Mind.CALM and o.duty.kind == "beat":
