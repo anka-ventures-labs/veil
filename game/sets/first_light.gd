@@ -346,6 +346,9 @@ func _sit(tag:String) -> Dictionary:
 			left=left.lerp(hip+Vector3(.507,.388,-.119),turn)
 			right=right.lerp(hip+Vector3(-.011,.161,.261),turn)
 			fist=.28
+	# The seat was set for a shorter man. Only his hips go down: whatever his
+	# hands and boots rest on stays where it is.
+	if tag=="dolan" and _cast[tag].person.height>1.75:hip.y-=.034
 	if _role in ["danny","empty"]:
 		source=global_transform
 		var gone:float=cinema._time

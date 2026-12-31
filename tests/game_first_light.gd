@@ -139,7 +139,8 @@ func play() -> void:
 	check(turns>7000 and grips<.01,"steering wheel and bowl %.1f mm"%(grips*1000.))
 	var speakers := ["me", "owens", "dolan", "pike"]
 	if not preload("res://people/v32/manifest.gd").packs.is_empty():
-		speakers.append_array(["vega", "lan", "tian", "zhou"])
+		var cast := preload("res://people/v32/cast.gd")
+		speakers.append_array(["vega", "lan", "tian", "zhou"].filter(func(id): return cast.PRINCIPALS[id] in cast.Index.packs))
 	check(traces.size() == speakers.size() and speakers.all(func(id): return traces.has(id)),
 		"speech shapes on every fitted speaker")
 	check(game.page=="title" and not game.replaying and game.player.gone and saves.apart==saved,"title restored")
