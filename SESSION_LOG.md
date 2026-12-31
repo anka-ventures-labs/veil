@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Reclaim distant zero-share crowd stragglers in crowd.gd
+
+`game/people/crowd.gd`: `_even_out()` checked `elif short < -1:`, so whenever a distant field's target share dropped to `0` while `1` person remained (`short == -1`), that straggler was never dismissed. In Yunjing (`tests/game_capital.gd` `_lively`), arriving at the harbour populated 7 far-away fields (`rope_lane`, `reeds_square`, `reeds_0/2/3/5`, `ferry`) with 1 person each; moving to the cross street permanently leaked those 7 slots out of `MOST = 64` and starved `street_w2` from 22 down to 16–17. Also cleared `p.site` on occupants when `_open_sites()` closes a site or porter file so nearby excess crowds can actually leave. `_even_out()` now dismisses out-of-view distant stragglers (`away > 60 m`) whenever `short < 0` while keeping `short < -1` for nearby `p.leave()`. `MOST` stays 64 and `_lively`'s threshold stays 18. Verified in `PLACE=world`: all 7 quarters of `_lively` pass (`the cross street`: 30 of 64; seeds 1–4: 30, 29, 29, 30 of 64 with 0 leaked distant fields).
+
 ## 2026-12-31 — Update breakin _palace setup for Act V Emperor Zhao and night_tea
 
 `tests/game_breakin.gd`: `_palace` (runs only in `PLACE=world`) still set `game.state.missions.act = 4` and omitted `night_tea` from `done`. Commit `ec5ef8e` gated Emperor Zhao's active schedule in `game/story/court.json` behind `when: ["act 5"]` (defaulting to `away: true` earlier, so `zhao.visible` was `false`), and commit `dda275f` gated `clan_letters` in `game/winter.gd` behind `when: ["mission night_tea"]`. In real play, entering the palace as a servant happens in Act V (`cold_tea` sets `act = 5`) and walking through the gate finishes `night_tea`, so a player meets both conditions. Updated `_palace` to set `act = 5`, `night_tea` done, and `court.settle()`. Verified `PLACE=world sh tests/check.sh breakin`: 43 held, 0 failed.
