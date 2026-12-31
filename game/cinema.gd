@@ -30,6 +30,7 @@ const BAR := 0.115
 const HIGH := 3000.0
 const Rig := preload("res://people/v25/light.gd")
 const Mime := preload("res://game/sets/mime.gd")
+const Cutaways := preload("res://game/sets/cutaways.gd")
 
 var game: Node3D
 var id := ""
@@ -510,22 +511,19 @@ func _point(what: Variant) -> Vector3:
 ## looks at, it comes forward to this side of the wall.
 func _aim(k: float) -> void:
 	var shot:Dictionary=book[id].shots[_shot]
-	var cam: Dictionary = shot.get("cam", {})
+	var part := Cutaways.at(id, shot, _time, _length(shot))
+	var cam: Dictionary = part.cam
 	if cam.is_empty(): return
-	if shot.has("insert"):
-		var second:float=shot.insert.at
-		# A look at what is spoken of can go back to the speaker: `to`.
-		var back:float=shot.insert.get("to",INF)
-		if _time<second: k=clampf(_time/second,0.,1.)
-		elif _time>=back: k=clampf(second/back+(1.-second/back)*(_time-back)/maxf(.01,_length(shot)-back),0.,1.)
-		else:
-			cam=shot.insert.cam
-			k=clampf((_time-second)/maxf(.01,minf(back,_length(shot))-second),0.,1.)
+	if _prologue or shot.has("insert"): k = part.k
 	var ease_ := k * k * (3.0 - 2.0 * k)
-	var from := _point(cam.from)
-	if cam.has("to"): from = from.lerp(_point(cam.to), ease_)
-	_look = _point(cam.look)
-	if cam.has("then"): _look = _look.lerp(_point(cam.then), ease_)
+	var on: Vector3 = _prologue.thing(cam.on) if cam.has("on") else Vector3.ZERO
+	var spot := func(p: Variant) -> Vector3:
+		if p is String and p.begins_with("@"): return _prologue.thing(p.substr(1))
+		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") else _point(p)
+	var from: Vector3 = spot.call(cam.from)
+	if cam.has("to"): from = from.lerp(spot.call(cam.to), ease_)
+	_look = spot.call(cam.look)
+	if cam.has("then"): _look = _look.lerp(spot.call(cam.then), ease_)
 	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and shot.beat not in ["wheel","gate"]:
 		# The camera rides the same springs as the occupants. Let the
 		# road move in the windows, keeping a little residual shake.

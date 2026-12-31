@@ -3,6 +3,11 @@ extends Node3D
 ## the fixed datum avoids dragging the camera up the high bank. Indoors
 ## it keeps the camera at eye height even when a table is below it.
 const Props:=preload("res://game/sets/props.gd")
+const CLASP:=preload("res://game/sets/squad.gd").CLASP
+## The face of his watch in the frame of his left forearm, and the outside of
+## his right sleeve half way down.
+const WATCH:=Vector3(.074,-.2367,.0523)
+const SLEEVE:=Vector3(.0,-.02,.052)
 var scene:Node3D
 var where:=""
 var role:=""
@@ -21,6 +26,9 @@ var _sleeper:Node3D
 var _steam:=ShaderMaterial.new()
 var _bed:Node3D
 var _pillow:MeshInstance3D
+## The edge of the bed on Zhou's side.
+const SHEARS:=Vector3(-.135,.434,-.94)
+var _shears:Node3D
 static var _quilt_albedo: ImageTexture
 static var _quilt_normal: ImageTexture
 
@@ -81,9 +89,54 @@ func _serve() -> float:
 	return .0
 
 
+## Where the close views look (cutaways.gd), and the hands reach.
+func thing(name_:String) -> Vector3:
+	if name_=="tian":return scene._cast.tian.person.head()
+	if name_=="bowl":return _bowl.global_position
+	if name_=="shears":return _shears.global_position
+	var p:Node3D=scene._cast.me.person
+	var bone:=func(b:String,at:Vector3)->Vector3:return p._world()*p._bones.get_bone_global_pose(p._bones.find_bone(b))*at
+	match name_:
+		"watch":return bone.call("L Forearm",WATCH)
+		"clasp":return bone.call("Spine2",Vector3(-CLASP.x,CLASP.y,CLASP.z))
+		"cloth":return bone.call("R Forearm",Vector3(0,-.165,0)+SLEEVE)
+		"shell":return bone.call("Head",Vector3(0,.105,.075))
+	return global_position
+
+
+## How much of the light on Tang's wrist his sleeve is over.
+func covered() -> float:
+	if role=="watch":return smoothstep(.0,1.,clampf((fraction-.13)/.17,.0,1.))
+	return 1. if role in ["name","name2","breakfast"] else .0
+
+
+## He sits up to it when his other hand comes over to the sleeve.
+func _reach() -> float:
+	return smoothstep(.0,.10,fraction) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
+
+
+## Old Tian is down on one knee until the fear of it gets him up.
+func _knees() -> float:
+	if role=="boots":return 1.
+	if role=="omen":return 1.-smoothstep(.55,2.0,clock)
+	return .0
+
+
 func gaze(tag:String) -> Vector3:
 	if where=="found":
 		if tag=="me":return Vector3.INF
+		var cut:String=scene._cut
+		if tag=="lan":
+			if role=="wrist":return thing("watch") if fraction<.51 else thing("shell") if fraction<.86 else scene._cast.tian.person.head()
+			if role=="omen":return thing("tian") if cut!="cover" else thing("watch")
+			if role=="boots":return thing("tian") if fraction<.22 else thing("clasp")
+		if tag=="tian":
+			if role=="boots":return thing("clasp") if fraction>.45 else thing("cloth")
+			if role=="omen":
+				if clock<.75:return thing("cloth")
+				# Over his shoulder: whoever may be on the road.
+				if fraction<.70:return global_transform*Vector3(3.4,1.42,-1.1)
+				return scene._cast.lan.person.head()
 		if tag=="lan" and role in ["boots","brother","lift","door"]:
 			return global_transform*Vector3(.57,1.52,.76)
 		if tag=="tian" and role in ["lift","no","brother","door"]:
@@ -112,17 +165,28 @@ func _sit(node:Node3D,hip:Vector3,l:Vector3,r:Vector3,lf:Vector3,rf:Vector3,lean
 func seat(tag:String) -> Dictionary:
 	var c:Dictionary=scene._cast[tag]
 	if where=="found":
+		if tag=="tian":
+			var low:=_knees()
+			if low<=.0:return {}
+			var near:=Vector3(-.11,.035,-.045) if scene._cut=="clasps" else Vector3.ZERO
+			var his:=_sit(c.node,Vector3(.225,.365,.560)+near,Vector3(.05,.40,.30)+near,Vector3(.37,.45,.32),Vector3(.44,.10,.95),Vector3(.21,.12,.43),(.60 if near==Vector3.ZERO else .74)+.012*sin(_time*1.1),.06,low)
+			his.ahead=global_rotation.y+deg_to_rad(198.)+PI
+			return his
 		if tag=="lan":
 			if role=="stalk" or role=="father":return {}
+			if role in ["wrist","omen"]:
+				# Bent over the light, nearer to it than she would like.
+				if scene._cut!="":return _sit(c.node,Vector3(-.33,.33,.41) if scene._cut!="cover" else Vector3(-.27,.32,.35),Vector3(-.60,.42,.10),Vector3(-.06,.42,.0),Vector3(-.604,.101,.80),Vector3(-.147,.125,.26),.86,-.10)
+				return _sit(c.node,Vector3(-.388,.375,.520),Vector3(-.52,.42,.22),Vector3(-.10,.42,.04),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),.42+.02*sin(_time*1.3),-.10)
 			var down:=smoothstep(.0,.84,clock) if role=="feel" else 1.
-			var bow:float=.13+(.741 if role=="feel" else .21)
+			var bow:float=.13+(.80 if role=="feel" else .21)
 			var feel:=1. if role=="feel" else 1.-smoothstep(.0,1.,clock) if role=="boots" else .0
-			return _sit(c.node,Vector3(-.408,.407-.087*feel,.598-.099*feel),Vector3(-.56,.394,.22).lerp(Vector3(-.418,.318,.094),feel),Vector3(-.181,.399,.28),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),bow,.0,down)
+			return _sit(c.node,Vector3(-.408+.02*feel,.407-.100*feel,.598-.130*feel),Vector3(-.56,.394,.22).lerp(Vector3(-.418,.318,.094),feel),Vector3(-.181,.399,.28),Vector3(-.604,.101,.954),Vector3(-.147,.125,.347),bow,.0,down)
 		return {}
 	if tag=="me":
 		var up:=_sitting_up()
 		var hip:=Vector3(-.506,.533,-.621)
-		return _sit(c.node,hip,Vector3(-.19,.64,-.364),Vector3(-.793,.53,-.655),Vector3(-.332,.489,.269),Vector3(-.696,.488,.298),lerpf(-1.28,-.24,up),.061)
+		return _sit(c.node,hip,Vector3(-.19,.64,-.364),Vector3(-.793,.53,-.655),Vector3(-.332,.489,.269),Vector3(-.696,.488,.298),lerpf(-1.28,-.24,up)+.24*_reach(),.061-.16*_reach())
 	if tag=="zhou":
 		var at:Vector3=_bowl.position
 		return _sit(c.node,Vector3(.556,.471,-.626),at+Vector3(.02,.025,.139),at+Vector3(.014,.018,-.133),Vector3(.617,.101,-.345),Vector3(.56,.101,-.864),.33+.146*_serve(),.032)
@@ -399,13 +463,15 @@ func _house() -> void:
 		for z:float in [.44,-1.496]:
 			warm.box(Vector3(.097,.327,.091),Vector3(x,.165,z),"5d422c")
 		warm.box(Vector3(.07,.067,1.97),Vector3(x,.285,-.53),"7a5436")
-	# The door was used as the stretcher. Leave its strap hinges and
-	# the pin holes visible at the foot of the makeshift bed.
-	for i in range(7):
-		warm.box(Vector3(.124,.034,2.119),Vector3(-.853+.126*i,.263,-.502),"7d5638" if i%2 else "855d3d")
-	warm.of="bare"
-	for z:float in [-1.284,.367]:
-		warm.box(Vector3(.367,.048,.069),Vector3(-.865,.263,z),"3a3a35")
+	# Rough planks lie across the frame; straw comes out between them.
+	for i in range(9):
+		warm.box(Vector3(.985+.018*(i%3),.030,.196+.012*(i%2)),Vector3(-.477+.006*(i%3-1),.262,-1.405+.2205*i),["7d5638","855d3d","74502f"][i%3],Vector3(0,.012*(i%3-1),.004*(i%2)))
+	warm.of="straw"
+	for i in 150:
+		var side:=1. if i%4 else -1.
+		var from:=Vector3(-.477+side*_rng.randf_range(.44,.49),_rng.randf_range(.285,.372),_rng.randf_range(-1.52,.46))
+		var to:=from+Vector3(side*_rng.randf_range(.02,.075),_rng.randf_range(-.055,.008),_rng.randf_range(-.06,.06))
+		warm.cone(from,to,_rng.randf_range(.0013,.0024),["b09a63","99834f","c2ad77"][i%3],.7,5)
 	warm.of="wood"
 	for i in range(3):
 		var off:=Vector3(.68,.142,-.58)
@@ -418,6 +484,7 @@ func _house() -> void:
 	roll.oval(Vector3.ZERO,Vector3(.39,.154,.228),"7e8c8b",Vector3.ZERO,36)
 	_pillow=roll.build(self,Vector3(-.477,.528,-1.278))
 	_quilt()
+	_torn_shears()
 	# A deep bowl in the brown glaze of the country kilns, bare at the foot,
 	# where the potter's fingers held it as it was dipped.
 	var cup:=Props.new()
@@ -465,6 +532,90 @@ func _house() -> void:
 	steam.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	steam.position=Vector3(.0,.345,.0)
 	_bowl.add_child(steam)
+
+
+## What they cut off him, on the edge of the bed: his own cloth, that would not
+## be cut, with its teeth of metal, and the shears with a nick in the blade.
+func _torn_shears() -> void:
+	var g:=Props.new()
+	g.dusty=.12
+	g.of="camo"
+	var chance:=RandomNumberGenerator.new()
+	chance.seed=31
+	# The front of the jacket folded on itself, the open edge on top.
+	for layer in 3:
+		var start:int=g._points.size()
+		var nx:=22
+		var nz:=26
+		for j in nz+1:
+			for i in nx+1:
+				var u:=i/float(nx)
+				var v:=j/float(nz)
+				var x:=lerpf(-.150+.012*layer,.118-.018*layer,u)
+				var z:=lerpf(-.165+.014*layer,.170-.022*layer,v)
+				# Where the shears went in the edge is chewed, not cut.
+				if layer==2 and u>.86:x-=.010*absf(sin(v*37.))+.014*maxf(0.,sin(v*11.+.6))
+				var round_:=1.-pow(absf(u*2.-1.),6.)*.75
+				var h:=.012+.019*layer*round_+.006*sin(x*41.+layer)*sin(z*29.+layer*2.)+.005*sin(z*57.+x*23.)
+				if u<.03 or u>.97 or v<.03 or v>.97:h-=.012+.004*layer
+				g.point(Vector3(x,maxf(.001,h),z),Vector3.UP,Color("8b8660").darkened(.05*layer))
+				if i==nx or j==nz:continue
+				var k:=start+j*(nx+1)+i
+				for n:int in [k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1]:g._indices.append(n)
+		for j in nz+1:
+			for i in nx+1:
+				var at:=func(p:int,q:int)->Vector3:return g._points[start+clampi(q,0,nz)*(nx+1)+clampi(p,0,nx)]
+				g._normals[start+j*(nx+1)+i]=((at.call(i,j+1)-at.call(i,j-1)) as Vector3).cross(at.call(i+1,j)-at.call(i-1,j)).normalized()
+	# The iron teeth: two rows on their tapes, shut below, open above.
+	var track:=func(t:float,s:float)->Vector3:
+		var open:=.0035+.030*pow(maxf(0.,t-.45)/.55,1.4)
+		return Vector3(-.040+s*open+.010*sin(t*5.),.066+.004*sin(t*9.),lerpf(.150,-.160,t))
+	for s:float in [-1.,1.]:
+		for i in 44:
+			var a:Vector3=track.call(i/44.,s)
+			var b:Vector3=track.call((i+1)/44.,s)
+			var way:=(b-a).normalized()
+			g.of="web"
+			g.bar(a+Vector3(s*.007,-.002,0),b+Vector3(s*.007,-.002,0),.014,.0018,"3f4131",Vector3.UP)
+			g.of="bare"
+			g.box(Vector3(.0052,.0034,.0036),a+Vector3(-s*.0004,.001,0),"c9b064",Vector3(0,atan2(way.x,way.z),0))
+	g.of="bare"
+	var pull:Vector3=track.call(.45,0.)
+	g.box(Vector3(.012,.007,.015),pull+Vector3(0,.004,0),"b59c55")
+	g.box(Vector3(.007,.0022,.024),pull+Vector3(.003,.009,.016),"c9b064",Vector3(.16,.3,0))
+	# Household shears: two blades and two great loops of one forging.
+	var axes:=Basis(Vector3.UP,.62)
+	var pin:=Vector3(.070,.071,.030)
+	for s:float in [-1.,1.]:
+		var half:=axes*Basis(Vector3.UP,.17*s)
+		var lift:=Vector3.UP*(.0028*s)
+		g.of="steel"
+		for i in 16:
+			var t:=i/16.
+			var wide:=.0165*(1.-t*.82)
+			# The nick: a bite out of the edge half way down.
+			if s>0. and i in [8,9]:wide*=.45
+			g.box(Vector3(wide,.0032,.0074),pin+lift+half*Vector3(s*(-.004+wide*.5-.0085*(1.-t)),0,-.010-.0072*i),"68665f" if i%5 else "77756d",half.get_euler())
+			g.of="bare"
+			g.box(Vector3(.0016,.0030,.0074),pin+lift+half*Vector3(s*(-.004-.0085*(1.-t)),0,-.010-.0072*i),"d0cec6",half.get_euler())
+			g.of="steel"
+		# The bow: out from the pin and round, wide enough for a whole hand.
+		var last:=pin+lift+half*Vector3(s*-.004,0,-.004)
+		for i in 33:
+			var a:=-2.45+TAU*maxf(0.,i-1)/31.
+			var next:=pin+lift+half*(Vector3(s*(.021+.022*sin(a)),.001,.052-.036*cos(a)) if i else Vector3(s*.002,.0,.010))
+			g.cone(last,next,.0036,"4f4d47",1.,8)
+			g.oval(next,Vector3.ONE*.0036,"4f4d47",Vector3.ZERO,8)
+			last=next
+	g.of="bare"
+	g.oval(pin+Vector3.UP*.006,Vector3(.0065,.0032,.0065),"8d8a80",Vector3.ZERO,12)
+	# A few threads that did give.
+	g.of="cloth"
+	for i in 22:
+		var at:=Vector3(chance.randf_range(.055,.125),.052+chance.randf()*.012,chance.randf_range(-.13,.13))
+		g.cone(at,at+Vector3(chance.randf_range(.008,.030),chance.randf_range(-.010,.010),chance.randf_range(-.02,.02)),.0006,"a39c74",.6,4)
+	_shears=g.build(self,SHEARS,Vector3(0,.20,0))
+	_shears.name="Shears"
 
 
 func close()->void:

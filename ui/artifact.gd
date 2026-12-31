@@ -901,31 +901,66 @@ func _cord() -> void:
 	_pen([88, 15, 91, 14, 94.6, 15], 0.7, Color("c4634e"), true)
 
 
+## Pike's carabiner, shut for good, with his two keys on it and millet through it.
 func _belt() -> void:
-	var web := Color("23272a")
-	_fill([0, 22, 100, 20, 100, 42, 0, 44], web)
-	var weave := PackedVector2Array()
-	for i in 50: weave.append_array([_at(i * 2, 22 - i * 0.04), _at(i * 2, 44 - i * 0.04)])
-	draw_multiline(weave, Color(1, 1, 1, 0.05), 1.0)
-	for i in 17:
-		var x := 1.5 + i * 5.9
-		_pen([x, 25.6 - x * 0.02, x + 3.4, 25.5 - x * 0.02], 1.0, Color("ee7a22"))
-		_pen([x, 40.4 - x * 0.02, x + 3.4, 40.3 - x * 0.02], 1.0, Color("ee7a22"))
-	# The buckle, shut.
-	_fill([24, 17, 52, 16.4, 54, 19, 54, 44, 52, 47, 24, 47.4, 22, 45, 22, 19], Color("3c4245"))
-	_pen([24, 17, 52, 16.4, 54, 19, 54, 44, 52, 47, 24, 47.4, 22, 45, 22, 19, 24, 17], 0.7, Color("0f1214"))
-	for y: float in [21.0, 38.0]: _box(27, y, 13, 5, Color("565e61"))
-	_box(43, 20, 1.2, 24, Color("0f1214"))
-	# Millet, through the cloth and out of it.
+	var line := Color("14181a")
+	var steel := Color("8b9294")
+	var ring := [16, 30, 17, 16, 27, 8, 42, 8.6, 58, 11, 68, 17, 71, 28, 67, 40, 56, 45, 40, 46, 24, 44, 16, 30]
+	# The far side of the stalk goes in under the steel.
 	var green := Color("5f7a35")
-	_pen([77, 61, 76, 50, 77, 41], 1.5, green, true)
-	_pen([77, 24, 78, 14, 75, 5], 1.5, green, true)
-	_fill([74, 32.6, 77, 31, 80.4, 32.8, 77, 34.4], Color("0f1214"))
-	_pen([77, 41, 77, 33], 1.5, green)
-	_pen([77, 32, 77, 24], 1.5, green)
-	_fill([76.4, 52, 68, 47, 62, 50, 69, 50], green)
-	_fill([77.4, 16, 86, 11, 92, 14, 85, 14.4], green)
-	for i in 16: _dot(75.4 - 0.25 * i + (1.5 if i % 2 else -1.5), 9.5 - i * 0.55, 1.15, Color("c9a13f"))
+	_pen([46, 62, 46.6, 50, 46, 40, 47, 28], 1.7, green, true)
+	_fill([46, 56, 36, 52, 29, 55, 37, 55.6], green)
+	_pen(ring, 11.2, line, true)
+	_pen(ring, 9.8, steel, true)
+	_pen([17.6, 20, 21.4, 13.4, 28, 8.6], 0.8, Color("c9cfce"), true)
+	_pen([62, 11.6, 67.4, 15.8, 70, 23], 0.8, Color("c9cfce"), true)
+	_pen([19.6, 34, 26, 42, 40, 44, 54, 43], 0.7, Color("5a6264"), true)
+	# The collar is run home on the gate and packed with sand.
+	_fill([27, 38, 55, 37.4, 55.6, 52, 27, 52.4], line)
+	_fill([27.8, 38.8, 54.3, 38.2, 54.8, 51.2, 27.8, 51.6], Color("6d7476"))
+	for i in 12: _pen([29.4 + i * 2.15, 39.6, 29.5 + i * 2.15, 50.6], 0.45, Color("3a4042"))
+	for i in 34:
+		var x := 26.4 if i % 2 else 55.6
+		_dot(x + 1.5 * sin(i * 2.7), 38.4 + i * 0.41, 0.55 + 0.35 * absf(sin(i * 1.9)), Color("c2a067") if i % 3 else Color("94733f"))
+	for i in 9: _dot(30 + i * 2.8, 45 + 5.2 * sin(i * 1.7), 0.5, Color("b08d54"))
+	# What the army stamped on it, along the back.
+	_word(44.5, 7.9, "PIKE, R.", 3.3, line, 1, BOLD, 24)
+	_word(44.5, 11.7, "SPC · CHALK 2", 2.9, line, 1, BOLD, 25)
+	# The near side of the stalk, over the back of the ring, and the ear.
+	_pen([47, 30, 42, 21, 32, 13, 21, 6, 11, 5, 6, 10], 1.7, green, true)
+	_fill([41, 20, 47, 18, 55, 20.4, 60, 25, 52.6, 22.6], green)
+	for i in 22:
+		var t := i / 21.0
+		_dot(19 - 14.0 * t + (1.3 if i % 2 else -1.3) * (0.4 + t), 5.4 + 13.0 * t * t + (0.9 if i % 2 else -0.7), 1.25, Color("8fa03c") if i % 3 else Color("b9a548"))
+	_key([69.4, 32], 0.12, Color("b98a35"), Color("e0ba66"), true)
+	_key([70.6, 30], -0.42, Color("9ba0a0"), Color("d3d7d4"), false)
+
+
+# A key on the steel at `at`, hanging down and `lean` to one side.
+func _key(at: Array, lean: float, c: Color, light: Color, truck: bool) -> void:
+	var line := Color("14181a")
+	var p := func(x: float, y: float) -> Array: return [at[0] + x * cos(lean) - y * sin(lean), at[1] + x * sin(lean) + y * cos(lean)]
+	var row := func(points: Array) -> Array:
+		var out := []
+		for q: Array in points: out.append_array(p.call(q[0], q[1]))
+		return out
+	var wide := 2.0 if truck else 1.6
+	var long := 30.0 if truck else 25.0
+	var teeth := [[-wide, 9]]
+	teeth.append_array([[-wide, long - 2.4], [0, long], [wide, long - 2.4]])
+	for i in 5: teeth.append_array([[wide, long - 4.2 - i * 2.7], [wide + (1.5 if i % 2 else 0.9), long - 5.0 - i * 2.7], [wide, long - 6.0 - i * 2.7]])
+	teeth.append([wide, 9])
+	var hole: Array = p.call(0, 1.2)
+	var middle: Array = p.call(0, 4.6)
+	var bow := 6.4 if truck else 5.4
+	if truck: _fill(row.call([[-6.2, 4], [6.2, 4], [5.4, 11.4], [-5.4, 11.4]]), c)
+	_dot(middle[0], middle[1], bow, line)
+	_dot(middle[0], middle[1], bow - 0.6, c)
+	_dot(hole[0], hole[1], 2.7, line)
+	_fill(row.call(teeth), c)
+	_pen(row.call(teeth), 0.5, line)
+	_pen(row.call([[-0.4, 10.6], [-0.4, long - 3]]), 0.5, light)
+	_pen(row.call([[-bow * 0.62, 7.4], [-bow * 0.2, 9.2]]), 0.6, light)
 
 
 func _stick() -> void:

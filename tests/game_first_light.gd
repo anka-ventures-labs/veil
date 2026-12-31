@@ -17,6 +17,10 @@ var driver_gone:=true
 var closed:=false
 var prompt:=false
 var traces:Dictionary
+## Every close view that was on the screen, and those whose thing was not in it.
+var views:Dictionary
+var missed:Dictionary
+const Cutaways:=preload("res://game/sets/cutaways.gd")
 
 func _initialize()->void:
 	call_deferred("play")
@@ -64,6 +68,14 @@ func _takes(c:Node) -> void:
 			if s.has("insert"):check(s.insert.at>.2 and s.insert.at<s.time-.2,"valid insert "+s.beat)
 			for effect:Array in s.get("sound",[]):
 				check(effect[0]<s.time and ResourceLoader.exists("res://game/sets/lines/%s.ogg"%effect[1]),"sound effect "+s.beat)
+	for id:String in Cutaways.VIEWS:
+		for beat:String in Cutaways.VIEWS[id]:
+			var of:Array=rows[id].shots.filter(func(s:Dictionary) -> bool:return s.beat==beat)
+			check(of.size()==1,"close view of a shot there is "+beat)
+			var till:=0.
+			for cut:Array in Cutaways.VIEWS[id][beat].get("cuts",[]):
+				check(cut[1]>=till and cut[2]>cut[1] and cut[2]<=1. and (cut[2]-cut[1])*of[0].time>1.,"long enough to be seen "+cut[0])
+				till=cut[2]
 	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt"]:
 		check(not opening_text.contains(banned),"opening free of old beat: "+banned)
 	for required:String in ["carabiner","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
@@ -86,6 +98,12 @@ func _sample(c:Node) -> void:
 	if not s.get("title",false):
 		oldest=maxf(oldest,c._camera.global_position.distance_to(c._look))
 		longest=maxf(longest,absf(c._camera.global_basis.z.dot(c._camera.global_position.direction_to(c._look))+1.))
+	var part:Dictionary=Cutaways.at(c.id,s,c._time,c._length(s))
+	if part.cam.has("on"):
+		var to:Vector3=c._camera.to_local(a.thing(part.cam.on))
+		var shown:String=c.id+" "+str(part.cam.on)
+		views[shown]=true
+		if to.z>-.1 or to.length()>1. or Vector2(to.x,to.y).length()>-to.z*tan(deg_to_rad(c._camera.fov*.5)):missed[shown]=to
 	var speaker:String=a.speech.speaker()
 	if speaker!="" and s.has("voice") and a.speech.now.age>.05:
 		if not heard.has(s.voice):
@@ -154,6 +172,7 @@ func play() -> void:
 	check(seen.size()>=58 and heard.size()>=47 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")
+	check(views.size()==8 and missed.is_empty(),"close views show their thing "+str(views.keys())+str(missed))
 	check(pulse_gap<.01 and pulse_frames>40,"rescue through breathing %.1f mm / %s frames"%[pulse_gap*1000.,pulse_frames])
 	check(turns>7000 and grips<.01,"steering wheel and bowl %.1f mm"%(grips*1000.))
 	var speakers := ["me", "owens", "dolan", "pike"]

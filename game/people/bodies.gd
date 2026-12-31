@@ -43,15 +43,41 @@ func unreported(r: Dictionary) -> bool:
 	return r.who.life == r.who.Life.OUT and (game.culprit(r.who) or r.who.has_meta("bandit"))
 
 
+## Whoever lies nearest to `p` within `reach`, measured to the part of him that
+## is nearest: he is as long as he was tall. `spot` is given as the row's.
 func nearest(p: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	for r in rows:
-		if r.hidden or r.who == game.player.carrying: continue
-		var d: float = r.who.global_position.distance_to(p)
+		if r.hidden or r.who == game.player.carrying or r.who.global_position.distance_squared_to(p) > (reach + 2.0) * (reach + 2.0): continue
+		var spot := closest(r, p)
+		var d: float = ((spot - p) * Vector3(1, 0.6, 1)).length()
 		if d < reach:
 			reach = d
 			best = r
+			best.spot = spot
 	return best
+
+
+## The point of a body that is nearest to `p`, between head and feet.
+func closest(r: Dictionary, p: Vector3) -> Vector3:
+	var line := _line(r)
+	var best := line[0]
+	for i in line.size() - 1:
+		var q := Geometry3D.get_closest_point_to_segment(p, line[i], line[i + 1])
+		if q.distance_squared_to(p) < best.distance_squared_to(p): best = q
+	return best
+
+
+# Once he lies still he is measured once, until he is moved.
+func _line(r: Dictionary) -> PackedVector3Array:
+	var at: Transform3D = r.who.global_transform
+	if r.get("lay_at") == at and r.has("line"): return r.line
+	var line: PackedVector3Array = r.who.person.lying()
+	if r.who.person._still:
+		r.line = line
+		r.lay_at = at
+	else: r.erase("line")
+	return line
 
 
 func hide(r: Dictionary) -> void:

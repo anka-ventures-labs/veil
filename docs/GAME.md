@@ -19,6 +19,7 @@ plain boxes, until then.
 | `game/acts.gd`, `ui/act_card.gd` | Acts: how far one is, who their boss is, how one ends, and the title and card of each |
 | `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
 | `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
+| `game/sets/cutaways.gd` | Close views of a thing inside a shot of the opening, as shares (0 to 1) of that shot, so they keep step when a line gets longer |
 | `places/` | The places, one folder of data each, and `travel.gd`, which goes from one to another. See [PLACES.md](PLACES.md) |
 | `game/legend.gd` | How feared and how known the Ghost is |
 | `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
@@ -37,6 +38,7 @@ plain boxes, until then.
 | `people/ride.gd` | How one sits on a horse and gets on it, worked out from its saddle, stirrups and reins |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
+| `game/sets/hands.gd` | Hands on things in filmed scenes, from the thing to the hand: `grip` a bar, `lay` a palm, `lap`, `ease` |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
 | `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
 | `ui/stealth.gd` | Light and the last footstep, on the screen |
