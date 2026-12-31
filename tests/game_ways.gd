@@ -322,6 +322,7 @@ func _through(long: float) -> void:
 	while left > 0.0:
 		if game.page == "scene": game.cinema.finish()
 		elif game.page == "tale": game.turn_tale()
+		elif game.page == "crossing": game.missions.winter.confirm()
 		elif game.page != "": game.open("")
 		await seconds(0.1)
 		left -= 0.1

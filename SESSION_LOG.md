@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Confirm the crossing dialog in ways _through (weather/choose)
+
+`tests/game_ways.gd`: `"Go home through the storm"` and `"Stay in Stone Ford"` run `do crossing home` / `do crossing stay`, which call `game.missions.winter.decision()` and open the `"crossing"` confirmation page (`game/winter.gd:134-152`). `_through()` fell through to `game.open("")`, cancelling the choice instead of confirming it, so `went.home` / `stayed` were never set. Playing `weather` from step 0 for both routes in `PLACE=world` confirmed the real game opens `"crossing"` and sets `went.home` / `stayed` on `winter.confirm()`. Updated `_through()` to call `game.missions.winter.confirm()` when `game.page == "crossing"`.
+
 ## 2026-12-31 — Carry single-use facts, clothes, and wears across steps in ways (night_tea)
 
 `tests/game_ways.gd`: `_wants()` only applied `done` facts/items/papers and `then` facts from earlier steps of the current mission. In `night_tea`, step `bundle`'s single `use` action runs `clothes servant` and `fact pot.linen` (required by `palace_guard`'s `when` in `game/winter.gd:19`), and step `dress` requires `done: ["wears servant"]` (required by `night_tea/pass` in `game/winter.gd:77`). Playing `night_tea` from step 0 in `PLACE=world` confirmed all four steps (`bundle`, `listen`, `dress`, `pass`) complete cleanly for a real player. Updated `_step()` to run `_before(r)` before `_wants(r, i)` and updated `_wants()` to apply `fact`/`clothes` from single-`use` `do` and `wears <outfit>` from earlier steps' `done`.
