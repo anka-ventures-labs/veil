@@ -3,8 +3,8 @@ extends RefCounted
 ## the underlying skeleton. The belt is threaded through the rear seat.
 const Props := preload("res://game/sets/props.gd")
 const CAST := {"me":"lead","dolan":"p024","pike":"p071","owens":"p028"}
-const TRIM := {"me":"4a635f","vega":"785f4a","pike":"656550","dolan":"403e32","owens":"78735d"}
-const CLOTH := {"me":"5d7065","vega":"948569","pike":"6d7055","dolan":"5c5446","owens":"878066"}
+const TRIM := {"me":"787757","vega":"94805f","pike":"7f7857","dolan":"6d6349","owens":"958461"}
+const CLOTH := {"me":"969271","vega":"b8a47c","pike":"9d926e","dolan":"8a7c5f","owens":"b8a377"}
 const BAND := "33372c"
 const PLATE := "222725"
 const LEATHER := "494839"
@@ -76,13 +76,13 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	var kit: Dictionary=p._look_
 	kit.gear=[]
 	kit.main=Color(CLOTH[who])
-	kit.sash=Color("252921")
+	kit.sash=Color("6f654a")
 	kit.shoe=Color("42382a")
 	kit.legs=Color(CLOTH[who]).darkened(.092)
-	kit.under=Color("242720")
+	kit.under=Color("75694c")
 	kit.extra=Color("615c43")
 	kit.trim=Color(TRIM[who])
-	kit.band=Color("282a21")
+	kit.band=Color("6b6147")
 	p._put_on()
 	if p._groom: p._groom.hide() # Helmet and ear seals enclose the crown.
 	cuffs(p,false)
@@ -92,6 +92,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	var cap:=_link(p,"Head")
 	_comms(cap,who)
 	_kit(_link(p,"Spine2"),who)
+	_collar(_link(p,"Neck"),Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
 	if who=="me" and watch:_timepiece(_link(p,"L Forearm"))
 
 
@@ -164,34 +165,172 @@ static func _collar(on:Node3D, cloth:Color, lead:bool) -> void:
 	made.mesh.surface_get_material(0).cull_mode=BaseMaterial3D.CULL_DISABLED
 
 
+## The shell of a high-cut helmet, in the frame of the head. `round_` is the
+## bearing from the brow, `down` runs from 0 at the crown to 1 at the rim.
+static func _shell_at(round_:float,down:float,out:=.0) -> Vector3:
+	var side:=absf(wrapf(round_,-PI,PI))
+	# Level over the brow, cut away above the ears, low on the nape.
+	var rim:=lerpf(.121,.150,smoothstep(.75,1.30,side))
+	rim=lerpf(rim,.074,smoothstep(1.95,2.55,side))
+	var middle:=.142
+	var top:=.121+out
+	var y:=lerpf(middle+top,rim-out*.4,1.-pow(1.-down,1.75) if down<1. else 1.)
+	var up:=clampf((y-middle)/top,-1.,1.)
+	# Straight walls under the widest part, and a small flare at the edge.
+	var wide:=sqrt(maxf(0.,1.-up*up)) if up>0. else 1.-.10*up*up
+	wide+=.012*smoothstep(.90,1.,down)
+	var rx:=.1175+out
+	var rz:=(.134 if cos(round_)>0. else .139)+out
+	return Vector3(sin(round_)*rx*wide,y,-.006+cos(round_)*rz*wide)
+
+
+static func _shell_out(round_:float,down:float) -> Vector3:
+	var e:=.012
+	var d:=clampf(down,.02,.98)
+	var across:=_shell_at(round_+e,d)-_shell_at(round_-e,d)
+	var along:=_shell_at(round_,d+e)-_shell_at(round_,d-e)
+	return along.cross(across).normalized()
+
+
+## A strip laid on the shell from one bearing and height to another.
+static func _laid(g:Props,from:Vector2,to:Vector2,width:float,high:float,tint:String,steps:=8) -> void:
+	for i in steps:
+		var a:=from.lerp(to,i/float(steps))
+		var b:=from.lerp(to,(i+1.)/steps)
+		g.bar(_shell_at(a.x,a.y,high*.5),_shell_at(b.x,b.y,high*.5),width,high,tint,_shell_out((a.x+b.x)*.5,(a.y+b.y)*.5))
+
+
+static func _helmet(g:Props,cover:String,who:String) -> void:
+	g.of="camo"
+	var rows:=26
+	var sides:=64
+	var start:int=g._points.size()
+	for i in sides+1:
+		var phi:=TAU*i/sides
+		for j in rows+1:
+			var t:=j/float(rows)
+			# The cover is drawn over the shell in gores, and puckers at its cord.
+			var seam:=pow(absf(sin(phi*2.5)),26.)
+			var pucker:=.0007*sin(phi*31.)*smoothstep(.72,1.,t)+.0006*sin(phi*7.+t*9.)
+			var at:=_shell_at(phi,maxf(t,.012),.0025+pucker-.0011*seam*smoothstep(.1,.3,t))
+			g.point(at,(_shell_out(phi,t)+Vector3(sin(phi*31.),0,cos(phi*31.))*.10*smoothstep(.72,1.,t)).normalized() if j>0 else Vector3.UP,Color(cover).darkened(.16*seam))
+			if i==sides or j==rows:continue
+			var k:=start+i*(rows+1)+j
+			for n:int in [k,k+1,k+rows+1,k+rows+1,k+1,k+rows+2]:g._indices.append(n)
+	# The rim is as thick as a thumb, bound in rubber, dark inside.
+	g.of="rubber"
+	for i in sides:
+		var a:=_shell_at(TAU*i/sides,1.,.0005)
+		var b:=_shell_at(TAU*(i+1)/sides,1.,.0005)
+		g.cone(a,b,.0052,"24241f",1.,8)
+	g.of="cloth"
+	start=g._points.size()
+	for i in sides+1:
+		var phi:=TAU*i/sides
+		for j in 6:
+			g.point(_shell_at(phi,1.-j*.12,-.0085),-_shell_out(phi,1.-j*.12),Color("201f1b"))
+			if i==sides or j==5:continue
+			var k:=start+i*6+j
+			for n:int in [k,k+1,k+6,k+6,k+1,k+7]:g._indices.append(n)
+	# Hook-and-loop at the crown and flanks, and a cord round the whole.
+	g.of="web"
+	_laid(g,Vector2(PI,.30),Vector2(PI,.62),.058,.0032,TAPE if who=="owens" else "4a4b3a",5)
+	for s:float in [-1.,1.]:_laid(g,Vector2(s*.95,.44),Vector2(s*1.5,.44),.040,.0032,"47483a",5)
+	for i in 30:
+		var phi:=TAU*i/30.
+		g.cone(_shell_at(phi,.80,.0055),_shell_at(phi+TAU/30.,.80,.0055),.0021,"1f211c",1.,6)
+	# The bracket for goggles, screwed over the brow.
+	g.of="moulded"
+	var front:=_shell_out(0.,.66)
+	var face:=Basis(Vector3.RIGHT,front.cross(Vector3.RIGHT).normalized(),front)
+	var bolt:=_shell_at(0.,.66,.006)
+	for piece:Array in [[Vector3(.054,.046,.010),Vector3.ZERO,PLATE],[Vector3(.034,.054,.012),Vector3(0,.001,.004),"2c302c"],[Vector3(.021,.026,.012),Vector3(0,-.003,.011),"15181a"]]:
+		var block:=BoxMesh.new()
+		block.size=piece[0]
+		g._append(block,bolt+face*piece[1],piece[2],face)
+	g.of="bare"
+	for sx:float in [-1.,1.]:
+		for sy:float in [-1.,1.]:
+			var at:=bolt+face*Vector3(sx*.020,sy*.017,.005)
+			g.cone(at,at+front*.0024,.0034,"77766c",1.,8)
+	# Rails above the ears, with their slots.
+	for s:float in [-1.,1.]:
+		g.of="moulded"
+		_laid(g,Vector2(s*.92,.86),Vector2(s*2.02,.86),.021,.010,"23261f",9)
+		_laid(g,Vector2(s*1.0,.83),Vector2(s*1.94,.83),.004,.0135,"3a3d33",9)
+		g.of="bare"
+		for i in 4:
+			var phi:float=s*(1.04+i*.29)
+			var at:=_shell_at(phi,.90,.0095)
+			g.cone(at,at+_shell_out(phi,.90)*.002,.0030,"6b6a60",1.,8)
+	# A lamp on the crown, the battery at the back.
+	g.of="moulded"
+	var nape:=_shell_out(PI,.72)
+	var rear:=Basis(Vector3.LEFT,nape.cross(Vector3.LEFT).normalized(),nape)
+	var pack:=BoxMesh.new()
+	pack.size=Vector3(.062,.036,.022)
+	g._append(pack,_shell_at(PI,.72,.012),"34372d",rear)
+	g.oval(_shell_at(PI,.16,.010),Vector3(.021,.011,.030),"3f4236",Vector3(-.12,0,0),16)
+	if who in ["owens","dolan"]:_eyewear(g)
+
+
+## Dust goggles pushed up over the cover.
+static func _eyewear(g:Props) -> void:
+	g.of="web"
+	for i in 32:
+		var a:=.52+(TAU-1.04)*i/32.
+		var b:=.52+(TAU-1.04)*(i+1)/32.
+		g.bar(_shell_at(a,.60,.0055),_shell_at(b,.60,.0055),.021,.0026,"3b3a30",_shell_out(a,.6))
+	for piece:Array in [["rubber",.0135,.034,"1d1d1a"],["screen",.0195,.026,"3a2614"]]:
+		g.of=piece[0]
+		var start:int=g._points.size()
+		for i in 25:
+			var phi:=lerpf(-.60,.60,i/24.)
+			var mid:=_shell_at(phi,.60,piece[1])
+			var n:=_shell_out(phi,.60)
+			var up:=n.cross(Vector3(cos(phi),0,-sin(phi))).normalized()
+			if up.y<0.:up=-up
+			var h:float=piece[2]*pow(maxf(.0,1.-pow(absf(phi)/.63,4.)),.5)*(1.-.32*exp(-pow(phi/.10,2.))*.5)
+			for j in 7:
+				var v:=lerpf(-1.,1.,j/6.)
+				g.point(mid+up*h*v-n*.012*v*v*(1. if piece[0]=="rubber" else .5),(n+up*v*.5).normalized(),Color(piece[3]))
+				if i==24 or j==6:continue
+				var k:=start+i*7+j
+				for t:int in [k,k+1,k+7,k+7,k+1,k+8]:g._indices.append(t)
+
+
 static func _comms(on:Node3D,who:String) -> void:
 	var g:=Props.new()
-	var outer:String=TRIM[who] if who!="owens" else "92825c"
-	# High-cut helmet, webbing, side rails and ear seals.
-	g.oval(Vector3(0,.164,-.008),Vector3(.117,.087,.136),outer,Vector3(.045,0,0),24)
-	g.oval(Vector3(0,.176,-.004),Vector3(.116,.078,.128),CLOTH[who],Vector3(.085,0,0),24)
-	g.oval(Vector3(0,.158,.054),Vector3(.118,.026,.104),outer,Vector3(-.035,0,0),20)
-	g.oval(Vector3(0,.151,.048),Vector3(.119,.019,.103),BAND,Vector3(-.035,0,0),20)
-	g.box(Vector3(.075,.039,.018),Vector3(0,.191,.122),PLATE,Vector3(.28,0,0))
-	g.box(Vector3(.049,.035,.018),Vector3(0,.196,.131),outer,Vector3(.22,0,0))
-	g.box(Vector3(.027,.023,.016),Vector3(0,.193,.141),BAND,Vector3(.22,0,0))
-	g.box(Vector3(.074,.022,.059),Vector3(0,.245,-.047),BAND,Vector3(.28,0,0))
+	g.dusty=.30
+	var outer:String={"me":"959471","pike":"9f916c","dolan":"988966","owens":"c3aa78","vega":"b39b6d"}[who]
+	_helmet(g,outer,who)
 	for s:float in [-1.,1.]:
-		g.oval(Vector3(.096*s,.102,.001),Vector3(.028,.061,.052),PLATE)
-		g.oval(Vector3(.112*s,.097,.004),Vector3(.026,.054,.042),outer)
-		g.box(Vector3(.014,.037,.049),Vector3(.133*s,.098,.003),BAND)
-		g.box(Vector3(.015,.022,.105),Vector3(s*.115,.153,-.006),LEATHER)
-		for i in range(6):
-			g.box(Vector3(.015,.026,.008),Vector3(.118*s,.152,.037-i*.016),PLATE)
-		g.bar(Vector3(.108*s,.131,.039),Vector3(.071*s,.018,.071),.014,.007,BAND)
-		g.bar(Vector3(.071*s,.018,.071),Vector3(.013*s,-.003,.088),.016,.009,LEATHER)
-		g.cone(Vector3(.127*s,.15,.03),Vector3(.133*s,.101,-.012),.003,"676753")
-		g.cone(Vector3(.045*s,.215,.071),Vector3(.081*s,.223,-.036),.007,outer)
-		g.cone(Vector3(.081*s,.223,-.036),Vector3(.066*s,.151,-.12),.007,outer)
-		g.cone(Vector3(.088*s,.179,.059),Vector3(.105*s,.181,-.047),.0045,TAPE)
-	g.cone(Vector3(.128,.085,.012),Vector3(.126,.061,.084),.004,PLATE)
-	g.cone(Vector3(.126,.061,.084),Vector3(.051,.046,.135),.0036,PLATE)
-	g.oval(Vector3(.042,.045,.135),Vector3(.021,.010,.01),RADIO)
+		# Sealed cups on a wire, a foam ring against the skin.
+		var tip:=Basis(Vector3.BACK,-s*PI*.5)*Basis(Vector3.UP,0.)
+		g.of="rubber"
+		g.oval(Vector3(.092*s,.094,.004),Vector3(.018,.047,.038),"191a18",Vector3.ZERO,24)
+		g.of="moulded"
+		g.lathe([[.036,-.012],[.0415,-.006],[.0425,.006],[.039,.017],[.030,.0235],[.012,.0255],[.0,.0255]],Vector3(.104*s,.094,.004),"4d4c3c" if who!="owens" else "7c6e50",tip,28)
+		g.lathe([[.021,.024],[.022,.027],[.017,.0285],[.0,.0285]],Vector3(.104*s,.094,.004),"2e3029",tip,24)
+		g.of="bare"
+		g.cone(Vector3(.121*s,.128,.018),_shell_at(s*1.35,.88,.014),.0019,"85847a",1.,8)
+		g.cone(Vector3(.121*s,.128,-.010),_shell_at(s*1.62,.88,.014),.0019,"85847a",1.,8)
+		# Chin strap in two legs, a sliding buckle and the cup under the chin.
+		g.of="web"
+		g.bar(_shell_at(s*1.0,.98,-.004),Vector3(.081*s,.036,.056),.0125,.0022,"5b5642",Vector3(s,0,.2))
+		g.bar(_shell_at(s*2.15,.98,-.004),Vector3(.081*s,.036,.056),.0125,.0022,"5b5642",Vector3(s,0,-.2))
+		g.bar(Vector3(.081*s,.037,.056),Vector3(.040*s,-.012,.086),.0145,.0026,"5b5642",Vector3(s*.7,-.3,.6))
+		g.of="moulded"
+		g.box(Vector3(.006,.017,.021),Vector3(.080*s,.034,.057),"1b1c19",Vector3(0,s*-.5,0))
+	g.of="cloth"
+	g.oval(Vector3(0,-.017,.088),Vector3(.041,.009,.016),"3b392d",Vector3(.25,0,0),16)
+	# The boom, bent wire in a sleeve, and a foam ball on the microphone.
+	g.of="moulded"
+	var way:=[Vector3(.122,.082,.018),Vector3(.120,.064,.052),Vector3(.103,.050,.088),Vector3(.076,.043,.116),Vector3(.050,.041,.131)]
+	for i in way.size()-1:g.cone(way[i],way[i+1],.0025,"1c1d1b",1.,8)
+	g.lathe([[.009,-.006],[.0105,0],[.009,.006]],Vector3(.121,.082,.018),"2a2b27",Basis(Vector3.BACK,-PI*.5),14)
+	g.of="cloth"
+	g.oval(Vector3(.043,.041,.134),Vector3(.0125,.0085,.0085),"171816",Vector3(0,.5,0),14)
 	g.build(on)
 
 
@@ -215,43 +354,74 @@ static func _bandage(on:Node3D) -> void:
 
 static func _kit(on:Node3D,who:String) -> void:
 	var g:=Props.new()
+	g.dusty=.30
 	var trim:String=TRIM[who]
 	var width:=.145 if who=="vega" else .158
-	g.box(Vector3(width*2.,.293,.103),Vector3(0,-.085,.120),trim,Vector3(-.11,0,0))
-	g.box(Vector3(width*1.93,.202,.031),Vector3(0,-.104,.173),BAND,Vector3(-.11,0,0))
+	var body:String={"me":"808061","pike":"8d8466","dolan":"837857","owens":"a89467","vega":"998661"}[who]
+	var tilt:=Vector3(-.11,0,0)
+	# The plate in its bag: padded, narrower at the shoulders.
+	g.of="camo"
+	g.oval(Vector3(0,-.085,.116),Vector3(width,.150,.058),body,tilt,28)
+	g.box(Vector3(width*1.86,.250,.090),Vector3(0,-.088,.122),body,tilt)
+	g.box(Vector3(width*1.40,.050,.082),Vector3(0,.052,.106),body,tilt)
 	for s:float in [-1.,1.]:
-		g.bar(Vector3(.131*s,-.121,.178),Vector3(.098*s,.115,.058),.065,.029,LEATHER)
-		g.bar(Vector3(.098*s,.115,.058),Vector3(.092*s,.093,-.13),.065,.021,BAND,Vector3.UP)
-		g.box(Vector3(.058,.059,.019),Vector3(.108*s,.046,.139),PLATE,Vector3(-.39,0,0))
-		g.box(Vector3(.048,.029,.016),Vector3(.108*s,.046,.151),TAPE,Vector3(-.39,0,0))
+		g.of="camo"
+		g.bar(Vector3(.112*s,-.070,.166),Vector3(.098*s,.115,.058),.058,.022,body)
+		g.bar(Vector3(.098*s,.115,.058),Vector3(.092*s,.093,-.13),.058,.019,body,Vector3.UP)
+		g.of="web"
+		g.bar(Vector3(.112*s,-.060,.180),Vector3(.099*s,.112,.071),.026,.0035,"4c4937")
+		g.of="moulded"
+		g.box(Vector3(.036,.030,.012),Vector3(.108*s,.032,.139),"1d1f1b",Vector3(-.39,0,0))
+		g.box(Vector3(.022,.040,.008),Vector3(.108*s,.032,.144),"2b2d27",Vector3(-.39,0,0))
+	# Rows of webbing, tacked down every inch and a half.
 	for i in 4:
-		g.box(Vector3(.298,.023,.022),Vector3(0,-.056-i*.04,.19+i*.004),trim)
+		g.of="web"
+		g.box(Vector3(width*1.84,.022,.004),Vector3(0,-.050-i*.040,.1705+i*.0043),trim,tilt)
+		g.of="cloth"
 		for j in range(-3,4):
-			g.box(Vector3(.006,.023,.002),Vector3(j*.04,-.056-i*.04,.2015+i*.004),BAND)
+			g.box(Vector3(.0035,.024,.0022),Vector3(j*.038,-.050-i*.040,.1735+i*.0043),"2c2b22",tilt)
+	# Three magazines under bungee, with their pull tabs.
 	for j in [-1,0,1]:
-		var a:=Vector3(.089*j,-.196,.215)
-		g.box(Vector3(.078,.134,.055),a,LEATHER)
-		g.box(Vector3(.072,.062,.068),a+Vector3(0,.039,.005),trim)
-		g.box(Vector3(.023,.042,.01),a+Vector3(0,.008,.042),BAND)
-	g.box(Vector3(.146,.039,.023),Vector3(0,.008,.1733),TAPE)
-	g.box(Vector3(.06,.1,.05),Vector3(-.132,.018,.178),RADIO)
-	for i in range(6):
-		g.box(Vector3(.043,.004,.007),Vector3(-.132,.052-.01*i,.205),"65655a")
-	g.cone(Vector3(-.137,.051,.17),Vector3(-.16,.19,.099),.0085,RADIO)
+		var a:=Vector3(.086*j,-.186,.207)
+		g.of="camo"
+		g.box(Vector3(.076,.118,.036),a,body,tilt)
+		g.of="moulded"
+		g.box(Vector3(.062,.040,.024),a+Vector3(0,.066,-.002),"23251f",tilt)
+		g.box(Vector3(.066,.010,.028),a+Vector3(0,.088,-.004),"2d2f28",tilt)
+		g.of="web"
+		g.box(Vector3(.018,.110,.003),a+Vector3(0,.012,.020),"4c4937",tilt)
+		g.oval(a+Vector3(0,.092,.012),Vector3(.010,.013,.004),"37352a",tilt,10)
+	g.of="web"
+	g.box(Vector3(.132,.032,.004),Vector3(0,.008,.1655),TAPE,tilt)
+	# The radio in its pouch: keypad, knobs and a whip folded back.
+	g.of="camo"
+	g.box(Vector3(.062,.078,.044),Vector3(-.132,.000,.172),body)
+	g.of="moulded"
+	g.box(Vector3(.052,.064,.034),Vector3(-.132,.052,.174),RADIO)
+	for i in 3:
+		for j in 3:g.box(Vector3(.009,.006,.004),Vector3(-.145+.013*j,.068-.011*i,.192),"6c6d62")
+	for x:float in [-.148,-.118]:g.cone(Vector3(x,.084,.172),Vector3(x,.097,.172),.0068,"151714",.9,12)
+	g.of="rubber"
+	g.cone(Vector3(-.134,.084,.166),Vector3(-.158,.205,.095),.0058,"161815",.7,10)
 	if who=="vega":
-		g.box(Vector3(.042,.04,.014),Vector3(.122,-.054,.216),"eadaba")
-		for m:float in [1.,-1.]:g.box(Vector3(.029,.008,.009),Vector3(.122,-.054,.224),"833727",Vector3(0,0,m*PI*.25))
+		g.of="cloth"
+		g.box(Vector3(.052,.050,.006),Vector3(.108,-.052,.182),"d9ccae",tilt)
+		for m:Vector3 in [Vector3(.034,.010,.004),Vector3(.010,.034,.004)]:g.box(m,Vector3(.108,-.052,.186),"7c2b22",tilt)
 	g.build(on)
-	Props.ink(on,"TANG" if who=="me" else who.to_upper(),Vector3(0,.009,.186),"232921",.025)
+	Props.ink(on,"TANG" if who=="me" else who.to_upper(),Vector3(0,.0085,.1695),"232921",.0225,tilt)
 
 
 static func _timepiece(on:Node3D) -> void:
 	var p:=Props.new()
+	p.of="moulded"
+	p.dusty=.15
 	var wrist:=Vector3(.02589,-.263322,.05821)
 	p.cone(wrist*.824,wrist*.965,.048,PLATE,.93,20)
 	var at:=wrist*.899+Vector3(.046,.0,.0)
 	p.box(Vector3(.015,.049,.043),at,BAND,Vector3(-.206,.0,.064))
-	p.box(Vector3(.004,.036,.033),at+Vector3.RIGHT*.008,"74888b",Vector3(-.206,.0,.064))
+	p.of="screen"
+	p.box(Vector3(.004,.036,.033),at+Vector3.RIGHT*.008,"26343a",Vector3(-.206,.0,.064))
+	p.of="moulded"
 	for z:float in [-.019,.019]:
 		p.cone(at+Vector3(.004,.012,z),at+Vector3(.009,.012,z),.003,LEATHER)
 	p.build(on)
@@ -268,6 +438,8 @@ static func _wristwatch(on:Node3D) -> void:
 
 static func rear_belt(on:Node3D) -> void:
 	var p:=Props.new()
+	p.of="web"
+	p.dusty=.2
 	var path:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
 	for i in range(path.size()-1):
 		var a:Vector3=path[i]
@@ -282,7 +454,9 @@ static func rear_belt(on:Node3D) -> void:
 			for j in floori(a.distance_to(b)/.012):
 				var stitch:=a+x+d*(.012*j)
 				p.cone(stitch,stitch+d*.007,.0013,"f58024",1.,6)
-	p.box(Vector3(.085,.054,.019),Vector3(.163,1.048,-1.017),"c2bda8",Vector3(.16,0,.61))
+	p.of="bare"
+	p.box(Vector3(.085,.054,.019),Vector3(.163,1.048,-1.017),"b0aca0",Vector3(.16,0,.61))
+	p.of="moulded"
 	p.box(Vector3(.059,.033,.018),Vector3(.163,1.047,-1.012),"161b1c",Vector3(.16,0,.61))
 	p.build(on)
 

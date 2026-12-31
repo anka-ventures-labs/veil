@@ -2,6 +2,7 @@ shader_type sky;
 #include "res://game/sets/storm.gdshaderinc"
 uniform vec3 sunward = vec3(-0.584,0.163,-0.795);
 uniform float veil = 0.0;
+uniform vec3 air : source_color = vec3(.64,.46,.33);
 void sky() {
 	vec3 d = EYEDIR;
 	float s = max(dot(d,sunward),0.);
@@ -17,5 +18,5 @@ void sky() {
 	sky += gold*(pow(s,12.)*.52 + pow(s,190.)*2.3 + 8.*pow(s,2000.));
 	sky += vec3(12.,9.,4.)*smoothstep(.99965,.99976,s);
 	sky = mix(sky,vec3(.43,.235,.098), 1.-smoothstep(-.08,.0,d.y));
-	COLOR=mix(sky,vec3(.36,.18,.087),veil);
+	COLOR=mix(sky,air,veil);
 }

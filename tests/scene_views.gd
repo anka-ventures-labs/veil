@@ -35,16 +35,26 @@ func _begin() -> void:
 				game.cinema._next_shot()
 				continue
 			var s: Dictionary = game.cinema.book[id].shots[i]
-			await seconds(minf(game.cinema._length(s) * 0.55, 4.0))
+			# Before a cutaway, then in it: a shot with an insert is two pictures.
+			var first: float = s.insert.at * 0.6 if s.has("insert") else minf(game.cinema._length(s) * 0.55, 4.0)
+			await seconds(first)
 			if game.cinema.id != id or game.cinema._shot != i: continue
 			# "far": as it looked when faces were left to the distance from the player.
 			if "far" in args: for c: Dictionary in game.cinema._cast.values(): c.person.detail(2)
-			screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-			for k in 2:
-				await process_frame
-				RenderingServer.force_draw(false)
-			screen.get_texture().get_image().save_png("%s/%s_%d.png" % [args[0], id, i])
-			screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			await _draw(screen, "%s/%s_%02d.png" % [args[0], id, i])
+			if s.has("insert") and game.cinema.id == id and game.cinema._shot == i:
+				await seconds(maxf(0.05, s.insert.at + (s.time - s.insert.at) * 0.5 - game.cinema._time))
+				if game.cinema.id == id and game.cinema._shot == i: await _draw(screen, "%s/%s_%02di.png" % [args[0], id, i])
 			game.cinema._next_shot()
 		if game.page == "scene": game.cinema.finish()
 	quit()
+
+
+## Light in the air gathers over several pictures, so the last of a few is kept.
+func _draw(screen: SubViewport, file: String) -> void:
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for k in 10:
+		await process_frame
+		RenderingServer.force_draw(false)
+	screen.get_texture().get_image().save_png(file)
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED

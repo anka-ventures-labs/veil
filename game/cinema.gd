@@ -21,6 +21,8 @@ extends Node3D
 ## `next` are the scenes or pages that follow it, each if it holds itself.
 ## `only`: whatever tells this scene, it is left out unless this holds.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
+## `mood` is how it is photographed: the name of a row in game/sets/film.gd, or
+## {of: name} with what is different. Without one the picture is as the eye has it.
 
 const BAR := 0.115
 ## Where sets are put up: over the city, out of everybody's sight.
@@ -63,6 +65,7 @@ var _aside: Array[Node3D] = []
 var _set: Node3D
 var _call: Node3D
 var _prologue: Node3D
+var _film: Node3D
 var _hour := -1.0
 ## Until when a second press on skip means it.
 var _sure := 0.0
@@ -163,6 +166,11 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
+	if row.has("mood"):
+		_film = preload("res://game/sets/film.gd").new()
+		add_child(_film)
+		_film.setup(self, row.mood, _prologue == null)
+		if _prologue and _prologue._lens: _film.grade(_prologue._lens)
 	_by_night()
 	game.player.person.visible = false
 	game.player.scoped = false
@@ -206,7 +214,7 @@ func _cast_one(tag: String, c: Dictionary) -> void:
 func _by_night() -> void:
 	var hour: float = game.world.hour
 	_dark = _set == null and _prologue == null and _call == null and (hour >= 19.0 or hour < 6.0)
-	if not _dark: return
+	if not _dark and not _film: return
 	for c: Dictionary in _cast.values():
 		for m: Variant in c.person._near:
 			if m is VisualInstance3D and is_instance_valid(m) and not m.layers & Rig.ACTOR_LAYER:
@@ -217,6 +225,9 @@ func _by_night() -> void:
 ## The key comes from beside the lens and the edge from behind them. Both
 ## take the colour of the lanterns once those are lit.
 func _light_cast(amount: float) -> void:
+	if _film and id != "":
+		_film.light(_key, _rim, _look, minf(amount, 1.5))
+		return
 	var on := _dark and amount > 0.0
 	_key.visible = on
 	_rim.visible = on
@@ -263,6 +274,7 @@ func _next_shot() -> void:
 	_time = 0.0
 	if _prologue: _prologue.cut(s)
 	if _call: _call.cut(s)
+	if _film: _film.cut()
 	_line = -1
 	_line_left = float(s.get("lead",.35)) if s.has("says") else 0.0
 	_done_marks = {}
@@ -525,6 +537,7 @@ func _aim(k: float) -> void:
 	_light_cast(float(book[id].shots[_shot].get("lamp", 1.0)))
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 	if _prologue: _prologue.lens(far)
+	if _film: _film.look(_look, get_physics_process_delta_time())
 
 
 ## Leaves the whole scene, if it is asked for twice. One key pressed by
@@ -558,6 +571,10 @@ func finish() -> void:
 		_call.close()
 		_call.queue_free()
 		_call = null
+	if _film:
+		_film.close()
+		_film.queue_free()
+		_film = null
 	id = ""
 	black = 0.0
 	words = ""

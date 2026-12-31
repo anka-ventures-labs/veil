@@ -1,5 +1,21 @@
 # Session log
 
+## 2026-12-31 — Film direction and photoreal cutscenes (Stage 2B)
+
+Rebuilt the look of the opening (`storm`, `found`, `wake`) and directed the finales of all five Acts on `feat/cutscene-direction-photoreal` from `b784d2f`. No spoken line, title card, voice take or voiced shot length was changed; the script that wrote the JSON compared every `says`, `text`, `voice` and `title` with `b784d2f` before saving.
+
+- **One lens and one print (`game/sets/glass.gdshader`, new `game/sets/film.gd`):** depth-aware bokeh, halation, edge fringe, vignette, split toning and grain. A scene asks for it with `mood` in its JSON row: a name from `MOODS`, or `{of: name}` with what differs. A mood also gives the cast a daytime key and rim (the actor light layer of `people/v25/light.gd`, used as it is), volumetric haze, and dust, mist, snow or motes. `film.gd` borrows the daylight environment and puts every value back when the scene ends. Low and the web renderer get the lens without haze.
+- **Props with real materials (`gear.gdshader`, `props.gd`):** set `of` before adding pieces and they are drawn in moulded polymer, webbing, camouflage, chipped paint, steel, glaze, straw and so on, from the town's own scans. Props that never set `of` look as before.
+- **`storm` (`storm.gd`, `convoy.gd`, `squad.gd`, `desert`/`strata`/`road_sky`/`wall`/`fort`/`pane` shaders):** scanned earth and asphalt, a billowing wall of dust, a PBR Humvee with dusty scratched glass and full trucks behind, shadowed window light, high-cut helmets with goggles and headsets, cloth-covered vests, volumetric dust from gold to copper to electric blue.
+- **`found` and `wake` (`shelter.gd`, `steam.gdshader`):** jointed millet with leaves, seed heads and dew; clods and straw under Eli; low sun behind the stalks. Indoors a flickering hearth with shadows against a cooler window shaft, a lathed glazed bowl, folding steam. Tian's head is no longer cropped in `door`.
+- **Sound (`first_light.gd`):** the bed ducks 4.5 dB under speech and recovers; effects are panned to their place in the scene; effects cut by a new shot die away; the bed fades in. The `.ogg` files are untouched. The mix has been run but not listened to.
+- **Finales (`endings.json`, `cutscenes.json`, border and capital `cutscenes.json`):** 47 scenes. Close shots now move slowly toward whoever speaks; openings descend and endings rise. Hours moved to where the winter sun clears the ridges. `storm_back` has the storm wall over the western hills; `end_act_4_pike` is played against the sunset on the water; the guards of `end_chair_drum` and `court_falls` no longer hide their captain; `end_steward_beaten` shows Cao kneeling.
+- **`tests/scene_views.gd`** draws ten frames before it keeps one, and also draws the `insert` cameras.
+
+Decisions and known limits: the hour of `five_seconds` moved from 7.42 to 8.3 and `end_act_4_pike` from 18.0 to 16.0, both for light. Faces, hair and skin belong to `people/*` and were not touched. Cost at 1920x1080 on an M2 Air at Medium (0.85 render scale), with other work running on the machine: `storm` 25 ms a frame, `found` 25, `wake` 21, `end_thunder_road` 31; 13 to 18 ms of that remains with lens, haze, SSAO and shadows off.
+
+Tests: `check_episodes.py` OK; `first_light` 443, `endings` 9, `story` 43, `acts` 120, `border` 105, `palace` 129, `ford` 26, `river` 64, `saves` 30, `act3` 65, `guide` 65, `traveller` 86, `revision` 158 and `regard` 186, all held. `act4` 121 held, 11 did not: the same inn/weigh/lu/store failures the entry below this one records. `campaign` did not pass: a script error at `tests/game_campaign.gd:232` and a complaint about `salt_store_111` in `missions.json`, neither file changed here; it was not run on `b784d2f` to compare. Every sheet was looked at, before and after.
+
 ## 2026-12-31 — Act I–V Finale Cutscenes & Director's Brief (Stage 2A)
 
 Wrote and wired substantial, prestige-TV-grade Act-Finale / Act-Bridge cutscenes across all five acts plus the Stage 2B Director's Brief for Opus 5.6 on `feat/act-finale-scripts` from `04c5c58`.

@@ -6,6 +6,10 @@ const Squad:=preload("res://game/sets/squad.gd")
 const Props:=preload("res://game/sets/props.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
 	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.629,.949,-1.013)}
+## Where a noise comes from, in metres of the scene.
+const SOURCES:={"diesel":Vector3(0,.7,1.9),"halt":Vector3(.4,.3,1.6),"buckle":Vector3(.15,1.05,-1.02),
+	"radio":Vector3(-.12,1.2,.62),"keys":Vector3(-.12,1.2,.62),"toll":Vector3(8.,3.,26.),"crossing":Vector3(-.34,1.42,-.69),
+	"fall":Vector3(0,-.6,0),"rustle":Vector3(1.6,.6,1.2),"bowl":Vector3(.277,.75,-.51)}
 var cinema
 var level:=false
 var car:Node3D
@@ -16,7 +20,12 @@ var _cast:Dictionary
 var _voices:Dictionary
 var _audio:=AudioStreamPlayer.new()
 var _bed:=AudioStreamPlayer.new()
-var _air:Array[AudioStreamPlayer]=[]
+var _air:Array[Node]=[]
+## What rang out a shot ago dies away instead of being cut off.
+var _dying:Array[Node]=[]
+## The bed gives way by this much under a voice, and comes back after it.
+var _under:=0.
+var _level:=0.
 var _saved:Dictionary
 var _speaker:=""
 var _start:=.0
@@ -32,7 +41,7 @@ var _actors:Dictionary
 var _sleeves:Dictionary
 var _former_near:=.05
 var _former_far:=6000.
-var _lens:=ShaderMaterial.new()
+var _lens:ShaderMaterial
 var _glass:MeshInstance3D
 var contact:Dictionary={}
 
@@ -48,18 +57,8 @@ func setup(unit:Node) -> void:
 	_former_far=cinema._camera.far
 	cinema._camera.far=760. if _scene=="storm" else (68. if _scene=="found" else 16.)
 	if DisplayServer.get_name()!="headless":
-		_lens.shader=preload("res://game/sets/glass.gdshader")
-		_lens.render_priority=-121
-		var card:=QuadMesh.new()
-		card.size=Vector2(2.,2.)
-		_glass=MeshInstance3D.new()
-		_glass.mesh=card
-		_glass.material_override=_lens
-		_glass.ignore_occlusion_culling=true
-		_glass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_glass.extra_cull_margin=10.
-		_glass.position.z=-.4
-		cinema._camera.add_child(_glass)
+		_glass=preload("res://game/sets/film.gd").pane(cinema._camera,cinema.game.settings.values.quality)
+		_lens=_glass.material_override
 	level=true
 	add_child(_audio)
 	add_child(_bed)
@@ -99,20 +98,42 @@ func _breathe(name_:String,volume:float) -> void:
 	var stream:AudioStreamOggVorbis=_sound(name_).duplicate()
 	stream.loop=true
 	_bed.stream=stream
-	_bed.volume_db=volume
+	_level=volume
+	# Up out of nothing over the first second, under the fade of the picture.
+	_bed.volume_db=volume-24.
 	_bed.play()
 
 
 func effect(row:Array) -> void:
 	if not _playing:return
-	var a:=AudioStreamPlayer.new()
+	# Panned to where it is in the picture. The level is the one that was mixed.
+	var a:=AudioStreamPlayer3D.new()
 	a.bus=&"World"
+	a.attenuation_model=AudioStreamPlayer3D.ATTENUATION_DISABLED
+	a.panning_strength=.55
 	a.stream=_sound(row[1])
 	a.volume_db=float(row[2]) if row.size()>=3 else -12.
 	a.pitch_scale=float(row[3]) if row.size()>=4 else 1.
 	add_child(a)
+	a.position=SOURCES.get(row[1],Vector3(0,1.2,1.))
 	_air.append(a)
 	a.play()
+
+
+## The mix: speech first. A bed is ducked by a few decibels in a tenth of a
+## second when somebody speaks and creeps back in half of one.
+func _mix(goal:float,rate:float,dt:float) -> void:
+	_level=move_toward(_level,goal,rate*dt)
+	var speech:=_audio.playing and _speaker!=""
+	_under=lerpf(_under,-4.5 if speech else 0.,1.-exp(-(11. if speech else 2.6)*dt))
+	_bed.volume_db=move_toward(_bed.volume_db,_level+_under,34.*dt)
+	for i in range(_dying.size()-1,-1,-1):
+		var a:=_dying[i]
+		a.volume_db-=70.*dt
+		if a.volume_db>-52. and a.playing:continue
+		a.stop()
+		a.queue_free()
+		_dying.remove_at(i)
 
 
 func say(tag:String,key:String) -> float:
@@ -139,9 +160,8 @@ func cut(s:Dictionary) -> void:
 	for i in range(_air.size()-1,-1,-1):
 		var a:=_air[i]
 		if not a.playing or (s.get("mute",false) and a.stream.resource_path.get_file()!="toll.ogg"):
-			a.stop()
-			a.queue_free()
 			_air.remove_at(i)
+			_dying.append(a)
 	if _scene=="storm":
 		contact.clear()
 		cinema._set.show_shot(s.get("set",{}),.0,.0)
@@ -158,7 +178,8 @@ func beat(dt:float) -> void:
 		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -14.
 		if _role in ["cross","two","gps"]:goal=-18.
 		if _returning: goal=-25.
-		_bed.volume_db=move_toward(_bed.volume_db,goal,16.*dt)
+		_mix(goal,16.,dt)
+	else:_mix(-14. if _scene=="found" else -26.,16.,dt)
 	if _farm:_farm.tick(_role,cinema._time,_scale)
 	if _role=="empty" and _cast.has("me"):
 		# Tang's hand was braced against the seat. For the first
@@ -380,6 +401,6 @@ func close() -> void:
 			c.person.look_at_point(null)
 	_audio.stop()
 	_bed.stop()
-	for a in _air:a.stop()
+	for a in _air+_dying:a.stop()
 	if _farm:_farm.close()
 
