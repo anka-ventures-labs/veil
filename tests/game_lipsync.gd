@@ -28,7 +28,7 @@ func play() -> void:
 	for id: String in SCENES:
 		await _hang(id, rows)
 	for key: String in rows: _judge(key, rows[key])
-	check(rows.size() == 74, "all the lines are there", rows.size())
+	check(rows.size() == 73, "all the lines are there", rows.size())
 	await _unheard()
 	_touch()
 	print("worst: lips %.0f ms from an m, b or p; begins %.0f ms, ends %.0f ms from the sound; %.0f ms apart after hanging" % [worst.shut * 1000., worst.on * 1000., worst.off * 1000., worst.drift * 1000.])
@@ -221,6 +221,11 @@ func _must(ok: bool, what: String, seen: Variant = null) -> void:
 
 func _judge(key: String, row: Dictionary) -> void:
 	var loud := _loud(key)
+	# A gasp or a cough is no word: nothing of it counts here but that no word is shaped.
+	var air: Array = (row.marks as Dictionary).get("air", [])
+	for a: Array in air:
+		for i in range(int(a[0] / .005), mini(int(a[1] / .005) + 1, loud.size())): loud[i] = -90.
+	var breath := func(t: float) -> bool: return air.any(func(a: Array) -> bool: return t > a[0] - .1 and t < a[1] + .32)
 	var first := 0
 	while loud[first] < -34. or loud[first + 3] < -40.: first += 1
 	var last := loud.size() - 1
@@ -259,6 +264,11 @@ func _judge(key: String, row: Dictionary) -> void:
 	var moves := []
 	var still := 0.
 	for f: Array in row.seen:
+		if breath.call(f[0]):
+			# The p of the next word may come right after it.
+			var near: bool = marks.shut.any(func(m: Array) -> bool: return absf(f[0] - m[0]) < .1 or f[0] > m[0] and f[0] < m[1] + .1)
+			_must(near or f[2] < .3, key + ": no word on the lips when he gasps or coughs", snappedf(f[2], .01))
+			continue
 		if f[3] > .13: moves.append(f[0])
 		# In a silence of a sixth of a second and more it is at rest, but for getting ready.
 		var i := int(f[0] / .005)

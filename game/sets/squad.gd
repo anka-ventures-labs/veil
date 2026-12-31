@@ -64,7 +64,7 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
+static func dress(p: Node3D, who: String, sleeping:=false, watch:=true, clock:="0504") -> void:
 	if sleeping:
 		p.outfit="townsman"
 		p.fit_market_actor(CAST[who],"")
@@ -74,7 +74,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 		else:
 			_bandage(_link(p,"Head"))
 		_collar(_link(p,"Neck"),Color("b9a882"),who=="me")
-		if who=="me":_timepiece(_link(p,"L Forearm"),true)
+		if who=="me":_timepiece(_link(p,"L Forearm"),clock,true)
 		return
 	if who in CAST: p.fit_market_actor(CAST[who], "")
 	else: p.wear_own(Performers.SQUAD[who])
@@ -104,7 +104,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	_comms(cap,who)
 	_kit(_link(p,"Spine2"),who)
 	_collar(_link(p,"Neck"),Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
-	if who=="me" and watch:_timepiece(_link(p,"L Forearm"))
+	if who=="me" and watch:_timepiece(_link(p,"L Forearm"),clock)
 
 
 static var _tail:ArrayMesh
@@ -524,8 +524,9 @@ static func _kit(on:Node3D,who:String) -> void:
 
 
 ## His watch: its face is lit, and it is the only light of that colour in the
-## valley. `bare` is on the skin, under a borrowed sleeve, not over his own cuff.
-static func _timepiece(on:Node3D,bare:=false) -> void:
+## valley. In the truck it says what the clock there says, 17:12, and in the
+## field 05:04. `bare` is on the skin, under a borrowed sleeve, not over his own cuff.
+static func _timepiece(on:Node3D,clock:String,bare:=false) -> void:
 	var all:=Node3D.new()
 	all.name="Watch"
 	on.add_child(all)
@@ -546,28 +547,28 @@ static func _timepiece(on:Node3D,bare:=false) -> void:
 	for z:float in [-.019,.019]:
 		p.cone(at+Vector3(.004,.012,z),at+Vector3(.007 if bare else .009,.012,z),.003,LEATHER)
 	p.build(on)
-	if _dial==null:_dial=_lit_dial()
+	if not _dials.has(clock):_dials[clock]=_lit_dial(clock)
 	var face:=MeshInstance3D.new()
-	face.mesh=_dial
+	face.mesh=_dials[clock]
 	face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# What runs along the arm is read across: from the elbow to the hand.
 	face.transform=Transform3D(Basis.from_euler(Vector3(-.206,.0,.064))*Basis(Vector3.DOWN,Vector3.FORWARD,Vector3.RIGHT),at+Vector3.RIGHT*(.0070 if bare else .0095))
 	on.add_child(face)
 
 
-static var _dial:QuadMesh
+static var _dials:={}
 
 
 ## Four figures and a ring, in light.
-static func _lit_dial() -> QuadMesh:
+static func _lit_dial(clock:String) -> QuadMesh:
 	var on:=Image.create(96,84,true,Image.FORMAT_RGB8)
 	on.fill(Color("05090b"))
 	var glow:=Color("8fe9ff")
 	# Seven bars to a figure, by which of them are lit.
 	var bars:=[Rect2i(2,0,10,3),Rect2i(11,2,3,11),Rect2i(11,15,3,11),Rect2i(2,25,10,3),Rect2i(0,15,3,11),Rect2i(0,2,3,11),Rect2i(2,12,10,3)]
-	var figures:={0:[0,1,2,3,4,5],4:[1,2,5,6],5:[0,2,3,5,6]}
-	for part:Array in [[0,12],[5,30],[0,54],[4,72]]:
-		for i:int in figures[part[0]]:on.fill_rect(Rect2i(bars[i].position+Vector2i(part[1],20),bars[i].size),glow)
+	var figures:={"0":[0,1,2,3,4,5],"1":[1,2],"2":[0,1,3,4,6],"4":[1,2,5,6],"5":[0,2,3,5,6],"7":[0,1,2]}
+	for k in 4:
+		for i:int in figures[clock[k]]:on.fill_rect(Rect2i(bars[i].position+Vector2i([12,30,54,72][k],20),bars[i].size),glow)
 	for y:int in [28,38]:on.fill_rect(Rect2i(47,y,3,3),glow)
 	on.fill_rect(Rect2i(12,60,46,4),Color("4fd08a"))
 	on.fill_rect(Rect2i(58,60,28,4),Color("16352a"))

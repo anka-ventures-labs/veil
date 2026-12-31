@@ -1,6 +1,6 @@
 # Voice Sheet — Opening & Act V Finale (`storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`)
 
-This sheet lists every spoken line in *Veil of the Mandate* (49 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 74 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
+This sheet lists every spoken line in *Veil of the Mandate* (48 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 73 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
 
 ## Recording & Installation Workflow
 
@@ -24,11 +24,11 @@ This sheet lists every spoken line in *Veil of the Mandate* (49 lines in the ope
 2. **Trimming.** 0.06 s are left before the first sound and 0.14 s after the last; pauses over 0.8 s are shortened (`pause` in `CUT` for one line).
 3. **Sound.** −18 LUFS, 32 kHz mono Vorbis in `game/sets/lines/<id>.ogg`, dry. The truck, the farmhouse, the open field and the radio band are buses made by `game/sets/speech.gd` (`ROOMS`), so never put a radio filter on a recording.
 4. **Mouth.** `game/story/performances.json`, one line for each recording: `[seconds, open, round, wide, press, tuck, marks]`, 60 a second, 0 to 100. `marks` holds where the words, the closed lips, the loud vowels, the stresses and the pauses are.
-5. **Cut.** The length and lead of the shot, and the moment of whatever belongs to a word in it (`insert`, a radio click). These are judgements, and they stand in the `CUT` table of the installer so that they survive the next recording. Do not change `time` and `lead` of a spoken shot in the JSON: change `CUT`, and install the line again. `wait` holds the silences of one line longer than they were recorded (Eli calls four names in `danny` and waits after each), `views` ties the close pictures inside a long shot to its words (the clasps to "clasps", the helmet to "shell").
+5. **Cut.** The length and lead of the shot, and the moment of whatever belongs to a word in it (`insert`, a radio click). These are judgements, and they stand in the `CUT` table of the installer so that they survive the next recording. Do not change `time` and `lead` of a spoken shot in the JSON: change `CUT`, and install the line again. `wait` holds the silences of one line longer than they were recorded, `air` marks a gasp or a cough, which is no word: the words are aligned beside it, `speech.gd` (`air`) gives it to the mouth and the body, `views` ties the close pictures inside a long shot to its words (the clasps to "clasps", the helmet to "shell").
 
 ### How it is played
 
-`game/sets/speech.gd` serves `first_light.gd` and `last_call.gd` alike. The mouth reads its place from the sound that has left the loudspeaker, and after a hitch the picture and the words below follow the voice, not the other way round. `game/sets/lips.gd` works out what the heads lack when a scene is set up, for the squad's own performers, for the faces that ship in their place and for the stock heads alike; no head has to be made again for it:
+`game/sets/speech.gd` serves `first_light.gd` and `last_call.gd` alike. The mouth reads its place from the sound that has left the loudspeaker, and after a hitch the picture and the words below follow the voice, not the other way round. A shot with `sentences: true` shows its words below the picture one sentence at a time, each when it is said (`danny`, `watch`). `game/sets/lips.gd` works out what the heads lack when a scene is set up, for the squad's own performers, for the faces that ship in their place and for the stock heads alike; no head has to be made again for it:
 
 - lips that pass each other by about a millimetre on m, b and p, drawn wide, parted to an o, the lower one under the teeth. The line between the lips is found on every head, so a new face needs no numbers of its own.
 - the inside of the mouth. The fitted heads run on behind their lips in the plain colour of the skin; that part becomes a red lining, darker farther in. The lamps of a film throw no shadows, so what is in a mouth is turned to the front and is lit from there only. The stray lower teeth of the fitted bodies are taken out (`_clear_mouth` in `people/v32/cast.gd`).
@@ -87,7 +87,7 @@ Context: Late afternoon, October 17, 2026. Five Delta Force operators in an armo
 | 23 | `net` | `dolan` (Dolan) | If anyone can hear me, click your radio three times. | 3.9 s | 55, American, eerie quiet after the engine stops and a distant bronze bell rings; controlled, tense radio call, medium volume. |
 | 24 | `signal` | `dolan` (Dolan) | Two long. One short. | 1.6 s | 55, American, deliberate, measured, clear—planting the signal that anchors the whole campaign. |
 | 25 | `eli` | `vega` (Vega) | Eli. Look at your hand. | 1.6 s | Late 20s, American, hushed shock, breath caught—low to medium volume. Blue-white light is tearing across Eli's left hand. |
-| 26 | `danny` | `me` (Eli) | Owens? Doc? Pike? Captain Dolan! | 5.6 s | Early 30s, American. Four separate calls into the storm, each to another side and each a little louder, with silence after each: he waits for an answer. The last one is nearly a plea. |
+| 26 | `danny` | `me` (Eli) | Owens? Doc? Pike? Captain Dolan? | 7.6 s | Early 30s, American. On his back in the sand after the fall. A gasp first, then four calls, each to another side, each weaker than the last and with silence after it; he coughs before "Pike?". No shout: the last one is hardly more than breath. The gasp and the cough are no words (`air` in `CUT`). |
 
 ---
 
@@ -109,7 +109,7 @@ Context: Cold winter dawn in Song-era China, eleven centuries earlier. Ripe rice
 
 ---
 
-## Scene 3: `wake` (Inside the Tian Farmhouse, Two Days Later — 14 Lines)
+## Scene 3: `wake` (Inside the Tian Farmhouse, Two Days Later — 13 Lines)
 
 Context: Early morning by a straw-fed hearth. Warm firelight, steaming rice porridge. Eli wakes up in the Tians' son's borrowed homespun hemp coat, forehead bandaged, disoriented. The family's astonishment at his alien gear is still fresh—and now they have to decide what to tell the neighbours and the guards.
 
@@ -124,11 +124,10 @@ Context: Early morning by a straw-fed hearth. Warm firelight, steaming rice porr
 | 42 | `other` | `me` (Eli) | Where's the other one? | 1.6 s | Early 30s, General American, tense, guarded dread—he hears the weight in Tian's pause. |
 | 43 | `walk` | `lan` (Lan) | When you can walk, I'll take you to him. | 2.8 s | 26, gentle, steady, compassionate—sparing him the blow until he's on his feet. Soft indoor voice. |
 | 44 | `clothes` | `zhou` (Zhou) | We put you in my son's coat. Your strange clothes broke my scissors, and those tiny metal teeth bit me! | 7.5 s | 70, dry, practical bewilderment with a flash of tart humour: she fought a zipper and tough cloth and is still mildly affronted. Conversational indoor volume. |
-| 45 | `gear_hidden` | `tian` (Tian) | I hid your vest and that hard shell in the barn. What are we supposed to tell the neighbours? | 6.2 s | 72, uneasy, practical worry—real stakes for a small farm family hiding impossible foreign gear. Indoor medium. |
-| 46 | `watch` | `tian` (Tian) | Keep your sleeve over that light. If the guards come, you're my wife's nephew. Let me talk. | 6.9 s | 72, firm, settled, laying down house rules cleanly. Glancing toward Eli's wrist, then laying out the cover story. |
-| 47 | `name` | `zhou` (Zhou) | What's your name, nephew? | 1.7 s | 70, warm, dry smile in the voice—adopting the cover story on the spot as she lifts the porridge bowl. |
-| 48 | `name2` | `me` (Eli) | Tang. Eli Tang. | 1.6 s | Early 30s, General American, quiet, grounded, accepting their kindness. |
-| 49 | `breakfast` | `zhou` (Zhou) | Well, Eli Tang. Eat some rice before you try to explain the rest. | 5.0 s | 70, warm, wry, hospitable, offering the steaming bowl. Ends the opening on domestic warmth and earned mystery. |
+| 45 | `watch` | `tian` (Tian) | I hid your vest and that hard shell in the barn. Keep your sleeve over that light. If anyone asks, you're my wife's nephew. Let me do the talking. | 9.2 s | 72, uneasy at first, then firm: he has thought it over and lays down the rules of the house. A glance at Eli's wrist on "that light". |
+| 46 | `name` | `zhou` (Zhou) | What's your name, nephew? | 1.7 s | 70, warm, dry smile in the voice—adopting the cover story on the spot as she lifts the porridge bowl. |
+| 47 | `name2` | `me` (Eli) | Tang. Eli Tang. | 1.6 s | Early 30s, General American, quiet, grounded, accepting their kindness. |
+| 48 | `breakfast` | `zhou` (Zhou) | Well, Eli Tang. Eat some rice before you try to explain the rest. | 5.0 s | 70, warm, wry, hospitable, offering the steaming bowl. Ends the opening on domestic warmth and earned mystery. |
 
 ---
 
@@ -138,10 +137,10 @@ Context: Months later, back in Stone Ford as the copper wind returns. Eli's PRC 
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
-| 50 | `ford_grace` | `dolan` (Dolan · Radio) | Grace. | 1.6 s | 55, crisp General American, soft relief cutting through radio hiss—answering Eli's identity-check question plainly and steadily. |
-| 51 | `ford_cake` | `dolan` (Dolan · Radio) | It was Grace, Eli. She wanted him to see his piece of cake. | 4.1 s | 55, crisp General American, warm, steady reassurance over the net—proving it's really Dolan on the other end. Medium radio volume. |
-| 52 | `ford_captain` | `me` (Eli) | Captain. | 1.6 s | Early 30s, General American, breath caught—months of winter releasing in one quiet, stunned word into the handset. |
-| 53 | `ford_heard` | `dolan` (Dolan · Radio) | I’m here. I heard your question. Why’d you cut out? | 3.5 s | 55, crisp General American, alert team-lead cadence—relieved to hear Eli, mildly puzzled why transmission dropped five seconds earlier. |
+| 49 | `ford_grace` | `dolan` (Dolan · Radio) | Grace. | 1.6 s | 55, crisp General American, soft relief cutting through radio hiss—answering Eli's identity-check question plainly and steadily. |
+| 50 | `ford_cake` | `dolan` (Dolan · Radio) | It was Grace, Eli. She wanted him to see his piece of cake. | 4.1 s | 55, crisp General American, warm, steady reassurance over the net—proving it's really Dolan on the other end. Medium radio volume. |
+| 51 | `ford_captain` | `me` (Eli) | Captain. | 1.6 s | Early 30s, General American, breath caught—months of winter releasing in one quiet, stunned word into the handset. |
+| 52 | `ford_heard` | `dolan` (Dolan · Radio) | I’m here. I heard your question. Why’d you cut out? | 3.5 s | 55, crisp General American, alert team-lead cadence—relieved to hear Eli, mildly puzzled why transmission dropped five seconds earlier. |
 
 ---
 
@@ -151,15 +150,15 @@ Context: Morning at Stone Ford's farm gate (`hour 8.3`). Eli stands in the cold 
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
-| 54 | `ford_mountain` | `me` (Eli) | I was on the mountain when I asked you that. | 3.1 s | Early 30s, General American, quiet disbelief—low, steady voice into the handset, still wrapping his head around the gap in time. |
-| 55 | `ford_city` | `me` (Eli) | I hadn’t even been to the city yet. | 2.5 s | Early 30s, General American, hushed, reflective—an entire winter of people and choices compressed into a single plain sentence. |
-| 56 | `ford_five` | `dolan` (Dolan · Radio) | Eli, you asked me five seconds ago. | 2.5 s | 55, crisp General American, bewildered concern—firm, grounding, thinking Eli may be concussed. |
-| 57 | `ford_sight` | `me` (Eli) | What can you see, sir? | 1.6 s | Early 30s, General American, calm and focused—checking what's on the other side of the copper haze. Quiet outdoor handset level. |
-| 58 | `ford_farm` | `dolan` (Dolan · Radio) | There’s a farmhouse in the middle of the road. | 3.2 s | 55, crisp General American, startled quiet—peering through thinning dust at something that shouldn't exist on a desert highway. |
-| 59 | `ford_figure` | `dolan` (Dolan · Radio) | Someone’s standing at the gate. | 2.2 s | 55, crisp General American, hushed, squinting forward into the haze—recognition dawning. |
-| 60 | `ford_here` | `me` (Eli) | That’s me. | 1.6 s | Early 30s, General American, quiet, level, completely present. Low volume into the handset. |
-| 61 | `ford_see` | `dolan` (Dolan · Radio) | I can see you. | 1.6 s | 55, crisp General American, relieved exhale—quiet, warm, certain. |
-| 62 | `ford_follow` | `dolan` (Dolan · Radio) | Walk out into the field. Just follow my voice. | 3.2 s | 55, crisp General American, steady, gentle command—guiding his man home through the clearing storm. |
+| 53 | `ford_mountain` | `me` (Eli) | I was on the mountain when I asked you that. | 3.1 s | Early 30s, General American, quiet disbelief—low, steady voice into the handset, still wrapping his head around the gap in time. |
+| 54 | `ford_city` | `me` (Eli) | I hadn’t even been to the city yet. | 2.5 s | Early 30s, General American, hushed, reflective—an entire winter of people and choices compressed into a single plain sentence. |
+| 55 | `ford_five` | `dolan` (Dolan · Radio) | Eli, you asked me five seconds ago. | 2.5 s | 55, crisp General American, bewildered concern—firm, grounding, thinking Eli may be concussed. |
+| 56 | `ford_sight` | `me` (Eli) | What can you see, sir? | 1.6 s | Early 30s, General American, calm and focused—checking what's on the other side of the copper haze. Quiet outdoor handset level. |
+| 57 | `ford_farm` | `dolan` (Dolan · Radio) | There’s a farmhouse in the middle of the road. | 3.2 s | 55, crisp General American, startled quiet—peering through thinning dust at something that shouldn't exist on a desert highway. |
+| 58 | `ford_figure` | `dolan` (Dolan · Radio) | Someone’s standing at the gate. | 2.2 s | 55, crisp General American, hushed, squinting forward into the haze—recognition dawning. |
+| 59 | `ford_here` | `me` (Eli) | That’s me. | 1.6 s | Early 30s, General American, quiet, level, completely present. Low volume into the handset. |
+| 60 | `ford_see` | `dolan` (Dolan · Radio) | I can see you. | 1.6 s | 55, crisp General American, relieved exhale—quiet, warm, certain. |
+| 61 | `ford_follow` | `dolan` (Dolan · Radio) | Walk out into the field. Just follow my voice. | 3.2 s | 55, crisp General American, steady, gentle command—guiding his man home through the clearing storm. |
 
 ---
 
@@ -169,14 +168,14 @@ Context: Eli chose to walk back through the storm. He is sitting in the rear sea
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
-| 63 | `home_check_in` | `dolan` (Dolan) | Eli, look at me. Are you hit? | 2.1 s | 55, crisp General American, urgent but controlled—turned back from the passenger seat checking Eli over in the dim cabin. Medium volume. |
-| 64 | `home_elapsed` | `me` (Eli) | How long was I gone? | 1.6 s | Early 30s, General American, quiet, slightly hoarse—testing the weight of the moment, low volume. |
-| 65 | `home_minutes` | `dolan` (Dolan) | Nineteen minutes. I heard you on the radio. | 3.1 s | 55, crisp General American, baffled relief—still holding the handset, watching Eli closely. |
-| 66 | `home_missing` | `dolan` (Dolan) | Where’s Danny? Did you see him? | 2.2 s | 55, crisp General American, voice tightening—glancing at the empty driver's seat, bracing for the answer. |
-| 67 | `home_buried` | `me` (Eli) | He’s buried at Stone Ford. | 1.9 s | Early 30s, General American, quiet, plain, no drama—letting the truth sit cleanly in the silence. |
-| 68 | `home_ford` | `dolan` (Dolan) | Where’s Stone Ford? | 1.6 s | 55, crisp General American, hushed, off-balance—trying to place a name that isn't on any map he knows. |
-| 69 | `home_promise` | `me` (Eli) | I promised I’d tell his little girl. | 2.5 s | Early 30s, General American, quiet, steady resolve—eyes on Grace's crayon drawing still clipped to the sun visor. |
-| 70 | `home_visit` | `me` (Eli) | Will you come with me? | 1.6 s | Early 30s, General American, soft, vulnerable—quietest line of the scene. Dolan answers with a single silent nod. |
+| 62 | `home_check_in` | `dolan` (Dolan) | Eli, look at me. Are you hit? | 2.1 s | 55, crisp General American, urgent but controlled—turned back from the passenger seat checking Eli over in the dim cabin. Medium volume. |
+| 63 | `home_elapsed` | `me` (Eli) | How long was I gone? | 1.6 s | Early 30s, General American, quiet, slightly hoarse—testing the weight of the moment, low volume. |
+| 64 | `home_minutes` | `dolan` (Dolan) | Nineteen minutes. I heard you on the radio. | 3.1 s | 55, crisp General American, baffled relief—still holding the handset, watching Eli closely. |
+| 65 | `home_missing` | `dolan` (Dolan) | Where’s Danny? Did you see him? | 2.2 s | 55, crisp General American, voice tightening—glancing at the empty driver's seat, bracing for the answer. |
+| 66 | `home_buried` | `me` (Eli) | He’s buried at Stone Ford. | 1.9 s | Early 30s, General American, quiet, plain, no drama—letting the truth sit cleanly in the silence. |
+| 67 | `home_ford` | `dolan` (Dolan) | Where’s Stone Ford? | 1.6 s | 55, crisp General American, hushed, off-balance—trying to place a name that isn't on any map he knows. |
+| 68 | `home_promise` | `me` (Eli) | I promised I’d tell his little girl. | 2.5 s | Early 30s, General American, quiet, steady resolve—eyes on Grace's crayon drawing still clipped to the sun visor. |
+| 69 | `home_visit` | `me` (Eli) | Will you come with me? | 1.6 s | Early 30s, General American, soft, vulnerable—quietest line of the scene. Dolan answers with a single silent nod. |
 
 ---
 
@@ -186,10 +185,10 @@ Context: Eli chose to stay in Stone Ford. Early morning (`hour 7.45`) on the rid
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
-| 71 | `ford_found` | `me` (Eli) | Captain, this is Tang. I found Owens. | 2.6 s | Early 30s, General American, calm, clear radio discipline softened by grief—speaking into the handset on a cold ridge. |
-| 72 | `ford_girl` | `me` (Eli) | Tell his little girl we look after him here. | 3.1 s | Early 30s, General American, warm, steady, deeply sincere—"we" includes Lan and the Tians. |
-| 73 | `ford_stay` | `me` (Eli) | I’m staying, sir. | 1.6 s | Early 30s, General American, quiet peace, zero hesitation—his mind is made up. |
-| 74 | `ford_out` | `me` (Eli) | Tang out. | 1.6 s | Early 30s, General American, crisp, gentle finality—lowers the handset and watches the valley. |
+| 70 | `ford_found` | `me` (Eli) | Captain, this is Tang. I found Owens. | 2.6 s | Early 30s, General American, calm, clear radio discipline softened by grief—speaking into the handset on a cold ridge. |
+| 71 | `ford_girl` | `me` (Eli) | Tell his little girl we look after him here. | 3.1 s | Early 30s, General American, warm, steady, deeply sincere—"we" includes Lan and the Tians. |
+| 72 | `ford_stay` | `me` (Eli) | I’m staying, sir. | 1.6 s | Early 30s, General American, quiet peace, zero hesitation—his mind is made up. |
+| 73 | `ford_out` | `me` (Eli) | Tang out. | 1.6 s | Early 30s, General American, crisp, gentle finality—lowers the handset and watches the valley. |
 
 ---
 
@@ -209,5 +208,5 @@ All 12 non-voice `.ogg` files below are currently kept and playing. Replacing an
 | `radio.ogg` | `storm` shots 18 & 25 (`two`, `net`) | Medium | Authentic tactical VHF/UHF handset PTT click + brief dry squelch tail (not generic movie walkie-talkie beep). |
 | `keys.ogg` | `storm` shot 27 (`keys`) | Medium | Three unmistakable dead-carrier radio key-ups in rhythm: **two long, one short** (subtle mic click + carrier hiss, clean gaps). |
 | `rustle.ogg` | `found` shots 00 & 02 (`stalk`, `feel`) | Low–Med | Dry ripe rice stalks parting against coarse hemp sleeves and boots on frosted dirt. |
-| `fall.ogg` | `storm` shot 31 (`empty`) | Low–Med | Heavy, muted thud of an armored body dropping two feet onto dry frosted earth and stubble. |
+| `fall.ogg` | `storm` shot 35 (`drop`), 1.14 s in, as he lands | Med | Heavy thud of an armored body dropping onto hard, dry sand. |
 | `bowl.ogg` | `wake` shot 00 (`bowl`) | Low | Warm stoneware porridge bowl set gently onto a worn wooden stool, faint liquid settle. |

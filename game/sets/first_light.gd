@@ -8,6 +8,7 @@ const Speech:=preload("res://game/sets/speech.gd")
 const Lips:=preload("res://game/sets/lips.gd")
 const Hands:=preload("res://game/sets/hands.gd")
 const Cutaways:=preload("res://game/sets/cutaways.gd")
+const Drop:=preload("res://game/sets/drop.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
 	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.655,.858,-1.02)}
 ## The upright of the front passenger seat that whoever sits behind it holds on
@@ -46,7 +47,12 @@ var _cut_for:=.0
 var _action:=.0
 ## Since when the wall has been there to be seen, or less than nothing.
 var _sight:=-1.
-## Where he turns when he calls for them: [second, degrees to his left].
+## From the hand he looks at to the end of the storm: Eli, and nobody else.
+const FALLEN:=["vanish","drop","danny","empty"]
+var _drop:Drop
+## Where he looks for each of them when he calls: from his seat, where they sat.
+const CALLED:=[Vector3(1.5,1.5,3.2),Vector3(2.8,1.0,-2.4),Vector3(.45,.25,3.0),Vector3(-.2,2.5,3.8)]
+## When he calls whom, in seconds of the shot.
 var _calls:Array=[]
 var _scale:=.0
 var _farm:Node3D
@@ -55,6 +61,7 @@ var _former_near:=.05
 var _former_far:=6000.
 var _lens:ShaderMaterial
 var _glass:MeshInstance3D
+var _white:MeshInstance3D
 var _last_focal := -1.0
 var _last_iris := -1.0
 var _last_grade := -1.0
@@ -111,7 +118,7 @@ func setup(unit:Node) -> void:
 		_saved[tag]=[p.seat,p.perform]
 		p.detail(0)
 		if _scene=="storm" or tag=="me":
-			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
+			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"),"1712" if _scene=="storm" and not _returning else "0504")
 		if tag=="zhou" or (tag=="lan" and _scene=="found") or (tag=="me" and _scene=="wake"):
 			_sleeves[tag]=p._near.map(func(m:MeshInstance3D)->Array:return [m,m.mesh])
 			# Tang's is a borrowed one: short of the watch, until he pulls it over.
@@ -184,11 +191,11 @@ func cut(s:Dictionary) -> void:
 	if _role=="stare":_sight=WALL.stare
 	# Past the dust on the glass, or the thing they all see could not be seen.
 	if _scene=="storm":cinema._set._glass.set_shader_parameter("amount",.4 if _role=="wall" else 1.)
-	if _role=="danny" and _calls.is_empty():
+	if _role in FALLEN and _drop==null and _scene=="storm" and _cast.has("me"):
 		var row:Array=speech.book.get("danny",[])
-		var turns:=[-34.,58.,-96.,22.]
-		if row:for w:Array in row[-1].words:
-			if w[0]!="dolan" and _calls.size()<4:_calls.append([float(w[1])+float(s.lead),turns[_calls.size()]])
+		var called:Array=row[-1].words if row else []
+		_drop=Drop.new(SEATS.me,global_transform,_cast.me.node.global_transform,cinema.book[cinema.id].shots,called)
+		_calls=_drop.calls
 	# A hard cut is allowed within the same ambient take. Drop one-shot
 	# effects whose sources are now far behind us after skipping a shot.
 	for i in range(_air.size()-1,-1,-1):
@@ -214,7 +221,7 @@ func beat(dt:float) -> void:
 	_cut=now
 	if _scene=="storm":
 		if _role=="cake":cinema._set.convoy._visor.visible=cinema._time>=float(_shot.insert.at)
-		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -14.
+		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -60. if _role=="drop" else -14.
 		if _role in ["cross","two","gps"]:goal=-18.
 		if _returning: goal=-25.
 		# The foot comes off the pedal, and then there is only the wind.
@@ -223,11 +230,12 @@ func beat(dt:float) -> void:
 		_mix(goal,16.,dt)
 	else:_mix(-14. if _scene=="found" else -26.,16.,dt)
 	if _farm:_farm.tick(_role,cinema._time,_scale)
-	if _role=="empty" and _cast.has("me"):
-		# Tang's hand was braced against the seat. For the first
-		# instant after the flash there is nothing underneath him.
-		var at:float=cinema._time
-		_cast.me.node.position.y=cinema._frame.origin.y-2.3*pow(maxf(0.,at-.32),2.)
+	if _drop and _role in ["drop","danny","empty"]:
+		var at:=_drop.when(_role,cinema._time)
+		_cast.me.node.global_transform=_drop.body(_role,at)
+		cinema._set.hold(at<_drop.HELD,at>=_drop.LANDS,at-_drop.LANDS)
+		if _role=="drop" and at>=_drop.LANDS and at-dt<_drop.LANDS:
+			cinema._set.burst(global_transform*Vector3(SEATS.me.x,.05,SEATS.me.z-.1))
 
 
 ## Where the things are that the close views are of. The storm is filmed from
@@ -257,7 +265,7 @@ func _target(tag:String) -> Vector3:
 	var hip:Vector3=SEATS[tag]
 	var front:Vector3=hip+Vector3(.014,.656,5.)
 	if _role in ["vanish","eli"]:
-		if tag=="me":front=Vector3(-.339,1.423,-.68)
+		if tag=="me":front=hip+Drop.HAND
 		if tag=="vega":front=Vector3(-.5,1.45,-.827)
 	elif _role in ["thread","belt","knife"]:
 		if tag=="pike":front=Vector3(.14,1.294,-.444)
@@ -275,8 +283,8 @@ func _target(tag:String) -> Vector3:
 		if tag=="me":return _cast.dolan.person.head() if _role=="stare" or _sight>1.5 else _cast.pike.person.head()
 		if tag=="pike":front=Vector3(.14,1.294,-.444)
 		elif tag=="vega":front=hip+Vector3(-.10,.30,.60)
-	elif _role=="danny" and tag=="me":
-		return global_transform*(hip+Vector3(0.,.80,0.)+Basis(Vector3.UP,deg_to_rad(_called()))*Vector3(.0,.05,5.))
+	elif tag=="me" and _drop and _role in ["drop","danny","empty"]:
+		return _seeks()
 	elif tag!="owens":
 		# He who drives keeps his eyes on the road, and nobody turns right round.
 		var who:=speech.turned_to(tag)
@@ -302,12 +310,15 @@ func _face(dt:float,tag:String) -> void:
 		if _role=="captain" and tag=="dolan":smile=.30*smoothstep(.7,1.5,cinema._time)
 		if _role=="ears" and tag=="vega":smile=.36
 	var awe:=_awe(tag)
-	if _scene=="storm":speech.gape[tag]=awe*(.17 if tag in ["vega","pike"] else .12)
+	if _scene=="storm":speech.gape[tag]=awe*({"pike":.27,"vega":.17}.get(tag,.12) as float)
 	var said:Dictionary=speech.pose(p,tag,dt,smile)
 	Speech.nod(p,said)
 	var gap:float=said.open
 	_hands(p,tag)
 	if _scene=="found" and tag=="me":p._lids(.982,.22)
+	if _drop and _role=="empty" and tag=="me":
+		var shut:=_drop.value("shut",_drop.when(_role,cinema._time))
+		if shut>.0:p._lids(shut*.96,.10)
 	if _scene=="wake" and tag=="me":
 		if _role=="bowl":p._lids(1.-smoothstep(.74,2.,cinema._time),.04)
 		if _role=="easy":p._lids(.47*exp(-9.*absf(cinema._time-1.08)),.17)
@@ -316,26 +327,33 @@ func _face(dt:float,tag:String) -> void:
 		if _scene=="storm": stress=cinema._set._now.storm
 		else:stress=.27 if _scene=="wake" else .65
 		p._v25_face.set_blend_shape_value(1,clampf(stress*.39+gap*.09+said.lean*.10,.0,.87)*(1.-.75*awe))
-		if _scene=="storm":Lips.stare(p,awe)
+		if _scene=="storm":Lips.stare(p,awe*(1.3 if tag=="pike" else 1.))
 
 
 ## How much of a shock it is to him just now, 0 to 1.
 func _awe(tag:String) -> float:
 	if _scene!="storm":return .0
+	if _role=="drop":return smoothstep(.10,.40,cinema._time)
 	if _role=="danny":return .55
+	if _role=="empty":return .55*(1.-smoothstep(.0,.8,cinema._time))
 	if _sight<.0:return .35*(1.-smoothstep(.0,1.2,cinema._time)) if _role=="third" else .0
 	var since:float=_sight-SEES[tag]
 	return smoothstep(.12,.62,since)*lerpf(1.,.72,smoothstep(3.,9.,since))
 
 
-## Which way he turns to call, in degrees to his left: round to another side for
-## each of them, with his feet, and a moment before the name.
-func _called() -> float:
-	var way:=.0
-	for c:Array in _calls:way=lerpf(way,c[1],smoothstep(c[0]-.55,c[0]-.02,cinema._time))
-	# After the last one he listens, and looks round once more.
-	if _calls:way=lerpf(way,-40.,smoothstep(_calls[-1][0]+1.75,_calls[-1][0]+2.7,cinema._time))
-	return way
+## Where Eli looks from the flash on: at his hand, down past his knees, and up
+## again when he falls; then to where each of them sat, a moment before the name.
+func _seeks() -> Vector3:
+	var at:=_drop.when(_role,cinema._time)
+	var from:=Vector3(SEATS.me.x,.0,SEATS.me.z)
+	if _role=="drop":
+		if at>_drop.LANDS+.5:return global_transform*(from+Vector3(.9,2.4,-.2))
+		var hand:=SEATS.me+Drop.HAND+Vector3(0,Drop.LIFT,0)
+		return global_transform*hand.lerp(from+Vector3(.10,.1,.75),smoothstep(.14,.44,at)) if at<_drop.HELD+.12 else global_transform*(from+Vector3(.2,1.6,3.))
+	var to:Vector3=from+CALLED[0]
+	for i in _calls.size():to=to.lerp(from+CALLED[i],smoothstep(_calls[i]-.55,_calls[i]-.05,at))
+	if _role=="empty" and cinema._time>.15:return Vector3.INF
+	return global_transform*to
 
 
 ## What each hand is on. Everything goes from the thing to the hand, in
@@ -367,10 +385,11 @@ func _hands(p:Node3D,tag:String) -> void:
 				var b:=arm.basis.orthonormalized()
 				var down:=(b*Vector3(.0958,-.9729,.2151)).normalized()
 				var at:=arm.origin+down*lerpf(.165,.225,over)
-				# From above, across the arm, the thumb on this side of it.
+				# From above, across the arm, the thumb on this side of it. The elbow is
+				# high, or the forearm goes away from the lens and the wrist ends bare.
 				var out:=(Vector3(0,.35,0)+global_basis*Vector3(-.15,.55,.75)).slide(down).normalized()
-				var gap:float=Hands.lay(p,"R",at+out*.052,out,(global_basis*Vector3(1.,-.05,-.25)).slide(out),Hands.rod(at,down,.050),.72,Vector3(-.9,-.35,.45),memo,smoothstep(.02,.10,_farm.fraction))
-				if _farm.fraction>.12:contact.cuff=gap
+				var gap:float=Hands.lay(p,"R",at+out*.052,out,(global_basis*Vector3(1.,-.05,-.25)).slide(out),Hands.rod(at,down,.050),.6,Vector3(-.8,.6,.3),memo,smoothstep(-1.1,-.35,_farm.since_sleeve()))
+				if _farm.since_sleeve()>-.3:contact.cuff=gap
 			else:Hands.ease(p,"R")
 		return
 	if _scene=="found":
@@ -399,17 +418,11 @@ func _hands(p:Node3D,tag:String) -> void:
 		if tag=="tian" and _farm._knees()>.0:_finger(p,memo)
 		return
 	Hands.sleeves(p)
-	if not car.visible or _role in ["danny","empty"]:
-		if tag=="me" and _role in ["danny","empty"]:
-			# One hand up before his eyes, against the sand.
-			var head:Transform3D=p._world()*p._bones.get_bone_global_pose(p._id.Head)
-			var b:=head.basis.orthonormalized()
-			var on:=head*Vector3(-.085,.205,.175)
-			var out:=b*Vector3(-.10,-.80,-.75)
-			var w:=smoothstep(.0,.55,cinema._time) if _role=="danny" else 1.-smoothstep(.15,.5,cinema._time)
-			Hands.lay(p,"R",on,out,b*Vector3(.92,.32,.05),Hands.flat(on,out),.22,Vector3(-.75,-.55,.3),memo,w)
-			Hands.ease(p,"L",.7)
-			return
+	if _drop and tag=="me" and _role in FALLEN:
+		_drop.hands(p,_role,_drop.when(_role,cinema._time),memo)
+		_drop.trail(p,_role,_drop.when(_role,cinema._time))
+		return
+	if not car.visible:
 		for s:String in ["L","R"]:Hands.ease(p,s)
 		return
 	var cab:Transform3D=car.global_transform
@@ -440,7 +453,6 @@ func _hands(p:Node3D,tag:String) -> void:
 				# The tube of the seat in front of him.
 				var tube:Array=POST
 				Hands.grip(p,"L",cab*(tube[0] as Vector3),cab.basis*(tube[1] as Vector3),.0125,Vector3(.6,-.75,-.3),memo)
-			elif _role=="vanish":Hands.ease(p,"L",.45)
 			else:Hands.lap(p,"L",memo)
 		"pike":
 			# Both hands on the box in front of him. When he shows the carabiner the
@@ -512,6 +524,7 @@ func _shade(p:Node3D,over:float) -> void:
 
 func _sit(tag:String) -> Dictionary:
 	if _scene!="storm": return _farm.seat(tag)
+	if _drop and tag=="me" and _role in FALLEN:return _drop.pose(_role,_drop.when(_role,cinema._time),_cast.me.person,speech.air(speech.now) if speech.now and _role=="danny" else Vector2.ZERO)
 	var hip:Vector3=SEATS[tag]
 	var t:=_age+float(SEATS.keys().find(tag))*.37
 	var brake:float=cinema._set._now.get("brake",.0)
@@ -543,7 +556,7 @@ func _sit(tag:String) -> Dictionary:
 				left.y+=sin(_scale*TAU*2.)*.028
 		"me":
 			if _role in ["knife","belt","thread"]: twist=.298
-			if _role in ["brake","stop","bell","net","signal","keys","eli","vanish","danny","empty"]:
+			if _role in ["brake","stop","bell","net","signal","keys","eli"]:
 				left=Vector3(-.283,1.385,-.687)
 				left.x+=.047*sin(_age*2.45)
 				left.y+=.058*sin(_age*2.14)
@@ -574,7 +587,9 @@ func _sit(tag:String) -> Dictionary:
 				lean+=.24*in_
 				twist+=.10*in_
 			"pike":
-				lean-=.10*in_
+				# Up out of his stoop and forward, with his chin out.
+				lean+=.05*in_
+				hip.z+=.05*in_
 				hip.y+=.02*in_
 			"owens":lean+=.13*in_
 	if _returning:
@@ -597,28 +612,6 @@ func _sit(tag:String) -> Dictionary:
 	# The seat was set for a shorter man. Only his hips go down: whatever his
 	# hands and boots rest on stays where it is.
 	if tag=="dolan" and _cast[tag].person.height>1.75:hip.y-=.034
-	if _role in ["danny","empty"]:
-		# On his feet where the truck was, turning on the spot. Then there is no
-		# ground: the knees come up, the arms go out, and he falls backward.
-		source=global_transform
-		var gone:float=cinema._time
-		var fall:=smoothstep(.22,.62,gone) if _role=="empty" else .0
-		var way:=_called() if _role=="danny" else (-40. if _calls else .0)
-		var round_:=Basis(Vector3.UP,deg_to_rad(way))
-		hip+=Vector3(.0,.08+.012*sin(t*1.7),.0)
-		lean=.10+.03*sin(t*1.3)
-		if _role=="empty":
-			hip.y-=minf(.857,.5*9.8*pow(maxf(0.,gone-.31),2.))
-			lean-=minf(.93,gone*.66)*fall
-		var ground:=.105
-		left=hip+round_*Vector3(.30,-.02,.16).lerp(Vector3(.40,.41,.30),fall)
-		right=hip+round_*Vector3(-.30,.10,.22).lerp(Vector3(-.40,.24,.37),fall)
-		lf=hip+round_*Vector3(.17,ground-hip.y,.10).lerp(Vector3(.221,-.479,.477),fall)
-		rf=hip+round_*Vector3(-.15,ground-hip.y,-.12).lerp(Vector3(-.14,-.342,.667),fall)
-		return {"w":1.,"ahead":PI+deg_to_rad(way),"hip":source*hip,"lean":lean,"turn":.0,"twist":.0,"fist":.2,
-			"tilt":.02*cos(.93*t),"nod":.02*sin(t*2.32),
-			"L":source*left,"R":source*right,"lf":source*lf,"rf":source*rf,
-			"le":round_*Vector3(.45,-.6,-.7),"re":round_*Vector3(-.45,-.6,-.7),"lk":round_*Vector3(.15,.1,1.),"rk":round_*Vector3(-.15,.1,1.)}
 	return {"w":1.,"ahead":PI,"hip":source*hip,"lean":lean,"turn":.0,"twist":twist,"fist":fist,
 		"tilt":.026*cos(.93*t),"nod":.016*sin(t*2.32)+_answer(tag),
 		"L":source*left,"R":source*right,"lf":source*lf,"rf":source*rf,
@@ -642,12 +635,13 @@ func lens(distance:float) -> void:
 		if not cam.is_position_behind(at):
 			var uv:Vector2=cam.unproject_position(at)/cam.get_viewport().get_visible_rect().size
 			_lens.set_shader_parameter("hand",uv.clamp(Vector2(.09,.08),Vector2(.91,.92)))
-		tear=smoothstep(.04,1.,_scale)
+		tear=.74*smoothstep(.04,.85,_scale)+.31*smoothstep(.855,.95,_scale)
 	var iris:=lerpf(.98,.17,smoothstep(1.75,9.,distance))
 	if _cut!="" or _role in ["cake","candles","clock","thread","gate","bowl","home_promise","home_elapsed","home_visit"]:iris*=.38
 	var focal := maxf(.12,distance-.04)
 	var grade_val := .0 if _scene=="storm" else 1.
-	var after_val := .82*(1.-smoothstep(.0,.62,cinema._time)) if _role=="danny" else .0
+	var after_val := 1.-smoothstep(.0,.20,cinema._time) if _role=="drop" else .0
+	_blind(maxf(after_val,smoothstep(.74,1.03,tear)))
 	if absf(focal - _last_focal) > 0.0005:
 		_last_focal = focal
 		_lens.set_shader_parameter("focal",focal)
@@ -666,7 +660,31 @@ func lens(distance:float) -> void:
 	_lens.set_shader_parameter("clock",_age)
 
 
+## The flash also covers what is drawn after the lens: windows, sand.
+func _blind(much:float) -> void:
+	if _white==null:
+		if much<=.0:return
+		_white=MeshInstance3D.new()
+		var card:=QuadMesh.new()
+		card.size=Vector2(4.,3.)
+		var of:=StandardMaterial3D.new()
+		of.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		of.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		of.no_depth_test=true
+		of.disable_fog=true
+		of.render_priority=127
+		card.material=of
+		_white.mesh=card
+		_white.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_white.position.z=-.3
+		cinema._camera.add_child(_white)
+	_white.visible=much>.0
+	(_white.mesh as QuadMesh).material.albedo_color=Color(.91,.958,.986,much)
+
+
 func close() -> void:
+	if _white:_white.queue_free()
+	if _drop:_drop.close()
 	if _glass:
 		_glass.hide()
 		_glass.queue_free()

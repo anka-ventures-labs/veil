@@ -48,6 +48,7 @@ var _glass := ShaderMaterial.new()
 var shell_mesh: ArrayMesh
 var wheel_mesh: ArrayMesh
 var _veils := CPUParticles3D.new()
+var _drift: CPUParticles3D
 var _motes := CPUParticles3D.new()
 ## Light that stands in the dust. Only where the renderer has it.
 var misty := false
@@ -123,6 +124,15 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	_motes.emitting = _now.car > 0.5
 	_wake.emitting = _now.speed > 3.0 and storm < 0.7
 	convoy.step(_now,dt)
+	# `thick`: it closes over whoever is in it.
+	var thick: float = _now.get("thick", 0.0) if _open else 0.0
+	if thick > 0.0:
+		environment.fog_density += 3.2 * thick * thick
+		if _drift == null and DisplayServer.get_name() != "headless": _rolling()
+		var veil: StandardMaterial3D = _veils.mesh.material
+		veil.albedo_color.a = lerpf(0.42, 0.9, thick)
+		veil.distance_fade_min_distance = lerpf(0.9, 0.15, thick)
+		veil.distance_fade_max_distance = lerpf(2.4, 0.7, thick)
 	if not _wind: return
 	# `hush`: nobody hears anything but the wind.
 	var hush: float = _now.get("hush", 0.0)
@@ -132,6 +142,82 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	_score.volume_db -= 24.0 * hush
 	_motor.volume_db = -36.0 if _now.car > 0.5 and _now.speed > 0.5 else -60.0
 	_motor.pitch_scale = lerpf(0.75, 1.0, rough)
+
+
+## The breath after the flash: nothing moves and hardly anything is heard. Then
+## he lands, and all of it comes down on him at once.
+func hold(still: bool, down: bool, since: float) -> void:
+	_dust.speed_scale = 0.03 if still else 1.0
+	_veils.speed_scale = 0.05 if still else 1.0
+	if _wind and not down: _wind.volume_db = -46.0
+	elif _wind: _wind.volume_db = lerpf(-8.5, _wind.volume_db, smoothstep(0.15, 1.6, since))
+
+
+## Low clouds that come in from the side of the lens and go over whoever lies there.
+func _rolling() -> void:
+	_drift = CPUParticles3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.1, 0.8)
+	var m := _airborne(Color(0.66, 0.36, 0.19, 0.55), _lump(0.1), Vector2(0.10, 0.45))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sheet.material = m
+	_drift.mesh = sheet
+	_drift.amount = 46
+	_drift.lifetime = 1.5
+	_drift.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_drift.emission_box_extents = Vector3(0.5, 0.35, 1.7)
+	_drift.position = Vector3(1.5, 0.35, -1.0)
+	_drift.direction = Vector3(-1, 0.03, -0.35)
+	_drift.spread = 8.0
+	_drift.gravity = Vector3.ZERO
+	_drift.initial_velocity_min = 1.3
+	_drift.initial_velocity_max = 2.4
+	_drift.angle_max = 360.0
+	_drift.angular_velocity_max = 40.0
+	_drift.scale_amount_min = 0.6
+	_drift.scale_amount_max = 1.5
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	_drift.color_ramp = fade
+	add_child(_drift)
+
+
+## Sand thrown up by whatever has struck the ground at `at`.
+func burst(at: Vector3) -> void:
+	if DisplayServer.get_name() == "headless": return
+	for row: Array in [[70, 0.42, 1.5, 3.4, 1.5, 0.30], [90, 0.035, 2.2, 4.6, 0.8, 0.9]]:
+		var p := CPUParticles3D.new()
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2.ONE * row[1]
+		var m := _airborne(Color(0.80, 0.55, 0.33, row[5]), _lump(0.1), Vector2(0.25, 0.7))
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sheet.material = m
+		p.mesh = sheet
+		p.amount = row[0]
+		p.one_shot = true
+		p.explosiveness = 0.96
+		p.lifetime = row[4]
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = Vector3(0.22, 0.02, 0.32)
+		p.direction = Vector3(0, 0.55, 0)
+		p.spread = 82.0
+		p.initial_velocity_min = row[2] * 0.4
+		p.initial_velocity_max = row[3] * 0.7
+		p.gravity = Vector3(-2.6, -3.4 if row[1] > 0.1 else -9.0, -1.1)
+		p.damping_min = 1.2
+		p.damping_max = 2.4
+		p.scale_amount_min = 0.5
+		p.scale_amount_max = 1.4
+		p.angle_max = 360.0
+		var fade := Gradient.new()
+		fade.set_color(0, Color.WHITE)
+		fade.set_color(1, Color(1, 1, 1, 0))
+		p.color_ramp = fade
+		add_child(p)
+		p.global_position = at
+		p.emitting = true
+		p.finished.connect(p.queue_free)
 
 
 # ----------------------------------------------------------------- building

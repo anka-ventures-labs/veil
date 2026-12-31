@@ -10,11 +10,21 @@ const Grip := preload("res://people/v25/grip.gd")
 ## Half a finger, and how far the middle of a gripped bar is from the palm.
 const SKIN := .0085
 const DEEP := .0145
-## How far each finger bends at its three joints, and how much of that a hand
-## with nothing in it does: least at the first finger, most at the last.
+## How far a finger bends at its three joints at most, and what share of it the
+## first and the last one take.
 const MOST := [1.36, 1.62, 1.0]
-const LOOSE := [.36, .54, .30]
 const SHARE := [.72, .92, 1.10, 1.24]
+## An open hand and one with nothing to do, in degrees from the modelled hand, for
+## each joint of each finger. Every body was modelled with its hands at rest, so an
+## open one is those fingers raised. All four go nearly alike: the skin between two
+## fingers hangs on both, and tears into notches when they part.
+const OPEN := [[-18., -4., 0.], [-20., -2., 0.], [-22., -2., 6.], [-23., -13., 14.]]
+const LOOSE := [[2., 2., 0.], [2., 2., 0.], [0., 2., 0.], [-9., -4., 3.]]
+## Degrees to the side of the thumb, spread.
+const SPREAD := [3., 0., 0., 0.]
+## The fitted bodies have the ends of the two middle fingers set too low, which
+## shows as a step in a straight finger.
+const STEP := .006
 ## No wrist bends further than this, in radians.
 const WRIST := .82
 const STEPS := 14
@@ -119,7 +129,8 @@ static func grip(p: Node3D, side: String, at: Vector3, way: Vector3, r: float, e
 
 
 ## The palm laid on a surface at `at`, whose outside is `out`, with the fingers
-## along `along`. `thing` is what the fingers close on, up to `most`.
+## along `along`. `thing` is what the fingers close on, up to `most`; without one
+## the hand is open in the air, and `most` is how far it is at rest (`ease`).
 static func lay(p: Node3D, side: String, at: Vector3, out: Vector3, along: Vector3, thing: Dictionary, most: float, elbow: Vector3, memo: Dictionary, w := 1.) -> float:
 	var h: Dictionary = p.Stock.facts.hands[side]
 	var into: Basis = p._world().affine_inverse().basis.orthonormalized()
@@ -129,13 +140,19 @@ static func lay(p: Node3D, side: String, at: Vector3, out: Vector3, along: Vecto
 	var wish := Basis(f, -n, f.cross(-n)) * Basis(h.f, mine, (h.f as Vector3).cross(mine)).transposed()
 	var skin: Vector3 = h.palm - h.side * DEEP
 	_arm(p, side, at, skin, func(arm: Basis) -> Basis: return Joint.wrist(arm, h.own, wish, WRIST), elbow, w)
-	if w > .5: close(p, side, thing, most, memo)
+	if thing.is_empty():
+		# An open hand in the air, on nothing.
+		rest(p, side, most)
+		_thumb(p, side, .10)
+		return 0.
+	if w < 1.: rest(p, side, 1.)
+	if w > 0.: close(p, side, thing, most, memo, w)
 	_thumb(p, side, _outside(p, side, thing, .22 * most))
 	return (p._world() * (p._bones.get_bone_global_pose(p._bones.find_bone(side + " Hand")) * skin)).distance_to(at)
 
 
 ## On his own thigh, as people sit.
-static func lap(p: Node3D, side: String, memo: Dictionary, far := .70, thick := .088) -> void:
+static func lap(p: Node3D, side: String, memo: Dictionary, far := .70, thick := .088, w := 1.) -> void:
 	var s: Skeleton3D = p._bones
 	var to: Transform3D = p._world()
 	var hip: Vector3 = to * s.get_bone_global_pose(s.find_bone(side + " Thigh")).origin
@@ -146,17 +163,34 @@ static func lap(p: Node3D, side: String, memo: Dictionary, far := .70, thick := 
 	var on := hip.lerp(knee, far)
 	var out := (over + to.basis.x.normalized() * (.22 if side == "L" else -.22)).normalized()
 	var across := to.basis.x.normalized() * (-.26 if side == "L" else .26)
-	lay(p, side, on + out * r, out, way + across, rod(on, way, r), .62, Vector3(.62 if side == "L" else -.62, -.62, -.62), memo)
+	lay(p, side, on + out * r, out, way + across, rod(on, way, r), .62, Vector3(.62 if side == "L" else -.62, -.62, -.62), memo, w)
 
 
-## A hand with nothing to do.
+## A hand with nothing to do: from 0, open, to 1, at rest.
 static func ease(p: Node3D, side: String, how := 1.) -> void:
+	rest(p, side, how)
+
+
+static func rest(p: Node3D, side: String, how: float) -> void:
 	var s: Skeleton3D = p._bones
 	var fold := _fold(p, side)
+	var over := _over(p, side)
 	for f in 4:
 		var id := s.find_bone("%s Finger%d" % [side, f + 1])
-		for j in 3: s.set_bone_pose_rotation(id + j, Quaternion(fold, LOOSE[j] * SHARE[f] * how))
+		for j in 3: s.set_bone_pose_rotation(id + j, Quaternion(fold, deg_to_rad(lerpf(OPEN[f][j], LOOSE[f][j], how))))
+		s.set_bone_pose_rotation(id, Quaternion(over, deg_to_rad(SPREAD[f]) * lerpf(1., .2, how)) * s.get_bone_pose_rotation(id))
+	_ends(p, side, 1. - how)
 	_thumb(p, side, .16 * how)
+
+
+# The ends of the two middle fingers, in line with them when the hand is open.
+static func _ends(p: Node3D, side: String, open: float) -> void:
+	if p._v25_grips.is_empty(): return
+	var s: Skeleton3D = p._bones
+	var up := _over(p, side) * (STEP if _over(p, side).dot(p.Stock.facts.hands[side].palm) < 0. else -STEP)
+	for f: int in [2, 3]:
+		var id := s.find_bone("%s Finger%d" % [side, f]) + 2
+		s.set_bone_pose_position(id, s.get_bone_rest(id).origin + up * open)
 
 
 # As far across the palm as `how`, or less, or away from it, until the thumb
@@ -194,6 +228,13 @@ static func _thumb(p: Node3D, side: String, how: float) -> void:
 		s.set_bone_pose_rotation(id + i, Quaternion(q.get_axis(), q.get_angle() * how) if q.get_angle() > .001 else q)
 
 
+# The axis the fingers spread about, toward the thumb.
+static func _over(p: Node3D, side: String) -> Vector3:
+	var along: Vector3 = p._bones.get_bone_rest(p._bones.find_bone(side + " Finger2")).origin.normalized()
+	var thumb: Vector3 = (p._bones.get_bone_rest(p._bones.find_bone(side + " Finger1")).origin - p._bones.get_bone_rest(p._bones.find_bone(side + " Finger4")).origin).slide(along)
+	return along.cross(thumb).normalized()
+
+
 # The axis the fingers bend about, toward the palm.
 static func _fold(p: Node3D, side: String) -> Vector3:
 	var along: Vector3 = p._bones.get_bone_rest(p._bones.find_bone(side + " Finger2")).origin.normalized()
@@ -203,7 +244,8 @@ static func _fold(p: Node3D, side: String) -> Vector3:
 ## Closes each finger until it lies on the thing: the whole finger first, then
 ## what is beyond the joint that has touched. A hand that has not moved on the
 ## thing since the last time keeps its fingers.
-static func close(p: Node3D, side: String, thing: Dictionary, most: float, memo: Dictionary) -> void:
+## `w` is how much of it there is: the rest is what the fingers did before.
+static func close(p: Node3D, side: String, thing: Dictionary, most: float, memo: Dictionary, w := 1.) -> void:
 	var s: Skeleton3D = p._bones
 	var hand := s.find_bone(side + " Hand")
 	var to: Transform3D = (thing.at as Transform3D).affine_inverse() * p._world() * s.get_bone_global_pose(hand)
@@ -212,9 +254,19 @@ static func close(p: Node3D, side: String, thing: Dictionary, most: float, memo:
 		kept = [most, thing.kind, to, _closed(p, side, thing, most, to)]
 		memo[side] = kept
 	var fold := _fold(p, side)
+	var over := _over(p, side)
+	_ends(p, side, _flat(most) * w)
 	for f in 4:
 		var id := s.find_bone("%s Finger%d" % [side, f + 1])
-		for j in 3: s.set_bone_pose_rotation(id + j, Quaternion(fold, kept[3][f * 3 + j]))
+		for j in 3:
+			var q := Quaternion(fold, kept[3][f * 3 + j])
+			if j == 0: q = Quaternion(over, deg_to_rad(SPREAD[f]) * _flat(most)) * q
+			s.set_bone_pose_rotation(id + j, q if w >= 1. else s.get_bone_pose_rotation(id + j).slerp(q, w))
+
+
+# How much of an open hand it is that closes only so far.
+static func _flat(most: float) -> float:
+	return smoothstep(.65, .35, most)
 
 
 static func _same(a: Transform3D, b: Transform3D) -> bool:
@@ -224,18 +276,22 @@ static func _same(a: Transform3D, b: Transform3D) -> bool:
 static func _closed(p: Node3D, side: String, thing: Dictionary, most: float, to: Transform3D) -> PackedFloat32Array:
 	var s: Skeleton3D = p._bones
 	var fold := _fold(p, side)
+	var flat_ := _flat(most)
 	var out := PackedFloat32Array()
 	for f in 4:
+		# Laid on a thing, a finger starts open and bends at every joint alike. Round
+		# a thing it starts as it is, and goes as far as it must.
+		var open := Vector3(OPEN[f][0], OPEN[f][1], OPEN[f][2]) * (PI / 180.)
 		var id := s.find_bone("%s Finger%d" % [side, f + 1])
 		var from := s.get_bone_rest(id).origin
 		var one := s.get_bone_rest(id + 1).origin
 		var two := s.get_bone_rest(id + 2).origin
 		var tip := two.normalized() * .021
-		var bend := Vector3(-.12, 0, 0)
+		var bend := Vector3(-.12, 0, 0).lerp(open, flat_)
 		for first in 3:
 			for k in STEPS:
 				var next := bend
-				for j in range(first, 3): next[j] = minf(MOST[j] * most * lerpf(1., SHARE[f], .25), next[j] + MOST[j] * most / STEPS)
+				for j in range(first, 3): next[j] = maxf(next[j], minf(MOST[j] * most * lerpf(1., SHARE[f], .25) + open[j] * flat_, next[j] + MOST[j] * most / STEPS))
 				if next == bend: break
 				var a := Quaternion(fold, next.x)
 				var b := Quaternion(fold, next.x + next.y)

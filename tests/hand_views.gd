@@ -3,7 +3,7 @@ extends "res://tests/scene_views.gd"
 ## moments of every shot: the whole frame first, then each hand from where the
 ## camera stands, without its lens.
 ##   tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/hand_views.gd -- OUT [world] [at=0.12,0.5,0.9] [side] [frames] scene[#shot[+shot...]] ...
-## "side" adds the same hand from a quarter to the left; "frames" leaves out the
+## "side" adds the same hand from a quarter to the left and to the right; "frames" leaves out the
 ## hands. A shot with close views inside it (cutaways.gd) gives each of them.
 
 var _near_by := Camera3D.new()
@@ -88,14 +88,14 @@ func _hands(screen: SubViewport, file: String, beside: bool, hands := true) -> v
 			var uv := eye.unproject_position(at) / Vector2(screen.size_2d_override)
 			if not Rect2(-0.05, -0.06, 1.1, 1.12).has_point(uv): continue
 			var off: Vector3 = eye.global_position - at
-			for turn: float in ([0.0, 1.2] if beside else [0.0]):
+			for turn: float in ([0.0, 1.2, -1.2] if beside else [0.0]):
 				var from := at + (off.normalized() * clampf(off.length(), 0.30, 0.8)).rotated(Vector3.UP, turn)
 				if turn == 0.0: from = eye.global_position
 				_near_by.global_position = from
 				_near_by.look_at(at, Vector3.UP)
 				_near_by.fov = clampf(rad_to_deg(2.0 * atan(0.14 / from.distance_to(at))), 1.0, 70.0)
 				_near_by.make_current()
-				await _keep(screen, "%s_%s_%s%s.jpg" % [file, tag, side, "b" if turn else ""], 3)
+				await _keep(screen, "%s_%s_%s%s.jpg" % [file, tag, side, "b" if turn > 0.0 else "c" if turn < 0.0 else ""], 3)
 			out.append("%s.%s (%.2f, %.2f)" % [tag, side, uv.x, uv.y])
 	eye.make_current()
 	if pane: pane.show()

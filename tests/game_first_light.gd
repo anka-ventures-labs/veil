@@ -4,6 +4,16 @@ extends SceneTree
 var game:Node3D
 var passed:=0
 var failed:=0
+## Of Eli's fall: how far a finger is from an open hand, how far he leaps in the
+## picture at the flash, how low any of him gets, how fast, and the names.
+var claw:=-INF
+var jump:=.0
+var held:=Vector3.ZERO
+var low:=INF
+var quick:=.0
+var way:Dictionary={}
+var called:Dictionary={}
+var early:=-INF
 var seen:Dictionary
 var heard:Dictionary
 var cards:=0
@@ -82,9 +92,9 @@ func _takes(c:Node) -> void:
 				var when:=Cutaways.span(id,of[0],cut[0],of[0].time)
 				check(when.x>=till-.001 and when.y<=of[0].time+.001 and when.y-when.x>.95,"long enough to be seen %s %s"%[cut[0],when])
 				till=when.y
-	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt","millet","carabiner","the watch is coming"]:
+	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt","millet","carabiner","the watch is coming","tell the neighbo","if the guards come"]:
 		check(not opening_text.contains(banned),"opening free of old beat: "+banned)
-	for required:String in ["key clip","castle","owens? doc? pike? captain dolan!","rice","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
+	for required:String in ["key clip","castle","owens? doc? pike? captain dolan?","rice","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
 		check(opening_text.contains(required),"opening contains new beat: "+required)
 
 
@@ -115,9 +125,9 @@ func _sample(c:Node) -> void:
 		views[shown]=true
 		if to.z>-.1 or to.length()>1. or Vector2(to.x,to.y).length()>-to.z*tan(deg_to_rad(c._camera.fov*.5)):missed[shown]=to
 	var speaker:String=a.speech.speaker()
-	if speaker!="" and s.has("voice") and a.speech.now.age>.05:
+	if speaker!="" and s.has("voice") and a.speech.now.age>(maxf(.05,a.speech.now.on) if s.get("sentences",false) else .05):
 		if not heard.has(s.voice):
-			check(speaker==s.says[0][0] and c.words==s.says[0][1],"line "+s.voice)
+			check(speaker==s.says[0][0] and (c.words==s.says[0][1] or s.get("sentences",false) and c.words!="" and s.says[0][1].begins_with(c.words)),"line "+s.voice)
 			var voice_path:String="res://game/sets/lines/%s.ogg"%str(s.voice)
 			if not ResourceLoader.exists(voice_path) and not FileAccess.file_exists(voice_path):
 				check(not a.speech.now.sounding,"silent speech "+s.voice)
@@ -133,6 +143,42 @@ func _sample(c:Node) -> void:
 	if s.beat=="vanish" and c._time>2.:prompt=true
 	if c.id=="storm" and not a.car.visible:driver_gone=driver_gone and a.contact.is_empty()
 	if s.beat=="danny":closed=not a.car.visible
+	if a._drop and s.beat in a.FALLEN:_fallen(c,a,s)
+
+
+## Eli from the flash on: an open hand, one unbroken way down, nothing of him in the
+## sand, and each name below the picture only once he has begun to say it.
+func _fallen(c:Node,a:Node,s:Dictionary) -> void:
+	var p:Node3D=c._cast.me.person
+	var bones:Skeleton3D=p._bones
+	var here:=func(bone:String)->Vector3:return c._frame.affine_inverse()*(p._world()*bones.get_bone_global_pose(bones.find_bone(bone)).origin)
+	if s.beat=="vanish" or s.beat=="drop" and c._time<a._drop.HELD-.02:
+		# Each joint is raised a little from the modelled hand, and hardly more than the
+		# same joint of the next finger: that is what a claw does not do.
+		var fold:Vector3=a.Hands._fold(p,"L")
+		for j in 3:
+			var last:=INF
+			for f in 4:
+				var q:=bones.get_bone_pose_rotation(bones.find_bone("L Finger%d"%(f+1))+j)
+				var bend:=rad_to_deg(2.*atan2(Vector3(q.x,q.y,q.z).dot(fold),q.w))
+				claw=maxf(claw,maxf(bend-15.,[-30.,-18.,-5.][j]-bend))
+				if last<INF:claw=maxf(claw,absf(bend-last)-15.)
+				last=bend
+		var seat:Vector3=here.call("Pelvis")-c._frame.affine_inverse()*c._camera.global_position
+		if s.beat=="drop":jump=maxf(jump,(seat-held).length())
+		held=seat
+	if s.beat=="vanish":return
+	for bone:String in ["Pelvis","Spine2","Head","L Forearm","R Forearm","L Hand","R Hand","L Calf","R Calf","L Foot","R Foot"]:
+		var at:Vector3=here.call(bone)
+		low=minf(low,at.y)
+		if way.has(bone):quick=maxf(quick,at.distance_to(way[bone])*60.)
+		way[bone]=at
+	if s.beat!="danny":return
+	for i in a._calls.size():
+		var due:float=a._calls[i]-a._drop.when("danny",0.)
+		if c.words==["Owens?","Doc?","Pike?","Captain Dolan?"][i]:
+			called[i]=true
+			early=maxf(early,due-c._time)
 
 
 func _skip_rest() -> void:
@@ -179,9 +225,13 @@ func play() -> void:
 			check(not game.save("1"),"read-only at "+str(i))
 	var length:float=(Engine.get_physics_frames()-start)/60.
 	check(cards>=269 and cards<=274 and length>220. and length<245., "unattended act card and runtime %d %.1f"%[cards,length])
-	check(seen.size()>=58 and heard.size()>=47 and prompt and closed,"full opening")
+	check(seen.size()>=58 and heard.size()>=46 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")
+	check(claw<=.0,"the hand he looks at is open: no joint folds, and the four go together (%.1f)"%claw)
+	check(jump<.03,"he is where he was, without the truck %.3f m"%jump)
+	check(low>.04 and quick<9.,"he falls onto the sand and not into it %.3f m, %.1f m/s"%[low,quick])
+	check(called.size()==4 and early<.1,"each name below only when he calls it %s %.2f s"%[called.keys(),early])
 	check(views.size()==9 and missed.is_empty(),"close views show their thing "+str(views.keys())+str(missed))
 	check(pulse_gap<.01 and pulse_frames>40,"rescue through breathing %.1f mm / %s frames"%[pulse_gap*1000.,pulse_frames])
 	check(turns>7000 and grips<.01,"steering wheel and bowl %.1f mm"%(grips*1000.))

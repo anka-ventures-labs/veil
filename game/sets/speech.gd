@@ -223,6 +223,21 @@ func talking() -> bool:
 	return now != null and now.sounding and now.age < now.off
 
 
+## The one sentence of `text` that is being said: from its first word until the
+## next one begins. Nothing before that.
+func sentence(text: String) -> String:
+	if now == null: return ""
+	var row: Array = book.get(now.key, [])
+	if row.size() < 7: return text
+	var said: Array = row[-1].words
+	var out := ""
+	var k := 0
+	for part: String in text.replace("? ", "?|").replace("! ", "!|").replace(". ", ".|").split("|"):
+		if k < said.size() and now.age >= float(said[k][1]) - .04: out = part
+		k += part.split(" ", false).size()
+	return out
+
+
 ## Whose voice it is at this moment, or nobody's.
 func speaker() -> String:
 	return now.tag if now and now.age <= now.off else ""
@@ -258,8 +273,24 @@ func pose(p: Node3D, tag: String, dt: float, smile := 0., power := 1.) -> Dictio
 	state.smile = lerpf(state.smile, smile, 1. - exp(-3.8 * dt))
 	state.lean = lerpf(state.lean, lean, 1. - exp(-24. * dt))
 	var open: float = v[0] * power
-	Lips.shape(p, maxf(open, maxf(breath * .09, 0. if line else float(gape.get(tag, 0.)))), v[1], v[2], v[3], v[4], state.smile)
-	return {"open": open, "lean": state.lean, "breath": breath, "shut": v[3]}
+	var sigh := air(line) if line else Vector2.ZERO
+	Lips.shape(p, maxf(maxf(open, maxf(.34 * sigh.x, .30 * sigh.y)), maxf(breath * .09, 0. if line else float(gape.get(tag, 0.)))), v[1], v[2], v[3], v[4], state.smile)
+	return {"open": open, "lean": state.lean, "breath": maxf(breath, sigh.x), "shut": v[3]}
+
+
+## What he does that is no word: how far he is in a gasp, and in the jolt of a cough.
+func air(line: Line) -> Vector2:
+	var out := Vector2.ZERO
+	var row: Array = book.get(line.key, [])
+	if row.size() < 7: return out
+	var t := heard(line)
+	for a: Array in row[-1].get("air", []):
+		var from: float = a[0]
+		var till: float = a[1]
+		if a[2] == "gasp": out.x = maxf(out.x, smoothstep(from - .05, from + .22, t) * smoothstep(till + .30, till - .08, t))
+		# Two jolts: the first throws him, the second is what is left of it.
+		else: out.y = maxf(out.y, maxf(smoothstep(from - .02, from + .05, t) * smoothstep(from + .24, from + .06, t), .7 * smoothstep(from + .23, from + .29, t) * smoothstep(till + .06, from + .30, t)))
+	return out
 
 
 ## Eyes close at the end of a phrase and not in the middle of one.

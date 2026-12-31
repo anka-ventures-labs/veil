@@ -17,6 +17,7 @@ extends Node3D
 ##          eyes: [[tag, tag]]  who looks at whom
 ##          insert: {at, cam, to}  another camera from that second on, or until `to`
 ##          views: {name: [from, till]}  seconds of the close pictures game/sets/cutaways.gd has for this shot
+##          sentences: true  a recorded line stands below one sentence at a time, each when it is said
 ##          intro: {tag: second}  not before then the card with who that is (ui/intro.gd); without it as soon as the face can be seen
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
@@ -404,6 +405,7 @@ func _physics_process(dt: float) -> void:
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
 	_speak(s, dt + slip)
+	if s.get("sentences", false) and _prologue and _line >= 0 and _line < s.says.size(): words = _prologue.speech.sentence(s.says[_line][1])
 	if _call: _call.beat(dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	if _prologue:
@@ -542,7 +544,9 @@ func _aim(k: float) -> void:
 		var tower:Transform3D=_set.convoy.gate.global_transform*_frame.affine_inverse()
 		from=tower*from
 		_look=tower*_look
-	var wall: Dictionary = game.ray(_look, from, 1)
+	# Out in the storm there are none, only those of the city far below the set.
+	var open: bool = _prologue and _prologue.car and not _prologue.car.visible
+	var wall: Dictionary = {} if open else game.ray(_look, from, 1)
 	if wall and _look.distance_to(wall.position) > 0.9: from = wall.position + (_look - from).normalized() * 0.25
 	if _set == null and _prologue == null:
 		var head: Dictionary = game.ray(from + Vector3(0, 0.02, 0), from + Vector3(0, 0.36, 0), 1)

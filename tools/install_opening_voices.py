@@ -71,6 +71,8 @@ PAUSE = 0.80            # the longest silence inside a line
 ##   pause  the longest silence inside this one
 ##   take   another reading, from the folder "alternates" beside the recordings
 ##   wait   the shortest one: where he stops anyway, he stops for so long
+##   air    [from, till, "gasp" or "cough", dB louder] in seconds of the recording: a noise
+##          that is no word. The words are laid beside it, and the body does it (drop.gd)
 CUT = {
     # The banter: they know each other, and answer before the other is quite done.
     "ears": {"lead": 1.45, "tail": .30, "at": {"insert": ["with", 0, -.03]}},
@@ -101,7 +103,7 @@ CUT = {
     "signal": {"lead": .20, "tail": .35},
     "eli": {"lead": .16, "tail": .42, "at": {"crossing": ["hand", 0, -.12]}},
     # After each name he listens. Nobody answers the last one either.
-    "danny": {"lead": .85, "tail": 1.9, "pause": 1.5, "wait": 1.0},
+    "danny": {"lead": 1.12, "tail": .75, "pause": 3.0, "air": [[0.0, .66, "gasp", 15.0], [4.36, 4.82, "cough", 0.0]]},
     # In the field.
     "father": {"lead": .14, "tail": .22},
     "feel": {"lead": .95, "tail": .40, "at": {"insert": ["what", 0, -.05]}},
@@ -128,9 +130,8 @@ CUT = {
     "walk": {"lead": .50, "tail": .60},
     "clothes": {"lead": .25, "tail": .35, "at": {"insert": ["your", 0, -.20], "back": ["bit", 0, -.06]},
                 "views": {"shears": [["broke", 0, -.12], ["and", 0, -.02]], "zip": [["and", 0, -.02], ["bit", 0, -.06]]}},
-    "gear_hidden": {"lead": .25, "tail": .35, "at": {"insert": ["and", 0, -.04], "back": ["what", 0, -.25]}},
-    "watch": {"lead": .30, "tail": .50, "at": {"insert": ["if", 0, -.06]},
-              "views": {"sleeve": [["over", 0, -.10], ["if", 0, -.06]]}},
+    "watch": {"lead": .30, "tail": .50, "at": {"insert": ["you're", 0, -.06], "back": ["let", 0, -.22]},
+              "views": {"sleeve": [["sleeve", 0, -.12], ["if", 0, -.10]]}},
     "name": {"lead": .25, "tail": .40},
     "name2": {"lead": .45, "tail": .45},
     "breakfast": {"lead": .30, "tail": 1.30, "at": {"insert": ["try", 0, -.05]},
@@ -165,13 +166,13 @@ CUT = {
 
 ## How hard the mouth works: a shout opens wide, a tired man hardly moves it.
 EFFORT = {
-    "brake": 1.55, "danny": 1.45, "father": 1.40, "ends": 1.35, "line": 1.20, "third": 1.15, "desert": 1.10,
+    "brake": 1.55, "danny": 1.20, "father": 1.40, "ends": 1.35, "line": 1.20, "third": 1.15, "desert": 1.10,
     "two": 1.10, "eli": .90, "candles": .92, "feel": .95, "wrist_light": .90, "mother": .88, "other": .92,
     "name2": .88, "home_elapsed": .85, "home_buried": .85, "home_ford": .90, "home_promise": .88, "home_visit": .82,
     "ford_mountain": .90, "ford_city": .88, "ford_captain": .88, "ford_here": .85, "ford_stay": .88, "ford_out": .90,
 }
 ## dB over or under the rest.
-LEVEL = {"brake": 2.0, "danny": 1.5, "ends": 1.5, "father": 1.0, "line": 1.0,
+LEVEL = {"brake": 2.0, "danny": .5, "ends": 1.5, "father": 1.0, "line": 1.0,
          "home_visit": -1.0, "home_buried": -1.0, "ford_captain": -1.0}
 
 
@@ -226,16 +227,20 @@ def install(row: dict, src: Path) -> list:
     rate = 32000
     pcm16 = decode(src, mouths.RATE)
     loud, high = mouths.bands(pcm16)
-    said = mouths.sounds(pcm16, row["text"])
+    cut = CUT.get(row["id"], {})
+    air = [list(a) for a in cut.get("air", [])]
+    words = bytearray(pcm16)
+    for a, b, _, _ in air:
+        words[int(a * mouths.RATE) * 2:int(b * mouths.RATE) * 2] = bytes((int(b * mouths.RATE) - int(a * mouths.RATE)) * 2)
+    said = mouths.sounds(bytes(words), row["text"])
     mouths.shut(said, high)
     said = mouths.noises(said, loud, high)
     voice = [s for s in said if s["p"]]
     on, off = mouths.limits(said, loud)
-    cut = CUT.get(row["id"], {})
     # The pieces that stay: from a little before the voice to a little after, less what is too long of a pause.
     longest = cut.get("pause", PAUSE)
     seconds = len(pcm16) / 2 / mouths.RATE
-    keep, a = [], max(0.0, on - HEAD)
+    keep, a = [], max(0.0, min([on] + [x[0] for x in air]) - HEAD)
     held = {}   # after which piece how much more silence
     for s in said:
         if not s["p"] and s["a"] > on and s["b"] < off and s["b"] - s["a"] > longest + .05:
@@ -247,6 +252,10 @@ def install(row: dict, src: Path) -> list:
             keep.append((middle, a))
     keep.append((a, min(seconds, off + TAIL)))
     sound = np.frombuffer(decode(src, rate), dtype="<i2").astype(np.float32) / 32768.0
+    for a, b, _, db in air:
+        n = int(b * rate) - int(a * rate)
+        ends = np.clip(np.minimum(np.arange(n), n - np.arange(n)) / (.05 * rate), 0, 1)
+        sound[int(a * rate):int(b * rate)] *= (1 + (10 ** (db / 20) - 1) * ends).astype(np.float32)
     out = np.zeros(0, np.float32)
     soft = int(.012 * rate)
     for i, (a, b) in enumerate(keep):
@@ -284,7 +293,10 @@ def install(row: dict, src: Path) -> list:
         s["a"], s["b"] = moved(s["a"]), moved(s["b"])
     said = [s for s in said if s["b"] > s["a"]]
     pcm16 = decode(LINES_DIR / f"{row['id']}.ogg", mouths.RATE)
-    return mouths.perform(said, len(out) / rate, mouths.bands(pcm16)[0], EFFORT.get(row["id"], 1.0))
+    track = mouths.perform(said, len(out) / rate, mouths.bands(pcm16)[0], EFFORT.get(row["id"], 1.0))
+    if air:
+        track[-1]["air"] = [[round(moved(a), 3), round(moved(b), 3), kind] for a, b, kind, _ in air]
+    return track
 
 
 # --------------------------------------------------------------- the story files

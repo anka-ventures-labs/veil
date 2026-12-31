@@ -1,5 +1,25 @@
 # Session log
 
+## 2026-12-31 — The hand, the drop, and Old Tian in one breath
+
+The owner's last three notes on the opening.
+
+- **The hand.** Every body was modelled with its hands at rest, and `hands.gd` had bent them further, most at the last fingers. An open hand is now the modelled one with all fingers raised, 18 to 23 degrees at the knuckle (`OPEN`); one with nothing to do is the modelled one (`LOOSE`). The four go nearly alike: the skin between two fingers hangs on both, and tears into notches when they part. The ends of the two middle fingers of the fitted bodies sit 6 mm too low, which `_ends` makes good while the hand is open. A palm laid on something starts open and bends at all joints alike, and `lay` with a weight no longer jumps half way. It holds for every open hand of the scenes. In `vanish` he holds the hand up before him, seen from beside his own eyes, then from the front.
+  Skipped: working out each finger's bend from bones and skin. It looked right from the front and bent the finger ends backwards seen from the side. Judge a hand from three sides (`hand_views.gd ... side`).
+- **The watch** says 17:12 in the truck, like the clock there, and 05:04 from the field on.
+- **The drop** (`game/sets/drop.gd`, new shot `drop`): the flash, and he sits in the same place in the picture with nothing under him; 0.6 s without a sound, the sand, the end of his scarf and two straps hanging in the air (`trail`); he falls 1.4 m by gravity, lands on his seat and back, the storm slams in. Half up on one elbow he gasps, calls, coughs, calls, one hand up; then the arm sinks, his eyes shut and the storm closes over him (`thick` in the set of a shot). He lies as in the first picture of `found`. Three shots, one timeline, so no cut moves him. Hand-made keys, not `tumble.gd`: that lets a body go limp, and he is awake.
+- **The flash** is white for 0.4 s instead of 0.7 and covers the windows too (`_blind`): the panes were drawn after the lens and showed through.
+- **Subtitles.** `sentences: true` shows a recorded line one sentence at a time. Used for the four names and for Old Tian's long line.
+- **Old Tian.** `gear_hidden` is gone; `watch` says it all in one shot: he, the sleeve going over the light, he, the room, he. 48 lines in the opening, 73 with Act V.
+- **Installer.** `air` in `CUT`: a gasp or a cough is kept out of the alignment, can be made louder, and is done by mouth, chest and head (`speech.gd`, `air`).
+- Pike comes forward at the wall, with his mouth further open and his brows higher.
+- In the open storm the camera no longer looks for walls: those it found were the city's.
+- In the close view of the sleeve his elbow is higher: his right wrist ended bare in the air for the first half second.
+
+Checked, one suite at a time through `tests/check.sh`: first_light 646, lipsync 611, cards 47, story 49, traveller 86, body 101 held, none failed. `storm`, `found` and `wake` (the last two with `world`) filmed without a fence timeout; `wake` needed a second run for that. The drop looked at in ten pictures a second, the hand from three sides at the start, middle and end of `vanish`. Cost: 0.23 ms a frame on the M2 mini while Eli is in `vanish`, `drop`, `danny` and `empty` (pose .05, hands .14, scarf and straps .04), nothing in any other shot.
+
+Known: at the base of the ring and little finger a pale crease shows when light falls on it from the front; it is the skin of the model between two fingers. Stills of shots with a recording lag behind the voice in `hand_views.gd`; judge those on a film.
+
 ## 2026-12-31 — The opening filmed in the real world
 
 The coordinator filmed `found` and `wake` again with `world` (`tests/scene_film.gd -- world found wake`): without it the farmhouse is a bare room, since the walls belong to the town. Film scenes that stand in the town with `world`. The four `.uid` notes that Godot made for the new menu files are in the repository now. No fence timeouts; every shot looked at.

@@ -12,7 +12,6 @@ var scene:Node3D
 var where:=""
 var role:=""
 var clock:=.0
-var fraction:=.0
 var _light:Light3D
 var _window:SpotLight3D
 var _bowl:Node3D
@@ -44,14 +43,12 @@ func setup(set_:Node3D,place:String) -> void:
 func cut(beat:String)->void:
 	role=beat
 	clock=.0
-	fraction=.0
 
 
 func tick(beat:String,t:float,s:float)->void:
 	_time+=maxf(.0,t-clock)
 	role=beat
 	clock=t
-	fraction=s
 	if not _sleeper:return
 	if where=="found":
 		# The field runs down to the stream. Tang's head is on the lower side.
@@ -113,9 +110,14 @@ func covered() -> float:
 	return 1. if role in ["name","name2","breakfast"] else .0
 
 
+## Seconds since the close view of the sleeve, or less than nothing.
+func since_sleeve() -> float:
+	return clock-_view("sleeve").x
+
+
 ## He sits up to it when his other hand comes over to the sleeve.
 func _reach() -> float:
-	return smoothstep(.0,_view("sleeve").x+.2,clock) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
+	return smoothstep(-1.4,.1,since_sleeve()) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
 
 
 ## From when until when a close view of this shot is shown, in seconds.
