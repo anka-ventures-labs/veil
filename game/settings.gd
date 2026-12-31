@@ -14,6 +14,7 @@ const LEVELS := {
 }
 
 var values := {
+	"quick": {}, "hud_size": 1.0, "subtitle_size": 1.0,
 	"quality": "High", "scale": 1.0, "fov": 64.0, "sensitivity": 1.0, "scope_sensitivity": 1.0, "invert": false, "fullscreen": false,
 	"Master": 0.9, "World": 1.0, "Voices": 1.0, "Interface": 0.8, "subtitles": true, "text": 1.0,
 	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
@@ -36,13 +37,17 @@ func read(controls: GDScript) -> void:
 		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
 		return
 	for key: String in values: values[key] = file.get_value("settings", key, values[key])
-	controls.take(file.get_value("settings", "keys", {}))
+	# Some older files contain Resource.changed (a Signal) instead of
+	# a dictionary. Keep the other settings and restore playable defaults.
+	var keys: Variant = file.get_value("settings", "keys", {})
+	controls.take(keys if keys is Dictionary else {}, file.get_value("settings", "look_bindings", false))
 
 
 func write(controls: GDScript) -> void:
 	var file := ConfigFile.new()
 	for key: String in values: file.set_value("settings", key, values[key])
-	file.set_value("settings", "keys", controls.changed)
+	file.set_value("settings", "keys", controls.saved_keys())
+	file.set_value("settings", "look_bindings", true)
 	file.save(FILE)
 
 

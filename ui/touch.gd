@@ -21,6 +21,7 @@ var fingers := {}
 var stick := Vector2.ZERO
 var knob := Vector2.ZERO
 var more := false
+var _last_tab := -1
 var _last := -1
 var _plain := StyleBoxFlat.new()
 var _pressed := StyleBoxFlat.new()
@@ -95,7 +96,8 @@ func _button(id: String, centre: Vector2, w := 1.0) -> void:
 
 
 func _layout() -> void:
-	if _page != game.page:
+	if _page != game.page or _last_tab != game.ui.tab:
+		_last_tab = game.ui.tab
 		reset()
 		_page = game.page
 	var scoped: bool = game.player != null and game.player.scoped
@@ -109,6 +111,7 @@ func _layout() -> void:
 	var right := size.x - _safe.x - _span / 2.
 	var bottom := size.y - _safe.y - _span / 2.
 	if _page != "":
+		if game.ui.tab >= 0: return
 		# Leave the picture and subtitles clear in cinematics.
 		if _page == "scene":
 			_button("_skip", Vector2(right, 59.), 1.24)
@@ -172,8 +175,8 @@ func _input(event: InputEvent) -> void:
 			elif more: action = "_close"
 			elif at.x < size.x * .4 and at.y > size.y * .44: action = "_move"
 			else: action = "_look"
-		if _owns(action): return
-		fingers[id] = {"action":action, "start":at, "drag":false, "scroll":0.}
+		if _owns(action) and action != "_page": return
+		fingers[id] = {"action":action, "start":at, "at":at, "drag":false, "scroll":0.}
 		if action == "_move": _move(at)
 		elif not action.begins_with("_"): _send(action, true)
 		queue_redraw()
@@ -187,12 +190,25 @@ func _input(event: InputEvent) -> void:
 				else: game.view.turn(event.relative * .0021)
 			"_page":
 				var screen: Control = game.ui.current()
-				if screen == game.ui.book and screen.leaf == 0: screen.point(at, event.relative, true)
-				elif _page in ["settings", "sound"]: screen.point(at, event.relative, true)
+				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start) and not screen.panel_at(finger.start):
+					for other: Dictionary in fingers.values():
+						if is_same(other, finger) or other.action != "_page": continue
+						other.drag = true
+						finger.drag = true
+						screen.pinch(at.distance_to(other.at) / maxf(1., finger.at.distance_to(other.at)), (at + other.at) * .5)
+						finger.at = at
+						return
+					finger.at = at
+					screen.point(at, event.relative, true)
+				elif screen == game.ui.book and screen.detail_at(finger.start):
+					screen.scroll_detail(-event.relative.y)
+				elif _page in ["settings", "sound"] and absf(at.x - finger.start.x) > absf(at.y - finger.start.y):
+					screen.point(at, event.relative, true)
 				else:
 					finger.scroll += event.relative.y
 					if absf(finger.scroll) > 68.:
-						screen.wheel(-int(signf(finger.scroll)))
+						if game.ui.tab == 0: screen.move(Vector2i(0, -int(signf(finger.scroll))))
+						else: screen.wheel(-int(signf(finger.scroll)))
 						finger.scroll = 0.
 
 
@@ -257,6 +273,7 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	elif action == "_page":
 		var screen: Control = game.ui.current()
 		if not finger.drag:
+			if game.ui.header_click(at): return
 			if _page == "scene": screen.choose()
 			else:
 				screen.point(at, Vector2.ZERO, false)
