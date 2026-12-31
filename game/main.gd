@@ -94,6 +94,7 @@ var greybox := false
 var testing := false
 const PracticeRing := preload("res://game/people/practice_ring.gd")
 var sparring := false
+var title_stage := false
 var ring: RefCounted
 var practice_endless := true
 var _endless := false
@@ -226,6 +227,7 @@ var _country: Variant = null
 var _inv_tps := 1.0 / 60.0
 var _drop_marked: Array = []
 var _web_meshes: Array[Mesh] = []
+var _spar_pinned: Array[Resource] = []
 var _frame := 0
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
@@ -310,6 +312,7 @@ func _ready() -> void:
 				break
 		practice(round_id, "--round" not in OS.get_cmdline_user_args())
 		return
+	title_stage = not testing
 	begin({})
 	player.gone = true
 	open("title")
@@ -363,6 +366,7 @@ func _warm_web() -> void:
 	streak.tick(0.0, Color.WHITE)
 	sample.impact_at(at, Vector3.UP, 1.25)
 	sample.blood(at, Vector3.RIGHT, 1.0)
+	sample.dust(at, Vector3.UP, 1.0)
 	var smoke := preload("res://game/player/throwing.gd").smoke_particles()
 	sample.add_child(smoke)
 	smoke.global_position = at
@@ -380,6 +384,21 @@ func _warm_web() -> void:
 		view.look_at(at)
 		await RenderingServer.frame_post_draw
 	goggles._screen.hide()
+	# Also warm dawn countryside + farmhouse + stock NPC under sun + shadowed omni
+	# so the first morning outside Stone Ford links zero shaders mid-play.
+	var farm: Dictionary = world.place("farm_house")
+	if not farm.is_empty():
+		var stock_npc := Person.create("zhou", 101)
+		sample.add_child(stock_npc)
+		var farm_at: Vector3 = farm.at + Vector3(0.0, 1.2, 0.0)
+		stock_npc.global_position = farm.at + Vector3(1.5, 0.0, 2.5)
+		window.global_position = farm_at + Vector3(0.0, 0.6, 0.8)
+		window.show()
+		world.hour = 6.2
+		world.show_now(0.0)
+		view.global_position = farm_at + Vector3(4.5, 1.6, 7.5)
+		view.look_at(farm_at)
+		await RenderingServer.frame_post_draw
 	view._lights.disable()
 	sample.free()
 	view._overlook()
@@ -734,6 +753,7 @@ func load_save(slot: String) -> bool:
 
 
 func _resume_here(data: Dictionary) -> void:
+	title_stage = false
 	begin(data)
 	rifle.never_lost()
 	open("")
@@ -745,6 +765,7 @@ func _load_there(data: Dictionary, there: String) -> void:
 	if world.site.id == there:
 		_resume_here(data)
 		return
+	title_stage = false
 	travel.trip = {"from": "", "to": there, "hours": 0.0, "done": 0.0}
 	open("journey")
 	for i in 3: await get_tree().process_frame
@@ -2085,6 +2106,8 @@ func replay_opening() -> void:
 
 func new_campaign(difficulty: String, preview := false) -> void:
 	if not await prepare_packs(Places.first()): return
+	title_stage = false
+	_spar_pinned.clear()
 	replaying = preview
 	begin({})
 	state.difficulty = difficulty
@@ -2102,6 +2125,7 @@ const MARKET_CENTRE := Vector3(13.15, 0, -1.55)
 # Enter from either the title or the command line. Keep practice
 # disposable, even when returning from a round through the pause menu.
 func practice(which: String, endless := true) -> void:
+	title_stage = false
 	practice_endless = endless
 	_endless = endless
 	if not sparring: _previous_saves = Saves.apart
@@ -2176,6 +2200,7 @@ func _market_fight(after_fall := false) -> void:
 	fight.form = ""
 	fight.landed_form = ""
 	if not player.person._flow: player.person.fit_market_actor("lead", "")
+	if not testing: _warm_practice()
 	if _weapon_room != "":
 		player.yaw = PI*.5 if _weapon_room=="bolts" else .24
 		if _weapon_room=="bolts": player.pitch=-.154
@@ -2297,8 +2322,47 @@ func _relieve_guards() -> void:
 	_pairs_left -= 1
 
 
+func _warm_practice() -> void:
+	if not _spar_pinned.is_empty(): return
+	var Stock := preload("res://people/stock.gd")
+	var Tailor := preload("res://people/v25/tailor.gd")
+	var Headwear := preload("res://people/v25/headwear.gd")
+	var Cast32 := preload("res://people/v32/cast.gd")
+	var work := Stock.mesh("dress_labour") as ArrayMesh
+	for style: String in ["labour", "padded", "towns"]:
+		Tailor.cloth(style, Stock.mesh("dress_" + style) as ArrayMesh, work)
+	for hat: String in SPAR_HATS + ["gear_helmet", "gear_helmet_captain"]:
+		Headwear.mesh_for(hat, Stock.mesh(hat) as ArrayMesh)
+	var head_local := Transform3D()
+	if player and player.person and player.person._flow:
+		var skin: Skin = player.person._flow.body.skin
+		var head_id: int = player.person._id.Head
+		for i in skin.get_bind_count():
+			if skin.get_bind_bone(i) == head_id:
+				head_local = skin.get_bind_pose(i)
+				break
+	for part_id: String in SPAR_PARTS:
+		var own: Array = Cast32.own(part_id)
+		var body_mesh: ArrayMesh
+		var face_mesh: ArrayMesh
+		if own.is_empty():
+			var sid: String = Cast32.STAND_INS.get(part_id, part_id)
+			body_mesh = load("res://people/v25/" + sid + "_body.res")
+			face_mesh = load("res://people/v25/" + sid + "_face.res")
+		else:
+			body_mesh = own[0]
+			face_mesh = own[1]
+		if body_mesh: _spar_pinned.append(body_mesh)
+		if face_mesh:
+			_spar_pinned.append(face_mesh)
+			if head_local != Transform3D():
+				var actor: String = body_mesh.get_meta("actor", part_id) if body_mesh else part_id
+				Headwear.nape(face_mesh, head_local, Cast32.HAIR.get(actor, []), true)
+
+
 func to_title() -> void:
 	replaying = false
+	_spar_pinned.clear()
 	if sparring:
 		sparring = false
 		ring = null
@@ -2319,6 +2383,7 @@ func to_title() -> void:
 		for i in 3: await get_tree().process_frame
 		await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
 		travel.trip = {}
+	title_stage = not testing
 	begin({})
 	evict_world_packs()
 	player.gone = true

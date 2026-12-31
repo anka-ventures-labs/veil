@@ -15,11 +15,15 @@ func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 	if rows.is_empty() or not open(PACK): return
 	lay(rows, country.height, {"tones": own.tones.map(func(c: String) -> Color: return Color(c)) if own.has("tones") else TONES, "hue": 0.22, "cell": 80.0, "reach": 340.0, "detail": 0.25})
 	for material in materials: field.bind(material)
-	var hulls := {}
+	var shapes := {}
 	var bodies := {}
 	for stone: Array in laid:
 		var at: Transform3D = stone[0]
-		if not hulls.has(stone[1]): hulls[stone[1]] = _kinds[stone[1]].hull
+		var kind: String = stone[1]
+		if not shapes.has(kind):
+			var s := ConvexPolygonShape3D.new()
+			s.points = _kinds[kind].hull as PackedVector3Array
+			shapes[kind] = s
 		var cell := Vector2i(floori(at.origin.x / CELL), floori(at.origin.z / CELL))
 		if not bodies.has(cell):
 			var body := StaticBody3D.new()
@@ -27,11 +31,9 @@ func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 			body.set_meta("stuff", "stone")
 			add_child(body)
 			bodies[cell] = body
-		var shape := ConvexPolygonShape3D.new()
-		shape.points = Transform3D(at.basis, Vector3.ZERO) * (hulls[stone[1]] as PackedVector3Array)
 		var holder: int = bodies[cell].create_shape_owner(self)
-		bodies[cell].shape_owner_add_shape(holder, shape)
-		bodies[cell].shape_owner_set_transform(holder, Transform3D(Basis.IDENTITY, at.origin))
+		bodies[cell].shape_owner_add_shape(holder, shapes[kind])
+		bodies[cell].shape_owner_set_transform(holder, at)
 	laid.clear()
 	for child in get_children():
 		if child is MultiMeshInstance3D:

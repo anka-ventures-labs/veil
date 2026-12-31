@@ -118,7 +118,7 @@ func setup(of: Node3D) -> void:
 		a.id = id
 		a.row = GUNS[id]
 		a.sheet = read(id)
-		if game.needs_pack("campaign"):
+		if game.sparring or game.title_stage or game.needs_pack("campaign"):
 			# Title and melee practice still simulate breathing and recoil.
 			# Neither equips firearms. Campaign begin() rebuilds with the
 			# real grip, eye and muzzle markers after the pack is mounted.
@@ -135,7 +135,7 @@ func setup(of: Node3D) -> void:
 	if arms.rifle.scope: arms.rifle.scope.up = 0.0
 	which = game.state.weapon if GUNS.has(game.state.weapon) else "rifle"
 	choose()
-	if not game.needs_pack("campaign"):
+	if not game.sparring and not game.title_stage and not game.needs_pack("campaign"):
 		game.cues.open_guns()
 		game.cues.ready_guns(arms.values().map(func(a: Arm) -> Dictionary: return a.sheet), flight.air)
 	var box := BoxShape3D.new()

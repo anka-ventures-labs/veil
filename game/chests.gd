@@ -29,7 +29,7 @@ var _last_stashes := -1
 
 func setup(of: Node3D) -> void:
 	game = of
-	if game.sparring or game.needs_pack("campaign"): return
+	if game.sparring or game.title_stage or game.needs_pack("campaign"): return
 	for m: Dictionary in game.world.marks("chest"): _add(m.at, m.yaw)
 	# One up on every lookout. The first has had its own from the beginning.
 	for l: Dictionary in game.marks.of("ladder"):

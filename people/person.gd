@@ -1165,35 +1165,44 @@ func _show_nape() -> void:
 	_nape.show()
 
 
+static var _scalp_meshes := {}
+static var _scalp_mat: ShaderMaterial
+
+
 ## The strands alone leave bare skin at the crown. Lay a dark copy of
 ## the scalp just over his own, in the frame of the Head bone.
 func _scalp() -> MeshInstance3D:
-	var skin: Skin = _flow.body.skin
-	var local := Transform3D()
-	for i in skin.get_bind_count():
-		if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
-	var a := _v25_head.surface_get_arrays(0)
-	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for i in points.size():
-		normals[i] = (local.basis * normals[i]).normalized()
-		points[i] = local * points[i] + normals[i] * .0012
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var index := PackedInt32Array()
-	var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for i in range(0, tris.size(), 3):
-		if maxf(points[tris[i]].y, maxf(points[tris[i + 1]].y, points[tris[i + 2]].y)) < .03: continue
-		for k in 3: index.append(tris[i + k])
-	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh: ArrayMesh = _scalp_meshes.get(_v25_head)
+	if mesh == null:
+		var skin: Skin = _flow.body.skin
+		var local := Transform3D()
+		for i in skin.get_bind_count():
+			if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
+		var a := _v25_head.surface_get_arrays(0)
+		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in points.size():
+			normals[i] = (local.basis * normals[i]).normalized()
+			points[i] = local * points[i] + normals[i] * .0012
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		var index := PackedInt32Array()
+		var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, tris.size(), 3):
+			if maxf(points[tris[i]].y, maxf(points[tris[i + 1]].y, points[tris[i + 2]].y)) < .03: continue
+			for k in 3: index.append(tris[i + k])
+		arrays[Mesh.ARRAY_INDEX] = index
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_scalp_meshes[_v25_head] = mesh
+	if _scalp_mat == null:
+		_scalp_mat = ShaderMaterial.new()
+		_scalp_mat.shader = preload("res://people/v32/scalp.gdshader")
 	var cap := MeshInstance3D.new()
-	cap.mesh = ArrayMesh.new()
-	cap.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var dye := ShaderMaterial.new()
-	dye.shader = preload("res://people/v32/scalp.gdshader")
-	cap.material_override = dye
+	cap.mesh = mesh
+	cap.material_override = _scalp_mat
 	cap.layers = _v25_face.layers
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return cap

@@ -1,5 +1,29 @@
 # Session log
 
+## 2027-01-01 — Startup physics, title stage deferral and practice/farmhouse pre-warming (`perf/neon-cuts`)
+
+Step 2 of streamlining on `perf/neon-cuts`. Helps both Mac and Web with zero visible change.
+
+- **Shared boulder collision hulls (`world/rocks.gd`):**
+  Replaced 1,167 per-instance `ConvexPolygonShape3D` builds (running 3D Quickhull
+  1,167 times at world creation) with 5 shared `ConvexPolygonShape3D` shapes (one
+  per scan kind) positioned with `shape_owner_set_transform(holder, at)`.
+  Measured headless (`diag_storm_growth.gd`, `diag_scene.gd`): `rocks.build`
+  dropped from **1,043.6 ms to 53.2 ms** (**19.6× faster**); total `raise_world()`
+  dropped from **1,526 ms to 574 ms** (2.66× faster). Verified with `sh tests/check.sh country`
+  (zero Jolt warnings, all collision/nav checks passed).
+- **Lightweight title stage (`game/main.gd`, `watch.gd`, `court.gd`, `riding.gd`, `chests.gd`, `gossip.gd`, `scenes.gd`, `rifle.gd`):**
+  Added `title_stage` for `_ready()` and `to_title()` (cleared on `new_campaign`,
+  `load_save`, `practice`), skipping off-screen guard/court/horse/chest/gossip/scene
+  spawning and first-person firearm `hands.learn()` before the title appears while
+  keeping street `crowd` identical for the market overlook.
+- **Practice & Farmhouse hitch removal (`game/main.gd`, `people/person.gd`):**
+  Statically cached `person._scalp()` per V25 head mesh; pinned all 4 `SPAR_PARTS`
+  bodies/faces and pre-warmed `tailor.cloth`, `headwear.mesh_for`, and `headwear.nape`
+  on Practice entry (released on `to_title()` / `new_campaign()`); added a dawn
+  farmhouse + stock NPC + `sample.dust` warm-up frame in `_warm_web()`.
+  Verified `sh tests/check.sh practice` (17 held, 0 did not).
+
 ## 2027-01-01 — Browser download, MEMFS pack eviction and deferred volumes (`perf/neon-cuts`)
 
 Step 1 of browser and mobile streamlining on `perf/neon-cuts` (from `0ab3fa4`).

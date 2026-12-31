@@ -22,6 +22,7 @@ var _reached := {}
 
 func setup(of: Node3D) -> void:
 	game = of
+	if game.sparring or game.title_stage: return
 	rows = game.story.here(game.story.gossip)
 	for x: Dictionary in rows:
 		if x.has("place"): _places[x.id] = game.spot(x.place, x.get("off", [0, 0, 0]))
