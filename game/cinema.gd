@@ -15,6 +15,10 @@ extends Node3D
 ##          says: [[tag, words]], one after another   cue: [[second, name]]
 ##          time: seconds at least    fade: "in", "out" or "both"    text: words alone, over the picture
 ##          eyes: [[tag, tag]]  who looks at whom
+##          insert: {at, cam, to}  another camera from that second on, or until `to`
+##          views: {name: [from, till]}  seconds of the close pictures game/sets/cutaways.gd has for this shot
+##          sentences: true  a recorded line stands below one sentence at a time, each when it is said
+##          intro: {tag: second}  not before then the card with who that is (ui/intro.gd); without it as soon as the face can be seen
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
 ## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
@@ -28,6 +32,8 @@ const BAR := 0.115
 ## Where sets are put up: over the city, out of everybody's sight.
 const HIGH := 3000.0
 const Rig := preload("res://people/v25/light.gd")
+const Mime := preload("res://game/sets/mime.gd")
+const Cutaways := preload("res://game/sets/cutaways.gd")
 
 var game: Node3D
 var id := ""
@@ -65,6 +71,8 @@ var _aside: Array[Node3D] = []
 var _set: Node3D
 var _call: Node3D
 var _prologue: Node3D
+## Mouths by the words alone, for the squad where nobody is recorded.
+var _mime: Node
 var _film: Node3D
 var _hour := -1.0
 ## Until when a second press on skip means it.
@@ -166,6 +174,10 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
+	elif Mime.fits(row):
+		_mime = Mime.new()
+		add_child(_mime)
+		_mime.setup(self)
 	if row.has("mood"):
 		_film = preload("res://game/sets/film.gd").new()
 		add_child(_film)
@@ -274,6 +286,7 @@ func _next_shot() -> void:
 	_time = 0.0
 	if _prologue: _prologue.cut(s)
 	if _call: _call.cut(s)
+	if _mime: _mime.cut(s)
 	if _film: _film.cut()
 	_line = -1
 	_line_left = float(s.get("lead",.35)) if s.has("says") else 0.0
@@ -379,12 +392,21 @@ func _physics_process(dt: float) -> void:
 	if id == "" or game.page != "scene": return
 	var s: Dictionary = book[id].shots[_shot]
 	_time += dt
+	# Whoever speaks sets the time: after a hitch the picture, the mouth and the
+	# words below are where the voice is.
+	var slip := 0.0
+	if _prologue: slip = _prologue.speech.step(dt)
+	elif _call: slip = _call.speech.step(dt)
+	elif _mime: _mime.speech.step(dt)
+	_time += slip
 	for tag: String in _cast: _walk(_cast[tag], dt)
 	_marks(s, "act", func(row: Array) -> void: _cast[row[1]].person.act(row[2]), true)
 	_marks(s, "pose", func(row: Array) -> void: _cast[row[1]].person.pose(row[2]), true)
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
-	_speak(s, dt)
+	_speak(s, dt + slip)
+	if s.get("sentences", false) and _prologue and _line >= 0 and _line < s.says.size(): words = _prologue.speech.sentence(s.says[_line][1])
+	if _call: _call.beat(dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	if _prologue:
 		_marks(s,"sound",func(row:Array)->void:_prologue.effect(row),false)
@@ -450,6 +472,7 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if _call: return
 	var still: bool = s.get("still", false) or book[id].get("still", false)
 	if _prologue: return
+	if _mime: _mime.say(tag, words)
 	if c.to == null and not still: c.person.pose("talk")
 	for other: String in _cast:
 		if other != tag and _cast[other].to == null: _cast[other].person.look_at_point(_face(c))
@@ -492,20 +515,20 @@ func _point(what: Variant) -> Vector3:
 ## looks at, it comes forward to this side of the wall.
 func _aim(k: float) -> void:
 	var shot:Dictionary=book[id].shots[_shot]
-	var cam: Dictionary = shot.get("cam", {})
+	var part := Cutaways.at(id, shot, _time, _length(shot))
+	var cam: Dictionary = part.cam
 	if cam.is_empty(): return
-	if shot.has("insert"):
-		var second:float=shot.insert.at
-		if _time<second: k=clampf(_time/second,0.,1.)
-		else:
-			cam=shot.insert.cam
-			k=clampf((_time-second)/maxf(.01,_length(shot)-second),0.,1.)
+	if _prologue or shot.has("insert"): k = part.k
 	var ease_ := k * k * (3.0 - 2.0 * k)
-	var from := _point(cam.from)
-	if cam.has("to"): from = from.lerp(_point(cam.to), ease_)
-	_look = _point(cam.look)
-	if cam.has("then"): _look = _look.lerp(_point(cam.then), ease_)
-	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and shot.beat not in ["wheel","gate"]:
+	var on: Vector3 = _prologue.thing(cam.on) if cam.has("on") else Vector3.ZERO
+	var spot := func(p: Variant) -> Vector3:
+		if p is String and p.begins_with("@"): return _prologue.thing(p.substr(1))
+		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") else _point(p)
+	var from: Vector3 = spot.call(cam.from)
+	if cam.has("to"): from = from.lerp(spot.call(cam.to), ease_)
+	_look = spot.call(cam.look)
+	if cam.has("then"): _look = _look.lerp(spot.call(cam.then), ease_)
+	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and not shot.beat in ["gate","watcher"]:
 		# The camera rides the same springs as the occupants. Let the
 		# road move in the windows, keeping a little residual shake.
 		var mount:Transform3D=_prologue.car.global_transform*_frame.affine_inverse()
@@ -515,13 +538,15 @@ func _aim(k: float) -> void:
 			var palm:Node3D=_cast.me.person
 			var centre:Vector3=palm._world()*palm._hand("L").origin
 			if centre.distance_to(_look)<.35:_look=_look.lerp(centre,.75*smoothstep(.0,.195,_time))
-	if _prologue and id=="storm" and shot.beat=="gate":
+	if _prologue and id=="storm" and shot.beat in ["gate","watcher"]:
 		_set._wall.visible=cam.get("space","")!="gate"
 	if _prologue and cam.get("space","")=="gate":
 		var tower:Transform3D=_set.convoy.gate.global_transform*_frame.affine_inverse()
 		from=tower*from
 		_look=tower*_look
-	var wall: Dictionary = game.ray(_look, from, 1)
+	# Out in the storm there are none, only those of the city far below the set.
+	var open: bool = _prologue and _prologue.car and not _prologue.car.visible
+	var wall: Dictionary = {} if open else game.ray(_look, from, 1)
 	if wall and _look.distance_to(wall.position) > 0.9: from = wall.position + (_look - from).normalized() * 0.25
 	if _set == null and _prologue == null:
 		var head: Dictionary = game.ray(from + Vector3(0, 0.02, 0), from + Vector3(0, 0.36, 0), 1)
@@ -573,6 +598,10 @@ func abort() -> void:
 		_call.close()
 		_call.queue_free()
 		_call = null
+	if _mime:
+		_mime.close()
+		_mime.queue_free()
+		_mime = null
 	if _film:
 		_film.close()
 		_film.queue_free()

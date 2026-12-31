@@ -122,7 +122,7 @@ func posse(me: Vector3) -> void:
 			g.title = "Mounted guard"
 			g.person.hold("sword")
 			var s: Node3D = riding.add("war" if k == 0 else "courier", 400 + riding._rng.randi() % 90)
-			s.owner_of = "the watch"
+			s.owner_of = "the guards"
 			s.title = Steed.KINDS[s.kind].name
 			riding.seat(g, s)
 			g._know(me)

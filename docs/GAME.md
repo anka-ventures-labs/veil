@@ -19,6 +19,7 @@ plain boxes, until then.
 | `game/acts.gd`, `ui/act_card.gd` | Acts: how far one is, who their boss is, how one ends, and the title and card of each |
 | `game/scenes.gd` | People put on a stage for a mission, friends who walk along, their talk on the way |
 | `game/cinema.gd` | Scenes that are watched: shots, cast, camera |
+| `game/sets/cutaways.gd` | Close views of a thing inside a shot of the opening, as shares (0 to 1) of that shot, so they keep step when a line gets longer |
 | `places/` | The places, one folder of data each, and `travel.gd`, which goes from one to another. See [PLACES.md](PLACES.md) |
 | `game/legend.gd` | How feared and how known the Ghost is |
 | `game/saves.gd` | Three slots and an autosave. Writes beside the old file, swaps, keeps the one before |
@@ -37,6 +38,8 @@ plain boxes, until then.
 | `people/ride.gd` | How one sits on a horse and gets on it, worked out from its saddle, stirrups and reins |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
+| `game/sets/hands.gd` | Hands on things in filmed scenes, from the thing to the hand: `grip` a bar, `lay` a palm, `lap`, `ease`. An open hand (`OPEN`) and one at rest (`LOOSE`) are counted from the modelled one, with all four fingers turned nearly alike |
+| `game/sets/drop.gd` | Eli from the flash to the title: in his seat without a seat, the fall, the calls, the storm over him. Keys on one timeline over the shots `drop`, `danny`, `empty` |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
 | `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
 | `ui/stealth.gd` | Light and the last footstep, on the screen |
@@ -211,7 +214,7 @@ frames.
   the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
   the barracks makes it the whole city, 260 s. Nobody hunting the player within
   16 m turns away to run.
-- **Who carries what.** Most of the watch fights hand to hand. A crossbow goes
+- **Who carries what.** Most of the guards fight hand to hand. A crossbow goes
   to one in three of those who stand higher than 3.5 m, one in six of the posts
   on the ground, the third man of a round, the second of two on a wall, and one
   in five of those called out (`BOWS_UP`, `BOWS_BELOW`, `_beat`, `_turn_out`).
@@ -256,6 +259,19 @@ In a talk the first of `open` whose `when` holds is used, so a line without a
 condition belongs last. In `epilogue.json` the first that holds in each group
 is told.
 
+### Who is who
+
+`cards.json` holds the small card under a person the first time they appear, by
+the name the game shows: `"Eli Tang": {"age": 26, "role": "Sniper"}`. Somebody
+who is not in it gets no card. `ui/intro.gd` shows one at a time for 2.7 s, in
+every scene of `cutscenes.json`, `endings.json` and the rest of the films as
+soon as a face is near, lit from the front and stays in the picture, and in the
+open game at the first talk. It follows the person, keeps off faces, words and
+keys, and is said again if a cut took it away at once. A scene can say when
+instead, with `"intro": {tag: second}` in a shot; then that whole scene goes by
+what its shots say. Who has been introduced is saved (`introduced`); a save from
+before this takes everybody as known. `sh tests/check.sh cards`.
+
 ### Papers
 
 A row of `papers.json` keeps three voices apart: `text` is only what is written on the thing, `about`
@@ -281,7 +297,7 @@ at 1280 by 720, without a window:
 `big` is the worst case for room: largest text, everything known, gamepad.
 
 Measured in the greybox, headless, on a busy M2: 1.4 to 1.6 ms a frame on
-average with 61 to 66 of the watch and 58 townspeople, against a budget of
+average with 61 to 66 guards and 58 townspeople, against a budget of
 4 ms. The worst single frames took 8 to 22 ms. Why has not been traced.
 
 ## Hands
@@ -471,7 +487,7 @@ laid over Atum World's data sheets.
 - **Seen.** `shows()` is the distance in metres at which somebody sees that he is
   armed: 0 with empty hands, INF with the rifle, 9 with the pistol lowered, 25 aimed.
 - **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half
-  that through a wall. Its first round in the body only staggers one of the watch.
+  that through a wall. Its first round in the body only staggers a guard.
 - **Pictures** without a graphics card: `tests/arms_views.gd`.
 
 ## Where a mission goes on

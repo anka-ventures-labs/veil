@@ -681,11 +681,20 @@ func _offers() -> Array[Dictionary]:
 	_people(out, at)
 	var down: Dictionary = game.bodies.nearest(at, 1.8) if not game.fight.hot() else {}
 	# Not while he is still falling.
-	if not down.is_empty() and elapsed - down.get("since", -9.0) > 1.0 and can_reach(down.who.global_position):
-		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": down.who.global_position + low, "weight": 0.8}
+	if not down.is_empty() and elapsed - down.get("since", -9.0) > 1.0 and _at_hand(down):
+		var it := {"label": "Carry the body", "act": lift.bind(down.who), "at": Vector3(down.spot.x, clampf(down.who.global_position.y, at.y - 0.9, at.y + 0.9), down.spot.z) + low, "weight": 0.8}
 		if not down.stripped: it.merge({"label": "Search the body", "act": strip.bind(down), "hold": [it.label, it.act]}, true)
 		out.append(it)
 	return out
+
+
+## Any part of a body that a hand gets to is enough: a post or the foot of a
+## wall may stand before the rest.
+func _at_hand(down: Dictionary) -> bool:
+	if can_reach(down.spot): return true
+	for q: Vector3 in game.bodies._line(down):
+		if can_reach(q): return true
+	return false
 
 
 func _lamps(out: Array[Dictionary], at: Vector3) -> void:
@@ -756,14 +765,33 @@ func at_it(where: Vector3, short: float, what: String, seconds: float, how: Stri
 	off.y = 0.0
 	if off.length() < 0.05: off = -p.forward()
 	var to: Vector3 = where + off.normalized() * short
+	if how == "frisk": to = _beside(where, short, to)
 	to.y = p.global_position.y
 	# Where there is no room he does it from where he is.
 	if off.length() < short or not p._room(to + Vector3(0, 0.03, 0), p.STAND): to = p.global_position
 	p.armed = false
+	off = to - where if how == "frisk" and (to - where).length() > 0.05 else off
 	p.step_to(to, atan2(off.x, off.z), func() -> void:
 		p.begin(what, seconds, after)
 		p.heading = atan2(off.x, off.z)
 		if how != "": p.person.pose(how))
+
+
+## Whoever comes from the head or the feet goes to the nearer side of the body
+## to kneel, not onto it.
+func _beside(where: Vector3, short: float, to: Vector3) -> Vector3:
+	for r: Dictionary in game.bodies.rows:
+		if r.hidden or r.who.global_position != where: continue
+		var line: PackedVector3Array = game.bodies._line(r)
+		var side := (line[1] - line[2]).cross(Vector3.UP).normalized() * short
+		if side == Vector3.ZERO: break
+		if side.dot(to - where) < 0.0: side = -side
+		var middle := line[1].lerp(line[2], 0.5)
+		for way: Vector3 in [side, -side]:
+			var there := Vector3(middle.x + way.x, game.player.global_position.y, middle.z + way.z)
+			if game.player._room(there + Vector3(0, 0.03, 0), game.player.STAND) and game.clear(game.player.chest(), there + Vector3(0, 0.9, 0)): return there
+		break
+	return to
 
 
 func _open_chest(c: Dictionary) -> void:

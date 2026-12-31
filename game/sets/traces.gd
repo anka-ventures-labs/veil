@@ -6,12 +6,9 @@ var game: Node3D
 var _exhibit := ""
 var _parts := {}
 
-const WEB := "191d20"
-const EDGE := "404144"
-const IRON := "b4b3ab"
-const STITCH := "eb701f"
 const RICE := "c8ad50"
 const LEAF := "7a8b37"
+const GREEN := "6f9a34"
 const CORD := "af864f"
 const THREAD := "c22013"
 const LIGHT := "fc572a"
@@ -20,23 +17,23 @@ func refresh(scene := "") -> void:
 	var what := ""
 	var ride: Dictionary = game.missions.step_of("first_horse")
 	var farm: Dictionary = game.missions.step_of("red_thread")
-	if scene == "found_here" or ride.get("id","") == "search": what = "belt"
+	if scene == "found_here" or ride.get("id","") == "search": what = "token"
 	if scene == "six_knots" or farm.get("id","") in ["down","knot"]: what = "knots"
 	if _exhibit == what: return
 	_exhibit = what
 	mesh = null
 	if what == "": return
-	var site: Dictionary = game.world.place("storm_field" if what == "belt" else "farm_well")
+	var site: Dictionary = game.world.place("storm_field" if what == "token" else "farm_well")
 	if site.is_empty():
 		_exhibit = ""
 		return
 	var axes := Basis(Vector3.UP,site.yaw)
 	var at: Vector3 = site.at
-	if what == "belt":
+	if what == "token":
 		at -= axes.x * 4.
 		var ray:Dictionary = game.ray(at + Vector3.UP * 2.2,at - Vector3.UP * 6.,1)
 		if ray: at = ray.position
-		_belt()
+		_rice()
 	else:
 		_line()
 	global_transform = Transform3D(axes,at)
@@ -44,11 +41,14 @@ func refresh(scene := "") -> void:
 	for color: String in _parts:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(color)
-		mat.roughness = .37 if color == IRON else .84
-		if color == IRON: mat.metallic = .63
+		mat.roughness = .84
 		var tool: SurfaceTool = _parts[color]
 		tool.set_material(mat)
 		tool.commit(all)
+	if what == "token":
+		var token := _token()
+		all.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,token.surface_get_arrays(0))
+		all.surface_set_material(all.get_surface_count()-1,token.surface_get_material(0))
 	mesh = all
 	_parts.clear()
 
@@ -86,36 +86,12 @@ func _bulb(at: Vector3, radius: float, color: String, scale_y := 1.) -> void:
 	_append(m,at,color,Basis.from_scale(Vector3(1.,scale_y,1.)))
 
 
-# A folded ribbon. Use the same path to place the edge binding and
-# stitches, so that they never separate when changing the curve.
-func _fold(points:Array) -> void:
-	for i in points.size()-1:
-		var start:Vector3=points[i]
-		var end:Vector3=points[i+1]
-		var along := (end-start).normalized()
-		var width := Vector3(.335,.0,.942).slide(along).normalized().rotated(along,.17*sin(i*.87))
-		var up := width.cross(along)
-		var web := BoxMesh.new()
-		web.size = Vector3(start.distance_to(end)+.004,.007,.063)
-		_append(web,(start+end)*.5,WEB,Basis(along,up,width))
-		for side:float in [-1.,1.]:
-			var hem := width*side
-			_string(start+hem*.030,end+hem*.030,.0018,EDGE)
-			if start.x < -.115 or end.x > .138: continue
-			var stitches := maxi(1,roundi(start.distance_to(end)/.009))
-			for j in stitches:
-				var x := start.lerp(end,j/float(stitches)) + hem*.018 + up*.004
-				_string(x,x+along*.0057,.0014,STITCH)
-		for j in 5:
-			var row := start.lerp(end,j/5.)+up*.0033
-			_string(row-width*.025,row+width*.025,.00063,EDGE)
-
-
-func _belt() -> void:
+# One stalk of rice that has come up again, green among last year's stubble.
+func _rice() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 621
 	var top := Vector3(0,.533,0)
-	_string(Vector3.DOWN*.011,top,.006,RICE,.55)
+	_string(Vector3.DOWN*.011,top,.006,GREEN,.55)
 	# A bent fan of leaves, and grain hanging under its own weight.
 	for i in 8:
 		var which := Vector3.RIGHT.rotated(Vector3.UP,float(i)*2.4)
@@ -126,16 +102,20 @@ func _belt() -> void:
 		for j in 7:
 			var t := (j+1)/7.
 			var tip := which * (far*t*t) + Vector3.UP * (.024+.046*i+high*sin(t*2.38))
-			_string(start,tip,.002 + sin(t*2.82)*.003,LEAF,.24 if j==6 else 1.)
+			_string(start,tip,.002 + sin(t*2.82)*.003,GREEN,.24 if j==6 else 1.)
 			start = tip
 	var mid := top
-	for i in 9:
-		var tip := mid + Vector3(.018,.014-.0044*i,-.004)
-		_string(mid,tip,.0026,RICE,.83)
+	# The ear bows right over; the husks hang in rows from its short branches.
+	for i in 11:
+		var tip := mid + Vector3(.0165-.0008*i,.015-.0040*i,-.003)
+		_string(mid,tip,.0020,GREEN,.83)
 		for side:float in [-1.,1.]:
-			var seed_at := tip + Vector3(-.003,-rng.randf_range(.013,.036),side*.013)
-			_string(tip,seed_at,.0016,RICE)
-			_bulb(seed_at,.0049,RICE,1.91)
+			var from := tip
+			for j in 3:
+				var seed_at := from + Vector3(.001,-.0095,side*(.0055-.0018*j))
+				_string(from,seed_at,.0008,RICE)
+				_bulb(seed_at,.0027,RICE if (i+j)%4 else GREEN,2.3)
+				from = seed_at
 		mid=tip
 	for i in 56:
 		var base := Vector3(rng.randf_range(-.81,.81),-.025,rng.randf_range(-.62,.33))
@@ -148,22 +128,16 @@ func _belt() -> void:
 		if i%2==0:
 			var start :=base+Vector3.UP*.031
 			_string(start,start+Vector3(.097*angle,.001,.072),.004,RICE,.33)
-	var strip := [
-		Vector3(-.471,.009,.194),Vector3(-.391,.016,.168),Vector3(-.337,.033,.136),
-		Vector3(-.281,.061,.112),Vector3(-.227,.105,.087),Vector3(-.178,.163,.064),
-		Vector3(-.118,.225,.043),Vector3(-.071,.259,.025),Vector3(-.032,.277,.012),
-		Vector3(.0,.281,.0),Vector3(.044,.273,-.018),Vector3(.086,.249,-.032),Vector3(.132,.216,-.048)]
-	_fold(strip)
-	var tongue: Vector3 = strip[-1]
-	_block(tongue+Vector3(.024,-.022,0),Vector3(.09,.016,.067),IRON,-.65)
-	_block(tongue+Vector3(.061,-.05,0),Vector3(.082,.031,.079),WEB,-.69)
-	_block(tongue+Vector3(.069,-.037,0),Vector3(.053,.008,.065),EDGE,-.69)
-	_block(tongue+Vector3(.066,-.031,0),Vector3(.037,.007,.053),STITCH,-.69)
-	_block(tongue+Vector3(.08,-.049,0),Vector3(.004,.01,.049),WEB,-.69)
-	_fold([tongue+Vector3(.087,-.075,.0),Vector3(.242,.102,-.046),Vector3(.267,.051,-.07),Vector3(.31,.024,-.095),Vector3(.432,.009,-.137)])
-	for i in 12:
-		var t := Vector3(.002*(i-6),0.,(i-6)*.005)
-		_string(strip[0]+t,strip[0]+t*1.17+Vector3(rng.randf_range(-.04,-.014),.004*sin(i),.021),.002,WEB)
+
+
+# The carabiner of the storm, as it hung on his rig. The stalk has come up
+# through the closed ring and carries it, clear of the ground, on a leaf.
+func _token() -> ArrayMesh:
+	var g := preload("res://game/sets/props.gd").new()
+	g.dusty = .22
+	var lies := Basis(Vector3.UP,.62) * Basis(Vector3.RIGHT,-.72) * Basis(Vector3.BACK,.38)
+	preload("res://game/sets/token.gd").clip(g,Transform3D(lies.scaled(Vector3.ONE*1.6),Vector3(.004,.212,.006)),lies.inverse()*Vector3.DOWN)
+	return g.mesh()
 
 
 func _line() -> void:

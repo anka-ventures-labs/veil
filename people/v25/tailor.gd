@@ -210,8 +210,9 @@ static func _fit(a:Array, quilt:bool) -> void:
 
 # Take a hanging sleeve in to the forearm, gathered into a band. `mine` is
 # upper arm, forearm, sleeve and cuff by their number in the clothes' skin.
-# `stop` is how far down the forearm the sleeve ends.
-static func gather(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, stop := .90, wide := .074, tight := .049) -> void:
+# `stop` is how far down the forearm the sleeve ends. No cloth comes nearer to
+# the bone than `least`, where the skin would show through it.
+static func gather(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, stop := .90, wide := .074, tight := .049, least := .0) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var ids: PackedInt32Array = a[Mesh.ARRAY_BONES]
@@ -242,6 +243,7 @@ static func gather(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, stop :
 		var pleat := 1.0 + .045 * sin(atan2(out.dot(across), out.dot(other)) * 9.0) * (1.0 - smoothstep(from, from + .06, u))
 		var near := room * .62
 		if r > near: r = near + (room * pleat - near) * (1.0 - exp(-(r - near) / (room - near)))
+		if least > .0: r = maxf(r, lerpf(.030, least + .12 * r, smoothstep(.05, .35, u)))
 		if t > long * stop: t = long * stop + .03 * (1.0 - exp(-(t - long * stop) / .10))
 		v[i] = v[i].lerp(elbow + along * t + out * r, much)
 		n[i] = n[i].lerp(out if n[i].dot(out) >= .0 else -out, .75 * much).normalized()
@@ -249,3 +251,44 @@ static func gather(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, stop :
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_BONES] = ids
 	a[Mesh.ARRAY_WEIGHTS] = w
+
+
+# A sleeve longer than the guard on the forearm hangs out beyond it over the
+# hand. Its end goes back under the guard, `stop` of the way to the wrist.
+static func tuck(a: Array, elbow: Vector3, wrist: Vector3, mine: Array, cloth: int, stop: float, tight: float) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var dye: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var ids: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var long := elbow.distance_to(wrist)
+	var along := (wrist - elbow) / long
+	for i in v.size():
+		if roundi(dye[i].x) != cloth: continue
+		var arm := .0
+		for j in 4:
+			if ids[i * 4 + j] in mine: arm += w[i * 4 + j]
+		var t := (v[i] - elbow).dot(along)
+		if arm < .5 or t < long * (stop - .12): continue
+		var out := v[i] - elbow - along * t
+		var r := minf(out.length(), tight)
+		v[i] = elbow + along * minf(t, long * stop) + out.normalized() * r
+		for j in 4: # what hung from the wrist goes with the forearm
+			if ids[i * 4 + j] in mine: ids[i * 4 + j] = mine[1]
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_BONES] = ids
+
+
+# The skin of the hands is cut off half way up the forearm. Under a sleeve that
+# is pushed up the cut would show: its edge goes on up toward the elbow.
+static func skin_up(a: Array, elbow: Vector3, wrist: Vector3, side: float) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var long := elbow.distance_to(wrist)
+	var along := (wrist - elbow) / long
+	for i in v.size():
+		if v[i].x * side < 0.: continue
+		var t := (v[i] - elbow).dot(along)
+		var much := 1. - smoothstep(.45, .62, t / long)
+		if much <= 0.: continue
+		var out := v[i] - elbow - along * t
+		v[i] += along * -(.36 * long * much) - out * .32 * much
+	a[Mesh.ARRAY_VERTEX] = v

@@ -59,6 +59,20 @@ const _GAITS_READY := ["walk_ready", "run_ready"]
 const _GAITS_FEMALE := ["walk_slow_f", "walk_f", "run_f"]
 const _GAITS_ELDER := ["walk_elder", "walk", "run"]
 const _GAITS_MALE := ["walk_slow", "walk", "walk_fast", "run", "run_fast"]
+## How a thing lies when nobody holds it, in its own frame: along what, what of
+## it is up, from where to where it is long, and the two places it touches a
+## floor at, each with the height of its middle line there.
+const LIES := {
+	"spear": [Vector3.UP, Vector3.RIGHT, -1.18, 1.42, -1.1, 0.017, 1.1, 0.017],
+	"sword": [Vector3.UP, Vector3.RIGHT, -0.16, 0.775, 0.066, 0.037, 0.775, 0.004],
+	"broom": [Vector3.UP, Vector3.BACK, -0.97, 0.72, -0.9, 0.029, 0.7, 0.013],
+	"lantern": [Vector3.UP, Vector3.RIGHT, -0.35, 0.92, -0.35, 0.014, 0.6, 0.122],
+	"crossbow": [Vector3.BACK, Vector3(-0.326, 0.945, 0.0), -0.3, 0.44, -0.046, 0.095, 0.3, 0.095],
+	"rifle": [Vector3.BACK, Vector3.RIGHT, -0.38, 1.1, -0.3, 0.03, 0.9, 0.03],
+	"pole": [Vector3.BACK, Vector3.UP, -0.91, 0.91, -0.8, 0.754, 0.8, 0.754],
+	"basket": [Vector3.RIGHT, Vector3.UP, -0.18, 0.18, -0.15, 0.44, 0.15, 0.44],
+	"fan": [Vector3.UP, Vector3.BACK, 0.0, 0.25, 0.0, 0.006, 0.24, 0.006],
+}
 const _WHOLE_SKIP_OVER := {"mantle": true, "grab": true, "grabbed": true, "slit": true, "slit_by": true, "snap": true, "sit_down": true, "stand_up": true}
 const Joints25 := preload("res://people/v25/joints.gd")
 ## Frames between two updates by level, and when nobody can see them.
@@ -122,6 +136,8 @@ var _blade: Node3D
 var _other: Node3D
 ## What fell out of the hand, until somebody takes it.
 var dropped: Node3D
+## His sword is out of the scabbard, and not in his hand either.
+var _shed := false
 var _tumble: RefCounted
 ## What a blow does to him on top of whatever he does: how far chest and head are
 ## bent out of it, as axis times angle, and how fast. They spring back.
@@ -595,6 +611,7 @@ func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	_place()
 	if _flow: _lids(.94, .56)
 	_tumble = Tumble.new(_bones, _world(), speed, push, where)
+	_tumble.fitted = true
 	if _flow: _flow.release_fall(self, _tumble, push, where)
 	_wake()
 
@@ -607,13 +624,15 @@ func _tumbling(dt: float) -> void:
 		var on: Vector3 = _tumble.at[0]
 		var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 0.3, 0), on - Vector3(0, 1.5, 0), 1))
 		if get_parent().has_method("laid"): get_parent().laid(under.position if under else on)
-		_place()
 		_tumble.pose(_bones, _world())
+		_place()
 		_tumble = null
 		_still = true
 		return
 	_tumble.pose(_bones, _world())
 	if _flow: _flow.fall_frame(dt, _tumble.time)
+	# Scabbard, knife and whatever hangs on a hand go with him all the way down.
+	_place()
 
 
 ## `push` points the way the blow goes, world space.
@@ -624,14 +643,74 @@ func fall(push: Vector3) -> void:
 	_act = ""
 	_over = {}
 	_look = null
+	_play(_falls_as(push), 0.10, 1.0)
+	_drop_prop()
+	_still = false
+	_wake()
+
+
+func _falls_as(push: Vector3) -> String:
 	var way := (global_basis.inverse() if is_inside_tree() else Basis.IDENTITY) * push
 	var clip := "fall_back" if way.z >= 0.0 else "fall_front"
 	if absf(way.x) > absf(way.z) * 1.4: clip = "fall_right" if way.x > 0.0 else "fall_left"
 	elif seed % 2 == 1: clip += "_b"
-	_play(clip, 0.10, 1.0)
-	_drop_prop()
-	_still = false
-	_wake()
+	return clip
+
+
+## Would he come to lie on steps, over an edge, through a wall or a bench? The
+## recorded falls know level ground and nothing else.
+func _rough(clip: String) -> bool:
+	var way := global_basis.z
+	if clip.begins_with("fall_front"): way = -way
+	elif clip.begins_with("fall_right"): way = global_basis.x
+	elif clip.begins_with("fall_left"): way = -global_basis.x
+	return not _lies_level(way)
+
+
+## The way nearest to `push` in which there is level ground to come to lie on.
+func way_down(push: Vector3) -> Vector3:
+	var way := (push * Vector3(1, 0, 1)).normalized()
+	for turn: float in [0.0, 0.8, -0.8, 1.57, -1.57]:
+		if _lies_level(way.rotated(Vector3.UP, turn)): return way.rotated(Vector3.UP, turn)
+	return way
+
+
+func _lies_level(way: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var at := global_position
+	for high: float in [0.25, 0.7]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * high, at + Vector3.UP * high + way * 1.95, 1)): return false
+	var side := way.cross(Vector3.UP) * 0.3
+	for off: Vector3 in [Vector3.ZERO, way * 0.45, way * 0.9 + side, way * 0.9 - side, way * 1.35, way * 1.75]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + off + Vector3.UP * 0.6, at + off - Vector3.UP * 0.6, 1))
+		if hit.is_empty() or absf(hit.position.y - at.y) > 0.075: return false
+	return true
+
+
+## From the pose he has now, down onto whatever is under him.
+func _settle() -> void:
+	_place()
+	_tumble = Tumble.new(_bones, _world(), Vector3.ZERO, Vector3.ZERO, global_position)
+	_tumble.fitted = true
+	_tumble.lift(get_world_3d().direct_space_state)
+
+
+## A recorded fall leaves him a step or two from where he stood. Whoever keeps
+## his place is told where the body is, and the body stays there.
+func _laid() -> void:
+	if not is_inside_tree() or not get_parent().has_method("laid"): return
+	var hip := _bones.get_bone_pose_position(_b_pelvis)
+	var on := _world() * hip
+	var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 0.4, 0), on - Vector3(0, 1.5, 0), 1))
+	get_parent().laid(under.position if under else Vector3(on.x, global_position.y, on.z))
+	_bones.set_bone_pose_position(_b_pelvis, _world().affine_inverse() * on)
+
+
+## Head, chest, hips, knees and feet of one who is down, in the world.
+func lying() -> PackedVector3Array:
+	var out := PackedVector3Array([head(), limb("Spine2"), limb("Pelvis")])
+	for part: String in ["Calf", "Foot"]: out.append((limb("L " + part) + limb("R " + part)) * 0.5)
+	return out
 
 
 ## On: over the shoulder of whoever stands at the point the game carries them
@@ -646,7 +725,8 @@ func limp(on := true) -> void:
 	if on: _play("carried", 0.0, 1.0)
 	else:
 		_play("fall_back" if seed % 2 == 0 else "fall_front", 0.0, 1.0)
-		_player.seek(_player.current_animation_length - 0.02)
+		_player.seek(_player.current_animation_length - 0.02, true)
+		if is_inside_tree() and _rough(_clip): _settle()
 	_place()
 	_wake()
 
@@ -704,6 +784,7 @@ func hold(prop: String) -> void:
 	_prop = prop
 	_chosen_held = ""
 	_prop_checked_clip = ""
+	_shed = false
 	if _sheath: _sheath.queue_free(); _sheath = null
 	if prop == "sword":
 		_sheath = _thing("scabbard")
@@ -918,6 +999,7 @@ func fit_market_actor(id: String, hat: String) -> void:
 			background_cast = false
 		id = Cast32.STAND_INS.get(id, id)
 		_v25_body = load("res://people/v25/" + id + "_body.res")
+		Cast32._clear_mouth(_v25_body)
 		_v25_head = load("res://people/v25/" + id + "_face.res")
 	else:
 		Cast32.release(self)
@@ -1288,6 +1370,11 @@ func _show_prop() -> void:
 	if _prop_node: _prop_node.queue_free(); _prop_node = null
 	_prop_name = want
 	if want == "": return
+	if want == _prop:
+		# What he let go of a moment ago he has picked up again.
+		_shed = false
+		if is_instance_valid(dropped) and dropped is MeshInstance3D: dropped.queue_free()
+		dropped = null
 	_prop_node = _thing(want)
 	_rig.add_child(_prop_node)
 
@@ -1304,11 +1391,23 @@ func yield_weapon(out: Vector3, sound: Callable) -> void:
 	hold("")
 
 
+## Somebody has taken his weapon off him, from the ground or out of the scabbard.
+func bereft() -> void:
+	if is_instance_valid(dropped): dropped.queue_free()
+	dropped = null
+	_shed = true
+	if _sheath: _sheath.get_child(0).hide()
+
+
 func _drop_prop(out := Vector3.ZERO, sound := Callable()) -> void:
 	if _prop_node == null: return
 	var drop := _prop_node
+	var kind := _prop_name
 	_prop_node = null
 	_prop_name = ""
+	if kind == "sword":
+		_shed = true
+		if _sheath: _sheath.get_child(0).hide()
 	if not is_inside_tree() or _limp: drop.queue_free(); return
 	dropped = drop
 	var from := drop.global_transform
@@ -1321,13 +1420,98 @@ func _drop_prop(out := Vector3.ZERO, sound := Callable()) -> void:
 	home.add_child(drop)
 	drop.global_transform = from
 	tree_exiting.connect(drop.queue_free)
-	# Long things come to lie along the way they were held.
-	var along := from.basis.y if _prop in ["spear", "broom", "pole", "lantern"] else from.basis.z
-	along = Vector3(along.x, 0.0, along.z).normalized() if Vector2(along.x, along.z).length() > 0.05 else global_basis.x.normalized()
-	var flat := Basis(Vector3.UP.cross(along), along, Vector3.UP) if _prop in ["spear", "broom", "pole", "lantern"] else Basis(Vector3.UP, along, Vector3.UP.cross(along))
-	var to := Transform3D(flat.orthonormalized().scaled(from.basis.get_scale()), Vector3(from.origin.x, global_position.y + 0.03, from.origin.z))
+	var to := _comes_to_lie(kind, from)
 	var t := drop.create_tween()
-	t.tween_property(drop, "global_transform", to, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(drop, "global_transform", to, clampf(sqrt(2.0 * maxf(0.0, from.origin.y - to.origin.y) / 9.8), 0.2, 1.4)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+## Where a thing let go of at `from` comes to rest: flat along the way it was
+## held, over the two highest places under it on either side of its middle. That
+## is a floor, a slope or the edges of steps. If a wall is in the way, or it
+## would stand over an edge, it lies another way round.
+func _comes_to_lie(kind: String, from: Transform3D) -> Transform3D:
+	var row: Array = LIES.get(kind, LIES.sword)
+	var size := from.basis.get_scale()
+	var long: Vector3 = row[0]
+	var over: Vector3 = row[1]
+	var space := get_world_3d().direct_space_state
+	var at := from.origin
+	var chest := limb("Spine2")
+	var between := space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, at, 1))
+	if between: at = between.position + (chest - at).normalized() * 0.08
+	var held := (from.basis * long) * Vector3(1, 0, 1)
+	if held.length() < 0.05: held = global_basis.x
+	var back: float = row[2] * size.y
+	var front: float = row[3] * size.y
+	var best := []
+	for turn: float in [0.0, 0.45, -0.45, 0.9, -0.9, PI * 0.5]:
+		var way := held.normalized().rotated(Vector3.UP, turn)
+		var line := _rests_on(space, at, way, back, front)
+		var a := at + way * back
+		var b := at + way * front
+		a.y = line.x + line.y * back + 0.12
+		b.y = line.x + line.y * front + 0.12
+		var free := space.intersect_ray(PhysicsRayQueryParameters3D.create(a.lerp(b, 0.5), a, 1)).is_empty() and space.intersect_ray(PhysicsRayQueryParameters3D.create(a.lerp(b, 0.5), b, 1)).is_empty()
+		var cost := absf(line.y) + (0.0 if free else 10.0)
+		if best.is_empty() or cost < best[0]: best = [cost, way, line]
+		if cost < 0.7: break
+	var lean: float = (row[7] - row[5]) / (row[6] - row[4])
+	var line: Vector2 = best[2]
+	var along: Vector3 = ((best[1] as Vector3) + Vector3.UP * (line.y + lean)).normalized()
+	var up := Vector3.UP.slide(along).normalized()
+	var flat := Basis(along, up, along.cross(up)) * Basis(long, over.normalized(), long.cross(over.normalized())).transposed()
+	return Transform3D(flat * Basis.from_scale(size), Vector3(at.x, line.x + (row[5] - lean * row[4]) * size.y, at.z))
+
+
+# The line a stick lies on over uneven ground: height at `at`, and its slope.
+func _rests_on(space: PhysicsDirectSpaceState3D, at: Vector3, way: Vector3, back: float, front: float) -> Vector2:
+	const MANY := 12
+	var high := PackedVector2Array()
+	for i in MANY + 1:
+		var s := lerpf(back, front, i / float(MANY))
+		var q := at + way * s
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 0.35, q - Vector3.UP * 14.0, 1))
+		high.append(Vector2(s, hit.position.y if hit else global_position.y))
+	var middle := (back + front) * 0.5
+	var out := Vector2(-INF, 0.0)
+	for a in high:
+		if a.x > middle: continue
+		for b in high:
+			if b.x < middle or b.x - a.x < 0.001: continue
+			var slope := (b.y - a.y) / (b.x - a.x)
+			var there := a.y + slope * (middle - a.x)
+			if there > out.x: out = Vector2(there, slope)
+	return Vector2(out.x - out.y * middle, out.y)
+
+
+# On his feet it hangs at the hip and points behind him. As he goes over it
+# turns on the belt and comes to lie along the leg, its tip on the floor,
+# instead of going into the ground or standing up out of him.
+func _lay_sheath() -> void:
+	var world := _world()
+	var hung := world * _sheath.transform
+	var hips := (world.basis * _bones.get_bone_global_pose(_b_pelvis).basis).orthonormalized()
+	var space := get_world_3d().direct_space_state
+	var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(hung.origin + Vector3.UP * 0.4, hung.origin - Vector3.UP * 0.8, 1))
+	# Sunk down on his knees there is no room under the hip for it either.
+	var over := maxf(smoothstep(0.85, 0.35, hips.y.y), smoothstep(0.7, 0.35, hung.origin.y - below.position.y) if below else 0.0)
+	if over <= 0.0: return
+	var long := 0.74 * world.basis.get_scale().y
+	var way := (-hips.y * 0.92 + hips.x * 0.22) * Vector3(1, 0, 1)
+	if way.length() < 0.1: way = hips.x * Vector3(1, 0, 1)
+	way = way.normalized() * long
+	var mouth_at := hung.origin
+	var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(mouth_at + Vector3.UP * 0.5, mouth_at - Vector3.UP * 1.5, 1))
+	if under: mouth_at.y = maxf(mouth_at.y, under.position.y + 0.04)
+	var tip := mouth_at + way
+	under = space.intersect_ray(PhysicsRayQueryParameters3D.create(tip + Vector3.UP * 0.5, tip - Vector3.UP * 1.5, 1))
+	if under: tip.y = clampf(under.position.y + 0.025, mouth_at.y - long * 0.7, mouth_at.y + long * 0.7)
+	var hilt := (mouth_at - tip).normalized()
+	var flat := Vector3.UP.slide(hilt).normalized()
+	if flat.dot(hung.basis.x) < 0.0: flat = -flat
+	var laid := Basis(flat, hilt, flat.cross(hilt)).get_rotation_quaternion()
+	var turned := Basis(hung.basis.get_rotation_quaternion().slerp(laid, over)) * Basis.from_scale(hung.basis.get_scale())
+	_sheath.transform = world.affine_inverse() * Transform3D(turned, hung.origin.lerp(mouth_at, over))
 
 
 func _hand(side: String) -> Transform3D:
@@ -1372,7 +1556,8 @@ func _place() -> void:
 		for side: String in _grips: _grips[side].transform = _hand(side)
 	if _sheath:
 		_sheath.transform = _bones.get_bone_global_pose(_b_pelvis) * _sheath_xform
-		_sheath.get_child(0).visible = _prop_name != "sword"
+		if dead and not _limp and is_inside_tree(): _lay_sheath()
+		_sheath.get_child(0).visible = _prop_name != "sword" and not _shed
 	if _prop_node == null: return
 	var flow_active: bool = _flow != null and _flow.active(self)
 	var motion_dict: Dictionary = Stock.facts.motion
@@ -1704,7 +1889,9 @@ func _advance(dt: float) -> void:
 	if _raised != "" or _up > 0.0 or (_crouched and _prop == "crossbow"): _hands_up(dt)
 	if _v25_body: Grip25.oppose(_bones, _v25_grips)
 	if dead:
-		if not _limp and not _player.is_playing() or _limp and _time > 1e9: _still = true
+		if not _limp and not _player.is_playing() or _limp and _time > 1e9:
+			_still = true
+			if not _limp: _laid()
 	if _level == 0 or dead or _turned != 0.0 or _notice > 0.0 or _look != null or _v25_face != null: _live(dt)
 	if perform.is_valid(): perform.call(dt)
 	if not dead and (_reel != Vector3.ZERO or _reel_v != Vector3.ZERO or _whip != Vector3.ZERO or _whip_v != Vector3.ZERO): _swayed(dt)

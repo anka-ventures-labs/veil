@@ -5,6 +5,7 @@ extends "res://tests/game_lab.gd"
 
 func play() -> void:
 	await _data()
+	_opening_canon()
 	await _hours()
 	await _shen_alive()
 	await _jin_alive()
@@ -43,6 +44,52 @@ func _data() -> void:
 	for x: Dictionary in game.story.here(game.story.gossip):
 		if x.get("place", "") != "" and game.world.place(x.place).is_empty(): fallen.append(x.id)
 	check(fallen.is_empty(), "talk happens at real places", fallen)
+
+
+func _opening_canon() -> void:
+	part("Opening rewrite & canon guard")
+	var files: Array[String] = []
+	for dir_path: String in ["res://game/story", "res://places/border/story", "res://places/capital/story"]:
+		var d := DirAccess.open(dir_path)
+		if d == null: continue
+		for fn: String in d.get_files():
+			if fn.ends_with(".json"): files.append(dir_path + "/" + fn)
+	check(files.size() >= 25, "scanned live story files", files.size())
+	var banned_global := [
+		"off its hinges", "marks on the door", "frost was still on the door",
+		"carry him on the door", "door that had carried", "plank across the door",
+		"old hinge", "for the hinge", "fit the hinge", "laid the kitchen door",
+		"on the kitchen door", "pried the kitchen door", "kitchen door back on",
+		"hang the kitchen door", "orange thread", "orange stitch", "orange belt",
+		"sew it back", "borrow your knife", "lift the black belt", "beyond the belt",
+		"past the belt", "black webbing", "seat belt still has",
+	]
+	var hits: Array = []
+	for path: String in files:
+		var raw := FileAccess.get_file_as_string(path).to_lower()
+		for phrase: String in banned_global:
+			if raw.contains(phrase): hits.append("%s: %s" % [path, phrase])
+	check(hits.is_empty(), "no old door-carrying or orange-thread beats in live story files", hits)
+	var cs: Dictionary = game.story.read("cutscenes")
+	var opening_lines := ""
+	for sc: String in ["storm", "found", "wake"]:
+		for sh: Dictionary in cs[sc].shots:
+			for row: Array in sh.get("says", []): opening_lines += str(row[1]).to_lower() + "\n"
+	var opening_hits: Array = []
+	for phrase: String in ["army boots", "deserter", "hammer", "hinge", "kitchen door", "orange", "seat belt"]:
+		if opening_lines.contains(phrase): opening_hits.append(phrase)
+	check(opening_hits.is_empty(), "opening scenes free of army boots, deserter, door carrying and orange thread", opening_hits)
+	check(opening_lines.contains("key clip") and opening_lines.contains("handcart") and opening_lines.contains("light on his wrist") and opening_lines.contains("hemp"),
+		"opening scenes carry strange-clothes wonder, handcart rescue and key clip plant")
+	var webbing: Dictionary = game.story.papers.get("torn_webbing", {})
+	check(str(webbing.get("text", "")).to_lower().contains("key clip") and str(webbing.get("eli", "")).to_lower().contains("rice stalk"),
+		"torn_webbing paper pays off Pike's jammed key clip")
+	var pike_first: String = JSON.stringify(game.story.talks.pike.nodes.first).to_lower()
+	var cap_cs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/capital/story/cutscenes.json"))
+	var pike_found: String = JSON.stringify(cap_cs.pike_found).to_lower()
+	var pike_act4: String = JSON.stringify(cap_cs.end_act_4_pike).to_lower()
+	check(pike_first.contains("key clip") and pike_found.contains("key clip") and pike_act4.contains("key clip"),
+		"Act IV Pike scenes and dialogue pay off the key clip token")
 
 
 func _hours() -> void:

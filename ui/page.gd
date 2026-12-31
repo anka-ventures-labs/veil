@@ -39,6 +39,7 @@ var _draw_size := Vector2.ZERO
 var _draw_pad := false
 var _draw_say := ""
 var _draw_leaf := -1
+var _talk_box := Rect2()
 ## The paper that is being read.
 var art: Control = Artifact.new()
 
@@ -587,6 +588,7 @@ func _talk() -> void:
 	var need := maxf(passage_high(said, half, speech), list_h)
 	var high := clampf(need + 128.0, 230.0, minf(528.0, size.y - 120.0))
 	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
+	_talk_box = Rect2(o, Vector2(wide, high))
 	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
@@ -681,16 +683,12 @@ func _scene() -> void:
 	_boxes.clear()
 	_boxes.append(Rect2(Vector2.ZERO, size))
 	if c.words != "" and game.settings.of("subtitles"):
-		# Keep the dialogue clear against bright sand as well as in a
-		# dark kitchen. The plate grows for larger accessibility text.
 		var wide := minf(1020.0, size.x - 124.)
 		var speech := 25. * float(game.settings.of("subtitle_size"))
-		var high := passage_high(c.words,wide,speech)
-		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,speech))) + 38.
-		var y := size.y - maxf(58.,bar*.82) - high
-		var who := float(pt(17) + 8) if c.speaker != "" else 0.
-		draw_rect(Rect2((size.x-box)*.5, y-who-9., box, high+who+18.),Color(.012,.018,.023,.81))
-		if who>0.: txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
+		var plate := _plate(c.words, c.speaker, bar)
+		var y := plate.end.y - 9. - passage_high(c.words, wide, speech)
+		draw_rect(plate, Color(.012,.018,.023,.81))
+		if c.speaker != "": txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
 		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(speech))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(speech),-1,PAPER)
 	if Controls.touch and not Controls.pad:
 		if c.asks() or _age < 8.:
@@ -699,6 +697,33 @@ func _scene() -> void:
 	var skip := "B" if Controls.pad else "Escape"
 	if c.asks(): txt(Vector2(size.x - 40, size.y - bar * 0.4), "Press %s again to skip this scene" % skip, 15, GOLD, BOLD, 2)
 	elif _age < 8.0: txt(Vector2(size.x - 40, size.y - bar * 0.4), "%s  next line      %s  skip scene" % ["A" if Controls.pad else "Enter", skip], 13, Color(MUTE, clampf(8.0 - _age, 0.0, 0.9)), BOLD, 2)
+
+
+## What stands behind the words of a scene. Keep the dialogue clear against
+## bright sand as well as in a dark kitchen. It grows for larger text.
+func _plate(said: String, by: String, bar: float) -> Rect2:
+	var wide := minf(1020.0, size.x - 124.)
+	var speech := 25. * float(game.settings.of("subtitle_size"))
+	var high := passage_high(said, wide, speech)
+	var across := maxf(width(by, 17, BOLD), minf(wide, width(said, speech))) + 38.
+	var y := size.y - maxf(58., bar * .82) - high
+	var who := float(pt(17) + 8) if by != "" else 0.
+	return Rect2((size.x - across) * .5, y - who - 9., across, high + who + 18.)
+
+
+## What is written on the picture, or will be before it changes, for whoever
+## wants to write something else there (intro.gd).
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if kind == "talk" and _talk_box.size.y > 0.: out.append(_talk_box)
+	var c: Node3D = game.cinema
+	if kind != "scene" or c.id == "": return out
+	var s: Dictionary = c.book[c.id].shots[c._shot]
+	var bar: float = size.y * c.BAR
+	if game.settings.of("subtitles"):
+		for line: Array in s.get("says", []): out.append(_plate(line[1], c._cast[line[0]].name if c._cast.has(line[0]) else "", bar))
+	if c.caption != "": out.append(Rect2(55., bar + 30., maxf(width(c.caption.get_slice("\n", 0), 27, BOLD), width(c.caption.get_slice("\n", 1), 19, BOLD)) + 54., 82.))
+	return out
 
 
 ## The name of the game, once, when the story has begun.

@@ -1,7 +1,8 @@
 extends RefCounted
 ## Wardrobe for the convoy and its survivors. The head, vest and wrist move with
-## the underlying skeleton. The belt is threaded through the rear seat.
+## the underlying skeleton.
 const Props := preload("res://game/sets/props.gd")
+const Tailor := preload("res://people/v25/tailor.gd")
 ## Whose face each of them has is written down once, in people/v32/cast.gd.
 const Performers := preload("res://people/v32/cast.gd")
 const CAST := {"me":"lead","dolan":Performers.SQUAD.dolan,"pike":Performers.SQUAD.pike,"owens":Performers.SQUAD.owens}
@@ -63,7 +64,7 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
+static func dress(p: Node3D, who: String, sleeping:=false, watch:=true, clock:="0504") -> void:
 	if sleeping:
 		p.outfit="townsman"
 		p.fit_market_actor(CAST[who],"")
@@ -73,6 +74,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 		else:
 			_bandage(_link(p,"Head"))
 		_collar(_link(p,"Neck"),Color("b9a882"),who=="me")
+		if who=="me":_timepiece(_link(p,"L Forearm"),clock,true)
 		return
 	if who in CAST: p.fit_market_actor(CAST[who], "")
 	else: p.wear_own(Performers.SQUAD[who])
@@ -102,7 +104,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	_comms(cap,who)
 	_kit(_link(p,"Spine2"),who)
 	_collar(_link(p,"Neck"),Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
-	if who=="me" and watch:_timepiece(_link(p,"L Forearm"))
+	if who=="me" and watch:_timepiece(_link(p,"L Forearm"),clock)
 
 
 static var _tail:ArrayMesh
@@ -127,18 +129,30 @@ static func _braid(whole:ArrayMesh) -> ArrayMesh:
 ## A rolled cuff exposes the fingers around the bowl and at Tang's pulse.
 ## Sleeves `pushed` up to the middle of the forearm: Lan has come from the
 ## field, and her hand has to be seen at the collar of a man on his back.
-static func cuffs(p:Node3D,rolled:bool,pushed:=false) -> void:
+## `stop` is where on the forearm they end, and `down` where they end once they
+## are pulled down again (the blend shape "down").
+static func cuffs(p:Node3D,rolled:bool,pushed:=false,room:=.055,stop:=.58,down:=.0,least:=.042) -> void:
 	var coat:MeshInstance3D=p._near[0]
 	var a:=coat.mesh.surface_get_arrays(0)
+	var longer:=coat.mesh.surface_get_arrays(0) if down>.0 else []
 	if pushed:
-		var bind:Skin=coat.skin
-		var at:={}
-		for i in bind.get_bind_count():at[bind.get_bind_bone(i) if bind.get_bind_bone(i)>=0 else p._bones.find_bone(bind.get_bind_name(i))]=[i,bind.get_bind_pose(i).affine_inverse().origin]
 		for s:String in ["L","R"]:
-			var row:=[]
-			for part:String in [s+" UpperArm",s+" Forearm","Sleeve "+s,"Cuff "+s]:row.append(at[p._bones.find_bone(part)])
-			var wrist:Vector3=at[p._bones.find_bone(s+" Hand")][1]
-			preload("res://people/v25/tailor.gd").gather(a,row[1][1],wrist,row.map(func(r:Array)->int:return r[0]),.58,.070,.055)
+			var arm:=_arm_of(p,coat.skin,s)
+			Tailor.gather(a,arm[0],arm[1],arm[2],stop,room+.015,room,least)
+			if down>.0:Tailor.gather(longer,arm[0],arm[1],arm[2],down,room+.015,room,least)
+		if not p._v25_body:
+			for m:MeshInstance3D in p._near:
+				if m.mesh!=p.Stock.mesh("hands_"+p._me.sex):continue
+				var skin:=m.mesh.surface_get_arrays(0)
+				for s:String in ["L","R"]:
+					var arm:=_arm_of(p,m.skin,s)
+					Tailor.skin_up(skin,arm[0],arm[1],signf(arm[1].x))
+				m.mesh=_remade(skin)
+	elif not rolled:
+		# The end of a uniform sleeve lies at the wrist, not over the hand.
+		for s:String in ["L","R"]:
+			var arm:=_arm_of(p,coat.skin,s)
+			Tailor.gather(a,arm[0],arm[1],arm[2],.84,.058,.048,.044)
 	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var dye:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
 	for i in (0 if pushed else v.size()):
@@ -168,9 +182,41 @@ static func cuffs(p:Node3D,rolled:bool,pushed:=false) -> void:
 			for j in 3:bare.append(src[start+j])
 		a[Mesh.ARRAY_INDEX]=bare
 	a[Mesh.ARRAY_VERTEX]=v
-	var adjusted:=ArrayMesh.new()
-	adjusted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-	coat.mesh=adjusted
+	coat.mesh=_remade(a,longer)
+
+
+## Elbow, wrist, and the upper arm, forearm, sleeve and cuff by their number in `bind`.
+static func _arm_of(p:Node3D,bind:Skin,side:String) -> Array:
+	var at:={}
+	for i in bind.get_bind_count():at[bind.get_bind_bone(i) if bind.get_bind_bone(i)>=0 else p._bones.find_bone(bind.get_bind_name(i))]=[i,bind.get_bind_pose(i).affine_inverse().origin]
+	var row:=[]
+	for part:String in [side+" UpperArm",side+" Forearm","Sleeve "+side,"Cuff "+side]:row.append(at[p._bones.find_bone(part)])
+	return [row[1][1],at[p._bones.find_bone(side+" Hand")][1],row.map(func(r:Array)->int:return r[0])]
+
+
+static func _remade(a:Array,longer:=[]) -> ArrayMesh:
+	var made:=ArrayMesh.new()
+	made.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var shapes:=[]
+	if not longer.is_empty():
+		made.add_blend_shape("down")
+		var to:=[]
+		to.resize(Mesh.ARRAY_MAX)
+		for k:int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT]:to[k]=longer[k]
+		shapes=[to]
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,shapes)
+	return made
+
+
+## The man on the wall holds up his bow in front of the lens: the end of his
+## sleeve goes back under the guard on his forearm.
+static func tuck(p:Node3D) -> void:
+	var coat:MeshInstance3D=p._near[0]
+	var a:=coat.mesh.surface_get_arrays(0)
+	for s:String in ["L","R"]:
+		var arm:=_arm_of(p,coat.skin,s)
+		Tailor.tuck(a,arm[0],arm[1],arm[2],16,.90,.040)
+	coat.mesh=_remade(a)
 
 
 ## A strip of the household's own undyed cloth, wound twice round the
@@ -390,6 +436,29 @@ static func _bandage(on:Node3D) -> void:
 	g.build(on)
 
 
+## Where Pike's carabiner hangs, from the middle of his chest.
+const CLIP := Vector3(.099,-.082,.248)
+## Where the clasps of the shoulder straps are, from the middle of the chest.
+const CLASP := Vector3(.088,-.018,.206)
+
+
+## A side-release clasp, shut: the box, the two prongs that stand out at its
+## flanks, and the tongue with its slots, on the strap it closes.
+static func _clasp(g:Props,at:Vector3,axes:Basis) -> void:
+	var tilt:=axes.get_euler()
+	g.of="web"
+	g.box(Vector3(.027,.072,.003),at-axes.z*.004,"575440",tilt)
+	g.box(Vector3(.027,.010,.007),at+axes*Vector3(0,.036,0),"4c4937",tilt)
+	g.of="moulded"
+	g.box(Vector3(.034,.026,.011),at+axes*Vector3(0,-.007,0),"20231f",tilt)
+	g.box(Vector3(.026,.016,.013),at+axes*Vector3(0,-.007,.0005),"2f332d",tilt)
+	g.box(Vector3(.034,.013,.009),at+axes*Vector3(0,.018,0),"262a25",tilt)
+	g.box(Vector3(.024,.0032,.0105),at+axes*Vector3(0,.0215,0),"0f110f",tilt)
+	for s:float in [-1.,1.]:
+		g.box(Vector3(.0052,.021,.0085),at+axes*Vector3(.0178*s,.000,0),"3a3f37",Basis(axes*Basis(Vector3.BACK,.16*s)).get_euler())
+		g.oval(at+axes*Vector3(.0192*s,.004,0),Vector3(.0030,.0058,.0045),"4b5047",tilt,8)
+
+
 static func _kit(on:Node3D,who:String) -> void:
 	var g:=Props.new()
 	g.dusty=.30
@@ -408,9 +477,7 @@ static func _kit(on:Node3D,who:String) -> void:
 		g.bar(Vector3(.098*s,.115,.058),Vector3(.092*s,.093,-.13),.058,.019,body,Vector3.UP)
 		g.of="web"
 		g.bar(Vector3(.112*s,-.060,.180),Vector3(.099*s,.112,.071),.026,.0035,"4c4937")
-		g.of="moulded"
-		g.box(Vector3(.036,.030,.012),Vector3(.108*s,.032,.139),"1d1f1b",Vector3(-.39,0,0))
-		g.box(Vector3(.022,.040,.008),Vector3(.108*s,.032,.144),"2b2d27",Vector3(-.39,0,0))
+		_clasp(g,Vector3(CLASP.x*s,CLASP.y,CLASP.z+(.024 if s>0. else 0.)),Basis(Vector3.RIGHT,-.50))
 	# Rows of webbing, tacked down every inch and a half.
 	for i in 4:
 		g.of="web"
@@ -445,24 +512,75 @@ static func _kit(on:Node3D,who:String) -> void:
 		g.of="cloth"
 		g.box(Vector3(.052,.050,.006),Vector3(.108,-.052,.182),"d9ccae",tilt)
 		for m:Vector3 in [Vector3(.034,.010,.004),Vector3(.010,.034,.004)]:g.box(m,Vector3(.108,-.052,.186),"7c2b22",tilt)
+	if who=="pike":
+		# His carabiner, on the third row of webbing by a loop of tape.
+		var hung:=Transform3D(Basis(Vector3.RIGHT,-.09),CLIP)
+		preload("res://game/sets/token.gd").clip(g,hung)
+		g.of="web"
+		g.box(Vector3(.024,.030,.0035),hung*Vector3(0,.0525,.0062),"4c4937",Vector3(-.09,0,0))
+		g.box(Vector3(.024,.0035,.024),hung*Vector3(0,.066,-.006),"4c4937",Vector3(-.09,0,0))
 	g.build(on)
 	Props.ink(on,"TANG" if who=="me" else who.to_upper(),Vector3(0,.0085,.1695),"232921",.0225,tilt)
 
 
-static func _timepiece(on:Node3D) -> void:
+## His watch: its face is lit, and it is the only light of that colour in the
+## valley. In the truck it says what the clock there says, 17:12, and in the
+## field 05:04. `bare` is on the skin, under a borrowed sleeve, not over his own cuff.
+static func _timepiece(on:Node3D,clock:String,bare:=false) -> void:
+	var all:=Node3D.new()
+	all.name="Watch"
+	on.add_child(all)
+	on=all
 	var p:=Props.new()
 	p.of="moulded"
 	p.dusty=.15
 	var wrist:=Vector3(.02589,-.263322,.05821)
-	p.cone(wrist*.824,wrist*.965,.048,PLATE,.93,20)
 	var at:=wrist*.899+Vector3(.046,.0,.0)
-	p.box(Vector3(.015,.049,.043),at,BAND,Vector3(-.206,.0,.064))
+	if bare:
+		at=wrist*.93+Vector3(.0365,.0,.0)
+		p.lathe([[.0350,-.0105],[.0368,-.009],[.0368,.009],[.0350,.0105]],wrist*.93,BAND,Basis(Quaternion(Vector3.UP,-wrist.normalized())),28)
+	else:p.cone(wrist*.824,wrist*.965,.048,PLATE,.93,20)
+	p.box(Vector3(.010 if bare else .015,.049,.043),at,BAND,Vector3(-.206,.0,.064))
 	p.of="screen"
-	p.box(Vector3(.004,.036,.033),at+Vector3.RIGHT*.008,"26343a",Vector3(-.206,.0,.064))
+	p.box(Vector3(.004,.040,.036),at+Vector3.RIGHT*(.0045 if bare else .007),"0a0e10",Vector3(-.206,.0,.064))
 	p.of="moulded"
 	for z:float in [-.019,.019]:
-		p.cone(at+Vector3(.004,.012,z),at+Vector3(.009,.012,z),.003,LEATHER)
+		p.cone(at+Vector3(.004,.012,z),at+Vector3(.007 if bare else .009,.012,z),.003,LEATHER)
 	p.build(on)
+	if not _dials.has(clock):_dials[clock]=_lit_dial(clock)
+	var face:=MeshInstance3D.new()
+	face.mesh=_dials[clock]
+	face.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# What runs along the arm is read across: from the elbow to the hand.
+	face.transform=Transform3D(Basis.from_euler(Vector3(-.206,.0,.064))*Basis(Vector3.DOWN,Vector3.FORWARD,Vector3.RIGHT),at+Vector3.RIGHT*(.0070 if bare else .0095))
+	on.add_child(face)
+
+
+static var _dials:={}
+
+
+## Four figures and a ring, in light.
+static func _lit_dial(clock:String) -> QuadMesh:
+	var on:=Image.create(96,84,true,Image.FORMAT_RGB8)
+	on.fill(Color("05090b"))
+	var glow:=Color("8fe9ff")
+	# Seven bars to a figure, by which of them are lit.
+	var bars:=[Rect2i(2,0,10,3),Rect2i(11,2,3,11),Rect2i(11,15,3,11),Rect2i(2,25,10,3),Rect2i(0,15,3,11),Rect2i(0,2,3,11),Rect2i(2,12,10,3)]
+	var figures:={"0":[0,1,2,3,4,5],"1":[1,2],"2":[0,1,3,4,6],"4":[1,2,5,6],"5":[0,2,3,5,6],"7":[0,1,2]}
+	for k in 4:
+		for i:int in figures[clock[k]]:on.fill_rect(Rect2i(bars[i].position+Vector2i([12,30,54,72][k],20),bars[i].size),glow)
+	for y:int in [28,38]:on.fill_rect(Rect2i(47,y,3,3),glow)
+	on.fill_rect(Rect2i(12,60,46,4),Color("4fd08a"))
+	on.fill_rect(Rect2i(58,60,28,4),Color("16352a"))
+	on.generate_mipmaps()
+	var look:=StandardMaterial3D.new()
+	look.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.albedo_texture=ImageTexture.create_from_image(on)
+	look.albedo_color=Color(2.1,2.1,2.1)
+	var face:=QuadMesh.new()
+	face.size=Vector2(.040,.035)
+	face.material=look
+	return face
 
 
 static func _wristwatch(on:Node3D) -> void:
@@ -472,32 +590,6 @@ static func _wristwatch(on:Node3D) -> void:
 	p.box(Vector3(.006,.03,.028),at+Vector3(.035,.0,.0),PLATE,Vector3(-.206,.0,.064))
 	p.box(Vector3(.0016,.022,.02),at+Vector3(.0385,.0,.0),"74888b",Vector3(-.206,.0,.064))
 	p.build(on)
-
-
-static func rear_belt(on:Node3D) -> void:
-	var p:=Props.new()
-	p.of="web"
-	p.dusty=.2
-	var path:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
-	for i in range(path.size()-1):
-		var a:Vector3=path[i]
-		var b:Vector3=path[i+1]
-		p.bar(a,b,.061,.009,"191d20")
-		var d:Vector3=(b-a).normalized()
-		var cross:=d.cross(Vector3.BACK).normalized()
-		var front:=cross.cross(d)
-		for s:float in [-1.,1.]:
-			var x:=.021*s*cross+front*.005
-			p.bar(a+x*1.32,b+x*1.32,.002,.002,"404144")
-			for j in floori(a.distance_to(b)/.012):
-				var stitch:=a+x+d*(.012*j)
-				p.cone(stitch,stitch+d*.007,.0013,"f58024",1.,6)
-	p.of="bare"
-	p.box(Vector3(.085,.054,.019),Vector3(.163,1.048,-1.017),"b0aca0",Vector3(.16,0,.61))
-	p.of="moulded"
-	p.box(Vector3(.059,.033,.018),Vector3(.163,1.047,-1.012),"161b1c",Vector3(.16,0,.61))
-	p.build(on)
-
 
 
 ## Solve each hand around the thing it is holding. A rotated palm
@@ -524,9 +616,11 @@ static func hold(p:Node3D,side:String,centre:Vector3,axis:Vector3,pin:=false) ->
 		twist=joint.hold(bone[1],hand.own,shaft,pin)
 		request=target-twist*hand.palm
 	var clav:=s.get_bone_global_pose(s.get_bone_parent(a)).basis.orthonormalized()
+	var wrist:Quaternion=(bone[1].inverse()*twist).get_rotation_quaternion()
+	var part:=preload("res://game/sets/hands.gd").share(p,side,wrist)
 	s.set_bone_pose_rotation(a,(clav.inverse()*bone[0]).get_rotation_quaternion())
-	s.set_bone_pose_rotation(b,(bone[0].inverse()*bone[1]).get_rotation_quaternion())
-	s.set_bone_pose_rotation(w,(bone[1].inverse()*twist).get_rotation_quaternion())
+	s.set_bone_pose_rotation(b,(bone[0].inverse()*bone[1]).get_rotation_quaternion()*part)
+	s.set_bone_pose_rotation(w,part.inverse()*wrist)
 	return centre.distance_to(p._world()*p._hand(side).origin)
 
 

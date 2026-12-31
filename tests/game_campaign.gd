@@ -441,7 +441,7 @@ func _ford_ride() -> void:
 	if step()!="first_horse/search":return
 	await do_errand()
 	await do_errand()
-	check(step()=="first_horse/call" and "torn_webbing" in game.state.papers,"belt and furrows before remount",step())
+	check(step()=="first_horse/call" and "torn_webbing" in game.state.papers,"carabiner and furrows before remount",step())
 	await put(game.ways.nearest(s.global_position+Vector3(0,0,11)))
 	_beat("horse")
 	check(await until(func()->bool:return step()=="first_horse/race",25.),"Cloud answers the whistle",step())
@@ -648,7 +648,7 @@ func _the_receipt()->void:
 		return
 	await do_errand()
 	await speak_to("fen")
-	check(step()=="four_bowls/door","flour and a hinge",step())
+	check(step()=="four_bowls/door","flour and a latch",step())
 	if step()!="four_bowls/door":return
 	await do_errand()
 	await do_errand()
@@ -1006,7 +1006,7 @@ func _palace_step(now: String) -> bool:
 		"chair/zhao":
 			game.wait_until(22.4,false)
 			game.court.settle()
-			check(await speak_to("zhao", ["Your granary", "You signed both", "Read the letters", "A woman", "Zhou", "All of them"]), "Zhao reads the count before he agrees")
+			check(await speak_to("zhao", ["Your grain store", "You signed both", "Read the letters", "A woman", "Zhou", "All of them"]), "Zhao reads the count before he agrees")
 		"chair/clear": await go_to({"spot":[0,0,-31]})
 		"supper/tian":await speak_to("tian")
 		"weather/wait":

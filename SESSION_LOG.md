@@ -1,5 +1,121 @@
 # Session log
 
+## 2026-12-31 — The hand, the drop, and Old Tian in one breath
+
+The owner's last three notes on the opening.
+
+- **The hand.** Every body was modelled with its hands at rest, and `hands.gd` had bent them further, most at the last fingers. An open hand is now the modelled one with all fingers raised, 18 to 23 degrees at the knuckle (`OPEN`); one with nothing to do is the modelled one (`LOOSE`). The four go nearly alike: the skin between two fingers hangs on both, and tears into notches when they part. The ends of the two middle fingers of the fitted bodies sit 6 mm too low, which `_ends` makes good while the hand is open. A palm laid on something starts open and bends at all joints alike, and `lay` with a weight no longer jumps half way. It holds for every open hand of the scenes. In `vanish` he holds the hand up before him, seen from beside his own eyes, then from the front.
+  Skipped: working out each finger's bend from bones and skin. It looked right from the front and bent the finger ends backwards seen from the side. Judge a hand from three sides (`hand_views.gd ... side`).
+- **The watch** says 17:12 in the truck, like the clock there, and 05:04 from the field on.
+- **The drop** (`game/sets/drop.gd`, new shot `drop`): the flash, and he sits in the same place in the picture with nothing under him; 0.6 s without a sound, the sand, the end of his scarf and two straps hanging in the air (`trail`); he falls 1.4 m by gravity, lands on his seat and back, the storm slams in. Half up on one elbow he gasps, calls, coughs, calls, one hand up; then the arm sinks, his eyes shut and the storm closes over him (`thick` in the set of a shot). He lies as in the first picture of `found`. Three shots, one timeline, so no cut moves him. Hand-made keys, not `tumble.gd`: that lets a body go limp, and he is awake.
+- **The flash** is white for 0.4 s instead of 0.7 and covers the windows too (`_blind`): the panes were drawn after the lens and showed through.
+- **Subtitles.** `sentences: true` shows a recorded line one sentence at a time. Used for the four names and for Old Tian's long line.
+- **Old Tian.** `gear_hidden` is gone; `watch` says it all in one shot: he, the sleeve going over the light, he, the room, he. 48 lines in the opening, 73 with Act V.
+- **Installer.** `air` in `CUT`: a gasp or a cough is kept out of the alignment, can be made louder, and is done by mouth, chest and head (`speech.gd`, `air`).
+- **The names fade.** "Captain Dolan?" was recorded louder than "Doc?" and "Pike?"; `level` in `CUT` takes words up or down, and every name is now weaker than the one before.
+- Pike comes forward at the wall, with his mouth further open and his brows higher.
+- In the open storm the camera no longer looks for walls: those it found were the city's.
+- In the close view of the sleeve his elbow is higher: his right wrist ended bare in the air for the first half second.
+
+Checked, one suite at a time through `tests/check.sh`: first_light 646, lipsync 611, cards 47, story 49, traveller 86, body 101 held, none failed. `storm`, `found` and `wake` (the last two with `world`) filmed without a fence timeout; `wake` needed a second run for that. The drop looked at in ten pictures a second, the hand from three sides at the start, middle and end of `vanish`. Cost: 0.23 ms a frame on the M2 mini while Eli is in `vanish`, `drop`, `danny` and `empty` (pose .05, hands .14, scarf and straps .04), nothing in any other shot.
+
+Known: at the base of the ring and little finger a pale crease shows when light falls on it from the front; it is the skin of the model between two fingers. Stills of shots with a recording lag behind the voice in `hand_views.gd`; judge those on a film.
+
+## 2026-12-31 — The opening filmed in the real world
+
+The coordinator filmed `found` and `wake` again with `world` (`tests/scene_film.gd -- world found wake`): without it the farmhouse is a bare room, since the walls belong to the town. Film scenes that stand in the town with `world`. The four `.uid` notes that Godot made for the new menu files are in the repository now. No fence timeouts; every shot looked at.
+
+## 2026-12-31 — The wall is a moment, Eli calls every name, and cards say who is who
+
+After the owner had watched the films. The opening has 49 lines now (74 with Act V); 16 are new or new read (`game/sets/lines`), all from the final recordings; `clock` and `nowhere` are the second readings (`take` in `CUT`).
+
+- The wall in `storm`: Dolan sees it, all five turn one after another with raised brows and parted lips, the truck slows and its engine sinks to a hum, three and a half seconds without a word; Eli answers, the wall through the glass past Owens' head, then the truck small under the fortress; Vega and Pike; the man on top who looks back; Owens. Shots `stare`, `gate`, `castle`, `nowhere`, `watcher` are new. `set.hush` takes wind up and music down, `Lips.stare` (a shape of its own on the five fitted heads) lifts the brows.
+- The drop: "Owens? Doc? Pike? Captain Dolan!", each to another side and at least a second of silence after each (`wait` in `CUT`), a hand against the sand.
+- Rice, not millet, in the field, on Pike's clip and in the bowl (`shelter.gd`, `traces.gd`, `ui/artifact.gd`).
+- Cards (`ui/intro.gd`, `game/story/cards.json`): name, age, what they do, under the person the first time they can be recognised, in every scene and at the first talk. Saved as `introduced`; an older save takes everybody as known.
+- Close pictures inside long shots stand on their words now (`views` in `cutscenes.json`, written by the installer) and not on shares of the shot. Four leftovers of 0.1 to 0.3 s between them are closed; `first_light` looks for such flashes.
+- `feat/plain-words` (61e6021) is merged: `cards.json` with 64 people and all story text but the opening and Act V's radio scenes are from there. `cards` also checks that each of the 64 belongs to a name the game shows, and lists who is named and has none.
+- The storm front looked like a heap of stones: its heads run into each other softly now (`wall.gdshaderinc`). Behind Owens' last words it stands over the whole fortress; it had been cut off by the far plane of the camera (980 m now, 760 before), and the wall's open ends were in the picture.
+- Where Eli calls, pale sand flies between him and the lens (`_in_the_open` in `storm.gd`); before it had the colour of the air and nobody saw it.
+- `tests/scene_film.gd` draws for itself: with its window covered it had filmed one still picture.
+- Two shots of the truck went for it: `wheel` is `driver` (Owens' face, so that he can be introduced), and Dolan has one before Pike's joke.
+
+Verified on the Mac mini with the private performers installed: `lipsync` 506/0, `first_light` 641/0, `cards` 47/0, `story` 49/0, `traveller` 86/0, `body` 101/0, `palace` 129/0. All three scenes were filmed with sound and looked at from end to end; the cards at 1280x720, ultrawide and phone. The scenes last 123, 49 and 63 s (97, 49 and 63 before): the wall takes 29 s, the drop 8.
+
+Cost: one more blend shape on the five fitted heads, only in films; a few projections of heads a frame while a card is up or somebody new can still appear, nothing otherwise.
+
+Known: the stable keepers have cards that are never shown, because their page covers the picture. The stock heads (Lan, Tian, Zhou) have no brows to raise.
+
+## 2026-12-31 — Hands, close views and mouths on one branch
+
+`fix/fallen-guard-and-hands` (c1f3a0b) is merged into `feat/opening-lip-sync`. `cinema.gd` takes its cameras from `cutaways.gd`, which now also knows the way back to the speaker (`insert.to`); in `first_light.gd` the mouth comes from `speech.gd` and the hands from `hands.gd`. Pike looks up for his joke again: the look had been tied to the name of the recording, not of the shot. `first_light` 512/0, `lipsync` without a failure, `body` 101/0.
+
+## 2026-12-31 — Lips that touch, and mouths that are dark inside
+
+The owner's four new performers speak as well as Tang does, and nobody's mouth shows pale scraps any more. No head or character file was changed; everything is worked out in `game/sets/lips.gd` when a scene is set up.
+
+- Shut lips: they had stood 0.3 mm (fitted heads) to 1 mm (stock heads) apart on m, b and p, with a thread of teeth between them, because the jaw never quite closed and an ee lifts the upper lip. Now they pass each other by 0.8 mm and more. The line between the lips is found on each head, so it also holds for faces to come. An oo is parted in the middle.
+- Pale flaps in the fitted mouths (Tang, Owens, Dolan, Pike, Vega and the stand-ins): the inside of the lips is part of the face and wore the plain colour of the skin. It is a surface of its own now, red and darker farther in. On Pike it also hung over two teeth. The two stray lower teeth are taken out of `lead` and the stand-ins as they were for the new performers (`_clear_mouth`).
+- White bits in the stock mouths (Lan, Tian, Zhou): a hole to the sky at the corner, torn by the wide shape of the last change, which moved the lips and left their lining behind; and the lamps of a film, which throw no shadows and shone through the head from behind. What is in a mouth now looks to the front, and `people/skin.gdshader` takes the colour of whatever is in it down by the openness already baked into the heads. That line is for every head in the street, too.
+- `game/sets/mime.gd` and `game/story/mimed.json` (new, `tools/install_opening_voices.py --words`): Vega in `reunion` and the infirmary, Pike at the powder and what both confide have no recordings. Their lips and Tang's follow the words; it was a random jaw before.
+- `tests/game_lipsync.gd` also measures the millimetres between the lips on all eight faces and goes through the unrecorded scenes. `tests/mouth_views.gd` takes `scene=reunion`.
+
+Verified on the Mac mini with the private performers installed: `lipsync` 492/0, `squad32` 259/0, `first_light` 494/0, `palace` 129/0, `traveller` 86/0, `story` 49/0, `cast32` 4 packs. Without them: `lipsync` 492/0, `first_light` 494/0. All five shapes of all eight speakers were drawn from the scenes themselves and looked at, and Vega's and Tang's in `reunion`. Cost: a fitted head is worked out in 55 ms when a scene is set up (65 before), a stock head in 5 (9); one more small surface for each fitted face in a film; nothing more per frame.
+
+Known: Lan, Tian and Zhou have teeth and tongue in one small picture; they are plain from very near. The fitted heads have four upper teeth and no lower ones. The films were not made again: another branch still changes hands and poses.
+
+## 2026-12-31 — The timed mouths and the squad's new faces on one branch
+
+`feat/squad-faces` (1a4abc1, with main and the new menus) is merged into `feat/opening-lip-sync`. The only conflicts were in `.github/workflows/checks.yml` and here; both sides are kept. With the four private performers installed `lipsync` holds 470/0 and `palace`, not run before for the changes in `game_palace.gd`, 129/0.
+
+## 2026-12-31 — Mouths that form the words, and shots cut to the speech
+
+All 72 lines of `storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home` and `end_weather_stay` have their recordings (`game/sets/lines/*.ogg`), and the pictures are timed to them.
+
+- `tools/mouths.py`, `tools/install_opening_voices.py`: the known words are laid along each recording (PocketSphinx forced alignment, at install time only) and each m, b and p is moved to where the voice stops. Rhubarb Lip Sync was tried on every line first: it was more than 60 ms off at 41 of 101 closures. Lines are trimmed, shot lengths, leads and cutaways follow the words, and the judgements about cuts are kept in the `CUT` table there.
+- `game/story/performances.json`: five tracks at 60 a second (open, round, wide, press, tuck) and marks, in place of two at 30.
+- `game/sets/speech.gd` (new), shared by `first_light.gd` and `last_call.gd`: one clock. The mouth follows the sound that has left the loudspeaker, and picture and words catch up with it after a hitch. Breath before a line, blinks at the end of phrases, small nods on leaned words, listeners who look over and react late and little. Buses for cabin, room, field and radio; the engine and the wind give way under a voice.
+- `game/sets/lips.gd` (new): wide, pressed and tucked lips are worked out from any head when a scene is set up. No head was changed, and `people/v32/cast.gd` still wants its five shapes.
+- `game/cinema.gd`: an `insert` can go back to the speaker (`to`). Used in the slow lines of the old people.
+- Tests: `tests/game_lipsync.gd` (new, also on GitHub) holds each face against its sound; `tests/mouth_views.gd` draws the mouths; `tests/scene_film.gd` films a scene with its sound.
+
+Verified headless on the Mac mini: `lipsync` 470/0 over all 72 lines (closed on every m, b and p; mouth begins at most 34 ms and ends at most 30 ms from the sound; nobody else's mouth moves; together again after the picture has hung for 0.5 s), `first_light` 494/0, `traveller` 86/0, `story` 49/0, the opening runs 213 s with the act card, 12.6 s less than before (`storm` 106.8 to 96.5 s, `found` 49.0 as before, `wake` 64.8 to 62.5 s).
+
+Seen and heard: `storm`, `found` (real place) and `wake` were filmed with their sound at 1280x720; in the films picture and voice are within 16 ms in every line, and every voice stands 7 to 17 dB over the rest between 600 and 2800 Hz. The four scenes of Act V were filmed too: Dolan's radio was raised by 5 dB and the wind gives way by 8 dB, after which he stands 11 to 14 dB over it. With the real CoreAudio driver and a real hang of 0.5 s the picture was 50 ms from the voice on the first frame and at most 33 ms from the seventh on. Cost: 0.27 s once when `storm` is set up (65 ms for each fitted head, 9 ms for each of the others), about 5 to 9 microseconds a frame for each face.
+
+Known: in the greybox a bank of earth hides Lan in four shots of `found`; the real place has none, so film that scene with `world`. When Lan shouts "Father!" a pale sliver of the inside of her mouth can be seen from very near, not from where the camera stands. Merging `fix/fallen-guard-and-hands`: in `first_light.gd` keep all three preloads, and in `_face` keep the three `speech` lines followed by its `_hands(p,tag)`.
+
+## 2026-12-31 — The opening shows what its new words say; a dead horse no longer ends a test run
+
+On `t3/fix-the-fallen-guard-floating-sword`, after merging the new words of the opening, `origin/main` (PR #5) and `origin/feat/squad-faces` (PR #6), both sides kept.
+
+- **Pike's carabiner (`game/sets/token.gd`, new).** One screw-gate carabiner with a collar full of sand, a brass truck key and a house key. It hangs on Pike's rig in `storm` 12, lies in the field with a live millet stalk grown through the closed ring (`game/sets/traces.gd`, exhibit `token`), and is drawn in the notebook with its stamp (`ui/artifact.gd`, `_belt`). The belt with orange stitches is gone from squad, field and paper; the vests close with side-release buckles, which are what Tian works at.
+- **Close views inside a shot (`game/sets/cutaways.gd`, new).** `game/story/cutscenes.json` keeps words, times and cameras. This table says where else the camera goes meanwhile, as shares (0 to 1) of the shot, so a longer line keeps its pictures in step. Whoever times the shots moves those shares and nothing else. `found`: cloth and clasps, the lit watch and the helmet, Lan's hand over the light. `wake`: the shears in the cut cloth, the sleeve drawn over the watch, the bowl.
+- **The shock at the clothes.** Tian kneels and feels the cloth between two fingers, tries a clasp, lets go, gets up and looks for the road. Lan's hand stops over the watch and then shuts on it.
+- **`wake`.** A plank bed with straw and a quilt instead of the door on trestles and its strap hinges. Eli wears the son's coat, and the sleeve really comes down over a lit dial.
+- **Hands.** Sleeves are gathered on the mesh, once for each dress (`people/v25/tailor.gd`), so no forearm ends in a jagged edge and no cuff has a ragged tip. Eli's hands rest on the quilt and the cuff. Lan's palm is whole in the picture and on the cloth of the vest (`first_light` found it 6 cm short of the old point under it).
+- **Let down.** Whoever is choked or knocked out near the player sinks and goes slack: head to one side, an arm loose. The recorded falls end stiff and are kept for people far away.
+- **The crash of `act3` (signal 11, `tests/game_act3.gd:125`).** The test held on to Sand, the horse, by a variable. In the raid four robbers can kill a horse that stands at a cart; a dead one is cleared away once the player is 70 m off (`riding._stand_again`), and the next `sand.alive()` was a call on freed memory. Without a debugger Godot does not check that: a script error on the Mac, signal 11 on Linux. Whether she dies depends on single frames. The code before this branch does the same when the raid begins one frame later, so nothing in the fallen, the tumble or the riding caused it; this branch only shifted the frames. The game itself asks first everywhere it was looked for. The test now asks first too, keeps the horse alive as it keeps the player alive, and rides every pass from a clear start instead of straight on until a wall stops him.
+- **Tests.** `tests/game_body.gd`, "Taken away in the middle of a fall": riders and men on foot, killed and knocked out, freed at eight stages of the fall with their horses before, between or after them; the player's own horse dead under him and cleared away; the world begun again while they fall. `tests/game_first_light.gd`: every close view has its shot, lasts over a second and has its thing in the picture.
+- **Left.** The web of cloth under the raised arm of the master of the Inner Court is the model: in `dress_master` the hanging sleeve and the side of the trunk are one piece of cloth between 0.86 and 1.06 m. An edge there of 6 to 9 cm is pulled to 26 to 58 cm with the arm at 120 degrees, whatever the weights. It needs the sleeve cut free (`people/make/refit.gd` is the place).
+
+## 2026-12-31 — The fallen, their weapons, and hands in the opening
+
+On `t3/fix-the-fallen-guard-floating-sword`, from `38d3f37`. The owner reported a sword hanging in the air when the guard of the Inner Court goes down, that he could not be searched, that he lay awkwardly, and hands "messed up" in the opening.
+
+- **The hanging sword (`people/person.gd`).** What hangs on a body was placed by `_place()`, and nobody called it while a body tumbled, nor after its last pose. The scabbard stayed where he had stood, 1.0 m from the hip on the level and 4.2 m over an edge, with the sheathed sword drawn in it although the sword had already fallen from his hand. It is placed every frame of the fall and once at the end, and lies along the leg (`_lay_sheath`). `_shed` remembers that the blade is out: one weapon, never two.
+- **What is dropped** came to rest at the height of his feet. `_comes_to_lie` lays each kind of thing (table `LIES`) on the ground that is there: level, steps, by a wall, under an edge. `bereft()` takes it away when it is looted.
+- **Search (`game/people/bodies.gd`, `game/player/reach.gd`).** Distance and reach were measured to the origin of the walker, which a recorded fall leaves up to 0.85 m from the trunk. They are now measured to the nearest point between head and feet, worked out once for whoever lies still, and the origin goes to the body. He kneels at the nearer side.
+- **How they lie (`people/tumble.gd`, `game/people/walker.gd`).** Everybody uses the fitted radii, so no head or hand sinks. Recorded falls know only level ground: with steps, an edge or a wall in the way (`rough`) a let-down body tumbles instead. Step edges hold up trunk and limbs between the joints, arms stay off the face and out of the trunk, a cloak falls along the back, and nobody falls through the feet of whoever let go of him. Whoever is let down sinks the nearest way that has level ground (`way_down`) and goes slack at full length (`Tumble.slack`) instead of folding into a heap with the robe standing up. Hips and knees of anybody open again once he is down, thighs do not go far back past the hip, legs do not do the splits, and a robe's hem does not stand up with a shin. Nobody stays sitting propped on his own knees (`_topple`), and the skull as drawn is kept over the step under it. No work is done for people who lie still.
+- **Hands in the opening (`game/sets/hands.gd`, new; `first_light.gd`).** Three causes: a uniform's tight sleeve hung from the arm like a silk one, which bared a stump of wrist; all of a hand's roll went into the wrist, which wrung the skin; and hands were set at points near a thing with every finger bent alike. The arm, wrist and each finger are now worked out from the thing held, for any length of arm and of shot. Auntie Zhou's sleeves are pushed up like Lan's, clear of the bowl. `Squad.hold` shares the roll with the forearm too (`last_call.gd` uses it).
+- **Tests.** `tests/game_body.gd`, "The fallen": the master of the Inner Court, a guard, a captain and a crossbowman, on the level and on steps, killed, knocked out, finished and choked. Tools for looking: `tests/fallen_views.gd`, `tests/hand_views.gd` (both draw off screen).
+- **Verified.** `body` 96 held, 0 did not (four kinds of guard, eight falls). Looked at in Metal: the master of the Inner Court in his court, finished, knocked out and choked, before and after; guards, captains, crossbowmen, a noble and a monk among level ground, steps, a wall and an edge; every shot of `storm`, `found` and `wake` with a hand in it at .12, .5 and .9 of its length. Not run here, for GitHub: `first_light`, `eli`, `fight`, `flow`, `social`, `watch`, `palace`, `ghost`, `street`, `brawls`.
+- **Left.** The robe of the master of the Inner Court pulls into a web of cloth, on some falls a thin spike, under a raised right arm. It did before this change too: probably the side panel of the mesh is weighted to the arm. The stiff front panel of a captain's armour can lie a little off his legs on steps. `storm` 12 still shows orange stitching on the belt; its story text is changing elsewhere.
+
+## 2026-12-31 — Story files kept in their own layout
+
+`missions.json`, `confidences.json` and the border `gossip.json` had been written out again in another layout with the opening rewrite. They are back in the original one with the same content (compared as parsed data), so that the eleven changed texts can be read and merged.
+
 ## 2026-12-31 — New faces for Eli's squad
 
 The owner chose who plays the squad: Owens p011, Pike p045, Captain Dolan p013, Vega lucia; Eli keeps `lead`. They are private Atum performers, installed on the Mac as ignored files by `sh tools/play_cast.sh --squad`; without them the game shows the faces it ships with. How it works is in `docs/ATUM_V32.md`, "The squad's faces".
@@ -1118,3 +1234,73 @@ Not there: fists against townspeople, and wounds that show.
   The lens stayed on its authored path with clear sightlines to the subjects in both maps.
 - Removed the ambiguous group reference in Jin Luo's fieldbook outcome while keeping the six salt guilds.
   All 40 story files parsed and the runtime text scan passed. The five voiced sequences kept their timings.
+
+### Opening script rewrite, strange-clothes wonder, and silent opening voices
+
+- **What:** Rewrote `storm`, `found`, and `wake` in `game/story/cutscenes.json` and updated every downstream story,
+  legacy, regional, and doc reference (`papers.json`, `missions.json`, `talks.json`, `banter.json`, `confidences.json`,
+  `visits.json`, `endings.json`, `epilogue.json`, `episodes.json`, `*_legacy.json`, `places/border/story/gossip.json`,
+  `places/capital/story/cutscenes.json`, `docs/STORY.md`).
+  - `found` and `wake` now center on the Tians' genuine shock at Eli's impossible synthetic cloth, clasps, helmet, zipper,
+    and glowing wrist-light, with zero "army boots" or "deserter" recognition.
+  - Removed all kitchen-door carrying, hinge-prying, hammer, door-mark, and frost-on-door beats across the campaign;
+    Tian and Lan haul Eli home in the farm's handcart, and `four_bowls/door` is now fixing the sticking front-door latch
+    with Fen's spare iron catch (paying off `ledge`).
+  - Replaced Pike's orange thread/belt/knife motif everywhere with one consistent token: Pike's sand-jammed steel carabiner
+    holding his truck key and sister's house key, planted in `storm` (`pliers`/`house_key`/`jammed`) and paid off in
+    `found_here`, `torn_webbing`, `pike_found`, `talks.json` (`pike`), and `end_act_4_pike`.
+  - Silenced synthetic speech in the opening by removing only the 43 synthetic opening voice `.ogg`/`.ogg.import` pairs
+    from `game/sets/lines/` (keeping all 12 SFX/ambient beds and all 25 Act V `home_*`/`ford_*` clips intact) and adding
+    an existence guard in `game/sets/first_light.gd` `say()` so real recordings dropped in later play automatically.
+  - Reset opening spoken shot lengths to comfortable reading pace (14–16 chars/s, >= 1.6 s speech + breath) and
+    regenerated 30 fps text-driven lip-sync tracks in `game/story/performances.json`.
+  - Added `docs/OPENING_VOICE_SHEET.md` (all 47 opening lines + 12 SFX upgrade notes) and
+    `tools/install_opening_voices.py` (ffmpeg Vorbis converter with loudness normalization, timing/lip-sync updater, and `--check`).
+- **Why:** Fulfill the owner's long-standing story revisions (lost across branches and previously blocked by treating the
+  synthetic opening audio as locked) while keeping real-voice drop-in frictionless.
+- **How verified:** `first_light` (630/0), `story` with new live-story canon guard (49/0), `traveller` (86/0), `acts`
+  (120/0), `act3` (65/0), `act4` (134/0), `python3 tools/check_episodes.py` (6/6 OK), `python3 tools/install_opening_voices.py --check`
+  (0/47 installed, 47 missing reported cleanly) plus a temporary ffmpeg conversion smoke test, and repo-wide grep audits.
+  Remaining suites (`endings`, `campaign`, `border`, `palace`, `saves`) deferred for GitHub CI per coordinator instruction.
+
+### Act V synthetic voices silenced & unified voice sheet/installer
+
+- **What:** Silenced all 25 Act V synthetic speech clips (`17` `ford_*.ogg` + `8` `home_*.ogg` and their `.ogg.import`
+  sidecars, `50` files total) in `game/sets/lines/`, keeping all `12` SFX/ambient beds (`bowl`, `buckle`, `crossing`,
+  `diesel`, `fall`, `field`, `halt`, `hum`, `keys`, `radio`, `rustle`, `toll`) untouched.
+  - Added the same existence guard in `game/sets/last_call.gd` `say()` as `game/sets/first_light.gd`, so real Act V
+    recordings dropped into `game/sets/lines/` play automatically without code changes.
+  - Audited all 25 Act V lines (`last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`) for canon fit
+    with the new opening (no old beats remained), updated their shot durations in place in `game/story/cutscenes.json`,
+    `game/story/endings.json`, and `game/story/episodes.json` (14–15 chars/s, >= 1.6 s speech + breath, no JSON
+    re-serialisation), and updated their 25 lip-sync entries in place in `game/story/performances.json`.
+  - Extended `docs/OPENING_VOICE_SHEET.md` and `tools/install_opening_voices.py` to cover all 72 spoken lines (47 opening
+    + 25 Act V) with consistent character voice direction and in-place JSON duration updates.
+  - Audited the full repo for any other synthetic speech: `sound/town.bin` holds 86 real Mozilla Common Voice (CC0)
+    Mandarin clips + Freesound crowd ambience; `game/cues.gd` `_stand_in("voice")` is only a fallback when `town.bin`
+    is absent; `game/sets/field_radio.gd` is static noise only. Zero synthetic TTS speech remains anywhere.
+  - Updated `tests/game_traveller.gd` and `tests/game_palace.gd` to verify silent playback, timings, and lip-sync when
+    Act V `.ogg` files are absent (and real clip lengths once installed).
+- **Why:** Eliminate the remaining synthetic TTS voice lines in Act V so the whole game follows one consistent
+  silent-until-recorded rule and one voice sheet/installer.
+- **How verified:** `first_light` (630/0), `traveller` (94/0, 1872 frames, 8 spoken lines), `python3 tools/check_episodes.py`
+  (6/6 OK), `python3 tools/install_opening_voices.py --check` (0/72 installed, 72 missing across all 7 scenes), and
+  zero remaining references to deleted `ford_*`/`home_*` `.ogg` files. Remaining suites deferred to GitHub CI.
+
+### Plain-words editorial pass & character intro cards (`feat/plain-words`)
+
+- **What:**
+  - Added `game/story/cards.json` with 60 spoiler-free character intro cards (age and <= 4-word first-meeting role) covering every named character across all scenes, talks, and missions, matching exact speaker display names.
+  - Plain-words pass on core story JSONs (`papers.json`, `cutscenes.json`, `endings.json`, `epilogue.json`, `tales.json`, `episodes.json`, `court.json`, `goods.json`), replacing millet->rice, police watch->guards, carabiner->key clip, Observer->Sniper, and archaic/army jargon while leaving all 7 voiced scenes untouched.
+  - Plain-words pass on talks and social JSONs (`talks.json`, `confidences.json`, `regards.json`, `banter.json`, `gossip.json`, `remarks.json`, `calls.json`, `encounters.json`, `questions.json`, `visits.json`, `scenes.json`), including renaming `Watchman Bao` to `Guard Bao` and syncing Old Tian's age (`68`) in `scenes.json`.
+  - Plain-words pass on missions, fieldbook, options, lessons, places, and all five legacy JSONs (`missions.json`, `fieldbook.json`, `options.json`, `lessons.json`, `ford_legacy.json`, `river_legacy.json`, `frontier_legacy.json`, `capital_legacy.json`, `palace_legacy.json`, `places/*/place.json`, `places/*/story/*.json`), keeping all 7 voiced scenes (including `palace_legacy.json:end_weather_stay`) untouched.
+  - Plain-words pass on player-visible strings in GDScript (`game/`, `ui/`), `docs/STORY.md`, `docs/UI_COPY.md`, `docs/GAME.md`, and `tests/game_story.gd`; regenerated `game/story/mimed.json` via `uv run tools/install_opening_voices.py --words`.
+  - Refined `game/story/cards.json` (64 spoiler-free cards including the 4 named stable keepers) and updated `tests/game_campaign.gd` (`"Your granary"` -> `"Your grain store"`) to match the updated dialogue choice.
+- **Why:** Make every character's identity immediately readable on first appearance and replace cryptic historical/military wording across the entire game with plain spoken English.
+- **How verified:**
+  - Structural & ID diff against base `3e9871f` with all visible strings blanked: 0 ID, key, fact, or condition changes across all 36 modified JSON files (687 text entries updated), plus `game/story/cards.json` (64 cards) and regenerated `game/story/mimed.json` (52 lines via `uv run tools/install_opening_voices.py --words`).
+  - All 7 voiced scenes (`storm`, `found`, `wake`, `last_carrier`, `five_seconds` in `game/story/cutscenes.json`, and `end_weather_home`, `end_weather_stay` in `game/story/endings.json`, plus `palace_legacy.json:end_weather_stay`) verified identical to `3e9871f`.
+  - Remaining visible `millet` / `watch` / `watchman` / `carabiner` audit across all JSON files: 0 unintended hits (only untouched voiced scenes, wristwatch references, plain-English `keep watch` / `watcher`, and the verb `watch`).
+  - `python3 tools/check_episodes.py`: 6/6 OK.
+  - Headless Godot suites (`export GODOT=~/.local/bin/veil-godot`): `story` 49/0, `campaign` pass (0 failures / 0 script errors), `guide` 67/0, `hub` 61/0, `endings` 9/0, `fieldbook` 486/0 (53 actions / 68 topics), `lipsync` 492/0 (including all 58 mimed squad lines).
+- **Review:** the coordinator read all 455 changed phrases; one leftover "granary" in `missions.json` is now "grain store".

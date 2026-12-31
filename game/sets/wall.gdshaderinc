@@ -13,24 +13,23 @@ uniform vec3 air : source_color = vec3(.80, .58, .39);
 
 // The nearest of the balls of dust round a point: x is 1 at its middle, 0 at
 // the crease; yz is its analytical gradient so slope needs no extra loops.
+// They run into each other softly: with sharp creases it is a heap of stones.
 vec3 ball_g(vec2 p) {
 	vec2 cell = floor(p);
-	float best = 9.;
-	vec2 best_d = vec2(0.);
+	float all = 0.;
+	vec2 way = vec2(0.);
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 at = cell + vec2(float(x), float(y));
 			vec2 mid = at + .5 + .42 * (vec2(chance(at + .5), chance(at + 71.5)) * 2. - 1.);
 			vec2 d = p - mid;
-			float d2 = dot(d, d);
-			if (d2 < best) {
-				best = d2;
-				best_d = d;
-			}
+			float share = exp(-7.5 * dot(d, d));
+			all += share;
+			way += d * share;
 		}
 	}
-	float k = best * 1.15;
-	return vec3(1. - clamp(k, 0., 1.), k < 1. ? -2.3 * best_d : vec2(0.));
+	float k = max(0., -log(max(all, 1e-5)) / 7.5 + .06) * 1.15;
+	return vec3(1. - min(k, 1.), k < 1. ? -2.3 * way / max(all, 1e-5) : vec2(0.));
 }
 
 // Heads upon heads, each half the size of the one it grows from.

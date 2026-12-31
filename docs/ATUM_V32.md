@@ -51,7 +51,8 @@ before need no new fit:
   which Godot cannot store. The face went grey and glossy as the mouth opened.
   This one is for every performer.
 * `_clear_mouth`: the fit kept two of the lower teeth, which stood alone in the
-  open mouth. The squad has none.
+  open mouth. The squad has none, and neither do `lead` and the shipped faces
+  that stand in for it: `fit_market_actor` takes them out of those too.
 * `SKIN`: Owens's plain neck, ears and hands were lighter than his painted face.
 
 Veil's combs were cut for a narrower head. `headwear.gd:crown(.., low)` brings
