@@ -114,6 +114,8 @@ const LOOK := {
 const SILK := Color("8a2a21")
 const SILK_INK := Color("f4e0b8")
 const FOOT := 104.0
+## Stands in a ledger cell where goods go from one place to another.
+const ARROW := "→"
 
 ## How far down it has been read, in points, and how far there is to go.
 var top := 0.0
@@ -491,8 +493,8 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 			need = width(str(_v.columns[i]), s * 0.85, BOLD)
 			for part: String in str(_v.columns[i]).split(" "): word = maxf(word, width(part, s * 0.85, BOLD))
 		for r: Dictionary in rows: if i < r.get("cells", []).size():
-			need = maxf(need, minf(width(str(r.cells[i]), s), wide * 0.45))
-			for part: String in str(r.cells[i]).split(" "): word = maxf(word, width(part, s))
+			need = maxf(need, minf(width(_room(str(r.cells[i])), s), wide * 0.45))
+			for part: String in _room(str(r.cells[i])).split(" "): word = maxf(word, width(part, s))
 		least.append(word + 27.0)
 		w.append(maxf(need, word) + 27.0)
 		sum += w[i]
@@ -519,18 +521,18 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 	for r: Dictionary in rows:
 		var cells: Array = r.get("cells", [])
 		var h := 0.0
-		for i in cells.size(): h = maxf(h, passage_high(str(cells[i]), w[i] - 22.0, s))
+		for i in cells.size(): h = maxf(h, passage_high(_room(str(cells[i])), w[i] - 22.0, s))
 		h += 16.0
 		if on:
 			var x := 0.0
 			for i in cells.size():
 				var said := str(cells[i])
-				var alone := width(said, s)
+				var alone := width(_room(said), s)
 				var from := at + Vector2(x + (maxf(12.0, w[i] - 12.0 - alone) if sums[i] else 12.0), y + 8.0)
 				_cell(at + Vector2(x, y + 8.0), said, w[i], s, Color(ink, 0.72) if r.get("struck", false) else ink, SANS, sums[i])
 				if r.get("struck", false) and said != "":
 					var line := SANS.get_height(pt(s))
-					for l in maxi(1, roundi(passage_high(said, w[i] - 22.0, s) / line)): _scratch(from + Vector2(-5, line * (l + 0.55)), minf(alone, w[i] - 22.0) + 10.0, k * 31 + i * 7 + l)
+					for l in maxi(1, roundi(passage_high(_room(said), w[i] - 22.0, s) / line)): _scratch(from + Vector2(-5, line * (l + 0.55)), minf(alone, w[i] - 22.0) + 10.0, k * 31 + i * 7 + l)
 				x += w[i]
 			if r.get("mark", false):
 				var m := at + Vector2(full - 15.0, y + h * 0.5 - 1.0)
@@ -549,8 +551,39 @@ func _table(at: Vector2, wide: float, s: float, on: bool) -> float:
 
 ## What stands in one box of a table, twelve in from the line it keeps to.
 func _cell(at: Vector2, s: String, wide: float, size_: float, c: Color, font: Font, right: bool) -> void:
-	if not right: passage(at + Vector2(12, 0), s, wide - 22.0, size_, c, font)
+	if ARROW in s: _arrowed(at + Vector2(10 if right else 12, 0), s, wide - 22.0, size_, c, font, right)
+	elif not right: passage(at + Vector2(12, 0), s, wide - 22.0, size_, c, font)
 	else: draw_multiline_string(font, at + Vector2(10, font.get_ascent(pt(size_))), s, HORIZONTAL_ALIGNMENT_RIGHT, wide - 22.0, pt(size_), -1, c)
+
+
+## What a cell is measured as: its arrow takes the room of a long dash.
+func _room(s: String) -> String:
+	return s.replace(ARROW, "—")
+
+
+## A cell with an arrow in it. The fonts have none, and in a browser there is
+## no other font to borrow one from, so the clerk's arrow is drawn in ink.
+func _arrowed(at: Vector2, s: String, wide: float, size_: float, c: Color, font: Font, right: bool) -> void:
+	var em := float(pt(size_))
+	var lines := TextParagraph.new()
+	lines.width = wide
+	lines.alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+	var parts := s.split(ARROW)
+	for i in parts.size():
+		if i: lines.add_object(i, Vector2(width("—", size_, font), em * 0.5))
+		lines.add_string(parts[i], font, pt(size_))
+	lines.draw(get_canvas_item(), at, c)
+	var shaper := TextServerManager.get_primary_interface()
+	var y := 0.0
+	for l in lines.get_line_count():
+		var from := at + Vector2(wide - lines.get_line_width(l) if right else 0.0, y + lines.get_line_ascent(l) - em * 0.31)
+		for key: Variant in lines.get_line_objects(l):
+			var box := shaper.shaped_text_get_object_rect(lines.get_line_rid(l), key)
+			var tail := from + Vector2(box.position.x + em * 0.07, 0)
+			var tip := from + Vector2(box.end.x - em * 0.07, 0)
+			draw_line(tail, tip, c, em * 0.075, true)
+			draw_polyline(PackedVector2Array([tip + Vector2(-em * 0.24, -em * 0.17), tip, tip + Vector2(-em * 0.24, em * 0.17)]), c, em * 0.075, true)
+		y += lines.get_line_size(l).y
 
 
 ## The rest of the page is ruled and nothing has been entered. Returns where

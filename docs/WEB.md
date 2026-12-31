@@ -502,3 +502,96 @@ The hair measurement covered seven uncached builds per practice partner.
 The Mac's Metal compiler drove load above 200 before the first capture.
 The rendered native test was stopped, so only headless CPU and memory
 are reported for native.
+
+### Review of the study, 1 January 2027
+
+A second pass on the same machine repeated what one run could not settle.
+Each heavy job ran alone under a lock; the load of other projects is given
+because it moved the numbers. Raw reports, pictures and the disposable
+tools are under `/Volumes/My Book/veil-web-work/review`; the method and the
+full tables are in `graphics-cost.md` there.
+
+**Finishing moves after reload**, four alternating pairs, `--practice --runs 1
+--combat-sec 12`, load 4.3 to 7.8:
+
+| | Before, median (range) | After, median (range) |
+| --- | ---: | ---: |
+| FPS | 42.74 (33.31 to 43.47) | 45.90 (43.21 to 47.09) |
+| p95 ms | 38.9 (31.4 to 51.9) | 30.65 (30.0 to 31.4) |
+| Worst ms | 315.1 (189.2 to 528.3) | 154.85 (140.5 to 330.0) |
+| Entry ms | 848.5 (540 to 2,198) | 620 (568 to 798) |
+
+The single run in the table above (p95 30.3 → 39.6 ms) was noise. The change
+does not make combat hitch more.
+
+**Farmhouse**, four alternating pairs, `--campaign --runs 0`, no profiler,
+load 4.0 to 7.4. This sample is the first ten seconds after the film:
+
+| | Before, median (range) | After, median (range) |
+| --- | ---: | ---: |
+| FPS | 90.9 (90.2 to 92.7) | 69.3 (56.3 to 86.1) |
+| p95 ms | 19.9 (19.2 to 20.0) | 21.1 (20.0 to 21.9) |
+| Worst ms | 235.3 (188.3 to 319.9) | 201.2 (180.0 to 261.9) |
+
+The worst frame did not get longer (the 690 ms was one run). The frame rate
+does not settle the question: the screen is 100 Hz and a farmhouse frame
+costs about 9 ms without vsync, so each frame shows as 10 or 20 ms and the
+share of each follows the machine's load. A fifth pair gave the opposite
+order (before 72.7 then 68.4, after 81.6 then 91.8 FPS in the first ten and
+next twenty seconds, load 7.9 and 18.3). In the steady room the new build
+ran at 99 FPS with vsync, and switching only the lamp shadow pass off and on
+twelve times each gave 10.07 against 10.09 ms a frame. Without vsync that
+pass (201 to 380 draws, 1.5 to 3.0 M triangles into 128 × 128 maps) cost
+0.15 ms median (−0.03 to 0.96, n=4). The same three large meshes are in all
+twelve cube faces because they surround the lamps; no draw was found that
+could go without changing the picture, and none is worth removing on this
+chip.
+
+**Correction.** The profile line "1280x720: 257 draws, 387 triangles" is not
+the interface. GLES blends shapes and skins with transform feedback before
+the first viewport of a frame is set, so the profiler files those passes
+under the window size. In the practice ring 190 to 276 of those draws are
+blend-shape and skinning passes; the interface is 37.
+
+**Where a frame goes** (after build, vsync off, one kind of draw switched
+off at a time, each sample between two untouched ones; "saves" is an upper
+bound for removing the pass):
+
+| Scene, untouched frame | Blend shapes and skinning | Main pass | Sun shadow | Lamp shadows | Glow, tone map, copies, interface |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Finishing moves, 18.3 ms (12.0 to 27.8) | 5.1 ms, of which 4.3 is blend shapes | 8.6 | 0.9 | none | not measured |
+| Two fighters standing, 15.3 ms (15.1 to 16.1) | 4.7 to 4.9 | 7.5 to 7.8 | 1.1 to 1.7 | none | 0.3 to 0.5 each |
+| Farmhouse, 9.15 ms (8.3 to 17.3) | 2.0 | 3.1 | 0.8 | 0.15 | 0.0 to 0.3 each |
+
+The page's own thread used 7.1 to 7.7 ms of a combat frame. A quarter of the
+pixels took 2.9 ms off the standing frame; MSAA 2× cost nothing measurable.
+The night market sample is weak (the disposable save ends in an arrest):
+28 to 37 ms a frame with 12 to 18 ms on the page's thread, main pass about
+15 ms. The largest change that keeps the picture is to bake the figure and
+face shapes that never change into the near meshes (at most 4.3 ms of a
+combat frame); it is not in this branch.
+
+**Pictures.** 697 pictures of the untouched new build, one every 0.35 s
+through 85 s of Finishing moves, 88 s up and down the market street at dusk
+and one walk indoors, were searched for white, black or flat frames: none.
+In the contact sheets hair, hats and headcloths stay on every head, also on
+people struck, falling and lying. The white screen and the floating hair seen
+in a Chrome window during this review were the probe switching the main pass
+or the skinning off, not the game.
+
+### Characters the fonts lack
+
+A desktop borrows a character missing from the three fonts in `fonts/` from
+the system. A browser has nothing to borrow from and draws an empty box.
+Neither "−" (U+2212) nor any arrow is in them. Shown text uses "–" (U+2013)
+for minus, the key hints say "then", and the arrow in a ledger cell is drawn
+with ink (`ui/artifact.gd`, `_arrowed`). The seal characters were always
+drawn by strokes (`ui/ink.gd`, `GLYPHS`) and show in a browser as on a desktop.
+`sh tests/check.sh glyphs` reads every string in the scripts, scenes and tables
+and fails on a character that one of the fonts lacks.
+
+The page rebuilt with this change, beside the build before it in one lock
+hold (load 6.0): Finishing moves after reload 45.16 FPS, p95 30.8 ms, worst
+209.2 ms against 44.92, 30.7 and 180.1. Its campaign route: film 50.08 FPS,
+farmhouse 82.91 FPS with p95 20.1 ms, map 100 FPS, no error in the log, and
+the map shows "–" on the zoom button and in its help line.

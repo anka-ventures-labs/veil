@@ -850,11 +850,11 @@ func _draw() -> void:
 			draw_rect(Rect2(f.position.x, 0, f.size.x, f.position.y + 86.), Color("101d23"))
 			hub_header(f, false)
 		if not phone_hub(): draw_rect(Rect2(f.position.x, f.end.y - 55, f.size.x, size.y - f.end.y + 55), Color("101d23"))
-	var help := ["Drag to move     Click to mark     + / −   Zoom     /   Search", "Enter   Track     1–4   Choose a way", "Enter   Track     Left / Right   Targets", "Left / Right   People", "Enter   Read paper", "Left / Right   Sections     /   Search"][leaf] as String
+	var help := ["Drag to move     Click to mark     + / –   Zoom     /   Search", "Enter   Track     1–4   Choose a way", "Enter   Track     Left / Right   Targets", "Left / Right   People", "Enter   Read paper", "Left / Right   Sections     /   Search"][leaf] as String
 	if Controls.pad: help = "A   Select     B   Back"
 	elif Controls.touch: help = "Tap to choose     Swipe to scroll"
 	if leaf == 0:
-		help = "Stick   Pan    LT / RT   Zoom    X   Search    D-pad   Browse    L3   List    R3   Mark    A   Go" if Controls.pad else "WASD   Pan     + / −   Zoom     /   Search     Tab   List     L   Legend     Space   Mark     Delete   Clear"
+		help = "Stick   Pan    LT / RT   Zoom    X   Search    D-pad   Browse    L3   List    R3   Mark    A   Go" if Controls.pad else "WASD   Pan     + / –   Zoom     /   Search     Tab   List     L   Legend     Space   Mark     Delete   Clear"
 	if leaf == 1: help = "Left / Right   Status     Enter   Track     Space   Show on map     1–4   Choose a way"
 	if leaf in [1, 2] and Controls.pad: help = "A   Track     X   Show on map     Left / Right   Browse" + ("     Y   Next way" if leaf == 1 else "")
 	elif leaf in [1, 2] and Controls.touch: help = "Tap a name for details"
@@ -911,7 +911,7 @@ func _city(f: Rect2) -> void:
 	if filter in [0, 1]: _wards(c, s, orig)
 	_write_names(c)
 	txt(Vector2(c.end.x - h - gutter - 40, o.y + h * .62), "N", 21, PAPER, BOLD, 1, true)
-	for i in 2: _chip(_zooms[i][0], "+" if not i else "−")
+	for i in 2: _chip(_zooms[i][0], "+" if not i else "–")
 	if _road.has_area(): _chip(_road, "Travel" if touch else ("Travel   Y" if Controls.pad else "Travel   T"), true)
 	if _clear.has_area(): _chip(_clear, "Clear marker")
 	_chip(_legend_button, "Legend", legend_open)
