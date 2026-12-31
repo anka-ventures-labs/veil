@@ -25,8 +25,13 @@ var zoom := 1.0
 var middle := Vector2.ZERO
 
 var _places: Array[Dictionary] = []
+var _backdrop := Node2D.new()
+var _clip := ColorRect.new()
+var _ground := Node2D.new()
+var _discovery := -1
+var _search := LineEdit.new()
 var _boxes: Array[Rect2] = []
-var _tabs: Array[Rect2] = []
+
 var _papers: Array = []
 ## [box, mission, way] of the choices on the page of a mission.
 var _ways: Array = []
@@ -35,6 +40,39 @@ var seeking := false
 var words := ""
 var pick := 0
 var _finds: Array = []
+const FILTERS := ["All", "Places", "People", "Missions", "Services", "Field"]
+var panel_open := true
+var legend_open := false
+var _panel := Rect2()
+var _panel_button := Rect2()
+var _legend_button := Rect2()
+var _label_boxes: Array[Rect2] = []
+var _last_me := Vector2.INF
+var _detail_x := INF
+var _detail_top := 0.
+var _detail_max := 0.
+var _detail_key := ""
+var scroll_axis := 0.
+var filter := 0
+var _catalog: Array = []
+var _contacts := {}
+var _filters: Array[Rect2] = []
+var _clear := Rect2()
+var _first := 0
+var _key_boxes: Array[Rect2] = []
+var _letter := 0
+var _zoom_goal := 0.
+var _anchor := Vector2.ZERO
+var _pan_keys := {}
+var _stick_pan := Vector2.ZERO
+var _trigger := Vector2.ZERO
+var _return_leaf := -1
+var _show_box := Rect2()
+var _switch_box := Rect2()
+var _mission_tabs: Array[Rect2] = []
+var _section := 0
+var _portrait: SubViewport
+const SECTIONS := ["All", "Active", "Available", "Done"]
 var _find_boxes: Array[Rect2] = []
 var _go_box := Rect2()
 var _seek_box := Rect2()
@@ -55,7 +93,6 @@ var _draw_middle := Vector2.INF
 var _draw_seeking := false
 var _draw_words := ""
 var _draw_pick := -1
-var _draw_blink := false
 var _draw_size := Vector2.ZERO
 var _draw_pad := false
 var _draw_tracked := ""
@@ -70,10 +107,66 @@ var _taken: Array[Rect2] = []
 
 
 func _ready() -> void:
+	_backdrop.show_behind_parent = true
+	_backdrop.draw.connect(_draw_backdrop)
+	add_child(_backdrop)
+	_clip.show_behind_parent = true
+	_clip.clip_contents = true
+	_clip.color = Color("18242a")
+	_clip.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_clip)
+	_clip.add_child(_ground)
+	_ground.draw.connect(_draw_ground)
+	_clip.hide()
+	_search.hide()
+	_search.max_length = 36
+	_search.virtual_keyboard_enabled = false
+	_search.theme = Theme.new()
+	_search.theme.default_font = BOLD
+	_search.theme.default_font_size = 18
+	_search.add_theme_color_override("font_color", PAPER)
+	_search.add_theme_color_override("caret_color", GOLD)
+	_search.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	_search.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_search.text_changed.connect(_query)
+	_search.text_submitted.connect(func(_text: String) -> void: _go_to(pick))
+	_search.gui_input.connect(_search_key)
+	add_child(_search)
 	art.game = game
 	art.hide()
 	add_child(art)
 	set_process(visible)
+
+
+func _query(text: String) -> void:
+	words = text
+	pick = 0
+	_look_up()
+
+
+func _search_key(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_UP, KEY_DOWN, KEY_ESCAPE]:
+		typed(e)
+		_search.accept_event()
+
+
+func _draw_backdrop() -> void:
+	_backdrop.draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
+	_backdrop.draw_rect(_frame(), Color("101d23"))
+
+
+# Geometry is recorded once per city/discovery state. While panning
+# the renderer only changes the transform of this clipped canvas item.
+func _draw_ground() -> void:
+	for a: Dictionary in game.world.plan.areas:
+		if not HUE.has(a.kind): continue
+		var r := Rect2(a.box[0], a.box[1], a.box[2] - a.box[0], a.box[3] - a.box[1])
+		var at_ := r.get_center()
+		var known := state_known(game.world.district(Vector3(at_.x, 0, at_.y)))
+		_ground.draw_rect(r, Color(HUE[a.kind], 1. if known or a.kind == "water" else .35))
+	for building: Dictionary in _places:
+		if state_known(building.ward): _ground.draw_colored_polygon(building.pts, building.hue)
+		else: _ground.draw_polyline(building.pts, building.hue_dim, -1.)
 
 
 func _notification(what: int) -> void:
@@ -83,23 +176,37 @@ func _notification(what: int) -> void:
 			_dirty = true
 			queue_redraw()
 	elif what == NOTIFICATION_RESIZED:
+		_backdrop.queue_redraw()
 		_dirty = true
 		if visible: queue_redraw()
+
+
+func reset_view() -> void:
+	_section = 0
+	_of = ""
+	filter = 0
+	_return_leaf = -1
 
 
 func open() -> void:
 	at = 0
 	top = 0
-	# The town, or all the land where the player is out in it.
-	var me: Vector3 = game.player.global_position
-	var chart: Dictionary = game.world.site.chart
-	var out: bool = chart.has("wide") and not game.zones.inside(chart.town, me)
-	zoom = chart.wide[2] if out else chart.zoom
-	middle = Vector2(chart.wide[0], chart.wide[1]) if out else Vector2(chart.middle[0], chart.middle[1])
+	_backdrop.queue_redraw()
 	if _of != game.world.site.id:
+		_last_me = Vector2.INF
 		_of = game.world.site.id
+		_discovery = -1
 		_places.clear()
-	if _places.is_empty():
+	if leaf == 0:
+		var me: Vector3 = game.player.global_position
+		var here := Vector2(me.x, me.z)
+		if _last_me == Vector2.INF or _last_me.distance_to(here) > 3.:
+			middle = here
+			zoom = 3.65
+			_last_me = here
+			panel_open = true
+			filter = 0
+	if leaf in [0, 1] and _places.is_empty():
 		var chart_walls: Array = game.world.site.chart.get("walls", [])
 		var chart_great: Array = game.world.site.chart.get("great", [])
 		for b: Dictionary in game.world.plan.buildings:
@@ -121,16 +228,36 @@ func open() -> void:
 			var is_great: bool = p.kind in ["hall_yamen", "hall_temple", "pagoda", "hall_throne", "library", "barracks", "mansion", "market_tower", "palace_gate", "city_gate"] or p.kind in chart_great
 			var hue := Color("8d9089") if is_wall else (Color("a5543c") if is_great else Color("6d6a5f"))
 			_places.append({"pts": pts, "ward": game.world.district(p.at), "wall": is_wall, "great": is_great, "hue": hue, "hue_dim": Color(hue, 0.28)})
-	game.guide.look()
+	if leaf == 0: game.guide.look()
 	_enter_leaf()
 
 
 func _enter_leaf() -> void:
+	_detail_key = ""
+	scroll_axis = 0.
+	_zoom_goal = 0.
+	_stick_pan = Vector2.ZERO
+	_trigger = Vector2.ZERO
+	_pan_keys.clear()
+	_return_leaf = -1
 	seeking = false
+	if leaf == 0:
+		legend_open = false
+		var discovery: int = game.state.found.hash()
+		if discovery != _discovery:
+			_discovery = discovery
+			_ground.queue_redraw()
+		_catalog = index()
+		_contacts.clear()
+		for row: Array in _catalog:
+			if row[3] == 2 and not business(row[4], row[0]).is_empty(): _contacts[row[4]] = row
+		seek(false)
 	_down = Vector2.INF
 	_boxes.clear()
 	_ways.clear()
 	_go_box = Rect2()
+	_show_box = Rect2()
+	_switch_box = Rect2()
 	game.lessons.notes.view(leaf)
 	if leaf == Manual.PAGE:
 		if not field: field = preload("res://ui/lesson_page.gd").new(self)
@@ -143,14 +270,25 @@ func _enter_leaf() -> void:
 	queue_redraw()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not visible: return
-	var blink := seeking and leaf == 0 and (int(Time.get_ticks_msec() / 500) % 2 == 0)
+	if scroll_axis: scroll_detail(scroll_axis * dt * 540.)
+	if leaf == 0:
+		var dir := _stick_pan
+		for key: int in _pan_keys: dir += _pan_keys[key]
+		if not dir.is_zero_approx(): _pan(-dir.limit_length() * dt * 530.)
+		if not _trigger.is_zero_approx(): _zoom_at(exp((_trigger.y - _trigger.x) * dt * 1.8), _chart().get_center())
+		if _zoom_goal > 0.:
+			var next := lerpf(zoom, _zoom_goal, 1. - exp(-dt * 21.))
+			if absf(next - _zoom_goal) < .002:
+				next = _zoom_goal
+				_zoom_goal = 0.
+			_zoom_at(next / zoom, _anchor)
 	var tracked: String = game.state.tracked
 	var fsec: int = field.section if (leaf == Manual.PAGE and field != null) else -1
 	var fq: String = field.query if (leaf == Manual.PAGE and field != null) else ""
 	var ftyping: bool = field.typing if (leaf == Manual.PAGE and field != null) else false
-	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or zoom != _draw_zoom or middle != _draw_middle or seeking != _draw_seeking or words != _draw_words or pick != _draw_pick or blink != _draw_blink or size != _draw_size or Controls.pad != _draw_pad or tracked != _draw_tracked or fsec != _draw_fsec or fq != _draw_fq or ftyping != _draw_ftyping:
+	if _dirty or leaf != _draw_leaf or at != _draw_at or top != _draw_top or zoom != _draw_zoom or middle != _draw_middle or seeking != _draw_seeking or words != _draw_words or pick != _draw_pick or size != _draw_size or Controls.pad != _draw_pad or tracked != _draw_tracked or fsec != _draw_fsec or fq != _draw_fq or ftyping != _draw_ftyping:
 		_dirty = false
 		_draw_leaf = leaf
 		_draw_at = at
@@ -160,7 +298,6 @@ func _process(_dt: float) -> void:
 		_draw_seeking = seeking
 		_draw_words = words
 		_draw_pick = pick
-		_draw_blink = blink
 		_draw_size = size
 		_draw_pad = Controls.pad
 		_draw_tracked = tracked
@@ -171,27 +308,47 @@ func _process(_dt: float) -> void:
 
 
 func _count() -> int:
-	if leaf == Manual.PAGE: return maxi(1,field.rows.size())
-	return [maxi(1, _ids().size()), maxi(1, _journal().size()), maxi(1, _friends().size()), maxi(1, game.acts.targets().size()), maxi(1, game.state.papers.size())][leaf]
+	match leaf:
+		0: return maxi(1, _finds.size())
+		1: return maxi(1, _journal().size())
+		2: return maxi(1, _friends().size())
+		3: return maxi(1, game.acts.targets().size())
+		4: return maxi(1, game.state.papers.size())
+		_: return maxi(1, field.rows.size())
 
 
 func move(way: Vector2i) -> void:
-	if leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
-	elif leaf == 0 and zoom > 1.0 and Controls.pad: _pan(Vector2(way) * -24.0)
+	if keyboard():
+		_letter = posmod(_letter + way.x + way.y * 10, 30)
+		_dirty = true
+	elif leaf == 0:
+		panel_open = true
+		legend_open = false
+		_dirty = true
+		if way.x: set_filter(posmod(filter + way.x, FILTERS.size()))
+		else: pick = clampi(pick + way.y, 0, maxi(0, _finds.size() - 1))
+	elif leaf == Manual.PAGE and way.x != 0: field.select(posmod(field.section+way.x,Manual.GROUPS.size()))
 	elif way.y != 0: at = posmod(at + way.y, _count())
-	elif way.x != 0: turn_leaf(way.x)
+	elif way.x != 0 and leaf == 1: section(posmod(_section + way.x, SECTIONS.size()))
+	elif way.x != 0 and leaf in [2, 3]: game.open_book(5 - leaf)
+	elif way.x != 0: game.ui.cycle(way.x)
 	game.cues.play("focus")
 
 
 func turn_leaf(way: int) -> void:
-	leaf = posmod(leaf + way, LEAVES.size())
-	at = 0
-	top = 0
-	_enter_leaf()
+	game.open_book(posmod(leaf + way, LEAVES.size()))
 	game.cues.play("paper")
 
 
 func choose() -> void:
+	if keyboard():
+		_type_letter(_letter)
+		return
+	if leaf == 0:
+		if legend_open: toggle_legend()
+		elif not panel_open: mark_centre()
+		else: _go_to(pick)
+		return
 	if leaf == Manual.PAGE:
 		field.choose()
 		return
@@ -213,7 +370,7 @@ func choose() -> void:
 			game.reading = _papers[at]
 			game.open("read")
 		return
-	var all: Array = _ids() if leaf == 0 else game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
+	var all: Array = game.acts.targets().map(func(n: Dictionary) -> String: return n.id)
 	if at >= all.size(): return
 	var id: String = all[at]
 	# He only stands where his mission puts him: to track him is to follow that.
@@ -240,63 +397,123 @@ func number(i: int) -> void:
 		var rows := _journal()
 		if at < rows.size() and i < game.missions.options(rows[at].id).size(): _take_way(rows[at].id, game.missions.options(rows[at].id)[i].id)
 		return
-	if i < _count(): at = i
+	if leaf == 0 and i < FILTERS.size(): set_filter(i)
+	elif i < _count(): at = i
 
 
 func back() -> void:
 	if leaf == Manual.PAGE and field.cancel(): return
-	if seeking:
-		seeking = false
+	if leaf == 0 and legend_open:
+		toggle_legend()
+		return
+	if leaf == 0 and (seeking or words != ""):
+		seek(false)
+		return
+	if leaf == 0 and _return_leaf >= 0:
+		game.open_book(_return_leaf)
+		return
+	if leaf == 3:
+		game.open_book(2)
 		return
 	game.open("")
 
 
 # ------------------------------------------------------------------- finding
 
-## Everything that has a name a player could look for: [name, kind, place].
+## Snapshot only what the campaign has disclosed. Rebuild on entry,
+## never for each letter or frame of a pan.
 func index() -> Array:
 	var out: Array = []
-	var put := func(name_: String, kind: String, at_: Variant) -> void:
-		if at_ is Vector3: out.append([name_, kind, at_])
+	var found: Dictionary = game.state.found
+	var put := func(label: String, kind: String, at_: Variant, group := 4, id := "") -> void:
+		if at_ is Vector3: out.append([label, kind, at_, group, id])
 	for row: Array in PLACES if game.world.site.chart.names.is_empty() else game.world.site.chart.names:
 		var p: Dictionary = game.world.place(row[1])
-		if not p.is_empty(): put.call(row[0], "place", p.at)
-	for d: Dictionary in game.world.plan.districts: put.call(d.name, "district", Vector3((d.box[0] + d.box[2]) * 0.5, 0, (d.box[1] + d.box[3]) * 0.5))
-	for m: Dictionary in game.marks.of("perch"): put.call(m.name, "sniper spot", m.at)
-	for n: Dictionary in game.story.court:
-		var who: Node3D = game.court.who(n.id)
-		if who and who.up() and not who.gone_away: put.call(n.name, n.office, who.global_position)
+		if p.is_empty(): continue
+		if found.has("place " + row[1]) or (row[1] not in game.LEARN_PLACES and found.has(game.world.district(p.at))):
+			put.call(row[0], "place", p.at, 1)
+	var districts := {}
+	for d: Dictionary in game.world.plan.districts:
+		if not found.has(d.name) or districts.has(d.name): continue
+		districts[d.name] = true
+		put.call(d.name, "district", Vector3((d.box[0] + d.box[2]) * .5, 0, (d.box[1] + d.box[3]) * .5), 1)
+	for m: Dictionary in game.marks.of("perch"):
+		if found.has("perch " + str(m.id)): put.call(m.name, "lookout", m.at, 1)
 	for f: Dictionary in _friends():
-		var who: Node3D = game.court.who(f.id)
-		if who and who.up() and not who.gone_away: put.call(f.name, "person", who.global_position)
-	for t: Dictionary in game.marks.of("trader").slice(0, 1): put.call(game.world.site.trader.get_slice(",", 0), "trader", t.at)
-	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Lookout tower ladder"], ["hide", "Hiding place: hay"], ["barrel", "Hiding place: barrel"], ["drum", "War drum"]]:
-		var near: Array = game.marks.of(kind[0]).duplicate()
-		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_to(game.player.global_position) < b.at.distance_to(game.player.global_position))
-		for i in mini(3, near.size()): put.call(kind[1], "nearest" if i == 0 else "", near[i].at)
-	for y: Dictionary in game.riding.stables(): if y.found: put.call(y.name, "stable", y.at)
+		if f.id != "self" and _can_go_to(f.id): put.call(f.name, "person", game.court.who(f.id).global_position, 2, f.id)
+	for n: Dictionary in game.acts.known():
+		if game.state.know("seen." + n.id) and _can_go_to(n.id):
+			put.call(n.name, n.office, game.court.who(n.id).global_position, 2, n.id)
+	if _city_spots():
+		for t: Dictionary in game.marks.of("trader").slice(0, 1): put.call(game.world.site.trader.get_slice(",", 0), "trader", t.at)
+	for kind: Array in [["notice", "Notice board"], ["hideout", "Shelter"], ["ladder", "Ladder"], ["hide", "Hay"], ["barrel", "Barrel"], ["drum", "War drum"]]:
+		var marks: Array = game.marks.of(kind[0])
+		for i in marks.size():
+			if found.has("%s %d" % [kind[0], i]): put.call(kind[1], "hiding place" if kind[0] in ["hide", "barrel"] else "field", marks[i].at, 5 if kind[0] in ["hide", "barrel", "ladder", "drum"] else 1)
+	for y: Dictionary in game.riding.stables():
+		if y.found: put.call(y.name, "stable", y.at)
 	if game.riding.fav(): put.call(game.riding.fav().title, "your horse", game.riding.fav().global_position)
-	for i: int in game.state.stashes: put.call("Safehouse", "yours", game.chests.rows[i].at)
-	if game.healing.su_closet_open():
-		var closet: Variant = game.healing.su_closet_at()
-		if closet != null: put.call("Su Yin's safehouse", "hide · sleep · stash", closet)
-	if game.healing.tea_at() != null: put.call("Teahouse", "tea · energy", game.healing.tea_at())
-	if game.healing.inn_at() != null: put.call("Inn", "sleep · food", game.healing.inn_at())
-	if game.healing.food_store_at() != null: put.call("Food store", "food · health", game.healing.food_store_at())
+	for i: int in game.state.stashes:
+		if i < game.chests.rows.size(): put.call("Safehouse", "yours", game.chests.rows[i].at)
+	if game.healing.su_closet_open(): put.call("Su Yin's safehouse", "hide · sleep · stash", game.healing.su_closet_at())
+	if _services_known():
+		put.call("Teahouse", "tea · energy", game.healing.tea_at())
+		put.call("Inn", "sleep · food", game.healing.inn_at())
+		put.call("Food store", "food · health", game.healing.food_store_at())
 	if game.state.base >= 0: put.call("Hideout", "yours", game.home_at())
 	for s: Dictionary in game.travel.stops() if game.travel.anywhere() else []: put.call(s.name, "travel", s.at)
 	for r: Dictionary in game.missions.under_way():
+		if game.missions.shut(r.id): continue
 		if r.id == "weather" and game.missions.two_roads():
 			for opt: Dictionary in game.missions.options("weather"):
-				put.call(opt.name, "mission", game.find(opt.steps[0].mark))
+				put.call(opt.name, "mission", game.find(opt.steps[0].mark), 3)
 			continue
-		var to: Variant = game.find(game.missions.now(r.id).get("mark", {}))
-		put.call(r.title, "mission", to)
+		put.call(r.title, "mission", game.find(game.missions.now(r.id).get("mark", {})), 3, r.id)
 	return out
+
+
+func _services_known() -> bool:
+	if _city_spots() or game.zones.inside(game.world.site.inside, game.player.global_position, 18.): return true
+	for d: Dictionary in game.world.plan.districts:
+		if d.name != "Outside the walls" and game.state.found.has(d.name): return true
+	return false
+
+
+func toggle_panel() -> void:
+	panel_open = not panel_open
+	legend_open = false
+	seek(false)
+
+
+func toggle_legend() -> void:
+	legend_open = not legend_open
+	_dirty = true
+
+
+func panel_at(p: Vector2) -> bool:
+	return _panel.has_point(p) or _panel_button.has_point(p) or _legend_button.has_point(p) or keyboard()
+
+
+func set_filter(i: int) -> void:
+	panel_open = true
+	legend_open = false
+	filter = i
+	pick = 0
+	_look_up()
+	_dirty = true
 
 
 func seek(on := true) -> void:
 	seeking = on
+	if on:
+		panel_open = true
+		legend_open = false
+	_search.text = ""
+	_stick_pan = Vector2.ZERO
+	_trigger = Vector2.ZERO
+	if not on: _search.hide()
+	_pan_keys.clear()
+	_dirty = true
 	words = ""
 	pick = 0
 	_look_up()
@@ -305,20 +522,55 @@ func seek(on := true) -> void:
 func _look_up() -> void:
 	var ask := words.to_lower().strip_edges()
 	var me: Vector3 = game.player.global_position
-	_finds = index().filter(func(r: Array) -> bool: return ask == "" or ask in r[0].to_lower() or ask in r[1].to_lower())
-	_finds.sort_custom(func(a: Array, b: Array) -> bool:
-		var x: bool = a[0].to_lower().begins_with(ask)
-		var y: bool = b[0].to_lower().begins_with(ask)
-		return a[2].distance_to(me) < b[2].distance_to(me) if x == y or ask == "" else x)
+	var tracked: String = game.missions.followed().get("id", "")
+	var best := {}
+	var rank := {}
+	for row: Array in _catalog:
+		if filter and filter != row[3]: continue
+		var title: String = row[0].to_lower()
+		if ask == "" and row[3] == 5 and filter != 5: continue
+		if ask != "" and ask not in title and ask not in row[1].to_lower(): continue
+		var distance: float = row[2].distance_to(me)
+		var priority := 6
+		match row[3]:
+			3: priority = 0 if row[4] == tracked else 1
+			2: priority = 2 if _contacts.has(row[4]) else 6
+			4: priority = 4 if row[1] == "travel" else 3
+			1: priority = 5
+		if ask != "": priority = 0 if title.begins_with(ask) else 1
+		var score := priority * 100000. + distance
+		if rank.has(title) and rank[title] <= score: continue
+		best[title] = row
+		rank[title] = score
+	_finds = best.values()
+	_finds.sort_custom(func(a: Array, b: Array) -> bool: return rank[a[0].to_lower()] < rank[b[0].to_lower()])
 	pick = clampi(pick, 0, maxi(0, _finds.size() - 1))
 
 
 ## Letters while the map is searched. Returns whether the key was for that.
 func typed(e: InputEventKey) -> bool:
+	if leaf in [1, 2] and (e.physical_keycode == KEY_SPACE or e.keycode == KEY_SPACE):
+		show_on_map()
+		return true
 	if leaf == Manual.PAGE: return field.key(e)
 	if leaf != 0: return false
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	if not seeking:
+		if key in [KEY_W, KEY_A, KEY_S, KEY_D]:
+			_pan_keys[key] = {KEY_W: Vector2.UP, KEY_S: Vector2.DOWN, KEY_A: Vector2.LEFT, KEY_D: Vector2.RIGHT}[key]
+			return true
+		if key == KEY_TAB:
+			if not e.echo: toggle_panel()
+			return true
+		if key == KEY_L:
+			if not e.echo: toggle_legend()
+			return true
+		if key == KEY_SPACE:
+			mark_centre()
+			return true
+		if key == KEY_DELETE:
+			clear_pin()
+			return true
 		if key == KEY_T and game.travel.anywhere():
 			game.open("places")
 			return true
@@ -326,14 +578,14 @@ func typed(e: InputEventKey) -> bool:
 			seek()
 			return true
 		if key in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
-			_zoom_at(1.25, _chart().get_center())
+			scroll_zoom(1.25, _chart().get_center())
 			return true
 		if key in [KEY_MINUS, KEY_KP_SUBTRACT]:
-			_zoom_at(0.8, _chart().get_center())
+			scroll_zoom(0.8, _chart().get_center())
 			return true
 		return false
 	match key:
-		KEY_ESCAPE: seeking = false
+		KEY_ESCAPE: seek(false)
 		KEY_ENTER, KEY_KP_ENTER: _go_to(pick)
 		KEY_UP: pick = maxi(0, pick - 1)
 		KEY_DOWN: pick = mini(maxi(0, _finds.size() - 1), pick + 1)
@@ -352,13 +604,41 @@ func typed(e: InputEventKey) -> bool:
 func _go_to(i: int) -> void:
 	if i < 0 or i >= _finds.size(): return
 	var to: Vector3 = _finds[i][2]
-	middle = Vector2(to.x, to.z)
-	zoom = maxf(zoom, 2.2)
-	seeking = false
+	jump(to)
+	seek(false)
+	panel_open = false
+	if _finds[i][4] != "":
+		if _finds[i][3] == 2: game.state.tracked = _finds[i][4]
+		else: _track(_finds[i][4])
+		game.guide.look()
+		return
 	if not game.state.tracked.begins_with("@") or game.guide.target().is_empty() or Vector2(game.guide.target().at.x - to.x, game.guide.target().at.z - to.z).length() > 3.0:
 		game.state.tracked = ""
 		game.guide.pin(to.x, to.z)
 	game.cues.play("choose")
+
+
+func jump(to: Vector3) -> void:
+	middle = Vector2(to.x, to.z)
+	_zoom_goal = 0.
+	zoom = maxf(zoom, 3.65)
+	_dirty = true
+
+
+func mark_centre() -> void:
+	game.guide.pin(middle.x, middle.y)
+	_dirty = true
+
+
+func clear_pin() -> void:
+	game.state.tracked = ""
+	game.guide.look()
+	_dirty = true
+
+
+func scroll_zoom(by: float, on: Vector2) -> void:
+	_anchor = on
+	_zoom_goal = clampf((_zoom_goal if _zoom_goal > 0. else zoom) * by, .34, 6.)
 
 
 func _zoom_at(by: float, on: Vector2) -> void:
@@ -372,7 +652,9 @@ func _zoom_at(by: float, on: Vector2) -> void:
 
 ## Two fingers on a trackpad: together they move the map, apart they bring it nearer.
 func pinch(by: float, on: Vector2) -> void:
-	if leaf == 0: _zoom_at(by, on)
+	if leaf == 0:
+		_zoom_goal = 0.
+		_zoom_at(by, on)
 
 
 func swipe(by: Vector2) -> void:
@@ -380,9 +662,40 @@ func swipe(by: Vector2) -> void:
 	elif absf(by.y) > 0.35: at = clampi(at + int(signf(by.y)), 0, _count() - 1)
 
 
+func detail_at(p: Vector2) -> bool:
+	return _detail_max > 0. and p.x >= _detail_x
+
+
+func scroll_detail(by: float) -> void:
+	var next := clampf(_detail_top + by, 0., _detail_max)
+	if next != _detail_top:
+		_detail_top = next
+		_dirty = true
+
+
+func detail_start(id: String, p: Vector2) -> float:
+	if _detail_key != id:
+		_detail_key = id
+		_detail_top = 0.
+	_detail_x = p.x
+	return p.y - _detail_top
+
+
+func detail_end(y: float, bottom: float) -> void:
+	_detail_max = maxf(0., y + _detail_top - bottom)
+	if _detail_max > 0.:
+		var f := hub_frame()
+		var span := bottom - f.position.y - 120.
+		var bar := span * span / (span + _detail_max)
+		draw_rect(Rect2(f.end.x - 19, f.position.y + 120 + (span - bar) * _detail_top / _detail_max, 4, bar), GOLD)
+
+
 func wheel(way: int) -> void:
-	if seeking: pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
-	elif leaf == 0: _zoom_at(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
+	if not Controls.touch and detail_at(get_local_mouse_position()):
+		scroll_detail(way * 68.)
+		return
+	if leaf == 0 and panel_at(get_local_mouse_position()): pick = clampi(pick + way, 0, maxi(0, _finds.size() - 1))
+	elif leaf == 0: scroll_zoom(1.2 if way < 0 else 1.0 / 1.2, get_local_mouse_position() if _chart().has_point(get_local_mouse_position()) else _chart().get_center())
 	elif leaf == 4 and art.visible and art.get_rect().has_point(get_local_mouse_position()) and art.most > 0.0: art.scroll(way)
 	else: at = clampi(at + way, 0, _count() - 1)
 	_pan(Vector2.ZERO)
@@ -390,7 +703,7 @@ func wheel(way: int) -> void:
 
 func let_go() -> void:
 	# Pressed and let go in one place: a waypoint. Dragged: only the map moved.
-	if _down != Vector2.INF and _dragged < 7.0:
+	if leaf == 0 and _down != Vector2.INF and _dragged < 7.0:
 		var w := middle + (_down - _chart().get_center()) / _scale()
 		game.guide.pin(w.x, w.y)
 		_dirty = true
@@ -400,7 +713,7 @@ func let_go() -> void:
 
 
 func point(p: Vector2, by: Vector2, held: bool) -> void:
-	if held and leaf == 0 and _chart().has_point(p):
+	if held and leaf == 0 and _chart().has_point(p) and (_down != Vector2.INF or Controls.touch):
 		_dragged += by.length()
 		_pan(by)
 		return
@@ -415,13 +728,28 @@ func point(p: Vector2, by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
-	for i in _tabs.size():
-		if _tabs[i].has_point(p):
-			turn_leaf(i - leaf)
-			return
+	if keyboard():
+		for i in _key_boxes.size():
+			if _key_boxes[i].has_point(p):
+				_type_letter(i)
+				return
 	if leaf == Manual.PAGE:
 		field.click(p)
 		return
+	if _switch_box.has_point(p):
+		game.open_book(5 - leaf)
+		return
+	if _show_box.has_point(p):
+		show_on_map()
+		return
+	if leaf == 1:
+		for i in _mission_tabs.size():
+			if _mission_tabs[i].has_point(p):
+				section(i)
+				return
+		if _go_box.has_point(p):
+			choose()
+			return
 	if leaf == 2:
 		# One click shows somebody, the button leads there.
 		for i in _boxes.size(): if _boxes[i].has_point(p): at = i + top
@@ -429,19 +757,34 @@ func click(p: Vector2) -> void:
 		else: game.cues.play("focus")
 		return
 	if leaf == 0:
+		if _panel_button.has_point(p):
+			if legend_open: toggle_legend()
+			else: toggle_panel()
+			return
+		if _legend_button.has_point(p):
+			toggle_legend()
+			return
 		if _road.has_point(p):
 			game.open("places")
 			return
 		if _seek_box.has_point(p):
-			seek(not seeking)
+			seek(not seeking and words.is_empty())
 			return
-		if seeking: for i in _find_boxes.size():
-			if _find_boxes[i].has_point(p):
-				_go_to(i)
+		if _clear.has_point(p):
+			clear_pin()
+			return
+		for i in _filters.size():
+			if _filters[i].has_point(p):
+				set_filter(i)
 				return
+		for i in _find_boxes.size():
+			if _find_boxes[i].has_point(p):
+				_go_to(i + _first)
+				return
+		if panel_at(p): return
 		for z: Array in _zooms:
 			if z[0].has_point(p):
-				_zoom_at(z[1], _chart().get_center())
+				scroll_zoom(z[1], _chart().get_center())
 				return
 	if leaf == 1: for w: Array in _ways:
 		if w[0].has_point(p):
@@ -452,7 +795,7 @@ func click(p: Vector2) -> void:
 	for i in _boxes.size():
 		if _boxes[i].has_point(p):
 			at = i + top
-			choose()
+			if leaf != 1: choose()
 
 
 func _pan(by: Vector2) -> void:
@@ -474,39 +817,27 @@ func _ids() -> Array:
 # ------------------------------------------------------------------- drawing
 
 func _frame() -> Rect2:
-	var wide := minf(1240.0, size.x - 60)
-	var high := minf(740.0, size.y - 44)
-	return Rect2(((size - Vector2(wide, high)) * 0.5).round(), Vector2(wide, high))
+	return hub_frame()
 
 
 func _chart() -> Rect2:
 	var f := _frame()
-	var side := f.size.y - 154
-	return Rect2(f.position + Vector2(36, 94), Vector2(side, side))
+	return Rect2(0, 96 if phone_hub() else 80, size.x, size.y - (96 if phone_hub() else 130))
 
 
 func _scale() -> float:
-	return _chart().size.x / 366.0 * zoom
+	return _chart().size.y / 366.0 * zoom
 
 
 func _draw() -> void:
 	art.visible = leaf == 4 and not game.state.papers.is_empty()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.8))
 	var f := _frame()
-	draw_rect(f, Color("0c151b"))
-	draw_rect(Rect2(f.position, Vector2(f.size.x, 2)), GOLD)
-	_tabs.clear()
-	var x := f.position.x + 36
-	var sz := 24. if f.size.x > 1120 else 21.
-	for i in LEAVES.size():
-		var w := width(LEAVES[i], sz, SERIF)
-		txt(Vector2(x, f.position.y + 58), LEAVES[i], sz, PAPER if i == leaf else Color(PAPER, 0.42), SERIF)
-		if i == leaf: draw_line(Vector2(x, f.position.y + 72), Vector2(x + w, f.position.y + 72), GOLD, 2)
-		_tabs.append(Rect2(x - 8, f.position.y + 22, w + 16, 56))
-		x += w + 31
-	txt(Vector2(f.end.x - 36, f.position.y + 54), "Day %d    %s    %s" % [game.state.day, clock(game.state.hour), game.ward], 14, GOLD, BOLD, 2)
+	hub_header(f, false)
+	_clip.visible = leaf == 0
+	if leaf != 0 or not seeking or keyboard(): _search.hide()
 	_boxes.clear()
 	_ways.clear()
+	_detail_max = 0.
 	match leaf:
 		0: _city(f)
 		1: _journal_leaf(f)
@@ -514,14 +845,21 @@ func _draw() -> void:
 		3: _targets(f)
 		4: _paper_list(f)
 		Manual.PAGE: field.draw(f)
-	var words: String = ("LB, RB to turn the page     A to choose     B to close" + ("     Y  travel" if leaf == 0 and game.travel.anywhere() else "")) if Controls.pad else ["Q, E  other pages     Click  set a waypoint     Pinch, wheel or + -  zoom     Drag  move     /  search     Escape  close", "Q, E  other pages     Enter  track this mission     1 to 4  choose a way     Escape  close", "Q, E  other pages     Enter  show me the way     Escape  close"][mini(leaf, 2)]
-	if leaf == 4 and not Controls.pad: words = "Q, E  other pages     Enter  read selected paper     Escape  close"
-	if leaf == Manual.PAGE:
-		words = "LB, RB  pages     Left, right  sections     Up, down  lessons     B  back" if Controls.pad else "1–6  sections     Up, down  lessons     /  search     Q, E  pages     Escape  back"
-	if Controls.touch and not Controls.pad:
-		words = "Prev and Next turn pages     Tap to choose     Back to close"
-		if leaf == 0: words = "Drag to move     Tap to mark a waypoint     Prev and Next turn pages"
-		if leaf == Manual.PAGE: words = "Left and right change sections     Up and down select lessons     Back to close"
+	if _detail_max > 0.:
+		if _detail_top > 0.:
+			draw_rect(Rect2(f.position.x, 0, f.size.x, f.position.y + 86.), Color("101d23"))
+			hub_header(f, false)
+		if not phone_hub(): draw_rect(Rect2(f.position.x, f.end.y - 55, f.size.x, size.y - f.end.y + 55), Color("101d23"))
+	var help := ["Drag to move     Click to mark     + / −   Zoom     /   Search", "Enter   Track     1–4   Choose a way", "Enter   Track     Left / Right   Targets", "Left / Right   People", "Enter   Read paper", "Left / Right   Sections     /   Search"][leaf] as String
+	if Controls.pad: help = "A   Select     B   Back"
+	elif Controls.touch: help = "Tap to choose     Swipe to scroll"
+	if leaf == 0:
+		help = "Stick   Pan    LT / RT   Zoom    X   Search    D-pad   Browse    L3   List    R3   Mark    A   Go" if Controls.pad else "WASD   Pan     + / −   Zoom     /   Search     Tab   List     L   Legend     Space   Mark     Delete   Clear"
+	if leaf == 1: help = "Left / Right   Status     Enter   Track     Space   Show on map     1–4   Choose a way"
+	if leaf in [1, 2] and Controls.pad: help = "A   Track     X   Show on map     Left / Right   Browse" + ("     Y   Next way" if leaf == 1 else "")
+	elif leaf in [1, 2] and Controls.touch: help = "Tap a name for details"
+	elif leaf == 2: help = "Enter   Track     Space   Show on map     Left / Right   Targets"
+	if keyboard(): _draw_keys(f)
 	if game.lessons.notes.learning_book():
 		var n := Manual.position(game.state)
 		var tip := Manual.direction(game.state,true)
@@ -529,7 +867,7 @@ func _draw() -> void:
 		draw_rect(band,Color("263533"))
 		for i in 4: diamond(band.position+Vector2(20.+i*17.,21.),5.,JADE if i<n else PAPER,i<n)
 		rich(band.position+Vector2(99.,8.),tip,band.size.x-109.,15)
-	else: txt(Vector2(f.position.x + 36, f.end.y - 22), words, 13, MUTE, BOLD)
+	else: hub_foot(f, help)
 
 
 func _to(p: Vector2, c: Rect2) -> Vector2:
@@ -538,54 +876,117 @@ func _to(p: Vector2, c: Rect2) -> Vector2:
 
 func _city(f: Rect2) -> void:
 	var c := _chart()
-	draw_rect(c, Color("18242a"))
-	var state: RefCounted = game.state
-	var s := c.size.x / 366.0 * zoom
+	var s := _scale()
 	var orig := c.get_center() - middle * s
-	for a: Dictionary in game.world.plan.areas:
-		if not HUE.has(a.kind): continue
-		var known: bool = state.found.has(game.world.district(Vector3((a.box[0] + a.box[2]) * 0.5, 0, (a.box[1] + a.box[3]) * 0.5)))
-		var r := Rect2(orig + Vector2(a.box[0], a.box[1]) * s, Vector2(a.box[2] - a.box[0], a.box[3] - a.box[1]) * s).intersection(c)
-		if r.has_area(): draw_rect(r, Color(HUE[a.kind], 1.0 if known or a.kind == "water" else 0.35))
-	var pts := PackedVector2Array()
-	pts.resize(4)
-	for p: Dictionary in _places:
-		var src: PackedVector2Array = p.pts
-		var out := false
-		for k in 4:
-			var pt := orig + src[k] * s
-			if not c.has_point(pt):
-				out = true
-				break
-			pts[k] = pt
-		if out: continue
-		if state.found.has(p.ward): draw_colored_polygon(pts, p.hue)
-		else: draw_polyline(pts, p.hue_dim, 1.0)
+	_clip.position = c.position
+	_clip.size = c.size
+	_ground.position = orig - c.position
+	_ground.scale = Vector2.ONE * s
 	_names.clear()
-	_taken.assign([Rect2(c.end.x - 48, c.position.y + 6, 42, 80), Rect2(c.position + Vector2(6, 6), Vector2(24, 24))])
-	if game.travel.anywhere(): _taken.append(Rect2(c.end.x - 164, c.end.y - 50, 158, 44))
-	_marks(c, s, orig)
-	_wards(c, s, orig)
+	var touch := phone_hub()
+	var h := 94. if touch else 52.
+	var gutter := 24.
+	var wide := 658. if touch else 432.
+	var o := c.position + Vector2(gutter, gutter)
+	var max_y := c.end.y - gutter
+	_panel = Rect2(o, Vector2(wide, minf(max_y - o.y, h * 9.4))) if panel_open or legend_open else Rect2()
+	_panel_button = Rect2(o + Vector2(wide - h, 0), Vector2(h, h)) if panel_open else Rect2(o, Vector2(210, h))
+	_legend_button = Rect2(c.end.x - gutter - 174., max_y - h, 174., h)
+	_road = Rect2(_legend_button.position - Vector2(188, 0), Vector2(176, h)) if game.travel.anywhere() else Rect2()
+	_clear = Rect2(c.end.x - gutter - 260, max_y - h * 2 - 10, 260, h) if game.state.tracked != "" else Rect2()
+	_zooms = [[Rect2(c.end.x - h - gutter, o.y, h, h), 1.4], [Rect2(c.end.x - h - gutter, o.y + h + 8, h, h), 1. / 1.4]]
+	_taken.clear()
+	for rect: Rect2 in [_panel, _panel_button, _legend_button, _road, _clear, _zooms[0][0], _zooms[1][0], Rect2(c.get_center() - Vector2(18, 18), Vector2(36, 36))]:
+		if rect.has_area(): _taken.append(rect.grow(8))
+	_taken.append(Rect2(c.end.x - h - gutter - 80, o.y, 70, h))
+	if filter == 0: _marks(c, s, orig)
+	else:
+		for row: Array in _finds:
+			var q := orig + Vector2(row[2].x, row[2].z) * s
+			if c.grow(-10).has_point(q):
+				diamond(q, 6, JADE if filter == 2 else GOLD, true)
+				_sign(q, 7)
+				_name(2., q, row[0], 14, PAPER, BOLD)
+		_player_mark(c, s, orig)
+	if filter in [0, 1]: _wards(c, s, orig)
 	_write_names(c)
-	txt(c.position + Vector2(12, 24), "N", 15, PAPER, BOLD)
-	_zooms = [[Rect2(c.end.x - 44, c.position.y + 10, 34, 34), 1.4], [Rect2(c.end.x - 44, c.position.y + 48, 34, 34), 1.0 / 1.4]]
-	for i in 2:
-		var b: Rect2 = _zooms[i][0]
-		draw_rect(b, Color(INK, 0.9))
-		draw_rect(b, Color(PAPER, 0.4), false, 1.5)
-		txt(b.get_center() + Vector2(0, 8), "+-"[i], 24, PAPER, BOLD, 1)
-	_road = Rect2()
-	if game.travel.anywhere():
-		_road = Rect2(c.end.x - 160, c.end.y - 46, 150, 36)
-		draw_rect(_road, Color(GOLD, 0.95))
-		txt(_road.get_center() + Vector2(0, 6), "Travel   ( T )", 16, INK, BOLD, 1)
-	var right := Rect2(c.end.x + 34, c.position.y, f.end.x - c.end.x - 70, 38)
+	txt(Vector2(c.end.x - h - gutter - 40, o.y + h * .62), "N", 21, PAPER, BOLD, 1, true)
+	for i in 2: _chip(_zooms[i][0], "+" if not i else "−")
+	if _road.has_area(): _chip(_road, "Travel" if touch else ("Travel   Y" if Controls.pad else "Travel   T"), true)
+	if _clear.has_area(): _chip(_clear, "Clear marker")
+	_chip(_legend_button, "Legend", legend_open)
+	if middle.distance_to(Vector2(game.player.global_position.x, game.player.global_position.z)) * s > 16.:
+		for dir: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			draw_line(c.get_center() + dir * 6, c.get_center() + dir * 14, PAPER, 2.)
+	_filters.clear()
+	_find_boxes.clear()
+	_seek_box = Rect2()
+	if _panel.has_area():
+		draw_rect(_panel.grow(4), Color("07121699"))
+		draw_rect(_panel, Color("0d1b21fa"))
+	if legend_open:
+		_search.hide()
+		txt(o + Vector2(24, h * .68), "Map symbols", 25, GOLD, SERIF)
+		_chip(Rect2(o.x + wide - h, o.y, h, h), "×")
+		_panel_button = Rect2(o.x + wide - h, o.y, h, h)
+		_legend(o + Vector2(32, h + 32), wide - 54.)
+		return
+	_chip(_panel_button, "×" if panel_open else "Search map")
+	if not panel_open: return
+	var right := Rect2(o, Vector2(wide - h - 6., h))
 	_seek_box = right
-	draw_rect(right, Color(1, 1, 1, 0.13 if seeking else 0.07))
-	draw_rect(right, GOLD if seeking else Color(PAPER, 0.25), false, 1.5)
-	txt(right.position + Vector2(14, 25), (words + ("|" if fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else "")) if seeking else "Search the map    ( / )", 16, PAPER if seeking else MUTE, BOLD)
-	if seeking: _found(right.position + Vector2(0, 46), right.size.x, c.end.y)
-	else: _choices(right.position + Vector2(0, 50), right.size.x)
+	draw_rect(right, Color("27383d"))
+	draw_rect(right, GOLD if seeking else RULE, false, 1.5)
+	var label := words + ("|" if seeking else "") if seeking or words != "" else ("Search the map" if touch else "Search the map     " + ("X" if Controls.pad else "/"))
+	if seeking and not keyboard():
+		_search.position = right.position + Vector2(14, 0)
+		_search.size = right.size - Vector2(28, 0)
+		if _search.text != words:
+			_search.text = words
+			_search.caret_column = words.length()
+		if not _search.visible:
+			_search.show()
+			_search.grab_focus()
+	else:
+		while label.length() > 1 and width(label, 18, BOLD) > right.size.x - 28: label = label.substr(1)
+		txt(right.position + Vector2(20, h * .5 + pt(18) * .35), label, 18, PAPER if seeking else MUTE, BOLD)
+	for i in FILTERS.size():
+		var step := (wide - 24.) / 3.
+		var box := Rect2(o + Vector2(12 + step * (i % 3), h + 12 + floori(i / 3.) * (h + 5)), Vector2(step - 5, h))
+		_filters.append(box)
+		_chip(box, FILTERS[i], filter == i)
+	_found(o + Vector2(12, 3 * h + 28), wide - 24., _panel.end.y - 6.)
+
+
+## Shared text entry on a controller or a touchscreen, including web builds
+## without a native soft keyboard. Hardware keyboards still use typed().
+func keyboard() -> bool:
+	return (Controls.pad or Controls.touch) and ((leaf == 0 and seeking) or (leaf == 5 and field and field.typing))
+
+
+func _type_letter(i: int) -> void:
+	var e := InputEventKey.new()
+	e.pressed = true
+	if i == 29: e.keycode = KEY_ENTER
+	elif i == 28: e.keycode = KEY_BACKSPACE
+	else: e.unicode = "ABCDEFGHIJKLMNOPQRSTUVWXYZ '" .unicode_at(i)
+	if i == 29 and leaf == 0: seeking = false
+	else: typed(e)
+	_dirty = true
+
+
+func _draw_keys(f: Rect2) -> void:
+	var d := 97. if phone_hub() else 68.
+	var o := Vector2(f.end.x - d * 10 - 32, f.get_center().y - d * 1.5)
+	_key_boxes.clear()
+	draw_rect(Rect2(o - Vector2(16, 16), Vector2(d * 10 + 32, d * 3 + 32)), INK)
+	for i in 30:
+		var box := Rect2(o + Vector2(i % 10 * d, i / 10 * d), Vector2(d - 5, d - 5))
+		_key_boxes.append(box)
+		var here := Controls.pad and i == _letter
+		draw_rect(box, GOLD if here else Color("30424a"))
+		var label: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i] if i < 26 else ["Space", "'", "Del", "OK"][i - 26]
+		txt(box.get_center() + Vector2(0, 7), label, 19 if i < 26 else 13, INK if here else PAPER, BOLD, 1)
 
 
 ## A name for something on the map. Lower numbers choose first; `spot` is how
@@ -607,7 +1008,7 @@ func _wards(c: Rect2, s: float, orig: Vector2) -> void:
 	var quiet: Array = game.world.site.chart.quiet
 	var most := {}
 	for d: Dictionary in game.world.plan.districts:
-		if d.name in quiet: continue
+		if d.name in quiet or not state_known(d.name): continue
 		var box := Rect2(orig + Vector2(d.box[0], d.box[1]) * s, Vector2(d.box[2] - d.box[0], d.box[3] - d.box[1]) * s)
 		var seen := box.intersection(c)
 		if seen.get_area() > most.get(d.name, {"seen": Rect2()}).seen.get_area(): most[d.name] = {"box": box, "seen": seen}
@@ -624,25 +1025,30 @@ func _wards(c: Rect2, s: float, orig: Vector2) -> void:
 func _write_names(c: Rect2) -> void:
 	_names.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank < b.rank)
 	var room := c.grow(-5)
+	_label_boxes.clear()
 	var said := {}
 	for n: Dictionary in _names:
 		if said.has(n.text): continue
 		var font: Font = n.font
-		var w := width(n.text, n.size, font)
-		var up := font.get_ascent(pt(n.size)) * 0.82
-		var high := up + 4.0
-		var spot: float = n.spot
+		if n.spot == 0. and zoom < 1.45: continue
+		var sz := maxf(n.size, 18. if n.spot > 0. else 21.)
+		var w := width(n.text, sz, font)
+		var up := font.get_ascent(pt(sz))
+		var high := up + font.get_descent(pt(sz))
+		var spot: float = n.spot + 10. if n.spot > 0 else 0.
 		var tries: Array[Vector2] = []
 		if spot <= 0.0: for dy: float in [0.0, high, -high, high * 2.0]: tries.append(Vector2(-w * 0.5, dy))
 		else: tries.assign([Vector2(spot, up * 0.5), Vector2(-spot - w, up * 0.5), Vector2(-w * 0.5, spot + up), Vector2(-w * 0.5, -spot - 3.0)])
 		for way: Vector2 in tries:
 			var from: Vector2 = n.at + way
 			if spot <= 0.0: from.x = clampf(from.x, room.position.x, maxf(room.position.x, room.end.x - w))
-			var box := Rect2(from - Vector2(2, up + 1), Vector2(w + 4, high + 2))
+			var box := Rect2(from - Vector2(8, up + 5), Vector2(w + 16, high + 10))
 			if not room.encloses(box) or _taken.any(func(b: Rect2) -> bool: return b.intersects(box)): continue
-			_taken.append(box)
+			_taken.append(box.grow(6))
+			_label_boxes.append(box)
 			said[n.text] = true
-			txt(from, n.text, n.size, n.ink, font, 0, true)
+			draw_rect(box.grow(-3), Color("091419c9"))
+			txt(from, n.text, sz, n.ink, font, 0, true)
 			break
 
 
@@ -650,19 +1056,30 @@ func _found(p: Vector2, wide: float, most: float) -> void:
 	_find_boxes.clear()
 	var me: Vector3 = game.player.global_position
 	if _finds.is_empty(): txt(p + Vector2(4, 24), "Nothing by that name.", 16, MUTE)
-	for i in _finds.size():
-		var box := Rect2(p + Vector2(0, i * 38), Vector2(wide, 34))
-		if box.end.y > most: break
+	var stride := 98. if phone_hub() else 58.
+	var count := maxi(1, int((most - p.y) / stride))
+	_first = clampi(pick - count + 1, 0, maxi(0, _finds.size() - count))
+	for i in range(_first, mini(_first + count, _finds.size())):
+		var box := Rect2(p + Vector2(0, (i - _first) * stride), Vector2(wide, stride - 5))
 		_find_boxes.append(box)
-		draw_rect(box, Color(GOLD, 0.92) if i == pick else Color(1, 1, 1, 0.05))
-		var ink := INK if i == pick else PAPER
-		txt(box.position + Vector2(12, 23), _finds[i][0], 16, ink, BOLD)
-		txt(Vector2(box.end.x - 10, box.position.y + 23), "%s%d m" % [_finds[i][1] + "   " if width(_finds[i][0], 16, BOLD) + width(_finds[i][1], 13, BOLD) < wide - 100 and _finds[i][1] != "" else "", roundi(_finds[i][2].distance_to(me))], 13, ink if i == pick else MUTE, BOLD, 2)
+		var row: Array = _finds[i]
+		draw_rect(box, Color("38453f") if i == pick else Color("192930"))
+		if i == pick: draw_rect(Rect2(box.position, Vector2(4, box.size.y)), GOLD)
+		var label: String = row[0]
+		var dist := ("nearest %d m" if row[3] == 5 else "%d m") % roundi(row[2].distance_to(me))
+		var color: Color = [PAPER, MUTE, JADE, GOLD, Color("9fd0e8"), MUTE][row[3]]
+		diamond(box.position + Vector2(25, box.size.y * .5), 7, color, row[3] == 3)
+		var line := box.get_center().y + pt(17) * .35
+		txt(Vector2(box.position.x + 47, line), fit_label(label, wide - 76 - width(dist, 15, BOLD), 17), 17, PAPER, BOLD)
+		txt(Vector2(box.end.x - 12, line), dist, 15, GOLD, BOLD, 2)
+	if _finds.size() > count:
+		var span := count * stride
+		draw_rect(Rect2(p.x + wide + 5, p.y + span * _first / _finds.size(), 3, span * count / _finds.size()), GOLD)
 
 
 func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 	if scale_ < 0.0:
-		scale_ = c.size.x / 366.0 * zoom
+		scale_ = c.size.y / 366.0 * zoom
 		orig = c.get_center() - middle * scale_
 	var state: RefCounted = game.state
 	var inner := c.grow(-4)
@@ -730,7 +1147,15 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			draw_circle(q, 10, Color("27735b") if is_trader else Color("ab3927"))
 			_sign(q, 10.0)
 			if state.tracked == ids[i]: draw_arc(q, 14, 0, TAU, 24, GOLD, 2.0, true)
-			txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
+			if not phone_hub(): txt(q + Vector2(0, 5), str(i + 1), 13, PAPER, BOLD, 1)
+	for id: String in _contacts:
+		var row: Array = _contacts[id]
+		var q := orig + Vector2(row[2].x, row[2].z) * scale_
+		if inner.has_point(q) and zoom >= 1.6:
+			draw_circle(q, 9., INK)
+			draw_circle(q, 6., JADE)
+			_sign(q, 9.)
+			_name(1., q, row[0], 17, JADE, BOLD, 13.)
 	for m: Dictionary in game.marks.of("perch"):
 		if state.found.has("perch " + str(m.id)):
 			var p: Vector3 = m.at
@@ -748,13 +1173,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 				draw_circle(q, 3, JADE)
 				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
 				_name(5.0, q, label, 12, PAPER, SANS, 8.0)
-	var in_town: bool = game.zones.inside(game.world.site.inside, game.player.global_position, 18.0)
-	var entered_city: bool = in_town or _city_spots() or game.missions.act() >= 2
-	if not entered_city:
-		for d: Dictionary in game.world.plan.districts:
-			if d.name != "Outside the walls" and state.found.has(d.name):
-				entered_city = true
-				break
+	var entered_city := _services_known()
 	var service_spots: Array = [
 		[game.healing.tea_at(), "Teahouse", "T", Color("e5be6b")],
 		[game.healing.inn_at(), "Inn", "I", Color("9fd0e8")],
@@ -829,6 +1248,10 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			diamond(q, 9, GOLD, true)
 			_sign(q, 10.0)
 			_name(0.0, q, to.name if to.name else "Mission", 14, GOLD, BOLD, 15.0)
+	_player_mark(c, scale_, orig)
+
+
+func _player_mark(c: Rect2, scale_: float, orig: Vector2) -> void:
 	var me: Vector3 = game.player.global_position
 	var q := orig + Vector2(me.x, me.z) * scale_
 	if c.has_point(q):
@@ -848,41 +1271,17 @@ func _row(i: int, box: Rect2, label: String, note: String, dead := false) -> voi
 	var base := box.position.y + box.size.y * 0.5 + pt(16) * 0.36
 	# A long name is written smaller rather than over what is beside it.
 	var room := box.size.x - 26.0 - (width(note, 13, BOLD) + 12.0 if note else 0.0)
-	var s := 16.0
-	while s > 11.0 and width(label, s, BOLD) > room: s -= 0.5
-	txt(Vector2(box.position.x + 14, base), label, s, INK if on else Color(PAPER, 0.45 if dead else 1.0), BOLD)
+	var s := 19.0
+	while s > 15.0 and width(label, s, BOLD) > room: s -= 0.5
+	txt(Vector2(box.position.x + 14, base), fit_label(label, room, s), s, INK if on else Color(PAPER, 0.45 if dead else 1.0), BOLD)
 	txt(Vector2(box.end.x - 12, base), note, 13, INK if on else GOLD, BOLD, 2)
-
-
-func _choices(p: Vector2, wide: float) -> void:
-	var ids := _ids()
-	var h := pt(16) + 18.0
-	var on: Array = game.acts.known()
-	var n := on.size()
-	for i in ids.size():
-		var name_: String = on[i].name if i < n else [game.world.site.trader, "Shelter site"][i - n]
-		var fate: String = game.state.fates.get(ids[i], "")
-		var note: String = fate if fate != "" else ("tracked" if game.state.tracked == ids[i] else (on[i].office if i < n else ""))
-		_row(i, Rect2(p.x, p.y + i * (h + 4), wide, h), "%d   %s" % [i + 1, name_], note, fate != "")
-	var y := p.y + ids.size() * (h + 4) + 16
-	var words := ""
-	if ids.is_empty():
-		words = "Click the map to place a waypoint. Follow the gold line for your current mission."
-	elif at < n:
-		words = "You have not seen this face yet. Find it through the scope and it will show here." if not game.state.know("seen." + ids[at]) else game.story.known(ids[at])[-1].text
-	elif at == n: words = game.world.site.trader_words
-	else: words = "A site to build on. For cover, use / and search for a barrel or hay."
-	# Whoever is at home in another place is not to be looked for here.
-	if at < n and game.court.who(ids[at]) == null and not game.state.fates.has(ids[at]): words = "Not here. In %s." % game.Places.row(game.Places.of(on[at])).name
-	y += maxf(passage(Vector2(p.x, y), words, wide, 16, PAPER) + 22.0, 62.0)
-	_legend(Vector2(p.x, y), wide)
 
 
 ## Every sign on the map as it is drawn there, in two columns.
 func _legend(p: Vector2, wide: float) -> void:
 	var rows := ["Mission", "Target", "Companion", "Trader", "Guard, alert", "Stable", "Travel stop", "Lookout", "Shelter / Safehouse", "Tea / Inn / Food", "Hiding place", "Chest", "War drum", "Ladder"]
 	var half := ceili(rows.size() * 0.5)
-	var step := pt(13) + 9.0
+	var step := 62. if phone_hub() else 46.
 	for i in rows.size():
 		var q := p + Vector2(8.0 + (wide * 0.5 if i >= half else 0.0), i % half * step + 6.0)
 		match i:
@@ -911,7 +1310,7 @@ func _legend(p: Vector2, wide: float) -> void:
 			11: draw_rect(Rect2(q - Vector2(4, 3.2), Vector2(8, 6.4)), GOLD)
 			12: draw_arc(q, 5, 0, TAU, 16, RED, 2.0, true)
 			13: draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), PAPER, false, 1.5)
-		txt(q + Vector2(16, 5), rows[i], 13, MUTE, BOLD)
+		txt(q + Vector2(21, 8), rows[i], 15, PAPER, BOLD)
 
 
 ## Act by Act, the one he is in first. In each: under way, the story before what
@@ -923,7 +1322,54 @@ func _journal() -> Array:
 	for n in range(game.acts.rows.size(), 0, -1):
 		out.append_array((rows_of(false) + rows_of(true)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
 		out.append_array(past.map(func(id: String) -> Dictionary: return game.missions.row(id)).filter(func(r: Dictionary) -> bool: return int(r.act) == n))
-	return out
+	if _section == 0: return out
+	return out.filter(func(row: Dictionary) -> bool: return _status_of(row.id) == _section)
+
+
+# The mission engine starts eligible work automatically. An untouched,
+# untracked first step is an offer. Never read forward into locked work.
+func _status_of(id: String) -> int:
+	if game.missions.done(id): return 3
+	if game.state.missions.at.get(id, 0) == 0 and id != game.missions.followed().get("id", ""): return 2
+	return 1
+
+
+func section(i: int) -> void:
+	_section = i
+	at = 0
+	top = 0
+	_dirty = true
+
+
+func next_way() -> void:
+	var rows := _journal()
+	if at >= rows.size(): return
+	var id: String = rows[at].id
+	var options: Array = game.missions.options(id)
+	if not options.is_empty(): number((options.find(game.missions.chosen(id)) + 1) % options.size())
+
+
+func show_on_map() -> void:
+	var from := leaf
+	var to: Variant
+	if leaf == 1:
+		var rows := _journal()
+		if at >= rows.size(): return
+		var id: String = rows[at].id
+		if not game.missions.doing(id) or game.missions.shut(id): return
+		to = game.find(game.missions.now(id).get("mark", {}))
+		if to != null: _track(id)
+	elif leaf == 2:
+		var people := _friends()
+		if at >= people.size() or not _can_go_to(people[at].id): return
+		game.state.tracked = people[at].id
+		to = game.court.who(people[at].id).global_position
+	if to == null: return
+	filter = 0
+	game.open_book(0)
+	jump(to)
+	panel_open = false
+	_return_leaf = from
 
 
 func rows_of(side: bool) -> Array:
@@ -934,7 +1380,7 @@ func rows_of(side: bool) -> Array:
 ## the end of it. The one that is chosen is always in view.
 func _list(rows: Array, o: Vector2, end: float, h: float) -> void:
 	var first: String = game.missions.followed().get("id", "")
-	var head := pt(17) + pt(13) + 42.0
+	var head := 0. if phone_hub() else pt(17) + pt(13) + 42.0
 	# As far down as it takes for the chosen one to be on the page.
 	while top > at: top -= 1
 	while top < at:
@@ -945,13 +1391,13 @@ func _list(rows: Array, o: Vector2, end: float, h: float) -> void:
 	var y := o.y
 	for i in range(top, rows.size()):
 		var r: Dictionary = rows[i]
-		if i == top or r.act != rows[i - 1].act:
+		if not phone_hub() and (i == top or r.act != rows[i - 1].act):
 			if y + head + h > end: return _more(rows.size() - i, o.x, end)
 			_act_head(int(r.act), Vector2(o.x, y + (0.0 if i == top else 8.0)), 390.0)
 			y += head
 		if y + h > end: return _more(rows.size() - i, o.x, end)
 		var done: bool = game.missions.done(r.id)
-		_row(i, Rect2(o.x, y, 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else ("side" if r.get("side", false) else ("last" if game.acts.final(r.id) else "main"))) + _hurry(r.id)), done)
+		_row(i, Rect2(o.x, y, 510 if phone_hub() else 390, h), r.title, "done" if done else (("TRACKED" if r.id == first else SECTIONS[_status_of(r.id)]) + _hurry(r.id)), done)
 		y += h + 4
 
 
@@ -983,86 +1429,132 @@ func _hurry(id: String) -> String:
 
 
 func _journal_leaf(f: Rect2) -> void:
-	var o := f.position + Vector2(36, 98)
+	var o := f.position + Vector2(36, 116)
 	var rows := _journal()
+	_mission_tabs.clear()
+	_go_box = Rect2()
+	_show_box = Rect2()
+	var tab_x := o.x
+	for i in SECTIONS.size():
+		var w: float = [98., 122., 166., 106.][i] if phone_hub() else 95.
+		var box := Rect2(tab_x, o.y, w, 94 if phone_hub() else 49)
+		tab_x += w + 5
+		_mission_tabs.append(box)
+		_chip(box, SECTIONS[i], i == _section)
 	if rows.is_empty():
-		passage(o, "No missions right now.", 520, 18, MUTE)
+		passage(o + Vector2(0, 74), "No missions here yet.", 390, 18, MUTE)
 		return
-	var h := pt(16) + 18.0
 	at = clampi(at, 0, rows.size() - 1)
-	_list(rows, o, f.end.y - 66, h)
-	var first: String = game.missions.followed().get("id", "")
+	_list(rows, o + Vector2(0, 104 if phone_hub() else 64), f.end.y - (48 if phone_hub() else 80), 94 if phone_hub() else pt(19) + 30.)
 	var row: Dictionary = rows[at]
-	var x := o.x + 432
+	var x := o.x + (556. if phone_hub() else 434.)
 	var wide := f.end.x - x - 40
-	txt(Vector2(x, o.y + 28), row.title, 32, PAPER, SERIF)
+	var y := detail_start(row.id, Vector2(x, o.y))
 	var a: Dictionary = game.acts.row(int(row.act))
-	txt(Vector2(x, o.y + 54), "%s: %s" % [a.name, a.title] + ("    The last mission of this Act" if game.acts.final(row.id) else ""), 14, GOLD, BOLD)
-	var y := o.y + 74
-	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 17, PAPER) + 14
-	if game.missions.doing(row.id):
+	var done: bool = game.missions.done(row.id)
+	var step: Dictionary = game.missions.now(row.id)
+	var to: Variant = null if done or game.missions.shut(row.id) else game.find(step.get("mark", {}))
+	txt(Vector2(x, y + 24), "%s   /   %s" % [a.name, a.title], 18, GOLD, BOLD)
+	y += 36.
+	y += passage(Vector2(x, y), row.title, wide, 40, PAPER, SERIF) + 8.
+	y += passage(Vector2(x, y), game.missions.said(row.why), wide, 19, MUTE) + 20.
+	var progress: int = row.steps.size() if done else int(game.state.missions.at.get(row.id, 0))
+	var first := 0 if done else maxi(0, progress - 2)
+	for i in range(first, progress):
+		var line: String = game.missions.said(row.steps[i].text)
+		draw_polyline(PackedVector2Array([Vector2(x, y + 13), Vector2(x + 7, y + 20), Vector2(x + 21, y + 4)]), JADE, 3., true)
+		y += rich(Vector2(x + 36, y), line, wide - 36., 18, MUTE) + 8.
+	if done:
+		y += passage(Vector2(x, y), "Completed", wide, 20, JADE, BOLD) + 14.
+	else:
 		for c: Array in game.missions.clock(row.id):
-			txt(Vector2(x, y + 14), c[0], 16, RED if c[1] else GOLD, BOLD)
-			y += 26
-		var to: Variant = game.find(game.missions.now(row.id).get("mark", {}))
+			y += passage(Vector2(x, y), c[0], wide, 18, RED if c[1] else GOLD, BOLD) + 6.
+		diamond(Vector2(x + 10, y + 17), 9, GOLD, true)
+		y += rich(Vector2(x + 36, y), game.missions.said(step.get("text", "")), wide - 36, 23) + 8
+		if step.get("help", "") != "":
+			y += rich(Vector2(x + 36, y), game.missions.said(step.help), wide - 36, 18, MUTE) + 12
 		if to != null:
-			txt(Vector2(x, y + 14), ("%d m away" if game.missions.here(row.id) else "Travel stop   ·   %d m away") % int(game.player.global_position.distance_to(to)), 16, MUTE, BOLD)
-			y += 26
-		if row.id == first: txt(Vector2(x, y + 14), "Tracked: the map, the arrows and the marker lead you there.", 15, JADE, BOLD)
-		else: rich(Vector2(x, y - 4), "Click or press Enter to track this mission.", wide, 15, JADE)
-		y += 34
-	var now := int(game.state.missions.at.get(row.id, 999))
-	for i in row.steps.size():
-		if i > now: break
-		var s: Dictionary = row.steps[i]
-		var past: bool = i < now
-		var away: bool = not past and not game.missions.here(row.id)
-		if away: s = game.missions.now(row.id)
-		diamond(Vector2(x + 6, y + 11), 4, JADE if past else GOLD, past)
-		y += passage(Vector2(x + 22, y), game.missions.said(s.text), wide - 22, 16, MUTE if past else PAPER) + 6
-		if not past and not away and not game.missions.options(row.id).is_empty(): y = _options(row.id, Vector2(x + 22, y + 4), wide - 22)
-		elif not past and s.get("help", "") != "": y += rich(Vector2(x + 22, y), game.missions.said(s.help), wide - 22, 15, Color("d5dcda")) + 6
+			var card := Rect2(x, y + 5, wide, 134 if phone_hub() else 142)
+			_preview(card, to, step)
+			y = card.end.y + 14
+		var tracked: bool = game.missions.followed().get("id", "") == row.id and game.state.tracked == ""
+		var h := 94 if phone_hub() else 52
+		_go_box = Rect2(x, y, wide * .44, h)
+		_chip(_go_box, "Tracking" if tracked else "Track mission", true)
+		if to != null:
+			_show_box = Rect2(x + wide * .44 + 14., y, wide * .56 - 14., h)
+			_chip(_show_box, "Show on map   ·   %d m" % int(game.player.global_position.distance_to(to)))
+		y += h + 14.
+		if not game.missions.options(row.id).is_empty():
+			_options(row.id, Vector2(x, y), wide)
+			if not _ways.is_empty(): y = _ways[-1][0].end.y + 12
+	var reward := reward_text(row)
+	if reward != "": y += passage(Vector2(x, y), reward, wide, 18, JADE, BOLD)
+	if first > 0:
+		y += passage(Vector2(x, y), "Earlier steps", wide, 19, GOLD, BOLD) + 8
+		for i in first:
+			draw_polyline(PackedVector2Array([Vector2(x, y + 13), Vector2(x + 7, y + 20), Vector2(x + 21, y + 4)]), JADE, 3., true)
+			y += rich(Vector2(x + 36, y), game.missions.said(row.steps[i].text), wide - 36., 18, MUTE) + 8.
+	detail_end(y, f.end.y - (24 if phone_hub() else 66))
+
+
+# Only unconditional, explicit payouts. A conditional deduction can make a
+# nominal amount misleading, and narrative rewards would disclose later events.
+func reward_text(row: Dictionary) -> String:
+	var count := 0
+	for action: String in row.get("then", []):
+		if "take coin" in action or ("give coin" in action and not action.begins_with("give coin ")): return ""
+		if action.begins_with("give coin "): count += action.get_slice(" ", 2).to_int()
+	return "Reward   ·   %d coins" % count if count > 0 else ""
+
+
+func _preview(card: Rect2, to: Vector3, step: Dictionary) -> void:
+	draw_rect(card, Color("203238"))
+	var map := Rect2(card.position, Vector2(card.size.x * .42, card.size.y))
+	draw_rect(map, Color("16272d"))
+	var origin := map.get_center() - Vector2(to.x, to.z) * 2.
+	for building: Dictionary in _places:
+		var pts: PackedVector2Array = building.pts
+		if not map.has_point(origin + pts[0] * 2.): continue
+		var corners := PackedVector2Array()
+		for p: Vector2 in pts:
+			var q := origin + p * 2.
+			if not map.has_point(q): break
+			corners.append(q)
+		if corners.size() == 4: draw_colored_polygon(corners, building.hue if state_known(building.ward) else Color("354449"))
+	diamond(map.get_center(), 15, INK, true)
+	diamond(map.get_center(), 11, GOLD, true)
+	var who: String = step.get("mark", {}).get("who", "")
+	var person: Dictionary = game.story.people.get(who, {})
+	var name_: String = person.get("name", "")
+	if not (game.state.know(who + ".met") or game.state.bonds.has(who) or name_ in step.get("text", "")): name_ = ""
+	var loc: String = game.world.district(to)
+	var start := Vector2(map.end.x + 24., card.position.y + 22.)
+	var room := card.size.x - map.size.x - 44.
+	txt(start + Vector2(0, 19), "Next stop", 16, GOLD, BOLD)
+	txt(start + Vector2(0, 68), fit_label((name_ + "   ·   " if name_ else "") + loc, room, 23), 23, PAPER, BOLD)
+
+
+func _chip(rect: Rect2, label: String, active := false) -> void:
+	draw_rect(rect, GOLD if active else Color("304247"))
+	var sz := 16.
+	while sz > 10. and width(label, sz, BOLD) > rect.size.x - 12: sz -= 1.
+	txt(rect.get_center() + Vector2(0, pt(sz) * .35), fit_label(label, rect.size.x - 12, sz), sz, INK if active else PAPER, BOLD, 1)
 
 
 ## Every way to deal with him, with what is done and what is still wanting. One
 ## of them is followed: a click, or its number, takes another.
-func _options(id: String, p: Vector2, wide: float) -> float:
+func _options(id: String, p: Vector2, wide: float) -> void:
 	var all: Array = game.missions.options(id)
 	var on: Dictionary = game.missions.chosen(id)
-	rich(p, "Choose how. Press %s or click." % ", ".join(range(1, all.size() + 1).map(func(n: int) -> String: return str(n))), wide, 15, JADE)
-	var y := p.y + 30
 	_ways.clear()
-	# Where all of it does not fit on the page, the others say their name alone.
-	var long := 0.0
-	for o: Dictionary in all:
-		long += pt(17) + 28.0
-		for s: Dictionary in o.steps: long += passage_high(s.text, wide - 60, 14) + 4
-		if o.id == on.get("id", "") and o.steps[game.missions.wanting(o)].has("help"): long += rich_high(o.steps[game.missions.wanting(o)].help, wide - 60, 14) + 4
-	var short: bool = y + long > _frame().end.y - 50.0
+	var across := 2 if all.size() > 2 else 1
+	var step := wide / across
 	for i in all.size():
 		var o: Dictionary = all[i]
-		var mine: bool = o.id == on.get("id","")
-		var at_step: int = game.missions.wanting(o)
-		var high := pt(17) + 20.0
-		var steps: int = o.steps.size() if mine or not short else 0
-		for j in steps: high += passage_high(o.steps[j].text, wide - 60, 14) + 4
-		if steps == 0: high -= 4.0
-		if mine and o.steps[at_step].has("help"): high += rich_high(o.steps[at_step].help, wide - 60, 14) + 4
-		var box := Rect2(p.x, y, wide, high)
-		draw_rect(box, Color(1, 1, 1, 0.11 if mine else 0.04))
-		draw_rect(Rect2(box.position, Vector2(4, high)), GOLD if mine else Color(PAPER, 0.25))
+		var box := Rect2(p + Vector2(i % across * step, floori(float(i) / across) * (100 if phone_hub() else 56)), Vector2(step - 8, 94 if phone_hub() else 50))
 		_ways.append([box, id, o.id])
-		txt(Vector2(p.x + 16, y + pt(17) + 6), "%d   %s" % [i + 1, o.name], 17, GOLD if mine else PAPER, BOLD)
-		if mine: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "FOLLOWED", 13, GOLD, BOLD, 2)
-		elif steps == 0: txt(Vector2(p.x + wide - 14, y + pt(17) + 6), "%d step%s" % [o.steps.size(), "" if o.steps.size() == 1 else "s"], 13, MUTE, BOLD, 2)
-		var line := y + pt(17) + 16
-		for j in steps:
-			var has: bool = game.story.holds(o.steps[j].done)
-			diamond(Vector2(p.x + 34, line + 9), 3.5, JADE if has else (GOLD if j == at_step else MUTE), has)
-			line += passage(Vector2(p.x + 46, line), o.steps[j].text, wide - 60, 14, MUTE if has else PAPER) + 4
-			if mine and j == at_step and o.steps[j].has("help"): line += rich(Vector2(p.x + 46, line), o.steps[j].help, wide - 60, 14, Color("d5dcda")) + 4
-		y += high + 8
-	return y
+		_chip(box, "%d   %s" % [i + 1, o.name], o.id == on.get("id", ""))
 
 
 func _take_way(id: String, way: String) -> void:
@@ -1076,84 +1568,125 @@ func _take_way(id: String, way: String) -> void:
 
 
 ## Everybody with a name whom the player has met, and how things are between them.
+func business(id: String, title: String) -> Array:
+	var open := []
+	for row: Dictionary in game.missions.under_way():
+		var step: Dictionary = game.missions.now(row.id)
+		if step.get("mark", {}).get("who", "") == id or title in step.get("text", ""):
+			open.append([row.title, game.missions.said(step.text)])
+	return open
+
+
 func _friends() -> Array:
-	return game.story.people.values().filter(func(p: Dictionary) -> bool: return game.state.know(p.id + ".met") or game.state.bonds.has(p.id))
+	return [{"id": "self", "name": "You"}] + game.story.people.values().filter(func(p: Dictionary) -> bool: return game.state.know(p.id + ".met") or game.state.bonds.has(p.id))
 
 
 func _people(f: Rect2) -> void:
-	var o := f.position + Vector2(36, 98)
+	var o := f.position + Vector2(34, 118)
+	var left := 474. if phone_hub() else 374.
+	var h := 94. if phone_hub() else 56.
+	_switch_box = Rect2(o, Vector2(left, h))
+	_chip(_switch_box, "View targets")
 	var rows := _friends()
-	var h := pt(16) + 16.0
-	at = clampi(at, 0, maxi(0, rows.size() - 1))
-	if rows.is_empty(): passage(o + Vector2(0, 24), "You have not met anybody yet.", 380, 17, MUTE)
-	var fits := maxi(1, int((f.size.y - 180.) / (h + 4)))
+	at = clampi(at, 0, rows.size() - 1)
+	var area := f.end.y - o.y - (26 if phone_hub() else 70)
+	var fits := maxi(1, int((area - h - 16) / (h + 6)))
 	top = clampi(top, maxi(0, at - fits + 1), mini(at, maxi(0, rows.size() - fits)))
 	for i in range(top, mini(rows.size(), top + fits)):
-		var p: Dictionary = rows[i]
-		_row(i, Rect2(o.x, o.y + (i - top) * (h + 4), 390, h), p.name, _between(p.id), game.state.know(p.id + ".dead"))
+		var person: Dictionary = rows[i]
+		var note := "Standing" if i == 0 else _between(person.id)
+		_row(i, Rect2(o.x, o.y + h + 16 + (i - top) * (h + 6), left, h), person.name, note, game.state.know(person.id + ".dead"))
 	if rows.size() > fits:
-		var readout := "%d – %d    /    %d" % [top + 1, top + fits, rows.size()]
-		txt(Vector2(o.x, o.y + fits * (h + 4) + 16), "↑  ↓     " + readout, 13, MUTE, BOLD)
-	var x := o.x + 432
-	var wide := f.end.x - x - 40
-	var y := o.y
-	if not rows.is_empty(): y = _person(rows[at], Vector2(x, y), wide) + 26
-	txt(Vector2(x, y + 22), "How the wards think of you", 21, PAPER, SERIF)
-	y += 40
-	# Two columns of them.
-	var all: Array = game.state.trust.keys()
-	var half := ceili(all.size() / 2.0)
-	for i in all.size():
-		var t := int(game.state.trust[all[i]])
-		var at_ := Vector2(x + (wide * 0.5 + 10) * int(i / float(half)), y + (i % half) * 25)
-		txt(at_ + Vector2(0, 14), all[i], 14, PAPER if state_known(all[i]) else Color(PAPER, 0.4), BOLD)
-		for k in 7: diamond(at_ + Vector2(wide * 0.5 - 130 + k * 17, 9), 4.4, JADE if t > 0 else (RED if t < 0 else MUTE), k == t + 3)
-	y += half * 25 + 30
-	txt(Vector2(x, y), game.legend.title(), 21, GOLD, SERIF)
+		var span := fits * (h + 6.)
+		draw_rect(Rect2(o.x + left + 8., o.y + h + 16 + span * top / rows.size(), 4., span * fits / rows.size()), GOLD)
+	var p := o + Vector2(left + 48., 0)
+	var wide := f.end.x - p.x - 38
+	_go_box = Rect2()
+	_show_box = Rect2()
+	p.y = detail_start(rows[at].id, p)
+	if at == 0: _standing(p, wide)
+	else: _person(rows[at], p, wide)
+
+
+func _standing(o: Vector2, wide: float) -> void:
+	txt(o + Vector2(0, 44), game.legend.title(), 42, PAPER, SERIF)
 	for i in 2:
-		var to := Vector2(x + 270 + i * 210, y)
-		txt(to, ["Feared", "Known"][i], 14, MUTE, BOLD)
-		draw_rect(Rect2(to.x + 62, to.y - 9, 120, 6), Color(1, 1, 1, 0.08))
-		draw_rect(Rect2(to.x + 62, to.y - 9, 120 * [game.legend.fear, game.legend.known][i], 6), [JADE, RED][i])
+		var p := o + Vector2(i * wide * .5, 98)
+		txt(p, ["Feared", "Known"][i], 19, GOLD, BOLD)
+		var span := wide * .5 - 38
+		draw_rect(Rect2(p + Vector2(0, 16), Vector2(span, 12)), Color("324448"))
+		draw_rect(Rect2(p + Vector2(0, 16), Vector2(span * [game.legend.fear, game.legend.known][i], 12)), [RED, JADE][i])
+	txt(o + Vector2(0, 203), "How the wards think of you", 29, PAPER, SERIF)
+	var all: Array = game.state.trust.keys()
+	var half := ceili(all.size() / 2.)
+	for i in all.size():
+		var known := state_known(all[i])
+		var t := int(game.state.trust[all[i]])
+		var p := o + Vector2(wide * .5 * int(i / float(half)), 260 + (i % half) * 49.)
+		txt(p, fit_label(all[i], wide * .5 - 185, 18), 18, PAPER if known else MUTE, BOLD)
+		for k in 7: diamond(p + Vector2(wide * .5 - 160 + k * 20, -7), 6, JADE if t > 0 else (RED if t < 0 else MUTE), k == t + 3)
+	detail_end(o.y + 260 + half * 49., _frame().end.y - (25 if phone_hub() else 70))
 
 
-## One of them: how things are, what she likes, and how to get further.
-func _person(p: Dictionary, o: Vector2, wide: float) -> float:
+func _person(person: Dictionary, o: Vector2, wide: float) -> void:
+	var id: String = person.id
 	var r: RefCounted = game.regard
-	var n: int = r.much(p.id)
-	txt(o + Vector2(0, 32), p.name, 34, PAPER, SERIF)
-	txt(o + Vector2(wide, 30), r.word(p.id).to_upper(), 15, RED if n < 0 else GOLD, BOLD, 2)
-	# From hating him on the left to loving him on the right, nothing in the middle third.
-	var bar := Rect2(o.x, o.y + 48, wide, 14)
-	draw_rect(bar, Color(1, 1, 1, 0.08))
-	var zero := bar.position.x + wide / 3.0
-	var to := zero + (wide / 15.0) * n
-	draw_rect(Rect2(minf(zero, to), bar.position.y, absf(to - zero), 14), RED if n < 0 else (Color("e58aa0") if r.loved(p.id) else JADE))
-	draw_rect(Rect2(zero - 1, bar.position.y - 3, 2, 20), PAPER)
-	var y := bar.end.y + 12
-	var known: Array = r.book.get(p.id, {}).get("likes", {}).keys().filter(func(i: String) -> bool: return game.state.regards.get(p.id, {}).has("knows_" + i)).map(func(i: String) -> String: return game.story.goods.items[i].name.to_lower())
-	var chapter: int = r.visits.chapter(p.id)
+	var n: int = r.much(id)
+	var portrait := Rect2(o, Vector2(300, 326) if phone_hub() else Vector2(246, 268))
+	if DisplayServer.get_name() != "headless":
+		if not _portrait:
+			_portrait = preload("res://ui/portrait.gd").new()
+			add_child(_portrait)
+		_portrait.sit(game, person)
+		draw_texture_rect(_portrait.get_texture(), portrait, false)
+	draw_rect(portrait, Color(GOLD, .6), false, 2.)
+	var x := portrait.end.x + 32.
+	var w := wide - portrait.size.x - 32.
+	var y := o.y
+	y += passage(Vector2(x, y), person.name, w, 42, PAPER, SERIF) + 8
+	var relation: String = r.word(id).capitalize()
+	var role: String = {"trader": "Trader", "merchant": "Merchant", "monk": "Monk", "farmer": "Farmer", "guard_captain": "Captain", "servant": "Servant", "vega": "Squad medic", "pike": "Squadmate"}.get(person.role, "")
+	y += passage(Vector2(x, y), (role + "   ·   " if role else "") + relation, w, 21, GOLD, BOLD) + 12
+	txt(Vector2(x, y + 18), "Regard   %+d" % n, 17, MUTE, BOLD)
+	y += 36
+	var bar := Rect2(x, y, w, 12)
+	draw_rect(bar, Color("36454a"))
+	var zero := x + w / 3.
+	var amount := w / 15. * n
+	draw_rect(Rect2(minf(zero, zero + amount), y, absf(amount), 12), RED if n < 0 else JADE)
+	draw_rect(Rect2(zero - 1, y - 4, 2, 20), PAPER)
+	y += 34.
+	var actor: Node3D = game.court.who(id)
+	var where := ""
+	if actor and actor.up(): where = game.world.district(actor.global_position) if _can_go_to(id) else game.guide.absent(id)
+	elif not game.state.know(id + ".dead") and game.Places.of(person) != game.state.place: where = game.Places.row(game.Places.of(person)).name
+	if where: y += passage(Vector2(x, y), where, w, 19, PAPER, BOLD) + 12.
+	y = maxf(portrait.end.y, y) + 24.
+	var facts := PackedStringArray()
+	var chapter: int = r.visits.chapter(id)
 	if chapter > 0:
-		y += passage(Vector2(o.x, y), "Last time together   ·   " + r.visits.topic(p.id, chapter - 1), wide, 15, PAPER) + 4
-		var reply := int(game.state.regards.get(p.id, {}).get("reply", -1))
-		if reply in [0, 1] and chapter >= 2:
-			var words: String = r.visits.paths[p.id].reply[reply][0]
-			y += passage(Vector2(o.x, y), "You told them   ·   “" + words + "”", wide, 15, MUTE) + 4
-	if not known.is_empty():
-		y += passage(Vector2(o.x, y), "Likes   ·   " + ", ".join(known), wide, 15, PAPER) + 4
-	y += passage(Vector2(o.x, y), r.next(p.id), wide, 15, Color("d5dcda")) + 4
-	var f: Node3D = game.court.who(p.id)
-	if not f and not game.state.know(p.id + ".dead") and game.Places.of(p) != game.state.place:
-		y += passage(Vector2(o.x, y), "In " + game.Places.row(game.Places.of(p)).name, wide, 15, GOLD) + 8
-	if f and f.up(): y += passage(Vector2(o.x, y), "Now: %s" % (game.world.district(f.global_position) if f.visible else game.guide.absent(p.id)), wide, 15, GOLD) + 8
-	if _can_go_to(p.id):
-		var words := "Take the marker away" if game.state.tracked == p.id else "Show me the way"
-		_go_box = Rect2(o.x, y, keycap_wide("Enter", words) + 26, 34)
-		draw_rect(_go_box, Color(GOLD, 0.16))
-		keycap(Vector2(o.x + 12, y + 5), "Enter", words)
-		y += 40
-	else: _go_box = Rect2()
-	return y
+		facts.append("Last time together   ·   " + r.visits.topic(id, chapter - 1))
+		var reply := int(game.state.regards.get(id, {}).get("reply", -1))
+		if reply in [0, 1] and chapter >= 2: facts.append("You told them   ·   “" + r.visits.paths[id].reply[reply][0] + "”")
+	var known: Array = r.book.get(id, {}).get("likes", {}).keys().filter(func(i: String) -> bool: return game.state.regards.get(id, {}).has("knows_" + i)).map(func(i: String) -> String: return game.story.goods.items[i].name.to_lower())
+	if not known.is_empty(): facts.append("Likes   ·   " + ", ".join(known))
+	var next: String = r.next(id)
+	if next: facts.append(next)
+	if not facts.is_empty():
+		y += passage(Vector2(o.x, y), "What you know", wide, 23, GOLD, BOLD) + 6
+		for fact: String in facts: y += passage(Vector2(o.x, y), fact, wide, 19, PAPER) + 6
+		y += 12
+	for work: Array in business(id, person.name):
+		y += passage(Vector2(o.x, y), "Open business   ·   " + work[0], wide, 21, GOLD, BOLD) + 6
+		y += rich(Vector2(o.x, y), work[1], wide, 19) + 12
+	if _can_go_to(id):
+		var h := 94. if phone_hub() else 54.
+		_go_box = Rect2(o.x, y + 8, wide * .5 - 6, h)
+		_chip(_go_box, "Stop tracking" if game.state.tracked == id else "Track", true)
+		_show_box = Rect2(o.x + wide * .5 + 6, y + 8, wide * .5 - 6, h)
+		_chip(_show_box, "Show on map")
+		y += h + 16.
+	detail_end(y, _frame().end.y - (18 if phone_hub() else 66))
 
 
 func state_known(ward: String) -> bool:
@@ -1163,7 +1696,7 @@ func state_known(ward: String) -> bool:
 ## Somebody who is alive and has not left for good.
 func _can_go_to(id: String) -> bool:
 	var f: Node3D = game.court.who(id)
-	return f != null and f.up() and not f.gone_away
+	return f != null and f.up() and not f.gone_away and (f.visible or (f.away > 300. and not f.stop.get("away", false)))
 
 
 func _between(id: String) -> String:
@@ -1173,27 +1706,32 @@ func _between(id: String) -> String:
 
 
 func _targets(f: Rect2) -> void:
-	var o := f.position + Vector2(36, 98)
-	var h := pt(16) + 26.0
+	var o := f.position + Vector2(36, 118)
+	var h := 94. if phone_hub() else pt(16) + 32.
+	_switch_box = Rect2(o, Vector2(330, h))
+	_chip(_switch_box, "Back to people")
+	o.y += h + 14.
 	var all: Array = game.acts.targets()
 	if all.is_empty():
 		txt(o + Vector2(0, 42), "When you learn a name, you can look up the evidence here.", 18, MUTE, SANS)
 		return
 	at = clampi(at, 0, all.size() - 1)
-	for i in all.size():
+	var fits := maxi(1, int((f.end.y - o.y - 30.) / (h + 6.)))
+	top = clampi(top, maxi(0, at - fits + 1), at)
+	for i in range(top, mini(all.size(), top + fits)):
 		var fate: String = game.acts.fate(all[i].id)
-		_row(i, Rect2(o.x, o.y + i * (h + 6), 330, h), all[i].name, fate if fate != "" else ("tracked" if game.state.tracked == all[i].id else ""), fate != "")
+		_row(i, Rect2(o.x, o.y + (i - top) * (h + 6), 330, h), all[i].name, fate if fate != "" else ("tracked" if game.state.tracked == all[i].id else ""), fate != "")
 	var n: Dictionary = all[at]
 	var x := o.x + 372
 	var wide := f.end.x - x - 40
-	var y := o.y
+	var y := detail_start(n.id, Vector2(x, o.y))
 	txt(Vector2(x, y + 30), n.name, 37, PAPER, SERIF)
 	txt(Vector2(x, y + 56), "%s,  %s" % [n.office, n.ward], 15, GOLD, BOLD)
 	y += 78
 	# All of it on one page: with much known and large text, a size smaller.
 	var small := 1.0
 	while small > 0.6 and y + _dossier(n, Vector2(x, y), wide, small, false) > f.end.y - 52: small -= 0.04
-	_dossier(n, Vector2(x, y), wide, small, true)
+	detail_end(y + _dossier(n, Vector2(x, y), wide, small, true), f.end.y - 54.)
 
 
 ## Writes what is known of someone, or only measures it.
@@ -1229,14 +1767,14 @@ func _told(id: String) -> String:
 
 
 func _paper_list(f: Rect2) -> void:
-	var o := f.position + Vector2(36, 98)
+	var o := f.position + Vector2(36, 118)
 	_papers = game.state.papers.duplicate()
 	_papers.reverse()
 	if _papers.is_empty():
 		passage(o, "Nothing yet. People here write everything down and leave it on desks.", 520, 18, MUTE)
 		return
-	var h := pt(16) + 18.0
-	var fits := int((f.size.y - 170) / (h + 4))
+	var h := 94. if phone_hub() else pt(18) + 30.
+	var fits := int((f.size.y - 176) / (h + 4))
 	top = clampi(top, maxi(0, at - fits + 1), at)
 	for i in mini(fits, _papers.size() - top): _row(i + top, Rect2(o.x, o.y + i * (h + 4), 390, h), game.story.papers[_papers[i + top]].title, "")
 	var x := o.x + 418

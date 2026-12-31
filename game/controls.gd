@@ -11,10 +11,10 @@ const ACTIONS := {
 	"back": ["Walk back", ["key:83"], ["axis:1+"]],
 	"left": ["Step left", ["key:65"], ["axis:0-"]],
 	"right": ["Step right", ["key:68"], ["axis:0+"]],
-	"look_left": ["Look left", ["key:4194319"], []],
-	"look_right": ["Look right", ["key:4194321"], []],
-	"look_up": ["Look up", ["key:4194320"], []],
-	"look_down": ["Look down", ["key:4194322"], []],
+	"look_left": ["Look left", ["key:4194319"], ["axis:2-"]],
+	"look_right": ["Look right", ["key:4194321"], ["axis:2+"]],
+	"look_up": ["Look up", ["key:4194320"], ["axis:3-"]],
+	"look_down": ["Look down", ["key:4194322"], ["axis:3+"]],
 	"run": ["Run or hold breath while scoped", ["key:4194325"], ["pad:7"]],
 	"jump": ["Jump, climb or dodge", ["key:32"], ["pad:0"]],
 	"crouch": ["Crouch", ["key:4194328"], ["pad:1"]],
@@ -68,10 +68,14 @@ const GROUPS := [
 	["Fight and weapons", ["fire", "reload", "counter", "jump", "takedown", "kill", "wheel", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"]],
 	["Menus", ["bag", "map", "missions", "manual", "dress", "craft", "wait", "draw", "swap", "help", "pause", "save", "fullscreen"]]]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Back", 6: "Start", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right"}
-const AXIS_NAMES := {"0-": "Left stick", "0+": "Left stick", "1-": "Left stick", "1+": "Left stick", "4+": "LT", "5+": "RT"}
+const AXIS_NAMES := {"0-": "LS left", "0+": "LS right", "1-": "LS up", "1+": "LS down",
+	"2-": "RS left", "2+": "RS right", "3-": "RS up", "3+": "RS down", "4+": "LT", "5+": "RT"}
 
 ## action to [keyboard words, gamepad words] where they differ from ACTIONS.
 static var changed := {}
+static var custom_look := false
+const LOOK := ["look_left", "look_right", "look_up", "look_down"]
+const ESCAPE := "key:4194305"
 ## The last thing touched was a gamepad.
 static var pad := false
 static var touch := false
@@ -90,10 +94,15 @@ const TOUCH := {
 
 
 static func install() -> void:
+	custom_look = LOOK.any(func(id: String) -> bool: return words(id, 1) != ACTIONS[id][2])
 	for action: String in ACTIONS:
 		if InputMap.has_action(action): InputMap.erase_action(action)
 		InputMap.add_action(action, 0.35)
-		for word: String in words(action, 0) + words(action, 1): InputMap.action_add_event(action, event(word))
+		for word: String in words(action, 0) + words(action, 1):
+			# The original analogue response curve remains in View until edited.
+			if action in LOOK and not custom_look and word.begins_with("axis:"): continue
+			InputMap.action_add_event(action, event(word))
+	if ESCAPE not in words("pause", 0): InputMap.action_add_event("pause", event(ESCAPE))
 
 
 static func words(action: String, device: int) -> Array:
@@ -157,34 +166,83 @@ static func hint(action: String) -> String:
 ## Show the actual movement bindings on an aiming prompt.
 static func movement() -> String:
 	if touch and not pad: return "Stick"
-	if pad: return "Left stick"
+	if pad and ["forward", "left", "back", "right"].all(func(id: String) -> bool: return words(id, 1) == ACTIONS[id][2]): return "Left stick"
 	var keys := PackedStringArray()
 	for action in ["forward", "left", "back", "right"]:
 		var key := hint(action)
-		if key.length() > 1 and key not in ["Up", "Left", "Down", "Right"]: return "Move"
 		keys.append(key)
 	if keys == PackedStringArray(["Up", "Left", "Down", "Right"]): return "Arrow keys"
-	return "".join(keys)
+	return (" / " if keys.size() and " ".join(keys).length() > 7 else "").join(keys)
 
 
 ## Shared bindings are resolved by context, including LT for melee or aiming.
 const APART := [["counter", "aim"], ["use", "lean_right"], ["throw", "lean_right"], ["swap", "lean_left"], ["kill", "lean_left"], ["wheel", "lean_left"]]
 
 
-## Other actions lose this binding unless the two are told apart by context.
-static func rebind(action: String, e: InputEvent) -> bool:
-	var word := word_of(e)
-	if word == "": return false
-	var device := 1 if e is InputEventJoypadButton or e is InputEventJoypadMotion else 0
+static func conflicts(action: String, word: String) -> Array[String]:
+	var device := 1 if word.begins_with("pad:") or word.begins_with("axis:") else 0
+	var other_actions: Array[String] = []
 	for other: String in ACTIONS:
 		if other == action or [other, action] in APART or [action, other] in APART: continue
-		if word in words(other, device):
-			_own(other)
-			changed[other][device] = words(other, device).filter(func(w: String) -> bool: return w != word)
+		if word in words(other, device): other_actions.append(other)
+	return other_actions
+
+
+static func _claim(action: String, word: String, device: int) -> void:
+	for other: String in conflicts(action, word):
+		_own(other)
+		changed[other][device].erase(word)
+
+
+static func rebind(action: String, e: InputEvent) -> bool:
+	var word := word_of(e)
+	if not ACTIONS.has(action) or word == "" or (word == ESCAPE and action != "pause"): return false
+	var device := 1 if e is InputEventJoypadButton or e is InputEventJoypadMotion else 0
+	_claim(action, word, device)
 	_own(action)
 	changed[action][device] = [word]
 	install()
 	return true
+
+
+static func reset_action(action: String) -> void:
+	for device in 2:
+		for word: String in ACTIONS[action][1 + device]: _claim(action, word, device)
+	changed.erase(action)
+	install()
+
+
+## Plain text fields use the same tokens as rich keycaps.
+static func expand(line: String) -> String:
+	if not "{" in line: return line
+	for id: String in ACTIONS:
+		var token := "{" + id + "}"
+		if token in line: line = line.replace(token, hint(id))
+	return line
+
+
+static func instructions(line: String) -> String:
+	if "the wheel on your mouse" in line: line = line.replace("the wheel on your mouse cycles weapons", "{zoom_in} and {zoom_out} cycle weapons")
+	if "Use Settings to rebind them." in line: line = line.replace("Use Settings to rebind them.", "Choose an action to change it.")
+	if "number keys" in line: line = line.replace("number keys", "quick slots")
+	if "arrow keys" in line:
+		line = line.replace("the arrow keys", "{look_left} {look_right} {look_up} {look_down}")
+	if touch and not pad:
+		line = line.replace("Move the mouse or use {look_left} {look_right} {look_up} {look_down}", "Swipe").replace("Look around with the mouse or {look_left} {look_right} {look_up} {look_down}.", "Swipe to look around.")
+		line = line.replace("Pick a reply with the arrows and Enter, or click it.", "Tap a reply.")
+		line = line.replace("Click Papers or turn the pages with Q and E", "Tap Papers").replace("Click Papers or turn the pages with E", "Tap Papers")
+		line = line.replace("Close with Escape", "Tap Back").replace("Escape returns to play", "Back returns to play")
+		line = line.replace("Press Enter or click", "Tap").replace("with Enter or click it", "by tapping it").replace("Confirm with Enter or a click", "Tap to confirm")
+		line = line.replace("Select it with Enter, then close the bag.", "Tap Wear.").replace("Press Enter once.", "Tap OK once.").replace("then press Enter", "then tap Check materials")
+		line = line.replace("Select an active mission with Enter to follow it.", "Tap Track mission to follow it.").replace("Select a route with 1 or 2", "Tap a route")
+		line = line.replace("click a spot", "tap a spot").replace("Pinch or use the wheel to zoom", "Pinch to zoom")
+	elif pad:
+		line = line.replace("Pick a reply with the arrows and Enter, or click it.", "Use the D-pad and A to reply.")
+		line = line.replace("Click Papers or turn the pages with Q and E", "Turn to Papers with RB").replace("Escape returns to play", "B returns to play")
+		line = line.replace("with Enter or click it", "with A").replace("with Enter or a click", "with A").replace("Enter or click", "A to choose")
+		line = line.replace("with Enter", "with A").replace("Press Enter", "Press A").replace("press Enter", "press A").replace("with 1 or 2", "with Y")
+		line = line.replace("click a spot to set a waypoint. Drag the map to look around. Pinch or use the wheel to zoom.", "press R3 to set a waypoint. Move the left stick to pan. Zoom with the triggers.")
+	return line
 
 
 static func _own(action: String) -> void:
@@ -201,20 +259,28 @@ static func notice(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4): pad = true
 
 
-static func take(kept: Dictionary) -> void:
-	changed = kept
+static func saved_keys() -> Dictionary:
+	return changed
+
+
+static func take(kept: Dictionary, look_saved := false) -> void:
+	changed = kept.duplicate(true)
+	# Pre-hub profiles did not record the built-in right stick.
+	for id: String in LOOK:
+		if changed.has(id) and changed[id][1].is_empty() and not look_saved:
+			if conflicts(id, ACTIONS[id][2][0]).is_empty(): changed[id][1] = ACTIONS[id][2].duplicate()
 	# Older profiles may already use C or Option. Preserve their bindings
 	# and give each new default a free key, so the prompt stays playable.
 	if changed.has("counter") or changed.is_empty(): return
 	var used := {}
-	for action: String in kept.keys():
+	for action: String in changed.keys():
 		for word: String in words(action, 0): used[word] = true
 		if action != "aim" and "axis:4+" in words(action, 1):
 			_own("counter")
 			changed.counter[1] = []
 	for action: String in ["counter", "crouch"]:
 		if action == "crouch" and kept.has("crouch"): continue
-		if not used.has(words(action, 0)[0]): continue
+		if words(action, 0).is_empty() or not used.has(words(action, 0)[0]): continue
 		_own(action)
 		changed[action][0] = []
 		for key: int in [KEY_Y, KEY_U, KEY_K, KEY_P]:

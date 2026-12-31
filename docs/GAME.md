@@ -44,6 +44,154 @@ plain boxes, until then.
 | `ui/artifact.gd` | A paper as the thing it is: notebook, edict, ledger, contract, drawing or letter, for the reader and the leaf of papers |
 | `ui/hud.gd`, `page.gd`, `pages.gd`, `book.gd` | Play view; a page of choices; what each page offers; map, dossiers and papers |
 
+## The pause hub
+
+In a campaign, Pause opens System the first time and then the most recent tab.
+Q and E, LB and RB, or the tab names move between Map, Missions, Inventory,
+People, Papers, Lessons, Controls, Settings and System. Right click, Escape,
+B or Back step out. The shortcuts M, J, I, O, B, K and ? still open the map,
+journal, bag, clothes, crafting, lessons and controls directly. These are
+defaults. Field actions can be reassigned. Menu navigation stays fixed, so a
+lost binding cannot lock the player out. The title and practice menus keep
+their own, smaller set of choices.
+
+- **Map.** Drag, use WASD or move the left stick. Zoom at the pointer with the
+  wheel, use + and −, pinch or use the triggers. Search with /, X or a tap.
+  Arrow keys or the D-pad browse results and filters. Enter or A jumps to the
+  selected result. Click, tap, Space or R3 marks a spot. Delete or Clear
+  marker goes back to the mission. Tab, L3 or the close button folds the
+  search panel away. L or Legend reveals the symbols. With the list folded,
+  D-pad up opens the legend and Down clears the marker. Field lists nearby
+  cover, drums and ladders. Searching for them works in All too. Equal names
+  share one result at the nearest known position. Travel opens the existing journey picker
+  with T, Y or a tap. The same stops, costs and refusals apply.
+- **Missions.** Active includes the followed mission and work already underway.
+  Available lists other eligible missions still at their first step. The
+  engine starts these automatically. Done is the journal of completed work.
+  A tick marks each finished step. The next stop shows the current objective,
+  the district and the person if met or named in the objective. Only explicit, unconditional
+  coin payouts appear. Choices with a possible deduction omit the amount.
+  Choose a way by number, with Y or by selecting its button. Show on map
+  follows the current step, accounting for the chosen way, hours and travel.
+- **Inventory.** Tab, X or a category name changes category. Select a tile to
+  compare it with the current equipment. Enter or A uses it. Delete or Y
+  drops a droppable weapon. P, R3 or the slot button makes a blade, grenade
+  or lure first in its existing sector. Repeated presses still cycle through
+  owned items. The preference is per machine.
+- **People.** You holds the player’s standing, fear and renown. Other names appear after meeting someone or forming a bond. A still
+  portrait uses the actor's role and seed. The dossier lists regard, known
+  interests, recent conversation and relevant business. Show on map follows
+  the person while present. Targets keeps the evidence for each known case.
+- **Papers and Lessons.** Papers opens the same artifact reader used in the
+  street. Closing a paper returns to its row. Lessons keeps the original six
+  sections and search. Only visits to the required pages advance the fieldbook
+  lesson. The old book indices are deliberately separate from tab order.
+- **Controls.** Select one action and press a new keyboard, mouse or gamepad
+  input. If another action uses it, review the conflict and either move it or
+  cancel. Existing intentional pairs, such as aim and counter, keep sharing.
+  Reset one action with Delete or X, or all actions with Home or Y. Escape
+  remains a pause binding. The two binding lists, look migration flag, quick
+  slots, HUD and subtitle sizes live in `user://settings.cfg`. An old file
+  without a value keeps the default. Campaign saves use the original tracking
+  fields and require no migration.
+- **HUD.** The minimap moves above the left thumb on touch screens. Nearby
+  speech wraps on a dark plate. Settings offers HUD and subtitle sizes under
+  Help on the screen. Sound and words keeps the subtitle switch. The district
+  name has its own shade, a fight suppresses waypoint notices and touch
+  lessons take precedence over notices.
+
+The full map opens at street level on the player. Returning to a tab without
+walking away keeps its view. The map temporarily disables the 3D viewport
+underneath its opaque surface. Every exit restores the previous drawing mode.
+Label placement reserves the floating panels, icons and the full ascent and
+descent of each name. On touch, tap a tab or swipe a list directly. At
+844×390 the landscape canvas uses at least 25 design points for type and
+92 for touch targets in the hub. For longer descriptions use the wheel,
+Page Up / Page Down, the right stick or a vertical swipe in the detail column.
+
+`ui/interface.gd` owns navigation and the selected row. `ui/book.gd` snapshots
+searchable entries on map entry and retains the clipped ground drawing until
+the place or discovery set changes. Only its transform moves during a pan.
+The route, markers and minimap all use `game.guide`. `ui/portrait.gd` draws
+once per change of sitter. `game/controls.gd` installs InputMap actions and
+formats help. `InputView` in main keeps the original analogue stick response
+until a camera axis is edited, then uses the mapped look actions.
+
+Run `sh tests/check.sh hub guide fieldbook touch` for focused checks. For the
+visual matrix, run the following with the project Godot wrapper.
+
+    bash tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/ui_views.gd -- "$PWD/docs/pictures/ui" world
+
+Add `wide` after `world` and use a temporary output directory for the 1440p
+and ultrawide checks. Use `phone` to draw only the touch viewport, and append
+one or more labels such as `system combat scene` to limit output. Portrait
+phones retain the game's rotate-to-landscape screen. The GitHub boxes 3 job
+includes the hub suite alongside the fieldbook and touch checks.
+
+### Frame study
+
+Apple M2, 8 GB, desktop Medium, 1920×1080 SubViewport with normal Medium 3D
+resolution scaling. Times in milliseconds per frame, lower is better.
+Each arrow compares `6ec4853` with the revised HUD and minimap (`4f11016`).
+The game and benchmark were rendered, with no vsync. The full city uses
+Forward+ via Metal. The OpenGL comparison uses the same greybox for both
+revisions. See the limits below before comparing rows.
+
+| Scene and renderer | View | Mean | Median | 95th percentile |
+| --- | --- | --- | --- | --- |
+| City, Forward+ | In play | 25.46 → 19.09 | 19.66 → 18.43 | 32.62 → 20.24 |
+| City, Forward+ | Map pan and zoom | 22.20 → 6.28 | 20.57 → 6.39 | 27.70 → 7.15 |
+| Greybox, gl_compatibility | In play | 36.06 → 35.96 | 34.79 → 34.55 | 41.43 → 41.95 |
+| Greybox, gl_compatibility | Map pan and zoom | 45.74 → 10.37 | 43.84 → 10.24 | 57.43 → 11.65 |
+
+The script uses the same seed, market camera yaw sweep and map transforms on
+both revisions. Use the absolute path of the current `tests/ui_pace.gd` for
+both runs. Set `VEIL_GODOT_PROJECT` to the prepared baseline project to time
+the previous version, and leave it unset to time this branch.
+
+    bash tools/godot.sh --rendering-method forward_plus --fixed-fps 60 --audio-driver Dummy --script "$PWD/tests/ui_pace.gd"
+    bash tools/godot.sh --rendering-method gl_compatibility --fixed-fps 60 --audio-driver Dummy --script "$PWD/tests/ui_pace.gd" -- greybox steady
+
+Forward+ measured 60 frames after 20 warmup frames. The original city result
+included a 262 ms frame in play. A first 60-frame OpenGL run on the greybox
+recorded a 514 ms hitch in play, so both sides were measured with `steady`
+(90 warmup frames and 240 measured). The compatibility HUD means are close,
+with a slightly slower 95th percentile. Small differences on the shared host
+may be noise. The map skips rendering the hidden 3D city, and the minimap
+batches its projected buildings into one draw command per neighbourhood.
+
+The full-city OpenGL baseline produced texture conversion and shader instance
+limit errors before the host restarted. Its timing was unavailable. OpenGL
+numbers cover the desktop compatibility backend with real game logic and
+characters on simplified scenery. Browser WebGL2, phones and the full city on
+OpenGL remain unmeasured. Metal logged a particle shader RID at shutdown on
+both revisions.
+
+### UI captures
+
+Each row links the same view at 1280×720, 1920×1080 and 844×390. The phone
+uses the landscape touch layer. The captures use Low quality in the real city.
+Four more phone views show the [folded list](pictures/ui/844-town.jpg),
+[legend](pictures/ui/844-legend.jpg), [nearest cover](pictures/ui/844-field.jpg)
+and [personal standing](pictures/ui/844-standing.jpg). Add `examples` to the
+capture arguments to render those four views separately.
+
+| View | 720p | 1080p | Phone |
+| --- | --- | --- | --- |
+| Map | [1280](pictures/ui/1280-map.jpg) | [1920](pictures/ui/1920-map.jpg) | [844](pictures/ui/844-map.jpg) |
+| Missions | [1280](pictures/ui/1280-missions.jpg) | [1920](pictures/ui/1920-missions.jpg) | [844](pictures/ui/844-missions.jpg) |
+| Inventory | [1280](pictures/ui/1280-inventory.jpg) | [1920](pictures/ui/1920-inventory.jpg) | [844](pictures/ui/844-inventory.jpg) |
+| People | [1280](pictures/ui/1280-people.jpg) | [1920](pictures/ui/1920-people.jpg) | [844](pictures/ui/844-people.jpg) |
+| Papers | [1280](pictures/ui/1280-papers.jpg) | [1920](pictures/ui/1920-papers.jpg) | [844](pictures/ui/844-papers.jpg) |
+| Lessons | [1280](pictures/ui/1280-lessons.jpg) | [1920](pictures/ui/1920-lessons.jpg) | [844](pictures/ui/844-lessons.jpg) |
+| Controls | [1280](pictures/ui/1280-controls.jpg) | [1920](pictures/ui/1920-controls.jpg) | [844](pictures/ui/844-controls.jpg) |
+| Settings | [1280](pictures/ui/1280-settings.jpg) | [1920](pictures/ui/1920-settings.jpg) | [844](pictures/ui/844-settings.jpg) |
+| System | [1280](pictures/ui/1280-system.jpg) | [1920](pictures/ui/1920-system.jpg) | [844](pictures/ui/844-system.jpg) |
+| Play | [1280](pictures/ui/1280-play.jpg) | [1920](pictures/ui/1920-play.jpg) | [844](pictures/ui/844-play.jpg) |
+| Combat | [1280](pictures/ui/1280-combat.jpg) | [1920](pictures/ui/1920-combat.jpg) | [844](pictures/ui/844-combat.jpg) |
+| Dialogue | [1280](pictures/ui/1280-dialogue.jpg) | [1920](pictures/ui/1920-dialogue.jpg) | [844](pictures/ui/844-dialogue.jpg) |
+| Scene | [1280](pictures/ui/1280-scene.jpg) | [1920](pictures/ui/1920-scene.jpg) | [844](pictures/ui/844-scene.jpg) |
+
 ## How it runs
 
 Everything that decides or moves runs in `_physics_process` of `main.gd`, in
@@ -158,7 +306,7 @@ ends it with a plain thrust.
 
 A missed counter keeps your feet on the ground. Right mouse still aims or
 guards. Crouch with Option on macOS or Alt on other keyboards. You can change
-the bindings in Settings.
+the bindings in Controls.
 
 After two points, time a single press in the last 0.10 seconds of recovery
 or the next 0.24 seconds to earn double points. At three points, lunges

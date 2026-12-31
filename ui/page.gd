@@ -19,6 +19,10 @@ var at := 0
 var top := 0
 ## The action whose new key is awaited.
 var catching := ""
+var pending := ""
+var _conflict := ""
+var _buttons: Array[Rect2] = []
+var _reset_notice := ""
 
 var _boxes: Array[Rect2] = []
 var _fits := 9
@@ -37,6 +41,11 @@ var _draw_say := ""
 var _draw_leaf := -1
 ## The paper that is being read.
 var art: Control = Artifact.new()
+
+
+func pt(size_: float) -> int:
+	if Controls.touch and kind in ["talk", "scene"]: return maxi(25, super.pt(size_))
+	return super.pt(size_)
 
 
 func _ready() -> void:
@@ -61,6 +70,9 @@ func open(what: String, was: String) -> void:
 	if pages == null: pages = Pages.new(game)
 	if kind != "": _left[kind] = at
 	kind = what
+	catching = ""
+	pending = ""
+	_reset_notice = ""
 	pages.came_from(was)
 	at = 0
 	top = 0
@@ -76,7 +88,7 @@ func open(what: String, was: String) -> void:
 				at = i
 				top = maxi(0, i - 3)
 				break
-	if what in ["pause", "settings", "title", "practice"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
+	if what in ["pause", "settings", "title", "practice", "controls", "keys"] and _left.has(what): at = clampi(_left[what], 0, rows.size() - 1)
 	_step_to_live(1)
 
 
@@ -173,6 +185,11 @@ func number(i: int) -> void:
 
 
 func back() -> void:
+	if catching != "":
+		catching = ""
+		pending = ""
+		refresh()
+		return
 	pages.back(kind)
 
 
@@ -194,11 +211,13 @@ func wheel(way: int) -> void:
 	if kind == "read":
 		art.scroll(way)
 		return
-	var next := clampi(top + way, 0, maxi(0, rows.size() - _fits))
-	if next != top:
-		top = next
+	if rows.size() <= _fits: return
+	var next := clampi(at + way, 0, rows.size() - 1)
+	while next >= 0 and next < rows.size() and not live(next): next += way
+	if live(next):
+		at = next
+		top = clampi(top + way, 0, maxi(0, rows.size() - _fits))
 		_dirty = true
-		if visible: queue_redraw()
 
 
 func _hit(p: Vector2) -> int:
@@ -208,6 +227,7 @@ func _hit(p: Vector2) -> int:
 
 
 func point(p: Vector2, _by: Vector2, held: bool) -> void:
+	if catching != "": return
 	var i := _hit(p)
 	if live(i) and i != at:
 		at = i
@@ -218,6 +238,16 @@ func point(p: Vector2, _by: Vector2, held: bool) -> void:
 
 
 func click(p: Vector2) -> void:
+	if kind in ["keys", "controls"]:
+		for k in _buttons.size():
+			if not _buttons[k].has_point(p): continue
+			if catching != "":
+				if not pending.is_empty() and k == 0: _commit_key()
+				else: back()
+			elif k == 0: choose()
+			else: reset_key(k == 2)
+			return
+		if catching != "": return
 	var i := _hit(p)
 	if not live(i): return
 	at = i
@@ -231,13 +261,60 @@ func _slide_to(i: int, p: Vector2) -> void:
 	refresh()
 
 
-func catch(e: InputEvent) -> void:
-	if e is InputEventMouseMotion or not e.is_pressed() and not (e is InputEventJoypadMotion and absf(e.axis_value) > 0.6): return
-	var stop: bool = e is InputEventKey and (e.physical_keycode == KEY_ESCAPE)
-	if not stop: Controls.rebind(catching, e)
-	catching = ""
+func listen(action: String) -> void:
+	catching = action
+	_reset_notice = ""
+	pending = ""
+	_dirty = true
+
+
+func reset_key(all: bool) -> void:
+	if all:
+		Controls.restore()
+		_reset_notice = "All controls restored."
+	else:
+		var id: String = rows[at].id
+		var moved := PackedStringArray()
+		for word: String in Controls.ACTIONS[id][1] + Controls.ACTIONS[id][2]:
+			for other: String in Controls.conflicts(id, word):
+				moved.append("%s from %s" % [Controls.name_of(word), SAID.get(other, Controls.ACTIONS[other][0])])
+		Controls.reset_action(id)
+		_reset_notice = "Default controls restored for this action." if moved.is_empty() else "Restored. Moved " + ", ".join(moved) + "."
 	game.settings.write(Controls)
 	refresh()
+
+
+func _commit_key() -> void:
+	Controls.rebind(catching, Controls.event(pending))
+	game.settings.write(Controls)
+	pending = ""
+	catching = ""
+	refresh()
+
+
+func catch(e: InputEvent) -> void:
+	if e is InputEventMouseMotion or e.is_echo(): return
+	var word := Controls.word_of(e)
+	if word == "" or (not e.is_pressed() and not e is InputEventJoypadMotion): return
+	if word in [Controls.ESCAPE, "pad:1", "pad:4"]:
+		back()
+		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if _buttons.any(func(box: Rect2) -> bool: return box.has_point(e.position)):
+			click(e.position)
+			return
+		if game.ui.close_box.has_point(e.position):
+			back()
+			return
+	if pending != "":
+		if word in ["pad:0", "key:4194309", "key:4194310"]: _commit_key()
+		return
+	pending = word
+	var others := Controls.conflicts(catching, word)
+	if others.is_empty(): _commit_key()
+	else:
+		_conflict = "%s is used for %s. Move it here? The old action will lose this binding." % [Controls.name_of(word), " and ".join(others.map(func(id: String) -> String: return SAID.get(id, Controls.ACTIONS[id][0])))]
+		_dirty = true
 
 
 # ------------------------------------------------------------------- drawing
@@ -249,7 +326,7 @@ func _draw() -> void:
 	elif kind == "tale": _tale()
 	elif kind == "scene": _scene()
 	elif kind == "talk": _talk()
-	elif kind == "controls": _controls()
+	elif kind in ["controls", "keys"]: _controls()
 	else: _panel()
 
 
@@ -261,7 +338,7 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 		var heights: Array[float] = []
 		for r: Dictionary in rows:
 			var th := passage_high(r.label, wide - 38.0, 17, BOLD)
-			heights.append(maxf(pt(17) + 22.0, th + 16.0))
+			heights.append(maxf(94. if Controls.touch else pt(17) + 22.0, th + 16.0))
 		top = clampi(top, 0, maxi(0, rows.size() - 1))
 		if at < top: top = at
 		var cy := y
@@ -276,7 +353,7 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 			top = clampi(at - _fits + 1, 0, maxi(0, rows.size() - 1))
 			_dirty = true
 		return
-	var row_h := pt(17) + 22.0
+	var row_h := 94. if phone_hub() else pt(17) + 22.0
 	var gap := 5.0
 	if tight and rows.size() * (row_h + gap) > high:
 		gap = 3.0
@@ -378,6 +455,17 @@ func _title() -> void:
 
 
 func _panel() -> void:
+	if game.ui.tab >= 0:
+		var frame := hub_frame()
+		hub_header(frame)
+		var o := frame.position + Vector2(38, 118)
+		var left := frame.size.x * .53
+		var high := frame.size.y - 188.
+		_list(o.x, o.y, left, high)
+		rule(o + Vector2(left + 32, 0), o + Vector2(left + 32, high))
+		_side(o + Vector2(left + 64, 0), frame.size.x - left - 142)
+		hub_foot(frame, "A   Select     B   Back" if Controls.pad else ("Tap to choose     Swipe to scroll" if Controls.touch else "Arrows   Move or adjust     Enter   Choose     Escape   Back"))
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
 	var wide := minf(1130.0, size.x - 80)
 	# As tall as what is on it. The side is measured as it is drawn.
@@ -392,11 +480,7 @@ func _panel() -> void:
 	rule(o + Vector2(44, 100), o + Vector2(wide - 44, 100))
 	var side := wide * 0.36
 	var body := Rect2(o + Vector2(44, 126), Vector2(wide - side - 128, high - 126 - 74))
-	if catching != "":
-		txt(o + Vector2(44, 160), "Press a key or button for", 17, MUTE)
-		txt(o + Vector2(44, 205), Controls.ACTIONS[catching][0], 30, PAPER, SERIF)
-		txt(o + Vector2(44, 245), "Escape keeps what it was.", 15, MUTE)
-	elif kind == "practice": _rooms(body.position.x, body.position.y, body.size.x)
+	if kind == "practice": _rooms(body.position.x, body.position.y, body.size.x)
 	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
 	var x := o.x + wide - side - 44
 	rule(Vector2(x - 22, o.y + 126), Vector2(x - 22, o.y + high - 70))
@@ -426,65 +510,88 @@ func _side(p: Vector2, wide: float) -> float:
 	return p.y - from
 
 
-## Every key there is, in four columns.
+## The editor and reference share one list, including the camera directions.
 func _controls() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.72))
-	var wide := minf(1330.0, size.x - 50)
-	var line := pt(15) + 21.0
-	var most := 0
-	for g: Array in Controls.GROUPS: most = maxi(most, g[1].size())
-	var high := 178.0 + most * line + 128.0
-	var o := ((size - Vector2(wide, high)) * 0.5).round()
-	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
-	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
-	txt(o + Vector2(40, 70), "Controls", 38, PAPER, SERIF)
-	txt(o + Vector2(wide - 40, 66), "Look around with the mouse or the arrow keys", 16, MUTE, BOLD, 2)
-	rule(o + Vector2(40, 96), o + Vector2(wide - 40, 96))
-	var column := (wide - 80) / Controls.GROUPS.size()
-	for i in Controls.GROUPS.size():
-		var x := o.x + 40 + i * column
-		txt(Vector2(x, o.y + 134), Controls.GROUPS[i][0], 18, GOLD, BOLD)
-		var y := o.y + 156
-		for action: String in Controls.GROUPS[i][1]:
-			var w := caps(Vector2(x, y), [Controls.hint(action)], 14)
-			var label: String = SAID.get(action, Controls.ACTIONS[action][0])
-			if action == "counter" and game.fight and not game.fight.can_counter(): label = "Hold to guard"
-			if action == "horse" and game.riding and not game.riding.independent() and game.riding.lesson_step() != "call": label = "Learn to ride with Lan"
-			var room := column - maxf(w, 46.0) - 24
-			var s := 15.0
-			while s > 11.0 and width(label, s) > room: s -= 0.5
-			txt(Vector2(x + maxf(w, 46.0) + 10, y + pt(14) * 0.86 + 5), label, s, PAPER)
-			y += line
-	_list(o.x + 40, o.y + high - 112, 300, 2.0 * (pt(17) + 27.0) + 2.0)
-	var k := func(action: String) -> String: return Controls.hint(action)
-	if game.riding and not game.riding.independent():
-		txt(o + Vector2(380, high - 88), "Riding with Lan", 16, GOLD, BOLD)
-		var s:Dictionary = game.missions.step_of("first_horse")
-		var phrase:String = game.missions.said(s.text) if not s.is_empty() else "Lan will take you to the field after your visit to the graves."
-		txt(o + Vector2(380, high - 64), phrase, 14, PAPER)
-		_foot(o + Vector2(380, high - 32))
-		return
-	txt(o + Vector2(380, high - 88), "On a horse", 16, GOLD, BOLD)
-	txt(o + Vector2(380, high - 64), "%s %s %s %s ride and turn    %s gallop    %s jump    %s walk    %s get on and off    %s drag a rider down    %s call your horse" % ["forward", "left", "back", "right", "run", "jump", "crouch", "use", "takedown", "horse"].map(k), 14, PAPER)
-	_foot(o + Vector2(380, high - 32))
+	var f := hub_frame()
+	if game.ui.tab == 6: hub_header(f)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("091017e5"))
+		draw_rect(f, INK)
+		txt(f.position + Vector2(38, 62), "Controls", 36, PAPER, SERIF)
+	var o := f.position + Vector2(34, 164 if phone_hub() else 124)
+	var w := f.size.x * .645
+	var h := 98. if phone_hub() else maxf(47., pt(16) + 28.)
+	var x := o.x + w + 48
+	var side := f.end.x - x - 36
+	_fits = maxi(1, int((f.size.y - 186.) / h))
+	top = clampi(top, maxi(0, at - _fits + 1), mini(at, maxi(0, rows.size() - _fits)))
+	_boxes.clear()
+	_buttons.clear()
+	for col in 3:
+		txt(o + Vector2([16., w * .56, w * .825][col], -16), ["Action", "Keyboard / mouse", "Gamepad"][col], 14, GOLD, BOLD)
+	for i in range(top, mini(rows.size(), top + _fits)):
+		var rect := Rect2(o + Vector2(0, (i - top) * h), Vector2(w, h - 4))
+		_boxes.append(rect)
+		var id: String = rows[i].id
+		var ink := INK if i == at else PAPER
+		draw_rect(rect, GOLD if i == at else Color("1a2a31"))
+		var label: String = SAID.get(id, rows[i].label)
+		for col in 3:
+			var value := label
+			if col > 0:
+				value = " / ".join(Controls.words(id, col - 1).map(Controls.name_of))
+				if value == "": value = "—"
+			var sz := 16.
+			var room: float = [w * .56 - 28, w * .265 - 12, w * .175 - 10][col]
+			while sz > 10 and width(value, sz, BOLD) > room: sz -= 1
+			txt(rect.position + Vector2([16., w * .56, w * .825][col], rect.size.y * .5 + pt(sz) * .34), fit_label(value, room, sz), sz, ink, BOLD)
+	var span := h * _fits
+	draw_rect(Rect2(o.x + w + 9, o.y, 3, span), RULE)
+	draw_rect(Rect2(o.x + w + 9, o.y + span * top / rows.size(), 3, span * _fits / rows.size()), GOLD)
+	var y := o.y
+	txt(Vector2(x, y), "%d   /   %d" % [at + 1, rows.size()], 15, GOLD, BOLD)
+	y += 22
+	y += passage(Vector2(x, y), rows[at].label, side, 28, PAPER, SERIF) + 18
+	var message := "Tap an action, then use a keyboard, mouse or gamepad." if phone_hub() else "Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu."
+	var buttons := ["Change binding", "Reset action", "Reset all"]
+	if catching != "":
+		message = _conflict if pending != "" else "Press the new key, mouse button or gamepad control. Escape or B cancels."
+		buttons = ["Move binding", "Cancel"] if pending != "" else ["Cancel"]
+	y += passage(Vector2(x, y), message, side, 17, RED if pending != "" else MUTE) + 24
+	for i in buttons.size():
+		var rect := Rect2(x, y, side, 94 if phone_hub() else 48)
+		_buttons.append(rect)
+		draw_rect(rect, GOLD if i == 0 else Color("304247"))
+		txt(rect.get_center() + Vector2(0, 6), buttons[i], 17, INK if i == 0 else PAPER, BOLD, 1)
+		y += rect.size.y + 10
+	if _reset_notice != "": passage(Vector2(x, y), _reset_notice, side, 15, JADE)
+	var help := "A   Change     X   Reset action     Y   Reset all     B   Back" if Controls.pad else "Enter   Change     Delete   Reset action     Home   Reset all     Escape   Back"
+	if Controls.touch and not Controls.pad: help = "Tap an action to change it     Swipe to scroll"
+	if catching != "":
+		help = "B   Cancel" if Controls.pad else "Escape   Cancel"
+		if pending != "": help = ("A   Move binding     " if Controls.pad else "Enter   Move binding     ") + help
+	if game.ui.tab == 6: hub_foot(f, help)
+	else: txt(Vector2(o.x, f.end.y - 24), help, 15, MUTE, BOLD)
 
 
 ## Talk keeps to the lower part, so that the face stays in view.
 func _talk() -> void:
-	var said: String = game.talking.get("say", "")
+	var said := Controls.expand(game.talking.get("say", ""))
+	var speech := 21. * float(game.settings.of("subtitle_size"))
 	var wide := minf(1130.0, size.x - 80)
 	var half := wide * 0.5 - 66
 	var list_h := 0.0
 	for r: Dictionary in rows:
-		list_h += maxf(pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
-	var need := maxf(passage_high(said, half, 21), list_h)
-	var high := clampf(need + 128.0, 230.0, minf(480.0, size.y - 120.0))
+		list_h += maxf(94. if Controls.touch else pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
+		while speech > 16. and passage_high(said, half, speech) > 390.: speech -= 1.
+	var need := maxf(passage_high(said, half, speech), list_h)
+	var high := clampf(need + 128.0, 230.0, minf(528.0, size.y - 120.0))
 	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
 	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
 	txt(o + Vector2(40, 52), pages.title(kind), 29, PAPER, SERIF)
-	passage(o + Vector2(40, 74), said, half, 21, PAPER)
+	passage(o + Vector2(40, 74), said, half, speech, PAPER)
 	_list(o.x + wide * 0.5 + 26, o.y + 34, half, high - 84)
 	_foot(o + Vector2(40, high - 20))
 
@@ -577,13 +684,14 @@ func _scene() -> void:
 		# Keep the dialogue clear against bright sand as well as in a
 		# dark kitchen. The plate grows for larger accessibility text.
 		var wide := minf(1020.0, size.x - 124.)
-		var high := passage_high(c.words,wide,25)
-		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,25))) + 38.
-		var y := size.y - maxf(32.,bar*.67) - high
+		var speech := 25. * float(game.settings.of("subtitle_size"))
+		var high := passage_high(c.words,wide,speech)
+		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,speech))) + 38.
+		var y := size.y - maxf(58.,bar*.82) - high
 		var who := float(pt(17) + 8) if c.speaker != "" else 0.
 		draw_rect(Rect2((size.x-box)*.5, y-who-9., box, high+who+18.),Color(.012,.018,.023,.81))
 		if who>0.: txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
-		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(25))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(25),-1,PAPER)
+		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(speech))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(speech),-1,PAPER)
 	if Controls.touch and not Controls.pad:
 		if c.asks() or _age < 8.:
 			txt(Vector2(44, size.y - 23), "Tap Skip again to skip this scene" if c.asks() else "Tap to advance", 17, GOLD, BOLD)

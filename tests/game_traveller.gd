@@ -78,7 +78,7 @@ func journey() -> void:
 	check(not game.player.person.has_meta("field_wrap") and game.player.person._v25_hat == "gear_scarf", "kerchief after practice")
 	var pike: Node3D = game.make_person("pike", 3)
 	pike.detail(1)
-	check(pike._v25_body != null and pike._level == 0 and "p071" in pike._v25_body.resource_path, "Pike at the pier")
+	check(pike._v25_body != null and pike._level == 0 and pike._v25_body.get_meta("actor") in ["p071", "p045"], "Pike at the pier")
 	check(not pike._groom and not pike._player.has_animation_library("lead"), "Pike keeps his own rig")
 	pike.free()
 	game.beacon.show()

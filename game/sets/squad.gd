@@ -2,7 +2,9 @@ extends RefCounted
 ## Wardrobe for the convoy and its survivors. The head, vest and wrist move with
 ## the underlying skeleton. The belt is threaded through the rear seat.
 const Props := preload("res://game/sets/props.gd")
-const CAST := {"me":"lead","dolan":"p024","pike":"p071","owens":"p028"}
+## Whose face each of them has is written down once, in people/v32/cast.gd.
+const Performers := preload("res://people/v32/cast.gd")
+const CAST := {"me":"lead","dolan":Performers.SQUAD.dolan,"pike":Performers.SQUAD.pike,"owens":Performers.SQUAD.owens}
 const TRIM := {"me":"787757","vega":"94805f","pike":"7f7857","dolan":"6d6349","owens":"958461"}
 const CLOTH := {"me":"969271","vega":"b8a47c","pike":"9d926e","dolan":"8a7c5f","owens":"b8a377"}
 const BAND := "33372c"
@@ -73,6 +75,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 		_collar(_link(p,"Neck"),Color("b9a882"),who=="me")
 		return
 	if who in CAST: p.fit_market_actor(CAST[who], "")
+	else: p.wear_own(Performers.SQUAD[who])
 	var kit: Dictionary=p._look_
 	kit.gear=[]
 	kit.main=Color(CLOTH[who])
@@ -85,15 +88,39 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true) -> void:
 	kit.band=Color("6b6147")
 	p._put_on()
 	if p._groom: p._groom.hide() # Helmet and ear seals enclose the crown.
+	# What the ear seals leave of the others' own hair, at the temples and the nape.
+	elif p._v25_body and Performers.HAIR.has(p._v25_body.get_meta("actor")): p._show_nape()
 	cuffs(p,false)
 	for m:MeshInstance3D in p._near:
 		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if who=="vega" and p.cast_mesh:
+		var plait:MeshInstance3D=p._put(_braid(p.Stock.mesh("gear_f_plait")),p.Stock.cloth)
+		plait.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		p._near.append(plait)
 	# Helmet is off once he wakes. A wrap replaces it while the wound closes.
 	var cap:=_link(p,"Head")
 	_comms(cap,who)
 	_kit(_link(p,"Spine2"),who)
 	_collar(_link(p,"Neck"),Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
 	if who=="me" and watch:_timepiece(_link(p,"L Forearm"))
+
+
+static var _tail:ArrayMesh
+## Vega's braid from the rim of the helmet down, out over the collar and into
+## the vest. What is above the rim would come through the shell.
+static func _braid(whole:ArrayMesh) -> ArrayMesh:
+	if _tail:return _tail
+	var a:=whole.surface_get_arrays(0)
+	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var all:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+	var kept:=PackedInt32Array()
+	for i in range(0,all.size(),3):
+		if maxf(v[all[i]].y,maxf(v[all[i+1]].y,v[all[i+2]].y))>1.596:continue
+		for j in 3:kept.append(all[i+j])
+	a[Mesh.ARRAY_INDEX]=kept
+	_tail=ArrayMesh.new()
+	_tail.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return _tail
 
 
 ## Keep the medic's chin out of the collar as she checks the GPS.

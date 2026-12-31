@@ -30,12 +30,12 @@ static var _house_roof := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector
 
 
 func scale_text() -> float:
-	return game.settings.of("text")
+	return maxf(1.2, game.settings.of("text")) if Keys.touch else game.settings.of("text")
 
 
 func pt(size_: float) -> int:
 	# Headings are large enough already and have less room to grow.
-	return maxi(12, roundi(size_ * lerpf(scale_text(), 1.0, clampf((size_ - 24.0) / 16.0, 0.0, 1.0))))
+	return maxi(25 if phone_hub() else 12, roundi(size_ * lerpf(scale_text(), 1.0, clampf((size_ - 24.0) / 16.0, 0.0, 1.0))))
 
 
 func width(s: String, size_: float, font: Font = SANS) -> float:
@@ -134,6 +134,7 @@ func caps_wide(keys: Array, size_ := 13.0) -> float:
 
 ## Words in which {action} is drawn as its key. Returns how high it came out.
 func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink := true, measure_line := false) -> float:
+	s = Keys.instructions(s)
 	var ps := float(pt(size_))
 	var line := ps * 1.5
 	var cap_size := size_ * 0.8
@@ -438,3 +439,64 @@ func thought(box: Rect2, words: String, size_ := 18.0) -> void:
 	txt(Vector2(badge.get_center().x, badge.position.y + badge.size.y * 0.5 + pt(15) * 0.36), "Eli", 15, INK, BOLD, 1)
 	var x := box.position.x + _thought_in() - 24.0
 	passage(Vector2(x, box.position.y + 13), words, box.end.x - 24.0 - x, size_, PAPER, slant())
+
+
+## A single canvas in design points. The window's expand mode preserves
+## the minimum width even on a phone. Touch has its own bottom rail.
+func phone_hub() -> bool:
+	return Keys.touch and game != null and game.ui != null and game.ui.tab >= 0 and self != game.ui.hud
+
+
+func hub_frame() -> Rect2:
+	if phone_hub() or game.ui.tab == 0: return Rect2(Vector2.ZERO, size)
+	var wide := minf(1640., size.x - 88.)
+	var high := minf(850., size.y - (112. if Keys.touch else 48.))
+	return Rect2(Vector2(roundf((size.x - wide) * .5), 18. if Keys.touch else roundf((size.y - high) * .5)), Vector2(wide, high))
+
+
+func hub_header(f: Rect2, backdrop := true) -> void:
+	var nav: Control = game.ui
+	if backdrop:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("070f16ce"))
+		draw_rect(f, Color("101d23"))
+	if nav.tab < 0:
+		txt(f.position + Vector2(36, 52), "Combat practice", 28, GOLD, SERIF)
+		return
+	var h := 96. if phone_hub() else 80.
+	fade(Rect2(f.position, Vector2(f.size.x, h)), Color("233334"), Color("101c24"))
+	if not phone_hub() or f.size.x >= 1550.: draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, h * .5 - 22), Vector2(44, 44)), false)
+	nav.header_layout(f)
+	for i in nav.TABS.size():
+		var r: Rect2 = nav.tabs[i]
+		var step := r.size.x
+		var active: bool = nav.tab == i
+		if active:
+			draw_rect(r, Color("983929"))
+			draw_rect(Rect2(r.position.x, r.end.y - 4, step, 4), GOLD)
+		var label: String = nav.TABS[i]
+		var sz := 27. if phone_hub() else 22.
+		while sz > 12. and width(label, sz, SERIF) > step - 12.: sz -= 1.
+		txt(r.get_center() + Vector2(0, pt(sz) * .34), label, sz, PAPER if active else Color("d6dcd6"), SERIF, 1)
+	txt(nav.close_box.get_center() + Vector2(0, 6), "Back", 16, GOLD, BOLD, 1)
+	rule(f.position + Vector2(0, h), Vector2(f.end.x, f.position.y + h))
+
+
+func hub_foot(f: Rect2, help: String) -> void:
+	if phone_hub(): return
+	rule(Vector2(f.position.x + 30, f.end.y - 50), f.end - Vector2(30, 50))
+	var device := "LB / RB   Tabs" if Keys.pad else "Q / E   Tabs"
+	if Keys.touch and not Keys.pad: device = "Tap a tab"
+	if game.ui.tab < 0: device = "Back" if Keys.touch else ("B   Back" if Keys.pad else "Escape   Back")
+	txt(Vector2(f.position.x + 36, f.end.y - 19), device, 15, GOLD, BOLD)
+	var info := "Day %d    %s" % [game.state.day, clock(game.state.hour)]
+	txt(f.end - Vector2(36, 19), info, 15, GOLD, BOLD, 2)
+	var sz := 15.
+	while sz > 11. and width(help, sz, BOLD) > f.size.x - 390.: sz -= 1.
+	txt(Vector2(f.get_center().x, f.end.y - 19), help, sz, MUTE, BOLD, 1)
+
+
+func fit_label(label: String, wide: float, sz: float, face: Font = BOLD) -> String:
+	if width(label, sz, face) <= wide: return label
+	var n := label.length()
+	while n > 0 and width(label.left(n) + "…", sz, face) > wide: n -= 1
+	return label.left(n) + "…"

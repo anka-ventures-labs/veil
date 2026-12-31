@@ -193,8 +193,10 @@ func _palace() -> void:
 	seed(1)
 	await fresh(18.2, "servant")
 	game.state.missions.done.append("back_way")
+	game.state.missions.done.append("night_tea")
 	game.story.apply(["fact zhao.ill"])
-	game.state.missions.act = 4
+	game.state.missions.act = 5
+	game.court.settle()
 	var p: Node3D = game.player
 	await put(game.ways.nearest(game.world.place("palace_gate").at + Vector3(0, 0, 9)))
 	var most := [0.0]

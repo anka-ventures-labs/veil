@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — The timed mouths and the squad's new faces on one branch
+
+`feat/squad-faces` (1a4abc1, with main and the new menus) is merged into `feat/opening-lip-sync`. The only conflicts were in `.github/workflows/checks.yml` and here; both sides are kept. With the four private performers installed `lipsync` holds 470/0 and `palace`, not run before for the changes in `game_palace.gd`, 129/0.
+
 ## 2026-12-31 — Mouths that form the words, and shots cut to the speech
 
 All 72 lines of `storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home` and `end_weather_stay` have their recordings (`game/sets/lines/*.ogg`), and the pictures are timed to them.
@@ -20,6 +24,180 @@ Known: in the greybox a bank of earth hides Lan in four shots of `found`; the re
 ## 2026-12-31 — Story files kept in their own layout
 
 `missions.json`, `confidences.json` and the border `gossip.json` had been written out again in another layout with the opening rewrite. They are back in the original one with the same content (compared as parsed data), so that the eleven changed texts can be read and merged.
+
+## 2026-12-31 — New faces for Eli's squad
+
+The owner chose who plays the squad: Owens p011, Pike p045, Captain Dolan p013, Vega lucia; Eli keeps `lead`. They are private Atum performers, installed on the Mac as ignored files by `sh tools/play_cast.sh --squad`; without them the game shows the faces it ships with. How it works is in `docs/ATUM_V32.md`, "The squad's faces".
+
+- `people/v32/cast.gd`: one table, `SQUAD`, read by the truck and by the city. `own` reads a pack at once and keeps it. Old Shu, who had p013, is p024 now; p028 and p071 joined the crowd. All 99 still have one part each.
+- `people/person.gd`, `game/sets/squad.gd`: the men are the performer himself, wherever they turn up. `game/main.gd` still asks for "p071" for Pike on the pier; `fit_market_actor` gives him his own face by his role. Vega wears hers over Veil's frame, with a braid.
+- `tools/workshop/cast32/build.py`: `--squad` fits and installs only the four, `--from DIR` installs packs made before.
+- Found while looking, and put right for every performer: expressions with zero normals turned the face to glass as the mouth opened; the eyes turned about a fixed point although heads hang at different heights, so irises went under the white.
+- For the squad only: two stray lower teeth are left out, Owens's neck and hands match his face, Dolan sits 3.4 cm lower, Vega's hairline comes down to her own and her hair is closed above the ears.
+
+Skipped: a new fit with those things right in the packs themselves. It needs the 1.4 GB studio again, and correcting them on reading costs about 36 ms for each face. Vega keeps Veil's height of 1.71 m; lucia is 1.55 m, and her clothes and seat are made for the former.
+
+Verified on the Mac mini (M2, Metal, other work running beside it):
+
+- `squad32` 259/0 and `cast32` 4 packs, 0 failures, with the squad installed. `squad32` also takes the files away and gives a list with no files behind it. Left for GitHub, where there are no private files: `first_light`, `eli`, `body`, `story`, `endings`, `practice`, `traveller`.
+- `sh tools/play.sh` in a fresh clone: the shipped faces without the files, the new ones after `--squad --from`, and still there, byte for byte, after it updated itself. The four fitted packs are 16 MB. `--squad` with the download was run step by step, not as one command.
+- Pictures looked at, close and in the shot, speaking and still: `storm` 3, 10, 13, 22, 28, `reunion` 1, `end_thunder_master_with` 2, `end_weather_home` 1 and 3. No fence timeouts in the set kept.
+- Frame at 1080p, old and new in turn, two runs of each: `storm` 3 from 26.2 to 27.6 ms, `storm` 22 from 27.3 to 27.9 ms, 0.13 to 0.15M more primitives.
+- Hands against where each shot wants them, all of `storm` and `end_weather_home`: Owens stays on the wheel, Pike differs from his stand-in by up to 3.1 mm, Dolan by up to 0.6 mm, Vega and Eli not at all.
+
+Next: run the suites above on GitHub, then install in the owner's checkout.
+
+## 2026-12-31 — Immediate Map to Missions taps
+
+The Linux touch failure on 3960b9e exposed a practice-only guard added after
+the earlier local result. The fixture explicitly opened Map while sparring.
+The headerless practice path swallowed Next. Practice now allows the map and
+journal pair when a scenario explicitly opens them, without exposing the rest
+of a campaign from the practice manual. A campaign tap recomputes the header
+hit boxes from the current page geometry so a tap after a resize never uses
+the previous draw.
+
+`tests/game_touch.gd` keeps the original practice case, then checks the
+campaign tabs at 844×390 and 1280×720. It pushes pixel events through a
+stretched SubViewport, switches size after opening Map, and presses Missions
+and Back with no intervening frame. Five alternating cycles per size passed
+in each of three independent runs (55 checks, 0 failures each). That is
+15 immediate round trips per size. Hub passed 61 and fieldbook 486. Guide
+initially failed on its fixed 40-point map offset. With street-scale zoom it
+can fall inside the 4 m arrival radius after snapping. Its fixture now
+projects a point 25 m east, checks that the map is exposed there, verifies
+the precise saved coordinates and taps again to clear. Guide passed 67.
+
+## 2026-12-31 — Street map, phone layout and frame time
+
+After the first hub review, the map now fills the window below the tabs.
+It opens around the player, folds the legend and search independently,
+and prioritizes current work, useful contacts, services and named places.
+The Field filter and explicit searches show the nearest of each repeated
+object. Name placement tests actual ink bounds plus padding. The retained
+street geometry moves by transform. The opaque map suspends rendering of
+the world until the next page, preserving an already disabled viewport.
+
+The You entry holds the player's reputation. The character sheet now pairs a larger
+portrait with what is known, current business and directions. Missions show
+checked steps, the objective's local map and reliable coin rewards. Details
+and the lesson page scroll independently. Touch uses the header and lists
+directly, with larger type, fewer rows and no duplicate navigation rail.
+Ward headings have shade. Routine map notices yield to combat, and a phone
+lesson and notice no longer compete for the middle.
+
+The first Metal pass covered all 39 requested states. Play and combat were
+recaptured at every size after minimap batching and visually rechecked. The review
+caught a truncated Available button, and the result ranking needed to prefer
+a known contact over a same-name shop. Both were corrected before the final
+map and mission pictures. The capture harness checks visible label pairs
+and phone hit areas. Reviewed all 43 JPEGs, 2,837,254 bytes total. The extra
+views show the folded map, the legend, the Field filter and You. Checked
+label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain
+below the current objective when the history grows long.
+
+The Medium trial uses a 1920×1080 SubViewport, fixed 60 Hz simulation,
+uncapped presentation, seed 821 and the engine's Pace.measure with 20 warmup
+frames and 60 samples per view. Compare against the performance branch, using
+the same camera yaw sweep in the market and the same pan/zoom path. Forward+
+in the full city measured 25.46 → 20.96 ms mean HUD and 22.20 → 7.54 ms mean
+map. Median HUD was 19.66 → 19.64 ms. The before run had a 262 ms outlier.
+The Mac restarted while the full-city compatibility trial was running. After
+texture conversion and shader instance-limit warnings, both compatibility
+samples use the greybox to avoid repeating that memory pressure.
+
+Compatibility HUD mean initially rose from 39.95 to 47.48 ms (including a
+514 ms frame). A longer test still showed 36.06 → 39.52 ms. The minimap now
+submits nearby building quads in one triangle array per neighbourhood.
+It culls off-screen guards, and HUD type measurements share a cached text
+scale. The final 240-frame compatibility run gave 35.96 ms in play and
+10.37 ms on the map. Sampled draw calls in play dropped from 1,729 to 766.
+With the same batching, final Forward+ means were 19.09 ms in play and 6.28 ms
+on the moving map. See the [frame study](docs/GAME.md#frame-study) for median,
+95th percentile, sample counts, runner commands and limitations.
+This is the desktop OpenGL compatibility backend, without a browser or
+physical mobile device. The map and guide still use the original save format.
+
+## 2026-12-31 — Campaign pause hub, discovery-aware map, controls and HUD
+
+Local branch `t3/menu-hud-and-map-overhaul-with` started at `8c99c47` and
+merged `origin/fix/perf-merge` through `6ec4853`. The merge adds `hub` to
+GitHub's boxes 3 suite list. No push, CI launch or PR from this worktree.
+
+- One campaign hub remembers its tab and selection. Q/E, bumpers and touch
+  switch tabs. Targets sits inside People, crafting and clothes inside
+  Inventory. Shortcuts and the tutorial's old page ids are preserved. Papers
+  returns from the original artifact reader. Title and practice remain separate.
+- Map search uses only discovered sites, public services visible on the map,
+  met people, identified targets present now and eligible mission marks.
+  Map panning transforms recorded geometry. The controller and touch share
+  a letter grid. Desktop uses a themed LineEdit. Waypoints use the existing
+  Guide, with journey eligibility still decided by Travel.
+- People renders one still per selection using the existing actors and seeds.
+  Missions labels an untouched, unfollowed open step Available. Quick choices
+  can reorder a shared wheel sector but cannot bypass ownership or training.
+- The controls editor previews conflicts and can reclaim defaults per action or
+  globally. Escape is always available. A round trip caught Godot serializing
+  Resource.changed instead of the key dictionary. Settings now calls an explicit
+  getter. Legacy files with that signal keep all other settings and use defaults
+  for unavailable bindings. HUD and subtitle size are independent of save slots.
+- The touch layout reserves the stick, action buttons and marker labels. Alert
+  and objective detail recede in combat. Subtitles wrap over a dark background.
+  Reviewing the phone frames led to a shorter System summary and inset witnesses.
+- Verification during assembly, zero failed checks in each completed suite:
+  hub 48, guide 65, fieldbook 486, touch 31 and craft 49. The coordinator
+  moved the remaining checks to GitHub because the 8 GB host was under pressure.
+  Street was stopped mid-run. Flow, saves, visits, places, practice, first_light,
+  acts, regard, body, arms, fight and workshop are for GitHub. The street search
+  fixture now records the lookout and market before searching for them.
+- [All 39 JPEGs](docs/GAME.md#ui-captures) were checked in Metal at 1280×720,
+  1920×1080 and 844×390, including play, alert combat, dialogue and a subtitled
+  cutscene. A GPU fence timeout interrupted the last phone frame. A separate
+  phone capture completed. Metal reported a particle shader RID at shutdown.
+  Controller and touch input used Godot events. No physical device, WebGL2
+  frame-time or comparative GPU measurements. [Copy list](docs/UI_COPY.md).
+
+## 2026-12-31 — Grant clothes from completed prior missions in ways _past_one (held_letters, the_cells)
+
+`tests/game_ways.gd`: Act II main mission `mei_debt` grants `"clothes watchman"` in `m.then` (and `mountain_kept` / `night_tea` grant `"clothes field"` / `"clothes servant"` in single-`use` `do`). Because `_past_one()` did not apply `clothes` from completed prior missions, Act III steps `held_letters/letters` and `the_cells/cell` started without `"watchman"` in `state.clothes`, triggering `frontier.missing_coat()` and redirecting both steps to Nara's spare-coat recovery lead (`"Undo Nara’s red cords"`). Updated `_past_one()` to apply `clothes` lines from prior missions' `then` and single-`use` `do`. Verified `tests/game_ways.gd -- world only=ledge,night_tea,weather,palace_ring,held_letters,the_cells`: 22 steps can be done where they are marked (0 wrong; 6 held, 0 did not; previously 14 fine, 8 wrong).
+
+## 2026-12-31 — Raise ways deal/shoot loop bound for ten-blade palace_ring
+
+`tests/game_ways.gd`: `game/story/scenes.json` `palace_ring` spawns 10 clan blades (`captain`, `second`, `one`..`eight`), the only stage with more than 8 actors. `_do()` looped `for i in 8:` on `"deal", "shoot"`, leaving 2 actors standing so `palace_ring.clear` never triggered. Raised the upper bound to `16` (loop still exits as soon as `all.is_empty() or _over(s, way)`).
+
+## 2026-12-31 — Confirm the crossing dialog in ways _through (weather/choose)
+
+`tests/game_ways.gd`: `"Go home through the storm"` and `"Stay in Stone Ford"` run `do crossing home` / `do crossing stay`, which call `game.missions.winter.decision()` and open the `"crossing"` confirmation page (`game/winter.gd:134-152`). `_through()` fell through to `game.open("")`, cancelling the choice instead of confirming it, so `went.home` / `stayed` were never set. Playing `weather` from step 0 for both routes in `PLACE=world` confirmed the real game opens `"crossing"` and sets `went.home` / `stayed` on `winter.confirm()`. Updated `_through()` to call `game.missions.winter.confirm()` when `game.page == "crossing"`.
+
+## 2026-12-31 — Carry single-use facts, clothes, and wears across steps in ways (night_tea)
+
+`tests/game_ways.gd`: `_wants()` only applied `done` facts/items/papers and `then` facts from earlier steps of the current mission. In `night_tea`, step `bundle`'s single `use` action runs `clothes servant` and `fact pot.linen` (required by `palace_guard`'s `when` in `game/winter.gd:19`), and step `dress` requires `done: ["wears servant"]` (required by `night_tea/pass` in `game/winter.gd:77`). Playing `night_tea` from step 0 in `PLACE=world` confirmed all four steps (`bundle`, `listen`, `dress`, `pass`) complete cleanly for a real player. Updated `_step()` to run `_before(r)` before `_wants(r, i)` and updated `_wants()` to apply `fact`/`clothes` from single-`use` `do` and `wears <outfit>` from earlier steps' `done`.
+
+## 2026-12-31 — Filter conditional tell lines in ways _step (ledge/talk)
+
+`tests/game_ways.gd`: `ledge/talk` has `on: ["if !lan.dead: tell ledge"]`, the only conditional `tell` in `missions.json`. `_step()` only filtered `not l.begins_with("tell")`, so `tell ledge` slipped through, opened `cinema.play("ledge")` (`page = "scene"`), and froze `_physics_process` / `_sort_near()` while `_step()` checked offers at `(494.7, 38.8, -44.7)`. Playing `ledge` from step 0 in `PLACE=world` confirmed the real game works: after the cutscene ends, `Speak to Tian Lan` is offered on `farm_ledge` and the mission completes. Updated the filter to exclude `: tell ` as well.
+
+## 2026-12-31 — Reclaim distant zero-share crowd stragglers in crowd.gd
+
+`game/people/crowd.gd`: `_even_out()` checked `elif short < -1:`, so whenever a distant field's target share dropped to `0` while `1` person remained (`short == -1`), that straggler was never dismissed. In Yunjing (`tests/game_capital.gd` `_lively`), arriving at the harbour populated 7 far-away fields (`rope_lane`, `reeds_square`, `reeds_0/2/3/5`, `ferry`) with 1 person each; moving to the cross street permanently leaked those 7 slots out of `MOST = 64` and starved `street_w2` from 22 down to 16–17. Also cleared `p.site` on occupants when `_open_sites()` closes a site or porter file so nearby excess crowds can actually leave. `_even_out()` now dismisses out-of-view distant stragglers (`away > 60 m`) whenever `short < 0` while keeping `short < -1` for nearby `p.leave()`. `MOST` stays 64 and `_lively`'s threshold stays 18. Verified in `PLACE=world`: all 7 quarters of `_lively` pass (`the cross street`: 30 of 64; seeds 1–4: 30, 29, 29, 30 of 64 with 0 leaked distant fields).
+
+## 2026-12-31 — Update breakin _palace setup for Act V Emperor Zhao and night_tea
+
+`tests/game_breakin.gd`: `_palace` (runs only in `PLACE=world`) still set `game.state.missions.act = 4` and omitted `night_tea` from `done`. Commit `ec5ef8e` gated Emperor Zhao's active schedule in `game/story/court.json` behind `when: ["act 5"]` (defaulting to `away: true` earlier, so `zhao.visible` was `false`), and commit `dda275f` gated `clan_letters` in `game/winter.gd` behind `when: ["mission night_tea"]`. In real play, entering the palace as a servant happens in Act V (`cold_tea` sets `act = 5`) and walking through the gate finishes `night_tea`, so a player meets both conditions. Updated `_palace` to set `act = 5`, `night_tea` done, and `court.settle()`. Verified `PLACE=world sh tests/check.sh breakin`: 43 held, 0 failed.
+
+## 2026-12-31 — Do not charge horse theft for outlaw mounts or lone-outlaw witnesses
+
+`game/riding/riding.gd`, `tests/game_riding.gd`: in `_caravan` (`pay_caravan` raid), when dismounted near a fallen robber's staged horse (`owner_of == "nobody"`, `staged == true`), pressing E mounted the robber's horse and triggered `theft()` + `robbed()`, where a lone robber (`g.alone == true` in `watch.guards`) accused the player to the city watch ("A guard saw you steal a horse.", 2 stars). Added `_owned_by_other(s)` so unowned/outlaw mounts (`owner_of == ""` or `"nobody"`) are not treated as stolen property across `mount_label`, `offers`, `take`, `leap`, `shot`, and `theft`, and skipped `g.alone` in `robbed()` so outlaws never report crimes to the watch. Added checks in `tests/game_riding.gd` `_steals` for both rules. Verified `PLACE=world sh tests/check.sh act3` (69 held, 0 failed) and `sh tests/check.sh riding` (184 held, 0 failed).
+
+## 2026-12-31 — Open Meng's real cell door and story-unlocked doors
+
+`game/doors.gd`, `game/player/reach.gd`, `tests/game_act3.gd`: `the_cells` step `cell` ("Open the cell") only set `meng.freed` and played `cue door`, leaving the real `prison_2` door in Last Well shut and locked at night so `reach.gd` offered "Pick the lock" and `can_reach` blocked speaking to Captain Meng. `doors.gd` now tracks story-opened doors (`STORY_OPEN` for `border/prison_2` on `meng.freed`), unlocks and swings the real door open on mission step / tick / save-load (`setup`, `unpack`, `tick`, `can_open`), and keeps it closed and non-pickable beforehand. Also fixed two matching story-door mismatches found in the audit: Yunjing's `hideout` (`tag == "shelter"`, Act IV Lu's store) no longer locks at night in `_keeps_hours`, and Lingzhou's `palace_gate` (Act V `night_tea`) lets a servant with `zhao.ill` open it at night. Added checks in `tests/game_act3.gd` `_cell` verifying the real door opens, "Pick the lock" is gone, and the door stays open after a mid-mission save/reload (`_cell` in `PLACE=world`: 14 held, 0 failed).
+
+## 2026-12-31 — Checks show why a long suite failed
+
+`tests/check.sh` printed only the first 200 lines of a suite, so `ways` failed in the real town without a word about where. After those lines it now also prints the late failures and the count of a suite that did not pass. `.github/workflows/checks.yml` plays `ways` in a part of its own, `city 5`, beside the others instead of after them.
+
+Known on `main` (8c99c47) too, and not from the performance work: `act3`, `breakin` (Emperor Zhao), `capital` (cross street, 17 people of 18) and `ways`, all in the real town. Still to be fixed.
 
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 

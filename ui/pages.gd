@@ -38,14 +38,12 @@ func title(kind: String) -> String:
 		"slots": return "Continue a campaign" if _slots_for == "load" else "Save the campaign"
 		"level": return "A new campaign"
 		"trade": return "Ma Kuan's caravan"
-		"craft": return "Field kit"
 		"hideout": return ["An empty shelter", "Your shelter", "Your workshop", "Your cellar"][game.state.tier]
 		"wait": return "Let time pass"
 		"sleep": return "Sleep"
 		"chest": return "Your safehouse" if game.chests.is_stash(game.chest_open) else "Chest"
 		"su_closet": return "Su Yin's closet"
 		"food": return "Food store"
-		"clothes": return "What to wear"
 		"stable": return game.riding.here.get("name", "Stable")
 		"talk": return game.talking.get("name", "")
 		"crossing": return "Return to the convoy?" if game.missions.winter.leaving() else "Stay in Stone Ford?"
@@ -73,13 +71,9 @@ func rows(kind: String) -> Array[Dictionary]:
 		"slots": _slots(out)
 		"settings": _settings(out)
 		"sound": _sound(out)
-		"keys": _keys(out)
-		"controls":
-			out.append({"label": "Back", "act": back.bind("controls")})
-			out.append({"label": "Change keys", "act": game.open.bind("keys")})
+		"keys", "controls": _keys(out)
 		"credits": _credits(out)
 		"trade": _trade(out)
-		"craft": _craft(out)
 		"hideout": _hideout(out)
 		"chest": _chest(out)
 		"su_closet": _su_closet(out)
@@ -89,13 +83,8 @@ func rows(kind: String) -> Array[Dictionary]:
 		"sleep":
 			_wait(out, true)
 			out.append({"label": "Get up", "act": game.open.bind("")})
-		"clothes":
-			for id: String in game.state.clothes:
-				var c: Dictionary = game.story.goods.clothes[id]
-				var seen: bool = game.disguise.described.get(id, 0.0) > game.state.elapsed
-				out.append({"label": c.name, "note": "worn" if id == game.state.worn else ("they are looking for this" if seen else ""), "id": id, "act": game.change_clothes.bind(id)})
 		"talk":
-			for c: Dictionary in game.choices(): out.append({"label": c.say, "act": game.choose.bind(c)})
+			for c: Dictionary in game.choices(): out.append({"label": Controls.expand(c.say), "act": game.choose.bind(c)})
 		"crossing":
 			out.append({"label":"I still have goodbyes to make", "act":game.open.bind("")})
 			out.append({"label":"Return to the convoy" if game.missions.winter.leaving() else "Stay in Stone Ford", "act":game.missions.winter.confirm})
@@ -107,17 +96,21 @@ func rows(kind: String) -> Array[Dictionary]:
 		"epilogue": out.append({"label": "Go on", "act": _next_leaf})
 		"tale": out.append({"label": "Go on", "act": game.turn_tale})
 		"scene": out.append({"label": "Go on", "act": game.cinema.hurry})
-		"read": out.append({"label": "Put it away", "act": func() -> void: game.open("")})
+		"read": out.append({"label": "Put it away", "act": game.ui.put_away})
 	return out
 
 
 func back(kind: String) -> void:
 	match kind:
 		"title": return
-		"settings", "slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
-		"controls": game.open(_from if _from in ["pause", "title"] else "")
+		"read": game.ui.put_away()
+		"settings":
+			if game.player.gone and not game.sparring: game.open("title")
+			elif _from in ["map", "bag", "craft", "clothes"]: game.open("")
+			else: game.open("pause")
+		"slots", "credits": game.open("title" if _from in ["title", ""] and game.player.gone else "pause")
+		"controls": game.open("title" if game.player.gone and not game.sparring else "")
 		"sound", "keys":
-			game.settings.write(Controls)
 			game.open("settings")
 		"level": game.open("title")
 		"practice": game.open("pause" if game.sparring else "title")
@@ -164,15 +157,11 @@ func _when(slot: String) -> String:
 
 func _pause(out: Array[Dictionary]) -> void:
 	out.append({"label": "Resume", "act": game.open.bind("")})
-	out.append({"label": "Map and missions", "act": game.open_book.bind(0)})
-	if not game.sparring: out.append({"label": "Lessons", "act": game.open_book.bind(5)})
-	out.append({"label": "Controls", "act": game.open.bind("controls")})
 	if game.riding.mounted(): out.append({"label": "Horse stuck? Put it on open ground", "act": func() -> void:
 		game.riding.on.reset()
 		game.open("")})
 	out.append({"label": "Save", "act": _open_slots.bind("save"), "off": game.watch.hunted() or game.player.gone})
 	out.append({"label": "Load", "act": _open_slots.bind("load")})
-	out.append({"label": "Settings", "act": game.open.bind("settings")})
 	out.append({"label": "Save and go to the title", "act": func() -> void:
 		if game.save("auto"): game.to_title()})
 	if not OS.has_feature("web"):
@@ -230,6 +219,8 @@ func _settings(out: Array[Dictionary]) -> void:
 	if not OS.has_feature("web"): _pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
 	_slide(out, "Camera shake", "shake", 0.0, 1.0, percent)
 	out.append({"label": "Help on the screen", "head": true})
+	_slide(out, "HUD size", "hud_size", .85, 1.25, percent, "Size of the minimap, status bars and prompts.")
+	_slide(out, "Subtitle size", "subtitle_size", .85, 1.5, percent, "Conversations, passing voices and scenes.")
 	_pick(out, "Tutorial", "lessons", [true, false], ["On", "Off"], "Cards that teach each key when you first need it.")
 	_pick(out, "Mission tracker", "tracker", [true, false], ["On", "Off"], "What to do next, at the top right.")
 	_pick(out, "Minimap", "minimap", [true, false], ["On", "Off"], "The streets around you and the way to your goal.")
@@ -267,11 +258,7 @@ func _sound(out: Array[Dictionary]) -> void:
 
 func _keys(out: Array[Dictionary]) -> void:
 	for action: String in Controls.ACTIONS:
-		var here: Array = Controls.words(action, 0) + Controls.words(action, 1)
-		out.append({"label": Controls.ACTIONS[action][0], "note": ",  ".join(here.map(Controls.name_of)), "act": func() -> void: game.ui.page.catching = action})
-	out.append({"label": "Put everything back", "act": func() -> void:
-		Controls.restore()
-		game.settings.write(Controls)})
+		out.append({"id": action, "label": Controls.ACTIONS[action][0], "act": game.ui.page.listen.bind(action)})
 
 
 func _credits(out: Array[Dictionary]) -> void:
@@ -311,14 +298,6 @@ func _trade(out: Array[Dictionary]) -> void:
 
 func _lot(row: Dictionary) -> String:
 	return row.name if int(row.lot) == 1 else "%s, %d" % [row.name, int(row.lot)]
-
-
-func _craft(out: Array[Dictionary]) -> void:
-	for r: Dictionary in game.story.goods.recipes:
-		if int(r.get("tier", 0)) > 0 and not (game.at_home() and game.state.tier >= int(r.tier)): continue
-		out.append({"label": r.name, "note": _takes(game.economy.cost(r)), "off": not game.economy.can_make(r) or (r.gives.has("health") and game.state.health >= game.state.full()), "recipe": r, "act": func() -> void:
-			if game.economy.make(r): game.cues.play("build")})
-	out.append({"label": "Close the kit", "act": game.open.bind("")})
 
 
 ## A chest that is empty, or one that is a safehouse.
@@ -469,8 +448,8 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			if not on.is_empty():
 				out.append({"head": "Current mission"})
 				out.append({"big": on.title})
-				out.append({"text": game.missions.said(on.why), "size": 16})
-				out.append({"text": game.missions.said(game.missions.step_of(on.id).text), "size": 16, "ink": Ink.GOLD})
+				if not Controls.touch and game.settings.of("text") < 1.25: out.append({"text": game.missions.said(on.why), "size": 16})
+				out.append({"text": Controls.expand(game.missions.said(game.missions.now(on.id).get("text", ""))), "size": 16, "ink": Ink.GOLD})
 			out.append({"head": "Progress"})
 			out.append({"big": game.legend.title()})
 			out.append({"pair": [game.acts.row(game.acts.reached()).name, "%s, %d of %d" % ([game.acts.row(game.acts.reached()).title] + game.acts.progress(game.acts.reached()))]})
@@ -493,12 +472,6 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 		"settings", "sound":
 			if row.has("level"): out.append({"big": row.note})
 			out.append({"text": row.get("help", ""), "ink": Ink.MUTE})
-		"keys": out.append({"text": "Choose a line, then press the new key or button. If something else had it, that loses it.", "ink": Ink.MUTE})
-		"clothes":
-			if row.has("id"):
-				out.append({"big": game.story.goods.clothes[row.id].name})
-				out.append({"text": game.story.goods.clothes[row.id].line})
-			out.append({"text": "Changing takes a few seconds. Do it where nobody can see.", "size": 15, "ink": Ink.MUTE})
 		"credits": out.append({"text": row.get("help", ""), "size": 16})
 		"sleep": out.append({"text": "Four hours of sleep restore all of your health and energy.\n\nHealth: %d of %d\nEnergy: %d%%" % [ceili(state.health), int(state.full()), roundi(state.energy)]})
 		"wait": out.append({"text": "Waiting restores 18 health an hour, but does not restore energy. Drink tea or find a place to sleep when tired.\n\nEnergy: %d%%\n\n" % roundi(state.energy) + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})

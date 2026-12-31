@@ -459,6 +459,7 @@ func _artwork_ready() -> bool:
 
 ## Sets the stage for a new campaign, or for the one in a save.
 func begin(data: Dictionary) -> void:
+	if ui: ui.reset_hub()
 	if cinema != null and is_instance_valid(cinema): cinema.abort()
 	if stage:
 		# A damage arrow can still point at a living guard in the old
@@ -535,7 +536,7 @@ func begin(data: Dictionary) -> void:
 	crowd = Crowd.new()
 	court = Court.new()
 	gossip = Gossip.new()
-	view = View.new()
+	view = InputView.new()
 	rifle = Rifle.new()
 	throwing = Throwing.new()
 	reach = Reach.new()
@@ -2201,7 +2202,7 @@ func _market_fight(after_fall := false) -> void:
 	if ring and _gauntlet: mode = "Market gauntlet"
 	if after_fall: return
 	elif ring: note(mode + "  ·  Endless  ·  %s  Fighting moves" % Controls.hint("help"))
-	else: note(mode + "  ·  Press Enter to restart")
+	else: note(mode + "  ·  " + ("Tap Again to restart" if Controls.touch else ("Press A to restart" if Controls.pad else "Press Enter to restart")))
 
 
 func _market_floor(nav_point: Vector3) -> Vector3:
@@ -2290,17 +2291,20 @@ func to_title() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if _closing or downloading: return
 	Controls.notice(e)
+	if page != "" and ui.page.visible and ui.page.catching != "":
+		ui.input(e)
+		return
 	if OS.has_feature("web") and page == "" and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
-	if e.is_action_pressed("fullscreen") and not OS.has_feature("web"):
+	if e.is_action_pressed("fullscreen") and page == "" and not OS.has_feature("web"):
 		settings.change("fullscreen", not settings.of("fullscreen"))
 		settings.apply(get_viewport(), null)
 		return
 	if page != "":
 		ui.input(e)
 		return
-	if sparring and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	if sparring and ((e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]) or (player.gone and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A)):
 		_market_fight()
 		return
 	if e is InputEventMouseMotion and wheel_up:
@@ -2321,7 +2325,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if training.on():
 		training.input(e)
 		return
-	if e.is_action_pressed("pause"): open("pause")
+	if e.is_action_pressed("pause"): ui.resume_hub()
 	elif e.is_action_pressed("map"): open_book(0)
 	elif e.is_action_pressed("missions"): open_book(1)
 	elif e.is_action_pressed("manual"): open_book(5)
@@ -2357,7 +2361,7 @@ func _play_key(e: InputEvent) -> void:
 		var by := 1 if e.is_action_pressed("zoom_out") else (-1 if e.is_action_pressed("zoom_in") else 0)
 		var part := wheel_choice()
 		if by != 0 and part >= 0:
-			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(in_hand())))) + by
+			_wheel_pick[part] = int(_wheel_pick.get(part, maxi(0, RACK[part].filter(has_hand).find(wheel_item(part))))) + by
 			cues.play("focus")
 		return
 	if riding.key(e): return
@@ -2526,16 +2530,21 @@ func _wheel(on: bool) -> void:
 
 ## What a part of the wheel offers: what was chosen with the mouse wheel, or
 ## the first of its kind that he has.
+func rack_first(i: int, mine: Array) -> int:
+	var preferred: String = settings.of("quick").get(i, "")
+	return maxi(0, mine.find(preferred))
+
+
 func wheel_item(i: int) -> String:
 	var kind: Array = RACK[i]
 	var mine: Array = kind.filter(has_hand)
 	if mine.is_empty(): return kind[0]
-	return mine[posmod(int(_wheel_pick.get(i, maxi(0, mine.find(in_hand())))), mine.size())]
+	return mine[posmod(int(_wheel_pick.get(i, mine.find(in_hand()) if in_hand() in mine else rack_first(i, mine))), mine.size())]
 
 
 func _from_rack(i: int) -> void:
 	var mine: Array = RACK[i].filter(has_hand)
-	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size()])
+	equip(RACK[i][0] if mine.is_empty() else mine[(mine.find(in_hand()) + 1) % mine.size() if in_hand() in mine else rack_first(i, mine)])
 
 
 ## Which part of the wheel the hand points at, or -1 while it has not moved.
@@ -2953,3 +2962,21 @@ func close() -> void:
 	cues.stop()
 	await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+## View reads the original right stick directly before calling _by_keys.
+## With an edited stick, InputMap supplies all four directions there instead.
+class InputView extends View:
+	var _direct_stick := false
+
+	func tick(dt: float) -> void:
+		_direct_stick = Controls.custom_look
+		super.tick(dt)
+		_direct_stick = false
+
+	func turn(by: Vector2) -> void:
+		if not _direct_stick: super.turn(by)
+
+	func _by_keys(dt: float) -> void:
+		_direct_stick = false
+		super._by_keys(dt)

@@ -11,7 +11,10 @@ const Trouble := preload("res://ui/trouble.gd")
 const Minimap := preload("res://ui/minimap.gd")
 const Beacon := preload("res://game/beacon.gd")
 ## The small map: how far from the edges, and how large.
-const CHART := Rect2(40, 62, 248, 168)
+var chart := Rect2(40, 62, 248, 168)
+var _prompt_top := 0.
+var _scale_seen := -1.
+var _touch_seen := false
 const POINTS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const GOODS := ["coin", "timber", "salvage", "medicine"]
 ## Lessons that belong in a fight. Any other waits until it is over.
@@ -42,7 +45,8 @@ var _slot := 0.0
 var _corner := 0.0
 # Per-session text & layout caches (zero visual difference).
 var _w_cache := {}
-var _w_scale := -1.0
+var _w_scale := 1.0
+var _text_seen := -1.
 var _ph_cache := {}
 var _rh_cache := {}
 var _rh_pad := false
@@ -90,10 +94,34 @@ var _obj_cache: Dictionary = {}
 func _ready() -> void:
 	_chart.game = game
 	add_child(_chart)
-	_chart.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_chart.position = Vector2(CHART.position.x, size.y - CHART.position.y - CHART.size.y)
-	_chart.size = CHART.size
+	resized.connect(_layout)
+	_layout()
 	set_process(visible)
+
+
+func pt(size_: float) -> int:
+	return maxi(25, super.pt(size_)) if Controls.touch else super.pt(size_)
+
+
+func scale_text() -> float:
+	return _w_scale
+
+
+func _layout() -> void:
+	_scale_seen = game.settings.of("hud_size")
+	_touch_seen = Controls.touch
+	_text_seen = game.settings.of("text")
+	_w_scale = clampf(super.scale_text() * _scale_seen, .85, 1.35)
+	_w_cache.clear()
+	_ph_cache.clear()
+	_rh_cache.clear()
+	_obj_cache_key = ""
+	var span := (Vector2(248, 168) * _scale_seen).round()
+	var inset := clampf((size.x - 1440.) * .2, 40., 112.) if Controls.touch else 40.
+	var bottom := size.y - 26. - span.y if Controls.touch else 66.
+	chart = Rect2(Vector2(inset, bottom), span)
+	_chart.position = Vector2(inset, size.y - bottom - span.y)
+	_chart.size = span
 
 
 func _notification(what: int) -> void:
@@ -108,12 +136,6 @@ func _notification(what: int) -> void:
 
 
 func width(s: String, size_: float, font: Font = SANS) -> float:
-	var ts := scale_text()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	var ps := pt(size_)
 	var fid := 0 if font == SANS else (1 if font == BOLD else (2 if font == SERIF else -1))
 	if fid < 0:
@@ -142,12 +164,6 @@ func txt(at: Vector2, s: String, size_ := 16.0, c := PAPER, font: Font = SANS, a
 
 
 func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> float:
-	var ts := scale_text()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	var ps := pt(size_)
 	var fid := 0 if font == SANS else (1 if font == BOLD else (2 if font == SERIF else -1))
 	if fid < 0:
@@ -169,13 +185,7 @@ func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> f
 
 
 func rich_high(s: String, wide: float, size_ := 18.0) -> float:
-	var ts := scale_text()
 	var ch_hash := 0 if Controls.changed.is_empty() else Controls.changed.hash()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	if Controls.pad != _rh_pad or ch_hash != _rh_ch_hash:
 		_rh_pad = Controls.pad
 		_rh_ch_hash = ch_hash
@@ -389,6 +399,9 @@ func _hud_animated() -> bool:
 
 func _process(dt: float) -> void:
 	if not visible: return
+	if _scale_seen != game.settings.of("hud_size") or _text_seen != game.settings.of("text") or Controls.touch != _touch_seen:
+		_layout()
+		queue_redraw()
 	_time += dt
 	# A lesson that is held back does not grow old, or it would count as learnt
 	# without ever having been seen.
@@ -453,6 +466,12 @@ var _labels: Array[Rect2] = []
 ## The nearest place for a marker that no box covers, towards the middle, and
 ## clear of the words of every other marker. It is taken from then on.
 func beside(p: Vector2, room := 46.0) -> Vector2:
+	if Controls.touch:
+		# Off-screen witnesses carry a two-line label below the pointer.
+		# Keep the entire callout on the inside of the thumb controls.
+		var safe := clampf((size.x - 1440.) * .2, 20., 112.)
+		if p.y > size.y - 500.:
+			p.x = clampf(p.x, safe + 370., size.x - safe - 480.)
 	for r: Rect2 in boxes:
 		if r.grow(room).has_point(p): p.x = r.end.x + room if r.get_center().x < size.x * 0.5 else r.position.x - room
 	# A marker, its arrow, and the words over or under it.
@@ -544,7 +563,7 @@ func _distance_wide(metres: float, up: float, size_: float) -> float:
 
 ## Something as wide as this at the usual size of the words, a little wider with larger ones.
 func _grown(wide: float) -> float:
-	return wide * lerpf(1.0, scale_text(), 0.35)
+	return maxf(wide * lerpf(1.0, scale_text(), 0.35), 468. if Controls.touch else 0.)
 
 
 ## How wide a thing in the middle may be and still stand clear of the tracker.
@@ -584,7 +603,7 @@ func _pressure_round() -> void:
 	var shown := _show("tell", 1.1)
 	if remaining == 0 and not game.ring:
 		if not game.view.showing_finish():
-			txt(Vector2(size.x * 0.5, 62), "Enter   Fight again      %s   Results" % Controls.hint("pause"), 22, PAPER, BOLD, 1, true)
+			txt(Vector2(size.x * 0.5, 62), "%s   Fight again      %s   Results" % [("A" if Controls.pad else ("Again" if Controls.touch else "Enter")), Controls.hint("pause")], 22, PAPER, BOLD, 1, true)
 	elif shown > 0.0 and _was.has("tell") and (_was.tell_bad or _was.tell in ["Perfect", "Counter", "Perfect counter", "Perfect dodge", "Slipped the bolt", "Riposte"] or _was.tell.begins_with("Guard up")):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	elif game._weapon_room != "" and game.settings.of("strip") and remaining > 0:
@@ -725,7 +744,7 @@ func _weapon_hint(f: Node) -> String:
 			if not is_instance_valid(g) or not g.up(): continue
 			if not g._bare: return "%s   Grab his wrist" % Controls.hint("takedown")
 			if g.weapon_taken and game.blade(): return "%s   Strike with the %s" % [light, game.in_hand()]
-			return "Enter   Try again" if not game.ring else "Beat him to try again"
+			return ("A   Try again" if Controls.pad else ("Again   Try again" if Controls.touch else "Enter   Try again")) if not game.ring else "Beat him to try again"
 		return ""
 	if game.in_hand() != game._weapon_room:
 		return "%s   Choose %s" % [Controls.hint("wheel"), game._weapon_room]
@@ -861,6 +880,7 @@ func _studying() -> bool:
 
 func _draw() -> void:
 	_hot = false
+	_prompt_top = size.y - 104.
 	_corner = 0.0
 	_slot = 40.0
 	if game.training and not game.player.gone and _studying():
@@ -894,7 +914,7 @@ func _draw() -> void:
 	boxes = _boxes_now
 	prev_boxes.clear()
 	_boxes_now = prev_boxes
-	box(Rect2(CHART.position.x, size.y - CHART.position.y - CHART.size.y, CHART.size.x, CHART.size.y))
+	if _chart.visible: box(_chart.get_rect().grow(8.))
 	_hot = game.fight.hot()
 	_slot = 24.0
 	_frame_target = game.guide.target()
@@ -906,7 +926,8 @@ func _draw() -> void:
 	_touch("health", int(state.health))
 	var goods := Vector4i(state.bag.get("coin", 0), state.bag.get("timber", 0), state.bag.get("salvage", 0), state.bag.get("medicine", 0))
 	if _was.get("bag") != goods:
-		_touch("bag", goods)
+		if _was.has("bag"): _touch("bag", goods)
+		else: _was.bag = goods
 		var items_dict: Dictionary = game.story.goods.items
 		_goods_text = "%d  %s      %d  %s      %d  %s      %d  %s" % [
 			goods.x, items_dict.coin.name.to_lower(),
@@ -947,8 +968,10 @@ func _draw() -> void:
 		fade(Rect2(0, 0, size.x, 110), Color(INK, 0.5), Color(INK, 0.0), false)
 		_slot = ActCard.strength(self, game, _slot)
 		if _slot <= 24.0 and game.ford.clock() < 0.0:
-			_compass(Vector2(mid.x, 44))
-			_slot = 60.0 + pt(13) + 24.0
+			if not Controls.touch:
+				_compass(Vector2(mid.x, 44))
+				_slot = 60.0 + pt(13) + 24.0
+			else: _slot = 132.
 		_tracked()
 		_aimed()
 		_foes()
@@ -1157,7 +1180,7 @@ func _cross(mid: Vector2) -> void:
 func _horse() -> void:
 	var s: Node3D = game.riding.on
 	if s == null or not is_instance_valid(s): return
-	var at := Vector2(CHART.end.x + 16, size.y - CHART.position.y - 66)
+	var at := Vector2(chart.end.x + 16, size.y - chart.position.y - 66)
 	draw_rect(Rect2(at, Vector2(196, 74)), Color(INK, 0.74))
 	horseshoe(at + Vector2(20, 20), 8.0, GOLD)
 	txt(at + Vector2(36, 26), s.title, 17, PAPER, BOLD)
@@ -1194,70 +1217,75 @@ func _arcs(mid: Vector2) -> void:
 
 
 func _status(state: RefCounted, p: Node3D) -> void:
-	var left := CHART.position.x
-	var foot := size.y - CHART.position.y
+	var left := chart.position.x
+	var foot := size.y - chart.position.y
+	draw_rect(Rect2(left - 26, foot, chart.size.x + 34, 51), Color("08141bc7"))
 	Icons.draw(self, "heart", Vector2(left - 13, foot + 12), 8, RED if state.health < state.full() * 0.3 else Color("8fc98a"))
 	Icons.draw(self, "bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
 	var health := 1.0
 	if health > 0.0:
-		var bar := Rect2(left, foot + 7, CHART.size.x * (0.63 if state.know("has.vest") else 1.0), 10)
+		var bar := Rect2(left, foot + 7, chart.size.x * (0.63 if state.know("has.vest") else 1.0), 10)
 		draw_rect(bar, Color(INK, 0.7 * health))
 		bar.size.x *= state.health / state.full()
 		draw_rect(bar, Color(RED if state.health < state.full() * 0.3 else Color("8fc98a"), health))
 	# The plates, as a second bar on the end of the first, as in any such game.
 	if state.know("has.vest"):
-		var plates := Rect2(left + CHART.size.x * 0.64, foot + 7, CHART.size.x * 0.36, 10)
+		var plates := Rect2(left + chart.size.x * 0.64, foot + 7, chart.size.x * 0.36, 10)
 		draw_rect(plates, Color(INK, 0.8))
 		plates.position.x += 2
 		plates.size.x = (plates.size.x - 2) * state.armor / 100.0
 		draw_rect(plates, Color("8aa0c8"))
-	draw_rect(Rect2(left, foot + 24, CHART.size.x, 7), Color(INK, 0.6))
-	draw_rect(Rect2(left, foot + 24, CHART.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
-	if p.winded: txt(Vector2(left + CHART.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
+	draw_rect(Rect2(left, foot + 24, chart.size.x, 7), Color(INK, 0.6))
+	draw_rect(Rect2(left, foot + 24, chart.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
+	if p.winded: txt(Vector2(left + chart.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
 	var en: float = clampf(state.energy / 100.0, 0.0, 1.0)
 	var en_col := RED if game.healing.exhausted() else (Color("d98a5b") if game.healing.tired() else Color("e5be6b"))
 	Icons.draw(self, "energy", Vector2(left - 13, foot + 40), 7, en_col)
-	draw_rect(Rect2(left, foot + 37, CHART.size.x, 6), Color(INK, 0.6))
-	draw_rect(Rect2(left, foot + 37, CHART.size.x * en, 6), en_col)
-	if game.healing.exhausted(): txt(Vector2(left + CHART.size.x + 14, foot + 44), "Exhausted", 13, RED, BOLD, 0, true)
-	elif game.healing.tired(): txt(Vector2(left + CHART.size.x + 14, foot + 44), "Tired", 13, Color("d98a5b"), BOLD, 0, true)
-	if state.health < state.full() * 0.7 and not p.gone and p.able():
+	draw_rect(Rect2(left, foot + 37, chart.size.x, 6), Color(INK, 0.6))
+	draw_rect(Rect2(left, foot + 37, chart.size.x * en, 6), en_col)
+	if game.healing.exhausted(): txt(Vector2(left + chart.size.x + 14, foot + 44), "Exhausted", 13, RED, BOLD, 0, true)
+	elif game.healing.tired(): txt(Vector2(left + chart.size.x + 14, foot + 44), "Tired", 13, Color("d98a5b"), BOLD, 0, true)
+	if state.health < state.full() * 0.7 and not p.gone and p.able() and not Controls.touch:
 		var with: String = game.healing.best()
-		if with != "": rich(Vector2(left + CHART.size.x + 14, foot - 30), "{heal} %s (+%d)" % [_HEAL_NAMES[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)
+		if with != "": rich(Vector2(left + chart.size.x + 14, foot - 30), "{heal} %s (+%d)" % [_HEAL_NAMES[with], minf(game.healing.USE[with][0], state.full() - state.health)], 320, 16, PAPER)
 	var goods := _show("bag", 5.0)
-	if goods > 0.0 and not _hot:
+	if goods > 0.0 and not _hot and not Controls.touch:
 		var s := _goods_text
 		txt(Vector2(size.x - 40, size.y - 112), s, 14, Color(GOLD, goods), BOLD, 2, true)
 
 
 func _things(state: RefCounted, p: Node3D) -> void:
-	var right := size.x - 46
 	var rifle: Node3D = game.rifle
-	var a := 1.0 if p.armed else 0.0
-	if a > 0.0:
+	var hand: String = game.in_hand()
+	if hand == "" and not game.throwing.aiming: return
+	var title: String = _WHEEL_NAMES.get(hand, hand.capitalize())
+	var label := ""
+	var count := ""
+	if p.armed:
 		var gun: RefCounted = rifle.gun
 		var n: int = gun.count() - gun.coming
-		var most: int = rifle.sheet.feed.rounds + 1
-		var step := 14 if most < 10 else 8
-		for i in most:
-			var r := Rect2(right - step + 6 - i * step, size.y - 68, 6 if most < 10 else 4, 22 if most < 10 else 14)
-			draw_rect(r, Color(GOLD if i < n else INK, a * (1.0 if i < n else 0.6)))
-		var words: String = "Loading" if gun.doing == "reload" else ""
-		if n == 0 and gun.doing == "": words = "%s to load" % Controls.hint("reload") if rifle.spare() > 0 else "Empty"
-		if words != "": txt(Vector2(right, size.y - 80), words, 14, Color(PAPER, a), BOLD, 2, true)
-		var pouch := "%s    %d in the pouch" % [rifle.arm.row.name, rifle.spare()]
-		txt(Vector2(right, size.y - 24), pouch, 13, Color(MUTE, a), BOLD, 2, true)
-		_corner = width(pouch, 13, BOLD) + 30.0
-	if p.wields == "crossbow":
-		var supply := "Practice bolts" if game.missions.frontier.padded() else "%d bolts" % maxi(0,int(state.bag.get("bolt",0))-int(state.wound))
-		var charge := "winding" if game.bow.winding >= 0 else ("loaded" if state.wound else "empty")
-		txt(Vector2(right, size.y - 52), "Crossbow    %s    %s" % [charge,supply], 14, PAPER, BOLD, 2, true)
-	elif p.wields != "": txt(Vector2(right, size.y - 52), p.wields.capitalize() + ("    %s to throw" % Controls.hint("throw") if p.knife else ""), 14, PAPER, BOLD, 2, true)
-	a = 1.0 if game.throwing.aiming or game.throwing.held else 0.0
-	if a > 0.0 and not p.armed:
-		var thrown: String = "%s   %d" % ["Powder charge" if game.throwing.kind == "thunder" else game.throwing.NAMES[game.throwing.kind], state.bag.get(game.throwing.kind, 0)]
-		txt(Vector2(right, size.y - 24), thrown, 16, Color(PAPER, a), BOLD, 2, true)
-		_corner = width(thrown, 16, BOLD) + 30.0
+		count = "%d  /  %d" % [n, rifle.spare()]
+		if gun.doing == "reload": label = "Loading"
+		elif n == 0: label = "%s   Reload" % Controls.hint("reload") if rifle.spare() > 0 else "Empty"
+	elif p.wields == "crossbow":
+		count = "Practice bolts" if game.missions.frontier.padded() else "%d bolts" % maxi(0, int(state.bag.get("bolt",0)) - int(state.wound))
+		label = "Winding" if game.bow.winding >= 0 else ("Loaded" if state.wound else "Empty")
+	elif game.throwing.aiming or game.throwing.held:
+		title = _WHEEL_NAMES.get(game.throwing.kind, game.throwing.kind)
+		count = "× %d" % state.bag.get(game.throwing.kind, 0)
+	elif p.knife: label = Controls.hint("throw") + "   Throw"
+	var right := size.x - (clampf((size.x - 1440.) * .20, 20., 112.) + 410. if Controls.touch else 40.)
+	var wide := maxf(width(title, 17, BOLD) + width(count, 22, BOLD) + 64., width(label, 15, BOLD) + 34.)
+	var r := Rect2(right - wide, size.y - 82, wide, 54)
+	_corner = wide + 28
+	draw_rect(r, Color("08141be6"))
+	draw_rect(Rect2(r.end.x - 4, r.position.y, 4, 54), GOLD)
+	txt(r.position + Vector2(16, 34), title, 17, PAPER, BOLD)
+	txt(r.end - Vector2(19, 18), count, 22, GOLD, BOLD, 2)
+	if label != "":
+		draw_rect(Rect2(r.position.x, r.position.y - 34, wide, 34), Color("08141be6"))
+		txt(Vector2(right - 16, r.position.y - 10), label, 15, PAPER, BOLD, 2)
+	box(r)
 
 
 func _prompts(mid: Vector2, p: Node3D) -> void:
@@ -1297,7 +1325,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		rows = [[Controls.hint("fire") + " / " + Controls.hint("reload"), game.brawls.preview()]]
 	elif is_instance_valid(game.brawls.warning):
 		rows = [[Controls.hint("back"), "Walk away before they swing"]]
-	var y := size.y - 176.0
+	var y := size.y - 161.0
 	for row: Array in rows:
 		var w := keycap_wide(row[0], row[1])
 		var goal_: bool = row.size() > 2 and row[2]
@@ -1305,13 +1333,17 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		# This is what the mission waits for.
 		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)
 		keycap(Vector2(mid.x - w * 0.5, y), row[0], row[1])
+		_prompt_top = y - 12.
 		y -= pt(14) + 28
 
 
 func _ward_name() -> void:
+	if Controls.touch or _hot: return
 	var a := _show("ward", 5.0)
 	if a <= 0.0: return
 	var rise := 1.0 - clampf((_time - float(_until.ward)) / 0.9, 0.0, 1.0)
+	var shade := Color(INK, .85 * a * (1. - rise))
+	fade(Rect2(0, 0, width(_ward, 40, SERIF) + 195., 108.), shade, Color(INK, 0.))
 	txt(Vector2(46, 72 + rise * 8), _ward, 40, Color(PAPER, a * (1.0 - rise)), SERIF, 0, true)
 	draw_line(Vector2(48, 88), Vector2(48 + 130 * (1.0 - rise), 88), Color(GOLD, a), 1.4)
 
@@ -1319,7 +1351,11 @@ func _ward_name() -> void:
 ## What has happened, in a line or two under whatever else stands at the top.
 func _notice(mid: Vector2, beside := true) -> void:
 	if game.notices.is_empty(): return
+	if Controls.touch and not game.lessons.row.is_empty() and _teaches(): return
 	var n: Dictionary = game.notices[0]
+	if _hot or game.watch.hunted():
+		# Don't hide live combat feedback (reload, damage or the last round).
+		if "waypoint" in n.text.to_lower() or "on your map" in n.text.to_lower() or "Saved " in n.text: return
 	var a := clampf(n.left * 2.0, 0.0, 1.0)
 	var room := _aisle() - 40.0
 	var w := minf(width(n.text, 16, BOLD) + 2.0, room)
@@ -1343,21 +1379,25 @@ func _notice(mid: Vector2, beside := true) -> void:
 ## What is said, and what to do next. In a fight only those who are in it are
 ## heard, or the words of the street would stand across their legs.
 func _lines(mid: Vector2, tracking := true) -> void:
-	var y := size.y - 232.0
+	var y := _prompt_top - 18.
 	if game.settings.of("subtitles") and not game.spoken.is_empty():
-		var p18 := float(pt(18))
+		var speech := 20. * float(game.settings.of("subtitle_size"))
+		var wide := minf(_aisle() - 48., 840.)
 		for i in range(game.spoken.size() - 1, -1, -1):
 			var s: Dictionary = game.spoken[i]
 			if not is_instance_valid(s.who) or _hot and not game.fight.after(s.who): continue
 			var who: String = s.who.title if not game.guide.masked(s.who) else "one of the three"
-			var line := "%s:  %s" % [who.left(1).to_upper() + who.substr(1), s.text]
-			var a := clampf(s.left * 2.0, 0.0, 1.0)
-			var w := width(line, 18) + 28
-			draw_rect(Rect2(mid.x - w * 0.5, y - p18, w, p18 + 14), Color(INK, 0.6 * a))
-			txt(Vector2(mid.x, y + 2), line, 18, Color(PAPER, a), SANS, 1)
-			y -= p18 + 20
-			# One voice is enough while the blows fall.
-			if _hot: break
+			var line := "%s   ·   %s" % [who.left(1).to_upper() + who.substr(1), s.text]
+			var a := clampf(s.left * 2., 0., 1.)
+			var w := minf(wide, width(line, speech) + 2.)
+			var high := passage_high(line, w, speech)
+			var plate := Rect2(mid.x - w * .5 - 16., y - high - 16., w + 32., high + 16.)
+			if plate.position.y < _slot: break
+			draw_rect(plate, Color(INK, .91 * a))
+			box(plate)
+			draw_multiline_string(SANS, plate.position + Vector2(16, 8 + SANS.get_ascent(pt(speech))), line, HORIZONTAL_ALIGNMENT_CENTER, w, pt(speech), -1, Color(PAPER, a))
+			y = plate.position.y - 7.
+			if _hot or y < size.y * .60: break
 	if tracking: _objective()
 
 
@@ -1380,7 +1420,7 @@ func _objective() -> void:
 	var row_id: String = row.id if not row.is_empty() else ""
 	var step: Dictionary = game.missions.now(row_id) if row_id != "" else {}
 	var step_id: String = step.get("id", "")
-	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str(Controls.pad), roundi(wide)]
+	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str(heat * 8 + int(Controls.pad) * 4 + int(Controls.touch) * 2 + int(_hot)), roundi(wide)]
 	if foe or obj_key != _obj_cache_key or _time - _obj_cache_time >= 0.20:
 		_obj_cache_key = obj_key
 		_obj_cache_time = _time
@@ -1395,11 +1435,13 @@ func _objective() -> void:
 			ways = 0
 		text = game.missions.said(text)
 		help = game.missions.said(help)
+		if heat > 1 or _hot or (Controls.touch and not game.lessons.row.is_empty()): help = ""
+		text = Controls.expand(text)
 		var clock_: Array = game.missions.clock(row_id) if row_id != "" else []
 		var under_way_n: int = game.missions.under_way().size()
 		var early: bool = row_id != "" and game.missions.opens_in(row_id) > 0.0
 		if early: help = "{wait} Wait until %s" % clock(step.open[0]) + (". Or do another mission first." if under_way_n > 1 else "")
-		var others: int = under_way_n - 1
+		var others: int = 0 if Controls.touch else under_way_n - 1
 		var left: Array = game.scenes.standing(step.mark.stage) if step.get("mark", {}).has("stage") and not step.mark.has("tag") else [0, 0]
 		var high: float = 14.0 + pt(13) + 8 + (24.0 if left[1] > 1 else 0.0) + (pt(14) + 8 if way != "" else 0.0) + (pt(13) + 10 if ways > 1 else 0.0) + (passage_high(text, wide - 32, 19, BOLD) + 6 if text else 0.0) + (rich_high(help, wide - 32, 15) + 6 if help else 0.0) + (pt(14) + 10 if pinned else 0.0) + clock_.size() * (pt(14) + 8) + (pt(12) + 10 if others > 0 else 0.0) + 8
 		_obj_cache = {"way": way, "ways": ways, "help": help, "text": text, "clock": clock_, "early": early, "others": others, "left": left, "high": high, "title": row.title.to_upper() if row_id != "" else ""}
@@ -1412,12 +1454,20 @@ func _objective() -> void:
 	var others: int = _obj_cache.others
 	var left: Array = _obj_cache.left
 	var high: float = _obj_cache.high
+	var marker := ""
+	if pinned:
+		var person: Node3D = game.court.who(game.state.tracked)
+		marker = _frame_target.get("name", "")
+		if _frame_target.has("at"): marker += "   ·   %d m" % roundi(game.player.global_position.distance_to(_frame_target.at))
+		elif person: marker = person.title + "   ·   " + game.guide.absent(game.state.tracked)
+		else: marker = "Nobody there now"
+		high += passage_high(marker, wide - 32, 14, BOLD) - pt(14)
 	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	box(Rect2(x, y, wide, high))
 	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
 	if row_id != "":
-		txt(Vector2(x + 18, y), _obj_cache.title, 13, GOLD, BOLD)
+		txt(Vector2(x + 18, y), fit_label(_obj_cache.title, wide - 34, 13) if Controls.touch else _obj_cache.title, 13, GOLD, BOLD)
 		y += 10
 		if way != "":
 			txt(Vector2(x + 18, y + pt(14)), way, 14, JADE, BOLD)
@@ -1435,8 +1485,7 @@ func _objective() -> void:
 		txt(Vector2(x + 18, y + pt(14)), c[0], 14, RED if c[1] else GOLD, BOLD)
 		y += pt(14) + 8
 	if pinned:
-		passage(Vector2(x + 18, y), "Going to: %s" % _frame_target.get("name", "%s, %s" % [game.court.who(game.state.tracked).title, game.guide.absent(game.state.tracked)] if game.court.who(game.state.tracked) else "nobody there now"), wide - 32, 14, GOLD, BOLD)
-		y += pt(14) + 10
+		y += passage(Vector2(x + 18, y), marker, wide - 32, 14, GOLD, BOLD) + 10
 	if others > 0: rich(Vector2(x + 18, y), "{missions} %d other mission%s" % [others, "" if others == 1 else "s"], wide - 32, 13, MUTE)
 
 
@@ -1543,6 +1592,7 @@ func _card(mid: Vector2) -> void:
 	var c: Dictionary = game.guide.cards[0]
 	var a := clampf(minf((c.long - c.left) / 0.35, c.left / 0.6), 0.0, 1.0)
 	var y := maxf(size.y * 0.23, _slot + 6.0)
+	if Controls.touch and _lesson_box().has_area(): return
 	if c.kind == "step":
 		var w := width(c.title, 24, BOLD) + 64
 		draw_rect(Rect2(mid.x - w * 0.5, y, w, 58), Color(INK, 0.80 * a))
@@ -1575,6 +1625,9 @@ func _teaches() -> bool:
 func _lesson_box() -> Rect2:
 	if game.lessons.row.is_empty() or game.player.gone or not _teaches(): return Rect2()
 	var wide := _grown(372.0)
+	if Controls.touch:
+		wide = minf(590., _aisle() - 40.)
+		return Rect2((size.x - wide) * .5, 124, wide, rich_high(game.lessons.row.text, wide - 40, 20) + 32)
 	return Rect2(40, 118, wide, rich_high(game.lessons.row.text, wide - 40, 20) + 32)
 
 
@@ -1595,11 +1648,12 @@ func _lesson() -> void:
 
 ## The keys that matter now, along the bottom, and the one that shows them all.
 func _strip(mid: Vector2, p: Node3D) -> void:
-	if not game.settings.of("strip") or p.gone: return
+	if not game.settings.of("strip") or p.gone or Controls.touch or game.watch.hunted(): return
+	if _time > 9. and not _hot and game.in_hand() == "" and not p.hidden and not game.riding.mounted() and game.glass_up == 0 and p.doing == "" and game.lessons.row.is_empty(): return
 	var raw: Array = _keys_now(p)
 	# Between the small map, with the bars under it, and the edge or what the
 	# weapon says. The last one, which shows all the others, always stays.
-	var left := CHART.end.x + 40.0 if game.glass_up == 0 else 56.0
+	var left := chart.end.x + 40.0 if game.glass_up == 0 else 56.0
 	var right := size.x - 40.0 - _corner
 	var ts := scale_text()
 	if raw != _strip_raw or left != _strip_left or right != _strip_right or mid.x != _strip_mid_x or ts != _strip_ts:
@@ -1772,7 +1826,7 @@ func _wheel(mid: Vector2) -> void:
 		if own.size() > 1: for k in own.size(): draw_circle(at + Vector2((k - (own.size() - 1) * 0.5) * 11, 50), 3.2, Color(hue, 1.0 if own[k] == id else 0.35))
 	var id: String = game.wheel_item(pointed)
 	txt(mid + Vector2(0, 2), _WHEEL_NAMES[id], 21, PAPER, BOLD, 1, true)
-	txt(mid + Vector2(0, 26), "" if game.has_hand(id) and not pointed_more else ("mouse wheel: next" if pointed_more else "you have none"), 14, MUTE, BOLD, 1, true)
+	txt(mid + Vector2(0, 26), "" if game.has_hand(id) and not pointed_more else (Controls.hint("zoom_out") + "   Next" if pointed_more else "you have none"), 14, MUTE, BOLD, 1, true)
 
 
 func _keys_now(p: Node3D) -> Array:
