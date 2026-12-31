@@ -7,6 +7,9 @@ extends RefCounted
 ##
 ## A face that a player only meets in the street keeps the mesh it has.
 const OWN := ["Wide", "Press", "Tuck"]
+## The fitted heads frown, but cannot lift their brows. This comes before the
+## others, so that whoever counts from the end finds the lips where they were.
+const BROW := 5
 ## Half the width of a mouth: the fitted heads', and that of the others.
 const HALF := [.0265, .024]
 ## What a point of a head belongs to.
@@ -42,7 +45,7 @@ static func fit(p: Node3D) -> MeshInstance3D:
 	var m := face(p)
 	if m == null: return null
 	if not m.has_meta("lips"):
-		know(m.mesh)
+		know(m.mesh, p._bones.get_bone_global_rest(p._id.Head).origin + p._eyeball if p._v25_face else Vector3.ZERO)
 		if _done[m.mesh] == null: return null
 		m.set_meta("lips", m.mesh)
 		m.mesh = _done[m.mesh]
@@ -50,15 +53,15 @@ static func fit(p: Node3D) -> MeshInstance3D:
 
 
 ## Works out the lips of a head before it is worn.
-static func know(head: ArrayMesh) -> void:
-	if not _done.has(head): _done[head] = _made(head)
+static func know(head: ArrayMesh, eye := Vector3.ZERO) -> void:
+	if not _done.has(head): _done[head] = _made(head, eye)
 
 
 ## His own head again, for the game after the film.
 static func undo(p: Node3D) -> void:
 	for m: MeshInstance3D in p._near + [p._v25_face]:
 		if m == null or not m.has_meta("lips"): continue
-		for i in range(m.get_blend_shape_count() - (OWN.size() if m == p._v25_face else 4), m.get_blend_shape_count()): m.set_blend_shape_value(i, 0.)
+		for i in range(maxi(0, m.get_blend_shape_count() - 4), m.get_blend_shape_count()): m.set_blend_shape_value(i, 0.)
 		m.mesh = m.get_meta("lips")
 		m.remove_meta("lips")
 
@@ -88,6 +91,15 @@ static func shape(p: Node3D, open: float, round_: float, wide: float, press: flo
 	var o := (.6 if p._v25_face else 1.9) * round_ * minf(open * 5., 1.)
 	m.set_blend_shape_value(n - 2, press - o * (1. - press))
 	m.set_blend_shape_value(n - 1, tuck)
+
+
+## Taken by surprise, 0 to 1: the brows go up and the eyes are wide open. Said
+## after whatever else the lids do.
+static func stare(p: Node3D, much: float) -> void:
+	var m: MeshInstance3D = p._v25_face
+	if m == null or not m.has_meta("lips"): return
+	m.set_blend_shape_value(BROW, much)
+	if much > 0.: m.set_blend_shape_value(0, m.get_blend_shape_value(0) - .30 * much * (1. - m.get_blend_shape_value(0)))
 
 
 ## How far the lips are apart by the shapes that are set, for the tests: the
@@ -166,7 +178,7 @@ static func _bind_of(skin: Skin, bones: Skeleton3D, bone: int) -> int:
 	return -1
 
 
-static func _made(from: ArrayMesh) -> ArrayMesh:
+static func _made(from: ArrayMesh, eye: Vector3) -> ArrayMesh:
 	var fitted := from.get_blend_shape_count() == 5
 	var arr := from.surface_get_arrays(0)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -221,13 +233,14 @@ static func _made(from: ArrayMesh) -> ArrayMesh:
 		for i: int in lifted: v[i] += lifted[i]
 		arr[Mesh.ARRAY_VERTEX] = v
 	var made := _shapes(arr, near, v, low, part, line, HALF[0 if fitted else 1], not fitted)
-	if not fitted: _shade(arr, v, part, meet)
+	if fitted: made.push_front(_brows(v, part, eye))
+	else: _shade(arr, v, part, meet)
 	var edge := _edge(near, v, part, line, HALF[0 if fitted else 1], .0045 if fitted else .0065)
 	arr[Mesh.ARRAY_NORMAL] = _to_the_front(arr[Mesh.ARRAY_NORMAL], edge)
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = from.blend_shape_mode
 	for i in from.get_blend_shape_count(): out.add_blend_shape(from.get_blend_shape_name(i))
-	for name_: String in (OWN if fitted else ["Pout"] + OWN): out.add_blend_shape(name_)
+	for name_: String in ([("Brow" if fitted else "Pout")] + OWN): out.add_blend_shape(name_)
 	var lining := []
 	for s in from.get_surface_count():
 		var base := arr if s == 0 else from.surface_get_arrays(s)
@@ -453,6 +466,20 @@ static func _shapes(arr: Array, near: PackedInt32Array, v: PackedVector3Array, l
 		tuck[i] += by
 	out.push_front(ahead)
 	arr[Mesh.ARRAY_VERTEX] = v
+	return out
+
+
+## The brows lifted by five millimetres and a half, the outer half a little more,
+## and the forehead pushed together above them. The lids stay where they are.
+static func _brows(v: PackedVector3Array, part: PackedByteArray, eye: Vector3) -> PackedVector3Array:
+	var out := v.duplicate()
+	for i in v.size():
+		var at := v[i]
+		var up := at.y - eye.y
+		var a := absf(at.x)
+		if part[i] or up < .008 or up > .075 or a > .068 or at.z < eye.z - .055: continue
+		var much := smoothstep(.008, .022, up) * (1. if up < .026 else _near(up - .026, .022)) * smoothstep(.068, .046, a) * (.8 + .3 * smoothstep(.012, .04, a))
+		out[i].y += .0055 * much
 	return out
 
 

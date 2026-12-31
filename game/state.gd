@@ -14,7 +14,7 @@ func full() -> float:
 const WARDS := ["Silk Market", "Old Quarter", "South Ward", "Bell Temple", "West Gardens", "Grand Canal", "East Exchange", "The Yamen",
 	"Archive Ward", "Red Barracks", "Jade Palace", "Stone Ford"]
 const KEPT := ["day", "hour", "elapsed", "health", "energy", "bag", "clothes", "worn", "facts", "fates", "trust", "papers", "heard", "base", "tier",
-	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "su_stash", "regards", "training", "place", "reached", "elsewhere"]
+	"emptied", "tracked", "tally", "loaded", "sidearm", "weapon", "difficulty", "found", "missions", "bonds", "legend", "later", "met_with", "evidence", "armor", "wound", "stashes", "su_stash", "regards", "training", "place", "reached", "elsewhere", "introduced"]
 ## What belongs to one place: it stays there when he goes to another, and is
 ## there when he comes back. In `elsewhere`, by place, with whatever else
 ## main.gd wants kept of it.
@@ -78,6 +78,9 @@ var legend := {"fear": 0.0, "known": 0.0, "stage": 0}
 var later: Array = []
 ## When something last happened to him in the street, by its name.
 var met_with := {}
+## Whose card has been on the screen (ui/intro.gd), by the name on it. "before"
+## stands for everybody met in a save that is older than the cards.
+var introduced := {}
 
 
 ## Which place he is in, where he has been, and what is left of his in each.
@@ -148,6 +151,7 @@ func pack() -> Dictionary:
 
 
 func unpack(data: Dictionary) -> void:
+	if not data.has("introduced") and not data.is_empty(): introduced = {"before": true}
 	for key: String in KEPT:
 		if data.has(key) and key == "bag":
 			# What an older save had never heard of he has none of.

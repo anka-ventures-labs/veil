@@ -122,9 +122,12 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 	_wake.emitting = _now.speed > 3.0 and storm < 0.7
 	convoy.step(_now,dt)
 	if not _wind: return
-	_wind.volume_db = lerpf(-36.0, -19.0, smoothstep(0.0, 0.9, storm))
+	# `hush`: nobody hears anything but the wind.
+	var hush: float = _now.get("hush", 0.0)
+	_wind.volume_db = maxf(lerpf(-36.0, -19.0, smoothstep(0.0, 0.9, storm)), lerpf(-60.0, -20.0, hush))
 	_wind.pitch_scale = lerpf(0.8, 1.15, storm)
 	_score.volume_db = lerpf(-39.0, -22.0, smoothstep(0.05, 0.8, storm)) if _now.car > .5 else -46.
+	_score.volume_db -= 24.0 * hush
 	_motor.volume_db = -36.0 if _now.car > 0.5 and _now.speed > 0.5 else -60.0
 	_motor.pitch_scale = lerpf(0.75, 1.0, rough)
 

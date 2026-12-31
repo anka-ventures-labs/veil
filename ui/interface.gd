@@ -19,6 +19,8 @@ var book: Control = Book.new()
 var bag: Control = Bag.new()
 ## Travel from one place to another.
 var roads: Control = Roads.new()
+## Who somebody is, the first time.
+var intro: Control = preload("res://ui/intro.gd").new()
 
 # Stable book indices are part of the tutorial and save progression.
 const TABS := ["Map", "Missions", "Inventory", "People", "Papers", "Lessons", "Controls", "Settings", "System"]
@@ -46,7 +48,7 @@ func _ready() -> void:
 	lighting.material.shader = preload("res://ui/fight_light.gdshader")
 	add_child(lighting)
 	lighting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for part: Control in [hud, book, bag, page, roads]:
+	for part: Control in [hud, book, bag, page, roads, intro]:
 		part.game = game
 		part.mouse_filter = MOUSE_FILTER_IGNORE
 		# Visibility callbacks consult gameplay nodes created after the UI.
@@ -153,6 +155,7 @@ func show_page(to: String, was: String) -> void:
 	if bag.visible != show_bag: bag.visible = show_bag
 	if roads.visible != show_roads: roads.visible = show_roads
 	if page.visible != show_page_: page.visible = show_page_
+	intro.turn(to)
 	if show_roads:
 		roads.open(to)
 		return

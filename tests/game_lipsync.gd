@@ -28,7 +28,7 @@ func play() -> void:
 	for id: String in SCENES:
 		await _hang(id, rows)
 	for key: String in rows: _judge(key, rows[key])
-	check(rows.size() == 72, "all the lines are there", rows.size())
+	check(rows.size() == 74, "all the lines are there", rows.size())
 	await _unheard()
 	_touch()
 	print("worst: lips %.0f ms from an m, b or p; begins %.0f ms, ends %.0f ms from the sound; %.0f ms apart after hanging" % [worst.shut * 1000., worst.on * 1000., worst.off * 1000., worst.drift * 1000.])
@@ -64,7 +64,7 @@ func _unheard() -> void:
 				if c._cast[tag].node.global_position.distance_to(c._camera.global_position) > 30.: continue
 				var state := _mouth(c._cast[tag].person)
 				if speech.now.tag == tag: seen.get_or_add(speech.now, []).append([speech.now.age + speech.AHEAD] + state)
-				else: idle = maxf(idle, state[2])
+				else: idle = maxf(idle, state[2] - float(speech.gape.get(tag, 0.)))
 		var far := 0.
 		var count := 0
 		for line: RefCounted in seen:
@@ -129,7 +129,8 @@ func _mouth(p: Node3D) -> Array:
 	var n := m.get_blend_shape_count()
 	var open := Lips.gap(p)
 	var press := Lips.shut(p)
-	return [open, press, maxf(maxf(open, m.get_blend_shape_value(n - 4)), maxf(maxf(m.get_blend_shape_value(n - 3), press), m.get_blend_shape_value(n - 1)))]
+	# With a fitted head the brows stand between the o and the lips.
+	return [open, press, maxf(maxf(open, m.get_blend_shape_value(4 if p._v25_face else n - 4)), maxf(maxf(m.get_blend_shape_value(n - 3), press), m.get_blend_shape_value(n - 1)))]
 
 
 func _through(id: String, rows: Dictionary) -> void:
@@ -149,7 +150,7 @@ func _through(id: String, rows: Dictionary) -> void:
 			# The last word may hang over the cut.
 			var his: RefCounted = line if line and line.tag == tag else speech.before
 			if his and his.tag == tag: rows[his.key].seen.append([_ear(his) + speech.AHEAD] + state)
-			elif tag != speech._next or speech._wait > .5: idle = maxf(idle, state[2])
+			elif tag != speech._next or speech._wait > .5: idle = maxf(idle, state[2] - float(speech.gape.get(tag, 0.)))
 		if line and c.words != "": rows[line.key].words.append(_ear(line))
 	check(idle < .03, "%s: nobody's mouth moves while another speaks" % id, snappedf(idle, .001))
 
@@ -263,6 +264,8 @@ func _judge(key: String, row: Dictionary) -> void:
 		var i := int(f[0] / .005)
 		var quiet := true
 		for j in range(i - 24, i + 20): quiet = quiet and (j < 0 or j >= loud.size() or loud[j] < -36.)
+		# Lips that shut on the last sound before it take a moment to part again.
+		if f[2] >= f[3] - .01 and marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] and f[0] < m[1] + .06): continue
 		if quiet and i >= 0: still = maxf(still, f[3])
 	var a: float = moves[0] - on
 	var b: float = moves[-1] - off

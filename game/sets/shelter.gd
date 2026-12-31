@@ -94,6 +94,7 @@ func thing(name_:String) -> Vector3:
 	if name_=="tian":return scene._cast.tian.person.head()
 	if name_=="bowl":return _bowl.global_position
 	if name_=="shears":return _shears.global_position
+	if name_=="zip":return _shears.to_global(Vector3(-.038,.068,-.045))
 	var p:Node3D=scene._cast.me.person
 	var bone:=func(b:String,at:Vector3)->Vector3:return p._world()*p._bones.get_bone_global_pose(p._bones.find_bone(b))*at
 	match name_:
@@ -106,13 +107,20 @@ func thing(name_:String) -> Vector3:
 
 ## How much of the light on Tang's wrist his sleeve is over.
 func covered() -> float:
-	if role=="watch":return smoothstep(.0,1.,clampf((fraction-.13)/.17,.0,1.))
+	if role=="watch":
+		var from:=_view("sleeve").x
+		return smoothstep(from+.35,from+1.35,clock)
 	return 1. if role in ["name","name2","breakfast"] else .0
 
 
 ## He sits up to it when his other hand comes over to the sleeve.
 func _reach() -> float:
-	return smoothstep(.0,.10,fraction) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
+	return smoothstep(.0,_view("sleeve").x+.2,clock) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
+
+
+## From when until when a close view of this shot is shown, in seconds.
+func _view(name_:String) -> Vector2:
+	return scene.Cutaways.span(scene.cinema.id,scene._shot,name_,float(scene._shot.time))
 
 
 ## Old Tian is down on one knee until the fear of it gets him up.
@@ -127,15 +135,15 @@ func gaze(tag:String) -> Vector3:
 		if tag=="me":return Vector3.INF
 		var cut:String=scene._cut
 		if tag=="lan":
-			if role=="wrist":return thing("watch") if fraction<.51 else thing("shell") if fraction<.86 else scene._cast.tian.person.head()
+			if role=="wrist":return thing("watch") if clock<_view("shell").x-.05 else thing("shell") if clock<_view("shell").y else scene._cast.tian.person.head()
 			if role=="omen":return thing("tian") if cut!="cover" else thing("watch")
-			if role=="boots":return thing("tian") if fraction<.22 else thing("clasp")
+			if role=="boots":return thing("tian") if clock<_view("cloth").x else thing("clasp")
 		if tag=="tian":
-			if role=="boots":return thing("clasp") if fraction>.45 else thing("cloth")
+			if role=="boots":return thing("clasp") if clock>_view("clasps").x-.35 else thing("cloth")
 			if role=="omen":
 				if clock<.75:return thing("cloth")
 				# Over his shoulder: whoever may be on the road.
-				if fraction<.70:return global_transform*Vector3(3.4,1.42,-1.1)
+				if clock<_view("cover").y+.1:return global_transform*Vector3(3.4,1.42,-1.1)
 				return scene._cast.lan.person.head()
 		if tag=="lan" and role in ["boots","brother","lift","door"]:
 			return global_transform*Vector3(.57,1.52,.76)
@@ -193,7 +201,7 @@ func seat(tag:String) -> Dictionary:
 	return {}
 
 
-## A leaf of millet: a long blade that rises, folds over and hangs.
+## A leaf: a long blade that rises, folds over and hangs.
 func _blade(g:Props,from:Vector3,round_:float,long:float,wide:float,rise:float,tint:Color,steps:=9) -> void:
 	var way:=Vector3(cos(round_),0,sin(round_))
 	var side:=way.cross(Vector3.UP)
@@ -214,42 +222,31 @@ func _blade(g:Props,from:Vector3,round_:float,long:float,wide:float,rise:float,t
 			for n:int in [k,k+1,k+3,k+3,k+1,k+4]:g._indices.append(n)
 
 
-## One stalk, as it stands dry in the first week of winter. The near ones have
-## every seed and drops of dew; those beyond the focus have neither.
-func _millet(kind:int,near:bool) -> ArrayMesh:
+## One stalk of ripe rice: a slim straw, narrow leaves that stand up beside it,
+## and a loose ear that bows right over with its own weight, the husks in rows
+## along its branches. The near ones have every husk and drops of dew; those
+## beyond the focus have neither.
+func _rice(kind:int,near:bool) -> ArrayMesh:
 	var g:=Props.new()
-	g.dusty=.08
+	g.dusty=.05
 	g.of="straw"
 	var chance:=RandomNumberGenerator.new()
 	chance.seed=41+kind
-	var tall:=chance.randf_range(.74,1.02)
-	var lean:=Vector3(chance.randf_range(-.11,.11),0,chance.randf_range(-.11,.11))
-	var stem:=Color(["8f7c4f","998455","7d6d49"][kind%3])
+	var tall:=chance.randf_range(.70,.90)
+	var lean:=Vector3(chance.randf_range(-.10,.10),0,chance.randf_range(-.10,.10))
+	var stem:=Color(["b09a4e","bda655","a08f48"][kind%3])
 	var last:=Vector3.ZERO
-	var joints:=5
-	for i in joints:
-		var t:=(i+1.)/joints
-		var next:=lean*t*t+Vector3.UP*tall*t+Vector3(.008*sin(i*2.1),0,.008*cos(i*1.7))
-		g.cone(last,next,.0050*(1.-.12*i),stem.to_html(false),.9,7 if near else 4)
-		if near:g.oval(next,Vector3(.0058,.004,.0058)*(1.-.1*i),stem.darkened(.25).to_html(false),Vector3.ZERO,7)
-		if i<4:_blade(g,last.lerp(next,.55),chance.randf()*TAU,chance.randf_range(.20,.34),chance.randf_range(.0055,.0095),chance.randf_range(.05,.13),Color(["9c8a59","a8945f","86764e","8d8a5b"][(i+kind)%4]),9 if near else 4)
+	for i in 4:
+		var t:=(i+1.)/4.
+		var next:=lean*t*t+Vector3.UP*tall*t+Vector3(.005*sin(i*2.1),0,.005*cos(i*1.7))
+		g.cone(last,next,.0030*(1.-.14*i),stem.to_html(false),.9,6 if near else 3)
+		if near:g.oval(next,Vector3(.0036,.0026,.0036)*(1.-.1*i),stem.darkened(.2).to_html(false),Vector3.ZERO,6)
+		if i<4:_blade(g,last.lerp(next,.6),chance.randf()*TAU,chance.randf_range(.16,.27),chance.randf_range(.0032,.0050),chance.randf_range(.16,.27),Color(["b3a152","a59a4c","c0aa5a","909648"][(i+kind)%4]),9 if near else 3)
 		last=next
-	# The ear bows over with its own weight.
-	var hang:=(lean.normalized() if lean.length()>.03 else Vector3.RIGHT)
-	var at:=last
-	var n:=9 if near else 8
-	for i in n:
-		var t:=(i+.5)/n
-		var dir:=(Vector3.UP*(1.-1.7*t)+hang*(.35+.8*t)).normalized()
-		var to:=at+dir*.155/n
-		if near:
-			for j in 11:
-				var a:=j*2.4+i*1.1
-				var side:=dir.cross(Vector3(.3,.2,.9)).normalized()
-				var out:=(side*cos(a)+dir.cross(side)*sin(a))*(.0105*sin(PI*(.18+.72*t))+.001*(j%3))
-				g.oval(at.lerp(to,j/11.)+out,Vector3(.0037,.0045,.0037),["a98f58","bca267","8b7343","9b8350"][(i+j)%4],Vector3(a,0,0),6)
-		else:g.oval(at.lerp(to,.5),Vector3(.0125,.027,.0125)*sin(PI*(.22+.66*t)),"a48b56" if i%2 else "8f7747",Vector3(0,0,-hang.x*t),6)
-		at=to
+	# Three ears or so to a tuft in the field; here each stalk has one, or two.
+	for e in 2 if kind%2 or near else 1:
+		var round_:=atan2(lean.z,lean.x)+e*2.3
+		_ear(g,last-Vector3.UP*.05*e,Vector3(cos(round_),0,sin(round_)),chance.randf_range(.19,.23),near)
 	if near:
 		# Dew on the undersides, one drop and another.
 		g.of="screen"
@@ -259,6 +256,35 @@ func _millet(kind:int,near:bool) -> ArrayMesh:
 			var r:=chance.randf_range(.0013,.0024)
 			g.oval(p-Vector3.UP*r*.8,Vector3(r,r*1.15,r),"e9efec",Vector3.ZERO,7)
 	return g.mesh()
+
+
+## An ear of rice from `at`, bowing over to the side `way`. Also what has grown
+## through Pike's keys (traces.gd).
+static func _ear(g:RefCounted,at:Vector3,way:Vector3,long:float,near:bool) -> void:
+	var dye:=["d2ab4c","ddb95c","c39a3f","cfa953"]
+	var n:=12 if near else 5
+	var side:=way.cross(Vector3.UP)
+	for i in n:
+		var t:=(i+.5)/n
+		# Up for a finger's breadth, over, and then straight down.
+		var dir:=(Vector3.UP*cos(minf(t*1.5,1.)*2.75)+way*(sin(minf(t*1.5,1.)*2.75)+.16)).normalized()
+		var to:=at+dir*long/n
+		if near:
+			g.cone(at,to,.0011*(1.-.5*t),"b9a052",.9,5)
+			if i>1:
+				# Two short branches at every joint, that hang, with husks along them.
+				for s:float in [-1.,1.]:
+					var from:=at
+					var hang:=(dir*.55+side*s*.55*(1.-.5*t)+Vector3.DOWN*.55).normalized()
+					for j in 4:
+						var next:=from+hang*.0082
+						var out:=(hang.cross(Vector3(.3,.2,.9)).normalized()*(1. if j%2 else -1.))*.0016
+						g.oval(next+out,Vector3(.0017,.0040,.0015),dye[(i+j+int(s))%4],Basis(Quaternion(Vector3.UP,hang)).get_euler(),6)
+						from=next
+						hang=(hang+Vector3.DOWN*.22).normalized()
+		else:
+			g.oval(at.lerp(to,.5)+Vector3.DOWN*.006*t,Vector3(.0075,long/n*.62,.0065)*(.55+.6*sin(PI*(.12+.80*t))),dye[i%4],Basis(Quaternion(Vector3.UP,dir)).get_euler(),5)
+		at=to
 
 
 func _beam(from:Vector3,to:Vector3,tint:String,power:float,angle:float,reach:float,fog:float) -> SpotLight3D:
@@ -298,8 +324,8 @@ func _ground() -> void:
 		var a:=_rng.randf()*TAU
 		var long:=_rng.randf_range(.03,.17)
 		var at:=Vector3(x,x*.042+.008+_rng.randf()*.010,z)
-		if i%3==0:_blade(soil,at,a,long*1.5,_rng.randf_range(.004,.008),.02,Color(["9b8757","85744a","a99462"][i%3]),5)
-		else:soil.cone(at,at+Vector3(cos(a)*long,_rng.randf_range(-.004,.016),sin(a)*long),_rng.randf_range(.0014,.0036),["a08c5d","8b7a50","b09c6c"][i%3],.8,5)
+		if i%3==0:_blade(soil,at,a,long*1.5,_rng.randf_range(.004,.008),.02,Color(["b59c55","a08c4a","c0a75f"][i%3]),5)
+		else:soil.cone(at,at+Vector3(cos(a)*long,_rng.randf_range(-.004,.016),sin(a)*long),_rng.randf_range(.0014,.0036),["b8a05a","a28d4d","c6af68"][i%3],.8,5)
 	soil.build(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -316,7 +342,7 @@ func _field() -> void:
 	_grain.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grain.multimesh=MultiMesh.new()
 	_grain.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	_grain.multimesh.mesh=_millet(0,true)
+	_grain.multimesh.mesh=_rice(0,true)
 	add_child(_grain)
 	# Near stalks cast shadows with their matching silhouette mesh so 1.5 mm dew
 	# drops and individual seeds do not inflate four shadow-map passes.
@@ -325,12 +351,12 @@ func _field() -> void:
 	_grain_shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_grain_shadow.multimesh=MultiMesh.new()
 	_grain_shadow.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	_grain_shadow.multimesh.mesh=_millet(0,false)
+	_grain_shadow.multimesh.mesh=_rice(0,false)
 	add_child(_grain_shadow)
 	# Use a much cheaper stalk beyond camera focus. Split stalks outside the
 	# lit clearing so out-of-range background stalks skip shadow-map passes.
-	var mesh_a := _millet(1,false)
-	var mesh_b := _millet(5,false)
+	var mesh_a := _rice(1,false)
+	var mesh_b := _rice(5,false)
 	var inner_a:Array[Transform3D]=[]
 	var inner_b:Array[Transform3D]=[]
 	var outer_a:Array[Transform3D]=[]
@@ -495,13 +521,13 @@ func _house() -> void:
 	cup.lathe([[.050,.014],[.068,.022],[.092,.041],[.112,.066],[.1235,.092],[.1265,.103],[.1262,.1062],[.1240,.1072],[.1222,.1055]],Vector3.ZERO,"3d2415",Basis.IDENTITY,56)
 	cup.lathe([[.1262,.1050],[.1252,.1078],[.1228,.1074]],Vector3.UP*.0004,"a9784a",Basis.IDENTITY,56)
 	cup.lathe([[.1228,.1062],[.1205,.098],[.115,.082]],Vector3.ZERO,"5a3a22",Basis.IDENTITY,56)
-	# Millet porridge: a skin that has begun to set, thick with grain, a ring
-	# of thin liquor at the wall, and chopped spring onions.
+	# Rice porridge: boiled soft and white, thick with grain, a ring of thin
+	# liquor at the wall, and chopped spring onions.
 	var rings:=[[.0,.0958],[.02,.0966],[.045,.0955],[.07,.0962],[.095,.0950],[.110,.0944],[.1170,.0952],[.1192,.0965]]
 	var skin:=[]
 	for r:Array in rings:skin.push_front(r)
 	cup.of="paper"
-	cup.lathe(skin,Vector3.ZERO,"a98246",Basis.IDENTITY,48)
+	cup.lathe(skin,Vector3.ZERO,"d9d2c0",Basis.IDENTITY,48)
 	_bowl=cup.build(self,Vector3(.277,.726,-.514))
 	# Microscopic grains and spring onions sit inside the opaque ceramic bowl,
 	# so they never cast external shadows into the room lights.
@@ -516,8 +542,9 @@ func _house() -> void:
 			grains.disc(at+Vector3.UP*.0014,_rng.randf_range(.0028,.0042),.0009,"66803a" if i%60 else "4d6630",Vector3(_rng.randf_range(-.4,.4),0,_rng.randf_range(-.4,.4)))
 		else:
 			grains.of="paper"
-			var q:=_rng.randf_range(.0013,.0019)
-			grains.oval(at,Vector3(q*1.12,q*.72,q),["b48e4c","bd9a5a","a98341","c4a466"][i%4],Vector3(0.,az,.0),6)
+			# Swollen and burst, longer than wide, lying as they like.
+			var q:=_rng.randf_range(.0016,.0022)
+			grains.oval(at,Vector3(q*1.9,q*.72,q),["efeadd","e6dfcd","f4f0e6","ddd5c1"][i%4],Vector3(0.,_rng.randf()*TAU,.0),6)
 	grains.build(_bowl).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var steam:=MeshInstance3D.new()
 	var curtain:=QuadMesh.new()

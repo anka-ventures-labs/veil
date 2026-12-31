@@ -63,6 +63,8 @@ var _heard := false
 var _state := {}
 var _paused := false
 var _unit: Node
+## Whose mouth has fallen open, and how far: tag -> 0 to 1. Only while he is silent.
+var gape := {}
 ## Who is about to speak, and in how many seconds.
 var _next := ""
 var _wait := INF
@@ -256,7 +258,7 @@ func pose(p: Node3D, tag: String, dt: float, smile := 0., power := 1.) -> Dictio
 	state.smile = lerpf(state.smile, smile, 1. - exp(-3.8 * dt))
 	state.lean = lerpf(state.lean, lean, 1. - exp(-24. * dt))
 	var open: float = v[0] * power
-	Lips.shape(p, maxf(open, breath * .09), v[1], v[2], v[3], v[4], state.smile)
+	Lips.shape(p, maxf(open, maxf(breath * .09, 0. if line else float(gape.get(tag, 0.)))), v[1], v[2], v[3], v[4], state.smile)
 	return {"open": open, "lean": state.lean, "breath": breath, "shut": v[3]}
 
 

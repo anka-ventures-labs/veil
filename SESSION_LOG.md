@@ -1,5 +1,16 @@
 # Session log
 
+## 2026-12-31 — The wall is a moment, Eli calls every name, and cards say who is who
+
+After the owner had watched the films. The opening has 49 lines now (74 with Act V); 16 are new or new read (`game/sets/lines`), all from the final recordings; `clock` and `nowhere` are the second readings (`take` in `CUT`).
+
+- The wall in `storm`: Dolan sees it, all five turn one after another with raised brows and parted lips, the truck slows and its engine sinks to a hum, three and a half seconds without a word; Eli answers, the wall through the glass past Owens' head, then the truck small under the fortress; Vega and Pike; the man on top who looks back; Owens. Shots `stare`, `gate`, `castle`, `nowhere`, `watcher` are new. `set.hush` takes wind up and music down, `Lips.stare` (a shape of its own on the five fitted heads) lifts the brows.
+- The drop: "Owens? Doc? Pike? Captain Dolan!", each to another side and at least a second of silence after each (`wait` in `CUT`), a hand against the sand.
+- Rice, not millet, in the field, on Pike's clip and in the bowl (`shelter.gd`, `traces.gd`, `ui/artifact.gd`).
+- Cards (`ui/intro.gd`, `game/story/cards.json`): name, age, what they do, under the person the first time they can be recognised, in every scene and at the first talk. Saved as `introduced`; an older save takes everybody as known.
+- Close pictures inside long shots stand on their words now (`views` in `cutscenes.json`, written by the installer) and not on shares of the shot. Four leftovers of 0.1 to 0.3 s between them are closed; `first_light` looks for such flashes.
+- Two shots of the truck went for it: `wheel` is `driver` (Owens' face, so that he can be introduced), and Dolan has one before Pike's joke.
+
 ## 2026-12-31 — Hands, close views and mouths on one branch
 
 `fix/fallen-guard-and-hands` (c1f3a0b) is merged into `feat/opening-lip-sync`. `cinema.gd` takes its cameras from `cutaways.gd`, which now also knows the way back to the speaker (`insert.to`); in `first_light.gd` the mouth comes from `speech.gd` and the hands from `hands.gd`. Pike looks up for his joke again: the look had been tied to the name of the recording, not of the shot. `first_light` 512/0, `lipsync` without a failure, `body` 101/0.

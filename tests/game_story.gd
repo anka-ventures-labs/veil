@@ -79,8 +79,8 @@ func _opening_canon() -> void:
 	for phrase: String in ["army boots", "deserter", "hammer", "hinge", "kitchen door", "orange", "seat belt"]:
 		if opening_lines.contains(phrase): opening_hits.append(phrase)
 	check(opening_hits.is_empty(), "opening scenes free of army boots, deserter, door carrying and orange thread", opening_hits)
-	check(opening_lines.contains("carabiner") and opening_lines.contains("handcart") and opening_lines.contains("light on his wrist") and opening_lines.contains("hemp"),
-		"opening scenes carry strange-clothes wonder, handcart rescue and carabiner plant")
+	check(opening_lines.contains("key clip") and opening_lines.contains("handcart") and opening_lines.contains("light on his wrist") and opening_lines.contains("hemp"),
+		"opening scenes carry strange-clothes wonder, handcart rescue and key clip plant")
 	var webbing: Dictionary = game.story.papers.get("torn_webbing", {})
 	check(str(webbing.get("text", "")).to_lower().contains("carabiner") and str(webbing.get("eli", "")).to_lower().contains("millet stalk"),
 		"torn_webbing paper pays off Pike's jammed carabiner")

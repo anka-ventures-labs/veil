@@ -25,9 +25,8 @@ TRACKS = ("open", "round", "wide", "press", "tuck")
 
 # Not in the dictionary that comes with the model.
 SPOKEN = {
-    "carabiner's": "K EH R AH B IY N ER Z", "handcart": "HH AE N D K AA R T",
-    "collar's": "K AA L ER Z", "clasps": "K L AE S P S", "tang": "T AE NG",
-    "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
+    "handcart": "HH AE N D K AA R T", "clasps": "K L AE S P S", "tang": "T AE NG",
+    "clip's": "K L IH P S", "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
     "jin's": "JH IH N Z", "lingzhou": "L IH NG JH OW", "practising": "P R AE K T IH S IH NG",
 }
 
@@ -387,6 +386,11 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
         first, last = edges(loud)
         on = first if abs(first - on) < .12 else on
         off = last if abs(last - off) < .14 else off
+        if talk[-1]["p"] in ("T", "K", "D", "G"):
+            # The t of "desert" comes after a gap, short and on its own.
+            top, step = max(loud), HOP / RATE
+            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .08) / step))) if loud[k] > top - 34.]
+            off = max([off] + late)
     if talk[-1]["p"] in LABIAL and talk[-1]["a"] > off - .05:
         # The m of "home" dies away with the voice, and is shut before it is gone.
         talk[-1]["a"], talk[-1]["b"] = off - .05, off

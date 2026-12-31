@@ -66,6 +66,11 @@ func _takes(c:Node) -> void:
 					check(line_text.length()/float(track[0])<=17.5,"comfortable reading speed "+s.voice)
 				check(absf(track[1].size()/60.-track[0])<.04 and range(2,6).all(func(i):return track[i].size()==track[1].size()),"animation tracks "+s.voice)
 			if s.has("insert"):check(s.insert.at>.2 and s.insert.at<s.time-.2,"valid insert "+s.beat)
+			var parts:=Cutaways.parts(id,s,s.time)
+			for i in parts.size():
+				# What a cut leaves over is a picture too.
+				var long:float=parts[i][1]-parts[i][0]
+				check(long>.5 or i>0 and _same(id,s,parts[i-1],parts[i]) or i<parts.size()-1 and _same(id,s,parts[i],parts[i+1]),"no flash inside %s %s"%[s.beat,parts[i]])
 			for effect:Array in s.get("sound",[]):
 				check(effect[0]<s.time and ResourceLoader.exists("res://game/sets/lines/%s.ogg"%effect[1]),"sound effect "+s.beat)
 	for id:String in Cutaways.VIEWS:
@@ -74,12 +79,17 @@ func _takes(c:Node) -> void:
 			check(of.size()==1,"close view of a shot there is "+beat)
 			var till:=0.
 			for cut:Array in Cutaways.VIEWS[id][beat].get("cuts",[]):
-				check(cut[1]>=till and cut[2]>cut[1] and cut[2]<=1. and (cut[2]-cut[1])*of[0].time>1.,"long enough to be seen "+cut[0])
-				till=cut[2]
-	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt"]:
+				var when:=Cutaways.span(id,of[0],cut[0],of[0].time)
+				check(when.x>=till-.001 and when.y<=of[0].time+.001 and when.y-when.x>.95,"long enough to be seen %s %s"%[cut[0],when])
+				till=when.y
+	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt","millet","carabiner","the watch is coming"]:
 		check(not opening_text.contains(banned),"opening free of old beat: "+banned)
-	for required:String in ["carabiner","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
+	for required:String in ["key clip","castle","owens? doc? pike? captain dolan!","rice","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
 		check(opening_text.contains(required),"opening contains new beat: "+required)
+
+
+func _same(id:String,s:Dictionary,a:Array,b:Array) -> bool:
+	return Cutaways.at(id,s,a[0]+.01,s.time).cam==Cutaways.at(id,s,b[0]+.01,s.time).cam
 
 
 func _sample(c:Node) -> void:
@@ -168,11 +178,11 @@ func play() -> void:
 			game.autosave()
 			check(not game.save("1"),"read-only at "+str(i))
 	var length:float=(Engine.get_physics_frames()-start)/60.
-	check(cards>=269 and cards<=274 and length>200. and length<230., "unattended act card and runtime")
+	check(cards>=269 and cards<=274 and length>220. and length<245., "unattended act card and runtime %d %.1f"%[cards,length])
 	check(seen.size()>=58 and heard.size()>=47 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")
-	check(views.size()==8 and missed.is_empty(),"close views show their thing "+str(views.keys())+str(missed))
+	check(views.size()==9 and missed.is_empty(),"close views show their thing "+str(views.keys())+str(missed))
 	check(pulse_gap<.01 and pulse_frames>40,"rescue through breathing %.1f mm / %s frames"%[pulse_gap*1000.,pulse_frames])
 	check(turns>7000 and grips<.01,"steering wheel and bowl %.1f mm"%(grips*1000.))
 	var speakers := ["me", "owens", "dolan", "pike"]

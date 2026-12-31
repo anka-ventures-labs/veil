@@ -66,12 +66,16 @@ PAUSE = 0.80            # the longest silence inside a line
 ##   at     what comes with a word: {what: [word, which one, seconds after it begins]}, where what is
 ##          "insert" (the other camera), "back" (from it to the speaker) or a sound;
 ##          "end" is the end of the line
+##   views  {close view: [from, till]}, both said like `at`: when the camera is on a
+##          thing (its place is in game/sets/cutaways.gd)
 ##   pause  the longest silence inside this one
+##   take   another reading, from the folder "alternates" beside the recordings
+##   wait   the shortest one: where he stops anyway, he stops for so long
 CUT = {
     # The banter: they know each other, and answer before the other is quite done.
-    "ears": {"lead": .60, "tail": .22, "at": {"insert": ["with", 0, -.03]}},
+    "ears": {"lead": 1.45, "tail": .30, "at": {"insert": ["with", 0, -.03]}},
     "chopper": {"lead": .16, "tail": -.05},
-    "call": {"lead": .10, "tail": .24},
+    "call": {"lead": .75, "tail": .30},
     "fridge": {"lead": .16, "tail": .38, "pause": .70},
     "why": {"lead": .16, "tail": .45},
     "cake": {"lead": .32, "tail": .55, "at": {"insert": ["my", 0, -.02]}},
@@ -81,9 +85,11 @@ CUT = {
     "house_key": {"lead": .16, "tail": -.05},
     "jammed": {"lead": .12, "tail": .45, "at": {"insert": ["guess", 0, -.06]}},
     # It turns serious.
-    "clock": {"lead": .22, "tail": .30},
-    "wall": {"lead": .50, "tail": .55},
-    "desert": {"lead": .14, "tail": .10, "at": {"insert": ["that", 0, -.08]}},
+    "clock": {"lead": .60, "tail": .30, "pause": .95, "take": "clock_b"},
+    "wall": {"lead": .60, "tail": .75, "pause": 1.0, "at": {"insert": ["there", 0, -.10]}},
+    "castle": {"lead": .45, "tail": .35, "pause": 1.0},
+    "nowhere": {"lead": .25, "tail": .55, "take": "nowhere_b"},
+    "desert": {"lead": .25, "tail": .55, "at": {"insert": ["there", 0, -.08]}},
     "third": {"lead": .12, "tail": .75, "at": {"insert": ["behind", 0, -.04]}},
     "two": {"lead": .30, "tail": .42, "at": {"radio": ["end", 0, .10]}},
     "gps": {"lead": .28, "tail": .30, "at": {"insert": ["signal", 0, -.04]}},
@@ -94,14 +100,19 @@ CUT = {
     "net": {"lead": .34, "tail": .30},
     "signal": {"lead": .20, "tail": .35},
     "eli": {"lead": .16, "tail": .42, "at": {"crossing": ["hand", 0, -.12]}},
-    "danny": {"lead": .55, "tail": .55},
+    # After each name he listens. Nobody answers the last one either.
+    "danny": {"lead": .85, "tail": 1.9, "pause": 1.5, "wait": 1.0},
     # In the field.
     "father": {"lead": .14, "tail": .22},
     "feel": {"lead": .95, "tail": .40, "at": {"insert": ["what", 0, -.05]}},
     # Slow old people: while they talk we see what they talk about, or who hears it.
-    "cloth": {"lead": .30, "tail": .35, "at": {"insert": ["look", 0, -.06], "back": ["no", 0, -.10]}},
-    "wrist_light": {"lead": .25, "tail": .55, "at": {"insert": ["and", 0, -.12]}},
-    "watch_fear": {"lead": .22, "tail": .40, "at": {"insert": ["if", 0, -.25], "back": ["we're", 0, -.20]}},
+    # He kneels over it for a moment first, and we learn who he is.
+    "cloth": {"lead": 1.60, "tail": .35, "at": {"insert": ["look", 0, -.06], "back": ["no", 0, -.10]},
+              "views": {"cloth": [["hemp", 0, -.10], ["look", 0, -.06]], "clasps": [["look", 0, -.06], ["end", 0, .35]]}},
+    "wrist_light": {"lead": .25, "tail": .55, "at": {"insert": ["and", 0, -.12]},
+                    "views": {"light": [["wrist", 0, -.12], ["and", 0, -.12]], "shell": [["and", 0, -.12], ["end", 0, .55]]}},
+    "watch_fear": {"lead": .22, "tail": .40, "at": {"insert": ["if", 0, -.25], "back": ["we're", 0, -.20]},
+                   "views": {"cover": [["if", 0, -.25], ["dressed", 0, .05]]}},
     "brother": {"lead": .16, "tail": .70, "pause": 1.05},
     "lift": {"lead": .45, "tail": .25},
     "no": {"lead": .28, "tail": .25},
@@ -115,12 +126,15 @@ CUT = {
     "found": {"lead": .55, "tail": .70},
     "other": {"lead": .30, "tail": .60},
     "walk": {"lead": .50, "tail": .60},
-    "clothes": {"lead": .25, "tail": .35, "at": {"insert": ["your", 0, -.20], "back": ["and", 0, -.10]}},
+    "clothes": {"lead": .25, "tail": .35, "at": {"insert": ["your", 0, -.20], "back": ["bit", 0, -.06]},
+                "views": {"shears": [["broke", 0, -.12], ["and", 0, -.02]], "zip": [["and", 0, -.02], ["bit", 0, -.06]]}},
     "gear_hidden": {"lead": .25, "tail": .35, "at": {"insert": ["and", 0, -.04], "back": ["what", 0, -.25]}},
-    "watch": {"lead": .30, "tail": .50, "at": {"insert": ["if", 0, -.06]}},
+    "watch": {"lead": .30, "tail": .50, "at": {"insert": ["if", 0, -.06]},
+              "views": {"sleeve": [["over", 0, -.10], ["if", 0, -.06]]}},
     "name": {"lead": .25, "tail": .40},
     "name2": {"lead": .45, "tail": .45},
-    "breakfast": {"lead": .30, "tail": 1.15, "at": {"insert": ["eat", 0, -.06]}},
+    "breakfast": {"lead": .30, "tail": 1.30, "at": {"insert": ["try", 0, -.05]},
+                  "views": {"bowl": [["eat", 0, -.06], ["try", 0, -.05]]}},
     # On the radio there is always a moment before the answer.
     "ford_grace": {"lead": .45, "tail": 1.0},
     "ford_cake": {"lead": .15, "tail": .60},
@@ -181,6 +195,11 @@ def find_recordings(folder: Path) -> dict[str, Path]:
         # An exFAT disk keeps a ._twin of every file.
         if p.is_file() and p.suffix.lower() in AUDIO_EXTS and not p.name.startswith("._"):
             found.setdefault(p.stem, p)
+    for key, cut in CUT.items():
+        other = folder / "alternates" / (cut.get("take", "") + ".wav")
+        if key in found and "take" in cut:
+            if other.is_file(): found[key] = other
+            else: print(f"  {key}: no alternates/{other.name}, the first reading is used")
     return found
 
 
@@ -217,15 +236,20 @@ def install(row: dict, src: Path) -> list:
     longest = cut.get("pause", PAUSE)
     seconds = len(pcm16) / 2 / mouths.RATE
     keep, a = [], max(0.0, on - HEAD)
+    held = {}   # after which piece how much more silence
     for s in said:
         if not s["p"] and s["a"] > on and s["b"] < off and s["b"] - s["a"] > longest + .05:
             keep.append((a, s["a"] + longest * .6))
             a = s["b"] - longest * .4
+        elif not s["p"] and s["a"] > on and s["b"] < off and .22 < s["b"] - s["a"] < cut.get("wait", 0.0):
+            held[len(keep)] = cut["wait"] - (s["b"] - s["a"])
+            a, middle = (s["a"] + s["b"]) / 2, a
+            keep.append((middle, a))
     keep.append((a, min(seconds, off + TAIL)))
     sound = np.frombuffer(decode(src, rate), dtype="<i2").astype(np.float32) / 32768.0
     out = np.zeros(0, np.float32)
     soft = int(.012 * rate)
-    for a, b in keep:
+    for i, (a, b) in enumerate(keep):
         piece = sound[int(a * rate):int(b * rate)].copy()
         ramp = np.linspace(0, 1, soft, dtype=np.float32)
         piece[:soft] *= ramp
@@ -233,7 +257,7 @@ def install(row: dict, src: Path) -> list:
         if len(out):
             out[-soft:] += piece[:soft]
             piece = piece[soft:]
-        out = np.concatenate([out, piece])
+        out = np.concatenate([out, piece, np.zeros(int(held.get(i, 0.0) * rate), np.float32)])
     fade = min(len(out), int(.08 * rate))
     out[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32) ** 2
     whole = (np.clip(out, -1, 1) * 32767).astype("<i2").tobytes()
@@ -254,7 +278,7 @@ def install(row: dict, src: Path) -> list:
         for i, (a, b) in enumerate(keep):
             if t <= b or i == len(keep) - 1:
                 return max(0.0, max(t, a) - a + gone)
-            gone += b - a - soft / rate
+            gone += b - a - soft / rate + held.get(i, 0.0)
         return gone
     for s in said:
         s["a"], s["b"] = moved(s["a"]), moved(s["b"])
@@ -294,9 +318,10 @@ def cut_shot(row: dict, track: list) -> tuple[float, float]:
     lead = rule["lead"] - marks["on"] if "lead" in rule else float(shot.get("lead", .14))
     lead = max(0.0, lead)
     long = lead + marks["off"] + rule.get("tail", .30)
-    at = {}
-    for what, (word, nth, after) in rule.get("at", {}).items():
-        at[what] = lead + after + (marks["said"] if word == "end" else [w[1] for w in marks["words"] if w[0] == word][nth])
+    def when(word: str, nth: int, after: float) -> float:
+        return lead + after + (marks["said"] if word == "end" else [w[1] for w in marks["words"] if w[0] == word][nth])
+    at = {what: when(*rule_) for what, rule_ in rule.get("at", {}).items()}
+    views = {name: [round(when(*a), 3), round(min(when(*b), long), 3)] for name, (a, b) in rule.get("views", {}).items()}
 
     def change(text: str) -> str:
         text, n = re.subn(r'"time":[0-9.]+', f'"time":{_number(long)}', text, count=1)
@@ -316,6 +341,9 @@ def cut_shot(row: dict, track: list) -> tuple[float, float]:
                     m = found[-1]
                     text = text[:m.start(1)] + _number(t) + text[m.end(1):]
             assert n, (row["id"], what)
+        if views:
+            text = re.sub(r',"views":\{[^}]*\}', "", text)
+            text = text[:-1] + ',"views":' + json.dumps(views, separators=(",", ":")) + "}"
         return text
     _edit_shot(row["path"], row["id"], change)
     return float(shot["time"]), long

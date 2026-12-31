@@ -33,7 +33,7 @@ func refresh(scene := "") -> void:
 		at -= axes.x * 4.
 		var ray:Dictionary = game.ray(at + Vector3.UP * 2.2,at - Vector3.UP * 6.,1)
 		if ray: at = ray.position
-		_millet()
+		_rice()
 	else:
 		_line()
 	global_transform = Transform3D(axes,at)
@@ -86,8 +86,8 @@ func _bulb(at: Vector3, radius: float, color: String, scale_y := 1.) -> void:
 	_append(m,at,color,Basis.from_scale(Vector3(1.,scale_y,1.)))
 
 
-# One stalk of this spring, green among last year's stubble.
-func _millet() -> void:
+# One stalk of rice that has come up again, green among last year's stubble.
+func _rice() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 621
 	var top := Vector3(0,.533,0)
@@ -105,13 +105,17 @@ func _millet() -> void:
 			_string(start,tip,.002 + sin(t*2.82)*.003,GREEN,.24 if j==6 else 1.)
 			start = tip
 	var mid := top
-	for i in 9:
-		var tip := mid + Vector3(.018,.014-.0044*i,-.004)
-		_string(mid,tip,.0026,GREEN,.83)
+	# The ear bows right over; the husks hang in rows from its short branches.
+	for i in 11:
+		var tip := mid + Vector3(.0165-.0008*i,.015-.0040*i,-.003)
+		_string(mid,tip,.0020,GREEN,.83)
 		for side:float in [-1.,1.]:
-			var seed_at := tip + Vector3(-.003,-rng.randf_range(.013,.036),side*.013)
-			_string(tip,seed_at,.0016,RICE)
-			_bulb(seed_at,.0049,GREEN if i%3 else RICE,1.91)
+			var from := tip
+			for j in 3:
+				var seed_at := from + Vector3(.001,-.0095,side*(.0055-.0018*j))
+				_string(from,seed_at,.0008,RICE)
+				_bulb(seed_at,.0027,RICE if (i+j)%4 else GREEN,2.3)
+				from = seed_at
 		mid=tip
 	for i in 56:
 		var base := Vector3(rng.randf_range(-.81,.81),-.025,rng.randf_range(-.62,.33))

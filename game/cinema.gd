@@ -16,6 +16,8 @@ extends Node3D
 ##          time: seconds at least    fade: "in", "out" or "both"    text: words alone, over the picture
 ##          eyes: [[tag, tag]]  who looks at whom
 ##          insert: {at, cam, to}  another camera from that second on, or until `to`
+##          views: {name: [from, till]}  seconds of the close pictures game/sets/cutaways.gd has for this shot
+##          intro: {tag: second}  not before then the card with who that is (ui/intro.gd); without it as soon as the face can be seen
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
 ## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
@@ -524,7 +526,7 @@ func _aim(k: float) -> void:
 	if cam.has("to"): from = from.lerp(spot.call(cam.to), ease_)
 	_look = spot.call(cam.look)
 	if cam.has("then"): _look = _look.lerp(spot.call(cam.then), ease_)
-	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and shot.beat not in ["wheel","gate"]:
+	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and not shot.beat in ["gate","watcher"]:
 		# The camera rides the same springs as the occupants. Let the
 		# road move in the windows, keeping a little residual shake.
 		var mount:Transform3D=_prologue.car.global_transform*_frame.affine_inverse()
@@ -534,7 +536,7 @@ func _aim(k: float) -> void:
 			var palm:Node3D=_cast.me.person
 			var centre:Vector3=palm._world()*palm._hand("L").origin
 			if centre.distance_to(_look)<.35:_look=_look.lerp(centre,.75*smoothstep(.0,.195,_time))
-	if _prologue and id=="storm" and shot.beat=="gate":
+	if _prologue and id=="storm" and shot.beat in ["gate","watcher"]:
 		_set._wall.visible=cam.get("space","")!="gate"
 	if _prologue and cam.get("space","")=="gate":
 		var tower:Transform3D=_set.convoy.gate.global_transform*_frame.affine_inverse()

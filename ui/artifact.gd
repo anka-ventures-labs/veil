@@ -901,7 +901,7 @@ func _cord() -> void:
 	_pen([88, 15, 91, 14, 94.6, 15], 0.7, Color("c4634e"), true)
 
 
-## Pike's carabiner, shut for good, with his two keys on it and millet through it.
+## Pike's carabiner, shut for good, with his two keys on it and a stalk of rice through it.
 func _belt() -> void:
 	var line := Color("14181a")
 	var steel := Color("8b9294")
@@ -929,9 +929,13 @@ func _belt() -> void:
 	# The near side of the stalk, over the back of the ring, and the ear.
 	_pen([47, 30, 42, 21, 32, 13, 21, 6, 11, 5, 6, 10], 1.7, green, true)
 	_fill([41, 20, 47, 18, 55, 20.4, 60, 25, 52.6, 22.6], green)
-	for i in 22:
-		var t := i / 21.0
-		_dot(19 - 14.0 * t + (1.3 if i % 2 else -1.3) * (0.4 + t), 5.4 + 13.0 * t * t + (0.9 if i % 2 else -0.7), 1.25, Color("8fa03c") if i % 3 else Color("b9a548"))
+	_pen([11, 5, 6, 8, 3.6, 14, 3, 22], 0.8, green, true)
+	for i in 24:
+		# Slim husks, that hang from the ear in two rows.
+		var t := i / 23.0
+		var x := 19 - 16.0 * sin(t * 1.5) + (1.7 if i % 2 else -1.2)
+		var y := 5.2 + 17.0 * t * t + (0.8 if i % 2 else 0.0)
+		_pen([x, y, x + (0.5 if i % 2 else -0.5), y + 2.7], 1.45, Color("c9a545") if i % 3 else Color("a8a040"), true)
 	_key([69.4, 32], 0.12, Color("b98a35"), Color("e0ba66"), true)
 	_key([70.6, 30], -0.42, Color("9ba0a0"), Color("d3d7d4"), false)
 
