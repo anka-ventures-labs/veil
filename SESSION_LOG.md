@@ -4,6 +4,10 @@
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.
 
+`props/props.gd`, `nature/trees.gd`: now that shared materials survive a journey between places, the world that was left could still be told about new ones, which threw errors in the border town. Worlds that are gone are skipped.
+
+`.github/workflows/checks.yml`: two more parts play the suites that no check ran before, `first_light` among them.
+
 Verified on the Mac mini: first run prepares (23 s), second skips (7 s). All 73 pictures of `storm`, `found`, `wake` and `end_thunder_road` were drawn before and after the performance work below and compared: no loss seen. One picture of `end_thunder_road` came out with black shadows while the Mac was out of memory; drawn again it matched.
 
 ## 2026-12-31 — Stage 4 Perf Worker 1: Desktop Metal, Cutscenes, Shaders, World Load & PSO Compilation

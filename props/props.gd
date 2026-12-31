@@ -142,7 +142,9 @@ static func burn(level: float) -> void:
 
 static func _keep(key: String, material: ShaderMaterial) -> ShaderMaterial:
 	_materials[key] = material
-	for binder in _binders: binder.call(material)
+	# A world that was left may still be listed until the next one binds.
+	for binder in _binders:
+		if binder.is_valid(): binder.call(material)
 	return material
 
 ## The material of a scan by the path its two pictures share.
