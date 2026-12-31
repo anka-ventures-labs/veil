@@ -5,7 +5,12 @@
 // xyz the player's middle, w: 0 all stay solid, 1 the lens alone, to 2 the line to him.
 global uniform vec4 veil_part;
 // 1 for what belongs to the street (world/dressing.gd). A spear in a hand stays.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// Batches and cords share their material. Props.make overrides loose pieces.
+uniform float street = 1.0;
+#else
 instance uniform float street = 0.0;
+#endif
 
 bool part_hides(vec2 pixel, vec3 p, vec3 eye) {
 	if (veil_part.w <= 0.0) { return false; }

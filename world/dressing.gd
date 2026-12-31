@@ -70,7 +70,8 @@ func build(list: Array) -> void:
 		var cord := MeshInstance3D.new()
 		cord.mesh = (cords[cell] as SurfaceTool).commit()
 		cord.material_override = hung
-		cord.set_instance_shader_parameter("street", 1.0)
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			cord.set_instance_shader_parameter("street", 1.0)
 		cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cord.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		cord.visibility_range_end = 70.0 + CELL * 0.5
@@ -107,7 +108,8 @@ func _run(name: String, all: Array) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	node.set_instance_shader_parameter("street", 1.0)
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		node.set_instance_shader_parameter("street", 1.0)
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = 0.35
 	var row: Dictionary = Props.table()[name]
@@ -132,6 +134,7 @@ func _run(name: String, all: Array) -> void:
 ## Keep the full original set of shadow casters, including range and scope
 ## settings. Only rigid props have bounds that stay valid in a gust of wind.
 func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	var split := {}
 	for node: MultiMeshInstance3D in _spans.keys():
 		var mesh := node.multimesh.mesh
 		var rigid := true
@@ -145,8 +148,12 @@ func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		_spans[shade] = _spans[node]
 		add_child(shade)
+		split[node] = true
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visuals.append(node)
+	# The complete shadow sibling already casts every instance. Quality
+	# changes must not enable the camera's subset a second time.
+	_casters = _casters.filter(func(row: Array) -> bool: return not split.has(row[0]))
 
 
 ## A cord across the street, sagging as a chain does, with a lantern a pace.

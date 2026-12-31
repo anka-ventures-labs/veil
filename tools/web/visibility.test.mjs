@@ -88,7 +88,19 @@ class Context {
   drawArrays() {}
 }
 const page = { requestAnimationFrame: cb => cb(1) }
-runInNewContext('(' + installProfiler + ')()', { window: page, WebGL2RenderingContext: Context, performance })
+const memory = new WebAssembly.Memory({ initial: 1 })
+const moduleInstance = { exports: { x: 123, of: memory } }
+const wasm = { Memory: WebAssembly.Memory, instantiate: async () => moduleInstance,
+  instantiateStreaming: async () => ({ instance: moduleInstance }) }
+runInNewContext('(' + installProfiler + ')()', {
+  window: page, WebGL2RenderingContext: Context, performance, WebAssembly: wasm
+})
+assert.equal(page.veilTrace.wasmBytes(), null)
+assert.equal((await wasm.instantiateStreaming()).instance, moduleInstance)
+assert.equal(page.veilTrace.wasmBytes(), 65536)
+memory.grow(1)
+assert.equal(page.veilTrace.wasmBytes(), 131072)
+assert.equal(await wasm.instantiate(), moduleInstance)
 const gl = new Context()
 gl.viewport(0, 0, 1280, 720)
 page.requestAnimationFrame(() => {})

@@ -190,8 +190,10 @@ try {
   write(fs, heap, 'index.pck', heap)
   write(fs, heap, 'index.pck', city.subarray(1))
   write(fs, heap, 'save', city)
+  write(fs, heap, 'index.pck', heap.buffer)
+  write(fs, heap, 'save', city.buffer)
   assert.equal(writes[0][1], city)
-  assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false])
+  assert.deepEqual(writes.map(w => !!w[2]?.canOwn), [true, false, false, false, false, false])
   assert.throws(() => trackFailures(patched))
   assert.throws(() => connectAudio('unknown template'))
   const ctx = {}, GodotAudio = {}
@@ -380,6 +382,10 @@ try {
     init(name) { stages.push(name) }
     preloadFile(bytes, name) {
       assert.deepEqual(Buffer.from(bytes), Buffer.concat(synthBuffers))
+      // Like the 4.7.2 preloader, forward the original object to copyToFS.
+      write(fs, heap, name, bytes)
+      assert.equal(writes.at(-1)[1].buffer, bytes)
+      assert.equal(writes.at(-1)[2]?.canOwn, true)
       stages.push(name)
     }
     start({ args }) {

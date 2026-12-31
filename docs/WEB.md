@@ -191,9 +191,13 @@ decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
 the stream in order, with up to six pieces in flight. The mobile export uses
 8 MiB pieces and touch devices request two at once. The shell fills a single
 buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
-complete index.pck or a complete deferred pack. Other writes retain their usual copying behavior. `courier.js`
+complete index.pck or a complete deferred pack. Godot forwards the initial
+ArrayBuffer unchanged. Wrap it in a Uint8Array at the filesystem write.
+Passing that view to `preloadFile` instead makes Godot use its entire contents
+as a string key. Deferred packs already arrive as views. Other writes retain
+their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
-pieces in Cache Storage (about 605 MiB initially) and falls back to HTTP if storage is
+pieces in Cache Storage (about 722 MiB initially for the bundled desktop cast) and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,
 keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
@@ -280,7 +284,11 @@ stereo gap bridging, terrain sampler order and WebGL hooks. With the bundle runn
 on port 8766, `node tools/web/check-live.mjs` checks the published HTML, scripts,
 WASM and every decoded piece against the export manifest. It also reads the
 Godot 4.7.2 pack directory to confirm inclusion of the V25 cast and notices,
-practice scripts, missions and gun audio. On a machine with a GPU:
+practice scripts, missions and gun audio.
+
+The full city in desktop OpenGL previously caused a restart on an 8 GB M2.
+On that machine use WebGL for the city and limit native Compatibility tests
+to the greybox. On hardware with sufficient headroom:
 
 ```sh
 shots=$(mktemp -d)
@@ -352,9 +360,17 @@ This opens a disposable profile, reloads once, chooses Finishing moves and
 presses E repeatedly. Inspect the menu, entry and end captures for a real
 combo. The full sample includes first-hit stalls; the separate steady sample
 excludes the first three seconds. These are browser animation-frame intervals,
-not GPU timings. Without `--practice` the default sample is the title; manual
-play must be arranged for any other location. Never automate practice in a
-profile with campaign saves.
+not GPU timings. Without a route the default sample is the title. Both
+automated routes require a disposable profile. To sample the first 12 seconds
+of the opening after entry, skip the three films, then measure the farmhouse
+and its map, run
+
+```sh
+node tools/web/bench.mjs --page "$VEIL_BROWSER/page" --campaign --runs 0 --profile --capture "$shots" --json
+```
+
+Check the captures for each phase. The route uses the real menu and skip
+inputs. It does not wait for a particular line or force a fixed film time.
 
 ### Benchmark a checkout on the Mac
 
@@ -385,6 +401,12 @@ counts instanced triangles, draws and program links. Equal-sized passes
 share a bucket. `beforeDrawMs` and `callbackMs` are wall times and can
 include driver stalls. `gpuMs` is available only for completed, valid timer
 queries on supported devices. The profiler keeps at most 3,600 draw frames.
+The boot and scene profiles report V8 heap, backing storage, live WASM
+linear memory capacity and cumulative Resource Timing transfer bytes.
+These counters can overlap. Keep them separate. `mainThreadMsPerFrame`
+uses Chrome's renderer thread CPU clock around the sample. GPU queries
+measure elapsed time including queued work and can overlap multiple frames.
+Do not add them to CPU time or subtract them from the frame interval.
 
 ### Web rendering changes
 
@@ -404,3 +426,79 @@ The loading screen exercises the lead, a partner, a swing, light and impact
 variants. The particle pool keeps both shading modes live. Identical embedded
 face shaders share code while each face retains its own texture and uniform
 values. Monitor both boot time and first-hit stalls after changing the cast.
+
+On Compatibility the shared street materials carry the camera fade flag.
+Loose props share overrides with the flag cleared, including when the
+same mesh also stands in the street. This avoids exhausting the renderer's
+instance uniform buffer. Lanterns use cube shadows on GLES because it
+rejects dual paraboloids. The full rigid prop batch owns its shadows even
+when changing quality. Its camera subset only draws colour.
+
+### Bundled cast study, 1 January 2027
+
+Godot 4.7.2 release Web export, Chrome 159 on a shared 8 GB M2 mini,
+loopback from an external disk. The baseline was `58294fc`. Both used the
+default settings and desktop BPTC assets. The 844 × 390 run emulated touch
+on the Mac. It says nothing about a physical phone's GPU or thermal limits.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| First fresh profile, seconds to title | 104.74 | 31.37 |
+| Warm reload, seconds to title | 23.79 | 22.69 |
+| Initial resource transfer, bytes | 596,540,765 | 596,518,953 |
+| Chrome backing storage at first title, MiB | 1,488.75 | 736.79 |
+| WASM capacity at title / after practice, MiB | 322.69 / 387.25 | 322.69 / 387.25 |
+| V8 heap / backing storage after practice, MiB | 26.55 / 723.17 | 27.83 / 723.17 |
+| Finishing moves entry after reload, ms | 2,270 | 744 |
+| Finishing moves after reload, FPS / p95 ms / worst ms | 41.63 / 30.3 / 770.9 | 42.25 / 39.6 / 201.8 |
+| Fresh practice profile, seconds to title | 39.74 | 38.30 |
+| Fresh practice profile, FPS / p95 ms / worst ms | 45.33 / 30.9 / 208.8 | 46.41 / 30.9 / 178.6 |
+| Fresh practice profile, main CPU / GPU query ms | 9.56 / 55.46 | 10.01 / 55.37 |
+| 844 × 390 practice, FPS / p95 ms / worst ms | 52.37 / 30.0 / 150 | 53.92 / 22.0 / 140 |
+| 844 × 390 practice, main CPU / GPU query ms | 8.66 / 41.87 | 7.79 / 41.55 |
+| Film, FPS / p95 ms / worst ms | 50.08 / 29.8 / 98.9 | 49.88 / 30.0 / 100.7 |
+| Film, main CPU / GPU query ms | 7.31 / 51.02 | 6.99 / 51.09 |
+| Farmhouse, FPS / p95 ms / worst ms | 88.32 / 19.9 / 328.2 | 77.12 / 20.7 / 690.1 |
+| Farmhouse, main CPU / GPU query ms | 6.79 / 21.79 | 6.57 / 22.92 |
+| Farmhouse map, FPS / p95 ms / worst ms | 95.46 / 12.1 / 21.7 | 100 / 11.1 / 12.0 |
+| Night market, FPS / p95 ms / worst ms | 38.02 / 31.7 / 740 | 44.46 / 30.1 / 90 |
+| Night market, main CPU / GPU query ms | 11.73 / 55.08 | 10.14 / 50.69 |
+| Night market, draws / frame | 1,201 | 1,375 |
+| Night market map, FPS / p95 ms / worst ms | 99.50 / 11.4 / 28.7 | 99.75 / 11.8 / 20.7 |
+| Native nape mesh creation, median ms | 17.16 | 12.25 |
+| Native headless market, CPU ms / footprint MiB | 3.67 / 1,386 | 3.33 / 1,386 |
+| Native headless map, CPU ms / footprint MiB | 1.07 / 1,390 | 1.09 / 1,390 |
+| Native headless practice, CPU ms / footprint MiB | 2.35 / 1,420 | 1.87 / 1,419 |
+
+Use `--practice --runs 1 --combat-sec 12` for the initial pair. The very
+first machine run spent 95.18 s preparing the engine. A new Chrome profile
+does not reset the Metal driver cache, so the first pair is not evidence
+for a repeatable 3× startup gain. Both reloads hit all 46 cached pieces.
+The desktop reload sample had high swap pressure and more intervals over
+100 ms after the change (4 → 8). The pack copy is transient. After startup
+both builds still hold the entire pack. The initial download barely changed.
+
+The remaining web runs used `--runs 0 --profile --json` and either
+`--practice` or `--campaign`. Touch also used `--touch --width 844 --height 390`
+and a local draw counter. A local WebGL probe counted about 294 MiB of live
+compressed texture uploads at the end of touch practice in both builds.
+This excludes uncompressed surfaces, render targets and driver allocations.
+The night test loaded the same disposable save in the market at (38, 0, 1),
+yaw π/2, 21:00, then sampled 10 seconds. The farm and map used the new
+campaign. These are single runs on a shared machine. The driver, OS caches,
+fights and film cuts vary. Treat small differences cautiously.
+
+The corrected lantern path costs real work. A farmhouse frame gained 201
+cube shadow draws that GLES previously rejected. Both worst farmhouse
+frames linked seven programs. The practice hitches also include work
+before the first draw, with no program link on some long frames. These
+results do not establish 45–60 FPS across the game or a sub-15 s cold boot.
+
+The native simulation used the real city, seed 821, Medium, fixed 60 Hz,
+60 settling frames and 240 measured frames per view. CPU is process user
+plus system time per frame across threads from macOS proc_pid_rusage,
+with end-of-sample physical footprint. Native memory was effectively flat.
+The hair measurement covered seven uncached builds per practice partner.
+The Mac's Metal compiler drove load above 200 before the first capture.
+The rendered native test was stopped, so only headless CPU and memory
+are reported for native.

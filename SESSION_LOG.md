@@ -1,5 +1,51 @@
 # Session log
 
+## 2027-01-01 — Browser pack ownership, street shadows and measured frame costs
+
+Compared the bundled cast on `58294fc` and the revised release with Chrome 159,
+WebGL 2 and the same 8 GB M2 Mac. See [the study](docs/WEB.md#bundled-cast-study-1-january-2027)
+for timings, memory, transfer, hardware limits and repeat commands. No private
+performers, texture changes, distance changes, AA changes, story edits or
+retiming. All servers used disposable loopback origins and Chrome profiles.
+
+- The 4.7.2 preloader handed MEMFS an ArrayBuffer and missed our Uint8Array
+  ownership check. Pass a view at write time. Chrome backing storage at the
+  first title fell from 1,489 to 737 MiB. After GC the old build also released
+  its extra copy. Neither sustained pack size nor WASM capacity shrank.
+- Shared street materials on GLES replace thousands of failed instance uniform
+  allocations. Loose props keep their own fade setting and light field.
+  A rigid batch's full shadow copy survives a quality change without also
+  enabling shadows on its camera subset. Lamp shadows use the supported cube
+  map. The profile recorded 7,376 error entries on the old night route and
+  zero on the new one. The restored lamp pass adds GPU work indoors.
+- Build the web occlusion mask in the first eligible tier for each wall,
+  then carry the coverage forward. Replaying 617 actual camera updates
+  through both masks produced identical changes. Four Node passes measured
+  0.125–0.131 ms per update before and 0.102–0.106 ms after.
+- A dense index map replaces per-triangle dictionary lookups while fitting
+  the short hair under a hat. The native median over 28 uncached builds
+  fell from 17.155 to 12.254 ms. All four practice heads gave the same
+  hashes for the finished mesh arrays and the same index counts.
+- The disposable profiler separates V8, backing store and WASM sizes and
+  measures renderer thread CPU time. The campaign route samples the opening,
+  skips to Stone Ford and opens the map. Inspected title, practice menu,
+  fight, truck, faces, night street, farmhouse, maps and touch captures.
+  Matching views show the restored lantern shading. The captures run in
+  real time, so actors and fades can differ. No fence timeout in the samples.
+
+Open work includes controlling first-use program links after the film, the
+size of the download, sustained GPU time and physical phone measurements.
+The native Metal run was stopped during compilation under extreme load.
+No full-city native OpenGL run was attempted.
+
+Verified all 2,340 resources against the original export in each build
+using verify-volumes. The web suite and the serial place, country, practice,
+eli, touch, body, traveller, budget, lipsync, first_light, fight and flow
+suites passed. first_light and both native simulation runs printed a single
+dummy shader RID leak at process exit. No script errors. The private local
+captures and reports are under `/Volumes/My Book/veil-web-work` in
+`before` and `after`. The baseline campaign repeat is `before/baseline`.
+
 ## 2026-12-31 — The hand, the drop, and Old Tian in one breath
 
 The owner's last three notes on the opening.

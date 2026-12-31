@@ -27,6 +27,7 @@ window.veilOcclusion = {
           if (top[j] < hi) top[j] = hi
           if (bottom[j] > lo) bottom[j] = lo
         }
+        break
       }
     }
 
@@ -63,6 +64,11 @@ window.veilOcclusion = {
             const dx = walls[i] - x, dz = walls[i + 2] - z
             wall(dz > 0 ? 0 : 1, dx, Math.abs(dz), walls[i + 3], low, high)
             wall(dx > 0 ? 2 : 3, dz, Math.abs(dx), walls[i + 5], low, high)
+          }
+          // Each more distant tier includes every wall in front of it.
+          for (let j = stride; j < top.length; j++) {
+            if (top[j] < top[j - stride]) top[j] = top[j - stride]
+            if (bottom[j] > bottom[j - stride]) bottom[j] = bottom[j - stride]
           }
         }
         for (let i = 0, j = 0; i < bounds.length; i += 6, j++) {
