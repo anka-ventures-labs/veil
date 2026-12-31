@@ -37,9 +37,10 @@ browser profile, hostname or port changes the save location.
 ## Playing on a phone or tablet
 
 Use a recent WebGL 2 browser with ASTC and ETC2 support and a reliable Wi-Fi
-connection. The private V32 phone build transfers about 516 MB initially,
-plus on-demand performers. Entering the campaign adds about 53 MB. The
-border and capital add about 33 MB in total on the first visit. Devices with limited RAM may close the tab. The mobile
+connection. Allow several hundred MB for the city, plus on-demand performers.
+Campaign equipment and dialogue download on first use. The border and
+capital download separately on the first trip. Check the current mobile
+manifest for sizes, since the desktop measurements below use different textures. Devices with limited RAM may close the tab. The mobile
 build keeps the original texture dimensions, character rigs and anti-aliasing.
 On high-density screens it targets roughly 1440 × 810 pixels for the 3D scene,
 with a minimum scale of 50%. Text and touch controls stay at panel resolution.
@@ -179,12 +180,13 @@ The build removes its work directories on exit.
 and writes to an empty directory. The packer preserves resource data, paths,
 flags and checksums. It parses each `.import` file in the PCK to route assets
 into separate Godot packs: `index` (permanent MEMFS core: scripts, UI, V25
-performers, stock gear, sound banks, region `ways.json`/`horizon.json`),
+performers, local clothing and faces, horses, sound banks and region
+`ways.json`/`horizon.json`),
 `lingzhou` (boot-cached Lingzhou world meshes/textures/nature/props, mounted
 for `raise_world()` and evicted from Emscripten MEMFS with `FS.unlink` plus
 `ArrayBuffer.transfer(0)` once cached in Godot; re-hydrated from Cache Storage
-on travel), `campaign` (campaign weapons, animals, voices, indoor props, court
-outfits/heads), `regions` (shared regional buildings), `border` and `capital`
+on travel), `campaign` (weapons, voices, story-only props and regional
+close-up faces that can first load after arrival), `regions` (shared regional buildings), `border` and `capital`
 (including `art/far/plain.*`). The shell fetches each deferred pack only when
 requested and offers a plain message with Retry on connection failure before
 changing the campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
@@ -206,8 +208,7 @@ as a string key. Deferred packs already arrive as views. Evicting a temporary
 backing store releases immediately instead of waiting for GC. Other writes retain
 their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
-pieces in Cache Storage (about 220 MiB permanent `index` plus 363 MiB evictable
-`lingzhou` at first visit for the bundled desktop cast) and falls back to HTTP if storage is
+pieces in Cache Storage and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,
 keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
@@ -435,14 +436,22 @@ doors, boats and wind-driven props remain independent. Run
 `node tools/web/visibility.test.mjs` for deterministic ray checks.
 
 The loading screen exercises the lead, a partner, a swing, light, impact, and
-dawn farmhouse variants. The particle pool keeps both shading modes live.
+farmhouse variants. The farmhouse pass leaves the time and lantern pool
+untouched so the first shadow slots still belong to the market lights.
+The title clock runs and practice allows travel on foot, so both stages
+keep scheduled characters, horses and chests. Only practice omits the
+normal patrols, which its combat roster replaces. The particle pool keeps both shading modes live.
 Identical embedded face shaders share code while each face retains its own
 texture and uniform values. `people/blend_bake.gd` bakes constant figure and
 face blend shapes once into WeakRef-shared 0-blend-shape meshes, merges
 identical-material performer surfaces (`27 → 10` surfaces per character), and
 on `gl_compatibility` amortizes static pose baking on settled fallen bodies
 (1 part/frame) so motionless bodies run zero skinning or blend-shape passes
-until carried, searched, struck, LOD-changed or recast. Monitor both boot time
+until carried, switched to a different detail level or recast. Searching
+takes separate props without changing the pose. Copy both the original
+mesh materials and the instance overrides onto a baked pose. Forward+
+keeps live GPU shapes and the original performer meshes to avoid readback
+during play. Monitor both boot time
 and first-hit stalls after changing the cast.
 
 On Compatibility the shared street materials carry the camera fade flag.
@@ -451,7 +460,9 @@ same mesh also stands in the street. This avoids exhausting the renderer's
 instance uniform buffer. Lanterns use cube shadows on GLES because it
 rejects dual paraboloids. Only shadow-casting rigid prop batches get a
 shadow-only sibling, and quality small-caster limits apply to that sibling
-while its camera subset only draws colour.
+while its camera subset only draws colour. Hide the sibling to disable it.
+Disabling its shadows alone turns it into a second colour draw. Terrain
+outside the view still casts within its ordinary shadow range.
 
 ### Bundled cast study, 1 January 2027
 
@@ -674,3 +685,54 @@ Single-run `--profile` diagnostics on `perf/neon-cuts` (`d665851`, `errors = 0`,
   load Campaign equipment. Check your connection."`) + Retry appeared in 7.84 s,
   and clicking Retry after restoring the connection completed cleanly with zero
   post-retry errors.
+
+### Review build on perf/ship, 1 January 2027
+
+Local bundled-cast release `v-1ff82dc061c9`, Godot 4.7.2 on a shared 8 GB
+M2 Mac mini. Three alternating before/after pairs per route, Chrome 159
+using ANGLE Metal at 1280 × 720, Medium, GPU vsync and frame limit off.
+The table gives medians of the three runs. Each run used a fresh profile.
+The first combat pair also reloaded before entering practice. Combat lasted
+14 seconds, the night street used the same dusk save and 10-second sample,
+and the opening sample lasted 12 seconds. The second opening pair waited
+an extra 1.55 seconds for a truck capture after the fade.
+
+| Scene | 0ab3fa4 FPS | Review FPS | 0ab3fa4 p95 ms | Review p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Finishing moves | 45.21 | 62.55 | 33.4 | 33.3 |
+| After the first three seconds | 42.91 | 58.91 | 33.3 | 33.5 |
+| Night market | 33.12 | 38.79 | 49.2 | 33.8 |
+| Opening | 50.16 | 71.12 | 31.2 | 16.4 |
+| Farmhouse | 77.78 | 90.49 | 21.6 | 18.5 |
+| Map | 105.30 | 351.38 | 10.5 | 3.7 |
+
+All 18 browser runs reported zero GL and script errors and no fence timeouts.
+Swap sometimes crossed 5 GiB during a run. Subsequent jobs waited for
+recovery. Combat gained in all three pairs (60.36–64.05 FPS). The market
+varied from 31.62–41.62 before and 36.09–40.16 after. Its longest stall
+rose from 211.8 to 487 ms. This sample does not establish hitch-free play.
+
+One separate profile recorded 560.11 MB of initial HTTP transfer and
+280.89 / 281.87 MiB of backing storage at title / after practice, compared
+with 736.79 / 723.17 MiB on the earlier `0ab3fa4` profile. The cost of
+keeping the local cast and equipment available is about 43 MiB above
+the previous optimization's practice measurement. The core PCK occupies
+262.17 MiB decoded. All 2,318 exported resources matched after splitting.
+Save, cache deletion, reload, Continue, practice and return passed. A 503
+during campaign download showed Retry in 7.73 seconds and recovered.
+With Cache Storage blocked, visits to the border, capital and border again
+all returned to Lingzhou without errors. The 844 × 390 touch check used
+Chrome emulation.
+
+On this Mac the default Metal driver saturated the compiler services
+on the baseline before the first capture. Both native builds instead ran
+Forward+ through Vulkan on the M2. Fixed-step images against `58294fc`
+matched in the title, daytime and night market, farmhouse, conversation and
+combat. Small raster differences remained at marker edges and on the map.
+On a warm repeat of 120 frames per scene, process CPU ms/frame went from
+8.74 to 8.65 in town, 8.49 to 7.01 at night, 6.08 to 5.58 in combat and
+2.42 to 1.67 on the map. Long frames occurred on both revisions, including
+a 254 ms daytime frame on the review build. Both logged the same particle
+shader leak on shutdown. The cold baseline also logged MoltenVK pipeline
+cache write errors. Repeat on the owner's Metal driver before drawing
+conclusions about its frame pacing.

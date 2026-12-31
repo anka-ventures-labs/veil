@@ -8,6 +8,7 @@ extends RefCounted
 ## no MeshInstance3D references them. Reusable across any Godot 4 project.
 
 class _Prepared:
+	var source: WeakRef
 	var mode: Mesh.BlendShapeMode
 	var names: PackedStringArray
 	# Per surface: {base: Array, prim: Mesh.PrimitiveType, mat: Material, sname: String, sparse: Array[Dictionary]}
@@ -33,6 +34,7 @@ static func bake(source: ArrayMesh, weights: Dictionary) -> ArrayMesh:
 	var prep: _Prepared = _prepared.get(sid)
 	if prep == null:
 		prep = _prepare(source)
+		prep.source = weakref(source)
 		_prepared[sid] = prep
 
 	var active_idx := PackedInt32Array()
@@ -146,8 +148,13 @@ static func freeze_mesh(m: MeshInstance3D) -> Dictionary:
 	for i in sc:
 		overrides[i] = m.get_surface_override_material(i)
 	var baked: ArrayMesh = m.bake_mesh_from_current_skeleton_pose()
-	if baked == null:
+	if baked == null or baked.get_surface_count() != sc:
 		return {}
+	# Godot bakes geometry only. Most of the performer (including the
+	# eyes and body) uses mesh materials, not instance overrides.
+	for i in sc:
+		baked.surface_set_material(i, orig_mesh.surface_get_material(i))
+		baked.surface_set_name(i, orig_mesh.surface_get_name(i))
 	var rec := {"mesh": orig_mesh, "skin": m.skin, "skeleton": m.skeleton}
 	m.mesh = baked
 	m.skin = null
@@ -321,6 +328,12 @@ static func _mat_sig(mat: Material) -> String:
 
 
 static func _prune() -> void:
+	# A merged face can itself be a transient source. Its CPU arrays must
+	# not survive indefinitely after the last fighter leaves.
+	for sid: int in _prepared.keys():
+		if _prepared[sid].source.get_ref() == null: _prepared.erase(sid)
+	for k: String in _merged.keys():
+		if _merged[k].get_ref() == null: _merged.erase(k)
 	for k: String in _cache.keys():
 		if (_cache[k] as WeakRef).get_ref() == null:
 			_cache.erase(k)

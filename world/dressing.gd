@@ -233,8 +233,12 @@ func set_quality(level: int) -> void:
 	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
 	for entry: Array in _casters:
 		var node: MultiMeshInstance3D = entry[0]
-		var on_mode: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if entry.size() > 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		node.cast_shadow = on_mode if float(entry[1]) >= min_shadow_size else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var casts := float(entry[1]) >= min_shadow_size
+		if entry.size() > 2:
+			# OFF would render the complete batch in the colour pass.
+			node.visible = casts
+		else:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_apply_ranges()
 
 

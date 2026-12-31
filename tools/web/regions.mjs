@@ -4,9 +4,12 @@
 import { readFileSync } from 'node:fs'
 
 const plan = name => JSON.parse(readFileSync(new URL('../../' + name, import.meta.url))).buildings
-const BORDER_RE = /^(?:art\/border\/|places\/border\/(?:plan\.json|navigation.*\.res)$|art\/props\/brazier_kettle(?:\.res|_(?:albedo|relief)\.webp)$|art\/people\/heads\/f(?:18|19|23)_|art\/people\/meshes\/(?:head|hair_own)_f(?:18|19|23)(?:_|\.))/.source
-const CAPITAL_RE = /^(?:art\/capital\/|art\/far\/plain\.(?:bin|json)$|places\/capital\/(?:plan\.json|navigation.*\.res)$|art\/people\/heads\/f(?:20|21|22)_|art\/people\/meshes\/(?:head|hair_own)_f(?:20|21|22)(?:_|\.))/.source
-const CAMPAIGN_RE = /^(?:art\/(?:rifle|pistol|hands|animals)\/|sound\/guns\/|game\/sets\/lines\/|art\/props\/(?:chest_iron|cabinet|armchair|daybed|stool|case_300|stall|ginger|target_butt)(?:\.res|_(?:albedo|relief)\.webp)$|art\/people\/heads\/f(?:9|1[0-7])_|art\/people\/meshes\/(?:(?:head|hair_own)_f(?:9|1[0-7])|dress_(?:emperor|censor|general|abbess|official|master|imperial|rider_f)|gear_(?:crown|f_winged|helmet_general|f_cap|winged|f_waves|f_plaits)|hair_(?:f_waves|f_plaits))(?:_|\.))/.source
+const BORDER_RE = /^(?:art\/border\/|places\/border\/(?:plan\.json|navigation.*\.res)$|art\/props\/brazier_kettle(?:\.res|_(?:albedo|relief)\.webp)$)/.source
+const CAPITAL_RE = /^(?:art\/capital\/|art\/far\/plain\.(?:bin|json)$|places\/capital\/(?:plan\.json|navigation.*\.res)$)/.source
+// Title time advances and practice has no boundary. All local schedules,
+// stables and indoor furniture must work before the campaign is requested.
+// Travellers' close-ups can first load long after the destination PCK is gone.
+const CAMPAIGN_RE = /^(?:art\/(?:rifle|pistol|hands)\/|sound\/guns\/|game\/sets\/lines\/|art\/props\/(?:case_300|ginger)(?:\.res|_(?:albedo|relief)\.webp)$|art\/people\/heads\/f(?:18|19|2[0-3])_|art\/people\/meshes\/(?:head|hair_own)_f(?:18|19|2[0-3])(?:_|\.))/.source
 const LINGZHOU_RE = /^(?:art\/(?:nature|materials|hills|sky|country|ground|stones|props|people\/cloth|people\/hair)\/|art\/people\/motion\.res$)/.source
 const isBorder = new RegExp(BORDER_RE)
 const isCapital = new RegExp(CAPITAL_RE)
@@ -27,6 +30,7 @@ function destinations(impMap) {
     const src = impMap.get(name) || name
     if (/^art\/(?:border|capital)\/(?:ways|horizon)\.json$/.test(src)) return 'index'
     if (/^\.godot\/imported\/(?:chassis_rifle|pistol)(?:_|\.gltf-)/.test(name)) return 'campaign'
+    if (/^art\/animals\//.test(src)) return 'index'
     if (isBorder.test(src)) return 'border'
     if (isCapital.test(src)) return 'capital'
     if (isCampaign.test(src)) return 'campaign'

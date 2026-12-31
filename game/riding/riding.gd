@@ -78,7 +78,6 @@ func setup(of: Node3D) -> void:
 	road = Road.new()
 	road.game = game
 	road.riding = self
-	if game.sparring or game.title_stage or game.needs_pack("campaign"): return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var book: Dictionary = game.world.city.places if game.world.get("city") else game.world._places
 	for r: Dictionary in game.story.here(data.stables):
@@ -211,7 +210,6 @@ func drawn() -> bool:
 
 
 func tick(dt: float) -> void:
-	if game.sparring or game.title_stage or game.needs_pack("campaign"): return
 	var p: Node3D = game.player
 	var p_pos: Vector3 = p.global_position
 	var frame: int = Engine.get_physics_frames()

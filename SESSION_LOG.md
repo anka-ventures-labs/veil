@@ -1,5 +1,54 @@
 # Session log
 
+## 2027-01-01 — Restore the market, keep fallen performers intact and preserve native rendering (perf/ship)
+
+Reviewed the speed changes through 4e10601 against 66f1163, with browser
+comparisons to 0ab3fa4 and a Forward+ baseline from 58294fc. Bundled cast only.
+
+- The added dawn call during farmhouse shader warm-up dealt the market lights
+  twice. In a Medium scene probe the shadow slots went from 611 and 263 to
+  553 and 612. Leave the existing daylight and lamp pool untouched while
+  exercising the farmhouse. This restored the dark striped awnings and warm
+  paving in Chrome. Turning small shadow-only copies OFF could draw their
+  entire colour batch twice. Hide the sibling at lower quality instead.
+- Return the normal patrols to the moving title camera. Title and practice
+  keep the scheduled cast, horses, chests and papers. Practice can leave the
+  square. Local faces and animals load before the first campaign download.
+  Keep regional heads available for late close-ups. The pack test verifies
+  that every place warms the scene props reused after eviction.
+- Godot's pose bake omitted the source materials on ten performer surfaces.
+  Restore those as well as instance overrides. Preserve the resting expression,
+  including the exact weights on thaw. A reskinned part can have a valid RID
+  before bones are uploaded. Wait for that update. Searching removes a separate
+  prop and can leave the pose alone. Release unused CPU preparation data.
+  Forward+ keeps the original GPU meshes and weights and skips practice pre-baking.
+- Keep offscreen casters inside shadow range. Recheck hidden actors when the
+  camera moves and restore their rig on a fall. Cull terrain by its displaced
+  bounds, keep shadow LOD independent of visibility and refresh frusta on
+  projection changes. Restore the original gate and mission gossip cadence.
+- Hide only the isolated storm set's underlying world, after camera setup.
+  Restore that same world before cleanup, on loss of camera or on tree exit.
+- Regression evidence on the M2 mini in the external ship directory includes
+  red2.log (eight failures), red-gpu.log (ten missing materials), gpu2.log
+  (immediate rebind), red-film.log (camera loss) and red-web.log (local face
+  in the campaign pack). The greybox GPU run passed 32/32 and the Web tests
+  passed. The local desktop Web build v-1ff82dc061c9 matched all 2,318 exported
+  resources. Full measurement notes follow in docs/WEB.md.
+- The no-argument Godot run passed all 31 suites. Seven additional suites
+  passed, including 649 opening and 611 lip-sync checks. The full opening
+  kept the earlier headless particle shader exit diagnostic.
+- Three browser pairs per route yielded 45.21 to 62.55 FPS in combat,
+  33.12 to 38.79 at the night market and 50.16 to 71.12 in the opening.
+  Backing storage after practice measured 281.87 MiB. Matched captures
+  include the gate, speaking actors, both night regions, carried and
+  searched guards and touch controls. Travel passed with Cache Storage
+  blocked and an extra round trip to the border.
+- Forward+ comparisons used Vulkan because baseline Metal compilation
+  overwhelmed this shared host. Both revisions had the particle shader
+  shutdown leak and intermittent long frames. Recheck frame pacing on
+  the default Metal driver. No private performers, story, dialogue,
+  voice or timing edits. No push or deployment.
+
 ## 2027-01-01 — Final 3-way vsync-off verification, Web lifecycle proof, 10 picture pairs and docs (`perf/neon-cuts`)
 
 Completed final verification and documentation for the `perf/neon-cuts` streamlining pass

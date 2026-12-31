@@ -384,7 +384,7 @@ func _warm_web() -> void:
 		view.look_at(at)
 		await RenderingServer.frame_post_draw
 	goggles._screen.hide()
-	# Also warm dawn countryside + farmhouse + stock NPC under sun + shadowed omni
+	# Also warm countryside + farmhouse + stock NPC under sun + shadowed omni
 	# so the first morning outside Stone Ford links zero shaders mid-play.
 	var farm: Dictionary = world.place("farm_house")
 	if not farm.is_empty():
@@ -394,8 +394,8 @@ func _warm_web() -> void:
 		stock_npc.global_position = farm.at + Vector3(1.5, 0.0, 2.5)
 		window.global_position = farm_at + Vector3(0.0, 0.6, 0.8)
 		window.show()
-		world.hour = 6.2
-		world.show_now(0.0)
+		# Leave the market's light pool alone. A second dawn deal here
+		# steals both shadow slots from the lanterns under the overlook.
 		view.global_position = farm_at + Vector3(4.5, 1.6, 7.5)
 		view.look_at(farm_at)
 		await RenderingServer.frame_post_draw
@@ -2200,7 +2200,7 @@ func _market_fight(after_fall := false) -> void:
 	fight.form = ""
 	fight.landed_form = ""
 	if not player.person._flow: player.person.fit_market_actor("lead", "")
-	if not testing: _warm_practice()
+	if OS.has_feature("web") and not testing: _warm_practice()
 	if _weapon_room != "":
 		player.yaw = PI*.5 if _weapon_room=="bolts" else .24
 		if _weapon_room=="bolts": player.pitch=-.154
@@ -2904,16 +2904,12 @@ func hold_breath(last: bool) -> void:
 
 ## Searching somebody who is down takes everything that he has.
 func loot(who: Node3D) -> void:
-	if is_instance_valid(who) and who.get("person") != null:
-		who.person._thaw_dead()
 	reach.at_it(who.global_position, 0.6, "search", 1.1, "frisk", func() -> void:
 		if not is_instance_valid(who): return
 		# All of it, in one go. What it was stands on the screen.
 		looting = who
 		take_spoils()
-		looting = null
-		if who.get("person") != null and who.person.dead and who.person._still and not who.person._limp:
-			who.person._begin_freeze_dead())
+		looting = null)
 	cues.play("pick")
 
 

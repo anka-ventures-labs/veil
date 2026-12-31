@@ -51,6 +51,22 @@ assert.equal(choosePack(gpu([...phoneGPU,...laptopGPU]), false), 'desktop')
 // A small standalone v4 export. Interleaved payloads and tiny chunks force
 // the packer to cross both directory and resource boundaries.
 if (process.env.VEIL_WEB_SINGLE !== '1') {
+  // Reused scene furniture is safe to evict only while every region
+  // loads it during construction, before any story can request it.
+  const json = name => JSON.parse(readFileSync(new URL('../../' + name, import.meta.url)))
+  const aliases = {hay_cart:'cart_hay', jar_small:'wine_jar_one', wooden_barrel:'barrel', wicker_basket_01:'basket_lidded'}
+  const scripts = Object.values(json('game/story/scenes.json'))
+  const loose = new Set(scripts.flatMap(row => [
+    ...(row.furniture || []).map(f => f[0]),
+    ...(row.things || []).map(t => t.prop).filter(Boolean)
+  ]))
+  loose.delete('ginger') // resident campaign pack
+  for (const name of ['city/plan.json', 'places/border/plan.json', 'places/capital/plan.json']) {
+    const plan = json(name)
+    const warmed = new Set(plan.props.map(p => aliases[p.name] || p.name))
+    if (plan.marks.some(m => m.kind === 'chest')) warmed.add('chest_iron')
+    for (const prop of loose) assert.ok(warmed.has(prop), name + ' must warm ' + prop + ' or move it to a resident pack')
+  }
   const names = ['people/v32/lead_run.res', '.godot/imported/pistol.gltf-abcd.scn',
     'project.binary', '.godot/imported/chassis_rifle_normal.webp-dead.ctex']
   const header = Buffer.alloc(112), count = Buffer.alloc(4)
@@ -73,8 +89,30 @@ if (process.env.VEIL_WEB_SINGLE !== '1') {
   const file = { async read(out, dest, n, start) {
     return { bytesRead: bytes.copy(out, dest, start, start + Math.min(n, 5)) }
   } }
+  // Menu and practice can show local characters and horses before any
+  // campaign download. A regional face may first be needed after arrival.
   const split = await volumes(file, bytes.length)
   assert.deepEqual(split.map(v => v.id), ['index', 'campaign'])
+  for (const [path, expected] of [
+    ['art/people/meshes/head_f13.res', 'index'],
+    ['art/people/meshes/head_f19.res', 'campaign'],
+    ['art/people/meshes/head_f21.res', 'campaign'],
+    ['art/animals/pony.glb', 'index'],
+    ['art/props/target_butt.res', 'lingzhou'],
+    ['art/props/chest_iron.res', 'lingzhou'],
+  ]) {
+    // Substitute a same-size directory field in a fresh PCK.
+    const copy = Buffer.from(bytes)
+    const field = copy.indexOf(names[3])
+    copy.fill(0, field, field + names[3].length)
+    copy.write(path, field)
+    const reader = { async read(out, dest, n, start) {
+      return { bytesRead: copy.copy(out, dest, start, start + n) }
+    } }
+    const result = await volumes(reader, copy.length)
+    const owner = result.find(v => v.ranges.at(-1).bytes.includes(Buffer.from(path)))
+    assert.equal(owner?.id, expected, path)
+  }
   for (const [i, volume] of split.entries()) {
     const output = []
     for await (const part of blocks(file, volume, 17)) output.push(part)

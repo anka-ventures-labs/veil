@@ -51,7 +51,6 @@ var _people_buf: Array[Node3D] = []
 
 func setup(of: Node3D) -> void:
 	game = of
-	if game.sparring or game.title_stage: return
 	_book = game.story.read("scenes")
 	_banter = game.story.read("banter")
 	game.rifle.flight.struck.connect(_struck)

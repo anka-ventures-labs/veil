@@ -56,7 +56,7 @@ func setup(of: Node3D) -> void:
 					var under: Dictionary = game.ray(raw + Vector3(0, 0.35, 0), raw - Vector3(0, 0.6, 0), 1)
 					spot_at = under.position + Vector3(0, 0.02, 0) if under else raw
 			_papers.append({"id": id, "at": spot_at, "when": p.get("when", [])})
-	if DisplayServer.get_name() != "headless" and not game.sparring and not game.title_stage:
+	if DisplayServer.get_name() != "headless":
 		var sheet_box := BoxMesh.new()
 		sheet_box.size = Vector3(0.2, 0.012, 0.28)
 		for row in _papers:
