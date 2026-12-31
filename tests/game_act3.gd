@@ -190,6 +190,18 @@ func _cell() -> void:
 	check(game.reach.wanted(game.reach.use), "E opens it", game.reach.use.get("label", ""))
 	game.reach.use.act.call()
 	check(await until(func()->bool:return now("the_cells")=="voice",6.),"the lock is open but he needs to know who sent you")
+	var cell_doors: Array = game.doors.rows.filter(func(d: Dictionary) -> bool: return d.id == "prison_2")
+	if not cell_doors.is_empty():
+		var cd: Dictionary = cell_doors[0]
+		check(cd.want > 0.5 and cd.open > 0.35 and cd.shape.disabled and game.doors.can_open(cd, game.player.global_position), "opening the cell opens its real door", [cd.want, cd.open, cd.shape.disabled])
+		check(not game.reach._offers().any(func(o: Dictionary) -> bool: return o.label == "Pick the lock"), "and the door is no longer locked", game.reach._offers().map(func(o: Dictionary) -> String: return o.label))
+		check(game.save("2") and game.load_save("2"), "saved and loaded mid-mission")
+		await empty_streets()
+		game.gossip.rows.clear()
+		await seconds(0.2)
+		meng = game.court.who("meng")
+		cd = game.doors.rows.filter(func(d: Dictionary) -> bool: return d.id == "prison_2")[0]
+		check(cd.open > 0.9 and cd.shape.disabled, "and the cell door stays open after reload", [cd.open, cd.shape.disabled])
 	await put(game.ways.nearest(meng.global_position+Vector3(0,0,1.2)))
 	check(use_named("Speak to Captain Meng"),"E reaches the captain")
 	for answer in ["Nara","I’ll keep"]:

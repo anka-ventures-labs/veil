@@ -401,11 +401,17 @@ func lesson_allows(id: String) -> bool:
 	return true
 
 
+## Whether taking or harming this horse steals someone else's property.
+## Outlaw/staged horses (owner_of == "nobody") have no lawful owner.
+func _owned_by_other(s: Node3D) -> bool:
+	return not s.mine and not s.stolen and s.owner_of != "" and s.owner_of != "nobody"
+
+
 ## The words on the prompt. The mission asks for the same.
 func mount_label(s: Node3D) -> String:
-	if s.cart: return "Drive the %s" % Cart.KINDS[s.cart.kind].name.to_lower() if s.mine or s.stolen else "Steal the %s" % Cart.KINDS[s.cart.kind].name.to_lower()
+	if s.cart: return "Drive the %s" % Cart.KINDS[s.cart.kind].name.to_lower() if not _owned_by_other(s) else "Steal the %s" % Cart.KINDS[s.cart.kind].name.to_lower()
 	if s.mine: return "Get on %s" % s.title
-	if s.stolen: return "Get on the horse"
+	if not _owned_by_other(s): return "Get on the horse"
 	return "Untie and steal the horse" if s.mode == s.TIED else "Steal the horse"
 
 
@@ -422,7 +428,7 @@ func offers(at: Vector3) -> Array:
 			var up: float = at.y - s.global_position.y
 			var off := Vector2(s.global_position.x - at.x, s.global_position.z - at.z).length()
 			if independent() and up > 1.0 and up < 5.0 and off < 3.0 and p.is_on_floor():
-				out.append({"label": "Jump onto the horse" if s.mine or s.stolen else "Jump on and steal the horse", "act": leap.bind(s), "at": at + Vector3(0, 0.6, 0), "weight": 0.5})
+				out.append({"label": "Jump onto the horse" if not _owned_by_other(s) else "Jump on and steal the horse", "act": leap.bind(s), "at": at + Vector3(0, 0.6, 0), "weight": 0.5})
 				continue
 			if absf(up) > 1.4: continue
 			var near: Vector3 = _touch(s, at)
@@ -459,7 +465,7 @@ func _friends_in() -> void:
 ## Gets on it. Somebody else's is untied first, and that is theft.
 func take(s: Node3D) -> void:
 	if not can_ride(s) or not s.spare() or on != null: return
-	if s.mine or s.stolen or s.cart and s.mode != s.TIED:
+	if not _owned_by_other(s) or s.cart and s.mode != s.TIED:
 		mount(s)
 		return
 	if s.mode != s.TIED:
@@ -535,7 +541,7 @@ func leap(s: Node3D) -> void:
 	if not independent(): return
 	var p: Node3D = game.player
 	if on != null or not s.spare(): return
-	if not s.mine and not s.stolen: theft(s)
+	if _owned_by_other(s): theft(s)
 	if p.armed: game.draw_rifle(false)
 	p.crouch(false)
 	if not p.wields in HANDY: p.wields = ""
@@ -1011,13 +1017,13 @@ func shot(s: Node3D, much: float, from: Vector3, at: Vector3) -> void:
 	if not s.alive(): return
 	game.fx.blood(at, (at - from).normalized(), 0.8)
 	s.hurt(much, from)
-	if not s.mine and s != on and much > 0.0: robbed(s.global_position, "A guard saw you shoot a horse.", 1)
+	if _owned_by_other(s) and s != on and much > 0.0: robbed(s.global_position, "A guard saw you shoot a horse.", 1)
 
 
 # ------------------------------------------------------------------- theft
 
 func theft(s: Node3D) -> void:
-	if s.mine or s.stolen: return
+	if not _owned_by_other(s): return
 	s.stolen = true
 	s.remove_meta("stands")
 	game.state.facts["did.stole_horse"] = true
@@ -1043,7 +1049,7 @@ func robbed(at: Vector3, words: String, stars: int) -> bool:
 	var p: Node3D = game.player
 	var saw := false
 	for g: Node3D in game.watch.guards:
-		if not g.up() or not g.visible or g.held_by or g.global_position.distance_to(at) > 45.0: continue
+		if not g.up() or not g.visible or g.held_by or g.alone or g.global_position.distance_to(at) > 45.0: continue
 		if Senses.sight(g.eye(), g.forward(), p.chest(), game.light_on_player, false, p.speed(), 0.6) < 0.06 or not game.clear(g.eye(), p.chest()): continue
 		saw = true
 		g.spot()
