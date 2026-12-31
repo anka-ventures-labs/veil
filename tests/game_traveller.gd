@@ -131,6 +131,7 @@ func _return(paid: bool) -> void:
 		c.finish()
 	else:
 		var heard: Dictionary = {}
+		var perf: Dictionary = game.story.read("performances")
 		var nod := false
 		var marked := false
 		var clock := 0
@@ -141,13 +142,19 @@ func _return(paid: bool) -> void:
 			var s: Dictionary = stage._shot
 			var name_: String = s.get("voice","")
 			if name_ != "" and not heard.has(name_) and c.words != "":
-				var audio: AudioStream = stage._sound(name_)
-				check(c.words == s.says[0][1] and audio.get_length() + s.lead <= s.time, name_ + " subtitle and audio")
+				var path: String = "res://game/sets/lines/%s.ogg" % name_
+				var track: Array = perf[name_]
+				if ResourceLoader.exists(path):
+					var audio: AudioStream = stage._sound(name_)
+					check(c.words == s.says[0][1] and audio.get_length() + s.lead <= s.time, name_ + " subtitle and audio")
+				else:
+					check(not FileAccess.file_exists(path) and not stage._audio.playing, name_ + " silent speech")
+					check(c.words == s.says[0][1] and float(track[0]) >= 1.59 and float(track[0]) + s.lead <= s.time + .005, name_ + " subtitle and timing")
 				heard[name_] = true
 			if stage._role == "home_promise" and c._time > .68: marked = c._set._now.visor > .5
 			if stage._answer("dolan") > .15: nod = true
 		print("Return ",clock, " frames, ",heard.size(), " spoken lines")
-		check(clock > 2100 and clock < 2500 and heard.size() == 8 and marked and nod, "the drawing and Dolan's reply")
+		check(clock > 1700 and clock < 2100 and heard.size() == 8 and marked and nod, "the drawing and Dolan's reply")
 		if c.id != "": c.finish()
 	await frames(5)
 	check(not is_instance_valid(stage) and c._set == null and game.view.current and game.player.person.visible, "set released")

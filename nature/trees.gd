@@ -141,7 +141,9 @@ static func _keep(name: String, material: ShaderMaterial, span: Vector4) -> Shad
 	material.set_shader_parameter("level_span", span)
 	material.set_shader_parameter("zoom", _zoom)
 	_materials[name] = material
-	for binder in _binders: binder.call(material)
+	# A world that was left may still be listed until the next one binds.
+	for binder in _binders:
+		if binder.is_valid(): binder.call(material)
 	return material
 
 static func bark(level := "near") -> ShaderMaterial:

@@ -93,12 +93,18 @@ func cut(shot: Dictionary) -> void:
 
 func say(who: String, line: String) -> float:
 	_speaker = who
-	_track = tracks[line]
+	_track = tracks.get(line, [])
 	_time = unit._time
 	if DisplayServer.get_name() != "headless":
-		audio.stream = load("res://game/sets/lines/"+line+".ogg")
-		audio.play()
-	return float(_track[0])
+		var path := "res://game/sets/lines/%s.ogg" % line
+		if ResourceLoader.exists(path):
+			audio.stream = load(path)
+			audio.play()
+		elif FileAccess.file_exists(path):
+			audio.stream = AudioStreamOggVorbis.load_from_file(path)
+			audio.play()
+	var span: float = float(_track[0]) if _track.size() >= 1 else maxf(.2, float(_shot.get("time", 2.0)) - _time - .12)
+	return minf(float(_shot.get("time", span + _time + .12)) - _time - .08, span + .09)
 
 
 func _act(dt: float) -> void:

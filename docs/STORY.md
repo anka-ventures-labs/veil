@@ -5,8 +5,8 @@ parts fit. The words of conditions and results are at the head of `game/story.gd
 
 ## Why Tang keeps going
 
-Sergeant Eli Tang wakes up eleven centuries from home. A farm family carried him out
-of the storm on a kitchen door. Their daughter, Lan, has buried his driver, Daniel
+Sergeant Eli Tang wakes up eleven centuries from home. A farm family hauled him out
+of the storm in their handcart. Their daughter, Lan, has buried his driver, Daniel
 Owens. When a tax detail arrives for the grain the Tians need to plant next spring,
 Tang has a reason to stay at least one more day.
 

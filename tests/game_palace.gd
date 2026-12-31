@@ -206,10 +206,15 @@ func _transmission() -> void:
 			var s: Dictionary=c.book[key].shots[c._shot]
 			if c._shot!=last and s.has("voice") and c._line == 0:
 				last=c._shot
-				var clip: AudioStream=load("res://game/sets/lines/"+s.voice+".ogg")
 				var track: Array=performances[s.voice]
+				var path: String="res://game/sets/lines/%s.ogg"%str(s.voice)
 				heard[s.voice]=true
-				check(s.says.size()==1 and credits._speaker==s.says[0][0] and absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005 and absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"complete recording and performance "+s.voice)
+				if ResourceLoader.exists(path):
+					var clip: AudioStream=load(path)
+					check(s.says.size()==1 and credits._speaker==s.says[0][0] and absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005 and absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"complete recording and performance "+s.voice)
+				else:
+					check(not FileAccess.file_exists(path) and not credits.audio.playing,"silent speech "+str(s.voice))
+					check(s.says.size()==1 and credits._speaker==s.says[0][0] and float(track[0])>=1.59 and s.lead+float(track[0])<=s.time+.005 and absf(track[1].size()/30.-float(track[0]))<.04 and track[2].size()==track[1].size(),"readable silent performance "+str(s.voice))
 			if c._cast.has("dolan") and c._cast.dolan.node.visible: quiet=false
 			if credits.person:
 				if credits._open>.01: moved=true

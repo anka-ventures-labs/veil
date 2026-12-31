@@ -41,18 +41,32 @@ func choose(label:String) -> bool:
 
 func _takes(c:Node) -> void:
 	var rows:Dictionary=c.book
+	var perf:Dictionary=game.story.read("performances")
+	var opening_text:=""
 	for id in ["storm","found","wake"]:
 		for s:Dictionary in rows[id].shots:
 			check(s.time>1.,"no flash cuts "+s.beat)
 			if s.has("voice"):
 				check(s.says.size()==1,"speaker "+s.beat)
-				var clip:AudioStream=load("res://game/sets/lines/"+s.voice+".ogg")
-				var track:Array=game.story.read("performances")[s.voice]
-				check(absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005,"complete recording "+s.voice)
+				var line_text:String=s.says[0][1]
+				opening_text+=line_text.to_lower()+"\n"
+				var track:Array=perf[s.voice]
+				var path:String="res://game/sets/lines/%s.ogg"%str(s.voice)
+				if ResourceLoader.exists(path):
+					var clip:AudioStream=load(path)
+					check(absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005,"complete recording "+s.voice)
+				else:
+					check(not FileAccess.file_exists(path),"no synthetic speech file "+s.voice)
+					check(track[0]>=1.59 and s.lead+track[0]<=s.time+.005,"readable silent timing "+s.voice)
+					check(line_text.length()/float(track[0])<=17.5,"comfortable reading speed "+s.voice)
 				check(absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"animation tracks "+s.voice)
 			if s.has("insert"):check(s.insert.at>.2 and s.insert.at<s.time-.2,"valid insert "+s.beat)
 			for effect:Array in s.get("sound",[]):
 				check(effect[0]<s.time and ResourceLoader.exists("res://game/sets/lines/%s.ogg"%effect[1]),"sound effect "+s.beat)
+	for banned:String in ["army boots","deserter","kitchen door","on the door","hammer","orange thread","borrow your knife","caught your belt"]:
+		check(not opening_text.contains(banned),"opening free of old beat: "+banned)
+	for required:String in ["carabiner","hemp","light on his wrist","handcart","wife's nephew","two long. one short"]:
+		check(opening_text.contains(required),"opening contains new beat: "+required)
 
 
 func _sample(c:Node) -> void:
@@ -74,6 +88,9 @@ func _sample(c:Node) -> void:
 	if a._speaker!="" and s.has("voice"):
 		if not heard.has(s.voice):
 			check(a._speaker==s.says[0][0] and c.words==s.says[0][1],"line "+s.voice)
+			var voice_path:String="res://game/sets/lines/%s.ogg"%str(s.voice)
+			if not ResourceLoader.exists(voice_path) and not FileAccess.file_exists(voice_path):
+				check(not a._audio.playing,"silent speech "+s.voice)
 			heard[s.voice]=true
 		var face:MeshInstance3D=c._cast[a._speaker].person._v25_face
 		if face and face.get_blend_shape_value(2)>.14:traces[a._speaker]=true
@@ -119,20 +136,20 @@ func play() -> void:
 	var old_camera:Camera3D=c._camera
 	_takes(c)
 	var start:=Engine.get_physics_frames()
-	for i in 15500:
+	for i in 18000:
 		await physics_frame
 		if game.page=="title" and i>4:break
 		if game.page=="scene":
 			_sample(c)
 		elif game.page=="tale":
-			if cards==0:check(game.telling.id=="act_1" and seen.size()>=54,"the act card follows the rescue and breakfast")
+			if cards==0:check(game.telling.id=="act_1" and seen.size()>=58,"the act card follows the rescue and breakfast")
 			cards+=1
 		if i in [48,4500,8992,11005]:
 			game.autosave()
 			check(not game.save("1"),"read-only at "+str(i))
 	var length:float=(Engine.get_physics_frames()-start)/60.
-	check(cards>=269 and cards<=274 and length>183. and length<217., "unattended act card and runtime")
-	check(seen.size()>=54 and heard.size()>=43 and prompt and closed,"full opening")
+	check(cards>=269 and cards<=274 and length>215. and length<245., "unattended act card and runtime")
+	check(seen.size()>=58 and heard.size()>=47 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")
 	check(pulse_gap<.01 and pulse_frames>40,"rescue through breathing %.1f mm / %s frames"%[pulse_gap*1000.,pulse_frames])

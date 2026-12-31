@@ -705,7 +705,7 @@
     {
      "id": "search",
      "text": "Search the field edge where Lan found you.",
-     "help": "Follow the gold line across the field. Look for the black strip caught in the stubble.",
+     "help": "Follow the gold line across the field. Look for the glint of steel caught in the stubble.",
      "mark": {
       "place": "storm_field",
       "off": [
@@ -719,7 +719,7 @@
      ],
      "use": [
       {
-       "label": "Lift the black belt",
+       "label": "Pick up the jammed carabiner",
        "place": "storm_field",
        "off": [
         -4,
@@ -746,8 +746,8 @@
     },
     {
      "id": "trace",
-     "text": "Check the ground beyond the belt.",
-     "help": "Follow the path past the belt. A six-ton truck would leave deep tracks in this dust.",
+     "text": "Check the ground beyond the clip.",
+     "help": "Follow the path past the carabiner. A six-ton truck would leave deep tracks in this dust.",
      "mark": {
       "place": "storm_field",
       "off": [
@@ -1144,13 +1144,13 @@
   {
    "id": "four_bowls",
    "title": "A Fourth Bowl",
-   "why": "Fen sent a hinge back with the flour. You told Tian you could fix the door. Zhou’s set a fourth place for supper.",
+   "why": "Fen sent a spare iron latch back with the flour. You promised Tian you’d fix his sticking front door. Zhou’s set a fourth place for supper.",
    "act": 1,
    "steps": [
     {
      "id": "door",
-     "text": "Help Lan put the kitchen door back on its hinges.",
-     "help": "Meet Lan at the farm entrance. Tian and Lan pried the kitchen door off its hinges to lay across the handcart when they brought you in. Press {use} to fit the ironwork Fen sent.",
+     "text": "Fix the sticking latch on the farmhouse front door.",
+     "help": "Meet Lan at the farm entrance. The swollen wooden latch sticks every morning and lets the winter wind in. Press {use} to fit the iron latch Fen sent.",
      "mark": {
       "place": "farm_house",
       "off": [
@@ -1164,7 +1164,7 @@
      ],
      "use": [
       {
-       "label": "Fit the hinge",
+       "label": "Fix the door latch",
        "place": "farm_house",
        "off": [
         0,
