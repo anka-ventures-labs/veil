@@ -12,6 +12,7 @@ The owner's last three notes on the opening.
 - **Subtitles.** `sentences: true` shows a recorded line one sentence at a time. Used for the four names and for Old Tian's long line.
 - **Old Tian.** `gear_hidden` is gone; `watch` says it all in one shot: he, the sleeve going over the light, he, the room, he. 48 lines in the opening, 73 with Act V.
 - **Installer.** `air` in `CUT`: a gasp or a cough is kept out of the alignment, can be made louder, and is done by mouth, chest and head (`speech.gd`, `air`).
+- **The names fade.** "Captain Dolan?" was recorded louder than "Doc?" and "Pike?"; `level` in `CUT` takes words up or down, and every name is now weaker than the one before.
 - Pike comes forward at the wall, with his mouth further open and his brows higher.
 - In the open storm the camera no longer looks for walls: those it found were the city's.
 - In the close view of the sleeve his elbow is higher: his right wrist ended bare in the air for the first half second.

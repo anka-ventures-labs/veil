@@ -73,6 +73,7 @@ PAUSE = 0.80            # the longest silence inside a line
 ##   wait   the shortest one: where he stops anyway, he stops for so long
 ##   air    [from, till, "gasp" or "cough", dB louder] in seconds of the recording: a noise
 ##          that is no word. The words are laid beside it, and the body does it (drop.gd)
+##   level  [from, till, dB]: these words louder or softer than they were recorded
 CUT = {
     # The banter: they know each other, and answer before the other is quite done.
     "ears": {"lead": 1.45, "tail": .30, "at": {"insert": ["with", 0, -.03]}},
@@ -103,7 +104,9 @@ CUT = {
     "signal": {"lead": .20, "tail": .35},
     "eli": {"lead": .16, "tail": .42, "at": {"crossing": ["hand", 0, -.12]}},
     # After each name he listens. Nobody answers the last one either.
-    "danny": {"lead": 1.12, "tail": .75, "pause": 3.0, "air": [[0.0, .66, "gasp", 15.0], [4.36, 4.82, "cough", 0.0]]},
+    "danny": {"lead": 1.12, "tail": .75, "pause": 3.0, "air": [[0.0, .66, "gasp", 15.0], [4.36, 4.82, "cough", 0.0]],
+              # Every name weaker than the one before; he was recorded loudest but one on the last.
+              "level": [[4.82, 5.9, -1.0], [6.5, 7.71, -7.5]]},
     # In the field.
     "father": {"lead": .14, "tail": .22},
     "feel": {"lead": .95, "tail": .40, "at": {"insert": ["what", 0, -.05]}},
@@ -252,10 +255,10 @@ def install(row: dict, src: Path) -> list:
             keep.append((middle, a))
     keep.append((a, min(seconds, off + TAIL)))
     sound = np.frombuffer(decode(src, rate), dtype="<i2").astype(np.float32) / 32768.0
-    for a, b, _, db in air:
-        n = int(b * rate) - int(a * rate)
+    for a, b, db in [(x[0], x[1], x[3]) for x in air] + [tuple(x) for x in cut.get("level", [])]:
+        n = min(int(b * rate), len(sound)) - int(a * rate)
         ends = np.clip(np.minimum(np.arange(n), n - np.arange(n)) / (.05 * rate), 0, 1)
-        sound[int(a * rate):int(b * rate)] *= (1 + (10 ** (db / 20) - 1) * ends).astype(np.float32)
+        sound[int(a * rate):int(a * rate) + n] *= (1 + (10 ** (db / 20) - 1) * ends).astype(np.float32)
     out = np.zeros(0, np.float32)
     soft = int(.012 * rate)
     for i, (a, b) in enumerate(keep):
