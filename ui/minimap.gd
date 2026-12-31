@@ -278,7 +278,24 @@ func _see_guards(me: Vector3) -> void:
 func _draw_streets() -> void:
 	for a: Array in _areas: _streets.draw_rect(a[0], a[1])
 	for r: PackedVector2Array in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
-	for h: Dictionary in _close: _streets.draw_colored_polygon(h.pts, h.hue)
+	# Each footprint is a convex quad. Submit its two triangles together
+	# with the rest of the neighbourhood, in the original draw order.
+	if _close.is_empty(): return
+	var vertices := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	vertices.resize(4 * _close.size())
+	colors.resize(vertices.size())
+	indices.resize(6 * _close.size())
+	const ORDER := [0, 1, 2, 0, 2, 3]
+	for i in _close.size():
+		var h: Dictionary = _close[i]
+		var base := i * 4
+		for j in 4:
+			vertices[base + j] = h.pts[j]
+			colors[base + j] = h.hue
+		for j in 6: indices[i * 6 + j] = base + ORDER[j]
+	RenderingServer.canvas_item_add_triangle_array(_streets.get_canvas_item(), indices, vertices, colors)
 
 
 func _draw() -> void:
@@ -299,9 +316,11 @@ func _draw() -> void:
 		draw_polyline(_route_pts, Color(INK, 0.8), 6.0 * inv_scale)
 		draw_polyline(_route_pts, GOLD, 3.4 * inv_scale)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
+	var guard_bounds := Rect2(Vector2(-24., -24.), size + Vector2(48., 48.))
 	for g: Variant in _guards:
 		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
 		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
+		if not guard_bounds.has_point(q): continue
 		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else _GUARD_CALM_COL)
 		draw_set_transform(q, p.yaw - g.rotation.y)
 		draw_colored_polygon(_guard_cone, Color(hue, 0.22))

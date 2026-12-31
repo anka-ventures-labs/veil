@@ -45,7 +45,8 @@ var _slot := 0.0
 var _corner := 0.0
 # Per-session text & layout caches (zero visual difference).
 var _w_cache := {}
-var _w_scale := -1.0
+var _w_scale := 1.0
+var _text_seen := -1.
 var _ph_cache := {}
 var _rh_cache := {}
 var _rh_pad := false
@@ -103,12 +104,18 @@ func pt(size_: float) -> int:
 
 
 func scale_text() -> float:
-	return clampf(super.scale_text() * float(game.settings.of("hud_size")), .85, 1.35)
+	return _w_scale
 
 
 func _layout() -> void:
 	_scale_seen = game.settings.of("hud_size")
 	_touch_seen = Controls.touch
+	_text_seen = game.settings.of("text")
+	_w_scale = clampf(super.scale_text() * _scale_seen, .85, 1.35)
+	_w_cache.clear()
+	_ph_cache.clear()
+	_rh_cache.clear()
+	_obj_cache_key = ""
 	var span := (Vector2(248, 168) * _scale_seen).round()
 	var inset := clampf((size.x - 1440.) * .2, 40., 112.) if Controls.touch else 40.
 	var bottom := size.y - 26. - span.y if Controls.touch else 66.
@@ -129,12 +136,6 @@ func _notification(what: int) -> void:
 
 
 func width(s: String, size_: float, font: Font = SANS) -> float:
-	var ts := scale_text()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	var ps := pt(size_)
 	var fid := 0 if font == SANS else (1 if font == BOLD else (2 if font == SERIF else -1))
 	if fid < 0:
@@ -163,12 +164,6 @@ func txt(at: Vector2, s: String, size_ := 16.0, c := PAPER, font: Font = SANS, a
 
 
 func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> float:
-	var ts := scale_text()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	var ps := pt(size_)
 	var fid := 0 if font == SANS else (1 if font == BOLD else (2 if font == SERIF else -1))
 	if fid < 0:
@@ -190,13 +185,7 @@ func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> f
 
 
 func rich_high(s: String, wide: float, size_ := 18.0) -> float:
-	var ts := scale_text()
 	var ch_hash := 0 if Controls.changed.is_empty() else Controls.changed.hash()
-	if ts != _w_scale:
-		_w_scale = ts
-		_w_cache.clear()
-		_ph_cache.clear()
-		_rh_cache.clear()
 	if Controls.pad != _rh_pad or ch_hash != _rh_ch_hash:
 		_rh_pad = Controls.pad
 		_rh_ch_hash = ch_hash
@@ -410,7 +399,7 @@ func _hud_animated() -> bool:
 
 func _process(dt: float) -> void:
 	if not visible: return
-	if _scale_seen != game.settings.of("hud_size") or Controls.touch != _touch_seen:
+	if _scale_seen != game.settings.of("hud_size") or _text_seen != game.settings.of("text") or Controls.touch != _touch_seen:
 		_layout()
 		queue_redraw()
 	_time += dt
@@ -1431,7 +1420,7 @@ func _objective() -> void:
 	var row_id: String = row.id if not row.is_empty() else ""
 	var step: Dictionary = game.missions.now(row_id) if row_id != "" else {}
 	var step_id: String = step.get("id", "")
-	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str([Controls.pad, Controls.touch, heat, _hot]), roundi(wide)]
+	var obj_key := "%s|%s|%s|%d|%d|%.2f|%s|%d" % [row_id, step_id, game.state.tracked, 1 if foe else 0, 1 if (foe and game.fight.open() == foe) else 0, scale_text(), str(heat * 8 + int(Controls.pad) * 4 + int(Controls.touch) * 2 + int(_hot)), roundi(wide)]
 	if foe or obj_key != _obj_cache_key or _time - _obj_cache_time >= 0.20:
 		_obj_cache_key = obj_key
 		_obj_cache_time = _time

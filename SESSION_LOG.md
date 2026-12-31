@@ -14,7 +14,12 @@ the previous draw.
 campaign tabs at 844×390 and 1280×720. It pushes pixel events through a
 stretched SubViewport, switches size after opening Map, and presses Missions
 and Back with no intervening frame. Five alternating cycles per size passed
-in the first run (55 checks, 0 failures). Hub passed 61, fieldbook 486.
+in each of three independent runs (55 checks, 0 failures each). That is
+15 immediate round trips per size. Hub passed 61 and fieldbook 486. Guide
+initially failed on its fixed 40-point map offset. With street-scale zoom it
+can fall inside the 4 m arrival radius after snapping. Its fixture now
+projects a point 25 m east, checks that the map is exposed there, verifies
+the precise saved coordinates and taps again to clear. Guide passed 67.
 
 ## 2026-12-31 — Street map, phone layout and frame time
 
@@ -26,7 +31,7 @@ object. Name placement tests actual ink bounds plus padding. The retained
 street geometry moves by transform. The opaque map suspends rendering of
 the world until the next page, preserving an already disabled viewport.
 
-You holds the player's reputation. The character sheet now pairs a larger
+The You entry holds the player's reputation. The character sheet now pairs a larger
 portrait with what is known, current business and directions. Missions show
 checked steps, the objective's local map and reliable coin rewards. Details
 and the lesson page scroll independently. Touch uses the header and lists
@@ -40,8 +45,8 @@ a known contact over a same-name shop. Both were corrected before the final
 map and mission pictures. The capture harness checks visible label pairs
 and phone hit areas. Reviewed all 43 JPEGs, 2,834,755 bytes total. The extra
 views show the folded map, the legend, the Field filter and You. Checked
-label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain below the current objective when
-the history grows long.
+label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain
+below the current objective when the history grows long.
 
 The Medium trial uses a 1920×1080 SubViewport, fixed 60 Hz simulation,
 uncapped presentation, seed 821 and the engine's Pace.measure with 20 warmup
@@ -52,6 +57,15 @@ map. Median HUD was 19.66 → 19.64 ms. The before run had a 262 ms outlier.
 The Mac restarted while the full-city compatibility trial was running. After
 texture conversion and shader instance-limit warnings, both compatibility
 samples use the greybox to avoid repeating that memory pressure.
+
+Compatibility HUD mean initially rose from 39.95 to 47.48 ms (including a
+514 ms frame). A longer test still showed 36.06 → 39.52 ms. The minimap now
+submits nearby building quads in one triangle array per neighbourhood.
+It culls off-screen guards, and HUD type measurements share a cached text
+scale. The final 240-frame compatibility run gave 35.96 ms in play and
+10.37 ms on the map. Sampled draw calls in play dropped from 1,729 to 766.
+This is the desktop OpenGL compatibility backend, without a browser or
+physical mobile device. The map and guide still use the original save format.
 
 ## 2026-12-31 — Campaign pause hub, discovery-aware map, controls and HUD
 

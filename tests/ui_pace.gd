@@ -40,7 +40,8 @@ func _begin() -> void:
 
 
 func _sample(label: String, step: Callable) -> void:
-	var result := await Pace.measure(self, step, 60, 20)
+	var steady := "steady" in OS.get_cmdline_user_args()
+	var result := await Pace.measure(self, step, 240 if steady else 60, 90 if steady else 20)
 	print("UI PACE ", label, " ", result, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 
 
