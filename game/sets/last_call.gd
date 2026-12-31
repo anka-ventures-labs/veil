@@ -93,7 +93,7 @@ func say(who: String, line: String) -> float:
 func beat(dt: float) -> void:
 	_last = unit._time
 	# The wind gives way to whoever speaks.
-	if air.playing: air.volume_db = move_toward(air.volume_db, -22.5 if speech.talking() else -18., (40. if speech.talking() else 10.) * dt)
+	if air.playing: air.volume_db = move_toward(air.volume_db, -26. if speech.talking() else -18., (40. if speech.talking() else 10.) * dt)
 
 
 func _act(dt: float) -> void:

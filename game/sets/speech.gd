@@ -114,7 +114,7 @@ static func _bus(name_: String) -> void:
 		level.ratio = 5.
 		level.attack_us = 900.
 		level.release_ms = 90.
-		level.gain = 5.
+		level.gain = 10.
 		for e: AudioEffect in [low, grit, high, level]: AudioServer.add_bus_effect(i, e)
 		return
 	AudioServer.add_bus_effect(i, low)
