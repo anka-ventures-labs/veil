@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Raise ways deal/shoot loop bound for ten-blade palace_ring
+
+`tests/game_ways.gd`: `game/story/scenes.json` `palace_ring` spawns 10 clan blades (`captain`, `second`, `one`..`eight`), the only stage with more than 8 actors. `_do()` looped `for i in 8:` on `"deal", "shoot"`, leaving 2 actors standing so `palace_ring.clear` never triggered. Raised the upper bound to `16` (loop still exits as soon as `all.is_empty() or _over(s, way)`).
+
 ## 2026-12-31 — Confirm the crossing dialog in ways _through (weather/choose)
 
 `tests/game_ways.gd`: `"Go home through the storm"` and `"Stay in Stone Ford"` run `do crossing home` / `do crossing stay`, which call `game.missions.winter.decision()` and open the `"crossing"` confirmation page (`game/winter.gd:134-152`). `_through()` fell through to `game.open("")`, cancelling the choice instead of confirming it, so `went.home` / `stayed` were never set. Playing `weather` from step 0 for both routes in `PLACE=world` confirmed the real game opens `"crossing"` and sets `went.home` / `stayed` on `winter.confirm()`. Updated `_through()` to call `game.missions.winter.confirm()` when `game.page == "crossing"`.
