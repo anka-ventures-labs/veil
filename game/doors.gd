@@ -7,6 +7,10 @@ const SWING := 1.65
 const LAYER := 1
 ## A gate has a beam across it. A door only has a lock.
 const GATES := ["house_gate", "palace_gate", "city_gate", "water_gate"]
+## Doors the story itself unlocks and opens once its facts hold: place -> {door_id: [conditions]}.
+const STORY_OPEN := {
+	"border": {"prison_2": ["meng.freed"]},
+}
 const PICKING := 4.0
 const _INV_CELL := 1.0 / 16.0
 
@@ -18,6 +22,7 @@ var _shut := false
 var _barred: Array = []
 var _hours_rows: Array[Dictionary] = []
 var _sealed_rows: Array[Dictionary] = []
+var _story_rows: Array[Dictionary] = []
 var _moving: Array[Dictionary] = []
 var _grid: Dictionary[int, Array] = {}
 var _max_reach := 2.0
@@ -56,12 +61,13 @@ func setup(of: Node3D) -> void:
 		row.merge({
 			"open": 1.0, "want": 1.0, "block": block, "mine": false, "wait": 0.0, "shape": shape,
 			"keeps_hours": kh, "sealed_untils": s_untils, "sealed_left": sealed_left.has(row.id), "moving": false,
-			"player_shut": false, "nx": sin(d.yaw), "nz": cos(d.yaw),
+			"player_shut": false, "story_opened": false, "nx": sin(d.yaw), "nz": cos(d.yaw),
 		})
 		_max_reach = maxf(_max_reach, float(d.width) * 0.5 + 0.5)
 		rows.append(row)
 		if kh: _hours_rows.append(row)
 		if not s_untils.is_empty(): _sealed_rows.append(row)
+		if not _story_conds(row).is_empty(): _story_rows.append(row)
 		var key: int = ((floori(row.at.x * _INV_CELL) + 32768) << 16) + (floori(row.at.z * _INV_CELL) + 32768)
 		var bucket: Variant = _grid.get(key)
 		if bucket != null: (bucket as Array).append(row)
@@ -70,9 +76,52 @@ func setup(of: Node3D) -> void:
 	_shut = _night()
 	for row in rows:
 		if row.keeps_hours: row.want = 0.0 if _shut else 1.0
-		if sealed(row): row.want = 0.0
+		if sealed(row) or _story_locked(row): row.want = 0.0
+		if _story_open(row):
+			row.want = 1.0
+			row.story_opened = true
 		row.open = row.want
 		_place(row)
+	if game.missions and not game.missions.stepped.is_connected(_on_mission_step):
+		game.missions.stepped.connect(_on_mission_step)
+
+
+func _on_mission_step(_r: Dictionary, _s: Dictionary) -> void:
+	_sync_story(false)
+
+
+func _story_conds(row: Dictionary) -> Array:
+	return STORY_OPEN.get(game.state.place, {}).get(row.id, [])
+
+
+func _story_open(row: Dictionary) -> bool:
+	var conds := _story_conds(row)
+	return not conds.is_empty() and game.story.holds(conds)
+
+
+func _story_locked(row: Dictionary) -> bool:
+	var conds := _story_conds(row)
+	return not conds.is_empty() and not game.story.holds(conds)
+
+
+func _sync_story(immediate := false) -> void:
+	for row in _story_rows:
+		if not _story_open(row):
+			row.story_opened = false
+			continue
+		if row.get("story_opened", false) and not immediate: continue
+		row.story_opened = true
+		if row.want < 0.5 and not row.get("player_shut", false):
+			row.want = 1.0
+			row.player_shut = false
+			row.mine = false
+			if immediate:
+				row.open = 1.0
+				_place(row)
+			else:
+				row.open = maxf(row.open, 0.45)
+				_place(row)
+				_mark_moving(row)
 
 
 func _mark_moving(row: Dictionary) -> void:
@@ -145,7 +194,7 @@ func closed_between(from: Vector3, to: Vector3, pad := 0.32) -> Dictionary:
 
 ## Whether an NPC is allowed to open a closed door, swinging it open if so.
 func try_npc_open(row: Dictionary, who: Node3D) -> bool:
-	if sealed(row): return false
+	if sealed(row) or _story_locked(row): return false
 	var is_hours: bool = row.get("keeps_hours", _keeps_hours(row))
 	var p_shut: bool = row.get("player_shut", false)
 	if p_shut or not is_hours:
@@ -218,7 +267,7 @@ func _night() -> bool:
 
 
 func _keeps_hours(row: Dictionary) -> bool:
-	return row.tag not in game.world.site.homes and row.tag not in game.world.site.open_house
+	return row.tag != "shelter" and row.tag not in game.world.site.homes and row.tag not in game.world.site.open_house
 
 
 func tick(dt: float) -> void:
@@ -243,12 +292,15 @@ func tick(dt: float) -> void:
 		for row in rows:
 			row.player_shut = false
 		for row in _hours_rows:
+			if _story_open(row): continue
 			row.want = target
 			_mark_moving(row)
 	for row in _sealed_rows:
 		if row.want > 0.0 and sealed(row):
 			row.want = 0.0
 			_mark_moving(row)
+	if not _story_rows.is_empty():
+		_sync_story(false)
 	if _shut:
 		var phase := frame % 12
 		var n := _hours_rows.size()
@@ -304,12 +356,14 @@ func _place(row: Dictionary) -> void:
 
 ## Barred at night, but only from within.
 func can_open(row: Dictionary, from: Vector3) -> bool:
-	if sealed(row): return false
+	if sealed(row) or _story_locked(row): return false
+	if _story_open(row): return true
 	# Somebody has been paid to leave it so.
 	if row.get("sealed_left", false): return true
 	if not _shut or not row.get("keeps_hours", _keeps_hours(row)): return true
 	var open: Dictionary = game.world.site.left_open
 	if open.has(row.id) and game.story.holds(open[row.id]): return true
+	if game.state.place == "lingzhou" and row.get("place", row.id) == "palace_gate" and game.state.know("zhao.ill") and game.state.worn == "servant": return true
 	var out := Vector3(sin(row.yaw), 0, cos(row.yaw))
 	return (from - row.at).dot(out) < 0.0 or game.state.know("key." + row.tag)
 
@@ -359,11 +413,19 @@ func pack() -> Array:
 func unpack(data: Array) -> void:
 	_shut = _night()
 	_moving.clear()
+	_seal()
 	for r in rows:
 		r.moving = false
 		r.player_shut = false
+		r.story_opened = false
 	for i in mini(data.size(), rows.size()):
 		rows[i].want = data[i][0]
 		rows[i].mine = data[i][1]
 		rows[i].open = rows[i].want
 		_place(rows[i])
+	for r in _story_rows:
+		if _story_locked(r):
+			r.want = 0.0
+			r.open = 0.0
+			_place(r)
+	_sync_story(true)

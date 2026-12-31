@@ -136,8 +136,8 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 		game.crowd.fill()
 		await seconds(2.0)
 	game.state.missions = {"at": {r.id: i}, "done": [], "act": int(r.act), "told": int(r.act), "followed": r.id}
-	for f: String in _wants(r, i): game.story.apply(["fact " + f])
 	_before(r)
+	for f: String in _wants(r, i): game.story.apply(["fact " + f])
 	if name_=="curtain/ear":game.story.apply(["fact gallery.seated","clothes silk","wear silk"])
 	if name_=="steward/copies":game.missions.capital.entered("steward",s)
 	game.state.evidence = game.watch.strongroom(Vector3.ZERO)
@@ -145,7 +145,7 @@ func _step(r: Dictionary, i: int, way := {}, k := 0) -> void:
 	game.state.facts["evidence.held"] = true
 	game.missions._clock = 999.0
 	game.tales.clear()
-	game.story.apply(s.get("on", []).filter(func(l: String) -> bool: return not l.begins_with("tell")))
+	game.story.apply(s.get("on", []).filter(func(l: String) -> bool: return not l.begins_with("tell ") and not ": tell " in l))
 	if not way.is_empty():
 		game.missions.choose(r.id, way.id)
 	game.court.settle()
@@ -296,7 +296,7 @@ func _do(s: Dictionary, goal: Dictionary, way: Dictionary) -> String:
 			if not await _talk(s, goal, way): return "Talked to the end, and none of the answers does it: %s" % [_heard]
 		"look": game.scenes.looked_at(goal.who)
 		"deal", "shoot":
-			for i in 8:
+			for i in 16:
 				if game.page != "": await _through(0.3)
 				var all: Array = game.guide.objects()
 				if all.is_empty() or _over(s, way): break
@@ -322,6 +322,7 @@ func _through(long: float) -> void:
 	while left > 0.0:
 		if game.page == "scene": game.cinema.finish()
 		elif game.page == "tale": game.turn_tale()
+		elif game.page == "crossing": game.missions.winter.confirm()
 		elif game.page != "": game.open("")
 		await seconds(0.1)
 		left -= 0.1
@@ -382,8 +383,15 @@ func _talk(s: Dictionary, goal: Dictionary, way: Dictionary) -> bool:
 ## What earlier steps would have brought.
 func _wants(r: Dictionary, i: int) -> Array:
 	for j in i:
-		_had(r.steps[j])
-		for l: String in r.steps[j].get("then", []): if l.begins_with("fact "): game.story.apply([l])
+		var prev: Dictionary = r.steps[j]
+		_had(prev)
+		for l: String in prev.get("then", []): if l.begins_with("fact ") or l.begins_with("clothes "): game.story.apply([l])
+		if prev.get("use", []).size() == 1:
+			for l: String in prev.use[0].get("do", []): if l.begins_with("fact ") or l.begins_with("clothes "): game.story.apply([l])
+		for c: String in prev.get("done", []):
+			if c.begins_with("wears "):
+				var coat := c.get_slice(" ", 1)
+				game.story.apply(["clothes " + coat, "wear " + coat])
 	return ["has.rifle", "zhou.fed"]
 
 
@@ -411,7 +419,11 @@ func _needs(r: Dictionary, id: String) -> bool:
 func _past_one(m: Dictionary) -> void:
 	if m.id in game.state.missions.done: return
 	game.state.missions.done.append(m.id)
-	for s: Dictionary in m.steps: _had(s)
+	for s: Dictionary in m.steps:
+		_had(s)
+		if s.get("use", []).size() == 1:
+			for l: String in s.use[0].get("do", []): if l.begins_with("clothes "): game.story.apply([l])
+	for l: String in m.get("then", []): if l.begins_with("clothes "): game.story.apply([l])
 
 
 func _had(s: Dictionary) -> void:

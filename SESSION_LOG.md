@@ -110,6 +110,48 @@ GitHub's boxes 3 suite list. No push, CI launch or PR from this worktree.
   Controller and touch input used Godot events. No physical device, WebGL2
   frame-time or comparative GPU measurements. [Copy list](docs/UI_COPY.md).
 
+## 2026-12-31 — Grant clothes from completed prior missions in ways _past_one (held_letters, the_cells)
+
+`tests/game_ways.gd`: Act II main mission `mei_debt` grants `"clothes watchman"` in `m.then` (and `mountain_kept` / `night_tea` grant `"clothes field"` / `"clothes servant"` in single-`use` `do`). Because `_past_one()` did not apply `clothes` from completed prior missions, Act III steps `held_letters/letters` and `the_cells/cell` started without `"watchman"` in `state.clothes`, triggering `frontier.missing_coat()` and redirecting both steps to Nara's spare-coat recovery lead (`"Undo Nara’s red cords"`). Updated `_past_one()` to apply `clothes` lines from prior missions' `then` and single-`use` `do`. Verified `tests/game_ways.gd -- world only=ledge,night_tea,weather,palace_ring,held_letters,the_cells`: 22 steps can be done where they are marked (0 wrong; 6 held, 0 did not; previously 14 fine, 8 wrong).
+
+## 2026-12-31 — Raise ways deal/shoot loop bound for ten-blade palace_ring
+
+`tests/game_ways.gd`: `game/story/scenes.json` `palace_ring` spawns 10 clan blades (`captain`, `second`, `one`..`eight`), the only stage with more than 8 actors. `_do()` looped `for i in 8:` on `"deal", "shoot"`, leaving 2 actors standing so `palace_ring.clear` never triggered. Raised the upper bound to `16` (loop still exits as soon as `all.is_empty() or _over(s, way)`).
+
+## 2026-12-31 — Confirm the crossing dialog in ways _through (weather/choose)
+
+`tests/game_ways.gd`: `"Go home through the storm"` and `"Stay in Stone Ford"` run `do crossing home` / `do crossing stay`, which call `game.missions.winter.decision()` and open the `"crossing"` confirmation page (`game/winter.gd:134-152`). `_through()` fell through to `game.open("")`, cancelling the choice instead of confirming it, so `went.home` / `stayed` were never set. Playing `weather` from step 0 for both routes in `PLACE=world` confirmed the real game opens `"crossing"` and sets `went.home` / `stayed` on `winter.confirm()`. Updated `_through()` to call `game.missions.winter.confirm()` when `game.page == "crossing"`.
+
+## 2026-12-31 — Carry single-use facts, clothes, and wears across steps in ways (night_tea)
+
+`tests/game_ways.gd`: `_wants()` only applied `done` facts/items/papers and `then` facts from earlier steps of the current mission. In `night_tea`, step `bundle`'s single `use` action runs `clothes servant` and `fact pot.linen` (required by `palace_guard`'s `when` in `game/winter.gd:19`), and step `dress` requires `done: ["wears servant"]` (required by `night_tea/pass` in `game/winter.gd:77`). Playing `night_tea` from step 0 in `PLACE=world` confirmed all four steps (`bundle`, `listen`, `dress`, `pass`) complete cleanly for a real player. Updated `_step()` to run `_before(r)` before `_wants(r, i)` and updated `_wants()` to apply `fact`/`clothes` from single-`use` `do` and `wears <outfit>` from earlier steps' `done`.
+
+## 2026-12-31 — Filter conditional tell lines in ways _step (ledge/talk)
+
+`tests/game_ways.gd`: `ledge/talk` has `on: ["if !lan.dead: tell ledge"]`, the only conditional `tell` in `missions.json`. `_step()` only filtered `not l.begins_with("tell")`, so `tell ledge` slipped through, opened `cinema.play("ledge")` (`page = "scene"`), and froze `_physics_process` / `_sort_near()` while `_step()` checked offers at `(494.7, 38.8, -44.7)`. Playing `ledge` from step 0 in `PLACE=world` confirmed the real game works: after the cutscene ends, `Speak to Tian Lan` is offered on `farm_ledge` and the mission completes. Updated the filter to exclude `: tell ` as well.
+
+## 2026-12-31 — Reclaim distant zero-share crowd stragglers in crowd.gd
+
+`game/people/crowd.gd`: `_even_out()` checked `elif short < -1:`, so whenever a distant field's target share dropped to `0` while `1` person remained (`short == -1`), that straggler was never dismissed. In Yunjing (`tests/game_capital.gd` `_lively`), arriving at the harbour populated 7 far-away fields (`rope_lane`, `reeds_square`, `reeds_0/2/3/5`, `ferry`) with 1 person each; moving to the cross street permanently leaked those 7 slots out of `MOST = 64` and starved `street_w2` from 22 down to 16–17. Also cleared `p.site` on occupants when `_open_sites()` closes a site or porter file so nearby excess crowds can actually leave. `_even_out()` now dismisses out-of-view distant stragglers (`away > 60 m`) whenever `short < 0` while keeping `short < -1` for nearby `p.leave()`. `MOST` stays 64 and `_lively`'s threshold stays 18. Verified in `PLACE=world`: all 7 quarters of `_lively` pass (`the cross street`: 30 of 64; seeds 1–4: 30, 29, 29, 30 of 64 with 0 leaked distant fields).
+
+## 2026-12-31 — Update breakin _palace setup for Act V Emperor Zhao and night_tea
+
+`tests/game_breakin.gd`: `_palace` (runs only in `PLACE=world`) still set `game.state.missions.act = 4` and omitted `night_tea` from `done`. Commit `ec5ef8e` gated Emperor Zhao's active schedule in `game/story/court.json` behind `when: ["act 5"]` (defaulting to `away: true` earlier, so `zhao.visible` was `false`), and commit `dda275f` gated `clan_letters` in `game/winter.gd` behind `when: ["mission night_tea"]`. In real play, entering the palace as a servant happens in Act V (`cold_tea` sets `act = 5`) and walking through the gate finishes `night_tea`, so a player meets both conditions. Updated `_palace` to set `act = 5`, `night_tea` done, and `court.settle()`. Verified `PLACE=world sh tests/check.sh breakin`: 43 held, 0 failed.
+
+## 2026-12-31 — Do not charge horse theft for outlaw mounts or lone-outlaw witnesses
+
+`game/riding/riding.gd`, `tests/game_riding.gd`: in `_caravan` (`pay_caravan` raid), when dismounted near a fallen robber's staged horse (`owner_of == "nobody"`, `staged == true`), pressing E mounted the robber's horse and triggered `theft()` + `robbed()`, where a lone robber (`g.alone == true` in `watch.guards`) accused the player to the city watch ("A guard saw you steal a horse.", 2 stars). Added `_owned_by_other(s)` so unowned/outlaw mounts (`owner_of == ""` or `"nobody"`) are not treated as stolen property across `mount_label`, `offers`, `take`, `leap`, `shot`, and `theft`, and skipped `g.alone` in `robbed()` so outlaws never report crimes to the watch. Added checks in `tests/game_riding.gd` `_steals` for both rules. Verified `PLACE=world sh tests/check.sh act3` (69 held, 0 failed) and `sh tests/check.sh riding` (184 held, 0 failed).
+
+## 2026-12-31 — Open Meng's real cell door and story-unlocked doors
+
+`game/doors.gd`, `game/player/reach.gd`, `tests/game_act3.gd`: `the_cells` step `cell` ("Open the cell") only set `meng.freed` and played `cue door`, leaving the real `prison_2` door in Last Well shut and locked at night so `reach.gd` offered "Pick the lock" and `can_reach` blocked speaking to Captain Meng. `doors.gd` now tracks story-opened doors (`STORY_OPEN` for `border/prison_2` on `meng.freed`), unlocks and swings the real door open on mission step / tick / save-load (`setup`, `unpack`, `tick`, `can_open`), and keeps it closed and non-pickable beforehand. Also fixed two matching story-door mismatches found in the audit: Yunjing's `hideout` (`tag == "shelter"`, Act IV Lu's store) no longer locks at night in `_keeps_hours`, and Lingzhou's `palace_gate` (Act V `night_tea`) lets a servant with `zhao.ill` open it at night. Added checks in `tests/game_act3.gd` `_cell` verifying the real door opens, "Pick the lock" is gone, and the door stays open after a mid-mission save/reload (`_cell` in `PLACE=world`: 14 held, 0 failed).
+
+## 2026-12-31 — Checks show why a long suite failed
+
+`tests/check.sh` printed only the first 200 lines of a suite, so `ways` failed in the real town without a word about where. After those lines it now also prints the late failures and the count of a suite that did not pass. `.github/workflows/checks.yml` plays `ways` in a part of its own, `city 5`, beside the others instead of after them.
+
+Known on `main` (8c99c47) too, and not from the performance work: `act3`, `breakin` (Emperor Zhao), `capital` (cross street, 17 people of 18) and `ways`, all in the real town. Still to be fixed.
+
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.

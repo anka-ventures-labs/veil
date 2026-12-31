@@ -19,10 +19,11 @@ jobs:
           - {part: "boxes 2", place: "", suites: "fight flow brawls street regard hours acts act3 act4 endings breakin riding saves craft slice budget"}
           - {part: "boxes 3", place: "", suites: "first_light hub eli traveller touch practice fieldbook collections sights workshop"}
           - {part: "boxes 4", place: "", suites: "ford frontier river reed mastery visits perches east palace capital"}
-          - {part: "city 1", place: "world", suites: "campaign guide fight brawls street ways"}
+          - {part: "city 1", place: "world", suites: "campaign guide fight brawls street"}
           - {part: "city 2", place: "world", suites: "endings breakin country acts riding"}
           - {part: "city 3", place: "world", suites: "border act3"}
           - {part: "city 4", place: "world", suites: "capital palace act4"}
+          - {part: "city 5", place: "world", suites: "ways"}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
