@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — Grant clothes from completed prior missions in ways _past_one (held_letters, the_cells)
+
+`tests/game_ways.gd`: Act II main mission `mei_debt` grants `"clothes watchman"` in `m.then` (and `mountain_kept` / `night_tea` grant `"clothes field"` / `"clothes servant"` in single-`use` `do`). Because `_past_one()` did not apply `clothes` from completed prior missions, Act III steps `held_letters/letters` and `the_cells/cell` started without `"watchman"` in `state.clothes`, triggering `frontier.missing_coat()` and redirecting both steps to Nara's spare-coat recovery lead (`"Undo Nara’s red cords"`). Updated `_past_one()` to apply `clothes` lines from prior missions' `then` and single-`use` `do`. Verified `tests/game_ways.gd -- world only=ledge,night_tea,weather,palace_ring,held_letters,the_cells`: 22 steps can be done where they are marked (0 wrong; 6 held, 0 did not; previously 14 fine, 8 wrong).
+
 ## 2026-12-31 — Raise ways deal/shoot loop bound for ten-blade palace_ring
 
 `tests/game_ways.gd`: `game/story/scenes.json` `palace_ring` spawns 10 clan blades (`captain`, `second`, `one`..`eight`), the only stage with more than 8 actors. `_do()` looped `for i in 8:` on `"deal", "shoot"`, leaving 2 actors standing so `palace_ring.clear` never triggered. Raised the upper bound to `16` (loop still exits as soon as `all.is_empty() or _over(s, way)`).

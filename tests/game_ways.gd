@@ -419,7 +419,11 @@ func _needs(r: Dictionary, id: String) -> bool:
 func _past_one(m: Dictionary) -> void:
 	if m.id in game.state.missions.done: return
 	game.state.missions.done.append(m.id)
-	for s: Dictionary in m.steps: _had(s)
+	for s: Dictionary in m.steps:
+		_had(s)
+		if s.get("use", []).size() == 1:
+			for l: String in s.use[0].get("do", []): if l.begins_with("clothes "): game.story.apply([l])
+	for l: String in m.get("then", []): if l.begins_with("clothes "): game.story.apply([l])
 
 
 func _had(s: Dictionary) -> void:
