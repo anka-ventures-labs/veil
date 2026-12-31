@@ -81,6 +81,15 @@ func setup(unit:Node) -> void:
 		car=cinema._set._car
 		Squad.rear_belt(car)
 		_breathe("hum",-25. if _returning else -12.)
+		if cinema._set.convoy._watch:
+			# The man on the wall has his left hand under the stock, not beside it.
+			var watch:Node3D=cinema._set.convoy._watch
+			watch.perform=func(_dt:float) -> void:
+				if watch._prop_node==null or not watch.is_visible_in_tree():return
+				var bow:Transform3D=watch._prop_node.global_transform.orthonormalized()
+				var memo:Dictionary=_fingers.get_or_add("watch",{})
+				var low:float=memo.get_or_add("low",Hands.underside(watch._prop_node,.19)*watch._prop_node.global_basis.get_scale().y)
+				Hands.lay(watch,"L",bow*Vector3(0,low,.19),-bow.basis.y,bow.basis*Vector3(-1.,0,.5),Hands.rod(bow*Vector3(0,low+.022,.19),bow.basis.z,.022),1.,Vector3(.5,-.8,-.2),memo)
 	else:
 		_farm=preload("res://game/sets/shelter.gd").new()
 		add_child(_farm)
@@ -94,7 +103,7 @@ func setup(unit:Node) -> void:
 			Squad.dress(p,tag,_scene=="wake",not _returning or not cinema.game.state.know("levy.paid"))
 		if tag=="zhou" or (tag=="lan" and _scene=="found"):
 			_sleeves[tag]=p._near[0].mesh
-			Squad.cuffs(p,true,tag=="lan" and _scene=="found")
+			Squad.cuffs(p,true,true)
 		p.perform=_face.bind(tag)
 		p.seat=_sit.bind(tag)
 		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}
@@ -277,25 +286,22 @@ func _hands(p:Node3D,tag:String) -> void:
 	if _scene=="wake":
 		if tag=="zhou":
 			# The bowl sits in both hands: the palms under its flank, the fingers
-			# round the foot of it, the thumbs up along the wall.
+			# together round the foot of it, the thumbs up along the wall.
 			var bowl:Transform3D=_farm._bowl.global_transform.orthonormalized()
+			Hands.sleeves(p)
 			for s:String in ["L","R"]:
 				var z:=1. if s=="L" else -1.
-				var out:=Vector3(.30,0,z*.954)*.75+Vector3.DOWN*.66
-				var at:=Vector3(.30,0,z*.954)*.0925+Vector3.UP*.042
-				contact[s]=Hands.lay(p,s,bowl*at,bowl.basis*out,bowl.basis*Vector3(-.92,-.12,-.12*z),Hands.bowl(bowl),1.,Vector3(z*.62,-.7,-.45),memo)
+				var at:=Vector3(.25,0,z*.968)*.082+Vector3.UP*.028
+				var out:=Vector3(.25,0,z*.968)*.46+Vector3.DOWN*.89
+				contact[s]=Hands.lay(p,s,bowl*at,bowl.basis*out,bowl.basis*Vector3(-.66,-.05,-.62*z),Hands.bowl(bowl),1.,Vector3(z*.62,-.7,-.45),memo)
 		elif tag=="me":
-			# One hand on the quilt, wherever it is highest under it.
-			var on:Vector3=Vector3(-.215,.0,-.255)
-			on.y=_farm.heap(on.x,on.z)
-			var out:=Vector3(_farm.heap(on.x-.03,on.z)-_farm.heap(on.x+.03,on.z),.06,_farm.heap(on.x,on.z-.03)-_farm.heap(on.x,on.z+.03)).normalized()
-			var room:Transform3D=_farm.global_transform
-			Hands.lay(p,"L",room*on,room.basis*out,room.basis*Vector3(-.28,0,1.),Hands.flat(room*on,room.basis*out),.5,Vector3(.62,-.6,-.55),memo)
+			# One hand on his thigh, short of the quilt.
+			Hands.lap(p,"L",memo,.40)
 			Hands.ease(p,"R")
 		return
 	if _scene=="found":
 		if tag=="me":
-			for s:String in ["L","R"]:Hands.ease(p,s,1.15)
+			for s:String in ["L","R"]:Hands.ease(p,s,.9)
 		if tag=="lan" and _role=="feel":
 			# Her palm on his breastbone, over the cloth. It follows the chest on
 			# each breath instead of keeping still in space.
@@ -342,15 +348,14 @@ func _hands(p:Node3D,tag:String) -> void:
 				# The tube of the seat in front of him.
 				var tube:Array=POST
 				Hands.grip(p,"L",cab*(tube[0] as Vector3),cab.basis*(tube[1] as Vector3),.0125,Vector3(.6,-.75,-.3),memo)
-			elif _role=="vanish":Hands.ease(p,"L",.8)
+			elif _role=="vanish":Hands.ease(p,"L",.45)
 			else:Hands.lap(p,"L",memo)
 		"pike":
-			# He holds the belt that has caught him, and works at it.
-			var strap:Array=Squad.STRAP
-			var t:=.52+(.10*sin(_scale*TAU*2.) if _role=="thread" else 0.)
-			var way:Vector3=(strap[1] as Vector3).direction_to(strap[2])
-			Hands.grip(p,"R",cab*((strap[1] as Vector3).lerp(strap[2],t)+Vector3(0,.01,.012)),cab.basis*-way,.013,Vector3(-.7,-.7,-.2),memo)
-			Hands.lap(p,"L",memo)
+			# Both hands on the box in front of him, the left one at the buckle of
+			# the belt that has caught him.
+			for s:String in ["L","R"]:
+				var on:=cab*Vector3(.222 if s=="L" else -.17,1.036,-1.105 if s=="L" else -1.135)+cab.basis*Vector3(0,0,(.010*sin(_scale*TAU*2.) if _role=="thread" and s=="L" else 0.))
+				Hands.lay(p,s,on,cab.basis.y,cab.basis*Vector3(.12,0,1.),Hands.flat(on,cab.basis.y),.5,Vector3(.7 if s=="L" else -.7,-.5,-.5),memo)
 		"vega":
 			Hands.lap(p,"L",memo)
 			if _role in ["ears","chopper","call","fridge","why","cake","four","candles","gps","two"]:Hands.ease(p,"R")

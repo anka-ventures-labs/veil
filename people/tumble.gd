@@ -22,6 +22,8 @@ const FITTED := [.141,.166,.134,.166,.152,.152,.084,.084,.079,.079,.11,.11,.079,
 var fitted:=false
 var drift:=Vector3.ZERO
 var support
+## Where somebody stands whom he falls against and not through, or INF.
+var beside := Vector3.INF
 ## What moves less for the same blow.
 const HEAVY := [3.0, 3.0, 1.5, 1.2, 1.6, 1.6, 0.7, 0.7, 0.5, 0.5, 2.2, 2.2, 1.3, 1.3, 0.8, 0.8]
 const STICKS := [[P, C], [C, N], [N, H], [SL, SR], [C, SL], [C, SR], [N, SL], [N, SR], [P, HL], [P, HR], [HL, HR], [C, HL], [C, HR], [SL, HR], [SR, HL], [SL, HL], [SR, HR], [P, SL], [P, SR],
@@ -111,6 +113,9 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 		_arms()
 		for s: Array in BEAMS: _bridge(s[0], s[1], s[2], space)
 	for i in at.size():
+		if beside != Vector3.INF:
+			var off := (at[i] - beside) * Vector3(1, 0, 1)
+			if off.length() < 0.36 and off.length() > 0.001: at[i] += off.normalized() * minf(0.36 - off.length(), 0.03)
 		_meet(i, space)
 		most = maxf(most, at[i].distance_to(was[i]) / STEP)
 	_quiet = _quiet + STEP if most < STILL * 6.0 and time > 0.5 else 0.0
@@ -240,6 +245,7 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 		if low > 0.0: neck = Basis(Quaternion((neck * skull).normalized(), (neck * skull + up * low).normalized())) * neck
 	bones.set_bone_pose_rotation(_id[N], (chest.inverse() * neck).get_rotation_quaternion())
 	bones.set_bone_pose_rotation(_id[H], (neck.inverse() * head).get_rotation_quaternion())
+	_cloak(bones, chest, up)
 	for row: Array in [["L", SL, EL, WL], ["R", SR, ER, WR]]:
 		var clav := bones.find_bone(row[0] + " Clavicle")
 		bones.set_bone_pose_rotation(clav, Quaternion.IDENTITY)
@@ -259,6 +265,20 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 		for cloth: Array in [["F", 0.9], ["B", 0.7]]:
 			bones.set_bone_pose_rotation(bones.find_bone("Skirt " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(high, cloth[1]))
 			bones.set_bone_pose_rotation(bones.find_bone("Hem " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(low, cloth[1]))
+
+
+## A cloak falls along the back, and past the hips onto the ground. Kept as it
+## was in the last step before the fall it would stand out like a board.
+func _cloak(bones: Skeleton3D, chest: Basis, up: Vector3) -> void:
+	var one := bones.find_bone("Cloak 1")
+	var two := bones.find_bone("Cloak 2")
+	if one < 0 or two < 0: return
+	# On his back he lies on it.
+	var free := smoothstep(-0.4, 0.4, -chest.z.dot(up))
+	var hang := (-chest.y - up * 1.1 * free).normalized()
+	var turn := Quaternion.IDENTITY.slerp(Quaternion(-chest.y, hang), 0.9)
+	bones.set_bone_pose_rotation(one, bones.get_bone_pose_rotation(one).slerp(Quaternion.IDENTITY, 0.2))
+	bones.set_bone_pose_rotation(two, bones.get_bone_pose_rotation(two).slerp((chest.inverse() * Basis(turn) * chest).get_rotation_quaternion(), 0.2))
 
 
 static func _limb(a: Vector3, b: Vector3, c: Vector3, bones: Skeleton3D, lower: int, end: int, pole: Vector3, rest_pole: Vector3, fit:=false) -> Array:

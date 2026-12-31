@@ -24,6 +24,9 @@ func _begin() -> void:
 	screen.add_child(game)
 	screen.add_child(_near_by)
 	await seconds(0.1)
+	if game.get("cinema") == null: # a script did not load
+		quit(1)
+		return
 	var moments: Array = [0.12, 0.5, 0.9]
 	for a: String in args.slice(1):
 		if a.begins_with("at="): moments = Array(a.trim_prefix("at=").split(",")).map(func(t: String) -> float: return t.to_float())
@@ -67,7 +70,8 @@ func _hands(screen: SubViewport, file: String, beside: bool) -> void:
 	var out := []
 	var people := {}
 	for tag: String in film._cast: people[tag] = film._cast[tag].person
-	if film._set and film._set.get("convoy") and film._set.convoy._watch: people.gate = film._set.convoy._watch
+	var stage: Variant = film.get("_set")
+	if stage and stage.get("convoy") and stage.convoy._watch: people.gate = stage.convoy._watch
 	for tag: String in people:
 		var p: Node3D = people[tag]
 		if not p.is_visible_in_tree(): continue

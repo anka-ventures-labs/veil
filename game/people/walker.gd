@@ -435,13 +435,16 @@ func go_down(dead: bool, push: Vector3) -> void:
 	# A blow with a force behind it throws him; one laid down sinks, if there
 	# is level ground to sink on.
 	var thrown := push.length_squared() > 0.49
+	var let_down := false
 	if not thrown and is_inside_tree() and away < TUMBLES and person.rough(push):
 		# Whoever let him down is not in his way.
 		thrown = true
+		let_down = true
 		var off: Vector3 = (global_position - game.player.global_position) * Vector3(1, 0, 1)
 		push = off.normalized() if off.length() < 1.2 and off.length() > 0.01 else push.normalized()
 	if thrown and is_inside_tree() and away < TUMBLES: person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
 	else: person.fall(push)
+	if let_down and person._tumble: person._tumble.beside = game.player.global_position
 	struck_on = Vector3.INF
 	game.bodies.add(self)
 

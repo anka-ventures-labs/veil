@@ -1447,13 +1447,15 @@ func _lay_sheath() -> void:
 	var world := _world()
 	var hung := world * _sheath.transform
 	var hips := (world.basis * _bones.get_bone_global_pose(_b_pelvis).basis).orthonormalized()
-	var over := smoothstep(0.85, 0.35, hips.y.y)
+	var space := get_world_3d().direct_space_state
+	var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(hung.origin + Vector3.UP * 0.4, hung.origin - Vector3.UP * 0.8, 1))
+	# Sunk down on his knees there is no room under the hip for it either.
+	var over := maxf(smoothstep(0.85, 0.35, hips.y.y), smoothstep(0.7, 0.35, hung.origin.y - below.position.y) if below else 0.0)
 	if over <= 0.0: return
 	var long := 0.74 * world.basis.get_scale().y
 	var way := (-hips.y * 0.92 + hips.x * 0.22) * Vector3(1, 0, 1)
 	if way.length() < 0.1: way = hips.x * Vector3(1, 0, 1)
 	way = way.normalized() * long
-	var space := get_world_3d().direct_space_state
 	var mouth_at := hung.origin
 	var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(mouth_at + Vector3.UP * 0.5, mouth_at - Vector3.UP * 1.5, 1))
 	if under: mouth_at.y = maxf(mouth_at.y, under.position.y + 0.04)

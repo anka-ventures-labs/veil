@@ -447,15 +447,11 @@ static func _wristwatch(on:Node3D) -> void:
 	p.build(on)
 
 
-## The belt of the middle rear seat, from the roof to the hip.
-const STRAP:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
-
-
 static func rear_belt(on:Node3D) -> void:
 	var p:=Props.new()
 	p.of="web"
 	p.dusty=.2
-	var path:=STRAP
+	var path:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
 	for i in range(path.size()-1):
 		var a:Vector3=path[i]
 		var b:Vector3=path[i+1]

@@ -55,6 +55,15 @@ static func _off(kind: int, r: float, q: Vector3) -> float:
 	return Vector2(out - BOWL[-1][1], q.y - BOWL[-1][0]).length() if out > BOWL[-1][1] else 1.
 
 
+## How low a thing goes at `z` along it: the underside of a stock, in its frame.
+static func underside(m: MeshInstance3D, z: float) -> float:
+	var low := INF
+	for i in m.mesh.get_surface_count():
+		for v: Vector3 in m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			if absf(v.x) < .03 and absf(v.z - z) < .05: low = minf(low, v.y)
+	return low if low < INF else 0.
+
+
 ## Where the middle of the palm is, in the world.
 static func palm(p: Node3D, side: String) -> Vector3:
 	return p._world() * p._hand(side).origin
@@ -121,12 +130,12 @@ static func lay(p: Node3D, side: String, at: Vector3, out: Vector3, along: Vecto
 	var skin: Vector3 = h.palm - h.side * DEEP
 	_arm(p, side, at, skin, func(arm: Basis) -> Basis: return Joint.wrist(arm, h.own, wish, WRIST), elbow, w)
 	if w > .5: close(p, side, thing, most, memo)
-	_thumb(p, side, .22 * most)
+	_thumb(p, side, _outside(p, side, thing, .22 * most))
 	return (p._world() * (p._bones.get_bone_global_pose(p._bones.find_bone(side + " Hand")) * skin)).distance_to(at)
 
 
 ## On his own thigh, as people sit.
-static func lap(p: Node3D, side: String, memo: Dictionary) -> void:
+static func lap(p: Node3D, side: String, memo: Dictionary, far := .70) -> void:
 	var s: Skeleton3D = p._bones
 	var to: Transform3D = p._world()
 	var hip: Vector3 = to * s.get_bone_global_pose(s.find_bone(side + " Thigh")).origin
@@ -134,7 +143,7 @@ static func lap(p: Node3D, side: String, memo: Dictionary) -> void:
 	var way := (knee - hip).normalized()
 	var over := Vector3.UP.slide(way).normalized()
 	var r: float = .088 * to.basis.get_scale().y
-	var on := hip.lerp(knee, .70)
+	var on := hip.lerp(knee, far)
 	var out := (over + to.basis.x.normalized() * (.22 if side == "L" else -.22)).normalized()
 	var across := to.basis.x.normalized() * (-.26 if side == "L" else .26)
 	lay(p, side, on + out * r, out, way + across, rod(on, way, r), .62, Vector3(.62 if side == "L" else -.62, -.62, -.62), memo)
@@ -150,11 +159,39 @@ static func ease(p: Node3D, side: String, how := 1.) -> void:
 	_thumb(p, side, .16 * how)
 
 
+# As far across the palm as `how`, or less, or away from it, until the thumb
+# is outside of the thing, or as far out of it as it gets.
+static func _outside(p: Node3D, side: String, thing: Dictionary, how: float) -> float:
+	var s: Skeleton3D = p._bones
+	var id := s.find_bone(side + " Finger0")
+	var to: Transform3D = (thing.at as Transform3D).affine_inverse() * p._world()
+	var tip := s.get_bone_rest(id + 2).origin.normalized() * .024
+	var best := how
+	var most := -INF
+	while how > -.6:
+		_thumb(p, side, how)
+		var one: Vector3 = to * s.get_bone_global_pose(id + 1).origin
+		var two: Vector3 = to * s.get_bone_global_pose(id + 2).origin
+		var end: Vector3 = to * (s.get_bone_global_pose(id + 2) * tip)
+		var clear := minf(_off(thing.kind, thing.r, two), minf(_off(thing.kind, thing.r, end), _off(thing.kind, thing.r, (one + two) * .5)))
+		if clear > most:
+			most = clear
+			best = how
+		if clear > SKIN: break
+		how -= .07
+	return best
+
+
 static func _thumb(p: Node3D, side: String, how: float) -> void:
 	var s: Skeleton3D = p._bones
 	var id := s.find_bone(side + " Finger0")
+	if p._v25_grips.is_empty(): # not one of the fitted bodies
+		for i in 3: s.set_bone_pose_rotation(id + i, Quaternion(_fold(p, side), [.3, .5, .5][i] * how))
+		return
 	var row: Array = p._v25_grips[0 if side == "L" else 1]
-	for i in 3: s.set_bone_pose_rotation(id + i, Quaternion.IDENTITY.slerp(row[2 + i], how))
+	for i in 3:
+		var q: Quaternion = row[2 + i]
+		s.set_bone_pose_rotation(id + i, Quaternion(q.get_axis(), q.get_angle() * how) if q.get_angle() > .001 else q)
 
 
 # The axis the fingers bend about, toward the palm.

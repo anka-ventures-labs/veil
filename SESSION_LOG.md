@@ -1,8 +1,15 @@
 # Session log
 
-## 2026-12-31 — The fallen, their weapons, and hands in the opening (work in progress)
+## 2026-12-31 — The fallen, their weapons, and hands in the opening
 
-Checkpoint on `t3/fix-the-fallen-guard-floating-sword`. Bodies, dropped weapons, scabbards and the search are done and looked at in Metal; the grips in `game/sets/hands.gd` are written and still to be looked at.
+On `t3/fix-the-fallen-guard-floating-sword`, from `38d3f37`. The owner reported a sword hanging in the air when the guard of the Inner Court goes down, that he could not be searched, that he lay awkwardly, and hands "messed up" in the opening.
+
+- **The hanging sword (`people/person.gd`).** What hangs on a body was placed by `_place()`, and nobody called it while a body tumbled, nor after its last pose. The scabbard stayed where he had stood, 1.0 m from the hip on the level and 4.2 m over an edge, with the sheathed sword drawn in it although the sword had already fallen from his hand. It is placed every frame of the fall and once at the end, and lies along the leg (`_lay_sheath`). `_shed` remembers that the blade is out: one weapon, never two.
+- **What is dropped** came to rest at the height of his feet. `_comes_to_lie` lays each kind of thing (table `LIES`) on the ground that is there: level, steps, by a wall, under an edge. `bereft()` takes it away when it is looted.
+- **Search (`game/people/bodies.gd`, `game/player/reach.gd`).** Distance and reach were measured to the origin of the walker, which a recorded fall leaves up to 0.85 m from the trunk. They are now measured to the nearest point between head and feet, worked out once for whoever lies still, and the origin goes to the body. He kneels at the nearer side.
+- **How they lie (`people/tumble.gd`, `game/people/walker.gd`).** Everybody uses the fitted radii, so no head or hand sinks. Recorded falls know only level ground: with steps, an edge or a wall in the way (`rough`) a let-down body tumbles instead. Step edges hold up trunk and limbs between the joints, arms stay off the face and out of the trunk, a cloak falls along the back, and nobody falls through the feet of whoever let go of him. No work is done for people who lie still.
+- **Hands in the opening (`game/sets/hands.gd`, new; `first_light.gd`).** Three causes: a uniform's tight sleeve hung from the arm like a silk one, which bared a stump of wrist; all of a hand's roll went into the wrist, which wrung the skin; and hands were set at points near a thing with every finger bent alike. The arm, wrist and each finger are now worked out from the thing held, for any length of arm and of shot. `Squad.hold` shares the roll with the forearm too (`last_call.gd` uses it).
+- **Tests.** `tests/game_body.gd`, "The fallen": the master of the Inner Court, a guard, a captain and a crossbowman, on the level and on steps, killed, knocked out, finished and choked. Tools for looking: `tests/fallen_views.gd`, `tests/hand_views.gd` (both draw off screen).
 
 ## 2026-12-31 — Stage 4 Perf Worker 1: Desktop Metal, Cutscenes, Shaders, World Load & PSO Compilation
 

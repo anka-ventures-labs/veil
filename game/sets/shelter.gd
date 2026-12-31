@@ -310,26 +310,6 @@ func _field() -> void:
 		add_child(node)
 
 
-const QUILT:=Vector3(-.473,.0,.141)
-
-static func _puff(cell:Vector2) -> float:
-	return smoothstep(.0,.2,minf(absf(cell.x-roundf(cell.x)),absf(cell.y-roundf(cell.y))))
-
-
-static func _rise(x:float,z:float) -> float:
-	var u:=x/.47
-	var v:=z/.5
-	var r:=pow(pow(absf(u),3.2)+pow(absf(v),3.2),1./3.2)
-	var body:=sqrt(maxf(.0,1.-pow(minf(r,1.),2.6)))
-	var rumple:=.021*sin(x*15.+z*6.)+.014*sin(z*21.-x*8.+1.3)+.03*v
-	return .432+(.262+rumple+.016*_puff(Vector2(x+.031,z+.017)/.118))*body
-
-
-## The top of the quilt at a place in the room.
-func heap(x:float,z:float) -> float:
-	return _rise(x-QUILT.x,z-QUILT.z)
-
-
 ## Zhou's patched quilt, thrown back in a heap: stitched squares of three
 ## old dyes that puff between the seams, in a coarse homespun weave.
 func _quilt() -> void:
@@ -339,11 +319,17 @@ func _quilt() -> void:
 	var n:=44
 	for j in n+1:
 		for i in n+1:
-			var x:=(i/float(n)*2.-1.)*.47
-			var z:=(j/float(n)*2.-1.)*.5
+			var u:=i/float(n)*2.-1.
+			var v:=j/float(n)*2.-1.
+			var r:=pow(pow(absf(u),3.2)+pow(absf(v),3.2),1./3.2)
+			var body:=sqrt(maxf(.0,1.-pow(minf(r,1.),2.6)))
+			var x:=u*.47
+			var z:=v*.5
 			var cell:=Vector2(x+.031,z+.017)/.118
-			var puff:=_puff(cell)
-			var y:=_rise(x,z)
+			var seam:=minf(absf(cell.x-roundf(cell.x)),absf(cell.y-roundf(cell.y)))
+			var puff:=smoothstep(.0,.2,seam)
+			var rumple:=.021*sin(x*15.+z*6.)+.014*sin(z*21.-x*8.+1.3)+.03*v
+			var y:=.432+(.262+rumple+.016*puff)*body
 			var patch:=int(absf(floorf(cell.x)*7.+floorf(cell.y)*13.+floorf(cell.x)*floorf(cell.y)))%4
 			st.set_color((tints[patch]*lerpf(.72,1.,puff)).srgb_to_linear())
 			st.set_uv(Vector2(x,z)/.03)
@@ -387,7 +373,7 @@ func _quilt() -> void:
 	made.mesh=st.commit()
 	made.material_override=m
 	made.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-	made.position=QUILT
+	made.position=Vector3(-.473,.0,.141)
 	add_child(made)
 
 

@@ -37,6 +37,7 @@ plain boxes, until then.
 | `people/ride.gd` | How one sits on a horse and gets on it, worked out from its saddle, stirrups and reins |
 | `game/people/spoils.gd` | What somebody who is down has on him, fixed for each person |
 | `people/tumble.gd` | How a body falls: sixteen points on sticks, then the bones laid along them |
+| `game/sets/hands.gd` | Hands on things in filmed scenes, from the thing to the hand: `grip` a bar, `lay` a palm, `lap`, `ease` |
 | `game/player/grab.gd` | An arm round somebody's neck, and what then becomes of him |
 | `game/people/sites.gd` | Where people stand together: stalls, queues, a storyteller, prayer |
 | `ui/stealth.gd` | Light and the last footstep, on the screen |

@@ -31,6 +31,9 @@ func _begin() -> void:
 	for layer: Node in game.find_children("*", "CanvasLayer", true, false): layer.visible = false
 	_eye.near = 0.02
 	await seconds(0.1)
+	if game.get("cinema") == null: # a script did not load
+		quit(1)
+		return
 	_out = args[0]
 	for a: String in args.slice(1):
 		if a == "world": continue
