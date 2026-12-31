@@ -1,5 +1,11 @@
 # Session log
 
+## 2026-12-31 — Checks show why a long suite failed
+
+`tests/check.sh` printed only the first 200 lines of a suite, so `ways` failed in the real town without a word about where. After those lines it now also prints the late failures and the count of a suite that did not pass. `.github/workflows/checks.yml` plays `ways` in a part of its own, `city 5`, beside the others instead of after them.
+
+Known on `main` (8c99c47) too, and not from the performance work: `act3`, `breakin` (Emperor Zhao), `capital` (cross street, 17 people of 18) and `ways`, all in the real town. Still to be fixed.
+
 ## 2026-12-31 — Launcher re-prepares artwork after an update
 
 `tools/play.sh`: the check for a needed import looked at the dates of scripts and import notes four folders deep, so a changed picture or model, or anything deeper, could be played stale. The stamp in `.godot/import.stamp` now names the commit and the edits by hand; any difference prepares the artwork again.
