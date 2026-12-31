@@ -22,6 +22,14 @@ assert.equal(town.update(0, 7, 0, true), '1')
 assert.equal(town.update(0, 2, 0, true), '-1')
 assert.equal(town.update(0, 2, 0, false), '1')
 assert.equal(town.update(0, 2, 0, true), '-1')
+// Pure rotation at the same camera position must reuse the horizon cache and
+// still match a fresh query across different frustum planes.
+const planeRight = JSON.stringify([-1, 0, 0, -5]) // hides x < 5
+const planeLeft = JSON.stringify([1, 0, 0, -5])   // hides x > -5
+const rotA = create([wall], [house, [-1, 0, 4, 1, 3, 6], [10, 0, 26, 20, 4, 29]])
+assert.equal(rotA.update(0, 2, 0, true, planeRight), '-1,-2')
+assert.equal(rotA.update(0, 2, 0, true, planeLeft), '-3')
+assert.equal(rotA.update(0, 2, 0, true, ''), '2,3')
 assert.equal(town.update(0, 2, 20, true), '1,-2')
 assert.equal(create([[-3, 0, 10, 2.999, 6, .1], [3, 0, 10, 2.999, 6, .1]],
   [house]).update(0, 2, 0, true), '', 'a slit narrower than a bin must stay open')

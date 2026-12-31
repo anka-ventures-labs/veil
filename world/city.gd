@@ -58,6 +58,11 @@ var _web_blocks: JavaScriptObject
 var _web_visuals: Array[GeometryInstance3D] = []
 var _web_clip := ""
 var _web_eye := Vector3.INF
+var _web_xform := Transform3D()
+var _web_fov := -1.0
+var _web_size := -1.0
+var _web_active := false
+var _web_has_cam := false
 var _web_runs := {}
 var _web_owner := PackedInt32Array()
 var _web_slot := PackedInt32Array()
@@ -175,7 +180,17 @@ func _cull_web() -> void:
 	if not is_inside_tree(): return
 	var camera := get_viewport().get_camera_3d()
 	var active := camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.near <= 0.1
-	var eye := camera.get_camera_transform().origin if active else Vector3.INF
+	var xform := camera.get_camera_transform() if active else Transform3D()
+	var fov := camera.fov if active else 0.0
+	var size := camera.size if active else 0.0
+	if _web_has_cam and active == _web_active and (not active or (xform == _web_xform and fov == _web_fov and size == _web_size)):
+		return
+	_web_has_cam = true
+	_web_active = active
+	_web_xform = xform
+	_web_fov = fov
+	_web_size = size
+	var eye := xform.origin if active else Vector3.INF
 	var clip := ""
 	if active:
 		var planes := PackedFloat32Array()

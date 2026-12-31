@@ -1,5 +1,18 @@
 # Session log
 
+## 2027-01-01 — Web occlusion caching, minimap batching and dead shader removal (`perf/neon-cuts`)
+
+Step 4 of streamlining on `perf/neon-cuts`. Zero visual change.
+
+- **Web occlusion CPU cuts (`world/city.gd`, `tools/web/occlusion.js`, `tools/web/visibility.test.mjs`):**
+  - `_cull_web()` now checks camera `Transform3D`, `fov`, `size`, and `active` before calling `camera.get_frustum()` and `JSON.stringify(planes)` (zero per-frame allocations when stationary).
+  - `occlusion.js` caches the 4-face cube horizon grid (`top`/`bottom`, 26,624 floats) and per-box occlusion state across identical `(x, y, z)` positions so pure camera rotation skips rebuilding the horizon and runs only frustum plane dot products (**5.3× faster** in Node benchmark: `1.535 ms → 0.288 ms` across 400 walls / 1,200 boxes). Added pure-rotation parity test to `visibility.test.mjs`.
+- **Minimap 2D draw-call batching (`ui/minimap.gd`):**
+  - Batched `_areas` rects in `_draw_streets()`, all guard cones + ink/fill circles, and all `_near_hides` hideaway icons into single `canvas_item_add_triangle_array` calls with reused static buffers, cutting ~150+ 2D draw calls per frame in Night Market.
+- **Dead shader removal (`props/cord.gdshader`):**
+  - Removed unreferenced `props/cord.gdshader` and `.uid` (replaced by `props/made.gdshader` in `0ab3fa4`; verified 0 references across repo, tests, and tools).
+- **Verified:** `node tools/web/test.mjs`, `node tools/web/visibility.test.mjs`, `sh tests/check.sh ui_pace`.
+
 ## 2027-01-01 — Constant blend-shape baking and zero-loss GPU cuts (`perf/neon-cuts`)
 
 Step 3 of streamlining on `perf/neon-cuts`. Addresses `review/graphics-cost.md` Finding 1
