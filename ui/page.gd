@@ -348,7 +348,7 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 			top = clampi(at - _fits + 1, 0, maxi(0, rows.size() - 1))
 			_dirty = true
 		return
-	var row_h := pt(17) + 22.0
+	var row_h := 94. if phone_hub() else pt(17) + 22.0
 	var gap := 5.0
 	if tight and rows.size() * (row_h + gap) > high:
 		gap = 3.0
@@ -513,9 +513,9 @@ func _controls() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("091017e5"))
 		draw_rect(f, INK)
 		txt(f.position + Vector2(38, 62), "Controls", 36, PAPER, SERIF)
-	var o := f.position + Vector2(34, 124)
+	var o := f.position + Vector2(34, 164 if phone_hub() else 124)
 	var w := f.size.x * .645
-	var h := maxf(47., pt(16) + 28.)
+	var h := 98. if phone_hub() else maxf(47., pt(16) + 28.)
 	var x := o.x + w + 48
 	var side := f.end.x - x - 36
 	_fits = maxi(1, int((f.size.y - 186.) / h))
@@ -539,7 +539,7 @@ func _controls() -> void:
 			var sz := 16.
 			var room: float = [w * .56 - 28, w * .265 - 12, w * .175 - 10][col]
 			while sz > 10 and width(value, sz, BOLD) > room: sz -= 1
-			txt(rect.position + Vector2([16., w * .56, w * .825][col], rect.size.y * .5 + pt(sz) * .34), value, sz, ink, BOLD)
+			txt(rect.position + Vector2([16., w * .56, w * .825][col], rect.size.y * .5 + pt(sz) * .34), fit_label(value, room, sz), sz, ink, BOLD)
 	var span := h * _fits
 	draw_rect(Rect2(o.x + w + 9, o.y, 3, span), RULE)
 	draw_rect(Rect2(o.x + w + 9, o.y + span * top / rows.size(), 3, span * _fits / rows.size()), GOLD)
@@ -547,18 +547,18 @@ func _controls() -> void:
 	txt(Vector2(x, y), "%d   /   %d" % [at + 1, rows.size()], 15, GOLD, BOLD)
 	y += 22
 	y += passage(Vector2(x, y), rows[at].label, side, 28, PAPER, SERIF) + 18
-	var message := "Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu."
+	var message := "Tap an action, then use a keyboard, mouse or gamepad." if phone_hub() else "Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu."
 	var buttons := ["Change binding", "Reset action", "Reset all"]
 	if catching != "":
 		message = _conflict if pending != "" else "Press the new key, mouse button or gamepad control. Escape or B cancels."
 		buttons = ["Move binding", "Cancel"] if pending != "" else ["Cancel"]
 	y += passage(Vector2(x, y), message, side, 17, RED if pending != "" else MUTE) + 24
 	for i in buttons.size():
-		var rect := Rect2(x, y, side, 48)
+		var rect := Rect2(x, y, side, 94 if phone_hub() else 48)
 		_buttons.append(rect)
 		draw_rect(rect, GOLD if i == 0 else Color("304247"))
 		txt(rect.get_center() + Vector2(0, 6), buttons[i], 17, INK if i == 0 else PAPER, BOLD, 1)
-		y += 58
+		y += rect.size.y + 10
 	if _reset_notice != "": passage(Vector2(x, y), _reset_notice, side, 15, JADE)
 	var help := "A   Change     X   Reset action     Y   Reset all     B   Back" if Controls.pad else "Enter   Change     Delete   Reset action     Home   Reset all     Escape   Back"
 	if Controls.touch and not Controls.pad: help = "Tap an action to change it     Swipe to scroll"

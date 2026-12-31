@@ -111,12 +111,7 @@ func _layout() -> void:
 	var right := size.x - _safe.x - _span / 2.
 	var bottom := size.y - _safe.y - _span / 2.
 	if _page != "":
-		if game.ui.tab >= 0:
-			var y := size.y - 46.
-			for i in 5:
-				var x := size.x * .5 + (i - 2) * 158.
-				boxes[["_back", "_prev", "_next", "_up", "_down"][i]] = Rect2(x - 74, y - 38, 148, 76)
-			return
+		if game.ui.tab >= 0: return
 		# Leave the picture and subtitles clear in cinematics.
 		if _page == "scene":
 			_button("_skip", Vector2(right, 59.), 1.24)
@@ -195,7 +190,7 @@ func _input(event: InputEvent) -> void:
 				else: game.view.turn(event.relative * .0021)
 			"_page":
 				var screen: Control = game.ui.current()
-				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start):
+				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start) and not screen.panel_at(finger.start):
 					for other: Dictionary in fingers.values():
 						if is_same(other, finger) or other.action != "_page": continue
 						other.drag = true
@@ -205,6 +200,8 @@ func _input(event: InputEvent) -> void:
 						return
 					finger.at = at
 					screen.point(at, event.relative, true)
+				elif screen == game.ui.book and screen.detail_at(finger.start):
+					screen.scroll_detail(-event.relative.y)
 				elif _page in ["settings", "sound"] and absf(at.x - finger.start.x) > absf(at.y - finger.start.y):
 					screen.point(at, event.relative, true)
 				else:
@@ -284,15 +281,6 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 		screen.let_go()
 	elif action == "_more" or action == "_close": more = action == "_more"
 	elif MENU.has(action) and _hit(at) == action:
-		if game.ui.tab >= 0:
-			if game.ui.page.visible and game.ui.page.catching != "" and action != "_back": return
-			match action:
-				"_back": game.ui.current().back()
-				"_prev": game.ui.cycle(-1)
-				"_next": game.ui.cycle(1)
-				"_up", "_down": game.ui.current().move(Vector2i(0, -1 if action == "_up" else 1))
-			_layout()
-			return
 		var e := InputEventKey.new()
 		e.keycode = MENU[action]
 		e.physical_keycode = e.keycode

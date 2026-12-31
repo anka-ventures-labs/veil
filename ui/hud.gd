@@ -1349,6 +1349,8 @@ func _ward_name() -> void:
 	var a := _show("ward", 5.0)
 	if a <= 0.0: return
 	var rise := 1.0 - clampf((_time - float(_until.ward)) / 0.9, 0.0, 1.0)
+	var shade := Color(INK, .85 * a * (1. - rise))
+	fade(Rect2(0, 0, width(_ward, 40, SERIF) + 195., 108.), shade, Color(INK, 0.))
 	txt(Vector2(46, 72 + rise * 8), _ward, 40, Color(PAPER, a * (1.0 - rise)), SERIF, 0, true)
 	draw_line(Vector2(48, 88), Vector2(48 + 130 * (1.0 - rise), 88), Color(GOLD, a), 1.4)
 
@@ -1356,7 +1358,11 @@ func _ward_name() -> void:
 ## What has happened, in a line or two under whatever else stands at the top.
 func _notice(mid: Vector2, beside := true) -> void:
 	if game.notices.is_empty(): return
+	if Controls.touch and not game.lessons.row.is_empty() and _teaches(): return
 	var n: Dictionary = game.notices[0]
+	if _hot or game.watch.hunted():
+		# Don't hide live combat feedback (reload, damage or the last round).
+		if "waypoint" in n.text.to_lower() or "on your map" in n.text.to_lower() or "Saved " in n.text: return
 	var a := clampf(n.left * 2.0, 0.0, 1.0)
 	var room := _aisle() - 40.0
 	var w := minf(width(n.text, 16, BOLD) + 2.0, room)

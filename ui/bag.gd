@@ -5,9 +5,10 @@ extends "res://ui/ink.gd"
 const Controls := preload("res://game/controls.gd")
 const Icons := preload("res://ui/icons.gd")
 const LEAVES := ["All", "Weapons", "Supplies", "Clothes", "Crafting", "Health", "Training"]
-const TILE := 104.0
+var tile := 104.0
 const GAP := 10.0
-const ACROSS := 5
+var across := 5
+var _training_rows := 0
 
 var leaf := 0
 var at := 0
@@ -153,9 +154,13 @@ func _item(id: String, row: Dictionary, does := "", act := Callable(), on := fal
 # ------------------------------------------------------------------- input
 
 func move(way: Vector2i) -> void:
+	if leaf == 6 and phone_hub():
+		top = clampi(top + way.y, 0, maxi(0, _training_rows - 6))
+		_dirty = true
+		return
 	var n := things().size()
 	if n == 0: return
-	at = clampi(at + way.x + way.y * ACROSS, 0, n - 1)
+	at = clampi(at + way.x + way.y * across, 0, n - 1)
 	_dirty = true
 	if visible: queue_redraw()
 	game.cues.play("focus")
@@ -273,25 +278,52 @@ func _draw() -> void:
 	var frame := hub_frame()
 	hub_header(frame)
 	var wide := frame.size.x
+	var touch := phone_hub()
+	across = 4 if touch else 5
+	tile = 178. if touch else 104.
 	var high := frame.size.y - 78
 	var o := frame.position + Vector2(0, 78)
-	txt(o + Vector2(36, 57), "Inventory", 31, PAPER, SERIF)
+	if not touch: txt(o + Vector2(36, 57), "Inventory", 31, PAPER, SERIF)
 	_tabs.clear()
 	var x := o.x + 316
 	for i in LEAVES.size():
+		if touch:
+			var step := (wide - 48.) / LEAVES.size()
+			var box := Rect2(frame.position + Vector2(24 + i * step, 106), Vector2(step - 6., 94))
+			_tabs.append(box)
+			draw_rect(box, Color("403b30") if i == leaf else Color("1d2d33"))
+			txt(box.get_center() + Vector2(0, 9), LEAVES[i], 21, GOLD if i == leaf else PAPER, BOLD, 1)
+			if i == leaf: draw_rect(Rect2(box.position.x, box.end.y - 4, box.size.x, 4), GOLD)
+			continue
 		var w := width(LEAVES[i], 16, BOLD)
 		txt(Vector2(x, o.y + 58), LEAVES[i], 16, GOLD if i == leaf else Color(PAPER, 0.55), BOLD)
 		if i == leaf: draw_rect(Rect2(x, o.y + 70, w, 3), GOLD)
 		_tabs.append(Rect2(x - 10, o.y + 30, w + 20, 48))
 		x += w + 26
-	rule(o + Vector2(36, 86), o + Vector2(wide - 36, 86))
-	_self(o + Vector2(36, 112), 240.0)
+	if not touch:
+		rule(o + Vector2(36, 86), o + Vector2(wide - 36, 86))
+		_self(o + Vector2(36, 112), 240.0)
 	var all := things()
 	at = clampi(at, 0, maxi(0, all.size() - 1))
+	if touch:
+		var start := frame.position + Vector2(30, 220)
+		if leaf == 6:
+			_moves(start, wide - 60)
+			return
+		if leaf == 5:
+			for i in 4:
+				var delta := Vector2((i % 2) * 380., floori(i / 2.) * 70.)
+				var state: RefCounted = game.state
+				var level: float = [state.health / state.full(), game.player.stamina, state.energy / 100., state.armor / 100.][i]
+				_bar(start + delta, 350., ["heart", "bolt", "energy", "armor"][i], ["Health", "Stamina", "Energy", "Armor"][i], level, "%d%%" % roundi(level * 100), [JADE, Color("7fb4d8"), GOLD, MUTE][i])
+			_tiles(start + Vector2(0, 154), 412, all)
+		else: _tiles(start, 570, all)
+		_about(start + Vector2(780, 0), wide - 818, all[at] if at < all.size() else {})
+		return
 	if leaf == 6: _moves(o + Vector2(316, 102), wide - 352)
 	else: _tiles(o + Vector2(316, 112), high - 190, all)
-	if leaf == 5: _ways(o + Vector2(316, 112 + (TILE + GAP) * (1 + maxi(0, all.size() - 1) / ACROSS) + 16), ACROSS * (TILE + GAP) - GAP)
-	var side := o.x + 316 + ACROSS * (TILE + GAP) + 22
+	if leaf == 5: _ways(o + Vector2(316, 112 + (tile + GAP) * (1 + maxi(0, all.size() - 1) / across) + 16), across * (tile + GAP) - GAP)
+	var side := o.x + 316 + across * (tile + GAP) + 22
 	_about(Vector2(side, o.y + 112), o.x + wide - 36 - side, all[at] if at < all.size() else {})
 	hub_foot(frame, "X   Category     A   Use     Y   Drop     R3   Quick slot" if Controls.pad else ("Tap an item to inspect it" if Controls.touch else "Tab   Category     Enter   Use     Delete   Drop     P   Quick slot"))
 
@@ -342,6 +374,21 @@ func _moves(p: Vector2, wide: float) -> void:
 		["Finish", [Controls.hint("use")], "Break their balance or fill eight bars. Get close for the spinning elbow.", true, ""],
 		["Flying kick", [fire], "Strike across a gap. Finishers now include aerial kicks.", game.fight.trained("flight"), "Sai Feng, Act IV"]]
 	for m: Dictionary in game.fight.moves: rows.append([m.name, game.ui.hud.keys_of(m), m.line, game.fight.knows(m.id), m.where])
+	if phone_hub():
+		for t: Dictionary in game.training.book:
+			rows.append([t.name, ["%d / %d" % [game.training.level(t.id), int(t.most)]], t.line + "   " + str(t.gain) + " per level", true, ""])
+		_training_rows = rows.size()
+		for i in range(top, mini(rows.size(), top + 6)):
+			var r: Array = rows[i]
+			var box := Rect2(p + Vector2(0, (i - top) * 97), Vector2(wide, 92))
+			draw_rect(box, Color("1d2d33"))
+			txt(box.position + Vector2(18, 55), r[0], 20, GOLD, BOLD)
+			var keys: String = " / ".join(r[1]) if r[3] else r[4]
+			txt(Vector2(box.end.x - 20, box.position.y + 55), keys, 18, PAPER, BOLD, 2)
+			var room := wide - 342. - width(keys, 18, BOLD)
+			var high := passage_high(r[2], room, 17)
+			passage(box.position + Vector2(286, (92. - high) * .5), r[2], room, 17, MUTE)
+		return
 	for i in rows.size(): _move(Rect2(p.x, p.y + i * 26, wide, 24), rows[i])
 	var y := p.y + rows.size() * 26 + 6
 	txt(Vector2(p.x, y + 14), "Qigong", 17, GOLD, SERIF)
@@ -373,29 +420,29 @@ func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 	_boxes.clear()
 	if all.is_empty():
 		var tip := "Fen teaches you to make a signal in The Night Watch." if leaf==4 else "Nothing here yet."
-		passage(p + Vector2(0, 8), tip, ACROSS * (TILE + GAP) - GAP, 17, MUTE)
+		passage(p + Vector2(0, 8), tip, across * (tile + GAP) - GAP, 17, MUTE)
 		return
-	var rows := maxi(1, int((high + GAP) / (TILE + GAP)))
-	var line := at / ACROSS
-	var first := top / ACROSS
+	var rows := maxi(1, int((high + GAP) / (tile + GAP)))
+	var line := at / across
+	var first := top / across
 	first = clampi(first, line - rows + 1, line)
-	top = maxi(0, first) * ACROSS
-	for i in mini(rows * ACROSS, all.size() - top):
+	top = maxi(0, first) * across
+	for i in mini(rows * across, all.size() - top):
 		var t := all[i + top]
-		var box := Rect2(p + Vector2(i % ACROSS, i / ACROSS) * (TILE + GAP), Vector2(TILE, TILE))
+		var box := Rect2(p + Vector2(i % across, i / across) * (tile + GAP), Vector2(tile, tile))
 		_boxes.append(box)
 		var on := i + top == at
 		draw_rect(box, Color(1, 1, 1, 0.13 if on else 0.05))
 		if on: draw_rect(box, GOLD, false, 2.5)
 		var hue: Color = Color(t.get("hue", PAPER), 0.35 if t.get("off", false) and leaf == 4 else 1.0)
-		var mid := box.position + Vector2(TILE * 0.5, TILE * 0.40)
+		var mid := box.position + Vector2(tile * .5, tile * (.34 if phone_hub() else .4))
 		if t.icon in ["rounds", "small"]: Icons.rounds(self, mid, 26, hue, t.icon == "small")
 		else: Icons.draw(self, t.icon, mid, 26, hue)
 		var s := 12.0
-		while s > 9.0 and width(t.name, s, BOLD) > TILE - 8: s -= 0.5
-		if width(t.name, s, BOLD) <= TILE - 8: txt(box.position + Vector2(TILE * 0.5, TILE - 11), t.name, s, PAPER, BOLD, 1)
-		else: draw_multiline_string(BOLD, box.position + Vector2(4, TILE - 25), t.name, HORIZONTAL_ALIGNMENT_CENTER, TILE - 8, 12, 2, PAPER)
-		if t.count >= 0: txt(box.position + Vector2(TILE - 8, 20), str(t.count), 15, GOLD, BOLD, 2)
+		while s > 9.0 and width(t.name, s, BOLD) > tile - 8: s -= 0.5
+		if width(t.name, s, BOLD) <= tile - 8: txt(box.position + Vector2(tile * 0.5, tile - (23 if phone_hub() else 11)), t.name, s, PAPER, BOLD, 1)
+		else: draw_multiline_string(BOLD, box.position + Vector2(4, tile - (50 if phone_hub() else 25)), t.name, HORIZONTAL_ALIGNMENT_CENTER, tile - 8, pt(12) if phone_hub() else 12, 2, PAPER)
+		if t.count >= 0: txt(box.position + Vector2(tile - 8, 30 if phone_hub() else 20), str(t.count), 15, GOLD, BOLD, 2)
 		if t.get("on", false):
 			draw_circle(box.position + Vector2(14, 14), 6, JADE)
 
@@ -415,12 +462,12 @@ func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 	for f: Array in t.get("facts", []):
 		txt(Vector2(p.x, y + 14), f[0], 15, MUTE, BOLD)
 		txt(Vector2(p.x + wide, y + 14), f[1], 15, PAPER, BOLD, 2)
-		y += 26
+		y += 38 if phone_hub() else 26
 	for need: String in t.get("needs", {}):
 		var has: int = game.state.bag.get(need, 0)
 		txt(Vector2(p.x, y + 14), game.story.goods.items[need].name, 15, MUTE, BOLD)
 		txt(Vector2(p.x + wide, y + 14), "%d of %d" % [has, int(t.needs[need])], 15, JADE if has >= int(t.needs[need]) else RED, BOLD, 2)
-		y += 26
+		y += 38 if phone_hub() else 26
 	if t.does == "": return
 	y += 10
 	var slot := _slot(t)
@@ -431,19 +478,19 @@ func _about(p: Vector2, wide: float, t: Dictionary) -> void:
 		if current in ["pistol", "rifle"]: msg += "   ·   %d loaded" % game.rifle.gun.count()
 		y += passage(Vector2(p.x, y), msg, wide, 15, JADE, BOLD) + 12
 		if game.RACK[slot].size() > 1:
-			_quick = Rect2(p.x, y, wide, 42)
+			_quick = Rect2(p.x, y, wide, 94 if phone_hub() else 42)
 			draw_rect(_quick, Color("304247"))
 			var text := "First in slot %d" if game.settings.of("quick").get(slot, "") == t.icon else "Use first in slot %d"
 			txt(_quick.get_center() + Vector2(0, 6), text % (slot + 1) + "   ·   " + Controls.hint("slot%d" % (slot + 1)), 15, PAPER, BOLD, 1)
-			y += 50
-	_button = Rect2(p.x, y, wide - 118 if t.has("drop") else wide, 46)
+			y += _quick.size.y + 8
+	_button = Rect2(p.x, y, wide - 166 if t.has("drop") else wide, 94 if phone_hub() else 46)
 	var can_put_away: bool = t.get("on", false) and t.does == "Equip"
 	var off: bool = t.get("off", false) or (t.get("on", false) and not can_put_away)
 	draw_rect(_button, Color(1, 1, 1, 0.10) if off else Color("ecc47f"))
 	var words: String = "Put away" if can_put_away else (("Wearing" if t.does == "Wear" else "Equipped") if t.get("on", false) else t.does)
 	txt(_button.get_center() + Vector2(0, 7), words, 18, Color(PAPER, 0.6) if off else INK, BOLD, 1)
 	if t.has("drop"):
-		_drop_button = Rect2(p.x + wide - 110, y, 110, 46)
+		_drop_button = Rect2(p.x + wide - 156, y, 156, _button.size.y)
 		draw_rect(_drop_button, Color(RED, 0.18))
 		draw_rect(_drop_button, Color(RED, 0.65), false, 1.5)
 		txt(_drop_button.get_center() + Vector2(0, 6), "Drop", 16, PAPER, BOLD, 1)

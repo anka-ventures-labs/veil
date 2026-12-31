@@ -29,6 +29,7 @@ var tabs: Array[Rect2] = []
 var close_box := Rect2()
 var _selection := {}
 var _category := 0
+var _map_hid_world := false
 var _return_paper := false
 var travel_from_map := false
 var _stick := Vector2i.ZERO
@@ -73,8 +74,19 @@ func cycle(by: int) -> void:
 	elif not game.sparring or current() != book: current().turn_leaf(by)
 
 
+func header_layout(f: Rect2) -> void:
+	var h := 96. if Controls.touch else 80.
+	var x := f.position.x if Controls.touch and f.size.x < 1550. else f.position.x + 82.
+	var margin := 120. if Controls.touch else 94.
+	var step := (f.end.x - x - margin) / TABS.size()
+	tabs.clear()
+	for i in TABS.size(): tabs.append(Rect2(x + i * step, f.position.y, step, h))
+	close_box = Rect2(f.end.x - margin, f.position.y, margin, h)
+
+
 func header_click(p: Vector2) -> bool:
 	if tab < 0: return false
+	if tabs.is_empty(): header_layout(current().hub_frame())
 	if page.visible and page.catching != "":
 		if close_box.has_point(p): page.back()
 		return close_box.has_point(p)
@@ -115,6 +127,14 @@ func show_page(to: String, was: String) -> void:
 		else: tab = DEST.find(to)
 		if tab >= 0: last = tab
 		if to in ["bag", "craft", "controls"]: game.lessons.did("help" if to == "controls" else to)
+	# The map is opaque across the entire viewport. Skip drawing the paused
+	# city underneath it, restoring only a view we disabled ourselves.
+	if tab == 0 and not get_viewport().disable_3d:
+		get_viewport().disable_3d = true
+		_map_hid_world = true
+	elif tab != 0 and _map_hid_world:
+		get_viewport().disable_3d = false
+		_map_hid_world = false
 	_stick = Vector2i.ZERO
 	set_process(false)
 	var show_hud := to == ""
@@ -138,6 +158,7 @@ func show_page(to: String, was: String) -> void:
 		if tab in [1, 3, 4] and book.leaf != 3 and not game.lessons.notes.learning_book():
 			book.at = clampi(_selection.get(tab, 0), 0, book._count() - 1)
 	elif not show_hud and not show_bag: page.open(to, was)
+	if tab >= 0: header_layout(current().hub_frame())
 
 
 func struck(from: Vector3) -> void:
@@ -189,7 +210,9 @@ func input(e: InputEvent) -> void:
 		if on.has_method("swipe"): on.swipe(e.delta)
 		elif absf(e.delta.y) > 0.35: on.wheel(int(signf(e.delta.y)))
 	elif e is InputEventJoypadMotion:
-		if tab == 0 and not book.keyboard():
+		if on == book and e.axis == JOY_AXIS_RIGHT_Y and book.leaf != 0:
+			book.scroll_axis = e.axis_value if absf(e.axis_value) > .2 else 0.
+		elif tab == 0 and not book.keyboard():
 			var amount: float = e.axis_value if absf(e.axis_value) > .18 else 0.
 			match e.axis:
 				JOY_AXIS_LEFT_X: book._stick_pan.x = amount
@@ -208,7 +231,9 @@ func input(e: InputEvent) -> void:
 				else: book.seek()
 			JOY_BUTTON_X when on == book and book.leaf == 5: book.field.search(not book.field.typing)
 			JOY_BUTTON_RIGHT_STICK when tab == 0: book.mark_centre()
-			JOY_BUTTON_LEFT_STICK when tab == 0: book.clear_pin()
+			JOY_BUTTON_LEFT_STICK when tab == 0: book.toggle_panel()
+			JOY_BUTTON_DPAD_DOWN when tab == 0 and not book.panel_open and not book.legend_open: book.clear_pin()
+			JOY_BUTTON_DPAD_UP when tab == 0 and not book.panel_open: book.toggle_legend()
 			JOY_BUTTON_X when on == bag: on.turn_leaf(1)
 			JOY_BUTTON_RIGHT_STICK when on == bag: bag.prefer()
 			JOY_BUTTON_Y when on == bag: on.drop_selected()
@@ -249,6 +274,7 @@ func _key(e: InputEventKey, on: Control) -> void:
 			return
 	var key := e.physical_keycode if e.physical_keycode else e.keycode
 	match key:
+		KEY_PAGEUP, KEY_PAGEDOWN when on == book: book.scroll_detail(-240. if key == KEY_PAGEUP else 240.)
 		KEY_UP, KEY_W: on.move(Vector2i(0, -1))
 		KEY_DOWN, KEY_S: on.move(Vector2i(0, 1))
 		KEY_LEFT, KEY_A: on.move(Vector2i(-1, 0))
@@ -288,3 +314,7 @@ func _process(dt: float) -> void:
 	if _again <= 0.0:
 		_again = 0.13
 		current().move(_stick)
+
+
+func _exit_tree() -> void:
+	if _map_hid_world: get_viewport().disable_3d = false

@@ -50,6 +50,8 @@ func _begin() -> void:
 		var tab: String = game.ui.TABS[i].to_lower()
 		if only.is_empty() or tab in only:
 			game.ui.switch(i)
+			if tab == "people":
+				game.ui.book.at = 1
 			await capture(tab)
 	game.open("")
 	game.guide.pin(-46, 14)

@@ -35,7 +35,7 @@ func scale_text() -> float:
 
 func pt(size_: float) -> int:
 	# Headings are large enough already and have less room to grow.
-	return maxi(12, roundi(size_ * lerpf(scale_text(), 1.0, clampf((size_ - 24.0) / 16.0, 0.0, 1.0))))
+	return maxi(25 if phone_hub() else 12, roundi(size_ * lerpf(scale_text(), 1.0, clampf((size_ - 24.0) / 16.0, 0.0, 1.0))))
 
 
 func width(s: String, size_: float, font: Font = SANS) -> float:
@@ -443,7 +443,12 @@ func thought(box: Rect2, words: String, size_ := 18.0) -> void:
 
 ## A single canvas in design points. The window's expand mode preserves
 ## the minimum width even on a phone. Touch has its own bottom rail.
+func phone_hub() -> bool:
+	return Keys.touch and game != null and game.ui != null and game.ui.tab >= 0 and self != game.ui.hud
+
+
 func hub_frame() -> Rect2:
+	if phone_hub() or game.ui.tab == 0: return Rect2(Vector2.ZERO, size)
 	var wide := minf(1640., size.x - 88.)
 	var high := minf(850., size.y - (112. if Keys.touch else 48.))
 	return Rect2(Vector2(roundf((size.x - wide) * .5), 18. if Keys.touch else roundf((size.y - high) * .5)), Vector2(wide, high))
@@ -457,28 +462,27 @@ func hub_header(f: Rect2, backdrop := true) -> void:
 	if nav.tab < 0:
 		txt(f.position + Vector2(36, 52), "Combat practice", 28, GOLD, SERIF)
 		return
-	fade(Rect2(f.position, Vector2(f.size.x, 80)), Color("233334"), Color("101c24"))
-	draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, 18), Vector2(44, 44)), false)
-	nav.tabs.clear()
-	var x := f.position.x + 82.
-	var step: float = (f.size.x - 176.) / nav.TABS.size()
+	var h := 96. if phone_hub() else 80.
+	fade(Rect2(f.position, Vector2(f.size.x, h)), Color("233334"), Color("101c24"))
+	if not phone_hub() or f.size.x >= 1550.: draw_texture_rect(SEAL, Rect2(f.position + Vector2(22, h * .5 - 22), Vector2(44, 44)), false)
+	nav.header_layout(f)
 	for i in nav.TABS.size():
-		var r := Rect2(x + i * step, f.position.y, step, 80.)
-		nav.tabs.append(r)
+		var r: Rect2 = nav.tabs[i]
+		var step := r.size.x
 		var active: bool = nav.tab == i
 		if active:
 			draw_rect(r, Color("983929"))
 			draw_rect(Rect2(r.position.x, r.end.y - 4, step, 4), GOLD)
 		var label: String = nav.TABS[i]
-		var sz := 22.
+		var sz := 27. if phone_hub() else 22.
 		while sz > 12. and width(label, sz, SERIF) > step - 12.: sz -= 1.
 		txt(r.get_center() + Vector2(0, pt(sz) * .34), label, sz, PAPER if active else Color("d6dcd6"), SERIF, 1)
-	nav.close_box = Rect2(f.end.x - 90, f.position.y, 90, 80)
 	txt(nav.close_box.get_center() + Vector2(0, 6), "Back", 16, GOLD, BOLD, 1)
-	rule(f.position + Vector2(0, 80), Vector2(f.end.x, f.position.y + 80))
+	rule(f.position + Vector2(0, h), Vector2(f.end.x, f.position.y + h))
 
 
 func hub_foot(f: Rect2, help: String) -> void:
+	if phone_hub(): return
 	rule(Vector2(f.position.x + 30, f.end.y - 50), f.end - Vector2(30, 50))
 	var device := "LB / RB   Tabs" if Keys.pad else "Q / E   Tabs"
 	if Keys.touch and not Keys.pad: device = "Tap a tab"
@@ -489,3 +493,10 @@ func hub_foot(f: Rect2, help: String) -> void:
 	var sz := 15.
 	while sz > 11. and width(help, sz, BOLD) > f.size.x - 390.: sz -= 1.
 	txt(Vector2(f.get_center().x, f.end.y - 19), help, sz, MUTE, BOLD, 1)
+
+
+func fit_label(label: String, wide: float, sz: float, face: Font = BOLD) -> String:
+	if width(label, sz, face) <= wide: return label
+	var n := label.length()
+	while n > 0 and width(label.left(n) + "…", sz, face) > wide: n -= 1
+	return label.left(n) + "…"

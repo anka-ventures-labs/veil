@@ -71,3 +71,21 @@ controller and touch editions of lesson text also use these substitutions.
 - Tap Wear. · Tap OK once. · Tap to confirm. · Tap Track mission to follow it.
   · Tap a route · Tap Check materials · Pinch to zoom.
 - Press R3 to set a waypoint. Move the left stick to pan. Zoom with the triggers.
+
+## Street-scale map and larger dossiers
+
+The new map controls use Search map, Search the map, Map symbols, Legend,
+Field, Clear marker, Travel, ×, + and −. Results use nearest %d m and %d m.
+Field covers Ladder, Hay, Barrel and War drum. A hidden list leaves the map
+open. Map help uses Tab   List, L   Legend and L3   List.
+
+The first entry in People reads You · Standing. Dossiers use What you know,
+Regard %+d and Open business · %s. Known roles use Trader, Merchant, Monk,
+Farmer, Captain, Servant, Squad medic and Squadmate. The player's own page
+keeps How the wards think of you, Feared and Known. Missions uses Next stop
+and Reward · %d coins. Phone controls use Tap an action, then use a keyboard,
+mouse or gamepad.
+
+A desktop Medium comparison against 6ec4853 is underway with the same
+1080p SubViewport and frame timing harness on both branches. The compatibility
+run on this Mac reports compressed texture conversion and instance limits.
