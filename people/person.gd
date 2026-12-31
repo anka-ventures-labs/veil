@@ -874,6 +874,7 @@ var _v25_grips := []
 var _groom: MeshInstance3D
 var _nape: MeshInstance3D
 var _filmed := false
+const Cast32 := preload("res://people/v32/cast.gd")
 const Grip25 := preload("res://people/v25/grip.gd")
 const Carry25 := preload("res://people/v25/carry.gd")
 var _carry: RefCounted = null
@@ -902,11 +903,20 @@ func fit_market_actor(id: String, hat: String) -> void:
 	if cast_mesh: remove_cast()
 	if _carry == null: _carry = Carry25.new()
 	_level = 0
-	if id != "lead":
-		preload("res://people/v32/cast.gd").assign(self, id)
-		background_cast = false
-	_v25_body = load("res://people/v25/" + id + "_body.res")
-	_v25_head = load("res://people/v25/" + id + "_face.res")
+	# One of the squad is himself wherever he turns up, whichever face is asked for.
+	if Cast32.SQUAD.has(role): id = Cast32.SQUAD[role]
+	var own: Array = Cast32.own(id) if id != "lead" else []
+	if own.is_empty():
+		if id != "lead":
+			Cast32.assign(self, id)
+			background_cast = false
+		id = Cast32.STAND_INS.get(id, id)
+		_v25_body = load("res://people/v25/" + id + "_body.res")
+		_v25_head = load("res://people/v25/" + id + "_face.res")
+	else:
+		Cast32.release(self)
+		_v25_body = own[0]
+		_v25_head = own[1]
 	_v25_has_sight = _v25_body.has_meta("sight")
 	_v25_hat = hat
 	_v25_grips = Grip25.build(_bones)
@@ -922,6 +932,15 @@ func fit_market_actor(id: String, hat: String) -> void:
 	_dress()
 
 
+## Vega in the truck: the new face at once, over the frame and clothes she has.
+func wear_own(key: String) -> void:
+	var own: Array = Cast32.own(key)
+	if own.is_empty(): return
+	Cast32.release(self)
+	cast_key = key
+	apply_cast(own)
+
+
 func _dress() -> void:
 	_chosen_held = ""
 	_prop_checked_clip = ""
@@ -932,9 +951,17 @@ func _dress() -> void:
 	if _v25_body:
 		_look_.gear = [] if _v25_hat.is_empty() else [_v25_hat]
 		preload("res://people/v25/tailor.gd").dress(self, _look_)
+		var actor: String = _v25_body.get_meta("actor")
 		_me.hair = Color("241c18")
-		_me.grey = .42 if _v25_body.get_meta("actor") == "p024" else .025
+		_me.grey = .42 if actor == "p024" else .025
+		if Cast32.HAIR.has(actor):
+			_me.hair = Color(Cast32.HAIR[actor][0]).lerp(Color(Cast32.HAIR[actor][1]), .5)
+			_me.grey = Cast32.HAIR[actor][2]
 		_dress_long = _LONG_SET.has(_look_.dress)
+	elif role == "vega" and Cast32.ready(Cast32.SQUAD.vega):
+		# With the new face goes its braid, in its own colour.
+		_me.hair = Color(Cast32.HAIR.lucia[0]).lerp(Color(Cast32.HAIR.lucia[1]), .5)
+		if outfit == "vega": _look_.gear = ["gear_f_plait"]
 	_put_on()
 
 
@@ -1041,7 +1068,7 @@ func _show_nape() -> void:
 		_bones.add_child(socket)
 		socket.bone_name = "Head"
 		_nape = MeshInstance3D.new()
-		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_head, local)
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_head, local, Cast32.HAIR.get(_v25_body.get_meta("actor"), []))
 		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		socket.add_child(_nape)
 	_nape.layers = _v25_face.layers

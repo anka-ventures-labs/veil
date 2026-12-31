@@ -4,10 +4,50 @@ Source credits
 and notices live in `people/v25/CREDITS.txt`, `NOTICE.txt`, and `APACHE-2.0.txt`.
 No raw takes, reference photos, or workshop binaries ship here.
 
+## The squad's faces
+
+The owner chose who plays Eli's squad on 2026-12-31. The table is `SQUAD` in
+`people/v32/cast.gd`, and everything else reads it from there.
+
+| Person | Performer | Stands in without the private files |
+|---|---|---|
+| Danny Owens | p011 | p028 |
+| Pike | p045 | p071 |
+| Captain Dolan | p013 | p024 |
+| Vega | lucia | Veil's own head f12 |
+| Eli | lead, ships with the game | |
+
+Install these four and nobody else, about 16 MB:
+
+```sh
+sh tools/play_cast.sh --squad               # downloads about 540 MB, fits, installs
+sh tools/play_cast.sh --squad --from DIR    # installs packs that were made before
+```
+
+After that `sh tools/play.sh` shows them with no further step. They are ignored
+files (`build/cast32/packs`, `people/v32/installed.json`), so an update leaves
+them alone and `git status` stays clean. The other performers stay off: the game
+puts on only whoever is in `installed.json`. **The repository is public. Never
+commit a mesh, texture, picture or data of these four.**
+
+`VEIL_CAST_WORK=/some/folder` puts the downloads and the temporary studio there
+instead of on the Mac's own disk; it needs about 2 GB, on a disk in a Mac format
+(APFS). On an exFAT drive make a disk image first.
+
+Owens, Pike and Dolan are the performer himself: `person.gd:fit_market_actor`
+takes body and face from the pack through `cast.gd:own`, with his height, girth
+and arm set, and the distance loader leaves him alone. It also gives a person
+whose role is one of the squad that person's face whatever id it was called
+with, which is how Pike on the pier is the man from the back seat. Vega keeps
+Veil's female frame and clothes and wears the face over them, from the first
+frame in the truck and through every cut. With it goes a braid; under the helmet
+`squad.gd:_braid` leaves only the part below the rim. She wears no glasses. In
+the browser the four are sent for like the others, over the stand-ins.
+
 ## Play privately
 
 Eli ships with the game. The other 99 performers are an optional local install.
-Use Python 3.9+, Git LFS, Godot 4.7.2 Standard and a GitHub login with HTTPS
+Use Python 3.9+, Godot 4.7.2 Standard and a GitHub login with HTTPS
 Git access to `anka-ventures-labs/atum-world-assets`. Allow several GiB of
 free space for the temporary studio, imports and local game. The first run can
 take several minutes. Run these from the Veil checkout.
@@ -17,14 +57,17 @@ take several minutes. Run these from the Veil checkout.
 | `sh tools/play_cast.sh` | Prepare and play the campaign or practice on desktop |
 | `sh tools/play_cast.sh --web` | Build and open the [browser game](WEB.md) on a Mac |
 | `sh tools/play_cast.sh --prepare` | Install or verify the private files without launching |
-| `sh tests/check.sh cast32 first_light` | Check the packs, costumes, rig, speech and campaign opening |
+| `sh tools/play_cast.sh --squad` | Install only Eli's squad for the ordinary game, see above |
+| `sh tests/check.sh squad32` | Check who plays whom and the fallback; needs no private files |
+| `sh tests/check.sh cast32 first_light` | Check the packs (all, or the squad's four), costumes, rig, speech and campaign opening |
 
 The Web build also needs the matching export templates, Pillow and Node.js.
 Reopen `~/Veil-cast-browser/Play Veil.command` after the first Web build.
 It uses loopback port 8767 and a separate browser save origin. The original
 launcher stays on 8766. Run the build command again after updating the code.
 
-The installer downloads only the required LFS volumes at the commit below.
+The installer downloads only the required LFS volumes at the commit below, over
+HTTPS with the GitHub login that git has. Git LFS itself is not needed.
 Set `ATUM_SOURCE` to use a local checkout of that commit with those volumes
 already pulled. Set `GODOT` to the executable if necessary. By default the
 installer writes `build/cast32/packs` and `people/v32/installed.json`.
@@ -144,7 +187,8 @@ run masters supply the upper body tracks. Each actor receives the run matching
 its transfer record. The combat controller and hit timings stay in Veil.
 
 `people/v32/cast.gd` maps 48 story identities, including squad members, and
-reserves p095 for practice. The remaining 50 performers form two stable pools
+reserves p095 for practice. No two share a performer. Old Shu has p024, whom
+Dolan left; p016, p028 and p071 went to the crowd. The remaining 50 performers form two stable pools
 for speaking or fighting extras. The director uses the camera, distance and
 speech to select up to two additional close performers on Web or six on
 desktop. On desktop at most two of the

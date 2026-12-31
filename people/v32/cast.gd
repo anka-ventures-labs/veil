@@ -3,18 +3,27 @@ extends Node
 ## can play several roles or change clothes, so never cast by outfit.
 const Index := preload("res://people/v32/manifest.gd")
 const PRINCIPALS := {
-	"lan":"p037", "su":"p056", "qing":"p039", "vega":"p016", "feng":"p086",
-	"pike":"p071", "owens":"p028", "dolan":"p024", "tian":"p100", "zhou":"p054",
+	"lan":"p037", "su":"p056", "qing":"p039", "vega":"lucia", "feng":"p086",
+	"pike":"p045", "owens":"p011", "dolan":"p013", "tian":"p100", "zhou":"p054",
 	"hong":"p035", "ma":"p031", "an":"p041", "geng":"p047", "purser":"p043",
 	"mei":"p078", "hua":"p082", "yun":"p042", "fen":"p084", "zhen":"p092",
 	"shen":"p040", "qiao":"p019", "jin":"p057", "wu":"p069", "lin":"p050",
 	"zhao":"p081", "cao":"p093", "bao":"p017", "davud":"p018", "gan":"p077",
 	"tie":"p029", "ning":"p023", "keeper":"p036", "hu":"p022", "roshan":"p027",
 	"nara":"p062", "meng":"p026", "driver_luo":"p053", "bai":"p073", "qian":"p055",
-	"fang":"p012", "shu":"p013", "ferryman":"p063", "qi":"p065", "ping":"p046",
+	"fang":"p012", "shu":"p024", "ferryman":"p063", "qi":"p065", "ping":"p046",
 	"wen":"p021", "yan":"p014", "rong":"p080"
 }
-const CROWD := {"m": ["p034", "p051", "p067", "p049", "grant", "p011", "p015", "p020", "p038", "p045", "p059", "p061", "p075", "p083", "p085", "p087", "p089", "p091", "p096", "p098"], "f": ["p097", "nell", "lucia", "bea", "mina", "imogen", "cass", "rory", "vera", "p025", "p030", "p032", "p033", "p044", "p048", "p052", "p058", "p060", "p064", "p066", "p068", "p070", "p072", "p074", "p076", "p079", "p088", "p090", "p094", "p099"]}
+const CROWD := {"m": ["p034", "p051", "p067", "p049", "grant", "p028", "p015", "p020", "p038", "p071", "p059", "p061", "p075", "p083", "p085", "p087", "p089", "p091", "p096", "p098"], "f": ["p097", "nell", "p016", "bea", "mina", "imogen", "cass", "rory", "vera", "p025", "p030", "p032", "p033", "p044", "p048", "p052", "p058", "p060", "p064", "p066", "p068", "p070", "p072", "p074", "p076", "p079", "p088", "p090", "p094", "p099"]}
+## Eli's squad, whose faces the owner chose. `tools/play_cast.sh --squad`
+## installs these four and no others.
+const SQUAD := {"owens":"p011", "pike":"p045", "dolan":"p013", "vega":"lucia"}
+## The faces that ship with the game, for a copy without the private files.
+## Vega's is the one that people/stock.gd draws.
+const STAND_INS := {"p011":"p028", "p045":"p071", "p013":"p024"}
+## What is left of each one's own hair beside a helmet or a headcloth: the dark
+## of it, the light, and how grey.
+const HAIR := {"p011":["171210", "2f2521", .0], "p045":["7a5a37", "ae8759", .0], "p013":["54453a", "8f7b69", .2], "lucia":["261c18", "3d2f29", .0]}
 ## How many people merely walking by may wear a performer at once.
 const PASSING := 2
 const GROUP := &"atum_performers"
@@ -24,6 +33,8 @@ var _failed := {}
 var _loading := false
 var _warm: Array[String] = []
 var _clock := 0.0
+## The squad's four stay once they are read: they are cut to again and again.
+static var _kept := {}
 
 static func assign(actor: Node3D, key: String) -> void:
 	if not Index.packs.has(key) or "--legacy-moves" in OS.get_cmdline_user_args(): return
@@ -41,6 +52,38 @@ static func role_for(actor: Node3D) -> void:
 		if pool.is_empty(): return
 		assign(actor, pool[posmod(actor.seed, pool.size())])
 		actor.background_cast = true
+
+
+## The performer himself, there at once and for good, for whoever is filmed as
+## one of the squad. Empty without the private files, and in the browser, which
+## has to send for them first.
+static func own(key: String) -> Array:
+	if _kept.has(key): return _kept[key]
+	if not key in SQUAD.values() or not Index.packs.has(key) or OS.has_feature("web") or "--legacy-moves" in OS.get_cmdline_user_args(): return []
+	var pair := unpack(key, _read(key))
+	if pair.is_empty(): push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
+	else:
+		# Every pack brings its own copy of the same two shaders.
+		for mesh: ArrayMesh in [pair[0], pair[1]]:
+			for i in mesh.get_surface_count():
+				var mat := mesh.surface_get_material(i) as ShaderMaterial
+				if not mat: continue
+				for shader: Shader in [preload("res://people/v32/skin.gdshader"), preload("res://people/v32/iris.gdshader")]:
+					if mat.shader.code == shader.code: mat.shader = shader
+	_kept[key] = pair
+	return pair
+
+
+## Whether this one can be had at all, asked before anything is read.
+static func ready(key: String) -> bool:
+	return Index.packs.has(key) and "--legacy-moves" not in OS.get_cmdline_user_args() and (OS.has_feature("web") or FileAccess.file_exists(_path(key)))
+
+
+## Off the list of those who are dressed and undressed by distance.
+static func release(actor: Node3D) -> void:
+	actor.cast_key = ""
+	actor.background_cast = false
+	if actor.is_in_group(GROUP): actor.remove_from_group(GROUP)
 
 
 func _ready() -> void:
@@ -81,8 +124,10 @@ func _process(dt: float) -> void:
 		# thirteen, so that nobody is unpacked twice at the edge.
 		var passing: bool = actor.background_cast and actor._held != "talk" and not actor._in_combat
 		if passing and (OS.has_feature("web") or dist2 > (169.0 if actor.cast_mesh else 100.0)): continue
-		if dist2 > 484.0 or camera.is_position_behind(point) or not camera.is_position_in_frustum(point): continue
-		scores[actor] = sqrt(dist2) - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0) + (6.0 if passing else 0.0)
+		# Vega keeps her face through a cut away from her and back.
+		var ours: bool = actor.cast_key in SQUAD.values() and not OS.has_feature("web")
+		if dist2 > 484.0 or not ours and (camera.is_position_behind(point) or not camera.is_position_in_frustum(point)): continue
+		scores[actor] = (-30.0 if ours else 0.0) + sqrt(dist2) - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0) + (6.0 if passing else 0.0)
 		selected.append(actor)
 	selected.sort_custom(func(a, b): return scores[a] < scores[b])
 	selected.resize(mini(selected.size(), 2 if OS.has_feature("web") else 6))
@@ -114,6 +159,7 @@ func _request(key: String) -> void:
 	var row: Dictionary = Index.packs[key]
 	var file := key + "-" + str(row.sha256).left(12) + ".zip"
 	var bytes: PackedByteArray
+	var pair := own(key)
 	if OS.has_feature("web"):
 		var request := HTTPRequest.new()
 		request.body_size_limit = int(row.bytes)
@@ -125,12 +171,9 @@ func _request(key: String) -> void:
 			if response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200:
 				bytes = response[3]
 		request.queue_free()
-	else:
-		var dir := OS.get_environment("VEIL_CAST_DIR")
-		if dir.is_empty(): dir = "res://build/cast32/packs"
-		var path := dir.path_join(file)
-		if FileAccess.file_exists(path): bytes = FileAccess.get_file_as_bytes(path)
-	var pair := unpack(key, bytes)
+	elif pair.is_empty():
+		bytes = _read(key)
+	if pair.is_empty(): pair = unpack(key, bytes)
 	if pair.is_empty():
 		_failed[key] = true
 		push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
@@ -138,6 +181,17 @@ func _request(key: String) -> void:
 		_cache[key] = pair
 		if _cache.size() > (4 if OS.has_feature("web") else 8): _cache.erase(_cache.keys()[0])
 	_loading = false
+
+
+static func _path(key: String) -> String:
+	var dir := OS.get_environment("VEIL_CAST_DIR")
+	if dir.is_empty(): dir = "res://build/cast32/packs"
+	return dir.path_join(key + "-" + str(Index.packs[key].sha256).left(12) + ".zip")
+
+
+static func _read(key: String) -> PackedByteArray:
+	var path := _path(key)
+	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 
 
 # PCK mounts persist for the process. Read the three resources out of a

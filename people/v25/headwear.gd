@@ -56,13 +56,15 @@ static func crown(source: ArrayMesh, style: String) -> ArrayMesh:
 # nape, round the ears and down to the sideburns. Grown out of his own scalp,
 # in the frame of the Head bone, and sunk into it along the hairline and again
 # where the cloth is wound.
-static func nape(head: ArrayMesh, local: Transform3D) -> ArrayMesh:
+static func nape(head: ArrayMesh, local: Transform3D, tones: Array = []) -> ArrayMesh:
 	var key := [head, "nape"]
 	if fitted.has(key): return fitted[key]
 	var arr := head.surface_get_arrays(0)
 	var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var tris: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var dark := Color(tones[0] if tones else "1d1612")
+	var light := Color(tones[1] if tones else "3f2e24")
 	var added := {}
 	var out := PackedVector3Array()
 	var out_n := PackedVector3Array()
@@ -87,7 +89,7 @@ static func nape(head: ArrayMesh, local: Transform3D) -> ArrayMesh:
 		added[i] = out.size()
 		out.append(v + normal * (lerpf(-.0035, .0052, grown) + .0007 * (noise + lock) * grown))
 		out_n.append((normal + Vector3((noise + lock) * .18, 0.0, noise * .18)).normalized())
-		dyes.append(Color("1d1612").lerp(Color("3f2e24"), clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear())
+		dyes.append(dark.lerp(light, clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear())
 	var index := PackedInt32Array()
 	for i in range(0, tris.size(), 3):
 		if added.has(tris[i]) and added.has(tris[i + 1]) and added.has(tris[i + 2]):
