@@ -458,6 +458,7 @@ func _artwork_ready() -> bool:
 
 ## Sets the stage for a new campaign, or for the one in a save.
 func begin(data: Dictionary) -> void:
+	if cinema != null and is_instance_valid(cinema): cinema.abort()
 	if stage:
 		# A damage arrow can still point at a living guard in the old
 		# world until the end of the frame that restores this save.
@@ -1427,7 +1428,9 @@ func _grew(who: String, by: int) -> void:
 ## What was done in the farmyard, as the village will tell it.
 func _levy_told() -> void:
 	if state.know("levy.paid"): scenes.leave("levy", 1.3)
-	if state.know("levy.ran"): tales.append("after_shot")
+	if state.know("levy.ran"):
+		if state.know("levy.jar.down"): tales.append("after_shot")
+		elif state.know("levy.captain.dead"): tales.append("after_shot_dead")
 	if state.know("levy.captain.dead"): story.apply(["fear 6", "trust Stone Ford 1"])
 	elif state.know("levy.spared"): story.apply(["fear 8", "trust Stone Ford 2"])
 	elif state.know("levy.clear"): story.apply(["fear 3", "trust Stone Ford 2"])
@@ -1457,7 +1460,9 @@ func _ask(w: PackedStringArray) -> bool:
 			var radius := w[2].to_float() if w.size() > 2 else 22.0
 			var found := false
 			for lamp: Dictionary in world.lamps:
-				if lamp.get("kind", "") == "window" or lamp.at.distance_to(place.at) > radius: continue
+				if lamp.get("kind", "") in ["window", "lamps"]: continue
+				if world.has_method("indoors") and world.indoors(lamp.at): continue
+				if lamp.at.distance_to(place.at) > radius: continue
 				if lamp.lit: return false
 				found = true
 			return found
@@ -1789,8 +1794,12 @@ func speak(node: String) -> void:
 
 
 func choices() -> Array:
-	if talking.node == "@": return talking.own
-	var out: Array = story.talks[talking.id].nodes[talking.node].get("choices", []).filter(func(c: Dictionary) -> bool: return story.holds(c.get("when", [])))
+	if talking.is_empty(): return []
+	if talking.get("node", "") == "@": return talking.own
+	var talk_row: Dictionary = story.talks.get(talking.get("id", ""), {})
+	var node_row: Dictionary = talk_row.get("nodes", {}).get(talking.get("node", ""), {})
+	if node_row.is_empty(): return []
+	var out: Array = node_row.get("choices", []).filter(func(c: Dictionary) -> bool: return story.holds(c.get("when", [])))
 	# Some old dialogue trees also offered a ribbon on the first
 	# screen. Keep the named response, but make every gift go through
 	# the same Personal menu, including in an older saved story.

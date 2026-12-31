@@ -692,18 +692,28 @@ func _lean_room() -> bool:
 # --------------------------------------------------------------------- body
 
 func _unhide_at() -> Vector3:
-	# Prefer the exact spot the player climbed in from (stays on the same deck/floor).
-	if _hide_from != Vector3.INF and absf(_hide_from.y - hiding_at.y) < 1.2 and _hide_from.distance_squared_to(hiding_at) < 20.25:
-		return _hide_from + Vector3(0, 0.05, 0)
-	# Otherwise pick a nearby floor spot at the same elevation (never snapping up onto a roof).
-	for off: Vector3 in [Vector3(0, 0, 1.4), Vector3(1.4, 0, 0), Vector3(-1.4, 0, 0), Vector3(0, 0, -1.4)]:
+	var tall: float = LOW if crouched else STAND
+	# Prefer the exact spot the player climbed in from (stays on the same deck/floor) if clear.
+	if _hide_from.is_finite() and absf(_hide_from.y - hiding_at.y) < 1.2 and _hide_from.distance_squared_to(hiding_at) < 20.25 and _hide_from.distance_squared_to(hiding_at) > 0.16:
+		var from_spot := _hide_from + Vector3(0, 0.05, 0)
+		if _room(from_spot, tall): return from_spot
+	# Otherwise pick a nearby clear floor spot at the same elevation (never snapping onto a roof or into the occupied chest).
+	for off: Vector3 in [Vector3(0, 0, 1.4), Vector3(1.4, 0, 0), Vector3(-1.4, 0, 0), Vector3(0, 0, -1.4),
+		Vector3(1.1, 0, 1.1), Vector3(-1.1, 0, 1.1), Vector3(1.1, 0, -1.1), Vector3(-1.1, 0, -1.1),
+		Vector3(0, 0, 2.0), Vector3(2.0, 0, 0), Vector3(-2.0, 0, 0), Vector3(0, 0, -2.0)]:
 		var cand: Vector3 = hiding_at + off
 		var hit: Dictionary = game.ray(cand + Vector3(0, 1.1, 0), cand - Vector3(0, 1.2, 0), 1)
 		if not hit.is_empty() and absf(hit.position.y - hiding_at.y) < 0.8:
-			return hit.position + Vector3(0, 0.05, 0)
-	var near: Vector3 = game.ways.nearest(hiding_at + Vector3(0, 0, 1.6))
-	if absf(near.y - hiding_at.y) < 1.0: return near + Vector3(0, 0.05, 0)
-	return hiding_at + Vector3(0, 0.05, 0)
+			var spot_at: Vector3 = hit.position + Vector3(0, 0.05, 0)
+			if _room(spot_at, tall): return spot_at
+	for off: Vector3 in [Vector3(0, 0, 1.6), Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, -1.6)]:
+		var near: Vector3 = game.ways.nearest(hiding_at + off)
+		if absf(near.y - hiding_at.y) < 1.0 and near.distance_squared_to(hiding_at) > 0.25:
+			var near_spot := near + Vector3(0, 0.05, 0)
+			if _room(near_spot, tall): return near_spot
+	var safe: Vector3 = game.ways.nearest(hiding_at + Vector3(0, 0, 1.8))
+	if safe.distance_squared_to(hiding_at) > 0.25: return safe + Vector3(0, 0.05, 0)
+	return hiding_at + Vector3(0, 0.05, 1.4)
 
 
 func hide_in(at: Vector3) -> void:
@@ -786,6 +796,7 @@ func _show(dt: float) -> void:
 
 func pack() -> Dictionary:
 	return {"at": hiding_at if doing == "hide" else (_stood if doing == "sit" else global_position), "yaw": yaw, "pitch": pitch, "crouched": crouched, "armed": armed, "hiding": doing == "hide",
+		"hide_from": _hide_from if doing == "hide" else Vector3.INF,
 		"stamina": stamina, "carrying": carrying.id if carrying else -1, "ladder": _ladder if doing == "ladder" else {}}
 
 
@@ -798,7 +809,10 @@ func unpack(data: Dictionary) -> void:
 	stamina = data.stamina
 	crouched = false
 	crouch(data.crouched)
-	if data.hiding: hide_in(data.at)
+	if data.hiding:
+		hide_in(data.at)
+		var saved_from: Variant = data.get("hide_from", Vector3.INF)
+		_hide_from = saved_from if saved_from is Vector3 and saved_from.is_finite() else Vector3.INF
 	if data.get("ladder", {}):
 		_ladder = data.ladder
 		_mount(atan2(sin(_ladder.yaw), cos(_ladder.yaw)))

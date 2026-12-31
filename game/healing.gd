@@ -311,10 +311,27 @@ func sleep_in_hiding() -> void:
 	game.note("You sleep soundly in your shelter." if sheltered else "You catch three hours of sleep in hiding. Rested enough to keep moving.")
 
 
+func _suspend_exhaustion() -> bool:
+	var p: Node3D = game.player
+	if game.yard != null and game.yard.live(): return true
+	if game.bolts != null and game.bolts.lesson != null and game.bolts.lesson.live(): return true
+	if game.fight != null and (game.fight.hot() or game.fight.on() or game.fight.busy() or game.fight.clinched()): return true
+	if game.brawls != null and not game.brawls.fighters.is_empty(): return true
+	if game.riding != null and (game.riding.mounted() or not game.riding._move.is_empty()): return true
+	if p.holding != null or p.taking or p.carrying != null or p.laden(): return true
+	if p.doing != "" and not p.doing in ["sit", "pray", "hide"]: return true
+	return false
+
+
 func sleep_on_street(forced := false) -> Dictionary:
 	var p: Node3D = game.player
 	if p.hidden:
 		sleep_in_hiding()
+		return {}
+	if game.watch.hunted() or not game.watch.calm():
+		if not forced: game.note("Not while guards are chasing you.")
+		return {}
+	if forced and (_suspend_exhaustion() or not p.is_on_floor()):
 		return {}
 	if game.at_home() or game.at_the_farm() or at_su_closet():
 		game.wait_until(fmod(game.state.hour + 4.0, 24.0), true)
@@ -368,8 +385,8 @@ func tick() -> void:
 	if p.gone: return
 	if p.doing in ["sit", "pray"] and not game.watch.hunted(): add(SITTING)
 	elif game.state.health < game.state.full() * ALONE and game.state.elapsed - game._hurt_at > game.MENDS and not game.watch.hunted(): game.state.health = minf(game.state.full() * ALONE, game.state.health + MENDING)
-	# Energy ticks only during active free play, never during cutscenes, menus or sparring.
-	if game.page != "" or game.sparring or not game.tales.is_empty() or not game.endings.is_empty(): return
+	# Energy ticks only during active free play, never during cutscenes, menus, sparring, lessons, or active actions.
+	if game.page != "" or game.sparring or not game.tales.is_empty() or not game.endings.is_empty() or _suspend_exhaustion(): return
 	if p.doing in ["sit", "pray"]:
 		add_energy(0.35, 45.0)
 	else:
@@ -384,7 +401,7 @@ func tick() -> void:
 	elif game.state.energy <= EXHAUSTED and _tired_warned < 2:
 		_tired_warned = 2
 		game.note("You are exhausted. Find a bed, a hiding place, or tea before you collapse.")
-	if game.state.energy <= 0.0:
+	if game.state.energy <= 0.0 and (p.hidden or p.is_on_floor()) and game.watch.calm():
 		sleep_on_street(true)
 
 

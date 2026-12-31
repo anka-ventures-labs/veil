@@ -11,7 +11,7 @@
  "note":"A guard is demanding a second fee. Pay him or drive him off.","goal":"Help the seller","mark":"seller","use":[{"label":"Pay the fee, 2 coin","when":["has coin 2"],"do":["take coin 2","fact shakedown.paid"]}],
  "good":[["shakedown.paid"],["guard.down"],["guard.warned"]],"stays":45,
  "then":["trust here 1","unfact shakedown.paid"],"gives":{"coin":4,"bun":3},"words":["seller","You saved me a day's wages. Here, take these buns for the road."],"sorry":["seller","He left me the leaves."]},
-{"id":"debt","when":["act 2","hour 9-23","calm","!fate jin any"],
+{"id":"debt","when":["act 2","hour 9-23","calm","!fate jin any","!an.free"],
  "actors":[{"tag":"one","is":"watch","role":"guard","title":"one of Jin Luo's men","off":[1.2,0,0.6],"yaw":-90},{"tag":"two","is":"watch","role":"guard","title":"one of Jin Luo's men","off":[-1.4,0,0.8],"yaw":90},{"tag":"man","is":"folk","role":"townsman","title":"a man in debt","off":[0,0,-0.6],"pose":"kneel"}],
  "says":[[1,"one","Two sacks owing since harvest."],[5,"man","I borrowed one. Your clerk wrote down two."],[10,"two","Can you read? Then how would you know?"],[17,"man","My daughter was there. Ask her."],[20,"one","We know about your daughter."]],
  "note":"Jin's collectors are threatening a father. Fight them or fire a warning shot.","goal":"Help the man in debt","mark":"man","good":[["one.down","two.down"],["one.warned"],["two.warned"]],"stays":50,

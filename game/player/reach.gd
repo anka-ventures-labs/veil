@@ -348,18 +348,38 @@ func _finish(who: Variant, kill: bool, quietly: bool) -> void:
 	_look_for_next(who)
 
 
+func _can_rush(who: Node3D) -> bool:
+	if not is_instance_valid(who) or not who.up() or not who.visible or who.climbing or who.held_by: return false
+	var p: Node3D = game.player
+	var start: Vector3 = p.global_position
+	var goal: Vector3 = who.global_position
+	if absf(goal.y - start.y) >= 1.2: return false
+	if not game.clear(p.chest(), goal + Vector3(0, 1.2, 0)) or not game.clear(p.eye(), who.eye()): return false
+	var to: Vector3 = goal - start
+	to.y = 0.0
+	var dist := to.length()
+	var there: Vector3 = goal - (to / dist) * 0.55 if dist > 0.55 else start
+	there.y = goal.y
+	if not game.doors.closed_between(start, goal).is_empty() or not game.doors.closed_between(start, there).is_empty(): return false
+	var tall: float = p.LOW if p.crouched else p.STAND
+	var steps := maxi(1, ceili(start.distance_to(there) / 0.45))
+	for i in range(1, steps + 1):
+		var sample: Vector3 = start.lerp(there, float(i) / float(steps)) + Vector3(0, 0.08, 0)
+		if not p._room(sample, tall): return false
+	return true
+
+
 ## Somebody within a few steps who has noticed nothing: straight on to him.
 func _look_for_next(after: Node3D) -> void:
 	next = null
 	var least2 := 42.25
 	var after_pos: Vector3 = after.global_position
-	var p_chest: Vector3 = game.player.chest()
 	for g: Node3D in game.around(after_pos, 6.5):
 		if g == after or not g.is_in_group("watch") or not g.up() or not g.visible or g.climbing or g.held_by or g.striking >= 0.0: continue
 		if g.mind not in [g.Mind.CALM, g.Mind.CURIOUS, g.Mind.RETURN] or g.seen or g.meter >= 0.75: continue
 		var g_pos: Vector3 = g.global_position
 		var d2: float = g_pos.distance_squared_to(after_pos)
-		if d2 < least2 and absf(g_pos.y - after_pos.y) < 1.2 and game.clear(p_chest, g_pos + Vector3(0, 1.2, 0)):
+		if d2 < least2 and _can_rush(g):
 			least2 = d2
 			next = g
 	if next: next_left = 2.2
@@ -370,6 +390,7 @@ func _go_on(kill: bool) -> void:
 	var who := next
 	var p: Node3D = game.player
 	next = null
+	if not _can_rush(who): return
 	p.taking = true
 	p.scoped = false
 	p.armed = false

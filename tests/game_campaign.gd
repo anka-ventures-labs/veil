@@ -8,7 +8,7 @@ const BY_CODE := ["storm.back","went.home","stayed","pot.inside","copies.dry", "
 	"ford.map", "ford.combo", "ford.cover", "ford.dodge", "ford.throw", "did.blended", "did.listened", "did.passed", "did.scoped", "did.named", "did.map", "shrine.found", "camp.1", "camp.counted", "market.hidden", "boat.leaving", "evidence.held", "tally.clean", "tally.many", "cracked", "captive.jin", "lantern_pass",
 	# riding.gd says these.
 	"did.mounted", "did.called", "did.stabled", "horse.came", "horse.dead"]
-const WORDS := ["invite", "astride", "in_saddle", "hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "above", "aboard", "armed", "scoped", "alone", "home", "indoors", "low", "down", "vantage", "out", "carrying", "built"]
+const WORDS := ["invite", "astride", "in_saddle", "hour", "day", "fate", "wears", "has", "trust", "paper", "heard", "calm", "mission", "doing", "act", "bond", "legend", "near", "above", "aboard", "armed", "scoped", "alone", "home", "indoors", "low", "dark", "blackout", "down", "vantage", "out", "carrying", "built"]
 const RESULTS := ["fact", "unfact", "give", "take", "clothes", "trust", "fate", "paper", "note", "hours", "begin", "bond", "fear", "known", "in", "once", "drop", "cue", "do", "scene", "strike", "with", "lead", "home", "tell", "wear", "until", "health", "fame", "armor", "if"]
 
 
@@ -115,6 +115,7 @@ func _hangs_together() -> void:
 	check(_bad.is_empty(), "every word, place, person, paper and stage in the data exists", _bad)
 	check(lost.is_empty(), "every fact that is asked for can come true", lost.map(func(f: String) -> String: return "%s (%s)" % [f, _asked[f]]))
 	var mute: Array = []
+	var talk_bad: Array = []
 	for t: String in story.talks:
 		var talk: Dictionary = story.talks[t]
 		var to := {}
@@ -123,11 +124,11 @@ func _hangs_together() -> void:
 		for n: String in talk.nodes:
 			if not n in talk.open and not to.has(n): mute.append(t + " " + n)
 		for n: String in talk.open + to.keys():
-			if n != "" and not talk.nodes.has(n): _bad.append(t + " " + n)
+			if n != "" and not talk.nodes.has(n): talk_bad.append(t + " " + n)
 		if not talk.get("any", false):
 			for n: String in talk.open.slice(0, -1):
-				if talk.nodes[n].get("when", []).is_empty(): _bad.append("%s %s hides what comes after" % [t, n])
-	check(mute.is_empty() and _bad.is_empty(), "every line of every talk can be reached", mute + _bad)
+				if talk.nodes[n].get("when", []).is_empty(): talk_bad.append("%s %s hides what comes after" % [t, n])
+	check(mute.is_empty() and talk_bad.is_empty(), "every line of every talk can be reached", mute + talk_bad)
 
 
 ## Whether a thing on a stage stands on something and can be seen from near a
@@ -228,7 +229,7 @@ func _walk_data(of: Variant, from: String) -> void:
 				for way: Variant in v: for line: String in way: _condition(line, from)
 			elif key in ["do", "then", "on", "else", "gives", "death", "knockout"] and v is Array:
 				for line: Variant in v: if line is String: _result(line, from)
-			elif key == "mark":
+			elif key == "mark" and v is Dictionary:
 				if v.has("who") and not _souls.has(v.who): _bad.append("%s who %s" % [from, v.who])
 				if v.has("paper") and not game.story.papers.has(v.paper): _bad.append("%s paper %s" % [from, v.paper])
 				if v.has("perch") and not _spots.has(v.perch): _bad.append("%s perch %s" % [from, v.perch])
@@ -242,6 +243,7 @@ func _condition(line: String, from: String) -> void:
 	elif not w[0] in WORDS: _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["mission", "doing"] and game.missions.row(w[1]).is_empty(): _bad.append("%s: %s" % [from, line])
 	elif w[0] == "paper" and not game.story.papers.has(w[1]): _bad.append("%s: %s" % [from, line])
+	elif w[0] == "blackout" and (w.size() < 2 or not _spots.has(w[1])): _bad.append("%s: %s" % [from, line])
 	elif w[0] in ["near", "above", "aboard"] and w.size() == 3 and w[1] != "evidence" and not _souls.has(w[1]) and not _spots.has(w[1]): _bad.append("%s: %s" % [from, line])
 
 
