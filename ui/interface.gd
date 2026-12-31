@@ -71,7 +71,11 @@ func switch(i: int) -> void:
 
 func cycle(by: int) -> void:
 	if tab >= 0: switch(tab + by)
-	elif not game.sparring or current() != book: current().turn_leaf(by)
+	elif game.sparring and current() == book:
+		# The practice manual stays isolated. A map opened explicitly by a
+		# scenario still has its paired journal even without campaign tabs.
+		if book.leaf in [0, 1]: game.open_book(posmod(book.leaf + by, 2))
+	else: current().turn_leaf(by)
 
 
 func header_layout(f: Rect2) -> void:
@@ -86,7 +90,9 @@ func header_layout(f: Rect2) -> void:
 
 func header_click(p: Vector2) -> bool:
 	if tab < 0: return false
-	if tabs.is_empty(): header_layout(current().hub_frame())
+	# A resize and both tap events can arrive before the next draw. Use
+	# the same geometry as the ink, never rectangles from the last frame.
+	header_layout(current().hub_frame())
 	if page.visible and page.catching != "":
 		if close_box.has_point(p): page.back()
 		return close_box.has_point(p)

@@ -1,5 +1,21 @@
 # Session log
 
+## 2026-12-31 — Immediate Map to Missions taps
+
+The Linux touch failure on 3960b9e exposed a practice-only guard added after
+the earlier local result. The fixture explicitly opened Map while sparring.
+The headerless practice path swallowed Next. Practice now allows the map and
+journal pair when a scenario explicitly opens them, without exposing the rest
+of a campaign from the practice manual. A campaign tap recomputes the header
+hit boxes from the current page geometry so a tap after a resize never uses
+the previous draw.
+
+`tests/game_touch.gd` keeps the original practice case, then checks the
+campaign tabs at 844×390 and 1280×720. It pushes pixel events through a
+stretched SubViewport, switches size after opening Map, and presses Missions
+and Back with no intervening frame. Five alternating cycles per size passed
+in the first run (55 checks, 0 failures). Hub passed 61, fieldbook 486.
+
 ## 2026-12-31 — Street map, phone layout and frame time
 
 After the first hub review, the map now fills the window below the tabs.

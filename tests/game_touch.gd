@@ -102,6 +102,13 @@ func play() -> void:
 	check(game.player.scoped and panel.boxes.has("zoom_in"), "Hold Aim to see sight controls")
 	finger(1, Vector2.ZERO, false, true)
 	check(not game.player.scoped and not Input.is_action_pressed("aim"), "Canceled aim returns to normal view")
+	# Keep the original regression: an explicit map during a practice
+	# scenario uses its own page controls, with no campaign header.
+	game.open_book(0)
+	panel._layout()
+	touch_tap("_next")
+	check(game.ui.book.leaf == 1, "Practice map turns to journal")
+	touch_tap("_back")
 	game.to_title()
 	await fresh()
 	game.open_book(0)
@@ -126,3 +133,45 @@ func play() -> void:
 	check(game.page == "pause" and panel.boxes.is_empty(), "Rotating pauses the fight")
 	panel.free()
 	check(not Keys.touch, "Desktop inputs restored")
+	game.open("")
+	_rapid_tabs()
+	check(not Keys.touch, "No touch layer left behind")
+
+
+func _tap_pixel(screen: SubViewport, p: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.index = 2
+		e.position = p
+		e.pressed = down
+		screen.push_input(e, false)
+
+
+func _rapid_tabs() -> void:
+	# A real stretched viewport converts physical pixel taps. Alternate
+	# sizes *after* opening the map. No draw, idle or physics step between
+	# the resize, the journal tap and Back.
+	var screen := SubViewport.new()
+	screen.size_2d_override_stretch = true
+	screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(screen)
+	var canvas: Node = game.ui.get_parent()
+	canvas.reparent(screen)
+	var fingers := Touch.new()
+	fingers.game = game
+	canvas.add_child(fingers)
+	for attempt in 5:
+		for pixels: Vector2i in [Vector2i(844, 390), Vector2i(1280, 720)]:
+			game.open_book(0)
+			screen.size = pixels
+			screen.size_2d_override = Vector2i(roundi(pixels.x * 810. / pixels.y), 810)
+			# Physical centers of the visible Missions tab in the two
+			# layouts. A stale header would miss both of these.
+			var tap := Vector2(164, 23) if pixels.x == 844 else Vector2(195, 43)
+			_tap_pixel(screen, tap)
+			check(game.ui.tab == 1 and game.ui.book.leaf == 1, "Immediate Map to Missions", [pixels, attempt + 1])
+			_tap_pixel(screen, Vector2(pixels.x - 25, tap.y))
+			check(game.page == "", "Immediate Back", [pixels, attempt + 1])
+	fingers.free()
+	canvas.reparent(game)
+	screen.free()
