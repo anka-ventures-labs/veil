@@ -69,7 +69,7 @@ their own, smaller set of choices.
   Available lists other eligible missions still at their first step. The
   engine starts these automatically. Done is the journal of completed work.
   A tick marks each finished step. The next stop shows the current objective,
-  the district and the person if already met. Only explicit, unconditional
+  the district and the person if met or named in the objective. Only explicit, unconditional
   coin payouts appear. Choices with a possible deduction omit the amount.
   Choose a way by number, with Y or by selecting its button. Show on map
   follows the current step, accounting for the chosen way, hours and travel.
@@ -132,6 +132,10 @@ includes the hub suite alongside the fieldbook and touch checks.
 
 Each row links the same view at 1280×720, 1920×1080 and 844×390. The phone
 uses the landscape touch layer. The captures use Low quality in the real city.
+Four more phone views show the [folded list](pictures/ui/844-town.jpg),
+[legend](pictures/ui/844-legend.jpg), [nearest cover](pictures/ui/844-field.jpg)
+and [personal standing](pictures/ui/844-standing.jpg). Add `examples` to the
+capture arguments to render those four views separately.
 
 | View | 720p | 1080p | Phone |
 | --- | --- | --- | --- |

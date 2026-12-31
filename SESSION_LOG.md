@@ -22,7 +22,9 @@ The first Metal capture pass covered all 39 requested states. The review
 caught a truncated Available button, and the result ranking needed to prefer
 a known contact over a same-name shop. Both were corrected before the final
 map and mission pictures. The capture harness checks visible label pairs
-and phone hit areas. Earlier steps remain below the current objective when
+and phone hit areas. Reviewed all 43 JPEGs, 2,834,755 bytes total. The extra
+views show the folded map, the legend, the Field filter and You. Checked
+label bounds at nine zoom levels from 0.34 to 6.0. Earlier steps remain below the current objective when
 the history grows long.
 
 The Medium trial uses a 1920×1080 SubViewport, fixed 60 Hz simulation,
