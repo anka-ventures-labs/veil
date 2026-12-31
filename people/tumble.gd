@@ -36,6 +36,9 @@ const APART := [[H, P, 0.56], [SL, WL, 0.24], [SR, WR, 0.24], [HL, AL, 0.36], [H
 ## What else of a fitted body keeps clear of itself: no hand in the face or in
 ## the belly, no elbow in the ribs.
 const CLEAR := [[H, WL, 0.21], [H, WR, 0.21], [H, EL, 0.19], [H, ER, 0.19], [P, WL, 0.20], [P, WR, 0.20], [C, EL, 0.21], [C, ER, 0.21], [WL, WR, 0.13]]
+## Legs never do the splits: how far knees and ankles part at most, struck and
+## gone slack.
+const WIDE := [[KL, KR, 0.62, 0.32], [AL, AR, 0.85, 0.42]]
 ## Sticks that rest on an edge between their ends, and how thick they are there.
 const BEAMS := [[N, H, 0.13], [P, C, 0.15], [HL, KL, 0.08], [HR, KR, 0.08], [KL, AL, 0.07], [KR, AR, 0.07],
 	[SL, EL, 0.075], [SR, ER, 0.075], [EL, WL, 0.06], [ER, WR, 0.06]]
@@ -95,8 +98,11 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 		v = v.limit_length(14.0 * STEP)
 		was[i] = at[i]
 		at[i] += v + Vector3(0, -9.8 * STEP * STEP, 0)
-	# Hips and knees open while he sinks, and never all at once.
-	var open := smoothstep(0.1, 1.1, time) if slack else 0.0
+	# Hips and knees open while he sinks, and never all at once. Whoever is
+	# struck or falls far folds first, but does not stay folded in half.
+	var open := smoothstep(0.1, 1.1, time) if slack else smoothstep(0.5, 1.4, time)
+	var hip := (_long[11] + _long[23]) * (0.87 if slack else 0.76)
+	var knee := (_long[23] + _long[25]) * (0.8 if slack else 0.66)
 	for k in TURNS:
 		for s in STICKS.size():
 			var a: int = STICKS[s][0]
@@ -107,12 +113,15 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 			if fitted:
 				if s[0] in [SL, SR]: separation = .166
 				if s[0] in [HL, HR]: separation = .261
-				if s[0] in [KL, KR] and s[1] == C: separation = lerpf(.40, (_long[11] + _long[23]) * .87, open)
-				if s[1] in [AL, AR] and s[0] in [HL, HR]: separation = lerpf(.261, (_long[23] + _long[25]) * .8, open)
+				if s[0] in [KL, KR] and s[1] == C: separation = lerpf(.40, hip, open)
+				if s[1] in [AL, AR] and s[0] in [HL, HR]: separation = lerpf(.261, knee, open)
 			if at[s[0]].distance_to(at[s[1]]) < separation: _hold(s[0], s[1], separation)
 		if fitted:
 			for s: Array in CLEAR:
 				if at[s[0]].distance_to(at[s[1]]) < s[2]: _hold(s[0], s[1], s[2])
+			for s: Array in WIDE:
+				var most_apart: float = lerpf(s[2], s[3], open if slack else 0.0)
+				if at[s[0]].distance_to(at[s[1]]) > most_apart: _hold(s[0], s[1], most_apart)
 		if support:support.relax(self)
 		_joints()
 	if fitted:
@@ -121,11 +130,15 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 	for i in at.size():
 		if beside != Vector3.INF:
 			var off := (at[i] - beside) * Vector3(1, 0, 1)
-			if off.length() < 0.28 and off.length() > 0.001: at[i] += off.normalized() * minf(0.28 - off.length(), 0.03)
+			if off.length() < 0.28 and off.length() > 0.001:
+				# Moved and not shoved: it gives him no speed.
+				var by := off.normalized() * minf(0.28 - off.length(), 0.012)
+				at[i] += by
+				was[i] += by
 		_meet(i, space)
 		most = maxf(most, at[i].distance_to(was[i]) / STEP)
 	_quiet = _quiet + STEP if most < STILL * 6.0 and time > 0.5 else 0.0
-	if (_quiet > 0.35 and (not slack or open >= 1.0)) or time > MOST: done = true
+	if (_quiet > 0.35 and (not fitted or open >= 1.0)) or time > MOST: done = true
 
 
 func _hold(a: int, b: int, long: float) -> void:
@@ -142,6 +155,15 @@ func _hold(a: int, b: int, long: float) -> void:
 func _joints() -> void:
 	var hips := _basis(at[HL] - at[HR], at[C] - at[P])
 	var chest := _basis(at[SL] - at[SR], at[N] - at[C])
+	if fitted:
+		# No thigh goes further back than this past the hip.
+		for leg: Array in [[HL, KL, AL], [HR, KR, AR]]:
+			var lack := -0.14 - (at[leg[1]] - at[leg[0]]).dot(hips.z)
+			if lack <= 0.0: continue
+			var by := hips.z * minf(lack * 0.3, 0.02)
+			for part: int in [leg[1], leg[2]]:
+				at[part] += by
+				was[part] += by
 	for row: Array in [[HL, KL, AL, hips.z], [HR, KR, AR, hips.z], [SL, EL, WL, -chest.z], [SR, ER, WR, -chest.z]]:
 		# An elbow in a closed guard can be well in front of the
 		# ribcage. Its hinge follows the humerus, not the chest.

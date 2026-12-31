@@ -144,6 +144,7 @@ func _measure(g: Node3D, mid: Vector3) -> void:
 	var bones := {}
 	for b: String in ["Head", "Spine2", "Pelvis", "L Hand", "R Hand", "L Calf", "R Calf", "L Foot", "R Foot"]: bones[b] = snappedf(_under(p.limb(b)), 0.01)
 	print("  over the ground: ", bones, "  origin to trunk ", snappedf(g.global_position.distance_to(mid), 0.01))
+	print("  lies along ", ((p.limb("Neck") - p.limb("Pelvis")) * Vector3(1, 0, 1)).normalized().snappedf(0.01), "  ankles apart ", snappedf(p.limb("L Foot").distance_to(p.limb("R Foot")), 0.01), "  neck to ankles ", snappedf(p.limb("Neck").distance_to(p.limb("L Foot").lerp(p.limb("R Foot"), 0.5)), 0.01))
 	if p._sheath: print("  scabbard to hip ", snappedf((p._sheath.global_position - p.limb("Pelvis")).length(), 0.01), "  sword in it: ", p._sheath.get_child(0).visible, " over the ground ", _ends(p._sheath))
 	if is_instance_valid(p.dropped):
 		var m: MeshInstance3D = p.dropped if p.dropped is MeshInstance3D else p.dropped.get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D)[0]

@@ -218,6 +218,8 @@ func _fallen() -> void:
 		var over := {}
 		for b: String in ["Head", "Spine2", "Pelvis", "L Hand", "R Hand", "L Foot", "R Foot"]: over[b] = _over(p.limb(b))
 		check(over.values().min() > -0.02 and over.values().max() < 0.5, name_ + ": lies on the ground, not in it or over it", over)
+		var bent := [p.limb("Neck").distance_to(p.limb("L Foot").lerp(p.limb("R Foot"), 0.5)), p.limb("L Foot").distance_to(p.limb("R Foot"))]
+		check(bent[0] > 0.55 and bent[1] < 0.95, name_ + ": neither folded in half nor in the splits", bent)
 		var fell: Node3D = p.dropped if is_instance_valid(p.dropped) else null
 		if fell:
 			var ends: Array = _ends(fell)
