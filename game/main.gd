@@ -2904,12 +2904,16 @@ func hold_breath(last: bool) -> void:
 
 ## Searching somebody who is down takes everything that he has.
 func loot(who: Node3D) -> void:
+	if is_instance_valid(who) and who.get("person") != null:
+		who.person._thaw_dead()
 	reach.at_it(who.global_position, 0.6, "search", 1.1, "frisk", func() -> void:
 		if not is_instance_valid(who): return
 		# All of it, in one go. What it was stands on the screen.
 		looting = who
 		take_spoils()
-		looting = null)
+		looting = null
+		if who.get("person") != null and who.person.dead and who.person._still and not who.person._limp:
+			who.person._begin_freeze_dead())
 	cues.play("pick")
 
 

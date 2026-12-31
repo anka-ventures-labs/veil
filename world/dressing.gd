@@ -157,16 +157,20 @@ func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
 				rigid = false
 				break
 		if not rigid: continue
-		var shade := node.duplicate() as MultiMeshInstance3D
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		_spans[shade] = _spans[node]
-		add_child(shade)
-		split[node] = true
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var shade := node.duplicate() as MultiMeshInstance3D
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_spans[shade] = _spans[node]
+			add_child(shade)
+			split[node] = shade
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visuals.append(node)
-	# The complete shadow sibling already casts every instance. Quality
-	# changes must not enable the camera's subset a second time.
-	_casters = _casters.filter(func(row: Array) -> bool: return not split.has(row[0]))
+	# Redirect quality small-caster checks to the shadow-only sibling so Low and
+	# Medium limits still reach Web rigid props without enabling the visual copy.
+	for row: Array in _casters:
+		if split.has(row[0]):
+			row[0] = split[row[0]]
+			row.append(true)
 
 
 ## A cord across the street, sagging as a chain does, with a lantern a pace.
@@ -229,8 +233,8 @@ func set_quality(level: int) -> void:
 	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
 	for entry: Array in _casters:
 		var node: MultiMeshInstance3D = entry[0]
-		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if float(entry[1]) >= min_shadow_size else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var on_mode: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if entry.size() > 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.cast_shadow = on_mode if float(entry[1]) >= min_shadow_size else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_apply_ranges()
 
 

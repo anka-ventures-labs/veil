@@ -1,5 +1,27 @@
 # Session log
 
+## 2027-01-01 — Stop skeletal skinning on settled bodies and drop non-casting Web prop shadow copies (`perf/neon-cuts`)
+
+- **Stop skeletal skinning on settled bodies (`people/blend_bake.gd`, `people/person.gd`, `game/main.gd`):**
+  Added general `BlendBake.freeze_mesh()` and `BlendBake.thaw_mesh()` helpers (zero Veil
+  names, ready for `atum-world`). When a fallen/dead body comes to rest (`_still = true`)
+  on `gl_compatibility` (WebGL 2), `person.gd` immediately bakes resting face blend shapes
+  and then amortizes `bake_mesh_from_current_skeleton_pose()` across 1 skinned part per
+  frame (~1–4 ms/part, zero hitch), detaching `skin` and `skeleton` so settled bodies run
+  **0 skeletal skinning passes and 0 blend-shape passes** (eliminating the late-round
+  skinning growth reported in `review/graphics-cost.md` up to 12.6 ms). Instantly thaws
+  original skinned meshes when carried (`limp`), searched (`loot`/`bereft`), struck
+  (`tumble`/`fall`/`act`/`reel`), LOD-changed (`_show_level`), or when the cast changes
+  (`apply_cast`/`remove_cast`/`fit_market_actor`). Skipped on Forward+ where
+  `bake_mesh_from_current_skeleton_pose()` stalls Metal GPU readback.
+- **Stop creating Web shadow copies for non-casting rigid prop batches (`world/dressing.gd`):**
+  Fixed `add_static_batches()` and `set_quality()` (open finding from `66f1163`) so rigid
+  prop batches with `cast_shadow == OFF` no longer get `SHADOWS_ONLY` duplicates (107 in
+  Lingzhou, 33 at Border, 268 in Capital), and Low/Medium small-caster limits now apply
+  to the shadow-only sibling just like desktop Forward+.
+- **Verified:** `test_freeze_thaw.gd` on `gl_compatibility` (`skinned_vis=0`, `0.000000 m`
+  lying error, full carry/re-settle/bereft/LOD cycle); `sh tests/check.sh body practice fight`.
+
 ## 2027-01-01 — Merge `origin/review/browser-speed` (`66f1163`) into `perf/neon-cuts`
 
 - Merged `66f1163` (missing-glyph fixes in `ui/book.gd`, `hud.gd`, `practice.gd`,

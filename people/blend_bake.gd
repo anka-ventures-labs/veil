@@ -128,6 +128,57 @@ static func clear_prepared() -> void:
 	_prepared.clear()
 
 
+## Bakes a skinned MeshInstance3D's current skeleton pose into a static
+## ArrayMesh and detaches its skin/skeleton so the renderer skips per-frame
+## skeletal skinning passes (e.g. transform feedback on WebGL 2). Preserves
+## surface override materials. Returns a restore record for `thaw_mesh()`, or
+## `{}` if the mesh cannot be baked.
+static func freeze_mesh(m: MeshInstance3D) -> Dictionary:
+	if m == null or not is_instance_valid(m) or not (m.mesh is ArrayMesh) or m.skin == null:
+		return {}
+	var sr := m.get_skin_reference()
+	if sr == null or not sr.get_skeleton().is_valid():
+		return {}
+	var orig_mesh: ArrayMesh = m.mesh as ArrayMesh
+	var sc := orig_mesh.get_surface_count()
+	var overrides: Array[Material] = []
+	overrides.resize(sc)
+	for i in sc:
+		overrides[i] = m.get_surface_override_material(i)
+	var baked: ArrayMesh = m.bake_mesh_from_current_skeleton_pose()
+	if baked == null:
+		return {}
+	var rec := {"mesh": orig_mesh, "skin": m.skin, "skeleton": m.skeleton}
+	m.mesh = baked
+	m.skin = null
+	m.skeleton = NodePath()
+	var bsc := baked.get_surface_count()
+	for i in mini(sc, bsc):
+		if overrides[i] != null:
+			m.set_surface_override_material(i, overrides[i])
+	return rec
+
+
+## Restores a MeshInstance3D frozen by `freeze_mesh()` back to its original
+## live skinned mesh, skeleton path and Skin resource.
+static func thaw_mesh(m: MeshInstance3D, rec: Dictionary) -> void:
+	if m == null or not is_instance_valid(m) or rec.is_empty():
+		return
+	var orig_mesh: ArrayMesh = rec.mesh
+	var sc := orig_mesh.get_surface_count()
+	var cur_sc := m.mesh.get_surface_count() if m.mesh != null else 0
+	var overrides: Array[Material] = []
+	overrides.resize(mini(sc, cur_sc))
+	for i in overrides.size():
+		overrides[i] = m.get_surface_override_material(i)
+	m.mesh = orig_mesh
+	m.skeleton = rec.skeleton
+	m.skin = rec.skin
+	for i in overrides.size():
+		if overrides[i] != null:
+			m.set_surface_override_material(i, overrides[i])
+
+
 ## Merges surfaces of an ArrayMesh that share an identical material, primitive
 ## type and vertex attribute layout (preserving all blend shapes and metadata).
 ## When `keep_first` is true, surface 0 stays separate at index 0 for callers

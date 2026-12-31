@@ -223,6 +223,10 @@ var _sheath: MeshInstance3D
 var _grips := {}
 var _limp := false
 var _still := false
+var _frozen_parts := {}
+var _freeze_queue: Array[MeshInstance3D] = []
+var _freeze_posed := false
+var _freeze_wait := 0
 var _id := {}
 var _paused_process := false
 var _is_male := true
@@ -275,14 +279,14 @@ var _b_links: PackedInt32Array = PackedInt32Array()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
-		if _paused_process and is_inside_tree() and is_visible_in_tree() and (not _still or _act_left > 0.0 or _tumble != null):
+		if _paused_process and is_inside_tree() and is_visible_in_tree() and (not _still or not _freeze_queue.is_empty() or _act_left > 0.0 or _tumble != null):
 			_paused_process = false
 			_on_screen = false
 			set_process(true)
 
 
 func _wake() -> void:
-	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or _act_left > 0.0 or _tumble != null):
+	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or not _freeze_queue.is_empty() or _act_left > 0.0 or _tumble != null):
 		_paused_process = false
 		set_process(true)
 
@@ -306,6 +310,7 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
+	if not _frozen_parts.is_empty() or not _freeze_queue.is_empty(): _thaw_dead()
 	_chosen_held = ""
 	if _flow and not dead and _flow.owns(name_):
 		# V25 owns its pose and clock, including recovery. The old whole-body
@@ -516,6 +521,7 @@ func raise(how: String) -> void:
 ## him over it, one from the "side" turns him. `much`: 1 is a good punch.
 func reel(way: Vector3, much: float, where := "head", side := 1.0) -> void:
 	if dead or not is_inside_tree(): return
+	if not _frozen_parts.is_empty() or not _freeze_queue.is_empty(): _thaw_dead()
 	if _flow:
 		_flow.recoil(way, much, where != "body", side)
 		return
@@ -603,6 +609,7 @@ func look_at_point(point) -> void:
 ## the point `where`, with the speed he had. See tumble.gd.
 func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	if dead or not is_inside_tree(): return
+	_thaw_dead()
 	interrupt_strike()
 	dead = true
 	_act = ""
@@ -631,7 +638,8 @@ func _tumbling(dt: float) -> void:
 		_place()
 		_tumble = null
 		_still = true
-		_freeze_dead_face()
+		_live(0.5)
+		_begin_freeze_dead()
 		return
 	_tumble.pose(_bones, _world())
 	if _flow: _flow.fall_frame(dt, _tumble.time)
@@ -642,6 +650,7 @@ func _tumbling(dt: float) -> void:
 ## `push` points the way the blow goes, world space.
 func fall(push: Vector3) -> void:
 	if dead: return
+	_thaw_dead()
 	interrupt_strike()
 	dead = true
 	_act = ""
@@ -720,6 +729,7 @@ func lying() -> PackedVector3Array:
 ## On: over the shoulder of whoever stands at the point the game carries them
 ## from. Off: laid down where the person's origin is.
 func limp(on := true) -> void:
+	_thaw_dead()
 	dead = true
 	_tumble = null
 	_limp = on
@@ -890,6 +900,7 @@ var _run_library := ""
 
 func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
+	_thaw_dead()
 	if cast_mesh: remove_cast()
 	if _near.is_empty(): _build_near()
 	for style: String in _look_.gear:
@@ -938,6 +949,7 @@ func apply_cast(pair: Array) -> void:
 
 func remove_cast() -> void:
 	if not cast_mesh: return
+	_thaw_dead()
 	for part in _cast_parts:
 		_near.erase(part)
 		part.hide()
@@ -992,6 +1004,7 @@ func prepare_combat() -> void:
 
 func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
+	_thaw_dead()
 	if cast_mesh: remove_cast()
 	if _carry == null: _carry = Carry25.new()
 	_level = 0
@@ -1077,6 +1090,7 @@ static func _face_material(source: ShaderMaterial, share: bool) -> ShaderMateria
 
 func _clear_near() -> void:
 	if _near.is_empty(): return
+	_thaw_dead()
 	_base_parts.clear()
 	for m in _near: m.queue_free()
 	_near.clear()
@@ -1140,6 +1154,7 @@ func _build_near() -> void:
 
 
 func _put_on() -> void:
+	_thaw_dead()
 	var restore := _cast_pair
 	if cast_mesh: remove_cast()
 	_clear_near()
@@ -1294,6 +1309,8 @@ func _tone() -> Color:
 
 
 func _show_level() -> void:
+	var refreeze := dead and _still and not _limp and (not _frozen_parts.is_empty() or not _freeze_queue.is_empty())
+	if refreeze: _thaw_dead()
 	if _level == 0:
 		if _near.is_empty(): _build_near()
 		for m in _near: m.visible = not cast_mesh or not _base_parts.has(m)
@@ -1321,6 +1338,7 @@ func _show_level() -> void:
 		_far_mesh_key = key
 		_far.mesh = Stock.joined(items, far_lvl, _me.figure if not _v25_body else "")
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if refreeze: _begin_freeze_dead()
 
 
 # ------------------------------------------------------------------------- props
@@ -1417,6 +1435,9 @@ func yield_weapon(out: Vector3, sound: Callable) -> void:
 
 ## Somebody has taken his weapon off him, from the ground or out of the scabbard.
 func bereft() -> void:
+	if not _frozen_parts.is_empty() or not _freeze_queue.is_empty():
+		_thaw_dead()
+		if dead and _still and not _limp: _begin_freeze_dead()
 	if is_instance_valid(dropped): dropped.queue_free()
 	dropped = null
 	_shed = true
@@ -1768,6 +1789,9 @@ func _process(delta: float) -> void:
 	if _still or not visible or not is_visible_in_tree():
 		if _release: _strike_time = -1.0
 		_owed = 0.0
+		if _still and dead and not _limp and not _freeze_queue.is_empty() and visible and is_visible_in_tree():
+			_step_freeze_dead()
+			return
 		if _act_left <= 0.0 and not _release:
 			_paused_process = true
 			set_process(false)
@@ -1918,11 +1942,12 @@ func _advance(dt: float) -> void:
 	if not _over.is_empty(): _overlay(dt)
 	if _raised != "" or _up > 0.0 or (_crouched and _prop == "crossbow"): _hands_up(dt)
 	if _v25_body: Grip25.oppose(_bones, _v25_grips)
+	var settled_now := false
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9:
 			_still = true
 			if not _limp: _laid()
-			_freeze_dead_face()
+			settled_now = true
 	if _level == 0 or dead or _turned != 0.0 or _notice > 0.0 or _look != null or _v25_face != null: _live(dt)
 	if perform.is_valid(): perform.call(dt)
 	if not dead and (_reel != Vector3.ZERO or _reel_v != Vector3.ZERO or _whip != Vector3.ZERO or _whip_v != Vector3.ZERO): _swayed(dt)
@@ -1931,6 +1956,8 @@ func _advance(dt: float) -> void:
 	if _grounded: _adjust_contact()
 	_show_prop()
 	_place()
+	if settled_now and not _limp:
+		_begin_freeze_dead()
 
 
 # Going sideways or back: the hips turn toward the way, the chest stays.
@@ -2133,6 +2160,59 @@ func _live(dt: float) -> void:
 		_v25_face.set_blend_shape_value(2, minf(_jaw * 3.6, .61))
 
 
+func _begin_freeze_dead() -> void:
+	if not dead or not _still or _limp or _tumble != null: return
+	_freeze_dead_face()
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return
+	_freeze_queue.clear()
+	_freeze_posed = false
+	_freeze_wait = 0
+	for m: MeshInstance3D in _near:
+		if m != null and is_instance_valid(m) and m.visible and m.mesh is ArrayMesh and m.skin != null and not _frozen_parts.has(m):
+			_freeze_queue.append(m)
+	if _far != null and is_instance_valid(_far) and _far.visible and _far.mesh is ArrayMesh and _far.skin != null and not _frozen_parts.has(_far):
+		_freeze_queue.append(_far)
+	if not _freeze_queue.is_empty():
+		_wake()
+
+
+func _step_freeze_dead() -> void:
+	if not _freeze_posed:
+		_bones.force_update_all_bone_transforms()
+		_freeze_posed = true
+	while not _freeze_queue.is_empty():
+		var m: MeshInstance3D = _freeze_queue[0]
+		if m == null or not is_instance_valid(m) or _frozen_parts.has(m) or m.skin == null:
+			_freeze_queue.pop_front()
+			continue
+		var sr := m.get_skin_reference()
+		if sr == null or not sr.get_skeleton().is_valid():
+			_freeze_wait += 1
+			if _freeze_wait >= 4:
+				_freeze_queue.clear()
+			return
+		_freeze_queue.pop_front()
+		var rec := BlendBake.freeze_mesh(m)
+		if not rec.is_empty():
+			_frozen_parts[m] = rec
+		return
+
+
+func _thaw_dead() -> void:
+	_freeze_queue.clear()
+	_freeze_posed = false
+	if not _frozen_parts.is_empty():
+		for m in _frozen_parts:
+			BlendBake.thaw_mesh(m, _frozen_parts[m])
+		_frozen_parts.clear()
+	if _v25_face != null and is_instance_valid(_v25_face) and _v25_face.has_meta("live_face"):
+		var live_m: ArrayMesh = _v25_face.get_meta("live_face")
+		var ovr := _v25_face.get_surface_override_material(0)
+		_v25_face.mesh = live_m
+		if ovr != null: _v25_face.set_surface_override_material(0, ovr)
+		_v25_face.remove_meta("live_face")
+
+
 func _freeze_dead_face() -> void:
 	if _v25_face == null or not dead: return
 	var m := _v25_face.mesh as ArrayMesh
@@ -2142,8 +2222,10 @@ func _freeze_dead_face() -> void:
 		var w := snappedf(_v25_face.get_blend_shape_value(i), 0.05)
 		if absf(w) >= 0.0001:
 			weights[String(m.get_blend_shape_name(i))] = w
+	var ovr := _v25_face.get_surface_override_material(0)
 	_v25_face.set_meta("live_face", m)
 	_v25_face.mesh = BlendBake.bake(m, weights)
+	if ovr != null: _v25_face.set_surface_override_material(0, ovr)
 
 
 # 0 open, 1 shut. The lids slide over the ball of the eye.
