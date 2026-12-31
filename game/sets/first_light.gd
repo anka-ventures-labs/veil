@@ -4,8 +4,12 @@ extends Node3D
 ## as well, so a line never trails into the next speaker or a loaded game.
 const Squad:=preload("res://game/sets/squad.gd")
 const Props:=preload("res://game/sets/props.gd")
+const Hands:=preload("res://game/sets/hands.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
 	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.655,.858,-1.02)}
+## The upright of the front passenger seat that whoever sits behind it holds on
+## to: a place on it, and which way it runs.
+const POST := [Vector3(-.408,1.384,-.470), Vector3(0.,.992,-.130)]
 ## Where a noise comes from, in metres of the scene.
 const SOURCES:={"diesel":Vector3(0,.7,1.9),"halt":Vector3(.4,.3,1.6),"buckle":Vector3(.15,1.05,-1.02),
 	"radio":Vector3(-.12,1.2,.62),"keys":Vector3(-.12,1.2,.62),"toll":Vector3(8.,3.,26.),"crossing":Vector3(-.34,1.42,-.69),
@@ -49,6 +53,8 @@ var _last_grade := -1.0
 var _last_shear := -1.0
 var _last_after := -1.0
 var contact:Dictionary={}
+## How each hand lies on what it holds, so that it is worked out once.
+var _fingers:Dictionary={}
 
 func setup(unit:Node) -> void:
 	cinema=unit
@@ -252,25 +258,8 @@ func _face(dt:float,tag:String) -> void:
 		p._v25_face.set_blend_shape_value(3,state.smile*(1.-gap*.57))
 		p._v25_face.set_blend_shape_value(4,state.purse)
 	p._bones.set_bone_pose_rotation(p._id.MJaw,Quaternion(Vector3.RIGHT,hinge*gap+.003))
-	if tag=="zhou" and _scene=="wake":
-		for s:String in ["L","R"]:
-			var at:Vector3=_farm._bowl.to_global(Vector3(.023,.038,.132 if s=="L" else -.132))
-			contact[s]=Squad.hold(p,s,at,_farm.global_basis.y)
-	if tag=="owens" and _scene=="storm" and car.visible:
-		var wheel:Node3D=cinema._set.convoy.wheel
-		for s:String in ["L","R"]:
-			var grip:=Vector3(.168 if s=="L" else -.168,.054,.0)
-			var shaft:=Vector3(-grip.y,grip.x,0.)
-			contact[s]=Squad.hold(p,s,wheel.to_global(grip),wheel.global_basis*shaft,true)
+	_hands(p,tag)
 	if _scene=="found" and tag=="me":p._lids(.982,.22)
-	if _scene=="found" and tag=="lan" and _role=="feel" and cinema._time>.89:
-		# Take his breathing through the cloth. Follow the chest on
-		# each breath instead of keeping her hand fixed in space.
-		var patient:Node3D=_cast.me.person
-		var sternum:Transform3D=patient._world()*patient._bones.get_bone_global_pose(patient._id.Spine2)
-		var to:=sternum*Vector3(-.083,.061,.203)
-		var here:Vector3=p._world()*p._hand("L").origin
-		contact.pulse=Squad.hold(p,"L",here.lerp(to,smoothstep(.89,1.44,cinema._time)),global_basis.x,true)
 	if _scene=="wake" and tag=="me":
 		if _role=="bowl":p._lids(1.-smoothstep(.74,2.,cinema._time),.04)
 		if _role=="easy":p._lids(.47*exp(-9.*absf(cinema._time-1.08)),.17)
@@ -279,6 +268,93 @@ func _face(dt:float,tag:String) -> void:
 		if _scene=="storm": stress=cinema._set._now.storm
 		else:stress=.27 if _scene=="wake" else .65
 		p._v25_face.set_blend_shape_value(1,clampf(stress*.39+gap*.128,.0,.87))
+
+
+## What each hand is on. Everything goes from the thing to the hand, in
+## hands.gd, whatever the arm, and for as long as the shot lasts.
+func _hands(p:Node3D,tag:String) -> void:
+	var memo:Dictionary=_fingers.get_or_add(tag,{})
+	if _scene=="wake":
+		if tag=="zhou":
+			# The bowl sits in both hands: the palms under its flank, the fingers
+			# round the foot of it, the thumbs up along the wall.
+			var bowl:Transform3D=_farm._bowl.global_transform.orthonormalized()
+			for s:String in ["L","R"]:
+				var z:=1. if s=="L" else -1.
+				var out:=Vector3(.30,0,z*.954)*.75+Vector3.DOWN*.66
+				var at:=Vector3(.30,0,z*.954)*.0925+Vector3.UP*.042
+				contact[s]=Hands.lay(p,s,bowl*at,bowl.basis*out,bowl.basis*Vector3(-.92,-.12,-.12*z),Hands.bowl(bowl),1.,Vector3(z*.62,-.7,-.45),memo)
+		elif tag=="me":
+			# One hand on the quilt, wherever it is highest under it.
+			var on:Vector3=Vector3(-.215,.0,-.255)
+			on.y=_farm.heap(on.x,on.z)
+			var out:=Vector3(_farm.heap(on.x-.03,on.z)-_farm.heap(on.x+.03,on.z),.06,_farm.heap(on.x,on.z-.03)-_farm.heap(on.x,on.z+.03)).normalized()
+			var room:Transform3D=_farm.global_transform
+			Hands.lay(p,"L",room*on,room.basis*out,room.basis*Vector3(-.28,0,1.),Hands.flat(room*on,room.basis*out),.5,Vector3(.62,-.6,-.55),memo)
+			Hands.ease(p,"R")
+		return
+	if _scene=="found":
+		if tag=="me":
+			for s:String in ["L","R"]:Hands.ease(p,s,1.15)
+		if tag=="lan" and _role=="feel":
+			# Her palm on his breastbone, over the cloth. It follows the chest on
+			# each breath instead of keeping still in space.
+			var patient:Node3D=_cast.me.person
+			var chest:Transform3D=patient._world()*patient._bones.get_bone_global_pose(patient._id.Spine2)
+			var b:=chest.basis.orthonormalized()
+			var to:=chest*Vector3(.012,.050,.172)
+			var out:=b*Vector3(0,.11,1.)
+			var w:=smoothstep(.55,1.40,cinema._time)
+			var gap:float=Hands.lay(p,"L",to,out,b*Vector3(.90,.30,0),Hands.flat(to,out),.30,Vector3(.62,-.35,-.7),memo,w)
+			if w<=.5:Hands.ease(p,"L",.8)
+			if w>=1.:contact.pulse=gap
+			Hands.ease(p,"R")
+		return
+	Hands.sleeves(p)
+	if not car.visible or _role in ["danny","empty"]:
+		for s:String in ["L","R"]:Hands.ease(p,s)
+		return
+	var cab:Transform3D=car.global_transform
+	match tag:
+		"owens":
+			var wheel:Node3D=cinema._set.convoy.wheel
+			for s:String in ["L","R"]:
+				var at:=Vector3(.168 if s=="L" else -.168,.054,.0)
+				contact[s]=Hands.grip(p,s,wheel.to_global(at),wheel.global_basis*Vector3(-at.y,at.x,0.)*signf(at.x),.016,Vector3(.55 if s=="L" else -.55,-.75,-.4),memo)
+		"dolan":
+			if _returning:
+				for s:String in ["L","R"]:Hands.ease(p,s)
+				return
+			Hands.lap(p,"L",memo)
+			if _role in ["two","line","net","signal","keys"]:
+				# He keys the radio on his chest.
+				var chest:Transform3D=p._world()*p._bones.get_bone_global_pose(p._id.Spine2)
+				var b:=chest.basis.orthonormalized()
+				var on:=chest*Vector3(-.126,.040,.196)
+				Hands.lay(p,"R",on,b*Vector3(-.10,0,1.),b*Vector3(.72,.69,0),Hands.flat(on,b*Vector3(-.10,0,1.)),.6,Vector3(-.72,-.66,.1),memo)
+			else:Hands.lap(p,"R",memo)
+		"me":
+			if _returning:
+				for s:String in ["L","R"]:Hands.ease(p,s)
+				return
+			Hands.lap(p,"R",memo)
+			if _role in ["brake","stop","bell","net","signal","keys","eli"]:
+				# The tube of the seat in front of him.
+				var tube:Array=POST
+				Hands.grip(p,"L",cab*(tube[0] as Vector3),cab.basis*(tube[1] as Vector3),.0125,Vector3(.6,-.75,-.3),memo)
+			elif _role=="vanish":Hands.ease(p,"L",.8)
+			else:Hands.lap(p,"L",memo)
+		"pike":
+			# He holds the belt that has caught him, and works at it.
+			var strap:Array=Squad.STRAP
+			var t:=.52+(.10*sin(_scale*TAU*2.) if _role=="thread" else 0.)
+			var way:Vector3=(strap[1] as Vector3).direction_to(strap[2])
+			Hands.grip(p,"R",cab*((strap[1] as Vector3).lerp(strap[2],t)+Vector3(0,.01,.012)),cab.basis*-way,.013,Vector3(-.7,-.7,-.2),memo)
+			Hands.lap(p,"L",memo)
+		"vega":
+			Hands.lap(p,"L",memo)
+			if _role in ["ears","chopper","call","fridge","why","cake","four","candles","gps","two"]:Hands.ease(p,"R")
+			else:Hands.lap(p,"R",memo)
 
 
 func _sit(tag:String) -> Dictionary:

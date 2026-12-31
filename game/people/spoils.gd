@@ -47,4 +47,4 @@ static func take(who: Node3D, item: String, game: Node3D) -> void:
 			game.disguise.described.erase("watchman")
 		"key": game.state.facts["key." + game.zones.at(who.global_position, 0.0).tag] = true
 		_: game.state.give(item, n)
-	if item in ["spear", "sword", "crossbow"] and who.person.dropped and is_instance_valid(who.person.dropped): who.person.dropped.queue_free()
+	if item in ["spear", "sword", "crossbow"]: who.person.bereft()

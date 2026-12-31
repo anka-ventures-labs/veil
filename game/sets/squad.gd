@@ -447,11 +447,15 @@ static func _wristwatch(on:Node3D) -> void:
 	p.build(on)
 
 
+## The belt of the middle rear seat, from the roof to the hip.
+const STRAP:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
+
+
 static func rear_belt(on:Node3D) -> void:
 	var p:=Props.new()
 	p.of="web"
 	p.dusty=.2
-	var path:=[Vector3(-.172,1.36,-1.401),Vector3(-.142,1.30,-1.135),Vector3(.056,1.16,-1.023),Vector3(.182,1.014,-1.04),Vector3(.219,.965,-1.153),Vector3(.22,.94,-1.359)]
+	var path:=STRAP
 	for i in range(path.size()-1):
 		var a:Vector3=path[i]
 		var b:Vector3=path[i+1]
@@ -497,9 +501,11 @@ static func hold(p:Node3D,side:String,centre:Vector3,axis:Vector3,pin:=false) ->
 		twist=joint.hold(bone[1],hand.own,shaft,pin)
 		request=target-twist*hand.palm
 	var clav:=s.get_bone_global_pose(s.get_bone_parent(a)).basis.orthonormalized()
+	var wrist:Quaternion=(bone[1].inverse()*twist).get_rotation_quaternion()
+	var part:=preload("res://game/sets/hands.gd").share(p,side,wrist)
 	s.set_bone_pose_rotation(a,(clav.inverse()*bone[0]).get_rotation_quaternion())
-	s.set_bone_pose_rotation(b,(bone[0].inverse()*bone[1]).get_rotation_quaternion())
-	s.set_bone_pose_rotation(w,(bone[1].inverse()*twist).get_rotation_quaternion())
+	s.set_bone_pose_rotation(b,(bone[0].inverse()*bone[1]).get_rotation_quaternion()*part)
+	s.set_bone_pose_rotation(w,part.inverse()*wrist)
 	return centre.distance_to(p._world()*p._hand(side).origin)
 
 

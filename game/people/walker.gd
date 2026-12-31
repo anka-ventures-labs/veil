@@ -432,8 +432,15 @@ func go_down(dead: bool, push: Vector3) -> void:
 	velocity = Vector3.ZERO
 	body.collision_layer = 0
 	watch_point(null)
-	# A blow with a force behind it throws him; one laid down sinks.
-	if push.length_squared() > 0.49 and away < TUMBLES and is_inside_tree(): person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
+	# A blow with a force behind it throws him; one laid down sinks, if there
+	# is level ground to sink on.
+	var thrown := push.length_squared() > 0.49
+	if not thrown and is_inside_tree() and away < TUMBLES and person.rough(push):
+		# Whoever let him down is not in his way.
+		thrown = true
+		var off: Vector3 = (global_position - game.player.global_position) * Vector3(1, 0, 1)
+		push = off.normalized() if off.length() < 1.2 and off.length() > 0.01 else push.normalized()
+	if thrown and is_inside_tree() and away < TUMBLES: person.tumble(push * 1.5, struck_on if struck_on != Vector3.INF else global_position + Vector3(0, 1.25, 0), carry)
 	else: person.fall(push)
 	struck_on = Vector3.INF
 	game.bodies.add(self)
@@ -441,7 +448,7 @@ func go_down(dead: bool, push: Vector3) -> void:
 
 ## The body has come to rest somewhere else than where it was hit.
 func laid(at: Vector3) -> void:
-	if game.player.carrying == self: return
+	if game.player.carrying == self or not visible: return
 	global_position = at
 	_track = at
 

@@ -29,6 +29,16 @@ const STICKS := [[P, C], [C, N], [N, H], [SL, SR], [C, SL], [C, SR], [N, SL], [N
 ## These may bend towards one another, but not nearer than this.
 const APART := [[H, P, 0.56], [SL, WL, 0.24], [SR, WR, 0.24], [HL, AL, 0.36], [HR, AR, 0.36], [KL, KR, 0.13], [AL, AR, 0.11], [WL, C, 0.20], [WR, C, 0.20], [H, C, 0.24], [KL, C, 0.26], [KR, C, 0.26]]
 
+## What else of a fitted body keeps clear of itself: no hand in the face or in
+## the belly, no elbow in the ribs.
+const CLEAR := [[H, WL, 0.21], [H, WR, 0.21], [H, EL, 0.19], [H, ER, 0.19], [P, WL, 0.20], [P, WR, 0.20], [C, EL, 0.21], [C, ER, 0.21], [WL, WR, 0.13]]
+## Sticks that rest on an edge between their ends, and how thick they are there.
+const BEAMS := [[N, H, 0.13], [P, C, 0.15], [HL, KL, 0.08], [HR, KR, 0.08], [KL, AL, 0.07], [KR, AR, 0.07],
+	[SL, EL, 0.075], [SR, ER, 0.075], [EL, WL, 0.06], [ER, WR, 0.06]]
+## The bones of a trunk curve between the points and hang so far under them on a
+## level floor. Bent over steps they would hang lower, and into the stone.
+const SAG := 0.055
+
 var done := false
 var time := 0.0
 var at := PackedVector3Array()
@@ -51,6 +61,18 @@ func _init(bones: Skeleton3D, world: Transform3D, speed: Vector3, push: Vector3,
 		var near := clampf(1.25 - at[i].distance_to(where) * 1.1, 0.22, 1.0)
 		was.append(at[i] - (speed + push * near / sqrt(HEAVY[i] * 0.5)) * STEP)
 	for s: Array in STICKS: _long.append(at[s[0]].distance_to(at[s[1]]))
+
+
+## Clear of whatever is higher than he was laid, all of him together, so that he
+## comes down on it and not out of it.
+func lift(space: PhysicsDirectSpaceState3D) -> void:
+	var by := 0.0
+	for i in at.size():
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at[i] + Vector3(0, 1.2, 0), at[i], 1))
+		if hit: by = maxf(by, hit.position.y + (FITTED[i] if fitted else THICK[i]) - at[i].y)
+	for i in at.size():
+		at[i].y += by
+		was[i].y += by
 
 
 func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
@@ -80,8 +102,14 @@ func _step(space: PhysicsDirectSpaceState3D) -> void:
 				if s[0] in [SL, SR]: separation = .166
 				if s[0] in [HL, HR]: separation = .261
 			if at[s[0]].distance_to(at[s[1]]) < separation: _hold(s[0], s[1], separation)
+		if fitted:
+			for s: Array in CLEAR:
+				if at[s[0]].distance_to(at[s[1]]) < s[2]: _hold(s[0], s[1], s[2])
 		if support:support.relax(self)
 		_joints()
+	if fitted:
+		_arms()
+		for s: Array in BEAMS: _bridge(s[0], s[1], s[2], space)
 	for i in at.size():
 		_meet(i, space)
 		most = maxf(most, at[i].distance_to(was[i]) / STEP)
@@ -118,6 +146,33 @@ func _joints() -> void:
 				at[row[1]] += adjust
 			else:
 				at[row[1]] += adjust * 1.2
+
+
+## An arm thrown up past the head goes out to its own side, not over the face.
+func _arms() -> void:
+	var chest := _basis(at[SL] - at[SR], at[N] - at[C])
+	for row: Array in [[SL, EL, WL, 1.0], [SR, ER, WR, -1.0]]:
+		var out: Vector3 = chest.x * row[3]
+		for part: int in [row[1], row[2]]:
+			var from: Vector3 = at[part] - at[row[0]]
+			var high := smoothstep(0.0, 0.16, from.dot(chest.y))
+			var lack := (from.dot(chest.y) * 0.35 - from.dot(out)) * high
+			if lack <= 0.0: continue
+			var by := out * minf(lack * 0.25, 0.02)
+			at[part] += by
+			was[part] += by
+
+
+## The edge of a step or a bench holds up what lies across it.
+func _bridge(a: int, b: int, r: float, space: PhysicsDirectSpaceState3D) -> void:
+	var on := (at[a] + at[b]) * 0.5
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 0.25, 0), on - Vector3(0, r, 0), 1))
+	if hit.is_empty() or hit.normal.y < 0.5: return
+	var by := Vector3(0, minf(r - (on.y - hit.position.y), 0.05), 0)
+	if by.y <= 0.0: return
+	for i: int in [a, b]:
+		at[i] += by
+		was[i] += by
 
 
 func _meet(i: int, space: PhysicsDirectSpaceState3D) -> void:
@@ -160,11 +215,29 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 	var last := hips
 	var from := hips.get_rotation_quaternion()
 	var to := chest.get_rotation_quaternion()
+	var up := (back.basis * Vector3.UP).normalized()
+	if fitted:
+		var end := hips * bones.get_bone_rest(bones.find_bone("Spine")).origin
+		for row: Array in [["Spine1", 0.34], ["Spine2", 0.67]]: end += Basis(from.slerp(to, row[1])) * bones.get_bone_rest(bones.find_bone(row[0])).origin
+		var low := (p[C] - p[P] - end).dot(up) - SAG
+		if low > 0.0:
+			from = Quaternion(end.normalized(), (end + up * low).normalized()) * from
+			hips = Basis(from)
+			bones.set_bone_pose_rotation(_id[P], from)
+			last = hips
+		# No neck bends further back or aside than this.
+		var bent := to.angle_to(head.get_rotation_quaternion())
+		if bent > 0.85: head = Basis(to.slerp(head.get_rotation_quaternion(), 0.85 / bent))
 	for row: Array in [["Spine", 0.34], ["Spine1", 0.67], ["Spine2", 1.0]]:
 		var b := Basis(from.slerp(to, row[1]))
 		bones.set_bone_pose_rotation(bones.find_bone(row[0]), (last.inverse() * b).get_rotation_quaternion())
 		last = b
 	var neck := Basis(to.slerp(head.get_rotation_quaternion(), 0.5))
+	if fitted:
+		var skull := bones.get_bone_rest(_id[H]).origin
+		var there: Vector3 = bones.get_bone_global_pose(_id[C]) * bones.get_bone_rest(_id[N]).origin + neck * skull
+		var low := (p[N].lerp(p[H], skull.length() / (skull.length() + 0.16)) - there).dot(up) - SAG
+		if low > 0.0: neck = Basis(Quaternion((neck * skull).normalized(), (neck * skull + up * low).normalized())) * neck
 	bones.set_bone_pose_rotation(_id[N], (chest.inverse() * neck).get_rotation_quaternion())
 	bones.set_bone_pose_rotation(_id[H], (neck.inverse() * head).get_rotation_quaternion())
 	for row: Array in [["L", SL, EL, WL], ["R", SR, ER, WR]]:
@@ -178,13 +251,13 @@ func pose(bones: Skeleton3D, world: Transform3D) -> void:
 	for row: Array in [["L", HL, KL, AL], ["R", HR, KR, AR]]:
 		var thigh:Vector3=bones.get_bone_global_pose(_id[row[1]]).origin if fitted else p[row[1]]
 		var leg := _limb(thigh, p[row[2]], p[row[3]], bones, _id[row[2]], _id[row[3]], hips.z, Vector3(0, 0, 1),fitted)
-		var up := (hips.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
+		var high := (hips.inverse() * (leg[0] as Basis)).get_rotation_quaternion()
 		var low := ((leg[0] as Basis).inverse() * (leg[1] as Basis)).get_rotation_quaternion()
-		bones.set_bone_pose_rotation(_id[row[1]], up)
+		bones.set_bone_pose_rotation(_id[row[1]], high)
 		bones.set_bone_pose_rotation(_id[row[2]], low)
 		bones.set_bone_pose_rotation(_id[row[3]], Quaternion(Vector3.RIGHT, 0.45))
 		for cloth: Array in [["F", 0.9], ["B", 0.7]]:
-			bones.set_bone_pose_rotation(bones.find_bone("Skirt " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(up, cloth[1]))
+			bones.set_bone_pose_rotation(bones.find_bone("Skirt " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(high, cloth[1]))
 			bones.set_bone_pose_rotation(bones.find_bone("Hem " + row[0] + cloth[0]), Quaternion.IDENTITY.slerp(low, cloth[1]))
 
 

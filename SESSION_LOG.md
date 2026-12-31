@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-31 — The fallen, their weapons, and hands in the opening (work in progress)
+
+Checkpoint on `t3/fix-the-fallen-guard-floating-sword`. Bodies, dropped weapons, scabbards and the search are done and looked at in Metal; the grips in `game/sets/hands.gd` are written and still to be looked at.
+
 ## 2026-12-31 — Stage 4 Perf Worker 1: Desktop Metal, Cutscenes, Shaders, World Load & PSO Compilation
 
 Optimized the Desktop Metal photoreal cutscene pipeline, Track B lens dissolve & night face fill, world load/travel/rebuild caching, and Metal PSO (`MTLCompilerService`) startup compilation on `perf/stage4-desktop-cutscenes` from `8c99c47` with **zero visual quality loss** (verified across 7 BEFORE vs AFTER Metal frames).
