@@ -93,7 +93,7 @@ func arm(bow: bool, chief: bool, elite := false) -> void:
 	ranged = bow
 	captain = chief
 	grit = full_grit()
-	title = "Inner-Court Master" if master else "Captain of the watch" if chief else ("Crossbowman" if bow else "Watchman")
+	title = "Inner-Court Master" if master else "Guard captain" if chief else ("Crossbowman" if bow else "Guard")
 	person.hold("crossbow" if bow else ("sword" if chief else "spear"))
 
 

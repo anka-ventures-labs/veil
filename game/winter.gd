@@ -20,7 +20,7 @@ func _init(of: Node3D) -> void:
 			row.lines = [[0, "The kitchen sent the tea back. You left it on the steps."],
 				[1, "He sent us out. Said the sound of my breathing kept him awake."],
 				[0, "Then let the servant take it in. Grey coat, through the middle. No need to wake the captain."]]
-			row.gives = ["fact zhao.ill", "note The watch will let a servant through the palace gate."]
+			row.gives = ["fact zhao.ill", "note The guards will let a servant through the palace gate."]
 	# It is possible to come to the city before the Emperor does.
 	# The winter court brings its papers with it.
 	for id: String in ["granary_count", "clan_letters", "physician_note"]:

@@ -15,7 +15,7 @@ const ROUNDS := [
 	["brawl", "Market brawl", "Unarmed", "Four townsmen", "Hold a direction as you strike to change targets. After three hits you can cross a wider gap."],
 	["patrol", "Street patrol", "Armed", "Four guards", "Step past a point, close the distance and strike. The captain carries a sword."],
 	["surround", "Surrounded", "Armed", "Six guards", "A guard at either shoulder and four more on the way. Counter the first man and look to the other side."],
-	["pressure", "Palace watch", "Armed", "Sixteen guards", "Six guards close in. As they fall, fresh pairs take their place. Save room to dodge the heavy blows."],
+	["pressure", "Palace guards", "Armed", "Sixteen guards", "Six guards close in. As they fall, fresh pairs take their place. Save room to dodge the heavy blows."],
 ]
 
 ## How the page is laid out: the two that are no rooms side by side on top, and

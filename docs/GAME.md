@@ -211,7 +211,7 @@ frames.
   the barracks on foot and lasts 100 s of quiet. A second ward, the palace or
   the barracks makes it the whole city, 260 s. Nobody hunting the player within
   16 m turns away to run.
-- **Who carries what.** Most of the watch fights hand to hand. A crossbow goes
+- **Who carries what.** Most of the guards fight hand to hand. A crossbow goes
   to one in three of those who stand higher than 3.5 m, one in six of the posts
   on the ground, the third man of a round, the second of two on a wall, and one
   in five of those called out (`BOWS_UP`, `BOWS_BELOW`, `_beat`, `_turn_out`).
@@ -281,7 +281,7 @@ at 1280 by 720, without a window:
 `big` is the worst case for room: largest text, everything known, gamepad.
 
 Measured in the greybox, headless, on a busy M2: 1.4 to 1.6 ms a frame on
-average with 61 to 66 of the watch and 58 townspeople, against a budget of
+average with 61 to 66 guards and 58 townspeople, against a budget of
 4 ms. The worst single frames took 8 to 22 ms. Why has not been traced.
 
 ## Hands
@@ -471,7 +471,7 @@ laid over Atum World's data sheets.
 - **Seen.** `shows()` is the distance in metres at which somebody sees that he is
   armed: 0 with empty hands, INF with the rifle, 9 with the pistol lowered, 25 aimed.
 - **Heard.** The rifle through `watch.shot` and `crowd.shot`. The pistol at 18 m, half
-  that through a wall. Its first round in the body only staggers one of the watch.
+  that through a wall. Its first round in the body only staggers a guard.
 - **Pictures** without a graphics card: `tests/arms_views.gd`.
 
 ## Where a mission goes on

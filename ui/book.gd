@@ -11,7 +11,7 @@ var field: RefCounted
 const SIZE_OF := {"shop_a": [10.5, 8], "shop_b": [10.5, 9], "shop_c": [17, 10], "shop_d": [5, 9], "house_main": [11, 7.5], "house_wing": [9, 5], "house_gate": [4, 4],
 	"house_poor": [8, 5]}
 ## What stands where, in plain words, for the search.
-const PLACES := [["The Tians' farm", "farm_house"], ["The well at the farm", "farm_well"], ["Broken shrine", "hermitage"], ["Stone Ford", "hamlet"], ["Levy post", "levy_post"], ["Ferry", "ferry"], ["Roadside shrine", "roadside_shrine"], ["Graves", "graves"],
+const PLACES := [["The Tians' farm", "farm_house"], ["The well at the farm", "farm_well"], ["Broken shrine", "hermitage"], ["Stone Ford", "hamlet"], ["Tax post", "levy_post"], ["Ferry", "ferry"], ["Roadside shrine", "roadside_shrine"], ["Graves", "graves"],
 	["Magistrate's hall", "yamen_hall"], ["Magistrate's gate", "yamen_gate"], ["Jin Luo's mansion", "mansion"], ["Middle salt store", "salt_store_111"], ["West salt store", "salt_store_90"], ["East salt store", "salt_store_132"],
 	["Archive library", "library"], ["Archive gate", "archive_gate"], ["Lin Yue's house", "censor_house"], ["Pond pavilion", "pond_pavilion"], ["Command hall", "command_hall"], ["Armoury", "armoury"], ["Barracks gate", "barracks_gate"],
 	["Temple hall", "temple_hall"], ["Temple gate", "temple_gate"], ["Temple hospital", "hospice_1"], ["Last sickroom", "hospice_3"], ["Great bell", "bell"], ["Gardener's house", "gardener"], ["Throne hall", "throne"], ["The Emperor's rooms", "residence"], ["Palace, west side hall", "palace_side_001"],
@@ -1171,7 +1171,7 @@ func _marks(c: Rect2, scale_ := -1.0, orig := Vector2.ZERO) -> void:
 			var q := Vector2(orig.x + at_.x * scale_, orig.y + at_.z * scale_)
 			if inner.has_point(q):
 				draw_circle(q, 3, JADE)
-				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Levy post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
+				var label: String = {"farm_house": "The Tians", "hermitage": "Mountain hideout" if state.base >= 0 else "The broken shrine", "hamlet": "Stone Ford", "levy_post": "Tax post", "ferry": "Ferry", "roadside_shrine": "Roadside shrine", "graves": "Graves"}[id]
 				_name(5.0, q, label, 12, PAPER, SANS, 8.0)
 	var entered_city := _services_known()
 	var service_spots: Array = [
@@ -1647,7 +1647,7 @@ func _person(person: Dictionary, o: Vector2, wide: float) -> void:
 	var relation: String = r.word(id).capitalize()
 	var role: String = {"trader": "Trader", "merchant": "Merchant", "monk": "Monk", "farmer": "Farmer", "guard_captain": "Captain", "servant": "Servant", "vega": "Squad medic", "pike": "Squadmate"}.get(person.role, "")
 	y += passage(Vector2(x, y), (role + "   ·   " if role else "") + relation, w, 21, GOLD, BOLD) + 12
-	txt(Vector2(x, y + 18), "Regard   %+d" % n, 17, MUTE, BOLD)
+	txt(Vector2(x, y + 18), "Trust   %+d" % n, 17, MUTE, BOLD)
 	y += 36
 	var bar := Rect2(x, y, w, 12)
 	draw_rect(bar, Color("36454a"))
