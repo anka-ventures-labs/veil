@@ -1,24 +1,38 @@
 #!/usr/bin/env python3
-"""Convert and install real voice recordings for the opening and Act V cutscenes.
+# /// script
+# requires-python = ">=3.11,<3.14"
+# dependencies = ["pocketsphinx==5.1.1", "numpy", "soundfile"]
+# ///
+"""Installs the recorded voices of the opening and of Act V, and cuts the scenes to them.
 
-Reads spoken line IDs from game/story/cutscenes.json (storm, found, wake,
-last_carrier, five_seconds) and game/story/endings.json (end_weather_home,
-end_weather_stay), converts matching .wav/.mp3/.m4a files from an input folder
-into 32 kHz Ogg Vorbis (-18 LUFS) inside game/sets/lines/, updates shot
-durations in place (without re-serialising unrelated scenes) and 30 fps
-lip-sync tracks in game/story/performances.json, and reports what is installed
-or missing.
+    uv run tools/install_opening_voices.py FOLDER            every line there is in FOLDER
+    uv run tools/install_opening_voices.py FOLDER ears why   these lines alone
+    python3 tools/install_opening_voices.py --check [FOLDER] what is installed and what is missing
+    uv run tools/install_opening_voices.py --report          how well each installed line is timed
 
-Usage:
-    python3 tools/install_opening_voices.py --check [recordings_dir]
-    python3 tools/install_opening_voices.py recordings_dir
+`uv` (brew install uv) fetches what it needs by itself; ffmpeg has to be there.
+FOLDER holds <line id>.wav, .mp3 or .m4a. The ids, words and directions are in
+docs/OPENING_VOICE_SHEET.md; the words themselves come from
+game/story/cutscenes.json and endings.json. For every line it
+
+ 1. lays the sounds of the known words along the recording (tools/mouths.py),
+ 2. cuts away the silence round it and shortens pauses that are too long (PAUSE),
+ 3. sets the loudness and writes game/sets/lines/<id>.ogg, dry: the truck, the
+    room and the radio are made in the game (game/sets/speech.gd),
+ 4. writes how the mouth moves into game/story/performances.json,
+ 5. sets the length of the shot, and whatever in it belongs to a word, from CUT
+    below. A judgement about a cut is written there, so that it is still there
+    after the next recording.
+
+Nothing else in the JSON files is touched; they keep their layout.
+Rhubarb Lip Sync 1.14 was tried on all 72 lines and kept only as a second opinion:
+it guesses the sounds instead of being told them, and closes the lips more than
+60 ms away from where the voice stops at 41 of the 101 m, b and p.
 """
 import argparse
 import json
-import math
 import re
 import shutil
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -34,264 +48,367 @@ VOICE_SCENES = (
     ("act5", ENDINGS_PATH, ("end_weather_home", "end_weather_stay")),
 )
 AUDIO_EXTS = (".wav", ".mp3", ".m4a")
-TARGET_LUFS = -18.0
-DEFAULT_TAIL = 0.35
-MIN_SPEECH_SEC = 1.60
+LOUD = -18.0            # LUFS
+HEAD, TAIL = 0.06, 0.14  # what is left of the silence before and after
+PAUSE = 0.80            # the longest silence inside a line
+
+## How each shot is cut to its line, in seconds:
+##   lead   from the cut to the first sound          (as it is in the JSON, if not here)
+##   tail   from the last sound to the next cut; less than 0, and the last sound
+##          hangs over the cut
+##   at     what comes with a word: {what: [word, which one, seconds after it begins]}, where what is
+##          "insert" (the other camera), "back" (from it to the speaker) or a sound;
+##          "end" is the end of the line
+##   pause  the longest silence inside this one
+CUT = {
+    # The banter: they know each other, and answer before the other is quite done.
+    "ears": {"lead": .60, "tail": .22, "at": {"insert": ["with", 0, -.03]}},
+    "chopper": {"lead": .16, "tail": -.05},
+    "call": {"lead": .10, "tail": .24},
+    "fridge": {"lead": .16, "tail": .38, "pause": .70},
+    "why": {"lead": .16, "tail": .45},
+    "cake": {"lead": .32, "tail": .55, "at": {"insert": ["my", 0, -.02]}},
+    "four": {"lead": .30, "tail": .50},
+    "candles": {"lead": .30, "tail": .75},
+    "pliers": {"lead": .20, "tail": .06},
+    "house_key": {"lead": .16, "tail": -.05},
+    "jammed": {"lead": .12, "tail": .45, "at": {"insert": ["guess", 0, -.06]}},
+    # It turns serious.
+    "clock": {"lead": .22, "tail": .30},
+    "wall": {"lead": .50, "tail": .55},
+    "desert": {"lead": .14, "tail": .10, "at": {"insert": ["that", 0, -.08]}},
+    "third": {"lead": .12, "tail": .75, "at": {"insert": ["behind", 0, -.04]}},
+    "two": {"lead": .30, "tail": .42, "at": {"radio": ["end", 0, .10]}},
+    "gps": {"lead": .28, "tail": .30, "at": {"insert": ["signal", 0, -.04]}},
+    "line": {"lead": .12, "tail": .12},
+    "ends": {"lead": .10, "tail": .06, "at": {"insert": ["the", 0, -.05]}},
+    # He shouts, and the man at the wheel stands on it.
+    "brake": {"lead": .06, "tail": .95, "at": {"halt": ["brake", 0, .30]}},
+    "net": {"lead": .34, "tail": .30},
+    "signal": {"lead": .20, "tail": .35},
+    "eli": {"lead": .16, "tail": .42, "at": {"crossing": ["hand", 0, -.12]}},
+    "danny": {"lead": .55, "tail": .55},
+    # In the field.
+    "father": {"lead": .14, "tail": .22},
+    "feel": {"lead": .95, "tail": .40, "at": {"insert": ["what", 0, -.05]}},
+    # Slow old people: while they talk we see what they talk about, or who hears it.
+    "cloth": {"lead": .30, "tail": .35, "at": {"insert": ["look", 0, -.06], "back": ["no", 0, -.10]}},
+    "wrist_light": {"lead": .25, "tail": .55, "at": {"insert": ["and", 0, -.12]}},
+    "watch_fear": {"lead": .22, "tail": .40, "at": {"insert": ["if", 0, -.25], "back": ["we're", 0, -.20]}},
+    "brother": {"lead": .16, "tail": .70, "pause": 1.05},
+    "lift": {"lead": .45, "tail": .25},
+    "no": {"lead": .28, "tail": .25},
+    "cart": {"lead": .28, "tail": 1.0},
+    # In the house.
+    "easy": {"lead": .14, "tail": .35, "at": {"insert": ["you'll", 0, -.06]}},
+    "home": {"lead": .30, "tail": .35},
+    "understand": {"lead": .25, "tail": .35},
+    "mother": {"lead": .45, "tail": .35},
+    "five": {"lead": .22, "tail": .40},
+    "found": {"lead": .55, "tail": .70},
+    "other": {"lead": .30, "tail": .60},
+    "walk": {"lead": .50, "tail": .60},
+    "clothes": {"lead": .25, "tail": .35, "at": {"insert": ["your", 0, -.20], "back": ["and", 0, -.10]}},
+    "gear_hidden": {"lead": .25, "tail": .35, "at": {"insert": ["and", 0, -.04], "back": ["what", 0, -.25]}},
+    "watch": {"lead": .30, "tail": .50, "at": {"insert": ["if", 0, -.06]}},
+    "name": {"lead": .25, "tail": .40},
+    "name2": {"lead": .45, "tail": .45},
+    "breakfast": {"lead": .30, "tail": 1.15, "at": {"insert": ["eat", 0, -.06]}},
+    # On the radio there is always a moment before the answer.
+    "ford_grace": {"lead": .45, "tail": 1.0},
+    "ford_cake": {"lead": .15, "tail": .60},
+    "ford_captain": {"lead": .45, "tail": .95},
+    "ford_heard": {"lead": .25, "tail": .55, "pause": .60},
+    "ford_mountain": {"lead": .72, "tail": .45},
+    "ford_city": {"lead": .30, "tail": .75},
+    "ford_five": {"lead": .25, "tail": .55},
+    "ford_sight": {"lead": .45, "tail": .60},
+    "ford_farm": {"lead": .45, "tail": .60},
+    "ford_figure": {"lead": .25, "tail": .75},
+    "ford_here": {"lead": .50, "tail": 1.0},
+    "ford_see": {"lead": .40, "tail": .95},
+    "ford_follow": {"lead": .30, "tail": 1.10},
+    "home_check_in": {"lead": .14, "tail": .35, "at": {"insert": ["are", 0, -.05]}},
+    "home_elapsed": {"lead": .40, "tail": .55},
+    "home_minutes": {"lead": .30, "tail": .45, "at": {"insert": ["i", 0, -.04]}},
+    "home_missing": {"lead": .30, "tail": .60},
+    "home_buried": {"lead": .70, "tail": .90},
+    "home_ford": {"lead": .40, "tail": .75},
+    "home_promise": {"lead": .60, "tail": .95},
+    "home_visit": {"lead": .45, "tail": .85},
+    "ford_found": {"lead": .64, "tail": .75, "pause": .70},
+    "ford_girl": {"lead": .25, "tail": .75},
+    "ford_stay": {"lead": .40, "tail": .85},
+    "ford_out": {"lead": .40, "tail": .95},
+}
+
+## How hard the mouth works: a shout opens wide, a tired man hardly moves it.
+EFFORT = {
+    "brake": 1.55, "danny": 1.45, "father": 1.40, "ends": 1.35, "line": 1.20, "third": 1.15, "desert": 1.10,
+    "two": 1.10, "eli": .90, "candles": .92, "feel": .95, "wrist_light": .90, "mother": .88, "other": .92,
+    "name2": .88, "home_elapsed": .85, "home_buried": .85, "home_ford": .90, "home_promise": .88, "home_visit": .82,
+    "ford_mountain": .90, "ford_city": .88, "ford_captain": .88, "ford_here": .85, "ford_stay": .88, "ford_out": .90,
+}
+## dB over or under the rest.
+LEVEL = {"brake": 2.0, "danny": 1.5, "ends": 1.5, "father": 1.0, "line": 1.0,
+         "home_visit": -1.0, "home_buried": -1.0, "ford_captain": -1.0}
 
 
 def load_voice_lines() -> tuple[list[dict], list[str]]:
-    cache = {
-        CUTSCENES_PATH: json.loads(CUTSCENES_PATH.read_text(encoding="utf-8")),
-        ENDINGS_PATH: json.loads(ENDINGS_PATH.read_text(encoding="utf-8")),
-    }
-    rows = []
-    scene_order = []
+    books = {p: json.loads(p.read_text(encoding="utf-8")) for p in (CUTSCENES_PATH, ENDINGS_PATH)}
+    rows, scenes_in_order = [], []
     for group, path, scenes in VOICE_SCENES:
-        book = cache[path]
         for scene in scenes:
-            scene_order.append(scene)
-            for idx, shot in enumerate(book[scene]["shots"]):
-                vid = shot.get("voice")
-                if not vid:
-                    continue
-                speaker, text = shot["says"][0]
-                rows.append({
-                    "group": group,
-                    "path": path,
-                    "scene": scene,
-                    "shot_index": idx,
-                    "beat": shot.get("beat", vid),
-                    "id": vid,
-                    "speaker": speaker,
-                    "text": text,
-                    "lead": float(shot.get("lead", 0.14)),
-                    "time": float(shot["time"]),
-                    "shot": shot,
-                })
-    return rows, scene_order
+            scenes_in_order.append(scene)
+            for shot in books[path][scene]["shots"]:
+                if shot.get("voice"):
+                    speaker, text = shot["says"][0]
+                    rows.append({"group": group, "path": path, "scene": scene, "id": shot["voice"],
+                                 "beat": shot.get("beat", shot["voice"]), "speaker": speaker, "text": text, "shot": shot})
+    return rows, scenes_in_order
 
 
 def find_recordings(folder: Path) -> dict[str, Path]:
     found = {}
     for p in sorted(folder.iterdir()):
-        if not p.is_file():
-            continue
-        if p.suffix.lower() in AUDIO_EXTS and p.stem not in found:
-            found[p.stem] = p
+        # An exFAT disk keeps a ._twin of every file.
+        if p.is_file() and p.suffix.lower() in AUDIO_EXTS and not p.name.startswith("._"):
+            found.setdefault(p.stem, p)
     return found
 
 
-def probe_duration(path: Path) -> float:
-    out = subprocess.check_output(
-        [
-            "ffprobe", "-v", "error",
-            "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            str(path),
-        ],
-        text=True,
-    ).strip()
-    return float(out)
+# --------------------------------------------------------------- one recording
+
+def decode(path: Path, rate: int, filters: str = "") -> bytes:
+    return subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path), *(["-af", filters] if filters else []),
+                                    "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"])
 
 
-def _vorbis_codec_args() -> list[str]:
-    out = subprocess.check_output(
-        ["ffmpeg", "-hide_banner", "-encoders"],
-        text=True,
-        stderr=subprocess.DEVNULL,
-    )
-    if "libvorbis" in out:
-        return ["-ac", "1", "-ar", "32000", "-c:a", "libvorbis", "-q:a", "4"]
-    return ["-ac", "2", "-ar", "32000", "-c:a", "vorbis", "-strict", "-2", "-b:a", "96k"]
+def loudness(samples, rate: int) -> float:
+    """Integrated loudness by EBU R 128, as ffmpeg measures it."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
+                          # Short shouts are shorter than one block of the measure.
+                          "-af", "apad=pad_dur=0.4,ebur128", "-f", "null", "-"], input=samples, capture_output=True).stderr.decode()
+    return float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", out)[-1])
 
 
-def convert_to_ogg(src: Path, dst: Path) -> float:
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(src),
-        "-af", f"loudnorm=I={TARGET_LUFS}:TP=-1.5:LRA=7",
-        *_vorbis_codec_args(),
-        str(dst),
-    ]
-    subprocess.run(cmd, check=True)
-    return probe_duration(dst)
+def install(row: dict, src: Path) -> list:
+    """Writes the .ogg and gives back its track."""
+    import numpy as np
+    import soundfile
+    import mouths
+    rate = 32000
+    pcm16 = decode(src, mouths.RATE)
+    loud, high = mouths.bands(pcm16)
+    said = mouths.sounds(pcm16, row["text"])
+    mouths.shut(said, high)
+    said = mouths.noises(said, loud, high)
+    voice = [s for s in said if s["p"]]
+    on, off = mouths.limits(said, loud)
+    cut = CUT.get(row["id"], {})
+    # The pieces that stay: from a little before the voice to a little after, less what is too long of a pause.
+    longest = cut.get("pause", PAUSE)
+    seconds = len(pcm16) / 2 / mouths.RATE
+    keep, a = [], max(0.0, on - HEAD)
+    for s in said:
+        if not s["p"] and s["a"] > on and s["b"] < off and s["b"] - s["a"] > longest + .05:
+            keep.append((a, s["a"] + longest * .6))
+            a = s["b"] - longest * .4
+    keep.append((a, min(seconds, off + TAIL)))
+    sound = np.frombuffer(decode(src, rate), dtype="<i2").astype(np.float32) / 32768.0
+    out = np.zeros(0, np.float32)
+    soft = int(.012 * rate)
+    for a, b in keep:
+        piece = sound[int(a * rate):int(b * rate)].copy()
+        ramp = np.linspace(0, 1, soft, dtype=np.float32)
+        piece[:soft] *= ramp
+        piece[-soft:] *= ramp[::-1]
+        if len(out):
+            out[-soft:] += piece[:soft]
+            piece = piece[soft:]
+        out = np.concatenate([out, piece])
+    fade = min(len(out), int(.08 * rate))
+    out[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32) ** 2
+    whole = (np.clip(out, -1, 1) * 32767).astype("<i2").tobytes()
+    out *= 10 ** ((LOUD + LEVEL.get(row["id"], 0.0) - loudness(whole, rate)) / 20)
+    # Rounded at the top instead of clipped.
+    top = .80
+    over = np.abs(out) > top
+    out[over] = np.sign(out[over]) * (top + (.94 - top) * np.tanh((np.abs(out[over]) - top) / (.94 - top)))
+    LINES_DIR.mkdir(parents=True, exist_ok=True)
+    with soundfile.SoundFile(str(LINES_DIR / f"{row['id']}.ogg"), "w", rate, 1, format="OGG", subtype="VORBIS",
+                             compression_level=.55) as f:
+        # In pieces: libsndfile's Vorbis writer overflows its stack on a long one.
+        for i in range(0, len(out), 4096):
+            f.write(out[i:i + 4096])
+
+    def moved(t: float) -> float:
+        gone = 0.0
+        for i, (a, b) in enumerate(keep):
+            if t <= b or i == len(keep) - 1:
+                return max(0.0, max(t, a) - a + gone)
+            gone += b - a - soft / rate
+        return gone
+    for s in said:
+        s["a"], s["b"] = moved(s["a"]), moved(s["b"])
+    said = [s for s in said if s["b"] > s["a"]]
+    pcm16 = decode(LINES_DIR / f"{row['id']}.ogg", mouths.RATE)
+    return mouths.perform(said, len(out) / rate, mouths.bands(pcm16)[0], EFFORT.get(row["id"], 1.0))
 
 
-def extract_lipsync(ogg_path: Path, dur: float) -> list:
-    """Compute a 30 fps [duration, jaw, round] envelope from real voice audio."""
-    rate = 3000
-    raw = subprocess.check_output(
-        [
-            "ffmpeg", "-v", "error", "-i", str(ogg_path),
-            "-ac", "1", "-ar", str(rate), "-f", "s16le", "-",
-        ]
-    )
-    samples = struct.unpack(f"<{len(raw) // 2}h", raw) if raw else ()
-    frames = max(6, round(dur * 30.0))
-    step = rate // 30
-    rms = []
-    for i in range(frames):
-        chunk = samples[i * step:(i + 1) * step]
-        if not chunk:
-            rms.append(0.0)
-        else:
-            rms.append(math.sqrt(sum(s * s for s in chunk) / len(chunk)) / 32768.0)
-    peak = max(rms) if rms else 0.0
-    if peak < 1e-5:
-        return [round(dur, 3), [0] * frames, [0] * frames]
-    jaw = [min(96, int(round((v / peak) ** 0.7 * 92.0))) for v in rms]
-    rnd = [min(70, int(round(j * 0.45))) for j in jaw]
-    return [round(dur, 3), jaw, rnd]
+# --------------------------------------------------------------- the story files
 
-
-def _update_shot_time_in_place(path: Path, voice_id: str, new_time: float, new_insert_at: float | None) -> None:
-    """Edit only the target shot's time (and optional insert.at) in place."""
+def _edit_shot(path: Path, voice: str, change) -> None:
+    """Changes the text of one shot in place. Every scene is one line of the file."""
     raw = path.read_text(encoding="utf-8")
-    token = f'"voice":"{voice_id}"'
-    pos = raw.find(token)
-    if pos < 0:
-        raise ValueError(f"{voice_id} not found in {path}")
-    # Find enclosing shot object boundaries on the same line.
-    line_start = raw.rfind("\n", 0, pos) + 1
-    line_end = raw.find("\n", pos)
-    if line_end < 0:
-        line_end = len(raw)
-    line = raw[line_start:line_end]
-    rel = pos - line_start
-    depth = 0
-    shot_start = rel
-    while shot_start > 0:
-        ch = line[shot_start]
-        if ch == "}":
-            depth += 1
-        elif ch == "{":
-            if depth == 0:
-                break
-            depth -= 1
-        shot_start -= 1
-    depth = 0
-    shot_end = rel
-    while shot_end < len(line):
-        ch = line[shot_end]
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            if depth == 0:
-                shot_end += 1
-                break
-            depth -= 1
-        shot_end += 1
-    shot_str = line[shot_start:shot_end]
-    updated, count = re.subn(r'"time":[0-9.]+', f'"time":{new_time}', shot_str, count=1)
-    if count != 1:
-        raise ValueError(f"could not update time for {voice_id} in {path}")
-    if new_insert_at is not None:
-        updated, _ = re.subn(r'("insert":\{"at":)[0-9.]+', rf'\g<1>{new_insert_at}', updated, count=1)
-    new_raw = raw[:line_start] + line[:shot_start] + updated + line[shot_end:] + raw[line_end:]
-    json.loads(new_raw)
-    path.write_text(new_raw, encoding="utf-8")
+    pos = raw.index(f'"voice":"{voice}"')
+    start, depth = pos, 0
+    while raw[start] != "{" or depth:
+        depth += {"}": 1, "{": -1}.get(raw[start], 0)
+        start -= 1
+    end, depth = pos, 0
+    while raw[end] != "}" or depth:
+        depth += {"{": 1, "}": -1}.get(raw[end], 0)
+        end += 1
+    new = raw[:start] + change(raw[start:end + 1]) + raw[end + 1:]
+    json.loads(new)
+    path.write_text(new, encoding="utf-8")
 
 
-def _update_performance_in_place(voice_id: str, track: list) -> None:
-    raw = PERFORMANCES_PATH.read_text(encoding="utf-8")
-    track_json = json.dumps(track, separators=(",", ":"))
-    pat = re.compile(r'"' + re.escape(voice_id) + r'":\[[0-9.]+,\[[0-9,]+\],\[[0-9,]+\]\]')
-    new_raw, count = pat.subn(f'"{voice_id}":{track_json}', raw, count=1)
-    if count != 1:
-        new_raw = raw[:-1] + f',"{voice_id}":{track_json}}}'
-    json.loads(new_raw)
-    PERFORMANCES_PATH.write_text(new_raw, encoding="utf-8")
+def _number(v: float) -> str:
+    return json.dumps(round(v, 3))
+
+
+def cut_shot(row: dict, track: list) -> tuple[float, float]:
+    """Sets the shot to its line. Gives back its length before and after."""
+    marks, rule = track[-1], CUT.get(row["id"], {})
+    shot = row["shot"]
+    # `lead` in the file is when the sound file starts; there is HEAD of silence in it.
+    lead = rule["lead"] - marks["on"] if "lead" in rule else float(shot.get("lead", .14))
+    lead = max(0.0, lead)
+    long = lead + marks["off"] + rule.get("tail", .30)
+    at = {}
+    for what, (word, nth, after) in rule.get("at", {}).items():
+        at[what] = lead + after + (marks["said"] if word == "end" else [w[1] for w in marks["words"] if w[0] == word][nth])
+
+    def change(text: str) -> str:
+        text, n = re.subn(r'"time":[0-9.]+', f'"time":{_number(long)}', text, count=1)
+        assert n == 1, row["id"]
+        text, n = re.subn(r'"lead":[0-9.]+', f'"lead":{_number(lead)}', text, count=1)
+        assert n == 1, row["id"]
+        for what, t in at.items():
+            if what == "back":
+                text, n = re.subn(r'("insert":\{"at":[0-9.]+,"to":)[0-9.]+', lambda m: m.group(1) + _number(t), text, count=1)
+            elif what == "insert":
+                text, n = re.subn(r'("insert":\{"at":)[0-9.]+', lambda m: m.group(1) + _number(t), text, count=1)
+            else:
+                # The last one of that name: a radio clicks before and after.
+                found = [m for m in re.finditer(r'\[([0-9.]+)(,"%s")' % what, text)]
+                n = len(found)
+                if n:
+                    m = found[-1]
+                    text = text[:m.start(1)] + _number(t) + text[m.end(1):]
+            assert n, (row["id"], what)
+        return text
+    _edit_shot(row["path"], row["id"], change)
+    return float(shot["time"]), long
+
+
+def write_tracks(tracks: dict) -> None:
+    """One line of the file per spoken line."""
+    book = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8")) | tracks
+    text = ",\n".join(json.dumps(k) + ":" + json.dumps(v, separators=(",", ":"), ensure_ascii=False) for k, v in book.items())
+    PERFORMANCES_PATH.write_text("{" + text + "}\n", encoding="utf-8")
+
+
+# --------------------------------------------------------------- what is asked
+
+def check(rows, scenes, folder) -> int:
+    sources = find_recordings(folder) if folder else {}
+    here = lambda r: (LINES_DIR / f"{r['id']}.ogg").is_file()
+    print(f"Voice lines: {len(rows)} total (opening: {sum(r['group'] == 'opening' for r in rows)}, "
+          f"Act V: {sum(r['group'] == 'act5' for r in rows)})")
+    print(f"  Installed in game/sets/lines/: {sum(map(here, rows))}/{len(rows)}")
+    if folder:
+        print(f"  Ready in {folder}: {sum(r['id'] in sources for r in rows)}/{len(rows)}")
+    missing = [r for r in rows if not here(r) and r["id"] not in sources]
+    print(f"  Missing: {len(missing)}")
+    for scene in scenes:
+        ids = [r["id"] for r in missing if r["scene"] == scene]
+        if ids:
+            print(f"    {scene} ({len(ids)}): {', '.join(ids)}")
+    strange = sorted(set(sources) - {r["id"] for r in rows})
+    if strange:
+        print(f"  Belong to no line: {', '.join(strange)}")
+    return 0
+
+
+def report(rows) -> int:
+    import mouths
+    for r in rows:
+        ogg = LINES_DIR / f"{r['id']}.ogg"
+        if not ogg.is_file():
+            continue
+        track = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8"))[r["id"]]
+        loud, high = mouths.bands(decode(ogg, mouths.RATE))
+        first, last = mouths.edges(loud)
+        m = track[-1]
+        falls = [mouths.fall(high, a, b) for a, b in m["shut"]]
+        print(f"{r['id']:14s} sound {first:.2f}-{last:.2f}  mouth {m['on']:.2f}-{m['off']:.2f}  "
+              f"shut {len(falls)}  sound falls by {' '.join(f'{f:.0f}' for f in falls)} dB")
+    return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Install or check real voice recordings (opening + Act V) for Veil of the Mandate."
-    )
-    parser.add_argument(
-        "folder", nargs="?", type=Path,
-        help="Folder containing <line_id>.wav/.mp3/.m4a recordings.",
-    )
-    parser.add_argument(
-        "--check", action="store_true",
-        help="Check installed and available recordings without modifying files.",
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", nargs="?", type=Path)
+    parser.add_argument("only", nargs="*")
+    parser.add_argument("--check", action="store_true", help="say what is installed and change nothing")
+    parser.add_argument("--report", action="store_true", help="compare the installed sound with its tracks")
     args = parser.parse_args()
-
-    if not args.check and args.folder is None:
-        parser.error("provide a recordings folder, or use --check")
+    rows, scenes = load_voice_lines()
+    if args.report:
+        return report(rows)
+    if args.folder is None and not args.check:
+        parser.error("name the folder of the recordings, or use --check")
     if args.folder is not None and not args.folder.is_dir():
-        print(f"ERROR: folder not found: {args.folder}", file=sys.stderr)
+        print(f"There is no folder {args.folder}", file=sys.stderr)
         return 2
-
-    rows, scene_order = load_voice_lines()
-    expected_ids = {r["id"] for r in rows}
-    sources = find_recordings(args.folder) if args.folder else {}
-    unmatched = sorted(set(sources) - expected_ids)
-
     if args.check:
-        installed = [r for r in rows if (LINES_DIR / f"{r['id']}.ogg").is_file()]
-        ready = [r for r in rows if r["id"] in sources]
-        missing = [
-            r for r in rows
-            if not (LINES_DIR / f"{r['id']}.ogg").is_file() and r["id"] not in sources
-        ]
-        opening_n = sum(1 for r in rows if r["group"] == "opening")
-        act5_n = sum(1 for r in rows if r["group"] == "act5")
-        print(f"Voice lines: {len(rows)} total (opening: {opening_n}, Act V: {act5_n})")
-        print(f"  Installed in game/sets/lines/: {len(installed)}/{len(rows)}")
-        if args.folder:
-            print(f"  Ready in {args.folder}: {len(ready)}/{len(rows)}")
-        if missing:
-            print(f"  Missing ({len(missing)}):")
-            for scene in scene_order:
-                ids = [r["id"] for r in missing if r["scene"] == scene]
-                if ids:
-                    print(f"    {scene} ({len(ids)}): {', '.join(ids)}")
-        else:
-            print("  Missing: 0 (complete!)")
-        if unmatched:
-            print(f"  Unmatched files in {args.folder}: {', '.join(unmatched)}")
-        return 0
-
-    for tool in ("ffmpeg", "ffprobe"):
-        if shutil.which(tool) is None:
-            print(f"ERROR: {tool} not found on PATH", file=sys.stderr)
-            return 2
-
-    installed_now = []
+        return check(rows, scenes, args.folder)
+    if shutil.which("ffmpeg") is None:
+        print("ffmpeg is missing: brew install ffmpeg", file=sys.stderr)
+        return 2
+    import mouths
+    sources = find_recordings(args.folder)
+    wrong = set(args.only) - {r["id"] for r in rows}
+    if wrong:
+        print("No such line: " + ", ".join(sorted(wrong)), file=sys.stderr)
+        return 2
+    tracks, bad = {}, []
     for r in rows:
-        src = sources.get(r["id"])
-        if not src:
+        if r["id"] not in sources or args.only and r["id"] not in args.only:
             continue
-        dst = LINES_DIR / f"{r['id']}.ogg"
-        dur = convert_to_ogg(src, dst)
-        _update_performance_in_place(r["id"], extract_lipsync(dst, dur))
-        shot = r["shot"]
-        lead = float(shot.get("lead", 0.14))
-        new_time = round(max(lead + dur + DEFAULT_TAIL, lead + MIN_SPEECH_SEC + 0.2), 3)
-        for sfx in shot.get("sound", []):
-            new_time = max(new_time, round(float(sfx[0]) + 0.25, 3))
-        if r["beat"] == "cake":
-            new_time = max(new_time, 2.60)
-        new_insert_at = None
-        if "insert" in shot and r["beat"] != "cake":
-            ins = float(shot["insert"]["at"])
-            if ins >= new_time - 0.25:
-                new_insert_at = round(max(0.25, new_time * 0.52), 3)
-        _update_shot_time_in_place(r["path"], r["id"], new_time, new_insert_at)
-        installed_now.append((r["id"], dur, new_time))
-
+        try:
+            tracks[r["id"]] = install(r, sources[r["id"]])
+        except ValueError as e:
+            bad.append(f"{r['id']}: {e}")
+            continue
+        before, after = cut_shot(r, tracks[r["id"]])
+        m = tracks[r["id"]][-1]
+        print(f"  {r['id']:14s} speech {m['off'] - m['on']:5.2f} s   shot {before:5.2f} -> {after:5.2f} s")
+    # A line nobody has recorded yet moves its lips to its words all the same.
+    old = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8"))
+    for r in rows:
+        if r["id"] not in tracks and len(old.get(r["id"], [])) < 7:
+            long = float(old[r["id"]][0]) if r["id"] in old else max(1.6, len(r["text"]) / 15.0)
+            tracks[r["id"]] = mouths.perform(mouths.guess(r["text"], long), long, None, EFFORT.get(r["id"], 1.0))
+    write_tracks(tracks)
     missing = [r["id"] for r in rows if not (LINES_DIR / f"{r['id']}.ogg").is_file()]
-    print(f"Installed {len(installed_now)} recording(s) into game/sets/lines/.")
-    for vid, dur, new_time in installed_now:
-        print(f"  {vid}: {dur:.2f}s audio -> shot {new_time:.2f}s")
-    print(f"Still missing: {len(missing)}/{len(rows)}")
-    if missing:
-        print("  " + ", ".join(missing))
-    if unmatched:
-        print("Unmatched files ignored: " + ", ".join(unmatched))
-    return 0
+    print(f"Without a recording: {len(missing)} of {len(rows)} {' '.join(missing)}")
+    for b in bad:
+        print("NOT INSTALLED  " + b, file=sys.stderr)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

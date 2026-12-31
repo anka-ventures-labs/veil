@@ -1,5 +1,18 @@
 # Session log
 
+## 2026-12-31 — Mouths that form the words, and shots cut to the speech
+
+All 72 lines of `storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home` and `end_weather_stay` have their recordings (`game/sets/lines/*.ogg`), and the pictures are timed to them.
+
+- `tools/mouths.py`, `tools/install_opening_voices.py`: the known words are laid along each recording (PocketSphinx forced alignment, at install time only) and each m, b and p is moved to where the voice stops. Rhubarb Lip Sync was tried on every line first: it was more than 60 ms off at 41 of 101 closures. Lines are trimmed, shot lengths, leads and cutaways follow the words, and the judgements about cuts are kept in the `CUT` table there.
+- `game/story/performances.json`: five tracks at 60 a second (open, round, wide, press, tuck) and marks, in place of two at 30.
+- `game/sets/speech.gd` (new), shared by `first_light.gd` and `last_call.gd`: one clock. The mouth follows the sound that has left the loudspeaker, and picture and words catch up with it after a hitch. Breath before a line, blinks at the end of phrases, small nods on leaned words, listeners who look over and react late and little. Buses for cabin, room, field and radio; the engine and the wind give way under a voice.
+- `game/sets/lips.gd` (new): wide, pressed and tucked lips are worked out from any head when a scene is set up. No head was changed, and `people/v32/cast.gd` still wants its five shapes.
+- `game/cinema.gd`: an `insert` can go back to the speaker (`to`). Used in the slow lines of the old people.
+- Tests: `tests/game_lipsync.gd` (new, also on GitHub) holds each face against its sound; `tests/mouth_views.gd` draws the mouths; `tests/scene_film.gd` films a scene with its sound.
+
+Verified headless on the Mac mini: `lipsync` 470/0 over all 72 lines (closed on every m, b and p; mouth begins at most 34 ms and ends at most 30 ms from the sound; nobody else's mouth moves; together again after the picture has hung for 0.5 s), `first_light` 494/0, the opening runs 213 s with the act card, 9 s less than before.
+
 ## 2026-12-31 — Story files kept in their own layout
 
 `missions.json`, `confidences.json` and the border `gossip.json` had been written out again in another layout with the opening rewrite. They are back in the original one with the same content (compared as parsed data), so that the eleven changed texts can be read and merged.

@@ -1,4 +1,5 @@
 extends "res://tests/game_campaign.gd"
+const Lips:=preload("res://game/sets/lips.gd")
 ## Act V. Exercise the return, the two kinds of evidence, the gate and
 ## the decision in person. Late saves must keep their original steps.
 const FIVE := ["cold_tea","receipts","witnesses","night_tea","empty_granary","chair","first_cart","last_cup","owens_letter","seed_return","supper","weather"]
@@ -211,13 +212,13 @@ func _transmission() -> void:
 				heard[s.voice]=true
 				if ResourceLoader.exists(path):
 					var clip: AudioStream=load(path)
-					check(s.says.size()==1 and credits._speaker==s.says[0][0] and absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005 and absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"complete recording and performance "+s.voice)
+					check(s.says.size()==1 and credits.speech.now.tag==s.says[0][0] and absf(track[0]-clip.get_length())<.04 and s.lead+track[-1].off<=s.time+.005 and absf(track[1].size()/60.-track[0])<.04 and track[2].size()==track[1].size(),"complete recording and performance "+s.voice)
 				else:
-					check(not FileAccess.file_exists(path) and not credits.audio.playing,"silent speech "+str(s.voice))
-					check(s.says.size()==1 and credits._speaker==s.says[0][0] and float(track[0])>=1.59 and s.lead+float(track[0])<=s.time+.005 and absf(track[1].size()/30.-float(track[0]))<.04 and track[2].size()==track[1].size(),"readable silent performance "+str(s.voice))
+					check(not FileAccess.file_exists(path) and not credits.speech.now.sounding,"silent speech "+str(s.voice))
+					check(s.says.size()==1 and credits.speech.now.tag==s.says[0][0] and float(track[0])>=1.59 and s.lead+float(track[0])<=s.time+.005 and absf(track[1].size()/60.-float(track[0]))<.04 and track[2].size()==track[1].size(),"readable silent performance "+str(s.voice))
 			if c._cast.has("dolan") and c._cast.dolan.node.visible: quiet=false
 			if credits.person:
-				if credits._open>.01: moved=true
+				if Lips.gap(credits.person)>.1: moved=true
 				if credits._age>.54: hand=maxf(hand,credits.contact)
 		check(c.id.is_empty() and not c._call and quiet and game.page=="","the air clears after "+key,[initial,game.world.hour])
 		if key!="last_carrier" and DisplayServer.get_name()!="headless": check(hand<.052 and moved,"the mouth and handset move with Tang",hand)

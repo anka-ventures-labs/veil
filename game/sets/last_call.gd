@@ -4,9 +4,10 @@ extends Node3D
 ## is on the air. Don't turn Tang toward a hidden actor on the farm.
 const Props := preload("res://game/sets/props.gd")
 const Squad := preload("res://game/sets/squad.gd")
+const Speech := preload("res://game/sets/speech.gd")
+const Lips := preload("res://game/sets/lips.gd")
 var unit: Node
-var tracks: Dictionary
-var audio := AudioStreamPlayer.new()
+var speech := Speech.new()
 var air := AudioStreamPlayer.new()
 var person: Node3D
 var player: Node3D
@@ -14,34 +15,28 @@ var radio: Node3D
 var _green: MeshInstance3D
 var _red: MeshInstance3D
 var _old: Callable
-var _speaker := ""
-var _track: Array = []
-var _time := .0
-var _open := .0
-var _round := .0
 var _hold := .0
 var _age := .0
 var _shot: Dictionary
+var _last := .0
 var contact := 0.
 ## How far the upper lids stay down, and what an open jaw is allowed
 ## to do to the corners of the mouth.
 const LIDS := .3
 const LEVEL := -.22
-const SPEECH := .7
 
 
 func setup(c: Node) -> void:
 	unit = c
-	tracks = unit.game.story.read("performances")
-	add_child(audio)
+	add_child(speech)
+	speech.setup(unit, unit.book[unit.id], "Field")
 	add_child(air)
-	audio.bus = &"Voices"
-	audio.volume_db = -1.75
 	air.bus = &"World"
 	if unit._set: return
 	person = unit._cast.me.person
 	player = unit._cast.me.node
 	person.detail(0)
+	Lips.fit(person)
 	_old = person.perform
 	person.perform = _act
 	_handset()
@@ -85,55 +80,37 @@ func _led(tint: String) -> MeshInstance3D:
 
 
 func cut(shot: Dictionary) -> void:
-	audio.stop()
+	speech.cut(shot, not _shot.is_empty() and _last >= float(_shot.time) - .05)
 	_shot = shot
-	_speaker = ""
-	_track = []
 
 
+## Dolan is on the air: a narrow band and the hiss of it. Tang stands in the open.
 func say(who: String, line: String) -> float:
-	_speaker = who
-	_track = tracks.get(line, [])
-	_time = unit._time
-	if DisplayServer.get_name() != "headless":
-		var path := "res://game/sets/lines/%s.ogg" % line
-		if ResourceLoader.exists(path):
-			audio.stream = load(path)
-			audio.play()
-		elif FileAccess.file_exists(path):
-			audio.stream = AudioStreamOggVorbis.load_from_file(path)
-			audio.play()
-	var span: float = float(_track[0]) if _track.size() >= 1 else maxf(.2, float(_shot.get("time", 2.0)) - _time - .12)
-	return minf(float(_shot.get("time", span + _time + .12)) - _time - .08, span + .09)
+	var shown := speech.say(who, line, "Radio" if who == "dolan" else "")
+	return minf(float(_shot.get("time", 2.)) - unit._time - .03, shown)
+
+
+func beat(dt: float) -> void:
+	_last = unit._time
+	# The wind gives way to whoever speaks.
+	if air.playing: air.volume_db = move_toward(air.volume_db, -22.5 if speech.talking() else -18., (40. if speech.talking() else 10.) * dt)
 
 
 func _act(dt: float) -> void:
 	_age += dt
 	var p := person
-	var speaking: bool = not _track.is_empty() and unit._time >= _time and unit._time-_time < float(_track[0])
-	var tx: bool = speaking and _speaker == "me"
-	var bits := .0
-	var purse := .0
-	if tx:
-		var index := floori((unit._time-_time)*30.+.92)
-		if index>=0 and index<_track[1].size():
-			bits=.0081*_track[1][index]
-			purse=.0058*_track[2][index]
-	_open = lerpf(_open,bits,1.-exp(-39.*dt))
-	_round = lerpf(_round,purse,1.-exp(-29.*dt))
-	var hinge:=.119
+	var speaking := speech.speaker()
+	var tx := speaking == "me"
+	var said := speech.pose(p, "me", dt, 0., .9)
+	Speech.nod(p, said)
 	if p._v25_face:
-		hinge = p._v25_face.mesh.get_meta("hinge", .119)
-		p._v25_face.set_blend_shape_value(2,_open*SPEECH)
-		p._v25_face.set_blend_shape_value(4,_round)
 		# A tired man on a radio, not a startled one. The lids rest on the
 		# iris, the brow lets go, and the corners of the mouth stay level
 		# while the jaw does the talking.
 		var face: MeshInstance3D = p._v25_face
 		face.set_blend_shape_value(0,maxf(face.get_blend_shape_value(0),LIDS))
-		face.set_blend_shape_value(1,0.)
-		face.set_blend_shape_value(3,LEVEL*minf(1.,_open/.05))
-	p._bones.set_bone_pose_rotation(p._id.MJaw,Quaternion(Vector3.RIGHT,hinge*_open+.003))
+		face.set_blend_shape_value(1,.10*said.lean)
+		face.set_blend_shape_value(3,LEVEL*minf(1.,said.open/.08)*(1.-said.shut))
 	var b := player.global_basis.orthonormalized()
 	var lifted: float = _shot.get("lift",.96 if tx else .64)
 	if _shot.has("lower"): lifted *= 1.-smoothstep(.52,3.24,float(unit._time))
@@ -146,7 +123,7 @@ func _act(dt: float) -> void:
 	contact = Squad.hold(p,"R",at,axes.y)
 	radio.global_transform = Transform3D(axes, p._world()*p._hand("R").origin)
 	_red.visible = tx
-	_green.visible = speaking and not tx
+	_green.visible = speaking != "" and not tx
 	var eyes: Array = _shot.get("watch",[])
 	if eyes.size()==3: p.look_at_point(unit._frame*Vector3(eyes[0],eyes[1],eyes[2]))
 	elif _shot.get("check",false): p.look_at_point(at)
@@ -154,9 +131,10 @@ func _act(dt: float) -> void:
 
 
 func close() -> void:
-	audio.stop()
+	speech.close()
 	air.stop()
 	if is_instance_valid(person):
 		person.perform = _old
 		person.look_at_point(null)
+		Lips.undo(person)
 	hide()

@@ -15,6 +15,7 @@ extends Node3D
 ##          says: [[tag, words]], one after another   cue: [[second, name]]
 ##          time: seconds at least    fade: "in", "out" or "both"    text: words alone, over the picture
 ##          eyes: [[tag, tag]]  who looks at whom
+##          insert: {at, cam, to}  another camera from that second on, or until `to`
 ##          title: true, the name of the game on black               set: what the set is asked to show, see game/sets
 ## A scene with a `set` is played on one built for it, far above the city.
 ## The endings of missions are in endings.json: `ends` a mission, `when` it holds.
@@ -379,12 +380,19 @@ func _physics_process(dt: float) -> void:
 	if id == "" or game.page != "scene": return
 	var s: Dictionary = book[id].shots[_shot]
 	_time += dt
+	# Whoever speaks sets the time: after a hitch the picture, the mouth and the
+	# words below are where the voice is.
+	var slip := 0.0
+	if _prologue: slip = _prologue.speech.step(dt)
+	elif _call: slip = _call.speech.step(dt)
+	_time += slip
 	for tag: String in _cast: _walk(_cast[tag], dt)
 	_marks(s, "act", func(row: Array) -> void: _cast[row[1]].person.act(row[2]), true)
 	_marks(s, "pose", func(row: Array) -> void: _cast[row[1]].person.pose(row[2]), true)
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
-	_speak(s, dt)
+	_speak(s, dt + slip)
+	if _call: _call.beat(dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	if _prologue:
 		_marks(s,"sound",func(row:Array)->void:_prologue.effect(row),false)
@@ -496,10 +504,13 @@ func _aim(k: float) -> void:
 	if cam.is_empty(): return
 	if shot.has("insert"):
 		var second:float=shot.insert.at
+		# A look at what is spoken of can go back to the speaker: `to`.
+		var back:float=shot.insert.get("to",INF)
 		if _time<second: k=clampf(_time/second,0.,1.)
+		elif _time>=back: k=clampf(second/back+(1.-second/back)*(_time-back)/maxf(.01,_length(shot)-back),0.,1.)
 		else:
 			cam=shot.insert.cam
-			k=clampf((_time-second)/maxf(.01,_length(shot)-second),0.,1.)
+			k=clampf((_time-second)/maxf(.01,minf(back,_length(shot))-second),0.,1.)
 	var ease_ := k * k * (3.0 - 2.0 * k)
 	var from := _point(cam.from)
 	if cam.has("to"): from = from.lerp(_point(cam.to), ease_)

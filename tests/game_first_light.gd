@@ -54,12 +54,13 @@ func _takes(c:Node) -> void:
 				var path:String="res://game/sets/lines/%s.ogg"%str(s.voice)
 				if ResourceLoader.exists(path):
 					var clip:AudioStream=load(path)
-					check(absf(track[0]-clip.get_length())<.04 and s.lead+clip.get_length()<=s.time+.005,"complete recording "+s.voice)
+					# The last sound of the banter may hang over the cut by a few pictures.
+					check(absf(track[0]-clip.get_length())<.04 and s.lead+track[-1].off<=s.time+.09,"complete recording "+s.voice)
 				else:
 					check(not FileAccess.file_exists(path),"no synthetic speech file "+s.voice)
 					check(track[0]>=1.59 and s.lead+track[0]<=s.time+.005,"readable silent timing "+s.voice)
 					check(line_text.length()/float(track[0])<=17.5,"comfortable reading speed "+s.voice)
-				check(absf(track[1].size()/30.-track[0])<.04 and track[2].size()==track[1].size(),"animation tracks "+s.voice)
+				check(absf(track[1].size()/60.-track[0])<.04 and range(2,6).all(func(i):return track[i].size()==track[1].size()),"animation tracks "+s.voice)
 			if s.has("insert"):check(s.insert.at>.2 and s.insert.at<s.time-.2,"valid insert "+s.beat)
 			for effect:Array in s.get("sound",[]):
 				check(effect[0]<s.time and ResourceLoader.exists("res://game/sets/lines/%s.ogg"%effect[1]),"sound effect "+s.beat)
@@ -85,15 +86,16 @@ func _sample(c:Node) -> void:
 	if not s.get("title",false):
 		oldest=maxf(oldest,c._camera.global_position.distance_to(c._look))
 		longest=maxf(longest,absf(c._camera.global_basis.z.dot(c._camera.global_position.direction_to(c._look))+1.))
-	if a._speaker!="" and s.has("voice"):
+	var speaker:String=a.speech.speaker()
+	if speaker!="" and s.has("voice") and a.speech.now.age>.05:
 		if not heard.has(s.voice):
-			check(a._speaker==s.says[0][0] and c.words==s.says[0][1],"line "+s.voice)
+			check(speaker==s.says[0][0] and c.words==s.says[0][1],"line "+s.voice)
 			var voice_path:String="res://game/sets/lines/%s.ogg"%str(s.voice)
 			if not ResourceLoader.exists(voice_path) and not FileAccess.file_exists(voice_path):
-				check(not a._audio.playing,"silent speech "+s.voice)
+				check(not a.speech.now.sounding,"silent speech "+s.voice)
 			heard[s.voice]=true
-		var face:MeshInstance3D=c._cast[a._speaker].person._v25_face
-		if face and face.get_blend_shape_value(2)>.14:traces[a._speaker]=true
+		var face:MeshInstance3D=c._cast[speaker].person._v25_face
+		if face and face.get_blend_shape_value(2)>.14:traces[speaker]=true
 	if c.id in ["storm","wake"] and c._time>.2:
 		for x in a.contact.values():grips=maxf(grips,float(x))
 		if a.contact.size()==2: turns+=1
@@ -148,7 +150,7 @@ func play() -> void:
 			game.autosave()
 			check(not game.save("1"),"read-only at "+str(i))
 	var length:float=(Engine.get_physics_frames()-start)/60.
-	check(cards>=269 and cards<=274 and length>215. and length<245., "unattended act card and runtime")
+	check(cards>=269 and cards<=274 and length>200. and length<230., "unattended act card and runtime")
 	check(seen.size()>=58 and heard.size()>=47 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")

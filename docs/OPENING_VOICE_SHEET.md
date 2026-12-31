@@ -6,12 +6,28 @@ This sheet lists every spoken line in *Veil of the Mandate* (47 lines in the ope
 
 - **File naming:** Save one file per line named `<id>.wav`, `<id>.mp3`, or `<id>.m4a` (matching the `ID` column below).
 - **Recording specs:** Clean, dry room (minimal reverb), mono preferred, 44.1 kHz or 48 kHz WAV/FLAC/M4A/MP3. Leave ~0.1–0.2 s of clean room silence at the start and end; do not hard-clip shouts. For Dolan's radio lines in `last_carrier` and `five_seconds`, record clean (any radio-filter EQ can be applied in post or left crisp).
+- **Lengths in the tables below** are a guide for the reading, not a floor. The shot is cut to what was recorded; a short word may be short.
 - **Installing into the game:** Put your recordings in a folder and run:
   ```bash
-  python3 tools/install_opening_voices.py --check path/to/recordings
-  python3 tools/install_opening_voices.py path/to/recordings
+  uv run tools/install_opening_voices.py path/to/recordings            # every line there is
+  uv run tools/install_opening_voices.py path/to/recordings cake why   # these alone
+  python3 tools/install_opening_voices.py --check path/to/recordings   # what is missing
+  uv run tools/install_opening_voices.py --report                      # how each installed line is timed
+  sh tests/check.sh lipsync                                            # faces against sound, line by line
   ```
-  The script normalizes loudness (`-18 LUFS`), converts to 32 kHz Ogg Vorbis in `game/sets/lines/<id>.ogg`, updates shot lengths in place in `game/story/cutscenes.json` and `game/story/endings.json`, regenerates 30 fps lip-sync tracks in `game/story/performances.json`, and reports any missing lines across both the opening and Act V. `game/sets/first_light.gd` and `game/sets/last_call.gd` automatically play any installed `.ogg` with no code change.
+  `uv` fetches PocketSphinx, NumPy and soundfile by itself; the game needs none of them. Import the new `.ogg` files afterwards (`tools/play.sh` does it).
+
+### What the installer does
+
+1. **Timing.** `tools/mouths.py` lays the sounds of the *known* words along the recording (PocketSphinx forced alignment) and then moves each m, b and p to where the voice really stops. Words with an unusual reading stand in `SPOKEN` there. A line whose words were changed while recording is aligned to the wrong words: change the script, or record it again.
+2. **Trimming.** 0.06 s are left before the first sound and 0.14 s after the last; pauses over 0.8 s are shortened (`pause` in `CUT` for one line).
+3. **Sound.** −18 LUFS, 32 kHz mono Vorbis in `game/sets/lines/<id>.ogg`, dry. The truck, the farmhouse, the open field and the radio band are buses made by `game/sets/speech.gd` (`ROOMS`), so never put a radio filter on a recording.
+4. **Mouth.** `game/story/performances.json`, one line for each recording: `[seconds, open, round, wide, press, tuck, marks]`, 60 a second, 0 to 100. `marks` holds where the words, the closed lips, the loud vowels, the stresses and the pauses are.
+5. **Cut.** The length and lead of the shot, and the moment of whatever belongs to a word in it (`insert`, a radio click). These are judgements, and they stand in the `CUT` table of the installer so that they survive the next recording. Do not change `time` and `lead` of a spoken shot in the JSON: change `CUT`, and install the line again.
+
+### How it is played
+
+`game/sets/speech.gd` serves `first_light.gd` and `last_call.gd` alike. The mouth reads its place from the sound that has left the loudspeaker, and after a hitch the picture and the words below follow the voice, not the other way round. `game/sets/lips.gd` adds the mouth shapes the heads lack (wide, pressed, lip under the teeth) when a scene is set up; no head has to be made again for it. Pictures of every mouth: `tools/godot.sh --fixed-fps 60 --audio-driver Dummy --script res://tests/mouth_views.gd -- OUT`.
 
 ## Cast Guide (Consistent Across Opening & Act V)
 

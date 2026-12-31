@@ -4,6 +4,8 @@ extends Node3D
 ## as well, so a line never trails into the next speaker or a loaded game.
 const Squad:=preload("res://game/sets/squad.gd")
 const Props:=preload("res://game/sets/props.gd")
+const Speech:=preload("res://game/sets/speech.gd")
+const Lips:=preload("res://game/sets/lips.gd")
 const SEATS:={"me":Vector3(-.632,.862,-1.012),"owens":Vector3(.65,.845,-.157),
 	"dolan":Vector3(-.637,.889,-.157),"pike":Vector3(0,.866,-1.284),"vega":Vector3(.655,.858,-1.02)}
 ## Where a noise comes from, in metres of the scene.
@@ -17,27 +19,25 @@ var _scene:String
 var _returning:=false
 var _shot:Dictionary
 var _cast:Dictionary
-var _voices:Dictionary
-var _audio:=AudioStreamPlayer.new()
+## Whoever speaks: the recordings, the mouths and the one clock for both.
+var speech:=Speech.new()
 var _bed:=AudioStreamPlayer.new()
 var _air:Array[Node]=[]
 ## What rang out a shot ago dies away instead of being cut off.
 var _dying:Array[Node]=[]
 ## The bed gives way by this much under a voice, and comes back after it.
 var _under:=0.
+const UNDER:=4.5
 var _level:=0.
 var _saved:Dictionary
-var _speaker:=""
-var _start:=.0
-var _jaw:Array=[]
-var _round:Array=[]
 var _playing:=false
 var _age:=.0
+## How far the shot had come: one that was skipped ends its line with it.
+var _last:=.0
 var _role:=""
 var _action:=.0
 var _scale:=.0
 var _farm:Node3D
-var _actors:Dictionary
 var _sleeves:Dictionary
 var _former_near:=.05
 var _former_far:=6000.
@@ -55,7 +55,6 @@ func setup(unit:Node) -> void:
 	_returning=cinema.id=="end_weather_home"
 	_scene="storm" if _returning else cinema.id
 	_cast=cinema._cast
-	_voices=cinema.game.story.read("performances")
 	global_transform=cinema._frame
 	_former_near=cinema._camera.near
 	cinema._camera.near=.018
@@ -65,11 +64,10 @@ func setup(unit:Node) -> void:
 		_glass=preload("res://game/sets/film.gd").pane(cinema._camera,cinema.game.settings.values.quality)
 		_lens=_glass.material_override
 	level=true
-	add_child(_audio)
+	add_child(speech)
+	speech.setup(cinema,cinema.book[cinema.id],{"storm":"Cabin","found":"Field","wake":"Room"}[_scene])
 	add_child(_bed)
-	_audio.bus=&"Voices"
 	_bed.bus=&"World"
-	_audio.volume_db=-1.75
 	_playing=DisplayServer.get_name()!="headless"
 	if _scene=="storm":
 		car=cinema._set._car
@@ -91,7 +89,7 @@ func setup(unit:Node) -> void:
 			Squad.cuffs(p,true,tag=="lan" and _scene=="found")
 		p.perform=_face.bind(tag)
 		p.seat=_sit.bind(tag)
-		_actors[tag]={"smile":.0,"purse":.0,"mouth":.0}
+		Lips.fit(p)
 
 
 func _sound(cue:String) -> AudioStreamOggVorbis:
@@ -129,8 +127,8 @@ func effect(row:Array) -> void:
 ## second when somebody speaks and creeps back in half of one.
 func _mix(goal:float,rate:float,dt:float) -> void:
 	_level=move_toward(_level,goal,rate*dt)
-	var speech:=_audio.playing and _speaker!=""
-	_under=lerpf(_under,-4.5 if speech else 0.,1.-exp(-(11. if speech else 2.6)*dt))
+	var talk:=speech.talking()
+	_under=lerpf(_under,-UNDER if talk else 0.,1.-exp(-(11. if talk else 2.6)*dt))
 	_bed.volume_db=move_toward(_bed.volume_db,_level+_under,34.*dt)
 	for i in range(_dying.size()-1,-1,-1):
 		var a:=_dying[i]
@@ -142,29 +140,12 @@ func _mix(goal:float,rate:float,dt:float) -> void:
 
 
 func say(tag:String,key:String) -> float:
-	_start=cinema._time
-	_speaker=tag
-	var track:Array=_voices.get(key,[])
-	_jaw=track[1] if track.size()>=3 else []
-	_round=track[2] if track.size()>=3 else []
-	if _playing:
-		var path:="res://game/sets/lines/%s.ogg"%key
-		if ResourceLoader.exists(path):
-			_audio.stream=load(path)
-			_audio.play()
-		elif FileAccess.file_exists(path):
-			_audio.stream=AudioStreamOggVorbis.load_from_file(path)
-			_audio.play()
-	var span:float=float(track[0]) if track.size()>=1 else maxf(.2,_shot.time-_start-.12)
-	return minf(_shot.time-_start-.08,span+.09)
+	return minf(_shot.time-cinema._time-.03,speech.say(tag,key))
 
 
 func cut(s:Dictionary) -> void:
-	_audio.stop()
+	speech.cut(s,not _shot.is_empty() and _last>=float(_shot.time)-.05)
 	_shot=s
-	_speaker=""
-	_jaw=[]
-	_round=[]
 	_role=s.get("beat",s.get("voice",""))
 	_scale=.0
 	# A hard cut is allowed within the same ambient take. Drop one-shot
@@ -184,9 +165,10 @@ func cut(s:Dictionary) -> void:
 
 func beat(dt:float) -> void:
 	_age+=dt
+	_last=cinema._time
 	_scale=clampf(cinema._time/float(_shot.time),0.,1.)
 	if _scene=="storm":
-		if _role=="cake":cinema._set.convoy._visor.visible=cinema._time>=1.68
+		if _role=="cake":cinema._set.convoy._visor.visible=cinema._time>=float(_shot.insert.at)
 		var goal:float=-32. if _role in ["keys","eli","vanish","danny","empty","title"] else -14.
 		if _role in ["cross","two","gps"]:goal=-18.
 		if _returning: goal=-25.
@@ -222,6 +204,10 @@ func _target(tag:String) -> Vector3:
 		if tag=="pike":front=Vector3(.14,1.294,-.444)
 	elif _role in ["two","third"] and tag=="pike":front=Vector3(2.,1.7,-1.4)
 	elif _role in ["clock","wall","gate","desert"]:front=Vector3(1.8,2.61,6.)
+	elif tag!="owens":
+		# He who drives keeps his eyes on the road, and nobody turns right round.
+		var who:=speech.turned_to(tag)
+		if who and SEATS[who].z>hip.z-.2:return _cast[who].person.head()
 	return global_transform*front
 
 
@@ -229,8 +215,6 @@ func _face(dt:float,tag:String) -> void:
 	var p:Node3D=_cast[tag].person
 	var target:=_target(tag)
 	p.look_at_point(target if target!=Vector3.INF else null)
-	var mouth:=.0
-	var purse:=.0
 	var smile:=.0
 	if _scene=="storm":
 		if tag=="owens":
@@ -241,24 +225,9 @@ func _face(dt:float,tag:String) -> void:
 		elif tag=="me" and _role in ["call","fridge","cake","four","candles"]: smile=.328
 		elif tag=="pike" and _role in ["ears","chopper","why","cake"]: smile=.211
 		elif tag=="dolan" and _role=="cake": smile=.115
-	var state:Dictionary=_actors[tag]
-	if _speaker==tag and not _jaw.is_empty():
-		var elapsed:float=cinema._time-_start
-		var index:=floori(elapsed*30.+.92)
-		if index>=0 and index<_jaw.size():
-			mouth=.0081*_jaw[index]
-			purse=.0058*_round[index]
-	state.mouth=lerpf(state.mouth,mouth,1.-exp(-39.*dt))
-	state.purse=lerpf(state.purse,purse,1.-exp(-29.*dt))
-	state.smile=lerpf(state.smile,smile,1.-exp(-3.8*dt))
-	var gap:float=state.mouth
-	var hinge:=.119
-	if p._v25_face:
-		hinge=p._v25_face.mesh.get_meta("hinge", .119)
-		p._v25_face.set_blend_shape_value(2,gap)
-		p._v25_face.set_blend_shape_value(3,state.smile*(1.-gap*.57))
-		p._v25_face.set_blend_shape_value(4,state.purse)
-	p._bones.set_bone_pose_rotation(p._id.MJaw,Quaternion(Vector3.RIGHT,hinge*gap+.003))
+	var said:Dictionary=speech.pose(p,tag,dt,smile)
+	Speech.nod(p,said)
+	var gap:float=said.open
 	if tag=="zhou" and _scene=="wake":
 		for s:String in ["L","R"]:
 			var at:Vector3=_farm._bowl.to_global(Vector3(.023,.038,.132 if s=="L" else -.132))
@@ -285,7 +254,7 @@ func _face(dt:float,tag:String) -> void:
 		var stress:=.0
 		if _scene=="storm": stress=cinema._set._now.storm
 		else:stress=.27 if _scene=="wake" else .65
-		p._v25_face.set_blend_shape_value(1,clampf(stress*.39+gap*.128,.0,.87))
+		p._v25_face.set_blend_shape_value(1,clampf(stress*.39+gap*.09+said.lean*.10,.0,.87))
 
 
 func _sit(tag:String) -> Dictionary:
@@ -424,7 +393,8 @@ func close() -> void:
 			c.person.seat=_saved[tag][0]
 			c.person.perform=_saved[tag][1]
 			c.person.look_at_point(null)
-	_audio.stop()
+			Lips.undo(c.person)
+	speech.close()
 	_bed.stop()
 	for a in _air+_dying:a.stop()
 	if _farm:_farm.close()
