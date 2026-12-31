@@ -10,7 +10,8 @@ After the owner had watched the films. The opening has 49 lines now (74 with Act
 - Cards (`ui/intro.gd`, `game/story/cards.json`): name, age, what they do, under the person the first time they can be recognised, in every scene and at the first talk. Saved as `introduced`; an older save takes everybody as known.
 - Close pictures inside long shots stand on their words now (`views` in `cutscenes.json`, written by the installer) and not on shares of the shot. Four leftovers of 0.1 to 0.3 s between them are closed; `first_light` looks for such flashes.
 - `feat/plain-words` (61e6021) is merged: `cards.json` with 64 people and all story text but the opening and Act V's radio scenes are from there. `cards` also checks that each of the 64 belongs to a name the game shows, and lists who is named and has none.
-- The storm front looked like a heap of stones: its heads run into each other softly now (`wall.gdshaderinc`). The wall's open end is out of the picture.
+- The storm front looked like a heap of stones: its heads run into each other softly now (`wall.gdshaderinc`). Behind Owens' last words it stands over the whole fortress; it had been cut off by the far plane of the camera (980 m now, 760 before), and the wall's open ends were in the picture.
+- Where Eli calls, pale sand flies between him and the lens (`_in_the_open` in `storm.gd`); before it had the colour of the air and nobody saw it.
 - `tests/scene_film.gd` draws for itself: with its window covered it had filmed one still picture.
 - Two shots of the truck went for it: `wheel` is `driver` (Owens' face, so that he can be introduced), and Dolan has one before Pike's joke.
 

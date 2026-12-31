@@ -78,7 +78,7 @@ func setup(unit:Node) -> void:
 	_former_near=cinema._camera.near
 	cinema._camera.near=.018
 	_former_far=cinema._camera.far
-	cinema._camera.far=760. if _scene=="storm" else (68. if _scene=="found" else 16.)
+	cinema._camera.far=980. if _scene=="storm" else (68. if _scene=="found" else 16.)
 	if DisplayServer.get_name()!="headless":
 		_glass=preload("res://game/sets/film.gd").pane(cinema._camera,cinema.game.settings.values.quality)
 		_lens=_glass.material_override

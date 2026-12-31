@@ -29,6 +29,7 @@ var _front := ShaderMaterial.new()
 var _wall := MeshInstance3D.new()
 var _sun := DirectionalLight3D.new()
 var _dust := CPUParticles3D.new()
+var _open := false
 var _wake := CPUParticles3D.new()
 var _beams: Array[SpotLight3D] = []
 var _wind: AudioStreamPlayer
@@ -116,6 +117,7 @@ func show_shot(wanted: Dictionary, k: float, dt: float) -> void:
 			_flash = 1.0
 			_flash *= .3
 	_front.set_shader_parameter("flash", _flash)
+	_in_the_open(_now.car < 0.5 and storm > 0.8)
 	_dust.emitting = storm > 0.45
 	_veils.emitting = storm > 0.5
 	_motes.emitting = _now.car > 0.5
@@ -525,6 +527,25 @@ static func _airborne(of: Color, picture: Texture2D, near_: Vector2) -> Standard
 	m.distance_fade_min_distance = near_.x
 	m.distance_fade_max_distance = near_.y
 	return m
+
+
+## Nobody is behind glass any more: the sand goes by right before the lens, and
+## is paler than what it flies through.
+func _in_the_open(on: bool) -> void:
+	if on == _open: return
+	_open = on
+	var grain: QuadMesh = _dust.mesh
+	var m: StandardMaterial3D = grain.material
+	m.albedo_color = Color(1.0, 0.84, 0.62, 0.62) if on else Color(0.72, 0.47, 0.28, 0.26)
+	m.distance_fade_min_distance = 0.35 if on else 1.3
+	m.distance_fade_max_distance = 0.9 if on else 2.6
+	grain.size = Vector2(0.007, 0.17) if on else Vector2(0.009, 0.24)
+	_dust.emission_box_extents = Vector3(7, 1.8, 3.2) if on else Vector3(11, 3, 11)
+	_dust.position = Vector3(6, 1.7, 1.4) if on else Vector3(6, 2.6, 4)
+	var veil: StandardMaterial3D = _veils.mesh.material
+	veil.albedo_color = Color(0.80, 0.50, 0.28, 0.42) if on else Color(0.62, 0.36, 0.20, 0.30)
+	veil.distance_fade_min_distance = 0.9 if on else 2.0
+	veil.distance_fade_max_distance = 2.4 if on else 5.0
 
 
 func _flying_sand() -> void:

@@ -13,7 +13,7 @@ const OUT := .45
 ## The people of the opening. Whoever has a save from before the cards knows them.
 const FIRST := ["Eli Tang", "Danny Owens", "Vega", "Pike", "Captain Dolan", "Tian Lan", "Old Tian", "Auntie Zhou"]
 ## Names that somebody else has a card under.
-const ALSO := {"Tang": "Eli Tang"}
+const ALSO := {"Tang": "Eli Tang", "Bao": "Guard Bao"}
 ## Half the height of a head, in metres.
 const HEAD := .145
 ## A face smaller than this share of the picture is nobody yet.

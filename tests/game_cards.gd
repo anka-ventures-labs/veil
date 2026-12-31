@@ -32,7 +32,7 @@ func _book() -> void:
 	var without := {}
 	for n: String in shown:
 		var said: String = shown[n]
-		if cards.has(card.ALSO.get(said, said)) or said == "" or said.get_slice(" ", 0) in ["A", "An", "The", "One", "Toll", "Archer"] or "’s " in said or "'s " in said or "Radio" in said: continue
+		if cards.has(card.ALSO.get(said, said)) or said == "" or said[0] == said[0].to_lower() or said.get_slice(" ", 0) in ["A", "An", "The", "One", "Toll", "Archer", "Townsfolk"] or "’s " in said or "'s " in said or "Radio" in said: continue
 		if cards.keys().any(func(c: String) -> bool: return c.to_lower() == n): continue
 		without[said] = true
 	print("  named, without a card: ", without.keys())
