@@ -32,7 +32,7 @@
 	"walls": ["fort_wall", "fort_wall_open", "fort_bastion", "fort_corner", "fort_ramp", "earth_wall", "earth_corner", "mud_wall", "mud_corner", "long_wall"],
 	"great": ["fort_gate", "earth_gate", "beacon", "tent_big", "cells"],
 	"names": [["Caravan inn", "inn"], ["Your room at the inn", "inn_rooms"], ["Teahouse", "teahouse"], ["Town stables", "stables"], ["Smith", "smithy"], ["Healer", "healer"], ["The last well", "last_well"], ["War god's shrine", "temple_hall"],
-		["Headquarters", "command_hall"], ["Headquarters, side gate", "headquarters_side_gate"], ["The general's house", "general_house"], ["Prison", "prison"], ["Armoury", "armoury"], ["Granary", "granary"], ["Drill yard", "drill_yard"],
+		["Headquarters", "command_hall"], ["Headquarters, side gate", "headquarters_side_gate"], ["The general's house", "general_house"], ["Prison", "prison"], ["Armoury", "armoury"], ["Grain store", "granary"], ["Drill yard", "drill_yard"],
 		["Fort, east gate", "fort_east_gate"], ["Fort, west gate", "barbican_gate"], ["East gate", "east_gate"], ["South gate", "south_gate"], ["Army camp", "camp"], ["Field commander's tent", "field_tent"], ["Toll post", "toll"], ["Caravan stop", "caravan_stop"],
 		["Roadside shrine", "roadside_shrine"], ["Graves", "graves"], ["West beacon", "west_beacon"], ["North beacon", "north_beacon"], ["South beacon", "south_beacon"], ["Far beacon", "far_beacon"], ["Old fort", "old_fort"], ["Cave", "hermit"], ["Wolf Well", "wolf_well"], ["Herders", "herders"]]},
 "travel": {"at": [0.2, 0.3], "open": ["place.border.open"], "hours": {"lingzhou": 16.0},

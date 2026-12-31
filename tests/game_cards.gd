@@ -25,6 +25,53 @@ func _book() -> void:
 		if str(c.get("role", "")).strip_edges() == "" and not c.has("age") or c.has("age") and (int(c.age) < 1 or int(c.age) > 110): bad.append(name_)
 	check(bad.is_empty(), "every card says something", bad)
 	check(card.FIRST.all(func(n: String) -> bool: return cards.has(n)), "all eight of the opening have one")
+	var shown := _names()
+	var nobody := cards.keys().filter(func(n: String) -> bool: return not shown.has(n.to_lower()))
+	check(nobody.is_empty(), "every card belongs to a name the game shows", nobody)
+	# Whoever is in a scene under a name of their own, not as "A soldier" or "The foreman".
+	var without := {}
+	for n: String in shown:
+		var said: String = shown[n]
+		if cards.has(card.ALSO.get(said, said)) or said == "" or said.get_slice(" ", 0) in ["A", "An", "The", "One", "Toll", "Archer"] or "’s " in said or "'s " in said or "Radio" in said: continue
+		if cards.keys().any(func(c: String) -> bool: return c.to_lower() == n): continue
+		without[said] = true
+	print("  named, without a card: ", without.keys())
+
+
+## Every name that can stand on the screen beside somebody, small -> as written:
+## the court and the folk of every place, talks, the people of scenes, of what
+## happens in the street, and who keeps the stables.
+func _names() -> Dictionary:
+	var out := {}
+	var put := func(n: Variant) -> void:
+		var said := str(n).get_slice(",", 0)
+		if said != "": out[said.to_lower()] = said
+	var folders := ["res://game/story/"]
+	for land: String in DirAccess.get_directories_at("res://places"):
+		if DirAccess.dir_exists_absolute("res://places/%s/story" % land): folders.append("res://places/%s/story/" % land)
+	for folder: String in folders:
+		for file: String in ["court", "folk"]:
+			for who: Dictionary in _read(folder + file, []): put.call(who.name)
+		for talk: Dictionary in _read(folder + "talks", {}).values(): put.call(talk.get("name", ""))
+		for file: String in ["cutscenes", "endings"]:
+			for scene: Variant in _read(folder + file, {}).values():
+				if scene is Dictionary:
+					for c: Dictionary in scene.get("cast", {}).values(): put.call(c.get("name", ""))
+		for scene: Variant in _read(folder + "scenes", {}).values():
+			if scene is Dictionary:
+				for a: Dictionary in scene.get("actors", []): put.call(a.get("title", ""))
+	_keepers(JSON.parse_string(FileAccess.get_file_as_string("res://game/riding/places.json")), put)
+	return out
+
+
+func _read(path: String, none: Variant) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path + ".json")) if FileAccess.file_exists(path + ".json") else none
+
+
+func _keepers(row: Variant, put: Callable) -> void:
+	if row is Dictionary and row.has("keeper"): put.call(row.keeper.name)
+	if row is Dictionary or row is Array:
+		for v: Variant in (row.values() if row is Dictionary else row): _keepers(v, put)
 
 
 ## The whole opening, frame by frame, in three shapes of screen.

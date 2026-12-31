@@ -255,7 +255,7 @@ func _field_task(dt: float) -> bool:
 				elif game.throwing.aiming: hint = "Aim into the marked patch of field. Release {throw} to light the fuse."
 				else: hint = "Hold {throw} to aim the signal into the open field."
 			"night_shift/bed":
-				if game.goggles.on: hint = "Press {goggles} to take the goggles off. Hand over the watch at the gate."
+				if game.goggles.on: hint = "Press {goggles} to take the goggles off. Hand over lookout duty at the gate."
 			"thunder/scout","thunder/stop":
 				if game.ford.on_ridge():
 					_clear()

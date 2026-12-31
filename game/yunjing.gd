@@ -13,7 +13,7 @@ func _stamp() -> void:
 	var paper: Dictionary = game.story.papers.arrest_order
 	paper.title = "Wen’s copy of the arrest order"
 	paper.about = "Copied arrest warrant from the Secretariat records room. The ink is still wet."
-	paper.text = "Target: Lin Yue, Grand Censor.\nCharge: Destroying throne papers without leave.\nOrder: Seize her alone inside the House of Files after nightfall.\n\nDate of execution: Day %d, at 01:00\n\n[In Wen’s hand below the seal: I copied the orders myself. Please let the bearer help you.]" % int(game.state.missions.arrest_day)
+	paper.text = "Target: Lin Yue, Chief Inspector.\nCharge: Destroying palace papers without permission.\nOrder: Arrest her alone inside the House of Files after nightfall.\n\nDate: Day %d, at 01:00\n\n[In Wen’s hand below the seal: I copied the orders myself. Please let the bearer help you.]" % int(game.state.missions.arrest_day)
 
 
 func entered(id: String, part: Dictionary) -> void:
@@ -60,7 +60,7 @@ func guide(id: String, s: Dictionary) -> Dictionary:
 	if id=="steward" and s.id=="copies" and game.state.missions.has("print_day"):
 		return s.merged({"help":"The first sheets go out on day %d at 06:00. Use {wait} here or spend the night elsewhere. Return to the well in the Reeds." % int(game.state.missions.print_day)},true)
 	if id=="reader" and s.id=="lin" and game.state.missions.has("arrest_day"):
-		return s.merged({"help":"The watch comes on day %d at 01:00. Lin is in the house of files from 14:00 until 02:00. Take the marked order to her. Use {missions} to consider your options." % int(game.state.missions.arrest_day)},true)
+		return s.merged({"help":"The guards come on day %d at 01:00. Lin is in the house of files from 14:00 until 02:00. Take the marked order to her. Use {missions} to consider your options." % int(game.state.missions.arrest_day)},true)
 	return s
 
 

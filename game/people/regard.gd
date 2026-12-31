@@ -295,7 +295,7 @@ func _marry(id: String) -> void:
 func _perk(id: String) -> void:
 	var help: Dictionary = book[id].perk
 	if help.has("hours") and (not game.story.calm or game.watch.hunted()):
-		menu(id, "The watch is here. Come back later.")
+		menu(id, "The guards are here. Come back later.")
 		return
 	_did(id, "perk")
 	game.story.apply(help["do"])

@@ -9,6 +9,9 @@ After the owner had watched the films. The opening has 49 lines now (74 with Act
 - Rice, not millet, in the field, on Pike's clip and in the bowl (`shelter.gd`, `traces.gd`, `ui/artifact.gd`).
 - Cards (`ui/intro.gd`, `game/story/cards.json`): name, age, what they do, under the person the first time they can be recognised, in every scene and at the first talk. Saved as `introduced`; an older save takes everybody as known.
 - Close pictures inside long shots stand on their words now (`views` in `cutscenes.json`, written by the installer) and not on shares of the shot. Four leftovers of 0.1 to 0.3 s between them are closed; `first_light` looks for such flashes.
+- `feat/plain-words` (61e6021) is merged: `cards.json` with 64 people and all story text but the opening and Act V's radio scenes are from there. `cards` also checks that each of the 64 belongs to a name the game shows, and lists who is named and has none.
+- The storm front looked like a heap of stones: its heads run into each other softly now (`wall.gdshaderinc`). The wall's open end is out of the picture.
+- `tests/scene_film.gd` draws for itself: with its window covered it had filmed one still picture.
 - Two shots of the truck went for it: `wheel` is `driver` (Owens' face, so that he can be introduced), and Dolan has one before Pike's joke.
 
 ## 2026-12-31 — Hands, close views and mouths on one branch
@@ -1251,3 +1254,21 @@ Not there: fists against townspeople, and wounds that show.
 - **How verified:** `first_light` (630/0), `traveller` (94/0, 1872 frames, 8 spoken lines), `python3 tools/check_episodes.py`
   (6/6 OK), `python3 tools/install_opening_voices.py --check` (0/72 installed, 72 missing across all 7 scenes), and
   zero remaining references to deleted `ford_*`/`home_*` `.ogg` files. Remaining suites deferred to GitHub CI.
+
+### Plain-words editorial pass & character intro cards (`feat/plain-words`)
+
+- **What:**
+  - Added `game/story/cards.json` with 60 spoiler-free character intro cards (age and <= 4-word first-meeting role) covering every named character across all scenes, talks, and missions, matching exact speaker display names.
+  - Plain-words pass on core story JSONs (`papers.json`, `cutscenes.json`, `endings.json`, `epilogue.json`, `tales.json`, `episodes.json`, `court.json`, `goods.json`), replacing millet->rice, police watch->guards, carabiner->key clip, Observer->Sniper, and archaic/army jargon while leaving all 7 voiced scenes untouched.
+  - Plain-words pass on talks and social JSONs (`talks.json`, `confidences.json`, `regards.json`, `banter.json`, `gossip.json`, `remarks.json`, `calls.json`, `encounters.json`, `questions.json`, `visits.json`, `scenes.json`), including renaming `Watchman Bao` to `Guard Bao` and syncing Old Tian's age (`68`) in `scenes.json`.
+  - Plain-words pass on missions, fieldbook, options, lessons, places, and all five legacy JSONs (`missions.json`, `fieldbook.json`, `options.json`, `lessons.json`, `ford_legacy.json`, `river_legacy.json`, `frontier_legacy.json`, `capital_legacy.json`, `palace_legacy.json`, `places/*/place.json`, `places/*/story/*.json`), keeping all 7 voiced scenes (including `palace_legacy.json:end_weather_stay`) untouched.
+  - Plain-words pass on player-visible strings in GDScript (`game/`, `ui/`), `docs/STORY.md`, `docs/UI_COPY.md`, `docs/GAME.md`, and `tests/game_story.gd`; regenerated `game/story/mimed.json` via `uv run tools/install_opening_voices.py --words`.
+  - Refined `game/story/cards.json` (64 spoiler-free cards including the 4 named stable keepers) and updated `tests/game_campaign.gd` (`"Your granary"` -> `"Your grain store"`) to match the updated dialogue choice.
+- **Why:** Make every character's identity immediately readable on first appearance and replace cryptic historical/military wording across the entire game with plain spoken English.
+- **How verified:**
+  - Structural & ID diff against base `3e9871f` with all visible strings blanked: 0 ID, key, fact, or condition changes across all 36 modified JSON files (687 text entries updated), plus `game/story/cards.json` (64 cards) and regenerated `game/story/mimed.json` (52 lines via `uv run tools/install_opening_voices.py --words`).
+  - All 7 voiced scenes (`storm`, `found`, `wake`, `last_carrier`, `five_seconds` in `game/story/cutscenes.json`, and `end_weather_home`, `end_weather_stay` in `game/story/endings.json`, plus `palace_legacy.json:end_weather_stay`) verified identical to `3e9871f`.
+  - Remaining visible `millet` / `watch` / `watchman` / `carabiner` audit across all JSON files: 0 unintended hits (only untouched voiced scenes, wristwatch references, plain-English `keep watch` / `watcher`, and the verb `watch`).
+  - `python3 tools/check_episodes.py`: 6/6 OK.
+  - Headless Godot suites (`export GODOT=~/.local/bin/veil-godot`): `story` 49/0, `campaign` pass (0 failures / 0 script errors), `guide` 67/0, `hub` 61/0, `endings` 9/0, `fieldbook` 486/0 (53 actions / 68 topics), `lipsync` 492/0 (including all 58 mimed squad lines).
+- **Review:** the coordinator read all 455 changed phrases; one leftover "granary" in `missions.json` is now "grain store".

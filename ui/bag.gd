@@ -419,7 +419,7 @@ func _move(box: Rect2, row: Array) -> void:
 func _tiles(p: Vector2, high: float, all: Array[Dictionary]) -> void:
 	_boxes.clear()
 	if all.is_empty():
-		var tip := "Fen teaches you to make a signal in The Night Watch." if leaf==4 else "Nothing here yet."
+		var tip := "Fen teaches you to make a signal in Night Lookout." if leaf==4 else "Nothing here yet."
 		passage(p + Vector2(0, 8), tip, across * (tile + GAP) - GAP, 17, MUTE)
 		return
 	var rows := maxi(1, int((high + GAP) / (tile + GAP)))

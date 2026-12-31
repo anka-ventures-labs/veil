@@ -80,7 +80,7 @@ Field covers Ladder, Hay, Barrel and War drum. A hidden list leaves the map
 open. Map help uses Tab   List, L   Legend and L3   List.
 
 The first entry in People reads You · Standing. Dossiers use What you know,
-Regard %+d and Open business · %s. Known roles use Trader, Merchant, Monk,
+Trust %+d and Open business · %s. Known roles use Trader, Merchant, Monk,
 Farmer, Captain, Servant, Squad medic and Squadmate. The player's own page
 keeps How the wards think of you, Feared and Known. Missions uses Next stop
 and Reward · %d coins. Phone controls use Tap an action, then use a keyboard,

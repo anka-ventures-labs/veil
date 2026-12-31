@@ -2198,7 +2198,7 @@ func _market_fight(after_fall := false) -> void:
 	if _duel: mode = "Finishing moves" if _finish_drill else "Duel"
 	if _weapon_room != "": mode = WEAPON_ROOMS[_weapon_room]
 	if _surround: mode = "Surrounded"
-	if _pressure: mode = "Palace watch"
+	if _pressure: mode = "Palace guards"
 	if ring and _gauntlet: mode = "Market gauntlet"
 	if after_fall: return
 	elif ring: note(mode + "  ·  Endless  ·  %s  Fighting moves" % Controls.hint("help"))

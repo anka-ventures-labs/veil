@@ -63,7 +63,8 @@ func turn(to: String) -> void:
 
 ## The name in the book of cards, or nothing for whoever has no card or has had it.
 func called(shown: String) -> String:
-	var name_: String = ALSO.get(shown, shown)
+	# "Luo, the driver" has his under Luo.
+	var name_: String = ALSO.get(shown, shown.get_slice(",", 0))
 	if not cards.has(name_):
 		for other: String in cards: if other.to_lower() == name_.to_lower(): name_ = other
 	return "" if not cards.has(name_) or known(name_) else name_

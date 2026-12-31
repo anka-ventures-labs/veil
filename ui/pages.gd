@@ -179,7 +179,7 @@ func _slots(out: Array[Dictionary]) -> void:
 		if slot in ["auto", "prototype"] and _slots_for == "save": continue
 		var h := Saves.headline(slot)
 		if slot == "prototype" and h.is_empty(): continue
-		var row := {"label": "Kept by the game" if slot == "auto" else "Slot " + slot, "slot": slot, "note": _when(slot) if not h.is_empty() else "empty"}
+		var row := {"label": "Autosave" if slot == "auto" else "Slot " + slot, "slot": slot, "note": _when(slot) if not h.is_empty() else "empty"}
 		if slot == "prototype": row.label = "Prototype campaign"
 		if _slots_for == "load":
 			row.off = h.is_empty()
@@ -284,7 +284,7 @@ func _trade(out: Array[Dictionary]) -> void:
 		out.append({"label": _lot(row), "reserved": paid, "note": "On Ma’s account" if paid else "%d coin" % cost, "item": item, "off": game.state.bag.get("coin",0) < cost, "act": func() -> void:
 			if game.economy.buy(item): game.cues.play("coin")})
 	if not "servant" in game.state.clothes and game.missions.needs_lesson("servant").is_empty():
-		out.append({"label": "Servant's grey", "note": "6 coin", "item": "servant", "off": game.state.bag.coin < 6, "act": func() -> void:
+		out.append({"label": "Servant's clothes", "note": "6 coin", "item": "servant", "off": game.state.bag.coin < 6, "act": func() -> void:
 			game.state.give("coin", -6)
 			game.state.clothes.append("servant")
 			game.cues.play("coin")})
@@ -410,7 +410,7 @@ func _wait(out: Array[Dictionary], sleep: bool) -> void:
 	if not row.is_empty() and game.missions.opens_in(row.id) > 0.0:
 		var from: float = game.missions.now(row.id).open[0]
 		out.append({"label": "%s until %s, for your mission" % ["Sleep" if sleep else "Wait", Ink.clock(from)], "note": row.title, "off": off, "act": game.wait_until.bind(from, sleep)})
-	for h: Array in [[5.0, "the dawn drum"], [8.0, "the market opening"], [12.0, "noon"], [16.5, "lamp lighting"], [19.0, "the evening drum"], [22.0, "the first night watch"], [2.0, "the dead of night"]]:
+	for h: Array in [[5.0, "the dawn drum"], [8.0, "the market opening"], [12.0, "noon"], [16.5, "lamp lighting"], [19.0, "the evening drum"], [22.0, "late evening"], [2.0, "the dead of night"]]:
 		out.append({"label": ("Sleep until " if sleep else "Until ") + h[1], "note": Ink.clock(h[0]), "off": off, "act": game.wait_until.bind(h[0], sleep)})
 	if not sleep: out.append({"label": "Don't wait", "act": game.open.bind("")})
 
@@ -457,7 +457,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 			out.append({"pair": ["Papers read", "%d of %d" % [state.papers.size(), game.story.papers.size()]]})
 			out.append({"pair": ["Talk overheard", str(state.heard.size())]})
 			out.append({"pair": ["People killed", str(state.tally.killed)]})
-			out.append({"pair": ["Drums raised", str(state.tally.raised)]})
+			out.append({"pair": ["Alarms raised", str(state.tally.raised)]})
 			out.append({"text": _trust_words(), "size": 16, "ink": Ink.MUTE})
 		"level":
 			out.append({"text": {"traveller": "Guards take longer to be sure of you and give up sooner. Blows cost less.", "marksman": "Guards flank you and strike one at a time.",
@@ -476,7 +476,7 @@ func side(kind: String, row: Dictionary) -> Array[Dictionary]:
 		"sleep": out.append({"text": "Four hours of sleep restore all of your health and energy.\n\nHealth: %d of %d\nEnergy: %d%%" % [ceili(state.health), int(state.full()), roundi(state.energy)]})
 		"wait": out.append({"text": "Waiting restores 18 health an hour, but does not restore energy. Drink tea or find a place to sleep when tired.\n\nEnergy: %d%%\n\n" % roundi(state.energy) + ("The city goes on without you. You cannot wait while a guard sees you. Hide first." if row.get("off", false) else "The city goes on without you, and everyone will be where that hour has them.")})
 		"su_closet":
-			out.append({"text": row.get("help", "Su Yin's upstairs linen closet. Hide from the watch, stash gear, change clothes, or sleep safely here.")})
+			out.append({"text": row.get("help", "Su Yin's upstairs linen closet. Hide from the guards, store gear, change clothes, or sleep safely here.")})
 			out.append({"pair": ["Health", "%d of %d" % [ceili(state.health), int(state.full())]]})
 			out.append({"pair": ["Energy", "%d%%" % roundi(state.energy)]})
 		"crossing": out.append({"text":"This ends Eli’s story. From the title screen you can replay this ending or return to this moment."})

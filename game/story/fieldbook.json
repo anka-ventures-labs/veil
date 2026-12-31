@@ -150,7 +150,7 @@
     "steps": [
       "meet"
     ],
-    "tags": "uniform outfit disguise watchman"
+    "tags": "uniform outfit disguise guard"
   },
   {
     "id": "checkpoint",
@@ -158,10 +158,10 @@
     "group": "Field",
     "mission": "barrow",
     "where": "Old Tian • The east road",
-    "lead": "You are a farmhand taking millet to market. Give the guards no reason to remember you.",
+    "lead": "You are a farmhand taking rice to market. Give the guards no reason to remember you.",
     "lines": [
       "Check your clothes with {dress}. Wear Farmer’s coat. Press {slot1} to empty your hands.",
-      "Walk beside Tian. Wait for him if you get ahead. Follow his barrow through the gate.",
+      "Walk beside Tian. Wait for him if you get ahead. Follow his handcart through the gate.",
       "Listen to the queue. Join the crowd when you reach the market. Let people gather around you."
     ],
     "tip": "In public, running can draw a look. Sprinting or crouching on restricted ground is more dangerous.",
@@ -248,7 +248,7 @@
       "change",
       "leave"
     ],
-    "tags": "watchman uniform guards dress change disguise gate"
+    "tags": "guard uniform guards dress change disguise gate"
   },
   {
     "id": "crowd",
@@ -281,7 +281,7 @@
       "Press {fire} while holding the key to commit. Let go without striking to walk away.",
       "Watch for friends joining in. Once a fight starts, movement directs your next strike."
     ],
-    "tip": "Belligerent drunks carry the smallest penalty. Attacking peaceful people, friends or officers can cost trust and draw the watch.",
+    "tip": "Rowdy drunks carry the smallest penalty. Attacking peaceful people, friends or officers can cost trust and draw the guards.",
     "tags": "assault brawl crowd townsman drunk guards penalty",
     "steps": [
       "hold",
@@ -294,9 +294,9 @@
     "group": "Field",
     "mission": "mei_debt",
     "where": "Mei • The cloth shop",
-    "lead": "A watchman owes Mei six coins. You can settle it without a fight.",
+    "lead": "A guard owes Mei six coins. You can settle it without a fight.",
     "lines": [
-      "Pick Where is he? to get her bill. Cross the canal. Stand beside Watchman Bao outside the inn.",
+      "Pick Where is he? to get her bill. Cross the canal. Stand beside Guard Bao outside the inn.",
       "Press {use} to talk. Ask for his thumbprint. Take the signed promise back to Mei so she can collect the money on payday.",
       "You can pay her yourself if you have six coins. Check what you will have left before you agree."
     ],
@@ -362,7 +362,7 @@
       "up",
       "down"
     ],
-    "tags": "rope climb rooftop descend hook rig line"
+    "tags": "rope climb rooftop descend hook climbing line"
   },
   {
     "id": "rhythm",
@@ -519,7 +519,7 @@
     "lead": "The three practice jars give you a chance to check the sights before anyone is in danger.",
     "lines": [
       "Follow the marker to the clear spot beside the shrine. Stay there. Face the jars, select {slot4} and press {scope} to raise the sight.",
-      "Hold {run} to steady the sight. Put the centre mark on one jar. Press {fire} once and let go to cycle the action.",
+      "Hold {run} to steady the sight. Put the centre mark on one jar. Press {fire} once and let go to load the next round.",
       "Let your breath return. Repeat on the next jar. Press {reload} if the magazine runs low."
     ],
     "tip": "Holding {aim} also brings the sight up. On a trackpad you can use the scope key throughout.",
@@ -567,7 +567,7 @@
     "title": "Look before you act",
     "group": "Weapons",
     "mission": "thunder",
-    "where": "The overlook • Above the levy",
+    "where": "The overlook • Above the tax raid",
     "lead": "Find the patrol before committing to an approach.",
     "lines": [
       "Press {glass} for binoculars. Look at a person long enough to mark them. Press again for a closer view.",
@@ -582,7 +582,7 @@
   },
   {
     "id": "signal",
-    "title": "The night watch",
+    "title": "The night lookout",
     "group": "Weapons",
     "mission": "night_shift",
     "where": "Lan • The dark field",
@@ -590,7 +590,7 @@
     "lines": [
       "Wait with Lan at the gate. Press {goggles} to see in the dark and walk to the fence.",
       "Press {slot8} until you see Firecrackers. Hold {throw} to aim into the open field. Release to throw.",
-      "Take off the goggles with {goggles}. Hand the watch over with {use} at the gate."
+      "Take off the goggles with {goggles}. Hand over lookout duty with {use} at the gate."
     ],
     "tip": "Save the second signal for Lan. She may need it while you’re on the mountain.",
     "steps": [
@@ -627,7 +627,7 @@
     "lead": "Qing’s practice bolts have cloth tips. You can try as often as you like at the shrine.",
     "lines": [
       "Stand on the mark. Equip the crossbow with {slot6} and wait for the click.",
-      "Press {scope}. Find one of the three straw discs and press {fire} to loose a bolt.",
+      "Press {scope}. Find one of the three straw discs and press {fire} to fire a bolt.",
       "Press {reload} to wind again, then {scope} to aim. The red centres and outer rings both count."
     ],
     "tip": "Qing gives you six real bolts for the road. You can recover a missed bolt where it landed. Later Nara teaches you to evade one.",
@@ -815,13 +815,13 @@
     "group": "Travel",
     "mission": "taken_back",
     "where": "After arrest • The evidence chest",
-    "lead": "The watch can take your weapons. Getting away does not put them back in your hands.",
+    "lead": "The guards can take your weapons. Getting away does not put them back in your hands.",
     "lines": [
       "Open {missions} and track Get Your Weapons Back. Follow the marker toward the evidence store.",
       "Get inside quietly. Press {use} at the chest when you see Take back what is yours.",
       "Leave the search area and let the pursuit end. Check your weapons with {wheel}."
     ],
-    "tip": "Look at your clothes before returning to a gate. The watch can take a stolen uniform too.",
+    "tip": "Look at your clothes before returning to a gate. The guards can take a stolen uniform too.",
     "steps": [
       "go",
       "chest"
@@ -1027,7 +1027,7 @@
       "On foot beside him, press {heal}. Leave the dressing in place until he can move his fingers.",
       "Press {use} to ask what happened. Then visit Ning whenever you need a clean dressing yourself."
     ],
-    "tip": "Away from Luo, {heal} uses your own provisions. If you’re at full health you keep them.",
+    "tip": "Away from Luo, {heal} uses your own supplies. If you’re at full health you keep them.",
     "tags": "heal health dressing medicine kit treatment wound bandage"
   },
   {
@@ -1151,7 +1151,7 @@
       "Ask about the lists. Give Lin time to speak. Tell her about Lu’s boat if you want her out of the city."
     ],
     "tip": "Read the copy again if you’re unsure. The date stays the same when you reload.",
-    "tags": "boat escape arrest time timer due deadline censor order warn"
+    "tags": "boat escape arrest time timer due deadline inspector order warn"
   },
   {
     "id": "gallery",
@@ -1222,7 +1222,7 @@
       "find",
       "keep"
     ],
-    "where": "Novice An • The hospice",
+    "where": "Novice An • The clinic",
     "lead": "The list of charges is on a different sheet from the patients’ addresses.",
     "lines": [
       "At the last sickroom search the boards on the porch with {use}.",
@@ -1244,14 +1244,14 @@
       "pass"
     ],
     "where": "Madam Xu • The stone arch",
-    "lead": "The palace watch only lets in the people it expects.",
+    "lead": "The palace guards only let in the people they expect.",
     "lines": [
       "Open the bundle at the stone arch with {use}. Stand to the right of the gates, close enough to hear the two guards. Stay until they finish.",
       "Change out of sight. Press {dress}, choose Servant’s clothes and wait for the change to finish. Put away weapons with {slot1}.",
       "Walk through the middle gate and stop on the paving inside. Keep the coat on. Running or crouching makes you stand out."
     ],
     "tip": "Lost the coat? Check the arch again. After dark, snuff courtyard lamps and toggle {goggles} to cross the yard in pitch black.",
-    "tags": "palace grey servant disguise guard coat kitchen pot hear watchword china tea zhao"
+    "tags": "palace grey servant disguise guard coat kitchen pot hear password china tea zhao"
   },
   {
     "id": "two_counts",

@@ -8,6 +8,10 @@ extends "res://tests/game_lab.gd"
 func _begin() -> void:
 	seed(821)
 	var args := OS.get_cmdline_user_args()
+	# A window that is covered, or a screen that sleeps, is not drawn any more,
+	# and the film would go on with one still picture. So it is drawn here.
+	RenderingServer.render_loop_enabled = false
+	process_frame.connect(func() -> void: RenderingServer.force_draw(false, 1. / 60.))
 	game = load("res://main.tscn").instantiate()
 	game.greybox = not "world" in args
 	game.testing = true

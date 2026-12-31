@@ -82,13 +82,14 @@ func _opening_canon() -> void:
 	check(opening_lines.contains("key clip") and opening_lines.contains("handcart") and opening_lines.contains("light on his wrist") and opening_lines.contains("hemp"),
 		"opening scenes carry strange-clothes wonder, handcart rescue and key clip plant")
 	var webbing: Dictionary = game.story.papers.get("torn_webbing", {})
-	check(str(webbing.get("text", "")).to_lower().contains("carabiner") and str(webbing.get("eli", "")).to_lower().contains("millet stalk"),
-		"torn_webbing paper pays off Pike's jammed carabiner")
+	check(str(webbing.get("text", "")).to_lower().contains("key clip") and str(webbing.get("eli", "")).to_lower().contains("rice stalk"),
+		"torn_webbing paper pays off Pike's jammed key clip")
 	var pike_first: String = JSON.stringify(game.story.talks.pike.nodes.first).to_lower()
 	var cap_cs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/capital/story/cutscenes.json"))
-	var pike_scenes := (JSON.stringify(cap_cs.pike_found) + JSON.stringify(cap_cs.end_act_4_pike)).to_lower()
-	check(pike_first.contains("carabiner") and pike_scenes.contains("carabiner") and pike_scenes.contains("key clip"),
-		"Act IV Pike scenes and dialogue pay off the carabiner token")
+	var pike_found: String = JSON.stringify(cap_cs.pike_found).to_lower()
+	var pike_act4: String = JSON.stringify(cap_cs.end_act_4_pike).to_lower()
+	check(pike_first.contains("key clip") and pike_found.contains("key clip") and pike_act4.contains("key clip"),
+		"Act IV Pike scenes and dialogue pay off the key clip token")
 
 
 func _hours() -> void:

@@ -11,7 +11,7 @@
 	"more": [{"tag": "exchange", "box": [79, 61, 142, 82]}],
 	"perches": [[-142.7, -166.7, -134, -159.3], [134, -166.7, 142.7, -159.3], [-142.7, 159.3, -134, 166.7], [134, 159.3, 142.7, 166.7]]},
 "barracks": [108, 0, -132],
-"strongrooms": [["yamen", "the yamen"], ["barracks", "the barracks"]],
+"strongrooms": [["yamen", "the tax office"], ["barracks", "the barracks"]],
 "open_house": ["farm", "hamlet", "country", "mountain", "levy", "shelter"],
 "martial": true,
 "exit": "great_bridge", "strict": ["Jade Palace", "Red Barracks"], "whole": "the whole city",
