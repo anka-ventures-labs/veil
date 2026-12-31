@@ -8,6 +8,7 @@ extends SceneTree
 ##   walk:townsman.2:sun:1.3[:side]         one walk in six moments
 ##   crowd:40:late                          a street full, walking
 ##   close:elder.3:shade[:yaw]              45 cm away
+##   busts:lan,su,townswoman.7:shade[:yaw]  head and shoulders, side by side
 ##   heads:m1,f3+gear_beard_mid:sun[:yaw]   chosen heads side by side
 ## Lights: sun, shade, late, blue, night. size=1920x1080 and quality=medium
 ## (medium, high or ultra) before the shots set how they are drawn.
@@ -21,6 +22,7 @@ var target: SubViewport
 var camera := Camera3D.new()
 var stage: Node3D
 var last := ""
+var size_ := Vector2(1280, 720)
 var lamp := OmniLight3D.new()
 var wall := MeshInstance3D.new()        # stands before the sun for "shade"
 
@@ -41,7 +43,7 @@ func run() -> void:
 	root.add_child(sky)
 	sky.setup()
 	target = Capture.attach(root)
-	target.size = size
+	target.size = size; size_ = size
 	target.mesh_lod_threshold = [6.0, 4.0, 2.0, 1.0][tier]
 	target.add_child(camera)
 	camera.current = true
@@ -122,6 +124,20 @@ func take(shot: String, out: String, number: int) -> void:
 			var h: Vector3 = p.head()
 			look(h + Vector3(0, 0.0, 0.45), h + Vector3(0, -0.012, 0), 34)
 			lamp.position = h + Vector3(-1.1, 0.5, 0.9)
+		"busts":
+			var list := s[1].split(",")
+			var yaw := deg_to_rad(float(more)) if more != "" else 0.35
+			for i in list.size():
+				var p := someone(list[i], Vector3((i - (list.size() - 1) * 0.5) * 0.52, 0, 0), PI + yaw)
+				# Each face at one height, eyes open and on the camera.
+				p._next_blink = 1e6
+				p.look_at_point(Vector3(p.position.x, 1.6, 4.0))
+				settle(p, 1.2)
+				p.position.y = 1.56 - p.head().y
+			# As near as people stand to talk, for the fine hair to be drawn.
+			var high := list.size() * 0.52 * size_.y / size_.x
+			look(Vector3(0, 1.56, 1.9), Vector3(0, 1.86 - high * 0.5, 0), rad_to_deg(2.0 * atan(high * 0.5 / 1.9)))
+			lamp.position = Vector3(-1.1, 2.0, 1.4)
 		"heads":
 			var list := s[1].split(",")
 			for i in list.size():

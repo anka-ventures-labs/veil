@@ -15,6 +15,8 @@ const PRINCIPALS := {
 	"wen":"p021", "yan":"p014", "rong":"p080"
 }
 const CROWD := {"m": ["p034", "p051", "p067", "p049", "grant", "p011", "p015", "p020", "p038", "p045", "p059", "p061", "p075", "p083", "p085", "p087", "p089", "p091", "p096", "p098"], "f": ["p097", "nell", "lucia", "bea", "mina", "imogen", "cass", "rory", "vera", "p025", "p030", "p032", "p033", "p044", "p048", "p052", "p058", "p060", "p064", "p066", "p068", "p070", "p072", "p074", "p076", "p079", "p088", "p090", "p094", "p099"]}
+## How many people merely walking by may wear a performer at once.
+const PASSING := 2
 const GROUP := &"atum_performers"
 var _live: Array[WeakRef] = []
 var _cache := {}
@@ -73,14 +75,23 @@ func _process(dt: float) -> void:
 	var scores := {}
 	for actor: Node3D in get_tree().get_nodes_in_group(GROUP):
 		if not actor.is_visible_in_tree() or actor._level != 0 or actor.cast_key in _failed: continue
-		if actor.background_cast and actor._held != "talk" and not actor._in_combat: continue
 		var point := actor.global_position + Vector3.UP * 1.35
 		var dist2 := point.distance_squared_to(cam_pos)
+		# Passers-by are dressed up only within ten metres, and stay so to
+		# thirteen, so that nobody is unpacked twice at the edge.
+		var passing: bool = actor.background_cast and actor._held != "talk" and not actor._in_combat
+		if passing and (OS.has_feature("web") or dist2 > (169.0 if actor.cast_mesh else 100.0)): continue
 		if dist2 > 484.0 or camera.is_position_behind(point) or not camera.is_position_in_frustum(point): continue
-		scores[actor] = sqrt(dist2) - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0)
+		scores[actor] = sqrt(dist2) - (5.0 if actor._held == "talk" else 0.0) - (1.0 if actor.cast_mesh else 0.0) + (6.0 if passing else 0.0)
 		selected.append(actor)
 	selected.sort_custom(func(a, b): return scores[a] < scores[b])
 	selected.resize(mini(selected.size(), 2 if OS.has_feature("web") else 6))
+	# Two of the six at most, whoever talks or fights coming first.
+	var strangers := 0
+	for actor in selected.duplicate():
+		if not actor.background_cast or actor._held == "talk" or actor._in_combat: continue
+		strangers += 1
+		if strangers > PASSING: selected.erase(actor)
 	for ref in _live:
 		var actor = ref.get_ref()
 		if actor and not selected.has(actor): actor.remove_cast()

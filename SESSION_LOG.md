@@ -1,5 +1,51 @@
 # Session log
 
+## 2026-12-31 — Faces, hair, dress and builds for the women of the story and the street
+
+The player found "like 2 faces for all young women" and asked for more variety of
+face and body, the love interests first. Branch `feat/character-variety-and-cast`
+from `6230128`. Everything below is in the default build; nothing is downloaded.
+
+- **Where the people come from.** atum-world's own people are the same Rocketbox
+  avatars (MIT) as ours, kept only as distant-grade meshes, so instead of copying
+  those the recipe in `people/make` was fed 11 more avatars (`sources.json`). 27 new
+  heads: `f9`–`f29`, `m13`–`m18`. An avatar whose one eye is pictured mirrored
+  (Female_Adult_10) is now fitted by place, not by picture.
+- **The women of the story** (`STORY`, `COLOURS` in `people/stock.gd`): Lan, Su,
+  Qing, Vega, Mei, Hua, Yun, Fen, Zhen, Ning, Roshan, Nara, Wen, Yan and Feng each
+  have a face, height, build, neck, hair, make-up, dress and colours of their own,
+  and their faces are kept out of the street.
+- **Bodies.** Four blended shapes of every garment (`people/make/figures.gd`) and
+  a width of shoulder make twelve builds (`FIGURES`), given out to the crowd too.
+  Crowd heads vary by four shapes of their own.
+- **Dress and hair.** Five women's dresses (skirt tied under the bust, open coat,
+  long robe, long vest, riding coat) and nine hairstyles (`people/make/tresses.py`)
+  with pins, ribbons and flowers; twelve sets of colours for the street.
+- **Skin was made linear twice.** `dye_skin` went to the engine as a `Color`, which
+  linearises it again, so every bare hand and every far face in the game was dark
+  and red. It now goes as four numbers. Far faces also keep the tone of the cheek
+  round each point, and dark eyes.
+- **Fitted performers** (`people/v32/cast.gd`): up to two of the six may be people
+  walking by within 10 m and in view, after talkers and fighters, never on Web.
+  `PRINCIPALS` is unchanged: neither packs nor previews are on this Mac, and
+  choosing faces unseen would be guessing.
+
+Looked at in Metal renders and corrected until clean: busts and whole figures of the
+women above, ten townswomen, eight townsmen, walking, running, sitting, talking,
+a guard and a thrust, backs of the hair, and level 1.
+
+Known: with the head turned far aside long loose hair still bends at the nape;
+the last fold of the riding coat's sleeve shows beyond the fist in a thrust;
+`art/people` grew from 35 to 83 MB. Next: run `sh tools/play_cast.sh --prepare` on
+a Mac with the private snapshot, look at the performers, then curate `PRINCIPALS`.
+
+Verification: `tests/people.gd` ok; `eli` 33, `traveller` 86, `body` 38, `fight` (179
+checks), `social` 56, `regard` 186, `story` 43 and `budget` 3 held, none failed, no
+leaks or script errors printed. Against `6230128` in turns on a busy Mac: the street of
+70 (`people_cost.gd`) draws in 5.5–5.9 ms against 5.6–6.1; `budget` means of the two
+calmer pairs 1.7–2.1 ms against 1.5–2.1 (limit 12). `cast32` was not run: it needs the
+99 private packs, so walkers-by in fitted performers are untested in the engine.
+
 ## 2026-12-30 — Yunjing street patrols, nearby reserve spawning, and wanted reinforcement waves
 
 Fixed Yunjing guard scarcity and non-responsive 5-star manhunts on `feat/yunjing-wanted-response` from `e082af1`.

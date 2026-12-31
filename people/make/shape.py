@@ -26,9 +26,9 @@ from out import normals
 
 MEAN = {
     "m": dict(face=(145.5, 4.0), jaw=(115.6, 5.0), long=(117.3, 4.5), nose=(39.2, 2.2), tip=(16.0, 1.4), lips=(51.5, 2.8), inner=(35.4, 2.2), outer=(87.5, 3.4),
-              open=(8.7, 0.8), tilt=(4.5, 1.8), root=(5.2, 1.3), brow=(6.6, 1.5), breadth=(157.2, 5.0), deep=(187.0, 5.0), cheek=(0.0, 1.0), lid=(2.2, 1.2), full=(0.0, 1.0)),
+              open=(8.7, 0.8), tilt=(4.5, 1.8), root=(5.2, 1.3), brow=(6.6, 1.5), breadth=(157.2, 5.0), deep=(187.0, 5.0), cheek=(0.0, 1.0), lid=(2.2, 1.2), full=(0.0, 1.0), mouth=(0.0, 1.0), chin=(0.0, 1.0)),
     "f": dict(face=(137.5, 3.8), jaw=(108.0, 5.0), long=(109.5, 4.5), nose=(36.1, 2.0), tip=(14.6, 1.2), lips=(48.5, 2.6), inner=(34.6, 2.0), outer=(85.0, 3.2),
-              open=(8.6, 0.7), tilt=(5.0, 1.6), root=(3.2, 1.2), brow=(4.6, 1.2), breadth=(150.5, 5.0), deep=(178.0, 5.0), cheek=(0.0, 1.0), lid=(2.6, 1.2), full=(0.0, 1.0)),
+              open=(8.6, 0.7), tilt=(5.0, 1.6), root=(3.2, 1.2), brow=(4.6, 1.2), breadth=(150.5, 5.0), deep=(178.0, 5.0), cheek=(0.0, 1.0), lid=(2.6, 1.2), full=(0.0, 1.0), mouth=(0.0, 1.0), chin=(0.0, 1.0)),
 }
 # How large a head person.gd shows, times the head bone's own scale there
 # (Stock.body, skull). Heads vary much less with stature than bodies.
@@ -126,8 +126,11 @@ def shaped(at, sex, kind, uv, who):
     put("base", dz=base)
     put("wing", dx=want["nose"] / 2 - m["wing"][0], dz=base * 0.5)
     put("corner", dx=want["lips"] / 2 - m["corner"][0])
-    put("bow")
-    put("chin")
+    # Fuller or thinner lips, a pointed or a broad chin.
+    lips = want["mouth"]
+    put("bow", dy=0.55 * lips, dz=0.55 * lips)
+    put("lip", dy=-0.75 * lips, dz=0.95 * lips)
+    put("chin", dz=0.5 * want["chin"])
     put("menton")
     half = (want["inner"] / 2, want["outer"] / 2)
     rise = np.tan(np.radians(want["tilt"])) * (half[1] - half[0])
@@ -150,6 +153,9 @@ def shaped(at, sex, kind, uv, who):
     if old:
         put("sulcus", dz=-1.0 * old)
     q[skin] = pull(q[skin], np.array(at_), np.array(by), 46.0)
+    if want["chin"]:  # drawn in on both sides of the point, or set wider
+        w = np.exp(-((np.abs(q[:, 0]) - 24) / 14) ** 2 - ((q[:, 1] + 90) / 17) ** 2) * step(q[:, 2], -60, -25) * skin
+        q[:, 0] -= np.sign(q[:, 0]) * w * want["chin"] * 1.7
     full = want["full"] - 2.2 * old
     if full:  # flesh of the lower cheek
         w = np.exp(-((np.abs(q[:, 0]) - 44) / 15) ** 2 - ((q[:, 1] + 58) / 20) ** 2) * step(q[:, 2], -60, -25) * skin
@@ -157,6 +163,25 @@ def shaped(at, sex, kind, uv, who):
         q += side * (w * full * 1.5)[:, None]
     q[:, 2] += front
     return q / k + c, want
+
+
+# How one head may still differ from person to person, as shapes the engine
+# blends: name, and what is added to the person's measures (Stock.body). Only
+# below the eyes and above the collar, so that lids, lashes, hair and clothes
+# stay where they are.
+SHAPES = (("jaw", dict(jaw=2.4, full=0.7, chin=-1.2)), ("long", dict(long=1.7)), ("nose", dict(nose=1.7, tip=0.7, root=-0.4)), ("lips", dict(lips=0.9, mouth=1.5)))
+
+
+def shapes(at, sex, kind, uv, who):
+    """For each of SHAPES how far every point moves."""
+    base, _ = shaped(at, sex, kind, uv, who)
+    y = (at[:, 1] - at[kind == 2, 1].mean()) * SHOWN[sex] * 1000
+    on = step(-y, 14, 32) * step(y, -132, -104) * (kind != 2)
+    out = []
+    for _, more in SHAPES:
+        there, _ = shaped(at, sex, kind, uv, dict(who, **{k: who.get(k, 0) + v for k, v in more.items()}))
+        out.append((there - base) * on[:, None])
+    return base, out
 
 
 def finer(mesh, longer, where):
