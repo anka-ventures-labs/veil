@@ -229,6 +229,8 @@ func _settings(out: Array[Dictionary]) -> void:
 	if not OS.has_feature("web"): _pick(out, "Full screen", "fullscreen", [false, true], ["Off", "On"])
 	_slide(out, "Camera shake", "shake", 0.0, 1.0, percent)
 	out.append({"label": "Help on the screen", "head": true})
+	_slide(out, "HUD size", "hud_size", .85, 1.25, percent, "Size of the minimap, status bars and prompts.")
+	_slide(out, "Subtitle size", "subtitle_size", .85, 1.5, percent, "Conversations, passing voices and scenes.")
 	_pick(out, "Tutorial", "lessons", [true, false], ["On", "Off"], "Cards that teach each key when you first need it.")
 	_pick(out, "Mission tracker", "tracker", [true, false], ["On", "Off"], "What to do next, at the top right.")
 	_pick(out, "Minimap", "minimap", [true, false], ["On", "Off"], "The streets around you and the way to your goal.")

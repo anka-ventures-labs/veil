@@ -12,8 +12,8 @@ const ACTIONS := {
 	"left": ["Step left", ["key:65"], ["axis:0-"]],
 	"right": ["Step right", ["key:68"], ["axis:0+"]],
 	"look_left": ["Look left", ["key:4194319"], ["axis:2-"]],
-	"look_right": ["Look right", ["key:4194321"], []],
-	"look_up": ["Look up", ["key:4194320"], []],
+	"look_right": ["Look right", ["key:4194321"], ["axis:2+"]],
+	"look_up": ["Look up", ["key:4194320"], ["axis:3-"]],
 	"look_down": ["Look down", ["key:4194322"], ["axis:3+"]],
 	"run": ["Run or hold breath while scoped", ["key:4194325"], ["pad:7"]],
 	"jump": ["Jump, climb or dodge", ["key:32"], ["pad:0"]],
@@ -248,13 +248,16 @@ static func notice(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4): pad = true
 
 
-static func take(kept: Dictionary) -> void:
+static func saved_keys() -> Dictionary:
+	return changed
+
+
+static func take(kept: Dictionary, look_saved := false) -> void:
 	changed = kept.duplicate(true)
 	# Pre-hub profiles did not record the built-in right stick.
 	for id: String in LOOK:
-		if changed.has(id) and changed[id][1].is_empty() and not kept.has("_look_saved"):
+		if changed.has(id) and changed[id][1].is_empty() and not look_saved:
 			if conflicts(id, ACTIONS[id][2][0]).is_empty(): changed[id][1] = ACTIONS[id][2].duplicate()
-	changed.erase("_look_saved")
 	# Older profiles may already use C or Option. Preserve their bindings
 	# and give each new default a free key, so the prompt stays playable.
 	if changed.has("counter") or changed.is_empty(): return

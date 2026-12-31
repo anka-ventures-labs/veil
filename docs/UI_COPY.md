@@ -47,3 +47,9 @@ Enter / A   Change · Delete / X   Reset action · Home / Y   Reset all · Escap
 LS left · LS right · LS up · LS down · RS left · RS right · RS up · RS down · Find a lesson · Choose an action to change it. · quick slots · {zoom_in} and {zoom_out} cycle weapons · Next · Fight again · Results · Try again · Tap Again to restart · Press A to restart
 
 The saved key pairs keep the old format. The look_bindings flag distinguishes intentional removal from old implicit right-stick defaults. The original curve stays active until look is remapped. Touch and fieldbook passed 31 and 486 checks, crafting 49. The street search fixture now visits the two sites it expects to find.
+
+## HUD and subtitles
+
+HUD size · Size of the minimap, status bars and prompts. · Subtitle size · Conversations, passing voices and scenes. · Loading · Empty · Reload · Winding · Loaded · Throw · Nobody there now · %d / %d · %s   ·   %d m
+
+The first Metal contact sheet exposed overlap between the touch stick and map and between touch actions and ammunition. The map now sits above the stick and the weapon readout is inset. Settings reload exposed a name collision with Godot Resource.changed. Save through saved_keys() and ignore the old signal value while keeping valid machine settings. The first captures are being replaced after inspection.

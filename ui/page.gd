@@ -562,20 +562,22 @@ func _controls() -> void:
 
 ## Talk keeps to the lower part, so that the face stays in view.
 func _talk() -> void:
-	var said: String = game.talking.get("say", "")
+	var said := Controls.expand(game.talking.get("say", ""))
+	var speech := 21. * float(game.settings.of("subtitle_size"))
 	var wide := minf(1130.0, size.x - 80)
 	var half := wide * 0.5 - 66
 	var list_h := 0.0
 	for r: Dictionary in rows:
 		list_h += maxf(pt(17) + 22.0, passage_high(r.label, half - 38.0, 17, BOLD) + 16.0) + 6.0
-	var need := maxf(passage_high(said, half, 21), list_h)
-	var high := clampf(need + 128.0, 230.0, minf(480.0, size.y - 120.0))
+		while speech > 16. and passage_high(said, half, speech) > 390.: speech -= 1.
+	var need := maxf(passage_high(said, half, speech), list_h)
+	var high := clampf(need + 128.0, 230.0, minf(528.0, size.y - 120.0))
 	var o := Vector2((size.x - wide) * 0.5, size.y - high - 26).round()
 	fade(Rect2(0, o.y - 120, size.x, size.y - o.y + 120), Color(INK, 0.0), Color(INK, 0.75), false)
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.95))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
 	txt(o + Vector2(40, 52), pages.title(kind), 29, PAPER, SERIF)
-	passage(o + Vector2(40, 74), said, half, 21, PAPER)
+	passage(o + Vector2(40, 74), said, half, speech, PAPER)
 	_list(o.x + wide * 0.5 + 26, o.y + 34, half, high - 84)
 	_foot(o + Vector2(40, high - 20))
 
@@ -668,13 +670,14 @@ func _scene() -> void:
 		# Keep the dialogue clear against bright sand as well as in a
 		# dark kitchen. The plate grows for larger accessibility text.
 		var wide := minf(1020.0, size.x - 124.)
-		var high := passage_high(c.words,wide,25)
-		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,25))) + 38.
-		var y := size.y - maxf(32.,bar*.67) - high
+		var speech := 25. * float(game.settings.of("subtitle_size"))
+		var high := passage_high(c.words,wide,speech)
+		var box := maxf(width(c.speaker,17,BOLD),minf(wide,width(c.words,speech))) + 38.
+		var y := size.y - maxf(58.,bar*.82) - high
 		var who := float(pt(17) + 8) if c.speaker != "" else 0.
 		draw_rect(Rect2((size.x-box)*.5, y-who-9., box, high+who+18.),Color(.012,.018,.023,.81))
 		if who>0.: txt(Vector2(size.x*.5,y-7.),c.speaker,17,GOLD,BOLD,1)
-		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(25))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(25),-1,PAPER)
+		draw_multiline_string(SANS,Vector2((size.x-wide)*.5,y+SANS.get_ascent(pt(speech))), c.words, HORIZONTAL_ALIGNMENT_CENTER,wide,pt(speech),-1,PAPER)
 	if Controls.touch and not Controls.pad:
 		if c.asks() or _age < 8.:
 			txt(Vector2(44, size.y - 23), "Tap Skip again to skip this scene" if c.asks() else "Tap to advance", 17, GOLD, BOLD)
