@@ -12,6 +12,19 @@ Found while watching the finished films picture by picture:
 - `tests/game_campaign.gd`: a camera's `when` that begins with "=" is a time in a line, not a fact; the
   conditions inside an `or` are counted too.
 
+- `end_thunder_*`: Lan's stretched arm came out of its sleeve; the order now fills the picture while the
+  lantern comes up behind it, and no hand is seen.
+- `arrive_winter`: Vega no longer reaches past Pike's arm; the three faces are enough.
+- `end_act_2`, `end_act_2_shot`: the rider no longer bows out of his own close-up.
+- `four_places`: after "Just the two of us" the camera stays on Zhou's face, not on her hands.
+- `end_act_3`: "Ride with my carts" seen from the side; the low sun behind him turned his black cloth blond.
+- `arrive_capital`: close to the clerk's book his thumb lay on the page without a hand; now only the brush is there.
+- `people/v25/headwear.gd`: Vega's own hair goes on over the top of her head; bare skin showed at the back
+  of the crown when she turned away.
+- `pike_solo_last`: the last sound of "started" is a little louder, so that the mouth closes with the voice.
+- `game/cinema.gd`: a directed scene that lacks one of its people is told without its script (the test that
+  plays one on purpose found errors there).
+
 Checked by drawing each changed shot again with `tools/look.py` and looking at it.
 
 ## 2027-01-02: What the independent review of the cutscenes found, and what was done

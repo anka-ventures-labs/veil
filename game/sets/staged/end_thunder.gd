@@ -69,13 +69,16 @@ func _put() -> float:
 func tick(_dt: float) -> void:
 	_order.visible = _with() != "" and _put() < .98
 	_order.fold(_put() > .0)
-	_sheet.material_override = _glow if beat == "warrant" and _lit() > .5 else null
+	_sheet.material_override = _glow if _lit() > .5 else null
+	# It comes before the lantern, and the light comes through it.
+	_glow.albedo_color = Color(.34, .17, .075).lerp(Color(.92, .52, .24), smoothstep(-.35, .75, t - when("mother's"))) if beat == "warrant" else _glow.albedo_color
 	if _carried: _carried.global_position = thing("lantern") + Vector3.DOWN * .02
 
 
-## How high Lan has it before the lantern.
+## Whether Lan has it before the lantern. Only the sheet is seen there, close:
+## with her arm stretched up, her wide sleeve does not bear being looked at.
 func _lit() -> float:
-	return smoothstep(when("mother's") - .8, when("mother's") - .1, t) if beat == "warrant" else 0.0
+	return 1.0 if beat == "warrant" and close_up == "red" else 0.0
 
 
 func act(tag: String, p: Node3D, _dt: float) -> void:

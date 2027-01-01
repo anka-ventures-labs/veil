@@ -190,7 +190,8 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
-	elif row.has("stage"):
+	# Its script counts on everybody in it. fits() sees to that; should one be gone all the same, it is told plainly.
+	elif row.has("stage") and _all_there(row):
 		_stage = (Stage if row.stage is bool else load("res://game/sets/staged/%s.gd" % row.stage)).new()
 		add_child(_stage)
 	elif Mime.fits(row):

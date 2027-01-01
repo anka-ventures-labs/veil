@@ -226,16 +226,5 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 		Bowl.turn_back(p)
 		for s: String in ["L", "R"]: contact[tag + s] = Bowl.hold(p, s, _bowl, memo(tag))
 	elif tag == "w" and beat == "turn": for s: String in ["L", "R"]: Hands.ease(p, s)
-	elif tag == "vega" and beat == "doc":
-		# She has him by the arm, to feel that he is there.
-		var w := smoothstep(when("end") - .1, when("end") + .55, t)
-		if w > 0.:
-			var arm := bone("pike", "R UpperArm")
-			var low := bone("pike", "R Forearm")
-			var way := (low.origin - arm.origin).normalized()
-			var on := arm.origin.lerp(low.origin, .48)
-			var out: Vector3 = (p.head() - on).slide(way).normalized()
-			contact["arm"] = Hands.lay(p, "L", on + out * .062, out, (way * -.35 + out.cross(way)).normalized(), Hands.rod(on, way, .056), .7, Vector3(.5, -.75, -.3), memo(tag), w)
-		Hands.ease(p, "R")
 	elif tag in ["me", "pike", "vega"]:
 		for s: String in ["L", "R"]: if not shot.get("hands", {}).get(tag, {}).has(s): Hands.ease(p, s)

@@ -179,7 +179,9 @@ func _clerk(p: Node3D) -> void:
 	var out := (Vector3.UP + b.z * .42).normalized()
 	_book.global_transform = Transform3D(Basis(b.x, out, b.x.cross(out)), mid)
 	var g := _book.global_transform
-	contact["kL"] = Hands.lay(p, "L", g * Vector3(-.085, -.021, .03), -out, (b.x * .75 - b.z * .5), Hands.flat(g * Vector3(0, -.021, 0), -out), .4, b * Vector3(-.5, -.9, .2), memo("k"))
+	# Close to the page his thumb alone would lie on it, without a hand.
+	if close_up in ["book", "empty"]: Hands.ease(p, "L")
+	else: contact["kL"] = Hands.lay(p, "L", g * Vector3(-.085, -.021, .03), -out, (b.x * .75 - b.z * .5), Hands.flat(g * Vector3(0, -.021, 0), -out), .4, b * Vector3(-.5, -.9, .2), memo("k"))
 	# Where the tip of the brush is, in the book.
 	var tip: Vector3 = _book.line(_book.EMPTY) + Vector3(.0, .030 + .002 * sin(age * 1.7), -.030)
 	if beat == "quarter" and t > when("name") - .1:
