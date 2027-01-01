@@ -274,8 +274,8 @@ func _judge(key: String, row: Dictionary) -> void:
 		var i := int(f[0] / .005)
 		var quiet := true
 		for j in range(i - 24, i + 20): quiet = quiet and (j < 0 or j >= loud.size() or loud[j] < -36.)
-		# Lips that shut on the last sound before it take a moment to part again.
-		if f[2] >= f[3] - .01 and marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] and f[0] < m[1] + .06): continue
+		# Lips that shut on the last sound before it take a moment to part again, and they meet a moment before the p that ends it.
+		if f[2] >= f[3] - .01 and marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] - .05 and f[0] < m[1] + .06): continue
 		if quiet and i >= 0: still = maxf(still, f[3])
 	var a: float = moves[0] - on
 	var b: float = moves[-1] - off

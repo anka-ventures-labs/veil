@@ -1,5 +1,11 @@
 # Session log
 
+## 2027-01-02 — Act I on the stage, with its voices (`feat/stage`)
+
+Merged `feat/stage-act1` (ten scenes, no_tracks to the road) and installed 57 of its lines. In `tools/mouths.py` a click of
+a hundredth of a second no longer ends a silence, and a late last k counts as voice; the check allows lips that
+meet just before a p. Checked: `voices`, `voices_border`, `voices_capital`, `endings` 9, `glyphs` 5.
+
 ## 2027-01-02 — Sounds and lines with one name, clean brows (`feat/stage`)
 
 In `city` two lines of the opening were heard: the scene asked for the sounds "cart" and "cloth", and there
@@ -46,6 +52,7 @@ cuts itself to the voices. One recording can serve several scenes; two different
 it. `--words` makes mouths for everybody in a staged scene until they are recorded. `tools/mouths.py`
 learned 29 names and words of the new script, and makes "somebody's" out of the name by itself.
 Checked: the words of all scenes have a pronunciation; the 52 old mouths came out the same.
+
 ## 2027-01-02 — Act II on the stage (`feat/stage-act2`)
 
 Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only_door_receipt`,
@@ -67,6 +74,38 @@ Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only
   finger is on the army's pay while the doors close under the card of Act III.
 - Every picture through `tools/look.py`. Haze above about .002 out of doors turns far trees into
   bright cut-outs: keep it under that, and give one shot more with its own `haze`.
+
+## 2027-01-02 — Act I directed on the new stage (`feat/stage-act1`)
+
+Staging, cameras, light, looks and hands for the big scenes of Act I; words, voice ids, cast and
+conditions are as they were. Every time in a shot with a line is tied to its words.
+
+- `no_tracks` (`game/sets/staged/no_tracks.gd`): early sun at the end of the field. The earth there is a
+  mesh of its own over the terrain, with Lan's prints, the hollow he made and the cart's rut. He kneels,
+  takes up earth, lets it run out while he says what it means, and shuts the empty hand for Grace.
+  Later: the fall is shown from the empty sky down to the hollow.
+- `end_ford_alive`, `end_ford_dead` (`end_ford.gd`; the order itself is `end_order.gd`, shared with the next
+  ones): Tian lays Kou's order against a seed sack, the drawn stitches over the sewn ones; at the end
+  he puts it away in the coat that was his son's. With Kou alive the broken jar lies there; with Kou
+  dead Lan comes home with her lantern.
+- `end_thunder_road` (`end_thunder_road.gd`): dawn at the gate. Zhou ties the food into a cloth, her hand
+  stays on the sleeve, Danny's board is seen when Lan names it, Eli bows, and the women stay in the
+  lantern's light as the two men go.
+- `end_thunder_spared/_dead/_fought/_paid/_left` and `end_thunder` (`end_thunder.gd`): one evening for all.
+  Fen's lantern comes across the yard, Lan holds the order up before the lantern of the house and it
+  glows through, and the lantern goes away again. In `_left` Tian rubs his twisted arm. Alone, Eli reads it himself.
+- The full `endings` suite first failed on all nine endings. Nine shots that open on
+  a hand or a paper had the face as their camera and the close view as a cut, which
+  the suite reads as a camera in a face: the close view is now the shot's own camera
+  and the face a cut after it. Two cameras stood too near to Eli (ford "ghost",
+  evening "dawn") and were moved aside.
+- From the hand close-ups: the order no longer jumps to the sack before the cut, and
+  Eli takes the bundle from the side, without a wrung wrist.
+- `tests/game_act1_ends.gd` is the same check on these nine scenes alone
+  (`veil-views --test act1_ends`).
+- Checked: every shot looked at on the bench; `hands` close-ups on no_tracks, the
+  ford (alive), the road and the evening (left). `act1_ends` 1 held, 0 did not.
+  Full suites on c839e07: `endings` 9 held, 0 did not; `glyphs` 5 held, 0 did not.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

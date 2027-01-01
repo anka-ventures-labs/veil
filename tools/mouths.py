@@ -367,6 +367,10 @@ def _silences(loud, on: float, off: float, talk=()) -> list[tuple[float, float]]
         elif a is not None:
             found.append((a * step, i * step))
             a = None
+    # A click of a hundredth of a second does not end a silence.
+    for k in range(len(found) - 1, 0, -1):
+        if found[k][0] - found[k - 1][1] < .018:
+            found[k - 1:k + 1] = [(found[k - 1][0], found[k][1])]
     # An m after a pause, or a b before one, is hardly heard, but it is seen.
     for s in talk:
         if s["p"] in LABIAL:
@@ -409,7 +413,7 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
         if talk[-1]["p"] in ("T", "K", "D", "G"):
             # The t of "desert" comes after a gap, short and on its own.
             top, step = max(loud), HOP / RATE
-            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .08) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40.]
+            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .13) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40.]
             off = max([off] + late)
     if talk[-1]["p"] in LABIAL and talk[-1]["a"] > off - .05:
         # The m of "home" dies away with the voice, and is shut before it is gone.
