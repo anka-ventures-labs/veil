@@ -224,7 +224,7 @@ func play() -> void:
 			game.autosave()
 			check(not game.save("1"),"read-only at "+str(i))
 	var length:float=(Engine.get_physics_frames()-start)/60.
-	check(cards>=269 and cards<=274 and length>242. and length<268., "unattended act card and runtime %d %.1f"%[cards,length])
+	check(cards>=269 and cards<=274 and length>220. and length<245., "unattended act card and runtime %d %.1f"%[cards,length])
 	check(seen.size()>=58 and heard.size()>=46 and prompt and closed,"full opening")
 	check(longest<.001 and oldest<672.,"camera follows marks")
 	check(driver_gone,"steering ends at the flash")

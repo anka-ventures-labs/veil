@@ -28,7 +28,7 @@ func play() -> void:
 	for id: String in SCENES:
 		await _hang(id, rows)
 	for key: String in rows: _judge(key, rows[key])
-	check(rows.size() == 78, "all the lines are there", rows.size())
+	check(rows.size() == 73, "all the lines are there", rows.size())
 	await _unheard()
 	_touch()
 	print("worst: lips %.0f ms from an m, b or p; begins %.0f ms, ends %.0f ms from the sound; %.0f ms apart after hanging" % [worst.shut * 1000., worst.on * 1000., worst.off * 1000., worst.drift * 1000.])

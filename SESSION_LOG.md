@@ -1,19 +1,18 @@
 # Session log
 
-## 2027-01-01 — Eli asks what year it is, with voices (`feat/zhao-setting`)
+## 2027-01-01 — Eli asks what year it is, in the talk with Old Tian (`feat/zhao-setting`)
 
-The owner approved the five lines. They are recorded in Google Flow with the same three
-voices, installed and staged in `wake` between `watch` and `name`.
+The owner wants the opening left as it was. The exchange about the year is now written
+dialogue in the task "Ask Old Tian about the year on the receipt" (`roll_call/year`,
+`talks.json` `tian.date` → `year` → `great_zhao` → `reign` or `foreign`).
 
-- Chosen by pitch and timbre against the approved lines of the same people; the words were
-  checked with whisper.
-- `tools/mouths.py`: "AD" is spelled out (the dictionary has "ad" as in advertising, which
-  drew "seventy" over the whole of it), "Zhao" has a pronunciation, and a last sound that is
-  laid past the end of the file no longer stops the installer.
-- `game/sets/shelter.gd`: where the three look during the five shots, and the hand over the
-  watch lets go of the sleeve in `year` instead of `name`.
-- Checked: lipsync 646/0, first_light 699/0, cards 47/0, traveller 86/0, story 49/0, and a
-  film of the whole scene in the real city. The opening is now about 264 s long.
+- "Nineteenth of his line. You really don't know where you are?" is Old Tian's now: a talk
+  has one speaker.
+- The thought on the receipt and the field note no longer know the answer before he asks.
+- Five voiced lines were recorded and staged in `wake` first and taken out again
+  (up to commit `7037c91` of this branch). The recordings are on the external disk in
+  `veil-voices/final`. To use "AD" in a recorded line, `tools/mouths.py` needs it spelled
+  out: the dictionary only has "ad" as in advertising.
 
 ## 2027-01-01 — Great Zhao setting, wake-up year exchange, and title update (`feat/zhao-setting`)
 
@@ -21,7 +20,7 @@ Branch `feat/zhao-setting` from `origin/main` (`c64acfc`). Grounded the early st
 docs, and calendar in **Great Zhao** and **the twelfth year of Zhao** for the new title
 *Ghost in the Twelfth Year of Zhao* (*Ghost*).
 
-- **Wake-up year exchange (`docs/OPENING_VOICE_SHEET.md`):** Added five new spoken lines
+- **Year exchange** (first written for `wake`, now in the talk with Old Tian, see above): Added five new spoken lines
   (`year`, `twelfth`, `song_guess`, `great_zhao`, `nineteen`) between existing shots 45
   (`watch`) and 46 (`name`) in `wake`, leaving all 48 existing opening recordings and
   `cutscenes.json` voiced shots untouched for the coordinator to record and stage. Eli

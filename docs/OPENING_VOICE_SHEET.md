@@ -1,6 +1,6 @@
 # Voice Sheet — Opening & Act V Finale (`storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`)
 
-This sheet lists every spoken line in *Ghost in the Twelfth Year of Zhao* (53 recorded lines in the opening cutscenes, and 25 recorded lines in the Act V radio/return finale — 78 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
+This sheet lists every spoken line in *Ghost in the Twelfth Year of Zhao* (48 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 73 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
 
 ## Recording & Installation Workflow
 
@@ -109,9 +109,9 @@ Context: Cold winter dawn in Great Zhao, eleven centuries earlier (about 926 AD)
 
 ---
 
-## Scene 3: `wake` (Inside the Tian Farmhouse, Two Days Later — 13 Recorded Lines + 5 New Lines to Record)
+## Scene 3: `wake` (Inside the Tian Farmhouse, Two Days Later — 13 Lines)
 
-Context: Early morning by a straw-fed hearth. Warm firelight, steaming rice porridge. Eli wakes up in the Tians' son's borrowed homespun hemp coat, forehead bandaged, disoriented. The family's astonishment at his alien gear is still fresh—and now they have to decide what to tell the neighbours and the guards. Right after Tian tells him to keep his sleeve over the glowing wristwatch, Eli asks what year it is and learns he has woken in Great Zhao, in the twelfth year of Zhao.
+Context: Early morning by a straw-fed hearth. Warm firelight, steaming rice porridge. Eli wakes up in the Tians' son's borrowed homespun hemp coat, forehead bandaged, disoriented. The family's astonishment at his alien gear is still fresh—and now they have to decide what to tell the neighbours and the guards.
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
@@ -125,20 +125,9 @@ Context: Early morning by a straw-fed hearth. Warm firelight, steaming rice porr
 | 43 | `walk` | `lan` (Lan) | When you can walk, I'll take you to him. | 2.8 s | 26, gentle, steady, compassionate—sparing him the blow until he's on his feet. Soft indoor voice. |
 | 44 | `clothes` | `zhou` (Zhou) | We put you in my son's coat. Your strange clothes broke my scissors, and those tiny metal teeth bit me! | 7.5 s | 70, dry, practical bewilderment with a flash of tart humour: she fought a zipper and tough cloth and is still mildly affronted. Conversational indoor volume. |
 | 45 | `watch` | `tian` (Tian) | I hid your vest and that hard shell in the barn. Keep your sleeve over that light. If anyone asks, you're my wife's nephew. Let me do the talking. | 9.2 s | 72, uneasy at first, then firm: he has thought it over and lays down the rules of the house. A glance at Eli's wrist on "that light". |
-| 45a | `year` | `me` (Eli) | Hold on. What year is it? | 1.9 s | Early 30s, General American, quiet and sudden—Eli looks down at the sleeve covering his watch, then up at the mud stove and paper window. Dry-throated, trying to anchor himself. |
-| 45b | `twelfth` | `tian` (Tian) | The twelfth year of Zhao. | 2.1 s | 72, weathered, matter-of-fact indoor voice. Answering a strange question plainly, slightly puzzled he had to ask. Clear and unhurried on "twelfth year of Zhao." |
-| 45c | `song_guess` | `me` (Eli) | Zhao... like the Song Dynasty? Around nine-seventy AD? | 3.6 s | Early 30s, General American. A half-beat pause after "Zhao..." as half-remembered school history surfaces through a headache; starts searching, hears how mad it sounds by "nine-seventy AD?" |
-| 45d | `great_zhao` | `tian` (Tian) | What's 'AD'? Never heard of 'Song,' either. This is Great Zhao—Emperor Zhao is on the throne. | 5.3 s | 72, weathered, dryly baffled with a small flash of wry humour on "What's 'AD'?" and "Never heard of 'Song,' either," then solid, plain bedrock certainty on "This is Great Zhao—Emperor Zhao is on the throne." |
-| 45e | `nineteen` | `lan` (Lan) | Nineteenth of his line. You really don't know where you are? | 3.4 s | 26, quiet, gentle realization—she watches Eli's face and sees he isn't joking. First phrase simple and steady; the question drops softer, leaving a beat of silence before Zhou breaks it on #46 (`name`). |
 | 46 | `name` | `zhou` (Zhou) | What's your name, nephew? | 1.7 s | 70, warm, dry smile in the voice—adopting the cover story on the spot as she lifts the porridge bowl. |
 | 47 | `name2` | `me` (Eli) | Tang. Eli Tang. | 1.6 s | Early 30s, General American, quiet, grounded, accepting their kindness. |
 | 48 | `breakfast` | `zhou` (Zhou) | Well, Eli Tang. Eat some rice before you try to explain the rest. | 5.0 s | 70, warm, wry, hospitable, offering the steaming bowl. Ends the opening on domestic warmth and earned mystery. |
-
-**The year (`45a`–`45e`), recorded 1 January 2027 with the voices of the rest:**
-- Google Flow, two takes each; take 1 of Eli (Iapetus) and Old Tian (Algenib), take 2 of Lan (Sulafat). Raw clips: `Y1_*_year`, `Y2_*_year` beside the others.
-- As they are cut, in seconds of speech: `year` 1.6, `twelfth` 1.4, `song_guess` 4.1, `great_zhao` 6.5, `nineteen` 3.7. The last two are slower than asked for above, because the pauses carry them; `CUT` in `tools/install_opening_voices.py` shortens what is longer than half a second.
-- Eli looks at the sleeve over his watch, then up at Tian (`game/sets/shelter.gd`, `YEAR`). While Tian says "This is Great Zhao" we see Eli hear it, and after Lan's question the picture stays on him for a second before Zhou asks his name.
-- "AD" is two letters to `tools/mouths.py` (`aydee`); the dictionary knows "ad" only as in advertising.
 
 ---
 

@@ -520,7 +520,7 @@
     {
      "id": "year",
      "text": "Ask Old Tian about the year on the receipt.",
-     "help": "Find Tian in the yard. Ask him how Great Zhao counts the years.",
+     "help": "Find Tian in the yard. Ask him what year it is.",
      "mark": {
       "who": "tian"
      },

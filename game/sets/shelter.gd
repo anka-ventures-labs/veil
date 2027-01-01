@@ -8,8 +8,6 @@ const CLASP:=preload("res://game/sets/squad.gd").CLASP
 ## his right sleeve half way down.
 const WATCH:=Vector3(.074,-.2367,.0523)
 const SLEEVE:=Vector3(.0,-.02,.052)
-## The shots in which he learns what year it is.
-const YEAR:=["year","twelfth","song_guess","great_zhao","nineteen"]
 var scene:Node3D
 var where:=""
 var role:=""
@@ -109,7 +107,7 @@ func covered() -> float:
 	if role=="watch":
 		var from:=_view("sleeve").x
 		return smoothstep(from+.35,from+1.35,clock)
-	return 1. if role in YEAR or role in ["name","name2","breakfast"] else .0
+	return 1. if role in ["name","name2","breakfast"] else .0
 
 
 ## Seconds since the close view of the sleeve, or less than nothing.
@@ -119,7 +117,7 @@ func since_sleeve() -> float:
 
 ## He sits up to it when his other hand comes over to the sleeve.
 func _reach() -> float:
-	return smoothstep(-1.4,.1,since_sleeve()) if role=="watch" else 1.-smoothstep(.55,1.55,clock) if role=="year" else .0
+	return smoothstep(-1.4,.1,since_sleeve()) if role=="watch" else 1.-smoothstep(.0,.9,clock) if role=="name" else .0
 
 
 ## From when until when a close view of this shot is shown, in seconds.
@@ -159,11 +157,10 @@ func gaze(tag:String) -> Vector3:
 		if role=="bowl":return Vector3.INF
 		if role=="easy" and clock<1.02:return global_transform*Vector3(-.18,1.13,.717)
 		if role=="breakfast":return _bowl.global_position
-		if role=="year" and clock<.70:return thing("watch")
-		if role in ["understand","mother","found","other","watch","year","twelfth","song_guess","great_zhao"]:return global_transform*Vector3(-1.636,1.55,.82)
-		if role in ["home","what","five","truck","walk","nineteen"]:return global_transform*Vector3(.8,1.553,.86)
+		if role in ["understand","mother","found","other","watch"]:return global_transform*Vector3(-1.636,1.55,.82)
+		if role in ["home","what","five","truck","walk"]:return global_transform*Vector3(.8,1.553,.86)
 		return global_transform*Vector3(.426,1.2,-.459)
-	if tag=="lan" and role in ["found","watch","twelfth","great_zhao"]:return global_transform*Vector3(-1.63,1.51,.82)
+	if tag=="lan" and role in ["found","watch"]:return global_transform*Vector3(-1.63,1.51,.82)
 	if tag=="tian" and role=="walk":return global_transform*Vector3(.8,1.553,.86)
 	return global_transform*Vector3(-.472,.98+_sitting_up()*.223,-.712)
 
