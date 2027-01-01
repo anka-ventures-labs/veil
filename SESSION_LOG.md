@@ -12,6 +12,8 @@ voices, installed and staged in `wake` between `watch` and `name`.
   laid past the end of the file no longer stops the installer.
 - `game/sets/shelter.gd`: where the three look during the five shots, and the hand over the
   watch lets go of the sleeve in `year` instead of `name`.
+- Checked: lipsync 646/0, first_light 699/0, cards 47/0, traveller 86/0, story 49/0, and a
+  film of the whole scene in the real city. The opening is now about 264 s long.
 
 ## 2027-01-01 — Great Zhao setting, wake-up year exchange, and title update (`feat/zhao-setting`)
 
