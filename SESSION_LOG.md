@@ -22,7 +22,7 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
 - Wide sleeves hang into whatever is held; `Bowl.turn_back` in `staged/bowl.gd` turns them back from the wrist.
 - `endings` found six shots with Tang before Vega, `end_supper` over its 60 s and a close-up with the lens .56 m from
   the egg (it measures at the start of a shot, so a cut at 0 counts, not `cam`); all were put right in the rows.
-  `glyphs`: 5 held. Pictures of every shot were looked at.
+  Final results: `endings` 9 held, 0 did not; `glyphs` 5 held (before the last camera changes, no words since). Pictures of every shot were looked at.
 - The headlamps of `five_seconds` are stood on the ground at each cut, not once at the start, and "I can see you."
   looks at a near point: a far one inside a hill drew the lens in until they were out of the picture.
 
