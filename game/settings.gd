@@ -26,6 +26,9 @@ var values := {
 ## What game/pace.gd found this phone can draw, never written to the file.
 var _pace := 1.0
 var _full := 1.0
+## True once the player explicitly changed Quality, so existing phones
+## upgraded to phone defaults do not stay stuck on an old default Medium/High.
+var _quality_manual := false
 
 
 func of(key: String) -> Variant:
@@ -34,6 +37,7 @@ func of(key: String) -> Variant:
 
 func change(key: String, value: Variant) -> void:
 	values[key] = value
+	if key == "quality": _quality_manual = true
 
 
 func read(controls: GDScript) -> void:
@@ -44,6 +48,9 @@ func read(controls: GDScript) -> void:
 		elif RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
 		return
 	for key: String in values: values[key] = file.get_value("settings", key, values[key])
+	_quality_manual = bool(file.get_value("settings", "quality_manual", false))
+	if Mobile.on() and not _quality_manual:
+		values.quality = "Low"
 	# Some older files contain Resource.changed (a Signal) instead of
 	# a dictionary. Keep the other settings and restore playable defaults.
 	var keys: Variant = file.get_value("settings", "keys", {})
@@ -53,6 +60,7 @@ func read(controls: GDScript) -> void:
 func write(controls: GDScript) -> void:
 	var file := ConfigFile.new()
 	for key: String in values: file.set_value("settings", key, values[key])
+	file.set_value("settings", "quality_manual", _quality_manual)
 	file.set_value("settings", "keys", controls.saved_keys())
 	file.set_value("settings", "look_bindings", true)
 	file.save(FILE)
