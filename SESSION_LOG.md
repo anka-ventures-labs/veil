@@ -1,5 +1,28 @@
 # Session log
 
+## 2027-01-02 — Act IV on the stage (`feat/stage-act4`)
+
+- **The Emperor's stroke** (`end_act_4`, `_wen`, `_alone`; script `staged/ink.gd`, sheets
+  `staged/ink_papers.gd`). One lamp, and papers that come onto the table at the words that name them.
+  Eli holds the first one against the flame and the signature shows from both sides. At "dawn" the
+  windows turn blue and the lamp goes out over five equal red strokes. Alone it is one book whose
+  leaves turn at the same words. Words, voices, `when`, `then` and `next` as they were.
+- **The open gate** (`end_act_4_gate`; `staged/palace_gate.gd`). Begins behind the leaves, in the
+  dark, as they are drawn open from inside; ends in the same passage, looking the other way: nobody
+  dares to cross the line, and one old man walks alone toward the throne hall. The papers sink in
+  Eli's hands while the guard speaks.
+- **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
+  clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
+  the sand of the first night runs into his palm. Then the boat, from behind their shoulders up and
+  back. Alone, Eli stands on one side of the same boat and the other side is empty.
+- **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
+  bow up over the wall to the whole city; then a clerk's book in which names are written and struck
+  out. Eli is a back under a sack of rice until the book is shut. Last picture: a drop of ink on the
+  line that is still empty. Three ranges of hills behind the city hide the end of the map.
+- For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
+  plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
+  `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
+
 ## 2027-01-02 — The picture bench no longer stops (`feat/stage`)
 
 With five people asking, the bench stopped for everybody: one had given up waiting, his folder was
