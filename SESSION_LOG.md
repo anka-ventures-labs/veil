@@ -12,6 +12,7 @@ by them: `act3_ranks` (an army from a few posed meshes, standing or marching) an
   Hands checked at full size; his sword is 8 % longer than the others so that his hands reach it.
 - `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
 - `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
+  The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
