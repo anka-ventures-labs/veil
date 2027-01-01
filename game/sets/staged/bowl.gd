@@ -59,3 +59,11 @@ static func hold(p: Node3D, s: String, bowl: Node3D, memo: Dictionary, w := 1.) 
 	var on := (Vector3(.22, 0, z * .975) * .104 + Vector3.UP * .050) * S
 	var out := Vector3(.20, -.62, z * .78).normalized()
 	return Hands.lay(p, s, f * on + f.basis * out * .003, f.basis * out, f.basis * Vector3(-.86, -.16, -.42 * z), wall(f), 1., Vector3(z * .55, -.8, -.3), memo, w)
+
+
+## Wide sleeves turned back from the wrist, so that they do not hang into what
+## she holds. `on` false lets them fall again.
+static func turn_back(p: Node3D, on := true, cuff := .48) -> void:
+	for s: String in ["L", "R"]:
+		for row: Array in [["Cuff ", cuff], ["Sleeve ", .84]]:
+			p._bones.set_bone_pose_scale(p._bones.find_bone(row[0] + s), Vector3.ONE * (float(row[1]) if on else 1.))

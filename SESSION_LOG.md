@@ -19,6 +19,9 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
   whatever lies between; a `look` tens of metres off can land inside a hill and put the lens under the ground. Aim
   at a point close by in the same direction. An arm reaches about half a metre from the stool; what is to be handed
   over has to stand nearer, or the giver has to move up.
+- Wide sleeves hang into whatever is held; `Bowl.turn_back` in `staged/bowl.gd` turns them back from the wrist.
+- `endings` found six shots with Tang before Vega, a lens too close to Zhou and `end_supper` over its 60 s; all
+  three were put right in the rows. `glyphs`: 5 held. Pictures of every shot were looked at.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

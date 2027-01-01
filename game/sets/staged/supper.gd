@@ -319,6 +319,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 	_soup[bowl].visible = lift < 1.6
 	_carry(tag, p, b, bowl, lift)
 	Hands.sleeves(p)
+	if tag in ["zhou", "lan"]: Bowl.turn_back(p, true, .22 if tag == "zhou" else .48)
 	if lift > .02:
 		for s: String in ["L", "R"]: contact[tag + s] = Bowl.hold(p, s, bowl, memo(tag), smoothstep(0., .22, lift))
 		if lift < .22: _idle(tag, p, b, lift)
@@ -439,4 +440,5 @@ func _against(tag: String, p: Node3D, s: String, bowl: Node3D, from: Vector3, w:
 
 
 func end() -> void:
+	for tag: String in ["zhou", "lan"]: if _cast.has(tag) and is_instance_valid(_cast[tag].person): Bowl.turn_back(_cast[tag].person, false)
 	cinema._key.shadow_caster_mask = _caster

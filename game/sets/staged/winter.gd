@@ -223,6 +223,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 			axes = Bowl.axes(b)
 		_bowl.global_transform = Transform3D(axes, spot + Vector3.UP * .002 * sin(age * 2.3))
 		Hands.sleeves(p)
+		Bowl.turn_back(p)
 		for s: String in ["L", "R"]: contact[tag + s] = Bowl.hold(p, s, _bowl, memo(tag))
 	elif tag == "w" and beat == "turn": for s: String in ["L", "R"]: Hands.ease(p, s)
 	elif tag == "vega" and beat == "doc":
