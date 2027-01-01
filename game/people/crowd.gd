@@ -52,6 +52,8 @@ var _files := {}
 var _warned := -99.0
 var _tick_buf: Array[Node3D] = []
 var _field_counts := {}
+## Optional adaptive civilian cap set by game/pace.gd (-1 uses platform default).
+var _adapt_cap := -1
 ## Nobody comes out, until the next hour that is slept or waited through.
 var shut := false
 
@@ -117,6 +119,10 @@ static func _long(field: Dictionary) -> float:
 	return maxf(field.box[2] - field.box[0], field.box[3] - field.box[1])
 
 
+func set_adaptive(cap: int) -> void:
+	_adapt_cap = cap
+
+
 ## What each field gets of the people there are, the nearest served first.
 func shares() -> Dictionary:
 	var at: Vector3 = game.player.global_position
@@ -129,7 +135,10 @@ func shares() -> Dictionary:
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var mobile := Mobile.on()
 	var left: int = MOST_PHONE if mobile else MOST
+	if mobile and _adapt_cap >= 0: left = mini(left, _adapt_cap)
 	var company: Array = COMPANY_PHONE if mobile else COMPANY
+	if mobile and _adapt_cap >= 0 and _adapt_cap < 14:
+		company = [mini(company[0], maxi(4, _adapt_cap / 2)), mini(company[1], maxi(6, int(_adapt_cap * 0.7)))]
 	var out := {}
 	var hour: float = game.state.hour
 	var alarmed: bool = game.watch.alarmed_anywhere()

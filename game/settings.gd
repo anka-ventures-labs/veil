@@ -119,7 +119,11 @@ func apply(view: Viewport, world: Node) -> void:
 ## Only the size of the 3D picture, without touching shadows or the window.
 func pace(view: Viewport, share: float) -> void:
 	_pace = share
-	view.scaling_3d_scale = _full * share
+	if view: view.scaling_3d_scale = _full * (share if values.auto_scale else 1.0)
+
+
+func effective_scale() -> float:
+	return _full * (_pace if values.auto_scale else 1.0)
 
 
 static func mobile_scale(pixels: Vector2i) -> float:

@@ -18,6 +18,8 @@ const SHELL := 1 << 9
 var records: Array[Dictionary] = []
 ## Lights in use, and how many of those throw shadows.
 var most := 40
+## Optional adaptive cap (<= most) set by pace.gd; -1 uses full `most`.
+var cap := -1
 var shadowed := 3
 var night := 0.0
 
@@ -155,7 +157,8 @@ func _deal(eye: Vector3, ahead: Vector3, hour: float) -> void:
 				if to.dot(ahead) < far * 0.35 - float(lamp.reach): far += 60.0
 				near.append(Vector2(far, k))
 	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	near.resize(mini(near.size(), most))
+	var limit := mini(most, cap) if cap >= 0 else most
+	near.resize(mini(near.size(), limit))
 	var wanted := {}
 	for v in near: wanted[int(v.y)] = true
 	for i in _holds.size():

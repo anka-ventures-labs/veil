@@ -13,6 +13,8 @@ var _country: Country
 var _shadow_nodes: Array = []
 var _plant_nodes: Array = []
 var _quality := 2
+var _base_shade_cap := 60.0
+var _base_plant_scale := 0.5
 
 
 func build(plan: Dictionary, field: Field, country: Country) -> void:
@@ -71,16 +73,22 @@ func _index_nodes() -> void:
 func set_quality(level: int, shadow_dist: float) -> void:
 	_quality = level
 	var mobile := Mobile.on()
-	var shade_cap := shadow_dist + (8.0 if mobile else 32.0)
+	_base_shade_cap = shadow_dist + (8.0 if mobile else 32.0)
+	_base_plant_scale = ([0.35, 0.48, 0.65, 0.85] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
+	set_adaptive(1.0, 1.0)
+	if leaves:
+		leaves.visible = (level >= 2) if mobile else (level > 0)
+
+
+func set_adaptive(shadow_mult: float, dist_mult: float) -> void:
+	var shade_cap := maxf(12.0, _base_shade_cap * shadow_mult)
 	for entry: Array in _shadow_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
 		mm.visibility_range_end = minf(float(entry[1]), shade_cap)
-	var plant_scale: float = ([0.35, 0.48, 0.65, 0.85] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
+	var plant_scale := maxf(0.22, _base_plant_scale * dist_mult)
 	for entry: Array in _plant_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
 		mm.visibility_range_end = float(entry[1]) * plant_scale
-	if leaves:
-		leaves.visible = (level >= 2) if mobile else (level > 0)
 
 
 ## The wood on the hill: [x, y, z, yaw, size, variant] by species. A body

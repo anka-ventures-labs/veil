@@ -33,6 +33,7 @@ var _levels: Array[ArrayMesh] = []
 var _from := Vector3.INF
 var _zoom := 1.0
 var _near: Array[float] = [48.0, 150.0, 380.0]
+var _base_near: Array[float] = [48.0, 150.0, 380.0]
 var _shadow_dist := 110.0
 static var _read := {}
 
@@ -185,7 +186,14 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		[34.0, 110.0, 260.0],
 		[48.0, 150.0, 380.0],
 	]
-	_near.assign(MOBILE_TIERS[level] if Mobile.on() else TIERS[level])
+	_base_near.assign(MOBILE_TIERS[level] if Mobile.on() else TIERS[level])
+	_near.assign(_base_near)
+	_from = Vector3.INF
+
+
+func set_adaptive(dist_mult: float) -> void:
+	var m := clampf(dist_mult, 0.55, 1.0)
+	_near = [maxf(12.0, _base_near[0] * m), maxf(36.0, _base_near[1] * m), maxf(95.0, _base_near[2] * m)]
 	_from = Vector3.INF
 
 

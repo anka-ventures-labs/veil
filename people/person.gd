@@ -107,6 +107,8 @@ var _bones: Skeleton3D
 var _player := AnimationPlayer.new()
 ## Optional initial LOD level hint for distant spawned NPCs (reset after create()).
 static var initial_level := 0
+## Adaptive far animation step multiplier set by game/pace.gd on phones (1..3).
+static var far_anim_mult := 1
 static var _cam_frame: int = -1
 static var _cam_ref: Camera3D = null
 static var _cam_pos: Vector3 = Vector3.ZERO
@@ -1877,12 +1879,13 @@ func _process(delta: float) -> void:
 	elif _cam_zoomed:
 		step = 1 if d2 < 3600.0 else (4 if d2 < 14400.0 else 10)
 	elif mobile:
+		var mult := maxi(1, far_anim_mult)
 		if d2 < 144.0: step = 1
 		elif _act_left > 0.0 or not _over.is_empty():
-			step = 4 if d2 < 900.0 else (10 if d2 < 2500.0 else 20)
-		elif d2 < 625.0: step = 10 if idle_now else 6
-		elif d2 < 2500.0: step = 24 if idle_now else 14
-		else: step = 48 if idle_now else 30
+			step = (4 if d2 < 900.0 else (10 if d2 < 2500.0 else 20)) * mult
+		elif d2 < 625.0: step = (10 if idle_now else 6) * mult
+		elif d2 < 2500.0: step = (24 if idle_now else 14) * mult
+		else: step = (48 if idle_now else 30) * mult
 	elif d2 < 400.0:
 		step = 1
 	elif _act_left > 0.0 or not _over.is_empty():

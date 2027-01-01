@@ -41,17 +41,31 @@ func build(rows: Array, country: Country, field: Field, own := {}) -> void:
 			(child as MultiMeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 
+var _base_reach := 180.0
+var _base_lod := 0.18
+
+
 func set_quality(level: int) -> void:
 	var mobile := Mobile.on()
-	var reach: float = ([80.0, 120.0, 180.0, 240.0] if mobile else [140.0, 210.0, 280.0, 340.0])[level]
-	var lod: float = ([0.08, 0.12, 0.18, 0.25] if mobile else [0.14, 0.20, 0.25, 0.35])[level]
+	_base_reach = ([80.0, 120.0, 180.0, 240.0] if mobile else [140.0, 210.0, 280.0, 340.0])[level]
+	_base_lod = ([0.08, 0.12, 0.18, 0.25] if mobile else [0.14, 0.20, 0.25, 0.35])[level]
 	var shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ((level >= 3) if mobile else (level >= 2)) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			var mm := child as MultiMeshInstance3D
+			mm.visibility_range_end = _base_reach
+			mm.lod_bias = _base_lod
+			mm.cast_shadow = shadow
+
+
+func set_adaptive(lod_mult: float, dist_mult: float) -> void:
+	var reach := maxf(45.0, _base_reach * dist_mult)
+	var lod := maxf(0.06, _base_lod * lod_mult)
 	for child in get_children():
 		if child is MultiMeshInstance3D:
 			var mm := child as MultiMeshInstance3D
 			mm.visibility_range_end = reach
 			mm.lod_bias = lod
-			mm.cast_shadow = shadow
 
 
 static func clear_cache() -> void:

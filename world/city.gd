@@ -52,6 +52,11 @@ var _landmarks: Array[GeometryInstance3D] = []
 var _shades: Array[GeometryInstance3D] = []
 var _door_meshes: Array[MeshInstance3D] = []
 var _door_range := 85.0
+var _base_detail := 0.45
+var _base_landmark_detail := 0.85
+var _base_shade_detail := 0.06
+var _base_shade_end := 140.0
+var _base_door_range := 85.0
 var _zoom := 1.0
 # The web template omits Godot's native occluder. Only the static colour
 # meshes participate here. Their shadow siblings and all doors stay live.
@@ -360,6 +365,10 @@ func set_quality(level: int, shadow_dist: float) -> void:
 	var landmark_detail: float = maxf(detail, 0.85) if mobile else detail
 	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
 	var shade_end := shadow_dist + (16.0 if mobile else CELL * 0.6)
+	_base_detail = detail
+	_base_landmark_detail = landmark_detail
+	_base_shade_detail = shade_detail
+	_base_shade_end = shade_end
 	for v: GeometryInstance3D in _visuals:
 		v.lod_bias = detail
 	for lm: GeometryInstance3D in _landmarks:
@@ -372,7 +381,29 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		var dist := _base_plain_from * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
-	_door_range = ([40.0, 55.0, 75.0, 95.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
+	_base_door_range = ([40.0, 55.0, 75.0, 95.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
+	_door_range = _base_door_range
+	var door_dist := _door_range * _zoom
+	for d: MeshInstance3D in _door_meshes:
+		d.lod_bias = detail
+		d.visibility_range_end = door_dist
+
+
+## Zero-allocation adaptive trim for phones. Keeps nearby buildings and
+## landmark silhouettes intact while trimming shadows and distant LODs.
+func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
+	var detail := maxf(0.22, _base_detail * lod_mult)
+	var landmark_detail := maxf(0.75, _base_landmark_detail * maxf(0.88, lod_mult))
+	var shade_detail := maxf(0.015, _base_shade_detail * shadow_mult)
+	var shade_end := maxf(18.0, _base_shade_end * shadow_mult)
+	for v: GeometryInstance3D in _visuals:
+		v.lod_bias = detail
+	for lm: GeometryInstance3D in _landmarks:
+		lm.lod_bias = landmark_detail
+	for s: GeometryInstance3D in _shades:
+		s.lod_bias = shade_detail
+		s.visibility_range_end = shade_end
+	_door_range = maxf(24.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail

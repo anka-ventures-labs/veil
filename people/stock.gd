@@ -516,7 +516,9 @@ static func look(outfit: String, seed: int, b: Dictionary) -> Dictionary:
 				w.dress = one(rng, ["padded", "scholar", "padded"]); w.main = dye(rng, ["brown", "grey", "indigo"]); hats = ["felt", "scholar", "furhat", "topknot"]
 			else: w.main = dye(rng, ["indigo", "grey", "brown"]); w.legs = dye(rng, ["brown", "grey"])
 		"monk":
-			w.merge({"dress": "monk", "main": one(rng, [Color("77716a"), Color("6f6252"), Color("857a63")]), "extra": one(rng, [Color("7d4a22"), Color("8a5a2a"), Color("6e3826")]), "sash": Color("3a2417"), "trim": Color("5a5148"), "head": b.head if b.head in SHAVED else "s4", "beard": ""}, true)
+			var fallback_shaved: String = SHAVED_PHONE[0] if Mobile.on() else "s4"
+			var shaved_set: Array = SHAVED_PHONE if Mobile.on() else SHAVED
+			w.merge({"dress": "monk", "main": one(rng, [Color("77716a"), Color("6f6252"), Color("857a63")]), "extra": one(rng, [Color("7d4a22"), Color("8a5a2a"), Color("6e3826")]), "sash": Color("3a2417"), "trim": Color("5a5148"), "head": b.head if b.head in shaved_set else fallback_shaved, "beard": ""}, true)
 		"guard":
 			w.merge({"dress": "guard", "main": Color("8a3a2f").lerp(Color("6a352d"), rng.randf()), "extra": one(rng, [Color("56708c"), Color("4c6480"), Color("5f6e7a")]), "under": Color("b9ad95"), "legs": Color("4a4038"),
 				"trim": Color("2a211b"), "sash": Color("33261c"), "shoe": Color("201c1a"), "band": Color("2a211b"), "badge": 0, "dirt": rng.randf_range(0.3, 0.6)}, true)
