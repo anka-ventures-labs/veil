@@ -11,17 +11,28 @@ static func title(on: Control, a: Dictionary, k: float) -> void:
 	on.txt(m, a.title, 66, Color(on.PAPER, k), on.SERIF, 1)
 	on.draw_line(m + Vector2(-130 * k, 30), m + Vector2(130 * k, 30), Color(on.GOLD, k), 1.4)
 	on.txt(m + Vector2(0, 66), a.place, 21, Color(on.PAPER, k), on.BOLD, 1)
-	on.txt(m + Vector2(0, 108), a.line, 20, Color(on.PAPER, k), on.SANS, 1)
+	var low := _middle(on, m.y + 108, a.line, 20, Color(on.PAPER, k))
 	# The first card closes the rescue. Lessons belong in play.
 	if a.get("id", 0) == 1 or not a.has("new"): return
-	on.txt(m + Vector2(0, 176), "NEW IN THIS ACT", 14, Color(on.GOLD, k), on.BOLD, 1)
-	on.txt(m + Vector2(0, 204), a.new, 17, Color(on.MUTE, k), on.SANS, 1)
+	on.txt(m + Vector2(0, 176 + low), "NEW IN THIS ACT", 14, Color(on.GOLD, k), on.BOLD, 1)
+	_middle(on, m.y + 204 + low + on.pt(17) - 17, a.new, 17, Color(on.MUTE, k))
+
+
+## Words about the middle, in as many lines as the screen needs. Returns how
+## much further down it went than one line does.
+static func _middle(on: Control, y: float, words: String, size_: float, hue: Color) -> float:
+	var wide := minf(on.size.x - 120., 1300.)
+	var pt: int = on.pt(size_)
+	on.draw_multiline_string(on.SANS, Vector2((on.size.x - wide) * .5, y), words, HORIZONTAL_ALIGNMENT_CENTER, wide, pt, -1, hue)
+	return on.SANS.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, wide, pt).y - on.SANS.get_height(pt)
 
 
 ## The end: how it went with the boss, what was earned, who thinks otherwise of
 ## him now, and what may still be done here.
 static func closed(on: Control, s: Dictionary, k: float) -> void:
-	var wide := minf(1120.0, on.size.x - 80.0)
+	# Larger letters under a thumb need a wider card.
+	var more: float = on.pt(14) - 14.
+	var wide := minf(1120.0 + more * 26., on.size.x - 80.0)
 	var o := Vector2((on.size.x - wide) * 0.5, maxf(34.0, on.size.y * 0.5 - 356.0))
 	var lost: bool = s.outcome.get("lost", false)
 	on.txt(Vector2(on.size.x * 0.5, o.y + 24), "%s COMPLETE" % s.row.name.to_upper(), 20, Color(on.JADE, k), on.BOLD, 1)
@@ -29,7 +40,7 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 	on.draw_line(Vector2(on.size.x * 0.5 - 150 * k, o.y + 112), Vector2(on.size.x * 0.5 + 150 * k, o.y + 112), Color(on.GOLD, k), 1.4)
 	if not s.outcome.is_empty():
 		on.txt(Vector2(on.size.x * 0.5, o.y + 152), s.outcome.head, 27, Color(on.RED if lost else on.GOLD, k), on.BOLD, 1)
-		on.txt(Vector2(on.size.x * 0.5, o.y + 180), s.outcome.text, 18, Color(on.PAPER, k), on.SANS, 1)
+		on.txt(Vector2(on.size.x * 0.5, o.y + 180 + more * .5), s.outcome.text, 18, Color(on.PAPER, k), on.SANS, 1)
 	var y := o.y + 222.0
 	var part := (wide - 80.0) / 3.0
 	var x := [o.x, o.x + part + 40.0, o.x + (part + 40.0) * 2.0]
@@ -47,9 +58,9 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 	for p: Array in who.slice(0, 11):
 		var hue: Color = on.JADE if p[1] > 0 else on.RED
 		var up := -1.0 if p[1] > 0 else 1.0
-		var c := Vector2(x[1] + 7, line + 13)
+		var c := Vector2(x[1] + 7, line + 13 + more * .4)
 		on.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -4 * up), c + Vector2(6, -4 * up), c + Vector2(0, 5 * up)]), Color(hue, k))
-		on.txt(Vector2(x[1] + part, line + 19), p[2], 14, Color(hue, k), on.BOLD, 2)
+		on.txt(Vector2(x[1] + part, line + 19 + more * .7), p[2], 14, Color(hue, k), on.BOLD, 2)
 		line += put.call(Vector2(x[1] + 24, line), p[0], part - 150.0, on.PAPER)
 	line = y + 24.0
 	var d: Dictionary = s.sides
@@ -58,7 +69,7 @@ static func closed(on: Control, s: Dictionary, k: float) -> void:
 	else:
 		line += put.call(Vector2(x[2], line), "%d of %d still to do." % [d.left, d.of], part, on.PAPER)
 		for t: String in d.open.slice(0, 6):
-			on.diamond(Vector2(x[2] + 7, line + 13), 4, Color(on.GOLD, k))
+			on.diamond(Vector2(x[2] + 7, line + 13 + more * .4), 4, Color(on.GOLD, k))
 			line += put.call(Vector2(x[2] + 24, line), t, part - 24.0, on.PAPER)
 		var hid: int = d.left - d.open.size()
 		if hid > 0: line += put.call(Vector2(x[2], line), "%d more to find. People will ask you for help." % hid, part, on.MUTE)

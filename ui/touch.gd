@@ -249,11 +249,11 @@ func _layout() -> void:
 		if _page == "scene":
 			_button("_skip", Vector2(right, 59.), 1.24)
 			return
-		# Rows are as big as a fingertip. Only what has no rows to tap, a sheet
-		# or a book without its tabs, is turned with buttons.
-		if _page == "title": return
+		# Rows are as big as a fingertip, and a sheet turns where it is tapped.
+		# Only a book without its tabs needs more than Back.
+		if _page in ["title", "read", "epilogue", "tale"]: return
 		_button("_back", Vector2(_safe.x + 56., bottom), 1.2)
-		if game.ui.current() == game.ui.page and not _page in ["read", "epilogue", "tale"]: return
+		if game.ui.current() == game.ui.page: return
 		_button("_ok", Vector2(right, bottom))
 		_button("_down", Vector2(right, bottom - _span))
 		_button("_up", Vector2(right, bottom - 2. * _span))
@@ -278,6 +278,17 @@ func _layout() -> void:
 	for spot: String in now:
 		if rides and now[spot] == "swap": continue
 		_round("fire2" if spot == "fire2" else now[spot], spot)
+
+
+## How far to the right there is room between two heights, for what is written
+## in the middle of the screen.
+func clear_to(from: float, to: float) -> float:
+	var room := size.x
+	var about: Array = rounds.values()
+	if _looks(): about.append([_look_at, SPOTS.look[2] * _scale])
+	for row: Array in about:
+		if row[0].x > size.x * .5 and row[0].y + row[1] > from and row[0].y - row[1] < to: room = minf(room, row[0].x - row[1])
+	return room
 
 
 func _hit(at: Vector2) -> String:

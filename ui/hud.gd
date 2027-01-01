@@ -1341,6 +1341,7 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 	for row: Array in rows:
 		var w := keycap_wide(row[0], row[1])
 		var goal_: bool = row.size() > 2 and row[2]
+		if Controls.touch and game.fingers: mid.x = minf(size.x * .5, game.fingers.clear_to(y - 12., y + pt(14) + 24.) - w * .5 - 24.)
 		draw_rect(Rect2(mid.x - w * 0.5 - 12, y - 5, w + 26, pt(14) + 22), Color(INK, 0.88 if goal_ else 0.72))
 		# This is what the mission waits for.
 		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)

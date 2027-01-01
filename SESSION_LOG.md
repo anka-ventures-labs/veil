@@ -39,6 +39,10 @@ the practice rooms stand in columns, and only Back remains beside a list
 (`tests/game_touch.gd`, `_fingertips`). `cast32/build.py --stage` takes a cast
 of only the squad.
 
+Played again through the opening into the farmhouse: the line on the card of an
+Act ran off both sides and only OK answered. Cards, papers and the last pages now
+wrap and turn with a tap anywhere, and a long prompt moves clear of the buttons.
+
 Layout checked for seven screens from iPhone SE to iPad Pro. Pictures:
 `tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
 browser cannot vibrate, so that setting is hidden there.

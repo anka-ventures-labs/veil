@@ -65,6 +65,27 @@ func _begin() -> void:
 	await seconds(.5)
 	await capture("scope")
 	game.player.scoped = false
+	# As full as the card of an Act gets.
+	game.state.facts.merge({"has.rifle": true, "has.pistol": true, "has.knife": true, "has.glass": true, "has.goggles": true, "has.vest": true, "camp.1": true, "move.elbow": true}, true)
+	game.state.bonds = {"lan": 5, "tian": 1, "su": 4, "vega": 2, "an": -1, "ma": 1, "hong": 1}
+	game.state.trust.merge({"Stone Ford": 2, "South Ward": 3, "Silk Market": 1, "Bell Temple": 2, "The Yamen": -1}, true)
+	game.state.fates = {"jin": "exposed", "shen": "persuaded", "qiao": "warned"}
+	game.state.legend.stage = 2
+	var mains: Array = game.missions.rows.filter(func(r: Dictionary) -> bool: return not r.get("side", false) and int(r.act) <= 2).map(func(r: Dictionary) -> String: return r.id)
+	game.state.missions = {"at": {"stamp": 0, "strings": 0, "measure": 0, "old_master": 1}, "done": mains, "act": 2, "told": 2, "followed": "", "from": {2: {"bonds": {}, "trust": {}, "coin": 1, "fame": 0, "has": []}}}
+	for id: String in ["act_1", "act_3", "act_2_closed"]:
+		game.telling = {"id": id, "at": 0}
+		game.open("tale")
+		await seconds(1.)
+		await capture(id)
+	game.telling = {}
+	game.reading = game.story.papers.keys()[0]
+	game.open("read")
+	await capture("read")
+	game.ui.page.pages.show_epilogue()
+	await seconds(1.3)
+	await capture("epilogue")
+	game.open("")
 	for page: String in ["level", "trade", "food", "wait", "slots"]:
 		game.open(page)
 		await capture(page)

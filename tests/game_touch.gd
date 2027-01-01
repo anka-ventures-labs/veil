@@ -101,6 +101,9 @@ func play() -> void:
 	touch_tap("_back")
 	await seconds(.05)
 	check(game.page == "", "Return from pause")
+	panel._layout()
+	var look: Vector2 = panel._look_at
+	check(panel.clear_to(look.y - 20., look.y + 20.) <= look.x - 60. * panel._scale and panel.clear_to(-90., -60.) == panel.size.x, "What is written in the middle knows where the buttons begin")
 	give_guns()
 	touch_tap("_more")
 	touch_tap("slot4")
@@ -120,6 +123,20 @@ func play() -> void:
 	touch_tap("_back")
 	game.to_title()
 	await _fingertips()
+	for page: String in ["tale", "read", "epilogue"]:
+		game.telling = {"id": "act_1", "at": 0} if page == "tale" else {}
+		game.reading = game.story.papers.keys()[0]
+		if page == "epilogue": game.ui.page.pages.show_epilogue()
+		else: game.open(page)
+		panel._last = -1
+		panel._layout()
+		await _draw_page()
+		var leaf: int = game.ui.page.pages.leaf
+		var clear: bool = panel.boxes.is_empty()
+		finger(0, game.ui.page.size * Vector2(.5, .6))
+		finger(0, game.ui.page.size * Vector2(.5, .6), false)
+		check(clear and (game.page != page or game.ui.page.pages.leaf > leaf), "A tap anywhere turns " + page, game.page)
+	game.to_title()
 	await fresh()
 	panel._process(.01)
 	_tap_use()
