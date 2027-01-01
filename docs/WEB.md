@@ -1,4 +1,4 @@
-# Browser build: Veil of the Mandate V25 Freeflow
+# Browser build: Ghost in the Twelfth Year of Zhao (V25 Freeflow)
 
 The Web preset uses Godot 4.7.2's single-threaded WebAssembly engine and WebGL 2.
 It needs no cross-origin isolation. The default build uses desktop GPU textures.

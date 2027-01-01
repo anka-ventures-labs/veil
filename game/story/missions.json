@@ -5,7 +5,7 @@
    "name": "Act One",
    "title": "The winter tax",
    "place": "Stone Ford",
-   "line": "A desert storm tore your Delta Force truck out of 2026 and dropped you alone in Stone Ford. Account for your squad, protect the family who pulled you from the field, and find out if anyone from your squad is still alive.",
+   "line": "A desert storm tore your Delta Force truck out of 2026 and dropped you in Stone Ford, in the twelfth year of Zhao. Account for your squad, protect the family who pulled you from the field, and find out who else survived.",
    "new": "Stone Ford  ·  The Tian farm",
    "boss": {
     "mission": "thunder",
@@ -519,8 +519,8 @@
     },
     {
      "id": "year",
-     "text": "Ask Old Tian who rules this province.",
-     "help": "Ask him about the year on the receipt.",
+     "text": "Ask Old Tian about the year on the receipt.",
+     "help": "Find Tian in the yard. Ask him what year it is.",
      "mark": {
       "who": "tian"
      },

@@ -1,12 +1,13 @@
-# Veil of the Mandate
+# Ghost in the Twelfth Year of Zhao
 
 A single-player open-world stealth game for desktop. A Delta Force sniper drives into a
-sandstorm and wakes in a farmhouse under a mountain, an hour's walk and eleven centuries
-from anybody he knows. The family that saved him has already paid its winter tax.
-A captain comes to collect it again, carrying a drawing of the three red stitches
-on their seed sacks. In Lingzhou, people start telling stories about a Lightning Ghost.
+sandstorm in October 2026 and wakes in a farmhouse under a mountain, an hour's walk from
+Lingzhou and eleven centuries from home, in the twelfth year of Zhao. The family that
+saved him has already paid its winter tax. A captain comes to collect it again, carrying
+a drawing of the three red stitches on their seed sacks. Across Great Zhao, people start
+telling stories about the Ghost.
 
-Lingzhou and the Jade Dynasty are invented. What they are built from is not: Pingyao's
+Lingzhou and the Zhao Dynasty are invented. What they are built from is not: Pingyao's
 streets and walls, the Fogong pagoda at Yingxian, a real basin of the Taihang mountains,
 scanned materials, recorded sound and measured light. City and country are one
 continuous place. The caravan road leads to Last Well, and a grain ship takes you to Yunjing. The campaign has five acts, each of its great men can be dealt with

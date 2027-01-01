@@ -1,6 +1,6 @@
 # Voice Sheet — Opening & Act V Finale (`storm`, `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`)
 
-This sheet lists every spoken line in *Veil of the Mandate* (48 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 73 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
+This sheet lists every spoken line in *Ghost in the Twelfth Year of Zhao* (48 lines in the opening cutscenes and 25 lines in the Act V radio/return finale — 73 lines total) in playback order, plus the ambient beds and sound effects in `game/sets/lines/` that would benefit from higher-quality recordings.
 
 ## Recording & Installation Workflow
 
@@ -93,7 +93,7 @@ Context: Late afternoon, October 17, 2026. Five Delta Force operators in an armo
 
 ## Scene 2: `found` (Rice Field Outside Stone Ford, First Light — 9 Lines)
 
-Context: Cold winter dawn in Song-era China, eleven centuries earlier. Ripe rice, not cut yet, rustles in the frost. Tian Lan and her father Old Tian find an unconscious man wearing impossible 21st-century tactical gear: synthetic camo cloth, plastic quick-release buckles, a glowing wristwatch, and a composite helmet. They have no vocabulary for what they are looking at.
+Context: Cold winter dawn in Great Zhao, eleven centuries earlier (about 926 AD). Ripe rice, not cut yet, rustles in the frost. Tian Lan and her father Old Tian find an unconscious man wearing impossible 21st-century tactical gear: synthetic camo cloth, plastic quick-release buckles, a glowing wristwatch, and a composite helmet. They have no vocabulary for what they are looking at.
 
 | # | ID | Speaker | Exact Words | Target Length | Delivery Note |
 |---|---|---|---|---|---|
@@ -201,7 +201,7 @@ All 12 non-voice `.ogg` files below are currently kept and playing. Replacing an
 | `hum.ogg` | Looping bed (`storm`, `end_weather_home`) | High | Deep, physical armored-truck cabin drone: low diesel vibration, subtle suspension creaks, faint desert wind pressure outside thick glass. Seamless loop. |
 | `diesel.ogg` | `storm` shots 00–01 (`road`, `driver`) | High | Heavy 6.5 L turbo-diesel exterior pass-by + tire rumble over sun-baked desert asphalt, transitioning cleanly into cabin interior. |
 | `halt.ogg` | `storm` shot 22 (`brake`) | High | Heavy 6-ton vehicle emergency stop: ABS chatter, rubber biting asphalt, loose desert gravel spraying under the chassis. |
-| `toll.ogg` | `storm` shot 24 (`bell`) | High | Deep, haunting Song-era bronze temple bell struck once in the far distance, long dark shimmer fading into eerie silence. |
+| `toll.ogg` | `storm` shot 24 (`bell`) | High | Deep, haunting tenth-century bronze temple bell struck once in the far distance, long dark shimmer fading into eerie silence. |
 | `crossing.ogg` | `storm` shot 28 (`eli`) | High | Uncanny atmospheric pressure drop + dry static crackle + low sub-bass optical shear (restrained, tactile—not sci-fi laser zap). |
 | `field.ogg` | Looping bed (`found`, `wake`, Act V radio) | Medium | Crisp winter dawn wind moving through dry rice straw, faint faraway winter crow or bare branches, clean seamless loop. |
 | `buckle.ogg` | `storm` shots 11 & 13 (`pliers`, `jammed`) | Medium | Crisp, gritty metallic clicks of a sand-fouled steel key clip and two brass keys clinking against chest webbing. |

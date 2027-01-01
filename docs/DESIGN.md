@@ -1,12 +1,12 @@
-# Veil of the Mandate: what we are building
+# Ghost in the Twelfth Year of Zhao: what we are building
 
 An open city and the country round it, and one man in it who should not be there. By day
 he lives among people: works, trades, makes friends, falls in love, hides in a crowd. By
-night, and from the woods above the walls, he is the Lightning Ghost. The aim is the
+night, and from the woods above the walls, he is the Ghost. The aim is the
 freedom of a modern city game with the stealth of a good spy story, in one real-looking
 winter town. The story and its rules are in [STORY.md](STORY.md).
 
-Lingzhou and the dynasty are fictional. Everything a player can look at is
+Lingzhou and the Zhao Dynasty are invented. Everything a player can look at is
 built from something real: measured buildings, period building manuals, scans,
 photographs, survey elevation. docs/SOURCES.md names each source.
 
