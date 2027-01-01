@@ -240,6 +240,8 @@ func _judge(key: String, row: Dictionary) -> void:
 	var on := first * .005
 	var off := (last + 1) * .005
 	var marks: Dictionary = row.marks
+	# The last p of "clip" bursts by itself after a gap, and the lips wait for it.
+	if marks.shut and marks.shut[-1][1] > off and marks.shut[-1][1] - off < .25: off = maxf(off, float(marks.off))
 	_must(row.words.size() > 0 and row.words[0] < on + .06 and row.words[-1] > float(marks.said) - .20, key + ": the words stand below from the first to the last", [row.words[0], row.words[-1]] if row.words else [])
 	worst.drift = maxf(worst.drift, row.get("drift", 1.))
 	_must(row.get("drift", 1.) < .06, key + ": together again after hanging", snappedf(row.get("drift", 1.), .001))

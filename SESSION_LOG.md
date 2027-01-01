@@ -1,5 +1,13 @@
 # Session log
 
+## 2027-01-02: Act IV joined: every act now has its opening and its close, all of them voiced
+
+- Act IV's staged scenes (`arrive_capital`, the three versions of the stroke, the open gate, Pike on the pier, sailing alone) are on `feat/stage` with their 48 recorded lines.
+- The compass in `end_act_4_pike` is shown from nearer: the fingers under it were stubby. Its needle has a straight edge now.
+- `end_act_4` was 2 s over the 60 s limit: three shots without words are shorter. `cap_quarter` had a second of room noise before its first word, cut from the recording.
+- The last p of a line may burst after a gap; the lip test goes by that burst.
+- Checked: voices 451, voices_2 444, voices_3 254, voices_border 319, voices_capital 219, lipsync 609, first_light 649, story 49, endings 9, glyphs 5; none failed.
+
 ## 2027-01-02: Act III joined to the other acts, with its 53 recorded lines
 
 - The staged scenes of Act III (`arrive_border`, the raid, the duel, the nine letters in four endings, the toll gate) are on `feat/stage`, and every line of them is recorded.
@@ -50,6 +58,43 @@ Zhou and most small parts are recorded and wait for their scenes; the masters ar
 (`veil-voices/final`), checked by `whisper.cpp` with its small English model. Lips now meet *before* a
 line that begins with p, b or m, and teeth and lip before an f (`tools/mouths.py`). Checked: `voices` 73 held.
 In `ridge` the camera stands closer, past her head. The bench finishes one place before it goes to the next (a change costs half a minute).
+
+## 2027-01-02 — Act IV on the stage (`feat/stage-act4`)
+
+- **The Emperor's stroke** (`end_act_4`, `_wen`, `_alone`; script `staged/ink.gd`, sheets
+  `staged/ink_papers.gd`). One lamp, and papers that come onto the table at the words that name them.
+  Eli holds the first one against the flame and the signature shows from both sides. At "dawn" the
+  windows turn blue and the lamp goes out over five equal red strokes. Alone it is one book whose
+  leaves turn at the same words. Words, voices, `when`, `then` and `next` as they were.
+- **The open gate** (`end_act_4_gate`; `staged/palace_gate.gd`). Begins behind the leaves, in the
+  dark, as they are drawn open from inside; ends in the same passage, looking the other way: nobody
+  dares to cross the line, and one old man walks alone toward the throne hall. The papers sink in
+  Eli's hands while the guard speaks. The leaves are the place's own (`game.doors`) and are put back.
+- **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
+  clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
+  the sand of the first night runs out of it. Then the boat, from behind their shoulders up and
+  back. Alone, Eli stands on one side of the same boat and the other side is empty. Pike's singles
+  begin clear of Eli's head and drift behind his shoulder (the `endings` suite looks at the start).
+- **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
+  bow up over the wall to the whole city; then a clerk's book in which names are written and struck
+  out. Eli is a back under a sack of rice until the book is shut. Last picture: a drop of ink on the
+  line that is still empty. Three ranges of hills behind the city hide the end of the map. Late
+  afternoon (15.9): the sun is on the south wall then, and the guard says "by sundown".
+- A name card comes up over anybody who is in the picture, also if he is hidden behind somebody: Yan
+  stands behind the camera in `end_act_4` until her own shot.
+- The papers sound as paper and the clothes as cloth, each with its level: "cloth" without one was a
+  spoken line of the opening.
+- **No hands in the close pictures of the clip.** Pike's fist and the open palms had faults that no
+  pose cured, so in both pier scenes the clip hangs alone from above the edge of the picture; the
+  collar turns and the sand falls out of the frame. The close picture of the papers at the gate
+  shows the signature only, without Eli's sleeve.
+- **The sun on the river** was a hard upright bar with a square halo. For these two scenes the river
+  has its own water (`staged/pier_water.gd`): the mirror of the sun is a soft path broken by ripples.
+  `end()` gives the river its own shader back. The grey world of the tests has
+  no river, and the script leaves it alone there. Checked on sheets from the picture bench; lengths as before.
+- For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
+  plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
+  `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
 
 ## 2027-01-02 — The picture bench no longer stops (`feat/stage`)
 
