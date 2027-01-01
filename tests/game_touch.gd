@@ -74,6 +74,7 @@ func play() -> void:
 	check(Input.get_vector("left","right","forward","back").y < -.8, "Walk with the left thumb")
 	var yaw: float = game.player.yaw
 	finger(2, Vector2(810, 340))
+	panel.fingers[2].since -= 400
 	drag(2, Vector2(910, 340), Vector2(100, 0))
 	finger(2, Vector2(910, 340), false)
 	check(game.player.yaw != yaw and Input.is_action_pressed("forward"), "Pan while moving")
@@ -85,6 +86,8 @@ func play() -> void:
 	check(not game.fight.locked and Input.is_action_pressed("right"), "Release guard independently")
 	finger(0, panel.stick, false, true)
 	check(not Input.is_action_pressed("right") and not Input.is_action_pressed("run"), "Interrupted touch releases the stick")
+	_feet()
+	await _prompts_and_swipes()
 	touch_down("wheel")
 	drag(1, Vector2.ZERO, Vector2(98., 10.))
 	check(game.wheel_up and game.wheel_at.x > 50., "Choose equipment with a drag")
@@ -139,6 +142,7 @@ func play() -> void:
 	game.to_title()
 	await fresh()
 	panel._process(.01)
+	_calm_and_fight()
 	_tap_use()
 	_review()
 	game.open_book(0)
@@ -185,6 +189,80 @@ func play() -> void:
 	game.open("")
 	_rapid_tabs()
 	check(not Keys.touch, "No touch layer left behind")
+
+
+## One thumb walks, runs, and keeps him running without staying there.
+func _feet() -> void:
+	var rim: float = panel.RUN_AT * panel._scale
+	finger(0, panel.stick)
+	drag(0, panel.stick + Vector2.UP * (rim - 6.), Vector2.UP)
+	check(Input.is_action_pressed("forward") and not Input.is_action_pressed("run"), "Inside the ring he walks")
+	drag(0, panel.stick + Vector2.UP * (rim + 4.), Vector2.UP)
+	check(Input.is_action_pressed("run"), "Over its rim he runs")
+	finger(0, panel.stick, false)
+	check(not Input.is_action_pressed("run") and not Input.is_action_pressed("forward"), "And stops with the thumb")
+	finger(0, panel.stick)
+	drag(0, panel.stick + panel.RUN_UP * panel._scale, Vector2.UP)
+	finger(0, panel.stick, false)
+	check(panel.running and Input.is_action_pressed("run") and Input.is_action_pressed("forward"), "Pushed up to Run he runs on by himself")
+	finger(0, panel.stick)
+	check(not panel.running and not Input.is_action_pressed("run"), "Until the stick is touched")
+	finger(0, panel.stick, false)
+	finger(0, panel._home + panel.RUN_UP * panel._scale)
+	finger(0, panel._home + panel.RUN_UP * panel._scale, false)
+	check(panel.running and Input.is_action_pressed("run"), "A tap on Run does the same")
+	var yaw: float = game.player.yaw
+	finger(2, Vector2(810, 340))
+	drag(2, Vector2(850, 340), Vector2(40, 0))
+	panel.fingers[2].since -= 400
+	drag(2, Vector2(900, 340), Vector2(50, 0))
+	finger(2, Vector2(900, 340), false)
+	check(game.player.yaw != yaw and panel.running, "The other thumb steers")
+	panel.reset()
+	check(not panel.running and not Input.is_action_pressed("run") and not Input.is_action_pressed("forward"), "A page or a lost finger ends it")
+
+
+## Every prompt is a button, and a swipe is a dodge that way.
+func _prompts_and_swipes() -> void:
+	var was: Array = game.ui.hud.prompts
+	game.ui.hud.prompts = [[Rect2(600, 300, 200, 80), "counter"]] as Array
+	finger(3, Vector2(700, 340))
+	check(Input.is_action_pressed("counter") and game.fight.locked, "A prompt in practice works like its button")
+	finger(3, Vector2(700, 340), false)
+	check(not Input.is_action_pressed("counter") and not game.fight.locked, "And lets go like it")
+	game.ui.hud.prompts = was
+	game.fight.locked = true
+	game.player.stamina = 1.
+	game.fight._step_left = 0.
+	var yaw: float = game.player.yaw
+	finger(3, Vector2(700, 200))
+	drag(3, Vector2(740, 200), Vector2(40, 0))
+	drag(3, Vector2(790, 200), Vector2(50, 0))
+	check(game.player.stamina < 1. and is_equal_approx(game.player.yaw, yaw), "A quick swipe dodges and turns nothing", [game.player.stamina, game.player.yaw - yaw])
+	check(not Input.is_action_pressed("right") and not Input.is_action_pressed("jump"), "And leaves nothing pressed")
+	finger(3, Vector2(790, 200), false)
+	await seconds(.6)
+	var left: float = game.player.stamina
+	finger(3, Vector2(700, 200))
+	panel.fingers[3].since -= 400
+	drag(3, Vector2(790, 200), Vector2(90, 0))
+	finger(3, Vector2(790, 200), false)
+	check(not is_equal_approx(game.player.yaw, yaw) and game.player.stamina >= left, "A slow one looks about")
+	game.fight.locked = false
+
+
+## Few buttons in the street, the fight's own in a fight.
+func _calm_and_fight() -> void:
+	panel._tense = 0
+	panel._last = -1
+	panel._layout()
+	check(panel._calm and panel.boxes.has("use") and not panel.boxes.has("counter") and not panel.boxes.has("reload"), "Few buttons while there is nobody to fight", panel.boxes.keys())
+	check(panel.rounds.use[1] > panel.rounds.fire[1], "The large one uses things")
+	panel._tense = Time.get_ticks_msec() + 9000
+	panel._layout()
+	check(not panel._calm and panel.boxes.has("counter") and panel.rounds.fire[1] > panel.rounds.use[1], "A fight brings its own")
+	panel._tense = 0
+	panel._layout()
 
 
 ## What one thumb can do with a gun, and what the player may change.
@@ -414,6 +492,8 @@ func _review() -> void:
 	touch_tap("_reset")
 	touch_tap("_done")
 	# A canceled Aim with empty hands was a guard.
+	panel._tense = Time.get_ticks_msec() + 60000
+	panel._layout()
 	touch_down("aim")
 	finger(1, Vector2.ZERO, false, true)
 	check(not game.fight.locked, "A lost Aim lets the guard down")

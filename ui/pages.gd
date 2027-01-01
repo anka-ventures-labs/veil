@@ -266,11 +266,12 @@ func _thumbs(out: Array[Dictionary], percent: Callable) -> void:
 	_pick(out, "Look stick", "look_stick", [true, false], ["On", "Off"], "Hold it to keep turning. You can always swipe to look.")
 	_pick(out, "Aim help", "aim_help", [true, false], ["On", "Off"], "Pulls your sights onto a nearby enemy when you aim, and slows turning over them.")
 	_pick(out, "Tap to use", "tap_use", [true, false], ["On", "Off"], "Tap a nearby door, chest or person to use it.")
+	_pick(out, "Swipe to dodge", "swipe", [true, false], ["On", "Off"], "In a fight, a quick swipe on the right dodges that way.")
 	if preload("res://ui/touch.gd").can_buzz(): _pick(out, "Vibration", "buzz", [true, false], ["On", "Off"], "For shots, hits and wounds.")
 	_pick(out, "Automatic sharpness", "auto_scale", [true, false], ["On", "Off"], "Lowers detail when the game slows down. Text stays sharp.")
 	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
 	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
-	_pick(out, "Running", "hold_run", [true, false], ["Push the stick", "Run button only"])
+	_pick(out, "Running", "hold_run", [true, false], ["Push the stick", "Hold a button"])
 
 
 func _sound(out: Array[Dictionary]) -> void:

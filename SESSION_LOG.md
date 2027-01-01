@@ -1,5 +1,25 @@
 # Session log
 
+## 2027-01-01 — One thumb runs, prompts are buttons, a phone that turns (fix/phone-memory)
+
+The owner on the iPhone: running needs two thumbs on one side, prompts do nothing in
+practice, and after "Rotate to landscape" the game seemed not to start.
+
+- `ui/touch.gd`: over the rim of the stick he runs. A tap on Run above it, or a push
+  up to it, keeps him running while the other thumb steers, until the stick is touched.
+- With nobody to fight there are five buttons and the large one is Use (`CALM`). A
+  fight, a hunt or practice brings the fight's own (`FIGHT`), which stay 2.5 s longer.
+- Everything the HUD writes with the name of a button can be pressed like it
+  (`hud._press`), in practice and in fights too. The button of the moment lights up.
+- A quick swipe on the right in a fight dodges that way (`_swipe`, Settings > Touch).
+- `shell.html`: the game always gets a page that lies down, so what it prepares while
+  loading fits and turning costs nothing. An upright phone sees a phone that turns,
+  from the first second, over the loading bar. The pause behind it comes from
+  `window.veilUpright`.
+- Lessons can hold other words for a touch screen (`thumbs`).
+
+Checked: `tests/check.sh touch hub practice saves guide places`, `tools/web/test.mjs`.
+
 ## 2027-01-01 — One loading screen, and room under the iPhone's limit (fix/phone-memory)
 
 The owner's phone reached the title (182 s, 37 frames a second), then closed the page

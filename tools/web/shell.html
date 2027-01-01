@@ -22,6 +22,20 @@ h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.0
 @media (prefers-reduced-motion:reduce) { #bar b { display:none } }
 #edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
+.turn { display:none }
+/* A phone that stands upright: the picture of one that turns, above the bar while
+   the game loads and by itself afterwards, until the phone lies on its side. */
+.upright .turn { display:block; width:148px; height:148px; margin:0 auto; color:#dfb876 }
+.upright #wait { gap:1.1rem }
+.upright #wait h1 { margin-top:2.2rem }
+.turn g { transform-box:fill-box; transform-origin:center; animation:turn 2.6s cubic-bezier(.6,0,.2,1) infinite }
+.turn path { animation:hint 2.6s ease-in-out infinite }
+@keyframes turn { 0% { opacity:0 } 8%,18% { transform:rotate(0); opacity:1 } 52%,90% { transform:rotate(-90deg); opacity:1 } 100% { transform:rotate(-90deg); opacity:0 } }
+@keyframes hint { 0%,12% { opacity:0 } 24%,48% { opacity:1 } 62%,100% { opacity:0 } }
+#turn { position:fixed; inset:0; z-index:2; display:none; place-content:center; justify-items:center; gap:1.1rem; text-align:center; background:#101718; font:17px/1.5 system-ui,sans-serif }
+.upright.playing #turn { display:grid }
+.turned { display:none }
+.upright .turned { display:block; margin:0; font-size:17px }
 button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
 </style>
 $GODOT_HEAD_INCLUDE
@@ -30,7 +44,13 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="edges"></div>
 <div id="sound" role="status" hidden>Click or press a key for sound</div>
+<div id="turn" role="status">
+  <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
+  <p class="turned">Turn your phone sideways</p>
+</div>
 <main id="wait">
+  <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
+  <p class="turned">Turn your phone sideways</p>
   <h1>Veil of the Mandate</h1>
   <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
   <div id="status" role="status">Loading</div>
@@ -51,6 +71,28 @@ window.veilScreen = () => {
   const s = getComputedStyle(document.getElementById('edges'))
   return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat).concat(innerWidth, innerHeight).join()
 }
+// The game is played lying down, so it always gets a page that lies down. What it
+// prepares while it loads then fits, and turning the phone costs it nothing.
+// Meanwhile a phone that stands upright shows how to turn it.
+if (window.veilMobile) {
+  const side = name => Object.getOwnPropertyDescriptor(window, name)?.get
+  const wide = side('innerWidth'), high = side('innerHeight')
+  if (wide && high) {
+    const real = () => [wide.call(window), high.call(window)]
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => Math.max(...real()) })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => Math.min(...real()) })
+    let tell = () => {}
+    const look = () => {
+      const [w, h] = real()
+      document.documentElement.classList.toggle('upright', h > w)
+      tell(h > w)
+    }
+    window.veilUpright = told => { tell = told; look() }
+    addEventListener('resize', look)
+    look()
+  }
+}
+window.veilUpright ??= () => {}
 window.veilCanShake = typeof navigator.vibrate === 'function'
 // Without this an iPhone mutes the game together with the ringer.
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (error) { console.warn('Audio session:', error) }
@@ -236,6 +278,7 @@ async function play() {
   }
   boot.ready = nowMs()
   wait.remove()
+  document.documentElement?.classList.add('playing')
   if (window.location && new URLSearchParams(window.location.search).get('fps') === '1') {
     const meter = document.createElement('output')
     meter.style.cssText = 'position:fixed;left:25%;top:1rem;pointer-events:none;color:white;background:#101718dd;padding:4px 8px;font:14px monospace'

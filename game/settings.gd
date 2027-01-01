@@ -20,7 +20,7 @@ var values := {
 	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
 	"lessons": true, "strip": true, "minimap": true, "tracker": true, "trail": true, "beacon": true, "blood": true, "slow": true, "fight_light": true, "shockwave": true, "closeup": true, "fight_view": true,
 	# Touch screens only. `touch_places` holds the buttons that were moved.
-	"auto_scale": true, "touch_size": 1.0, "touch_clear": 0.0, "look_stick": true, "tap_use": true, "aim_help": true, "buzz": true, "touch_places": {},
+	"auto_scale": true, "touch_size": 1.0, "touch_clear": 0.0, "look_stick": true, "tap_use": true, "swipe": true, "aim_help": true, "buzz": true, "touch_places": {},
 }
 ## What game/pace.gd found this phone can draw, never written to the file.
 var _pace := 1.0

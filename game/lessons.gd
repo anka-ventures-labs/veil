@@ -5,6 +5,7 @@ extends RefCounted
 ##   id     and `after`, a lesson that has to be learnt first
 ##   when   words of story.gd that must hold       now   words of _now below
 ##   text   what to press, {action} is drawn as a key
+##   thumbs the same for a touch screen, where it is done in another way
 ##   done   words of _now, one of which ends it    secs  or it goes by itself
 ##   at     followed mission/step names which make this instruction useful
 ##   priority   a momentary opportunity can interrupt a general reminder
@@ -267,3 +268,8 @@ func _field_task(dt: float) -> bool:
 	_clear()
 	row = {"range":_step, "id":_step, "text":hint}
 	return true
+
+
+## What to write for the one that is shown.
+func words() -> String:
+	return row.get("thumbs", row.text) if preload("res://game/controls.gd").touch and not preload("res://game/controls.gd").pad else row.text

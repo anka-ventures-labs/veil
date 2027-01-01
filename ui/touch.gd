@@ -6,6 +6,11 @@ extends Control
 ## three beside it and five beyond. A finger that holds any of them and moves
 ## also turns the view, so that one thumb can shoot and follow. The player can
 ## move every button (`arrange`) and choose their size, see Settings.
+##
+## Nobody to fight: few buttons, and the large one uses things. As soon as there
+## is a fight the fight's own set takes its place. One thumb walks and runs: over
+## the rim of the stick he runs, and a tap on Run, or a push up to it, keeps him
+## running. Every prompt on the screen can be pressed, and a quick swipe dodges.
 const Keys := preload("res://game/controls.gd")
 const Ink := preload("res://ui/ink.gd")
 const Art := preload("res://ui/touch_icons.gd")
@@ -29,15 +34,24 @@ const SPOTS := {
 	"s4": [1, Vector2(-209, -366), 52.0], "s5": [1, Vector2(-100, -388), 52.0],
 	"look": [1, Vector2(-530, -112), 66.0],
 	"stick": [-1, Vector2(158, -168), 117.0],
-	"run": [-1, Vector2(94, -348), 52.0], "crouch": [-1, Vector2(232, -345), 52.0],
+	"run": [-1, Vector2(94, -348), 52.0], "crouch": [-1, Vector2(270, -375), 52.0],
 	"fire2": [-1, Vector2(340, -262), 52.0], "near": [-1, Vector2(378, -157), 52.0], "far": [-1, Vector2(378, -49), 52.0],
 }
 ## What those buttons do while his hands are empty or hold a blade, a gun, a
 ## gun at the eye, or the reins.
-const FIGHT := {"main":"fire", "r1":"jump", "r2":"counter", "r3":"reload", "s1":"takedown", "s2":"kill", "s3":"use", "s4":"aim", "s5":"wheel", "run":"run", "crouch":"crouch"}
-const SHOOT := {"main":"fire", "r1":"jump", "r2":"aim", "r3":"reload", "s1":"draw", "s2":"swap", "s3":"use", "s4":"scope", "s5":"wheel", "run":"run", "crouch":"crouch", "fire2":"fire"}
+const CALM := {"main":"use", "r1":"jump", "r2":"crouch", "r3":"fire", "s5":"wheel"}
+const FIGHT := {"main":"fire", "r1":"jump", "r2":"counter", "r3":"reload", "s1":"takedown", "s2":"kill", "s3":"use", "s4":"aim", "s5":"wheel", "crouch":"crouch"}
+const SHOOT := {"main":"fire", "r1":"jump", "r2":"aim", "r3":"reload", "s1":"draw", "s2":"swap", "s3":"use", "s4":"scope", "s5":"wheel", "crouch":"crouch", "fire2":"fire"}
 const SIGHTS := {"main":"fire", "r1":"scope", "r2":"aim", "r3":"reload", "s1":"lean_left", "s2":"lean_right", "s4":"zero_down", "s5":"zero_up", "run":"run", "crouch":"crouch", "fire2":"fire", "near":"zoom_in", "far":"zoom_out"}
-const RIDE := {"main":"fire", "r1":"jump", "r2":"aim", "s3":"use", "s5":"wheel", "run":"run", "crouch":"crouch"}
+const RIDE := {"main":"fire", "r1":"jump", "r2":"aim", "s3":"use", "s5":"wheel", "crouch":"crouch"}
+## Past this from the middle of the stick he runs. Its ring has 117.
+const RUN_AT := 122.0
+## Where Run stands above the stick, and how large it is.
+const RUN_UP := Vector2(0, -190)
+const RUN_R := 42.0
+## A swipe: so far within so many milliseconds.
+const SWIPE := 62.0
+const SWIPE_MS := 190
 const PANEL := Color("0d191de0")
 const EDGE := Color("dec69894")
 var game: Node
@@ -67,6 +81,13 @@ var _face := Control.new()
 var _since := 0.
 ## Nobody to fight: what only a fight needs steps back.
 var _calm := false
+## When the fight's buttons may go again, in milliseconds.
+var _tense := 0
+## He runs on without a thumb on the stick.
+var running := false
+## The page says the phone stands upright, and covers the game meanwhile.
+var upright := false
+var _told_upright: JavaScriptObject
 ## A test says here what screen this is, and what lies under a finger.
 var told := ""
 var found := Callable()
@@ -106,6 +127,11 @@ func _ready() -> void:
 	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_face.draw.connect(_draw_buttons)
 	resized.connect(_resize)
+	if OS.has_feature("web"):
+		_told_upright = JavaScriptBridge.create_callback(func(args: Array) -> void:
+			upright = bool(args[0])
+			_asked = 10.)
+		JavaScriptBridge.get_interface("window").veilUpright(_told_upright)
 	_resize()
 
 
@@ -122,6 +148,7 @@ func _notification(what: int) -> void:
 
 
 func reset() -> void:
+	_stop_running()
 	for id in fingers.keys(): _release(id, true)
 	more = false
 	_last = -1
@@ -187,7 +214,7 @@ func _process(delta: float) -> void:
 		# Safari tells about the notch a little after the phone has turned.
 		_asked = 0.
 		if _frame != _screen(): _resize()
-	if size.x < size.y and game.page == "" and game.player and not game.player.gone:
+	if (upright or size.x < size.y) and game.page == "" and game.player and not game.player.gone:
 		game.open("pause")
 	_layout()
 	_watch()
@@ -228,7 +255,9 @@ func _layout() -> void:
 	var ranged: bool = p != null and (p.armed or p.wields == "crossbow")
 	var rides: bool = p != null and game.riding != null and game.riding.on != null
 	var glass: bool = game.rifle != null and game.rifle.which == "rifle"
-	var mode := 64 * int(glass) + int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
+	_calm = _at_ease(p, ranged or scoped or rides)
+	var grips: bool = _calm and (p.holding != null or _calls("takedown"))
+	var mode := 512 * int(grips) + 256 * int(p != null and p.holding != null) + 128 * int(_calm) + 64 * int(glass) + int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
 	if mode == _last: return
 	_last = mode
 	boxes.clear()
@@ -274,7 +303,11 @@ func _layout() -> void:
 		else: _button("save", Vector2(middle, bottom), 1.5)
 		return
 	# A pistol has sights and no glass: nothing to zoom or to turn.
-	var now: Dictionary = SIGHTS if scoped and glass else (SHOOT if ranged or scoped else (RIDE if rides else FIGHT))
+	var now: Dictionary = (SIGHTS if scoped and glass else (SHOOT if ranged or scoped else (RIDE if rides else (CALM if _calm else FIGHT)))).duplicate()
+	if grips:
+		now.s1 = "takedown"
+		if p.holding: now.s2 = "kill"
+	if not game.settings.of("hold_run"): now.run = "run"
 	for spot: String in now:
 		if rides and now[spot] == "swap": continue
 		_round("fire2" if spot == "fire2" else now[spot], spot)
@@ -336,16 +369,21 @@ func _input(event: InputEvent) -> void:
 			if _page != "": action = "_page"
 			elif more: action = "_close"
 			elif _looks() and at.distance_to(_look_at) < SPOTS.look[2] * _scale + 14.: action = "_turn"
+			elif _offers_run() and at.distance_to(_home + RUN_UP * _scale) < (RUN_R + 12.) * _scale: action = "_run"
 			else:
 				action = _prompt(at)
 				if action.is_empty(): action = "_move" if at.distance_to(_home) < 170. * _scale or (at.x < size.x * .4 and at.y > size.y * .44) else "_look"
 		if _owns(action) and action != "_page": return
 		if action == "_page": at -= game.ui.current().position
-		fingers[id] = {"action":action, "start":at, "at":at, "drag":false, "scroll":0., "since":Time.get_ticks_msec()}
+		fingers[id] = {"action":action, "start":at, "at":at, "drag":false, "scroll":0., "since":Time.get_ticks_msec(), "prompt":hit.is_empty()}
 		if action == "_move":
 			# Beside the ring the stick comes to the thumb.
+			_stop_running()
 			if at.distance_to(_home) > 117. * _scale: stick = at
 			_move(at)
+		elif action == "_run":
+			if running: _stop_running()
+			else: _run_on()
 		elif action == "_turn": _look_knob = _look_at + (at - _look_at).limit_length(40. * _scale)
 		if not action.begins_with("_"):
 			var aimed := _aims()
@@ -357,7 +395,9 @@ func _input(event: InputEvent) -> void:
 		if finger.action == "_page": at -= game.ui.current().position
 		if finger.start.distance_to(at) > 16.: finger.drag = true
 		match finger.action:
-			"_move": _move(at)
+			"_move":
+				finger.at = at
+				_move(at)
 			"_turn":
 				_look_knob = _look_at + (at - _look_at).limit_length(40. * _scale)
 				queue_redraw()
@@ -370,7 +410,8 @@ func _input(event: InputEvent) -> void:
 				_last = -1
 			"_look", "wheel":
 				if game.wheel_up: game.wheel_at = (game.wheel_at + event.relative).limit_length(120.)
-				elif finger.action == "_look" or finger.drag: _turn(event.relative * .0021)
+				elif finger.action == "_look": _swipe(finger, at, event.relative)
+				elif finger.drag: _turn(event.relative * .0021)
 			"_page":
 				var screen: Control = game.ui.current()
 				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start) and not screen.panel_at(finger.start):
@@ -425,8 +466,13 @@ func _move(at: Vector2) -> void:
 	if game.player.scoped:
 		if not _owns("run"): Input.action_release("run")
 	elif game.settings.of("hold_run") and not _owns("run"):
-		if at.distance_to(stick) > 138. * _scale: Input.action_press("run")
+		var far := at.distance_to(stick) > RUN_AT * _scale
+		if far: Input.action_press("run")
 		else: Input.action_release("run")
+		# Pushed up onto Run he goes on by himself when the thumb leaves.
+		var was := running
+		running = far and _offers_run() and at.distance_to(stick + RUN_UP * _scale) < (RUN_R + 16.) * _scale
+		if running and not was and game.settings.of("buzz"): Input.vibrate_handheld(15)
 	queue_redraw()
 
 
@@ -460,6 +506,8 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 		knob = stick
 		for key in MOVES:
 			if not _owns(key): Input.action_release(key)
+		if running and not canceled: _run_on()
+		else: running = false
 	elif not action.begins_with("_"):
 		if canceled or game.page != _page:
 			Input.action_release(action)
@@ -500,7 +548,7 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 		reset()
 		more = true
 	elif action == "_close": more = false
-	elif MENU.has(action) and _hit(at) == action:
+	elif MENU.has(action) and (_hit(at) == action or finger.get("prompt", false)):
 		var e := InputEventKey.new()
 		e.keycode = MENU[action]
 		e.physical_keycode = e.keycode
@@ -515,10 +563,64 @@ func _looks() -> bool:
 
 ## A prompt in the middle of the screen can be pressed like its button.
 func _prompt(at: Vector2) -> String:
-	if game.player.scoped or game.wheel_up or game.glass_up > 0 or game.sparring or game.training.on() or not game.ui.hud.visible: return ""
-	for row: Array in game.ui.hud.prompts:
-		if row[0].has_point(at): return row[1]
+	if _page != "" or more or game.player.scoped or game.wheel_up or game.glass_up > 0 or not game.ui.hud.visible: return ""
+	# The one drawn last lies on top.
+	for i in range(game.ui.hud.prompts.size() - 1, -1, -1):
+		if game.ui.hud.prompts[i][0].has_point(at): return game.ui.hud.prompts[i][1]
 	return ""
+
+
+## Nobody to fight, for a while already, and nothing in his hands to shoot with.
+func _at_ease(p: Node3D, busy: bool) -> bool:
+	if p == null: return false
+	if game.sparring or not busy and (game.fight.on() or is_instance_valid(game.brawls.marked) or game.watch.hunted()): _tense = Time.get_ticks_msec() + 2500
+	return not busy and Time.get_ticks_msec() >= _tense
+
+
+func _offers_run() -> bool:
+	return game.settings.of("hold_run") and _page == "" and not more and not arranging and game.player != null and not game.player.scoped
+
+
+## Straight on, and the other thumb steers, until the stick is touched.
+func _run_on() -> void:
+	running = true
+	Input.action_press("forward", 1.)
+	Input.action_press("run")
+	queue_redraw()
+
+
+func _stop_running() -> void:
+	if not running: return
+	running = false
+	for key in MOVES: if not _owns(key): Input.action_release(key)
+	queue_redraw()
+
+
+## A quick swipe dodges that way. A slow one turns the view, as everywhere else.
+func _swipe(finger: Dictionary, at: Vector2, by: Vector2) -> void:
+	if finger.get("spent", false): return
+	if not finger.has("held"): finger.held = Vector2.ZERO
+	var young: bool = Time.get_ticks_msec() - finger.since < SWIPE_MS
+	if not young or not game.settings.of("swipe") or _calm or game.player.armed or not (game.fight.in_exchange() or game.bolts.can_slip()):
+		_turn((finger.held + by) * .0021)
+		finger.held = Vector2.ZERO
+		return
+	finger.held += by
+	var way: Vector2 = at - finger.start
+	if way.length() < SWIPE * _scale: return
+	finger.spent = true
+	_press_ways(way.normalized())
+	_send("jump", true)
+	_send("jump", false)
+	_press_ways(Vector2.ZERO)
+	for f: Dictionary in fingers.values(): if f.action == "_move": _move(f.at)
+
+
+func _press_ways(v: Vector2) -> void:
+	var strengths := [-v.x, v.x, -v.y, v.y]
+	for i in 4:
+		if strengths[i] > .08: Input.action_press(MOVES[i], strengths[i])
+		else: Input.action_release(MOVES[i])
 
 
 ## A short touch on a door, a chest or somebody near does what Use would.
@@ -639,9 +741,22 @@ func _draw() -> void:
 	elif more: draw_rect(Rect2(Vector2.ZERO, size), Color("08141980"))
 	elif _page.is_empty():
 		_ring(stick, 117. * _scale, knob, 47. * _scale, solid)
+		if _offers_run(): _draw_run(solid)
 		if _looks():
 			_ring(_look_at, SPOTS.look[2] * _scale, _look_knob, 30. * _scale, solid * .8)
 			Art.draw(self, "look", _look_knob, 17. * _scale, Color(Ink.INK, solid))
+
+
+func _draw_run(solid: float) -> void:
+	var at := stick + RUN_UP * _scale
+	var runs := running or Input.is_action_pressed("run")
+	if runs: draw_arc(stick, 117. * _scale, 0., TAU, 64, Color(Ink.GOLD, solid), 5., true)
+	draw_circle(at, RUN_R * _scale, Color(Ink.GOLD if running else PANEL, (1. if running else .5) * solid))
+	draw_arc(at, RUN_R * _scale - 1.5, 0., TAU, 40, Color(Ink.GOLD if runs else EDGE, solid * (1. if runs else .7)), 2.5, true)
+	var c := Color(Ink.INK if running else (Ink.GOLD if runs else Ink.PAPER), solid * (1. if runs else .8))
+	Art.draw(self, "run", at - Vector2(0., 8.) * _scale, 17. * _scale, c)
+	var word := "Gallop" if game.riding != null and game.riding.on != null else "Run"
+	draw_string(Ink.BOLD, at + Vector2(-60., 29.) * _scale, word, HORIZONTAL_ALIGNMENT_CENTER, 120. * _scale, roundi(17. * _scale), c)
 
 
 func _draw_buttons() -> void:
@@ -665,8 +780,7 @@ func _watch() -> void:
 	var p: Node3D = game.player
 	if _page != "" or p == null or more or arranging: return
 	var fights: bool = game.fight.on()
-	_calm = not p.armed and p.wields != "crossbow" and not game.sparring and not fights
-	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed)
+	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed) + 256 * int(_calls("counter")) + 512 * int(_calls("jump")) + 1024 * int(_calls("fire"))
 	if now == _said: return
 	_said = now
 	_face.queue_redraw()
@@ -700,7 +814,13 @@ func _shows(id: String) -> Array:
 		"run": return ["breath", "Breath"] if p != null and p.scoped else ["run", "Gallop" if rides else "Run"]
 		"draw": return ["draw", "Put away"]
 		"use": return ["use", "Get off" if rides else "Use"]
+		"takedown": return ["takedown", "Throw"] if p != null and p.holding else ["takedown", Keys.TOUCH.takedown]
 	return [act, Keys.TOUCH.get(act, act.capitalize())]
+
+
+## What the large button does.
+func _main() -> String:
+	return "main" if arranging else ("use" if _calm else "fire")
 
 
 ## Something waits for this one.
@@ -708,6 +828,9 @@ func _calls(id: String) -> bool:
 	if arranging or _page != "" or game.reach == null or game.player == null or game.player.gone: return false
 	match id:
 		"use": return not game.reach.use.is_empty() or game.fight.open() != null
+		"counter": return is_instance_valid(game.fight.cue) and not game.fight.cue.red
+		"jump": return is_instance_valid(game.fight.cue) and game.fight.cue.red or game.bolts.can_slip()
+		"fire": return not _calm and game.fight.reply_to() != null
 		"takedown": return game.reach.grip.has("who")
 		"aim": return game.player.scoped
 		"crouch": return game.player.crouched
@@ -720,8 +843,10 @@ func _draw_round(id: String, solid: float) -> void:
 	var held := _owns(_does(id)) if not arranging else fingers.values().any(func(f: Dictionary) -> bool: return f.get("id") == id)
 	var calls := _calls(id)
 	if _calm and id in ["counter", "reload", "kill", "takedown"] and not calls and not held: solid *= .5
-	var big := id in ["main", "fire"]
-	_face.draw_circle(at, r, Color(Ink.GOLD if held else PANEL, (1. if held else .62) * solid))
+	if _calm and id == "use" and not calls and not held: solid *= .55
+	var big := id == _main()
+	var now := calls and id in ["counter", "jump", "fire"]
+	_face.draw_circle(at, r, Color(Ink.GOLD if held else (Color("7a5a24") if now else PANEL), (1. if held or now else .62) * solid))
 	_face.draw_arc(at, r - 1.5, 0., TAU, 48, Color(Ink.GOLD if calls else EDGE, (1. if calls else EDGE.a) * solid), 5. if calls else 2.5, true)
 	var row := _shows(id)
 	var c := Color(Ink.INK if held else (Ink.GOLD if calls else Ink.PAPER), maxf(.45, solid))
