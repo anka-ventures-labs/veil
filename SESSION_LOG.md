@@ -14,6 +14,7 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
 - **The opening of the act** (`arrive_winter` and its three variants; `staged/winter.gd`): ice on the moat, the wall,
   the copper storm in the east; an empty bowl that stays on the mooring post to the end.
 - **`court_falls`** (`staged/falls.gd`): the gate's own leaves are shut and barred; torches of the clans on the avenue.
+  Looked at in every shot; the last one got more light, so that the bar is seen falling.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

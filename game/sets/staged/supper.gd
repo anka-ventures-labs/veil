@@ -16,11 +16,11 @@ const Bowl := preload("res://game/sets/staged/bowl.gd")
 const TOP := .757
 const S := Bowl.S
 const STOOL := {"me": Vector3(-1.048, 0, 0), "lan": Vector3(1.048, 0, 0), "tian": Vector3(0, 0, -.874), "zhou": Vector3(0, 0, .874)}
-const PLACE := {"me": Vector3(-.535, TOP, .0), "lan": Vector3(.545, TOP, .02), "tian": Vector3(.05, TOP, -.365), "zhou": Vector3(.02, TOP, .385)}
+const PLACE := {"me": Vector3(-.535, TOP, .0), "lan": Vector3(.545, TOP, .02), "tian": Vector3(.05, TOP, -.365), "zhou": Vector3(.02, TOP, .36)}
 const OUT := Vector3(-.20, TOP, .20)
 const POT := Vector3(.235, TOP, -.05)
 const DISH := Vector3(-.13, TOP, -.13)
-const REST := {"me": {"L": "table", "R": "lap"}, "lan": {"L": "lap", "R": "bowl"}, "tian": {"L": "bowl", "R": "table"}, "zhou": {"L": "table", "R": "table"}}
+const REST := {"me": {"L": "table", "R": "lap"}, "lan": {"L": "lap", "R": "table"}, "tian": {"L": "bowl", "R": "table"}, "zhou": {"L": "table", "R": "lap"}}
 ## The door of the house, as it stands about the table.
 const DOOR := Vector3(-.58, .02, 3.23)
 var first := true
@@ -330,7 +330,9 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 func _carry(tag: String, p: Node3D, b: Basis, bowl: Node3D, lift: float) -> void:
 	var on := to_global(_stands(tag))
 	var axes := Basis(b.z, b.y, -b.x)
-	var chest: Vector3 = p.global_position + b * Vector3(.0, 0, -.31) + Vector3.UP * (p.mouth().y - p.global_position.y - .285)
+	# Her sleeves are wide: she holds it lower and farther off, or they hang into it.
+	var wide := 1. if tag == "lan" else 0.
+	var chest: Vector3 = p.global_position + b * Vector3(.0, 0, -.31 - .07 * wide) + Vector3.UP * (p.mouth().y - p.global_position.y - .285 - .06 * wide)
 	if tag == "me" and beat == "sit" and not first: chest = to_global(Vector3(-.47, .875, .06))
 	var spot := on.lerp(chest, smoothstep(0., 1., lift)) + Vector3.UP * .05 * sin(PI * clampf(lift, 0., 1.))
 	if lift > 0.: spot += Vector3(.0015 * sin(age * 1.9), .003 * sin(age * 1.3 + p.get_instance_id() % 7), 0)
@@ -365,7 +367,7 @@ func _idle(tag: String, p: Node3D, b: Basis, lift: float) -> void:
 				contact[tag + s] = Hands.lay(p, s, on, out, f.basis * Vector3(-.95, -.02, -z * .10), thing_, .8, Vector3(z * .85, -.45, -.25), memo(tag), w)
 			"own":
 				# One hand in the other, on the edge of the table.
-				var mid := p.global_position + b * Vector3(.0, TOP + .030, -.335)
+				var mid := p.global_position + b * Vector3(.0, TOP + .030, -.30)
 				if s == "L": contact[tag + s] = Hands.lay(p, s, mid - Vector3.UP * .018, Vector3.UP, b * Vector3(.9, 0, -.45), Hands.flat(mid - Vector3.UP * .03, Vector3.UP), .6, elbow, memo(tag), w)
 				else: contact[tag + s] = Hands.lay(p, s, mid + Vector3.UP * .016, Vector3.UP, b * Vector3(-.9, 0, -.45), Hands.rod(mid - Vector3.UP * .012, b * Vector3(.9, 0, -.45), .018), .7, elbow, memo(tag), w)
 

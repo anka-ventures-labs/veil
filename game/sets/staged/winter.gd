@@ -37,10 +37,10 @@ func begin() -> void:
 func _storm() -> void:
 	_bank = ShaderMaterial.new()
 	_bank.shader = preload("res://game/sets/wall_far.gdshader")
-	for row: Array in [["span", 5200.0], ["tall", 620.0], ["near", .18], ["lit", Color("d98a4c")], ["deep", Color("6a3a22")], ["air", Color("c48a5e")]]: _bank.set_shader_parameter(row[0], row[1])
+	for row: Array in [["span", 5200.0], ["tall", 1500.0], ["near", .18], ["lit", Color("d98a4c")], ["deep", Color("6a3a22")], ["air", Color("c48a5e")]]: _bank.set_shader_parameter(row[0], row[1])
 	var card := QuadMesh.new()
-	card.size = Vector2(5200, 620)
-	card.center_offset = Vector3(0, 250, 0)
+	card.size = Vector2(5200, 1500)
+	card.center_offset = Vector3(0, 690, 0)
 	var far := MeshInstance3D.new()
 	far.mesh = card
 	far.material_override = _bank
