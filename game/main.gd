@@ -59,6 +59,7 @@ const RiverLessons := preload("res://game/river_lessons.gd")
 const Winter := preload("res://game/winter.gd")
 const Yunjing := preload("res://game/yunjing.gd")
 const Squad := preload("res://game/sets/squad.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 const WORLD := "res://world/world.gd"
 const GREYBOX := "res://tests/greybox.gd"
@@ -480,6 +481,7 @@ func _warm_web() -> void:
 	view._overlook()
 	_set_clock()
 	world.show_now(0.0)
+	if OS.has_feature("web"): await preload("res://game/web_warm.gd").warm(self)
 	process_mode = mode
 	await RenderingServer.frame_post_draw
 	evict_world_packs()
@@ -907,7 +909,7 @@ func _physics_process(dt: float) -> void:
 	if not ring: state.pass_time(dt / 60.0)
 	if _frame % 10 == 0: _set_clock()
 	ways.tick()
-	if _frame % 3 == 0: _sort_near()
+	if _frame % (6 if Mobile.on() else 3) == 0: _sort_near()
 	_keep_using(dt)
 	yard.tick(dt)
 	bolts.lesson.tick(dt)
@@ -1048,7 +1050,9 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 		if framed and pos.distance_squared_to(focus) < 64.0:
 			who.person.detail(0)
 		elif (phase + who.id) % 10 == 0:
-			who.person.detail(0 if away < 22.0 or (zoomed and away < 130.0) else (1 if away < 70.0 else 2))
+			var d0 := 11.0 if Mobile.on() else 22.0
+			var d1 := 36.0 if Mobile.on() else 70.0
+			who.person.detail(0 if away < d0 or (zoomed and away < 130.0) else (1 if away < d1 else 2))
 
 
 func _sort_near() -> void:

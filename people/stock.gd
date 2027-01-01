@@ -4,12 +4,19 @@ extends RefCounted
 ## Made by people/make (see docs/PEOPLE.md).
 
 const ART := "res://art/people/"
+const Mobile := preload("res://game/mobile.gd")
 const MEN := ["m1", "m2", "m3", "m4", "m7", "m8", "m9", "m10", "m12", "m13", "m14", "m15", "m16", "m17", "m18"]
 const OLD := ["m5", "m6", "m11"]
 const MASTERS := ["m3", "m7", "m9", "m10", "m5", "m11"]
 const SHAVED := ["s1", "s2", "s3", "s4"]
 ## The women of the street. f9 to f23 are each one woman of the story (STORY).
 const WOMEN := ["f1", "f2", "f3", "f4", "f5", "f6", "f8", "f24", "f25", "f26", "f27", "f28", "f29"]
+## Compact generic street face pools on phones to cut VRAM and on-demand pack reads.
+const MEN_PHONE := ["m1", "m2", "m3", "m4"]
+const WOMEN_PHONE := ["f1", "f2", "f3"]
+const OLD_PHONE := ["m5"]
+const MASTERS_PHONE := ["m3", "m7"]
+const SHAVED_PHONE := ["s1"]
 
 ## How bodies differ under the clothes: shares of the shapes that
 ## people/make/figures.gd gives every garment, and the width of the shoulders.
@@ -380,7 +387,13 @@ static func one(rng: RandomNumberGenerator, list: Array) -> Variant:
 static func body(role: String, seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([role, seed, "body"])
-	var b := {"sex": "m", "head": one(rng, MEN), "beard": "", "grey": 0.0, "old": false, "red": rng.randf_range(0.1, 0.6), "stubble": 0.0}
+	var mobile := Mobile.on()
+	var men_pool: Array = MEN_PHONE if mobile else MEN
+	var women_pool: Array = WOMEN_PHONE if mobile else WOMEN
+	var old_pool: Array = OLD_PHONE if mobile else OLD
+	var master_pool: Array = MASTERS_PHONE if mobile else MASTERS
+	var shaved_pool: Array = SHAVED_PHONE if mobile else SHAVED
+	var b := {"sex": "m", "head": one(rng, men_pool), "beard": "", "grey": 0.0, "old": false, "red": rng.randf_range(0.1, 0.6), "stubble": 0.0}
 	b.height = clampf(rng.randfn(1.675, 0.04), 1.59, 1.77)
 	b.wide = rng.randf_range(0.96, 1.07)
 	var beards := ["", "", "", "gear_moustache", "gear_beard_short", "gear_beard_mid"]
@@ -392,16 +405,16 @@ static func body(role: String, seed: int) -> Dictionary:
 		"imperial": b.height = rng.randf_range(1.73, 1.79); beards = ["", "gear_moustache"]
 		# Taller than the men he leads, straight-backed, and one in three is grey.
 		"palace_master":
-			b.head = one(rng, MASTERS); b.height = rng.randf_range(1.79, 1.84); b.wide = rng.randf_range(1.01, 1.05)
+			b.head = one(rng, master_pool); b.height = rng.randf_range(1.79, 1.84); b.wide = rng.randf_range(1.01, 1.05)
 			beards = ["gear_beard_long", "gear_beard_mid"] if b.head in OLD else ["", "gear_moustache", "gear_beard_mid"]
-		"monk": b.head = one(rng, SHAVED); beards = [""]
+		"monk": b.head = one(rng, shaved_pool); beards = [""]
 		"merchant": b.wide = rng.randf_range(1.02, 1.1); beards = ["gear_moustache", "gear_beard_mid", "gear_beard_short", ""]
 		"servant": b.height -= 0.02; beards = ["", "", "", "gear_moustache"]
 		"elder":
-			b.old = true; b.head = one(rng, OLD); b.height -= 0.05
+			b.old = true; b.head = one(rng, old_pool); b.height -= 0.05
 			beards = ["gear_beard_long", "gear_beard_mid", "gear_beard_long"]
 			if rng.randf() < 0.35: b.sex = "f"; b.head = "f7"; b.height = rng.randf_range(1.48, 1.54); beards = [""]
-		"townswoman": b.sex = "f"; b.head = one(rng, WOMEN); b.height = clampf(rng.randfn(1.56, 0.035), 1.49, 1.64); b.wide = rng.randf_range(0.97, 1.06); beards = [""]
+		"townswoman": b.sex = "f"; b.head = one(rng, women_pool); b.height = clampf(rng.randfn(1.56, 0.035), 1.49, 1.64); b.wide = rng.randf_range(0.97, 1.06); beards = [""]
 		"noble_0": b.head = "m5"; b.height = 1.69; beards = ["gear_beard_long"]; b.old = true
 		"noble_1": b.sex = "f"; b.head = "f7"; b.height = 1.57; beards = [""]; b.old = true
 		"noble_2": b.head = "m12"; b.height = 1.66; b.wide = 1.1; beards = ["gear_beard_short"]
