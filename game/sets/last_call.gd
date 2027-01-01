@@ -20,6 +20,9 @@ var _age := .0
 var _shot: Dictionary
 var _last := .0
 var contact := 0.
+## The lamps of a truck that stands where there is no road, on the day of the storm.
+var _lights: Node3D
+const THERE := Vector3(33.8, 0., 22.6)
 ## How far the upper lids stay down, and what an open jaw is allowed
 ## to do to the corners of the mouth.
 const LIDS := .3
@@ -40,6 +43,7 @@ func setup(c: Node) -> void:
 	_old = person.perform
 	person.perform = _act
 	_handset()
+	if unit.book[unit.id].shots.any(func(s: Dictionary) -> bool: return s.has("lights")): _truck()
 	if DisplayServer.get_name() != "headless":
 		var wind: AudioStreamOggVorbis = load("res://game/sets/lines/field.ogg").duplicate()
 		wind.loop = true
@@ -67,6 +71,42 @@ func _handset() -> void:
 	_red = _led("fc441e")
 
 
+## Two headlamps in the haze over the field, and what they do to the air about them.
+func _truck() -> void:
+	var ahead: Vector3 = (unit._frame.basis * Vector3(-.84, 0, -.54)).normalized()
+	_lights = Node3D.new()
+	add_child(_lights)
+	_lights.global_transform = Transform3D(Basis(Vector3.UP.cross(ahead), Vector3.UP, ahead), unit._on_ground([THERE.x, THERE.z]) + Vector3.UP * 1.12)
+	var dot := GradientTexture2D.new()
+	dot.width = 96
+	dot.height = 96
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(.5, .5)
+	dot.fill_to = Vector2(.5, .0)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([.0, .07, .22, .55, 1.])
+	g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, .85), Color(1, 1, 1, .24), Color(1, 1, 1, .06), Color(1, 1, 1, 0)])
+	dot.gradient = g
+	for row: Array in [[-.80, 1.9, 1.], [.80, 1.9, 1.], [.0, 9., .30]]:
+		var card := QuadMesh.new()
+		card.size = Vector2(row[1], row[1])
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.disable_fog = true
+		m.albedo_texture = dot
+		m.albedo_color = Color(.93, .96, 1., row[2])
+		card.material = m
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = card
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lights.add_child(lamp)
+		lamp.position.x = row[0]
+	_lights.hide()
+
+
 func _led(tint: String) -> MeshInstance3D:
 	var lamp:=Props.new()
 	lamp.disc(Vector3(0,.094,0),.006,.005,tint)
@@ -92,6 +132,10 @@ func say(who: String, line: String) -> float:
 
 func beat(dt: float) -> void:
 	_last = unit._time
+	if _lights:
+		# It is not all here: it comes and goes, as his voice does.
+		_lights.visible = _shot.has("lights")
+		_lights.scale = Vector3.ONE * float(_shot.get("lights", 1.)) * (1. + .05 * sin(_age * 23.) * sin(_age * 3.1))
 	# The wind gives way to whoever speaks.
 	if air.playing: air.volume_db = move_toward(air.volume_db, -26. if speech.talking() else -18., (40. if speech.talking() else 10.) * dt)
 
@@ -108,7 +152,8 @@ func _act(dt: float) -> void:
 		# iris, the brow lets go, and the corners of the mouth stay level
 		# while the jaw does the talking.
 		var face: MeshInstance3D = p._v25_face
-		face.set_blend_shape_value(0,maxf(face.get_blend_shape_value(0),LIDS))
+		# He does not blink through the few words that matter most ("open").
+		face.set_blend_shape_value(0,clampf(face.get_blend_shape_value(0),LIDS,LIDS+.06 if _shot.has("open") else 1.))
 		face.set_blend_shape_value(1,.10*said.lean)
 		face.set_blend_shape_value(3,LEVEL*minf(1.,said.open/.08)*(1.-said.shut))
 	var b := player.global_basis.orthonormalized()

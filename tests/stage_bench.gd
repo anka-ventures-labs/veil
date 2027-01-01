@@ -11,6 +11,9 @@ var _eye := Camera3D.new()
 var _screen := SubViewport.new()
 var _folder := ""
 var _there := "?"
+var _now := ""     # the request at work, and how many frames ago it was last seen to get on
+var _still := 0
+const LOST := 9000 # so many frames without a picture: a script of theirs has failed in the middle
 
 
 func _begin() -> void:
@@ -35,6 +38,9 @@ func _begin() -> void:
 		var next := ""
 		for d: String in DirAccess.get_directories_at(_folder + "/in"):
 			if d.begins_with("."): continue
+			if _gone(d):
+				_clear(d)
+				continue
 			# In turn, but those in the place that is open come first, unless one has waited for two minutes.
 			if next == "" or _turn(d) < _turn(next): next = d
 		if next == "":
@@ -45,11 +51,42 @@ func _begin() -> void:
 		var began := Time.get_ticks_msec()
 		var out := _folder + "/out/" + next
 		DirAccess.make_dir_recursive_absolute(out)
-		await _answer(JSON.parse_string(FileAccess.get_file_as_string("%s/in/%s/ask.json" % [_folder, next])), "%s/in/%s" % [_folder, next], out)
-		DirAccess.rename_absolute("%s/in/%s" % [_folder, next], "%s/out/%s/asked" % [_folder, next])
+		_now = next
+		_still = 0
+		_serve(JSON.parse_string(FileAccess.get_file_as_string("%s/in/%s/ask.json" % [_folder, next])), "%s/in/%s" % [_folder, next], out)
+		# It is not waited for: an error in a scene's script ends that, and not the bench.
+		while _now != "" and _still < LOST:
+			_still += 1
+			await process_frame
+		if _now != "": print("GIVEN UP: no picture for %d frames, the scene stands still or its script failed" % LOST)
+		_now = ""
+		Engine.time_scale = 1.
+		if game.cinema.id != "": game.cinema.abort()
+		if game.page == "scene": game.open("")
 		print("ANSWERED %s in %.1f s" % [next, (Time.get_ticks_msec() - began) * .001])
-		FileAccess.open(out + "/done", FileAccess.WRITE).store_string("")
+		if DirAccess.dir_exists_absolute(out):
+			var done := FileAccess.open(out + "/done", FileAccess.WRITE)
+			if done: done.close()
+		_clear(next)
 	quit()
+
+
+func _serve(ask: Dictionary, from: String, out: String) -> void:
+	var name_ := _now
+	await _answer(ask, from, out)
+	if _now == name_: _now = ""
+
+
+## Who asks writes "here" every second while he waits.
+func _gone(name_: String) -> bool:
+	var here := "%s/in/%s/here" % [_folder, name_]
+	return FileAccess.file_exists(here) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(here) > 20.
+
+
+func _clear(name_: String) -> void:
+	var from := "%s/in/%s" % [_folder, name_]
+	for f: String in DirAccess.get_files_at(from): DirAccess.remove_absolute(from + "/" + f)
+	DirAccess.remove_absolute(from)
 
 
 func _turn(name_: String) -> float:
@@ -83,7 +120,9 @@ func _answer(ask: Dictionary, from: String, out: String) -> void:
 		if FileAccess.file_exists(path): continue
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 		FileAccess.open(path, FileAccess.WRITE).store_string(text)
+	var mine := _now
 	for scene: Dictionary in ask.scenes:
+		if _now != mine or _gone(mine): return
 		if scene.row.get("stage") is String:
 			scene.row.stage = known.get(scene.row.stage, scene.row.stage)
 			var script: GDScript = load("res://game/sets/staged/%s.gd" % scene.row.stage)
@@ -106,13 +145,14 @@ func _film(scene: Dictionary, ask: Dictionary, out: String) -> void:
 		print("%s did not begin" % id)
 		return
 	var shots: Array = c.book[id].shots
+	var mine := _now
 	if ask.get("list", false):
 		var so_far := 0.
 		for i in shots.size():
 			print("%s #%d %s  from %.2f, %.2f s  %s" % [id, i, shots[i].get("beat", ""), so_far, c._length(shots[i]), "" if not shots[i].has("says") else shots[i].says[0][0] + ": " + shots[i].says[0][1]])
 			so_far += c._length(shots[i])
 	for i in shots.size():
-		if c.id != id: break
+		if c.id != id or _now != mine or _gone(mine): break
 		if scene.only and not float(i) in scene.only or shots[i].get("title", false):
 			c._next_shot()
 			continue
@@ -167,4 +207,5 @@ func _keep(file: String, turns: int) -> void:
 		await process_frame
 		RenderingServer.force_draw(false)
 	_screen.get_texture().get_image().save_jpg(file, .9)
+	_still = 0
 	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED

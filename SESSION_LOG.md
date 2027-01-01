@@ -1,5 +1,20 @@
 # Session log
 
+## 2027-01-02 — Act V and the two suppers, staged (`feat/stage-act5`)
+
+Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
+
+- **The radio scenes** (`last_carrier`, `five_seconds`, `end_weather_stay`): new light (`mood`), angles that
+  do not repeat, room on the side he looks to. `game/sets/last_call.gd` can show a truck's headlamps out in the
+  field (`lights` on a shot, 1 or larger) and keep him from blinking through a line (`open`).
+  `end_weather_home` was looked at and left as it is.
+- **The two suppers** (`four_places`, `end_supper`; `staged/supper.gd`, `staged/bowl.gd`): one script, the same four
+  stools and the same first picture. The first time he pushes the bowl away and it is brought back; the last time
+  he holds it out for more, and the one egg goes into it. Cold room, then warm room.
+- **The opening of the act** (`arrive_winter` and its three variants; `staged/winter.gd`): ice on the moat, the wall,
+  the copper storm in the east; an empty bowl that stays on the mooring post to the end.
+- **`court_falls`** (`staged/falls.gd`): the gate's own leaves are shut and barred; torches of the clans on the avenue.
+
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
 The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
