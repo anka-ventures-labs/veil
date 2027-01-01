@@ -16,6 +16,10 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
 - `end_thunder_road` (`end_thunder_road.gd`): dawn at the gate. Zhou ties the food into a cloth, her hand
   stays on the sleeve, Danny's board is seen when Lan names it, Eli bows, and the women stay in the
   lantern's light as the two men go.
+- `end_thunder_spared/_dead/_fought/_paid/_left` and `end_thunder` (`end_thunder.gd`): one evening for all.
+  Fen's lantern comes across the yard, Lan holds the order up before the lantern of the house and it
+  glows through, and the lantern goes away again. In `_left` Tian rubs his twisted arm. Alone, Eli reads it himself.
+- Checked: every shot of every scene looked at on the bench, hands close up; suites: see the next entry here.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
