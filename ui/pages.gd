@@ -198,6 +198,7 @@ func _slide(out: Array[Dictionary], label: String, key: String, low: float, high
 	var to := func(x: float) -> void:
 		game.settings.change(key, snappedf(clampf(x, low, high), 0.01))
 		game.settings.apply(game.get_viewport(), game.world if key == "quality" else null)
+		if game.pace and key == "scale": game.pace.arrived()
 	out.append({"label": label, "level": inverse_lerp(low, high, v), "note": shown.call(v), "help": help,
 		"slide": func(way: int) -> void: to.call(float(game.settings.of(key)) + way * step),
 		"set_level": func(k: float) -> void: to.call(lerpf(low, high, k))})
@@ -207,7 +208,8 @@ func _pick(out: Array[Dictionary], label: String, key: String, of: Array, names:
 	var i := maxi(0, of.find(game.settings.of(key)))
 	out.append({"label": label, "note": names[i], "help": help, "slide": func(way: int) -> void:
 		game.settings.change(key, of[posmod(i + way, of.size())])
-		game.settings.apply(game.get_viewport(), game.world if world else null)})
+		game.settings.apply(game.get_viewport(), game.world if world else null)
+		if game.pace and key in ["quality", "auto_scale"]: game.pace.arrived()})
 
 
 func _settings(out: Array[Dictionary]) -> void:
@@ -254,18 +256,18 @@ func _settings(out: Array[Dictionary]) -> void:
 ## What only a touch screen has.
 func _thumbs(out: Array[Dictionary], percent: Callable) -> void:
 	out.append({"label": "Touch", "head": true})
-	out.append({"label": "Move the buttons", "help": "Drag each button to where your thumb finds it.", "act": func() -> void:
+	out.append({"label": "Move the buttons", "help": "Drag buttons to move them.", "act": func() -> void:
 		if game.fingers: game.fingers.arrange()})
 	_slide(out, "Button size", "touch_size", 0.8, 1.15, percent)
 	_slide(out, "Button transparency", "touch_clear", 0.0, 0.8, percent)
 	_slide(out, "Look speed", "sensitivity", 0.2, 3.0, percent)
-	_slide(out, "Look speed in the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of the above. Magnification is already allowed for.")
+	_slide(out, "Look speed in the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of Look speed. Zoom is already adjusted for.")
 	_pick(out, "Look up and down", "invert", [false, true], ["Normal", "Inverted"])
 	_pick(out, "Look stick", "look_stick", [true, false], ["On", "Off"], "Hold it to keep turning. You can always swipe to look.")
-	_pick(out, "Aim help", "aim_help", [true, false], ["On", "Off"], "Aim moves to an enemy close to your sights, and the view turns slower across them.")
-	_pick(out, "Tap to use", "tap_use", [true, false], ["On", "Off"], "Tap a door, a chest or a person close to you.")
+	_pick(out, "Aim help", "aim_help", [true, false], ["On", "Off"], "Pulls your sights onto a nearby enemy when you aim, and slows turning over them.")
+	_pick(out, "Tap to use", "tap_use", [true, false], ["On", "Off"], "Tap a nearby door, chest or person to use it.")
 	if preload("res://ui/touch.gd").can_buzz(): _pick(out, "Vibration", "buzz", [true, false], ["On", "Off"], "For shots, hits and wounds.")
-	_pick(out, "Automatic sharpness", "auto_scale", [true, false], ["On", "Off"], "Softens the 3D picture when the game runs slowly.")
+	_pick(out, "Automatic sharpness", "auto_scale", [true, false], ["On", "Off"], "Lowers detail when the game slows down. Text stays sharp.")
 	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
 	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
 	_pick(out, "Running", "hold_run", [true, false], ["Push the stick", "Run button only"])

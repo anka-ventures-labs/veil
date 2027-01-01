@@ -115,6 +115,9 @@ func play() -> void:
 	touch_tap("_back")
 	game.to_title()
 	await fresh()
+	panel._process(.01)
+	_tap_use()
+	_review()
 	game.open_book(0)
 	panel._process(.01)
 	check(panel.boxes.is_empty(), "Hub uses direct taps without a bottom rail")
@@ -152,7 +155,7 @@ func play() -> void:
 	finger(1, on_screen)
 	finger(1, on_screen, false)
 	check(game.page == "", "And so does Back")
-	Keys.notch = -1.
+	Keys.notch = 0.
 	game.ui.settle()
 	panel.free()
 	check(not Keys.touch, "Desktop inputs restored")
@@ -226,7 +229,6 @@ func _one_thumb() -> void:
 	touch_tap("_done")
 	check(panel._spot("r1").is_equal_approx(was), "Reset brings all of them back")
 	_sizes()
-	_tap_use()
 	_pace()
 
 
@@ -243,9 +245,12 @@ func _aim_help() -> void:
 	var ahead := Vector2(atan2(-to.x, -to.z), asin(to.y))
 	p.yaw = ahead.x + .1
 	p.pitch = ahead.y
+	p.scoped = true
+	p.puppet = false
 	panel._find_foe(true)
 	check(panel._foe == who, "Aim finds the one near the sights")
 	for i in 12: panel._snap_to(.016)
+	p.scoped = false
 	check(absf(wrapf(p.yaw - ahead.x, -PI, PI)) < .03, "And brings the sights to him", p.yaw - ahead.x)
 	panel._foe_at = -1.
 	check(panel._held_back(Vector2(1, 0)).x < .7, "The view turns slower across him")
@@ -258,6 +263,16 @@ func _aim_help() -> void:
 	p.yaw = ahead.x
 	panel._find_foe(true)
 	check(panel._foe == null, "No help when it is off")
+	game.settings.change("aim_help", true)
+	p.yaw = ahead.x + .1
+	panel._find_foe(true)
+	panel._turn(Vector2(.01, 0))
+	check(panel._snap == 0., "The player's own hand ends the help")
+	game.throwing.clouds.append({"at": p.eye() + to * 3., "left": 9.})
+	panel._find_foe(true)
+	check(panel._foe == null, "No help through smoke")
+	game.throwing.clouds.pop_back()
+	game.settings.change("aim_help", false)
 	panel._snap = 0.
 	who.global_position = from
 
@@ -312,26 +327,101 @@ func _tap_use() -> void:
 
 func _pace() -> void:
 	var pace: Node = preload("res://game/pace.gd").new()
-	pace.game = game
-	var run := func(ms: float, frames: int) -> void:
-		for i in frames: pace.frame(ms / 1000.)
-	run.call(16., 1500)
+	var run := func(ms: Callable, seconds_: float) -> Array:
+		var shares := []
+		var left := seconds_
+		while left > 0.:
+			var took: float = ms.call() / 1000.
+			left -= took
+			if pace.frame(took): shares.append(snappedf(pace.share, .001))
+		return shares
+	run.call(func() -> float: return 16.7, 120.)
 	check(pace.share == 1., "A quick phone keeps every pixel")
-	# Time that follows the number of pixels.
-	for i in 1500: pace.frame((12. + 22. * pace.share * pace.share) / 1000.)
+	# Time that follows the number of pixels, on a screen that shows 60 a second.
+	var heavy := func() -> float: return maxf(16.7, 12. + 22. * pace.share * pace.share)
+	run.call(heavy, 30.)
 	check(pace.share < 1. and pace.share >= pace.LEAST, "A slow picture gets softer", pace.share)
 	var low: float = pace.share
-	run.call(10., 2500)
+	run.call(func() -> float: return 16.7, 200.)
 	check(pace.share > low, "And sharp again where there is room", pace.share)
-	pace.share = 1.
+	# Where it holds 60 only when softer, it must not go up and down all the time.
+	for hertz: float in [60., 120.]:
+		pace.arrived()
+		var changes: Array = run.call(func() -> float: return 33.3 if pace.share > .9 else 1000. / hertz, 1200.)
+		check(changes.size() <= 14, "Ten tries in twenty minutes at most, at %d Hz" % hertz, changes.size())
+	# A phone that holds 30 by itself, with some unrest.
 	pace.arrived()
-	run.call(33.4, 2000)
-	check(pace.share > .99, "A phone that holds 30 by itself keeps its pixels", pace.share)
-	pace.share = 1.
+	var beat := [0]
+	var changes: Array = run.call(func() -> float:
+		beat[0] += 1
+		return 33.3 + (4. if beat[0] % 400 < 60 else 0.), 1200.)
+	check(pace.share == 1. and changes.size() <= 16, "A phone that holds 30 by itself keeps its pixels", [pace.share, changes.size()])
 	pace.arrived()
-	run.call(900., 400)
+	run.call(func() -> float: return 900., 400.)
 	check(pace.share == 1., "A hidden tab is not a slow picture")
+	run.call(heavy, 30.)
+	pace.arrived()
+	check(pace.share == 1., "A new place starts sharp")
 	pace.free()
+
+
+## What a review of 1 January found.
+func _review() -> void:
+	# A finger whose end got lost comes back with the same number.
+	finger(0, panel.stick + Vector2.UP * 100.)
+	check(Input.is_action_pressed("forward"), "Walking")
+	finger(0, Vector2(760, 300))
+	check(not Input.is_action_pressed("forward"), "A lost finger lets go of the stick")
+	finger(0, Vector2(760, 300), false)
+	# Tools over a held look stick.
+	finger(4, panel._look_at + Vector2(30, 0))
+	touch_tap("_more")
+	var yaw: float = game.player.yaw
+	for i in 5: panel._process(.016)
+	check(panel.more and is_equal_approx(game.player.yaw, yaw), "The view rests while the list is open")
+	finger(4, panel._look_at, false)
+	check(panel.more, "And the list stays open")
+	touch_tap("_close")
+	# Sliding from Done to Reset means neither.
+	game.settings.of("touch_places")["r1"] = Vector2(-300, -140)
+	panel.arrange()
+	finger(1, panel.boxes._done.get_center())
+	finger(1, panel.boxes._reset.get_center(), false)
+	check(game.settings.of("touch_places").has("r1") and panel.arranging, "Sliding onto Reset resets nothing")
+	touch_tap("_reset")
+	touch_tap("_done")
+	# A canceled Aim with empty hands was a guard.
+	touch_down("aim")
+	finger(1, Vector2.ZERO, false, true)
+	check(not game.fight.locked, "A lost Aim lets the guard down")
+	# Breath, whatever Running is set to.
+	var p: Node3D = game.player
+	give_guns()
+	game.draw_rifle(true)
+	p.scoped = true
+	p.puppet = false
+	panel._process(.01)
+	for way: bool in [true, false]:
+		game.settings.change("hold_run", way)
+		touch_down("run")
+		p.read_input()
+		p.read_input()
+		check(p.want_run, "Hold the breath at rest", way)
+		finger(1, Vector2.ZERO, false)
+		p.read_input()
+		check(not p.want_run, "And let it go")
+	game.settings.change("hold_run", true)
+	finger(0, panel.stick + Vector2.UP * 100.)
+	drag(0, panel.stick + Vector2.UP * 190., Vector2(0, -90))
+	check(not Input.is_action_pressed("run"), "Walking in the scope costs no breath")
+	finger(0, panel.stick, false)
+	game.rifle.which = "pistol"
+	panel._process(.01)
+	check(not panel.boxes.has("zoom_in") and not panel.boxes.has("zero_up") and panel.boxes.has("fire"), "A pistol offers no zoom")
+	game.rifle.which = "rifle"
+	p.scoped = false
+	game.draw_rifle(false)
+	panel._process(.01)
 
 
 func _tap_pixel(screen: SubViewport, p: Vector2) -> void:

@@ -21,8 +21,19 @@ follows the speed of the phone, and sound with the ringer off on an iPhone.
   ringer off, hides Android's bars and holds the picture sideways.
 - Menus, tracker and scope text stand clear of the notch and the buttons.
 
-Checks: `touch` 109/0. Layout checked for seven screens from iPhone SE to iPad
-Pro. Pictures: `tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
+Reviewed by Gemini Neon on `eba10bd` ("fix first", 13 findings of weight).
+Confirmed and fixed with a test each: Breath failed with Running on Run button
+only, and pushing the stick spent breath in the scope; a finger whose end the
+browser lost left actions stuck; a tap in a fight or a lesson set off the
+finisher; stale prompts; help through smoke and against the player's own thumb;
+sharpness that went up and down for ever on 60 and 120 Hz; full screen forced on
+whoever had left it; Done slid onto Reset. The buttons are now drawn only when
+they change, apart from the sticks. Its wording was taken over.
+Not done: the offers themselves still reach some ladders and horses through a
+wall, as they always did for the Use button. A tap now asks for a clear way.
+
+Layout checked for seven screens from iPhone SE to iPad Pro. Pictures:
+`tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
 browser cannot vibrate, so that setting is hidden there.
 
 ## 2027-01-01 — What of the speed work went back to Atum World (docs/give-back-speed)

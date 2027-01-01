@@ -613,7 +613,7 @@ func _pressure_round() -> void:
 	var shown := _show("tell", 1.1)
 	if remaining == 0 and not game.ring:
 		if not game.view.showing_finish():
-			txt(Vector2(size.x * 0.5, 62), "%s   Fight again      %s   Results" % [("A" if Controls.pad else ("Again" if Controls.touch else "Enter")), Controls.hint("pause")], 22, PAPER, BOLD, 1, true)
+			txt(Vector2(size.x * 0.5, 62), "%s   Fight again      %s   Results" % [("A" if Controls.pad else ("Restart" if Controls.touch else "Enter")), Controls.hint("pause")], 22, PAPER, BOLD, 1, true)
 	elif shown > 0.0 and _was.has("tell") and (_was.tell_bad or _was.tell in ["Perfect", "Counter", "Perfect counter", "Perfect dodge", "Slipped the bolt", "Riposte"] or _was.tell.begins_with("Guard up")):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	elif game._weapon_room != "" and game.settings.of("strip") and remaining > 0:
@@ -754,7 +754,7 @@ func _weapon_hint(f: Node) -> String:
 			if not is_instance_valid(g) or not g.up(): continue
 			if not g._bare: return "%s   Grab his wrist" % Controls.hint("takedown")
 			if g.weapon_taken and game.blade(): return "%s   Strike with the %s" % [light, game.in_hand()]
-			return ("A   Try again" if Controls.pad else ("Again   Try again" if Controls.touch else "Enter   Try again")) if not game.ring else "Beat him to try again"
+			return ("A   Try again" if Controls.pad else ("Restart   Try again" if Controls.touch else "Enter   Try again")) if not game.ring else "Beat him to try again"
 		return ""
 	if game.in_hand() != game._weapon_room:
 		return "%s   Choose %s" % [Controls.hint("wheel"), game._weapon_room]
@@ -889,6 +889,7 @@ func _studying() -> bool:
 
 
 func _draw() -> void:
+	prompts.clear()
 	_hot = false
 	_prompt_top = size.y - 104.
 	_corner = 0.0
@@ -1300,7 +1301,6 @@ func _things(state: RefCounted, p: Node3D) -> void:
 
 
 func _prompts(mid: Vector2, p: Node3D) -> void:
-	prompts.clear()
 	if p.gone or game.yard.live() or game.fight.snatch.ready(game.fight) or game.fight.snatch.recovering(): return
 	var rows: Array = []
 	var reach: Node = game.reach

@@ -17,8 +17,8 @@ const TOOLS := [
 ]
 const MENU := {"_back": KEY_ESCAPE, "_ok": KEY_ENTER, "_up": KEY_UP, "_down": KEY_DOWN,
 	"_prev": KEY_Q, "_next": KEY_E, "_travel": KEY_T, "_again": KEY_ENTER, "_skip": KEY_ESCAPE, "_left": KEY_LEFT, "_right": KEY_RIGHT}
-const LABELS := {"_back":"Back","_ok":"OK","_up":"Up","_down":"Down","_prev":"Prev",
-	"_next":"Next","_travel":"Travel","_again":"Again","_skip":"Skip","_left":"Left","_right":"Right","_more":"Tools","_close":"Close",
+const LABELS := {"_back":"Back","_ok":"OK","_up":"Up","_down":"Down","_prev":"Previous",
+	"_next":"Next","_travel":"Travel","_again":"Restart","_skip":"Skip","_left":"Left","_right":"Right","_more":"More","_close":"Close",
 	"_done":"Done","_reset":"Reset"}
 ## Where the middle of each button stands from the lower corner on its side, and
 ## how large it is, at the size that suits a phone held in two hands.
@@ -61,7 +61,10 @@ var _scale := 1.
 var _safe := Vector2.ZERO
 var _frame := ""
 var _asked := 0.
-var _said := ""
+var _said := -1
+## The buttons, apart from the sticks, so that walking does not draw them again.
+var _face := Control.new()
+var _since := 0.
 ## Nobody to fight: what only a fight needs steps back.
 var _calm := false
 ## A test says here what screen this is, and what lies under a finger.
@@ -98,6 +101,10 @@ func _ready() -> void:
 		style.border_color = EDGE
 	_plain.bg_color = PANEL
 	_pressed.bg_color = Ink.GOLD
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_face)
+	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_face.draw.connect(_draw_buttons)
 	resized.connect(_resize)
 	_resize()
 
@@ -105,6 +112,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	reset()
 	Keys.touch = false
+	Keys.notch = 0.
 	Input.emulate_mouse_from_touch = _previous_mouse
 
 
@@ -117,17 +125,24 @@ func reset() -> void:
 	for id in fingers.keys(): _release(id, true)
 	more = false
 	_last = -1
+	_snap = 0.
+	_again()
+
+
+func _again() -> void:
 	queue_redraw()
+	_face.queue_redraw()
 
 
 func _resize() -> void:
 	reset()
+	_since = 0.
 	_frame = _screen()
 	# Top, right, bottom and left of what a notch, a rounded corner or the bar
 	# along the bottom takes, then the size of the page, all in points.
 	var points := _frame.split_floats(",")
 	var unit := 2.08
-	Keys.notch = -1.
+	Keys.notch = 0.
 	var foot := 44.
 	if points.size() == 6 and points[5] > 0.:
 		unit = size.y / points[5]
@@ -167,20 +182,22 @@ func _spot(id: String) -> Vector2:
 
 func _process(delta: float) -> void:
 	_asked += delta
-	if _asked > 1.:
+	_since += delta
+	if _asked > (1. if _since < 6. else 5.):
 		# Safari tells about the notch a little after the phone has turned.
 		_asked = 0.
 		if _frame != _screen(): _resize()
 	if size.x < size.y and game.page == "" and game.player and not game.player.gone:
 		game.open("pause")
 	_layout()
+	_watch()
 	_feel()
 	if game.page != "" or game.player == null or arranging: return
 	# Slow motion holds the world back, not the hand.
 	var dt := minf(delta / maxf(Engine.time_scale, .05), .05)
-	if _owns("_turn") and not game.player.puppet:
+	if _owns("_turn") and not more and not game.player.puppet:
 		var v := (_look_knob - _look_at) / (40. * _scale)
-		if v.length() > .12: game.view.turn(_held_back(v * v.length() * Vector2(3., 1.9) * dt))
+		if v.length() > .12: _turn(v * v.length() * Vector2(3., 1.9) * dt)
 	_snap_to(dt)
 
 
@@ -199,6 +216,7 @@ func _round(id: String, spot: String) -> void:
 func _layout() -> void:
 	if _page != game.page or _last_tab != game.ui.tab:
 		_last_tab = game.ui.tab
+		arranging = false
 		reset()
 		_page = game.page
 		# Sizes and sides may have been changed on the page that was left.
@@ -209,17 +227,13 @@ func _layout() -> void:
 	var scoped: bool = p != null and p.scoped
 	var ranged: bool = p != null and (p.armed or p.wields == "crossbow")
 	var rides: bool = p != null and game.riding != null and game.riding.on != null
-	_calm = p != null and not ranged and not game.sparring and not game.fight.on()
-	var words := "%s%s%s%s%s" % [_calls("use"), _calls("takedown"), _calls("aim"), _calls("crouch"), _shows("jump") + _shows("fire") + [_calm]] if _page == "" and p != null else ""
-	if words != _said:
-		_said = words
-		queue_redraw()
-	var mode := int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
+	var glass: bool = game.rifle != null and game.rifle.which == "rifle"
+	var mode := 64 * int(glass) + int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
 	if mode == _last: return
 	_last = mode
 	boxes.clear()
 	rounds.clear()
-	queue_redraw()
+	_again()
 	if size.x < size.y: return
 	var middle := size.x / 2.
 	if arranging:
@@ -256,8 +270,11 @@ func _layout() -> void:
 		if game.sparring: _button("_again", Vector2(middle, bottom), 1.5)
 		else: _button("save", Vector2(middle, bottom), 1.5)
 		return
-	var now: Dictionary = SIGHTS if scoped else (SHOOT if ranged else (RIDE if rides else FIGHT))
-	for spot: String in now: _round("fire2" if spot == "fire2" else now[spot], spot)
+	# A pistol has sights and no glass: nothing to zoom or to turn.
+	var now: Dictionary = SIGHTS if scoped and glass else (SHOOT if ranged or scoped else (RIDE if rides else FIGHT))
+	for spot: String in now:
+		if rides and now[spot] == "swap": continue
+		_round("fire2" if spot == "fire2" else now[spot], spot)
 
 
 func _hit(at: Vector2) -> String:
@@ -282,15 +299,19 @@ static func _does(id: String) -> String:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
 	get_viewport().set_input_as_handled()
-	if size.x < size.y or game.downloading: return
-	Keys.pad = false
-	_layout()
 	var id: int = event.index
 	var at: Vector2 = event.position
+	# A finger always gets up, also while the screen turns or a journey loads.
 	if event is InputEventScreenTouch:
 		if event.canceled or not event.pressed:
 			_release(id, event.canceled, at)
 			return
+		# The browser lost the end of the last touch with this number.
+		if fingers.has(id): _release(id, true)
+	if size.x < size.y or game.downloading: return
+	Keys.pad = false
+	_layout()
+	if event is InputEventScreenTouch:
 		var hit := _hit(at)
 		if arranging:
 			fingers[id] = {"action": "_drag" if rounds.has(hit) else hit, "id": hit, "start": at, "at": at, "drag": false, "scroll": 0.}
@@ -312,10 +333,11 @@ func _input(event: InputEvent) -> void:
 			if at.distance_to(_home) > 117. * _scale: stick = at
 			_move(at)
 		elif action == "_turn": _look_knob = _look_at + (at - _look_at).limit_length(40. * _scale)
-		elif action == "aim" and not game.player.scoped: _find_foe(true)
-		if action.begins_with("_"): pass
-		else: _send(action, true)
-		queue_redraw()
+		if not action.begins_with("_"):
+			var aimed := _aims()
+			_send(action, true)
+			if action == "aim" and not aimed and _aims(): _find_foe(true)
+		_again()
 	elif fingers.has(id):
 		var finger: Dictionary = fingers[id]
 		if finger.action == "_page": at -= game.ui.current().position
@@ -334,7 +356,7 @@ func _input(event: InputEvent) -> void:
 				_last = -1
 			"_look", "wheel":
 				if game.wheel_up: game.wheel_at = (game.wheel_at + event.relative).limit_length(120.)
-				elif finger.action == "_look" or finger.drag: game.view.turn(_held_back(event.relative * .0021))
+				elif finger.action == "_look" or finger.drag: _turn(event.relative * .0021)
 			"_page":
 				var screen: Control = game.ui.current()
 				if screen == game.ui.book and screen.leaf == 0 and screen._chart().has_point(finger.start) and not screen.panel_at(finger.start):
@@ -359,7 +381,17 @@ func _input(event: InputEvent) -> void:
 						finger.scroll = 0.
 			_:
 				# The thumb that holds a button also turns the view.
-				if not finger.action.begins_with("_") and finger.drag and _page == "" and not more: game.view.turn(_held_back(event.relative * .0021))
+				if not finger.action.begins_with("_") and finger.drag and _page == "" and not more: _turn(event.relative * .0021)
+
+
+## The player's own hand comes before any help.
+func _turn(by: Vector2) -> void:
+	_snap = 0.
+	game.view.turn(_held_back(by))
+
+
+func _aims() -> bool:
+	return game.player.scoped or game.player.drawn
 
 
 func _owns(action: String) -> bool:
@@ -375,7 +407,10 @@ func _move(at: Vector2) -> void:
 	for i in 4:
 		if strengths[i] > .08: Input.action_press(MOVES[i], strengths[i])
 		else: Input.action_release(MOVES[i])
-	if game.settings.of("hold_run") and not _owns("run"):
+	# In the scope the same action holds his breath: only its own button does that.
+	if game.player.scoped:
+		if not _owns("run"): Input.action_release("run")
+	elif game.settings.of("hold_run") and not _owns("run"):
 		if at.distance_to(stick) > 138. * _scale: Input.action_press("run")
 		else: Input.action_release("run")
 	queue_redraw()
@@ -396,11 +431,12 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	var finger: Dictionary = fingers[id]
 	fingers.erase(id)
 	var action: String = finger.action
-	queue_redraw()
+	_again()
 	if finger.has("id"):
 		if canceled or finger.action == "_drag": return
-		if _hit(at) == "_done": _arranged()
-		elif _hit(at) == "_reset":
+		if _hit(at) != finger.id: return
+		if finger.id == "_done": _arranged()
+		elif finger.id == "_reset":
 			(game.settings.of("touch_places") as Dictionary).clear()
 			_last = -1
 			_layout()
@@ -416,7 +452,8 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 			if action == "wheel" and game.wheel_up:
 				game.wheel_at = Vector2.ZERO
 				game._wheel(false)
-			if action == "counter" and game.fight: game.fight.lock(false)
+			if action in ["counter", "aim"] and game.fight: game.fight.lock(false)
+			if action == "counter" and game.brawls: game.brawls.marked = null
 			if action == "use": game._using = {}
 			if action == "throw" and game.throwing: game.throwing.cancel()
 			if action == "fire" and game.rifle:
@@ -431,7 +468,7 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	elif action == "_turn": _look_knob = _look_at
 	elif canceled or game.page != _page: return
 	elif action == "_hold":
-		if not finger.drag and game.reach.use.has("hold"): game._use(game.reach.use.hold[1])
+		if not finger.drag and game.reach.use.has("hold"): game.use_this(game.reach.use.hold[1])
 	elif action == "_look":
 		if not finger.drag and Time.get_ticks_msec() - finger.since < 350: _tap(at)
 	elif action == "_page":
@@ -444,7 +481,11 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 				screen.point(at, Vector2.ZERO, false)
 				screen.click(at)
 		screen.let_go()
-	elif action == "_more" or action == "_close": more = action == "_more"
+	elif action == "_more":
+		# Whatever the other thumb holds ends before the list covers it.
+		reset()
+		more = true
+	elif action == "_close": more = false
 	elif MENU.has(action) and _hit(at) == action:
 		var e := InputEventKey.new()
 		e.keycode = MENU[action]
@@ -460,7 +501,7 @@ func _looks() -> bool:
 
 ## A prompt in the middle of the screen can be pressed like its button.
 func _prompt(at: Vector2) -> String:
-	if game.player.scoped or not game.ui.hud.visible: return ""
+	if game.player.scoped or game.wheel_up or game.glass_up > 0 or game.sparring or game.training.on() or not game.ui.hud.visible: return ""
 	for row: Array in game.ui.hud.prompts:
 		if row[0].has_point(at): return row[1]
 	return ""
@@ -470,10 +511,7 @@ func _prompt(at: Vector2) -> String:
 func _tap(at: Vector2) -> void:
 	if not game.settings.of("tap_use") or game.wheel_up: return
 	var thing: Dictionary = found.call(at, 95.) if found.is_valid() else game.reach.under(at, 95. * minf(1., _scale))
-	if thing.is_empty(): return
-	game.reach.use = thing
-	_send("use", true)
-	_send("use", false)
+	if not thing.is_empty(): game.use_this(thing.act)
 
 
 ## Whom the gun points at, or nearly. Only those it is meant for.
@@ -485,17 +523,23 @@ func _find_foe(snap := false) -> void:
 	var eye: Vector3 = p.eye()
 	var ahead := Vector3.FORWARD.rotated(Vector3.RIGHT, p.pitch).rotated(Vector3.UP, p.yaw)
 	var least := INF
-	for who: Node3D in game.watch.guards + game.brawls.fighters:
-		if not is_instance_valid(who) or not who.visible or not who.up() or game.friendly(who): continue
-		var to: Vector3 = _chest(who) - eye
-		var far := to.length()
-		if far < 1. or far > (60. if snap else 400.): continue
-		var off := ahead.angle_to(to / far)
-		var cone := (.16 if snap else _cone(far))
-		if off > cone or off >= least or not game.clear(eye, _chest(who)): continue
-		least = off
-		_foe = who
+	for them: Array in [game.watch.guards, game.brawls.fighters]:
+		for who: Variant in them:
+			if not is_instance_valid(who) or not who.visible or not who.up() or game.friendly(who): continue
+			var to: Vector3 = _chest(who) - eye
+			var far := to.length()
+			if far < 1. or far > (60. if snap else 400.): continue
+			var off := ahead.angle_to(to / far)
+			var cone := (.16 if snap else _cone(far))
+			if off > cone or off >= least or not _in_view(eye, who): continue
+			least = off
+			_foe = who
 	if snap and _foe: _snap = .18
+
+
+## Nothing between them, smoke included.
+func _in_view(eye: Vector3, who: Node3D) -> bool:
+	return game.clear(eye, _chest(who)) and not game.throwing.veiled(eye, _chest(who))
 
 
 func _cone(far: float) -> float:
@@ -512,7 +556,7 @@ func _held_back(by: Vector2) -> Vector2:
 	if now - _foe_at > .1:
 		_foe_at = now
 		if _snap <= 0.: _find_foe()
-	if _foe == null or not is_instance_valid(_foe): return by
+	if _foe == null or not is_instance_valid(_foe) or not _foe.up(): return by
 	var p: Node3D = game.player
 	var to: Vector3 = _chest(_foe) - p.eye()
 	var ahead := Vector3.FORWARD.rotated(Vector3.RIGHT, p.pitch).rotated(Vector3.UP, p.yaw)
@@ -523,8 +567,10 @@ func _held_back(by: Vector2) -> Vector2:
 func _snap_to(dt: float) -> void:
 	if _snap <= 0.: return
 	_snap -= dt
-	if _foe == null or not is_instance_valid(_foe): return
 	var p: Node3D = game.player
+	if _foe == null or not is_instance_valid(_foe) or not _foe.up() or p.puppet or not _aims():
+		_snap = 0.
+		return
 	var to: Vector3 = (_chest(_foe) - p.eye()).normalized()
 	var k := 1. - exp(-14. * dt)
 	p.yaw = wrapf(p.yaw + wrapf(atan2(-to.x, -to.z) - p.yaw, -PI, PI) * k, -PI, PI)
@@ -574,7 +620,7 @@ func _draw() -> void:
 	var solid := 1. - float(game.settings.of("touch_clear"))
 	if arranging:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("101718fa"))
-		draw_string(Ink.SERIF, Vector2(0., 176.), "Drag a button to where your thumb finds it", HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Ink.PAPER)
+		draw_string(Ink.SERIF, Vector2(0., 176.), "Drag any button to move it", HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Ink.PAPER)
 		solid = 1.
 	elif more: draw_rect(Rect2(Vector2.ZERO, size), Color("08141980"))
 	elif _page.is_empty():
@@ -582,6 +628,11 @@ func _draw() -> void:
 		if _looks():
 			_ring(_look_at, SPOTS.look[2] * _scale, _look_knob, 30. * _scale, solid * .8)
 			Art.draw(self, "look", _look_knob, 17. * _scale, Color(Ink.INK, solid))
+
+
+func _draw_buttons() -> void:
+	if size.x < size.y: return
+	var solid := 1. if arranging else 1. - float(game.settings.of("touch_clear"))
 	for id: String in boxes:
 		if rounds.has(id):
 			_draw_round(id, solid)
@@ -589,10 +640,22 @@ func _draw() -> void:
 		var box: Rect2 = boxes[id]
 		var held := _owns(id)
 		var label: String = LABELS.get(id, Keys.TOUCH.get(id, id.capitalize()))
-		draw_style_box(_pressed if held else _plain, box.grow(-2.))
+		_face.draw_style_box(_pressed if held else _plain, box.grow(-2.))
 		var pt := 26
 		while pt > 16 and Ink.BOLD.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > box.size.x - 13.: pt -= 1
-		draw_string(Ink.BOLD, Vector2(box.position.x, box.get_center().y + pt * .34), label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, pt, Ink.INK if held else Ink.PAPER)
+		_face.draw_string(Ink.BOLD, Vector2(box.position.x, box.get_center().y + pt * .34), label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, pt, Ink.INK if held else Ink.PAPER)
+
+
+## The buttons change their words and their light with what goes on.
+func _watch() -> void:
+	var p: Node3D = game.player
+	if _page != "" or p == null or more or arranging: return
+	var fights: bool = game.fight.on()
+	_calm = not p.armed and p.wields != "crossbow" and not game.sparring and not fights
+	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed)
+	if now == _said: return
+	_said = now
+	_face.queue_redraw()
 
 
 func _ring(at: Vector2, r: float, tip: Vector2, tip_r: float, solid: float) -> void:
@@ -644,12 +707,12 @@ func _draw_round(id: String, solid: float) -> void:
 	var calls := _calls(id)
 	if _calm and id in ["counter", "reload", "kill", "takedown"] and not calls and not held: solid *= .5
 	var big := id in ["main", "fire"]
-	draw_circle(at, r, Color(Ink.GOLD if held else PANEL, (1. if held else .62) * solid))
-	draw_arc(at, r - 1.5, 0., TAU, 48, Color(Ink.GOLD if calls else EDGE, (1. if calls else EDGE.a) * solid), 5. if calls else 2.5, true)
+	_face.draw_circle(at, r, Color(Ink.GOLD if held else PANEL, (1. if held else .62) * solid))
+	_face.draw_arc(at, r - 1.5, 0., TAU, 48, Color(Ink.GOLD if calls else EDGE, (1. if calls else EDGE.a) * solid), 5. if calls else 2.5, true)
 	var row := _shows(id)
 	var c := Color(Ink.INK if held else (Ink.GOLD if calls else Ink.PAPER), maxf(.45, solid))
 	var pt := roundi((26. if big else 20.) * _scale)
 	while pt > 12 and Ink.BOLD.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > r * 1.72: pt -= 1
-	if row[0] != "": Art.draw(self, row[0], at - Vector2(0., r * .20), r * (.40 if big else .36), c)
+	if row[0] != "": Art.draw(_face, row[0], at - Vector2(0., r * .20), r * (.40 if big else .36), c)
 	var wide := Ink.BOLD.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x
-	draw_string(Ink.BOLD, Vector2(at.x - wide * .5, at.y + (r * .58 if row[0] != "" else pt * .34)), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, pt, c)
+	_face.draw_string(Ink.BOLD, Vector2(at.x - wide * .5, at.y + (r * .58 if row[0] != "" else pt * .34)), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, pt, c)

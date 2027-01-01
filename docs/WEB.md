@@ -71,7 +71,7 @@ node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
   button at the left. Tap Guard to counter or hold to block. Dodge reads Jump
   outside a fight.
 - Tap a door, a chest or a person close by, or the prompt in the middle, to use
-  it. Hold Wheel and drag to choose. Tools opens inventory shortcuts, map,
+  it. Hold Wheel and drag to choose. More opens inventory shortcuts, map,
   equipment and lessons.
 - Settings starts with Touch: move the buttons, their size and transparency, look
   speed, look stick, aim help, tap to use, vibration and automatic sharpness.

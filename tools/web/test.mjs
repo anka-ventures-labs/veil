@@ -424,7 +424,7 @@ try {
     heard.touchend()
     await new Promise(resolve => setTimeout(resolve, 0))
     assert.deepEqual(asked, ['full', 'landscape'])
-    page.document.fullscreenElement = {}
+    // Somebody left the full screen. The next tap leaves it at that.
     heard.touchend()
     assert.equal(asked.length, 2)
   }
