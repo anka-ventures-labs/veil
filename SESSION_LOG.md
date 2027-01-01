@@ -14,7 +14,8 @@
 - **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
   clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
   the sand of the first night runs into his palm. Then the boat, from behind their shoulders up and
-  back. Alone, Eli stands on one side of the same boat and the other side is empty.
+  back. Alone, Eli stands on one side of the same boat and the other side is empty. Pike's singles
+  begin clear of Eli's head and drift behind his shoulder (the `endings` suite looks at the start).
 - **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
   bow up over the wall to the whole city; then a clerk's book in which names are written and struck
   out. Eli is a back under a sack of rice until the book is shut. Last picture: a drop of ink on the
