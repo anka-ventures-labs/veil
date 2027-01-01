@@ -138,7 +138,15 @@ func _chain(name_: String) -> Array[String]:
 
 ## Whether a scene still makes sense, now that its turn has come.
 func fits(name_: String) -> bool:
-	return not book.has(name_) or game.story.holds(book[name_].get("only", []))
+	return not book.has(name_) or game.story.holds(book[name_].get("only", [])) and not _robbed(name_)
+
+
+## A directed scene is a talk between certain people. Without one of them it is not
+## shown at all: what it leads to happens all the same.
+func _robbed(name_: String) -> bool:
+	if not book[name_].has("stage") or _all_there(book[name_]): return false
+	game.story.apply(book[name_].get("then", []))
+	return true
 
 
 func _all_there(row: Dictionary) -> bool:

@@ -135,9 +135,17 @@ func when(what: String) -> float:
 ## The row with every moment worked out. What is recorded sets the times; a line
 ## that is not yet is taken to be as long as its words.
 static func resolve(row: Dictionary, story: RefCounted) -> Dictionary:
-	if row.get("resolved", false): return row
+	if row.get("resolved", false):
+		if not row.has("raw"): return row
+		row = row.raw
 	var out := row.duplicate(true)
 	out.resolved = true
+	for s: Dictionary in out.shots:
+		# "or": [[facts], {...}]: how the shot is when they hold, say when somebody it speaks of is dead.
+		if not s.has("or"): continue
+		out.raw = row
+		if story.holds(s["or"][0]): s.merge(s["or"][1], true)
+		s.erase("or")
 	var heard: Dictionary = book(story, out)
 	for s: Dictionary in out.shots:
 		if not s.has("says"): continue
@@ -284,6 +292,8 @@ func cut(s: Dictionary) -> void:
 	for tag: String in _saved:
 		var p: Node3D = person(tag)
 		p.seat = sit.bind(tag) if sit(tag) else _saved[tag][0]
+		# Hurried on in the middle of his line he would go on talking with his hands.
+		hush(tag)
 	on_cut()
 
 
@@ -321,7 +331,7 @@ func say(tag: String, key: String) -> float:
 
 
 func hush(tag: String) -> void:
-	if person(tag)._held == "talk": person(tag).pose("idle")
+	if _cast.has(tag) and person(tag)._held == "talk": person(tag).pose("idle")
 
 
 ## Whether the shot itself says how he stands.
@@ -332,7 +342,9 @@ func _posed(tag: String) -> bool:
 func effect(row: Array) -> void:
 	var where: Variant = row[4] if row.size() > 4 else null
 	var spot: Variant = null
-	if where is String: spot = thing(where.substr(1)) if where.begins_with("@") else person(where).head()
+	if where is String:
+		if where.begins_with("@"): spot = thing(where.substr(1))
+		elif _cast.has(where): spot = person(where).head()
 	elif where is Array: spot = at(where[0], where[1], where[2])
 	var path := "res://game/sets/lines/%s.ogg" % row[1]
 	if not _heard: return

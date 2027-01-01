@@ -49,7 +49,7 @@ func begin() -> void:
 	paint.emission_energy_multiplier = .35
 	grain.material = paint
 	_sand.mesh = grain
-	_sand.amount = 2000
+	_sand.amount = 350 if Mobile.on() else 2000
 	_sand.lifetime = .34
 	_sand.local_coords = false
 	_sand.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -82,6 +82,8 @@ func _evening() -> void:
 	# The grey world of the tests has no river.
 	var ground: Variant = game.world.get("ground")
 	if ground == null or ground.water == null: return
+	# A phone would stand still while it is made ready, for the sake of one reflection.
+	if Mobile.on(): return
 	var water: ShaderMaterial = ground.water
 	_still = water.shader
 	var evening := Shader.new()

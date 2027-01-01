@@ -69,7 +69,7 @@ func begin() -> void:
 	_heap.global_position = _floor(SPILT.x, SPILT.z)
 	_heap.hide()
 	_blow = _dust()
-	_glow = lamp(at(.72, 1.35, -3.15), "ffc88c", 1.3, .9)
+	_glow = lamp(Vector3(.72, 1.35, -3.15), "ffc88c", 1.3, .9)
 	var far: Node3D = Ranks.new()
 	add_child(far)
 	_ranks = far
@@ -102,7 +102,7 @@ func _falling() -> CPUParticles3D:
 	m.roughness = .6
 	g.material = m
 	c.mesh = g
-	c.amount = 260
+	c.amount = 90 if Mobile.on() else 260
 	c.lifetime = .30
 	c.local_coords = false
 	c.direction = Vector3.DOWN

@@ -32,6 +32,18 @@ func play() -> void:
 		scenes += 1
 		await _through(id, rows)
 		await _hang(id, rows)
+	# Some shots are another way when somebody they speak of is dead: those ways too.
+	for id: String in c.book if int(share()[0]) == 0 else {}:
+		var row: Dictionary = c.book[id].get("raw", c.book[id])
+		if not row.has("stage") or land != "" and not own.has(id): continue
+		var other: Array = row.shots.filter(func(s: Dictionary) -> bool: return s.has("or"))
+		if other.is_empty(): continue
+		for s: Dictionary in other: for fact: String in s["or"][0]: game.state.facts[fact] = true
+		await _through(id, rows)
+		await _hang(id, rows)
+		for s: Dictionary in other:
+			check(rows.has(s["or"][1].voice), "%s goes another way after %s" % [id, " ".join(s["or"][0])])
+			for fact: String in s["or"][0]: game.state.facts.erase(fact)
 	for key: String in rows: if recorded.has(key): _judge(key, rows[key])
 	check(scenes == 0 or not rows.is_empty(), "%d scenes with %d lines" % [scenes, rows.size()])
 	# Whoever is not recorded yet still has a mouth made from his words.

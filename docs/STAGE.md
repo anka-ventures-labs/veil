@@ -17,6 +17,10 @@ Times tied to words (`"=got-.15"`, `"=end+.5"`) are worked out when the scene be
 recording, or from the words while there is none. So never write a `time` in a shot with a line: give
 `lead` and `tail`. A word has to be in the line exactly (`"=dolan's"`; no comma or full stop).
 
+`"or":[[facts], {...}]` in a shot says what it is instead when those facts hold (`["vega.dead"]`), with a
+`voice` and `says` of its own; the voice suites play both ways. A scene one of whose `who` is down or dead is
+not shown at all, and its `then` happens all the same.
+
 One scene is one line of its file. `python3 tools/scene.py out SCENE > s.json`, edit, `... in SCENE s.json`.
 
 ## Looking at it

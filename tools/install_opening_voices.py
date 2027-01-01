@@ -202,7 +202,7 @@ def load_voice_lines() -> tuple[list[dict], list[str]]:
             if not isinstance(row, dict) or not row.get("stage"):
                 continue
             scenes_in_order.append(scene)
-            for shot in row["shots"]:
+            for shot in [v for s in row["shots"] for v in ([s] + ([s | s["or"][1]] if "or" in s else []))]:
                 if not shot.get("voice"):
                     continue
                 speaker, text = shot["says"][0]

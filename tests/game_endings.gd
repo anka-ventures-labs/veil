@@ -17,6 +17,35 @@ func play() -> void:
 	land = ""
 	check(n > 60, "%d scenes in all" % n)
 	await _in_its_time()
+	await _without()
+
+
+## A directed scene is not shown without one of those it is between, and the story goes on.
+func _without() -> void:
+	part("Nobody talks to the dead")
+	var bad: Array = []
+	var n := 0
+	for id: String in ["city", "reunion", "no_tracks", "four_places"]:
+		for c: Dictionary in game.cinema.book[id].cast.values():
+			if not c.has("who"): continue
+			await fresh(10.0)
+			n += 1
+			var f: Node3D = game.court.who(c.who)
+			f.life = f.Life.DEAD
+			game.tales.append(id)
+			await seconds(0.2)
+			if game.page != "" or game.cinema.id != "": bad.append([id, c.who, game.page])
+			for does: String in game.cinema.book[id].get("then", []): if does.begins_with("fact ") and not game.state.know(does.substr(5)): bad.append([id, does])
+	check(n > 4 and bad.is_empty(), "%d times somebody is missing" % n, bad)
+	# And on one that is playing when it happens: nothing breaks.
+	await fresh(10.0)
+	game.court.who("lan").life = 2
+	game.open("scene")
+	game.cinema.play("no_tracks")
+	for i in 40:
+		await seconds(0.1)
+		if game.cinema.id != "": game.cinema._next_shot()
+	check(game.cinema.id == "", "even played without her it comes to its end")
 
 
 func _ends(place: String) -> void:

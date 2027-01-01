@@ -1,5 +1,17 @@
 # Session log
 
+## 2027-01-02: What the independent review of the cutscenes found, and what was done
+
+Reviewed by Neon at 4d5f6d9. All nine points were checked in the code and hold.
+
+- **A scene without one of its people** crashed (`city`, `reunion`, `no_tracks`, `four_places`, if the player had killed Lan, Tian, Zhou or Vega). It is not shown any more, and what it leads to happens all the same (`cinema.fits`). `tests/game_endings.gd` plays each of them with each person gone.
+- **Pike joined and died later**: neither boat scene nor the card of Act V came. His death now takes `pike.with` back.
+- **Lines about the dead**: five shots have another way (`or`, docs/STAGE.md) when Vega or Su Yin is dead. Four of those lines are cut from the recordings there are, between words at -66 dB and less; the fifth is Eli's line from the version alone.
+- **iPhone**: the beam in the hall throws a shadow only where the others do; the river at the pier keeps its own shader on a phone; rice, sand, salt and snow are a fifth to a half there.
+- A smile or an o stays on nobody's face after a scene; who is hurried on in the middle of a line stops talking with his hands; the last lamp of `arrive_border` stands at the bowl and no longer 400 m away.
+- `tests/scene_film.gd` takes `fps=30` with `--fixed-fps 30`: films in half the time. A film with "timeout waiting for fence" in its log has empty pictures in it: film it again.
+- CI plays the voice suites in two parts of their own.
+
 ## 2027-01-02: Act IV joined: every act now has its opening and its close, all of them voiced
 
 - Act IV's staged scenes (`arrive_capital`, the three versions of the stroke, the open gate, Pike on the pier, sailing alone) are on `feat/stage` with their 48 recorded lines.

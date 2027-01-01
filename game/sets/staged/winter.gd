@@ -62,7 +62,7 @@ func _storm() -> void:
 	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	bit.material = paint
 	_blown.mesh = bit
-	_blown.amount = 220
+	_blown.amount = 90 if Mobile.on() else 220
 	_blown.lifetime = 3.0
 	_blown.preprocess = 3.0
 	_blown.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

@@ -43,7 +43,7 @@ func begin() -> void:
 	_beam.spot_attenuation = .55
 	_beam.spot_angle_attenuation = .4
 	_beam.light_volumetric_fog_energy = .5
-	_beam.shadow_enabled = true
+	_beam.shadow_enabled = _rich()
 	_beam.shadow_bias = .03
 	_beam.shadow_blur = 1.2
 	add_child(_beam)

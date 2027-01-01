@@ -91,7 +91,7 @@ func _build_rice() -> void:
 	_rice = MultiMesh.new()
 	_rice.transform_format = MultiMesh.TRANSFORM_3D
 	_rice.mesh = _grain_mesh(1.05)
-	_rice.instance_count = 1100
+	_rice.instance_count = 260 if Mobile.on() else 1100
 	var grains := MultiMeshInstance3D.new()
 	grains.multimesh = _rice
 	grains.custom_aabb = AABB(Vector3(-.2, -1.3, -.3), Vector3(1, 1.5, .6))
@@ -105,7 +105,7 @@ func _build_rice() -> void:
 	c.dusty = 0.0
 	c.lathe([[.0, .118], [.03, .108], [.10, .060], [.17, .022], [.25, .006], [.30, .0]], Vector3.ZERO, "e9dcb9")
 	c.build(_heap)
-	_grains = _scatter(_heap, 1500, func(r: float) -> float: return .118 * pow(1.0 - clampf(r / .28, 0., 1.), 1.5) + .003, .36, 1.1)
+	_grains = _scatter(_heap, 500 if Mobile.on() else 1500, func(r: float) -> float: return .118 * pow(1.0 - clampf(r / .28, 0., 1.), 1.5) + .003, .36, 1.1)
 	_heap.scale = Vector3.ONE * .01
 
 

@@ -62,6 +62,8 @@ static func undo(p: Node3D) -> void:
 	for m: MeshInstance3D in p._near + [p._v25_face]:
 		if m == null or not m.has_meta("lips"): continue
 		for i in range(maxi(0, m.get_blend_shape_count() - 4), m.get_blend_shape_count()): m.set_blend_shape_value(i, 0.)
+		# A smile and the o are shapes of his own face, which nothing in the game takes back.
+		if m == p._v25_face: for i in [3, 4]: if i < m.get_blend_shape_count(): m.set_blend_shape_value(i, 0.)
 		m.mesh = m.get_meta("lips")
 		m.remove_meta("lips")
 
