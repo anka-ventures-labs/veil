@@ -199,6 +199,14 @@ function watchful() {
     wait.querySelector('button').hidden = false
   }, 180000)
 }
+// How much has come, once it is clear that it takes a while: the first visit, or a
+// slow connection. Pieces the phone already has go by too fast for it to show.
+let size = ''
+const came = (fraction, all) => {
+  const mega = n => Math.round(n / 1e6)
+  size = fraction < 1 && nowMs() - boot.start > 6000 ? ` ${mega(all * fraction)} of ${mega(all)} MB` : ''
+  got(fraction)
+}
 let timer
 // Godot writes multiline warnings and errors to the same stderr stream.
 // Keep the navigation bake diagnostics visible at their original severity.
@@ -214,7 +222,7 @@ async function play() {
   if (missing.length) throw new Error('This browser needs ' + missing.join(', '))
   if (!window.veilPieces || !window.veilCourier || !window.veilSteady || !window.veilRenderer)
     throw new Error('Game files unavailable. Check the connection and retry.')
-  timer = setInterval(() => { label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' : WORDS }, 150)
+  timer = setInterval(() => { label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' : WORDS + size }, 150)
   const engine = new Engine({
     ...config,
     onPrintError: stderr,

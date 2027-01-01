@@ -171,6 +171,34 @@ try {
   writeFileSync(join(temp, 'index.pck'), data)
   const version = publish(packed, page, true)
   assert.equal(version, publish(packed, page, true))
+  // A phone's page: an update that changes one piece asks for that piece only.
+  const sharing = join(temp, 'sharing')
+  const listed = () => {
+    const base = readFileSync(join(sharing, 'index.html'), 'utf8').match(/<base href="(.+?)"/)[1], list = { window: {} }
+    runInNewContext(brotliDecompressSync(readFileSync(join(sharing, base, 'pieces.js.br'))).toString(), list)
+    return list.window.veilPieces.map(([name, size]) => [name, brotliDecompressSync(readFileSync(join(sharing, base, name + '.br'))), size])
+  }
+  publish(packed, sharing, true, true)
+  const before = listed()
+  assert.ok(before.every(([name, , size]) => /^\.\.\/p\/[0-9a-f]{20}$/.test(name) && size))
+  assert.ok(Buffer.concat(before.map(([, bytes]) => bytes)).equals(data))
+  const newer = Buffer.from(data)
+  newer[newer.length - 1] ^= 1
+  writeFileSync(join(temp, 'index.pck'), newer)
+  await pack(temp, join(temp, 'newer'), true)
+  writeFileSync(join(temp, 'index.pck'), data)
+  publish(join(temp, 'newer'), sharing, true, true)
+  const after = listed()
+  assert.ok(Buffer.concat(after.map(([, bytes]) => bytes)).equals(newer))
+  assert.equal(after[0][0], before[0][0])
+  assert.notEqual(after[1][0], before[1][0])
+  const shelf = createServer(handler(sharing))
+  await new Promise(resolve => shelf.listen(0, '127.0.0.1', resolve))
+  const piece = await fetch(`http://127.0.0.1:${shelf.address().port}/v-000000000000/${after[1][0]}`)
+  assert.equal(piece.status, 200)
+  assert.ok(piece.headers.get('cache-control').includes('immutable'))
+  assert.ok(Buffer.from(await piece.arrayBuffer()).equals(after[1][1]))
+  shelf.closeAllConnections(); shelf.close()
   server.on('request', handler(page))
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${server.address().port}/`, baseURI = `${url}${version}/`

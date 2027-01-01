@@ -793,3 +793,7 @@ a 254 ms daytime frame on the review build. Both logged the same particle
 shader leak on shutdown. The cold baseline also logged MoltenVK pipeline
 cache write errors. Repeat on the owner's Metal driver before drawing
 conclusions about its frame pacing.
+
+For a phone page, publish with `--lean --shared`: pieces of the packs are then named by
+their content and kept in `p/`, so an update downloads only the pieces it changed. Remove
+old files from `p/` only when no `pieces.js` of a version still online names them.

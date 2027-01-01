@@ -1,5 +1,18 @@
 # Session log
 
+## 2027-01-01 — A phone downloads only what an update changed
+
+The owner opened the link away from home: 370 MB at 0.5 MB/s, thirteen minutes of a bar
+that hardly moved, and the same again for every new version. 202 MB of it (the city, the
+campaign and both far regions) had not changed at all.
+
+- `publish.mjs --shared` names the pieces of the packs by their content and keeps them in
+  `p/` beside the versions, checking every copy. `serve.mjs` serves `/p/<name>`. The
+  desktop page is published as before.
+- The loading text shows `120 of 320 MB` once the download has taken six seconds.
+- Checked: `node tools/web/test.mjs` (an update that changes one piece gives one new name,
+  and both versions read back whole).
+
 ## 2027-01-01 — Adaptive phone quality ladder and frame-spread read-ahead (perf/phone-freezes, slice 2)
 
 Replaced the scale-only scaler with a 6-level adaptive quality ladder and idle read-ahead
