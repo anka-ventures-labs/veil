@@ -610,6 +610,81 @@ frag_color.rgb += additive_light_color;
   assert.equal(gl.vertexAttribPointer(5, 1, gl.BYTE)[1], 1)
   assert.equal(gl.shaderSource(null, shader + shader), shader + shader)
   assert.equal(context.veilRenderer.strange, 1)
+
+  // Mobile WebGL2 state deduplicator + sync IPC cache (getParameter / checkFramebufferStatus).
+  const calls = {}
+  const bump = k => { calls[k] = (calls[k] || 0) + 1 }
+  class MGL {
+    shaderSource(s, t) { return t }
+    vertexAttribPointer(...a) { bump('vap'); return a }
+    vertexAttribIPointer(...a) { bump('vaip'); return a }
+    enableVertexAttribArray() { bump('evaa') }
+    disableVertexAttribArray() { bump('dvaa') }
+    vertexAttribDivisor() { bump('vad') }
+    bindVertexArray() { bump('bvao') }
+    deleteVertexArray() { bump('dvao') }
+    activeTexture() { bump('at') }
+    bindTexture() { bump('bt') }
+    deleteTexture() { bump('dt') }
+    bindBuffer() { bump('bb') }
+    bindBufferBase() { bump('bbb') }
+    bindBufferRange() { bump('bbr') }
+    deleteBuffer() { bump('db') }
+    useProgram() { bump('up') }
+    deleteProgram() { bump('dp') }
+    linkProgram() { bump('lp') }
+    getUniformLocation(p, n) { return { p, n } }
+    uniform1ui() { bump('u1ui') }
+    uniform1i() { bump('u1i') }
+    uniform1f() { bump('u1f') }
+    uniform1uiv() { bump('u1uiv') }
+    bindFramebuffer() { bump('bfbo') }
+    deleteFramebuffer() { bump('dfbo') }
+    framebufferTexture2D() { bump('ft2d') }
+    checkFramebufferStatus() { bump('cfs'); return 0x8CD5 }
+    enable() { bump('en') }
+    disable() { bump('dis') }
+    getParameter() { bump('gp'); return 999 }
+  }
+  Object.assign(MGL.prototype, { BYTE: 5120, UNSIGNED_BYTE: 5121, HALF_FLOAT: 5131 })
+  const mctx = { window: { veilMobile: true, WebGL2RenderingContext: MGL }, WebGL2RenderingContext: MGL }
+  runInNewContext(await (await fetch(baseURI + 'renderer.js')).text(), mctx)
+  const mgl = new MGL()
+  const vao1 = {}, buf1 = {}, prog1 = {}, fbo1 = {}, tex1 = {}
+  mgl.bindVertexArray(vao1); mgl.bindVertexArray(vao1)
+  assert.equal(calls.bvao, 1)
+  mgl.enableVertexAttribArray(0); mgl.enableVertexAttribArray(0)
+  assert.equal(calls.evaa, 1)
+  mgl.disableVertexAttribArray(1) // already disabled on fresh VAO
+  assert.equal(calls.dvaa || 0, 0)
+  mgl.vertexAttribDivisor(0, 0); mgl.vertexAttribDivisor(0, 1); mgl.vertexAttribDivisor(0, 1)
+  assert.equal(calls.vad, 1)
+  mgl.bindBuffer(0x8892, buf1); mgl.bindBuffer(0x8892, buf1)
+  assert.equal(calls.bb, 1)
+  mgl.vertexAttribPointer(0, 3, 5126, false, 12, 0); mgl.vertexAttribPointer(0, 3, 5126, false, 12, 0)
+  assert.equal(calls.vap, 1)
+  mgl.useProgram(prog1); mgl.useProgram(prog1)
+  assert.equal(calls.up, 1)
+  const loc = mgl.getUniformLocation(prog1, 'u')
+  mgl.uniform1ui(loc, 7); mgl.uniform1ui(loc, 7); mgl.uniform1ui(loc, 8)
+  assert.equal(calls.u1ui, 2)
+  mgl.activeTexture(0x84C0) // default TEXTURE0
+  assert.equal(calls.at || 0, 0)
+  mgl.bindTexture(0x0DE1, tex1); mgl.bindTexture(0x0DE1, tex1)
+  assert.equal(calls.bt, 1)
+  mgl.enable(0x0C11)
+  assert.equal(mgl.getParameter(0x0C11), true)
+  mgl.bindFramebuffer(0x8D40, fbo1)
+  assert.equal(mgl.getParameter(0x8CA6), fbo1)
+  assert.equal(calls.gp || 0, 0)
+  assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
+  assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
+  assert.equal(calls.cfs, 1)
+  // Attachment change invalidates FBO status cache.
+  mgl.framebufferTexture2D(0x8D40, 0x8CE0, 0x0DE1, tex1, 0)
+  assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
+  assert.equal(calls.cfs, 2)
+  assert.ok(mctx.window.veilRenderer.skipped >= 10)
   console.log('Web pack, publish, HTTP, Brotli, Cache Storage, desktop and mobile pipelines, retry, reassembly, bench, audio bridge and renderer hooks passed')
 } finally {
   server.close()

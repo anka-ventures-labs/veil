@@ -70,6 +70,7 @@ var _web_fov := -1.0
 var _web_projection := Projection()
 var _web_active := false
 var _web_has_cam := false
+var _web_tick := 0
 var _terrain_start := 0
 var _web_runs := {}
 var _web_owner := PackedInt32Array()
@@ -198,7 +199,13 @@ func _cull_web() -> void:
 	if _web_has_cam and active == _web_active and (not active or (xform == _web_xform and fov == _web_fov and projection == _web_projection)):
 		return
 	if _web_has_cam and active and _web_active and Mobile.on() and fov == _web_fov and projection == _web_projection:
-		if xform.origin.distance_squared_to(_web_xform.origin) < 0.0036 and xform.basis.z.dot(_web_xform.basis.z) > 0.99999 and xform.basis.x.dot(_web_xform.basis.x) > 0.99999:
+		var moved2 := xform.origin.distance_squared_to(_web_xform.origin)
+		var fwd_dot := xform.basis.z.dot(_web_xform.basis.z)
+		var side_dot := xform.basis.x.dot(_web_xform.basis.x)
+		if moved2 < 0.04 and fwd_dot > 0.9994 and side_dot > 0.9994:
+			return
+		_web_tick += 1
+		if _web_tick % 3 != 0 and moved2 < 0.25 and fwd_dot > 0.998 and side_dot > 0.998:
 			return
 	_web_has_cam = true
 	_web_active = active
@@ -364,7 +371,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 	var detail: float = ([0.30, 0.40, 0.48, 0.65] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
 	var landmark_detail: float = maxf(detail, 0.85) if mobile else detail
 	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
-	var shade_end := shadow_dist + (16.0 if mobile else CELL * 0.6)
+	var shade_end := shadow_dist + (4.0 if mobile else CELL * 0.6)
 	_base_detail = detail
 	_base_landmark_detail = landmark_detail
 	_base_shade_detail = shade_detail

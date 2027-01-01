@@ -15,6 +15,7 @@ var _turn := 0
 
 func setup(of: Node3D) -> void:
 	game = of
+	if game.sparring and Mobile.on(): return
 	# Saves know everybody by his number. Where somebody was put in or taken out, the
 	# row after him says its own, so that all others keep theirs.
 	var number := 100

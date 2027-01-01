@@ -1,5 +1,36 @@
 # Session log
 
+## 2027-01-01 — Cut phone main-thread CPU and WebGL2 commands per frame (perf/phone-ladder, step 2)
+
+4x CPU-throttled Chrome profiling of `de100d9` at iPhone size revealed a 50/50 split
+between Physics/GDScript (~46–48%) and Rendering/WebGL2 (~44–48%), with 11,986–17,582
+WebGL2 commands/frame (~50% VAO/vertexAttrib setup, ~23% binds, ~19% uniforms), 43–55
+transform-feedback skeleton passes/frame, 3 synchronous GPU IPC stalls/frame
+(`getParameter(SCISSOR_TEST)`, `getParameter(FRAMEBUFFER_BINDING)`, `checkFramebufferStatus`,
+eating 4–7% CPU), and 60 Hz physics running 2–4 steps per slow frame. All cuts are gated
+to phones/tablets (`Mobile.on()` / `window.veilMobile`); desktop is unchanged.
+
+- Physics & GDScript (`game/main.gd`, `game/pace.gd`, `game/people/court.gd`,
+  `people/v25/ground.gd`, `ui/hud.gd`): cap `Engine.max_physics_steps_per_frame` to 2 on
+  phones (1 at emergency rung 6) and lock `Engine.physics_ticks_per_second = 30` when
+  targeting 30 FPS (scaling `_second` and periodic ticks by real time/TPS); skip spawning
+  unused `court` figures and escorts during combat practice; throttle non-combat door,
+  chest, beacon, and reach ticks; stagger V25 contact-shadow raycasts to every 2nd frame
+  (off on emergency rung); cap animated HUD redraws to 25 Hz.
+- Skeletons, culling & clutter (`people/person.gd`, `world/world.gd`, `world/city.gd`,
+  `world/dressing.gd`, `tools/web/occlusion.js`): tighten background NPC LOD 0 cutoff
+  from 11 m to 6 m (principals/fighters/story faces stay LOD 0), hide `_far` shadow-only
+  and distant hair-strand skinned meshes outside range/when shadows are off, tighten
+  off-screen rig culling and shadow-only building distance, throttle web occlusion updates
+  to every 3rd frame with 0.35 m horizon reuse and 0.45 m frustum margin, and tighten
+  distant prop clutter range while keeping everything within 20 m intact.
+- Mobile WebGL2 command deduplicator (`tools/web/renderer.js`, `tools/web/test.mjs`):
+  per-context VAO/attrib/divisor/pointer, texture/buffer/UBO/program/state, and
+  scalar-uniform (`uniform1ui`/`1i`/`1f`) deduplication plus `getParameter` and
+  `checkFramebufferStatus` caching with attachment/delete invalidation.
+
+Checked: `node tools/web/test.mjs`, `sh tests/check.sh touch practice fight watch brawls craft` (exit 0).
+
 ## 2027-01-01 — Fix phone adaptive ladder stall, 30 Hz hold-break and emergency rung (perf/phone-ladder, step 1)
 
 Real iPhone 16 Pro play (`phone.log`, session `uvlt`) showed frame rate dropping from 30

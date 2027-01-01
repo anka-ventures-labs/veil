@@ -233,7 +233,7 @@ func set_quality(level: int) -> void:
 	_quality = level
 	var mobile := Mobile.on()
 	_base_lod = ([0.25, 0.35, 0.45, 0.65] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
-	_base_min_shadow = ([2.4, 2.0, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
+	_base_min_shadow = ([3.2, 2.2, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
 	_adapt_dist = 1.0
 	_apply_detail(_base_lod, _base_min_shadow)
 	_apply_ranges()
@@ -262,9 +262,11 @@ func _apply_detail(lod: float, min_shadow_size: float) -> void:
 
 
 func _apply_ranges() -> void:
-	var mult: float = ([0.55, 0.68, 0.85, 1.0] if Mobile.on() else [0.68, 0.85, 1.0, 1.25])[_quality] * _adapt_dist * _zoom
+	var mobile := Mobile.on()
+	var mult: float = ([0.42, 0.56, 0.78, 1.0] if mobile else [0.68, 0.85, 1.0, 1.25])[_quality] * _adapt_dist * _zoom
+	var floor_dist := 20.0 if mobile else 24.0
 	for node: GeometryInstance3D in _spans:
-		node.visibility_range_end = maxf(24.0, _spans[node] * mult)
+		node.visibility_range_end = maxf(floor_dist, _spans[node] * mult)
 
 
 static func _ripple(x: float, z: float, t: float) -> float:

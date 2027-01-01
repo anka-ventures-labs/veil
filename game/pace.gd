@@ -233,7 +233,11 @@ func load_remembered(path := CACHE_PATH) -> bool:
 func _apply(allow_scale_now: bool) -> void:
 	if not game: return
 	if DisplayServer.get_name() != "headless":
-		Engine.max_fps = 30 if (goal == 30 and game.settings.of("auto_scale")) else 0
+		var cap_30: bool = goal == 30 and game.settings.of("auto_scale")
+		Engine.max_fps = 30 if cap_30 else 0
+		if Mobile.on():
+			Engine.physics_ticks_per_second = 30 if cap_30 else 60
+			Engine.max_physics_steps_per_frame = 1 if (cap_30 and detail >= LADDER.size() - 1) else 2
 	var row: Dictionary = LADDER[clampi(detail, 0, LADDER.size() - 1)]
 	if game.get("world") and game.world.has_method("set_adaptive"):
 		game.world.set_adaptive(float(row.shadow), float(row.lod), float(row.dist), int(row.lamps))
