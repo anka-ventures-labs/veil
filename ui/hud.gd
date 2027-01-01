@@ -10,6 +10,7 @@ const ActCard := preload("res://ui/act_card.gd")
 const Trouble := preload("res://ui/trouble.gd")
 const Minimap := preload("res://ui/minimap.gd")
 const Beacon := preload("res://game/beacon.gd")
+const Mobile := preload("res://game/mobile.gd")
 ## The small map: how far from the edges, and how large.
 var chart := Rect2(40, 62, 248, 168)
 var _prompt_top := 0.
@@ -82,6 +83,7 @@ var _last_t_cnt := -1
 var _frame_target: Dictionary = {}
 var _frame_objects: Array = []
 var _idle_accum := 0.0
+var _anim_accum := 0.0
 var _hud_pos := Vector3.INF
 var _hud_yaw := INF
 var _hud_pitch := INF
@@ -417,6 +419,10 @@ func _process(dt: float) -> void:
 	if _chart.visible != want_map: _chart.visible = want_map
 	if _hud_animated():
 		_idle_accum = 0.0
+		if Mobile.on() and _white <= 0.0 and _hits.is_empty():
+			_anim_accum += dt
+			if _anim_accum < 0.04: return
+			_anim_accum = 0.0
 		queue_redraw()
 		return
 	var p: Node3D = game.player

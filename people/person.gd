@@ -123,6 +123,10 @@ static var _cam_mark_pos: Vector3 = Vector3(1e9, 1e9, 1e9)
 static var _cam_mark_fwd: Vector3 = Vector3.FORWARD
 ## Squared distance beyond which off-screen NPC rigs hide to skip GPU skinning.
 static var cull_rig_d2: float = 18225.0
+## Whether adaptive phone quality still allows directional shadows on characters.
+static var shadows_enabled: bool = true
+static var shadow_d2: float = 2025.0
+var _strands_mesh: MeshInstance3D = null
 var _on_screen := false
 var _off_cam_id: int = -1
 var _cam_d2 := 0.0
@@ -1102,6 +1106,7 @@ func _clear_near() -> void:
 	if _near.is_empty(): return
 	_thaw_dead()
 	_base_parts.clear()
+	_strands_mesh = null
 	for m in _near: m.queue_free()
 	_near.clear()
 
@@ -1151,7 +1156,8 @@ func _build_near() -> void:
 			_groom.show()
 		elif not _v25_hat.is_empty() and outfit != "monk": _show_nape()
 	else:
-		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
+		_strands_mesh = _put(Stock.strands(_look_.head, _look_.gear), Stock.hair)
+		_near.append(_strands_mesh)
 		_near[-1].visibility_range_end = STRANDS
 		_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
 		_near[-1].set_meta("head", true)
@@ -1810,6 +1816,9 @@ func _process(delta: float) -> void:
 	var hot: bool = role == "player" or _in_combat or (_flow != null and _flow.active(self)) or _strike_time >= 0.0 or not _from_pose.is_empty() or _catch_left > 0.0 or perform.is_valid() or seat.is_valid()
 	if hot:
 		if not _rig.visible: _rig.visible = true
+		if Mobile.on() and _level == 0 and _far != null:
+			var want_sh := shadows_enabled
+			if _far.visible != want_sh: _far.visible = want_sh
 		_off_cam_id = -1
 		_cam_d2 = 0.0
 		_advance(minf(_owed, 0.5))
@@ -1872,6 +1881,13 @@ func _process(delta: float) -> void:
 	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
 	var mobile := Mobile.on()
+	if mobile and _level == 0:
+		if _far != null:
+			var want_sh := shadows_enabled and d2 <= shadow_d2
+			if _far.visible != want_sh: _far.visible = want_sh
+		if _strands_mesh != null and is_instance_valid(_strands_mesh):
+			var want_st := _cam_zoomed or d2 <= 10.24
+			if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st
 	var step: int
 	if not _on_screen:
 		_on_screen = true

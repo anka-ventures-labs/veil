@@ -61,7 +61,9 @@ window.veilOcclusion = {
         const clip = active && planes ? JSON.parse(planes) : null
         const changes = []
         if (active) {
-          if (!hasGrid || x !== lastX || y !== lastY || z !== lastZ) {
+          const dx0 = x - lastX, dy0 = y - lastY, dz0 = z - lastZ
+          const moved = !hasGrid || (window.veilMobile ? (dx0 * dx0 + dy0 * dy0 + dz0 * dz0 > 0.12) : (dx0 !== 0 || dy0 !== 0 || dz0 !== 0))
+          if (moved) {
             hasGrid = true
             lastX = x; lastY = y; lastZ = z
             occState.fill(0)
@@ -81,6 +83,7 @@ window.veilOcclusion = {
             }
           }
         }
+        const pad = window.veilMobile ? 0.45 : 0.05
         for (let i = 0, j = 0; i < bounds.length; i += 6, j++) {
           let outside = false
           if (clip) {
@@ -88,7 +91,7 @@ window.veilOcclusion = {
               const a = clip[p], b = clip[p+1], c = clip[p+2]
               if (a * bounds[i + (a < 0 ? 3 : 0)] +
                   b * bounds[i + (b < 0 ? 4 : 1)] +
-                  c * bounds[i + (c < 0 ? 5 : 2)] > clip[p+3] + .05) {
+                  c * bounds[i + (c < 0 ? 5 : 2)] > clip[p+3] + pad) {
                 outside = true
                 break
               }

@@ -64,6 +64,111 @@ docs, and calendar in **Great Zhao** and **the twelfth year of Zhao** for the ne
   5/0, `cards` 47/0, `traveller` 86/0, `endings` 9/0 (203 scenes), `campaign` pass (0
   failures), `regard` 186/0.
 
+## 2027-01-01 — Zero-allocation WebGL2 state cache, FBO-attachment tracking and tree/rock web occlusion (perf/phone-ladder, step 3b)
+
+First A/B benchmark of `perf/phone-ladder` against `de100d9` confirmed boot shader stall
+time fell from 5,666 ms to 88 ms (`getParamMs`: 5,559 -> 2 ms) and WebGL2 commands/frame
+dropped 42–60%, but caught two regressions in the initial WebGL2 wrapper: per-call array
+allocations in `vertexAttribPointer` caching and per-`texImage2D` `new WeakMap()` resets
+caused GC pauses under 4x CPU throttle and kept `checkFramebufferStatus` at 1.0/frame.
+Also found that `planting` (trees/plants) and `rocks` were never registered with
+`veilOcclusion` because `city.prepare_web()` ran before `_growth()`.
+
+- `tools/web/renderer.js`, `tools/web/test.mjs`: removed low-hit-rate `vertexAttribPointer`
+  caching, eliminated all per-call JS allocations (`Int8Array` cap table, fixed-arg wrappers,
+  reused `Map`/`Set`), and tracked FBO-attached textures/renderbuffers so unrelated
+  `texImage2D` calls no longer clear `fboStatus` (`checkFramebufferStatus` cached across
+  frames).
+- `world/world.gd`, `world/city.gd`, `world/planting.gd`, `world/rocks.gd`: move
+  `city.prepare_web()` after `_growth()` and register mobile visual tree/plant and stone
+  cell batches as whole-node (`web_whole`) occludees (+1.5 m wind margin), leaving
+  shadow-only tree batches unoccluded.
+- `game/pace.gd`: reset `goal` consistently (`60` at pin 0, `30` at pin >= 1) under
+  `window.veilPacePin`.
+- `game/people/court.gd`, `game/web_warm.gd`: keep scheduled `court` folk (`mei`, `hua`)
+  present during practice as required by `tests/game_visibility.gd`, and orient the warm-up
+  `SpotLight3D` via `rotation.x = -PI * 0.5` to avoid the colinear `look_at` warning.
+
+Checked: `node tools/web/test.mjs`.
+
+## 2027-01-01 — Shorten first-start shader compile on phones (perf/phone-ladder, step 3)
+
+Boot profiling showed 362 shader programs (724 shaders) and 1,444 serial
+`getShaderParameter`/`getProgramParameter` stalls taking ~99% of shader compile time
+(6.0 s on Mac, ~30 s on iPhone), with 18.7 s on iPhone spent in `_warm_web()` compiling
+unused shadowed-omni variants and `SpotLight3D` city variants. Desktop is unchanged and
+no compilation is moved into play.
+
+- `game/main.gd`: disable `window.shadow_enabled` in `_warm_web()` on phones (where
+  positional omni shadows are off) while keeping the unshadowed omni pass warmed.
+- `game/web_warm.gd`: isolate the temporary cutscene `SpotLight3D` to `WARM_LAYER` on
+  the warm-up quads so city overlook buildings do not compile unused `SPOT_LIGHT`
+  variants.
+- `tools/web/renderer.js`, `tools/web/test.mjs`: activate `KHR_parallel_shader_compile`
+  on mobile WebGL2 contexts and skip synchronous `COMPILE_STATUS` / `LINK_STATUS`
+  queries when supported so vertex/fragment compilation and linking run concurrently
+  without serial stalls; added unit test coverage.
+- `game/pace.gd`: added optional web benchmark `window.veilPacePin` override in
+  `_publish_web()` for deterministic per-rung measurements and screenshots.
+
+Checked: `node tools/web/test.mjs`.
+
+## 2027-01-01 — Cut phone main-thread CPU and WebGL2 commands per frame (perf/phone-ladder, step 2)
+
+4x CPU-throttled Chrome profiling of `de100d9` at iPhone size revealed a 50/50 split
+between Physics/GDScript (~46–48%) and Rendering/WebGL2 (~44–48%), with 11,986–17,582
+WebGL2 commands/frame (~50% VAO/vertexAttrib setup, ~23% binds, ~19% uniforms), 43–55
+transform-feedback skeleton passes/frame, 3 synchronous GPU IPC stalls/frame
+(`getParameter(SCISSOR_TEST)`, `getParameter(FRAMEBUFFER_BINDING)`, `checkFramebufferStatus`,
+eating 4–7% CPU), and 60 Hz physics running 2–4 steps per slow frame. All cuts are gated
+to phones/tablets (`Mobile.on()` / `window.veilMobile`); desktop is unchanged.
+
+- Physics & GDScript (`game/main.gd`, `game/pace.gd`, `game/people/court.gd`,
+  `people/v25/ground.gd`, `ui/hud.gd`): cap `Engine.max_physics_steps_per_frame` to 2 on
+  phones (1 at emergency rung 6) and lock `Engine.physics_ticks_per_second = 30` when
+  targeting 30 FPS (scaling `_second` and periodic ticks by real time/TPS); skip spawning
+  unused `court` figures and escorts during combat practice; throttle non-combat door,
+  chest, beacon, and reach ticks; stagger V25 contact-shadow raycasts to every 2nd frame
+  (off on emergency rung); cap animated HUD redraws to 25 Hz.
+- Skeletons, culling & clutter (`people/person.gd`, `world/world.gd`, `world/city.gd`,
+  `world/dressing.gd`, `tools/web/occlusion.js`): tighten background NPC LOD 0 cutoff
+  from 11 m to 6 m (principals/fighters/story faces stay LOD 0), hide `_far` shadow-only
+  and distant hair-strand skinned meshes outside range/when shadows are off, tighten
+  off-screen rig culling and shadow-only building distance, throttle web occlusion updates
+  to every 3rd frame with 0.35 m horizon reuse and 0.45 m frustum margin, and tighten
+  distant prop clutter range while keeping everything within 20 m intact.
+- Mobile WebGL2 command deduplicator (`tools/web/renderer.js`, `tools/web/test.mjs`):
+  per-context VAO/attrib/divisor/pointer, texture/buffer/UBO/program/state, and
+  scalar-uniform (`uniform1ui`/`1i`/`1f`) deduplication plus `getParameter` and
+  `checkFramebufferStatus` caching with attachment/delete invalidation.
+
+Checked: `node tools/web/test.mjs`, `sh tests/check.sh touch practice fight watch brawls craft` (exit 0).
+
+## 2027-01-01 — Fix phone adaptive ladder stall, 30 Hz hold-break and emergency rung (perf/phone-ladder, step 1)
+
+Real iPhone 16 Pro play (`phone.log`, session `uvlt`) showed frame rate dropping from 30
+to 14 FPS over 75 s while `window.veilPace` stayed at `level=0 scale=0.50 goal=60`.
+Scale changes were deferred during a fight (`_pending_scale`), yet `_slow()` judged the
+unapplied `"pixels"` probe, then a mild geometry probe, concluded `locked30`, reverted to
+level 0, and entered `_hold = 60 s` which ignored the subsequent drop to 14 FPS.
+
+- `game/pace.gd`: never judge a probe whose change was not applied; probe geometry first
+  during active fights; record `bound` when a probe immediately cures slowness into
+  `_well()`; lock 30 Hz caps to `goal = 30` at the highest level that holds 30 (`SLOW_30 = 1/26`),
+  still stepping down when 30 cannot hold and climbing back when load eases; break `_hold`
+  immediately when frames slow >= 15% from `_hold_mean` or drop below 20 FPS; add a
+  fast emergency path (< 20 FPS, 0.45 s / 6 frames) reaching the lowest rung within ~1-3 s;
+  add rung 6 emergency tier (`shadow = 0.0`, `crowd = 6`, `anim = 4`, `lamps = 4`).
+- `world/world.gd`, `world/city.gd`, `world/dressing.gd`, `world/planting.gd`: support
+  `shadow_mult <= 0.01` on the emergency rung by hiding shadow-only casters and collapsing
+  shadow distance without recompiling shaders, keeping nearby buildings and landmarks intact.
+- `tests/game_touch.gd`: added 7 regression checks replaying the real `uvlt` curve
+  (30 -> 14 FPS over 75 s in a fight), sudden 14 FPS hold-break (< 3 s), fight
+  geometry-first probing, and 30 Hz cap hold/step-down/recovery (confirmed all 7 failed
+  on `de100d9`, now all 182 checks hold).
+
+Checked: `sh tests/check.sh touch craft` (exit 0).
+
 ## 2027-01-01 — The freezes on the iPhone were the network
 
 With the owner away from home, `phone.log` showed what the home network had hidden: on

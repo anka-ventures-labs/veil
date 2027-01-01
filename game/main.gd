@@ -233,6 +233,8 @@ var _drop_marked: Array = []
 var _web_meshes: Array[Mesh] = []
 var _spar_pinned: Array[Resource] = []
 var _frame := 0
+var _sec_clock := 0.0
+var _tps_seen := 60
 var _taken := -1.0
 ## What the watch kept of him the last time. See watch.taken.
 var _lost := {}
@@ -345,6 +347,8 @@ func _open_game() -> bool:
 		var ahead := preload("res://game/read_ahead.gd").new()
 		ahead.game = self
 		add_child(ahead)
+	if not testing and Mobile.on():
+		Engine.max_physics_steps_per_frame = 2
 	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
@@ -424,12 +428,13 @@ func _warm_web() -> void:
 	view._lights.lens.set_shader_parameter("grade", true)
 	cues.prepare_combat()
 	# Window light only fades in once the clock advances. Exercise its
-	# shadowed omni pass and the first swing without ticking the real world.
+	# omni pass (unshadowed on phones where positional shadows are disabled)
+	# and the first swing without ticking the real world.
 	var window := OmniLight3D.new()
 	sample.add_child(window)
 	window.global_position = at
 	window.omni_range = 9.0
-	window.shadow_enabled = true
+	window.shadow_enabled = not Mobile.on()
 	var streak := preload("res://game/player/streak.gd").new()
 	sample.add_child(streak)
 	streak.add(at, at + Vector3.UP)
@@ -896,6 +901,10 @@ func _physics_process(dt: float) -> void:
 		_act_card += dt
 		if _act_card >= 4.5: turn_tale()
 		return
+	var cur_tps := Engine.physics_ticks_per_second
+	if cur_tps != _tps_seen:
+		_tps_seen = cur_tps
+		_inv_tps = 1.0 / float(maxi(1, cur_tps))
 	if _impact_age >= 0.0: _advance_impact(_inv_tps)
 	if page == "talk" and not _closing: view.tick(dt)
 	# Leave room for the landing and for the partner to clear the
@@ -910,9 +919,12 @@ func _physics_process(dt: float) -> void:
 	state.elapsed += dt
 	training.tick(dt)
 	if not ring: state.pass_time(dt / 60.0)
-	if _frame % 10 == 0: _set_clock()
+	var mobile := Mobile.on()
+	var step6 := 3 if _tps_seen <= 35 else 6
+	var step10 := 5 if _tps_seen <= 35 else 10
+	if _frame % step10 == 0: _set_clock()
 	ways.tick()
-	if _frame % (6 if Mobile.on() else 3) == 0: _sort_near()
+	if _frame % (step6 if mobile else 3) == 0: _sort_near()
 	_keep_using(dt)
 	yard.tick(dt)
 	bolts.lesson.tick(dt)
@@ -923,12 +935,12 @@ func _physics_process(dt: float) -> void:
 	fight.after_move(dt)
 	riding.tick(dt)
 	_look_through(dt)
-	if _frame % 6 == 0: _weigh()
+	if _frame % step6 == 0: _weigh()
 	story.calm = watch.calm()
 	watch.tick(dt)
 	brawls.tick(dt)
 	fight.read_attack()
-	if sparring and _frame % 6 == 0:
+	if sparring and _frame % step6 == 0:
 		if ring: ring.tick()
 		elif _pairs_left > 0: _relieve_guards()
 	crowd.tick(dt)
@@ -938,28 +950,32 @@ func _physics_process(dt: float) -> void:
 		scenes.tick(dt)
 		remarks.tick(dt)
 		encounters.tick(dt)
-	doors.tick(dt)
+	if not mobile or _frame % 3 == 0: doors.tick(dt * (3.0 if mobile else 1.0))
 	bolts.tick(dt)
 	_reaction_time(_inv_tps)
 	rifle.tick(dt)
 	throwing.tick(dt)
 	view.tick(dt)
-	reach.tick(dt)
-	chests.tick()
-	beacon.tick(dt)
+	if not mobile or fight.busy() or _frame % 2 == 0: reach.tick(dt * (2.0 if (mobile and not fight.busy()) else 1.0))
+	if not mobile or _frame % step6 == 0: chests.tick()
+	if not mobile or _frame % 3 == 0: beacon.tick(dt * (3.0 if mobile else 1.0))
 	fx.tick(dt, view.global_position)
 	if page == "": guide.tick(dt)
-	if not sparring and page == "" and _frame % 6 == 0:
-		ford.tick(dt * 6.0)
+	if not sparring and page == "" and _frame % step6 == 0:
+		var dt6 := dt * float(step6)
+		ford.tick(dt6)
 		missions.city_lesson.tick()
 		missions.winter.tick()
 		missions.frontier.tick()
 		if missions.capital: missions.capital.tick()
-		_teach(dt * 6.0)
-		lessons.tick(dt * 6.0)
-		legend.tick(dt * 6.0)
-		missions.tick(dt * 6.0)
-	if _frame % 60 == 0: _second()
+		_teach(dt6)
+		lessons.tick(dt6)
+		legend.tick(dt6)
+		missions.tick(dt6)
+	_sec_clock += dt
+	if _sec_clock >= 1.0:
+		_sec_clock -= 1.0
+		_second()
 	if _taken > 0.0:
 		_taken -= dt
 		if _taken <= 0.0:
@@ -1053,8 +1069,8 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 		if framed and pos.distance_squared_to(focus) < 64.0:
 			who.person.detail(0)
 		elif (phase + who.id) % 10 == 0:
-			var d0 := 11.0 if Mobile.on() else 22.0
-			var d1 := 36.0 if Mobile.on() else 70.0
+			var d0 := 6.0 if Mobile.on() else 22.0
+			var d1 := 28.0 if Mobile.on() else 70.0
 			who.person.detail(0 if away < d0 or (zoomed and away < 130.0) else (1 if away < d1 else 2))
 
 
@@ -1085,7 +1101,7 @@ func _weigh() -> void:
 	ward = world.district(player.global_position)
 	light_on_player = light_at(player.chest())
 	disguise.weigh(self)
-	if _frame % 18 == 0: watch.count_eyes()
+	if _frame % (9 if _tps_seen <= 35 else 18) == 0: watch.count_eyes()
 
 
 ## What the opening waits for, written down as it happens.

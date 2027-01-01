@@ -2,8 +2,11 @@ extends MultiMeshInstance3D
 ## Local sky occlusion. A sole contact stays dark in the shade of
 ## the eaves, even on machines without screen-space ambient occlusion.
 ## Each cast member adds one transparent draw call, including a fall.
+const Mobile := preload("res://game/mobile.gd")
+const Person := preload("res://people/person.gd")
 static var pad: PlaneMesh
 var count := 0
+var _tick := 0
 var space: PhysicsDirectSpaceState3D
 var ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO,Vector3.DOWN,1)
 var scale_ := 1.
@@ -69,6 +72,13 @@ func cast(at: Vector3, axis: Vector3, radius: Vector2, press: float, free: float
 
 func _process(_dt: float) -> void:
 	var person := get_parent()
+	if Mobile.on():
+		if Person.far_anim_mult >= 4:
+			visible = false
+			return
+		_tick += 1
+		if ((_tick + person.seed) & 1) != 0 and visible:
+			return
 	var camera := get_viewport().get_camera_3d()
 	if not camera or not person.is_visible_in_tree() or not (person._in_combat or person._v25_body or person._tumble or person.dead):
 		visible = false

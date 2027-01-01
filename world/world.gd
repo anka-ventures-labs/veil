@@ -225,7 +225,6 @@ func _things() -> void:
 	var items := _prop_list()
 	Props.keep(_prop_names(items))
 	dressing.build(items)
-	if OS.has_feature("web"): city.prepare_web(dressing, country)
 	Props.bind(field.bind)
 	Stock.bind(field.bind)
 
@@ -237,6 +236,7 @@ func _growth() -> void:
 	var stones_list: Array = plan.get("stones", [])
 	if stones_list.is_empty(): Rocks.clear_cache()
 	rocks.build(stones_list, country, field, site.land.rocks)
+	if OS.has_feature("web"): city.prepare_web(dressing, country, planting, rocks)
 
 
 func _far() -> void:
@@ -291,7 +291,10 @@ func show_now(delta: float) -> void:
 	if is_night != _cull_night:
 		_cull_night = is_night
 		var sd := _moon_shadow_dist if is_night else _sun_shadow_dist
-		preload("res://people/person.gd").cull_rig_d2 = (sd + 12.0) * (sd + 12.0)
+		var person_cls := preload("res://people/person.gd")
+		var rig_d := maxf(14.0, sd + (4.0 if Mobile.on() else 12.0))
+		person_cls.cull_rig_d2 = rig_d * rig_d
+		person_cls.shadow_d2 = (sd + 6.0) * (sd + 6.0)
 	rain = daylight.rain
 	lanterns.night = daylight.lamplight
 	lanterns.update(eye, ahead, hour, delta)
@@ -440,7 +443,11 @@ func set_quality(tier: String) -> void:
 	_sun_shadow_dist = sun_dist
 	_moon_shadow_dist = moon_dist
 	var active_sd := moon_dist if _cull_night else sun_dist
-	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
+	var person_cls := preload("res://people/person.gd")
+	var rig_d := maxf(14.0, active_sd + (4.0 if mobile else 12.0))
+	person_cls.cull_rig_d2 = rig_d * rig_d
+	person_cls.shadows_enabled = true
+	person_cls.shadow_d2 = (active_sd + 6.0) * (active_sd + 6.0)
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
 	daylight.rig.sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS) if mobile else ([DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level])
 	daylight.rig.sun.directional_shadow_blend_splits = not mobile and level >= 3
@@ -463,12 +470,17 @@ func set_quality(tier: String) -> void:
 ## or introduces shader variants.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern_cap: int) -> void:
 	if not Mobile.on(): return
-	var sd := maxf(14.0, _sun_shadow_dist * shadow_mult)
-	var md := maxf(12.0, _moon_shadow_dist * shadow_mult)
+	var shadows_on := shadow_mult > 0.01
+	var sd := maxf(14.0, _sun_shadow_dist * shadow_mult) if shadows_on else 0.01
+	var md := maxf(12.0, _moon_shadow_dist * shadow_mult) if shadows_on else 0.01
 	daylight.rig.sun.directional_shadow_max_distance = sd
 	daylight.moon.directional_shadow_max_distance = md
 	var active_sd := md if _cull_night else sd
-	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
+	var person_cls := preload("res://people/person.gd")
+	var rig_d := maxf(14.0, active_sd + 4.0)
+	person_cls.cull_rig_d2 = rig_d * rig_d
+	person_cls.shadows_enabled = shadows_on
+	person_cls.shadow_d2 = (active_sd + 6.0) * (active_sd + 6.0) if shadows_on else 0.0
 	lanterns.cap = lantern_cap
 	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)

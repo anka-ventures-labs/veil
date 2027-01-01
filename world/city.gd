@@ -70,6 +70,7 @@ var _web_fov := -1.0
 var _web_projection := Projection()
 var _web_active := false
 var _web_has_cam := false
+var _web_tick := 0
 var _terrain_start := 0
 var _web_runs := {}
 var _web_owner := PackedInt32Array()
@@ -143,19 +144,24 @@ func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> voi
 			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
 
 
-# The city, dressing and country share local coordinates and one visibility mask.
-func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
+# The city, dressing, planting, rocks and country share local coordinates and one visibility mask.
+func prepare_web(dressing: Node3D, country: Node3D = null, planting: Node3D = null, rocks: Node3D = null) -> void:
 	if _web_sections.is_empty(): return
 	var api := JavaScriptBridge.get_interface("veilOcclusion")
 	if not api: return
 	dressing.add_static_batches(_web_visuals)
+	if Mobile.on():
+		if planting != null and planting.has_method("add_static_batches"):
+			planting.add_static_batches(_web_visuals)
+		if rocks != null and rocks.has_method("add_static_batches"):
+			rocks.add_static_batches(_web_visuals)
 	_terrain_start = _web_visuals.size()
 	if country != null and country.has_method("add_static_batches"):
 		country.add_static_batches(_web_visuals)
 	var bounds := PackedFloat32Array()
 	for id in _web_visuals.size():
 		var node := _web_visuals[id]
-		if node is MultiMeshInstance3D and node.multimesh.instance_count > 1:
+		if node is MultiMeshInstance3D and node.multimesh.instance_count > 1 and not node.has_meta("web_whole"):
 			# The shadow duplicate keeps the complete original batch. Its
 			# colour sibling only submits the instances the camera can see.
 			var source: MultiMesh = node.multimesh
@@ -174,7 +180,9 @@ func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
 				var at := node.transform * source.get_instance_transform(i)
 				_web_bound(bounds, id, i, at * source.mesh.get_aabb())
 		else:
-			_web_bound(bounds, id, -1, node.transform * (node.custom_aabb if node.custom_aabb.has_volume() else node.get_aabb()))
+			var raw: AABB = node.transform * (node.custom_aabb if node.custom_aabb.has_volume() else node.get_aabb())
+			if node.has_meta("web_whole"): raw = raw.grow(1.5)
+			_web_bound(bounds, id, -1, raw)
 	_web_blocks = api.create(JSON.stringify([_web_sections, bounds]))
 	_web_sections.clear()
 	RenderingServer.frame_pre_draw.connect(_cull_web)
@@ -198,7 +206,13 @@ func _cull_web() -> void:
 	if _web_has_cam and active == _web_active and (not active or (xform == _web_xform and fov == _web_fov and projection == _web_projection)):
 		return
 	if _web_has_cam and active and _web_active and Mobile.on() and fov == _web_fov and projection == _web_projection:
-		if xform.origin.distance_squared_to(_web_xform.origin) < 0.0036 and xform.basis.z.dot(_web_xform.basis.z) > 0.99999 and xform.basis.x.dot(_web_xform.basis.x) > 0.99999:
+		var moved2 := xform.origin.distance_squared_to(_web_xform.origin)
+		var fwd_dot := xform.basis.z.dot(_web_xform.basis.z)
+		var side_dot := xform.basis.x.dot(_web_xform.basis.x)
+		if moved2 < 0.04 and fwd_dot > 0.9994 and side_dot > 0.9994:
+			return
+		_web_tick += 1
+		if _web_tick % 3 != 0 and moved2 < 0.25 and fwd_dot > 0.998 and side_dot > 0.998:
 			return
 	_web_has_cam = true
 	_web_active = active
@@ -364,7 +378,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 	var detail: float = ([0.30, 0.40, 0.48, 0.65] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
 	var landmark_detail: float = maxf(detail, 0.85) if mobile else detail
 	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
-	var shade_end := shadow_dist + (16.0 if mobile else CELL * 0.6)
+	var shade_end := shadow_dist + (4.0 if mobile else CELL * 0.6)
 	_base_detail = detail
 	_base_landmark_detail = landmark_detail
 	_base_shade_detail = shade_detail
@@ -392,8 +406,9 @@ func set_quality(level: int, shadow_dist: float) -> void:
 ## Zero-allocation adaptive trim for phones. Keeps nearby buildings and
 ## landmark silhouettes intact while trimming shadows and distant LODs.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
-	var detail := maxf(0.22, _base_detail * lod_mult)
-	var landmark_detail := maxf(0.75, _base_landmark_detail * maxf(0.88, lod_mult))
+	var detail := maxf(0.18, _base_detail * lod_mult)
+	var landmark_detail := maxf(0.70, _base_landmark_detail * maxf(0.82, lod_mult))
+	var shadows_on := shadow_mult > 0.01
 	var shade_detail := maxf(0.015, _base_shade_detail * shadow_mult)
 	var shade_end := maxf(18.0, _base_shade_end * shadow_mult)
 	for v: GeometryInstance3D in _visuals:
@@ -401,9 +416,11 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void
 	for lm: GeometryInstance3D in _landmarks:
 		lm.lod_bias = landmark_detail
 	for s: GeometryInstance3D in _shades:
-		s.lod_bias = shade_detail
-		s.visibility_range_end = shade_end
-	_door_range = maxf(24.0, _base_door_range * dist_mult)
+		s.visible = shadows_on
+		if shadows_on:
+			s.lod_bias = shade_detail
+			s.visibility_range_end = shade_end
+	_door_range = maxf(20.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail

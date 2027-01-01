@@ -496,6 +496,68 @@ func _pace() -> void:
 	check(pace2.status_text().begins_with("level=") and "scale=" in pace2.status_text() and "goal=" in pace2.status_text(), "Pace state formats for window.veilPace", pace2.status_text())
 	pace2.reset_saved(cfg_path)
 	pace2.free()
+	# Real iPhone 16 Pro curve (phone.log uvlt: 30 -> 33 -> 28 -> 15.5 -> 13.6 -> 16 over 75 s, in a fight).
+	var run_applied := func(p: Node, ms: Callable, seconds_: float) -> Dictionary:
+		var left := seconds_
+		var t := 0.0
+		var unapplied_probe := false
+		var reached_bottom := -1.0
+		var last_rung: int = p.LADDER.size() - 1
+		while left > 0.:
+			var took: float = ms.call(t) / 1000.
+			left -= took
+			t += took
+			if p.frame(took): p._apply(false)
+			if p._probing == "pixels" and p._pending_scale: unapplied_probe = true
+			if reached_bottom < 0. and p.level >= last_rung and p.detail >= last_rung:
+				reached_bottom = t
+		return {"unapplied_probe": unapplied_probe, "reached_bottom": reached_bottom}
+	var saved_step: float = game.fight._step_left
+	var saved_scale: float = game.settings._pace
+	pace.game = game
+	game.fight._step_left = 1.0
+	pace.arrived()
+	var uvlt_pts := [[0.0, 29.9], [15.0, 32.8], [30.0, 28.3], [46.0, 15.5], [61.0, 13.6], [76.0, 16.0]]
+	var uvlt_ms := func(t: float) -> float:
+		var fps := 16.0
+		for i in uvlt_pts.size() - 1:
+			if t <= uvlt_pts[i + 1][0]:
+				var u := inverse_lerp(uvlt_pts[i][0], uvlt_pts[i + 1][0], t)
+				fps = lerpf(uvlt_pts[i][1], uvlt_pts[i + 1][1], u)
+				break
+		return 1000.0 / fps
+	var res_uvlt: Dictionary = run_applied.call(pace, uvlt_ms, 76.0)
+	check(not res_uvlt.unapplied_probe, "Fight never judges an unapplied pixel probe")
+	check(pace.LADDER.size() >= 7 and pace.level == pace.LADDER.size() - 1 and pace.detail == pace.LADDER.size() - 1 and pace.goal == 30,
+		"Real phone curve (30->14 fps in fight) reaches emergency rung", [pace.level, pace.detail, pace.goal, pace.LADDER.size()])
+	# Sudden drop to 14 fps right after a 30 Hz hold reaches the lowest rung within 3 s.
+	pace.arrived()
+	run_applied.call(pace, func(_t: float) -> float: return 33.3, 10.0)
+	var res_14: Dictionary = run_applied.call(pace, func(_t: float) -> float: return 1000.0 / 14.0, 6.0)
+	check(res_14.reached_bottom >= 0.0 and res_14.reached_bottom <= 3.0 and pace.level == pace.LADDER.size() - 1 and pace.goal == 30,
+		"14 fps breaks hold and reaches lowest rung within 3 s", [res_14.reached_bottom, pace.level, pace.detail, pace.goal])
+	# In a fight, geometry-bound phone probes geometry first without deferring scale.
+	pace.arrived()
+	var res_fight_geo: Dictionary = run_applied.call(pace, func(_t: float) -> float: return maxf(16.7, 14.0 + 22.0 * (1.0 - pace.detail * 0.20)), 15.0)
+	check(not res_fight_geo.unapplied_probe and pace.detail >= 2 and pace.bound == "geometry",
+		"Fight probes geometry first without unapplied scale probe", [pace.detail, pace.bound, res_fight_geo.unapplied_probe])
+	# 30 Hz display / Low Power Mode cap: stays at even 30 at highest level that holds it,
+	# still steps down when overloaded, and recovers level when load eases.
+	game.fight._step_left = 0.0
+	pace.arrived()
+	run_applied.call(pace, func(_t: float) -> float: return 33.3, 20.0)
+	check(pace.goal == 30 and pace.level == 0 and pace.share == 1.0,
+		"30 Hz cap holds steady 30 at level 0", [pace.goal, pace.level, pace.share])
+	run_applied.call(pace, func(_t: float) -> float: return maxf(33.3, 49.0 - float(pace.detail) * 4.0), 20.0)
+	check(pace.goal == 30 and pace.detail >= 3,
+		"30 Hz cap breaks hold and steps down when 30 cannot hold", [pace.goal, pace.level, pace.detail])
+	var stepped_lvl: int = pace.level
+	run_applied.call(pace, func(_t: float) -> float: return 33.3, 90.0)
+	check(pace.goal == 30 and pace.level < stepped_lvl,
+		"30 Hz cap climbs back toward highest level that holds 30", [pace.goal, pace.level, stepped_lvl])
+	game.fight._step_left = saved_step
+	game.settings.pace(game.get_viewport(), saved_scale)
+	pace.game = null
 	pace.free()
 
 
