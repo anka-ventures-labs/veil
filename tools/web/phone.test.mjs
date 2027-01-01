@@ -47,13 +47,11 @@ const source = readFileSync(new URL('shelf.js', import.meta.url), 'utf8')
 const desk = {}; desk.window = desk
 runInNewContext(source, desk)
 assert.equal(desk.veilShelf, undefined)
-const MB = 1024 * 1024, whole = Buffer.alloc(50 * MB + 777)
-for (let i = 0; i < whole.length; i += 97) whole[i] = (i * 31) >> 3
-const parts = []
-for (let at = 0; at < whole.length; at += MB) parts.push([`index.pck.${parts.length}`, Math.min(MB, whole.length - at)])
-let asked = 0, gone = false, flaky = 1, fetched = []
+const MB = 1024 * 1024
+let asked = 0, gone = false, flaky = 1, fetched = [], openedUrls = []
+let whole = Buffer.alloc(1)
 class XMLHttpRequest {
-  open(method, url, wait) { assert.equal(wait, false); this.at = Number(url.split('.').at(-1)) * MB }
+  open(method, url, wait) { assert.equal(wait, false); openedUrls.push(url); this.at = Number(url.split('?')[0].split('.').at(-1)) * MB }
   overrideMimeType(type) { assert.match(type, /x-user-defined/) }
   setRequestHeader() {}
   send() {
@@ -66,10 +64,15 @@ class XMLHttpRequest {
   }
 }
 const errors = []
-const phone = { veilMobile: true, veilSteady: {}, XMLHttpRequest, performance, console: { error: m => errors.push(m) }, setTimeout: f => setTimeout(f, 0),
+const phone = { veilMobile: true, veilSteady: {}, XMLHttpRequest, AbortController, performance, console: { error: m => errors.push(m) }, setTimeout: f => setTimeout(f, 0),
   async veilCourier(name, size, retry) { fetched.push(name); if (name.endsWith('.3') && !retry) throw Error('cut'); return new Uint8Array(size) } }
 phone.window = phone
 runInNewContext(source, phone)
+const totalMB = Math.ceil(phone.veilShelf.room / MB) + 2
+whole = Buffer.alloc(totalMB * MB + 777)
+for (let i = 0; i < whole.length; i += 97) whole[i] = (i * 31) >> 3
+const parts = []
+for (let at = 0; at < whole.length; at += MB) parts.push([`index.pck.${parts.length}`, Math.min(MB, whole.length - at)])
 const seen = []
 await phone.veilShelf.fill(parts, f => seen.push(f))
 assert.equal(seen.at(-1), 1)
@@ -123,3 +126,30 @@ const heldBefore = phone.veilShelf.held
 FS.unlink('/tmp/veil-lingzhou.pck')
 assert.equal(unlinked[0], '/tmp/veil-lingzhou.pck')
 assert.equal(phone.veilShelf.held, heldBefore - 2 * MB)
+
+// A sync read aborts any in-flight async prefetch for the same piece and uses
+// a distinct cache key (?s=1) on attempt 0 so neither Chrome nor WebKit can deadlock.
+let abortedUrl = null
+const phone2 = {
+  veilMobile: true, veilSteady: {}, XMLHttpRequest, AbortController, performance,
+  console: { error: m => errors.push(m) }, setTimeout: f => setTimeout(f, 0),
+  fetch(url, opts) {
+    return new Promise((resolve, reject) => {
+      opts?.signal?.addEventListener('abort', () => { abortedUrl = url; reject(new Error('aborted')) })
+    })
+  }
+}
+phone2.window = phone2
+runInNewContext(source, phone2)
+const files2 = {}, FS2 = { ErrnoError: class extends Error {}, writeFile(p) { files2[p] = { stream_ops: {} } }, lookupPath: p => ({ node: files2[p] }), unlink(p) { delete files2[p] } }
+const mini = parts.slice(0, 4)
+phone2.veilShelf.book(mini).veilMount(FS2, 'index.pck')
+phone2.veilShelf.book(ling).veilMount(FS2, '/tmp/veil-lingzhou.pck')
+FS2.unlink('/tmp/veil-lingzhou.pck')
+await new Promise(r => setTimeout(r, 20))
+openedUrls.length = 0
+flaky = 0
+gone = false
+assert.equal(files2['index.pck'].stream_ops.read({}, tmp, 0, 16, 3 * MB), 16)
+assert.equal(abortedUrl, 'index.pck.3')
+assert.equal(openedUrls[0], 'index.pck.3?s=1')

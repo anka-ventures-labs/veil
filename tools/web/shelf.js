@@ -6,7 +6,8 @@
 // A desktop keeps its packs in memory.
 (() => {
   if (!window.veilMobile) return
-  const ROOM = 48 * 1024 * 1024, TOGETHER = 6, TRIES = 5, PREFETCH_MAX = 2
+  const ROOM = 80 * 1024 * 1024, TOGETHER = 6, TRIES = 5, PREFETCH_MAX = 1
+  const PREFETCH_GAP = 60, PREFETCH_PAUSE = 2000
   const shelf = window.veilShelf = { room: ROOM, reads: 0, rereads: 0, prefetched: 0, slowest: 0, spent: 0, held: 0 }
   const open = new Map() // name -> bytes, the one used last at the end
   const seen = new Set() // piece names ever read synchronously
@@ -17,9 +18,11 @@
   const owners = new Map() // mounted FS path -> Set(piece names)
   const liveParts = new Map() // mounted FS path -> parts array
   const pinned = new Set() // PCK directory pieces kept open while mounted
-  const inflight = new Set()
+  const inflight = new Map() // name -> AbortController | null
   const prefetchQueue = []
   let prefetchActive = 0
+  let prefetchTimer = 0
+  let prefetchPausedUntil = 0
 
   shelf.clear = () => ready.clear()
 
@@ -57,6 +60,17 @@
     shelf.held += bytes.length
   }
 
+  function cancelPrefetch(name) {
+    for (let i = prefetchQueue.length - 1; i >= 0; i--) {
+      if (prefetchQueue[i][0] === name) prefetchQueue.splice(i, 1)
+    }
+    if (!inflight.has(name)) return false
+    const ctrl = inflight.get(name)
+    inflight.delete(name)
+    if (ctrl) { try { ctrl.abort() } catch {} }
+    return true
+  }
+
   function release(path) {
     const names = owners.get(path)
     if (!names) return
@@ -65,6 +79,7 @@
     for (const name of names) {
       pinned.delete(name)
       ready.delete(name)
+      cancelPrefetch(name)
       const bytes = open.get(name)
       if (bytes) {
         open.delete(name)
@@ -74,31 +89,48 @@
   }
   shelf.drop = release
 
+  function schedulePump(delay) {
+    if (prefetchTimer || !prefetchQueue.length) return
+    prefetchTimer = setTimeout(() => {
+      prefetchTimer = 0
+      pumpPrefetch()
+    }, delay)
+  }
+
   function schedulePrefetch(name, size) {
     if (typeof window.fetch !== 'function') return
     if (open.has(name) || ready.has(name) || inflight.has(name)) return
-    // Only prefetch while the owning pack is still mounted.
+    for (let i = 0; i < prefetchQueue.length; i++) if (prefetchQueue[i][0] === name) return
     let owned = false
     for (const set of owners.values()) { if (set.has(name)) { owned = true; break } }
     if (!owned) return
-    inflight.add(name)
     prefetchQueue.push([name, size])
-    pumpPrefetch()
+    schedulePump(PREFETCH_GAP)
   }
 
   function pumpPrefetch() {
+    if (prefetchActive >= PREFETCH_MAX || !prefetchQueue.length) return
+    const now = performance.now()
+    if (now < prefetchPausedUntil) {
+      schedulePump(Math.max(PREFETCH_GAP, Math.ceil(prefetchPausedUntil - now)))
+      return
+    }
     while (prefetchActive < PREFETCH_MAX && prefetchQueue.length) {
       const [name, size] = prefetchQueue.shift()
-      if (open.has(name) || ready.has(name)) { inflight.delete(name); continue }
+      if (open.has(name) || ready.has(name) || inflight.has(name)) continue
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null
+      inflight.set(name, ctrl)
       prefetchActive++
       const load = async () => {
         try {
-          let res = await window.fetch(name, { cache: 'force-cache' }).catch(() => null)
-          if (!res || !res.ok) res = await window.fetch(name).catch(() => null)
-          if (!res || !res.ok) return
+          const opts = ctrl ? { cache: 'force-cache', signal: ctrl.signal } : { cache: 'force-cache' }
+          let res = await window.fetch(name, opts).catch(() => null)
+          if ((!res || !res.ok) && !ctrl?.signal.aborted) {
+            res = await window.fetch(name, ctrl ? { signal: ctrl.signal } : undefined).catch(() => null)
+          }
+          if (!res || !res.ok || ctrl?.signal.aborted) return
           const buf = await res.arrayBuffer()
-          if (buf.byteLength !== size) return
-          // Verify the pack was not unlinked while fetch was in flight.
+          if (ctrl?.signal.aborted || buf.byteLength !== size) return
           let stillOwned = false
           for (const set of owners.values()) { if (set.has(name)) { stillOwned = true; break } }
           if (!stillOwned || open.has(name)) return
@@ -106,36 +138,31 @@
           shelf.prefetched++
         } catch {}
         finally {
-          inflight.delete(name)
+          if (inflight.get(name) === ctrl) inflight.delete(name)
           prefetchActive--
-          pumpPrefetch()
+          if (prefetchQueue.length) schedulePump(PREFETCH_GAP)
         }
       }
       load()
     }
   }
 
-  // Once the boot world pack is evicted, asynchronously pull hot core pieces
-  // (directory, sound bank, scripts) into the freed LRU room via fetch() so
-  // mid-play sound effects and scenes need no synchronous XHR or string copy.
+  // Once the boot world pack is evicted, gently warm hot core pieces (directory
+  // and town sound bank) one at a time while idle on the title screen.
   function warmCore() {
     const idx = liveParts.get('index.pck')
     if (!idx || !idx.length) return
     schedulePrefetch(...idx[idx.length - 1])
     if (idx.length > 1) schedulePrefetch(...idx[idx.length - 2])
-    // First 28 pieces hold the town sound bank (~27 MiB) right at offset 0.
     const cap = Math.min(28, idx.length - 2)
     for (let i = 0; i < cap; i++) schedulePrefetch(...idx[i])
   }
 
   function warmDeferred(parts) {
     if (!parts.length) return
-    // Directory + tail (opening film voices) + head (gun bank & hands).
     schedulePrefetch(...parts[parts.length - 1])
     if (parts.length > 1) schedulePrefetch(...parts[parts.length - 2])
     if (parts.length > 2) schedulePrefetch(...parts[parts.length - 3])
-    const head = Math.min(4, parts.length - 1)
-    for (let i = 0; i < head; i++) schedulePrefetch(...parts[i])
   }
 
   // Once through the network, and dropped at once: only the cache shall keep it.
@@ -180,11 +207,19 @@
       putOpen(name, bytes)
       return bytes
     }
+    // Pause background prefetch during active sync reads, and abort any
+    // in-flight prefetch for this exact URL before opening a sync XHR so
+    // Chrome and WebKit cannot deadlock on a shared HTTP cache entry lock.
     const start = performance.now()
+    prefetchPausedUntil = start + PREFETCH_PAUSE
+    const wasInflight = cancelPrefetch(name)
     let text = ''
     for (let attempt = 0; attempt < 3 && text.length !== size; attempt++) {
       const ask = new XMLHttpRequest()
-      ask.open('GET', name, false)
+      const url = (wasInflight && attempt === 0)
+        ? name + (name.includes('?') ? '&s=1' : '?s=1')
+        : name
+      ask.open('GET', url, false)
       // The one way to read bytes without waiting outside a worker.
       ask.overrideMimeType('text/plain; charset=x-user-defined')
       if (attempt) ask.setRequestHeader('Cache-Control', 'no-cache')
@@ -235,19 +270,12 @@
         read(stream, buffer, offset, length, position) {
           const end = Math.min(position + length, total)
           let at = position
-          let lastIndex = -1
           while (at < end) {
             const index = Math.floor(at / each), bytes = piece(...parts[index])
             if (!bytes) throw new FS.ErrnoError(29)
             const from = at - index * each, n = Math.min(end - at, bytes.length - from)
             buffer.set(bytes.subarray(from, from + n), offset + at - position)
             at += n
-            lastIndex = index
-          }
-          // Speculatively warm the next piece asynchronously so sequential
-          // resource/audio reads don't stall the main thread on the next step.
-          if (lastIndex >= 0 && lastIndex + 1 < parts.length) {
-            schedulePrefetch(...parts[lastIndex + 1])
           }
           return Math.max(0, at - position)
         },
