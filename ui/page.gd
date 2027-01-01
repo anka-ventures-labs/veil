@@ -45,7 +45,7 @@ var art: Control = Artifact.new()
 
 
 func pt(size_: float) -> int:
-	if Controls.touch and kind in ["talk", "scene"]: return maxi(25, super.pt(size_))
+	if Controls.touch: return maxi(25, super.pt(size_))
 	return super.pt(size_)
 
 
@@ -354,7 +354,7 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 			top = clampi(at - _fits + 1, 0, maxi(0, rows.size() - 1))
 			_dirty = true
 		return
-	var row_h := 94. if phone_hub() else pt(17) + 22.0
+	var row_h := 94. if Controls.touch else pt(17) + 22.0
 	var gap := 5.0
 	if tight and rows.size() * (row_h + gap) > high:
 		gap = 3.0
@@ -371,6 +371,19 @@ func _list(x: float, y: float, wide: float, high: float, dark := false, tight :=
 		var part := full * _fits / rows.size()
 		draw_rect(Rect2(x + wide + 8, y, 2, full), Color(1, 1, 1, 0.08))
 		draw_rect(Rect2(x + wide + 8, y + full * top / rows.size(), 2, part), GOLD)
+
+
+## Every row at once, in columns, each high enough for a fingertip.
+func _grid(from: int, many: int, across: int, box: Rect2, dark := false) -> void:
+	var lines := ceili(float(many) / across)
+	var high := minf(94., (box.size.y + 5.) / lines - 5.)
+	var wide := (box.size.x - 14. * (across - 1)) / across
+	for k in many:
+		@warning_ignore("integer_division")
+		_boxes[from + k] = Rect2(box.position + Vector2(k % across * (wide + 14.), k / across * (high + 5.)), Vector2(wide, high))
+		# The picture runs behind the columns on the right.
+		if dark: draw_rect(_boxes[from + k], Color(INK, 0.5))
+		_row(from + k, _boxes[from + k], dark)
 
 
 func _row(i: int, box: Rect2, dark := false) -> void:
@@ -395,7 +408,11 @@ func _row(i: int, box: Rect2, dark := false) -> void:
 		if row.icon in ["rounds", "pistol"]: Icons.rounds(self, where, 12, ink, row.icon == "pistol")
 		else: Icons.draw(self, "bolt_ammo" if row.icon == "bolt" else row.icon, where, 12, ink)
 	var avail := box.size.x - in_by - 18.0
-	if kind == "talk" or (not row.has("level") and row.get("note", "") == "" and width(row.label, 17, BOLD) > avail):
+	var note: String = row.get("note", "")
+	# In half a line there may be no room for it. The side says it too.
+	if Controls.touch and kind == "practice" and row.has("id"): note = ""
+	elif (kind in ["practice", "credits"] or Controls.touch and kind == "title") and width(row.label, 17, BOLD) + width(note, 14, BOLD) + 16.0 > avail: note = ""
+	if kind == "talk" or (not row.has("level") and note == "" and width(row.label, 17, BOLD) > avail):
 		var th := passage_high(row.label, avail, 17, BOLD)
 		passage(Vector2(x + in_by, box.position.y + maxf(6.0, (box.size.y - th) * 0.5)), row.label, avail, 17, ink, BOLD)
 	else:
@@ -406,11 +423,8 @@ func _row(i: int, box: Rect2, dark := false) -> void:
 		draw_line(a, b, Color(ink, 0.35), 3.0)
 		draw_line(a, a.lerp(b, row.level), ink, 3.0)
 		draw_circle(a.lerp(b, row.level), 6, ink)
-	elif row.get("note", "") != "":
-		var note: String = row.note
+	elif note != "":
 		if on and row.has("slide"): note = "‹  " + note + "  ›"
-		# In half a line there may be no room for it. The side says it too.
-		if kind == "practice" and in_by + width(row.label, 17, BOLD) + width(note, 14, BOLD) + 34.0 > box.size.x: return
 		txt(Vector2(box.end.x - 18, base), note, 14, ink if on else (Color(GOLD, 0.45) if off else GOLD), BOLD, 2)
 
 
@@ -420,6 +434,11 @@ func _rooms(x: float, y: float, wide: float) -> void:
 	top = 0
 	_fits = rows.size()
 	_boxes.resize(rows.size())
+	if Controls.touch:
+		_grid(12, 2, 2, Rect2(x, y, wide, 94.))
+		txt(Vector2(x + 2, y + 94. + pt(14) + 9), "CHOOSE A ROOM", 14, GOLD, BOLD)
+		_grid(0, 12, 3, Rect2(x, y + 94. + pt(14) + 22., wide, 391.))
+		return
 	var row_h := pt(17) + 22.0
 	var half := (wide - 14.0) * 0.5
 	for line in Practice.LINES.size():
@@ -440,7 +459,8 @@ func _title() -> void:
 	# Nothing is ever below the fold: with many rows the name moves up to make
 	# room, and after that the rows stand closer together.
 	var foot := size.y - 62.0
-	var up := clampf(rows.size() * (pt(17) + 27.0) - (foot - 458.0), 0.0, 76.0)
+	var across := maxi(2, ceili(rows.size() / 4.))
+	var up := clampf(ceili(float(rows.size()) / across) * 99. - (size.y - 504.), 0., 92.) if Controls.touch else clampf(rows.size() * (pt(17) + 27.0) - (foot - 458.0), 0.0, 76.0)
 	draw_texture_rect(SEAL, Rect2(x, 104 - up, 38, 38), false)
 	txt(Vector2(x + 54, 129 - up), "STONE FORD     /     THE TWELFTH YEAR OF ZHAO", 15, GOLD, BOLD)
 	txt(Vector2(x - 6, 262 - up), "Veil", 138, PAPER, SERIF)
@@ -451,6 +471,12 @@ func _title() -> void:
 	txt(Vector2(x, 398 - up), "Five soldiers drove into a dust storm.", 18)
 	txt(Vector2(x, 398 - up + pt(18) + 8), "Only one woke up in Stone Ford.", 18)
 	var from := 458.0 - up + maxf(0.0, pt(18) - 18.0)
+	if Controls.touch:
+		top = 0
+		_fits = rows.size()
+		_boxes.resize(_fits)
+		_grid(0, _fits, across, Rect2(x, from, across * 424. - 14., size.y - from - 42.), true)
+		return
 	_list(x, from, 390.0 * lerpf(1.0, scale_text(), 0.5), foot - from, true, true)
 	_foot(Vector2(x, size.y - 34))
 
@@ -468,10 +494,12 @@ func _panel() -> void:
 		hub_foot(frame, "A   Select     B   Back" if Controls.pad else ("Tap to choose     Swipe to scroll" if Controls.touch else "Arrows   Move or adjust     Enter   Choose     Escape   Back"))
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.027, 0.055, 0.086, 0.62))
-	var wide := minf(1130.0, size.x - 80)
+	# Under a thumb there is more to fit, and Back stands beside it.
+	var wide := minf(1250., size.x - 2. * (maxf(0., Controls.notch) + 130.)) if Controls.touch else minf(1130.0, size.x - 80)
 	# As tall as what is on it. The side is measured as it is drawn.
-	var need := maxf(rows.size() * (pt(17) + 27.0) if kind != "practice" else Practice.LINES.size() * (pt(17) + 27.0) + pt(14) + 22.0, _side_high)
-	var high := clampf(need + 216.0, 400.0, minf(690.0, size.y - 60))
+	var need := maxf(rows.size() * (99. if Controls.touch else pt(17) + 27.0) if kind != "practice" else Practice.LINES.size() * (pt(17) + 27.0) + pt(14) + 22.0, _side_high)
+	var high := clampf(need + 216.0, 400.0, minf(750. if Controls.touch else 690.0, size.y - 60))
+	if Controls.touch and kind == "practice": high = 750.
 	var o := ((size - Vector2(wide, high)) * 0.5).round()
 	draw_rect(Rect2(o, Vector2(wide, high)), Color(0.05, 0.085, 0.11, 0.97))
 	draw_rect(Rect2(o, Vector2(wide, 2)), GOLD)
@@ -479,7 +507,7 @@ func _panel() -> void:
 	txt(o + Vector2(98, 73), pages.title(kind), 38, PAPER, SERIF)
 	txt(o + Vector2(wide - 44, 68), pages.corner(kind), 14, GOLD, BOLD, 2)
 	rule(o + Vector2(44, 100), o + Vector2(wide - 44, 100))
-	var side := wide * 0.36
+	var side := wide * (0.3 if Controls.touch and kind == "practice" else 0.36)
 	var body := Rect2(o + Vector2(44, 126), Vector2(wide - side - 128, high - 126 - 74))
 	if kind == "practice": _rooms(body.position.x, body.position.y, body.size.x)
 	else: _list(body.position.x, body.position.y, body.size.x, body.size.y)
@@ -514,14 +542,17 @@ func _side(p: Vector2, wide: float) -> float:
 ## The editor and reference share one list, including the camera directions.
 func _controls() -> void:
 	var f := hub_frame()
+	if Controls.touch and game.ui.tab < 0:
+		var rim := maxf(0., Controls.notch)
+		f = Rect2(rim + 124., 20., size.x - 2. * rim - 148., size.y - 40.)
 	if game.ui.tab == 6: hub_header(f)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("091017e5"))
 		draw_rect(f, INK)
 		txt(f.position + Vector2(38, 62), "Controls", 36, PAPER, SERIF)
-	var o := f.position + Vector2(34, 164 if phone_hub() else 124)
+	var o := f.position + Vector2(34, 164 if Controls.touch else 124)
 	var w := f.size.x * .645
-	var h := 98. if phone_hub() else maxf(47., pt(16) + 28.)
+	var h := 98. if Controls.touch else maxf(47., pt(16) + 28.)
 	var x := o.x + w + 48
 	var side := f.end.x - x - 36
 	_fits = maxi(1, int((f.size.y - 186.) / h))
@@ -529,7 +560,7 @@ func _controls() -> void:
 	_boxes.clear()
 	_buttons.clear()
 	for col in 3:
-		txt(o + Vector2([16., w * .56, w * .825][col], -16), ["Action", "Keyboard / mouse", "Gamepad"][col], 14, GOLD, BOLD)
+		txt(o + Vector2([16., w * .56, w * .825][col], -16), ["Action", "Keyboard" if Controls.touch and game.ui.tab < 0 else "Keyboard / mouse", "Gamepad"][col], 14, GOLD, BOLD)
 	for i in range(top, mini(rows.size(), top + _fits)):
 		var rect := Rect2(o + Vector2(0, (i - top) * h), Vector2(w, h - 4))
 		_boxes.append(rect)
@@ -553,14 +584,14 @@ func _controls() -> void:
 	txt(Vector2(x, y), "%d   /   %d" % [at + 1, rows.size()], 15, GOLD, BOLD)
 	y += 22
 	y += passage(Vector2(x, y), rows[at].label, side, 28, PAPER, SERIF) + 18
-	var message := "Tap an action, then use a keyboard, mouse or gamepad." if phone_hub() else "Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu."
+	var message := "Tap an action, then use a keyboard, mouse or gamepad." if Controls.touch else "Choose an action, then press a key, mouse button or gamepad control. Escape always opens the menu."
 	var buttons := ["Change binding", "Reset action", "Reset all"]
 	if catching != "":
 		message = _conflict if pending != "" else "Press the new key, mouse button or gamepad control. Escape or B cancels."
 		buttons = ["Move binding", "Cancel"] if pending != "" else ["Cancel"]
 	y += passage(Vector2(x, y), message, side, 17, RED if pending != "" else MUTE) + 24
 	for i in buttons.size():
-		var rect := Rect2(x, y, side, 94 if phone_hub() else 48)
+		var rect := Rect2(x, y, side, 94 if Controls.touch else 48)
 		_buttons.append(rect)
 		draw_rect(rect, GOLD if i == 0 else Color("304247"))
 		txt(rect.get_center() + Vector2(0, 6), buttons[i], 17, INK if i == 0 else PAPER, BOLD, 1)
@@ -602,8 +633,8 @@ func _foot(p: Vector2) -> void:
 	var words := "Up and down to move     A to choose     B to go back" if Controls.pad else "Arrows or mouse to move     Enter to choose     Escape to go back"
 	if kind in ["settings", "sound"]: words = words.replace("move  ", "move     Left and right to change  ")
 	if Controls.touch and not Controls.pad:
-		words = "Tap to choose     Swipe to scroll     Back to return"
-		if kind in ["settings", "sound"]: words = "Tap or drag to adjust     Back to return"
+		words = "Tap to choose     Swipe to scroll" if rows.size() > _fits else "Tap to choose"
+		if kind in ["settings", "sound"]: words = "Tap or drag to adjust     Swipe to scroll"
 	txt(p, words, 13, MUTE, BOLD)
 
 

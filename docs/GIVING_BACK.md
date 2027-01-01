@@ -3,8 +3,14 @@
 The owner's word, 25 December: when the current round is built, look back to the last
 time anything was given back and send everything reusable as one batch.
 
-**The last time: never.** Veil has taken from Atum World (`engine.lock.json`) and has given
-nothing back, so the batch covers the whole game. Checked against `main` at `9733dd1` (it stands at `4bda8bc` now, look again): its change
+**Sent on 1 January 2027: the speed work** (Atum World pull request 142): `people/passes.gd`,
+`web/own.mjs`, `web/horizon.js`, `web/probe.js`, `lab/glyphs.gd`, and the order of work in its
+playbook. Veil keeps its own copies until it pins a commit that has them. Theirs are the better
+ones since a review: `people/blend_bake.gd` here tells materials apart by a list of fields, which
+was right for all 307 pairs of surfaces that Veil joins and would not be for every new figure.
+
+**Everything else: never yet.** Veil has taken from Atum World (`engine.lock.json`), so the rest
+of the batch covers the whole game. Checked against `main` at `9733dd1` (it stands at `4bda8bc` now, look again): its change
 log and system table name nothing from here.
 
 Rules there (`AGENTS.md` 3, `README.md` "Contributing from a game"): general code without names

@@ -198,6 +198,7 @@ func _slide(out: Array[Dictionary], label: String, key: String, low: float, high
 	var to := func(x: float) -> void:
 		game.settings.change(key, snappedf(clampf(x, low, high), 0.01))
 		game.settings.apply(game.get_viewport(), game.world if key == "quality" else null)
+		if game.pace and key == "scale": game.pace.arrived()
 	out.append({"label": label, "level": inverse_lerp(low, high, v), "note": shown.call(v), "help": help,
 		"slide": func(way: int) -> void: to.call(float(game.settings.of(key)) + way * step),
 		"set_level": func(k: float) -> void: to.call(lerpf(low, high, k))})
@@ -207,11 +208,13 @@ func _pick(out: Array[Dictionary], label: String, key: String, of: Array, names:
 	var i := maxi(0, of.find(game.settings.of(key)))
 	out.append({"label": label, "note": names[i], "help": help, "slide": func(way: int) -> void:
 		game.settings.change(key, of[posmod(i + way, of.size())])
-		game.settings.apply(game.get_viewport(), game.world if world else null)})
+		game.settings.apply(game.get_viewport(), game.world if world else null)
+		if game.pace and key in ["quality", "auto_scale"]: game.pace.arrived()})
 
 
 func _settings(out: Array[Dictionary]) -> void:
 	var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100)
+	if Controls.touch: _thumbs(out, percent)
 	out.append({"label": "Picture", "head": true})
 	_pick(out, "Quality", "quality", Settings.TIERS, Settings.TIERS, "Shadows, reflections, edges and how many lamps are lit. Medium is meant for a laptop without a fan.", true)
 	_slide(out, "Resolution", "scale", 0.5, 1.0, percent, "Share of the window's resolution the city is drawn at. The words stay sharp.")
@@ -234,19 +237,40 @@ func _settings(out: Array[Dictionary]) -> void:
 	_pick(out, "Impact shockwave", "shockwave", [true, false], ["On", "Off"], "Briefly ripple the air around heavy hits, counters and knockouts.")
 	_pick(out, "Fight camera", "fight_view", [true, false], ["On", "Off"], "Frame your opponent and zoom in on impact. Camera shake controls the kick.")
 	_pick(out, "Takedown camera", "closeup", [true, false], ["On", "Off"], "Shows takedowns from the side.")
-	out.append({"label": "Mouse and keys", "head": true})
-	_slide(out, "Sensitivity", "sensitivity", 0.2, 3.0, percent)
-	_slide(out, "In the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of the above. Magnification is already allowed for.")
-	_pick(out, "Look up and down", "invert", [false, true], ["Normal", "Inverted"])
-	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
-	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
-	_pick(out, "Running", "hold_run", [true, false], ["Hold", "Press once"])
-	out.append({"label": "Keys and buttons", "act": game.open.bind("keys")})
+	if not Controls.touch:
+		out.append({"label": "Mouse and keys", "head": true})
+		_slide(out, "Sensitivity", "sensitivity", 0.2, 3.0, percent)
+		_slide(out, "In the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of the above. Magnification is already allowed for.")
+		_pick(out, "Look up and down", "invert", [false, true], ["Normal", "Inverted"])
+		_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
+		_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
+		_pick(out, "Running", "hold_run", [true, false], ["Hold", "Press once"])
+		out.append({"label": "Keys and buttons", "act": game.open.bind("keys")})
 	out.append({"label": "Sound and words", "act": game.open.bind("sound")})
 	if not game.player.gone:
 		var ids := Settings.LEVELS.keys()
 		var i := ids.find(game.state.difficulty)
 		out.append({"label": "Difficulty", "note": Settings.LEVELS[ids[i]].name, "help": "Can be changed at any time.", "slide": func(way: int) -> void: game.state.difficulty = ids[posmod(i + way, ids.size())]})
+
+
+## What only a touch screen has.
+func _thumbs(out: Array[Dictionary], percent: Callable) -> void:
+	out.append({"label": "Touch", "head": true})
+	out.append({"label": "Move the buttons", "help": "Drag buttons to move them.", "act": func() -> void:
+		if game.fingers: game.fingers.arrange()})
+	_slide(out, "Button size", "touch_size", 0.8, 1.15, percent)
+	_slide(out, "Button transparency", "touch_clear", 0.0, 0.8, percent)
+	_slide(out, "Look speed", "sensitivity", 0.2, 3.0, percent)
+	_slide(out, "Look speed in the scope", "scope_sensitivity", 0.2, 2.0, percent, "On top of Look speed. Zoom is already adjusted for.")
+	_pick(out, "Look up and down", "invert", [false, true], ["Normal", "Inverted"])
+	_pick(out, "Look stick", "look_stick", [true, false], ["On", "Off"], "Hold it to keep turning. You can always swipe to look.")
+	_pick(out, "Aim help", "aim_help", [true, false], ["On", "Off"], "Pulls your sights onto a nearby enemy when you aim, and slows turning over them.")
+	_pick(out, "Tap to use", "tap_use", [true, false], ["On", "Off"], "Tap a nearby door, chest or person to use it.")
+	if preload("res://ui/touch.gd").can_buzz(): _pick(out, "Vibration", "buzz", [true, false], ["On", "Off"], "For shots, hits and wounds.")
+	_pick(out, "Automatic sharpness", "auto_scale", [true, false], ["On", "Off"], "Lowers detail when the game slows down. Text stays sharp.")
+	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
+	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
+	_pick(out, "Running", "hold_run", [true, false], ["Push the stick", "Run button only"])
 
 
 func _sound(out: Array[Dictionary]) -> void:

@@ -406,6 +406,28 @@ try {
     runInNewContext(detectPointer, screen)
     assert.equal(screen.window.veilMobile, expected)
   }
+  // What the page tells ui/touch.gd, sound with the ringer off and Android's bars.
+  {
+    const heard = {}, asked = []
+    const page = { window: {}, innerWidth: 874, innerHeight: 402, console,
+      navigator: { maxTouchPoints: 5, audioSession: {}, vibrate() {} },
+      matchMedia: query => ({ matches: query === '(pointer: coarse)' }),
+      getComputedStyle: () => ({ paddingTop: '0px', paddingRight: '62px', paddingBottom: '21px', paddingLeft: '62px' }),
+      addEventListener: (name, act) => { heard[name] = act },
+      screen: { orientation: { lock: async way => { asked.push(way) } } },
+      document: { getElementById: () => ({}), fullscreenElement: null,
+        documentElement: { requestFullscreen: async () => { asked.push('full') } } } }
+    runInNewContext(detectPointer, page)
+    assert.equal(page.window.veilScreen(), '0,62,21,62,874,402')
+    assert.equal(page.window.veilCanShake, true)
+    assert.equal(page.navigator.audioSession.type, 'playback')
+    heard.touchend()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.deepEqual(asked, ['full', 'landscape'])
+    // Somebody left the full screen. The next tap leaves it at that.
+    heard.touchend()
+    assert.equal(asked.length, 2)
+  }
   const project = readFileSync(new URL('../../project.godot', import.meta.url), 'utf8')
   const title = `<title>${project.match(/^config\/name="(.+)"$/m)[1]}</title>`
   for (const file of ['shell.html', 'Play Veil.command', 'check-live.mjs'])

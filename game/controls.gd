@@ -79,6 +79,10 @@ const ESCAPE := "key:4194305"
 ## The last thing touched was a gamepad.
 static var pad := false
 static var touch := false
+## How far from the left and right edge of the screen, in canvas units, a notch
+## or a rounded corner reaches. 0 where the phone names none: some Androids have
+## a camera there and do not say so, and get room by the shape of their screen.
+static var notch := 0.0
 const TOUCH := {
 	"forward":"Stick up", "back":"Stick down", "left":"Stick left", "right":"Stick right",
 	"look_up":"Swipe up","look_down":"Swipe down","look_left":"Swipe left","look_right":"Swipe right",
@@ -91,6 +95,11 @@ const TOUCH := {
 	"bag":"Bag","map":"Map","missions":"Tasks","manual":"Lessons","dress":"Dress","craft":"Craft",
 	"wait":"Wait","help":"Help","pause":"Pause","save":"Save","fullscreen":"Full screen"
 }
+
+
+## Room to leave at the sides of a touch screen that is `wide`.
+static func side(wide: float, least: float) -> float:
+	return maxf(least, notch) if notch > 0.0 else clampf((wide - 1440.0) * 0.2, least, 112.0)
 
 
 static func install() -> void:

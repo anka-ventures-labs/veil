@@ -214,9 +214,10 @@ func _size(tall: float) -> void:
 func read_input() -> void:
 	if puppet: return
 	wish = Input.get_vector("left", "right", "forward", "back")
-	if game.settings.of("hold_run"): want_run = Input.is_action_pressed("run")
+	# In the scope the same button holds his breath, always for as long as it is held.
+	if scoped or game.settings.of("hold_run"): want_run = Input.is_action_pressed("run")
 	elif Input.is_action_just_pressed("run"): want_run = not want_run
-	if wish == Vector2.ZERO and not game.settings.of("hold_run"): want_run = false
+	if wish == Vector2.ZERO and not scoped and not game.settings.of("hold_run"): want_run = false
 	want_lean = 0.0
 	if scoped: want_lean = Input.get_axis("lean_left", "lean_right")
 	if game.settings.of("hold_crouch"): crouch(Input.is_action_pressed("crouch"))

@@ -153,6 +153,9 @@ var looting: Node3D
 var _wheel_pick := {}
 ## The key for using things is down: {tap, long, time}.
 var _using := {}
+## The buttons on a touch screen, and what keeps its picture smooth. Null elsewhere.
+var fingers: Control
+var pace: Node
 var _last_company := Vector3.INF
 var _blending := 0.0
 ## Seconds until the knife goes away, or -1, and what the hands held before it.
@@ -296,6 +299,10 @@ func _ready() -> void:
 		var touch := preload("res://ui/touch.gd").new()
 		touch.game = self
 		canvas.add_child(touch)
+		fingers = touch
+		pace = preload("res://game/pace.gd").new()
+		pace.game = self
+		add_child(pace)
 	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
@@ -451,6 +458,7 @@ func raise_world(id: String, told := Callable()) -> void:
 	if not greybox and not site.ground.is_empty(): ways.lay_out(load(site.navigation[0]))
 	_country = world.get("country")
 	if ui: settings.apply(get_viewport(), world)
+	if pace: pace.arrived()
 
 
 ## Started before Godot has imported everything, the game would show an empty
@@ -2262,7 +2270,7 @@ func _market_fight(after_fall := false) -> void:
 	if ring and _gauntlet: mode = "Market gauntlet"
 	if after_fall: return
 	elif ring: note(mode + "  ·  Endless  ·  %s  Fighting moves" % Controls.hint("help"))
-	else: note(mode + "  ·  " + ("Tap Again to restart" if Controls.touch else ("Press A to restart" if Controls.pad else "Press Enter to restart")))
+	else: note(mode + "  ·  " + ("Tap Restart" if Controls.touch else ("Press A to restart" if Controls.pad else "Press Enter to restart")))
 
 
 func _market_floor(nav_point: Vector3) -> Vector3:
@@ -2526,6 +2534,19 @@ func _play_key(e: InputEvent) -> void:
 		if reach.use.has("hold"): _using = {"tap": reach.use.act, "long": reach.use.hold[1], "time": 0.0}
 		elif not reach.use.is_empty(): _use(reach.use.act)
 	elif e.is_action_released("use") and not _using.is_empty(): _use(_using.tap)
+
+
+## Uses one thing that a finger points at. What refuses the key refuses this too,
+## but a finisher that waits for the key does not come instead.
+func use_this(act: Callable) -> void:
+	if page != "" or player.gone or wheel_up or glass_up > 0 or sparring or training.on(): return
+	var e := InputEventAction.new()
+	e.action = "use"
+	e.pressed = true
+	if yard.refuses(e) or bolts.lesson.input(e) or ford.refuses(e): return
+	if missions.capital and missions.capital.refuses(e): return
+	lessons.did("use")
+	_use(act)
 
 
 func _use(act: Callable) -> void:

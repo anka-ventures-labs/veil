@@ -1,5 +1,62 @@
 # Session log
 
+## 2027-01-01 — Touch controls for phones and tablets
+
+Branch `feat/phone-controls`. The owner asked whether the game plays well on a
+phone, and that it should on iPhone and Android alike. Four ideas come from the
+Mirasa tours: a stick for looking, tapping a thing to use it, sharpness that
+follows the speed of the phone, and sound with the ringer off on an iPhone.
+
+- `ui/touch.gd`: round buttons with pictures (`ui/touch_icons.gd`) about the right
+  thumb, one large one for Strike or Fire. A finger that holds a button and moves
+  turns the view, so one thumb aims and fires. Second Fire button at the left with
+  a gun, look stick, and a move stick that comes to the thumb. Aim help slows the
+  view across an enemy and moves the sights to one close by. Buttons can be moved,
+  sized and made transparent in Settings. Sizes follow the points of the screen,
+  so a tablet does not get larger reaches than a phone.
+- `game/player/reach.gd`'s `under`: a short tap on a thing in reach does what Use would.
+- `game/pace.gd`: lowers only the 3D picture, in steps, where it is slow, gives a
+  step back when fewer pixels do not help, and rises where there is room.
+- `tools/web/shell.html`: tells the game about the notch, plays with the iPhone's
+  ringer off, hides Android's bars and holds the picture sideways.
+- Menus, tracker and scope text stand clear of the notch and the buttons.
+
+Reviewed by Gemini Neon on `eba10bd` ("fix first", 13 findings of weight).
+Confirmed and fixed with a test each: Breath failed with Running on Run button
+only, and pushing the stick spent breath in the scope; a finger whose end the
+browser lost left actions stuck; a tap in a fight or a lesson set off the
+finisher; stale prompts; help through smoke and against the player's own thumb;
+sharpness that went up and down for ever on 60 and 120 Hz; full screen forced on
+whoever had left it; Done slid onto Reset. The buttons are now drawn only when
+they change, apart from the sticks. Its wording was taken over.
+Not done: the offers themselves still reach some ladders and horses through a
+wall, as they always did for the Use button. A tap now asks for a clear way.
+
+Played in a phone-sized Chrome with two simulated fingers. That showed rows of
+half a fingertip on the title, in practice and in the shops, and the side buttons
+over some of them. Now every list has rows of at least 40 points, the title and
+the practice rooms stand in columns, and only Back remains beside a list
+(`tests/game_touch.gd`, `_fingertips`). `cast32/build.py --stage` takes a cast
+of only the squad.
+
+Played again through the opening into the farmhouse: the line on the card of an
+Act ran off both sides and only OK answered. Cards, papers and the last pages now
+wrap and turn with a tap anywhere, and a long prompt moves clear of the buttons.
+
+Layout checked for seven screens from iPhone SE to iPad Pro. Pictures:
+`tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
+browser cannot vibrate, so that setting is hidden there.
+
+## 2027-01-01 — What of the speed work went back to Atum World (docs/give-back-speed)
+
+- Atum World pull request 142 holds it. An independent review there (Neon) found
+  faults in the general copy of `blend_bake.gd`. Each was looked for here: no mesh
+  of Veil joins materials that differ (19 meshes, 307 pairs, the private cast too),
+  none has compressed corners, and every path that frees a part thaws it first.
+  So nothing in the game changes.
+- Next: pin a commit of Atum World that has `people/passes.gd` and drop
+  `people/blend_bake.gd`, with pictures before and after.
+
 ## 2027-01-01 — The aim can be set again; the same picture on Metal (perf/ship)
 
 - GitHub's `sights` suite failed at 0bc99ff: `view.aim` had become a value that is

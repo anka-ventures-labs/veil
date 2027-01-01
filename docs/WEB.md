@@ -64,13 +64,28 @@ cd "$HOME/Veil-mobile-cast-browser"
 node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
 ```
 
-- Move with the left stick, push past the ring to sprint, and swipe the open
-  area to look. Tap Guard to counter or hold to block. Dodge also jumps outside combat.
-- Hold Wheel and drag to choose. Tools opens inventory shortcuts, map, equipment
-  and lessons. Tap a menu item to choose it or use the arrows and OK.
+- Move with the left stick, push past the ring to sprint. Look by swiping the
+  open area or hold the look stick to keep turning. A thumb that holds Fire, Aim
+  or any other fight button also turns the view when it moves.
+- Strike and Fire share the large button. With a gun there is a second Fire
+  button at the left. Tap Guard to counter or hold to block. Dodge reads Jump
+  outside a fight.
+- Tap a door, a chest or a person close by, or the prompt in the middle, to use
+  it. Hold Wheel and drag to choose. More opens inventory shortcuts, map,
+  equipment and lessons.
+- Settings starts with Touch: move the buttons, their size and transparency, look
+  speed, look stick, aim help, tap to use, vibration and automatic sharpness.
+  Vibration appears only where the browser offers it. Safari on iPhone does not.
 - Tap a cinematic to advance one line. Skip asks twice. Rotating to portrait
   pauses active gameplay. The overlay appears automatically for coarse touch
   pointers. Developers can also pass `-- --touch` to Godot.
+- On an iPhone, Share and Add to Home Screen opens the game without Safari's bars.
+  That copy keeps its own saves. Android hides its bars after the first tap.
+
+`window.veilScreen()` in the page reports the safe area and the size in points,
+from which `ui/touch.gd` derives the size of the buttons and keeps clear of a
+notch. `game/pace.gd` measures real frame times in play and multiplies the 3D
+scale by 0.6 to 1. `tests/touch_views.gd` draws every state for a phone and a tablet.
 
 Append `?fps=1` to the game URL to see the browser frame rate during play.
 For a reproducible layout check on a computer with desktop GPU textures, use

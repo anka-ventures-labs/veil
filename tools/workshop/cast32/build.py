@@ -229,7 +229,8 @@ def main():
     if sys.argv[1:2] == ['--stage']:
         target = Path(sys.argv[2]) / 'cast'
         target.mkdir(parents=True, exist_ok=True)
-        for path in verify(dest):
+        # Everybody, or the four of the squad where only they were made.
+        for path in verify(dest, () if holds(dest) else SQUAD):
             out = target / path.name
             if out.is_file() and sha(out.read_bytes()) == sha(path.read_bytes()):
                 continue
