@@ -409,12 +409,12 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
         if talk[-1]["p"] in ("T", "K", "D", "G"):
             # The t of "desert" comes after a gap, short and on its own.
             top, step = max(loud), HOP / RATE
-            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .08) / step))) if loud[k] > top - 34.]
+            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .08) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40.]
             off = max([off] + late)
     if talk[-1]["p"] in LABIAL and talk[-1]["a"] > off - .05:
         # The m of "home" dies away with the voice, and is shut before it is gone.
-        talk[-1]["a"], talk[-1]["b"] = off - .05, off
-        talk[-2]["b"] = min(talk[-2]["b"], off - .05)
+        talk[-1]["a"], talk[-1]["b"] = off - .06, off - .01
+        talk[-2]["b"] = min(talk[-2]["b"], off - .06)
     keys = _keys(row, loud, effort)
     # Shut before the first sound and after the last.
     lead_in = .07

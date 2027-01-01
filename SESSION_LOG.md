@@ -1,5 +1,11 @@
 # Session log
 
+## 2027-01-02 — Act II speaks (`feat/stage`)
+
+Merged `feat/stage-act2` and installed 19 of its lines; the palace clerk waits for the owner's choice of
+voice, the three lines Eli says alone in `end_only_door_receipt` are still to be recorded. Mouths end a little sooner on a
+last m and do not wait for a last t that cannot be heard. Checked: `voices` 210 held.
+
 ## 2027-01-02 — The reunion speaks (`feat/stage`)
 
 `reunion` has its ten recorded lines. The usual-route lines of Eli, Vega, Pike, Lan, Old Tian and
