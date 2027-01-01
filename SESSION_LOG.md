@@ -1,5 +1,16 @@
 # Session log
 
+## 2027-01-01 — A build that could never load on a phone (fix/phone-memory)
+
+A test build hung for good at the start. `shelf.js` reads the 1 MB pieces as text, and
+browsers take the first bytes FF FE, FE FF or EF BB BF for the mark of another encoding,
+whatever charset is asked for. Piece 171 of that build began with FF FE, came out half as
+long, and the engine stopped behind an alert. Whether a build is hit is chance, about one
+in a few hundred. `pack.mjs` now cuts such a pack a little shorter, so no piece begins
+that way. The builds that were on the owner's link do not have such a piece.
+
+Checked: `tools/web/test.mjs` with a pack made to be hit.
+
 ## 2027-01-01 — The game is called Ghost in the Twelfth Year of Zhao (fix/phone-memory)
 
 The owner found "Veil of the Mandate" odd and chose this name. "Ghost" stands large, the

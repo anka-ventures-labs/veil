@@ -9,6 +9,10 @@ import { brotliCompress, constants } from 'node:zlib'
 
 const CHUNK = (process.env.VEIL_WEB_MOBILE === '1' ? 1 : 16) * 1024 * 1024
 const CHUNK_WORKERS = 4
+// shelf.js reads a piece as text, the one way to read without waiting. Browsers
+// take these first bytes for the mark of another encoding, whatever they are told,
+// and the piece comes out wrong. No piece may begin with them.
+const marked = b => b[0] === 0xff && b[1] === 0xfe || b[0] === 0xfe && b[1] === 0xff || b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf
 const compressBrotli = promisify(brotliCompress)
 
 function brotliOptions(name, byteLength) {
@@ -90,15 +94,22 @@ export async function pack(source, page, lean = false) {
   let failure
   try {
     for (const volume of await volumes(file, size)) {
-      const pieces = manifest[volume.id] = []
-      for await (const buffer of blocks(file, volume, CHUNK)) {
-        const name = `${volume.id}.pck.${String(pieces.length).padStart(2, '0')}`
-        pieces.push([name, buffer.length])
-        // A write can fail while the next read is pending, before race() sees it.
-        const job = put(name, buffer).catch(error => { failure ??= error }).finally(() => pending.delete(job))
-        pending.add(job)
-        if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
-        if (failure) throw failure
+      for (let chunk = CHUNK; ; chunk -= 4096) {
+        const pieces = manifest[volume.id] = []
+        let again = false
+        for await (const buffer of blocks(file, volume, chunk)) {
+          if (again = marked(buffer)) break
+          const name = `${volume.id}.pck.${String(pieces.length).padStart(2, '0')}`
+          pieces.push([name, buffer.length])
+          // A write can fail while the next read is pending, before race() sees it.
+          const job = put(name, buffer).catch(error => { failure ??= error }).finally(() => pending.delete(job))
+          pending.add(job)
+          if (pending.size >= CHUNK_WORKERS) await Promise.race(pending)
+          if (failure) throw failure
+        }
+        // Cut the whole volume a little shorter. The same names are written again.
+        await Promise.all(pending)
+        if (!again) break
       }
     }
     await Promise.all(pending)

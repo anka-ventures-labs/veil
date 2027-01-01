@@ -4,6 +4,7 @@ import './measure.test.mjs'
 import './phone.test.mjs'
 import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { brotliDecompressSync } from 'node:zlib'
 import { join, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
@@ -159,6 +160,15 @@ try {
     writeFileSync(join(temp, 'index.' + suffix), suffix)
   const pieces = await pack(temp, packed, true)
   assert.deepEqual(pieces, [['index.pck.00', 16777216], ['index.pck.01', 17]])
+  // Where a piece would begin like a text in UTF-16, the pack is cut shorter: a
+  // phone would read that piece wrong and the game would never start.
+  const odd = Buffer.from(data)
+  odd.set([0xff, 0xfe], 16777216)
+  writeFileSync(join(temp, 'index.pck'), odd)
+  const cut = await pack(temp, join(temp, 'cut'), true)
+  assert.deepEqual(cut, [['index.pck.00', 16777216 - 4096], ['index.pck.01', 4096 + 17]])
+  assert.ok(Buffer.concat(cut.map(([name]) => brotliDecompressSync(readFileSync(join(temp, 'cut', name + '.br'))))).equals(odd))
+  writeFileSync(join(temp, 'index.pck'), data)
   const version = publish(packed, page, true)
   assert.equal(version, publish(packed, page, true))
   server.on('request', handler(page))
