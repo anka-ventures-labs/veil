@@ -21,8 +21,11 @@ func _begin() -> void:
 	root.add_child(game)
 	await seconds(.1)
 	for id: String in args:
-		if id == "world": continue
-		await fresh(10.)
+		if id.begins_with("land="): land = id.trim_prefix("land=")
+		if id == "world" or id.begins_with("land="): continue
+		var hour := id.get_slice(":", 1).to_float() if ":" in id else 10.
+		id = id.get_slice(":", 0)
+		await fresh(hour)
 		var c: Node = game.cinema
 		# Whoever the scenes before this one have introduced gets no second card.
 		for before: String in INTRODUCED:
@@ -33,7 +36,7 @@ func _begin() -> void:
 		await physics_frame
 		var from := Engine.get_process_frames()
 		var shot := -1
-		var set_: Node = c._prologue if c._prologue else c._call
+		var set_: Node = c._prologue if c._prologue else c._stage if c._stage else c._call
 		var marked := {}
 		while c.id == id:
 			if c._shot != shot:

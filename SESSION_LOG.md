@@ -1,5 +1,15 @@
 # Session log
 
+## 2027-01-02 — A stage for every big scene (`feat/stage`)
+
+The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
+mouths by the words, moments tied to words, eyes, faces, hands, lights, close pictures, lens, breath
+in the cold, the place giving way to a voice). A scene asks for it with `stage`; its own script is in
+`game/sets/staged/`. `reunion` is the first one. How to direct one: `docs/STAGE.md`.
+`tests/stage_bench.gd` with `tools/look.py` keeps a game open that draws a scene in about 25 s
+instead of two minutes; `tools/scene.py` takes one scene out of its file and puts it back.
+Checked: every picture of `reunion` looked at; suites `endings story first_light glyphs` started, see below.
+
 ## 2027-01-02 — Speakable scripts, Act Openings & Closes, and voice sheet (`feat/scene-script`)
 
 Brought the campaign's 12 big dramatic scenes, all four Act II–V openings, and all Act I–IV

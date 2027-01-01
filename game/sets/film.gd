@@ -68,6 +68,9 @@ var _cut := 0
 var _air_colour := Color.WHITE
 var _cinema
 var _reproj := true
+## What the shot changes of the two lights (see stage.gd, `light`), and how open the lens is.
+var over := {}
+var iris := 1.0
 var _last_focal := -1.0
 var _last_aperture := -1.0
 static var _soft_dot: GradientTexture2D
@@ -157,19 +160,20 @@ func _set_free(cinema) -> bool:
 
 ## The two lights the cast alone receives, in the colours of the scene.
 func light(key: OmniLight3D, rim: OmniLight3D, look: Vector3, amount: float) -> void:
-	var on := float(mood.key[1]) > 0.0 and amount > 0.0
+	var power: float = float(mood.key[1]) * float(over.get("power", 1.0))
+	var on := power > 0.0 and amount > 0.0
 	key.visible = on
 	rim.visible = on
 	if not on: return
-	var side: float = mood.side
+	var side: float = over.get("side", mood.side)
 	var right := _camera.global_basis.x
 	var back := right.cross(Vector3.UP).normalized()
-	key.light_color = Color(mood.key[0])
-	rim.light_color = Color(mood.rim[0])
-	key.global_position = look + Vector3.UP * 1.15 + back * 2.3 + right * 2.9 * side
+	key.light_color = Color(over.get("colour", mood.key[0]))
+	rim.light_color = Color(over.get("edge", mood.rim[0]))
+	key.global_position = look + Vector3.UP * float(over.get("high", 1.15)) + back * 2.3 + right * 2.9 * side
 	rim.global_position = look + Vector3.UP * 1.9 - back * 3.6 - right * 2.0 * side
-	key.light_energy = float(mood.key[1]) * amount
-	rim.light_energy = float(mood.rim[1]) * 0.6 * amount
+	key.light_energy = power * amount
+	rim.light_energy = float(mood.rim[1]) * float(over.get("rim", 1.0)) * 0.6 * amount
 
 
 ## A hard cut starts a new picture: nothing of the fog of the last is kept.
@@ -218,15 +222,15 @@ func look(point: Vector3, dt: float) -> void:
 	if not material: return
 	var d := _camera.global_position.distance_to(point)
 	# An open lens close to a face, stopped down as the picture widens.
-	var iris := lerpf(0.92, 0.10, smoothstep(1.6, 11.0, d)) * float(mood.get("iris", 1.0))
-	iris = clampf(iris * clampf(36.0 / _camera.fov, 0.6, 1.25), 0.0, 1.0)
+	var open := lerpf(0.92, 0.10, smoothstep(1.6, 11.0, d)) * float(mood.get("iris", 1.0)) * iris
+	open = clampf(open * clampf(36.0 / _camera.fov, 0.6, 1.25), 0.0, 1.0)
 	var focal := maxf(0.2, d - 0.06)
 	if absf(focal - _last_focal) > 0.0005:
 		_last_focal = focal
 		material.set_shader_parameter("focal", focal)
-	if absf(iris - _last_aperture) > 0.0005:
-		_last_aperture = iris
-		material.set_shader_parameter("aperture", iris)
+	if absf(open - _last_aperture) > 0.0005:
+		_last_aperture = open
+		material.set_shader_parameter("aperture", open)
 	material.set_shader_parameter("clock", _clock)
 
 
