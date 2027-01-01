@@ -127,6 +127,8 @@ func _hold(tag: String, p: Node3D, b: Basis, where: Vector3, turn: float) -> voi
 	contact[tag + "L"] = Hands.lay(p, "L", on - up * .012 - far * .045 - b.x * .012, -up, (far + b.x * .30).normalized(), Hands.flat(under, -up), .45, b * Vector3(-.5, -.95, .1), memo(tag))
 	var rest_ := under + up * (.011 + .055 * lift)
 	_paper.global_transform = Transform3D(Basis(b.x, up, -far).orthonormalized().rotated(far, turn * PI), rest_ + far * .020)
-	# The fingers of the other hand on the corner next to him.
+	# The fingers of the other hand on the corner next to him. Alone he has it there only to turn the sheet.
+	var w := 1.0 if _cast.has("vega") else smoothstep(.02, .25, turn) * (1.0 - smoothstep(.80, .98, turn))
+	if w <= 0.0: return
 	var edge := rest_ + b.x * (.070 - .02 * lift) - far * .065
-	contact[tag + "R"] = Hands.lay(p, "R", edge + b.x * .070 - far * .030 + up * .016, (up + b.x * .20).normalized(), (far * .55 - b.x).normalized(), Hands.flat(rest_ + up * .005, up), .5, b * Vector3(.75, -.7, .1), memo(tag + "r"))
+	contact[tag + "R"] = Hands.lay(p, "R", edge + b.x * .070 - far * .030 + up * .016, (up + b.x * .20).normalized(), (far * .55 - b.x).normalized(), Hands.flat(rest_ + up * .005, up), .5, b * Vector3(.75, -.7, .1), memo(tag + "r"), w)

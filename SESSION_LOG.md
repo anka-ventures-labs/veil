@@ -14,6 +14,8 @@ Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only
   oil lamp; the packet with nine red stitches, the receipt with the border seal, and its back. Eli
   walks out into the evening past Vega, or past the lamp when he is alone. A small oval covers the
   bare crown of Vega's hair in the one picture from behind (a fault of her model).
+  Fixed after the last look: a glance tied to "powder", which is no word of the line
+  ("powder-maker" is), and a torn right hand beside the receipt when he is alone.
 - `hall.gd`, `hall_writing.gd`: one blade of daylight down a dark hall; the clerk lays the realm's
   offices down as name tablets; the stamp is heard on his face and seen as the mark it left; his
   finger is on the army's pay while the doors close under the card of Act III.
