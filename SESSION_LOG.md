@@ -31,7 +31,8 @@
   shows the signature only, without Eli's sleeve.
 - **The sun on the river** was a hard upright bar with a square halo. For these two scenes the river
   has its own water (`staged/pier_water.gd`): the mirror of the sun is a soft path broken by ripples.
-  `end()` gives the river its own shader back. Checked on sheets from the picture bench; lengths as before.
+  `end()` gives the river its own shader back. The grey world of the tests has
+  no river, and the script leaves it alone there. Checked on sheets from the picture bench; lengths as before.
 - For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
   plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
   `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).

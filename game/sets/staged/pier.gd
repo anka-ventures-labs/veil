@@ -79,8 +79,10 @@ func begin() -> void:
 
 ## The sun's path on the river for this scene only: `end` gives the river back.
 func _evening() -> void:
-	var water: ShaderMaterial = game.world.ground.water
-	if water == null: return
+	# The grey world of the tests has no river.
+	var ground: Variant = game.world.get("ground")
+	if ground == null or ground.water == null: return
+	var water: ShaderMaterial = ground.water
 	_still = water.shader
 	var evening := Shader.new()
 	evening.code = Evening.CODE
