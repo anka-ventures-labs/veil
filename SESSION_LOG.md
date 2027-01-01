@@ -10,7 +10,7 @@
 - **The open gate** (`end_act_4_gate`; `staged/palace_gate.gd`). Begins behind the leaves, in the
   dark, as they are drawn open from inside; ends in the same passage, looking the other way: nobody
   dares to cross the line, and one old man walks alone toward the throne hall. The papers sink in
-  Eli's hands while the guard speaks.
+  Eli's hands while the guard speaks. The leaves are the place's own (`game.doors`) and are put back.
 - **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
   clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
   the sand of the first night runs into his palm. Then the boat, from behind their shoulders up and
