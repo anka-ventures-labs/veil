@@ -137,7 +137,7 @@ func thing(name_: String) -> Vector3:
 func _with() -> String:
 	match beat:
 		"ghost": return "lan"
-		"stitches": return "sack" if t > when("right") - .55 else "tian"
+		"stitches": return "sack" if t >= when("right") + .1 else "tian"
 		"debt", "kill", "answer", "trail": return "tian"
 		"carts", "side": return "folded"
 		"stubborn", "guards": return "folded" if t < when("side") + .55 else ""

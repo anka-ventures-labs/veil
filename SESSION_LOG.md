@@ -19,7 +19,17 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
 - `end_thunder_spared/_dead/_fought/_paid/_left` and `end_thunder` (`end_thunder.gd`): one evening for all.
   Fen's lantern comes across the yard, Lan holds the order up before the lantern of the house and it
   glows through, and the lantern goes away again. In `_left` Tian rubs his twisted arm. Alone, Eli reads it himself.
-- Checked: every shot of every scene looked at on the bench, hands close up; suites: see the next entry here.
+- The full `endings` suite first failed on all nine endings. Nine shots that open on
+  a hand or a paper had the face as their camera and the close view as a cut, which
+  the suite reads as a camera in a face: the close view is now the shot's own camera
+  and the face a cut after it. Two cameras stood too near to Eli (ford "ghost",
+  evening "dawn") and were moved aside.
+- From the hand close-ups: the order no longer jumps to the sack before the cut, and
+  Eli takes the bundle from the side, without a wrung wrist.
+- `tests/game_act1_ends.gd` is the same check on these nine scenes alone
+  (`veil-views --test act1_ends`).
+- Checked: every shot looked at on the bench; `hands` close-ups on no_tracks, the
+  ford (alive), the road and the evening (left). `act1_ends` 1 held, 0 did not.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

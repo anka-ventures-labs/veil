@@ -122,7 +122,7 @@ func _hold(p: Node3D, side: String, mid: Vector3, out: Vector3, up: Vector3, far
 	_order.stand(mid, out, up)
 	var o: Basis = _order.global_basis
 	var on := mid + o.x * far * s - o.y * .070
-	contact[side] = Hands.lay(p, side, on - o.z * .020, -o.z, -o.x * s * .62 + o.y * .75, Hands.flat(on - o.z * .008, -o.z), .14, Vector3(-.55 * s, -.85, -.15), memo(p.name))
+	contact[side] = Hands.lay(p, side, on - o.z * .027, -o.z, -o.x * s * .62 + o.y * .75, Hands.flat(on - o.z * .012, -o.z), .05, Vector3(-.55 * s, -.85, -.15), memo(p.name))
 	Hands._thumb(p, side, .75)
 
 
@@ -130,7 +130,7 @@ func _second(p: Node3D, side: String) -> void:
 	var s := 1.0 if side == "R" else -1.0
 	var o: Basis = _order.global_basis
 	var on := _order.global_position + o.x * .084 * s - o.y * .055
-	contact[side + "2"] = Hands.lay(p, side, on - o.z * .020, -o.z, -o.x * s * .62 + o.y * .75, Hands.flat(on - o.z * .008, -o.z), .14, Vector3(-.55 * s, -.85, -.15), memo(p.name))
+	contact[side + "2"] = Hands.lay(p, side, on - o.z * .027, -o.z, -o.x * s * .62 + o.y * .75, Hands.flat(on - o.z * .012, -o.z), .05, Vector3(-.55 * s, -.85, -.15), memo(p.name))
 	Hands._thumb(p, side, .75)
 
 

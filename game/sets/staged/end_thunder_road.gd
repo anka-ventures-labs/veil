@@ -110,8 +110,9 @@ func _given() -> float:
 func tick(dt: float) -> void:
 	_bundle.visible = beat != "act_two"
 	_lamps[1][1] = 3.6 if close_up == "tie" else 1.7
-	_fill.visible = close_up in ["give", "sleeve", "tie", "post"]
-	_fill.position = Vector3(1.5, 1.55, 2.5) if close_up == "give" else Vector3(-.9, 1.5, 1.0) if close_up == "sleeve" else Vector3(POST.x + 1.5, _post.position.y + 1.7, POST.y + 1.0) if close_up == "post" else Vector3(-.5, 1.5, .8)
+	var hand := beat == "coat" and close_up == ""
+	_fill.visible = hand or close_up in ["give", "tie", "post"]
+	_fill.position = Vector3(1.5, 1.55, 2.5) if close_up == "give" else Vector3(-.9, 1.5, 1.0) if hand else Vector3(POST.x + 1.5, _post.position.y + 1.7, POST.y + 1.0) if close_up == "post" else Vector3(-.5, 1.5, .8)
 	if beat == "gate" or beat == "bundle" and _given() < 1.0: return
 	# It hangs from his hand, and swings as he goes.
 	var h := Hands.palm(person("me"), "R")
@@ -172,8 +173,10 @@ func _eli(p: Node3D, b: Basis) -> void:
 	if beat == "bundle":
 		if w > .0:
 			var k_ := smoothstep(0.0, .8, w)
-			var mid := _bundle.global_position + Vector3.DOWN * .225
-			if w < 1.0: contact["take"] = Hands.lay(p, "L", mid + b * Vector3(-.02, 0, -.03), Vector3.DOWN, b * Vector3(.35, 0, -1), Hands.flat(mid + Vector3.UP * .008, Vector3.DOWN), .5, Vector3(.5, -.8, -.2), memo("me"), k_)
+			# From below and from the side: a palm turned right up would wring the wrist.
+			var out := (Vector3.DOWN * .75 - b.x).normalized()
+			var mid := _bundle.global_position + Vector3.DOWN * .175 - b.x * .095
+			if w < 1.0: contact["take"] = Hands.lay(p, "L", mid + out * .012, out, b * Vector3(.3, .1, -1), Hands.flat(mid, out), .5, Vector3(.5, -.8, -.2), memo("me"), k_)
 		if w >= 1.0: _carry(p, b, smoothstep(when("don't") - .1, when("don't") + .6, t))
 		Hands.ease(p, "L")
 	elif beat != "gate":
