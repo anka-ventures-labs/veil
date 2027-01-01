@@ -24,8 +24,12 @@ Found while watching the finished films picture by picture:
 - `people/v25/headwear.gd`: Vega's own hair goes on over the top of her head; bare skin showed at the back
   of the crown when she turned away.
 - `pike_solo_last`: the last sound of "started" is a little louder, so that the mouth closes with the voice.
-- `game/cinema.gd`: a directed scene that lacks one of its people is told without its script (the test that
-  plays one on purpose found errors there).
+- `game/cinema.gd`: a directed scene that lacks one of its people is over as soon as it is played, and what it
+  leads to happens all the same (the test that plays one on purpose found errors there).
+- `game/sets/lips.gd`: where an m runs into an f ("some foreign") the jaw gives for the f only once the lips
+  have closed. On the faces that are in this repository it gave too soon and the m stayed open; the squad's
+  private faces hide that, so GitHub's checks found it and the Acer's did not. Play the voice suites without
+  `people/v32/installed.json` to see what GitHub sees.
 
 Checked by drawing each changed shot again with `tools/look.py` and looking at it.
 

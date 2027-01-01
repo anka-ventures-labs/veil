@@ -159,6 +159,11 @@ func _all_there(row: Dictionary) -> bool:
 
 func play(name_: String) -> void:
 	id = name_
+	# Its script and its cameras count on everybody in it. fits() sees to that; should one be gone all the same,
+	# there is nothing to watch and the story goes on.
+	if book[id].has("stage") and not _all_there(book[id]):
+		finish()
+		return
 	game.beacon.hide()
 	game.scenes.hush()
 	game.traces.refresh(id)
@@ -190,8 +195,7 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
-	# Its script counts on everybody in it. fits() sees to that; should one be gone all the same, it is told plainly.
-	elif row.has("stage") and _all_there(row):
+	elif row.has("stage"):
 		_stage = (Stage if row.stage is bool else load("res://game/sets/staged/%s.gd" % row.stage)).new()
 		add_child(_stage)
 	elif Mime.fits(row):

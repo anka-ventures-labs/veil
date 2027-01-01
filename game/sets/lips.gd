@@ -77,14 +77,16 @@ static func shape(p: Node3D, open: float, round_: float, wide: float, press: flo
 	var m := fit(p)
 	# From an ee to an oo the corners travel, and the rest goes with them.
 	var corners := wide * (1. - round_) - 1.35 * round_
+	# For an f the jaw gives a little, but not before the lips are done with the m in front of it.
+	var give := tuck * (1. - clampf(press, 0., 1.))
 	if p._v25_face:
-		var gap := .62 * open + .07 * tuck
+		var gap := .62 * open + .07 * give
 		p._bones.set_bone_pose_rotation(p._id.MJaw, Quaternion(Vector3.RIGHT, float(m.mesh.get_meta("hinge", .119)) * gap))
 		m.set_blend_shape_value(2, gap)
 		m.set_blend_shape_value(3, smile * (1. - minf(gap, 1.) * .57) * (1. - .6 * round_))
 		m.set_blend_shape_value(4, round_)
 	else:
-		p._bones.set_bone_pose_rotation(p._id.MJaw, Quaternion(Vector3.RIGHT, .112 * open + .022 * tuck))
+		p._bones.set_bone_pose_rotation(p._id.MJaw, Quaternion(Vector3.RIGHT, .112 * open + .022 * give))
 		if m == null: return
 		m.set_blend_shape_value(m.get_blend_shape_count() - 4, round_)
 	var n := m.get_blend_shape_count()
@@ -116,8 +118,8 @@ static func gap(p: Node3D) -> float:
 static func shut(p: Node3D) -> float:
 	var m := face(p)
 	var n := m.get_blend_shape_count()
-	var tuck := m.get_blend_shape_value(n - 1)
-	var open := gap(p) - tuck * (.07 / .62 if p._v25_face else .022 / .112)
+	var give := m.get_blend_shape_value(n - 1) * (1. - clampf(m.get_blend_shape_value(n - 2), 0., 1.))
+	var open := gap(p) - give * (.07 / .62 if p._v25_face else .022 / .112)
 	var o := (.6 * m.get_blend_shape_value(4) if p._v25_face else 1.9 * m.get_blend_shape_value(n - 4)) * minf(open * 5., 1.)
 	return (m.get_blend_shape_value(n - 2) + o) / (1. + o)
 
