@@ -24,7 +24,8 @@ func add_way(pts: PackedVector3Array) -> void:
 
 func _routes() -> Array[PackedVector3Array]:
 	if not ways.is_empty(): return ways
-	return [way] if way.size() >= 4 else []
+	if way.size() >= 4: return [way]
+	return ways
 
 
 func traffic(me: Vector3) -> void:

@@ -14,7 +14,35 @@ const _TEA_COL := Color("e5be6b")
 const _INN_COL := Color("9fd0e8")
 const _FOOD_COL := Color("e6a063")
 
+const _HIDE_COL := Color("8fe0c2")
+const _CIRCLE_SEGS := 16
+
 static var _guard_cone := PackedVector2Array([Vector2(0, 0), Vector2(-9, -20), Vector2(9, -20)])
+static var _circle_unit := PackedVector2Array()
+static var _batch_v := PackedVector2Array()
+static var _batch_c := PackedColorArray()
+static var _batch_i := PackedInt32Array()
+
+
+static func _ensure_circle() -> void:
+	if not _circle_unit.is_empty(): return
+	_circle_unit.resize(_CIRCLE_SEGS)
+	for i in _CIRCLE_SEGS:
+		var a := TAU * float(i) / float(_CIRCLE_SEGS)
+		_circle_unit[i] = Vector2(cos(a), sin(a))
+
+
+static func _push_circle(at: Vector2, r: float, col: Color) -> void:
+	var base := _batch_v.size()
+	_batch_v.append(at)
+	_batch_c.append(col)
+	for i in _CIRCLE_SEGS:
+		_batch_v.append(at + _circle_unit[i] * r)
+		_batch_c.append(col)
+	for i in _CIRCLE_SEGS:
+		_batch_i.append(base)
+		_batch_i.append(base + 1 + i)
+		_batch_i.append(base + 1 + ((i + 1) % _CIRCLE_SEGS))
 
 var _houses: Array[Dictionary] = []
 var _house_grid: Dictionary[int, Array] = {}
@@ -276,7 +304,26 @@ func _see_guards(me: Vector3) -> void:
 
 
 func _draw_streets() -> void:
-	for a: Array in _areas: _streets.draw_rect(a[0], a[1])
+	const ORDER := [0, 1, 2, 0, 2, 3]
+	if not _areas.is_empty():
+		var av := PackedVector2Array()
+		var ac := PackedColorArray()
+		var ai := PackedInt32Array()
+		av.resize(4 * _areas.size())
+		ac.resize(av.size())
+		ai.resize(6 * _areas.size())
+		for i in _areas.size():
+			var a: Array = _areas[i]
+			var r: Rect2 = a[0]
+			var col: Color = a[1]
+			var base := i * 4
+			av[base] = r.position
+			av[base + 1] = Vector2(r.end.x, r.position.y)
+			av[base + 2] = r.end
+			av[base + 3] = Vector2(r.position.x, r.end.y)
+			for j in 4: ac[base + j] = col
+			for j in 6: ai[i * 6 + j] = base + ORDER[j]
+		RenderingServer.canvas_item_add_triangle_array(_streets.get_canvas_item(), ai, av, ac)
 	for r: PackedVector2Array in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
 	# Each footprint is a convex quad. Submit its two triangles together
 	# with the rest of the neighbourhood, in the original draw order.
@@ -287,7 +334,6 @@ func _draw_streets() -> void:
 	vertices.resize(4 * _close.size())
 	colors.resize(vertices.size())
 	indices.resize(6 * _close.size())
-	const ORDER := [0, 1, 2, 0, 2, 3]
 	for i in _close.size():
 		var h: Dictionary = _close[i]
 		var base := i * 4
@@ -317,16 +363,33 @@ func _draw() -> void:
 		draw_polyline(_route_pts, GOLD, 3.4 * inv_scale)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	var guard_bounds := Rect2(Vector2(-24., -24.), size + Vector2(48., 48.))
+	_ensure_circle()
+	_batch_v.clear()
+	_batch_c.clear()
+	_batch_i.clear()
 	for g: Variant in _guards:
 		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
 		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
 		if not guard_bounds.has_point(q): continue
 		var hue := RED if g.mind == g.Mind.HUNT else (GOLD if g.meter > 0.3 else _GUARD_CALM_COL)
-		draw_set_transform(q, p.yaw - g.rotation.y)
-		draw_colored_polygon(_guard_cone, Color(hue, 0.22))
-		draw_set_transform(Vector2.ZERO)
-		draw_circle(q, 4.2, INK)
-		draw_circle(q, 3.2, hue)
+		var ang: float = p.yaw - g.rotation.y
+		var ca := cos(ang)
+		var sa := sin(ang)
+		var cone_col := Color(hue, 0.22)
+		var base := _batch_v.size()
+		_batch_v.append(q)
+		_batch_v.append(q + Vector2(-9.0 * ca + 20.0 * sa, -9.0 * sa - 20.0 * ca))
+		_batch_v.append(q + Vector2(9.0 * ca + 20.0 * sa, 9.0 * sa - 20.0 * ca))
+		_batch_c.append(cone_col)
+		_batch_c.append(cone_col)
+		_batch_c.append(cone_col)
+		_batch_i.append(base)
+		_batch_i.append(base + 1)
+		_batch_i.append(base + 2)
+		_push_circle(q, 4.2, INK)
+		_push_circle(q, 3.2, hue)
+	if not _batch_i.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _batch_i, _batch_v, _batch_c)
 	var rect_6 := Rect2(6.0, 6.0, size.x - 12.0, size.y - 12.0)
 	var chests_rows: Array = game.chests.rows
 	var chests_n := chests_rows.size()
@@ -349,10 +412,29 @@ func _draw() -> void:
 	var wanted: bool = game.watch.heat().level > 0
 	var hide_r := 5.2 if wanted else 3.4
 	var rect_5 := Rect2(5.0, 5.0, size.x - 10.0, size.y - 10.0)
+	if _hide_unit.is_empty():
+		_hide_unit.resize(13)
+		_hide_lid.resize(13)
+		for i in 13: _hide_unit[i] = Vector2(-1.0, -0.05).rotated(PI * i / 12.0)
+	_batch_v.clear()
+	_batch_c.clear()
+	_batch_i.clear()
 	for pt: Vector2 in _near_hides:
 		if pt.distance_squared_to(me) > 8100.0: continue
 		var h: Vector2 = turn * pt
-		if rect_5.has_point(h): hideaway(h, hide_r)
+		if not rect_5.has_point(h): continue
+		_push_circle(h, hide_r + 1.8, INK)
+		var lbase := _batch_v.size()
+		for i in 13:
+			_batch_v.append(h + _hide_unit[i] * hide_r)
+			_batch_c.append(_HIDE_COL)
+		for i in range(1, 12):
+			_batch_i.append(lbase)
+			_batch_i.append(lbase + i)
+			_batch_i.append(lbase + i + 1)
+		_push_circle(Vector2(h.x, h.y + hide_r * 0.48), hide_r * 0.34, _HIDE_COL)
+	if not _batch_i.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _batch_i, _batch_v, _batch_c)
 	# Stables that he knows, and his own horse, at the rim if it is far.
 	var rect_8 := Rect2(8.0, 8.0, size.x - 16.0, size.y - 16.0)
 	for y: Dictionary in game.riding.stables():

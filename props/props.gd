@@ -26,6 +26,13 @@ static func table() -> Dictionary:
 static func has(name: String) -> bool:
 	return table().has(name)
 
+## False when a prop belongs to a deferred Web pack that is not mounted yet.
+static func available(name: String) -> bool:
+	var row: Dictionary = table().get(name, {})
+	if row.is_empty(): return false
+	var file: String = row.get("mesh", name)
+	return ResourceLoader.exists(FOLDER + file + ".res")
+
 static func names(kind := "") -> PackedStringArray:
 	var out := PackedStringArray()
 	for name: String in table():
@@ -44,6 +51,18 @@ static func make(name: String) -> Node3D:
 	var out := MeshInstance3D.new()
 	out.name = name
 	out.mesh = mesh(name)
+	# On GLES the instance uniform buffer overflows before the first street
+	# is drawn. Only loose props need a second material, shared across copies.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		for i in out.mesh.get_surface_count():
+			var source := out.mesh.surface_get_material(i) as ShaderMaterial
+			if source.shader == preload("res://props/glass.gdshader"): continue
+			var key: String = "loose:" + _materials.find_key(source)
+			if not _materials.has(key):
+				var loose := source.duplicate() as ShaderMaterial
+				loose.set_shader_parameter("street", 0.0)
+				_keep(key, loose)
+			out.set_surface_override_material(i, _materials[key])
 	if row.has("light"):
 		var at: Array = row.light
 		var spot := Marker3D.new()
@@ -120,8 +139,9 @@ static func keep(names_: Dictionary) -> void:
 		if not names_.has(k): _solids.erase(k)
 	const SHARED := {"surface": true, "flag": true, "lit:ember": true, "print": true}
 	for k: String in _materials.keys():
-		if SHARED.has(k) or k.begins_with("res://"): continue
-		var base := k.trim_prefix("lit:").trim_prefix("out:").trim_suffix(":pane")
+		var key := k.trim_prefix("loose:")
+		if SHARED.has(key) or key.begins_with("res://"): continue
+		var base := key.trim_prefix("lit:").trim_prefix("out:").trim_suffix(":pane")
 		if not names_.has(base): _materials.erase(k)
 
 
@@ -136,7 +156,7 @@ static func surface_material() -> ShaderMaterial:
 ## How brightly the lit lanterns and braziers burn, 0 to 1.
 static func burn(level: float) -> void:
 	for key: String in _materials:
-		if key.begins_with("lit:"):
+		if key.trim_prefix("loose:").begins_with("lit:"):
 			var full: float = _materials[key].get_meta("full")
 			_materials[key].set_shader_parameter("lit", full * level)
 
@@ -152,6 +172,8 @@ static func scanned(path: String) -> ShaderMaterial:
 	if _materials.has(path): return _materials[path]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://props/prop.gdshader")
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		m.set_shader_parameter("street", 0.0)
 	m.set_shader_parameter("albedo_map", load(path + "_albedo.webp"))
 	m.set_shader_parameter("relief_map", load(path + "_relief.webp"))
 	m.set_meta("full", 0.0)

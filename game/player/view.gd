@@ -13,8 +13,20 @@ var game: Node3D
 var sway := Vector2.ZERO
 ## What a blast or a blow does to the head.
 var body := Jolt.new()
-## What the middle of the view rests on.
-var aim: Dictionary = {}
+## What the middle of the view rests on (computed lazily once per physics frame).
+var _aim_frame := -1
+var _aim_cache: Dictionary = {}
+var aim: Dictionary:
+	get:
+		var f := Engine.get_physics_frames()
+		if _aim_frame != f and is_inside_tree() and game != null:
+			_aim_frame = f
+			var from := global_position
+			_aim_cache = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
+		return _aim_cache
+	set(hit):
+		_aim_cache = hit
+		_aim_frame = Engine.get_physics_frames()
 var _boom := Boom.new()
 var _time := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()
@@ -483,8 +495,7 @@ func tick(dt: float) -> void:
 	_part_props(p)
 	_night_fill(p, null, dt)
 	p.person.visible = _third and _boom.length > 0.7 and not p.hidden and game.glass_up == 0
-	var from := global_position
-	aim = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
+	_aim_frame = -1
 
 
 ## Keep the first committed attack in view before the defence prompt

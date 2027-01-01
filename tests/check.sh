@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 mkdir -p .godot
 home="$(mktemp -d "${TMPDIR:-/tmp}/veil-test.XXXXXX")"
 trap 'rm -r "$home"' EXIT INT TERM
-suites="${*:-place country body arms watch ghost social story campaign guide fight flow practice touch brawls revision street places regard hours acts act3 act4 endings breakin riding saves craft slice budget}"
+suites="${*:-place country body arms watch ghost social story campaign guide fight flow practice touch brawls revision street places regard hours acts act3 act4 endings breakin riding saves craft slice budget glyphs}"
 bad=0
 for suite in $suites; do
 	case "$suite" in

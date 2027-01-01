@@ -74,6 +74,7 @@ var _drawn_cover := -1.0
 var _drawn_haze := -1.0
 var _last_night_param := -1.0
 var _last_wet_param := -1.0
+static var _sky_textures: Array[Resource] = []
 
 
 func setup() -> void:
@@ -83,8 +84,13 @@ func setup() -> void:
 		var value: Variant = climate.light[key]
 		air[key] = Color(value) if value is String else ((air[key] as Dictionary).merged(value, true) if value is Dictionary else value)
 	rig.setup(air)
-	rig.set_clouds(load("res://art/sky/low.webp"), load("res://art/sky/high.webp"))
-	rig.set_overcast(load("res://art/sky/overcast.webp"), Vector3(0.5, 0.01538, 0.6268))
+	var low: Resource = load("res://art/sky/low.webp")
+	var high: Resource = load("res://art/sky/high.webp")
+	var overcast: Resource = load("res://art/sky/overcast.webp")
+	if _sky_textures.is_empty() and OS.has_feature("web"):
+		_sky_textures.assign([low, high, overcast])
+	rig.set_clouds(low, high)
+	rig.set_overcast(overcast, Vector3(0.5, 0.01538, 0.6268))
 	environment = rig.environment
 	if environment.sky:
 		environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL

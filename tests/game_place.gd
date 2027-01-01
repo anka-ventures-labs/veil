@@ -24,6 +24,7 @@ func way(w: Node3D, a: Vector3, b: Vector3) -> float:
 	return path[-1].distance_to(b)
 
 func run() -> void:
+	_web_shadows()
 	var script: GDScript = load("res://world/world.gd" if OS.get_cmdline_user_args().has("world") else "res://tests/greybox.gd")
 	if script == null or not script.can_instantiate():
 		quit(1)
@@ -56,3 +57,17 @@ func run() -> void:
 	check(w.light_at(Vector3(-100, 1, 125)) < 0.25, "dark at night")
 	check(w.district(Vector3(0, 0, -100)) == "Jade Palace", "district")
 	quit(1 if failures else 0)
+
+
+func _web_shadows() -> void:
+	var dressing := preload("res://world/dressing.gd").new()
+	var visuals: Array[GeometryInstance3D] = []
+	dressing._run("cabinet", [Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3.RIGHT * 4)])
+	dressing.add_static_batches(visuals)
+	var single := visuals.size() == 1 and dressing.get_child_count() == 2
+	for level in [0, 3, 1]:
+		dressing.set_quality(level)
+		single = single and visuals[0].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF \
+			and dressing.get_child(1).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	check(single, "Changing quality keeps one complete shadow batch independent of camera culling")
+	dressing.free()

@@ -10,7 +10,12 @@ window.veilOcclusion = {
     const stride = 4 * width
     const top = new Float64Array(stride * ranges.length)
     const bottom = new Float64Array(top.length)
-    const hidden = new Uint8Array(bounds.length / 6)
+    const count = bounds.length / 6
+    const hidden = new Uint8Array(count)
+    // Per-box occlusion cache for the current (x, y, z): 0=unknown, 1=open, 2=occluded.
+    // The 4-face cube horizon depends only on camera position, not rotation.
+    const occState = new Uint8Array(count)
+    let hasGrid = false, lastX = NaN, lastY = NaN, lastZ = NaN
 
     // Use the centre cross-section of an oriented box, never its enclosing
     // AABB. Each wall straddles eye height, so their vertical spans overlap.
@@ -27,6 +32,7 @@ window.veilOcclusion = {
           if (top[j] < hi) top[j] = hi
           if (bottom[j] > lo) bottom[j] = lo
         }
+        break
       }
     }
 
@@ -55,20 +61,27 @@ window.veilOcclusion = {
         const clip = active && planes ? JSON.parse(planes) : null
         const changes = []
         if (active) {
-          top.fill(0)
-          bottom.fill(0)
-          for (let i = 0; i < walls.length; i += 6) {
-            const low = walls[i + 1] - y, high = walls[i + 4] - y
-            if (low >= 0 || high <= 0) continue
-            const dx = walls[i] - x, dz = walls[i + 2] - z
-            wall(dz > 0 ? 0 : 1, dx, Math.abs(dz), walls[i + 3], low, high)
-            wall(dx > 0 ? 2 : 3, dz, Math.abs(dx), walls[i + 5], low, high)
+          if (!hasGrid || x !== lastX || y !== lastY || z !== lastZ) {
+            hasGrid = true
+            lastX = x; lastY = y; lastZ = z
+            occState.fill(0)
+            top.fill(0)
+            bottom.fill(0)
+            for (let i = 0; i < walls.length; i += 6) {
+              const low = walls[i + 1] - y, high = walls[i + 4] - y
+              if (low >= 0 || high <= 0) continue
+              const dx = walls[i] - x, dz = walls[i + 2] - z
+              wall(dz > 0 ? 0 : 1, dx, Math.abs(dz), walls[i + 3], low, high)
+              wall(dx > 0 ? 2 : 3, dz, Math.abs(dx), walls[i + 5], low, high)
+            }
+            // Each more distant tier includes every wall in front of it.
+            for (let j = stride; j < top.length; j++) {
+              if (top[j] < top[j - stride]) top[j] = top[j - stride]
+              if (bottom[j] > bottom[j - stride]) bottom[j] = bottom[j - stride]
+            }
           }
         }
         for (let i = 0, j = 0; i < bounds.length; i += 6, j++) {
-          const x0 = bounds[i] - x, x1 = bounds[i + 3] - x
-          const z0 = bounds[i + 2] - z, z1 = bounds[i + 5] - z
-          const low = bounds[i + 1] - y, high = bounds[i + 4] - y
           let outside = false
           if (clip) {
             for (let p = 0; p < clip.length; p += 4) {
@@ -81,10 +94,21 @@ window.veilOcclusion = {
               }
             }
           }
-          const hide = outside || active && covered(0, x0, x1, z0, z1, low, high)
-            && covered(1, x0, x1, -z1, -z0, low, high)
-            && covered(2, z0, z1, x0, x1, low, high)
-            && covered(3, z0, z1, -x1, -x0, low, high)
+          let hide = outside
+          if (!hide && active) {
+            let occ = occState[j]
+            if (occ === 0) {
+              const x0 = bounds[i] - x, x1 = bounds[i + 3] - x
+              const z0 = bounds[i + 2] - z, z1 = bounds[i + 5] - z
+              const low = bounds[i + 1] - y, high = bounds[i + 4] - y
+              occ = (covered(0, x0, x1, z0, z1, low, high)
+                && covered(1, x0, x1, -z1, -z0, low, high)
+                && covered(2, z0, z1, x0, x1, low, high)
+                && covered(3, z0, z1, -x1, -x0, low, high)) ? 2 : 1
+              occState[j] = occ
+            }
+            hide = occ === 2
+          }
           if (hidden[j] !== Number(hide)) {
             hidden[j] = Number(hide)
             changes.push(hide ? -(j + 1) : j + 1)

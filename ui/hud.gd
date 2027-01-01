@@ -749,8 +749,8 @@ func _weapon_hint(f: Node) -> String:
 	if game.in_hand() != game._weapon_room:
 		return "%s   Choose %s" % [Controls.hint("wheel"), game._weapon_room]
 	match game._weapon_room:
-		"knife": return "%s  →  %s    Short elbow" % [light, heavy]
-		"sword": return "%s  ×2  →  %s    Two swords" % [light, heavy]
+		"knife": return "%s  then  %s    Short elbow" % [light, heavy]
+		"sword": return "%s  ×2  then  %s    Two swords" % [light, heavy]
 		"spear": return "%s   Thrust far, shaft up close" % light
 	return ""
 

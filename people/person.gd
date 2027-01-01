@@ -21,6 +21,7 @@ extends Node3D
 ## that keep pace with the ground, and heads, eyes and lids that live.
 
 const Stock := preload("res://people/stock.gd")
+const BlendBake := preload("res://people/blend_bake.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
@@ -117,6 +118,8 @@ static var _cam_zoomed: bool = false
 static var _cam_turn_id: int = 1
 static var _cam_mark_pos: Vector3 = Vector3(1e9, 1e9, 1e9)
 static var _cam_mark_fwd: Vector3 = Vector3.FORWARD
+## Squared distance beyond which off-screen NPC rigs hide to skip GPU skinning.
+static var cull_rig_d2: float = 18225.0
 var _on_screen := false
 var _off_cam_id: int = -1
 var _cam_d2 := 0.0
@@ -220,6 +223,10 @@ var _sheath: MeshInstance3D
 var _grips := {}
 var _limp := false
 var _still := false
+var _frozen_parts := {}
+var _freeze_queue: Array[MeshInstance3D] = []
+var _freeze_posed := false
+var _freeze_wait := 0
 var _id := {}
 var _paused_process := false
 var _is_male := true
@@ -272,14 +279,14 @@ var _b_links: PackedInt32Array = PackedInt32Array()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
-		if _paused_process and is_inside_tree() and is_visible_in_tree() and (not _still or _act_left > 0.0 or _tumble != null):
+		if _paused_process and is_inside_tree() and is_visible_in_tree() and (not _still or not _freeze_queue.is_empty() or _act_left > 0.0 or _tumble != null):
 			_paused_process = false
 			_on_screen = false
 			set_process(true)
 
 
 func _wake() -> void:
-	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or _act_left > 0.0 or _tumble != null):
+	if _paused_process and (not is_inside_tree() or is_visible_in_tree() or not _freeze_queue.is_empty() or _act_left > 0.0 or _tumble != null):
 		_paused_process = false
 		set_process(true)
 
@@ -303,6 +310,7 @@ func move(velocity: Vector3, crouched := false) -> void:
 
 ## `quick` times as fast as it was recorded.
 func act(name_: String, quick := 1.0, travel := 0.0, turn := 0.0) -> float:
+	if not _frozen_parts.is_empty() or not _freeze_queue.is_empty(): _thaw_dead()
 	_chosen_held = ""
 	if _flow and not dead and _flow.owns(name_):
 		# V25 owns its pose and clock, including recovery. The old whole-body
@@ -513,6 +521,7 @@ func raise(how: String) -> void:
 ## him over it, one from the "side" turns him. `much`: 1 is a good punch.
 func reel(way: Vector3, much: float, where := "head", side := 1.0) -> void:
 	if dead or not is_inside_tree(): return
+	if not _frozen_parts.is_empty() or not _freeze_queue.is_empty(): _thaw_dead()
 	if _flow:
 		_flow.recoil(way, much, where != "body", side)
 		return
@@ -600,6 +609,8 @@ func look_at_point(point) -> void:
 ## the point `where`, with the speed he had. See tumble.gd.
 func tumble(push: Vector3, where: Vector3, speed := Vector3.ZERO) -> void:
 	if dead or not is_inside_tree(): return
+	_rig.show()
+	_thaw_dead()
 	interrupt_strike()
 	dead = true
 	_act = ""
@@ -628,6 +639,7 @@ func _tumbling(dt: float) -> void:
 		_place()
 		_tumble = null
 		_still = true
+		_begin_freeze_dead()
 		return
 	_tumble.pose(_bones, _world())
 	if _flow: _flow.fall_frame(dt, _tumble.time)
@@ -638,6 +650,8 @@ func _tumbling(dt: float) -> void:
 ## `push` points the way the blow goes, world space.
 func fall(push: Vector3) -> void:
 	if dead: return
+	_rig.show()
+	_thaw_dead()
 	interrupt_strike()
 	dead = true
 	_act = ""
@@ -716,6 +730,8 @@ func lying() -> PackedVector3Array:
 ## On: over the shoulder of whoever stands at the point the game carries them
 ## from. Off: laid down where the person's origin is.
 func limp(on := true) -> void:
+	_rig.show()
+	_thaw_dead()
 	dead = true
 	_tumble = null
 	_limp = on
@@ -884,14 +900,21 @@ var _cast_pair: Array = []
 var _cast_skin: Skin
 var _run_library := ""
 
+static func _performer_mesh(source: ArrayMesh, face: bool) -> ArrayMesh:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return source
+	return BlendBake.merge_surfaces(source, face)
+
+
 func apply_cast(pair: Array) -> void:
 	if pair.is_empty() or pair[0].get_meta("actor") != cast_key or pair[0].get_meta("sex") != _me.sex: return
+	_thaw_dead()
 	if cast_mesh: remove_cast()
 	if _near.is_empty(): _build_near()
 	for style: String in _look_.gear:
 		if not style.begins_with("gear_f_") or style in ["gear_f_scarf", "gear_f_cap", "gear_f_winged"]: continue
 		for m in _near:
-			if m.mesh == Stock.mesh(style) or m.mesh == Stock.strands(_look_.head, _look_.gear):
+			var orig: Mesh = m.get_meta("base_mesh", m.mesh)
+			if orig == Stock.mesh(style) or orig == Stock.strands(_look_.head, _look_.gear):
 				_crown[m] = m.mesh
 				m.mesh = preload("res://people/v25/headwear.gd").crown(m.mesh, style, cast_key == Cast32.SQUAD.vega)
 	_cast_pair = pair
@@ -906,8 +929,8 @@ func apply_cast(pair: Array) -> void:
 	if not _cast_skin:
 		_cast_skin = _flow.body.skin if _flow else preload("res://people/v25/anatomy.gd").new(self).skin
 	var coat := _near[0]
-	var body := _put(cast_mesh, null)
-	_v25_face = _put(pair[1], null)
+	var body := _put(_performer_mesh(cast_mesh, false), null)
+	_v25_face = _put(_performer_mesh(pair[1], true), null)
 	_cast_parts.assign([body, _v25_face])
 	for part in _cast_parts:
 		part.skin = _cast_skin
@@ -933,6 +956,7 @@ func apply_cast(pair: Array) -> void:
 
 func remove_cast() -> void:
 	if not cast_mesh: return
+	_thaw_dead()
 	for part in _cast_parts:
 		_near.erase(part)
 		part.hide()
@@ -987,6 +1011,7 @@ func prepare_combat() -> void:
 
 func fit_market_actor(id: String, hat: String) -> void:
 	assert(_me.sex == "m")
+	_thaw_dead()
 	if cast_mesh: remove_cast()
 	if _carry == null: _carry = Carry25.new()
 	_level = 0
@@ -1072,6 +1097,7 @@ static func _face_material(source: ShaderMaterial, share: bool) -> ShaderMateria
 
 func _clear_near() -> void:
 	if _near.is_empty(): return
+	_thaw_dead()
 	_base_parts.clear()
 	for m in _near: m.queue_free()
 	_near.clear()
@@ -1096,9 +1122,9 @@ func _build_near() -> void:
 			_near[-1].visibility_range_begin = STRANDS
 			_near[-1].visibility_range_end = BEARDS
 	if _v25_body:
-		_near.append(_put(_v25_body, null))
+		_near.append(_put(_performer_mesh(_v25_body, false), null))
 		_near[-1].skin = _flow.body.skin
-		_v25_face = _put(_v25_head, null)
+		_v25_face = _put(_performer_mesh(_v25_head, true), null)
 		_v25_face.skin = _flow.body.skin
 		_flow.body.mat = _face_material(_v25_head.surface_get_material(0), OS.has_feature("web"))
 		_v25_face.set_surface_override_material(0, _flow.body.mat)
@@ -1125,6 +1151,7 @@ func _build_near() -> void:
 		_near.append(_put(Stock.strands(_look_.head, _look_.gear), Stock.hair))
 		_near[-1].visibility_range_end = STRANDS
 		_near.append(_part("head_" + _look_.head, Stock.skin(_look_.head)))
+		_near[-1].set_meta("head", true)
 		_base_parts.append(_near[-1])
 		if _look_.hands:
 			_near.append(_part("hands_" + _me.sex, Stock.skin("hands_" + _me.sex)))
@@ -1133,6 +1160,7 @@ func _build_near() -> void:
 
 
 func _put_on() -> void:
+	_thaw_dead()
 	var restore := _cast_pair
 	if cast_mesh: remove_cast()
 	_clear_near()
@@ -1158,42 +1186,52 @@ func _show_nape() -> void:
 		socket.bone_name = "Head"
 		_nape = MeshInstance3D.new()
 		var actor: String = (cast_mesh if cast_mesh else _v25_body).get_meta("actor")
-		_nape.mesh = preload("res://people/v25/headwear.gd").nape(_v25_face.mesh, local, Cast32.HAIR.get(actor, []), _me.sex == "m")
+		var source: ArrayMesh = _cast_pair[1] if cast_mesh else _v25_head
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(source, local, Cast32.HAIR.get(actor, []), _me.sex == "m")
 		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		socket.add_child(_nape)
 	_nape.layers = _v25_face.layers
 	_nape.show()
 
 
+static var _scalp_meshes := {}
+static var _scalp_mat: ShaderMaterial
+
+
 ## The strands alone leave bare skin at the crown. Lay a dark copy of
 ## the scalp just over his own, in the frame of the Head bone.
 func _scalp() -> MeshInstance3D:
-	var skin: Skin = _flow.body.skin
-	var local := Transform3D()
-	for i in skin.get_bind_count():
-		if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
-	var a := _v25_head.surface_get_arrays(0)
-	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for i in points.size():
-		normals[i] = (local.basis * normals[i]).normalized()
-		points[i] = local * points[i] + normals[i] * .0012
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var index := PackedInt32Array()
-	var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for i in range(0, tris.size(), 3):
-		if maxf(points[tris[i]].y, maxf(points[tris[i + 1]].y, points[tris[i + 2]].y)) < .03: continue
-		for k in 3: index.append(tris[i + k])
-	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh: ArrayMesh = _scalp_meshes.get(_v25_head)
+	if mesh == null:
+		var skin: Skin = _flow.body.skin
+		var local := Transform3D()
+		for i in skin.get_bind_count():
+			if skin.get_bind_bone(i) == _id.Head: local = skin.get_bind_pose(i); break
+		var a := _v25_head.surface_get_arrays(0)
+		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in points.size():
+			normals[i] = (local.basis * normals[i]).normalized()
+			points[i] = local * points[i] + normals[i] * .0012
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		var index := PackedInt32Array()
+		var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, tris.size(), 3):
+			if maxf(points[tris[i]].y, maxf(points[tris[i + 1]].y, points[tris[i + 2]].y)) < .03: continue
+			for k in 3: index.append(tris[i + k])
+		arrays[Mesh.ARRAY_INDEX] = index
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_scalp_meshes[_v25_head] = mesh
+	if _scalp_mat == null:
+		_scalp_mat = ShaderMaterial.new()
+		_scalp_mat.shader = preload("res://people/v32/scalp.gdshader")
 	var cap := MeshInstance3D.new()
-	cap.mesh = ArrayMesh.new()
-	cap.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var dye := ShaderMaterial.new()
-	dye.shader = preload("res://people/v32/scalp.gdshader")
-	cap.material_override = dye
+	cap.mesh = mesh
+	cap.material_override = _scalp_mat
 	cap.layers = _v25_face.layers
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return cap
@@ -1214,17 +1252,22 @@ func _frame() -> void:
 	_bones.set_bone_pose_position(_b_head, neck.origin)
 
 
-## Sets the shapes a mesh has to this one's figure or face. A performer's own
-## body fills the clothes as they were cut, so there they are not drawn in.
+## Bakes the constant figure or face shape weights once into a shared 0-blend-shape
+## mesh so neither WebGL 2 nor Forward+ re-blends static shapes every frame.
 func _shape(m: MeshInstance3D) -> void:
-	var shapes := m.mesh as ArrayMesh
-	if shapes == null: return
+	var base: ArrayMesh = m.get_meta("base_mesh", m.mesh) as ArrayMesh
+	if base == null or base.get_blend_shape_count() == 0: return
+	var bake := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if bake and not m.has_meta("base_mesh"): m.set_meta("base_mesh", base)
 	var figure: Dictionary = Stock.FIGURES[_me.figure]
-	for i in shapes.get_blend_shape_count():
-		var part := String(shapes.get_blend_shape_name(i))
+	var weights := {}
+	for i in base.get_blend_shape_count():
+		var part := String(base.get_blend_shape_name(i))
 		var share: float = _me.face.get(part, 0.0) if part in ["jaw", "long", "nose", "lips"] else figure.get(part, 0.0)
 		if cast_mesh and part in figure: share = maxf(share, 0.0) if part != "waist" else minf(share, 0.0)
-		m.set_blend_shape_value(i, share)
+		if not bake: m.set_blend_shape_value(i, share)
+		elif absf(share) >= 0.0001: weights[part] = share
+	if bake: m.mesh = BlendBake.bake(base, weights)
 
 
 func _part(item: String, material: Material) -> MeshInstance3D:
@@ -1241,7 +1284,12 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 	m.skeleton = NodePath("..")
 	m.skin = Stock.skin_res(_me.sex)
 	if not material: return m
-	if not _v25_body: _shape(m)
+	if _v25_body:
+		if RenderingServer.get_current_rendering_method() == "gl_compatibility" and mesh is ArrayMesh and (mesh as ArrayMesh).get_blend_shape_count() > 0:
+			m.set_meta("base_mesh", mesh)
+			m.mesh = BlendBake.bake(mesh as ArrayMesh, {})
+	else:
+		_shape(m)
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
 	return m
@@ -1270,6 +1318,8 @@ func _tone() -> Color:
 
 
 func _show_level() -> void:
+	var refreeze := dead and _still and not _limp and (not _frozen_parts.is_empty() or not _freeze_queue.is_empty())
+	if refreeze: _thaw_dead()
 	if _level == 0:
 		if _near.is_empty(): _build_near()
 		for m in _near: m.visible = not cast_mesh or not _base_parts.has(m)
@@ -1297,6 +1347,7 @@ func _show_level() -> void:
 		_far_mesh_key = key
 		_far.mesh = Stock.joined(items, far_lvl, _me.figure if not _v25_body else "")
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if refreeze: _begin_freeze_dead()
 
 
 # ------------------------------------------------------------------------- props
@@ -1393,6 +1444,7 @@ func yield_weapon(out: Vector3, sound: Callable) -> void:
 
 ## Somebody has taken his weapon off him, from the ground or out of the scabbard.
 func bereft() -> void:
+	# Search removes a separate prop. The resting pose and skin stay intact.
 	if is_instance_valid(dropped): dropped.queue_free()
 	dropped = null
 	_shed = true
@@ -1744,6 +1796,9 @@ func _process(delta: float) -> void:
 	if _still or not visible or not is_visible_in_tree():
 		if _release: _strike_time = -1.0
 		_owed = 0.0
+		if _still and dead and not _limp and not _freeze_queue.is_empty() and visible and is_visible_in_tree():
+			_step_freeze_dead()
+			return
 		if _act_left <= 0.0 and not _release:
 			_paused_process = true
 			set_process(false)
@@ -1751,6 +1806,7 @@ func _process(delta: float) -> void:
 	# Player, active combat, strikes, cutscenes, and riding run at full 60 Hz.
 	var hot: bool = role == "player" or _in_combat or (_flow != null and _flow.active(self)) or _strike_time >= 0.0 or not _from_pose.is_empty() or _catch_left > 0.0 or perform.is_valid() or seat.is_valid()
 	if hot:
+		if not _rig.visible: _rig.visible = true
 		_off_cam_id = -1
 		_cam_d2 = 0.0
 		_advance(minf(_owed, 0.5))
@@ -1758,6 +1814,7 @@ func _process(delta: float) -> void:
 		return
 	if is_inside_tree(): _refresh_cam(self)
 	if _cam_ref == null:
+		if not _rig.visible: _rig.visible = true
 		_cam_d2 = 0.0
 		var step_no_cam: int = 1 if (_act_left > 0.0 or not _over.is_empty()) else EVERY[_level]
 		if _count % step_no_cam != 0: return
@@ -1768,7 +1825,7 @@ func _process(delta: float) -> void:
 	# Fast-path: stationary distant NPCs already known off-screen skip transform & frustum math
 	# until the camera moves/rotates or the NPC starts moving.
 	# Recheck stationary actors after a teleport, a resize or a change of lens.
-	if _off_cam_id == _cam_turn_id and idle_now and not dead and _count % 12 != 0:
+	if _off_cam_id == _cam_turn_id and _rig.visible and idle_now and not dead and _count % 12 != 0:
 		if _owed > 0.25: _owed = 0.25
 		return
 	var pos: Vector3 = global_position
@@ -1778,6 +1835,7 @@ func _process(delta: float) -> void:
 	var d2: float = tx * tx + ty * ty + tz * tz
 	_cam_d2 = d2
 	if dead:
+		if not _rig.visible: _rig.visible = true
 		var dstep: int = 1 if d2 < 400.0 else 4
 		if _count % dstep != 0: return
 		_advance(minf(_owed, 0.5))
@@ -1796,8 +1854,10 @@ func _process(delta: float) -> void:
 					shown = true
 	if not shown:
 		_on_screen = false
-		# Freeze distant off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
-		if d2 > 400.0:
+		var hide_rig: bool = not _cam_zoomed and d2 > cull_rig_d2
+		if _rig.visible == hide_rig: _rig.visible = not hide_rig
+		# Freeze distant or hidden off-screen calm/acting NPCs completely; close off-screen runs at 3 Hz.
+		if d2 > 400.0 or hide_rig:
 			if idle_now: _off_cam_id = _cam_turn_id
 			if _owed > 0.25: _owed = 0.25
 			return
@@ -1806,6 +1866,7 @@ func _process(delta: float) -> void:
 		_advance(minf(_owed, 0.5))
 		_owed = 0.0
 		return
+	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
 	var step: int
 	if not _on_screen:
@@ -1888,10 +1949,12 @@ func _advance(dt: float) -> void:
 	if not _over.is_empty(): _overlay(dt)
 	if _raised != "" or _up > 0.0 or (_crouched and _prop == "crossbow"): _hands_up(dt)
 	if _v25_body: Grip25.oppose(_bones, _v25_grips)
+	var settled_now := false
 	if dead:
 		if not _limp and not _player.is_playing() or _limp and _time > 1e9:
 			_still = true
 			if not _limp: _laid()
+			settled_now = true
 	if _level == 0 or dead or _turned != 0.0 or _notice > 0.0 or _look != null or _v25_face != null: _live(dt)
 	if perform.is_valid(): perform.call(dt)
 	if not dead and (_reel != Vector3.ZERO or _reel_v != Vector3.ZERO or _whip != Vector3.ZERO or _whip_v != Vector3.ZERO): _swayed(dt)
@@ -1900,6 +1963,8 @@ func _advance(dt: float) -> void:
 	if _grounded: _adjust_contact()
 	_show_prop()
 	_place()
+	if settled_now and not _limp:
+		_begin_freeze_dead()
 
 
 # Going sideways or back: the hips turn toward the way, the chest stays.
@@ -2013,7 +2078,7 @@ func _live(dt: float) -> void:
 		_bones.set_bone_pose_rotation(_b_spine, back * _bones.get_bone_pose_rotation(_b_spine))
 		_bones.set_bone_pose_rotation(_b_spine1, back * _bones.get_bone_pose_rotation(_b_spine1))
 		_bones.set_bone_pose_rotation(_b_spine2, back * _bones.get_bone_pose_rotation(_b_spine2))
-	if _v25_face:
+	if _v25_face and _v25_face.get_blend_shape_count() > 1:
 		var effort: float = .0 if dead else (.72 if _act != "" else .23)
 		effort = minf(1., effort + _whip_v.length() * .09)
 		_v25_effort = lerpf(_v25_effort, effort, 1. - exp(-16. * dt))
@@ -2098,13 +2163,86 @@ func _live(dt: float) -> void:
 	elif _clip == "hit" or _clip == "startle" or _clip == "grabbed": open = 0.12
 	_jaw = lerpf(_jaw, open, 1.0 - exp(-22.0 * dt))
 	_bones.set_bone_pose_rotation(_b_mjaw, Quaternion(Vector3.RIGHT, _jaw))
-	if _v25_face and not _in_combat:
+	if _v25_face and not _in_combat and _v25_face.get_blend_shape_count() > 2:
 		_v25_face.set_blend_shape_value(2, minf(_jaw * 3.6, .61))
+
+
+func _begin_freeze_dead() -> void:
+	if not dead or not _still or _limp or _tumble != null: return
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return
+	_freeze_dead_face()
+	_freeze_queue.clear()
+	_freeze_posed = false
+	_freeze_wait = 0
+	for m: MeshInstance3D in _near:
+		if m != null and is_instance_valid(m) and m.visible and m.mesh is ArrayMesh and m.skin != null and not _frozen_parts.has(m):
+			_freeze_queue.append(m)
+	if _far != null and is_instance_valid(_far) and _far.visible and _far.mesh is ArrayMesh and _far.skin != null and not _frozen_parts.has(_far):
+		_freeze_queue.append(_far)
+	if not _freeze_queue.is_empty():
+		_wake()
+
+
+func _step_freeze_dead() -> void:
+	if not _freeze_posed:
+		_bones.force_update_all_bone_transforms()
+		_freeze_posed = true
+		# A newly restored SkinReference may have a valid RID but zero
+		# uploaded bones until Skeleton3D runs its deferred update.
+		return
+	while not _freeze_queue.is_empty():
+		var m: MeshInstance3D = _freeze_queue[0]
+		if m == null or not is_instance_valid(m) or _frozen_parts.has(m) or m.skin == null:
+			_freeze_queue.pop_front()
+			continue
+		var sr := m.get_skin_reference()
+		if sr == null or not sr.get_skeleton().is_valid():
+			_freeze_wait += 1
+			if _freeze_wait >= 4:
+				_freeze_queue.clear()
+			return
+		_freeze_queue.pop_front()
+		var rec := BlendBake.freeze_mesh(m)
+		if not rec.is_empty():
+			_frozen_parts[m] = rec
+		return
+
+
+func _thaw_dead() -> void:
+	_freeze_queue.clear()
+	_freeze_posed = false
+	if not _frozen_parts.is_empty():
+		for m in _frozen_parts:
+			BlendBake.thaw_mesh(m, _frozen_parts[m])
+		_frozen_parts.clear()
+	if _v25_face != null and is_instance_valid(_v25_face) and _v25_face.has_meta("live_face"):
+		var live: Dictionary = _v25_face.get_meta("live_face")
+		var ovr := _v25_face.get_surface_override_material(0)
+		_v25_face.mesh = live.mesh
+		for i in _v25_face.get_blend_shape_count():
+			_v25_face.set_blend_shape_value(i, live.weights.get(String(live.mesh.get_blend_shape_name(i)), 0.0))
+		if ovr != null: _v25_face.set_surface_override_material(0, ovr)
+		_v25_face.remove_meta("live_face")
+
+
+func _freeze_dead_face() -> void:
+	if _v25_face == null or not dead: return
+	var m := _v25_face.mesh as ArrayMesh
+	if m == null or m.get_blend_shape_count() == 0: return
+	var weights := {}
+	for i in m.get_blend_shape_count():
+		var w := _v25_face.get_blend_shape_value(i)
+		if w != 0.0:
+			weights[String(m.get_blend_shape_name(i))] = w
+	var ovr := _v25_face.get_surface_override_material(0)
+	_v25_face.set_meta("live_face", {"mesh": m, "weights": weights})
+	_v25_face.mesh = BlendBake.bake(m, weights)
+	if ovr != null: _v25_face.set_surface_override_material(0, ovr)
 
 
 # 0 open, 1 shut. The lids slide over the ball of the eye.
 func _lids(shut: float, squeeze: float) -> void:
-	if _v25_face: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
+	if _v25_face and _v25_face.get_blend_shape_count() > 0: _v25_face.set_blend_shape_value(0, clampf(shut, 0., 1.))
 	var q_top := Quaternion(Vector3.RIGHT, 0.66 * shut)
 	var q_bot := Quaternion(Vector3.RIGHT, -0.10 * maxf(shut, 0.0) - 0.04 * squeeze)
 	_bones.set_bone_pose_rotation(_b_r_blink_top, q_top)

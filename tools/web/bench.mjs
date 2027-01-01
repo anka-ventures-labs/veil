@@ -2,7 +2,7 @@
 // Usage:
 //   node tools/web/bench.mjs [URL | --page DIR] [--runs 1] [--calm-sec 10] [--combat-sec 0]
 //     [--width 1280] [--height 720] [--boot-timeout 180] [--headless] [--json]
-//     [--chrome PATH] [--cdp URL] [--snippet] [--practice] [--touch] [--capture DIR] [--profile --json]
+//     [--chrome PATH] [--cdp URL] [--snippet] [--practice | --campaign] [--touch] [--capture DIR] [--profile --json]
 import { createServer } from 'node:http'
 import { handler } from './serve.mjs'
 import { installProfiler } from './profile.mjs'
@@ -114,6 +114,7 @@ export function formatReport(report) {
     )
   }
   if (report.calm) fmtFrames(report.calm.location ?? 'Calm', report.calm)
+  for (const id of ['opening', 'farm', 'map']) if (report[id]) fmtFrames(id, report[id])
   if (report.practiceEntryMs != null) lines.push(`  Practice entry: ${report.practiceEntryMs}ms`)
   if (report.combat) fmtFrames(report.practiceEntryMs == null ? 'Manual' : 'Combat', report.combat)
   if (report.steadyCombat) fmtFrames('After 3s', report.steadyCombat)
@@ -234,6 +235,34 @@ async function evaluate(cdp, expression) {
   return res.result?.value
 }
 
+async function memoryUsage(cdp) {
+  const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage')
+  return {
+    jsHeapBytes: usedSize, backingBytes: backingStorageSize,
+    ...await evaluate(cdp, `({
+      wasmBytes: window.veilTrace.wasmBytes(),
+      resourceTransferBytes: performance.getEntriesByType('resource').reduce((n, r) => n + r.transferSize, 0)
+    })`)
+  }
+}
+
+async function threadMs(cdp) {
+  const { metrics } = await cdp.send('Performance.getMetrics')
+  return metrics.find(m => m.name === 'ThreadTime')?.value * 1000
+}
+
+async function sampleFrames(cdp, seconds, profile) {
+  const start = profile ? await threadMs(cdp) : null
+  const sample = await evaluate(cdp, frameSamplerScript(seconds * 1000))
+  if (profile) {
+    const elapsed = await threadMs(cdp) - start
+    if (Number.isFinite(elapsed) && sample.deltas.length)
+      sample.profile.mainThreadMsPerFrame = elapsed / sample.deltas.length
+    sample.profile.memory = await memoryUsage(cdp)
+  }
+  return sample
+}
+
 async function measureBoot(cdp, url, timeoutMs, errors) {
   errors.length = 0
   const t0 = performance.now()
@@ -286,7 +315,7 @@ function parseArgs(argv) {
     page: opt('--page', null),
     url: positional || 'http://127.0.0.1:8766/',
     runs: Number(opt('--runs', 1)),
-    calmSec: Number(opt('--calm-sec', flag('--practice') ? 0 : 10)),
+    calmSec: Number(opt('--calm-sec', flag('--practice') || flag('--campaign') ? 0 : 10)),
     combatSec: Number(opt('--combat-sec', flag('--practice') ? 12 : 0)),
     combatDelay: Number(opt('--combat-delay', 0)),
     width: Number(opt('--width', 1280)),
@@ -296,6 +325,7 @@ function parseArgs(argv) {
     cdp: opt('--cdp', null),
     profile: flag('--profile'),
     practice: flag('--practice'),
+    campaign: flag('--campaign'),
     touch: flag('--touch'),
     capture: opt('--capture', null),
     headless: flag('--headless'),
@@ -353,6 +383,8 @@ async function main() {
   if (opts.profile && (!opts.json || opts.cdp)) throw Error('--profile requires --json and a fresh profile')
   if (opts.touch && opts.cdp) throw Error('--touch requires a fresh profile')
   if (opts.practice && opts.cdp) throw Error('--practice requires a fresh profile')
+  if (opts.campaign && (opts.cdp || opts.practice || opts.calmSec || opts.combatSec))
+    throw Error('--campaign runs its own samples and requires a fresh profile')
   if (opts.capture) mkdirSync(opts.capture, { recursive: true })
   const key = async (key, windowsVirtualKeyCode, code = key) => {
     for (const type of ['keyDown', 'keyUp'])
@@ -392,10 +424,13 @@ async function main() {
     cdp.on('Log.entryAdded', ({entry}) => {
       if (entry.level === 'error' || /WebGL: INVALID|GL_INVALID/.test(entry.text)) errors.push(entry.text)
     })
-    if (opts.profile) await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${installProfiler})()` })
-    if (opts.practice) {
+    if (opts.profile) {
+      await cdp.send('Performance.enable', { timeDomain: 'threadTicks' })
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${installProfiler})()` })
+    }
+    if (opts.practice || opts.campaign) {
       await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
-      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${meter})()` })
+      if (opts.practice) await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${meter})()` })
     }
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: opts.width,
@@ -423,12 +458,53 @@ async function main() {
     }
 
     report.coldBoot = await measureBoot(cdp, opts.url, opts.bootTimeout * 1000, errors)
+    if (opts.profile) report.coldBoot.memory = await memoryUsage(cdp)
     for (let i = 0; i < opts.runs; i++) {
       await cdp.send('Page.navigate', { url: 'about:blank' })
       await new Promise(resolve => setTimeout(resolve, 250))
       report.warmBoots.push(await measureBoot(cdp, opts.url, opts.bootTimeout * 1000, errors))
+      if (opts.profile) report.warmBoots.at(-1).memory = await memoryUsage(cdp)
     }
 
+    if (opts.campaign) {
+      const frames = count => evaluate(cdp, `new Promise(resolve => {
+        let left = ${count}
+        requestAnimationFrame(function next() {
+          if (--left > 0) requestAnimationFrame(next)
+          else resolve(true)
+        })
+      })`)
+      const sampleScene = async (name, seconds) => {
+        const sample = await sampleFrames(cdp, seconds, opts.profile)
+        report[name] = computeFrameStats(sample.deltas, sample.mem ?? {})
+        if (opts.profile) report[name + 'Profile'] = sample.profile
+        await capture(name)
+      }
+      await capture('title')
+      await key('Enter', 13)
+      await capture('level')
+      await key('Enter', 13)
+      const deadline = performance.now() + opts.bootTimeout * 1000
+      while (await evaluate(cdp, '!!document.querySelector("#wait")')) {
+        if (performance.now() > deadline) throw Error('Campaign pack download timed out')
+        await new Promise(resolve => setTimeout(resolve, 250))
+      }
+      await frames(6)
+      await capture('film-entry')
+      await sampleScene('opening', 12)
+      for (const scene of ['found', 'wake', 'act']) {
+        await key('Escape', 27)
+        await key('Escape', 27)
+        await frames(16)
+        await capture(scene)
+      }
+      await key('Enter', 13)
+      await frames(24)
+      await sampleScene('farm', 10)
+      await key('m', 77, 'KeyM')
+      await frames(8)
+      await sampleScene('map', 4)
+    }
     if (opts.practice) {
       await capture('title')
       await key('ArrowDown', 40)
@@ -441,7 +517,7 @@ async function main() {
       await capture('entry')
     }
     if (opts.calmSec > 0) {
-      const sample = await evaluate(cdp, frameSamplerScript(opts.calmSec * 1000))
+      const sample = await sampleFrames(cdp, opts.calmSec, opts.profile)
       if (opts.profile) report.calmProfile = sample.profile
       report.calm = computeFrameStats(sample.deltas, {
         location: opts.practice ? 'Practice idle' : 'Title',
@@ -454,7 +530,7 @@ async function main() {
         await new Promise(resolve => setTimeout(resolve, opts.combatDelay * 1000))
       }
       if (opts.practice) await evaluate(cdp, 'window.peakRms = 0')
-      const sampling = evaluate(cdp, frameSamplerScript(opts.combatSec * 1000))
+      const sampling = sampleFrames(cdp, opts.combatSec, opts.profile)
       if (opts.practice) {
         await evaluate(cdp, 'new Promise(r => requestAnimationFrame(() => r(true)))')
         for (let i = 0; i < Math.ceil(opts.combatSec / 2); i++) {

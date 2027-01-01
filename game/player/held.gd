@@ -20,6 +20,7 @@ var hands: Node3D
 var _glass := CanvasLayer.new()
 var _id := ""
 var _worn := ""
+var _dressed := false
 
 
 ## The one there is, or a new one.
@@ -39,12 +40,18 @@ func _init() -> void:
 	add_child(_glass)
 	hands = Hands.new()
 	add_child(hands)
-	hands.wear(ARMS)
 	hands.hide()
+
+
+func _ensure_hands() -> void:
+	if _dressed: return
+	_dressed = true
+	hands.wear(ARMS)
 
 
 func thing(id: String, row: Dictionary, sheet: Dictionary) -> Dictionary:
 	if things.has(id): return things[id]
+	_ensure_hands()
 	var model: Node3D = (load(row.model) as PackedScene).instantiate()
 	add_child(model)
 	var bipod := model.find_child("Bipod", true, false) as Node3D

@@ -58,6 +58,12 @@ var _web_blocks: JavaScriptObject
 var _web_visuals: Array[GeometryInstance3D] = []
 var _web_clip := ""
 var _web_eye := Vector3.INF
+var _web_xform := Transform3D()
+var _web_fov := -1.0
+var _web_projection := Projection()
+var _web_active := false
+var _web_has_cam := false
+var _terrain_start := 0
 var _web_runs := {}
 var _web_owner := PackedInt32Array()
 var _web_slot := PackedInt32Array()
@@ -129,12 +135,15 @@ func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> voi
 			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
 
 
-# The city and dressing share local coordinates and one visibility mask.
-func prepare_web(dressing: Node3D) -> void:
+# The city, dressing and country share local coordinates and one visibility mask.
+func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
 	if _web_sections.is_empty(): return
 	var api := JavaScriptBridge.get_interface("veilOcclusion")
 	if not api: return
 	dressing.add_static_batches(_web_visuals)
+	_terrain_start = _web_visuals.size()
+	if country != null and country.has_method("add_static_batches"):
+		country.add_static_batches(_web_visuals)
 	var bounds := PackedFloat32Array()
 	for id in _web_visuals.size():
 		var node := _web_visuals[id]
@@ -157,7 +166,7 @@ func prepare_web(dressing: Node3D) -> void:
 				var at := node.transform * source.get_instance_transform(i)
 				_web_bound(bounds, id, i, at * source.mesh.get_aabb())
 		else:
-			_web_bound(bounds, id, -1, node.transform * node.get_aabb())
+			_web_bound(bounds, id, -1, node.transform * (node.custom_aabb if node.custom_aabb.has_volume() else node.get_aabb()))
 	_web_blocks = api.create(JSON.stringify([_web_sections, bounds]))
 	_web_sections.clear()
 	RenderingServer.frame_pre_draw.connect(_cull_web)
@@ -175,7 +184,17 @@ func _cull_web() -> void:
 	if not is_inside_tree(): return
 	var camera := get_viewport().get_camera_3d()
 	var active := camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE and camera.near <= 0.1
-	var eye := camera.get_camera_transform().origin if active else Vector3.INF
+	var xform := camera.get_camera_transform() if active else Transform3D()
+	var fov := camera.fov if active else 0.0
+	var projection := camera.get_camera_projection() if active else Projection()
+	if _web_has_cam and active == _web_active and (not active or (xform == _web_xform and fov == _web_fov and projection == _web_projection)):
+		return
+	_web_has_cam = true
+	_web_active = active
+	_web_xform = xform
+	_web_fov = fov
+	_web_projection = projection
+	var eye := xform.origin if active else Vector3.INF
 	var clip := ""
 	if active:
 		var planes := PackedFloat32Array()
@@ -193,7 +212,10 @@ func _cull_web() -> void:
 		var index := absi(int(key)) - 1
 		var id := _web_owner[index]
 		var slot := _web_slot[index]
-		if slot == -1: _web_visuals[id].visible = key > 0
+		if id >= _terrain_start:
+			var node := _web_visuals[id]
+			preload("res://world/country.gd").web_visibility(node, key > 0, node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		elif slot == -1: _web_visuals[id].visible = key > 0
 		else:
 			var row: Dictionary = _web_runs[id]
 			row.keep[slot] = int(key > 0)

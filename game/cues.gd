@@ -72,7 +72,7 @@ func _ready() -> void:
 		if script and script.can_instantiate():
 			sound = script.new()
 			add_child(sound)
-	_open_guns()
+	open_guns()
 	set_process(guns != null)
 	_own = AudioStreamPlayer.new()
 	add_child(_own)
@@ -147,7 +147,8 @@ func play(cue: String, at: Variant = null, softer := 0.0) -> void:
 	player.play()
 
 
-func _open_guns() -> void:
+func open_guns() -> void:
+	if guns != null or quiet or not FileAccess.file_exists(GUNS + ".json"): return
 	guns = Report.new()
 	add_child(guns)
 	guns.setup(Shots.open(GUNS + ".json", GUNS + ".bin"))
@@ -155,6 +156,7 @@ func _open_guns() -> void:
 	# beds. Two of them would add up.
 	guns.ducking = 0.0
 	guns.walls = func(at: Vector3) -> float: return 0.6 if sound and sound.behind_wall(at) else 0.0
+	set_process(true)
 
 
 ## Works out while loading what would hold up the first shot.

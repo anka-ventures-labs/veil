@@ -101,7 +101,9 @@ func _ridge_mesh(layer:int) -> void:
 	m.shader=preload("res://game/sets/strata.gdshader")
 	m.set_shader_parameter("layer",float(layer))
 	for name_:String in ["surface_albedo","surface_relief"]:m.set_shader_parameter(name_,load("res://art/materials/%s.webp"%name_.trim_prefix("surface_")))
-	road._put(s.commit(),m,Vector3.ZERO,Vector3.ZERO,_ridge).cast_shadow=0
+	var slope: MeshInstance3D = road._put(s.commit(),m,Vector3.ZERO,Vector3.ZERO,_ridge)
+	slope.cast_shadow=0
+	slope.layers=road.DESERT_LAYER
 
 
 
@@ -123,7 +125,9 @@ func _horizon() -> void:
 				post.cone(pt,b,.014,"353130",1.,5)
 				pt=b
 		post.box(Vector3(.18,.13,.18),Vector3(0,1.5,0),"e5d3af")
-		_hauls.append(post.build(road,Vector3(-9.15,0,j*45.)))
+		var pole: MeshInstance3D = post.build(road,Vector3(-9.15,0,j*45.))
+		pole.layers=road.DESERT_LAYER
+		_hauls.append(pole)
 	_dust=Node3D.new()
 	road.add_child(_dust)
 	var post:=Props.new()
@@ -134,7 +138,7 @@ func _horizon() -> void:
 			post.box(Vector3(.08,.74,.065),loc+Vector3(0,.37,0),"dccca9")
 			post.box(Vector3(.086,.205,.069),loc+Vector3(0,.55,0),"443f34")
 			post.box(Vector3(.093,.074,.078),loc+Vector3(0,.596,0),"d38042")
-	post.build(_dust)
+	post.build(_dust).layers=road.DESERT_LAYER
 
 
 func _convoy() -> void:
@@ -167,6 +171,8 @@ func _convoy() -> void:
 		tail.amount=70
 		tail.emitting=true
 		car.add_child(tail)
+		for child in car.find_children("*", "VisualInstance3D", true, false):
+			(child as VisualInstance3D).layers = road.DESERT_LAYER
 
 
 func _pass() -> void:
@@ -255,6 +261,7 @@ func _pass() -> void:
 			p.cone(point,point+Vector3(0.,6.586,0),.071,"252322")
 			_banner(point+Vector3(-1.48,4.263,-.063))
 	var castle:MeshInstance3D=p.build(gate)
+	castle.layers=road.DESERT_LAYER
 	_stone.shader=preload("res://game/sets/fort.gdshader")
 	castle.material_override=_stone
 	for name_:String in ["surface_albedo","surface_relief"]:_stone.set_shader_parameter(name_,load("res://art/materials/%s.webp"%name_.trim_prefix("surface_")))
@@ -519,6 +526,8 @@ func _beam(from:Vector3,to:Vector3,angle:float,reach:float) -> SpotLight3D:
 	l.spot_attenuation=.7
 	l.spot_angle_attenuation=.6
 	l.shadow_enabled=true
+	l.light_cull_mask &= ~road.DESERT_LAYER
+	l.shadow_caster_mask &= ~road.DESERT_LAYER
 	l.shadow_bias=.03
 	l.shadow_blur=2.2
 	l.light_specular=.55
@@ -616,6 +625,7 @@ func step(now:Dictionary,dt:float) -> void:
 		l.light_color=Color(["fff4dc","ffdaa8","aecffa","e4f5fc"][j]).lerp(Color(["f58652","fd8747","83cae3","a9d1e5"][j]),night)
 		l.light_energy=([.30,.30,.28,.22][j]+flicker*.6)*lerpf(.9,.62,night)
 	_glint.light_energy=alone*.62+road._flash*.15
+	_glint.visible=_glint.light_energy>.001
 	for w in _far_wheels:w.rotate_object_local(Vector3.RIGHT,(1. if absf(w.rotation.y)<1. else -1.)*now.speed*dt/.47)
 	if wind>.56:
 		road._car.rotation.x=-.041*brake

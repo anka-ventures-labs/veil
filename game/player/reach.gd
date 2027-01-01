@@ -57,22 +57,22 @@ func setup(of: Node3D) -> void:
 					spot_at = under.position + Vector3(0, 0.02, 0) if under else raw
 			_papers.append({"id": id, "at": spot_at, "when": p.get("when", [])})
 	if DisplayServer.get_name() != "headless":
+		var sheet_box := BoxMesh.new()
+		sheet_box.size = Vector3(0.2, 0.012, 0.28)
 		for row in _papers:
 			var sheet := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(0.2, 0.012, 0.28)
-			sheet.mesh = box
+			sheet.mesh = sheet_box
 			add_child(sheet)
 			sheet.global_position = row.at
 			row.node = sheet
 		var closet: Variant = game.healing.su_closet_at()
-		if closet != null:
+		if closet != null and Props.available("cabinet"):
 			var cab: MeshInstance3D = Props.make("cabinet")
 			add_child(cab)
 			cab.global_position = closet
 			cab.rotation.y = float(game.world.place("teahouse").get("yaw", 0.0))
 		var food_spot: Variant = game.healing.food_store_at()
-		if food_spot != null:
+		if food_spot != null and Props.available("steamers"):
 			var pots: MeshInstance3D = Props.make("steamers")
 			add_child(pots)
 			pots.global_position = food_spot

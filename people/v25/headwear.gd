@@ -69,7 +69,11 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sidebur
 	var tris: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var dark := Color(tones[0] if tones else "1d1612")
 	var light := Color(tones[1] if tones else "3f2e24")
-	var added := {}
+	# The face indices are dense. A direct remap avoids hashing each corner
+	# of the whole head when a new practice partner steps into the ring.
+	var added := PackedInt32Array()
+	added.resize(points.size())
+	added.fill(-1)
 	var out := PackedVector3Array()
 	var out_n := PackedVector3Array()
 	var dyes := PackedColorArray()
@@ -96,8 +100,15 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sidebur
 		dyes.append(dark.lerp(light, clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear())
 	var index := PackedInt32Array()
 	for i in range(0, tris.size(), 3):
-		if added.has(tris[i]) and added.has(tris[i + 1]) and added.has(tris[i + 2]):
-			for k in 3: index.append(added[tris[i + k]])
+		var a := added[tris[i]]
+		if a < 0: continue
+		var b := added[tris[i + 1]]
+		if b < 0: continue
+		var c := added[tris[i + 2]]
+		if c < 0: continue
+		index.append(a)
+		index.append(b)
+		index.append(c)
 	var result := ArrayMesh.new()
 	if not index.is_empty():
 		var made := []

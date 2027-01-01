@@ -37,9 +37,10 @@ browser profile, hostname or port changes the save location.
 ## Playing on a phone or tablet
 
 Use a recent WebGL 2 browser with ASTC and ETC2 support and a reliable Wi-Fi
-connection. The private V32 phone build transfers about 516 MB initially,
-plus on-demand performers. Entering the campaign adds about 53 MB. The
-border and capital add about 33 MB in total on the first visit. Devices with limited RAM may close the tab. The mobile
+connection. Allow several hundred MB for the city, plus on-demand performers.
+Campaign equipment and dialogue download on first use. The border and
+capital download separately on the first trip. Check the current mobile
+manifest for sizes, since the desktop measurements below use different textures. Devices with limited RAM may close the tab. The mobile
 build keeps the original texture dimensions, character rigs and anti-aliasing.
 On high-density screens it targets roughly 1440 × 810 pixels for the 3D scene,
 with a minimum scale of 50%. Text and touch controls stay at panel resolution.
@@ -177,10 +178,18 @@ The build removes its work directories on exit.
 
 `node tools/web/pack.mjs OUT PACKED --lean` reads a fresh `index.html` export
 and writes to an empty directory. The packer preserves resource data, paths,
-flags and checksums. It writes separate Godot packs for campaign weapons,
-shared regional buildings, the capital and the border. The shell fetches
-each pack only when requested and offers a retry before the game changes
-the current campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
+flags and checksums. It parses each `.import` file in the PCK to route assets
+into separate Godot packs: `index` (permanent MEMFS core: scripts, UI, V25
+performers, local clothing and faces, horses, sound banks and region
+`ways.json`/`horizon.json`),
+`lingzhou` (boot-cached Lingzhou world meshes/textures/nature/props, mounted
+for `raise_world()` and evicted from Emscripten MEMFS with `FS.unlink` plus
+`ArrayBuffer.transfer(0)` once cached in Godot; re-hydrated from Cache Storage
+on travel), `campaign` (weapons, voices, story-only props and regional
+close-up faces that can first load after arrival), `regions` (shared regional buildings), `border` and `capital`
+(including `art/far/plain.*`). The shell fetches each deferred pack only when
+requested and offers a plain message with Retry on connection failure before
+changing the campaign or destination. Use `VEIL_WEB_SINGLE=1` to retain
 the original layout. To compare all packed files with a fresh export, run
 `node tools/web/verify-volumes.mjs OUT/index.pck PACKED`. To check a
 running dual server, run `node tools/web/check-live.mjs http://127.0.0.1:8768/mobile/`
@@ -191,9 +200,15 @@ decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
 the stream in order, with up to six pieces in flight. The mobile export uses
 8 MiB pieces and touch devices request two at once. The shell fills a single
 buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
-complete index.pck or a complete deferred pack. Other writes retain their usual copying behavior. `courier.js`
+complete index.pck or a complete deferred pack. Godot forwards the initial
+ArrayBuffer unchanged. Wrap it in a Uint8Array at the filesystem write.
+Passing that view to `preloadFile` instead makes Godot use its entire contents
+as a string key. Deferred packs already arrive as views. Evicting a temporary
+`/tmp/veil-*.pck` unlinks the file and calls `ArrayBuffer.transfer(0)` so the
+backing store releases immediately instead of waiting for GC. Other writes retain
+their usual copying behavior. `courier.js`
 verifies each decoded length. On immutable versioned URLs it stores decoded
-pieces in Cache Storage (about 605 MiB initially) and falls back to HTTP if storage is
+pieces in Cache Storage and falls back to HTTP if storage is
 blocked or full. The stream retries an interrupted piece up to five times,
 keeping earlier pieces. WASM streams directly.
 The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
@@ -280,7 +295,11 @@ stereo gap bridging, terrain sampler order and WebGL hooks. With the bundle runn
 on port 8766, `node tools/web/check-live.mjs` checks the published HTML, scripts,
 WASM and every decoded piece against the export manifest. It also reads the
 Godot 4.7.2 pack directory to confirm inclusion of the V25 cast and notices,
-practice scripts, missions and gun audio. On a machine with a GPU:
+practice scripts, missions and gun audio.
+
+The full city in desktop OpenGL previously caused a restart on an 8 GB M2.
+On that machine use WebGL for the city and limit native Compatibility tests
+to the greybox. On hardware with sufficient headroom:
 
 ```sh
 shots=$(mktemp -d)
@@ -352,9 +371,17 @@ This opens a disposable profile, reloads once, chooses Finishing moves and
 presses E repeatedly. Inspect the menu, entry and end captures for a real
 combo. The full sample includes first-hit stalls; the separate steady sample
 excludes the first three seconds. These are browser animation-frame intervals,
-not GPU timings. Without `--practice` the default sample is the title; manual
-play must be arranged for any other location. Never automate practice in a
-profile with campaign saves.
+not GPU timings. Without a route the default sample is the title. Both
+automated routes require a disposable profile. To sample the first 12 seconds
+of the opening after entry, skip the three films, then measure the farmhouse
+and its map, run
+
+```sh
+node tools/web/bench.mjs --page "$VEIL_BROWSER/page" --campaign --runs 0 --profile --capture "$shots" --json
+```
+
+Check the captures for each phase. The route uses the real menu and skip
+inputs. It does not wait for a particular line or force a fixed film time.
 
 ### Benchmark a checkout on the Mac
 
@@ -385,6 +412,12 @@ counts instanced triangles, draws and program links. Equal-sized passes
 share a bucket. `beforeDrawMs` and `callbackMs` are wall times and can
 include driver stalls. `gpuMs` is available only for completed, valid timer
 queries on supported devices. The profiler keeps at most 3,600 draw frames.
+The boot and scene profiles report V8 heap, backing storage, live WASM
+linear memory capacity and cumulative Resource Timing transfer bytes.
+These counters can overlap. Keep them separate. `mainThreadMsPerFrame`
+uses Chrome's renderer thread CPU clock around the sample. GPU queries
+measure elapsed time including queued work and can overlap multiple frames.
+Do not add them to CPU time or subtract them from the frame interval.
 
 ### Web rendering changes
 
@@ -393,14 +426,313 @@ MSAA, resolution and mesh LOD settings stay in effect. Watch for extra
 fragment cost on immediate-mode GPUs when profiling other devices.
 
 For cities without distant block replacements, a horizontal visibility
-mask projects inset cross sections of the existing solid occluder boxes.
-The camera pass tests individual instances against the frustum and mask.
-It hides only static geometry with full bounds outside the view or behind
+mask projects inset cross sections of the existing solid occluder boxes
+and caches the 4-face cube horizon per camera position `(x, y, z)` so pure
+rotation runs only frustum plane checks. The camera pass tests city meshes,
+rigid prop instances and surrounding country chunks against the frustum and
+mask, hiding only static geometry with full bounds outside the view or behind
 covered bins. The original batch bounds preserve mesh detail. Shadow casters,
 doors, boats and wind-driven props remain independent. Run
 `node tools/web/visibility.test.mjs` for deterministic ray checks.
 
-The loading screen exercises the lead, a partner, a swing, light and impact
-variants. The particle pool keeps both shading modes live. Identical embedded
-face shaders share code while each face retains its own texture and uniform
-values. Monitor both boot time and first-hit stalls after changing the cast.
+The loading screen exercises the lead, a partner, a swing, light, impact, and
+farmhouse variants. The farmhouse pass leaves the time and lantern pool
+untouched so the first shadow slots still belong to the market lights.
+The title clock runs and practice allows travel on foot, so both stages
+keep scheduled characters, horses and chests. Only practice omits the
+normal patrols, which its combat roster replaces. The particle pool keeps both shading modes live.
+Identical embedded face shaders share code while each face retains its own
+texture and uniform values. `people/blend_bake.gd` bakes constant figure and
+face blend shapes once into WeakRef-shared 0-blend-shape meshes, merges
+identical-material performer surfaces (`27 → 10` surfaces per character), and
+on `gl_compatibility` amortizes static pose baking on settled fallen bodies
+(1 part/frame) so motionless bodies run zero skinning or blend-shape passes
+until carried, switched to a different detail level or recast. Searching
+takes separate props without changing the pose. Copy both the original
+mesh materials and the instance overrides onto a baked pose. Forward+
+keeps live GPU shapes and the original performer meshes to avoid readback
+during play. Monitor both boot time
+and first-hit stalls after changing the cast.
+
+On Compatibility the shared street materials carry the camera fade flag.
+Loose props share overrides with the flag cleared, including when the
+same mesh also stands in the street. This avoids exhausting the renderer's
+instance uniform buffer. Lanterns use cube shadows on GLES because it
+rejects dual paraboloids. Only shadow-casting rigid prop batches get a
+shadow-only sibling, and quality small-caster limits apply to that sibling
+while its camera subset only draws colour. Hide the sibling to disable it.
+Disabling its shadows alone turns it into a second colour draw. Terrain
+outside the view still casts within its ordinary shadow range.
+
+### Bundled cast study, 1 January 2027
+
+Godot 4.7.2 release Web export, Chrome 159 on a shared 8 GB M2 mini,
+loopback from an external disk. The baseline was `58294fc`. Both used the
+default settings and desktop BPTC assets. The 844 × 390 run emulated touch
+on the Mac. It says nothing about a physical phone's GPU or thermal limits.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| First fresh profile, seconds to title | 104.74 | 31.37 |
+| Warm reload, seconds to title | 23.79 | 22.69 |
+| Initial resource transfer, bytes | 596,540,765 | 596,518,953 |
+| Chrome backing storage at first title, MiB | 1,488.75 | 736.79 |
+| WASM capacity at title / after practice, MiB | 322.69 / 387.25 | 322.69 / 387.25 |
+| V8 heap / backing storage after practice, MiB | 26.55 / 723.17 | 27.83 / 723.17 |
+| Finishing moves entry after reload, ms | 2,270 | 744 |
+| Finishing moves after reload, FPS / p95 ms / worst ms | 41.63 / 30.3 / 770.9 | 42.25 / 39.6 / 201.8 |
+| Fresh practice profile, seconds to title | 39.74 | 38.30 |
+| Fresh practice profile, FPS / p95 ms / worst ms | 45.33 / 30.9 / 208.8 | 46.41 / 30.9 / 178.6 |
+| Fresh practice profile, main CPU / GPU query ms | 9.56 / 55.46 | 10.01 / 55.37 |
+| 844 × 390 practice, FPS / p95 ms / worst ms | 52.37 / 30.0 / 150 | 53.92 / 22.0 / 140 |
+| 844 × 390 practice, main CPU / GPU query ms | 8.66 / 41.87 | 7.79 / 41.55 |
+| Film, FPS / p95 ms / worst ms | 50.08 / 29.8 / 98.9 | 49.88 / 30.0 / 100.7 |
+| Film, main CPU / GPU query ms | 7.31 / 51.02 | 6.99 / 51.09 |
+| Farmhouse, FPS / p95 ms / worst ms | 88.32 / 19.9 / 328.2 | 77.12 / 20.7 / 690.1 |
+| Farmhouse, main CPU / GPU query ms | 6.79 / 21.79 | 6.57 / 22.92 |
+| Farmhouse map, FPS / p95 ms / worst ms | 95.46 / 12.1 / 21.7 | 100 / 11.1 / 12.0 |
+| Night market, FPS / p95 ms / worst ms | 38.02 / 31.7 / 740 | 44.46 / 30.1 / 90 |
+| Night market, main CPU / GPU query ms | 11.73 / 55.08 | 10.14 / 50.69 |
+| Night market, draws / frame | 1,201 | 1,375 |
+| Night market map, FPS / p95 ms / worst ms | 99.50 / 11.4 / 28.7 | 99.75 / 11.8 / 20.7 |
+| Native nape mesh creation, median ms | 17.16 | 12.25 |
+| Native headless market, CPU ms / footprint MiB | 3.67 / 1,386 | 3.33 / 1,386 |
+| Native headless map, CPU ms / footprint MiB | 1.07 / 1,390 | 1.09 / 1,390 |
+| Native headless practice, CPU ms / footprint MiB | 2.35 / 1,420 | 1.87 / 1,419 |
+
+Use `--practice --runs 1 --combat-sec 12` for the initial pair. The very
+first machine run spent 95.18 s preparing the engine. A new Chrome profile
+does not reset the Metal driver cache, so the first pair is not evidence
+for a repeatable 3× startup gain. Both reloads hit all 46 cached pieces.
+The desktop reload sample had high swap pressure and more intervals over
+100 ms after the change (4 → 8). The pack copy is transient. After startup
+both builds still hold the entire pack. The initial download barely changed.
+
+The remaining web runs used `--runs 0 --profile --json` and either
+`--practice` or `--campaign`. Touch also used `--touch --width 844 --height 390`
+and a local draw counter. A local WebGL probe counted about 294 MiB of live
+compressed texture uploads at the end of touch practice in both builds.
+This excludes uncompressed surfaces, render targets and driver allocations.
+The night test loaded the same disposable save in the market at (38, 0, 1),
+yaw π/2, 21:00, then sampled 10 seconds. The farm and map used the new
+campaign. These are single runs on a shared machine. The driver, OS caches,
+fights and film cuts vary. Treat small differences cautiously.
+
+The corrected lantern path costs real work. A farmhouse frame gained 201
+cube shadow draws that GLES previously rejected. Both worst farmhouse
+frames linked seven programs. The practice hitches also include work
+before the first draw, with no program link on some long frames. These
+results do not establish 45–60 FPS across the game or a sub-15 s cold boot.
+
+The native simulation used the real city, seed 821, Medium, fixed 60 Hz,
+60 settling frames and 240 measured frames per view. CPU is process user
+plus system time per frame across threads from macOS proc_pid_rusage,
+with end-of-sample physical footprint. Native memory was effectively flat.
+The hair measurement covered seven uncached builds per practice partner.
+The Mac's Metal compiler drove load above 200 before the first capture.
+The rendered native test was stopped, so only headless CPU and memory
+are reported for native.
+
+### Review of the study, 1 January 2027
+
+A second pass on the same machine repeated what one run could not settle.
+Each heavy job ran alone under a lock; the load of other projects is given
+because it moved the numbers. Raw reports, pictures and the disposable
+tools are under `/Volumes/My Book/veil-web-work/review`; the method and the
+full tables are in `graphics-cost.md` there.
+
+**Finishing moves after reload**, four alternating pairs, `--practice --runs 1
+--combat-sec 12`, load 4.3 to 7.8:
+
+| | Before, median (range) | After, median (range) |
+| --- | ---: | ---: |
+| FPS | 42.74 (33.31 to 43.47) | 45.90 (43.21 to 47.09) |
+| p95 ms | 38.9 (31.4 to 51.9) | 30.65 (30.0 to 31.4) |
+| Worst ms | 315.1 (189.2 to 528.3) | 154.85 (140.5 to 330.0) |
+| Entry ms | 848.5 (540 to 2,198) | 620 (568 to 798) |
+
+The single run in the table above (p95 30.3 → 39.6 ms) was noise. The change
+does not make combat hitch more.
+
+**Farmhouse**, four alternating pairs, `--campaign --runs 0`, no profiler,
+load 4.0 to 7.4. This sample is the first ten seconds after the film:
+
+| | Before, median (range) | After, median (range) |
+| --- | ---: | ---: |
+| FPS | 90.9 (90.2 to 92.7) | 69.3 (56.3 to 86.1) |
+| p95 ms | 19.9 (19.2 to 20.0) | 21.1 (20.0 to 21.9) |
+| Worst ms | 235.3 (188.3 to 319.9) | 201.2 (180.0 to 261.9) |
+
+The worst frame did not get longer (the 690 ms was one run). The frame rate
+does not settle the question: the screen is 100 Hz and a farmhouse frame
+costs about 9 ms without vsync, so each frame shows as 10 or 20 ms and the
+share of each follows the machine's load. A fifth pair gave the opposite
+order (before 72.7 then 68.4, after 81.6 then 91.8 FPS in the first ten and
+next twenty seconds, load 7.9 and 18.3). In the steady room the new build
+ran at 99 FPS with vsync, and switching only the lamp shadow pass off and on
+twelve times each gave 10.07 against 10.09 ms a frame. Without vsync that
+pass (201 to 380 draws, 1.5 to 3.0 M triangles into 128 × 128 maps) cost
+0.15 ms median (−0.03 to 0.96, n=4). The same three large meshes are in all
+twelve cube faces because they surround the lamps; no draw was found that
+could go without changing the picture, and none is worth removing on this
+chip.
+
+**Correction.** The profile line "1280x720: 257 draws, 387 triangles" is not
+the interface. GLES blends shapes and skins with transform feedback before
+the first viewport of a frame is set, so the profiler files those passes
+under the window size. In the practice ring 190 to 276 of those draws are
+blend-shape and skinning passes; the interface is 37.
+
+**Where a frame goes** (after build, vsync off, one kind of draw switched
+off at a time, each sample between two untouched ones; "saves" is an upper
+bound for removing the pass):
+
+| Scene, untouched frame | Blend shapes and skinning | Main pass | Sun shadow | Lamp shadows | Glow, tone map, copies, interface |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Finishing moves, 18.3 ms (12.0 to 27.8) | 5.1 ms, of which 4.3 is blend shapes | 8.6 | 0.9 | none | not measured |
+| Two fighters standing, 15.3 ms (15.1 to 16.1) | 4.7 to 4.9 | 7.5 to 7.8 | 1.1 to 1.7 | none | 0.3 to 0.5 each |
+| Farmhouse, 9.15 ms (8.3 to 17.3) | 2.0 | 3.1 | 0.8 | 0.15 | 0.0 to 0.3 each |
+
+The page's own thread used 7.1 to 7.7 ms of a combat frame. A quarter of the
+pixels took 2.9 ms off the standing frame; MSAA 2× cost nothing measurable.
+The night market sample is weak (the disposable save ends in an arrest):
+28 to 37 ms a frame with 12 to 18 ms on the page's thread, main pass about
+15 ms. The largest change that keeps the picture is to bake the figure and
+face shapes that never change into the near meshes (at most 4.3 ms of a
+combat frame); it is not in this branch.
+
+**Pictures.** 697 pictures of the untouched new build, one every 0.35 s
+through 85 s of Finishing moves, 88 s up and down the market street at dusk
+and one walk indoors, were searched for white, black or flat frames: none.
+In the contact sheets hair, hats and headcloths stay on every head, also on
+people struck, falling and lying. The white screen and the floating hair seen
+in a Chrome window during this review were the probe switching the main pass
+or the skinning off, not the game.
+
+### Characters the fonts lack
+
+A desktop borrows a character missing from the three fonts in `fonts/` from
+the system. A browser has nothing to borrow from and draws an empty box.
+Neither "−" (U+2212) nor any arrow is in them. Shown text uses "–" (U+2013)
+for minus, the key hints say "then", and the arrow in a ledger cell is drawn
+with ink (`ui/artifact.gd`, `_arrowed`). The seal characters were always
+drawn by strokes (`ui/ink.gd`, `GLYPHS`) and show in a browser as on a desktop.
+`sh tests/check.sh glyphs` reads every string in the scripts, scenes and tables
+and fails on a character that one of the fonts lacks.
+
+The page rebuilt with this change, beside the build before it in one lock
+hold (load 6.0): Finishing moves after reload 45.16 FPS, p95 30.8 ms, worst
+209.2 ms against 44.92, 30.7 and 180.1. Its campaign route: film 50.08 FPS,
+farmhouse 82.91 FPS with p95 20.1 ms, map 100 FPS, no error in the log, and
+the map shows "–" on the zoom button and in its help line.
+
+### Streamlining pass (`perf/neon-cuts`), 1 January 2027
+
+Three-way alternating comparison (Latin-square interleaved, `n = 3` per build
+per route, 27 runs total, zero `"timeout waiting for fence"`), Chrome 159 on
+the same shared 8 GB M2 Mac mini, 1280 × 720, default desktop BPTC settings,
+**vsync off** (`--disable-gpu-vsync --disable-frame-rate-limit`) so frames near
+the 100 Hz display boundary are not quantized to 10/20/30 ms. Machine load and
+swap across runs: Practice load 4.10–6.95, swap 3,684–4,849 MiB; Campaign load
+4.66–8.43, swap 3,675–5,113 MiB; Night market (`dusk.save`, calm 18:52, 10 s
+sample) load 3.95–10.26, swap 3,645–5,104 MiB. These are desktop Mac numbers;
+they do not measure a physical phone's GPU, RAM or thermal limits.
+
+| Measurement, median (range), n = 3 | `main` (`58294fc`) | `0ab3fa4` | `perf/neon-cuts` (`d665851`) |
+| --- | ---: | ---: | ---: |
+| Finishing moves combat, FPS | 43.75 (42.23–44.34) | 44.78 (44.57–45.61) | **65.64 (65.35–65.76)** |
+| Finishing moves combat, p50 / worst ms | 21.30 / 305.4 | 21.00 / 174.3 | **14.30 / 84.0** |
+| Finishing moves combat, frames ≥ 100 ms | 3 (3–9) | 2 (2–3) | **0 (0–0)** |
+| Steady combat (after 3 s), FPS | 42.43 (42.25–42.75) | 42.98 (42.69–43.75) | **62.84 (62.40–63.02)** |
+| Steady combat, p50 / worst ms | 22.00 / 166.4 | 22.00 / 130.5 | **15.00 / 70.1** |
+| Practice entry after reload, ms | 876 (592–1,182) | 583 (507–756) | 770 (753–984) |
+| Opening film, FPS | 50.08 (49.87–50.49) | 49.88 (49.87–49.95) | **71.46 (70.96–71.65)** |
+| Opening film, p50 / p95 ms | 19.80 / 32.30 | 19.90 / 31.60 | **14.20 / 15.80** |
+| Farmhouse, FPS | 92.97 (64.70–102.98)\* | 83.63 (50.11–86.99) | **100.29 (64.48–102.54)** |
+| Farmhouse, p50 / p95 ms | 9.80 / 16.30 | 10.60 / 18.60 | **8.80 / 16.50** |
+| Map, FPS (p50 ms) | 117.17 (8.20) | 124.10 (7.90) | **461.40 (2.10)** |
+| Night market (`dusk.save`), FPS | 38.70 (33.91–40.25)\* | 38.65 (36.98–41.27) | **42.85 (40.41–47.03)** |
+| Night market, p50 / p95 ms | 23.20 / 38.80 | 24.00 / 33.40 | **21.30 / 30.70** |
+| Warm reload to title, s (practice) | 24.17 (23.58–27.45) | 24.26 (21.95–26.80) | **18.46 (18.00–18.57)** |
+| Cold boot to title, s (practice / campaign / market) | 36.29 / 33.32 / 34.82 | 27.75 / 30.39 / 29.82 | **29.89 / 28.09 / 28.54** |
+| Browser / WebGL console errors | 3,266–9,472 | 0 | **0** |
+
+\*`main` (`58294fc`) threw thousands of `GL_INVALID_OPERATION` errors per run
+because WebGL 2 rejected dual-paraboloid omni shadows; `0ab3fa4` and
+`perf/neon-cuts` render full cube-map lamp shadows with zero errors.
+
+Single-run `--profile` diagnostics on `perf/neon-cuts` (`d665851`, `errors = 0`,
+`strange = 0`, `glError = 0`):
+
+- **Download & MEMFS:** Initial HTTP transfer **491.28 MB** (down from 596.54 MB
+  on `main` and 596.52 MB on `0ab3fa4`, **−105.2 MB / −17.6%**); permanent
+  `index.pck` held in MEMFS **219.8 MiB** decoded (down from 722.0 MiB, **−69.6%**);
+  Chrome backing storage at title / after practice **236.87 / 238.65 MiB** (down
+  from 1,488.75 / 723.17 MiB on `main` and 736.79 / 723.17 MiB on `0ab3fa4`,
+  **−67.0%** after practice); WASM linear memory after practice **322.44 MiB**
+  (down from 387.25 MiB, **−64.8 MiB**); after Lingzhou → Border → Capital → Lingzhou
+  travel, V8/browser JS heap **459 MiB** vs **892 MiB** on `0ab3fa4` (**−48.5%**).
+- **Draws & CPU:** Combat draws **739.5/frame** (vs 969 on `0ab3fa4`), `1280×720`
+  XFB+UI bucket **128.7** (vs 257, **−50%**), main-thread CPU **7.25 ms/frame**
+  (vs 10.01 ms, **−27.6%**). Opening film main-thread CPU **5.49 ms** (vs 6.99 ms).
+  Farmhouse main-thread CPU **5.08 ms** (vs 6.57 ms). Night market draws
+  **1,225.8/frame** (vs 1,375–1,391), `1280×720` XFB+UI **156.5** (vs 339, **−53.8%**).
+- **Lifecycle & resilience (`verify_lifecycle.mjs`):** Verified Title → Campaign
+  over throttled network, Save → page reload → Continue, Campaign → Practice
+  (Fighting) → Title → Continue, Lingzhou ↔ Border ↔ Capital travel (zero errors,
+  all packs verified byte-for-byte across 2,318 resources), and cut connection
+  (HTTP 503) during deferred `campaign` pack download: plain message (`"Could not
+  load Campaign equipment. Check your connection."`) + Retry appeared in 7.84 s,
+  and clicking Retry after restoring the connection completed cleanly with zero
+  post-retry errors.
+
+### Review build on perf/ship, 1 January 2027
+
+Local bundled-cast release `v-1ff82dc061c9`, Godot 4.7.2 on a shared 8 GB
+M2 Mac mini. Three alternating before/after pairs per route, Chrome 159
+using ANGLE Metal at 1280 × 720, Medium, GPU vsync and frame limit off.
+The table gives medians of the three runs. Each run used a fresh profile.
+The first combat pair also reloaded before entering practice. Combat lasted
+14 seconds, the night street used the same dusk save and 10-second sample,
+and the opening sample lasted 12 seconds. The second opening pair waited
+an extra 1.55 seconds for a truck capture after the fade.
+
+| Scene | 0ab3fa4 FPS | Review FPS | 0ab3fa4 p95 ms | Review p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Finishing moves | 45.21 | 62.55 | 33.4 | 33.3 |
+| After the first three seconds | 42.91 | 58.91 | 33.3 | 33.5 |
+| Night market | 33.12 | 38.79 | 49.2 | 33.8 |
+| Opening | 50.16 | 71.12 | 31.2 | 16.4 |
+| Farmhouse | 77.78 | 90.49 | 21.6 | 18.5 |
+| Map | 105.30 | 351.38 | 10.5 | 3.7 |
+
+All 18 browser runs reported zero GL and script errors and no fence timeouts.
+Swap sometimes crossed 5 GiB during a run. Subsequent jobs waited for
+recovery. Combat gained in all three pairs (60.36–64.05 FPS). The market
+varied from 31.62–41.62 before and 36.09–40.16 after. Its longest stall
+rose from 211.8 to 487 ms. This sample does not establish hitch-free play.
+
+One separate profile recorded 560.11 MB of initial HTTP transfer and
+280.89 / 281.87 MiB of backing storage at title / after practice, compared
+with 736.79 / 723.17 MiB on the earlier `0ab3fa4` profile. The cost of
+keeping the local cast and equipment available is about 43 MiB above
+the previous optimization's practice measurement. The core PCK occupies
+262.17 MiB decoded. All 2,318 exported resources matched after splitting.
+Save, cache deletion, reload, Continue, practice and return passed. A 503
+during campaign download showed Retry in 7.73 seconds and recovered.
+With Cache Storage blocked, visits to the border, capital and border again
+all returned to Lingzhou without errors. The 844 × 390 touch check used
+Chrome emulation.
+
+On this Mac the default Metal driver saturated the compiler services
+on the baseline before the first capture. Both native builds instead ran
+Forward+ through Vulkan on the M2. Fixed-step images against `58294fc`
+matched in the title, daytime and night market, farmhouse, conversation and
+combat. Small raster differences remained at marker edges and on the map.
+On a warm repeat of 120 frames per scene, process CPU ms/frame went from
+8.74 to 8.65 in town, 8.49 to 7.01 at night, 6.08 to 5.58 in combat and
+2.42 to 1.67 on the map. Long frames occurred on both revisions, including
+a 254 ms daytime frame on the review build. Both logged the same particle
+shader leak on shutdown. The cold baseline also logged MoltenVK pipeline
+cache write errors. Repeat on the owner's Metal driver before drawing
+conclusions about its frame pacing.

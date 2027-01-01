@@ -246,9 +246,16 @@ func play() -> void:
 	check(not is_instance_valid(old_camera) and game.view.current,"replay set removed")
 	check(choose("Replay opening"),"second run")
 	for i in 30:await physics_frame
+	check(not game.world.visible and game.world.process_mode==Node.PROCESS_MODE_DISABLED,"storm hides the city")
+	game.view.make_current()
+	await process_frame
+	await process_frame
+	check(game.world.visible and game.world.process_mode!=Node.PROCESS_MODE_DISABLED,"losing the film camera restores the city")
+	game.cinema._camera.make_current()
 	game.cinema.hurry()
 	check(game.cinema._shot==1 and game.cinema._time<.04,"advance one cut")
 	await _skip_rest()
+	check(game.world.visible and game.world.process_mode!=Node.PROCESS_MODE_DISABLED,"skip restores the city")
 	for slot:String in saves.SLOTS:
 		check(not FileAccess.file_exists(saves.file(slot)),"slot left alone "+slot)
 	check(is_equal_approx(Engine.time_scale,1.),"clock restored")

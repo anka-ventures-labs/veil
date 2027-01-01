@@ -205,12 +205,33 @@ func update(eye: Vector3) -> void:
 			node.mesh = _levels[level]
 		if want_shadow != piece[4]:
 			piece[4] = want_shadow
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if node.has_meta("web_hidden"):
+				web_visibility(node, false, want_shadow)
+			else:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func zoom(factor: float) -> void:
 	_zoom = factor
 	_from = Vector3.INF
+
+
+## A hill behind the eye can still shadow a street. Preserve its current
+## shadow LOD independently of the colour pass, including while zooming.
+static func web_visibility(node: GeometryInstance3D, shown: bool, casts: bool) -> void:
+	if shown: node.remove_meta("web_hidden")
+	else: node.set_meta("web_hidden", true)
+	node.visible = shown or casts
+	if casts:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shown else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	else:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Register terrain chunks with the Web visibility mask.
+func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	for piece: Array in _pieces:
+		visuals.append(piece[0] as GeometryInstance3D)
 
 
 ## A flat square with a hem that hangs down behind its edges, where a finer

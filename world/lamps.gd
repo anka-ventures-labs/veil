@@ -94,7 +94,10 @@ func reset(count: int, with_shadow: int, soft := false) -> void:
 		light.omni_attenuation = 1.25
 		light.light_specular = 0.5
 		light.light_size = 0.12 if soft else 0.0
-		light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		# GLES only implements the default cube map. Dual paraboloids
+		# reject every shadow pass on that renderer.
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 		light.shadow_enabled = false
 		light.shadow_caster_mask &= ~SHELL
 		light.shadow_bias = 0.06

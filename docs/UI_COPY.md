@@ -22,7 +22,7 @@ The map takes a single discovery snapshot per visit. Search lists known places, 
 
 All · Places · People · Missions · Services · Search the map · Clear marker · Travel · lookout · Hiding place · Hay · Hiding place · Barrel · Space · Del · OK
 
-WASD   Pan · + / −   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   List · Drag to move · Pinch to zoom · Tap to mark
+WASD   Pan · + / –   Zoom · Arrows   Browse · /   Search · Space   Mark · Delete   Clear · Stick   Pan · LT / RT   Zoom · X   Search · D-pad   Browse · A   Go · R3   Mark · L3   List · Drag to move · Pinch to zoom · Tap to mark
 
 ## Missions, People and Inventory
 
@@ -75,7 +75,7 @@ controller and touch editions of lesson text also use these substitutions.
 ## Street-scale map and larger dossiers
 
 The new map controls use Search map, Search the map, Map symbols, Legend,
-Field, Clear marker, Travel, ×, + and −. Results use nearest %d m and %d m.
+Field, Clear marker, Travel, ×, + and –. Results use nearest %d m and %d m.
 Field covers Ladder, Hay, Barrel and War drum. A hidden list leaves the map
 open. Map help uses Tab   List, L   Legend and L3   List.
 

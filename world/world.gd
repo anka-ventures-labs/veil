@@ -79,6 +79,9 @@ var _districts: Array = []
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _last_field_resolves := -1
 var _last_field_sun := -1.0
+var _sun_shadow_dist := 85.0
+var _moon_shadow_dist := 65.0
+var _cull_night := false
 
 
 func _ready() -> void:
@@ -179,7 +182,7 @@ func _things() -> void:
 			used_props[pname] = true
 	Props.keep(used_props)
 	dressing.build(items)
-	if OS.has_feature("web"): city.prepare_web(dressing)
+	if OS.has_feature("web"): city.prepare_web(dressing, country)
 	Props.bind(field.bind)
 	Stock.bind(field.bind)
 
@@ -241,6 +244,11 @@ func show_now(delta: float) -> void:
 	_indoors = lerpf(_indoors, inside, 1.0 - exp(-delta * 1.6)) if delta > 0.0 else inside
 	daylight.show_time(day + hour / 24.0, _seconds, delta, _indoors)
 	night = daylight.night
+	var is_night := night > 0.99
+	if is_night != _cull_night:
+		_cull_night = is_night
+		var sd := _moon_shadow_dist if is_night else _sun_shadow_dist
+		preload("res://people/person.gd").cull_rig_d2 = (sd + 12.0) * (sd + 12.0)
 	rain = daylight.rain
 	lanterns.night = daylight.lamplight
 	lanterns.update(eye, ahead, hour, delta)
@@ -380,11 +388,15 @@ func set_quality(tier: String) -> void:
 	# Keep the market lit at every tier. Only the shadow budget changes.
 	lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
 	var sun_dist: float = [55.0, 85.0, 125.0, 180.0][level]
+	var moon_dist: float = [45.0, 65.0, 85.0, 110.0][level]
+	_sun_shadow_dist = sun_dist
+	_moon_shadow_dist = moon_dist
+	var active_sd := moon_dist if _cull_night else sun_dist
+	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
 	daylight.rig.sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level]
 	daylight.rig.sun.directional_shadow_blend_splits = level >= 3
 	daylight.rig.sun.directional_shadow_split_1 = 0.22 if level < 3 else 0.06
-	var moon_dist: float = [45.0, 65.0, 85.0, 110.0][level]
 	daylight.moon.directional_shadow_max_distance = moon_dist
 	daylight.moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	daylight.moon.directional_shadow_blend_splits = false

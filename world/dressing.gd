@@ -25,6 +25,7 @@ var missing := {}
 var _spans := {}
 var _casters: Array = []
 var _boats: Array[Dictionary] = []
+var _deferred: Array[Dictionary] = []
 var _quality := 2
 var _zoom := 1.0
 
@@ -41,6 +42,9 @@ func build(list: Array) -> void:
 			continue
 		if not Props.has(name):
 			missing[name] = missing.get(name, 0) + 1
+			continue
+		if not Props.available(name):
+			_deferred.append(p)
 			continue
 		if p.get("float", false):
 			_launch(name, at)
@@ -70,11 +74,21 @@ func build(list: Array) -> void:
 		var cord := MeshInstance3D.new()
 		cord.mesh = (cords[cell] as SurfaceTool).commit()
 		cord.material_override = hung
-		cord.set_instance_shader_parameter("street", 1.0)
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			cord.set_instance_shader_parameter("street", 1.0)
 		cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cord.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		cord.visibility_range_end = 70.0 + CELL * 0.5
 		add_child(cord)
+
+
+## Instantiates indoor props deferred until a Web campaign pack is mounted.
+func populate_deferred() -> void:
+	if _deferred.is_empty(): return
+	var pending := _deferred
+	_deferred = []
+	build(pending)
+	set_quality(_quality)
 
 
 ## Furniture for the marks: rows like the plan's own props.
@@ -107,7 +121,8 @@ func _run(name: String, all: Array) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	node.set_instance_shader_parameter("street", 1.0)
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		node.set_instance_shader_parameter("street", 1.0)
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = 0.35
 	var row: Dictionary = Props.table()[name]
@@ -132,6 +147,7 @@ func _run(name: String, all: Array) -> void:
 ## Keep the full original set of shadow casters, including range and scope
 ## settings. Only rigid props have bounds that stay valid in a gust of wind.
 func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	var split := {}
 	for node: MultiMeshInstance3D in _spans.keys():
 		var mesh := node.multimesh.mesh
 		var rigid := true
@@ -141,12 +157,20 @@ func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
 				rigid = false
 				break
 		if not rigid: continue
-		var shade := node.duplicate() as MultiMeshInstance3D
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		_spans[shade] = _spans[node]
-		add_child(shade)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var shade := node.duplicate() as MultiMeshInstance3D
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_spans[shade] = _spans[node]
+			add_child(shade)
+			split[node] = shade
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		visuals.append(node)
+	# Redirect quality small-caster checks to the shadow-only sibling so Low and
+	# Medium limits still reach Web rigid props without enabling the visual copy.
+	for row: Array in _casters:
+		if split.has(row[0]):
+			row[0] = split[row[0]]
+			row.append(true)
 
 
 ## A cord across the street, sagging as a chain does, with a lantern a pace.
@@ -209,8 +233,12 @@ func set_quality(level: int) -> void:
 	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
 	for entry: Array in _casters:
 		var node: MultiMeshInstance3D = entry[0]
-		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if float(entry[1]) >= min_shadow_size else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var casts := float(entry[1]) >= min_shadow_size
+		if entry.size() > 2:
+			# OFF would render the complete batch in the colour pass.
+			node.visible = casts
+		else:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_apply_ranges()
 
 

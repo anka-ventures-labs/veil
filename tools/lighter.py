@@ -63,60 +63,94 @@ PROP_ALIASES = {
 }
 
 
+# Props referenced directly by runtime scripts (stalls, chests, rifle brass, scenes, reach)
+# or by world/dressing.gd AT furniture marks, plus travel.leave.things.
+RUNTIME_PROPS = {
+    "desk", "armchair", "tea_table", "weapon_rack", "cabinet", "chest_iron",
+    "incense_burner", "drum", "daybed", "stool", "bench",
+    "stall", "case_300", "lantern_medium", "lantern_small",
+    "barrel", "bucket", "cart_hand", "cart_hay", "chest_plain",
+    "firewood", "ladder", "lantern_post", "log", "sacks", "spade",
+    "steamers", "trough", "wine_jar_one", "banner",
+}
+
+
 def prune_unused_props(copy):
-    """Drop art/props assets that no place plan or runtime script references.
+    """Drop art/props assets that no place plan, story scene, or runtime script uses.
     Runs only on the disposable Web copy so local tests keep the full catalogue."""
     props_dir = copy / "art" / "props"
     table_path = props_dir / "props.json"
     if not table_path.is_file():
         return 0, 0
     table = json.loads(table_path.read_text())
-    kept = set()
+    kept = set(RUNTIME_PROPS) & set(table.keys())
 
-    # 1. Every prop placed in any place's plan.json.
+    # 1. Every prop placed in city/plan.json and any place's plan.json.
+    plan_paths = [copy / "city" / "plan.json"]
     places_dir = copy / "places"
     if places_dir.is_dir():
-        for plan_path in places_dir.glob("*/plan.json"):
-            try:
-                plan = json.loads(plan_path.read_text())
-            except (OSError, json.JSONDecodeError):
-                continue
-            for row in plan.get("props", []):
-                name = PROP_ALIASES.get(row.get("name", ""), row.get("name", ""))
-                if name in table:
-                    kept.add(name)
+        plan_paths.extend(places_dir.glob("*/plan.json"))
+    for plan_path in plan_paths:
+        if not plan_path.is_file():
+            continue
+        try:
+            plan = json.loads(plan_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        for row in plan.get("props", []):
+            name = PROP_ALIASES.get(row.get("name", ""), row.get("name", ""))
+            if name == "lantern_string":
+                kept.update({"lantern_medium", "lantern_small"})
+            elif name in table:
+                kept.add(name)
 
-    # 2. Any prop name referenced as a string literal in runtime GDScript files.
-    gd_literals = set()
-    for root, dirs, files in os.walk(copy):
-        dirs[:] = [d for d in dirs if d not in SKIP_SCAN_DIRS and d != "addons"]
-        for fname in files:
-            if not fname.endswith(".gd"):
-                continue
-            try:
-                text = (Path(root) / fname).read_text(errors="ignore")
-            except OSError:
-                continue
-            gd_literals.update(re.findall(r'"([A-Za-z0-9_]+)"', text))
-    for name in table:
-        if name in gd_literals:
-            kept.add(name)
+    # 2. Props listed in travel.leave.things or story scenes.json (furniture / things).
+    def scan_json(obj):
+        if isinstance(obj, dict):
+            prop_val = obj.get("prop")
+            if isinstance(prop_val, str) and prop_val in table:
+                kept.add(prop_val)
+            for key in ("furniture", "things"):
+                seq = obj.get(key)
+                if isinstance(seq, list):
+                    for item in seq:
+                        if isinstance(item, list) and item and isinstance(item[0], str) and item[0] in table:
+                            kept.add(item[0])
+            for val in obj.values():
+                scan_json(val)
+        elif isinstance(obj, list):
+            for item in obj:
+                scan_json(item)
 
-    # 3. Follow mesh aliases (e.g. a variant sharing another prop's mesh/textures).
+    json_paths = []
+    story_dir = copy / "game" / "story"
+    if story_dir.is_dir():
+        json_paths.extend(story_dir.glob("*.json"))
+    if places_dir.is_dir():
+        json_paths.extend(places_dir.rglob("place.json"))
+        json_paths.extend(places_dir.rglob("story/*.json"))
+    for jpath in json_paths:
+        try:
+            scan_json(json.loads(jpath.read_text()))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+    # 3. Follow mesh and maps aliases (e.g. a variant sharing another prop's mesh/textures).
     changed = True
     while changed:
         changed = False
         for name in list(kept):
-            alias = table[name].get("mesh")
-            if alias and alias in table and alias not in kept:
-                kept.add(alias)
-                changed = True
+            for field in ("mesh", "maps"):
+                alias = table[name].get(field)
+                if alias and alias in table and alias not in kept:
+                    kept.add(alias)
+                    changed = True
 
     used_files = set()
     for name in kept:
-        base = table[name].get("mesh", name)
         used_files.add(name)
-        used_files.add(base)
+        used_files.add(table[name].get("mesh", name))
+        used_files.add(table[name].get("maps", name))
 
     pruned_props = [name for name in table if name not in kept]
     if not pruned_props:
@@ -139,6 +173,27 @@ def prune_unused_props(copy):
     trimmed = {k: v for k, v in table.items() if k in kept}
     table_path.write_text(json.dumps(trimmed, separators=(",", ":")))
     return len(pruned_props), invalidated
+
+
+def prune_web_unused(copy):
+    """Drop byte-identical duplicate textures (f19_relief == f25_relief, redirected
+    in people/stock.gd). Keep art/far/plain.* because Capital uses plain_from=150."""
+    removed = 0
+    invalidated = 0
+    targets = [
+        copy / "art" / "people" / "heads" / "f19_relief.webp",
+    ]
+    for asset in targets:
+        imp = Path(f"{asset}.import")
+        if imp.is_file():
+            invalidated += invalidate_cache(copy, imp.read_text())
+            imp.unlink(missing_ok=True)
+        uid = Path(f"{asset}.uid")
+        uid.unlink(missing_ok=True)
+        if asset.is_file():
+            asset.unlink(missing_ok=True)
+            removed += 1
+    return removed, invalidated
 
 
 def recompress_textures(copy):
@@ -196,8 +251,9 @@ def lighten(copy):
     if copy == HERE:
         raise SystemExit("This would shrink the originals. Give it a copy.")
     pruned, inv_pruned = prune_unused_props(copy)
+    extra_removed, inv_extra = prune_web_unused(copy)
     halve_paths = [copy / name for name in HALVED if (copy / name).is_file()]
-    invalidated = inv_pruned
+    invalidated = inv_pruned + inv_extra
     if halve_paths:
         workers = min(len(halve_paths), max(1, os.cpu_count() or 2))
         with ProcessPoolExecutor(workers) as pool:

@@ -216,6 +216,7 @@ func _pass(to: String, long: float) -> void:
 	await game.raise_world(to, Callable() if game.testing else func(much: float) -> void: trip.done = much * 0.9)
 	var stands := Time.get_ticks_msec()
 	game.begin(data)
+	game.evict_world_packs()
 	_arrive(long)
 	trip.done = 1.0
 	took = Time.get_ticks_msec() - began

@@ -2,6 +2,20 @@
 // Godot's animation callback rather than counting unrelated page callbacks.
 export function installProfiler() {
   const proto = WebGL2RenderingContext.prototype
+  // Godot exports its linear memory under a minified name. Read the
+  // current buffer on demand because memory.grow replaces the old one.
+  let memory
+  for (const method of ['instantiate', 'instantiateStreaming']) {
+    const original = WebAssembly[method]
+    if (!original) continue
+    WebAssembly[method] = async function (...args) {
+      const result = await original.apply(this, args)
+      for (const value of Object.values((result.instance ?? result).exports)) {
+        if (value instanceof WebAssembly.Memory) memory = value
+      }
+      return result
+    }
+  }
   const frames = []
   let current, viewport = 'default', renderer, timer, context
   const pending = []
@@ -82,6 +96,7 @@ export function installProfiler() {
   })
   window.veilTrace = {
     reset() { frames.length = 0 },
+    wasmBytes() { return memory?.buffer.byteLength ?? null },
     read() { poll(); return { renderer, timer: !!timer, frames } }
   }
 }

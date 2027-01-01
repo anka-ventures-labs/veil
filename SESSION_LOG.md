@@ -1,5 +1,368 @@
 # Session log
 
+## 2027-01-01 — The aim can be set again; the same picture on Metal (perf/ship)
+
+- GitHub's `sights` suite failed at 0bc99ff: `view.aim` had become a value that is
+  worked out on demand and could no longer be given, so the test's target was
+  ignored. Setting it holds for that physics frame again. Nothing in the game sets
+  it. `sights` passes in the greybox (6) and in the real place (42, three jars shot
+  through the scope).
+- GitHub now also runs `glyphs` and `visibility`, which it did not know of.
+- Checked on Metal, the Mac's normal driver, which was missing so far: title,
+  farmhouse, face, town, map, night market and fight against main at 58294fc.
+  Five pairs show no difference, the town and the map only where passers-by stand.
+  Second run, median ms a frame, main then this: town 14.5 and 14.2, night 15.9 and
+  15.5, fight 11.4 and 11.2, map 2.6 and 1.5. No fence timeouts.
+- The first start took about ten minutes: the system's folder of shaders compiled
+  for Godot was gone, and the Mac's disk is 97 % full. It spent 33 minutes of
+  processor time making them again. The next start took seconds.
+
+## 2027-01-01 — Restore the market, keep fallen performers intact and preserve native rendering (perf/ship)
+
+Reviewed the speed changes through 4e10601 against 66f1163, with browser
+comparisons to 0ab3fa4 and a Forward+ baseline from 58294fc. Bundled cast only.
+
+- The added dawn call during farmhouse shader warm-up dealt the market lights
+  twice. In a Medium scene probe the shadow slots went from 611 and 263 to
+  553 and 612. Leave the existing daylight and lamp pool untouched while
+  exercising the farmhouse. This restored the dark striped awnings and warm
+  paving in Chrome. Turning small shadow-only copies OFF could draw their
+  entire colour batch twice. Hide the sibling at lower quality instead.
+- Return the normal patrols to the moving title camera. Title and practice
+  keep the scheduled cast, horses, chests and papers. Practice can leave the
+  square. Local faces and animals load before the first campaign download.
+  Keep regional heads available for late close-ups. The pack test verifies
+  that every place warms the scene props reused after eviction.
+- Godot's pose bake omitted the source materials on ten performer surfaces.
+  Restore those as well as instance overrides. Preserve the resting expression,
+  including the exact weights on thaw. A reskinned part can have a valid RID
+  before bones are uploaded. Wait for that update. Searching removes a separate
+  prop and can leave the pose alone. Release unused CPU preparation data.
+  Forward+ keeps the original GPU meshes and weights and skips practice pre-baking.
+- Keep offscreen casters inside shadow range. Recheck hidden actors when the
+  camera moves and restore their rig on a fall. Cull terrain by its displaced
+  bounds, keep shadow LOD independent of visibility and refresh frusta on
+  projection changes. Restore the original gate and mission gossip cadence.
+- Hide only the isolated storm set's underlying world, after camera setup.
+  Restore that same world before cleanup, on loss of camera or on tree exit.
+- Regression evidence on the M2 mini in the external ship directory includes
+  red2.log (eight failures), red-gpu.log (ten missing materials), gpu2.log
+  (immediate rebind), red-film.log (camera loss) and red-web.log (local face
+  in the campaign pack). The greybox GPU run passed 32/32 and the Web tests
+  passed. The local desktop Web build v-1ff82dc061c9 matched all 2,318 exported
+  resources. Full measurement notes follow in docs/WEB.md.
+- The no-argument Godot run passed all 31 suites. Seven additional suites
+  passed, including 649 opening and 611 lip-sync checks. The full opening
+  kept the earlier headless particle shader exit diagnostic.
+- Three browser pairs per route yielded 45.21 to 62.55 FPS in combat,
+  33.12 to 38.79 at the night market and 50.16 to 71.12 in the opening.
+  Backing storage after practice measured 281.87 MiB. Matched captures
+  include the gate, speaking actors, both night regions, carried and
+  searched guards and touch controls. Travel passed with Cache Storage
+  blocked and an extra round trip to the border.
+- Forward+ comparisons used Vulkan because baseline Metal compilation
+  overwhelmed this shared host. Both revisions had the particle shader
+  shutdown leak and intermittent long frames. Recheck frame pacing on
+  the default Metal driver. No private performers, story, dialogue,
+  voice or timing edits. No push or deployment.
+
+## 2027-01-01 — Final 3-way vsync-off verification, Web lifecycle proof, 10 picture pairs and docs (`perf/neon-cuts`)
+
+Completed final verification and documentation for the `perf/neon-cuts` streamlining pass
+(published Web bundle `v-9c23cecda642` from `d665851`, verified byte-for-byte across all
+2,318 resources with `verify-volumes.mjs` and `check-live.mjs`):
+
+- **3-way interleaved vsync-off benchmarks (`n = 3` per build per route, 27 runs total, 0 fence timeouts, Chrome 159 on shared 8 GB M2 mini, 1280 × 720):**
+  - Finishing moves combat: `43.75` (`main`) / `44.78` (`0ab3fa4`) → **`65.64 FPS`** (65.35–65.76, p50 `14.30 ms`, worst `84.0 ms`, **0** frames ≥ 100 ms); steady combat `42.43` / `42.98` → **`62.84 FPS`** (62.40–63.02).
+  - Opening film: `50.08` / `49.88` → **`71.46 FPS`** (70.96–71.65, p50 `14.20 ms`, p95 `15.80 ms`).
+  - Farmhouse (with full cube lamp shadows, 0 GL errors): `92.97` (`main`, 7,832–9,472 GL errors) / `83.63` (`0ab3fa4`) → **`100.29 FPS`** (64.48–102.54, p50 `8.80 ms`).
+  - Map: `117.17` / `124.10` → **`461.40 FPS`** (391.53–468.70, p50 `2.10 ms`).
+  - Night market (`dusk.save`): `38.70` / `38.65` → **`42.85 FPS`** (40.41–47.03, p50 `21.30 ms`, p95 `30.70 ms`).
+  - Warm reload to title: `24.17 s` / `24.26 s` → **`18.46 s`** (18.00–18.57).
+  - `--profile` memory & download: initial HTTP transfer `596.54 / 596.52 MB` → **`491.28 MB`** (−17.6%), backing storage at title / after practice `1,488.75 / 723.17` (`main`) & `736.79 / 723.17` (`0ab3fa4`) → **`236.87 / 238.65 MiB`** (−67.0%), WASM capacity after practice `387.25` → **`322.44 MiB`**, JS heap after full 3-region travel `892` → **`459 MiB`** (−48.5%).
+- **Web lifecycle & resilience (`verify_lifecycle.mjs`):** Passed all 3 phases with 0 unexpected errors (slow Title → Campaign, Save → reload → Continue, Campaign → Practice → Title → Continue, cut HTTP 503 during deferred `campaign` pack showing plain message + Retry in 7.84 s and recovering cleanly on Retry, Lingzhou ↔ Border ↔ Capital travel).
+- **Visual parity:** Captured and inspected all 10 same-camera before/after picture pairs (`title`, `truck`, `wall`, `farmhouse`, `face_speech`, `night_market`, `combat_bodies`, `map`, `border`, `capital`) under `/Volumes/My Book/veil-web-work/neon/pairs/`.
+- **Docs & foundation lessons:** Updated `docs/WEB.md` and `/Volumes/My Book/veil-web-work/lessons/neon.md`.
+- **Final suites on HEAD (`d665851`):** `node tools/web/test.mjs`, `glyphs` (5/5), `lipsync` (611/611), `first_light` (646/646), `fight`, `flow` all passed.
+
+## 2027-01-01 — Keep Capital `art/far/plain.*` and region `ways.json`/`horizon.json` accessible after pack eviction (`perf/neon-cuts`)
+
+Caught by end-to-end Web travel verification (Lingzhou → Border → Lingzhou → Capital → Lingzhou):
+
+- **Restored `art/far/plain.{bin,json}` for Capital (`tools/lighter.py`, `tools/web/regions.mjs`):**
+  Capital uses `plain_from = 150` (`places/capital/place.json`), so `world/city.gd:_plainly()`
+  reads `res://art/far/plain.{json,bin}`. Stopped pruning `art/far/plain.*` in
+  `tools/lighter.py` and routed both files into the deferred `capital` volume.
+- **Kept `art/{border,capital}/{ways,horizon}.json` in `index` (`tools/web/regions.mjs`):**
+  `ui/minimap.gd:_build()` reads `country.ways()` on the first HUD frame after travel
+  completes (after `evict_world_packs()` unlinks `/tmp/veil-{border,capital}.pck`).
+  Keeping those small JSON files (~25 KiB) in `index` eliminates the post-eviction
+  `FileAccessPack` read errors on Border and Capital arrival.
+
+## 2027-01-01 — Night market CPU, country Web occlusion and behind-camera rig culling (`perf/neon-cuts`)
+
+- **Country terrain Web occlusion (`world/country.gd`, `world/city.gd`, `world/world.gd`):**
+  Registered `country`'s 231 terrain chunks (`add_static_batches()`) into `city.prepare_web()`
+  so `veilOcclusion` hides terrain chunks completely occluded behind Lingzhou's city walls
+  in street/night-market views (previously 68 chunks drew behind walls). `country.update()`
+  never alters `visible` and `custom_aabb` pads heights by +6 m.
+- **Behind-camera & night shadow-range rig culling (`people/person.gd`, `world/world.gd`):**
+  Hide off-screen `_rig` when `fwd_d < -18.0` (more than 18 m behind the camera, outside
+  any possible shadow projection into the view) and switch `Person.cull_rig_d2` to
+  `(moon_shadow_dist + 12)^2` at night (`night > 0.99`). Cuts visible off-screen skinned
+  rigs in Night Market from 44 → 29 (-34%) and active watch/crowd shadow surfaces 42 → 20.
+- **Main-thread script cuts (`game/player/view.gd`, `game/people/gossip.gd`, `game/doors.gd`):**
+  Made `view.aim` a lazy per-physics-frame getter so the 700 m Jolt physics raycast only
+  runs when actually read (scope, binoculars, rifle, bow), moved `gossip.tick()` mission
+  lookup to its 1 Hz `_clock` cadence (`0.065 → 0.026 ms` native), and throttled
+  `doors.tick()` `_sealed_rows`/`_sync_story(false)` polling to 4 Hz.
+- **Verified:** `sh tests/check.sh country place`.
+
+## 2027-01-01 — Stop skeletal skinning on settled bodies and drop non-casting Web prop shadow copies (`perf/neon-cuts`)
+
+- **Stop skeletal skinning on settled bodies (`people/blend_bake.gd`, `people/person.gd`, `game/main.gd`):**
+  Added general `BlendBake.freeze_mesh()` and `BlendBake.thaw_mesh()` helpers (zero Veil
+  names, ready for `atum-world`). When a fallen/dead body comes to rest (`_still = true`)
+  on `gl_compatibility` (WebGL 2), `person.gd` immediately bakes resting face blend shapes
+  and then amortizes `bake_mesh_from_current_skeleton_pose()` across 1 skinned part per
+  frame (~1–4 ms/part, zero hitch), detaching `skin` and `skeleton` so settled bodies run
+  **0 skeletal skinning passes and 0 blend-shape passes** (eliminating the late-round
+  skinning growth reported in `review/graphics-cost.md` up to 12.6 ms). Instantly thaws
+  original skinned meshes when carried (`limp`), searched (`loot`/`bereft`), struck
+  (`tumble`/`fall`/`act`/`reel`), LOD-changed (`_show_level`), or when the cast changes
+  (`apply_cast`/`remove_cast`/`fit_market_actor`). Skipped on Forward+ where
+  `bake_mesh_from_current_skeleton_pose()` stalls Metal GPU readback.
+- **Stop creating Web shadow copies for non-casting rigid prop batches (`world/dressing.gd`):**
+  Fixed `add_static_batches()` and `set_quality()` (open finding from `66f1163`) so rigid
+  prop batches with `cast_shadow == OFF` no longer get `SHADOWS_ONLY` duplicates (107 in
+  Lingzhou, 33 at Border, 268 in Capital), and Low/Medium small-caster limits now apply
+  to the shadow-only sibling just like desktop Forward+.
+- **Verified:** `test_freeze_thaw.gd` on `gl_compatibility` (`skinned_vis=0`, `0.000000 m`
+  lying error, full carry/re-settle/bereft/LOD cycle); `sh tests/check.sh body practice fight`.
+
+## 2027-01-01 — Merge `origin/review/browser-speed` (`66f1163`) into `perf/neon-cuts`
+
+- Merged `66f1163` (missing-glyph fixes in `ui/book.gd`, `hud.gd`, `practice.gd`,
+  `artifact.gd`, `controls.gd`, `brawls.gd`, new `glyphs` suite, and review numbers
+  in `docs/WEB.md`), keeping both sides.
+
+## 2027-01-01 — Route animal `.glb` imports to `campaign` before building mesh fallback (`perf/neon-cuts`)
+
+- Fixed volume routing precedence in `tools/web/regions.mjs` so `isBorder`/`isCapital`/`isCampaign`
+  run before the generic `*.glb-*.scn` building fallback, ensuring `art/animals/{pony,mule,ox,war,courier}.glb`
+  route to `campaign` instead of evictable `lingzhou` (caught by `diag2/campaign` Chrome diagnostic).
+
+## 2027-01-01 — Performer surface merging, dead-face blend baking and synchronous MEMFS ArrayBuffer detach (`perf/neon-cuts`)
+
+Step 5 of streamlining on `perf/neon-cuts` (driven by the first WebGL 2 diagnostic on `diag/practice`).
+Zero visible quality change; helps both WebGL 2 and Mac Forward+.
+
+- **Synchronous MEMFS ArrayBuffer release (`tools/web/pack.mjs`, `tools/web/shell.html`, `game/main.gd`, `tools/web/test.mjs`):**
+  First Chrome diagnostic showed `backingStorageSize = 602.4 MiB` after boot because
+  `FS.unlink()` alone left the 367 MiB `lingzhou` `ArrayBuffer` waiting for V8 GC (and
+  `game/main.gd` guarded `window.veilEvictVolume` as a property check). Now `ownPack()`
+  looks up `FS.lookupPath(path).node.contents.buffer`, unlinks the file, and calls
+  `b.transfer(0)` to synchronously detach and release the OS backing store immediately;
+  `shell.html` also calls `window.veilEvictVolume('lingzhou')` right after `veilCityReady`.
+  Verified `world.buffer.byteLength === 0` in `node tools/web/test.mjs`.
+- **Merge identical-material surfaces on V25/V32 performers (`people/blend_bake.gd`, `people/person.gd`, `game/main.gd`):**
+  Auditing `combat-3` XFB draws and V25 `.res` resources revealed that each performer face
+  has 11 surfaces (10 eye/brow/lash/lid/tear surfaces sharing 3 identical materials) and each
+  body has 16 surfaces (including 6 separate incisor surfaces, paired ears/sclera/iris/mouth
+  sharing 6 materials). Added general `BlendBake.merge_surfaces(source, keep_first)` (preserving
+  surface 0 on faces, all blend shapes, and metadata, WeakRef-cached without mutating source `.res`),
+  collapsing every performer from **27 surfaces → 10 surfaces** (`face 11 → 4`, `body 16 → 6`,
+  **-63% XFB, main, and shadow draw calls per character**). Pre-warmed in `_warm_practice()`.
+- **Freeze blend shapes on settled dead/knocked-out performers (`people/person.gd`, `people/v25/motion.gd`):**
+  When a V25/V32 actor settles (`dead` + `_still`), `_freeze_dead_face()` bakes its resting
+  blend-shape weights once via `BlendBake.bake()` so fallen bodies run 0 blend-shape XFB passes
+  (eliminating ~110k–160k XFB vertices per fallen body on the ground).
+
+## 2027-01-01 — Web occlusion caching, minimap batching and dead shader removal (`perf/neon-cuts`)
+
+Step 4 of streamlining on `perf/neon-cuts`. Zero visual change.
+
+- **Web occlusion CPU cuts (`world/city.gd`, `tools/web/occlusion.js`, `tools/web/visibility.test.mjs`):**
+  - `_cull_web()` now checks camera `Transform3D`, `fov`, `size`, and `active` before calling `camera.get_frustum()` and `JSON.stringify(planes)` (zero per-frame allocations when stationary).
+  - `occlusion.js` caches the 4-face cube horizon grid (`top`/`bottom`, 26,624 floats) and per-box occlusion state across identical `(x, y, z)` positions so pure camera rotation skips rebuilding the horizon and runs only frustum plane dot products (**5.3× faster** in Node benchmark: `1.535 ms → 0.288 ms` across 400 walls / 1,200 boxes). Added pure-rotation parity test to `visibility.test.mjs`.
+- **Minimap 2D draw-call batching (`ui/minimap.gd`):**
+  - Batched `_areas` rects in `_draw_streets()`, all guard cones + ink/fill circles, and all `_near_hides` hideaway icons into single `canvas_item_add_triangle_array` calls with reused static buffers, cutting ~150+ 2D draw calls per frame in Night Market.
+- **Dead shader removal (`props/cord.gdshader`):**
+  - Removed unreferenced `props/cord.gdshader` and `.uid` (replaced by `props/made.gdshader` in `0ab3fa4`; verified 0 references across repo, tests, and tools).
+- **Verified:** `node tools/web/test.mjs`, `node tools/web/visibility.test.mjs`, `sh tests/check.sh ui_pace`.
+
+## 2027-01-01 — Constant blend-shape baking and zero-loss GPU cuts (`perf/neon-cuts`)
+
+Step 3 of streamlining on `perf/neon-cuts`. Addresses `review/graphics-cost.md` Finding 1
+(skinning/blend-shape passes taking ~5 ms of combat frames) and zero-visible-loss GPU waste.
+Helps both WebGL 2 and Mac Forward+ with zero visual change.
+
+- **Constant blend-shape baking (`people/blend_bake.gd`, `people/person.gd`, `game/sets/lips.gd`):**
+  Added reusable `BlendBake` helper (zero Veil-specific names, ready for `atum-world`)
+  that caches sparse non-zero blend-shape deltas per source `ArrayMesh`, bakes constant
+  figure/face shape weights once into a 0-blend-shape `ArrayMesh`, shares results via a
+  `WeakRef` cache (auto-freed when unreferenced), and tracks extra memory via `BlendBake.stats()`.
+  Wired into `person._shape()` and `_put()` (stripping 0-weight blend shapes on stock coats/gear
+  worn by V25/V32 performers as well), preserving live performer expressions (`blink`, `jaw`,
+  `effort`, `lips.gd` speech) and restoring `apply_cast()` crown matching via `base_mesh` metadata.
+  Parity verified against Godot's blend-shape formula: max vertex error `0.000007 m`, max normal
+  error `0.000148`, 30 mixed near NPCs add ~24.9 MiB live and evict cleanly to 0 bytes on free.
+- **Off-screen rig culling and clean GPU cuts (`people/person.gd`, `world/world.gd`, `game/cinema.gd`, `game/sets/storm.gd`, `game/sets/convoy.gd`, `game/sets/squad.gd`, `props/prop.gdshader`, `ui/book.gd`, `game/player/reach.gd`):**
+  - Hide `_rig` on distant off-screen NPCs beyond `sun_dist + 12 m` when not zoomed to skip GPU skinning.
+  - Hide and pause `game.world` during isolated high-altitude cinema sets (`storm`).
+  - Disable shadow casting on 0-pixel/microscopic/distant cinema geometry (`_groom`, `_wristwatch`, `_linen`, distant desert `land`/`_wall`), hide 0-energy `_beams`/`_glint`, and exclude distant desert layers from 6 m cabin spotlights.
+  - Guard `inverse(MODEL_MATRIX)` in `props/prop.gdshader` behind `if (paper > 0.0)`.
+  - Batch map ground polygons and outlines in `ui/book.gd`.
+  - Guard `reach.gd:setup()` deferred indoor props (`cabinet`/`steamers`) on Title/Practice and share one `BoxMesh` for paper sheets.
+- **Verified:** `test_blend_bake.gd` (parity + leak-free eviction), `sh tests/check.sh body` (101/101), `lipsync` (611/611), `practice` (17/17), `first_light` (646/646).
+
+## 2027-01-01 — Startup physics, title stage deferral and practice/farmhouse pre-warming (`perf/neon-cuts`)
+
+Step 2 of streamlining on `perf/neon-cuts`. Helps both Mac and Web with zero visible change.
+
+- **Shared boulder collision hulls (`world/rocks.gd`):**
+  Replaced 1,167 per-instance `ConvexPolygonShape3D` builds (running 3D Quickhull
+  1,167 times at world creation) with 5 shared `ConvexPolygonShape3D` shapes (one
+  per scan kind) positioned with `shape_owner_set_transform(holder, at)`.
+  Measured headless (`diag_storm_growth.gd`, `diag_scene.gd`): `rocks.build`
+  dropped from **1,043.6 ms to 53.2 ms** (**19.6× faster**); total `raise_world()`
+  dropped from **1,526 ms to 574 ms** (2.66× faster). Verified with `sh tests/check.sh country`
+  (zero Jolt warnings, all collision/nav checks passed).
+- **Lightweight title stage (`game/main.gd`, `watch.gd`, `court.gd`, `riding.gd`, `chests.gd`, `gossip.gd`, `scenes.gd`, `rifle.gd`):**
+  Added `title_stage` for `_ready()` and `to_title()` (cleared on `new_campaign`,
+  `load_save`, `practice`), skipping off-screen guard/court/horse/chest/gossip/scene
+  spawning and first-person firearm `hands.learn()` before the title appears while
+  keeping street `crowd` identical for the market overlook.
+- **Practice & Farmhouse hitch removal (`game/main.gd`, `people/person.gd`):**
+  Statically cached `person._scalp()` per V25 head mesh; pinned all 4 `SPAR_PARTS`
+  bodies/faces and pre-warmed `tailor.cloth`, `headwear.mesh_for`, and `headwear.nape`
+  on Practice entry (released on `to_title()` / `new_campaign()`); added a dawn
+  farmhouse + stock NPC + `sample.dust` warm-up frame in `_warm_web()`.
+  Verified `sh tests/check.sh practice` (17 held, 0 did not).
+
+## 2027-01-01 — Browser download, MEMFS pack eviction and deferred volumes (`perf/neon-cuts`)
+
+Step 1 of browser and mobile streamlining on `perf/neon-cuts` (from `0ab3fa4`).
+No visible quality reduction, no texture downscaling, no private performers.
+
+- **Pruned unused/duplicate Web export assets (`tools/lighter.py`, `people/stock.gd`):**
+  Replaced the naive `.gd` literal grep in `prune_unused_props()` with an exact
+  scan of `city/plan.json`, `places/*/plan.json`, `places/*/place.json`, story
+  JSONs, and runtime prop callers. Drops 6 proven dead props (`boulder`, `hearth`,
+  `lantern_hand`, `rock_a`, `rock_c`, `papers`, 13.82 MiB), deduplicates
+  `f19_relief.webp` (byte-identical to `f25_relief.webp`, 1.33 MiB), and drops
+  desktop-only `art/far/plain.*` on Web (0.26 MiB).
+- **Split deferred packs by `.import` source map (`tools/web/regions.mjs`):**
+  Moved region-only assets (`art/border/*`, `art/capital/*`, region plans and
+  navmeshes, `brazier_kettle`, border/capital story women `f18`–`f23`) into
+  `border` and `capital` volumes, and moved campaign-only assets not used on
+  Title or Practice (`art/rifle/*` textures, `art/hands/*`, `sound/guns/*`,
+  `game/sets/lines/*`, `art/animals/*`, `chest_iron`, indoor-only furniture
+  `cabinet`/`armchair`/`daybed`/`stool`, Lingzhou story women `f9`–`f17`, and
+  court/palace dresses/gear) into `campaign`. Added lazy initialization for
+  guns (`game/cues.gd`, `game/player/rifle.gd`, `game/player/held.gd`),
+  deferred indoor props (`props/props.gd`, `world/dressing.gd`), and campaign
+  skip guards on Title/Practice (`court.gd`, `riding.gd`, `chests.gd`, `watch.gd`).
+- **MEMFS eviction for boot-cached Lingzhou assets (`tools/web/pack.mjs`, `tools/web/shell.html`, `game/main.gd`, `places/travel.gd`, `world/materials.gd`, `world/daylight.gd`):**
+  Grouped static Lingzhou world assets (buildings, nature, pinned materials/sky,
+  hills, country, ground, stones, street props, cloth/hair/motion) into an
+  evictable `lingzhou` volume mounted before `raise_world()` and unlinked from
+  MEMFS (`FS.unlink`) once cached in Godot; re-hydrated from Cache Storage on
+  travel. Permanent MEMFS `index.pck` shrinks from 722.03 MiB to ~220 MiB.
+
+## 2027-01-01 — Review of the browser speed work, and characters the fonts lack
+
+Branch `review/browser-speed`, on `0ab3fa4` (`perf/browser-phone-memory`).
+One pass by a second reviewer with the right to fix. Numbers, method and
+tables: [the review](docs/WEB.md#review-of-the-study-1-january-2027).
+
+- **The diff holds.** No wrong picture, crash, leak or broken rule found.
+  Checked: every prop built on `gl_compatibility` headless (154 materials, 76
+  loose copies, each surface with the same shader and values and the street
+  fade off, `keep` and `burn` reach the copies; 0 mismatches), the pack
+  ownership against the exported engine's `copy_to_fs`, the occlusion tiers and
+  the nape map by reading. The browser log went from 3,256 to 9,152 errors a
+  run to none.
+- **Combat does not hitch more.** Four alternating pairs: p95 38.9 ms before
+  (31.4 to 51.9), 30.65 ms after (30.0 to 31.4). The 30.3 → 39.6 was noise.
+- **Farmhouse.** Four pairs gave 90.9 FPS before and 69.3 after, a fifth the
+  opposite; the worst frame is the same. A 9 ms frame on a 100 Hz screen
+  shows as 10 or 20 ms as the machine's load goes. Steady, the new build runs
+  at 99 FPS, and the lamp shadow pass costs 0.15 ms. Nothing to fix.
+- **Where a frame goes** was measured by switching one kind of draw off at a
+  time in the page. Blend shapes and skinning take 5.1 ms of an 18.3 ms combat
+  frame, 4.3 of it for figure and face shapes that never change. Not built here.
+- **Pictures.** 697 pictures of the untouched build, none white, black or
+  flat, hair and hats on every head. The white screen and floating hair seen in
+  a Chrome window were the probe switching passes off.
+- **Fixed: empty boxes in the browser.** The fonts have no "−" and no arrow,
+  and a browser has no system font to borrow from. Minus is now "–" (map zoom
+  button and help, key names, the brawl result), the three key hints say
+  "then" like their neighbours, and the arrow in three ledger cells is drawn
+  (`ui/artifact.gd`, `_arrowed`). No words of the story changed.
+  New suite `glyphs` (in the default list) fails on any shown character that a
+  font lacks; it was seen to fail with one put back.
+
+Open, none of it from this diff: on the web every rigid prop batch gets a
+shadow copy, also 107 batches in Lingzhou (33 at the border, 268 in the
+capital) that cast nothing on a desktop, and the Low and Medium limits for
+small casters do not reach those copies. Baking the constant shapes is the
+next gain (the parallel branch `perf/neon-cuts` builds it). The night market
+was sampled weakly: the save ends in an arrest. Thrown and carried bodies
+were not in the pictures. No phone was measured.
+
+Verified: `node tools/web/test.mjs`; `sh tests/check.sh place practice budget
+touch fight brawls fieldbook glyphs`, no script error; the web build rebuilt
+and all resources matched by verify-volumes; one browser picture of the map
+and native pictures of the three ledgers looked at. Not pushed; no pull
+request. Private reports are under `/Volumes/My Book/veil-web-work/review`.
+
+## 2027-01-01 — Browser pack ownership, street shadows and measured frame costs
+
+Compared the bundled cast on `58294fc` and the revised release with Chrome 159,
+WebGL 2 and the same 8 GB M2 Mac. See [the study](docs/WEB.md#bundled-cast-study-1-january-2027)
+for timings, memory, transfer, hardware limits and repeat commands. No private
+performers, texture changes, distance changes, AA changes, story edits or
+retiming. All servers used disposable loopback origins and Chrome profiles.
+
+- The 4.7.2 preloader handed MEMFS an ArrayBuffer and missed our Uint8Array
+  ownership check. Pass a view at write time. Chrome backing storage at the
+  first title fell from 1,489 to 737 MiB. After GC the old build also released
+  its extra copy. Neither sustained pack size nor WASM capacity shrank.
+- Shared street materials on GLES replace thousands of failed instance uniform
+  allocations. Loose props keep their own fade setting and light field.
+  A rigid batch's full shadow copy survives a quality change without also
+  enabling shadows on its camera subset. Lamp shadows use the supported cube
+  map. The profile recorded 7,376 error entries on the old night route and
+  zero on the new one. The restored lamp pass adds GPU work indoors.
+- Build the web occlusion mask in the first eligible tier for each wall,
+  then carry the coverage forward. Replaying 617 actual camera updates
+  through both masks produced identical changes. Four Node passes measured
+  0.125–0.131 ms per update before and 0.102–0.106 ms after.
+- A dense index map replaces per-triangle dictionary lookups while fitting
+  the short hair under a hat. The native median over 28 uncached builds
+  fell from 17.155 to 12.254 ms. All four practice heads gave the same
+  hashes for the finished mesh arrays and the same index counts.
+- The disposable profiler separates V8, backing store and WASM sizes and
+  measures renderer thread CPU time. The campaign route samples the opening,
+  skips to Stone Ford and opens the map. Inspected title, practice menu,
+  fight, truck, faces, night street, farmhouse, maps and touch captures.
+  Matching views show the restored lantern shading. The captures run in
+  real time, so actors and fades can differ. No fence timeout in the samples.
+
+Open work includes controlling first-use program links after the film, the
+size of the download, sustained GPU time and physical phone measurements.
+The native Metal run was stopped during compilation under extreme load.
+No full-city native OpenGL run was attempted.
+
+Verified all 2,340 resources against the original export in each build
+using verify-volumes. The web suite and the serial place, country, practice,
+eli, touch, body, traveller, budget, lipsync, first_light, fight and flow
+suites passed. first_light and both native simulation runs printed a single
+dummy shader RID leak at process exit. No script errors. The private local
+captures and reports are under `/Volumes/My Book/veil-web-work` in
+`before` and `after`. The baseline campaign repeat is `before/baseline`.
+
 ## 2026-12-31 — The hand, the drop, and Old Tian in one breath
 
 The owner's last three notes on the opening.

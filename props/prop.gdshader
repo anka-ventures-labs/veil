@@ -29,7 +29,9 @@ void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	inside = VERTEX;
 	own_normal = NORMAL;
-	eye_inside = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX[3]).xyz;
+	if (paper > 0.0) {
+		eye_inside = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX[3]).xyz;
+	}
 	facing = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

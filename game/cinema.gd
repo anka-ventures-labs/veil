@@ -75,6 +75,8 @@ var _prologue: Node3D
 var _mime: Node
 var _film: Node3D
 var _hour := -1.0
+var _hidden_world: Node3D
+var _world_mode := Node.PROCESS_MODE_INHERIT
 ## Until when a second press on skip means it.
 var _sure := 0.0
 
@@ -190,6 +192,24 @@ func play(name_: String) -> void:
 	_lamp.visible = true
 	_shot = -1
 	_next_shot()
+	# Only suppress the city once the isolated set owns the camera. The
+	# camera also releases it if the set is torn down outside finish().
+	if row.get("set", "") == "storm" and _camera.current and is_instance_valid(game.world) and game.world.visible:
+		_hidden_world = game.world
+		_world_mode = _hidden_world.process_mode
+		_hidden_world.hide()
+		_hidden_world.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _restore_world() -> void:
+	if is_instance_valid(_hidden_world):
+		_hidden_world.process_mode = _world_mode
+		_hidden_world.show()
+	_hidden_world = null
+
+
+func _exit_tree() -> void:
+	_restore_world()
 
 
 func _cast_one(tag: String, c: Dictionary) -> void:
@@ -375,6 +395,8 @@ func _sharpen() -> void:
 ## Two who hold one another are of all heights. He is moved until his mouth is on
 ## hers, by some centimetres, and goes with her as she breathes.
 func _process(_dt: float) -> void:
+	if _hidden_world and (id != "storm" or game.page != "scene" or not is_instance_valid(_set) or not _camera.current):
+		_restore_world()
 	if id == "" or game.page != "scene": return
 	var him: Variant = null
 	var her: Variant = null
@@ -590,6 +612,7 @@ func hurry() -> void:
 
 ## Idempotent visual/env/camera/audio cleanup with zero story or dialogue side effects.
 func abort() -> void:
+	_restore_world()
 	if _prologue:
 		_prologue.close()
 		_prologue.queue_free()
