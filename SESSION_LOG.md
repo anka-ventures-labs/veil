@@ -5,7 +5,7 @@
 With five people asking, the bench stopped for everybody: one had given up waiting, his folder was
 gone, and the bench failed on it. Now who asks gives a sign every second and waits up to 15 minutes;
 the bench passes over a request whose asker has gone, and a failing scene script ends that request
-and not the bench. In `reunion` Vega's camera crossed the line (both looked to the right): it is on
+and not the bench. It runs three times as fast up to the moment that is asked for. In `reunion` Vega's camera crossed the line (both looked to the right): it is on
 Eli's side of it now. New suites `voices`, `voices_border`, `voices_capital` hold the recorded lines of
 the staged scenes against their own sound, as `lipsync` does for the opening.
 

@@ -158,7 +158,11 @@ func _film(scene: Dictionary, ask: Dictionary, out: String) -> void:
 			continue
 		var long: float = c._length(shots[i])
 		for share: float in _moments(ask, id, shots[i], long):
-			while c.id == id and c._shot == i and c._time < share * long - .009: await physics_frame
+			# Three times as fast up to the last third of a second, in which cloth and eyes come to rest.
+			while c.id == id and c._shot == i and c._time < share * long - .009:
+				Engine.time_scale = 3. if share * long - c._time > .4 else 1.
+				await physics_frame
+			Engine.time_scale = 1.
 			if c.id != id or c._shot != i: break
 			Engine.time_scale = .0001
 			await _draw("%s/%s_%02d_%s_%03d" % [out, id, i, shots[i].get("beat", ""), roundi(share * 100.)], ask.get("hands", false))
