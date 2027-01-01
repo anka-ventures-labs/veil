@@ -8,6 +8,8 @@ const SANS := preload("res://fonts/NotoSans-Regular.ttf")
 const BOLD := preload("res://fonts/NotoSans-Bold.ttf")
 const Keys := preload("res://game/controls.gd")
 const SEAL := preload("res://seal.svg")
+## The name of the game, its o a rifle scope. Drawn by tools/title.py.
+const NAME := preload("res://ui/ghost.svg")
 
 const PAPER := Color("fff1d2")
 const GOLD := Color("f4c676")
@@ -47,6 +49,15 @@ func txt(at: Vector2, s: String, size_ := 16.0, c := PAPER, font: Font = SANS, a
 	var p := at - Vector2(width(s, size_, font) * align * 0.5, 0)
 	if shade: draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, pt(size_), 5, Color(0.02, 0.03, 0.04, 0.6 * c.a))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, pt(size_), c)
+
+
+## The name of the game on the line at `at`, as `txt` would write it. `align` 0 left, 1 middle.
+func logo(at: Vector2, size_: float, alpha := 1.0, align := 0) -> void:
+	# tools/title.py, BOX: where the picture lies round the start of the line.
+	var em := pt(size_) / 1000.0
+	var box := Rect2(at + Vector2(40., -780.) * em, Vector2(2764., 890.) * em)
+	if align == 1: box.position.x = at.x - box.size.x * .5
+	draw_texture_rect(NAME, box, false, Color(1, 1, 1, alpha))
 
 
 ## Text that breaks into lines. Returns how high it came out.
