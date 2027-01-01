@@ -163,6 +163,19 @@
     schedulePrefetch(...parts[parts.length - 1])
     if (parts.length > 1) schedulePrefetch(...parts[parts.length - 2])
     if (parts.length > 2) schedulePrefetch(...parts[parts.length - 3])
+    const head = Math.min(4, parts.length - 1)
+    for (let i = 0; i < head; i++) schedulePrefetch(...parts[i])
+  }
+
+  // Called by game/read_ahead.gd to trickle upcoming pieces into LRU room.
+  shelf.hint = (path, indices) => {
+    const parts = liveParts.get(path)
+    if (!parts || !parts.length || !indices) return
+    const len = Number(indices.length) || 0
+    for (let i = 0; i < len; i++) {
+      const idx = Number(indices[i])
+      if (idx >= 0 && idx < parts.length) schedulePrefetch(...parts[idx])
+    }
   }
 
   // Once through the network, and dropped at once: only the cache shall keep it.

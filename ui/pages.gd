@@ -207,15 +207,23 @@ func _slide(out: Array[Dictionary], label: String, key: String, low: float, high
 func _pick(out: Array[Dictionary], label: String, key: String, of: Array, names: Array, help := "", world := false) -> void:
 	var i := maxi(0, of.find(game.settings.of(key)))
 	out.append({"label": label, "note": names[i], "help": help, "slide": func(way: int) -> void:
-		game.settings.change(key, of[posmod(i + way, of.size())])
+		var chosen: Variant = of[posmod(i + way, of.size())]
+		game.settings.change(key, chosen)
+		# Picking a manual Quality on a phone turns off Automatic so the manual
+		# choice sticks; turning Automatic back On resumes the adaptive ladder.
+		if Controls.touch and key == "quality" and game.settings.of("auto_scale"):
+			game.settings.change("auto_scale", false)
 		game.settings.apply(game.get_viewport(), game.world if world else null)
-		if game.pace and key in ["quality", "auto_scale"]: game.pace.arrived()})
+		if game.pace and key in ["quality", "auto_scale"]:
+			game.pace.reset_saved()
+			game.pace.arrived(false)})
 
 
 func _settings(out: Array[Dictionary]) -> void:
 	var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100)
 	if Controls.touch: _thumbs(out, percent)
 	out.append({"label": "Picture", "head": true})
+	if Controls.touch: _pick(out, "Automatic quality", "auto_scale", [true, false], ["On", "Off"], "Adjusts resolution, shadows, crowd and distant detail in real time to hold a steady frame rate. Pick Quality below for manual control.")
 	_pick(out, "Quality", "quality", Settings.TIERS, Settings.TIERS, "Shadows, reflections, edges and how many lamps are lit. Medium is meant for a laptop without a fan.", true)
 	_slide(out, "Resolution", "scale", 0.5, 1.0, percent, "Share of the window's resolution the city is drawn at. The words stay sharp.")
 	_slide(out, "Field of view", "fov", 50.0, 90.0, func(v: float) -> String: return "%d°" % roundi(v), "Up and down, with the rifle away or lowered.")
@@ -268,7 +276,6 @@ func _thumbs(out: Array[Dictionary], percent: Callable) -> void:
 	_pick(out, "Tap to use", "tap_use", [true, false], ["On", "Off"], "Tap a nearby door, chest or person to use it.")
 	_pick(out, "Swipe to dodge", "swipe", [true, false], ["On", "Off"], "In a fight, a quick swipe on the right dodges that way.")
 	if preload("res://ui/touch.gd").can_buzz(): _pick(out, "Vibration", "buzz", [true, false], ["On", "Off"], "For shots, hits and wounds.")
-	_pick(out, "Automatic sharpness", "auto_scale", [true, false], ["On", "Off"], "Lowers detail when the game slows down. Text stays sharp.")
 	_pick(out, "Aiming", "hold_aim", [true, false], ["Hold or tap", "Tap only"], "With Hold or tap, a quick press keeps the aim until the next press.")
 	_pick(out, "Crouching", "hold_crouch", [false, true], ["Press once", "Hold"])
 	_pick(out, "Running", "hold_run", [true, false], ["Push the stick", "Hold a button"])

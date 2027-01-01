@@ -463,6 +463,39 @@ func _pace() -> void:
 	run.call(heavy, 30.)
 	pace.arrived()
 	check(pace.share == 1., "A new place starts sharp")
+	# Geometry-bound phone: fewer pixels do not help, so the ladder cuts shadows/crowd/LOD instead.
+	pace.arrived()
+	var geom := func() -> float: return maxf(16.7, 14. + 22. * (1. - pace.detail * .22))
+	run.call(geom, 20.)
+	check(pace.detail >= 2 and pace.bound == "geometry" and pace.share == 1., "Geometry-bound phone trims detail without wasting pixels", [pace.detail, pace.bound, pace.share])
+	# Overloaded phone that cannot hold 60 even at level 5 settles onto steady 30, then tries 60 again later.
+	pace.arrived()
+	var hot := func() -> float:
+		var base: float = 48. - float(pace.level) * 4.
+		return maxf(1000. / float(pace.goal), base)
+	run.call(hot, 25.)
+	check(pace.goal == 30 and pace.level <= 3, "Phone that cannot hold 60 settles onto steady 30", [pace.goal, pace.level])
+	var tried_60 := [false]
+	run.call(func() -> float:
+		if pace.goal == 60: tried_60[0] = true
+		return 16.7 if pace.goal == 60 else 33.3, 180.)
+	check(tried_60[0] and pace.goal == 60, "Steady 30 retries 60 after cooldown and stays at 60 when cool", [tried_60[0], pace.goal])
+	# Thermal slide: slowly gets worse over a minute at the same level, steps down before hitting 15 FPS.
+	pace.arrived()
+	var elapsed := [0.0]
+	run.call(func() -> float:
+		elapsed[0] += 0.018
+		if pace.level > 0: return 16.7
+		return 16.7 if elapsed[0] < 18.0 else minf(21.5, 16.7 + (elapsed[0] - 18.0) * 0.14), 70.)
+	check(pace.level >= 1, "Heat watch steps down on a slow thermal slide before hitting 15 FPS", [pace.level, pace.share])
+	# Remembered device level persists and reloads cleanly; status_text matches window.veilPace format.
+	var cfg_path := "user://pace_test.cfg"
+	pace.save_remembered(cfg_path)
+	var pace2: Node = preload("res://game/pace.gd").new()
+	check(pace2.load_remembered(cfg_path) and pace2.level == pace.level, "Remembered level reloads on next boot", [pace2.level, pace.level])
+	check(pace2.status_text().begins_with("level=") and "scale=" in pace2.status_text() and "goal=" in pace2.status_text(), "Pace state formats for window.veilPace", pace2.status_text())
+	pace2.reset_saved(cfg_path)
+	pace2.free()
 	pace.free()
 
 

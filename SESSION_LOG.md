@@ -1,5 +1,30 @@
 # Session log
 
+## 2027-01-01 — Adaptive phone quality ladder and frame-spread read-ahead (perf/phone-freezes, slice 2)
+
+Replaced the scale-only scaler with a 6-level adaptive quality ladder and idle read-ahead
+on phones and tablets (`Mobile.on()`; desktop unchanged).
+
+- `game/pace.gd` & world/people knobs (`world/world.gd`, `world/city.gd`,
+  `world/dressing.gd`, `world/lamps.gd`, `world/planting.gd`, `world/country.gd`,
+  `world/rocks.gd`, `game/people/crowd.gd`, `people/person.gd`, `game/settings.gd`):
+  targets 60 FPS, steps down cheapest-for-the-eye first (resolution -> shadow range &
+  casters -> crowd & far animation rate -> distant LOD & draw distance) while keeping
+  nearby buildings and landmarks (`> TALL`) intact, probes whether pixels or geometry is
+  the bottleneck instead of giving up when fewer pixels do not help, drops to an even
+  30 FPS (`Engine.max_fps = 30`) when 60 cannot hold and retries 60 after a cooldown,
+  watches for gradual thermal slowdown over a minute, defers viewport scale changes until
+  combat ends so no renderbuffers reallocate mid-fight, persists steady device state in
+  `user://pace.cfg`, and writes `"level=X scale=Y goal=Z"` to `window.veilPace`.
+- `game/read_ahead.gd`, `tools/web/shelf.js`, `people/stock.gd`, `game/main.gd`,
+  `ui/pages.gd`: trickles practice fighters, early story heads, dresses, and pack piece
+  hints (`veilShelf.hint`) one small step per idle frame outside combat; exposes
+  "Automatic quality" (default On on touch screens) while keeping manual Quality
+  available.
+
+Checked: `node tools/web/test.mjs`, `tests/check.sh touch craft` (175 + 49 held, including
+geometry-bound, 60->30 fallback/retry, heat watch, persistence and `veilPace` checks).
+
 ## 2027-01-01 — Phone frame rate, shadow/triangle cuts and pack read-ahead (perf/phone-freezes, slice 1)
 
 Real iPhone 16 Pro play showed steady FPS sliding from 25–35 down to 10–15 after two
