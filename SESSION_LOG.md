@@ -1,5 +1,16 @@
 # Session log
 
+## 2027-01-02 — Act II on the stage (`feat/stage-act2`)
+
+Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only_door_receipt`,
+`end_act_2`, `end_act_2_shot`. Scripts in `game/sets/staged/`.
+
+- `city.gd`, `city_cart.gd`: from a turned-over cart in the dust up over the wall until the whole
+  city lies there; at the gate the heap of sacks taken since dawn; the spear goes into the woman's
+  sack and the rice runs out (every grain has its own place on one way down, no particles).
+- Every picture through `tools/look.py`. Haze above about .002 out of doors turns far trees into
+  bright cut-outs: keep it under that, and give one shot more with its own `haze`.
+
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
 The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
