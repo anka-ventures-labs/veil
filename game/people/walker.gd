@@ -6,6 +6,7 @@ enum Life { UP, OUT, DEAD }
 
 const Knockback := preload("res://game/people/knockback.gd")
 const PersonScript := preload("res://people/person.gd")
+const Mobile := preload("res://game/mobile.gd")
 const LAYER := 2
 const FAR := 90.0
 ## From this pace on it is running, for how many seconds, and the pace after it.
@@ -82,7 +83,10 @@ func setup(of: Node3D, number: int, role: String, at: Vector3, seed_: int) -> vo
 	_track = at
 	if game.player != null:
 		away = at.distance_to(game.player.global_position)
-		PersonScript.initial_level = 0 if away < 22.0 else (1 if away < 70.0 else 2)
+		if Mobile.on():
+			PersonScript.initial_level = 0 if away < 11.0 else (1 if away < 36.0 else 2)
+		else:
+			PersonScript.initial_level = 0 if away < 22.0 else (1 if away < 70.0 else 2)
 	person = game.make_person(role, seed_)
 	add_child(person)
 	body.collision_layer = LAYER
@@ -236,7 +240,14 @@ func stride(dt: float) -> void:
 			return
 	_owed += dt
 	var frame: int = Engine.get_physics_frames()
-	if away > 120.0:
+	if Mobile.on():
+		if away > 90.0:
+			if (frame + id) % 20 != 0: return
+		elif away > 50.0:
+			if (frame + id) % 10 != 0: return
+		elif away > 25.0 and not _sidestepping and _flight == null and _shove == Vector3.ZERO:
+			if (frame + id) % 3 != 0: return
+	elif away > 120.0:
 		if (frame + id) % 12 != 0: return
 	elif away > 65.0:
 		if (frame + id) % 6 != 0: return

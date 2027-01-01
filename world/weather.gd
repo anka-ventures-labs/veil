@@ -3,6 +3,7 @@ extends Node3D
 ## height field, and smoke over the roofs when stoves are lit.
 
 const AROUND := 34.0
+const Mobile := preload("res://game/mobile.gd")
 
 var rain := GPUParticles3D.new()
 var roofs := GPUParticlesCollisionHeightField3D.new()
@@ -123,9 +124,10 @@ func dust(most: float) -> void:
 
 
 func set_quality(level: int) -> void:
-	rain.amount = [2000, 3500, 6000, 8000][level]
-	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256 if level < 2 else GPUParticlesCollisionHeightField3D.RESOLUTION_512
-	_smoke_range = [80.0, 110.0, 145.0, 170.0][level]
+	var mobile := Mobile.on()
+	rain.amount = ([800, 1400, 2400, 3600] if mobile else [2000, 3500, 6000, 8000])[level]
+	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256 if (mobile or level < 2) else GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	_smoke_range = ([0.0, 48.0, 75.0, 110.0] if mobile else [80.0, 110.0, 145.0, 170.0])[level]
 	for node in _smoke:
 		node.visibility_range_end = _smoke_range
 	_smoke_eye = Vector3.INF
@@ -149,7 +151,7 @@ func update(eye: Vector3, amount: float, stoves: float, blowing := 0.0) -> void:
 		var step := (eye / 6.0).round() * 6.0
 		if not roofs.global_position.is_equal_approx(step): roofs.global_position = step
 	if _smoke.is_empty(): return
-	var stoves_on := stoves > 0.05
+	var stoves_on := stoves > 0.05 and _smoke_range > 0.0
 	if _smoke_eye == Vector3.INF or eye.distance_squared_to(_smoke_eye) > 36.0 or absf(stoves - _smoke_stoves) > 0.01 or (not stoves_on and _smoke_stoves > 0.05):
 		_smoke_eye = eye
 		_smoke_stoves = stoves

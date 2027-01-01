@@ -2,6 +2,7 @@
 // Rebuild the small directory of each volume. Resource payloads, paths,
 // flags, UIDs and per-file checksums are copied byte for byte.
 import { readFileSync } from 'node:fs'
+import { lighten, md5 } from './lighten.mjs'
 
 const plan = name => JSON.parse(readFileSync(new URL('../../' + name, import.meta.url))).buildings
 const BORDER_RE = /^(?:art\/border\/|places\/border\/(?:plan\.json|navigation.*\.res)$|art\/props\/brazier_kettle(?:\.res|_(?:albedo|relief)\.webp)$)/.source
@@ -84,6 +85,21 @@ export async function volumes(file, size) {
     for (const m of buf.toString('utf8').matchAll(/"res:\/\/(\.godot\/imported\/[^"]+)"/g))
       impMap.set(m[1], src)
   }
+  if (process.env.VEIL_WEB_MOBILE === '1') {
+    for (const item of items) {
+      const part = async (at, length) => {
+        const buf = Buffer.allocUnsafe(length)
+        await read(file, buf, 0, length, item.start + at)
+        return buf
+      }
+      const less = await lighten(item.name, item.length, part)
+      if (!less) continue
+      item.length = less.size
+      item.parts = less.parts.map(p => p.bytes ? { bytes: p.bytes, size: p.bytes.length } : { start: item.start + p.start, size: p.size })
+      item.entry.writeBigUInt64LE(BigInt(less.size), item.field + 8)
+      ;(await md5(less.parts, part)).copy(item.entry, item.field + 16)
+    }
+  }
   const group = destinations(impMap), groups = new Map()
   for (const item of items) {
     const id = group(item.name)
@@ -101,7 +117,8 @@ export async function volumes(file, size) {
       item.entry.writeBigUInt64LE(BigInt(position-h.length), item.field)
       const padded = Math.ceil(item.length / 16) * 16
       const prev = ranges.at(-1)
-      if (prev.start + prev.size === item.start) prev.size += padded
+      if (item.parts) ranges.push(...item.parts, { bytes: Buffer.alloc(padded - item.length), size: padded - item.length })
+      else if (prev.start + prev.size === item.start) prev.size += padded
       else if (padded) ranges.push({start:item.start, size:padded})
       position += padded
     }

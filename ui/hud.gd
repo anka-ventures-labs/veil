@@ -344,7 +344,9 @@ func _behind_one(g: Node3D, frame: Rect2) -> void:
 	draw_colored_polygon(_tri3, warning)
 	txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
 	var prompt := "Dodge" if g.red else ("Counter" if game.fight.can_counter() else "Hold")
-	if g == game.fight.cue: prompt += "  " + Controls.hint("jump" if g.red else "counter")
+	if g == game.fight.cue:
+		prompt += "  " + Controls.hint("jump" if g.red else "counter")
+		_press(Rect2(q - Vector2(70., 60.), Vector2(140., 140.)), "jump" if g.red else "counter")
 	txt(q + Vector2(0, big + 24.0), "Crossbow, %d m" % roundi(g.away) if g.using_bow() else prompt, 15, PAPER, BOLD, 1, true)
 
 
@@ -614,6 +616,8 @@ func _pressure_round() -> void:
 	if remaining == 0 and not game.ring:
 		if not game.view.showing_finish():
 			txt(Vector2(size.x * 0.5, 62), "%s   Fight again      %s   Results" % [("A" if Controls.pad else ("Restart" if Controls.touch else "Enter")), Controls.hint("pause")], 22, PAPER, BOLD, 1, true)
+			_press(Rect2(size.x * .5 - 330., 20., 330., 70.), "_again")
+			_press(Rect2(size.x * .5, 20., 330., 70.), "pause")
 	elif shown > 0.0 and _was.has("tell") and (_was.tell_bad or _was.tell in ["Perfect", "Counter", "Perfect counter", "Perfect dodge", "Slipped the bolt", "Riposte"] or _was.tell.begins_with("Guard up")):
 		txt(Vector2(size.x * 0.5, 62), _was.tell, 24, Color(PAPER, shown), BOLD, 1, true)
 	elif game._weapon_room != "" and game.settings.of("strip") and remaining > 0:
@@ -678,6 +682,7 @@ func _pressure_tell(f: Node, g: Node3D) -> void:
 		var h := pt(20) + 14.
 		q.x = clampf(q.x, w * .5 + 7., size.x - w * .5 - 7.)
 		var cap := Rect2(q - Vector2(w, h) * .5, Vector2(w, h))
+		_press(cap.grow(30.), "jump" if g.red else "counter")
 		draw_rect(cap.grow(3.), INK)
 		draw_rect(cap, colour)
 		txt(q + Vector2(0., pt(20) * .356), key, 20, INK, BOLD, 1)
@@ -724,6 +729,7 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 		else:
 			at.y = roundf(safe - high)
 	var plate := Rect2(at, Vector2(wide, high))
+	_press(plate.grow(14.), action)
 	draw_rect(plate.grow(2), Color(INK, 0.55))
 	draw_rect(plate, Color(INK, 0.94))
 	draw_rect(Rect2(at + Vector2(10, 9), Vector2(cap, high - 22)), colour)
@@ -916,8 +922,8 @@ func _draw() -> void:
 		_prompts(centre, game.player)
 		var lesson: RefCounted = game.lessons
 		if not lesson.row.is_empty() and lesson.row.id in ["look","walk"] and game.settings.of("lessons"):
-			var wide := minf(size.x - 96., rich_wide(lesson.row.text, 16))
-			rich(Vector2(centre.x - wide * .5, size.y - 91.), lesson.row.text, wide + 8., 16, PAPER)
+			var wide := minf(size.x - 96., rich_wide(lesson.words(), 16))
+			rich(Vector2(centre.x - wide * .5, size.y - 91.), lesson.words(), wide + 8., 16, PAPER)
 		_notice(centre, false)
 		_lines(centre, false)
 		return
@@ -1292,12 +1298,18 @@ func _things(state: RefCounted, p: Node3D) -> void:
 	_corner = wide + 28
 	draw_rect(r, Color("08141be6"))
 	draw_rect(Rect2(r.end.x - 4, r.position.y, 4, 54), GOLD)
+	if p.armed: _press(r.grow(10.), "reload")
 	txt(r.position + Vector2(16, 34), title, 17, PAPER, BOLD)
 	txt(r.end - Vector2(19, 18), count, 22, GOLD, BOLD, 2)
 	if label != "":
 		draw_rect(Rect2(r.position.x, r.position.y - 34, wide, 34), Color("08141be6"))
 		txt(Vector2(right - 16, r.position.y - 10), label, 15, PAPER, BOLD, 2)
 	box(r)
+
+
+## What is written here with the name of a button can be pressed like that button.
+func _press(rect: Rect2, action: String) -> void:
+	if Controls.touch: prompts.append([rect, action])
 
 
 func _prompts(mid: Vector2, p: Node3D) -> void:
@@ -1347,8 +1359,8 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)
 		keycap(Vector2(mid.x - w * 0.5, y), row[0], row[1])
 		if Controls.touch:
-			for action: String in ["use", "takedown", "heal", "horse", "jump"]:
-				if row[0] == Controls.hint(action) or row[0] == "Hold " + Controls.hint(action): prompts.append([Rect2(mid.x - w * .5 - 20., y - 12., w + 42., pt(14) + 36.), action if row[0] == Controls.hint(action) else "_hold"])
+			for action: String in ["use", "takedown", "heal", "horse", "jump", "fire", "kill", "forward", "back", "aim"]:
+				if row[0] == Controls.hint(action) or row[0] == "Hold " + Controls.hint(action): _press(Rect2(mid.x - w * .5 - 20., y - 12., w + 42., pt(14) + 36.), action if row[0] == Controls.hint(action) else "_hold")
 		_prompt_top = y - 12.
 		y -= pt(14) + 28
 
@@ -1581,7 +1593,10 @@ func _flow(mid: Vector2) -> void:
 		var box := Rect2(at + Vector2(-60 + i * 15.2, 44), Vector2(12, 8))
 		draw_rect(box, Color(INK, 0.75))
 		if i < f.charge: draw_rect(box, c)
-	if f.full(): txt(at + Vector2(0, 78), Controls.hint("use") + "  Finisher ready", 14, GOLD, BOLD, 1, true)
+	if f.reply_to() or f.on_beat(): _press(Rect2(at + Vector2(-110, -99), Vector2(220, 60)), "fire")
+	if f.full():
+		txt(at + Vector2(0, 78), Controls.hint("use") + "  Finisher ready", 14, GOLD, BOLD, 1, true)
+		_press(Rect2(at + Vector2(-130, 44), Vector2(260, 60)), "use")
 
 
 ## Overhearing somebody: how much of it he has, or how much nearer he must come.
@@ -1643,8 +1658,8 @@ func _lesson_box() -> Rect2:
 	var wide := _grown(372.0)
 	if Controls.touch:
 		wide = minf(590., _aisle() - 40.)
-		return Rect2((size.x - wide) * .5, 124, wide, rich_high(game.lessons.row.text, wide - 40, 20) + 32)
-	return Rect2(40, 118, wide, rich_high(game.lessons.row.text, wide - 40, 20) + 32)
+		return Rect2((size.x - wide) * .5, 124, wide, rich_high(game.lessons.words(), wide - 40, 20) + 32)
+	return Rect2(40, 118, wide, rich_high(game.lessons.words(), wide - 40, 20) + 32)
 
 
 ## One thing to learn, with its keys, at the top left.
@@ -1659,7 +1674,7 @@ func _lesson() -> void:
 	var done: bool = l.over >= 0.0
 	draw_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
 	draw_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))
-	rich(at + Vector2(20, 17), l.row.text, wide - 40, 20, Color(JADE if done else Color.WHITE, a))
+	rich(at + Vector2(20, 17), l.words(), wide - 40, 20, Color(JADE if done else Color.WHITE, a))
 
 
 ## The keys that matter now, along the bottom, and the one that shows them all.

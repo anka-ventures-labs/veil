@@ -230,6 +230,23 @@ def recompress_textures(copy):
     return recompressed, invalidated
 
 
+def halve_loose(copy):
+    """Boulders keep their pictures as files, which the game unpacks at the start,
+    uncompressed: five megabytes each, ten of them. A phone does with half the width."""
+    done = 0
+    for path in sorted((copy / "art" / "stones").glob("*.bin")):
+        kind = path.name.split(".")[-2]
+        if kind not in ("webp", "jpg"):
+            continue
+        image = Image.open(path)
+        if image.width < 1024:
+            continue
+        small = image.resize((image.width // 2, image.height // 2), Image.Resampling.BOX)
+        small.save(path, {"webp": "WEBP", "jpg": "JPEG"}[kind], quality=92)
+        done += 1
+    return done
+
+
 def halve(path):
     """Layer by layer, so that none bleeds into its neighbour, and channel by
     channel, since alpha here is a height and no veil."""
@@ -270,6 +287,7 @@ def lighten(copy):
     invalidated += inv_recomp
     return {
         "halved": len(halve_paths),
+        "loose": halve_loose(copy) if os.environ.get("VEIL_WEB_MOBILE") == "1" else 0,
         "pruned_props": pruned,
         "recompressed": recompressed,
         "invalidated": invalidated,
@@ -279,7 +297,7 @@ def lighten(copy):
 if __name__ == "__main__":
     stats = lighten(sys.argv[1])
     print(
-        f"lighter.py: halved {stats['halved']} arrays, "
+        f"lighter.py: halved {stats['halved']} arrays and {stats['loose']} loose pictures, "
         f"pruned {stats['pruned_props']} unused props, "
         f"switched {stats['recompressed']} textures to S3TC, "
         f"invalidated {stats['invalidated']} cached import files"

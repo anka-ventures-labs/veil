@@ -7,6 +7,7 @@ const Guard := preload("res://game/watch/guard.gd")
 const Senses := preload("res://game/watch/senses.gd")
 const Climbs := preload("res://game/watch/climbs.gd")
 const Hunt := preload("res://game/watch/hunt.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 const WARD_ALARM := 100.0
 const CITY_ALARM := 260.0
@@ -317,6 +318,7 @@ func tick(dt: float) -> void:
 	_turn += 1
 	watchers.clear()
 	swinging = false
+	var mobile := Mobile.on()
 	for g: Guard in guards:
 		if not g.visible: continue
 		g.stride(dt)
@@ -329,6 +331,10 @@ func tick(dt: float) -> void:
 		if g.mind == Guard.Mind.HUNT:
 			every = 6 if g.away < 20.0 else (10 if g.away < 45.0 else 18)
 		elif g.away < 28.0 or g.mind == Guard.Mind.CHALLENGE or g.meter > 0.05 or g.runner: every = 8
+		elif mobile:
+			if g.away < 60.0: every = 24 if g.mind == Guard.Mind.CALM else 16
+			elif g.away < 120.0: every = 60
+			else: every = 120
 		elif g.away < 60.0: every = 16 if g.mind == Guard.Mind.CALM else 12
 		elif g.away < 120.0: every = 36
 		else: every = 72

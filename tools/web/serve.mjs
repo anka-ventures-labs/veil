@@ -31,7 +31,8 @@ export function handler(folder) {
     const path = req.url.split('?')[0]
     const entry = path === '/' || path === '/index.html'
     const cast = /^\/cast\/[a-z0-9]+-[0-9a-f]{12}\.zip$/.test(path)
-    if (!entry && !cast && !/^\/v-[0-9a-f]{12}\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return res.writeHead(404).end()
+    const piece = /^\/p\/[0-9a-f]{20}$/.test(path)
+    if (!entry && !cast && !piece && !/^\/v-[0-9a-f]{12}\/[a-z0-9][a-z0-9.-]*$/i.test(path)) return res.writeHead(404).end()
     const name = entry ? 'index.html' : path.slice(1)
     const br = !cast && acceptsBr(req.headers['accept-encoding'])
     let fd = br ? open(name + '.br') : open(name)

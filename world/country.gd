@@ -5,6 +5,7 @@ extends Node3D
 ## nature/hills.gd everything beyond.
 
 const Materials := preload("res://world/materials.gd")
+const Mobile := preload("res://game/mobile.gd")
 const FOLDER := "res://art/country/"
 ## As in city/country.py. Another place says its own: see of().
 const REACH := Rect2(-448, -512, 1088, 960)
@@ -32,6 +33,7 @@ var _levels: Array[ArrayMesh] = []
 var _from := Vector3.INF
 var _zoom := 1.0
 var _near: Array[float] = [48.0, 150.0, 380.0]
+var _base_near: Array[float] = [48.0, 150.0, 380.0]
 var _shadow_dist := 110.0
 static var _read := {}
 
@@ -178,7 +180,20 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		[48.0, 150.0, 380.0],
 		[56.0, 180.0, 420.0],
 	]
-	_near.assign(TIERS[level])
+	const MOBILE_TIERS := [
+		[18.0, 56.0, 140.0],
+		[24.0, 75.0, 180.0],
+		[34.0, 110.0, 260.0],
+		[48.0, 150.0, 380.0],
+	]
+	_base_near.assign(MOBILE_TIERS[level] if Mobile.on() else TIERS[level])
+	_near.assign(_base_near)
+	_from = Vector3.INF
+
+
+func set_adaptive(dist_mult: float) -> void:
+	var m := clampf(dist_mult, 0.55, 1.0)
+	_near = [maxf(12.0, _base_near[0] * m), maxf(36.0, _base_near[1] * m), maxf(95.0, _base_near[2] * m)]
 	_from = Vector3.INF
 
 
@@ -187,6 +202,7 @@ func update(eye: Vector3) -> void:
 	if eye.distance_squared_to(_from) < 16.0: return
 	_from = eye
 	var q := Vector2(eye.x, eye.z)
+	var mobile := Mobile.on()
 	for piece: Array in _pieces:
 		var box: Rect2 = piece[1]
 		var away := q.distance_to(q.clamp(box.position, box.end)) / _zoom
@@ -197,7 +213,7 @@ func update(eye: Vector3) -> void:
 				break
 		# The town's edge lies on the grid of two metres and not on that of four.
 		if piece[3]: level = mini(level, 1)
-		var want_shadow := level <= 1 and away < _shadow_dist
+		var want_shadow := (not mobile) and level <= 1 and away < _shadow_dist
 		if level == piece[2] and want_shadow == piece[4]: continue
 		var node := piece[0] as MeshInstance3D
 		if level != piece[2]:

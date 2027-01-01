@@ -7,8 +7,10 @@ extends Node3D
 const Doors := preload("res://game/doors.gd")
 const Townsman := preload("res://game/people/townsman.gd")
 const Sites := preload("res://game/people/sites.gd")
+const Mobile := preload("res://game/mobile.gd")
 ## Those of the streets, and what two overheard talks may add to them.
 const MOST := 64
+const MOST_PHONE := 24
 const EVER := 70
 ## How full a field is by how far off the player is: [metres, share]. The one
 ## he stands in is as full as such a street gets.
@@ -16,6 +18,7 @@ const NEAR := [[12.0, 1.6], [45.0, 1.1], [90.0, 0.6], [150.0, 0.3], [9999.0, 0.1
 ## Fewer than this round the player would not hide anybody, and on a long quay
 ## they are further apart.
 const COMPANY := [11, 16]
+const COMPANY_PHONE := [7, 10]
 const LONG := 80.0
 ## Of ten, so many keep together. The others go about alone.
 const TOGETHER := 0.86
@@ -49,6 +52,8 @@ var _files := {}
 var _warned := -99.0
 var _tick_buf: Array[Node3D] = []
 var _field_counts := {}
+## Optional adaptive civilian cap set by game/pace.gd (-1 uses platform default).
+var _adapt_cap := -1
 ## Nobody comes out, until the next hour that is slept or waited through.
 var shut := false
 
@@ -114,6 +119,10 @@ static func _long(field: Dictionary) -> float:
 	return maxf(field.box[2] - field.box[0], field.box[3] - field.box[1])
 
 
+func set_adaptive(cap: int) -> void:
+	_adapt_cap = cap
+
+
 ## What each field gets of the people there are, the nearest served first.
 func shares() -> Dictionary:
 	var at: Vector3 = game.player.global_position
@@ -124,7 +133,12 @@ func shares() -> Dictionary:
 		var dz: float = maxf(maxf(float(b[1]) - at.z, at.z - float(b[3])), 0.0)
 		rows.append([sqrt(dx * dx + dz * dz), f])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var left: int = MOST
+	var mobile := Mobile.on()
+	var left: int = MOST_PHONE if mobile else MOST
+	if mobile and _adapt_cap >= 0: left = mini(left, _adapt_cap)
+	var company: Array = COMPANY_PHONE if mobile else COMPANY
+	if mobile and _adapt_cap >= 0 and _adapt_cap < 14:
+		company = [mini(company[0], maxi(4, _adapt_cap / 2)), mini(company[1], maxi(6, int(_adapt_cap * 0.7)))]
 	var out := {}
 	var hour: float = game.state.hour
 	var alarmed: bool = game.watch.alarmed_anywhere()
@@ -137,7 +151,7 @@ func shares() -> Dictionary:
 			if dist <= float(step[0]):
 				n = base * float(step[1])
 				break
-		if dist <= NEAR[0][0] and _in_town(f) and share(f.what, hour) > 0.3 and not alarmed: n = maxf(n, COMPANY[int(_long(f) > LONG)])
+		if dist <= NEAR[0][0] and _in_town(f) and share(f.what, hour) > 0.3 and not alarmed: n = maxf(n, company[int(_long(f) > LONG)])
 		out[f.id] = mini(left, roundi(n))
 		left -= int(out[f.id])
 	# Whoever is over goes where the hour would have them: from a lookout one
@@ -332,7 +346,8 @@ func _shuffle_up() -> void:
 func _bring(field: Dictionary, now: bool) -> Node3D:
 	var alive := 0
 	for p in people: alive += int(p.up())
-	if alive >= MOST: return null
+	var cap: int = MOST_PHONE if Mobile.on() else MOST
+	if alive >= cap: return null
 	var kinds: Array = KINDS.get(field.what, KINDS.walk)
 	var stall := {}
 	if field.what == "market" and randf() < 0.22:
@@ -386,7 +401,8 @@ func _home_near(field: Dictionary) -> Vector3:
 ## Reserve space for a drinking party within the usual crowd budget.
 ## Only replace distant extras who are off camera and have no scene to play.
 func room_for_party(count: int) -> bool:
-	var need := people.size() + count - MOST
+	var cap: int = MOST_PHONE if Mobile.on() else MOST
+	var need := people.size() + count - cap
 	if need <= 0: return true
 	var spare: Array[Node3D] = []
 	for who in people:
@@ -422,10 +438,15 @@ func tick(dt: float) -> void:
 	# A decision can dismiss a neighbour. Reuse a scratch array to preserve
 	# iteration order without a per-frame heap copy.
 	_tick_buf.assign(people)
+	var mobile := Mobile.on()
 	for p: Townsman in _tick_buf:
 		if not is_instance_valid(p) or p.is_queued_for_deletion(): continue
 		p.stride(dt)
-		var every: int = 18 if p.away < 45.0 else (45 if p.away < 95.0 else 90)
+		var every: int
+		if mobile:
+			every = 24 if p.away < 25.0 else (60 if p.away < 65.0 else 120)
+		else:
+			every = 18 if p.away < 45.0 else (45 if p.away < 95.0 else 90)
 		if (_turn + p.id) % every == 0: p.think(every * dt)
 	_tick_buf.clear()
 	_clock -= dt
@@ -470,7 +491,7 @@ func _even_out() -> void:
 					elif short < -1 and p.mood == Townsman.Mood.BUSY and p.site.is_empty():
 						p.leave()
 						break
-	for _k in mini(gap, 3): _bring(where, false)
+	for _k in mini(gap, 1 if Mobile.on() else 3): _bring(where, false)
 
 
 ## Would he see somebody appear there?

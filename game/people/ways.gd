@@ -6,6 +6,7 @@ const EACH_FRAME := 2
 ## Once so many microseconds are spent on them the rest wait for the next frame:
 ## in a large city a single way takes as long as two in a small one.
 const SPENT := 2000
+const Mobile := preload("res://game/mobile.gd")
 ## Well inside the region of the town. Between two points in here nobody goes
 ## round by the hills, and asking so costs a third.
 var town: Rect2
@@ -75,8 +76,11 @@ func forget_all() -> void:
 
 func tick() -> void:
 	var began := Time.get_ticks_usec()
-	for i in mini(EACH_FRAME, _queue.size()):
-		if i > 0 and Time.get_ticks_usec() - began > SPENT: return
+	var mobile := Mobile.on()
+	var each := 1 if mobile else EACH_FRAME
+	var spent := 1000 if mobile else SPENT
+	for i in mini(each, _queue.size()):
+		if i > 0 and Time.get_ticks_usec() - began > spent: return
 		var row: Array = _queue.pop_front()
 		if is_instance_valid(row[0]): row[0].take_way(find(row[0].global_position, row[1]))
 

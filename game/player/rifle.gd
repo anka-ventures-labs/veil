@@ -9,6 +9,7 @@ const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
 const Senses := preload("res://game/watch/senses.gd")
 const Held := preload("res://game/player/held.gd")
+const Mobile := preload("res://game/mobile.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
 const ZEROS := [50, 100, 150, 200, 250, 300, 400]
 const MIL := 0.001
@@ -105,23 +106,51 @@ func _aim() -> RefCounted: return arms[which].aim
 func _kick() -> RefCounted: return arms[which].aim.recoil
 
 
+var _guns_opened := false
+
+
+func _open_gun_audio() -> void:
+	if _guns_opened or game.sparring or game.title_stage or game.needs_pack("campaign"): return
+	_guns_opened = true
+	game.cues.open_guns()
+	game.cues.ready_guns(arms.values().map(func(a: Arm) -> Dictionary: return a.sheet), flight.air)
+
+
+func ensure_held(id: String) -> void:
+	if not arms.has(id) or held.things.has(id) or game.sparring or game.title_stage or game.needs_pack("campaign"):
+		return
+	var a: Arm = arms[id]
+	var thing: Dictionary = held.thing(id, a.row, a.sheet)
+	var prev_air: float = a.aim.air if a.aim else 1.0
+	var prev_effort: float = a.aim.effort if a.aim else 0.0
+	a.aim = Aim.new(a.sheet, thing.model)
+	a.aim.air = prev_air
+	a.aim.effort = prev_effort
+	a.aim.hip.z += thing.nearer
+	a.scope = thing.scope
+	if a.scope: a.scope.up = 0.0
+	a.feel = a.aim.feel
+	_open_gun_audio()
+
+
 func setup(of: Node3D) -> void:
 	game = of
+	_guns_opened = false
 	flight.air = Flight.air_at(-2.0, 930.0)
 	flight.reach = 1500.0
 	flight.struck.connect(_struck)
 	flight.segment.connect(_lamps)
 	game.fx.cased.connect(func(at: Vector3) -> void: game.cues.play("casing", at))
 	held = Held.of(game)
+	var defer_mobile := Mobile.on()
 	for id: String in GUNS:
 		var a := Arm.new()
 		a.id = id
 		a.row = GUNS[id]
 		a.sheet = read(id)
-		if game.sparring or game.title_stage or game.needs_pack("campaign"):
-			# Title and melee practice still simulate breathing and recoil.
-			# Neither equips firearms. Campaign begin() rebuilds with the
-			# real grip, eye and muzzle markers after the pack is mounted.
+		if game.sparring or game.title_stage or game.needs_pack("campaign") or (defer_mobile and not have(id)):
+			# Title, melee practice, and phones before firearms are acquired defer
+			# the ~45 MB gun models/textures until a gun is owned or drawn.
 			a.aim = Aim.new(a.sheet, held)
 		else:
 			var thing: Dictionary = held.thing(id, a.row, a.sheet)
@@ -135,9 +164,8 @@ func setup(of: Node3D) -> void:
 	if arms.rifle.scope: arms.rifle.scope.up = 0.0
 	which = game.state.weapon if GUNS.has(game.state.weapon) else "rifle"
 	choose()
-	if not game.sparring and not game.title_stage and not game.needs_pack("campaign"):
-		game.cues.open_guns()
-		game.cues.ready_guns(arms.values().map(func(a: Arm) -> Dictionary: return a.sheet), flight.air)
+	if not defer_mobile or have("rifle") or have("pistol"):
+		_open_gun_audio()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.3, 0.55, 0.5)
 	_rest_box.shape = box
@@ -218,10 +246,12 @@ func choose() -> bool:
 	if not have(which):
 		for id: String in GUNS:
 			if have(id): _take(id)
+	if have(which): ensure_held(which)
 	return have(which)
 
 
 func _take(id: String) -> void:
+	ensure_held(id)
 	# One pair of lungs for both.
 	arms[id].aim.air = aim.air
 	arms[id].aim.effort = aim.effort
@@ -370,6 +400,7 @@ func _work() -> void:
 
 
 func _shoot() -> void:
+	ensure_held(which)
 	var p: Node3D = game.player
 	# From where the gun is and the way it points, not where the eye looks.
 	var place: Transform3D = game.view.head() * aim.gun()
@@ -425,6 +456,7 @@ func _fed(id: String) -> void:
 
 func tick(dt: float) -> void:
 	var p: Node3D = game.player
+	if p.armed and not held.things.has(which): ensure_held(which)
 	# A page that opened, or a window that lost its keys, took the release.
 	if pulled and not p.puppet and not Input.is_action_pressed("fire"): let_go()
 	if _swap != "":

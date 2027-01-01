@@ -1,5 +1,5 @@
 extends Node3D
-## Veil of the Mandate. Puts the city, its people and the player together,
+## Ghost in the Twelfth Year of Zhao. Puts the city, its people and the player together,
 ## runs them in order each physics frame, and holds what they all ask for:
 ## rays, light, who is near, and what happens when somebody dies.
 
@@ -59,6 +59,7 @@ const RiverLessons := preload("res://game/river_lessons.gd")
 const Winter := preload("res://game/winter.gd")
 const Yunjing := preload("res://game/yunjing.gd")
 const Squad := preload("res://game/sets/squad.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 const WORLD := "res://world/world.gd"
 const GREYBOX := "res://tests/greybox.gd"
@@ -274,6 +275,15 @@ class CampaignWatch extends "res://game/watch/watch.gd":
 		return items
 
 
+# How much of the page's wait is over when the city stands, when the people are
+# in it, and when all of that has been drawn once.
+const CITY := 0.18
+const PEOPLE := 0.39
+const DRAWN := 0.48
+## There is a game to pause or to close.
+var _up := false
+
+
 func _ready() -> void:
 	if not _artwork_ready(): return
 	_performers = Performers.new()
@@ -284,9 +294,38 @@ func _ready() -> void:
 	if testing: Saves.apart = "test_"
 	else: settings.read(Controls)
 	Controls.install()
+	var first: String = Travel.asked() if Travel.asked() and not testing else Places.first()
 	if OS.has_feature("web") and not testing:
+		# The page is told before engine.start returns that more is to come. It
+		# waits, and has to paint, so the city goes up with pictures between.
+		var window := JavaScriptBridge.get_interface("window")
+		window.veilWarming = true
 		_mount_boot_packs()
-	raise_world(Travel.asked() if Travel.asked() and not testing else Places.first())
+		_still(true)
+		await raise_world(first, func(much: float, next: float) -> void: window.veilProgress(much * CITY, next * CITY))
+		window.veilProgress(CITY, PEOPLE)
+		await get_tree().process_frame
+		_still(false)
+		var title := _open_game()
+		_up = true
+		if title and world.has_method("show_now"): _warm_web.call_deferred()
+		else: window.veilCityReady()
+		return
+	raise_world(first)
+	_open_game()
+	_up = true
+
+
+## Nothing of the game runs before there is a place, people and a menu.
+func _still(on: bool) -> void:
+	set_process(not on)
+	set_physics_process(not on)
+	set_process_input(not on)
+	set_process_unhandled_input(not on)
+
+
+## Everything but the place itself. True when the title is what opens.
+func _open_game() -> bool:
 	add_child(cues)
 	add_child(travel)
 	travel.setup(self)
@@ -303,14 +342,17 @@ func _ready() -> void:
 		pace = preload("res://game/pace.gd").new()
 		pace.game = self
 		add_child(pace)
+		var ahead := preload("res://game/read_ahead.gd").new()
+		ahead.game = self
+		add_child(ahead)
 	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
 		travel.begin_in(Travel.asked())
-		return
+		return false
 	if not testing and "--opening" in OS.get_cmdline_user_args():
 		replay_opening()
-		return
+		return false
 	if not testing and "--spar" in OS.get_cmdline_user_args():
 		var round_id := "patrol"
 		for option: String in ["duel", "finish", "gauntlet", "brawl", "pressure", "surround"] + WEAPON_ROOMS.keys():
@@ -318,15 +360,34 @@ func _ready() -> void:
 				round_id = option
 				break
 		practice(round_id, "--round" not in OS.get_cmdline_user_args())
-		return
+		return false
 	title_stage = not testing
 	begin({})
 	player.gone = true
 	open("title")
-	if OS.has_feature("web") and not testing and world.has_method("show_now"):
-		# Register synchronously with the shell before engine.start returns.
-		JavaScriptBridge.get_interface("window").veilWarming = true
-		_warm_web.call_deferred()
+	return true
+
+
+## Tells the page how far it is, and how far it will be after what comes now.
+func _page_told(much: float, next: float) -> void:
+	if OS.has_feature("web"): JavaScriptBridge.get_interface("window").veilProgress(much, next)
+
+
+## The first picture of a city makes some three hundred shaders, a minute's work
+## for a phone. One kind of thing after another, and the page can draw between.
+func _first_look() -> void:
+	var shown: Array[Node3D] = []
+	for node: Node in world.get_children():
+		# Lights stay: every shader is made for the lights that are there.
+		if node is VisualInstance3D or node is Node3D and node != world.lanterns and node != world.daylight:
+			if (node as Node3D).visible: shown.append(node)
+	if stage and stage.visible: shown.append(stage)
+	for node in shown: node.visible = false
+	for i in shown.size():
+		_page_told(lerpf(PEOPLE, DRAWN, float(i) / shown.size()), lerpf(PEOPLE, DRAWN, float(i + 1) / shown.size()))
+		await get_tree().process_frame
+		shown[i].visible = true
+		await RenderingServer.frame_post_draw
 
 
 func _warm_web() -> void:
@@ -334,6 +395,9 @@ func _warm_web() -> void:
 	# advancing the campaign or firing any weapon gameplay callbacks.
 	var mode := process_mode
 	process_mode = Node.PROCESS_MODE_DISABLED
+	await _first_look()
+	_page_told(DRAWN, 0.61)
+	await get_tree().process_frame
 	var sample := Fx.new()
 	sample.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(sample)
@@ -380,6 +444,8 @@ func _warm_web() -> void:
 	smoke.preprocess = 0.2
 	ui.lighting.show()
 	await RenderingServer.frame_post_draw
+	_page_told(0.61, 0.73)
+	await get_tree().process_frame
 	ui.lighting.hide()
 	window.hide()
 	sample.blast(at)
@@ -387,10 +453,15 @@ func _warm_web() -> void:
 	# Cover the opposite approach and the actual practice yaw in the two
 	# existing warm-up frames so turning the camera needs fewer new variants.
 	for yaw: float in [-1.35, 0.78]:
+		if yaw > 0.0:
+			_page_told(0.73, 0.74)
+			await get_tree().process_frame
 		view.global_position = at + Vector3(0, 1.0, 3.5).rotated(Vector3.UP, yaw)
 		view.look_at(at)
 		await RenderingServer.frame_post_draw
 	goggles._screen.hide()
+	_page_told(0.74, 0.81)
+	await get_tree().process_frame
 	# Also warm countryside + farmhouse + stock NPC under sun + shadowed omni
 	# so the first morning outside Stone Ford links zero shaders mid-play.
 	var farm: Dictionary = world.place("farm_house")
@@ -406,11 +477,14 @@ func _warm_web() -> void:
 		view.global_position = farm_at + Vector3(4.5, 1.6, 7.5)
 		view.look_at(farm_at)
 		await RenderingServer.frame_post_draw
+	_page_told(0.81, 1.0)
+	await get_tree().process_frame
 	view._lights.disable()
 	sample.free()
 	view._overlook()
 	_set_clock()
 	world.show_now(0.0)
+	if OS.has_feature("web"): await preload("res://game/web_warm.gd").warm(self)
 	process_mode = mode
 	await RenderingServer.frame_post_draw
 	evict_world_packs()
@@ -458,7 +532,7 @@ func raise_world(id: String, told := Callable()) -> void:
 	if not greybox and not site.ground.is_empty(): ways.lay_out(load(site.navigation[0]))
 	_country = world.get("country")
 	if ui: settings.apply(get_viewport(), world)
-	if pace: pace.arrived()
+	if pace: pace.arrived(true)
 
 
 ## Started before Godot has imported everything, the game would show an empty
@@ -777,7 +851,7 @@ func _load_there(data: Dictionary, there: String) -> void:
 	travel.trip = {"from": "", "to": there, "hours": 0.0, "done": 0.0}
 	open("journey")
 	for i in 3: await get_tree().process_frame
-	await raise_world(there, func(much: float) -> void: travel.trip.done = much)
+	await raise_world(there, func(much: float, _next: float) -> void: travel.trip.done = much)
 	begin(data)
 	evict_world_packs()
 	travel.trip = {}
@@ -838,7 +912,7 @@ func _physics_process(dt: float) -> void:
 	if not ring: state.pass_time(dt / 60.0)
 	if _frame % 10 == 0: _set_clock()
 	ways.tick()
-	if _frame % 3 == 0: _sort_near()
+	if _frame % (6 if Mobile.on() else 3) == 0: _sort_near()
 	_keep_using(dt)
 	yard.tick(dt)
 	bolts.lesson.tick(dt)
@@ -979,7 +1053,9 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 		if framed and pos.distance_squared_to(focus) < 64.0:
 			who.person.detail(0)
 		elif (phase + who.id) % 10 == 0:
-			who.person.detail(0 if away < 22.0 or (zoomed and away < 130.0) else (1 if away < 70.0 else 2))
+			var d0 := 11.0 if Mobile.on() else 22.0
+			var d1 := 36.0 if Mobile.on() else 70.0
+			who.person.detail(0 if away < d0 or (zoomed and away < 130.0) else (1 if away < d1 else 2))
 
 
 func _sort_near() -> void:
@@ -2121,10 +2197,12 @@ func new_campaign(difficulty: String, preview := false) -> void:
 	state.difficulty = difficulty
 	state.hour = 7.2
 	_set_clock()
-	open("")
-	if testing and not preview: return
+	if testing and not preview:
+		open("")
+		return
 	tales.append_array(["storm", "found", "wake", "act_1"])
 	missions.begin("warm_room")
+	_next_tale()
 
 
 const MARKET_CENTRE := Vector3(13.15, 0, -1.55)
@@ -2396,7 +2474,7 @@ func to_title() -> void:
 		travel.trip = {"from": "", "to": Places.first(), "hours": 0.0, "done": 0.0}
 		open("journey")
 		for i in 3: await get_tree().process_frame
-		await raise_world(Places.first(), func(much: float) -> void: travel.trip.done = much)
+		await raise_world(Places.first(), func(much: float, _next: float) -> void: travel.trip.done = much)
 		travel.trip = {}
 	title_stage = not testing
 	begin({})
@@ -3081,8 +3159,8 @@ func change_clothes(to: String) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready(): close()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and page == "" and not testing: open("pause")
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _up: close()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and _up and page == "" and not testing: open("pause")
 
 
 func close() -> void:
