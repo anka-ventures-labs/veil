@@ -48,6 +48,7 @@ var _plain := {}
 var _plain_types := {}
 var _base_plain_from := 0.0
 var _visuals: Array[GeometryInstance3D] = []
+var _landmarks: Array[GeometryInstance3D] = []
 var _shades: Array[GeometryInstance3D] = []
 var _door_meshes: Array[MeshInstance3D] = []
 var _door_range := 85.0
@@ -115,8 +116,9 @@ func build(buildings: Array, field: Field) -> void:
 		var list: Array = runs[key]
 		var piece := Kit.piece(key[1])
 		var far := _far_of(key[0], piece)
-		if list.size() == 1: _show(piece.mesh, list[0], far)
-		else: _run(piece.mesh, list, far)
+		var landmark: bool = piece.info.high[1] > TALL
+		if list.size() == 1: _show(piece.mesh, list[0], far, landmark)
+		else: _run(piece.mesh, list, far, landmark)
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
 	Kit.clear_faces()
@@ -354,11 +356,14 @@ func zoom(factor: float) -> void:
 
 func set_quality(level: int, shadow_dist: float) -> void:
 	var mobile := Mobile.on()
-	var detail: float = ([0.10, 0.14, 0.22, 0.35] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
-	var shade_detail: float = ([0.015, 0.02, 0.03, 0.05] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
+	var detail: float = ([0.30, 0.40, 0.48, 0.65] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
+	var landmark_detail: float = maxf(detail, 0.85) if mobile else detail
+	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
 	var shade_end := shadow_dist + (16.0 if mobile else CELL * 0.6)
 	for v: GeometryInstance3D in _visuals:
 		v.lod_bias = detail
+	for lm: GeometryInstance3D in _landmarks:
+		lm.lod_bias = landmark_detail
 	for s: GeometryInstance3D in _shades:
 		s.lod_bias = shade_detail
 		s.visibility_range_end = shade_end
@@ -367,21 +372,21 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		var dist := _base_plain_from * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
-	_door_range = ([30.0, 42.0, 60.0, 85.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
+	_door_range = ([40.0, 55.0, 75.0, 95.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail
 		d.visibility_range_end = door_dist
 
 
-func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null) -> void:
+func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null, landmark := false) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.transform = at
-	_stand(node, far)
+	_stand(node, far, landmark)
 
 
-func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null) -> void:
+func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null, landmark := false) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = mesh
@@ -389,17 +394,18 @@ func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null) -> void:
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	_stand(node, far)
+	_stand(node, far, landmark)
 
 
 ## The sun draws everything again for each of its four shadow maps, where a
 ## roof tile is less than a texel. A coarser copy casts the shadow.
-func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null) -> void:
+func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null, landmark := false) -> void:
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = DETAIL
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	_visuals.append(node)
+	if landmark: _landmarks.append(node)
 	if OS.has_feature("web") and plain_from == 0.0 and node.get_aabb().has_volume():
 		_web_visuals.append(node)
 	var shade := node.duplicate() as GeometryInstance3D

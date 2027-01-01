@@ -229,7 +229,7 @@ func zoom(factor: float) -> void:
 func set_quality(level: int) -> void:
 	_quality = level
 	var mobile := Mobile.on()
-	var lod: float = ([0.10, 0.14, 0.22, 0.35] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
+	var lod: float = ([0.25, 0.35, 0.45, 0.65] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
 	for node: GeometryInstance3D in _spans:
 		node.lod_bias = lod
 	var min_shadow_size: float = ([2.4, 2.0, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
@@ -245,7 +245,7 @@ func set_quality(level: int) -> void:
 
 
 func _apply_ranges() -> void:
-	var mult: float = ([0.42, 0.52, 0.68, 0.85] if Mobile.on() else [0.68, 0.85, 1.0, 1.25])[_quality] * _zoom
+	var mult: float = ([0.55, 0.68, 0.85, 1.0] if Mobile.on() else [0.68, 0.85, 1.0, 1.25])[_quality] * _zoom
 	for node: GeometryInstance3D in _spans:
 		node.visibility_range_end = _spans[node] * mult
 

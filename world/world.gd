@@ -430,9 +430,9 @@ func set_quality(tier: String) -> void:
 	# The browser's renderer divides coverage otherwise, and twigs come out white.
 	Trees.samples(1 if compatibility else [1, 1, 1, 2][level])
 	# Keep the market lit at every tier. On phones, omit 6-face cube-map omni shadows
-	# and trim the active lantern pool so shadow passes and shader variants stay small.
+	# while keeping enough unshadowed lanterns so the overlook and market stay warm.
 	if mobile:
-		lanterns.reset([6, 8, 12, 16][level], 0, false)
+		lanterns.reset([12, 16, 20, 24][level], 0, false)
 	else:
 		lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
 	var sun_dist: float = ([32.0, 42.0, 60.0, 85.0] if mobile else [55.0, 85.0, 125.0, 180.0])[level]

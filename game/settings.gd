@@ -91,7 +91,7 @@ func apply(view: Viewport, world: Node) -> void:
 	# On dense phone screens keep the HUD at panel resolution. Limit only
 	# the 3D buffer so mobile GPUs stay within frame and memory budgets.
 	if view is Window and (mobile or preload("res://game/controls.gd").touch): fine = minf(fine, mobile_scale(view.size))
-	var tier_scale: float = ([0.65, 0.72, 0.80, 0.90] if mobile else [0.75, 0.85, 0.92, 1.0])[tier]
+	var tier_scale: float = ([0.72, 0.78, 0.85, 0.92] if mobile else [0.75, 0.85, 0.92, 1.0])[tier]
 	_full = clampf(values.scale * fine * tier_scale, 0.5, 1.0)
 	view.scaling_3d_scale = _full * (_pace if values.auto_scale else 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
@@ -100,7 +100,7 @@ func apply(view: Viewport, world: Node) -> void:
 	view.msaa_3d = (Viewport.MSAA_DISABLED if tier < 3 else Viewport.MSAA_2X) if mobile else ([Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X][tier])
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
 	view.positional_shadow_atlas_size = 0 if mobile else [512, 1024, 1536, 2048][tier]
-	view.mesh_lod_threshold = ([12.0, 9.0, 6.0, 3.0] if mobile else [5.5, 3.8, 2.2, 1.0])[tier]
+	view.mesh_lod_threshold = ([5.5, 4.0, 2.5, 1.0] if mobile else [5.5, 3.8, 2.2, 1.0])[tier]
 	view.anisotropic_filtering_level = ([Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X] if mobile else [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X])[tier]
 	RenderingServer.directional_shadow_atlas_set_size(([1024, 1024, 1536, 2048] if mobile else [1024, 2048, 3072, 4096])[tier], true)
 	var shadow_q: int = ([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,

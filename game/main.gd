@@ -2194,10 +2194,12 @@ func new_campaign(difficulty: String, preview := false) -> void:
 	state.difficulty = difficulty
 	state.hour = 7.2
 	_set_clock()
-	open("")
-	if testing and not preview: return
+	if testing and not preview:
+		open("")
+		return
 	tales.append_array(["storm", "found", "wake", "act_1"])
 	missions.begin("warm_room")
+	_next_tale()
 
 
 const MARKET_CENTRE := Vector3(13.15, 0, -1.55)

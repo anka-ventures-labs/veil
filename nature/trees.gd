@@ -12,6 +12,8 @@ const Mobile := preload("res://game/mobile.gd")
 ## the photograph.
 const NEAR := Vector2(24.0, 32.0)
 const MIDDLE := Vector2(90.0, 115.0)
+const PHONE_NEAR := Vector2(18.0, 26.0)
+const PHONE_MIDDLE := Vector2(65.0, 88.0)
 ## How far shadows of crowns are drawn, and low plants.
 const SHADE := 120.0
 const LOW := Vector2(46.0, 62.0)
@@ -168,10 +170,12 @@ static func leaf(level := "near", twig := false) -> ShaderMaterial:
 	return _keep(id, m, _span(level))
 
 static func _near_span(wood: bool) -> Vector2:
-	return WOOD_NEAR if (wood or Mobile.on()) else NEAR
+	if wood: return WOOD_NEAR
+	return PHONE_NEAR if Mobile.on() else NEAR
 
 static func _mid_span(wood: bool) -> Vector2:
-	return WOOD_MIDDLE if (wood or Mobile.on()) else MIDDLE
+	if wood: return WOOD_MIDDLE
+	return PHONE_MIDDLE if Mobile.on() else MIDDLE
 
 static func far(wood := false) -> ShaderMaterial:
 	var id := "far_wood" if wood else "far"
