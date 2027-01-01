@@ -1,5 +1,14 @@
 # Session log
 
+## 2027-01-02 — Act I directed on the new stage (`feat/stage-act1`)
+
+Staging, cameras, light, looks and hands for the big scenes of Act I; words, voice ids, cast and
+conditions are as they were. Every time in a shot with a line is tied to its words.
+
+- `no_tracks` (`game/sets/staged/no_tracks.gd`): early sun at the end of the field. The earth there is a
+  mesh of its own over the terrain, with Lan's prints, the hollow he made and the cart's rut. He kneels,
+  takes up earth, lets it run out while he says what it means, and shuts the empty hand for Grace.
+
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
 The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
