@@ -6,15 +6,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Veil">
-<title>Veil of the Mandate V25 Freeflow</title>
+<meta name="apple-mobile-web-app-title" content="Ghost">
+<title>Ghost in the Twelfth Year of Zhao</title>
 <link rel="preload" as="fetch" href="index.wasm" crossorigin>
 <style>
 html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#101718; color:#ede5d3 }
 canvas { display:block; outline:none }
 #sound { position:fixed; top:1.5rem; right:1.5rem; padding:.6rem 1rem; background:#101718dd; color:#dfb876; font:15px/1.5 system-ui,sans-serif; pointer-events:none }
 #wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.6rem; text-align:center; background:#101718; font:15px/1.5 system-ui,sans-serif }
-h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.035em }
+h1 { margin:0; font:normal clamp(48px,8vw,76px)/1 Georgia,serif; letter-spacing:.02em }
+h1 small { display:block; margin-top:.5em; font-size:clamp(20px,.36em,27px); letter-spacing:.03em }
 #bar { position:relative; height:4px; width:min(320px,72vw); overflow:hidden; background:#374344 }
 #bar i { position:absolute; inset:0; background:#dfb876; transform:translateX(-100%); will-change:transform }
 #bar b { position:absolute; inset:0 auto 0 0; width:22%; background:linear-gradient(90deg,#fff0,#fff9,#fff0); transform:translateX(-100%); will-change:transform; animation:glint 1.9s ease-in-out infinite }
@@ -55,7 +56,7 @@ $GODOT_HEAD_INCLUDE
 <main id="wait">
   <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
   <p class="turned">Turn your phone sideways</p>
-  <h1>Veil of the Mandate</h1>
+  <h1>Ghost<small>in the Twelfth Year of Zhao</small></h1>
   <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
   <div id="much" aria-hidden="true"><span></span><span></span>%</div>
   <div id="status" role="status">Loading</div>

@@ -1,5 +1,19 @@
 # Session log
 
+## 2027-01-01 — The game is called Ghost in the Twelfth Year of Zhao (fix/phone-memory)
+
+The owner found "Veil of the Mandate" odd and chose this name. "Ghost" stands large, the
+rest below it: title screen, name card of the opening, loading page, window and tab. The
+seal reads 鬼 (ghost) instead of 命 (mandate). The line above the title only names Stone
+Ford, since the year is in the name now.
+
+Saves stay where they were: Godot names their folder after the game, so `project.godot`
+pins the old folder (`custom_user_dir_name`, with overrides, because macOS and Windows
+write Godot with a capital). Never remove these lines. Checked on macOS: same folder,
+same saves. File names, save keys, bundle id and the repository keep "veil".
+
+The words in the story and the docs follow with `feat/zhao-setting`.
+
 ## 2027-01-01 — A number on the loading screen, and the phone's own figures (fix/phone-memory)
 
 The owner asked for a percentage. `shell.html` shows whole percents below the bar. The

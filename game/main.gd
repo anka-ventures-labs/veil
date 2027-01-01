@@ -1,5 +1,5 @@
 extends Node3D
-## Veil of the Mandate. Puts the city, its people and the player together,
+## Ghost in the Twelfth Year of Zhao. Puts the city, its people and the player together,
 ## runs them in order each physics frame, and holds what they all ask for:
 ## rays, light, who is near, and what happens when somebody dies.
 
