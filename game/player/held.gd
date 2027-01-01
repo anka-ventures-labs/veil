@@ -91,6 +91,8 @@ func follow(dt: float, head: Transform3D) -> void:
 		_id = ""
 		for id: String in things: if things[id].scope: things[id].scope.hide()
 		return
+	if not things.has(rifle.which): rifle.ensure_held(rifle.which)
+	if not things.has(rifle.which): return
 	var t: Dictionary = things[rifle.which]
 	if _id != rifle.which:
 		_id = rifle.which

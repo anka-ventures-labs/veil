@@ -16,6 +16,7 @@ extends Node3D
 ##   storm       0 to 1: the wall of dust over the horizon, from `bearing` degrees
 const Props := preload("res://game/sets/props.gd")
 const Rig := preload("res://people/v25/light.gd")
+const Mobile := preload("res://game/mobile.gd")
 const MOODS := {
 	# Low sun through the smoke of the first stoves.
 	"morning": {"key": ["ffe0b8", 1.15], "rim": ["ffc27c", 2.6], "side": -1, "haze": [0.0065, "ffe9cf", 1.3], "air": "motes",
@@ -78,7 +79,7 @@ static func pane(camera: Camera3D, quality: String) -> MeshInstance3D:
 	var made := ShaderMaterial.new()
 	made.shader = preload("res://game/sets/glass.gdshader")
 	made.render_priority = -121
-	made.set_shader_parameter("rays", {"Low": 10, "Medium": 14}.get(quality, 30))
+	made.set_shader_parameter("rays", 5 if Mobile.on() else {"Low": 10, "Medium": 14}.get(quality, 30))
 	var card := QuadMesh.new()
 	card.size = Vector2(2, 2)
 	var glass := MeshInstance3D.new()
@@ -259,7 +260,7 @@ func _soft() -> GradientTexture2D:
 
 
 func _breath(kind: String, quality: String) -> void:
-	if kind == "" or quality == "Low": return
+	if kind == "" or quality == "Low" or (Mobile.on() and quality != "Ultra"): return
 	# size, how many, life, half of the room they fill, way they go, speed, fall, colour, how far ahead
 	var row: Array = {
 		"motes": [0.006, 90, 7.0, Vector3(1.9, 1.1, 1.6), Vector3(0.3, 0.05, 0.1), 0.07, 0.0, Color(1.0, 0.88, 0.68, 0.42), 2.2],

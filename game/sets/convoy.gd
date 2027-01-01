@@ -1,6 +1,7 @@
 extends RefCounted
 ## Chalk Two. Keep landmarks in the same travelling frame as the road.
 const Props := preload("res://game/sets/props.gd")
+const Mobile := preload("res://game/mobile.gd")
 const WHEEL := Vector3(.66,1.225,.172)
 const TURN := .55
 const SOIL := "8f7452"
@@ -44,7 +45,7 @@ func _init(stage:Node3D) -> void:
 	road.environment.ambient_light_color=Color("e2e7f3")
 	road._sun.look_at_from_position(Vector3(-6.,1.77,-8.25),Vector3.ZERO)
 	road._sun.light_color=Color("ffd49e")
-	road._sun.directional_shadow_max_distance=61.
+	road._sun.directional_shadow_max_distance = 36. if Mobile.on() else 61.
 	road._sun.shadow_bias=.041
 	road._sun.shadow_normal_bias=1.1
 	road.add_child(vans)
@@ -68,8 +69,8 @@ func _ridge_mesh(layer:int) -> void:
 	wind.seed=339+layer*201
 	wind.fractal_octaves=5
 	wind.frequency=.056
-	var circum:=460
-	var pitch:=15
+	var circum := 160 if Mobile.on() else 460
+	var pitch := 10 if Mobile.on() else 15
 	for i in range(circum+1):
 		var az:=TAU*i/circum
 		var dir:=Vector3(sin(az),0.,cos(az))
@@ -172,7 +173,10 @@ func _convoy() -> void:
 		tail.emitting=true
 		car.add_child(tail)
 		for child in car.find_children("*", "VisualInstance3D", true, false):
-			(child as VisualInstance3D).layers = road.DESERT_LAYER
+			var vi := child as VisualInstance3D
+			vi.layers = road.DESERT_LAYER
+			if Mobile.on() and vi is GeometryInstance3D:
+				(vi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _pass() -> void:
@@ -525,7 +529,7 @@ func _beam(from:Vector3,to:Vector3,angle:float,reach:float) -> SpotLight3D:
 	l.spot_range=reach
 	l.spot_attenuation=.7
 	l.spot_angle_attenuation=.6
-	l.shadow_enabled=true
+	l.shadow_enabled = not Mobile.on()
 	l.light_cull_mask &= ~road.DESERT_LAYER
 	l.shadow_caster_mask &= ~road.DESERT_LAYER
 	l.shadow_bias=.03
