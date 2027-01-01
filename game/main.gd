@@ -276,9 +276,9 @@ class CampaignWatch extends "res://game/watch/watch.gd":
 
 # How much of the page's wait is over when the city stands, when the people are
 # in it, and when all of that has been drawn once.
-const CITY := 0.3
-const PEOPLE := 0.35
-const DRAWN := 0.75
+const CITY := 0.18
+const PEOPLE := 0.39
+const DRAWN := 0.48
 ## There is a game to pause or to close.
 var _up := false
 
@@ -392,7 +392,7 @@ func _warm_web() -> void:
 	var mode := process_mode
 	process_mode = Node.PROCESS_MODE_DISABLED
 	await _first_look()
-	_page_told(DRAWN, 0.84)
+	_page_told(DRAWN, 0.61)
 	await get_tree().process_frame
 	var sample := Fx.new()
 	sample.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -440,7 +440,7 @@ func _warm_web() -> void:
 	smoke.preprocess = 0.2
 	ui.lighting.show()
 	await RenderingServer.frame_post_draw
-	_page_told(0.84, 0.89)
+	_page_told(0.61, 0.73)
 	await get_tree().process_frame
 	ui.lighting.hide()
 	window.hide()
@@ -450,13 +450,13 @@ func _warm_web() -> void:
 	# existing warm-up frames so turning the camera needs fewer new variants.
 	for yaw: float in [-1.35, 0.78]:
 		if yaw > 0.0:
-			_page_told(0.89, 0.93)
+			_page_told(0.73, 0.74)
 			await get_tree().process_frame
 		view.global_position = at + Vector3(0, 1.0, 3.5).rotated(Vector3.UP, yaw)
 		view.look_at(at)
 		await RenderingServer.frame_post_draw
 	goggles._screen.hide()
-	_page_told(0.93, 0.98)
+	_page_told(0.74, 0.81)
 	await get_tree().process_frame
 	# Also warm countryside + farmhouse + stock NPC under sun + shadowed omni
 	# so the first morning outside Stone Ford links zero shaders mid-play.
@@ -473,7 +473,7 @@ func _warm_web() -> void:
 		view.global_position = farm_at + Vector3(4.5, 1.6, 7.5)
 		view.look_at(farm_at)
 		await RenderingServer.frame_post_draw
-	_page_told(0.98, 1.0)
+	_page_told(0.81, 1.0)
 	await get_tree().process_frame
 	view._lights.disable()
 	sample.free()

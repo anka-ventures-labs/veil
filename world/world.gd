@@ -113,9 +113,9 @@ func build_by_steps(told: Callable) -> void:
 
 
 const PARTS := 5
-# How long each of _steps() takes, in tenths of a second of a browser on a Mac.
+# How long each of _steps() takes, in tenths of a second of an iPhone 16 Pro.
 # The last one is the walkable map, which the server joins up when it first may.
-const WEIGHTS: Array[float] = [4, 4, 4, 3, 3, 2, 2, 3, 1, 1, 1, 1, 1, 5, 8, 1, 2, 9, 32]
+const WEIGHTS: Array[float] = [5, 3.5, 1.3, 0.6, 1, 0.6, 5, 2, 0.4, 0.1, 0.1, 0.2, 0.2, 4, 7, 3, 0.4, 6.4, 17]
 
 
 func _steps() -> Array[Callable]:

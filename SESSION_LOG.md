@@ -1,5 +1,18 @@
 # Session log
 
+## 2027-01-01 — A number on the loading screen, and the phone's own figures (fix/phone-memory)
+
+The owner asked for a percentage. `shell.html` shows whole percents below the bar. The
+page cannot run while the game builds the city, so the digits are two wheels moved by
+prepared keyframes (`count`). Each step's share now comes from the owner's iPhone 16 Pro.
+
+That phone with the build of 0a1abb2: title after 57 s (182 s before), no closed page
+in five minutes, 34 hitches over 120 ms. The frame rate starts at 25 to 35 and stays at
+10 to 15 after two minutes. Heat is the likely reason, not yet proven. Next:
+`perf/phone-freezes` cuts triangles and draws.
+
+Checked: `tools/web/test.mjs`, which now reads the digits frame by frame.
+
 ## 2027-01-01 — One thumb runs, prompts are buttons, a phone that turns (fix/phone-memory)
 
 The owner on the iPhone: running needs two thumbs on one side, prompts do nothing in

@@ -268,10 +268,12 @@ so failed streams reach the engine's retry logic and eventually the shell's
 Retry button. If the template changes, check this patch before repacking.
 The shell uses the same `init` and `preloadFile` calls as Godot's `startGame`,
 then calls `start`. One bar and one text cover the whole way. The transfer fills its
-first quarter. After that the game builds the city in steps and calls
+first 40 %. After that the game builds the city in steps and calls
 `window.veilProgress(done, next)` before each. The shell hands the way to `next` to a
 CSS transition, which keeps moving while WebAssembly blocks the page, and remembers
-each step's pace for the next visit (`veil-pace` in local storage). `World.WEIGHTS`
+each step's pace for the next visit (`veil-pace` in local storage). The whole
+percent below the bar is two wheels of digits, moved by keyframes made before each
+step, so it counts while the page is busy too. `World.WEIGHTS`
 holds the measured times. On first launch the browser can spend tens of seconds
 linking the city shaders. A rising `veilSteady.retries` indicates a transfer problem. The Web export skips the
 editor's artwork preflight, which otherwise loads and drops large textures

@@ -443,10 +443,12 @@ try {
   const stages = [], warnings = [], errors = []
   // One bar and one text from the first byte to the title, and never backwards.
   const widths = [], words = new Set(), style = { set transform(value) { widths.push(100 + parseFloat(value.match(/translateX\((.+)%\)/)[1])) } }
-  const fill = { style, getBoundingClientRect() {} }, bar = { setAttribute() {}, querySelector: () => fill }
+  const fill = { style, getBoundingClientRect() {} }, bar = { clientWidth: 200, setAttribute() {}, querySelector: () => fill }
   const label = { get textContent() { return this.text }, set textContent(value) { this.text = value; words.add(value) } }
   const canvas = { requestPointerLock() { return Promise.reject(new Error('inactive document')) } }
-  const wait = { querySelector: name => name === '#bar' ? bar : label, remove: () => stages.push('ready') }
+  // The number beside it: what both wheels show, frame by frame.
+  const rows = [[], []], wheels = rows.map(list => ({ style: {}, animate(frames) { list.push(...frames); return { cancel() {} } } }))
+  const wait = { querySelector: name => name === '#bar' ? bar : label, querySelectorAll: () => wheels, remove: () => stages.push('ready') }
   const mounts = []
   class Engine {
     copyToFS(path, bytes) { mounts.push([path, bytes === null ? null : Buffer.from(bytes)]) }
@@ -475,6 +477,7 @@ try {
   await runInNewContext(shell.split('<script>').at(-1).split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', fileSizes: { 'index.pck': totalBytes }, args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
     window, veilSteady: window.veilSteady, document: { body: { append: el => assert.equal(el, wait) }, querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
+    getComputedStyle: () => ({ transform: (widths.at(-1) ?? 0) * 2 - 200 }), DOMMatrix: class { constructor(x) { this.m41 = x } },
     performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
@@ -482,8 +485,12 @@ try {
   assert.ok(window.veilBoot.start >= 0 && window.veilBoot.loaded >= window.veilBoot.start && window.veilBoot.ready >= window.veilBoot.loaded)
   assert.deepEqual([...words], ['Loading'])
   assert.ok(widths.length > 3 && widths.every((width, i) => !i || width >= widths[i - 1]), 'The bar went back')
-  assert.equal(widths.find(width => width >= 25), 25, 'The download is the first quarter')
+  assert.equal(widths.find(width => width >= 40), 40, 'The download ends at 40 %')
   assert.equal(widths.at(-1), 100)
+  const row = frame => -parseFloat(frame.transform.match(/translateY\((.+)px\)/)[1]) / 30
+  const numbers = rows[0].map((frame, i) => Math.round(row(frame) * 10 + row(rows[1][i])) + 0)
+  assert.ok(numbers.every((n, i) => !i || n === numbers[i - 1] || n === numbers[i - 1] + 1), 'The number jumped or went back')
+  assert.deepEqual([numbers[0], numbers.at(-1), wheels.map(wheel => wheel.textContent[0]).join('')], [0, 100, ' 0'])
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
   // Campaign requests may be polled every frame. Mount the actual volume
