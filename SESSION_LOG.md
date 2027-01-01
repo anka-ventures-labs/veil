@@ -18,6 +18,8 @@ by them: `act3_ranks` (an army from a few posed meshes, standing or marching) an
   The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
 - Sound: no bed of their own. `lines/desert.ogg` is a spoken line of the opening, not a wind; the game's
   own wind goes on under staged scenes. Game sounds have levels above 0, files of `lines/` below.
+- `veil-views --test endings glyphs`: glyphs held; endings found five cameras (a close-up under 80 cm,
+  Roshan too near the line to Eli). Those cameras moved; endings is run again after that.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
