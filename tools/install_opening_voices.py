@@ -135,6 +135,13 @@ CUT = {
                 "views": {"shears": [["broke", 0, -.12], ["and", 0, -.02]], "zip": [["and", 0, -.02], ["bit", 0, -.06]]}},
     "watch": {"lead": .30, "tail": .50, "at": {"insert": ["you're", 0, -.06], "back": ["let", 0, -.22]},
               "views": {"sleeve": [["sleeve", 0, -.12], ["if", 0, -.10]]}},
+    # He looks at the sleeve over his watch first; that is what makes him ask.
+    "year": {"lead": .80, "tail": .35},
+    "twelfth": {"lead": .40, "tail": .45},
+    "song_guess": {"lead": .45, "tail": .50, "pause": .55},
+    "great_zhao": {"lead": .40, "tail": .35, "pause": .50, "at": {"insert": ["this", 0, -.12], "back": ["emperor", 0, -.10]}},
+    # Nobody helps him with it: a moment on his face before Zhou does.
+    "nineteen": {"lead": .25, "tail": 1.45, "at": {"insert": ["end", 0, .40]}},
     "name": {"lead": .25, "tail": .40},
     "name2": {"lead": .45, "tail": .45},
     "breakfast": {"lead": .30, "tail": 1.30, "at": {"insert": ["try", 0, -.05]},
@@ -171,7 +178,7 @@ CUT = {
 EFFORT = {
     "brake": 1.55, "danny": 1.20, "father": 1.40, "ends": 1.35, "line": 1.20, "third": 1.15, "desert": 1.10,
     "two": 1.10, "eli": .90, "candles": .92, "feel": .95, "wrist_light": .90, "mother": .88, "other": .92,
-    "name2": .88, "home_elapsed": .85, "home_buried": .85, "home_ford": .90, "home_promise": .88, "home_visit": .82,
+    "name2": .88, "year": .90, "song_guess": .90, "home_elapsed": .85, "home_buried": .85, "home_ford": .90, "home_promise": .88, "home_visit": .82,
     "ford_mountain": .90, "ford_city": .88, "ford_captain": .88, "ford_here": .85, "ford_stay": .88, "ford_out": .90,
 }
 ## dB over or under the rest.

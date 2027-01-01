@@ -28,6 +28,7 @@ SPOKEN = {
     "handcart": "HH AE N D K AA R T", "clasps": "K L AE S P S", "tang": "T AE NG",
     "clip's": "K L IH P S", "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
     "jin's": "JH IH N Z", "lingzhou": "L IH NG JH OW", "practising": "P R AE K T IH S IH NG",
+    "zhao": "JH AW", "aydee": "EY D IY",
 }
 
 # open, round, wide. A diphthong goes from the first to the second.
@@ -55,6 +56,8 @@ SMALL = set("a an the to of in on at is it he she we you i me my your his her ou
 
 
 def words_of(text: str) -> list[str]:
+    # The dictionary has "ad" as in advertising; the year is two letters.
+    text = re.sub(r"\bAD\b", "aydee", text)
     return re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower().replace("’", "'"))
 
 
@@ -212,6 +215,8 @@ def limits(row: list[dict], loud) -> tuple[float, float]:
     j = int(off / step)
     while j < len(loud) - 1 and loud[j] > gate and j * step - off < .16:
         j += 1
+    # The last sound of a word that is hardly said can be laid past the end of the file.
+    j = min(j, len(loud))
     while j > 1 and loud[j - 1] <= gate and j * step > talk[-1]["a"] + .03:
         j -= 1
     return k * step, j * step

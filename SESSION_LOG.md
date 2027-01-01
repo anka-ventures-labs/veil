@@ -1,5 +1,18 @@
 # Session log
 
+## 2027-01-01 — Eli asks what year it is, with voices (`feat/zhao-setting`)
+
+The owner approved the five lines. They are recorded in Google Flow with the same three
+voices, installed and staged in `wake` between `watch` and `name`.
+
+- Chosen by pitch and timbre against the approved lines of the same people; the words were
+  checked with whisper.
+- `tools/mouths.py`: "AD" is spelled out (the dictionary has "ad" as in advertising, which
+  drew "seventy" over the whole of it), "Zhao" has a pronunciation, and a last sound that is
+  laid past the end of the file no longer stops the installer.
+- `game/sets/shelter.gd`: where the three look during the five shots, and the hand over the
+  watch lets go of the sleeve in `year` instead of `name`.
+
 ## 2027-01-01 — Great Zhao setting, wake-up year exchange, and title update (`feat/zhao-setting`)
 
 Branch `feat/zhao-setting` from `origin/main` (`c64acfc`). Grounded the early story,
