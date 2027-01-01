@@ -8,6 +8,7 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
 - `no_tracks` (`game/sets/staged/no_tracks.gd`): early sun at the end of the field. The earth there is a
   mesh of its own over the terrain, with Lan's prints, the hollow he made and the cart's rut. He kneels,
   takes up earth, lets it run out while he says what it means, and shuts the empty hand for Grace.
+  Later: the fall is shown from the empty sky down to the hollow.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
