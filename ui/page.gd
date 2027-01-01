@@ -468,8 +468,8 @@ func _title() -> void:
 	draw_line(Vector2(x, 356 - up), Vector2(x + 170, 356 - up), GOLD)
 	diamond(Vector2(x + 184, 356 - up), 6, GOLD, true)
 	draw_line(Vector2(x + 198, 356 - up), Vector2(x + 368, 356 - up), GOLD)
-	txt(Vector2(x, 398 - up), "Five soldiers drove into a dust storm.", 18)
-	txt(Vector2(x, 398 - up + pt(18) + 8), "Only one woke up in Stone Ford.", 18)
+	txt(Vector2(x, 398 - up), "Elite Delta Force sniper.", 18)
+	txt(Vector2(x, 398 - up + pt(18) + 8), "Eleven centuries through time.", 18)
 	var from := 458.0 - up + maxf(0.0, pt(18) - 18.0)
 	if Controls.touch:
 		top = 0

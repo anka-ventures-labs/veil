@@ -6,6 +6,7 @@ The owner found "Veil of the Mandate" odd and chose this name. "Ghost" stands la
 rest below it: title screen, name card of the opening, loading page, window and tab. The
 seal reads 鬼 (ghost) instead of 命 (mandate). The line above the title only names Stone
 Ford, since the year is in the name now.
+Below it: "Elite Delta Force sniper. Eleven centuries through time." (the owner's words).
 
 Saves stay where they were: Godot names their folder after the game, so `project.godot`
 pins the old folder (`custom_user_dir_name`, with overrides, because macOS and Windows
