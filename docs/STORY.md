@@ -5,10 +5,18 @@ parts fit. The words of conditions and results are at the head of `game/story.gd
 
 ## Why Tang keeps going
 
-Sergeant Eli Tang wakes up eleven centuries from home. A farm family hauled him out
-of the storm in their handcart. Their daughter, Lan, has buried his driver, Daniel
-Owens. When a tax detail arrives for the grain the Tians need to plant next spring,
-Tang has a reason to stay at least one more day.
+In *Ghost in the Twelfth Year of Zhao* (*Ghost*), Sergeant Eli Tang drives into a desert
+storm on 17 October 2026 and wakes up eleven centuries earlier (about 926 AD) in Great
+Zhao—an invented dynasty, in the twelfth year of Zhao. Because ordinary people never speak
+a living emperor's given name, every ruler of the line is called Emperor Zhao; the current
+emperor is the nineteenth of his line, and years are counted from his accession ("the
+twelfth year of Zhao" in speech, "Twelfth Year of Zhao" on documents).
+
+A farm family hauled him out of the storm in their handcart. Their daughter, Lan, has
+buried his driver, Daniel Owens. When a tax detail arrives for the grain the Tians need to
+plant next spring, Tang has a reason to stay at least one more day. All five acts unfold
+within that single winter of the twelfth year; only the epilogue crosses into the spring
+of the thirteenth year.
 
 The mystery starts with a mark you could make with a needle. Someone in the city
 knows exactly how Zhou mends a sack. The family's last payment appears in a public

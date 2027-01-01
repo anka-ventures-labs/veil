@@ -50,6 +50,8 @@ func pt(size_: float) -> int:
 
 
 func _ready() -> void:
+	# The name is drawn larger than any screen shows it.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	art.game = game
 	art.hide()
 	add_child(art)
@@ -463,11 +465,11 @@ func _title() -> void:
 	var up := clampf(ceili(float(rows.size()) / across) * 99. - (size.y - 504.), 0., 92.) if Controls.touch else clampf(rows.size() * (pt(17) + 27.0) - (foot - 458.0), 0.0, 76.0)
 	draw_texture_rect(SEAL, Rect2(x, 104 - up, 38, 38), false)
 	txt(Vector2(x + 54, 129 - up), "STONE FORD", 15, GOLD, BOLD)
-	txt(Vector2(x - 6, 262 - up), "Ghost", 138, PAPER, SERIF)
+	logo(Vector2(x - 6, 262 - up), 138)
 	txt(Vector2(x, 326 - up), "in the Twelfth Year of Zhao", 46, PAPER, SERIF)
-	draw_line(Vector2(x, 356 - up), Vector2(x + 170, 356 - up), GOLD)
-	diamond(Vector2(x + 184, 356 - up), 6, GOLD, true)
-	draw_line(Vector2(x + 198, 356 - up), Vector2(x + 368, 356 - up), GOLD)
+	draw_line(Vector2(x, 356 - up), Vector2(x + 175, 356 - up), GOLD)
+	diamond(Vector2(x + 189, 356 - up), 6, GOLD, true)
+	draw_line(Vector2(x + 203, 356 - up), Vector2(x + 378, 356 - up), GOLD)
 	txt(Vector2(x, 398 - up), "Elite Delta Force sniper.", 18)
 	txt(Vector2(x, 398 - up + pt(18) + 8), "Eleven centuries through time.", 18)
 	var from := 458.0 - up + maxf(0.0, pt(18) - 18.0)
@@ -763,7 +765,7 @@ func _name_card() -> void:
 	var a := clampf(minf((c._time - 0.5) / 1.2, (c._long - c._time) / 0.8), 0.0, 1.0)
 	var m := size * 0.5
 	draw_texture_rect(SEAL, Rect2(m.x - 24, m.y - 176, 48, 48), false, Color(1, 1, 1, a))
-	txt(Vector2(m.x, m.y + 6), "Ghost", 132, Color(PAPER, a), SERIF, 1)
+	logo(Vector2(m.x, m.y + 6), 132, a, 1)
 	txt(Vector2(m.x, m.y + 70), "in the Twelfth Year of Zhao", 44, Color(PAPER, a), SERIF, 1)
 	draw_line(m + Vector2(-270 * a, 104), m + Vector2(270 * a, 104), Color(GOLD, a), 1.4)
 

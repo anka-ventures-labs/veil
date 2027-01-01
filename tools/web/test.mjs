@@ -472,6 +472,9 @@ try {
   for (const file of ['shell.html', 'Play Veil.command', 'check-live.mjs'])
     assert.ok(readFileSync(new URL(file, import.meta.url), 'utf8').includes(title), file)
   assert.ok(shell.includes('<link rel="preload" as="fetch" href="index.wasm" crossorigin>'))
+  // The loading page shows the same name as the title page: run tools/title.py after a change.
+  const drawn = file => file.match(/<path fill="#fff1d2".*?<\/svg>/)[0]
+  assert.equal(drawn(shell), drawn(readFileSync(new URL('../../ui/ghost.svg', import.meta.url), 'utf8')))
   assert.ok(shell.includes('<script src="occlusion.js"></script>'))
   assert.ok(shell.indexOf('occlusion.js') < shell.indexOf('$GODOT_URL'))
   const api = { window: {} }

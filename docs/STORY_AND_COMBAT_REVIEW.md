@@ -1,4 +1,4 @@
-# Veil of the Mandate
+# Ghost in the Twelfth Year of Zhao
 ## Story and combat review
 
 **Spoilers through the last scene.** This review covers the playable Godot campaign combining the Yunjing branch at

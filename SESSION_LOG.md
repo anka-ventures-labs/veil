@@ -1,5 +1,69 @@
 # Session log
 
+## 2027-01-01 — The o of "Ghost" is a rifle scope (`feat/scope-title`)
+
+Asked for by the owner: the sniper should show in the name itself.
+
+- `tools/title.py` draws the word from Noto Serif Display with a scope for its o (ring, four
+  posts, red dot) into `ui/ghost.svg` and into the loading page, so both show the same
+  drawing. `tools/web/test.mjs` fails when they differ.
+- Title page and the name card after the storm use it (`logo` in `ui/ink.gd`). Looked at on
+  both, and on the loading page, at phone and desktop size.
+
+## 2027-01-01 — Eli asks what year it is, in the talk with Old Tian (`feat/zhao-setting`)
+
+The owner wants the opening left as it was. The exchange about the year is now written
+dialogue in the task "Ask Old Tian about the year on the receipt" (`roll_call/year`,
+`talks.json` `tian.date` → `year` → `great_zhao` → `reign` or `foreign`).
+
+- "Nineteenth of his line. You really don't know where you are?" is Old Tian's now: a talk
+  has one speaker.
+- Zhou's first talk, the thought on the receipt and the field note no longer give the answer
+  away before he asks.
+- Five voiced lines were recorded and staged in `wake` first and taken out again
+  (up to commit `7037c91` of this branch). The recordings are on the external disk in
+  `veil-voices/final`. To use "AD" in a recorded line, `tools/mouths.py` needs it spelled
+  out: the dictionary only has "ad" as in advertising.
+
+## 2027-01-01 — Great Zhao setting, wake-up year exchange, and title update (`feat/zhao-setting`)
+
+Branch `feat/zhao-setting` from `origin/main` (`c64acfc`). Grounded the early story,
+docs, and calendar in **Great Zhao** and **the twelfth year of Zhao** for the new title
+*Ghost in the Twelfth Year of Zhao* (*Ghost*).
+
+- **Year exchange** (first written for `wake`, now in the talk with Old Tian, see above): Added five new spoken lines
+  (`year`, `twelfth`, `song_guess`, `great_zhao`, `nineteen`) between existing shots 45
+  (`watch`) and 46 (`name`) in `wake`, leaving all 48 existing opening recordings and
+  `cutscenes.json` voiced shots untouched for the coordinator to record and stage. Eli
+  asks the year, gets *"The twelfth year of Zhao,"* reaches for *"the Song Dynasty?
+  Around nine-seventy AD?"*, and learns this is **Great Zhao** under **Emperor Zhao**,
+  nineteenth of his line.
+- **One consistent fact and naming convention across the first hour and beyond:**
+  Speech uses *"the twelfth year of Zhao"* / *"year twelve"*, documents use *"Twelfth
+  Year of Zhao"*, and the country is *Great Zhao* (the *Zhao Dynasty*). Because ordinary
+  subjects never speak a living emperor's given name, every ruler of Great Zhao is called
+  Emperor Zhao, with years counted from his accession (`talks.json` `tian.date`/`reign`
+  replaces the old *"Is Zhao still on the throne?"* contradiction; `zhou.where` drops
+  *"under the Mandate of Emperor Zhao"*; `ma.six`, `papers.json` `ford_date`/`crossing_one`,
+  `cutscenes.json` `no_tracks`, `missions.json` Act I summary and `roll_call/year`, and
+  `court.json` `zhao` align). Removed the *"Song dockhands"* contradiction in `pike.wave`.
+- **Growing legend of the Ghost & Twelfth-Year calendar:** Added subtle Act I–II echoes
+  of Great Zhao and the Ghost (`gossip.json` `s_year12`, `remarks.json` `legend 1`/`3`,
+  `tales.json` `ghost`). Replaced stray Gregorian months (`December`, `January`, `March`,
+  `May`) in `remarks.json`, `cutscenes.json` (`cao_walks`), `endings.json`
+  (`end_empty_granary*`), `court.json`, and `epilogue.json` so Acts I–V stay cleanly
+  inside the twelfth year and only the epilogue crosses into the spring of the thirteenth
+  year.
+- **Title and docs:** Updated `game/story/episodes.json` (`series`), `README.md`
+  (replacing *Jade Dynasty* and *Lightning Ghost*), `docs/STORY.md`, `docs/DESIGN.md`,
+  `docs/OPENING_VOICE_SHEET.md`, `docs/WEB.md`, `docs/STORY_AND_COMBAT_REVIEW.md`, and
+  `docs/COMBAT_FEEL.md`. Left `ui/page.gd`, `tools/web/*`, `project.godot`, `game/main.gd`,
+  `credits.json` (licences/attributions only), and historical logs untouched.
+- **Verified:** All 43 story JSON files valid; `python3 tools/check_episodes.py` OK (6/6);
+  Godot suites (`GODOT=~/.local/bin/veil-godot`): `story` 49/0, `guide` 67/0, `glyphs`
+  5/0, `cards` 47/0, `traveller` 86/0, `endings` 9/0 (203 scenes), `campaign` pass (0
+  failures), `regard` 186/0.
+
 ## 2027-01-01 — Zero-allocation WebGL2 state cache, FBO-attachment tracking and tree/rock web occlusion (perf/phone-ladder, step 3b)
 
 First A/B benchmark of `perf/phone-ladder` against `de100d9` confirmed boot shader stall
