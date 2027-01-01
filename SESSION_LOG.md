@@ -25,6 +25,27 @@ cuts itself to the voices. One recording can serve several scenes; two different
 it. `--words` makes mouths for everybody in a staged scene until they are recorded. `tools/mouths.py`
 learned 29 names and words of the new script, and makes "somebody's" out of the name by itself.
 Checked: the words of all scenes have a pronunciation; the 52 old mouths came out the same.
+## 2027-01-02 — Act II on the stage (`feat/stage-act2`)
+
+Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only_door_receipt`,
+`end_act_2`, `end_act_2_shot`. Scripts in `game/sets/staged/`.
+
+- `city.gd`, `city_cart.gd`: from a turned-over cart in the dust up over the wall until the whole
+  city lies there; at the gate the heap of sacks taken since dawn; the spear goes into the woman's
+  sack and the rice runs out (every grain has its own place on one way down, no particles).
+  Kou's order is shown once, going into the coat. The scene ends on the woman with her rice in her
+  hands while Eli and Old Tian walk in behind the guard. About 81 s (limit 95).
+- `shrine.gd`, `shrine_paper.gd`: two small lights on a dark mountain, then the stone Buddha and one
+  oil lamp; the packet with nine red stitches, the receipt with the border seal, and its back. Eli
+  walks out into the evening past Vega, or past the lamp when he is alone. A small oval covers the
+  bare crown of Vega's hair in the one picture from behind (a fault of her model).
+  Fixed after the last look: a glance tied to "powder", which is no word of the line
+  ("powder-maker" is), and a torn right hand beside the receipt when he is alone.
+- `hall.gd`, `hall_writing.gd`: one blade of daylight down a dark hall; the clerk lays the realm's
+  offices down as name tablets; the stamp is heard on his face and seen as the mark it left; his
+  finger is on the army's pay while the doors close under the card of Act III.
+- Every picture through `tools/look.py`. Haze above about .002 out of doors turns far trees into
+  bright cut-outs: keep it under that, and give one shot more with its own `haze`.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
