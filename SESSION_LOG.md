@@ -15,6 +15,10 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
   the copper storm in the east; an empty bowl that stays on the mooring post to the end.
 - **`court_falls`** (`staged/falls.gd`): the gate's own leaves are shut and barred; torches of the clans on the avenue.
   Looked at in every shot; the last one got more light, so that the bar is seen falling.
+- Learned on the way: a height in `look` counts from the ground at that spot, and the camera comes forward to
+  whatever lies between; a `look` tens of metres off can land inside a hill and put the lens under the ground. Aim
+  at a point close by in the same direction. An arm reaches about half a metre from the stool; what is to be handed
+  over has to stand nearer, or the giver has to move up.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

@@ -330,9 +330,9 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 func _carry(tag: String, p: Node3D, b: Basis, bowl: Node3D, lift: float) -> void:
 	var on := to_global(_stands(tag))
 	var axes := Basis(b.z, b.y, -b.x)
-	# Her sleeves are wide: she holds it lower and farther off, or they hang into it.
+	# Her sleeves are wide: she holds it higher, so that they fall back from it.
 	var wide := 1. if tag == "lan" else 0.
-	var chest: Vector3 = p.global_position + b * Vector3(.0, 0, -.31 - .07 * wide) + Vector3.UP * (p.mouth().y - p.global_position.y - .285 - .06 * wide)
+	var chest: Vector3 = p.global_position + b * Vector3(.0, 0, -.31 + .02 * wide) + Vector3.UP * (p.mouth().y - p.global_position.y - .285 + .075 * wide)
 	if tag == "me" and beat == "sit" and not first: chest = to_global(Vector3(-.47, .875, .06))
 	var spot := on.lerp(chest, smoothstep(0., 1., lift)) + Vector3.UP * .05 * sin(PI * clampf(lift, 0., 1.))
 	if lift > 0.: spot += Vector3(.0015 * sin(age * 1.9), .003 * sin(age * 1.3 + p.get_instance_id() % 7), 0)
@@ -399,7 +399,7 @@ func _work(tag: String, p: Node3D, b: Basis) -> void:
 			contact["ladle"] = Hands.grip(p, "R", spot + axes * Vector3(.122, .222, 0), way, .0075, Vector3(-.62, -.5, -.3), memo(tag))
 		else:
 			_ladle.transform = Transform3D(Basis(Vector3.UP, -.5), POT + Vector3(.03, .085, .03))
-		if _egg and beat in ["egg", "gave"]: _gives(p, b)
+		if _egg and beat in ["egg", "gave"]: _gives(p)
 	if tag == "me" and _egg and not beat in ["egg", "gave"]:
 		# On the plate until she takes it, then in his bowl.
 		if beat in ["sit", "soup", "hungry", "ask", "thirty", "spoon"]: _egg.transform = Transform3D(Basis(Vector3.UP, .5), DISH + Vector3.UP * .031)
@@ -408,25 +408,22 @@ func _work(tag: String, p: Node3D, b: Basis) -> void:
 			_egg.global_transform = Transform3D(f.basis * Basis(Vector3.UP, .8), f * Vector3(-.018, .079, .012))
 
 
-## Two fingers and the thumb on the egg, over the table, and into his bowl.
-func _gives(p: Node3D, b: Basis) -> void:
-	var lies := to_global(DISH + Vector3.UP * .031)
+## Two fingers and the thumb on the egg, from her side of the table into the bowl he holds out.
+func _gives(p: Node3D) -> void:
+	if beat == "egg":
+		_egg.transform = Transform3D(Basis(Vector3.UP, .5), DISH + Vector3.UP * .031)
+		return
 	var f: Transform3D = _bowls.me.global_transform
 	var home := f * Vector3(-.018, .079, .012)
-	var take := 0.0
-	var go := 0.0
-	var off := 0.0
-	if beat == "egg":
-		take = smoothstep(when("egg") - .5, when("egg") + .45, t)
-	else:
-		take = 1.
-		go = smoothstep(.1, 1.15, t)
-		off = smoothstep(1.35, 2.1, t)
-	var spot := lies.lerp(home, go) + Vector3.UP * (.10 * sin(PI * go) + .0)
-	_egg.global_transform = Transform3D(Basis(Vector3.UP, lerpf(.5, .8, go)), spot)
-	var hand := spot + Vector3.UP * (.030 + .09 * (1. - take) + .11 * off) + (to_global(STOOL.zhou) - spot).slide(Vector3.UP).normalized() * (.012 + .16 * (1. - take) + .15 * off)
-	var along: Vector3 = (spot - p.head()).slide(Vector3.UP).normalized() + Vector3.DOWN * .55
-	contact["egg"] = Hands.lay(p, "R", hand, (Vector3.UP * .9 - along * .15).normalized(), along, Hands.rod(spot, along.cross(Vector3.UP), .0215), .75 if off < .2 else .3, Vector3(-.6, -.35, -.3), memo("zhou"), maxf(take, .35) if beat == "egg" else 1. - .7 * off)
+	var go := smoothstep(.0, 1.1, t)
+	var off := smoothstep(1.35, 2.1, t)
+	var spot := to_global(Vector3(-.17, TOP + .15, .40)).lerp(home, go) + Vector3.UP * .05 * sin(PI * go)
+	_egg.global_transform = Transform3D(f.basis * Basis(Vector3.UP, .8), spot)
+	var back := (to_global(STOOL.zhou) - spot).slide(Vector3.UP).normalized()
+	var hand := spot + Vector3.UP * (.052 + .10 * off) + back * (.034 + .13 * off)
+	var along: Vector3 = (spot - p.head()).slide(Vector3.UP).normalized() + Vector3.DOWN * 1.15
+	# From above, the wrist high: the sleeve is not to hang into the soup.
+	contact["egg"] = Hands.lay(p, "L", hand, (Vector3.UP * .6 + back * .8).normalized(), along, Hands.rod(spot, along.cross(Vector3.UP), .0215), .75 if off < .2 else .3, Vector3(.7, .25, -.2), memo("zhou"), 1. - .7 * off)
 
 
 ## Fingers flat against the outside of a bowl, from the side `from` in metres of the table.

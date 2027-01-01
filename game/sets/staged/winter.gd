@@ -37,7 +37,7 @@ func begin() -> void:
 func _storm() -> void:
 	_bank = ShaderMaterial.new()
 	_bank.shader = preload("res://game/sets/wall_far.gdshader")
-	for row: Array in [["span", 5200.0], ["tall", 1500.0], ["near", .18], ["lit", Color("d98a4c")], ["deep", Color("6a3a22")], ["air", Color("c48a5e")]]: _bank.set_shader_parameter(row[0], row[1])
+	for row: Array in [["span", 2000.0], ["tall", 577.0], ["near", .0], ["lit", Color("b9744a")], ["deep", Color("553024")], ["air", Color("b39a88")]]: _bank.set_shader_parameter(row[0], row[1])
 	var card := QuadMesh.new()
 	card.size = Vector2(5200, 1500)
 	card.center_offset = Vector3(0, 690, 0)
@@ -192,10 +192,11 @@ func tick(_dt: float) -> void:
 	for tag: String in ["me", "vega", "pike"]:
 		if not _cast.has(tag): continue
 		if close_up == "east":
-			if not _faced.has(tag): _faced[tag] = node(tag).rotation.y
+			if not _faced.has(tag): _faced[tag] = node(tag).transform
+			if tag == "vega": node(tag).global_position = cinema._on_ground([.27, 4.92])
 			node(tag).rotation.y = global_rotation.y + deg_to_rad({"me": 176., "vega": 168., "pike": 186.}[tag]) + PI
 		elif _faced.has(tag):
-			node(tag).rotation.y = _faced[tag]
+			node(tag).transform = _faced[tag]
 			_faced.erase(tag)
 	if beat == "walls":
 		_turn("me", when("emperor") - .75, 14.0)
