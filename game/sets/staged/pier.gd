@@ -7,13 +7,16 @@ extends "res://game/sets/stage.gd"
 ## open to the west of it, where the sun goes down, and their boat lies to the east.
 const Token := preload("res://game/sets/token.gd")
 const Kit := preload("res://world/kit.gd")
+const GLOW := 1.6
 const DECK := Vector3(1.056, -.15, .3)
+const Evening := preload("res://game/sets/staged/pier_water.gd")
 var _clip: Node3D
 var _compass: Node3D
 var _needle: Node3D
 var _boat: MeshInstance3D
 var _sand: CPUParticles3D
-var _heap: MeshInstance3D
+var _collar: Node3D
+var _still: Shader
 var _last_spot := Vector3.ZERO
 
 
@@ -35,19 +38,19 @@ func begin() -> void:
 	_boat.hide()
 	_sand = CPUParticles3D.new()
 	var grain := SphereMesh.new()
-	grain.radius = .0006
-	grain.height = .0012
+	grain.radius = .00045
+	grain.height = .0009
 	grain.radial_segments = 6
 	grain.rings = 3
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color("e0b070")
 	paint.emission_enabled = true
 	paint.emission = Color("b06a24")
-	paint.emission_energy_multiplier = .5
+	paint.emission_energy_multiplier = .35
 	grain.material = paint
 	_sand.mesh = grain
-	_sand.amount = 700
-	_sand.lifetime = .2
+	_sand.amount = 2000
+	_sand.lifetime = .34
 	_sand.local_coords = false
 	_sand.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_sand.emission_sphere_radius = .0032
@@ -60,11 +63,33 @@ func begin() -> void:
 	_sand.scale_amount_max = 1.3
 	_sand.emitting = false
 	add_child(_sand)
-	var h := Props.new()
-	h.of = "soil"
-	h.cone(Vector3(0, -.003, 0), Vector3(0, .0085, 0), .017, "c99a5e", .12, 28)
-	_heap = h.build(self)
-	_heap.hide()
+	# The collar again, a hair wider, so that it can be seen to turn.
+	_collar = Node3D.new()
+	_clip.add_child(_collar)
+	_collar.position = Vector3(Token.ring(0.).x, .003, 0)
+	var c := Props.new()
+	c.of = "bare"
+	c.lathe([[.0054, -.0217], [.0091, -.0196], [.0095, -.017], [.0095, .017], [.0091, .0196], [.0054, .0217]], Vector3.ZERO, Token.COLLAR, Basis.IDENTITY, 26)
+	for i in 26:
+		var out := Vector3(cos(TAU * i / 26), 0, sin(TAU * i / 26))
+		c.bar(out * .0097 + Vector3.DOWN * .0135, out * .0097 + Vector3.UP * .0135, .0010, .0008, "a9a598", out)
+	c.build(_collar)
+	_evening()
+
+
+## The sun's path on the river for this scene only: `end` gives the river back.
+func _evening() -> void:
+	var water: ShaderMaterial = game.world.ground.water
+	if water == null: return
+	_still = water.shader
+	var evening := Shader.new()
+	evening.code = Evening.CODE
+	water.shader = evening
+	water.set_shader_parameter("path", Vector3(1.0, .62, .34) * GLOW)
+
+
+func end() -> void:
+	if _still: game.world.ground.water.shader = _still
 
 
 ## An olive soldier's compass, its lid folded back.
@@ -115,11 +140,11 @@ func thing(name_: String) -> Vector3:
 
 
 func tick(_dt: float) -> void:
+	if _still: game.world.ground.water.set_shader_parameter("sun", game.world.daylight.rig.sun_direction)
 	_needle.rotation.y = age * 5.2 + 1.3 * sin(age * 2.3) + .7 * sin(age * 5.1)
 	_compass.visible = beat == "compass"
 	_clip.visible = not beat in ["act_five", "compass", "turn"]
 	_sand.emitting = false
-	_heap.visible = false
 	if beat == "turn":
 		# Away from the sun, to the sound of his own keys.
 		node("pike").rotation.y = global_rotation.y + deg_to_rad(lerpf(-70., -190., smoothstep(.5, 1.5, t))) + PI
@@ -146,13 +171,14 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 	Hands.sleeves(p)
 	var b := p.global_basis.orthonormalized()
 	var alone := not _cast.has("pike")
+	if close_up in ["work", "gives", "clip"] or (beat == "pier" and not alone):
+		# The metal by itself: who holds it holds it above the picture.
+		Hands.ease(p, "R")
+		Hands.ease(p, "L")
+		if tag == ("me" if alone or beat == "pier" else "pike"): _hang(p, b)
+		return
 	if tag == "me":
-		if beat == "pier" and not alone:
-			# He holds it up against the sun, by the head of the ring.
-			var up := p.global_position + b * Vector3(.20, 1.62, -.40)
-			contact["meR"] = Hands.grip(p, "R", up, (b * Vector3(-1, .1, .2)).normalized(), .006, b * Vector3(.7, -.7, .1), memo(tag))
-			_clip.global_transform = Transform3D(Basis(b.y.cross(b.z).normalized(), .07 * sin(age * 1.9)) * b, up + Vector3.DOWN * .050)
-		elif alone:
+		if alone:
 			var w := smoothstep(.4, 1.8, t) if beat == "pier" else 1.0
 			if beat == "sail": w = 1.0 - .45 * smoothstep(when("finish") - .5, when("finish") + .3, t)
 			_in_palm(p, tag, "R", b, w, 1.0 if beat == "sail" and t > when("finish") - .4 else .0)
@@ -176,14 +202,24 @@ func _in_palm(p: Node3D, tag: String, side: String, b: Basis, w: float, shut: fl
 	_clip.global_transform = Transform3D(Basis(b.x, -b.z, Vector3.UP).rotated(Vector3.UP, .5 * x), Hands.palm(p, side) + Vector3.UP * .014)
 
 
-## The ring stands in his right fist, thumb and finger on the collar; the left is
-## open under it. It does not turn, and does not, and then it does, and what was
-## in it since the storm runs into his palm.
+## The ring hangs from a hand that is over the edge of the picture, and swings a
+## little. It does not turn, and does not, and then the collar gives, and what was
+## in it since the storm runs out.
+func _hang(p: Node3D, b: Basis) -> void:
+	var free := when("door") if beat == "boat" else INF
+	var high := Vector3(.20, 1.57, -.40) if beat == "pier" else Vector3(.0, 1.26, -.30)
+	var jerk := exp(-maxf(t - free, 0.0) * 5.0) * sin((t - free) * 38.0) * .05 if t > free else 0.0
+	var swing := Basis(b.z, .035 * sin(age * 2.1) + jerk) * Basis(Vector3.UP, .10 * sin(age * 1.3) + (.25 if beat != "pier" else -PI * .5))
+	_clip.global_transform = Transform3D(swing * b, p.global_position + b * high)
+	_collar.rotation.y = .06 * sin(age * 7.0) * maxf(0.0, sin(age * 1.7)) if t < free else 2.6 * smoothstep(free, free + .5, t)
+	_sand.global_position = _clip.global_transform * Vector3(Token.ring(0.).x, -.0205, 0)
+	_sand.emitting = t > free + .08 and t < free + 2.6
+
+
+## At it with both hands, when he is seen from farther off.
 func _work(p: Node3D, b: Basis) -> void:
-	var free := INF
-	if beat == "boat": free = when("door")
 	var mid := p.global_position + b * Vector3(-.01, 1.215, -.345)
-	var twist := .10 * sin(age * 3.1) * maxf(0.0, sin(age * .9)) if t < free else .9 * smoothstep(free, free + .35, t)
+	var twist := .10 * sin(age * 3.1) * maxf(0.0, sin(age * .9))
 	var face := (b.z + Vector3.UP * .45).normalized()
 	var up := (Vector3.UP - face * Vector3.UP.dot(face)).normalized()
 	_clip.global_transform = Transform3D(Basis(up.cross(face), up, face).rotated(face, .16), mid)
@@ -191,11 +227,3 @@ func _work(p: Node3D, b: Basis) -> void:
 	contact["pikeR"] = Hands.grip(p, "R", g * Vector3(.030, .003, 0), g.basis.y.rotated(face, twist * .5), .011, b * Vector3(.7, -.6, .1), memo("pike"))
 	var under := p.global_position + b * Vector3(-.005, 1.085, -.355)
 	contact["pikeL"] = Hands.lay(p, "L", under, -Vector3.UP + b.z * .12, b * Vector3(.55, .02, -1), {}, .85, b * Vector3(-.5, -.9, .1), memo("pike"))
-	var falls := g * Vector3(.027, -.020, 0)
-	var heap := smoothstep(free + .25, free + 2.4, t)
-	var palm := Hands.palm(p, "L") + Vector3.UP * .004
-	_heap.visible = heap > 0.0
-	_heap.global_transform = Transform3D(Basis(Vector3.UP, .6).scaled(Vector3(.3 + .7 * heap, .2 + .8 * heap, .3 + .7 * heap)), Vector3(falls.x, palm.y, falls.z))
-	if t > free + .08 and t < free + 2.6:
-		_sand.global_position = falls
-		_sand.emitting = true

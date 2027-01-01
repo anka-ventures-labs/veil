@@ -13,7 +13,7 @@
   Eli's hands while the guard speaks. The leaves are the place's own (`game.doors`) and are put back.
 - **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
   clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
-  the sand of the first night runs into his palm. Then the boat, from behind their shoulders up and
+  the sand of the first night runs out of it. Then the boat, from behind their shoulders up and
   back. Alone, Eli stands on one side of the same boat and the other side is empty. Pike's singles
   begin clear of Eli's head and drift behind his shoulder (the `endings` suite looks at the start).
 - **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
@@ -25,6 +25,13 @@
   stands behind the camera in `end_act_4` until her own shot.
 - The papers sound as paper and the clothes as cloth, each with its level: "cloth" without one was a
   spoken line of the opening.
+- **No hands in the close pictures of the clip.** Pike's fist and the open palms had faults that no
+  pose cured, so in both pier scenes the clip hangs alone from above the edge of the picture; the
+  collar turns and the sand falls out of the frame. The close picture of the papers at the gate
+  shows the signature only, without Eli's sleeve.
+- **The sun on the river** was a hard upright bar with a square halo. For these two scenes the river
+  has its own water (`staged/pier_water.gd`): the mirror of the sun is a soft path broken by ripples.
+  `end()` gives the river its own shader back. Checked on sheets from the picture bench; lengths as before.
 - For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
   plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
   `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
