@@ -1,5 +1,15 @@
 # Session log
 
+## 2027-01-01 — What of the speed work went back to Atum World (docs/give-back-speed)
+
+- Atum World pull request 142 holds it. An independent review there (Neon) found
+  faults in the general copy of `blend_bake.gd`. Each was looked for here: no mesh
+  of Veil joins materials that differ (19 meshes, 307 pairs, the private cast too),
+  none has compressed corners, and every path that frees a part thaws it first.
+  So nothing in the game changes.
+- Next: pin a commit of Atum World that has `people/passes.gd` and drop
+  `people/blend_bake.gd`, with pictures before and after.
+
 ## 2027-01-01 — The aim can be set again; the same picture on Metal (perf/ship)
 
 - GitHub's `sights` suite failed at 0bc99ff: `view.aim` had become a value that is
