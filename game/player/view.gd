@@ -24,6 +24,9 @@ var aim: Dictionary:
 			var from := global_position
 			_aim_cache = game.ray(from, from - global_basis.z * 700.0, 1 | 2)
 		return _aim_cache
+	set(hit):
+		_aim_cache = hit
+		_aim_frame = Engine.get_physics_frames()
 var _boom := Boom.new()
 var _time := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()

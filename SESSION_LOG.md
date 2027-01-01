@@ -1,5 +1,22 @@
 # Session log
 
+## 2027-01-01 — The aim can be set again; the same picture on Metal (perf/ship)
+
+- GitHub's `sights` suite failed at 0bc99ff: `view.aim` had become a value that is
+  worked out on demand and could no longer be given, so the test's target was
+  ignored. Setting it holds for that physics frame again. Nothing in the game sets
+  it. `sights` passes in the greybox (6) and in the real place (42, three jars shot
+  through the scope).
+- GitHub now also runs `glyphs` and `visibility`, which it did not know of.
+- Checked on Metal, the Mac's normal driver, which was missing so far: title,
+  farmhouse, face, town, map, night market and fight against main at 58294fc.
+  Five pairs show no difference, the town and the map only where passers-by stand.
+  Second run, median ms a frame, main then this: town 14.5 and 14.2, night 15.9 and
+  15.5, fight 11.4 and 11.2, map 2.6 and 1.5. No fence timeouts.
+- The first start took about ten minutes: the system's folder of shaders compiled
+  for Godot was gone, and the Mac's disk is 97 % full. It spent 33 minutes of
+  processor time making them again. The next start took seconds.
+
 ## 2027-01-01 — Restore the market, keep fallen performers intact and preserve native rendering (perf/ship)
 
 Reviewed the speed changes through 4e10601 against 66f1163, with browser

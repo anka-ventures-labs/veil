@@ -18,7 +18,7 @@ jobs:
           - {part: "boxes 1", place: "", suites: "place country body arms watch ghost social story campaign guide places revision"}
           - {part: "boxes 2", place: "", suites: "fight flow brawls street regard hours acts act3 act4 endings breakin riding saves craft slice budget"}
           - {part: "boxes 3", place: "", suites: "first_light lipsync cards squad32 hub eli traveller touch practice fieldbook collections sights workshop"}
-          - {part: "boxes 4", place: "", suites: "ford frontier river reed mastery visits perches east palace capital"}
+          - {part: "boxes 4", place: "", suites: "ford frontier river reed mastery visits perches east palace capital glyphs visibility"}
           - {part: "city 1", place: "world", suites: "campaign guide fight brawls street"}
           - {part: "city 2", place: "world", suites: "endings breakin country acts riding"}
           - {part: "city 3", place: "world", suites: "border act3"}
