@@ -19,7 +19,8 @@
 - **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
   bow up over the wall to the whole city; then a clerk's book in which names are written and struck
   out. Eli is a back under a sack of rice until the book is shut. Last picture: a drop of ink on the
-  line that is still empty. Three ranges of hills behind the city hide the end of the map.
+  line that is still empty. Three ranges of hills behind the city hide the end of the map. Late
+  afternoon (15.9): the sun is on the south wall then, and the guard says "by sundown".
 - For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
   plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
   `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
