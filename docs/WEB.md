@@ -218,12 +218,15 @@ page. So add both processes of a simulator before comparing. The phone's own rep
 (`JetsamEvent-*.ips`, Settings > Privacy > Analytics Data) name the limit and the size.
 These things keep the page small where `veilMobile` is set or `VEIL_WEB_MOBILE=1`:
 
-- `shelf.js` fetches every 1 MiB piece once, lets the browser's HTTP cache keep it
-  on the disk, and mounts each pack as a file that is read from there. Godot reads
-  synchronously on the main thread, so the shelf uses a synchronous request. 40 MiB
-  of pieces stay open (`window.veilShelf` counts reads and the slowest). If the
-  browser has dropped a piece it comes from the server again, so a phone needs its
-  connection while it plays. Cache Storage is not used there. The city's own pack
+- `shelf.js` fetches every 1 MiB piece once, keeps it in a database on the phone
+  (IndexedDB `veil-shelf`), and mounts each pack as a file that is read from there.
+  Godot reads synchronously on the main thread, so the shelf uses a synchronous request
+  to the address of the piece's blob, about 2 ms each. Up to 80 MiB of pieces stay
+  open. Do not leave them to the browser's HTTP cache: an iPhone dropped most of 300 MB,
+  and every dropped piece came through the network in the middle of play.
+  `window.veilShelf` counts `fetched` (downloads before the start), `far` (pieces the
+  game waited for over the network, should be 0), reads and the slowest. Without a
+  database (private window, full disk) the HTTP cache is used. The city's own pack
   waits in memory while the game starts and leaves it piece by piece with its use.
 - `lighten.mjs` cuts the largest steps off ETC2 and ASTC textures while packing.
   `verify-volumes.mjs` compares bytes and so only suits the desktop pack.
