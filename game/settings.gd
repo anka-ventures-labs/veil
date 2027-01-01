@@ -2,6 +2,7 @@ extends RefCounted
 ## What the player set for this machine. Kept apart from campaigns.
 
 const Dense := preload("res://addons/anka_world/display/panel.gd")
+const Mobile := preload("res://game/mobile.gd")
 const FILE := "user://settings.cfg"
 const TIERS := ["Low", "Medium", "High", "Ultra"]
 const BUSES := ["World", "Voices", "Interface"]
@@ -38,8 +39,9 @@ func change(key: String, value: Variant) -> void:
 func read(controls: GDScript) -> void:
 	var file := ConfigFile.new()
 	if file.load(FILE) != OK:
-		# Graphics that share a laptop's memory start a step lower.
-		if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
+		# Phones start on Low to stay cool and steady; shared-memory laptops start on Medium.
+		if Mobile.on(): values.quality = "Low"
+		elif RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: values.quality = "Medium"
 		return
 	for key: String in values: values[key] = file.get_value("settings", key, values[key])
 	# Some older files contain Resource.changed (a Signal) instead of
@@ -77,23 +79,25 @@ func apply(view: Viewport, world: Node) -> void:
 	var device := RenderingServer.get_rendering_device()
 	var metal := device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
 	var fine: float = Dense.plan(Dense._density(view), true, metal).scale if view is Window else 1.0
+	var mobile := Mobile.on()
 	# On dense phone screens keep the HUD at panel resolution. Limit only
-	# the 3D buffer, with the same MSAA, texture detail and character rigs.
-	if view is Window and preload("res://game/controls.gd").touch: fine = minf(fine, mobile_scale(view.size))
-	var tier_scale: float = [0.75, 0.85, 0.92, 1.0][tier]
+	# the 3D buffer so mobile GPUs stay within frame and memory budgets.
+	if view is Window and (mobile or preload("res://game/controls.gd").touch): fine = minf(fine, mobile_scale(view.size))
+	var tier_scale: float = ([0.65, 0.72, 0.80, 0.90] if mobile else [0.75, 0.85, 0.92, 1.0])[tier]
 	_full = clampf(values.scale * fine * tier_scale, 0.5, 1.0)
 	view.scaling_3d_scale = _full * (_pace if values.auto_scale else 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
-	# Compatibility, and so the Web, has no screen-space AA. Without MSAA there
-	# would be none at all, and roof tiles and lattice shimmer.
-	view.msaa_3d = [Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X][tier]
+	# Compatibility on desktop keeps MSAA 2x as its AA floor. On phones (high PPI
+	# small screen), skipping MSAA below Ultra halves tile memory and resolves.
+	view.msaa_3d = (Viewport.MSAA_DISABLED if tier < 3 else Viewport.MSAA_2X) if mobile else ([Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X][tier])
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
-	view.positional_shadow_atlas_size = [512, 1024, 1536, 2048][tier]
-	view.mesh_lod_threshold = [5.5, 3.8, 2.2, 1.0][tier]
-	view.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tier]
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 3072, 4096][tier], true)
-	var shadow_q: int = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][tier]
+	view.positional_shadow_atlas_size = 0 if mobile else [512, 1024, 1536, 2048][tier]
+	view.mesh_lod_threshold = ([12.0, 9.0, 6.0, 3.0] if mobile else [5.5, 3.8, 2.2, 1.0])[tier]
+	view.anisotropic_filtering_level = ([Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X] if mobile else [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X])[tier]
+	RenderingServer.directional_shadow_atlas_set_size(([1024, 1024, 1536, 2048] if mobile else [1024, 2048, 3072, 4096])[tier], true)
+	var shadow_q: int = ([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW] if mobile else [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH])[tier]
 	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_q)
 	RenderingServer.positional_soft_shadow_filter_set_quality(shadow_q)
 	if not compatibility:

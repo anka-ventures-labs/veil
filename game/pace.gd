@@ -45,8 +45,9 @@ func _process(_dt: float) -> void:
 	var now := Time.get_ticks_usec()
 	var took := (now - _last) / 1e6
 	_last = now
-	# Pages hold the city still, and a journey loads.
-	if game.page != "" or game.downloading or not game.settings.of("auto_scale"):
+	# Pages hold the city still, hit-stop slows time, and a journey loads.
+	# Avoid reallocating WebGL renderbuffers during brief combat pauses.
+	if game.page != "" or game.downloading or Engine.time_scale < 0.99 or not game.settings.of("auto_scale"):
 		_rest()
 		return
 	if frame(took): game.settings.pace(game.get_viewport(), share)
