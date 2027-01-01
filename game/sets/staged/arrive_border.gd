@@ -32,8 +32,6 @@ var _glow: OmniLight3D
 
 func _init() -> void:
 	room = "Field"
-	bed = "desert"
-	bed_db = -24.0
 
 
 func begin() -> void:

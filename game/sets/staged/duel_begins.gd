@@ -21,8 +21,6 @@ var _wears := ""
 
 func _init() -> void:
 	room = "Field"
-	bed = "desert"
-	bed_db = -25.0
 
 
 func begin() -> void:

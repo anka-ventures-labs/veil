@@ -26,8 +26,6 @@ var _opened := false
 
 func _init() -> void:
 	room = "Field"
-	bed = "desert"
-	bed_db = -27.0
 
 
 func begin() -> void:

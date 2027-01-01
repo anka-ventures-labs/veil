@@ -16,6 +16,8 @@ by them: `act3_ranks` (an army from a few posed meshes, standing or marching) an
   Roshan's chest holds bars of silver, some still in their paper band (heaped ovals read as eggs).
 - `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
   The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
+- Sound: no bed of their own. `lines/desert.ogg` is a spoken line of the opening, not a wind; the game's
+  own wind goes on under staged scenes. Game sounds have levels above 0, files of `lines/` below.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
