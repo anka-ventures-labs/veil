@@ -1,5 +1,39 @@
 # Session log
 
+## 2027-01-02 — Speakable scripts, Act Openings & Closes, and voice sheet (`feat/scene-script`)
+
+Brought the campaign's 12 big dramatic scenes, all four Act II–V openings, and all Act I–IV
+closes (plus their choice-dependent alternates) up to the opening's acting and voice standard.
+
+- **12 core dramatic scenes** (`no_tracks`, `four_places`, `reunion`, `court_falls`,
+  `end_thunder_road`, `end_act_2`, `end_supper`, `duel_begins`, `end_nine_letters_persuaded`,
+  `end_act_3`, `end_act_4_gate`, `end_act_4_pike`): tightened exposition into short, speakable
+  actor lines with zero em-dash pile-ups, split every multi-line shot to one speaker and one
+  line per shot, added brief silent reaction beats where earned, and assigned unique `beat`
+  and `voice` IDs (`tracks_`, `table_`, `reun_`, `falls_`, `road_`, `clerk_`, `sup_`, `duel_`,
+  `nine_`, `pass_`, `gate_`, `pike_`) plus explicit `time` fields so `cinema._length` works
+  without recordings. Kept `four_places` and `end_supper` nearly verbatim and left `storm`,
+  `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`
+  untouched.
+- **Act Openings (60–90 s, 8–14 shots, live conflict in front of Eli):** expanded `city`
+  (Act II, `city_`), `arrive_border` (Act III, `bord_`), and `arrive_capital` (Act IV, `cap_`),
+  and added `arrive_winter` (`wint_`, Act V at Lingzhou's ferry landing) with three fallback
+  variants (`arrive_winter_vega`, `arrive_winter_pike`, `arrive_winter_alone`) wired in
+  `places/travel.gd` to play once on returning to Lingzhou during `cold_tea` (never on saves
+  already past it). Added `arrive_winter` to `game/story/episodes.json` Episode 6. Raised the
+  duration cap in `tests/game_endings.gd` from 60 s to 95 s for `arrive_*` openings only.
+- **Act Closes & alternates:** updated `end_ford_alive` (usual Act I close) and all 7 Act I
+  alternates (`yard_`), `end_only_door_beds` / `end_only_door_receipt` (`beds_`) and
+  `end_act_2_shot`, Act III alternates (`end_nine_letters_beaten/arrested/dead`,
+  `end_act_3_broken/alone`), and `end_act_4` (`ink_`) plus `end_act_4_wen/alone` and
+  `end_act_4_alone_sail`, reusing exact `voice` IDs wherever lines match verbatim.
+- **Voice sheet:** wrote `docs/SCENES_VOICE_SHEET.md` in the format of `OPENING_VOICE_SHEET.md`
+  with full Cast Guide (returning + new cast) and 209 unique new lines (140 usual route,
+  69 alternate versions) with acting directions.
+- **Verified:** `python3 tools/check_episodes.py` OK (6/6); Godot suites
+  (`GODOT=~/.local/bin/veil-godot`): `story` 49/0, `endings` 9/0 (207 scenes), `glyphs` 5/0,
+  `cards` 47/0.
+
 ## 2027-01-01 — The o of "Ghost" is a rifle scope (`feat/scope-title`)
 
 Asked for by the owner: the sniper should show in the name itself.

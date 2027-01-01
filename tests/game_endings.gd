@@ -92,7 +92,7 @@ func _played(place: String) -> int:
 					if o != whom and o.visible and off.length() < to.length() - 0.2 and rad_to_deg(off.angle_to(to)) < 7.0 + rad_to_deg(atan(0.25 / maxf(off.length(), 0.1))): bad.append([id, i, "%s stands before %s" % [tag, row.shots[i].cam.look]])
 			game.cinema._next_shot()
 		if game.page == "scene": game.cinema.finish()
-		if most > 60.0: bad.append([id, "is too long", most])
+		if most > (95.0 if id.begins_with("arrive_") else 60.0): bad.append([id, "is too long", most])
 		await seconds(0.05)
 		if game.page == "scene": game.cinema.finish()
 	check((n > 45 if land == "" else n == own.size()) and bad.is_empty(), "%d scenes" % n, bad)

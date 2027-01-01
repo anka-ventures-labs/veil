@@ -230,6 +230,8 @@ func _pass(to: String, long: float) -> void:
 	var travel_time := "%d hours by boat" if by_water else "%d hours on the road"
 	game.note("%s after %s. %s" % [Places.row(to).name, travel_time % roundi(long), Places.row(to).travel.arrive.get("words", "")])
 	if fresh and game.cinema.has("arrive_" + to) and not game.testing: game.tales.append("arrive_" + to)
+	elif to == Places.first() and game.missions.doing("cold_tea") and not game.state.know("winter.arrived") and not game.testing:
+		game.tales.append_array(game.cinema.ending("arrive_winter"))
 	game.autosave()
 
 

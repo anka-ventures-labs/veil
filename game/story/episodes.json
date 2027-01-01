@@ -373,6 +373,7 @@
         "weather": "player_choice"
       },
       "cutscenes": [
+        "arrive_winter",
         "cart_seventeen",
         "court_opens",
         "court_falls",
