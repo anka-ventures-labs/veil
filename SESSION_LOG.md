@@ -1,5 +1,14 @@
 # Session log
 
+## 2027-01-02 — The voice installer knows the staged scenes (`feat/stage`)
+
+`tools/install_opening_voices.py` now takes recordings for every scene with a `"stage"`, in all four
+files of scenes: it makes the sound and the mouth, and leaves the story files alone, since the stage
+cuts itself to the voices. One recording can serve several scenes; two different lines by one id stop
+it. `--words` makes mouths for everybody in a staged scene until they are recorded. `tools/mouths.py`
+learned 29 names and words of the new script, and makes "somebody's" out of the name by itself.
+Checked: the words of all scenes have a pronunciation; the 52 old mouths came out the same.
+
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
 The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or

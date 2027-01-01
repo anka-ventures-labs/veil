@@ -28,6 +28,15 @@ SPOKEN = {
     "handcart": "HH AE N D K AA R T", "clasps": "K L AE S P S", "tang": "T AE NG",
     "clip's": "K L IH P S", "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
     "jin's": "JH IH N Z", "lingzhou": "L IH NG JH OW", "practising": "P R AE K T IH S IH NG",
+    "abbess": "AE B AH S", "bai": "B AY", "boatmen": "B OW T M AH N", "bowstring": "B OW S T R IH NG",
+    "cartloads": "K AA R T L OW D Z", "compasses": "K AH M P AH S IH Z", "copyist": "K AA P IY IH S T",
+    "deckhand": "D EH K HH AE N D", "flashbangs": "F L AE SH B AE NG Z", "flatbreads": "F L AE T B R EH D Z",
+    "gatehouse": "G EY T HH AW S", "hoofprints": "HH UH F P R IH N T S", "instalments": "IH N S T AO L M AH N T S",
+    "jinbao": "JH IH N B AW", "kou": "K OW", "kou'll": "K OW L", "paymaster": "P EY M AE S T ER",
+    "roshan": "R OW SH AA N", "ruo": "R W OW", "scuffs": "S K AH F S", "sews": "S OW Z",
+    "sickroom": "S IH K R UW M", "squadmate": "S K W AA D M EY T", "teahouse": "T IY HH AW S", "tians": "T Y AE N Z",
+    "unbar": "AH N B AA R", "unbolts": "AH N B OW L T S", "unlatched": "AH N L AE CH T", "unlocks": "AH N L AA K S",
+    "unmailed": "AH N M EY L D", "yunjing": "Y UH N JH IH NG", "zhen": "JH AH N",
 }
 
 # open, round, wide. A diphthong goes from the first to the second.
@@ -72,6 +81,12 @@ def _decoder(wide: float):
     return d
 
 
+def _owned(base: str) -> str:
+    """Somebody's: the sounds of the name and the s after it."""
+    last = re.sub(r"\d", "", base.split()[-1])
+    return base + (" IH Z" if last in ("S", "Z", "SH", "ZH", "CH", "JH") else " S" if last in ("P", "T", "K", "F", "TH") else " Z")
+
+
 _book = None
 
 
@@ -79,6 +94,8 @@ def _lookup(word: str) -> str:
     global _book
     _book = _book or _decoder(1e-80)
     said = _book.lookup_word(word)
+    if said is None and word.endswith("'s") and (of := _book.lookup_word(word[:-2])) is not None:
+        said = _owned(of)
     if said is None:
         raise ValueError(f"no pronunciation for '{word}': add it to SPOKEN in tools/mouths.py")
     return said
@@ -91,6 +108,9 @@ def sounds(pcm: bytes, text: str) -> list[dict]:
         _lookup(w)
     for wide in (1e-80, 1e-64, 1e-100, 1e-48, 1e-130, 1e-160):
         d = _decoder(wide)
+        for w in words:
+            if d.lookup_word(w) is None:
+                d.add_word(w, _lookup(w), True)
         d.set_align_text(" ".join(words))
         try:
             # Once for the words, once more for the sounds in them.
