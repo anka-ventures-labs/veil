@@ -3,6 +3,7 @@ extends Node3D
 ## are in this place.
 
 const Figure := preload("res://game/people/figure.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 var game: Node3D
 var six: Array[Node3D] = []
@@ -59,9 +60,10 @@ func who(id: String) -> Node3D:
 
 func tick(dt: float) -> void:
 	_turn += 1
+	var mobile := Mobile.on()
 	for f: Node3D in _all:
 		if f.visible or f.walking(): f.stride(dt)
-		var every: int = 24 if f.away < 50.0 else 60
+		var every: int = (36 if f.away < 35.0 else 90) if mobile else (24 if f.away < 50.0 else 60)
 		if (_turn + f.id) % every == 0: f.think(every * dt)
 
 

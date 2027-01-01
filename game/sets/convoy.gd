@@ -1,6 +1,7 @@
 extends RefCounted
 ## Chalk Two. Keep landmarks in the same travelling frame as the road.
 const Props := preload("res://game/sets/props.gd")
+const Mobile := preload("res://game/mobile.gd")
 const WHEEL := Vector3(.66,1.225,.172)
 const TURN := .55
 const SOIL := "8f7452"
@@ -44,7 +45,7 @@ func _init(stage:Node3D) -> void:
 	road.environment.ambient_light_color=Color("e2e7f3")
 	road._sun.look_at_from_position(Vector3(-6.,1.77,-8.25),Vector3.ZERO)
 	road._sun.light_color=Color("ffd49e")
-	road._sun.directional_shadow_max_distance=61.
+	road._sun.directional_shadow_max_distance = 58. if Mobile.on() else 61.
 	road._sun.shadow_bias=.041
 	road._sun.shadow_normal_bias=1.1
 	road.add_child(vans)
@@ -68,8 +69,8 @@ func _ridge_mesh(layer:int) -> void:
 	wind.seed=339+layer*201
 	wind.fractal_octaves=5
 	wind.frequency=.056
-	var circum:=460
-	var pitch:=15
+	var circum := 240 if Mobile.on() else 460
+	var pitch := 12 if Mobile.on() else 15
 	for i in range(circum+1):
 		var az:=TAU*i/circum
 		var dir:=Vector3(sin(az),0.,cos(az))
@@ -117,12 +118,15 @@ func _horizon() -> void:
 		post.cone(Vector3.ZERO,Vector3(0,5.6,0),.084,"66543b",.74)
 		post.box(Vector3(1.5,.11,.09),Vector3(0,5.2,0),"514a40")
 		post.of="moulded"
+		var mobile := Mobile.on()
+		var wire_r := .026 if mobile else .014
 		for s:float in [-.6,.6]:
 			post.cone(Vector3(s,5.18,0),Vector3(s,5.39,0),.061,"808478")
+			if mobile and (j < -2 or j > 2): continue
 			var pt:=Vector3(s,5.4,0)
 			for n in range(1,13):
 				var b:=Vector3(s,5.4-.74*sin(n/12.*PI),n*3.75)
-				post.cone(pt,b,.014,"353130",1.,5)
+				post.cone(pt,b,wire_r,"353130",1.,5)
 				pt=b
 		post.box(Vector3(.18,.13,.18),Vector3(0,1.5,0),"e5d3af")
 		var pole: MeshInstance3D = post.build(road,Vector3(-9.15,0,j*45.))
@@ -525,7 +529,7 @@ func _beam(from:Vector3,to:Vector3,angle:float,reach:float) -> SpotLight3D:
 	l.spot_range=reach
 	l.spot_attenuation=.7
 	l.spot_angle_attenuation=.6
-	l.shadow_enabled=true
+	l.shadow_enabled = not Mobile.on()
 	l.light_cull_mask &= ~road.DESERT_LAYER
 	l.shadow_caster_mask &= ~road.DESERT_LAYER
 	l.shadow_bias=.03

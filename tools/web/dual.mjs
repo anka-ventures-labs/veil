@@ -67,10 +67,10 @@ const testScript = `
 function launcher(test) {
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Veil of the Mandate</title><link rel="icon" href="data:,"><style>
+<title>Ghost in the Twelfth Year of Zhao</title><link rel="icon" href="data:,"><style>
 body {margin:0;background:#101718;color:#ede5d3;display:grid;place-content:center;min-height:100dvh;text-align:center}
 h1 {font:normal clamp(24px,5vw,46px) Georgia,serif}p {font:16px system-ui;color:#dfb876}
-${test ? testStyle : ''}</style></head><body><main>${test ? '<small>VEIL &nbsp; / &nbsp; PLAYTEST</small>' : ''}<h1>Veil of the Mandate</h1><p>Checking graphics support…</p>
+${test ? testStyle : ''}</style></head><body><main>${test ? '<small>VEIL &nbsp; / &nbsp; PLAYTEST</small>' : ''}<h1>Ghost in the Twelfth Year of Zhao</h1><p>Checking graphics support…</p>
 ${test ? testOptions : ''}</main>
 <script>
 const gl = document.createElement('canvas').getContext('webgl2')

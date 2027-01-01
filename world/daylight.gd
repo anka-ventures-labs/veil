@@ -4,6 +4,7 @@ extends Node3D
 
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Hills := preload("res://nature/hills.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 # Loess plateau in early December. AERONET's Beijing and Xianghe winters have a
 # clear-day optical depth of 0.1 to 0.2 at 500 nm; the evening inversion with
@@ -216,7 +217,10 @@ func show_time(days: float, seconds: float, delta: float, local := 1.0) -> void:
 		# Rebuild in one frame on a time jump. Realtime forces a 256px map.
 		environment.sky.process_mode = Sky.PROCESS_MODE_QUALITY if jumped else Sky.PROCESS_MODE_INCREMENTAL
 	var sky_changed := absf(hour - _drawn_hour) > 0.008 or absf(cover - _drawn_cover) > 0.01 or absf(haze - _drawn_haze) > 0.01
-	if jumped or (_sky_clock >= 2.0 and sky_changed) or _sky_clock >= 4.0:
+	var mobile := Mobile.on()
+	var sky_min := 8.0 if mobile else 2.0
+	var sky_max := 16.0 if mobile else 4.0
+	if jumped or (_sky_clock >= sky_min and sky_changed) or _sky_clock >= sky_max:
 		_sky_clock = 0.0
 		_drawn_hour = hour
 		_drawn_cover = cover

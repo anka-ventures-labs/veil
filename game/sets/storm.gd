@@ -11,6 +11,7 @@ extends Node3D
 
 const Props := preload("res://game/sets/props.gd")
 const Stones := preload("res://addons/anka_world/stones/stones.gd")
+const Mobile := preload("res://game/mobile.gd")
 const WHEELBASE := 3.3
 ## Distant desert geometry excluded from the 6 m cabin spotlights.
 const DESERT_LAYER := 1 << 10
@@ -241,6 +242,7 @@ func _air() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.fog_enabled = true
 	environment.tonemap_agx_contrast = 1.32
+	var mobile := Mobile.on()
 	environment.glow_enabled = true
 	environment.glow_bloom = 0.03
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
@@ -265,7 +267,8 @@ func _air() -> void:
 	environment.volumetric_fog_temporal_reprojection_amount = 0.82
 	_sun.light_color = Color("ffc48a")
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 40.0
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if mobile else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = 32.0 if mobile else 40.0
 	add_child(_sun)
 	# Low and behind the right shoulder of whoever drives.
 	_sun.look_at_from_position(Vector3(-6, 2.6, -5), Vector3.ZERO)
@@ -306,35 +309,37 @@ func _land() -> void:
 ## Scanned boulders, gravel, and dry thorn that has caught the sand. The same
 ## ground lies there twice, so that its end is never seen.
 func _litter() -> void:
+	var mobile := Mobile.on()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var stones := Stones.new()
 	_field.add_child(stones)
 	stones.open("res://art/stones")
 	var rows := []
-	for i in 250:
+	var stone_n := 130 if mobile else 250
+	for i in stone_n:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var out := 6.6 + pow(rng.randf(), 1.7) * 74.0
 		var size := 0.09 + pow(rng.randf(), 3.4) * (1.5 if out > 14.0 else 0.4)
-		for turn_ in 2: rows.append([side * out - 1.84, float(i) / 250.0 * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
-	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 260.0, "detail": 0.2})
+		for turn_ in 2: rows.append([side * out - 1.84, float(i) / float(stone_n) * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
+	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 180.0 if mobile else 260.0, "detail": 0.12 if mobile else 0.2})
 	for child in stones.get_children():
 		if child is MultiMeshInstance3D:
 			var sm := child as MultiMeshInstance3D
 			sm.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			sm.layers = DESERT_LAYER
-			if absf(sm.position.x) > 36.0:
+			if mobile or absf(sm.position.x) > 36.0:
 				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pebble := SphereMesh.new()
 	pebble.radius = 0.5
 	pebble.height = 0.62
-	pebble.radial_segments = 8
-	pebble.rings = 4
-	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
+	pebble.radial_segments = 6 if mobile else 8
+	pebble.rings = 3 if mobile else 4
+	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 320 if mobile else 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
 	var thorn := Props.new()
 	thorn.of = "wood"
 	thorn.dusty = 0.45
-	for i in 46:
+	for i in (28 if mobile else 46):
 		var a := rng.randf() * TAU
 		var lean := rng.randf_range(0.25, 1.15)
 		var way := Vector3(cos(a) * lean, 1.0, sin(a) * lean).normalized()
@@ -344,7 +349,7 @@ func _litter() -> void:
 		for j in 3:
 			var tip := mid + (way + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.7, 0.7))).normalized() * rng.randf_range(0.10, 0.24)
 			thorn.cone(mid, tip, 0.0042, "84693f" if j else "93794a", 0.2, 3)
-	_strew(thorn.mesh(), null, 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
+	_strew(thorn.mesh(), null, 140 if mobile else 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
 
 
 func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float) -> void:
@@ -376,7 +381,7 @@ func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		node.layers = DESERT_LAYER
 		node.visibility_range_end = reach
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key.z == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not Mobile.on() and key.z == 1) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_field.add_child(node)
 
 
@@ -510,7 +515,8 @@ func _humvee() -> void:
 	# What has gathered on it in a year: a snorkel, whips, a can, rolled canvas, packs.
 	_tube(0.055, 1.05, _dark, Vector3(-0.98, 1.5, 0.66))
 	_tube(0.075, 0.12, _dark, Vector3(-0.98, 2.05, 0.66))
-	for x: float in [-0.9, 0.9]: _tube(0.008, 2.1, _dark, Vector3(x, 2.25, -2.2), Vector3(-0.16, 0, x * 0.05), 6)
+	var whip_r := 0.016 if Mobile.on() else 0.008
+	for x: float in [-0.9, 0.9]: _tube(whip_r, 2.1, _dark, Vector3(x, 2.25, -2.2), Vector3(-0.16, 0, x * 0.05), 6)
 	_box(Vector3(0.17, 0.46, 0.34), _canvas, Vector3(1.0, 1.03, -2.52))
 	_tube(0.13, 1.5, _canvas, Vector3(0, 2.03, -1.18), Vector3(0, 0, PI * 0.5))
 	for row: Array in [[-0.45, -0.2], [0.42, 0.25]]: _box(Vector3(0.55, 0.28, 0.40), _canvas, Vector3(row[0], 1.60, -2.12), Vector3(0.59, row[1], 0))
@@ -684,13 +690,15 @@ func _flying_sand() -> void:
 	# Whole sheets of it go by between the lens and the lamps.
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(6.4, 4.2)
+	var mobile := Mobile.on()
 	var thick := _airborne(Color(0.62, 0.36, 0.20, 0.30), lump, Vector2(2.0, 5.0))
 	thick.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	thick.proximity_fade_enabled = true
-	thick.proximity_fade_distance = 1.4
+	if not mobile:
+		thick.proximity_fade_enabled = true
+		thick.proximity_fade_distance = 1.4
 	sheet.material = thick
 	_veils.mesh = sheet
-	_veils.amount = 54
+	_veils.amount = 24 if mobile else 54
 	_veils.lifetime = 3.2
 	_veils.preprocess = 3.2
 	_veils.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -714,7 +722,7 @@ func _flying_sand() -> void:
 	speck.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mote.material = speck
 	_motes.mesh = mote
-	_motes.amount = 90
+	_motes.amount = 30 if mobile else 90
 	_motes.lifetime = 6.0
 	_motes.preprocess = 6.0
 	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -727,7 +735,7 @@ func _flying_sand() -> void:
 	_car.add_child(_motes)
 	_wake.color_ramp = fade
 	_wake.mesh = cloud
-	_wake.amount = 150
+	_wake.amount = 50 if mobile else 150
 	_wake.lifetime = 2.6
 	_wake.preprocess = 2.6
 	_wake.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -782,7 +790,7 @@ static func _pack_loop(raw: PackedFloat32Array, n: int, rate: int) -> AudioStrea
 
 
 static func _make_wind() -> AudioStreamWAV:
-	var rate := 22050
+	var rate := 11025 if Mobile.on() else 22050
 	var n := rate * 4
 	var total := n + rate / 4
 	var rng := RandomNumberGenerator.new()
@@ -801,7 +809,7 @@ static func _make_wind() -> AudioStreamWAV:
 
 
 static func _make_motor() -> AudioStreamWAV:
-	var rate := 22050
+	var rate := 11025 if Mobile.on() else 22050
 	var n := rate
 	var total := n + rate / 4
 	var rng := RandomNumberGenerator.new()
@@ -818,7 +826,7 @@ static func _make_motor() -> AudioStreamWAV:
 
 
 static func _make_score() -> AudioStreamWAV:
-	var rate := 22050
+	var rate := 11025 if Mobile.on() else 22050
 	var n := rate * 12
 	var total := n + rate / 4
 	var inv_n := 1.0 / float(n)

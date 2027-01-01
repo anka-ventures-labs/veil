@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import './visibility.test.mjs'
 import './measure.test.mjs'
+import './phone.test.mjs'
 import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { brotliDecompressSync } from 'node:zlib'
 import { join, posix } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
@@ -158,8 +160,45 @@ try {
     writeFileSync(join(temp, 'index.' + suffix), suffix)
   const pieces = await pack(temp, packed, true)
   assert.deepEqual(pieces, [['index.pck.00', 16777216], ['index.pck.01', 17]])
+  // Where a piece would begin like a text in UTF-16, the pack is cut shorter: a
+  // phone would read that piece wrong and the game would never start.
+  const odd = Buffer.from(data)
+  odd.set([0xff, 0xfe], 16777216)
+  writeFileSync(join(temp, 'index.pck'), odd)
+  const cut = await pack(temp, join(temp, 'cut'), true)
+  assert.deepEqual(cut, [['index.pck.00', 16777216 - 4096], ['index.pck.01', 4096 + 17]])
+  assert.ok(Buffer.concat(cut.map(([name]) => brotliDecompressSync(readFileSync(join(temp, 'cut', name + '.br'))))).equals(odd))
+  writeFileSync(join(temp, 'index.pck'), data)
   const version = publish(packed, page, true)
   assert.equal(version, publish(packed, page, true))
+  // A phone's page: an update that changes one piece asks for that piece only.
+  const sharing = join(temp, 'sharing')
+  const listed = () => {
+    const base = readFileSync(join(sharing, 'index.html'), 'utf8').match(/<base href="(.+?)"/)[1], list = { window: {} }
+    runInNewContext(brotliDecompressSync(readFileSync(join(sharing, base, 'pieces.js.br'))).toString(), list)
+    return list.window.veilPieces.map(([name, size]) => [name, brotliDecompressSync(readFileSync(join(sharing, base, name + '.br'))), size])
+  }
+  publish(packed, sharing, true, true)
+  const before = listed()
+  assert.ok(before.every(([name, , size]) => /^\.\.\/p\/[0-9a-f]{20}$/.test(name) && size))
+  assert.ok(Buffer.concat(before.map(([, bytes]) => bytes)).equals(data))
+  const newer = Buffer.from(data)
+  newer[newer.length - 1] ^= 1
+  writeFileSync(join(temp, 'index.pck'), newer)
+  await pack(temp, join(temp, 'newer'), true)
+  writeFileSync(join(temp, 'index.pck'), data)
+  publish(join(temp, 'newer'), sharing, true, true)
+  const after = listed()
+  assert.ok(Buffer.concat(after.map(([, bytes]) => bytes)).equals(newer))
+  assert.equal(after[0][0], before[0][0])
+  assert.notEqual(after[1][0], before[1][0])
+  const shelf = createServer(handler(sharing))
+  await new Promise(resolve => shelf.listen(0, '127.0.0.1', resolve))
+  const piece = await fetch(`http://127.0.0.1:${shelf.address().port}/v-000000000000/${after[1][0]}`)
+  assert.equal(piece.status, 200)
+  assert.ok(piece.headers.get('cache-control').includes('immutable'))
+  assert.ok(Buffer.from(await piece.arrayBuffer()).equals(after[1][1]))
+  shelf.closeAllConnections(); shelf.close()
   server.on('request', handler(page))
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${server.address().port}/`, baseURI = `${url}${version}/`
@@ -440,9 +479,14 @@ try {
   assert.equal(typeof api.window.veilOcclusion.create, 'function')
   assert.ok(shell.indexOf('renderer.js') < shell.indexOf('$GODOT_URL'))
   const stages = [], warnings = [], errors = []
-  const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
+  // One bar and one text from the first byte to the title, and never backwards.
+  const widths = [], words = new Set(), style = { set transform(value) { widths.push(100 + parseFloat(value.match(/translateX\((.+)%\)/)[1])) } }
+  const fill = { style, getBoundingClientRect() {} }, bar = { clientWidth: 200, setAttribute() {}, querySelector: () => fill }
+  const label = { get textContent() { return this.text }, set textContent(value) { this.text = value; words.add(value) } }
   const canvas = { requestPointerLock() { return Promise.reject(new Error('inactive document')) } }
-  const wait = { querySelector: name => name === 'progress' ? bar : label, remove: () => stages.push('ready') }
+  // The number beside it: what both wheels show, frame by frame.
+  const rows = [[], []], wheels = rows.map(list => ({ style: {}, animate(frames) { list.push(...frames); return { cancel() {} } } }))
+  const wait = { querySelector: name => name === '#bar' ? bar : label, querySelectorAll: () => wheels, remove: () => stages.push('ready') }
   const mounts = []
   class Engine {
     copyToFS(path, bytes) { mounts.push([path, bytes === null ? null : Buffer.from(bytes)]) }
@@ -460,7 +504,8 @@ try {
     start({ args }) {
       stages.push(...args)
       window.veilWarming = true
-      setTimeout(() => { stages.push('drawn'); window.veilCityReady() }, 1)
+      window.veilProgress(0, .4)
+      setTimeout(() => { window.veilProgress(.4, 1); stages.push('drawn'); window.veilCityReady() }, 1)
       for (const line of ['WARNING: navigation', 'details', '   at: bake', 'unclassified', 'SCRIPT ERROR: failed'])
         this.options.onPrintError(line)
     }
@@ -470,12 +515,20 @@ try {
   await runInNewContext(shell.split('<script>').at(-1).split('</script>')[0], {
     Engine, $GODOT_CONFIG: { executable: 'index', fileSizes: { 'index.pck': totalBytes }, args: ['--verbose'] }, $GODOT_THREADS_ENABLED: false,
     window, veilSteady: window.veilSteady, document: { body: { append: el => assert.equal(el, wait) }, querySelector: name => name === '#canvas' ? canvas : name === '#sound' ? hint : wait },
+    getComputedStyle: () => ({ transform: (widths.at(-1) ?? 0) * 2 - 200 }), DOMMatrix: class { constructor(x) { this.m41 = x } },
     performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
-  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', '--main-pack', 'index.pck', '--verbose', 'drawn', 'frame', 'ready'])
+  assert.deepEqual(stages, ['index', 'index.pck', 'frame', '--main-pack', 'index.pck', '--verbose', 'drawn', 'frame', 'ready'])
   assert.ok(window.veilBoot.start >= 0 && window.veilBoot.loaded >= window.veilBoot.start && window.veilBoot.ready >= window.veilBoot.loaded)
-  assert.match(label.textContent, /compiling shaders/)
+  assert.deepEqual([...words], ['Loading'])
+  assert.ok(widths.length > 3 && widths.every((width, i) => !i || width >= widths[i - 1]), 'The bar went back')
+  assert.equal(widths.find(width => width >= 40), 40, 'The download ends at 40 %')
+  assert.equal(widths.at(-1), 100)
+  const row = frame => -parseFloat(frame.transform.match(/translateY\((.+)px\)/)[1]) / 30
+  const numbers = rows[0].map((frame, i) => Math.round(row(frame) * 10 + row(rows[1][i])) + 0)
+  assert.ok(numbers.every((n, i) => !i || n === numbers[i - 1] || n === numbers[i - 1] + 1), 'The number jumped or went back')
+  assert.deepEqual([numbers[0], numbers.at(-1), wheels.map(wheel => wheel.textContent[0]).join('')], [0, 100, ' 0'])
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
   // Campaign requests may be polled every frame. Mount the actual volume
@@ -494,7 +547,7 @@ try {
   for (let i = 0; i < 100 && mounts.length < 3; i++) await new Promise(r => setTimeout(r, 5))
   assert.equal(window.veilFetchVolume('campaign'), true)
   assert.deepEqual(mounts.at(-1), ['/tmp/veil-campaign.pck', synthBuffers[2]])
-  assert.equal(bar.value, 1)
+  assert.equal(widths.at(-1), 100)
   await canvas.requestPointerLock()
   assert.equal(warnings.at(-1), 'Pointer lock denied:')
   let resumes = 0

@@ -12,12 +12,12 @@ async function check(url, mime) {
   return r
 }
 const html = await (await check(origin, 'text/html')).text()
-assert.ok(html.includes('<title>Veil of the Mandate V25 Freeflow</title>'))
+assert.ok(html.includes('<title>Ghost in the Twelfth Year of Zhao</title>'))
 assert.ok(!html.includes('$GODOT_'))
 const base = origin + html.match(/<base href="(v-[a-f0-9]{12}\/)"/)[1]
 const config = JSON.parse(html.match(/^const config = (.*)$/m)[1])
 assert.equal(config.executable, 'index')
-for (const name of ['index.js', 'renderer.js', 'occlusion.js', 'courier.js', 'steady.js', 'index.audio.worklet.js', 'index.audio.position.worklet.js']) {
+for (const name of ['index.js', 'renderer.js', 'occlusion.js', 'courier.js', 'steady.js', 'shelf.js', 'index.audio.worklet.js', 'index.audio.position.worklet.js']) {
   const text = await (await check(base + name, 'text/javascript')).text()
   new Function(text) // Parse only.
 }

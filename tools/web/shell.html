@@ -6,25 +6,41 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Veil">
-<title>Veil of the Mandate V25 Freeflow</title>
+<meta name="apple-mobile-web-app-title" content="Ghost">
+<title>Ghost in the Twelfth Year of Zhao</title>
 <link rel="preload" as="fetch" href="index.wasm" crossorigin>
 <style>
 html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#101718; color:#ede5d3 }
 canvas { display:block; outline:none }
 #sound { position:fixed; top:1.5rem; right:1.5rem; padding:.6rem 1rem; background:#101718dd; color:#dfb876; font:15px/1.5 system-ui,sans-serif; pointer-events:none }
 #wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.6rem; text-align:center; background:#101718; font:15px/1.5 system-ui,sans-serif }
-h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.035em }
-progress { appearance:none; border:0; height:4px; width:min(320px,72vw); background:#374344; accent-color:#dfb876 }
-progress::-webkit-progress-bar { background:#374344 }
-progress::-webkit-progress-value { background:#dfb876 }
-progress::-moz-progress-bar { background:#dfb876 }
-@media (prefers-reduced-motion:no-preference) {
-  progress:indeterminate { background:#dfb876; animation:pulse 1.2s ease-in-out infinite alternate }
-  @keyframes pulse { to { opacity:.28 } }
-}
+h1 { margin:0; font:normal clamp(48px,8vw,76px)/1 Georgia,serif; letter-spacing:.02em }
+h1 small { display:block; margin-top:.5em; font-size:clamp(20px,.36em,27px); letter-spacing:.03em }
+#bar { position:relative; height:4px; width:min(320px,72vw); overflow:hidden; background:#374344 }
+#bar i { position:absolute; inset:0; background:#dfb876; transform:translateX(-100%); will-change:transform }
+#bar b { position:absolute; inset:0 auto 0 0; width:22%; background:linear-gradient(90deg,#fff0,#fff9,#fff0); transform:translateX(-100%); will-change:transform; animation:glint 1.9s ease-in-out infinite }
+@keyframes glint { to { transform:translateX(460%) } }
+@media (prefers-reduced-motion:reduce) { #bar b { display:none } }
 #edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
+/* How far it is, in whole numbers: two wheels behind a window one line high. */
+#much { display:flex; height:30px; padding:0 1ch; margin-top:-.5rem; overflow:hidden; color:#ede5d3; font-size:20px; line-height:30px; font-variant-numeric:tabular-nums }
+#much span { display:block; height:max-content; white-space:pre; text-align:right; will-change:transform }
+#much span:first-child { width:1ch; direction:rtl }
+.turn { display:none }
+/* A phone that stands upright: the picture of one that turns, above the bar while
+   the game loads and by itself afterwards, until the phone lies on its side. */
+.upright .turn { display:block; width:148px; height:148px; margin:0 auto; color:#dfb876 }
+.upright #wait { gap:1.1rem }
+.upright #wait h1 { margin-top:2.2rem }
+.turn g { transform-box:fill-box; transform-origin:center; animation:turn 2.6s cubic-bezier(.6,0,.2,1) infinite }
+.turn path { animation:hint 2.6s ease-in-out infinite }
+@keyframes turn { 0% { opacity:0 } 8%,18% { transform:rotate(0); opacity:1 } 52%,90% { transform:rotate(-90deg); opacity:1 } 100% { transform:rotate(-90deg); opacity:0 } }
+@keyframes hint { 0%,12% { opacity:0 } 24%,48% { opacity:1 } 62%,100% { opacity:0 } }
+#turn { position:fixed; inset:0; z-index:2; display:none; place-content:center; justify-items:center; gap:1.1rem; text-align:center; background:#101718; font:17px/1.5 system-ui,sans-serif }
+.upright.playing #turn { display:grid }
+.turned { display:none }
+.upright .turned { display:block; margin:0; font-size:17px }
 button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
 </style>
 $GODOT_HEAD_INCLUDE
@@ -33,21 +49,56 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="edges"></div>
 <div id="sound" role="status" hidden>Click or press a key for sound</div>
+<div id="turn" role="status">
+  <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
+  <p class="turned">Turn your phone sideways</p>
+</div>
 <main id="wait">
-  <h1>Veil of the Mandate</h1>
-  <progress max="1" value="0" aria-label="Loading"></progress>
-  <div id="status" role="status">Loading…</div>
+  <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
+  <p class="turned">Turn your phone sideways</p>
+  <h1>Ghost<small>in the Twelfth Year of Zhao</small></h1>
+  <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+  <div id="much" aria-hidden="true"><span></span><span></span>%</div>
+  <div id="status" role="status">Loading</div>
   <button hidden onclick="location.reload()">Retry</button>
 </main>
 <script>
 // Coarse primary pointer avoids replacing the mouse on touch-capable laptops.
 window.veilMobile = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
 if (window.veilMobile) document.getElementById('sound').textContent = 'Tap for sound'
+// Three pixels to a point are more than one sees at arm's length, and every
+// full-size buffer would be more than twice as large as with two.
+if (window.veilMobile) {
+  const real = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')?.get
+  if (real) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(2, real.call(window)) })
+}
 // Notch, rounded corners and the bar along the bottom, then the page, in CSS pixels.
 window.veilScreen = () => {
   const s = getComputedStyle(document.getElementById('edges'))
   return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat).concat(innerWidth, innerHeight).join()
 }
+// The game is played lying down, so it always gets a page that lies down. What it
+// prepares while it loads then fits, and turning the phone costs it nothing.
+// Meanwhile a phone that stands upright shows how to turn it.
+if (window.veilMobile) {
+  const side = name => Object.getOwnPropertyDescriptor(window, name)?.get
+  const wide = side('innerWidth'), high = side('innerHeight')
+  if (wide && high) {
+    const real = () => [wide.call(window), high.call(window)]
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => Math.max(...real()) })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => Math.min(...real()) })
+    let tell = () => {}
+    const look = () => {
+      const [w, h] = real()
+      document.documentElement.classList.toggle('upright', h > w)
+      tell(h > w)
+    }
+    window.veilUpright = told => { tell = told; look() }
+    addEventListener('resize', look)
+    look()
+  }
+}
+window.veilUpright ??= () => {}
 window.veilCanShake = typeof navigator.vibrate === 'function'
 // Without this an iPhone mutes the game together with the ringer.
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (error) { console.warn('Audio session:', error) }
@@ -68,10 +119,11 @@ if (window.veilMobile && document.documentElement?.requestFullscreen) {
 <script src="courier.js"></script>
 <script src="pieces.js"></script>
 <script src="steady.js"></script>
+<script src="shelf.js"></script>
 <script src="$GODOT_URL"></script>
 <script>
 const config = $GODOT_CONFIG
-const wait = document.querySelector('#wait'), bar = wait.querySelector('progress'), label = wait.querySelector('#status')
+const wait = document.querySelector('#wait'), bar = wait.querySelector('#bar'), fill = bar.querySelector('i'), label = wait.querySelector('#status')
 const nowMs = () => typeof performance !== 'undefined' ? performance.now() : Date.now()
 const boot = window.veilBoot = { start: nowMs(), loaded: null, ready: null }
 // Godot 4.7.2 ignores the promise returned by modern browsers. Keep the
@@ -91,6 +143,70 @@ window.veilAudio = context => {
 const lock = gameCanvas.requestPointerLock
 if (lock) gameCanvas.requestPointerLock = (...args) =>
   lock.apply(gameCanvas, args)?.catch(error => console.warn('Pointer lock denied:', error))
+// One bar from the first byte to the title. While the engine builds the city the
+// page cannot draw. What the style sheet moves goes on moving all the same, so the
+// way to the next known point is handed over before each step, with the time the
+// step should take. `pace` is how long the whole building takes on this machine:
+// guessed at first, then corrected by every step and kept for the next visit.
+const WORDS = 'Loading', GOT = .4
+let pace = window.veilMobile ? 35000 : 20000, since = 0, before = 0
+try { pace = +localStorage.getItem('veil-pace') || pace } catch {}
+// The number goes the same way: a frame for each whole percent, all of them made
+// before the step, so it counts on while the page is busy.
+const ROW = 30, wheels = [...wait.querySelectorAll('#much span')], turning = []
+if (wheels.length) {
+  wheels[0].textContent = [' ', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].join('\n')
+  wheels[1].textContent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].join('\n')
+}
+const shown = () => 100 + 100 * new DOMMatrix(getComputedStyle(fill).transform).m41 / bar.clientWidth
+function count(from, to, ms) {
+  wheels.forEach((wheel, i) => {
+    const turn = n => `translateY(${-ROW * (i ? n % 10 : Math.floor(n / 10))}px)`
+    const first = Math.floor(from + .01), last = Math.floor(to + .01), frames = [{ offset: 0, transform: turn(first) }]
+    for (let n = first + 1; n <= last; n++) {
+      const at = Math.min(1, Math.max(0, (n - from) / (to - from)))
+      frames.push({ offset: Math.max(frames.at(-1).offset, at - .0002), transform: turn(n - 1) }, { offset: at, transform: turn(n) })
+    }
+    frames.push({ offset: 1, transform: turn(last) })
+    turning[i]?.cancel()
+    wheel.style.transform = turn(last)
+    if (ms && last > first) turning[i] = wheel.animate(frames, { duration: ms })
+  })
+}
+function move(to, ms) {
+  if (wheels.length) count(ms ? shown() : to * 100, Math.min(to, 1) * 100, Math.round(ms))
+  fill.style.transition = `transform ${Math.round(ms)}ms linear`
+  fill.style.transform = `translateX(${(Math.min(to, 1) * 100 - 100).toFixed(2)}%)`
+  bar.setAttribute('aria-valuenow', Math.round(to * 100))
+}
+// The game calls this between its steps: how far it is, and how far after the next.
+window.veilProgress = (done, next) => {
+  const now = nowMs()
+  const much = done - before
+  if (much > 0) pace += (Math.min(600000, Math.max(3000, (now - since) / much)) - pace) * Math.min(1, much * 5)
+  since = now
+  before = done
+  move(GOT + (1 - GOT) * next, pace * (next - done))
+  watchful()
+}
+const got = fraction => move(GOT * fraction, 400)
+// Three minutes without a word from the game: it may have stopped.
+let patience
+function watchful() {
+  clearTimeout(patience)
+  patience = setTimeout(() => {
+    label.textContent = 'This is taking longer than it should. You can wait or try again.'
+    wait.querySelector('button').hidden = false
+  }, 180000)
+}
+// How much has come, once it is clear that it takes a while: the first visit, or a
+// slow connection. Pieces the phone already has go by too fast for it to show.
+let size = ''
+const came = (fraction, all) => {
+  const mega = n => Math.round(n / 1e6)
+  size = fraction < 1 && nowMs() - boot.start > 6000 ? ` ${mega(all * fraction)} of ${mega(all)} MB` : ''
+  got(fraction)
+}
 let timer
 // Godot writes multiline warnings and errors to the same stderr stream.
 // Keep the navigation bake diagnostics visible at their original severity.
@@ -106,14 +222,11 @@ async function play() {
   if (missing.length) throw new Error('This browser needs ' + missing.join(', '))
   if (!window.veilPieces || !window.veilCourier || !window.veilSteady || !window.veilRenderer)
     throw new Error('Game files unavailable. Check the connection and retry.')
-  timer = setInterval(() => {
-    label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' :
-      `Loading ${Math.floor(bar.value * 100)}%`
-  }, 150)
+  timer = setInterval(() => { label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' : WORDS + size }, 150)
   const engine = new Engine({
     ...config,
     onPrintError: stderr,
-    onProgress(now, total) { if (!window.veilSteady.readPack && total) bar.value = now / total },
+    onProgress(now, total) { if (!window.veilSteady.readPack && total) got(now / total) },
     onExit() { location.reload() }
   })
   // Split Godot's startGame so a frame can paint before synchronous callMain.
@@ -135,23 +248,22 @@ async function play() {
     if (fetching || !volumes[id]) return false
     fetching = id
     const parts = volumes[id]
-    const title = {lingzhou:'Stone Ford', campaign:'Campaign equipment', regions:'Travel', border:'Border', capital:'Capital'}[id]
     document.body.append(wait)
     retry.hidden = true
-    bar.value = 0
-    const show = fraction => {
-      bar.value = fraction
-      label.textContent = title + ' · ' + Math.floor(fraction * 100) + '%'
-    }
-    show(0)
-    window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => {
-      engine.copyToFS('/tmp/veil-' + id + '.pck', new Uint8Array(buffer))
+    move(0, 0)
+    label.textContent = WORDS
+    fill.getBoundingClientRect() // or it would run back from where it was
+    const show = fraction => move(fraction, 400)
+    const shelf = window.veilShelf
+    ;(shelf ? shelf.fill(parts, show).then(() => shelf.book(parts))
+      : window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => new Uint8Array(buffer))).then(pack => {
+      engine.copyToFS('/tmp/veil-' + id + '.pck', pack)
       copied.add(id)
       fetching = ''
       wait.remove()
     }).catch(error => {
       console.error(error)
-      label.textContent = 'Could not load ' + title + '. Check your connection.'
+      label.textContent = 'Loading failed. Check your connection.'
       retry.hidden = false
       retry.onclick = () => { fetching = ''; window.veilFetchVolume(id) }
     })
@@ -162,12 +274,23 @@ async function play() {
   const bootVolume = volumes.lingzhou
   const bootSize = bootVolume ? total(bootVolume) : 0
   const fullSize = indexSize + bootSize
-  const load = window.veilSteady.readPack
+  const load = window.veilShelf && window.veilPieces.length
     ? (async () => {
-        const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => { bar.value = (fraction * indexSize) / fullSize })
+        const all = [...window.veilPieces, ...(bootVolume || [])]
+        await window.veilShelf.fill(all, got, bootVolume)
+        await init
+        engine.copyToFS(pack, window.veilShelf.book(window.veilPieces))
+        if (bootVolume) {
+          engine.copyToFS('/tmp/veil-lingzhou.pck', window.veilShelf.book(bootVolume))
+          copied.add('lingzhou')
+        }
+      })()
+    : window.veilSteady.readPack
+    ? (async () => {
+        const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => got(fraction * indexSize / fullSize))
         engine.preloadFile(bytes, pack)
         if (bootVolume) {
-          const extra = await window.veilSteady.readPack('lingzhou', bootSize, fraction => { bar.value = (indexSize + fraction * bootSize) / fullSize }, bootVolume)
+          const extra = await window.veilSteady.readPack('lingzhou', bootSize, fraction => got((indexSize + fraction * bootSize) / fullSize), bootVolume)
           await init
           engine.copyToFS('/tmp/veil-lingzhou.pck', new Uint8Array(extra))
           copied.add('lingzhou')
@@ -177,23 +300,22 @@ async function play() {
   await Promise.all([init, load])
   boot.loaded = nowMs()
   clearInterval(timer)
-  bar.removeAttribute('value')
-  label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
+  label.textContent = WORDS
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
   const city = new Promise(resolve => { window.veilCityReady = resolve })
   await engine.start({ args: ['--main-pack', pack, ...config.args] })
   if (window.veilWarming) {
-    const deadline = setTimeout(() => {
-      label.textContent = 'Still preparing the city. You can retry if loading has stopped.'
-      wait.querySelector('button').hidden = false
-    }, 120000)
+    watchful()
     await city
-    clearTimeout(deadline)
+    clearTimeout(patience)
+    try { localStorage.setItem('veil-pace', Math.round(pace)) } catch {}
     window.veilEvictVolume('lingzhou')
+    window.veilShelf?.clear()
     await new Promise(resolve => requestAnimationFrame(resolve))
   }
   boot.ready = nowMs()
   wait.remove()
+  document.documentElement?.classList.add('playing')
   if (window.location && new URLSearchParams(window.location.search).get('fps') === '1') {
     const meter = document.createElement('output')
     meter.style.cssText = 'position:fixed;left:25%;top:1rem;pointer-events:none;color:white;background:#101718dd;padding:4px 8px;font:14px monospace'
@@ -214,9 +336,10 @@ async function play() {
 play().catch(error => {
   console.error(error)
   bar.hidden = true
+  wait.querySelector('#much').style.display = 'none'
   label.textContent = error.message || String(error)
   wait.querySelector('button').hidden = false
-}).finally(() => clearInterval(timer))
+}).finally(() => { clearInterval(timer); clearTimeout(patience) })
 </script>
 </body>
 </html>

@@ -26,6 +26,7 @@ const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
 const Footwork := preload("res://people/footwork.gd")
+const Mobile := preload("res://game/mobile.gd")
 const ROLES := ["player", "soldier", "guard", "guard_captain", "imperial", "palace_master", "monk", "merchant", "trader",
 	"servant", "farmer", "townsman", "townswoman", "elder",
 	"noble_0", "noble_1", "noble_2", "noble_3", "noble_4", "noble_5",
@@ -106,6 +107,8 @@ var _bones: Skeleton3D
 var _player := AnimationPlayer.new()
 ## Optional initial LOD level hint for distant spawned NPCs (reset after create()).
 static var initial_level := 0
+## Adaptive far animation step multiplier set by game/pace.gd on phones (1..3).
+static var far_anim_mult := 1
 static var _cam_frame: int = -1
 static var _cam_ref: Camera3D = null
 static var _cam_pos: Vector3 = Vector3.ZERO
@@ -1868,12 +1871,21 @@ func _process(delta: float) -> void:
 		return
 	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
+	var mobile := Mobile.on()
 	var step: int
 	if not _on_screen:
 		_on_screen = true
 		step = 1
 	elif _cam_zoomed:
 		step = 1 if d2 < 3600.0 else (4 if d2 < 14400.0 else 10)
+	elif mobile:
+		var mult := maxi(1, far_anim_mult)
+		if d2 < 144.0: step = 1
+		elif _act_left > 0.0 or not _over.is_empty():
+			step = (4 if d2 < 900.0 else (10 if d2 < 2500.0 else 20)) * mult
+		elif d2 < 625.0: step = (10 if idle_now else 6) * mult
+		elif d2 < 2500.0: step = (24 if idle_now else 14) * mult
+		else: step = (48 if idle_now else 30) * mult
 	elif d2 < 400.0:
 		step = 1
 	elif _act_left > 0.0 or not _over.is_empty():
@@ -2118,7 +2130,8 @@ func _live(dt: float) -> void:
 		has_head = false
 	else: _gaze = Vector2.ZERO
 	if _level > 0: return
-	if _cam_d2 > 144.0 and not _cam_zoomed and _v25_face == null and not perform.is_valid(): return
+	var live_d2 := 64.0 if Mobile.on() else 144.0
+	if _cam_d2 > live_d2 and not _cam_zoomed and _v25_face == null and not perform.is_valid(): return
 	# Eyes run ahead of the head, and never quite rest.
 	_dart -= dt
 	if _dart <= 0.0:

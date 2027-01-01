@@ -5,11 +5,11 @@
 window.veilOcclusion = {
   create(source) {
     const [walls, bounds] = JSON.parse(source)
-    const width = 512
+    const width = window.veilMobile ? 256 : 512
     const ranges = [5, 9, 12, 16, 20, 24, 32, 40, 48, 64, 96, 144, 192]
     const stride = 4 * width
-    const top = new Float64Array(stride * ranges.length)
-    const bottom = new Float64Array(top.length)
+    const top = new Float32Array(stride * ranges.length)
+    const bottom = new Float32Array(top.length)
     const count = bounds.length / 6
     const hidden = new Uint8Array(count)
     // Per-box occlusion cache for the current (x, y, z): 0=unknown, 1=open, 2=occluded.

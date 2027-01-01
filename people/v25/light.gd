@@ -2,10 +2,11 @@ extends RefCounted
 ## Soft bounce on faces and a much warmer backlight for silhouettes.
 ## Only the cast receives these lights. World shadows stay in place.
 const ACTOR_LAYER := 1 << 19
+const Mobile := preload("res://game/mobile.gd")
 var fill: OmniLight3D
 var edge: OmniLight3D
 var screen: MeshInstance3D
-var lens: ShaderMaterial
+var lens: ShaderMaterial = ShaderMaterial.new()
 var plane:=4.
 
 func disable() -> void:
@@ -47,21 +48,22 @@ func update(camera: Camera3D, actor: Node3D, stage: Vector3, weight: float, aler
 	if not fill:
 		fill = light(camera, Color("daecff"))
 		edge = light(camera, Color("ffdaa8"))
-	if not screen:mount(camera)
-	screen.show()
-	var distance_m:float=(camera.global_position-actor.global_position-Vector3.UP).dot(camera.global_basis.z)
-	# Keep the nearer principal sharp even when looking past a shoulder.
-	var nearest:=distance_m
-	for other in [camera._framed,camera._watching,camera.game.fight._whom]:
-		if not is_instance_valid(other) or not other.up():continue
-		var spot:Vector3=other.global_position + Vector3.UP*1.08
-		var depth:float=(camera.global_position-spot).dot(camera.global_basis.z)
-		if depth>1.08:nearest=minf(nearest,depth)
-	plane=lerpf(plane,clampf(distance_m,2.97,6.28),.169)
-	lens.set_shader_parameter("sharp",clampf(nearest,1.48,plane))
-	lens.set_shader_parameter("distance_m",plane)
-	lens.set_shader_parameter("amount",smoothstep(.0,.989,weight))
-	lens.set_shader_parameter("beat",alert)
+	if not Mobile.on():
+		if not screen: mount(camera)
+		screen.show()
+		var distance_m:float=(camera.global_position-actor.global_position-Vector3.UP).dot(camera.global_basis.z)
+		# Keep the nearer principal sharp even when looking past a shoulder.
+		var nearest:=distance_m
+		for other in [camera._framed,camera._watching,camera.game.fight._whom]:
+			if not is_instance_valid(other) or not other.up():continue
+			var spot:Vector3=other.global_position + Vector3.UP*1.08
+			var depth:float=(camera.global_position-spot).dot(camera.global_basis.z)
+			if depth>1.08:nearest=minf(nearest,depth)
+		plane=lerpf(plane,clampf(distance_m,2.97,6.28),.169)
+		lens.set_shader_parameter("sharp",clampf(nearest,1.48,plane))
+		lens.set_shader_parameter("distance_m",plane)
+		lens.set_shader_parameter("amount",smoothstep(.0,.989,weight))
+		lens.set_shader_parameter("beat",alert)
 	fill.show()
 	edge.show()
 	var left := camera.global_basis.x

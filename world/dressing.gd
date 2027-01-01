@@ -6,6 +6,7 @@ const Props := preload("res://props/props.gd")
 const Float := preload("res://addons/anka_world/water/float.gd")
 const Materials := preload("res://world/materials.gd")
 const Lamps := preload("res://world/lamps.gd")
+const Mobile := preload("res://game/mobile.gd")
 const CELL := 64.0
 const WATER := -1.1
 # What the plan calls a thing, where the catalogue has another word.
@@ -28,6 +29,9 @@ var _boats: Array[Dictionary] = []
 var _deferred: Array[Dictionary] = []
 var _quality := 2
 var _zoom := 1.0
+var _base_lod := 0.35
+var _base_min_shadow := 1.5
+var _adapt_dist := 1.0
 
 
 func build(list: Array) -> void:
@@ -227,10 +231,26 @@ func zoom(factor: float) -> void:
 
 func set_quality(level: int) -> void:
 	_quality = level
-	var lod: float = [0.22, 0.32, 0.45, 0.65][level]
+	var mobile := Mobile.on()
+	_base_lod = ([0.25, 0.35, 0.45, 0.65] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
+	_base_min_shadow = ([2.4, 2.0, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
+	_adapt_dist = 1.0
+	_apply_detail(_base_lod, _base_min_shadow)
+	_apply_ranges()
+
+
+func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
+	_adapt_dist = dist_mult
+	var lod := maxf(0.20, _base_lod * lod_mult)
+	# Raise minimum shadow caster size as shadow budget tightens.
+	var min_shadow := _base_min_shadow / maxf(0.35, shadow_mult)
+	_apply_detail(lod, min_shadow)
+	_apply_ranges()
+
+
+func _apply_detail(lod: float, min_shadow_size: float) -> void:
 	for node: GeometryInstance3D in _spans:
 		node.lod_bias = lod
-	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
 	for entry: Array in _casters:
 		var node: MultiMeshInstance3D = entry[0]
 		var casts := float(entry[1]) >= min_shadow_size
@@ -239,13 +259,12 @@ func set_quality(level: int) -> void:
 			node.visible = casts
 		else:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_apply_ranges()
 
 
 func _apply_ranges() -> void:
-	var mult: float = [0.68, 0.85, 1.0, 1.25][_quality] * _zoom
+	var mult: float = ([0.55, 0.68, 0.85, 1.0] if Mobile.on() else [0.68, 0.85, 1.0, 1.25])[_quality] * _adapt_dist * _zoom
 	for node: GeometryInstance3D in _spans:
-		node.visibility_range_end = _spans[node] * mult
+		node.visibility_range_end = maxf(24.0, _spans[node] * mult)
 
 
 static func _ripple(x: float, z: float, t: float) -> float:

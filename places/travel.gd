@@ -213,7 +213,7 @@ func _pass(to: String, long: float) -> void:
 	game.state.elapsed += long * 60.0
 	game.state.pass_time(long)
 	data.state = game.state.pack()
-	await game.raise_world(to, Callable() if game.testing else func(much: float) -> void: trip.done = much * 0.9)
+	await game.raise_world(to, Callable() if game.testing else func(much: float, _next: float) -> void: trip.done = much * 0.9)
 	var stands := Time.get_ticks_msec()
 	game.begin(data)
 	game.evict_world_packs()

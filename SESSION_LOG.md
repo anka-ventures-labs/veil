@@ -1,5 +1,204 @@
 # Session log
 
+## 2027-01-01 — The freezes on the iPhone were the network
+
+With the owner away from home, `phone.log` showed what the home network had hidden: on
+the iPhone the pieces of the packs were mostly not in the browser's cache any more when
+the game asked for them. Building the city read 83 pieces through the network (41 s),
+entering a fight 35 (11.6 s), and walking about one every few seconds (0.5 to 1 s each,
+with the game standing still).
+
+- `shelf.js` now keeps the pieces in a database on the phone (IndexedDB) and reads them
+  through the address of their blob, which works without waiting. Measured in WebKit on
+  the mini: 1.6 ms for a piece of 1 MB, and still there after a restart. Pieces that the
+  new version does not use are removed first. Without a database it goes on as before.
+- An address that died while another app was in front is read through the network once,
+  and all addresses are made again.
+- `veilShelf.fetched` counts downloads before the start, `veilShelf.far` the pieces the
+  game had to wait for. `far` should stay 0.
+- Checked: `node tools/web/test.mjs` with new cases for all of this.
+
+## 2027-01-01 — A phone downloads only what an update changed
+
+The owner opened the link away from home: 370 MB at 0.5 MB/s, thirteen minutes of a bar
+that hardly moved, and the same again for every new version. 202 MB of it (the city, the
+campaign and both far regions) had not changed at all.
+
+- `publish.mjs --shared` names the pieces of the packs by their content and keeps them in
+  `p/` beside the versions, checking every copy. `serve.mjs` serves `/p/<name>`. The
+  desktop page is published as before.
+- The loading text shows `120 of 320 MB` once the download has taken six seconds.
+- Checked: `node tools/web/test.mjs` (an update that changes one piece gives one new name,
+  and both versions read back whole).
+
+## 2027-01-01 — Adaptive phone quality ladder and frame-spread read-ahead (perf/phone-freezes, slice 2)
+
+Replaced the scale-only scaler with a 6-level adaptive quality ladder and idle read-ahead
+on phones and tablets (`Mobile.on()`; desktop unchanged).
+
+- `game/pace.gd` & world/people knobs (`world/world.gd`, `world/city.gd`,
+  `world/dressing.gd`, `world/lamps.gd`, `world/planting.gd`, `world/country.gd`,
+  `world/rocks.gd`, `game/people/crowd.gd`, `people/person.gd`, `game/settings.gd`):
+  targets 60 FPS, steps down cheapest-for-the-eye first (resolution -> shadow range &
+  casters -> crowd & far animation rate -> distant LOD & draw distance) while keeping
+  nearby buildings and landmarks (`> TALL`) intact, probes whether pixels or geometry is
+  the bottleneck instead of giving up when fewer pixels do not help, drops to an even
+  30 FPS (`Engine.max_fps = 30`) when 60 cannot hold and retries 60 after a cooldown,
+  watches for gradual thermal slowdown over a minute, defers viewport scale changes until
+  combat ends so no renderbuffers reallocate mid-fight, persists steady device state in
+  `user://pace.cfg`, and writes `"level=X scale=Y goal=Z"` to `window.veilPace`.
+- `game/read_ahead.gd`, `tools/web/shelf.js`, `people/stock.gd`, `game/main.gd`,
+  `ui/pages.gd`: trickles practice fighters, early story heads, dresses, and pack piece
+  hints (`veilShelf.hint`) one small step per idle frame outside combat; exposes
+  "Automatic quality" (default On on touch screens) while keeping manual Quality
+  available.
+
+Checked: `node tools/web/test.mjs`, `tests/check.sh touch craft` (175 + 49 held, including
+geometry-bound, 60->30 fallback/retry, heat watch, persistence and `veilPace` checks).
+
+## 2027-01-01 — Phone frame rate, shadow/triangle cuts and pack read-ahead (perf/phone-freezes, slice 1)
+
+Real iPhone 16 Pro play showed steady FPS sliding from 25–35 down to 10–15 after two
+minutes under 5–8.5M triangles/frame and 700–1,200 draws/frame, plus 1–4 s hitches from
+synchronous pack reads and mid-play shader links. All changes are gated to phones/tablets
+(`game/mobile.gd`, `window.veilMobile`); desktop is unchanged.
+
+- Render & shadow passes (`game/settings.gd`, `world/world.gd`, `world/daylight.gd`,
+  `world/city.gd`, `world/dressing.gd`, `world/planting.gd`, `world/country.gd`,
+  `world/rocks.gd`, `world/weather.gd`, `nature/trees.gd`): phones default to Low
+  (migrating existing installs unless Quality was manually chosen), disable 6-face
+  cube-map omni shadows and MSAA below Ultra, use orthogonal sun/moon shadows at 1024
+  atlas and shorter ranges, trim distant non-landmark LOD/shadow casters while keeping
+  landmarks (`> TALL`) at `lod_bias = 0.85` and near buildings/props crisp, keep 12
+  unshadowed street lanterns for warm overlook/market lighting, and halve web occlusion
+  buffer width (`tools/web/occlusion.js`, Float32Array).
+- Cutscenes, combat & packs (`game/sets/storm.gd`, `game/sets/convoy.gd`,
+  `game/sets/film.gd`, `people/v25/light.gd`, `game/player/rifle.gd`,
+  `game/player/held.gd`, `game/main.gd`, `game/web_warm.gd`): skip combat focus blur
+  pass on phones, defer firearm model/texture/audio loading until owned or drawn, cut
+  film shadow/particle cost while preserving HDR sky/glow, convoy shadows, thicker wires
+  and foreground desert scrub, warm street faces and cutscene shaders under boot, and
+  start the opening cutscene directly from `new_campaign()` without flashing the room.
+- Crowds & pack cache (`game/people/crowd.gd`, `game/people/walker.gd`,
+  `game/people/court.gd`, `game/people/ways.gd`, `game/watch/watch.gd`,
+  `people/person.gd`, `people/stock.gd`, `people/v32/cast.gd`, `tools/web/shelf.js`):
+  compact generic street face pool, cap phone crowds at 24 with coarser far AI/anim
+  cadence, evict unlinked packs immediately in `shelf.js`, pin PCK directories, raise
+  LRU room to 80 MiB, and make idle prefetch deadlock-safe with `AbortController` and
+  a distinct cache-key fallback on sync read collision.
+
+Checked: `node tools/web/test.mjs`, `tests/check.sh touch practice arms fight watch
+campaign flow budget place country body saves guide`, and two back-to-back Chrome mobile
+A/B benchmark pairs against `2d96d17`.
+
+## 2027-01-01 — A build that could never load on a phone (fix/phone-memory)
+
+A test build hung for good at the start. `shelf.js` reads the 1 MB pieces as text, and
+browsers take the first bytes FF FE, FE FF or EF BB BF for the mark of another encoding,
+whatever charset is asked for. Piece 171 of that build began with FF FE, came out half as
+long, and the engine stopped behind an alert. Whether a build is hit is chance, about one
+in a few hundred. `pack.mjs` now cuts such a pack a little shorter, so no piece begins
+that way. The builds that were on the owner's link do not have such a piece.
+
+Checked: `tools/web/test.mjs` with a pack made to be hit.
+
+## 2027-01-01 — The game is called Ghost in the Twelfth Year of Zhao (fix/phone-memory)
+
+The owner found "Veil of the Mandate" odd and chose this name. "Ghost" stands large, the
+rest below it: title screen, name card of the opening, loading page, window and tab. The
+seal reads 鬼 (ghost) instead of 命 (mandate). The line above the title only names Stone
+Ford, since the year is in the name now.
+Below it: "Elite Delta Force sniper. Eleven centuries through time." (the owner's words).
+
+Saves stay where they were: Godot names their folder after the game, so `project.godot`
+pins the old folder (`custom_user_dir_name`, with overrides, because macOS and Windows
+write Godot with a capital). Never remove these lines. Checked on macOS: same folder,
+same saves. File names, save keys, bundle id and the repository keep "veil".
+
+The words in the story and the docs follow with `feat/zhao-setting`.
+
+## 2027-01-01 — A number on the loading screen, and the phone's own figures (fix/phone-memory)
+
+The owner asked for a percentage. `shell.html` shows whole percents below the bar. The
+page cannot run while the game builds the city, so the digits are two wheels moved by
+prepared keyframes (`count`). Each step's share now comes from the owner's iPhone 16 Pro.
+
+That phone with the build of 0a1abb2: title after 57 s (182 s before), no closed page
+in five minutes, 34 hitches over 120 ms. The frame rate starts at 25 to 35 and stays at
+10 to 15 after two minutes. Heat is the likely reason, not yet proven. Next:
+`perf/phone-freezes` cuts triangles and draws.
+
+Checked: `tools/web/test.mjs`, which now reads the digits frame by frame.
+Recorded in Chrome with the page blocked for 9 to 14 s at a time: bar and number went on
+together. Not yet seen on an iPhone; the simulator was too slow to open the page.
+
+## 2027-01-01 — One thumb runs, prompts are buttons, a phone that turns (fix/phone-memory)
+
+The owner on the iPhone: running needs two thumbs on one side, prompts do nothing in
+practice, and after "Rotate to landscape" the game seemed not to start.
+
+- `ui/touch.gd`: over the rim of the stick he runs. A tap on Run above it, or a push
+  up to it, keeps him running while the other thumb steers, until the stick is touched.
+- With nobody to fight there are five buttons and the large one is Use (`CALM`). A
+  fight, a hunt or practice brings the fight's own (`FIGHT`), which stay 2.5 s longer.
+- Everything the HUD writes with the name of a button can be pressed like it
+  (`hud._press`), in practice and in fights too. The button of the moment lights up.
+- A quick swipe on the right in a fight dodges that way (`_swipe`, Settings > Touch).
+- `shell.html`: the game always gets a page that lies down, so what it prepares while
+  loading fits and turning costs nothing. An upright phone sees a phone that turns,
+  from the first second, over the loading bar. The pause behind it comes from
+  `window.veilUpright`.
+- Lessons can hold other words for a touch screen (`thumbs`).
+
+Checked: `tests/check.sh touch hub practice saves guide places`, `tools/web/test.mjs`.
+`docs/WEB.md` now describes the one loading screen and the 2,048 MB limit.
+
+## 2027-01-01 — One loading screen, and room under the iPhone's limit (fix/phone-memory)
+
+The owner's phone reached the title (182 s, 37 frames a second), then closed the page
+after two minutes of play. Its memory reports say why: iOS ends a page at 2,048 MB,
+**graphics included**, since it books the graphics process's memory to the page. Add
+both processes of the simulator to compare: about 1,670 MB at the title before this.
+
+- `tools/web/thin.gd` (after the import, before the export, on the copy): packs the
+  building shapes like every other shape already was, and drops their second copy for
+  shadows. Stone Ford: 305 to 154 MB of graphics memory, same points and triangles.
+- `tools/lighter.py` with `VEIL_WEB_MOBILE=1` halves the boulders' loose pictures,
+  which are unpacked at the start: 53 to 13 MB.
+- `shelf.js`: the city's pack waits in memory during the start and leaves it piece by
+  piece with its use. 200 fewer synchronous reads.
+- One bar and one text from the first byte to the title. The web start now builds the
+  city in the steps a journey used already, draws the first picture one kind of thing
+  at a time, and calls `veilProgress(done, next)` before each. `shell.html` hands the
+  way to the next point to a CSS transition, which moves while the page is busy.
+  `World.WEIGHTS` holds measured times. Deferred packs use the same screen.
+
+Checked: `tools/web/test.mjs`, `tests/check.sh hub` 61/0. Full build and phone pending.
+
+## 2027-01-01 — The page an iPhone closed (fix/phone-memory)
+
+The owner's iPhone 16 Pro closed the page ("Can't open this page") right after
+loading. Measured in an iPhone simulator with a bare WKWebView: the page took
+1,239 MB and the graphics process 945 MB before the title appeared. 671 MB of that
+were the packs, kept whole in memory.
+
+- `tools/web/shelf.js`: on phones and tablets the packs stay in the browser's disk
+  cache. Each piece of 1 MB is fetched once, then read again synchronously when
+  Godot asks for it, with 40 MB kept open. Desktops keep their packs in memory.
+- `tools/web/lighten.mjs`: with `VEIL_WEB_MOBILE=1` the largest steps of block
+  compressed textures are cut off while packing (512, or 1024 for atlases and
+  guns), with no second import. Packs at the start: 671 to 372 MB. Page on disk:
+  698 to 452 MB.
+- `shell.html`: phones draw two pixels to a point, not three.
+- Result in the simulator: the page peaks at 733 MB over the private link, and reaches
+  the title. See docs/WEB.md.
+
+`tools/web/phone.test.mjs` covers both. Played in a phone-sized Chrome through a
+fight, the film and the farmhouse without errors, and 82 to 87 frames a second on
+the M2. **Not yet confirmed on the phone itself.** The simulator does not enforce
+an iPhone's limits. Next, if it still closes: 480 MB of meshes stay in graphics
+memory, and the engine's own heap is 322 MB.
+
 ## 2027-01-01 — Touch controls for phones and tablets
 
 Branch `feat/phone-controls`. The owner asked whether the game plays well on a

@@ -23,6 +23,7 @@ const Rocks := preload("res://world/rocks.gd")
 const Horizon := preload("res://world/horizon.gd")
 const Places := preload("res://places/places.gd")
 const Stock := preload("res://people/stock.gd")
+const Mobile := preload("res://game/mobile.gd")
 
 ## Hours since midnight, and whole days since the story began.
 var hour := 16.4
@@ -95,19 +96,38 @@ func build() -> void:
 
 
 ## The same, a picture between one step and the next, so that whoever waits
-## sees something move. `told` hears how far it is, 0 to 1.
+## sees something move. `told` hears how far it is, 0 to 1, and how far it
+## will be after the step that comes now.
 func build_by_steps(told: Callable) -> void:
 	var steps := _steps()
+	var whole := 0.0
+	for weight: float in WEIGHTS: whole += weight
+	var done := 0.0
 	for i in steps.size():
-		told.call(float(i) / steps.size())
+		var next: float = done + WEIGHTS[i] / whole
+		told.call(done, next)
 		await get_tree().process_frame
 		steps[i].call()
-	told.call(1.0)
+		done = next
+	told.call(1.0, 1.0)
 	set_process(true)
 
 
+const PARTS := 5
+# How long each of _steps() takes, in tenths of a second of an iPhone 16 Pro.
+# The last one is the walkable map, which the server joins up when it first may.
+const WEIGHTS: Array[float] = [5, 3.5, 1.3, 0.6, 1, 0.6, 5, 2, 0.4, 0.1, 0.1, 0.2, 0.2, 4, 7, 3, 0.4, 6.4, 17]
+
+
 func _steps() -> Array[Callable]:
-	return [_open, _land, _buildings, _things, _growth, _far, _lights, _navigate, show_now.bind(0.0)]
+	# What takes long to read comes in parts, for the sake of the pictures between.
+	var steps: Array[Callable] = [_open, _land]
+	for i in PARTS: steps.append(_read_kit.bind(i))
+	steps.append(_buildings)
+	for i in PARTS: steps.append(_read_props.bind(i))
+	steps.append_array([_things, _growth, _far, _lights, _navigate, show_now.bind(0.0)] as Array[Callable])
+	assert(steps.size() == WEIGHTS.size())
+	return steps
 
 
 func _open() -> void:
@@ -123,14 +143,15 @@ func _open() -> void:
 	Kit.keep(used)
 	Country.keep(site.land.folder)
 	add_child(field)
+	var mobile := Mobile.on()
 	var field_cfg := {
 		"floor": -32.0,
-		"sun_step": 0.025,
+		"sun_step": 0.08 if mobile else 0.025,
 		"levels": [
-			{"extent": 192.0, "size": 384, "snap": 24.0},
-			{"extent": 1024.0, "size": 192, "snap": 96.0},
+			{"extent": 192.0, "size": 192 if mobile else 384, "snap": 48.0 if mobile else 24.0},
+			{"extent": 1024.0, "size": 128 if mobile else 192, "snap": 192.0 if mobile else 96.0},
 		],
-		"resolve_budget": 65536,
+		"resolve_budget": 12288 if mobile else 65536,
 	}
 	field.setup(field_cfg)
 	daylight.latitude = plan.latitude
@@ -153,6 +174,37 @@ func _land() -> void:
 	field.add_ground(country.coarse, Transform3D.IDENTITY)
 
 
+## Every PARTS-th kind of building, so that _buildings finds them all read.
+func _read_kit(part: int) -> void:
+	var kinds := {}
+	for b: Dictionary in plan.buildings: kinds[b.type] = true
+	for i in range(part, kinds.size(), PARTS):
+		var kind: String = kinds.keys()[i]
+		if Kit.has(kind): Kit.piece(kind)
+
+
+func _read_props(part: int) -> void:
+	var names := _prop_names(_prop_list()).keys()
+	for i in range(part, names.size(), PARTS):
+		if Props.available(names[i]): Props.mesh(names[i])
+
+
+# Chests can be carried about: game/chests.gd stands them where they are.
+func _prop_list() -> Array:
+	return plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest"))
+
+
+func _prop_names(items: Array) -> Dictionary:
+	var used := {}
+	for p: Dictionary in items:
+		var pname: String = Dressing.ALSO.get(p.name, p.name)
+		if pname == "lantern_string":
+			used["lantern_medium"] = true
+			used["lantern_small"] = true
+		else: used[pname] = true
+	return used
+
+
 func _buildings() -> void:
 	add_child(city)
 	city.keep_solids = keep_solids
@@ -170,17 +222,8 @@ func _buildings() -> void:
 
 func _things() -> void:
 	add_child(dressing)
-	# Chests can be carried about: game/chests.gd stands them where they are.
-	var items: Array = plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest"))
-	var used_props := {}
-	for p: Dictionary in items:
-		var pname: String = Dressing.ALSO.get(p.name, p.name)
-		if pname == "lantern_string":
-			used_props["lantern_medium"] = true
-			used_props["lantern_small"] = true
-		else:
-			used_props[pname] = true
-	Props.keep(used_props)
+	var items := _prop_list()
+	Props.keep(_prop_names(items))
 	dressing.build(items)
 	if OS.has_feature("web"): city.prepare_web(dressing, country)
 	Props.bind(field.bind)
@@ -375,39 +418,63 @@ func set_quality(tier: String) -> void:
 	var level: int = {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}.get(tier, 2)
 	var env := daylight.environment
 	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var mobile := Mobile.on()
 	env.ssao_enabled = not compatibility and level > 1
 	env.ssr_enabled = not compatibility and level > 2
 	env.ssr_max_steps = 32
-	env.glow_enabled = level > 0
+	env.glow_enabled = false if mobile else level > 0
 	if env.sky:
-		env.sky.radiance_size = Sky.RADIANCE_SIZE_64 if level < 2 else Sky.RADIANCE_SIZE_128
+		env.sky.radiance_size = (Sky.RADIANCE_SIZE_32 if level < 2 else Sky.RADIANCE_SIZE_64) if mobile else (Sky.RADIANCE_SIZE_64 if level < 2 else Sky.RADIANCE_SIZE_128)
 	# Twigs drawn by the sample cost a fifth of a frame on a laptop. From High
 	# on, as many samples as settings.gd gives the view.
 	# The browser's renderer divides coverage otherwise, and twigs come out white.
 	Trees.samples(1 if compatibility else [1, 1, 1, 2][level])
-	# Keep the market lit at every tier. Only the shadow budget changes.
-	lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
-	var sun_dist: float = [55.0, 85.0, 125.0, 180.0][level]
-	var moon_dist: float = [45.0, 65.0, 85.0, 110.0][level]
+	# Keep the market lit at every tier. On phones, omit 6-face cube-map omni shadows
+	# while keeping enough unshadowed lanterns so the overlook and market stay warm.
+	if mobile:
+		lanterns.reset([12, 16, 20, 24][level], 0, false)
+	else:
+		lanterns.reset([14, 20, 40, 64][level], [1, 2, 3, 6][level], level > 2)
+	var sun_dist: float = ([32.0, 42.0, 60.0, 85.0] if mobile else [55.0, 85.0, 125.0, 180.0])[level]
+	var moon_dist: float = ([24.0, 32.0, 45.0, 60.0] if mobile else [45.0, 65.0, 85.0, 110.0])[level]
 	_sun_shadow_dist = sun_dist
 	_moon_shadow_dist = moon_dist
 	var active_sd := moon_dist if _cull_night else sun_dist
 	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
-	daylight.rig.sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level]
-	daylight.rig.sun.directional_shadow_blend_splits = level >= 3
+	daylight.rig.sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS) if mobile else ([DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level])
+	daylight.rig.sun.directional_shadow_blend_splits = not mobile and level >= 3
 	daylight.rig.sun.directional_shadow_split_1 = 0.22 if level < 3 else 0.06
 	daylight.moon.directional_shadow_max_distance = moon_dist
-	daylight.moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	daylight.moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (mobile or level < 3) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	daylight.moon.directional_shadow_blend_splits = false
-	daylight.moon.shadow_blur = 1.1 if level < 3 else 1.5
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 3072, 4096][level], true)
+	daylight.moon.shadow_blur = 0.5 if mobile else (1.1 if level < 3 else 1.5)
+	RenderingServer.directional_shadow_atlas_set_size(([1024, 1024, 1536, 2048] if mobile else [1024, 2048, 3072, 4096])[level], true)
 	city.set_quality(level, sun_dist)
 	dressing.set_quality(level)
 	planting.set_quality(level, sun_dist)
 	country.set_quality(level, sun_dist)
 	rocks.set_quality(level)
 	weather.set_quality(level)
+
+
+## Zero-allocation adaptive trim called by game/pace.gd on phones.
+## Changes only distances, LOD biases and pool caps: never reallocates FBOs
+## or introduces shader variants.
+func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern_cap: int) -> void:
+	if not Mobile.on(): return
+	var sd := maxf(14.0, _sun_shadow_dist * shadow_mult)
+	var md := maxf(12.0, _moon_shadow_dist * shadow_mult)
+	daylight.rig.sun.directional_shadow_max_distance = sd
+	daylight.moon.directional_shadow_max_distance = md
+	var active_sd := md if _cull_night else sd
+	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
+	lanterns.cap = lantern_cap
+	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
+	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)
+	planting.set_adaptive(shadow_mult, dist_mult)
+	country.set_adaptive(dist_mult)
+	rocks.set_adaptive(lod_mult, dist_mult)
 
 
 # ----------------------------------------------------------------- building

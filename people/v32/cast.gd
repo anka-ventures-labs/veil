@@ -2,6 +2,7 @@ extends Node
 ## Only the closest performers need the detailed face. The same story ID
 ## can play several roles or change clothes, so never cast by outfit.
 const Index := preload("res://people/v32/manifest.gd")
+const Mobile := preload("res://game/mobile.gd")
 const PRINCIPALS := {
 	"lan":"p037", "su":"p056", "qing":"p039", "vega":"lucia", "feng":"p086",
 	"pike":"p045", "owens":"p011", "dolan":"p013", "tian":"p100", "zhou":"p054",
@@ -212,7 +213,8 @@ func _request(key: String) -> void:
 		push_warning("Missing or invalid Veil performer " + key + ". Retaining the base costume.")
 	else:
 		_cache[key] = pair
-		if _cache.size() > (4 if OS.has_feature("web") else 8): _cache.erase(_cache.keys()[0])
+		var cap := 2 if Mobile.on() else (4 if OS.has_feature("web") else 8)
+		if _cache.size() > cap: _cache.erase(_cache.keys()[0])
 	_loading = false
 
 

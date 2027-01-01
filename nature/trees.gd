@@ -7,10 +7,13 @@ extends RefCounted
 ## Kinds are Trees.species() and the keys of PLANTS.
 
 const FOLDER := "res://art/nature/"
+const Mobile := preload("res://game/mobile.gd")
 ## Metres over which the near mesh gives way to the middle one, and that to
 ## the photograph.
 const NEAR := Vector2(24.0, 32.0)
 const MIDDLE := Vector2(90.0, 115.0)
+const PHONE_NEAR := Vector2(18.0, 26.0)
+const PHONE_MIDDLE := Vector2(65.0, 88.0)
 ## How far shadows of crowns are drawn, and low plants.
 const SHADE := 120.0
 const LOW := Vector2(46.0, 62.0)
@@ -166,6 +169,14 @@ static func leaf(level := "near", twig := false) -> ShaderMaterial:
 	if level.ends_with("_wood"): m.set_shader_parameter("dull", WOOD_DULL)
 	return _keep(id, m, _span(level))
 
+static func _near_span(wood: bool) -> Vector2:
+	if wood: return WOOD_NEAR
+	return PHONE_NEAR if Mobile.on() else NEAR
+
+static func _mid_span(wood: bool) -> Vector2:
+	if wood: return WOOD_MIDDLE
+	return PHONE_MIDDLE if Mobile.on() else MIDDLE
+
 static func far(wood := false) -> ShaderMaterial:
 	var id := "far_wood" if wood else "far"
 	if _materials.has(id): return _materials[id]
@@ -173,7 +184,7 @@ static func far(wood := false) -> ShaderMaterial:
 	m.shader = _distant()
 	m.set_shader_parameter("far_albedo", load(FOLDER + "far_albedo.webp"))
 	m.set_shader_parameter("far_relief", load(FOLDER + "far_relief.webp"))
-	var from := WOOD_MIDDLE if wood else MIDDLE
+	var from := _mid_span(wood)
 	return _keep(id, m, Vector4(from.x, from.y, 1e6, 1e6))
 
 ## The same trees out in the country, in the country's air. hills.gd binds
@@ -187,9 +198,11 @@ static func far_out() -> ShaderMaterial:
 	return _keep("far_out", m, _span("all"))
 
 static func _span(level: String) -> Vector4:
+	var near_v := _near_span(false)
+	var mid_v := _mid_span(false)
 	match level:
-		"near": return Vector4(-2, -1, NEAR.x, NEAR.y)
-		"mid": return Vector4(NEAR.x, NEAR.y, MIDDLE.x, MIDDLE.y)
+		"near": return Vector4(-2, -1, near_v.x, near_v.y)
+		"mid": return Vector4(near_v.x, near_v.y, mid_v.x, mid_v.y)
 		"near_wood": return Vector4(-2, -1, WOOD_NEAR.x, WOOD_NEAR.y)
 		"mid_wood": return Vector4(WOOD_NEAR.x, WOOD_NEAR.y, WOOD_MIDDLE.x, WOOD_MIDDLE.y)
 		"low": return Vector4(-2, -1, LOW.x, LOW.y)
@@ -359,10 +372,12 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 		if wood: photo.a = WOOD_TONE
 		photos[wide][1].append(photo)
 	var suffix := "_wood" if wood else ""
-	var near_end := (WOOD_NEAR.y if wood else NEAR.y) + CELL * 0.75
-	var mid_end := (WOOD_MIDDLE.y if wood else MIDDLE.y) + CELL_MID * 0.75
-	var shade_end := (WOOD_SHADE if wood else SHADE) + CELL_MID * 0.75
-	var mid_begin := maxf((WOOD_NEAR.x if wood else NEAR.x) - CELL_MID * 0.75, 0.0)
+	var near_v := _near_span(wood)
+	var mid_v := _mid_span(wood)
+	var near_end := near_v.y + CELL * 0.75
+	var mid_end := mid_v.y + CELL_MID * 0.75
+	var shade_end := (WOOD_SHADE if (wood or Mobile.on()) else SHADE) + CELL_MID * 0.75
+	var mid_begin := maxf(near_v.x - CELL_MID * 0.75, 0.0)
 	for pid: Array in plant_groups:
 		var node := _many(plant(pid[0]), plant_groups[pid])
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
