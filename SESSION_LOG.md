@@ -10,6 +10,10 @@ Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only
   sack and the rice runs out (every grain has its own place on one way down, no particles).
   Kou's order is shown once, going into the coat. The scene ends on the woman with her rice in her
   hands while Eli and Old Tian walk in behind the guard. About 81 s (limit 95).
+- `shrine.gd`, `shrine_paper.gd`: two small lights on a dark mountain, then the stone Buddha and one
+  oil lamp; the packet with nine red stitches, the receipt with the border seal, and its back. Eli
+  walks out into the evening past Vega, or past the lamp when he is alone. A small oval covers the
+  bare crown of Vega's hair in the one picture from behind (a fault of her model).
 - Every picture through `tools/look.py`. Haze above about .002 out of doors turns far trees into
   bright cut-outs: keep it under that, and give one shot more with its own `haze`.
 
