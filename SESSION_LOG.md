@@ -8,7 +8,8 @@ dialogue in the task "Ask Old Tian about the year on the receipt" (`roll_call/ye
 
 - "Nineteenth of his line. You really don't know where you are?" is Old Tian's now: a talk
   has one speaker.
-- The thought on the receipt and the field note no longer know the answer before he asks.
+- Zhou's first talk, the thought on the receipt and the field note no longer give the answer
+  away before he asks.
 - Five voiced lines were recorded and staged in `wake` first and taken out again
   (up to commit `7037c91` of this branch). The recordings are on the external disk in
   `veil-voices/final`. To use "AD" in a recorded line, `tools/mouths.py` needs it spelled
