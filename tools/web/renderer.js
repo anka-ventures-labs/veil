@@ -3,7 +3,7 @@
 (() => {
   if (!window.WebGL2RenderingContext) return
   const gl = WebGL2RenderingContext.prototype
-  const stats = window.veilRenderer = { light: 0, colour: 0, shade: 0, corners: 0, bright: 0, strange: 0, skipped: 0 }
+  const stats = window.veilRenderer = { light: 0, colour: 0, shade: 0, corners: 0, bright: 0, strange: 0, skipped: 0, parallel: false, shaderSkips: 0 }
   const base = 'frag_color.rgb *= exposure;'
   const sun = 'additive_light_color *= exposure;'
   const last = 'frag_color.rgb += additive_light_color;'
@@ -77,7 +77,11 @@ if (instance_color_custom_data_input.x == 0u && instance_color_custom_data_input
     let st = ctx._vc
     if (st) return st
     const def = newVao()
+    let parallel = false
+    try { parallel = !!(ctx.getExtension && ctx.getExtension('KHR_parallel_shader_compile')) } catch {}
+    if (parallel) stats.parallel = true
     st = ctx._vc = {
+      parallel,
       vao: null, vaoObj: def, defVao: def, vaos: new WeakMap(),
       prog: null, unit: 0x84C0,
       tex: new Array(128).fill(null),
@@ -269,9 +273,34 @@ if (instance_color_custom_data_input.x == 0u && instance_color_custom_data_input
     if (prog && st.prog === prog) st.prog = null
     return orig.call(this, prog)
   })
+  wrap('compileShader', orig => function (shader) {
+    const st = stateOf(this)
+    if (st.parallel && shader) shader._ok = true
+    return orig.call(this, shader)
+  })
+  wrap('getShaderParameter', orig => function (shader, pname) {
+    const st = stateOf(this)
+    if (st.parallel && pname === 0x8B81 && shader && shader._ok) {
+      stats.shaderSkips++
+      return true
+    }
+    return orig.call(this, shader, pname)
+  })
   wrap('linkProgram', orig => function (prog) {
-    if (prog) prog._g = (prog._g || 0) + 1
+    const st = stateOf(this)
+    if (prog) {
+      prog._g = (prog._g || 0) + 1
+      if (st.parallel) prog._ok = true
+    }
     return orig.call(this, prog)
+  })
+  wrap('getProgramParameter', orig => function (prog, pname) {
+    const st = stateOf(this)
+    if (st.parallel && pname === 0x8B82 && prog && prog._ok) {
+      stats.shaderSkips++
+      return true
+    }
+    return orig.call(this, prog, pname)
   })
   wrap('getUniformLocation', orig => function (prog, name) {
     const loc = orig.call(this, prog, name)

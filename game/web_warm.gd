@@ -20,6 +20,9 @@ const SET_SHADERS := [
 	"res://game/sets/wall.gdshader",
 	"res://game/sets/wall_far.gdshader",
 ]
+## Isolated light layer so the cutscene SpotLight3D warms only the temporary
+## set-shader quads without triggering SPOT_LIGHT variants on city buildings.
+const WARM_LAYER := 1 << 18
 
 
 static func warm(game: Node3D) -> void:
@@ -54,6 +57,7 @@ static func warm(game: Node3D) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = quad
 		mi.material_override = sm
+		mi.layers |= WARM_LAYER
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mi)
 		mi.global_position = ahead + cam.global_basis.x * ((i - 5) * 0.28)
@@ -63,6 +67,8 @@ static func warm(game: Node3D) -> void:
 	var std_mi := MeshInstance3D.new()
 	std_mi.mesh = quad
 	std_mi.material_override = SetProps.stuff(0.5, "paint", Color("9a7f59"))
+	std_mi.layers |= WARM_LAYER
+	std_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(std_mi)
 	std_mi.global_position = ahead + Vector3.UP * 0.4
 	for k in 3:
@@ -77,17 +83,21 @@ static func warm(game: Node3D) -> void:
 		var pmi := MeshInstance3D.new()
 		pmi.mesh = quad
 		pmi.material_override = m
+		pmi.layers |= WARM_LAYER
 		pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(pmi)
 		pmi.global_position = ahead + Vector3.UP * 0.8 + cam.global_basis.x * ((k - 1) * 0.3)
 	var lbl := SetProps.ink(holder, "00", Vector3.ZERO, "e5d3af", 0.08)
+	lbl.layers |= WARM_LAYER
 	lbl.global_position = ahead + Vector3.UP * 1.1
 	var spot := SpotLight3D.new()
-	spot.spot_range = 8.0
-	spot.spot_angle = 35.0
+	spot.spot_range = 4.0
+	spot.spot_angle = 45.0
 	spot.light_energy = 1.5
+	spot.light_cull_mask = WARM_LAYER
 	holder.add_child(spot)
 	spot.global_position = ahead + Vector3.UP * 1.5
+	spot.look_at(ahead)
 	var glass: MeshInstance3D = Film.pane(cam, game.settings.values.quality)
 	await RenderingServer.frame_post_draw
 	glass.free()

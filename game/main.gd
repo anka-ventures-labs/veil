@@ -428,12 +428,13 @@ func _warm_web() -> void:
 	view._lights.lens.set_shader_parameter("grade", true)
 	cues.prepare_combat()
 	# Window light only fades in once the clock advances. Exercise its
-	# shadowed omni pass and the first swing without ticking the real world.
+	# omni pass (unshadowed on phones where positional shadows are disabled)
+	# and the first swing without ticking the real world.
 	var window := OmniLight3D.new()
 	sample.add_child(window)
 	window.global_position = at
 	window.omni_range = 9.0
-	window.shadow_enabled = true
+	window.shadow_enabled = not Mobile.on()
 	var streak := preload("res://game/player/streak.gd").new()
 	sample.add_child(streak)
 	streak.add(at, at + Vector3.UP)

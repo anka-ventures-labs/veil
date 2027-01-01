@@ -1,5 +1,27 @@
 # Session log
 
+## 2027-01-01 — Shorten first-start shader compile on phones (perf/phone-ladder, step 3)
+
+Boot profiling showed 362 shader programs (724 shaders) and 1,444 serial
+`getShaderParameter`/`getProgramParameter` stalls taking ~99% of shader compile time
+(6.0 s on Mac, ~30 s on iPhone), with 18.7 s on iPhone spent in `_warm_web()` compiling
+unused shadowed-omni variants and `SpotLight3D` city variants. Desktop is unchanged and
+no compilation is moved into play.
+
+- `game/main.gd`: disable `window.shadow_enabled` in `_warm_web()` on phones (where
+  positional omni shadows are off) while keeping the unshadowed omni pass warmed.
+- `game/web_warm.gd`: isolate the temporary cutscene `SpotLight3D` to `WARM_LAYER` on
+  the warm-up quads so city overlook buildings do not compile unused `SPOT_LIGHT`
+  variants.
+- `tools/web/renderer.js`, `tools/web/test.mjs`: activate `KHR_parallel_shader_compile`
+  on mobile WebGL2 contexts and skip synchronous `COMPILE_STATUS` / `LINK_STATUS`
+  queries when supported so vertex/fragment compilation and linking run concurrently
+  without serial stalls; added unit test coverage.
+- `game/pace.gd`: added optional web benchmark `window.veilPacePin` override in
+  `_publish_web()` for deterministic per-rung measurements and screenshots.
+
+Checked: `node tools/web/test.mjs`.
+
 ## 2027-01-01 — Cut phone main-thread CPU and WebGL2 commands per frame (perf/phone-ladder, step 2)
 
 4x CPU-throttled Chrome profiling of `de100d9` at iPhone size revealed a 50/50 split

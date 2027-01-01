@@ -645,12 +645,25 @@ frag_color.rgb += additive_light_color;
     enable() { bump('en') }
     disable() { bump('dis') }
     getParameter() { bump('gp'); return 999 }
+    getExtension(name) { return name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : null }
+    compileShader() { bump('cs') }
+    getShaderParameter() { bump('gsp'); return true }
+    getProgramParameter() { bump('gpp'); return true }
   }
   Object.assign(MGL.prototype, { BYTE: 5120, UNSIGNED_BYTE: 5121, HALF_FLOAT: 5131 })
   const mctx = { window: { veilMobile: true, WebGL2RenderingContext: MGL }, WebGL2RenderingContext: MGL }
   runInNewContext(await (await fetch(baseURI + 'renderer.js')).text(), mctx)
   const mgl = new MGL()
-  const vao1 = {}, buf1 = {}, prog1 = {}, fbo1 = {}, tex1 = {}
+  const vao1 = {}, buf1 = {}, prog1 = {}, fbo1 = {}, tex1 = {}, sh1 = {}
+  // Parallel shader compile avoids serial COMPILE_STATUS / LINK_STATUS stalls.
+  mgl.compileShader(sh1)
+  assert.equal(mgl.getShaderParameter(sh1, 0x8B81), true)
+  mgl.linkProgram(prog1)
+  assert.equal(mgl.getProgramParameter(prog1, 0x8B82), true)
+  assert.equal(calls.gsp || 0, 0)
+  assert.equal(calls.gpp || 0, 0)
+  assert.equal(mctx.window.veilRenderer.parallel, true)
+  assert.equal(mctx.window.veilRenderer.shaderSkips, 2)
   mgl.bindVertexArray(vao1); mgl.bindVertexArray(vao1)
   assert.equal(calls.bvao, 1)
   mgl.enableVertexAttribArray(0); mgl.enableVertexAttribArray(0)

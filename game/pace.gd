@@ -147,7 +147,14 @@ func status_text() -> String:
 func _publish_web() -> void:
 	if not OS.has_feature("web"): return
 	var win := JavaScriptBridge.get_interface("window")
-	if win != null: win.veilPace = status_text()
+	if win == null: return
+	var pin: Variant = win.veilPacePin
+	if typeof(pin) == TYPE_INT or typeof(pin) == TYPE_FLOAT:
+		var p := clampi(int(pin), 0, LADDER.size() - 1)
+		if level != p or detail != p:
+			_set_state(p, p, float(LADDER[p].scale))
+			_apply(true)
+	win.veilPace = status_text()
 
 
 ## What was measured before a page says nothing about after it.
