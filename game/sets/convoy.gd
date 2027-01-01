@@ -69,8 +69,8 @@ func _ridge_mesh(layer:int) -> void:
 	wind.seed=339+layer*201
 	wind.fractal_octaves=5
 	wind.frequency=.056
-	var circum := 160 if Mobile.on() else 460
-	var pitch := 10 if Mobile.on() else 15
+	var circum := 240 if Mobile.on() else 460
+	var pitch := 12 if Mobile.on() else 15
 	for i in range(circum+1):
 		var az:=TAU*i/circum
 		var dir:=Vector3(sin(az),0.,cos(az))
@@ -118,12 +118,15 @@ func _horizon() -> void:
 		post.cone(Vector3.ZERO,Vector3(0,5.6,0),.084,"66543b",.74)
 		post.box(Vector3(1.5,.11,.09),Vector3(0,5.2,0),"514a40")
 		post.of="moulded"
+		var mobile := Mobile.on()
+		var wire_r := .026 if mobile else .014
 		for s:float in [-.6,.6]:
 			post.cone(Vector3(s,5.18,0),Vector3(s,5.39,0),.061,"808478")
+			if mobile and (j < -2 or j > 2): continue
 			var pt:=Vector3(s,5.4,0)
 			for n in range(1,13):
 				var b:=Vector3(s,5.4-.74*sin(n/12.*PI),n*3.75)
-				post.cone(pt,b,.014,"353130",1.,5)
+				post.cone(pt,b,wire_r,"353130",1.,5)
 				pt=b
 		post.box(Vector3(.18,.13,.18),Vector3(0,1.5,0),"e5d3af")
 		var pole: MeshInstance3D = post.build(road,Vector3(-9.15,0,j*45.))
@@ -149,10 +152,33 @@ func _convoy() -> void:
 	night.albedo_color=Color("14181a")
 	night.roughness=.08
 	night.metallic_specular=.8
+	var shadow_mat: StandardMaterial3D = null
+	var shadow_quad: QuadMesh = null
+	if Mobile.on():
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		grad.colors = PackedColorArray([Color(0.03, 0.02, 0.015, 0.80), Color(0.03, 0.02, 0.015, 0.62), Color(0.03, 0.02, 0.015, 0.0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = grad
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 64
+		tex.height = 64
+		shadow_mat = StandardMaterial3D.new()
+		shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shadow_mat.albedo_texture = tex
+		shadow_quad = QuadMesh.new()
+		shadow_quad.size = Vector2(4.4, 7.8)
 	for i in 2:
 		var car:=Node3D.new()
 		car.position=Vector3(.1,0.,-16.-22.*i)
 		vans.add_child(car)
+		if shadow_quad:
+			var blob: MeshInstance3D = road._put(shadow_quad, shadow_mat, Vector3(1.5, 0.03, 1.9), Vector3(-PI * 0.5, atan2(6.0, 8.25), 0.0), car)
+			blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			blob.layers = road.DESERT_LAYER
 		road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
 		for x:float in [-.94,.94]:
 			for z:float in [-1.65,1.65]:

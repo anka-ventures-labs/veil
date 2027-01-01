@@ -44,9 +44,8 @@ if (instance_color_custom_data_input.x == 0u && instance_color_custom_data_input
     return pointer.call(this, index, size, type, normalized, stride, offset)
   }
   // Preserve highlights in the smaller, pre-tonemap target on dense displays.
-  // Keep RGB10_A2 on phones to halve color renderbuffer VRAM and bandwidth.
   function format(ctx, kind, width) {
-    if (window.veilMobile || kind !== gl.RGB10_A2 || !width || width > ctx.canvas.width * .75 || devicePixelRatio <= 1) return kind
+    if (kind !== gl.RGB10_A2 || !width || width > ctx.canvas.width * .75 || devicePixelRatio <= 1) return kind
     const samples = type => Math.max(0, ...ctx.getInternalformatParameter(gl.RENDERBUFFER, type, gl.SAMPLES))
     if (!ctx.getExtension('EXT_color_buffer_float') || samples(gl.RGBA16F) < samples(kind)) return kind
     stats.bright++

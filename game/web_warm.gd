@@ -57,13 +57,37 @@ static func warm(game: Node3D) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(mi)
 		mi.global_position = ahead + cam.global_basis.x * ((i - 5) * 0.28)
-	# Also warm StandardMaterial3D (used by convoy/Humvee interior & props) and
-	# the film grading lens (glass.gdshader).
+	# Also warm gear, plain StandardMaterial3D (opaque/emissive/alpha),
+	# Label3D, SpotLight3D and glass.gdshader so the opening film cabin cut
+	# compiles zero surprise shaders mid-shot.
 	var std_mi := MeshInstance3D.new()
 	std_mi.mesh = quad
 	std_mi.material_override = SetProps.stuff(0.5, "paint", Color("9a7f59"))
 	holder.add_child(std_mi)
 	std_mi.global_position = ahead + Vector3.UP * 0.4
+	for k in 3:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.2, 0.2, 0.2, 0.6 if k == 2 else 1.0)
+		if k == 1:
+			m.emission_enabled = true
+			m.emission = Color("ffe9bd")
+		elif k == 2:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var pmi := MeshInstance3D.new()
+		pmi.mesh = quad
+		pmi.material_override = m
+		pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(pmi)
+		pmi.global_position = ahead + Vector3.UP * 0.8 + cam.global_basis.x * ((k - 1) * 0.3)
+	var lbl := SetProps.ink(holder, "00", Vector3.ZERO, "e5d3af", 0.08)
+	lbl.global_position = ahead + Vector3.UP * 1.1
+	var spot := SpotLight3D.new()
+	spot.spot_range = 8.0
+	spot.spot_angle = 35.0
+	spot.light_energy = 1.5
+	holder.add_child(spot)
+	spot.global_position = ahead + Vector3.UP * 1.5
 	var glass: MeshInstance3D = Film.pane(cam, game.settings.values.quality)
 	await RenderingServer.frame_post_draw
 	glass.free()
