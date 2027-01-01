@@ -134,7 +134,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 func _zhou(p: Node3D, b: Basis) -> void:
 	if beat == "gate" or beat == "bundle" and _given() < 1.0:
 		var w := _given()
-		var tie := 1.0 - smoothstep(2.6, 3.2, t) if beat == "gate" else 0.0
+		var tie := 1.0 - smoothstep(.2, .8, t) if beat == "gate" else 0.0
 		var pull := .5 + .5 * sin(age * 2.7)
 		var mid := p.global_position + b * Vector3(0, lerpf(1.02, 1.05, w), lerpf(-.27, -.44, w))
 		if beat == "gate":

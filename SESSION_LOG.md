@@ -1,5 +1,19 @@
 # Session log
 
+## 2027-01-02: Hands and sleeves that did not bear a close look, seen from elsewhere
+
+Found while watching the finished films picture by picture:
+
+- `end_thunder_road`: no close-up of the tying any more; the first shot looks over Zhou's head.
+- `end_ford_alive`, `end_ford_dead`: the close-up of the pat on the arm is gone.
+- `end_act_2`, `end_act_2_shot`: the last shot stands further off and goes from the rider to the doors.
+- `end_supper`, `four_places`: Lan leaves her bowl on the table (her sleeve tore open when she lifted it),
+  Zhou too in the last shot, and Eli drinks further from the camera.
+- `tests/game_campaign.gd`: a camera's `when` that begins with "=" is a time in a line, not a fact; the
+  conditions inside an `or` are counted too.
+
+Checked by drawing each changed shot again with `tools/look.py` and looking at it.
+
 ## 2027-01-02: What the independent review of the cutscenes found, and what was done
 
 Reviewed by Neon at 4d5f6d9. All nine points were checked in the code and hold.
