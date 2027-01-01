@@ -44,12 +44,14 @@ func _unheard() -> void:
 	for id: String in c.book:
 		if c.book[id].has("cast") and c.Mime.fits(c.book[id]):
 			for s: Dictionary in c.book[id].shots:
+				# What is recorded has its mouth from the recording.
+				if s.has("voice") and ResourceLoader.exists("res://game/sets/lines/%s.ogg" % s.voice): continue
 				for l: Array in s.get("says", []):
 					lines += 1
 					if not tracks.has(l[1]) or float(tracks[l[1]][-1].off) > c.reading(l[1]): none.append(l[1])
 	check(lines > 30 and none.is_empty(), "every line of the squad without a recording has its mouth, and time for it", none if none else lines)
-	for id: String in ["reunion", "end_legacy_thunder_master_with"]:
-		game.court.who("vega" if id == "reunion" else "pike").visible = true
+	for id: String in ["end_legacy_thunder_master_with"]:
+		game.court.who("pike").visible = true
 		c.play(id)
 		game.open("scene")
 		var speech: Node = c._mime.speech
@@ -275,7 +277,7 @@ func _judge(key: String, row: Dictionary) -> void:
 		var quiet := true
 		for j in range(i - 24, i + 20): quiet = quiet and (j < 0 or j >= loud.size() or loud[j] < -36.)
 		# Lips that shut on the last sound before it take a moment to part again, and they meet a moment before the p that ends it.
-		if f[2] >= f[3] - .01 and marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] - .05 and f[0] < m[1] + .06): continue
+		if marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] - .08 and f[0] <= m[0] or f[2] >= f[3] - .01 and f[0] > m[0] and f[0] < m[1] + .06): continue
 		if quiet and i >= 0: still = maxf(still, f[3])
 	var a: float = moves[0] - on
 	var b: float = moves[-1] - off

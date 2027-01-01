@@ -49,9 +49,10 @@ The bench knows your row, `game/sets/staged/*.gd` and nothing else of your check
    amounts: .2 to .5. Nobody grins.
 7. **Hands** hold, lay, close or rest (`hands.gd`), or stay out of the picture. Look at each with `hands`.
 8. **Nobody in the picture's way, nothing through anything**, heads not cut at the brow, faces above the words
-   (`aside` moves them up or off the middle), the eyes of two speakers on one line: keep the cameras on one side.
+   (`aside` moves them up, its second number above zero, or off the middle), the eyes of two speakers on one line: keep the cameras on one side.
 9. **Sound**: what is seen is heard (`sound`), and the place under it. Silence counts.
 10. It has to run on a phone: no crowd larger than the place has, at most three extra lamps, one of them with shadow.
 
 Rules of the story: plain words; the recorded lines and the script are fixed (docs/SCENES_VOICE_SHEET.md). A shot may be split, a
-silent one added or dropped, a scene stays under 75 s (openings of acts under 95 s).
+silent one added or dropped, a scene with its recorded voices stays under 60 s
+(`arrive_...`, the openings of acts, under 95 s): `endings` holds them to it, and a recording is often longer than the guess.

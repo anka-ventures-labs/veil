@@ -1,5 +1,12 @@
 # Session log
 
+## 2027-01-02 — Act V and the two suppers on the stage, with their voices (`feat/stage`)
+
+Merged `feat/stage-act5` and installed its 42 lines. `falls.gd` stopped where a door of the city has no place of its
+own. A last p stays shut until it bursts (`tools/mouths.py`). `lipsync` no longer expects a guessed mouth where a line
+is recorded. A plain name in `look` or `focus` works with a camera that hangs `on` a thing; docs/STAGE.md names the
+lengths that `endings` holds the scenes to.
+
 ## 2027-01-02 — Act I on the stage, with its voices (`feat/stage`)
 
 Merged `feat/stage-act1` (ten scenes, no_tracks to the road) and installed 57 of its lines. In `tools/mouths.py` a click of
@@ -106,6 +113,32 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
 - Checked: every shot looked at on the bench; `hands` close-ups on no_tracks, the
   ford (alive), the road and the evening (left). `act1_ends` 1 held, 0 did not.
   Full suites on c839e07: `endings` 9 held, 0 did not; `glyphs` 5 held, 0 did not.
+
+## 2027-01-02 — Act V and the two suppers, staged (`feat/stage-act5`)
+
+Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
+
+- **The radio scenes** (`last_carrier`, `five_seconds`, `end_weather_stay`): new light (`mood`), angles that
+  do not repeat, room on the side he looks to. `game/sets/last_call.gd` can show a truck's headlamps out in the
+  field (`lights` on a shot, 1 or larger) and keep him from blinking through a line (`open`).
+  `end_weather_home` was looked at and left as it is.
+- **The two suppers** (`four_places`, `end_supper`; `staged/supper.gd`, `staged/bowl.gd`): one script, the same four
+  stools and the same first picture. The first time he pushes the bowl away and it is brought back; the last time
+  he holds it out for more, and the one egg goes into it. Cold room, then warm room.
+- **The opening of the act** (`arrive_winter` and its three variants; `staged/winter.gd`): ice on the moat, the wall,
+  the copper storm in the east; an empty bowl that stays on the mooring post to the end.
+- **`court_falls`** (`staged/falls.gd`): the gate's own leaves are shut and barred; torches of the clans on the avenue.
+  Looked at in every shot; the last one got more light, so that the bar is seen falling.
+- Learned on the way: a height in `look` counts from the ground at that spot, and the camera comes forward to
+  whatever lies between; a `look` tens of metres off can land inside a hill and put the lens under the ground. Aim
+  at a point close by in the same direction. An arm reaches about half a metre from the stool; what is to be handed
+  over has to stand nearer, or the giver has to move up.
+- Wide sleeves hang into whatever is held; `Bowl.turn_back` in `staged/bowl.gd` turns them back from the wrist.
+- `endings` found six shots with Tang before Vega, `end_supper` over its 60 s and a close-up with the lens .56 m from
+  the egg (it measures at the start of a shot, so a cut at 0 counts, not `cam`); all were put right in the rows.
+  Final results: `endings` 9 held, 0 did not; `glyphs` 5 held (before the last camera changes, no words since). Pictures of every shot were looked at.
+- The headlamps of `five_seconds` are stood on the ground at each cut, not once at the start, and "I can see you."
+  looks at a near point: a far one inside a hill drew the lens in until they were out of the picture.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 

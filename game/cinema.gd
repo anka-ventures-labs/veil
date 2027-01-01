@@ -573,7 +573,7 @@ func _aim(k: float) -> void:
 	var on: Vector3 = from_thing.thing(cam.on) if cam.has("on") else Vector3.ZERO
 	var spot := func(p: Variant) -> Vector3:
 		if p is String and p.begins_with("@"): return from_thing.thing(p.substr(1))
-		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") else _point(p)
+		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") and not p is String else _point(p)
 	var from: Vector3 = spot.call(cam.from)
 	if cam.has("to"):
 		var far_end: Vector3 = spot.call(cam.to)

@@ -410,15 +410,16 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
         first, last = edges(loud)
         on = first if abs(first - on) < .12 else on
         off = last if abs(last - off) < .14 else off
-        if talk[-1]["p"] in ("T", "K", "D", "G"):
+        if talk[-1]["p"] in ("T", "K", "D", "G", "P"):
             # The t of "desert" comes after a gap, short and on its own.
             top, step = max(loud), HOP / RATE
-            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .13) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40.]
+            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .13) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40. or talk[-1]["p"] == "P" and loud[k] > top - 38.]
             off = max([off] + late)
-    if talk[-1]["p"] in LABIAL and talk[-1]["a"] > off - .05:
+    if talk[-1]["p"] in LABIAL and (talk[-1]["a"] > off - .05 or talk[-1]["p"] == "P" and talk[-1]["b"] < off - .03):
         # The m of "home" dies away with the voice, and is shut before it is gone.
-        talk[-1]["a"], talk[-1]["b"] = off - .06, off - .01
-        talk[-2]["b"] = min(talk[-2]["b"], off - .06)
+        # The lips of a p stay together until it bursts.
+        talk[-1]["a"], talk[-1]["b"] = min(talk[-1]["a"], off - .06) if talk[-1]["p"] == "P" else off - .06, off - .01
+        talk[-2]["b"] = min(talk[-2]["b"], talk[-1]["a"])
     keys = _keys(row, loud, effort)
     # Shut before the first sound and after the last.
     lead_in = .07
