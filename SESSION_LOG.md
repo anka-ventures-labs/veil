@@ -1,5 +1,27 @@
 # Session log
 
+## 2027-01-01 — One loading screen, and room under the iPhone's limit (fix/phone-memory)
+
+The owner's phone reached the title (182 s, 37 frames a second), then closed the page
+after two minutes of play. Its memory reports say why: iOS ends a page at 2,048 MB,
+**graphics included**, since it books the graphics process's memory to the page. Add
+both processes of the simulator to compare: about 1,670 MB at the title before this.
+
+- `tools/web/thin.gd` (after the import, before the export, on the copy): packs the
+  building shapes like every other shape already was, and drops their second copy for
+  shadows. Stone Ford: 305 to 154 MB of graphics memory, same points and triangles.
+- `tools/lighter.py` with `VEIL_WEB_MOBILE=1` halves the boulders' loose pictures,
+  which are unpacked at the start: 53 to 13 MB.
+- `shelf.js`: the city's pack waits in memory during the start and leaves it piece by
+  piece with its use. 200 fewer synchronous reads.
+- One bar and one text from the first byte to the title. The web start now builds the
+  city in the steps a journey used already, draws the first picture one kind of thing
+  at a time, and calls `veilProgress(done, next)` before each. `shell.html` hands the
+  way to the next point to a CSS transition, which moves while the page is busy.
+  `World.WEIGHTS` holds measured times. Deferred packs use the same screen.
+
+Checked: `tools/web/test.mjs`, `tests/check.sh hub` 61/0. Full build and phone pending.
+
 ## 2027-01-01 — The page an iPhone closed (fix/phone-memory)
 
 The owner's iPhone 16 Pro closed the page ("Can't open this page") right after

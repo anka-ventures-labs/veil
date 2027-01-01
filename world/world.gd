@@ -95,19 +95,38 @@ func build() -> void:
 
 
 ## The same, a picture between one step and the next, so that whoever waits
-## sees something move. `told` hears how far it is, 0 to 1.
+## sees something move. `told` hears how far it is, 0 to 1, and how far it
+## will be after the step that comes now.
 func build_by_steps(told: Callable) -> void:
 	var steps := _steps()
+	var whole := 0.0
+	for weight: float in WEIGHTS: whole += weight
+	var done := 0.0
 	for i in steps.size():
-		told.call(float(i) / steps.size())
+		var next: float = done + WEIGHTS[i] / whole
+		told.call(done, next)
 		await get_tree().process_frame
 		steps[i].call()
-	told.call(1.0)
+		done = next
+	told.call(1.0, 1.0)
 	set_process(true)
 
 
+const PARTS := 5
+# How long each of _steps() takes, in tenths of a second of a browser on a Mac.
+# The last one is the walkable map, which the server joins up when it first may.
+const WEIGHTS: Array[float] = [4, 4, 4, 3, 3, 2, 2, 3, 1, 1, 1, 1, 1, 5, 8, 1, 2, 9, 32]
+
+
 func _steps() -> Array[Callable]:
-	return [_open, _land, _buildings, _things, _growth, _far, _lights, _navigate, show_now.bind(0.0)]
+	# What takes long to read comes in parts, for the sake of the pictures between.
+	var steps: Array[Callable] = [_open, _land]
+	for i in PARTS: steps.append(_read_kit.bind(i))
+	steps.append(_buildings)
+	for i in PARTS: steps.append(_read_props.bind(i))
+	steps.append_array([_things, _growth, _far, _lights, _navigate, show_now.bind(0.0)] as Array[Callable])
+	assert(steps.size() == WEIGHTS.size())
+	return steps
 
 
 func _open() -> void:
@@ -153,6 +172,37 @@ func _land() -> void:
 	field.add_ground(country.coarse, Transform3D.IDENTITY)
 
 
+## Every PARTS-th kind of building, so that _buildings finds them all read.
+func _read_kit(part: int) -> void:
+	var kinds := {}
+	for b: Dictionary in plan.buildings: kinds[b.type] = true
+	for i in range(part, kinds.size(), PARTS):
+		var kind: String = kinds.keys()[i]
+		if Kit.has(kind): Kit.piece(kind)
+
+
+func _read_props(part: int) -> void:
+	var names := _prop_names(_prop_list()).keys()
+	for i in range(part, names.size(), PARTS):
+		if Props.available(names[i]): Props.mesh(names[i])
+
+
+# Chests can be carried about: game/chests.gd stands them where they are.
+func _prop_list() -> Array:
+	return plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest"))
+
+
+func _prop_names(items: Array) -> Dictionary:
+	var used := {}
+	for p: Dictionary in items:
+		var pname: String = Dressing.ALSO.get(p.name, p.name)
+		if pname == "lantern_string":
+			used["lantern_medium"] = true
+			used["lantern_small"] = true
+		else: used[pname] = true
+	return used
+
+
 func _buildings() -> void:
 	add_child(city)
 	city.keep_solids = keep_solids
@@ -170,17 +220,8 @@ func _buildings() -> void:
 
 func _things() -> void:
 	add_child(dressing)
-	# Chests can be carried about: game/chests.gd stands them where they are.
-	var items: Array = plan.props + Dressing.furniture(city.marks.filter(func(m: Dictionary) -> bool: return m.kind != "chest"))
-	var used_props := {}
-	for p: Dictionary in items:
-		var pname: String = Dressing.ALSO.get(p.name, p.name)
-		if pname == "lantern_string":
-			used_props["lantern_medium"] = true
-			used_props["lantern_small"] = true
-		else:
-			used_props[pname] = true
-	Props.keep(used_props)
+	var items := _prop_list()
+	Props.keep(_prop_names(items))
 	dressing.build(items)
 	if OS.has_feature("web"): city.prepare_web(dressing, country)
 	Props.bind(field.bind)

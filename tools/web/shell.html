@@ -15,14 +15,11 @@ canvas { display:block; outline:none }
 #sound { position:fixed; top:1.5rem; right:1.5rem; padding:.6rem 1rem; background:#101718dd; color:#dfb876; font:15px/1.5 system-ui,sans-serif; pointer-events:none }
 #wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.6rem; text-align:center; background:#101718; font:15px/1.5 system-ui,sans-serif }
 h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.035em }
-progress { appearance:none; border:0; height:4px; width:min(320px,72vw); background:#374344; accent-color:#dfb876 }
-progress::-webkit-progress-bar { background:#374344 }
-progress::-webkit-progress-value { background:#dfb876 }
-progress::-moz-progress-bar { background:#dfb876 }
-@media (prefers-reduced-motion:no-preference) {
-  progress:indeterminate { background:#dfb876; animation:pulse 1.2s ease-in-out infinite alternate }
-  @keyframes pulse { to { opacity:.28 } }
-}
+#bar { position:relative; height:4px; width:min(320px,72vw); overflow:hidden; background:#374344 }
+#bar i { position:absolute; inset:0; background:#dfb876; transform:translateX(-100%); will-change:transform }
+#bar b { position:absolute; inset:0 auto 0 0; width:22%; background:linear-gradient(90deg,#fff0,#fff9,#fff0); transform:translateX(-100%); will-change:transform; animation:glint 1.9s ease-in-out infinite }
+@keyframes glint { to { transform:translateX(460%) } }
+@media (prefers-reduced-motion:reduce) { #bar b { display:none } }
 #edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
 button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
@@ -35,8 +32,8 @@ $GODOT_HEAD_INCLUDE
 <div id="sound" role="status" hidden>Click or press a key for sound</div>
 <main id="wait">
   <h1>Veil of the Mandate</h1>
-  <progress max="1" value="0" aria-label="Loading"></progress>
-  <div id="status" role="status">Loading…</div>
+  <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+  <div id="status" role="status">Loading</div>
   <button hidden onclick="location.reload()">Retry</button>
 </main>
 <script>
@@ -78,7 +75,7 @@ if (window.veilMobile && document.documentElement?.requestFullscreen) {
 <script src="$GODOT_URL"></script>
 <script>
 const config = $GODOT_CONFIG
-const wait = document.querySelector('#wait'), bar = wait.querySelector('progress'), label = wait.querySelector('#status')
+const wait = document.querySelector('#wait'), bar = wait.querySelector('#bar'), fill = bar.querySelector('i'), label = wait.querySelector('#status')
 const nowMs = () => typeof performance !== 'undefined' ? performance.now() : Date.now()
 const boot = window.veilBoot = { start: nowMs(), loaded: null, ready: null }
 // Godot 4.7.2 ignores the promise returned by modern browsers. Keep the
@@ -98,6 +95,39 @@ window.veilAudio = context => {
 const lock = gameCanvas.requestPointerLock
 if (lock) gameCanvas.requestPointerLock = (...args) =>
   lock.apply(gameCanvas, args)?.catch(error => console.warn('Pointer lock denied:', error))
+// One bar from the first byte to the title. While the engine builds the city the
+// page cannot draw. What the style sheet moves goes on moving all the same, so the
+// way to the next known point is handed over before each step, with the time the
+// step should take. `pace` is how long the whole building takes on this machine:
+// guessed at first, then corrected by every step and kept for the next visit.
+const WORDS = 'Loading', GOT = .25
+let pace = window.veilMobile ? 120000 : 20000, since = 0, before = 0
+try { pace = +localStorage.getItem('veil-pace') || pace } catch {}
+function move(to, ms) {
+  fill.style.transition = `transform ${Math.round(ms)}ms linear`
+  fill.style.transform = `translateX(${(Math.min(to, 1) * 100 - 100).toFixed(2)}%)`
+  bar.setAttribute('aria-valuenow', Math.round(to * 100))
+}
+// The game calls this between its steps: how far it is, and how far after the next.
+window.veilProgress = (done, next) => {
+  const now = nowMs()
+  const much = done - before
+  if (much > 0) pace += (Math.min(600000, Math.max(3000, (now - since) / much)) - pace) * Math.min(1, much * 5)
+  since = now
+  before = done
+  move(GOT + (1 - GOT) * next, pace * (next - done))
+  watchful()
+}
+const got = fraction => move(GOT * fraction, 400)
+// Three minutes without a word from the game: it may have stopped.
+let patience
+function watchful() {
+  clearTimeout(patience)
+  patience = setTimeout(() => {
+    label.textContent = 'This is taking longer than it should. You can wait or try again.'
+    wait.querySelector('button').hidden = false
+  }, 180000)
+}
 let timer
 // Godot writes multiline warnings and errors to the same stderr stream.
 // Keep the navigation bake diagnostics visible at their original severity.
@@ -113,14 +143,11 @@ async function play() {
   if (missing.length) throw new Error('This browser needs ' + missing.join(', '))
   if (!window.veilPieces || !window.veilCourier || !window.veilSteady || !window.veilRenderer)
     throw new Error('Game files unavailable. Check the connection and retry.')
-  timer = setInterval(() => {
-    label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' :
-      `Loading ${Math.floor(bar.value * 100)}%`
-  }, 150)
+  timer = setInterval(() => { label.textContent = veilSteady.waiting ? 'Connection interrupted. Retrying…' : WORDS }, 150)
   const engine = new Engine({
     ...config,
     onPrintError: stderr,
-    onProgress(now, total) { if (!window.veilSteady.readPack && total) bar.value = now / total },
+    onProgress(now, total) { if (!window.veilSteady.readPack && total) got(now / total) },
     onExit() { location.reload() }
   })
   // Split Godot's startGame so a frame can paint before synchronous callMain.
@@ -142,15 +169,12 @@ async function play() {
     if (fetching || !volumes[id]) return false
     fetching = id
     const parts = volumes[id]
-    const title = {lingzhou:'Stone Ford', campaign:'Campaign equipment', regions:'Travel', border:'Border', capital:'Capital'}[id]
     document.body.append(wait)
     retry.hidden = true
-    bar.value = 0
-    const show = fraction => {
-      bar.value = fraction
-      label.textContent = title + ' · ' + Math.floor(fraction * 100) + '%'
-    }
-    show(0)
+    move(0, 0)
+    label.textContent = WORDS
+    fill.getBoundingClientRect() // or it would run back from where it was
+    const show = fraction => move(fraction, 400)
     const shelf = window.veilShelf
     ;(shelf ? shelf.fill(parts, show).then(() => shelf.book(parts))
       : window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => new Uint8Array(buffer))).then(pack => {
@@ -160,7 +184,7 @@ async function play() {
       wait.remove()
     }).catch(error => {
       console.error(error)
-      label.textContent = 'Could not load ' + title + '. Check your connection.'
+      label.textContent = 'Loading failed. Check your connection.'
       retry.hidden = false
       retry.onclick = () => { fetching = ''; window.veilFetchVolume(id) }
     })
@@ -174,7 +198,7 @@ async function play() {
   const load = window.veilShelf && window.veilPieces.length
     ? (async () => {
         const all = [...window.veilPieces, ...(bootVolume || [])]
-        await window.veilShelf.fill(all, fraction => { bar.value = fraction })
+        await window.veilShelf.fill(all, got, bootVolume)
         await init
         engine.copyToFS(pack, window.veilShelf.book(window.veilPieces))
         if (bootVolume) {
@@ -184,10 +208,10 @@ async function play() {
       })()
     : window.veilSteady.readPack
     ? (async () => {
-        const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => { bar.value = (fraction * indexSize) / fullSize })
+        const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => got(fraction * indexSize / fullSize))
         engine.preloadFile(bytes, pack)
         if (bootVolume) {
-          const extra = await window.veilSteady.readPack('lingzhou', bootSize, fraction => { bar.value = (indexSize + fraction * bootSize) / fullSize }, bootVolume)
+          const extra = await window.veilSteady.readPack('lingzhou', bootSize, fraction => got((indexSize + fraction * bootSize) / fullSize), bootVolume)
           await init
           engine.copyToFS('/tmp/veil-lingzhou.pck', new Uint8Array(extra))
           copied.add('lingzhou')
@@ -197,19 +221,17 @@ async function play() {
   await Promise.all([init, load])
   boot.loaded = nowMs()
   clearInterval(timer)
-  bar.removeAttribute('value')
-  label.textContent = 'Preparing the city and compiling shaders. The first visit may take a few minutes.'
+  label.textContent = WORDS
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
   const city = new Promise(resolve => { window.veilCityReady = resolve })
   await engine.start({ args: ['--main-pack', pack, ...config.args] })
   if (window.veilWarming) {
-    const deadline = setTimeout(() => {
-      label.textContent = 'Still preparing the city. You can retry if loading has stopped.'
-      wait.querySelector('button').hidden = false
-    }, 120000)
+    watchful()
     await city
-    clearTimeout(deadline)
+    clearTimeout(patience)
+    try { localStorage.setItem('veil-pace', Math.round(pace)) } catch {}
     window.veilEvictVolume('lingzhou')
+    window.veilShelf?.clear()
     await new Promise(resolve => requestAnimationFrame(resolve))
   }
   boot.ready = nowMs()
@@ -236,7 +258,7 @@ play().catch(error => {
   bar.hidden = true
   label.textContent = error.message || String(error)
   wait.querySelector('button').hidden = false
-}).finally(() => clearInterval(timer))
+}).finally(() => { clearInterval(timer); clearTimeout(patience) })
 </script>
 </body>
 </html>

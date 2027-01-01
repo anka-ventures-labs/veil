@@ -94,3 +94,17 @@ assert.equal(asked, before, 'an open piece is not read again')
 gone = true
 assert.throws(() => ops.read(null, heap, 0, 16, 0), FS.ErrnoError)
 assert.match(errors[0], /unavailable/)
+
+// What the start needs is at hand without asking the disk, once, and the rest is not kept.
+asked = 0
+gone = false
+phone.veilCourier = async (name, size) => { const at = Number(name.split('.').at(-1)) * MB; return new Uint8Array(whole.subarray(at, at + size)) }
+const two = parts.slice(0, 2).map(([name, size]) => ['x' + name, size])
+await phone.veilShelf.fill(two, () => {}, two)
+phone.veilShelf.book(two).veilMount(FS, 'two.pck')
+const quick = Buffer.alloc(MB)
+assert.equal(files['two.pck'].stream_ops.read({}, quick, 0, MB, 500), MB)
+assert.ok(quick.equals(whole.subarray(500, 500 + MB)))
+assert.equal(asked, 0)
+assert.ok(phone.veilShelf.held <= phone.veilShelf.room)
+phone.veilShelf.clear()

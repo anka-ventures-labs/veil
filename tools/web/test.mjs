@@ -441,9 +441,12 @@ try {
   assert.equal(typeof api.window.veilOcclusion.create, 'function')
   assert.ok(shell.indexOf('renderer.js') < shell.indexOf('$GODOT_URL'))
   const stages = [], warnings = [], errors = []
-  const bar = { removeAttribute(name) { stages.push(name) } }, label = {}
+  // One bar and one text from the first byte to the title, and never backwards.
+  const widths = [], words = new Set(), style = { set transform(value) { widths.push(100 + parseFloat(value.match(/translateX\((.+)%\)/)[1])) } }
+  const fill = { style, getBoundingClientRect() {} }, bar = { setAttribute() {}, querySelector: () => fill }
+  const label = { get textContent() { return this.text }, set textContent(value) { this.text = value; words.add(value) } }
   const canvas = { requestPointerLock() { return Promise.reject(new Error('inactive document')) } }
-  const wait = { querySelector: name => name === 'progress' ? bar : label, remove: () => stages.push('ready') }
+  const wait = { querySelector: name => name === '#bar' ? bar : label, remove: () => stages.push('ready') }
   const mounts = []
   class Engine {
     copyToFS(path, bytes) { mounts.push([path, bytes === null ? null : Buffer.from(bytes)]) }
@@ -461,7 +464,8 @@ try {
     start({ args }) {
       stages.push(...args)
       window.veilWarming = true
-      setTimeout(() => { stages.push('drawn'); window.veilCityReady() }, 1)
+      window.veilProgress(0, .4)
+      setTimeout(() => { window.veilProgress(.4, 1); stages.push('drawn'); window.veilCityReady() }, 1)
       for (const line of ['WARNING: navigation', 'details', '   at: bake', 'unclassified', 'SCRIPT ERROR: failed'])
         this.options.onPrintError(line)
     }
@@ -474,9 +478,12 @@ try {
     performance, setInterval, clearInterval, setTimeout, clearTimeout, requestAnimationFrame(frame) { stages.push('frame'); frame() },
     console: { warn: line => warnings.push(line), error: line => errors.push(line) }
   })
-  assert.deepEqual(stages, ['index', 'index.pck', 'value', 'frame', '--main-pack', 'index.pck', '--verbose', 'drawn', 'frame', 'ready'])
+  assert.deepEqual(stages, ['index', 'index.pck', 'frame', '--main-pack', 'index.pck', '--verbose', 'drawn', 'frame', 'ready'])
   assert.ok(window.veilBoot.start >= 0 && window.veilBoot.loaded >= window.veilBoot.start && window.veilBoot.ready >= window.veilBoot.loaded)
-  assert.match(label.textContent, /compiling shaders/)
+  assert.deepEqual([...words], ['Loading'])
+  assert.ok(widths.length > 3 && widths.every((width, i) => !i || width >= widths[i - 1]), 'The bar went back')
+  assert.equal(widths.find(width => width >= 25), 25, 'The download is the first quarter')
+  assert.equal(widths.at(-1), 100)
   assert.deepEqual(warnings, ['WARNING: navigation', 'details', '   at: bake'])
   assert.deepEqual(errors, ['unclassified', 'SCRIPT ERROR: failed'])
   // Campaign requests may be polled every frame. Mount the actual volume
@@ -495,7 +502,7 @@ try {
   for (let i = 0; i < 100 && mounts.length < 3; i++) await new Promise(r => setTimeout(r, 5))
   assert.equal(window.veilFetchVolume('campaign'), true)
   assert.deepEqual(mounts.at(-1), ['/tmp/veil-campaign.pck', synthBuffers[2]])
-  assert.equal(bar.value, 1)
+  assert.equal(widths.at(-1), 100)
   await canvas.requestPointerLock()
   assert.equal(warnings.at(-1), 'Pointer lock denied:')
   let resumes = 0

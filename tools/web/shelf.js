@@ -6,18 +6,28 @@
 (() => {
   if (!window.veilMobile) return
   const ROOM = 40 * 1024 * 1024, TOGETHER = 6, TRIES = 5
-  const shelf = window.veilShelf = { room: ROOM, reads: 0, slowest: 0, held: 0 }
+  const shelf = window.veilShelf = { room: ROOM, reads: 0, slowest: 0, spent: 0, held: 0 }
   const open = new Map() // name -> bytes, the one used last at the end
 
+  // What the start reads from one end to the other waits in memory, which is
+  // still empty then, and every piece leaves it with its first use.
+  const ready = new Map()
+  shelf.clear = () => ready.clear()
+
   // Once through the network, and dropped at once: only the cache shall keep it.
-  shelf.fill = async (parts, progress) => {
+  shelf.fill = async (parts, progress, soon = []) => {
+    const wanted = new Set(soon.map(([name]) => name))
     const total = parts.reduce((sum, [, size]) => sum + size, 0)
     let next = 0, done = 0, failed = null
     const worker = async () => {
       while (next < parts.length && !failed) {
         const [name, size] = parts[next++]
         for (let attempt = 0; ; attempt++) {
-          try { await window.veilCourier(name, size, attempt > 0); break } catch (error) {
+          try {
+            const bytes = await window.veilCourier(name, size, attempt > 0)
+            if (wanted.has(name)) ready.set(name, new Uint8Array(bytes))
+            break
+          } catch (error) {
             if (failed || attempt === TRIES) { failed ??= error; return }
             window.veilSteady.waiting = true
             await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)))
@@ -33,11 +43,30 @@
     if (failed) throw failed
   }
 
+  function makeRoom(size) {
+    let spare
+    while (open.size && shelf.held + size > ROOM) {
+      const [oldest, old] = open.entries().next().value
+      open.delete(oldest)
+      shelf.held -= old.length
+      if (old.length === size) spare = old
+    }
+    return spare
+  }
+
   function piece(name, size) {
     let bytes = open.get(name)
     if (bytes) {
       open.delete(name)
       open.set(name, bytes)
+      return bytes
+    }
+    bytes = ready.get(name)
+    if (bytes) {
+      ready.delete(name)
+      makeRoom(size)
+      open.set(name, bytes)
+      shelf.held += size
       return bytes
     }
     const start = performance.now()
@@ -55,17 +84,12 @@
       return null
     }
     // Use the memory of the piece that goes: garbage of this size piles up.
-    while (open.size && shelf.held + size > ROOM) {
-      const [oldest, old] = open.entries().next().value
-      open.delete(oldest)
-      shelf.held -= old.length
-      if (old.length === size) bytes = old
-    }
-    bytes ??= new Uint8Array(size)
+    bytes = makeRoom(size) ?? new Uint8Array(size)
     for (let i = 0; i < size; i++) bytes[i] = text.charCodeAt(i)
     open.set(name, bytes)
     shelf.reads++
     shelf.held += size
+    shelf.spent += performance.now() - start
     shelf.slowest = Math.max(shelf.slowest, performance.now() - start)
     return bytes
   }
