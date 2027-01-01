@@ -130,6 +130,8 @@ func _mouth(p: Node3D) -> Array:
 	var m := Lips.face(p)
 	var n := m.get_blend_shape_count()
 	var open := Lips.gap(p)
+	# Who never speaks has no lips of his own: those are the jaw and the nose he was born with.
+	if not p._v25_face and not m.has_meta("lips"): return [open, 0., open]
 	var press := Lips.shut(p)
 	# With a fitted head the brows stand between the o and the lips.
 	return [open, press, maxf(maxf(open, m.get_blend_shape_value(4 if p._v25_face else n - 4)), maxf(maxf(m.get_blend_shape_value(n - 3), press), m.get_blend_shape_value(n - 1)))]
@@ -152,7 +154,10 @@ func _through(id: String, rows: Dictionary) -> void:
 			# The last word may hang over the cut.
 			var his: RefCounted = line if line and line.tag == tag else speech.before
 			if his and his.tag == tag: rows[his.key].seen.append([_ear(his) + speech.AHEAD] + state)
-			elif tag != speech._next or speech._wait > .5: idle = maxf(idle, state[2] - float(speech.gape.get(tag, 0.)))
+			elif tag != speech._next or speech._wait > .5:
+				var moved: float = state[2] - float(speech.gape.get(tag, 0.))
+				if moved > .03 and idle <= .03: print("  %s moves %.2f in shot %d at %.2f while %s" % [tag, moved, c._shot, c._time, line.key if line else "nobody speaks"])
+				idle = maxf(idle, moved)
 		if line and c.words != "": rows[line.key].words.append(_ear(line))
 	check(idle < .03, "%s: nobody's mouth moves while another speaks" % id, snappedf(idle, .001))
 

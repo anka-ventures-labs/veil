@@ -338,6 +338,9 @@ def _keys(row: list[dict], loud, effort: float) -> dict[str, list[tuple[float, f
         else:
             o, r, w = CONSONANTS[p]
             t = (a + b) / 2
+            if long > .12 and not any(s["p"] for s in row[:i]):
+                # A long s that begins the line is there from its beginning.
+                t = a + .06
             put("open", t, None if o is None else o * (.6 + .4 * effort))
             # Lips get ready for a w or a sh before it is there.
             put("round", t - (.02 if r else 0.0), r)
@@ -457,16 +460,17 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
              # The last word is over, though a laugh may follow.
              "said": round(min(off, spoken[-1]["b"]), 3), "words": words,
              "shut": [pair(s) for s in spoken if s["p"] in LABIAL],
-             "wide": [pair(s) for s in loudest(spoken, out["open"])],
+             "wide": [pair(s) for s in loudest(spoken, out["open"], on)],
              "beats": beats(spoken, loud),
              "rest": [pair(s) for s in row if not s["p"] and s["b"] - s["a"] > .16 and on < s["a"] and s["b"] < off]}
     return [round(seconds, 3)] + [out[name] for name in TRACKS] + [marks]
 
 
-def loudest(talk, opened) -> list:
-    """The vowels that the jaw is lowest on, three at the most: a test for the ear."""
+def loudest(talk, opened, on: float) -> list:
+    """The vowels that the jaw is lowest on, three at the most: a test for the ear.
+    One that sounds for less than a twentieth of a second opens nothing."""
     size = lambda s: max(opened[int(s["a"] * FPS):int(s["b"] * FPS) + 1], default=0)
-    found = sorted((s for s in talk if s["p"] in ("AA", "AE", "AY", "AW", "AO", "EH", "AH")), key=size, reverse=True)
+    found = sorted((s for s in talk if s["b"] - max(s["a"], on) >= .05 and s["p"] in ("AA", "AE", "AY", "AW", "AO", "EH", "AH")), key=size, reverse=True)
     return sorted(found[:3], key=lambda s: s["a"])
 
 

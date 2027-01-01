@@ -2,9 +2,13 @@ extends "res://tests/game_lipsync.gd"
 ## Every recorded line of the staged scenes (docs/STAGE.md) against its own sound,
 ## as tests/game_lipsync.gd does it for the opening. This one: the scenes of the
 ## city. Those of the border and the capital are suites of their own.
-##   sh tests/check.sh voices voices_border voices_capital
+##   sh tests/check.sh voices voices_2 voices_3 voices_border voices_capital
 
 func where() -> String: return ""
+
+
+## The city has most of the scenes: they are dealt out to three suites that run side by side.
+func share() -> Array: return [0, 3]
 
 
 func play() -> void:
@@ -16,12 +20,15 @@ func play() -> void:
 	var rows := {}
 	var silent := []
 	var scenes := 0
+	var turn := -1
 	for id: String in c.book:
 		var row: Dictionary = c.book[id]
 		if not row.has("stage") or land != "" and not own.has(id): continue
 		var ids: Array = row.shots.filter(func(s: Dictionary) -> bool: return s.has("voice")).map(func(s: Dictionary) -> String: return s.voice)
 		for key: String in ids: if not recorded.has(key) and not key in silent: silent.append(key)
 		if not ids.any(func(key: String) -> bool: return recorded.has(key)): continue
+		turn += 1
+		if turn % int(share()[1]) != int(share()[0]): continue
 		scenes += 1
 		await _through(id, rows)
 		await _hang(id, rows)

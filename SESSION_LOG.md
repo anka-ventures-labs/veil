@@ -1,5 +1,14 @@
 # Session log
 
+## 2027-01-02: Act III joined to the other acts, with its 53 recorded lines
+
+- The staged scenes of Act III (`arrive_border`, the raid, the duel, the nine letters in four endings, the toll gate) are on `feat/stage`, and every line of them is recorded.
+- `tests/game_voices.gd` is dealt out to three suites that run side by side: `voices voices_2 voices_3`, and `voices_border voices_capital` as before.
+- A long s that begins a line is on the lips from its beginning (`tools/mouths.py`); a vowel of less than a twentieth of a second is no longer one the jaw has to open on.
+- The lip test took the jaw and nose a soldier was made with for a moving mouth. Faces without lips of their own are now read from the jaw only.
+- The first shot of `end_nine_letters_persuaded` is .9 s shorter: the scene was .8 s over the limit of 60 s.
+- Checked: voices 451, voices_2 444, voices_3 254, voices_border and voices_capital, endings 9, none failed.
+
 ## 2027-01-02 — Act V and the two suppers on the stage, with their voices (`feat/stage`)
 
 Merged `feat/stage-act5` and installed its 42 lines. `falls.gd` stopped where a door of the city has no place of its
@@ -139,6 +148,27 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
   Final results: `endings` 9 held, 0 did not; `glyphs` 5 held (before the last camera changes, no words since). Pictures of every shot were looked at.
 - The headlamps of `five_seconds` are stood on the ground at each cut, not once at the start, and "I can see you."
   looks at a near point: a far one inside a hill drew the lens in until they were out of the picture.
+
+## 2027-01-02 — Act III directed (`feat/stage-act3`)
+
+The nine big scenes of act III have the opening's stage. Words, voice ids, cast and order are as they
+were; every moment hangs on a word. Scripts in `game/sets/staged/`: `arrive_border`, `duel_begins`,
+`nine_letters` (all four `end_nine_letters_*`), `toll_gate` (all three `end_act_3*`), and two shared
+by them: `act3_ranks` (an army from a few posed meshes, standing or marching) and `act3_cart`.
+
+- `arrive_border`: one bowl. It is held out for grain, gets salt, falls, and stands empty behind Eli.
+  The salt runs out on the ground between the two men; fingers pierced the bowl when it was tipped in hand.
+  Eli picks it up with both hands.
+- `duel_begins`: at sunrise, as the quest says (7:00 to 10:00). Wu gives up his sword before the fight.
+  Hands checked at full size; his sword is 8 % longer than the others so that his hands reach it.
+- `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
+  Roshan's chest holds bars of silver, some still in their paper band (heaped ovals read as eggs).
+- `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
+  The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
+- Sound: no bed of their own. `lines/desert.ogg` is a spoken line of the opening, not a wind; the game's
+  own wind goes on under staged scenes. Game sounds have levels above 0, files of `lines/` below.
+- `veil-views --test endings glyphs`: glyphs held; endings found five cameras (a close-up under 80 cm,
+  Roshan too near the line to Eli). Those cameras moved; then endings held too (9 of 9).
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
