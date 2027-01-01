@@ -56,11 +56,14 @@ def main() -> int:
         add("ask.json", json.dumps(ask, ensure_ascii=False).encode())
         for f in sorted((ROOT / "game/sets/staged").glob("*.gd")): add(f.name, f.read_bytes())
     host, _, folder = BENCH.rpartition(":")
-    there = f"""set -e; cd {folder}; mkdir -p in out .new; tar xzf - -C .new; from=$(wc -c < log); mv .new/{name} in/{name}
-      for i in $(seq 2400); do [ -e out/{name}/done ] && break; sleep .1; done
+    there = f"""set -e; cd {folder}; mkdir -p in out .new; tar xzf - -C .new; from=$(wc -c < log); touch .new/{name}/here; mkdir -p out/{name}; mv .new/{name} in/{name}
+      trap 'rm -rf in/{name} out/{name}' EXIT; trap 'exit 1' HUP TERM INT PIPE
+      for i in $(seq 9000); do [ -e out/{name}/done ] && break; [ $((i % 10)) = 0 ] && {{ touch -c in/{name}/here; printf '\n' >&2; }}; sleep .1; done
+      [ -e out/{name}/done ] || echo "no answer in 15 minutes: is the bench open?" >&2
       tail -c +$((from+1)) log | sed -n '/ASKED {name}/,/ANSWERED {name}/p' | grep -vE '^\\s*$|ASKED' > out/{name}/log || true
-      cd out/{name}; rm -rf asked; ls *.jpg >/dev/null 2>&1 && montage -label '%t' *.jpg -tile 3x -geometry 640x360+3+3 -pointsize 12 sheet.jpg; tar cf - .; cd ..; rm -rf {name}"""
-    got = subprocess.run(["ssh", host, there] if host else ["bash", "-c", there], input=pack.getvalue(), stdout=subprocess.PIPE)
+      cd out/{name}; ls *.jpg >/dev/null 2>&1 && montage -label '%t' *.jpg -tile 3x -geometry 640x360+3+3 -pointsize 12 sheet.jpg; tar cf - .; cd ../.."""
+    got = subprocess.run(["ssh", host, there] if host else ["bash", "-c", there], input=pack.getvalue(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if words := got.stderr.decode().strip(): print(words, file=sys.stderr)
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.jpg"): old.unlink()
     with tarfile.open(fileobj=io.BytesIO(got.stdout)) as t: t.extractall(out, filter="data")

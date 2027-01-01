@@ -1,5 +1,13 @@
 # Session log
 
+## 2027-01-02 — The picture bench no longer stops (`feat/stage`)
+
+With five people asking, the bench stopped for everybody: one had given up waiting, his folder was
+gone, and the bench failed on it. Now who asks gives a sign every second and waits up to 15 minutes;
+the bench passes over a request whose asker has gone, and a failing scene script ends that request
+and not the bench. In `reunion` Vega's camera crossed the line (both looked to the right): it is on
+Eli's side of it now.
+
 ## 2027-01-02 — The voice installer knows the staged scenes (`feat/stage`)
 
 `tools/install_opening_voices.py` now takes recordings for every scene with a `"stage"`, in all four
@@ -17,7 +25,7 @@ in the cold, the place giving way to a voice). A scene asks for it with `stage`;
 `game/sets/staged/`. `reunion` is the first one. How to direct one: `docs/STAGE.md`.
 `tests/stage_bench.gd` with `tools/look.py` keeps a game open that draws a scene in about 25 s
 instead of two minutes; `tools/scene.py` takes one scene out of its file and puts it back.
-Checked: every picture of `reunion` looked at; suites `endings story first_light glyphs` started, see below.
+Checked: every picture of `reunion` looked at; suites `endings` (9), `story` (49), `first_light` (649), `glyphs` (5): all held.
 
 ## 2027-01-02 — Speakable scripts, Act Openings & Closes, and voice sheet (`feat/scene-script`)
 
