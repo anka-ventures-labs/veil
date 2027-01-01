@@ -1,5 +1,15 @@
 # Session log
 
+## 2027-01-01 — The o of "Ghost" is a rifle scope (`feat/scope-title`)
+
+Asked for by the owner: the sniper should show in the name itself.
+
+- `tools/title.py` draws the word from Noto Serif Display with a scope for its o (ring, four
+  posts, red dot) into `ui/ghost.svg` and into the loading page, so both show the same
+  drawing. `tools/web/test.mjs` fails when they differ.
+- Title page and the name card after the storm use it (`logo` in `ui/ink.gd`). Looked at on
+  both, and on the loading page, at phone and desktop size.
+
 ## 2027-01-01 — Eli asks what year it is, in the talk with Old Tian (`feat/zhao-setting`)
 
 The owner wants the opening left as it was. The exchange about the year is now written
