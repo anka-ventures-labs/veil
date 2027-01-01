@@ -9,6 +9,10 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
   mesh of its own over the terrain, with Lan's prints, the hollow he made and the cart's rut. He kneels,
   takes up earth, lets it run out while he says what it means, and shuts the empty hand for Grace.
   Later: the fall is shown from the empty sky down to the hollow.
+- `end_ford_alive`, `end_ford_dead` (`end_ford.gd`; the order itself is `end_order.gd`, shared with the next
+  ones): Tian lays Kou's order against a seed sack, the drawn stitches over the sewn ones; at the end
+  he puts it away in the coat that was his son's. With Kou alive the broken jar lies there; with Kou
+  dead Lan comes home with her lantern.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
