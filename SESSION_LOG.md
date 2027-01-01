@@ -1,5 +1,46 @@
 # Session log
 
+## 2027-01-01 — A build that could never load on a phone (fix/phone-memory)
+
+A test build hung for good at the start. `shelf.js` reads the 1 MB pieces as text, and
+browsers take the first bytes FF FE, FE FF or EF BB BF for the mark of another encoding,
+whatever charset is asked for. Piece 171 of that build began with FF FE, came out half as
+long, and the engine stopped behind an alert. Whether a build is hit is chance, about one
+in a few hundred. `pack.mjs` now cuts such a pack a little shorter, so no piece begins
+that way. The builds that were on the owner's link do not have such a piece.
+
+Checked: `tools/web/test.mjs` with a pack made to be hit.
+
+## 2027-01-01 — The game is called Ghost in the Twelfth Year of Zhao (fix/phone-memory)
+
+The owner found "Veil of the Mandate" odd and chose this name. "Ghost" stands large, the
+rest below it: title screen, name card of the opening, loading page, window and tab. The
+seal reads 鬼 (ghost) instead of 命 (mandate). The line above the title only names Stone
+Ford, since the year is in the name now.
+Below it: "Elite Delta Force sniper. Eleven centuries through time." (the owner's words).
+
+Saves stay where they were: Godot names their folder after the game, so `project.godot`
+pins the old folder (`custom_user_dir_name`, with overrides, because macOS and Windows
+write Godot with a capital). Never remove these lines. Checked on macOS: same folder,
+same saves. File names, save keys, bundle id and the repository keep "veil".
+
+The words in the story and the docs follow with `feat/zhao-setting`.
+
+## 2027-01-01 — A number on the loading screen, and the phone's own figures (fix/phone-memory)
+
+The owner asked for a percentage. `shell.html` shows whole percents below the bar. The
+page cannot run while the game builds the city, so the digits are two wheels moved by
+prepared keyframes (`count`). Each step's share now comes from the owner's iPhone 16 Pro.
+
+That phone with the build of 0a1abb2: title after 57 s (182 s before), no closed page
+in five minutes, 34 hitches over 120 ms. The frame rate starts at 25 to 35 and stays at
+10 to 15 after two minutes. Heat is the likely reason, not yet proven. Next:
+`perf/phone-freezes` cuts triangles and draws.
+
+Checked: `tools/web/test.mjs`, which now reads the digits frame by frame.
+Recorded in Chrome with the page blocked for 9 to 14 s at a time: bar and number went on
+together. Not yet seen on an iPhone; the simulator was too slow to open the page.
+
 ## 2027-01-01 — One thumb runs, prompts are buttons, a phone that turns (fix/phone-memory)
 
 The owner on the iPhone: running needs two thumbs on one side, prompts do nothing in
@@ -19,6 +60,7 @@ practice, and after "Rotate to landscape" the game seemed not to start.
 - Lessons can hold other words for a touch screen (`thumbs`).
 
 Checked: `tests/check.sh touch hub practice saves guide places`, `tools/web/test.mjs`.
+`docs/WEB.md` now describes the one loading screen and the 2,048 MB limit.
 
 ## 2027-01-01 — One loading screen, and room under the iPhone's limit (fix/phone-memory)
 

@@ -6,15 +6,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Veil">
-<title>Veil of the Mandate V25 Freeflow</title>
+<meta name="apple-mobile-web-app-title" content="Ghost">
+<title>Ghost in the Twelfth Year of Zhao</title>
 <link rel="preload" as="fetch" href="index.wasm" crossorigin>
 <style>
 html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; background:#101718; color:#ede5d3 }
 canvas { display:block; outline:none }
 #sound { position:fixed; top:1.5rem; right:1.5rem; padding:.6rem 1rem; background:#101718dd; color:#dfb876; font:15px/1.5 system-ui,sans-serif; pointer-events:none }
 #wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.6rem; text-align:center; background:#101718; font:15px/1.5 system-ui,sans-serif }
-h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.035em }
+h1 { margin:0; font:normal clamp(48px,8vw,76px)/1 Georgia,serif; letter-spacing:.02em }
+h1 small { display:block; margin-top:.5em; font-size:clamp(20px,.36em,27px); letter-spacing:.03em }
 #bar { position:relative; height:4px; width:min(320px,72vw); overflow:hidden; background:#374344 }
 #bar i { position:absolute; inset:0; background:#dfb876; transform:translateX(-100%); will-change:transform }
 #bar b { position:absolute; inset:0 auto 0 0; width:22%; background:linear-gradient(90deg,#fff0,#fff9,#fff0); transform:translateX(-100%); will-change:transform; animation:glint 1.9s ease-in-out infinite }
@@ -22,6 +23,10 @@ h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.0
 @media (prefers-reduced-motion:reduce) { #bar b { display:none } }
 #edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
+/* How far it is, in whole numbers: two wheels behind a window one line high. */
+#much { display:flex; height:30px; padding:0 1ch; margin-top:-.5rem; overflow:hidden; color:#ede5d3; font-size:20px; line-height:30px; font-variant-numeric:tabular-nums }
+#much span { display:block; height:max-content; white-space:pre; text-align:right; will-change:transform }
+#much span:first-child { width:1ch; direction:rtl }
 .turn { display:none }
 /* A phone that stands upright: the picture of one that turns, above the bar while
    the game loads and by itself afterwards, until the phone lies on its side. */
@@ -51,8 +56,9 @@ $GODOT_HEAD_INCLUDE
 <main id="wait">
   <svg class="turn" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M70 9A61 61 0 0 0 10 78M10 78l-6-13M10 78l12-9"/><g><rect x="50" y="34" width="40" height="72" rx="7"/><line x1="65" y1="96" x2="75" y2="96"/></g></svg>
   <p class="turned">Turn your phone sideways</p>
-  <h1>Veil of the Mandate</h1>
+  <h1>Ghost<small>in the Twelfth Year of Zhao</small></h1>
   <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+  <div id="much" aria-hidden="true"><span></span><span></span>%</div>
   <div id="status" role="status">Loading</div>
   <button hidden onclick="location.reload()">Retry</button>
 </main>
@@ -142,10 +148,33 @@ if (lock) gameCanvas.requestPointerLock = (...args) =>
 // way to the next known point is handed over before each step, with the time the
 // step should take. `pace` is how long the whole building takes on this machine:
 // guessed at first, then corrected by every step and kept for the next visit.
-const WORDS = 'Loading', GOT = .25
-let pace = window.veilMobile ? 120000 : 20000, since = 0, before = 0
+const WORDS = 'Loading', GOT = .4
+let pace = window.veilMobile ? 35000 : 20000, since = 0, before = 0
 try { pace = +localStorage.getItem('veil-pace') || pace } catch {}
+// The number goes the same way: a frame for each whole percent, all of them made
+// before the step, so it counts on while the page is busy.
+const ROW = 30, wheels = [...wait.querySelectorAll('#much span')], turning = []
+if (wheels.length) {
+  wheels[0].textContent = [' ', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].join('\n')
+  wheels[1].textContent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].join('\n')
+}
+const shown = () => 100 + 100 * new DOMMatrix(getComputedStyle(fill).transform).m41 / bar.clientWidth
+function count(from, to, ms) {
+  wheels.forEach((wheel, i) => {
+    const turn = n => `translateY(${-ROW * (i ? n % 10 : Math.floor(n / 10))}px)`
+    const first = Math.floor(from + .01), last = Math.floor(to + .01), frames = [{ offset: 0, transform: turn(first) }]
+    for (let n = first + 1; n <= last; n++) {
+      const at = Math.min(1, Math.max(0, (n - from) / (to - from)))
+      frames.push({ offset: Math.max(frames.at(-1).offset, at - .0002), transform: turn(n - 1) }, { offset: at, transform: turn(n) })
+    }
+    frames.push({ offset: 1, transform: turn(last) })
+    turning[i]?.cancel()
+    wheel.style.transform = turn(last)
+    if (ms && last > first) turning[i] = wheel.animate(frames, { duration: ms })
+  })
+}
 function move(to, ms) {
+  if (wheels.length) count(ms ? shown() : to * 100, Math.min(to, 1) * 100, Math.round(ms))
   fill.style.transition = `transform ${Math.round(ms)}ms linear`
   fill.style.transform = `translateX(${(Math.min(to, 1) * 100 - 100).toFixed(2)}%)`
   bar.setAttribute('aria-valuenow', Math.round(to * 100))
@@ -299,6 +328,7 @@ async function play() {
 play().catch(error => {
   console.error(error)
   bar.hidden = true
+  wait.querySelector('#much').style.display = 'none'
   label.textContent = error.message || String(error)
   wait.querySelector('button').hidden = false
 }).finally(() => { clearInterval(timer); clearTimeout(patience) })
