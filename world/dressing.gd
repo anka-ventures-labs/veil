@@ -6,6 +6,7 @@ const Props := preload("res://props/props.gd")
 const Float := preload("res://addons/anka_world/water/float.gd")
 const Materials := preload("res://world/materials.gd")
 const Lamps := preload("res://world/lamps.gd")
+const Mobile := preload("res://game/mobile.gd")
 const CELL := 64.0
 const WATER := -1.1
 # What the plan calls a thing, where the catalogue has another word.
@@ -227,10 +228,11 @@ func zoom(factor: float) -> void:
 
 func set_quality(level: int) -> void:
 	_quality = level
-	var lod: float = [0.22, 0.32, 0.45, 0.65][level]
+	var mobile := Mobile.on()
+	var lod: float = ([0.10, 0.14, 0.22, 0.35] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
 	for node: GeometryInstance3D in _spans:
 		node.lod_bias = lod
-	var min_shadow_size: float = [1.5, 1.1, 0.85, 0.85][level]
+	var min_shadow_size: float = ([2.4, 2.0, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
 	for entry: Array in _casters:
 		var node: MultiMeshInstance3D = entry[0]
 		var casts := float(entry[1]) >= min_shadow_size
@@ -243,7 +245,7 @@ func set_quality(level: int) -> void:
 
 
 func _apply_ranges() -> void:
-	var mult: float = [0.68, 0.85, 1.0, 1.25][_quality] * _zoom
+	var mult: float = ([0.42, 0.52, 0.68, 0.85] if Mobile.on() else [0.68, 0.85, 1.0, 1.25])[_quality] * _zoom
 	for node: GeometryInstance3D in _spans:
 		node.visibility_range_end = _spans[node] * mult
 

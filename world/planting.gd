@@ -5,6 +5,7 @@ extends Node3D
 const Trees := preload("res://nature/trees.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
 const Country := preload("res://world/country.gd")
+const Mobile := preload("res://game/mobile.gd")
 const DENSE := ["pine", "juniper", "bamboo"]
 
 var leaves: MultiMeshInstance3D
@@ -69,16 +70,17 @@ func _index_nodes() -> void:
 
 func set_quality(level: int, shadow_dist: float) -> void:
 	_quality = level
-	var shade_cap := shadow_dist + 32.0
+	var mobile := Mobile.on()
+	var shade_cap := shadow_dist + (8.0 if mobile else 32.0)
 	for entry: Array in _shadow_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
 		mm.visibility_range_end = minf(float(entry[1]), shade_cap)
-	var plant_scale: float = [0.60, 0.80, 1.0, 1.15][level]
+	var plant_scale: float = ([0.35, 0.48, 0.65, 0.85] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
 	for entry: Array in _plant_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
 		mm.visibility_range_end = float(entry[1]) * plant_scale
 	if leaves:
-		leaves.visible = level > 0
+		leaves.visible = (level >= 2) if mobile else (level > 0)
 
 
 ## The wood on the hill: [x, y, z, yaw, size, variant] by species. A body
@@ -112,7 +114,7 @@ func _wood(wood: Dictionary, crowns: PackedFloat32Array) -> void:
 
 ## Leaves blow about the eye, on the ground under it.
 func update(eye: Vector3) -> void:
-	if _quality == 0:
+	if _quality == 0 or (Mobile.on() and _quality < 2):
 		if leaves: leaves.visible = false
 		return
 	var floor_ := _country.height(eye.x, eye.z)

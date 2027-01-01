@@ -5,6 +5,7 @@ extends Node3D
 const Kit := preload("res://world/kit.gd")
 const Materials := preload("res://world/materials.gd")
 const Field := preload("res://addons/anka_world/environment/field.gd")
+const Mobile := preload("res://game/mobile.gd")
 const CELL := 64.0
 const INV_CELL := 1.0 / CELL
 # How soon distance simplifies a mesh; 1 is the engine's own, very late, pace.
@@ -189,6 +190,9 @@ func _cull_web() -> void:
 	var projection := camera.get_camera_projection() if active else Projection()
 	if _web_has_cam and active == _web_active and (not active or (xform == _web_xform and fov == _web_fov and projection == _web_projection)):
 		return
+	if _web_has_cam and active and _web_active and Mobile.on() and fov == _web_fov and projection == _web_projection:
+		if xform.origin.distance_squared_to(_web_xform.origin) < 0.0036 and xform.basis.z.dot(_web_xform.basis.z) > 0.99999 and xform.basis.x.dot(_web_xform.basis.x) > 0.99999:
+			return
 	_web_has_cam = true
 	_web_active = active
 	_web_xform = xform
@@ -349,20 +353,21 @@ func zoom(factor: float) -> void:
 
 
 func set_quality(level: int, shadow_dist: float) -> void:
-	var detail: float = [0.30, 0.42, 0.48, 0.65][level]
-	var shade_detail: float = [0.04, 0.06, 0.09, 0.14][level]
-	var shade_end := shadow_dist + CELL * 0.6
+	var mobile := Mobile.on()
+	var detail: float = ([0.10, 0.14, 0.22, 0.35] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
+	var shade_detail: float = ([0.015, 0.02, 0.03, 0.05] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
+	var shade_end := shadow_dist + (16.0 if mobile else CELL * 0.6)
 	for v: GeometryInstance3D in _visuals:
 		v.lod_bias = detail
 	for s: GeometryInstance3D in _shades:
 		s.lod_bias = shade_detail
 		s.visibility_range_end = shade_end
 	if not _plain.is_empty():
-		_base_plain_from = [75.0, 95.0, 130.0, 175.0][level]
+		_base_plain_from = ([55.0, 75.0, 105.0, 145.0] if mobile else [75.0, 95.0, 130.0, 175.0])[level]
 		var dist := _base_plain_from * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
-	_door_range = [55.0, 75.0, 95.0, 130.0][level]
+	_door_range = ([30.0, 42.0, 60.0, 85.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail
