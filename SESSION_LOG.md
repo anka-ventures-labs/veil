@@ -30,6 +30,7 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
   (`veil-views --test act1_ends`).
 - Checked: every shot looked at on the bench; `hands` close-ups on no_tracks, the
   ford (alive), the road and the evening (left). `act1_ends` 1 held, 0 did not.
+  Full suites on c839e07: `endings` 9 held, 0 did not; `glyphs` 5 held, 0 did not.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
