@@ -21,6 +21,9 @@ Also found that `planting` (trees/plants) and `rocks` were never registered with
   shadow-only tree batches unoccluded.
 - `game/pace.gd`: reset `goal` consistently (`60` at pin 0, `30` at pin >= 1) under
   `window.veilPacePin`.
+- `game/people/court.gd`, `game/web_warm.gd`: keep scheduled `court` folk (`mei`, `hua`)
+  present during practice as required by `tests/game_visibility.gd`, and orient the warm-up
+  `SpotLight3D` via `rotation.x = -PI * 0.5` to avoid the colinear `look_at` warning.
 
 Checked: `node tools/web/test.mjs`.
 

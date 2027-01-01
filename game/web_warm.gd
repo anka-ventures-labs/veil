@@ -97,7 +97,7 @@ static func warm(game: Node3D) -> void:
 	spot.light_cull_mask = WARM_LAYER
 	holder.add_child(spot)
 	spot.global_position = ahead + Vector3.UP * 1.5
-	spot.look_at(ahead)
+	spot.rotation.x = -PI * 0.5
 	var glass: MeshInstance3D = Film.pane(cam, game.settings.values.quality)
 	await RenderingServer.frame_post_draw
 	glass.free()
