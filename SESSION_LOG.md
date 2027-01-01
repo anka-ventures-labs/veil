@@ -12,6 +12,8 @@ in five minutes, 34 hitches over 120 ms. The frame rate starts at 25 to 35 and s
 `perf/phone-freezes` cuts triangles and draws.
 
 Checked: `tools/web/test.mjs`, which now reads the digits frame by frame.
+Recorded in Chrome with the page blocked for 9 to 14 s at a time: bar and number went on
+together. Not yet seen on an iPhone; the simulator was too slow to open the page.
 
 ## 2027-01-01 — One thumb runs, prompts are buttons, a phone that turns (fix/phone-memory)
 

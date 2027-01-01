@@ -23,8 +23,9 @@ h1 { margin:0; font:normal clamp(24px,5vw,46px) Georgia,serif; letter-spacing:.0
 #edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
 /* How far it is, in whole numbers: two wheels behind a window one line high. */
-#much { display:flex; height:30px; margin-top:-.5rem; overflow:hidden; color:#ede5d3; font-size:20px; line-height:30px; font-variant-numeric:tabular-nums }
+#much { display:flex; height:30px; padding:0 1ch; margin-top:-.5rem; overflow:hidden; color:#ede5d3; font-size:20px; line-height:30px; font-variant-numeric:tabular-nums }
 #much span { display:block; height:max-content; white-space:pre; text-align:right; will-change:transform }
+#much span:first-child { width:1ch; direction:rtl }
 .turn { display:none }
 /* A phone that stands upright: the picture of one that turns, above the bar while
    the game loads and by itself afterwards, until the phone lies on its side. */
