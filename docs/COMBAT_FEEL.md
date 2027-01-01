@@ -1,4 +1,4 @@
-# Making Veil’s fights read like a kung fu scene
+# Making fights in Ghost in the Twelfth Year of Zhao read like a kung fu scene
 
 **Give each hit a job.** Let a jab establish distance, a counter turn the exchange, and a finishing blow end it. In a crowd, the next attacker must still be visible when the player regains control. Aim a throw across the crowd to open an escape route, or into a second attacker to interrupt a wind-up.
 
@@ -13,7 +13,7 @@
 
 [The combat controller](../game/player/fight.gd) confirms contact and supplies the world position and impulse. [The camera](../game/player/view.gd) projects that impulse into the view. The main turn peaks at 34 ms, reverses at 24% strength around 118 ms and settles by 216 ms. A finishing turn runs 22% longer. The zoom pulse peaks at 50 ms on an ordinary impact. The camera limits the combined approach and impact zoom to 20% of the base field of view and eases it away near walls.
 
-[The shader](../ui/fight_light.gdshader) displaces a narrow ring of the scene before the HUD is drawn. It expands for 158 ms, or 205 ms at the finish. These are Veil’s tuning values. The effects use real time so they can release during hit stop.
+[The shader](../ui/fight_light.gdshader) displaces a narrow ring of the scene before the HUD is drawn. It expands for 158 ms, or 205 ms at the finish. These are Ghost’s tuning values. The effects use real time so they can release during hit stop.
 
 ## What changed in the four-on-one replay
 
@@ -26,18 +26,18 @@ We ran the same scripted street fight against the build at `90b5125` and the new
 | 6.8 s | A new counter prompt reduces the previous blow’s ripple to 35% strength. The prompt stays still. |
 | 8.1 s | The last cross gets the full ripple. The restart prompt waits for the fall. |
 
-In [Veil’s attack scheduler](../game/people/melee.gd), bare-handed fighters share one melee turn. On Traveller and Marksman, armed melee attackers also take turns. On Ghost, two weapons can wind up from different angles with predicted contacts at least 310 ms apart, or 620 ms apart if either requires a dodge. Check that the camera shows the next threat before spending more time on a close-up. The four-person street fight alone cannot test that case.
+In [the attack scheduler](../game/people/melee.gd), bare-handed fighters share one melee turn. On Traveller and Marksman, armed melee attackers also take turns. On Ghost, two weapons can wind up from different angles with predicted contacts at least 310 ms apart, or 620 ms apart if either requires a dodge. Check that the camera shows the next threat before spending more time on a close-up. The four-person street fight alone cannot test that case.
 
 ## What the references tell us
 
-| Source | Useful technique | Decision for Veil |
+| Source | Useful technique | Decision for Ghost |
 | --- | --- | --- |
 | Mix and Jam’s [attack selection][turns] and [enemy attack check][enemy] | The manager picks a ready attacker, waits for preparation to end and orders a retreat. The enemy checks what the player is doing before striking. | Keep the shared turn in [melee.gd](../game/people/melee.gd). Let the next attacker move into view while the first recovers. Preserve the need to interrupt a combo to defend. |
 | Mix and Jam’s [combat script][mix] and [Unity Cinemachine impulses][unity] | The sample scales impulse gain with approach distance and gives the last hit its own half-speed camera. Cinemachine separates direction, strength and the shape of a pulse. | Derive the kick from the limb and strike. A short elbow can carry more weight than a long reaching jab. Keep the viewing axis steady during a switch. |
 | Sloclap on [group fights and balance][sifu], [camera visibility][sifufix] and [replay controls][replay] | Stance breaks create opportunities. A throw can take a second opponent out of the exchange. Dynamic targeting and camera clearance help the player see that opportunity. | Test throws against two opponents and a wall. Use a wider view whenever a second attacker is close. Reserve the most dramatic framing for a clear finish. |
 | [Squirrel Eiserloh’s GDC session][gdc], [Godot screen shake recipe][trauma] and [Phantom Camera’s 3D emitter][phantom] | Camera smoothing, decaying shake and nonlinear intensity give small and large events different visual weight. | Square the strength of the zoom pulse. Keep one predictable recoil curve for melee. Existing weapon and explosion shake stays separate. |
 | [Riot’s visual clarity guidelines][clarity] and [Hitfeel’s comparison lab][lab] | Give the most consequential event the strongest visual emphasis. Compare identical actions and isolate one variable at a time. | Keep routine contact quiet. During tuning, a ripple on almost every contact made it harder to tell the strongest hits apart. |
-| [Godot Hitstop][stop] | The implementation can freeze selected actors, extend overlapping freezes and restore their previous state. | Keep Veil’s shared time control for now. Freezing only the pair could let a third attacker finish a wind-up while the player is unable to move. |
+| [Godot Hitstop][stop] | The implementation can freeze selected actors, extend overlapping freezes and restore their previous state. | Keep Ghost’s shared time control for now. Freezing only the pair could let a third attacker finish a wind-up while the player is unable to move. |
 
 ## Aiming the throw and staging the next attack
 
@@ -53,7 +53,7 @@ In [Veil’s attack scheduler](../game/people/melee.gd), bare-handed fighters sh
 
 ## Further animation tests
 
-[Motion warping][warp] aligns a move with a target over a bounded window. [Inertial blending][blend] carries outgoing movement into the next pose. Veil already does parts of both in `_approach()` and [`_carry_pose()`](../people/person.gd). Test the wrist and foot against variations in height, travel and direction. [Godot Motion Matching][matching] becomes worth testing once there are enough distinct approach and recovery clips to search. For tight doorways, [Godot’s spring arm guide][arm] explains how to check the camera’s near plane as well as the centre ray.
+[Motion warping][warp] aligns a move with a target over a bounded window. [Inertial blending][blend] carries outgoing movement into the next pose. Ghost already does parts of both in `_approach()` and [`_carry_pose()`](../people/person.gd). Test the wrist and foot against variations in height, travel and direction. [Godot Motion Matching][matching] becomes worth testing once there are enough distinct approach and recovery clips to search. For tight doorways, [Godot’s spring arm guide][arm] explains how to check the camera’s near plane as well as the centre ray.
 
 ## Repeat the comparison
 

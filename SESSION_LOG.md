@@ -1,5 +1,44 @@
 # Session log
 
+## 2027-01-01 — Great Zhao setting, wake-up year exchange, and title update (`feat/zhao-setting`)
+
+Branch `feat/zhao-setting` from `origin/main` (`c64acfc`). Grounded the early story,
+docs, and calendar in **Great Zhao** and **the twelfth year of Zhao** for the new title
+*Ghost in the Twelfth Year of Zhao* (*Ghost*).
+
+- **Wake-up year exchange (`docs/OPENING_VOICE_SHEET.md`):** Added five new spoken lines
+  (`year`, `twelfth`, `song_guess`, `great_zhao`, `nineteen`) between existing shots 45
+  (`watch`) and 46 (`name`) in `wake`, leaving all 48 existing opening recordings and
+  `cutscenes.json` voiced shots untouched for the coordinator to record and stage. Eli
+  asks the year, gets *"The twelfth year of Zhao,"* reaches for *"the Song Dynasty?
+  Around nine-seventy AD?"*, and learns this is **Great Zhao** under **Emperor Zhao**,
+  nineteenth of his line.
+- **One consistent fact and naming convention across the first hour and beyond:**
+  Speech uses *"the twelfth year of Zhao"* / *"year twelve"*, documents use *"Twelfth
+  Year of Zhao"*, and the country is *Great Zhao* (the *Zhao Dynasty*). Because ordinary
+  subjects never speak a living emperor's given name, every ruler of Great Zhao is called
+  Emperor Zhao, with years counted from his accession (`talks.json` `tian.date`/`reign`
+  replaces the old *"Is Zhao still on the throne?"* contradiction; `zhou.where` drops
+  *"under the Mandate of Emperor Zhao"*; `ma.six`, `papers.json` `ford_date`/`crossing_one`,
+  `cutscenes.json` `no_tracks`, `missions.json` Act I summary and `roll_call/year`, and
+  `court.json` `zhao` align). Removed the *"Song dockhands"* contradiction in `pike.wave`.
+- **Growing legend of the Ghost & Twelfth-Year calendar:** Added subtle Act I–II echoes
+  of Great Zhao and the Ghost (`gossip.json` `s_year12`, `remarks.json` `legend 1`/`3`,
+  `tales.json` `ghost`). Replaced stray Gregorian months (`December`, `January`, `March`,
+  `May`) in `remarks.json`, `cutscenes.json` (`cao_walks`), `endings.json`
+  (`end_empty_granary*`), `court.json`, and `epilogue.json` so Acts I–V stay cleanly
+  inside the twelfth year and only the epilogue crosses into the spring of the thirteenth
+  year.
+- **Title and docs:** Updated `game/story/episodes.json` (`series`), `README.md`
+  (replacing *Jade Dynasty* and *Lightning Ghost*), `docs/STORY.md`, `docs/DESIGN.md`,
+  `docs/OPENING_VOICE_SHEET.md`, `docs/WEB.md`, `docs/STORY_AND_COMBAT_REVIEW.md`, and
+  `docs/COMBAT_FEEL.md`. Left `ui/page.gd`, `tools/web/*`, `project.godot`, `game/main.gd`,
+  `credits.json` (licences/attributions only), and historical logs untouched.
+- **Verified:** All 43 story JSON files valid; `python3 tools/check_episodes.py` OK (6/6);
+  Godot suites (`GODOT=~/.local/bin/veil-godot`): `story` 49/0, `guide` 67/0, `glyphs`
+  5/0, `cards` 47/0, `traveller` 86/0, `endings` 9/0 (203 scenes), `campaign` pass (0
+  failures), `regard` 186/0.
+
 ## 2027-01-01 — Touch controls for phones and tablets
 
 Branch `feat/phone-controls`. The owner asked whether the game plays well on a

@@ -1,5 +1,5 @@
 {
-  "series": "Veil of the Mandate",
+  "series": "Ghost in the Twelfth Year of Zhao",
   "format": "playable-show-v1",
   "framework": "heros-journey-12",
   "episodes": [
@@ -19,7 +19,7 @@
         "4. Meeting the Mentor",
         "5. Crossing the First Threshold"
       ],
-      "logline": "A 2026 sniper wakes eleven centuries early on a winter farm where the family that saved him is being robbed of its spring seed grain under orders sketched with their own red thread.",
+      "logline": "A 2026 sniper wakes eleven centuries early in the twelfth year of Zhao, on a winter farm where the family that saved him is being robbed of its spring seed grain under orders sketched with their own red thread.",
       "canonical_route": {
         "thunder": "scare",
         "verdict": "levy.spared"
