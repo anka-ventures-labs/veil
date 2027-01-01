@@ -12,6 +12,7 @@ by them: `act3_ranks` (an army from a few posed meshes, standing or marching) an
 - `duel_begins`: at sunrise, as the quest says (7:00 to 10:00). Wu gives up his sword before the fight.
   Hands checked at full size; his sword is 8 % longer than the others so that his hands reach it.
 - `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
+  Roshan's chest holds bars of silver, some still in their paper band (heaped ovals read as eggs).
 - `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
   The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
 
