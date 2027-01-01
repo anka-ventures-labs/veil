@@ -8,6 +8,7 @@ were; every moment hangs on a word. Scripts in `game/sets/staged/`: `arrive_bord
 by them: `act3_ranks` (an army from a few posed meshes, standing or marching) and `act3_cart`.
 
 - `arrive_border`: one bowl. It is held out for grain, gets salt, falls, and stands empty behind Eli.
+  The salt runs out on the ground between the two men; fingers pierced the bowl when it was tipped in hand.
 - `duel_begins`: at sunrise, as the quest says (7:00 to 10:00). Wu gives up his sword before the fight.
   Hands checked at full size; his sword is 8 % longer than the others so that his hands reach it.
 - `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
