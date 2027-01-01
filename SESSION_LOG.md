@@ -1,5 +1,13 @@
 # Session log
 
+## 2027-01-02 — The reunion speaks (`feat/stage`)
+
+`reunion` has its ten recorded lines. The usual-route lines of Eli, Vega, Pike, Lan, Old Tian and
+Zhou and most small parts are recorded and wait for their scenes; the masters are on the external disk
+(`veil-voices/final`), checked by `whisper.cpp` with its small English model. Lips now meet *before* a
+line that begins with p, b or m, and teeth and lip before an f (`tools/mouths.py`). Checked: `voices` 73 held.
+The bench finishes one place before it goes to the next (a change costs half a minute).
+
 ## 2027-01-02 — The picture bench no longer stops (`feat/stage`)
 
 With five people asking, the bench stopped for everybody: one had given up waiting, his folder was

@@ -41,7 +41,7 @@ func _begin() -> void:
 			if _gone(d):
 				_clear(d)
 				continue
-			# In turn, but those in the place that is open come first, unless one has waited for two minutes.
+			# In turn, but those in the place that is open come first, unless one has waited ten minutes longer: a change of place costs half a minute.
 			if next == "" or _turn(d) < _turn(next): next = d
 		if next == "":
 			OS.delay_msec(60)
@@ -92,14 +92,16 @@ func _clear(name_: String) -> void:
 func _turn(name_: String) -> float:
 	var came := name_.get_slice("-", 0).to_float()
 	var ask: Variant = JSON.parse_string(FileAccess.get_file_as_string("%s/in/%s/ask.json" % [_folder, name_]))
-	return came + (0. if ask and ask.scenes and ask.scenes[0].land == _there else 120.)
+	return came + (0. if ask and ask.scenes and ask.scenes[0].land == _there else 600.)
 
 
 func _go(where: String, hour: float) -> void:
 	if where != _there:
 		land = where
 		_there = where
+		var began := Time.get_ticks_msec()
 		await fresh(hour)
+		print("WENT to %s in %.1f s" % [where if where else "the city", (Time.get_ticks_msec() - began) * .001])
 	elif absf(game.state.hour - hour) > .01:
 		game.state.hour = hour
 		game._set_clock()

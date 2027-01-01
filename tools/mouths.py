@@ -437,7 +437,9 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
             # The teeth stay apart until the last t or d is out.
             o = max(o, .24)
         g = _voiced(t, on, off, still)
-        for name, v in zip(TRACKS, (o * g, r * g, w * g, press * g, tuck * g)):
+        # Lips that burst open with the first sound have met before it; so have teeth and lip for an f.
+        met = max(g, min(1.0, max(0.0, (t - on + .042) / .030))) if talk[0]["p"] in LABIAL + TEETH and t <= talk[0]["b"] else g
+        for name, v in zip(TRACKS, (o * g, r * g, w * g, press * met, tuck * met)):
             out[name].append(int(round(100 * min(1.6 if name == "open" else 1.0, max(0.0, v)))))
     spoken = [s for s in talk if s["p"] != "*"]
     words, seen = [], None
