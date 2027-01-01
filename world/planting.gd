@@ -81,11 +81,14 @@ func set_quality(level: int, shadow_dist: float) -> void:
 
 
 func set_adaptive(shadow_mult: float, dist_mult: float) -> void:
+	var shadows_on := shadow_mult > 0.01
 	var shade_cap := maxf(12.0, _base_shade_cap * shadow_mult)
 	for entry: Array in _shadow_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
-		mm.visibility_range_end = minf(float(entry[1]), shade_cap)
-	var plant_scale := maxf(0.22, _base_plant_scale * dist_mult)
+		mm.visible = shadows_on
+		if shadows_on:
+			mm.visibility_range_end = minf(float(entry[1]), shade_cap)
+	var plant_scale := maxf(0.18, _base_plant_scale * dist_mult)
 	for entry: Array in _plant_nodes:
 		var mm: MultiMeshInstance3D = entry[0]
 		mm.visibility_range_end = float(entry[1]) * plant_scale

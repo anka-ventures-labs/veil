@@ -1,5 +1,30 @@
 # Session log
 
+## 2027-01-01 — Fix phone adaptive ladder stall, 30 Hz hold-break and emergency rung (perf/phone-ladder, step 1)
+
+Real iPhone 16 Pro play (`phone.log`, session `uvlt`) showed frame rate dropping from 30
+to 14 FPS over 75 s while `window.veilPace` stayed at `level=0 scale=0.50 goal=60`.
+Scale changes were deferred during a fight (`_pending_scale`), yet `_slow()` judged the
+unapplied `"pixels"` probe, then a mild geometry probe, concluded `locked30`, reverted to
+level 0, and entered `_hold = 60 s` which ignored the subsequent drop to 14 FPS.
+
+- `game/pace.gd`: never judge a probe whose change was not applied; probe geometry first
+  during active fights; record `bound` when a probe immediately cures slowness into
+  `_well()`; lock 30 Hz caps to `goal = 30` at the highest level that holds 30 (`SLOW_30 = 1/26`),
+  still stepping down when 30 cannot hold and climbing back when load eases; break `_hold`
+  immediately when frames slow >= 15% from `_hold_mean` or drop below 20 FPS; add a
+  fast emergency path (< 20 FPS, 0.45 s / 6 frames) reaching the lowest rung within ~1-3 s;
+  add rung 6 emergency tier (`shadow = 0.0`, `crowd = 6`, `anim = 4`, `lamps = 4`).
+- `world/world.gd`, `world/city.gd`, `world/dressing.gd`, `world/planting.gd`: support
+  `shadow_mult <= 0.01` on the emergency rung by hiding shadow-only casters and collapsing
+  shadow distance without recompiling shaders, keeping nearby buildings and landmarks intact.
+- `tests/game_touch.gd`: added 7 regression checks replaying the real `uvlt` curve
+  (30 -> 14 FPS over 75 s in a fight), sudden 14 FPS hold-break (< 3 s), fight
+  geometry-first probing, and 30 Hz cap hold/step-down/recovery (confirmed all 7 failed
+  on `de100d9`, now all 182 checks hold).
+
+Checked: `sh tests/check.sh touch craft` (exit 0).
+
 ## 2027-01-01 — The freezes on the iPhone were the network
 
 With the owner away from home, `phone.log` showed what the home network had hidden: on

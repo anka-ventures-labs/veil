@@ -241,9 +241,9 @@ func set_quality(level: int) -> void:
 
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
 	_adapt_dist = dist_mult
-	var lod := maxf(0.20, _base_lod * lod_mult)
-	# Raise minimum shadow caster size as shadow budget tightens.
-	var min_shadow := _base_min_shadow / maxf(0.35, shadow_mult)
+	var lod := maxf(0.16, _base_lod * lod_mult)
+	# Raise minimum shadow caster size as shadow budget tightens; INF turns all off in emergency rung.
+	var min_shadow := INF if shadow_mult <= 0.01 else (_base_min_shadow / maxf(0.35, shadow_mult))
 	_apply_detail(lod, min_shadow)
 	_apply_ranges()
 

@@ -463,12 +463,14 @@ func set_quality(tier: String) -> void:
 ## or introduces shader variants.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern_cap: int) -> void:
 	if not Mobile.on(): return
-	var sd := maxf(14.0, _sun_shadow_dist * shadow_mult)
-	var md := maxf(12.0, _moon_shadow_dist * shadow_mult)
+	var shadows_on := shadow_mult > 0.01
+	var sd := maxf(14.0, _sun_shadow_dist * shadow_mult) if shadows_on else 0.01
+	var md := maxf(12.0, _moon_shadow_dist * shadow_mult) if shadows_on else 0.01
 	daylight.rig.sun.directional_shadow_max_distance = sd
 	daylight.moon.directional_shadow_max_distance = md
 	var active_sd := md if _cull_night else sd
-	preload("res://people/person.gd").cull_rig_d2 = (active_sd + 12.0) * (active_sd + 12.0)
+	var rig_d := maxf(18.0, active_sd + 12.0)
+	preload("res://people/person.gd").cull_rig_d2 = rig_d * rig_d
 	lanterns.cap = lantern_cap
 	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)

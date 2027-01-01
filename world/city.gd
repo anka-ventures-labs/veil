@@ -392,8 +392,9 @@ func set_quality(level: int, shadow_dist: float) -> void:
 ## Zero-allocation adaptive trim for phones. Keeps nearby buildings and
 ## landmark silhouettes intact while trimming shadows and distant LODs.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
-	var detail := maxf(0.22, _base_detail * lod_mult)
-	var landmark_detail := maxf(0.75, _base_landmark_detail * maxf(0.88, lod_mult))
+	var detail := maxf(0.18, _base_detail * lod_mult)
+	var landmark_detail := maxf(0.70, _base_landmark_detail * maxf(0.82, lod_mult))
+	var shadows_on := shadow_mult > 0.01
 	var shade_detail := maxf(0.015, _base_shade_detail * shadow_mult)
 	var shade_end := maxf(18.0, _base_shade_end * shadow_mult)
 	for v: GeometryInstance3D in _visuals:
@@ -401,9 +402,11 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void
 	for lm: GeometryInstance3D in _landmarks:
 		lm.lod_bias = landmark_detail
 	for s: GeometryInstance3D in _shades:
-		s.lod_bias = shade_detail
-		s.visibility_range_end = shade_end
-	_door_range = maxf(24.0, _base_door_range * dist_mult)
+		s.visible = shadows_on
+		if shadows_on:
+			s.lod_bias = shade_detail
+			s.visibility_range_end = shade_end
+	_door_range = maxf(20.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail
