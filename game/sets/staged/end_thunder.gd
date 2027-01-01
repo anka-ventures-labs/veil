@@ -98,7 +98,9 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 			if _put() <= .0:
 				var near := 1.0 if _alone else smoothstep(0.0, .8, t)
 				_hold(p, "L", p.global_position + b * Vector3(-.02, lerpf(1.06, 1.15, near), -.35), b * Vector3(.05, .85, .60), b * Vector3(0, .6, -1))
-				_second(p, "R")
+				# Close to the paper, over his right arm: the cuff of it gapes.
+				if _alone and beat == "seal" and close_up != "face": Hands.ease(p, "R")
+				else: _second(p, "R")
 			elif _put() < .98:
 				var mid := (p.global_position + b * Vector3(.0, 1.12, -.34)).lerp(thing("coat"), _put())
 				_order.stand(mid, b * Vector3(.1, .2, -1), Vector3.UP)

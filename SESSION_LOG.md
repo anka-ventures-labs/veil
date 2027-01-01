@@ -19,6 +19,8 @@ Found while watching the finished films picture by picture:
 - `four_places`: after "Just the two of us" the camera stays on Zhou's face, not on her hands.
 - `end_act_3`: "Ride with my carts" seen from the side; the low sun behind him turned his black cloth blond.
 - `arrive_capital`: close to the clerk's book his thumb lay on the page without a hand; now only the brush is there.
+- The nineteen scenes for other choices were looked at in stills. `end_ford_dead`: the lantern no longer hides
+  Lan's face as she comes in. `end_thunder` (Eli alone): his right cuff gaped over the order, so that hand is down.
 - `people/v25/headwear.gd`: Vega's own hair goes on over the top of her head; bare skin showed at the back
   of the crown when she turned away.
 - `pike_solo_last`: the last sound of "started" is a little louder, so that the mouth closes with the voice.
