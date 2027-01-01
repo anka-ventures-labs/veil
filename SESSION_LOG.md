@@ -1,5 +1,40 @@
 # Session log
 
+## 2027-01-01 — Phone frame rate, shadow/triangle cuts and pack read-ahead (perf/phone-freezes, slice 1)
+
+Real iPhone 16 Pro play showed steady FPS sliding from 25–35 down to 10–15 after two
+minutes under 5–8.5M triangles/frame and 700–1,200 draws/frame, plus 1–4 s hitches from
+synchronous pack reads and mid-play shader links. All changes are gated to phones/tablets
+(`game/mobile.gd`, `window.veilMobile`); desktop is unchanged.
+
+- Render & shadow passes (`game/settings.gd`, `world/world.gd`, `world/daylight.gd`,
+  `world/city.gd`, `world/dressing.gd`, `world/planting.gd`, `world/country.gd`,
+  `world/rocks.gd`, `world/weather.gd`, `nature/trees.gd`): phones default to Low
+  (migrating existing installs unless Quality was manually chosen), disable 6-face
+  cube-map omni shadows and MSAA below Ultra, use orthogonal sun/moon shadows at 1024
+  atlas and shorter ranges, trim distant non-landmark LOD/shadow casters while keeping
+  landmarks (`> TALL`) at `lod_bias = 0.85` and near buildings/props crisp, keep 12
+  unshadowed street lanterns for warm overlook/market lighting, and halve web occlusion
+  buffer width (`tools/web/occlusion.js`, Float32Array).
+- Cutscenes, combat & packs (`game/sets/storm.gd`, `game/sets/convoy.gd`,
+  `game/sets/film.gd`, `people/v25/light.gd`, `game/player/rifle.gd`,
+  `game/player/held.gd`, `game/main.gd`, `game/web_warm.gd`): skip combat focus blur
+  pass on phones, defer firearm model/texture/audio loading until owned or drawn, cut
+  film shadow/particle cost while preserving HDR sky/glow, convoy shadows, thicker wires
+  and foreground desert scrub, warm street faces and cutscene shaders under boot, and
+  start the opening cutscene directly from `new_campaign()` without flashing the room.
+- Crowds & pack cache (`game/people/crowd.gd`, `game/people/walker.gd`,
+  `game/people/court.gd`, `game/people/ways.gd`, `game/watch/watch.gd`,
+  `people/person.gd`, `people/stock.gd`, `people/v32/cast.gd`, `tools/web/shelf.js`):
+  compact generic street face pool, cap phone crowds at 24 with coarser far AI/anim
+  cadence, evict unlinked packs immediately in `shelf.js`, pin PCK directories, raise
+  LRU room to 80 MiB, and make idle prefetch deadlock-safe with `AbortController` and
+  a distinct cache-key fallback on sync read collision.
+
+Checked: `node tools/web/test.mjs`, `tests/check.sh touch practice arms fight watch
+campaign flow budget place country body saves guide`, and two back-to-back Chrome mobile
+A/B benchmark pairs against `2d96d17`.
+
 ## 2027-01-01 — A build that could never load on a phone (fix/phone-memory)
 
 A test build hung for good at the start. `shelf.js` reads the 1 MB pieces as text, and

@@ -45,7 +45,7 @@ func _init(stage:Node3D) -> void:
 	road.environment.ambient_light_color=Color("e2e7f3")
 	road._sun.look_at_from_position(Vector3(-6.,1.77,-8.25),Vector3.ZERO)
 	road._sun.light_color=Color("ffd49e")
-	road._sun.directional_shadow_max_distance = 36. if Mobile.on() else 61.
+	road._sun.directional_shadow_max_distance = 58. if Mobile.on() else 61.
 	road._sun.shadow_bias=.041
 	road._sun.shadow_normal_bias=1.1
 	road.add_child(vans)
@@ -152,33 +152,10 @@ func _convoy() -> void:
 	night.albedo_color=Color("14181a")
 	night.roughness=.08
 	night.metallic_specular=.8
-	var shadow_mat: StandardMaterial3D = null
-	var shadow_quad: QuadMesh = null
-	if Mobile.on():
-		var grad := Gradient.new()
-		grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-		grad.colors = PackedColorArray([Color(0.03, 0.02, 0.015, 0.80), Color(0.03, 0.02, 0.015, 0.62), Color(0.03, 0.02, 0.015, 0.0)])
-		var tex := GradientTexture2D.new()
-		tex.gradient = grad
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		tex.fill_from = Vector2(0.5, 0.5)
-		tex.fill_to = Vector2(0.5, 0.0)
-		tex.width = 64
-		tex.height = 64
-		shadow_mat = StandardMaterial3D.new()
-		shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		shadow_mat.albedo_texture = tex
-		shadow_quad = QuadMesh.new()
-		shadow_quad.size = Vector2(4.4, 7.8)
 	for i in 2:
 		var car:=Node3D.new()
 		car.position=Vector3(.1,0.,-16.-22.*i)
 		vans.add_child(car)
-		if shadow_quad:
-			var blob: MeshInstance3D = road._put(shadow_quad, shadow_mat, Vector3(1.5, 0.03, 1.9), Vector3(-PI * 0.5, atan2(6.0, 8.25), 0.0), car)
-			blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			blob.layers = road.DESERT_LAYER
 		road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
 		for x:float in [-.94,.94]:
 			for z:float in [-1.65,1.65]:
@@ -199,10 +176,7 @@ func _convoy() -> void:
 		tail.emitting=true
 		car.add_child(tail)
 		for child in car.find_children("*", "VisualInstance3D", true, false):
-			var vi := child as VisualInstance3D
-			vi.layers = road.DESERT_LAYER
-			if Mobile.on() and vi is GeometryInstance3D:
-				(vi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(child as VisualInstance3D).layers = road.DESERT_LAYER
 
 
 func _pass() -> void:
