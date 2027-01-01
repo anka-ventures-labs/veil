@@ -108,3 +108,18 @@ assert.ok(quick.equals(whole.subarray(500, 500 + MB)))
 assert.equal(asked, 0)
 assert.ok(phone.veilShelf.held <= phone.veilShelf.room)
 phone.veilShelf.clear()
+
+// Evicting a mounted volume frees its pieces from the LRU cache immediately,
+// and pinned PCK directories survive eviction of older unpinned pieces.
+const unlinked = []
+FS.unlink = p => { unlinked.push(p); delete files[p] }
+const ling = parts.slice(0, 4).map(([name, size]) => ['ling.' + name, size])
+await phone.veilShelf.fill(ling, () => {}, ling)
+phone.veilShelf.book(ling).veilMount(FS, '/tmp/veil-lingzhou.pck')
+const tmp = Buffer.alloc(64)
+files['/tmp/veil-lingzhou.pck'].stream_ops.read({}, tmp, 0, 16, 0)
+files['/tmp/veil-lingzhou.pck'].stream_ops.read({}, tmp, 0, 16, MB)
+const heldBefore = phone.veilShelf.held
+FS.unlink('/tmp/veil-lingzhou.pck')
+assert.equal(unlinked[0], '/tmp/veil-lingzhou.pck')
+assert.equal(phone.veilShelf.held, heldBefore - 2 * MB)
