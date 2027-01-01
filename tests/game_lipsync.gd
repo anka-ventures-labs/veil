@@ -109,7 +109,7 @@ func _start(id: String) -> Node:
 	if c.id != "": c.abort()
 	game.open("scene")
 	c.play(id)
-	var speech: Node = (c._prologue if c._prologue else c._call).speech
+	var speech: Node = (c._stage if c._stage else c._prologue if c._prologue else c._call).speech
 	speech.ear = _ear
 	return speech
 
@@ -142,7 +142,7 @@ func _through(id: String, rows: Dictionary) -> void:
 		frames += 1
 		if c.id != id: break
 		var s: Dictionary = c.book[id].shots[c._shot]
-		if s.has("voice") and not rows.has(s.voice): rows[s.voice] = {"tag": s.says[0][0], "seen": [], "words": [], "face": _shows(s.says[0][0]), "marks": game.story.read("performances")[s.voice][-1]}
+		if s.has("voice") and not rows.has(s.voice): rows[s.voice] = {"tag": s.says[0][0], "seen": [], "words": [], "face": _shows(s.says[0][0]), "marks": speech.book[s.voice][-1]}
 		var line: RefCounted = speech.now
 		for tag: String in c._cast:
 			if not _shows(tag): continue
