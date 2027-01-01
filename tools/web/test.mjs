@@ -641,6 +641,7 @@ frag_color.rgb += additive_light_color;
     bindFramebuffer() { bump('bfbo') }
     deleteFramebuffer() { bump('dfbo') }
     framebufferTexture2D() { bump('ft2d') }
+    texImage2D() { bump('ti2d') }
     checkFramebufferStatus() { bump('cfs'); return 0x8CD5 }
     enable() { bump('en') }
     disable() { bump('dis') }
@@ -674,8 +675,6 @@ frag_color.rgb += additive_light_color;
   assert.equal(calls.vad, 1)
   mgl.bindBuffer(0x8892, buf1); mgl.bindBuffer(0x8892, buf1)
   assert.equal(calls.bb, 1)
-  mgl.vertexAttribPointer(0, 3, 5126, false, 12, 0); mgl.vertexAttribPointer(0, 3, 5126, false, 12, 0)
-  assert.equal(calls.vap, 1)
   mgl.useProgram(prog1); mgl.useProgram(prog1)
   assert.equal(calls.up, 1)
   const loc = mgl.getUniformLocation(prog1, 'u')
@@ -691,6 +690,12 @@ frag_color.rgb += additive_light_color;
   assert.equal(mgl.getParameter(0x8CA6), fbo1)
   assert.equal(calls.gp || 0, 0)
   assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
+  assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
+  assert.equal(calls.cfs, 1)
+  // Unrelated texImage2D must NOT invalidate FBO completeness cache.
+  const tex2 = {}
+  mgl.bindTexture(0x0DE1, tex2)
+  mgl.texImage2D(0x0DE1, 0, 0x1908, 4, 4, 0, 0x1908, 0x1401, null)
   assert.equal(mgl.checkFramebufferStatus(0x8D40), 0x8CD5)
   assert.equal(calls.cfs, 1)
   // Attachment change invalidates FBO status cache.

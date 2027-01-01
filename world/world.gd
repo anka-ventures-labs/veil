@@ -225,7 +225,6 @@ func _things() -> void:
 	var items := _prop_list()
 	Props.keep(_prop_names(items))
 	dressing.build(items)
-	if OS.has_feature("web"): city.prepare_web(dressing, country)
 	Props.bind(field.bind)
 	Stock.bind(field.bind)
 
@@ -237,6 +236,7 @@ func _growth() -> void:
 	var stones_list: Array = plan.get("stones", [])
 	if stones_list.is_empty(): Rocks.clear_cache()
 	rocks.build(stones_list, country, field, site.land.rocks)
+	if OS.has_feature("web"): city.prepare_web(dressing, country, planting, rocks)
 
 
 func _far() -> void:

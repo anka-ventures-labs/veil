@@ -68,5 +68,18 @@ func set_adaptive(lod_mult: float, dist_mult: float) -> void:
 			mm.lod_bias = lod
 
 
+## Register stone cell batches with the Web occlusion mask on phones.
+func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			var mm := child as MultiMeshInstance3D
+			if mm.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: continue
+			if mm.multimesh == null or mm.multimesh.instance_count <= 0: continue
+			var box: AABB = mm.custom_aabb if mm.custom_aabb.has_volume() else mm.get_aabb()
+			if not box.has_volume(): continue
+			mm.set_meta("web_whole", true)
+			visuals.append(mm)
+
+
 static func clear_cache() -> void:
 	_read.clear()

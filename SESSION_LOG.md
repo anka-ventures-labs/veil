@@ -1,5 +1,29 @@
 # Session log
 
+## 2027-01-01 — Zero-allocation WebGL2 state cache, FBO-attachment tracking and tree/rock web occlusion (perf/phone-ladder, step 3b)
+
+First A/B benchmark of `perf/phone-ladder` against `de100d9` confirmed boot shader stall
+time fell from 5,666 ms to 88 ms (`getParamMs`: 5,559 -> 2 ms) and WebGL2 commands/frame
+dropped 42–60%, but caught two regressions in the initial WebGL2 wrapper: per-call array
+allocations in `vertexAttribPointer` caching and per-`texImage2D` `new WeakMap()` resets
+caused GC pauses under 4x CPU throttle and kept `checkFramebufferStatus` at 1.0/frame.
+Also found that `planting` (trees/plants) and `rocks` were never registered with
+`veilOcclusion` because `city.prepare_web()` ran before `_growth()`.
+
+- `tools/web/renderer.js`, `tools/web/test.mjs`: removed low-hit-rate `vertexAttribPointer`
+  caching, eliminated all per-call JS allocations (`Int8Array` cap table, fixed-arg wrappers,
+  reused `Map`/`Set`), and tracked FBO-attached textures/renderbuffers so unrelated
+  `texImage2D` calls no longer clear `fboStatus` (`checkFramebufferStatus` cached across
+  frames).
+- `world/world.gd`, `world/city.gd`, `world/planting.gd`, `world/rocks.gd`: move
+  `city.prepare_web()` after `_growth()` and register mobile visual tree/plant and stone
+  cell batches as whole-node (`web_whole`) occludees (+1.5 m wind margin), leaving
+  shadow-only tree batches unoccluded.
+- `game/pace.gd`: reset `goal` consistently (`60` at pin 0, `30` at pin >= 1) under
+  `window.veilPacePin`.
+
+Checked: `node tools/web/test.mjs`.
+
 ## 2027-01-01 — Shorten first-start shader compile on phones (perf/phone-ladder, step 3)
 
 Boot profiling showed 362 shader programs (724 shaders) and 1,444 serial

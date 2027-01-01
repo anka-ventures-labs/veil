@@ -94,6 +94,23 @@ func set_adaptive(shadow_mult: float, dist_mult: float) -> void:
 		mm.visibility_range_end = float(entry[1]) * plant_scale
 
 
+## Register visual tree and plant cell batches with the Web occlusion mask on phones.
+## Shadow-only batches stay unoccluded so behind-wall trees still cast sun shadows.
+func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children(): stack.append(c)
+		if not (n is MultiMeshInstance3D) or n == leaves: continue
+		var mm := n as MultiMeshInstance3D
+		if mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
+		if mm.multimesh == null or mm.multimesh.instance_count <= 0: continue
+		var box: AABB = mm.custom_aabb if mm.custom_aabb.has_volume() else mm.get_aabb()
+		if not box.has_volume(): continue
+		mm.set_meta("web_whole", true)
+		visuals.append(mm)
+
+
 ## The wood on the hill: [x, y, z, yaw, size, variant] by species. A body
 ## for each square of it holds its stems.
 func _wood(wood: Dictionary, crowns: PackedFloat32Array) -> void:

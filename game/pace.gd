@@ -151,7 +151,9 @@ func _publish_web() -> void:
 	var pin: Variant = win.veilPacePin
 	if typeof(pin) == TYPE_INT or typeof(pin) == TYPE_FLOAT:
 		var p := clampi(int(pin), 0, LADDER.size() - 1)
-		if level != p or detail != p:
+		var want_goal := 60 if p == 0 else 30
+		if level != p or detail != p or goal != want_goal:
+			goal = want_goal
 			_set_state(p, p, float(LADDER[p].scale))
 			_apply(true)
 	win.veilPace = status_text()

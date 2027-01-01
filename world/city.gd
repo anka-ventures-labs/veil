@@ -144,19 +144,24 @@ func _web_walls(boxes: Array, at: Transform3D, walls: PackedFloat32Array) -> voi
 			minf(h.x / side.x, h.z / side.z), c.y + h.y, minf(h.x / front.x, h.z / front.z)]))
 
 
-# The city, dressing and country share local coordinates and one visibility mask.
-func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
+# The city, dressing, planting, rocks and country share local coordinates and one visibility mask.
+func prepare_web(dressing: Node3D, country: Node3D = null, planting: Node3D = null, rocks: Node3D = null) -> void:
 	if _web_sections.is_empty(): return
 	var api := JavaScriptBridge.get_interface("veilOcclusion")
 	if not api: return
 	dressing.add_static_batches(_web_visuals)
+	if Mobile.on():
+		if planting != null and planting.has_method("add_static_batches"):
+			planting.add_static_batches(_web_visuals)
+		if rocks != null and rocks.has_method("add_static_batches"):
+			rocks.add_static_batches(_web_visuals)
 	_terrain_start = _web_visuals.size()
 	if country != null and country.has_method("add_static_batches"):
 		country.add_static_batches(_web_visuals)
 	var bounds := PackedFloat32Array()
 	for id in _web_visuals.size():
 		var node := _web_visuals[id]
-		if node is MultiMeshInstance3D and node.multimesh.instance_count > 1:
+		if node is MultiMeshInstance3D and node.multimesh.instance_count > 1 and not node.has_meta("web_whole"):
 			# The shadow duplicate keeps the complete original batch. Its
 			# colour sibling only submits the instances the camera can see.
 			var source: MultiMesh = node.multimesh
@@ -175,7 +180,9 @@ func prepare_web(dressing: Node3D, country: Node3D = null) -> void:
 				var at := node.transform * source.get_instance_transform(i)
 				_web_bound(bounds, id, i, at * source.mesh.get_aabb())
 		else:
-			_web_bound(bounds, id, -1, node.transform * (node.custom_aabb if node.custom_aabb.has_volume() else node.get_aabb()))
+			var raw: AABB = node.transform * (node.custom_aabb if node.custom_aabb.has_volume() else node.get_aabb())
+			if node.has_meta("web_whole"): raw = raw.grow(1.5)
+			_web_bound(bounds, id, -1, raw)
 	_web_blocks = api.create(JSON.stringify([_web_sections, bounds]))
 	_web_sections.clear()
 	RenderingServer.frame_pre_draw.connect(_cull_web)
