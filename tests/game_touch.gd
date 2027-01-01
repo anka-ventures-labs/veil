@@ -42,9 +42,14 @@ func play() -> void:
 	check(is_equal_approx(Settings.mobile_scale(Vector2i(2560, 1440)), .5625), "Dense panel 3D pixel budget")
 	game.open("practice")
 	panel._layout()
-	touch_tap("_right")
-	check(game.ui.page.at == 1, "Navigate to Duel")
-	touch_tap("_ok")
+	game.ui.page.size = Vector2(1758, 810)
+	panel.size = Vector2(1758, 810)
+	panel._resize()
+	panel._layout()
+	await _draw_page()
+	var duel: Vector2 = game.ui.page.position + game.ui.page._boxes[1].get_center()
+	finger(0, duel)
+	finger(0, duel, false)
 	check(game.sparring and game._duel, "Enter Duel from practice")
 	await seconds(.12)
 	for resolution in [Vector2(1440,810),Vector2(1872,810),Vector2(1440,1080)]:
@@ -114,6 +119,7 @@ func play() -> void:
 	check(game.ui.book.leaf == 1, "Practice map turns to journal")
 	touch_tap("_back")
 	game.to_title()
+	await _fingertips()
 	await fresh()
 	panel._process(.01)
 	_tap_use()
@@ -461,3 +467,36 @@ func _rapid_tabs() -> void:
 	fingers.free()
 	canvas.reparent(game)
 	screen.free()
+
+
+func _draw_page() -> void:
+	game.ui.page._dirty = true
+	game.ui.page.queue_redraw()
+	for i in 3: await process_frame
+
+
+## Every list a thumb may meet outside the book: rows of a fingertip, all on the
+## screen, and nothing laid over them.
+func _fingertips() -> void:
+	for screen: Array in [[Vector2(1758, 810), 2.015, 125.], [Vector2(1440, 810), 2.16, 0.], [Vector2(1440, 992), 1.19, 0.]]:
+		for page: String in ["title", "practice", "forms", "settings", "controls", "level", "slots", "credits"]:
+			game.open(page)
+			panel.size = screen[0]
+			panel._resize()
+			panel._safe.x = maxf(panel._safe.x, screen[2])
+			Keys.notch = screen[2]
+			panel._last = -1
+			panel._layout()
+			game.ui.page.size = screen[0]
+			await _draw_page()
+			var small := ""
+			var boxes: Array = game.ui.page._boxes
+			for row: Rect2 in boxes:
+				if row.size.y < 40. * screen[1]: small = "a row is %d high" % row.size.y
+				if not Rect2(Vector2.ZERO, screen[0]).encloses(row): small = "a row is off the screen"
+				for id: String in panel.boxes:
+					if (panel.boxes[id] as Rect2).intersects(row): small = id + " lies over a row"
+				for other: Rect2 in boxes:
+					if other != row and other.intersects(row): small = "two rows overlap"
+			check(not boxes.is_empty() and small == "", "Fingertip rows on %s at %s" % [page, screen[0]], small)
+	Keys.notch = 0.

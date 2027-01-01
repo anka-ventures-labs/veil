@@ -64,6 +64,18 @@ func _begin() -> void:
 	game.player.scoped = true
 	await seconds(.5)
 	await capture("scope")
+	game.player.scoped = false
+	for page: String in ["level", "trade", "food", "wait", "slots"]:
+		game.open(page)
+		await capture(page)
+	game.to_title()
+	for page: String in ["title", "practice", "forms", "settings", "controls", "credits"]:
+		game.open(page)
+		await capture("title_" + page)
+	game.practice("duel")
+	await seconds(.3)
+	game.open("pause")
+	await capture("practice_pause")
 	screen.queue_free()
 	for i in 4: await process_frame
 	quit()

@@ -249,14 +249,17 @@ func _layout() -> void:
 		if _page == "scene":
 			_button("_skip", Vector2(right, 59.), 1.24)
 			return
+		# Rows are as big as a fingertip. Only what has no rows to tap, a sheet
+		# or a book without its tabs, is turned with buttons.
+		if _page == "title": return
 		_button("_back", Vector2(_safe.x + 56., bottom), 1.2)
+		if game.ui.current() == game.ui.page and not _page in ["read", "epilogue", "tale"]: return
 		_button("_ok", Vector2(right, bottom))
 		_button("_down", Vector2(right, bottom - _span))
 		_button("_up", Vector2(right, bottom - 2. * _span))
-		if _page in ["settings", "sound", "map", "practice", "bag", "craft", "clothes", "forms"]:
+		if _page in ["map", "bag", "craft", "clothes"]:
 			_button("_left", Vector2(right, bottom - 4. * _span))
 			_button("_right", Vector2(right, bottom - 3. * _span))
-		if _page in ["map", "bag", "craft", "clothes"]:
 			_button("_prev", Vector2(_safe.x + 56., bottom - 2. * _span), 1.2)
 			_button("_next", Vector2(_safe.x + 56., bottom - _span), 1.2)
 		if _page == "map" and game.travel.anywhere(): _button("_travel", Vector2(_safe.x + 56., bottom - 3. * _span), 1.2)

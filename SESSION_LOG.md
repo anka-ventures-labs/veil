@@ -32,6 +32,13 @@ they change, apart from the sticks. Its wording was taken over.
 Not done: the offers themselves still reach some ladders and horses through a
 wall, as they always did for the Use button. A tap now asks for a clear way.
 
+Played in a phone-sized Chrome with two simulated fingers. That showed rows of
+half a fingertip on the title, in practice and in the shops, and the side buttons
+over some of them. Now every list has rows of at least 40 points, the title and
+the practice rooms stand in columns, and only Back remains beside a list
+(`tests/game_touch.gd`, `_fingertips`). `cast32/build.py --stage` takes a cast
+of only the squad.
+
 Layout checked for seven screens from iPhone SE to iPad Pro. Pictures:
 `tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
 browser cannot vibrate, so that setting is hidden there.
