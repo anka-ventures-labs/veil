@@ -308,3 +308,4 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 		var hold := p.global_position + f * (Vector3(.04, .68, -.40) if beat == "glare" else Vector3(.05, 1.02, -.36))
 		_bowl.global_transform = Transform3D(f * Basis(Vector3.BACK, .10) * Basis(Vector3.RIGHT, .22 if beat != "burn" else .1), hold)
 		contact["me_bowl"] = _hold(p, "R", f, memo(tag))
+		if beat == "glare": contact["me_bowl_l"] = _hold(p, "L", f, memo("me_left"))
