@@ -15,6 +15,10 @@ var chart := Rect2(40, 62, 248, 168)
 var _prompt_top := 0.
 var _scale_seen := -1.
 var _touch_seen := false
+## How far the touch buttons reach in from the right edge, from ui/touch.gd.
+var _thumbs := 0.
+## Where the prompts stand now, so that a finger can press them: [Rect2, action].
+var prompts: Array = []
 const POINTS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 const GOODS := ["coin", "timber", "salvage", "medicine"]
 ## Lessons that belong in a fight. Any other waits until it is over.
@@ -117,7 +121,7 @@ func _layout() -> void:
 	_rh_cache.clear()
 	_obj_cache_key = ""
 	var span := (Vector2(248, 168) * _scale_seen).round()
-	var inset := clampf((size.x - 1440.) * .2, 40., 112.) if Controls.touch else 40.
+	var inset := Controls.side(size.x, 40.) if Controls.touch else 40.
 	var bottom := size.y - 26. - span.y if Controls.touch else 66.
 	chart = Rect2(Vector2(inset, bottom), span)
 	_chart.position = Vector2(inset, size.y - bottom - span.y)
@@ -469,9 +473,9 @@ func beside(p: Vector2, room := 46.0) -> Vector2:
 	if Controls.touch:
 		# Off-screen witnesses carry a two-line label below the pointer.
 		# Keep the entire callout on the inside of the thumb controls.
-		var safe := clampf((size.x - 1440.) * .2, 20., 112.)
+		var safe := Controls.side(size.x, 20.)
 		if p.y > size.y - 500.:
-			p.x = clampf(p.x, safe + 370., size.x - safe - 480.)
+			p.x = clampf(p.x, safe + 370., size.x - safe - maxf(480., _thumbs))
 	for r: Rect2 in boxes:
 		if r.grow(room).has_point(p): p.x = r.end.x + room if r.get_center().x < size.x * 0.5 else r.position.x - room
 	# A marker, its arrow, and the words over or under it.
@@ -566,15 +570,21 @@ func _grown(wide: float) -> float:
 	return maxf(wide * lerpf(1.0, scale_text(), 0.35), 468. if Controls.touch else 0.)
 
 
+## How far from the sides things stand. Past the notch of a phone.
+func _rim() -> float:
+	return Controls.side(size.x, 40.) if Controls.touch else 40.
+
+
 ## How wide a thing in the middle may be and still stand clear of the tracker.
 func _aisle() -> float:
-	return size.x - 2.0 * (40.0 + _grown(336.0) + 16.0)
+	return size.x - 2.0 * (_rim() + _grown(336.0) + 16.0)
 
 
 ## Keep the street visible in the endurance round. A circle means a
 ## counter, a diamond means a dodge. Neither depends on colour alone.
 func _pressure_round() -> void:
 	var f: Node = game.fight
+	var rim := _rim()
 	var remaining: int = game.round_left()
 	var skip_tells: bool = f._finisher and f.safe()
 	if not skip_tells:
@@ -583,19 +593,19 @@ func _pressure_round() -> void:
 		for g: Node3D in game.brawls.fighters:
 			_pressure_tell(f, g)
 	fade(Rect2(0, 0, size.x, 122), Color(INK, 0.66), Color(INK, 0.0), false)
-	txt(Vector2(40, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
-	txt(Vector2(53 + width("%02d" % f.flow, 42, SERIF), 58), "COMBO", 15, GOLD, BOLD, 0, true)
+	txt(Vector2(rim, 63), "%02d" % f.flow, 42, PAPER, SERIF, 0, true)
+	txt(Vector2(rim + 13 + width("%02d" % f.flow, 42, SERIF), 58), "COMBO", 15, GOLD, BOLD, 0, true)
 	var count := "%02d" % (game.ring.beaten if game.ring else remaining)
 	var label := "ENDLESS   ·   BEATEN" if game.ring else ("PARTNER" if game._duel else ("BRAWLERS" if game._pub else "GUARDS"))
-	txt(Vector2(size.x - 40, 63), count, 42, PAPER, SERIF, 2, true)
-	txt(Vector2(size.x - 53 - width(count, 42, SERIF), 58), label, 15, PAPER, BOLD, 2, true)
+	txt(Vector2(size.x - rim, 63), count, 42, PAPER, SERIF, 2, true)
+	txt(Vector2(size.x - rim - 13 - width(count, 42, SERIF), 58), label, 15, PAPER, BOLD, 2, true)
 	for i in f.FULL:
-		draw_rect(Rect2(41 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
+		draw_rect(Rect2(rim + 1 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
 	fade(Rect2(0, size.y - 114, size.x, 114), Color(INK, 0.0), Color(INK, 0.57), false)
 	var health: float = game.state.health / game.state.full()
-	draw_rect(Rect2(40, size.y - 44, 124, 5), Color(INK, 0.52))
-	draw_rect(Rect2(40, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
-	draw_rect(Rect2(40, size.y - 36, 124 * game.player.stamina, 3), PAPER)
+	draw_rect(Rect2(rim, size.y - 44, 124, 5), Color(INK, 0.52))
+	draw_rect(Rect2(rim, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
+	draw_rect(Rect2(rim, size.y - 36, 124 * game.player.stamina, 3), PAPER)
 	_harm(size * 0.5)
 	if game.wheel_up:
 		_wheel(size * 0.5)
@@ -619,7 +629,7 @@ func _pressure_round() -> void:
 		# can change this label, including when the next action is queued.
 		if f.flow > 0 and Book.TITLES.has(f.landed_form):
 			var alpha := 1.0 - smoothstep(.71, 1.2, game.state.elapsed - f.hit_at)
-			txt(Vector2(41, 88 + pt(18)), Book.TITLES[f.landed_form], 18, Color(PAPER, alpha), BOLD, 0, true)
+			txt(Vector2(rim + 1, 88 + pt(18)), Book.TITLES[f.landed_form], 18, Color(PAPER, alpha), BOLD, 0, true)
 	if not _defence_prompt() and remaining > 0:
 		if f.clinched():
 			_throw_hint()
@@ -953,6 +963,7 @@ func _draw() -> void:
 	_touch("clothes", state.worn)
 	var glass: bool = game.rifle.glass() > 0.5
 	if glass:
+		if Controls.touch: _slot = 132.
 		_scope(mid)
 		_tracked(size.y * 0.43)
 		_aimed(size.y * 0.44)
@@ -1274,7 +1285,7 @@ func _things(state: RefCounted, p: Node3D) -> void:
 		title = _WHEEL_NAMES.get(game.throwing.kind, game.throwing.kind)
 		count = "× %d" % state.bag.get(game.throwing.kind, 0)
 	elif p.knife: label = Controls.hint("throw") + "   Throw"
-	var right := size.x - (clampf((size.x - 1440.) * .20, 20., 112.) + 410. if Controls.touch else 40.)
+	var right := size.x - (Controls.side(size.x, 20.) + (_thumbs if _thumbs > 0. else 410.) if Controls.touch else 40.)
 	var wide := maxf(width(title, 17, BOLD) + width(count, 22, BOLD) + 64., width(label, 15, BOLD) + 34.)
 	var r := Rect2(right - wide, size.y - 82, wide, 54)
 	_corner = wide + 28
@@ -1289,6 +1300,7 @@ func _things(state: RefCounted, p: Node3D) -> void:
 
 
 func _prompts(mid: Vector2, p: Node3D) -> void:
+	prompts.clear()
 	if p.gone or game.yard.live() or game.fight.snatch.ready(game.fight) or game.fight.snatch.recovering(): return
 	var rows: Array = []
 	var reach: Node = game.reach
@@ -1333,6 +1345,9 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		# This is what the mission waits for.
 		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)
 		keycap(Vector2(mid.x - w * 0.5, y), row[0], row[1])
+		if Controls.touch:
+			for action: String in ["use", "takedown", "heal", "horse", "jump"]:
+				if row[0] == Controls.hint(action) or row[0] == "Hold " + Controls.hint(action): prompts.append([Rect2(mid.x - w * .5 - 20., y - 12., w + 42., pt(14) + 36.), action if row[0] == Controls.hint(action) else "_hold"])
 		_prompt_top = y - 12.
 		y -= pt(14) + 28
 
@@ -1409,13 +1424,13 @@ func _objective() -> void:
 	_was.heat = heat
 	var y := 40.0
 	var wide := _grown(336.0)
-	y += Trouble.stars(self, game, Vector2(size.x - 40 - wide, y), wide, _time, clampf((float(_until.get("heat", -9.0)) + 0.5 - _time) / 0.5, 0.0, 1.0))
+	y += Trouble.stars(self, game, Vector2(size.x - _rim() - wide, y), wide, _time, clampf((float(_until.get("heat", -9.0)) + 0.5 - _time) / 0.5, 0.0, 1.0))
 	if not game.settings.of("tracker"): return
 	var row: Dictionary = game.missions.followed()
 	var pinned: bool = game.state.tracked != ""
 	if row.is_empty() and not pinned: return
 	var fresh := clampf((float(_until.get("objective", -99.0)) + 6.0 - _time) / 1.5, 0.0, 1.0)
-	var x := size.x - 40 - wide
+	var x := size.x - _rim() - wide
 	var foe := ActCard.boss(game) if not game.player.armed else null
 	var row_id: String = row.id if not row.is_empty() else ""
 	var step: Dictionary = game.missions.now(row_id) if row_id != "" else {}
@@ -1955,15 +1970,19 @@ func _scope(mid: Vector2) -> void:
 	var r := size.y * 0.465
 	var p: Node3D = game.player
 	var rifle: Node3D = game.rifle
-	var x := mid.x + r * 0.44
-	txt(Vector2(x, mid.y + r * 0.56), "%d×" % roundi(rifle.power()), 16, PAPER, BOLD, 0, true)
-	txt(Vector2(x, mid.y + r * 0.56 + 24), "zero " + rifle.zero_text(), 14, GOLD, BOLD, 0, true)
+	# The look stick of a touch screen lies where a mouse leaves room.
+	var side := 2 if Controls.touch else 0
+	var x := mid.x + r * (-0.36 if Controls.touch else 0.44)
+	var row := pt(14) + 5. if Controls.touch else 23.
+	var y := mid.y + r * 0.56 - (row - 23.)
+	txt(Vector2(x, y), "%d×" % roundi(rifle.power()), 16, PAPER, BOLD, side, true)
+	txt(Vector2(x, y + row + 1.), "zero " + rifle.zero_text(), 14, GOLD, BOLD, side, true)
 	if game.state.difficulty != "ghost" and game.view.aim:
 		var far: float = game.view.global_position.distance_to(game.view.aim.position)
-		txt(Vector2(x, mid.y + r * 0.56 + 46), "about %d m" % (roundi(far / 10.0) * 10), 14, PAPER, BOLD, 0, true)
+		txt(Vector2(x, y + row * 2.), "about %d m" % (roundi(far / 10.0) * 10), 14, PAPER, BOLD, side, true)
 	# Breath, as a line that runs out.
 	draw_arc(mid, r - 34, PI * 0.5 - 0.5 * p.breath, PI * 0.5 + 0.5 * p.breath, 40, Color(JADE if p.breath > 0.35 else RED, 0.8), 3, true)
-	var hint := "%s  hold breath" % Controls.hint("run")
+	var hint := "Hold Breath to steady your aim" if Controls.touch and not Controls.pad else "%s  hold breath" % Controls.hint("run")
 	if rifle.gun.doing == "bolt": hint = "working the bolt"
 	elif rifle.gun.chamber == 2: hint = "let go to work the bolt"
 	elif p.holding_breath: hint = ""

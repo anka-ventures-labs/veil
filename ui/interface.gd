@@ -135,6 +135,7 @@ func show_page(to: String, was: String) -> void:
 		else: tab = DEST.find(to)
 		if tab >= 0: last = tab
 		if to in ["bag", "craft", "controls"]: game.lessons.did("help" if to == "controls" else to)
+	settle()
 	# The map is opaque across the entire viewport. Skip drawing the paused
 	# city underneath it, restoring only a view we disabled ourselves.
 	if tab == 0 and not get_viewport().disable_3d:
@@ -168,6 +169,21 @@ func show_page(to: String, was: String) -> void:
 			book.at = clampi(_selection.get(tab, 0), 0, book._count() - 1)
 	elif not show_hud and not show_bag: page.open(to, was)
 	if tab >= 0: header_layout(current().hub_frame())
+
+
+## The menus stand beside the notch of a phone, on ground of their own colour.
+func settle() -> void:
+	var rim := maxf(0., Controls.notch) if Controls.touch and tab >= 0 else 0.
+	for part: Control in [book, bag, page, roads]:
+		if part.offset_left == rim: continue
+		part.offset_left = rim
+		part.offset_right = -rim
+	if tab >= 0: header_layout(current().hub_frame())
+	queue_redraw()
+
+
+func _draw() -> void:
+	if Controls.touch and tab >= 0 and Controls.notch > 0.: draw_rect(Rect2(Vector2.ZERO, size), Color("101d23"))
 
 
 func struck(from: Vector3) -> void:

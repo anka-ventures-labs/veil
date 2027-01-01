@@ -185,6 +185,31 @@ func look() -> void:
 			use = o
 
 
+## The thing within reach that a finger on the picture means, or nothing. `near`
+## is how far beside it, in canvas units, still counts.
+func under(at: Vector2, near := 95.0) -> Dictionary:
+	var p: Node3D = game.player
+	if p.gone or p.scoped or p.carrying or p.doing != "" or grab.on() or game.riding.mounted() or game.ford.courtyard(): return {}
+	if not game.chests.borne.is_empty(): return {}
+	var fights: bool = game.fight.on()
+	var mid: Vector3 = p.global_position + Vector3(0, 0.6, 0)
+	var best := near
+	var found := {}
+	for o in _offers():
+		if fights and not o.get("away", _is_away_label(o.label)): continue
+		if o.at.distance_to(mid) * float(o.get("weight", 1.0)) >= NEAR or game.view.is_position_behind(o.at): continue
+		var d: float = game.view.unproject_position(o.at).distance_to(at)
+		# Somebody is touched on the body as well as on the head.
+		if o.has("who") and is_instance_valid(o.who):
+			var a: Vector2 = game.view.unproject_position(o.who.global_position)
+			var b: Vector2 = game.view.unproject_position(o.who.global_position + Vector3.UP * 1.7)
+			d = minf(d, Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at))
+		if d < best:
+			best = d
+			found = o
+	return found
+
+
 ## Is this what the followed mission waits for?
 func wanted(o: Dictionary) -> bool:
 	if o.is_empty() or not o.has("label"): return false

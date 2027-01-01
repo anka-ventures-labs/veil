@@ -1,5 +1,30 @@
 # Session log
 
+## 2027-01-01 — Touch controls for phones and tablets
+
+Branch `feat/phone-controls`. The owner asked whether the game plays well on a
+phone, and that it should on iPhone and Android alike. Four ideas come from the
+Mirasa tours: a stick for looking, tapping a thing to use it, sharpness that
+follows the speed of the phone, and sound with the ringer off on an iPhone.
+
+- `ui/touch.gd`: round buttons with pictures (`ui/touch_icons.gd`) about the right
+  thumb, one large one for Strike or Fire. A finger that holds a button and moves
+  turns the view, so one thumb aims and fires. Second Fire button at the left with
+  a gun, look stick, and a move stick that comes to the thumb. Aim help slows the
+  view across an enemy and moves the sights to one close by. Buttons can be moved,
+  sized and made transparent in Settings. Sizes follow the points of the screen,
+  so a tablet does not get larger reaches than a phone.
+- `game/player/reach.gd`'s `under`: a short tap on a thing in reach does what Use would.
+- `game/pace.gd`: lowers only the 3D picture, in steps, where it is slow, gives a
+  step back when fewer pixels do not help, and rises where there is room.
+- `tools/web/shell.html`: tells the game about the notch, plays with the iPhone's
+  ringer off, hides Android's bars and holds the picture sideways.
+- Menus, tracker and scope text stand clear of the notch and the buttons.
+
+Checks: `touch` 109/0. Layout checked for seven screens from iPhone SE to iPad
+Pro. Pictures: `tests/touch_views.gd`. **Not yet played on a phone.** An iPhone's
+browser cannot vibrate, so that setting is hidden there.
+
 ## 2027-01-01 — What of the speed work went back to Atum World (docs/give-back-speed)
 
 - Atum World pull request 142 holds it. An independent review there (Neon) found

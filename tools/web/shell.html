@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Veil">
 <title>Veil of the Mandate V25 Freeflow</title>
 <link rel="preload" as="fetch" href="index.wasm" crossorigin>
 <style>
@@ -19,6 +23,7 @@ progress::-moz-progress-bar { background:#dfb876 }
   progress:indeterminate { background:#dfb876; animation:pulse 1.2s ease-in-out infinite alternate }
   @keyframes pulse { to { opacity:.28 } }
 }
+#edges { position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
 #status { min-height:1.5em; max-width:min(34em,90vw); color:#c5c1b7; overflow-wrap:anywhere }
 button { padding: .6em 1.6em; font:inherit; border:none; background:#dfb876; color:#101718; cursor:pointer }
 </style>
@@ -26,6 +31,7 @@ $GODOT_HEAD_INCLUDE
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
+<div id="edges"></div>
 <div id="sound" role="status" hidden>Click or press a key for sound</div>
 <main id="wait">
   <h1>Veil of the Mandate</h1>
@@ -37,6 +43,22 @@ $GODOT_HEAD_INCLUDE
 // Coarse primary pointer avoids replacing the mouse on touch-capable laptops.
 window.veilMobile = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
 if (window.veilMobile) document.getElementById('sound').textContent = 'Tap for sound'
+// Notch, rounded corners and the bar along the bottom, then the page, in CSS pixels.
+window.veilScreen = () => {
+  const s = getComputedStyle(document.getElementById('edges'))
+  return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat).concat(innerWidth, innerHeight).join()
+}
+window.veilCanShake = typeof navigator.vibrate === 'function'
+// Without this an iPhone mutes the game together with the ringer.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (error) { console.warn('Audio session:', error) }
+// Android can hide its bars and hold the picture sideways. An iPhone does that
+// only for a page on the Home Screen, so there nothing happens here.
+if (window.veilMobile && document.documentElement?.requestFullscreen)
+  addEventListener('touchend', () => {
+    if (document.fullscreenElement || matchMedia('(display-mode: standalone)').matches) return
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation?.lock?.('landscape')).catch(() => {})
+  }, { capture: true })
 </script>
 <script src="occlusion.js"></script>
 <script src="renderer.js"></script>

@@ -19,7 +19,12 @@ var values := {
 	"Master": 0.9, "World": 1.0, "Voices": 1.0, "Interface": 0.8, "subtitles": true, "text": 1.0,
 	"hold_aim": true, "hold_crouch": false, "hold_run": true, "shake": 1.0,
 	"lessons": true, "strip": true, "minimap": true, "tracker": true, "trail": true, "beacon": true, "blood": true, "slow": true, "fight_light": true, "shockwave": true, "closeup": true, "fight_view": true,
+	# Touch screens only. `touch_places` holds the buttons that were moved.
+	"auto_scale": true, "touch_size": 1.0, "touch_clear": 0.0, "look_stick": true, "tap_use": true, "aim_help": true, "buzz": true, "touch_places": {},
 }
+## What game/pace.gd found this phone can draw, never written to the file.
+var _pace := 1.0
+var _full := 1.0
 
 
 func of(key: String) -> Variant:
@@ -76,7 +81,8 @@ func apply(view: Viewport, world: Node) -> void:
 	# the 3D buffer, with the same MSAA, texture detail and character rigs.
 	if view is Window and preload("res://game/controls.gd").touch: fine = minf(fine, mobile_scale(view.size))
 	var tier_scale: float = [0.75, 0.85, 0.92, 1.0][tier]
-	view.scaling_3d_scale = clampf(values.scale * fine * tier_scale, 0.5, 1.0)
+	_full = clampf(values.scale * fine * tier_scale, 0.5, 1.0)
+	view.scaling_3d_scale = _full * (_pace if values.auto_scale else 1.0)
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if compatibility or view.scaling_3d_scale > 0.99 else (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if metal else Viewport.SCALING_3D_MODE_FSR)
 	# Compatibility, and so the Web, has no screen-space AA. Without MSAA there
 	# would be none at all, and roof tiles and lattice shimmer.
@@ -96,6 +102,12 @@ func apply(view: Viewport, world: Node) -> void:
 	if OS.has_feature("web"): return
 	var want := Window.MODE_FULLSCREEN if values.fullscreen else Window.MODE_WINDOWED
 	if view is Window and view.mode != want: view.mode = want
+
+
+## Only the size of the 3D picture, without touching shadows or the window.
+func pace(view: Viewport, share: float) -> void:
+	_pace = share
+	view.scaling_3d_scale = _full * share
 
 
 static func mobile_scale(pixels: Vector2i) -> float:

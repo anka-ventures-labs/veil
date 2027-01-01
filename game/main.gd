@@ -153,6 +153,9 @@ var looting: Node3D
 var _wheel_pick := {}
 ## The key for using things is down: {tap, long, time}.
 var _using := {}
+## The buttons on a touch screen, and what keeps its picture smooth. Null elsewhere.
+var fingers: Control
+var pace: Node
 var _last_company := Vector3.INF
 var _blending := 0.0
 ## Seconds until the knife goes away, or -1, and what the hands held before it.
@@ -296,6 +299,10 @@ func _ready() -> void:
 		var touch := preload("res://ui/touch.gd").new()
 		touch.game = self
 		canvas.add_child(touch)
+		fingers = touch
+		pace = preload("res://game/pace.gd").new()
+		pace.game = self
+		add_child(pace)
 	if not testing and not OS.has_feature("web"): Settings.Dense.fit(get_window(), Vector2i(1280, 720))
 	settings.apply(get_viewport(), world)
 	if Travel.asked() and not testing:
@@ -451,6 +458,7 @@ func raise_world(id: String, told := Callable()) -> void:
 	if not greybox and not site.ground.is_empty(): ways.lay_out(load(site.navigation[0]))
 	_country = world.get("country")
 	if ui: settings.apply(get_viewport(), world)
+	if pace: pace.arrived()
 
 
 ## Started before Godot has imported everything, the game would show an empty
