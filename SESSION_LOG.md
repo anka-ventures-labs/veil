@@ -13,6 +13,9 @@ conditions are as they were. Every time in a shot with a line is tied to its wor
   ones): Tian lays Kou's order against a seed sack, the drawn stitches over the sewn ones; at the end
   he puts it away in the coat that was his son's. With Kou alive the broken jar lies there; with Kou
   dead Lan comes home with her lantern.
+- `end_thunder_road` (`end_thunder_road.gd`): dawn at the gate. Zhou ties the food into a cloth, her hand
+  stays on the sleeve, Danny's board is seen when Lan names it, Eli bows, and the women stay in the
+  lantern's light as the two men go.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
