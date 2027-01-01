@@ -23,6 +23,8 @@
   afternoon (15.9): the sun is on the south wall then, and the guard says "by sundown".
 - A name card comes up over anybody who is in the picture, also if he is hidden behind somebody: Yan
   stands behind the camera in `end_act_4` until her own shot.
+- The papers sound as paper and the clothes as cloth, each with its level: "cloth" without one was a
+  spoken line of the opening.
 - For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
   plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
   `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
