@@ -73,10 +73,8 @@ func _handset() -> void:
 
 ## Two headlamps in the haze over the field, and what they do to the air about them.
 func _truck() -> void:
-	var ahead: Vector3 = (unit._frame.basis * Vector3(-.84, 0, -.54)).normalized()
 	_lights = Node3D.new()
 	add_child(_lights)
-	_lights.global_transform = Transform3D(Basis(Vector3.UP.cross(ahead), Vector3.UP, ahead), unit._on_ground([THERE.x, THERE.z]) + Vector3.UP * 1.12)
 	var dot := GradientTexture2D.new()
 	dot.width = 96
 	dot.height = 96
@@ -122,6 +120,10 @@ func _led(tint: String) -> MeshInstance3D:
 func cut(shot: Dictionary) -> void:
 	speech.cut(shot, not _shot.is_empty() and _last >= float(_shot.time) - .05)
 	_shot = shot
+	# Stood anew at each cut: the far field may not have its ground yet when the scene begins.
+	if _lights and shot.has("lights"):
+		var ahead: Vector3 = (unit._frame.basis * Vector3(-.84, 0, -.54)).normalized()
+		_lights.global_transform = Transform3D(Basis(Vector3.UP.cross(ahead), Vector3.UP, ahead), unit._on_ground([THERE.x, THERE.z]) + Vector3.UP * 1.12)
 
 
 ## Dolan is on the air: a narrow band and the hiss of it. Tang stands in the open.

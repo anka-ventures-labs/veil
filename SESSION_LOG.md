@@ -20,8 +20,11 @@ Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
   at a point close by in the same direction. An arm reaches about half a metre from the stool; what is to be handed
   over has to stand nearer, or the giver has to move up.
 - Wide sleeves hang into whatever is held; `Bowl.turn_back` in `staged/bowl.gd` turns them back from the wrist.
-- `endings` found six shots with Tang before Vega, a lens too close to Zhou and `end_supper` over its 60 s; all
-  three were put right in the rows. `glyphs`: 5 held. Pictures of every shot were looked at.
+- `endings` found six shots with Tang before Vega, `end_supper` over its 60 s and a close-up with the lens .56 m from
+  the egg (it measures at the start of a shot, so a cut at 0 counts, not `cam`); all were put right in the rows.
+  `glyphs`: 5 held. Pictures of every shot were looked at.
+- The headlamps of `five_seconds` are stood on the ground at each cut, not once at the start, and "I can see you."
+  looks at a near point: a far one inside a hill drew the lens in until they were out of the picture.
 
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
