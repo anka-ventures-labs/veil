@@ -19,6 +19,7 @@ practice, and after "Rotate to landscape" the game seemed not to start.
 - Lessons can hold other words for a touch screen (`thumbs`).
 
 Checked: `tests/check.sh touch hub practice saves guide places`, `tools/web/test.mjs`.
+`docs/WEB.md` now describes the one loading screen and the 2,048 MB limit.
 
 ## 2027-01-01 — One loading screen, and room under the iPhone's limit (fix/phone-memory)
 

@@ -212,18 +212,27 @@ and repeat for `desktop/`.
 
 #### Memory on a phone
 
-An iPhone closes a page that grows too large and says "Can't open this page".
-Three things keep it small where `veilMobile` is set or `VEIL_WEB_MOBILE=1`:
+iOS ends a page at 2,048 MB and the browser says "Can't open this page". The limit
+counts **graphics memory too**, because iOS books the graphics process's share to the
+page. So add both processes of a simulator before comparing. The phone's own reports
+(`JetsamEvent-*.ips`, Settings > Privacy > Analytics Data) name the limit and the size.
+These things keep the page small where `veilMobile` is set or `VEIL_WEB_MOBILE=1`:
 
 - `shelf.js` fetches every 1 MiB piece once, lets the browser's HTTP cache keep it
   on the disk, and mounts each pack as a file that is read from there. Godot reads
   synchronously on the main thread, so the shelf uses a synchronous request. 40 MiB
   of pieces stay open (`window.veilShelf` counts reads and the slowest). If the
   browser has dropped a piece it comes from the server again, so a phone needs its
-  connection while it plays. Cache Storage is not used there.
+  connection while it plays. Cache Storage is not used there. The city's own pack
+  waits in memory while the game starts and leaves it piece by piece with its use.
 - `lighten.mjs` cuts the largest steps off ETC2 and ASTC textures while packing.
   `verify-volumes.mjs` compares bytes and so only suits the desktop pack.
 - `shell.html` reports at most two device pixels to a point.
+- `thin.gd` runs on the imported copy before the export. It packs the building
+  shapes and drops their second copy for shadows: Stone Ford 305 to 154 MB, with the
+  same points and triangles.
+- `lighter.py` halves the boulders' loose pictures, which are unpacked at the start:
+  53 to 13 MB.
 
 | iPhone 16 Pro simulator, iOS 27, WKWebView | Before | After |
 | --- | ---: | ---: |
@@ -234,7 +243,8 @@ Three things keep it small where `veilMobile` is set or `VEIL_WEB_MOBILE=1`:
 
 The first column was stopped while it still compiled shaders, so its graphics
 figure is from an earlier moment and the two do not compare. About 480 MB of what
-remains there are meshes. The simulator compiles shaders far slower than a phone
+remained there were meshes, which `thin.gd` came after. An iPhone 16 Pro reached the
+title with the build of the last column and lost the page after two minutes of play. The simulator compiles shaders far slower than a phone
 and enforces no memory limit: only the phone itself can settle that.
 
 The packer splits each volume at 16 MiB, writes the
@@ -257,10 +267,13 @@ The packer makes the 4.7.2 JavaScript progress wrapper return its read promise
 so failed streams reach the engine's retry logic and eventually the shell's
 Retry button. If the template changes, check this patch before repacking.
 The shell uses the same `init` and `preloadFile` calls as Godot's `startGame`,
-then paints a separate preparation message before `start` calls synchronous
-WebAssembly code. On first launch the browser can spend tens of seconds linking
-the city shaders. The progress percentage measures transfer only. A rising
-`veilSteady.retries` indicates a transfer problem. The Web export skips the
+then calls `start`. One bar and one text cover the whole way. The transfer fills its
+first quarter. After that the game builds the city in steps and calls
+`window.veilProgress(done, next)` before each. The shell hands the way to `next` to a
+CSS transition, which keeps moving while WebAssembly blocks the page, and remembers
+each step's pace for the next visit (`veil-pace` in local storage). `World.WEIGHTS`
+holds the measured times. On first launch the browser can spend tens of seconds
+linking the city shaders. A rising `veilSteady.retries` indicates a transfer problem. The Web export skips the
 editor's artwork preflight, which otherwise loads and drops large textures
 before the city loads them again. The normal Web launch draws a temporary
 fitted actor, lights, impact, blood, smoke, blast and night-vision passes in
