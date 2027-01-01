@@ -55,15 +55,15 @@ static func warm(game: Node3D) -> void:
 		mi.mesh = quad
 		mi.material_override = sm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.global_position = ahead + cam.global_basis.x * ((i - 5) * 0.28)
 		holder.add_child(mi)
+		mi.global_position = ahead + cam.global_basis.x * ((i - 5) * 0.28)
 	# Also warm StandardMaterial3D (used by convoy/Humvee interior & props) and
 	# the film grading lens (glass.gdshader).
 	var std_mi := MeshInstance3D.new()
 	std_mi.mesh = quad
 	std_mi.material_override = SetProps.stuff(0.5, "paint", Color("9a7f59"))
-	std_mi.global_position = ahead + Vector3.UP * 0.4
 	holder.add_child(std_mi)
+	std_mi.global_position = ahead + Vector3.UP * 0.4
 	var glass: MeshInstance3D = Film.pane(cam, game.settings.values.quality)
 	await RenderingServer.frame_post_draw
 	glass.free()
