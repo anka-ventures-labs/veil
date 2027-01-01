@@ -1,5 +1,23 @@
 # Session log
 
+## 2027-01-01 — The freezes on the iPhone were the network
+
+With the owner away from home, `phone.log` showed what the home network had hidden: on
+the iPhone the pieces of the packs were mostly not in the browser's cache any more when
+the game asked for them. Building the city read 83 pieces through the network (41 s),
+entering a fight 35 (11.6 s), and walking about one every few seconds (0.5 to 1 s each,
+with the game standing still).
+
+- `shelf.js` now keeps the pieces in a database on the phone (IndexedDB) and reads them
+  through the address of their blob, which works without waiting. Measured in WebKit on
+  the mini: 1.6 ms for a piece of 1 MB, and still there after a restart. Pieces that the
+  new version does not use are removed first. Without a database it goes on as before.
+- An address that died while another app was in front is read through the network once,
+  and all addresses are made again.
+- `veilShelf.fetched` counts downloads before the start, `veilShelf.far` the pieces the
+  game had to wait for. `far` should stay 0.
+- Checked: `node tools/web/test.mjs` with new cases for all of this.
+
 ## 2027-01-01 — A phone downloads only what an update changed
 
 The owner opened the link away from home: 370 MB at 0.5 MB/s, thirteen minutes of a bar

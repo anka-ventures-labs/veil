@@ -1,9 +1,12 @@
 // A phone ends a page that holds much over a gigabyte, and the packs alone were
-// two thirds of one. Here they stay in the browser's own cache on the disk: every
-// piece is fetched once before the game starts, and read again from there, a
-// piece at a time, when Godot asks for a part of it. Godot reads synchronously,
-// so this does too when a piece is not already open. Only phones and tablets.
-// A desktop keeps its packs in memory.
+// two thirds of one. Here they stay on the phone's disk, in a database: every piece
+// is fetched once before the game starts, and read again from there, a piece at a
+// time, when Godot asks for a part of it. Godot reads synchronously, so this does
+// too when a piece is not already open: a blob of the database has an address that
+// can be read without waiting, in about 2 ms. The browser's own cache is no place
+// for them. An iPhone kept a part of 300 MB there, and every other piece came
+// through the network again in the middle of play, half a second each.
+// Only phones and tablets. A desktop keeps its packs in memory.
 (() => {
   if (!window.veilMobile) return
   const ROOM = 80 * 1024 * 1024, TOGETHER = 6, TRIES = 5, PREFETCH_MAX = 1
@@ -25,6 +28,73 @@
   let prefetchPausedUntil = 0
 
   shelf.clear = () => ready.clear()
+
+  // The database, and the address of every piece in it. Without one (a private
+  // window, a full disk) everything goes on through the browser's cache.
+  const kept = new Map() // name -> blob address
+  shelf.kept = kept
+  shelf.fetched = 0 // pieces that came through the network before the start
+  shelf.far = 0 // and those the game had to wait for
+  const asked = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  const keyOf = name => new URL(name, document.baseURI).pathname
+  let opening = null, database = null
+  const store = mode => database.transaction('pieces', mode).objectStore('pieces')
+  function openStore() {
+    return opening ??= (async () => {
+      try {
+        const request = indexedDB.open('veil-shelf', 1)
+        request.onupgradeneeded = () => request.result.createObjectStore('pieces')
+        // Another tab can block the opening for good: the game starts without it then.
+        database = await Promise.race([asked(request), new Promise((_, no) => setTimeout(no, 4000, new Error('blocked')))])
+        // Pieces of older versions make room first.
+        const now = new Set([window.veilPieces, ...Object.values(window.veilVolumes ?? {})].flat().map(([name]) => keyOf(name)))
+        const old = (await asked(store('readonly').getAllKeys())).filter(key => !now.has(key))
+        if (old.length) { const pieces = store('readwrite'); await Promise.all(old.map(key => asked(pieces.delete(key)))) }
+        navigator.storage?.persist?.().catch(() => {})
+      } catch (error) { database = null; console.warn('No room to keep the game on this device:', error?.message ?? error) }
+    })()
+  }
+  async function keptPiece(name, size) {
+    if (!database) return null
+    const blob = await asked(store('readonly').get(keyOf(name))).catch(() => null)
+    if (blob?.size !== size) return null
+    if (!kept.has(name)) kept.set(name, URL.createObjectURL(blob))
+    return blob
+  }
+  async function keep(name, bytes) {
+    if (!database) return
+    for (let again = false; ; again = true) {
+      try {
+        await asked(store('readwrite').put(new Blob([bytes]), keyOf(name)))
+        await keptPiece(name, bytes.length) // the one on the disk, not the one in memory
+        return
+      } catch (error) {
+        // An iPhone cuts the connection while another app is in front.
+        if (!again && error?.name !== 'QuotaExceededError') { opening = null; await openStore(); if (database) continue }
+        database = null
+        console.warn('No room to keep the game on this device:', error?.message ?? error)
+        return
+      }
+    }
+  }
+  // Addresses can die while another app is in front. One that fails is read
+  // through the network, and all of them are made again behind it.
+  let renewing = null
+  function renew() {
+    return renewing ??= (async () => {
+      opening = null
+      await openStore()
+      for (const [name, size] of [...liveParts.values()].flat()) {
+        const old = kept.get(name)
+        kept.delete(name)
+        if (await keptPiece(name, size)) { if (old) URL.revokeObjectURL(old) }
+      }
+      renewing = null
+    })()
+  }
 
   function evictOne(wantSize) {
     // Prefer evicting unpinned oldest entries first.
@@ -124,7 +194,8 @@
       const load = async () => {
         try {
           const opts = ctrl ? { cache: 'force-cache', signal: ctrl.signal } : { cache: 'force-cache' }
-          let res = await window.fetch(name, opts).catch(() => null)
+          const from = kept.get(name) ?? name
+          let res = await window.fetch(from, opts).catch(() => null)
           if ((!res || !res.ok) && !ctrl?.signal.aborted) {
             res = await window.fetch(name, ctrl ? { signal: ctrl.signal } : undefined).catch(() => null)
           }
@@ -178,18 +249,22 @@
     }
   }
 
-  // Once through the network, and dropped at once: only the cache shall keep it.
+  // Once through the network, and dropped at once: only the disk shall keep it.
   shelf.fill = async (parts, progress, soon = []) => {
     const wanted = new Set(soon.map(([name]) => name))
     const total = parts.reduce((sum, [, size]) => sum + size, 0)
+    await openStore()
     let next = 0, done = 0, failed = null
     const worker = async () => {
       while (next < parts.length && !failed) {
         const [name, size] = parts[next++]
         for (let attempt = 0; ; attempt++) {
           try {
-            const bytes = await window.veilCourier(name, size, attempt > 0)
-            if (wanted.has(name)) ready.set(name, new Uint8Array(bytes))
+            const blob = await keptPiece(name, size)
+            if (blob && !wanted.has(name)) break
+            const bytes = new Uint8Array(blob ? await blob.arrayBuffer() : await window.veilCourier(name, size, attempt > 0))
+            if (!blob) { shelf.fetched++; await keep(name, bytes) }
+            if (wanted.has(name)) ready.set(name, bytes)
             break
           } catch (error) {
             if (failed || attempt === TRIES) { failed ??= error; return }
@@ -229,14 +304,15 @@
     let text = ''
     for (let attempt = 0; attempt < 3 && text.length !== size; attempt++) {
       const ask = new XMLHttpRequest()
-      const url = (wasInflight && attempt === 0)
-        ? name + (name.includes('?') ? '&s=1' : '?s=1')
-        : name
+      const near = attempt === 0 && kept.get(name)
+      if (!near) shelf.far++
+      const url = near || (wasInflight && attempt === 0 ? name + (name.includes('?') ? '&s=1' : '?s=1') : name)
       ask.open('GET', url, false)
       // The one way to read bytes without waiting outside a worker.
       ask.overrideMimeType('text/plain; charset=x-user-defined')
-      if (attempt) ask.setRequestHeader('Cache-Control', 'no-cache')
+      if (attempt > 1) ask.setRequestHeader('Cache-Control', 'no-cache')
       try { ask.send(); text = ask.status === 200 ? ask.responseText : '' } catch { text = '' }
+      if (near && text.length !== size) setTimeout(renew)
     }
     if (text.length !== size) {
       console.error(`Game data unavailable: ${name}`)

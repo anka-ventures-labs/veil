@@ -64,7 +64,7 @@ class XMLHttpRequest {
   }
 }
 const errors = []
-const phone = { veilMobile: true, veilSteady: {}, XMLHttpRequest, AbortController, performance, console: { error: m => errors.push(m) }, setTimeout: f => setTimeout(f, 0),
+const phone = { veilMobile: true, veilSteady: {}, XMLHttpRequest, AbortController, performance, console: { error: m => errors.push(m), warn() {} }, setTimeout: f => setTimeout(f, 0),
   async veilCourier(name, size, retry) { fetched.push(name); if (name.endsWith('.3') && !retry) throw Error('cut'); return new Uint8Array(size) } }
 phone.window = phone
 runInNewContext(source, phone)
@@ -97,6 +97,46 @@ assert.equal(asked, before, 'an open piece is not read again')
 gone = true
 assert.throws(() => ops.read(null, heap, 0, 16, 0), FS.ErrnoError)
 assert.match(errors[0], /unavailable/)
+
+// The database keeps every piece. The second visit downloads nothing, the game never
+// waits for the network, a new version removes what it does not use, and an address
+// that died is made again.
+{
+  const disk = new Map(), blobs = new Map(), request = make => { const r = {}; setTimeout(() => { try { r.result = make(); r.onsuccess() } catch (e) { r.error = e; r.onerror() } }); return r }
+  let fails = 0, sent = 0, far = []
+  const db = { transaction: () => ({ objectStore: () => ({
+    put: (v, k) => request(() => { if (fails-- > 0) throw new Error('Connection lost'); disk.set(k, v) }), get: k => request(() => disk.get(k)),
+    delete: k => request(() => disk.delete(k)), getAllKeys: () => request(() => [...disk.keys()]) }) }) }
+  const visit = (version, list) => {
+    const page = { veilMobile: true, veilSteady: {}, performance, AbortController, Blob, setTimeout: (f, ms) => setTimeout(f, ms ?? 0), navigator: {}, console: { error: m => errors.push(m), warn() {} },
+      document: { baseURI: `https://x/${version}/` }, indexedDB: { open: () => request(() => db) }, veilPieces: list, veilVolumes: {},
+      URL: Object.assign(function (...a) { return new URL(...a) }, { createObjectURL: b => { const u = 'blob:' + blobs.size; blobs.set(u, b); return u }, revokeObjectURL: u => blobs.delete(u) }),
+      async veilCourier(name, size) { sent++; const i = list.findIndex(([n]) => n === name); return new Uint8Array(whole.subarray(i * MB, i * MB + size)) },
+      XMLHttpRequest: class { open(_, url) { this.url = url } overrideMimeType() {} setRequestHeader() {}
+        send() { const i = list.findIndex(([n]) => n === this.url), b = blobs.get(this.url); if (i >= 0) far.push(i); else if (!b) throw Error('gone')
+          const at = i >= 0 ? i : list.findIndex(([n]) => b === disk.get(new URL(n, page.document.baseURI).pathname))
+          this.status = 200; this.responseText = Buffer.from(Uint16Array.from(whole.subarray(at * MB, at * MB + MB), v => v < 128 ? v : 0xf700 + v).buffer).toString('utf16le') } } }
+    page.window = page; runInNewContext(source, page); return page
+  }
+  const list = parts.slice(0, 5).map(([, size], i) => ['../p/' + i, size])
+  fails = 1 // as when the phone was in another app for a moment
+  await visit('v-1', list).veilShelf.fill(list, () => {})
+  assert.equal(sent, 5); assert.equal(disk.size, 5)
+  const again = visit('v-2', list.slice(0, 4))
+  await again.veilShelf.fill(list.slice(0, 4), () => {})
+  assert.equal(sent, 5, 'nothing is downloaded twice'); assert.equal(disk.size, 4, 'the old piece made room')
+  const f = {}, F = { ErrnoError: class extends Error {}, writeFile(p) { f[p] = { stream_ops: {} } }, lookupPath: p => ({ node: f[p] }) }
+  again.veilShelf.book(list.slice(0, 4)).veilMount(F, 'index.pck')
+  const read = i => { const b = Buffer.alloc(64); f['index.pck'].stream_ops.read({}, b, 0, 64, i * MB + 9); assert.ok(b.equals(whole.subarray(i * MB + 9, i * MB + 73))) }
+  read(0); read(1)
+  assert.deepEqual(far, [])
+  blobs.clear()
+  read(2)
+  assert.deepEqual(far, [2])
+  await new Promise(r => setTimeout(r, 60))
+  read(3)
+  assert.deepEqual(far, [2], 'the addresses were made again')
+}
 
 // What the start needs is at hand without asking the disk, once, and the rest is not kept.
 asked = 0
@@ -132,7 +172,7 @@ assert.equal(phone.veilShelf.held, heldBefore - 2 * MB)
 let abortedUrl = null
 const phone2 = {
   veilMobile: true, veilSteady: {}, XMLHttpRequest, AbortController, performance,
-  console: { error: m => errors.push(m) }, setTimeout: f => setTimeout(f, 0),
+  console: { error: m => errors.push(m), warn() {} }, setTimeout: f => setTimeout(f, 0),
   fetch(url, opts) {
     return new Promise((resolve, reject) => {
       opts?.signal?.addEventListener('abort', () => { abortedUrl = url; reject(new Error('aborted')) })
