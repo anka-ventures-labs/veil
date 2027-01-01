@@ -336,8 +336,12 @@ func effect(row: Array) -> void:
 	elif where is Array: spot = at(where[0], where[1], where[2])
 	var path := "res://game/sets/lines/%s.ogg" % row[1]
 	if not _heard: return
-	if not ResourceLoader.exists(path):
-		if game.cues.sound: game.cues.sound.play(row[1], spot, null if row.size() < 3 or row[2] == null else float(row[2]))
+	# A spoken line can have the name of a sound ("cart", "cloth"). The loudness tells
+	# them apart: a sound of the game has decibels above zero, a file has them below.
+	var loud: Variant = null if row.size() < 3 or row[2] == null else float(row[2])
+	var known: bool = game.cues.sound != null and game.cues.sound.table.cues.has(row[1])
+	if (known and (loud == null or loud > 0.0)) or not ResourceLoader.exists(path):
+		if game.cues.sound: game.cues.sound.play(row[1], spot, loud)
 		return
 	var a := AudioStreamPlayer3D.new()
 	a.bus = &"World"
@@ -451,7 +455,7 @@ func _fog(p: Node3D, tag: String, said: Dictionary) -> void:
 		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		paint.vertex_color_use_as_albedo = true
-		paint.albedo_color = Color(.93, .96, 1.0, .030)
+		paint.albedo_color = Color(.93, .96, 1.0, .015)
 		paint.albedo_texture = cinema._film._soft() if cinema._film else null
 		paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		paint.disable_fog = true

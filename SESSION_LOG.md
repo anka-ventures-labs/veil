@@ -1,5 +1,20 @@
 # Session log
 
+## 2027-01-02 — Sounds and lines with one name, clean brows (`feat/stage`)
+
+In `city` two lines of the opening were heard: the scene asked for the sounds "cart" and "cloth", and there
+are spoken lines called that. `stage.gd` now tells them apart by loudness: above zero decibels is a sound of
+the game, below is a file. Breath in the cold is half as dense. Films (`tests/scene_film.gd`) no longer
+introduce again whom the opening has introduced. `end_only_door_beds` has its three lines for Eli alone, and
+0.4 s less of silence, so that it stays under a minute.
+
+Eli and Vega had locks of hair painted on the brow with the skin. `people/make/face_maps.gd` takes the
+painted maps out of a face and puts them back, `people/make/mend_brow.py` paints the hair away. Eli's face is
+in the repository; Vega's is private: `tools/workshop/cast32/swap_face.py` makes a new pack of hers, then
+`sh tools/play_cast.sh --squad --from PACKS` on every machine that shows her (packs on the external disk,
+`veil-cast-work/packs`; the old one is kept). Checked: `voices` 232 held, `endings` 9, `story` 49, `first_light` 649,
+`glyphs` 5; the pictures of `reunion`.
+
 ## 2027-01-02 — Act II speaks (`feat/stage`)
 
 Merged `feat/stage-act2` and installed 19 of its lines; the palace clerk waits for the owner's choice of

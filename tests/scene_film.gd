@@ -30,7 +30,7 @@ func _begin() -> void:
 		# Whoever the scenes before this one have introduced gets no second card.
 		for before: String in INTRODUCED:
 			if before == id: break
-			for name_: String in INTRODUCED[before]: if id in INTRODUCED: game.state.introduced[name_] = true
+			for name_: String in INTRODUCED[before]: game.state.introduced[name_] = true
 		game.open("scene")
 		c.play(id)
 		await physics_frame
