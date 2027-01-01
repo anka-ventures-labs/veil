@@ -18,6 +18,13 @@
   function openPieceCache() {
     const name = versionedCacheName()
     if (!name) return null
+    // A phone reads from the browser's own cache (shelf.js). A second copy of
+    // every piece would only take its memory and storage.
+    if (window.veilShelf) {
+      cachePromise ??= Promise.resolve().then(() => caches.keys()).then(keys => Promise.all(
+        keys.filter(key => key.startsWith(CACHE_PREFIX)).map(key => caches.delete(key)))).then(() => null).catch(() => null)
+      return cachePromise
+    }
     if (!cachePromise) {
       // Sandboxed or storage-blocked pages can throw even on reading caches.
       cachePromise = Promise.resolve().then(() => caches.open(name)).then(cache => {

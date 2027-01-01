@@ -43,6 +43,12 @@ $GODOT_HEAD_INCLUDE
 // Coarse primary pointer avoids replacing the mouse on touch-capable laptops.
 window.veilMobile = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
 if (window.veilMobile) document.getElementById('sound').textContent = 'Tap for sound'
+// Three pixels to a point are more than one sees at arm's length, and every
+// full-size buffer would be more than twice as large as with two.
+if (window.veilMobile) {
+  const real = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')?.get
+  if (real) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(2, real.call(window)) })
+}
 // Notch, rounded corners and the bar along the bottom, then the page, in CSS pixels.
 window.veilScreen = () => {
   const s = getComputedStyle(document.getElementById('edges'))
@@ -68,6 +74,7 @@ if (window.veilMobile && document.documentElement?.requestFullscreen) {
 <script src="courier.js"></script>
 <script src="pieces.js"></script>
 <script src="steady.js"></script>
+<script src="shelf.js"></script>
 <script src="$GODOT_URL"></script>
 <script>
 const config = $GODOT_CONFIG
@@ -144,8 +151,10 @@ async function play() {
       label.textContent = title + ' · ' + Math.floor(fraction * 100) + '%'
     }
     show(0)
-    window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => {
-      engine.copyToFS('/tmp/veil-' + id + '.pck', new Uint8Array(buffer))
+    const shelf = window.veilShelf
+    ;(shelf ? shelf.fill(parts, show).then(() => shelf.book(parts))
+      : window.veilSteady.readPack(id, total(parts), show, parts).then(buffer => new Uint8Array(buffer))).then(pack => {
+      engine.copyToFS('/tmp/veil-' + id + '.pck', pack)
       copied.add(id)
       fetching = ''
       wait.remove()
@@ -162,7 +171,18 @@ async function play() {
   const bootVolume = volumes.lingzhou
   const bootSize = bootVolume ? total(bootVolume) : 0
   const fullSize = indexSize + bootSize
-  const load = window.veilSteady.readPack
+  const load = window.veilShelf && window.veilPieces.length
+    ? (async () => {
+        const all = [...window.veilPieces, ...(bootVolume || [])]
+        await window.veilShelf.fill(all, fraction => { bar.value = fraction })
+        await init
+        engine.copyToFS(pack, window.veilShelf.book(window.veilPieces))
+        if (bootVolume) {
+          engine.copyToFS('/tmp/veil-lingzhou.pck', window.veilShelf.book(bootVolume))
+          copied.add('lingzhou')
+        }
+      })()
+    : window.veilSteady.readPack
     ? (async () => {
         const bytes = await window.veilSteady.readPack(pack, indexSize, fraction => { bar.value = (fraction * indexSize) / fullSize })
         engine.preloadFile(bytes, pack)

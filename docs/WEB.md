@@ -210,10 +210,37 @@ the original layout. To compare all packed files with a fresh export, run
 running dual server, run `node tools/web/check-live.mjs http://127.0.0.1:8768/mobile/`
 and repeat for `desktop/`.
 
+#### Memory on a phone
+
+An iPhone closes a page that grows too large and says "Can't open this page".
+Three things keep it small where `veilMobile` is set or `VEIL_WEB_MOBILE=1`:
+
+- `shelf.js` fetches every 1 MiB piece once, lets the browser's HTTP cache keep it
+  on the disk, and mounts each pack as a file that is read from there. Godot reads
+  synchronously on the main thread, so the shelf uses a synchronous request. 40 MiB
+  of pieces stay open (`window.veilShelf` counts reads and the slowest). If the
+  browser has dropped a piece it comes from the server again, so a phone needs its
+  connection while it plays. Cache Storage is not used there.
+- `lighten.mjs` cuts the largest steps off ETC2 and ASTC textures while packing.
+  `verify-volumes.mjs` compares bytes and so only suits the desktop pack.
+- `shell.html` reports at most two device pixels to a point.
+
+| iPhone 16 Pro simulator, iOS 27, WKWebView | Before | After |
+| --- | ---: | ---: |
+| Packs held at the start, MiB | 671 | at most 40 |
+| Page process, highest before the title, MB | 1,239 | 733 |
+| Page process at the title, MB | not reached | 713 |
+| Graphics process, MB | 945 before the title | 956 at the title |
+
+The first column was stopped while it still compiled shaders, so its graphics
+figure is from an earlier moment and the two do not compare. About 480 MB of what
+remains there are meshes. The simulator compiles shaders far slower than a phone
+and enforces no memory limit: only the phone itself can settle that.
+
 The packer splits each volume at 16 MiB, writes the
 decoded sizes into `pieces.js` and compresses with Brotli. `steady.js` rebuilds
 the stream in order, with up to six pieces in flight. The mobile export uses
-8 MiB pieces and touch devices request two at once. The shell fills a single
+1 MiB pieces (see Memory on a phone). The shell fills a single
 buffer and hands it to the Godot 4.7.2 MEMFS bridge with ownership of the
 complete index.pck or a complete deferred pack. Godot forwards the initial
 ArrayBuffer unchanged. Wrap it in a Uint8Array at the filesystem write.

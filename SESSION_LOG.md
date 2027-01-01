@@ -1,5 +1,29 @@
 # Session log
 
+## 2027-01-01 — The page an iPhone closed (fix/phone-memory)
+
+The owner's iPhone 16 Pro closed the page ("Can't open this page") right after
+loading. Measured in an iPhone simulator with a bare WKWebView: the page took
+1,239 MB and the graphics process 945 MB before the title appeared. 671 MB of that
+were the packs, kept whole in memory.
+
+- `tools/web/shelf.js`: on phones and tablets the packs stay in the browser's disk
+  cache. Each piece of 1 MB is fetched once, then read again synchronously when
+  Godot asks for it, with 40 MB kept open. Desktops keep their packs in memory.
+- `tools/web/lighten.mjs`: with `VEIL_WEB_MOBILE=1` the largest steps of block
+  compressed textures are cut off while packing (512, or 1024 for atlases and
+  guns), with no second import. Packs at the start: 671 to 372 MB. Page on disk:
+  698 to 452 MB.
+- `shell.html`: phones draw two pixels to a point, not three.
+- Result in the simulator: the page peaks at 733 MB over the private link, and reaches
+  the title. See docs/WEB.md.
+
+`tools/web/phone.test.mjs` covers both. Played in a phone-sized Chrome through a
+fight, the film and the farmhouse without errors, and 82 to 87 frames a second on
+the M2. **Not yet confirmed on the phone itself.** The simulator does not enforce
+an iPhone's limits. Next, if it still closes: 480 MB of meshes stay in graphics
+memory, and the engine's own heap is 322 MB.
+
 ## 2027-01-01 — Touch controls for phones and tablets
 
 Branch `feat/phone-controls`. The owner asked whether the game plays well on a

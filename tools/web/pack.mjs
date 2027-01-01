@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
 
-const CHUNK = (process.env.VEIL_WEB_MOBILE === '1' ? 8 : 16) * 1024 * 1024
+const CHUNK = (process.env.VEIL_WEB_MOBILE === '1' ? 1 : 16) * 1024 * 1024
 const CHUNK_WORKERS = 4
 const compressBrotli = promisify(brotliCompress)
 
@@ -53,7 +53,8 @@ export function ownPack(js) {
   const whole = '(path==="index.pck"||' + volPath + ')&&buffer instanceof Uint8Array&&buffer.byteLength===buffer.buffer.byteLength&&buffer.buffer!==HEAPU8.buffer'
   const initial = 'path==="index.pck"&&buffer instanceof ArrayBuffer&&buffer!==HEAPU8.buffer'
   const drop = '(()=>{try{const n=FS.lookupPath(path).node,b=n&&n.contents&&n.contents.buffer;FS.unlink(path);if(b&&b!==HEAPU8.buffer&&b.transfer)b.transfer(0)}catch(_){}})()'
-  return js.replace(call, '(' + evict + '?' + drop + ':' +
+  // A phone hands over a shelf that reads from the disk (shelf.js).
+  return js.replace(call, '(buffer?.veilMount?buffer.veilMount(FS,path):' + evict + '?' + drop + ':' +
     initial + '?FS.writeFile(path,new Uint8Array(buffer),{canOwn:true}):' +
     whole + '?FS.writeFile(path,buffer,{canOwn:true}):' + call + ')')
 }
@@ -79,7 +80,7 @@ export async function pack(source, page, lean = false) {
     ])],
     ...['index.html', 'index.wasm', 'index.audio.position.worklet.js',
       'index.icon.png', 'index.apple-touch-icon.png', 'index.png'].map(name => [name, readFileSync(join(source, name))]),
-    ...['renderer.js', 'occlusion.js', 'courier.js', 'steady.js'].map(name => [name, readFileSync(new URL(name, import.meta.url))])
+    ...['renderer.js', 'occlusion.js', 'courier.js', 'steady.js', 'shelf.js'].map(name => [name, readFileSync(new URL(name, import.meta.url))])
   ]
   await Promise.all(smallFiles.map(([name, bytes]) => put(name, bytes)))
 
