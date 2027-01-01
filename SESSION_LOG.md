@@ -1,5 +1,17 @@
 # Session log
 
+## 2027-01-02 — Act III directed (`feat/stage-act3`)
+
+The nine big scenes of act III have the opening's stage. Words, voice ids, cast and order are as they
+were; every moment hangs on a word. Scripts in `game/sets/staged/`: `arrive_border`, `duel_begins`,
+`nine_letters` (all four `end_nine_letters_*`), `toll_gate` (all three `end_act_3*`), and two shared
+by them: `act3_ranks` (an army from a few posed meshes, standing or marching) and `act3_cart`.
+
+- `arrive_border`: one bowl. It is held out for grain, gets salt, falls, and stands empty behind Eli.
+- `duel_begins`: at sunrise, as the quest says (7:00 to 10:00). Wu gives up his sword before the fight.
+- `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
+- `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
+
 ## 2027-01-02 — A stage for every big scene (`feat/stage`)
 
 The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
