@@ -1,5 +1,47 @@
 # Session log
 
+## 2027-01-02: Phone interface draw cuts, non-blurring pace ladder and telemetry (`perf/phone-interface`)
+
+Measured on an iPhone 16 Pro (Chrome/WebKit, 1748 × 804 canvas, 874 × 402 3D target): the
+interface submitted 102–123 draw calls per frame (only ~5.6 k triangles), and `game/pace.gd`
+jumped to level 6 (`scale=0.28`, shadows off) within 3 s and stayed blurry at 13–23 FPS for
+two minutes because pixels were not the bottleneck.
+
+- **Interface draws (105–202 → 5–14 per frame on Compatibility, same look):**
+  - `ui/layer_cache.gd` caches rarely-changing 2D layers into `UPDATE_ONCE` transparent
+    `SubViewport`s sized to native physical pixels (capped to 2048 px max dimension for iOS
+    memory) and blits each as one premultiplied-alpha quad.
+  - `ui/touch.gd` moves static buttons, top pills, stick rings, Run button and Tools/Arrange
+    overlays into `LayerCache`, and draws moving stick knobs plus the look-stick eye icon
+    from one 256 × 128 procedural atlas (`Touch` drops from 74–135 draws to 1–2).
+  - `ui/canvas_batch.gd`, `ui/minimap.gd`, `ui/hud.gd`, `ui/trouble.gd`, `ui/stealth.gd`,
+    `ui/act_card.gd`, `ui/ink.gd` batch untextured shapes, arcs, polylines, status icons and
+    bars into triangle arrays and group text outlines/fills by font; the minimap also caches
+    into a `LayerCache` (1 draw steady, 5 on update).
+  - `tests/ui_draws.gd` enforces `<= 25` interface draws on Compatibility across 13 phone and
+    tablet states (all pass at 5–14 draws). Before/after `touch_views.gd` stills (`calm`,
+    `fight`, `gun`, `scope`, `adjust`, phone and tablet) matched with MAE 0.17–0.78 / 255.
+- **Adaptive quality ladder (`game/pace.gd`, `tests/game_touch.gd`):**
+  - Learns and persists `pixels_help` (`-1 / 0 / 1`) in `user://pace.cfg`. When cutting
+    resolution on lower rungs brings `< 7 %`, restores render scale near level 0–1 and cuts
+    only shadows, crowd, LOD, draw distance and far animation rate.
+  - Emergency path (`< 20 FPS`) cuts geometry immediately (two-stage so a single 1 s loading
+    hitch never slams to rung 6) and cuts resolution only when `pixels_help == 1`. Prefers an
+    even 30 FPS over uneven 20s.
+  - Replays both recorded phone sessions (`uvlt` and `hivy`) plus single-spike, sharpness
+    restoration and `pace.cfg` persistence checks.
+- **Telemetry and census (`game/pace.gd`, `tools/web/census.js`):**
+  - Extended `window.veilPace` (still `< 160` chars, computed only on the 2 s tick): adds
+    `tris`, `draws` (RenderingServer), `people` (visible actor count), `at` (page, cutscene
+    or practice room), `where` (`place/mission`), and `play` (active play seconds).
+  - Added readable standalone `tools/web/census.js` (`await veilCensus(n)` returning draws,
+    triangles and render-target switches by pass), not loaded by the normal page.
+
+Checked: `veil-views --plain touch guide flow practice cards budget glyphs` (touch 208/0,
+guide 67/0, flow 374/0, practice 17/0, cards 47/0, budget 3/0, glyphs 5/0), `tests/ui_draws.gd`
+(13/13 states `<= 25` draws, 0 failed), `node tools/web/test.mjs` and `tools/web/census.js`
+Node harness.
+
 ## 2027-01-02: Short sets of phone buttons, one for each activity
 
 The owner: the buttons should suit what he does, in a fight, with a gun, in the scope. There were sets before,
