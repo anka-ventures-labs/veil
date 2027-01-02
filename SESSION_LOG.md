@@ -1,5 +1,17 @@
 # Session log
 
+## 2027-01-02: Cut phone 3D triangles and draw calls (`perf/phone-triangles`)
+
+Measured on `gl_compatibility` at 874 × 402 (`--touch`, Low quality, 3D main + sun shadow passes) against `38dc44e`; desktop builds are unchanged (every runtime path is gated on `Mobile.on()`, export pre-bake in `tools/web/thin.gd` is phone-only):
+
+- **Practice duel**: 275 draws / 1,659k tris → **129 draws / 595k tris** at L0 (L6: 96 d / 283k t).
+- **Farmhouse room**: 236 draws / 1,232k tris → **100 draws / 395k tris** at L0 (L6: 120 d / 247k t).
+- **Opening film (`storm#0`)**: 292 draws / 2,150k tris → **171 draws / 390k tris** at L0 (`storm#1` cab: 232 d / 1,990k → 131 d / 659k).
+- **Market street (37 people)**: 459 draws / 1,484k tris → **229 draws / 567k tris** at L0 (L6: 154 d / 283k t).
+- **People**: added `people/phone_mesh.gd` (keeps close-up `Head0` and `Body0` hands/arms 100% original at LOD 0, decimates irises/ears/teeth/tongue and adds gameplay LODs; thins `lead_groom.res` 138k → 25k / 16.6k / 6.2k in 1 surface; simplifies `_scalp` and `nape`); preserved LODs across `BlendBake`, `Lips`, `Tailor` and `Headwear`; dropped hair/prop/cab shadows, enforced `shadow_d2` and `shadows_enabled` on `_level > 0`, and hid secondary props at `_level == 2`.
+- **World**: simplified `hills.res` to ~25.7k tris in two 180° halves (`nature/hills.gd`), skipped `near` trees, unified variant 1 + photo atlas, tightened phone mid-tree range/cells and merged ground plants per cell (`nature/trees.gd`, `world/planting.gd`), greedily merged outer 4×4/3×3 and border 2×2 country terrain chunks (`world/country.gd`: 215 → ~35 chunks), replaced per-building shadow copies with per-cell merged solid shadow meshes while keeping foreground shopfronts and stalls intact (`world/city.gd`, `world/dressing.gd`), disabled chest shadows (`game/chests.gd`), raised phone `mesh_lod_threshold` (`game/settings.gd`, `world/world.gd`), and lightened opening-film desert litter, tyres, particles and shadows (`game/sets/storm.gd`, `game/sets/convoy.gd`).
+- **Pre-bake & tests**: `tools/web/thin.gd` pre-bakes phone performer, groom, hills and mid-tree meshes; `tests/game_budget.gd` checks phone mesh budgets unconditionally and live scene triangle/draw budgets under `--touch`; `docs/WEB.md` updated. Verified via `veil-views --plain` (`budget` 8, `country`, `body` 101, `touch` 201 including `_pace`, `flow` 374, `practice` 17, `street` 127, `eli` 33, `squad32` 179, `lipsync` 609, `first_light` 649, `visibility` 15), `veil-views --test cast32`, standalone `tests/people.gd` (desktop & `--touch`), `tests/nature.gd` (1384 checks, 0 failed desktop), `node tools/web/test.mjs`, and live `gl_compatibility` `tests/game_budget.gd -- [world] phone --touch` (all 0 failed).
+
 ## 2027-01-02: Short sets of phone buttons, one for each activity
 
 The owner: the buttons should suit what he does, in a fight, with a gun, in the scope. There were sets before,

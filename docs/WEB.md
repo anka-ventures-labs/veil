@@ -814,3 +814,49 @@ conclusions about its frame pacing.
 For a phone page, publish with `--lean --shared`: pieces of the packs are then named by
 their content and kept in `p/`, so an update downloads only the pieces it changed. Remove
 old files from `p/` only when no `pieces.js` of a version still online names them.
+
+### Phone 3D geometry cut (`perf/phone-triangles`), 2 January 2027
+
+On tile-based phone GPUs, frame time scales with draw calls and vertex count rather
+than pixel count: dropping the 3D render target to 480 × 221 left scenes slow while
+drawing 1.2–2.1 M triangles per frame. All changes below are gated on `Mobile.on()`
+(or `tools/web/thin.gd` during mobile exports); desktop builds are unchanged.
+
+Measured in `gl_compatibility` at 874 × 402 (`--touch`, Low quality, 3D main + sun
+shadow passes, UI hidden) before (`38dc44e`) and after (`perf/phone-triangles`):
+
+| Scene | Before L0 (draws / tris) | After L0 (draws / tris) | Main + Shadow L0 | Before L6 | After L6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Practice duel (2 fighters) | 275 / 1,659k | **129 / 595k** | 121 d / 567k + 8 d / 27k | 215 / 1,370k | **96 / 283k** |
+| Farmhouse room (10:00) | 236 / 1,232k | **100 / 395k** | ~88 d / 311k + ~12 d / 83k | 234 / 988k | **120 / 247k** |
+| Opening film (`storm#0`) | 292 / 2,150k | **171 / 390k** | 157 d / 356k + 14 d / 34k | — | — |
+| Market street (16:36, 37 ppl) | 459 / 1,484k | **229 / 567k** | 206 d / 517k + 23 d / 49k | 348 / 1,275k | **154 / 283k** |
+
+What changed on phones:
+
+- **People (`people/phone_mesh.gd`, `blend_bake.gd`, `person.gd`, `lips.gd`, `squad.gd`, `headwear.gd`, `tailor.gd`):**
+  Compacted over-tessellated sub-parts (irises, ears, teeth, tongue) and added
+  calibrated LODs to fitted faces and bodies while keeping `Head0` and `Body0`
+  hands/arms 100% original at LOD 0 for close-up cutscenes; thinned `lead_groom.res`
+  into 1 merged LOD mesh (138k → 25k / 16.6k / 6.2k tris) with widened strands
+  over a simplified scalp cap; preserved LODs through `BlendBake`, `Lips`, `Tailor`
+  and `Headwear`; dropped shadows on hair, props and inside-cab squad meshes and
+  enforced `shadow_d2` / `shadows_enabled` on `_level > 0`.
+- **Hills, trees and terrain (`nature/hills.gd`, `nature/trees.gd`, `world/planting.gd`, `world/country.gd`):**
+  Simplified `hills.res` to ~25.7k tris across 360° merged into two 180° halves
+  (fixing the origin-wrapping AABB LOD-0 trap); skipped `near` tree meshes, shared
+  variant 1 + matching photo atlas, tightened phone mid-tree range (28–38 m) and
+  64 m culling cells, and merged ground plants per cell by material; greedily merged
+  outer 4×4 / 3×3 and border 2×2 terrain chunks (215 → ~35 chunks).
+- **City, dressing, chests and adaptive ladder (`world/city.gd`, `world/dressing.gd`, `world/world.gd`, `game/chests.gd`, `game/settings.gd`, `game/main.gd`):**
+  Replaced per-building shadow duplicates with merged per-cell solid shadow meshes,
+  kept foreground buildings (`plain_from` 42 m) and near stalls intact, raised phone
+  `mesh_lod_threshold` (10.0 at L0, scaling up to 21.7 at L6), disabled chest
+  shadows, and tightened crowd `d0`/`d1`.
+- **Opening film (`game/sets/storm.gd`, `game/sets/convoy.gd`):** Simplified desert
+  litter (stones, pebbles, LOD thorn bushes), convoy tyres, cab details and particle
+  counts, and disabled shadows on poles, markers, rear convoy pieces and cab interior.
+- **Export pre-bake & budget test (`tools/web/thin.gd`, `tests/game_budget.gd`):**
+  Pre-bakes phone performer, groom, hills and mid-tree meshes at export time;
+  `tests/game_budget.gd` checks phone mesh budgets unconditionally and live scene
+  triangle/draw budgets under `--touch`.
