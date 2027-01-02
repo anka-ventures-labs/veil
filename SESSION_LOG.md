@@ -15,6 +15,9 @@ The owner: too many lines try to sound cryptic and clever. What was done:
   Same facts, same clues, names as they were. The storm is "the storm" and no longer a copper wind, a hand is
   handwriting, a powder-maker is a foreigner who makes gunpowder, nobody is "shipped".
 - Left alone: the opening, and the scene with Captain Kou and the second bill, on the owner's word.
+- Every shot whose timing hangs on a changed word was drawn again and looked at. `end_act_4_alone`: nearer to the
+  book, because Eli's arm came through his sleeve while he turned the page. Zhou now says Lingzhou is ten miles
+  away, as the recorded lines do; she said an hour's walk.
 - `tools/install_opening_voices.py --words` was run for the squad's lines without recordings.
 
 ## 2027-01-02: Hands and sleeves that did not bear a close look, seen from elsewhere
