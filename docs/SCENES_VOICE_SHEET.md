@@ -84,8 +84,8 @@ Evening supper at the Tian table. Warm family banter turning quiet when Eli reme
 | 019 | `table_two` | `me` (Eli) | Just the two of us. She’d bring all her school papers home. | 5.3 s | Usual Route | Early 30s, General American, quiet, fond, lingering on a small memory of home. To Auntie Zhou. Low volume. |
 | 020 | `table_shirt` | `zhou` (Auntie Zhou) | Lan, find him a dry shirt for the morning. | 4.0 s | Usual Route | 70, after a silent beat of taking that in; practical tenderness disguised as an errand. To Lan across the table. Conversational indoor volume. |
 | 021 | `table_mountain` | `me` (Eli) | I should be on the mountain by morning. I need to get my radio working. | 5.6 s | Usual Route | Early 30s, General American, matter-of-fact, pulling back to duty. To the family, answering Zhou's mention of morning. Quiet conversational level. |
-| 022 | `table_fourth` | `tian` (Old Tian) | If Kou’s men come back up the lane before you leave, stay inside. They don’t need to know there’s a fourth bowl. | 7.9 s | Usual Route | 72, low, protective caution—thinking of Captain Kou's men. To Eli, eyes steady on him. Quiet indoor level. |
-| 023 | `table_plan` | `me` (Eli) | That’s the plan. Not my fight, not my century. I raise my team on the ridge and get out of your way. | 7.2 s | Usual Route | Early 30s, General American, clipped, rehearsing his own rule to stay detached. To Old Tian, trying to convince himself too. Low-medium volume. |
+| 022 | `table_fourth` | `tian` (Old Tian) | If Kou’s men come back up the lane before you leave, stay inside. They don’t need to know you’re here. | 7.9 s | Usual Route | 72, low, protective caution—thinking of Captain Kou's men. To Eli, eyes steady on him. Quiet indoor level. |
+| 023 | `table_plan` | `me` (Eli) | That’s the plan. This isn’t my fight. I’ll call my team from the ridge and get out of your way. | 7.2 s | Usual Route | Early 30s, General American, clipped, rehearsing his own rule to stay detached. To Old Tian, trying to convince himself too. Low-medium volume. |
 | 024 | `table_dry` | `zhou` (Auntie Zhou) | You can go looking for your friends in a dry shirt. | 4.7 s | Usual Route | 70, dry, warm finality—she heard him and isn't arguing, just mothering him anyway. To Eli. Conversational indoor volume. |
 
 ### `end_ford_alive` — Act I Close (Part 1, after warning shot) (Usual Route · 9 shots, 9 lines, ~51.5 s)
@@ -115,7 +115,7 @@ Alternate morning in the yard when Eli shot Kou. Lan walked down to tell Kou's m
 | 036 | `yard_asking` | `lan` (Lan) | Half Stone Ford heard sky-thunder in the yard. They’re calling it a ghost, and the guards will come asking. | 7.6 s | Other Version | 26, tense, practical worry about the county guards coming next. To Eli and Tian. Medium-quiet. |
 | — | `yard_stitches` | `tian` (Old Tian) | Shen’s broken seal, right beside a drawing of Zhou’s three red stitches. Somebody in Lingzhou sent him back. | 7.7 s | Reused (`end_ford_alive`) | Identical recording to `yard_stitches` in `end_ford_alive`. |
 | 037 | `yard_kill` | `me` (Eli) | I didn’t cross a thousand years to kill a tax captain. I just wanted to find my squad and stay clear. | 7.3 s | Other Version | Early 30s, General American, flat, grim honesty—no excuses. To Lan and Tian. Low volume. |
-| 038 | `yard_answer` | `me` (Eli) | You saved me and buried Danny. I’m not leaving you to answer for my shot. And Lingzhou’s my trail to Vega, Pike, and Dolan. | 8.5 s | Other Version | Early 30s, General American, firm resolve taking hold after the weight of the shot. To Tian and Lan. Medium-quiet. |
+| 038 | `yard_answer` | `me` (Eli) | You saved me and buried Danny. I’m not letting you take the blame for my shot. And my friends may be in Lingzhou. Vega, Pike and Dolan. | 8.5 s | Other Version | Early 30s, General American, firm resolve taking hold after the weight of the shot. To Tian and Lan. Medium-quiet. |
 | — | `yard_carts` | `tian` (Old Tian) | Then we beat the carts to the east gate. Ma Kuan knows who keeps Shen’s books. | 6.0 s | Reused (`end_ford_alive`) | Identical recording to `yard_carts` in `end_ford_alive`. |
 | — | `yard_side` | `me` (Eli) | Still Zhou’s side? | 2.7 s | Reused (`end_ford_alive`) | Identical recording to `yard_side` in `end_ford_alive`. |
 | 039 | `yard_guards` | `tian` (Old Tian) | Zhou’s side. Keep your head down and let me talk to the guards. | 5.2 s | Other Version | 72, sober, protective, no joke this time. To Eli, setting the rules for the gate. Low-medium volume. |
@@ -155,7 +155,7 @@ Village yard variant after Eli beat Kou's men bare-handed in the yard.
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | 051 | `yard_fg_cart` | `w` (Fen) | Three armed tax soldiers walked into your yard and left in a handcart. Not a blade drawn. | 6.6 s | Other Version | 30 (Fen), grinning disbelief, impressed. To the yard after Eli beat Kou's men bare-handed. Medium volume. |
-| 052 | `yard_fg_light` | `v` (An old man from the village) | First time in thirty years Kou’s men left lighter than they came. | 5.3 s | Other Version | 65+ (village elder), dry chuckle, thirty years of resentment lifting for a second. Conversational. |
+| 052 | `yard_fg_light` | `v` (An old man from the village) | First time in thirty years Kou’s men went home with nothing. | 5.3 s | Other Version | 65+ (village elder), dry chuckle, thirty years of resentment lifting for a second. Conversational. |
 | — | `yard_v_warrant` | `lan` (Lan) | Kou dropped his order in the dirt. Mother’s three red stitches are drawn right on it. | 6.4 s | Reused (`end_thunder_spared`) | Identical recording to `yard_v_warrant` in `end_thunder_spared`. |
 | — | `yard_v_seal` | `tian` (Old Tian) | Magistrate Shen’s broken seal. Nobody at his desk should know how we sew our sacks. | 6.3 s | Reused (`end_thunder_spared`) | Identical recording to `yard_v_seal` in `end_thunder_spared`. |
 | 053 | `yard_fg_twice` | `lan` (Lan) | Don’t tell anyone who threw them, Father. Shen will send twice as many men. | 5.8 s | Other Version | 26, tight worry cutting through the pride. To Old Tian. Medium-quiet. |
@@ -209,7 +209,7 @@ Farewell at the farm gate as Eli and Old Tian set off for Lingzhou. Warmth from 
 | 066 | `road_coat` | `me` (Eli) | You gave a stranger your son’s coat, Auntie. I’ll find out who sent Kou after your seed. | 6.6 s | Usual Route | Early 30s, General American, deeply sincere, no grand speech—just a debt owed. To Auntie Zhou. Quiet outdoor volume. |
 | 067 | `road_hill` | `lan` (Lan) | If you find your friends out there, bring them up the hill. Danny’s marker’s straight. The door stays unlatched. | 7.9 s | Usual Route | 26, warm, steady, holding back how much she wants him to come back. To Eli at the gate; softest on 'The door stays unlatched'. Medium-quiet. |
 | 068 | `road_limp` | `tian` (Old Tian) | At the east gate, nephew. Limp a little. Eyes on the road. Let me do the talking. | 6.2 s | Usual Route | 72, dry, grounded, breaking the emotion with practical drill. To Eli before they step onto the road. Conversational. |
-| 069 | `road_lingzhou` | `me` (Eli) | One broken seal. Three of my people still out there. Let’s go see Lingzhou. | 5.8 s | Usual Route | Early 30s, General American, quiet determination as they walk down the lane away from the farm. Half to Tian, half to himself. Low-medium volume. |
+| 069 | `road_lingzhou` | `me` (Eli) | Somebody in Lingzhou sent Kou. And three of my people are still out there. Let’s go. | 5.8 s | Usual Route | Early 30s, General American, quiet determination as they walk down the lane away from the farm. Half to Tian, half to himself. Low-medium volume. |
 
 ## Act II — Lingzhou
 
@@ -220,15 +220,15 @@ Lingzhou's East Gate at morning market crush. A gate guard shakes down a village
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | 070 | `city_toll` | `w` (A village woman) | I paid the autumn tax already! You’re taking half my cart just to walk through the gate. | 6.6 s | Usual Route | Late 30s (village woman), exhausted anger, pleading at the checkpoint as a guard blocks her cart. To the gate guard. Medium-loud outdoor volume. |
-| 071 | `city_shen` | `g` (A gate guard) | Magistrate Shen raised the gate cut at dawn. Pay twice, or dump your rice in the ditch. | 6.5 s | Usual Route | Mid 30s (gate guard), bored, bullying authority—he does this twenty times every morning. To the village woman. Medium-loud. |
+| 071 | `city_shen` | `g` (A gate guard) | Magistrate Shen raised the gate tax this morning. Pay again, or leave your rice in the ditch. | 6.5 s | Usual Route | Mid 30s (gate guard), bored, bullying authority—he does this twenty times every morning. To the village woman. Medium-loud. |
 | 072 | `city_order` | `tian` (Old Tian) | Keep Kou’s order tucked inside your coat. Shen’s seal is on it, and he owns this gate. | 6.5 s | Usual Route | 72, low, urgent undertone as they step up toward the checkpoint behind the woman. To Eli, barely moving his lips. Quiet. |
 | 073 | `city_cost` | `tian` (Old Tian) | If they pull that paper off you, they don’t stop at you. They ride straight back to Zhou and Lan. | 7.1 s | Usual Route | 72, tight, protective gravity—making sure Eli understands what one mistake costs the farm. To Eli. Low volume. |
 | 074 | `city_friends` | `me` (Eli) | Then I don’t get caught. We find who sent Kou, and I see if any of my people made it into this city. | 7.2 s | Usual Route | Early 30s, General American, calm, focused, eyes reading the guards' spacing. To Old Tian. Low volume. |
 | 075 | `city_limp` | `tian` (Old Tian) | Good. Now limp a little. You walk like an officer. | 4.5 s | Usual Route | 72, quick, dry aside right before they reach the spear-point. To Eli. Quiet. |
 | 076 | `city_big` | `g` (A gate guard) | Hold on, old man. Who’s the big one? | 3.7 s | Usual Route | Mid 30s (gate guard), suspicious, stepping forward and sizing up Eli's height and shoulders. To Old Tian. Medium-loud. |
 | 077 | `city_nephew` | `tian` (Old Tian) | My wife’s nephew. Come in from Stone Ford to help me sell our rice. | 5.4 s | Usual Route | 72, easy, humble farmer's deference—smooth as silk, playing the harmless uncle. To the gate guard. Medium volume. |
-| 078 | `city_wages` | `g` (A gate guard) | What’s a nephew that size cost you for a day? | 4.2 s | Usual Route | Mid 30s (gate guard), dry, rough barracks humour—testing Tian while eyeing Eli's build. To Old Tian. Medium volume. |
-| 079 | `city_noon` | `tian` (Old Tian) | Three bowls of rice. He’ll eat through your wages by noon. | 4.9 s | Usual Route | 72, effortless deadpan, landing the joke so the guard laughs and waves them through. To the gate guard. Conversational. |
+| 078 | `city_wages` | `g` (A gate guard) | He must cost you a fortune to feed. | 4.2 s | Usual Route | Mid 30s (gate guard), dry, rough barracks humour—testing Tian while eyeing Eli's build. To Old Tian. Medium volume. |
+| 079 | `city_noon` | `tian` (Old Tian) | Three bowls of rice at every meal. You want him? | 4.9 s | Usual Route | 72, effortless deadpan, landing the joke so the guard laughs and waves them through. To the gate guard. Conversational. |
 | 080 | `city_market` | `tian` (Old Tian) | Step inside, nephew. Keep your head down and find Ma Kuan at the market. | 5.7 s | Usual Route | 72, brisk, lowered voice as they pass under the gate arch into Lingzhou's street. To Eli. Medium-quiet. |
 
 ### `reunion` — Story beat (Bell Temple Clinic) (Usual Route · 14 shots, 10 lines, ~59.3 s)
@@ -241,11 +241,11 @@ Eli finds squad medic Maya Vega alive after forty-one days. They realize the sto
 | 082 | `reun_ridge` | `me` (Eli) | Were you on the radio when I called from the ridge? | 4.5 s | Usual Route | Early 30s, General American, urgent, leaning in—trying to solve the radio puzzle. To Vega. Quiet indoor level. |
 | 083 | `reun_quote` | `vega` (Vega) | “Five in Truck Two. One dead. Three missing.” | 4.2 s | Usual Route | Late 20s/early 30s (Vega), flat, haunted precision, reciting his exact transmission word for word. To Eli. Low volume. |
 | 084 | `reun_clicks` | `me` (Eli) | You heard me. Then Dolan’s clicks were real. | 4.1 s | Usual Route | Early 30s, General American, quiet surge of hope—confirming Dolan is alive on the other side. To Vega. Low-medium volume. |
-| 085 | `reun_order` | `vega` (Vega) | I heard you in the truck, right before that blue light took you. It dropped us out of order. | 6.8 s | Usual Route | Late 20s/early 30s (Vega), hushed, uncanny awe—the impossible truth settling between them. To Eli. Soft indoor voice. |
+| 085 | `reun_order` | `vega` (Vega) | I heard you in the truck, right before that blue light took you. We must have landed at different times. | 6.8 s | Usual Route | Late 20s/early 30s (Vega), hushed, uncanny awe—the impossible truth settling between them. To Eli. Soft indoor voice. |
 | 086 | `reun_danny` | `vega` (Vega) | Did you find Danny? | 2.7 s | Usual Route | Late 20s/early 30s (Vega), bracing herself, barely above a whisper after the silence. To Eli. Very quiet. |
 | 087 | `reun_buried` | `me` (Eli) | Buried him at Stone Ford. I’ve got his tag. | 4.1 s | Usual Route | Early 30s, General American, plain, gentle, steady—giving her the truth clean. To Vega. Low volume. |
-| 088 | `reun_cake` | `vega` (Vega) | God. Grace’s cake in the fridge. | 3.4 s | Usual Route | Late 20s/early 30s (Vega), breath catching—grief hitting all at once on a small detail. Half to herself. Quiet, raw. |
-| 089 | `reun_pike` | `vega` (Vega) | Pike’s alive. A burned kid drew his fuse rig. Some foreign powder-maker hauled east from the desert pass. | 7.5 s | Usual Route | Late 20s/early 30s (Vega), after a beat of pulling herself together; medic-sharp, focused, urgent. To Eli. Medium-quiet. |
+| 088 | `reun_cake` | `vega` (Vega) | God. Grace saved him a piece of cake. | 3.4 s | Usual Route | Late 20s/early 30s (Vega), breath catching—grief hitting all at once on a small detail. Half to herself. Quiet, raw. |
+| 089 | `reun_pike` | `vega` (Vega) | Pike’s alive. A boy came in with burns and drew me the fuse that did it. It’s one of Pike’s. They took him away at the desert pass. | 7.5 s | Usual Route | Late 20s/early 30s (Vega), after a beat of pulling herself together; medic-sharp, focused, urgent. To Eli. Medium-quiet. |
 | 090 | `reun_ward` | `vega` (Vega) | I’ll hold this ward and listen for the radio. Find Pike. Stop whoever’s starving Lingzhou. | 6.7 s | Usual Route | Late 20s/early 30s (Vega), steady, decisive—dividing the mission like a squad again. To Eli. Quiet, firm. |
 
 ### `end_only_door_beds` — Act II Close (Part 1, with Vega) (Usual Route · 7 shots, 6 lines, ~50.4 s)
@@ -277,10 +277,10 @@ Shadowed side hall of the palace. A cold palace clerk reacts to losing Shen and 
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| 100 | `clerk_noon` | `clerk` (Palace Clerk) | Lingzhou’s salt money stopped at noon. Shen’s tax office went first. | 5.5 s | Usual Route | Late 40s (palace clerk), clipped, icy precision, reading a slip in a shadowed palace side hall. To the dispatch rider. Low-medium indoor voice. |
-| 101 | `clerk_stranger` | `clerk` (Palace Clerk) | Two offices in one winter. One tall stranger. Walks through locked yards, nails ledgers to the gate. Now he’s tracing our grain west. | 9.1 s | Usual Route | Late 40s (palace clerk), tightly controlled irritation—contempt mixed with alarm at an unnamed problem. To the rider. Medium-quiet. |
+| 100 | `clerk_noon` | `clerk` (Palace Clerk) | First we lost Shen’s tax office. Now we’ve lost the salt money from Lingzhou too. | 5.5 s | Usual Route | Late 40s (palace clerk), clipped, icy precision, reading a slip in a shadowed palace side hall. To the dispatch rider. Low-medium indoor voice. |
+| 101 | `clerk_stranger` | `clerk` (Palace Clerk) | One man did all of it. A tall stranger. Locked doors don’t stop him. And now he knows we’re sending the grain west. | 9.1 s | Usual Route | Late 40s (palace clerk), tightly controlled irritation—contempt mixed with alarm at an unnamed problem. To the rider. Medium-quiet. |
 | 102 | `clerk_where` | `rider` (Dispatch Rider) | Where does this go, sir? | 3.0 s | Usual Route | Mid 20s (dispatch rider), crisp, deferential, ready to mount. To the clerk. Medium indoor volume. |
-| 103 | `clerk_pei` | `clerk` (Palace Clerk) | West to Inspector Pei at Last Well. Turn back every grain cart from Lingzhou. Hold the army’s silver till General Wu loses his patience. | 9.3 s | Usual Route | Late 40s (palace clerk), flat, ruthless calculation, handing over the sealed paper. To the rider. Medium-quiet. |
+| 103 | `clerk_pei` | `clerk` (Palace Clerk) | West, to Inspector Pei at Last Well. Turn back every grain cart from Lingzhou. And hold back the army’s pay until General Wu is angry enough to march. | 9.3 s | Usual Route | Late 40s (palace clerk), flat, ruthless calculation, handing over the sealed paper. To the rider. Medium-quiet. |
 | 104 | `clerk_move` | `clerk` (Palace Clerk) | And tell Pei to move that foreign craftsman out of the pass before anyone finds him. No name on the order. He’ll know the seal. | 8.8 s | Usual Route | Late 40s (palace clerk), dropping half a notch—quiet menace on 'No name on the order. He'll know the seal.' To the rider. Low, sharp. |
 | 105 | `clerk_dark` | `rider` (Dispatch Rider) | I’ll clear the west gate before dark. | 3.7 s | Usual Route | Mid 20s (dispatch rider), brisk, obedient bow. To the clerk. Medium volume. |
 
@@ -290,10 +290,10 @@ Alternate palace side hall when Eli used the rifle in Lingzhou (reuses 5 of 6 li
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| — | `clerk_noon` | `clerk` (Palace Clerk) | Lingzhou’s salt money stopped at noon. Shen’s tax office went first. | 5.5 s | Reused (`end_act_2`) | Identical recording to `clerk_noon` in `end_act_2`. |
-| 106 | `clerk_pea` | `clerk` (Palace Clerk) | Two offices in one winter. A man lies dead with a hole no wider than a pea, no bowstring heard. The streets call him a Ghost, and he’s tracing our grain west. | 10.5 s | Other Version | Late 40s (palace clerk), colder and tighter—uneasy at a killing nobody can explain. To the rider. Medium-quiet. |
+| — | `clerk_noon` | `clerk` (Palace Clerk) | First we lost Shen’s tax office. Now we’ve lost the salt money from Lingzhou too. | 5.5 s | Reused (`end_act_2`) | Identical recording to `clerk_noon` in `end_act_2`. |
+| 106 | `clerk_pea` | `clerk` (Palace Clerk) | One man did all of it. He killed somebody from so far away that nobody even heard a bow. People call him the Ghost. And now he knows we’re sending the grain west. | 10.5 s | Other Version | Late 40s (palace clerk), colder and tighter—uneasy at a killing nobody can explain. To the rider. Medium-quiet. |
 | — | `clerk_where` | `rider` (Dispatch Rider) | Where does this go, sir? | 3.0 s | Reused (`end_act_2`) | Identical recording to `clerk_where` in `end_act_2`. |
-| — | `clerk_pei` | `clerk` (Palace Clerk) | West to Inspector Pei at Last Well. Turn back every grain cart from Lingzhou. Hold the army’s silver till General Wu loses his patience. | 9.3 s | Reused (`end_act_2`) | Identical recording to `clerk_pei` in `end_act_2`. |
+| — | `clerk_pei` | `clerk` (Palace Clerk) | West, to Inspector Pei at Last Well. Turn back every grain cart from Lingzhou. And hold back the army’s pay until General Wu is angry enough to march. | 9.3 s | Reused (`end_act_2`) | Identical recording to `clerk_pei` in `end_act_2`. |
 | — | `clerk_move` | `clerk` (Palace Clerk) | And tell Pei to move that foreign craftsman out of the pass before anyone finds him. No name on the order. He’ll know the seal. | 8.8 s | Reused (`end_act_2`) | Identical recording to `clerk_move` in `end_act_2`. |
 | — | `clerk_dark` | `rider` (Dispatch Rider) | I’ll clear the west gate before dark. | 3.7 s | Reused (`end_act_2`) | Identical recording to `clerk_dark` in `end_act_2`. |
 
@@ -307,12 +307,12 @@ Caravan yard outside Last Well under General Wu's high desert fort. A hungry bor
 |---|---|---|---|---|---|---|
 | 107 | `bord_sacks` | `s` (A border soldier) | Hold that cart! You carrying grain out of Lingzhou? | 4.5 s | Usual Route | Late 20s (hungry border soldier), rough, edgy, stepping up to the cart with his spear. To the cart driver. Medium-loud outdoor voice over desert wind. |
 | 108 | `bord_driver` | `c` (The cart driver) | Salt and axle grease, friend. Palace guards turned every grain wagon back two days east. | 6.6 s | Usual Route | Late 40s (cart driver), weary, calm diplomacy—used to handling tense checkpoints. To the soldier. Medium outdoor volume. |
-| 109 | `bord_collect` | `s` (A border soldier) | Six months without pay, one bowl a day. Tell Lingzhou General Wu’s coming to collect in person. | 7.0 s | Usual Route | Late 20s (hungry border soldier), bitter, hollow anger—six months of hunger spilling out. To the driver, glaring east. Medium-loud. |
+| 109 | `bord_collect` | `s` (A border soldier) | Six months without pay, one bowl a day. Tell Lingzhou we’re coming to get what we’re owed. | 7.0 s | Usual Route | Late 20s (hungry border soldier), bitter, hollow anger—six months of hunger spilling out. To the driver, glaring east. Medium-loud. |
 | 110 | `bord_seal` | `p` (Pei's Clerk) | Back to the drill yard, soldier. And you, driver. Clear this road unless you’ve got Inspector Pei’s seal. | 7.5 s | Usual Route | Late 30s (Pei's clerk), smug, sharp palace authority cutting the soldier off. First to the soldier, then snapping at the driver. Medium-loud. |
-| 111 | `bord_fort` | `c` (The cart driver) | That high wall is Wu’s fort. Two thousand starving men up there, sharpening spears for their own families’ city. | 7.9 s | Usual Route | Late 40s (cart driver), low, sober warning once the clerk is out of earshot, nodding up at the fort wall. To Eli. Conversational outdoor level. |
+| 111 | `bord_fort` | `c` (The cart driver) | That’s Wu’s fort up there. Two thousand starving men, sharpening their spears for the day they have to attack their own hometown. | 7.9 s | Usual Route | Late 40s (cart driver), low, sober warning once the clerk is out of earshot, nodding up at the fort wall. To Eli. Conversational outdoor level. |
 | 112 | `bord_forged` | `me` (Eli) | Someone forged Wu’s seal on Lingzhou’s grain. And the man I’m looking for was taken right out of that pass. | 7.6 s | Usual Route | Early 30s, General American, calm, tight focus—laying out why he's here. To the cart driver. Medium-quiet. |
-| 113 | `bord_burn` | `c` (The cart driver) | Then move fast. Wu marches east, Lingzhou burns, and whoever grabbed your friend will be long gone. | 7.2 s | Usual Route | Late 40s (cart driver), blunt, urgent realism—no melodrama, just desert math. To Eli. Medium volume. |
-| 114 | `bord_wind` | `c` (The cart driver) | Watch the wind off the salt flats. When dust blows down from the pass, even the camels hug the wall. | 7.2 s | Usual Route | Late 40s (cart driver), dry frontier humour, squinting into the salt-flat haze. To Eli. Conversational. |
+| 113 | `bord_burn` | `c` (The cart driver) | Then hurry. If Wu marches, Lingzhou burns, and you’ll never find your friend. | 7.2 s | Usual Route | Late 40s (cart driver), blunt, urgent realism—no melodrama, just desert math. To Eli. Medium volume. |
+| 114 | `bord_wind` | `c` (The cart driver) | Watch for dust storms. When the wind comes up from the pass, get indoors. | 7.2 s | Usual Route | Late 40s (cart driver), dry frontier humour, squinting into the salt-flat haze. To Eli. Conversational. |
 | 115 | `bord_inn` | `c` (The cart driver) | Bao Lin’s caravan inn is straight through the east gate on the left. Start with his freight book. | 7.1 s | Usual Route | Late 40s (cart driver), practical, pointing toward the east gate. To Eli, sending him on his way. Medium volume. |
 
 ### `duel_begins` — Story beat (Duel Ground) (Usual Route · 7 shots, 4 lines, ~27.6 s)
@@ -321,8 +321,8 @@ Dusty yard of the old fort. General Wu sizes up the Ghost of Cloud Mountain face
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| 116 | `duel_ghost` | `wu` (General Wu) | So you’re the Ghost of Cloud Mountain. No bow, no blade. I thought you’d bring your fire and thunder. | 7.3 s | Usual Route | 56 (General Wu), deep, dry, appraising—sizing up a fighter across dusty ground, skeptical of legends. To Eli. Medium-loud outdoor voice. |
-| 117 | `duel_hands` | `me` (Eli) | Just my hands, and your nine letters. If I win, take your men home. | 5.4 s | Usual Route | Early 30s, General American, level, unblinking, zero swagger. To General Wu across the duel yard. Medium volume. |
+| 116 | `duel_ghost` | `wu` (General Wu) | So you’re the Ghost of Cloud Mountain. Where’s that weapon everybody talks about? | 7.3 s | Usual Route | 56 (General Wu), deep, dry, appraising—sizing up a fighter across dusty ground, skeptical of legends. To Eli. Medium-loud outdoor voice. |
+| 117 | `duel_hands` | `me` (Eli) | I don’t need it for this. If I win, you take your men home. | 5.4 s | Usual Route | Early 30s, General American, level, unblinking, zero swagger. To General Wu across the duel yard. Medium volume. |
 | 118 | `duel_terms` | `wu` (General Wu) | You have my word. If I win, you step aside and let us march. | 5.0 s | Usual Route | 56 (General Wu), after a beat of weighing him; iron dignity, honouring the terms cleanly. To Eli. Medium-loud. |
 | 119 | `duel_agreed` | `me` (Eli) | Agreed. | 2.0 s | Usual Route | Early 30s, General American, one crisp, grounded word before raising his hands. To General Wu. Medium volume. |
 
@@ -334,10 +334,10 @@ Army camp at Last Well. General Wu faces two thousand angry soldiers, admits Ins
 |---|---|---|---|---|---|---|
 | 120 | `nine_letters` | `wu` (General Wu) | Nine letters I sent east asking for your pay. Not one of them left Last Well. | 6.0 s | Usual Route | 56 (General Wu), heavy, controlled gravity—standing in front of his own men with nothing hidden. To the camp. Loud enough for a company to hear. |
 | 121 | `nine_starve` | `s3` (Old Soldier) | You told us Lingzhou stole our grain. Left us to starve. | 4.8 s | Usual Route | Early 50s (old soldier), raspy, bitter—twenty years of campaigning earning him the right to speak back. To General Wu. Medium-loud. |
-| 122 | `nine_pei` | `wu` (General Wu) | I was lied to. Inspector Pei forged my seal and stole three pay chests. Hid those letters forty paces from my door so we’d burn our own families’ city. | 10.1 s | Usual Route | 56 (General Wu), owning the shame straight-backed, anger boiling cleanly under iron discipline on 'burn our own families' city'. To the camp. Loud, commanding. |
+| 122 | `nine_pei` | `wu` (General Wu) | I was lied to. Inspector Pei forged my seal and stole three pay chests. He hid my letters so we’d get angry enough to attack our own hometown. | 10.1 s | Usual Route | 56 (General Wu), owning the shame straight-backed, anger boiling cleanly under iron discipline on 'burn our own families' city'. To the camp. Loud, commanding. |
 | 123 | `nine_orders` | `m` (Camp Captain) | Two thousand men are formed up at the gate, General. What are your orders? | 5.8 s | Usual Route | Late 30s (camp captain), crisp, soldierly, cutting through the stunned silence. To General Wu. Medium-loud. |
 | 124 | `nine_silver` | `wu` (General Wu) | Call off the march. Open Roshan’s pay chest. I’ll sit at the table myself until every man has his silver and heads home. | 8.4 s | Usual Route | 56 (General Wu), clear, decisive command softening into hard-won decency on 'until every man has his silver'. To the captain and the ranks. Loud, steady. |
-| 125 | `nine_sons` | `s2` (Young Soldier) | We’re going home, old man. As sons, not raiders. | 4.3 s | Usual Route | Early 20s (young soldier), sudden bright relief breaking through weeks of dread, turning to the old soldier beside him. Medium volume. |
+| 125 | `nine_sons` | `s2` (Young Soldier) | We’re going home, old man. And nobody has to fight. | 4.3 s | Usual Route | Early 20s (young soldier), sudden bright relief breaking through weeks of dread, turning to the old soldier beside him. Medium volume. |
 
 ### `end_nine_letters_beaten` — Act III Close (Part 1, Duel won) (Other Version · 7 shots, 5 lines, ~40.1 s)
 
@@ -371,7 +371,7 @@ Camp variant after General Wu is killed and the unpaid garrison breaks apart.
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | 137 | `nine_dd_dead` | `s1` (Border Soldier) | General Wu’s dead, and Pei’s tent was full of our nine unmailed letters. Who’s in command? | 6.7 s | Other Version | Mid 30s (border soldier), rattled, urgent, shouting over the drums. To the captain. Loud. |
-| 138 | `nine_dd_cmd` | `m` (Camp Captain) | I am. Lower your spears. Nobody marches on Lingzhou over a palace lie. | 5.6 s | Other Version | Late 30s (camp captain), stepping up into chaos, firm and steady. To the ranks. Loud. |
+| 138 | `nine_dd_cmd` | `m` (Camp Captain) | I am. Lower your spears. Nobody is attacking Lingzhou. We were lied to. | 5.6 s | Other Version | Late 30s (camp captain), stepping up into chaos, firm and steady. To the ranks. Loud. |
 | 139 | `nine_dd_pay` | `s3` (Old Soldier) | Can you pay our six months’ wages, Captain? | 4.1 s | Other Version | Early 50s (old soldier), blunt, cynical—he's seen armies break before. To the captain. Medium-loud. |
 | 140 | `nine_dd_rat` | `m` (Camp Captain) | Without the general’s seal on the stores, I can barely promise you rations tonight. | 6.3 s | Other Version | Late 30s (camp captain), tired honesty—he won't lie to them. Medium volume. |
 | 141 | `nine_dd_done` | `s3` (Old Soldier) | Then I’m done freezing in this desert. My village is two days east. | 5.4 s | Other Version | Early 50s (old soldier), flat, final, turning his back on the fort. Medium volume. |
@@ -386,8 +386,9 @@ Watching Wu's soldiers walk peacefully east and pay for breakfast. Roshan shares
 | 143 | `pass_breakfast` | `roshan` (Roshan) | Two thousand soldiers past this gate. Not one spear raised, and they paid for breakfast. My road’s open again. | 7.8 s | Usual Route | 31 (Roshan), dry, pleased warmth watching the soldiers file peacefully past her gate. To Eli. Conversational outdoor volume. |
 | 144 | `pass_order` | `me` (Eli) | Pei didn’t write that order. Whoever sent him after Wu shipped Pike east to Yunjing. | 6.3 s | Usual Route | Early 30s, General American, focused, already looking past Last Well to Yunjing. To Roshan. Medium-quiet. |
 | 145 | `pass_brass` | `roshan` (Roshan) | My scouts found little brass tubes where Pei took him. Wu Qing’s waiting outside Lingzhou with a drawing of them. | 8.0 s | Usual Route | 31 (Roshan), sharp, practical caravan-leader efficiency—giving him the exact lead he needs. To Eli. Conversational. |
-| 146 | `pass_storm` | `roshan` (Roshan) | And that copper storm. Our road books say it blows back east as the season turns. Ride with my carts. | 7.3 s | Usual Route | 31 (Roshan), dropping a little quieter on the strange weather, then gesturing briskly toward her carts. To Eli. Medium-quiet. |
-| 147 | `pass_yunjing` | `me` (Eli) | Su Yin will know that hand. Then I sail to Yunjing, pull Pike out, and see if that storm takes us home. | 7.4 s | Usual Route | Early 30s, General American, after a silent beat of taking in that the storm returns; quiet, steady hope under focus. To Roshan. Medium-quiet. |
+| 146 | `pass_storm` | `roshan` (Roshan) | And that storm that brought you here. Our old travel books say it comes back east when the season changes. Ride with my carts. | 7.3 s | Usual Route | 31 (Roshan), dropping a little quieter on the strange weather, then gesturing briskly toward her carts. To Eli. Medium-quiet. |
+| 147 | `pass_yunjing` | `me` (Eli) | Su Yin will recognise the handwriting. Then I sail to Yunjing, get Pike out, and see if that storm can take us home. | 7.4 s | Usual Route | Early 30s, General American, after a silent beat of taking in that the storm returns; quiet, steady hope under focus. To Roshan. Medium-quiet. |
+| 147a | `pass_yunjing_first` | `me` (Eli) | Then I sail to Yunjing, get Pike out, and see if that storm can take us home. | 6.0 s | Other Version | Where Wu Qing and Su Yin are not spoken of. Same direction as `pass_yunjing`. |
 
 ### `end_act_3_broken` — Act III Close (Part 2, Wu killed) (Other Version · 7 shots, 5 lines, ~48.7 s)
 
@@ -395,11 +396,11 @@ Toll gate variant when Wu's army broke up without banners (reuses 4 of 5 lines f
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| 148 | `pass_broken` | `roshan` (Roshan) | Wu’s army broke up without banners. Hungry men walking home in threes and fours. At least the east road is open again. | 8.3 s | Other Version | 31 (Roshan), sober, practical—sad for the scattered soldiers, relieved for the road. To Eli. Conversational. |
+| 148 | `pass_broken` | `roshan` (Roshan) | Wu’s army fell apart. The men are just walking home, hungry. At least the east road is open again. | 8.3 s | Other Version | 31 (Roshan), sober, practical—sad for the scattered soldiers, relieved for the road. To Eli. Conversational. |
 | — | `pass_order` | `me` (Eli) | Pei didn’t write that order. Whoever sent him after Wu shipped Pike east to Yunjing. | 6.3 s | Reused (`end_act_3`) | Identical recording to `pass_order` in `end_act_3`. |
 | — | `pass_brass` | `roshan` (Roshan) | My scouts found little brass tubes where Pei took him. Wu Qing’s waiting outside Lingzhou with a drawing of them. | 8.0 s | Reused (`end_act_3`) | Identical recording to `pass_brass` in `end_act_3`. |
-| — | `pass_storm` | `roshan` (Roshan) | And that copper storm. Our road books say it blows back east as the season turns. Ride with my carts. | 7.3 s | Reused (`end_act_3`) | Identical recording to `pass_storm` in `end_act_3`. |
-| — | `pass_yunjing` | `me` (Eli) | Su Yin will know that hand. Then I sail to Yunjing, pull Pike out, and see if that storm takes us home. | 7.4 s | Reused (`end_act_3`) | Identical recording to `pass_yunjing` in `end_act_3`. |
+| — | `pass_storm` | `roshan` (Roshan) | And that storm that brought you here. Our old travel books say it comes back east when the season changes. Ride with my carts. | 7.3 s | Reused (`end_act_3`) | Identical recording to `pass_storm` in `end_act_3`. |
+| — | `pass_yunjing` | `me` (Eli) | Su Yin will recognise the handwriting. Then I sail to Yunjing, get Pike out, and see if that storm can take us home. | 7.4 s | Reused (`end_act_3`) | Identical recording to `pass_yunjing` in `end_act_3`. |
 
 ### `end_act_3_alone` — Act III Close (Part 2, Roshan dead) (Other Version · 4 shots, 2 lines, ~32.1 s)
 
@@ -407,8 +408,8 @@ Solo toll gate fallback if Roshan is dead.
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| 149 | `pass_solo_open` | `me` (Eli) | The march on Lingzhou is stopped, and the east road is open. Pei’s unsigned order ties the forged seal, the nine letters, and Pike’s trip to Yunjing together. | 10.5 s | Other Version | Early 30s, General American, quiet, taking stock alone at the toll gate. Low volume. |
-| 150 | `pass_solo_storm` | `me` (Eli) | Caravan logs here say that copper storm blows back east when the season turns. First I match Pei’s handwriting in Lingzhou. Then I sail to Yunjing for Pike. | 10.4 s | Other Version | Early 30s, General American, steady resolve, looking down the east road. Low-medium volume. |
+| 149 | `pass_solo_open` | `me` (Eli) | The march is off, and the east road is open. Whoever wrote Pei’s orders forged the seal, hid the nine letters, and had Pike taken to Yunjing. | 10.5 s | Other Version | Early 30s, General American, quiet, taking stock alone at the toll gate. Low volume. |
+| 150 | `pass_solo_storm` | `me` (Eli) | The travel books here say that storm comes back east when the season changes. First I find out whose handwriting this is. Then I sail to Yunjing for Pike. | 10.4 s | Other Version | Early 30s, General American, steady resolve, looking down the east road. Low-medium volume. |
 
 ## Act IV — Yunjing
 
@@ -421,12 +422,12 @@ Yunjing's harbour pier. A harbour clerk and Cao's guard skim Captain Lu's rice a
 | 151 | `cap_quarter` | `k` (Harbour Clerk) | A quarter of your rice for the harbour desk, Captain. And every passenger’s name for the Grand Steward’s book. | 7.8 s | Usual Route | Late 30s (harbour clerk), nasal, rehearsed arrogance—skimming grain like it's his birthright. To Captain Lu on the pier. Medium-loud outdoor voice. |
 | 152 | `cap_hand` | `c` (Captain Lu) | No passengers. Just a deckhand with a bad back. And your clerk already took a fifth at the river lock. | 7.4 s | Usual Route | 55 (Captain Lu), weathered river-captain rasp, gruffly deflecting while shielding Eli. To the harbour clerk. Medium-loud. |
 | 153 | `cap_list` | `g` (Cao’s guard) | Grand Steward Cao wants every stranger logged by sundown. Sleep at an inn, your name goes on his table. | 7.4 s | Usual Route | Mid 30s (Cao's guard), cold, flat menace, staring straight at Eli as he lays down the capital's law. To Lu and Eli. Medium volume. |
-| 154 | `cap_names` | `c` (Captain Lu) | Welcome to Yunjing. Nobody steals your purse here. They write your name down, and by morning you’re gone. | 7.5 s | Usual Route | 55 (Captain Lu), low, dry, bitter river-wisdom once the clerk is out of earshot. To Eli. Conversational. |
+| 154 | `cap_names` | `c` (Captain Lu) | Welcome to Yunjing. Be careful with your name here. If it ends up in Cao’s book, you disappear. | 7.5 s | Usual Route | 55 (Captain Lu), low, dry, bitter river-wisdom once the clerk is out of earshot. To Eli. Conversational. |
 | 155 | `cap_skyline` | `c` (Captain Lu) | Cao runs the docks, the inns, and the grain stores. Half the city’s hungry while his guild pays him to keep the doors shut. | 8.5 s | Usual Route | 55 (Captain Lu), gesturing toward the vast roofs of Yunjing—tired anger at Cao's grip on the city. To Eli. Medium-quiet. |
 | 156 | `cap_pike` | `me` (Eli) | Cao starved the border army and had my friend hauled here in chains. I’m pulling him out, and I’m finishing Cao. | 7.9 s | Usual Route | Early 30s, General American, quiet steel, no wasted heat. To Captain Lu. Medium-quiet. |
-| 157 | `cap_cost` | `c` (Captain Lu) | Then don’t let a clerk put you in a book. One slip in this city and your friend never sees daylight again. | 7.6 s | Usual Route | 55 (Captain Lu), blunt, protective warning—he's seen good men vanish in Yunjing. To Eli. Low-medium volume. |
+| 157 | `cap_cost` | `c` (Captain Lu) | Then don’t let anyone write your name down. If Cao finds out you’re here, he’ll kill your friend. | 7.6 s | Usual Route | 55 (Captain Lu), blunt, protective warning—he's seen good men vanish in Yunjing. To Eli. Low-medium volume. |
 | 158 | `cap_bunk` | `c` (Captain Lu) | Ask Bai Ruo at the inn left of the south gate. Or find my brother Ferryman Lu at the pier under the green flag. | 7.9 s | Usual Route | 55 (Captain Lu), practical, brisk directions before Eli steps off the pier. To Eli. Conversational. |
-| 159 | `cap_write` | `c` (Captain Lu) | My brother can’t read or write. Makes him the safest landlord in Yunjing. | 5.7 s | Usual Route | 55 (Captain Lu), dry, affectionate chuckle about his brother—warmth cutting through the dread. To Eli. Conversational. |
+| 159 | `cap_write` | `c` (Captain Lu) | My brother can’t read or write, so he won’t be putting your name in any book. | 5.7 s | Usual Route | 55 (Captain Lu), dry, affectionate chuckle about his brother—warmth cutting through the dread. To Eli. Conversational. |
 
 ### `end_act_4` — Act IV Close (Part 1, Cao's Vault) (Usual Route · 9 shots, 6 lines, ~52.5 s)
 
@@ -435,11 +436,11 @@ Lamplit hideout after Cao falls. Wen spreads the vault originals on the table—
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | 160 | `ink_vault` | `wen` (Wen) | Every original from Cao’s vault is on this table. Stone Ford’s double tax. Jin’s salt. Pei’s border blockade. Yunjing’s sealed grain. | 9.1 s | Usual Route | 29 (Wen), quiet, precise archive-copyist cadence, laying out the damning papers by lamplight. To Eli and Yan. Soft indoor voice. |
-| 161 | `ink_stroke` | `wen` (Wen) | Cao wasn’t hiding this from the throne. Look at that red stroke cutting right through the totals. | 7.1 s | Usual Route | 29 (Wen), voice tightening—her trained copyist's eye pointing straight at the proof. To Eli. Low indoor volume. |
-| 162 | `ink_blank` | `me` (Eli) | Pei’s copy at Last Well was blank under the seal. | 4.4 s | Usual Route | Early 30s, General American, quiet, connecting Last Well to the page in front of him. To Wen. Low indoor voice. |
-| 163 | `ink_zhao` | `wen` (Wen) | Pei got an unsigned copy. The originals stayed here. Only one man in Great Zhao signs with that hooked red stroke. Emperor Zhao. | 8.8 s | Usual Route | 29 (Wen), hushed, stunned dread—speaking the Emperor's name barely above a breath. To Eli and Yan. Very quiet. |
-| 164 | `ink_clans` | `yan` (Yan) | While the Great Clans waited to split up the grain stores, the Emperor signed off on every single one? | 7.4 s | Usual Route | 26 (Yan), sharp, incredulous anger breaking the silence after staring at the page. To Wen and Eli. Medium-quiet indoor voice. |
-| 165 | `ink_dawn` | `me` (Eli) | Kou, Shen, Jin, Pei, Cao. Every desk led to the throne. Cao’s finished. At dawn we take these papers to Zhao’s gate. | 8.2 s | Usual Route | Early 30s, General American, flat, unshakeable resolve, ticking off the whole chain of names. To Wen and Yan. Low-medium indoor voice. |
+| 161 | `ink_stroke` | `wen` (Wen) | Cao wasn’t hiding this from the Emperor. Look at the red mark on every page. | 7.1 s | Usual Route | 29 (Wen), voice tightening—her trained copyist's eye pointing straight at the proof. To Eli. Low indoor volume. |
+| 162 | `ink_blank` | `me` (Eli) | Pei’s copy at Last Well had no signature. | 4.4 s | Usual Route | Early 30s, General American, quiet, connecting Last Well to the page in front of him. To Wen. Low indoor voice. |
+| 163 | `ink_zhao` | `wen` (Wen) | Pei got an unsigned copy. The signed ones stayed here. Only one man signs with that red mark. Emperor Zhao. | 8.8 s | Usual Route | 29 (Wen), hushed, stunned dread—speaking the Emperor's name barely above a breath. To Eli and Yan. Very quiet. |
+| 164 | `ink_clans` | `yan` (Yan) | So the Emperor knew? He approved all of this? | 7.4 s | Usual Route | 26 (Yan), sharp, incredulous anger breaking the silence after staring at the page. To Wen and Eli. Medium-quiet indoor voice. |
+| 165 | `ink_dawn` | `me` (Eli) | Kou, Shen, Jin, Pei, Cao. They were all working for the Emperor. At dawn we take these papers to his gate. | 8.2 s | Usual Route | Early 30s, General American, flat, unshakeable resolve, ticking off the whole chain of names. To Wen and Yan. Low-medium indoor voice. |
 
 ### `end_act_4_wen` — Act IV Close (Part 1, Yan dead) (Other Version · 7 shots, 5 lines, ~43.3 s)
 
@@ -448,10 +449,10 @@ Hideout variant with Wen alone (reuses all 5 lines from `end_act_4`—no new rec
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | — | `ink_vault` | `wen` (Wen) | Every original from Cao’s vault is on this table. Stone Ford’s double tax. Jin’s salt. Pei’s border blockade. Yunjing’s sealed grain. | 9.1 s | Reused (`end_act_4`) | Identical recording to `ink_vault` in `end_act_4`. |
-| — | `ink_stroke` | `wen` (Wen) | Cao wasn’t hiding this from the throne. Look at that red stroke cutting right through the totals. | 7.1 s | Reused (`end_act_4`) | Identical recording to `ink_stroke` in `end_act_4`. |
-| — | `ink_blank` | `me` (Eli) | Pei’s copy at Last Well was blank under the seal. | 4.4 s | Reused (`end_act_4`) | Identical recording to `ink_blank` in `end_act_4`. |
-| — | `ink_zhao` | `wen` (Wen) | Pei got an unsigned copy. The originals stayed here. Only one man in Great Zhao signs with that hooked red stroke. Emperor Zhao. | 8.8 s | Reused (`end_act_4`) | Identical recording to `ink_zhao` in `end_act_4`. |
-| — | `ink_dawn` | `me` (Eli) | Kou, Shen, Jin, Pei, Cao. Every desk led to the throne. Cao’s finished. At dawn we take these papers to Zhao’s gate. | 8.2 s | Reused (`end_act_4`) | Identical recording to `ink_dawn` in `end_act_4`. |
+| — | `ink_stroke` | `wen` (Wen) | Cao wasn’t hiding this from the Emperor. Look at the red mark on every page. | 7.1 s | Reused (`end_act_4`) | Identical recording to `ink_stroke` in `end_act_4`. |
+| — | `ink_blank` | `me` (Eli) | Pei’s copy at Last Well had no signature. | 4.4 s | Reused (`end_act_4`) | Identical recording to `ink_blank` in `end_act_4`. |
+| — | `ink_zhao` | `wen` (Wen) | Pei got an unsigned copy. The signed ones stayed here. Only one man signs with that red mark. Emperor Zhao. | 8.8 s | Reused (`end_act_4`) | Identical recording to `ink_zhao` in `end_act_4`. |
+| — | `ink_dawn` | `me` (Eli) | Kou, Shen, Jin, Pei, Cao. They were all working for the Emperor. At dawn we take these papers to his gate. | 8.2 s | Reused (`end_act_4`) | Identical recording to `ink_dawn` in `end_act_4`. |
 
 ### `end_act_4_alone` — Act IV Close (Part 1, Wen dead) (Other Version · 5 shots, 3 lines, ~31.2 s)
 
@@ -460,8 +461,8 @@ Solo hideout fallback when Wen is dead.
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
 | 166 | `ink_solo_book` | `me` (Eli) | Cao’s master ledger. Stone Ford’s double tax, Jin’s salt, Pei’s border blockade, and the sealed grain stores. All in one book. | 8.7 s | Other Version | Early 30s, General American, quiet, grim focus reading Cao's ledger alone by lamplight. Low voice. |
-| 167 | `ink_solo_blank` | `me` (Eli) | Pei’s copy at Last Well was blank under the seal. The signed originals stayed in Cao’s vault. | 6.9 s | Other Version | Early 30s, General American, quiet realization. Low voice. |
-| 168 | `ink_solo_zhao` | `me` (Eli) | That hooked red stroke is on every grain order. Cao wasn’t acting alone. Emperor Zhao signed them himself. At dawn I take this to the palace gate. | 9.8 s | Other Version | Early 30s, General American, cold, steady resolve staring at the red stroke. Low-medium voice. |
+| 167 | `ink_solo_blank` | `me` (Eli) | Pei’s copy at Last Well had no signature. The signed originals stayed in Cao’s vault. | 6.9 s | Other Version | Early 30s, General American, quiet realization. Low voice. |
+| 168 | `ink_solo_zhao` | `me` (Eli) | That red mark is on every grain order. Cao wasn’t acting alone. Emperor Zhao signed them himself. At dawn I take this to the palace gate. | 9.8 s | Other Version | Early 30s, General American, cold, steady resolve staring at the red stroke. Low-medium voice. |
 
 ### `end_act_4_gate` — Act IV Close (Part 2, Empty Palace Gate) (Usual Route · 8 shots, 5 lines, ~44.5 s)
 
@@ -473,7 +474,8 @@ Dawn at Yunjing's grand palace square. For the first time in seventy-one years t
 | 170 | `gate_majesty` | `w` (A woman with a basket) | Cao’s gone. Is the Emperor finally coming out to face us? | 4.8 s | Usual Route | Early 40s (woman with a basket), anxious hope, clutching her basket as she steps forward. To the old man and the guard. Medium volume. |
 | 171 | `gate_empty` | `g` (A palace guard) | Nobody’s in there. Emperor Zhao moved the winter court west to Lingzhou before the first frost. | 7.0 s | Usual Route | Mid 30s (palace guard), flat, tired matter-of-factness—just a soldier stuck guarding an empty shell. To the crowd. Medium-loud. |
 | 172 | `gate_lingzhou` | `me` (Eli) | Lingzhou. Ten miles from Stone Ford. He signed every grain order right behind those walls. | 6.7 s | Usual Route | Early 30s, General American, after a silent beat of shock; quiet, stunned disbelief—the whole winter turning upside down. Half to himself. Low volume. |
-| 173 | `gate_winter` | `me` (Eli) | We walked past his gate all winter. Time to sail west, get back to Vega, and finish this. | 6.9 s | Usual Route | Early 30s, General American, dry, grim irony giving way to quiet resolve. Low-medium volume. |
+| 173 | `gate_winter` | `me` (Eli) | He was right there all winter, and we never knew. Let’s sail back, find Vega and finish this. | 6.9 s | Usual Route | Early 30s, General American, dry, grim irony giving way to quiet resolve. Low-medium volume. |
+| 173a | `gate_winter_alone` | `me` (Eli) | He was right there all winter, and we never knew. Let’s sail back and finish this. | 6.0 s | Other Version | Where Vega is dead. Same direction as `gate_winter`. |
 
 ### `end_act_4_pike` — Act IV Close (Part 3, Harbour Pier) (Usual Route · 8 shots, 5 lines, ~51.6 s)
 
@@ -483,9 +485,10 @@ Yunjing harbour before sailing west. Pike pays off the jammed key clip, reports 
 |---|---|---|---|---|---|---|
 | 174 | `pike_clip` | `pike` (Pike) | Forty days on that powder boat, thinking I’d never see another one of us. Then you walk down the pier holding up my jammed key clip. | 9.0 s | Usual Route | Late 20s (Pike), raspy, wry relief—grinning through forty days of fear, genuinely moved under the joke. To Eli on the harbour pier. Conversational outdoor volume. |
 | 175 | `pike_second` | `me` (Eli) | We already buried Danny at Stone Ford. I wasn’t leaving a second man behind. | 5.9 s | Usual Route | Early 30s, General American, plain, rock-solid loyalty—no fuss. To Pike. Medium-quiet. |
-| 176 | `pike_compass` | `pike` (Pike) | My compass has been spinning since dawn, Eli. That dry static and copper wind? It’s heading back toward Cloud Mountain. | 8.3 s | Usual Route | Late 20s (Pike), after a quiet nod; leaning in, restless energy returning as he shares the news. To Eli. Conversational. |
+| 176 | `pike_compass` | `pike` (Pike) | My compass has been spinning since dawn, Eli. Just like before the storm that brought us here. I think it’s coming back to Cloud Mountain. | 8.3 s | Usual Route | Late 20s (Pike), after a quiet nod; leaning in, restless energy returning as he shares the news. To Eli. Conversational. |
 | 177 | `pike_signal` | `me` (Eli) | Then Dolan’s signal’s coming back over Stone Ford. And Emperor Zhao is sitting ten miles away in Lingzhou. | 7.6 s | Usual Route | Early 30s, General American, calm, focused—lining up the storm and the Winter Court in one breath. To Pike. Medium-quiet. |
-| 178 | `pike_boat` | `pike` (Pike) | One boat west. We find Vega, open Zhao’s grain stores so our people make it to spring, and stand together when the door opens. | 8.7 s | Usual Route | Late 20s (Pike), warm, grounded, all-in—finally back with his team. To Eli, looking west down the river. Conversational. |
+| 178 | `pike_boat` | `pike` (Pike) | Then we take the boat west. We find Vega, open Zhao’s grain stores so people can eat until spring, and we go home together. | 8.7 s | Usual Route | Late 20s (Pike), warm, grounded, all-in—finally back with his team. To Eli, looking west down the river. Conversational. |
+| 178a | `pike_boat_two` | `pike` (Pike) | Then we take the boat west. We open Zhao’s grain stores so people can eat until spring, and we go home together. | 8.0 s | Other Version | Where Vega is dead. Same direction as `pike_boat`. |
 
 ### `end_act_4_alone_sail` — Act IV Close (Part 3, Pike absent) (Other Version · 4 shots, 2 lines, ~24.7 s)
 
@@ -493,8 +496,9 @@ Solo harbour fallback if Pike did not come with Eli.
 
 | # | ID | Speaker | Exact Words | Target Length | Route | Delivery Note |
 |---|---|---|---|---|---|---|
-| 179 | `pike_solo_walls` | `me` (Eli) | Emperor Zhao signed every grain order from behind Lingzhou’s winter walls. Ten miles from Stone Ford. | 7.3 s | Other Version | Early 30s, General American, quiet, grim focus on the harbour pier alone. Low volume. |
-| 180 | `pike_solo_sail` | `me` (Eli) | One boat west to get back to Vega, open Zhao’s winter grain stores before spring is lost, and finish what we started. | 8.2 s | Other Version | Early 30s, General American, steady resolve looking west down the river. Low-medium volume. |
+| 179 | `pike_solo_walls` | `me` (Eli) | Emperor Zhao signed every grain order himself. He’s been in Lingzhou all winter, ten miles from the farm. | 7.3 s | Other Version | Early 30s, General American, quiet, grim focus on the harbour pier alone. Low volume. |
+| 180 | `pike_solo_sail` | `me` (Eli) | I’ll take the boat west and get back to Vega. Then we open Zhao’s grain stores, so people can eat until spring. | 8.2 s | Other Version | Early 30s, General American, steady resolve looking west down the river. Low-medium volume. |
+| 180a | `pike_solo_last` | `me` (Eli) | I’ll take the boat west and open Zhao’s grain stores, so people can eat until spring. | 6.5 s | Other Version | Where Vega is dead. Same direction as `pike_solo_sail`. |
 
 ## Act V — The Winter Court
 
@@ -509,8 +513,8 @@ Back at Lingzhou's cold canal landing under the palace walls they walked past al
 | 183 | `wint_hair` | `vega` (Vega) | Forty days on a powder boat, and you still didn’t comb your hair. | 5.3 s | Usual Route | Late 20s/early 30s (Vega), bright, dry teasing hiding huge relief at seeing Pike alive on the pier. To Pike. Conversational. |
 | 184 | `wint_doc` | `pike` (Pike) | Good to see you too, Doc. | 3.0 s | Usual Route | Late 20s (Pike), raspy, warm grin—happy to be roasted by his medic again. To Vega. Conversational. |
 | 185 | `wint_walls` | `me` (Eli) | Cao’s finished. And he wasn’t acting alone. Emperor Zhao signed every order from behind those walls. | 7.2 s | Usual Route | Early 30s, General American, sobering the moment, eyes lifting toward Lingzhou's palace wall. To Vega and Pike. Medium-quiet. |
-| 186 | `wint_past` | `vega` (Vega) | We walked past his gate all winter. While the clans doubled the price of rice. | 6.0 s | Usual Route | Late 20s/early 30s (Vega), quiet, stunned anger looking up at the same wall. To Eli. Medium-quiet. |
-| 187 | `wint_wind` | `pike` (Pike) | And that copper wind’s coming back toward Cloud Mountain. One window home, Eli. | 6.1 s | Usual Route | Late 20s (Pike), serious, low urgency—reminding Eli the clock is running on home. To Eli. Medium-quiet. |
+| 186 | `wint_past` | `vega` (Vega) | He was right here in Lingzhou all winter, and we never knew. Meanwhile the clans doubled the price of rice. | 6.0 s | Usual Route | Late 20s/early 30s (Vega), quiet, stunned anger looking up at the same wall. To Eli. Medium-quiet. |
+| 187 | `wint_wind` | `pike` (Pike) | And the storm that brought us here is coming back to Cloud Mountain. It may be our only chance to get home, Eli. | 6.1 s | Usual Route | Late 20s (Pike), serious, low urgency—reminding Eli the clock is running on home. To Eli. Medium-quiet. |
 | 188 | `wint_cost` | `me` (Eli) | If we don’t break open that store before the storm hits, Stone Ford doesn’t make it to spring. | 6.9 s | Usual Route | Early 30s, General American, quiet, unyielding resolve—he won't leave Stone Ford to starve. To Vega and Pike. Low-medium volume. |
 | 189 | `wint_su` | `vega` (Vega) | Then start at Su Yin’s teahouse. A woman from the palace kitchen has been asking for you. | 6.6 s | Usual Route | Late 20s/early 30s (Vega), practical, brisk—giving him his first move back in Lingzhou. To Eli. Conversational. |
 
@@ -525,8 +529,8 @@ Canal landing variant if Pike did not return with Eli (reuses 6 lines from `arri
 | 190 | `wint_nopike` | `vega` (Vega) | Just you off the boat? | 2.9 s | Other Version | Late 20s/early 30s (Vega), quiet, bracing herself as Eli steps off the boat alone. To Eli. Low volume. |
 | 191 | `wint_lost` | `me` (Eli) | I couldn’t bring Pike back, Doc. Not this time. | 4.3 s | Other Version | Early 30s, General American, heavy, plain—no excuses. To Vega. Low volume. |
 | — | `wint_walls` | `me` (Eli) | Cao’s finished. And he wasn’t acting alone. Emperor Zhao signed every order from behind those walls. | 7.2 s | Reused (`arrive_winter`) | Identical recording to `wint_walls` in `arrive_winter`. |
-| — | `wint_past` | `vega` (Vega) | We walked past his gate all winter. While the clans doubled the price of rice. | 6.0 s | Reused (`arrive_winter`) | Identical recording to `wint_past` in `arrive_winter`. |
-| 192 | `wint_wind_vega` | `vega` (Vega) | And that copper wind’s turning back toward Cloud Mountain. Our window’s opening, Eli. | 6.4 s | Other Version | Late 20s/early 30s (Vega), steady, urgent—bringing his focus back to the turning weather. To Eli. Medium-quiet. |
+| — | `wint_past` | `vega` (Vega) | He was right here in Lingzhou all winter, and we never knew. Meanwhile the clans doubled the price of rice. | 6.0 s | Reused (`arrive_winter`) | Identical recording to `wint_past` in `arrive_winter`. |
+| 192 | `wint_wind_vega` | `vega` (Vega) | And the storm that brought us here is coming back to Cloud Mountain. It may be our only chance to get home, Eli. | 6.4 s | Other Version | Late 20s/early 30s (Vega), steady, urgent—bringing his focus back to the turning weather. To Eli. Medium-quiet. |
 | — | `wint_cost` | `me` (Eli) | If we don’t break open that store before the storm hits, Stone Ford doesn’t make it to spring. | 6.9 s | Reused (`arrive_winter`) | Identical recording to `wint_cost` in `arrive_winter`. |
 | — | `wint_su` | `vega` (Vega) | Then start at Su Yin’s teahouse. A woman from the palace kitchen has been asking for you. | 6.6 s | Reused (`arrive_winter`) | Identical recording to `wint_su` in `arrive_winter`. |
 
@@ -540,7 +544,7 @@ Canal landing variant if Vega is dead (reuses 5 lines from `arrive_winter`).
 | — | `wint_sealed` | `g` (A palace guard) | Move along! The winter store is empty by imperial seal. Take it up with the Four Great Clans. | 6.9 s | Reused (`arrive_winter`) | Identical recording to `wint_sealed` in `arrive_winter`. |
 | 193 | `wint_novega` | `pike` (Pike) | The shrine’s dark, Eli. Vega’s gone. | 3.7 s | Other Version | Late 20s (Pike), quiet, hollowed-out—delivering the worst news at the pier. To Eli. Low volume. |
 | — | `wint_walls` | `me` (Eli) | Cao’s finished. And he wasn’t acting alone. Emperor Zhao signed every order from behind those walls. | 7.2 s | Reused (`arrive_winter`) | Identical recording to `wint_walls` in `arrive_winter`. |
-| — | `wint_wind` | `pike` (Pike) | And that copper wind’s coming back toward Cloud Mountain. One window home, Eli. | 6.1 s | Reused (`arrive_winter`) | Identical recording to `wint_wind` in `arrive_winter`. |
+| — | `wint_wind` | `pike` (Pike) | And the storm that brought us here is coming back to Cloud Mountain. It may be our only chance to get home, Eli. | 6.1 s | Reused (`arrive_winter`) | Identical recording to `wint_wind` in `arrive_winter`. |
 | — | `wint_cost` | `me` (Eli) | If we don’t break open that store before the storm hits, Stone Ford doesn’t make it to spring. | 6.9 s | Reused (`arrive_winter`) | Identical recording to `wint_cost` in `arrive_winter`. |
 | 194 | `wint_tea_pike` | `pike` (Pike) | The boatman said Su Yin’s been looking for you at her teahouse. Someone from the palace kitchen. | 7.0 s | Other Version | Late 20s (Pike), practical, trying to give them somewhere to start. To Eli. Medium-quiet. |
 
@@ -564,7 +568,7 @@ Dawn at Lingzhou's palace gate over pounding war drums. Two guards report Empero
 |---|---|---|---|---|---|---|
 | 196 | `falls_dead` | `g` (A palace guard) | Captain! The Emperor’s dead. The doctors already sent riders to the Four Great Clans. | 6.4 s | Other Version | Late 20s (palace guard 1), panicked, breathless shout running up to the gate captain over war drums. Loud. |
 | 197 | `falls_avenue` | `h` (A palace guard) | Their soldiers are on the avenue already. They’re heading for the winter grain stores. | 6.5 s | Other Version | Mid 30s (palace guard 2), tense, urgent alarm, gesturing down the avenue. To the captain. Loud. |
-| 198 | `falls_bar` | `cao` (The captain of the palace guard) | Drop the iron bar on the gate. Lock the storehouses. Search every cart before a single sack hits the street. | 7.7 s | Other Version | Mid 40s (palace guard captain), hard, barking iron command—snapping order onto chaos over the drums. Very loud. |
+| 198 | `falls_bar` | `cao` (The captain of the palace guard) | Bar the gate. Lock the storehouses. Search every cart before it leaves. | 7.7 s | Other Version | Mid 40s (palace guard captain), hard, barking iron command—snapping order onto chaos over the drums. Very loud. |
 
 ### `end_supper` — Story beat (Mission: *One More Bowl*) (Usual Route · 14 shots, 11 lines, ~56.6 s)
 
@@ -586,4 +590,4 @@ Final supper at the Tian table before the copper storm returns. Warmth, dry fami
 
 ---
 
-**Summary:** 209 unique new lines to record (140 on the usual route, 69 on choice-dependent alternate versions).
+**Summary:** 213 unique new lines to record (140 on the usual route, 73 on choice-dependent alternate versions).

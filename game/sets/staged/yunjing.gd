@@ -152,7 +152,7 @@ func tick(dt: float) -> void:
 	var blot := 0.0
 	if beat == "quarter": written = int(t > when("name") + .35) + int(t > when("name") + 1.0)
 	elif beat != "harbour": written = 2
-	if beat == "names": red = smoothstep(when("write") + .25, when("write") + 1.35, t)
+	if beat == "names": red = smoothstep(when("ends") + .25, when("ends") + 1.35, t)
 	elif beat in ["skyline", "pike", "cost", "bunk", "write", "walk"]: red = 1.0
 	_drop.visible = false
 	if beat == "walk":
@@ -189,8 +189,8 @@ func _clerk(p: Node3D) -> void:
 		var j := 0 if t < w + .65 else 1
 		tip = _book.line(_book.WRITTEN) + Vector3(.006 * sin(t * 17.0), .001 + .004 * maxf(0.0, sin(t * 23.0)), .0235 * j + .006 * cos(t * 11.0))
 	elif beat == "names":
-		var k_ := smoothstep(when("write") + .25, when("write") + 1.35, t)
-		tip = _book.red_at(k_) + Vector3.UP * (.02 * (1.0 - smoothstep(when("write"), when("write") + .25, t)) + .03 * smoothstep(when("write") + 1.45, when("write") + 1.9, t))
+		var k_ := smoothstep(when("ends") + .25, when("ends") + 1.35, t)
+		tip = _book.red_at(k_) + Vector3.UP * (.02 * (1.0 - smoothstep(when("ends"), when("ends") + .25, t)) + .03 * smoothstep(when("ends") + 1.45, when("ends") + 1.9, t))
 	var way := (out * 1.0 + b.x * .16 + b.z * .18).normalized()
 	_brush.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way)), g * tip)
 	contact["kR"] = Hands.grip(p, "R", g * tip + way * .165, way, .0045, b * Vector3(.8, -.45, .1), memo("k"))

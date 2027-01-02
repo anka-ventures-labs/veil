@@ -102,7 +102,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 	var low := 0.0
 	if beat == "shock": low = smoothstep(.4, 2.2, t)
 	elif beat in ["lingzhou", "winter"]: low = 1.0
-	if beat == "winter": low = 1.0 - .5 * smoothstep(when("time") - .3, when("time") + .6, t)
+	if beat == "winter": low = 1.0 - .5 * smoothstep(when("let's") - .3, when("let's") + .6, t)
 	var mid := p.global_position + b * Vector3(.02, lerpf(1.14, 1.03, low), lerpf(-.34, -.31, low))
 	_sheet.rest(mid, (b * Vector3(0, .84, .55)).normalized(), b * Vector3(0, -.3, 1))
 	var g := _sheet.global_transform

@@ -197,7 +197,7 @@ func on_cut() -> void:
 
 func tick(dt: float) -> void:
 	# Once it runs, it runs until the sack is half empty.
-	if beat == "shen" and t > when("dump") + .05 or beat == "watch": _spilt += dt
+	if beat == "shen" and t > when("leave") + .05 or beat == "watch": _spilt += dt
 	elif beat in ["order", "cost", "friends"]: _spilt = maxf(_spilt, 9.0)
 	elif beat in ["limp", "big", "nephew", "wages", "noon", "market", "gather"]: _spilt = 30.0
 	_stream.visible = _spilt > .06 and _spilt < 20.0
@@ -213,7 +213,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 	if tag == "g" and beat == "shen":
 		# From her to the cart, and the point goes where he looks.
 		var to := thing("hole") - node("g").global_position
-		node("g").rotation.y = lerp_angle(global_rotation.y + deg_to_rad(4.0) + PI, atan2(-to.x, -to.z), smoothstep(when("twice"), when("dump") - .35, t))
+		node("g").rotation.y = lerp_angle(global_rotation.y + deg_to_rad(4.0) + PI, atan2(-to.x, -to.z), smoothstep(when("again"), when("leave") - .35, t))
 	if tag == "w" and beat == "watch":
 		# She tries to hold it with her hands, and it runs through between them.
 		var run: Vector3 = _stream.global_transform.translated_local(_falls(.315)).origin

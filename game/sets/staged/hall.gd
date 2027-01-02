@@ -263,7 +263,7 @@ func on_cut() -> void:
 func _down() -> float:
 	if beat == "doors": return 0.0
 	if beat != "noon": return 1.0
-	return pow(smoothstep(when("noon") - .10, when("noon") + .32, t), 1.6)
+	return pow(smoothstep(when("salt") - .10, when("salt") + .32, t), 1.6)
 
 
 func tick(_dt: float) -> void:
@@ -287,7 +287,7 @@ func tick(_dt: float) -> void:
 	var high := maxf(0.0, 1.0 - press)
 	_seal.global_position = rest_ if beat != "move" or close_up == "seal" or t < when("name") - .9 else on + global_basis.y * .11 * high
 	_seal.global_basis = global_basis * Basis(Vector3.UP, .05)
-	_reach = move_toward(_reach, 1.0 if beat == "noon" and t > when("noon") - 1.0 or beat == "act_three" else 0.0, _dt * 2.0)
+	_reach = move_toward(_reach, 1.0 if beat == "noon" and t > when("salt") - 1.0 or beat == "act_three" else 0.0, _dt * 2.0)
 
 
 func act(tag: String, p: Node3D, _dt: float) -> void:
@@ -311,7 +311,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 		return
 	if beat in ["noon", "act_three"]:
 		# One finger on the head of it, and it comes down towards him.
-		var w := smoothstep(.2, 1.2, t) if beat == "act_three" else smoothstep(when("noon") - 1.1, when("noon") - .25, t) * (1.0 - smoothstep(when("noon") + .9, when("noon") + 1.6, t))
+		var w := smoothstep(.2, 1.2, t) if beat == "act_three" else smoothstep(when("salt") - 1.1, when("salt") - .25, t) * (1.0 - smoothstep(when("salt") + .9, when("salt") + 1.6, t))
 		var which := _tablets[1 if beat == "noon" else 2]
 		var a: float = which.rotation.z
 		var head_: Vector3 = which.global_position + fwd * (-.126 * sin(a) - .004) + Vector3.UP * (.128 * cos(a) + .010)

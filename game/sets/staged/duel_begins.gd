@@ -120,7 +120,7 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 		if w > 0.: contact["pommel"] = Hands.lay(p, "L", top + Vector3.UP * .012 * (1. - w), Vector3.UP, b * Vector3(.45, 0, -1), Hands.flat(top - Vector3.UP * .012, Vector3.UP), .75, Vector3(.8, -.5, -.1), memo("l"), w)
 	elif tag == "me" and beat == "hands":
 		# He shows what he has brought.
-		var w := smoothstep(when("just") - .35, when("hands") - .1, t) * (1. - smoothstep(when("nine") + .5, when("letters") + .9, t))
+		var w := smoothstep(when("don't") - .35, when("need") - .1, t) * (1. - smoothstep(when("if") + .5, when("win") + .9, t))
 		if w <= 0.: return
 		for s: String in ["L", "R"]:
 			var side := -1. if s == "L" else 1.

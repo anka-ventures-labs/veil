@@ -185,8 +185,8 @@ func act(tag: String, p: Node3D, _dt: float) -> void:
 	if tag == "me":
 		if alone:
 			var w := smoothstep(.4, 1.8, t) if beat == "pier" else 1.0
-			if beat == "sail": w = 1.0 - .45 * smoothstep(when("finish") - .5, when("finish") + .3, t)
-			_in_palm(p, tag, "R", b, w, 1.0 if beat == "sail" and t > when("finish") - .4 else .0)
+			if beat == "sail": w = 1.0 - .45 * smoothstep(when("until") - .5, when("until") + .3, t)
+			_in_palm(p, tag, "R", b, w, 1.0 if beat == "sail" and t > when("until") - .4 else .0)
 			Hands.ease(p, "L")
 	elif tag == "pike":
 		if beat in ["pier", "turn"]: return
@@ -211,7 +211,7 @@ func _in_palm(p: Node3D, tag: String, side: String, b: Basis, w: float, shut: fl
 ## little. It does not turn, and does not, and then the collar gives, and what was
 ## in it since the storm runs out.
 func _hang(p: Node3D, b: Basis) -> void:
-	var free := when("door") if beat == "boat" else INF
+	var free := when("together") if beat == "boat" else INF
 	var high := Vector3(.20, 1.57, -.40) if beat == "pier" else Vector3(.0, 1.26, -.30)
 	var jerk := exp(-maxf(t - free, 0.0) * 5.0) * sin((t - free) * 38.0) * .05 if t > free else 0.0
 	var swing := Basis(b.z, .035 * sin(age * 2.1) + jerk) * Basis(Vector3.UP, .10 * sin(age * 1.3) + (.25 if beat != "pier" else -PI * .5))
