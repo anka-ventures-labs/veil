@@ -3,6 +3,8 @@ extends "res://ui/ink.gd"
 ## water, roads, the way to go in gold, and every guard about.
 
 ## Pixels a metre, in town and in the open country.
+const Batch := preload("res://ui/canvas_batch.gd")
+const LayerCache := preload("res://ui/layer_cache.gd")
 const NEAR := 1.75
 const FAR := 1.25
 const _INV_HOUSE_CELL := 1.0 / 128.0
@@ -57,6 +59,10 @@ var _guards := {}
 var _stale: Array = []
 var _time := 0.0
 var _streets := Node2D.new()
+var _cache: LayerCache
+var _street_batch := Batch.new()
+var _overlay_batch := Batch.new()
+var _letters: Array = []
 var _centre := Vector2.INF
 var _is_web := false
 var _dirty := true
@@ -78,18 +84,40 @@ var _arrow_inner := PackedVector2Array()
 
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
-	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var paper := ColorRect.new()
-	paper.color = Color("1b262a", 0.88)
-	paper.mouse_filter = MOUSE_FILTER_IGNORE
-	paper.show_behind_parent = true
-	add_child(paper)
-	paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_streets.show_behind_parent = true
-	_streets.draw.connect(_draw_streets)
-	add_child(_streets)
+	_cache = LayerCache.new(_draw_overlay, 512)
+	if _cache.is_active():
+		add_child(_cache)
+		var paper := ColorRect.new()
+		paper.color = Color("1b262a", 0.88)
+		paper.mouse_filter = MOUSE_FILTER_IGNORE
+		paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		_cache.viewport.add_child(paper)
+		_cache.viewport.move_child(paper, 0)
+		_streets.draw.connect(_draw_streets)
+		_cache.viewport.add_child(_streets)
+		_cache.viewport.move_child(_streets, 1)
+	else:
+		_cache.free()
+		_cache = null
+		clip_contents = true
+		var paper := ColorRect.new()
+		paper.color = Color("1b262a", 0.88)
+		paper.mouse_filter = MOUSE_FILTER_IGNORE
+		paper.show_behind_parent = true
+		add_child(paper)
+		paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		_streets.show_behind_parent = true
+		_streets.draw.connect(_draw_streets)
+		add_child(_streets)
 	set_process(is_visible_in_tree())
+
+
+func _mark_dirty() -> void:
+	if _cache != null:
+		_cache.mark_dirty(size)
+	else:
+		queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -99,10 +127,10 @@ func _notification(what: int) -> void:
 		if vis:
 			_dirty = true
 			_clock = 0.0
-			queue_redraw()
+			_mark_dirty()
 	elif what == NOTIFICATION_RESIZED:
 		_dirty = true
-		queue_redraw()
+		_mark_dirty()
 
 
 func _build() -> void:
@@ -287,7 +315,7 @@ func _process(dt: float) -> void:
 	var turn := Transform2D(yaw, Vector2.ZERO).scaled(Vector2.ONE * _scale)
 	turn.origin = Vector2(size.x * 0.5, size.y * 0.62) - turn.basis_xform(at)
 	_streets.transform = turn
-	queue_redraw()
+	_mark_dirty()
 
 
 ## Every guard about, whether he can be seen or not.
@@ -304,69 +332,44 @@ func _see_guards(me: Vector3) -> void:
 
 
 func _draw_streets() -> void:
-	const ORDER := [0, 1, 2, 0, 2, 3]
-	if not _areas.is_empty():
-		var av := PackedVector2Array()
-		var ac := PackedColorArray()
-		var ai := PackedInt32Array()
-		av.resize(4 * _areas.size())
-		ac.resize(av.size())
-		ai.resize(6 * _areas.size())
-		for i in _areas.size():
-			var a: Array = _areas[i]
-			var r: Rect2 = a[0]
-			var col: Color = a[1]
-			var base := i * 4
-			av[base] = r.position
-			av[base + 1] = Vector2(r.end.x, r.position.y)
-			av[base + 2] = r.end
-			av[base + 3] = Vector2(r.position.x, r.end.y)
-			for j in 4: ac[base + j] = col
-			for j in 6: ai[i * 6 + j] = base + ORDER[j]
-		RenderingServer.canvas_item_add_triangle_array(_streets.get_canvas_item(), ai, av, ac)
-	for r: PackedVector2Array in _roads: _streets.draw_polyline(r, Color("8a7a5c"), 3.0)
-	# Each footprint is a convex quad. Submit its two triangles together
-	# with the rest of the neighbourhood, in the original draw order.
-	if _close.is_empty(): return
-	var vertices := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	vertices.resize(4 * _close.size())
-	colors.resize(vertices.size())
-	indices.resize(6 * _close.size())
-	for i in _close.size():
-		var h: Dictionary = _close[i]
-		var base := i * 4
-		for j in 4:
-			vertices[base + j] = h.pts[j]
-			colors[base + j] = h.hue
-		for j in 6: indices[i * 6 + j] = base + ORDER[j]
-	RenderingServer.canvas_item_add_triangle_array(_streets.get_canvas_item(), indices, vertices, colors)
+	_street_batch.clear()
+	for a: Array in _areas:
+		_street_batch.rect(a[0], a[1])
+	var road_col := Color("8a7a5c")
+	for r: PackedVector2Array in _roads:
+		_street_batch.polyline(r, road_col, 3.0)
+	for h: Dictionary in _close:
+		_street_batch.poly(h.pts, h.hue)
+	_street_batch.flush(_streets.get_canvas_item())
 
 
 func _draw() -> void:
+	if _cache != null:
+		if _cache.sync_size(size):
+			_cache.mark_dirty(size)
+		return
+	_draw_overlay()
+
+
+func _draw_overlay() -> void:
 	# A round can start before the HUD has received its first layout.
 	if minf(size.x, size.y) <= 22.0: return
+	var target: CanvasItem = _cache.canvas if _cache != null else self
 	var p: Node3D = game.player
 	var me := Vector2(p.global_position.x, p.global_position.z)
 	var mid := Vector2(size.x * 0.5, size.y * 0.62)
 	var turn := _streets.transform
+	_overlay_batch.clear()
+	_letters.clear()
 	var way: PackedVector3Array = game.guide.route
 	if way.size() > 1:
-		draw_set_transform_matrix(turn)
 		var wn := way.size()
 		if _route_pts.size() != wn: _route_pts.resize(wn)
-		_route_pts[0] = me
-		for i in range(1, wn): _route_pts[i] = Vector2(way[i].x, way[i].z)
-		var inv_scale := 1.0 / _scale
-		draw_polyline(_route_pts, Color(INK, 0.8), 6.0 * inv_scale)
-		draw_polyline(_route_pts, GOLD, 3.4 * inv_scale)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		_route_pts[0] = turn * me
+		for i in range(1, wn): _route_pts[i] = turn * Vector2(way[i].x, way[i].z)
+		_overlay_batch.polyline(_route_pts, Color(INK, 0.8), 6.0)
+		_overlay_batch.polyline(_route_pts, GOLD, 3.4)
 	var guard_bounds := Rect2(Vector2(-24., -24.), size + Vector2(48., 48.))
-	_ensure_circle()
-	_batch_v.clear()
-	_batch_c.clear()
-	_batch_i.clear()
 	for g: Variant in _guards:
 		if not is_instance_valid(g) or not g.is_inside_tree() or not g.up(): continue
 		var q: Vector2 = turn * Vector2(g.global_position.x, g.global_position.z)
@@ -375,21 +378,14 @@ func _draw() -> void:
 		var ang: float = p.yaw - g.rotation.y
 		var ca := cos(ang)
 		var sa := sin(ang)
-		var cone_col := Color(hue, 0.22)
-		var base := _batch_v.size()
-		_batch_v.append(q)
-		_batch_v.append(q + Vector2(-9.0 * ca + 20.0 * sa, -9.0 * sa - 20.0 * ca))
-		_batch_v.append(q + Vector2(9.0 * ca + 20.0 * sa, 9.0 * sa - 20.0 * ca))
-		_batch_c.append(cone_col)
-		_batch_c.append(cone_col)
-		_batch_c.append(cone_col)
-		_batch_i.append(base)
-		_batch_i.append(base + 1)
-		_batch_i.append(base + 2)
-		_push_circle(q, 4.2, INK)
-		_push_circle(q, 3.2, hue)
-	if not _batch_i.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _batch_i, _batch_v, _batch_c)
+		_overlay_batch.tri(
+			q,
+			q + Vector2(-9.0 * ca + 20.0 * sa, -9.0 * sa - 20.0 * ca),
+			q + Vector2(9.0 * ca + 20.0 * sa, 9.0 * sa - 20.0 * ca),
+			Color(hue, 0.22)
+		)
+		_overlay_batch.circle(q, 4.2, INK, 16)
+		_overlay_batch.circle(q, 3.2, hue, 16)
 	var rect_6 := Rect2(6.0, 6.0, size.x - 12.0, size.y - 12.0)
 	var chests_rows: Array = game.chests.rows
 	var chests_n := chests_rows.size()
@@ -397,12 +393,12 @@ func _draw() -> void:
 		if i >= chests_n: continue
 		var ca: Vector3 = chests_rows[i].at
 		var h: Vector2 = turn * Vector2(ca.x, ca.z)
-		if rect_6.has_point(h): house(h, 6.0)
+		if rect_6.has_point(h): _overlay_batch.house(h, 6.0, INK, JADE)
 	if game.healing.su_closet_open():
 		var closet: Variant = game.healing.su_closet_at()
 		if closet != null:
 			var ch: Vector2 = turn * Vector2(closet.x, closet.z)
-			if rect_6.has_point(ch): house(ch, 6.5)
+			if rect_6.has_point(ch): _overlay_batch.house(ch, 6.5, INK, JADE)
 	var svc_edge := Rect2(10.0, 10.0, size.x - 20.0, size.y - 20.0)
 	var in_town := not _out
 	_service_badge(game.healing.tea_at(), "T", _TEA_COL, me, mid, turn, svc_edge, in_town)
@@ -416,51 +412,40 @@ func _draw() -> void:
 		_hide_unit.resize(13)
 		_hide_lid.resize(13)
 		for i in 13: _hide_unit[i] = Vector2(-1.0, -0.05).rotated(PI * i / 12.0)
-	_batch_v.clear()
-	_batch_c.clear()
-	_batch_i.clear()
-	for pt: Vector2 in _near_hides:
-		if pt.distance_squared_to(me) > 8100.0: continue
-		var h: Vector2 = turn * pt
+	for pt_h: Vector2 in _near_hides:
+		if pt_h.distance_squared_to(me) > 8100.0: continue
+		var h: Vector2 = turn * pt_h
 		if not rect_5.has_point(h): continue
-		_push_circle(h, hide_r + 1.8, INK)
-		var lbase := _batch_v.size()
-		for i in 13:
-			_batch_v.append(h + _hide_unit[i] * hide_r)
-			_batch_c.append(_HIDE_COL)
-		for i in range(1, 12):
-			_batch_i.append(lbase)
-			_batch_i.append(lbase + i)
-			_batch_i.append(lbase + i + 1)
-		_push_circle(Vector2(h.x, h.y + hide_r * 0.48), hide_r * 0.34, _HIDE_COL)
-	if not _batch_i.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _batch_i, _batch_v, _batch_c)
+		_overlay_batch.circle(h, hide_r + 1.8, INK, 16)
+		for i in 13: _hide_lid[i] = h + _hide_unit[i] * hide_r
+		_overlay_batch.poly(_hide_lid, _HIDE_COL)
+		_overlay_batch.circle(Vector2(h.x, h.y + hide_r * 0.48), hide_r * 0.34, _HIDE_COL, 16)
 	# Stables that he knows, and his own horse, at the rim if it is far.
 	var rect_8 := Rect2(8.0, 8.0, size.x - 16.0, size.y - 16.0)
 	for y: Dictionary in game.riding.stables():
 		if not y.found: continue
 		var h: Vector2 = turn * Vector2(y.at.x, y.at.z)
-		if rect_8.has_point(h): horseshoe(h, 6.0, PAPER)
+		if rect_8.has_point(h): _overlay_batch.horseshoe(h, 6.0, PAPER, INK)
 	var mine: Node3D = game.riding.fav()
 	if mine and mine != game.riding.on:
 		var h: Vector2 = (turn * Vector2(mine.global_position.x, mine.global_position.z)).clamp(Vector2(11.0, 11.0), size - Vector2(11.0, 11.0))
-		horseshoe(h, 6.5, JADE)
+		_overlay_batch.horseshoe(h, 6.5, JADE, INK)
 	# Whom it is about in the street, and who runs to tell.
 	var clamp_min := Vector2(9.0, 9.0)
 	var clamp_max := size - clamp_min
 	for w: Node3D in game.watch.tellers():
 		var at_: Vector2 = (turn * Vector2(w.global_position.x, w.global_position.z)).clamp(clamp_min, clamp_max)
-		draw_circle(at_, 6.5, INK)
-		draw_circle(at_, 5.0, _TELLER_COL)
+		_overlay_batch.circle(at_, 6.5, INK, 16)
+		_overlay_batch.circle(at_, 5.0, _TELLER_COL, 16)
 	for o: Node3D in game.guide.objects():
 		var at_: Vector2 = (turn * Vector2(o.global_position.x, o.global_position.z)).clamp(clamp_min, clamp_max)
-		draw_circle(at_, 6.5, INK)
-		draw_circle(at_, 5.0, RED if o.get("away") != null and o.is_in_group("watch") else GOLD)
+		_overlay_batch.circle(at_, 6.5, INK, 16)
+		_overlay_batch.circle(at_, 5.0, RED if o.get("away") != null and o.is_in_group("watch") else GOLD, 16)
 	var one: Dictionary = game.encounters.marked()
 	if not one.is_empty():
 		var at_: Vector2 = (turn * Vector2(one.who.global_position.x, one.who.global_position.z)).clamp(clamp_min, clamp_max)
-		draw_circle(at_, 6.5, INK)
-		draw_circle(at_, 5.0, _ENCOUNTER_COL)
+		_overlay_batch.circle(at_, 6.5, INK, 16)
+		_overlay_batch.circle(at_, 5.0, _ENCOUNTER_COL, 16)
 	var to: Dictionary = game.guide.target()
 	if not to.is_empty():
 		var q: Vector2 = turn * Vector2(to.at.x, to.at.z)
@@ -472,18 +457,27 @@ func _draw() -> void:
 			if absf(d.x) > 0.01: k = minf(k, ((edge.end.x if d.x > 0.0 else edge.position.x) - mid.x) / d.x)
 			if absf(d.y) > 0.01: k = minf(k, ((edge.end.y if d.y > 0.0 else edge.position.y) - mid.y) / d.y)
 			q = mid + d * k
-		diamond(q, 9, INK, true)
-		diamond(q, 7, GOLD, true)
-	# North, at the rim.
-	var n := Vector2(0.0, -1.0).rotated(p.yaw)
-	txt(mid + Vector2(n.x * (size.x * 0.5 - 12.0), n.y * (size.y * 0.36 - 10.0)).clamp(Vector2(10.0, 14.0) - mid, size - mid - Vector2(10.0, 6.0)) + Vector2(0.0, 5.0), "N", 13, PAPER, BOLD, 1, true)
+		_overlay_batch.diamond(q, 9.0, INK, true)
+		_overlay_batch.diamond(q, 7.0, GOLD, true)
 	if size != _arrow_size:
 		_arrow_size = size
 		_arrow_outer = PackedVector2Array([mid + Vector2(0, -10), mid + Vector2(7, 8), mid + Vector2(0, 4), mid + Vector2(-7, 8)])
 		_arrow_inner = PackedVector2Array([mid + Vector2(0, -7.5), mid + Vector2(5, 6), mid + Vector2(0, 3), mid + Vector2(-5, 6)])
-	draw_colored_polygon(_arrow_outer, INK)
-	draw_colored_polygon(_arrow_inner, Color.WHITE)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(PAPER, 0.35), false, 2.0)
+	_overlay_batch.poly(_arrow_outer, INK)
+	_overlay_batch.poly(_arrow_inner, Color.WHITE)
+	_overlay_batch.rect_outline(Rect2(Vector2.ZERO, size), Color(PAPER, 0.35), 2.0)
+	_overlay_batch.flush(target.get_canvas_item())
+	# Draw all BOLD text at the end (outline first, then fills together).
+	var n := Vector2(0.0, -1.0).rotated(p.yaw)
+	var n_at := mid + Vector2(n.x * (size.x * 0.5 - 12.0), n.y * (size.y * 0.36 - 10.0)).clamp(Vector2(10.0, 14.0) - mid, size - mid - Vector2(10.0, 6.0)) + Vector2(0.0, 5.0)
+	var n_ps := pt(13.0)
+	var n_pos := n_at - Vector2(width("N", 13.0, BOLD) * 0.5, 0.0)
+	target.draw_string_outline(BOLD, n_pos, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, n_ps, 5, Color(0.02, 0.03, 0.04, 0.6))
+	target.draw_string(BOLD, n_pos, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, n_ps, PAPER)
+	for row: Array in _letters:
+		var l_ps := pt(row[2])
+		var l_pos: Vector2 = row[0] - Vector2(width(row[1], row[2], BOLD) * 0.5, 0.0)
+		target.draw_string(BOLD, l_pos, row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, l_ps, row[3])
 
 
 func _service_badge(at: Variant, letter: String, hue: Color, me: Vector2, mid: Vector2, turn: Transform2D, edge: Rect2, in_town: bool) -> void:
@@ -501,6 +495,6 @@ func _service_badge(at: Variant, letter: String, hue: Color, me: Vector2, mid: V
 	var r := 7.5 if inside else 6.0
 	var alpha := 1.0 if inside else 0.85
 	var col := Color(hue, alpha)
-	draw_circle(q, r, Color(INK, alpha * 0.94))
-	draw_arc(q, r, 0.0, TAU, 24, col, 1.8 if inside else 1.5, true)
-	txt(q + Vector2(0.0, 4.2), letter, 12.0, col, BOLD, 1)
+	_overlay_batch.circle(q, r, Color(INK, alpha * 0.94), 16)
+	_overlay_batch.arc(q, r, 0.0, TAU, 24, col, 1.8 if inside else 1.5)
+	_letters.append([q + Vector2(0.0, 4.2), letter, 12.0, col])
