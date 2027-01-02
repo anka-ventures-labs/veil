@@ -98,8 +98,23 @@ node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
 
 `window.veilScreen()` in the page reports the safe area and the size in points,
 from which `ui/touch.gd` derives the size of the buttons and keeps clear of a
-notch. `game/pace.gd` measures real frame times in play and multiplies the 3D
-scale by 0.6 to 1. `tests/touch_views.gd` draws every state for a phone and a tablet.
+notch. Static touch buttons, stick rings and the minimap cache into
+`UPDATE_ONCE` `SubViewport`s (`ui/layer_cache.gd`, capped to 2048 px on tablets)
+while moving stick knobs share one procedural atlas and HUD shapes/text batch
+into triangle arrays and grouped font passes (`ui/canvas_batch.gd`), keeping
+phone interface draws to 5–14 per frame (down from 105–202). `tests/ui_draws.gd`
+checks the 25-draw ceiling under `gl_compatibility`.
+
+`game/pace.gd` measures real frame times in play, prefers an even 30 FPS over
+uneven 20s, learns whether lowering 3D resolution helps on the device (saved in
+`user://pace.cfg`), and restores render scale near level 0–1 when lower rungs
+bring less than 7 %, cutting only shadows, crowd, LOD and far animation rates.
+Every two seconds it publishes a compact status string (`< 160` characters) to
+`window.veilPace` with ladder state, 3D triangles/draws, visible people, active
+page or cutscene, place/mission and seconds of play. `tools/web/census.js`
+provides an ad-hoc WebGL 2 pass counter (`await veilCensus(n)`) and is not
+loaded by the normal page. `tests/touch_views.gd` draws every state for a phone
+and a tablet.
 
 Append `?fps=1` to the game URL to see the browser frame rate during play.
 For a reproducible layout check on a computer with desktop GPU textures, use
@@ -814,3 +829,63 @@ conclusions about its frame pacing.
 For a phone page, publish with `--lean --shared`: pieces of the packs are then named by
 their content and kept in `p/`, so an update downloads only the pieces it changed. Remove
 old files from `p/` only when no `pieces.js` of a version still online names them.
+
+### Phone 3D geometry cut (`perf/phone-triangles`), 2 January 2027
+
+On tile-based phone GPUs, frame time scales with draw calls and vertex count rather
+than pixel count: dropping the 3D render target to 480 × 221 left scenes slow while
+drawing 1.2–2.1 M triangles per frame. All changes below are gated on `Mobile.on()`
+(or `tools/web/thin.gd` during mobile exports); desktop builds are unchanged.
+
+Measured in `gl_compatibility` at 874 × 402 (`--touch`, Low quality, 3D main + sun
+shadow passes, UI hidden) before (`38dc44e`) and after (`perf/phone-triangles`):
+
+| Scene | Before L0 (draws / tris) | After L0 (draws / tris) | Main + Shadow L0 | Before L6 | After L6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Practice duel (2 fighters) | 275 / 1,659k | **134 / 729k** | 128 d + 6 d shadow | 215 / 1,370k | **105 / 710k** |
+| Farmhouse room (10:00) | 236 / 1,232k | **100 / 336k** | 92 d / 315k + 8 d / 21k | 234 / 988k | **90 / 311k** |
+| Opening film (`storm#0`) | 292 / 2,150k | **179 / 540k** | 164 d / 507k + 15 d / 32k | — | — |
+| Market street (16:36, 37 ppl) | 459 / 1,484k | **236 / 804k** | 215 d / 760k + 21 d / 44k | 348 / 1,275k | **189 / 703k** |
+
+What changed on phones:
+
+- **People (`people/phone_mesh.gd`, `blend_bake.gd`, `person.gd`, `lips.gd`, `squad.gd`, `headwear.gd`, `tailor.gd`):**
+  Compacted over-tessellated sub-parts (irises, ears, teeth, tongue) and added
+  calibrated LODs (`edge_length` 0.015 / 0.042 for the 402-line phone target) to
+  fitted faces and bodies while keeping `Head0` and `Body0` hands/arms 100% original
+  at LOD 0 for close-up cutscenes; thinned `lead_groom.res` into 1 merged LOD mesh
+  keeping 100% of main strands at close-up LOD 0 (47.7k tris), 2/3 at fight distance
+  LOD 1 (31.8k tris) and 1/3 far (15.9k tris) over an opaque 3.5k-tri scalp cap
+  pushed clear of simplified head chords so bright skin never shows through; scaled
+  character `lod_bias` independently (`Person.phone_lod_bias`, never applied to
+  close-ups or fight-distance hair); preserved LODs through `BlendBake`, `Lips`,
+  `Tailor` and `Headwear`; dropped shadows on hair, props and inside-cab squad
+  meshes and enforced `shadow_d2` / `shadows_enabled` on `_level > 0`.
+- **Hills, trees and terrain (`nature/hills.gd`, `nature/trees.gd`, `world/planting.gd`, `world/country.gd`):**
+  Simplified `hills.res` to ~25.7k tris across 360° merged into two 180° halves
+  (fixing the origin-wrapping AABB LOD-0 trap); skipped `near` tree meshes, shared
+  variant 1 + matching photo atlas, tuned phone mid-tree range (36–48 m, `mid_lod`
+  0.30 → 0.18) and 64 m / 96 m culling cells, and merged ground plants per cell by
+  material; greedily merged outer 4×4 / 3×3 and border 2×2 terrain chunks
+  (215 → ~35 chunks).
+- **City, dressing, chests and adaptive ladder (`world/city.gd`, `world/kit.gd`, `world/dressing.gd`, `world/world.gd`, `game/chests.gd`, `game/main.gd`):**
+  Kept viewport `mesh_lod_threshold` at building-calibrated `5.5` (Low) across all
+  adaptive rungs, stripped coarse importer LODs from tiny window-paper surfaces
+  (`PhoneMesh.fix_paper_lods`), clamped building (`>= 0.28`) and prop (`>= 0.26`,
+  lantern posts `>= 0.85`) `lod_bias` floors so near walls, lattice, shop signs,
+  shelves, pots, barrels and lantern posts stay intact at every rung L0–L6;
+  replaced per-building shadow duplicates with merged per-cell inset solid
+  shadow meshes (outward face normals, 7 cm inward offset), kept foreground blocks (`plain_from` 55 m,
+  L6 floor 48 m) and near props (`>= 30 m`) intact, disabled chest shadows, and
+  tightened crowd `d0`/`d1`.
+- **Opening film (`game/sets/storm.gd`, `game/sets/convoy.gd`):** Kept full desert
+  thorn bush placement (140 bushes in exact baseline RNG spots with lighter 3-sided
+  23-branch geometry) while thinning stones/pebbles, convoy tyres, cab details and
+  particle counts; added a 1-draw `SHADOWS_ONLY` hull + 4-wheel cylinder shadow
+  proxy to each trailing convoy truck so all three trucks cast grounded tyre shadows;
+  disabled shadows on poles, markers and cab interior.
+- **Export pre-bake & budget test (`tools/web/thin.gd`, `tests/game_budget.gd`):**
+  Pre-bakes phone performer, groom, hills, mid-tree and fixed-paper building meshes
+  at export time; `tests/game_budget.gd` checks phone mesh budgets unconditionally
+  and live scene triangle/draw budgets plus near building/prop LOD integrity at L0
+  and L6 under `--touch`.

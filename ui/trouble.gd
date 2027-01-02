@@ -44,12 +44,13 @@ static func star(hud: Control, mid: Vector2, r: float, c: Color, full := true) -
 		_star_poly.resize(10)
 		_star_line.resize(11)
 	if full:
-		for i in 10: _star_poly[i] = mid + _star_unit[i] * r
-		hud.draw_colored_polygon(_star_poly, c)
+		# Star is non-convex: fan from center mid so every point fills cleanly.
+		for i in 10:
+			hud._tri(mid, mid + _star_unit[i] * r, mid + _star_unit[(i + 1) % 10] * r, c)
 	else:
 		for i in 10: _star_line[i] = mid + _star_unit[i] * r
 		_star_line[10] = _star_line[0]
-		hud.draw_polyline(_star_line, c, 1.4, true)
+		hud._pline(_star_line, c, 1.4)
 
 
 # ------------------------------------------------------------------- stars
@@ -60,7 +61,7 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 	if heat.level == 0: return 0.0
 	var high := 74.0 + (14.0 if heat.left > 0.0 else 0.0)
 	var c: Color = Color("f2c14e") if heat.level < 2 else (hud.GOLD if heat.level < 4 else Color("ff7a52"))
-	hud.draw_rect(Rect2(at, Vector2(wide, high)), Color(hud.INK, 0.78))
+	hud._fill_rect(Rect2(at, Vector2(wide, high)), Color(hud.INK, 0.78))
 	hud.box(Rect2(at, Vector2(wide, high)))
 	# Out of their sight the stars blink: now is the time to get away.
 	var lit := 1.0 if heat.seen or heat.level == 1 else (1.0 if fmod(time, 0.8) < 0.45 else 0.25)
@@ -74,9 +75,9 @@ static func stars(hud: Control, game: Node3D, at: Vector2, wide: float, time: fl
 	hud.txt(at + Vector2(16, 60), hud.fit_label(reason, wide - 32, 15) if Controls.touch else reason, 15, hud.PAPER, hud.BOLD)
 	if heat.left > 0.0:
 		var bar := Rect2(at + Vector2(16, 72), Vector2(wide - 32, 5))
-		hud.draw_rect(bar, Color(1, 1, 1, 0.14))
+		hud._fill_rect(bar, Color(1, 1, 1, 0.14))
 		bar.size.x *= clampf(heat.left / heat.most, 0.0, 1.0)
-		hud.draw_rect(bar, c)
+		hud._fill_rect(bar, c)
 	return high + 10.0
 
 
@@ -119,22 +120,22 @@ static func panel(hud: Control, game: Node3D) -> void:
 	if Controls.touch or game.fight.hot():
 		if game.watch.hunted(): return # The alert strip already gives the cause.
 		var token := Rect2(hud.chart.position.x, hud._chart.get_rect().end.y + 60. if Controls.touch else foot - 44., WIDE, 40.)
-		hud.draw_rect(token, Color(hud.INK, .85))
+		hud._fill_rect(token, Color(hud.INK, .85))
 		hud.txt(token.position + Vector2(14, 26), title, 16, c, hud.BOLD)
 		hud.box(token)
 		return
 	var lines := why.size()
 	var high := (86.0 if not p.hidden else 62.0) + lines * 24.0
 	var at := Vector2(hud.chart.position.x, foot - high)
-	hud.draw_rect(Rect2(at, Vector2(WIDE, high)), Color(hud.INK, 0.74))
+	hud._fill_rect(Rect2(at, Vector2(WIDE, high)), Color(hud.INK, 0.74))
 	hud.box(Rect2(at, Vector2(WIDE, high)))
-	hud.draw_rect(Rect2(at, Vector2(5, high)), c)
+	hud._fill_rect(Rect2(at, Vector2(5, high)), c)
 	# Four steps, as many alight as it is bad.
-	for i in 3: hud.draw_rect(Rect2(at + Vector2(WIDE - 74 + i * 21, 15), Vector2(17, 9)), Color(c, 1.0) if i < how else Color(1, 1, 1, 0.16))
+	for i in 3: hud._fill_rect(Rect2(at + Vector2(WIDE - 74 + i * 21, 15), Vector2(17, 9)), Color(c, 1.0) if i < how else Color(1, 1, 1, 0.16))
 	hud.txt(at + Vector2(18, 27), title, 18, c, hud.BOLD)
 	var y := at.y + 38
 	for r: Array in why:
-		hud.draw_circle(Vector2(at.x + 23, y + 10), 3.5, hue(hud, d.step(r[0])))
+		hud._circ(Vector2(at.x + 23, y + 10), 3.5, hue(hud, d.step(r[0])))
 		hud.txt(Vector2(at.x + 34, y + 15), r[1], 15, hud.PAPER, hud.BOLD)
 		var from: float = at.x + 34 + hud.width(r[1], 15, hud.BOLD) + 12
 		var room: float = at.x + WIDE - 10 - from
@@ -168,8 +169,8 @@ static func panel(hud: Control, game: Node3D) -> void:
 	var mute_ring := Color(hud.MUTE, 0.6)
 	for i in 3:
 		var mid := Vector2(at.x + 24 + i * 15, y + 8)
-		if i <= now: hud.draw_circle(mid, 5.0, dot_col)
-		else: hud.draw_arc(mid, 4.5, 0, TAU, 18, mute_ring, 1.2, true)
+		if i <= now: hud._circ(mid, 5.0, dot_col)
+		else: hud._arc(mid, 4.5, 0, TAU, 18, mute_ring, 1.2)
 	hud.txt(Vector2(at.x + 76, y + 13), "%s, up to %d m" % [LIGHT_WORDS[now], roundi(Stealth.seen_from(light, p.low(), p.speed()))], 14, hud.MUTE, hud.BOLD)
 	var age: float = game.state.elapsed - game.watch.step_at
 	var a := clampf(1.6 - age, 0.0, 1.0)
@@ -219,21 +220,12 @@ static func pointer(hud: Control, game: Node3D, who: Node3D, name_: String, c: C
 		q = hud.beside(q)
 		var tip := q + dir * 26
 		var side := dir.orthogonal() * 10
-		_tri3[0] = tip
-		_tri3[1] = q + dir * 12 + side
-		_tri3[2] = q + dir * 12 - side
-		hud.draw_colored_polygon(_tri3, c)
-		hud.draw_circle(q, 9, c)
+		hud._tri(tip, q + dir * 12 + side, q + dir * 12 - side, c)
+		hud._circ(q, 9, c)
 	else:
-		_tri3[0] = q + Vector2(-13, -22)
-		_tri3[1] = q + Vector2(13, -22)
-		_tri3[2] = q + Vector2(0, 2)
-		hud.draw_colored_polygon(_tri3, Color(hud.INK, 0.85))
-		_tri3[0] = q + Vector2(-9, -19)
-		_tri3[1] = q + Vector2(9, -19)
-		_tri3[2] = q + Vector2(0, -3)
-		hud.draw_colored_polygon(_tri3, c)
-	if part >= 0.0: hud.draw_arc(q - Vector2(0, 0 if out else 13), 19, -PI * 0.5, -PI * 0.5 + TAU * part, 32, c, 3.0, true)
+		hud._tri(q + Vector2(-13, -22), q + Vector2(13, -22), q + Vector2(0, 2), Color(hud.INK, 0.85))
+		hud._tri(q + Vector2(-9, -19), q + Vector2(9, -19), q + Vector2(0, -3), c)
+	if part >= 0.0: hud._arc(q - Vector2(0, 0 if out else 13), 19, -PI * 0.5, -PI * 0.5 + TAU * part, 32, c, 3.0)
 	var words := "%s  %d m" % [name_, roundi(who.away)]
 	var half: float = hud.width(words, 15, hud.BOLD) * 0.5 + 12
 	hud.txt(Vector2(clampf(q.x, half, hud.size.x - half), q.y + (-34 if not out else 36)), words, 15, hud.PAPER, hud.BOLD, 1, true)
@@ -272,19 +264,19 @@ static func whistle(hud: Control, game: Node3D, age: float, heard: int) -> void:
 		for j in 49:
 			var on := Vector3(from.x + _ring_cos[j] * rad, from.y, from.z + _ring_sin[j] * rad)
 			if view.is_position_behind(on):
-				if _whistle_pts.size() > 1: hud.draw_polyline(_whistle_pts, col, 2.5, true)
+				if _whistle_pts.size() > 1: hud._pline(_whistle_pts, col, 2.5)
 				_whistle_pts.clear()
 				continue
 			_whistle_pts.append(view.unproject_position(on))
-		if _whistle_pts.size() > 1: hud.draw_polyline(_whistle_pts, col, 2.5, true)
+		if _whistle_pts.size() > 1: hud._pline(_whistle_pts, col, 2.5)
 
 
 # ------------------------------------------------------------- over their heads
 
 static func _key(hud: Control, at: Vector2, words: String, ground: Color, ink: Color) -> void:
 	var w: float = hud.width(words, 18, hud.BOLD) + 26
-	hud.draw_rect(Rect2(at - Vector2(w * 0.5 + 2, 19), Vector2(w + 4, 36)), Color(hud.INK, 0.85))
-	hud.draw_rect(Rect2(at - Vector2(w * 0.5, 17), Vector2(w, 32)), ground)
+	hud._fill_rect(Rect2(at - Vector2(w * 0.5 + 2, 19), Vector2(w + 4, 36)), Color(hud.INK, 0.85))
+	hud._fill_rect(Rect2(at - Vector2(w * 0.5, 17), Vector2(w, 32)), ground)
 	hud.txt(at + Vector2(0, 6), words, 18, ink, hud.BOLD, 1)
 
 
@@ -308,7 +300,7 @@ static func _head_one(hud: Control, game: Node3D, g: Node3D, guard: bool, view: 
 		var on := view.unproject_position(by)
 		var left: float = clampf(g.striking / g.tell_length(), 0.0, 1.0)
 		var c: Color = Color(1.0, 0.20, 0.12) if g.red else (hud.GOLD if g.striking <= fight.PERFECT else _COL_TELL_BLUE)
-		hud.draw_arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0, true)
+		hud._arc(on, 22.0 + 34.0 * left, 0, TAU, 40, c, 4.0)
 		if g.red:
 			var words := "Dodge  " + Controls.hint("jump") if g == fight.cue else "Unblockable"
 			_key(hud, on, words, c, hud.PAPER)
@@ -317,7 +309,7 @@ static func _head_one(hud: Control, game: Node3D, g: Node3D, guard: bool, view: 
 	if view.is_position_behind(by) or not game.clear(eye_pos, by): return
 	var q := view.unproject_position(by)
 	var s := clampf(30.0 - g.away * 0.35, 16.0, 28.0)
-	hud.draw_circle(q, s * 0.62, Color(hud.INK, 0.72))
+	hud._circ(q, s * 0.62, Color(hud.INK, 0.72))
 	hud.txt(q + Vector2(0, s * 0.36), "!" if after else "?", s, hud.RED if after else _COL_STOP, hud.BOLD, 1)
 
 

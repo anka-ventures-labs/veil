@@ -19,9 +19,20 @@ varying flat vec3 root;
 varying flat vec3 eye;
 
 void vertex() {
-	root = MODEL_MATRIX[3].xyz;
 	eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+#ifdef MERGED
+	// Many plants in one mesh: each vertex says where its own plant stands,
+	// for the distance it fades at and the height the wind bends it by.
+	root = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
+	mat4 own = MODEL_MATRIX;
+	own[3] = vec4(root, 1.0);
+	VERTEX = CUSTOM0.xyz + wind_bend(VERTEX - CUSTOM0.xyz, own, COLOR.b, COLOR.a, UV2.y);
+	// Out of sight altogether: fold it up, so that no pixel is worked on.
+	if (distance(root, eye) / zoom > level_span.w) { VERTEX = CUSTOM0.xyz; }
+#else
+	root = MODEL_MATRIX[3].xyz;
 	VERTEX = wind_bend(VERTEX, MODEL_MATRIX, COLOR.b, COLOR.a, UV2.y);
+#endif
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

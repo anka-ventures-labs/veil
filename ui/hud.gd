@@ -11,6 +11,7 @@ const Trouble := preload("res://ui/trouble.gd")
 const Minimap := preload("res://ui/minimap.gd")
 const Beacon := preload("res://game/beacon.gd")
 const Mobile := preload("res://game/mobile.gd")
+const Batch := preload("res://ui/canvas_batch.gd")
 ## The small map: how far from the edges, and how large.
 var chart := Rect2(40, 62, 248, 168)
 var _prompt_top := 0.
@@ -95,6 +96,10 @@ var _throw_chev := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _obj_cache_time := -9.0
 var _obj_cache_key := ""
 var _obj_cache: Dictionary = {}
+var _b := Batch.new()
+var _batching := false
+var _q_txt: Array = []
+var _q_mtxt: Array = []
 
 
 func _ready() -> void:
@@ -163,10 +168,135 @@ func width(s: String, size_: float, font: Font = SANS) -> float:
 
 
 func txt(at: Vector2, s: String, size_ := 16.0, c := PAPER, font: Font = SANS, align := 0, shade := false) -> void:
+	if s.is_empty(): return
 	var ps := pt(size_)
 	var p := at if align == 0 else at - Vector2(width(s, size_, font) * align * 0.5, 0.0)
+	if _batching:
+		_q_txt.append([font, p, s, ps, c, shade])
+		return
 	if shade: draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, 5, Color(0.02, 0.03, 0.04, 0.6 * c.a))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, c)
+
+
+func passage(at: Vector2, s: String, wide: float, size_ := 17.0, c := PAPER, font: Font = SANS) -> float:
+	if not s.is_empty():
+		var ps := pt(size_)
+		var p := at + Vector2(0, font.get_ascent(ps))
+		if _batching: _q_mtxt.append([font, p, s, HORIZONTAL_ALIGNMENT_LEFT, wide, ps, c])
+		else: draw_multiline_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, wide, ps, -1, c)
+	return passage_high(s, wide, size_, font)
+
+
+func _mtxt(font: Font, pos: Vector2, s: String, align: HorizontalAlignment, wide: float, ps: int, c: Color) -> void:
+	if s.is_empty(): return
+	if _batching: _q_mtxt.append([font, pos, s, align, wide, ps, c])
+	else: draw_multiline_string(font, pos, s, align, wide, ps, -1, c)
+
+
+func _fill_rect(r: Rect2, c: Color) -> void:
+	if _batching: _b.rect(r, c)
+	else: draw_rect(r, c)
+
+
+func _rect_out(r: Rect2, c: Color, w := 2.0) -> void:
+	if _batching: _b.rect_outline(r, c, w)
+	else: draw_rect(r, c, false, w)
+
+
+func fade(area: Rect2, from: Color, to: Color, across := true) -> void:
+	if area.size.x <= 0.0 or area.size.y <= 0.0: return
+	if _batching: _b.fade(area, from, to, across)
+	else: super.fade(area, from, to, across)
+
+
+func diamond(at: Vector2, r: float, c: Color, fill := false) -> void:
+	if _batching: _b.diamond(at, r, c, fill, 1.6)
+	else: super.diamond(at, r, c, fill)
+
+
+func horseshoe(at: Vector2, r: float, c: Color) -> void:
+	if _batching: _b.horseshoe(at, r, c, INK)
+	else: super.horseshoe(at, r, c)
+
+
+func _circ(at: Vector2, r: float, c: Color, segs := 16) -> void:
+	if _batching: _b.circle(at, r, c, segs)
+	else: draw_circle(at, r, c)
+
+
+func _arc(at: Vector2, r: float, a0: float, a1: float, segs: int, c: Color, w := 2.0) -> void:
+	if _batching: _b.arc(at, r, a0, a1, segs, c, w)
+	else: draw_arc(at, r, a0, a1, segs, c, w, true)
+
+
+func _line(a: Vector2, b: Vector2, c: Color, w := 2.0) -> void:
+	if _batching: _b.line(a, b, c, w)
+	else: draw_line(a, b, c, w, true)
+
+
+func _pline(pts: PackedVector2Array, c: Color, w := 2.0) -> void:
+	if _batching: _b.polyline(pts, c, w)
+	else: draw_polyline(pts, c, w, true)
+
+
+func _tri(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
+	if _batching: _b.tri(a, b, c, col)
+	else:
+		_tri3[0] = a; _tri3[1] = b; _tri3[2] = c
+		draw_colored_polygon(_tri3, col)
+
+
+func _status_icon(id: String, at: Vector2, r: float, c: Color) -> void:
+	if not _batching:
+		Icons.draw(self, id, at, r, c)
+		return
+	match id:
+		"heart":
+			const H := [Vector2(0.0, 0.72), Vector2(-0.72, 0.0), Vector2(-0.72, -0.32), Vector2(-0.52, -0.56), Vector2(-0.24, -0.56),
+				Vector2(0.0, -0.30), Vector2(0.24, -0.56), Vector2(0.52, -0.56), Vector2(0.72, -0.32), Vector2(0.72, 0.0)]
+			var mid := at + Vector2(0.0, -0.05) * r
+			for i in H.size(): _b.tri(mid, at + H[i] * r, at + H[(i + 1) % H.size()] * r, c)
+		"bolt":
+			var p0 := at + Vector2(0.12, -0.85) * r
+			var p1 := at + Vector2(-0.52, 0.12) * r
+			var p2 := at + Vector2(-0.06, 0.12) * r
+			var p3 := at + Vector2(-0.16, 0.85) * r
+			var p4 := at + Vector2(0.52, -0.18) * r
+			var p5 := at + Vector2(0.06, -0.18) * r
+			_b.tri(p0, p1, p5, c); _b.tri(p1, p2, p5, c); _b.tri(p2, p4, p5, c); _b.tri(p2, p3, p4, c)
+		"energy":
+			_b.circle(at, 0.44 * r, c, 16)
+			for i in 8:
+				var dir := Vector2.from_angle(i * TAU / 8.0)
+				_b.line(at + dir * 0.62 * r, at + dir * 0.90 * r, c, 0.14 * r)
+
+
+func _flush() -> void:
+	_b.flush(get_canvas_item())
+	if _q_txt.is_empty() and _q_mtxt.is_empty(): return
+	var fonts := [BOLD, SERIF, SANS]
+	for f: Font in fonts:
+		for row: Array in _q_txt:
+			if row[0] == f and row[5]:
+				draw_string_outline(f, row[1], row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, row[3], 5, Color(0.02, 0.03, 0.04, 0.6 * row[4].a))
+	for row: Array in _q_txt:
+		if not (row[0] in fonts) and row[5]:
+			draw_string_outline(row[0], row[1], row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, row[3], 5, Color(0.02, 0.03, 0.04, 0.6 * row[4].a))
+	for f: Font in fonts:
+		for row: Array in _q_txt:
+			if row[0] == f:
+				draw_string(f, row[1], row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, row[3], row[4])
+		for row: Array in _q_mtxt:
+			if row[0] == f:
+				draw_multiline_string(f, row[1], row[2], row[3], row[4], row[5], -1, row[6])
+	for row: Array in _q_txt:
+		if not (row[0] in fonts):
+			draw_string(row[0], row[1], row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, row[3], row[4])
+	for row: Array in _q_mtxt:
+		if not (row[0] in fonts):
+			draw_multiline_string(row[0], row[1], row[2], row[3], row[4], row[5], -1, row[6])
+	_q_txt.clear()
+	_q_mtxt.clear()
 
 
 func passage_high(s: String, wide: float, size_ := 17.0, font: Font = SANS) -> float:
@@ -294,13 +424,15 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 			var dir := Vector2.from_angle(angle + t * span)
 			_hit_poly[i] = mid + dir * (r + thick)
 			_hit_poly[49 - i] = mid + dir * (r - thick)
-		draw_colored_polygon(_hit_poly, pass_[0])
+		if _batching:
+			for i in 24:
+				_b.tri(_hit_poly[i], _hit_poly[i + 1], _hit_poly[49 - i], pass_[0])
+				_b.tri(_hit_poly[i + 1], _hit_poly[48 - i], _hit_poly[49 - i], pass_[0])
+		else:
+			draw_colored_polygon(_hit_poly, pass_[0])
 	var tip := mid + way * (r + 34.0 * much)
 	var side := way.orthogonal() * 13.0 * much
-	_tri3[0] = tip
-	_tri3[1] = mid + way * (r + 12.0 * much) + side
-	_tri3[2] = mid + way * (r + 12.0 * much) - side
-	draw_colored_polygon(_tri3, Color(1.0, 0.20, 0.12, a))
+	_tri(tip, mid + way * (r + 12.0 * much) + side, mid + way * (r + 12.0 * much) - side, Color(1.0, 0.20, 0.12, a))
 	# Who it was, if he stands in the picture.
 	if is_instance_valid(h.who) and h.who.is_inside_tree() and h.who.up():
 		# In a close fight the marker can cross the camera before the attacker does.
@@ -308,10 +440,8 @@ func _hit(mid: Vector2, h: Dictionary, k: float) -> void:
 		if game.view.is_position_behind(head): return
 		var q: Vector2 = game.view.unproject_position(head)
 		if not q.is_finite() or not Rect2(Vector2.ZERO, size).grow(20.0).has_point(q): return
-		_tri3[0] = q + Vector2(-15, -20); _tri3[1] = q + Vector2(15, -20); _tri3[2] = q + Vector2(0, 2)
-		draw_colored_polygon(_tri3, Color(INK, 0.8 * a))
-		_tri3[0] = q + Vector2(-11, -17); _tri3[1] = q + Vector2(11, -17); _tri3[2] = q + Vector2(0, -2)
-		draw_colored_polygon(_tri3, Color(1.0, 0.20, 0.12, a))
+		_tri(q + Vector2(-15, -20), q + Vector2(15, -20), q + Vector2(0, 2), Color(INK, 0.8 * a))
+		_tri(q + Vector2(-11, -17), q + Vector2(11, -17), q + Vector2(0, -2), Color(1.0, 0.20, 0.12, a))
 
 
 ## Those who are about to strike or shoot and cannot be seen: at the edge of the
@@ -335,15 +465,12 @@ func _behind_one(g: Node3D, frame: Rect2) -> void:
 	var room := size * 0.5 - Vector2(120, 130)
 	var q := beside(size * 0.5 + way * minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001)), 60.0)
 	var big := 24.0 + 7.0 * near
-	draw_circle(q, big + 4.0, Color(INK, 0.8))
+	_circ(q, big + 4.0, Color(INK, 0.8), 24)
 	var warning := Color(1.0, 0.20, 0.12) if g.using_bow() else _tell_colour(g)
-	draw_circle(q, big, Color(warning, 0.55 + 0.45 * near))
-	draw_arc(q, big + 5.0, -PI * 0.5, -PI * 0.5 + TAU * near, 32, PAPER, 3.0, true)
+	_circ(q, big, Color(warning, 0.55 + 0.45 * near), 24)
+	_arc(q, big + 5.0, -PI * 0.5, -PI * 0.5 + TAU * near, 32, PAPER, 3.0)
 	var side := way.orthogonal() * 10.0
-	_tri3[0] = q + way * (big + 20.0)
-	_tri3[1] = q + way * (big + 6.0) + side
-	_tri3[2] = q + way * (big + 6.0) - side
-	draw_colored_polygon(_tri3, warning)
+	_tri(q + way * (big + 20.0), q + way * (big + 6.0) + side, q + way * (big + 6.0) - side, warning)
 	txt(q + Vector2(0, 10), "!", 28, INK, BOLD, 1)
 	var prompt := "Dodge" if g.red else ("Counter" if game.fight.can_counter() else "Hold")
 	if g == game.fight.cue:
@@ -560,10 +687,8 @@ func _distance(at: Vector2, metres: float, up: float, size_: float) -> void:
 	txt(Vector2(x, at.y), words, size_, PAPER, BOLD, 0, true)
 	var c := Vector2(x + a + 13.0 + r, at.y - pt(size_) * 0.36)
 	var k0 := r + 3.0
-	_tri3[0] = c + Vector2(0, -k0 * way); _tri3[1] = c + Vector2(k0, k0 * 0.8 * way); _tri3[2] = c + Vector2(-k0, k0 * 0.8 * way)
-	draw_colored_polygon(_tri3, INK)
-	_tri3[0] = c + Vector2(0, -r * way); _tri3[1] = c + Vector2(r, r * 0.8 * way); _tri3[2] = c + Vector2(-r, r * 0.8 * way)
-	draw_colored_polygon(_tri3, hue)
+	_tri(c + Vector2(0, -k0 * way), c + Vector2(k0, k0 * 0.8 * way), c + Vector2(-k0, k0 * 0.8 * way), INK)
+	_tri(c + Vector2(0, -r * way), c + Vector2(r, r * 0.8 * way), c + Vector2(-r, r * 0.8 * way), hue)
 	txt(Vector2(c.x + r + 7.0, at.y), more, size_, hue, BOLD, 0, true)
 
 
@@ -608,15 +733,18 @@ func _pressure_round() -> void:
 	txt(Vector2(size.x - rim, 63), count, 42, PAPER, SERIF, 2, true)
 	txt(Vector2(size.x - rim - 13 - width(count, 42, SERIF), 58), label, 15, PAPER, BOLD, 2, true)
 	for i in f.FULL:
-		draw_rect(Rect2(rim + 1 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
+		_fill_rect(Rect2(rim + 1 + i * 15.5, 75, 12, 4), GOLD if i < f.charge else Color(INK, 0.52))
 	fade(Rect2(0, size.y - 114, size.x, 114), Color(INK, 0.0), Color(INK, 0.57), false)
 	var health: float = game.state.health / game.state.full()
-	draw_rect(Rect2(rim, size.y - 44, 124, 5), Color(INK, 0.52))
-	draw_rect(Rect2(rim, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
-	draw_rect(Rect2(rim, size.y - 36, 124 * game.player.stamina, 3), PAPER)
+	_fill_rect(Rect2(rim, size.y - 44, 124, 5), Color(INK, 0.52))
+	_fill_rect(Rect2(rim, size.y - 44, 124 * health, 5), JADE if health > 0.3 else RED)
+	_fill_rect(Rect2(rim, size.y - 36, 124 * game.player.stamina, 3), PAPER)
 	_harm(size * 0.5)
 	if game.wheel_up:
+		_flush()
+		_batching = false
 		_wheel(size * 0.5)
+		_batching = true
 		return
 	var shown := _show("tell", 1.1)
 	if remaining == 0 and not game.ring:
@@ -673,10 +801,7 @@ func _pressure_tell(f: Node, g: Node3D) -> void:
 		var way := Vector2.from_angle(way_to(g.global_position))
 		q = half + way * minf(margin.x / maxf(absf(way.x), 0.001), margin.y / maxf(absf(way.y), 0.001))
 		var side := way.orthogonal() * 7.0
-		_tri3[0] = q + way * 40.0
-		_tri3[1] = q + way * 29.0 + side
-		_tri3[2] = q + way * 29.0 - side
-		draw_colored_polygon(_tri3, colour)
+		_tri(q + way * 40.0, q + way * 29.0 + side, q + way * 29.0 - side, colour)
 	var left := clampf(g.striking / g.tell_length(), 0.0, 1.0)
 	# The small tell only forecasts an attack. Reveal the bound key on
 	# the first actionable frame, next to the person who owns the turn.
@@ -689,21 +814,18 @@ func _pressure_tell(f: Node, g: Node3D) -> void:
 		q.x = clampf(q.x, w * .5 + 7., size.x - w * .5 - 7.)
 		var cap := Rect2(q - Vector2(w, h) * .5, Vector2(w, h))
 		_press(cap.grow(30.), "jump" if g.red else "counter")
-		draw_rect(cap.grow(3.), INK)
-		draw_rect(cap, colour)
+		_fill_rect(cap.grow(3.), INK)
+		_fill_rect(cap, colour)
 		txt(q + Vector2(0., pt(20) * .356), key, 20, INK, BOLD, 1)
 		var tip := Vector2(q.x, cap.end.y + 13.)
-		_tri3[0] = tip
-		_tri3[1] = tip + Vector2(-8, -9)
-		_tri3[2] = tip + Vector2(8, -9)
-		draw_colored_polygon(_tri3, colour)
+		_tri(tip, tip + Vector2(-8, -9), tip + Vector2(8, -9), colour)
 	elif g.red:
 		diamond(q, radius + 5, Color(INK, 0.88), true)
 		diamond(q, radius + 2, colour)
 		txt(q + Vector2(0, 7), "!", 20, colour, BOLD, 1)
 	else:
-		draw_circle(q, radius + 2.0, Color(INK, 0.82))
-		draw_arc(q, radius, -PI * 0.5, TAU * left - PI * 0.5, 40, colour, 3.0, true)
+		_circ(q, radius + 2.0, Color(INK, 0.82), 24)
+		_arc(q, radius, -PI * 0.5, TAU * left - PI * 0.5, 32, colour, 3.0)
 		diamond(q, 6.0, colour, true)
 
 
@@ -736,15 +858,15 @@ func _combat_key(action: String, verb: String, colour: Color, left := -1.0) -> v
 			at.y = roundf(safe - high)
 	var plate := Rect2(at, Vector2(wide, high))
 	_press(plate.grow(14.), action)
-	draw_rect(plate.grow(2), Color(INK, 0.55))
-	draw_rect(plate, Color(INK, 0.94))
-	draw_rect(Rect2(at + Vector2(10, 9), Vector2(cap, high - 22)), colour)
+	_fill_rect(plate.grow(2), Color(INK, 0.55))
+	_fill_rect(plate, Color(INK, 0.94))
+	_fill_rect(Rect2(at + Vector2(10, 9), Vector2(cap, high - 22)), colour)
 	var y := at.y + high * 0.5 - 2.0
 	txt(Vector2(at.x + 10 + cap * 0.5, y + pt(24) * 0.36), key, 24, INK, BOLD, 1)
 	txt(Vector2(at.x + cap + 29, y + pt(25) * 0.36), verb, 25, PAPER, BOLD)
 	if left >= 0.0:
-		draw_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide, 4)), RULE)
-		draw_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide * left, 4)), colour)
+		_fill_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide, 4)), RULE)
+		_fill_rect(Rect2(at + Vector2(0, high - 4), Vector2(wide * left, 4)), colour)
 
 
 ## Only the weapon rooms coach the opening sequence. Actions in the
@@ -803,14 +925,14 @@ func _throw_hint() -> void:
 			var tip := points[-1]
 			var forward := (tip - points[0]).normalized()
 			if tip.distance_to(points[0]) > 25.:
-				draw_polyline(points, Color(INK, .75), 7., true)
-				draw_polyline(points, tone, 3., true)
+				_pline(points, Color(INK, .75), 7.)
+				_pline(points, tone, 3.)
 				var wings := forward.orthogonal() * 10.
 				var chevron := PackedVector2Array([tip - forward * 14. + wings, tip, tip - forward * 14. - wings])
-				draw_polyline(chevron, INK, 9., true)
-				draw_polyline(chevron, tone, 4., true)
-			draw_circle(tip, 5., INK)
-			draw_circle(tip, 3., tone)
+				_pline(chevron, INK, 9.)
+				_pline(chevron, tone, 4.)
+			_circ(tip, 5., INK)
+			_circ(tip, 3., tone)
 	if f.snatch.ready(f):
 		_combat_key("use", "Catch " + f.snatch.item, JADE, f.snatch.left / f.snatch.WINDOW)
 		return
@@ -836,11 +958,14 @@ func _practice_keys() -> void:
 	var y := size.y - 62.0
 	var scale_row := clampf((size.x - 374.)/(wide + 26.), .62, 1.)
 	if scale_row < 1.:
+		_flush()
 		draw_set_transform(Vector2(size.x*.5, y) * (1.-scale_row), 0., Vector2.ONE * scale_row)
-	draw_rect(Rect2(x - 13, y - 5, wide + 26, pt(14) + 22), Color(INK, 0.72))
+	_fill_rect(Rect2(x - 13, y - 5, wide + 26, pt(14) + 22), Color(INK, 0.72))
 	for pair: Array in pairs:
 		x += keycap(Vector2(x, y), pair[0], pair[1]) + gap
-	if scale_row < 1.: draw_set_transform(Vector2.ZERO, 0., Vector2.ONE)
+	if scale_row < 1.:
+		_flush()
+		draw_set_transform(Vector2.ZERO, 0., Vector2.ONE)
 
 
 func _tell_colour(g: Node3D) -> Color:
@@ -862,13 +987,13 @@ func _spar_lesson() -> void:
 	var w := minf(size.x*.47,maxf(width(info[0],16,BOLD),width(info[1],line)) + 46.)
 	var wide := w-42.
 	var h := rich_high(info[1],wide,line)+75.
-	draw_rect(Rect2(origin,Vector2(w,h)),Color(INK,.91))
+	_fill_rect(Rect2(origin,Vector2(w,h)),Color(INK,.91))
 	txt(origin+Vector2(20,31),info[0],16,GOLD,BOLD)
 	rich(origin+Vector2(20,46),info[1],wide,line,PAPER)
 	var n := maxi(1,int(info[3]))
 	var span := w / n
 	for i in n:
-		draw_rect(Rect2(origin.x+span*i,origin.y+h-4.,span-2.,4.),GOLD if i==int(info[2]) else (JADE if i<int(info[2]) else RULE))
+		_fill_rect(Rect2(origin.x+span*i,origin.y+h-4.,span-2.,4.),GOLD if i==int(info[2]) else (JADE if i<int(info[2]) else RULE))
 	if range_lesson:
 		_defence_prompt()
 		return
@@ -880,10 +1005,10 @@ func _spar_lesson() -> void:
 		if y.topic=="elbow":
 			words="Connected strikes"
 			full=clampf(float(game.fight.flow)/2.,0.,1.)
-		draw_rect(Rect2(top,Vector2(w,49)),Color(INK,.89))
+		_fill_rect(Rect2(top,Vector2(w,49)),Color(INK,.89))
 		txt(top+Vector2(16,23),words,16,PAPER,BOLD)
-		draw_rect(Rect2(top+Vector2(16,31),Vector2(w-32.,6)),RULE)
-		draw_rect(Rect2(top+Vector2(16,31),Vector2((w-32.)*full,6)),GOLD if full<=.66 else (JADE if them or y.topic=="elbow" else RED))
+		_fill_rect(Rect2(top+Vector2(16,31),Vector2(w-32.,6)),RULE)
+		_fill_rect(Rect2(top+Vector2(16,31),Vector2((w-32.)*full,6)),GOLD if full<=.66 else (JADE if them or y.topic=="elbow" else RED))
 	var response:float=_show("tell",.92)
 	if response>.0 and _was.get("tell","") not in ["","Perfect","Riposte"]:
 		txt(Vector2(mid.x,size.y-65.),_was.tell,20,Color(GOLD,response),BOLD,1,true)
@@ -906,19 +1031,29 @@ func _draw() -> void:
 	_prompt_top = size.y - 104.
 	_corner = 0.0
 	_slot = 40.0
+	_batching = true
+	_b.clear()
+	_q_txt.clear()
+	_q_mtxt.clear()
 	if game.training and not game.player.gone and _studying():
 		boxes.clear()
 		_boxes_now.clear()
 		if game.training.on(): _breath()
 		else: _drill(size*.5)
+		_flush()
+		_batching = false
 		return
 	if game.yard and (game.yard.live() or game.bolts.lesson.live()) and not game.player.gone:
 		boxes.clear()
 		_boxes_now.clear()
 		_spar_lesson()
+		_flush()
+		_batching = false
 		return
 	if game.sparring and not game.player.gone:
 		_pressure_round()
+		_flush()
+		_batching = false
 		return
 	if _at_table():
 		boxes.clear()
@@ -932,6 +1067,8 @@ func _draw() -> void:
 			rich(Vector2(centre.x - wide * .5, size.y - 91.), lesson.words(), wide + 8., 16, PAPER)
 		_notice(centre, false)
 		_lines(centre, false)
+		_flush()
+		_batching = false
 		return
 	var prev_boxes := boxes
 	boxes = _boxes_now
@@ -986,24 +1123,34 @@ func _draw() -> void:
 		_tracked(size.y * 0.42)
 		_aimed(size.y * 0.44)
 		Trouble.marks(self, game, _frame_objects)
+		_flush()
+		_batching = false
 		return
 	else:
 		fade(Rect2(0, size.y - 150, size.x, 150), Color(INK, 0.0), Color(INK, 0.55), false)
 		fade(Rect2(0, 0, size.x, 110), Color(INK, 0.5), Color(INK, 0.0), false)
+		_tracked()
+		_aimed()
+		_foes()
+		if p.armed: _cross(mid)
+		elif p.wields == "crossbow": _bow_cross(mid)
+		elif not game.throwing.aiming: _circ(mid, 1.8, Color(1, 1, 1, 0.55), 16)
+		Trouble.heads(self, game)
+		Trouble.marks(self, game, _frame_objects)
+		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
+	_arcs(mid)
+	_behind()
+	Stealth.draw(self, game)
+	# Flush Pass 1 only if world markers emitted text, so HUD panel backdrops cover them cleanly.
+	if not _q_txt.is_empty() or not _q_mtxt.is_empty():
+		_flush()
+	if not glass:
 		_slot = ActCard.strength(self, game, _slot)
 		if _slot <= 24.0 and game.ford.clock() < 0.0:
 			if not Controls.touch:
 				_compass(Vector2(mid.x, 44))
 				_slot = 60.0 + pt(13) + 24.0
 			else: _slot = 132.
-		_tracked()
-		_aimed()
-		_foes()
-		if p.armed: _cross(mid)
-		elif p.wields == "crossbow": _bow_cross(mid)
-		elif not game.throwing.aiming: draw_circle(mid, 1.8, Color(1, 1, 1, 0.55))
-	_arcs(mid)
-	_behind()
 	_farm_signal(mid, glass)
 	if not glass:
 		_status(state, p)
@@ -1018,26 +1165,29 @@ func _draw() -> void:
 		var told := _show("tell", 1.3)
 		if told > 0.0: txt(mid + Vector2(0, -130), str(_was.get("tell", "")), 22 if _was.get("tell_bad", true) else 30, Color(RED if _was.get("tell_bad", true) else GOLD, told), BOLD if _was.get("tell_bad", true) else SERIF, 1, true)
 		_drill(mid)
-		Trouble.heads(self, game)
-		Trouble.marks(self, game, _frame_objects)
-		Trouble.whistle(self, game, _time - float(_until.get("whistle", -9.0)), int(_was.get("whistle", 0)))
-	Stealth.draw(self, game)
-	if not glass:
 		Trouble.panel(self, game)
 	if glass: _notice(mid)
 	_lesson()
 	_ward_name()
 	_lines(mid)
 	_harm(mid)
-	if game.wheel_up: _wheel(mid)
+	if game.wheel_up:
+		_flush()
+		_batching = false
+		_wheel(mid)
+		_batching = true
 	elif not glass:
 		if not _defence_prompt() and (game.fight.clinched() or game.fight.snatch.ready(game.fight)):
 			_throw_hint()
-	if _white > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
-	if _fallen > 0.0 and p.gone:
-		var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
-		txt(mid, "Taken", 58, Color(PAPER, k), SERIF, 1)
+	if _white > 0.0 or (_fallen > 0.0 and p.gone):
+		_flush()
+		if _white > 0.0: _fill_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, clampf(_white, 0.0, 1.0)))
+		if _fallen > 0.0 and p.gone:
+			var k := clampf((_time - _fallen) / 1.6, 0.0, 1.0)
+			_fill_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.03, k))
+			txt(mid, "Taken", 58, Color(PAPER, k), SERIF, 1)
+	_flush()
+	_batching = false
 
 
 func _compass(at: Vector2) -> void:
@@ -1046,7 +1196,7 @@ func _compass(at: Vector2) -> void:
 	var high := 62.0 + p13
 	var c_mid := Color(INK, 0.42)
 	var c_zero := Color(INK, 0.0)
-	draw_rect(Rect2(at.x - 170.0, at.y - 30.0, 340.0, high), c_mid)
+	_fill_rect(Rect2(at.x - 170.0, at.y - 30.0, 340.0, high), c_mid)
 	fade(Rect2(at.x - 300.0, at.y - 30.0, 130.0, high), c_zero, c_mid)
 	fade(Rect2(at.x + 170.0, at.y - 30.0, 130.0, high), c_mid, c_zero)
 	var base := rad_to_deg(-game.player.yaw)
@@ -1055,7 +1205,7 @@ func _compass(at: Vector2) -> void:
 		var off := (i * 5.0 - base) * 4.6
 		var a := sqrt(clampf(1.0 - absf(off) / 255.0, 0.0, 1.0)) * 0.95
 		if i % 9 == 0: txt(at + Vector2(off, 4), POINTS[posmod(int(i / 9.0), 8)], 15, Color(PAPER, a), BOLD, 1, true)
-		else: draw_line(at + Vector2(off, -5), at + Vector2(off, 1), Color(PAPER, a * 0.6), 1.2, true)
+		else: _line(at + Vector2(off, -5), at + Vector2(off, 1), Color(PAPER, a * 0.6), 1.2)
 	diamond(at + Vector2(0, 15), 3.5, GOLD, true)
 	txt(at + Vector2(0, 27 + p13 * 0.86), _clock_line(), 13, PAPER, BOLD, 1, true)
 	var to: Dictionary = _frame_target
@@ -1109,10 +1259,10 @@ func _aimed(round_ := 0.0) -> void:
 			var corner := q + Vector2(sx * wide, sy * half)
 			var dx := Vector2(sx * hw, 0.0)
 			var dy := Vector2(0.0, sy * hh)
-			draw_line(corner, corner - dx, ink_col, 4.5, true)
-			draw_line(corner, corner - dy, ink_col, 4.5, true)
-			draw_line(corner, corner - dx, GOLD, 2.2, true)
-			draw_line(corner, corner - dy, GOLD, 2.2, true)
+			_line(corner, corner - dx, ink_col, 4.5)
+			_line(corner, corner - dy, ink_col, 4.5)
+			_line(corner, corner - dx, GOLD, 2.2)
+			_line(corner, corner - dy, GOLD, 2.2)
 		_distance(q + Vector2(0, half + 4 + pt(14)), player_pos.distance_to(op), op.y - player_pos.y, 14)
 
 
@@ -1145,10 +1295,7 @@ func _tracked(round_ := 0.0) -> void:
 		if round_ <= 0.0: p = beside(p)
 		var tip := p + dir * 27
 		var side := dir.orthogonal() * 9
-		_tri3[0] = tip
-		_tri3[1] = p + dir * 15 + side
-		_tri3[2] = p + dir * 15 - side
-		draw_colored_polygon(_tri3, GOLD)
+		_tri(tip, p + dir * 15 + side, p + dir * 15 - side, GOLD)
 	elif far < 2.5: return
 	# The brackets are round it already.
 	elif not aims.is_empty() and (round_ > 0.0 or aims[0] is StaticBody3D):
@@ -1181,12 +1328,12 @@ func _tracked(round_ := 0.0) -> void:
 func _bow_cross(mid: Vector2) -> void:
 	var bow: Node3D = game.bow
 	if bow.winding >= 0.0:
-		draw_arc(mid, 20, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - bow.winding / bow.WIND), 40, GOLD, 3.0, true)
+		_arc(mid, 20, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - bow.winding / bow.WIND), 32, GOLD, 3.0)
 		txt(mid + Vector2(0, 46), "Loading", 14, PAPER, BOLD, 1, true)
 		return
 	var r := lerpf(22.0, 8.0, bow.up)
-	draw_arc(mid, r, 0, TAU, 32, Color(PAPER, 0.85 if game.state.wound else 0.35), 1.6, true)
-	draw_circle(mid, 1.8, PAPER if game.state.wound else MUTE)
+	_arc(mid, r, 0, TAU, 32, Color(PAPER, 0.85 if game.state.wound else 0.35), 1.6)
+	_circ(mid, 1.8, PAPER if game.state.wound else MUTE, 16)
 	if not game.state.wound: rich(mid + Vector2(-60, 32), "{reload} to load", 200, 15, PAPER)
 
 
@@ -1196,7 +1343,7 @@ func _cross(mid: Vector2) -> void:
 	if a <= 0.0: return
 	for i in 4:
 		var v := Vector2.RIGHT.rotated(i * PI * 0.5)
-		draw_line(mid + v * 9, mid + v * 17, Color(PAPER, a), 1.5, true)
+		_line(mid + v * 9, mid + v * 17, Color(PAPER, a), 1.5)
 
 
 ## The horse under him, over the bars: its name, its breath and its health, and
@@ -1205,7 +1352,7 @@ func _horse() -> void:
 	var s: Node3D = game.riding.on
 	if s == null or not is_instance_valid(s): return
 	var at := Vector2(chart.end.x + 16, size.y - chart.position.y - 66)
-	draw_rect(Rect2(at, Vector2(196, 74)), Color(INK, 0.74))
+	_fill_rect(Rect2(at, Vector2(196, 74)), Color(INK, 0.74))
 	horseshoe(at + Vector2(20, 20), 8.0, GOLD)
 	txt(at + Vector2(36, 26), s.title, 17, PAPER, BOLD)
 	var said: String = {"wall": "No way through", "spears": "Afraid of the spears"}.get(s.refuses, "") if absf(s.speed) < 1.6 else ""
@@ -1214,8 +1361,8 @@ func _horse() -> void:
 	elif said == "" and game.riding.walks: said = "Walking"
 	txt(at + Vector2(186, 26), said if said else "%d%% trust" % roundi(s.trust * 100), 13, Color("f0a24a") if said else MUTE, BOLD, 2)
 	for row: Array in [[38, s.wind, Color("7fb4d8") if not s.blown else Color("d98a5b")], [54, s.health / s.full(), RED if s.health < s.full() * 0.35 else Color("8fc98a")]]:
-		draw_rect(Rect2(at + Vector2(12, row[0]), Vector2(172, 8)), Color(1, 1, 1, 0.13))
-		draw_rect(Rect2(at + Vector2(12, row[0]), Vector2(172 * clampf(row[1], 0.0, 1.0), 8)), row[2])
+		_fill_rect(Rect2(at + Vector2(12, row[0]), Vector2(172, 8)), Color(1, 1, 1, 0.13))
+		_fill_rect(Rect2(at + Vector2(12, row[0]), Vector2(172 * clampf(row[1], 0.0, 1.0), 8)), row[2])
 
 
 ## A curve towards each watcher, filled by how sure he is.
@@ -1230,12 +1377,12 @@ func _arcs(mid: Vector2) -> void:
 		var c := RED if hunting else (GOLD if g.meter > 0.35 else PAPER)
 		var a := clampf(g.meter * 2.0, 0.25, 1.0)
 		var r := 128.0
-		draw_arc(mid, r, angle - 0.2, angle + 0.2, 20, Color(0, 0, 0, 0.35 * a), 8, true)
+		_arc(mid, r, angle - 0.2, angle + 0.2, 20, Color(0, 0, 0, 0.35 * a), 8)
 		var half := 0.2 * clampf(g.meter, 0.05, 1.0)
-		draw_arc(mid, r, angle - half, angle + half, 20, Color(c, a), 5, true)
+		_arc(mid, r, angle - half, angle + half, 20, Color(c, a), 5)
 		if g.striking >= 0.0:
 			var near: float = 1.0 - g.striking / g.tell_length()
-			draw_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3, true)
+			_arc(mid, r + 12 + 26 * (1.0 - near), angle - 0.1, angle + 0.1, 12, RED, 3)
 			if g == game.fight.cue:
 				txt(mid + Vector2.from_angle(angle) * (r + 40), Controls.hint("jump" if g.red else "counter"), 18, PAPER, BOLD, 1, true)
 
@@ -1243,30 +1390,30 @@ func _arcs(mid: Vector2) -> void:
 func _status(state: RefCounted, p: Node3D) -> void:
 	var left := chart.position.x
 	var foot := size.y - chart.position.y
-	draw_rect(Rect2(left - 26, foot, chart.size.x + 34, 51), Color("08141bc7"))
-	Icons.draw(self, "heart", Vector2(left - 13, foot + 12), 8, RED if state.health < state.full() * 0.3 else Color("8fc98a"))
-	Icons.draw(self, "bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
+	_fill_rect(Rect2(left - 26, foot, chart.size.x + 34, 51), Color("08141bc7"))
+	_status_icon("heart", Vector2(left - 13, foot + 12), 8, RED if state.health < state.full() * 0.3 else Color("8fc98a"))
+	_status_icon("bolt", Vector2(left - 13, foot + 28), 8, Color("7fb4d8"))
 	var health := 1.0
 	if health > 0.0:
 		var bar := Rect2(left, foot + 7, chart.size.x * (0.63 if state.know("has.vest") else 1.0), 10)
-		draw_rect(bar, Color(INK, 0.7 * health))
+		_fill_rect(bar, Color(INK, 0.7 * health))
 		bar.size.x *= state.health / state.full()
-		draw_rect(bar, Color(RED if state.health < state.full() * 0.3 else Color("8fc98a"), health))
+		_fill_rect(bar, Color(RED if state.health < state.full() * 0.3 else Color("8fc98a"), health))
 	# The plates, as a second bar on the end of the first, as in any such game.
 	if state.know("has.vest"):
 		var plates := Rect2(left + chart.size.x * 0.64, foot + 7, chart.size.x * 0.36, 10)
-		draw_rect(plates, Color(INK, 0.8))
+		_fill_rect(plates, Color(INK, 0.8))
 		plates.position.x += 2
 		plates.size.x = (plates.size.x - 2) * state.armor / 100.0
-		draw_rect(plates, Color("8aa0c8"))
-	draw_rect(Rect2(left, foot + 24, chart.size.x, 7), Color(INK, 0.6))
-	draw_rect(Rect2(left, foot + 24, chart.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
+		_fill_rect(plates, Color("8aa0c8"))
+	_fill_rect(Rect2(left, foot + 24, chart.size.x, 7), Color(INK, 0.6))
+	_fill_rect(Rect2(left, foot + 24, chart.size.x * p.stamina, 7), Color("7fb4d8") if not p.winded else Color("d98a5b"))
 	if p.winded: txt(Vector2(left + chart.size.x + 14, foot + 32), "Out of breath", 13, Color("d98a5b"), BOLD, 0, true)
 	var en: float = clampf(state.energy / 100.0, 0.0, 1.0)
 	var en_col := RED if game.healing.exhausted() else (Color("d98a5b") if game.healing.tired() else Color("e5be6b"))
-	Icons.draw(self, "energy", Vector2(left - 13, foot + 40), 7, en_col)
-	draw_rect(Rect2(left, foot + 37, chart.size.x, 6), Color(INK, 0.6))
-	draw_rect(Rect2(left, foot + 37, chart.size.x * en, 6), en_col)
+	_status_icon("energy", Vector2(left - 13, foot + 40), 7, en_col)
+	_fill_rect(Rect2(left, foot + 37, chart.size.x, 6), Color(INK, 0.6))
+	_fill_rect(Rect2(left, foot + 37, chart.size.x * en, 6), en_col)
 	if game.healing.exhausted(): txt(Vector2(left + chart.size.x + 14, foot + 44), "Exhausted", 13, RED, BOLD, 0, true)
 	elif game.healing.tired(): txt(Vector2(left + chart.size.x + 14, foot + 44), "Tired", 13, Color("d98a5b"), BOLD, 0, true)
 	if state.health < state.full() * 0.7 and not p.gone and p.able() and not Controls.touch:
@@ -1302,13 +1449,13 @@ func _things(state: RefCounted, p: Node3D) -> void:
 	var wide := maxf(width(title, 17, BOLD) + width(count, 22, BOLD) + 64., width(label, 15, BOLD) + 34.)
 	var r := Rect2(right - wide, size.y - 82, wide, 54)
 	_corner = wide + 28
-	draw_rect(r, Color("08141be6"))
-	draw_rect(Rect2(r.end.x - 4, r.position.y, 4, 54), GOLD)
+	_fill_rect(r, Color("08141be6"))
+	_fill_rect(Rect2(r.end.x - 4, r.position.y, 4, 54), GOLD)
 	if p.armed: _press(r.grow(10.), "reload")
 	txt(r.position + Vector2(16, 34), title, 17, PAPER, BOLD)
 	txt(r.end - Vector2(19, 18), count, 22, GOLD, BOLD, 2)
 	if label != "":
-		draw_rect(Rect2(r.position.x, r.position.y - 34, wide, 34), Color("08141be6"))
+		_fill_rect(Rect2(r.position.x, r.position.y - 34, wide, 34), Color("08141be6"))
 		txt(Vector2(right - 16, r.position.y - 10), label, 15, PAPER, BOLD, 2)
 	box(r)
 
@@ -1360,9 +1507,9 @@ func _prompts(mid: Vector2, p: Node3D) -> void:
 		var w := keycap_wide(row[0], row[1])
 		var goal_: bool = row.size() > 2 and row[2]
 		if Controls.touch and game.fingers: mid.x = minf(size.x * .5, game.fingers.clear_to(y - 12., y + pt(14) + 24.) - w * .5 - 24.)
-		draw_rect(Rect2(mid.x - w * 0.5 - 12, y - 5, w + 26, pt(14) + 22), Color(INK, 0.88 if goal_ else 0.72))
+		_fill_rect(Rect2(mid.x - w * 0.5 - 12, y - 5, w + 26, pt(14) + 22), Color(INK, 0.88 if goal_ else 0.72))
 		# This is what the mission waits for.
-		if goal_: draw_rect(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), false, 3.0)
+		if goal_: _rect_out(Rect2(mid.x - w * 0.5 - 15, y - 8, w + 32, pt(14) + 28), GOLD.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 6.0)), 3.0)
 		keycap(Vector2(mid.x - w * 0.5, y), row[0], row[1])
 		if Controls.touch:
 			for action: String in ["use", "takedown", "heal", "horse", "jump", "fire", "kill", "forward", "back", "aim"]:
@@ -1379,7 +1526,7 @@ func _ward_name() -> void:
 	var shade := Color(INK, .85 * a * (1. - rise))
 	fade(Rect2(0, 0, width(_ward, 40, SERIF) + 195., 108.), shade, Color(INK, 0.))
 	txt(Vector2(46, 72 + rise * 8), _ward, 40, Color(PAPER, a * (1.0 - rise)), SERIF, 0, true)
-	draw_line(Vector2(48, 88), Vector2(48 + 130 * (1.0 - rise), 88), Color(GOLD, a), 1.4)
+	_line(Vector2(48, 88), Vector2(48 + 130 * (1.0 - rise), 88), Color(GOLD, a), 1.4)
 
 
 ## What has happened, in a line or two under whatever else stands at the top.
@@ -1405,8 +1552,8 @@ func _notice(mid: Vector2, beside := true) -> void:
 			high = passage_high(n.text, w, 16, BOLD)
 			mid.x = maxf(mid.x, from + 20.0 + w * 0.5)
 		else: _slot = card.end.y + 14.0
-	draw_rect(Rect2(mid.x - w * 0.5 - 20.0, _slot, w + 40.0, high + 12.0), Color(INK, 0.82 * a))
-	draw_multiline_string(BOLD, Vector2(mid.x - w * 0.5, _slot + 6.0 + BOLD.get_ascent(pt(16))), n.text, HORIZONTAL_ALIGNMENT_CENTER, w, pt(16), -1, Color(GOLD, a))
+	_fill_rect(Rect2(mid.x - w * 0.5 - 20.0, _slot, w + 40.0, high + 12.0), Color(INK, 0.82 * a))
+	_mtxt(BOLD, Vector2(mid.x - w * 0.5, _slot + 6.0 + BOLD.get_ascent(pt(16))), n.text, HORIZONTAL_ALIGNMENT_CENTER, w, pt(16), Color(GOLD, a))
 	_slot += high + 22.0
 
 
@@ -1427,9 +1574,9 @@ func _lines(mid: Vector2, tracking := true) -> void:
 			var high := passage_high(line, w, speech)
 			var plate := Rect2(mid.x - w * .5 - 16., y - high - 16., w + 32., high + 16.)
 			if plate.position.y < _slot: break
-			draw_rect(plate, Color(INK, .91 * a))
+			_fill_rect(plate, Color(INK, .91 * a))
 			box(plate)
-			draw_multiline_string(SANS, plate.position + Vector2(16, 8 + SANS.get_ascent(pt(speech))), line, HORIZONTAL_ALIGNMENT_CENTER, w, pt(speech), -1, Color(PAPER, a))
+			_mtxt(SANS, plate.position + Vector2(16, 8 + SANS.get_ascent(pt(speech))), line, HORIZONTAL_ALIGNMENT_CENTER, w, pt(speech), Color(PAPER, a))
 			y = plate.position.y - 7.
 			if _hot or y < size.y * .60: break
 	if tracking: _objective()
@@ -1496,9 +1643,9 @@ func _objective() -> void:
 		elif person: marker = person.title + "   ·   " + game.guide.absent(game.state.tracked)
 		else: marker = "Nobody there now"
 		high += passage_high(marker, wide - 32, 14, BOLD) - pt(14)
-	draw_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
+	_fill_rect(Rect2(x, y, wide, high), Color(INK, 0.74))
 	box(Rect2(x, y, wide, high))
-	draw_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
+	_fill_rect(Rect2(x, y, 4, high), GOLD.lerp(Color.WHITE, 0.5 * fresh * (0.5 + 0.5 * sin(_time * 7.0))))
 	y += 14 + pt(13) * 0.8
 	if row_id != "":
 		txt(Vector2(x + 18, y), fit_label(_obj_cache.title, wide - 34, 13) if Controls.touch else _obj_cache.title, 13, GOLD, BOLD)
@@ -1509,7 +1656,7 @@ func _objective() -> void:
 		y += passage(Vector2(x + 18, y), text, wide - 32, 19, Color.WHITE if not early else MUTE, BOLD) + 6
 		if help: y += rich(Vector2(x + 18, y), help, wide - 32, 15, Color("d5dcda")) + 6
 		if left[1] > 1:
-			for i: int in left[1]: draw_rect(Rect2(x + 18 + i * 22, y + 6, 18, 8), Color(1, 1, 1, 0.2) if i >= left[0] else RED)
+			for i: int in left[1]: _fill_rect(Rect2(x + 18 + i * 22, y + 6, 18, 8), Color(1, 1, 1, 0.2) if i >= left[0] else RED)
 			txt(Vector2(x + 26 + left[1] * 22, y + 15), "%d of %d left" % left, 14, PAPER, BOLD)
 			y += 24
 	if ways > 1:
@@ -1536,17 +1683,17 @@ func _breath() -> void:
 	if not t.on(): return
 	var at := Vector2(size.x - 271., size.y * .49)
 	fade(Rect2(size.x-602,0,602,size.y),Color(INK,0.),Color(INK,.58),true)
-	draw_rect(Rect2(at - Vector2(222, 139), Vector2(444, 351)), Color(INK, .93))
-	draw_rect(Rect2(at - Vector2(222, 139), Vector2(444, 3)), GOLD)
+	_fill_rect(Rect2(at - Vector2(222, 139), Vector2(444, 351)), Color(INK, .93))
+	_fill_rect(Rect2(at - Vector2(222, 139), Vector2(444, 3)), GOLD)
 	txt(at+Vector2(0,-101), "QIGONG    /    LEVEL %d" % (t.level(t.now.row.id)+1),16,GOLD,BOLD,1)
 	txt(at+Vector2(0,-63), t.now.row.name,30,PAPER,SERIF,1)
 	txt(at+Vector2(0,-33), t.now.row.gain + "   ·   Permanent",18,JADE,BOLD,1)
 	var c := at + Vector2(0, 40)
-	draw_arc(c, 50, 0, TAU, 64, Color(1, 1, 1, 0.16), 8, true)
+	_arc(c, 50, 0, TAU, 48, Color(1, 1, 1, 0.16), 8)
 	var full: float = t.breath()
 	var now: bool = t.now.phase == "in" and t.now.time >= t.IN - t.EASY
-	draw_circle(c, 12.0 + 30.0 * full, Color(JADE if now else Color("7fb4d8"), 0.55))
-	if full > 0.0: draw_arc(c, 50, -PI * 0.5, -PI * 0.5 + TAU * full, 64, JADE if now else GOLD, 8, true)
+	_circ(c, 12.0 + 30.0 * full, Color(JADE if now else Color("7fb4d8"), 0.55), 32)
+	if full > 0.0: _arc(c, 50, -PI * 0.5, -PI * 0.5 + TAU * full, 48, JADE if now else GOLD, 8)
 	var w: float = width(t.says().replace("{use}", Controls.hint("use")), 20) + (16.0 if "{" in t.says() else 0.0)
 	rich(at + Vector2(-w * 0.5, 108), t.says(), 440, 20, JADE if now else PAPER)
 	for i in t.ROUNDS: diamond(at + Vector2((i - (t.ROUNDS - 1) * 0.5) * 24, 152), 6, JADE if i < t.now.done else MUTE, i < t.now.done)
@@ -1559,8 +1706,8 @@ func _drill(mid: Vector2) -> void:
 	for m: Dictionary in game.fight.moves:
 		if m.id != d.id: continue
 		var at := Vector2(mid.x - 230, size.y * 0.62)
-		draw_rect(Rect2(at, Vector2(460, 104)), Color(INK, 0.88))
-		draw_rect(Rect2(at, Vector2(460, 3)), GOLD)
+		_fill_rect(Rect2(at, Vector2(460, 104)), Color(INK, 0.88))
+		_fill_rect(Rect2(at, Vector2(460, 3)), GOLD)
 		txt(at + Vector2(230, 34), m.name, 24, GOLD, SERIF, 1)
 		var keys := keys_of(m)
 		caps(Vector2(mid.x - caps_wide(keys, 16) * 0.5, at.y + 46), keys, 16)
@@ -1574,9 +1721,9 @@ func _flow(mid: Vector2) -> void:
 	# His own balance, low in the middle, while it is worn.
 	if f.strain > 0.02:
 		var bar := Rect2(mid.x - 110, size.y * 0.70, 220, 8)
-		draw_rect(bar.grow(2), Color(INK, 0.8))
+		_fill_rect(bar.grow(2), Color(INK, 0.8))
 		var wide: float = bar.size.x * f.strain
-		draw_rect(Rect2(mid.x - wide * 0.5, bar.position.y, wide, 8), RED if f.strain > 0.66 else GOLD)
+		_fill_rect(Rect2(mid.x - wide * 0.5, bar.position.y, wide, 8), RED if f.strain > 0.66 else GOLD)
 		txt(Vector2(mid.x, bar.position.y - 8), "BALANCE", 12, PAPER, BOLD, 1, true)
 	if game.yard.live(): return
 	if f.flow < 2 and f.charge == 0 and not f.reply_to(): return
@@ -1594,11 +1741,11 @@ func _flow(mid: Vector2) -> void:
 		txt(at, "%d" % f.flow, 46 + 18 * fresh, GOLD if f.flow >= f.FREE else PAPER, SERIF, 1, true)
 		txt(at + Vector2(0, 24), "COMBO", 13, PAPER, BOLD, 1, true)
 		# How long the string still holds.
-		draw_rect(Rect2(at + Vector2(-60, 32), Vector2(119.5 * clampf(1.0 - (game.state.elapsed - f.flow_at) / f.COOLS, 0.0, 1.0), 3)), Color(PAPER, 0.7))
+		_fill_rect(Rect2(at + Vector2(-60, 32), Vector2(119.5 * clampf(1.0 - (game.state.elapsed - f.flow_at) / f.COOLS, 0.0, 1.0), 3)), Color(PAPER, 0.7))
 	for i in f.FULL:
 		var box := Rect2(at + Vector2(-60 + i * 15.2, 44), Vector2(12, 8))
-		draw_rect(box, Color(INK, 0.75))
-		if i < f.charge: draw_rect(box, c)
+		_fill_rect(box, Color(INK, 0.75))
+		if i < f.charge: _fill_rect(box, c)
 	if f.reply_to() or f.on_beat(): _press(Rect2(at + Vector2(-110, -99), Vector2(220, 60)), "fire")
 	if f.full():
 		txt(at + Vector2(0, 78), Controls.hint("use") + "  Finisher ready", 14, GOLD, BOLD, 1, true)
@@ -1616,11 +1763,11 @@ func _hearing(mid: Vector2) -> void:
 	var high := pt(18) + 34.0
 	var at := Vector2(mid.x - wide * 0.5, maxf(_slot, 118.0))
 	_slot = at.y + high + 10.0
-	draw_rect(Rect2(at, Vector2(wide, high)), Color(INK, 0.86))
-	draw_rect(Rect2(at, Vector2(4, high)), JADE if near else GOLD)
+	_fill_rect(Rect2(at, Vector2(wide, high)), Color(INK, 0.86))
+	_fill_rect(Rect2(at, Vector2(4, high)), JADE if near else GOLD)
 	txt(Vector2(mid.x, at.y + 8 + pt(18)), words, 18, JADE if near else GOLD, BOLD, 1)
-	draw_rect(Rect2(at + Vector2(18, high - 14), Vector2(wide - 36, 5)), Color(1, 1, 1, 0.15))
-	draw_rect(Rect2(at + Vector2(18, high - 14), Vector2((wide - 36) * clampf((h.line + (1.0 if near else 0.0)) / float(h.of), 0.0, 1.0), 5)), JADE)
+	_fill_rect(Rect2(at + Vector2(18, high - 14), Vector2(wide - 36, 5)), Color(1, 1, 1, 0.15))
+	_fill_rect(Rect2(at + Vector2(18, high - 14), Vector2((wide - 36) * clampf((h.line + (1.0 if near else 0.0)) / float(h.of), 0.0, 1.0), 5)), JADE)
 
 
 ## What has just begun, moved on or been done, in the middle for a moment.
@@ -1632,8 +1779,8 @@ func _card(mid: Vector2) -> void:
 	if Controls.touch and _lesson_box().has_area(): return
 	if c.kind == "step":
 		var w := width(c.title, 24, BOLD) + 64
-		draw_rect(Rect2(mid.x - w * 0.5, y, w, 58), Color(INK, 0.80 * a))
-		draw_rect(Rect2(mid.x - w * 0.5, y, 4, 58), Color(GOLD, a))
+		_fill_rect(Rect2(mid.x - w * 0.5, y, w, 58), Color(INK, 0.80 * a))
+		_fill_rect(Rect2(mid.x - w * 0.5, y, 4, 58), Color(GOLD, a))
 		txt(Vector2(mid.x + 2, y + 37), c.title, 24, Color(Color.WHITE, a), BOLD, 1)
 		return
 	var wide := 720.0
@@ -1646,8 +1793,8 @@ func _card(mid: Vector2) -> void:
 	if c.has("act"): head = c.act.to_upper()
 	txt(Vector2(mid.x, y + 36), head, 16, Color(JADE if c.kind in ["done", "won"] else (RED if c.kind == "lost" else GOLD), a), BOLD, 1)
 	txt(Vector2(mid.x, y + 90), c.title, 46, Color(PAPER, a), SERIF, 1)
-	draw_line(Vector2(mid.x - 90 * a, y + 108), Vector2(mid.x + 90 * a, y + 108), Color(GOLD, a), 1.4)
-	if c.text: draw_multiline_string(SANS, Vector2(mid.x - room * 0.5, y + 122 + SANS.get_ascent(pt(19))), c.text, HORIZONTAL_ALIGNMENT_CENTER, room, pt(19), -1, Color(Color.WHITE, a))
+	_line(Vector2(mid.x - 90 * a, y + 108), Vector2(mid.x + 90 * a, y + 108), Color(GOLD, a), 1.4)
+	if c.text: _mtxt(SANS, Vector2(mid.x - room * 0.5, y + 122 + SANS.get_ascent(pt(19))), c.text, HORIZONTAL_ALIGNMENT_CENTER, room, pt(19), Color(Color.WHITE, a))
 
 
 ## Is there room and quiet for a lesson? Not with guards out for him in numbers,
@@ -1678,8 +1825,8 @@ func _lesson() -> void:
 	var wide := card.size.x
 	var high := card.size.y
 	var done: bool = l.over >= 0.0
-	draw_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
-	draw_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))
+	_fill_rect(Rect2(at, Vector2(wide, high)), Color(0.02, 0.03, 0.04, 0.88 * a))
+	_fill_rect(Rect2(at, Vector2(wide, 3)), Color(JADE if done else GOLD, a))
 	rich(at + Vector2(20, 17), l.words(), wide - 40, 20, Color(JADE if done else Color.WHITE, a))
 
 
@@ -1720,7 +1867,7 @@ func _strip(mid: Vector2, p: Node3D) -> void:
 	var p13 := float(pt(13))
 	var text_y := y + p13 * 0.5 + 6.0 + pt(14) * 0.36
 	var gap := _strip_gap
-	draw_rect(Rect2(x - 16.0, y - 6.0, _strip_w + 32.0, p13 + 24.0), Color(INK, 0.55))
+	_fill_rect(Rect2(x - 16.0, y - 6.0, _strip_w + 32.0, p13 + 24.0), Color(INK, 0.55))
 	for i in _strip_rows.size():
 		var r: Array = _strip_rows[i]
 		x += caps(Vector2(x, y), r[0], 13) + 8.0
@@ -1755,14 +1902,8 @@ func _foes() -> void:
 			var q := view.unproject_position(at)
 			if not q.is_finite() or not bounds.has_point(q): continue
 			var hue := RED if g.mind == g.Mind.HUNT else GOLD
-			_tri3[0] = q + Vector2(-7, -10)
-			_tri3[1] = q + Vector2(7, -10)
-			_tri3[2] = q
-			draw_colored_polygon(_tri3, ink_col)
-			_tri3[0] = q + Vector2(-5, -9)
-			_tri3[1] = q + Vector2(5, -9)
-			_tri3[2] = q + Vector2(0, -2)
-			draw_colored_polygon(_tri3, hue)
+			_tri(q + Vector2(-7, -10), q + Vector2(7, -10), q, ink_col)
+			_tri(q + Vector2(-5, -9), q + Vector2(5, -9), q + Vector2(0, -2), hue)
 			txt(q + Vector2(0, -14), "%d m" % int(g.away), 12, PAPER, BOLD, 1, true)
 	var f: Node = game.fight
 	_shown_foes.clear()
@@ -1776,15 +1917,15 @@ func _foes() -> void:
 		var at: Vector3 = g.eye() + Vector3(0, 0.42, 0)
 		if view.is_position_behind(at): continue
 		var q := view.unproject_position(at)
-		draw_rect(Rect2(q.x - 42, q.y - 5, 84, 9), bar_ink)
-		draw_rect(Rect2(q.x - 40, q.y - 3, 80.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 5), RED if g.staggered <= 0.0 else GOLD)
+		_fill_rect(Rect2(q.x - 42, q.y - 5, 84, 9), bar_ink)
+		_fill_rect(Rect2(q.x - 40, q.y - 3, 80.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 5), RED if g.staggered <= 0.0 else GOLD)
 		# His balance: full, he stands open.
-		draw_rect(Rect2(q.x - 40, q.y + 5, 80, 3), bar_ink)
-		draw_rect(Rect2(q.x - 40, q.y + 5, 80.0 * (1.0 if g.staggered > 0.0 else g.sway), 3), GOLD)
+		_fill_rect(Rect2(q.x - 40, q.y + 5, 80, 3), bar_ink)
+		_fill_rect(Rect2(q.x - 40, q.y + 5, 80.0 * (1.0 if g.staggered > 0.0 else g.sway), 3), GOLD)
 		if (f.locked and g == f.foe) or (not f.locked and g == f.before):
 			var m := view.unproject_position(g.global_position + Vector3(0, 1.15, 0))
-			draw_arc(m, 15, 0, TAU, 28, Color(PAPER, 0.75), 1.6, true)
-			draw_circle(m, 2.2, PAPER)
+			_arc(m, 15, 0, TAU, 28, Color(PAPER, 0.75), 1.6)
+			_circ(m, 2.2, PAPER, 16)
 
 
 ## Two round fields that run together, a scale, and how far it is.
@@ -1805,26 +1946,26 @@ func _binoculars(mid: Vector2) -> void:
 	for idx in _bino_halves.size():
 		var y := idx * step
 		var half := _bino_halves[idx]
-		draw_rect(Rect2(0.0, y, mid.x - half, step + 0.5), mask_col)
-		draw_rect(Rect2(mid.x + half, y, size.x - mid.x - half, step + 0.5), mask_col)
+		_fill_rect(Rect2(0.0, y, mid.x - half, step + 0.5), mask_col)
+		_fill_rect(Rect2(mid.x + half, y, size.x - mid.x - half, step + 0.5), mask_col)
 	var rim_col := Color(0, 0, 0, 0.7)
-	draw_arc(mid - Vector2(apart, 0), r - 2, PI * 0.5, PI * 1.5, 80, rim_col, 12, true)
-	draw_arc(mid + Vector2(apart, 0), r - 2, -PI * 0.5, PI * 0.5, 80, rim_col, 12, true)
+	_arc(mid - Vector2(apart, 0), r - 2, PI * 0.5, PI * 1.5, 48, rim_col, 12)
+	_arc(mid + Vector2(apart, 0), r - 2, -PI * 0.5, PI * 0.5, 48, rim_col, 12)
 	# Pale on a dark edge: it reads by night, through the goggles and on a bright sky.
 	var dark_edge := Color(INK, 0.8)
-	draw_line(mid - Vector2(71.3, 0), mid + Vector2(71.3, 0), dark_edge, 4.2, true)
-	draw_line(mid - Vector2(0, 41.3), mid + Vector2(0, 41.3), dark_edge, 4.2, true)
-	for i in range(-3, 4): draw_line(mid + Vector2(i * 20, -6.3), mid + Vector2(i * 20, 6.3), dark_edge, 4.2, true)
+	_line(mid - Vector2(71.3, 0), mid + Vector2(71.3, 0), dark_edge, 4.2)
+	_line(mid - Vector2(0, 41.3), mid + Vector2(0, 41.3), dark_edge, 4.2)
+	for i in range(-3, 4): _line(mid + Vector2(i * 20, -6.3), mid + Vector2(i * 20, 6.3), dark_edge, 4.2)
 	var pale_col := Color("f3f7ee")
-	draw_line(mid - Vector2(70.0, 0), mid + Vector2(70.0, 0), pale_col, 1.6, true)
-	draw_line(mid - Vector2(0, 40.0), mid + Vector2(0, 40.0), pale_col, 1.6, true)
-	for i in range(-3, 4): draw_line(mid + Vector2(i * 20, -5.0), mid + Vector2(i * 20, 5.0), pale_col, 1.6, true)
+	_line(mid - Vector2(70.0, 0), mid + Vector2(70.0, 0), pale_col, 1.6)
+	_line(mid - Vector2(0, 40.0), mid + Vector2(0, 40.0), pale_col, 1.6)
+	for i in range(-3, 4): _line(mid + Vector2(i * 20, -5.0), mid + Vector2(i * 20, 5.0), pale_col, 1.6)
 	var hit: Dictionary = game.view.aim
 	var far := "---" if hit.is_empty() else "%d m" % roundi(game.view.global_position.distance_to(hit.position))
 	txt(mid + Vector2(0, r * 0.62), far, 25, GOLD, BOLD, 1, true)
 	txt(mid + Vector2(0, r * 0.62 + 26), "%d x" % roundi(tan(deg_to_rad(32.0)) / tan(deg_to_rad(game.GLASS[game.glass_up - 1] * 0.5))), 14, PAPER, BOLD, 1, true)
 	if game._marked_who:
-		draw_arc(mid, 26, -PI * 0.5, -PI * 0.5 + TAU * game._marking / game.MARKING, 32, GOLD, 4.0, true)
+		_arc(mid, 26, -PI * 0.5, -PI * 0.5 + TAU * game._marking / game.MARKING, 32, GOLD, 4.0)
 		txt(mid + Vector2(0, -42), "Marking", 14, GOLD, BOLD, 1, true)
 	_foes()
 	_strip(mid, game.player)
@@ -1942,7 +2083,7 @@ func _harm(mid: Vector2) -> void:
 		i += 1
 		if h.from == Vector3.INF:
 			# From a fall: from everywhere.
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.6, 0.06, 0.03, 0.22 * k * k))
+			_fill_rect(Rect2(Vector2.ZERO, size), Color(0.6, 0.06, 0.03, 0.22 * k * k))
 			continue
 		_hit(mid, h, k)
 	if game.state.health < game.state.full() * 0.3 and not game.player.gone:
@@ -1970,11 +2111,11 @@ func _farm_signal(mid: Vector2, glass: bool) -> void:
 	var w := maxf(300.0, rich_wide(task, 16) + 44.0)
 	var rect := Rect2(roundf(mid.x - w * 0.5), _slot, w, 36.0 + pt(20) + pt(16) * 1.5)
 	_slot = rect.end.y + 10.0
-	draw_rect(rect, Color(INK, 0.9))
+	_fill_rect(rect, Color(INK, 0.9))
 	txt(Vector2(mid.x, rect.position.y + 9 + pt(20)), label, 20, hot, BOLD, 1)
 	rich(Vector2(mid.x - rich_wide(task, 16) * 0.5, rect.position.y + 22 + pt(20)), task, w, 16, PAPER)
 	var full := 32.0 if game.state.difficulty == "traveller" else 20.0
-	draw_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x * left / full, 3), hot)
+	_fill_rect(Rect2(rect.position.x, rect.end.y - 3, rect.size.x * left / full, 3), hot)
 	if not glass: return
 	var jar: Variant = game.scenes.stages.get("levy", {}).get("things", {}).get("jar")
 	if not is_instance_valid(jar): return
@@ -1984,7 +2125,7 @@ func _farm_signal(mid: Vector2, glass: bool) -> void:
 	if q.distance_to(mid) > size.y * 0.41: return
 	var edge := Vector2(-1.0, -1.0)
 	var mark := Color("ffdf98")
-	draw_line(q + edge * 13, q + edge * 38, mark, 2.0, true)
+	_line(q + edge * 13, q + edge * 38, mark, 2.0)
 	txt(q + Vector2(-42, -42), "Jar", 16, mark, BOLD, 2, true)
 
 
@@ -2003,7 +2144,7 @@ func _scope(mid: Vector2) -> void:
 		var far: float = game.view.global_position.distance_to(game.view.aim.position)
 		txt(Vector2(x, y + row * 2.), "about %d m" % (roundi(far / 10.0) * 10), 14, PAPER, BOLD, side, true)
 	# Breath, as a line that runs out.
-	draw_arc(mid, r - 34, PI * 0.5 - 0.5 * p.breath, PI * 0.5 + 0.5 * p.breath, 40, Color(JADE if p.breath > 0.35 else RED, 0.8), 3, true)
+	_arc(mid, r - 34, PI * 0.5 - 0.5 * p.breath, PI * 0.5 + 0.5 * p.breath, 32, Color(JADE if p.breath > 0.35 else RED, 0.8), 3)
 	var hint := "Hold Breath to steady your aim" if Controls.touch and not Controls.pad else "%s  hold breath" % Controls.hint("run")
 	if rifle.gun.doing == "bolt": hint = "working the bolt"
 	elif rifle.gun.chamber == 2: hint = "let go to work the bolt"
@@ -2011,7 +2152,7 @@ func _scope(mid: Vector2) -> void:
 	elif rifle.rested(): hint += "      rifle at rest"
 	txt(Vector2(mid.x, mid.y + r - 48), hint, 13, Color(PAPER, 0.75), BOLD, 1, true)
 	var n: int = rifle.gun.count() - rifle.gun.coming
-	for i in 6: draw_rect(Rect2(mid.x - 40 + i * 14, mid.y + r * 0.72, 5, 16), GOLD if i < n else Color(INK, 0.6))
+	for i in 6: _fill_rect(Rect2(mid.x - 40 + i * 14, mid.y + r * 0.72, 5, 16), GOLD if i < n else Color(INK, 0.6))
 	var who: Node3D = game.view.who_in_sight()
 	if who and who.up():
 		_touch("face", who.id)

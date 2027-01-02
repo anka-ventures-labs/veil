@@ -49,7 +49,10 @@ var _plain_types := {}
 var _base_plain_from := 0.0
 var _visuals: Array[GeometryInstance3D] = []
 var _landmarks: Array[GeometryInstance3D] = []
+# Only low things end at a distance. Houses and the city wall make the skyline.
+var _small_visuals: Array[GeometryInstance3D] = []
 var _shades: Array[GeometryInstance3D] = []
+static var _solid_shade_mat: StandardMaterial3D
 var _door_meshes: Array[MeshInstance3D] = []
 var _door_range := 85.0
 var _base_detail := 0.45
@@ -90,8 +93,10 @@ func build(buildings: Array, field: Field) -> void:
 	_init_sets()
 	var runs := {}
 	var contact := {}
+	var solid_shades := {}
 	var hidden := {"points": PackedVector3Array(), "indices": PackedInt32Array()}
 	var is_web := OS.has_feature("web")
+	var mobile := Mobile.on()
 	if plain_from <= 0.0 and not is_web and FileAccess.file_exists("res://art/far/plain.json") and FileAccess.file_exists("res://art/far/plain.bin"):
 		plain_from = 110.0
 	_base_plain_from = plain_from
@@ -112,7 +117,11 @@ func build(buildings: Array, field: Field) -> void:
 		var stuff := "straw" if base == "haystack" else ("stone" if _stone_set.has(base) else ("brick" if _brick_set.has(base) else "wood"))
 		var where := [cell, stuff]
 		if not contact.has(where): contact[where] = PackedVector3Array()
-		contact[where].append_array(at * p.faces)
+		var xf_faces: PackedVector3Array = at * p.faces
+		contact[where].append_array(xf_faces)
+		if mobile and not xf_faces.is_empty():
+			if not solid_shades.has(cell): solid_shades[cell] = PackedVector3Array()
+			solid_shades[cell].append_array(xf_faces)
 		field.add_occluder(p.solid, at, Field.OPEN if _open_set.has(base) else Field.SOLID)
 		# Godot's Web template omits the renderer's occlusion culler.
 		if not is_web: _occlude(p.info.get("boxes", []), at, hidden)
@@ -123,8 +132,38 @@ func build(buildings: Array, field: Field) -> void:
 		var piece := Kit.piece(key[1])
 		var far := _far_of(key[0], piece)
 		var landmark: bool = piece.info.high[1] > TALL
-		if list.size() == 1: _show(piece.mesh, list[0], far, landmark)
-		else: _run(piece.mesh, list, far, landmark)
+		var small: bool = (not landmark) and (piece.info.high[1] < 4.5 or _base(key[1]) in ["yard_wall", "yard_corner", "yard_wall_end", "mud_wall", "mud_corner", "grave", "haystack", "corn_rack", "stall_a", "stall_b", "stall_c", "tent", "reed_shade", "drain_cover", "roof_plank"])
+		if list.size() == 1: _show(piece.mesh, list[0], far, landmark, small)
+		else: _run(piece.mesh, list, far, landmark, small)
+	if mobile:
+		if _solid_shade_mat == null:
+			_solid_shade_mat = StandardMaterial3D.new()
+		for cell: Vector2i in solid_shades:
+			var faces: PackedVector3Array = solid_shades[cell]
+			if faces.is_empty(): continue
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var i := 0
+			while i + 2 < faces.size():
+				var a := faces[i]; var b := faces[i + 1]; var c := faces[i + 2]
+				var cr := (c - a).cross(b - a)
+				var cl := cr.length()
+				if cl > 1e-6:
+					var n := cr / cl
+					var off := n * 0.07
+					st.set_normal(n); st.add_vertex(a - off)
+					st.set_normal(n); st.add_vertex(b - off)
+					st.set_normal(n); st.add_vertex(c - off)
+				i += 3
+			var sm := st.commit()
+			sm.surface_set_material(0, _solid_shade_mat)
+			var sn := MeshInstance3D.new()
+			sn.mesh = sm
+			sn.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			sn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			sn.visibility_range_end = 55.0 + CELL * 0.5
+			add_child(sn)
+			_shades.append(sn)
 	for key: Array in contact: _touch(contact[key], key[1])
 	_hide(hidden)
 	Kit.clear_faces()
@@ -375,10 +414,10 @@ func zoom(factor: float) -> void:
 
 func set_quality(level: int, shadow_dist: float) -> void:
 	var mobile := Mobile.on()
-	var detail: float = ([0.30, 0.40, 0.48, 0.65] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
-	var landmark_detail: float = maxf(detail, 0.85) if mobile else detail
+	var detail: float = ([0.38, 0.45, 0.54, 0.68] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
+	var landmark_detail: float = ([0.32, 0.50, 0.70, 0.85][level]) if mobile else detail
 	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
-	var shade_end := shadow_dist + (4.0 if mobile else CELL * 0.6)
+	var shade_end := shadow_dist + (CELL * 0.35 if mobile else CELL * 0.6)
 	_base_detail = detail
 	_base_landmark_detail = landmark_detail
 	_base_shade_detail = shade_detail
@@ -395,7 +434,10 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		var dist := _base_plain_from * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
-	_base_door_range = ([40.0, 55.0, 75.0, 95.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
+	elif mobile:
+		var sm_end: float = [95.0, 120.0, 160.0, 220.0][level] * _zoom
+		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
+	_base_door_range = ([42.0, 65.0, 90.0, 130.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
 	_door_range = _base_door_range
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
@@ -406,11 +448,14 @@ func set_quality(level: int, shadow_dist: float) -> void:
 ## Zero-allocation adaptive trim for phones. Keeps nearby buildings and
 ## landmark silhouettes intact while trimming shadows and distant LODs.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
-	var detail := maxf(0.18, _base_detail * lod_mult)
-	var landmark_detail := maxf(0.70, _base_landmark_detail * maxf(0.82, lod_mult))
+	var mobile := Mobile.on()
+	# Never drop building lod_bias below 0.28 so near walls, lattice, signs,
+	# wells and arches never collapse into holes or blank frames at any rung.
+	var detail := maxf(0.28 if mobile else 0.18, _base_detail * lod_mult)
+	var landmark_detail := maxf(0.28 if mobile else 0.70, _base_landmark_detail * maxf(0.75 if mobile else 0.82, lod_mult))
 	var shadows_on := shadow_mult > 0.01
 	var shade_detail := maxf(0.015, _base_shade_detail * shadow_mult)
-	var shade_end := maxf(18.0, _base_shade_end * shadow_mult)
+	var shade_end := maxf(24.0 if mobile else 18.0, _base_shade_end * shadow_mult)
 	for v: GeometryInstance3D in _visuals:
 		v.lod_bias = detail
 	for lm: GeometryInstance3D in _landmarks:
@@ -420,21 +465,30 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void
 		if shadows_on:
 			s.lod_bias = shade_detail
 			s.visibility_range_end = shade_end
-	_door_range = maxf(20.0, _base_door_range * dist_mult)
+	if mobile and not _plain.is_empty():
+		# Never let a 64 m cell (half-diagonal ~45 m) switch to plain boxes while
+		# the camera is beside its shops at any ladder rung.
+		var dist := maxf(48.0, _base_plain_from * dist_mult) * _zoom
+		for cell: Vector2i in _plain:
+			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
+	elif mobile:
+		var sm_end := maxf(70.0, 95.0 * dist_mult) * _zoom
+		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
+	_door_range = maxf(32.0 if mobile else 20.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail
 		d.visibility_range_end = door_dist
 
 
-func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null, landmark := false) -> void:
+func _show(mesh: Mesh, at: Transform3D, far: GeometryInstance3D = null, landmark := false, small := false) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.transform = at
-	_stand(node, far, landmark)
+	_stand(node, far, landmark, small)
 
 
-func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null, landmark := false) -> void:
+func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null, landmark := false, small := false) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = mesh
@@ -442,30 +496,31 @@ func _run(mesh: Mesh, all: Array, far: GeometryInstance3D = null, landmark := fa
 	for i in all.size(): many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	_stand(node, far, landmark)
+	_stand(node, far, landmark, small)
 
 
 ## The sun draws everything again for each of its four shadow maps, where a
 ## roof tile is less than a texel. A coarser copy casts the shadow.
-func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null, landmark := false) -> void:
+func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null, landmark := false, small := false) -> void:
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	node.lod_bias = DETAIL
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	_visuals.append(node)
 	if landmark: _landmarks.append(node)
+	elif small: _small_visuals.append(node)
 	if OS.has_feature("web") and plain_from == 0.0 and node.get_aabb().has_volume():
 		_web_visuals.append(node)
-	var shade := node.duplicate() as GeometryInstance3D
-	shade.lod_bias = DETAIL * 0.16
-	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	shade.visibility_range_end = 115.0 + CELL * 0.6
-	add_child(shade)
-	_shades.append(shade)
+	if not Mobile.on():
+		var shade := node.duplicate() as GeometryInstance3D
+		shade.lod_bias = DETAIL * 0.16
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.visibility_range_end = 115.0 + CELL * 0.6
+		add_child(shade)
+		_shades.append(shade)
+		if far: shade.visibility_parent = node.get_path_to(far)
 	if far:
-		var path := node.get_path_to(far)
-		node.visibility_parent = path
-		shade.visibility_parent = path
+		node.visibility_parent = node.get_path_to(far)
 
 
 func _touch(faces: PackedVector3Array, stuff: String) -> void:

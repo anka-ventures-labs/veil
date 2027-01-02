@@ -30,6 +30,9 @@ var _shader := "res://world/country.gdshader"
 var _rocky := true
 var _pieces: Array = []
 var _levels: Array[ArrayMesh] = []
+var _levels_wide: Array[ArrayMesh] = []
+var _levels_tri: Array[ArrayMesh] = []
+var _levels_huge: Array[ArrayMesh] = []
 var _from := Vector3.INF
 var _zoom := 1.0
 var _near: Array[float] = [48.0, 150.0, 380.0]
@@ -151,7 +154,50 @@ func _draw() -> void:
 	for name: String in ["rammed", "earth", "leaves", "rock", "path"]: lay.append(Materials.slice(name))
 	material.set_shader_parameter("lay", lay)
 	for step: int in [1, 2, 4, 8]: _levels.append(_square(step))
+	var mobile := Mobile.on()
+	if mobile:
+		for step: int in [2, 4, 8, 16]: _levels_wide.append(_square(step, SIDE * 2))
+		for step: int in [3, 6, 12, 24]: _levels_tri.append(_square(step, SIDE * 3))
+		for step: int in [4, 8, 16, 16]: _levels_huge.append(_square(step, SIDE * 4))
+	var nx := int(reach.size.x) / SIDE
+	var nz := int(reach.size.y) / SIDE
+	var used := {}
+	if mobile:
+		# Greedily merge 4x4 (256m) and 3x3 (192m) outer squares, then 2x2 (128m)
+		# including town-border squares (_levels_wide[0] is step 2m), cutting 215 -> ~35 chunks.
+		for mult: int in [4, 3, 2]:
+			var span := SIDE * mult
+			var sample_step := 16 if mult >= 3 else 8
+			for j in range(0, nz - mult + 1):
+				for i in range(0, nx - mult + 1):
+					var clash := false
+					for dj in mult:
+						for di in mult:
+							if used.has(Vector2i(i + di, j + dj)): clash = true; break
+						if clash: break
+					if clash: continue
+					var corner := reach.position + Vector2(i, j) * SIDE
+					var big := Rect2(corner, Vector2(span, span))
+					if mult >= 3 and town.intersects(big): continue
+					if town.encloses(big): continue
+					for dj in mult:
+						for di in mult: used[Vector2i(i + di, j + dj)] = true
+					var node := MeshInstance3D.new()
+					node.position = Vector3(corner.x, 0, corner.y)
+					node.material_override = material
+					node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+					var low := INF
+					var top := -INF
+					for jj in range(0, span + 1, sample_step):
+						for ii in range(0, span + 1, sample_step):
+							var h := _high[(j * SIDE + jj) * _wide + i * SIDE + ii]
+							low = minf(low, h)
+							top = maxf(top, h)
+					node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(span, top - low + 14.0, span))
+					add_child(node)
+					_pieces.append([node, big, -1, big.intersects(town), true, mult])
 	for at in _squares():
+		if used.has(at): continue
 		var corner := reach.position + Vector2(at) * SIDE
 		var node := MeshInstance3D.new()
 		node.position = Vector3(corner.x, 0, corner.y)
@@ -167,7 +213,7 @@ func _draw() -> void:
 		node.custom_aabb = AABB(Vector3(0, low - 8.0, 0), Vector3(SIDE, top - low + 14.0, SIDE))
 		add_child(node)
 		var square := Rect2(corner, Vector2(SIDE, SIDE))
-		_pieces.append([node, square, -1, square.intersects(town), true])
+		_pieces.append([node, square, -1, square.intersects(town), true, 1])
 	coarse = _outline()
 	update(Vector3(0, 2, 0))
 
@@ -212,13 +258,14 @@ func update(eye: Vector3) -> void:
 				level = k
 				break
 		# The town's edge lies on the grid of two metres and not on that of four.
-		if piece[3]: level = mini(level, 1)
+		var mult: int = int(piece[5]) if piece.size() > 5 else 1
+		if piece[3]: level = 0 if mult >= 2 else mini(level, 1)
 		var want_shadow := (not mobile) and level <= 1 and away < _shadow_dist
 		if level == piece[2] and want_shadow == piece[4]: continue
 		var node := piece[0] as MeshInstance3D
 		if level != piece[2]:
 			piece[2] = level
-			node.mesh = _levels[level]
+			node.mesh = _levels_huge[level] if mult == 4 else (_levels_tri[level] if mult == 3 else (_levels_wide[level] if mult == 2 else _levels[level]))
 		if want_shadow != piece[4]:
 			piece[4] = want_shadow
 			if node.has_meta("web_hidden"):
@@ -252,8 +299,8 @@ func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
 
 ## A flat square with a hem that hangs down behind its edges, where a finer
 ## neighbour would show a crack.
-func _square(step: int) -> ArrayMesh:
-	var n := SIDE / step
+func _square(step: int, extent := SIDE) -> ArrayMesh:
+	var n := extent / step
 	var points := PackedVector3Array()
 	var index := PackedInt32Array()
 	for j in n + 1:

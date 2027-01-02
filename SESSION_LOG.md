@@ -1,5 +1,64 @@
 # Session log
 
+## 2027-01-02: Cut phone 3D triangles and draw calls (`perf/phone-triangles`)
+
+Merged `origin/perf/phone-interface` (`31b502d`). Measured on `gl_compatibility` at 874 × 402 (`--touch`, Low quality, 3D main + sun shadow passes) against `38dc44e`; desktop builds are unchanged (every runtime path is gated on `Mobile.on()`, export pre-bake in `tools/web/thin.gd` is phone-only):
+
+- **Practice duel**: 275 draws / 1,659k tris → **134 draws / 729k tris** at L0 (L6: 105 d / 710k t).
+- **Farmhouse room**: 236 draws / 1,232k tris → **100 draws / 336k tris** at L0 (L6: 90 d / 311k t).
+- **Opening film (`storm#0`)**: 292 draws / 2,150k tris → **179 draws / 540k tris** at L0 (`storm#1` cab: 232 d / 1,990k → 131 d / 732k; `storm_gate`: 173 d / 548k).
+- **Market street (37 people)**: 459 draws / 1,484k tris → **236 draws / 804k tris** at L0 (L6: 189 d / 703k t).
+- **People**: added `people/phone_mesh.gd` (keeps close-up `Head0` and `Body0` hands/arms 100% original at LOD 0, decimates irises/ears/teeth/tongue and adds gameplay LODs calibrated at `edge_length` 0.015/0.042 for the 402-line phone target; thins `lead_groom.res` 138k → 47.7k close-up / 31.8k fight / 15.9k far in 1 surface; keeps an opaque 3.5k-tri scalp cap pushed clear of simplified head chords so skin never shines through Eli's hair; scales character `lod_bias` via `Person.phone_lod_bias` without degrading close-ups or fight-distance hair); preserved LODs across `BlendBake`, `Lips`, `Tailor` and `Headwear`; dropped hair/prop/cab shadows, enforced `shadow_d2` and `shadows_enabled` on `_level > 0`, and hid secondary props at `_level == 2`.
+- **World & opening film**: kept viewport `mesh_lod_threshold` at building-calibrated `5.5` across all adaptive rungs (`world/world.gd`), stripped coarse importer LODs from tiny window-paper surfaces (`world/kit.gd`, `PhoneMesh.fix_paper_lods`), clamped building (`>= 0.28`) and prop (`>= 0.26`, lantern posts `>= 0.85`) `lod_bias` floors so near walls, lattice, shop signs, shelves, pots, barrels and lantern posts stay intact at every rung L0–L6 (`world/city.gd`, `world/dressing.gd`); replaced per-building shadow copies with per-cell merged inset solid shadow meshes; simplified `hills.res` to ~25.7k tris in two 180° halves (`nature/hills.gd`), unified mid trees with 36–48 m range / `mid_lod` 0.30→0.18 and 96 m plant cells (`nature/trees.gd`, `world/planting.gd`), greedily merged outer country terrain chunks (`world/country.gd`: 215 → ~35 chunks), disabled chest shadows (`game/chests.gd`), restored full 140-bush desert thorn distribution with lighter 3-sided 23-branch geometry (`game/sets/storm.gd`) and added a 1-draw `SHADOWS_ONLY` hull + 4-wheel cylinder shadow mesh per trailing convoy truck (`game/sets/convoy.gd`) so all three trucks cast grounded tyre shadows.
+- **Pre-bake & tests**: `tools/web/thin.gd` pre-bakes phone performer, groom, hills, mid-tree and fixed-paper building meshes; `tests/game_budget.gd` checks phone mesh budgets unconditionally and live scene triangle/draw budgets plus near building/prop LOD integrity at L0 and L6 under `--touch`; `docs/WEB.md` updated. Verified via plain suites (`budget`, `country`, `body`, `touch` including `_pace`, `flow`, `practice`, `street`, `eli`, `squad32`, `lipsync`, `first_light`, `visibility`), `cast32`, `tests/ui_draws.gd` (13/13 states `<= 25` draws), standalone `tests/people.gd` (desktop & `--touch`), `tests/nature.gd` (desktop), `tools/web/thin.gd` smoke test, `node tools/web/test.mjs`, and live `gl_compatibility` `tests/game_budget.gd -- [world] phone --touch` (12/0 and 6/0).
+- **Grass outside the city**: merging the low plants of a square into one mesh made the shader measure their distance, and the wind their height, from the middle of the world, so they vanished everywhere but there. Each vertex now carries where its plant stands (`CUSTOM0`, `nature/leaf_merged.gdshader`, `Trees._merge_plants`), and plants out of sight are folded up before any pixel is worked on. Seen at four spots round the city beside `38dc44e`: same grass, 685 -> 354, 655 -> 375, 99 -> 33 and 499 -> 266 draws. The new scripts and shaders have their id files.
+- **Eli's face in the phone build**: `tools/web/thin.gd` writes faces again without a graphics card, and a `PortableCompressedTexture2D` inside them came out empty, so the lead had no skin picture in the exported page. It now keeps the compressed pictures (`set_keep_all_compressed_buffers`), reads every written shape back and stops with an error if a picture is missing or changed (tried with the fault put back: it stops). The phone builder starts from the source shapes each time.
+- **Detail for the size that is drawn**: the engine picks levels of detail for the whole screen, 1748 points on an iPhone, while the phone draws the world 874 wide, so the real page still drew twice the triangles of the tests (duel 1,589k against 729k). `game/settings.gd` now divides the phone threshold by that scale.
+- **The skyline stays**: the web build has no plain far forms, and there every building under 13.5 m ended 75-160 m from the camera on a phone. On the title screen the city wall behind the roofs was gone, only its towers stood. Now only low things (yard walls, stalls, haystacks) end at a distance, at 70 m or more (`world/city.gd`). `tools/web/thin.gd` also drops building LODs through which one sees on more than 45% of a side (catching coarse holes on buildings, arches and the pagoda), caps coarse LODs on `stall_a/b/c` where thin awning poles collapsed, and repaints the upward-facing `PLANKS` sheet buried 3 cm under roof tiles with the covering tile's material slice and sunlit colour so coarse roof LODs keep their grey/yellow/green tile appearance at zero extra triangles.
+- **Lower phone rungs keep the scaled LOD threshold**: `world/world.gd`'s `set_adaptive` was overwriting `viewport.mesh_lod_threshold` back to unscaled `5.5` (half of `settings.gd`'s `5.5 / _full` = `11.0` on an iPhone), so dropping to level 6 made a duel draw *more* triangles than level 0 (1,565k vs 1,077k). `set_adaptive` now leaves `mesh_lod_threshold` to `settings.gd`, and `tests/game_budget.gd` verifies that adaptive rungs preserve it.
+
+## 2027-01-02: Phone interface draw cuts, non-blurring pace ladder and telemetry (`perf/phone-interface`)
+
+Measured on an iPhone 16 Pro (Chrome/WebKit, 1748 × 804 canvas, 874 × 402 3D target): the
+interface submitted 102–123 draw calls per frame (only ~5.6 k triangles), and `game/pace.gd`
+jumped to level 6 (`scale=0.28`, shadows off) within 3 s and stayed blurry at 13–23 FPS for
+two minutes because pixels were not the bottleneck.
+
+- **Interface draws (105–202 → 5–14 per frame on Compatibility, same look):**
+  - `ui/layer_cache.gd` caches rarely-changing 2D layers into `UPDATE_ONCE` transparent
+    `SubViewport`s sized to native physical pixels (capped to 2048 px max dimension for iOS
+    memory) and blits each as one premultiplied-alpha quad.
+  - `ui/touch.gd` moves static buttons, top pills, stick rings, Run button and Tools/Arrange
+    overlays into `LayerCache`, and draws moving stick knobs plus the look-stick eye icon
+    from one 256 × 128 procedural atlas (`Touch` drops from 74–135 draws to 1–2).
+  - `ui/canvas_batch.gd`, `ui/minimap.gd`, `ui/hud.gd`, `ui/trouble.gd`, `ui/stealth.gd`,
+    `ui/act_card.gd`, `ui/ink.gd` batch untextured shapes, arcs, polylines, status icons and
+    bars into triangle arrays and group text outlines/fills by font; the minimap also caches
+    into a `LayerCache` (1 draw steady, 5 on update).
+  - `tests/ui_draws.gd` enforces `<= 25` interface draws on Compatibility across 13 phone and
+    tablet states (all pass at 5–14 draws). Before/after `touch_views.gd` stills (`calm`,
+    `fight`, `gun`, `scope`, `adjust`, phone and tablet) matched with MAE 0.17–0.78 / 255.
+- **Adaptive quality ladder (`game/pace.gd`, `tests/game_touch.gd`):**
+  - Learns and persists `pixels_help` (`-1 / 0 / 1`) in `user://pace.cfg`. When cutting
+    resolution on lower rungs brings `< 7 %`, restores render scale near level 0–1 and cuts
+    only shadows, crowd, LOD, draw distance and far animation rate.
+  - Emergency path (`< 20 FPS`) cuts geometry immediately (two-stage so a single 1 s loading
+    hitch never slams to rung 6) and cuts resolution only when `pixels_help == 1`. Prefers an
+    even 30 FPS over uneven 20s.
+  - Replays both recorded phone sessions (`uvlt` and `hivy`) plus single-spike, sharpness
+    restoration and `pace.cfg` persistence checks.
+- **Telemetry and census (`game/pace.gd`, `tools/web/census.js`):**
+  - Extended `window.veilPace` (still `< 160` chars, computed only on the 2 s tick): adds
+    `tris`, `draws` (RenderingServer), `people` (visible actor count), `at` (page, cutscene
+    or practice room), `where` (`place/mission`), and `play` (active play seconds).
+  - Added readable standalone `tools/web/census.js` (`await veilCensus(n)` returning draws,
+    triangles and render-target switches by pass), not loaded by the normal page.
+
+Checked: `veil-views --plain touch guide flow practice cards budget glyphs` (touch 208/0,
+guide 67/0, flow 374/0, practice 17/0, cards 47/0, budget 3/0, glyphs 5/0), `tests/ui_draws.gd`
+(13/13 states `<= 25` draws, 0 failed), `node tools/web/test.mjs` and `tools/web/census.js`
+Node harness.
+
 ## 2027-01-02: Short sets of phone buttons, one for each activity
 
 The owner: the buttons should suit what he does, in a fight, with a gun, in the scope. There were sets before,

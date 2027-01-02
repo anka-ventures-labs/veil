@@ -447,7 +447,8 @@ func set_quality(tier: String) -> void:
 	var rig_d := maxf(14.0, active_sd + (4.0 if mobile else 12.0))
 	person_cls.cull_rig_d2 = rig_d * rig_d
 	person_cls.shadows_enabled = true
-	person_cls.shadow_d2 = (active_sd + 6.0) * (active_sd + 6.0)
+	var p_sd := minf(active_sd + 2.0, 22.0) if mobile else (active_sd + 6.0)
+	person_cls.shadow_d2 = p_sd * p_sd
 	daylight.rig.sun.directional_shadow_max_distance = sun_dist
 	daylight.rig.sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if level < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS) if mobile else ([DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][level])
 	daylight.rig.sun.directional_shadow_blend_splits = not mobile and level >= 3
@@ -477,16 +478,25 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern
 	daylight.moon.directional_shadow_max_distance = md
 	var active_sd := md if _cull_night else sd
 	var person_cls := preload("res://people/person.gd")
-	var rig_d := maxf(14.0, active_sd + 4.0)
+	var mobile := Mobile.on()
+	var rig_d := maxf(12.0, (active_sd + 4.0) * maxf(0.55, dist_mult)) if mobile else maxf(14.0, active_sd + 4.0)
 	person_cls.cull_rig_d2 = rig_d * rig_d
 	person_cls.shadows_enabled = shadows_on
-	person_cls.shadow_d2 = (active_sd + 6.0) * (active_sd + 6.0) if shadows_on else 0.0
+	var p_sd := minf(active_sd + 2.0, 22.0 * maxf(0.5, shadow_mult)) if mobile else (active_sd + 6.0)
+	person_cls.shadow_d2 = p_sd * p_sd if shadows_on else 0.0
+	if mobile:
+		# Leave viewport mesh_lod_threshold to game/settings.gd (calibrated for the drawn
+		# phone size, base / _full) so stepping down a rung never resets it to full-screen
+		# detail; scale people/hair LOD bias instead.
+		person_cls.phone_lod_bias = clampf(lod_mult, 0.45, 1.0)
 	lanterns.cap = lantern_cap
 	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	planting.set_adaptive(shadow_mult, dist_mult)
 	country.set_adaptive(dist_mult)
 	rocks.set_adaptive(lod_mult, dist_mult)
+	if hills != null and hills.has_method("set_adaptive"):
+		hills.set_adaptive(lod_mult)
 
 
 # ----------------------------------------------------------------- building

@@ -12,6 +12,7 @@ var leaves: MultiMeshInstance3D
 var _country: Country
 var _shadow_nodes: Array = []
 var _plant_nodes: Array = []
+var _mid_nodes: Array = []
 var _quality := 2
 var _base_shade_cap := 60.0
 var _base_plant_scale := 0.5
@@ -58,23 +59,31 @@ func build(plan: Dictionary, field: Field, country: Country) -> void:
 func _index_nodes() -> void:
 	_shadow_nodes.clear()
 	_plant_nodes.clear()
+	_mid_nodes.clear()
 	var stack: Array[Node] = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		for c in n.get_children(): stack.append(c)
-		if not (n is MultiMeshInstance3D) or n == leaves: continue
+		if n == leaves: continue
+		if n is MeshInstance3D and n.name.begins_with("plant_batch_"):
+			var mi := n as MeshInstance3D
+			_plant_nodes.append([mi, mi.visibility_range_end])
+			continue
+		if not (n is MultiMeshInstance3D): continue
 		var mm := n as MultiMeshInstance3D
 		if mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			_shadow_nodes.append([mm, mm.visibility_range_end])
 		elif mm.visibility_range_end > 0.0 and mm.name.begins_with("@"):
 			_plant_nodes.append([mm, mm.visibility_range_end])
+		elif mm.visibility_range_end > 0.0 and "_mid_" in mm.name:
+			_mid_nodes.append([mm, mm.visibility_range_end])
 
 
 func set_quality(level: int, shadow_dist: float) -> void:
 	_quality = level
 	var mobile := Mobile.on()
-	_base_shade_cap = shadow_dist + (8.0 if mobile else 32.0)
-	_base_plant_scale = ([0.35, 0.48, 0.65, 0.85] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
+	_base_shade_cap = (shadow_dist * 0.85) if mobile else (shadow_dist + 32.0)
+	_base_plant_scale = ([0.60, 0.75, 0.90, 1.0] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
 	set_adaptive(1.0, 1.0)
 	if leaves:
 		leaves.visible = (level >= 2) if mobile else (level > 0)
@@ -90,8 +99,15 @@ func set_adaptive(shadow_mult: float, dist_mult: float) -> void:
 			mm.visibility_range_end = minf(float(entry[1]), shade_cap)
 	var plant_scale := maxf(0.18, _base_plant_scale * dist_mult)
 	for entry: Array in _plant_nodes:
-		var mm: MultiMeshInstance3D = entry[0]
-		mm.visibility_range_end = float(entry[1]) * plant_scale
+		var gi: GeometryInstance3D = entry[0]
+		gi.visibility_range_end = float(entry[1]) * plant_scale
+	if Mobile.on():
+		var mid_scale := clampf(dist_mult, 0.55, 1.0)
+		var mid_lod := maxf(0.18, 0.30 * dist_mult)
+		for entry: Array in _mid_nodes:
+			var mm: MultiMeshInstance3D = entry[0]
+			mm.visibility_range_end = float(entry[1]) * mid_scale
+			mm.lod_bias = mid_lod
 
 
 ## Register visual tree and plant cell batches with the Web occlusion mask on phones.
@@ -101,7 +117,15 @@ func add_static_batches(visuals: Array[GeometryInstance3D]) -> void:
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		for c in n.get_children(): stack.append(c)
-		if not (n is MultiMeshInstance3D) or n == leaves: continue
+		if n == leaves: continue
+		if n is MeshInstance3D and n.name.begins_with("plant_batch_"):
+			var mi := n as MeshInstance3D
+			var box := mi.get_aabb()
+			if box.has_volume():
+				mi.set_meta("web_whole", true)
+				visuals.append(mi)
+			continue
+		if not (n is MultiMeshInstance3D): continue
 		var mm := n as MultiMeshInstance3D
 		if mm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
 		if mm.multimesh == null or mm.multimesh.instance_count <= 0: continue

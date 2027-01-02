@@ -106,11 +106,15 @@ func fade(area: Rect2, from: Color, to: Color, across := true) -> void:
 	draw_polygon(_fade_pts, _fade_cols)
 
 
+func _fill_rect(r: Rect2, c: Color) -> void:
+	draw_rect(r, c)
+
+
 ## A key and what it does, one after another. Returns the width drawn.
 func keycap(at: Vector2, key: String, label: String, alpha := 1.0) -> float:
 	var w := maxf(26.0, width(key, 14, BOLD) + 14.0)
 	var h := pt(14) + 12.0
-	draw_rect(Rect2(at, Vector2(w, h)), Color(GOLD, alpha))
+	_fill_rect(Rect2(at, Vector2(w, h)), Color(GOLD, alpha))
 	txt(at + Vector2(w * 0.5, h * 0.5 + pt(14) * 0.36), key, 14, Color(INK, alpha), BOLD, 1)
 	txt(at + Vector2(w + 12, h * 0.5 + pt(16) * 0.36), label, 16, Color(PAPER, alpha), BOLD, 0, true)
 	return w + 12 + width(label, 16, BOLD)
@@ -130,7 +134,7 @@ func caps(at: Vector2, keys: Array, size_ := 13.0, alpha := 1.0) -> float:
 	var col_fg := Color(INK, alpha)
 	for k: String in keys:
 		var w := maxf(h, width(k, size_, BOLD) + 12.0)
-		draw_rect(Rect2(x, at.y, w, h), col_bg)
+		_fill_rect(Rect2(x, at.y, w, h), col_bg)
 		txt(Vector2(x + w * 0.5, ty), k, size_, col_fg, BOLD, 1)
 		x += w + 3.0
 	return x - at.x - 3.0
@@ -171,7 +175,7 @@ func rich(at: Vector2, s: String, wide: float, size_ := 18.0, c := PAPER, ink :=
 			if cap:
 				var cx := at.x + x
 				var cy := at.y + y + cap_y_off
-				draw_rect(Rect2(cx, cy, cap_w, cap_h), Color(GOLD, c.a))
+				_fill_rect(Rect2(cx, cy, cap_w, cap_h), Color(GOLD, c.a))
 				txt(Vector2(cx + cap_w * 0.5, cy + cap_ps * 0.86 + 5.0), key, cap_size, Color(INK, c.a), BOLD, 1)
 			if rest: txt(Vector2(at.x + x + (cap_w + 1.0 if cap else 0.0), at.y + y + text_y_off), rest, size_, c)
 		x += w + gap

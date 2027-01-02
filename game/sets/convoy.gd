@@ -120,17 +120,19 @@ func _horizon() -> void:
 		post.of="moulded"
 		var mobile := Mobile.on()
 		var wire_r := .026 if mobile else .014
+		var wire_segs := 6 if mobile else 12
 		for s:float in [-.6,.6]:
-			post.cone(Vector3(s,5.18,0),Vector3(s,5.39,0),.061,"808478")
+			post.cone(Vector3(s,5.18,0),Vector3(s,5.39,0),.061,"808478",1.,6 if mobile else 10)
 			if mobile and (j < -2 or j > 2): continue
 			var pt:=Vector3(s,5.4,0)
-			for n in range(1,13):
-				var b:=Vector3(s,5.4-.74*sin(n/12.*PI),n*3.75)
-				post.cone(pt,b,wire_r,"353130",1.,5)
+			for n in range(1, wire_segs + 1):
+				var b:=Vector3(s,5.4-.74*sin(float(n)/float(wire_segs)*PI),float(n)*(45.0/float(wire_segs)))
+				post.cone(pt,b,wire_r,"353130",1.,3 if mobile else 5)
 				pt=b
 		post.box(Vector3(.18,.13,.18),Vector3(0,1.5,0),"e5d3af")
 		var pole: MeshInstance3D = post.build(road,Vector3(-9.15,0,j*45.))
 		pole.layers=road.DESERT_LAYER
+		if mobile: pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_hauls.append(pole)
 	_dust=Node3D.new()
 	road.add_child(_dust)
@@ -142,7 +144,9 @@ func _horizon() -> void:
 			post.box(Vector3(.08,.74,.065),loc+Vector3(0,.37,0),"dccca9")
 			post.box(Vector3(.086,.205,.069),loc+Vector3(0,.55,0),"443f34")
 			post.box(Vector3(.093,.074,.078),loc+Vector3(0,.596,0),"d38042")
-	post.build(_dust).layers=road.DESERT_LAYER
+	var markers: MeshInstance3D = post.build(_dust)
+	markers.layers=road.DESERT_LAYER
+	if Mobile.on(): markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _convoy() -> void:
@@ -152,27 +156,53 @@ func _convoy() -> void:
 	night.albedo_color=Color("14181a")
 	night.roughness=.08
 	night.metallic_specular=.8
+	var mobile := Mobile.on()
+	var truck_shadow: ArrayMesh = null
+	if mobile:
+		# One cheap shadow-only hull + 4 wheel cylinders per trailing truck (1 draw
+		# each) so trucks 2 and 3 cast grounded tyre shadows onto the road.
+		var sp := Props.new()
+		sp.of = "paint"
+		sp.box(Vector3(2.12, 0.78, 4.82), Vector3(0, 0.87, 0.01), "444444")
+		sp.box(Vector3(2.04, 0.68, 2.30), Vector3(0, 1.58, -0.70), "444444")
+		for wx: float in [-0.94, 0.94]:
+			for wz: float in [-1.65, 1.65]:
+				sp.cone(Vector3(wx - 0.19, 0.47, wz), Vector3(wx + 0.19, 0.47, wz), 0.47, "444444", 1.0, 10)
+		truck_shadow = sp.mesh()
 	for i in 2:
 		var car:=Node3D.new()
 		car.position=Vector3(.1,0.,-16.-22.*i)
 		vans.add_child(car)
-		road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
+		var van_shell: MeshInstance3D = road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
+		if mobile:
+			van_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var sh_node: MeshInstance3D = road._put(truck_shadow, null, Vector3.ZERO, Vector3.ZERO, car)
+			sh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		for x:float in [-.94,.94]:
 			for z:float in [-1.65,1.65]:
-				var w:Node3D=road._put(road.wheel_mesh,null,Vector3(x,.47,z),Vector3(0,0. if x>0. else PI,0),car)
+				var w:MeshInstance3D=road._put(road.wheel_mesh,null,Vector3(x,.47,z),Vector3(0,0. if x>0. else PI,0),car)
+				if mobile: w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_far_wheels.append(w)
 		var pane:=QuadMesh.new()
 		pane.size=Vector2(1.84,.58)
-		road._put(pane,night,Vector3(0,1.55,.42),Vector3(-.29,0,0),car)
+		var wp: MeshInstance3D = road._put(pane,night,Vector3(0,1.55,.42),Vector3(-.29,0,0),car)
+		if mobile: wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var side:=QuadMesh.new()
 		side.size=Vector2(1.8,.55)
-		for x:float in [-1.,1.]:road._put(side,night,Vector3(x*.985,1.55,-.5),Vector3(0,x*PI*.5,0),car)
+		for x:float in [-1.,1.]:
+			var sp: MeshInstance3D = road._put(side,night,Vector3(x*.985,1.55,-.5),Vector3(0,x*PI*.5,0),car)
+			if mobile: sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var b:=SphereMesh.new()
 		b.radius=.1
 		b.height=.19
-		for s:float in [-1.,1.]:road._put(b,road._lamp,Vector3(s*.74,.86,2.40),Vector3.ZERO,car)
+		if mobile:
+			b.radial_segments = 8
+			b.rings = 4
+		for s:float in [-1.,1.]:
+			var lp: MeshInstance3D = road._put(b,road._lamp,Vector3(s*.74,.86,2.40),Vector3.ZERO,car)
+			if mobile: lp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var tail:CPUParticles3D=road._wake.duplicate()
-		tail.amount=70
+		tail.amount = 24 if mobile else 70
 		tail.emitting=true
 		car.add_child(tail)
 		for child in car.find_children("*", "VisualInstance3D", true, false):
@@ -266,6 +296,7 @@ func _pass() -> void:
 			_banner(point+Vector3(-1.48,4.263,-.063))
 	var castle:MeshInstance3D=p.build(gate)
 	castle.layers=road.DESERT_LAYER
+	if Mobile.on(): castle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_stone.shader=preload("res://game/sets/fort.gdshader")
 	castle.material_override=_stone
 	for name_:String in ["surface_albedo","surface_relief"]:_stone.set_shader_parameter(name_,load("res://art/materials/%s.webp"%name_.trim_prefix("surface_")))
@@ -284,8 +315,8 @@ func _pass() -> void:
 func _banner(at:Vector3) -> void:
 	var fabric:=QuadMesh.new()
 	fabric.size=Vector2(3.03,3.46)
-	fabric.subdivide_width=22
-	fabric.subdivide_depth=12
+	fabric.subdivide_width = 10 if Mobile.on() else 22
+	fabric.subdivide_depth = 6 if Mobile.on() else 12
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://game/sets/standard.gdshader")
 	mat.set_shader_parameter("different",at.x*.92)
@@ -314,7 +345,9 @@ func inside() -> void:
 		steering.bar(Vector3.ZERO,Vector3(sin(s)*.17,cos(s)*.17,0.),.036,.022,"373932")
 	steering.cone(Vector3(0,0,-.032),Vector3(0,0,.036),.066,ASH,1.,22)
 	steering.cone(Vector3(0,0,-.034),Vector3(0,0,-.039),.042,"6e7066",1.,18)
-	steering.build(wheel)
+	var mobile := Mobile.on()
+	var steering_mesh: MeshInstance3D = steering.build(wheel)
+	if mobile: steering_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var p:=Props.new()
 	p.of="steel"
 	p.dusty=.4
@@ -360,12 +393,14 @@ func inside() -> void:
 		p.box(Vector3(.243,.003,.056),Vector3(-.65,1.12+i*.022,.292),"171e1d")
 		for s:float in [-1.,1.]:
 			p.box(Vector3(.151,.016,.02),Vector3(.17*s,1.094,i*.055-.39),MIL)
+	var dial_sides := 8 if mobile else 18
+	var tick_step := 2 if mobile else 1
 	for i in range(6):
 		var at:=Vector3(.262+i*.115,1.182,.302)
-		p.cone(at,at+Vector3.FORWARD*.022,.052,STEEL,1.,18)
-		p.cone(at,at+Vector3.FORWARD*.025,.048,"161815",1.,18)
+		p.cone(at,at+Vector3.FORWARD*.022,.052,STEEL,1.,dial_sides)
+		p.cone(at,at+Vector3.FORWARD*.025,.048,"161815",1.,dial_sides)
 		p.box(Vector3(.004,.053,.004),at+Vector3(0,.006,-.027),"be833e",Vector3(0,0,.62*i))
-		for j in range(8):
+		for j in range(0, 8, tick_step):
 			var a:=j*.62+.69
 			p.box(Vector3(.006,.006,.003),at+Vector3(cos(a)*.037,-sin(a)*.037,-.029),"fff1d1")
 	# A ruggedised set: rubber corners, keys down both sides, and its screws.
@@ -378,19 +413,29 @@ func inside() -> void:
 		p.of="moulded"
 		for i in 6:p.box(Vector3(.012,.017,.010),Vector3(sx*.1435,1.166+i*.0232,.139),"3a3d38" if i%3 else "7d3b22")
 	p.of="moulded"
-	for i in range(27):
-		var a:=i*.018
-		p.disc(Vector3(-.21-.093*sin(a*7),1.227-.31*sin(a*5.93),.25-a*.96),.013,.0037,ASH,Vector3(PI*.5,0,0))
+	if mobile:
+		var prev_c := Vector3(-.21, 1.227, .25)
+		for i in range(1, 11):
+			var a := i * .048
+			var cur_c := Vector3(-.21 - .093 * sin(a * 7), 1.227 - .31 * sin(a * 5.93), .25 - a * .96)
+			p.cone(prev_c, cur_c, .011, ASH, 1., 6)
+			prev_c = cur_c
+	else:
+		for i in range(27):
+			var a:=i*.018
+			p.disc(Vector3(-.21-.093*sin(a*7),1.227-.31*sin(a*5.93),.25-a*.96),.013,.0037,ASH,Vector3(PI*.5,0,0))
 	_front_detail(p)
-	p.build(interior)
+	var cab_mesh: MeshInstance3D = p.build(interior)
+	if mobile: cab_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_nav=Node3D.new()
 	interior.add_child(_nav)
 	_nav.position=Vector3(0,1.222,.13)
 	_nav.rotation.y=PI
 	_emissive(_nav,Vector3.ZERO,Vector2(.257,.17),"164948",1.5)
 	_emissive(_nav,Vector3(.024,0,.002),Vector2(.0032,.165),"91ecc3",1.9,.204)
-	for i in 8:
-		_emissive(_nav,Vector3(0,i*.019-.068,.001),Vector2(.229,.001),"346560",1.21)
+	if not mobile:
+		for i in 8:
+			_emissive(_nav,Vector3(0,i*.019-.068,.001),Vector2(.229,.001),"346560",1.21)
 	_legend(_nav,"17 12   |   W",Vector3(-.047,.052,.004),"a9ffda",.022)
 	_legend(_nav,"CH 2",Vector3(.075,-.049,.005),"9df8db",.023)
 	_hazard=Node3D.new()
@@ -407,16 +452,17 @@ func inside() -> void:
 
 ## A slung seat: canvas in five sewn rolls, on a tube, with its belt.
 func _seat(p:RefCounted,at:Vector3) -> void:
+	var mobile := Mobile.on()
 	var lean:=Basis(Vector3.RIGHT,-.13)
 	p.of="cloth"
-	for i in 5:p.oval(at+lean*Vector3((i-2)*.094,0,.012),Vector3(.054,.292,.052),MIL,Vector3(-.13,0,0),14)
+	for i in 5:p.oval(at+lean*Vector3((i-2)*.094,0,.012),Vector3(.054,.292,.052),MIL,Vector3(-.13,0,0),8 if mobile else 14)
 	p.box(Vector3(.44,.50,.05),at+lean*Vector3(0,0,-.018),"474a37",Vector3(-.13,0,0))
-	p.oval(at+lean*Vector3(0,.300,.0),Vector3(.196,.060,.054),"5d5f48",Vector3(-.13,0,0),16)
+	p.oval(at+lean*Vector3(0,.300,.0),Vector3(.196,.060,.054),"5d5f48",Vector3(-.13,0,0),8 if mobile else 16)
 	p.of="web"
 	for s:float in [-1.,1.]:p.bar(at+lean*Vector3(s*.115,.30,.052),at+lean*Vector3(s*.150,-.27,.074),.046,.004,"4a4734")
 	p.of="bare"
-	for s:float in [-1.,1.]:p.cone(at+lean*Vector3(s*.252,-.28,-.02),at+lean*Vector3(s*.252,.29,-.02),.0125,"4d4c44",1.,12)
-	p.cone(at+lean*Vector3(-.252,.29,-.02),at+lean*Vector3(.252,.29,-.02),.0125,"4d4c44",1.,12)
+	for s:float in [-1.,1.]:p.cone(at+lean*Vector3(s*.252,-.28,-.02),at+lean*Vector3(s*.252,.29,-.02),.0125,"4d4c44",1.,6 if mobile else 12)
+	p.cone(at+lean*Vector3(-.252,.29,-.02),at+lean*Vector3(.252,.29,-.02),.0125,"4d4c44",1.,6 if mobile else 12)
 	p.of="steel"
 
 
@@ -520,7 +566,10 @@ func _art() -> void:
 	var holder:=Props.new()
 	holder.of="cloth"
 	holder.box(Vector3(.313,.164,.023),Vector3.ZERO,"3f4532")
-	holder.build(_visor,Vector3(.265,1.69,.309),Vector3(-.13,PI,-.045))
+	var hmesh: MeshInstance3D = holder.build(_visor,Vector3(.265,1.69,.309),Vector3(-.13,PI,-.045))
+	if Mobile.on():
+		page.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hmesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _beam(from:Vector3,to:Vector3,angle:float,reach:float) -> SpotLight3D:

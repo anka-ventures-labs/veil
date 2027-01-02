@@ -1068,9 +1068,11 @@ func _sort_list(list: Array, at: Vector3, framed: bool, focus: Vector3, zoomed: 
 			_near_cz.append(cz)
 		if framed and pos.distance_squared_to(focus) < 64.0:
 			who.person.detail(0)
-		elif (phase + who.id) % 10 == 0:
-			var d0 := 6.0 if Mobile.on() else 22.0
-			var d1 := 28.0 if Mobile.on() else 70.0
+		elif (phase + who.id) % 10 == 0 or (Mobile.on() and who.person._level == 0 and away > 4.0):
+			var mobile := Mobile.on()
+			var tight: bool = mobile and Person.far_anim_mult >= 3
+			var d0 := (2.4 if tight else 3.5) if mobile else 22.0
+			var d1 := (10.0 if tight else 15.0) if mobile else 70.0
 			who.person.detail(0 if away < d0 or (zoomed and away < 130.0) else (1 if away < d1 else 2))
 
 

@@ -17,6 +17,7 @@ extends Control
 const Keys := preload("res://game/controls.gd")
 const Ink := preload("res://ui/ink.gd")
 const Art := preload("res://ui/touch_icons.gd")
+const LayerCache := preload("res://ui/layer_cache.gd")
 const MOVES := ["left", "right", "forward", "back", "run"]
 const TOOLS := [
 	["slot1","slot2","slot3","slot4","slot5","slot6","slot7","slot8"],
@@ -80,8 +81,13 @@ var _safe := Vector2.ZERO
 var _frame := ""
 var _asked := 0.
 var _said := -1
-## The buttons, apart from the sticks, so that walking does not draw them again.
-var _face := Control.new()
+## The buttons, apart from the moving stick knobs, cached into one texture so
+## resting play and walking do not re-submit dozens of draws every frame.
+var _face: Control
+var _cache: LayerCache
+var _face_dirty := true
+var _cache_sig := ""
+static var _knob_tex: ImageTexture
 var _since := 0.
 ## Nobody to fight: what only a fight needs steps back.
 var _calm := false
@@ -128,10 +134,19 @@ func _ready() -> void:
 		style.border_color = EDGE
 	_plain.bg_color = PANEL
 	_pressed.bg_color = Ink.GOLD
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_face)
-	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_face.draw.connect(_draw_buttons)
+	_cache = LayerCache.new(_draw_buttons, 2048)
+	if _cache.is_active():
+		_cache.show_behind_parent = true
+		add_child(_cache)
+		_face = _cache.canvas
+	else:
+		_cache.free()
+		_cache = null
+		_face = Control.new()
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_face)
+		_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_face.draw.connect(_draw_buttons)
 	resized.connect(_resize)
 	if OS.has_feature("web"):
 		_told_upright = JavaScriptBridge.create_callback(func(args: Array) -> void:
@@ -163,8 +178,9 @@ func reset() -> void:
 
 
 func _again() -> void:
+	_face_dirty = true
 	queue_redraw()
-	_face.queue_redraw()
+	if _cache == null: _face.queue_redraw()
 
 
 func _resize() -> void:
@@ -224,6 +240,7 @@ func _process(delta: float) -> void:
 		game.open("pause")
 	_layout()
 	_watch()
+	_sync_cache()
 	_feel()
 	if game.page != "" or game.player == null or arranging: return
 	# Slow motion holds the world back, not the hand.
@@ -382,7 +399,7 @@ func _input(event: InputEvent) -> void:
 		var hit := _hit(at)
 		if arranging:
 			fingers[id] = {"action": "_drag" if rounds.has(hit) else hit, "id": hit, "start": at, "at": at, "drag": false, "scroll": 0.}
-			queue_redraw()
+			_again()
 			return
 		var action := hit
 		if action.is_empty():
@@ -632,14 +649,14 @@ func _run_on() -> void:
 	running = true
 	Input.action_press("forward", 1.)
 	Input.action_press("run")
-	queue_redraw()
+	_again()
 
 
 func _stop_running() -> void:
 	if not running: return
 	running = false
 	for key in MOVES: if not _owns(key): Input.action_release(key)
-	queue_redraw()
+	_again()
 
 
 ## A quick swipe dodges that way. A slow one turns the view, as everywhere else.
@@ -774,12 +791,96 @@ func _arranged() -> void:
 	_resize()
 
 
+static func _knob_atlas() -> ImageTexture:
+	if _knob_tex != null: return _knob_tex
+	var img := Image.create(256, 128, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Left half (0..127): crisp antialiased white disc (radius 60 px at 64, 64).
+	for y in 128:
+		var dy := float(y) + 0.5 - 64.0
+		for x in 128:
+			var dx := float(x) + 0.5 - 64.0
+			var d := sqrt(dx * dx + dy * dy)
+			var a := clampf(60.75 - d, 0.0, 1.5) / 1.5
+			if a > 0.0: img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	# Right half (128..255): "look" eye icon matching ui/touch_icons.gd, centered at (192, 64), R = 52 px.
+	const EYE := [
+		Vector2(-1.0, 0.0), Vector2(-0.5, -0.48), Vector2(0.0, -0.62), Vector2(0.5, -0.48),
+		Vector2(1.0, 0.0), Vector2(0.5, 0.48), Vector2(0.0, 0.62), Vector2(-0.5, 0.48), Vector2(-1.0, 0.0)
+	]
+	const R := 52.0
+	var hw := R * 0.095
+	var pupil_r := R * 0.26
+	for y in 128:
+		var py := float(y) + 0.5 - 64.0
+		for x in 128:
+			var px := float(x) + 0.5 - 64.0
+			var p := Vector2(px, py)
+			var best := p.length() - pupil_r
+			for i in EYE.size() - 1:
+				var a_pt: Vector2 = EYE[i] * R
+				var b_pt: Vector2 = EYE[i + 1] * R
+				var ab := b_pt - a_pt
+				var t := clampf((p - a_pt).dot(ab) / ab.length_squared(), 0.0, 1.0)
+				best = minf(best, p.distance_to(a_pt + ab * t) - hw)
+			var alpha := clampf(0.75 - best, 0.0, 1.5) / 1.5
+			if alpha > 0.0: img.set_pixel(128 + x, y, Color(1.0, 1.0, 1.0, alpha))
+	_knob_tex = ImageTexture.create_from_image(img)
+	return _knob_tex
+
+
+func _sync_cache() -> void:
+	if _cache == null or game == null: return
+	if size.x < size.y:
+		_cache.set_shown(false)
+		return
+	var has_content := arranging or more or _page.is_empty() or not boxes.is_empty()
+	if not has_content:
+		_cache.set_shown(false)
+		return
+	_cache.set_shown(true)
+	var resized_vp := _cache.sync_size(size)
+	var held_mask := 0
+	var bit := 1
+	for id: String in boxes:
+		var held := _owns(id) if not arranging else fingers.values().any(func(f: Dictionary) -> bool: return f.get("id") == id)
+		if held: held_mask |= bit
+		bit <<= 1
+	var solid_i := roundi((1.0 if arranging else 1.0 - float(game.settings.of("touch_clear"))) * 100.0)
+	var runs := _offers_run() and (running or Input.is_action_pressed("run"))
+	var riding := game.riding != null and game.riding.on != null
+	var sig := "%d|%d|%d|%d|%d|%d|%d|%d|%d|%.2f|%.1f,%.1f" % [
+		_last, _said, held_mask, solid_i, int(runs), int(running), int(riding),
+		int(_looks()) + 2 * int(_offers_run()), int(arranging) + 2 * int(more) + 4 * int(fine),
+		_scale, stick.x, stick.y
+	]
+	if _face_dirty or resized_vp or sig != _cache_sig:
+		_cache_sig = sig
+		_face_dirty = false
+		_cache.mark_dirty(size)
+
+
 func _draw() -> void:
 	if size.x < size.y:
+		if _cache: _cache.set_shown(false)
 		draw_rect(Rect2(Vector2.ZERO, size), Color("101718f5"))
 		draw_string(Ink.SERIF, Vector2(0., size.y / 2.), "Rotate to landscape to play", HORIZONTAL_ALIGNMENT_CENTER, size.x, 54, Ink.PAPER)
 		return
+	_sync_cache()
 	var solid := 1. - float(game.settings.of("touch_clear"))
+	if _cache != null:
+		# Moving stick knobs only (all static rings, Run button, pills & round
+		# buttons are blitted behind us by _cache in 1 draw call).
+		if not arranging and not more and _page.is_empty():
+			var tex := _knob_atlas()
+			var kr := 47.0 * _scale * (64.0 / 60.0)
+			draw_texture_rect_region(tex, Rect2(knob - Vector2(kr, kr), Vector2(kr, kr) * 2.0), Rect2(0, 0, 128, 128), Color(Color("f4d7a9"), 0.62 * solid))
+			if _looks():
+				var lkr := 30.0 * _scale * (64.0 / 60.0)
+				draw_texture_rect_region(tex, Rect2(_look_knob - Vector2(lkr, lkr), Vector2(lkr, lkr) * 2.0), Rect2(0, 0, 128, 128), Color(Color("f4d7a9"), 0.62 * solid * 0.8))
+				var er := 17.0 * _scale * (64.0 / 52.0)
+				draw_texture_rect_region(tex, Rect2(_look_knob - Vector2(er, er), Vector2(er, er) * 2.0), Rect2(128, 0, 128, 128), Color(Ink.INK, solid))
+		return
 	if arranging:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("101718fa"))
 		draw_string(Ink.SERIF, Vector2(0., 176.), "Drag any button to move it", HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Ink.PAPER)
@@ -787,27 +888,37 @@ func _draw() -> void:
 	elif more: draw_rect(Rect2(Vector2.ZERO, size), Color("08141980"))
 	elif _page.is_empty():
 		_ring(stick, 117. * _scale, knob, 47. * _scale, solid)
-		if _offers_run(): _draw_run(solid)
+		if _offers_run(): _draw_run(self, solid)
 		if _looks():
 			_ring(_look_at, SPOTS.look[2] * _scale, _look_knob, 30. * _scale, solid * .8)
 			Art.draw(self, "look", _look_knob, 17. * _scale, Color(Ink.INK, solid))
 
 
-func _draw_run(solid: float) -> void:
+func _draw_run(on: CanvasItem, solid: float) -> void:
 	var at := stick + RUN_UP * _scale
 	var runs := running or Input.is_action_pressed("run")
-	if runs: draw_arc(stick, 117. * _scale, 0., TAU, 64, Color(Ink.GOLD, solid), 5., true)
-	draw_circle(at, RUN_R * _scale, Color(Ink.GOLD if running else PANEL, (1. if running else .5) * solid))
-	draw_arc(at, RUN_R * _scale - 1.5, 0., TAU, 40, Color(Ink.GOLD if runs else EDGE, solid * (1. if runs else .7)), 2.5, true)
+	if runs: on.draw_arc(stick, 117. * _scale, 0., TAU, 64, Color(Ink.GOLD, solid), 5., true)
+	on.draw_circle(at, RUN_R * _scale, Color(Ink.GOLD if running else PANEL, (1. if running else .5) * solid))
+	on.draw_arc(at, RUN_R * _scale - 1.5, 0., TAU, 40, Color(Ink.GOLD if runs else EDGE, solid * (1. if runs else .7)), 2.5, true)
 	var c := Color(Ink.INK if running else (Ink.GOLD if runs else Ink.PAPER), solid * (1. if runs else .8))
-	Art.draw(self, "run", at - Vector2(0., 8.) * _scale, 17. * _scale, c)
+	Art.draw(on, "run", at - Vector2(0., 8.) * _scale, 17. * _scale, c)
 	var word := "Gallop" if game.riding != null and game.riding.on != null else "Run"
-	draw_string(Ink.BOLD, at + Vector2(-60., 29.) * _scale, word, HORIZONTAL_ALIGNMENT_CENTER, 120. * _scale, roundi(17. * _scale), c)
+	on.draw_string(Ink.BOLD, at + Vector2(-60., 29.) * _scale, word, HORIZONTAL_ALIGNMENT_CENTER, 120. * _scale, roundi(17. * _scale), c)
 
 
 func _draw_buttons() -> void:
 	if size.x < size.y: return
 	var solid := 1. if arranging else 1. - float(game.settings.of("touch_clear"))
+	if _cache != null:
+		if arranging:
+			_face.draw_rect(Rect2(Vector2.ZERO, size), Color("101718fa"))
+			_face.draw_string(Ink.SERIF, Vector2(0., 176.), "Drag any button to move it", HORIZONTAL_ALIGNMENT_CENTER, size.x, 38, Ink.PAPER)
+		elif more:
+			_face.draw_rect(Rect2(Vector2.ZERO, size), Color("08141980"))
+		elif _page.is_empty():
+			_ring_base(_face, stick, 117. * _scale, solid)
+			if _offers_run(): _draw_run(_face, solid)
+			if _looks(): _ring_base(_face, _look_at, SPOTS.look[2] * _scale, solid * .8)
 	for id: String in boxes:
 		if rounds.has(id):
 			_draw_round(id, solid)
@@ -829,12 +940,17 @@ func _watch() -> void:
 	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed) + 256 * int(_calls("counter")) + 512 * int(_calls("jump")) + 1024 * int(_calls("fire")) + 2048 * int(p.drawn)
 	if now == _said: return
 	_said = now
-	_face.queue_redraw()
+	_face_dirty = true
+	if _cache == null: _face.queue_redraw()
+
+
+func _ring_base(on: CanvasItem, at: Vector2, r: float, solid: float) -> void:
+	on.draw_circle(at, r, Color(Color("0e161b"), .38 * solid))
+	on.draw_arc(at, r, 0., TAU, 64, Color(EDGE, EDGE.a * solid), 3., true)
 
 
 func _ring(at: Vector2, r: float, tip: Vector2, tip_r: float, solid: float) -> void:
-	draw_circle(at, r, Color(Color("0e161b"), .38 * solid))
-	draw_arc(at, r, 0., TAU, 64, Color(EDGE, EDGE.a * solid), 3., true)
+	_ring_base(self, at, r, solid)
 	draw_circle(tip, tip_r, Color(Color("f4d7a9"), .62 * solid))
 
 

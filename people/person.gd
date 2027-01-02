@@ -22,6 +22,7 @@ extends Node3D
 
 const Stock := preload("res://people/stock.gd")
 const BlendBake := preload("res://people/blend_bake.gd")
+const PhoneMesh := preload("res://people/phone_mesh.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
@@ -126,6 +127,9 @@ static var cull_rig_d2: float = 18225.0
 ## Whether adaptive phone quality still allows directional shadows on characters.
 static var shadows_enabled: bool = true
 static var shadow_d2: float = 2025.0
+## Adaptive LOD bias for phone gameplay characters (scaled by world.set_adaptive,
+## never applied to close-up cutscenes within 1.8 m).
+static var phone_lod_bias: float = 1.0
 var _strands_mesh: MeshInstance3D = null
 var _on_screen := false
 var _off_cam_id: int = -1
@@ -908,8 +912,9 @@ var _cast_skin: Skin
 var _run_library := ""
 
 static func _performer_mesh(source: ArrayMesh, face: bool) -> ArrayMesh:
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return source
-	return BlendBake.merge_surfaces(source, face)
+	var work := PhoneMesh.performer(source, face) if Mobile.on() else source
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return work
+	return BlendBake.merge_surfaces(work, face)
 
 
 func apply_cast(pair: Array) -> void:
@@ -1145,11 +1150,13 @@ func _build_near() -> void:
 				_bones.add_child(socket)
 				socket.bone_name = "Head"
 				_groom = MeshInstance3D.new()
-				_groom.mesh = load("res://people/v32/lead_groom.res")
+				var raw_groom: ArrayMesh = load("res://people/v32/lead_groom.res")
+				_groom.mesh = PhoneMesh.thin_groom(raw_groom) if Mobile.on() else raw_groom
 				var fibres := ShaderMaterial.new()
 				fibres.shader = preload("res://people/v32/groom.gdshader")
 				_groom.material_override = fibres
 				_groom.layers = _v25_face.layers
+				if Mobile.on(): _groom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				socket.add_child(_groom)
 				_groom.add_child(_scalp())
 			_groom.material_override.set_shader_parameter("wrapped", false)
@@ -1219,9 +1226,18 @@ func _scalp() -> MeshInstance3D:
 		var a := _v25_head.surface_get_arrays(0)
 		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var mobile := Mobile.on()
 		for i in points.size():
 			normals[i] = (local.basis * normals[i]).normalized()
-			points[i] = local * points[i] + normals[i] * .0012
+			var p := local * points[i]
+			var push := .0012
+			if mobile:
+				# Keep simplified phone scalp well above Head0 LOD 0/1 chords inside the hair
+				# volume (smoothly tapering near the hairline) so skin never pokes through.
+				var line := .054 + .062 * clampf((p.z + .041) / .056, 0.0, 1.0) + .054 * clampf((p.z - .04) / .039, 0.0, 1.0)
+				var depth := clampf((p.y - line) / .028, 0.0, 1.0)
+				push = lerpf(.0016, .0055, depth)
+			points[i] = p + normals[i] * push
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
@@ -1234,6 +1250,7 @@ func _scalp() -> MeshInstance3D:
 		arrays[Mesh.ARRAY_INDEX] = index
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if mobile: mesh = PhoneMesh.simplify_static(mesh, 3500)
 		_scalp_meshes[_v25_head] = mesh
 	if _scalp_mat == null:
 		_scalp_mat = ShaderMaterial.new()
@@ -1301,6 +1318,8 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 		_shape(m)
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
+	if Mobile.on():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 
 
@@ -1355,7 +1374,14 @@ func _show_level() -> void:
 	if key != _far_mesh_key:
 		_far_mesh_key = key
 		_far.mesh = Stock.joined(items, far_lvl, _me.figure if not _v25_body else "")
-	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_far.visible = true
+	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not Mobile.on() or shadows_enabled) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	if Mobile.on():
+		var show_prop := _level < 2 or _prop.begins_with("lantern")
+		if _prop_node != null and is_instance_valid(_prop_node):
+			_prop_node.visible = show_prop
+		if _sheath != null and is_instance_valid(_sheath):
+			_sheath.visible = _level < 2
 	if refreeze: _begin_freeze_dead()
 
 
@@ -1393,6 +1419,8 @@ func _thing(prop: String) -> MeshInstance3D:
 		lamp.omni_attenuation = 1.4
 		lamp.light_size = 0.09
 		m.add_child(lamp)
+	if Mobile.on():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 
 
@@ -1436,6 +1464,8 @@ func _show_prop() -> void:
 		if is_instance_valid(dropped) and dropped is MeshInstance3D: dropped.queue_free()
 		dropped = null
 	_prop_node = _thing(want)
+	if Mobile.on() and _level >= 2 and not want.begins_with("lantern"):
+		_prop_node.visible = false
 	_rig.add_child(_prop_node)
 
 
@@ -1881,13 +1911,26 @@ func _process(delta: float) -> void:
 	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
 	var mobile := Mobile.on()
-	if mobile and _level == 0:
-		if _far != null:
-			var want_sh := shadows_enabled and d2 <= shadow_d2
+	if mobile and _far != null:
+		var want_sh: bool = shadows_enabled and d2 <= shadow_d2 and not bool(_far.get_meta("no_shadow", false))
+		if _level == 0:
 			if _far.visible != want_sh: _far.visible = want_sh
-		if _strands_mesh != null and is_instance_valid(_strands_mesh):
-			var want_st := _cam_zoomed or d2 <= 10.24
-			if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st
+			if want_sh and _far.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		else:
+			if not _far.visible: _far.visible = true
+			var want_mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if _far.cast_shadow != want_mode: _far.cast_shadow = want_mode
+	if mobile and _level == 0:
+		var want_bias := 1.0 if d2 <= 4.0 else phone_lod_bias
+		for m: MeshInstance3D in _base_parts:
+			if is_instance_valid(m) and m.lod_bias != want_bias: m.lod_bias = want_bias
+		if _groom != null and is_instance_valid(_groom):
+			var groom_bias := 1.0 if d2 <= 25.0 else phone_lod_bias
+			if _groom.lod_bias != groom_bias: _groom.lod_bias = groom_bias
+	if mobile and _level == 0 and _strands_mesh != null and is_instance_valid(_strands_mesh):
+		var want_st := _cam_zoomed or d2 <= 10.24
+		if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st
 	var step: int
 	if not _on_screen:
 		_on_screen = true

@@ -79,8 +79,12 @@ func _add(at: Vector3, yaw: float) -> void:
 	node.add_child(body)
 	if DisplayServer.get_name() != "headless":
 		var look: MeshInstance3D = Props.make(LOOKS)
-		look.visibility_range_end = 110.0
+		var mobile := preload("res://game/mobile.gd").on()
+		look.visibility_range_end = 36.0 if mobile else 110.0
 		look.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if mobile:
+			look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			look.lod_bias = 0.25
 		look.scale = Vector3.ONE * LARGE
 		look.name = "look"
 		node.add_child(look)

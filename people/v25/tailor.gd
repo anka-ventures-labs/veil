@@ -69,6 +69,8 @@ static func under_robe(work:ArrayMesh) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX]=v
 	_leggings=ArrayMesh.new()
 	_leggings.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	if preload("res://game/mobile.gd").on():
+		_leggings = preload("res://people/phone_mesh.gd").add_static_lods(_leggings)
 	return _leggings
 
 static func cloth(style: String, coat: ArrayMesh, work: ArrayMesh) -> ArrayMesh:
@@ -78,7 +80,11 @@ static func cloth(style: String, coat: ArrayMesh, work: ArrayMesh) -> ArrayMesh:
 	if style!="labour":_cropped(style,a,work)
 	_fit(a,style=="padded")
 	var result:=ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	var mobile: bool = preload("res://game/mobile.gd").on()
+	var lods: Dictionary = preload("res://people/phone_mesh.gd").surface_lods(coat, 0) if (mobile and style == "labour") else {}
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],lods)
+	if mobile and style != "labour":
+		result = preload("res://people/phone_mesh.gd").add_static_lods(result)
 	short[style]=result
 	return result
 

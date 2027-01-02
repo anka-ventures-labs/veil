@@ -265,7 +265,21 @@ static func _made(from: ArrayMesh, eye: Vector3) -> ArrayMesh:
 			shapes.append(row)
 		for row: Array in shapes: row.resize(Mesh.ARRAY_MAX)
 		if s == 0 and fitted: lining = _take_lining(base, shapes, part, meet, line, from.surface_get_material(0).get_shader_parameter("tone"))
-		out.add_surface_from_arrays(from.surface_get_primitive_type(s), base, shapes)
+		var s_lods := {}
+		if preload("res://game/mobile.gd").on():
+			var raw_lods: Dictionary = preload("res://people/phone_mesh.gd").surface_lods(from, s)
+			if s == 0 and fitted and not raw_lods.is_empty():
+				for lod_edge: float in raw_lods:
+					var li: PackedInt32Array = raw_lods[lod_edge]
+					var filt := PackedInt32Array()
+					for ti in range(0, li.size(), 3):
+						var at := v[li[ti]]
+						if part[li[ti]] == Part.LINING and absf(at.y - meet.x) <= .02 and absf(at.x) <= .045 and at.z >= meet.y - .05: continue
+						filt.append(li[ti]); filt.append(li[ti + 1]); filt.append(li[ti + 2])
+					if not filt.is_empty(): s_lods[lod_edge] = filt
+			else:
+				s_lods = raw_lods
+		out.add_surface_from_arrays(from.surface_get_primitive_type(s), base, shapes, s_lods)
 		out.surface_set_material(s, from.surface_get_material(s))
 		out.surface_set_name(s, from.surface_get_name(s))
 	if lining:
