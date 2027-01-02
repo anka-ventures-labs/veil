@@ -316,13 +316,13 @@ func _litter() -> void:
 	_field.add_child(stones)
 	stones.open("res://art/stones")
 	var rows := []
-	var stone_n := 65 if mobile else 250
+	var stone_n := 130 if mobile else 250
 	for i in stone_n:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var out := 6.6 + pow(rng.randf(), 1.7) * 74.0
 		var size := 0.09 + pow(rng.randf(), 3.4) * (1.5 if out > 14.0 else 0.4)
 		for turn_ in 2: rows.append([side * out - 1.84, float(i) / float(stone_n) * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
-	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 160.0 if mobile else 60.0, "reach": 120.0 if mobile else 260.0, "detail": 0.04 if mobile else 0.2})
+	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 120.0 if mobile else 60.0, "reach": 180.0 if mobile else 260.0, "detail": 0.06 if mobile else 0.2})
 	for child in stones.get_children():
 		if child is MultiMeshInstance3D:
 			var sm := child as MultiMeshInstance3D
@@ -335,28 +335,31 @@ func _litter() -> void:
 	pebble.height = 0.62
 	pebble.radial_segments = 5 if mobile else 8
 	pebble.rings = 2 if mobile else 4
-	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 120 if mobile else 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
+	# Keep the RNG stream aligned with the baseline mobile pebble count (320) while
+	# only emitting every 3rd pebble, so thorn bushes land in the exact same spots.
+	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 320 if mobile else 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004, 3 if mobile else 1)
 	var thorn := Props.new()
 	thorn.of = "wood"
 	thorn.dusty = 0.45
-	var twigs := 2 if mobile else 3
 	var main_sides := 3 if mobile else 4
-	for i in (10 if mobile else 46):
+	for i in 46:
 		var a := rng.randf() * TAU
 		var lean := rng.randf_range(0.25, 1.15)
 		var way := Vector3(cos(a) * lean, 1.0, sin(a) * lean).normalized()
 		var from := Vector3(cos(a), 0.0, sin(a)) * 0.05
 		var mid := from + way * rng.randf_range(0.16, 0.34)
-		thorn.cone(from, mid, 0.006, "6d5636", 0.7, main_sides)
-		for j in twigs:
+		var emit_branch := (not mobile) or (i % 2 == 0)
+		if emit_branch:
+			thorn.cone(from, mid, 0.008 if mobile else 0.006, "6d5636", 0.7, main_sides)
+		for j in 3:
 			var tip := mid + (way + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.7, 0.7))).normalized() * rng.randf_range(0.10, 0.24)
-			thorn.cone(mid, tip, 0.0042, "84693f" if j else "93794a", 0.2, 3)
+			if emit_branch and ((not mobile) or j < 2):
+				thorn.cone(mid, tip, 0.0056 if mobile else 0.0042, "84693f" if j else "93794a", 0.2, 3)
 	var thorn_mesh: ArrayMesh = thorn.mesh()
-	if mobile: thorn_mesh = preload("res://people/phone_mesh.gd").add_static_lods(thorn_mesh)
-	_strew(thorn_mesh, null, 80 if mobile else 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
+	_strew(thorn_mesh, null, 140 if mobile else 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
 
 
-func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float) -> void:
+func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float, keep_every := 1) -> void:
 	# Split left/right of the road and into Z strips so chunks never wrap
 	# the Humvee cabin spotlights and frustum-cull cleanly behind the camera.
 	var mobile := Mobile.on()
@@ -367,13 +370,14 @@ func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size
 		var dist := from + pow(rng.randf(), 1.8) * wide
 		var at := Vector3(side * dist - 1.84, -sunk, rng.randf() * ROUND - 40.0)
 		var pose := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * float(size.call()))
+		if keep_every > 1 and i % keep_every != 0: continue
 		var near_road := 1 if (not mobile and sunk <= 0.0 and dist <= 36.0) else 0
 		for turn_ in 2:
 			var pos := at + Vector3(0, 0, turn_ * ROUND)
 			var key := Vector3i(1 if side > 0.0 else -1, floori(pos.z / strip), near_road)
 			if not buckets.has(key): buckets[key] = []
 			buckets[key].append(Transform3D(pose, pos))
-	var reach := (36.0 if mobile else 55.0) if sunk > 0.0 else (110.0 if mobile else 160.0)
+	var reach := (36.0 if mobile else 55.0) if sunk > 0.0 else 160.0
 	for key: Vector3i in buckets:
 		var list: Array = buckets[key]
 		var many := MultiMesh.new()
@@ -387,7 +391,7 @@ func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		node.layers = DESERT_LAYER
 		node.visibility_range_end = reach
-		if mobile: node.lod_bias = 0.25
+		if mobile: node.lod_bias = 0.60 if sunk <= 0.0 else 0.25
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not mobile and key.z == 1) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_field.add_child(node)
 

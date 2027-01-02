@@ -157,12 +157,27 @@ func _convoy() -> void:
 	night.roughness=.08
 	night.metallic_specular=.8
 	var mobile := Mobile.on()
+	var truck_shadow: ArrayMesh = null
+	if mobile:
+		# One cheap shadow-only hull + 4 wheel cylinders per trailing truck (1 draw
+		# each) so trucks 2 and 3 cast grounded tyre shadows onto the road.
+		var sp := Props.new()
+		sp.of = "paint"
+		sp.box(Vector3(2.12, 0.78, 4.82), Vector3(0, 0.87, 0.01), "444444")
+		sp.box(Vector3(2.04, 0.68, 2.30), Vector3(0, 1.58, -0.70), "444444")
+		for wx: float in [-0.94, 0.94]:
+			for wz: float in [-1.65, 1.65]:
+				sp.cone(Vector3(wx - 0.19, 0.47, wz), Vector3(wx + 0.19, 0.47, wz), 0.47, "444444", 1.0, 10)
+		truck_shadow = sp.mesh()
 	for i in 2:
 		var car:=Node3D.new()
 		car.position=Vector3(.1,0.,-16.-22.*i)
 		vans.add_child(car)
 		var van_shell: MeshInstance3D = road._put(road.shell_mesh,null,Vector3.ZERO,Vector3.ZERO,car)
-		if mobile and i > 0: van_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mobile:
+			van_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var sh_node: MeshInstance3D = road._put(truck_shadow, null, Vector3.ZERO, Vector3.ZERO, car)
+			sh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		for x:float in [-.94,.94]:
 			for z:float in [-1.65,1.65]:
 				var w:MeshInstance3D=road._put(road.wheel_mesh,null,Vector3(x,.47,z),Vector3(0,0. if x>0. else PI,0),car)
