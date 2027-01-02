@@ -127,6 +127,9 @@ static var cull_rig_d2: float = 18225.0
 ## Whether adaptive phone quality still allows directional shadows on characters.
 static var shadows_enabled: bool = true
 static var shadow_d2: float = 2025.0
+## Adaptive LOD bias for phone gameplay characters (scaled by world.set_adaptive,
+## never applied to close-up cutscenes within 1.8 m).
+static var phone_lod_bias: float = 1.0
 var _strands_mesh: MeshInstance3D = null
 var _on_screen := false
 var _off_cam_id: int = -1
@@ -1223,9 +1226,18 @@ func _scalp() -> MeshInstance3D:
 		var a := _v25_head.surface_get_arrays(0)
 		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var mobile := Mobile.on()
 		for i in points.size():
 			normals[i] = (local.basis * normals[i]).normalized()
-			points[i] = local * points[i] + normals[i] * .0012
+			var p := local * points[i]
+			var push := .0012
+			if mobile:
+				# Keep simplified phone scalp well above Head0 LOD 0/1 chords inside the hair
+				# volume (smoothly tapering near the hairline) so skin never pokes through.
+				var line := .054 + .062 * clampf((p.z + .041) / .056, 0.0, 1.0) + .054 * clampf((p.z - .04) / .039, 0.0, 1.0)
+				var depth := clampf((p.y - line) / .028, 0.0, 1.0)
+				push = lerpf(.0016, .0055, depth)
+			points[i] = p + normals[i] * push
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
@@ -1238,7 +1250,7 @@ func _scalp() -> MeshInstance3D:
 		arrays[Mesh.ARRAY_INDEX] = index
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		if Mobile.on(): mesh = PhoneMesh.simplify_static(mesh, 2000)
+		if mobile: mesh = PhoneMesh.simplify_static(mesh, 3500)
 		_scalp_meshes[_v25_head] = mesh
 	if _scalp_mat == null:
 		_scalp_mat = ShaderMaterial.new()
@@ -1909,6 +1921,13 @@ func _process(delta: float) -> void:
 			if not _far.visible: _far.visible = true
 			var want_mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if _far.cast_shadow != want_mode: _far.cast_shadow = want_mode
+	if mobile and _level == 0:
+		var want_bias := 1.0 if d2 <= 4.0 else phone_lod_bias
+		for m: MeshInstance3D in _base_parts:
+			if is_instance_valid(m) and m.lod_bias != want_bias: m.lod_bias = want_bias
+		if _groom != null and is_instance_valid(_groom):
+			var groom_bias := 1.0 if d2 <= 25.0 else phone_lod_bias
+			if _groom.lod_bias != groom_bias: _groom.lod_bias = groom_bias
 	if mobile and _level == 0 and _strands_mesh != null and is_instance_valid(_strands_mesh):
 		var want_st := _cam_zoomed or d2 <= 10.24
 		if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st

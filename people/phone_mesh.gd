@@ -209,8 +209,10 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 		var vc: int = int(sf.vertex_count)
 		var raw_lods: Array = sf.get("lods", [])
 
-		# Calibrate base LOD0 and distance LODs (edge_length calibrated for 402p phone:
-		# edge_length 0.06 triggers ~1.8-2.0m at L0, keeping <1.6m cutscenes at full LOD0).
+		# Calibrate base LOD0 and distance LODs for the 402p phone viewport at
+		# mesh_lod_threshold = 5.5 (calibrated for buildings): Godot's C++ projection
+		# multiplier is vp.y / tan(fov/2) = 643.3, so edge_length 0.015 triggers at
+		# ~1.75 m at lod_bias 1.0 (keeping <1.6 m cutscenes on LOD0, duel on LOD1).
 		var keep_body_full: bool = (not is_face) and (sname.begins_with("Body") or (sname == "" and orig_tris >= 12000 and orig_tris <= 14500))
 		var base_idx := orig_idx
 		var lod_map := {}
@@ -218,12 +220,12 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 		if not raw_lods.is_empty() and orig_tris > 600:
 			if is_face and s == 0:
 				# Head0 (~50k tris): keep 100% original at close-up LOD0 so cutscene faces
-				# are identical to desktop, stepping down to ~10k at gameplay distance (d>=2m)
-				# and ~4.5k farther out.
-				var l1 := _pick_lod(raw_lods, vc, maxi(8500, int(orig_tris * 0.18)))
-				var l2 := _pick_lod(raw_lods, vc, maxi(4500, int(orig_tris * 0.09)))
-				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.055] = l1
-				if not l2.is_empty() and l2.size() < (l1.size() if not l1.is_empty() else base_idx.size()): lod_map[0.14] = l2
+				# are identical to desktop, stepping down to ~6.5k at gameplay distance (d>=1.8m)
+				# and ~3.5k farther out.
+				var l1 := _pick_lod(raw_lods, vc, maxi(5800, int(orig_tris * 0.12)))
+				var l2 := _pick_lod(raw_lods, vc, maxi(3200, int(orig_tris * 0.06)))
+				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.015] = l1
+				if not l2.is_empty() and l2.size() < (l1.size() if not l1.is_empty() else base_idx.size()): lod_map[0.042] = l2
 			elif is_face:
 				# Brows, lashes, lids, tear ducts: keep full crisp silhouette close-up (~40%, min 400t),
 				# step down at gameplay distance (min 220t so brows/lashes never vanish).
@@ -231,13 +233,13 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 				if not b_pick.is_empty() and b_pick.size() < orig_idx.size():
 					base_idx = b_pick
 				var l1 := _pick_lod(raw_lods, vc, maxi(240, int(orig_tris * 0.18)))
-				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.055] = l1
+				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.015] = l1
 			elif keep_body_full:
 				# Body0 (hands/forearms/neck): 100% original at close-up LOD0!
-				var l1 := _pick_lod(raw_lods, vc, maxi(4500, int(orig_tris * 0.42)))
-				var l2 := _pick_lod(raw_lods, vc, maxi(2500, int(orig_tris * 0.22)))
-				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.055] = l1
-				if not l2.is_empty() and l2.size() < (l1.size() if not l1.is_empty() else base_idx.size()): lod_map[0.14] = l2
+				var l1 := _pick_lod(raw_lods, vc, maxi(2800, int(orig_tris * 0.25)))
+				var l2 := _pick_lod(raw_lods, vc, maxi(1800, int(orig_tris * 0.15)))
+				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.015] = l1
+				if not l2.is_empty() and l2.size() < (l1.size() if not l1.is_empty() else base_idx.size()): lod_map[0.042] = l2
 			else:
 				# Ears, irises, sclera, mouth interior, teeth: aggressively trim base to ~22% (min 350t)
 				# and add gameplay LOD (~10%, min 160t).
@@ -245,7 +247,7 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 				if not b_pick.is_empty() and b_pick.size() < orig_idx.size():
 					base_idx = b_pick
 				var l1 := _pick_lod(raw_lods, vc, maxi(160, int(orig_tris * 0.10)))
-				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.055] = l1
+				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.015] = l1
 
 		if base_idx.size() < orig_idx.size():
 			var comp := _compact_surface(a, bs, base_idx, lod_map)
@@ -261,9 +263,10 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 
 
 ## Thins lead_groom.res (138k tris, 2 surfaces of paired hair ribbon strips) into
-## 1 merged surface with ~20k base tris (close-up), ~10k at gameplay distance,
-## and ~5k farther off. Widens kept strands slightly so hair coverage stays full
-## over _scalp() with zero bare spots.
+## 1 merged surface with full strand count at close-up LOD 0 (~58k tris, zero
+## stringiness in face close-ups), 2/3 strands at fight distance LOD 1 (~38k tris,
+## widened slightly over the opaque scalp cap so no light shows through), and
+## 1/3 strands farther off LOD 2 (~19k tris).
 static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 	if source == null or source.get_meta("phone_lods", false):
 		return source
@@ -289,11 +292,11 @@ static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 		var suv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
 		var scol: PackedColorArray = a[Mesh.ARRAY_COLOR]
 		var sidx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		# Surface 0 = main 3,980 strands (keep every 2nd, widen 1.38x);
-		# Surface 1 = 760 flyaways (keep every 3rd, widen 1.25x).
-		var strand_step := 2 if s == 0 else 3
+		# Surface 0 = main 3,980 strands (keep ALL at LOD0, 2/3 at LOD1, 1/3 at LOD2);
+		# Surface 1 = 760 flyaways (keep every 2nd at LOD0, 1/3 at LOD1).
+		var strand_step := 1 if s == 0 else 2
 		var seg_step := 3
-		var width_mult := 1.38 if s == 0 else 1.25
+		var width_mult := 1.22 if s == 0 else 1.15
 
 		# Walk contiguous paired-vertex strands.
 		var strand_idx := 0
@@ -329,7 +332,7 @@ static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 							uv2s.append(suv2[oi])
 							cols.append(scol[oi])
 					var in_l1 := (kept_strand % 3 != 2)
-					var in_l2 := (kept_strand % 4 == 0)
+					var in_l2 := (kept_strand % 3 == 0)
 					for k in picks.size() - 1:
 						var a0 := base_v + k * 2
 						var a1 := a0 + 1
@@ -351,8 +354,8 @@ static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx0
 	var lods := {}
-	if not idx1.is_empty() and idx1.size() < idx0.size(): lods[0.06] = idx1
-	if not idx2.is_empty() and idx2.size() < idx1.size(): lods[0.18] = idx2
+	if not idx1.is_empty() and idx1.size() < idx0.size(): lods[0.015] = idx1
+	if not idx2.is_empty() and idx2.size() < idx1.size(): lods[0.065] = idx2
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 	_copy_meta(source, out)
@@ -426,6 +429,38 @@ static func add_static_lods(source: ArrayMesh, normal_merge := 60.0) -> ArrayMes
 	var out: ArrayMesh = im.get_mesh()
 	_copy_meta(source, out)
 	return _store(key, out)
+
+
+## Strips coarse LOD levels from tiny building window-paper surfaces (typically
+## 200-750 tris) whose importer LODs drop upper-floor panes and let sky shine
+## through wooden lattice at phone distance or low adaptive rungs.
+static func fix_paper_lods(source: ArrayMesh) -> ArrayMesh:
+	if source == null: return source
+	var need := false
+	for s in source.get_surface_count():
+		var mat := source.surface_get_material(s)
+		var sname := source.surface_get_name(s)
+		var is_paper := sname == "paper" or (mat != null and mat.resource_name.begins_with("paper"))
+		if not is_paper: continue
+		var sf := RenderingServer.mesh_get_surface(source.get_rid(), s)
+		if not (sf.get("lods", []) as Array).is_empty():
+			need = true
+			break
+	if not need: return source
+	var out := ArrayMesh.new()
+	out.resource_name = source.resource_name
+	for s in source.get_surface_count():
+		var mat := source.surface_get_material(s)
+		var sname := source.surface_get_name(s)
+		var is_paper := sname == "paper" or (mat != null and mat.resource_name.begins_with("paper"))
+		var a := source.surface_get_arrays(s)
+		var lods := {} if is_paper else surface_lods(source, s)
+		out.add_surface_from_arrays(source.surface_get_primitive_type(s), a, [], lods)
+		out.surface_set_material(s, mat)
+		if sname != "": out.surface_set_name(s, sname)
+	for mk: StringName in source.get_meta_list():
+		out.set_meta(mk, source.get_meta(mk))
+	return out
 
 
 ## Extracts the existing LOD dictionary (edge_length -> PackedInt32Array) for a surface.
