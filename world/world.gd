@@ -82,7 +82,6 @@ var _last_field_resolves := -1
 var _last_field_sun := -1.0
 var _sun_shadow_dist := 85.0
 var _moon_shadow_dist := 65.0
-var _base_lod_threshold := 10.0
 var _cull_night := false
 
 
@@ -443,8 +442,6 @@ func set_quality(tier: String) -> void:
 	var moon_dist: float = ([24.0, 32.0, 45.0, 60.0] if mobile else [45.0, 65.0, 85.0, 110.0])[level]
 	_sun_shadow_dist = sun_dist
 	_moon_shadow_dist = moon_dist
-	if mobile:
-		_base_lod_threshold = [5.5, 4.0, 2.5, 1.0][level]
 	var active_sd := moon_dist if _cull_night else sun_dist
 	var person_cls := preload("res://people/person.gd")
 	var rig_d := maxf(14.0, active_sd + (4.0 if mobile else 12.0))
@@ -488,11 +485,10 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern
 	var p_sd := minf(active_sd + 2.0, 22.0 * maxf(0.5, shadow_mult)) if mobile else (active_sd + 6.0)
 	person_cls.shadow_d2 = p_sd * p_sd if shadows_on else 0.0
 	if mobile:
-		# Keep viewport mesh_lod_threshold calibrated for buildings/props (5.5 at Low)
-		# so near walls, signs and posts never break apart; scale people/hair LOD bias instead.
+		# Leave viewport mesh_lod_threshold to game/settings.gd (calibrated for the drawn
+		# phone size, base / _full) so stepping down a rung never resets it to full-screen
+		# detail; scale people/hair LOD bias instead.
 		person_cls.phone_lod_bias = clampf(lod_mult, 0.45, 1.0)
-		if is_inside_tree() and get_viewport() != null:
-			get_viewport().mesh_lod_threshold = _base_lod_threshold
 	lanterns.cap = lantern_cap
 	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)

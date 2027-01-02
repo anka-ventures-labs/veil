@@ -174,7 +174,13 @@ func _phone_geometry() -> void:
 		await seconds(0.3)
 		await _check_phone_scene("duel", 750000, 150)
 		_check_near_lod_integrity("duel", 0)
+		var wvp: Viewport = game.world.get_viewport()
+		var was_thr: float = wvp.mesh_lod_threshold
+		wvp.mesh_lod_threshold = 11.0
 		game.world.set_adaptive(0.0, 0.46, 0.42, 4)
+		check(is_equal_approx(wvp.mesh_lod_threshold, 11.0),
+			"adaptive rung keeps phone LOD threshold", "%.2f" % wvp.mesh_lod_threshold)
+		wvp.mesh_lod_threshold = was_thr
 		_check_near_lod_integrity("duel", 6)
 		game.world.set_adaptive(1.0, 1.0, 1.0, 12)
 		game.to_title()

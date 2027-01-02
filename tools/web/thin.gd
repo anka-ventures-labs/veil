@@ -134,7 +134,7 @@ func _gone_levels(facts: Dictionary, points: PackedVector3Array, index: PackedIn
 				if whole[i] == INF: continue
 				had += 1
 				if now[i] > whole[i] + 1.0: lost += 1
-			if had > 40 and lost > had * 0.7: gone[level.edge_length] = true
+			if had > 40 and lost > had * 0.45: gone[level.edge_length] = true
 	return gone
 
 
