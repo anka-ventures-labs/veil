@@ -323,6 +323,11 @@ func zoom(by: int) -> void:
 	if arm.scope: arm.scope.zoom(by)
 
 
+## As far as two fingers on a screen spread.
+func zoom_by(much: float) -> void:
+	if arm.scope: arm.scope.power = clampf(arm.scope.power * much, arm.scope.least, arm.scope.most)
+
+
 ## The steps of the scope key.
 const LEVELS := [6.0, 12.0, 20.0]
 

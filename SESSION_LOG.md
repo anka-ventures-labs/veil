@@ -1,5 +1,20 @@
 # Session log
 
+## 2027-01-02: Short sets of phone buttons, one for each activity
+
+The owner: the buttons should suit what he does, in a fight, with a gun, in the scope. There were sets before,
+but the fight, the gun and the scope had ten to fourteen buttons each. Now:
+
+- A fight has 6 (plus Cut, Use and Crouch when they do something), a gun 5 to 7, the scope 5 or 6.
+- Scope: two fingers zoom, Zoom goes round through the three steps, Adjust opens lean, distance and crouch.
+  Aim reads Lower while the sights are up. The second Fire button at the left went: a tap on Aim keeps the
+  sights up, so the right thumb is free to shoot.
+- Heavy stays. Holding Strike for it was considered: the combos open with a heavy blow or mix it in on the
+  beat, which a held button cannot do.
+- Behind a guard, Grab appears with a gun in the hands too. Before, it did only with empty hands.
+- The lessons name the buttons that are there (`Controls.instructions`): Aim and two fingers, no scope key.
+- `docs/WEB.md` has the sets. Tests: `game_touch.gd`, `_sets()` and the sizes with Adjust open.
+
 ## 2027-01-02: Plain words, in the cutscenes and in the rest of the written game
 
 The owner: too many lines try to sound cryptic and clever. What was done:

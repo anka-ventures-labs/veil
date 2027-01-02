@@ -2,13 +2,16 @@ extends Control
 ## Touch owns individual fingers until release, even over another button.
 ## The game still decides whether e.g. Use means interact, disarm or finish.
 ##
-## The fight sits round the right thumb: one large button that strikes or fires,
-## three beside it and five beyond. A finger that holds any of them and moves
-## also turns the view, so that one thumb can shoot and follow. The player can
-## move every button (`arrange`) and choose their size, see Settings.
+## What he does now sits round the right thumb: one large button that uses,
+## strikes or fires, and a few beside it. A finger that holds any of them and
+## moves also turns the view, so that one thumb can shoot and follow. The player
+## can move every button (`arrange`) and choose their size, see Settings.
 ##
-## Nobody to fight: few buttons, and the large one uses things. As soon as there
-## is a fight the fight's own set takes its place. One thumb walks and runs: over
+## Every activity has its own short set: walking, a fight, a gun, a gun at the
+## eye, the saddle. What is of use only at times (Use, Cut, Put away, Reload at
+## the eye) comes and goes with its use, always in the same place. What is rarely
+## needed waits under More or, at the eye, under Adjust. In a scope two fingers
+## zoom. One thumb walks and runs: over
 ## the rim of the stick he runs, and a tap on Run, or a push up to it, keeps him
 ## running. Every prompt on the screen can be pressed, and a quick swipe dodges.
 const Keys := preload("res://game/controls.gd")
@@ -24,7 +27,7 @@ const MENU := {"_back": KEY_ESCAPE, "_ok": KEY_ENTER, "_up": KEY_UP, "_down": KE
 	"_prev": KEY_Q, "_next": KEY_E, "_travel": KEY_T, "_again": KEY_ENTER, "_skip": KEY_ESCAPE, "_left": KEY_LEFT, "_right": KEY_RIGHT}
 const LABELS := {"_back":"Back","_ok":"OK","_up":"Up","_down":"Down","_prev":"Previous",
 	"_next":"Next","_travel":"Travel","_again":"Restart","_skip":"Skip","_left":"Left","_right":"Right","_more":"More","_close":"Close",
-	"_done":"Done","_reset":"Reset"}
+	"_done":"Done","_reset":"Reset","_fine":"Adjust"}
 ## Where the middle of each button stands from the lower corner on its side, and
 ## how large it is, at the size that suits a phone held in two hands.
 const SPOTS := {
@@ -35,14 +38,15 @@ const SPOTS := {
 	"look": [1, Vector2(-530, -112), 66.0],
 	"stick": [-1, Vector2(158, -168), 117.0],
 	"run": [-1, Vector2(94, -348), 52.0], "crouch": [-1, Vector2(270, -375), 52.0],
-	"fire2": [-1, Vector2(340, -262), 52.0], "near": [-1, Vector2(378, -157), 52.0], "far": [-1, Vector2(378, -49), 52.0],
 }
 ## What those buttons do while his hands are empty or hold a blade, a gun, a
 ## gun at the eye, or the reins.
 const CALM := {"main":"use", "r1":"jump", "r2":"crouch", "r3":"fire", "s5":"wheel"}
-const FIGHT := {"main":"fire", "r1":"jump", "r2":"counter", "r3":"reload", "s1":"takedown", "s2":"kill", "s3":"use", "s4":"aim", "s5":"wheel", "crouch":"crouch"}
-const SHOOT := {"main":"fire", "r1":"jump", "r2":"aim", "r3":"reload", "s1":"draw", "s2":"swap", "s3":"use", "s4":"scope", "s5":"wheel", "crouch":"crouch", "fire2":"fire"}
-const SIGHTS := {"main":"fire", "r1":"scope", "r2":"aim", "r3":"reload", "s1":"lean_left", "s2":"lean_right", "s4":"zero_down", "s5":"zero_up", "run":"run", "crouch":"crouch", "fire2":"fire", "near":"zoom_in", "far":"zoom_out"}
+const FIGHT := {"main":"fire", "r1":"jump", "r2":"counter", "r3":"reload", "s1":"takedown", "s2":"kill", "s3":"use", "s5":"wheel", "crouch":"crouch"}
+const SHOOT := {"main":"fire", "r1":"jump", "r2":"aim", "r3":"reload", "s1":"draw", "s3":"use", "s5":"wheel", "crouch":"crouch"}
+const SIGHTS := {"main":"fire", "r1":"scope", "r2":"aim", "r3":"reload", "s5":"_fine", "run":"run"}
+## What Adjust adds to the last.
+const FINE := {"s1":"lean_left", "s2":"lean_right", "s3":"zero_down", "s4":"zero_up", "crouch":"crouch"}
 const RIDE := {"main":"fire", "r1":"jump", "r2":"aim", "s3":"use", "s5":"wheel", "crouch":"crouch"}
 ## Past this from the middle of the stick he runs. Its ring has 117.
 const RUN_AT := 122.0
@@ -83,6 +87,8 @@ var _since := 0.
 var _calm := false
 ## When the fight's buttons may go again, in milliseconds.
 var _tense := 0
+## The rarer controls of the scope are out.
+var fine := false
 ## He runs on without a thumb on the stick.
 var running := false
 ## The page says the phone stands upright, and covers the game meanwhile.
@@ -256,8 +262,15 @@ func _layout() -> void:
 	var rides: bool = p != null and game.riding != null and game.riding.on != null
 	var glass: bool = game.rifle != null and game.rifle.which == "rifle"
 	_calm = _at_ease(p, ranged or scoped or rides)
-	var grips: bool = _calm and (p.holding != null or _calls("takedown"))
-	var mode := 512 * int(grips) + 256 * int(p != null and p.holding != null) + 128 * int(_calm) + 64 * int(glass) + int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
+	if not (scoped and glass): fine = false
+	var grips: bool = p != null and not scoped and (p.holding != null or _calls("takedown"))
+	var uses: bool = _calls("use")
+	var cuts: bool = p != null and (p.holding != null or not _calm and game.has_hand("knife"))
+	var safe: bool = Time.get_ticks_msec() >= _tense
+	var fights: bool = game.sparring or game.fight.on()
+	var spent: bool = scoped and game.rifle.gun.magazine < game.rifle.sheet.feed.rounds
+	var drawn: bool = p != null and p.drawn
+	var mode := 1024 * int(uses) + 2048 * int(cuts) + 4096 * int(safe) + 8192 * int(fights) + 16384 * int(spent) + 32768 * int(drawn) + 65536 * int(fine) + 512 * int(grips) + 256 * int(p != null and p.holding != null) + 128 * int(_calm) + 64 * int(glass) + int(more) + 2 * int(scoped) + 4 * int(ranged) + 8 * int(game.sparring) + 16 * int(rides) + 32 * int(arranging)
 	if mode == _last: return
 	_last = mode
 	boxes.clear()
@@ -304,13 +317,25 @@ func _layout() -> void:
 		return
 	# A pistol has sights and no glass: nothing to zoom or to turn.
 	var now: Dictionary = (SIGHTS if scoped and glass else (SHOOT if ranged or scoped else (RIDE if rides else (CALM if _calm else FIGHT)))).duplicate()
-	if grips:
-		now.s1 = "takedown"
-		if p.holding: now.s2 = "kill"
+	var eye: bool = scoped and glass
+	if eye:
+		if fine: now.merge(FINE)
+		if not spent: now.erase("r3")
+	elif not rides:
+		if not _calm and not uses: now.erase("s3")
+		if ranged and not (safe and p.armed): now.erase("s1")
+		# Getting low is for hiding, not for when he is found.
+		if not _calm and not ranged and fights: now.erase("crouch")
+		if not _calm and not ranged and not cuts: now.erase("s2")
+		if grips:
+			now.s1 = "takedown"
+			if p.holding: now.s2 = "kill"
+	elif ranged: now.erase("s1")
+	# A crossbow at the cheek has a closer look too.
+	if drawn and not rides: now.r1 = "scope"
 	if not game.settings.of("hold_run"): now.run = "run"
 	for spot: String in now:
-		if rides and now[spot] == "swap": continue
-		_round("fire2" if spot == "fire2" else now[spot], spot)
+		_round(now[spot], spot)
 
 
 ## How far to the right there is room between two heights, for what is written
@@ -338,11 +363,6 @@ func _hit(at: Vector2) -> String:
 	return best
 
 
-## The second button that fires sends the same as the first.
-static func _does(id: String) -> String:
-	return "fire" if id == "fire2" else id
-
-
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
 	get_viewport().set_input_as_handled()
@@ -364,7 +384,7 @@ func _input(event: InputEvent) -> void:
 			fingers[id] = {"action": "_drag" if rounds.has(hit) else hit, "id": hit, "start": at, "at": at, "drag": false, "scroll": 0.}
 			queue_redraw()
 			return
-		var action := _does(hit)
+		var action := hit
 		if action.is_empty():
 			if _page != "": action = "_page"
 			elif more: action = "_close"
@@ -372,8 +392,8 @@ func _input(event: InputEvent) -> void:
 			elif _offers_run() and at.distance_to(_home + RUN_UP * _scale) < (RUN_R + 12.) * _scale: action = "_run"
 			else:
 				action = _prompt(at)
-				if action.is_empty(): action = "_move" if at.distance_to(_home) < 170. * _scale or (at.x < size.x * .4 and at.y > size.y * .44) else "_look"
-		if _owns(action) and action != "_page": return
+				if action.is_empty(): action = "_move" if at.distance_to(_home) < 170. * _scale or (at.x < size.x * .4 and at.y > size.y * .44 and not _zooms()) else "_look"
+		if _owns(action) and action != "_page" and not (action == "_look" and _zooms()): return
 		if action == "_page": at -= game.ui.current().position
 		fingers[id] = {"action":action, "start":at, "at":at, "drag":false, "scroll":0., "since":Time.get_ticks_msec(), "prompt":hit.is_empty()}
 		if action == "_move":
@@ -409,6 +429,7 @@ func _input(event: InputEvent) -> void:
 				(game.settings.of("touch_places") as Dictionary)[finger.id] = (to - corner) / _scale
 				_last = -1
 			"_look", "wheel":
+				if finger.action == "_look" and _pinch(finger, at): return
 				if game.wheel_up: game.wheel_at = (game.wheel_at + event.relative).limit_length(120.)
 				elif finger.action == "_look": _swipe(finger, at, event.relative)
 				elif finger.drag: _turn(event.relative * .0021)
@@ -437,6 +458,24 @@ func _input(event: InputEvent) -> void:
 			_:
 				# The thumb that holds a button also turns the view.
 				if not finger.action.begins_with("_") and finger.drag and _page == "" and not more: _turn(event.relative * .0021)
+
+
+## Two fingers on the picture of a scope bring it closer or farther.
+func _pinch(finger: Dictionary, at: Vector2) -> bool:
+	var was: Vector2 = finger.at
+	finger.at = at
+	if not _zooms(): return false
+	for other: Dictionary in fingers.values():
+		if is_same(other, finger) or other.action != "_look": continue
+		other.drag = true
+		finger.drag = true
+		game.rifle.zoom_by(at.distance_to(other.at) / maxf(1., was.distance_to(other.at)))
+		return true
+	return false
+
+
+func _zooms() -> bool:
+	return _page == "" and not more and game.player != null and game.player.scoped and game.rifle.arm.scope != null
 
 
 ## The player's own hand comes before any help.
@@ -477,6 +516,10 @@ func _move(at: Vector2) -> void:
 
 
 func _send(action: String, down: bool) -> void:
+	# After the closest comes the widest again. Lower puts the gun down.
+	if action == "scope" and _zooms():
+		if down and not game.rifle.zoom_on(): game.rifle.zoom_to(0)
+		return
 	if down: Input.action_press(action)
 	else: Input.action_release(action)
 	var e := InputEventAction.new()
@@ -548,6 +591,8 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 		reset()
 		more = true
 	elif action == "_close": more = false
+	elif action == "_fine":
+		if _hit(at) == action: fine = not fine
 	elif MENU.has(action) and (_hit(at) == action or finger.get("prompt", false)):
 		var e := InputEventKey.new()
 		e.keycode = MENU[action]
@@ -573,7 +618,7 @@ func _prompt(at: Vector2) -> String:
 ## Nobody to fight, for a while already, and nothing in his hands to shoot with.
 func _at_ease(p: Node3D, busy: bool) -> bool:
 	if p == null: return false
-	if game.sparring or not busy and (game.fight.on() or is_instance_valid(game.brawls.marked) or game.watch.hunted()): _tense = Time.get_ticks_msec() + 2500
+	if game.sparring or game.fight.on() or is_instance_valid(game.brawls.marked) or game.watch.hunted(): _tense = Time.get_ticks_msec() + 2500
 	return not busy and Time.get_ticks_msec() >= _tense
 
 
@@ -780,7 +825,7 @@ func _watch() -> void:
 	var p: Node3D = game.player
 	if _page != "" or p == null or more or arranging: return
 	var fights: bool = game.fight.on()
-	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed) + 256 * int(_calls("counter")) + 512 * int(_calls("jump")) + 1024 * int(_calls("fire"))
+	var now := int(_calm) + 2 * int(fights) + 4 * int(_calls("use")) + 8 * int(_calls("takedown")) + 16 * int(p.scoped) + 32 * int(p.crouched) + 64 * int(game.throwing.held) + 128 * int(p.armed) + 256 * int(_calls("counter")) + 512 * int(_calls("jump")) + 1024 * int(_calls("fire")) + 2048 * int(p.drawn)
 	if now == _said: return
 	_said = now
 	_face.queue_redraw()
@@ -795,12 +840,11 @@ func _ring(at: Vector2, r: float, tip: Vector2, tip_r: float, solid: float) -> v
 ## The picture and the words of a button now: [picture, words].
 func _shows(id: String) -> Array:
 	var p: Node3D = game.player
-	var act := _does(id)
+	var act := id
 	if arranging:
 		if id == "stick": return ["", "Move"]
 		if id == "look": return ["look", "Look"]
-		act = {"fire2": "fire", "near": "zoom_in", "far": "zoom_out"}.get(id, FIGHT.get(id, id))
-		if id == "fire2": return ["fire", "Fire"]
+		act = "zero_up" if id == "s4" else FIGHT.get(id, id)
 		return [{"fire": "strike", "jump": "dodge", "reload": "heavy"}.get(act, act), Keys.TOUCH.get(act, act.capitalize())]
 	var guns: bool = p != null and (p.armed or p.wields == "crossbow")
 	var rides: bool = p != null and game.riding != null and game.riding.on != null
@@ -813,6 +857,9 @@ func _shows(id: String) -> Array:
 		"reload": return ["reload", "Reload"] if guns else ["heavy", "Heavy"]
 		"run": return ["breath", "Breath"] if p != null and p.scoped else ["run", "Gallop" if rides else "Run"]
 		"draw": return ["draw", "Put away"]
+		"aim": if p != null and (p.scoped or p.drawn): return ["aim", "Lower"]
+		"crouch": if rides and not guns: return ["run", "Trot" if game.riding.walks else "Walk"]
+		"_fine": return ["adjust", "Less" if fine else "Adjust"]
 		"use": return ["use", "Get off" if rides else "Use"]
 		"takedown": return ["takedown", "Throw"] if p != null and p.holding else ["takedown", Keys.TOUCH.takedown]
 	return [act, Keys.TOUCH.get(act, act.capitalize())]
@@ -834,13 +881,14 @@ func _calls(id: String) -> bool:
 		"takedown": return game.reach.grip.has("who")
 		"aim": return game.player.scoped
 		"crouch": return game.player.crouched
+		"_fine": return fine
 	return false
 
 
 func _draw_round(id: String, solid: float) -> void:
 	var at: Vector2 = rounds[id][0]
 	var r: float = rounds[id][1]
-	var held := _owns(_does(id)) if not arranging else fingers.values().any(func(f: Dictionary) -> bool: return f.get("id") == id)
+	var held := _owns(id) if not arranging else fingers.values().any(func(f: Dictionary) -> bool: return f.get("id") == id)
 	var calls := _calls(id)
 	if _calm and id in ["counter", "reload", "kill", "takedown"] and not calls and not held: solid *= .5
 	if _calm and id == "use" and not calls and not held: solid *= .55

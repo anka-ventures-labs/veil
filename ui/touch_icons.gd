@@ -61,6 +61,11 @@ static func draw(on: CanvasItem, id: String, at: Vector2, r: float, c: Color) ->
 		"reload":
 			on.draw_arc(at, .68 * r, -.9, 3.9, 32, c, w, true)
 			fill.call([[.02, -.98], [.82, -.78], [.34, -.18]])
+		"adjust":
+			for i in 3:
+				var y := -.6 + i * .6
+				on.draw_line(at + Vector2(-.9, y) * r, at + Vector2(.9, y) * r, c, w, true)
+				on.draw_circle(at + Vector2([.35, -.4, .1][i], y) * r, .24 * r, c)
 		"swap":
 			line.call([[-.8, -.32], [.72, -.32], [.38, -.68]])
 			line.call([[.8, .32], [-.72, .32], [-.38, .68]])
@@ -86,5 +91,5 @@ static func draw(on: CanvasItem, id: String, at: Vector2, r: float, c: Color) ->
 
 
 static func has(id: String) -> bool:
-	return SAME.has(id) or id in ["strike", "heavy", "fire", "throw", "aim", "scope", "counter", "dodge", "jump", "takedown", "use", "wheel", "reload", "swap",
+	return SAME.has(id) or id in ["strike", "heavy", "fire", "throw", "aim", "scope", "counter", "dodge", "jump", "takedown", "use", "wheel", "reload", "swap", "adjust",
 		"run", "gallop", "breath", "crouch", "lean_left", "lean_right", "zoom_in", "zoom_out", "zero_up", "zero_down", "look"]
