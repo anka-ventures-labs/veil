@@ -316,13 +316,13 @@ func _litter() -> void:
 	_field.add_child(stones)
 	stones.open("res://art/stones")
 	var rows := []
-	var stone_n := 130 if mobile else 250
+	var stone_n := 65 if mobile else 250
 	for i in stone_n:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var out := 6.6 + pow(rng.randf(), 1.7) * 74.0
 		var size := 0.09 + pow(rng.randf(), 3.4) * (1.5 if out > 14.0 else 0.4)
 		for turn_ in 2: rows.append([side * out - 1.84, float(i) / float(stone_n) * ROUND - 40.0 + turn_ * ROUND, size * rng.randf_range(1.0, 1.7), size, size * rng.randf_range(0.5, 0.8), rng.randf() * TAU])
-	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 60.0, "reach": 180.0 if mobile else 260.0, "detail": 0.12 if mobile else 0.2})
+	stones.lay(rows, func(_x: float, _z: float) -> float: return 0.0, {"tones": [Color("8a6a4a"), Color("a07f5a"), Color("74563c"), Color("967250")], "hue": 0.5, "cell": 160.0 if mobile else 60.0, "reach": 120.0 if mobile else 260.0, "detail": 0.04 if mobile else 0.2})
 	for child in stones.get_children():
 		if child is MultiMeshInstance3D:
 			var sm := child as MultiMeshInstance3D
@@ -333,41 +333,47 @@ func _litter() -> void:
 	var pebble := SphereMesh.new()
 	pebble.radius = 0.5
 	pebble.height = 0.62
-	pebble.radial_segments = 6 if mobile else 8
-	pebble.rings = 3 if mobile else 4
-	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 320 if mobile else 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
+	pebble.radial_segments = 5 if mobile else 8
+	pebble.rings = 2 if mobile else 4
+	_strew(pebble, Props.stuff(0.75, "moulded", Color("7a5c40")), 120 if mobile else 1300, 5.7, 22.0, func() -> float: return 0.02 + pow(rng.randf(), 3.0) * 0.07, rng, 0.004)
 	var thorn := Props.new()
 	thorn.of = "wood"
 	thorn.dusty = 0.45
-	for i in (28 if mobile else 46):
+	var twigs := 2 if mobile else 3
+	var main_sides := 3 if mobile else 4
+	for i in (10 if mobile else 46):
 		var a := rng.randf() * TAU
 		var lean := rng.randf_range(0.25, 1.15)
 		var way := Vector3(cos(a) * lean, 1.0, sin(a) * lean).normalized()
 		var from := Vector3(cos(a), 0.0, sin(a)) * 0.05
 		var mid := from + way * rng.randf_range(0.16, 0.34)
-		thorn.cone(from, mid, 0.006, "6d5636", 0.7, 4)
-		for j in 3:
+		thorn.cone(from, mid, 0.006, "6d5636", 0.7, main_sides)
+		for j in twigs:
 			var tip := mid + (way + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.7, 0.7))).normalized() * rng.randf_range(0.10, 0.24)
 			thorn.cone(mid, tip, 0.0042, "84693f" if j else "93794a", 0.2, 3)
-	_strew(thorn.mesh(), null, 140 if mobile else 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
+	var thorn_mesh: ArrayMesh = thorn.mesh()
+	if mobile: thorn_mesh = preload("res://people/phone_mesh.gd").add_static_lods(thorn_mesh)
+	_strew(thorn_mesh, null, 80 if mobile else 170, 6.6, 58.0, func() -> float: return rng.randf_range(0.7, 1.9), rng, 0.0)
 
 
 func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size: Callable, rng: RandomNumberGenerator, sunk: float) -> void:
-	# Split left/right of the road and into 60 m Z strips so chunks never wrap
+	# Split left/right of the road and into Z strips so chunks never wrap
 	# the Humvee cabin spotlights and frustum-cull cleanly behind the camera.
+	var mobile := Mobile.on()
+	var strip := 120.0 if mobile else 60.0
 	var buckets := {}
 	for i in count:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var dist := from + pow(rng.randf(), 1.8) * wide
 		var at := Vector3(side * dist - 1.84, -sunk, rng.randf() * ROUND - 40.0)
 		var pose := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * float(size.call()))
-		var near_road := 1 if (sunk <= 0.0 and dist <= 36.0) else 0
+		var near_road := 1 if (not mobile and sunk <= 0.0 and dist <= 36.0) else 0
 		for turn_ in 2:
 			var pos := at + Vector3(0, 0, turn_ * ROUND)
-			var key := Vector3i(1 if side > 0.0 else -1, floori(pos.z / 60.0), near_road)
+			var key := Vector3i(1 if side > 0.0 else -1, floori(pos.z / strip), near_road)
 			if not buckets.has(key): buckets[key] = []
 			buckets[key].append(Transform3D(pose, pos))
-	var reach := 55.0 if sunk > 0.0 else 160.0
+	var reach := (36.0 if mobile else 55.0) if sunk > 0.0 else (110.0 if mobile else 160.0)
 	for key: Vector3i in buckets:
 		var list: Array = buckets[key]
 		var many := MultiMesh.new()
@@ -381,7 +387,8 @@ func _strew(mesh: Mesh, of: Material, count: int, from: float, wide: float, size
 		node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		node.layers = DESERT_LAYER
 		node.visibility_range_end = reach
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not Mobile.on() and key.z == 1) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mobile: node.lod_bias = 0.25
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not mobile and key.z == 1) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_field.add_child(node)
 
 
@@ -482,7 +489,10 @@ func _humvee() -> void:
 	post.box(Vector3(0.07, 0.62, 0.09), Vector3.ZERO, "9a7f59")
 	for y: float in [-0.285, 0.285]: post.box(Vector3(1.86, 0.05, 0.06), Vector3(0, y, 0), "9a7f59")
 	_screen.append(post.build(_car, Vector3(0, 1.55, 0.42), Vector3(-0.29, 0, 0)))
-	for x: float in [-0.5, 0.5]: _screen.append(_box(Vector3(0.86, 0.54, 0.012), _glass, Vector3(x, 1.55, 0.42), Vector3(-0.29, 0, 0)))
+	for x: float in [-0.5, 0.5]:
+		var pane := _box(Vector3(0.86, 0.54, 0.012), _glass, Vector3(x, 1.55, 0.42), Vector3(-0.29, 0, 0))
+		if Mobile.on(): pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_screen.append(pane)
 	_windows()
 	# Ring and hatch on the roof.
 	_tube(0.46, 0.09, _dark, Vector3(0, 1.95, -0.5), Vector3.ZERO, 28)
@@ -558,40 +568,46 @@ func _wheel(at: Vector3) -> void:
 ## 37 x 12.5 on a beadlock rim: a bulging sidewall with its ribs and letters,
 ## lugs in staggered rows, a dished steel disc and every one of its bolts.
 func _tyre() -> ArrayMesh:
+	var mobile := Mobile.on()
 	var p := Props.new()
 	p.dusty = 0.55
 	var turned := Basis(Vector3.BACK, -PI * 0.5)
 	p.of = "rubber"
-	p.lathe([[0.228, 0.118], [0.262, 0.146], [0.330, 0.163], [0.392, 0.158], [0.432, 0.139], [0.448, 0.116], [0.451, 0.0], [0.448, -0.116], [0.432, -0.139], [0.392, -0.158], [0.330, -0.163], [0.262, -0.146], [0.228, -0.118]], Vector3.ZERO, "33302b", turned, 56)
-	for row: Array in [[0.285, 0.155], [0.372, 0.162]]:
-		for s: float in [-1.0, 1.0]: p.disc(Vector3(row[1] * s, 0, 0), row[0], 0.0042, "2c2a26", Vector3(0, 0, PI * 0.5))
-	for i in 30:
-		var a := TAU * i / 30.0
+	p.lathe([[0.228, 0.118], [0.262, 0.146], [0.330, 0.163], [0.392, 0.158], [0.432, 0.139], [0.448, 0.116], [0.451, 0.0], [0.448, -0.116], [0.432, -0.139], [0.392, -0.158], [0.330, -0.163], [0.262, -0.146], [0.228, -0.118]], Vector3.ZERO, "33302b", turned, 24 if mobile else 56)
+	if not mobile:
+		for row: Array in [[0.285, 0.155], [0.372, 0.162]]:
+			for s: float in [-1.0, 1.0]: p.disc(Vector3(row[1] * s, 0, 0), row[0], 0.0042, "2c2a26", Vector3(0, 0, PI * 0.5))
+	var lug_n := 16 if mobile else 30
+	for i in lug_n:
+		var a := TAU * i / float(lug_n)
 		for s: float in [-1.0, 1.0]:
-			var b := a + (TAU / 60.0 if s > 0.0 else 0.0)
+			var b := a + (TAU / float(lug_n * 2) if s > 0.0 else 0.0)
 			var r := Vector3(0, sin(b), cos(b))
 			var turn := Vector3(-b + PI * 0.5, 0, 0)
 			var pose := Basis.from_euler(turn)
 			var lug := BoxMesh.new()
 			lug.size = Vector3(0.112, 0.030, 0.052)
 			p._append(lug, r * 0.459 + Vector3(s * 0.070, 0, 0), "35322c", pose * Basis(Vector3.UP, s * 0.34))
-			lug = BoxMesh.new()
-			lug.size = Vector3(0.022, 0.062, 0.044)
-			p._append(lug, r * 0.432 + Vector3(s * 0.142, 0, 0), "35322c", pose)
-			if i % 2 == 0:
+			if not mobile:
 				lug = BoxMesh.new()
-				lug.size = Vector3(0.005, 0.030, 0.012)
-				p._append(lug, r * 0.33 + Vector3(s * 0.165, 0, 0), "2c2a26", pose)
+				lug.size = Vector3(0.022, 0.062, 0.044)
+				p._append(lug, r * 0.432 + Vector3(s * 0.142, 0, 0), "35322c", pose)
+				if i % 2 == 0:
+					lug = BoxMesh.new()
+					lug.size = Vector3(0.005, 0.030, 0.012)
+					p._append(lug, r * 0.33 + Vector3(s * 0.165, 0, 0), "2c2a26", pose)
 	p.of = "paint"
-	p.lathe([[0.232, 0.126], [0.240, 0.134], [0.226, 0.138], [0.208, 0.120], [0.200, 0.068], [0.186, 0.050], [0.132, 0.058], [0.116, 0.072], [0.104, 0.112], [0.086, 0.121], [0.0, 0.121]], Vector3.ZERO, "8a7150", turned, 40)
-	p.lathe([[0.0, -0.10], [0.20, -0.10], [0.232, -0.126]], Vector3.ZERO, "5c4c36", turned, 28)
+	p.lathe([[0.232, 0.126], [0.240, 0.134], [0.226, 0.138], [0.208, 0.120], [0.200, 0.068], [0.186, 0.050], [0.132, 0.058], [0.116, 0.072], [0.104, 0.112], [0.086, 0.121], [0.0, 0.121]], Vector3.ZERO, "8a7150", turned, 20 if mobile else 40)
+	p.lathe([[0.0, -0.10], [0.20, -0.10], [0.232, -0.126]], Vector3.ZERO, "5c4c36", turned, 12 if mobile else 28)
 	p.of = "bare"
-	for i in 16:
-		var a := TAU * i / 16.0
-		p.cone(Vector3(0.122, sin(a) * 0.222, cos(a) * 0.222), Vector3(0.144, sin(a) * 0.222, cos(a) * 0.222), 0.0075, "6d675c", 1.0, 6)
-		if i % 2 == 0: p.cone(Vector3(0.05, sin(a) * 0.158, cos(a) * 0.158), Vector3(0.074, sin(a) * 0.158, cos(a) * 0.158), 0.0125, "5d584f", 1.0, 6)
-	p.cone(Vector3(0.118, 0, 0), Vector3(0.129, 0, 0), 0.047, "4b463d", 1.0, 20)
-	for i in 4: p.cone(Vector3(0.118, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), Vector3(0.127, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), 0.008, "6d675c", 1.0, 6)
+	var bolt_n := 8 if mobile else 16
+	for i in bolt_n:
+		var a := TAU * i / float(bolt_n)
+		p.cone(Vector3(0.122, sin(a) * 0.222, cos(a) * 0.222), Vector3(0.144, sin(a) * 0.222, cos(a) * 0.222), 0.0075, "6d675c", 1.0, 5 if mobile else 6)
+		if not mobile and i % 2 == 0: p.cone(Vector3(0.05, sin(a) * 0.158, cos(a) * 0.158), Vector3(0.074, sin(a) * 0.158, cos(a) * 0.158), 0.0125, "5d584f", 1.0, 6)
+	p.cone(Vector3(0.118, 0, 0), Vector3(0.129, 0, 0), 0.047, "4b463d", 1.0, 12 if mobile else 20)
+	if not mobile:
+		for i in 4: p.cone(Vector3(0.118, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), Vector3(0.127, 0.066 * sin(i * PI * 0.5 + 0.4), 0.066 * cos(i * PI * 0.5 + 0.4)), 0.008, "6d675c", 1.0, 6)
 	return p.mesh()
 
 
@@ -664,7 +680,7 @@ func _flying_sand() -> void:
 	grain.size = Vector2(0.009, 0.24)
 	grain.material = _airborne(Color(0.72, 0.47, 0.28, 0.26), streak, Vector2(1.3, 2.6))
 	_dust.mesh = grain
-	_dust.amount = 1500
+	_dust.amount = 450 if Mobile.on() else 1500
 	_dust.scale_amount_min = 0.4
 	_dust.scale_amount_max = 1.3
 	_dust.lifetime = 0.9
@@ -698,7 +714,7 @@ func _flying_sand() -> void:
 		thick.proximity_fade_distance = 1.4
 	sheet.material = thick
 	_veils.mesh = sheet
-	_veils.amount = 24 if mobile else 54
+	_veils.amount = 16 if mobile else 54
 	_veils.lifetime = 3.2
 	_veils.preprocess = 3.2
 	_veils.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -735,7 +751,7 @@ func _flying_sand() -> void:
 	_car.add_child(_motes)
 	_wake.color_ramp = fade
 	_wake.mesh = cloud
-	_wake.amount = 50 if mobile else 150
+	_wake.amount = 30 if mobile else 150
 	_wake.lifetime = 2.6
 	_wake.preprocess = 2.6
 	_wake.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
