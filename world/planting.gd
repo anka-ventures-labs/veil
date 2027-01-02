@@ -83,7 +83,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 	_quality = level
 	var mobile := Mobile.on()
 	_base_shade_cap = (shadow_dist * 0.85) if mobile else (shadow_dist + 32.0)
-	_base_plant_scale = ([0.35, 0.48, 0.65, 0.85] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
+	_base_plant_scale = ([0.60, 0.75, 0.90, 1.0] if mobile else [0.60, 0.80, 1.0, 1.15])[level]
 	set_adaptive(1.0, 1.0)
 	if leaves:
 		leaves.visible = (level >= 2) if mobile else (level > 0)
@@ -103,7 +103,7 @@ func set_adaptive(shadow_mult: float, dist_mult: float) -> void:
 		gi.visibility_range_end = float(entry[1]) * plant_scale
 	if Mobile.on():
 		var mid_scale := clampf(dist_mult, 0.55, 1.0)
-		var mid_lod := maxf(0.08, 0.14 * dist_mult)
+		var mid_lod := maxf(0.18, 0.30 * dist_mult)
 		for entry: Array in _mid_nodes:
 			var mm: MultiMeshInstance3D = entry[0]
 			mm.visibility_range_end = float(entry[1]) * mid_scale

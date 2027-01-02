@@ -138,15 +138,15 @@ func build(buildings: Array, field: Field) -> void:
 	if mobile:
 		if _solid_shade_mat == null:
 			_solid_shade_mat = StandardMaterial3D.new()
-			_solid_shade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_solid_shade_mat.cull_mode = BaseMaterial3D.CULL_FRONT
 		for cell: Vector2i in solid_shades:
 			var faces: PackedVector3Array = solid_shades[cell]
 			if faces.is_empty(): continue
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = faces
-			var sm := ArrayMesh.new()
-			sm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for v: Vector3 in faces: st.add_vertex(v)
+			st.generate_normals()
+			var sm := st.commit()
 			sm.surface_set_material(0, _solid_shade_mat)
 			var sn := MeshInstance3D.new()
 			sn.mesh = sm
@@ -405,8 +405,8 @@ func zoom(factor: float) -> void:
 
 func set_quality(level: int, shadow_dist: float) -> void:
 	var mobile := Mobile.on()
-	var detail: float = ([0.10, 0.22, 0.40, 0.65] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
-	var landmark_detail: float = maxf(detail, [0.20, 0.36, 0.58, 0.85][level]) if mobile else detail
+	var detail: float = ([0.38, 0.45, 0.54, 0.68] if mobile else [0.30, 0.42, 0.48, 0.65])[level]
+	var landmark_detail: float = ([0.32, 0.50, 0.70, 0.85][level]) if mobile else detail
 	var shade_detail: float = ([0.02, 0.03, 0.05, 0.08] if mobile else [0.04, 0.06, 0.09, 0.14])[level]
 	var shade_end := shadow_dist + (CELL * 0.35 if mobile else CELL * 0.6)
 	_base_detail = detail
@@ -421,7 +421,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		s.lod_bias = shade_detail
 		s.visibility_range_end = shade_end
 	if not _plain.is_empty():
-		_base_plain_from = ([42.0, 64.0, 105.0, 160.0] if mobile else [75.0, 95.0, 130.0, 175.0])[level]
+		_base_plain_from = ([55.0, 75.0, 105.0, 145.0] if mobile else [75.0, 95.0, 130.0, 175.0])[level]
 		var dist := _base_plain_from * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
@@ -430,7 +430,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 		var md_end: float = [160.0, 210.0, 280.0, 380.0][level] * _zoom
 		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
 		for mv: GeometryInstance3D in _mid_visuals: mv.visibility_range_end = md_end
-	_base_door_range = ([14.0, 32.0, 56.0, 90.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
+	_base_door_range = ([42.0, 65.0, 90.0, 130.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
 	_door_range = _base_door_range
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
@@ -442,8 +442,10 @@ func set_quality(level: int, shadow_dist: float) -> void:
 ## landmark silhouettes intact while trimming shadows and distant LODs.
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
 	var mobile := Mobile.on()
-	var detail := maxf(0.08 if mobile else 0.18, _base_detail * lod_mult)
-	var landmark_detail := maxf(0.14 if mobile else 0.70, _base_landmark_detail * maxf(0.55 if mobile else 0.82, lod_mult))
+	# Never drop building lod_bias below 0.28 so near walls, lattice, signs,
+	# wells and arches never collapse into holes or blank frames at any rung.
+	var detail := maxf(0.28 if mobile else 0.18, _base_detail * lod_mult)
+	var landmark_detail := maxf(0.28 if mobile else 0.70, _base_landmark_detail * maxf(0.75 if mobile else 0.82, lod_mult))
 	var shadows_on := shadow_mult > 0.01
 	var shade_detail := maxf(0.015, _base_shade_detail * shadow_mult)
 	var shade_end := maxf(24.0 if mobile else 18.0, _base_shade_end * shadow_mult)
@@ -457,15 +459,17 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void
 			s.lod_bias = shade_detail
 			s.visibility_range_end = shade_end
 	if mobile and not _plain.is_empty():
-		var dist := maxf(34.0, _base_plain_from * dist_mult) * _zoom
+		# Never let a 64 m cell (half-diagonal ~45 m) switch to plain boxes while
+		# the camera is beside its shops at any ladder rung.
+		var dist := maxf(48.0, _base_plain_from * dist_mult) * _zoom
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
 	elif mobile:
-		var sm_end := maxf(40.0, 95.0 * dist_mult) * _zoom
-		var md_end := maxf(70.0, 160.0 * dist_mult) * _zoom
+		var sm_end := maxf(45.0, 95.0 * dist_mult) * _zoom
+		var md_end := maxf(75.0, 160.0 * dist_mult) * _zoom
 		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
 		for mv: GeometryInstance3D in _mid_visuals: mv.visibility_range_end = md_end
-	_door_range = maxf(14.0 if mobile else 20.0, _base_door_range * dist_mult)
+	_door_range = maxf(32.0 if mobile else 20.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
 		d.lod_bias = detail

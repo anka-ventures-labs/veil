@@ -84,7 +84,7 @@ func _add(at: Vector3, yaw: float) -> void:
 		look.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if mobile:
 			look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			look.lod_bias = 0.16
+			look.lod_bias = 0.25
 		look.scale = Vector3.ONE * LARGE
 		look.name = "look"
 		node.add_child(look)

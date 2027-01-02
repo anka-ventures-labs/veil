@@ -444,7 +444,7 @@ func set_quality(tier: String) -> void:
 	_sun_shadow_dist = sun_dist
 	_moon_shadow_dist = moon_dist
 	if mobile:
-		_base_lod_threshold = [10.0, 6.5, 3.5, 1.5][level]
+		_base_lod_threshold = [5.5, 4.0, 2.5, 1.0][level]
 	var active_sd := moon_dist if _cull_night else sun_dist
 	var person_cls := preload("res://people/person.gd")
 	var rig_d := maxf(14.0, active_sd + (4.0 if mobile else 12.0))
@@ -487,8 +487,12 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float, lantern
 	person_cls.shadows_enabled = shadows_on
 	var p_sd := minf(active_sd + 2.0, 22.0 * maxf(0.5, shadow_mult)) if mobile else (active_sd + 6.0)
 	person_cls.shadow_d2 = p_sd * p_sd if shadows_on else 0.0
-	if mobile and is_inside_tree() and get_viewport() != null:
-		get_viewport().mesh_lod_threshold = clampf(_base_lod_threshold / maxf(0.35, lod_mult), _base_lod_threshold, 28.0)
+	if mobile:
+		# Keep viewport mesh_lod_threshold calibrated for buildings/props (5.5 at Low)
+		# so near walls, signs and posts never break apart; scale people/hair LOD bias instead.
+		person_cls.phone_lod_bias = clampf(lod_mult, 0.45, 1.0)
+		if is_inside_tree() and get_viewport() != null:
+			get_viewport().mesh_lod_threshold = _base_lod_threshold
 	lanterns.cap = lantern_cap
 	city.set_adaptive(shadow_mult, lod_mult, dist_mult)
 	dressing.set_adaptive(shadow_mult, lod_mult, dist_mult)

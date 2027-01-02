@@ -92,9 +92,13 @@ func _thin(was: ArrayMesh) -> ArrayMesh:
 		# Only shapes with both have a packed form.
 		if arrays[Mesh.ARRAY_NORMAL] != null and arrays[Mesh.ARRAY_TANGENT] != null: flags |= Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 		var lods := {}
-		var facts := RenderingServer.mesh_get_surface(was.get_rid(), s)
-		for level: Dictionary in facts.get("lods", []):
-			lods[level.edge_length] = _numbers(level.index_data, facts.vertex_count)
+		var mat := was.surface_get_material(s)
+		var sname := was.surface_get_name(s)
+		var is_paper := sname == "paper" or (mat != null and mat.resource_name.begins_with("paper"))
+		if not is_paper:
+			var facts := RenderingServer.mesh_get_surface(was.get_rid(), s)
+			for level: Dictionary in facts.get("lods", []):
+				lods[level.edge_length] = _numbers(level.index_data, facts.vertex_count)
 		made.add_surface_from_arrays(was.surface_get_primitive_type(s), arrays, [], lods, flags)
 		made.surface_set_name(s, was.surface_get_name(s))
 		made.surface_set_material(s, was.surface_get_material(s))
