@@ -541,7 +541,12 @@ func _pace() -> void:
 	pace.save_remembered(cfg_path)
 	var pace2: Node = preload("res://game/pace.gd").new()
 	check(pace2.load_remembered(cfg_path) and pace2.level == pace.level, "Remembered level reloads on next boot", [pace2.level, pace.level])
-	check(pace2.status_text().begins_with("level=") and "scale=" in pace2.status_text() and "goal=" in pace2.status_text(), "Pace state formats for window.veilPace", pace2.status_text())
+	pace2.game = game
+	pace2._play_sec = 42.3
+	var status: String = pace2.status_text()
+	check(status.begins_with("level=") and "scale=" in status and "goal=" in status and "tris=" in status and "draws=" in status and "people=" in status and "at=" in status and "where=" in status and "play=42s" in status and status.length() < 160,
+		"Pace state formats extended window.veilPace under 160 chars", [status.length(), status])
+	pace2.game = null
 	pace2.reset_saved(cfg_path)
 	pace2.free()
 	# Real iPhone 16 Pro curve (phone.log uvlt: 30 -> 33 -> 28 -> 15.5 -> 13.6 -> 16 over 75 s, in a fight).

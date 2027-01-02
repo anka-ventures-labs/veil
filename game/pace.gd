@@ -100,6 +100,7 @@ var _steady_time := 0.0
 var _saved_sig := ""
 var _last := 0
 var _web_clock := 0.0
+var _play_sec := 0.0
 
 
 func _ready() -> void:
@@ -116,6 +117,8 @@ func _process(dt: float) -> void:
 	var took := (now - _last) / 1e6
 	_last = now
 	if not game: return
+	if not game.downloading and (game.page == "" or game.page == "scene"):
+		_play_sec += dt
 	_web_clock += dt
 	if _web_clock >= 2.0:
 		_web_clock = 0.0
@@ -144,10 +147,99 @@ func _in_fight() -> bool:
 	return game != null and game.get("fight") != null and game.fight.busy()
 
 
-## Short human-readable state string published to window.veilPace on the web.
+## Short human-readable state string (< 160 chars) published to window.veilPace
+## every 2 s. Cheap: only reads counters and visible actor lists when called.
 func status_text() -> String:
 	var eff: float = float(game.settings.effective_scale()) if (game and game.settings) else share
-	return "level=%d scale=%.2f goal=%d" % [level, eff, goal]
+	var tris := 0
+	var draws := 0
+	if game and game.is_inside_tree():
+		var vp := game.get_viewport()
+		if vp != null:
+			var rid := vp.get_viewport_rid()
+			tris = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) \
+				+ RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+			draws = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME) \
+				+ RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	if tris == 0 and draws == 0:
+		tris = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var out := "level=%d scale=%.2f goal=%d tris=%d draws=%d people=%d at=%s where=%s play=%ds" % [
+		level, eff, goal, tris, draws, _people_drawn(), _at_tag(), _where_tag(), roundi(_play_sec)
+	]
+	return out.left(159) if out.length() >= 160 else out
+
+
+func _people_drawn() -> int:
+	if game == null: return 0
+	var seen := {}
+	var count := 0
+	var p: Variant = game.get("player")
+	if p != null and is_instance_valid(p) and p.visible and not p.get("gone"):
+		seen[p.get_instance_id()] = true
+		count += 1
+	var lists: Array = []
+	var w: Variant = game.get("watch")
+	if w != null: lists.append(w.guards)
+	var c: Variant = game.get("crowd")
+	if c != null: lists.append(c.people)
+	var ct: Variant = game.get("court")
+	if ct != null:
+		lists.append(ct.six)
+		lists.append(ct.folk)
+	var br: Variant = game.get("brawls")
+	if br != null: lists.append(br.fighters)
+	var sc: Variant = game.get("scenes")
+	if sc != null and (not sc.stages.is_empty() or not sc.leaving.is_empty()):
+		lists.append(sc.people())
+	var rd: Variant = game.get("riding")
+	if rd != null and not rd.folk.is_empty(): lists.append(rd.folk)
+	var cin: Variant = game.get("cinema")
+	if cin != null and not cin._made.is_empty(): lists.append(cin._made)
+	for list: Array in lists:
+		for who: Variant in list:
+			if not is_instance_valid(who) or not who.visible: continue
+			var id: int = who.get_instance_id()
+			if seen.has(id): continue
+			seen[id] = true
+			count += 1
+	return count
+
+
+func _at_tag() -> String:
+	if game == null: return "-"
+	var cin: Variant = game.get("cinema")
+	if cin != null and str(cin.id) != "":
+		return ("scene:" + str(cin.id)).replace(" ", "_")
+	var pg := str(game.get("page"))
+	if pg != "":
+		return pg.replace(" ", "_")
+	if game.get("sparring"):
+		var room := str(game.get("_weapon_room"))
+		if room == "":
+			if game.get("_duel"): room = "duel"
+			elif game.get("_finish_drill"): room = "finish"
+			elif game.get("_gauntlet"): room = "gauntlet"
+			elif game.get("_pub"): room = "brawl"
+			elif game.get("_pressure"): room = "pressure"
+			elif game.get("_surround"): room = "surround"
+			else: room = "patrol"
+		return "spar:" + room
+	return "play"
+
+
+func _where_tag() -> String:
+	if game == null: return "-/-"
+	var place := "-"
+	var w: Variant = game.get("world")
+	if w != null and w.get("site") != null and w.site is Dictionary:
+		place = str(w.site.get("id", "-"))
+	var mission := "-"
+	var m: Variant = game.get("missions")
+	if m != null:
+		var row: Dictionary = m.followed()
+		if not row.is_empty(): mission = str(row.get("id", "-"))
+	return ("%s/%s" % [place, mission]).replace(" ", "_")
 
 
 func _publish_web() -> void:
