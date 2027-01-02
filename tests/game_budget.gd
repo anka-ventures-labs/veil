@@ -125,7 +125,7 @@ func _phone_geometry() -> void:
 		"phone lead body under budget", "%ds %dt -> %dt" % [body.get_surface_count(), b0, b1])
 	check(face.get_surface_count() <= 4 and face.get_blend_shape_count() == 5 and f0 <= 64000 and f1 <= 22000,
 		"phone lead face under budget with 5 expressions", "%ds %dt -> %dt" % [face.get_surface_count(), f0, f1])
-	check(groom.get_surface_count() == 1 and g0 <= 30000 and g1 <= 18000,
+	check(groom.get_surface_count() == 1 and g0 <= 58000 and g1 <= 38000,
 		"phone lead hair under budget", "%ds %dt -> %dt" % [groom.get_surface_count(), g0, g1])
 	var hills_src := load("res://art/hills/hills.res") as ArrayMesh
 	var hills_p := PhoneMesh.simplify_static(hills_src, 1500)
@@ -144,7 +144,7 @@ func _phone_geometry() -> void:
 		_phone_vp()
 		game.tales.append("storm")
 		await seconds(1.25)
-		await _check_phone_scene("film", 900000, 250)
+		await _check_phone_scene("film", 800000, 200)
 		if game.page == "scene": game.cinema.finish()
 	else:
 		await fresh(10.0)
@@ -163,12 +163,20 @@ func _phone_geometry() -> void:
 		game.crowd.fill()
 		await seconds(0.3)
 		await _check_phone_scene("street", 900000, 250)
+		_check_near_lod_integrity("street", 0)
+		game.world.set_adaptive(0.0, 0.46, 0.42, 4)
+		_check_near_lod_integrity("street", 6)
+		game.world.set_adaptive(1.0, 1.0, 1.0, 12)
 
 		game.practice("duel", true)
 		game.settings.change("quality", "Low")
 		_phone_vp()
 		await seconds(0.3)
-		await _check_phone_scene("duel", 600000, 130)
+		await _check_phone_scene("duel", 750000, 150)
+		_check_near_lod_integrity("duel", 0)
+		game.world.set_adaptive(0.0, 0.46, 0.42, 4)
+		_check_near_lod_integrity("duel", 6)
+		game.world.set_adaptive(1.0, 1.0, 1.0, 12)
 		game.to_title()
 
 
@@ -221,6 +229,119 @@ func _check_phone_scene(tag: String, max_tris: int, max_draws: int) -> void:
 	check(tris <= max_tris and draws <= max_draws,
 		"phone %s under %dk tris / %d draws" % [tag, max_tris / 1000, max_draws],
 		"%d draws / %dk tris" % [draws, tris / 1000])
+
+
+## Verifies that at the active ladder rung, every visible near building/prop mesh
+## (within 30 m) keeps all surfaces non-empty and keeps its silhouette within 8%
+## (0.14 m) inside 24 m (with no plain-box replacement inside 18 m) — catching
+## missing walls, blank signs, floating lanterns and collapsed shelves.
+func _check_near_lod_integrity(tag: String, lvl: int) -> void:
+	var vp: Viewport = _phone_sub if _phone_sub != null else root
+	var cam := vp.get_camera_3d()
+	if cam == null or game.world == null: return
+	var cp := cam.global_position
+	var frust := cam.get_frustum()
+	var thr: float = vp.mesh_lod_threshold
+	# Exact Godot 4 C++ RendererSceneCull LOD threshold formula:
+	#   lod_threshold = (mesh_lod_threshold / vp.x) * proj.get_lod_multiplier()
+	#   choose LOD i when edge_length < distance * lod_threshold / lod_bias
+	var lod_thr: float = (thr / 874.0) * cam.get_camera_projection().get_lod_multiplier()
+	var checked := 0
+	var bad: Array[String] = []
+	var roots: Array[Node] = []
+	if game.world.get("city"): roots.append(game.world.city)
+	if game.world.get("dressing"): roots.append(game.world.dressing)
+	for r: Node in roots:
+		var stack: Array[Node] = [r]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n is Node3D and not (n as Node3D).visible: continue
+			for c in n.get_children(): stack.append(c)
+			if not (n is MeshInstance3D or n is MultiMeshInstance3D): continue
+			var gi := n as GeometryInstance3D
+			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: continue
+			if gi.visibility_range_begin > 0.0:
+				var pb := gi.global_transform * (gi.custom_aabb if gi.custom_aabb.has_volume() else gi.get_aabb())
+				var p_near := cp.distance_to(cp.clamp(pb.position, pb.end))
+				var p_center := cp.distance_to(pb.get_center())
+				if p_near <= 18.0 and p_center >= gi.visibility_range_begin:
+					bad.append("plain_box replaced near building (near=%.1f center=%.1f begin=%.1f)" % [p_near, p_center, gi.visibility_range_begin])
+				continue
+			var mesh: Mesh
+			if n is MeshInstance3D: mesh = (n as MeshInstance3D).mesh
+			else:
+				var mm := (n as MultiMeshInstance3D).multimesh
+				if mm == null or mm.instance_count <= 0: continue
+				mesh = mm.mesh
+			if not (mesh is ArrayMesh): continue
+			var aabb := gi.global_transform * (gi.custom_aabb if gi.custom_aabb.has_volume() else gi.get_aabb())
+			var dist := cp.distance_to(cp.clamp(aabb.position, aabb.end))
+			if dist > 30.0: continue
+			if gi.visibility_range_end > 0.0 and dist > gi.visibility_range_end: continue
+			var in_f := true
+			for pl: Plane in frust:
+				var p := Vector3(aabb.position.x if pl.normal.x >= 0.0 else aabb.end.x, aabb.position.y if pl.normal.y >= 0.0 else aabb.end.y, aabb.position.z if pl.normal.z >= 0.0 else aabb.end.z)
+				if pl.distance_to(p) > 0.0: in_f = false; break
+			if not in_f: continue
+			var lb := maxf(0.01, gi.lod_bias)
+			var am := mesh as ArrayMesh
+			var d_eval := maxf(0.5, dist)
+			var cut: float = d_eval * lod_thr / lb
+			for s in am.get_surface_count():
+				var sf := RenderingServer.mesh_get_surface(am.get_rid(), s)
+				var vc: int = int(sf.get("vertex_count", 0))
+				var ic0: int = int(sf.get("index_count", 0))
+				if ic0 <= 0 and vc <= 0: continue
+				checked += 1
+				var lods: Array = sf.get("lods", [])
+				if lods.is_empty(): continue
+				var picked_idx := -1
+				var picked_bytes: PackedByteArray
+				for li in lods.size():
+					var l: Dictionary = lods[li]
+					if float(l.edge_length) < cut:
+						picked_idx = li
+						picked_bytes = l.index_data
+				if picked_idx < 0: continue
+				var lod_indices: PackedInt32Array = PhoneMesh._decode_indices(picked_bytes, vc)
+				var sname: String = am.surface_get_name(s)
+				var label := "%s#%d(%s)" % [am.resource_name if am.resource_name != "" else gi.name, s, sname]
+				if lod_indices.size() < 3:
+					bad.append("%s dropped to 0 tris (d=%.1f lb=%.2f)" % [label, dist, lb])
+					continue
+				var t0 := (ic0 if ic0 > 0 else vc) / 3
+				var tl := lod_indices.size() / 3
+				var arr := am.surface_get_arrays(s)
+				var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx0: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+				var b0 := _indices_aabb(verts, idx0)
+				var bl := _indices_aabb(verts, lod_indices)
+				var pct := 0.08 if dist <= 24.0 else 0.55
+				var tol := Vector3(maxf(0.14, b0.size.x * pct), maxf(0.14, b0.size.y * pct), maxf(0.14, b0.size.z * pct))
+				var shrunk: bool = (bl.size.x + tol.x < b0.size.x) or (bl.size.y + tol.y < b0.size.y) or (bl.size.z + tol.z < b0.size.z)
+				if b0.size.y >= 1.8 and bl.size.y < b0.size.y * 0.55:
+					shrunk = true
+				if shrunk or (t0 >= 200 and tl < 24):
+					bad.append("%s AABB %s->%s %dt->%dt (d=%.1f lb=%.2f)" % [label, str(b0.size.snapped(Vector3(0.01, 0.01, 0.01))), str(bl.size.snapped(Vector3(0.01, 0.01, 0.01))), t0, tl, dist, lb])
+	check(bad.is_empty(),
+		"phone %s L%d near buildings/props keep big faces (%d surfs)" % [tag, lvl, checked],
+		"ok" if bad.is_empty() else "; ".join(bad.slice(0, 5)))
+
+
+static func _indices_aabb(verts: PackedVector3Array, indices: PackedInt32Array) -> AABB:
+	if verts.is_empty(): return AABB()
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	if indices.is_empty():
+		for v: Vector3 in verts:
+			lo = lo.min(v)
+			hi = hi.max(v)
+	else:
+		for i: int in indices:
+			var v := verts[i]
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return AABB(lo, hi - lo)
 
 
 func _estimate_scene() -> Vector2i:

@@ -138,14 +138,23 @@ func build(buildings: Array, field: Field) -> void:
 	if mobile:
 		if _solid_shade_mat == null:
 			_solid_shade_mat = StandardMaterial3D.new()
-			_solid_shade_mat.cull_mode = BaseMaterial3D.CULL_FRONT
 		for cell: Vector2i in solid_shades:
 			var faces: PackedVector3Array = solid_shades[cell]
 			if faces.is_empty(): continue
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for v: Vector3 in faces: st.add_vertex(v)
-			st.generate_normals()
+			var i := 0
+			while i + 2 < faces.size():
+				var a := faces[i]; var b := faces[i + 1]; var c := faces[i + 2]
+				var cr := (c - a).cross(b - a)
+				var cl := cr.length()
+				if cl > 1e-6:
+					var n := cr / cl
+					var off := n * 0.07
+					st.set_normal(n); st.add_vertex(a - off)
+					st.set_normal(n); st.add_vertex(b - off)
+					st.set_normal(n); st.add_vertex(c - off)
+				i += 3
 			var sm := st.commit()
 			sm.surface_set_material(0, _solid_shade_mat)
 			var sn := MeshInstance3D.new()

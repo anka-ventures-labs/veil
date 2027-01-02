@@ -842,36 +842,50 @@ shadow passes, UI hidden) before (`38dc44e`) and after (`perf/phone-triangles`):
 
 | Scene | Before L0 (draws / tris) | After L0 (draws / tris) | Main + Shadow L0 | Before L6 | After L6 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Practice duel (2 fighters) | 275 / 1,659k | **129 / 595k** | 121 d / 567k + 8 d / 27k | 215 / 1,370k | **96 / 283k** |
-| Farmhouse room (10:00) | 236 / 1,232k | **100 / 395k** | ~88 d / 311k + ~12 d / 83k | 234 / 988k | **120 / 247k** |
-| Opening film (`storm#0`) | 292 / 2,150k | **171 / 390k** | 157 d / 356k + 14 d / 34k | — | — |
-| Market street (16:36, 37 ppl) | 459 / 1,484k | **229 / 567k** | 206 d / 517k + 23 d / 49k | 348 / 1,275k | **154 / 283k** |
+| Practice duel (2 fighters) | 275 / 1,659k | **134 / 729k** | 128 d + 6 d shadow | 215 / 1,370k | **105 / 710k** |
+| Farmhouse room (10:00) | 236 / 1,232k | **100 / 336k** | 92 d / 315k + 8 d / 21k | 234 / 988k | **90 / 311k** |
+| Opening film (`storm#0`) | 292 / 2,150k | **179 / 540k** | 164 d / 507k + 15 d / 32k | — | — |
+| Market street (16:36, 37 ppl) | 459 / 1,484k | **236 / 804k** | 215 d / 760k + 21 d / 44k | 348 / 1,275k | **189 / 703k** |
 
 What changed on phones:
 
 - **People (`people/phone_mesh.gd`, `blend_bake.gd`, `person.gd`, `lips.gd`, `squad.gd`, `headwear.gd`, `tailor.gd`):**
   Compacted over-tessellated sub-parts (irises, ears, teeth, tongue) and added
-  calibrated LODs to fitted faces and bodies while keeping `Head0` and `Body0`
-  hands/arms 100% original at LOD 0 for close-up cutscenes; thinned `lead_groom.res`
-  into 1 merged LOD mesh (138k → 25k / 16.6k / 6.2k tris) with widened strands
-  over a simplified scalp cap; preserved LODs through `BlendBake`, `Lips`, `Tailor`
-  and `Headwear`; dropped shadows on hair, props and inside-cab squad meshes and
-  enforced `shadow_d2` / `shadows_enabled` on `_level > 0`.
+  calibrated LODs (`edge_length` 0.015 / 0.042 for the 402-line phone target) to
+  fitted faces and bodies while keeping `Head0` and `Body0` hands/arms 100% original
+  at LOD 0 for close-up cutscenes; thinned `lead_groom.res` into 1 merged LOD mesh
+  keeping 100% of main strands at close-up LOD 0 (47.7k tris), 2/3 at fight distance
+  LOD 1 (31.8k tris) and 1/3 far (15.9k tris) over an opaque 3.5k-tri scalp cap
+  pushed clear of simplified head chords so bright skin never shows through; scaled
+  character `lod_bias` independently (`Person.phone_lod_bias`, never applied to
+  close-ups or fight-distance hair); preserved LODs through `BlendBake`, `Lips`,
+  `Tailor` and `Headwear`; dropped shadows on hair, props and inside-cab squad
+  meshes and enforced `shadow_d2` / `shadows_enabled` on `_level > 0`.
 - **Hills, trees and terrain (`nature/hills.gd`, `nature/trees.gd`, `world/planting.gd`, `world/country.gd`):**
   Simplified `hills.res` to ~25.7k tris across 360° merged into two 180° halves
   (fixing the origin-wrapping AABB LOD-0 trap); skipped `near` tree meshes, shared
-  variant 1 + matching photo atlas, tightened phone mid-tree range (28–38 m) and
-  64 m culling cells, and merged ground plants per cell by material; greedily merged
-  outer 4×4 / 3×3 and border 2×2 terrain chunks (215 → ~35 chunks).
-- **City, dressing, chests and adaptive ladder (`world/city.gd`, `world/dressing.gd`, `world/world.gd`, `game/chests.gd`, `game/settings.gd`, `game/main.gd`):**
-  Replaced per-building shadow duplicates with merged per-cell solid shadow meshes,
-  kept foreground buildings (`plain_from` 42 m) and near stalls intact, raised phone
-  `mesh_lod_threshold` (10.0 at L0, scaling up to 21.7 at L6), disabled chest
-  shadows, and tightened crowd `d0`/`d1`.
-- **Opening film (`game/sets/storm.gd`, `game/sets/convoy.gd`):** Simplified desert
-  litter (stones, pebbles, LOD thorn bushes), convoy tyres, cab details and particle
-  counts, and disabled shadows on poles, markers, rear convoy pieces and cab interior.
+  variant 1 + matching photo atlas, tuned phone mid-tree range (36–48 m, `mid_lod`
+  0.30 → 0.18) and 64 m / 96 m culling cells, and merged ground plants per cell by
+  material; greedily merged outer 4×4 / 3×3 and border 2×2 terrain chunks
+  (215 → ~35 chunks).
+- **City, dressing, chests and adaptive ladder (`world/city.gd`, `world/kit.gd`, `world/dressing.gd`, `world/world.gd`, `game/chests.gd`, `game/main.gd`):**
+  Kept viewport `mesh_lod_threshold` at building-calibrated `5.5` (Low) across all
+  adaptive rungs, stripped coarse importer LODs from tiny window-paper surfaces
+  (`PhoneMesh.fix_paper_lods`), clamped building (`>= 0.28`) and prop (`>= 0.26`,
+  lantern posts `>= 0.85`) `lod_bias` floors so near walls, lattice, shop signs,
+  shelves, pots, barrels and lantern posts stay intact at every rung L0–L6;
+  replaced per-building shadow duplicates with merged per-cell inset solid
+  shadow meshes (outward face normals, 7 cm inward offset), kept foreground blocks (`plain_from` 55 m,
+  L6 floor 48 m) and near props (`>= 30 m`) intact, disabled chest shadows, and
+  tightened crowd `d0`/`d1`.
+- **Opening film (`game/sets/storm.gd`, `game/sets/convoy.gd`):** Kept full desert
+  thorn bush placement (140 bushes in exact baseline RNG spots with lighter 3-sided
+  23-branch geometry) while thinning stones/pebbles, convoy tyres, cab details and
+  particle counts; added a 1-draw `SHADOWS_ONLY` hull + 4-wheel cylinder shadow
+  proxy to each trailing convoy truck so all three trucks cast grounded tyre shadows;
+  disabled shadows on poles, markers and cab interior.
 - **Export pre-bake & budget test (`tools/web/thin.gd`, `tests/game_budget.gd`):**
-  Pre-bakes phone performer, groom, hills and mid-tree meshes at export time;
-  `tests/game_budget.gd` checks phone mesh budgets unconditionally and live scene
-  triangle/draw budgets under `--touch`.
+  Pre-bakes phone performer, groom, hills, mid-tree and fixed-paper building meshes
+  at export time; `tests/game_budget.gd` checks phone mesh budgets unconditionally
+  and live scene triangle/draw budgets plus near building/prop LOD integrity at L0
+  and L6 under `--touch`.
