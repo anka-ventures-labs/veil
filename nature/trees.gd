@@ -159,11 +159,11 @@ static func bark(level := "near") -> ShaderMaterial:
 	if level.begins_with("shade"): m.set_shader_parameter("shrink", 0.03)
 	return _keep("bark:" + level, m, _span(level))
 
-static func leaf(level := "near", twig := false) -> ShaderMaterial:
-	var id := ("twig:" if twig else "leaf:") + level
+static func leaf(level := "near", twig := false, merged := false) -> ShaderMaterial:
+	var id := ("twig:" if twig else ("merged:" if merged else "leaf:")) + level
 	if _materials.has(id): return _materials[id]
 	var m := ShaderMaterial.new()
-	m.shader = _twigs() if twig else preload("res://nature/leaf.gdshader")
+	m.shader = _twigs() if twig else (preload("res://nature/leaf_merged.gdshader") if merged else preload("res://nature/leaf.gdshader"))
 	m.set_shader_parameter("grain", 1.2 / _samples)
 	m.set_shader_parameter("sprig_albedo", load(FOLDER + "sprigs_albedo.webp"))
 	m.set_shader_parameter("sprig_relief", load(FOLDER + "sprigs_relief.webp"))
@@ -451,6 +451,7 @@ static func _merge_plants(entries: Array, is_tall: bool) -> MeshInstance3D:
 	var uvs := PackedVector2Array()
 	var uv2s := PackedVector2Array()
 	var cols := PackedColorArray()
+	var stands := PackedFloat32Array()
 	var idxs := PackedInt32Array()
 	var has_t := false
 	var has_uv2 := false
@@ -473,6 +474,8 @@ static func _merge_plants(entries: Array, is_tall: bool) -> MeshInstance3D:
 		var base_v := verts.size()
 		var nb := xf.basis.inverse().transposed()
 		verts.append_array(xf * sv)
+		for i in sv.size():
+			stands.append(xf.origin.x); stands.append(xf.origin.y); stands.append(xf.origin.z)
 		if st_v != null:
 			has_t = true
 			var st: PackedFloat32Array = st_v
@@ -507,10 +510,11 @@ static func _merge_plants(entries: Array, is_tall: bool) -> MeshInstance3D:
 	arr[Mesh.ARRAY_TEX_UV] = uvs
 	if has_uv2 and uv2s.size() == verts.size(): arr[Mesh.ARRAY_TEX_UV2] = uv2s
 	if has_col and cols.size() == verts.size(): arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_CUSTOM0] = stands
 	arr[Mesh.ARRAY_INDEX] = idxs
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.surface_set_material(0, leaf("tall" if is_tall else "low"))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.surface_set_material(0, leaf("tall" if is_tall else "low", false, true))
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	return mi
