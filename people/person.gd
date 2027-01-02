@@ -22,6 +22,7 @@ extends Node3D
 
 const Stock := preload("res://people/stock.gd")
 const BlendBake := preload("res://people/blend_bake.gd")
+const PhoneMesh := preload("res://people/phone_mesh.gd")
 const Knife := preload("res://people/knife.gd")
 const Tumble := preload("res://people/tumble.gd")
 const Fight := preload("res://people/fight.gd")
@@ -908,8 +909,9 @@ var _cast_skin: Skin
 var _run_library := ""
 
 static func _performer_mesh(source: ArrayMesh, face: bool) -> ArrayMesh:
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return source
-	return BlendBake.merge_surfaces(source, face)
+	var work := PhoneMesh.performer(source, face) if Mobile.on() else source
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": return work
+	return BlendBake.merge_surfaces(work, face)
 
 
 func apply_cast(pair: Array) -> void:
@@ -1145,11 +1147,13 @@ func _build_near() -> void:
 				_bones.add_child(socket)
 				socket.bone_name = "Head"
 				_groom = MeshInstance3D.new()
-				_groom.mesh = load("res://people/v32/lead_groom.res")
+				var raw_groom: ArrayMesh = load("res://people/v32/lead_groom.res")
+				_groom.mesh = PhoneMesh.thin_groom(raw_groom) if Mobile.on() else raw_groom
 				var fibres := ShaderMaterial.new()
 				fibres.shader = preload("res://people/v32/groom.gdshader")
 				_groom.material_override = fibres
 				_groom.layers = _v25_face.layers
+				if Mobile.on(): _groom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				socket.add_child(_groom)
 				_groom.add_child(_scalp())
 			_groom.material_override.set_shader_parameter("wrapped", false)
@@ -1234,6 +1238,7 @@ func _scalp() -> MeshInstance3D:
 		arrays[Mesh.ARRAY_INDEX] = index
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if Mobile.on(): mesh = PhoneMesh.simplify_static(mesh, 2000)
 		_scalp_meshes[_v25_head] = mesh
 	if _scalp_mat == null:
 		_scalp_mat = ShaderMaterial.new()

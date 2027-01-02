@@ -93,7 +93,7 @@ static func bake(source: ArrayMesh, weights: Dictionary) -> ArrayMesh:
 						n[vi] = n[vi].normalized()
 				arr[Mesh.ARRAY_NORMAL] = n
 			arr[Mesh.ARRAY_VERTEX] = v
-		out.add_surface_from_arrays(surf.prim, arr)
+		out.add_surface_from_arrays(surf.prim, arr, [], surf.get("lods", {}))
 		var si := out.get_surface_count() - 1
 		if surf.mat != null: out.surface_set_material(si, surf.mat)
 		if surf.sname != "": out.surface_set_name(si, surf.sname)
@@ -239,10 +239,11 @@ static func merge_surfaces(source: ArrayMesh, keep_first: bool = false) -> Array
 		var first_s: int = slist[0]
 		if slist.size() == 1:
 			var a := source.surface_get_arrays(first_s)
+			var lods := _surface_lods(source, first_s)
 			if bs_count > 0:
-				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a, source.surface_get_blend_shape_arrays(first_s))
+				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a, source.surface_get_blend_shape_arrays(first_s), lods)
 			else:
-				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a)
+				out.add_surface_from_arrays(source.surface_get_primitive_type(first_s), a, [], lods)
 		else:
 			var merged_a: Array = []
 			merged_a.resize(Mesh.ARRAY_MAX)
@@ -253,10 +254,29 @@ static func merge_surfaces(source: ArrayMesh, keep_first: bool = false) -> Array
 					var ba: Array = []
 					ba.resize(Mesh.ARRAY_MAX)
 					merged_bs[k] = ba
+			var merged_lods := {}
+			var all_lod_edges := {}
+			for s_idx: int in slist:
+				for edge: float in _surface_lods(source, s_idx).keys():
+					all_lod_edges[edge] = true
 			var base_v := 0
 			for s_idx: int in slist:
 				var a := source.surface_get_arrays(s_idx)
 				var vcount := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				var s_lods := _surface_lods(source, s_idx)
+				for edge: float in all_lod_edges:
+					var src_li: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+					var best_e := -1.0
+					for se: float in s_lods:
+						if se <= edge + 0.0001 and se > best_e:
+							best_e = se
+							src_li = s_lods[se]
+					var dst_li: PackedInt32Array = merged_lods.get(edge, PackedInt32Array())
+					var old_ln := dst_li.size()
+					dst_li.resize(old_ln + src_li.size())
+					for j in src_li.size():
+						dst_li[old_ln + j] = src_li[j] + base_v
+					merged_lods[edge] = dst_li
 				for slot in Mesh.ARRAY_MAX:
 					if a[slot] == null: continue
 					if slot == Mesh.ARRAY_INDEX:
@@ -284,7 +304,7 @@ static func merge_surfaces(source: ArrayMesh, keep_first: bool = false) -> Array
 							else:
 								dst_b[slot].append_array(src_b[slot])
 				base_v += vcount
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged_a, merged_bs)
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged_a, merged_bs, merged_lods)
 		var out_s := out.get_surface_count() - 1
 		var mat := source.surface_get_material(first_s)
 		if mat != null: out.surface_set_material(out_s, mat)
@@ -292,6 +312,25 @@ static func merge_surfaces(source: ArrayMesh, keep_first: bool = false) -> Array
 		if sname != "": out.surface_set_name(out_s, sname)
 
 	_merged[key] = weakref(out)
+	return out
+
+
+static func _surface_lods(mesh: ArrayMesh, s: int) -> Dictionary:
+	var sf := RenderingServer.mesh_get_surface(mesh.get_rid(), s)
+	var raw_lods: Array = sf.get("lods", [])
+	if raw_lods.is_empty(): return {}
+	var vc: int = int(sf.get("vertex_count", 0))
+	var out := {}
+	for l: Dictionary in raw_lods:
+		var raw: PackedByteArray = l.index_data
+		if vc > 65536:
+			out[float(l.edge_length)] = raw.to_int32_array()
+		else:
+			var arr := PackedInt32Array()
+			var n := raw.size() >> 1
+			arr.resize(n)
+			for i in n: arr[i] = raw.decode_u16(i * 2)
+			out[float(l.edge_length)] = arr
 	return out
 
 
@@ -373,11 +412,15 @@ static func _prepare(source: ArrayMesh) -> _Prepared:
 					dv.append(delta_v)
 					if has_bn: dn.append(delta_n)
 			sparse_list.append({"idx": idx, "dv": dv, "dn": dn})
+		var surf_lods := {}
+		if preload("res://game/mobile.gd").on():
+			surf_lods = preload("res://people/phone_mesh.gd").surface_lods(source, s)
 		prep.surfaces.append({
 			"base": base,
 			"prim": source.surface_get_primitive_type(s),
 			"mat": source.surface_get_material(s),
 			"sname": source.surface_get_name(s),
 			"sparse": sparse_list,
+			"lods": surf_lods,
 		})
 	return prep

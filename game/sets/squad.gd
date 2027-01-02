@@ -3,6 +3,7 @@ extends RefCounted
 ## the underlying skeleton.
 const Props := preload("res://game/sets/props.gd")
 const Tailor := preload("res://people/v25/tailor.gd")
+const Mobile := preload("res://game/mobile.gd")
 ## Whose face each of them has is written down once, in people/v32/cast.gd.
 const Performers := preload("res://people/v32/cast.gd")
 const CAST := {"me":"lead","dolan":Performers.SQUAD.dolan,"pike":Performers.SQUAD.pike,"owens":Performers.SQUAD.owens}
@@ -58,10 +59,12 @@ static func on_road(p:Node3D, outfit:String, wrapped:bool) -> void:
 		_wristwatch(arm)
 		p.set_meta("field_watch",[arm])
 	# The crowd's combined shadow proxy includes old head and hand
-	# shapes. Use the actual fitted silhouette for the lead.
-	p._far.hide()
-	for m:MeshInstance3D in p._near:
-		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# shapes. Use the actual fitted silhouette for the lead on desktop;
+	# on phones keep the lightweight _far shadow proxy to avoid 10+ shadow draws.
+	if not Mobile.on():
+		p._far.hide()
+		for m:MeshInstance3D in p._near:
+			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 static func dress(p: Node3D, who: String, sleeping:=false, watch:=true, clock:="0504") -> void:
@@ -93,18 +96,33 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true, clock:="
 	# What the ear seals leave of the others' own hair, at the temples and the nape.
 	elif p._v25_body and Performers.HAIR.has(p._v25_body.get_meta("actor")): p._show_nape()
 	cuffs(p,false)
-	for m:MeshInstance3D in p._near:
-		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var mobile := Mobile.on()
+	if not mobile:
+		for m:MeshInstance3D in p._near:
+			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	elif p._far:
+		p._far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p._far.hide()
 	if who=="vega" and p.cast_mesh:
 		var plait:MeshInstance3D=p._put(_braid(p.Stock.mesh("gear_f_plait")),p.Stock.cloth)
-		plait.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		plait.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mobile else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		p._near.append(plait)
 	# Helmet is off once he wakes. A wrap replaces it while the wound closes.
 	var cap:=_link(p,"Head")
 	_comms(cap,who)
-	_kit(_link(p,"Spine2"),who)
-	_collar(_link(p,"Neck"),Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
-	if who=="me" and watch:_timepiece(_link(p,"L Forearm"),clock)
+	var spine:=_link(p,"Spine2")
+	_kit(spine,who)
+	var neck:=_link(p,"Neck")
+	_collar(neck,Color({"me":"8b7d5c","vega":"7d6e52","pike":"7c7355","dolan":"6f6650","owens":"9a865f"}[who]),who in ["me","dolan"])
+	var arm:Node3D = null
+	if who=="me" and watch:
+		arm = _link(p,"L Forearm")
+		_timepiece(arm,clock)
+	if mobile:
+		for sock:Node3D in [cap, spine, neck, arm]:
+			if sock == null: continue
+			for gi in sock.find_children("*", "GeometryInstance3D", true, false):
+				(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static var _tail:ArrayMesh

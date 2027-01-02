@@ -7,6 +7,7 @@ extends SceneTree
 ## every shape that only shadows are drawn from goes: they use the first one.
 
 const DIR := "res://art/city/"
+const PhoneMesh := preload("res://people/phone_mesh.gd")
 
 
 func _init() -> void:
@@ -30,7 +31,50 @@ func _init() -> void:
 			return
 		root.free()
 	print("thin.gd: buildings %d MB, now %d MB" % [before >> 20, after >> 20])
+	_thin_phone_meshes()
 	quit()
+
+
+## Pre-bakes phone LODs and lighter performer/groom/hills/tree meshes into the
+## phone export copy so the phone loads less geometry and skips runtime baking.
+func _thin_phone_meshes() -> void:
+	var saved := 0
+	var count := 0
+	for dir_path: String in ["res://people/v25/", "res://people/v32/", "res://art/nature/", "res://art/hills/"]:
+		var files := DirAccess.get_files_at(dir_path)
+		for file: String in files:
+			if not file.ends_with(".res"): continue
+			var path := dir_path + file
+			var kind := ""
+			if dir_path == "res://people/v25/":
+				if file.ends_with("_body.res"): kind = "body"
+				elif file.ends_with("_face.res"): kind = "face"
+			elif path == "res://people/v32/lead_groom.res":
+				kind = "groom"
+			elif dir_path == "res://art/nature/" and file.ends_with("_mid.res"):
+				kind = "static_lod"
+			elif path == "res://art/hills/hills.res":
+				kind = "static_lod"
+			if kind == "": continue
+			var res := load(path)
+			if not (res is ArrayMesh): continue
+			var m := res as ArrayMesh
+			if m.get_meta("phone_lods", false): continue
+			var w_before := _weight(m)
+			var out: ArrayMesh
+			match kind:
+				"body": out = PhoneMesh.performer(m, false)
+				"face": out = PhoneMesh.performer(m, true)
+				"groom": out = PhoneMesh.thin_groom(m)
+				"static_lod": out = PhoneMesh.add_static_lods(m)
+			if out == null or out == m: continue
+			if ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS) != OK:
+				push_error("Could not write " + path)
+				quit(1)
+				return
+			saved += maxi(0, w_before - _weight(out))
+			count += 1
+	print("thin.gd: pre-baked %d phone meshes (saved %d MB GPU mesh data)" % [count, saved >> 20])
 
 
 ## A copy that was kept from the last build.

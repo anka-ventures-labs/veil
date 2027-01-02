@@ -24,7 +24,8 @@ static func mesh_for(id: String, source: ArrayMesh) -> ArrayMesh:
 			if bare: p.y -= .012 * fore * crown
 			points[i] = p
 		arr[Mesh.ARRAY_VERTEX] = points
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var lods: Dictionary = preload("res://people/phone_mesh.gd").surface_lods(source, s) if preload("res://game/mobile.gd").on() else {}
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 	fitted[id] = result
 	return result
 
@@ -51,7 +52,8 @@ static func crown(source: ArrayMesh, style: String, low := false) -> ArrayMesh:
 				p += Vector3(0, -.019, .013) * rim
 			points[i] = p
 		arr[Mesh.ARRAY_VERTEX] = points
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var lods: Dictionary = preload("res://people/phone_mesh.gd").surface_lods(source, s) if preload("res://game/mobile.gd").on() else {}
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 	fitted[key] = result
 	return result
 
@@ -130,5 +132,7 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sidebur
 			hair.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
 			hair.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		result.surface_set_material(0, hair)
+		if preload("res://game/mobile.gd").on():
+			result = preload("res://people/phone_mesh.gd").simplify_static(result, 2200, true)
 	fitted[key] = result
 	return result
