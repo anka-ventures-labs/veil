@@ -81,6 +81,10 @@ PAUSE = 0.80            # the longest silence inside a line
 ##          that is no word. The words are laid beside it, and the body does it (drop.gd)
 ##   level  [from, till, dB]: these words louder or softer than they were recorded
 CUT = {
+    # Noise before the first word, a hiss that begins too soon, and a last k that was hardly there.
+    "falls_bar": {"level": [[0.0, .37, -18.0]]},
+    "bord_driver": {"level": [[.32, .41, -16.0]]},
+    "cap_quarter": {"level": [[6.69, 6.82, 9.0]]},
     # The banter: they know each other, and answer before the other is quite done.
     "ears": {"lead": 1.45, "tail": .30, "at": {"insert": ["with", 0, -.03]}},
     "chopper": {"lead": .16, "tail": -.05},
