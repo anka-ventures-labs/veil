@@ -14,6 +14,7 @@ but the fight, the gun and the scope had ten to fourteen buttons each. Now:
 - Behind a guard, Grab appears with a gun in the hands too. Before, it did only with empty hands.
 - The lessons name the buttons that are there (`Controls.instructions`): Aim and two fingers, no scope key.
 - `docs/WEB.md` has the sets. Tests: `game_touch.gd`, `_sets()` and the sizes with Adjust open.
+- `tests/check.sh` always prints the count now: a suite with more than 200 lines said only "ok".
 
 ## 2027-01-02: Plain words, in the cutscenes and in the rest of the written game
 

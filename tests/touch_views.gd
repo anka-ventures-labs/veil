@@ -64,6 +64,9 @@ func _begin() -> void:
 	game.player.scoped = true
 	await seconds(.5)
 	await capture("scope")
+	touch.fine = true
+	await capture("adjust")
+	touch.fine = false
 	game.player.scoped = false
 	# As full as the card of an Act gets.
 	game.state.facts.merge({"has.rifle": true, "has.pistol": true, "has.knife": true, "has.glass": true, "has.goggles": true, "has.vest": true, "camp.1": true, "move.elbow": true}, true)
