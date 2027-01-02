@@ -11,6 +11,8 @@ const PhoneMesh := preload("res://people/phone_mesh.gd")
 
 
 func _init() -> void:
+	# Else the pictures inside a shape are gone when it is written again.
+	PortableCompressedTexture2D.set_keep_all_compressed_buffers(true)
 	var before := 0
 	var after := 0
 	for file: String in DirAccess.get_files_at(DIR):
@@ -73,9 +75,39 @@ func _thin_phone_meshes() -> void:
 				push_error("Could not write " + path)
 				quit(1)
 				return
+			var lost := _lost_picture(m, ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh)
+			if lost != "":
+				push_error("%s lost its picture: %s" % [path, lost])
+				quit(1)
+				return
 			saved += maxi(0, w_before - _weight(out))
 			count += 1
 	print("thin.gd: pre-baked %d phone meshes (saved %d MB GPU mesh data)" % [count, saved >> 20])
+
+
+## The name of a picture that the written shape no longer has as it was.
+func _lost_picture(was: ArrayMesh, now: ArrayMesh) -> String:
+	var had := _pictures(was)
+	var has := _pictures(now)
+	for id: String in had:
+		if had[id] == 0: return id + " (empty before it was written)"
+		if has.get(id, 0) != had[id]: return id
+	return ""
+
+
+## Bytes of every picture in the materials of a shape.
+func _pictures(mesh: ArrayMesh) -> Dictionary:
+	var out := {}
+	for s in mesh.get_surface_count():
+		var m := mesh.surface_get_material(s)
+		if m == null: continue
+		for p: Dictionary in m.get_property_list():
+			var v: Variant = m.get(p.name)
+			if not v is Texture2D: continue
+			var id := "%s %s" % [mesh.surface_get_name(s), p.name]
+			if v is PortableCompressedTexture2D: out[id] = (v.get("_data") as PackedByteArray).size()
+			else: out[id] = v.get_width() * v.get_height()
+	return out
 
 
 ## A copy that was kept from the last build.
