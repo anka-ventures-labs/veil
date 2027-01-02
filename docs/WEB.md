@@ -98,8 +98,23 @@ node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
 
 `window.veilScreen()` in the page reports the safe area and the size in points,
 from which `ui/touch.gd` derives the size of the buttons and keeps clear of a
-notch. `game/pace.gd` measures real frame times in play and multiplies the 3D
-scale by 0.6 to 1. `tests/touch_views.gd` draws every state for a phone and a tablet.
+notch. Static touch buttons, stick rings and the minimap cache into
+`UPDATE_ONCE` `SubViewport`s (`ui/layer_cache.gd`, capped to 2048 px on tablets)
+while moving stick knobs share one procedural atlas and HUD shapes/text batch
+into triangle arrays and grouped font passes (`ui/canvas_batch.gd`), keeping
+phone interface draws to 5–14 per frame (down from 105–202). `tests/ui_draws.gd`
+checks the 25-draw ceiling under `gl_compatibility`.
+
+`game/pace.gd` measures real frame times in play, prefers an even 30 FPS over
+uneven 20s, learns whether lowering 3D resolution helps on the device (saved in
+`user://pace.cfg`), and restores render scale near level 0–1 when lower rungs
+bring less than 7 %, cutting only shadows, crowd, LOD and far animation rates.
+Every two seconds it publishes a compact status string (`< 160` characters) to
+`window.veilPace` with ladder state, 3D triangles/draws, visible people, active
+page or cutscene, place/mission and seconds of play. `tools/web/census.js`
+provides an ad-hoc WebGL 2 pass counter (`await veilCensus(n)`) and is not
+loaded by the normal page. `tests/touch_views.gd` draws every state for a phone
+and a tablet.
 
 Append `?fps=1` to the game URL to see the browser frame rate during play.
 For a reproducible layout check on a computer with desktop GPU textures, use

@@ -24,4 +24,4 @@ static func draw(hud: Control, game: Node3D) -> void:
 	if p.gone or p.scoped or p.hidden: return
 	if p.holding:
 		var k: float = clampf(game.reach.grab.left / game.reach.grab.LONG, 0.0, 1.0)
-		hud.draw_arc(hud.size * 0.5, 30, -PI * 0.5, -PI * 0.5 + TAU * k, 40, Color(hud.GOLD if k > 0.3 else hud.RED, 0.9), 3, true)
+		hud._arc(hud.size * 0.5, 30, -PI * 0.5, -PI * 0.5 + TAU * k, 40, Color(hud.GOLD if k > 0.3 else hud.RED, 0.9), 3)

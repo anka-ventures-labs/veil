@@ -83,12 +83,12 @@ static func strength(on: Control, game: Node3D, top := 24.0) -> float:
 	var g := boss(game)
 	if g:
 		var at := Vector2(on.size.x * 0.5 - 210.0, top + 12.0 + on.pt(16))
-		on.draw_rect(Rect2(at.x - 16.0, top, 452.0, on.pt(16) + 38.0), Color(on.INK, 0.8))
+		on._fill_rect(Rect2(at.x - 16.0, top, 452.0, on.pt(16) + 38.0), Color(on.INK, 0.8))
 		on.txt(at + Vector2(0, -4), "WHICH OF THEM IS HE?" if game.guide.masked(g) else str(g.get_meta("boss")).to_upper(), 16, on.PAPER, on.BOLD)
 		if g.staggered > 0.0: on.txt(at + Vector2(420, -4), "STUNNED", 14, on.GOLD, on.BOLD, 2)
-		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420, 12)), Color(1, 1, 1, 0.14))
-		on.draw_rect(Rect2(at + Vector2(0, 6), Vector2(420.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 12)), on.RED if g.staggered <= 0.0 else on.GOLD)
-		if not g.rallied: on.draw_rect(Rect2(at + Vector2(209, 4), Vector2(2, 16)), on.PAPER)
+		on._fill_rect(Rect2(at + Vector2(0, 6), Vector2(420, 12)), Color(1, 1, 1, 0.14))
+		on._fill_rect(Rect2(at + Vector2(0, 6), Vector2(420.0 * clampf(g.grit / g.full_grit(), 0.0, 1.0), 12)), on.RED if g.staggered <= 0.0 else on.GOLD)
+		if not g.rallied: on._fill_rect(Rect2(at + Vector2(209, 4), Vector2(2, 16)), on.PAPER)
 		return top + on.pt(16) + 38.0 + 10.0
 	return top
 
