@@ -576,14 +576,88 @@ func _pace() -> void:
 		return 1000.0 / fps
 	var res_uvlt: Dictionary = run_applied.call(pace, uvlt_ms, 76.0)
 	check(not res_uvlt.unapplied_probe, "Fight never judges an unapplied pixel probe")
-	check(pace.LADDER.size() >= 7 and pace.level == pace.LADDER.size() - 1 and pace.detail == pace.LADDER.size() - 1 and pace.goal == 30,
-		"Real phone curve (30->14 fps in fight) reaches emergency rung", [pace.level, pace.detail, pace.goal, pace.LADDER.size()])
+	check(pace.LADDER.size() >= 7 and pace.level == pace.LADDER.size() - 1 and pace.detail == pace.LADDER.size() - 1 and pace.goal == 30 and pace.share >= pace.LADDER[1].scale,
+		"Real phone curve uvlt (30->14 fps in fight) cuts geometry without blurring pixels", [pace.level, pace.detail, pace.goal, pace.share])
+	# Real iPhone 16 Pro trace hivy (35-43 fps for 20 s, then 13-23 fps for 125 s, non-pixel-bound).
+	game.fight._step_left = 0.0
+	pace.arrived()
+	var hivy_fps := [
+		36.6, 37.8, 34.9, 42.6, 35.6, 36.7, 42.9,
+		15.8, 23.3, 22.9, 17.2, 17.8, 15.8, 26.2,
+		16.4, 17.9, 14.6, 13.1, 12.8, 21.2, 22.2,
+		14.6, 19.5, 16.5, 18.2, 19.2, 16.9, 17.1,
+		18.1, 19.4, 13.6, 14.6, 15.6, 22.7, 14.7,
+		15.9, 14.9, 20.2, 20.6, 18.0, 14.0, 14.6,
+		13.8, 15.5, 15.9, 23.3, 19.8, 16.2, 15.6,
+	]
+	var hivy_ms := func(t: float) -> float:
+		var idx := clampi(int(t / 3.0), 0, hivy_fps.size() - 1)
+		return 1000.0 / float(hivy_fps[idx])
+	var hivy_min_share := 1.0
+	var hivy_t := 0.0
+	while hivy_t < 144.0:
+		var took: float = hivy_ms.call(hivy_t) / 1000.0
+		hivy_t += took
+		if pace.frame(took): pace._apply(false)
+		hivy_min_share = minf(hivy_min_share, pace.share)
+	check(pace.detail == pace.LADDER.size() - 1 and pace.goal == 30 and pace.pixels_help == -1 and pace.share >= pace.LADDER[1].scale,
+		"Real phone curve hivy learns pixels do not help and keeps sharpness", [pace.level, pace.detail, pace.goal, pace.share, pace.pixels_help, hivy_min_share])
+	# One slow second (loading / new place) cuts geometry moderately without blurring to the lowest rung.
+	pace.arrived()
+	run_applied.call(pace, func(_t: float) -> float: return 16.7, 5.0)
+	run_applied.call(pace, func(_t: float) -> float: return 1000.0 / 14.0, 0.9)
+	var after_spike_share: float = pace.share
+	var after_spike_detail: int = pace.detail
+	run_applied.call(pace, func(_t: float) -> float: return 16.7, 4.0)
+	check(after_spike_share >= pace.LADDER[1].scale and after_spike_detail < pace.LADDER.size() - 1,
+		"Single slow second never plunges to blurriest picture", [after_spike_share, after_spike_detail])
+	# If lower rungs bring < 7% after resolution was cut, pace learns pixels do not help and gives sharpness back.
+	pace.arrived()
+	pace.pixels_help = 1
+	pace.bound = "pixels"
+	pace._set_state(4, 4, float(pace.LADDER[4].scale))
+	pace._scale_cut_from = 1.0
+	pace._scale_cut_mean = 0.036
+	run_applied.call(pace, func(_t: float) -> float: return 36.0, 8.0)
+	check(pace.pixels_help == -1 and pace.bound == "geometry" and pace.share >= pace.LADDER[1].scale,
+		"Unhelpful lower-rung pixel cut restores sharpness near level 0-1", [pace.pixels_help, pace.bound, pace.share, pace.detail])
+	# pixels_help persists in pace.cfg and governs emergency resolution cuts.
+	var px_cfg := "user://pace_px_test.cfg"
+	var saved_testing: bool = game.testing
+	game.testing = false
+	pace.pixels_help = -1
+	pace.save_remembered(px_cfg)
+	var pace_no_px: Node = preload("res://game/pace.gd").new()
+	pace_no_px.game = game
+	check(pace_no_px.load_remembered(px_cfg) and pace_no_px.pixels_help == -1, "pixels_help=-1 reloads from pace.cfg", pace_no_px.pixels_help)
+	run_applied.call(pace_no_px, func(_t: float) -> float: return 1000.0 / 14.0, 6.0)
+	check(pace_no_px.detail == pace_no_px.LADDER.size() - 1 and pace_no_px.share >= pace_no_px.LADDER[1].scale,
+		"Remembered pixels_help=-1 keeps sharpness even in emergency", [pace_no_px.detail, pace_no_px.share])
+	pace_no_px.pixels_help = 1
+	pace_no_px.level = 0
+	pace_no_px.detail = 0
+	pace_no_px.share = 1.0
+	pace_no_px.bound = "pixels"
+	pace_no_px.save_remembered(px_cfg)
+	var pace_with_px: Node = preload("res://game/pace.gd").new()
+	pace_with_px.game = game
+	check(pace_with_px.load_remembered(px_cfg) and pace_with_px.pixels_help == 1, "pixels_help=1 reloads from pace.cfg", pace_with_px.pixels_help)
+	run_applied.call(pace_with_px, func(_t: float) -> float: return maxf(33.3, 18.0 + 55.0 * pace_with_px.share * pace_with_px.share), 6.0)
+	check(pace_with_px.detail >= 4 and pace_with_px.share < pace_with_px.LADDER[1].scale,
+		"Remembered pixels_help=1 allows emergency resolution cut when pixels help", [pace_with_px.detail, pace_with_px.share])
+	pace_with_px.reset_saved(px_cfg)
+	pace_no_px.game = null
+	pace_no_px.free()
+	pace_with_px.game = null
+	pace_with_px.free()
+	game.testing = saved_testing
+	game.fight._step_left = 1.0
 	# Sudden drop to 14 fps right after a 30 Hz hold reaches the lowest rung within 3 s.
 	pace.arrived()
 	run_applied.call(pace, func(_t: float) -> float: return 33.3, 10.0)
 	var res_14: Dictionary = run_applied.call(pace, func(_t: float) -> float: return 1000.0 / 14.0, 6.0)
-	check(res_14.reached_bottom >= 0.0 and res_14.reached_bottom <= 3.0 and pace.level == pace.LADDER.size() - 1 and pace.goal == 30,
-		"14 fps breaks hold and reaches lowest rung within 3 s", [res_14.reached_bottom, pace.level, pace.detail, pace.goal])
+	check(res_14.reached_bottom >= 0.0 and res_14.reached_bottom <= 3.0 and pace.level == pace.LADDER.size() - 1 and pace.goal == 30 and pace.share >= pace.LADDER[1].scale,
+		"14 fps breaks hold and reaches lowest geometry rung within 3 s without blurring", [res_14.reached_bottom, pace.level, pace.detail, pace.goal, pace.share])
 	# In a fight, geometry-bound phone probes geometry first without deferring scale.
 	pace.arrived()
 	var res_fight_geo: Dictionary = run_applied.call(pace, func(_t: float) -> float: return maxf(16.7, 14.0 + 22.0 * (1.0 - pace.detail * 0.20)), 15.0)

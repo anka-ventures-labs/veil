@@ -55,6 +55,9 @@ var share := 1.0
 var goal := 60
 ## What bottleneck was detected: "auto", "pixels", "geometry", or "locked30".
 var bound := "auto"
+## Learned device trait persisted to user://pace.cfg:
+## 1 = cutting pixels helped (>=7%), -1 = cutting pixels did not help, 0 = unknown.
+var pixels_help := 0
 ## True while a resolution change is deferred until combat ends.
 var _pending_scale := false
 var _applied_share := 1.0
@@ -71,6 +74,9 @@ var _before := 0.0
 var _sure := false
 var _probing := ""
 var _floor_slow := 0
+var _emergency_hits := 0
+var _scale_cut_mean := 0.0
+var _scale_cut_from := 1.0
 ## Rise backoff (prevents seesawing at 60 or 120 Hz).
 var _rise := 20.0
 var _rise_next := 20.0
@@ -172,11 +178,13 @@ func _rest() -> void:
 
 ## A new place, or another manual quality, starts clean.
 func arrived(keep_remembered := false) -> void:
+	var kept_pixels := pixels_help if keep_remembered else 0
 	level = 0
 	detail = 0
 	share = 1.0
 	goal = 60
-	bound = "auto"
+	bound = "geometry" if kept_pixels < 0 else "auto"
+	pixels_help = kept_pixels
 	_pending_scale = false
 	_applied_share = 1.0
 	_probe_applied = true
@@ -193,6 +201,9 @@ func arrived(keep_remembered := false) -> void:
 	_retry_from_detail = 0
 	_retry_from_share = 1.0
 	_floor_slow = 0
+	_emergency_hits = 0
+	_scale_cut_mean = 0.0
+	_scale_cut_from = 1.0
 	_heat_time = 0.0
 	_cool_mean = 0.0
 	_steady_time = 0.0
@@ -200,6 +211,8 @@ func arrived(keep_remembered := false) -> void:
 	_wait = 2.5
 	if keep_remembered and game and game.settings and game.settings.of("auto_scale"):
 		load_remembered()
+		if kept_pixels != 0 and pixels_help == 0:
+			pixels_help = kept_pixels
 	if game:
 		_apply(true)
 		_publish_web()
@@ -213,7 +226,7 @@ func reset_saved(path := CACHE_PATH) -> void:
 
 func save_remembered(path := CACHE_PATH) -> void:
 	if game and game.get("testing"): return
-	var sig := "%d:%d:%.2f:%d" % [level, detail, share, goal]
+	var sig := "%d:%d:%.2f:%d:%d" % [level, detail, share, goal, pixels_help]
 	if sig == _saved_sig: return
 	var cfg := ConfigFile.new()
 	cfg.set_value("pace", "level", level)
@@ -221,6 +234,7 @@ func save_remembered(path := CACHE_PATH) -> void:
 	cfg.set_value("pace", "share", share)
 	cfg.set_value("pace", "goal", goal)
 	cfg.set_value("pace", "bound", bound)
+	cfg.set_value("pace", "pixels_help", pixels_help)
 	if cfg.save(path) == OK: _saved_sig = sig
 
 
@@ -232,8 +246,12 @@ func load_remembered(path := CACHE_PATH) -> bool:
 	share = clampf(float(cfg.get_value("pace", "share", LADDER[level].scale)), LEAST, 1.0)
 	goal = 30 if int(cfg.get_value("pace", "goal", 60)) == 30 else 60
 	bound = str(cfg.get_value("pace", "bound", "auto"))
+	pixels_help = clampi(int(cfg.get_value("pace", "pixels_help", 0)), -1, 1)
+	if pixels_help < 0:
+		share = maxf(share, float(LADDER[1].scale))
+		if bound == "pixels": bound = "geometry"
 	if goal == 30: _retry_60 = _retry_60_next
-	_saved_sig = "%d:%d:%.2f:%d" % [level, detail, share, goal]
+	_saved_sig = "%d:%d:%.2f:%d:%d" % [level, detail, share, goal, pixels_help]
 	return true
 
 
@@ -317,10 +335,26 @@ func _set_state(new_level: int, new_detail: int, new_share: float) -> void:
 	share = clampf(new_share, LEAST, 1.0)
 
 
+func _note_scale_cut(old_share: float, mean: float) -> void:
+	if share < old_share - 0.01 and _scale_cut_mean <= 0.0:
+		_scale_cut_from = maxf(old_share, float(LADDER[1].scale))
+		_scale_cut_mean = mean
+
+
+func _restore_sharpness() -> void:
+	pixels_help = -1
+	bound = "geometry"
+	share = clampf(_scale_cut_from, float(LADDER[1].scale), 1.0)
+	_scale_cut_mean = 0.0
+	save_remembered()
+
+
 func _slow(mean: float) -> void:
 	_rise = _rise_next
 	_heat_time = 0.0
 	_cool_mean = 0.0
+	var last := LADDER.size() - 1
+	var sharp_floor := float(LADDER[1].scale)
 
 	# Break _hold immediately whenever frames degrade >= 15% from when hold began
 	# or whenever frame rate drops below 20 FPS (emergency).
@@ -331,9 +365,20 @@ func _slow(mean: float) -> void:
 			_hold_next = 60.0
 			_sure = true
 
-	# Emergency fast-path (< 20 FPS): never wait or hold; drop straight to 30 FPS
-	# and plunge to the emergency rung within ~1-3 s.
+	# Emergency fast-path (< 20 FPS): cut geometry immediately, but never blur
+	# the picture on a single slow second or on a device where fewer pixels were
+	# not seen to help.
 	if mean >= EMERGENCY:
+		_emergency_hits += 1
+		# If an active pixel probe just ran during emergency, judge it before clearing.
+		if _probing == "pixels" and _before > 0.0 and _probe_applied and not _pending_scale:
+			if mean <= _before * HELPS:
+				pixels_help = 1
+				bound = "pixels"
+				save_remembered()
+			else:
+				_scale_cut_from = maxf(_from_share, sharp_floor)
+				_restore_sharpness()
 		_probing = ""
 		_probe_applied = true
 		_before = 0.0
@@ -344,14 +389,42 @@ func _slow(mean: float) -> void:
 		_hold_mean = 0.0
 		goal = 30
 		_retry_60 = _retry_60_next
-		var last := LADDER.size() - 1
-		if mean >= CRITICAL:
-			_set_state(last, last, float(LADDER[last].scale))
-		else:
+		# If resolution was already lowered earlier and brought < 7%, give sharpness back.
+		if share < sharp_floor - 0.01 and _scale_cut_mean > 0.0 and mean > _scale_cut_mean * HELPS and not _pending_scale:
+			_restore_sharpness()
+		var old_share := share
+		if _emergency_hits == 1:
+			# First slow window (0.45 s): cut geometry at once, keep resolution sharp
+			# (or moderate step only if pixels were previously proven to help).
 			var nd := mini(last, maxi(detail + 2, 4))
 			var nl := mini(last, maxi(level + 2, nd))
-			_set_state(nl, nd, minf(share, float(LADDER[nl].scale)))
+			var ns := minf(share, float(LADDER[nd].scale)) if pixels_help > 0 else share
+			_set_state(nl, nd, ns)
+			_note_scale_cut(old_share, mean)
+		elif detail < last or level < last:
+			# Sustained < 20 FPS (~1.25 s): cut geometry all the way to the emergency rung.
+			var ns := float(LADDER[last].scale) if pixels_help > 0 else share
+			_set_state(last, last, ns)
+			_note_scale_cut(old_share, mean)
+		elif pixels_help > 0:
+			_set_state(last, last, float(LADDER[last].scale))
+			_note_scale_cut(old_share, mean)
+		elif pixels_help == 0 and not _in_fight() and share >= sharp_floor - 0.01:
+			# Already at lowest geometry rung and still < 20 FPS with unknown pixel trait:
+			# run one bounded pixel probe so we learn whether resolution helps on this device.
+			_from_level = level
+			_from_detail = detail
+			_from_share = share
+			_before = mean
+			_probing = "pixels"
+			_probe_applied = true
+			_set_state(last, last, float(LADDER[2].scale))
+			_note_scale_cut(old_share, mean)
+		elif pixels_help < 0 and share < sharp_floor - 0.01:
+			_restore_sharpness()
 		return
+
+	_emergency_hits = 0
 
 	# If we just tried going back up to 60 FPS and immediately missed, return to
 	# the steady 30 FPS state we came from and wait longer before trying 60 again.
@@ -372,7 +445,7 @@ func _slow(mean: float) -> void:
 		_raised = false
 		_rise_next = minf(_rise_next * 2.0, 600.0)
 		_rise = _rise_next
-		_step_down_one()
+		_step_down_one(mean)
 		_before = 0.0
 		_probing = ""
 		_probe_applied = true
@@ -385,22 +458,28 @@ func _slow(mean: float) -> void:
 			_probing = "geometry"
 			_probe_applied = true
 			_before = mean
-			var nd := mini(LADDER.size() - 1, maxi(3, detail + 3))
+			var nd := mini(last, maxi(3, detail + 3))
 			_set_state(nd, nd, _from_share)
 			return
 		if mean <= _before * HELPS:
 			bound = "pixels"
+			pixels_help = 1
+			save_remembered()
 			_probing = ""
 			_before = mean
-			_step_down_one()
+			_step_down_one(mean)
 			return
-		# Fewer pixels did NOT help: restore resolution and probe geometry
-		# (shadows, crowd, far animation, distant LOD) instead of giving up.
+		# Fewer pixels did NOT help: remember that, restore resolution and probe
+		# geometry (shadows, crowd, far animation, distant LOD) instead.
+		pixels_help = -1
+		bound = "geometry"
+		save_remembered()
+		_scale_cut_mean = 0.0
 		_probing = "geometry"
 		_probe_applied = true
 		_before = mean
-		var nd := mini(LADDER.size() - 1, maxi(3, detail + 3))
-		_set_state(nd, nd, _from_share)
+		var nd := mini(last, maxi(3, detail + 3))
+		_set_state(nd, nd, maxf(_from_share, sharp_floor))
 		return
 
 	if _probing == "geometry" and _before > 0.0:
@@ -408,7 +487,7 @@ func _slow(mean: float) -> void:
 			bound = "geometry"
 			_probing = ""
 			_before = mean
-			if detail < LADDER.size() - 1:
+			if detail < last:
 				var nd := detail + 1
 				_set_state(nd, nd, share)
 			return
@@ -429,20 +508,33 @@ func _slow(mean: float) -> void:
 			_hold_mean = mean
 			_hold_next = minf(_hold_next * 2.0, 900.0)
 			return
-		# Genuinely overloaded (< 26 FPS): drop to steady 30 FPS and keep trimming.
+		# Genuinely overloaded (< 26 FPS): prefer an even 30 to an uneven 20.
 		if goal == 60:
-			_drop_to_30()
+			_drop_to_30(mean)
 			return
-		_step_down_one()
+		_step_down_one(mean)
 		return
 
 	if _hold > 0.0: return
+
+	# If resolution was cut to the lower rungs and brought < 7% overall, give
+	# the sharpness back and rely only on geometry/crowd/shadow/anim cuts.
+	if share < sharp_floor - 0.01 and _scale_cut_mean > 0.0 and mean > _scale_cut_mean * HELPS and not _pending_scale:
+		_restore_sharpness()
+		if goal == 60 and mean > 0.0385:
+			_drop_to_30(mean)
+			return
+		if detail < last:
+			var nd := mini(last, maxi(detail + 1, 3))
+			_set_state(maxi(level, nd), nd, share)
+		_before = mean
+		return
 
 	# Already at the bottom of the ladder: if 60 cannot hold, switch to even 30.
 	if _at_bottom():
 		_floor_slow += 1
 		if goal == 60 and _floor_slow >= 2:
-			_drop_to_30()
+			_drop_to_30(mean)
 		return
 	_floor_slow = 0
 
@@ -459,43 +551,55 @@ func _slow(mean: float) -> void:
 		_before = mean
 		if goal == 30:
 			# Already targeting 30 and unable to hold it: step down directly.
-			_step_down_one()
+			_step_down_one(mean)
 		elif _in_fight():
 			# Resolution changes are deferred mid-fight; probe geometry first so
 			# every probe measures an applied cut.
 			_probing = "geometry"
 			_probe_applied = true
-			var nd := mini(LADDER.size() - 1, maxi(3, detail + 3))
+			var nd := mini(last, maxi(3, detail + 3))
 			_set_state(nd, nd, share)
-		elif bound == "geometry" and detail < LADDER.size() - 1:
+		elif (bound == "geometry" or pixels_help < 0) and detail < last:
 			var nd := detail + 1
-			_set_state(nd, nd, share)
-		elif level == 0 and detail == 0 and share >= 0.99:
+			_set_state(maxi(level, nd), nd, share)
+		elif level == 0 and detail == 0 and share >= 0.99 and pixels_help >= 0:
 			_probing = "pixels"
 			_probe_applied = true
+			var old_share := share
 			_set_state(1, 0, LADDER[1].scale)
+			_note_scale_cut(old_share, mean)
 		else:
-			_step_down_one()
+			_step_down_one(mean)
 		return
 
 	# Ongoing descent: if the last step helped, keep going; if not and we were
-	# only cutting pixels, try geometry next.
+	# cutting pixels, give sharpness back and cut geometry instead.
 	if mean > _before * HELPS:
-		if goal == 30:
-			# Cannot hold 30: keep stepping down rather than stalling in _hold.
+		if share < sharp_floor - 0.01 and bound != "geometry":
+			_restore_sharpness()
+			if goal == 60 and mean > 0.0385:
+				_drop_to_30(mean)
+				return
+			if detail < last:
+				var nd := mini(last, maxi(detail + 1, 3))
+				_set_state(maxi(level, nd), nd, share)
 			_before = mean
-			_step_down_one()
 			return
-		if bound != "geometry" and detail < LADDER.size() - 1:
+		if goal == 30:
+			# Cannot hold 30: keep stepping geometry down rather than stalling in _hold.
+			_before = mean
+			_step_down_one(mean)
+			return
+		if bound != "geometry" and detail < last:
 			bound = "geometry"
 			_probing = "geometry"
 			_probe_applied = true
 			_before = mean
-			var nd := mini(LADDER.size() - 1, maxi(detail + 1, 3))
+			var nd := mini(last, maxi(detail + 1, 3))
 			_set_state(nd, nd, share)
 			return
 		if goal == 60 and mean > 0.0385:
-			_drop_to_30()
+			_drop_to_30(mean)
 			return
 		_before = 0.0
 		_hold = _hold_next
@@ -504,12 +608,16 @@ func _slow(mean: float) -> void:
 		return
 
 	_before = mean
-	_step_down_one()
+	_step_down_one(mean)
 
 
 func _well(mean: float, long: float) -> void:
+	_emergency_hits = 0
 	if _probing != "" and _probe_applied:
 		bound = _probing
+		if _probing == "pixels":
+			pixels_help = 1
+			save_remembered()
 	_before = 0.0
 	_sure = false
 	_probing = ""
@@ -534,9 +642,9 @@ func _well(mean: float, long: float) -> void:
 		_cool_mean = 0.0
 		_rise = maxf(_rise, 120.0)
 		if _at_bottom():
-			if goal == 60: _drop_to_30()
+			if goal == 60: _drop_to_30(mean)
 		else:
-			_step_down_one()
+			_step_down_one(mean)
 		return
 
 	# While holding steady 30 FPS, climb back toward the highest level that holds
@@ -552,7 +660,8 @@ func _well(mean: float, long: float) -> void:
 				_trying_60 = true
 				if bound != "locked30":
 					var target := maxi(level, 4)
-					_set_state(target, target, float(LADDER[target].scale))
+					var target_share := float(LADDER[target].scale) if pixels_help > 0 else share
+					_set_state(target, target, target_share)
 				return
 			if level > 0 or detail > 0 or share < 0.999:
 				_rise -= long
@@ -573,11 +682,11 @@ func _well(mean: float, long: float) -> void:
 
 func _at_bottom() -> bool:
 	var last := LADDER.size() - 1
-	if bound == "geometry": return detail >= last
+	if bound == "geometry" or pixels_help < 0: return detail >= last
 	return level >= last and detail >= last and share <= LEAST + 0.001
 
 
-func _drop_to_30() -> void:
+func _drop_to_30(mean := 0.0) -> void:
 	goal = 30
 	_retry_60 = _retry_60_next
 	_floor_slow = 0
@@ -586,34 +695,41 @@ func _drop_to_30() -> void:
 	_before = 0.0
 	_sure = false
 	# Give back a little visual quality for a crisp, cool, steady 30 FPS when
-	# stepping down from the bottom of the 60 FPS ladder; otherwise step down
-	# so an overloaded device never stays parked at level 0.
+	# stepping down from the bottom of the 60 FPS ladder (and already > 30 FPS);
+	# otherwise keep geometry trimmed so an overloaded device reaches an even 30.
 	var last := LADDER.size() - 1
-	var target := mini(level, 3) if level >= 4 else mini(last, maxi(level + 1, 2))
-	var target_detail := mini(detail, 3) if detail >= 4 else mini(last, maxi(detail + 1, 2))
-	var target_share := share if (bound == "geometry" or _in_fight()) else float(LADDER[target].scale)
+	var can_give_back := level >= 4 and (mean <= 0.0 or mean <= 0.033)
+	var target := mini(level, 3) if can_give_back else mini(last, maxi(level + 1, 2))
+	var target_detail := mini(detail, 3) if can_give_back else mini(last, maxi(detail + 1, 2))
+	var keep_sharp := bound == "geometry" or pixels_help <= 0 or _in_fight()
+	var target_share := share if keep_sharp else float(LADDER[target].scale)
 	_set_state(target, target_detail, target_share)
 
 
-func _step_down_one() -> void:
+func _step_down_one(mean := 0.0) -> void:
 	var last := LADDER.size() - 1
-	if bound == "geometry" or _in_fight():
+	if bound == "geometry" or pixels_help < 0 or _in_fight():
 		var nd := mini(last, detail + 1)
 		var nl := maxi(level, nd)
-		var ns := share if (bound == "geometry" or _in_fight()) else minf(share, float(LADDER[nl].scale))
-		_set_state(nl, nd, ns)
+		_set_state(nl, nd, share)
 		return
+	var old_share := share
 	var nl := mini(last, level + 1)
 	var row: Dictionary = LADDER[nl]
-	_set_state(nl, maxi(detail, nl if nl >= 2 else detail), minf(share, float(row.scale)))
+	var ns := minf(share, float(row.scale)) if (pixels_help > 0 or nl <= 1) else share
+	_set_state(nl, maxi(detail, nl if nl >= 2 else detail), ns)
+	_note_scale_cut(old_share, mean)
 
 
 func _step_up_one() -> void:
-	if bound == "geometry" and detail > 0:
+	if (bound == "geometry" or pixels_help < 0) and detail > 0:
 		var nd := detail - 1
 		var nl := nd if nd >= 2 else 0
-		_set_state(nl, nd, share)
+		_set_state(nl, nd, maxf(share, 1.0) if nd == 0 else share)
 		return
 	var nl := maxi(0, level - 1)
 	var row: Dictionary = LADDER[nl]
-	_set_state(nl, mini(detail, nl), float(row.scale))
+	var next_share := float(row.scale) if pixels_help > 0 else maxf(share, float(row.scale))
+	if next_share >= float(LADDER[1].scale) - 0.01:
+		_scale_cut_mean = 0.0
+	_set_state(nl, mini(detail, nl), next_share)
