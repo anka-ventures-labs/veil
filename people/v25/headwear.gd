@@ -59,8 +59,9 @@ static func crown(source: ArrayMesh, style: String, low := false) -> ArrayMesh:
 # What shows of a man's own hair under a headcloth: clipped short over the
 # nape, round the ears and down to the sideburns. Grown out of his own scalp,
 # in the frame of the Head bone, and sunk into it along the hairline and again
-# where the cloth is wound.
-static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sideburns := true) -> ArrayMesh:
+# where the cloth is wound. `whole`: there is no cloth but a comb, which leaves
+# the back of the crown open when the head turns; then it goes on over the top.
+static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sideburns := true, whole := false) -> ArrayMesh:
 	var key := [head, "nape"]
 	if fitted.has(key): return fitted[key]
 	var arr := head.surface_get_arrays(0)
@@ -81,7 +82,7 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sidebur
 	rng.seed = 92
 	for i in points.size():
 		var v := local * points[i]
-		if v.y < -.01 or v.y > .158: continue
+		if v.y < -.01 or v.y > .158 and not whole: continue
 		var behind := 1.0 - smoothstep(-.034, .006, v.z)
 		# Low on the nape, up over the ear, down again before it.
 		var border := lerpf(.096, .020, behind) + .044 * smoothstep(.046, .079, v.z)
@@ -90,14 +91,16 @@ static func nape(head: ArrayMesh, local: Transform3D, tones: Array = [], sidebur
 		var above := v.y - border
 		if above < -.012: continue
 		var normal: Vector3 = (local.basis * normals[i]).normalized()
-		var grown := smoothstep(-.008, .024, above) * (1.0 - smoothstep(.118, .150, v.y))
+		var grown := smoothstep(-.008, .024, above) * (1.0 if whole else 1.0 - smoothstep(.118, .150, v.y))
 		var part := (v.x + .129 * (v.y - .1)) * .5 + v.z * .047
 		var lock := sin(part * 726.0) * .56 + sin(part * 1398.0 + .8) * .32
 		var noise := rng.randf_range(-.44, .46)
 		added[i] = out.size()
 		out.append(v + normal * (lerpf(-.0035, .0052, grown) + .0007 * (noise + lock) * grown))
 		out_n.append((normal + Vector3((noise + lock) * .18, 0.0, noise * .18)).normalized())
-		dyes.append(dark.lerp(light, clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear())
+		var tone := dark.lerp(light, clampf(.25 + .25 * (noise + lock), 0.0, 1.0)).srgb_to_linear()
+		# Between the parts of the comb it lies in their shade.
+		dyes.append(tone * lerpf(1.0, .4, smoothstep(.10, .14, v.y)) if whole else tone)
 	var index := PackedInt32Array()
 	for i in range(0, tris.size(), 3):
 		var a := added[tris[i]]

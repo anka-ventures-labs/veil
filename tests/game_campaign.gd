@@ -224,7 +224,11 @@ func _walk_data(of: Variant, from: String) -> void:
 		for key: String in of:
 			var v: Variant = of[key]
 			if key in ["when", "needs", "done", "lost", "past"] and v is Array:
-				for line: Variant in v: if line is String: _condition(line, from)
+				# A camera has a "when" too: the words at which it moves.
+				for line: Variant in v: if line is String and not line.begins_with("="): _condition(line, from)
+			elif key == "or" and v is Array:
+				for line: String in v[0]: _condition(line, from)
+				_walk_data(v[1], from)
 			elif key == "any" and v is Array:
 				for way: Variant in v: for line: String in way: _condition(line, from)
 			elif key in ["do", "then", "on", "else", "gives", "death", "knockout"] and v is Array:

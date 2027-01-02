@@ -44,12 +44,14 @@ func _unheard() -> void:
 	for id: String in c.book:
 		if c.book[id].has("cast") and c.Mime.fits(c.book[id]):
 			for s: Dictionary in c.book[id].shots:
+				# What is recorded has its mouth from the recording.
+				if s.has("voice") and ResourceLoader.exists("res://game/sets/lines/%s.ogg" % s.voice): continue
 				for l: Array in s.get("says", []):
 					lines += 1
 					if not tracks.has(l[1]) or float(tracks[l[1]][-1].off) > c.reading(l[1]): none.append(l[1])
 	check(lines > 30 and none.is_empty(), "every line of the squad without a recording has its mouth, and time for it", none if none else lines)
-	for id: String in ["reunion", "end_legacy_thunder_master_with"]:
-		game.court.who("vega" if id == "reunion" else "pike").visible = true
+	for id: String in ["end_legacy_thunder_master_with"]:
+		game.court.who("pike").visible = true
 		c.play(id)
 		game.open("scene")
 		var speech: Node = c._mime.speech
@@ -109,7 +111,7 @@ func _start(id: String) -> Node:
 	if c.id != "": c.abort()
 	game.open("scene")
 	c.play(id)
-	var speech: Node = (c._prologue if c._prologue else c._call).speech
+	var speech: Node = (c._stage if c._stage else c._prologue if c._prologue else c._call).speech
 	speech.ear = _ear
 	return speech
 
@@ -128,6 +130,8 @@ func _mouth(p: Node3D) -> Array:
 	var m := Lips.face(p)
 	var n := m.get_blend_shape_count()
 	var open := Lips.gap(p)
+	# Who never speaks has no lips of his own: those are the jaw and the nose he was born with.
+	if not p._v25_face and not m.has_meta("lips"): return [open, 0., open]
 	var press := Lips.shut(p)
 	# With a fitted head the brows stand between the o and the lips.
 	return [open, press, maxf(maxf(open, m.get_blend_shape_value(4 if p._v25_face else n - 4)), maxf(maxf(m.get_blend_shape_value(n - 3), press), m.get_blend_shape_value(n - 1)))]
@@ -142,7 +146,7 @@ func _through(id: String, rows: Dictionary) -> void:
 		frames += 1
 		if c.id != id: break
 		var s: Dictionary = c.book[id].shots[c._shot]
-		if s.has("voice") and not rows.has(s.voice): rows[s.voice] = {"tag": s.says[0][0], "seen": [], "words": [], "face": _shows(s.says[0][0]), "marks": game.story.read("performances")[s.voice][-1]}
+		if s.has("voice") and not rows.has(s.voice): rows[s.voice] = {"tag": s.says[0][0], "seen": [], "words": [], "face": _shows(s.says[0][0]), "marks": speech.book[s.voice][-1]}
 		var line: RefCounted = speech.now
 		for tag: String in c._cast:
 			if not _shows(tag): continue
@@ -150,7 +154,10 @@ func _through(id: String, rows: Dictionary) -> void:
 			# The last word may hang over the cut.
 			var his: RefCounted = line if line and line.tag == tag else speech.before
 			if his and his.tag == tag: rows[his.key].seen.append([_ear(his) + speech.AHEAD] + state)
-			elif tag != speech._next or speech._wait > .5: idle = maxf(idle, state[2] - float(speech.gape.get(tag, 0.)))
+			elif tag != speech._next or speech._wait > .5:
+				var moved: float = state[2] - float(speech.gape.get(tag, 0.))
+				if moved > .03 and idle <= .03: print("  %s moves %.2f in shot %d at %.2f while %s" % [tag, moved, c._shot, c._time, line.key if line else "nobody speaks"])
+				idle = maxf(idle, moved)
 		if line and c.words != "": rows[line.key].words.append(_ear(line))
 	check(idle < .03, "%s: nobody's mouth moves while another speaks" % id, snappedf(idle, .001))
 
@@ -233,6 +240,8 @@ func _judge(key: String, row: Dictionary) -> void:
 	var on := first * .005
 	var off := (last + 1) * .005
 	var marks: Dictionary = row.marks
+	# The last p of "clip" bursts by itself after a gap, and the lips wait for it.
+	if marks.shut and marks.shut[-1][1] > off and marks.shut[-1][1] - off < .25: off = maxf(off, float(marks.off))
 	_must(row.words.size() > 0 and row.words[0] < on + .06 and row.words[-1] > float(marks.said) - .20, key + ": the words stand below from the first to the last", [row.words[0], row.words[-1]] if row.words else [])
 	worst.drift = maxf(worst.drift, row.get("drift", 1.))
 	_must(row.get("drift", 1.) < .06, key + ": together again after hanging", snappedf(row.get("drift", 1.), .001))
@@ -274,8 +283,8 @@ func _judge(key: String, row: Dictionary) -> void:
 		var i := int(f[0] / .005)
 		var quiet := true
 		for j in range(i - 24, i + 20): quiet = quiet and (j < 0 or j >= loud.size() or loud[j] < -36.)
-		# Lips that shut on the last sound before it take a moment to part again.
-		if f[2] >= f[3] - .01 and marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] and f[0] < m[1] + .06): continue
+		# Lips that shut on the last sound before it take a moment to part again, and they meet a moment before the p that ends it.
+		if marks.shut.any(func(m: Array) -> bool: return f[0] > m[0] - .08 and f[0] <= m[0] or f[2] >= f[3] - .01 and f[0] > m[0] and f[0] < m[1] + .06): continue
 		if quiet and i >= 0: still = maxf(still, f[3])
 	var a: float = moves[0] - on
 	var b: float = moves[-1] - off

@@ -28,6 +28,15 @@ SPOKEN = {
     "handcart": "HH AE N D K AA R T", "clasps": "K L AE S P S", "tang": "T AE NG",
     "clip's": "K L IH P S", "dolan's": "D OW L AH N Z", "pike's": "P AY K S", "zhou's": "JH OW Z",
     "jin's": "JH IH N Z", "lingzhou": "L IH NG JH OW", "practising": "P R AE K T IH S IH NG",
+    "abbess": "AE B AH S", "bai": "B AY", "boatmen": "B OW T M AH N", "bowstring": "B OW S T R IH NG",
+    "cartloads": "K AA R T L OW D Z", "compasses": "K AH M P AH S IH Z", "copyist": "K AA P IY IH S T",
+    "deckhand": "D EH K HH AE N D", "flashbangs": "F L AE SH B AE NG Z", "flatbreads": "F L AE T B R EH D Z",
+    "gatehouse": "G EY T HH AW S", "hoofprints": "HH UH F P R IH N T S", "instalments": "IH N S T AO L M AH N T S",
+    "jinbao": "JH IH N B AW", "kou": "K OW", "kou'll": "K OW L", "paymaster": "P EY M AE S T ER",
+    "roshan": "R OW SH AA N", "ruo": "R W OW", "scuffs": "S K AH F S", "sews": "S OW Z",
+    "sickroom": "S IH K R UW M", "squadmate": "S K W AA D M EY T", "teahouse": "T IY HH AW S", "tians": "T Y AE N Z",
+    "unbar": "AH N B AA R", "unbolts": "AH N B OW L T S", "unlatched": "AH N L AE CH T", "unlocks": "AH N L AA K S",
+    "unmailed": "AH N M EY L D", "yunjing": "Y UH N JH IH NG", "zhen": "JH AH N",
 }
 
 # open, round, wide. A diphthong goes from the first to the second.
@@ -72,6 +81,12 @@ def _decoder(wide: float):
     return d
 
 
+def _owned(base: str) -> str:
+    """Somebody's: the sounds of the name and the s after it."""
+    last = re.sub(r"\d", "", base.split()[-1])
+    return base + (" IH Z" if last in ("S", "Z", "SH", "ZH", "CH", "JH") else " S" if last in ("P", "T", "K", "F", "TH") else " Z")
+
+
 _book = None
 
 
@@ -79,6 +94,8 @@ def _lookup(word: str) -> str:
     global _book
     _book = _book or _decoder(1e-80)
     said = _book.lookup_word(word)
+    if said is None and word.endswith("'s") and (of := _book.lookup_word(word[:-2])) is not None:
+        said = _owned(of)
     if said is None:
         raise ValueError(f"no pronunciation for '{word}': add it to SPOKEN in tools/mouths.py")
     return said
@@ -91,6 +108,9 @@ def sounds(pcm: bytes, text: str) -> list[dict]:
         _lookup(w)
     for wide in (1e-80, 1e-64, 1e-100, 1e-48, 1e-130, 1e-160):
         d = _decoder(wide)
+        for w in words:
+            if d.lookup_word(w) is None:
+                d.add_word(w, _lookup(w), True)
         d.set_align_text(" ".join(words))
         try:
             # Once for the words, once more for the sounds in them.
@@ -318,6 +338,9 @@ def _keys(row: list[dict], loud, effort: float) -> dict[str, list[tuple[float, f
         else:
             o, r, w = CONSONANTS[p]
             t = (a + b) / 2
+            if long > .12 and not any(s["p"] for s in row[:i]):
+                # A long s that begins the line is there from its beginning.
+                t = a + .06
             put("open", t, None if o is None else o * (.6 + .4 * effort))
             # Lips get ready for a w or a sh before it is there.
             put("round", t - (.02 if r else 0.0), r)
@@ -347,6 +370,10 @@ def _silences(loud, on: float, off: float, talk=()) -> list[tuple[float, float]]
         elif a is not None:
             found.append((a * step, i * step))
             a = None
+    # A click of a hundredth of a second does not end a silence.
+    for k in range(len(found) - 1, 0, -1):
+        if found[k][0] - found[k - 1][1] < .018:
+            found[k - 1:k + 1] = [(found[k - 1][0], found[k][1])]
     # An m after a pause, or a b before one, is hardly heard, but it is seen.
     for s in talk:
         if s["p"] in LABIAL:
@@ -386,15 +413,16 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
         first, last = edges(loud)
         on = first if abs(first - on) < .12 else on
         off = last if abs(last - off) < .14 else off
-        if talk[-1]["p"] in ("T", "K", "D", "G"):
+        if talk[-1]["p"] in ("T", "K", "D", "G", "P"):
             # The t of "desert" comes after a gap, short and on its own.
             top, step = max(loud), HOP / RATE
-            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .08) / step))) if loud[k] > top - 34.]
+            late = [k * step for k in range(int(off / step) + 1, min(len(loud), int((off + .13) / step))) if loud[k] > top - 34. and loud[k - 3] > top - 40. or talk[-1]["p"] == "P" and loud[k] > top - 38.]
             off = max([off] + late)
-    if talk[-1]["p"] in LABIAL and talk[-1]["a"] > off - .05:
+    if talk[-1]["p"] in LABIAL and (talk[-1]["a"] > off - .05 or talk[-1]["p"] == "P" and talk[-1]["b"] < off - .03):
         # The m of "home" dies away with the voice, and is shut before it is gone.
-        talk[-1]["a"], talk[-1]["b"] = off - .05, off
-        talk[-2]["b"] = min(talk[-2]["b"], off - .05)
+        # The lips of a p stay together until it bursts.
+        talk[-1]["a"], talk[-1]["b"] = min(talk[-1]["a"], off - .06) if talk[-1]["p"] == "P" else off - .06, off - .01
+        talk[-2]["b"] = min(talk[-2]["b"], talk[-1]["a"])
     keys = _keys(row, loud, effort)
     # Shut before the first sound and after the last.
     lead_in = .07
@@ -417,7 +445,9 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
             # The teeth stay apart until the last t or d is out.
             o = max(o, .24)
         g = _voiced(t, on, off, still)
-        for name, v in zip(TRACKS, (o * g, r * g, w * g, press * g, tuck * g)):
+        # Lips that burst open with the first sound have met before it; so have teeth and lip for an f.
+        met = max(g, min(1.0, max(0.0, (t - on + .042) / .030))) if talk[0]["p"] in LABIAL + TEETH and t <= talk[0]["b"] else g
+        for name, v in zip(TRACKS, (o * g, r * g, w * g, press * met, tuck * met)):
             out[name].append(int(round(100 * min(1.6 if name == "open" else 1.0, max(0.0, v)))))
     spoken = [s for s in talk if s["p"] != "*"]
     words, seen = [], None
@@ -430,16 +460,17 @@ def perform(row: list[dict], seconds: float, loud=None, effort: float = 1.0) -> 
              # The last word is over, though a laugh may follow.
              "said": round(min(off, spoken[-1]["b"]), 3), "words": words,
              "shut": [pair(s) for s in spoken if s["p"] in LABIAL],
-             "wide": [pair(s) for s in loudest(spoken, out["open"])],
+             "wide": [pair(s) for s in loudest(spoken, out["open"], on)],
              "beats": beats(spoken, loud),
              "rest": [pair(s) for s in row if not s["p"] and s["b"] - s["a"] > .16 and on < s["a"] and s["b"] < off]}
     return [round(seconds, 3)] + [out[name] for name in TRACKS] + [marks]
 
 
-def loudest(talk, opened) -> list:
-    """The vowels that the jaw is lowest on, three at the most: a test for the ear."""
+def loudest(talk, opened, on: float) -> list:
+    """The vowels that the jaw is lowest on, three at the most: a test for the ear.
+    One that sounds for less than a twentieth of a second opens nothing."""
     size = lambda s: max(opened[int(s["a"] * FPS):int(s["b"] * FPS) + 1], default=0)
-    found = sorted((s for s in talk if s["p"] in ("AA", "AE", "AY", "AW", "AO", "EH", "AH")), key=size, reverse=True)
+    found = sorted((s for s in talk if s["b"] - max(s["a"], on) >= .05 and s["p"] in ("AA", "AE", "AY", "AW", "AO", "EH", "AH")), key=size, reverse=True)
     return sorted(found[:3], key=lambda s: s["a"])
 
 

@@ -3,7 +3,7 @@
 # requires-python = ">=3.11,<3.14"
 # dependencies = ["pocketsphinx==5.1.1", "numpy", "soundfile"]
 # ///
-"""Installs the recorded voices of the opening and of Act V, and cuts the scenes to them.
+"""Installs the recorded voices of the scenes, and cuts the opening and the radio of Act V to them.
 
     uv run tools/install_opening_voices.py FOLDER            every line there is in FOLDER
     uv run tools/install_opening_voices.py FOLDER ears why   these lines alone
@@ -13,8 +13,8 @@
 
 `uv` (brew install uv) fetches what it needs by itself; ffmpeg has to be there.
 FOLDER holds <line id>.wav, .mp3 or .m4a. The ids, words and directions are in
-docs/OPENING_VOICE_SHEET.md; the words themselves come from
-game/story/cutscenes.json and endings.json. For every line it
+docs/OPENING_VOICE_SHEET.md and docs/SCENES_VOICE_SHEET.md; the words themselves
+come from the four files of scenes (SCENE_FILES). For every line it
 
  1. lays the sounds of the known words along the recording (tools/mouths.py),
  2. cuts away the silence round it and shortens pauses that are too long (PAUSE),
@@ -24,6 +24,11 @@ game/story/cutscenes.json and endings.json. For every line it
  5. sets the length of the shot, and whatever in it belongs to a word, from CUT
     below. A judgement about a cut is written there, so that it is still there
     after the next recording.
+
+A scene with a "stage" (docs/STAGE.md) cuts itself to its voices when it is played:
+for its lines step 5 is left out and no story file is written. Of CUT they take
+only `pause`, `take`, `wait`, `air` and `level`. One recording may serve several
+scenes, where the same person says the same.
 
 Nothing else in the JSON files is touched; they keep their layout.
 `--words` is for the scenes of the squad that have no recordings (Vega at the
@@ -47,7 +52,8 @@ ENDINGS_PATH = ROOT / "game/story/endings.json"
 PERFORMANCES_PATH = ROOT / "game/story/performances.json"
 CONFIDENCES_PATH = ROOT / "game/story/confidences.json"
 MIMED_PATH = ROOT / "game/story/mimed.json"
-SCENE_FILES = (CUTSCENES_PATH, ENDINGS_PATH)
+SCENE_FILES = (CUTSCENES_PATH, ENDINGS_PATH, ROOT / "places/border/story/cutscenes.json",
+               ROOT / "places/capital/story/cutscenes.json")
 LINES_DIR = ROOT / "game/sets/lines"
 VOICE_SCENES = (
     ("opening", CUTSCENES_PATH, ("storm", "found", "wake")),
@@ -75,6 +81,10 @@ PAUSE = 0.80            # the longest silence inside a line
 ##          that is no word. The words are laid beside it, and the body does it (drop.gd)
 ##   level  [from, till, dB]: these words louder or softer than they were recorded
 CUT = {
+    # Noise before the first word, a hiss that begins too soon, and a last k that was hardly there.
+    "falls_bar": {"level": [[0.0, .37, -18.0]]},
+    "bord_driver": {"level": [[.32, .41, -16.0]]},
+    "cap_quarter": {"level": [[6.69, 6.82, 9.0]]},
     # The banter: they know each other, and answer before the other is quite done.
     "ears": {"lead": 1.45, "tail": .30, "at": {"insert": ["with", 0, -.03]}},
     "chopper": {"lead": .16, "tail": -.05},
@@ -180,7 +190,7 @@ LEVEL = {"brake": 2.0, "danny": .5, "ends": 1.5, "father": 1.0, "line": 1.0,
 
 
 def load_voice_lines() -> tuple[list[dict], list[str]]:
-    books = {p: json.loads(p.read_text(encoding="utf-8")) for p in (CUTSCENES_PATH, ENDINGS_PATH)}
+    books = {p: json.loads(p.read_text(encoding="utf-8")) for p in SCENE_FILES}
     rows, scenes_in_order = [], []
     for group, path, scenes in VOICE_SCENES:
         for scene in scenes:
@@ -190,6 +200,23 @@ def load_voice_lines() -> tuple[list[dict], list[str]]:
                     speaker, text = shot["says"][0]
                     rows.append({"group": group, "path": path, "scene": scene, "id": shot["voice"],
                                  "beat": shot.get("beat", shot["voice"]), "speaker": speaker, "text": text, "shot": shot})
+    seen = {r["id"]: r for r in rows}
+    for path in SCENE_FILES:
+        for scene, row in books[path].items():
+            if not isinstance(row, dict) or not row.get("stage"):
+                continue
+            scenes_in_order.append(scene)
+            for shot in [v for s in row["shots"] for v in ([s] + ([s | s["or"][1]] if "or" in s else []))]:
+                if not shot.get("voice"):
+                    continue
+                speaker, text = shot["says"][0]
+                same = seen.get(shot["voice"])
+                if same is None:
+                    seen[shot["voice"]] = {"group": "staged", "path": path, "scene": scene, "id": shot["voice"],
+                                           "beat": shot.get("beat", shot["voice"]), "speaker": speaker, "text": text, "shot": shot}
+                    rows.append(seen[shot["voice"]])
+                elif same["text"] != text:
+                    raise SystemExit(f"{shot['voice']}: {same['scene']} and {scene} say different words by it")
     return rows, scenes_in_order
 
 
@@ -377,7 +404,7 @@ def check(rows, scenes, folder) -> int:
     sources = find_recordings(folder) if folder else {}
     here = lambda r: (LINES_DIR / f"{r['id']}.ogg").is_file()
     print(f"Voice lines: {len(rows)} total (opening: {sum(r['group'] == 'opening' for r in rows)}, "
-          f"Act V: {sum(r['group'] == 'act5' for r in rows)})")
+          f"Act V's radio: {sum(r['group'] == 'act5' for r in rows)}, staged scenes: {sum(r['group'] == 'staged' for r in rows)})")
     print(f"  Installed in game/sets/lines/: {sum(map(here, rows))}/{len(rows)}")
     if folder:
         print(f"  Ready in {folder}: {sum(r['id'] in sources for r in rows)}/{len(rows)}")
@@ -413,14 +440,19 @@ def mime() -> int:
     """The squad's lines that nobody has recorded. They stand below the picture for
     1.3 s and 56 ms a letter (cinema.gd, reading): said within that time."""
     import mouths
+    recorded = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8"))
+    squad = {"vega", "pike", "owens", "dolan"}
     said = [words for who in ("vega", "pike", "owens", "dolan")
             for talk in json.loads(CONFIDENCES_PATH.read_text(encoding="utf-8")).get(who, []) for words in talk]
     for path in SCENE_FILES:
         for scene in json.loads(path.read_text(encoding="utf-8")).values():
-            if not isinstance(scene, dict) or not {"vega", "pike", "owens", "dolan"} & {c.get("who") for c in scene.get("cast", {}).values()}:
+            if not isinstance(scene, dict) or "shots" not in scene:
+                continue
+            # In a staged scene everybody has a mouth; elsewhere only where one of the squad is.
+            if not scene.get("stage") and not squad & {c.get("who") for c in scene.get("cast", {}).values()}:
                 continue
             for shot in scene["shots"]:
-                said += [words for _, words in shot.get("says", []) if "voice" not in shot]
+                said += [words for _, words in shot.get("says", []) if shot.get("voice") not in recorded]
     out = {}
     for words in said:
         seconds = min(.25 + .062 * len(words), 1.0 + .056 * len(words))
@@ -469,13 +501,17 @@ def main() -> int:
         except ValueError as e:
             bad.append(f"{r['id']}: {e}")
             continue
-        before, after = cut_shot(r, tracks[r["id"]])
         m = tracks[r["id"]][-1]
+        if r["group"] == "staged":
+            print(f"  {r['id']:18s} speech {m['off'] - m['on']:5.2f} s")
+            continue
+        before, after = cut_shot(r, tracks[r["id"]])
         print(f"  {r['id']:14s} speech {m['off'] - m['on']:5.2f} s   shot {before:5.2f} -> {after:5.2f} s")
     # A line nobody has recorded yet moves its lips to its words all the same.
     old = json.loads(PERFORMANCES_PATH.read_text(encoding="utf-8"))
     for r in rows:
-        if r["id"] not in tracks and len(old.get(r["id"], [])) < 7:
+        # (the staged ones do it from mimed.json: --words)
+        if r["group"] != "staged" and r["id"] not in tracks and len(old.get(r["id"], [])) < 7:
             long = float(old[r["id"]][0]) if r["id"] in old else max(1.6, len(r["text"]) / 15.0)
             tracks[r["id"]] = mouths.perform(mouths.guess(r["text"], long), long, None, EFFORT.get(r["id"], 1.0))
     write_tracks(tracks)

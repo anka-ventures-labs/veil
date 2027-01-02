@@ -19,7 +19,7 @@
       ],
       "head": "Kou is dead",
       "text": "You stopped him. Get down to the house and see how badly Tian is hurt.",
-      "recap": "Kou died in Tian’s arms. The order Lan took from the yard bears the city seal."
+      "recap": "Kou died in Tian’s arms. The order Lan took from the yard has the city seal on it."
      },
      {
       "when": [
@@ -61,7 +61,7 @@
       "when": [
        "mission red_thread"
       ],
-      "text": "Zhou mends every Tian sack with three red stitches—last autumn’s tax and spring seed alike. Keep one of those receipts."
+      "text": "Zhou mends every Tian sack with three red stitches, both last autumn’s tax sacks and the spring seed sacks. Keep one of those receipts."
      },
      {
       "when": [
@@ -102,7 +102,7 @@
    "name": "Act Two",
    "title": "The price of a bowl",
    "place": "Lingzhou",
-   "line": "The raid on Stone Ford came straight from Lingzhou’s seal—and rumors say a foreign healer is working the city’s burns ward. Trace the stolen grain, find your medic Vega, and stop the men poisoning the poor.",
+   "line": "The order to raid Stone Ford came from Lingzhou, and rumors say a foreign healer is working at the city’s burns clinic. Trace the stolen grain, find your medic Vega, and stop the men poisoning the poor.",
    "new": "Blend into a crowd, change your identity and learn to counter a blow.",
    "boss": {
     "mission": "only_door",
@@ -139,7 +139,7 @@
    "name": "Act Three",
    "title": "Nine unanswered letters",
    "place": "Last Well",
-   "line": "Vega is alive, and forged grain orders plus rumors of a foreign powder-maker point west to Last Well—right where the copper storm first hit your squad. Stop General Wu’s march on Lingzhou and track down Pike.",
+   "line": "Vega is alive, and forged grain orders along with rumors of a foreign man making gunpowder point west to Last Well, where the storm first hit your squad. Stop General Wu’s march on Lingzhou and track down Pike.",
    "new": "A crossbow, mounted fighting, Tiger’s Palm, an armed disarm, Iron Shoulder and Nara’s Reed Step",
    "boss": {
     "mission": "nine_letters",
@@ -183,7 +183,7 @@
    "name": "Act Four",
    "title": "The price of a name",
    "place": "Yunjing",
-   "line": "Inspector Pei forged Wu’s seal, starved the border army, and shipped Pike east to Grand Steward Cao in Yunjing. Sail to the capital, pull Pike off Cao’s powder ship, and break Cao’s grip on the empire.",
+   "line": "Inspector Pei forged Wu’s seal, starved the border army, and sent Pike east to Grand Steward Cao in Yunjing. Sail to the capital, get Pike off Cao’s powder ship, and stop Cao.",
    "new": "The ferry to Yunjing, the silk robe, the stage and the flying kick",
    "boss": {
     "mission": "steward",
@@ -196,7 +196,7 @@
        "fate cao dead"
       ],
       "head": "Grand Steward Cao is dead",
-      "text": "His table is empty. For the first time in eleven years, nobody knows what will be ordered tomorrow."
+      "text": "Grand Steward Cao is gone. For the first time in eleven years, nobody knows who will give the orders tomorrow."
      },
      {
       "when": [
@@ -249,7 +249,7 @@
    "name": "Act Five",
    "title": "The long way home",
    "place": "Lingzhou and Cloud Mountain",
-   "line": "Cao is broken, Pike is free, and the copper storm is cycling back toward Cloud Mountain. Sail home to Lingzhou to reunite with Vega, open Emperor Zhao’s winter grain stores, and decide whether to walk through the storm or stay."
+   "line": "Cao is out of the way, Pike is free, and the storm that brought you here is coming back toward Cloud Mountain. Sail back to Lingzhou to reunite with Vega, open Emperor Zhao’s winter grain stores, and decide whether to go home through the storm or stay."
   }
  ],
  "earned": [
@@ -1006,7 +1006,7 @@
     },
     {
      "id": "clear",
-     "text": "Get back to Lan without drawing a blade.",
+     "text": "Get back to Lan without fighting.",
      "help": "Keep the cart between you and the sentry. Stay low until you reach the bend.",
      "mark": {
       "place": "levy_post",
@@ -2260,7 +2260,7 @@
     {
      "id": "stop",
      "text": "Stop Kou from hurting Tian.",
-     "help": "From this ridge your rifle sounds like thunder out of a clear sky. Hit the marked jar beside Kou to scatter them in terror, or aim for Kou himself. Hold {run} to steady and press {fire} once.",
+     "help": "From this ridge they won’t know where the shot came from. Hit the marked jar beside Kou to scare them off, or aim for Kou himself. Hold {run} to steady and press {fire} once.",
      "mark": {
       "stage": "levy",
       "place": "farm_yard",
@@ -3047,7 +3047,7 @@
    "id": "haws",
    "act": 2,
    "title": "Two Sticks of Haws",
-   "why": "Magistrate Shen’s double tax is finished, but Stone Ford still sleeps behind a barred gate fearing another raid. Pick up candied haws from Ma Kuan on credit and carry the good news back to Lan yourself.",
+   "why": "Magistrate Shen’s double tax is over, but the people in Stone Ford are still barring their gates at night, afraid of another raid. Pick up candied haws from Ma Kuan on credit and bring the good news back to Lan yourself.",
    "steps": [
     {
      "id": "buy",
@@ -3283,7 +3283,7 @@
       5
      ],
      "text": "Meet Sister Eleven in the last sickroom.",
-     "help": "19:00–05:00. Slip inside the clinic after dark—Mei’s uniform keeps sentries calm, and night vision ({goggles}) lets you read every shadowed corner without a lantern. Meet Sister Eleven at the last bed.",
+     "help": "19:00–05:00. Slip inside the clinic after dark. Mei’s uniform keeps sentries calm, and night vision ({goggles}) lets you see in the dark without a lantern. Meet Sister Eleven at the last bed.",
      "mark": {
       "who": "vega",
       "place": "hospice_3"
@@ -3599,7 +3599,7 @@
    "id": "canal_walk",
    "act": 2,
    "title": "After Closing",
-   "why": "Your lute strings brought Su Yin’s music back, and she agreed to meet Hua across the canal after curfew to learn whom Jin Luo is exploiting inside his mansion. Escort Su Yin safely to the great bridge using Old Geng’s night pass.",
+   "why": "Su Yin is playing the lute again, and she agreed to meet Hua across the canal after curfew to find out who Jin Luo is trapping in his house. Escort Su Yin safely to the great bridge using Old Geng’s night pass.",
    "steps": [
     {
      "id": "ask",
@@ -3693,7 +3693,7 @@
     {
      "id": "pin",
      "text": "Find Hua's hairpin in Jin Luo's mansion.",
-     "help": "Hua lent you servant’s grey—change in cover and enter before 19:00, or slip over the wall after dark with night vision ({goggles}) and your silenced pistol ({slot3}). Search the main hall with {use}.",
+     "help": "Hua lent you servant’s clothes. Change in cover and enter before 19:00, or climb over the wall after dark with night vision ({goggles}) and your silenced pistol ({slot3}). Search the main hall with {use}.",
      "mark": {
       "place": "mansion",
       "off": [
@@ -4081,7 +4081,7 @@
    "land": "border",
    "act": 3,
    "title": "Under the Army's Seal",
-   "why": "You’ve reached Last Well on the edge of the western desert—where the copper storm dropped your squad and where Wu’s army sits unpaid and starving. Check into Bao Lin’s inn, listen to the soldiers at the well, read the wanted poster blaming Lingzhou, and inspect the freight register to see what really arrived.",
+   "why": "You’ve reached Last Well on the edge of the western desert, where the storm dropped your squad and where Wu’s army sits unpaid and starving. Check into Bao Lin’s inn, listen to the soldiers at the well, read the wanted poster blaming Lingzhou, and inspect the freight register to see what really arrived.",
    "steps": [
     {
      "id": "inn",
@@ -4725,7 +4725,7 @@
    "land": "border",
    "act": 3,
    "title": "A Mare Called Thistle",
-   "why": "The raider who cut Luo stole Old Gan’s mare Thistle and fled west toward Wolf Well—the same desert track where the last pay chest disappeared and where scouts saw a yellow-green dust storm months ago. Recover Thistle and search the riders’ saddle gear for proof tying the robberies to Inspector Pei.",
+   "why": "The raider who cut Luo stole Old Gan’s mare Thistle and fled west toward Wolf Well, the same desert track where the last pay chest disappeared and where scouts saw the storm months ago. Recover Thistle and search the riders’ saddle gear for proof tying the robberies to Inspector Pei.",
    "steps": [
     {
      "id": "gan",
@@ -5735,7 +5735,7 @@
    "land": "border",
    "act": 3,
    "title": "The Order to March",
-   "why": "You now hold Wu’s nine intercepted letters, Pei’s unsigned palace order, Meng’s eleven-captain petition, and the garrison’s silver pay. Scout General Wu’s morning drill from Red Bluff, then stop his march on Lingzhou—by truth, duel, arrest, or steel.",
+   "why": "You now hold Wu’s nine intercepted letters, Pei’s unsigned palace order, Meng’s eleven-captain petition, and the garrison’s silver pay. Scout General Wu’s morning drill from Red Bluff, then stop his march on Lingzhou by talking, duelling, arresting, or shooting him.",
    "steps": [
     {
      "id": "look",
@@ -5949,7 +5949,7 @@
    "id": "string",
    "act": 4,
    "title": "The Brass Case",
-   "why": "General Wu’s march is stopped, and you’re back in Lingzhou with Pei’s unsigned palace order—and word that Pei shipped a foreign powder-maker east to Yunjing. Meet Wu Qing at the roadside shrine to settle her Stone Ford report and inspect a garrison drawing with unreadable foreign writing.",
+   "why": "General Wu’s march is stopped, and you’re back in Lingzhou with Pei’s unsigned palace order, plus word that Pei sent a foreign man who makes gunpowder east to Yunjing. Meet Wu Qing at the roadside shrine to settle her Stone Ford report and inspect a garrison drawing with foreign writing on it.",
    "steps": [
     {
      "id": "face",
@@ -6018,7 +6018,7 @@
    "id": "river_road",
    "act": 4,
    "title": "The Last Stroke",
-   "why": "The garrison drawing shows twelve spent rifle shells with Pike’s unmistakable handwriting—proving Pike survived the storm and was shipped east under the same palace office that ordered Pei to starve Last Well. Bring Pei’s unsigned order to Su Yin to identify the writer’s hand.",
+   "why": "The garrison drawing shows twelve spent rifle shells with Pike’s handwriting on them, proving Pike survived the storm and was sent east by the same palace office that ordered Pei to starve Last Well. Bring Pei’s unsigned order to Su Yin to see if she recognises the handwriting.",
    "steps": [
     {
      "id": "su",
@@ -6189,7 +6189,7 @@
    "land": "capital",
    "act": 4,
    "title": "A Stranger in Yunjing",
-   "why": "You’ve sailed into Yunjing to break Grand Steward Cao and pull Pike out, but Cao’s men log every stranger at the inns. Check Bai Ruo’s inn without giving your name, listen to the harbour grain tally, and meet Ferryman Lu to claim a safe bunk under the green flag.",
+   "why": "You’ve sailed into Yunjing to stop Grand Steward Cao and get Pike out, but Cao’s men log every stranger at the inns. Check Bai Ruo’s inn without giving your name, listen to the harbour grain tally, and meet Ferryman Lu to get a safe bed under the green flag.",
    "steps": [
     {
      "id": "inn",
@@ -6640,7 +6640,7 @@
     {
      "id": "order",
      "text": "Take the order from the records room.",
-     "help": "The Secretariat is left at the north end of the avenue. Servant clothes work before 19:00; after dark, use the back wall with night vision ({goggles}) and your silenced pistol ({slot3})—a loud shot brings the whole avenue.",
+     "help": "The Secretariat is left at the north end of the avenue. Servant clothes work before 19:00; after dark, climb the back wall with night vision ({goggles}) and your silenced pistol ({slot3}). A loud shot will alert every guard on the street.",
      "mark": {
       "paper": "arrest_order"
      },
@@ -6684,7 +6684,7 @@
    "limit": "fate lin taken",
    "act": 4,
    "title": "The Inspector's Desk",
-   "why": "The undated arrest warrant is for Chief Inspector Lin Yue—Wen’s teacher—because Lin has been quietly burning Cao’s bogus arrest lists and asking questions about his foreign powder-maker. Reach Lin before the guards raid her archive, and pull Cao’s signed reply off her desk.",
+   "why": "The undated arrest warrant is for Chief Inspector Lin Yue, Wen’s teacher, because Lin has been quietly burning Cao’s bogus arrest lists and asking questions about the foreigner making his gunpowder. Reach Lin before the guards raid her archive, and take Cao’s signed reply off her desk.",
    "steps": [
     {
      "id": "lin",
@@ -6725,7 +6725,7 @@
    "land": "capital",
    "act": 4,
    "title": "The Inspector's Box",
-   "why": "Cao’s note on Lin’s desk confirms he moved the foreign powder-maker shipped from Last Well onto a harbour ship after a kitchen fire—and Lin kept secret files under her floorboards. Meet Wen, recover Lin’s brush box from her house, and check what she hid inside.",
+   "why": "Cao’s note on Lin’s desk confirms he moved the foreigner sent from Last Well onto a harbour ship after a kitchen fire, and Lin kept secret files under her floorboards. Meet Wen, recover Lin’s brush box from her house, and check what she hid inside.",
    "steps": [
     {
      "id": "ask",
@@ -7331,7 +7331,7 @@
    "land": "capital",
    "act": 4,
    "title": "The Price of a Name",
-   "why": "You hold the guild’s bribe book, Pike’s proof, and allies ready at Cao’s gate, in the Reeds, and onstage. Scout Cao’s morning routine from the fire tower, then break his grip on Yunjing—by stage duel, public exposure, bribing his unpaid guards, or a bullet.",
+   "why": "You have the guild’s bribe book, Pike’s proof, and allies ready at Cao’s gate, in the Reeds, and onstage. Scout Cao’s morning routine from the fire tower, then stop him by fighting him on stage, publishing his books, paying off his guards, or shooting him.",
    "steps": [
     {
      "id": "look",
@@ -7947,7 +7947,7 @@
      "done": [
       "zhao.granary"
      ],
-     "help": "Keep your servant’s clothes on and walk to the left wing—or slip in after dark with night vision ({goggles}) and your silenced pistol ({slot3}) if the yard turns hot. Read the tally on the long desk."
+     "help": "Keep your servant’s clothes on and walk to the left wing, or slip in after dark with night vision ({goggles}) and your silenced pistol ({slot3}) if the guards are on alert. Read the tally on the long desk."
     },
     {
      "id": "clans",
@@ -8003,12 +8003,12 @@
    "id": "chair",
    "act": 5,
    "title": "A Signature",
-   "why": "The private inventory and public notice both carry Emperor Zhao’s mark on the same date: over twelve thousand sacks hidden in the west hall while the city starves, and four clans bidding to sell it at double price. Confront Zhao in his rooms—or end his rule from Cloud Crag.",
+   "why": "The private inventory and public notice both carry Emperor Zhao’s mark on the same date: over twelve thousand sacks hidden in the west hall while the city starves, and four clans bidding to sell it at double price. Confront Zhao in his rooms, or shoot him from Cloud Crag.",
    "steps": [
     {
      "id": "zhao",
      "text": "Decide who should control the grain reserve.",
-     "help": "Cloud Crag gives a clean sniper line ({slot4}) onto the courtyard at 15:30—to his guards it’s thunder from an empty sky. At night Zhao dismisses his guards and sits alone; slip past the Inner-Court Masters with night vision ({goggles}) or flashbangs ({slot7}) to face him in person.",
+     "help": "Cloud Crag gives a clear rifle shot ({slot4}) into the courtyard at 15:30. At night Zhao dismisses his guards and sits alone; slip past the Inner-Court Masters with night vision ({goggles}) or flashbangs ({slot7}) to face him in person.",
      "mark": {
       "who": "zhao"
      },
@@ -8034,7 +8034,7 @@
   {
    "id": "first_cart",
    "title": "The First Cart",
-   "why": "Emperor Zhao’s hoard is broken—either by his own order or by the crowd outside the gates—and Stone Ford’s autumn grain is still sitting inside the yard. Bring your wagon list to the stone arch, find Auntie Zhou’s red-stitched sacks, and sign to send the first seed cart home.",
+   "why": "Emperor Zhao’s grain store is open, either by his own order or by the crowd outside the gates, and Stone Ford’s autumn grain is still sitting inside the yard. Bring your wagon list to the stone arch, find Auntie Zhou’s red-stitched sacks, and sign to send the first seed cart home.",
    "act": 5,
    "steps": [
     {
@@ -8328,7 +8328,7 @@
   {
    "id": "supper",
    "title": "One More Bowl",
-   "why": "Stone Ford has its seed back, Vega is holding the clinic up at the ruined shrine, and the copper-yellow wind is building again on the western ridge. Tell Old Tian who got the first sack and sit down for one last meal with the family.",
+   "why": "Stone Ford has its seed back, Vega is running the clinic up at the ruined shrine, and the storm is building again on the western ridge. Tell Old Tian who got the first sack and sit down for one last meal with the family.",
    "act": 5,
    "steps": [
     {
@@ -8384,7 +8384,7 @@
    "id": "weather",
    "act": 5,
    "title": "The Last Call",
-   "why": "The copper-colored desert storm that tore your squad off the highway is rolling back over Cloud Mountain, and your radio is picking up Captain Dolan’s radio signal. Wait for dawn, say your goodbyes to Vega and your friends, tune the radio at the gate—and decide whether to walk home or stay.",
+   "why": "The storm that brought your squad here is rolling back over Cloud Mountain, and your radio is picking up Captain Dolan’s voice. Wait for dawn, say your goodbyes to Vega and your friends, tune the radio at the gate, and decide whether to go home or stay.",
    "steps": [
     {
      "id": "wait",
@@ -8683,7 +8683,7 @@
     "mission magistrate",
     "!fate jin any"
    ],
-   "why": "Ma Kuan heard Jin Luo's guards locked stolen village grain tallies inside the middle salt yard. Four spearmen hold the yard under bright lanterns — wait for dark, cut their light, and slip out with the tally.",
+   "why": "Ma Kuan heard Jin Luo's guards locked stolen village grain tallies inside the middle salt yard. Four spearmen guard the yard under bright lanterns. Wait for dark, put out the lamps, and slip out with the tally.",
    "steps": [
     {
      "id": "dark",
@@ -8740,7 +8740,7 @@
       20,
       4
      ],
-     "text": "Slip through the blinded yard and take the hidden grain tally.",
+     "text": "Slip past the guards in the dark and take the hidden grain tally.",
      "help": "Four guards are muttering in the dark outside the store. Keep night vision ({goggles}) up, slip past them unseen, and grab the hidden grain tally inside the middle salt store ({use}).",
      "on": [
       "do blackout salt_store_111 8"
@@ -8838,8 +8838,8 @@
    "id": "kill_box",
    "land": "capital",
    "act": 4,
-   "title": "Eight Spears in a Yard",
-   "why": "Blind Qi's runner whispered that Cao's ambush captain grabbed one of Qi's street boys as bait inside the walled Merchant Guild yard — eight armed guards waiting to spring a trap. Break the ambush and get the boy clear.",
+   "title": "Ambush in the Guild Yard",
+   "why": "Blind Qi's runner heard that Cao's ambush captain grabbed one of Qi's street boys as bait inside the walled Merchant Guild yard, where eight armed guards are waiting in ambush. Fight through them and get the boy out.",
    "side": true,
    "needs": [
     "mission ears",
@@ -8849,7 +8849,7 @@
     {
      "id": "spring",
      "text": "Clear the ambush in the Merchant Guild yard.",
-     "help": "Eight spears in a closed yard. Break their line with a flashbang ({slot7}), your silenced pistol ({slot3}), or close quarters.",
+     "help": "Eight armed guards are waiting in a closed yard. Use a flashbang ({slot7}), your silenced pistol ({slot3}), or fight them up close.",
      "on": [
       "scene kill_box"
      ],
@@ -8879,8 +8879,8 @@
   {
    "id": "palace_ring",
    "act": 5,
-   "title": "Ten Blades in the Court",
-   "why": "The Four Great Clans' hired blades have sealed the Jade Palace outer court to keep you from carrying the real grain count and their letters to Emperor Zhao. Break through their line and clear the way to the throne.",
+   "title": "Ten Fighters in the Court",
+   "why": "The Four Great Clans' hired fighters have blocked the Jade Palace outer court to stop you from bringing the real grain count and their letters to Emperor Zhao. Fight through them and clear the way to the Emperor.",
    "side": true,
    "needs": [
     "mission empty_granary",
@@ -8889,8 +8889,8 @@
    "steps": [
     {
      "id": "fight",
-     "text": "Break through the ten clan blades in the Jade Palace outer court.",
-     "help": "Ten clan blades and palace-trained fighters seal the outer court. Use everything you’ve mastered—counters ({counter}), Sweeping Leg, Tiger’s Palm, Dragon’s Tail, Two Swords, or a flashbang ({slot7}) to shatter their ring.",
+     "text": "Fight through the ten clan fighters in the Jade Palace outer court.",
+     "help": "Ten hired fighters are blocking the outer court. Use everything you’ve learned, including counters ({counter}), Sweeping Leg, Tiger’s Palm, Dragon’s Tail, Two Swords, or a flashbang ({slot7}), to break through them.",
      "on": [
       "scene palace_ring"
      ],
@@ -8917,7 +8917,7 @@
    "then": [
     "fear 6",
     "fame 2",
-    "note Ten clan blades tried to seal the Jade Palace outer court—and left the road to the throne open."
+    "note Ten hired fighters tried to block the Jade Palace outer court, and failed to stop you from reaching Emperor Zhao."
    ]
   }
  ]

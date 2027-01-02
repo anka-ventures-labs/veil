@@ -19,7 +19,7 @@
         "4. Meeting the Mentor",
         "5. Crossing the First Threshold"
       ],
-      "logline": "A 2026 sniper wakes eleven centuries early in the twelfth year of Zhao, on a winter farm where the family that saved him is being robbed of its spring seed grain under orders sketched with their own red thread.",
+      "logline": "A 2026 sniper wakes up eleven hundred years in the past, in the twelfth year of Zhao, on a winter farm where tax soldiers are taking the family's seed grain using orders marked with a sketch of their own red stitches.",
       "canonical_route": {
         "thunder": "scare",
         "verdict": "levy.spared"
@@ -78,7 +78,7 @@
         {
           "beat": "Meeting the Mentors",
           "mission": "open_hand",
-          "label": "Spar with Wei in the yard and hold the threshold against Kou"
+          "label": "Spar with Wei in the yard and keep Captain Kou out of the house"
         },
         {
           "beat": "Crossing the Threshold",
@@ -105,7 +105,7 @@
       "stages": [
         "6. Tests, Allies, and Enemies (Part I)"
       ],
-      "logline": "Inside walled Lingzhou as Tian's 'nephew', Eli traces Shen Wei's double-column tax books and learns that even a crooked magistrate is keeping a road alive.",
+      "logline": "Inside walled Lingzhou as Tian's 'nephew', Eli traces Magistrate Shen Wei's double tax books and learns the crooked magistrate is using the extra tax to keep the south road guarded.",
       "canonical_route": {
         "magistrate": "expose"
       },
@@ -159,7 +159,7 @@
       "stages": [
         "6. Tests, Allies, and Enemies (Part II)"
       ],
-      "logline": "Eli finds his squad's medic Vega keeping twenty-two beds alive against lime-cut salt—and uncovers a driver's parcel stitched with Zhou's red thread from a border fort it never reached.",
+      "logline": "Eli finds his squad's medic Vega treating twenty-two patients poisoned by lime-cut salt, and uncovers a driver's parcel tied with Zhou's red thread proving the stolen grain never reached the border fort.",
       "canonical_route": {
         "names": "warn",
         "only_door": "expose"
@@ -194,7 +194,7 @@
         {
           "beat": "The Clinic Clock",
           "mission": "names",
-          "label": "Beat the arrest clock at Abbess Qiao's clinic"
+          "label": "Reach Abbess Qiao's clinic before the guards arrest her"
         },
         {
           "beat": "The Salt Monopoly",
@@ -221,7 +221,7 @@
         "6. Tests, Allies, and Enemies (Part III)",
         "7. Approach to the Inmost Cave (Part I)"
       ],
-      "logline": "On the desert frontier, a starving general prepares to march on Lingzhou while Inspector Pei hides nine unanswered pleas under an unsigned palace seal.",
+      "logline": "On the desert border, a general with starving men prepares to march on Lingzhou while Inspector Pei hides his nine unanswered letters on unsigned orders from the palace.",
       "canonical_route": {
         "nine_letters": "persuade"
       },
@@ -288,7 +288,7 @@
         "8. The Ordeal",
         "9. Reward (Seizing the Sword)"
       ],
-      "logline": "In the sprawling capital, Eli finds his own squad's engineer building powder for Grand Steward Cao—and defeats the mastermind only to learn the Emperor signed every order himself from Lingzhou.",
+      "logline": "In the capital, Eli finds his squad's engineer Pike making gunpowder for Grand Steward Cao, and defeats Cao only to learn Emperor Zhao signed every order himself from Lingzhou.",
       "canonical_route": {
         "thunder_master": "rescue",
         "steward": "beaten"
@@ -366,13 +366,14 @@
         "11. Resurrection",
         "12. Return with the Elixir"
       ],
-      "logline": "Returning to the wall he walked past all winter, Eli checks the full grain store, confronts Emperor Zhao and the steward's guard, and answers Dolan's radio call—where a winter has lasted nineteen minutes.",
+      "logline": "Back in Lingzhou, where Emperor Zhao has been hiding all winter, Eli checks the full grain store, confronts Zhao and the steward's guards, and answers Captain Dolan's radio call, learning that only nineteen minutes have passed back home.",
       "canonical_route": {
         "chair": "persuade",
         "six_chests": "brawl",
         "weather": "player_choice"
       },
       "cutscenes": [
+        "arrive_winter",
         "cart_seventeen",
         "court_opens",
         "court_falls",
@@ -416,12 +417,12 @@
         {
           "beat": "Resurrection (Physical)",
           "mission": "six_chests",
-          "label": "Break the steward's six-man imperial escort at the ferry with your full martial repertoire"
+          "label": "Fight past the steward's six imperial guards at the ferry using every move you learned"
         },
         {
           "beat": "Resurrection (Political)",
           "mission": "chair",
-          "label": "Face Emperor Zhao with both halves of the page—or fight through the palace guards"
+          "label": "Face Emperor Zhao with the grain records, or fight through the palace guards"
         },
         {
           "beat": "Return with the Elixir",

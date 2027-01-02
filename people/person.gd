@@ -1196,7 +1196,7 @@ func _show_nape() -> void:
 		_nape = MeshInstance3D.new()
 		var actor: String = (cast_mesh if cast_mesh else _v25_body).get_meta("actor")
 		var source: ArrayMesh = _cast_pair[1] if cast_mesh else _v25_head
-		_nape.mesh = preload("res://people/v25/headwear.gd").nape(source, local, Cast32.HAIR.get(actor, []), _me.sex == "m")
+		_nape.mesh = preload("res://people/v25/headwear.gd").nape(source, local, Cast32.HAIR.get(actor, []), _me.sex == "m", actor == Cast32.SQUAD.vega)
 		_nape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		socket.add_child(_nape)
 	_nape.layers = _v25_face.layers

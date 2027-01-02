@@ -1,5 +1,333 @@
 # Session log
 
+## 2027-01-02: Plain words, in the cutscenes and in the rest of the written game
+
+The owner: too many lines try to sound cryptic and clever. What was done:
+
+- **Cutscenes**: 42 lines and their 10 variants are said plainly now (`docs/PLAIN_LINES.md`, approved by the
+  owner) and recorded again. Cuts, looks and hands that went by a word go by one of the new words.
+- **Voices**, chosen by the owner (B of every pair): General Wu Orus, Roshan Despina, Wen Achernar, Yan Leda,
+  the palace clerk Sadaltager, Captain Lu Achird. Three small parts had those voices and got others: the camp
+  captain Alnilam, the cart driver Umbriel, the harbour clerk Rasalgethi. 73 recordings are new; each was heard
+  again by a speech recogniser and compared with its words.
+- **Everything else that is read**: 340 lines in talks, missions, papers, calls, endings, tales and the scenes
+  without voices. Neon read all of it (about 5,000 texts) and rewrote these; the coordinator checked them.
+  Same facts, same clues, names as they were. The storm is "the storm" and no longer a copper wind, a hand is
+  handwriting, a powder-maker is a foreigner who makes gunpowder, nobody is "shipped".
+- Left alone: the opening, and the scene with Captain Kou and the second bill, on the owner's word.
+- Every shot whose timing hangs on a changed word was drawn again and looked at. `end_act_4_alone`: nearer to the
+  book, because Eli's arm came through his sleeve while he turned the page. Zhou now says Lingzhou is ten miles
+  away, as the recorded lines do; she said an hour's walk.
+- `project.godot`: the game no longer starts with Godot's picture but with the ground of the loading page
+  (owner's wish, by way of the Atum World thread). Godot's licence stays in the credits.
+- Three of the new recordings had noise before the first word or a last k that was hardly there, and mouth and
+  voice were 41 to 121 ms apart (`falls_bar`, `bord_driver`, `cap_quarter`): `level` in `CUT` sees to it.
+- `tools/install_opening_voices.py --words` was run for the squad's lines without recordings.
+
+## 2027-01-02: Hands and sleeves that did not bear a close look, seen from elsewhere
+
+Found while watching the finished films picture by picture:
+
+- `end_thunder_road`: no close-up of the tying any more; the first shot looks over Zhou's head.
+- `end_ford_alive`, `end_ford_dead`: the close-up of the pat on the arm is gone.
+- `end_act_2`, `end_act_2_shot`: the last shot stands further off and goes from the rider to the doors.
+- `end_supper`, `four_places`: Lan leaves her bowl on the table (her sleeve tore open when she lifted it),
+  Zhou too in the last shot, and Eli drinks further from the camera.
+- `tests/game_campaign.gd`: a camera's `when` that begins with "=" is a time in a line, not a fact; the
+  conditions inside an `or` are counted too.
+
+- `end_thunder_*`: Lan's stretched arm came out of its sleeve; the order now fills the picture while the
+  lantern comes up behind it, and no hand is seen.
+- `arrive_winter`: Vega no longer reaches past Pike's arm; the three faces are enough.
+- `end_act_2`, `end_act_2_shot`: the rider no longer bows out of his own close-up.
+- `four_places`: after "Just the two of us" the camera stays on Zhou's face, not on her hands.
+- `end_act_3`: "Ride with my carts" seen from the side; the low sun behind him turned his black cloth blond.
+- `arrive_capital`: close to the clerk's book his thumb lay on the page without a hand; now only the brush is there.
+- The nineteen scenes for other choices were looked at in stills. `end_ford_dead`: the lantern no longer hides
+  Lan's face as she comes in. `end_thunder` (Eli alone): his right cuff gaped over the order, so that hand is down.
+- `people/v25/headwear.gd`: Vega's own hair goes on over the top of her head; bare skin showed at the back
+  of the crown when she turned away.
+- `pike_solo_last`: the last sound of "started" is a little louder, so that the mouth closes with the voice.
+- `game/cinema.gd`: a directed scene that lacks one of its people is over as soon as it is played, and what it
+  leads to happens all the same (the test that plays one on purpose found errors there).
+- `game/sets/lips.gd`: where an m runs into an f ("some foreign") the jaw gives for the f only once the lips
+  have closed. On the faces that are in this repository it gave too soon and the m stayed open; the squad's
+  private faces hide that, so GitHub's checks found it and the Acer's did not. Play the voice suites without
+  `people/v32/installed.json` to see what GitHub sees.
+
+Checked by drawing each changed shot again with `tools/look.py` and looking at it.
+
+## 2027-01-02: What the independent review of the cutscenes found, and what was done
+
+Reviewed by Neon at 4d5f6d9. All nine points were checked in the code and hold.
+
+- **A scene without one of its people** crashed (`city`, `reunion`, `no_tracks`, `four_places`, if the player had killed Lan, Tian, Zhou or Vega). It is not shown any more, and what it leads to happens all the same (`cinema.fits`). `tests/game_endings.gd` plays each of them with each person gone.
+- **Pike joined and died later**: neither boat scene nor the card of Act V came. His death now takes `pike.with` back.
+- **Lines about the dead**: five shots have another way (`or`, docs/STAGE.md) when Vega or Su Yin is dead. Four of those lines are cut from the recordings there are, between words at -66 dB and less; the fifth is Eli's line from the version alone.
+- **iPhone**: the beam in the hall throws a shadow only where the others do; the river at the pier keeps its own shader on a phone; rice, sand, salt and snow are a fifth to a half there.
+- A smile or an o stays on nobody's face after a scene; who is hurried on in the middle of a line stops talking with his hands; the last lamp of `arrive_border` stands at the bowl and no longer 400 m away.
+- `tests/scene_film.gd` takes `fps=30` with `--fixed-fps 30`: films in half the time. A film with "timeout waiting for fence" in its log has empty pictures in it: film it again.
+- CI plays the voice suites in two parts of their own.
+
+## 2027-01-02: Act IV joined: every act now has its opening and its close, all of them voiced
+
+- Act IV's staged scenes (`arrive_capital`, the three versions of the stroke, the open gate, Pike on the pier, sailing alone) are on `feat/stage` with their 48 recorded lines.
+- The compass in `end_act_4_pike` is shown from nearer: the fingers under it were stubby. Its needle has a straight edge now.
+- `end_act_4` was 2 s over the 60 s limit: three shots without words are shorter. `cap_quarter` had a second of room noise before its first word, cut from the recording.
+- The last p of a line may burst after a gap; the lip test goes by that burst.
+- Checked: voices 451, voices_2 444, voices_3 254, voices_border 319, voices_capital 219, lipsync 609, first_light 649, story 49, endings 9, glyphs 5; none failed.
+
+## 2027-01-02: Act III joined to the other acts, with its 53 recorded lines
+
+- The staged scenes of Act III (`arrive_border`, the raid, the duel, the nine letters in four endings, the toll gate) are on `feat/stage`, and every line of them is recorded.
+- `tests/game_voices.gd` is dealt out to three suites that run side by side: `voices voices_2 voices_3`, and `voices_border voices_capital` as before.
+- A long s that begins a line is on the lips from its beginning (`tools/mouths.py`); a vowel of less than a twentieth of a second is no longer one the jaw has to open on.
+- The lip test took the jaw and nose a soldier was made with for a moving mouth. Faces without lips of their own are now read from the jaw only.
+- The first shot of `end_nine_letters_persuaded` is .9 s shorter: the scene was .8 s over the limit of 60 s.
+- Checked: voices 451, voices_2 444, voices_3 254, voices_border and voices_capital, endings 9, none failed.
+
+## 2027-01-02 — Act V and the two suppers on the stage, with their voices (`feat/stage`)
+
+Merged `feat/stage-act5` and installed its 42 lines. `falls.gd` stopped where a door of the city has no place of its
+own. A last p stays shut until it bursts (`tools/mouths.py`). `lipsync` no longer expects a guessed mouth where a line
+is recorded. A plain name in `look` or `focus` works with a camera that hangs `on` a thing; docs/STAGE.md names the
+lengths that `endings` holds the scenes to.
+
+## 2027-01-02 — Act I on the stage, with its voices (`feat/stage`)
+
+Merged `feat/stage-act1` (ten scenes, no_tracks to the road) and installed 57 of its lines. In `tools/mouths.py` a click of
+a hundredth of a second no longer ends a silence, and a late last k counts as voice; the check allows lips that
+meet just before a p. Checked: `voices`, `voices_border`, `voices_capital`, `endings` 9, `glyphs` 5.
+
+## 2027-01-02 — Sounds and lines with one name, clean brows (`feat/stage`)
+
+In `city` two lines of the opening were heard: the scene asked for the sounds "cart" and "cloth", and there
+are spoken lines called that. `stage.gd` now tells them apart by loudness: above zero decibels is a sound of
+the game, below is a file. Breath in the cold is half as dense. Films (`tests/scene_film.gd`) no longer
+introduce again whom the opening has introduced. `end_only_door_beds` has its three lines for Eli alone, and
+0.4 s less of silence, so that it stays under a minute.
+
+Eli and Vega had locks of hair painted on the brow with the skin. `people/make/face_maps.gd` takes the
+painted maps out of a face and puts them back, `people/make/mend_brow.py` paints the hair away. Eli's face is
+in the repository; Vega's is private: `tools/workshop/cast32/swap_face.py` makes a new pack of hers, then
+`sh tools/play_cast.sh --squad --from PACKS` on every machine that shows her (packs on the external disk,
+`veil-cast-work/packs`; the old one is kept). Checked: `voices` 232 held, `endings` 9, `story` 49, `first_light` 649,
+`glyphs` 5; the pictures of `reunion`.
+
+## 2027-01-02 — Act II speaks (`feat/stage`)
+
+Merged `feat/stage-act2` and installed 19 of its lines; the palace clerk waits for the owner's choice of
+voice, the three lines Eli says alone in `end_only_door_receipt` are still to be recorded. Mouths end a little sooner on a
+last m and do not wait for a last t that cannot be heard. Checked: `voices` 210 held.
+
+## 2027-01-02 — The reunion speaks (`feat/stage`)
+
+`reunion` has its ten recorded lines. The usual-route lines of Eli, Vega, Pike, Lan, Old Tian and
+Zhou and most small parts are recorded and wait for their scenes; the masters are on the external disk
+(`veil-voices/final`), checked by `whisper.cpp` with its small English model. Lips now meet *before* a
+line that begins with p, b or m, and teeth and lip before an f (`tools/mouths.py`). Checked: `voices` 73 held.
+In `ridge` the camera stands closer, past her head. The bench finishes one place before it goes to the next (a change costs half a minute).
+
+## 2027-01-02 — Act IV on the stage (`feat/stage-act4`)
+
+- **The Emperor's stroke** (`end_act_4`, `_wen`, `_alone`; script `staged/ink.gd`, sheets
+  `staged/ink_papers.gd`). One lamp, and papers that come onto the table at the words that name them.
+  Eli holds the first one against the flame and the signature shows from both sides. At "dawn" the
+  windows turn blue and the lamp goes out over five equal red strokes. Alone it is one book whose
+  leaves turn at the same words. Words, voices, `when`, `then` and `next` as they were.
+- **The open gate** (`end_act_4_gate`; `staged/palace_gate.gd`). Begins behind the leaves, in the
+  dark, as they are drawn open from inside; ends in the same passage, looking the other way: nobody
+  dares to cross the line, and one old man walks alone toward the throne hall. The papers sink in
+  Eli's hands while the guard speaks. The leaves are the place's own (`game.doors`) and are put back.
+- **Two soldiers on a pier** (`end_act_4_pike`, `end_act_4_alone_sail`; `staged/pier.gd`). Pike's key
+  clip against the evening sun; he works at its jammed collar, and at the word "door" it gives and
+  the sand of the first night runs out of it. Then the boat, from behind their shoulders up and
+  back. Alone, Eli stands on one side of the same boat and the other side is empty. Pike's singles
+  begin clear of Eli's head and drift behind his shoulder (the `endings` suite looks at the start).
+- **Yunjing** (`arrive_capital`; `staged/yunjing.gd`, `staged/clerk_book.gd`). The eye goes from the
+  bow up over the wall to the whole city; then a clerk's book in which names are written and struck
+  out. Eli is a back under a sack of rice until the book is shut. Last picture: a drop of ink on the
+  line that is still empty. Three ranges of hills behind the city hide the end of the map. Late
+  afternoon (15.9): the sun is on the south wall then, and the guard says "by sundown".
+- A name card comes up over anybody who is in the picture, also if he is hidden behind somebody: Yan
+  stands behind the camera in `end_act_4` until her own shot.
+- The papers sound as paper and the clothes as cloth, each with its level: "cloth" without one was a
+  spoken line of the opening.
+- **No hands in the close pictures of the clip.** Pike's fist and the open palms had faults that no
+  pose cured, so in both pier scenes the clip hangs alone from above the edge of the picture; the
+  collar turns and the sand falls out of the frame. The close picture of the papers at the gate
+  shows the signature only, without Eli's sleeve.
+- **The sun on the river** was a hard upright bar with a square halo. For these two scenes the river
+  has its own water (`staged/pier_water.gd`): the mirror of the sun is a soft path broken by ripples.
+  `end()` gives the river its own shader back. The grey world of the tests has
+  no river, and the script leaves it alone there. Checked on sheets from the picture bench; lengths as before.
+- For whoever directs next: `aside` is where the *subject* goes, so a head over the subtitle needs a
+  plus; with a camera that has `on`, a name in `focus` or `look` must be "@name", and the script's
+  `thing()` must answer for it; over water use a point with an absolute height (`"on": "zero"`).
+
+## 2027-01-02 — The picture bench no longer stops (`feat/stage`)
+
+With five people asking, the bench stopped for everybody: one had given up waiting, his folder was
+gone, and the bench failed on it. Now who asks gives a sign every second and waits up to 15 minutes;
+the bench passes over a request whose asker has gone, and a failing scene script ends that request
+and not the bench. It runs three times as fast up to the moment that is asked for. In `reunion` Vega's camera crossed the line (both looked to the right): it is on
+Eli's side of it now. New suites `voices`, `voices_border`, `voices_capital` hold the recorded lines of
+the staged scenes against their own sound, as `lipsync` does for the opening.
+
+## 2027-01-02 — The voice installer knows the staged scenes (`feat/stage`)
+
+`tools/install_opening_voices.py` now takes recordings for every scene with a `"stage"`, in all four
+files of scenes: it makes the sound and the mouth, and leaves the story files alone, since the stage
+cuts itself to the voices. One recording can serve several scenes; two different lines by one id stop
+it. `--words` makes mouths for everybody in a staged scene until they are recorded. `tools/mouths.py`
+learned 29 names and words of the new script, and makes "somebody's" out of the name by itself.
+Checked: the words of all scenes have a pronunciation; the 52 old mouths came out the same.
+
+## 2027-01-02 — Act II on the stage (`feat/stage-act2`)
+
+Directed, words and voice ids untouched: `city`, `end_only_door_beds`, `end_only_door_receipt`,
+`end_act_2`, `end_act_2_shot`. Scripts in `game/sets/staged/`.
+
+- `city.gd`, `city_cart.gd`: from a turned-over cart in the dust up over the wall until the whole
+  city lies there; at the gate the heap of sacks taken since dawn; the spear goes into the woman's
+  sack and the rice runs out (every grain has its own place on one way down, no particles).
+  Kou's order is shown once, going into the coat. The scene ends on the woman with her rice in her
+  hands while Eli and Old Tian walk in behind the guard. About 81 s (limit 95).
+- `shrine.gd`, `shrine_paper.gd`: two small lights on a dark mountain, then the stone Buddha and one
+  oil lamp; the packet with nine red stitches, the receipt with the border seal, and its back. Eli
+  walks out into the evening past Vega, or past the lamp when he is alone. A small oval covers the
+  bare crown of Vega's hair in the one picture from behind (a fault of her model).
+  Fixed after the last look: a glance tied to "powder", which is no word of the line
+  ("powder-maker" is), and a torn right hand beside the receipt when he is alone.
+- `hall.gd`, `hall_writing.gd`: one blade of daylight down a dark hall; the clerk lays the realm's
+  offices down as name tablets; the stamp is heard on his face and seen as the mark it left; his
+  finger is on the army's pay while the doors close under the card of Act III.
+- Every picture through `tools/look.py`. Haze above about .002 out of doors turns far trees into
+  bright cut-outs: keep it under that, and give one shot more with its own `haze`.
+
+## 2027-01-02 — Act I directed on the new stage (`feat/stage-act1`)
+
+Staging, cameras, light, looks and hands for the big scenes of Act I; words, voice ids, cast and
+conditions are as they were. Every time in a shot with a line is tied to its words.
+
+- `no_tracks` (`game/sets/staged/no_tracks.gd`): early sun at the end of the field. The earth there is a
+  mesh of its own over the terrain, with Lan's prints, the hollow he made and the cart's rut. He kneels,
+  takes up earth, lets it run out while he says what it means, and shuts the empty hand for Grace.
+  Later: the fall is shown from the empty sky down to the hollow.
+- `end_ford_alive`, `end_ford_dead` (`end_ford.gd`; the order itself is `end_order.gd`, shared with the next
+  ones): Tian lays Kou's order against a seed sack, the drawn stitches over the sewn ones; at the end
+  he puts it away in the coat that was his son's. With Kou alive the broken jar lies there; with Kou
+  dead Lan comes home with her lantern.
+- `end_thunder_road` (`end_thunder_road.gd`): dawn at the gate. Zhou ties the food into a cloth, her hand
+  stays on the sleeve, Danny's board is seen when Lan names it, Eli bows, and the women stay in the
+  lantern's light as the two men go.
+- `end_thunder_spared/_dead/_fought/_paid/_left` and `end_thunder` (`end_thunder.gd`): one evening for all.
+  Fen's lantern comes across the yard, Lan holds the order up before the lantern of the house and it
+  glows through, and the lantern goes away again. In `_left` Tian rubs his twisted arm. Alone, Eli reads it himself.
+- The full `endings` suite first failed on all nine endings. Nine shots that open on
+  a hand or a paper had the face as their camera and the close view as a cut, which
+  the suite reads as a camera in a face: the close view is now the shot's own camera
+  and the face a cut after it. Two cameras stood too near to Eli (ford "ghost",
+  evening "dawn") and were moved aside.
+- From the hand close-ups: the order no longer jumps to the sack before the cut, and
+  Eli takes the bundle from the side, without a wrung wrist.
+- `tests/game_act1_ends.gd` is the same check on these nine scenes alone
+  (`veil-views --test act1_ends`).
+- Checked: every shot looked at on the bench; `hands` close-ups on no_tracks, the
+  ford (alive), the road and the evening (left). `act1_ends` 1 held, 0 did not.
+  Full suites on c839e07: `endings` 9 held, 0 did not; `glyphs` 5 held, 0 did not.
+
+## 2027-01-02 — Act V and the two suppers, staged (`feat/stage-act5`)
+
+Staging only: no word, voice id, `next`, `when`, `ends` or card changed.
+
+- **The radio scenes** (`last_carrier`, `five_seconds`, `end_weather_stay`): new light (`mood`), angles that
+  do not repeat, room on the side he looks to. `game/sets/last_call.gd` can show a truck's headlamps out in the
+  field (`lights` on a shot, 1 or larger) and keep him from blinking through a line (`open`).
+  `end_weather_home` was looked at and left as it is.
+- **The two suppers** (`four_places`, `end_supper`; `staged/supper.gd`, `staged/bowl.gd`): one script, the same four
+  stools and the same first picture. The first time he pushes the bowl away and it is brought back; the last time
+  he holds it out for more, and the one egg goes into it. Cold room, then warm room.
+- **The opening of the act** (`arrive_winter` and its three variants; `staged/winter.gd`): ice on the moat, the wall,
+  the copper storm in the east; an empty bowl that stays on the mooring post to the end.
+- **`court_falls`** (`staged/falls.gd`): the gate's own leaves are shut and barred; torches of the clans on the avenue.
+  Looked at in every shot; the last one got more light, so that the bar is seen falling.
+- Learned on the way: a height in `look` counts from the ground at that spot, and the camera comes forward to
+  whatever lies between; a `look` tens of metres off can land inside a hill and put the lens under the ground. Aim
+  at a point close by in the same direction. An arm reaches about half a metre from the stool; what is to be handed
+  over has to stand nearer, or the giver has to move up.
+- Wide sleeves hang into whatever is held; `Bowl.turn_back` in `staged/bowl.gd` turns them back from the wrist.
+- `endings` found six shots with Tang before Vega, `end_supper` over its 60 s and a close-up with the lens .56 m from
+  the egg (it measures at the start of a shot, so a cut at 0 counts, not `cam`); all were put right in the rows.
+  Final results: `endings` 9 held, 0 did not; `glyphs` 5 held (before the last camera changes, no words since). Pictures of every shot were looked at.
+- The headlamps of `five_seconds` are stood on the ground at each cut, not once at the start, and "I can see you."
+  looks at a near point: a far one inside a hill drew the lens in until they were out of the picture.
+
+## 2027-01-02 — Act III directed (`feat/stage-act3`)
+
+The nine big scenes of act III have the opening's stage. Words, voice ids, cast and order are as they
+were; every moment hangs on a word. Scripts in `game/sets/staged/`: `arrive_border`, `duel_begins`,
+`nine_letters` (all four `end_nine_letters_*`), `toll_gate` (all three `end_act_3*`), and two shared
+by them: `act3_ranks` (an army from a few posed meshes, standing or marching) and `act3_cart`.
+
+- `arrive_border`: one bowl. It is held out for grain, gets salt, falls, and stands empty behind Eli.
+  The salt runs out on the ground between the two men; fingers pierced the bowl when it was tipped in hand.
+  Eli picks it up with both hands.
+- `duel_begins`: at sunrise, as the quest says (7:00 to 10:00). Wu gives up his sword before the fight.
+  Hands checked at full size; his sword is 8 % longer than the others so that his hands reach it.
+- `end_nine_letters_*`: the army has its spears up at first; at the end only the spears stand there.
+  Roshan's chest holds bars of silver, some still in their paper band (heaped ovals read as eggs).
+- `end_act_3*`: the act's bowls again, emptied and paid for; the copper storm stands over the fort.
+  The storm has its own paint here (paler, no lightning); its bearing is 0 in this place, not 180.
+- Sound: no bed of their own. `lines/desert.ogg` is a spoken line of the opening, not a wind; the game's
+  own wind goes on under staged scenes. Game sounds have levels above 0, files of `lines/` below.
+- `veil-views --test endings glyphs`: glyphs held; endings found five cameras (a close-up under 80 cm,
+  Roshan too near the line to Eli). Those cameras moved; then endings held too (9 of 9).
+
+## 2027-01-02 — A stage for every big scene (`feat/stage`)
+
+The opening's means for any scene, in the place itself: `game/sets/stage.gd` (recorded voices or
+mouths by the words, moments tied to words, eyes, faces, hands, lights, close pictures, lens, breath
+in the cold, the place giving way to a voice). A scene asks for it with `stage`; its own script is in
+`game/sets/staged/`. `reunion` is the first one. How to direct one: `docs/STAGE.md`.
+`tests/stage_bench.gd` with `tools/look.py` keeps a game open that draws a scene in about 25 s
+instead of two minutes; `tools/scene.py` takes one scene out of its file and puts it back.
+Checked: every picture of `reunion` looked at; suites `endings` (9), `story` (49), `first_light` (649), `glyphs` (5): all held.
+
+## 2027-01-02 — Speakable scripts, Act Openings & Closes, and voice sheet (`feat/scene-script`)
+
+Brought the campaign's 12 big dramatic scenes, all four Act II–V openings, and all Act I–IV
+closes (plus their choice-dependent alternates) up to the opening's acting and voice standard.
+
+- **12 core dramatic scenes** (`no_tracks`, `four_places`, `reunion`, `court_falls`,
+  `end_thunder_road`, `end_act_2`, `end_supper`, `duel_begins`, `end_nine_letters_persuaded`,
+  `end_act_3`, `end_act_4_gate`, `end_act_4_pike`): tightened exposition into short, speakable
+  actor lines with zero em-dash pile-ups, split every multi-line shot to one speaker and one
+  line per shot, added brief silent reaction beats where earned, and assigned unique `beat`
+  and `voice` IDs (`tracks_`, `table_`, `reun_`, `falls_`, `road_`, `clerk_`, `sup_`, `duel_`,
+  `nine_`, `pass_`, `gate_`, `pike_`) plus explicit `time` fields so `cinema._length` works
+  without recordings. Kept `four_places` and `end_supper` nearly verbatim and left `storm`,
+  `found`, `wake`, `last_carrier`, `five_seconds`, `end_weather_home`, `end_weather_stay`
+  untouched.
+- **Act Openings (60–90 s, 8–14 shots, live conflict in front of Eli):** expanded `city`
+  (Act II, `city_`), `arrive_border` (Act III, `bord_`), and `arrive_capital` (Act IV, `cap_`),
+  and added `arrive_winter` (`wint_`, Act V at Lingzhou's ferry landing) with three fallback
+  variants (`arrive_winter_vega`, `arrive_winter_pike`, `arrive_winter_alone`) wired in
+  `places/travel.gd` to play once on returning to Lingzhou during `cold_tea` (never on saves
+  already past it). Added `arrive_winter` to `game/story/episodes.json` Episode 6. Raised the
+  duration cap in `tests/game_endings.gd` from 60 s to 95 s for `arrive_*` openings only.
+- **Act Closes & alternates:** updated `end_ford_alive` (usual Act I close) and all 7 Act I
+  alternates (`yard_`), `end_only_door_beds` / `end_only_door_receipt` (`beds_`) and
+  `end_act_2_shot`, Act III alternates (`end_nine_letters_beaten/arrested/dead`,
+  `end_act_3_broken/alone`), and `end_act_4` (`ink_`) plus `end_act_4_wen/alone` and
+  `end_act_4_alone_sail`, reusing exact `voice` IDs wherever lines match verbatim.
+- **Voice sheet:** wrote `docs/SCENES_VOICE_SHEET.md` in the format of `OPENING_VOICE_SHEET.md`
+  with full Cast Guide (returning + new cast) and 209 unique new lines (140 usual route,
+  69 alternate versions) with acting directions.
+- **Verified:** `python3 tools/check_episodes.py` OK (6/6); Godot suites
+  (`GODOT=~/.local/bin/veil-godot`): `story` 49/0, `endings` 9/0 (207 scenes), `glyphs` 5/0,
+  `cards` 47/0.
+
 ## 2027-01-01 — The o of "Ghost" is a rifle scope (`feat/scope-title`)
 
 Asked for by the owner: the sniper should show in the name itself.

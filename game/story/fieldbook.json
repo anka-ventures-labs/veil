@@ -215,7 +215,7 @@
     "group": "Field",
     "mission": "the_threshold",
     "where": "From behind • When the guard turns",
-    "lead": "Sneaking behind an unaware guard lets you knock him out or kill him silently without raising the street.",
+    "lead": "Sneaking behind an unaware guard lets you knock him out or kill him silently without raising the alarm.",
     "lines": [
       "Approach from behind with {crouch} and press {takedown} to grab him silently.",
       "Once you hold him, press {fire} to knock him out, {kill} for a silent lethal knife kill, {use} to interrogate or stuff him into cover, or {jump} to let go.",
@@ -408,7 +408,7 @@
     "group": "Fighting",
     "mission": "open_hand",
     "where": "Wei • The red attack",
-    "lead": "The warning belongs to the attacker who has committed. Look for the cue near Tang.",
+    "lead": "The red warning shows when an attacker is committed to a heavy blow. Look for the cue near Tang.",
     "lines": [
       "Wait until the red cue names {jump}. Press it while steering sideways to slip past the blow.",
       "Keep your eyes on the group. Move toward the next opening and press {fire} to resume the chain.",
@@ -426,7 +426,7 @@
     "group": "Fighting",
     "mission": "open_hand",
     "where": "Wei • Throw across the yard",
-    "lead": "Grabbing and throwing are two moments. Wait for Tang to have the sleeve before choosing the direction.",
+    "lead": "Grabbing and throwing are two separate steps. Wait until Tang has a grip before you pick the direction.",
     "lines": [
       "Hold {takedown} at arm’s length. A short strike first helps against resistance. Wait for the aiming arrow.",
       "Keep holding. Steer with {forward} {left} {back} {right}. Green means another fighter is in the path.",
@@ -875,7 +875,7 @@
     "group": "Training",
     "mission": "still_water",
     "where": "Master Hong • Bell Temple",
-    "lead": "The exercise is active. The benefit stays with Tang automatically, even in combat.",
+    "lead": "The bonus stays on Tang automatically, even in combat.",
     "lines": [
       "Ask Hong for qigong. Choose Long Breath for stamina, Full Lake for health or Iron Shirt for protection.",
       "Hold {use} as the ring fills. Release when it turns green. Follow the ring through four breaths.",
@@ -1049,7 +1049,7 @@
       "Search the saddle blanket beside the well. Look for a chestnut with four white feet.",
       "Press {use} when you see Thistle’s name. Ride east into the town stable yard. Dismount and talk to Gan."
     ],
-    "tip": "The red wax under the saddle connects a hungry rider to an officer who can give orders.",
+    "tip": "The pass hidden under the saddle proves an officer in Last Well is behind the robberies.",
     "tags": "horse peaceful food choice rations trade Thistle"
   },
   {

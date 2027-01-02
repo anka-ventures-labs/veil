@@ -25,6 +25,8 @@ extends Node3D
 ## `next` are the scenes or pages that follow it, each if it holds itself.
 ## `only`: whatever tells this scene, it is left out unless this holds.
 ## `hour` lends the scene another time of day. `quiet` leaves out the murmur.
+## `stage` names the script in game/sets/staged/ that directs it: recorded voices,
+## lips, hands, light and whatever else game/sets/stage.gd says a shot can have.
 ## `mood` is how it is photographed: the name of a row in game/sets/film.gd, or
 ## {of: name} with what is different. Without one the picture is as the eye has it.
 
@@ -34,6 +36,7 @@ const HIGH := 3000.0
 const Rig := preload("res://people/v25/light.gd")
 const Mime := preload("res://game/sets/mime.gd")
 const Cutaways := preload("res://game/sets/cutaways.gd")
+const Stage := preload("res://game/sets/stage.gd")
 
 var game: Node3D
 var id := ""
@@ -73,6 +76,8 @@ var _call: Node3D
 var _prologue: Node3D
 ## Mouths by the words alone, for the squad where nobody is recorded.
 var _mime: Node
+## Who directs a scene that has a `stage`.
+var _stage: Node3D
 var _film: Node3D
 var _hour := -1.0
 var _hidden_world: Node3D
@@ -133,7 +138,15 @@ func _chain(name_: String) -> Array[String]:
 
 ## Whether a scene still makes sense, now that its turn has come.
 func fits(name_: String) -> bool:
-	return not book.has(name_) or game.story.holds(book[name_].get("only", []))
+	return not book.has(name_) or game.story.holds(book[name_].get("only", [])) and not _robbed(name_)
+
+
+## A directed scene is a talk between certain people. Without one of them it is not
+## shown at all: what it leads to happens all the same.
+func _robbed(name_: String) -> bool:
+	if not book[name_].has("stage") or _all_there(book[name_]): return false
+	game.story.apply(book[name_].get("then", []))
+	return true
 
 
 func _all_there(row: Dictionary) -> bool:
@@ -146,9 +159,15 @@ func _all_there(row: Dictionary) -> bool:
 
 func play(name_: String) -> void:
 	id = name_
+	# Its script and its cameras count on everybody in it. fits() sees to that; should one be gone all the same,
+	# there is nothing to watch and the story goes on.
+	if book[id].has("stage") and not _all_there(book[id]):
+		finish()
+		return
 	game.beacon.hide()
 	game.scenes.hush()
 	game.traces.refresh(id)
+	if book[id].has("stage"): book[id] = Stage.resolve(book[id], game.story)
 	var row: Dictionary = book[id]
 	if row.has("visit"): game.regard.visits.prepare(row)
 	var place: Dictionary = game.world.place(row.place) if row.get("place", "") != "" else {}
@@ -176,6 +195,9 @@ func play(name_: String) -> void:
 		_call = preload("res://game/sets/last_call.gd").new()
 		add_child(_call)
 		_call.setup(self)
+	elif row.has("stage"):
+		_stage = (Stage if row.stage is bool else load("res://game/sets/staged/%s.gd" % row.stage)).new()
+		add_child(_stage)
 	elif Mime.fits(row):
 		_mime = Mime.new()
 		add_child(_mime)
@@ -185,6 +207,8 @@ func play(name_: String) -> void:
 		add_child(_film)
 		_film.setup(self, row.mood, _prologue == null)
 		if _prologue and _prologue._lens: _film.grade(_prologue._lens)
+	if _stage: _stage.setup(self)
+	_key.shadow_enabled = _stage != null and _stage._rich()
 	_by_night()
 	game.player.person.visible = false
 	game.player.scoped = false
@@ -307,6 +331,7 @@ func _next_shot() -> void:
 	if _prologue: _prologue.cut(s)
 	if _call: _call.cut(s)
 	if _mime: _mime.cut(s)
+	if _stage: _stage.cut(s)
 	if _film: _film.cut()
 	_line = -1
 	_line_left = float(s.get("lead",.35)) if s.has("says") else 0.0
@@ -419,6 +444,7 @@ func _physics_process(dt: float) -> void:
 	var slip := 0.0
 	if _prologue: slip = _prologue.speech.step(dt)
 	elif _call: slip = _call.speech.step(dt)
+	elif _stage: slip = _stage.speech.step(dt)
 	elif _mime: _mime.speech.step(dt)
 	_time += slip
 	for tag: String in _cast: _walk(_cast[tag], dt)
@@ -427,12 +453,16 @@ func _physics_process(dt: float) -> void:
 	_marks(s, "fall", func(row: Array) -> void: _cast[row[1]].person.fall(_cast[row[1]].node.global_basis.z), true)
 	_marks(s, "cue", func(row: Array) -> void: game.cues.play(row[1]), false)
 	_speak(s, dt + slip)
-	if s.get("sentences", false) and _prologue and _line >= 0 and _line < s.says.size(): words = _prologue.speech.sentence(s.says[_line][1])
+	var voice: Node = _prologue if _prologue else _stage
+	if s.get("sentences", false) and voice and _line >= 0 and _line < s.says.size(): words = voice.speech.sentence(s.says[_line][1])
 	if _call: _call.beat(dt)
 	if _set: _set.show_shot(s.get("set", {}), clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0), dt)
 	if _prologue:
 		_marks(s,"sound",func(row:Array)->void:_prologue.effect(row),false)
 		_prologue.beat(dt)
+	if _stage:
+		_marks(s, "sound", func(row: Array) -> void: _stage.effect(row), false)
+		_stage.step(dt)
 	_sure = maxf(0.0, _sure - dt)
 	_aim(clampf(_time / maxf(_length(s), 0.1), 0.0, 1.0))
 	if Engine.get_physics_frames() % 15 == 0: _sharpen()
@@ -459,7 +489,7 @@ static func reading(text: String) -> float:
 
 ## How long the shot will be with all that is said in it.
 func _length(s: Dictionary) -> float:
-	if s.has("voice"): return float(s.time)
+	if s.has("voice") and s.has("time"): return float(s.time)
 	var said := 0.5
 	for l: Array in s.get("says", []): said += reading(l[1])
 	return maxf(float(s.get("time", 0.0)), said if s.has("says") else 0.0)
@@ -476,6 +506,12 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if not s.has("says") or _line >= s.says.size(): return
 	_line_left -= dt
 	if _line_left > 0.0: return
+	if _stage and _line >= 0:
+		_stage.hush(s.says[_line][0])
+		words = ""
+		speaker = ""
+		_line = s.says.size()
+		return
 	if _line >= 0 and _cast.has(s.says[_line][0]) and not s.get("still", false) and not book[id].get("still", false): _cast[s.says[_line][0]].person.pose("idle")
 	_line += 1
 	if _line >= s.says.size():
@@ -491,6 +527,9 @@ func _speak(s: Dictionary, dt: float) -> void:
 	if _call and s.has("voice"): _line_left=_call.say(tag,s.voice)
 	var c: Dictionary = _cast[tag]
 	speaker = c.name
+	if _stage:
+		_line_left = _stage.say(tag, s.voice)
+		return
 	if _call: return
 	var still: bool = s.get("still", false) or book[id].get("still", false)
 	if _prologue: return
@@ -529,6 +568,7 @@ func _point(what: Variant) -> Vector3:
 	if what is Array and book[id].has("level_with"):
 		var anchor: Node3D = _cast[book[id].level_with].node
 		return anchor.global_position + _frame.basis * Vector3(what[0], what[1], what[2])
+	if what is String and _stage and _cast.has(what): return _stage.eyes(what)
 	if what is String: return _face(_cast[what]) if _cast.has(what) else _frame.origin + Vector3(0, 1.5, 0)
 	return _on_ground([what[0], what[2]]) + Vector3(0, what[1], 0)
 
@@ -540,14 +580,20 @@ func _aim(k: float) -> void:
 	var part := Cutaways.at(id, shot, _time, _length(shot))
 	var cam: Dictionary = part.cam
 	if cam.is_empty(): return
-	if _prologue or shot.has("insert"): k = part.k
-	var ease_ := k * k * (3.0 - 2.0 * k)
-	var on: Vector3 = _prologue.thing(cam.on) if cam.has("on") else Vector3.ZERO
+	if _prologue or _stage or shot.has("insert"): k = part.k
+	var ease_ := k * k * (3.0 - 2.0 * k) if _stage == null else Stage.pace(cam, k, _time)
+	var from_thing: Node = _prologue if _prologue else _stage
+	var on: Vector3 = from_thing.thing(cam.on) if cam.has("on") else Vector3.ZERO
 	var spot := func(p: Variant) -> Vector3:
-		if p is String and p.begins_with("@"): return _prologue.thing(p.substr(1))
-		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") else _point(p)
+		if p is String and p.begins_with("@"): return from_thing.thing(p.substr(1))
+		return on + _frame.basis * Vector3(p[0], p[1], p[2]) if cam.has("on") and not p is String else _point(p)
 	var from: Vector3 = spot.call(cam.from)
-	if cam.has("to"): from = from.lerp(spot.call(cam.to), ease_)
+	if cam.has("to"):
+		var far_end: Vector3 = spot.call(cam.to)
+		if cam.has("by"):
+			var bend: Vector3 = spot.call(cam.by)
+			from = from.lerp(bend, ease_).lerp(bend.lerp(far_end, ease_), ease_)
+		else: from = from.lerp(far_end, ease_)
 	_look = spot.call(cam.look)
 	if cam.has("then"): _look = _look.lerp(spot.call(cam.then), ease_)
 	if _prologue and _prologue.car and _prologue.car.visible and from.distance_to(_frame.origin)<2.43 and not shot.beat in ["gate","watcher"]:
@@ -577,17 +623,29 @@ func _aim(k: float) -> void:
 	# A hand holds it: it is never quite still.
 	var t := _time + _shot * 3.0
 	var drift := float(book[id].get("drift",.012)) if not _prologue else minf(.009,.005*from.distance_to(_look))
+	if _stage: drift = minf(.012, .004 * from.distance_to(_look) + .002) * float(cam.get("sway", 1.0))
 	_camera.global_position = from + Vector3(sin(t * 0.9), sin(t * 1.3 + 1.0), sin(t * 0.7 + 2.0)) * drift
 	if _prologue: _camera.global_position+=_prologue.tremor()
 	_camera.look_at(_look, Vector3.UP)
+	if cam.has("aside"):
+		# Out of the middle of the picture: so many metres to its right, and up.
+		_camera.look_at(_look - _camera.global_basis.x * float(cam.aside[0]) - _camera.global_basis.y * float(cam.aside[1]), Vector3.UP)
+	if cam.has("roll"): _camera.rotate_object_local(Vector3.BACK, deg_to_rad(lerpf(float(cam.roll), float(cam.get("roll_to", cam.roll)), ease_)))
 	# Reaches the faces and no farther, less by day.
 	var far := _camera.global_position.distance_to(_look)
 	_lamp.omni_range = clampf(far * 1.8, 2.0, 7.0)
-	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(book[id].shots[_shot].get("lamp", 1.0))
-	_light_cast(float(book[id].shots[_shot].get("lamp", 1.0)))
+	_lamp.light_energy = lerpf(0.35, 0.5, game.world.night) * clampf(far * 0.6, 0.5, 2.0) * float(shot.get("lamp", .35 if _stage else 1.0))
+	# A directed scene has its light from the side: what comes from the lens flattens it.
+	_light_cast(1.0 if _stage else float(shot.get("lamp", 1.0)))
 	_camera.fov = lerpf(float(cam.get("fov", 40.0)), float(cam.get("fov_to", cam.get("fov", 40.0))), ease_)
 	if _prologue: _prologue.lens(far)
-	if _film: _film.look(_look, get_physics_process_delta_time())
+	if _film:
+		var sharp := _look
+		if _stage:
+			if cam.has("focus"): sharp = spot.call(cam.focus)
+			if cam.has("focus_to"): sharp = sharp.lerp(spot.call(cam.focus_to), ease_)
+			_film.iris = float(cam.get("iris", 1.0))
+		_film.look(sharp, get_physics_process_delta_time())
 
 
 ## Leaves the whole scene, if it is asked for twice. One key pressed by
@@ -625,6 +683,10 @@ func abort() -> void:
 		_mime.close()
 		_mime.queue_free()
 		_mime = null
+	if _stage:
+		_stage.close()
+		_stage.queue_free()
+		_stage = null
 	if _film:
 		_film.close()
 		_film.queue_free()

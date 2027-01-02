@@ -49,7 +49,7 @@ const VIEWS := {
 ## What the camera shows at `t` seconds of a shot that is `long`: the camera,
 ## how far along its way it is (0..1), and the name of the cut, if it is one.
 static func at(id: String, shot: Dictionary, t: float, long: float) -> Dictionary:
-	var own: Dictionary = VIEWS.get(id, {}).get(shot.get("beat", ""), {})
+	var own: Dictionary = _own(id, shot)
 	for c: Array in own.get("cuts", []):
 		var w := _when(shot, c, long)
 		if t >= w.x and (t < w.y or w.y >= long - .005):
@@ -66,12 +66,20 @@ static func at(id: String, shot: Dictionary, t: float, long: float) -> Dictionar
 
 ## From when until when a close view is on the screen, in seconds of the shot.
 static func span(id: String, shot: Dictionary, name_: String, long: float) -> Vector2:
-	for c: Array in VIEWS.get(id, {}).get(shot.get("beat", ""), {}).get("cuts", []):
+	for c: Array in _own(id, shot).get("cuts", []):
 		if c[0] == name_: return _when(shot, c, long)
 	return Vector2.ZERO
 
 
+## A scene that has a `stage` keeps its close pictures in the shot itself, as
+## `cuts`, and in seconds.
+static func _own(id: String, shot: Dictionary) -> Dictionary:
+	return shot if shot.has("cuts") else VIEWS.get(id, {}).get(shot.get("beat", ""), {})
+
+
 static func _when(shot: Dictionary, c: Array, long: float) -> Vector2:
+	# One that ends just before the shot does goes on to its end: no glimpse of the first camera.
+	if shot.has("cuts"): return Vector2(c[1], c[2] if long - float(c[2]) > .5 else long)
 	var set_: Array = shot.get("views", {}).get(c[0], [])
 	return Vector2(set_[0], set_[1]) if set_ else Vector2(c[1], c[2]) * long
 
@@ -82,7 +90,7 @@ static func parts(id: String, shot: Dictionary, long: float) -> Array:
 	if shot.has("insert"):
 		edges.append(float(shot.insert.at))
 		edges.append(minf(shot.insert.get("to", long), long))
-	for c: Array in VIEWS.get(id, {}).get(shot.get("beat", ""), {}).get("cuts", []): edges.append_array([_when(shot, c, long).x, _when(shot, c, long).y])
+	for c: Array in _own(id, shot).get("cuts", []): edges.append_array([_when(shot, c, long).x, _when(shot, c, long).y])
 	edges.sort()
 	var out := []
 	for i in edges.size() - 1:
