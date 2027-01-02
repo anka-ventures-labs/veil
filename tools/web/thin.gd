@@ -8,6 +8,7 @@ extends SceneTree
 
 const DIR := "res://art/city/"
 const PhoneMesh := preload("res://people/phone_mesh.gd")
+const THIN_VERSION := 2
 
 
 func _init() -> void:
@@ -15,6 +16,7 @@ func _init() -> void:
 	PortableCompressedTexture2D.set_keep_all_compressed_buffers(true)
 	var before := 0
 	var after := 0
+	var roof_verts := 0
 	for file: String in DirAccess.get_files_at(DIR):
 		if not file.ends_with(".glb"): continue
 		var facts := ConfigFile.new()
@@ -24,7 +26,10 @@ func _init() -> void:
 		for it: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false) + ([root] if root is MeshInstance3D else []):
 			var was := it.mesh as ArrayMesh
 			before += _weight(was)
-			if not _is_thin(was) or _has_gone_levels(was): it.mesh = _thin(was)
+			if not _is_thin(was) or _has_gone_levels(was):
+				var res := _thin(was, file)
+				it.mesh = res.mesh
+				roof_verts += int(res.painted)
 			after += _weight(it.mesh)
 		var packed := PackedScene.new()
 		if packed.pack(root) != OK or ResourceSaver.save(packed, path, ResourceSaver.FLAG_COMPRESS) != OK:
@@ -32,7 +37,7 @@ func _init() -> void:
 			quit(1)
 			return
 		root.free()
-	print("thin.gd: buildings %d MB, now %d MB" % [before >> 20, after >> 20])
+	print("thin.gd: buildings %d MB, now %d MB (painted %d roof-backing verts)" % [before >> 20, after >> 20, roof_verts])
 	_thin_phone_meshes()
 	quit()
 
@@ -175,12 +180,91 @@ func _seen(points: PackedVector3Array, index: PackedInt32Array, box: AABB) -> Pa
 
 ## A copy that was kept from the last build.
 func _is_thin(mesh: ArrayMesh) -> bool:
-	return mesh.shadow_mesh == null and range(mesh.get_surface_count()).all(func(s: int) -> bool: return mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES != 0)
+	return int(mesh.get_meta("thin_v", 0)) >= THIN_VERSION and mesh.shadow_mesh == null and range(mesh.get_surface_count()).all(func(s: int) -> bool: return mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES != 0)
 
 
-func _thin(was: ArrayMesh) -> ArrayMesh:
+## Repaints the upward-facing PLANKS light-blocker sheet 3 cm under roof tiles
+## with the covering tile's UV2 material slice and sunlit vertex colour.
+## Invisible at LOD 0 (buried under tiles); keeps roofs tile-coloured at coarse
+## LODs when the curved tiles simplify away, at zero extra triangles.
+func _paint_roof_backing(arrays: Array) -> int:
+	if arrays[Mesh.ARRAY_VERTEX] == null or arrays[Mesh.ARRAY_NORMAL] == null or arrays[Mesh.ARRAY_TEX_UV2] == null or arrays[Mesh.ARRAY_COLOR] == null or arrays[Mesh.ARRAY_INDEX] == null:
+		return 0
+	var pts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uv2: PackedVector2Array = (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).duplicate()
+	var col: PackedColorArray = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var idx0: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if uv2.is_empty() or col.is_empty() or idx0.is_empty(): return 0
+	var has_planks := false
+	var has_tiles := false
+	for v in pts.size():
+		var sl := roundi(uv2[v].x)
+		if sl == 5 and nrm[v].y > 0.5: has_planks = true
+		elif sl == 6 or (sl == 1 and uv2[v].y >= 0.45): has_tiles = true
+		if has_planks and has_tiles: break
+	if not (has_planks and has_tiles): return 0
+	var faces := PackedVector3Array()
+	faces.resize(idx0.size())
+	for i in idx0.size(): faces[i] = pts[idx0[i]]
+	var shape := TriangleMesh.new()
+	shape.create_from_faces(faces)
+	var painted := PackedByteArray()
+	painted.resize(pts.size())
+	var count := 0
+	for v in pts.size():
+		if roundi(uv2[v].x) != 5 or nrm[v].y < 0.5: continue
+		var hit: Dictionary = shape.intersect_ray(pts[v] + Vector3.UP * 0.005, Vector3.UP)
+		if hit.is_empty():
+			hit = shape.intersect_ray(pts[v] + nrm[v] * 0.005, nrm[v])
+		if hit.is_empty(): continue
+		var hp: Vector3 = hit.position
+		var d: float = hp.distance_to(pts[v])
+		if d < 0.008 or d > 0.22: continue
+		var tv := idx0[int(hit.face_index) * 3]
+		var tsl := roundi(uv2[tv].x)
+		if not (tsl == 6 or (tsl == 1 and uv2[tv].y >= 0.45)): continue
+		uv2[v] = uv2[tv]
+		col[v] = col[tv]
+		painted[v] = 1
+		count += 1
+	if count == 0: return 0
+	for _pass in 8:
+		var added := 0
+		for k in range(0, idx0.size(), 3):
+			var a := idx0[k]
+			var b := idx0[k + 1]
+			var c := idx0[k + 2]
+			var src := a if painted[a] else (b if painted[b] else (c if painted[c] else -1))
+			if src < 0: continue
+			for u: int in [a, b, c]:
+				if painted[u] == 0 and roundi(uv2[u].x) == 5 and nrm[u].y >= 0.5:
+					uv2[u] = uv2[src]
+					col[u] = col[src]
+					painted[u] = 1
+					added += 1
+					count += 1
+		if added == 0: break
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_COLOR] = col
+	return count
+
+
+## Thin market stall poles cover too little area for a side-ray percentage check
+## to catch, so cap coarse LODs where their corner awning poles collapse.
+func _max_edge(file: String) -> float:
+	match file:
+		"stall_a.glb": return 0.08
+		"stall_b.glb": return 0.10
+		"stall_c.glb": return 0.0
+	return INF
+
+
+func _thin(was: ArrayMesh, file: String = "") -> Dictionary:
 	var made := ArrayMesh.new()
 	made.resource_name = was.resource_name
+	var painted := 0
+	var max_edge := _max_edge(file)
 	for s in was.get_surface_count():
 		var arrays := was.surface_get_arrays(s)
 		var flags := was.surface_get_format(s) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
@@ -190,18 +274,22 @@ func _thin(was: ArrayMesh) -> ArrayMesh:
 		var mat := was.surface_get_material(s)
 		var sname := was.surface_get_name(s)
 		var is_paper := sname == "paper" or (mat != null and mat.resource_name.begins_with("paper"))
+		if not is_paper and sname != "solid":
+			painted += _paint_roof_backing(arrays)
 		if not is_paper:
 			var facts := RenderingServer.mesh_get_surface(was.get_rid(), s)
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var gone := _gone_levels(facts, points, arrays[Mesh.ARRAY_INDEX], sname)
 			for level: Dictionary in facts.get("lods", []):
 				if gone.has(level.edge_length): continue
+				if sname != "solid" and float(level.edge_length) >= max_edge: continue
 				lods[level.edge_length] = _numbers(level.index_data, facts.vertex_count)
 		made.add_surface_from_arrays(was.surface_get_primitive_type(s), arrays, [], lods, flags)
 		made.surface_set_name(s, was.surface_get_name(s))
 		made.surface_set_material(s, was.surface_get_material(s))
 	if made.get_aabb().size.distance_to(was.get_aabb().size) > 0.01: push_error("A shape changed its size: " + was.resource_name)
-	return made
+	made.set_meta("thin_v", THIN_VERSION)
+	return {"mesh": made, "painted": painted}
 
 
 ## Up to 65,536 points the engine keeps the numbers in two bytes.
