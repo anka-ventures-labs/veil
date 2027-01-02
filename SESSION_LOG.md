@@ -1,5 +1,22 @@
 # Session log
 
+## 2027-01-02: Plain words, in the cutscenes and in the rest of the written game
+
+The owner: too many lines try to sound cryptic and clever. What was done:
+
+- **Cutscenes**: 42 lines and their 10 variants are said plainly now (`docs/PLAIN_LINES.md`, approved by the
+  owner) and recorded again. Cuts, looks and hands that went by a word go by one of the new words.
+- **Voices**, chosen by the owner (B of every pair): General Wu Orus, Roshan Despina, Wen Achernar, Yan Leda,
+  the palace clerk Sadaltager, Captain Lu Achird. Three small parts had those voices and got others: the camp
+  captain Alnilam, the cart driver Umbriel, the harbour clerk Rasalgethi. 73 recordings are new; each was heard
+  again by a speech recogniser and compared with its words.
+- **Everything else that is read**: 340 lines in talks, missions, papers, calls, endings, tales and the scenes
+  without voices. Neon read all of it (about 5,000 texts) and rewrote these; the coordinator checked them.
+  Same facts, same clues, names as they were. The storm is "the storm" and no longer a copper wind, a hand is
+  handwriting, a powder-maker is a foreigner who makes gunpowder, nobody is "shipped".
+- Left alone: the opening, and the scene with Captain Kou and the second bill, on the owner's word.
+- `tools/install_opening_voices.py --words` was run for the squad's lines without recordings.
+
 ## 2027-01-02: Hands and sleeves that did not bear a close look, seen from elsewhere
 
 Found while watching the finished films picture by picture:

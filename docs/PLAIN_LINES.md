@@ -1,10 +1,14 @@
 # Cutscene lines in plainer words
 
-Proposed on 2027-01-02, waiting for the owner. Nothing here is recorded yet.
+Proposed and approved by the owner on 2027-01-02. All of them are in the game and recorded.
+The scene with Captain Kou and the second bill (`second_bill`) stays as it was, on the owner's word.
+
+The same clean-up was made afterwards in the written texts without voices (talks, missions, papers,
+calls, endings): 340 lines, written by Neon, see the session log of the same day.
 
 ## Act I
 
-| Who | Now | Plain |
+| Who | Before | Plain |
 |---|---|---|
 | Tian | If Kou’s men come back up the lane before you leave, stay inside. They don’t need to know there’s a fourth bowl. | If Kou’s men come back up the lane before you leave, stay inside. They don’t need to know you’re here. |
 | Eli | That’s the plan. Not my fight, not my century. I raise my team on the ridge and get out of your way. | That’s the plan. This isn’t my fight. I’ll call my team from the ridge and get out of your way. |
@@ -14,7 +18,7 @@ Proposed on 2027-01-02, waiting for the owner. Nothing here is recorded yet.
 
 ## Act II
 
-| Who | Now | Plain |
+| Who | Before | Plain |
 |---|---|---|
 | Guard | Magistrate Shen raised the gate cut at dawn. Pay twice, or dump your rice in the ditch. | Magistrate Shen raised the gate tax this morning. Pay again, or leave your rice in the ditch. |
 | Guard | What’s a nephew that size cost you for a day? | He must cost you a fortune to feed. |
@@ -29,7 +33,7 @@ Proposed on 2027-01-02, waiting for the owner. Nothing here is recorded yet.
 
 ## Act III
 
-| Who | Now | Plain |
+| Who | Before | Plain |
 |---|---|---|
 | Soldier | Six months without pay, one bowl a day. Tell Lingzhou General Wu’s coming to collect in person. | Six months without pay, one bowl a day. Tell Lingzhou we’re coming to get what we’re owed. |
 | Driver / Captain Lu | That high wall is Wu’s fort. Two thousand starving men up there, sharpening spears for their own families’ city. | That’s Wu’s fort up there. Two thousand starving men, sharpening their spears for the day they have to attack their own hometown. |
@@ -46,7 +50,7 @@ Proposed on 2027-01-02, waiting for the owner. Nothing here is recorded yet.
 
 ## Act IV
 
-| Who | Now | Plain |
+| Who | Before | Plain |
 |---|---|---|
 | Driver / Captain Lu | Welcome to Yunjing. Nobody steals your purse here. They write your name down, and by morning you’re gone. | Welcome to Yunjing. Be careful with your name here. If it ends up in Cao’s book, you disappear. |
 | Driver / Captain Lu | Then don’t let a clerk put you in a book. One slip in this city and your friend never sees daylight again. | Then don’t let anyone write your name down. If Cao finds out you’re here, he’ll kill your friend. |
@@ -62,7 +66,7 @@ Proposed on 2027-01-02, waiting for the owner. Nothing here is recorded yet.
 
 ## Act V
 
-| Who | Now | Plain |
+| Who | Before | Plain |
 |---|---|---|
 | Vega | We walked past his gate all winter. While the clans doubled the price of rice. | He was right here in Lingzhou all winter, and we never knew. Meanwhile the clans doubled the price of rice. |
 | Pike | And that copper wind’s coming back toward Cloud Mountain. One window home, Eli. | And the storm that brought us here is coming back to Cloud Mountain. It may be our only chance to get home, Eli. |

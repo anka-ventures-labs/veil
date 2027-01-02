@@ -13,7 +13,7 @@
 {"when":["fate lin taken"],"lines":["The new clerks at the archive write down every name they hear."]},
 {"when":["fate zhao persuaded"],"lines":["They opened the grain store. Bring a sack!"]},
 {"when":["fate zhao dead"],"lines":["Whose flag is that over the gate?","Spend those coins while people still take them."]},
-{"when":["legend 3"],"lines":["Something moved on the roof. Get inside.","The Ghost paid the exchange a visit. Try the scales now.","Half of Great Zhao knows the Ghost by now—and still nobody knows his name."]},
+{"when":["legend 3"],"lines":["Something moved on the roof. Get inside.","The Ghost paid the exchange a visit. Try the scales now.","Half of Great Zhao's heard of the Ghost by now, and still nobody knows his name."]},
 {"when":["legend 2"],"lines":["Nine feet tall, my cousin swears it.","I left the Ghost an egg at the shrine.","They've drawn horns on his poster.","My boy wants to be the Ghost. I told him to finish his rice first."]},
 {"when":["legend 1"],"lines":["A crack out of nowhere, right over Stone Ford. Not an arrow in sight.","Heard the crack all the way across the river.","They say a ghost watches the road from Cloud Mountain."]},
 {"when":["trust here 2"],"lines":["The guards can ask all day. I was looking the other way.","Two guards around that corner. Take the next street."]},
