@@ -161,8 +161,9 @@ static func _pick_lod(lods: Array, vertex_count: int, target_tris: int) -> Packe
 ## - Keeps hands/body surface (Body0) at 100% original geometry at LOD 0 so close-up
 ##   hands and fingers stay untouched, with calibrated LODs for gameplay distance.
 ## - Simplifies over-tessellated sub-parts (14k-tri irises, 11k-tri ears, 14k-tri
-##   teeth/tongue, 50k-tri Head0 -> ~22k close-up + ~10k duel + ~5k far) and compacts
-##   the vertex buffer to cut GLES transform-feedback skinning/blend-shape passes.
+##   teeth/tongue) and adds calibrated LODs to Head0 (100% original at close-up
+##   LOD 0, ~10k at gameplay distance, ~4.5k far), compacting simplified surfaces
+##   to cut GLES transform-feedback skinning/blend-shape passes.
 static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 	if source == null or source.get_meta("phone_lods", false):
 		return source
@@ -188,13 +189,13 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 	for k in bsc:
 		out.add_blend_shape(source.get_blend_shape_name(k))
 
-	for s in source.get_surface_count():
-		var prim := source.surface_get_primitive_type(s)
-		var a := source.surface_get_arrays(s)
-		var bs: Array[Array] = source.surface_get_blend_shape_arrays(s) if bsc > 0 else ([] as Array[Array])
+	for s in with_lods.get_surface_count():
+		var prim := with_lods.surface_get_primitive_type(s)
+		var a := with_lods.surface_get_arrays(s)
+		var bs: Array[Array] = with_lods.surface_get_blend_shape_arrays(s) if bsc > 0 else ([] as Array[Array])
 		var idx: Variant = a[Mesh.ARRAY_INDEX]
-		var mat := source.surface_get_material(s)
-		var sname := source.surface_get_name(s)
+		var mat := with_lods.surface_get_material(s)
+		var sname := with_lods.surface_get_name(s)
 		if prim != Mesh.PRIMITIVE_TRIANGLES or idx == null:
 			out.add_surface_from_arrays(prim, a, bs)
 			var os := out.get_surface_count() - 1
@@ -216,11 +217,9 @@ static func performer(source: ArrayMesh, is_face: bool) -> ArrayMesh:
 
 		if not raw_lods.is_empty() and orig_tris > 600:
 			if is_face and s == 0:
-				# Head0 (~50k tris): compact to ~22k base (2.2x denser than standard heads),
-				# step down to ~10k at gameplay distance (d>=2m) and ~5k farther out.
-				var b_pick := _pick_lod(raw_lods, vc, maxi(18000, int(orig_tris * 0.42)))
-				if not b_pick.is_empty() and b_pick.size() < orig_idx.size():
-					base_idx = b_pick
+				# Head0 (~50k tris): keep 100% original at close-up LOD0 so cutscene faces
+				# are identical to desktop, stepping down to ~10k at gameplay distance (d>=2m)
+				# and ~4.5k farther out.
 				var l1 := _pick_lod(raw_lods, vc, maxi(8500, int(orig_tris * 0.18)))
 				var l2 := _pick_lod(raw_lods, vc, maxi(4500, int(orig_tris * 0.09)))
 				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.055] = l1
@@ -329,7 +328,7 @@ static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 							uvs.append(Vector2(suv[oi].x * width_mult, suv[oi].y))
 							uv2s.append(suv2[oi])
 							cols.append(scol[oi])
-					var in_l1 := (kept_strand % 2 == 0)
+					var in_l1 := (kept_strand % 3 != 2)
 					var in_l2 := (kept_strand % 4 == 0)
 					for k in picks.size() - 1:
 						var a0 := base_v + k * 2
@@ -352,8 +351,8 @@ static func thin_groom(source: ArrayMesh) -> ArrayMesh:
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx0
 	var lods := {}
-	if not idx1.is_empty() and idx1.size() < idx0.size(): lods[0.055] = idx1
-	if not idx2.is_empty() and idx2.size() < idx1.size(): lods[0.14] = idx2
+	if not idx1.is_empty() and idx1.size() < idx0.size(): lods[0.06] = idx1
+	if not idx2.is_empty() and idx2.size() < idx1.size(): lods[0.18] = idx2
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 	_copy_meta(source, out)
@@ -375,13 +374,13 @@ static func simplify_static(source: ArrayMesh, target_tris: int, add_lods_too :=
 	var with_lods: ArrayMesh = im.get_mesh()
 
 	var out := ArrayMesh.new()
-	for s in source.get_surface_count():
-		var a := source.surface_get_arrays(s)
-		var mat := source.surface_get_material(s)
-		var sname := source.surface_get_name(s)
+	for s in with_lods.get_surface_count():
+		var a := with_lods.surface_get_arrays(s)
+		var mat := with_lods.surface_get_material(s)
+		var sname := with_lods.surface_get_name(s)
 		var idx: Variant = a[Mesh.ARRAY_INDEX]
 		if idx == null:
-			out.add_surface_from_arrays(source.surface_get_primitive_type(s), a)
+			out.add_surface_from_arrays(with_lods.surface_get_primitive_type(s), a)
 		else:
 			var orig_idx: PackedInt32Array = idx
 			var sf := RenderingServer.mesh_get_surface(with_lods.get_rid(), s)
@@ -395,7 +394,7 @@ static func simplify_static(source: ArrayMesh, target_tris: int, add_lods_too :=
 				var l1 := _pick_lod(raw_lods, vc, maxi(200, target_tris / 2))
 				if not l1.is_empty() and l1.size() < base_idx.size(): lod_map[0.06] = l1
 			var comp := _compact_surface(a, [], base_idx, lod_map)
-			out.add_surface_from_arrays(source.surface_get_primitive_type(s), comp.arrays, [], comp.lods)
+			out.add_surface_from_arrays(with_lods.surface_get_primitive_type(s), comp.arrays, [], comp.lods)
 		var os := out.get_surface_count() - 1
 		if mat != null: out.surface_set_material(os, mat)
 		if sname != "": out.surface_set_name(os, sname)

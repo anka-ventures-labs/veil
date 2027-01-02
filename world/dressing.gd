@@ -232,7 +232,7 @@ func zoom(factor: float) -> void:
 func set_quality(level: int) -> void:
 	_quality = level
 	var mobile := Mobile.on()
-	_base_lod = ([0.25, 0.35, 0.45, 0.65] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
+	_base_lod = ([0.13, 0.24, 0.38, 0.60] if mobile else [0.22, 0.32, 0.45, 0.65])[level]
 	_base_min_shadow = ([3.2, 2.2, 1.4, 1.0] if mobile else [1.5, 1.1, 0.85, 0.85])[level]
 	_adapt_dist = 1.0
 	_apply_detail(_base_lod, _base_min_shadow)
@@ -241,7 +241,7 @@ func set_quality(level: int) -> void:
 
 func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void:
 	_adapt_dist = dist_mult
-	var lod := maxf(0.16, _base_lod * lod_mult)
+	var lod := maxf(0.06 if Mobile.on() else 0.16, _base_lod * lod_mult)
 	# Raise minimum shadow caster size as shadow budget tightens; INF turns all off in emergency rung.
 	var min_shadow := INF if shadow_mult <= 0.01 else (_base_min_shadow / maxf(0.35, shadow_mult))
 	_apply_detail(lod, min_shadow)
@@ -263,8 +263,8 @@ func _apply_detail(lod: float, min_shadow_size: float) -> void:
 
 func _apply_ranges() -> void:
 	var mobile := Mobile.on()
-	var mult: float = ([0.42, 0.56, 0.78, 1.0] if mobile else [0.68, 0.85, 1.0, 1.25])[_quality] * _adapt_dist * _zoom
-	var floor_dist := 20.0 if mobile else 24.0
+	var mult: float = ([0.36, 0.56, 0.82, 1.10] if mobile else [0.68, 0.85, 1.0, 1.25])[_quality] * _adapt_dist * _zoom
+	var floor_dist := 28.0 if mobile else 24.0
 	for node: GeometryInstance3D in _spans:
 		node.visibility_range_end = maxf(floor_dist, _spans[node] * mult)
 

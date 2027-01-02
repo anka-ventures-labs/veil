@@ -1306,6 +1306,8 @@ func _put(mesh: Mesh, material: Material) -> MeshInstance3D:
 		_shape(m)
 	if material in [Stock.hair, Stock.hair_far]: Stock.tint(m, "dye_hair", Stock.linear(_me.hair, _me.grey))
 	else: _colour(m, material != Stock.cloth)
+	if Mobile.on():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 
 
@@ -1360,7 +1362,14 @@ func _show_level() -> void:
 	if key != _far_mesh_key:
 		_far_mesh_key = key
 		_far.mesh = Stock.joined(items, far_lvl, _me.figure if not _v25_body else "")
-	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_far.visible = true
+	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _level == 0 else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not Mobile.on() or shadows_enabled) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	if Mobile.on():
+		var show_prop := _level < 2 or _prop.begins_with("lantern")
+		if _prop_node != null and is_instance_valid(_prop_node):
+			_prop_node.visible = show_prop
+		if _sheath != null and is_instance_valid(_sheath):
+			_sheath.visible = _level < 2
 	if refreeze: _begin_freeze_dead()
 
 
@@ -1398,6 +1407,8 @@ func _thing(prop: String) -> MeshInstance3D:
 		lamp.omni_attenuation = 1.4
 		lamp.light_size = 0.09
 		m.add_child(lamp)
+	if Mobile.on():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 
 
@@ -1441,6 +1452,8 @@ func _show_prop() -> void:
 		if is_instance_valid(dropped) and dropped is MeshInstance3D: dropped.queue_free()
 		dropped = null
 	_prop_node = _thing(want)
+	if Mobile.on() and _level >= 2 and not want.begins_with("lantern"):
+		_prop_node.visible = false
 	_rig.add_child(_prop_node)
 
 
@@ -1886,13 +1899,19 @@ func _process(delta: float) -> void:
 	if not _rig.visible: _rig.visible = true
 	_off_cam_id = -1
 	var mobile := Mobile.on()
-	if mobile and _level == 0:
-		if _far != null:
-			var want_sh := shadows_enabled and d2 <= shadow_d2
+	if mobile and _far != null:
+		var want_sh: bool = shadows_enabled and d2 <= shadow_d2 and not bool(_far.get_meta("no_shadow", false))
+		if _level == 0:
 			if _far.visible != want_sh: _far.visible = want_sh
-		if _strands_mesh != null and is_instance_valid(_strands_mesh):
-			var want_st := _cam_zoomed or d2 <= 10.24
-			if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st
+			if want_sh and _far.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		else:
+			if not _far.visible: _far.visible = true
+			var want_mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if _far.cast_shadow != want_mode: _far.cast_shadow = want_mode
+	if mobile and _level == 0 and _strands_mesh != null and is_instance_valid(_strands_mesh):
+		var want_st := _cam_zoomed or d2 <= 10.24
+		if _strands_mesh.visible != want_st: _strands_mesh.visible = want_st
 	var step: int
 	if not _on_screen:
 		_on_screen = true

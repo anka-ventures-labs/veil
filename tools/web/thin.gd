@@ -54,7 +54,7 @@ func _thin_phone_meshes() -> void:
 			elif dir_path == "res://art/nature/" and file.ends_with("_mid.res"):
 				kind = "static_lod"
 			elif path == "res://art/hills/hills.res":
-				kind = "static_lod"
+				kind = "hills"
 			if kind == "": continue
 			var res := load(path)
 			if not (res is ArrayMesh): continue
@@ -66,6 +66,7 @@ func _thin_phone_meshes() -> void:
 				"body": out = PhoneMesh.performer(m, false)
 				"face": out = PhoneMesh.performer(m, true)
 				"groom": out = PhoneMesh.thin_groom(m)
+				"hills": out = PhoneMesh.simplify_static(m, 1500)
 				"static_lod": out = PhoneMesh.add_static_lods(m)
 			if out == null or out == m: continue
 			if ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS) != OK:

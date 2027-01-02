@@ -13,7 +13,8 @@ const Mobile := preload("res://game/mobile.gd")
 const NEAR := Vector2(24.0, 32.0)
 const MIDDLE := Vector2(90.0, 115.0)
 const PHONE_NEAR := Vector2(18.0, 26.0)
-const PHONE_MIDDLE := Vector2(65.0, 88.0)
+const PHONE_MIDDLE := Vector2(28.0, 38.0)
+const PHONE_WOOD_MIDDLE := Vector2(22.0, 32.0)
 ## How far shadows of crowns are drawn, and low plants.
 const SHADE := 120.0
 const LOW := Vector2(46.0, 62.0)
@@ -174,7 +175,7 @@ static func _near_span(wood: bool) -> Vector2:
 	return PHONE_NEAR if Mobile.on() else NEAR
 
 static func _mid_span(wood: bool) -> Vector2:
-	if wood: return WOOD_MIDDLE
+	if wood: return PHONE_WOOD_MIDDLE if Mobile.on() else WOOD_MIDDLE
 	return PHONE_MIDDLE if Mobile.on() else MIDDLE
 
 static func far(wood := false) -> ShaderMaterial:
@@ -200,11 +201,13 @@ static func far_out() -> ShaderMaterial:
 static func _span(level: String) -> Vector4:
 	var near_v := _near_span(false)
 	var mid_v := _mid_span(false)
+	var wood_mid_v := _mid_span(true)
+	var mobile := Mobile.on()
 	match level:
 		"near": return Vector4(-2, -1, near_v.x, near_v.y)
-		"mid": return Vector4(near_v.x, near_v.y, mid_v.x, mid_v.y)
+		"mid": return Vector4(-2, -1, mid_v.x, mid_v.y) if mobile else Vector4(near_v.x, near_v.y, mid_v.x, mid_v.y)
 		"near_wood": return Vector4(-2, -1, WOOD_NEAR.x, WOOD_NEAR.y)
-		"mid_wood": return Vector4(WOOD_NEAR.x, WOOD_NEAR.y, WOOD_MIDDLE.x, WOOD_MIDDLE.y)
+		"mid_wood": return Vector4(-2, -1, wood_mid_v.x, wood_mid_v.y) if mobile else Vector4(WOOD_NEAR.x, WOOD_NEAR.y, WOOD_MIDDLE.x, WOOD_MIDDLE.y)
 		"low": return Vector4(-2, -1, LOW.x, LOW.y)
 		"tall": return Vector4(-2, -1, LOW.x * 2.6, LOW.y * 2.6)
 	return Vector4(-2, -1, 1e6, 1e6)
@@ -220,6 +223,8 @@ static func mesh(kind: String, variant := 1, level := "near", shown := "") -> Me
 	var id := "%s:%s:%s" % [name, level, shown]
 	if _meshes.has(id): return _meshes[id]
 	var made: Mesh = load(FOLDER + name + ("_mid" if level == "mid" else "") + ".res")
+	if Mobile.on() and level == "mid" and made is ArrayMesh:
+		made = preload("res://people/phone_mesh.gd").add_static_lods(made as ArrayMesh)
 	if shown != level: made = made.duplicate()
 	for s in made.get_surface_count():
 		var part: String = made.surface_get_name(s)
@@ -322,14 +327,16 @@ static func _many(shape: Mesh, places: Array, custom := []) -> MultiMeshInstance
 
 ## Layer, half the side of the square it was photographed in, warmth, tone.
 static func _photo(r: Dictionary) -> Color:
-	var t := row(r.kind, int(r.get("variant", 1)))
+	var v := 1 if Mobile.on() else int(r.get("variant", 1))
+	var t := row(r.kind, v)
 	return Color(t.layer, t.frame * 0.5, fposmod(r.at.x * 0.37 + r.at.z * 0.73, 1.0), TONE.get(r.kind, 0.75))
 
 ## Trees nobody comes near, as photographs only.
 static func distant(parent: Node3D, records: Array) -> void:
 	var sides := {}
+	var sectors := 2.0 if Mobile.on() else 8.0
 	for r: Dictionary in records:
-		var side := int(fposmod(atan2(r.at.x, -r.at.z), TAU) / TAU * 8.0)
+		var side := int(fposmod(atan2(r.at.x, -r.at.z), TAU) / TAU * sectors)
 		if not sides.has(side): sides[side] = [[], []]
 		sides[side][0].append(_place(r))
 		sides[side][1].append(_photo(r))
@@ -343,6 +350,9 @@ static func distant(parent: Node3D, records: Array) -> void:
 static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "planting"
+	var mobile := Mobile.on()
+	var cell_mid := 64.0 if mobile else CELL_MID
+	var cell_plant := 192.0 if mobile else CELL_PLANT
 	var near_groups := {}
 	var mid_groups := {}
 	var plant_groups := {}
@@ -351,21 +361,23 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 		var at: Vector3 = r.at
 		var place := _place(r)
 		if PLANTS.has(r.kind):
-			var pcell := Vector2i(floori(at.x / CELL_PLANT), floori(at.z / CELL_PLANT))
+			var pcell := Vector2i(floori(at.x / cell_plant), floori(at.z / cell_plant))
 			var pid := [r.kind, pcell]
 			if not plant_groups.has(pid): plant_groups[pid] = []
 			plant_groups[pid].append(place)
 			continue
-		var variant := int(r.get("variant", 1))
-		var ncell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
-		var nid := [r.kind, variant, ncell]
-		if not near_groups.has(nid): near_groups[nid] = []
-		near_groups[nid].append(place)
-		var mcell := Vector2i(floori(at.x / CELL_MID), floori(at.z / CELL_MID))
+		var variant := 1 if mobile else int(r.get("variant", 1))
+		if not mobile:
+			var ncell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+			var nid := [r.kind, variant, ncell]
+			if not near_groups.has(nid): near_groups[nid] = []
+			near_groups[nid].append(place)
+		var mcell := Vector2i(floori(at.x / cell_mid), floori(at.z / cell_mid))
 		var mid_id := [r.kind, variant, mcell]
 		if not mid_groups.has(mid_id): mid_groups[mid_id] = []
 		mid_groups[mid_id].append(place)
-		var wide := Vector2i(floori(at.x / 160.0), floori(at.z / 160.0))
+		var cell_photo := 768.0 if mobile else 160.0
+		var wide := Vector2i(floori(at.x / cell_photo), floori(at.z / cell_photo))
 		if not photos.has(wide): photos[wide] = [[], []]
 		photos[wide][0].append(place)
 		var photo := _photo(r)
@@ -375,14 +387,32 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 	var near_v := _near_span(wood)
 	var mid_v := _mid_span(wood)
 	var near_end := near_v.y + CELL * 0.75
-	var mid_end := mid_v.y + CELL_MID * 0.75
-	var shade_end := (WOOD_SHADE if (wood or Mobile.on()) else SHADE) + CELL_MID * 0.75
-	var mid_begin := maxf(near_v.x - CELL_MID * 0.75, 0.0)
-	for pid: Array in plant_groups:
-		var node := _many(plant(pid[0]), plant_groups[pid])
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_ranged_node(node, (LOW.y * 2.6 if float(PLANTS[pid[0]].get("far", 1.0)) > 1.0 else LOW.y) + CELL_PLANT * 0.75)
-		holder.add_child(node)
+	var mid_end := mid_v.y + cell_mid * (0.55 if mobile else 0.75)
+	var shade_end := (24.0 if mobile else (WOOD_SHADE if wood else SHADE)) + cell_mid * (0.35 if mobile else 0.75)
+	var mid_begin := 0.0 if mobile else maxf(near_v.x - cell_mid * 0.75, 0.0)
+	if mobile:
+		# Merge all low plants in each cell by their shared material (low vs tall) into 1-2 draws.
+		var merged := {} # [is_tall, pcell] -> Array[Array] of [kind, Transform3D]
+		for pid: Array in plant_groups:
+			var is_tall := float(PLANTS[pid[0]].get("far", 1.0)) > 1.0
+			var mkey := [is_tall, pid[1]]
+			if not merged.has(mkey): merged[mkey] = []
+			for xf: Transform3D in plant_groups[pid]:
+				(merged[mkey] as Array).append([pid[0], xf])
+		for mkey: Array in merged:
+			var node := _merge_plants(merged[mkey], mkey[0])
+			if node == null: continue
+			node.name = "plant_batch_%s_%d_%d" % ["tall" if mkey[0] else "low", (mkey[1] as Vector2i).x, (mkey[1] as Vector2i).y]
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			_ranged_node(node, (LOW.y * 2.6 if mkey[0] else LOW.y) + cell_plant * 0.75)
+			holder.add_child(node)
+	else:
+		for pid: Array in plant_groups:
+			var node := _many(plant(pid[0]), plant_groups[pid])
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_ranged_node(node, (LOW.y * 2.6 if float(PLANTS[pid[0]].get("far", 1.0)) > 1.0 else LOW.y) + CELL_PLANT * 0.75)
+			holder.add_child(node)
 	for nid: Array in near_groups:
 		var node := _many(mesh(nid[0], nid[1], "near", "near" + suffix), near_groups[nid])
 		node.name = "%s_%d_near_%d_%d" % [nid[0], nid[1], nid[2].x, nid[2].y]
@@ -392,10 +422,12 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 		holder.add_child(node)
 	for mid_id: Array in mid_groups:
 		var places: Array = mid_groups[mid_id]
-		for level: String in ["mid", "shade"]:
+		var levels_list: Array = ["mid"] if (mobile and wood) else ["mid", "shade"]
+		for level: String in levels_list:
 			var node := _many(mesh(mid_id[0], mid_id[1], "mid", level + suffix), places)
 			node.name = "%s_%d_%s_%d_%d" % [mid_id[0], mid_id[1], level, mid_id[2].x, mid_id[2].y]
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level == "shade" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mobile: node.lod_bias = 0.06 if level == "shade" else 0.14
 			# Twigs give way in the wind: leave room round the still shape.
 			node.extra_cull_margin = 1.5
 			_ranged_node(node, mid_end if level == "mid" else shade_end)
@@ -410,6 +442,78 @@ static func scatter(parent: Node3D, records: Array, wood := false) -> Node3D:
 		holder.add_child(node)
 	parent.add_child(holder)
 	return holder
+
+
+static func _merge_plants(entries: Array, is_tall: bool) -> MeshInstance3D:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var tangs := PackedFloat32Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idxs := PackedInt32Array()
+	var has_t := false
+	var has_uv2 := false
+	var has_col := false
+	var cache := {}
+	for entry: Array in entries:
+		var kind: String = entry[0]
+		var xf: Transform3D = entry[1]
+		var a: Array = cache.get(kind, [])
+		if a.is_empty():
+			a = plant(kind).surface_get_arrays(0)
+			cache[kind] = a
+		var sv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var sn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var st_v: Variant = a[Mesh.ARRAY_TANGENT]
+		var suv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var suv2_v: Variant = a[Mesh.ARRAY_TEX_UV2]
+		var scol_v: Variant = a[Mesh.ARRAY_COLOR]
+		var si_v: Variant = a[Mesh.ARRAY_INDEX]
+		var base_v := verts.size()
+		var nb := xf.basis.inverse().transposed()
+		verts.append_array(xf * sv)
+		if st_v != null:
+			has_t = true
+			var st: PackedFloat32Array = st_v
+			for i in sn.size():
+				norms.append((nb * sn[i]).normalized())
+				var t := (xf.basis * Vector3(st[i * 4], st[i * 4 + 1], st[i * 4 + 2])).normalized()
+				tangs.append(t.x); tangs.append(t.y); tangs.append(t.z); tangs.append(st[i * 4 + 3])
+		else:
+			for i in sn.size():
+				norms.append((nb * sn[i]).normalized())
+		uvs.append_array(suv)
+		if suv2_v != null:
+			has_uv2 = true
+			uv2s.append_array(suv2_v as PackedVector2Array)
+		if scol_v != null:
+			has_col = true
+			cols.append_array(scol_v as PackedColorArray)
+		var old_n := idxs.size()
+		if si_v != null:
+			var si: PackedInt32Array = si_v
+			idxs.resize(old_n + si.size())
+			for i in si.size(): idxs[old_n + i] = si[i] + base_v
+		else:
+			idxs.resize(old_n + sv.size())
+			for i in sv.size(): idxs[old_n + i] = base_v + i
+	if verts.is_empty(): return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	if has_t and tangs.size() == verts.size() * 4: arr[Mesh.ARRAY_TANGENT] = tangs
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	if has_uv2 and uv2s.size() == verts.size(): arr[Mesh.ARRAY_TEX_UV2] = uv2s
+	if has_col and cols.size() == verts.size(): arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idxs
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(0, leaf("tall" if is_tall else "low"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	return mi
 
 ## Dead leaves about the eye: most lie, the gusts carry some along. The node
 ## stays at the origin; gather() keeps the leaves about the camera.

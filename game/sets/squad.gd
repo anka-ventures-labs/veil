@@ -101,7 +101,7 @@ static func dress(p: Node3D, who: String, sleeping:=false, watch:=true, clock:="
 		for m:MeshInstance3D in p._near:
 			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	elif p._far:
-		p._far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p._far.set_meta("no_shadow", true)
 		p._far.hide()
 	if who=="vega" and p.cast_mesh:
 		var plait:MeshInstance3D=p._put(_braid(p.Stock.mesh("gear_f_plait")),p.Stock.cloth)

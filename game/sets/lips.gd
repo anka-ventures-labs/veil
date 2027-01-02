@@ -273,7 +273,8 @@ static func _made(from: ArrayMesh, eye: Vector3) -> ArrayMesh:
 					var li: PackedInt32Array = raw_lods[lod_edge]
 					var filt := PackedInt32Array()
 					for ti in range(0, li.size(), 3):
-						if part[li[ti]] == Part.LINING and part[li[ti + 1]] == Part.LINING and part[li[ti + 2]] == Part.LINING: continue
+						var at := v[li[ti]]
+						if part[li[ti]] == Part.LINING and absf(at.y - meet.x) <= .02 and absf(at.x) <= .045 and at.z >= meet.y - .05: continue
 						filt.append(li[ti]); filt.append(li[ti + 1]); filt.append(li[ti + 2])
 					if not filt.is_empty(): s_lods[lod_edge] = filt
 			else:
