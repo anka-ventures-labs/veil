@@ -88,10 +88,10 @@ const TOUCH := {
 	"look_up":"Swipe up","look_down":"Swipe down","look_left":"Swipe left","look_right":"Swipe right",
 	"run":"Run","jump":"Dodge","crouch":"Crouch","counter":"Guard","use":"Use","takedown":"Grab",
 	"kill":"Cut","horse":"Horse","whistle":"Whistle","heal":"Heal","aim":"Aim","fire":"Strike",
-	"scope":"Scope","zoom_in":"Zoom +","zoom_out":"Zoom –","reload":"Heavy","wheel":"Wheel",
+	"scope":"Zoom","zoom_in":"Zoom +","zoom_out":"Zoom –","reload":"Heavy","wheel":"Wheel",
 	"slot1":"Fists","slot2":"Knife","slot3":"Pistol","slot4":"Rifle","slot5":"Blade","slot6":"Bow",
 	"slot7":"Bombs","slot8":"Lures","glass":"Glass","goggles":"Night","draw":"Gun","swap":"Swap",
-	"throw":"Throw","lean_left":"Lean L","lean_right":"Lean R","zero_up":"Zero +","zero_down":"Zero –",
+	"throw":"Throw","lean_left":"Lean left","lean_right":"Lean right","zero_up":"Farther","zero_down":"Nearer",
 	"bag":"Bag","map":"Map","missions":"Tasks","manual":"Lessons","dress":"Dress","craft":"Craft",
 	"wait":"Wait","help":"Help","pause":"Pause","save":"Save","fullscreen":"Full screen"
 }
@@ -244,6 +244,13 @@ static func instructions(line: String) -> String:
 		line = line.replace("Press Enter or click", "Tap").replace("with Enter or click it", "by tapping it").replace("Confirm with Enter or a click", "Tap to confirm")
 		line = line.replace("Select it with Enter, then close the bag.", "Tap Wear.").replace("Press Enter once.", "Tap OK once.").replace("then press Enter", "then tap Check materials")
 		line = line.replace("Select an active mission with Enter to follow it.", "Tap Track mission to follow it.").replace("Select a route with 1 or 2", "Tap a route")
+		# A phone has one button for the sights: it raises them and lowers them.
+		line = line.replace("Press again for a closer view.", "Spread two fingers for a closer view.").replace("Press again to zoom.", "Spread two fingers to zoom.")
+		line = line.replace("Press it again to zoom in. You can also use {aim} to aim.", "Spread two fingers to zoom in.")
+		line = line.replace("Use {zoom_in} or {zoom_out} to change magnification. On a laptop tap {scope} to cycle.", "Spread two fingers to zoom in, or tap Zoom.")
+		line = line.replace("Use {zero_up} to set the sight farther", "Tap Adjust for more buttons. Use {zero_up} to set the sight farther")
+		line = line.replace(" Use {scope} on a trackpad.", "").replace(" On a trackpad you can use the scope key throughout.", "")
+		line = line.replace("{scope}", "{aim}").replace("Put the rifle away with {draw}.", "Tap Put away to put the rifle away.")
 		line = line.replace("click a spot", "tap a spot").replace("Pinch or use the wheel to zoom", "Pinch to zoom")
 	elif pad:
 		line = line.replace("Pick a reply with the arrows and Enter, or click it.", "Use the D-pad and A to reply.")

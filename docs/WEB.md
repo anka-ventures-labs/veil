@@ -67,9 +67,23 @@ node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
 - Move with the left stick, push past the ring to sprint. Look by swiping the
   open area or hold the look stick to keep turning. A thumb that holds Fire, Aim
   or any other fight button also turns the view when it moves.
-- Strike and Fire share the large button. With a gun there is a second Fire
-  button at the left. Tap Guard to counter or hold to block. Dodge reads Jump
-  outside a fight.
+- The buttons change with what he does, and each set is short:
+  - Walking: Use (large), Jump, Crouch, Strike, Wheel.
+  - A fight: Strike (large), Heavy, Guard, Dodge, Grab, Wheel. Tap Guard to
+    counter or hold to block. Heavy keeps its own button because the combos mix it
+    with light strikes. Cut appears if he has his knife, Use when there is somebody
+    to finish or something to take, Crouch while he can still hide.
+  - A gun or crossbow: Fire (large), Aim, Reload, Jump, Wheel, Crouch. Tap Aim to
+    keep the sights up, tap it again (Lower) to put them down, or hold it. Put away
+    shows while nobody is after him.
+  - The scope: Fire (large), Breath under the other thumb, Zoom, Lower. Two fingers
+    zoom as well. Swipe to aim: the look stick is not there. Adjust opens lean, distance and crouch. Reload shows once a round
+    is gone.
+  - Riding: Strike or Fire (large), Jump, Aim, Get off, Walk or Trot, Wheel.
+- A button that comes and goes always has the same place, so the thumb can learn it.
+  The sets are `CALM`, `FIGHT`, `SHOOT`, `SIGHTS`, `FINE` and `RIDE` in `ui/touch.gd`.
+  Anything that decides what is shown must also be part of `mode` in `_layout()`.
+  Everything else (swap guns, glass, remedies, throwing) is under More.
 - Tap a door, a chest or a person close by, or the prompt in the middle, to use
   it. Hold Wheel and drag to choose. More opens inventory shortcuts, map,
   equipment and lessons.

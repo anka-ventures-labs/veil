@@ -110,10 +110,10 @@ func play() -> void:
 	give_guns()
 	touch_tap("_more")
 	touch_tap("slot4")
-	check(game.player.armed and panel.boxes.has("scope"), "Equip rifle through Tools")
+	check(game.player.armed and panel.boxes.has("aim") and panel.boxes.has("reload") and not panel.boxes.has("takedown"), "Equip rifle through Tools", panel.boxes.keys())
 	touch_down("aim")
 	panel._process(.01)
-	check(game.player.scoped and panel.boxes.has("zoom_in"), "Hold Aim to see sight controls")
+	check(game.player.scoped and panel.boxes.has("scope") and panel.boxes.has("run"), "Hold Aim to see sight controls")
 	finger(1, Vector2.ZERO, false, true)
 	check(not game.player.scoped and not Input.is_action_pressed("aim"), "Canceled aim returns to normal view")
 	await _one_thumb()
@@ -261,7 +261,54 @@ func _calm_and_fight() -> void:
 	panel._tense = Time.get_ticks_msec() + 9000
 	panel._layout()
 	check(not panel._calm and panel.boxes.has("counter") and panel.rounds.fire[1] > panel.rounds.use[1], "A fight brings its own")
+	# What has no use now is not there.
+	check(panel.boxes.has("use") == panel._calls("use") and panel.boxes.has("kill") == game.has_hand("knife"), "Use and Cut only when they do something", panel.boxes.keys())
 	panel._tense = 0
+	panel._layout()
+
+
+## Each activity has a short set of its own.
+func _sets() -> void:
+	var p: Node3D = game.player
+	panel._tense = 0
+	p.armed = true
+	p.scoped = false
+	panel._layout()
+	var gun: Array = panel.rounds.keys()
+	check(gun.size() - int(gun.has("use")) <= 7 and gun.has("fire") and gun.has("aim") and gun.has("reload") and not gun.has("scope"), "A gun brings few buttons", gun)
+	p.scoped = true
+	panel._layout()
+	var eye: Array = panel.rounds.keys()
+	check(eye.size() <= 6 and eye.has("fire") and eye.has("run") and eye.has("scope") and eye.has("aim") and not eye.has("lean_left") and not eye.has("zero_up"), "The scope brings fewer still", eye)
+	check(not panel._looks(), "No look stick over the picture")
+	touch_tap("_fine")
+	check(["lean_left", "lean_right", "zero_up", "zero_down", "crouch"].all(func(id: String) -> bool: return panel.rounds.has(id)), "Adjust brings the rest", panel.rounds.keys())
+	touch_tap("_fine")
+	check(not panel.rounds.has("lean_left"), "And takes it away")
+	# Zoom goes round instead of putting the gun down.
+	var scope: Node = game.rifle.arm.scope
+	game.rifle.zoom_to(0)
+	var widest: float = scope.power
+	touch_tap("scope")
+	check(scope.power > widest and p.scoped, "Zoom comes closer")
+	for i in 2: touch_tap("scope")
+	check(is_equal_approx(scope.power, widest) and p.scoped, "Then starts again", scope.power)
+	# Two fingers on the picture.
+	var mid := panel.size * .5
+	var yaw: float = p.yaw
+	finger(5, mid + Vector2(-60, 0))
+	finger(6, mid + Vector2(60, 0))
+	check(panel.fingers.has(5) and panel.fingers.has(6), "Two fingers on the picture")
+	drag(6, mid + Vector2(120, 0), Vector2(60, 0))
+	check(is_equal_approx(scope.power, widest * 1.5) and is_equal_approx(p.yaw, yaw), "Spread to zoom, and the view stands still", scope.power)
+	drag(6, mid + Vector2(-58, 0), Vector2(-178, 0))
+	check(scope.power >= scope.least, "Never wider than it goes", scope.power)
+	finger(6, mid, false)
+	drag(5, mid + Vector2(-10, 0), Vector2(50, 0))
+	check(not is_equal_approx(p.yaw, yaw), "One finger looks about again")
+	finger(5, mid, false)
+	p.scoped = false
+	p.armed = false
 	panel._layout()
 
 
@@ -269,7 +316,7 @@ func _calm_and_fight() -> void:
 func _one_thumb() -> void:
 	game.settings.change("aim_help", false)
 	panel._process(.01)
-	check(panel.boxes.has("fire2") and panel.boxes.has("fire"), "A second Fire under the left thumb")
+	check(panel.boxes.has("aim") and panel.boxes.has("fire"), "Aim and Fire side by side")
 	var yaw: float = game.player.yaw
 	touch_down("aim")
 	var at: Vector2 = panel.boxes.aim.get_center()
@@ -386,8 +433,9 @@ func _sizes() -> void:
 		panel.size = Vector2(row[1] * unit, high)
 		panel.told = "0,%d,%d,%d,%d,%d" % [row[3], row[4], row[3], row[1], row[2]]
 		panel._resize()
-		for guns in [0, 1, 2]:
-			game.player.scoped = guns == 2
+		for guns in [0, 1, 2, 3]:
+			game.player.scoped = guns >= 2
+			panel.fine = guns == 3
 			game.player.armed = guns > 0
 			panel._layout()
 			var good := true
@@ -589,9 +637,9 @@ func _review() -> void:
 	# A canceled Aim with empty hands was a guard.
 	panel._tense = Time.get_ticks_msec() + 60000
 	panel._layout()
-	touch_down("aim")
+	touch_down("counter")
 	finger(1, Vector2.ZERO, false, true)
-	check(not game.fight.locked, "A lost Aim lets the guard down")
+	check(not game.fight.locked, "A lost Guard lets the guard down")
 	# Breath, whatever Running is set to.
 	var p: Node3D = game.player
 	give_guns()
@@ -615,11 +663,12 @@ func _review() -> void:
 	finger(0, panel.stick, false)
 	game.rifle.which = "pistol"
 	panel._process(.01)
-	check(not panel.boxes.has("zoom_in") and not panel.boxes.has("zero_up") and panel.boxes.has("fire"), "A pistol offers no zoom")
+	check(not panel.boxes.has("scope") and not panel.boxes.has("_fine") and panel.boxes.has("fire"), "A pistol offers no zoom")
 	game.rifle.which = "rifle"
 	p.scoped = false
 	game.draw_rifle(false)
 	panel._process(.01)
+	_sets()
 
 
 func _tap_pixel(screen: SubViewport, p: Vector2) -> void:

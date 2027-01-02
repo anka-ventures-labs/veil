@@ -34,6 +34,8 @@ for suite in $suites; do
 		bash tools/godot.sh --headless --fixed-fps 60 --script "res://tests/game_$suite.gd" -- "$@" >"$log" 2>&1
 	code=$?
 	grep -v -e '^Godot Engine' -e '^$' "$log" | head -200
+	# The count of a longer suite comes after them.
+	grep -v -e '^Godot Engine' -e '^$' "$log" | tail -n +201 | grep -E '^[0-9]+ held, ' | tail -1
 	if [ $code -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then
 		# A long suite says what went wrong after the 200 lines shown above.
 		grep -v -e '^Godot Engine' -e '^$' "$log" | tail -n +201 | grep -A 4 -E 'FAIL|WRONG|ERROR|[0-9]+ held, ' | head -120
