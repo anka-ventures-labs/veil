@@ -18,6 +18,8 @@ The owner: too many lines try to sound cryptic and clever. What was done:
 - Every shot whose timing hangs on a changed word was drawn again and looked at. `end_act_4_alone`: nearer to the
   book, because Eli's arm came through his sleeve while he turned the page. Zhou now says Lingzhou is ten miles
   away, as the recorded lines do; she said an hour's walk.
+- `project.godot`: the game no longer starts with Godot's picture but with the ground of the loading page
+  (owner's wish, by way of the Atum World thread). Godot's licence stays in the credits.
 - `tools/install_opening_voices.py --words` was run for the squad's lines without recordings.
 
 ## 2027-01-02: Hands and sleeves that did not bear a close look, seen from elsewhere
