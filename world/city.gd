@@ -49,8 +49,8 @@ var _plain_types := {}
 var _base_plain_from := 0.0
 var _visuals: Array[GeometryInstance3D] = []
 var _landmarks: Array[GeometryInstance3D] = []
+# Only low things end at a distance. Houses and the city wall make the skyline.
 var _small_visuals: Array[GeometryInstance3D] = []
-var _mid_visuals: Array[GeometryInstance3D] = []
 var _shades: Array[GeometryInstance3D] = []
 static var _solid_shade_mat: StandardMaterial3D
 var _door_meshes: Array[MeshInstance3D] = []
@@ -436,9 +436,7 @@ func set_quality(level: int, shadow_dist: float) -> void:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
 	elif mobile:
 		var sm_end: float = [95.0, 120.0, 160.0, 220.0][level] * _zoom
-		var md_end: float = [160.0, 210.0, 280.0, 380.0][level] * _zoom
 		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
-		for mv: GeometryInstance3D in _mid_visuals: mv.visibility_range_end = md_end
 	_base_door_range = ([42.0, 65.0, 90.0, 130.0] if mobile else [55.0, 75.0, 95.0, 130.0])[level]
 	_door_range = _base_door_range
 	var door_dist := _door_range * _zoom
@@ -474,10 +472,8 @@ func set_adaptive(shadow_mult: float, lod_mult: float, dist_mult: float) -> void
 		for cell: Vector2i in _plain:
 			(_plain[cell] as GeometryInstance3D).visibility_range_begin = dist
 	elif mobile:
-		var sm_end := maxf(45.0, 95.0 * dist_mult) * _zoom
-		var md_end := maxf(75.0, 160.0 * dist_mult) * _zoom
+		var sm_end := maxf(70.0, 95.0 * dist_mult) * _zoom
 		for sv: GeometryInstance3D in _small_visuals: sv.visibility_range_end = sm_end
-		for mv: GeometryInstance3D in _mid_visuals: mv.visibility_range_end = md_end
 	_door_range = maxf(32.0 if mobile else 20.0, _base_door_range * dist_mult)
 	var door_dist := _door_range * _zoom
 	for d: MeshInstance3D in _door_meshes:
@@ -513,7 +509,6 @@ func _stand(node: GeometryInstance3D, far: GeometryInstance3D = null, landmark :
 	_visuals.append(node)
 	if landmark: _landmarks.append(node)
 	elif small: _small_visuals.append(node)
-	else: _mid_visuals.append(node)
 	if OS.has_feature("web") and plain_from == 0.0 and node.get_aabb().has_volume():
 		_web_visuals.append(node)
 	if not Mobile.on():

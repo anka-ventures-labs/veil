@@ -24,7 +24,7 @@ func _init() -> void:
 		for it: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false) + ([root] if root is MeshInstance3D else []):
 			var was := it.mesh as ArrayMesh
 			before += _weight(was)
-			if not _is_thin(was): it.mesh = _thin(was)
+			if not _is_thin(was) or _has_gone_levels(was): it.mesh = _thin(was)
 			after += _weight(it.mesh)
 		var packed := PackedScene.new()
 		if packed.pack(root) != OK or ResourceSaver.save(packed, path, ResourceSaver.FLAG_COMPRESS) != OK:
@@ -110,6 +110,69 @@ func _pictures(mesh: ArrayMesh) -> Dictionary:
 	return out
 
 
+func _has_gone_levels(mesh: ArrayMesh) -> bool:
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		if not _gone_levels(RenderingServer.mesh_get_surface(mesh.get_rid(), s), arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX], mesh.surface_get_name(s)).is_empty(): return true
+	return false
+
+
+## Levels of detail so coarse that one sees through most of a side: a stall or
+## a shelter then goes out like a lamp some sixty metres off.
+func _gone_levels(facts: Dictionary, points: PackedVector3Array, index: PackedInt32Array, called: String) -> Dictionary:
+	var gone := {}
+	var box: AABB = facts.aabb
+	# The solid is never drawn.
+	if called == "solid" or box.size.length() < 4.0 or facts.get("lods", []).is_empty(): return gone
+	var whole := _seen(points, index, box)
+	for level: Dictionary in facts.lods:
+		var now := _seen(points, _numbers(level.index_data, facts.vertex_count), box)
+		for side in SIDES.size():
+			var had := 0
+			var lost := 0
+			for i in range(side * RAYS * RAYS, (side + 1) * RAYS * RAYS):
+				if whole[i] == INF: continue
+				had += 1
+				if now[i] > whole[i] + 1.0: lost += 1
+			if had > 40 and lost > had * 0.7: gone[level.edge_length] = true
+	return gone
+
+
+const RAYS := 20
+const SIDES: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.DOWN]
+
+
+## How far a look from each side and from above goes before it meets a front.
+func _seen(points: PackedVector3Array, index: PackedInt32Array, box: AABB) -> PackedFloat32Array:
+	var faces := PackedVector3Array()
+	faces.resize(index.size())
+	for i in index.size(): faces[i] = points[index[i]]
+	var shape := TriangleMesh.new()
+	shape.create_from_faces(faces)
+	var out := PackedFloat32Array()
+	var middle := box.get_center()
+	var half := box.size * 0.5
+	for way in SIDES:
+		var u := 0 if way.x == 0.0 else 1
+		var v := 2 if way.z == 0.0 else 1
+		for i in RAYS:
+			for j in RAYS:
+				var from := middle - way * (half.length() + 1.0)
+				from[u] = middle[u] + half[u] * ((2.0 * i + 1.0) / RAYS - 1.0)
+				from[v] = middle[v] + half[v] * ((2.0 * j + 1.0) / RAYS - 1.0)
+				var far := INF
+				for k in 6:
+					var hit := shape.intersect_ray(from, way)
+					if hit.is_empty(): break
+					var t: int = hit.face_index * 3
+					if (faces[t + 2] - faces[t]).cross(faces[t + 1] - faces[t]).dot(way) < 0.0:
+						far = (hit.position - middle).dot(way)
+						break
+					from = hit.position + way * 0.01
+				out.append(far)
+	return out
+
+
 ## A copy that was kept from the last build.
 func _is_thin(mesh: ArrayMesh) -> bool:
 	return mesh.shadow_mesh == null and range(mesh.get_surface_count()).all(func(s: int) -> bool: return mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES != 0)
@@ -129,7 +192,10 @@ func _thin(was: ArrayMesh) -> ArrayMesh:
 		var is_paper := sname == "paper" or (mat != null and mat.resource_name.begins_with("paper"))
 		if not is_paper:
 			var facts := RenderingServer.mesh_get_surface(was.get_rid(), s)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var gone := _gone_levels(facts, points, arrays[Mesh.ARRAY_INDEX], sname)
 			for level: Dictionary in facts.get("lods", []):
+				if gone.has(level.edge_length): continue
 				lods[level.edge_length] = _numbers(level.index_data, facts.vertex_count)
 		made.add_surface_from_arrays(was.surface_get_primitive_type(s), arrays, [], lods, flags)
 		made.surface_set_name(s, was.surface_get_name(s))
