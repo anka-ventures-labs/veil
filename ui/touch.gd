@@ -602,8 +602,9 @@ func _release(id: int, canceled: bool, at := Vector2.ZERO) -> void:
 	_layout()
 
 
+## The look stick would cover the picture of a scope. There he aims by swiping.
 func _looks() -> bool:
-	return game.settings.of("look_stick") and _page == "" and not more
+	return game.settings.of("look_stick") and _page == "" and not more and not _zooms()
 
 
 ## A prompt in the middle of the screen can be pressed like its button.
@@ -859,7 +860,7 @@ func _shows(id: String) -> Array:
 		"draw": return ["draw", "Put away"]
 		"aim": if p != null and (p.scoped or p.drawn): return ["aim", "Lower"]
 		"crouch": if rides and not guns: return ["run", "Trot" if game.riding.walks else "Walk"]
-		"_fine": return ["adjust", "Less" if fine else "Adjust"]
+		"_fine": return ["adjust", "Close" if fine else "Adjust"]
 		"use": return ["use", "Get off" if rides else "Use"]
 		"takedown": return ["takedown", "Throw"] if p != null and p.holding else ["takedown", Keys.TOUCH.takedown]
 	return [act, Keys.TOUCH.get(act, act.capitalize())]

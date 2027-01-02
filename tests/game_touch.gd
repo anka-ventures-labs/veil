@@ -280,6 +280,7 @@ func _sets() -> void:
 	panel._layout()
 	var eye: Array = panel.rounds.keys()
 	check(eye.size() <= 6 and eye.has("fire") and eye.has("run") and eye.has("scope") and eye.has("aim") and not eye.has("lean_left") and not eye.has("zero_up"), "The scope brings fewer still", eye)
+	check(not panel._looks(), "No look stick over the picture")
 	touch_tap("_fine")
 	check(["lean_left", "lean_right", "zero_up", "zero_down", "crouch"].all(func(id: String) -> bool: return panel.rounds.has(id)), "Adjust brings the rest", panel.rounds.keys())
 	touch_tap("_fine")

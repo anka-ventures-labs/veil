@@ -77,7 +77,7 @@ node serve.mjs page --port 8768 --host "$(ipconfig getifaddr en0)"
     keep the sights up, tap it again (Lower) to put them down, or hold it. Put away
     shows while nobody is after him.
   - The scope: Fire (large), Breath under the other thumb, Zoom, Lower. Two fingers
-    zoom as well. Adjust opens lean, distance and crouch. Reload shows once a round
+    zoom as well. Swipe to aim: the look stick is not there. Adjust opens lean, distance and crouch. Reload shows once a round
     is gone.
   - Riding: Strike or Fire (large), Jump, Aim, Get off, Walk or Trot, Wheel.
 - A button that comes and goes always has the same place, so the thumb can learn it.
