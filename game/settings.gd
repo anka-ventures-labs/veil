@@ -100,7 +100,9 @@ func apply(view: Viewport, world: Node) -> void:
 	view.msaa_3d = (Viewport.MSAA_DISABLED if tier < 3 else Viewport.MSAA_2X) if mobile else ([Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X if compatibility else Viewport.MSAA_DISABLED, Viewport.MSAA_2X][tier])
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if compatibility else [Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA, Viewport.SCREEN_SPACE_AA_SMAA][tier]
 	view.positional_shadow_atlas_size = 0 if mobile else [512, 1024, 1536, 2048][tier]
-	view.mesh_lod_threshold = ([5.5, 4.0, 2.5, 1.0] if mobile else [5.5, 3.8, 2.2, 1.0])[tier]
+	# The engine measures this against the whole screen. A phone draws the world
+	# smaller than that, and detail finer than its pixels is only work.
+	view.mesh_lod_threshold = [5.5, 4.0, 2.5, 1.0][tier] / _full if mobile else [5.5, 3.8, 2.2, 1.0][tier]
 	view.anisotropic_filtering_level = ([Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X] if mobile else [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X])[tier]
 	RenderingServer.directional_shadow_atlas_set_size(([1024, 1024, 1536, 2048] if mobile else [1024, 2048, 3072, 4096])[tier], true)
 	var shadow_q: int = ([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,

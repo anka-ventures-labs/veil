@@ -184,7 +184,9 @@ func _phone_vp() -> void:
 	var vp: Viewport = _phone_sub if _phone_sub != null else root
 	game.settings.apply(vp, game.world)
 	if DisplayServer.get_name() == "headless": return
+	# As on the phone: 874 points wide is the size that the world is drawn at.
 	vp.scaling_3d_scale = 1.0
+	vp.mesh_lod_threshold *= game.settings._full
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.positional_shadow_atlas_size = 0
 	RenderingServer.directional_shadow_atlas_set_size(1024, true)
