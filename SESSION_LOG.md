@@ -16,6 +16,12 @@ but the fight, the gun and the scope had ten to fourteen buttons each. Now:
 - `docs/WEB.md` has the sets. Tests: `game_touch.gd`, `_sets()` and the sizes with Adjust open.
 - `tests/check.sh` always prints the count now: a suite with more than 200 lines said only "ok".
 
+## 2027-01-02: The name of the game while it loads
+
+Without Godot's picture the window stayed empty and dark for 14 seconds on a Mac mini, as if it hung. Now it
+shows the name as the loading page does (`ui/start.png`, 1920 x 1080, on the ground of that page; drawn from the
+title in `tools/web/shell.html` with Chrome). Draw it again when the name or its letters change.
+
 ## 2027-01-02: Plain words, in the cutscenes and in the rest of the written game
 
 The owner: too many lines try to sound cryptic and clever. What was done:
